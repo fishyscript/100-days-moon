@@ -1,0 +1,13 @@
+# Enforce LF line endings for all text files, regardless of anyone's
+# local git config. Prevents phantom diffs between Windows/Mac/AI tools.
+* text=auto eol=lf
+
+# Binary files — never touch line endings
+*.rbxl binary
+*.rbxlx binary
+*.rbxm binary
+*.rbxmx binary
+*.png binary
+*.jpg binary
+*.ogg binary
+*.mp3 binary

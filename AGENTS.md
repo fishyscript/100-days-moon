@@ -1,6 +1,8 @@
 # 100 Days on the Moon — Agent Conventions
 
 Read this before writing any code. These rules are not suggestions.
+Game design reference: [docs/DESIGN.md](docs/DESIGN.md) — read it before
+building anything gameplay-related.
 
 ## What this project is
 

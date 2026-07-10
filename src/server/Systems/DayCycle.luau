@@ -1,28 +1,80 @@
 --!strict
--- DayCycle: tracks the current day and fires day changes.
--- Also serves as the reference example of the system module pattern:
--- return a table with optional Init() and Start().
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("GameConfig"))
+local RunService = game:GetService("RunService")
 
-local DayCycle = {}
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local RunState = require(script.Parent.RunState)
 
-DayCycle.CurrentDay = 1
+local DayCycle = {
+	Priority = 100,
+	CurrentDay = 1,
+}
+
+local activeSignal = Instance.new("BindableEvent")
+
+local function getDayLength(): number
+	local useFastMode = RunService:IsStudio() and workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
+	return if useFastMode then GameConfig.STUDIO_TEST.DAY_LENGTH_SECONDS else GameConfig.RUN.DAY_LENGTH_SECONDS
+end
+
+local function publish(remaining: number)
+	workspace:SetAttribute("CurrentDay", DayCycle.CurrentDay)
+	workspace:SetAttribute("DayTimeRemaining", math.max(0, math.ceil(remaining)))
+end
+
+local function advanceDay()
+	if not RunState.IsActive() or DayCycle.CurrentDay >= GameConfig.RUN.TOTAL_DAYS_TO_WIN then
+		return
+	end
+	DayCycle.CurrentDay += 1
+	workspace:SetAttribute("CurrentDay", DayCycle.CurrentDay)
+	if DayCycle.CurrentDay >= GameConfig.RUN.TOTAL_DAYS_TO_WIN then
+		workspace:SetAttribute("DayTimeRemaining", 0)
+		RunState.EndRun("Won")
+	end
+end
+
+function DayCycle.AdvanceDay()
+	advanceDay()
+end
 
 function DayCycle.Init()
-	-- Setup that must happen before any system's Start() runs goes here.
+	DayCycle.CurrentDay = 1
+	publish(getDayLength())
+	RunState.OnStateChanged(function(state)
+		if state == "Active" then
+			activeSignal:Fire()
+		end
+	end)
 end
 
 function DayCycle.Start()
-	while DayCycle.CurrentDay < GameConfig.TOTAL_DAYS_TO_WIN do
-		task.wait(GameConfig.DAY_LENGTH_SECONDS)
-		DayCycle.CurrentDay += 1
-		print(`[DayCycle] Day {DayCycle.CurrentDay} begins`)
-		-- TODO: fire a signal/remote so other systems and clients react
+	if not RunState.IsActive() then
+		activeSignal.Event:Wait()
 	end
-	print("[DayCycle] Day 100 reached — WIN")
-	-- TODO: win handling → teleport party back to lobby
+
+	local dayLength = getDayLength()
+	local dayStartedAt = os.clock()
+	publish(dayLength)
+
+	while RunState.IsActive() and DayCycle.CurrentDay < GameConfig.RUN.TOTAL_DAYS_TO_WIN do
+		local now = os.clock()
+		local elapsed = now - dayStartedAt
+		if elapsed >= dayLength then
+			local completedDays = math.floor(elapsed / dayLength)
+			for _ = 1, completedDays do
+				advanceDay()
+				if not RunState.IsActive() then
+					break
+				end
+			end
+			dayStartedAt += completedDays * dayLength
+			elapsed = now - dayStartedAt
+		end
+		publish(dayLength - elapsed)
+		task.wait(GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS)
+	end
 end
 
 return DayCycle

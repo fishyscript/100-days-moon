@@ -1,31 +1,72 @@
 --!strict
--- Client bootstrap. Same pattern as the server: loads every ModuleScript
--- in Controllers/, calls optional Init() then optional Start().
+
+type LifecycleModule = {
+	Priority: number?,
+	Init: (() -> ())?,
+	Start: (() -> ())?,
+}
+
+type LoadedModule = {
+	name: string,
+	module: LifecycleModule,
+}
 
 local controllersFolder = script:WaitForChild("Controllers")
+local controllers: { LoadedModule } = {}
 
-local controllers: { [string]: any } = {}
+local function runLifecycle(callback: () -> ()): string?
+	local failure: string? = nil
+	local ok = xpcall(callback, function(message)
+		failure = debug.traceback(tostring(message), 2)
+		return message
+	end)
+	return if ok then nil else failure or "Unknown lifecycle error"
+end
 
 for _, child in controllersFolder:GetChildren() do
 	if child:IsA("ModuleScript") then
-		local ok, result = pcall(require, child)
-		if ok then
-			controllers[child.Name] = result
-		else
-			warn(`[Client] Failed to load controller {child.Name}: {result}`)
+		local ok, result = xpcall(require, debug.traceback, child)
+		if not ok then
+			error(`[Client] Failed to load controller {child.Name}:\n{result}`)
+		end
+		if type(result) ~= "table" then
+			error(`[Client] Controller {child.Name} must return a table`)
+		end
+		table.insert(controllers, {
+			name = child.Name,
+			module = result :: LifecycleModule,
+		})
+	end
+end
+
+table.sort(controllers, function(a, b)
+	local aPriority = a.module.Priority or 100
+	local bPriority = b.module.Priority or 100
+	if aPriority == bPriority then
+		return a.name < b.name
+	end
+	return aPriority < bPriority
+end)
+
+for _, controller in controllers do
+	local init = controller.module.Init
+	if init then
+		local message = runLifecycle(init)
+		if message then
+			error(`[Client] Failed to initialize {controller.name}:\n{message}`)
 		end
 	end
 end
 
-for name, controller in controllers do
-	if type(controller.Init) == "function" then
-		controller.Init()
-	end
-end
-
-for name, controller in controllers do
-	if type(controller.Start) == "function" then
-		task.spawn(controller.Start)
+for _, controller in controllers do
+	local start = controller.module.Start
+	if start then
+		task.spawn(function()
+			local message = runLifecycle(start)
+			if message then
+				warn(`[Client] Controller {controller.name} stopped with an error:\n{message}`)
+			end
+		end)
 	end
 end
 

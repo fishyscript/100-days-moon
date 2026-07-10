@@ -4,7 +4,5 @@ version = "0.1.0"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
 
-# Add dependencies here, then run `wally install`.
-# Example (uncomment when you actually need it):
-# [dependencies]
-# Promise = "evaera/promise@4.0.0"
+[dependencies]
+ByteNet = "ffrostflame/bytenet@0.4.6"

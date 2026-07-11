@@ -47,8 +47,8 @@ Two experiences in one universe:
 - Hunger depletes throughout an active run. Sprinting is unlimited, but moving
   while sprinting accelerates hunger loss.
 - Empty hunger disables sprint and causes periodic health damage.
-- Physical food found in the world restores hunger. Food is consumed directly
-  and is not a hotbar or sack item.
+- Physical food found in the world restores hunger. Food can be consumed
+  directly or transported in a sack, but it is not a hotbar item.
 - All drain, movement, restoration, warning, and damage values live in
   `GameConfig`; the server owns the authoritative state.
 

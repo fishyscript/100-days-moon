@@ -28,9 +28,6 @@ local LAYOUT_NAME = "MissionControlLayout"
 local MIN_TOUCH_TARGET_SIZE = 44
 local DESKTOP_TELEMETRY_SIZE_SCALE = 1.5693245
 local DESKTOP_TELEMETRY_TOP_SCALE = 1.391645
-local DESKTOP_DAY_TEXT_SCALE = 26 / 15
-local DESKTOP_OXYGEN_SIZE_SCALE = 1.6501087
-local DESKTOP_OXYGEN_TEXT_SCALE = 30 / 13
 local DESKTOP_HOTBAR_SIZE_SCALE = 1.5277274
 local TABLET_COMPONENT_SCALE = 1.05
 
@@ -39,7 +36,6 @@ local STATE_TWEEN_INFO = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingD
 local RESULT_TWEEN_INFO = TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local PRESS_IN_TWEEN_INFO = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local PRESS_OUT_TWEEN_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-local CRITICAL_PULSE_TWEEN_INFO = TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 local DAMAGE_FLASH_IN_TWEEN_INFO =
 	TweenInfo.new(GameConfig.HUD.DAMAGE_FLASH_IN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local DAMAGE_FLASH_OUT_TWEEN_INFO =
@@ -188,98 +184,6 @@ function VisualSystem.UpdateProgress(fill: Frame, ratio: number, color: Color3):
 	playTween(fill, "Progress", PROGRESS_TWEEN_INFO, {
 		Size = UDim2.fromScale(safeRatio, 1),
 	})
-end
-
-function VisualSystem.UpdateOxygenState(oxygenBar: GuiObject, critical: boolean): ()
-	local wasCritical = oxygenBar:GetAttribute("MissionControlCritical") == true
-	oxygenBar:SetAttribute("MissionControlCritical", critical)
-	local targetColor = if critical then RED else CYAN
-
-	local stroke = findDirectStroke(oxygenBar)
-	if stroke then
-		stroke.Thickness = if critical then 2 else 1
-		if critical then
-			local bucket = activeTweens[stroke]
-			if not wasCritical or not (bucket and bucket.OxygenPulse) then
-				stopTween(stroke, "OxygenState")
-				stroke.Color = targetColor
-				stroke.Transparency = 0.12
-				playTween(stroke, "OxygenPulse", CRITICAL_PULSE_TWEEN_INFO, {
-					Transparency = 0.5,
-				})
-			end
-		else
-			stopTween(stroke, "OxygenPulse")
-			playTween(stroke, "OxygenState", STATE_TWEEN_INFO, {
-				Color = targetColor,
-				Transparency = 0.48,
-			})
-		end
-	end
-
-	local fill = findDirectFrame(oxygenBar, "Fill")
-	if fill then
-		playTween(fill, "OxygenState", STATE_TWEEN_INFO, {
-			BackgroundColor3 = targetColor,
-		})
-	end
-
-	local label = findDirectTextLabel(oxygenBar, "OxygenLabel")
-	if label then
-		label.TextStrokeColor3 = targetColor
-		playTween(label, "OxygenState", STATE_TWEEN_INFO, {
-			TextColor3 = WHITE,
-			TextStrokeTransparency = if critical then 0.44 else 0.74,
-		})
-	end
-end
-
-function VisualSystem.UpdateVitalState(
-	vitalBar: GuiObject,
-	labelName: string,
-	ratio: number,
-	normalColor: Color3,
-	critical: boolean
-): ()
-	local targetColor = if critical then RED else normalColor
-	local wasCritical = vitalBar:GetAttribute("MissionControlCritical") == true
-	vitalBar:SetAttribute("MissionControlCritical", critical)
-
-	local fill = findDirectFrame(vitalBar, "Fill")
-	if fill then
-		VisualSystem.UpdateProgress(fill, ratio, targetColor)
-	end
-
-	local stroke = findDirectStroke(vitalBar)
-	if stroke then
-		stroke.Thickness = if critical then 2 else 1
-		if critical then
-			local bucket = activeTweens[stroke]
-			if not wasCritical or not (bucket and bucket.VitalPulse) then
-				stopTween(stroke, "VitalState")
-				stroke.Color = targetColor
-				stroke.Transparency = 0.12
-				playTween(stroke, "VitalPulse", CRITICAL_PULSE_TWEEN_INFO, {
-					Transparency = 0.5,
-				})
-			end
-		else
-			stopTween(stroke, "VitalPulse")
-			playTween(stroke, "VitalState", STATE_TWEEN_INFO, {
-				Color = targetColor,
-				Transparency = 0.48,
-			})
-		end
-	end
-
-	local label = findDirectTextLabel(vitalBar, labelName)
-	if label then
-		label.TextStrokeColor3 = targetColor
-		playTween(label, "VitalState", STATE_TWEEN_INFO, {
-			TextColor3 = WHITE,
-			TextStrokeTransparency = if critical then 0.44 else 0.74,
-		})
-	end
 end
 
 function VisualSystem.SetHungerWarning(warning: TextLabel, visible: boolean, starving: boolean): ()
@@ -497,15 +401,6 @@ function VisualSystem.ShowResult(resultOverlay: Frame, resultLabel: TextLabel, s
 		resultLabel.TextColor3 = AMBER
 	end
 
-	local gameHUD = resultOverlay.Parent
-	local oxygenBar = if gameHUD then gameHUD:FindFirstChild("OxygenBar") else nil
-	if oxygenBar and oxygenBar:IsA("GuiObject") then
-		local oxygenStroke = oxygenBar:FindFirstChild(STROKE_NAME)
-		if oxygenStroke and oxygenStroke:IsA("UIStroke") then
-			stopTween(oxygenStroke, "OxygenPulse")
-		end
-	end
-
 	resultOverlay.Visible = true
 	resultOverlay.Active = true
 	resultOverlay.BackgroundTransparency = 1
@@ -532,7 +427,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	local tier = getLayoutTier(viewportSize, touchEnabled)
 	gameHUD:SetAttribute("MissionControlLayout", tier)
 
-	local dayWidth = 176
 	local dayHeight = 38
 	local telemetryTop = 12
 	local telemetryGap = 4
@@ -541,11 +435,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	local slotSize = 58
 	local slotSpacing = 6
 	local hotbarBottom = 24
-	local oxygenWidth = 200
-	local oxygenHeight = 32
-	local oxygenLeft = 24
-	local oxygenBottom = 24
-	local statusBarGap = 6
 	local actionWidth = 116
 	local actionHeight = 52
 	local actionGap = 4
@@ -559,15 +448,11 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	local hungerWarningHeight = 56
 	local hungerWarningTextSize = 22
 	local hungerWarningY = 0.62
-	local dayTransitionWidth = 0.62
-	local dayTransitionHeight = 145
-	local dayTransitionTextSize = 72
 	local resultTextSize = 40
 	local referenceSize = Vector2.new(1440, 900)
 
 	if tier == "CompactTouch" then
 		referenceSize = Vector2.new(667, 375)
-		dayWidth = 144
 		dayHeight = 32
 		telemetryTop = 6
 		shieldWidth = 200
@@ -575,11 +460,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		slotSize = 52
 		slotSpacing = 4
 		hotbarBottom = 8
-		oxygenWidth = 168
-		oxygenHeight = 28
-		oxygenLeft = 16
-		oxygenBottom = 126
-		statusBarGap = 4
 		actionWidth = 112
 		actionHeight = 52
 		actionRight = 16
@@ -592,13 +472,9 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		hungerWarningHeight = 40
 		hungerWarningTextSize = 15
 		hungerWarningY = 0.66
-		dayTransitionWidth = 0.88
-		dayTransitionHeight = 80
-		dayTransitionTextSize = 42
 		resultTextSize = 26
 	elseif tier == "PhoneTouch" then
 		referenceSize = Vector2.new(844, 390)
-		dayWidth = 164
 		dayHeight = 36
 		telemetryTop = 8
 		shieldWidth = 220
@@ -606,11 +482,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		slotSize = 56
 		slotSpacing = 4
 		hotbarBottom = 12
-		oxygenWidth = 188
-		oxygenHeight = 32
-		oxygenLeft = 20
-		oxygenBottom = 140
-		statusBarGap = 4
 		actionWidth = 120
 		actionHeight = 56
 		actionRight = 20
@@ -623,13 +494,9 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		hungerWarningHeight = 44
 		hungerWarningTextSize = 17
 		hungerWarningY = 0.66
-		dayTransitionWidth = 0.84
-		dayTransitionHeight = 86
-		dayTransitionTextSize = 46
 		resultTextSize = 30
 	elseif tier == "TabletTouch" then
 		referenceSize = Vector2.new(1024, 768)
-		dayWidth = 180
 		dayHeight = 40
 		telemetryTop = 12
 		shieldWidth = 248
@@ -637,11 +504,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		slotSize = 64
 		slotSpacing = 6
 		hotbarBottom = 20
-		oxygenWidth = 220
-		oxygenHeight = 36
-		oxygenLeft = 28
-		oxygenBottom = 176
-		statusBarGap = 6
 		actionWidth = 136
 		actionHeight = 64
 		actionRight = 28
@@ -654,9 +516,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		hungerWarningHeight = 50
 		hungerWarningTextSize = 20
 		hungerWarningY = 0.64
-		dayTransitionWidth = 0.72
-		dayTransitionHeight = 110
-		dayTransitionTextSize = 56
 		resultTextSize = 38
 	end
 
@@ -666,21 +525,13 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	local touchComponentScale = if tier == "TabletTouch" then TABLET_COMPONENT_SCALE else 1
 	local telemetrySizeScale = if tier == "Desktop" then DESKTOP_TELEMETRY_SIZE_SCALE else touchComponentScale
 	local telemetryTopScale = if tier == "Desktop" then DESKTOP_TELEMETRY_TOP_SCALE else touchComponentScale
-	local dayTextScale = if tier == "Desktop" then DESKTOP_DAY_TEXT_SCALE else touchComponentScale
-	local oxygenSizeScale = if tier == "Desktop" then DESKTOP_OXYGEN_SIZE_SCALE else touchComponentScale
-	local oxygenTextScale = if tier == "Desktop" then DESKTOP_OXYGEN_TEXT_SCALE else touchComponentScale
 	local hotbarSizeScale = if tier == "Desktop" then DESKTOP_HOTBAR_SIZE_SCALE else touchComponentScale
 
-	dayWidth *= telemetrySizeScale
 	dayHeight *= telemetrySizeScale
 	shieldWidth *= telemetrySizeScale
 	shieldHeight *= telemetrySizeScale
 	telemetryTop *= telemetryTopScale
 	telemetryGap *= telemetrySizeScale
-
-	oxygenWidth *= oxygenSizeScale
-	oxygenHeight *= oxygenSizeScale
-	statusBarGap *= oxygenSizeScale
 
 	slotSize *= hotbarSizeScale
 	slotSpacing *= hotbarSizeScale
@@ -706,23 +557,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	end
 	local function textSize(baseSize: number, minimum: number): number
 		return math.max(minimum, math.floor(baseSize * fitScale + 0.5))
-	end
-
-	local dayLabel = findDirectTextLabel(gameHUD, "DayLabel")
-	if dayLabel then
-		dayLabel.AnchorPoint = Vector2.new(0.5, 0)
-		dayLabel.Position = UDim2.fromScale(0.5, screenY(telemetryTop))
-		dayLabel.Size = screenSize(dayWidth, dayHeight)
-		local dayTextSize = (if tier == "CompactTouch" then 13 else 15) * dayTextScale
-		dayLabel.TextSize = textSize(dayTextSize, 12)
-	end
-
-	local dayTransitionLabel = findDirectTextLabel(gameHUD, "DayTransitionLabel")
-	if dayTransitionLabel then
-		dayTransitionLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-		dayTransitionLabel.Position = UDim2.fromScale(0.5, 0.5)
-		dayTransitionLabel.Size = UDim2.fromScale(dayTransitionWidth, screenY(dayTransitionHeight))
-		dayTransitionLabel.TextSize = textSize(dayTransitionTextSize, if touchEnabled then 30 else 36)
 	end
 
 	for _, promptName in { "SackStorePrompt", "EatPrompt" } do
@@ -776,35 +610,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 				UDim2.fromScale((shieldWidth - horizontalPadding * 2) / shieldWidth, barHeight / shieldHeight)
 		end
 	end
-
-	local function layoutStatusBar(barName: string, labelName: string, bottom: number)
-		local statusBar = findDirectFrame(gameHUD, barName)
-		if statusBar then
-			statusBar.AnchorPoint = Vector2.new(0, 1)
-			statusBar.Position = UDim2.fromScale(screenX(oxygenLeft), 1 - screenY(bottom))
-			statusBar.Size = screenSize(oxygenWidth, oxygenHeight)
-
-			local fill = findDirectFrame(statusBar, "Fill")
-			if fill then
-				fill.AnchorPoint = Vector2.new(0, 0.5)
-				fill.Position = UDim2.fromScale(0, 0.5)
-			end
-
-			local label = findDirectTextLabel(statusBar, labelName)
-			if label then
-				local horizontalPadding = 10 * oxygenSizeScale
-				label.AnchorPoint = Vector2.zero
-				label.Position = UDim2.fromScale(horizontalPadding / oxygenWidth, 0)
-				label.Size = UDim2.fromScale((oxygenWidth - horizontalPadding * 2) / oxygenWidth, 1)
-				local oxygenTextSize = (if tier == "CompactTouch" then 12 else 13) * oxygenTextScale
-				label.TextSize = textSize(oxygenTextSize, 11)
-			end
-		end
-	end
-
-	layoutStatusBar("OxygenBar", "OxygenLabel", oxygenBottom)
-	layoutStatusBar("HungerBar", "HungerLabel", oxygenBottom + oxygenHeight + statusBarGap)
-	layoutStatusBar("HealthBar", "HealthLabel", oxygenBottom + (oxygenHeight + statusBarGap) * 2)
 
 	local hotbar = findDirectFrame(gameHUD, "Hotbar")
 	local hotbarWidth = slotSize * 5 + slotSpacing * 4

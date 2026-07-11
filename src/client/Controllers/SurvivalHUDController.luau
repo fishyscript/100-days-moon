@@ -14,24 +14,23 @@ local SurvivalHUDController = {
 	Priority = 70,
 }
 
-local DAY_TRANSITION_VISIBLE_STROKE_TRANSPARENCY = 0.35
-
-local dayLabel: TextLabel
 local levelLabel: TextLabel
 local shieldPanel: GuiObject
-local oxygenFill: Frame
-local oxygenLabel: TextLabel
-local oxygenBar: GuiObject
 local resultOverlay: Frame
 local resultLabel: TextLabel
-local dayTransitionLabel: TextLabel
+local dayTransition: Frame
+local dayTransitionKicker: TextLabel
+local dayTransitionValue: TextLabel
+local dayTransitionPhase: TextLabel
 local dayTransitionScale: UIScale
+local dayTransitionStroke: UIStroke? = nil
+local dayTransitionBackgroundTransparency = 0
+local dayTransitionStrokeTransparency = 0
 local generatorMarker: BasePart
 local gameHUD: ScreenGui
 local viewportConnection: RBXScriptConnection? = nil
-local dayPulseTween: Tween? = nil
-local dayTransitionTextTween: Tween? = nil
-local dayTransitionScaleTween: Tween? = nil
+local dayTransitionTweens: { Tween } = {}
+local dayTransitionPrimaryTween: Tween? = nil
 local dayTransitionGeneration = 0
 local dayTransitionRunning = false
 local dayTransitionFadingOut = false
@@ -60,35 +59,30 @@ local function bindCurrentCamera()
 	updateLayout()
 end
 
-local function pulseDayLabel()
-	local previousDayTween = dayPulseTween
-	if previousDayTween ~= nil then
-		previousDayTween:Cancel()
+local function cancelDayTransitionTweens()
+	dayTransitionPrimaryTween = nil
+	local tweens = dayTransitionTweens
+	dayTransitionTweens = {}
+	for _, tween in tweens do
+		tween:Cancel()
 	end
-
-	dayLabel.TextTransparency = 0.32
-	local tween = TweenService:Create(
-		dayLabel,
-		TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ TextTransparency = 0 }
-	)
-	dayPulseTween = tween
-	tween:Play()
 end
 
-local function cancelDayTransitionTweens()
-	local scaleTween = dayTransitionScaleTween
-	dayTransitionScaleTween = nil
-	if scaleTween ~= nil then
-		scaleTween:Cancel()
-	end
+local function transitionPanelTransparency(textTransparency: number): number
+	return dayTransitionBackgroundTransparency + (1 - dayTransitionBackgroundTransparency) * textTransparency
+end
 
-	-- The text tween is awaited by the sequence, so cancel it only after the
-	-- companion scale tween has been fully detached.
-	local textTween = dayTransitionTextTween
-	dayTransitionTextTween = nil
-	if textTween ~= nil then
-		textTween:Cancel()
+local function transitionStrokeTransparency(textTransparency: number): number
+	return dayTransitionStrokeTransparency + (1 - dayTransitionStrokeTransparency) * textTransparency
+end
+
+local function applyDayTransitionTransparency(textTransparency: number)
+	dayTransitionValue.TextTransparency = textTransparency
+	dayTransitionKicker.TextTransparency = math.clamp(textTransparency + 0.08, 0, 1)
+	dayTransitionPhase.TextTransparency = math.clamp(textTransparency + 0.12, 0, 1)
+	dayTransition.BackgroundTransparency = transitionPanelTransparency(textTransparency)
+	if dayTransitionStroke then
+		dayTransitionStroke.Transparency = transitionStrokeTransparency(textTransparency)
 	end
 end
 
@@ -99,9 +93,8 @@ local function cancelDayTransition(resetDay: number)
 	dayTransitionDisplayedDay = resetDay
 	dayTransitionTargetDay = resetDay
 	cancelDayTransitionTweens()
-	dayTransitionLabel.Visible = false
-	dayTransitionLabel.TextTransparency = 1
-	dayTransitionLabel.TextStrokeTransparency = 1
+	dayTransition.Visible = false
+	applyDayTransitionTransparency(1)
 	dayTransitionScale.Scale = 1
 end
 
@@ -115,35 +108,51 @@ local function playDayTransitionTween(
 	cancelDayTransitionTweens()
 
 	local tweenInfo = TweenInfo.new(duration, easingStyle, easingDirection)
-	local textTween = TweenService:Create(dayTransitionLabel, tweenInfo, {
+	local valueTween = TweenService:Create(dayTransitionValue, tweenInfo, {
 		TextTransparency = textTransparency,
-		TextStrokeTransparency = if textTransparency >= 1 then 1 else DAY_TRANSITION_VISIBLE_STROKE_TRANSPARENCY,
+	})
+	local kickerTween = TweenService:Create(dayTransitionKicker, tweenInfo, {
+		TextTransparency = math.clamp(textTransparency + 0.08, 0, 1),
+	})
+	local phaseTween = TweenService:Create(dayTransitionPhase, tweenInfo, {
+		TextTransparency = math.clamp(textTransparency + 0.12, 0, 1),
+	})
+	local panelTween = TweenService:Create(dayTransition, tweenInfo, {
+		BackgroundTransparency = transitionPanelTransparency(textTransparency),
 	})
 	local scaleTween = TweenService:Create(dayTransitionScale, tweenInfo, {
 		Scale = scale,
 	})
-	dayTransitionTextTween = textTween
-	dayTransitionScaleTween = scaleTween
-	textTween:Play()
-	scaleTween:Play()
-
-	local playbackState = textTween.Completed:Wait()
-	if dayTransitionTextTween == textTween then
-		dayTransitionTextTween = nil
+	local tweens: { Tween } = { valueTween, kickerTween, phaseTween, panelTween, scaleTween }
+	if dayTransitionStroke then
+		table.insert(
+			tweens,
+			TweenService:Create(dayTransitionStroke, tweenInfo, {
+				Transparency = transitionStrokeTransparency(textTransparency),
+			})
+		)
 	end
-	if dayTransitionScaleTween == scaleTween then
-		dayTransitionScaleTween = nil
+	dayTransitionTweens = tweens
+	dayTransitionPrimaryTween = valueTween
+	for _, tween in tweens do
+		tween:Play()
+	end
+
+	local playbackState = valueTween.Completed:Wait()
+	if dayTransitionPrimaryTween == valueTween then
+		dayTransitionPrimaryTween = nil
+		dayTransitionTweens = {}
 	end
 	return playbackState
 end
 
 local function runDayTransition(startDay: number, generation: number)
 	dayTransitionDisplayedDay = startDay
-	dayTransitionLabel.Text = `DAY: {startDay}`
-	dayTransitionLabel.TextTransparency = 1
-	dayTransitionLabel.TextStrokeTransparency = 1
+	dayTransitionValue.Text = `DAY: {startDay}`
+	dayTransitionPhase.Text = "SUNRISE"
+	applyDayTransitionTransparency(1)
 	dayTransitionScale.Scale = 0.92
-	dayTransitionLabel.Visible = true
+	dayTransition.Visible = true
 
 	playDayTransitionTween(
 		GameConfig.HUD.DAY_TRANSITION_FADE_IN_SECONDS,
@@ -159,7 +168,7 @@ local function runDayTransition(startDay: number, generation: number)
 	while true do
 		while dayTransitionDisplayedDay < dayTransitionTargetDay do
 			dayTransitionDisplayedDay += 1
-			dayTransitionLabel.Text = `DAY: {dayTransitionDisplayedDay}`
+			dayTransitionValue.Text = `DAY: {dayTransitionDisplayedDay}`
 			dayTransitionScale.Scale = 0.94
 			playDayTransitionTween(
 				GameConfig.HUD.DAY_TRANSITION_TICK_SECONDS,
@@ -192,15 +201,14 @@ local function runDayTransition(startDay: number, generation: number)
 		if generation ~= dayTransitionGeneration then
 			return
 		elseif dayTransitionDisplayedDay < dayTransitionTargetDay then
-			dayTransitionLabel.TextTransparency = 0
-			dayTransitionLabel.TextStrokeTransparency = DAY_TRANSITION_VISIBLE_STROKE_TRANSPARENCY
+			applyDayTransitionTransparency(0)
 			dayTransitionScale.Scale = 1
 			continue
 		elseif fadeState ~= Enum.PlaybackState.Completed then
 			continue
 		end
 
-		dayTransitionLabel.Visible = false
+		dayTransition.Visible = false
 		dayTransitionRunning = false
 		return
 	end
@@ -226,12 +234,9 @@ local function updateDay()
 	local currentDay = if type(day) == "number" and day == day
 		then math.clamp(math.floor(day), 1, GameConfig.RUN.TOTAL_DAYS_TO_WIN)
 		else 1
-	dayLabel.Text = `DAY {currentDay} / {GameConfig.RUN.TOTAL_DAYS_TO_WIN}`
-
 	local previousDay = lastRenderedDay
 	if previousDay ~= nil and currentDay ~= previousDay then
-		pulseDayLabel()
-		if currentDay > previousDay then
+		if currentDay > previousDay and workspace:GetAttribute("RunState") == "Active" then
 			queueDayTransition(previousDay, currentDay)
 		else
 			cancelDayTransition(currentDay)
@@ -251,24 +256,12 @@ local function updateGenerator()
 	VisualSystem.UpdateGeneratorState(shieldPanel, active, fuelRatio)
 end
 
-local function updateOxygen()
-	local value = localPlayer:GetAttribute("Oxygen")
-	local oxygen = if type(value) == "number"
-		then math.clamp(value, 0, GameConfig.OXYGEN.MAX)
-		else GameConfig.OXYGEN.MAX
-	local oxygenRatio = oxygen / GameConfig.OXYGEN.MAX
-	local critical = oxygenRatio <= 0.25
-	local oxygenColor = if critical then Color3.fromRGB(226, 80, 80) else Color3.fromRGB(82, 221, 227)
-	oxygenLabel.Text = `O2 {math.floor(oxygen + 0.5)}`
-	VisualSystem.UpdateProgress(oxygenFill, oxygenRatio, oxygenColor)
-	VisualSystem.UpdateOxygenState(oxygenBar, critical)
-end
-
 local function updateRunState()
 	local state = workspace:GetAttribute("RunState")
 	if state == "Won" then
 		resultLabel.Text = "DAY 100 SURVIVED"
 		resultLabel.TextColor3 = Color3.fromRGB(116, 236, 168)
+		cancelDayTransition(lastRenderedDay or GameConfig.RUN.TOTAL_DAYS_TO_WIN)
 	elseif state == "Lost" then
 		resultLabel.Text = "RUN LOST"
 		resultLabel.TextColor3 = Color3.fromRGB(242, 112, 112)
@@ -286,22 +279,31 @@ function SurvivalHUDController.Init()
 		error("[SurvivalHUDController] PlayerGui.GameHUD must be a ScreenGui")
 	end
 	gameHUD = gameHUDInstance
-	dayLabel = gameHUD:WaitForChild("DayLabel") :: TextLabel
-	dayTransitionLabel = gameHUD:WaitForChild("DayTransitionLabel") :: TextLabel
-	dayTransitionScale = dayTransitionLabel:WaitForChild("MissionControlScale") :: UIScale
-	dayTransitionLabel.Visible = false
-	dayTransitionLabel.TextTransparency = 1
-	dayTransitionLabel.TextStrokeTransparency = 1
+
+	local moonHUD = playerGui:WaitForChild("MoonHUD")
+	if not moonHUD:IsA("ScreenGui") then
+		error("[SurvivalHUDController] PlayerGui.MoonHUD must be a ScreenGui")
+	end
+	local moonRoot = moonHUD:WaitForChild("Root")
+	dayTransition = moonRoot:WaitForChild("DayTransition") :: Frame
+	dayTransitionKicker = dayTransition:WaitForChild("Kicker") :: TextLabel
+	dayTransitionValue = dayTransition:WaitForChild("Value") :: TextLabel
+	dayTransitionPhase = dayTransition:WaitForChild("Phase") :: TextLabel
+	dayTransitionScale = dayTransition:WaitForChild("TransitionScale") :: UIScale
+	local transitionStroke = dayTransition:FindFirstChild("Stroke")
+	if transitionStroke and transitionStroke:IsA("UIStroke") then
+		dayTransitionStroke = transitionStroke
+		dayTransitionStrokeTransparency = transitionStroke.Transparency
+	end
+	dayTransitionBackgroundTransparency = dayTransition.BackgroundTransparency
+	dayTransition.Visible = false
+	applyDayTransitionTransparency(1)
 	dayTransitionScale.Scale = 1
 
 	shieldPanel = gameHUD:WaitForChild("ShieldPanel") :: GuiObject
 	levelLabel = shieldPanel:WaitForChild("LevelLabel") :: TextLabel
 	local fuelBar = shieldPanel:WaitForChild("FuelBar")
 	fuelBar:WaitForChild("Fill")
-
-	oxygenBar = gameHUD:WaitForChild("OxygenBar") :: GuiObject
-	oxygenFill = oxygenBar:WaitForChild("Fill") :: Frame
-	oxygenLabel = oxygenBar:WaitForChild("OxygenLabel") :: TextLabel
 
 	resultOverlay = gameHUD:WaitForChild("ResultOverlay") :: Frame
 	resultLabel = resultOverlay:WaitForChild("ResultLabel") :: TextLabel
@@ -316,14 +318,12 @@ function SurvivalHUDController.Init()
 
 	workspace:GetAttributeChangedSignal("CurrentDay"):Connect(updateDay)
 	workspace:GetAttributeChangedSignal("RunState"):Connect(updateRunState)
-	localPlayer:GetAttributeChangedSignal("Oxygen"):Connect(updateOxygen)
 	generatorMarker:GetAttributeChangedSignal("Level"):Connect(updateGenerator)
 	generatorMarker:GetAttributeChangedSignal("FuelPercent"):Connect(updateGenerator)
 	generatorMarker:GetAttributeChangedSignal("IsActive"):Connect(updateGenerator)
 
 	updateDay()
 	updateGenerator()
-	updateOxygen()
 	updateRunState()
 end
 

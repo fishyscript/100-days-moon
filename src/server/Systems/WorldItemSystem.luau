@@ -96,6 +96,7 @@ local function validateConsumableDefinitions()
 			or type(definition.hungerRestore) ~= "number"
 			or not isFiniteNumber(definition.hungerRestore)
 			or definition.hungerRestore <= 0
+			or type(definition.storable) ~= "boolean"
 		then
 			error(`[WorldItemSystem] Invalid consumable definition for {tostring(itemType)}`, 2)
 		end
@@ -124,7 +125,7 @@ local function getItemDefinition(itemType: string): (string?, ItemDefinition?)
 				material = consumableDefinition.material,
 				fuelValue = nil,
 				hungerRestore = consumableDefinition.hungerRestore,
-				storable = false,
+				storable = consumableDefinition.storable,
 				consumable = true,
 			}
 	end

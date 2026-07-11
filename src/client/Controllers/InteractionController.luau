@@ -414,15 +414,20 @@ local function updateMobileControls()
 	local touchEnabled = UserInputService.TouchEnabled
 	local touchDragging = touchEnabled and dragging and dragUsesTouch
 	local sackCountValue = localPlayer:GetAttribute("SackCount")
+	local sackCapacityValue = localPlayer:GetAttribute("SackCapacity")
 	local sackHasItems = type(sackCountValue) == "number" and sackCountValue > 0
+	local sackAtCapacity = type(sackCountValue) == "number"
+		and type(sackCapacityValue) == "number"
+		and sackCountValue >= sackCapacityValue
+	local canStore = sackEquipped and not sackAtCapacity
 	if dropButton then
 		dropButton.Visible = touchDragging
 	end
 	if storeButton then
-		storeButton.Visible = touchDragging and sackEquipped and not draggingConsumable
+		storeButton.Visible = touchDragging and canStore
 	end
 	if eatButton then
-		eatButton.Visible = touchDragging and draggingConsumable
+		eatButton.Visible = touchDragging and draggingConsumable and not canStore
 	end
 	if dropLastButton then
 		dropLastButton.Visible = touchEnabled and not dragging and sackEquipped and sackHasItems
@@ -618,7 +623,7 @@ end
 local function updateDesktopStorePrompt()
 	local draggingWithMouse = activeDraggedItem ~= nil and not dragUsesTouch and not endingDrag
 	local target = if draggingWithMouse then activeDraggedItem else hoveredWorldItem
-	local hasTarget = target ~= nil and not isConsumable(target)
+	local hasTarget = target ~= nil
 	local shouldShow = isDesktopPointerAvailable()
 		and workspace:GetAttribute("RunState") == "Active"
 		and localPlayer:GetAttribute("IsAlive") == true
@@ -630,12 +635,14 @@ local function updateDesktopStorePrompt()
 end
 
 local function updateDesktopEatPrompt()
+	local storeTakesPriority = isSackEquipped() and not isSackAtCapacity()
 	local shouldShow = isDesktopPointerAvailable()
 		and workspace:GetAttribute("RunState") == "Active"
 		and localPlayer:GetAttribute("IsAlive") == true
 		and activeDraggedItem == nil
 		and pendingDraggedItem == nil
 		and isConsumable(hoveredWorldItem)
+		and not storeTakesPriority
 	setEatPromptVisible(shouldShow)
 end
 
@@ -803,7 +810,7 @@ local function requestEndDrag()
 end
 
 local function requestStoreDraggedItem()
-	if activeDraggedItem and isSackEquipped() and not isConsumable(activeDraggedItem) then
+	if activeDraggedItem and isSackEquipped() then
 		Packets.SackRequest.send(storeRequestPayload)
 	end
 end
@@ -821,7 +828,7 @@ local function requestStoreHoveredItem()
 		return
 	end
 	local item = getDirectWorldItem(UserInputService:GetMouseLocation())
-	if not item or isConsumable(item) then
+	if not item then
 		setHoveredWorldItem(nil)
 		return
 	end
@@ -1184,7 +1191,7 @@ function InteractionController.Init()
 	end
 	localPlayer:GetAttributeChangedSignal("EquippedItemType"):Connect(updateInteractionPresentation)
 	localPlayer:GetAttributeChangedSignal("SackCount"):Connect(updateInteractionPresentation)
-	localPlayer:GetAttributeChangedSignal("SackCapacity"):Connect(updateDesktopStorePrompt)
+	localPlayer:GetAttributeChangedSignal("SackCapacity"):Connect(updateInteractionPresentation)
 	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(updateDesktopHover)
 	workspace:GetAttributeChangedSignal("RunState"):Connect(updateDesktopHover)
 	UserInputService:GetPropertyChangedSignal("MouseEnabled"):Connect(updateDesktopHover)

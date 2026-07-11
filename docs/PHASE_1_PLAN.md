@@ -64,7 +64,8 @@ remain stretch work and are intentionally not stubbed in the current slice.
 
 - Ore does not go directly into a conventional inventory when mined.
 - Dropped items exist in the world and can be dragged using a mouse or finger.
-- Players can place eligible world items into a sack for transport.
+- Players can place eligible world items, including food, into a sack for
+  transport.
 - The sack is an equipped gameplay item, not an unlimited abstract inventory.
 - On PC, a strict camera-to-cursor ray selects a world item, while pickup
   eligibility is measured from the character to the item rather than from the
@@ -133,11 +134,11 @@ remain stretch work and are intentionally not stubbed in the current slice.
 - At zero hunger, the server cancels sprint and applies configured periodic
   damage until the player eats or dies.
 - Food is a registered physical world item spawned at authored consumable
-  markers. It is not sack-eligible, cannot fuel the generator, and never enters
-  the hotbar.
+  markers. It is sack-eligible, cannot fuel the generator, and never enters the
+  hotbar.
 - On PC, a current cursor ray over nearby food plus `E` requests consumption.
-  On mobile, the authored `EAT` button appears only while the player is dragging
-  a consumable.
+  On mobile, dragging food shows `STORE` when an equipped sack has room;
+  otherwise the authored `EAT` button remains available.
 - The server validates run/life state, cooldown, item registration, state,
   ownership, character distance, and configured restore value before atomically
   consuming food.
@@ -374,8 +375,8 @@ Expected files:
 
 ### `SurvivalHUDController`
 
-Renders oxygen, shield fuel, day, and terminal run status from replicated
-server state. When the day advances, the authored `DayTransitionLabel` fades
+Renders shield fuel and terminal run status from replicated server state. When
+the day advances, the authored `MoonHUD.Root.DayTransition` presentation fades
 in at the previous day, ticks through every intermediate number to the newest
 replicated day, then fades out. It does not decide gameplay outcomes.
 
@@ -385,9 +386,10 @@ Expected files:
 
 ### `MoonHUDV2Controller`
 
-Mirrors the authoritative health, oxygen, hunger, day, and shield presentation
-into the authored `StarterGui.MoonHUD` shell. It reads replicated attributes and
-the existing `GameHUD` controller endpoints; it does not decide gameplay state.
+Renders authoritative health, oxygen, hunger, and day values in the authored
+`StarterGui.MoonHUD` shell while updating shield status in the existing
+`StarterGui.GameHUD.ShieldPanel`. It reads the Humanoid and replicated attributes
+directly; it does not depend on hidden legacy bars or decide gameplay state.
 The LocalScript source is Rojo-owned through a narrow mapping that preserves all
 unknown `StarterGui` and `MoonHUD` descendants.
 
@@ -398,11 +400,12 @@ Expected files:
 
 ### `VitalsHUDController` and `SprintController`
 
-`VitalsHUDController` renders health, hunger, the low-hunger warning, and damage
-flash from authoritative attributes and the local Humanoid. `SprintController`
-sends only sprint intent and renders the authored mobile toggle from replicated
-server state. `InteractionController` owns food hover and dragged-item eat
-presentation because it already owns those targets.
+`VitalsHUDController` renders the low-hunger warning and damage flash from
+authoritative attributes and the local Humanoid. `MoonHUDV2Controller` renders
+health, oxygen, and hunger. `SprintController` sends only sprint intent and
+renders the authored mobile toggle from replicated server state.
+`InteractionController` owns food hover and dragged-item eat presentation
+because it already owns those targets.
 
 Expected files:
 
@@ -448,7 +451,7 @@ client controller when both halves are necessary to test that one capability.
    spectate teammates, and detect party elimination.
 11. **RunState:** centralize active, won, and lost state and stop completed runs.
 12. **DayCycle:** publish day progress and report the day-100 win.
-13. **Survival HUD:** display day, oxygen, shield fuel, and run result.
+13. **Survival HUD:** drive day transitions, shield fuel, and run result.
 14. **Lobby party and queue:** support one-to-five-player reserved-server runs.
 15. **Corpse carrying and revival stretch:** add only after the complete loop is
     stable and multiplayer-tested.
@@ -551,15 +554,16 @@ as gray-box Parts and tagged through Studio without editing script source there.
 - Future oxygenated POI volumes when revival outside the shield enters scope.
 - `Workspace.GameMap.ConsumableSpawns` contains authored marker parts with a
   `ConsumableType` attribute.
-- `StarterGui.GameHUD` directly authors `HealthBar`, `HungerBar`,
-  `HungerWarning`, `SprintButton`, `EatPrompt`, and
-  `DragControls.EatButton`, in addition to the existing `SackStorePrompt` and
-  `DayTransitionLabel` contracts.
+- `StarterGui.GameHUD` directly authors `HungerWarning`, `SprintButton`,
+  `EatPrompt`, and `DragControls.EatButton`, in addition to the existing
+  `SackStorePrompt` contract.
 - `StarterGui.DamageOverlayGui.DamageFlash` is a noninteractive full-screen
   CanvasGroup whose edge frames may extend behind the Core UI inset.
-- `StarterGui.MoonHUD.Root` contains the authored vitals, day counter, shield
-  status, and day-transition presentation. Its `MoonHUDV2Controller` source is
-  mapped from Rojo while the visual descendants remain Studio-authored.
+- `StarterGui.MoonHUD.Root` contains the authored vitals, day counter, and
+  day-transition presentation with its `TransitionScale`. Shield status remains in
+  `StarterGui.GameHUD.ShieldPanel`. `MoonHUDV2Controller` is mapped from Rojo
+  while the visual descendants and their scale-based geometry remain
+  Studio-authored.
 
 ### Stretch-feature assets
 

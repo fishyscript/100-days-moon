@@ -181,6 +181,7 @@ local GameConfig = {
 	CONSUMABLES = {
 		Food = {
 			hungerRestore = 25,
+			storable = true,
 			color = Color3.fromRGB(228, 150, 62),
 			material = Enum.Material.SmoothPlastic,
 		},

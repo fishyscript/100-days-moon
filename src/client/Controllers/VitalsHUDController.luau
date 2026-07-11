@@ -6,25 +6,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 
-local HEALTH_COLOR = Color3.fromRGB(226, 80, 80)
-local HUNGER_COLOR = Color3.fromRGB(244, 145, 56)
-
 local localPlayer = Players.LocalPlayer
 
 local VitalsHUDController = {
 	Priority = 72,
 }
 
-local healthBar: GuiObject
-local healthLabel: TextLabel
-local hungerBar: GuiObject
-local hungerLabel: TextLabel
 local hungerWarning: TextLabel
 local damageFlash: CanvasGroup
 
-local boundHumanoid: Humanoid? = nil
 local healthChangedConnection: RBXScriptConnection? = nil
-local maxHealthChangedConnection: RBXScriptConnection? = nil
 local lastHealth: number? = nil
 local characterGeneration = 0
 
@@ -33,20 +24,7 @@ local function disconnectHumanoid()
 		healthChangedConnection:Disconnect()
 		healthChangedConnection = nil
 	end
-	if maxHealthChangedConnection then
-		maxHealthChangedConnection:Disconnect()
-		maxHealthChangedConnection = nil
-	end
-	boundHumanoid = nil
 	lastHealth = nil
-end
-
-local function updateHealth()
-	local humanoid = boundHumanoid
-	local health = if humanoid then math.max(humanoid.Health, 0) else 0
-	local maxHealth = if humanoid then math.max(humanoid.MaxHealth, 1) else 100
-	healthLabel.Text = `HEALTH {math.floor(health + 0.5)}`
-	VisualSystem.UpdateVitalState(healthBar, "HealthLabel", health / maxHealth, HEALTH_COLOR, false)
 end
 
 local function updateHunger()
@@ -56,9 +34,6 @@ local function updateHunger()
 	local hunger = if type(value) == "number" then math.clamp(value, 0, maxHunger) else maxHunger
 	local hungerRatio = hunger / maxHunger
 	local critical = hungerRatio <= GameConfig.HUNGER.LOW_WARNING_RATIO
-
-	hungerLabel.Text = `HUNGER {math.floor(hunger + 0.5)}`
-	VisualSystem.UpdateVitalState(hungerBar, "HungerLabel", hungerRatio, HUNGER_COLOR, critical)
 
 	local shouldWarn = workspace:GetAttribute("RunState") == "Active"
 		and localPlayer:GetAttribute("IsAlive") == true
@@ -81,9 +56,7 @@ local function bindCharacter(character: Model)
 	end
 
 	local humanoid = humanoidInstance
-	boundHumanoid = humanoid
 	lastHealth = humanoid.Health
-	updateHealth()
 
 	healthChangedConnection = humanoid.HealthChanged:Connect(function(health)
 		local previousHealth = lastHealth
@@ -91,9 +64,7 @@ local function bindCharacter(character: Model)
 		if previousHealth ~= nil and health < previousHealth then
 			VisualSystem.FlashDamage(damageFlash)
 		end
-		updateHealth()
 	end)
-	maxHealthChangedConnection = humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(updateHealth)
 end
 
 function VitalsHUDController.Init()
@@ -103,10 +74,6 @@ function VitalsHUDController.Init()
 		error("[VitalsHUDController] PlayerGui.GameHUD must be a ScreenGui")
 	end
 
-	healthBar = gameHUD:WaitForChild("HealthBar") :: GuiObject
-	healthLabel = healthBar:WaitForChild("HealthLabel") :: TextLabel
-	hungerBar = gameHUD:WaitForChild("HungerBar") :: GuiObject
-	hungerLabel = hungerBar:WaitForChild("HungerLabel") :: TextLabel
 	hungerWarning = gameHUD:WaitForChild("HungerWarning") :: TextLabel
 	hungerWarning.Visible = false
 	hungerWarning.BackgroundTransparency = 1
@@ -132,8 +99,6 @@ function VitalsHUDController.Init()
 	local character = localPlayer.Character
 	if character then
 		task.spawn(bindCharacter, character)
-	else
-		updateHealth()
 	end
 	updateHunger()
 end

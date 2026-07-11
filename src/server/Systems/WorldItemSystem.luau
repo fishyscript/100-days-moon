@@ -15,12 +15,18 @@ type WorldItemState = GameTypes.WorldItemState
 
 type ItemDefinition = {
 	color: Color3,
-	fuelValue: number,
+	material: Enum.Material,
+	fuelValue: number?,
+	hungerRestore: number?,
+	storable: boolean,
+	consumable: boolean,
 }
 
 type WorldItemRecord = {
 	part: BasePart,
 	itemType: string,
+	storable: boolean,
+	hungerRestore: number?,
 	state: WorldItemState,
 	owner: Player?,
 	revision: number,
@@ -48,9 +54,10 @@ type WorldItemUpdateData = {
 }
 
 local WORLD_ITEM_TAG = "WorldItem"
+local CONSUMABLE_TAG = "Consumable"
 local MAX_REVISION = 65535
-local SECONDS_PER_REQUEST_WINDOW = 1
-local ITEM_DEFINITIONS: { [string]: ItemDefinition } = GameConfig.ORES :: any
+local ORE_DEFINITIONS: { [string]: any } = GameConfig.ORES :: any
+local CONSUMABLE_DEFINITIONS: { [string]: any } = GameConfig.CONSUMABLES :: any
 
 local Packets = Network.Packets
 local WorldItemAction = Network.WorldItemAction
@@ -79,12 +86,50 @@ local function isFiniteVector3(value: Vector3): boolean
 	return isFiniteNumber(value.X) and isFiniteNumber(value.Y) and isFiniteNumber(value.Z)
 end
 
-local function getItemDefinition(itemType: string): (string?, ItemDefinition?)
-	local definition = ITEM_DEFINITIONS[itemType]
-	if definition == nil then
-		return nil, nil
+local function validateConsumableDefinitions()
+	for itemType, definition in CONSUMABLE_DEFINITIONS do
+		if
+			type(itemType) ~= "string"
+			or typeof(definition.color) ~= "Color3"
+			or typeof(definition.material) ~= "EnumItem"
+			or definition.material.EnumType ~= Enum.Material
+			or type(definition.hungerRestore) ~= "number"
+			or not isFiniteNumber(definition.hungerRestore)
+			or definition.hungerRestore <= 0
+		then
+			error(`[WorldItemSystem] Invalid consumable definition for {tostring(itemType)}`, 2)
+		end
 	end
-	return itemType, definition
+end
+
+local function getItemDefinition(itemType: string): (string?, ItemDefinition?)
+	local oreDefinition = ORE_DEFINITIONS[itemType]
+	if oreDefinition ~= nil then
+		return itemType,
+			{
+				color = oreDefinition.color,
+				material = Enum.Material.Slate,
+				fuelValue = oreDefinition.fuelValue,
+				hungerRestore = nil,
+				storable = true,
+				consumable = false,
+			}
+	end
+
+	local consumableDefinition = CONSUMABLE_DEFINITIONS[itemType]
+	if consumableDefinition ~= nil then
+		return itemType,
+			{
+				color = consumableDefinition.color,
+				material = consumableDefinition.material,
+				fuelValue = nil,
+				hungerRestore = consumableDefinition.hungerRestore,
+				storable = false,
+				consumable = true,
+			}
+	end
+
+	return nil, nil
 end
 
 local function ensureWorldItemsFolder(): Instance
@@ -144,7 +189,7 @@ end
 local function allowReliableRequest(player: Player): boolean
 	local now = os.clock()
 	local requestWindow = requestWindows[player]
-	if not requestWindow or now - requestWindow.startedAt >= SECONDS_PER_REQUEST_WINDOW then
+	if not requestWindow or now - requestWindow.startedAt >= GameConfig.NETWORK.REQUEST_WINDOW_SECONDS then
 		requestWindows[player] = {
 			startedAt = now,
 			count = 1,
@@ -292,7 +337,7 @@ local function createItem(itemType: string, position: Vector3, fromStored: boole
 	)
 	item.Position = position
 	item.Color = definition.color
-	item.Material = Enum.Material.Slate
+	item.Material = definition.material
 	item.Anchored = false
 	item.CanCollide = true
 	item.CanQuery = true
@@ -301,15 +346,21 @@ local function createItem(itemType: string, position: Vector3, fromStored: boole
 	local initialState: WorldItemState = if fromStored then "Stored" else "World"
 	item:SetAttribute("ItemId", HttpService:GenerateGUID(false))
 	item:SetAttribute("ItemType", validatedItemType)
-	item:SetAttribute("FuelValue", definition.fuelValue)
+	item:SetAttribute("FuelValue", definition.fuelValue or 0)
+	item:SetAttribute("HungerRestore", definition.hungerRestore or 0)
 	item:SetAttribute("State", initialState)
 	item:SetAttribute("DragOwnerUserId", 0)
 	item:SetAttribute("Revision", 0)
 	CollectionService:AddTag(item, WORLD_ITEM_TAG)
+	if definition.consumable then
+		CollectionService:AddTag(item, CONSUMABLE_TAG)
+	end
 
 	local record: WorldItemRecord = {
 		part = item,
 		itemType = validatedItemType,
+		storable = definition.storable,
+		hungerRestore = definition.hungerRestore,
 		state = initialState,
 		owner = nil,
 		revision = 0,
@@ -345,6 +396,14 @@ local function createItem(itemType: string, position: Vector3, fromStored: boole
 end
 
 function WorldItemSystem.SpawnItem(itemType: string, position: Vector3): BasePart?
+	return createItem(itemType, position, false)
+end
+
+function WorldItemSystem.SpawnConsumable(itemType: string, position: Vector3): BasePart?
+	local _, definition = getItemDefinition(itemType)
+	if definition == nil or not definition.consumable then
+		return nil
+	end
 	return createItem(itemType, position, false)
 end
 
@@ -491,6 +550,11 @@ function WorldItemSystem.GetWorldItemsContainer(): Instance
 	return ensureWorldItemsFolder()
 end
 
+function WorldItemSystem.IsStorableItem(item: BasePart): boolean
+	local record = recordsByPart[item]
+	return record ~= nil and record.storable and (record.state == "World" or record.state == "Dragged")
+end
+
 function WorldItemSystem.ConsumeWorldItem(item: BasePart): string?
 	local record = recordsByPart[item]
 	if
@@ -515,6 +579,7 @@ function WorldItemSystem.ConsumeNearbyWorldItem(player: Player, item: BasePart):
 	local record = recordsByPart[item]
 	if
 		not record
+		or not record.storable
 		or record.state ~= "World"
 		or record.owner ~= nil
 		or item.Parent ~= ensureWorldItemsFolder()
@@ -535,12 +600,53 @@ function WorldItemSystem.ConsumeNearbyWorldItem(player: Player, item: BasePart):
 	return WorldItemSystem.ConsumeWorldItem(item)
 end
 
+function WorldItemSystem.ConsumeConsumable(player: Player, item: BasePart): (string?, number?)
+	if player.Parent ~= Players or not RunState.CanPlayerAct(player) then
+		return nil, nil
+	end
+
+	local record = recordsByPart[item]
+	if
+		not record
+		or record.hungerRestore == nil
+		or record.hungerRestore <= 0
+		or item.Parent ~= ensureWorldItemsFolder()
+		or not CollectionService:HasTag(item, WORLD_ITEM_TAG)
+		or not CollectionService:HasTag(item, CONSUMABLE_TAG)
+	then
+		return nil, nil
+	end
+
+	local maximumDistance: number
+	if record.state == "World" and record.owner == nil then
+		maximumDistance = GameConfig.WORLD_ITEMS.GRAB_DISTANCE
+	elseif record.state == "Dragged" and record.owner == player and draggedByPlayer[player] == record then
+		maximumDistance = GameConfig.WORLD_ITEMS.MAX_DRAG_DISTANCE
+	else
+		return nil, nil
+	end
+
+	local root = getRootPart(player)
+	if not root or not isFiniteVector3(root.Position) or not isFiniteVector3(item.Position) then
+		return nil, nil
+	end
+	local distance = (item.Position - root.Position).Magnitude
+	if not isFiniteNumber(distance) or distance > maximumDistance then
+		return nil, nil
+	end
+
+	local itemType = record.itemType
+	local hungerRestore = record.hungerRestore
+	destroyRecord(record, "Consumed")
+	return itemType, hungerRestore
+end
+
 function WorldItemSystem.ConsumeDraggedItem(player: Player): string?
 	if not RunState.CanPlayerAct(player) then
 		return nil
 	end
 	local record = draggedByPlayer[player]
-	if not record or record.state ~= "Dragged" or record.owner ~= player then
+	if not record or not record.storable or record.state ~= "Dragged" or record.owner ~= player then
 		return nil
 	end
 
@@ -548,6 +654,10 @@ function WorldItemSystem.ConsumeDraggedItem(player: Player): string?
 end
 
 function WorldItemSystem.SpawnStoredItem(itemType: string, position: Vector3): BasePart?
+	local _, definition = getItemDefinition(itemType)
+	if definition == nil or not definition.storable then
+		return nil
+	end
 	return createItem(itemType, position, true)
 end
 
@@ -569,6 +679,7 @@ function WorldItemSystem.Init()
 		return
 	end
 	initialized = true
+	validateConsumableDefinitions()
 	ensureWorldItemsFolder()
 
 	Packets.WorldItemRequest.listen(function(data: WorldItemRequestData, player: Player?)

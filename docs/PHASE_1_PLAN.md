@@ -17,8 +17,9 @@ Deliver a gray-box multiplayer run in which a party can:
 3. Move physical ore drops by mouse or touch and store them in a sack.
 4. Deliver fuel-compatible world items to the generator intake.
 5. Keep the shield active to restore oxygen.
-6. Die and spectate surviving teammates when oxygen reaches zero.
-7. Win by reaching day 100 or lose when no party members remain alive.
+6. Manage hunger, sprint for faster traversal, and consume physical food.
+7. Lose health when starving, then spectate surviving teammates after death.
+8. Win by reaching day 100 or lose when no party members remain alive.
 
 Placeholder parts and UI are expected. Art, crafting, raids, astronauts,
 classes, shops, and monetization remain out of scope.
@@ -28,9 +29,10 @@ classes, shops, and monetization remain out of scope.
 The game-place vertical slice is implemented in the repo. It includes the
 network layer, deterministic lifecycle bootstraps, ore spawning/mining, physical
 world items, hotbar/loadout, sack storage, generator progression, map reveal,
-oxygen, death/ragdoll, spectating, day-100 victory, all-dead loss, and the
-mobile-first HUD. The authored gray-box contracts live in the Game place under
-`Workspace.GameMap` and `StarterGui.GameHUD`.
+oxygen, hunger, health, sprint, physical food, death/ragdoll, spectating,
+day-100 victory, all-dead loss, and the mobile-first HUD. The authored gray-box
+contracts live in the Game place under `Workspace.GameMap` and
+`StarterGui.GameHUD`.
 
 The lobby party/queue is the next Phase 1 system. Corpse carrying and revival
 remain stretch work and are intentionally not stubbed in the current slice.
@@ -121,6 +123,28 @@ remain stretch work and are intentionally not stubbed in the current slice.
   player that the body must be brought somewhere with oxygen. The shield is the
   Phase 1 oxygenated revive location; future POIs may also qualify.
 
+### Hunger, health, sprint, and food
+
+- Hunger starts full on each character and drains over a configurable
+  10-minute baseline while the player is alive in an active run.
+- PC sprint is held with Left Shift. Mobile sprint uses an authored toggle
+  button. Sprint has no stamina timer; moving while sprinting multiplies hunger
+  drain, while stationary sprint intent uses the baseline drain.
+- At zero hunger, the server cancels sprint and applies configured periodic
+  damage until the player eats or dies.
+- Food is a registered physical world item spawned at authored consumable
+  markers. It is not sack-eligible, cannot fuel the generator, and never enters
+  the hotbar.
+- On PC, a current cursor ray over nearby food plus `E` requests consumption.
+  On mobile, the authored `EAT` button appears only while the player is dragging
+  a consumable.
+- The server validates run/life state, cooldown, item registration, state,
+  ownership, character distance, and configured restore value before atomically
+  consuming food.
+- Health and hunger bars stack above oxygen. Any health decrease flashes a
+  separate noninteractive red edge overlay that extends through the Core UI
+  inset, and low hunger displays a centered warning.
+
 ### Queue and persistence boundaries
 
 - A basic lobby party and queue flow remains in Phase 1 so runs with different
@@ -156,6 +180,8 @@ remain stretch work and are intentionally not stubbed in the current slice.
 - Generator intake contact and authoritative fuel conversion.
 - Shield fuel drain and active/inactive state.
 - Oxygen drain, regeneration, and zero-oxygen death.
+- Server-authoritative hunger, sprint, starvation damage, and physical food.
+- Health and hunger HUD bars, low-hunger warning, and full-screen damage flash.
 - Basic server-visible ragdoll, teammate spectating, and all-dead loss.
 - Day counter and day-100 victory.
 - Basic party queue for one to five players.
@@ -205,7 +231,7 @@ Owns every draggable physical item after it enters the world. It creates items
 from validated item definitions, grants one player temporary drag ownership,
 validates pickup and direct sack-storage range from the character, limits drag
 range and update rate, resolves release positions, and provides the atomic
-server-side consumption path used by sacks and generator intakes.
+server-side consumption path used by sacks, generator intakes, and food.
 
 Expected files:
 
@@ -295,6 +321,21 @@ Expected files:
 - `src/server/Systems/Oxygen.luau`
 - `src/shared/Config/GameConfig.luau`
 
+### `HungerSystem`, `SprintSystem`, and `ConsumableSpawner`
+
+`HungerSystem` owns authoritative hunger drain, food restoration, and
+starvation damage. `SprintSystem` validates sprint intent and owns Humanoid walk
+speed plus replicated sprint state. `ConsumableSpawner` maintains one
+registered food item per authored marker and delegates atomic item ownership to
+`WorldItemSystem`.
+
+Expected files:
+
+- `src/server/Systems/HungerSystem.luau`
+- `src/server/Systems/SprintSystem.luau`
+- `src/server/Systems/ConsumableSpawner.luau`
+- `src/shared/Config/GameConfig.luau`
+
 ### `PlayerLifeSystem`
 
 Owns alive/dead run state, the gray-box ragdoll, respawn suppression, and the
@@ -342,6 +383,33 @@ Expected files:
 
 - `src/client/Controllers/SurvivalHUDController.luau`
 
+### `MoonHUDV2Controller`
+
+Mirrors the authoritative health, oxygen, hunger, day, and shield presentation
+into the authored `StarterGui.MoonHUD` shell. It reads replicated attributes and
+the existing `GameHUD` controller endpoints; it does not decide gameplay state.
+The LocalScript source is Rojo-owned through a narrow mapping that preserves all
+unknown `StarterGui` and `MoonHUD` descendants.
+
+Expected files:
+
+- `src/studio-ui/MoonHUDV2Controller.client.luau`
+- `default.project.json`
+
+### `VitalsHUDController` and `SprintController`
+
+`VitalsHUDController` renders health, hunger, the low-hunger warning, and damage
+flash from authoritative attributes and the local Humanoid. `SprintController`
+sends only sprint intent and renders the authored mobile toggle from replicated
+server state. `InteractionController` owns food hover and dragged-item eat
+presentation because it already owns those targets.
+
+Expected files:
+
+- `src/client/Controllers/VitalsHUDController.luau`
+- `src/client/Controllers/SprintController.luau`
+- `src/client/Controllers/InteractionController.luau`
+
 ### Lobby party and queue
 
 The lobby server owns party membership, leader permissions, queue state,
@@ -374,13 +442,15 @@ client controller when both halves are necessary to test that one capability.
 7. **Map reveal:** unlock tagged map regions from authoritative generator level.
 8. **Oxygen:** drain outside an active bubble, regenerate inside, and trigger
    death at zero.
-9. **Player life and spectating:** suppress normal respawn, represent death,
+9. **Hunger, sprint, food, and vitals:** own authoritative hunger and movement,
+   spawn physical food, and render the health/hunger/sprint presentation.
+10. **Player life and spectating:** suppress normal respawn, represent death,
    spectate teammates, and detect party elimination.
-10. **RunState:** centralize active, won, and lost state and stop completed runs.
-11. **DayCycle:** publish day progress and report the day-100 win.
-12. **Survival HUD:** display day, oxygen, shield fuel, and run result.
-13. **Lobby party and queue:** support one-to-five-player reserved-server runs.
-14. **Corpse carrying and revival stretch:** add only after the complete loop is
+11. **RunState:** centralize active, won, and lost state and stop completed runs.
+12. **DayCycle:** publish day progress and report the day-100 win.
+13. **Survival HUD:** display day, oxygen, shield fuel, and run result.
+14. **Lobby party and queue:** support one-to-five-player reserved-server runs.
+15. **Corpse carrying and revival stretch:** add only after the complete loop is
     stable and multiplayer-tested.
 
 ## Server validation requirements
@@ -396,6 +466,11 @@ The server must independently validate at least the following:
 - Sack ownership, capacity, item eligibility, and release position are valid.
 - Generator fuel compatibility and final intake overlap are valid.
 - A consumed world item can be processed only once.
+- Sprint intent is allowed only for a living participant with hunger remaining;
+  the server owns the final walk speed.
+- Food is registered and consumable, is in an allowed world/drag state, belongs
+  to the requesting drag owner when dragged, is near the character, and is not
+  consumed at full hunger.
 - Revive item ownership, equipped state, range, target death state, and
   consumption are valid when revival is implemented.
 - Party membership, leadership, size, queue state, and teleport destination are
@@ -403,10 +478,12 @@ The server must independently validate at least the following:
 
 ## Replication approach
 
-- Frequently displayed scalar state such as day, run state, shield fuel, and
-  oxygen should replicate through attributes or another simple read-only model.
+- Frequently displayed scalar state such as day, run state, shield fuel,
+  oxygen, hunger, and sprint state should replicate through attributes or
+  another simple read-only model.
 - Remotes carry player intent, not trusted outcomes: swing, equip, drag start,
-  drag update/release, sack action, and queue action.
+  drag update/release, sack action, sprint intent, food consumption, and queue
+  action.
 - Physical item and node instances carry stable IDs and presentation attributes;
   the server keeps the authoritative records.
 - Remote update rates and payload sizes are configured and bounded for mobile
@@ -472,8 +549,17 @@ as gray-box Parts and tagged through Studio without editing script source there.
   boundary models are present in the Game place.
 - Four lobby queue-zone volumes and both places' spawn locations are present.
 - Future oxygenated POI volumes when revival outside the shield enters scope.
-- `StarterGui.GameHUD.SackStorePrompt` and `DayTransitionLabel` are authored
-  direct children used for desktop sack guidance and multi-day transitions.
+- `Workspace.GameMap.ConsumableSpawns` contains authored marker parts with a
+  `ConsumableType` attribute.
+- `StarterGui.GameHUD` directly authors `HealthBar`, `HungerBar`,
+  `HungerWarning`, `SprintButton`, `EatPrompt`, and
+  `DragControls.EatButton`, in addition to the existing `SackStorePrompt` and
+  `DayTransitionLabel` contracts.
+- `StarterGui.DamageOverlayGui.DamageFlash` is a noninteractive full-screen
+  CanvasGroup whose edge frames may extend behind the Core UI inset.
+- `StarterGui.MoonHUD.Root` contains the authored vitals, day counter, shield
+  status, and day-transition presentation. Its `MoonHUDV2Controller` source is
+  mapped from Rojo while the visual descendants remain Studio-authored.
 
 ### Stretch-feature assets
 

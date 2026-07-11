@@ -135,7 +135,8 @@ function SackSystem.StoreDragged(player: Player): boolean
 	if sack == nil or now == nil then
 		return false
 	end
-	if WorldItemSystem.GetDraggedItem(player) == nil then
+	local draggedItem = WorldItemSystem.GetDraggedItem(player)
+	if draggedItem == nil or not WorldItemSystem.IsStorableItem(draggedItem) then
 		return false
 	end
 
@@ -150,7 +151,12 @@ end
 
 function SackSystem.StoreWorldItem(player: Player, item: BasePart): boolean
 	local sack, now = getStoreContext(player)
-	if sack == nil or now == nil or WorldItemSystem.GetDraggedItem(player) ~= nil then
+	if
+		sack == nil
+		or now == nil
+		or WorldItemSystem.GetDraggedItem(player) ~= nil
+		or not WorldItemSystem.IsStorableItem(item)
+	then
 		return false
 	end
 

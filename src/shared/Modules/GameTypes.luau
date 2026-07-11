@@ -3,11 +3,13 @@
 export type RunState = "Waiting" | "Active" | "Won" | "Lost"
 export type OreStage = "Shell" | "Core" | "Depleted"
 export type WorldItemState = "World" | "Dragged" | "Stored" | "Consumed"
-export type ItemType = "Iron" | "Crystal"
+export type ItemType = "Iron" | "Crystal" | "Food"
+export type StorableItemType = "Iron" | "Crystal"
+export type ConsumableItemType = "Food"
 export type LoadoutItemType = "Pickaxe" | "Sack"
 
 export type StoredItem = {
-	itemType: ItemType,
+	itemType: StorableItemType,
 }
 
 export type DamageResult = {

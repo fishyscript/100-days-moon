@@ -8,7 +8,8 @@ current build scope lives at the bottom of this file.
 
 A survival game and genre successor to *99 Nights in the Forest*: the proven
 "defend a central fire, venture out, survive N days" loop relocated to the Moon,
-with survival pressure doubled by an oxygen system. Win by surviving 100 days.
+with survival pressure doubled by oxygen and hunger systems. Win by surviving
+100 days.
 
 Two experiences in one universe:
 
@@ -41,6 +42,15 @@ Two experiences in one universe:
   the dome, regenerates inside it
 - Some classes may deplete slower
 - All rates in `GameConfig` — never inline
+
+### Hunger, health, and sprint
+- Hunger depletes throughout an active run. Sprinting is unlimited, but moving
+  while sprinting accelerates hunger loss.
+- Empty hunger disables sprint and causes periodic health damage.
+- Physical food found in the world restores hunger. Food is consumed directly
+  and is not a hotbar or sack item.
+- All drain, movement, restoration, warning, and damage values live in
+  `GameConfig`; the server owns the authoritative state.
 
 ### Mining
 - Ore spawns as **nodes**: a rock shell that falls away when mined, revealing
@@ -88,8 +98,8 @@ Two experiences in one universe:
 ## Build phases
 
 - **Phase 1 (NOW — gray boxes only):** ore spawning/mining, shield fuel loop,
-  oxygen drain/regen, hotbar + bag, item drag (touch first), day counter with
-  win/lose, basic lobby queue.
+  oxygen and hunger survival, health, sprint, ground food, hotbar + bag, item
+  drag (touch first), day counter with win/lose, basic lobby queue.
 - **Phase 2:** stranger playtests; iterate on the loop.
 - **Phase 3:** contracted art (modeler, UI artist) replaces placeholders.
 - **Phase 4:** raids, astronauts, crafting tiers, economy, monetization, beta.

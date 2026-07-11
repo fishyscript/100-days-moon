@@ -21,6 +21,7 @@ Two places in one experience: **lobby** (parties, shops, queue) and **game**
 | `src/server/Systems/` | ServerScriptService.Server.Systems | One ModuleScript per game system (DayCycle, OreSpawner, Oxygen, Shield...). Auto-loaded by the bootstrap: optional `Init()` then optional `Start()`. |
 | `src/server/Data/` | ServerScriptService.Server.Data | Player data / persistence layer. |
 | `src/client/Controllers/` | StarterPlayerScripts.Client.Controllers | One ModuleScript per client concern (input, HUD, camera). Same Init/Start pattern. |
+| `src/studio-ui/` | Explicit StarterGui script paths | Repo-owned scripts attached to Studio-authored UI. Keep `$ignoreUnknownInstances` on mapped UI ancestors so Rojo never removes authored descendants. |
 | `src/lobby/` | (lobby place) | Lobby-only server/client code. `lobby.project.json`. |
 | `Packages/` | ReplicatedStorage.Packages | Wally-installed dependencies. Never edit by hand; never commit. |
 

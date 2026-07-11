@@ -41,7 +41,9 @@ end
 
 function DayCycle.Init()
 	DayCycle.CurrentDay = 1
-	publish(getDayLength())
+	local dayLength = getDayLength()
+	workspace:SetAttribute("DayLengthSeconds", dayLength)
+	publish(dayLength)
 	RunState.OnStateChanged(function(state)
 		if state == "Active" then
 			activeSignal:Fire()
@@ -55,6 +57,7 @@ function DayCycle.Start()
 	end
 
 	local dayLength = getDayLength()
+	workspace:SetAttribute("DayLengthSeconds", dayLength)
 	local dayStartedAt = os.clock()
 	publish(dayLength)
 

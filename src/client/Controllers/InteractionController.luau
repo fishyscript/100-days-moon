@@ -38,6 +38,7 @@ local ORE_NODE_TAG = "OreNode"
 local GAME_HUD_NAME = "GameHUD"
 local FUEL_INTAKE_NAME = "FuelIntake"
 local SACK_STORE_PROMPT_NAME = "SackStorePrompt"
+local EAT_PROMPT_NAME = "EatPrompt"
 local VECTOR_EPSILON = 1e-4
 local DESKTOP_HOVER_UPDATE_INTERVAL = 1 / GameConfig.WORLD_ITEMS.DESKTOP_HOVER_UPDATE_HZ
 local INTAKE_ACTIVE_COLOR = Color3.fromRGB(224, 58, 58)
@@ -46,10 +47,12 @@ local INTAKE_ACTIVE_TRANSPARENCY = 0.5
 local DROP_BUTTON_NAMES = { "DropButton", "Drop" }
 local STORE_BUTTON_NAMES = { "StoreButton", "Store" }
 local DROP_LAST_BUTTON_NAMES = { "DropLastButton", "DropLast" }
+local EAT_BUTTON_NAMES = { "EatButton", "Eat" }
 
 local Packets = Network.Packets
 local WorldItemAction = Network.WorldItemAction
 local SackAction = Network.SackAction
+local ConsumableAction = Network.ConsumableAction
 local localPlayer = Players.LocalPlayer
 
 local InteractionController = {
@@ -87,12 +90,19 @@ local warnedAnimationFallback = false
 local dropButton: GuiButton? = nil
 local storeButton: GuiButton? = nil
 local dropLastButton: GuiButton? = nil
+local eatButton: GuiButton? = nil
 local sackStorePrompt: TextLabel? = nil
 local sackStorePromptScale: UIScale? = nil
 local sackStorePromptTween: Tween? = nil
 local sackStorePromptScaleTween: Tween? = nil
 local sackStorePromptShown = false
 local sackStorePromptRevision = 0
+local eatPrompt: TextLabel? = nil
+local eatPromptScale: UIScale? = nil
+local eatPromptTween: Tween? = nil
+local eatPromptScaleTween: Tween? = nil
+local eatPromptShown = false
+local eatPromptRevision = 0
 local intakeAppearance: IntakeAppearance? = nil
 
 local dragUpdatePayload = {
@@ -339,6 +349,14 @@ local function isSackEquipped(): boolean
 	return getEquippedItemType() == "Sack"
 end
 
+local function isConsumable(item: BasePart?): boolean
+	if item == nil then
+		return false
+	end
+	local hungerRestore = item:GetAttribute("HungerRestore")
+	return type(hungerRestore) == "number" and hungerRestore > 0
+end
+
 local function findFuelIntake(): BasePart?
 	local gameMap = Workspace:FindFirstChild("GameMap")
 	local generator = if gameMap then gameMap:FindFirstChild("Generator") else nil
@@ -391,15 +409,20 @@ end
 
 local function updateMobileControls()
 	local dragging = activeDraggedItem ~= nil
+	local draggingConsumable = isConsumable(activeDraggedItem)
 	local sackEquipped = isSackEquipped()
 	local touchEnabled = UserInputService.TouchEnabled
+	local touchDragging = touchEnabled and dragging and dragUsesTouch
 	local sackCountValue = localPlayer:GetAttribute("SackCount")
 	local sackHasItems = type(sackCountValue) == "number" and sackCountValue > 0
 	if dropButton then
-		dropButton.Visible = touchEnabled and dragging
+		dropButton.Visible = touchDragging
 	end
 	if storeButton then
-		storeButton.Visible = touchEnabled and dragging and sackEquipped
+		storeButton.Visible = touchDragging and sackEquipped and not draggingConsumable
+	end
+	if eatButton then
+		eatButton.Visible = touchDragging and draggingConsumable
 	end
 	if dropLastButton then
 		dropLastButton.Visible = touchEnabled and not dragging and sackEquipped and sackHasItems
@@ -515,9 +538,87 @@ local function setSackStorePromptVisible(visible: boolean)
 	end)
 end
 
+local function setEatPromptVisible(visible: boolean)
+	local prompt = eatPrompt
+	if not prompt or eatPromptShown == visible then
+		return
+	end
+
+	eatPromptShown = visible
+	eatPromptRevision += 1
+	local revision = eatPromptRevision
+	if eatPromptTween then
+		eatPromptTween:Cancel()
+	end
+	if eatPromptScaleTween then
+		eatPromptScaleTween:Cancel()
+	end
+
+	local scale = eatPromptScale
+	if visible then
+		prompt.Visible = true
+		prompt.TextTransparency = 1
+		prompt.TextStrokeTransparency = 1
+		prompt.BackgroundTransparency = 1
+		if scale then
+			scale.Scale = 0.96
+		end
+
+		local promptTween = TweenService:Create(
+			prompt,
+			TweenInfo.new(GameConfig.HUD.STORE_PROMPT_SHOW_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{
+				BackgroundTransparency = 0.04,
+				TextTransparency = 0,
+				TextStrokeTransparency = 0.72,
+			}
+		)
+		eatPromptTween = promptTween
+		promptTween:Play()
+		if scale then
+			local scaleTween = TweenService:Create(
+				scale,
+				TweenInfo.new(GameConfig.HUD.STORE_PROMPT_SHOW_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ Scale = 1 }
+			)
+			eatPromptScaleTween = scaleTween
+			scaleTween:Play()
+		end
+		return
+	end
+
+	local promptTween = TweenService:Create(
+		prompt,
+		TweenInfo.new(GameConfig.HUD.STORE_PROMPT_HIDE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{
+			BackgroundTransparency = 1,
+			TextTransparency = 1,
+			TextStrokeTransparency = 1,
+		}
+	)
+	eatPromptTween = promptTween
+	promptTween:Play()
+	if scale then
+		local scaleTween = TweenService:Create(
+			scale,
+			TweenInfo.new(GameConfig.HUD.STORE_PROMPT_HIDE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Scale = 0.98 }
+		)
+		eatPromptScaleTween = scaleTween
+		scaleTween:Play()
+	end
+	task.spawn(function()
+		promptTween.Completed:Wait()
+		if eatPromptRevision == revision and not eatPromptShown then
+			prompt.Visible = false
+		end
+	end)
+end
+
 local function updateDesktopStorePrompt()
 	local draggingWithMouse = activeDraggedItem ~= nil and not dragUsesTouch and not endingDrag
-	local hasTarget = draggingWithMouse or hoveredWorldItem ~= nil
+	local target = if draggingWithMouse then activeDraggedItem else hoveredWorldItem
+	local hasTarget = target ~= nil and not isConsumable(target)
 	local shouldShow = isDesktopPointerAvailable()
 		and workspace:GetAttribute("RunState") == "Active"
 		and localPlayer:GetAttribute("IsAlive") == true
@@ -528,9 +629,20 @@ local function updateDesktopStorePrompt()
 	setSackStorePromptVisible(shouldShow)
 end
 
+local function updateDesktopEatPrompt()
+	local shouldShow = isDesktopPointerAvailable()
+		and workspace:GetAttribute("RunState") == "Active"
+		and localPlayer:GetAttribute("IsAlive") == true
+		and activeDraggedItem == nil
+		and pendingDraggedItem == nil
+		and isConsumable(hoveredWorldItem)
+	setEatPromptVisible(shouldShow)
+end
+
 local function setHoveredWorldItem(item: BasePart?)
 	if hoveredWorldItem == item then
 		updateDesktopStorePrompt()
+		updateDesktopEatPrompt()
 		return
 	end
 	hoveredWorldItem = item
@@ -538,6 +650,7 @@ local function setHoveredWorldItem(item: BasePart?)
 		setItemHighlight(item, if item then "Hover" else nil)
 	end
 	updateDesktopStorePrompt()
+	updateDesktopEatPrompt()
 end
 
 local function updateDesktopHover()
@@ -662,6 +775,7 @@ local function clearDragState()
 	updateFuelIntakePresentation()
 	updateMobileControls()
 	updateDesktopStorePrompt()
+	updateDesktopEatPrompt()
 	updateDesktopHover()
 end
 
@@ -685,10 +799,11 @@ local function requestEndDrag()
 		end
 	end
 	updateDesktopStorePrompt()
+	updateDesktopEatPrompt()
 end
 
 local function requestStoreDraggedItem()
-	if activeDraggedItem and isSackEquipped() then
+	if activeDraggedItem and isSackEquipped() and not isConsumable(activeDraggedItem) then
 		Packets.SackRequest.send(storeRequestPayload)
 	end
 end
@@ -706,7 +821,7 @@ local function requestStoreHoveredItem()
 		return
 	end
 	local item = getDirectWorldItem(UserInputService:GetMouseLocation())
-	if not item then
+	if not item or isConsumable(item) then
 		setHoveredWorldItem(nil)
 		return
 	end
@@ -716,6 +831,42 @@ local function requestStoreHoveredItem()
 		item = item,
 	})
 	setHoveredWorldItem(nil)
+end
+
+local function requestEatItem(item: BasePart?)
+	if item == nil or not isConsumable(item) then
+		return
+	end
+	Packets.ConsumableRequest.send({
+		action = ConsumableAction.Eat,
+		item = item,
+	})
+end
+
+local function requestEatHoveredItem()
+	if
+		not isDesktopPointerAvailable()
+		or workspace:GetAttribute("RunState") ~= "Active"
+		or localPlayer:GetAttribute("IsAlive") ~= true
+		or activeDraggedItem ~= nil
+		or pendingDraggedItem ~= nil
+	then
+		return
+	end
+
+	local item = getDirectWorldItem(UserInputService:GetMouseLocation())
+	if not isConsumable(item) then
+		setHoveredWorldItem(nil)
+		return
+	end
+	requestEatItem(item)
+	setHoveredWorldItem(nil)
+end
+
+local function requestEatDraggedItem()
+	if UserInputService.TouchEnabled and dragUsesTouch then
+		requestEatItem(activeDraggedItem)
+	end
 end
 
 local function requestDropLastItem()
@@ -738,6 +889,7 @@ local function requestBeginDrag(item: BasePart, usesTouch: boolean, hitPosition:
 		setItemHighlight(item, "Drag")
 	end
 	updateDesktopStorePrompt()
+	updateDesktopEatPrompt()
 	Packets.WorldItemRequest.send({
 		action = WorldItemAction.BeginDrag,
 		item = item,
@@ -779,6 +931,12 @@ local function tryBindHudControls(playerGui: PlayerGui): boolean
 			dropLastButton.Activated:Connect(requestDropLastItem)
 		end
 	end
+	if not eatButton or not eatButton:IsDescendantOf(gameHUD) then
+		eatButton = findGuiButton(gameHUD, EAT_BUTTON_NAMES)
+		if eatButton then
+			eatButton.Activated:Connect(requestEatDraggedItem)
+		end
+	end
 	if not sackStorePrompt or not sackStorePrompt:IsDescendantOf(gameHUD) then
 		local prompt = gameHUD:FindFirstChild(SACK_STORE_PROMPT_NAME)
 		if prompt and prompt:IsA("TextLabel") then
@@ -789,10 +947,26 @@ local function tryBindHudControls(playerGui: PlayerGui): boolean
 			prompt.Visible = false
 		end
 	end
+	if not eatPrompt or not eatPrompt:IsDescendantOf(gameHUD) then
+		local prompt = gameHUD:FindFirstChild(EAT_PROMPT_NAME)
+		if prompt and prompt:IsA("TextLabel") then
+			eatPrompt = prompt
+			local scale = prompt:FindFirstChild("MissionControlScale")
+			eatPromptScale = if scale and scale:IsA("UIScale") then scale else nil
+			eatPromptShown = false
+			prompt.Visible = false
+		end
+	end
 
 	updateMobileControls()
 	updateDesktopStorePrompt()
-	return dropButton ~= nil and storeButton ~= nil and dropLastButton ~= nil and sackStorePrompt ~= nil
+	updateDesktopEatPrompt()
+	return dropButton ~= nil
+		and storeButton ~= nil
+		and dropLastButton ~= nil
+		and eatButton ~= nil
+		and sackStorePrompt ~= nil
+		and eatPrompt ~= nil
 end
 
 local function watchHudControls(playerGui: PlayerGui)
@@ -805,7 +979,10 @@ local function watchHudControls(playerGui: PlayerGui)
 			or instance.Name == STORE_BUTTON_NAMES[2]
 			or instance.Name == DROP_LAST_BUTTON_NAMES[1]
 			or instance.Name == DROP_LAST_BUTTON_NAMES[2]
+			or instance.Name == EAT_BUTTON_NAMES[1]
+			or instance.Name == EAT_BUTTON_NAMES[2]
 			or instance.Name == SACK_STORE_PROMPT_NAME
+			or instance.Name == EAT_PROMPT_NAME
 		then
 			task.defer(tryBindHudControls, playerGui)
 		end
@@ -878,6 +1055,10 @@ local function onInputBegan(input: InputObject, gameProcessedEvent: boolean)
 		else
 			requestStoreHoveredItem()
 		end
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.E then
+		requestEatHoveredItem()
 		return
 	end
 
@@ -954,6 +1135,7 @@ local function onDragState(data: DragStateData)
 		updateFuelIntakePresentation()
 		updateMobileControls()
 		updateDesktopStorePrompt()
+		updateDesktopEatPrompt()
 
 		if nextDesktopDragData then
 			local initialPosition = if previousItem == item then previousPresentedPosition else nil
@@ -998,6 +1180,7 @@ function InteractionController.Init()
 	local function updateInteractionPresentation()
 		updateMobileControls()
 		updateDesktopStorePrompt()
+		updateDesktopEatPrompt()
 	end
 	localPlayer:GetAttributeChangedSignal("EquippedItemType"):Connect(updateInteractionPresentation)
 	localPlayer:GetAttributeChangedSignal("SackCount"):Connect(updateInteractionPresentation)
@@ -1006,6 +1189,7 @@ function InteractionController.Init()
 	workspace:GetAttributeChangedSignal("RunState"):Connect(updateDesktopHover)
 	UserInputService:GetPropertyChangedSignal("MouseEnabled"):Connect(updateDesktopHover)
 	UserInputService:GetPropertyChangedSignal("KeyboardEnabled"):Connect(updateDesktopHover)
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(updateInteractionPresentation)
 	localPlayer.CharacterAdded:Connect(function()
 		cachedAnimator = nil
 		cachedSwingTrack = nil

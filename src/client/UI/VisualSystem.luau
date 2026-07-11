@@ -2,6 +2,9 @@
 
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
 type LayoutTier = "CompactTouch" | "PhoneTouch" | "TabletTouch" | "Desktop"
 type TweenBucket = { [string]: Tween }
@@ -37,6 +40,10 @@ local RESULT_TWEEN_INFO = TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.Easin
 local PRESS_IN_TWEEN_INFO = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local PRESS_OUT_TWEEN_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local CRITICAL_PULSE_TWEEN_INFO = TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local DAMAGE_FLASH_IN_TWEEN_INFO =
+	TweenInfo.new(GameConfig.HUD.DAMAGE_FLASH_IN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local DAMAGE_FLASH_OUT_TWEEN_INFO =
+	TweenInfo.new(GameConfig.HUD.DAMAGE_FLASH_OUT_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local activeTweens: { [Instance]: TweenBucket } = {}
 
@@ -227,6 +234,150 @@ function VisualSystem.UpdateOxygenState(oxygenBar: GuiObject, critical: boolean)
 	end
 end
 
+function VisualSystem.UpdateVitalState(
+	vitalBar: GuiObject,
+	labelName: string,
+	ratio: number,
+	normalColor: Color3,
+	critical: boolean
+): ()
+	local targetColor = if critical then RED else normalColor
+	local wasCritical = vitalBar:GetAttribute("MissionControlCritical") == true
+	vitalBar:SetAttribute("MissionControlCritical", critical)
+
+	local fill = findDirectFrame(vitalBar, "Fill")
+	if fill then
+		VisualSystem.UpdateProgress(fill, ratio, targetColor)
+	end
+
+	local stroke = findDirectStroke(vitalBar)
+	if stroke then
+		stroke.Thickness = if critical then 2 else 1
+		if critical then
+			local bucket = activeTweens[stroke]
+			if not wasCritical or not (bucket and bucket.VitalPulse) then
+				stopTween(stroke, "VitalState")
+				stroke.Color = targetColor
+				stroke.Transparency = 0.12
+				playTween(stroke, "VitalPulse", CRITICAL_PULSE_TWEEN_INFO, {
+					Transparency = 0.5,
+				})
+			end
+		else
+			stopTween(stroke, "VitalPulse")
+			playTween(stroke, "VitalState", STATE_TWEEN_INFO, {
+				Color = targetColor,
+				Transparency = 0.48,
+			})
+		end
+	end
+
+	local label = findDirectTextLabel(vitalBar, labelName)
+	if label then
+		label.TextStrokeColor3 = targetColor
+		playTween(label, "VitalState", STATE_TWEEN_INFO, {
+			TextColor3 = WHITE,
+			TextStrokeTransparency = if critical then 0.44 else 0.74,
+		})
+	end
+end
+
+function VisualSystem.SetHungerWarning(warning: TextLabel, visible: boolean, starving: boolean): ()
+	local wasVisible = warning:GetAttribute("MissionControlWarningVisible") == true
+	local wasStarving = warning:GetAttribute("MissionControlStarving") == true
+	warning:SetAttribute("MissionControlWarningVisible", visible)
+	warning:SetAttribute("MissionControlStarving", starving)
+	warning.Text = if starving then "YOU ARE STARVING" else "YOU ARE HUNGRY"
+
+	if visible == wasVisible and starving == wasStarving then
+		return
+	end
+
+	local scale = findDirectScale(warning)
+	if visible then
+		warning.Visible = true
+		if not wasVisible then
+			warning.BackgroundTransparency = 1
+			warning.TextTransparency = 1
+			warning.TextStrokeTransparency = 1
+			if scale then
+				scale.Scale = 0.96
+			end
+		end
+		playTween(warning, "HungerWarning", STATE_TWEEN_INFO, {
+			BackgroundTransparency = 0.08,
+			TextTransparency = 0,
+			TextStrokeTransparency = 0.5,
+		})
+		if scale then
+			playTween(scale, "HungerWarning", STATE_TWEEN_INFO, {
+				Scale = 1,
+			})
+		end
+		return
+	end
+
+	playTween(warning, "HungerWarning", STATE_TWEEN_INFO, {
+		BackgroundTransparency = 1,
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	})
+	if scale then
+		playTween(scale, "HungerWarning", STATE_TWEEN_INFO, {
+			Scale = 0.98,
+		})
+	end
+	task.delay(STATE_TWEEN_INFO.Time, function()
+		if warning:GetAttribute("MissionControlWarningVisible") ~= true then
+			warning.Visible = false
+		end
+	end)
+end
+
+function VisualSystem.SetSprintButtonState(button: GuiButton, available: boolean, sprinting: boolean): ()
+	button.Active = available
+	button.Selectable = available
+	button.AutoButtonColor = false
+	button:SetAttribute("Selected", sprinting)
+
+	playTween(button, "SprintState", STATE_TWEEN_INFO, {
+		BackgroundColor3 = if sprinting then BLUE elseif available then SURFACE else DARK,
+		BackgroundTransparency = if sprinting then 0.12 elseif available then 0.04 else 0.28,
+	})
+
+	local stroke = findDirectStroke(button)
+	if stroke then
+		stroke.Color = if sprinting then CYAN elseif available then MUTED else RED
+		stroke.Transparency = if sprinting then 0.08 elseif available then 0.58 else 0.7
+		stroke.Thickness = if sprinting then 2 else 1
+	end
+
+	if button:IsA("TextButton") then
+		button.Text = if not available then "HUNGRY" elseif sprinting then "SPRINT ON" else "SPRINT"
+		button.TextColor3 = if available then WHITE else MUTED
+	end
+end
+
+function VisualSystem.FlashDamage(damageFlash: CanvasGroup): ()
+	local revisionValue = damageFlash:GetAttribute("MissionControlFlashRevision")
+	local revision = if type(revisionValue) == "number" then revisionValue + 1 else 1
+	damageFlash:SetAttribute("MissionControlFlashRevision", revision)
+	damageFlash.Visible = true
+	damageFlash.GroupTransparency = 1
+	playTween(damageFlash, "DamageFlash", DAMAGE_FLASH_IN_TWEEN_INFO, {
+		GroupTransparency = 0,
+	})
+
+	task.delay(DAMAGE_FLASH_IN_TWEEN_INFO.Time, function()
+		if damageFlash:GetAttribute("MissionControlFlashRevision") ~= revision then
+			return
+		end
+		playTween(damageFlash, "DamageFlash", DAMAGE_FLASH_OUT_TWEEN_INFO, {
+			GroupTransparency = 1,
+		})
+	end)
+end
+
 function VisualSystem.UpdateGeneratorState(shieldPanel: GuiObject, active: boolean, fuelRatio: number): ()
 	shieldPanel:SetAttribute("MissionControlGeneratorActive", active)
 	local safeFuelRatio = if fuelRatio == fuelRatio then math.clamp(fuelRatio, 0, 1) else 0
@@ -394,6 +545,7 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	local oxygenHeight = 32
 	local oxygenLeft = 24
 	local oxygenBottom = 24
+	local statusBarGap = 6
 	local actionWidth = 116
 	local actionHeight = 52
 	local actionGap = 4
@@ -403,6 +555,10 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	local sackPromptHeight = 54
 	local sackPromptLeft = 32
 	local sackPromptTextSize = 18
+	local hungerWarningWidth = 430
+	local hungerWarningHeight = 56
+	local hungerWarningTextSize = 22
+	local hungerWarningY = 0.62
 	local dayTransitionWidth = 0.62
 	local dayTransitionHeight = 145
 	local dayTransitionTextSize = 72
@@ -423,6 +579,7 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		oxygenHeight = 28
 		oxygenLeft = 16
 		oxygenBottom = 126
+		statusBarGap = 4
 		actionWidth = 112
 		actionHeight = 52
 		actionRight = 16
@@ -431,6 +588,10 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		sackPromptHeight = 48
 		sackPromptLeft = 16
 		sackPromptTextSize = 14
+		hungerWarningWidth = 300
+		hungerWarningHeight = 40
+		hungerWarningTextSize = 15
+		hungerWarningY = 0.66
 		dayTransitionWidth = 0.88
 		dayTransitionHeight = 80
 		dayTransitionTextSize = 42
@@ -449,6 +610,7 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		oxygenHeight = 32
 		oxygenLeft = 20
 		oxygenBottom = 140
+		statusBarGap = 4
 		actionWidth = 120
 		actionHeight = 56
 		actionRight = 20
@@ -457,6 +619,10 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		sackPromptHeight = 50
 		sackPromptLeft = 20
 		sackPromptTextSize = 15
+		hungerWarningWidth = 330
+		hungerWarningHeight = 44
+		hungerWarningTextSize = 17
+		hungerWarningY = 0.66
 		dayTransitionWidth = 0.84
 		dayTransitionHeight = 86
 		dayTransitionTextSize = 46
@@ -475,6 +641,7 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		oxygenHeight = 36
 		oxygenLeft = 28
 		oxygenBottom = 176
+		statusBarGap = 6
 		actionWidth = 136
 		actionHeight = 64
 		actionRight = 28
@@ -483,6 +650,10 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		sackPromptHeight = 54
 		sackPromptLeft = 28
 		sackPromptTextSize = 17
+		hungerWarningWidth = 400
+		hungerWarningHeight = 50
+		hungerWarningTextSize = 20
+		hungerWarningY = 0.64
 		dayTransitionWidth = 0.72
 		dayTransitionHeight = 110
 		dayTransitionTextSize = 56
@@ -509,6 +680,7 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 
 	oxygenWidth *= oxygenSizeScale
 	oxygenHeight *= oxygenSizeScale
+	statusBarGap *= oxygenSizeScale
 
 	slotSize *= hotbarSizeScale
 	slotSpacing *= hotbarSizeScale
@@ -553,16 +725,29 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		dayTransitionLabel.TextSize = textSize(dayTransitionTextSize, if touchEnabled then 30 else 36)
 	end
 
-	local sackStorePrompt = findDirectTextLabel(gameHUD, "SackStorePrompt")
-	if sackStorePrompt then
-		sackStorePrompt.AnchorPoint = Vector2.new(0, 0.5)
-		sackStorePrompt.Position = UDim2.fromScale(screenX(sackPromptLeft), 0.5)
-		sackStorePrompt.Size = screenSize(sackPromptWidth, sackPromptHeight)
-		sackStorePrompt.TextSize = textSize(sackPromptTextSize, 14)
+	for _, promptName in { "SackStorePrompt", "EatPrompt" } do
+		local prompt = findDirectTextLabel(gameHUD, promptName)
+		if prompt then
+			prompt.AnchorPoint = Vector2.new(0, 0.5)
+			prompt.Position = UDim2.fromScale(screenX(sackPromptLeft), 0.5)
+			prompt.Size = screenSize(sackPromptWidth, sackPromptHeight)
+			prompt.TextSize = textSize(sackPromptTextSize, 14)
+		end
 	end
 
+	local hungerWarning = findDirectTextLabel(gameHUD, "HungerWarning")
+	if hungerWarning then
+		hungerWarning.AnchorPoint = Vector2.new(0.5, 0.5)
+		hungerWarning.Position = UDim2.fromScale(0.5, hungerWarningY)
+		hungerWarning.Size = screenSize(hungerWarningWidth, hungerWarningHeight)
+		hungerWarning.TextSize = textSize(hungerWarningTextSize, 14)
+	end
+
+	local hudParent = gameHUD.Parent
+	local moonHUD = if hudParent then hudParent:FindFirstChild("MoonHUD") else nil
+	local moonHUDOwnsShieldLayout = moonHUD ~= nil and moonHUD:IsA("ScreenGui") and moonHUD.Enabled
 	local shieldPanel = findDirectFrame(gameHUD, "ShieldPanel")
-	if shieldPanel then
+	if shieldPanel and not moonHUDOwnsShieldLayout then
 		shieldPanel.AnchorPoint = Vector2.new(0.5, 0)
 		shieldPanel.Position = UDim2.fromScale(0.5, screenY(telemetryTop + dayHeight + telemetryGap))
 		shieldPanel.Size = screenSize(shieldWidth, shieldHeight)
@@ -592,28 +777,34 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		end
 	end
 
-	local oxygenBar = findDirectFrame(gameHUD, "OxygenBar")
-	if oxygenBar then
-		oxygenBar.AnchorPoint = Vector2.new(0, 1)
-		oxygenBar.Position = UDim2.fromScale(screenX(oxygenLeft), 1 - screenY(oxygenBottom))
-		oxygenBar.Size = screenSize(oxygenWidth, oxygenHeight)
+	local function layoutStatusBar(barName: string, labelName: string, bottom: number)
+		local statusBar = findDirectFrame(gameHUD, barName)
+		if statusBar then
+			statusBar.AnchorPoint = Vector2.new(0, 1)
+			statusBar.Position = UDim2.fromScale(screenX(oxygenLeft), 1 - screenY(bottom))
+			statusBar.Size = screenSize(oxygenWidth, oxygenHeight)
 
-		local oxygenFill = findDirectFrame(oxygenBar, "Fill")
-		if oxygenFill then
-			oxygenFill.AnchorPoint = Vector2.new(0, 0.5)
-			oxygenFill.Position = UDim2.fromScale(0, 0.5)
-		end
+			local fill = findDirectFrame(statusBar, "Fill")
+			if fill then
+				fill.AnchorPoint = Vector2.new(0, 0.5)
+				fill.Position = UDim2.fromScale(0, 0.5)
+			end
 
-		local oxygenLabel = findDirectTextLabel(oxygenBar, "OxygenLabel")
-		if oxygenLabel then
-			local horizontalPadding = 10 * oxygenSizeScale
-			oxygenLabel.AnchorPoint = Vector2.zero
-			oxygenLabel.Position = UDim2.fromScale(horizontalPadding / oxygenWidth, 0)
-			oxygenLabel.Size = UDim2.fromScale((oxygenWidth - horizontalPadding * 2) / oxygenWidth, 1)
-			local oxygenTextSize = (if tier == "CompactTouch" then 12 else 13) * oxygenTextScale
-			oxygenLabel.TextSize = textSize(oxygenTextSize, 11)
+			local label = findDirectTextLabel(statusBar, labelName)
+			if label then
+				local horizontalPadding = 10 * oxygenSizeScale
+				label.AnchorPoint = Vector2.zero
+				label.Position = UDim2.fromScale(horizontalPadding / oxygenWidth, 0)
+				label.Size = UDim2.fromScale((oxygenWidth - horizontalPadding * 2) / oxygenWidth, 1)
+				local oxygenTextSize = (if tier == "CompactTouch" then 12 else 13) * oxygenTextScale
+				label.TextSize = textSize(oxygenTextSize, 11)
+			end
 		end
 	end
+
+	layoutStatusBar("OxygenBar", "OxygenLabel", oxygenBottom)
+	layoutStatusBar("HungerBar", "HungerLabel", oxygenBottom + oxygenHeight + statusBarGap)
+	layoutStatusBar("HealthBar", "HealthLabel", oxygenBottom + (oxygenHeight + statusBarGap) * 2)
 
 	local hotbar = findDirectFrame(gameHUD, "Hotbar")
 	local hotbarWidth = slotSize * 5 + slotSpacing * 4
@@ -681,6 +872,15 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 			end
 		end
 
+		local eatButton = findDirectGuiButton(dragControls, "EatButton")
+		if eatButton then
+			eatButton.Position = UDim2.fromScale(0, 0)
+			eatButton.Size = UDim2.fromScale(1, actionHeight / controlsHeight)
+			if eatButton:IsA("TextButton") then
+				eatButton.TextSize = textSize(13, 11)
+			end
+		end
+
 		local dropButton = findDirectGuiButton(dragControls, "DropButton")
 		if dropButton then
 			dropButton.Position = UDim2.fromScale(0, (actionHeight + actionGap) / controlsHeight)
@@ -697,6 +897,17 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 			if dropLastButton:IsA("TextButton") then
 				dropLastButton.TextSize = textSize(13, 11)
 			end
+		end
+	end
+
+	local sprintButton = findDirectGuiButton(gameHUD, "SprintButton")
+	if sprintButton then
+		local sprintTop = 1 - screenY(actionBottom) + screenY(actionGap * 2)
+		sprintButton.AnchorPoint = Vector2.new(1, 0)
+		sprintButton.Position = UDim2.fromScale(1 - screenX(actionRight), sprintTop)
+		sprintButton.Size = screenSize(actionWidth, actionHeight)
+		if sprintButton:IsA("TextButton") then
+			sprintButton.TextSize = textSize(13, 11)
 		end
 	end
 
@@ -777,6 +988,10 @@ function VisualSystem.ApplyGameHUD(gameHUD: ScreenGui): ()
 		if storeButton then
 			bindPressFeedback(storeButton)
 		end
+		local eatButton = findDirectGuiButton(dragControls, "EatButton")
+		if eatButton then
+			bindPressFeedback(eatButton)
+		end
 		local dropButton = findDirectGuiButton(dragControls, "DropButton")
 		if dropButton then
 			bindPressFeedback(dropButton)
@@ -785,6 +1000,11 @@ function VisualSystem.ApplyGameHUD(gameHUD: ScreenGui): ()
 		if dropLastButton then
 			bindPressFeedback(dropLastButton)
 		end
+	end
+
+	local sprintButton = findDirectGuiButton(gameHUD, "SprintButton")
+	if sprintButton then
+		bindPressFeedback(sprintButton)
 	end
 
 	local spectateControls = findDirectFrame(gameHUD, "SpectateControls")

@@ -26,6 +26,10 @@ local SackAction = table.freeze({
 	StoreWorldItem = 3,
 })
 
+local ConsumableAction = table.freeze({
+	Eat = 1,
+})
+
 local DragReason = table.freeze({
 	None = 0,
 	Invalid = 1,
@@ -75,6 +79,17 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				item = ByteNet.optional(ByteNet.inst),
 			}),
 		}),
+		SprintRequest = ByteNet.definePacket({
+			value = ByteNet.struct({
+				enabled = ByteNet.bool,
+			}),
+		}),
+		ConsumableRequest = ByteNet.definePacket({
+			value = ByteNet.struct({
+				action = ByteNet.uint8,
+				item = ByteNet.optional(ByteNet.inst),
+			}),
+		}),
 	}
 end)
 
@@ -82,5 +97,6 @@ return table.freeze({
 	Packets = Packets,
 	WorldItemAction = WorldItemAction,
 	SackAction = SackAction,
+	ConsumableAction = ConsumableAction,
 	DragReason = DragReason,
 })

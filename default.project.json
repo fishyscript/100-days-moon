@@ -20,6 +20,17 @@
       }
     },
 
+    "StarterGui": {
+      "$ignoreUnknownInstances": true,
+      "MoonHUD": {
+        "$className": "ScreenGui",
+        "$ignoreUnknownInstances": true,
+        "MoonHUDV2Controller": {
+          "$path": "src/studio-ui/MoonHUDV2Controller.client.luau"
+        }
+      }
+    },
+
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {

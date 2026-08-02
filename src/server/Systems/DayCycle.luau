@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local RescueSystem = require(script.Parent.RescueSystem)
 local RunState = require(script.Parent.RunState)
 
 local DayCycle = {
@@ -12,6 +13,7 @@ local DayCycle = {
 }
 
 local activeSignal = Instance.new("BindableEvent")
+local dayAdvanced = Instance.new("BindableEvent")
 
 local function getDayLength(): number
 	local useFastMode = RunService:IsStudio() and workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
@@ -27,16 +29,27 @@ local function advanceDay()
 	if not RunState.IsActive() or DayCycle.CurrentDay >= GameConfig.RUN.TOTAL_DAYS_TO_WIN then
 		return
 	end
-	DayCycle.CurrentDay += 1
+	local previousDay = DayCycle.CurrentDay
+	local advanceAmount = 1 + RescueSystem.GetDeliveredCount()
+	DayCycle.CurrentDay = math.min(GameConfig.RUN.TOTAL_DAYS_TO_WIN, DayCycle.CurrentDay + advanceAmount)
 	workspace:SetAttribute("CurrentDay", DayCycle.CurrentDay)
 	if DayCycle.CurrentDay >= GameConfig.RUN.TOTAL_DAYS_TO_WIN then
 		workspace:SetAttribute("DayTimeRemaining", 0)
 		RunState.EndRun("Won")
 	end
+	dayAdvanced:Fire(previousDay, DayCycle.CurrentDay)
 end
 
 function DayCycle.AdvanceDay()
 	advanceDay()
+end
+
+function DayCycle.GetCurrentDay(): number
+	return DayCycle.CurrentDay
+end
+
+function DayCycle.OnDayAdvanced(callback: (number, number) -> ()): RBXScriptConnection
+	return dayAdvanced.Event:Connect(callback)
 end
 
 function DayCycle.Init()

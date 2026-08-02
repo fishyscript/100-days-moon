@@ -8,12 +8,19 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
 type RunStateName = "Waiting" | "Active" | "Won" | "Lost"
 
+type ExpectedParty = {
+	size: number,
+	userIds: { [number]: boolean },
+}
+
 local RunState = {
 	Priority = 10,
 }
 
 local currentState: RunStateName = "Waiting"
 local participants: { [number]: boolean } = {}
+local expectedParty: ExpectedParty? = nil
+local initialJoinDataInspected = false
 local firstPlayerAdded = Instance.new("BindableEvent")
 local stateChanged = Instance.new("BindableEvent")
 local playerReadyCheckInterval = GameConfig.RUN.PLAYER_READY_CHECK_INTERVAL_SECONDS
@@ -39,6 +46,69 @@ local function evaluateLoss()
 	setState("Lost")
 end
 
+local function parseExpectedParty(player: Player): ExpectedParty?
+	local joinData = player:GetJoinData()
+	if joinData.SourcePlaceId ~= GameConfig.PLACE_IDS.LOBBY then
+		return nil
+	end
+
+	local teleportData = joinData.TeleportData
+	if type(teleportData) ~= "table" then
+		return nil
+	end
+	local teleportRecord = teleportData :: { [string]: any }
+	if
+		teleportRecord.kind ~= GameConfig.LOBBY_QUEUE.TELEPORT_DATA_KIND
+		or teleportRecord.version ~= GameConfig.LOBBY_QUEUE.TELEPORT_DATA_VERSION
+	then
+		return nil
+	end
+
+	local rawExpectedUserIds = teleportRecord.expectedUserIds
+	if type(rawExpectedUserIds) ~= "table" then
+		return nil
+	end
+
+	local userIds: { [number]: boolean } = {}
+	local size = 0
+	for index, userId in rawExpectedUserIds do
+		if type(index) ~= "number" or index < 1 or index % 1 ~= 0 or index > GameConfig.LOBBY_QUEUE.MAX_PARTY_SIZE then
+			return nil
+		end
+		if type(userId) ~= "number" or userId <= 0 or userId % 1 ~= 0 or userIds[userId] then
+			return nil
+		end
+
+		userIds[userId] = true
+		size += 1
+	end
+
+	if size < 1 or size > GameConfig.LOBBY_QUEUE.MAX_PARTY_SIZE then
+		return nil
+	end
+	for index = 1, size do
+		if rawExpectedUserIds[index] == nil then
+			return nil
+		end
+	end
+	if not userIds[player.UserId] then
+		return nil
+	end
+
+	return {
+		size = size,
+		userIds = userIds,
+	}
+end
+
+local function inspectInitialJoinData(player: Player)
+	if initialJoinDataInspected then
+		return
+	end
+	initialJoinDataInspected = true
+	expectedParty = parseExpectedParty(player)
+end
+
 local function waitForReadyPlayers(): { Player }
 	local deadline = os.clock() + GameConfig.RUN.PLAYER_READY_TIMEOUT_SECONDS
 	while true do
@@ -61,6 +131,28 @@ local function waitForReadyPlayers(): { Player }
 	end
 end
 
+local function waitForExpectedPlayers(party: ExpectedParty): { Player }
+	local deadline = os.clock() + GameConfig.RUN.PLAYER_READY_TIMEOUT_SECONDS
+	while true do
+		local connectedPlayers = Players:GetPlayers()
+		if #connectedPlayers == 0 then
+			return {}
+		end
+
+		local readyPlayers: { Player } = {}
+		for _, player in connectedPlayers do
+			if party.userIds[player.UserId] and player:GetAttribute("IsAlive") == true then
+				table.insert(readyPlayers, player)
+			end
+		end
+
+		if #readyPlayers == party.size or os.clock() >= deadline then
+			return readyPlayers
+		end
+		task.wait(playerReadyCheckInterval)
+	end
+end
+
 function RunState.GetState(): RunStateName
 	return currentState
 end
@@ -73,8 +165,23 @@ function RunState.IsParticipant(player: Player): boolean
 	return participants[player.UserId] ~= nil
 end
 
-function RunState.CanPlayerAct(player: Player): boolean
+function RunState.GetParticipantCount(): number
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		if participants[player.UserId] ~= nil then
+			count += 1
+		end
+	end
+	return count
+end
+
+function RunState.IsPlayerAliveInRun(player: Player): boolean
 	return currentState == "Active" and participants[player.UserId] == true and player:GetAttribute("IsAlive") == true
+end
+
+function RunState.CanPlayerAct(player: Player): boolean
+	return RunState.IsPlayerAliveInRun(player)
+		and player:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) ~= true
 end
 
 function RunState.ReportAlive(player: Player)
@@ -112,6 +219,7 @@ function RunState.Init()
 	workspace:SetAttribute("DayTimeRemaining", GameConfig.RUN.DAY_LENGTH_SECONDS)
 
 	Players.PlayerAdded:Connect(function(player)
+		inspectInitialJoinData(player)
 		if #Players:GetPlayers() == 1 then
 			firstPlayerAdded:Fire()
 		end
@@ -134,6 +242,12 @@ function RunState.Start()
 	if #Players:GetPlayers() == 0 then
 		firstPlayerAdded.Event:Wait()
 	end
+	if not initialJoinDataInspected then
+		local firstPlayer = Players:GetPlayers()[1]
+		if firstPlayer then
+			inspectInitialJoinData(firstPlayer)
+		end
+	end
 
 	local useFastMode = RunService:IsStudio() and workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
 	local startDelay = if useFastMode
@@ -143,7 +257,13 @@ function RunState.Start()
 		task.wait(startDelay)
 	end
 
-	local readyPlayers = waitForReadyPlayers()
+	local party = expectedParty
+	local readyPlayers: { Player }
+	if party then
+		readyPlayers = waitForExpectedPlayers(party)
+	else
+		readyPlayers = waitForReadyPlayers()
+	end
 	table.clear(participants)
 	for _, player in Players:GetPlayers() do
 		player:SetAttribute("RunParticipant", false)

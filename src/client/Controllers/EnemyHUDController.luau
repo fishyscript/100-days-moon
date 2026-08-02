@@ -1,0 +1,264 @@
+--!strict
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+
+local CONFIG = GameConfig.ENEMIES
+local HUD_CONFIG = CONFIG.HUD
+local localPlayer = Players.LocalPlayer
+
+local enemies: { [Model]: boolean } = {}
+local aimTarget: Model? = nil
+local focusedTarget: Model? = nil
+local focusedUntil = -math.huge
+local panel: CanvasGroup? = nil
+local nameLabel: TextLabel? = nil
+local healthFill: Frame? = nil
+local healthValue: TextLabel? = nil
+local visibleTarget: Model? = nil
+local panelTween: Tween? = nil
+local healthTween: Tween? = nil
+local lastHealthTarget: Model? = nil
+local lastHealthRatio: number? = nil
+local panelRevision = 0
+local panelHiding = false
+
+local EnemyHUDController = {
+	Priority = 25,
+}
+
+local function getRoot(model: Model): BasePart?
+	local root = model:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function getLocalRoot(): BasePart?
+	local character = localPlayer.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function isValidEnemy(model: Model?): boolean
+	if
+		model == nil
+		or enemies[model] ~= true
+		or not model:IsDescendantOf(Workspace)
+		or model:GetAttribute("EnemyDead") == true
+	then
+		return false
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
+local function chooseThreatTarget(): Model?
+	local localRoot = getLocalRoot()
+	if localRoot == nil then
+		return nil
+	end
+	local nearest: Model? = nil
+	local nearestDistance = HUD_CONFIG.MAX_THREAT_DISTANCE_STUDS
+	for model in enemies do
+		if model:GetAttribute("TargetUserId") ~= localPlayer.UserId or not isValidEnemy(model) then
+			continue
+		end
+		local root = getRoot(model)
+		if root then
+			local distance = (root.Position - localRoot.Position).Magnitude
+			if distance <= nearestDistance then
+				nearest = model
+				nearestDistance = distance
+			end
+		end
+	end
+	return nearest
+end
+
+local function chooseTarget(): Model?
+	if isValidEnemy(aimTarget) then
+		return aimTarget
+	end
+	if os.clock() <= focusedUntil and isValidEnemy(focusedTarget) then
+		return focusedTarget
+	end
+	return chooseThreatTarget()
+end
+
+local function showPanel()
+	local targetPanel = panel
+	if targetPanel == nil then
+		return
+	end
+	panelRevision += 1
+	if panelTween then
+		panelTween:Cancel()
+	end
+	panelHiding = false
+	targetPanel.Visible = true
+	local tween = TweenService:Create(targetPanel, TweenInfo.new(0.12), { GroupTransparency = 0 })
+	panelTween = tween
+	tween:Play()
+end
+
+local function hidePanel()
+	local targetPanel = panel
+	if targetPanel == nil or not targetPanel.Visible or panelHiding then
+		return
+	end
+	panelHiding = true
+	panelRevision += 1
+	local revision = panelRevision
+	if panelTween then
+		panelTween:Cancel()
+	end
+	local tween = TweenService:Create(targetPanel, TweenInfo.new(0.18), { GroupTransparency = 1 })
+	panelTween = tween
+	tween:Play()
+	task.spawn(function()
+		tween.Completed:Wait()
+		if panelRevision == revision and visibleTarget == nil then
+			targetPanel.Visible = false
+			panelHiding = false
+		end
+	end)
+end
+
+local function renderTarget(target: Model?)
+	local targetPanel = panel
+	local targetName = nameLabel
+	local fill = healthFill
+	local value = healthValue
+	if targetPanel == nil or targetName == nil or fill == nil or value == nil then
+		return
+	end
+	if target == nil or not isValidEnemy(target) then
+		visibleTarget = nil
+		lastHealthTarget = nil
+		lastHealthRatio = nil
+		if healthTween then
+			healthTween:Cancel()
+			healthTween = nil
+		end
+		hidePanel()
+		return
+	end
+
+	local humanoid = target:FindFirstChildOfClass("Humanoid")
+	if humanoid == nil then
+		return
+	end
+	local ratio = if humanoid.MaxHealth > 0 then math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1) else 0
+	if visibleTarget ~= target or not targetPanel.Visible then
+		visibleTarget = target
+		showPanel()
+	end
+	targetName.Text = tostring(target:GetAttribute("EnemyDisplayName") or "ENEMY")
+	value.Text = `{math.ceil(humanoid.Health)} / {math.ceil(humanoid.MaxHealth)}`
+	local fillSize = UDim2.fromScale(ratio, 1)
+	local fillColor = HUD_CONFIG.LOW_COLOR:Lerp(HUD_CONFIG.HEALTHY_COLOR, ratio)
+	local targetChanged = lastHealthTarget ~= target
+	local ratioChanged = lastHealthRatio == nil or math.abs(ratio - lastHealthRatio) > 1e-4
+	if targetChanged or localPlayer:GetAttribute("ReducedHudMotion") == true then
+		if healthTween then
+			healthTween:Cancel()
+			healthTween = nil
+		end
+		fill.Size = fillSize
+		fill.BackgroundColor3 = fillColor
+	elseif ratioChanged then
+		if healthTween then
+			healthTween:Cancel()
+		end
+		local tween = TweenService:Create(
+			fill,
+			TweenInfo.new(HUD_CONFIG.HEALTH_TWEEN_SECONDS, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			{
+				Size = fillSize,
+				BackgroundColor3 = fillColor,
+			}
+		)
+		healthTween = tween
+		tween:Play()
+	end
+	lastHealthTarget = target
+	lastHealthRatio = ratio
+end
+
+local function bindPanel()
+	local playerGui = localPlayer:WaitForChild("PlayerGui")
+	local gameHUD = playerGui:WaitForChild(GameConfig.CRAFTING.GAME_HUD_NAME)
+	local targetPanel = gameHUD:WaitForChild(HUD_CONFIG.PANEL_NAME)
+	if not targetPanel:IsA("CanvasGroup") then
+		error(`[EnemyHUDController] {targetPanel:GetFullName()} must be a CanvasGroup`, 2)
+	end
+	local targetName = targetPanel:WaitForChild(HUD_CONFIG.NAME_LABEL_NAME)
+	local bar = targetPanel:WaitForChild(HUD_CONFIG.HEALTH_BAR_NAME)
+	local value = targetPanel:WaitForChild(HUD_CONFIG.HEALTH_VALUE_NAME)
+	local fill = bar:WaitForChild(HUD_CONFIG.HEALTH_FILL_NAME)
+	if
+		not targetName:IsA("TextLabel")
+		or not bar:IsA("Frame")
+		or not value:IsA("TextLabel")
+		or not fill:IsA("Frame")
+	then
+		error("[EnemyHUDController] EnemyTargetPanel authored hierarchy is invalid", 2)
+	end
+	panel = targetPanel
+	nameLabel = targetName
+	healthFill = fill
+	healthValue = value
+	if targetPanel.Position == HUD_CONFIG.LEGACY_OCCLUDED_POSITION then
+		targetPanel.Position = HUD_CONFIG.VISOR_SAFE_POSITION
+	end
+	targetPanel.GroupTransparency = 1
+	targetPanel.Visible = false
+end
+
+function EnemyHUDController.SetAimTarget(target: Model?)
+	aimTarget = if isValidEnemy(target) then target else nil
+end
+
+function EnemyHUDController.Focus(target: Model?, holdSeconds: number?)
+	if not isValidEnemy(target) then
+		return
+	end
+	focusedTarget = target
+	focusedUntil = os.clock() + (holdSeconds or HUD_CONFIG.FOCUS_HOLD_SECONDS)
+end
+
+function EnemyHUDController.Init()
+	for _, instance in CollectionService:GetTagged(CONFIG.TAG_NAME) do
+		if instance:IsA("Model") then
+			enemies[instance] = true
+		end
+	end
+	CollectionService:GetInstanceAddedSignal(CONFIG.TAG_NAME):Connect(function(instance)
+		if instance:IsA("Model") then
+			enemies[instance] = true
+		end
+	end)
+	CollectionService:GetInstanceRemovedSignal(CONFIG.TAG_NAME):Connect(function(instance)
+		if instance:IsA("Model") then
+			enemies[instance] = nil
+			if aimTarget == instance then
+				aimTarget = nil
+			end
+		end
+	end)
+	bindPanel()
+end
+
+function EnemyHUDController.Start()
+	local interval = 1 / HUD_CONFIG.UPDATE_HZ
+	while true do
+		task.wait(interval)
+		renderTarget(chooseTarget())
+	end
+end
+
+return EnemyHUDController

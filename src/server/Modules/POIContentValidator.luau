@@ -1,0 +1,294 @@
+--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Types = require(script.Parent.MapGenerationTypes)
+local POIAssetRegistry = require(script.Parent.POIAssetRegistry)
+
+type POIAssetMetadata = Types.POIAssetMetadata
+type WorldManifest = Types.WorldManifest
+type Registry = POIAssetRegistry.Registry
+
+local POIContentValidator = {}
+
+local POIS: any = GameConfig.POIS
+local MAP = GameConfig.MAP_GENERATION
+
+local function isFinite(value: number): boolean
+	return value == value and math.abs(value) < math.huge
+end
+
+local function expectNonemptyString(value: any, path: string): string
+	if type(value) ~= "string" or value == "" then
+		error(`[POIContentValidator] {path} must be a non-empty string`, 3)
+	end
+	return value
+end
+
+local function expectArray(value: any, path: string): { any }
+	if type(value) ~= "table" then
+		error(`[POIContentValidator] {path} must be an array`, 3)
+	end
+	return value
+end
+
+local function expectTable(value: any, path: string): { [any]: any }
+	if type(value) ~= "table" then
+		error(`[POIContentValidator] {path} must be a table`, 3)
+	end
+	return value
+end
+
+local function claimSocket(claimed: { [string]: string }, socketName: string, path: string)
+	local previousPath = claimed[socketName]
+	if previousPath ~= nil then
+		error(`[POIContentValidator] {path} duplicates socket {socketName} already used by {previousPath}`, 3)
+	end
+	claimed[socketName] = path
+end
+
+local function contains(values: { string }, wanted: string): boolean
+	for _, value in values do
+		if value == wanted then
+			return true
+		end
+	end
+	return false
+end
+
+local function expectSocket(asset: POIAssetMetadata, folderName: string, socketName: string, path: string)
+	local sockets = asset.socketNamesByFolder[folderName]
+	if sockets == nil or not contains(sockets, socketName) then
+		error(
+			`[POIContentValidator] {path} references missing socket {asset.assetName}.Sockets.{folderName}.{socketName}`,
+			3
+		)
+	end
+end
+
+local function isRegisteredWorldItem(itemType: string): boolean
+	if (GameConfig.CONSUMABLES :: any)[itemType] ~= nil or (GameConfig.GROUND_TOOLS :: any)[itemType] ~= nil then
+		return true
+	end
+	for _, definition in GameConfig.MINING.RESOURCES :: any do
+		for _, pickupItemType in definition.pickupItemTypes do
+			if pickupItemType == itemType then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function validateLootProfile(
+	profileId: string,
+	rawProfile: any,
+	asset: POIAssetMetadata,
+	path: string,
+	claimedLootSockets: { [string]: string }
+)
+	if type(rawProfile) ~= "table" then
+		error(`[POIContentValidator] POIS.LOOT_PROFILES.{profileId} must be a table`, 3)
+	end
+	local spawnKind = expectNonemptyString(rawProfile.spawnKind, `POIS.LOOT_PROFILES.{profileId}.spawnKind`)
+	local itemType = expectNonemptyString(rawProfile.itemType, `POIS.LOOT_PROFILES.{profileId}.itemType`)
+	if spawnKind == "Consumable" then
+		if (GameConfig.CONSUMABLES :: any)[itemType] == nil then
+			error(`[POIContentValidator] Loot profile {profileId} references unknown consumable {itemType}`, 3)
+		end
+	elseif spawnKind == "LoadoutPickup" then
+		if (GameConfig.GROUND_TOOLS :: any)[itemType] == nil then
+			error(`[POIContentValidator] Loot profile {profileId} references unknown loadout pickup {itemType}`, 3)
+		end
+	elseif spawnKind == "WorldItem" then
+		if not isRegisteredWorldItem(itemType) then
+			error(`[POIContentValidator] Loot profile {profileId} references unknown world item {itemType}`, 3)
+		end
+	else
+		error(`[POIContentValidator] Loot profile {profileId} has unsupported spawnKind {spawnKind}`, 3)
+	end
+	local socketNames = expectArray(rawProfile.socketNames, `POIS.LOOT_PROFILES.{profileId}.socketNames`)
+	if #socketNames == 0 then
+		error(`[POIContentValidator] Loot profile {profileId} must name at least one socket`, 3)
+	end
+	for index, rawSocketName in socketNames do
+		local socketPath = `POIS.LOOT_PROFILES.{profileId}.socketNames[{index}]`
+		local socketName = expectNonemptyString(rawSocketName, socketPath)
+		claimSocket(claimedLootSockets, socketName, socketPath)
+		expectSocket(asset, "LootSpawns", socketName, path)
+	end
+end
+
+local function validateProfileForAsset(profileId: string, rawProfile: any, asset: POIAssetMetadata)
+	local path = `POIS.CONTENT_PROFILES.{profileId}`
+	rawProfile = expectTable(rawProfile, path)
+	if #asset.socketNamesByFolder.Entrances == 0 then
+		error(`[POIContentValidator] {asset.assetName}.Sockets.Entrances must contain at least one marker`, 3)
+	end
+	local activationRadius = rawProfile.encounterActivationRadiusStuds
+		or MAP.CONTENT.DEFAULT_ENCOUNTER_ACTIVATION_RADIUS_STUDS
+	if type(activationRadius) ~= "number" or not isFinite(activationRadius) or activationRadius <= 0 then
+		error(`[POIContentValidator] {path}.encounterActivationRadiusStuds must be positive and finite`, 3)
+	end
+
+	local claimedEnemySockets: { [string]: string } = {}
+	for index, rawEntry in expectArray(rawProfile.enemies, `{path}.enemies`) do
+		local entryPath = `{path}.enemies[{index}]`
+		local entry = expectTable(rawEntry, entryPath)
+		local socketName = expectNonemptyString(entry.socketName, `{entryPath}.socketName`)
+		local enemyType = expectNonemptyString(entry.enemyType, `{entryPath}.enemyType`)
+		local enemyDefinition = (GameConfig.ENEMIES :: any)[enemyType]
+		if
+			type(enemyDefinition) ~= "table"
+			or type(enemyDefinition.displayName) ~= "string"
+			or type(enemyDefinition.templateName) ~= "string"
+		then
+			error(`[POIContentValidator] {path}.enemies[{index}] references unknown enemy {enemyType}`, 3)
+		end
+		claimSocket(claimedEnemySockets, socketName, `{entryPath}.socketName`)
+		expectSocket(asset, "EnemySpawns", socketName, entryPath)
+	end
+	local claimedConsumableSockets: { [string]: string } = {}
+	for index, rawEntry in expectArray(rawProfile.consumables, `{path}.consumables`) do
+		local entryPath = `{path}.consumables[{index}]`
+		local entry = expectTable(rawEntry, entryPath)
+		local socketName = expectNonemptyString(entry.socketName, `{entryPath}.socketName`)
+		local itemType = expectNonemptyString(entry.itemType, `{entryPath}.itemType`)
+		if (GameConfig.CONSUMABLES :: any)[itemType] == nil then
+			error(`[POIContentValidator] {path}.consumables[{index}] references unknown consumable {itemType}`, 3)
+		end
+		claimSocket(claimedConsumableSockets, socketName, `{entryPath}.socketName`)
+		expectSocket(asset, "ConsumableSpawns", socketName, entryPath)
+	end
+	local claimedAstronautSockets: { [string]: string } = {}
+	for index, rawEntry in expectArray(rawProfile.astronauts, `{path}.astronauts`) do
+		local entryPath = `{path}.astronauts[{index}]`
+		local entry = expectTable(rawEntry, entryPath)
+		local socketName = expectNonemptyString(entry.socketName, `{entryPath}.socketName`)
+		claimSocket(claimedAstronautSockets, socketName, `{entryPath}.socketName`)
+		expectSocket(asset, "AstronautSpawns", socketName, entryPath)
+	end
+	local claimedLootProfiles: { [string]: string } = {}
+	local claimedLootSockets: { [string]: string } = {}
+	for index, rawProfileId in expectArray(rawProfile.lootProfileIds, `{path}.lootProfileIds`) do
+		local profilePath = `{path}.lootProfileIds[{index}]`
+		local lootProfileId = expectNonemptyString(rawProfileId, profilePath)
+		local previousProfilePath = claimedLootProfiles[lootProfileId]
+		if previousProfilePath ~= nil then
+			error(
+				`[POIContentValidator] {profilePath} duplicates loot profile {lootProfileId} already used by {previousProfilePath}`,
+				3
+			)
+		end
+		claimedLootProfiles[lootProfileId] = profilePath
+		local lootProfile = POIS.LOOT_PROFILES[lootProfileId]
+		if lootProfile == nil then
+			error(`[POIContentValidator] {path}.lootProfileIds[{index}] references unknown profile {lootProfileId}`, 3)
+		end
+		validateLootProfile(lootProfileId, lootProfile, asset, path, claimedLootSockets)
+	end
+end
+
+local function validatePreferredOreRegions(registry: Registry)
+	local positionTolerance = MAP.ASSETS.POSITION_TOLERANCE_STUDS
+	for index, rawDefinition in MAP.ORE_REGIONS do
+		local definition: any = rawDefinition
+		if definition.preferredPOIId ~= nil then
+			local poiId =
+				expectNonemptyString(definition.preferredPOIId, `MAP_GENERATION.ORE_REGIONS[{index}].preferredPOIId`)
+			local socketName = expectNonemptyString(
+				definition.preferredSocketName,
+				`MAP_GENERATION.ORE_REGIONS[{index}].preferredSocketName`
+			)
+			local assets = registry.assetsByPOIId[poiId]
+			if assets == nil or #assets == 0 then
+				error(`[POIContentValidator] Preferred ore POI {poiId} has no validated variants`, 2)
+			end
+			for _, asset in assets do
+				expectSocket(asset, "OreRegions", socketName, `MAP_GENERATION.ORE_REGIONS[{index}]`)
+				local localCFrame = asset.socketLocalCFramesByFolder.OreRegions[socketName]
+				local halfRegion = Vector2.new(definition.size.X, definition.size.Z) * 0.5
+				local halfFootprint = asset.footprintSize * 0.5
+				for _, localCorner in
+					{
+						Vector3.new(halfRegion.X, 0, halfRegion.Y),
+						Vector3.new(halfRegion.X, 0, -halfRegion.Y),
+						Vector3.new(-halfRegion.X, 0, halfRegion.Y),
+						Vector3.new(-halfRegion.X, 0, -halfRegion.Y),
+					}
+				do
+					local corner = localCFrame:PointToWorldSpace(localCorner)
+					local horizontal = Vector2.new(corner.X, corner.Z)
+					local outsideX = math.max(0, math.abs(corner.X) - halfFootprint.X)
+					local outsideZ = math.max(0, math.abs(corner.Z) - halfFootprint.Y)
+					if horizontal.Magnitude > asset.footprintRadius + positionTolerance then
+						error(
+							`[POIContentValidator] Ore region {definition.id} at {asset.assetName}.Sockets.OreRegions.{socketName} exceeds the POI placement radius`,
+							2
+						)
+					end
+					if
+						Vector2.new(outsideX, outsideZ).Magnitude
+						> MAP.TERRAIN.POI_PAD_BLEND_STUDS + positionTolerance
+					then
+						error(
+							`[POIContentValidator] Ore region {definition.id} at {asset.assetName}.Sockets.OreRegions.{socketName} exceeds the Terrain apron`,
+							2
+						)
+					end
+				end
+			end
+		end
+	end
+end
+
+function POIContentValidator.ValidateRegistry(registry: Registry)
+	for _, poiId in POIS.ORDER do
+		local definition = POIS.DEFINITIONS[poiId]
+		local profileId = expectNonemptyString(definition.contentProfileId, `POIS.DEFINITIONS.{poiId}.contentProfileId`)
+		local profile = POIS.CONTENT_PROFILES[profileId]
+		if profile == nil then
+			error(`[POIContentValidator] POIS.DEFINITIONS.{poiId} references missing content profile {profileId}`, 2)
+		end
+		for _, asset in registry.assetsByPOIId[poiId] do
+			validateProfileForAsset(profileId, profile, asset)
+		end
+	end
+	validatePreferredOreRegions(registry)
+end
+
+function POIContentValidator.ValidateManifest(manifest: WorldManifest)
+	local astronautCount = 0
+	local consumableCount = 0
+	local enemyCount = 0
+	for _, poi in manifest.pois do
+		local profile = POIS.CONTENT_PROFILES[poi.contentProfileId]
+		if profile == nil then
+			error(`[POIContentValidator] Manifest POI {poi.instanceId} has unknown profile {poi.contentProfileId}`, 2)
+		end
+		astronautCount += #profile.astronauts
+		consumableCount += #profile.consumables
+		enemyCount += #profile.enemies
+	end
+	if astronautCount ~= MAP.CONTENT.ASTRONAUT_COUNT then
+		error(
+			`[POIContentValidator] Manifest produces {astronautCount} astronauts; expected {MAP.CONTENT.ASTRONAUT_COUNT}`,
+			2
+		)
+	end
+	if consumableCount ~= MAP.CONTENT.CONSUMABLE_COUNT then
+		error(
+			`[POIContentValidator] Manifest produces {consumableCount} consumables; expected {MAP.CONTENT.CONSUMABLE_COUNT}`,
+			2
+		)
+	end
+	if enemyCount > MAP.CONTENT.MAX_LIVING_POI_ENEMIES then
+		error(
+			`[POIContentValidator] Manifest defines {enemyCount} POI enemies; cap is {MAP.CONTENT.MAX_LIVING_POI_ENEMIES}`,
+			2
+		)
+	end
+end
+
+return table.freeze(POIContentValidator)

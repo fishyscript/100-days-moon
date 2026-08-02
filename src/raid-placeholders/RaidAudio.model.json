@@ -1,0 +1,58 @@
+{
+  "ClassName": "Folder",
+  "Properties": {
+    "Attributes": {
+      "TemporaryRaidAsset": {
+        "Bool": true
+      },
+      "ReplacementGuide": {
+        "String": "docs/RAID_TEMPORARY_ASSETS.md"
+      }
+    }
+  },
+  "Children": [
+    {
+      "Name": "WarningTone",
+      "ClassName": "Sound",
+      "Properties": {
+        "Looped": true,
+        "PlaybackSpeed": 0.75,
+        "SoundId": "rbxasset://sounds/volume_slider.ogg",
+        "Volume": 0.3
+      }
+    },
+    {
+      "Name": "Flyover",
+      "ClassName": "Sound",
+      "Properties": {
+        "Looped": true,
+        "PlaybackSpeed": 0.55,
+        "SoundId": "rbxasset://sounds/action_falling.ogg",
+        "Volume": 0.2
+      }
+    },
+    {
+      "Name": "DropImpact",
+      "ClassName": "Sound",
+      "Properties": {
+        "Looped": false,
+        "PlaybackSpeed": 0.55,
+        "RollOffMaxDistance": 160,
+        "RollOffMinDistance": 10,
+        "RollOffMode": "InverseTapered",
+        "SoundId": "rbxasset://sounds/impact_explosion_03.mp3",
+        "Volume": 0.75
+      }
+    },
+    {
+      "Name": "SectorClear",
+      "ClassName": "Sound",
+      "Properties": {
+        "Looped": false,
+        "PlaybackSpeed": 1.45,
+        "SoundId": "rbxasset://sounds/action_jump.mp3",
+        "Volume": 0.4
+      }
+    }
+  ]
+}

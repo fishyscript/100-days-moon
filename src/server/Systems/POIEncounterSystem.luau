@@ -1,0 +1,344 @@
+--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local DayCycle = require(script.Parent.DayCycle)
+local EnemySystem = require(script.Parent.EnemySystem)
+local RunState = require(script.Parent.RunState)
+local ShieldGenerator = require(script.Parent.ShieldGenerator)
+
+type EncounterState = "Dormant" | "Ready" | "Pending" | "Active" | "Cleared" | "Failed"
+
+type SpawnSocketState = {
+	socket: BasePart,
+	enemyType: string,
+	spawned: boolean,
+	failed: boolean,
+	model: Model?,
+}
+
+type EncounterRecord = {
+	instanceId: string,
+	model: Model,
+	placementRoot: BasePart,
+	requiredGeneratorLevel: number,
+	activationRadiusStuds: number,
+	sourceId: string,
+	sockets: { SpawnSocketState },
+	triggered: boolean,
+	nextAttemptAt: number,
+	state: EncounterState,
+}
+
+local POIEncounterSystem = {
+	Priority = 90,
+}
+
+local MAP = GameConfig.MAP_GENERATION
+local CONTENT = MAP.CONTENT
+local POIS: any = GameConfig.POIS
+local MAX_GENERATOR_LEVEL = #GameConfig.GENERATOR.LEVELS
+local ENCOUNTER_STATE_ATTRIBUTE = "EncounterState"
+
+local records: { EncounterRecord } = {}
+local recordsByInstanceId: { [string]: EncounterRecord } = {}
+local initialized = false
+
+local function isFinite(value: number): boolean
+	return value == value and math.abs(value) < math.huge
+end
+
+local function expectFolder(parent: Instance, name: string): Folder
+	local child = parent:FindFirstChild(name)
+	if child == nil or not child:IsA("Folder") then
+		error(`[POIEncounterSystem] Expected Folder {parent:GetFullName()}.{name}`, 3)
+	end
+	return child
+end
+
+local function expectPart(parent: Instance, name: string): BasePart
+	local child = parent:FindFirstChild(name)
+	if child == nil or not child:IsA("BasePart") then
+		error(`[POIEncounterSystem] Expected BasePart {parent:GetFullName()}.{name}`, 3)
+	end
+	return child
+end
+
+local function setEncounterState(record: EncounterRecord, state: EncounterState)
+	if record.state == state then
+		return
+	end
+	record.state = state
+	record.model:SetAttribute(ENCOUNTER_STATE_ATTRIBUTE, state)
+end
+
+local function getPlayerRoot(player: Player): BasePart?
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function isEligible(record: EncounterRecord): boolean
+	return RunState.IsActive()
+		and DayCycle.GetCurrentDay() >= CONTENT.ENCOUNTER_MINIMUM_DAY
+		and ShieldGenerator.GetLevel() >= record.requiredGeneratorLevel
+end
+
+local function hasNearbyPlayer(record: EncounterRecord): boolean
+	for _, player in Players:GetPlayers() do
+		if not RunState.IsPlayerAliveInRun(player) then
+			continue
+		end
+		local root = getPlayerRoot(player)
+		if root and (root.Position - record.placementRoot.Position).Magnitude <= record.activationRadiusStuds then
+			return true
+		end
+	end
+	return false
+end
+
+local function getLivingPOIEnemyCount(): number
+	local count = 0
+	for _, record in records do
+		for _, socketState in record.sockets do
+			local model = socketState.model
+			if model and EnemySystem.IsAlive(model) then
+				count += 1
+			end
+		end
+	end
+	return count
+end
+
+local function refreshTriggeredState(record: EncounterRecord)
+	local allResolved = true
+	local hasFailure = false
+	local livingCount = 0
+	for _, socketState in record.sockets do
+		if not socketState.spawned and not socketState.failed then
+			allResolved = false
+		end
+		if socketState.failed then
+			hasFailure = true
+		end
+		local model = socketState.model
+		if model and EnemySystem.IsAlive(model) then
+			livingCount += 1
+		end
+	end
+
+	if not allResolved then
+		setEncounterState(record, "Pending")
+	elseif hasFailure then
+		setEncounterState(record, "Failed")
+	elseif livingCount > 0 then
+		setEncounterState(record, "Active")
+	else
+		setEncounterState(record, "Cleared")
+	end
+end
+
+local function spawnMissingEnemies(record: EncounterRecord)
+	for _, socketState in record.sockets do
+		if socketState.spawned or socketState.failed then
+			continue
+		end
+		if not RunState.IsActive() then
+			return
+		end
+		if getLivingPOIEnemyCount() >= CONTENT.MAX_LIVING_POI_ENEMIES or not EnemySystem.HasLivingCapacity(1) then
+			record.nextAttemptAt = os.clock() + CONTENT.ENCOUNTER_RETRY_SECONDS
+			setEncounterState(record, "Pending")
+			return
+		end
+
+		local spawnedModel: Model? = nil
+		local ok, failure = xpcall(function()
+			spawnedModel = EnemySystem.Spawn(socketState.enemyType, socketState.socket.CFrame, {
+				canTargetShield = false,
+				sourceId = record.sourceId,
+			})
+		end, debug.traceback)
+		if not ok or spawnedModel == nil then
+			socketState.failed = true
+			local failureMessage = if ok then "EnemySystem.Spawn returned nil" else tostring(failure)
+			warn(
+				`[POIEncounterSystem] Failed to spawn {socketState.enemyType} at {socketState.socket:GetFullName()}:\n{failureMessage}`
+			)
+		else
+			socketState.spawned = true
+			socketState.model = spawnedModel
+		end
+	end
+	refreshTriggeredState(record)
+end
+
+local function bindPOI(model: Model)
+	local instanceId = model:GetAttribute("POIInstanceId")
+	local profileId = model:GetAttribute("ContentProfileId")
+	local requiredGeneratorLevel = model:GetAttribute("RequiredGeneratorLevel")
+	if
+		type(instanceId) ~= "string"
+		or instanceId == ""
+		or recordsByInstanceId[instanceId] ~= nil
+		or type(profileId) ~= "string"
+		or profileId == ""
+		or type(requiredGeneratorLevel) ~= "number"
+		or requiredGeneratorLevel % 1 ~= 0
+		or requiredGeneratorLevel < 1
+		or requiredGeneratorLevel > MAX_GENERATOR_LEVEL
+	then
+		error(`[POIEncounterSystem] Invalid runtime attributes on {model:GetFullName()}`, 2)
+	end
+	local profile = POIS.CONTENT_PROFILES[profileId]
+	if type(profile) ~= "table" then
+		error(`[POIEncounterSystem] Unknown content profile {profileId} on {model:GetFullName()}`, 2)
+	end
+	local activationRadius = profile.encounterActivationRadiusStuds or CONTENT.DEFAULT_ENCOUNTER_ACTIVATION_RADIUS_STUDS
+	if type(activationRadius) ~= "number" or not isFinite(activationRadius) or activationRadius <= 0 then
+		error(`[POIEncounterSystem] Invalid encounter activation radius in profile {profileId}`, 2)
+	end
+
+	local socketsFolder = expectFolder(model, MAP.ASSETS.SOCKETS_FOLDER_NAME)
+	local enemySockets = expectFolder(socketsFolder, "EnemySpawns")
+	local socketStates: { SpawnSocketState } = {}
+	local claimedSockets: { [string]: boolean } = {}
+	for index, rawEntry in profile.enemies do
+		if type(rawEntry) ~= "table" then
+			error(`[POIEncounterSystem] Invalid enemy entry {index} in profile {profileId}`, 2)
+		end
+		local socketName = rawEntry.socketName
+		local enemyType = rawEntry.enemyType
+		if
+			type(socketName) ~= "string"
+			or socketName == ""
+			or claimedSockets[socketName]
+			or type(enemyType) ~= "string"
+			or enemyType == ""
+			or not EnemySystem.IsKnownType(enemyType)
+		then
+			error(`[POIEncounterSystem] Invalid enemy entry {index} in profile {profileId}`, 2)
+		end
+		claimedSockets[socketName] = true
+		table.insert(socketStates, {
+			socket = expectPart(enemySockets, socketName),
+			enemyType = enemyType,
+			spawned = false,
+			failed = false,
+			model = nil,
+		})
+	end
+
+	local record: EncounterRecord = {
+		instanceId = instanceId,
+		model = model,
+		placementRoot = expectPart(model, MAP.ASSETS.PLACEMENT_ROOT_NAME),
+		requiredGeneratorLevel = requiredGeneratorLevel,
+		activationRadiusStuds = activationRadius,
+		sourceId = `POI/{instanceId}`,
+		sockets = socketStates,
+		triggered = #socketStates == 0,
+		nextAttemptAt = 0,
+		state = "Dormant",
+	}
+	recordsByInstanceId[instanceId] = record
+	table.insert(records, record)
+	model:SetAttribute(ENCOUNTER_STATE_ATTRIBUTE, if #socketStates == 0 then "Cleared" else "Dormant")
+	if #socketStates == 0 then
+		record.state = "Cleared"
+	end
+end
+
+local function bindRuntimePOIs()
+	local gameMap = Workspace:FindFirstChild("GameMap")
+	if gameMap == nil then
+		error("[POIEncounterSystem] Missing Workspace.GameMap", 2)
+	end
+	local generated = expectFolder(gameMap, MAP.RUNTIME_FOLDER_NAME)
+	local poisFolder = expectFolder(generated, MAP.POI_RUNTIME_FOLDER_NAME)
+	for _, child in poisFolder:GetChildren() do
+		if not child:IsA("Model") then
+			error(`[POIEncounterSystem] Runtime POI folder may contain only Models; found {child.ClassName}`, 2)
+		end
+		bindPOI(child)
+	end
+	table.sort(records, function(a, b)
+		return a.instanceId < b.instanceId
+	end)
+end
+
+local function validateConfig()
+	if
+		type(CONTENT.ENCOUNTER_MINIMUM_DAY) ~= "number"
+		or CONTENT.ENCOUNTER_MINIMUM_DAY < 1
+		or CONTENT.ENCOUNTER_MINIMUM_DAY % 1 ~= 0
+		or type(CONTENT.ENCOUNTER_SCAN_INTERVAL_SECONDS) ~= "number"
+		or not isFinite(CONTENT.ENCOUNTER_SCAN_INTERVAL_SECONDS)
+		or CONTENT.ENCOUNTER_SCAN_INTERVAL_SECONDS <= 0
+		or type(CONTENT.ENCOUNTER_RETRY_SECONDS) ~= "number"
+		or not isFinite(CONTENT.ENCOUNTER_RETRY_SECONDS)
+		or CONTENT.ENCOUNTER_RETRY_SECONDS <= 0
+		or type(CONTENT.MAX_LIVING_POI_ENEMIES) ~= "number"
+		or CONTENT.MAX_LIVING_POI_ENEMIES < 1
+		or CONTENT.MAX_LIVING_POI_ENEMIES % 1 ~= 0
+	then
+		error("[POIEncounterSystem] POI encounter configuration is invalid", 2)
+	end
+	if
+		GameConfig.RAIDS.GLOBAL_LIVING_ENEMY_CAP + CONTENT.MAX_LIVING_POI_ENEMIES
+		> GameConfig.ENEMIES.GLOBAL_LIVING_CAP
+	then
+		error("[POIEncounterSystem] Raid and POI enemy caps exceed the global living-enemy cap", 2)
+	end
+end
+
+function POIEncounterSystem.GetState(instanceId: string): EncounterState?
+	local record = recordsByInstanceId[instanceId]
+	return if record then record.state else nil
+end
+
+function POIEncounterSystem.GetLivingCount(): number
+	return getLivingPOIEnemyCount()
+end
+
+function POIEncounterSystem.Init()
+	if initialized then
+		return
+	end
+	initialized = true
+	validateConfig()
+	bindRuntimePOIs()
+end
+
+function POIEncounterSystem.Start()
+	while true do
+		task.wait(CONTENT.ENCOUNTER_SCAN_INTERVAL_SECONDS)
+		if not RunState.IsActive() then
+			continue
+		end
+		for _, record in records do
+			if record.triggered then
+				if record.state == "Pending" and os.clock() >= record.nextAttemptAt then
+					spawnMissingEnemies(record)
+				elseif record.state == "Active" then
+					refreshTriggeredState(record)
+				end
+				continue
+			end
+			if not isEligible(record) then
+				setEncounterState(record, "Dormant")
+			elseif not hasNearbyPlayer(record) then
+				setEncounterState(record, "Ready")
+			else
+				record.triggered = true
+				setEncounterState(record, "Pending")
+				spawnMissingEnemies(record)
+			end
+		end
+	end
+end
+
+return POIEncounterSystem

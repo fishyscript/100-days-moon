@@ -27,6 +27,12 @@ Format before committing:
 stylua src
 ```
 
+Studio-authored gameplay item templates are documented in
+[`docs/ITEM_MODELS.md`](docs/ITEM_MODELS.md).
+Temporary raid presentation assets and their final replacement checklist are
+documented in
+[`docs/RAID_TEMPORARY_ASSETS.md`](docs/RAID_TEMPORARY_ASSETS.md).
+
 ## Structure
 
 ```

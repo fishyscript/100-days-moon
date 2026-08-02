@@ -9,9 +9,25 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GameTypes = require(ReplicatedStorage.Shared.Modules.GameTypes)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local ItemModelFactory = require(script.Parent.Parent.Modules.ItemModelFactory)
+local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local RunState = require(script.Parent.RunState)
 
 type WorldItemState = GameTypes.WorldItemState
+type StoredItem = GameTypes.StoredItem
+
+type CarryPartState = {
+	anchored: boolean,
+	canCollide: boolean,
+	canTouch: boolean,
+}
+
+type ResourcePickupDefinition = {
+	categoryName: string,
+	assetMaterialName: string,
+	assetPickupName: string,
+	fuelValue: number,
+}
 
 type ItemDefinition = {
 	color: Color3,
@@ -20,21 +36,59 @@ type ItemDefinition = {
 	hungerRestore: number?,
 	storable: boolean,
 	consumable: boolean,
+	loadoutPickup: boolean,
+	toolModel: boolean,
+	expires: boolean,
+	resourcePickup: ResourcePickupDefinition?,
 }
 
 type WorldItemRecord = {
 	part: BasePart,
+	root: Instance,
 	itemType: string,
+	storedItem: StoredItem?,
 	storable: boolean,
+	loadoutItemType: string?,
 	hungerRestore: number?,
+	fuelValue: number?,
 	state: WorldItemState,
 	owner: Player?,
+	lastInteractorUserId: number,
+	pickupOwnerUserId: number,
 	revision: number,
 	lastUpdateAt: number,
 	lastActivityAt: number,
 	idleSince: number,
 	idleCleanupScheduled: boolean,
+	expires: boolean,
+	countsTowardGlobalCap: boolean,
+	destroyOnConsume: boolean,
+	clearanceRadius: number,
+	moveWholeModel: boolean,
+	rigidCarry: boolean,
+	carryPartStates: { [BasePart]: CarryPartState }?,
+	originalAnchored: boolean,
+	originalCanCollide: boolean,
+	originalCanTouch: boolean,
+	onDragStarted: ((Player) -> boolean)?,
+	onStored: ((Player) -> boolean)?,
+	onReleased: ((Player, Vector3) -> ())?,
 	destroyingConnection: RBXScriptConnection?,
+}
+
+export type ExternalItemRegistration = {
+	root: Instance,
+	handle: BasePart,
+	storedItem: StoredItem,
+	onDragStarted: ((Player) -> boolean)?,
+	onStored: ((Player) -> boolean)?,
+	onReleased: ((Player, Vector3) -> ())?,
+	expires: boolean?,
+	countsTowardGlobalCap: boolean?,
+	clearanceRadius: number?,
+	moveWholeModel: boolean?,
+	rigidCarry: boolean?,
+	fuelValue: number?,
 }
 
 type RequestWindow = {
@@ -46,6 +100,7 @@ type WorldItemRequestData = {
 	action: number,
 	item: Instance?,
 	revision: number,
+	position: Vector3?,
 }
 
 type WorldItemUpdateData = {
@@ -53,11 +108,22 @@ type WorldItemUpdateData = {
 	position: Vector3,
 }
 
+type ItemReleasedCallback = (Player, BasePart, Vector3, number) -> ()
+type LoadoutItemPickedUpCallback = (Player, BasePart, string) -> ()
+
 local WORLD_ITEM_TAG = "WorldItem"
+local WORLD_ITEM_ROOT_TAG = "WorldItemRoot"
+local WORLD_ITEM_HANDLE_REFERENCE_NAME = "WorldItemHandle"
 local CONSUMABLE_TAG = "Consumable"
 local MAX_REVISION = 65535
-local ORE_DEFINITIONS: { [string]: any } = GameConfig.ORES :: any
+local RESOURCE_DEFINITIONS: { [string]: any } = GameConfig.MINING.RESOURCES :: any
+local RESOURCE_ORDER: { string } = GameConfig.MINING.RESOURCE_ORDER :: any
+local PICKUP_FORM_ORDER: { string } = GameConfig.MINING.PICKUP_FORM_ORDER :: any
+local CATEGORY_FOLDER_NAMES: { [string]: string } = GameConfig.MINING.ASSETS.CATEGORY_FOLDER_NAMES :: any
 local CONSUMABLE_DEFINITIONS: { [string]: any } = GameConfig.CONSUMABLES :: any
+local GROUND_TOOL_DEFINITIONS: { [string]: any } = GameConfig.GROUND_TOOLS :: any
+local GENERIC_ITEM_DEFINITIONS: { [string]: any } = GameConfig.WORLD_ITEMS.DEFINITIONS :: any
+local RESOURCE_PICKUP_DEFINITIONS: { [string]: ResourcePickupDefinition } = {}
 
 local Packets = Network.Packets
 local WorldItemAction = Network.WorldItemAction
@@ -70,6 +136,8 @@ local WorldItemSystem = {
 local recordsByPart: { [BasePart]: WorldItemRecord } = {}
 local draggedByPlayer: { [Player]: WorldItemRecord } = {}
 local requestWindows: { [Player]: RequestWindow } = {}
+local itemReleasedCallbacks: { ItemReleasedCallback } = {}
+local loadoutItemPickedUpCallbacks: { LoadoutItemPickedUpCallback } = {}
 local dragPositionChanged = Instance.new("BindableEvent")
 local dragRaycastParams = RaycastParams.new()
 dragRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -84,6 +152,59 @@ end
 
 local function isFiniteVector3(value: Vector3): boolean
 	return isFiniteNumber(value.X) and isFiniteNumber(value.Y) and isFiniteNumber(value.Z)
+end
+
+local function validateResourcePickupDefinitions()
+	local validationErrors: { string } = {}
+	table.clear(RESOURCE_PICKUP_DEFINITIONS)
+
+	for _, resourceType in RESOURCE_ORDER do
+		local resourceDefinition = RESOURCE_DEFINITIONS[resourceType]
+		if type(resourceType) ~= "string" or resourceType == "" or type(resourceDefinition) ~= "table" then
+			table.insert(validationErrors, `Invalid resource definition for {tostring(resourceType)}`)
+			continue
+		end
+
+		local categoryName = CATEGORY_FOLDER_NAMES[resourceDefinition.category]
+		local authoredName = resourceDefinition.authoredName
+		if type(categoryName) ~= "string" or categoryName == "" then
+			table.insert(validationErrors, `{resourceType} has an invalid category`)
+			continue
+		elseif type(authoredName) ~= "string" or authoredName == "" then
+			table.insert(validationErrors, `{resourceType} has an invalid authoredName`)
+			continue
+		end
+
+		for _, pickupForm in PICKUP_FORM_ORDER do
+			local itemType = resourceDefinition.pickupItemTypes[pickupForm]
+			local fuelValue = resourceDefinition.fuelValues[pickupForm]
+			if type(itemType) ~= "string" or itemType == "" then
+				table.insert(validationErrors, `{resourceType}.{pickupForm} has an invalid pickup item type`)
+				continue
+			elseif type(fuelValue) ~= "number" or not isFiniteNumber(fuelValue) or fuelValue < 0 then
+				table.insert(validationErrors, `{itemType} has an invalid fuel value`)
+				continue
+			elseif RESOURCE_PICKUP_DEFINITIONS[itemType] ~= nil then
+				table.insert(validationErrors, `Duplicate resource pickup item type {itemType}`)
+				continue
+			end
+
+			local assetPickupName = `{authoredName}_{pickupForm}`
+			RESOURCE_PICKUP_DEFINITIONS[itemType] = {
+				categoryName = categoryName,
+				assetMaterialName = authoredName,
+				assetPickupName = assetPickupName,
+				fuelValue = fuelValue,
+			}
+		end
+	end
+
+	if #validationErrors > 0 then
+		error(
+			`[WorldItemSystem] Invalid resource pickup configuration:\n - {table.concat(validationErrors, "\n - ")}`,
+			2
+		)
+	end
 end
 
 local function validateConsumableDefinitions()
@@ -103,17 +224,57 @@ local function validateConsumableDefinitions()
 	end
 end
 
+local function validateGroundToolDefinitions()
+	for itemType, definition in GROUND_TOOL_DEFINITIONS do
+		if
+			type(itemType) ~= "string"
+			or itemType == ""
+			or typeof(definition.color) ~= "Color3"
+			or typeof(definition.material) ~= "EnumItem"
+			or definition.material.EnumType ~= Enum.Material
+			or typeof(definition.spawnOffsetFromGenerator) ~= "Vector3"
+			or not isFiniteVector3(definition.spawnOffsetFromGenerator)
+			or (definition.spawnInWorld ~= nil and type(definition.spawnInWorld) ~= "boolean")
+		then
+			error(`[WorldItemSystem] Invalid ground-tool definition for {tostring(itemType)}`, 2)
+		end
+	end
+end
+
+local function validateGenericItemDefinitions()
+	for itemType, definition in GENERIC_ITEM_DEFINITIONS do
+		if
+			type(itemType) ~= "string"
+			or itemType == ""
+			or typeof(definition.color) ~= "Color3"
+			or typeof(definition.material) ~= "EnumItem"
+			or definition.material.EnumType ~= Enum.Material
+			or type(definition.storable) ~= "boolean"
+			or type(definition.expires) ~= "boolean"
+			or RESOURCE_PICKUP_DEFINITIONS[itemType] ~= nil
+			or CONSUMABLE_DEFINITIONS[itemType] ~= nil
+			or GROUND_TOOL_DEFINITIONS[itemType] ~= nil
+		then
+			error(`[WorldItemSystem] Invalid generic world-item definition for {tostring(itemType)}`, 2)
+		end
+	end
+end
+
 local function getItemDefinition(itemType: string): (string?, ItemDefinition?)
-	local oreDefinition = ORE_DEFINITIONS[itemType]
-	if oreDefinition ~= nil then
+	local resourcePickupDefinition = RESOURCE_PICKUP_DEFINITIONS[itemType]
+	if resourcePickupDefinition ~= nil then
 		return itemType,
 			{
-				color = oreDefinition.color,
+				color = Color3.new(1, 1, 1),
 				material = Enum.Material.Slate,
-				fuelValue = oreDefinition.fuelValue,
+				fuelValue = resourcePickupDefinition.fuelValue,
 				hungerRestore = nil,
 				storable = true,
 				consumable = false,
+				loadoutPickup = false,
+				toolModel = false,
+				expires = true,
+				resourcePickup = resourcePickupDefinition,
 			}
 	end
 
@@ -127,6 +288,41 @@ local function getItemDefinition(itemType: string): (string?, ItemDefinition?)
 				hungerRestore = consumableDefinition.hungerRestore,
 				storable = consumableDefinition.storable,
 				consumable = true,
+				loadoutPickup = false,
+				toolModel = false,
+				expires = true,
+			}
+	end
+
+	local genericDefinition = GENERIC_ITEM_DEFINITIONS[itemType]
+	if genericDefinition ~= nil then
+		return itemType,
+			{
+				color = genericDefinition.color,
+				material = genericDefinition.material,
+				fuelValue = nil,
+				hungerRestore = nil,
+				storable = genericDefinition.storable,
+				consumable = false,
+				loadoutPickup = false,
+				toolModel = false,
+				expires = genericDefinition.expires,
+			}
+	end
+
+	local groundToolDefinition = GROUND_TOOL_DEFINITIONS[itemType]
+	if groundToolDefinition ~= nil then
+		return itemType,
+			{
+				color = groundToolDefinition.color,
+				material = groundToolDefinition.material,
+				fuelValue = nil,
+				hungerRestore = nil,
+				storable = false,
+				consumable = false,
+				loadoutPickup = true,
+				toolModel = true,
+				expires = false,
 			}
 	end
 
@@ -175,6 +371,112 @@ local function setServerNetworkOwner(part: BasePart)
 	end
 end
 
+local function beginRigidCarry(record: WorldItemRecord): boolean
+	if not record.rigidCarry then
+		return true
+	end
+	if record.carryPartStates ~= nil then
+		return true
+	end
+	if not record.root:IsA("Model") then
+		return false
+	end
+
+	local states: { [BasePart]: CarryPartState } = {}
+	local partCount = 0
+	for _, descendant in record.root:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			states[descendant] = {
+				anchored = descendant.Anchored,
+				canCollide = descendant.CanCollide,
+				canTouch = descendant.CanTouch,
+			}
+			descendant.AssemblyLinearVelocity = Vector3.zero
+			descendant.AssemblyAngularVelocity = Vector3.zero
+			descendant.Anchored = true
+			descendant.CanCollide = false
+			descendant.CanTouch = false
+			partCount += 1
+		end
+	end
+	if partCount == 0 then
+		return false
+	end
+
+	record.carryPartStates = states
+	record.root:SetAttribute("RigidCarryActive", true)
+	return true
+end
+
+local function finishRigidCarry(record: WorldItemRecord)
+	local states = record.carryPartStates
+	if states == nil then
+		return
+	end
+
+	for part, state in states do
+		if part.Parent ~= nil then
+			part.Anchored = state.anchored
+			part.CanCollide = state.canCollide
+			part.CanTouch = state.canTouch
+			if part:IsDescendantOf(Workspace) then
+				setServerNetworkOwner(part)
+			end
+		end
+	end
+	record.carryPartStates = nil
+	record.root:SetAttribute("RigidCarryActive", false)
+end
+
+local function isRecordRootInWorkspace(record: WorldItemRecord): boolean
+	return record.root:IsDescendantOf(Workspace)
+		and (record.part == record.root or record.part:IsDescendantOf(record.root))
+end
+
+local function isReservedCraftingOutputInteraction(player: Player, record: WorldItemRecord): boolean
+	return record.pickupOwnerUserId == player.UserId
+		and record.part:GetAttribute("CraftedOutput") == true
+		and player:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true
+		and RunState.IsPlayerAliveInRun(player)
+end
+
+local function linkPresentationRoot(root: Instance, handle: BasePart)
+	if root == handle then
+		return
+	end
+
+	CollectionService:AddTag(root, WORLD_ITEM_ROOT_TAG)
+	local existing = root:FindFirstChild(WORLD_ITEM_HANDLE_REFERENCE_NAME)
+	if existing ~= nil then
+		existing:Destroy()
+	end
+
+	local reference = Instance.new("ObjectValue")
+	reference.Name = WORLD_ITEM_HANDLE_REFERENCE_NAME
+	reference.Value = handle
+	reference.Parent = root
+end
+
+local function unlinkPresentationRoot(root: Instance, handle: BasePart)
+	if root == handle then
+		return
+	end
+
+	CollectionService:RemoveTag(root, WORLD_ITEM_ROOT_TAG)
+	local reference = root:FindFirstChild(WORLD_ITEM_HANDLE_REFERENCE_NAME)
+	if reference ~= nil and reference:IsA("ObjectValue") and reference.Value == handle then
+		reference:Destroy()
+	end
+end
+
+local function setRecordPosition(record: WorldItemRecord, position: Vector3)
+	if record.moveWholeModel and record.root:IsA("Model") then
+		record.root:TranslateBy(position - record.part.Position)
+	else
+		record.part.Position = position
+	end
+end
+
 local function sendDragState(player: Player, accepted: boolean, item: BasePart?, revision: number, reason: number)
 	if player.Parent ~= Players then
 		return
@@ -185,6 +487,28 @@ local function sendDragState(player: Player, accepted: boolean, item: BasePart?,
 		revision = revision,
 		reason = reason,
 	}, player)
+end
+
+local function notifyItemReleased(player: Player, item: BasePart, position: Vector3, reason: number)
+	for _, callback in itemReleasedCallbacks do
+		local succeeded, message = xpcall(function()
+			callback(player, item, position, reason)
+		end, debug.traceback)
+		if not succeeded then
+			warn(`[WorldItemSystem] Item-release callback failed:\n{message}`)
+		end
+	end
+end
+
+local function notifyLoadoutItemPickedUp(player: Player, item: BasePart, itemType: string)
+	for _, callback in loadoutItemPickedUpCallbacks do
+		local succeeded, message = xpcall(function()
+			callback(player, item, itemType)
+		end, debug.traceback)
+		if not succeeded then
+			warn(`[WorldItemSystem] Loadout-pickup callback failed:\n{message}`)
+		end
+	end
 end
 
 local function allowReliableRequest(player: Player): boolean
@@ -222,10 +546,14 @@ local function removeRecord(record: WorldItemRecord)
 		record.destroyingConnection:Disconnect()
 		record.destroyingConnection = nil
 	end
+	CollectionService:RemoveTag(record.part, WORLD_ITEM_TAG)
+	unlinkPresentationRoot(record.root, record.part)
 	recordsByPart[record.part] = nil
-	liveItemCount -= 1
-	if liveItemCount < 0 then
-		liveItemCount = 0
+	if record.countsTowardGlobalCap then
+		liveItemCount -= 1
+		if liveItemCount < 0 then
+			liveItemCount = 0
+		end
 	end
 end
 
@@ -239,7 +567,9 @@ local function destroyRecord(record: WorldItemRecord, nextState: WorldItemState)
 	record.state = nextState
 	record.part:SetAttribute("State", nextState)
 	removeRecord(record)
-	record.part:Destroy()
+	if record.root.Parent then
+		record.root:Destroy()
+	end
 
 	if owner then
 		sendDragState(owner, false, nil, record.revision, DragReason.None)
@@ -247,7 +577,7 @@ local function destroyRecord(record: WorldItemRecord, nextState: WorldItemState)
 end
 
 local function scheduleIdleCleanup(record: WorldItemRecord)
-	if record.idleCleanupScheduled then
+	if not record.expires or record.idleCleanupScheduled then
 		return
 	end
 	record.idleCleanupScheduled = true
@@ -278,12 +608,23 @@ local function releaseDrag(record: WorldItemRecord, reason: number, notifyPlayer
 	draggedByPlayer[owner] = nil
 	record.owner = nil
 	record.part:SetAttribute("DragOwnerUserId", 0)
-	record.part.CanCollide = true
-	record.part.CanTouch = true
-	record.part.Anchored = false
+	finishRigidCarry(record)
+	local onReleased = record.onReleased
+	if onReleased then
+		local ok, message = xpcall(function()
+			onReleased(owner, record.part.Position)
+		end, debug.traceback)
+		if not ok then
+			warn(`[WorldItemSystem] External release callback failed:\n{message}`)
+		end
+	end
+	record.part.CanCollide = record.originalCanCollide
+	record.part.CanTouch = record.originalCanTouch
+	record.part.Anchored = record.originalAnchored
 	setServerNetworkOwner(record.part)
 	record.idleSince = os.clock()
 	scheduleIdleCleanup(record)
+	notifyItemReleased(owner, record.part, record.part.Position, reason)
 
 	if notifyPlayer then
 		sendDragState(owner, false, nil, record.revision, reason)
@@ -302,7 +643,7 @@ local function startDragWatchdog(record: WorldItemRecord)
 			local owner = record.owner
 			if not owner then
 				return
-			elseif not RunState.CanPlayerAct(owner) then
+			elseif not RunState.CanPlayerAct(owner) and not isReservedCraftingOutputInteraction(owner, record) then
 				releaseDrag(record, DragReason.NotAlive, true)
 				return
 			elseif os.clock() - record.lastActivityAt >= GameConfig.WORLD_ITEMS.DRAG_TIMEOUT_SECONDS then
@@ -320,55 +661,116 @@ local function nextRevision(revision: number): number
 	return revision + 1
 end
 
-local function createItem(itemType: string, position: Vector3, fromStored: boolean): BasePart?
+local function createItem(
+	itemType: string,
+	position: Vector3,
+	fromStored: boolean,
+	bypassGlobalCap: boolean?,
+	sourcePlayer: Player?
+): BasePart?
 	local validatedItemType, definition = getItemDefinition(itemType)
 	if not validatedItemType or not definition or not isFiniteVector3(position) then
 		return nil
 	end
-	if liveItemCount >= GameConfig.WORLD_ITEMS.GLOBAL_CAP then
+	if not bypassGlobalCap and liveItemCount >= GameConfig.WORLD_ITEMS.GLOBAL_CAP then
 		return nil
 	end
 
-	local item = Instance.new("Part")
-	item.Name = `{validatedItemType}WorldItem`
-	item.Size = Vector3.new(
-		GameConfig.WORLD_ITEMS.ITEM_SIZE,
-		GameConfig.WORLD_ITEMS.ITEM_SIZE,
-		GameConfig.WORLD_ITEMS.ITEM_SIZE
-	)
-	item.Position = position
-	item.Color = definition.color
-	item.Material = definition.material
-	item.Anchored = false
-	item.CanCollide = true
-	item.CanQuery = true
-	item.CanTouch = true
+	local visual: ItemModelFactory.WorldItemClone
+	if definition.resourcePickup ~= nil then
+		local pickup = definition.resourcePickup
+		visual = ItemModelFactory.CreateResourcePickup(
+			validatedItemType,
+			pickup.categoryName,
+			pickup.assetMaterialName,
+			pickup.assetPickupName
+		)
+	elseif definition.toolModel then
+		visual = ItemModelFactory.CreateGroundTool(
+			validatedItemType,
+			definition.color,
+			definition.material,
+			GameConfig.WORLD_ITEMS.ITEM_SIZE
+		)
+	else
+		visual = ItemModelFactory.CreateWorldItem(
+			validatedItemType,
+			definition.color,
+			definition.material,
+			GameConfig.WORLD_ITEMS.ITEM_SIZE
+		)
+	end
+	local root = visual.root
+	local item = visual.handle
+	local moveWholeModel = root:IsA("Model")
+	if moveWholeModel then
+		(root :: Model):TranslateBy(position - item.Position)
+	else
+		item.Position = position
+	end
+	local clearanceSize = if definition.resourcePickup ~= nil
+		then item.Size
+		elseif root:IsA("Model") then root:GetExtentsSize()
+		else item.Size
+	local clearanceRadius = math.max(clearanceSize.X, clearanceSize.Y, clearanceSize.Z) / 2
 
 	local initialState: WorldItemState = if fromStored then "Stored" else "World"
 	item:SetAttribute("ItemId", HttpService:GenerateGUID(false))
 	item:SetAttribute("ItemType", validatedItemType)
 	item:SetAttribute("FuelValue", definition.fuelValue or 0)
 	item:SetAttribute("HungerRestore", definition.hungerRestore or 0)
+	item:SetAttribute("Storable", definition.storable)
+	item:SetAttribute("PickupToHotbar", definition.loadoutPickup)
+	item:SetAttribute("LoadoutItemType", if definition.loadoutPickup then validatedItemType else "")
 	item:SetAttribute("State", initialState)
 	item:SetAttribute("DragOwnerUserId", 0)
+	item:SetAttribute("PickupOwnerUserId", 0)
 	item:SetAttribute("Revision", 0)
 	CollectionService:AddTag(item, WORLD_ITEM_TAG)
+	linkPresentationRoot(root, item)
 	if definition.consumable then
 		CollectionService:AddTag(item, CONSUMABLE_TAG)
 	end
 
+	local storedItem: StoredItem? = nil
+	if definition.storable then
+		storedItem = {
+			kind = "WorldItem",
+			itemType = validatedItemType :: GameTypes.StorableItemType,
+		}
+	end
+
 	local record: WorldItemRecord = {
 		part = item,
+		root = root,
 		itemType = validatedItemType,
+		storedItem = storedItem,
 		storable = definition.storable,
+		loadoutItemType = if definition.loadoutPickup then validatedItemType else nil,
 		hungerRestore = definition.hungerRestore,
+		fuelValue = definition.fuelValue,
 		state = initialState,
 		owner = nil,
+		lastInteractorUserId = if sourcePlayer and sourcePlayer.Parent == Players then sourcePlayer.UserId else 0,
+		pickupOwnerUserId = 0,
 		revision = 0,
 		lastUpdateAt = 0,
 		lastActivityAt = 0,
 		idleSince = os.clock(),
 		idleCleanupScheduled = false,
+		expires = definition.expires,
+		countsTowardGlobalCap = true,
+		destroyOnConsume = true,
+		clearanceRadius = clearanceRadius,
+		moveWholeModel = moveWholeModel,
+		rigidCarry = false,
+		carryPartStates = nil,
+		originalAnchored = item.Anchored,
+		originalCanCollide = item.CanCollide,
+		originalCanTouch = item.CanTouch,
+		onDragStarted = nil,
+		onStored = nil,
+		onReleased = nil,
 		destroyingConnection = nil,
 	}
 	recordsByPart[item] = record
@@ -377,7 +779,7 @@ local function createItem(itemType: string, position: Vector3, fromStored: boole
 		transition(record, "Stored", "World")
 	end
 
-	record.destroyingConnection = item.Destroying:Connect(function()
+	record.destroyingConnection = root.Destroying:Connect(function()
 		if recordsByPart[item] ~= record then
 			return
 		end
@@ -390,14 +792,145 @@ local function createItem(itemType: string, position: Vector3, fromStored: boole
 		removeRecord(record)
 	end)
 
-	item.Parent = ensureWorldItemsFolder()
+	root.Parent = ensureWorldItemsFolder()
 	setServerNetworkOwner(item)
 	scheduleIdleCleanup(record)
 	return item
 end
 
-function WorldItemSystem.SpawnItem(itemType: string, position: Vector3): BasePart?
-	return createItem(itemType, position, false)
+function WorldItemSystem.RegisterExternalItem(definition: ExternalItemRegistration): boolean
+	local root = definition.root
+	local handle = definition.handle
+	local storedItem = definition.storedItem
+	local countsTowardGlobalCap = definition.countsTowardGlobalCap == true
+	local moveWholeModel = definition.moveWholeModel == true
+	local rigidCarry = definition.rigidCarry == true
+	local itemType = ""
+	local storedFuelValue: number? = nil
+	if storedItem.kind == "WorldItem" then
+		itemType = storedItem.itemType
+	elseif storedItem.kind == "Astronaut" then
+		if storedItem.astronautId == "" then
+			return false
+		end
+	else
+		if storedItem.corpseId == "" or storedItem.enemyType == "" then
+			return false
+		end
+		itemType = storedItem.enemyType
+		storedFuelValue = storedItem.fuelValue
+	end
+	local fuelValue = definition.fuelValue or storedFuelValue
+	if
+		recordsByPart[handle] ~= nil
+		or not root:IsDescendantOf(Workspace)
+		or (handle ~= root and not handle:IsDescendantOf(root))
+		or not handle:IsDescendantOf(Workspace)
+		or definition.onStored == nil
+		or (moveWholeModel and not root:IsA("Model"))
+		or (rigidCarry and (not moveWholeModel or not root:IsA("Model")))
+		or (fuelValue ~= nil and (not isFiniteNumber(fuelValue) or fuelValue <= 0))
+	then
+		return false
+	end
+	if countsTowardGlobalCap and liveItemCount >= GameConfig.WORLD_ITEMS.GLOBAL_CAP then
+		return false
+	end
+
+	local clearanceRadius = definition.clearanceRadius or math.max(handle.Size.X, handle.Size.Y, handle.Size.Z) / 2
+	if not isFiniteNumber(clearanceRadius) or clearanceRadius <= 0 then
+		return false
+	end
+
+	handle:SetAttribute("State", "World")
+	handle:SetAttribute("DragOwnerUserId", 0)
+	handle:SetAttribute("PickupOwnerUserId", 0)
+	handle:SetAttribute("Revision", 0)
+	handle:SetAttribute("StoredKind", storedItem.kind)
+	handle:SetAttribute("ItemType", itemType)
+	handle:SetAttribute("DragClearanceRadius", clearanceRadius)
+	handle:SetAttribute("DragWholeModel", moveWholeModel)
+	handle:SetAttribute("RigidCarry", rigidCarry)
+	handle:SetAttribute("OriginalAnchored", handle.Anchored)
+	handle:SetAttribute("OriginalCanCollide", handle.CanCollide)
+	handle:SetAttribute("OriginalCanTouch", handle.CanTouch)
+	handle:SetAttribute("FuelValue", fuelValue or 0)
+	handle:SetAttribute("HungerRestore", 0)
+	handle:SetAttribute("Storable", true)
+	handle:SetAttribute("PickupToHotbar", false)
+	handle:SetAttribute("LoadoutItemType", "")
+	CollectionService:AddTag(handle, WORLD_ITEM_TAG)
+	linkPresentationRoot(root, handle)
+
+	local record: WorldItemRecord = {
+		part = handle,
+		root = root,
+		itemType = itemType,
+		storedItem = storedItem,
+		storable = true,
+		loadoutItemType = nil,
+		hungerRestore = nil,
+		fuelValue = fuelValue,
+		state = "World",
+		owner = nil,
+		lastInteractorUserId = 0,
+		pickupOwnerUserId = 0,
+		revision = 0,
+		lastUpdateAt = 0,
+		lastActivityAt = 0,
+		idleSince = os.clock(),
+		idleCleanupScheduled = false,
+		expires = definition.expires == true,
+		countsTowardGlobalCap = countsTowardGlobalCap,
+		destroyOnConsume = false,
+		clearanceRadius = clearanceRadius,
+		moveWholeModel = moveWholeModel,
+		rigidCarry = rigidCarry,
+		carryPartStates = nil,
+		originalAnchored = handle.Anchored,
+		originalCanCollide = handle.CanCollide,
+		originalCanTouch = handle.CanTouch,
+		onDragStarted = definition.onDragStarted,
+		onStored = definition.onStored,
+		onReleased = definition.onReleased,
+		destroyingConnection = nil,
+	}
+	recordsByPart[handle] = record
+	if countsTowardGlobalCap then
+		liveItemCount += 1
+	end
+	record.destroyingConnection = root.Destroying:Connect(function()
+		if recordsByPart[handle] ~= record then
+			return
+		end
+		local owner = record.owner
+		if owner and draggedByPlayer[owner] == record then
+			draggedByPlayer[owner] = nil
+			sendDragState(owner, false, nil, record.revision, DragReason.Invalid)
+		end
+		record.owner = nil
+		removeRecord(record)
+	end)
+	setServerNetworkOwner(handle)
+	scheduleIdleCleanup(record)
+	return true
+end
+
+function WorldItemSystem.UnregisterExternalItem(handle: BasePart): boolean
+	local record = recordsByPart[handle]
+	if not record or record.destroyOnConsume or record.state ~= "World" or record.owner ~= nil then
+		return false
+	end
+	record.state = "Consumed"
+	handle:SetAttribute("State", "Consumed")
+	handle:SetAttribute("DragOwnerUserId", 0)
+	handle:SetAttribute("PickupOwnerUserId", 0)
+	removeRecord(record)
+	return true
+end
+
+function WorldItemSystem.SpawnItem(itemType: string, position: Vector3, sourcePlayer: Player?): BasePart?
+	return createItem(itemType, position, false, false, sourcePlayer)
 end
 
 function WorldItemSystem.SpawnConsumable(itemType: string, position: Vector3): BasePart?
@@ -405,14 +938,18 @@ function WorldItemSystem.SpawnConsumable(itemType: string, position: Vector3): B
 	if definition == nil or not definition.consumable then
 		return nil
 	end
-	return createItem(itemType, position, false)
+	return createItem(itemType, position, false, false, nil)
+end
+
+function WorldItemSystem.SpawnLoadoutPickup(itemType: string, position: Vector3): BasePart?
+	local _, definition = getItemDefinition(itemType)
+	if definition == nil or not definition.loadoutPickup then
+		return nil
+	end
+	return createItem(itemType, position, false, false, nil)
 end
 
 function WorldItemSystem.TryBeginDrag(player: Player, item: BasePart): (boolean, number, number)
-	if not RunState.CanPlayerAct(player) then
-		return false, 0, DragReason.NotAlive
-	end
-
 	local currentDrag = draggedByPlayer[player]
 	if currentDrag then
 		return false, currentDrag.revision, DragReason.Busy
@@ -420,10 +957,16 @@ function WorldItemSystem.TryBeginDrag(player: Player, item: BasePart): (boolean,
 
 	local record = recordsByPart[item]
 	if
+		not RunState.CanPlayerAct(player) and (record == nil or not isReservedCraftingOutputInteraction(player, record))
+	then
+		return false, if record then record.revision else 0, DragReason.NotAlive
+	end
+	if
 		not record
 		or record.state ~= "World"
 		or record.owner ~= nil
-		or item.Parent ~= ensureWorldItemsFolder()
+		or (record.pickupOwnerUserId ~= 0 and record.pickupOwnerUserId ~= player.UserId)
+		or not isRecordRootInWorkspace(record)
 		or not CollectionService:HasTag(item, WORLD_ITEM_TAG)
 	then
 		return false, if record then record.revision else 0, DragReason.Invalid
@@ -439,10 +982,16 @@ function WorldItemSystem.TryBeginDrag(player: Player, item: BasePart): (boolean,
 
 	record.revision = nextRevision(record.revision)
 	record.owner = player
+	record.lastInteractorUserId = player.UserId
 	record.lastUpdateAt = os.clock() - (1 / GameConfig.NETWORK.MAX_DRAG_UPDATES_PER_SECOND)
 	record.lastActivityAt = os.clock()
+	if not beginRigidCarry(record) then
+		record.owner = nil
+		return false, record.revision, DragReason.Invalid
+	end
 	if not transition(record, "World", "Dragged") then
 		record.owner = nil
+		finishRigidCarry(record)
 		return false, record.revision, DragReason.Busy
 	end
 
@@ -454,11 +1003,24 @@ function WorldItemSystem.TryBeginDrag(player: Player, item: BasePart): (boolean,
 	item.Anchored = true
 	item.CanCollide = false
 	item.CanTouch = false
+	local onDragStarted = record.onDragStarted
+	if onDragStarted then
+		local succeeded, acceptedOrMessage = xpcall(function()
+			return onDragStarted(player)
+		end, debug.traceback)
+		if not succeeded or acceptedOrMessage ~= true then
+			if not succeeded then
+				warn(`[WorldItemSystem] External drag-start callback failed:\n{acceptedOrMessage}`)
+			end
+			releaseDrag(record, DragReason.Invalid, false)
+			return false, record.revision, DragReason.Invalid
+		end
+	end
 	startDragWatchdog(record)
 	return true, record.revision, DragReason.None
 end
 
-function WorldItemSystem.UpdateDrag(player: Player, revision: number, position: Vector3)
+function WorldItemSystem.UpdateDrag(player: Player, revision: number, position: Vector3, bypassRateLimit: boolean?)
 	local record = draggedByPlayer[player]
 	if
 		not record
@@ -469,14 +1031,14 @@ function WorldItemSystem.UpdateDrag(player: Player, revision: number, position: 
 	then
 		return
 	end
-	if not RunState.CanPlayerAct(player) then
+	if not RunState.CanPlayerAct(player) and not isReservedCraftingOutputInteraction(player, record) then
 		releaseDrag(record, DragReason.NotAlive, true)
 		return
 	end
 
 	local now = os.clock()
 	local minimumUpdateInterval = 1 / GameConfig.NETWORK.MAX_DRAG_UPDATES_PER_SECOND
-	if now - record.lastUpdateAt < minimumUpdateInterval then
+	if bypassRateLimit ~= true and now - record.lastUpdateAt < minimumUpdateInterval then
 		return
 	end
 
@@ -495,10 +1057,11 @@ function WorldItemSystem.UpdateDrag(player: Player, revision: number, position: 
 	if offsetMagnitude > GameConfig.WORLD_ITEMS.MAX_DRAG_DISTANCE then
 		clampedPosition = root.Position + offset.Unit * GameConfig.WORLD_ITEMS.MAX_DRAG_DISTANCE
 	end
+	local unobstructedPosition = clampedPosition
 
 	local dragOffset = clampedPosition - root.Position
 	if dragOffset.Magnitude > 0 then
-		local filter: { Instance } = { record.part }
+		local filter: { Instance } = { record.root }
 		local character = player.Character
 		if character then
 			table.insert(filter, character)
@@ -506,7 +1069,7 @@ function WorldItemSystem.UpdateDrag(player: Player, revision: number, position: 
 		dragRaycastParams.FilterDescendantsInstances = filter
 		local obstruction = Workspace:Raycast(root.Position, dragOffset, dragRaycastParams)
 		if obstruction then
-			local clearance = GameConfig.WORLD_ITEMS.ITEM_SIZE / 2
+			local clearance = record.clearanceRadius
 			local travelDistance = math.max(0, obstruction.Distance - clearance)
 			clampedPosition = root.Position + dragOffset.Unit * travelDistance
 		end
@@ -514,11 +1077,11 @@ function WorldItemSystem.UpdateDrag(player: Player, revision: number, position: 
 
 	record.lastUpdateAt = now
 	record.lastActivityAt = now
-	record.part.Position = clampedPosition
-	dragPositionChanged:Fire(player, record.part, clampedPosition)
+	setRecordPosition(record, clampedPosition)
+	dragPositionChanged:Fire(player, record.part, clampedPosition, unobstructedPosition)
 end
 
-function WorldItemSystem.EndDrag(player: Player, revision: number)
+function WorldItemSystem.EndDrag(player: Player, revision: number, finalPosition: Vector3?)
 	local record = draggedByPlayer[player]
 	if not record then
 		sendDragState(player, false, nil, revision, DragReason.Stale)
@@ -532,9 +1095,17 @@ function WorldItemSystem.EndDrag(player: Player, revision: number)
 		sendDragState(player, true, record.part, record.revision, DragReason.Stale)
 		return
 	end
-	if not RunState.CanPlayerAct(player) then
+	if not RunState.CanPlayerAct(player) and not isReservedCraftingOutputInteraction(player, record) then
 		releaseDrag(record, DragReason.NotAlive, true)
 		return
+	end
+	if finalPosition ~= nil then
+		-- The release request is reliable, so apply its final validated position even if the latest
+		-- unreliable drag update was lost or arrived out of order.
+		WorldItemSystem.UpdateDrag(player, revision, finalPosition, true)
+		if draggedByPlayer[player] ~= record then
+			return
+		end
 	end
 	releaseDrag(record, DragReason.None, true)
 end
@@ -551,6 +1122,170 @@ function WorldItemSystem.GetWorldItemsContainer(): Instance
 	return ensureWorldItemsFolder()
 end
 
+function WorldItemSystem.HasSpawnCapacity(count: number): boolean
+	return isFiniteNumber(count)
+		and count >= 0
+		and count % 1 == 0
+		and liveItemCount + count <= GameConfig.WORLD_ITEMS.GLOBAL_CAP
+end
+
+function WorldItemSystem.ResolveItemHandle(instance: Instance): BasePart?
+	if instance:IsA("BasePart") and recordsByPart[instance] ~= nil then
+		return instance
+	end
+
+	local current: Instance? = instance
+	while current and current ~= Workspace do
+		local reference = current:FindFirstChild(WORLD_ITEM_HANDLE_REFERENCE_NAME)
+		local handle = if reference and reference:IsA("ObjectValue") then reference.Value else nil
+		if handle and handle:IsA("BasePart") and recordsByPart[handle] ~= nil then
+			return handle
+		end
+		current = current.Parent
+	end
+	return nil
+end
+
+function WorldItemSystem.GetFuelValue(instance: Instance): number?
+	local handle = WorldItemSystem.ResolveItemHandle(instance)
+	local record = if handle then recordsByPart[handle] else nil
+	if
+		record == nil
+		or (record.state ~= "World" and record.state ~= "Dragged")
+		or not isRecordRootInWorkspace(record)
+		or not CollectionService:HasTag(record.part, WORLD_ITEM_TAG)
+	then
+		return nil
+	end
+
+	local fuelValue = record.fuelValue
+	if fuelValue == nil or not isFiniteNumber(fuelValue) or fuelValue <= 0 then
+		return nil
+	end
+	return fuelValue
+end
+
+function WorldItemSystem.ConsumeFuelItem(instance: Instance): number?
+	local handle = WorldItemSystem.ResolveItemHandle(instance)
+	if handle == nil then
+		return nil
+	end
+	local fuelValue = WorldItemSystem.GetFuelValue(handle)
+	local record = recordsByPart[handle]
+	if fuelValue == nil or record == nil then
+		return nil
+	end
+
+	destroyRecord(record, "Consumed")
+	return fuelValue
+end
+
+function WorldItemSystem.GetItemType(item: BasePart): string?
+	local record = recordsByPart[item]
+	return if record then record.itemType else nil
+end
+
+function WorldItemSystem.GetItemRoot(item: BasePart): Instance?
+	local record = recordsByPart[item]
+	return if record then record.root else nil
+end
+
+function WorldItemSystem.SetLastInteractor(item: BasePart, player: Player?): boolean
+	local record = recordsByPart[item]
+	if record == nil or (player ~= nil and player.Parent ~= Players) then
+		return false
+	end
+	record.lastInteractorUserId = if player then player.UserId else 0
+	return true
+end
+
+function WorldItemSystem.GetLastInteractor(item: BasePart): Player?
+	local record = recordsByPart[item]
+	if record == nil or record.lastInteractorUserId == 0 then
+		return nil
+	end
+	return Players:GetPlayerByUserId(record.lastInteractorUserId)
+end
+
+function WorldItemSystem.IsWorldItemLocked(item: BasePart): boolean
+	local record = recordsByPart[item]
+	return record ~= nil and record.state == "Locked"
+end
+
+function WorldItemSystem.TryLockWorldItem(item: BasePart, expectedItemType: string?): boolean
+	local record = recordsByPart[item]
+	if
+		record == nil
+		or record.state ~= "World"
+		or record.owner ~= nil
+		or (expectedItemType ~= nil and record.itemType ~= expectedItemType)
+		or not isRecordRootInWorkspace(record)
+		or not CollectionService:HasTag(item, WORLD_ITEM_TAG)
+	then
+		return false
+	end
+
+	record.revision = nextRevision(record.revision)
+	item:SetAttribute("Revision", record.revision)
+	return transition(record, "World", "Locked")
+end
+
+function WorldItemSystem.UnlockWorldItem(item: BasePart): boolean
+	local record = recordsByPart[item]
+	if record == nil or not transition(record, "Locked", "World") then
+		return false
+	end
+	record.revision = nextRevision(record.revision)
+	item:SetAttribute("Revision", record.revision)
+	record.idleSince = os.clock()
+	setServerNetworkOwner(item)
+	scheduleIdleCleanup(record)
+	return true
+end
+
+function WorldItemSystem.SetPickupOwner(item: BasePart, player: Player?): boolean
+	local record = recordsByPart[item]
+	if record == nil or (player ~= nil and player.Parent ~= Players) then
+		return false
+	end
+	local userId = if player then player.UserId else 0
+	record.pickupOwnerUserId = userId
+	item:SetAttribute("PickupOwnerUserId", userId)
+	return true
+end
+
+function WorldItemSystem.SetItemCFrame(item: BasePart, targetCFrame: CFrame): boolean
+	local record = recordsByPart[item]
+	if record == nil or not isRecordRootInWorkspace(record) then
+		return false
+	end
+	if record.moveWholeModel and record.root:IsA("Model") then
+		local handleToPivot = item.CFrame:ToObjectSpace(record.root:GetPivot())
+		record.root:PivotTo(targetCFrame * handleToPivot)
+	else
+		item.CFrame = targetCFrame
+	end
+	setServerNetworkOwner(item)
+	return true
+end
+
+function WorldItemSystem.OnItemReleased(callback: ItemReleasedCallback)
+	table.insert(itemReleasedCallbacks, callback)
+end
+
+function WorldItemSystem.OnLoadoutItemPickedUp(callback: LoadoutItemPickedUpCallback)
+	table.insert(loadoutItemPickedUpCallbacks, callback)
+end
+
+function WorldItemSystem.DestroyItem(item: BasePart): boolean
+	local record = recordsByPart[item]
+	if record == nil then
+		return false
+	end
+	destroyRecord(record, "Consumed")
+	return true
+end
+
 function WorldItemSystem.IsStorableItem(item: BasePart): boolean
 	local record = recordsByPart[item]
 	return record ~= nil and record.storable and (record.state == "World" or record.state == "Dragged")
@@ -558,10 +1293,14 @@ end
 
 function WorldItemSystem.ConsumeWorldItem(item: BasePart): string?
 	local record = recordsByPart[item]
+	local storedItem = if record then record.storedItem else nil
 	if
 		not record
+		or not record.destroyOnConsume
+		or storedItem == nil
+		or storedItem.kind ~= "WorldItem"
 		or (record.state ~= "World" and record.state ~= "Dragged")
-		or item.Parent ~= ensureWorldItemsFolder()
+		or not isRecordRootInWorkspace(record)
 		or not CollectionService:HasTag(item, WORLD_ITEM_TAG)
 	then
 		return nil
@@ -572,20 +1311,99 @@ function WorldItemSystem.ConsumeWorldItem(item: BasePart): string?
 	return itemType
 end
 
-function WorldItemSystem.ConsumeNearbyWorldItem(player: Player, item: BasePart): string?
-	if player.Parent ~= Players or not RunState.CanPlayerAct(player) then
+local function snapshotStoredItem(record: WorldItemRecord): StoredItem?
+	local storedItem = record.storedItem
+	if storedItem == nil or storedItem.kind ~= "EnemyCorpse" then
+		return storedItem
+	end
+
+	local fuelValue = record.fuelValue
+	if fuelValue == nil or not isFiniteNumber(fuelValue) or fuelValue <= 0 then
+		return nil
+	end
+	return {
+		kind = "EnemyCorpse",
+		corpseId = storedItem.corpseId,
+		enemyType = storedItem.enemyType,
+		fuelValue = fuelValue,
+	}
+end
+
+local function takeRecordForStorage(record: WorldItemRecord, player: Player): StoredItem?
+	local storedItem = snapshotStoredItem(record)
+	if
+		not record.storable
+		or storedItem == nil
+		or recordsByPart[record.part] ~= record
+		or (record.state ~= "World" and record.state ~= "Dragged")
+		or (record.owner ~= nil and record.owner ~= player)
+		or not isRecordRootInWorkspace(record)
+		or not CollectionService:HasTag(record.part, WORLD_ITEM_TAG)
+	then
 		return nil
 	end
 
+	local carryWasActive = record.carryPartStates ~= nil
+	if not beginRigidCarry(record) then
+		return nil
+	end
+	local onStored = record.onStored
+	if onStored then
+		local ok, acceptedOrMessage = xpcall(function()
+			return onStored(player)
+		end, debug.traceback)
+		if not ok then
+			warn(`[WorldItemSystem] External storage callback failed:\n{acceptedOrMessage}`)
+			if not carryWasActive then
+				finishRigidCarry(record)
+			end
+			return nil
+		elseif acceptedOrMessage ~= true then
+			if not carryWasActive then
+				finishRigidCarry(record)
+			end
+			return nil
+		end
+	end
+	finishRigidCarry(record)
+
+	local dragOwner = record.owner
+	if dragOwner and draggedByPlayer[dragOwner] == record then
+		draggedByPlayer[dragOwner] = nil
+	end
+	record.owner = nil
+	record.state = "Stored"
+	record.part:SetAttribute("DragOwnerUserId", 0)
+	record.part:SetAttribute("State", "Stored")
+	removeRecord(record)
+
+	if not onStored and record.destroyOnConsume and record.root.Parent then
+		record.root:Destroy()
+	end
+
+	if dragOwner then
+		sendDragState(dragOwner, false, nil, record.revision, DragReason.None)
+	end
+	return storedItem
+end
+
+function WorldItemSystem.TakeDraggedForStorage(player: Player): StoredItem?
+	if player.Parent ~= Players or not RunState.CanPlayerAct(player) then
+		return nil
+	end
+	local record = draggedByPlayer[player]
+	if not record or record.state ~= "Dragged" or record.owner ~= player then
+		return nil
+	end
+	return takeRecordForStorage(record, player)
+end
+
+function WorldItemSystem.TakeNearbyForStorage(player: Player, item: BasePart): StoredItem?
+	if player.Parent ~= Players or not RunState.CanPlayerAct(player) then
+		return nil
+	end
 	local record = recordsByPart[item]
-	if
-		not record
-		or not record.storable
-		or record.state ~= "World"
-		or record.owner ~= nil
-		or item.Parent ~= ensureWorldItemsFolder()
-		or not CollectionService:HasTag(item, WORLD_ITEM_TAG)
-	then
+	if not record or record.state ~= "World" or record.owner ~= nil then
 		return nil
 	end
 
@@ -597,8 +1415,107 @@ function WorldItemSystem.ConsumeNearbyWorldItem(player: Player, item: BasePart):
 	if not isFiniteNumber(distance) or distance > GameConfig.WORLD_ITEMS.GRAB_DISTANCE then
 		return nil
 	end
+	return takeRecordForStorage(record, player)
+end
+
+function WorldItemSystem.ConsumeNearbyWorldItem(
+	player: Player,
+	item: BasePart,
+	expectedItemType: string?,
+	expectedRevision: number?
+): string?
+	if player.Parent ~= Players or not RunState.CanPlayerAct(player) then
+		return nil
+	end
+
+	local record = recordsByPart[item]
+	if
+		not record
+		or not record.storable
+		or not record.destroyOnConsume
+		or (expectedItemType ~= nil and record.itemType ~= expectedItemType)
+		or (expectedRevision ~= nil and record.revision ~= expectedRevision)
+		or (record.pickupOwnerUserId ~= 0 and record.pickupOwnerUserId ~= player.UserId)
+		or record.root.Parent ~= ensureWorldItemsFolder()
+		or not CollectionService:HasTag(item, WORLD_ITEM_TAG)
+	then
+		return nil
+	end
+
+	local maximumDistance: number
+	if record.state == "World" and record.owner == nil then
+		maximumDistance = GameConfig.WORLD_ITEMS.GRAB_DISTANCE
+	elseif record.state == "Dragged" and record.owner == player and draggedByPlayer[player] == record then
+		maximumDistance = GameConfig.WORLD_ITEMS.MAX_DRAG_DISTANCE
+	else
+		return nil
+	end
+
+	local root = getRootPart(player)
+	if not root or not isFiniteVector3(root.Position) or not isFiniteVector3(item.Position) then
+		return nil
+	end
+	local distance = (item.Position - root.Position).Magnitude
+	if not isFiniteNumber(distance) or distance > maximumDistance then
+		return nil
+	end
 
 	return WorldItemSystem.ConsumeWorldItem(item)
+end
+
+function WorldItemSystem.TryPickupLoadoutItem(player: Player, item: BasePart, revision: number): (boolean, number)
+	if player.Parent ~= Players then
+		return false, DragReason.NotAlive
+	end
+
+	local record = recordsByPart[item]
+	local isReservedCraftingPickup = record ~= nil and isReservedCraftingOutputInteraction(player, record)
+	if not RunState.CanPlayerAct(player) and not isReservedCraftingPickup then
+		return false, DragReason.NotAlive
+	end
+	local draggedRecord = draggedByPlayer[player]
+	if draggedRecord ~= nil and draggedRecord.part ~= item then
+		return false, DragReason.Busy
+	end
+	if
+		record == nil
+		or record.loadoutItemType == nil
+		or not record.destroyOnConsume
+		or (record.pickupOwnerUserId ~= 0 and record.pickupOwnerUserId ~= player.UserId)
+		or not isRecordRootInWorkspace(record)
+		or not CollectionService:HasTag(item, WORLD_ITEM_TAG)
+	then
+		return false, DragReason.Invalid
+	end
+	if record.revision ~= revision then
+		return false, DragReason.Stale
+	end
+
+	local maximumDistance: number
+	if record.state == "World" and record.owner == nil then
+		maximumDistance = GameConfig.WORLD_ITEMS.GRAB_DISTANCE
+	elseif record.state == "Dragged" and record.owner == player and draggedByPlayer[player] == record then
+		maximumDistance = GameConfig.WORLD_ITEMS.MAX_DRAG_DISTANCE
+	else
+		return false, DragReason.Busy
+	end
+
+	local root = getRootPart(player)
+	if root == nil or not isFiniteVector3(root.Position) or not isFiniteVector3(item.Position) then
+		return false, DragReason.Invalid
+	end
+	local distance = (item.Position - root.Position).Magnitude
+	if not isFiniteNumber(distance) or distance > maximumDistance then
+		return false, DragReason.TooFar
+	end
+
+	if not LoadoutSystem.TryAddItem(player, record.loadoutItemType) then
+		return false, DragReason.Busy
+	end
+
+	notifyLoadoutItemPickedUp(player, item, record.loadoutItemType)
+	destroyRecord(record, "Consumed")
+	return true, DragReason.None
 end
 
 function WorldItemSystem.ConsumeConsumable(player: Player, item: BasePart): (string?, number?)
@@ -611,7 +1528,7 @@ function WorldItemSystem.ConsumeConsumable(player: Player, item: BasePart): (str
 		not record
 		or record.hungerRestore == nil
 		or record.hungerRestore <= 0
-		or item.Parent ~= ensureWorldItemsFolder()
+		or record.root.Parent ~= ensureWorldItemsFolder()
 		or not CollectionService:HasTag(item, WORLD_ITEM_TAG)
 		or not CollectionService:HasTag(item, CONSUMABLE_TAG)
 	then
@@ -654,15 +1571,22 @@ function WorldItemSystem.ConsumeDraggedItem(player: Player): string?
 	return WorldItemSystem.ConsumeWorldItem(record.part)
 end
 
-function WorldItemSystem.SpawnStoredItem(itemType: string, position: Vector3): BasePart?
+function WorldItemSystem.SpawnStoredItem(
+	itemType: string,
+	position: Vector3,
+	bypassGlobalCap: boolean?,
+	sourcePlayer: Player?
+): BasePart?
 	local _, definition = getItemDefinition(itemType)
 	if definition == nil or not definition.storable then
 		return nil
 	end
-	return createItem(itemType, position, true)
+	return createItem(itemType, position, true, bypassGlobalCap, sourcePlayer)
 end
 
-function WorldItemSystem.ConnectDragPositionChanged(callback: (Player, BasePart, Vector3) -> ()): RBXScriptConnection
+function WorldItemSystem.ConnectDragPositionChanged(
+	callback: (Player, BasePart, Vector3, Vector3) -> ()
+): RBXScriptConnection
 	return dragPositionChanged.Event:Connect(callback)
 end
 
@@ -680,7 +1604,16 @@ function WorldItemSystem.Init()
 		return
 	end
 	initialized = true
+	if
+		typeof(GameConfig.WORLD_ITEMS.CONTEXT_KEY_CODE) ~= "EnumItem"
+		or GameConfig.WORLD_ITEMS.CONTEXT_KEY_CODE.EnumType ~= Enum.KeyCode
+	then
+		error("[WorldItemSystem] GameConfig.WORLD_ITEMS.CONTEXT_KEY_CODE must be an Enum.KeyCode", 2)
+	end
+	validateResourcePickupDefinitions()
 	validateConsumableDefinitions()
+	validateGroundToolDefinitions()
+	validateGenericItemDefinitions()
 	ensureWorldItemsFolder()
 
 	Packets.WorldItemRequest.listen(function(data: WorldItemRequestData, player: Player?)
@@ -710,7 +1643,23 @@ function WorldItemSystem.Init()
 				sendCurrentDragOrRejection(player, revision, reason)
 			end
 		elseif data.action == WorldItemAction.EndDrag then
-			WorldItemSystem.EndDrag(player, data.revision)
+			WorldItemSystem.EndDrag(player, data.revision, data.position)
+		elseif data.action == WorldItemAction.Pickup then
+			local item = data.item
+			if not item or not item:IsA("BasePart") then
+				sendCurrentDragOrRejection(player, data.revision, DragReason.Invalid)
+				return
+			end
+			local itemRevision = item:GetAttribute("Revision")
+			if type(itemRevision) ~= "number" or itemRevision ~= data.revision then
+				sendCurrentDragOrRejection(player, data.revision, DragReason.Stale)
+				return
+			end
+
+			local accepted, reason = WorldItemSystem.TryPickupLoadoutItem(player, item, data.revision)
+			if not accepted then
+				sendCurrentDragOrRejection(player, data.revision, reason)
+			end
 		else
 			sendCurrentDragOrRejection(player, data.revision, DragReason.Invalid)
 		end

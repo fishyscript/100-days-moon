@@ -1,0 +1,17 @@
+{
+  "ClassName": "BloomEffect",
+  "Properties": {
+    "Enabled": false,
+    "Intensity": 0,
+    "Size": 24,
+    "Threshold": 2,
+    "Attributes": {
+      "TemporaryRaidAsset": {
+        "Bool": true
+      },
+      "ReplacementGuide": {
+        "String": "docs/RAID_TEMPORARY_ASSETS.md"
+      }
+    }
+  }
+}

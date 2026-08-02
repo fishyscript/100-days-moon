@@ -118,7 +118,7 @@ local function getLivingHumanoid(player: Player): Humanoid?
 end
 
 local function updatePlayer(player: Player, state: PlayerHungerState, deltaTime: number, now: number)
-	if not RunState.CanPlayerAct(player) then
+	if not RunState.IsPlayerAliveInRun(player) then
 		return
 	end
 

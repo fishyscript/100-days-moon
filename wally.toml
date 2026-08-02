@@ -6,3 +6,5 @@ realm = "shared"
 
 [dependencies]
 ByteNet = "ffrostflame/bytenet@0.4.6"
+React = "jsdotlua/react@17.2.1"
+ReactRoblox = "jsdotlua/react-roblox@17.2.1"

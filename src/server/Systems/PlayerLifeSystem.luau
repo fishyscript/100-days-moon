@@ -4,6 +4,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
+local RagdollUtility = require(script.Parent.Parent.Modules.RagdollUtility)
 local RunState = require(script.Parent.RunState)
 local SackSystem = require(script.Parent.SackSystem)
 
@@ -12,6 +14,60 @@ local PlayerLifeSystem = {
 }
 
 local deathHandled: { [Player]: boolean } = {}
+
+local function ensureAnimator(humanoid: Humanoid): Animator
+	local existing = humanoid:FindFirstChildOfClass("Animator")
+	if existing then
+		return existing
+	end
+
+	local animator = Instance.new("Animator")
+	animator.Parent = humanoid
+	return animator
+end
+
+local function playDeathAnimation(character: Model): boolean
+	local animationId = PlayerAnimationConfig.GetCustom("Death")
+	if not animationId then
+		return false
+	end
+
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local animator = if humanoid then humanoid:FindFirstChildOfClass("Animator") else nil
+	if not animator then
+		warn("[PlayerLifeSystem] Cannot play the configured death animation without an Animator")
+		return false
+	end
+
+	local animation = Instance.new("Animation")
+	animation.Name = "DeathAnimation"
+	animation.AnimationId = animationId
+	local loaded, result = pcall(function(): AnimationTrack
+		return animator:LoadAnimation(animation)
+	end)
+	animation:Destroy()
+	if not loaded then
+		warn(`[PlayerLifeSystem] Could not load death animation {animationId}: {result}`)
+		return false
+	end
+
+	local track = result :: AnimationTrack
+	track.Priority = Enum.AnimationPriority.Action4
+	track.Looped = false
+	local played, message = pcall(function()
+		track:Play(GameConfig.PLAYER_ANIMATIONS.ACTION_FADE_SECONDS)
+	end)
+	if not played then
+		track:Destroy()
+		warn(`[PlayerLifeSystem] Could not play death animation {animationId}: {message}`)
+		return false
+	end
+
+	task.delay(GameConfig.PLAYER_ANIMATIONS.DEATH_RAGDOLL_DELAY_SECONDS, function()
+		track:Destroy()
+	end)
+	return true
+end
 
 local function getDropPosition(player: Player): Vector3
 	local character = player.Character
@@ -22,50 +78,6 @@ local function getDropPosition(player: Player): Vector3
 	return Vector3.zero
 end
 
-local function ragdoll(character: Model)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.AutoRotate = false
-		humanoid:ChangeState(Enum.HumanoidStateType.Physics)
-	end
-
-	for _, descendant in character:GetDescendants() do
-		if descendant:IsA("Motor6D") and descendant.Name ~= "RootJoint" then
-			local part0 = descendant.Part0
-			local part1 = descendant.Part1
-			if part0 and part1 then
-				local attachment0 = Instance.new("Attachment")
-				attachment0.Name = `{descendant.Name}Ragdoll0`
-				attachment0.CFrame = descendant.C0
-				attachment0.Parent = part0
-
-				local attachment1 = Instance.new("Attachment")
-				attachment1.Name = `{descendant.Name}Ragdoll1`
-				attachment1.CFrame = descendant.C1
-				attachment1.Parent = part1
-
-				local socket = Instance.new("BallSocketConstraint")
-				socket.Name = `{descendant.Name}RagdollSocket`
-				socket.Attachment0 = attachment0
-				socket.Attachment1 = attachment1
-				socket.LimitsEnabled = true
-				socket.UpperAngle = GameConfig.RAGDOLL.SOCKET_UPPER_ANGLE
-				socket.TwistLimitsEnabled = true
-				socket.TwistLowerAngle = GameConfig.RAGDOLL.SOCKET_TWIST_LOWER_ANGLE
-				socket.TwistUpperAngle = GameConfig.RAGDOLL.SOCKET_TWIST_UPPER_ANGLE
-				socket.Parent = part0
-				descendant.Enabled = false
-			end
-		elseif descendant:IsA("BasePart") then
-			descendant.CanCollide = descendant.Name ~= "HumanoidRootPart"
-			local canSetOwnership = descendant:CanSetNetworkOwnership()
-			if canSetOwnership then
-				descendant:SetNetworkOwner(nil)
-			end
-		end
-	end
-end
-
 local function handleDeath(player: Player, character: Model)
 	if deathHandled[player] then
 		return
@@ -74,12 +86,21 @@ local function handleDeath(player: Player, character: Model)
 	player:SetAttribute("IsAlive", false)
 	RunState.ReportDeath(player)
 	SackSystem.SpillContents(player, getDropPosition(player))
-	ragdoll(character)
+	if playDeathAnimation(character) then
+		task.delay(GameConfig.PLAYER_ANIMATIONS.DEATH_RAGDOLL_DELAY_SECONDS, function()
+			if character.Parent ~= nil then
+				RagdollUtility.Apply(character)
+			end
+		end)
+	else
+		RagdollUtility.Apply(character)
+	end
 end
 
 local function prepareCharacter(player: Player, character: Model)
 	deathHandled[player] = false
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	ensureAnimator(humanoid)
 	humanoid.BreakJointsOnDeath = false
 	humanoid.RequiresNeck = false
 	player:SetAttribute("IsAlive", true)
@@ -115,14 +136,14 @@ function PlayerLifeSystem.IsAlive(player: Player): boolean
 	return player:GetAttribute("IsAlive") == true
 end
 
-function PlayerLifeSystem.KillForOxygen(player: Player)
+function PlayerLifeSystem.ApplyOxygenDamage(player: Player)
 	if not PlayerLifeSystem.IsAlive(player) then
 		return
 	end
 	local character = player.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if humanoid then
-		humanoid.Health = 0
+	if humanoid and humanoid.Health > 0 then
+		humanoid:TakeDamage(GameConfig.OXYGEN.SUFFOCATION_DAMAGE_PER_SECOND * GameConfig.OXYGEN.UPDATE_INTERVAL_SECONDS)
 	end
 end
 

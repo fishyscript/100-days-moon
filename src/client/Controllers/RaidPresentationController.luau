@@ -1,0 +1,930 @@
+--!strict
+
+local Debris = game:GetService("Debris")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local CameraModeController = require(script.Parent.CameraModeController)
+local HelmetPostProcessingController = require(script.Parent.HelmetPostProcessingController)
+
+type RaidAttributes = {
+	STATE: string,
+	ID: string,
+	NUMBER: string,
+	WAVE: string,
+	WAVE_COUNT: string,
+	ENEMIES_REMAINING: string,
+	PHASE_ENDS_AT: string,
+	PRESENTATION_ID: string,
+	PRESENTATION_REVISION: string,
+	DROP_POSITION: string,
+	DROP_AT: string,
+	DROP_INTENSITY: string,
+	DROP_REVISION: string,
+}
+
+type RaidStates = {
+	IDLE: string,
+	WARNING: string,
+	DROPPING: string,
+	ACTIVE: string,
+	INTERMISSION: string,
+	CLEARED: string,
+	ABORTED: string,
+}
+
+type PresentationConfig = {
+	ASSETS_FOLDER_NAME: string,
+	GAME_HUD_NAME: string,
+	DROP_FX_NAME: string,
+	HUD_NAME: string,
+	TITLE_LABEL_NAME: string,
+	STATUS_LABEL_NAME: string,
+	TIMER_LABEL_NAME: string,
+	AUDIO_FOLDER_NAME: string,
+	WARNING_SOUND_NAME: string,
+	FLYOVER_SOUND_NAME: string,
+	DROP_SOUND_NAME: string,
+	CLEARED_SOUND_NAME: string,
+	COLOR_CORRECTION_NAME: string,
+	BLOOM_NAME: string,
+	WARNING_TITLE: string,
+	ACTIVE_TITLE: string,
+	INTERMISSION_TITLE: string,
+	CLEARED_TITLE: string,
+	ABORTED_TITLE: string,
+	ACTIVE_STATUS_PREFIX: string,
+	INTERMISSION_STATUS_PREFIX: string,
+	WARNING_COLOR: Color3,
+	DROPPING_COLOR: Color3,
+	ACTIVE_COLOR: Color3,
+	INTERMISSION_COLOR: Color3,
+	CLEARED_COLOR: Color3,
+	ABORTED_COLOR: Color3,
+	WARNING_INTERFERENCE_PULSE_COUNT: number,
+	WARNING_INTERFERENCE_PULSE_SPACING_SECONDS: number,
+	INTERFERENCE_STRENGTH: number,
+	INTERFERENCE_DURATION_SECONDS: number,
+	CAMERA_IMPACT_STRENGTH: number,
+	LIGHTING_SWEEP_SECONDS: number,
+	RAID_GRADE_TINT_COLOR: Color3,
+	RAID_GRADE_BRIGHTNESS: number,
+	RAID_GRADE_CONTRAST: number,
+	RAID_GRADE_SATURATION: number,
+	RAID_BLOOM_INTENSITY: number,
+	RAID_BLOOM_SIZE: number,
+	RAID_BLOOM_THRESHOLD: number,
+	DROP_PARTICLE_EMIT_COUNT_ATTRIBUTE_NAME: string,
+	DROP_PARTICLE_DEFAULT_EMIT_COUNT: number,
+	DROP_PARTICLE_EMIT_LIMIT: number,
+	DROP_EFFECT_LIFETIME_SECONDS: number,
+}
+
+type RaidConfig = {
+	STATE_POLL_INTERVAL_SECONDS: number,
+	DEFAULT_PRESENTATION_ID: string,
+	DROP_INTENSITY: number,
+	ATTRIBUTES: RaidAttributes,
+	STATES: RaidStates,
+	PRESENTATION: PresentationConfig,
+}
+
+type RaidSnapshot = {
+	state: string,
+	id: string,
+	number: number,
+	wave: number,
+	waveCount: number,
+	enemiesRemaining: number,
+	phaseEndsAt: number,
+	presentationId: string,
+}
+
+type LabelBaseline = {
+	text: string,
+	color: Color3,
+	visible: boolean,
+}
+
+type GradeBaseline = {
+	instance: ColorCorrectionEffect,
+	enabled: boolean,
+	tintColor: Color3,
+	brightness: number,
+	contrast: number,
+	saturation: number,
+}
+
+type BloomBaseline = {
+	instance: BloomEffect,
+	enabled: boolean,
+	intensity: number,
+	size: number,
+	threshold: number,
+}
+
+local RAID_CONFIG: RaidConfig = (GameConfig :: any).RAIDS
+local ATTRIBUTES = RAID_CONFIG.ATTRIBUTES
+local STATES = RAID_CONFIG.STATES
+local PRESENTATION = RAID_CONFIG.PRESENTATION
+local localPlayer = Players.LocalPlayer
+
+local RaidPresentationController = {
+	Priority = 74,
+}
+
+local hudRoot: Instance? = nil
+local hudCanvasGroupTransparency = 0
+local titleLabel: TextLabel? = nil
+local statusLabel: TextLabel? = nil
+local timerLabel: TextLabel? = nil
+local titleBaseline: LabelBaseline? = nil
+local statusBaseline: LabelBaseline? = nil
+local timerBaseline: LabelBaseline? = nil
+local gradeBaseline: GradeBaseline? = nil
+local bloomBaseline: BloomBaseline? = nil
+local lightingTweens: { Tween } = {}
+local lightingRevision = 0
+local presentationEpoch = 0
+local dropEpoch = 0
+local lastState: string? = nil
+local lastRaidId: string? = nil
+local lastWave = -1
+local lastPresentationRevision = -1
+local lastDropRevision = -1
+local currentSnapshot: RaidSnapshot? = nil
+local warnedKeys: { [string]: boolean } = {}
+local activeDropRoots: { [Instance]: boolean } = {}
+
+local function isFiniteNumber(value: number): boolean
+	return value == value and value > -math.huge and value < math.huge
+end
+
+local function validateConfig()
+	if
+		not isFiniteNumber(RAID_CONFIG.STATE_POLL_INTERVAL_SECONDS)
+		or RAID_CONFIG.STATE_POLL_INTERVAL_SECONDS <= 0
+		or PRESENTATION.WARNING_INTERFERENCE_PULSE_COUNT < 1
+		or PRESENTATION.WARNING_INTERFERENCE_PULSE_COUNT % 1 ~= 0
+		or PRESENTATION.WARNING_INTERFERENCE_PULSE_SPACING_SECONDS < 0
+		or PRESENTATION.INTERFERENCE_STRENGTH <= 0
+		or PRESENTATION.INTERFERENCE_STRENGTH > 1
+		or PRESENTATION.INTERFERENCE_DURATION_SECONDS <= 0
+		or PRESENTATION.CAMERA_IMPACT_STRENGTH <= 0
+		or PRESENTATION.LIGHTING_SWEEP_SECONDS <= 0
+		or PRESENTATION.DROP_PARTICLE_EMIT_COUNT_ATTRIBUTE_NAME == ""
+		or PRESENTATION.DROP_PARTICLE_DEFAULT_EMIT_COUNT < 1
+		or PRESENTATION.DROP_PARTICLE_DEFAULT_EMIT_COUNT % 1 ~= 0
+		or PRESENTATION.DROP_PARTICLE_EMIT_LIMIT < 1
+		or PRESENTATION.DROP_PARTICLE_EMIT_LIMIT % 1 ~= 0
+		or PRESENTATION.DROP_PARTICLE_DEFAULT_EMIT_COUNT > PRESENTATION.DROP_PARTICLE_EMIT_LIMIT
+		or PRESENTATION.DROP_EFFECT_LIFETIME_SECONDS <= 0
+	then
+		error("[RaidPresentationController] Raid presentation configuration is invalid", 2)
+	end
+end
+
+local function warnOnce(key: string, message: string)
+	if warnedKeys[key] then
+		return
+	end
+	warnedKeys[key] = true
+	warn(`[RaidPresentationController] {message}`)
+end
+
+local function readStringAttribute(name: string, fallback: string): string
+	local value = Workspace:GetAttribute(name)
+	return if type(value) == "string" and value ~= "" then value else fallback
+end
+
+local function readNumberAttribute(name: string, fallback: number): number
+	local value = Workspace:GetAttribute(name)
+	return if type(value) == "number" and isFiniteNumber(value) then value else fallback
+end
+
+local function readIntegerAttribute(name: string): number
+	local value = readNumberAttribute(name, 0)
+	return if value >= 0 and value % 1 == 0 then value else 0
+end
+
+local function readSnapshot(): RaidSnapshot
+	return {
+		state = readStringAttribute(ATTRIBUTES.STATE, STATES.IDLE),
+		id = readStringAttribute(ATTRIBUTES.ID, ""),
+		number = readIntegerAttribute(ATTRIBUTES.NUMBER),
+		wave = readIntegerAttribute(ATTRIBUTES.WAVE),
+		waveCount = readIntegerAttribute(ATTRIBUTES.WAVE_COUNT),
+		enemiesRemaining = readIntegerAttribute(ATTRIBUTES.ENEMIES_REMAINING),
+		phaseEndsAt = readNumberAttribute(ATTRIBUTES.PHASE_ENDS_AT, 0),
+		presentationId = readStringAttribute(ATTRIBUTES.PRESENTATION_ID, RAID_CONFIG.DEFAULT_PRESENTATION_ID),
+	}
+end
+
+local function captureLabel(label: TextLabel): LabelBaseline
+	return {
+		text = label.Text,
+		color = label.TextColor3,
+		visible = label.Visible,
+	}
+end
+
+local function findTextLabel(root: Instance, name: string): TextLabel?
+	local instance = root:FindFirstChild(name, true)
+	return if instance and instance:IsA("TextLabel") then instance else nil
+end
+
+local function setHudVisible(visible: boolean)
+	local root = hudRoot
+	if root == nil or root.Parent == nil then
+		return
+	end
+	if root:IsA("ScreenGui") then
+		root.Enabled = visible
+	elseif root:IsA("GuiObject") then
+		root.Visible = visible
+		if root:IsA("CanvasGroup") then
+			root.GroupTransparency = if visible then 0 else hudCanvasGroupTransparency
+		end
+	end
+end
+
+local function restoreLabel(label: TextLabel?, baseline: LabelBaseline?)
+	if label and label.Parent and baseline then
+		label.Text = baseline.text
+		label.TextColor3 = baseline.color
+		label.Visible = baseline.visible
+	end
+end
+
+local function clearHud()
+	setHudVisible(false)
+	restoreLabel(titleLabel, titleBaseline)
+	restoreLabel(statusLabel, statusBaseline)
+	restoreLabel(timerLabel, timerBaseline)
+end
+
+local function bindHud()
+	if hudRoot and hudRoot.Parent then
+		return
+	end
+	hudRoot = nil
+	titleLabel = nil
+	statusLabel = nil
+	timerLabel = nil
+	titleBaseline = nil
+	statusBaseline = nil
+	timerBaseline = nil
+
+	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+	local gameHud = if playerGui then playerGui:FindFirstChild(PRESENTATION.GAME_HUD_NAME) else nil
+	local root = if gameHud then gameHud:FindFirstChild(PRESENTATION.HUD_NAME, true) else nil
+	if root == nil and playerGui then
+		root = playerGui:FindFirstChild(PRESENTATION.HUD_NAME, true)
+	end
+	if root == nil or (not root:IsA("GuiObject") and not root:IsA("ScreenGui")) then
+		warnOnce(
+			"Hud",
+			`Optional PlayerGui.{PRESENTATION.GAME_HUD_NAME}.{PRESENTATION.HUD_NAME} is missing; raid HUD is disabled`
+		)
+		return
+	end
+
+	hudRoot = root
+	if root:IsA("CanvasGroup") then
+		hudCanvasGroupTransparency = root.GroupTransparency
+	end
+	titleLabel = findTextLabel(root, PRESENTATION.TITLE_LABEL_NAME)
+	statusLabel = findTextLabel(root, PRESENTATION.STATUS_LABEL_NAME)
+	timerLabel = findTextLabel(root, PRESENTATION.TIMER_LABEL_NAME)
+	if titleLabel then
+		titleBaseline = captureLabel(titleLabel)
+	end
+	if statusLabel then
+		statusBaseline = captureLabel(statusLabel)
+	end
+	if timerLabel then
+		timerBaseline = captureLabel(timerLabel)
+	end
+	if titleLabel == nil then
+		warnOnce("TitleLabel", `Optional raid HUD label {PRESENTATION.TITLE_LABEL_NAME} is missing`)
+	end
+	if statusLabel == nil then
+		warnOnce("StatusLabel", `Optional raid HUD label {PRESENTATION.STATUS_LABEL_NAME} is missing`)
+	end
+	if timerLabel == nil then
+		warnOnce("TimerLabel", `Optional raid HUD label {PRESENTATION.TIMER_LABEL_NAME} is missing`)
+	end
+	setHudVisible(false)
+end
+
+local function setLabel(label: TextLabel?, text: string, color: Color3, visible: boolean)
+	if label and label.Parent then
+		label.Text = text
+		label.TextColor3 = color
+		label.Visible = visible
+	end
+end
+
+local function renderHud(snapshot: RaidSnapshot)
+	if snapshot.state == STATES.IDLE then
+		clearHud()
+		return
+	end
+	bindHud()
+	setHudVisible(true)
+
+	local title = ""
+	local status = ""
+	local color = PRESENTATION.ACTIVE_COLOR
+	if snapshot.state == STATES.WARNING then
+		title = PRESENTATION.WARNING_TITLE
+		color = PRESENTATION.WARNING_COLOR
+	elseif snapshot.state == STATES.DROPPING then
+		title = PRESENTATION.WARNING_TITLE
+		color = PRESENTATION.DROPPING_COLOR
+	elseif snapshot.state == STATES.ACTIVE then
+		status = `{PRESENTATION.ACTIVE_STATUS_PREFIX} {snapshot.enemiesRemaining}`
+	elseif snapshot.state == STATES.INTERMISSION then
+		status = `{PRESENTATION.INTERMISSION_STATUS_PREFIX} {snapshot.wave}`
+		color = PRESENTATION.INTERMISSION_COLOR
+	elseif snapshot.state == STATES.CLEARED then
+		title = PRESENTATION.CLEARED_TITLE
+		color = PRESENTATION.CLEARED_COLOR
+	elseif snapshot.state == STATES.ABORTED then
+		title = PRESENTATION.ABORTED_TITLE
+		color = PRESENTATION.ABORTED_COLOR
+	end
+
+	local remainingSeconds = math.max(0, math.ceil(snapshot.phaseEndsAt - Workspace:GetServerTimeNow()))
+	local showTimer = snapshot.phaseEndsAt > 0 and snapshot.state == STATES.WARNING
+	setLabel(titleLabel, title, color, title ~= "")
+	setLabel(statusLabel, status, color, status ~= "")
+	setLabel(timerLabel, if showTimer then tostring(remainingSeconds) else "", color, showTimer)
+end
+
+local function findSound(name: string): Sound?
+	local folder = SoundService:FindFirstChild(PRESENTATION.AUDIO_FOLDER_NAME)
+	if folder == nil then
+		warnOnce(
+			"AudioFolder",
+			`Optional SoundService.{PRESENTATION.AUDIO_FOLDER_NAME} is missing; raid audio is disabled`
+		)
+		return nil
+	end
+	local instance = folder:FindFirstChild(name, true)
+	if instance == nil or not instance:IsA("Sound") then
+		warnOnce(`Sound:{name}`, `Optional raid sound {PRESENTATION.AUDIO_FOLDER_NAME}.{name} is missing`)
+		return nil
+	end
+	return instance
+end
+
+local function playSound(name: string)
+	local sound = findSound(name)
+	if sound then
+		pcall(function()
+			sound.TimePosition = 0
+			sound:Play()
+		end)
+	end
+end
+
+local function stopPresentationSounds()
+	for _, name in
+		{
+			PRESENTATION.WARNING_SOUND_NAME,
+			PRESENTATION.FLYOVER_SOUND_NAME,
+			PRESENTATION.DROP_SOUND_NAME,
+			PRESENTATION.CLEARED_SOUND_NAME,
+		}
+	do
+		local sound = findSound(name)
+		if sound and sound.IsPlaying then
+			sound:Stop()
+		end
+	end
+end
+
+local function stopWarningSounds()
+	for _, name in { PRESENTATION.WARNING_SOUND_NAME, PRESENTATION.FLYOVER_SOUND_NAME } do
+		local sound = findSound(name)
+		if sound and sound.IsPlaying then
+			sound:Stop()
+		end
+	end
+end
+
+local function bindLighting()
+	local grade = Lighting:FindFirstChild(PRESENTATION.COLOR_CORRECTION_NAME)
+	if grade and grade:IsA("ColorCorrectionEffect") then
+		if gradeBaseline == nil or gradeBaseline.instance ~= grade then
+			gradeBaseline = {
+				instance = grade,
+				enabled = grade.Enabled,
+				tintColor = grade.TintColor,
+				brightness = grade.Brightness,
+				contrast = grade.Contrast,
+				saturation = grade.Saturation,
+			}
+		end
+	else
+		warnOnce("RaidGrade", `Optional Lighting.{PRESENTATION.COLOR_CORRECTION_NAME} ColorCorrectionEffect is missing`)
+	end
+	local bloom = Lighting:FindFirstChild(PRESENTATION.BLOOM_NAME)
+	if bloom and bloom:IsA("BloomEffect") then
+		if bloomBaseline == nil or bloomBaseline.instance ~= bloom then
+			bloomBaseline = {
+				instance = bloom,
+				enabled = bloom.Enabled,
+				intensity = bloom.Intensity,
+				size = bloom.Size,
+				threshold = bloom.Threshold,
+			}
+		end
+	else
+		warnOnce("RaidBloom", `Optional Lighting.{PRESENTATION.BLOOM_NAME} BloomEffect is missing`)
+	end
+end
+
+local function cancelLightingTweens()
+	for _, tween in lightingTweens do
+		tween:Cancel()
+	end
+	table.clear(lightingTweens)
+end
+
+local function restoreLighting()
+	cancelLightingTweens()
+	local grade = gradeBaseline
+	if grade and grade.instance.Parent then
+		grade.instance.Enabled = grade.enabled
+		grade.instance.TintColor = grade.tintColor
+		grade.instance.Brightness = grade.brightness
+		grade.instance.Contrast = grade.contrast
+		grade.instance.Saturation = grade.saturation
+	end
+	local bloom = bloomBaseline
+	if bloom and bloom.instance.Parent then
+		bloom.instance.Enabled = bloom.enabled
+		bloom.instance.Intensity = bloom.intensity
+		bloom.instance.Size = bloom.size
+		bloom.instance.Threshold = bloom.threshold
+	end
+end
+
+local function sweepLighting()
+	bindLighting()
+	lightingRevision += 1
+	local revision = lightingRevision
+	restoreLighting()
+	if localPlayer:GetAttribute("ReducedHudMotion") == true then
+		return
+	end
+	local halfDuration = PRESENTATION.LIGHTING_SWEEP_SECONDS / 2
+	local tweenInfo = TweenInfo.new(halfDuration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	local grade = gradeBaseline
+	if grade and grade.instance.Parent then
+		grade.instance.Enabled = true
+		local tween = TweenService:Create(grade.instance, tweenInfo, {
+			TintColor = PRESENTATION.RAID_GRADE_TINT_COLOR,
+			Brightness = PRESENTATION.RAID_GRADE_BRIGHTNESS,
+			Contrast = PRESENTATION.RAID_GRADE_CONTRAST,
+			Saturation = PRESENTATION.RAID_GRADE_SATURATION,
+		})
+		table.insert(lightingTweens, tween)
+		tween:Play()
+	end
+	local bloom = bloomBaseline
+	if bloom and bloom.instance.Parent then
+		bloom.instance.Enabled = true
+		local tween = TweenService:Create(bloom.instance, tweenInfo, {
+			Intensity = PRESENTATION.RAID_BLOOM_INTENSITY,
+			Size = PRESENTATION.RAID_BLOOM_SIZE,
+			Threshold = PRESENTATION.RAID_BLOOM_THRESHOLD,
+		})
+		table.insert(lightingTweens, tween)
+		tween:Play()
+	end
+
+	task.delay(halfDuration, function()
+		if revision ~= lightingRevision then
+			return
+		end
+		cancelLightingTweens()
+		if grade and grade.instance.Parent then
+			local tween = TweenService:Create(grade.instance, tweenInfo, {
+				TintColor = grade.tintColor,
+				Brightness = grade.brightness,
+				Contrast = grade.contrast,
+				Saturation = grade.saturation,
+			})
+			table.insert(lightingTweens, tween)
+			tween:Play()
+		end
+		if bloom and bloom.instance.Parent then
+			local tween = TweenService:Create(bloom.instance, tweenInfo, {
+				Intensity = bloom.intensity,
+				Size = bloom.size,
+				Threshold = bloom.threshold,
+			})
+			table.insert(lightingTweens, tween)
+			tween:Play()
+		end
+	end)
+	task.delay(PRESENTATION.LIGHTING_SWEEP_SECONDS, function()
+		if revision == lightingRevision then
+			restoreLighting()
+		end
+	end)
+end
+
+local function findAssetsFolder(): Instance?
+	local folder = ReplicatedStorage:FindFirstChild(PRESENTATION.ASSETS_FOLDER_NAME, true)
+	if folder == nil then
+		warnOnce(
+			"AssetsFolder",
+			`Optional ReplicatedStorage.{PRESENTATION.ASSETS_FOLDER_NAME} is missing; raid drop FX is disabled`
+		)
+	end
+	return folder
+end
+
+local function findNamedDescendant(root: Instance, name: string): Instance?
+	local direct = root:FindFirstChild(name)
+	if direct then
+		return direct
+	end
+	for _, descendant in root:GetDescendants() do
+		if descendant.Name == name then
+			return descendant
+		end
+	end
+	return nil
+end
+
+local function findDropFxTemplate(assets: Instance, presentationId: string): Instance?
+	local variant = assets:FindFirstChild(presentationId)
+	local template = if variant then findNamedDescendant(variant, PRESENTATION.DROP_FX_NAME) else nil
+	if template == nil then
+		template = findNamedDescendant(assets, PRESENTATION.DROP_FX_NAME)
+	end
+	if template == nil or not template.Archivable then
+		warnOnce(
+			"DropFx",
+			`Optional {PRESENTATION.ASSETS_FOLDER_NAME}.{PRESENTATION.DROP_FX_NAME} is missing or not Archivable`
+		)
+		return nil
+	end
+	return template
+end
+
+local function trackDropRoot(root: Instance)
+	activeDropRoots[root] = true
+	root.Destroying:Once(function()
+		activeDropRoots[root] = nil
+	end)
+end
+
+local function destroyTrackedDropRoots()
+	local roots: { Instance } = {}
+	for root in activeDropRoots do
+		table.insert(roots, root)
+	end
+	table.clear(activeDropRoots)
+	for _, root in roots do
+		if root.Parent then
+			pcall(function()
+				root:Destroy()
+			end)
+		end
+	end
+end
+
+local function createDropAnchor(position: Vector3, name: string, parent: Instance): (Part, Attachment)
+	local anchor = Instance.new("Part")
+	anchor.Name = name
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.CFrame = CFrame.new(position)
+	anchor.Parent = parent
+	local attachment = Instance.new("Attachment")
+	attachment.Parent = anchor
+	return anchor, attachment
+end
+
+local function normalizeUnboundFx(root: Instance, anchor: BasePart, attachment: Attachment)
+	for _, instance in root:GetDescendants() do
+		local parent = instance.Parent
+		if
+			instance:IsA("Attachment")
+			and parent ~= nil
+			and not parent:IsA("BasePart")
+			and not parent:IsA("Attachment")
+		then
+			instance.Parent = anchor
+		elseif
+			instance:IsA("ParticleEmitter")
+			and parent ~= nil
+			and not parent:IsA("BasePart")
+			and not parent:IsA("Attachment")
+		then
+			instance.Parent = attachment
+		elseif
+			instance:IsA("Sound")
+			and parent ~= nil
+			and not parent:IsA("BasePart")
+			and not parent:IsA("Attachment")
+		then
+			instance.Parent = attachment
+		end
+	end
+end
+
+local function configureLocalFx(root: Instance)
+	local instances = root:GetDescendants()
+	table.insert(instances, root)
+	for _, instance in instances do
+		if instance:IsA("BaseScript") then
+			instance:Destroy()
+		elseif instance:IsA("BasePart") then
+			instance.Anchored = true
+			instance.CanCollide = false
+			instance.CanQuery = false
+			instance.CanTouch = false
+		elseif instance:IsA("ParticleEmitter") then
+			instance.Enabled = false
+			local emitCount = instance:GetAttribute(PRESENTATION.DROP_PARTICLE_EMIT_COUNT_ATTRIBUTE_NAME)
+			local requestedCount = if type(emitCount) == "number"
+					and emitCount >= 0
+					and emitCount % 1 == 0
+				then emitCount
+				else PRESENTATION.DROP_PARTICLE_DEFAULT_EMIT_COUNT
+			local boundedCount = math.min(requestedCount, PRESENTATION.DROP_PARTICLE_EMIT_LIMIT)
+			if boundedCount > 0 then
+				instance:Emit(boundedCount)
+			end
+		elseif instance:IsA("Sound") then
+			instance:Play()
+		end
+	end
+end
+
+local function playDropFx(position: Vector3, presentationId: string)
+	local assets = findAssetsFolder()
+	if assets == nil then
+		return
+	end
+	local template = findDropFxTemplate(assets, presentationId)
+	if template == nil then
+		return
+	end
+	local cloned: Instance? = nil
+	local succeeded = pcall(function()
+		cloned = template:Clone()
+	end)
+	if not succeeded or cloned == nil then
+		warnOnce("DropFxClone", `Optional raid drop FX {template:GetFullName()} could not be cloned`)
+		return
+	end
+
+	local effect = cloned :: Instance
+	local cleanupRoot = effect
+	if effect:IsA("Model") then
+		effect.Parent = Workspace
+		effect:PivotTo(CFrame.new(position))
+		local anchor, attachment = createDropAnchor(position, PRESENTATION.DROP_FX_NAME, effect)
+		normalizeUnboundFx(effect, anchor, attachment)
+	elseif effect:IsA("BasePart") then
+		effect.CFrame = CFrame.new(position)
+		effect.Parent = Workspace
+	elseif effect:IsA("Attachment") or effect:IsA("ParticleEmitter") or effect:IsA("Sound") then
+		local anchor, attachment = createDropAnchor(position, PRESENTATION.DROP_FX_NAME, Workspace)
+		if effect:IsA("Attachment") then
+			effect.Parent = anchor
+		elseif effect:IsA("ParticleEmitter") then
+			effect.Parent = attachment
+		else
+			(effect :: Sound).Parent = attachment
+		end
+		cleanupRoot = anchor
+	elseif effect:IsA("Folder") then
+		local container = Instance.new("Model")
+		container.Name = PRESENTATION.DROP_FX_NAME
+		for _, child in effect:GetChildren() do
+			child.Parent = container
+		end
+		effect:Destroy()
+		container.Parent = Workspace
+		if container:FindFirstChildWhichIsA("BasePart", true) then
+			container:PivotTo(CFrame.new(position))
+		end
+		local anchor, attachment = createDropAnchor(position, PRESENTATION.DROP_FX_NAME, container)
+		normalizeUnboundFx(container, anchor, attachment)
+		cleanupRoot = container
+	else
+		effect:Destroy()
+		warnOnce(
+			"DropFxType",
+			`Optional raid drop FX must be a Folder, Model, BasePart, Attachment, ParticleEmitter, or Sound`
+		)
+		return
+	end
+	configureLocalFx(cleanupRoot)
+	trackDropRoot(cleanupRoot)
+	Debris:AddItem(cleanupRoot, PRESENTATION.DROP_EFFECT_LIFETIME_SECONDS)
+end
+
+local function playSpatialDropSound(position: Vector3)
+	local source = findSound(PRESENTATION.DROP_SOUND_NAME)
+	if source == nil then
+		return
+	end
+	local anchor, attachment = createDropAnchor(position, PRESENTATION.DROP_SOUND_NAME, Workspace)
+	local clonedSound: Instance? = nil
+	local succeeded = pcall(function()
+		clonedSound = source:Clone()
+	end)
+	if not succeeded or clonedSound == nil or not clonedSound:IsA("Sound") then
+		if clonedSound then
+			clonedSound:Destroy()
+		end
+		anchor:Destroy()
+		warnOnce("DropSoundClone", `Optional raid sound {source:GetFullName()} could not be cloned`)
+		return
+	end
+	clonedSound.Parent = attachment
+	clonedSound:Play()
+	trackDropRoot(anchor)
+	Debris:AddItem(anchor, PRESENTATION.DROP_EFFECT_LIFETIME_SECONDS)
+end
+
+local function pulseInterference(strengthMultiplier: number)
+	HelmetPostProcessingController.PulseInterference(
+		PRESENTATION.INTERFERENCE_STRENGTH * math.clamp(strengthMultiplier, 0, 1),
+		PRESENTATION.INTERFERENCE_DURATION_SECONDS
+	)
+end
+
+local function startWarningPulses(epoch: number)
+	playSound(PRESENTATION.WARNING_SOUND_NAME)
+	playSound(PRESENTATION.FLYOVER_SOUND_NAME)
+	task.spawn(function()
+		for pulseIndex = 1, PRESENTATION.WARNING_INTERFERENCE_PULSE_COUNT do
+			if epoch ~= presentationEpoch then
+				return
+			end
+			pulseInterference(1)
+			if pulseIndex < PRESENTATION.WARNING_INTERFERENCE_PULSE_COUNT then
+				task.wait(PRESENTATION.WARNING_INTERFERENCE_PULSE_SPACING_SECONDS)
+			end
+		end
+	end)
+end
+
+local function handleTransition(snapshot: RaidSnapshot)
+	presentationEpoch += 1
+	local epoch = presentationEpoch
+	if lastState == STATES.WARNING and snapshot.state ~= STATES.WARNING then
+		stopWarningSounds()
+	end
+	if snapshot.state == STATES.IDLE then
+		dropEpoch += 1
+		HelmetPostProcessingController.ClearRaidInterference()
+		lightingRevision += 1
+		restoreLighting()
+		destroyTrackedDropRoots()
+		stopPresentationSounds()
+	elseif snapshot.state == STATES.WARNING then
+		startWarningPulses(epoch)
+	elseif snapshot.state == STATES.DROPPING then
+		sweepLighting()
+	elseif snapshot.state == STATES.ACTIVE or snapshot.state == STATES.INTERMISSION then
+		HelmetPostProcessingController.ClearRaidInterference()
+		lightingRevision += 1
+		restoreLighting()
+	elseif snapshot.state == STATES.CLEARED then
+		dropEpoch += 1
+		HelmetPostProcessingController.ClearRaidInterference()
+		lightingRevision += 1
+		restoreLighting()
+		destroyTrackedDropRoots()
+		playSound(PRESENTATION.CLEARED_SOUND_NAME)
+	elseif snapshot.state == STATES.ABORTED then
+		dropEpoch += 1
+		HelmetPostProcessingController.ClearRaidInterference()
+		lightingRevision += 1
+		restoreLighting()
+		destroyTrackedDropRoots()
+		stopPresentationSounds()
+	end
+end
+
+local function reconcilePresentation()
+	local revision = readNumberAttribute(ATTRIBUTES.PRESENTATION_REVISION, 0)
+	if revision < lastPresentationRevision then
+		return
+	end
+	local snapshot = readSnapshot()
+	currentSnapshot = snapshot
+	local transitioned = snapshot.state ~= lastState
+		or snapshot.id ~= lastRaidId
+		or ((snapshot.state == STATES.DROPPING or snapshot.state == STATES.ACTIVE) and snapshot.wave ~= lastWave)
+	renderHud(snapshot)
+	if transitioned then
+		handleTransition(snapshot)
+	end
+	lastState = snapshot.state
+	lastRaidId = snapshot.id
+	lastWave = snapshot.wave
+	lastPresentationRevision = revision
+end
+
+local function triggerDrop(position: Vector3, intensity: number, presentationId: string)
+	playDropFx(position, presentationId)
+	playSpatialDropSound(position)
+	CameraModeController.AddCombatImpact(PRESENTATION.CAMERA_IMPACT_STRENGTH * intensity)
+	pulseInterference(intensity)
+	sweepLighting()
+end
+
+local function reconcileDrop()
+	local revision = readNumberAttribute(ATTRIBUTES.DROP_REVISION, 0)
+	if revision <= lastDropRevision then
+		return
+	end
+	lastDropRevision = revision
+	local positionValue = Workspace:GetAttribute(ATTRIBUTES.DROP_POSITION)
+	local dropAt = readNumberAttribute(ATTRIBUTES.DROP_AT, 0)
+	local intensity = math.clamp(readNumberAttribute(ATTRIBUTES.DROP_INTENSITY, RAID_CONFIG.DROP_INTENSITY), 0, 1)
+	if typeof(positionValue) ~= "Vector3" or dropAt <= 0 or intensity <= 0 then
+		return
+	end
+	local lateness = Workspace:GetServerTimeNow() - dropAt
+	if lateness > RAID_CONFIG.STATE_POLL_INTERVAL_SECONDS then
+		return
+	end
+	local epoch = dropEpoch
+	local snapshot = currentSnapshot or readSnapshot()
+	local scheduledRaidId = snapshot.id
+	local scheduledWave = snapshot.wave
+	local position = positionValue :: Vector3
+	task.delay(math.max(0, -lateness), function()
+		local activeSnapshot = currentSnapshot
+		if
+			epoch == dropEpoch
+			and activeSnapshot ~= nil
+			and activeSnapshot.id == scheduledRaidId
+			and activeSnapshot.wave == scheduledWave
+			and (activeSnapshot.state == STATES.DROPPING or activeSnapshot.state == STATES.ACTIVE)
+		then
+			triggerDrop(position, intensity, snapshot.presentationId)
+		end
+	end)
+end
+
+function RaidPresentationController.Init()
+	validateConfig()
+	bindHud()
+	bindLighting()
+	local assets = findAssetsFolder()
+	if assets then
+		findDropFxTemplate(assets, RAID_CONFIG.DEFAULT_PRESENTATION_ID)
+	end
+	for _, soundName in
+		{
+			PRESENTATION.WARNING_SOUND_NAME,
+			PRESENTATION.FLYOVER_SOUND_NAME,
+			PRESENTATION.DROP_SOUND_NAME,
+			PRESENTATION.CLEARED_SOUND_NAME,
+		}
+	do
+		findSound(soundName)
+	end
+	reconcilePresentation()
+	reconcileDrop()
+
+	Workspace:GetAttributeChangedSignal(ATTRIBUTES.PRESENTATION_REVISION):Connect(reconcilePresentation)
+	Workspace:GetAttributeChangedSignal(ATTRIBUTES.DROP_REVISION):Connect(reconcileDrop)
+end
+
+function RaidPresentationController.Start()
+	while true do
+		task.wait(RAID_CONFIG.STATE_POLL_INTERVAL_SECONDS)
+		local snapshot = currentSnapshot
+		if snapshot then
+			renderHud(snapshot)
+		elseif hudRoot == nil or hudRoot.Parent == nil then
+			bindHud()
+		end
+	end
+end
+
+return RaidPresentationController

@@ -3,9 +3,28 @@
   "tree": {
     "$className": "DataModel",
 
+    "ReplicatedFirst": {
+      "$ignoreUnknownInstances": true,
+      "LoadingScreen": {
+        "$path": "src/loading"
+      }
+    },
+
     "ReplicatedStorage": {
       "Shared": {
-        "$path": "src/shared"
+        "$path": "src/shared",
+        "$ignoreUnknownInstances": true
+      },
+      "CraftingPreviewAssets": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true
+      },
+      "RaidPresentationAssets": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "RaidDropFX": {
+          "$path": "src/raid-placeholders/RaidDropFX.model.json"
+        }
       },
       "Packages": {
         "$path": {
@@ -14,25 +33,103 @@
       }
     },
 
+    "ServerStorage": {
+      "$ignoreUnknownInstances": true
+    },
+
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"
       }
     },
 
+    "MaterialService": {
+      "$className": "MaterialService",
+      "$ignoreUnknownInstances": true
+    },
+
+    "Lighting": {
+      "$className": "Lighting",
+      "$ignoreUnknownInstances": true,
+      "RaidGrade": {
+        "$path": "src/raid-placeholders/RaidGrade.model.json"
+      },
+      "RaidBloom": {
+        "$path": "src/raid-placeholders/RaidBloom.model.json"
+      }
+    },
+
+    "SoundService": {
+      "$className": "SoundService",
+      "$ignoreUnknownInstances": true,
+      "RaidAudio": {
+        "$path": "src/raid-placeholders/RaidAudio.model.json"
+      }
+    },
+
     "StarterGui": {
       "$ignoreUnknownInstances": true,
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
+      },
+      "GameHUD": {
+        "$className": "ScreenGui",
+        "$ignoreUnknownInstances": true,
+        "RaidAlert": {
+          "$path": "src/raid-placeholders/RaidAlert.model.json"
+        },
+        "Click": {
+          "$className": "ImageLabel",
+          "$ignoreUnknownInstances": true,
+          "LocalScript": {
+            "$path": "src/studio-ui/ClickEffect.client.luau"
+          }
+        }
+      },
+      "HelmetVisorFX": {
+        "$className": "ScreenGui",
+        "$ignoreUnknownInstances": true,
+        "$properties": {
+          "Enabled": false,
+          "ResetOnSpawn": false
+        },
+        "VisorController": {
+          "$path": "src/studio-ui/HelmetVisorFXBridge.client.luau",
+          "$properties": {
+            "Enabled": false
+          }
+        }
+      },
+      "HelmetVisorHUD": {
+        "$className": "ScreenGui",
+        "$ignoreUnknownInstances": true,
+        "$properties": {
+          "Enabled": false,
+          "ResetOnSpawn": false
+        }
+      },
       "MoonHUD": {
         "$className": "ScreenGui",
         "$ignoreUnknownInstances": true,
         "MoonHUDV2Controller": {
-          "$path": "src/studio-ui/MoonHUDV2Controller.client.luau"
+          "$path": "src/studio-ui/MoonHUDV2Controller.client.luau",
+          "$properties": {
+            "Enabled": false
+          }
         }
       }
     },
 
     "StarterPlayer": {
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "LoadCharacterAppearance": false
+      },
       "StarterPlayerScripts": {
+        "PostProcessingGuiAssets": {
+          "$className": "Folder",
+          "$ignoreUnknownInstances": true
+        },
         "Client": {
           "$path": "src/client"
         }

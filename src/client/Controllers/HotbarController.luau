@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 
 type LoadoutItemType = string
@@ -42,13 +43,25 @@ local HotbarController = {
 	Priority = 20,
 }
 
+local function getHotbarSlotAttributeName(slot: number): string
+	return `HotbarSlot{slot}ItemType`
+end
+
 local function getSlotItemType(slot: number): LoadoutItemType?
-	if slot == GameConfig.LOADOUT.PICKAXE_SLOT then
-		return "Pickaxe"
-	elseif slot == GameConfig.LOADOUT.SACK_SLOT then
-		return "Sack"
+	local value = LOCAL_PLAYER:GetAttribute(getHotbarSlotAttributeName(slot))
+	if type(value) == "string" and value ~= EMPTY_ITEM_TYPE then
+		return value
 	end
 	return nil
+end
+
+local function isCraftingLocked(): boolean
+	return LOCAL_PLAYER:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true
+		or LOCAL_PLAYER:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) == true
+end
+
+local function getItemDisplayName(itemType: LoadoutItemType): string
+	return string.upper((string.gsub(itemType, "(%l)(%u)", "%1 %2")))
 end
 
 local function disableDefaultBackpack()
@@ -66,7 +79,7 @@ local function disableDefaultBackpack()
 end
 
 local function requestEquip(slot: number)
-	if slot < FIRST_HOTBAR_SLOT or slot > GameConfig.LOADOUT.HOTBAR_SIZE then
+	if isCraftingLocked() or slot < FIRST_HOTBAR_SLOT or slot > GameConfig.LOADOUT.HOTBAR_SIZE then
 		return
 	end
 
@@ -111,9 +124,30 @@ local function setItemLabel(label: ItemLabel?, itemType: LoadoutItemType?, sackC
 		return
 	end
 
+	local rangedDefinition = if itemType then RangedWeaponCatalog.Get(itemType) else nil
+	local charge = if rangedDefinition
+		then LOCAL_PLAYER:GetAttribute(RangedWeaponCatalog.GetChargeAttributeName(rangedDefinition.id))
+		else nil
+	local maximumCharge = if rangedDefinition
+		then LOCAL_PLAYER:GetAttribute(RangedWeaponCatalog.GetMaxChargeAttributeName(rangedDefinition.id))
+		else nil
+	local chargePercentage = if rangedDefinition and type(charge) == "number"
+		then math.floor(
+			(
+				charge
+				/ if type(maximumCharge) == "number" and maximumCharge > 0
+					then maximumCharge
+					else rangedDefinition.maxCharge
+			)
+					* 100
+				+ 0.5
+		)
+		else 100
 	local text = if itemType == "Sack"
 		then `SACK\n{sackCount}/{sackCapacity}`
-		else if itemType then string.upper(itemType) else EMPTY_ITEM_TYPE
+		else if rangedDefinition
+			then `{getItemDisplayName(rangedDefinition.id)}\n{chargePercentage}%`
+			else if itemType then getItemDisplayName(itemType) else EMPTY_ITEM_TYPE
 	if label:IsA("TextLabel") then
 		label.Text = text
 	elseif label:IsA("TextButton") then
@@ -157,6 +191,8 @@ local function render()
 		if view == nil then
 			continue
 		end
+		view.itemType = getSlotItemType(slot)
+		view.button:SetAttribute("ItemType", view.itemType or EMPTY_ITEM_TYPE)
 		local occupied = view.itemType ~= nil
 		local selected = occupied and equippedSlot == slot and equippedItemType == view.itemType
 
@@ -215,6 +251,9 @@ local function handleHotbarAction(
 	inputState: Enum.UserInputState,
 	input: InputObject
 ): Enum.ContextActionResult
+	if isCraftingLocked() then
+		return Enum.ContextActionResult.Sink
+	end
 	if inputState ~= Enum.UserInputState.Begin or UserInputService:GetFocusedTextBox() ~= nil then
 		return Enum.ContextActionResult.Pass
 	end
@@ -240,6 +279,15 @@ function HotbarController.Start()
 	LOCAL_PLAYER:GetAttributeChangedSignal("EquippedItemType"):Connect(render)
 	LOCAL_PLAYER:GetAttributeChangedSignal("SackCount"):Connect(render)
 	LOCAL_PLAYER:GetAttributeChangedSignal("SackCapacity"):Connect(render)
+	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
+		LOCAL_PLAYER:GetAttributeChangedSignal(getHotbarSlotAttributeName(slot)):Connect(render)
+	end
+	for _, definition in RangedWeaponCatalog.GetOrdered() do
+		LOCAL_PLAYER:GetAttributeChangedSignal(RangedWeaponCatalog.GetChargeAttributeName(definition.id))
+			:Connect(render)
+		LOCAL_PLAYER:GetAttributeChangedSignal(RangedWeaponCatalog.GetMaxChargeAttributeName(definition.id))
+			:Connect(render)
+	end
 
 	local playerGui = LOCAL_PLAYER:WaitForChild("PlayerGui")
 	playerGui.ChildAdded:Connect(function(child)

@@ -5,16 +5,20 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local RunState = require(script.Parent.RunState)
+local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type MarkerState = {
 	marker: BasePart,
+	requiredGeneratorLevel: number,
 	activeItem: BasePart?,
 	respawnGeneration: number,
 }
 
 local SPAWN_FOLDER_NAME = "ConsumableSpawns"
 local ITEM_TYPE_ATTRIBUTE = "ConsumableType"
+local REQUIRED_LEVEL_ATTRIBUTE = "RequiredGeneratorLevel"
+local MAX_GENERATOR_LEVEL = #GameConfig.GENERATOR.LEVELS
 
 local ConsumableSpawner = {
 	Priority = 31,
@@ -39,7 +43,11 @@ local function scheduleSpawn(state: MarkerState, delaySeconds: number)
 end
 
 spawnAtMarker = function(state: MarkerState)
-	if not RunState.IsActive() or state.marker.Parent == nil then
+	if
+		not RunState.IsActive()
+		or state.marker.Parent == nil
+		or ShieldGenerator.GetLevel() < state.requiredGeneratorLevel
+	then
 		return
 	end
 	local currentItem = state.activeItem
@@ -66,6 +74,12 @@ spawnAtMarker = function(state: MarkerState)
 	end
 
 	state.activeItem = item
+	for _, attributeName in { "POIInstanceId", "SocketName" } do
+		local value = state.marker:GetAttribute(attributeName)
+		if type(value) == "string" and value ~= "" then
+			item:SetAttribute(attributeName, value)
+		end
+	end
 	item.Destroying:Connect(function()
 		if statesByMarker[state.marker] ~= state or state.activeItem ~= item then
 			return
@@ -86,9 +100,22 @@ local function registerMarker(marker: BasePart)
 	if statesByMarker[marker] ~= nil then
 		return
 	end
+	local requiredGeneratorLevel = marker:GetAttribute(REQUIRED_LEVEL_ATTRIBUTE)
+	if
+		type(requiredGeneratorLevel) ~= "number"
+		or requiredGeneratorLevel % 1 ~= 0
+		or requiredGeneratorLevel < 1
+		or requiredGeneratorLevel > MAX_GENERATOR_LEVEL
+	then
+		error(
+			`[ConsumableSpawner] {marker:GetFullName()}.{REQUIRED_LEVEL_ATTRIBUTE} must be an integer from 1 through {MAX_GENERATOR_LEVEL}`,
+			2
+		)
+	end
 
 	local state: MarkerState = {
 		marker = marker,
+		requiredGeneratorLevel = requiredGeneratorLevel,
 		activeItem = nil,
 		respawnGeneration = 0,
 	}
@@ -140,6 +167,9 @@ function ConsumableSpawner.Init()
 		if state == "Active" then
 			spawnAll()
 		end
+	end)
+	ShieldGenerator.OnLevelChanged(function(_level)
+		spawnAll()
 	end)
 end
 

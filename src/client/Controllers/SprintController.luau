@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 
@@ -28,8 +29,13 @@ local function isAliveInRun(): boolean
 	return workspace:GetAttribute("RunState") == "Active" and localPlayer:GetAttribute("IsAlive") == true
 end
 
+local function isCraftingLocked(): boolean
+	return localPlayer:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true
+		or localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) == true
+end
+
 local function canSprint(): boolean
-	return isAliveInRun() and getHunger() > 0
+	return isAliveInRun() and not isCraftingLocked() and getHunger() > 0
 end
 
 local function isSprinting(): boolean
@@ -47,8 +53,9 @@ end
 
 local function updateButton()
 	local aliveInRun = isAliveInRun()
-	local available = aliveInRun and getHunger() > 0
-	sprintButton.Visible = UserInputService.TouchEnabled and aliveInRun
+	local craftingActive = isCraftingLocked()
+	local available = aliveInRun and not craftingActive and getHunger() > 0
+	sprintButton.Visible = UserInputService.TouchEnabled and aliveInRun and not craftingActive
 	VisualSystem.SetSprintButtonState(sprintButton, available, available and isSprinting())
 end
 
@@ -85,6 +92,8 @@ function SprintController.Init()
 	localPlayer:GetAttributeChangedSignal("Hunger"):Connect(updateButton)
 	localPlayer:GetAttributeChangedSignal("IsSprinting"):Connect(updateButton)
 	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(updateButton)
+	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME):Connect(updateButton)
+	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME):Connect(updateButton)
 	workspace:GetAttributeChangedSignal("RunState"):Connect(updateButton)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(updateButton)
 	UserInputService.WindowFocusReleased:Connect(function()

@@ -1,0 +1,1106 @@
+--!strict
+
+local Players = game:GetService("Players")
+local PhysicsService = game:GetService("PhysicsService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local Workspace = game:GetService("Workspace")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Network = require(ReplicatedStorage.Shared.Modules.Network)
+
+type PartyQueueRequest = {
+	action: number,
+	partySize: number,
+}
+
+type PartyRosterRequest = {
+	action: number,
+	targetUserId: number,
+}
+
+type PartyRosterMember = {
+	userId: number,
+	username: string,
+}
+
+type QueuePhase = "Available" | "Selecting" | "Open" | "Teleporting"
+
+type ZoneState = {
+	index: number,
+	phase: QueuePhase,
+	container: Instance,
+	zonePart: BasePart,
+	partyText: TextLabel,
+	countdownBillboard: BillboardGui,
+	countdownText: TextLabel,
+	countdownRemainingSeconds: number,
+	countdownDisplayedSeconds: number,
+	countdownRevision: number,
+	leader: Player?,
+	capacity: number,
+	memberCount: number,
+	members: { [Player]: boolean },
+	memberOrder: { Player },
+	pendingTeleportMembers: { [Player]: boolean },
+	teleportAttempts: { [Player]: number },
+	teleportRetryScheduled: { [Player]: boolean },
+	teleportRevision: number,
+	teleportRetryDeadline: number,
+	teleportCleanupDeadline: number,
+	reservedServerAccessCode: string?,
+}
+
+type ContainmentProxyState = {
+	proxy: Part,
+}
+
+local CONFIG = GameConfig.LOBBY_QUEUE
+local Packets = Network.Packets
+local PartyQueueAction = Network.PartyQueueAction
+local PartyRosterAction = Network.PartyRosterAction
+
+local PartyQueueSystem = {
+	Priority = 10,
+}
+
+local zones: { ZoneState } = {}
+local zoneByPlayer: { [Player]: ZoneState } = {}
+local reentryBlockedUntil: { [Player]: number } = {}
+local lastQueueRequestAt: { [Player]: number } = {}
+local lastRosterRequestAt: { [Player]: number } = {}
+local containmentProxyByPlayer: { [Player]: ContainmentProxyState } = {}
+
+local function fail(message: string): never
+	error(`[PartyQueueSystem] {message}`, 3)
+end
+
+local function normalizeName(name: string): string
+	return string.lower((string.gsub(name, "[%s_%-]", "")))
+end
+
+local function findUniqueNormalizedDescendant(root: Instance, expectedName: string): Instance
+	local normalizedExpectedName = normalizeName(expectedName)
+	local match: Instance? = nil
+
+	for _, descendant in root:GetDescendants() do
+		if normalizeName(descendant.Name) == normalizedExpectedName then
+			if match then
+				return fail(
+					`{root:GetFullName()} contains multiple descendants matching {expectedName}; use an unambiguous authored name`
+				)
+			end
+			match = descendant
+		end
+	end
+
+	if match == nil then
+		return fail(`{root:GetFullName()} must contain a descendant named {expectedName}`)
+	end
+	return match
+end
+
+local function resolveZonePart(container: Instance): BasePart
+	if container:IsA("BasePart") then
+		return container
+	end
+
+	local zonePart = container:FindFirstChild(CONFIG.ZONE_PART_NAME)
+	if zonePart == nil or not zonePart:IsA("BasePart") then
+		return fail(`{container:GetFullName()}.{CONFIG.ZONE_PART_NAME} must be a BasePart`)
+	end
+	return zonePart
+end
+
+local function resolvePartyText(container: Instance): TextLabel
+	local billboard = findUniqueNormalizedDescendant(container, CONFIG.BILLBOARD_NAME)
+	if not billboard:IsA("BillboardGui") then
+		return fail(`{billboard:GetFullName()} must be a BillboardGui`)
+	end
+
+	local partyText = findUniqueNormalizedDescendant(billboard, CONFIG.PARTY_TEXT_NAME)
+	if not partyText:IsA("TextLabel") then
+		return fail(`{partyText:GetFullName()} must be a TextLabel`)
+	end
+	return partyText
+end
+
+local function resolveCountdown(container: Instance): (BillboardGui, TextLabel)
+	local billboard = container:FindFirstChild(CONFIG.COUNTDOWN_BILLBOARD_NAME)
+	if billboard == nil or not billboard:IsA("BillboardGui") then
+		return fail(`{container:GetFullName()}.{CONFIG.COUNTDOWN_BILLBOARD_NAME} must be a BillboardGui`)
+	end
+
+	local countdownText = findUniqueNormalizedDescendant(billboard, CONFIG.PARTY_TEXT_NAME)
+	if not countdownText:IsA("TextLabel") then
+		return fail(`{countdownText:GetFullName()} must be a TextLabel`)
+	end
+	return billboard, countdownText
+end
+
+local function setSelectionState(player: Player, active: boolean, zoneIndex: number)
+	player:SetAttribute(CONFIG.SELECTION_ACTIVE_ATTRIBUTE_NAME, active)
+	player:SetAttribute(CONFIG.ZONE_INDEX_ATTRIBUTE_NAME, zoneIndex)
+end
+
+local function updateBillboard(state: ZoneState)
+	if state.phase == "Open" or state.phase == "Teleporting" then
+		state.partyText.Text = string.format("%d / %d", state.memberCount, state.capacity)
+	else
+		state.partyText.Text = CONFIG.AVAILABLE_TEXT
+	end
+end
+
+local function makeInactiveRosterState()
+	return {
+		active = false,
+		locked = false,
+		capacity = 0,
+		leaderUserId = 0,
+		members = {},
+	}
+end
+
+local function collectRosterMembers(state: ZoneState): { PartyRosterMember }
+	local rosterMembers: { PartyRosterMember } = {}
+	for _, player in state.memberOrder do
+		if state.members[player] and player.Parent == Players then
+			table.insert(rosterMembers, {
+				userId = player.UserId,
+				username = player.Name,
+			})
+		end
+	end
+	return rosterMembers
+end
+
+local function sendInactiveRoster(player: Player)
+	if player.Parent ~= Players then
+		return
+	end
+	Packets.PartyRosterState.sendTo(makeInactiveRosterState(), player)
+end
+
+local function sendRosterToPlayer(state: ZoneState, player: Player)
+	if
+		player.Parent ~= Players
+		or not state.members[player]
+		or (state.phase ~= "Open" and state.phase ~= "Teleporting")
+	then
+		sendInactiveRoster(player)
+		return
+	end
+
+	local leader = state.leader
+	Packets.PartyRosterState.sendTo({
+		active = true,
+		locked = state.phase == "Teleporting",
+		capacity = state.capacity,
+		leaderUserId = if leader then leader.UserId else 0,
+		members = collectRosterMembers(state),
+	}, player)
+end
+
+local function publishRoster(state: ZoneState)
+	for _, player in state.memberOrder do
+		if state.members[player] then
+			sendRosterToPlayer(state, player)
+		end
+	end
+end
+
+local function getLivingRoot(player: Player): BasePart?
+	local character = player.Character
+	if character == nil then
+		return nil
+	end
+
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if humanoid == nil or humanoid.Health <= 0 or root == nil or not root:IsA("BasePart") then
+		return nil
+	end
+	return root
+end
+
+local function getHorizontalLookVector(zonePart: BasePart): Vector3
+	local lookVector = zonePart.CFrame.LookVector
+	local horizontal = Vector3.new(lookVector.X, 0, lookVector.Z)
+	if horizontal.Magnitude <= 0.001 then
+		return Vector3.new(0, 0, -1)
+	end
+	return horizontal.Unit
+end
+
+local function getCenterCFrame(state: ZoneState): CFrame
+	local localPosition = Vector3.new(0, state.zonePart.Size.Y * 0.5 + CONFIG.CENTER_HEIGHT_OFFSET_STUDS, 0)
+	local worldPosition = state.zonePart.CFrame:PointToWorldSpace(localPosition)
+	return CFrame.lookAt(worldPosition, worldPosition + getHorizontalLookVector(state.zonePart), Vector3.yAxis)
+end
+
+local function getExitCFrame(state: ZoneState): CFrame
+	local localPosition = Vector3.new(
+		0,
+		state.zonePart.Size.Y * 0.5 + CONFIG.CENTER_HEIGHT_OFFSET_STUDS,
+		state.zonePart.Size.Z * 0.5 + CONFIG.EXIT_OFFSET_STUDS
+	)
+	local worldPosition = state.zonePart.CFrame:PointToWorldSpace(localPosition)
+	return CFrame.lookAt(worldPosition, worldPosition + getHorizontalLookVector(state.zonePart), Vector3.yAxis)
+end
+
+local function movePlayerTo(player: Player, targetCFrame: CFrame)
+	local root = getLivingRoot(player)
+	if root == nil then
+		return
+	end
+
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	root.CFrame = targetCFrame
+end
+
+local function centerPlayer(state: ZoneState, player: Player)
+	movePlayerTo(player, getCenterCFrame(state))
+end
+
+local function releasePlayer(state: ZoneState, player: Player)
+	movePlayerTo(player, getExitCFrame(state))
+end
+
+local function destroyContainmentProxy(player: Player)
+	local proxyState = containmentProxyByPlayer[player]
+	if proxyState == nil then
+		return
+	end
+
+	containmentProxyByPlayer[player] = nil
+	if proxyState.proxy.Parent ~= nil then
+		proxyState.proxy:Destroy()
+	end
+end
+
+local function createContainmentProxy(player: Player, character: Model)
+	destroyContainmentProxy(player)
+
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root == nil or not root:IsA("BasePart") then
+		return
+	end
+
+	local existing = character:FindFirstChild(CONFIG.CONTAINMENT_PROXY_NAME)
+	if existing then
+		if not existing:IsA("Part") then
+			return fail(`{existing:GetFullName()} must be a Part`)
+		end
+		existing:Destroy()
+	end
+
+	local proxy = Instance.new("Part")
+	-- This collider only interacts with queue barriers, preserving every authored character collision group.
+	proxy.Name = CONFIG.CONTAINMENT_PROXY_NAME
+	proxy.Size = CONFIG.CONTAINMENT_PROXY_SIZE
+	proxy.CFrame = root.CFrame
+	proxy.Anchored = false
+	proxy.CanCollide = true
+	proxy.CanQuery = false
+	proxy.CanTouch = false
+	proxy.CastShadow = false
+	proxy.Massless = true
+	proxy.Transparency = 1
+	proxy.CollisionGroup = CONFIG.PROXY_COLLISION_GROUP_NAME
+
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = proxy
+	weld.Parent = proxy
+	proxy.Parent = character
+
+	containmentProxyByPlayer[player] = {
+		proxy = proxy,
+	}
+end
+
+local function clearPlayerMembership(player: Player, state: ZoneState)
+	if zoneByPlayer[player] == state then
+		zoneByPlayer[player] = nil
+	end
+	state.members[player] = nil
+	local memberIndex = table.find(state.memberOrder, player)
+	if memberIndex then
+		table.remove(state.memberOrder, memberIndex)
+	end
+	destroyContainmentProxy(player)
+	setSelectionState(player, false, 0)
+end
+
+local function resetZone(state: ZoneState, releaseMembers: boolean)
+	local membersToClear = table.clone(state.memberOrder)
+	for _, player in membersToClear do
+		sendInactiveRoster(player)
+	end
+
+	state.countdownRevision += 1
+	state.countdownRemainingSeconds = 0
+	state.countdownDisplayedSeconds = 0
+	state.countdownBillboard.Enabled = false
+	state.countdownText.Text = ""
+	state.teleportRevision += 1
+	table.clear(state.pendingTeleportMembers)
+	table.clear(state.teleportAttempts)
+	table.clear(state.teleportRetryScheduled)
+	state.teleportRetryDeadline = 0
+	state.teleportCleanupDeadline = 0
+	state.reservedServerAccessCode = nil
+
+	for _, player in membersToClear do
+		clearPlayerMembership(player, state)
+		if releaseMembers and player.Parent == Players then
+			reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
+			releasePlayer(state, player)
+		end
+	end
+
+	table.clear(state.members)
+	table.clear(state.memberOrder)
+	state.phase = "Available"
+	state.leader = nil
+	state.capacity = 0
+	state.memberCount = 0
+	updateBillboard(state)
+end
+
+local function addPlayer(state: ZoneState, player: Player): boolean
+	if zoneByPlayer[player] ~= nil or state.members[player] then
+		return false
+	end
+
+	state.members[player] = true
+	table.insert(state.memberOrder, player)
+	state.memberCount += 1
+	zoneByPlayer[player] = state
+	setSelectionState(player, false, state.index)
+	local character = player.Character
+	if character then
+		createContainmentProxy(player, character)
+	end
+	centerPlayer(state, player)
+	return true
+end
+
+local function removePlayer(state: ZoneState, player: Player, releaseFromZone: boolean)
+	if not state.members[player] then
+		return
+	end
+
+	sendInactiveRoster(player)
+	clearPlayerMembership(player, state)
+	state.memberCount = math.max(0, state.memberCount - 1)
+	if releaseFromZone and player.Parent == Players then
+		reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
+		releasePlayer(state, player)
+	end
+	if state.memberCount == 0 then
+		resetZone(state, false)
+	else
+		updateBillboard(state)
+		publishRoster(state)
+	end
+end
+
+local function finishTeleportIfComplete(state: ZoneState)
+	if state.phase == "Teleporting" and next(state.pendingTeleportMembers) == nil then
+		resetZone(state, false)
+	end
+end
+
+local function failPendingTeleportPlayer(state: ZoneState, player: Player, reason: string)
+	if state.phase ~= "Teleporting" or not state.pendingTeleportMembers[player] then
+		return
+	end
+
+	warn(`[PartyQueueSystem] Teleport failed for {player.Name}: {reason}`)
+	state.pendingTeleportMembers[player] = nil
+	state.teleportAttempts[player] = nil
+	state.teleportRetryScheduled[player] = nil
+
+	if state.members[player] then
+		sendInactiveRoster(player)
+		clearPlayerMembership(player, state)
+		state.memberCount = math.max(0, state.memberCount - 1)
+	end
+	if player.Parent == Players then
+		reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
+		releasePlayer(state, player)
+	end
+
+	if next(state.pendingTeleportMembers) == nil then
+		finishTeleportIfComplete(state)
+	else
+		updateBillboard(state)
+		publishRoster(state)
+	end
+end
+
+local function schedulePlayerTeleportRetry(
+	state: ZoneState,
+	player: Player,
+	teleportOptions: TeleportOptions,
+	delaySeconds: number,
+	teleportRevision: number
+)
+	if
+		state.phase ~= "Teleporting"
+		or state.teleportRevision ~= teleportRevision
+		or not state.pendingTeleportMembers[player]
+		or state.teleportRetryScheduled[player]
+	then
+		return
+	end
+
+	local currentAttempt = state.teleportAttempts[player] or 1
+	if currentAttempt >= CONFIG.TELEPORT_ATTEMPT_LIMIT then
+		failPendingTeleportPlayer(state, player, "retry limit reached")
+		return
+	end
+	if state.teleportRetryDeadline <= 0 or os.clock() + delaySeconds > state.teleportRetryDeadline then
+		failPendingTeleportPlayer(state, player, "retry would arrive after the destination readiness window")
+		return
+	end
+
+	state.teleportRetryScheduled[player] = true
+	task.delay(delaySeconds, function()
+		if state.teleportRevision ~= teleportRevision then
+			return
+		end
+		if state.phase ~= "Teleporting" or not state.pendingTeleportMembers[player] or player.Parent ~= Players then
+			state.teleportRetryScheduled[player] = nil
+			return
+		end
+		if os.clock() > state.teleportRetryDeadline then
+			state.teleportRetryScheduled[player] = nil
+			failPendingTeleportPlayer(state, player, "destination readiness window expired before retry")
+			return
+		end
+
+		state.teleportRetryScheduled[player] = nil
+		local nextAttempt = (state.teleportAttempts[player] or 1) + 1
+		state.teleportAttempts[player] = nextAttempt
+		local success, result = pcall(function()
+			return TeleportService:TeleportAsync(GameConfig.PLACE_IDS.GAME, { player }, teleportOptions)
+		end)
+		if success then
+			return
+		end
+
+		local errorMessage = tostring(result)
+		if nextAttempt >= CONFIG.TELEPORT_ATTEMPT_LIMIT then
+			failPendingTeleportPlayer(state, player, errorMessage)
+			return
+		end
+
+		warn(`[PartyQueueSystem] Teleport retry {nextAttempt} failed for {player.Name}: {errorMessage}; retrying`)
+		schedulePlayerTeleportRetry(
+			state,
+			player,
+			teleportOptions,
+			CONFIG.TELEPORT_RETRY_DELAY_SECONDS,
+			teleportRevision
+		)
+	end)
+end
+
+local function handleTeleportInitFailed(
+	player: Player,
+	teleportResult: Enum.TeleportResult,
+	errorMessage: string,
+	placeId: number,
+	teleportOptions: TeleportOptions
+)
+	if placeId ~= GameConfig.PLACE_IDS.GAME then
+		return
+	end
+
+	local state = zoneByPlayer[player]
+	if state == nil or state.phase ~= "Teleporting" or not state.pendingTeleportMembers[player] then
+		return
+	end
+
+	local accessCode = state.reservedServerAccessCode
+	if accessCode == nil or accessCode == "" or teleportOptions.ReservedServerAccessCode ~= accessCode then
+		return
+	end
+	local teleportRevision = state.teleportRevision
+
+	local attempts = state.teleportAttempts[player] or 1
+	if attempts >= CONFIG.TELEPORT_ATTEMPT_LIMIT then
+		failPendingTeleportPlayer(state, player, errorMessage)
+		return
+	end
+
+	local retryDelay: number?
+	if teleportResult == Enum.TeleportResult.Failure then
+		retryDelay = CONFIG.TELEPORT_RETRY_DELAY_SECONDS
+	elseif teleportResult == Enum.TeleportResult.Flooded then
+		retryDelay = CONFIG.TELEPORT_FLOODED_RETRY_DELAY_SECONDS
+	end
+
+	if retryDelay == nil then
+		failPendingTeleportPlayer(state, player, `{teleportResult.Name}: {errorMessage}`)
+		return
+	end
+
+	warn(`[PartyQueueSystem] Teleport initialization failed for {player.Name} ({teleportResult.Name}); retrying`)
+	schedulePlayerTeleportRetry(state, player, teleportOptions, retryDelay, teleportRevision)
+end
+
+local function collectTeleportMembers(state: ZoneState): ({ Player }, { number })
+	local members: { Player } = {}
+	for player in state.members do
+		if player.Parent == Players then
+			table.insert(members, player)
+		end
+	end
+	table.sort(members, function(a, b)
+		return a.UserId < b.UserId
+	end)
+
+	local expectedUserIds: { number } = {}
+	for _, player in members do
+		table.insert(expectedUserIds, player.UserId)
+	end
+	return members, expectedUserIds
+end
+
+local function beginPartyTeleport(state: ZoneState)
+	local members, expectedUserIds = collectTeleportMembers(state)
+	if #members == 0 then
+		resetZone(state, false)
+		return
+	end
+
+	if RunService:IsStudio() then
+		print("[PartyQueueSystem] Studio test reached the teleport boundary; skipping teleport and resetting the queue")
+		resetZone(state, true)
+		return
+	end
+
+	state.teleportRevision += 1
+	local teleportRevision = state.teleportRevision
+	state.reservedServerAccessCode = nil
+	for _, player in members do
+		state.pendingTeleportMembers[player] = true
+		state.teleportAttempts[player] = 1
+	end
+
+	local teleportOptions = Instance.new("TeleportOptions")
+	teleportOptions.ShouldReserveServer = true
+	teleportOptions:SetTeleportData({
+		kind = CONFIG.TELEPORT_DATA_KIND,
+		version = CONFIG.TELEPORT_DATA_VERSION,
+		expectedUserIds = expectedUserIds,
+	})
+
+	task.spawn(function()
+		local lastError = "Unknown teleport error"
+		for attempt = 1, CONFIG.TELEPORT_ATTEMPT_LIMIT do
+			if state.phase ~= "Teleporting" or state.teleportRevision ~= teleportRevision then
+				return
+			end
+
+			local activeMembers: { Player } = {}
+			for _, player in members do
+				if state.pendingTeleportMembers[player] and player.Parent == Players then
+					table.insert(activeMembers, player)
+				end
+			end
+			if #activeMembers == 0 then
+				finishTeleportIfComplete(state)
+				return
+			end
+
+			for _, player in activeMembers do
+				state.teleportAttempts[player] = attempt
+			end
+			local success, result = pcall(function()
+				return TeleportService:TeleportAsync(GameConfig.PLACE_IDS.GAME, activeMembers, teleportOptions)
+			end)
+			if success then
+				if state.phase == "Teleporting" and state.teleportRevision == teleportRevision then
+					local teleportResult = result :: TeleportAsyncResult
+					state.reservedServerAccessCode = teleportResult.ReservedServerAccessCode
+					state.teleportRetryDeadline = os.clock()
+						+ GameConfig.RUN.PLAYER_READY_TIMEOUT_SECONDS
+						- CONFIG.TELEPORT_ARRIVAL_BUFFER_SECONDS
+					state.teleportCleanupDeadline = state.teleportRetryDeadline + CONFIG.TELEPORT_ARRIVAL_BUFFER_SECONDS
+					task.delay(math.max(0, state.teleportCleanupDeadline - os.clock()), function()
+						if state.phase ~= "Teleporting" or state.teleportRevision ~= teleportRevision then
+							return
+						end
+
+						local remainingPlayers: { Player } = {}
+						for player in state.pendingTeleportMembers do
+							table.insert(remainingPlayers, player)
+						end
+						for _, player in remainingPlayers do
+							failPendingTeleportPlayer(
+								state,
+								player,
+								"teleport completion was not observed before the cleanup deadline"
+							)
+						end
+						finishTeleportIfComplete(state)
+					end)
+				end
+				return
+			end
+
+			lastError = tostring(result)
+			if attempt < CONFIG.TELEPORT_ATTEMPT_LIMIT then
+				task.wait(CONFIG.TELEPORT_RETRY_DELAY_SECONDS)
+			end
+		end
+
+		if state.phase == "Teleporting" and state.teleportRevision == teleportRevision then
+			warn(`[PartyQueueSystem] Party teleport failed: {lastError}`)
+			resetZone(state, true)
+		end
+	end)
+end
+
+local function startCountdown(state: ZoneState)
+	state.countdownRevision += 1
+	local revision = state.countdownRevision
+	state.countdownRemainingSeconds = CONFIG.COUNTDOWN_DURATION_SECONDS
+	state.countdownDisplayedSeconds = math.ceil(state.countdownRemainingSeconds)
+	state.countdownText.Text = tostring(state.countdownDisplayedSeconds)
+	state.countdownBillboard.Enabled = true
+
+	task.spawn(function()
+		local sampledAt = os.clock()
+		while state.phase == "Open" and state.countdownRevision == revision do
+			task.wait(CONFIG.COUNTDOWN_UPDATE_INTERVAL_SECONDS)
+			if state.phase ~= "Open" or state.countdownRevision ~= revision then
+				return
+			end
+
+			local now = os.clock()
+			local elapsed = now - sampledAt
+			sampledAt = now
+			local rate = if state.memberCount == state.capacity
+				then CONFIG.COUNTDOWN_FULL_RATE
+				else CONFIG.COUNTDOWN_NORMAL_RATE
+			state.countdownRemainingSeconds = math.max(0, state.countdownRemainingSeconds - elapsed * rate)
+
+			local displayedSeconds = math.ceil(state.countdownRemainingSeconds)
+			if displayedSeconds ~= state.countdownDisplayedSeconds then
+				state.countdownDisplayedSeconds = displayedSeconds
+				state.countdownText.Text = tostring(displayedSeconds)
+			end
+
+			if state.countdownRemainingSeconds <= 0 then
+				state.countdownRemainingSeconds = 0
+				state.countdownDisplayedSeconds = 0
+				state.countdownText.Text = "0"
+				state.countdownRevision += 1
+				state.phase = "Teleporting"
+				updateBillboard(state)
+				publishRoster(state)
+				beginPartyTeleport(state)
+				return
+			end
+		end
+	end)
+end
+
+local function isRootTouchingZone(root: BasePart, zonePart: BasePart): boolean
+	local localPosition = zonePart.CFrame:PointToObjectSpace(root.Position)
+	local halfSize = zonePart.Size * 0.5
+	local tolerance = CONFIG.TOUCH_TOLERANCE_STUDS
+	return math.abs(localPosition.X) <= halfSize.X + tolerance
+		and math.abs(localPosition.Z) <= halfSize.Z + tolerance
+		and localPosition.Y >= -halfSize.Y - tolerance
+		and localPosition.Y <= halfSize.Y + CONFIG.CENTER_HEIGHT_OFFSET_STUDS + tolerance
+end
+
+local function getTouchingPlayer(hit: BasePart): (Player?, BasePart?)
+	local character = hit:FindFirstAncestorOfClass("Model")
+	if character == nil then
+		return nil, nil
+	end
+
+	local player = Players:GetPlayerFromCharacter(character)
+	if player == nil or player.Character ~= character then
+		return nil, nil
+	end
+
+	local root = getLivingRoot(player)
+	return player, root
+end
+
+local function tryEnterZone(state: ZoneState, hit: BasePart)
+	local player, root = getTouchingPlayer(hit)
+	if player == nil or root == nil then
+		return
+	end
+	if zoneByPlayer[player] ~= nil then
+		return
+	end
+
+	local blockedUntil = reentryBlockedUntil[player]
+	if blockedUntil and os.clock() < blockedUntil then
+		return
+	end
+	reentryBlockedUntil[player] = nil
+
+	if not isRootTouchingZone(root, state.zonePart) then
+		return
+	end
+
+	if state.phase == "Available" then
+		state.phase = "Selecting"
+		state.leader = player
+		if addPlayer(state, player) then
+			setSelectionState(player, true, state.index)
+			updateBillboard(state)
+		else
+			resetZone(state, false)
+		end
+		return
+	end
+
+	if state.phase == "Open" and state.memberCount < state.capacity and addPlayer(state, player) then
+		updateBillboard(state)
+		publishRoster(state)
+	end
+end
+
+local function isValidPartySize(partySize: number): boolean
+	return partySize == partySize
+		and partySize ~= math.huge
+		and partySize % 1 == 0
+		and partySize >= CONFIG.MIN_PARTY_SIZE
+		and partySize <= CONFIG.MAX_PARTY_SIZE
+end
+
+local function handleConfirm(player: Player, partySize: number)
+	local state = zoneByPlayer[player]
+	if state == nil or state.phase ~= "Selecting" or state.leader ~= player or not isValidPartySize(partySize) then
+		return
+	end
+
+	state.capacity = partySize
+	state.phase = "Open"
+	setSelectionState(player, false, state.index)
+	updateBillboard(state)
+	publishRoster(state)
+	startCountdown(state)
+end
+
+local function handleCancel(player: Player)
+	local state = zoneByPlayer[player]
+	if state == nil or state.phase ~= "Selecting" or state.leader ~= player then
+		return
+	end
+
+	reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
+	resetZone(state, true)
+end
+
+local function allowRequest(player: Player, requestTimes: { [Player]: number }): boolean
+	local now = os.clock()
+	local previousRequestAt = requestTimes[player]
+	if previousRequestAt and now - previousRequestAt < CONFIG.REQUEST_COOLDOWN_SECONDS then
+		return false
+	end
+	requestTimes[player] = now
+	return true
+end
+
+local function handleQueueRequest(request: PartyQueueRequest, player: Player?)
+	if player == nil or not allowRequest(player, lastQueueRequestAt) then
+		return
+	end
+
+	if request.action == PartyQueueAction.Confirm then
+		handleConfirm(player, request.partySize)
+	elseif request.action == PartyQueueAction.Cancel then
+		handleCancel(player)
+	end
+end
+
+local function isValidUserId(userId: number): boolean
+	return userId == userId and userId ~= math.huge and userId > 0 and userId % 1 == 0
+end
+
+local function handleRosterRequest(request: PartyRosterRequest, player: Player?)
+	if player == nil or not allowRequest(player, lastRosterRequestAt) then
+		return
+	end
+
+	if request.action == PartyRosterAction.Sync then
+		if request.targetUserId ~= 0 then
+			return
+		end
+		local state = zoneByPlayer[player]
+		if state then
+			sendRosterToPlayer(state, player)
+		else
+			sendInactiveRoster(player)
+		end
+		return
+	end
+
+	if request.action ~= PartyRosterAction.Remove or not isValidUserId(request.targetUserId) then
+		local currentState = zoneByPlayer[player]
+		if currentState then
+			sendRosterToPlayer(currentState, player)
+		else
+			sendInactiveRoster(player)
+		end
+		return
+	end
+
+	local state = zoneByPlayer[player]
+	if state == nil or state.phase ~= "Open" or not state.members[player] then
+		if state then
+			sendRosterToPlayer(state, player)
+		else
+			sendInactiveRoster(player)
+		end
+		return
+	end
+
+	local target: Player? = nil
+	for _, member in state.memberOrder do
+		if member.UserId == request.targetUserId then
+			target = member
+			break
+		end
+	end
+	if target == nil or not state.members[target] then
+		sendRosterToPlayer(state, player)
+		return
+	end
+	if state.leader ~= player and target ~= player then
+		sendRosterToPlayer(state, player)
+		return
+	end
+
+	if target == state.leader then
+		if player == state.leader then
+			resetZone(state, true)
+		end
+		return
+	end
+
+	removePlayer(state, target, true)
+end
+
+local function setupPlayer(player: Player)
+	setSelectionState(player, false, 0)
+	player.CharacterAdded:Connect(function(character)
+		task.spawn(function()
+			local root = character:WaitForChild("HumanoidRootPart", CONFIG.CHARACTER_LOAD_TIMEOUT_SECONDS)
+			if root == nil or not root:IsA("BasePart") or player.Character ~= character then
+				return
+			end
+
+			local state = zoneByPlayer[player]
+			if state == nil then
+				return
+			end
+
+			createContainmentProxy(player, character)
+			centerPlayer(state, player)
+			setSelectionState(player, state.phase == "Selecting" and state.leader == player, state.index)
+		end)
+	end)
+end
+
+local function handlePlayerRemoving(player: Player)
+	local state = zoneByPlayer[player]
+	if state then
+		if state.phase == "Teleporting" then
+			state.pendingTeleportMembers[player] = nil
+			state.teleportAttempts[player] = nil
+			state.teleportRetryScheduled[player] = nil
+			if state.members[player] then
+				clearPlayerMembership(player, state)
+				state.memberCount = math.max(0, state.memberCount - 1)
+			end
+			if next(state.pendingTeleportMembers) == nil then
+				finishTeleportIfComplete(state)
+			else
+				updateBillboard(state)
+				publishRoster(state)
+			end
+		elseif state.leader == player then
+			resetZone(state, true)
+		else
+			removePlayer(state, player, false)
+		end
+	end
+
+	reentryBlockedUntil[player] = nil
+	lastQueueRequestAt[player] = nil
+	lastRosterRequestAt[player] = nil
+	destroyContainmentProxy(player)
+end
+
+local function validateConfig()
+	if
+		CONFIG.ZONE_COUNT < 1
+		or CONFIG.MIN_PARTY_SIZE < 1
+		or CONFIG.MAX_PARTY_SIZE < CONFIG.MIN_PARTY_SIZE
+		or CONFIG.COUNTDOWN_DURATION_SECONDS <= 0
+		or CONFIG.COUNTDOWN_DURATION_SECONDS % 1 ~= 0
+		or CONFIG.COUNTDOWN_NORMAL_RATE <= 0
+		or CONFIG.COUNTDOWN_FULL_RATE <= CONFIG.COUNTDOWN_NORMAL_RATE
+		or CONFIG.COUNTDOWN_UPDATE_INTERVAL_SECONDS <= 0
+		or CONFIG.TELEPORT_ATTEMPT_LIMIT < 1
+		or CONFIG.TELEPORT_ATTEMPT_LIMIT % 1 ~= 0
+		or CONFIG.TELEPORT_RETRY_DELAY_SECONDS < 0
+		or CONFIG.TELEPORT_FLOODED_RETRY_DELAY_SECONDS < 0
+		or CONFIG.TELEPORT_ARRIVAL_BUFFER_SECONDS <= 0
+		or CONFIG.TELEPORT_ARRIVAL_BUFFER_SECONDS >= GameConfig.RUN.PLAYER_READY_TIMEOUT_SECONDS
+		or CONFIG.TELEPORT_DATA_KIND == ""
+		or CONFIG.TELEPORT_DATA_VERSION < 1
+		or CONFIG.TELEPORT_DATA_VERSION % 1 ~= 0
+		or CONFIG.TOUCH_TOLERANCE_STUDS < 0
+		or CONFIG.CENTER_HEIGHT_OFFSET_STUDS <= 0
+		or CONFIG.EXIT_OFFSET_STUDS <= 0
+		or CONFIG.CONTAINMENT_PROXY_SIZE.X <= 0
+		or CONFIG.CONTAINMENT_PROXY_SIZE.Y <= 0
+		or CONFIG.CONTAINMENT_PROXY_SIZE.Z <= 0
+		or CONFIG.BARRIER_PART_COUNT < 1
+		or CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS < 0
+		or CONFIG.REQUEST_COOLDOWN_SECONDS < 0
+		or CONFIG.CHARACTER_LOAD_TIMEOUT_SECONDS <= 0
+	then
+		error("[PartyQueueSystem] Lobby queue configuration is invalid", 2)
+	end
+end
+
+local function registerCollisionGroup(name: string)
+	if not PhysicsService:IsCollisionGroupRegistered(name) then
+		PhysicsService:RegisterCollisionGroup(name)
+	end
+end
+
+local function configureCollisionGroups()
+	registerCollisionGroup(CONFIG.WALL_COLLISION_GROUP_NAME)
+	registerCollisionGroup(CONFIG.PROXY_COLLISION_GROUP_NAME)
+
+	for _, collisionGroup in PhysicsService:GetRegisteredCollisionGroups() do
+		PhysicsService:CollisionGroupSetCollidable(CONFIG.WALL_COLLISION_GROUP_NAME, collisionGroup.name, false)
+		PhysicsService:CollisionGroupSetCollidable(CONFIG.PROXY_COLLISION_GROUP_NAME, collisionGroup.name, false)
+	end
+	PhysicsService:CollisionGroupSetCollidable(
+		CONFIG.WALL_COLLISION_GROUP_NAME,
+		CONFIG.PROXY_COLLISION_GROUP_NAME,
+		true
+	)
+end
+
+local function configureAuthoredBarriers(container: Instance)
+	local barriersInstance = container:FindFirstChild(CONFIG.BARRIERS_MODEL_NAME)
+	if barriersInstance == nil or not barriersInstance:IsA("Model") then
+		fail(`{container:GetFullName()}.{CONFIG.BARRIERS_MODEL_NAME} must be a Model`)
+	end
+	local barriers = barriersInstance :: Model
+
+	local barrierParts: { BasePart } = {}
+	for _, descendant in barriers:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			table.insert(barrierParts, descendant)
+		end
+	end
+
+	if #barrierParts ~= CONFIG.BARRIER_PART_COUNT then
+		fail(
+			`{barriers:GetFullName()} must contain exactly {CONFIG.BARRIER_PART_COUNT} BaseParts; found {#barrierParts}`
+		)
+	end
+
+	for _, barrierPart in barrierParts do
+		barrierPart.CanCollide = true
+		barrierPart.CollisionGroup = CONFIG.WALL_COLLISION_GROUP_NAME
+	end
+end
+
+local function resolveZones()
+	local gameMap = Workspace:FindFirstChild(CONFIG.MAP_NAME)
+	if gameMap == nil then
+		fail(`Workspace.{CONFIG.MAP_NAME} must exist`)
+	end
+
+	local zonesFolder = gameMap:FindFirstChild(CONFIG.ZONES_FOLDER_NAME)
+	if zonesFolder == nil then
+		fail(`{gameMap:GetFullName()}.{CONFIG.ZONES_FOLDER_NAME} must exist`)
+	end
+
+	for index = 1, CONFIG.ZONE_COUNT do
+		local zoneName = `{CONFIG.ZONE_NAME_PREFIX}{index}`
+		local container = zonesFolder:FindFirstChild(zoneName)
+		if container == nil then
+			fail(`{zonesFolder:GetFullName()}.{zoneName} must exist`)
+		end
+
+		local zonePart = resolveZonePart(container)
+		if not zonePart.CanTouch then
+			fail(`{zonePart:GetFullName()} must have CanTouch enabled`)
+		end
+		configureAuthoredBarriers(container)
+		local countdownBillboard, countdownText = resolveCountdown(container)
+
+		local state: ZoneState = {
+			index = index,
+			phase = "Available",
+			container = container,
+			zonePart = zonePart,
+			partyText = resolvePartyText(container),
+			countdownBillboard = countdownBillboard,
+			countdownText = countdownText,
+			countdownRemainingSeconds = 0,
+			countdownDisplayedSeconds = 0,
+			countdownRevision = 0,
+			leader = nil,
+			capacity = 0,
+			memberCount = 0,
+			members = {},
+			memberOrder = {},
+			pendingTeleportMembers = {},
+			teleportAttempts = {},
+			teleportRetryScheduled = {},
+			teleportRevision = 0,
+			teleportRetryDeadline = 0,
+			teleportCleanupDeadline = 0,
+			reservedServerAccessCode = nil,
+		}
+		table.insert(zones, state)
+		state.countdownBillboard.Enabled = false
+		state.countdownText.Text = ""
+		updateBillboard(state)
+		zonePart.Touched:Connect(function(hit)
+			tryEnterZone(state, hit)
+		end)
+	end
+end
+
+function PartyQueueSystem.Init()
+	validateConfig()
+	configureCollisionGroups()
+	resolveZones()
+
+	for _, player in Players:GetPlayers() do
+		setupPlayer(player)
+	end
+	Players.PlayerAdded:Connect(setupPlayer)
+	Players.PlayerRemoving:Connect(handlePlayerRemoving)
+	TeleportService.TeleportInitFailed:Connect(handleTeleportInitFailed)
+	Packets.PartyQueueRequest.listen(handleQueueRequest)
+	Packets.PartyRosterRequest.listen(handleRosterRequest)
+end
+
+return PartyQueueSystem

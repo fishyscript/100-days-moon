@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local ItemModelFactory = require(script.Parent.Parent.Modules.ItemModelFactory)
 local RunState = require(script.Parent.RunState)
 
 type LoadoutItemType = string
@@ -13,6 +14,7 @@ type LoadoutRequest = {
 }
 
 type PlayerLoadout = {
+	slotItemTypes: { [number]: LoadoutItemType? },
 	tools: { [number]: Tool? },
 	toolConnections: { [number]: RBXScriptConnection? },
 	equippedSlot: number?,
@@ -30,6 +32,7 @@ local EMPTY_ITEM_TYPE = ""
 local MANAGED_ATTRIBUTE = "RunLoadoutManaged"
 local ITEM_TYPE_ATTRIBUTE = "ItemType"
 local HOTBAR_SLOT_ATTRIBUTE = "HotbarSlot"
+local GROUND_TOOL_DEFINITIONS: { [string]: any } = GameConfig.GROUND_TOOLS :: any
 
 local playerLoadouts: { [Player]: PlayerLoadout } = {}
 
@@ -37,13 +40,37 @@ local LoadoutSystem = {
 	Priority = 20,
 }
 
-local function getSlotItemType(slot: number): LoadoutItemType?
+local function getHotbarSlotAttributeName(slot: number): string
+	return `HotbarSlot{slot}ItemType`
+end
+
+local function getStartingSlotItemType(slot: number): LoadoutItemType?
 	if slot == GameConfig.LOADOUT.PICKAXE_SLOT then
 		return "Pickaxe"
 	elseif slot == GameConfig.LOADOUT.SACK_SLOT then
 		return "Sack"
 	end
 	return nil
+end
+
+local function getSlotItemType(loadout: PlayerLoadout, slot: number): LoadoutItemType?
+	return loadout.slotItemTypes[slot]
+end
+
+local function syncSlotAttributes(player: Player, loadout: PlayerLoadout)
+	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
+		player:SetAttribute(getHotbarSlotAttributeName(slot), getSlotItemType(loadout, slot) or EMPTY_ITEM_TYPE)
+	end
+end
+
+local function resetSlotItemTypes(loadout: PlayerLoadout)
+	table.clear(loadout.slotItemTypes)
+	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
+		local itemType = getStartingSlotItemType(slot)
+		if itemType ~= nil then
+			loadout.slotItemTypes[slot] = itemType
+		end
+	end
 end
 
 local function isValidSlot(slot: number): boolean
@@ -65,6 +92,28 @@ local function canOwnRunLoadout(player: Player): boolean
 	return runState == "Waiting" or (runState == "Active" and RunState.IsParticipant(player))
 end
 
+local function canReceivePickup(player: Player): boolean
+	return RunState.CanPlayerAct(player)
+		or (
+			player.Parent == Players
+			and RunState.IsPlayerAliveInRun(player)
+			and player:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true
+		)
+end
+
+local function findAvailablePickupSlot(loadout: PlayerLoadout, itemType: string): number?
+	local emptySlot: number? = nil
+	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
+		local slotItemType = getSlotItemType(loadout, slot)
+		if slotItemType == itemType then
+			return nil
+		elseif slotItemType == nil and emptySlot == nil then
+			emptySlot = slot
+		end
+	end
+	return emptySlot
+end
+
 local function setEquippedSlot(player: Player, loadout: PlayerLoadout, slot: number?)
 	loadout.equippedSlot = slot
 
@@ -74,7 +123,7 @@ local function setEquippedSlot(player: Player, loadout: PlayerLoadout, slot: num
 		return
 	end
 
-	local itemType = getSlotItemType(slot)
+	local itemType = getSlotItemType(loadout, slot)
 	if itemType == nil then
 		player:SetAttribute("EquippedSlot", NO_EQUIPPED_SLOT)
 		player:SetAttribute("EquippedItemType", EMPTY_ITEM_TYPE)
@@ -129,24 +178,11 @@ local function destroyLoadoutTools(player: Player, loadout: PlayerLoadout)
 	destroyManagedToolsIn(player.Character)
 end
 
-local function createPlaceholderTool(slot: number, itemType: LoadoutItemType): Tool
-	local tool = Instance.new("Tool")
-	tool.Name = itemType
-	tool.CanBeDropped = false
-	tool.ManualActivationOnly = true
-	tool.RequiresHandle = true
+local function createLoadoutTool(slot: number, itemType: LoadoutItemType): Tool
+	local tool = ItemModelFactory.CreateTool(itemType)
 	tool:SetAttribute(MANAGED_ATTRIBUTE, true)
 	tool:SetAttribute(ITEM_TYPE_ATTRIBUTE, itemType)
 	tool:SetAttribute(HOTBAR_SLOT_ATTRIBUTE, slot)
-
-	local handle = Instance.new("Part")
-	handle.Name = "Handle"
-	handle.CanCollide = false
-	handle.CanQuery = false
-	handle.CanTouch = false
-	handle.Massless = true
-	handle.Parent = tool
-
 	return tool
 end
 
@@ -169,7 +205,7 @@ local function trackTool(player: Player, loadout: PlayerLoadout, slot: number, t
 	end)
 end
 
-local function removeUnexpectedTools(container: Instance?)
+local function removeUnexpectedTools(loadout: PlayerLoadout, container: Instance?)
 	if container == nil then
 		return
 	end
@@ -181,7 +217,7 @@ local function removeUnexpectedTools(container: Instance?)
 
 		local slot = child:GetAttribute(HOTBAR_SLOT_ATTRIBUTE)
 		local itemType = child:GetAttribute(ITEM_TYPE_ATTRIBUTE)
-		local expectedItemType = if type(slot) == "number" then getSlotItemType(slot) else nil
+		local expectedItemType = if type(slot) == "number" then getSlotItemType(loadout, slot) else nil
 		if expectedItemType == nil or itemType ~= expectedItemType then
 			child:Destroy()
 		end
@@ -225,7 +261,7 @@ local function reconcileSlot(
 	tool = findSlotTool(player.Character, slot, itemType, tool)
 
 	if tool == nil then
-		local createdTool = createPlaceholderTool(slot, itemType)
+		local createdTool = createLoadoutTool(slot, itemType)
 		createdTool.Parent = backpack
 		tool = createdTool
 	end
@@ -246,11 +282,11 @@ local function reconcileLoadout(player: Player, loadout: PlayerLoadout): boolean
 		return false
 	end
 
-	removeUnexpectedTools(backpack)
-	removeUnexpectedTools(player.Character)
+	removeUnexpectedTools(loadout, backpack)
+	removeUnexpectedTools(loadout, player.Character)
 
 	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
-		local itemType = getSlotItemType(slot)
+		local itemType = getSlotItemType(loadout, slot)
 		if itemType ~= nil then
 			reconcileSlot(player, loadout, backpack, slot, itemType)
 		end
@@ -260,7 +296,7 @@ local function reconcileLoadout(player: Player, loadout: PlayerLoadout): boolean
 end
 
 local function equipTrackedSlot(player: Player, loadout: PlayerLoadout, slot: number): boolean
-	local itemType = getSlotItemType(slot)
+	local itemType = getSlotItemType(loadout, slot)
 	local tool = loadout.tools[slot]
 	local character = player.Character
 	if itemType == nil or tool == nil or character == nil then
@@ -369,6 +405,7 @@ local function setupPlayer(player: Player)
 	end
 
 	local loadout: PlayerLoadout = {
+		slotItemTypes = {},
 		tools = {},
 		toolConnections = {},
 		equippedSlot = nil,
@@ -379,7 +416,9 @@ local function setupPlayer(player: Player)
 		characterChildConnection = nil,
 		deathConnection = nil,
 	}
+	resetSlotItemTypes(loadout)
 	playerLoadouts[player] = loadout
+	syncSlotAttributes(player, loadout)
 	setEquippedSlot(player, loadout, nil)
 
 	loadout.characterAddedConnection = player.CharacterAdded:Connect(function(character)
@@ -433,18 +472,18 @@ local function cleanupPlayer(player: Player)
 	playerLoadouts[player] = nil
 end
 
-function LoadoutSystem.GetEquippedItemType(player: Player): string?
+function LoadoutSystem.GetEquippedItem(player: Player): (string?, Tool?)
 	local loadout = playerLoadouts[player]
 	if loadout == nil or not RunState.CanPlayerAct(player) then
-		return nil
+		return nil, nil
 	end
 
 	local slot = loadout.equippedSlot
 	if slot == nil then
-		return nil
+		return nil, nil
 	end
 
-	local itemType = getSlotItemType(slot)
+	local itemType = getSlotItemType(loadout, slot)
 	local tool = loadout.tools[slot]
 	if
 		itemType == nil
@@ -453,9 +492,14 @@ function LoadoutSystem.GetEquippedItemType(player: Player): string?
 		or tool.Parent ~= player.Character
 	then
 		setEquippedSlot(player, loadout, nil)
-		return nil
+		return nil, nil
 	end
 
+	return itemType, tool
+end
+
+function LoadoutSystem.GetEquippedItemType(player: Player): string?
+	local itemType = LoadoutSystem.GetEquippedItem(player)
 	return itemType
 end
 
@@ -465,8 +509,11 @@ function LoadoutSystem.EquipSlot(player: Player, slot: number): boolean
 	end
 
 	local loadout = playerLoadouts[player]
-	local itemType = getSlotItemType(slot)
-	if loadout == nil or itemType == nil then
+	if loadout == nil then
+		return false
+	end
+	local itemType = getSlotItemType(loadout, slot)
+	if itemType == nil then
 		return false
 	end
 
@@ -486,6 +533,37 @@ function LoadoutSystem.EquipSlot(player: Player, slot: number): boolean
 	end
 
 	return equipTrackedSlot(player, loadout, slot)
+end
+
+function LoadoutSystem.TryAddItem(player: Player, itemType: string): boolean
+	if GROUND_TOOL_DEFINITIONS[itemType] == nil or not canReceivePickup(player) then
+		return false
+	end
+
+	local loadout = playerLoadouts[player]
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if loadout == nil or backpack == nil then
+		return false
+	end
+
+	local emptySlot = findAvailablePickupSlot(loadout, itemType)
+	if emptySlot == nil then
+		return false
+	end
+
+	loadout.slotItemTypes[emptySlot] = itemType
+	player:SetAttribute(getHotbarSlotAttributeName(emptySlot), itemType)
+	reconcileSlot(player, loadout, backpack, emptySlot, itemType)
+	return true
+end
+
+function LoadoutSystem.CanAddItem(player: Player, itemType: string): boolean
+	if GROUND_TOOL_DEFINITIONS[itemType] == nil or not canReceivePickup(player) then
+		return false
+	end
+	local loadout = playerLoadouts[player]
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	return loadout ~= nil and backpack ~= nil and findAvailablePickupSlot(loadout, itemType) ~= nil
 end
 
 function LoadoutSystem.Init()
@@ -509,6 +587,8 @@ function LoadoutSystem.Init()
 			for player, loadout in playerLoadouts do
 				setEquippedSlot(player, loadout, nil)
 				destroyLoadoutTools(player, loadout)
+				resetSlotItemTypes(loadout)
+				syncSlotAttributes(player, loadout)
 			end
 		end
 	end)

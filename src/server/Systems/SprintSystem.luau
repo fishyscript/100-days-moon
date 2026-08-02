@@ -21,6 +21,7 @@ type PlayerSprintState = {
 	characterChildConnection: RBXScriptConnection?,
 	hungerChangedConnection: RBXScriptConnection?,
 	aliveChangedConnection: RBXScriptConnection?,
+	craftingChangedConnection: RBXScriptConnection?,
 	humanoidDiedConnection: RBXScriptConnection?,
 	walkSpeedConnection: RBXScriptConnection?,
 }
@@ -169,6 +170,7 @@ local function setupPlayer(player: Player)
 		characterChildConnection = nil,
 		hungerChangedConnection = nil,
 		aliveChangedConnection = nil,
+		craftingChangedConnection = nil,
 		humanoidDiedConnection = nil,
 		walkSpeedConnection = nil,
 	}
@@ -199,6 +201,17 @@ local function setupPlayer(player: Player)
 		end
 		applySprintState(player, state)
 	end)
+	state.craftingChangedConnection = player
+		:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME)
+		:Connect(function()
+			if statesByPlayer[player] ~= state then
+				return
+			end
+			if player:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true then
+				state.intent = false
+			end
+			applySprintState(player, state)
+		end)
 
 	local character = player.Character
 	if character ~= nil then
@@ -223,6 +236,9 @@ local function cleanupPlayer(player: Player)
 	end
 	if state.aliveChangedConnection ~= nil then
 		state.aliveChangedConnection:Disconnect()
+	end
+	if state.craftingChangedConnection ~= nil then
+		state.craftingChangedConnection:Disconnect()
 	end
 	disconnectHumanoid(state)
 	statesByPlayer[player] = nil

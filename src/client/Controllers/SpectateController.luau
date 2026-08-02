@@ -1,6 +1,7 @@
 --!strict
 
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 
 local localPlayer = Players.LocalPlayer
 
@@ -126,6 +127,9 @@ function SpectateController.Init()
 
 	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(updateMode)
 	localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(updateMode)
+	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+		task.defer(updateMode)
+	end)
 	Players.PlayerAdded:Connect(watchPlayer)
 	Players.PlayerRemoving:Connect(function()
 		if localPlayer:GetAttribute("IsAlive") ~= true then

@@ -1,0 +1,22 @@
+{
+  "ClassName": "ColorCorrectionEffect",
+  "Properties": {
+    "Brightness": 0,
+    "Contrast": 0,
+    "Enabled": false,
+    "Saturation": 0,
+    "TintColor": [
+      1,
+      1,
+      1
+    ],
+    "Attributes": {
+      "TemporaryRaidAsset": {
+        "Bool": true
+      },
+      "ReplacementGuide": {
+        "String": "docs/RAID_TEMPORARY_ASSETS.md"
+      }
+    }
+  }
+}

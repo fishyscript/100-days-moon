@@ -26,8 +26,6 @@ local STROKE_NAME = "MissionControlStroke"
 local TEXT_CONSTRAINT_NAME = "MissionControlTextConstraint"
 local LAYOUT_NAME = "MissionControlLayout"
 local MIN_TOUCH_TARGET_SIZE = 44
-local DESKTOP_TELEMETRY_SIZE_SCALE = 1.5693245
-local DESKTOP_TELEMETRY_TOP_SCALE = 1.391645
 local DESKTOP_HOTBAR_SIZE_SCALE = 1.5277274
 local TABLET_COMPONENT_SCALE = 1.05
 
@@ -282,45 +280,6 @@ function VisualSystem.FlashDamage(damageFlash: CanvasGroup): ()
 	end)
 end
 
-function VisualSystem.UpdateGeneratorState(shieldPanel: GuiObject, active: boolean, fuelRatio: number): ()
-	shieldPanel:SetAttribute("MissionControlGeneratorActive", active)
-	local safeFuelRatio = if fuelRatio == fuelRatio then math.clamp(fuelRatio, 0, 1) else 0
-	local targetColor = if not active then RED elseif safeFuelRatio <= 0.25 then AMBER else BLUE
-
-	local panelStroke = findDirectStroke(shieldPanel)
-	if panelStroke then
-		playTween(panelStroke, "GeneratorState", STATE_TWEEN_INFO, {
-			Color = targetColor,
-			Transparency = if active then 0.42 else 0.18,
-		})
-	end
-
-	local levelLabel = findDirectTextLabel(shieldPanel, "LevelLabel")
-	if levelLabel then
-		playTween(levelLabel, "GeneratorState", STATE_TWEEN_INFO, {
-			TextColor3 = if active then WHITE else AMBER,
-		})
-	end
-
-	local fuelBar = findDirectFrame(shieldPanel, "FuelBar")
-	if not fuelBar then
-		return
-	end
-
-	local barStroke = findDirectStroke(fuelBar)
-	if barStroke then
-		playTween(barStroke, "GeneratorState", STATE_TWEEN_INFO, {
-			Color = targetColor,
-			Transparency = if active then 0.5 else 0.22,
-		})
-	end
-
-	local fill = findDirectFrame(fuelBar, "Fill")
-	if fill then
-		VisualSystem.UpdateProgress(fill, safeFuelRatio, targetColor)
-	end
-end
-
 function VisualSystem.SetHotbarSlotState(button: GuiButton, occupied: boolean, selected: boolean): ()
 	local isSelected = occupied and selected
 	button:SetAttribute("Occupied", occupied)
@@ -427,11 +386,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	local tier = getLayoutTier(viewportSize, touchEnabled)
 	gameHUD:SetAttribute("MissionControlLayout", tier)
 
-	local dayHeight = 38
-	local telemetryTop = 12
-	local telemetryGap = 4
-	local shieldWidth = 240
-	local shieldHeight = 60
 	local slotSize = 58
 	local slotSpacing = 6
 	local hotbarBottom = 24
@@ -444,6 +398,7 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	local sackPromptHeight = 54
 	local sackPromptLeft = 32
 	local sackPromptTextSize = 18
+	local sackPromptGap = 8
 	local hungerWarningWidth = 430
 	local hungerWarningHeight = 56
 	local hungerWarningTextSize = 22
@@ -453,10 +408,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 
 	if tier == "CompactTouch" then
 		referenceSize = Vector2.new(667, 375)
-		dayHeight = 32
-		telemetryTop = 6
-		shieldWidth = 200
-		shieldHeight = 50
 		slotSize = 52
 		slotSpacing = 4
 		hotbarBottom = 8
@@ -475,10 +426,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		resultTextSize = 26
 	elseif tier == "PhoneTouch" then
 		referenceSize = Vector2.new(844, 390)
-		dayHeight = 36
-		telemetryTop = 8
-		shieldWidth = 220
-		shieldHeight = 56
 		slotSize = 56
 		slotSpacing = 4
 		hotbarBottom = 12
@@ -497,10 +444,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		resultTextSize = 30
 	elseif tier == "TabletTouch" then
 		referenceSize = Vector2.new(1024, 768)
-		dayHeight = 40
-		telemetryTop = 12
-		shieldWidth = 248
-		shieldHeight = 64
 		slotSize = 64
 		slotSpacing = 6
 		hotbarBottom = 20
@@ -523,22 +466,18 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	local spectateWidth = slotSize * 5 + slotSpacing * 4
 
 	local touchComponentScale = if tier == "TabletTouch" then TABLET_COMPONENT_SCALE else 1
-	local telemetrySizeScale = if tier == "Desktop" then DESKTOP_TELEMETRY_SIZE_SCALE else touchComponentScale
-	local telemetryTopScale = if tier == "Desktop" then DESKTOP_TELEMETRY_TOP_SCALE else touchComponentScale
 	local hotbarSizeScale = if tier == "Desktop" then DESKTOP_HOTBAR_SIZE_SCALE else touchComponentScale
-
-	dayHeight *= telemetrySizeScale
-	shieldWidth *= telemetrySizeScale
-	shieldHeight *= telemetrySizeScale
-	telemetryTop *= telemetryTopScale
-	telemetryGap *= telemetrySizeScale
 
 	slotSize *= hotbarSizeScale
 	slotSpacing *= hotbarSizeScale
 
 	local safeViewport = Vector2.new(math.max(viewportSize.X, 1), math.max(viewportSize.Y, 1))
 	local topLeftInset, bottomRightInset = GuiService:GetGuiInset()
-	local canvasSize = safeViewport - topLeftInset - bottomRightInset
+	local fallbackCanvasSize = safeViewport - topLeftInset - bottomRightInset
+	local absoluteCanvasSize = gameHUD.AbsoluteSize
+	local canvasSize = if absoluteCanvasSize.X > 0 and absoluteCanvasSize.Y > 0
+		then absoluteCanvasSize
+		else fallbackCanvasSize
 	local safeCanvas = Vector2.new(math.max(canvasSize.X, 1), math.max(canvasSize.Y, 1))
 	local fitScale = math.min(safeViewport.X / referenceSize.X, safeViewport.Y / referenceSize.Y)
 	if touchEnabled then
@@ -562,8 +501,9 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	for _, promptName in { "SackStorePrompt", "EatPrompt" } do
 		local prompt = findDirectTextLabel(gameHUD, promptName)
 		if prompt then
+			local verticalOffset = if promptName == "EatPrompt" then screenY(sackPromptHeight + sackPromptGap) else 0
 			prompt.AnchorPoint = Vector2.new(0, 0.5)
-			prompt.Position = UDim2.fromScale(screenX(sackPromptLeft), 0.5)
+			prompt.Position = UDim2.fromScale(screenX(sackPromptLeft), 0.5 + verticalOffset)
 			prompt.Size = screenSize(sackPromptWidth, sackPromptHeight)
 			prompt.TextSize = textSize(sackPromptTextSize, 14)
 		end
@@ -577,45 +517,13 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		hungerWarning.TextSize = textSize(hungerWarningTextSize, 14)
 	end
 
-	local hudParent = gameHUD.Parent
-	local moonHUD = if hudParent then hudParent:FindFirstChild("MoonHUD") else nil
-	local moonHUDOwnsShieldLayout = moonHUD ~= nil and moonHUD:IsA("ScreenGui") and moonHUD.Enabled
-	local shieldPanel = findDirectFrame(gameHUD, "ShieldPanel")
-	if shieldPanel and not moonHUDOwnsShieldLayout then
-		shieldPanel.AnchorPoint = Vector2.new(0.5, 0)
-		shieldPanel.Position = UDim2.fromScale(0.5, screenY(telemetryTop + dayHeight + telemetryGap))
-		shieldPanel.Size = screenSize(shieldWidth, shieldHeight)
-
-		local levelLabel = findDirectTextLabel(shieldPanel, "LevelLabel")
-		if levelLabel then
-			local horizontalPadding = 12 * telemetrySizeScale
-			local topPadding = 4 * telemetrySizeScale
-			local labelHeight = (if tier == "CompactTouch" then 17 else 20) * telemetrySizeScale
-			levelLabel.Position = UDim2.fromScale(horizontalPadding / shieldWidth, topPadding / shieldHeight)
-			levelLabel.Size =
-				UDim2.fromScale((shieldWidth - horizontalPadding * 2) / shieldWidth, labelHeight / shieldHeight)
-			levelLabel.TextSize = textSize(if tier == "CompactTouch" then 11 else 13, 11)
-		end
-
-		local fuelBar = findDirectFrame(shieldPanel, "FuelBar")
-		if fuelBar then
-			local horizontalPadding = 12 * telemetrySizeScale
-			local bottomPadding = 9 * telemetrySizeScale
-			local barHeight = (if tier == "CompactTouch" then 12 else 14) * telemetrySizeScale
-			fuelBar.Position = UDim2.fromScale(
-				horizontalPadding / shieldWidth,
-				(shieldHeight - barHeight - bottomPadding) / shieldHeight
-			)
-			fuelBar.Size =
-				UDim2.fromScale((shieldWidth - horizontalPadding * 2) / shieldWidth, barHeight / shieldHeight)
-		end
-	end
-
 	local hotbar = findDirectFrame(gameHUD, "Hotbar")
 	local hotbarWidth = slotSize * 5 + slotSpacing * 4
 	if hotbar then
 		hotbar.AnchorPoint = Vector2.new(0.5, 1)
-		hotbar.Position = UDim2.fromScale(0.5, 1 - screenY(hotbarBottom))
+		if hotbar:GetAttribute("HelmetVisorOwnsPosition") ~= true then
+			hotbar.Position = UDim2.fromScale(0.5, 1 - screenY(hotbarBottom))
+		end
 		hotbar.Size = screenSize(hotbarWidth, slotSize)
 
 		local layout = findDirectListLayout(hotbar)
@@ -663,7 +571,7 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 
 	local dragControls = findDirectFrame(gameHUD, "DragControls")
 	if dragControls then
-		local controlsHeight = actionHeight * 2 + actionGap
+		local controlsHeight = actionHeight * 3 + actionGap * 2
 		dragControls.AnchorPoint = Vector2.new(1, 1)
 		dragControls.Position = UDim2.fromScale(1 - screenX(actionRight), 1 - screenY(actionBottom))
 		dragControls.Size = screenSize(actionWidth, controlsHeight)
@@ -679,7 +587,7 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 
 		local eatButton = findDirectGuiButton(dragControls, "EatButton")
 		if eatButton then
-			eatButton.Position = UDim2.fromScale(0, 0)
+			eatButton.Position = UDim2.fromScale(0, (actionHeight + actionGap) / controlsHeight)
 			eatButton.Size = UDim2.fromScale(1, actionHeight / controlsHeight)
 			if eatButton:IsA("TextButton") then
 				eatButton.TextSize = textSize(13, 11)
@@ -688,7 +596,7 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 
 		local dropButton = findDirectGuiButton(dragControls, "DropButton")
 		if dropButton then
-			dropButton.Position = UDim2.fromScale(0, (actionHeight + actionGap) / controlsHeight)
+			dropButton.Position = UDim2.fromScale(0, (actionHeight * 2 + actionGap * 2) / controlsHeight)
 			dropButton.Size = UDim2.fromScale(1, actionHeight / controlsHeight)
 			if dropButton:IsA("TextButton") then
 				dropButton.TextSize = textSize(13, 11)
@@ -697,10 +605,21 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 
 		local dropLastButton = findDirectGuiButton(dragControls, "DropLastButton")
 		if dropLastButton then
-			dropLastButton.Position = UDim2.fromScale(0, (actionHeight + actionGap) / controlsHeight)
+			dropLastButton.Position = UDim2.fromScale(0, 0)
 			dropLastButton.Size = UDim2.fromScale(1, actionHeight / controlsHeight)
 			if dropLastButton:IsA("TextButton") then
 				dropLastButton.TextSize = textSize(13, 11)
+			end
+		end
+
+		for _, actionButtonName in { "MineButton", "SwingButton", GameConfig.RANGED_WEAPONS.MOBILE_BUTTON_NAME } do
+			local actionButton = findDirectGuiButton(dragControls, actionButtonName)
+			if actionButton then
+				actionButton.Position = UDim2.fromScale(0, 0)
+				actionButton.Size = UDim2.fromScale(1, actionHeight / controlsHeight)
+				if actionButton:IsA("TextButton") then
+					actionButton.TextSize = textSize(13, 11)
+				end
 			end
 		end
 	end
@@ -805,6 +724,12 @@ function VisualSystem.ApplyGameHUD(gameHUD: ScreenGui): ()
 		if dropLastButton then
 			bindPressFeedback(dropLastButton)
 		end
+		for _, actionButtonName in { "MineButton", "SwingButton", GameConfig.RANGED_WEAPONS.MOBILE_BUTTON_NAME } do
+			local actionButton = findDirectGuiButton(dragControls, actionButtonName)
+			if actionButton then
+				bindPressFeedback(actionButton)
+			end
+		end
 	end
 
 	local sprintButton = findDirectGuiButton(gameHUD, "SprintButton")
@@ -823,6 +748,10 @@ function VisualSystem.ApplyGameHUD(gameHUD: ScreenGui): ()
 			bindPressFeedback(nextButton)
 		end
 	end
+end
+
+function VisualSystem.BindPressFeedback(button: GuiButton): ()
+	bindPressFeedback(button)
 end
 
 return VisualSystem

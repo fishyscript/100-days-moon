@@ -1,0 +1,516 @@
+--!strict
+
+local Players = game:GetService("Players")
+local PhysicsService = game:GetService("PhysicsService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local Workspace = game:GetService("Workspace")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
+local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local CraftingSystem = require(script.Parent.CraftingSystem)
+local RunState = require(script.Parent.RunState)
+local WorldItemSystem = require(script.Parent.WorldItemSystem)
+
+type GrindableDefinition = {
+	materialId: string,
+	yieldCount: number,
+}
+
+type ResourceDefinition = {
+	pickupItemTypes: {
+		Fragment: string,
+		Chunk: string,
+	},
+}
+
+type YieldByForm = {
+	Fragment: number,
+	Chunk: number,
+}
+
+type ProcessState = {
+	item: BasePart,
+	player: Player,
+	definition: GrindableDefinition,
+	originalAnchored: boolean,
+	originalCollisionGroups: { [BasePart]: string },
+}
+
+local CONFIG = GameConfig.CRAFTING.GRINDER
+local GRINDABLE_ITEMS: { [string]: GrindableDefinition } = CONFIG.ITEMS :: any
+local RESOURCE_ORDER: { string } = GameConfig.MINING.RESOURCE_ORDER :: any
+local RESOURCE_DEFINITIONS: { [string]: ResourceDefinition } = GameConfig.MINING.RESOURCES :: any
+local YIELD_BY_FORM: YieldByForm = CONFIG.YIELD_BY_FORM :: any
+local DragReason = Network.DragReason
+-- RescueSystem assigns every character part to this group before GrinderSystem initializes.
+local PLAYER_COLLISION_GROUP = "RunPlayers"
+local PROCESSING_ITEM_COLLISION_GROUP = "GrinderItems"
+
+local GrinderSystem = {
+	Priority = 48,
+}
+
+local grinder: Model
+local visualHitbox: BasePart
+local collisionContainer: Instance
+local collisionParts: { BasePart } = {}
+local restPivot: CFrame
+local grinderSoundTemplate: Sound
+local activeGrinderSound: Sound? = nil
+local activeProcess: ProcessState? = nil
+local processQueue: { ProcessState } = {}
+local processQueueHead = 1
+local claimedItems: { [BasePart]: boolean } = {}
+local scanSeenItems: { [BasePart]: boolean } = {}
+local visualOverlapParams = OverlapParams.new()
+visualOverlapParams.FilterType = Enum.RaycastFilterType.Include
+visualOverlapParams.RespectCanCollide = false
+local collisionOverlapParams = OverlapParams.new()
+collisionOverlapParams.FilterType = Enum.RaycastFilterType.Include
+collisionOverlapParams.RespectCanCollide = false
+local worldItemOverlapParams = OverlapParams.new()
+worldItemOverlapParams.FilterType = Enum.RaycastFilterType.Include
+worldItemOverlapParams.RespectCanCollide = false
+
+local startNextProcess: () -> ()
+
+local function isPositiveInteger(value: number): boolean
+	return value == value and value < math.huge and value > 0 and value % 1 == 0
+end
+
+local function validateConfig()
+	if
+		CONFIG.MODEL_NAME == ""
+		or CONFIG.VISUAL_HITBOX_NAME == ""
+		or CONFIG.COLLISION_CONTAINER_NAME == ""
+		or CONFIG.SOUND_NAME == ""
+		or CONFIG.INTAKE_SCAN_INTERVAL_SECONDS <= 0
+		or CONFIG.PROCESS_SECONDS <= 0
+		or CONFIG.SHAKE_AMPLITUDE_STUDS <= 0
+		or CONFIG.SHAKE_FREQUENCY_HZ <= 0
+		or CONFIG.ACTIVE_TRANSPARENCY < 0
+		or CONFIG.ACTIVE_TRANSPARENCY >= 1
+	then
+		error("[GrinderSystem] Grinder configuration is invalid", 2)
+	end
+	if
+		type(YIELD_BY_FORM.Fragment) ~= "number"
+		or not isPositiveInteger(YIELD_BY_FORM.Fragment)
+		or type(YIELD_BY_FORM.Chunk) ~= "number"
+		or not isPositiveInteger(YIELD_BY_FORM.Chunk)
+	then
+		error("[GrinderSystem] Grinder pickup-form yields are invalid", 2)
+	end
+
+	for itemType, definition in GRINDABLE_ITEMS do
+		if
+			type(itemType) ~= "string"
+			or itemType == ""
+			or type(definition) ~= "table"
+			or type(definition.materialId) ~= "string"
+			or CraftingCatalog.GetMaterial(definition.materialId) == nil
+			or type(definition.yieldCount) ~= "number"
+			or not isPositiveInteger(definition.yieldCount)
+		then
+			error(`[GrinderSystem] Invalid grindable definition for {tostring(itemType)}`, 2)
+		end
+	end
+
+	local expectedItemTypes: { [string]: boolean } = {}
+	local function validateResourcePickup(itemType: string, materialId: string, expectedYield: number)
+		if expectedItemTypes[itemType] then
+			error(`[GrinderSystem] Duplicate configured resource pickup {itemType}`, 2)
+		end
+		expectedItemTypes[itemType] = true
+		local definition = GRINDABLE_ITEMS[itemType]
+		if definition == nil or definition.materialId ~= materialId or definition.yieldCount ~= expectedYield then
+			error(`[GrinderSystem] {itemType} must produce {expectedYield} {materialId} crafting material`, 2)
+		end
+	end
+
+	for _, materialId in RESOURCE_ORDER do
+		local resource = RESOURCE_DEFINITIONS[materialId]
+		if resource == nil then
+			error(`[GrinderSystem] Missing mining resource definition for {materialId}`, 2)
+		end
+		validateResourcePickup(resource.pickupItemTypes.Fragment, materialId, YIELD_BY_FORM.Fragment)
+		validateResourcePickup(resource.pickupItemTypes.Chunk, materialId, YIELD_BY_FORM.Chunk)
+	end
+	for itemType in GRINDABLE_ITEMS do
+		if not expectedItemTypes[itemType] then
+			error(`[GrinderSystem] Unexpected grindable item {itemType}`, 2)
+		end
+	end
+end
+
+local function configureCollisionGroups()
+	pcall(function()
+		PhysicsService:RegisterCollisionGroup(PLAYER_COLLISION_GROUP)
+	end)
+	pcall(function()
+		PhysicsService:RegisterCollisionGroup(PROCESSING_ITEM_COLLISION_GROUP)
+	end)
+	PhysicsService:CollisionGroupSetCollidable(PROCESSING_ITEM_COLLISION_GROUP, PLAYER_COLLISION_GROUP, false)
+	PhysicsService:CollisionGroupSetCollidable(PROCESSING_ITEM_COLLISION_GROUP, "Default", true)
+	PhysicsService:CollisionGroupSetCollidable(PROCESSING_ITEM_COLLISION_GROUP, PROCESSING_ITEM_COLLISION_GROUP, true)
+end
+
+local function resolveAuthoredInstances()
+	local gameMap = Workspace:FindFirstChild(GameConfig.CRAFTING.GAME_MAP_NAME)
+	local craftArea = if gameMap then gameMap:FindFirstChild(GameConfig.CRAFTING.CRAFT_AREA_NAME) else nil
+	local authoredGrinder = if craftArea then craftArea:FindFirstChild(CONFIG.MODEL_NAME) else nil
+	local authoredVisualHitbox = if authoredGrinder
+		then authoredGrinder:FindFirstChild(CONFIG.VISUAL_HITBOX_NAME)
+		else nil
+	local authoredCollisionContainer = if authoredGrinder
+		then authoredGrinder:FindFirstChild(CONFIG.COLLISION_CONTAINER_NAME)
+		else nil
+	if authoredGrinder == nil or not authoredGrinder:IsA("Model") then
+		error("[GrinderSystem] Missing Workspace.GameMap.CraftArea.Grinder Model", 2)
+	elseif authoredVisualHitbox == nil or not authoredVisualHitbox:IsA("BasePart") then
+		error("[GrinderSystem] Missing Grinder.VisualHitbox BasePart", 2)
+	elseif authoredCollisionContainer == nil then
+		error("[GrinderSystem] Missing Grinder.Collision container", 2)
+	end
+	local authoredSound = SoundService:FindFirstChild(CONFIG.SOUND_NAME)
+	if authoredSound == nil or not authoredSound:IsA("Sound") then
+		error(`[GrinderSystem] Missing SoundService.{CONFIG.SOUND_NAME} Sound`, 2)
+	end
+
+	grinder = authoredGrinder
+	visualHitbox = authoredVisualHitbox
+	collisionContainer = authoredCollisionContainer
+	grinderSoundTemplate = authoredSound
+	restPivot = grinder:GetPivot()
+	if grinder.PrimaryPart == nil then
+		error("[GrinderSystem] Grinder must have a PrimaryPart for positional audio", 2)
+	end
+	visualHitbox.CanCollide = false
+	visualHitbox.CanTouch = false
+	visualHitbox.CanQuery = false
+
+	table.clear(collisionParts)
+	if collisionContainer:IsA("BasePart") then
+		table.insert(collisionParts, collisionContainer)
+	end
+	for _, descendant in collisionContainer:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			table.insert(collisionParts, descendant)
+		end
+	end
+	if #collisionParts == 0 then
+		error("[GrinderSystem] Grinder.Collision must contain at least one BasePart", 2)
+	end
+	for _, collisionPart in collisionParts do
+		collisionPart.CanQuery = true
+		collisionPart.CanTouch = true
+	end
+
+	collisionOverlapParams.FilterDescendantsInstances = { collisionContainer }
+	worldItemOverlapParams.FilterDescendantsInstances = { WorldItemSystem.GetWorldItemsContainer() }
+end
+
+local function getItemDefinition(item: BasePart): (string?, GrindableDefinition?)
+	local itemType = WorldItemSystem.GetItemType(item)
+	return itemType, if itemType then GRINDABLE_ITEMS[itemType] else nil
+end
+
+local function overlapsVisualCapture(item: BasePart): boolean
+	local root = WorldItemSystem.GetItemRoot(item)
+	if root == nil or not root:IsDescendantOf(Workspace) then
+		return false
+	end
+	visualOverlapParams.FilterDescendantsInstances = { root }
+	return #Workspace:GetPartBoundsInBox(visualHitbox.CFrame, visualHitbox.Size, visualOverlapParams) > 0
+end
+
+local function isPositionInsideVisualCapture(position: Vector3): boolean
+	local localPosition = visualHitbox.CFrame:PointToObjectSpace(position)
+	local halfSize = visualHitbox.Size * 0.5
+	return math.abs(localPosition.X) <= halfSize.X
+		and math.abs(localPosition.Y) <= halfSize.Y
+		and math.abs(localPosition.Z) <= halfSize.Z
+end
+
+local function touchesGrinderCollision(item: BasePart): boolean
+	local root = WorldItemSystem.GetItemRoot(item)
+	if root == nil or not root:IsDescendantOf(Workspace) then
+		return false
+	end
+	if root:IsA("BasePart") and #Workspace:GetPartsInPart(root, collisionOverlapParams) > 0 then
+		return true
+	end
+	for _, descendant in root:GetDescendants() do
+		if descendant:IsA("BasePart") and #Workspace:GetPartsInPart(descendant, collisionOverlapParams) > 0 then
+			return true
+		end
+	end
+	return false
+end
+
+local function resolveContributor(item: BasePart, preferredPlayer: Player?): Player?
+	local player = preferredPlayer or WorldItemSystem.GetLastInteractor(item)
+	if player == nil or player.Parent ~= Players or not RunState.IsPlayerAliveInRun(player) then
+		return nil
+	end
+	return player
+end
+
+local function applyProcessingCollisionGroup(item: BasePart): { [BasePart]: string }?
+	local root = WorldItemSystem.GetItemRoot(item)
+	if root == nil or not root:IsDescendantOf(Workspace) then
+		return nil
+	end
+
+	local originalCollisionGroups: { [BasePart]: string } = {}
+	local function applyToPart(part: BasePart)
+		originalCollisionGroups[part] = part.CollisionGroup
+		part.CollisionGroup = PROCESSING_ITEM_COLLISION_GROUP
+	end
+
+	if root:IsA("BasePart") then
+		applyToPart(root)
+	end
+	for _, descendant in root:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			applyToPart(descendant)
+		end
+	end
+	return if next(originalCollisionGroups) ~= nil then originalCollisionGroups else nil
+end
+
+local function restoreCollisionGroups(originalCollisionGroups: { [BasePart]: string })
+	for part, collisionGroup in originalCollisionGroups do
+		if part.Parent ~= nil then
+			part.CollisionGroup = collisionGroup
+		end
+	end
+	table.clear(originalCollisionGroups)
+end
+
+local function restoreProcessingState(process: ProcessState)
+	restoreCollisionGroups(process.originalCollisionGroups)
+	if process.item.Parent ~= nil then
+		process.item.AssemblyLinearVelocity = Vector3.zero
+		process.item.AssemblyAngularVelocity = Vector3.zero
+		process.item.Anchored = process.originalAnchored
+	end
+end
+
+local function moveItemIntoGrinder(item: BasePart): boolean
+	local targetCFrame = CFrame.new(visualHitbox.Position) * item.CFrame.Rotation
+	if not WorldItemSystem.SetItemCFrame(item, targetCFrame) then
+		return false
+	end
+	item.AssemblyLinearVelocity = Vector3.zero
+	item.AssemblyAngularVelocity = Vector3.zero
+	item.Anchored = true
+	return true
+end
+
+local function stopGrinderSound()
+	local sound = activeGrinderSound
+	activeGrinderSound = nil
+	if sound then
+		sound:Stop()
+		sound:Destroy()
+	end
+end
+
+local function startGrinderSound()
+	stopGrinderSound()
+	local sound = grinderSoundTemplate:Clone()
+	sound.Looped = true
+	sound.TimePosition = 0
+	sound.Parent = grinder.PrimaryPart
+	activeGrinderSound = sound
+	sound:Play()
+end
+
+local function tryClaimItem(item: BasePart, preferredPlayer: Player?, contactConfirmed: boolean): boolean
+	if claimedItems[item] then
+		return true
+	end
+	local itemType, definition = getItemDefinition(item)
+	if itemType == nil or definition == nil then
+		return false
+	end
+	if not contactConfirmed and not touchesGrinderCollision(item) and not overlapsVisualCapture(item) then
+		return false
+	end
+	local player = resolveContributor(item, preferredPlayer)
+	if player == nil or not WorldItemSystem.TryLockWorldItem(item, itemType) then
+		return false
+	end
+	local originalAnchored = item.Anchored
+	if not moveItemIntoGrinder(item) then
+		WorldItemSystem.UnlockWorldItem(item)
+		return false
+	end
+	local originalCollisionGroups = applyProcessingCollisionGroup(item)
+	if originalCollisionGroups == nil then
+		item.Anchored = originalAnchored
+		WorldItemSystem.UnlockWorldItem(item)
+		return false
+	end
+
+	local process: ProcessState = {
+		item = item,
+		player = player,
+		definition = definition,
+		originalAnchored = originalAnchored,
+		originalCollisionGroups = originalCollisionGroups,
+	}
+	claimedItems[item] = true
+	table.insert(processQueue, process)
+	startNextProcess()
+	return true
+end
+
+local function finishProcess(process: ProcessState)
+	if activeProcess ~= process then
+		return
+	end
+	activeProcess = nil
+	claimedItems[process.item] = nil
+	if process.item.Parent ~= nil and WorldItemSystem.IsWorldItemLocked(process.item) then
+		local added =
+			CraftingSystem.AddMaterial(process.player, process.definition.materialId, process.definition.yieldCount)
+		if added then
+			WorldItemSystem.DestroyItem(process.item)
+		else
+			restoreProcessingState(process)
+			WorldItemSystem.SetLastInteractor(process.item, nil)
+			WorldItemSystem.UnlockWorldItem(process.item)
+		end
+	else
+		restoreProcessingState(process)
+	end
+	startNextProcess()
+end
+
+local function runProcess(process: ProcessState)
+	local startedAt = os.clock()
+	startGrinderSound()
+	-- This single bounded two-second loop is the entire machine animation; it allocates no persistent render work.
+	while activeProcess == process and process.item.Parent ~= nil do
+		local elapsed = os.clock() - startedAt
+		if elapsed >= CONFIG.PROCESS_SECONDS then
+			break
+		end
+		local offset = math.sin(elapsed * math.pi * 2 * CONFIG.SHAKE_FREQUENCY_HZ) * CONFIG.SHAKE_AMPLITUDE_STUDS
+		grinder:PivotTo(restPivot * CFrame.new(0, offset, 0))
+		RunService.Heartbeat:Wait()
+	end
+	if grinder.Parent then
+		grinder:PivotTo(restPivot)
+	end
+	stopGrinderSound()
+	finishProcess(process)
+end
+
+startNextProcess = function()
+	if activeProcess ~= nil then
+		return
+	end
+	while processQueueHead <= #processQueue do
+		local process = processQueue[processQueueHead]
+		processQueueHead += 1
+		if
+			claimedItems[process.item]
+			and process.item.Parent ~= nil
+			and WorldItemSystem.IsWorldItemLocked(process.item)
+		then
+			if RunState.IsPlayerAliveInRun(process.player) then
+				activeProcess = process
+				task.spawn(runProcess, process)
+				return
+			end
+			claimedItems[process.item] = nil
+			restoreProcessingState(process)
+			WorldItemSystem.SetLastInteractor(process.item, nil)
+			WorldItemSystem.UnlockWorldItem(process.item)
+		else
+			claimedItems[process.item] = nil
+			restoreProcessingState(process)
+		end
+	end
+	table.clear(processQueue)
+	processQueueHead = 1
+end
+
+local function onItemReleased(player: Player, item: BasePart, _position: Vector3, reason: number)
+	if reason ~= DragReason.None then
+		return
+	end
+	local contactConfirmed = touchesGrinderCollision(item) or overlapsVisualCapture(item)
+	if contactConfirmed then
+		tryClaimItem(item, player, true)
+	end
+end
+
+local function onDragPositionChanged(player: Player, item: BasePart, _position: Vector3, unobstructedPosition: Vector3)
+	local _, definition = getItemDefinition(item)
+	if
+		definition == nil
+		or (
+			not isPositionInsideVisualCapture(unobstructedPosition)
+			and not overlapsVisualCapture(item)
+			and not touchesGrinderCollision(item)
+		)
+	then
+		return
+	end
+	local revision = item:GetAttribute("Revision")
+	if type(revision) == "number" then
+		-- EndDrag restores server physics, notifies the normal release hook, and clears client prediction.
+		WorldItemSystem.EndDrag(player, revision, nil)
+		-- The grinder mesh may have stopped the physical drag short of the visual capture volume.
+		-- The validated cursor target still counts as contact, so claim the now-released item directly.
+		tryClaimItem(item, player, true)
+	end
+end
+
+local function onGrinderTouched(otherPart: BasePart)
+	local item = WorldItemSystem.ResolveItemHandle(otherPart)
+	if item then
+		tryClaimItem(item, nil, false)
+	end
+end
+
+local function scanTouchingWorldItems()
+	table.clear(scanSeenItems)
+	for _, collisionPart in collisionParts do
+		for _, touchingPart in Workspace:GetPartsInPart(collisionPart, worldItemOverlapParams) do
+			local item = WorldItemSystem.ResolveItemHandle(touchingPart)
+			if item and not scanSeenItems[item] then
+				scanSeenItems[item] = true
+				tryClaimItem(item, nil, true)
+			end
+		end
+	end
+end
+
+function GrinderSystem.Init()
+	validateConfig()
+	configureCollisionGroups()
+	resolveAuthoredInstances()
+	for _, collisionPart in collisionParts do
+		collisionPart.Touched:Connect(onGrinderTouched)
+	end
+	WorldItemSystem.OnItemReleased(onItemReleased)
+	WorldItemSystem.ConnectDragPositionChanged(onDragPositionChanged)
+end
+
+function GrinderSystem.Start()
+	while true do
+		task.wait(CONFIG.INTAKE_SCAN_INTERVAL_SECONDS)
+		-- The authored collision set is tiny; this capped scan catches sack spawns already intersecting it.
+		scanTouchingWorldItems()
+	end
+end
+
+return GrinderSystem

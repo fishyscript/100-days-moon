@@ -11,6 +11,12 @@ type LoadedModule = {
 	module: LifecycleModule,
 }
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local loadingConfig = GameConfig.HUD.LOADING_SCREEN
+
+script:SetAttribute(loadingConfig.CLIENT_LIFECYCLE_READY_ATTRIBUTE, false)
+
 local controllersFolder = script:WaitForChild("Controllers")
 local controllers: { LoadedModule } = {}
 
@@ -69,5 +75,7 @@ for _, controller in controllers do
 		end)
 	end
 end
+
+script:SetAttribute(loadingConfig.CLIENT_LIFECYCLE_READY_ATTRIBUTE, true)
 
 print("[Client] Controllers running")

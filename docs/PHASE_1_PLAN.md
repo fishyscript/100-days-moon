@@ -19,10 +19,13 @@ Deliver a gray-box multiplayer run in which a party can:
 5. Keep the shield active to restore oxygen.
 6. Manage hunger, sprint for faster traversal, and consume physical food.
 7. Lose health when starving, then spectate surviving teammates after death.
-8. Win by reaching day 100 or lose when no party members remain alive.
+8. Rescue and transport five stranded astronauts back to the active shield.
+9. Survive the scheduled SwordAlien raids.
+10. Win by reaching day 100 or lose when no party members remain alive.
 
-Placeholder parts and UI are expected. Art, crafting, raids, astronauts,
-classes, shops, and monetization remain out of scope.
+Placeholder parts and UI are expected. Final raid art, cinematic arrivals,
+additional enemy types, crafting, astronaut classes, shops, and monetization
+remain out of scope.
 
 ## Current implementation status
 
@@ -30,12 +33,13 @@ The game-place vertical slice is implemented in the repo. It includes the
 network layer, deterministic lifecycle bootstraps, ore spawning/mining, physical
 world items, hotbar/loadout, sack storage, generator progression, map reveal,
 oxygen, hunger, health, sprint, physical food, death/ragdoll, spectating,
-day-100 victory, all-dead loss, and the mobile-first HUD. The authored gray-box
-contracts live in the Game place under `Workspace.GameMap` and
-`StarterGui.GameHUD`.
+astronaut rescue/transport/patrol, day-100 victory, all-dead loss, and the
+mobile-first HUD. The authored gray-box contracts live in the Game place under
+`Workspace.GameMap` and `StarterGui.GameHUD`.
 
-The lobby party/queue is the next Phase 1 system. Corpse carrying and revival
-remain stretch work and are intentionally not stubbed in the current slice.
+The lobby party/queue is complete. SwordAlien Raid Director v1 is implemented
+and has been pulled into Phase 1. Corpse carrying and revival remain stretch
+work and are intentionally not stubbed in the current slice.
 
 ## Confirmed decisions
 
@@ -46,16 +50,16 @@ remain stretch work and are intentionally not stubbed in the current slice.
   swing. A nearby valid ore target is selected if one is in reach.
 - Mining damage, reach, target validity, and swing cooldown are validated by
   the server.
-- Ore nodes have separately configured shell and core health. The rock shell
-  must break before the ore core is exposed.
-- Tagged spawn regions determine which ore types are allowed in each area;
-  positions are chosen procedurally inside those regions.
-- Breaking the shell does not create item drops in the MVP.
-- Breaking the core produces physical world-item drops from an ore-specific
-  drop table.
-- Each awarded unit is a separate draggable world chunk. Three units therefore
-  produce three chunks rather than one stack, allowing partial sack storage.
-- Rare ores receive subtle placeholder highlight VFX.
+- Tagged spawn regions select from the configured Surface, Cave, Crater, or Deep
+  Crater resource pool; positions are chosen inside the existing region parts.
+- A node starts Large, Medium, or Small. Each size has 75 health and degrades to
+  the next authored size at the same ground anchor.
+- Large and Medium stage breaks award Fragments. The final Small break awards a
+  Fragment plus one or two Chunks based on the node's original size.
+- Every Fragment and Chunk is a separate physical world item, allowing partial
+  sack storage when a node yields more pickups than the sack can hold.
+- Material rarity comes from region weights. Node size controls lifecycle and
+  total yield, not material-specific mining time.
 - The published swing animation is `rbxassetid://126022285109645`. Its event is
   named `Hit`, has a blank parameter, and occurs about 0.50 seconds into the
   animation.
@@ -89,6 +93,27 @@ remain stretch work and are intentionally not stubbed in the current slice.
 - Server authority applies to drag ownership, distance, item state, sack
   capacity, deposits, and all item destruction.
 
+### Astronaut rescues
+
+- Five authored R15 placeholders spawn from tagged
+  `Workspace.GameMap.AstronautSpawns` markers.
+- Rescue is a one-second server-validated ProximityPrompt. It is allowed even
+  when the rescuer's sack is full; capacity is checked only when someone stores
+  the ragdolled astronaut.
+- Astronauts use the normal mouse/touch drag and sack controls, occupy one slot,
+  preserve their unique identity, and participate in mixed LIFO drops and
+  death/disconnect spills.
+- An astronaut released inside an active shield confirms for 0.5 seconds,
+  recovers for 1.5 seconds, then becomes an invulnerable delivered NPC.
+- Delivered astronauts patrol inside the current shield using pathfinding at
+  walk speed 8. A fair scheduler permits at most three simultaneous walkers and
+  leaves failed paths idle rather than teleporting.
+- Idle delivered astronauts look toward nearby living players with a
+  client-only, angle-limited neck layer.
+- Every delivery awards each connected run participant 50 pending StarDust.
+  Every completed real day advances by `1 + deliveredAstronautCount`, clamped
+  to day 100.
+
 ### Shield generator
 
 - While a player drags a compatible fuel item near the generator, that player
@@ -103,14 +128,32 @@ remain stretch work and are intentionally not stubbed in the current slice.
 - Generator levels increase shield radius, reveal more of the map, increase the
   next fuel requirement, and reduce fuel drain.
 - At maximum level, the generator stays at maximum fuel and no longer drains.
-- The gray box has five generator levels. Reaching a new level starts that
+- The generator has five levels. Reaching a new level starts that
   level at 50 percent fuel and does not carry excess from the triggering item.
-- Map reveal moves an opaque, collidable boundary outward to the newly unlocked
-  level. Ore-region eligibility follows the same generator level.
+- `ServerStorage.Assets.HighFidelityPipeline` supplies one script-free model
+  for each generator level. The server clones only the authoritative
+  current-level model into `GameMap.Generator`.
+- `GameMap.GeneratorMarker` remains the replicated-state contract. A direct
+  `GeneratorVisualAnchor` and the marker's `ShieldOrigin` attachment preserve
+  the old generator root and dome center independently of the replacement art.
+  During migration the server derives both from the retired generator before
+  destroying it; explicitly authored replacements take precedence.
+- `GameMap.FuelIntake` is a separate invisible gameplay volume repositioned in
+  front of the active model, so visual swaps do not replace or reconnect fuel
+  authority. A fixed invisible core collision proxy is present from level one;
+  high-fidelity model parts remain noncolliding so a larger upgrade cannot
+  engulf nearby players.
+- The retired floating power crystals, powered rotor, and six-bar placeholder
+  presentation have been removed. The new models retain their authored energy
+  geometry, lights, collision proxies, and level progression.
+- Map reveal rebuilds a tall, traversable ring from `ServerStorage.Assets.FogPart`
+  at the newly unlocked level. Ore-region eligibility follows the same generator
+  level while players can continue through the fog with a degrading visor link.
 
 ### Oxygen, death, and run outcome
 
-- Oxygen reaching zero kills the player.
+- Oxygen reaching zero rapidly drains health until the player returns to an
+  oxygenated area or dies.
 - Dead players do not immediately respawn into the run.
 - A dead player spectates living teammates.
 - Dead players are limited to living teammate camera subjects in the MVP; there
@@ -137,8 +180,10 @@ remain stretch work and are intentionally not stubbed in the current slice.
   markers. It is sack-eligible, cannot fuel the generator, and never enters the
   hotbar.
 - On PC, a current cursor ray over nearby food plus `E` requests consumption.
-  On mobile, dragging food shows `STORE` when an equipped sack has room;
-  otherwise the authored `EAT` button remains available.
+  With a sack equipped, the `F` store and `E` eat prompts appear as a vertical
+  pair so either action stays available. On mobile, `STORE`, `EAT`, and `DROP`
+  occupy separate vertical rows while dragging food. The server remains
+  authoritative about capacity and returns the red full-sack warning.
 - The server validates run/life state, cooldown, item registration, state,
   ownership, character distance, and configured restore value before atomically
   consuming food.
@@ -146,26 +191,93 @@ remain stretch work and are intentionally not stubbed in the current slice.
   separate noninteractive red edge overlay that extends through the Core UI
   inset, and low hunger displays a centered warning.
 
+### Raid Director v1
+
+- A real day lasts 120 seconds. `FirstContact` becomes eligible only when the
+  authoritative day advances from day 1 to day 2, approximately 120 seconds
+  after a normal run starts; no raid begins during day 1. Later server-authored
+  raids are scheduled for days 10, 20, 35, 50, 70, 85, and 95.
+- A raid starts with a 10-second warning and a two-second arrival lead. Each
+  scaled wave is divided into balanced groups of at most three. Group members
+  deploy one at a time 0.9 seconds apart at randomized, separated ground
+  positions around their selected front. Groups are separated by 0.75 seconds
+  before the next arrival cue, and completed waves remain six seconds apart.
+- The milestone schedule grows from two waves of two and three SwordAliens on
+  day 2 to three waves of six, seven, and eight on day 95. Per-raid alive caps
+  grow from three to eight, while the global living-enemy cap remains twelve.
+- Party-size multipliers are configured for one through six participants. The
+  server owns the final scaled wave counts, alive caps, deployment retries,
+  completion, and cancellation; clients cannot request or advance a raid.
+- Party size is snapshotted when Warning begins. Later player deaths or
+  disconnects do not rescale that raid, and normal day progression continues
+  throughout combat.
+- Only one raid may be active and at most one may be pending. When astronaut
+  bonuses cross several thresholds, only the highest crossed milestone is
+  selected. A later crossed milestone replaces a lower pending milestone while
+  a raid is active.
+- Winning or losing immediately revision-cancels the current raid. No raid may
+  begin after the day-100 victory transition.
+- Every raid uses the six markers directly under
+  `Workspace.GameMap.RaidSpawns.Perimeter` as candidate fronts. The raid
+  snapshots one primary direction and an opposite secondary direction; a
+  one-group wave uses only the primary, while multi-group waves alternate both.
+  Every wave and retry preserves that selection. Marker distance is ignored:
+  their direction is projected to a spawn-area center 70, 95, 125, 160, or 200
+  studs from the shield center for shield levels one through five. The level is
+  snapshotted per wave as the minimum for every retry, while subsequent groups
+  promote outward if the shield upgrades during deployment. Each alien receives
+  a ground-projected random offset around that dynamic center and must be at
+  least eight studs from other deployments in that wave attempt.
+- The lifecycle is replicated through a revisioned Workspace attribute snapshot:
+  `Idle`, `Warning`, `Dropping`, `Active`, `Intermission`, `Cleared`, or
+  `Aborted`. A separate revisioned drop snapshot carries each arrival position,
+  timestamp, and intensity.
+- Raid presentation remains replaceable. V1 uses the authored `RaidAlert` HUD,
+  `RaidDropFX`, `RaidAudio`, `RaidGrade`, and `RaidBloom`; the server never
+  depends on those client-only assets to advance gameplay. Temporary
+  implementations and their replacement requirements are tracked in
+  [RAID_TEMPORARY_ASSETS.md](RAID_TEMPORARY_ASSETS.md).
+- A deployment permits two total attempts, with one retry after a one-second
+  delay when the first attempt spawns no enemies. A five-minute failsafe also
+  prevents a raid from blocking future milestones indefinitely.
+- Aborted and timed-out raids destroy only their remaining living raid-owned
+  enemies and grant no clear presentation or additional reward.
+- Studio fast mode shortens warnings, arrival leads, group/member intervals,
+  intermissions, and terminal messages while preserving the same state flow.
+- SwordAlien shield strikes remove three raw shield units. The old automatic
+  test-enemy spawn is disabled now that the raid director owns encounter starts.
+
 ### Queue and persistence boundaries
 
 - A basic lobby party and queue flow remains in Phase 1 so runs with different
   party sizes can be tested end to end.
 - The lobby has four physical queue zones. The first entrant is contained while
-  choosing a target party size from one to five.
+  choosing a target party size from one to six.
 - After the leader creates the party, the zone admits other players until the
-  selected size is reached. Party members remain contained and receive a leave
-  button.
-- The queue starts with a 20-second countdown. The countdown runs at twice the
-  normal rate while the party is full.
-- A placeholder billboard showing party count and countdown is part of the MVP
-  because players need visible queue feedback; visual polish can wait.
+  selected size is reached. The authored lobby player list shows the leader
+  first and other members in join order, using usernames with `N/A` as the
+  temporary class value. The controller preserves the authored panel and slot
+  geometry and only makes occupied player slots visible.
+- The leader can kick any other member. Nonleaders can leave through their own
+  row, while their controls for other members remain disabled. The leader must
+  confirm a self-removal action a second time to disband and release the party.
+- A formed party starts a 20-second countdown. It runs at the normal rate while
+  underfilled, at twice the normal rate while full, and returns to the normal
+  rate immediately if the party becomes underfilled again.
+- The authored party-count and countdown billboards provide queue feedback.
+  `Countdown.PartyText` remains red for the entire visible countdown, which is
+  hidden whenever no party is formed.
+- When the countdown reaches zero, the party launches with its current members,
+  even if underfilled, into the same reserved game server. The roster remains
+  visible but locks all kick, leave, and disband controls during teleporting.
+- Queue state and countdown presentation reset after the party departs. Bounded
+  teleport failures release any remaining players and reset the zone rather
+  than leaving it locked.
 - Studio multi-client testing can be used before the queue is complete.
 - Run inventory does not persist between runs in Phase 1.
 - Void Crystals are account-persistent across runs when economy work begins.
 - StarDust is run-scoped and does not persist across runs.
 - Currency implementation remains out of Phase 1.
-- A full party doubles countdown speed immediately, making 20 displayed seconds
-  take 10 real seconds; the countdown display turns red while doubled.
 - If the queue leader leaves, the party disbands. Queue parties are local to
   the current lobby server in Phase 1.
 
@@ -180,12 +292,13 @@ remain stretch work and are intentionally not stubbed in the current slice.
 - Basic sack storage and item release.
 - Generator intake contact and authoritative fuel conversion.
 - Shield fuel drain and active/inactive state.
-- Oxygen drain, regeneration, and zero-oxygen death.
+- Oxygen drain, regeneration, and zero-oxygen health damage.
 - Server-authoritative hunger, sprint, starvation damage, and physical food.
 - Health and hunger HUD bars, low-hunger warning, and full-screen damage flash.
 - Basic server-visible ragdoll, teammate spectating, and all-dead loss.
 - Day counter and day-100 victory.
-- Basic party queue for one to five players.
+- Basic party queue for one to six players.
+- Server-authoritative milestone raids with party scaling and bounded cleanup.
 
 ### Phase 1 stretch work after the loop is stable
 
@@ -284,11 +397,11 @@ Expected files:
 ### `ShieldGenerator`
 
 Owns generator level, fuel progress, drain, active state, bubble bounds, intake
-validation, and the placeholder generator/dome. It consumes any registered,
-compatible live world item touching or overlapping the intake, including sack
-drops, through an atomic server-owned path. Level data in `GameConfig` defines
-each fuel requirement, shield radius, and drain rate. The maximum level remains
-full and does not drain.
+validation, and the active high-fidelity generator model. It consumes any
+registered, compatible live world item touching or overlapping the stable
+intake, including sack drops, through an atomic server-owned path. Level data in
+`GameConfig` defines each fuel requirement, shield radius, drain rate, and exact
+visual template. The maximum level remains full and does not drain.
 
 Expected files:
 
@@ -298,11 +411,13 @@ Expected files:
 
 ### `MapRevealSystem`
 
-Owns the locked or revealed state of tagged map regions. It observes
-authoritative generator level changes and reveals the configured region set for
-that level. Ore regions retain their own allowed-ore tables, so progression can
-unlock both more land and different deposits without coupling ore selection to
-the generator implementation.
+Owns the revealed state and presentation of map regions. It observes
+authoritative generator level changes and moves the visual fog ring to the
+configured reveal radius. The ring is noncolliding: players may cross it, while
+ore, POI, and content availability still follows generator progression. Ore
+regions retain their own allowed-ore tables, so progression can unlock both more
+land and different deposits without coupling ore selection to the generator
+implementation.
 
 Expected files:
 
@@ -314,8 +429,8 @@ Expected files:
 ### `Oxygen`
 
 Owns each player's oxygen value and server-side inside-shield checks. It drains
-or regenerates oxygen at a fixed configured interval and reports oxygen death
-to `PlayerLifeSystem`.
+or regenerates oxygen at a fixed configured interval and asks
+`PlayerLifeSystem` to apply configured suffocation damage while oxygen is empty.
 
 Expected files:
 
@@ -357,10 +472,18 @@ authoritative outcome reports, prevents duplicate completion, and stops systems
 from continuing after the run ends. The run has no fixed join delay: it becomes
 active as soon as the connected players have authoritative live characters,
 with the configured readiness timeout retained only as a failure safeguard.
+After a win or loss, `RunReturnSystem` keeps the authored result presentation
+visible for the configured delay, then returns every connected player to the
+lobby with a protected server-side group teleport. Retriable late failures use
+the destination-preserving `TeleportOptions` supplied by Roblox. A full public
+lobby instead triggers fresh matchmaking, and players who arrive unusually late
+to the completed reserved server are also returned. Studio playtests skip the
+unsupported teleport call after exercising the same result delay.
 
 Expected files:
 
 - `src/server/Systems/RunState.luau`
+- `src/server/Systems/RunReturnSystem.luau`
 - `src/shared/Config/GameConfig.luau`
 
 ### `DayCycle`
@@ -375,35 +498,47 @@ Expected files:
 
 ### `SurvivalHUDController`
 
-Renders shield fuel and terminal run status from replicated server state. When
-the day advances, the authored `MoonHUD.Root.DayTransition` presentation fades
-in at the previous day, ticks through every intermediate number to the newest
-replicated day, then fades out. It does not decide gameplay outcomes.
+Renders the authored `GameHUD.DayPanel` and `GameHUD.GeneratorPanel` from
+replicated server state, including the zero-padded day and generator level plus
+the generator upgrade percentage/fill. When the day advances, the authored
+`MoonHUD.Root.DayTransition` presentation enters once, remains visible while
+only its number ticks through to the newest replicated day, then fades out once.
+It does not decide gameplay outcomes or overwrite the authored panel layout.
 
 Expected files:
 
 - `src/client/Controllers/SurvivalHUDController.luau`
 
-### `MoonHUDV2Controller`
+### `RaidDirector` and `RaidPresentationController`
 
-Renders authoritative health, oxygen, hunger, and day values in the authored
-`StarterGui.MoonHUD` shell while updating shield status in the existing
-`StarterGui.GameHUD.ShieldPanel`. It reads the Humanoid and replicated attributes
-directly; it does not depend on hidden legacy bars or decide gameplay state.
-The LocalScript source is Rojo-owned through a narrow mapping that preserves all
-unknown `StarterGui` and `MoonHUD` descendants.
+`RaidDirector` observes authoritative day and run state, selects only the
+highest newly crossed milestone, and retains at most the highest later pending
+milestone while another raid is active. It snapshots party size when Warning
+begins, scales that raid's waves, and deploys enemies through `EnemySystem`
+without exceeding raid or global alive caps. Normal days continue during combat.
+It publishes ordered revisioned snapshots on Workspace, retries bounded
+deployment failures, revision-cancels immediately on run completion, and owns
+terminal cleanup without granting an aborted raid a clear presentation or
+additional reward.
+
+`RaidPresentationController` renders those snapshots through the authored alert,
+audio, Lighting effects, reusable drop FX, visor interference, and camera-impact
+hooks. Missing presentation assets degrade visually without changing server
+state or enemy deployment.
 
 Expected files:
 
-- `src/studio-ui/MoonHUDV2Controller.client.luau`
+- `src/server/Systems/RaidDirector.luau`
+- `src/client/Controllers/RaidPresentationController.luau`
+- `src/client/Controllers/HelmetPostProcessingController.luau`
+- `src/shared/Config/GameConfig.luau`
 - `default.project.json`
 
 ### `VitalsHUDController` and `SprintController`
 
 `VitalsHUDController` renders the low-hunger warning and damage flash from
-authoritative attributes and the local Humanoid. `MoonHUDV2Controller` renders
-health, oxygen, and hunger. `SprintController` sends only sprint intent and
-renders the authored mobile toggle from replicated server state.
+authoritative attributes and the local Humanoid. `SprintController` sends only
+sprint intent and renders the authored mobile toggle from replicated server state.
 `InteractionController` owns food hover and dragged-item eat presentation
 because it already owns those targets.
 
@@ -443,8 +578,8 @@ client controller when both halves are necessary to test that one capability.
 6. **Shield generator:** consume compatible world items at the intake, progress
    through configured levels, drain fuel, and control the expanding bubble.
 7. **Map reveal:** unlock tagged map regions from authoritative generator level.
-8. **Oxygen:** drain outside an active bubble, regenerate inside, and trigger
-   death at zero.
+8. **Oxygen:** drain outside an active bubble, regenerate inside, and rapidly
+   damage health while empty.
 9. **Hunger, sprint, food, and vitals:** own authoritative hunger and movement,
    spawn physical food, and render the health/hunger/sprint presentation.
 10. **Player life and spectating:** suppress normal respawn, represent death,
@@ -452,8 +587,10 @@ client controller when both halves are necessary to test that one capability.
 11. **RunState:** centralize active, won, and lost state and stop completed runs.
 12. **DayCycle:** publish day progress and report the day-100 win.
 13. **Survival HUD:** drive day transitions, shield fuel, and run result.
-14. **Lobby party and queue:** support one-to-five-player reserved-server runs.
-15. **Corpse carrying and revival stretch:** add only after the complete loop is
+14. **Lobby party and queue:** support one-to-six-player reserved-server runs.
+15. **Raid Director v1:** schedule, scale, deploy, present, and clean up the
+    milestone SwordAlien raids.
+16. **Corpse carrying and revival stretch:** add only after the complete loop is
     stable and multiplayer-tested.
 
 ## Server validation requirements
@@ -474,6 +611,10 @@ The server must independently validate at least the following:
 - Food is registered and consumable, is in an allowed world/drag state, belongs
   to the requesting drag owner when dragged, is near the character, and is not
   consumed at full hunger.
+- Raid selection, party scaling, spawn-marker choice, enemy type, alive caps,
+  wave completion, and terminal cleanup are owned exclusively by the server.
+- Invalid raid configuration or repeated deployment failure aborts safely rather
+  than bypassing caps or leaving the run locked.
 - Revive item ownership, equipped state, range, target death state, and
   consumption are valid when revival is implemented.
 - Party membership, leadership, size, queue state, and teleport destination are
@@ -482,8 +623,13 @@ The server must independently validate at least the following:
 ## Replication approach
 
 - Frequently displayed scalar state such as day, run state, shield fuel,
-  oxygen, hunger, and sprint state should replicate through attributes or
-  another simple read-only model.
+  oxygen, hunger, sprint state, and raid phase should replicate through
+  attributes or another simple read-only model.
+- Raid presentation and drop snapshots write their data fields first and their
+  revision attribute last so clients never render a partially updated snapshot.
+- Raid state uses only those server-owned Workspace attributes. It adds no
+  ByteNet packet and never waits for client acknowledgement or cinematic
+  completion.
 - Remotes carry player intent, not trusted outcomes: swing, equip, drag start,
   drag update/release, sack action, sprint intent, food consumption, and queue
   action.
@@ -513,9 +659,6 @@ these only when their later systems enter implementation:
    whether it is consumed, and the prompt hold duration.
 2. Revived-player health and oxygen values, plus the exact sack-slot behavior
    for bodies.
-3. Whether an underfilled lobby party launches when its queue timer expires.
-4. Whether a completed run automatically returns everyone to the lobby or shows
-   a player-controlled return action first.
 
 ## Asset and authored-instance checklist
 
@@ -525,17 +668,20 @@ these only when their later systems enter implementation:
   `Hit` marker and blank marker parameter.
 - Confirmation that the animation and future uploaded assets are owned by the
   experience owner or group so they play in published servers.
-- The gray-box game-place layout, base, traversable ground, and five generator
-  level guides.
-- Four gray-box lobby queue-zone parts for the upcoming queue implementation.
+- The gray-box game-place layout, base, traversable ground, and the five
+  high-fidelity generator models in `HighFidelityPipeline`.
+- Four authored lobby queue-zone parts used by the completed queue flow.
 
 ### Can remain generated placeholders
 
 - Pickaxe Tool model and handle.
 - Undroppable sack Tool model.
 - Ore shell, core, and individual ore-chunk models.
-- Shield generator, dome, fuel intake, and red intake visualization.
+- Shield dome, fuel intake, and red intake visualization.
 - Map-lock boundaries and reveal effects.
+- Raid perimeter markers plus the Rojo-owned temporary alert UI, drop FX,
+  Lighting effects, and raid sounds tracked in
+  [RAID_TEMPORARY_ASSETS.md](RAID_TEMPORARY_ASSETS.md).
 - Hotbar, sack contents, survival HUD, spectate UI, queue-size UI, leave button,
   and queue billboard.
 - Temporary sounds and icons; no external audio or image assets are required for
@@ -548,26 +694,53 @@ as gray-box Parts and tagged through Studio without editing script source there.
 
 - Ore spawn-region volumes with `RegionId`, `OreRegionType`, and
   `RequiredGeneratorLevel` attributes are present in the Game place.
-- Generator marker, shield origin, intake, dome, reveal guides, and five
-  boundary models are present in the Game place.
+- `ServerStorage.Assets.HighFidelityPipeline` contains exactly the five
+  configured, script-free generator models. Each uses `GeneratorRoot` as its
+  PrimaryPart.
+- `Workspace.GameMap` contains `GeneratorMarker` and `ShieldVisual`; the server
+  creates or normalizes direct `GeneratorVisualAnchor`, `GeneratorCollision`,
+  and `FuelIntake` instances plus `GeneratorMarker.ShieldOrigin`, removes the
+  retired `GameMap.Generator`, and installs only the current-level visual as
+  `GameMap.Generator`.
+- Shield dome, reveal guides, and five noncolliding visual boundary models are
+  present in the Game place.
 - Four lobby queue-zone volumes and both places' spawn locations are present.
 - Future oxygenated POI volumes when revival outside the shield enters scope.
 - `Workspace.GameMap.ConsumableSpawns` contains authored marker parts with a
   `ConsumableType` attribute.
+- `Workspace.GameMap.RaidSpawns.Perimeter` contains exactly six invisible,
+  anchored, noncolliding spawn-marker `Part`s. A missing group or invalid marker
+  set fails raid initialization instead of generating fallback gameplay spawns.
+  They are approximately evenly spaced direction guides; angular ordering pairs
+  each marker with the marker three positions away, and the entire raid uses
+  only that one or two-front selection. Their radial distance is ignored. Keep
+  open, reasonably flat navigable ground within an 18-stud radius of the six
+  projected fronts at 70, 95, 125, 160, and 200 studs from the shield center.
+- `ReplicatedStorage.RaidPresentationAssets.RaidDropFX` is a script-free,
+  reusable client presentation template containing lunar dust, capped sparks,
+  and a short-lived `PointLight`, and is preserved by the Rojo mapping.
+- `StarterGui.GameHUD.RaidAlert` is a hidden `CanvasGroup` with direct `Title`,
+  `Status`, and `Timer` text-label children.
+- `SoundService.RaidAudio` contains `WarningTone`, `Flyover`, `DropImpact`, and
+  `SectorClear`. Lighting contains neutral, disabled `RaidGrade` and
+  `RaidBloom` effects; the client applies their configured restrained cold
+  targets only during raid presentation.
 - `StarterGui.GameHUD` directly authors `HungerWarning`, `SprintButton`,
   `EatPrompt`, and `DragControls.EatButton`, in addition to the existing
   `SackStorePrompt` contract.
 - `StarterGui.DamageOverlayGui.DamageFlash` is a noninteractive full-screen
   CanvasGroup whose edge frames may extend behind the Core UI inset.
-- `StarterGui.MoonHUD.Root` contains the authored vitals, day counter, and
-  day-transition presentation with its `TransitionScale`. Shield status remains in
-  `StarterGui.GameHUD.ShieldPanel`. `MoonHUDV2Controller` is mapped from Rojo
-  while the visual descendants and their scale-based geometry remain
-  Studio-authored.
+- `StarterGui.MoonHUD.Root` contains the authored vitals and dramatic
+  day-transition presentation with its `TransitionScale`.
+- `StarterGui.GameHUD.DayPanel` and `GeneratorPanel` contain the persistent day,
+  generator level, and upgrade-progress readouts. Their visual geometry remains
+  Studio-authored while `SurvivalHUDController` binds replicated values.
+- `StarterGui.GameHUD` and `StarterGui.MoonHUD` ignore Roblox's Core UI inset
+  while retaining device-safe insets and clipping for notched mobile screens.
 
 ### Stretch-feature assets
 
 - Healing-item Tool model, hotbar icon, and any use animation.
 - Ragdoll/corpse presentation assets beyond the player character itself.
-- Final ore, pickaxe, sack, generator, dome, map-reveal, UI, VFX, and audio art;
+- Final ore, pickaxe, sack, dome, map-reveal, UI, VFX, and audio art;
   these remain Phase 3 replacements rather than Phase 1 dependencies.

@@ -1,0 +1,1526 @@
+--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
+local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local CraftingFlowController = require(script.Parent.CraftingFlowController)
+
+type RecipeDefinition = CraftingCatalog.RecipeDefinition
+type MaterialDefinition = CraftingCatalog.MaterialDefinition
+
+type CraftingResultData = {
+	accepted: boolean,
+	reason: number,
+	recipeId: string,
+	message: string,
+}
+
+type CategoryState = {
+	level: number,
+	button: TextButton,
+	label: TextLabel,
+	count: TextLabel,
+	accentRail: Frame,
+	outerStroke: UIStroke,
+	indexStroke: UIStroke,
+	hovered: boolean,
+}
+
+type CardView = {
+	button: TextButton,
+	nameLabel: TextLabel,
+	codeLabel: TextLabel,
+	quantityLabel: TextLabel,
+	unitLabel: TextLabel,
+	typeLabel: TextLabel,
+	statusLabel: TextLabel,
+	serialLabel: TextLabel,
+	statusPip: Frame,
+	statusPipGlow: UIStroke,
+	statusDot: Frame,
+	accentRail: Frame,
+	outerStroke: UIStroke,
+	iconStroke: UIStroke,
+	glyph: TextLabel,
+	viewport: ViewportFrame,
+	hasPreview: boolean,
+	selectionGlow: UIStroke?,
+	baseBackgroundTransparency: number,
+	baseOuterColor: Color3,
+	baseOuterThickness: number,
+	baseOuterTransparency: number,
+	baseSelectionGlowTransparency: number,
+}
+
+type CardPalette = {
+	codeColor: Color3,
+	quantityColor: Color3,
+	unitColor: Color3,
+	statusColor: Color3,
+	pipColor: Color3,
+	pipGlowColor: Color3,
+	dotColor: Color3,
+	iconStrokeColor: Color3,
+}
+
+type CardState = {
+	recipe: RecipeDefinition,
+	view: CardView,
+	templateName: string,
+	hovered: boolean,
+}
+
+type OpeningPanelState = {
+	gui: GuiObject,
+	position: UDim2,
+	offset: Vector2,
+}
+
+type OpeningGlitchKeyframe = {
+	durationSeconds: number,
+	scale: number,
+	positionOffset: Vector2,
+	rotationOffsetDegrees: number,
+	brightnessMultiplier: number,
+	easingStyle: Enum.EasingStyle,
+	easingDirection: Enum.EasingDirection,
+}
+
+type MaterialSlotView = {
+	material: MaterialDefinition,
+	amountLabel: TextLabel,
+	nameLabel: TextLabel?,
+}
+
+local CONFIG = GameConfig.CRAFTING
+local UI_CONFIG = CONFIG.UI
+local PREVIEW_CONFIG = CONFIG.PREVIEW
+local LOCAL_PLAYER = Players.LocalPlayer
+local Packets = Network.Packets
+local CraftingResultReason = Network.CraftingResultReason
+
+local CraftingUIController = {
+	Priority = 91,
+}
+
+local OPENING_SCALE_NAME = "CraftingOpeningScale"
+local RUNTIME_MATERIAL_SCROLLER_NAME = "RuntimeMaterialScroller"
+local RUNTIME_MATERIAL_TEXT_CONSTRAINT_NAME = "RuntimeMaterialTextSizeConstraint"
+local CENTER_ANCHOR_POINT = Vector2.new(0.5, 0.5)
+
+local resourceGui: SurfaceGui
+local root: Frame
+local openingScale: UIScale
+local materialGrid: ScrollingFrame
+local templates: Folder
+local materialCountLabel: TextLabel
+local generatorMarker: BasePart
+local previewFolder: Folder
+local materialInventoryScroller: ScrollingFrame
+local materialSlotViews: { [string]: MaterialSlotView } = {}
+
+local detailName: TextLabel
+local detailCode: TextLabel
+local detailQuantity: TextLabel
+local detailStatus: TextLabel
+local detailDescription: TextLabel
+local detailGlyph: TextLabel
+local detailViewport: ViewportFrame
+local recipeCost: Frame
+local costAmount: TextLabel
+local costStroke: UIStroke
+local craftButton: TextButton
+local craftTitle: TextLabel
+local craftStroke: UIStroke
+
+local capacitySegments: { Frame } = {}
+local categories: { CategoryState } = {}
+local cardsByRecipeId: { [string]: CardState } = {}
+local cardPalettes: { [string]: CardPalette } = {}
+local selectedCategoryLevel = 0
+local selectedRecipeId: string? = nil
+local selectedRecipeCraftable = false
+local craftRequestPending = false
+local detailPreviewAssetName: string? = nil
+local detailHasPreview = false
+local craftButtonHovered = false
+local lastFilledSegmentCount = -1
+local pressRevisions: { [UIScale]: number } = {}
+local openingPanels: { OpeningPanelState } = {}
+local openingTweens: { Tween } = {}
+local openingRevision = 0
+local authoredBrightness = 1
+local authoredRootPosition = UDim2.fromScale(0, 0)
+local authoredRootAnchorPoint = Vector2.zero
+local authoredRootRotation = 0
+local hologramSound: Sound? = nil
+local renderCard: (CardState) -> ()
+local renderAll: () -> ()
+
+local function isFiniteNumber(value: any): boolean
+	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
+end
+
+local function expectFrame(parent: Instance, name: string): Frame
+	local child = parent:FindFirstChild(name)
+	if child == nil or not child:IsA("Frame") then
+		error(`[CraftingUIController] {parent:GetFullName()}.{name} must be a Frame`, 2)
+	end
+	return child
+end
+
+local function expectFolder(parent: Instance, name: string): Folder
+	local child = parent:FindFirstChild(name)
+	if child == nil or not child:IsA("Folder") then
+		error(`[CraftingUIController] {parent:GetFullName()}.{name} must be a Folder`, 2)
+	end
+	return child
+end
+
+local function expectTextLabel(parent: Instance, name: string): TextLabel
+	local child = parent:FindFirstChild(name)
+	if child == nil or not child:IsA("TextLabel") then
+		error(`[CraftingUIController] {parent:GetFullName()}.{name} must be a TextLabel`, 2)
+	end
+	return child
+end
+
+local function expectTextButton(parent: Instance, name: string): TextButton
+	local child = parent:FindFirstChild(name)
+	if child == nil or not child:IsA("TextButton") then
+		error(`[CraftingUIController] {parent:GetFullName()}.{name} must be a TextButton`, 2)
+	end
+	return child
+end
+
+local function expectUIStroke(parent: Instance, name: string): UIStroke
+	local child = parent:FindFirstChild(name)
+	if child == nil or not child:IsA("UIStroke") then
+		error(`[CraftingUIController] {parent:GetFullName()}.{name} must be a UIStroke`, 2)
+	end
+	return child
+end
+
+local function expectViewport(parent: Instance, name: string): ViewportFrame
+	local child = parent:FindFirstChild(name)
+	if child == nil or not child:IsA("ViewportFrame") then
+		error(`[CraftingUIController] {parent:GetFullName()}.{name} must be a ViewportFrame`, 2)
+	end
+	return child
+end
+
+local function playTween(instance: Instance, goals: { [string]: any })
+	local tween = TweenService:Create(
+		instance,
+		TweenInfo.new(UI_CONFIG.TWEEN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		goals
+	)
+	tween:Play()
+end
+
+local function getRootCenterPosition(): UDim2
+	local size = root.Size
+	local horizontalFactor = 0.5 - authoredRootAnchorPoint.X
+	local verticalFactor = 0.5 - authoredRootAnchorPoint.Y
+	return UDim2.new(
+		authoredRootPosition.X.Scale + size.X.Scale * horizontalFactor,
+		authoredRootPosition.X.Offset + size.X.Offset * horizontalFactor,
+		authoredRootPosition.Y.Scale + size.Y.Scale * verticalFactor,
+		authoredRootPosition.Y.Offset + size.Y.Offset * verticalFactor
+	)
+end
+
+local function offsetPosition(position: UDim2, offset: Vector2): UDim2
+	return UDim2.new(position.X.Scale + offset.X, position.X.Offset, position.Y.Scale + offset.Y, position.Y.Offset)
+end
+
+local function restoreOpeningPresentation()
+	if root and root.Parent ~= nil then
+		openingScale.Scale = 1
+		root.AnchorPoint = authoredRootAnchorPoint
+		root.Position = authoredRootPosition
+		root.Rotation = authoredRootRotation
+	end
+	for _, panel in openingPanels do
+		if panel.gui.Parent ~= nil then
+			panel.gui.Position = panel.position
+		end
+	end
+	if resourceGui and resourceGui.Parent ~= nil then
+		resourceGui.Brightness = authoredBrightness
+	end
+end
+
+local function playOpeningGlitchSequence(revision: number)
+	local centeredPosition = getRootCenterPosition()
+	local keyframes = UI_CONFIG.OPEN_GLITCH_KEYFRAMES
+	local keyframeIndex = 0
+	local playNextKeyframe: () -> ()
+
+	playNextKeyframe = function()
+		if openingRevision ~= revision or not resourceGui.Enabled then
+			return
+		end
+		keyframeIndex += 1
+		local keyframe = keyframes[keyframeIndex] :: OpeningGlitchKeyframe?
+		if keyframe == nil then
+			return
+		end
+
+		local tweenInfo = TweenInfo.new(keyframe.durationSeconds, keyframe.easingStyle, keyframe.easingDirection)
+		local rootTween = TweenService:Create(root, tweenInfo, {
+			Position = offsetPosition(centeredPosition, keyframe.positionOffset),
+			Rotation = authoredRootRotation + keyframe.rotationOffsetDegrees,
+		})
+		local scaleTween = TweenService:Create(openingScale, tweenInfo, { Scale = keyframe.scale })
+		local brightnessTween = TweenService:Create(resourceGui, tweenInfo, {
+			Brightness = authoredBrightness * keyframe.brightnessMultiplier,
+		})
+		table.insert(openingTweens, rootTween)
+		table.insert(openingTweens, scaleTween)
+		table.insert(openingTweens, brightnessTween)
+		rootTween.Completed:Once(function(playbackState)
+			if playbackState == Enum.PlaybackState.Completed then
+				playNextKeyframe()
+			end
+		end)
+		rootTween:Play()
+		scaleTween:Play()
+		brightnessTween:Play()
+	end
+
+	playNextKeyframe()
+end
+
+local function cancelOpeningAnimation(stopSound: boolean)
+	openingRevision += 1
+	local tweens = openingTweens
+	openingTweens = {}
+	for _, tween in tweens do
+		tween:Cancel()
+	end
+	restoreOpeningPresentation()
+	if stopSound and hologramSound then
+		hologramSound:Stop()
+	end
+end
+
+local function finishOpeningAnimation(revision: number)
+	if openingRevision ~= revision then
+		return
+	end
+	openingTweens = {}
+	restoreOpeningPresentation()
+end
+
+local function playOpeningSound()
+	local sound = hologramSound
+	if sound then
+		sound:Stop()
+		sound.TimePosition = 0
+		sound:Play()
+	end
+end
+
+local function beginOpeningAnimation(revision: number)
+	if openingRevision ~= revision or not resourceGui.Enabled then
+		return
+	end
+	resourceGui.Brightness = UI_CONFIG.OPEN_START_BRIGHTNESS
+	root.AnchorPoint = CENTER_ANCHOR_POINT
+	root.Position = getRootCenterPosition()
+	root.Rotation = authoredRootRotation
+	openingScale.Scale = UI_CONFIG.OPEN_START_SCALE
+
+	for _, panel in openingPanels do
+		local position = panel.position
+		panel.gui.Position = UDim2.new(
+			position.X.Scale + panel.offset.X,
+			position.X.Offset,
+			position.Y.Scale + panel.offset.Y,
+			position.Y.Offset
+		)
+	end
+
+	playOpeningSound()
+	playOpeningGlitchSequence(revision)
+
+	for index, panel in openingPanels do
+		local tween = TweenService:Create(
+			panel.gui,
+			TweenInfo.new(
+				UI_CONFIG.OPEN_TWEEN_SECONDS,
+				Enum.EasingStyle.Quint,
+				Enum.EasingDirection.Out,
+				0,
+				false,
+				(index - 1) * UI_CONFIG.OPEN_STAGGER_SECONDS
+			),
+			{ Position = panel.position }
+		)
+		table.insert(openingTweens, tween)
+		if index == #openingPanels then
+			tween.Completed:Once(function(playbackState)
+				if playbackState == Enum.PlaybackState.Completed then
+					finishOpeningAnimation(revision)
+				end
+			end)
+		end
+		tween:Play()
+	end
+end
+
+local function playOpeningAnimation()
+	cancelOpeningAnimation(true)
+	if LOCAL_PLAYER:GetAttribute("ReducedHudMotion") == true then
+		playOpeningSound()
+		return
+	end
+	openingRevision += 1
+	local revision = openingRevision
+	openingScale.Scale = 0
+	task.delay(UI_CONFIG.OPEN_DELAY_SECONDS, function()
+		beginOpeningAnimation(revision)
+	end)
+end
+
+local function getPressScale(button: GuiButton): UIScale
+	local existing = button:FindFirstChild("CraftingPressScale")
+	if existing and existing:IsA("UIScale") then
+		return existing
+	end
+
+	local scale = Instance.new("UIScale")
+	scale.Name = "CraftingPressScale"
+	scale.Scale = 1
+	scale.Parent = button
+	scale.Destroying:Connect(function()
+		pressRevisions[scale] = nil
+	end)
+	return scale
+end
+
+local function pulseButton(button: GuiButton)
+	local scale = getPressScale(button)
+	local revision = (pressRevisions[scale] or 0) + 1
+	pressRevisions[scale] = revision
+
+	local downTween = TweenService:Create(
+		scale,
+		TweenInfo.new(UI_CONFIG.PRESS_TWEEN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Scale = UI_CONFIG.PRESS_SCALE }
+	)
+	downTween:Play()
+	downTween.Completed:Once(function()
+		if pressRevisions[scale] ~= revision or scale.Parent == nil then
+			return
+		end
+		local upTween = TweenService:Create(
+			scale,
+			TweenInfo.new(UI_CONFIG.PRESS_TWEEN_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Scale = 1 }
+		)
+		upTween:Play()
+	end)
+end
+
+local function getGeneratorLevel(): number
+	local value = generatorMarker:GetAttribute("Level")
+	if type(value) ~= "number" or value ~= value then
+		return GameConfig.GENERATOR.STARTING_LEVEL
+	end
+	return math.max(1, math.floor(value))
+end
+
+local function isRecipeUnlocked(recipe: RecipeDefinition): boolean
+	return getGeneratorLevel() >= recipe.requiredShieldLevel
+end
+
+local function getMaterialCount(materialId: string): number
+	local attributeName = CraftingCatalog.GetMaterialAttributeName(materialId)
+	if attributeName == nil then
+		return 0
+	end
+	local value = LOCAL_PLAYER:GetAttribute(attributeName)
+	if type(value) ~= "number" or value ~= value or value < 0 then
+		return 0
+	end
+	return math.min(math.floor(value), CONFIG.MAX_MATERIAL_COUNT)
+end
+
+local function getCraftableCount(recipe: RecipeDefinition): number
+	local craftableCount = math.huge
+	for materialId, requiredCount in recipe.costs do
+		craftableCount = math.min(craftableCount, math.floor(getMaterialCount(materialId) / requiredCount))
+	end
+	return if craftableCount == math.huge then 0 else craftableCount
+end
+
+local function getAvailability(quantity: number): (string, Color3, Color3)
+	if quantity <= 0 then
+		return "EMPTY / UNAVAILABLE", UI_CONFIG.UNAVAILABLE_COLOR, UI_CONFIG.UNAVAILABLE_COLOR
+	elseif quantity <= CONFIG.LOW_RESERVE_MAX_UNITS then
+		return "LOW RESERVE", UI_CONFIG.LOW_RESERVE_COLOR, UI_CONFIG.LOW_RESERVE_COLOR
+	end
+	return "STORAGE STABLE", UI_CONFIG.SELECTED_COLOR, UI_CONFIG.STABLE_COLOR
+end
+
+local function formatQuantity(quantity: number): string
+	if quantity < 1000 then
+		return string.format("%03d", quantity)
+	end
+	return tostring(quantity)
+end
+
+local function matchesSelectedCategory(recipe: RecipeDefinition): boolean
+	return selectedCategoryLevel == 0 or recipe.requiredShieldLevel == selectedCategoryLevel
+end
+
+local function clearViewportPreview(viewport: ViewportFrame)
+	viewport.CurrentCamera = nil
+	for _, name in { "CraftingPreviewWorld", "CraftingPreviewCamera" } do
+		local child = viewport:FindFirstChild(name)
+		if child ~= nil then
+			child:Destroy()
+		end
+	end
+end
+
+local function setViewportPreview(viewport: ViewportFrame, assetName: string): boolean
+	clearViewportPreview(viewport)
+	local template = previewFolder:FindFirstChild(assetName)
+	if template == nil or not template:IsA("Model") or template:FindFirstChildWhichIsA("BasePart", true) == nil then
+		return false
+	end
+
+	local worldModel = Instance.new("WorldModel")
+	worldModel.Name = "CraftingPreviewWorld"
+	worldModel.Parent = viewport
+
+	local previewModel = template:Clone()
+	previewModel.Name = "Item"
+	previewModel.Parent = worldModel
+	local boxCFrame = previewModel:GetBoundingBox()
+	local sourcePivot = previewModel:GetPivot()
+	previewModel:PivotTo(CFrame.new(-boxCFrame.Position) * sourcePivot)
+
+	local centeredCFrame, centeredSize = previewModel:GetBoundingBox()
+	local radius = math.max(centeredSize.Magnitude * 0.5, 0.1)
+	local halfFieldOfView = math.rad(PREVIEW_CONFIG.FIELD_OF_VIEW * 0.5)
+	local distance = radius * PREVIEW_CONFIG.PADDING / math.tan(halfFieldOfView)
+	local target = centeredCFrame.Position
+	local direction = PREVIEW_CONFIG.CAMERA_DIRECTION.Unit
+
+	local camera = Instance.new("Camera")
+	camera.Name = "CraftingPreviewCamera"
+	camera.FieldOfView = PREVIEW_CONFIG.FIELD_OF_VIEW
+	camera.CFrame = CFrame.lookAt(target + direction * distance, target, Vector3.yAxis)
+	camera.Focus = CFrame.new(target)
+	camera.Parent = viewport
+
+	viewport.Ambient = PREVIEW_CONFIG.AMBIENT_COLOR
+	viewport.LightColor = PREVIEW_CONFIG.LIGHT_COLOR
+	viewport.LightDirection = PREVIEW_CONFIG.LIGHT_DIRECTION
+	viewport.CurrentCamera = camera
+	return true
+end
+
+local function countUnlockedRecipes(level: number): number
+	local count = 0
+	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
+		if isRecipeUnlocked(recipe) and (level == 0 or recipe.requiredShieldLevel == level) then
+			count += 1
+		end
+	end
+	return count
+end
+
+local function getCardStateTemplateName(recipe: RecipeDefinition, quantity: number): string
+	if not isRecipeUnlocked(recipe) then
+		return "UnknownTemplate"
+	elseif quantity <= 0 then
+		return "UnavaliableTemplate"
+	elseif quantity <= CONFIG.LOW_RESERVE_MAX_UNITS then
+		return "LowReserveTemplate"
+	end
+	return "DefaultTemplate"
+end
+
+local function getCardPalette(templateName: string): CardPalette
+	local cached = cardPalettes[templateName]
+	if cached ~= nil then
+		return cached
+	end
+
+	local template = expectTextButton(templates, templateName)
+	local iconWell = expectFrame(template, "IconWell")
+	local statusPip = expectFrame(template, "StatusPip")
+	local palette: CardPalette = {
+		codeColor = expectTextLabel(template, "Code").TextColor3,
+		quantityColor = expectTextLabel(template, "Quantity").TextColor3,
+		unitColor = expectTextLabel(template, "Unit").TextColor3,
+		statusColor = expectTextLabel(template, "Status").TextColor3,
+		pipColor = statusPip.BackgroundColor3,
+		pipGlowColor = expectUIStroke(statusPip, "PipGlow").Color,
+		dotColor = expectFrame(template, "StatusDot").BackgroundColor3,
+		iconStrokeColor = expectUIStroke(iconWell, "IconStroke").Color,
+	}
+	cardPalettes[templateName] = palette
+	return palette
+end
+
+local function createCardView(recipe: RecipeDefinition, templateName: string): CardView
+	local template = expectTextButton(templates, templateName)
+	local button = template:Clone()
+	button.Name = `{recipe.id}Button`
+	button.LayoutOrder = recipe.index
+	button.Visible = true
+	button.Text = ""
+	button.TextTransparency = 1
+	button.AutoButtonColor = false
+	button.Active = true
+	button.Parent = materialGrid
+
+	local iconWell = expectFrame(button, "IconWell")
+	local viewport = expectViewport(iconWell, "ViewportFrame")
+	local statusLabel = expectTextLabel(button, "Status")
+	local statusPip = expectFrame(button, "StatusPip")
+	local statusPipGlow = expectUIStroke(statusPip, "PipGlow")
+	local statusDot = expectFrame(button, "StatusDot")
+	local quantityLabel = expectTextLabel(button, "Quantity")
+	local outerStroke = expectUIStroke(button, "OuterStroke")
+	local selectionGlow: UIStroke? = nil
+	local possibleGlow = button:FindFirstChild("SelectionGlow")
+	if possibleGlow ~= nil then
+		if not possibleGlow:IsA("UIStroke") then
+			error(`[CraftingUIController] {possibleGlow:GetFullName()} must be a UIStroke`, 2)
+		end
+		selectionGlow = possibleGlow
+	end
+
+	return {
+		button = button,
+		nameLabel = expectTextLabel(button, "Name"),
+		codeLabel = expectTextLabel(button, "Code"),
+		quantityLabel = quantityLabel,
+		unitLabel = expectTextLabel(button, "Unit"),
+		typeLabel = expectTextLabel(button, "Type"),
+		statusLabel = statusLabel,
+		serialLabel = expectTextLabel(button, "Serial"),
+		statusPip = statusPip,
+		statusPipGlow = statusPipGlow,
+		statusDot = statusDot,
+		accentRail = expectFrame(button, "AccentRail"),
+		outerStroke = outerStroke,
+		iconStroke = expectUIStroke(iconWell, "IconStroke"),
+		glyph = expectTextLabel(iconWell, "Glyph"),
+		viewport = viewport,
+		hasPreview = setViewportPreview(viewport, recipe.previewAssetName),
+		selectionGlow = selectionGlow,
+		baseBackgroundTransparency = button.BackgroundTransparency,
+		baseOuterColor = outerStroke.Color,
+		baseOuterThickness = outerStroke.Thickness,
+		baseOuterTransparency = outerStroke.Transparency,
+		baseSelectionGlowTransparency = if selectionGlow then selectionGlow.Transparency else 1,
+	}
+end
+
+local function bindCardInteractions(card: CardState)
+	local button = card.view.button
+	button.MouseEnter:Connect(function()
+		card.hovered = true
+		renderCard(card)
+	end)
+	button.MouseLeave:Connect(function()
+		card.hovered = false
+		renderCard(card)
+	end)
+	button.SelectionGained:Connect(function()
+		card.hovered = true
+		renderCard(card)
+	end)
+	button.SelectionLost:Connect(function()
+		card.hovered = false
+		renderCard(card)
+	end)
+	button.Activated:Connect(function()
+		if not isRecipeUnlocked(card.recipe) then
+			pulseButton(button)
+			return
+		end
+		selectedRecipeId = card.recipe.id
+		renderAll()
+		pulseButton(card.view.button)
+	end)
+end
+
+local function replaceCardView(card: CardState, templateName: string)
+	local previousButton = card.view.button
+	local wasSelected = GuiService.SelectedObject == previousButton
+	card.view = createCardView(card.recipe, templateName)
+	card.templateName = templateName
+	bindCardInteractions(card)
+	if wasSelected then
+		GuiService.SelectedObject = card.view.button
+	end
+	previousButton:Destroy()
+end
+
+local function renderCategory(category: CategoryState)
+	local unlocked = category.level == 0 or getGeneratorLevel() >= category.level
+	local selected = category.level == selectedCategoryLevel
+	local hovered = category.hovered and unlocked
+	local count = countUnlockedRecipes(category.level)
+	category.count.Text = string.format("%02d", count)
+	category.button.Interactable = unlocked
+	category.button.Selectable = unlocked
+
+	local strokeColor = if selected then UI_CONFIG.SELECTED_COLOR else UI_CONFIG.INACTIVE_COLOR
+	local strokeThickness = if selected then if hovered then 2.5 else 2 else if hovered then 1.5 else 1
+	local strokeTransparency = if selected then if hovered then 0 else 0.02 else if hovered then 0.14 else 0.3
+	local accentColor = if selected then UI_CONFIG.SELECTED_COLOR else UI_CONFIG.INACTIVE_COLOR
+	local accentTransparency = if selected then 0.02 else if hovered then 0.38 else if unlocked then 0.66 else 0.82
+	local backgroundTransparency = if selected
+		then if hovered then 0.26 else 0.3
+		else if hovered then 0.36 else if unlocked then 0.42 else 0.48
+	local countColor = if selected then UI_CONFIG.SELECTED_COLOR else UI_CONFIG.MUTED_TEXT_COLOR
+	local labelColor = if unlocked then UI_CONFIG.ENABLED_TEXT_COLOR else UI_CONFIG.MUTED_TEXT_COLOR
+
+	playTween(category.outerStroke, {
+		Color = strokeColor,
+		Thickness = strokeThickness,
+		Transparency = strokeTransparency,
+	})
+	playTween(category.indexStroke, { Color = strokeColor })
+	playTween(category.accentRail, {
+		BackgroundColor3 = accentColor,
+		BackgroundTransparency = accentTransparency,
+	})
+	playTween(category.button, { BackgroundTransparency = backgroundTransparency })
+	playTween(category.count, { TextColor3 = countColor })
+	playTween(category.label, { TextColor3 = labelColor })
+end
+
+renderCard = function(card: CardState)
+	local recipe = card.recipe
+	local unlocked = isRecipeUnlocked(recipe)
+	local selected = selectedRecipeId == recipe.id
+	local quantity = getCraftableCount(recipe)
+	local statusText = getAvailability(quantity)
+	local stateTemplateName = getCardStateTemplateName(recipe, quantity)
+	local templateName = if selected and unlocked then "SelectedTemplate" else stateTemplateName
+	if card.templateName ~= templateName then
+		replaceCardView(card, templateName)
+	end
+	local view = card.view
+	local palette = getCardPalette(stateTemplateName)
+	view.button.Visible = matchesSelectedCategory(recipe)
+	view.button.Interactable = unlocked
+	view.button.Selectable = unlocked
+
+	if unlocked then
+		view.nameLabel.Text = recipe.displayName
+		view.codeLabel.Text = CraftingCatalog.GetRecipeCode(recipe)
+		view.quantityLabel.Text = formatQuantity(quantity)
+		view.typeLabel.Text = recipe.displayType
+		view.serialLabel.Text = string.format("%03d", recipe.index)
+		view.statusLabel.Text = statusText
+	else
+		view.nameLabel.Text = "UNKNOWN"
+		view.codeLabel.Text = "RM-???"
+		view.quantityLabel.Text = "---"
+		view.typeLabel.Text = "LOCKED"
+		view.serialLabel.Text = "???"
+		view.statusLabel.Text = "EMPTY / UNAVAILABLE"
+	end
+
+	view.unitLabel.Text = "UNITS"
+	view.viewport.Visible = unlocked and view.hasPreview
+	view.glyph.Visible = not view.viewport.Visible
+	if unlocked and not view.hasPreview then
+		view.glyph.Text = "?"
+	end
+
+	local hovered = card.hovered and unlocked
+	local backgroundDelta = if selected then 0.04 else 0.06
+	local strokeTransparencyDelta = if selected then 0.02 else 0.1
+	playTween(view.button, {
+		BackgroundTransparency = if hovered
+			then math.max(0, view.baseBackgroundTransparency - backgroundDelta)
+			else view.baseBackgroundTransparency,
+	})
+	playTween(view.outerStroke, {
+		Color = view.baseOuterColor,
+		Thickness = view.baseOuterThickness + (if hovered then 0.5 else 0),
+		Transparency = if hovered
+			then math.max(0, view.baseOuterTransparency - strokeTransparencyDelta)
+			else view.baseOuterTransparency,
+	})
+	playTween(view.codeLabel, { TextColor3 = palette.codeColor })
+	playTween(view.quantityLabel, { TextColor3 = palette.quantityColor })
+	playTween(view.unitLabel, { TextColor3 = palette.unitColor })
+	playTween(view.statusLabel, { TextColor3 = palette.statusColor })
+	playTween(view.statusPip, { BackgroundColor3 = palette.pipColor })
+	playTween(view.statusPipGlow, { Color = palette.pipGlowColor })
+	playTween(view.statusDot, { BackgroundColor3 = palette.dotColor })
+	playTween(view.iconStroke, { Color = palette.iconStrokeColor })
+	local selectionGlow = view.selectionGlow
+	if selectionGlow then
+		playTween(selectionGlow, {
+			Transparency = if hovered
+				then math.max(0, view.baseSelectionGlowTransparency - 0.14)
+				else view.baseSelectionGlowTransparency,
+		})
+	end
+end
+
+local function buildCostText(recipe: RecipeDefinition): (string, boolean)
+	local parts: { string } = {}
+	local canAfford = true
+	for _, material in CraftingCatalog.GetOrderedMaterials() do
+		local requiredCount = recipe.costs[material.id]
+		if requiredCount == nil then
+			continue
+		end
+		local ownedCount = getMaterialCount(material.id)
+		canAfford = canAfford and ownedCount >= requiredCount
+		table.insert(parts, `{ownedCount} / {requiredCount} {material.displayName}`)
+	end
+	return table.concat(parts, "  |  "), canAfford
+end
+
+local function renderCraftButton(canCraft: boolean)
+	canCraft = canCraft and not craftRequestPending
+	selectedRecipeCraftable = canCraft
+	craftButton.Active = true
+	craftButton.Interactable = canCraft
+	craftButton.Selectable = canCraft
+	craftButton.AutoButtonColor = false
+	craftButton.Text = ""
+	craftButton.TextTransparency = 1
+
+	local hovered = craftButtonHovered and canCraft
+	playTween(craftStroke, {
+		Color = if canCraft then UI_CONFIG.SELECTED_COLOR else UI_CONFIG.INACTIVE_COLOR,
+		Thickness = if canCraft then if hovered then 3.5 else 3 else 1,
+		Transparency = if canCraft then if hovered then 0.02 else 0.05 else 0.22,
+	})
+	playTween(craftButton, {
+		BackgroundTransparency = if hovered then 0.28 else if canCraft then 0.38 else 0.48,
+	})
+	playTween(craftTitle, {
+		TextColor3 = if canCraft then UI_CONFIG.ENABLED_TEXT_COLOR else UI_CONFIG.MUTED_TEXT_COLOR,
+	})
+end
+
+local function renderMaterialInventory()
+	for materialId, view in materialSlotViews do
+		local formattedCount = formatQuantity(getMaterialCount(materialId))
+		if view.nameLabel then
+			view.nameLabel.Text = view.material.displayName
+			view.amountLabel.Text = formattedCount
+		else
+			view.amountLabel.Text = `{view.material.displayName}  {formattedCount}`
+		end
+	end
+end
+
+local function renderDetail()
+	local recipe = if selectedRecipeId then CraftingCatalog.GetRecipe(selectedRecipeId) else nil
+	if recipe == nil or not isRecipeUnlocked(recipe) then
+		detailName.Text = "NO ITEM SELECTED"
+		detailCode.Text = "RM--- / ---"
+		detailQuantity.Text = "000 UNITS"
+		detailStatus.Text = "UNAVAILABLE"
+		detailStatus.TextColor3 = UI_CONFIG.UNAVAILABLE_COLOR
+		detailDescription.Text = "Select an unlocked fabrication recipe."
+		detailViewport.Visible = false
+		detailGlyph.Visible = true
+		recipeCost.Visible = false
+		renderCraftButton(false)
+		return
+	end
+
+	local quantity = getCraftableCount(recipe)
+	local statusText, _, detailStatusColor = getAvailability(quantity)
+	detailName.Text = recipe.displayName
+	detailCode.Text = `{CraftingCatalog.GetRecipeCode(recipe)} / {recipe.displayType}`
+	detailQuantity.Text = `{formatQuantity(quantity)} UNITS`
+	detailStatus.Text = statusText
+	detailStatus.TextColor3 = detailStatusColor
+	detailDescription.Text = recipe.description
+
+	if detailPreviewAssetName ~= recipe.previewAssetName then
+		detailPreviewAssetName = recipe.previewAssetName
+		detailHasPreview = setViewportPreview(detailViewport, recipe.previewAssetName)
+	end
+	detailViewport.Visible = detailHasPreview
+	detailGlyph.Visible = not detailHasPreview
+	detailGlyph.Text = "?"
+
+	local costText, canAfford = buildCostText(recipe)
+	local costColor = if canAfford then UI_CONFIG.STABLE_COLOR else UI_CONFIG.INSUFFICIENT_COLOR
+	recipeCost.Visible = true
+	costAmount.Text = costText
+	playTween(costAmount, {
+		TextColor3 = costColor,
+		TextStrokeColor3 = costColor,
+	})
+	playTween(costStroke, {
+		Color = costColor,
+		Thickness = if canAfford then 2 else 1,
+		Transparency = if canAfford then 0.08 else 0.22,
+	})
+	renderCraftButton(canAfford)
+end
+
+local function reconcileSelectedRecipe()
+	if selectedRecipeId ~= nil then
+		local selectedRecipe = CraftingCatalog.GetRecipe(selectedRecipeId)
+		if selectedRecipe and isRecipeUnlocked(selectedRecipe) and matchesSelectedCategory(selectedRecipe) then
+			return
+		end
+	end
+
+	selectedRecipeId = nil
+	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
+		if isRecipeUnlocked(recipe) and matchesSelectedCategory(recipe) then
+			selectedRecipeId = recipe.id
+			return
+		end
+	end
+end
+
+local function updateCapacityTrack()
+	local maxScroll = math.max(0, materialGrid.AbsoluteCanvasSize.Y - materialGrid.AbsoluteSize.Y)
+	local filledCount: number
+	if maxScroll <= 0 then
+		filledCount = #capacitySegments
+	else
+		local progress = math.clamp(materialGrid.CanvasPosition.Y / maxScroll, 0, 1)
+		filledCount = 1 + math.floor(progress * math.max(#capacitySegments - 1, 0) + 0.5)
+	end
+	if filledCount == lastFilledSegmentCount then
+		return
+	end
+
+	for index, segment in capacitySegments do
+		local wasFilled = lastFilledSegmentCount >= 0 and index <= lastFilledSegmentCount
+		local isFilled = index <= filledCount
+		if lastFilledSegmentCount < 0 or wasFilled ~= isFilled then
+			playTween(segment, {
+				BackgroundColor3 = if isFilled then UI_CONFIG.SELECTED_COLOR else UI_CONFIG.INACTIVE_COLOR,
+			})
+		end
+	end
+	lastFilledSegmentCount = filledCount
+end
+
+renderAll = function()
+	reconcileSelectedRecipe()
+	renderMaterialInventory()
+	local unlockedCount = countUnlockedRecipes(0)
+	materialCountLabel.Text =
+		string.format("%02d %s AVAILABLE", unlockedCount, if unlockedCount == 1 then "ITEM" else "ITEMS")
+	for _, category in categories do
+		renderCategory(category)
+	end
+	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
+		local card = cardsByRecipeId[recipe.id]
+		if card then
+			renderCard(card)
+		end
+	end
+	renderDetail()
+	task.defer(updateCapacityTrack)
+end
+
+local function refreshPreviewAsset(assetName: string)
+	local changed = false
+	for _, card in cardsByRecipeId do
+		if card.recipe.previewAssetName == assetName and not card.view.hasPreview then
+			card.view.hasPreview = setViewportPreview(card.view.viewport, assetName)
+			changed = changed or card.view.hasPreview
+		end
+	end
+	if detailPreviewAssetName == assetName and not detailHasPreview then
+		detailHasPreview = setViewportPreview(detailViewport, assetName)
+		changed = changed or detailHasPreview
+	end
+	if changed then
+		renderAll()
+	end
+end
+
+local function makeCategoryState(button: TextButton, level: number): CategoryState
+	local indexWell = expectFrame(button, "IndexWell")
+	return {
+		level = level,
+		button = button,
+		label = expectTextLabel(button, "Label"),
+		count = expectTextLabel(button, "Count"),
+		accentRail = expectFrame(button, "AccentRail"),
+		outerStroke = expectUIStroke(button, "OuterStroke"),
+		indexStroke = expectUIStroke(indexWell, "IndexStroke"),
+		hovered = false,
+	}
+end
+
+local function bindCategory(category: CategoryState)
+	local button = category.button
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.Active = true
+	button.MouseEnter:Connect(function()
+		category.hovered = true
+		renderCategory(category)
+	end)
+	button.MouseLeave:Connect(function()
+		category.hovered = false
+		renderCategory(category)
+	end)
+	button.SelectionGained:Connect(function()
+		category.hovered = true
+		renderCategory(category)
+	end)
+	button.SelectionLost:Connect(function()
+		category.hovered = false
+		renderCategory(category)
+	end)
+	button.Activated:Connect(function()
+		pulseButton(button)
+		if category.level > 0 and getGeneratorLevel() < category.level then
+			return
+		end
+		selectedCategoryLevel = category.level
+		renderAll()
+	end)
+end
+
+local function makeCard(recipe: RecipeDefinition): CardState
+	local templateName = "DefaultTemplate"
+	local card: CardState = {
+		recipe = recipe,
+		view = createCardView(recipe, templateName),
+		templateName = templateName,
+		hovered = false,
+	}
+	cardsByRecipeId[recipe.id] = card
+	bindCardInteractions(card)
+	return card
+end
+
+local function bindCraftButton()
+	craftButton.AutoButtonColor = false
+	craftButton.Active = true
+	craftButton.MouseEnter:Connect(function()
+		craftButtonHovered = true
+		renderCraftButton(selectedRecipeCraftable)
+	end)
+	craftButton.MouseLeave:Connect(function()
+		craftButtonHovered = false
+		renderCraftButton(selectedRecipeCraftable)
+	end)
+	craftButton.SelectionGained:Connect(function()
+		craftButtonHovered = true
+		renderCraftButton(selectedRecipeCraftable)
+	end)
+	craftButton.SelectionLost:Connect(function()
+		craftButtonHovered = false
+		renderCraftButton(selectedRecipeCraftable)
+	end)
+	craftButton.Activated:Connect(function()
+		local recipeId = selectedRecipeId
+		if not selectedRecipeCraftable or craftRequestPending or recipeId == nil then
+			return
+		end
+		pulseButton(craftButton)
+		craftRequestPending = true
+		renderAll()
+		Packets.CraftingRequest.send({
+			recipeId = recipeId,
+		})
+	end)
+end
+
+local function handleCraftingResult(data: CraftingResultData)
+	craftRequestPending = false
+	if data.accepted then
+		if data.reason == CraftingResultReason.OutputCollected then
+			CraftingFlowController.ShowNotification(
+				if data.message ~= "" then data.message else CONFIG.NOTIFICATION.MESSAGE_COLLECTED,
+				true
+			)
+			CraftingFlowController.ReturnToCraftingUI()
+		else
+			CraftingFlowController.FocusFabricator()
+		end
+	elseif data.reason == CraftingResultReason.OutputOccupied then
+		CraftingFlowController.ShowNotification(
+			if data.message ~= "" then data.message else CONFIG.NOTIFICATION.MESSAGE_PICKUP_FIRST,
+			false
+		)
+		CraftingFlowController.FocusFabricator()
+	elseif data.message ~= "" then
+		CraftingFlowController.ShowNotification(data.message, false)
+	end
+	renderAll()
+end
+
+local function findOptionalMaterialNameLabel(slot: Frame, amountLabel: TextLabel): TextLabel?
+	local candidate = slot:FindFirstChild("MaterialName", true)
+	if candidate and candidate:IsA("TextLabel") and candidate ~= amountLabel then
+		return candidate
+	end
+	for _, descendant in slot:GetDescendants() do
+		if
+			descendant:IsA("TextLabel")
+			and descendant ~= amountLabel
+			and string.find(string.upper(descendant.Text), "IRON", 1, true)
+		then
+			return descendant
+		end
+	end
+	return nil
+end
+
+local function configureRuntimeMaterialTextLabel(instance: Instance)
+	local label: TextLabel?
+	if instance:IsA("TextLabel") then
+		label = instance
+	elseif instance:IsA("UITextSizeConstraint") and instance.Parent and instance.Parent:IsA("TextLabel") then
+		label = instance.Parent
+	else
+		return
+	end
+
+	label.TextScaled = true
+	local runtimeConstraint: UITextSizeConstraint? = nil
+	for _, child in label:GetChildren() do
+		if child:IsA("UITextSizeConstraint") then
+			if child.Name == RUNTIME_MATERIAL_TEXT_CONSTRAINT_NAME and runtimeConstraint == nil then
+				runtimeConstraint = child
+			else
+				child:Destroy()
+			end
+		end
+	end
+	if runtimeConstraint == nil then
+		runtimeConstraint = Instance.new("UITextSizeConstraint")
+		runtimeConstraint.Name = RUNTIME_MATERIAL_TEXT_CONSTRAINT_NAME
+		runtimeConstraint.Parent = label
+	end
+	runtimeConstraint.MaxTextSize = UI_CONFIG.MATERIAL_TEXT_MAX_SIZE
+end
+
+local function bindRuntimeMaterialText(scroller: ScrollingFrame)
+	for _, descendant in scroller:GetDescendants() do
+		configureRuntimeMaterialTextLabel(descendant)
+	end
+	scroller.DescendantAdded:Connect(function(descendant)
+		configureRuntimeMaterialTextLabel(descendant)
+	end)
+end
+
+local function buildMaterialInventory(materialInventory: Frame)
+	local existingScroller = materialInventory:FindFirstChild(RUNTIME_MATERIAL_SCROLLER_NAME)
+	if existingScroller ~= nil then
+		existingScroller:Destroy()
+	end
+	table.clear(materialSlotViews)
+
+	local template = materialInventory:FindFirstChild(UI_CONFIG.MATERIAL_SLOT_TEMPLATE_NAME)
+	if template == nil or not template:IsA("Frame") then
+		error(
+			`[CraftingUIController] {materialInventory:GetFullName()}.{UI_CONFIG.MATERIAL_SLOT_TEMPLATE_NAME} must be a Frame`,
+			2
+		)
+	end
+	local templateAmount = template:FindFirstChild("Amount")
+	if templateAmount == nil or not templateAmount:IsA("TextLabel") then
+		error(`[CraftingUIController] {template:GetFullName()}.Amount must be a TextLabel`, 2)
+	end
+
+	-- Authored material counters remain useful as styling seeds, but the runtime
+	-- strip owns layout so adding a resource never requires another Studio slot.
+	for _, child in materialInventory:GetChildren() do
+		if child:IsA("Frame") then
+			local amount = child:FindFirstChild("Amount")
+			if amount and amount:IsA("TextLabel") then
+				child.Visible = false
+			end
+		end
+	end
+
+	local scroller = Instance.new("ScrollingFrame")
+	scroller.Name = RUNTIME_MATERIAL_SCROLLER_NAME
+	scroller.Active = true
+	scroller.Selectable = false
+	scroller.ScrollingEnabled = true
+	scroller.ScrollingDirection = Enum.ScrollingDirection.X
+	scroller.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+	scroller.AutomaticCanvasSize = Enum.AutomaticSize.None
+	scroller.CanvasSize = UDim2.fromOffset(0, 0)
+	scroller.AnchorPoint = Vector2.zero
+	local verticalExpansion = UI_CONFIG.MATERIAL_VERTICAL_EXPANSION_PIXELS
+	scroller.Position = UDim2.fromOffset(0, -verticalExpansion / 2)
+	scroller.Size = UDim2.new(1, 0, 1, verticalExpansion)
+	scroller.BackgroundTransparency = 1
+	scroller.BorderSizePixel = 0
+	scroller.ClipsDescendants = true
+	scroller.ScrollBarImageColor3 = UI_CONFIG.SELECTED_COLOR
+	scroller.ScrollBarThickness = UI_CONFIG.MATERIAL_SCROLLBAR_THICKNESS
+	scroller.HorizontalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	scroller.ZIndex = template.ZIndex
+	scroller.Parent = materialInventory
+	materialInventoryScroller = scroller
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, UI_CONFIG.MATERIAL_SLOT_GAP_PIXELS)
+	layout.Parent = scroller
+
+	local visibleSlotCount = if UserInputService.TouchEnabled
+		then UI_CONFIG.MATERIAL_VISIBLE_SLOTS_TOUCH
+		else UI_CONFIG.MATERIAL_VISIBLE_SLOTS_DESKTOP
+	local materialSlots: { Frame } = {}
+	for layoutOrder, material in CraftingCatalog.GetOrderedMaterials() do
+		local slot = template:Clone()
+		slot.Name = material.id
+		slot.Visible = true
+		slot.AnchorPoint = Vector2.zero
+		slot.Position = UDim2.fromScale(0, 0)
+		slot.Size = UDim2.fromOffset(0, 0)
+		slot.LayoutOrder = layoutOrder
+
+		local amountLabel = expectTextLabel(slot, "Amount")
+		local nameLabel = findOptionalMaterialNameLabel(slot, amountLabel)
+		local accentColor = material.accentColor
+		slot.BackgroundColor3 = slot.BackgroundColor3:Lerp(accentColor, UI_CONFIG.MATERIAL_BACKGROUND_TINT_ALPHA)
+		local slotStroke = slot:FindFirstChildOfClass("UIStroke")
+		if slotStroke and slotStroke:IsA("UIStroke") then
+			slotStroke.Color = slotStroke.Color:Lerp(accentColor, UI_CONFIG.MATERIAL_STROKE_TINT_ALPHA)
+		end
+		amountLabel.TextScaled = true
+		amountLabel.TextWrapped = false
+		if nameLabel then
+			nameLabel.Text = material.displayName
+			nameLabel.TextColor3 = accentColor:Lerp(Color3.new(1, 1, 1), UI_CONFIG.MATERIAL_NAME_WHITE_BLEND_ALPHA)
+			nameLabel.TextScaled = true
+			nameLabel.TextWrapped = false
+			amountLabel.TextColor3 = UI_CONFIG.ENABLED_TEXT_COLOR
+		else
+			local highestZIndex = slot.ZIndex
+			for _, descendant in slot:GetDescendants() do
+				if descendant:IsA("GuiObject") and descendant ~= amountLabel then
+					highestZIndex = math.max(highestZIndex, descendant.ZIndex)
+				end
+			end
+			amountLabel.AnchorPoint = Vector2.zero
+			amountLabel.Position = UDim2.fromScale(0, 0)
+			amountLabel.Size = UDim2.fromScale(1, 1)
+			amountLabel.ZIndex = highestZIndex + 1
+			amountLabel.TextColor3 =
+				accentColor:Lerp(Color3.new(1, 1, 1), UI_CONFIG.MATERIAL_FALLBACK_WHITE_BLEND_ALPHA)
+			amountLabel.TextXAlignment = Enum.TextXAlignment.Center
+			amountLabel.TextYAlignment = Enum.TextYAlignment.Center
+		end
+		materialSlotViews[material.id] = {
+			material = material,
+			amountLabel = amountLabel,
+			nameLabel = nameLabel,
+		}
+		slot.Parent = scroller
+		table.insert(materialSlots, slot)
+	end
+	bindRuntimeMaterialText(scroller)
+
+	local function updateMaterialLayout()
+		if scroller.Parent == nil then
+			return
+		end
+		local viewportSize = scroller.AbsoluteWindowSize
+		if viewportSize.X <= 0 or viewportSize.Y <= 0 then
+			return
+		end
+
+		local gap = UI_CONFIG.MATERIAL_SLOT_GAP_PIXELS
+		local visibleGapWidth = math.max(visibleSlotCount - 1, 0) * gap
+		local slotWidth = math.max(1, math.floor((viewportSize.X - visibleGapWidth) / visibleSlotCount))
+		local slotHeight = math.max(1, math.floor(viewportSize.Y - UI_CONFIG.MATERIAL_SCROLLBAR_PADDING_PIXELS))
+		for _, slot in materialSlots do
+			slot.Size = UDim2.fromOffset(slotWidth, slotHeight)
+		end
+
+		local contentWidth = #materialSlots * slotWidth + math.max(#materialSlots - 1, 0) * gap
+		scroller.CanvasSize = UDim2.fromOffset(math.max(math.ceil(viewportSize.X), contentWidth), 0)
+		local maxCanvasX = math.max(0, contentWidth - viewportSize.X)
+		local clampedCanvasX = math.clamp(scroller.CanvasPosition.X, 0, maxCanvasX)
+		if clampedCanvasX ~= scroller.CanvasPosition.X then
+			scroller.CanvasPosition = Vector2.new(clampedCanvasX, scroller.CanvasPosition.Y)
+		end
+	end
+
+	scroller:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(updateMaterialLayout)
+	task.defer(updateMaterialLayout)
+end
+
+local function resolveUI(playerGui: PlayerGui)
+	local gui = playerGui:FindFirstChild(CONFIG.RESOURCE_UI_NAME, true)
+	if gui == nil or not gui:IsA("SurfaceGui") then
+		error("[CraftingUIController] PlayerGui.ResourceMatrixHologramUI must be a SurfaceGui", 2)
+	end
+	resourceGui = gui
+
+	local rootInstance = resourceGui:FindFirstChild(CONFIG.RESOURCE_UI_ROOT_NAME)
+	if rootInstance == nil or not rootInstance:IsA("Frame") then
+		error("[CraftingUIController] ResourceMatrixHologramUI.Root must be a Frame", 2)
+	end
+	root = rootInstance
+	authoredRootPosition = root.Position
+	authoredRootAnchorPoint = root.AnchorPoint
+	authoredRootRotation = root.Rotation
+	local scaleInstance = root:FindFirstChild(OPENING_SCALE_NAME)
+	if scaleInstance ~= nil and not scaleInstance:IsA("UIScale") then
+		error(`[CraftingUIController] {root:GetFullName()}.{OPENING_SCALE_NAME} must be a UIScale`, 2)
+	end
+	if scaleInstance and scaleInstance:IsA("UIScale") then
+		openingScale = scaleInstance
+	else
+		openingScale = Instance.new("UIScale")
+		openingScale.Name = OPENING_SCALE_NAME
+		openingScale.Parent = root
+	end
+	openingScale.Scale = 1
+
+	local header = expectFrame(root, "Header")
+	local linkStatus = expectFrame(header, "LinkStatus")
+	materialCountLabel = expectTextLabel(linkStatus, "MaterialCount")
+	local materialInventory = expectFrame(header, "MaterialInventory")
+	buildMaterialInventory(materialInventory)
+
+	local grid = root:FindFirstChild("MaterialGrid")
+	if grid == nil or not grid:IsA("ScrollingFrame") then
+		error("[CraftingUIController] ResourceMatrixHologramUI.Root.MaterialGrid must be a ScrollingFrame", 2)
+	end
+	materialGrid = grid
+	templates = expectFolder(materialGrid, "Templates")
+
+	local categoryRail = expectFrame(root, "CategoryRail")
+	local categoryStack = expectFrame(categoryRail, "CategoryButtonStack")
+	table.insert(categories, makeCategoryState(expectTextButton(categoryStack, "ALLMATERIALSButton"), 0))
+	table.insert(categories, makeCategoryState(expectTextButton(categoryStack, "ShieldLevel1Button"), 1))
+	table.insert(categories, makeCategoryState(expectTextButton(categoryStack, "ShieldLevel2Button"), 2))
+	table.insert(categories, makeCategoryState(expectTextButton(categoryStack, "ShieldLevel3Button"), 3))
+
+	local detail = expectFrame(root, "SelectedItemDetail")
+	detailName = expectTextLabel(detail, "Name")
+	detailCode = expectTextLabel(detail, "Code")
+	detailQuantity = expectTextLabel(detail, "Quantity")
+	detailStatus = expectTextLabel(detail, "Status")
+	detailDescription = expectTextLabel(detail, "Description")
+	local detailIconWell = expectFrame(detail, "IconWell")
+	detailGlyph = expectTextLabel(detailIconWell, "Glyph")
+	detailViewport = expectViewport(detailIconWell, "ViewportFrame")
+	recipeCost = expectFrame(detail, "RecipeCost")
+	costAmount = expectTextLabel(recipeCost, "Amount")
+	costStroke = expectUIStroke(recipeCost, "CostStroke")
+	craftButton = expectTextButton(detail, "CraftButton")
+	craftTitle = expectTextLabel(craftButton, "Title")
+	craftStroke = expectUIStroke(craftButton, "CraftStroke")
+
+	local footer = expectFrame(root, "Footer")
+	local capacityTrack = expectFrame(footer, "CapacityTrack")
+	for index = 1, 20 do
+		table.insert(capacitySegments, expectFrame(capacityTrack, string.format("CapacitySegment%02d", index)))
+	end
+
+	authoredBrightness = resourceGui.Brightness
+	openingPanels = {
+		{
+			gui = header,
+			position = header.Position,
+			offset = Vector2.new(0, -UI_CONFIG.OPEN_VERTICAL_OFFSET_SCALE),
+		},
+		{
+			gui = categoryRail,
+			position = categoryRail.Position,
+			offset = Vector2.new(-UI_CONFIG.OPEN_HORIZONTAL_OFFSET_SCALE, 0),
+		},
+		{
+			gui = materialGrid,
+			position = materialGrid.Position,
+			offset = Vector2.new(0, UI_CONFIG.OPEN_VERTICAL_OFFSET_SCALE),
+		},
+		{
+			gui = detail,
+			position = detail.Position,
+			offset = Vector2.new(UI_CONFIG.OPEN_HORIZONTAL_OFFSET_SCALE, 0),
+		},
+		{
+			gui = footer,
+			position = footer.Position,
+			offset = Vector2.new(0, UI_CONFIG.OPEN_VERTICAL_OFFSET_SCALE),
+		},
+	}
+end
+
+local function validateConfig()
+	local glitchKeyframes = UI_CONFIG.OPEN_GLITCH_KEYFRAMES
+	if
+		UI_CONFIG.TWEEN_SECONDS <= 0
+		or UI_CONFIG.PRESS_TWEEN_SECONDS <= 0
+		or UI_CONFIG.PRESS_SCALE <= 0
+		or UI_CONFIG.PRESS_SCALE >= 1
+		or UI_CONFIG.OPEN_SOUND_NAME == ""
+		or not isFiniteNumber(UI_CONFIG.OPEN_DELAY_SECONDS)
+		or UI_CONFIG.OPEN_DELAY_SECONDS < 0
+		or UI_CONFIG.OPEN_TWEEN_SECONDS <= 0
+		or UI_CONFIG.OPEN_STAGGER_SECONDS < 0
+		or UI_CONFIG.OPEN_HORIZONTAL_OFFSET_SCALE < 0
+		or UI_CONFIG.OPEN_VERTICAL_OFFSET_SCALE < 0
+		or UI_CONFIG.OPEN_START_BRIGHTNESS < 0
+		or not isFiniteNumber(UI_CONFIG.OPEN_START_SCALE)
+		or UI_CONFIG.OPEN_START_SCALE <= 0
+		or #glitchKeyframes == 0
+		or UI_CONFIG.MATERIAL_SLOT_TEMPLATE_NAME == ""
+		or UI_CONFIG.MATERIAL_VISIBLE_SLOTS_DESKTOP <= 0
+		or UI_CONFIG.MATERIAL_VISIBLE_SLOTS_DESKTOP % 1 ~= 0
+		or UI_CONFIG.MATERIAL_VISIBLE_SLOTS_TOUCH <= 0
+		or UI_CONFIG.MATERIAL_VISIBLE_SLOTS_TOUCH % 1 ~= 0
+		or UI_CONFIG.MATERIAL_VERTICAL_EXPANSION_PIXELS < 0
+		or UI_CONFIG.MATERIAL_VERTICAL_EXPANSION_PIXELS % 1 ~= 0
+		or UI_CONFIG.MATERIAL_SLOT_GAP_PIXELS < 0
+		or UI_CONFIG.MATERIAL_SCROLLBAR_THICKNESS < 0
+		or UI_CONFIG.MATERIAL_SCROLLBAR_PADDING_PIXELS < 0
+		or UI_CONFIG.MATERIAL_BACKGROUND_TINT_ALPHA < 0
+		or UI_CONFIG.MATERIAL_BACKGROUND_TINT_ALPHA > 1
+		or UI_CONFIG.MATERIAL_STROKE_TINT_ALPHA < 0
+		or UI_CONFIG.MATERIAL_STROKE_TINT_ALPHA > 1
+		or UI_CONFIG.MATERIAL_NAME_WHITE_BLEND_ALPHA < 0
+		or UI_CONFIG.MATERIAL_NAME_WHITE_BLEND_ALPHA > 1
+		or UI_CONFIG.MATERIAL_FALLBACK_WHITE_BLEND_ALPHA < 0
+		or UI_CONFIG.MATERIAL_FALLBACK_WHITE_BLEND_ALPHA > 1
+		or UI_CONFIG.MATERIAL_TEXT_MAX_SIZE <= 0
+		or UI_CONFIG.MATERIAL_TEXT_MAX_SIZE % 1 ~= 0
+		or PREVIEW_CONFIG.FIELD_OF_VIEW <= 0
+		or PREVIEW_CONFIG.FIELD_OF_VIEW >= 120
+		or PREVIEW_CONFIG.PADDING <= 0
+		or PREVIEW_CONFIG.CAMERA_DIRECTION.Magnitude <= 0
+		or CONFIG.LOW_RESERVE_MAX_UNITS < 0
+	then
+		error("[CraftingUIController] Crafting UI configuration is invalid", 2)
+	end
+	for index, rawKeyframe in glitchKeyframes do
+		local keyframe = rawKeyframe :: OpeningGlitchKeyframe
+		if
+			not isFiniteNumber(keyframe.durationSeconds)
+			or keyframe.durationSeconds <= 0
+			or not isFiniteNumber(keyframe.scale)
+			or keyframe.scale <= 0
+			or typeof(keyframe.positionOffset) ~= "Vector2"
+			or not isFiniteNumber(keyframe.positionOffset.X)
+			or not isFiniteNumber(keyframe.positionOffset.Y)
+			or not isFiniteNumber(keyframe.rotationOffsetDegrees)
+			or not isFiniteNumber(keyframe.brightnessMultiplier)
+			or keyframe.brightnessMultiplier < 0
+			or typeof(keyframe.easingStyle) ~= "EnumItem"
+			or keyframe.easingStyle.EnumType ~= Enum.EasingStyle
+			or typeof(keyframe.easingDirection) ~= "EnumItem"
+			or keyframe.easingDirection.EnumType ~= Enum.EasingDirection
+		then
+			error(`[CraftingUIController] OPEN_GLITCH_KEYFRAMES[{index}] is invalid`, 2)
+		end
+	end
+end
+
+function CraftingUIController.Init()
+	validateConfig()
+	local playerGui = LOCAL_PLAYER:WaitForChild("PlayerGui")
+	if not playerGui:IsA("PlayerGui") then
+		error("[CraftingUIController] LocalPlayer.PlayerGui must be a PlayerGui", 2)
+	end
+
+	local previews = ReplicatedStorage:WaitForChild(CONFIG.PREVIEW_FOLDER_NAME)
+	if not previews:IsA("Folder") then
+		error("[CraftingUIController] ReplicatedStorage crafting preview container must be a Folder", 2)
+	end
+	previewFolder = previews
+
+	local gameMap = Workspace:WaitForChild(CONFIG.GAME_MAP_NAME)
+	local marker = gameMap:WaitForChild("GeneratorMarker")
+	if not marker:IsA("BasePart") then
+		error("[CraftingUIController] Workspace.GameMap.GeneratorMarker must be a BasePart", 2)
+	end
+	generatorMarker = marker
+
+	resolveUI(playerGui)
+	local sound = SoundService:FindFirstChild(UI_CONFIG.OPEN_SOUND_NAME)
+	if sound and sound:IsA("Sound") then
+		hologramSound = sound
+	else
+		warn(`[CraftingUIController] SoundService.{UI_CONFIG.OPEN_SOUND_NAME} must be a Sound`)
+	end
+	resourceGui:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if resourceGui.Enabled then
+			materialInventoryScroller.CanvasPosition = Vector2.zero
+			playOpeningAnimation()
+		else
+			cancelOpeningAnimation(true)
+		end
+	end)
+	LOCAL_PLAYER:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function()
+		if LOCAL_PLAYER:GetAttribute("ReducedHudMotion") == true then
+			cancelOpeningAnimation(false)
+		end
+	end)
+	previewFolder.ChildAdded:Connect(function(child)
+		task.defer(refreshPreviewAsset, child.Name)
+	end)
+	for _, category in categories do
+		bindCategory(category)
+	end
+	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
+		makeCard(recipe)
+	end
+	bindCraftButton()
+	Packets.CraftingResult.listen(handleCraftingResult)
+
+	for _, material in CraftingCatalog.GetOrderedMaterials() do
+		local attributeName = CraftingCatalog.GetMaterialAttributeName(material.id)
+		assert(attributeName ~= nil)
+		LOCAL_PLAYER:GetAttributeChangedSignal(attributeName):Connect(renderAll)
+	end
+	LOCAL_PLAYER:GetAttributeChangedSignal(CONFIG.ACTIVE_ATTRIBUTE_NAME):Connect(function()
+		if LOCAL_PLAYER:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) == true then
+			selectedCategoryLevel = 0
+			selectedRecipeId = nil
+			materialGrid.CanvasPosition = Vector2.zero
+		else
+			craftRequestPending = false
+		end
+		renderAll()
+	end)
+	generatorMarker:GetAttributeChangedSignal("Level"):Connect(renderAll)
+	materialGrid:GetPropertyChangedSignal("CanvasPosition"):Connect(updateCapacityTrack)
+	materialGrid:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(updateCapacityTrack)
+	materialGrid:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateCapacityTrack)
+
+	renderAll()
+	if resourceGui.Enabled then
+		task.defer(playOpeningAnimation)
+	end
+end
+
+return CraftingUIController

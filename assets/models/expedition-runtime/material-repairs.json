@@ -1,0 +1,276 @@
+{
+  "replaced": [
+    "EXP_BuriedResearchHabitat_LOD0_M003",
+    "EXP_BuriedResearchHabitat_LOD0_M007",
+    "EXP_BuriedResearchHabitat_LOD0_M011",
+    "EXP_BuriedResearchHabitat_LOD0_M016",
+    "EXP_CrimsonContainmentSite_LOD0_M002",
+    "EXP_CrimsonContainmentSite_LOD1_M002",
+    "EXP_CrimsonContainmentSite_LOD2_M002"
+  ],
+  "meshes": [
+    {
+      "name": "EXP_BuriedResearchHabitat_LOD0_M003_R0",
+      "replaces": "EXP_BuriedResearchHabitat_LOD0_M003",
+      "asset": "EXP_BuriedResearchHabitat_LOD0",
+      "maps": {
+        "ColorMap": "map-9227f99cc05dba98.png"
+      },
+      "min": [
+        -32.70000076293945,
+        -24.92500114440918,
+        -0.6499999761581421
+      ],
+      "max": [
+        -7.300000190734863,
+        0.699999988079071,
+        11.149999618530273
+      ]
+    },
+    {
+      "name": "EXP_BuriedResearchHabitat_LOD0_M003_R1",
+      "replaces": "EXP_BuriedResearchHabitat_LOD0_M003",
+      "asset": "EXP_BuriedResearchHabitat_LOD0",
+      "maps": {
+        "ColorMap": "map-145aa57a7ad68c10.png",
+        "RoughnessMap": "map-b4cfba0ab48bc921.png"
+      },
+      "min": [
+        -32.667999267578125,
+        -24.668001174926758,
+        0.800000011920929
+      ],
+      "max": [
+        -7.332000255584717,
+        0.6680001020431519,
+        1.4500000476837158
+      ]
+    },
+    {
+      "name": "EXP_BuriedResearchHabitat_LOD0_M007_R0",
+      "replaces": "EXP_BuriedResearchHabitat_LOD0_M007",
+      "asset": "EXP_BuriedResearchHabitat_LOD0",
+      "maps": {
+        "ColorMap": "map-9227f99cc05dba98.png"
+      },
+      "min": [
+        -12.700000762939453,
+        -4.699999809265137,
+        -0.6499999761581421
+      ],
+      "max": [
+        12.700000762939453,
+        20.700000762939453,
+        11.149999618530273
+      ]
+    },
+    {
+      "name": "EXP_BuriedResearchHabitat_LOD0_M007_R1",
+      "replaces": "EXP_BuriedResearchHabitat_LOD0_M007",
+      "asset": "EXP_BuriedResearchHabitat_LOD0",
+      "maps": {
+        "ColorMap": "map-145aa57a7ad68c10.png",
+        "RoughnessMap": "map-b4cfba0ab48bc921.png"
+      },
+      "min": [
+        -12.668000221252441,
+        -4.667999744415283,
+        0.800000011920929
+      ],
+      "max": [
+        12.668000221252441,
+        20.668001174926758,
+        1.4500000476837158
+      ]
+    },
+    {
+      "name": "EXP_BuriedResearchHabitat_LOD0_M011_R0",
+      "replaces": "EXP_BuriedResearchHabitat_LOD0_M011",
+      "asset": "EXP_BuriedResearchHabitat_LOD0",
+      "maps": {
+        "ColorMap": "map-9227f99cc05dba98.png"
+      },
+      "min": [
+        7.300000190734863,
+        -24.981958389282227,
+        -0.6499999761581421
+      ],
+      "max": [
+        32.70000076293945,
+        0.699999988079071,
+        11.149999618530273
+      ]
+    },
+    {
+      "name": "EXP_BuriedResearchHabitat_LOD0_M011_R1",
+      "replaces": "EXP_BuriedResearchHabitat_LOD0_M011",
+      "asset": "EXP_BuriedResearchHabitat_LOD0",
+      "maps": {
+        "ColorMap": "map-145aa57a7ad68c10.png",
+        "RoughnessMap": "map-b4cfba0ab48bc921.png"
+      },
+      "min": [
+        7.332000255584717,
+        -24.668001174926758,
+        0.800000011920929
+      ],
+      "max": [
+        32.667999267578125,
+        0.6680001020431519,
+        1.4500000476837158
+      ]
+    },
+    {
+      "name": "EXP_BuriedResearchHabitat_LOD0_M016_R0",
+      "replaces": "EXP_BuriedResearchHabitat_LOD0_M016",
+      "asset": "EXP_BuriedResearchHabitat_LOD0",
+      "maps": {
+        "ColorMap": "map-145aa57a7ad68c10.png",
+        "RoughnessMap": "map-b4cfba0ab48bc921.png"
+      },
+      "min": [
+        -37.23134231567383,
+        -24.666236877441406,
+        -1.2155776023864746
+      ],
+      "max": [
+        36.909915924072266,
+        23.501571655273438,
+        2.8529374599456787
+      ]
+    },
+    {
+      "name": "EXP_BuriedResearchHabitat_LOD0_M016_R1",
+      "replaces": "EXP_BuriedResearchHabitat_LOD0_M016",
+      "asset": "EXP_BuriedResearchHabitat_LOD0",
+      "maps": {
+        "ColorMap": "map-fb9ef35f8cf6b7ee.png",
+        "RoughnessMap": "map-7e67282873be2695.png"
+      },
+      "min": [
+        -35.547523498535156,
+        -31.204662322998047,
+        -0.8441934585571289
+      ],
+      "max": [
+        35.1623420715332,
+        31.037919998168945,
+        1.0178651809692383
+      ]
+    },
+    {
+      "name": "EXP_CrimsonContainmentSite_LOD0_M002_R0",
+      "replaces": "EXP_CrimsonContainmentSite_LOD0_M002",
+      "asset": "EXP_CrimsonContainmentSite_LOD0",
+      "maps": {
+        "ColorMap": "map-fb9ef35f8cf6b7ee.png",
+        "NormalMap": "map-3d4f5c2fa123a5b3.png",
+        "RoughnessMap": "map-7e67282873be2695.png"
+      },
+      "min": [
+        -7.531131744384766,
+        -5.622636795043945,
+        -1.9842627048492432
+      ],
+      "max": [
+        9.841755867004395,
+        9.865049362182617,
+        9.530056953430176
+      ]
+    },
+    {
+      "name": "EXP_CrimsonContainmentSite_LOD0_M002_R1",
+      "replaces": "EXP_CrimsonContainmentSite_LOD0_M002",
+      "asset": "EXP_CrimsonContainmentSite_LOD0",
+      "maps": {
+        "ColorMap": "map-73ad6d15ef59e38f.png"
+      },
+      "min": [
+        -3.135150671005249,
+        -4.8712568283081055,
+        -0.07555985450744629
+      ],
+      "max": [
+        7.7842302322387695,
+        7.176188945770264,
+        4.96296501159668
+      ]
+    },
+    {
+      "name": "EXP_CrimsonContainmentSite_LOD1_M002_R0",
+      "replaces": "EXP_CrimsonContainmentSite_LOD1_M002",
+      "asset": "EXP_CrimsonContainmentSite_LOD1",
+      "maps": {
+        "ColorMap": "map-fb9ef35f8cf6b7ee.png",
+        "NormalMap": "map-3d4f5c2fa123a5b3.png",
+        "RoughnessMap": "map-7e67282873be2695.png"
+      },
+      "min": [
+        -7.531131744384766,
+        -5.622636795043945,
+        -1.9842627048492432
+      ],
+      "max": [
+        9.841755867004395,
+        9.865049362182617,
+        9.530056953430176
+      ]
+    },
+    {
+      "name": "EXP_CrimsonContainmentSite_LOD1_M002_R1",
+      "replaces": "EXP_CrimsonContainmentSite_LOD1_M002",
+      "asset": "EXP_CrimsonContainmentSite_LOD1",
+      "maps": {
+        "ColorMap": "map-73ad6d15ef59e38f.png"
+      },
+      "min": [
+        -3.135150671005249,
+        -4.871801376342773,
+        -0.07555985450744629
+      ],
+      "max": [
+        7.7842302322387695,
+        7.176188945770264,
+        4.96296501159668
+      ]
+    },
+    {
+      "name": "EXP_CrimsonContainmentSite_LOD2_M002_R0",
+      "replaces": "EXP_CrimsonContainmentSite_LOD2_M002",
+      "asset": "EXP_CrimsonContainmentSite_LOD2",
+      "maps": {
+        "ColorMap": "map-fb9ef35f8cf6b7ee.png",
+        "NormalMap": "map-3d4f5c2fa123a5b3.png",
+        "RoughnessMap": "map-7e67282873be2695.png"
+      },
+      "min": [
+        -7.531131744384766,
+        -5.622636795043945,
+        -1.9842627048492432
+      ],
+      "max": [
+        9.841755867004395,
+        9.865049362182617,
+        9.530056953430176
+      ]
+    },
+    {
+      "name": "EXP_CrimsonContainmentSite_LOD2_M002_R1",
+      "replaces": "EXP_CrimsonContainmentSite_LOD2_M002",
+      "asset": "EXP_CrimsonContainmentSite_LOD2",
+      "maps": {
+        "ColorMap": "map-73ad6d15ef59e38f.png"
+      },
+      "min": [
+        -3.135150671005249,
+        -4.753284931182861,
+        -0.07555985450744629
+      ],
+      "max": [
+        7.7842302322387695,
+        7.176188945770264,
+        4.96296501159668
+      ]
+    }
+  ]
+}

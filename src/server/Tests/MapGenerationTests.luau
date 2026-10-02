@@ -1398,8 +1398,8 @@ local function validateFormationHierarchy(manifest: WorldManifest): number
 	end
 
 	expect(
-		majorCount == #FORMATIONS.MAJOR_LANDMARK_PLAN and majorCount == 8,
-		`seed {manifest.worldSeed} produced {majorCount} major landmarks instead of eight`
+		majorCount == #FORMATIONS.MAJOR_LANDMARK_PLAN and majorCount == 12,
+		`seed {manifest.worldSeed} produced {majorCount} major landmarks instead of twelve`
 	)
 	expect(
 		majors[1].id == "EjectaFanLandmark" and majors[2].id == "EjectaFreshImpactCrater",

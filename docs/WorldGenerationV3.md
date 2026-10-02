@@ -35,10 +35,11 @@ The manifest contains:
 
 - five named reveal regions and twelve angular sectors;
 - six curved, sampled raid routes;
-- eight required major landmarks and the configured medium formations;
+- twelve required major landmarks and the configured medium formations;
 - exact formation, resource, decoration, and POI sockets, or a digest-marked
   surface-decor omission where the narrow resource-occlusion contract permits;
-- twelve POIs across four types with seed-selected rescue profiles;
+- sixteen POIs across eight types, retaining the ten existing astronaut rescues;
+- up to fifty finite biome outcrops with shared intact/exposed/spent ground anchors;
 - guaranteed, fuel-reserve, and bonus resource deposits;
 - deterministic decoration clusters and placements with digest-covered exact
   rock category, assembly type, and assembly role;
@@ -59,6 +60,9 @@ The primary module boundaries are:
 | `RockAssetRegistry` | Recursively validates and stably sorts the six imported Model/MeshPart categories without cloning the complete library. |
 | `ImportedRockPublisher` | Resolves a source only inside each placement's exact manifest category, tints, grounds, spatially validates, records deterministic rejection details, and transactionally publishes the imported rocks used by a ready level. |
 | `POIRuntimePublisher` | Transactionally publishes POIs and gameplay sockets, then enables each POI with its reveal band. |
+| `OutcropManifestBuilder` / `OutcropManifestValidator` | Fit and validate seeded buried supplies against the final surface; reserve resource clearance for the maximum party size. |
+| `OutcropSystem` | Publish each band through the readiness barrier; validate mining access and release finite rewards transactionally. |
+| `POILODController` | Select near/intermediate/far expedition visuals, with reveal gating and streaming cleanup; never modifies collision. |
 | `SubsurfaceCarver` | Purely preflights and then applies the two bounded, level-gated chamber plans. |
 | `WorldDecorationPublisher` | Publishes the active IndustrialDebris prefab clusters after supporting Terrain is ready. |
 | `WorldDiagnosticsPublisher` | Publishes bounded, non-colliding Studio overlays for world-design inspection. |
@@ -608,3 +612,40 @@ post-decor sampler is checked again. If a fully safe target has no 12-stud
 opening, it deterministically takes priority and removes only conflicting
 generic sockets; another target is never removed. Crimsonite keeps its
 additional anomaly-primary and independent outer-fracture guarantees.
+
+
+## October 1 expedition integration
+
+Generation version 11 / asset set 8 expands the map to 3,072 studs. Reveal
+diameters are 256/512/1,024/1,792/3,072. Research Basin and Relay Escarpment add
+two major hosts at level 4; Mass Driver Basin and Containment Crater add two at
+level 5. These reuse existing terrain archetypes and each host exactly one new
+POI. The excluded stranded excavator is not registered.
+
+All four new near prefabs and their LOD1/LOD2 libraries, fifteen outcrop stages,
+and six foods are repository-owned native RBXM assets. Independent collision
+and sockets remain active as the client changes visual detail. Near/mid/far
+switches use 180/420 studs with 24-stud hysteresis at a 0.25-second interval.
+Client visibility requires both world-band readiness and the generator reveal
+level. Outcrops use the existing validated mining request, with no new reward
+remote. Failed or capacity-blocked reward creation cannot spend a cache.
+
+Verification status is tracked in `assets/models/expedition-runtime/checkpoint-verification.json`.
+Native serialization and source/build checks pass. Generation version 11 native
+manifest/sampler checks pass for seeds 104729, 151091449 and 9302026; repeating
+104729 preserves digest 28fee41f. All have sixteen POIs and two caves, with
+46/46/49 safely fitted caches respectively. Native server food/mining smoke
+checks and client LOD fixtures pass; 2,208 skirt probes pass on seed 104729.
+Historical validation results above apply to their recorded versions, not
+automatically to generation version 11. Full combat, touch input, network
+streaming stress and device performance remain manual release QA. The measured
+13-second Playable / 24-second Ready startup exceeds the existing 10/22-second
+warning targets; this change does not claim a startup performance pass.
+
+Outcrop counts are regional targets rather than generation requirements. The
+starter search begins at 84 studs; if a safe site cannot be found within the
+bounded search, the remaining regional caches are omitted. OutcropSystem records
+PlannedCount/PlacedCount and per-level counts on its runtime folder and warns
+once per shortfall. Required POIs, caves and resource guarantees remain strict.
+ContainmentCrater reuses CollapsedBasin; CrimsonAnomaly remains the sole primary
+anomaly host so its existing cave cannot lose its guaranteed Crimsonite deposit.

@@ -58,8 +58,8 @@ Two experiences in one universe:
 ### World geography and generator reveals
 
 - World Generation V3 builds one immutable seeded manifest before Terrain is
-  written. Twelve angular sectors, eight required skyline landmarks, 37 medium
-  formations, six curved raid corridors, twelve formation-hosted POIs, two
+  written. Twelve angular sectors, twelve required skyline landmarks, 37 medium
+  formations, six curved raid corridors, sixteen formation-hosted POIs, two
   localized chambers, and clustered environmental props make geology readable
   without turning reveal progression into five visible circular biomes.
 - The camp uses a 56-stud stable reserve and a 28-stud blend. Level 1 always
@@ -73,13 +73,13 @@ Two experiences in one universe:
 | ---: | ---: | --- | --- |
 | 1 | 128 | Landing Basin | Coal, Iron |
 | 2 | 256 | Ejecta Fields | Silver, Rosalite |
-| 3 | 400 | Fracture Belt | Bismuth, Veridite |
-| 4 | 640 | Shattered Highlands | Gold, Lunacite |
-| 5 | 1,024 | Deep Frontier / Crimson Anomaly | Crimsonite |
+| 3 | 512 | Fracture Belt | Bismuth, Veridite |
+| 4 | 896 | Shattered Highlands | Gold, Lunacite |
+| 5 | 1,536 | Deep Frontier / Crimson Anomaly | Crimsonite |
 
-The intermediate reveal diameters are 512, 800, and 1,280 studs so the large
+The intermediate reveal diameters are 512, 1,024, and 1,792 studs so the large
 physical POIs and major formations fit behind their fog boundary while clearing
-all six raid corridors. The complete map remains 2,048 studs across.
+all six raid corridors. The complete map is 3,072 studs across.
 
 The current reveal radius is a hard boundary for living players and expands
 only after the next generator level's world content is ready. Its inner 48
@@ -105,6 +105,12 @@ generated ore stays outside the startup area.
   remains the strong cyan home landmark; difficulty comes from travel, danger,
   scarcity, and return pressure rather than pixel hunting.
 
+Four additional expedition sites spawn once each: Buried Research Habitat and
+Broken Ridge Relay in level 4, Broken Mass Driver and Crimson Containment Site
+in level 5. They use existing Sword/Rifle Alien encounters, finite food/battery
+loot, independent collision and three visual detail levels. Existing ten
+astronaut rescues and two chambers remain unchanged.
+
 ### Oxygen
 - Each player has a personal O2 tank; depletes at a universal rate outside
   the dome, regenerates inside it
@@ -112,10 +118,10 @@ generated ore stays outside the startup area.
   45 units. Oxygen depletion is 20% slower while that player's tutorial is
   active.
 - Oxygen capacity upgrades are fabricated in exact order during a run:
-  45 base, then 75, 110, and 150 maximum oxygen. Using one changes only the
+  45 base, then 90, 165, and 300 maximum oxygen. Using one changes only the
   maximum; current oxygen continues draining or regenerating naturally.
 - Required-content placement reserves round-trip reach for the implemented
-  150-unit final capacity.
+  300-unit final capacity.
 - Oxygen and hunger are protected during Blackout, Restore Generator, and the
   fixed Preparation phase. Normal survival pressure begins with First Contact;
   the central camp remains low-gravity until the level-0 startup charge is
@@ -144,6 +150,15 @@ generated ore stays outside the startup area.
 - Physical food found in the world restores hunger. Food can be consumed
   directly or transported in bracelet storage, but it is not a hotbar item. Authored
   ground-food spawns are one-shot and never replace a consumed pickup.
+- Buried-supply outcrops target 50 finite caches across the five regions
+  (6/8/10/12/14). Crowded regions report fewer caches instead of blocking the
+  required world or weakening terrain/route clearance. Mining removes the intact mound, then uncovers the cache;
+  depletion leaves spent ground dressing. Each cache yields 1–3 sealed foods
+  and has a 25% chance of one existing regional material fragment. These do
+  not respawn; a full world-item limit preserves the final mining stage.
+- Recovered foods are Ration Bar (25 hunger), Dried Fruit Pouch (18), Protein
+  Tin (30), Nutrient Paste Tube (20), Cracker Pack (22), and Expedition Meal
+  Tray (45). All use the existing consumption and bracelet-storage paths.
 - The renewable food loop is the camp's Organic Processor. It accepts finite
   Carbon Cores, enemy corpses, and Coal as carbon feedstock, then spends ten
   stored fuel every 30 seconds to produce a `Lunar_MRE`. Up to six unclaimed

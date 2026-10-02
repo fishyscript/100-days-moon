@@ -163,6 +163,10 @@ local function pivotPOI(template: Model, poi: Types.POIManifestEntry, sampler: S
 	clone:SetAttribute("POISeed", poi.localSeed)
 	clone:SetAttribute("EncounterState", "Dormant")
 	setPOIBandReady(clone, poi.revealLevel <= MAP.PROGRESSIVE.PLAYABLE_REVEAL_LEVEL)
+	if clone:GetAttribute("HasExpeditionLOD") == true then
+		clone.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		CollectionService:AddTag(clone, GameConfig.POI_LOD.TAG)
+	end
 	return clone
 end
 

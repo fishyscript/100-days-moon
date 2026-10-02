@@ -1,9 +1,74 @@
 --!strict
 
 local POICatalog = {
-	MAX_TOTAL = 12,
-	ORDER = { "CrashedCargoLander", "AbandonedDrillSite", "RoverConvoyWreck", "CrimsonImpactAnomaly" },
+	MAX_TOTAL = 16,
+	ORDER = {
+		"CrashedCargoLander",
+		"AbandonedDrillSite",
+		"RoverConvoyWreck",
+		"CrimsonImpactAnomaly",
+		"BuriedResearchHabitat",
+		"BrokenRidgeRelay",
+		"BrokenMassDriver",
+		"CrimsonContainmentSite",
+	},
 	DEFINITIONS = {
+		BuriedResearchHabitat = {
+			assetPrefix = "BuriedResearchHabitat_",
+			hostFormationIdsByOrdinal = { "ResearchBasin" },
+			enabled = true,
+			minCount = 1,
+			maxCount = 1,
+			selectionWeight = 10,
+			minimumRevealLevel = 4,
+			maximumRevealLevel = 4,
+			minimumSpacingStuds = 200,
+			maximumSlopeDegrees = 12,
+			contentProfileId = "BuriedResearchHabitat",
+			rescueSiteCount = 0,
+		},
+		BrokenRidgeRelay = {
+			assetPrefix = "BrokenRidgeRelay_",
+			hostFormationIdsByOrdinal = { "RelayEscarpment" },
+			enabled = true,
+			minCount = 1,
+			maxCount = 1,
+			selectionWeight = 10,
+			minimumRevealLevel = 4,
+			maximumRevealLevel = 4,
+			minimumSpacingStuds = 200,
+			maximumSlopeDegrees = 12,
+			contentProfileId = "BrokenRidgeRelay",
+			rescueSiteCount = 0,
+		},
+		BrokenMassDriver = {
+			assetPrefix = "BrokenMassDriver_",
+			hostFormationIdsByOrdinal = { "MassDriverBasin" },
+			enabled = true,
+			minCount = 1,
+			maxCount = 1,
+			selectionWeight = 10,
+			minimumRevealLevel = 5,
+			maximumRevealLevel = 5,
+			minimumSpacingStuds = 200,
+			maximumSlopeDegrees = 12,
+			contentProfileId = "BrokenMassDriver",
+			rescueSiteCount = 0,
+		},
+		CrimsonContainmentSite = {
+			assetPrefix = "CrimsonContainmentSite_",
+			hostFormationIdsByOrdinal = { "ContainmentCrater" },
+			enabled = true,
+			minCount = 1,
+			maxCount = 1,
+			selectionWeight = 10,
+			minimumRevealLevel = 5,
+			maximumRevealLevel = 5,
+			minimumSpacingStuds = 200,
+			maximumSlopeDegrees = 12,
+			contentProfileId = "CrimsonContainmentSite",
+			rescueSiteCount = 0,
+		},
 		CrashedCargoLander = {
 			assetPrefix = "CrashedCargoLander_",
 			hostFormationIdsByOrdinal = { "EjectaFreshImpactCrater", "EjectaFanLandmark", "EjectaFreshImpactCrater" },
@@ -70,6 +135,52 @@ local POICatalog = {
 		},
 	},
 	CONTENT_PROFILES = {
+		BuriedResearchHabitat = {
+			encounterActivationRadiusStuds = 100,
+			enemies = {
+				{ socketName = "Enemy_01", enemyType = "SwordAlien" },
+				{ socketName = "Enemy_02", enemyType = "RifleAlien" },
+				{ socketName = "Enemy_03", enemyType = "SwordAlien" },
+			},
+			consumables = {},
+			astronauts = {},
+			lootProfileIds = { "ExpeditionMeals", "ExpeditionProtein", "ExpeditionBattery" },
+		},
+		BrokenRidgeRelay = {
+			encounterActivationRadiusStuds = 100,
+			enemies = {
+				{ socketName = "Enemy_01", enemyType = "SwordAlien" },
+				{ socketName = "Enemy_02", enemyType = "RifleAlien" },
+				{ socketName = "Enemy_03", enemyType = "SwordAlien" },
+			},
+			consumables = {},
+			astronauts = {},
+			lootProfileIds = { "ExpeditionMeals", "ExpeditionProtein", "ExpeditionBattery" },
+		},
+		BrokenMassDriver = {
+			encounterActivationRadiusStuds = 100,
+			enemies = {
+				{ socketName = "Enemy_01", enemyType = "SwordAlien" },
+				{ socketName = "Enemy_02", enemyType = "RifleAlien" },
+				{ socketName = "Enemy_03", enemyType = "SwordAlien" },
+				{ socketName = "Enemy_04", enemyType = "RifleAlien" },
+			},
+			consumables = {},
+			astronauts = {},
+			lootProfileIds = { "ExpeditionMeals", "ExpeditionProtein", "ExpeditionBattery" },
+		},
+		CrimsonContainmentSite = {
+			encounterActivationRadiusStuds = 100,
+			enemies = {
+				{ socketName = "Enemy_01", enemyType = "SwordAlien" },
+				{ socketName = "Enemy_02", enemyType = "RifleAlien" },
+				{ socketName = "Enemy_03", enemyType = "SwordAlien" },
+				{ socketName = "Enemy_04", enemyType = "RifleAlien" },
+			},
+			consumables = {},
+			astronauts = {},
+			lootProfileIds = { "ExpeditionMeals", "ExpeditionProtein", "ExpeditionBattery" },
+		},
 		CrashedCargoLander = {
 			encounterActivationRadiusStuds = 72,
 			enemies = {
@@ -123,9 +234,11 @@ local POICatalog = {
 			lootProfileIds = {},
 		},
 	},
-	-- Loot is intentionally empty until a POI reward is approved. A future entry
-	-- names its runtime spawn API and sockets, so enabling it is data-only.
-	LOOT_PROFILES = {},
+	LOOT_PROFILES = {
+		ExpeditionMeals = { spawnKind = "Consumable", itemType = "ExpeditionMealTray", socketNames = { "Loot_01" } },
+		ExpeditionProtein = { spawnKind = "Consumable", itemType = "ProteinTin", socketNames = { "Loot_02" } },
+		ExpeditionBattery = { spawnKind = "WorldItem", itemType = "Battery", socketNames = { "Loot_03" } },
+	},
 }
 
 -- Empty rescue sites retain their existing food and encounter content.

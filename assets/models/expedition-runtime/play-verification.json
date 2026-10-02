@@ -1,0 +1,162 @@
+{
+  "scope": "Studio Game place 114300851838412; source generation version 11, asset set 8. No publication.",
+  "generation": {
+    "seed": 104729,
+    "digest": "28fee41f",
+    "state": "Ready",
+    "pois": 16,
+    "caves": 2,
+    "majorFormations": 12,
+    "outcrops": 46,
+    "outcropsByLevel": [
+      2,
+      8,
+      10,
+      12,
+      14
+    ],
+    "outcropTargets": [
+      6,
+      8,
+      10,
+      12,
+      14
+    ],
+    "resourceDeposits": 124,
+    "resourceYield": 292,
+    "playableSeconds": 12.9873,
+    "readySeconds": 23.7079,
+    "slowestChunkSeconds": 0.0423,
+    "performanceNote": "Playable and full Ready exceeded existing 10s/22s targets in this Studio run.",
+    "accessibility": "SamplerValidated",
+    "raidRoutes": "SamplerValidated",
+    "slopes": "SamplerValidated"
+  },
+  "nativeClientLOD": {
+    "passed": true,
+    "ids": [
+      "BrokenMassDriver",
+      "BrokenRidgeRelay",
+      "BuriedResearchHabitat",
+      "CrimsonContainmentSite"
+    ],
+    "tests": [
+      "Near at 100 studs",
+      "LOD1 at 300 studs",
+      "LOD2 at 600 studs",
+      "Readiness gating",
+      "Shield-level gating",
+      "Near return",
+      "Tag removal cleanup",
+      "Tag reattachment",
+      "Destruction cleanup",
+      "LOD collision/query disabled"
+    ],
+    "method": "Actual client controller and native libraries with temporary tagged fixtures. Player and camera were not moved.",
+    "limitation": "Tag removal/reattachment exercises the streaming lifecycle but is not an actual network streaming stress test."
+  },
+  "nativeTerrain": {
+    "seed": 104729,
+    "topContactRingSamples": 2208,
+    "missingTerrainHits": 0,
+    "topContactRingMinGap": -1.8638153,
+    "topContactRingMaxGap": 0.5276222,
+    "intactCrownMinimumClearance": 0.6137962341308594,
+    "note": "Measured upper contact ring, above the authored skirt bottom. Authored skirt is at local Y=-1 versus upper contact ring Y=-0.17. No grounding change made from upper-ring measurements alone.",
+    "skirtBottomProbe": {
+      "crownMinGap": 0.6137962341308594,
+      "failures": [],
+      "missing": 0,
+      "samples": 2208,
+      "passed": true,
+      "skirtMaxGap": -0.30382537841796875
+    }
+  },
+  "pending": [
+    "Manual touch input and full encounter combat/traversal",
+    "Actual network streaming stress and device performance",
+    "Oxygen/food balance observation"
+  ],
+  "lootMarkerCorrections": [
+    {
+      "id": "BrokenMassDriver",
+      "socket": "Loot_01",
+      "oldHeight": 0.3,
+      "newHeight": 1.5,
+      "terrainClearance": 0.8879585266113281
+    },
+    {
+      "id": "CrimsonContainmentSite",
+      "socket": "Loot_03",
+      "oldHeight": 0.4,
+      "newHeight": 1.5,
+      "terrainClearance": 0.6178436279296875
+    }
+  ],
+  "lootMarkerCorrectionsVerification": "Both native models serialized and deserialized successfully after correction; corrected runtime markers raycast onto terrain. Fourteen enemy sockets and eight entrances have collision/terrain support. Full encounter combat is not tested.",
+  "serverSmoke": {
+    "rewards": [
+      "DriedFruitPouch",
+      "DriedFruitPouch",
+      "Coal_Fragment"
+    ],
+    "lockedCachesChecked": 44,
+    "foods": [
+      {
+        "itemType": "RationBar",
+        "hungerRestore": 25
+      },
+      {
+        "itemType": "DriedFruitPouch",
+        "hungerRestore": 18
+      },
+      {
+        "itemType": "ProteinTin",
+        "hungerRestore": 30
+      },
+      {
+        "itemType": "NutrientPasteTube",
+        "hungerRestore": 20
+      },
+      {
+        "itemType": "CrackerPack",
+        "hungerRestore": 22
+      },
+      {
+        "itemType": "ExpeditionMealTray",
+        "hungerRestore": 45
+      }
+    ],
+    "minedCache": "Outcrop_L1_01"
+  },
+  "nativeSeedCheckSummary": [
+    {
+      "seed": 104729,
+      "digest": "28fee41f",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 46
+    },
+    {
+      "seed": 151091449,
+      "digest": "305ce960",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 46
+    },
+    {
+      "seed": 9302026,
+      "digest": "5b0593f2",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 49
+    },
+    {
+      "seed": 104729,
+      "digest": "28fee41f",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 46
+    }
+  ]
+}

@@ -848,3 +848,28 @@ cues.
   changes, versions and QA evidence are updated together.
 - Final art is described as final only after Studio visual, collision, mobile,
   and performance checks pass.
+
+
+## Expedition native assets (October 1)
+
+Repository mappings add four canonical POI prefabs under
+`ServerStorage.Assets.POIs`, four two-tier libraries under
+`ReplicatedStorage.ExpeditionPOILODs`, five three-stage biome folders under
+`ServerStorage.Assets.ExpeditionOutcrops`, and six food models under
+`ServerStorage.Assets.ItemModels.WorldItems`. Files live in
+`assets/models/expedition-runtime/native/`.
+
+The four near prefabs contain 21/49/12/14 visual MeshParts and 77/16/51/56
+independent collision parts, respectively: Habitat, Relay, Mass Driver,
+Containment. Source contact rings are retained; gameplay markers are fitted to
+native support surfaces, including two ground loot markers raised above voxel
+Terrain. Habitat
+floor proxies were reconstructed from the authored room geometry; seven
+multi-material assemblies were split into fourteen texture-compatible meshes.
+All nineteen native roots passed serialization round trips. Original import
+models are preserved outside Workspace in `ServerStorage.ExpeditionImportedSources`.
+
+Native server food/mining checks, three representative manifest/sampler seeds,
+client LOD fixtures and actual Terrain skirt probes pass; see the integration
+checkpoint for exact scope. Full combat, touch input, network streaming stress,
+device performance and live publication are not established by these checks.

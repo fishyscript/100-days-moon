@@ -1,0 +1,5910 @@
+{
+  "units": "one source unit = one stud",
+  "source_axes": "Z-up",
+  "fbx_axes": "Y-up, -Z-forward",
+  "assets": [
+    {
+      "id": "BuriedResearchHabitat",
+      "variant": "LOD0",
+      "key": "EXP_BuriedResearchHabitat_LOD0",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-research-habitat/buried-research-habitat-near.glb",
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M000",
+          "source_name": "NEAR_A_Living_Furnishings",
+          "min": [
+            -29.850000381469727,
+            -18.0,
+            0.5
+          ],
+          "max": [
+            -12.600000381469727,
+            -2.799999952316284,
+            5.690857887268066
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M001",
+          "source_name": "NEAR_A_Living_Roof_Removable",
+          "min": [
+            -32.05272674560547,
+            -24.05272674560547,
+            10.794007301330566
+          ],
+          "max": [
+            -7.947271347045898,
+            0.05272781848907471,
+            14.660000801086426
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M002",
+          "source_name": "NEAR_A_Living_Signs",
+          "min": [
+            -24.5,
+            -24.34000015258789,
+            11.09000015258789
+          ],
+          "max": [
+            -15.5,
+            -23.98000144958496,
+            12.010000228881836
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M003",
+          "source_name": "NEAR_A_Living_Structure",
+          "min": [
+            -32.70000076293945,
+            -24.92500114440918,
+            -0.6499999761581421
+          ],
+          "max": [
+            -7.300000190734863,
+            0.699999988079071,
+            11.149999618530273
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M004",
+          "source_name": "NEAR_B_Laboratory_Furnishings",
+          "min": [
+            -7.675000190734863,
+            3.25,
+            0.7999999523162842
+          ],
+          "max": [
+            9.149999618530273,
+            17.200000762939453,
+            6.199999809265137
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M005",
+          "source_name": "NEAR_B_Laboratory_Roof_Removable",
+          "min": [
+            -12.052728652954102,
+            -4.052727699279785,
+            10.794007301330566
+          ],
+          "max": [
+            12.052728652954102,
+            20.0527286529541,
+            14.660000801086426
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M006",
+          "source_name": "NEAR_B_Laboratory_Signs",
+          "min": [
+            -4.5,
+            -4.340000152587891,
+            11.09000015258789
+          ],
+          "max": [
+            4.5,
+            -3.9799997806549072,
+            12.010000228881836
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M007",
+          "source_name": "NEAR_B_Laboratory_Structure",
+          "min": [
+            -12.700000762939453,
+            -4.699999809265137,
+            -0.6499999761581421
+          ],
+          "max": [
+            12.700000762939453,
+            20.700000762939453,
+            11.149999618530273
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M008",
+          "source_name": "NEAR_C_Stores_Furnishings",
+          "min": [
+            9.671001434326172,
+            -17.79783821105957,
+            0.75
+          ],
+          "max": [
+            30.649999618530273,
+            -3.75,
+            7.474999904632568
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M009",
+          "source_name": "NEAR_C_Stores_Roof_Removable",
+          "min": [
+            7.947271347045898,
+            -24.0,
+            10.794007301330566
+          ],
+          "max": [
+            32.05272674560547,
+            0.05272781848907471,
+            14.660000801086426
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M010",
+          "source_name": "NEAR_C_Stores_Signs",
+          "min": [
+            15.5,
+            -24.34000015258789,
+            11.09000015258789
+          ],
+          "max": [
+            24.5,
+            -23.98000144958496,
+            12.010000228881836
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M011",
+          "source_name": "NEAR_C_Stores_Structure",
+          "min": [
+            7.300000190734863,
+            -24.981958389282227,
+            -0.6499999761581421
+          ],
+          "max": [
+            32.70000076293945,
+            0.699999988079071,
+            11.149999618530273
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M012",
+          "source_name": "NEAR_C_Stores_TornShell",
+          "min": [
+            12.092612266540527,
+            -25.057374954223633,
+            10.754437446594238
+          ],
+          "max": [
+            27.799999237060547,
+            -21.84262466430664,
+            13.445562362670898
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M013",
+          "source_name": "NEAR_ConnectedPassages",
+          "min": [
+            -15.547253608703613,
+            -7.547252655029297,
+            0.5800004005432129
+          ],
+          "max": [
+            15.54725456237793,
+            3.5472536087036133,
+            10.665000915527344
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M014",
+          "source_name": "NEAR_DamagedSolarMast",
+          "min": [
+            -19.790006637573242,
+            22.847742080688477,
+            -0.019340991973876953
+          ],
+          "max": [
+            14.590001106262207,
+            30.23626708984375,
+            29.70000457763672
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M015",
+          "source_name": "NEAR_EntrancesAndCourtyard",
+          "min": [
+            -25.079999923706055,
+            -32.0,
+            -0.02124994993209839
+          ],
+          "max": [
+            25.079999923706055,
+            -3.75,
+            3.7668657302856445
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD0_M016",
+          "source_name": "NEAR_LocalBurialAndRubble",
+          "min": [
+            -37.23134231567383,
+            -31.204662322998047,
+            -1.2155776023864746
+          ],
+          "max": [
+            36.909915924072266,
+            31.037919998168945,
+            2.8529374599456787
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BuriedResearchHabitat",
+      "variant": "LOD1",
+      "key": "EXP_BuriedResearchHabitat_LOD1",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-research-habitat/buried-research-habitat-lod1.glb",
+      "offset": [
+        180.0,
+        0.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M000",
+          "source_name": "LOD1_A_Living_Furnishings",
+          "min": [
+            -29.850000381469727,
+            -18.0,
+            0.5
+          ],
+          "max": [
+            -12.600000381469727,
+            -2.799999952316284,
+            5.683675765991211
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M001",
+          "source_name": "LOD1_A_Living_Roof_Removable",
+          "min": [
+            -32.06023406982422,
+            -24.06023597717285,
+            10.794007301330566
+          ],
+          "max": [
+            -7.93976354598999,
+            0.06023561954498291,
+            14.549999237060547
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M002",
+          "source_name": "LOD1_A_Living_Signs",
+          "min": [
+            -24.5,
+            -24.260000228881836,
+            11.106504440307617
+          ],
+          "max": [
+            -15.5,
+            -23.98000144958496,
+            11.99349594116211
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M003",
+          "source_name": "LOD1_A_Living_Structure",
+          "min": [
+            -32.665000915527344,
+            -24.75,
+            -0.6499999761581421
+          ],
+          "max": [
+            -7.3429999351501465,
+            0.6570001244544983,
+            11.137943267822266
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M004",
+          "source_name": "LOD1_B_Laboratory_Furnishings",
+          "min": [
+            -7.675000190734863,
+            3.25,
+            0.8214337825775146
+          ],
+          "max": [
+            9.149999618530273,
+            17.200000762939453,
+            6.178565979003906
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M005",
+          "source_name": "LOD1_B_Laboratory_Roof_Removable",
+          "min": [
+            -12.060235977172852,
+            -4.060235977172852,
+            10.794007301330566
+          ],
+          "max": [
+            12.060235977172852,
+            20.06023597717285,
+            14.549999237060547
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M006",
+          "source_name": "LOD1_B_Laboratory_Signs",
+          "min": [
+            -4.5,
+            -4.259999752044678,
+            11.106504440307617
+          ],
+          "max": [
+            4.5,
+            -3.9799997806549072,
+            11.99349594116211
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M007",
+          "source_name": "LOD1_B_Laboratory_Structure",
+          "min": [
+            -12.657000541687012,
+            -4.6570000648498535,
+            -0.6499999761581421
+          ],
+          "max": [
+            12.657000541687012,
+            20.66499900817871,
+            11.137943267822266
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M008",
+          "source_name": "LOD1_C_Stores_Furnishings",
+          "min": [
+            9.671001434326172,
+            -17.79783821105957,
+            0.7901886701583862
+          ],
+          "max": [
+            30.649999618530273,
+            -3.75,
+            7.440169811248779
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M009",
+          "source_name": "LOD1_C_Stores_Roof_Removable",
+          "min": [
+            7.93976354598999,
+            -24.0,
+            10.794007301330566
+          ],
+          "max": [
+            32.060237884521484,
+            0.06023561954498291,
+            14.549999237060547
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M010",
+          "source_name": "LOD1_C_Stores_Signs",
+          "min": [
+            15.5,
+            -24.260000228881836,
+            11.106504440307617
+          ],
+          "max": [
+            24.5,
+            -23.98000144958496,
+            11.99349594116211
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M011",
+          "source_name": "LOD1_C_Stores_Structure",
+          "min": [
+            7.3429999351501465,
+            -24.981958389282227,
+            -0.6499999761581421
+          ],
+          "max": [
+            32.665000915527344,
+            0.6570001244544983,
+            11.137943267822266
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M012",
+          "source_name": "LOD1_C_Stores_TornShell",
+          "min": [
+            12.146306991577148,
+            -25.028688430786133,
+            10.777217864990234
+          ],
+          "max": [
+            27.746307373046875,
+            -21.871313095092773,
+            13.422781944274902
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M013",
+          "source_name": "LOD1_ConnectedPassages",
+          "min": [
+            -15.54874038696289,
+            -7.548740863800049,
+            0.5960755348205566
+          ],
+          "max": [
+            15.548741340637207,
+            3.5487403869628906,
+            10.665000915527344
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M014",
+          "source_name": "LOD1_DamagedSolarMast",
+          "min": [
+            -19.79000473022461,
+            22.847742080688477,
+            -0.013318538665771484
+          ],
+          "max": [
+            14.590001106262207,
+            30.236265182495117,
+            29.70000457763672
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M015",
+          "source_name": "LOD1_EntrancesAndCourtyard",
+          "min": [
+            -25.079999923706055,
+            -32.0,
+            0.0
+          ],
+          "max": [
+            25.079999923706055,
+            -3.75,
+            3.7668657302856445
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD1_M016",
+          "source_name": "LOD1_LocalBurialAndRubble",
+          "min": [
+            -37.24116134643555,
+            -24.666236877441406,
+            -1.2155776023864746
+          ],
+          "max": [
+            36.938926696777344,
+            23.51695442199707,
+            2.8529374599456787
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BuriedResearchHabitat",
+      "variant": "LOD2",
+      "key": "EXP_BuriedResearchHabitat_LOD2",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-research-habitat/buried-research-habitat-lod2.glb",
+      "offset": [
+        360.0,
+        0.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD2_M000",
+          "source_name": "LOD2_A_Living_Roof_Removable",
+          "min": [
+            -32.0,
+            -24.0,
+            10.794007301330566
+          ],
+          "max": [
+            -8.0,
+            0.0,
+            14.026945114135742
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD2_M001",
+          "source_name": "LOD2_A_Living_Structure",
+          "min": [
+            -32.612693786621094,
+            -24.73269271850586,
+            -0.6390926241874695
+          ],
+          "max": [
+            -7.387307643890381,
+            0.6126924753189087,
+            11.131250381469727
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD2_M002",
+          "source_name": "LOD2_B_Laboratory_Roof_Removable",
+          "min": [
+            -12.0,
+            -4.0,
+            10.794007301330566
+          ],
+          "max": [
+            12.0,
+            20.0,
+            14.026945114135742
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD2_M003",
+          "source_name": "LOD2_B_Laboratory_Structure",
+          "min": [
+            -12.612692832946777,
+            -4.612692356109619,
+            -0.6373438239097595
+          ],
+          "max": [
+            12.612692832946777,
+            20.612693786621094,
+            11.131250381469727
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD2_M004",
+          "source_name": "LOD2_C_Stores_Roof_Removable",
+          "min": [
+            8.0,
+            -24.0,
+            10.794007301330566
+          ],
+          "max": [
+            32.0,
+            0.0,
+            14.026945114135742
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD2_M005",
+          "source_name": "LOD2_C_Stores_Structure",
+          "min": [
+            7.387307643890381,
+            -24.73269271850586,
+            -0.6390925049781799
+          ],
+          "max": [
+            32.612693786621094,
+            0.6126924753189087,
+            11.131250381469727
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD2_M006",
+          "source_name": "LOD2_ConnectedPassages",
+          "min": [
+            -15.551605224609375,
+            -7.551604270935059,
+            0.6050004959106445
+          ],
+          "max": [
+            15.551605224609375,
+            3.551604747772217,
+            10.438636779785156
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD2_M007",
+          "source_name": "LOD2_DamagedSolarMast",
+          "min": [
+            -19.775007247924805,
+            22.849266052246094,
+            -0.006644725799560547
+          ],
+          "max": [
+            14.57500171661377,
+            30.221267700195312,
+            29.00664520263672
+          ]
+        },
+        {
+          "name": "EXP_BuriedResearchHabitat_LOD2_M008",
+          "source_name": "LOD2_EntrancesAndCourtyard",
+          "min": [
+            -24.799999237060547,
+            -32.0,
+            0.0
+          ],
+          "max": [
+            24.799999237060547,
+            -24.0,
+            0.75
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BrokenRidgeRelay",
+      "variant": "LOD0",
+      "key": "EXP_BrokenRidgeRelay_LOD0",
+      "source": "assets/models/late-game-expedition-2026-09-30/broken-ridge-relay/Broken_Ridge_Relay.glb",
+      "offset": [
+        540.0,
+        0.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M000",
+          "source_name": "BRR_DishFrame_Relay_charcoal",
+          "min": [
+            -19.2288875579834,
+            -1.031123161315918,
+            11.425086975097656
+          ],
+          "max": [
+            29.2288875579834,
+            23.200000762939453,
+            54.61299133300781
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M001",
+          "source_name": "BRR_DishFrame_Relay_ivory",
+          "min": [
+            3.0999999046325684,
+            2.630225419998169,
+            33.74362564086914
+          ],
+          "max": [
+            6.900000095367432,
+            6.20360803604126,
+            38.06013107299805
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M002",
+          "source_name": "BRR_DishFrame_Relay_metal",
+          "min": [
+            -19.09744644165039,
+            -0.9037749171257019,
+            11.509812355041504
+          ],
+          "max": [
+            29.09744644165039,
+            24.5,
+            54.40971755981445
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M003",
+          "source_name": "BRR_DishFrame_Relay_sand",
+          "min": [
+            -19.063720703125,
+            0.5252456665039062,
+            15.390093803405762
+          ],
+          "max": [
+            20.20233726501465,
+            20.754671096801758,
+            54.65821838378906
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M004",
+          "source_name": "BRR_DishFrame_Relay_silver",
+          "min": [
+            -19.851558685302734,
+            -0.9570077061653137,
+            11.552282333374023
+          ],
+          "max": [
+            29.06183624267578,
+            22.299999237060547,
+            55.59222412109375
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M005",
+          "source_name": "BRR_DishFrame_Relay_yellow",
+          "min": [
+            -16.016624450683594,
+            -1.1345008611679077,
+            12.091577529907227
+          ],
+          "max": [
+            28.70307731628418,
+            24.799999237060547,
+            53.51954650878906
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M006",
+          "source_name": "BRR_DishPanels_Relay_ivory",
+          "min": [
+            -18.270586013793945,
+            -1.0837974548339844,
+            11.946300506591797
+          ],
+          "max": [
+            28.7690372467041,
+            20.781661987304688,
+            54.38474655151367
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M007",
+          "source_name": "BRR_DishPanels_Relay_sand",
+          "min": [
+            -16.87786102294922,
+            -0.8575057983398438,
+            12.390422821044922
+          ],
+          "max": [
+            21.655977249145508,
+            20.077411651611328,
+            50.709651947021484
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M008",
+          "source_name": "BRR_Equipment_Relay_charcoal",
+          "min": [
+            -22.934999465942383,
+            -24.275001525878906,
+            0.0
+          ],
+          "max": [
+            24.934999465942383,
+            24.174999237060547,
+            7.1491498947143555
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M009",
+          "source_name": "BRR_Equipment_Relay_ivory",
+          "min": [
+            -16.774999618530273,
+            -10.850000381469727,
+            0.6999998092651367
+          ],
+          "max": [
+            23.174999237060547,
+            7.514999866485596,
+            7.274999618530273
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M010",
+          "source_name": "BRR_Equipment_Relay_metal",
+          "min": [
+            -23.399999618530273,
+            -24.149999618530273,
+            1.75
+          ],
+          "max": [
+            25.399999618530273,
+            24.149999618530273,
+            7.010000228881836
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M011",
+          "source_name": "BRR_Equipment_Relay_sage",
+          "min": [
+            -23.350000381469727,
+            -24.100000381469727,
+            0.10000002384185791
+          ],
+          "max": [
+            25.350000381469727,
+            24.100000381469727,
+            7.599999904632568
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M012",
+          "source_name": "BRR_Equipment_Relay_sand",
+          "min": [
+            -20.350000381469727,
+            -23.100000381469727,
+            0.10000002384185791
+          ],
+          "max": [
+            20.350000381469727,
+            23.100000381469727,
+            2.6999998092651367
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M013",
+          "source_name": "BRR_Equipment_Relay_yellow",
+          "min": [
+            -16.90999984741211,
+            -10.880000114440918,
+            0.9499998092651367
+          ],
+          "max": [
+            23.310001373291016,
+            7.454999923706055,
+            7.449999809265137
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M014",
+          "source_name": "BRR_Mast_Relay_charcoal",
+          "min": [
+            -28.07979965209961,
+            11.876934051513672,
+            0.4612155556678772
+          ],
+          "max": [
+            -20.884475708007812,
+            17.01301383972168,
+            22.03878402709961
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M015",
+          "source_name": "BRR_Mast_Relay_ivory",
+          "min": [
+            -30.729150772094727,
+            15.850000381469727,
+            18.722745895385742
+          ],
+          "max": [
+            -25.270849227905273,
+            16.149999618530273,
+            23.277254104614258
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M016",
+          "source_name": "BRR_Mast_Relay_metal",
+          "min": [
+            -28.779775619506836,
+            11.99656867980957,
+            0.4533853232860565
+          ],
+          "max": [
+            -21.02022361755371,
+            16.8889102935791,
+            22.046615600585938
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M017",
+          "source_name": "BRR_Mast_Relay_sand",
+          "min": [
+            -26.049999237060547,
+            10.950000762939453,
+            0.0
+          ],
+          "max": [
+            -19.950000762939453,
+            17.049999237060547,
+            0.6000000238418579
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M018",
+          "source_name": "BRR_Mast_Relay_silver",
+          "min": [
+            -30.117212295532227,
+            15.845000267028809,
+            21.94046401977539
+          ],
+          "max": [
+            -27.882787704467773,
+            16.155000686645508,
+            25.55953598022461
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M019",
+          "source_name": "BRR_Pedestal_Relay_charcoal",
+          "min": [
+            -4.790432929992676,
+            10.209567070007324,
+            0.0
+          ],
+          "max": [
+            14.790432929992676,
+            29.79043197631836,
+            23.189611434936523
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M020",
+          "source_name": "BRR_Pedestal_Relay_ivory",
+          "min": [
+            -3.0,
+            12.0,
+            0.5
+          ],
+          "max": [
+            13.0,
+            28.0,
+            6.099999904632568
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M021",
+          "source_name": "BRR_Pedestal_Relay_metal",
+          "min": [
+            -0.8666654825210571,
+            14.13082218170166,
+            7.674999713897705
+          ],
+          "max": [
+            10.866666793823242,
+            25.869178771972656,
+            22.325000762939453
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M022",
+          "source_name": "BRR_Pedestal_Relay_sage",
+          "min": [
+            -3.0400002002716064,
+            11.960000038146973,
+            1.5
+          ],
+          "max": [
+            13.039999961853027,
+            28.040000915527344,
+            5.099999904632568
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M023",
+          "source_name": "BRR_Pedestal_Relay_sand",
+          "min": [
+            -3.5999999046325684,
+            11.399999618530273,
+            1.0
+          ],
+          "max": [
+            13.600000381469727,
+            28.600000381469727,
+            2.200000047683716
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M024",
+          "source_name": "BRR_Pedestal_Relay_silver",
+          "min": [
+            -3.190000057220459,
+            11.985000610351562,
+            1.5614359378814697
+          ],
+          "max": [
+            13.1899995803833,
+            28.01500129699707,
+            4.938564300537109
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M025",
+          "source_name": "BRR_Pedestal_Relay_yellow",
+          "min": [
+            -1.75,
+            13.25,
+            6.400000095367432
+          ],
+          "max": [
+            11.75,
+            26.75,
+            7.799999713897705
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M026",
+          "source_name": "BRR_Routes_Relay_metal",
+          "min": [
+            -38.96501922607422,
+            -38.02001953125,
+            -0.0658101737499237
+          ],
+          "max": [
+            4.5,
+            10.500000953674316,
+            2.370000123977661
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M027",
+          "source_name": "BRR_Routes_Relay_silver",
+          "min": [
+            -38.25354766845703,
+            -37.63752365112305,
+            0.3258642852306366
+          ],
+          "max": [
+            3.7461836338043213,
+            9.940000534057617,
+            2.4275002479553223
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M028",
+          "source_name": "BRR_Routes_Relay_yellow",
+          "min": [
+            -38.8133430480957,
+            -38.095001220703125,
+            -0.01987653225660324
+          ],
+          "max": [
+            4.3171586990356445,
+            10.415000915527344,
+            5.090000629425049
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M029",
+          "source_name": "BRR_ShelterInterior_Relay_charcoal",
+          "min": [
+            -11.84999942779541,
+            -17.450000762939453,
+            2.1999998092651367
+          ],
+          "max": [
+            9.800000190734863,
+            -1.8450000286102295,
+            9.752799987792969
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M030",
+          "source_name": "BRR_ShelterInterior_Relay_cyan",
+          "min": [
+            -9.449999809265137,
+            -16.959999084472656,
+            3.059999942779541
+          ],
+          "max": [
+            9.100000381469727,
+            -3.674999952316284,
+            8.739999771118164
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M031",
+          "source_name": "BRR_ShelterInterior_Relay_metal",
+          "min": [
+            -9.519999504089355,
+            -17.200000762939453,
+            2.8499999046325684
+          ],
+          "max": [
+            9.399999618530273,
+            -3.1500000953674316,
+            8.949999809265137
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M032",
+          "source_name": "BRR_ShelterInterior_Relay_sand",
+          "min": [
+            7.25,
+            -14.5,
+            2.3000001907348633
+          ],
+          "max": [
+            10.75,
+            -7.5,
+            4.099999904632568
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M033",
+          "source_name": "BRR_ShelterInterior_Relay_silver",
+          "min": [
+            -10.0,
+            -6.0,
+            4.449999809265137
+          ],
+          "max": [
+            10.0,
+            -2.8000001907348633,
+            4.75
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M034",
+          "source_name": "BRR_ShelterInterior_Relay_solar",
+          "min": [
+            -8.699999809265137,
+            -3.752500057220459,
+            5.672499656677246
+          ],
+          "max": [
+            8.0,
+            -3.7274999618530273,
+            6.427500247955322
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M035",
+          "source_name": "BRR_ShelterInterior_Relay_yellow",
+          "min": [
+            -8.539999961853027,
+            -5.439999580383301,
+            4.764999866485596
+          ],
+          "max": [
+            8.539999961853027,
+            -4.960000038146973,
+            4.855000019073486
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M036",
+          "source_name": "BRR_ShelterShell_Relay_charcoal",
+          "min": [
+            -13.5,
+            -19.5,
+            1.149999976158142
+          ],
+          "max": [
+            13.5,
+            -0.5,
+            13.170000076293945
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M037",
+          "source_name": "BRR_ShelterShell_Relay_cyan",
+          "min": [
+            -3.0,
+            -19.530000686645508,
+            6.519999980926514
+          ],
+          "max": [
+            5.454999923706055,
+            -19.260000228881836,
+            11.25999927520752
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M038",
+          "source_name": "BRR_ShelterShell_Relay_ivory",
+          "min": [
+            -12.5,
+            -19.200000762939453,
+            2.1000003814697266
+          ],
+          "max": [
+            12.5,
+            -0.8000001907348633,
+            12.800000190734863
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M039",
+          "source_name": "BRR_ShelterShell_Relay_metal",
+          "min": [
+            -12.5,
+            -23.0,
+            1.9249999523162842
+          ],
+          "max": [
+            12.5,
+            -1.0,
+            13.799999237060547
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M040",
+          "source_name": "BRR_ShelterShell_Relay_orange",
+          "min": [
+            -10.974800109863281,
+            -19.0049991607666,
+            3.9943299293518066
+          ],
+          "max": [
+            -7.20613956451416,
+            -18.9950008392334,
+            4.435329914093018
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M041",
+          "source_name": "BRR_ShelterShell_Relay_sage",
+          "min": [
+            -12.800000190734863,
+            -18.950000762939453,
+            2.1000003814697266
+          ],
+          "max": [
+            12.800000190734863,
+            -1.5,
+            12.550000190734863
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M042",
+          "source_name": "BRR_ShelterShell_Relay_silver",
+          "min": [
+            -12.930000305175781,
+            -22.61750030517578,
+            2.2924997806549072
+          ],
+          "max": [
+            12.930000305175781,
+            -3.174999952316284,
+            14.229999542236328
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M043",
+          "source_name": "BRR_ShelterShell_Relay_yellow",
+          "min": [
+            -13.350000381469727,
+            -23.094999313354492,
+            1.7000000476837158
+          ],
+          "max": [
+            13.350000381469727,
+            -2.5999999046325684,
+            11.399999618530273
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M044",
+          "source_name": "BRR_Solar_Relay_charcoal",
+          "min": [
+            20.89397621154785,
+            -17.19930076599121,
+            0.0911598950624466
+          ],
+          "max": [
+            36.00071716308594,
+            9.077505111694336,
+            4.225125789642334
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M045",
+          "source_name": "BRR_Solar_Relay_metal",
+          "min": [
+            24.841310501098633,
+            -23.892398834228516,
+            1.5197194814682007
+          ],
+          "max": [
+            37.88920593261719,
+            7.939235210418701,
+            5.494772434234619
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M046",
+          "source_name": "BRR_Solar_Relay_silver",
+          "min": [
+            24.69236183166504,
+            -23.872522354125977,
+            1.544533371925354
+          ],
+          "max": [
+            38.3863525390625,
+            8.454215049743652,
+            5.642755031585693
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M047",
+          "source_name": "BRR_Solar_Relay_solar",
+          "min": [
+            24.95135498046875,
+            -23.785537719726562,
+            1.7555410861968994
+          ],
+          "max": [
+            37.78874206542969,
+            7.795319080352783,
+            5.644458770751953
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD0_M048",
+          "source_name": "BRR_Solar_Relay_yellow",
+          "min": [
+            26.30000114440918,
+            -18.200000762939453,
+            0.0
+          ],
+          "max": [
+            36.70000076293945,
+            2.200000047683716,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BrokenRidgeRelay",
+      "variant": "LOD1",
+      "key": "EXP_BrokenRidgeRelay_LOD1",
+      "source": "assets/models/late-game-expedition-2026-09-30/broken-ridge-relay/Broken_Ridge_Relay_LOD1.glb",
+      "offset": [
+        720.0,
+        0.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M000",
+          "source_name": "BRR_DishFrame_Relay_charcoal",
+          "min": [
+            -19.2288875579834,
+            -1.031123161315918,
+            11.425086975097656
+          ],
+          "max": [
+            29.2288875579834,
+            23.200000762939453,
+            54.61299133300781
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M001",
+          "source_name": "BRR_DishFrame_Relay_ivory",
+          "min": [
+            3.0999999046325684,
+            2.630225419998169,
+            33.74362564086914
+          ],
+          "max": [
+            6.900000095367432,
+            6.20360803604126,
+            38.06013107299805
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M002",
+          "source_name": "BRR_DishFrame_Relay_metal",
+          "min": [
+            -19.09744644165039,
+            -0.9037749171257019,
+            11.509812355041504
+          ],
+          "max": [
+            29.09744644165039,
+            24.5,
+            54.40971755981445
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M003",
+          "source_name": "BRR_DishFrame_Relay_silver",
+          "min": [
+            0.47499987483024597,
+            17.700000762939453,
+            23.700000762939453
+          ],
+          "max": [
+            9.524999618530273,
+            22.299999237060547,
+            28.299999237060547
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M004",
+          "source_name": "BRR_DishFrame_Relay_yellow",
+          "min": [
+            0.19999980926513672,
+            4.210913181304932,
+            24.099998474121094
+          ],
+          "max": [
+            9.800000190734863,
+            24.799999237060547,
+            37.32069778442383
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M005",
+          "source_name": "BRR_DishPanels_Relay_ivory",
+          "min": [
+            -18.270586013793945,
+            -1.0837974548339844,
+            11.946300506591797
+          ],
+          "max": [
+            28.7690372467041,
+            20.781661987304688,
+            54.38474655151367
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M006",
+          "source_name": "BRR_DishPanels_Relay_sand",
+          "min": [
+            -16.87786102294922,
+            -0.8575057983398438,
+            12.390422821044922
+          ],
+          "max": [
+            21.655977249145508,
+            20.077411651611328,
+            50.709651947021484
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M007",
+          "source_name": "BRR_Equipment_Relay_charcoal",
+          "min": [
+            -17.5,
+            -0.7999999523162842,
+            0.0
+          ],
+          "max": [
+            23.899999618530273,
+            10.800000190734863,
+            0.8999999761581421
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M008",
+          "source_name": "BRR_Equipment_Relay_sage",
+          "min": [
+            -17.0,
+            -0.5,
+            0.7999997138977051
+          ],
+          "max": [
+            23.399999618530273,
+            10.5,
+            7.599999904632568
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M009",
+          "source_name": "BRR_Equipment_Relay_yellow",
+          "min": [
+            -16.90999984741211,
+            -0.7750000357627869,
+            0.9499998092651367
+          ],
+          "max": [
+            23.310001373291016,
+            7.454999923706055,
+            7.449999809265137
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M010",
+          "source_name": "BRR_Mast_Relay_charcoal",
+          "min": [
+            -28.02399444580078,
+            11.876934051513672,
+            0.4612155556678772
+          ],
+          "max": [
+            -20.884475708007812,
+            17.01301383972168,
+            22.03878402709961
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M011",
+          "source_name": "BRR_Mast_Relay_sand",
+          "min": [
+            -26.049999237060547,
+            10.950000762939453,
+            0.0
+          ],
+          "max": [
+            -19.950000762939453,
+            17.049999237060547,
+            0.6000000238418579
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M012",
+          "source_name": "BRR_Mast_Relay_silver",
+          "min": [
+            -30.117212295532227,
+            15.845000267028809,
+            21.94046401977539
+          ],
+          "max": [
+            -27.882787704467773,
+            16.155000686645508,
+            25.55953598022461
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M013",
+          "source_name": "BRR_Pedestal_Relay_charcoal",
+          "min": [
+            -4.790432929992676,
+            10.209567070007324,
+            0.0
+          ],
+          "max": [
+            14.790432929992676,
+            29.79043197631836,
+            23.189611434936523
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M014",
+          "source_name": "BRR_Pedestal_Relay_ivory",
+          "min": [
+            -3.0,
+            12.0,
+            0.5
+          ],
+          "max": [
+            13.0,
+            28.0,
+            6.099999904632568
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M015",
+          "source_name": "BRR_Pedestal_Relay_metal",
+          "min": [
+            -0.8666654825210571,
+            14.13082218170166,
+            7.674999713897705
+          ],
+          "max": [
+            10.866666793823242,
+            25.869178771972656,
+            22.325000762939453
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M016",
+          "source_name": "BRR_Pedestal_Relay_sage",
+          "min": [
+            -3.0400002002716064,
+            11.960000038146973,
+            1.5
+          ],
+          "max": [
+            13.039999961853027,
+            28.040000915527344,
+            5.099999904632568
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M017",
+          "source_name": "BRR_Pedestal_Relay_sand",
+          "min": [
+            -3.5999999046325684,
+            11.399999618530273,
+            1.0
+          ],
+          "max": [
+            13.600000381469727,
+            28.600000381469727,
+            2.200000047683716
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M018",
+          "source_name": "BRR_Pedestal_Relay_yellow",
+          "min": [
+            -1.75,
+            13.25,
+            6.400000095367432
+          ],
+          "max": [
+            11.75,
+            26.75,
+            7.799999713897705
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M019",
+          "source_name": "BRR_Routes_Relay_metal",
+          "min": [
+            -38.96501922607422,
+            -38.02001953125,
+            -0.0658101737499237
+          ],
+          "max": [
+            4.5,
+            10.500000953674316,
+            2.370000123977661
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M020",
+          "source_name": "BRR_Routes_Relay_yellow",
+          "min": [
+            -38.8133430480957,
+            -38.01268005371094,
+            -0.01987653225660324
+          ],
+          "max": [
+            4.3171586990356445,
+            10.415000915527344,
+            2.3250010013580322
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M021",
+          "source_name": "BRR_ShelterShell_Relay_charcoal",
+          "min": [
+            -13.5,
+            -19.5,
+            1.149999976158142
+          ],
+          "max": [
+            13.5,
+            -0.5,
+            13.170000076293945
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M022",
+          "source_name": "BRR_ShelterShell_Relay_ivory",
+          "min": [
+            -12.5,
+            -19.200000762939453,
+            2.1000003814697266
+          ],
+          "max": [
+            12.5,
+            -0.8000001907348633,
+            12.800000190734863
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M023",
+          "source_name": "BRR_ShelterShell_Relay_metal",
+          "min": [
+            -12.5,
+            -23.0,
+            1.9249999523162842
+          ],
+          "max": [
+            12.5,
+            -1.5,
+            2.2899999618530273
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M024",
+          "source_name": "BRR_ShelterShell_Relay_sage",
+          "min": [
+            -12.800000190734863,
+            -18.950000762939453,
+            2.1000003814697266
+          ],
+          "max": [
+            12.800000190734863,
+            -1.5,
+            12.550000190734863
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M025",
+          "source_name": "BRR_ShelterShell_Relay_yellow",
+          "min": [
+            -13.350000381469727,
+            -23.000001907348633,
+            1.7000000476837158
+          ],
+          "max": [
+            13.350000381469727,
+            -2.5999999046325684,
+            11.399999618530273
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M026",
+          "source_name": "BRR_Solar_Relay_charcoal",
+          "min": [
+            26.99457359313965,
+            -17.19930076599121,
+            0.1963834911584854
+          ],
+          "max": [
+            36.00071716308594,
+            3.629059314727783,
+            4.225125789642334
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M027",
+          "source_name": "BRR_Solar_Relay_metal",
+          "min": [
+            24.841310501098633,
+            -23.892398834228516,
+            1.5197194814682007
+          ],
+          "max": [
+            37.88920593261719,
+            7.939235210418701,
+            5.494772434234619
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M028",
+          "source_name": "BRR_Solar_Relay_silver",
+          "min": [
+            24.69236183166504,
+            -23.872522354125977,
+            1.545689582824707
+          ],
+          "max": [
+            38.04323959350586,
+            7.891054630279541,
+            5.565179347991943
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M029",
+          "source_name": "BRR_Solar_Relay_solar",
+          "min": [
+            24.95135498046875,
+            -23.785537719726562,
+            1.7555410861968994
+          ],
+          "max": [
+            37.78874206542969,
+            7.795319080352783,
+            5.644458770751953
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD1_M030",
+          "source_name": "BRR_Solar_Relay_yellow",
+          "min": [
+            26.30000114440918,
+            -18.200000762939453,
+            0.0
+          ],
+          "max": [
+            36.70000076293945,
+            2.200000047683716,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BrokenRidgeRelay",
+      "variant": "LOD2",
+      "key": "EXP_BrokenRidgeRelay_LOD2",
+      "source": "assets/models/late-game-expedition-2026-09-30/broken-ridge-relay/Broken_Ridge_Relay_LOD2.glb",
+      "offset": [
+        900.0,
+        0.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M000",
+          "source_name": "BRR_DishFrame_Relay_charcoal",
+          "min": [
+            -19.2288875579834,
+            -1.031123161315918,
+            11.425086975097656
+          ],
+          "max": [
+            29.2288875579834,
+            23.21612548828125,
+            54.61299133300781
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M001",
+          "source_name": "BRR_DishFrame_Relay_ivory",
+          "min": [
+            3.04440975189209,
+            2.6377944946289062,
+            33.685123443603516
+          ],
+          "max": [
+            6.893261909484863,
+            6.2007880210876465,
+            38.09685134887695
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M002",
+          "source_name": "BRR_DishFrame_Relay_metal",
+          "min": [
+            -19.09744644165039,
+            -0.9037749171257019,
+            11.509812355041504
+          ],
+          "max": [
+            29.09744644165039,
+            24.480518341064453,
+            54.40971755981445
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M003",
+          "source_name": "BRR_DishFrame_Relay_yellow",
+          "min": [
+            0.3606067895889282,
+            18.813907623291016,
+            24.80682373046875
+          ],
+          "max": [
+            9.638872146606445,
+            21.224401473999023,
+            27.185468673706055
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M004",
+          "source_name": "BRR_DishPanels_Relay_ivory",
+          "min": [
+            -18.337961196899414,
+            -1.0954523086547852,
+            11.928003311157227
+          ],
+          "max": [
+            28.768104553222656,
+            20.812227249145508,
+            54.36031723022461
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M005",
+          "source_name": "BRR_DishPanels_Relay_sand",
+          "min": [
+            -16.939470291137695,
+            -0.7383817434310913,
+            12.415534973144531
+          ],
+          "max": [
+            21.65336799621582,
+            20.075347900390625,
+            50.66068649291992
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M006",
+          "source_name": "BRR_Mast_Relay_charcoal",
+          "min": [
+            -28.007320404052734,
+            11.871371269226074,
+            0.409536212682724
+          ],
+          "max": [
+            -20.886831283569336,
+            16.990015029907227,
+            22.090463638305664
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M007",
+          "source_name": "BRR_Mast_Relay_sand",
+          "min": [
+            -26.049999237060547,
+            10.950000762939453,
+            0.0
+          ],
+          "max": [
+            -19.950000762939453,
+            17.049999237060547,
+            0.6000000238418579
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M008",
+          "source_name": "BRR_Pedestal_Relay_charcoal",
+          "min": [
+            -4.790432929992676,
+            10.209567070007324,
+            0.0
+          ],
+          "max": [
+            14.790432929992676,
+            29.79043197631836,
+            23.189611434936523
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M009",
+          "source_name": "BRR_Pedestal_Relay_ivory",
+          "min": [
+            -3.0,
+            12.0,
+            0.5
+          ],
+          "max": [
+            13.0,
+            28.0,
+            6.099999904632568
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M010",
+          "source_name": "BRR_Pedestal_Relay_sand",
+          "min": [
+            -3.5999999046325684,
+            11.399999618530273,
+            1.0
+          ],
+          "max": [
+            13.600000381469727,
+            28.600000381469727,
+            2.200000047683716
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M011",
+          "source_name": "BRR_Routes_Relay_metal",
+          "min": [
+            -38.96501922607422,
+            -38.02001953125,
+            -0.0658101737499237
+          ],
+          "max": [
+            4.5,
+            10.500000953674316,
+            2.370000123977661
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M012",
+          "source_name": "BRR_ShelterShell_Relay_charcoal",
+          "min": [
+            -13.5,
+            -19.5,
+            1.149999976158142
+          ],
+          "max": [
+            13.5,
+            -0.5,
+            1.9499999284744263
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M013",
+          "source_name": "BRR_ShelterShell_Relay_ivory",
+          "min": [
+            -12.5,
+            -19.200000762939453,
+            2.1000003814697266
+          ],
+          "max": [
+            12.5,
+            -0.8000001907348633,
+            12.800000190734863
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M014",
+          "source_name": "BRR_ShelterShell_Relay_metal",
+          "min": [
+            -4.5,
+            -23.0,
+            1.9499999284744263
+          ],
+          "max": [
+            4.5,
+            -18.900001525878906,
+            2.2899999618530273
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M015",
+          "source_name": "BRR_ShelterShell_Relay_sage",
+          "min": [
+            -12.800000190734863,
+            -18.950000762939453,
+            2.1000003814697266
+          ],
+          "max": [
+            12.800000190734863,
+            -1.5,
+            12.550000190734863
+          ]
+        },
+        {
+          "name": "EXP_BrokenRidgeRelay_LOD2_M016",
+          "source_name": "BRR_Solar_Relay_solar",
+          "min": [
+            24.935338973999023,
+            -23.778444290161133,
+            1.761216163635254
+          ],
+          "max": [
+            37.779998779296875,
+            7.803038120269775,
+            5.578165054321289
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CrimsonContainmentSite",
+      "variant": "LOD0",
+      "key": "EXP_CrimsonContainmentSite_LOD0",
+      "source": "assets/models/late-game-expedition-2026-09-30/crimson-containment-site/Crimson_Containment_Site_LOD0.glb",
+      "offset": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M000",
+          "source_name": "LOD0_Access",
+          "min": [
+            -40.29999923706055,
+            -39.30000305175781,
+            -0.20000028610229492
+          ],
+          "max": [
+            37.89999771118164,
+            21.700000762939453,
+            4.9366254806518555
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M001",
+          "source_name": "LOD0_Containment_Frames",
+          "min": [
+            -22.411741256713867,
+            -21.148347854614258,
+            0.01737213134765625
+          ],
+          "max": [
+            22.90018653869629,
+            22.987499237060547,
+            24.380001068115234
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M002",
+          "source_name": "LOD0_Crimson_Exposure",
+          "min": [
+            -7.531131744384766,
+            -5.622636795043945,
+            -1.9842627048492432
+          ],
+          "max": [
+            9.841755867004395,
+            9.865049362182617,
+            9.530056953430176
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M003",
+          "source_name": "LOD0_Fallen_Sampler",
+          "min": [
+            -8.630584716796875,
+            -8.050000190734863,
+            0.0015398829709738493
+          ],
+          "max": [
+            -2.1707358360290527,
+            0.900000274181366,
+            5.609999656677246
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M004",
+          "source_name": "LOD0_Local_Ground_Dressing",
+          "min": [
+            -27.650714874267578,
+            -27.91473960876465,
+            -1.213928461074829
+          ],
+          "max": [
+            32.794376373291016,
+            20.40255355834961,
+            0.8955415487289429
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M005",
+          "source_name": "LOD0_Observation_Northwest_Interior",
+          "min": [
+            -39.70000076293945,
+            22.0,
+            1.720000147819519
+          ],
+          "max": [
+            -23.649999618530273,
+            34.0,
+            7.200000286102295
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M006",
+          "source_name": "LOD0_Observation_Northwest_Roof",
+          "min": [
+            -41.54999923706055,
+            20.799999237060547,
+            12.050000190734863
+          ],
+          "max": [
+            -22.450000762939453,
+            35.20000076293945,
+            13.194999694824219
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M007",
+          "source_name": "LOD0_Observation_Northwest_Structure",
+          "min": [
+            -41.400001525878906,
+            21.040000915527344,
+            0.0
+          ],
+          "max": [
+            -22.600000381469727,
+            34.900001525878906,
+            12.30000114440918
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M008",
+          "source_name": "LOD0_Ring_Deck",
+          "min": [
+            -24.0,
+            -24.0,
+            -0.1850000023841858
+          ],
+          "max": [
+            24.549999237060547,
+            24.549999237060547,
+            4.7400007247924805
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M009",
+          "source_name": "LOD0_Sampling_Southeast_Interior",
+          "min": [
+            26.30000114440918,
+            -25.0,
+            1.720000147819519
+          ],
+          "max": [
+            42.349998474121094,
+            -13.0,
+            7.200000286102295
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M010",
+          "source_name": "LOD0_Sampling_Southeast_Roof",
+          "min": [
+            24.450000762939453,
+            -26.200000762939453,
+            12.050000190734863
+          ],
+          "max": [
+            43.54999923706055,
+            -11.800000190734863,
+            13.194999694824219
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M011",
+          "source_name": "LOD0_Sampling_Southeast_Structure",
+          "min": [
+            24.600000381469727,
+            -25.959999084472656,
+            0.0
+          ],
+          "max": [
+            43.400001525878906,
+            -12.100000381469727,
+            12.30000114440918
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD0_M012",
+          "source_name": "LOD0_Service_Equipment",
+          "min": [
+            -34.30000305175781,
+            -16.899999618530273,
+            -0.08000016212463379
+          ],
+          "max": [
+            31.58794593811035,
+            29.3799991607666,
+            5.400000095367432
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CrimsonContainmentSite",
+      "variant": "LOD1",
+      "key": "EXP_CrimsonContainmentSite_LOD1",
+      "source": "assets/models/late-game-expedition-2026-09-30/crimson-containment-site/Crimson_Containment_Site_LOD1.glb",
+      "offset": [
+        180.0,
+        180.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M000",
+          "source_name": "LOD1_Access",
+          "min": [
+            -40.29509353637695,
+            -39.30000305175781,
+            -0.20000028610229492
+          ],
+          "max": [
+            37.89999771118164,
+            21.69999885559082,
+            4.9366254806518555
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M001",
+          "source_name": "LOD1_Containment_Frames",
+          "min": [
+            -22.411741256713867,
+            -21.148347854614258,
+            0.505000114440918
+          ],
+          "max": [
+            22.90018653869629,
+            22.987340927124023,
+            24.380001068115234
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M002",
+          "source_name": "LOD1_Crimson_Exposure",
+          "min": [
+            -7.531131744384766,
+            -5.622636795043945,
+            -1.9842627048492432
+          ],
+          "max": [
+            9.841755867004395,
+            9.865049362182617,
+            9.530056953430176
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M003",
+          "source_name": "LOD1_Fallen_Sampler",
+          "min": [
+            -8.630584716796875,
+            -8.050000190734863,
+            0.0015399176627397537
+          ],
+          "max": [
+            -2.1707358360290527,
+            0.9000002145767212,
+            5.516666889190674
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M004",
+          "source_name": "LOD1_Local_Ground_Dressing",
+          "min": [
+            -27.589448928833008,
+            -27.91473960876465,
+            -1.213928461074829
+          ],
+          "max": [
+            32.794376373291016,
+            20.477527618408203,
+            0.8955415487289429
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M005",
+          "source_name": "LOD1_Observation_Northwest_Interior",
+          "min": [
+            -39.69999694824219,
+            24.156455993652344,
+            1.7999999523162842
+          ],
+          "max": [
+            -23.649999618530273,
+            33.733924865722656,
+            7.199999809265137
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M006",
+          "source_name": "LOD1_Observation_Northwest_Roof",
+          "min": [
+            -41.54999923706055,
+            20.816665649414062,
+            12.050000190734863
+          ],
+          "max": [
+            -22.450000762939453,
+            35.1833381652832,
+            13.075000762939453
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M007",
+          "source_name": "LOD1_Observation_Northwest_Structure",
+          "min": [
+            -41.400001525878906,
+            21.05473518371582,
+            0.0
+          ],
+          "max": [
+            -22.600000381469727,
+            34.900001525878906,
+            12.30000114440918
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M008",
+          "source_name": "LOD1_Ring_Deck",
+          "min": [
+            -24.0,
+            -24.0,
+            -0.1850000023841858
+          ],
+          "max": [
+            24.54422950744629,
+            24.54374885559082,
+            4.740000247955322
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M009",
+          "source_name": "LOD1_Sampling_Southeast_Interior",
+          "min": [
+            26.30000114440918,
+            -22.84354591369629,
+            1.7999999523162842
+          ],
+          "max": [
+            42.349998474121094,
+            -13.266075134277344,
+            7.199999809265137
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M010",
+          "source_name": "LOD1_Sampling_Southeast_Roof",
+          "min": [
+            24.450000762939453,
+            -26.18333625793457,
+            12.050000190734863
+          ],
+          "max": [
+            43.54999923706055,
+            -11.816666603088379,
+            13.075000762939453
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M011",
+          "source_name": "LOD1_Sampling_Southeast_Structure",
+          "min": [
+            24.600000381469727,
+            -25.94526481628418,
+            0.0
+          ],
+          "max": [
+            43.400001525878906,
+            -12.100000381469727,
+            12.30000114440918
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD1_M012",
+          "source_name": "LOD1_Service_Equipment",
+          "min": [
+            -34.30000305175781,
+            -16.899999618530273,
+            -0.009999990463256836
+          ],
+          "max": [
+            31.299999237060547,
+            29.363924026489258,
+            5.400000095367432
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CrimsonContainmentSite",
+      "variant": "LOD2",
+      "key": "EXP_CrimsonContainmentSite_LOD2",
+      "source": "assets/models/late-game-expedition-2026-09-30/crimson-containment-site/Crimson_Containment_Site_LOD2.glb",
+      "offset": [
+        360.0,
+        180.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M000",
+          "source_name": "LOD2_Access",
+          "min": [
+            -40.0180549621582,
+            -39.01922607421875,
+            -0.20000028610229492
+          ],
+          "max": [
+            37.599998474121094,
+            21.427894592285156,
+            2.019040822982788
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M001",
+          "source_name": "LOD2_Containment_Frames",
+          "min": [
+            -20.50756072998047,
+            -19.28173065185547,
+            0.9799995422363281
+          ],
+          "max": [
+            21.215198516845703,
+            21.30235481262207,
+            24.380001068115234
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M002",
+          "source_name": "LOD2_Crimson_Exposure",
+          "min": [
+            -7.531131744384766,
+            -5.622636795043945,
+            -1.9842627048492432
+          ],
+          "max": [
+            9.841755867004395,
+            9.865049362182617,
+            9.530056953430176
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M003",
+          "source_name": "LOD2_Fallen_Sampler",
+          "min": [
+            -7.380000114440918,
+            -6.40000057220459,
+            0.6199997663497925
+          ],
+          "max": [
+            -2.619999885559082,
+            0.900000274181366,
+            5.380000114440918
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M004",
+          "source_name": "LOD2_Observation_Northwest_Interior",
+          "min": [
+            -39.70000076293945,
+            27.700000762939453,
+            1.7999999523162842
+          ],
+          "max": [
+            -35.89999771118164,
+            30.299999237060547,
+            7.199999809265137
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M005",
+          "source_name": "LOD2_Observation_Northwest_Roof",
+          "min": [
+            -41.54999923706055,
+            20.899999618530273,
+            12.050000190734863
+          ],
+          "max": [
+            -22.450000762939453,
+            35.099998474121094,
+            12.65000057220459
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M006",
+          "source_name": "LOD2_Observation_Northwest_Structure",
+          "min": [
+            -41.400001525878906,
+            21.100000381469727,
+            0.0
+          ],
+          "max": [
+            -22.600000381469727,
+            34.900001525878906,
+            12.200000762939453
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M007",
+          "source_name": "LOD2_Ring_Deck",
+          "min": [
+            -24.0,
+            -24.0,
+            1.2200000286102295
+          ],
+          "max": [
+            24.0,
+            24.0,
+            1.6200000047683716
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M008",
+          "source_name": "LOD2_Sampling_Southeast_Interior",
+          "min": [
+            26.30000114440918,
+            -19.299999237060547,
+            1.7999999523162842
+          ],
+          "max": [
+            30.100000381469727,
+            -16.700000762939453,
+            7.199999809265137
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M009",
+          "source_name": "LOD2_Sampling_Southeast_Roof",
+          "min": [
+            24.450000762939453,
+            -26.100000381469727,
+            12.050000190734863
+          ],
+          "max": [
+            43.54999923706055,
+            -11.899999618530273,
+            12.65000057220459
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M010",
+          "source_name": "LOD2_Sampling_Southeast_Structure",
+          "min": [
+            24.600000381469727,
+            -25.899999618530273,
+            0.0
+          ],
+          "max": [
+            43.400001525878906,
+            -12.100000381469727,
+            12.200000762939453
+          ]
+        },
+        {
+          "name": "EXP_CrimsonContainmentSite_LOD2_M011",
+          "source_name": "LOD2_Service_Equipment",
+          "min": [
+            -34.30000305175781,
+            -16.899999618530273,
+            0.0
+          ],
+          "max": [
+            31.299999237060547,
+            10.899999618530273,
+            5.400000095367432
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BrokenMassDriver",
+      "variant": "LOD0",
+      "key": "EXP_BrokenMassDriver_LOD0",
+      "source": "assets/models/late-game-expedition-2026-09-30/broken-mass-driver/Broken_Mass_Driver_Near.glb",
+      "offset": [
+        540.0,
+        180.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M000",
+          "source_name": "BMD_01_Track_Girders",
+          "min": [
+            -46.5,
+            -6.210000038146973,
+            0.0
+          ],
+          "max": [
+            43.00551986694336,
+            6.210000514984131,
+            3.1550002098083496
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M001",
+          "source_name": "BMD_02_Coil_01_Assembly",
+          "min": [
+            -36.5,
+            -10.700000762939453,
+            0.0
+          ],
+          "max": [
+            -31.5,
+            10.700000762939453,
+            18.5
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M002",
+          "source_name": "BMD_02_Coil_02_Assembly",
+          "min": [
+            -18.5,
+            -10.700000762939453,
+            0.0
+          ],
+          "max": [
+            -13.5,
+            10.700000762939453,
+            18.5
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M003",
+          "source_name": "BMD_02_Coil_03_Assembly",
+          "min": [
+            -0.5,
+            -10.700000762939453,
+            0.0
+          ],
+          "max": [
+            4.5,
+            10.700000762939453,
+            18.5
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M004",
+          "source_name": "BMD_02_Coil_04_Assembly",
+          "min": [
+            17.5,
+            -10.700000762939453,
+            0.0
+          ],
+          "max": [
+            22.5,
+            10.700000762939453,
+            18.5
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M005",
+          "source_name": "BMD_02_Coil_05_Assembly",
+          "min": [
+            35.5,
+            -10.700000762939453,
+            0.0
+          ],
+          "max": [
+            40.5,
+            10.700000762939453,
+            18.5
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M006",
+          "source_name": "BMD_03_Broken_Rail_End",
+          "min": [
+            38.709556579589844,
+            -9.386767387390137,
+            -4.111231803894043
+          ],
+          "max": [
+            57.924827575683594,
+            12.563675880432129,
+            5.570617198944092
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M007",
+          "source_name": "BMD_04_Cargo_Sled",
+          "min": [
+            -10.25,
+            -4.779999732971191,
+            2.984999895095825
+          ],
+          "max": [
+            0.25,
+            4.779999732971191,
+            7.913111686706543
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M008",
+          "source_name": "BMD_05_Service_Deck_And_Trench",
+          "min": [
+            -52.04999923706055,
+            -20.850000381469727,
+            -0.20999997854232788
+          ],
+          "max": [
+            52.05000305175781,
+            -5.34999942779541,
+            3.60365629196167
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M009",
+          "source_name": "BMD_06_Loading_Yard_Shelter",
+          "min": [
+            -55.650001525878906,
+            -5.0,
+            0.0
+          ],
+          "max": [
+            -40.349998474121094,
+            15.0,
+            11.255000114440918
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M010",
+          "source_name": "BMD_07_Control_Tower",
+          "min": [
+            -52.793113708496094,
+            14.884577751159668,
+            0.0
+          ],
+          "max": [
+            -43.206886291503906,
+            27.79311180114746,
+            16.575284957885742
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD0_M011",
+          "source_name": "BMD_08_Power_Pack_And_Props",
+          "min": [
+            -36.25,
+            -23.990001678466797,
+            0.0
+          ],
+          "max": [
+            47.25,
+            24.143112182617188,
+            6.950000286102295
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BrokenMassDriver",
+      "variant": "LOD1",
+      "key": "EXP_BrokenMassDriver_LOD1",
+      "source": "assets/models/late-game-expedition-2026-09-30/broken-mass-driver/Broken_Mass_Driver_LOD1.glb",
+      "offset": [
+        720.0,
+        180.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M000",
+          "source_name": "BMD_01_Track_Girders_LOD1",
+          "min": [
+            -46.5,
+            -6.210000038146973,
+            0.0
+          ],
+          "max": [
+            42.998477935791016,
+            6.197500705718994,
+            3.146667242050171
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M001",
+          "source_name": "BMD_02_Coil_01_Assembly_LOD1",
+          "min": [
+            -36.5,
+            -10.700000762939453,
+            0.0
+          ],
+          "max": [
+            -31.5,
+            10.700000762939453,
+            18.486936569213867
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M002",
+          "source_name": "BMD_02_Coil_02_Assembly_LOD1",
+          "min": [
+            -18.5,
+            -10.700000762939453,
+            0.0
+          ],
+          "max": [
+            -13.5,
+            10.700000762939453,
+            18.486936569213867
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M003",
+          "source_name": "BMD_02_Coil_03_Assembly_LOD1",
+          "min": [
+            -0.5,
+            -10.700000762939453,
+            0.0
+          ],
+          "max": [
+            4.5,
+            10.700000762939453,
+            18.486936569213867
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M004",
+          "source_name": "BMD_02_Coil_04_Assembly_LOD1",
+          "min": [
+            17.5,
+            -10.700000762939453,
+            0.0
+          ],
+          "max": [
+            22.5,
+            10.700000762939453,
+            18.486936569213867
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M005",
+          "source_name": "BMD_02_Coil_05_Assembly_LOD1",
+          "min": [
+            35.5,
+            -10.700000762939453,
+            0.0
+          ],
+          "max": [
+            40.5,
+            10.700000762939453,
+            18.486936569213867
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M006",
+          "source_name": "BMD_03_Broken_Rail_End_LOD1",
+          "min": [
+            38.7077751159668,
+            -9.387066841125488,
+            -4.103992938995361
+          ],
+          "max": [
+            57.913658142089844,
+            12.558052062988281,
+            5.571681022644043
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M007",
+          "source_name": "BMD_04_Cargo_Sled_LOD1",
+          "min": [
+            -10.25,
+            -4.775938034057617,
+            3.0141665935516357
+          ],
+          "max": [
+            0.25,
+            4.776898384094238,
+            7.916253089904785
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M008",
+          "source_name": "BMD_05_Service_Deck_And_Trench_LOD1",
+          "min": [
+            -52.03958511352539,
+            -20.847917556762695,
+            -0.20999997854232788
+          ],
+          "max": [
+            52.039588928222656,
+            -5.360414505004883,
+            3.5989623069763184
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M009",
+          "source_name": "BMD_06_Loading_Yard_Shelter_LOD1",
+          "min": [
+            -55.668949127197266,
+            -4.983333587646484,
+            0.0
+          ],
+          "max": [
+            -40.331050872802734,
+            14.983333587646484,
+            11.247308731079102
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M010",
+          "source_name": "BMD_07_Control_Tower_LOD1",
+          "min": [
+            -52.79360580444336,
+            14.886350631713867,
+            0.0
+          ],
+          "max": [
+            -43.20639419555664,
+            27.793603897094727,
+            16.576637268066406
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD1_M011",
+          "source_name": "BMD_08_Power_Pack_And_Props_LOD1",
+          "min": [
+            -36.25,
+            -23.97958755493164,
+            0.0
+          ],
+          "max": [
+            47.257896423339844,
+            24.142520904541016,
+            6.932692527770996
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BrokenMassDriver",
+      "variant": "LOD2",
+      "key": "EXP_BrokenMassDriver_LOD2",
+      "source": "assets/models/late-game-expedition-2026-09-30/broken-mass-driver/Broken_Mass_Driver_LOD2.glb",
+      "offset": [
+        900.0,
+        180.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_BrokenMassDriver_LOD2_M000",
+          "source_name": "BMD_02_Coil_01_LOD2",
+          "min": [
+            -35.380001068115234,
+            -8.5,
+            0.550000011920929
+          ],
+          "max": [
+            -32.619998931884766,
+            8.5,
+            18.5
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD2_M001",
+          "source_name": "BMD_02_Coil_02_LOD2",
+          "min": [
+            -17.3799991607666,
+            -8.5,
+            0.550000011920929
+          ],
+          "max": [
+            -14.619999885559082,
+            8.5,
+            18.5
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD2_M002",
+          "source_name": "BMD_02_Coil_03_LOD2",
+          "min": [
+            0.6200000047683716,
+            -8.5,
+            0.550000011920929
+          ],
+          "max": [
+            3.380000114440918,
+            8.5,
+            18.5
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD2_M003",
+          "source_name": "BMD_02_Coil_04_LOD2",
+          "min": [
+            18.6200008392334,
+            -8.5,
+            0.550000011920929
+          ],
+          "max": [
+            21.3799991607666,
+            8.5,
+            18.5
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD2_M004",
+          "source_name": "BMD_02_Coil_05_LOD2",
+          "min": [
+            36.619998931884766,
+            -8.5,
+            0.550000011920929
+          ],
+          "max": [
+            39.380001068115234,
+            8.5,
+            18.5
+          ]
+        },
+        {
+          "name": "EXP_BrokenMassDriver_LOD2_M005",
+          "source_name": "BMD_LOD2_Bulk",
+          "min": [
+            -55.650001525878906,
+            -23.950000762939453,
+            -0.7269835472106934
+          ],
+          "max": [
+            56.06194305419922,
+            27.79311180114746,
+            16.083858489990234
+          ]
+        }
+      ]
+    },
+    {
+      "id": "LandingBasin",
+      "variant": "Intact",
+      "key": "EXP_LandingBasin_Intact",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Landing_Basin_Intact.glb",
+      "offset": [
+        0.0,
+        360.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_LandingBasin_Intact_M000",
+          "source_name": "Landing_Basin_Intact_BrokenTie",
+          "min": [
+            1.600839614868164,
+            0.12161243706941605,
+            1.515165090560913
+          ],
+          "max": [
+            1.8491603136062622,
+            0.6283876299858093,
+            1.8748348951339722
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Intact_M001",
+          "source_name": "Landing_Basin_Intact_CargoStrap",
+          "min": [
+            -1.6152867078781128,
+            -1.159999966621399,
+            0.23066668212413788
+          ],
+          "max": [
+            1.665286660194397,
+            -1.040000081062317,
+            1.5993332862854004
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Intact_M002",
+          "source_name": "Landing_Basin_Intact_CargoStrap.001",
+          "min": [
+            -1.6152867078781128,
+            0.09000001102685928,
+            0.23066668212413788
+          ],
+          "max": [
+            1.665286660194397,
+            0.21000000834465027,
+            1.5993332862854004
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Intact_M003",
+          "source_name": "Landing_Basin_Intact_FoldedPouchFlap",
+          "min": [
+            -1.219820499420166,
+            -1.0654757022857666,
+            1.1100000143051147
+          ],
+          "max": [
+            0.9198204874992371,
+            -0.23452438414096832,
+            1.2100000381469727
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Intact_M004",
+          "source_name": "Landing_Basin_Intact_MissionPatch",
+          "min": [
+            -0.5554122924804688,
+            -0.8762691020965576,
+            1.2100000381469727
+          ],
+          "max": [
+            0.15541228652000427,
+            -0.36373087763786316,
+            1.25
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Intact_M005",
+          "source_name": "Landing_Basin_Intact_RationPouch",
+          "min": [
+            -1.5267038345336914,
+            -1.5991029739379883,
+            0.574999988079071
+          ],
+          "max": [
+            1.2267037630081177,
+            0.5991029739379883,
+            1.125
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Intact_M006",
+          "source_name": "Landing_Basin_Intact_RegolithHost",
+          "min": [
+            -6.739690780639648,
+            -4.951396465301514,
+            -1.0
+          ],
+          "max": [
+            6.774128437042236,
+            4.280463695526123,
+            1.812999963760376
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Intact_M007",
+          "source_name": "Landing_Basin_Intact_ScatterShard",
+          "min": [
+            4.419039726257324,
+            0.8572759032249451,
+            -0.10000000149011612
+          ],
+          "max": [
+            5.119039535522461,
+            1.3872759342193604,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Intact_M008",
+          "source_name": "Landing_Basin_Intact_ScatterShard.001",
+          "min": [
+            -0.27931931614875793,
+            3.32964825630188,
+            -0.10000000149011612
+          ],
+          "max": [
+            0.4206807017326355,
+            3.8596482276916504,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Intact_M009",
+          "source_name": "Landing_Basin_Intact_ScatterShard.002",
+          "min": [
+            -5.075356483459473,
+            0.9518059492111206,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.375356674194336,
+            1.4818059206008911,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Intact_M010",
+          "source_name": "Landing_Basin_Intact_ScatterShard.003",
+          "min": [
+            -3.341111660003662,
+            -2.9901535511016846,
+            -0.10000000149011612
+          ],
+          "max": [
+            -2.6411116123199463,
+            -2.460153579711914,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Intact_M011",
+          "source_name": "Landing_Basin_Intact_ScatterShard.004",
+          "min": [
+            2.526747941970825,
+            -3.0485763549804688,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.226747989654541,
+            -2.5185763835906982,
+            0.2800000011920929
+          ]
+        }
+      ]
+    },
+    {
+      "id": "LandingBasin",
+      "variant": "Exposed",
+      "key": "EXP_LandingBasin_Exposed",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Landing_Basin_Exposed.glb",
+      "offset": [
+        180.0,
+        360.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_LandingBasin_Exposed_M000",
+          "source_name": "Landing_Basin_Exposed_BrokenTie",
+          "min": [
+            1.600839614868164,
+            0.12161243706941605,
+            1.515165090560913
+          ],
+          "max": [
+            1.8491603136062622,
+            0.6283876299858093,
+            1.8748348951339722
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Exposed_M001",
+          "source_name": "Landing_Basin_Exposed_CargoStrap",
+          "min": [
+            -1.6152867078781128,
+            -1.159999966621399,
+            0.23066668212413788
+          ],
+          "max": [
+            1.665286660194397,
+            -1.040000081062317,
+            1.5993332862854004
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Exposed_M002",
+          "source_name": "Landing_Basin_Exposed_CargoStrap.001",
+          "min": [
+            -1.6152867078781128,
+            0.09000001102685928,
+            0.23066668212413788
+          ],
+          "max": [
+            1.665286660194397,
+            0.21000000834465027,
+            1.5993332862854004
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Exposed_M003",
+          "source_name": "Landing_Basin_Exposed_FoldedPouchFlap",
+          "min": [
+            -1.219820499420166,
+            -1.0654757022857666,
+            1.1100000143051147
+          ],
+          "max": [
+            0.9198204874992371,
+            -0.23452438414096832,
+            1.2100000381469727
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Exposed_M004",
+          "source_name": "Landing_Basin_Exposed_MissionPatch",
+          "min": [
+            -0.5554122924804688,
+            -0.8762691020965576,
+            1.2100000381469727
+          ],
+          "max": [
+            0.15541228652000427,
+            -0.36373087763786316,
+            1.25
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Exposed_M005",
+          "source_name": "Landing_Basin_Exposed_RationPouch",
+          "min": [
+            -1.5267038345336914,
+            -1.5991029739379883,
+            0.574999988079071
+          ],
+          "max": [
+            1.2267037630081177,
+            0.5991029739379883,
+            1.125
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Exposed_M006",
+          "source_name": "Landing_Basin_Exposed_RegolithHost",
+          "min": [
+            -6.739690780639648,
+            -4.951396465301514,
+            -1.0
+          ],
+          "max": [
+            6.774128437042236,
+            4.280463695526123,
+            0.8101099133491516
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Exposed_M007",
+          "source_name": "Landing_Basin_Exposed_ScatterShard",
+          "min": [
+            4.419039726257324,
+            0.8572759032249451,
+            -0.10000000149011612
+          ],
+          "max": [
+            5.119039535522461,
+            1.3872759342193604,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Exposed_M008",
+          "source_name": "Landing_Basin_Exposed_ScatterShard.001",
+          "min": [
+            -0.27931931614875793,
+            3.32964825630188,
+            -0.10000000149011612
+          ],
+          "max": [
+            0.4206807017326355,
+            3.8596482276916504,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Exposed_M009",
+          "source_name": "Landing_Basin_Exposed_ScatterShard.002",
+          "min": [
+            -5.075356483459473,
+            0.9518059492111206,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.375356674194336,
+            1.4818059206008911,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Exposed_M010",
+          "source_name": "Landing_Basin_Exposed_ScatterShard.003",
+          "min": [
+            -3.341111660003662,
+            -2.9901535511016846,
+            -0.10000000149011612
+          ],
+          "max": [
+            -2.6411116123199463,
+            -2.460153579711914,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Exposed_M011",
+          "source_name": "Landing_Basin_Exposed_ScatterShard.004",
+          "min": [
+            2.526747941970825,
+            -3.0485763549804688,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.226747989654541,
+            -2.5185763835906982,
+            0.2800000011920929
+          ]
+        }
+      ]
+    },
+    {
+      "id": "LandingBasin",
+      "variant": "Spent",
+      "key": "EXP_LandingBasin_Spent",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Landing_Basin_Spent.glb",
+      "offset": [
+        360.0,
+        360.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_LandingBasin_Spent_M000",
+          "source_name": "Landing_Basin_Spent_BrokenTie",
+          "min": [
+            1.600839614868164,
+            0.12161243706941605,
+            1.515165090560913
+          ],
+          "max": [
+            1.8491603136062622,
+            0.6283876299858093,
+            1.8748348951339722
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Spent_M001",
+          "source_name": "Landing_Basin_Spent_CargoStrap",
+          "min": [
+            -1.6152867078781128,
+            -1.159999966621399,
+            0.23066668212413788
+          ],
+          "max": [
+            1.665286660194397,
+            -1.040000081062317,
+            1.5993332862854004
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Spent_M002",
+          "source_name": "Landing_Basin_Spent_CargoStrap.001",
+          "min": [
+            -1.6152867078781128,
+            0.09000001102685928,
+            0.23066668212413788
+          ],
+          "max": [
+            1.665286660194397,
+            0.21000000834465027,
+            1.5993332862854004
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Spent_M003",
+          "source_name": "Landing_Basin_Spent_RegolithHost",
+          "min": [
+            -6.739690780639648,
+            -4.951396465301514,
+            -1.0
+          ],
+          "max": [
+            6.774128437042236,
+            4.280463695526123,
+            0.43688732385635376
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Spent_M004",
+          "source_name": "Landing_Basin_Spent_ScatterShard",
+          "min": [
+            4.419039726257324,
+            0.8572759032249451,
+            -0.10000000149011612
+          ],
+          "max": [
+            5.119039535522461,
+            1.3872759342193604,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Spent_M005",
+          "source_name": "Landing_Basin_Spent_ScatterShard.001",
+          "min": [
+            -0.27931931614875793,
+            3.32964825630188,
+            -0.10000000149011612
+          ],
+          "max": [
+            0.4206807017326355,
+            3.8596482276916504,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Spent_M006",
+          "source_name": "Landing_Basin_Spent_ScatterShard.002",
+          "min": [
+            -5.075356483459473,
+            0.9518059492111206,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.375356674194336,
+            1.4818059206008911,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Spent_M007",
+          "source_name": "Landing_Basin_Spent_ScatterShard.003",
+          "min": [
+            -3.341111660003662,
+            -2.9901535511016846,
+            -0.10000000149011612
+          ],
+          "max": [
+            -2.6411116123199463,
+            -2.460153579711914,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_LandingBasin_Spent_M008",
+          "source_name": "Landing_Basin_Spent_ScatterShard.004",
+          "min": [
+            2.526747941970825,
+            -3.0485763549804688,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.226747989654541,
+            -2.5185763835906982,
+            0.2800000011920929
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EjectaFields",
+      "variant": "Intact",
+      "key": "EXP_EjectaFields_Intact",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Ejecta_Fields_Intact.glb",
+      "offset": [
+        540.0,
+        360.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_EjectaFields_Intact_M000",
+          "source_name": "Ejecta_Fields_Intact_BentHabitatPanel",
+          "min": [
+            -1.9158551692962646,
+            -1.2344485521316528,
+            0.30000001192092896
+          ],
+          "max": [
+            1.899999976158142,
+            1.100000023841858,
+            1.711620569229126
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Intact_M001",
+          "source_name": "Ejecta_Fields_Intact_ExposedPanelRib",
+          "min": [
+            -2.0460567474365234,
+            -0.88377845287323,
+            0.12787263095378876
+          ],
+          "max": [
+            1.7460570335388184,
+            0.7337784171104431,
+            1.9721273183822632
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Intact_M002",
+          "source_name": "Ejecta_Fields_Intact_OrangeStripe",
+          "min": [
+            -1.5050866603851318,
+            -0.6650000214576721,
+            0.45758742094039917
+          ],
+          "max": [
+            1.7050867080688477,
+            -0.5350000262260437,
+            0.9424125552177429
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Intact_M003",
+          "source_name": "Ejecta_Fields_Intact_RegolithHost",
+          "min": [
+            -5.824204444885254,
+            -4.8856635093688965,
+            -1.0
+          ],
+          "max": [
+            6.238690376281738,
+            4.750149250030518,
+            2.058000087738037
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Intact_M004",
+          "source_name": "Ejecta_Fields_Intact_ScatterShard",
+          "min": [
+            0.4454462230205536,
+            3.509523868560791,
+            -0.10000000149011612
+          ],
+          "max": [
+            1.1454461812973022,
+            4.039523601531982,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Intact_M005",
+          "source_name": "Ejecta_Fields_Intact_ScatterShard.001",
+          "min": [
+            -4.490375518798828,
+            1.565337061882019,
+            -0.10000000149011612
+          ],
+          "max": [
+            -3.7903757095336914,
+            2.0953369140625,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Intact_M006",
+          "source_name": "Ejecta_Fields_Intact_ScatterShard.002",
+          "min": [
+            -3.704339027404785,
+            -2.790846109390259,
+            -0.10000000149011612
+          ],
+          "max": [
+            -3.0043392181396484,
+            -2.2608461380004883,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Intact_M007",
+          "source_name": "Ejecta_Fields_Intact_ScatterShard.003",
+          "min": [
+            1.7172800302505493,
+            -3.538928747177124,
+            -0.10000000149011612
+          ],
+          "max": [
+            2.4172799587249756,
+            -3.0089287757873535,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Intact_M008",
+          "source_name": "Ejecta_Fields_Intact_ScatterShard.004",
+          "min": [
+            4.281988620758057,
+            0.3549140989780426,
+            -0.10000000149011612
+          ],
+          "max": [
+            4.981988430023193,
+            0.8849141001701355,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Intact_M009",
+          "source_name": "Ejecta_Fields_Intact_SnappedRib",
+          "min": [
+            1.658015251159668,
+            0.3787834942340851,
+            1.5638368129730225
+          ],
+          "max": [
+            2.2419848442077637,
+            0.7212164998054504,
+            1.9561631679534912
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EjectaFields",
+      "variant": "Exposed",
+      "key": "EXP_EjectaFields_Exposed",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Ejecta_Fields_Exposed.glb",
+      "offset": [
+        720.0,
+        360.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_EjectaFields_Exposed_M000",
+          "source_name": "Ejecta_Fields_Exposed_BentHabitatPanel",
+          "min": [
+            -1.9158551692962646,
+            -1.2344485521316528,
+            0.30000001192092896
+          ],
+          "max": [
+            1.899999976158142,
+            1.100000023841858,
+            1.711620569229126
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Exposed_M001",
+          "source_name": "Ejecta_Fields_Exposed_ExposedPanelRib",
+          "min": [
+            -2.0460567474365234,
+            -0.88377845287323,
+            0.12787263095378876
+          ],
+          "max": [
+            1.7460570335388184,
+            0.7337784171104431,
+            1.9721273183822632
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Exposed_M002",
+          "source_name": "Ejecta_Fields_Exposed_OrangeStripe",
+          "min": [
+            -1.5050866603851318,
+            -0.6650000214576721,
+            0.45758742094039917
+          ],
+          "max": [
+            1.7050867080688477,
+            -0.5350000262260437,
+            0.9424125552177429
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Exposed_M003",
+          "source_name": "Ejecta_Fields_Exposed_RegolithHost",
+          "min": [
+            -5.824204444885254,
+            -4.8856635093688965,
+            -1.0
+          ],
+          "max": [
+            6.238690376281738,
+            4.750149250030518,
+            0.9149551391601562
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Exposed_M004",
+          "source_name": "Ejecta_Fields_Exposed_ScatterShard",
+          "min": [
+            0.4454462230205536,
+            3.509523868560791,
+            -0.10000000149011612
+          ],
+          "max": [
+            1.1454461812973022,
+            4.039523601531982,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Exposed_M005",
+          "source_name": "Ejecta_Fields_Exposed_ScatterShard.001",
+          "min": [
+            -4.490375518798828,
+            1.565337061882019,
+            -0.10000000149011612
+          ],
+          "max": [
+            -3.7903757095336914,
+            2.0953369140625,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Exposed_M006",
+          "source_name": "Ejecta_Fields_Exposed_ScatterShard.002",
+          "min": [
+            -3.704339027404785,
+            -2.790846109390259,
+            -0.10000000149011612
+          ],
+          "max": [
+            -3.0043392181396484,
+            -2.2608461380004883,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Exposed_M007",
+          "source_name": "Ejecta_Fields_Exposed_ScatterShard.003",
+          "min": [
+            1.7172800302505493,
+            -3.538928747177124,
+            -0.10000000149011612
+          ],
+          "max": [
+            2.4172799587249756,
+            -3.0089287757873535,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Exposed_M008",
+          "source_name": "Ejecta_Fields_Exposed_ScatterShard.004",
+          "min": [
+            4.281988620758057,
+            0.3549140989780426,
+            -0.10000000149011612
+          ],
+          "max": [
+            4.981988430023193,
+            0.8849141001701355,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Exposed_M009",
+          "source_name": "Ejecta_Fields_Exposed_SnappedRib",
+          "min": [
+            1.658015251159668,
+            0.3787834942340851,
+            1.5638368129730225
+          ],
+          "max": [
+            2.2419848442077637,
+            0.7212164998054504,
+            1.9561631679534912
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EjectaFields",
+      "variant": "Spent",
+      "key": "EXP_EjectaFields_Spent",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Ejecta_Fields_Spent.glb",
+      "offset": [
+        900.0,
+        360.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_EjectaFields_Spent_M000",
+          "source_name": "Ejecta_Fields_Spent_ExposedPanelRib",
+          "min": [
+            -2.0460567474365234,
+            -0.88377845287323,
+            0.12787263095378876
+          ],
+          "max": [
+            1.7460570335388184,
+            0.7337784171104431,
+            1.9721273183822632
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Spent_M001",
+          "source_name": "Ejecta_Fields_Spent_RegolithHost",
+          "min": [
+            -5.824204444885254,
+            -4.8856635093688965,
+            -1.0
+          ],
+          "max": [
+            6.238690376281738,
+            4.750149250030518,
+            0.4914301037788391
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Spent_M002",
+          "source_name": "Ejecta_Fields_Spent_ScatterShard",
+          "min": [
+            0.4454462230205536,
+            3.509523868560791,
+            -0.10000000149011612
+          ],
+          "max": [
+            1.1454461812973022,
+            4.039523601531982,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Spent_M003",
+          "source_name": "Ejecta_Fields_Spent_ScatterShard.001",
+          "min": [
+            -4.490375518798828,
+            1.565337061882019,
+            -0.10000000149011612
+          ],
+          "max": [
+            -3.7903757095336914,
+            2.0953369140625,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Spent_M004",
+          "source_name": "Ejecta_Fields_Spent_ScatterShard.002",
+          "min": [
+            -3.704339027404785,
+            -2.790846109390259,
+            -0.10000000149011612
+          ],
+          "max": [
+            -3.0043392181396484,
+            -2.2608461380004883,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Spent_M005",
+          "source_name": "Ejecta_Fields_Spent_ScatterShard.003",
+          "min": [
+            1.7172800302505493,
+            -3.538928747177124,
+            -0.10000000149011612
+          ],
+          "max": [
+            2.4172799587249756,
+            -3.0089287757873535,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Spent_M006",
+          "source_name": "Ejecta_Fields_Spent_ScatterShard.004",
+          "min": [
+            4.281988620758057,
+            0.3549140989780426,
+            -0.10000000149011612
+          ],
+          "max": [
+            4.981988430023193,
+            0.8849141001701355,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_EjectaFields_Spent_M007",
+          "source_name": "Ejecta_Fields_Spent_SnappedRib",
+          "min": [
+            1.658015251159668,
+            0.3787834942340851,
+            1.5638368129730225
+          ],
+          "max": [
+            2.2419848442077637,
+            0.7212164998054504,
+            1.9561631679534912
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FractureBelt",
+      "variant": "Intact",
+      "key": "EXP_FractureBelt_Intact",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Fracture_Belt_Intact.glb",
+      "offset": [
+        0.0,
+        540.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_FractureBelt_Intact_M000",
+          "source_name": "Fracture_Belt_Intact_BracketFoot",
+          "min": [
+            0.8695998787879944,
+            -0.9915502071380615,
+            0.2150000035762787
+          ],
+          "max": [
+            1.9304001331329346,
+            -0.30844980478286743,
+            0.38499999046325684
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M001",
+          "source_name": "Fracture_Belt_Intact_BrokenBracket",
+          "min": [
+            1.548656702041626,
+            -0.7084502577781677,
+            1.725121259689331
+          ],
+          "max": [
+            2.0513432025909424,
+            -0.2415498048067093,
+            2.024878740310669
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M002",
+          "source_name": "Fracture_Belt_Intact_OxygenPipe",
+          "min": [
+            -1.9080173969268799,
+            -0.7960525155067444,
+            0.0397358238697052
+          ],
+          "max": [
+            1.3080174922943115,
+            0.4960525333881378,
+            1.5602641105651855
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M003",
+          "source_name": "Fracture_Belt_Intact_PipeBracket",
+          "min": [
+            1.1240683794021606,
+            -0.73499995470047,
+            0.23513227701187134
+          ],
+          "max": [
+            1.675931692123413,
+            -0.5649999976158142,
+            1.8148677349090576
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M004",
+          "source_name": "Fracture_Belt_Intact_PipeClamp",
+          "min": [
+            -1.915524959564209,
+            -0.8255257606506348,
+            0.010295450687408447
+          ],
+          "max": [
+            -1.6044749021530151,
+            0.13652580976486206,
+            0.9667044878005981
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M005",
+          "source_name": "Fracture_Belt_Intact_PipeClamp.001",
+          "min": [
+            -1.5405250787734985,
+            -0.7755258083343506,
+            0.0902954638004303
+          ],
+          "max": [
+            -1.2294747829437256,
+            0.18652582168579102,
+            1.0467045307159424
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M006",
+          "source_name": "Fracture_Belt_Intact_PipeClamp.002",
+          "min": [
+            -1.1655250787734985,
+            -0.7255257964134216,
+            0.17029544711112976
+          ],
+          "max": [
+            -0.8544747829437256,
+            0.23652583360671997,
+            1.1267045736312866
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M007",
+          "source_name": "Fracture_Belt_Intact_PipeClamp.003",
+          "min": [
+            -0.7905251383781433,
+            -0.6755258440971375,
+            0.250295490026474
+          ],
+          "max": [
+            -0.4794747829437256,
+            0.28652581572532654,
+            1.2067046165466309
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M008",
+          "source_name": "Fracture_Belt_Intact_PipeClamp.004",
+          "min": [
+            -0.4155251085758209,
+            -0.6255258321762085,
+            0.33029547333717346
+          ],
+          "max": [
+            -0.10447480529546738,
+            0.3365258276462555,
+            1.2867045402526855
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M009",
+          "source_name": "Fracture_Belt_Intact_PipeClamp.005",
+          "min": [
+            -0.04052512347698212,
+            -0.5755258202552795,
+            0.4102954566478729
+          ],
+          "max": [
+            0.2705252170562744,
+            0.38652583956718445,
+            1.3667045831680298
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M010",
+          "source_name": "Fracture_Belt_Intact_PipeClamp.006",
+          "min": [
+            0.3344748616218567,
+            -0.5255258083343506,
+            0.49029549956321716
+          ],
+          "max": [
+            0.6455252170562744,
+            0.436525821685791,
+            1.446704626083374
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M011",
+          "source_name": "Fracture_Belt_Intact_PipeClamp.007",
+          "min": [
+            0.7094751596450806,
+            -0.475525826215744,
+            0.5702953338623047
+          ],
+          "max": [
+            1.0205248594284058,
+            0.48652583360671997,
+            1.5267045497894287
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M012",
+          "source_name": "Fracture_Belt_Intact_RegolithHost",
+          "min": [
+            -6.999732494354248,
+            -4.021416187286377,
+            -1.0
+          ],
+          "max": [
+            7.359677314758301,
+            4.459528923034668,
+            1.715000033378601
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M013",
+          "source_name": "Fracture_Belt_Intact_ScatterShard",
+          "min": [
+            -3.563216209411621,
+            2.4686341285705566,
+            -0.10000000149011612
+          ],
+          "max": [
+            -2.8632161617279053,
+            2.998634099960327,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M014",
+          "source_name": "Fracture_Belt_Intact_ScatterShard.001",
+          "min": [
+            -5.54127311706543,
+            -1.1950970888137817,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.841273307800293,
+            -0.6650970578193665,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M015",
+          "source_name": "Fracture_Belt_Intact_ScatterShard.002",
+          "min": [
+            -0.3451671302318573,
+            -3.455998659133911,
+            -0.10000000149011612
+          ],
+          "max": [
+            0.35483288764953613,
+            -2.9259986877441406,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M016",
+          "source_name": "Fracture_Belt_Intact_ScatterShard.003",
+          "min": [
+            4.844260215759277,
+            -1.1895815134048462,
+            -0.10000000149011612
+          ],
+          "max": [
+            5.544260025024414,
+            -0.6595814824104309,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Intact_M017",
+          "source_name": "Fracture_Belt_Intact_ScatterShard.004",
+          "min": [
+            2.855396270751953,
+            2.472043037414551,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.555396318435669,
+            3.0020430088043213,
+            0.2800000011920929
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FractureBelt",
+      "variant": "Exposed",
+      "key": "EXP_FractureBelt_Exposed",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Fracture_Belt_Exposed.glb",
+      "offset": [
+        180.0,
+        540.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_FractureBelt_Exposed_M000",
+          "source_name": "Fracture_Belt_Exposed_BracketFoot",
+          "min": [
+            0.8695998787879944,
+            -0.9915502071380615,
+            0.2150000035762787
+          ],
+          "max": [
+            1.9304001331329346,
+            -0.30844980478286743,
+            0.38499999046325684
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M001",
+          "source_name": "Fracture_Belt_Exposed_BrokenBracket",
+          "min": [
+            1.548656702041626,
+            -0.7084502577781677,
+            1.725121259689331
+          ],
+          "max": [
+            2.0513432025909424,
+            -0.2415498048067093,
+            2.024878740310669
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M002",
+          "source_name": "Fracture_Belt_Exposed_OxygenPipe",
+          "min": [
+            -1.9080173969268799,
+            -0.7960525155067444,
+            0.0397358238697052
+          ],
+          "max": [
+            1.3080174922943115,
+            0.4960525333881378,
+            1.5602641105651855
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M003",
+          "source_name": "Fracture_Belt_Exposed_PipeBracket",
+          "min": [
+            1.1240683794021606,
+            -0.73499995470047,
+            0.23513227701187134
+          ],
+          "max": [
+            1.675931692123413,
+            -0.5649999976158142,
+            1.8148677349090576
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M004",
+          "source_name": "Fracture_Belt_Exposed_PipeClamp",
+          "min": [
+            -1.915524959564209,
+            -0.8255257606506348,
+            0.010295450687408447
+          ],
+          "max": [
+            -1.6044749021530151,
+            0.13652580976486206,
+            0.9667044878005981
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M005",
+          "source_name": "Fracture_Belt_Exposed_PipeClamp.001",
+          "min": [
+            -1.5405250787734985,
+            -0.7755258083343506,
+            0.0902954638004303
+          ],
+          "max": [
+            -1.2294747829437256,
+            0.18652582168579102,
+            1.0467045307159424
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M006",
+          "source_name": "Fracture_Belt_Exposed_PipeClamp.002",
+          "min": [
+            -1.1655250787734985,
+            -0.7255257964134216,
+            0.17029544711112976
+          ],
+          "max": [
+            -0.8544747829437256,
+            0.23652583360671997,
+            1.1267045736312866
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M007",
+          "source_name": "Fracture_Belt_Exposed_PipeClamp.003",
+          "min": [
+            -0.7905251383781433,
+            -0.6755258440971375,
+            0.250295490026474
+          ],
+          "max": [
+            -0.4794747829437256,
+            0.28652581572532654,
+            1.2067046165466309
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M008",
+          "source_name": "Fracture_Belt_Exposed_PipeClamp.004",
+          "min": [
+            -0.4155251085758209,
+            -0.6255258321762085,
+            0.33029547333717346
+          ],
+          "max": [
+            -0.10447480529546738,
+            0.3365258276462555,
+            1.2867045402526855
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M009",
+          "source_name": "Fracture_Belt_Exposed_PipeClamp.005",
+          "min": [
+            -0.04052512347698212,
+            -0.5755258202552795,
+            0.4102954566478729
+          ],
+          "max": [
+            0.2705252170562744,
+            0.38652583956718445,
+            1.3667045831680298
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M010",
+          "source_name": "Fracture_Belt_Exposed_PipeClamp.006",
+          "min": [
+            0.3344748616218567,
+            -0.5255258083343506,
+            0.49029549956321716
+          ],
+          "max": [
+            0.6455252170562744,
+            0.436525821685791,
+            1.446704626083374
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M011",
+          "source_name": "Fracture_Belt_Exposed_PipeClamp.007",
+          "min": [
+            0.7094751596450806,
+            -0.475525826215744,
+            0.5702953338623047
+          ],
+          "max": [
+            1.0205248594284058,
+            0.48652583360671997,
+            1.5267045497894287
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M012",
+          "source_name": "Fracture_Belt_Exposed_RegolithHost",
+          "min": [
+            -6.999732494354248,
+            -4.021416187286377,
+            -1.0
+          ],
+          "max": [
+            7.359677314758301,
+            4.459528923034668,
+            0.7682702541351318
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M013",
+          "source_name": "Fracture_Belt_Exposed_ScatterShard",
+          "min": [
+            -3.563216209411621,
+            2.4686341285705566,
+            -0.10000000149011612
+          ],
+          "max": [
+            -2.8632161617279053,
+            2.998634099960327,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M014",
+          "source_name": "Fracture_Belt_Exposed_ScatterShard.001",
+          "min": [
+            -5.54127311706543,
+            -1.1950970888137817,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.841273307800293,
+            -0.6650970578193665,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M015",
+          "source_name": "Fracture_Belt_Exposed_ScatterShard.002",
+          "min": [
+            -0.3451671302318573,
+            -3.455998659133911,
+            -0.10000000149011612
+          ],
+          "max": [
+            0.35483288764953613,
+            -2.9259986877441406,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M016",
+          "source_name": "Fracture_Belt_Exposed_ScatterShard.003",
+          "min": [
+            4.844260215759277,
+            -1.1895815134048462,
+            -0.10000000149011612
+          ],
+          "max": [
+            5.544260025024414,
+            -0.6595814824104309,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Exposed_M017",
+          "source_name": "Fracture_Belt_Exposed_ScatterShard.004",
+          "min": [
+            2.855396270751953,
+            2.472043037414551,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.555396318435669,
+            3.0020430088043213,
+            0.2800000011920929
+          ]
+        }
+      ]
+    },
+    {
+      "id": "FractureBelt",
+      "variant": "Spent",
+      "key": "EXP_FractureBelt_Spent",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Fracture_Belt_Spent.glb",
+      "offset": [
+        360.0,
+        540.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_FractureBelt_Spent_M000",
+          "source_name": "Fracture_Belt_Spent_BracketFoot",
+          "min": [
+            0.8695998787879944,
+            -0.9915502071380615,
+            0.2150000035762787
+          ],
+          "max": [
+            1.9304001331329346,
+            -0.30844980478286743,
+            0.38499999046325684
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Spent_M001",
+          "source_name": "Fracture_Belt_Spent_BrokenBracket",
+          "min": [
+            1.548656702041626,
+            -0.7084502577781677,
+            1.725121259689331
+          ],
+          "max": [
+            2.0513432025909424,
+            -0.2415498048067093,
+            2.024878740310669
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Spent_M002",
+          "source_name": "Fracture_Belt_Spent_PipeBracket",
+          "min": [
+            1.1240683794021606,
+            -0.73499995470047,
+            0.23513227701187134
+          ],
+          "max": [
+            1.675931692123413,
+            -0.5649999976158142,
+            1.8148677349090576
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Spent_M003",
+          "source_name": "Fracture_Belt_Spent_RegolithHost",
+          "min": [
+            -6.999732494354248,
+            -4.021416187286377,
+            -1.0
+          ],
+          "max": [
+            7.359677314758301,
+            4.459528923034668,
+            0.40258705615997314
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Spent_M004",
+          "source_name": "Fracture_Belt_Spent_ScatterShard",
+          "min": [
+            -3.563216209411621,
+            2.4686341285705566,
+            -0.10000000149011612
+          ],
+          "max": [
+            -2.8632161617279053,
+            2.998634099960327,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Spent_M005",
+          "source_name": "Fracture_Belt_Spent_ScatterShard.001",
+          "min": [
+            -5.54127311706543,
+            -1.1950970888137817,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.841273307800293,
+            -0.6650970578193665,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Spent_M006",
+          "source_name": "Fracture_Belt_Spent_ScatterShard.002",
+          "min": [
+            -0.3451671302318573,
+            -3.455998659133911,
+            -0.10000000149011612
+          ],
+          "max": [
+            0.35483288764953613,
+            -2.9259986877441406,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Spent_M007",
+          "source_name": "Fracture_Belt_Spent_ScatterShard.003",
+          "min": [
+            4.844260215759277,
+            -1.1895815134048462,
+            -0.10000000149011612
+          ],
+          "max": [
+            5.544260025024414,
+            -0.6595814824104309,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_FractureBelt_Spent_M008",
+          "source_name": "Fracture_Belt_Spent_ScatterShard.004",
+          "min": [
+            2.855396270751953,
+            2.472043037414551,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.555396318435669,
+            3.0020430088043213,
+            0.2800000011920929
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ShatteredHighlands",
+      "variant": "Intact",
+      "key": "EXP_ShatteredHighlands_Intact",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Shattered_Highlands_Intact.glb",
+      "offset": [
+        540.0,
+        540.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M000",
+          "source_name": "Shattered_Highlands_Intact_AntennaStub",
+          "min": [
+            0.9487711191177368,
+            0.24000000953674316,
+            0.3067184090614319
+          ],
+          "max": [
+            1.651228904724121,
+            0.36000001430511475,
+            2.1332814693450928
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M001",
+          "source_name": "Shattered_Highlands_Intact_BentAntenna",
+          "min": [
+            1.5850834846496582,
+            0.05915017053484917,
+            2.0783348083496094
+          ],
+          "max": [
+            2.2649166584014893,
+            0.3408498466014862,
+            2.2916650772094727
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M002",
+          "source_name": "Shattered_Highlands_Intact_CoolingFin",
+          "min": [
+            -0.949999988079071,
+            -0.8999999761581421,
+            1.2100000381469727
+          ],
+          "max": [
+            -0.8499999642372131,
+            0.10000000149011612,
+            1.309999942779541
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M003",
+          "source_name": "Shattered_Highlands_Intact_CoolingFin.001",
+          "min": [
+            -0.6000000238418579,
+            -0.8999999761581421,
+            1.2100000381469727
+          ],
+          "max": [
+            -0.5,
+            0.10000000149011612,
+            1.309999942779541
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M004",
+          "source_name": "Shattered_Highlands_Intact_CoolingFin.002",
+          "min": [
+            -0.25,
+            -0.8999999761581421,
+            1.2100000381469727
+          ],
+          "max": [
+            -0.15000000596046448,
+            0.10000000149011612,
+            1.309999942779541
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M005",
+          "source_name": "Shattered_Highlands_Intact_CoolingFin.003",
+          "min": [
+            0.10000000894069672,
+            -0.8999999761581421,
+            1.2100000381469727
+          ],
+          "max": [
+            0.20000000298023224,
+            0.10000000149011612,
+            1.309999942779541
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M006",
+          "source_name": "Shattered_Highlands_Intact_CoolingFin.004",
+          "min": [
+            0.44999998807907104,
+            -0.8999999761581421,
+            1.2100000381469727
+          ],
+          "max": [
+            0.550000011920929,
+            0.10000000149011612,
+            1.309999942779541
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M007",
+          "source_name": "Shattered_Highlands_Intact_CrushedCommsModule",
+          "min": [
+            -1.738982081413269,
+            -1.565493106842041,
+            0.5249999761581421
+          ],
+          "max": [
+            1.1389820575714111,
+            0.7654930949211121,
+            1.1749999523162842
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M008",
+          "source_name": "Shattered_Highlands_Intact_DetachedMount",
+          "min": [
+            -2.3002846240997314,
+            -1.0199042558670044,
+            0.13500000536441803
+          ],
+          "max": [
+            -1.299715280532837,
+            0.21990428864955902,
+            0.3050000071525574
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M009",
+          "source_name": "Shattered_Highlands_Intact_RecessedHeatSink",
+          "min": [
+            -1.2982847690582275,
+            -1.2029354572296143,
+            1.159999966621399
+          ],
+          "max": [
+            0.5982848405838013,
+            0.30293548107147217,
+            1.2599999904632568
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M010",
+          "source_name": "Shattered_Highlands_Intact_RegolithHost",
+          "min": [
+            -6.6923909187316895,
+            -4.83884334564209,
+            -1.0
+          ],
+          "max": [
+            6.495906352996826,
+            5.518426895141602,
+            2.1559998989105225
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M011",
+          "source_name": "Shattered_Highlands_Intact_ScatterShard",
+          "min": [
+            -5.125452041625977,
+            -0.795208215713501,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.42545223236084,
+            -0.2652082145214081,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M012",
+          "source_name": "Shattered_Highlands_Intact_ScatterShard.001",
+          "min": [
+            -1.1001746654510498,
+            -4.0327911376953125,
+            -0.10000000149011612
+          ],
+          "max": [
+            -0.40017464756965637,
+            -3.502791166305542,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M013",
+          "source_name": "Shattered_Highlands_Intact_ScatterShard.002",
+          "min": [
+            3.9618186950683594,
+            -1.9459476470947266,
+            -0.10000000149011612
+          ],
+          "max": [
+            4.661818981170654,
+            -1.415947675704956,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M014",
+          "source_name": "Shattered_Highlands_Intact_ScatterShard.003",
+          "min": [
+            3.0650250911712646,
+            2.5813753604888916,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.7650251388549805,
+            3.111375570297241,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Intact_M015",
+          "source_name": "Shattered_Highlands_Intact_ScatterShard.004",
+          "min": [
+            -2.5512170791625977,
+            3.292571544647217,
+            -0.10000000149011612
+          ],
+          "max": [
+            -1.8512171506881714,
+            3.8225715160369873,
+            0.2800000011920929
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ShatteredHighlands",
+      "variant": "Exposed",
+      "key": "EXP_ShatteredHighlands_Exposed",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Shattered_Highlands_Exposed.glb",
+      "offset": [
+        720.0,
+        540.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M000",
+          "source_name": "Shattered_Highlands_Exposed_AntennaStub",
+          "min": [
+            0.9487711191177368,
+            0.24000000953674316,
+            0.3067184090614319
+          ],
+          "max": [
+            1.651228904724121,
+            0.36000001430511475,
+            2.1332814693450928
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M001",
+          "source_name": "Shattered_Highlands_Exposed_BentAntenna",
+          "min": [
+            1.5850834846496582,
+            0.05915017053484917,
+            2.0783348083496094
+          ],
+          "max": [
+            2.2649166584014893,
+            0.3408498466014862,
+            2.2916650772094727
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M002",
+          "source_name": "Shattered_Highlands_Exposed_CoolingFin",
+          "min": [
+            -0.949999988079071,
+            -0.8999999761581421,
+            1.2100000381469727
+          ],
+          "max": [
+            -0.8499999642372131,
+            0.10000000149011612,
+            1.309999942779541
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M003",
+          "source_name": "Shattered_Highlands_Exposed_CoolingFin.001",
+          "min": [
+            -0.6000000238418579,
+            -0.8999999761581421,
+            1.2100000381469727
+          ],
+          "max": [
+            -0.5,
+            0.10000000149011612,
+            1.309999942779541
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M004",
+          "source_name": "Shattered_Highlands_Exposed_CoolingFin.002",
+          "min": [
+            -0.25,
+            -0.8999999761581421,
+            1.2100000381469727
+          ],
+          "max": [
+            -0.15000000596046448,
+            0.10000000149011612,
+            1.309999942779541
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M005",
+          "source_name": "Shattered_Highlands_Exposed_CoolingFin.003",
+          "min": [
+            0.10000000894069672,
+            -0.8999999761581421,
+            1.2100000381469727
+          ],
+          "max": [
+            0.20000000298023224,
+            0.10000000149011612,
+            1.309999942779541
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M006",
+          "source_name": "Shattered_Highlands_Exposed_CoolingFin.004",
+          "min": [
+            0.44999998807907104,
+            -0.8999999761581421,
+            1.2100000381469727
+          ],
+          "max": [
+            0.550000011920929,
+            0.10000000149011612,
+            1.309999942779541
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M007",
+          "source_name": "Shattered_Highlands_Exposed_CrushedCommsModule",
+          "min": [
+            -1.738982081413269,
+            -1.565493106842041,
+            0.5249999761581421
+          ],
+          "max": [
+            1.1389820575714111,
+            0.7654930949211121,
+            1.1749999523162842
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M008",
+          "source_name": "Shattered_Highlands_Exposed_DetachedMount",
+          "min": [
+            -2.3002846240997314,
+            -1.0199042558670044,
+            0.13500000536441803
+          ],
+          "max": [
+            -1.299715280532837,
+            0.21990428864955902,
+            0.3050000071525574
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M009",
+          "source_name": "Shattered_Highlands_Exposed_RecessedHeatSink",
+          "min": [
+            -1.2982847690582275,
+            -1.2029354572296143,
+            1.159999966621399
+          ],
+          "max": [
+            0.5982848405838013,
+            0.30293548107147217,
+            1.2599999904632568
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M010",
+          "source_name": "Shattered_Highlands_Exposed_RegolithHost",
+          "min": [
+            -6.6923909187316895,
+            -4.83884334564209,
+            -1.0
+          ],
+          "max": [
+            6.495906352996826,
+            5.518426895141602,
+            0.9568200707435608
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M011",
+          "source_name": "Shattered_Highlands_Exposed_ScatterShard",
+          "min": [
+            -5.125452041625977,
+            -0.795208215713501,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.42545223236084,
+            -0.2652082145214081,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M012",
+          "source_name": "Shattered_Highlands_Exposed_ScatterShard.001",
+          "min": [
+            -1.1001746654510498,
+            -4.0327911376953125,
+            -0.10000000149011612
+          ],
+          "max": [
+            -0.40017464756965637,
+            -3.502791166305542,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M013",
+          "source_name": "Shattered_Highlands_Exposed_ScatterShard.002",
+          "min": [
+            3.9618186950683594,
+            -1.9459476470947266,
+            -0.10000000149011612
+          ],
+          "max": [
+            4.661818981170654,
+            -1.415947675704956,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M014",
+          "source_name": "Shattered_Highlands_Exposed_ScatterShard.003",
+          "min": [
+            3.0650250911712646,
+            2.5813753604888916,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.7650251388549805,
+            3.111375570297241,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Exposed_M015",
+          "source_name": "Shattered_Highlands_Exposed_ScatterShard.004",
+          "min": [
+            -2.5512170791625977,
+            3.292571544647217,
+            -0.10000000149011612
+          ],
+          "max": [
+            -1.8512171506881714,
+            3.8225715160369873,
+            0.2800000011920929
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ShatteredHighlands",
+      "variant": "Spent",
+      "key": "EXP_ShatteredHighlands_Spent",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Shattered_Highlands_Spent.glb",
+      "offset": [
+        900.0,
+        540.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_ShatteredHighlands_Spent_M000",
+          "source_name": "Shattered_Highlands_Spent_AntennaStub",
+          "min": [
+            0.9487711191177368,
+            0.24000000953674316,
+            0.3067184090614319
+          ],
+          "max": [
+            1.651228904724121,
+            0.36000001430511475,
+            2.1332814693450928
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Spent_M001",
+          "source_name": "Shattered_Highlands_Spent_BentAntenna",
+          "min": [
+            1.5850834846496582,
+            0.05915017053484917,
+            2.0783348083496094
+          ],
+          "max": [
+            2.2649166584014893,
+            0.3408498466014862,
+            2.2916650772094727
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Spent_M002",
+          "source_name": "Shattered_Highlands_Spent_DetachedMount",
+          "min": [
+            -2.3002846240997314,
+            -1.0199042558670044,
+            0.13500000536441803
+          ],
+          "max": [
+            -1.299715280532837,
+            0.21990428864955902,
+            0.3050000071525574
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Spent_M003",
+          "source_name": "Shattered_Highlands_Spent_RegolithHost",
+          "min": [
+            -6.6923909187316895,
+            -4.83884334564209,
+            -1.0
+          ],
+          "max": [
+            6.495906352996826,
+            5.518426895141602,
+            0.5168384909629822
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Spent_M004",
+          "source_name": "Shattered_Highlands_Spent_ScatterShard",
+          "min": [
+            -5.125452041625977,
+            -0.795208215713501,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.42545223236084,
+            -0.2652082145214081,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Spent_M005",
+          "source_name": "Shattered_Highlands_Spent_ScatterShard.001",
+          "min": [
+            -1.1001746654510498,
+            -4.0327911376953125,
+            -0.10000000149011612
+          ],
+          "max": [
+            -0.40017464756965637,
+            -3.502791166305542,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Spent_M006",
+          "source_name": "Shattered_Highlands_Spent_ScatterShard.002",
+          "min": [
+            3.9618186950683594,
+            -1.9459476470947266,
+            -0.10000000149011612
+          ],
+          "max": [
+            4.661818981170654,
+            -1.415947675704956,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Spent_M007",
+          "source_name": "Shattered_Highlands_Spent_ScatterShard.003",
+          "min": [
+            3.0650250911712646,
+            2.5813753604888916,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.7650251388549805,
+            3.111375570297241,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_ShatteredHighlands_Spent_M008",
+          "source_name": "Shattered_Highlands_Spent_ScatterShard.004",
+          "min": [
+            -2.5512170791625977,
+            3.292571544647217,
+            -0.10000000149011612
+          ],
+          "max": [
+            -1.8512171506881714,
+            3.8225715160369873,
+            0.2800000011920929
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DeepFrontier",
+      "variant": "Intact",
+      "key": "EXP_DeepFrontier_Intact",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Deep_Frontier_Intact.glb",
+      "offset": [
+        0.0,
+        720.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_DeepFrontier_Intact_M000",
+          "source_name": "Deep_Frontier_Intact_CoreEndCap",
+          "min": [
+            1.100000023841858,
+            -1.0,
+            -0.050000011920928955
+          ],
+          "max": [
+            1.2799999713897705,
+            0.3999999761581421,
+            1.3499999046325684
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Intact_M001",
+          "source_name": "Deep_Frontier_Intact_RegolithHost",
+          "min": [
+            -7.313055515289307,
+            -4.5391340255737305,
+            -1.0
+          ],
+          "max": [
+            6.881099224090576,
+            4.909521102905273,
+            1.9600000381469727
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Intact_M002",
+          "source_name": "Deep_Frontier_Intact_ScatterShard",
+          "min": [
+            -2.950343370437622,
+            -3.30721378326416,
+            -0.10000000149011612
+          ],
+          "max": [
+            -2.2503433227539062,
+            -2.7772138118743896,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Intact_M003",
+          "source_name": "Deep_Frontier_Intact_ScatterShard.001",
+          "min": [
+            3.243029832839966,
+            -2.819323778152466,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.9430298805236816,
+            -2.2893238067626953,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Intact_M004",
+          "source_name": "Deep_Frontier_Intact_ScatterShard.002",
+          "min": [
+            4.4709577560424805,
+            1.3160220384597778,
+            -0.10000000149011612
+          ],
+          "max": [
+            5.170958042144775,
+            1.846022129058838,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Intact_M005",
+          "source_name": "Deep_Frontier_Intact_ScatterShard.003",
+          "min": [
+            -0.963513970375061,
+            3.383916139602661,
+            -0.10000000149011612
+          ],
+          "max": [
+            -0.2635139524936676,
+            3.9139163494110107,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Intact_M006",
+          "source_name": "Deep_Frontier_Intact_ScatterShard.004",
+          "min": [
+            -5.550130367279053,
+            0.5265992879867554,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.850130558013916,
+            1.0565992593765259,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Intact_M007",
+          "source_name": "Deep_Frontier_Intact_StrapBend",
+          "min": [
+            0.7580560445785522,
+            0.036260250955820084,
+            1.4875552654266357
+          ],
+          "max": [
+            1.5419440269470215,
+            0.5637397766113281,
+            1.9124447107315063
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Intact_M008",
+          "source_name": "Deep_Frontier_Intact_SurveyCore",
+          "min": [
+            -1.5,
+            -0.9300000071525574,
+            0.019999980926513672
+          ],
+          "max": [
+            1.149999976158142,
+            0.32999998331069946,
+            1.2799999713897705
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Intact_M009",
+          "source_name": "Deep_Frontier_Intact_TornShieldStrap",
+          "min": [
+            -1.832120418548584,
+            0.3196854591369629,
+            0.14529229700565338
+          ],
+          "max": [
+            0.8321204781532288,
+            0.5803145170211792,
+            1.904707670211792
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Intact_M010",
+          "source_name": "Deep_Frontier_Intact_WarningBand",
+          "min": [
+            -0.8650000095367432,
+            -0.9435977339744568,
+            0.6186078190803528
+          ],
+          "max": [
+            -0.7350000143051147,
+            -0.26640230417251587,
+            1.3213921785354614
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DeepFrontier",
+      "variant": "Exposed",
+      "key": "EXP_DeepFrontier_Exposed",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Deep_Frontier_Exposed.glb",
+      "offset": [
+        180.0,
+        720.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_DeepFrontier_Exposed_M000",
+          "source_name": "Deep_Frontier_Exposed_CoreEndCap",
+          "min": [
+            1.100000023841858,
+            -1.0,
+            -0.050000011920928955
+          ],
+          "max": [
+            1.2799999713897705,
+            0.3999999761581421,
+            1.3499999046325684
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Exposed_M001",
+          "source_name": "Deep_Frontier_Exposed_RegolithHost",
+          "min": [
+            -7.313055515289307,
+            -4.5391340255737305,
+            -1.0
+          ],
+          "max": [
+            6.881099224090576,
+            4.909521102905273,
+            0.8730238080024719
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Exposed_M002",
+          "source_name": "Deep_Frontier_Exposed_ScatterShard",
+          "min": [
+            -2.950343370437622,
+            -3.30721378326416,
+            -0.10000000149011612
+          ],
+          "max": [
+            -2.2503433227539062,
+            -2.7772138118743896,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Exposed_M003",
+          "source_name": "Deep_Frontier_Exposed_ScatterShard.001",
+          "min": [
+            3.243029832839966,
+            -2.819323778152466,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.9430298805236816,
+            -2.2893238067626953,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Exposed_M004",
+          "source_name": "Deep_Frontier_Exposed_ScatterShard.002",
+          "min": [
+            4.4709577560424805,
+            1.3160220384597778,
+            -0.10000000149011612
+          ],
+          "max": [
+            5.170958042144775,
+            1.846022129058838,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Exposed_M005",
+          "source_name": "Deep_Frontier_Exposed_ScatterShard.003",
+          "min": [
+            -0.963513970375061,
+            3.383916139602661,
+            -0.10000000149011612
+          ],
+          "max": [
+            -0.2635139524936676,
+            3.9139163494110107,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Exposed_M006",
+          "source_name": "Deep_Frontier_Exposed_ScatterShard.004",
+          "min": [
+            -5.550130367279053,
+            0.5265992879867554,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.850130558013916,
+            1.0565992593765259,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Exposed_M007",
+          "source_name": "Deep_Frontier_Exposed_StrapBend",
+          "min": [
+            0.7580560445785522,
+            0.036260250955820084,
+            1.4875552654266357
+          ],
+          "max": [
+            1.5419440269470215,
+            0.5637397766113281,
+            1.9124447107315063
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Exposed_M008",
+          "source_name": "Deep_Frontier_Exposed_SurveyCore",
+          "min": [
+            -1.5,
+            -0.9300000071525574,
+            0.019999980926513672
+          ],
+          "max": [
+            1.149999976158142,
+            0.32999998331069946,
+            1.2799999713897705
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Exposed_M009",
+          "source_name": "Deep_Frontier_Exposed_TornShieldStrap",
+          "min": [
+            -1.832120418548584,
+            0.3196854591369629,
+            0.14529229700565338
+          ],
+          "max": [
+            0.8321204781532288,
+            0.5803145170211792,
+            1.904707670211792
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Exposed_M010",
+          "source_name": "Deep_Frontier_Exposed_WarningBand",
+          "min": [
+            -0.8650000095367432,
+            -0.9435977339744568,
+            0.6186078190803528
+          ],
+          "max": [
+            -0.7350000143051147,
+            -0.26640230417251587,
+            1.3213921785354614
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DeepFrontier",
+      "variant": "Spent",
+      "key": "EXP_DeepFrontier_Spent",
+      "source": "assets/models/late-game-expedition-2026-09-30/buried-expedition-outcrops/Deep_Frontier_Spent.glb",
+      "offset": [
+        360.0,
+        720.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_DeepFrontier_Spent_M000",
+          "source_name": "Deep_Frontier_Spent_RegolithHost",
+          "min": [
+            -7.313055515289307,
+            -4.5391340255737305,
+            -1.0
+          ],
+          "max": [
+            6.881099224090576,
+            4.909521102905273,
+            0.48172587156295776
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Spent_M001",
+          "source_name": "Deep_Frontier_Spent_ScatterShard",
+          "min": [
+            -2.950343370437622,
+            -3.30721378326416,
+            -0.10000000149011612
+          ],
+          "max": [
+            -2.2503433227539062,
+            -2.7772138118743896,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Spent_M002",
+          "source_name": "Deep_Frontier_Spent_ScatterShard.001",
+          "min": [
+            3.243029832839966,
+            -2.819323778152466,
+            -0.10000000149011612
+          ],
+          "max": [
+            3.9430298805236816,
+            -2.2893238067626953,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Spent_M003",
+          "source_name": "Deep_Frontier_Spent_ScatterShard.002",
+          "min": [
+            4.4709577560424805,
+            1.3160220384597778,
+            -0.10000000149011612
+          ],
+          "max": [
+            5.170958042144775,
+            1.846022129058838,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Spent_M004",
+          "source_name": "Deep_Frontier_Spent_ScatterShard.003",
+          "min": [
+            -0.963513970375061,
+            3.383916139602661,
+            -0.10000000149011612
+          ],
+          "max": [
+            -0.2635139524936676,
+            3.9139163494110107,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Spent_M005",
+          "source_name": "Deep_Frontier_Spent_ScatterShard.004",
+          "min": [
+            -5.550130367279053,
+            0.5265992879867554,
+            -0.10000000149011612
+          ],
+          "max": [
+            -4.850130558013916,
+            1.0565992593765259,
+            0.2800000011920929
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Spent_M006",
+          "source_name": "Deep_Frontier_Spent_StrapBend",
+          "min": [
+            0.7580560445785522,
+            0.036260250955820084,
+            1.4875552654266357
+          ],
+          "max": [
+            1.5419440269470215,
+            0.5637397766113281,
+            1.9124447107315063
+          ]
+        },
+        {
+          "name": "EXP_DeepFrontier_Spent_M007",
+          "source_name": "Deep_Frontier_Spent_TornShieldStrap",
+          "min": [
+            -1.832120418548584,
+            0.3196854591369629,
+            0.14529229700565338
+          ],
+          "max": [
+            0.8321204781532288,
+            0.5803145170211792,
+            1.904707670211792
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RationBar",
+      "variant": "Food",
+      "key": "EXP_RationBar_Food",
+      "source": "assets/models/outcrop-food-resources-2026-09-30/Ration_Bar.glb",
+      "offset": [
+        540.0,
+        720.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_RationBar_Food_M000",
+          "source_name": "Ration_Bar",
+          "min": [
+            -1.100000023841858,
+            -0.3489999771118164,
+            0.0
+          ],
+          "max": [
+            1.100000023841858,
+            0.3489999771118164,
+            0.46400001645088196
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DriedFruitPouch",
+      "variant": "Food",
+      "key": "EXP_DriedFruitPouch_Food",
+      "source": "assets/models/outcrop-food-resources-2026-09-30/Dried_Fruit_Pouch.glb",
+      "offset": [
+        720.0,
+        720.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_DriedFruitPouch_Food_M000",
+          "source_name": "Dried_Fruit_Pouch",
+          "min": [
+            -0.6349999904632568,
+            -0.2753971219062805,
+            0.0
+          ],
+          "max": [
+            0.6349999904632568,
+            0.2753971219062805,
+            1.3834999799728394
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ProteinTin",
+      "variant": "Food",
+      "key": "EXP_ProteinTin_Food",
+      "source": "assets/models/outcrop-food-resources-2026-09-30/Protein_Tin.glb",
+      "offset": [
+        900.0,
+        720.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_ProteinTin_Food_M000",
+          "source_name": "Protein_Tin",
+          "min": [
+            -0.593999981880188,
+            -0.593999981880188,
+            0.0
+          ],
+          "max": [
+            0.593999981880188,
+            0.593999981880188,
+            0.675000011920929
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NutrientPasteTube",
+      "variant": "Food",
+      "key": "EXP_NutrientPasteTube_Food",
+      "source": "assets/models/outcrop-food-resources-2026-09-30/Nutrient_Paste_Tube.glb",
+      "offset": [
+        0.0,
+        900.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_NutrientPasteTube_Food_M000",
+          "source_name": "Nutrient_Paste_Tube",
+          "min": [
+            -0.390500009059906,
+            -0.1899999976158142,
+            0.0
+          ],
+          "max": [
+            0.390500009059906,
+            0.1899999976158142,
+            1.5985000133514404
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CrackerPack",
+      "variant": "Food",
+      "key": "EXP_CrackerPack_Food",
+      "source": "assets/models/outcrop-food-resources-2026-09-30/Cracker_Pack.glb",
+      "offset": [
+        180.0,
+        900.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_CrackerPack_Food_M000",
+          "source_name": "Cracker_Pack",
+          "min": [
+            -0.6582854986190796,
+            -0.33375000953674316,
+            0.0
+          ],
+          "max": [
+            0.6582854986190796,
+            0.33375000953674316,
+            0.8095000386238098
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ExpeditionMealTray",
+      "variant": "Food",
+      "key": "EXP_ExpeditionMealTray_Food",
+      "source": "assets/models/outcrop-food-resources-2026-09-30/Expedition_Meal_Tray.glb",
+      "offset": [
+        360.0,
+        900.0,
+        0.0
+      ],
+      "meshes": [
+        {
+          "name": "EXP_ExpeditionMealTray_Food_M000",
+          "source_name": "Expedition_Meal_Tray",
+          "min": [
+            -0.8790000081062317,
+            -0.7024999856948853,
+            0.0
+          ],
+          "max": [
+            0.8790000081062317,
+            0.7024999856948853,
+            0.3858760595321655
+          ]
+        }
+      ]
+    }
+  ]
+}

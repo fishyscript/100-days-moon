@@ -1,0 +1,10 @@
+--!strict
+
+return table.freeze({
+	TAG = "ExpeditionPOI",
+	LIBRARY_FOLDER_NAME = "ExpeditionPOILODs",
+	NEAR_DISTANCE_STUDS = 180,
+	FAR_DISTANCE_STUDS = 420,
+	HYSTERESIS_STUDS = 24,
+	UPDATE_INTERVAL_SECONDS = 0.25,
+})

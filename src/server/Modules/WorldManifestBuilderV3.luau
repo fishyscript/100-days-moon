@@ -11,6 +11,7 @@ local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local ResourceAllocator = require(script.Parent.ResourceAllocator)
 local TerrainHeightmap = require(script.Parent.TerrainHeightmap)
 local Types = require(script.Parent.MapGenerationTypes)
+local OutcropManifestBuilder = require(script.Parent.OutcropManifestBuilder)
 
 type CaveManifestEntry = Types.CaveManifestEntry
 type CaveResourceSocket = Types.CaveResourceSocket
@@ -488,6 +489,7 @@ local function makeProvisionalManifest(
 			decorationClusters = {},
 			caves = {},
 			oreRegions = {},
+			outcrops = {},
 		} :: any
 	) :: WorldManifest
 end
@@ -1140,7 +1142,8 @@ local function buildMajorFormations(
 			return true, newReservations
 		end
 		for attempt = 1, FORMATIONS.PLACEMENT_ATTEMPTS.MAJOR_PER_SLOT do
-			local slotAngle = (plan.silhouetteSlot - 1) * math.pi
+			local slotAngle = (plan.silhouetteSlot - 1)
+					* (math.pi * 2 / FORMATIONS.MAJOR_COUNT_BY_LEVEL[plan.revealLevel])
 				+ (plan.revealLevel - 2) * (math.pi * 0.43)
 				+ planIndex * 0.19
 			local angle = slotAngle + random:NextNumber(-0.34, 0.34) + attempt * 0.0031
@@ -6380,6 +6383,15 @@ function WorldManifestBuilderV3.Build(options: BuildOptions): WorldManifest
 	local resources = buildChamberResources(worldSeed, surfaceResources, caves)
 	table.insert(decorationClusters, buildChamberDecorationCluster(options.center, caves))
 	local oreRegions = buildLegacyOreRegions(worldSeed, options.center, pois, options.assetsByPOIId)
+	local outcrops = OutcropManifestBuilder.Build(
+		worldSeed,
+		options.center,
+		finalSampler,
+		pois,
+		maximumAllocation.resources,
+		routes,
+		decorationClusters
+	)
 	local subsystemSeeds = {
 		TerrainRegional = SeedUtil.DeriveSeed(worldSeed, "Terrain:Regional"),
 		TerrainBroad = SeedUtil.DeriveSeed(worldSeed, "Terrain:Broad"),
@@ -6410,6 +6422,7 @@ function WorldManifestBuilderV3.Build(options: BuildOptions): WorldManifest
 		decorationClusters = decorationClusters,
 		caves = caves,
 		oreRegions = oreRegions,
+		outcrops = outcrops,
 	}
 	local digest = SeedUtil.MakeDigest({
 		"WorldManifest",
@@ -6440,6 +6453,7 @@ function WorldManifestBuilderV3.Build(options: BuildOptions): WorldManifest
 		decorationClusters = decorationClusters,
 		caves = caves,
 		oreRegions = oreRegions,
+		outcrops = outcrops,
 	}
 	deepFreeze(manifest, {})
 	return manifest

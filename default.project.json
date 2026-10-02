@@ -32,6 +32,22 @@
         "$path": {
           "optional": "Packages"
         }
+      },
+      "ExpeditionPOILODs": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "BuriedResearchHabitat": {
+          "$path": "assets/models/expedition-runtime/native/LOD_BuriedResearchHabitat.rbxm"
+        },
+        "BrokenRidgeRelay": {
+          "$path": "assets/models/expedition-runtime/native/LOD_BrokenRidgeRelay.rbxm"
+        },
+        "BrokenMassDriver": {
+          "$path": "assets/models/expedition-runtime/native/LOD_BrokenMassDriver.rbxm"
+        },
+        "CrimsonContainmentSite": {
+          "$path": "assets/models/expedition-runtime/native/LOD_CrimsonContainmentSite.rbxm"
+        }
       }
     },
     "ServerStorage": {
@@ -59,6 +75,18 @@
           },
           "CrimsonImpactAnomaly_V3": {
             "$path": "assets/models/crimson-impact-09-v2/CrimsonImpactAnomaly_V3.rbxm"
+          },
+          "BuriedResearchHabitat_V3": {
+            "$path": "assets/models/expedition-runtime/native/POI_BuriedResearchHabitat.rbxm"
+          },
+          "BrokenRidgeRelay_V3": {
+            "$path": "assets/models/expedition-runtime/native/POI_BrokenRidgeRelay.rbxm"
+          },
+          "BrokenMassDriver_V3": {
+            "$path": "assets/models/expedition-runtime/native/POI_BrokenMassDriver.rbxm"
+          },
+          "CrimsonContainmentSite_V3": {
+            "$path": "assets/models/expedition-runtime/native/POI_CrimsonContainmentSite.rbxm"
           }
         },
         "MapDecor": {
@@ -85,6 +113,24 @@
             "$ignoreUnknownInstances": true,
             "EmergencyFuelCell": {
               "$path": "src/opening-assets/EmergencyFuelCell.model.json"
+            },
+            "RationBar": {
+              "$path": "assets/models/expedition-runtime/native/Food_RationBar.rbxm"
+            },
+            "DriedFruitPouch": {
+              "$path": "assets/models/expedition-runtime/native/Food_DriedFruitPouch.rbxm"
+            },
+            "ProteinTin": {
+              "$path": "assets/models/expedition-runtime/native/Food_ProteinTin.rbxm"
+            },
+            "NutrientPasteTube": {
+              "$path": "assets/models/expedition-runtime/native/Food_NutrientPasteTube.rbxm"
+            },
+            "CrackerPack": {
+              "$path": "assets/models/expedition-runtime/native/Food_CrackerPack.rbxm"
+            },
+            "ExpeditionMealTray": {
+              "$path": "assets/models/expedition-runtime/native/Food_ExpeditionMealTray.rbxm"
             }
           }
         },
@@ -347,6 +393,25 @@
                 "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Veridite/Veridite_Node_Small.rbxmx"
               }
             }
+          }
+        },
+        "ExpeditionOutcrops": {
+          "$className": "Folder",
+          "$ignoreUnknownInstances": true,
+          "LandingBasin": {
+            "$path": "assets/models/expedition-runtime/native/Outcrop_LandingBasin.rbxm"
+          },
+          "EjectaFields": {
+            "$path": "assets/models/expedition-runtime/native/Outcrop_EjectaFields.rbxm"
+          },
+          "FractureBelt": {
+            "$path": "assets/models/expedition-runtime/native/Outcrop_FractureBelt.rbxm"
+          },
+          "ShatteredHighlands": {
+            "$path": "assets/models/expedition-runtime/native/Outcrop_ShatteredHighlands.rbxm"
+          },
+          "DeepFrontier": {
+            "$path": "assets/models/expedition-runtime/native/Outcrop_DeepFrontier.rbxm"
           }
         }
       }

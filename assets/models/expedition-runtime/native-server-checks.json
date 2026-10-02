@@ -1,0 +1,242 @@
+{
+  "State": "Passed",
+  "Seed": 104729,
+  "Phase": "Sampler",
+  "SeedsCompleted": 4,
+  "AssetsValidated": true,
+  "launcher": {
+    "enabled": true,
+    "path": "ServerScriptService.ExpeditionPlayQA",
+    "attributes": {
+      "State": "Passed",
+      "SeedsCompleted": 4,
+      "Phase": "Sampler"
+    }
+  },
+  "play": {
+    "rewards": [
+      "DriedFruitPouch",
+      "DriedFruitPouch",
+      "Coal_Fragment"
+    ],
+    "lockedCachesChecked": 44,
+    "foods": [
+      {
+        "itemType": "RationBar",
+        "hungerRestore": 25
+      },
+      {
+        "itemType": "DriedFruitPouch",
+        "hungerRestore": 18
+      },
+      {
+        "itemType": "ProteinTin",
+        "hungerRestore": 30
+      },
+      {
+        "itemType": "NutrientPasteTube",
+        "hungerRestore": 20
+      },
+      {
+        "itemType": "CrackerPack",
+        "hungerRestore": 22
+      },
+      {
+        "itemType": "ExpeditionMealTray",
+        "hungerRestore": 45
+      }
+    ],
+    "minedCache": "Outcrop_L1_01"
+  },
+  "seeds": [
+    {
+      "seed": 104729,
+      "digest": "28fee41f",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 46,
+      "poiCountByType": {
+        "CrashedCargoLander": 3,
+        "RoverConvoyWreck": 4,
+        "BrokenRidgeRelay": 1,
+        "CrimsonImpactAnomaly": 2,
+        "CrimsonContainmentSite": 1,
+        "BuriedResearchHabitat": 1,
+        "AbandonedDrillSite": 3,
+        "BrokenMassDriver": 1
+      },
+      "accessibilityFailureCount": 0,
+      "raidRouteFailureCount": 0,
+      "invalidSlopeCount": 0,
+      "samplerValidationMetrics": {
+        "poiSlopeSampleCount": 12805,
+        "surfaceResourceCount": 121,
+        "raidRouteSampleCount": 324,
+        "chamberResourceCount": 3,
+        "accessibleResourceApproachCount": 963,
+        "terrainGridSampleCount": 28333,
+        "resourceApproachSampleCount": 968,
+        "slopeSampleCount": 42747,
+        "placementSurfaceSampleCount": 319
+      },
+      "decorationFamilyTargetOveragePartCount": 20,
+      "validationCoverage": {
+        "slopes": "SamplerValidated",
+        "accessibility": "SamplerValidated",
+        "raidRoutes": "SamplerValidated",
+        "floatingPlacement": "NotMeasured",
+        "buriedPlacement": "NotMeasured"
+      }
+    },
+    {
+      "seed": 151091449,
+      "digest": "305ce960",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 46,
+      "poiCountByType": {
+        "CrashedCargoLander": 3,
+        "RoverConvoyWreck": 4,
+        "BrokenRidgeRelay": 1,
+        "CrimsonImpactAnomaly": 2,
+        "CrimsonContainmentSite": 1,
+        "BuriedResearchHabitat": 1,
+        "AbandonedDrillSite": 3,
+        "BrokenMassDriver": 1
+      },
+      "accessibilityFailureCount": 0,
+      "raidRouteFailureCount": 0,
+      "invalidSlopeCount": 0,
+      "samplerValidationMetrics": {
+        "poiSlopeSampleCount": 12789,
+        "surfaceResourceCount": 125,
+        "raidRouteSampleCount": 324,
+        "chamberResourceCount": 3,
+        "accessibleResourceApproachCount": 992,
+        "terrainGridSampleCount": 28333,
+        "resourceApproachSampleCount": 1000,
+        "slopeSampleCount": 42758,
+        "placementSurfaceSampleCount": 314
+      },
+      "decorationFamilyTargetOveragePartCount": 0,
+      "validationCoverage": {
+        "slopes": "SamplerValidated",
+        "accessibility": "SamplerValidated",
+        "raidRoutes": "SamplerValidated",
+        "floatingPlacement": "NotMeasured",
+        "buriedPlacement": "NotMeasured"
+      }
+    },
+    {
+      "seed": 9302026,
+      "digest": "5b0593f2",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 49,
+      "poiCountByType": {
+        "CrashedCargoLander": 3,
+        "RoverConvoyWreck": 4,
+        "BrokenRidgeRelay": 1,
+        "CrimsonImpactAnomaly": 2,
+        "CrimsonContainmentSite": 1,
+        "BuriedResearchHabitat": 1,
+        "AbandonedDrillSite": 3,
+        "BrokenMassDriver": 1
+      },
+      "accessibilityFailureCount": 0,
+      "raidRouteFailureCount": 0,
+      "invalidSlopeCount": 0,
+      "samplerValidationMetrics": {
+        "poiSlopeSampleCount": 12792,
+        "surfaceResourceCount": 124,
+        "raidRouteSampleCount": 324,
+        "chamberResourceCount": 3,
+        "accessibleResourceApproachCount": 989,
+        "terrainGridSampleCount": 28333,
+        "resourceApproachSampleCount": 992,
+        "slopeSampleCount": 42759,
+        "placementSurfaceSampleCount": 320
+      },
+      "decorationFamilyTargetOveragePartCount": 0,
+      "validationCoverage": {
+        "slopes": "SamplerValidated",
+        "accessibility": "SamplerValidated",
+        "raidRoutes": "SamplerValidated",
+        "floatingPlacement": "NotMeasured",
+        "buriedPlacement": "NotMeasured"
+      }
+    },
+    {
+      "seed": 104729,
+      "digest": "28fee41f",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 46,
+      "poiCountByType": {
+        "CrashedCargoLander": 3,
+        "RoverConvoyWreck": 4,
+        "BrokenRidgeRelay": 1,
+        "CrimsonImpactAnomaly": 2,
+        "CrimsonContainmentSite": 1,
+        "BuriedResearchHabitat": 1,
+        "AbandonedDrillSite": 3,
+        "BrokenMassDriver": 1
+      },
+      "accessibilityFailureCount": 0,
+      "raidRouteFailureCount": 0,
+      "invalidSlopeCount": 0,
+      "samplerValidationMetrics": {
+        "poiSlopeSampleCount": 12805,
+        "surfaceResourceCount": 121,
+        "raidRouteSampleCount": 324,
+        "chamberResourceCount": 3,
+        "accessibleResourceApproachCount": 963,
+        "terrainGridSampleCount": 28333,
+        "resourceApproachSampleCount": 968,
+        "slopeSampleCount": 42747,
+        "placementSurfaceSampleCount": 319
+      },
+      "decorationFamilyTargetOveragePartCount": 20,
+      "validationCoverage": {
+        "slopes": "SamplerValidated",
+        "accessibility": "SamplerValidated",
+        "raidRoutes": "SamplerValidated",
+        "floatingPlacement": "NotMeasured",
+        "buriedPlacement": "NotMeasured"
+      }
+    }
+  ],
+  "rules": {
+    "UpgradeCatalogTests": {
+      "casesTested": 34,
+      "recipesTested": 8
+    },
+    "POILODRulesTests": {
+      "casesTested": 11
+    },
+    "ExpeditionLootTests": {
+      "casesTested": 2
+    },
+    "OutcropRulesTests": {
+      "casesTested": 2263
+    },
+    "OutcropManifestTests": {
+      "casesTested": 4159
+    },
+    "ExpeditionIntegrationTests": {
+      "casesTested": 70
+    },
+    "OutcropPlacementTests": {
+      "casesTested": 303
+    },
+    "OutcropFoodTests": {
+      "casesTested": 24
+    },
+    "POIExpansionTests": {
+      "casesTested": 1860
+    },
+    "OutcropRewardTests": {
+      "casesTested": 10
+    }
+  }
+}

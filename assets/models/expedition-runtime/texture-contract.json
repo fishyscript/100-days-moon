@@ -1,0 +1,2729 @@
+{
+  "textures": [
+    {
+      "file": "map-9227f99cc05dba98.png",
+      "sourceName": "FrontierUtility_Palette",
+      "sha256": "9227f99cc05dba989498ed4d2cce7bff075a7eb63570535c648f0a163aada0f6"
+    },
+    {
+      "file": "map-145aa57a7ad68c10.png",
+      "sourceName": "bedrock_color",
+      "sha256": "145aa57a7ad68c1010eef20e356ef2e1ba490fc4bf82245ce61d1c32fda284be"
+    },
+    {
+      "file": "map-b4cfba0ab48bc921.png",
+      "sourceName": "bedrock_roughness",
+      "sha256": "b4cfba0ab48bc921fdcbee5bc774240ae3364707fa094447fe32e79dcfa4e07e"
+    },
+    {
+      "file": "map-fb9ef35f8cf6b7ee.png",
+      "sourceName": "basalt_color",
+      "sha256": "fb9ef35f8cf6b7ee0813941f40e27732b5ffddfaab4ec76f40b20b2e9941fdcf"
+    },
+    {
+      "file": "map-7e67282873be2695.png",
+      "sourceName": "basalt_roughness",
+      "sha256": "7e67282873be26954124335c7b29e01c851014b461bbef5784b1041f4d5addb7"
+    },
+    {
+      "file": "map-229bc80961393d66.png",
+      "sourceName": "Relay_Palette",
+      "sha256": "229bc80961393d668c469cec4ed066e5ea0118b3bde26a2c862cbbad80eda615"
+    },
+    {
+      "file": "map-73ad6d15ef59e38f.png",
+      "sourceName": "Containment_Palette",
+      "sha256": "73ad6d15ef59e38f220ed132cf81723c87c66d886ba0e3ac39d405644228e5b8"
+    },
+    {
+      "file": "map-3d4f5c2fa123a5b3.png",
+      "sourceName": "basalt_normal",
+      "sha256": "3d4f5c2fa123a5b316404b0c7daa965e0194116c112b2ea3e0e657e9fa722685"
+    },
+    {
+      "file": "map-0b61f6179817081a.png",
+      "sourceName": "FrontierUtility_PackedPalette",
+      "sha256": "0b61f6179817081a84685e2316e33e015cb9e9bcb3803174cabdcc1f95e89881"
+    },
+    {
+      "file": "map-9600d65b49cd6e8c.png",
+      "sourceName": "salvage-palette",
+      "sha256": "9600d65b49cd6e8cd299a53988ac5cab9174ef770dea7b98d468bfe7d6e4baa8"
+    },
+    {
+      "file": "map-37be3a6b4926f73a.png",
+      "sourceName": "regolith_normal",
+      "sha256": "37be3a6b4926f73ae2cac640cc0b5fd422b02f6bffafab24cb66855f9ecf5890"
+    },
+    {
+      "file": "map-6ea2896a59cdd750.png",
+      "sourceName": "regolith_color",
+      "sha256": "6ea2896a59cdd7502c757ed32f55ef457189f0e5e90bd2258bca63523e3d76d1"
+    },
+    {
+      "file": "map-3e0a77bbff9ad629.png",
+      "sourceName": "regolith_roughness",
+      "sha256": "3e0a77bbff9ad629e4075660860f24495a0c0a24691db62a5e88d2047da3f326"
+    },
+    {
+      "file": "map-89a7a93790bd22eb.png",
+      "sourceName": "bedrock_normal",
+      "sha256": "89a7a93790bd22eb0690b9ecd13fb2dda4e648d13f0e5033cdf984f17a3faa48"
+    },
+    {
+      "file": "map-2e43c63b305e5860.png",
+      "sourceName": "FoodPalette",
+      "sha256": "2e43c63b305e586059762815547f842cf56c45309cf445b9d9afcaa9acfb9374"
+    }
+  ],
+  "meshes": {
+    "EXP_BuriedResearchHabitat_LOD0_M000": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M001": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M002": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M003": {
+      "ColorMap": [
+        "map-145aa57a7ad68c10.png",
+        "map-9227f99cc05dba98.png"
+      ],
+      "RoughnessMap": [
+        "map-b4cfba0ab48bc921.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M004": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M005": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M006": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M007": {
+      "ColorMap": [
+        "map-145aa57a7ad68c10.png",
+        "map-9227f99cc05dba98.png"
+      ],
+      "RoughnessMap": [
+        "map-b4cfba0ab48bc921.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M008": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M009": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M010": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M011": {
+      "ColorMap": [
+        "map-145aa57a7ad68c10.png",
+        "map-9227f99cc05dba98.png"
+      ],
+      "RoughnessMap": [
+        "map-b4cfba0ab48bc921.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M012": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M013": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M014": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M015": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD0_M016": {
+      "ColorMap": [
+        "map-145aa57a7ad68c10.png",
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png",
+        "map-b4cfba0ab48bc921.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M000": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M001": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M002": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M003": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M004": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M005": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M006": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M007": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M008": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M009": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M010": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M011": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M012": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M013": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M014": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M015": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD1_M016": {
+      "ColorMap": [
+        "map-145aa57a7ad68c10.png"
+      ],
+      "RoughnessMap": [
+        "map-b4cfba0ab48bc921.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD2_M000": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD2_M001": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD2_M002": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD2_M003": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD2_M004": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD2_M005": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD2_M006": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD2_M007": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BuriedResearchHabitat_LOD2_M008": {
+      "ColorMap": [
+        "map-9227f99cc05dba98.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M000": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M001": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M002": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M003": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M004": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M005": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M006": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M007": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M008": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M009": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M010": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M011": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M012": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M013": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M014": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M015": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M016": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M017": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M018": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M019": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M020": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M021": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M022": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M023": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M024": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M025": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M026": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M027": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M028": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M029": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M030": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M031": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M032": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M033": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M034": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M035": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M036": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M037": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M038": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M039": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M040": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M041": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M042": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M043": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M044": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M045": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M046": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M047": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD0_M048": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M000": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M001": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M002": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M003": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M004": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M005": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M006": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M007": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M008": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M009": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M010": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M011": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M012": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M013": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M014": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M015": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M016": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M017": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M018": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M019": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M020": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M021": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M022": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M023": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M024": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M025": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M026": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M027": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M028": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M029": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD1_M030": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M000": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M001": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M002": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M003": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M004": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M005": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M006": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M007": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M008": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M009": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M010": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M011": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M012": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M013": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M014": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M015": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_BrokenRidgeRelay_LOD2_M016": {
+      "ColorMap": [
+        "map-229bc80961393d66.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M000": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M001": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M002": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png",
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M003": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M004": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M005": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M006": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M007": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M008": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M009": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M010": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M011": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD0_M012": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M000": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M001": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M002": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png",
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M003": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M004": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M005": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M006": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M007": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M008": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M009": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M010": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M011": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD1_M012": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M000": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M001": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M002": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png",
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M003": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M004": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M005": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M006": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M007": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M008": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M009": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M010": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_CrimsonContainmentSite_LOD2_M011": {
+      "ColorMap": [
+        "map-73ad6d15ef59e38f.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M000": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M001": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M002": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M003": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M004": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M005": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M006": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M007": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M008": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M009": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M010": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD0_M011": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M000": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M001": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M002": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M003": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M004": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M005": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M006": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M007": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M008": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M009": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M010": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD1_M011": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD2_M000": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD2_M001": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD2_M002": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD2_M003": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD2_M004": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_BrokenMassDriver_LOD2_M005": {
+      "ColorMap": [
+        "map-0b61f6179817081a.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M001": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M002": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M003": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M004": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M005": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M006": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M007": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M008": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M009": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M010": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Intact_M011": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M001": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M002": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M003": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M004": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M005": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M006": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M007": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M008": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M009": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M010": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Exposed_M011": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Spent_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Spent_M001": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Spent_M002": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_LandingBasin_Spent_M003": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Spent_M004": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Spent_M005": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Spent_M006": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Spent_M007": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_LandingBasin_Spent_M008": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_EjectaFields_Intact_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_EjectaFields_Intact_M001": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_EjectaFields_Intact_M002": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_EjectaFields_Intact_M003": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_EjectaFields_Intact_M004": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Intact_M005": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Intact_M006": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Intact_M007": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Intact_M008": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Intact_M009": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_EjectaFields_Exposed_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_EjectaFields_Exposed_M001": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_EjectaFields_Exposed_M002": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_EjectaFields_Exposed_M003": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_EjectaFields_Exposed_M004": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Exposed_M005": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Exposed_M006": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Exposed_M007": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Exposed_M008": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Exposed_M009": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_EjectaFields_Spent_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_EjectaFields_Spent_M001": {
+      "ColorMap": [
+        "map-6ea2896a59cdd750.png"
+      ],
+      "NormalMap": [
+        "map-37be3a6b4926f73a.png"
+      ],
+      "RoughnessMap": [
+        "map-3e0a77bbff9ad629.png"
+      ]
+    },
+    "EXP_EjectaFields_Spent_M002": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Spent_M003": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Spent_M004": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Spent_M005": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Spent_M006": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_EjectaFields_Spent_M007": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M001": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M002": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M003": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M004": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M005": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M006": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M007": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M008": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M009": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M010": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M011": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M012": {
+      "ColorMap": [
+        "map-145aa57a7ad68c10.png"
+      ],
+      "NormalMap": [
+        "map-89a7a93790bd22eb.png"
+      ],
+      "RoughnessMap": [
+        "map-b4cfba0ab48bc921.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M013": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M014": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M015": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M016": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Intact_M017": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M001": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M002": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M003": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M004": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M005": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M006": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M007": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M008": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M009": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M010": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M011": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M012": {
+      "ColorMap": [
+        "map-145aa57a7ad68c10.png"
+      ],
+      "NormalMap": [
+        "map-89a7a93790bd22eb.png"
+      ],
+      "RoughnessMap": [
+        "map-b4cfba0ab48bc921.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M013": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M014": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M015": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M016": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Exposed_M017": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Spent_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Spent_M001": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Spent_M002": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_FractureBelt_Spent_M003": {
+      "ColorMap": [
+        "map-145aa57a7ad68c10.png"
+      ],
+      "NormalMap": [
+        "map-89a7a93790bd22eb.png"
+      ],
+      "RoughnessMap": [
+        "map-b4cfba0ab48bc921.png"
+      ]
+    },
+    "EXP_FractureBelt_Spent_M004": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Spent_M005": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Spent_M006": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Spent_M007": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_FractureBelt_Spent_M008": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M001": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M002": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M003": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M004": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M005": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M006": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M007": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M008": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M009": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M010": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M011": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M012": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M013": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M014": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Intact_M015": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M001": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M002": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M003": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M004": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M005": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M006": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M007": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M008": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M009": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M010": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M011": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M012": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M013": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M014": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Exposed_M015": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Spent_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Spent_M001": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Spent_M002": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Spent_M003": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Spent_M004": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Spent_M005": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Spent_M006": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Spent_M007": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_ShatteredHighlands_Spent_M008": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Intact_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_DeepFrontier_Intact_M001": {
+      "ColorMap": [
+        "map-145aa57a7ad68c10.png"
+      ],
+      "NormalMap": [
+        "map-89a7a93790bd22eb.png"
+      ],
+      "RoughnessMap": [
+        "map-b4cfba0ab48bc921.png"
+      ]
+    },
+    "EXP_DeepFrontier_Intact_M002": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Intact_M003": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Intact_M004": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Intact_M005": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Intact_M006": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Intact_M007": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_DeepFrontier_Intact_M008": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_DeepFrontier_Intact_M009": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_DeepFrontier_Intact_M010": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_DeepFrontier_Exposed_M000": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_DeepFrontier_Exposed_M001": {
+      "ColorMap": [
+        "map-145aa57a7ad68c10.png"
+      ],
+      "NormalMap": [
+        "map-89a7a93790bd22eb.png"
+      ],
+      "RoughnessMap": [
+        "map-b4cfba0ab48bc921.png"
+      ]
+    },
+    "EXP_DeepFrontier_Exposed_M002": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Exposed_M003": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Exposed_M004": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Exposed_M005": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Exposed_M006": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Exposed_M007": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_DeepFrontier_Exposed_M008": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_DeepFrontier_Exposed_M009": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_DeepFrontier_Exposed_M010": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_DeepFrontier_Spent_M000": {
+      "ColorMap": [
+        "map-145aa57a7ad68c10.png"
+      ],
+      "NormalMap": [
+        "map-89a7a93790bd22eb.png"
+      ],
+      "RoughnessMap": [
+        "map-b4cfba0ab48bc921.png"
+      ]
+    },
+    "EXP_DeepFrontier_Spent_M001": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Spent_M002": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Spent_M003": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Spent_M004": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Spent_M005": {
+      "ColorMap": [
+        "map-fb9ef35f8cf6b7ee.png"
+      ],
+      "NormalMap": [
+        "map-3d4f5c2fa123a5b3.png"
+      ],
+      "RoughnessMap": [
+        "map-7e67282873be2695.png"
+      ]
+    },
+    "EXP_DeepFrontier_Spent_M006": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_DeepFrontier_Spent_M007": {
+      "ColorMap": [
+        "map-9600d65b49cd6e8c.png"
+      ]
+    },
+    "EXP_RationBar_Food_M000": {
+      "ColorMap": [
+        "map-2e43c63b305e5860.png"
+      ]
+    },
+    "EXP_DriedFruitPouch_Food_M000": {
+      "ColorMap": [
+        "map-2e43c63b305e5860.png"
+      ]
+    },
+    "EXP_ProteinTin_Food_M000": {
+      "ColorMap": [
+        "map-2e43c63b305e5860.png"
+      ]
+    },
+    "EXP_NutrientPasteTube_Food_M000": {
+      "ColorMap": [
+        "map-2e43c63b305e5860.png"
+      ]
+    },
+    "EXP_CrackerPack_Food_M000": {
+      "ColorMap": [
+        "map-2e43c63b305e5860.png"
+      ]
+    },
+    "EXP_ExpeditionMealTray_Food_M000": {
+      "ColorMap": [
+        "map-2e43c63b305e5860.png"
+      ]
+    }
+  },
+  "conflicts": [
+    {
+      "mesh": "EXP_BuriedResearchHabitat_LOD0_M003",
+      "maps": {
+        "ColorMap": [
+          "map-145aa57a7ad68c10.png",
+          "map-9227f99cc05dba98.png"
+        ],
+        "NormalMap": [],
+        "RoughnessMap": [
+          "map-b4cfba0ab48bc921.png"
+        ]
+      }
+    },
+    {
+      "mesh": "EXP_BuriedResearchHabitat_LOD0_M007",
+      "maps": {
+        "ColorMap": [
+          "map-145aa57a7ad68c10.png",
+          "map-9227f99cc05dba98.png"
+        ],
+        "NormalMap": [],
+        "RoughnessMap": [
+          "map-b4cfba0ab48bc921.png"
+        ]
+      }
+    },
+    {
+      "mesh": "EXP_BuriedResearchHabitat_LOD0_M011",
+      "maps": {
+        "ColorMap": [
+          "map-145aa57a7ad68c10.png",
+          "map-9227f99cc05dba98.png"
+        ],
+        "NormalMap": [],
+        "RoughnessMap": [
+          "map-b4cfba0ab48bc921.png"
+        ]
+      }
+    },
+    {
+      "mesh": "EXP_BuriedResearchHabitat_LOD0_M016",
+      "maps": {
+        "ColorMap": [
+          "map-145aa57a7ad68c10.png",
+          "map-fb9ef35f8cf6b7ee.png"
+        ],
+        "NormalMap": [],
+        "RoughnessMap": [
+          "map-7e67282873be2695.png",
+          "map-b4cfba0ab48bc921.png"
+        ]
+      }
+    },
+    {
+      "mesh": "EXP_CrimsonContainmentSite_LOD0_M002",
+      "maps": {
+        "ColorMap": [
+          "map-73ad6d15ef59e38f.png",
+          "map-fb9ef35f8cf6b7ee.png"
+        ],
+        "NormalMap": [
+          "map-3d4f5c2fa123a5b3.png"
+        ],
+        "RoughnessMap": [
+          "map-7e67282873be2695.png"
+        ]
+      }
+    },
+    {
+      "mesh": "EXP_CrimsonContainmentSite_LOD1_M002",
+      "maps": {
+        "ColorMap": [
+          "map-73ad6d15ef59e38f.png",
+          "map-fb9ef35f8cf6b7ee.png"
+        ],
+        "NormalMap": [
+          "map-3d4f5c2fa123a5b3.png"
+        ],
+        "RoughnessMap": [
+          "map-7e67282873be2695.png"
+        ]
+      }
+    },
+    {
+      "mesh": "EXP_CrimsonContainmentSite_LOD2_M002",
+      "maps": {
+        "ColorMap": [
+          "map-73ad6d15ef59e38f.png",
+          "map-fb9ef35f8cf6b7ee.png"
+        ],
+        "NormalMap": [
+          "map-3d4f5c2fa123a5b3.png"
+        ],
+        "RoughnessMap": [
+          "map-7e67282873be2695.png"
+        ]
+      }
+    }
+  ]
+}

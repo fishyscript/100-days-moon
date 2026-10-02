@@ -266,6 +266,18 @@ export type OreRegionManifestEntry = {
 	preferredSocketName: string?,
 }
 
+export type OutcropManifestEntry = {
+	id: string,
+	biome: string,
+	revealLevel: number,
+	localSeed: number,
+	x: number,
+	y: number,
+	z: number,
+	normal: Vector3,
+	yawRadians: number,
+}
+
 export type WorldManifest = {
 	worldSeed: number,
 	generationVersion: number,
@@ -286,6 +298,7 @@ export type WorldManifest = {
 	decorationClusters: { DecorationCluster },
 	caves: { CaveManifestEntry },
 	oreRegions: { OreRegionManifestEntry },
+	outcrops: { OutcropManifestEntry },
 }
 
 return table.freeze({})

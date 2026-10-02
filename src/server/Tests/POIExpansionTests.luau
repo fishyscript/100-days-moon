@@ -14,6 +14,10 @@ local EXPECTED: { [string]: { sites: number, rescues: number, astronauts: number
 	AbandonedDrillSite = { sites = 3, rescues = 2, astronauts = 4, hosts = 2 },
 	RoverConvoyWreck = { sites = 4, rescues = 2, astronauts = 2, hosts = 2 },
 	CrimsonImpactAnomaly = { sites = 2, rescues = 0, astronauts = 0, hosts = 2 },
+	BuriedResearchHabitat = { sites = 1, rescues = 0, astronauts = 0, hosts = 1 },
+	BrokenRidgeRelay = { sites = 1, rescues = 0, astronauts = 0, hosts = 1 },
+	BrokenMassDriver = { sites = 1, rescues = 0, astronauts = 0, hosts = 1 },
+	CrimsonContainmentSite = { sites = 1, rescues = 0, astronauts = 0, hosts = 1 },
 }
 
 function POIExpansionTests.ValidateManifest(manifest: any): number
@@ -22,7 +26,7 @@ function POIExpansionTests.ValidateManifest(manifest: any): number
 		cases += 1
 		assert(condition, `[POIExpansionTests] {message}`)
 	end
-	expect(#manifest.pois == 12, `expected 12 sites, got {#manifest.pois}`)
+	expect(#manifest.pois == 16, `expected 16 sites, got {#manifest.pois}`)
 	local counts: { [string]: any } = {}
 	local revealCounts: { [number]: number } = {}
 	local rescueSites, emptySites, astronauts, caves = 0, 0, 0, 0
@@ -62,10 +66,10 @@ function POIExpansionTests.ValidateManifest(manifest: any): number
 		end
 		expect(hostCount == expected.hosts, `{poiId} sites are not distributed across their landmarks`)
 	end
-	for level, expectedCount in { 0, 3, 3, 4, 2 } do
+	for level, expectedCount in { 0, 3, 3, 6, 4 } do
 		expect((revealCounts[level] or 0) == expectedCount, `reveal level {level} site count drifted`)
 	end
-	expect(rescueSites == 6 and emptySites == 6 and astronauts == 10, "rescue/empty-site distribution drifted")
+	expect(rescueSites == 6 and emptySites == 10 and astronauts == 10, "rescue/empty-site distribution drifted")
 	expect(caves == 2 and #manifest.caves == 2, "expansion changed the two existing cave connections")
 	POIContentValidator.ValidateManifest(manifest)
 	return cases

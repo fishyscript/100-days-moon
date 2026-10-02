@@ -11,6 +11,7 @@ local Types = require(script.Parent.MapGenerationTypes)
 local POIAssetRegistry = require(script.Parent.POIAssetRegistry)
 local ResourceAllocator = require(script.Parent.ResourceAllocator)
 local TerrainHeightmap = require(script.Parent.TerrainHeightmap)
+local OutcropManifestValidator = require(script.Parent.OutcropManifestValidator)
 
 type Registry = POIAssetRegistry.Registry
 type Sampler = TerrainHeightmap.Sampler
@@ -645,8 +646,8 @@ local function validateFormationCatalogConfig()
 	end
 
 	local plans = expectTable(FORMATIONS.MAJOR_LANDMARK_PLAN, "MAP_GENERATION.FORMATIONS.MAJOR_LANDMARK_PLAN")
-	if #plans ~= 8 then
-		error("[MapGenerationValidator] World Generation V3 requires exactly eight planned major landmarks", 2)
+	if #plans ~= 12 then
+		error("[MapGenerationValidator] Expedition generation requires exactly twelve planned major landmarks", 2)
 	end
 	local requiredPlanIds = {
 		"EjectaFreshImpactCrater",
@@ -657,6 +658,10 @@ local function validateFormationCatalogConfig()
 		"ShatteredHighlandArc",
 		"CrimsonAnomaly",
 		"CollapsedFrontierBasin",
+		"ResearchBasin",
+		"RelayEscarpment",
+		"MassDriverBasin",
+		"ContainmentCrater",
 	}
 	local planIds: { [string]: boolean } = {}
 	local placementPriorities: { [number]: boolean } = {}
@@ -690,8 +695,8 @@ local function validateFormationCatalogConfig()
 			error("[MapGenerationValidator] CrimsonAnomaly must be the Level-5 outer anomaly landmark", 2)
 		end
 		expectPositiveInteger(plan.silhouetteSlot, `{path}.silhouetteSlot`)
-		if plan.silhouetteSlot > 2 then
-			error(`[MapGenerationValidator] Planned landmark {id} silhouette slot must be 1 or 2`, 2)
+		if plan.silhouetteSlot > FORMATIONS.MAJOR_COUNT_BY_LEVEL[revealLevel] then
+			error(`[MapGenerationValidator] Planned landmark {id} exceeds its region's silhouette slots`, 2)
 		end
 		local slots = planSlotsByLevel[revealLevel]
 		if slots == nil then
@@ -733,8 +738,10 @@ local function validateFormationCatalogConfig()
 	end
 	for level = 2, MAX_LEVEL do
 		local slots = planSlotsByLevel[level]
-		if slots == nil or slots[1] ~= true or slots[2] ~= true then
-			error(`[MapGenerationValidator] Reveal level {level} requires two planned major silhouettes`, 2)
+		for slot = 1, FORMATIONS.MAJOR_COUNT_BY_LEVEL[level] do
+			if slots == nil or slots[slot] ~= true then
+				error(`[MapGenerationValidator] Reveal level {level} is missing planned silhouette {slot}`, 2)
+			end
 		end
 	end
 	if not planIds.CrimsonAnomaly then
@@ -2236,11 +2243,8 @@ end
 
 function MapGenerationValidator.ValidateConfig()
 	expectPositiveInteger(MAP.GENERATION_VERSION, "MAP_GENERATION.GENERATION_VERSION")
-	if MAP.GENERATION_VERSION ~= 10 then
-		error(
-			"[MapGenerationValidator] Stabilized terrain, recovery supply and party allocation require generation version 10",
-			2
-		)
+	if MAP.GENERATION_VERSION ~= 11 then
+		error("[MapGenerationValidator] Expedition POIs and buried supplies require generation version 11", 2)
 	end
 	expectPositiveInteger(MAP.ASSET_SET_VERSION, "MAP_GENERATION.ASSET_SET_VERSION")
 	for _, key in
@@ -3287,8 +3291,8 @@ local function validateManifestFormations(
 		formationById[formationId] = formation
 	end
 
-	if requiredMajorCount ~= #FORMATIONS.MAJOR_LANDMARK_PLAN or requiredMajorCount ~= 8 then
-		error("[MapGenerationValidator] Manifest must contain exactly the eight required major landmarks", 2)
+	if requiredMajorCount ~= #FORMATIONS.MAJOR_LANDMARK_PLAN or requiredMajorCount ~= 12 then
+		error("[MapGenerationValidator] Manifest must contain exactly the twelve required major landmarks", 2)
 	end
 	for _, plan in FORMATIONS.MAJOR_LANDMARK_PLAN do
 		if formationById[plan.id] == nil then
@@ -5162,6 +5166,7 @@ function MapGenerationValidator.AreSurfaceDecorOmissionsWithinTargetForTest(
 end
 
 function MapGenerationValidator.ValidateManifest(manifest: WorldManifest): ManifestValidationReport
+	OutcropManifestValidator.Validate(manifest.worldSeed, manifest.center, manifest.outcrops)
 	validateManifestMetadata(manifest)
 	local sectorById, sectorIndexById = validateManifestSectors(manifest)
 	validateManifestRaidRoutes(manifest)
@@ -5666,6 +5671,9 @@ function MapGenerationValidator.ValidateSampler(
 		error("[MapGenerationValidator] Terrain validation grid step must be a positive integer", 2)
 	end
 	local report = MapGenerationValidator.ValidateManifest(manifest)
+	OutcropManifestValidator.Validate(manifest.worldSeed, manifest.center, manifest.outcrops, function(x, z)
+		return finalSampler:GetSurfaceHeight(x, z)
+	end)
 	validateProtectedResourceSocketIsolation(manifest, baseSampler)
 	validateSurfaceDecorOmissionWitnessSurfaces(manifest)
 	local poiSlopeSampleCount = validatePOISlopes(manifest, registry, baseSampler, finalSampler)

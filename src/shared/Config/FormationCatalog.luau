@@ -19,6 +19,7 @@ local FormationCatalog = {
 	MAJOR_RILLE_WIDTH_VARIATION_AMPLITUDE = 0.1,
 	FRACTURE_WIDTH_VARIATION_BASE = 0.78,
 	FRACTURE_WIDTH_VARIATION_AMPLITUDE = 0.22,
+	MAJOR_COUNT_BY_LEVEL = { 0, 2, 2, 4, 4 },
 	MAJOR_LANDMARK_PLAN = {
 		{
 			id = "EjectaFreshImpactCrater",
@@ -76,7 +77,7 @@ local FormationCatalog = {
 		},
 		{
 			id = "CrimsonAnomaly",
-			placementPriority = 7,
+			placementPriority = 9,
 			archetype = "OuterAnomalyCrater",
 			revealLevel = 5,
 			silhouetteSlot = 1,
@@ -85,12 +86,49 @@ local FormationCatalog = {
 		},
 		{
 			id = "CollapsedFrontierBasin",
-			placementPriority = 8,
+			placementPriority = 10,
 			archetype = "CollapsedBasin",
 			revealLevel = 5,
 			silhouetteSlot = 2,
 			required = true,
 			associatedResources = { "Coal", "Lunacite", "Crimsonite" },
+		},
+		{
+			id = "ResearchBasin",
+			placementPriority = 7,
+			archetype = "CollapsedBasin",
+			revealLevel = 4,
+			silhouetteSlot = 3,
+			required = true,
+			associatedResources = { "Coal", "Lunacite" },
+		},
+		{
+			id = "RelayEscarpment",
+			placementPriority = 8,
+			archetype = "MajorEscarpment",
+			revealLevel = 4,
+			silhouetteSlot = 4,
+			required = true,
+			associatedResources = { "Gold", "Lunacite" },
+		},
+		{
+			id = "MassDriverBasin",
+			placementPriority = 11,
+			archetype = "CollapsedBasin",
+			revealLevel = 5,
+			silhouetteSlot = 3,
+			required = true,
+			associatedResources = { "Coal", "Lunacite" },
+		},
+		{
+			id = "ContainmentCrater",
+			placementPriority = 12,
+			-- The original anomaly uniquely supplies the chamber's primary Crimsonite.
+			archetype = "CollapsedBasin",
+			revealLevel = 5,
+			silhouetteSlot = 4,
+			required = true,
+			associatedResources = { "Crimsonite" },
 		},
 	},
 

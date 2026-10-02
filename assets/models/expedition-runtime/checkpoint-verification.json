@@ -1,0 +1,262 @@
+{
+  "status": "SOURCE_NATIVE_AND_TARGETED_ENGINE_CHECKS_PASSED",
+  "scope": "Source rules/builds, native serialization, three representative native seeds plus repeat, server food/mining smoke, native client LOD fixtures and actual terrain grounding pass. Full manual release QA remains.",
+  "nativeRoots": 19,
+  "visualMeshes": 398,
+  "foods": 6,
+  "outcropBiomes": 5,
+  "outcropStages": 15,
+  "sourceTests": {
+    "food": 24,
+    "stateAndRewards": 2248,
+    "terrainContact": 303,
+    "syntheticManifest": 4159,
+    "lodRules": 11,
+    "rewardRollback": 10,
+    "integration": 70,
+    "poiExpansion": 1860,
+    "upgrades": 34,
+    "upgradeRecipes": 8,
+    "lootRegistry": 2
+  },
+  "gameBuild": "PASS",
+  "pending": [
+    "Manual touch controls and bracelet UI flow",
+    "Full combat/traversal playthroughs and oxygen/food balance observation",
+    "Actual network streaming stress and device performance; startup exceeds existing timing targets"
+  ],
+  "files": [
+    {
+      "path": "native/Food_CrackerPack.rbxm",
+      "sha256": "e422b039b3b8f41fa8d225c10fbefea3ffe50340f6c54e77beb8e33baa46ea8b"
+    },
+    {
+      "path": "native/Food_DriedFruitPouch.rbxm",
+      "sha256": "10b3e58ac6ac33c9866514bc57d5ede1544300b9bb4a4ea8bf3642d3f0790e87"
+    },
+    {
+      "path": "native/Food_ExpeditionMealTray.rbxm",
+      "sha256": "ff0859cca8e4a60939146577691b97c29687da887624c28f310090286819fbd6"
+    },
+    {
+      "path": "native/Food_NutrientPasteTube.rbxm",
+      "sha256": "7091a101a6b98de46a4e37c525ef70e68b261f3e5f120d5186cc8d870c85ca48"
+    },
+    {
+      "path": "native/Food_ProteinTin.rbxm",
+      "sha256": "83911d39231e672af6ebc2791dc9034860b424a8f2546792dbd66913ce768451"
+    },
+    {
+      "path": "native/Food_RationBar.rbxm",
+      "sha256": "300b9aefaab312183fe3bd8cc2bdeb986cf04500cd44ec9f33091ed7a1d57198"
+    },
+    {
+      "path": "native/LOD_BrokenMassDriver.rbxm",
+      "sha256": "cd7c224817efc6040ef547288e22216d3fcbe10b48ae1b35ab44433631ebad05"
+    },
+    {
+      "path": "native/LOD_BrokenRidgeRelay.rbxm",
+      "sha256": "4306a17ba60181bb66275d2fd50fcbae6586cd4b7c99f642f389d500e4832649"
+    },
+    {
+      "path": "native/LOD_BuriedResearchHabitat.rbxm",
+      "sha256": "062d2e7adb777ea89bd36eea2baad70f82f003ab48ab297180e8ae3cc399ba69"
+    },
+    {
+      "path": "native/LOD_CrimsonContainmentSite.rbxm",
+      "sha256": "0dcbbb3200734fcad4a6a82a2c9059d77fd6abdac6eef0b475466ce3ebdcba66"
+    },
+    {
+      "path": "native/Outcrop_DeepFrontier.rbxm",
+      "sha256": "b4125066a44cb9b6aa8cb4378d1bd0134978afb151b75ec4f3f97893e67c9fae"
+    },
+    {
+      "path": "native/Outcrop_EjectaFields.rbxm",
+      "sha256": "21927ab1d50344afd9617c970321e3844b83ed5bc8e0e5df1f9f9cc0765eda33"
+    },
+    {
+      "path": "native/Outcrop_FractureBelt.rbxm",
+      "sha256": "427edba26292e4770073ddc36a7373b0a971a7e147d2ffc93632e0a8fb1fa8e4"
+    },
+    {
+      "path": "native/Outcrop_LandingBasin.rbxm",
+      "sha256": "da531a5b782c4f41aaa3fb19751ae493239cb031cde6def24e7eac5072321e3f"
+    },
+    {
+      "path": "native/Outcrop_ShatteredHighlands.rbxm",
+      "sha256": "668a7cd8edc6e59e900c3fbaa82eab77d64610dc02d3fc9f1033d04f3e029ec5"
+    },
+    {
+      "path": "native/POI_BrokenMassDriver.rbxm",
+      "sha256": "36fd6cad787c95285c8411e07d540fa0cab2d30c17d57901756102ad2a137fcb"
+    },
+    {
+      "path": "native/POI_BrokenRidgeRelay.rbxm",
+      "sha256": "3b0a17b555464b6ee813bf703bb5cd940d7dba145ce52bf83efe62b7cb5668c7"
+    },
+    {
+      "path": "native/POI_BuriedResearchHabitat.rbxm",
+      "sha256": "84eabf6793f3d117bcbcdbf9fd81da64448485d3a34561f2452b7eafd41bbeac"
+    },
+    {
+      "path": "native/POI_CrimsonContainmentSite.rbxm",
+      "sha256": "b4c0440c971312e150fcb90163210d3f61a653d3260035730ee019aed7f7a1af"
+    }
+  ],
+  "poiNearVisualMeshes": [
+    21,
+    49,
+    12,
+    14
+  ],
+  "poiCollisionParts": [
+    77,
+    16,
+    51,
+    56
+  ],
+  "lobbyBuild": "PASS",
+  "review": "Fresh whole-change review complete; Battery loot startup validator defect fixed and native registry validated. Subsequent native startup and loot-socket findings reproduced and corrected.",
+  "studioEditChecks": {
+    "assetsValidated": true,
+    "rules": {
+      "integration": 68,
+      "lootRegistry": 2,
+      "poiExpansion": 1860,
+      "upgrades": 34,
+      "upgradeRecipes": 8,
+      "stateAndRewards": 2263,
+      "rewardRollback": 10,
+      "food": 24,
+      "terrainContact": 303,
+      "syntheticManifest": 4158,
+      "lodRules": 11
+    },
+    "seed": 104729,
+    "initialFailure": "Guaranteed Crimson anomaly primary was not allocated",
+    "fix": "ContainmentCrater now uses CollapsedBasin so the original CrimsonAnomaly remains the unique primary chamber host",
+    "fixEngineVerification": "Passed in fresh Play: seed104729, digest28fee41f, all bands Ready"
+  },
+  "playChecks": {
+    "seed": 104729,
+    "firstPlayFailure": "Required Outcrop_L1_03 could not fit after192 candidates",
+    "fix": "Widened starter search and made optional supply-cache counts reported targets",
+    "fixEngineVerification": "Passed in fresh Play:46safe caches,16POIs,2caves",
+    "nativeSmoke": {
+      "rewards": [
+        "DriedFruitPouch",
+        "DriedFruitPouch",
+        "Coal_Fragment"
+      ],
+      "lockedCachesChecked": 44,
+      "foods": [
+        {
+          "itemType": "RationBar",
+          "hungerRestore": 25
+        },
+        {
+          "itemType": "DriedFruitPouch",
+          "hungerRestore": 18
+        },
+        {
+          "itemType": "ProteinTin",
+          "hungerRestore": 30
+        },
+        {
+          "itemType": "NutrientPasteTube",
+          "hungerRestore": 20
+        },
+        {
+          "itemType": "CrackerPack",
+          "hungerRestore": 22
+        },
+        {
+          "itemType": "ExpeditionMealTray",
+          "hungerRestore": 45
+        }
+      ],
+      "minedCache": "Outcrop_L1_01"
+    }
+  },
+  "diagnosticCorrection": {
+    "cause": "Command Bar has independent, uninitialized ModuleScript state; world is already Ready",
+    "launcher": "ExpeditionPlayQA.rbxmx",
+    "artifactValidation": "PASS: one disabled Server Script, exact repo-source parity, excluded from normal game/lobby projects",
+    "runtimeResult": "Passed after user imported/enabled the ordinary server Script"
+  },
+  "nativeSeedChecks": [
+    {
+      "seed": 104729,
+      "digest": "28fee41f",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 46,
+      "accessibilityFailureCount": 0,
+      "raidRouteFailureCount": 0,
+      "invalidSlopeCount": 0
+    },
+    {
+      "seed": 151091449,
+      "digest": "305ce960",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 46,
+      "accessibilityFailureCount": 0,
+      "raidRouteFailureCount": 0,
+      "invalidSlopeCount": 0
+    },
+    {
+      "seed": 9302026,
+      "digest": "5b0593f2",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 49,
+      "accessibilityFailureCount": 0,
+      "raidRouteFailureCount": 0,
+      "invalidSlopeCount": 0
+    },
+    {
+      "seed": 104729,
+      "digest": "28fee41f",
+      "pois": 16,
+      "caves": 2,
+      "outcrops": 46,
+      "accessibilityFailureCount": 0,
+      "raidRouteFailureCount": 0,
+      "invalidSlopeCount": 0
+    }
+  ],
+  "nativeRules": {
+    "UpgradeCatalogTests": {
+      "casesTested": 34,
+      "recipesTested": 8
+    },
+    "POILODRulesTests": {
+      "casesTested": 11
+    },
+    "ExpeditionLootTests": {
+      "casesTested": 2
+    },
+    "OutcropRulesTests": {
+      "casesTested": 2263
+    },
+    "OutcropManifestTests": {
+      "casesTested": 4159
+    },
+    "ExpeditionIntegrationTests": {
+      "casesTested": 70
+    },
+    "OutcropPlacementTests": {
+      "casesTested": 303
+    },
+    "OutcropFoodTests": {
+      "casesTested": 24
+    },
+    "POIExpansionTests": {
+      "casesTested": 1860
+    },
+    "OutcropRewardTests": {
+      "casesTested": 10
+    }
+  }
+}

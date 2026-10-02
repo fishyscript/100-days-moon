@@ -79,9 +79,9 @@ function UpgradeCatalogTests.Run(): TestReport
 	)
 	expect(UpgradeCatalog.CanApplyOxygenUpgrade(2, "OxygenCapacityUpgradeT3"), "oxygen tier 3 cannot be applied")
 	expectEqual(UpgradeCatalog.GetOxygenMaxForTier(0), 45, "base oxygen maximum is incorrect")
-	expectEqual(UpgradeCatalog.GetOxygenMaxForTier(1), 75, "tier 1 oxygen maximum is incorrect")
-	expectEqual(UpgradeCatalog.GetOxygenMaxForTier(2), 110, "tier 2 oxygen maximum is incorrect")
-	expectEqual(UpgradeCatalog.GetOxygenMaxForTier(3), 150, "tier 3 oxygen maximum is incorrect")
+	expectEqual(UpgradeCatalog.GetOxygenMaxForTier(1), 90, "tier 1 oxygen maximum is incorrect")
+	expectEqual(UpgradeCatalog.GetOxygenMaxForTier(2), 165, "tier 2 oxygen maximum is incorrect")
+	expectEqual(UpgradeCatalog.GetOxygenMaxForTier(3), 300, "tier 3 oxygen maximum is incorrect")
 	expectEqual(UpgradeCatalog.GetOxygenMaxForTier(4), nil, "unknown oxygen tier returned a maximum")
 	casesTested += 9
 

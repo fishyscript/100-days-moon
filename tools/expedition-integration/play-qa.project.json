@@ -1,0 +1,10 @@
+{
+  "name": "ExpeditionPlayQA",
+  "tree": {
+    "$path": "ExpeditionPlayQA.server.luau",
+    "$properties": {
+      "Enabled": false,
+      "RunContext": "Server"
+    }
+  }
+}

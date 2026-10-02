@@ -42,10 +42,18 @@ export type UpgradeItemType =
 	| "LunarTechPickaxeT4"
 	| OxygenUpgradeItemType
 export type WorldItemState = "World" | "Dragged" | "Locked" | "Stored" | "Consumed"
+export type RecoveredFoodItemType =
+	"RationBar"
+	| "DriedFruitPouch"
+	| "ProteinTin"
+	| "NutrientPasteTube"
+	| "CrackerPack"
+	| "ExpeditionMealTray"
 export type ItemType =
 	ResourcePickupItemType
 	| "Food"
 	| "Lunar_MRE"
+	| RecoveredFoodItemType
 	| "CarbonCore"
 	| "Battery"
 	| "SpaceKnife"
@@ -53,8 +61,8 @@ export type ItemType =
 	| StorageLoadoutItemType
 	| PickaxeLoadoutItemType
 	| OxygenUpgradeItemType
-export type StorableItemType = ResourcePickupItemType | "Food" | "Lunar_MRE" | "Battery"
-export type ConsumableItemType = "Food" | "Lunar_MRE"
+export type StorableItemType = ResourcePickupItemType | "Food" | "Lunar_MRE" | "Battery" | RecoveredFoodItemType
+export type ConsumableItemType = "Food" | "Lunar_MRE" | RecoveredFoodItemType
 export type LoadoutItemType = PickaxeLoadoutItemType | StorageLoadoutItemType | "SpaceKnife" | "EnergyRifle"
 
 export type StoredWorldItem = {

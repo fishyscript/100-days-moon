@@ -7,6 +7,8 @@ local FoundationConfig = require(script.Parent:WaitForChild("FoundationConfig"))
 local WorldLightingConfig = require(script.Parent:WaitForChild("WorldLightingConfig"))
 local ClassConfig = require(script.Parent:WaitForChild("ClassConfig"))
 local ClassMenuConfig = require(script.Parent:WaitForChild("ClassMenuConfig"))
+local OutcropConfig = require(script.Parent:WaitForChild("OutcropConfig"))
+local POILODConfig = require(script.Parent:WaitForChild("POILODConfig"))
 
 type ResourceDefinition = {
 	uiColor: Color3,
@@ -654,7 +656,7 @@ local GameConfig = {
 		STARTING = 45,
 		-- World generation reserves required-content reach for the strongest
 		-- planned craftable tank. Runtime tank upgrades are a separate system.
-		PLANNED_CRAFTED_TANK_MAX = 150,
+		PLANNED_CRAFTED_TANK_MAX = 300,
 		DRAIN_PER_SECOND = 1,
 		SPRINT_DRAIN_MULTIPLIER = 2,
 		TUTORIAL_DRAIN_MULTIPLIER = 0.8,
@@ -897,24 +899,26 @@ local GameConfig = {
 				family = "Oxygen",
 				tier = 1,
 				previousTier = 0,
-				maxOxygen = 75,
+				maxOxygen = 90,
 			},
 			OxygenCapacityUpgradeT2 = {
 				family = "Oxygen",
 				tier = 2,
 				previousTier = 1,
-				maxOxygen = 110,
+				maxOxygen = 165,
 			},
 			OxygenCapacityUpgradeT3 = {
 				family = "Oxygen",
 				tier = 3,
 				previousTier = 2,
-				maxOxygen = 150,
+				maxOxygen = 300,
 			},
 		},
 	},
 
 	MINING = MiningConfig,
+	OUTCROPS = OutcropConfig,
+	POI_LOD = POILODConfig,
 
 	MELEE = {
 		DAMAGE = 25,
@@ -1769,6 +1773,12 @@ local GameConfig = {
 				EmergencyFuelCell = "Opening-only reserve fuel. Carry it to the shield intake to restore emergency power.",
 				Food = "A basic food ration that restores a small amount of hunger.",
 				Lunar_MRE = "A sealed lunar meal produced from recovered organic material.",
+				RationBar = "A vacuum-packed ration bar recovered from a buried expedition cache.",
+				DriedFruitPouch = "A sealed pouch of preserved fruit from an earlier lunar expedition.",
+				ProteinTin = "A sturdy tin of preserved protein. A substantial recovered meal.",
+				NutrientPasteTube = "A compact tube of shelf-stable expedition nutrients.",
+				CrackerPack = "A foil-wrapped pack of expedition crackers.",
+				ExpeditionMealTray = "A complete sealed expedition meal, preserved beneath the regolith.",
 				SpaceKnife = "A compact close-quarters blade built for emergency lunar survival.",
 				EnergyRifle = "A rechargeable ranged weapon that fires physical energy bolts.",
 				LunarBraceletT1 = "A wrist-mounted storage field with capacity for 5 recovered items.",
@@ -1777,9 +1787,9 @@ local GameConfig = {
 				LunarTechPickaxeT2 = "A lunar-tech mining tool with improved impact power and swing speed.",
 				LunarTechPickaxeT3 = "A reinforced lunar-tech mining tool tuned for dense deposits.",
 				LunarTechPickaxeT4 = "A top-tier lunar-tech mining tool built for maximum extraction speed.",
-				OxygenCapacityUpgradeT1 = "A single-use bracelet upgrade that raises maximum oxygen to 75.",
-				OxygenCapacityUpgradeT2 = "A single-use bracelet upgrade that raises maximum oxygen to 110.",
-				OxygenCapacityUpgradeT3 = "A single-use bracelet upgrade that raises maximum oxygen to 150.",
+				OxygenCapacityUpgradeT1 = "A single-use bracelet upgrade that raises maximum oxygen to 90.",
+				OxygenCapacityUpgradeT2 = "A single-use bracelet upgrade that raises maximum oxygen to 165.",
+				OxygenCapacityUpgradeT3 = "A single-use bracelet upgrade that raises maximum oxygen to 300.",
 			},
 			RESOURCE_FRAGMENT_DESCRIPTION = "A small piece of %s ore. Refine it for crafting or use it as shield fuel.",
 			RESOURCE_CHUNK_DESCRIPTION = "A dense chunk of %s ore. Refine it for crafting or use it as shield fuel.",
@@ -2387,7 +2397,7 @@ local GameConfig = {
 				displayType = "OXYGEN UPGRADE",
 				outputItemType = "OxygenCapacityUpgradeT1",
 				requiredShieldLevel = 1,
-				description = "Raise maximum oxygen capacity from 45 to 75.",
+				description = "Raise maximum oxygen capacity from 45 to 90.",
 				previewAssetName = "OxygenCapacityUpgradeT1",
 				costs = {
 					Coal = 1,
@@ -2423,7 +2433,7 @@ local GameConfig = {
 				displayType = "OXYGEN UPGRADE",
 				outputItemType = "OxygenCapacityUpgradeT2",
 				requiredShieldLevel = 2,
-				description = "Raise maximum oxygen capacity from 75 to 110.",
+				description = "Raise maximum oxygen capacity from 90 to 165.",
 				previewAssetName = "OxygenCapacityUpgradeT2",
 				costs = {
 					Coal = 1,
@@ -2459,7 +2469,7 @@ local GameConfig = {
 				displayType = "OXYGEN UPGRADE",
 				outputItemType = "OxygenCapacityUpgradeT3",
 				requiredShieldLevel = 3,
-				description = "Raise maximum oxygen capacity from 110 to 150.",
+				description = "Raise maximum oxygen capacity from 165 to 300.",
 				previewAssetName = "OxygenCapacityUpgradeT3",
 				costs = {
 					Coal = 1,
@@ -2788,11 +2798,11 @@ local GameConfig = {
 
 	MAP_REVEAL = {
 		START_DIAMETER_STUDS = 256,
-		END_DIAMETER_STUDS = 2048,
+		END_DIAMETER_STUDS = 3072,
 		INTERMEDIATE_LEVEL_OVERRIDES = {
 			[2] = 512,
-			[3] = 800,
-			[4] = 1280,
+			[3] = 1024,
+			[4] = 1792,
 		},
 		BOUNDARY_SEGMENTS = 32,
 		BOUNDARY_HEIGHT = 256,
@@ -2863,6 +2873,48 @@ local GameConfig = {
 	},
 
 	CONSUMABLES = {
+		RationBar = {
+			hungerRestore = 25,
+			storable = true,
+			expires = false,
+			color = Color3.fromRGB(219, 141, 64),
+			material = Enum.Material.SmoothPlastic,
+		},
+		DriedFruitPouch = {
+			hungerRestore = 18,
+			storable = true,
+			expires = false,
+			color = Color3.fromRGB(156, 178, 122),
+			material = Enum.Material.SmoothPlastic,
+		},
+		ProteinTin = {
+			hungerRestore = 30,
+			storable = true,
+			expires = false,
+			color = Color3.fromRGB(165, 186, 190),
+			material = Enum.Material.SmoothPlastic,
+		},
+		NutrientPasteTube = {
+			hungerRestore = 20,
+			storable = true,
+			expires = false,
+			color = Color3.fromRGB(205, 170, 99),
+			material = Enum.Material.SmoothPlastic,
+		},
+		CrackerPack = {
+			hungerRestore = 22,
+			storable = true,
+			expires = false,
+			color = Color3.fromRGB(211, 195, 154),
+			material = Enum.Material.SmoothPlastic,
+		},
+		ExpeditionMealTray = {
+			hungerRestore = 45,
+			storable = true,
+			expires = false,
+			color = Color3.fromRGB(193, 204, 168),
+			material = Enum.Material.SmoothPlastic,
+		},
 		Food = {
 			hungerRestore = 25,
 			storable = true,

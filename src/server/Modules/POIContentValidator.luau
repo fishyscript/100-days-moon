@@ -69,7 +69,11 @@ local function expectSocket(asset: POIAssetMetadata, folderName: string, socketN
 end
 
 local function isRegisteredWorldItem(itemType: string): boolean
-	if (GameConfig.CONSUMABLES :: any)[itemType] ~= nil or (GameConfig.GROUND_TOOLS :: any)[itemType] ~= nil then
+	if
+		(GameConfig.CONSUMABLES :: any)[itemType] ~= nil
+		or (GameConfig.GROUND_TOOLS :: any)[itemType] ~= nil
+		or (GameConfig.WORLD_ITEMS.DEFINITIONS :: any)[itemType] ~= nil
+	then
 		return true
 	end
 	for _, definition in GameConfig.MINING.RESOURCES :: any do

@@ -11,6 +11,7 @@ local ToolSwingCooldown = require(script.Parent.Parent.Modules.ToolSwingCooldown
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local CarbonMeteoriteSystem = require(script.Parent.CarbonMeteoriteSystem)
+local OutcropSystem = require(script.Parent.OutcropSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local OreSpawner = require(script.Parent.OreSpawner)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
@@ -122,10 +123,13 @@ local function resolveNode(target: Instance?): Model?
 end
 
 local function isNodeTarget(node: Model): boolean
-	return CarbonMeteoriteSystem.IsNodeTarget(node) or OreSpawner.IsNodeTarget(node)
+	return OutcropSystem.IsNodeTarget(node) or CarbonMeteoriteSystem.IsNodeTarget(node) or OreSpawner.IsNodeTarget(node)
 end
 
 local function getTargetRadius(node: Model): number?
+	if OutcropSystem.IsNodeTarget(node) then
+		return OutcropSystem.GetTargetRadius(node)
+	end
 	if CarbonMeteoriteSystem.IsNodeTarget(node) then
 		return CarbonMeteoriteSystem.GetTargetRadius(node)
 	end
@@ -133,6 +137,9 @@ local function getTargetRadius(node: Model): number?
 end
 
 local function getTargetPosition(node: Model): Vector3?
+	if OutcropSystem.IsNodeTarget(node) then
+		return OutcropSystem.GetTargetPosition(node)
+	end
 	if CarbonMeteoriteSystem.IsNodeTarget(node) then
 		return CarbonMeteoriteSystem.GetTargetPosition(node)
 	end
@@ -140,13 +147,19 @@ local function getTargetPosition(node: Model): Vector3?
 end
 
 local function getRequiredRewardCapacity(node: Model, damage: number): number?
+	if OutcropSystem.IsNodeTarget(node) then
+		return OutcropSystem.GetRequiredRewardCapacity(node, damage)
+	end
 	if CarbonMeteoriteSystem.IsNodeTarget(node) then
 		return CarbonMeteoriteSystem.GetRequiredRewardCapacity(node, damage)
 	end
 	return OreSpawner.GetRequiredRewardCapacity(node, damage)
 end
 
-local function tryDamage(node: Model, damage: number, impactPosition: Vector3): DamageResult
+local function tryDamage(node: Model, damage: number, impactPosition: Vector3, player: Player): DamageResult
+	if OutcropSystem.IsNodeTarget(node) then
+		return OutcropSystem.TryDamage(node, damage, player)
+	end
 	if CarbonMeteoriteSystem.IsNodeTarget(node) then
 		return CarbonMeteoriteSystem.TryDamage(node, damage, impactPosition) :: DamageResult
 	end
@@ -409,7 +422,7 @@ local function handleMiningRequest(player: Player, request: MiningRequest)
 		return
 	end
 
-	local result = tryDamage(validatedTarget.node, miningDamage, validatedTarget.position)
+	local result = tryDamage(validatedTarget.node, miningDamage, validatedTarget.position, player)
 	if not result.applied then
 		sendRejectedFeedback(player, request.sequence, MiningRejectReason.InvalidTarget)
 		return

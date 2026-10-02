@@ -6,8 +6,8 @@ local RegionCatalog = require(script.Parent:WaitForChild("RegionCatalog"))
 local ResourceCatalog = require(script.Parent:WaitForChild("ResourceCatalog"))
 
 local MapGenerationConfig = {
-	GENERATION_VERSION = 10,
-	ASSET_SET_VERSION = 7,
+	GENERATION_VERSION = 11,
+	ASSET_SET_VERSION = 8,
 	SEED_OVERRIDE_ATTRIBUTE = "WorldSeedOverride",
 	ATTRIBUTES = {
 		SEED = "WorldSeed",

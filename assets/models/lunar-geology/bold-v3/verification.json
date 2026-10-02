@@ -1,0 +1,166 @@
+{
+  "status": "PASS",
+  "reimport": {
+    "fractured_slab": {
+      "visual": "FracturedSlab",
+      "visual_bounds": [
+        [
+          -4.765999794006348,
+          -1.9148000478744507,
+          0.0
+        ],
+        [
+          4.308300018310547,
+          2.430799961090088,
+          3.059999942779541
+        ]
+      ],
+      "visual_triangles": 244,
+      "visual_mesh_count": 1,
+      "uv_corners": 732,
+      "projection": {
+        "checked_triangles": 244,
+        "mismatched_triangles": 0
+      },
+      "signed_volume": 47.4201,
+      "material_images": [
+        "bedrock_color",
+        "bedrock_normal",
+        "bedrock_roughness"
+      ],
+      "collider": {
+        "name": "COLLIDER_FracturedSlab",
+        "bounds": [
+          [
+            -3.5390000343322754,
+            -1.5643999576568604,
+            0.0
+          ],
+          [
+            3.5390000343322754,
+            1.5643999576568604,
+            2.3868000507354736
+          ]
+        ],
+        "triangles": 12
+      }
+    },
+    "broad_boulder": {
+      "visual": "BroadBoulder",
+      "visual_bounds": [
+        [
+          -4.218100070953369,
+          -3.399600028991699,
+          0.0
+        ],
+        [
+          4.388400077819824,
+          3.411600112915039,
+          3.8327999114990234
+        ]
+      ],
+      "visual_triangles": 332,
+      "visual_mesh_count": 1,
+      "uv_corners": 996,
+      "projection": {
+        "checked_triangles": 332,
+        "mismatched_triangles": 0
+      },
+      "signed_volume": 101.2399,
+      "material_images": [
+        "bedrock_color",
+        "bedrock_normal",
+        "bedrock_roughness"
+      ],
+      "collider": {
+        "name": "COLLIDER_BroadBoulder",
+        "bounds": [
+          [
+            -3.3565499782562256,
+            -2.452049970626831,
+            0.0
+          ],
+          [
+            3.3565499782562256,
+            2.452049970626831,
+            2.9895999431610107
+          ]
+        ],
+        "triangles": 12
+      }
+    },
+    "low_rim_shelf": {
+      "visual": "LowRimShelf",
+      "visual_bounds": [
+        [
+          -7.5,
+          -3.1149001121520996,
+          0.0
+        ],
+        [
+          7.5,
+          3.234100103378296,
+          2.725600004196167
+        ]
+      ],
+      "visual_triangles": 332,
+      "visual_mesh_count": 1,
+      "uv_corners": 996,
+      "projection": {
+        "checked_triangles": 332,
+        "mismatched_triangles": 0
+      },
+      "signed_volume": 91.2123,
+      "material_images": [
+        "basalt_color",
+        "basalt_normal",
+        "basalt_roughness"
+      ],
+      "collider": {
+        "name": "COLLIDER_LowRimShelf",
+        "bounds": [
+          [
+            -5.849999904632568,
+            -2.2856500148773193,
+            0.0
+          ],
+          [
+            5.849999904632568,
+            2.2856500148773193,
+            2.125999927520752
+          ]
+        ],
+        "triangles": 12
+      }
+    },
+    "rubble_cluster": {
+      "visual": "RubbleCluster",
+      "visual_bounds": [
+        [
+          -1.9817999601364136,
+          -1.1859999895095825,
+          0.0
+        ],
+        [
+          2.2385001182556152,
+          1.4846999645233154,
+          1.2409000396728516
+        ]
+      ],
+      "visual_triangles": 312,
+      "visual_mesh_count": 1,
+      "uv_corners": 936,
+      "projection": {
+        "checked_triangles": 312,
+        "mismatched_triangles": 0
+      },
+      "signed_volume": 3.0229,
+      "material_images": [
+        "basalt_color",
+        "basalt_normal",
+        "basalt_roughness"
+      ],
+      "collider": null
+    }
+  }
+}

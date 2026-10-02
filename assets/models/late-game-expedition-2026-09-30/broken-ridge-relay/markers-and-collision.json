@@ -1,0 +1,397 @@
+{
+  "asset": "Broken Ridge Relay",
+  "units": "one authoring unit intended as one Roblox stud",
+  "up": "Z",
+  "front": "-Y",
+  "footprint_xy": [
+    [
+      -39,
+      -40
+    ],
+    [
+      39,
+      32
+    ]
+  ],
+  "door_clearance": {
+    "width": 8.45,
+    "height": 9.1
+  },
+  "routes": [
+    {
+      "name": "main",
+      "width": 9,
+      "points": [
+        [
+          0,
+          -38,
+          0.1
+        ],
+        [
+          0,
+          -23,
+          2.12
+        ],
+        [
+          0,
+          -18.9,
+          2.12
+        ]
+      ]
+    },
+    {
+      "name": "west",
+      "width": 8,
+      "points": [
+        [
+          -35,
+          -30,
+          0.1
+        ],
+        [
+          -33,
+          -15,
+          2.2
+        ],
+        [
+          -15,
+          -15,
+          2.2
+        ]
+      ]
+    }
+  ],
+  "markers": {
+    "GroundAnchor": [
+      0,
+      0,
+      0
+    ],
+    "PrimaryApproach": [
+      0,
+      -38,
+      0.3
+    ],
+    "SecondaryApproach": [
+      -35,
+      -30,
+      0.3
+    ],
+    "Doorway": [
+      0,
+      -18.8,
+      2.3
+    ],
+    "ControlLoot": [
+      0,
+      -6,
+      2.3
+    ],
+    "ServiceLoot": [
+      -20,
+      4,
+      0.3
+    ],
+    "DishCenter": [
+      5.0,
+      16.0,
+      30.0
+    ],
+    "ExitWest": [
+      -33,
+      7,
+      2.4
+    ]
+  },
+  "colliders": [
+    {
+      "name": "Shelter_floor",
+      "center": [
+        0.0,
+        -10.0,
+        2.0999999046325684
+      ],
+      "dimensions": [
+        25.0,
+        17.0,
+        0.3499999940395355
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Shelter_side",
+      "center": [
+        -12.5,
+        -10.0,
+        7.300000190734863
+      ],
+      "dimensions": [
+        0.6000000238418579,
+        17.0,
+        10.399999618530273
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Shelter_side.001",
+      "center": [
+        12.5,
+        -10.0,
+        7.300000190734863
+      ],
+      "dimensions": [
+        0.6000000238418579,
+        17.0,
+        10.399999618530273
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Shelter_back",
+      "center": [
+        0.0,
+        -1.5,
+        7.300000190734863
+      ],
+      "dimensions": [
+        25.0,
+        0.6000000238418579,
+        10.399999618530273
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Shelter_front_cheek",
+      "center": [
+        -8.550000190734863,
+        -18.5,
+        7.300000190734863
+      ],
+      "dimensions": [
+        7.5,
+        0.75,
+        10.399999618530273
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Shelter_front_cheek.001",
+      "center": [
+        8.550000190734863,
+        -18.5,
+        7.300000190734863
+      ],
+      "dimensions": [
+        7.5,
+        0.75,
+        10.399999618530273
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Shelter_lintel",
+      "center": [
+        0.0,
+        -18.5,
+        12.0
+      ],
+      "dimensions": [
+        9.600000381469727,
+        0.8999999761581421,
+        1.100000023841858
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Main_Approach_Deck.001",
+      "center": [
+        0.0,
+        -30.5,
+        1.1099998950958252
+      ],
+      "dimensions": [
+        9.0,
+        15.13540267944336,
+        0.3400000035762787
+      ],
+      "rotation_euler": [
+        0.13386134803295135,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "name": "Door_Landing_Deck.001",
+      "center": [
+        0.0,
+        -20.950000762939453,
+        2.119999885559082
+      ],
+      "dimensions": [
+        9.0,
+        4.100000381469727,
+        0.3400000035762787
+      ],
+      "rotation_euler": [
+        0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "name": "West_Approach_Deck.001",
+      "center": [
+        -34.0,
+        -22.5,
+        1.149999976158142
+      ],
+      "dimensions": [
+        8.0,
+        15.277761459350586,
+        0.3400000035762787
+      ],
+      "rotation_euler": [
+        0.1378912478685379,
+        -0.0,
+        -0.13255152106285095
+      ]
+    },
+    {
+      "name": "West_Service_Walk_Deck.001",
+      "center": [
+        -33.0,
+        -4.0,
+        2.200000047683716
+      ],
+      "dimensions": [
+        8.0,
+        22.0,
+        0.3400000035762787
+      ],
+      "rotation_euler": [
+        0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    {
+      "name": "West_Connector_Deck.001",
+      "center": [
+        -24.0,
+        -15.0,
+        2.200000047683716
+      ],
+      "dimensions": [
+        8.0,
+        18.0,
+        0.3400000035762787
+      ],
+      "rotation_euler": [
+        0.0,
+        -0.0,
+        -1.5707963705062866
+      ]
+    },
+    {
+      "name": "Rear_Service_Link_Deck.001",
+      "center": [
+        -16.5,
+        7.0,
+        2.200000047683716
+      ],
+      "dimensions": [
+        7.0,
+        23.0,
+        0.3400000035762787
+      ],
+      "rotation_euler": [
+        0.0,
+        -0.0,
+        -1.5707963705062866
+      ]
+    },
+    {
+      "name": "Pedestal_base",
+      "center": [
+        5.0,
+        20.0,
+        3.5
+      ],
+      "dimensions": [
+        15.0,
+        15.0,
+        7.0
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Power_Converter_Collision",
+      "center": [
+        21.0,
+        9.0,
+        4.199999809265137
+      ],
+      "dimensions": [
+        4.800000190734863,
+        3.0,
+        6.800000190734863
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Relay_Cabinet_Collision",
+      "center": [
+        -15.0,
+        1.0,
+        3.799999952316284
+      ],
+      "dimensions": [
+        4.0,
+        3.0,
+        6.0
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "integration": "Offline art only; no Studio, socket registration, collision import or traversal Play test."
+}

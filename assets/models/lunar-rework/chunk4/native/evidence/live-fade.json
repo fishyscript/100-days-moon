@@ -1,0 +1,62 @@
+[
+  {
+    "farColorMap": "rbxassetid://123136051588758",
+    "hostTransparency": 0,
+    "hostColor": "1, 1, 1",
+    "far": 0,
+    "nearColorMap": "rbxassetid://80745519085005",
+    "distance": 120,
+    "alpha": 0,
+    "near": 1
+  },
+  {
+    "farColorMap": "rbxassetid://123136051588758",
+    "hostTransparency": 0,
+    "hostColor": "1, 1, 1",
+    "far": 0,
+    "nearColorMap": "rbxassetid://80745519085005",
+    "distance": 100,
+    "alpha": 0,
+    "near": 1
+  },
+  {
+    "farColorMap": "rbxassetid://123136051588758",
+    "hostTransparency": 0,
+    "hostColor": "1, 1, 1",
+    "far": 0.15625,
+    "nearColorMap": "rbxassetid://80745519085005",
+    "distance": 90,
+    "alpha": 0.15625,
+    "near": 0.84375
+  },
+  {
+    "farColorMap": "rbxassetid://123136051588758",
+    "hostTransparency": 0,
+    "hostColor": "1, 1, 1",
+    "far": 0.49867019057273865,
+    "nearColorMap": "rbxassetid://80745519085005",
+    "distance": 80,
+    "alpha": 0.4986701844381094,
+    "near": 0.5013298392295837
+  },
+  {
+    "farColorMap": "rbxassetid://123136051588758",
+    "hostTransparency": 0,
+    "hostColor": "1, 1, 1",
+    "far": 0.998447060585022,
+    "nearColorMap": "rbxassetid://80745519085005",
+    "distance": 60,
+    "alpha": 0.9984470597680928,
+    "near": 0.0015529402298852801
+  },
+  {
+    "farColorMap": "rbxassetid://123136051588758",
+    "hostTransparency": 0,
+    "hostColor": "1, 1, 1",
+    "far": 1,
+    "nearColorMap": "rbxassetid://80745519085005",
+    "distance": 30,
+    "alpha": 1,
+    "near": 0
+  }
+]

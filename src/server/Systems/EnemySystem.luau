@@ -1,17 +1,26 @@
 --!strict
 
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local HttpService = game:GetService("HttpService")
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GameTypes = require(ReplicatedStorage.Shared.Modules.GameTypes)
+local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
+local EnemyCombatRules = require(script.Parent.Parent.Modules.EnemyCombatRules)
+local EnemyCoordinationRules = require(script.Parent.Parent.Modules.EnemyCoordinationRules)
 local EnemyFactory = require(script.Parent.Parent.Modules.EnemyFactory)
+local EnemyGeneratorFocusRules = require(script.Parent.Parent.Modules.EnemyGeneratorFocusRules)
+local EnemyStuckRules = require(script.Parent.Parent.Modules.EnemyStuckRules)
 local RagdollUtility = require(script.Parent.Parent.Modules.RagdollUtility)
+local EnemyProjectileSystem = require(script.Parent.EnemyProjectileSystem)
 local RunState = require(script.Parent.RunState)
 local SackSystem = require(script.Parent.SackSystem)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
@@ -19,7 +28,7 @@ local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type StoredItem = GameTypes.StoredItem
 
-type EnemyDefinition = {
+type EnemyDefinitionCommon = {
 	displayName: string,
 	templateName: string,
 	maxHealth: number,
@@ -37,7 +46,6 @@ type EnemyDefinition = {
 	attackCooldownSeconds: number,
 	attackWindupSeconds: number,
 	attackRecoverySeconds: number,
-	attackConeDegrees: number,
 	shieldDamageRawUnits: number,
 	corpseFuelValue: number,
 	corpseExpires: boolean,
@@ -47,18 +55,38 @@ type EnemyDefinition = {
 	agentCanClimb: boolean,
 	waypointSpacing: number,
 	idleAnimationId: string,
-	swingAnimationId: string,
+	attackAnimationId: string,
+	attackAnimationMarker: string,
 	walkAnimationId: string,
 	jumpAnimationId: string,
 	fallAnimationId: string,
 }
+
+type MeleeEnemyDefinition = EnemyDefinitionCommon & {
+	attackMode: "Melee",
+	attackConeDegrees: number,
+}
+
+type ProjectileEnemyDefinition = EnemyDefinitionCommon & {
+	attackMode: "Projectile",
+	toolHoldAnimationId: string,
+	preferredDistance: number,
+	retreatDistance: number,
+	finalAimCorrectionDegrees: number,
+	projectileWeaponId: string,
+	projectileSpeedStudsPerSecond: number,
+	projectileMaxDistanceStuds: number,
+}
+
+type EnemyDefinition = MeleeEnemyDefinition | ProjectileEnemyDefinition
 
 type AnimationSet = {
 	idle: AnimationTrack?,
 	walk: AnimationTrack?,
 	jump: AnimationTrack?,
 	fall: AnimationTrack?,
-	swing: AnimationTrack?,
+	toolHold: AnimationTrack?,
+	attack: AnimationTrack?,
 }
 
 type CorpseState = "None" | "World" | "Stored" | "Consumed"
@@ -70,10 +98,13 @@ type EnemyRecord = {
 	model: Model,
 	humanoid: Humanoid,
 	root: BasePart,
+	equippedWeapon: Instance?,
+	muzzle: Attachment?,
 	spawnCFrame: CFrame,
 	animations: AnimationSet,
 	damageFlash: Highlight,
 	hitFlashRevision: number,
+	nextFullReactionAt: number,
 	knockbackUntil: number,
 	knockbackRevision: number,
 	autoRotateBeforeKnockback: boolean,
@@ -84,6 +115,8 @@ type EnemyRecord = {
 	attacking: boolean,
 	attackingShield: boolean,
 	attackRevision: number,
+	attackFacingLocked: boolean,
+	attackCommittedDirection: Vector3?,
 	attackMarkerConnection: RBXScriptConnection?,
 	nextAttackAt: number,
 	attackCadenceOffsetSeconds: number,
@@ -93,7 +126,14 @@ type EnemyRecord = {
 	behaviorPhase: number,
 	repositionDirection: number,
 	targetPlayer: Player?,
+	innerSlotPlayer: Player?,
+	innerSlotLeaseUntil: number,
+	attackTargetPlayer: Player?,
+	provokedPlayer: Player?,
+	provokedUntil: number,
 	targetingShield: boolean,
+	generatorFocusCommitted: boolean,
+	generatorFocusArrived: boolean,
 	forceShieldTarget: boolean,
 	canTargetShield: boolean,
 	sourceId: string,
@@ -103,6 +143,9 @@ type EnemyRecord = {
 	pathComputing: boolean,
 	lastPathAt: number,
 	lastPathGoal: Vector3?,
+	movementSamplePosition: Vector3,
+	movementSampleAt: number,
+	stuckRecoveryStage: number,
 	corpseState: CorpseState,
 	healthConnection: RBXScriptConnection?,
 	deathConnection: RBXScriptConnection?,
@@ -126,9 +169,13 @@ export type SpawnOptions = {
 }
 
 local CONFIG = GameConfig.ENEMIES
+local RANGED_WEAPON_CONFIG = GameConfig.RANGED_WEAPONS
 local COORDINATION = CONFIG.COORDINATION
+local GENERATOR_BREACH_FOCUS = CONFIG.GENERATOR_BREACH_FOCUS
 local HIT_REACTION = CONFIG.HIT_REACTION
+local STUCK_RECOVERY = CONFIG.STUCK_RECOVERY
 local PRESENTATION = CONFIG.PRESENTATION
+local Packets = Network.Packets
 local UPDATE_INTERVAL_SECONDS = CONFIG.UPDATE_INTERVAL_SECONDS
 local ENEMY_TAG = CONFIG.TAG_NAME
 local CORPSE_TAG = CONFIG.CORPSE_TAG_NAME
@@ -140,17 +187,29 @@ local KNOCKBACK_ATTACHMENT_NAME = "EnemyKnockbackAttachment"
 local KNOCKBACK_VELOCITY_NAME = "EnemyKnockbackVelocity"
 local DEFAULT_SOURCE_ID = "Unspecified"
 local MAX_SOURCE_ID_LENGTH = 128
+local RUNTIME_FOLDER_NAME = "Runtime"
+local ASTRONAUT_FOLDER_NAME = "RescueAstronauts"
 
 local recordsByModel: { [Model]: EnemyRecord } = {}
 local recordsById: { [string]: EnemyRecord } = {}
 local lastPlayerAttackStartedAt: { [Player]: number } = {}
+local lastRangedPlayerAttackStartedAt: { [Player]: number } = {}
+local lastAnyPlayerAttackStartedAt: { [Player]: number } = {}
 local lastShieldAttackStartedAt = -math.huge
+local generatorBreachPhaseActive = false
+local lastObservedShieldActive = false
+local rangedLineOfSightFilterReady = false
 local initialized = false
+local enemyDefeatedSignal = Instance.new("BindableEvent")
 local nextBehaviorIndex = 0
 
 local lineOfSightParams = RaycastParams.new()
 lineOfSightParams.FilterType = Enum.RaycastFilterType.Exclude
 lineOfSightParams.IgnoreWater = false
+
+local rangedLineOfSightParams = RaycastParams.new()
+rangedLineOfSightParams.FilterType = Enum.RaycastFilterType.Exclude
+rangedLineOfSightParams.IgnoreWater = false
 
 local groundRaycastParams = RaycastParams.new()
 groundRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -169,8 +228,8 @@ local function isFiniteNumber(value: number): boolean
 	return value == value and math.abs(value) < math.huge
 end
 
-local function requirePositive(value: number, label: string)
-	if not isFiniteNumber(value) or value <= 0 then
+local function requirePositive(value: any, label: string)
+	if type(value) ~= "number" or not isFiniteNumber(value) or value <= 0 then
 		error(`[EnemySystem] {label} must be a positive finite number`, 2)
 	end
 end
@@ -189,6 +248,7 @@ local function getDefinition(enemyType: string): EnemyDefinition?
 	local definition = (CONFIG :: any)[enemyType]
 	if
 		type(definition) ~= "table"
+		or (definition.attackMode ~= "Melee" and definition.attackMode ~= "Projectile")
 		or type(definition.displayName) ~= "string"
 		or type(definition.templateName) ~= "string"
 		or type(definition.maxHealth) ~= "number"
@@ -200,8 +260,24 @@ local function getDefinition(enemyType: string): EnemyDefinition?
 end
 
 local function validateDefinition(enemyType: string, definition: EnemyDefinition)
-	if definition.displayName == "" or definition.templateName == "" then
-		error(`[EnemySystem] {enemyType} must define displayName and templateName`, 2)
+	local rawDefinition = definition :: any
+	if
+		type(rawDefinition.displayName) ~= "string"
+		or rawDefinition.displayName == ""
+		or type(rawDefinition.templateName) ~= "string"
+		or rawDefinition.templateName == ""
+		or type(rawDefinition.idleAnimationId) ~= "string"
+		or rawDefinition.idleAnimationId == ""
+		or type(rawDefinition.attackAnimationId) ~= "string"
+		or type(rawDefinition.attackAnimationMarker) ~= "string"
+		or type(rawDefinition.walkAnimationId) ~= "string"
+		or rawDefinition.walkAnimationId == ""
+		or type(rawDefinition.jumpAnimationId) ~= "string"
+		or rawDefinition.jumpAnimationId == ""
+		or type(rawDefinition.fallAnimationId) ~= "string"
+		or rawDefinition.fallAnimationId == ""
+	then
+		error(`[EnemySystem] {enemyType} has a missing name, template, or animation`, 2)
 	end
 	local positiveValues: { [string]: number } = {
 		maxHealth = definition.maxHealth,
@@ -217,7 +293,6 @@ local function validateDefinition(enemyType: string, definition: EnemyDefinition
 		attackCooldownSeconds = definition.attackCooldownSeconds,
 		attackWindupSeconds = definition.attackWindupSeconds,
 		attackRecoverySeconds = definition.attackRecoverySeconds,
-		attackConeDegrees = definition.attackConeDegrees,
 		shieldDamageRawUnits = definition.shieldDamageRawUnits,
 		corpseFuelValue = definition.corpseFuelValue,
 		agentRadius = definition.agentRadius,
@@ -236,23 +311,82 @@ local function validateDefinition(enemyType: string, definition: EnemyDefinition
 	if definition.wanderPauseMinSeconds < 0 or definition.wanderPauseMaxSeconds < definition.wanderPauseMinSeconds then
 		error(`[EnemySystem] {enemyType} wander pauses are invalid`, 2)
 	end
-	if definition.attackConeDegrees > 360 then
-		error(`[EnemySystem] {enemyType}.attackConeDegrees cannot exceed 360`, 2)
+	if definition.attackMode == "Melee" then
+		if definition.attackAnimationId == "" then
+			error(`[EnemySystem] {enemyType}.attackAnimationId cannot be empty`, 2)
+		end
+		requirePositive(definition.attackConeDegrees, `{enemyType}.attackConeDegrees`)
+		if definition.attackConeDegrees > 360 then
+			error(`[EnemySystem] {enemyType}.attackConeDegrees cannot exceed 360`, 2)
+		end
+		if COORDINATION.INNER_RING_RADIUS_STUDS > definition.attackRange then
+			error(`[EnemySystem] {enemyType}.attackRange must contain the inner engagement ring`, 2)
+		end
+		return
 	end
-	if COORDINATION.INNER_RING_RADIUS_STUDS > definition.attackRange then
-		error(`[EnemySystem] {enemyType}.attackRange must contain the inner engagement ring`, 2)
+
+	if type(rawDefinition.toolHoldAnimationId) ~= "string" or definition.toolHoldAnimationId == "" then
+		error(`[EnemySystem] {enemyType}.toolHoldAnimationId cannot be empty`, 2)
+	end
+	if type(rawDefinition.projectileWeaponId) ~= "string" or definition.projectileWeaponId == "" then
+		error(`[EnemySystem] {enemyType}.projectileWeaponId cannot be empty`, 2)
+	end
+	if definition.attackAnimationId == "" and definition.attackAnimationMarker ~= "" then
+		error(`[EnemySystem] {enemyType} cannot configure an attack marker without an attack animation`, 2)
+	end
+	requirePositive(definition.preferredDistance, `{enemyType}.preferredDistance`)
+	requirePositive(definition.retreatDistance, `{enemyType}.retreatDistance`)
+	requirePositive(definition.finalAimCorrectionDegrees, `{enemyType}.finalAimCorrectionDegrees`)
+	requirePositive(definition.projectileSpeedStudsPerSecond, `{enemyType}.projectileSpeedStudsPerSecond`)
+	requirePositive(definition.projectileMaxDistanceStuds, `{enemyType}.projectileMaxDistanceStuds`)
+	if
+		definition.retreatDistance >= definition.preferredDistance
+		or definition.preferredDistance >= definition.attackRange
+		or definition.projectileMaxDistanceStuds < definition.attackRange
+		or definition.finalAimCorrectionDegrees > 180
+	then
+		error(`[EnemySystem] {enemyType} projectile engagement distances are invalid`, 2)
+	end
+	local weapon = RangedWeaponCatalog.Get(definition.projectileWeaponId)
+	if weapon == nil then
+		error(`[EnemySystem] {enemyType} references unknown projectile weapon {definition.projectileWeaponId}`, 2)
+	end
+	if definition.projectileSpeedStudsPerSecond >= weapon.projectileSpeedStudsPerSecond then
+		error(`[EnemySystem] {enemyType} projectile speed must be slower than its player weapon`, 2)
 	end
 end
 
 local function validateConfig()
 	requirePositive(UPDATE_INTERVAL_SECONDS, "GameConfig.ENEMIES.UPDATE_INTERVAL_SECONDS")
 	requirePositive(CONFIG.GLOBAL_LIVING_CAP, "GameConfig.ENEMIES.GLOBAL_LIVING_CAP")
+	requirePositive(CONFIG.DAMAGE_AGGRO_SECONDS, "GameConfig.ENEMIES.DAMAGE_AGGRO_SECONDS")
 	requirePositive(CONFIG.PATH_RECOMPUTE_SECONDS, "GameConfig.ENEMIES.PATH_RECOMPUTE_SECONDS")
 	requirePositive(CONFIG.PATH_GOAL_MOVE_THRESHOLD_STUDS, "GameConfig.ENEMIES.PATH_GOAL_MOVE_THRESHOLD_STUDS")
 	requirePositive(CONFIG.WAYPOINT_REACHED_DISTANCE_STUDS, "GameConfig.ENEMIES.WAYPOINT_REACHED_DISTANCE_STUDS")
 	requirePositive(CONFIG.WAYPOINT_TIMEOUT_SECONDS, "GameConfig.ENEMIES.WAYPOINT_TIMEOUT_SECONDS")
 	requirePositive(PATH_RETRY_SECONDS, "GameConfig.ENEMIES.PATH_RETRY_SECONDS")
+	requirePositive(
+		GENERATOR_BREACH_FOCUS.STOP_RADIUS_STUDS,
+		"GameConfig.ENEMIES.GENERATOR_BREACH_FOCUS.STOP_RADIUS_STUDS"
+	)
+	requirePositive(
+		GENERATOR_BREACH_FOCUS.ARRIVAL_TOLERANCE_STUDS,
+		"GameConfig.ENEMIES.GENERATOR_BREACH_FOCUS.ARRIVAL_TOLERANCE_STUDS"
+	)
+	requirePositive(STUCK_RECOVERY.SAMPLE_SECONDS, "GameConfig.ENEMIES.STUCK_RECOVERY.SAMPLE_SECONDS")
+	requirePositive(STUCK_RECOVERY.MIN_PROGRESS_STUDS, "GameConfig.ENEMIES.STUCK_RECOVERY.MIN_PROGRESS_STUDS")
+	requirePositive(
+		STUCK_RECOVERY.EXPECTED_MOVE_DISTANCE_STUDS,
+		"GameConfig.ENEMIES.STUCK_RECOVERY.EXPECTED_MOVE_DISTANCE_STUDS"
+	)
+	requirePositive(STUCK_RECOVERY.MAX_STAGE, "GameConfig.ENEMIES.STUCK_RECOVERY.MAX_STAGE")
+	requirePositive(STUCK_RECOVERY.JUMP_STAGE, "GameConfig.ENEMIES.STUCK_RECOVERY.JUMP_STAGE")
 	requirePositive(COORDINATION.MAX_PLAYER_ATTACKERS, "GameConfig.ENEMIES.COORDINATION.MAX_PLAYER_ATTACKERS")
+	requirePositive(COORDINATION.MAX_RANGED_ATTACKERS, "GameConfig.ENEMIES.COORDINATION.MAX_RANGED_ATTACKERS")
+	requirePositive(
+		COORDINATION.MAX_TOTAL_PLAYER_ATTACKERS,
+		"GameConfig.ENEMIES.COORDINATION.MAX_TOTAL_PLAYER_ATTACKERS"
+	)
 	requirePositive(COORDINATION.MAX_SHIELD_ATTACKERS, "GameConfig.ENEMIES.COORDINATION.MAX_SHIELD_ATTACKERS")
 	requirePositive(COORDINATION.INNER_RING_RADIUS_STUDS, "GameConfig.ENEMIES.COORDINATION.INNER_RING_RADIUS_STUDS")
 	requirePositive(
@@ -282,6 +416,19 @@ local function validateConfig()
 		"GameConfig.ENEMIES.COORDINATION.PLAYER_ATTACK_START_SPACING_SECONDS"
 	)
 	requirePositive(
+		COORDINATION.RANGED_ATTACK_START_SPACING_SECONDS,
+		"GameConfig.ENEMIES.COORDINATION.RANGED_ATTACK_START_SPACING_SECONDS"
+	)
+	requirePositive(
+		COORDINATION.ANY_ATTACK_START_SPACING_SECONDS,
+		"GameConfig.ENEMIES.COORDINATION.ANY_ATTACK_START_SPACING_SECONDS"
+	)
+	requirePositive(COORDINATION.MELEE_SLOT_LEASE_SECONDS, "GameConfig.ENEMIES.COORDINATION.MELEE_SLOT_LEASE_SECONDS")
+	requirePositive(
+		COORDINATION.RANGED_PREFERRED_DISTANCE_TOLERANCE_STUDS,
+		"GameConfig.ENEMIES.COORDINATION.RANGED_PREFERRED_DISTANCE_TOLERANCE_STUDS"
+	)
+	requirePositive(
 		COORDINATION.SHIELD_ATTACK_START_SPACING_SECONDS,
 		"GameConfig.ENEMIES.COORDINATION.SHIELD_ATTACK_START_SPACING_SECONDS"
 	)
@@ -297,6 +444,10 @@ local function validateConfig()
 	requirePositive(HIT_REACTION.KNOCKBACK_UPWARD_SPEED, "GameConfig.ENEMIES.HIT_REACTION.KNOCKBACK_UPWARD_SPEED")
 	requirePositive(HIT_REACTION.KNOCKBACK_FORCE_SECONDS, "GameConfig.ENEMIES.HIT_REACTION.KNOCKBACK_FORCE_SECONDS")
 	requirePositive(HIT_REACTION.CONTROL_LOCK_SECONDS, "GameConfig.ENEMIES.HIT_REACTION.CONTROL_LOCK_SECONDS")
+	requirePositive(
+		HIT_REACTION.FULL_REACTION_COOLDOWN_SECONDS,
+		"GameConfig.ENEMIES.HIT_REACTION.FULL_REACTION_COOLDOWN_SECONDS"
+	)
 	if
 		typeof(HIT_REACTION.FLASH_COLOR) ~= "Color3"
 		or HIT_REACTION.FLASH_FILL_TRANSPARENCY < 0
@@ -304,12 +455,19 @@ local function validateConfig()
 		or HIT_REACTION.FLASH_OUTLINE_TRANSPARENCY < 0
 		or HIT_REACTION.FLASH_OUTLINE_TRANSPARENCY > 1
 		or HIT_REACTION.KNOCKBACK_FORCE_SECONDS > HIT_REACTION.CONTROL_LOCK_SECONDS
+		or HIT_REACTION.FULL_REACTION_COOLDOWN_SECONDS < HIT_REACTION.CONTROL_LOCK_SECONDS
 	then
 		error("[EnemySystem] GameConfig.ENEMIES.HIT_REACTION is invalid", 2)
 	end
 	if
 		CONFIG.GLOBAL_LIVING_CAP % 1 ~= 0
+		or STUCK_RECOVERY.MAX_STAGE % 1 ~= 0
+		or STUCK_RECOVERY.JUMP_STAGE % 1 ~= 0
+		or STUCK_RECOVERY.JUMP_STAGE > STUCK_RECOVERY.MAX_STAGE
 		or COORDINATION.MAX_PLAYER_ATTACKERS % 1 ~= 0
+		or COORDINATION.MAX_RANGED_ATTACKERS % 1 ~= 0
+		or COORDINATION.MAX_TOTAL_PLAYER_ATTACKERS % 1 ~= 0
+		or COORDINATION.MAX_TOTAL_PLAYER_ATTACKERS < COORDINATION.MAX_PLAYER_ATTACKERS
 		or COORDINATION.MAX_SHIELD_ATTACKERS % 1 ~= 0
 		or COORDINATION.SHIELD_SLOT_COUNT % 1 ~= 0
 		or COORDINATION.OUTER_RING_MIN_RADIUS_STUDS <= COORDINATION.INNER_RING_RADIUS_STUDS
@@ -333,14 +491,28 @@ local function validateConfig()
 		or PRESENTATION.ATTACK_MARKER_FALLBACK_GRACE_SECONDS < 0
 		or not isFiniteNumber(PRESENTATION.SWING_TRAIL_DURATION_SECONDS)
 		or PRESENTATION.SWING_TRAIL_DURATION_SECONDS <= 0
+		or not isFiniteNumber(PRESENTATION.KILL_SOUND_PLAYBACK_SPEED)
+		or PRESENTATION.KILL_SOUND_PLAYBACK_SPEED <= 0
+		or not isFiniteNumber(PRESENTATION.SOUND_CLEANUP_SECONDS)
+		or PRESENTATION.SOUND_CLEANUP_SECONDS <= 0
 	then
 		error("[EnemySystem] GameConfig.ENEMIES.PRESENTATION is invalid", 2)
 	end
-	local testDefinition = getDefinition(CONFIG.TEST_ENEMY_TYPE)
-	if testDefinition == nil then
+	local registeredTypes: { [string]: boolean } = {}
+	for index, enemyType in CONFIG.TYPES do
+		if type(enemyType) ~= "string" or enemyType == "" or registeredTypes[enemyType] then
+			error(`[EnemySystem] ENEMIES.TYPES[{index}] is invalid or duplicated`, 2)
+		end
+		registeredTypes[enemyType] = true
+		local definition = getDefinition(enemyType)
+		if definition == nil then
+			error(`[EnemySystem] Unknown registered enemy type {enemyType}`, 2)
+		end
+		validateDefinition(enemyType, definition)
+	end
+	if not registeredTypes[CONFIG.TEST_ENEMY_TYPE] then
 		error(`[EnemySystem] Unknown test enemy type {tostring(CONFIG.TEST_ENEMY_TYPE)}`, 2)
 	end
-	validateDefinition(CONFIG.TEST_ENEMY_TYPE, testDefinition)
 end
 
 local function getStoredCorpseFolder(): Folder
@@ -394,12 +566,20 @@ local function loadTrack(
 end
 
 local function createAnimationSet(animator: Animator, definition: EnemyDefinition): AnimationSet
+	local toolHold: AnimationTrack? = nil
+	if definition.attackMode == "Projectile" then
+		toolHold =
+			loadTrack(animator, "EnemyToolHold", definition.toolHoldAnimationId, Enum.AnimationPriority.Action, true)
+	end
 	return {
 		idle = loadTrack(animator, "EnemyIdle", definition.idleAnimationId, Enum.AnimationPriority.Idle, true),
 		walk = loadTrack(animator, "EnemyWalk", definition.walkAnimationId, Enum.AnimationPriority.Movement, true),
 		jump = loadTrack(animator, "EnemyJump", definition.jumpAnimationId, Enum.AnimationPriority.Movement, false),
 		fall = loadTrack(animator, "EnemyFall", definition.fallAnimationId, Enum.AnimationPriority.Movement, true),
-		swing = loadTrack(animator, "EnemySwing", definition.swingAnimationId, Enum.AnimationPriority.Action, false),
+		toolHold = toolHold,
+		attack = if definition.attackAnimationId ~= ""
+			then loadTrack(animator, "EnemyAttack", definition.attackAnimationId, Enum.AnimationPriority.Action, false)
+			else nil,
 	}
 end
 
@@ -442,6 +622,30 @@ local function playOptionalSound(record: EnemyRecord, soundName: string, fallbac
 			sound.TimePosition = 0
 			sound:Play()
 		end)
+		return
+	end
+	local templateName = if soundName == PRESENTATION.HIT_SOUND_NAME
+		then PRESENTATION.HIT_SOUND_FALLBACK_NAME
+		elseif soundName == PRESENTATION.KILL_SOUND_NAME then PRESENTATION.KILL_SOUND_FALLBACK_NAME
+		else nil
+	if templateName == nil then
+		return
+	end
+	local folder = SoundService:FindFirstChild(PRESENTATION.FALLBACK_SOUND_FOLDER_NAME)
+	local template = if folder then folder:FindFirstChild(templateName) else nil
+	if template and template:IsA("Sound") then
+		local impact = template:Clone()
+		impact.Looped = false
+		impact.TimePosition = 0
+		if soundName == PRESENTATION.KILL_SOUND_NAME then
+			impact.PlaybackSpeed *= PRESENTATION.KILL_SOUND_PLAYBACK_SPEED
+		end
+		impact.Parent = record.root
+		impact.Ended:Connect(function()
+			impact:Destroy()
+		end)
+		impact:Play()
+		Debris:AddItem(impact, PRESENTATION.SOUND_CLEANUP_SECONDS)
 	end
 end
 
@@ -467,13 +671,17 @@ local function createKnockbackAttachment(root: BasePart): Attachment
 end
 
 local function playExclusive(record: EnemyRecord, desired: AnimationTrack?)
-	for _, track in record.animations :: any do
-		if track ~= desired then
+	for key, track in record.animations :: any do
+		if key ~= "toolHold" and track ~= desired then
 			stopTrack(track)
 		end
 	end
 	if desired and not desired.IsPlaying then
 		desired:Play(0.1)
+	end
+	local toolHold = record.animations.toolHold
+	if toolHold and not toolHold.IsPlaying then
+		toolHold:Play(0.1)
 	end
 end
 
@@ -483,9 +691,14 @@ local function updateLocomotion(record: EnemyRecord)
 	end
 	if record.attacking then
 		for key, track in record.animations :: any do
-			if key ~= "swing" then
+			local preserveToolHold = key == "toolHold" and record.animations.attack == nil
+			if key ~= "attack" and not preserveToolHold then
 				stopTrack(track)
 			end
+		end
+		local toolHold = record.animations.toolHold
+		if record.animations.attack == nil and toolHold and not toolHold.IsPlaying then
+			toolHold:Play(0.1)
 		end
 		return
 	end
@@ -514,20 +727,80 @@ local function getPlayerRoot(player: Player): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
-local function isPlayerTargetValid(record: EnemyRecord, player: Player, loseRadius: number): boolean
-	if not RunState.IsPlayerAliveInRun(player) then
+local function isLivingRunPlayer(player: Player): boolean
+	return player.Parent == Players and RunState.IsPlayerAliveInRun(player) and getPlayerRoot(player) ~= nil
+end
+
+local function isPlayerTargetValid(
+	record: EnemyRecord,
+	player: Player,
+	loseRadius: number,
+	ignoreDistanceAndLeash: boolean?
+): boolean
+	if not isLivingRunPlayer(player) then
 		return false
 	end
 	local root = getPlayerRoot(player)
 	if root == nil then
 		return false
 	end
+	if ignoreDistanceAndLeash == true then
+		return true
+	end
 	if not record.canTargetShield and ShieldGenerator.IsPositionInsideActiveShield(root.Position) then
 		return false
 	end
 	local spawnPosition = record.spawnCFrame.Position
+	local ignoresSpawnLeash = EnemyGeneratorFocusRules.ShouldIgnoreSpawnLeash(
+		record.forceShieldTarget,
+		record.generatorFocusCommitted,
+		record.generatorFocusArrived
+	)
 	return (root.Position - record.root.Position).Magnitude <= loseRadius
-		and (record.forceShieldTarget or (root.Position - spawnPosition).Magnitude <= record.definition.leashRadius)
+		and (ignoresSpawnLeash or (root.Position - spawnPosition).Magnitude <= record.definition.leashRadius)
+end
+
+local function releaseMeleeInnerSlot(record: EnemyRecord)
+	record.innerSlotPlayer = nil
+	record.innerSlotLeaseUntil = -math.huge
+end
+
+local function resetMovementRecovery(record: EnemyRecord, now: number?)
+	record.movementSamplePosition = record.root.Position
+	record.movementSampleAt = now or os.clock()
+	record.stuckRecoveryStage = 0
+end
+
+local function invalidatePath(record: EnemyRecord)
+	record.pathRevision += 1
+	record.pathRunning = false
+	record.pathComputing = false
+	record.lastPathGoal = nil
+end
+
+local function setTargetPlayer(record: EnemyRecord, player: Player?)
+	if record.targetPlayer ~= player then
+		releaseMeleeInnerSlot(record)
+		record.targetPlayer = player
+		resetMovementRecovery(record)
+	end
+end
+
+local function commitGeneratorFocus(record: EnemyRecord)
+	if record.dead or record.generatorFocusCommitted then
+		return
+	end
+	record.generatorFocusCommitted = true
+	record.generatorFocusArrived = false
+	setTargetPlayer(record, nil)
+	record.provokedPlayer = nil
+	record.provokedUntil = -math.huge
+	record.targetingShield = true
+	resetMovementRecovery(record)
+	invalidatePath(record)
+	record.model:SetAttribute("GeneratorFocusCommitted", true)
+	record.model:SetAttribute("GeneratorFocusArrived", false)
+	record.model:SetAttribute("TargetUserId", 0)
 end
 
 local function countPursuers(player: Player, ignoredRecord: EnemyRecord): number
@@ -565,6 +838,48 @@ local function getShieldSurfaceDistance(position: Vector3): number
 end
 
 local function refreshTarget(record: EnemyRecord)
+	if
+		not record.generatorFocusCommitted
+		and EnemyGeneratorFocusRules.ShouldCommit(record.canTargetShield, generatorBreachPhaseActive)
+	then
+		commitGeneratorFocus(record)
+	end
+	if
+		EnemyGeneratorFocusRules.ShouldPrioritizeInitialArrival(
+			record.generatorFocusCommitted,
+			record.generatorFocusArrived
+		)
+	then
+		setTargetPlayer(record, nil)
+		record.provokedPlayer = nil
+		record.provokedUntil = -math.huge
+		record.targetingShield = true
+		record.model:SetAttribute("TargetUserId", 0)
+		return
+	end
+
+	local now = os.clock()
+	local provokedPlayer = record.provokedPlayer
+	local provokedPlayerIsLiving = provokedPlayer ~= nil and isLivingRunPlayer(provokedPlayer)
+	local provokedPlayerIsWithinNormalLimits = provokedPlayer ~= nil
+		and isPlayerTargetValid(record, provokedPlayer, record.definition.playerLoseRadius)
+	if
+		provokedPlayer ~= nil
+		and now < record.provokedUntil
+		and EnemyGeneratorFocusRules.ShouldRetainProvokedTarget(
+			record.generatorFocusCommitted,
+			provokedPlayerIsLiving,
+			provokedPlayerIsWithinNormalLimits
+		)
+	then
+		setTargetPlayer(record, provokedPlayer)
+		record.targetingShield = false
+		record.model:SetAttribute("TargetUserId", provokedPlayer.UserId)
+		return
+	end
+	record.provokedPlayer = nil
+	record.provokedUntil = -math.huge
+
 	local targetPlayer = record.targetPlayer
 	if targetPlayer and not isPlayerTargetValid(record, targetPlayer, record.definition.playerLoseRadius) then
 		targetPlayer = nil
@@ -572,7 +887,7 @@ local function refreshTarget(record: EnemyRecord)
 	if targetPlayer == nil then
 		targetPlayer = findNearestPlayer(record)
 	end
-	record.targetPlayer = targetPlayer
+	setTargetPlayer(record, targetPlayer)
 
 	if targetPlayer then
 		record.targetingShield = false
@@ -583,7 +898,7 @@ local function refreshTarget(record: EnemyRecord)
 	local shieldDistance = getShieldSurfaceDistance(record.root.Position)
 	if not record.canTargetShield then
 		record.targetingShield = false
-	elseif record.forceShieldTarget then
+	elseif record.generatorFocusCommitted or record.forceShieldTarget then
 		record.targetingShield = true
 	elseif not ShieldGenerator.IsActive() then
 		record.targetingShield = false
@@ -606,15 +921,14 @@ local function getBehaviorDirection(record: EnemyRecord, angleOffsetDegrees: num
 	return Vector3.new(math.cos(angle), 0, math.sin(angle))
 end
 
-local function isInnerSlotCandidate(record: EnemyRecord, player: Player, now: number): boolean
-	return not record.dead
+local function isMeleeLeaseEligible(record: EnemyRecord, player: Player, now: number): boolean
+	return record.definition.attackMode == "Melee"
+		and not record.dead
 		and record.root.Parent ~= nil
+		and isLivingRunPlayer(player)
 		and record.targetPlayer == player
 		and not record.attackingShield
-		and (
-			record.attacking
-			or (now >= record.knockbackUntil and now >= record.repositionUntil and now >= record.nextAttackAt)
-		)
+		and now >= record.knockbackUntil
 end
 
 local function getHorizontalDistanceSquared(from: Vector3, to: Vector3): number
@@ -623,23 +937,66 @@ local function getHorizontalDistanceSquared(from: Vector3, to: Vector3): number
 	return deltaX * deltaX + deltaZ * deltaZ
 end
 
-local function getEngagementRank(record: EnemyRecord, player: Player, targetRoot: BasePart, now: number): number
+local function hasValidMeleeLease(record: EnemyRecord, player: Player, now: number): boolean
+	return EnemyCoordinationRules.IsMeleeLeaseValid(
+		isMeleeLeaseEligible(record, player, now),
+		record.innerSlotPlayer == player,
+		record.attacking,
+		now,
+		record.innerSlotLeaseUntil
+	)
+end
+
+local function clearInvalidMeleeLeases(now: number)
+	for _, other in recordsByModel do
+		local leasePlayer = other.innerSlotPlayer
+		if leasePlayer ~= nil and not hasValidMeleeLease(other, leasePlayer, now) then
+			releaseMeleeInnerSlot(other)
+		end
+	end
+end
+
+local function hasMeleeInnerSlot(record: EnemyRecord, player: Player, targetRoot: BasePart, now: number): boolean
+	clearInvalidMeleeLeases(now)
+	if hasValidMeleeLease(record, player, now) then
+		return true
+	end
+	if not isMeleeLeaseEligible(record, player, now) then
+		releaseMeleeInnerSlot(record)
+		return false
+	end
+
+	local activeLeaseCount = 0
+	for _, other in recordsByModel do
+		if hasValidMeleeLease(other, player, now) then
+			activeLeaseCount += 1
+		end
+	end
+
 	local rank = 1
 	local distanceSquared = getHorizontalDistanceSquared(record.root.Position, targetRoot.Position)
 	for _, other in recordsByModel do
-		if other == record or not isInnerSlotCandidate(other, player, now) then
+		if
+			other == record
+			or not isMeleeLeaseEligible(other, player, now)
+			or hasValidMeleeLease(other, player, now)
+		then
 			continue
 		end
 		local otherDistanceSquared = getHorizontalDistanceSquared(other.root.Position, targetRoot.Position)
 		if
-			other.attacking
-			or otherDistanceSquared < distanceSquared
+			otherDistanceSquared < distanceSquared
 			or (otherDistanceSquared == distanceSquared and other.behaviorIndex < record.behaviorIndex)
 		then
 			rank += 1
 		end
 	end
-	return rank
+	if not EnemyCoordinationRules.CanAcquireMeleeLease(activeLeaseCount, rank, COORDINATION.MAX_PLAYER_ATTACKERS) then
+		return false
+	end
+	record.innerSlotPlayer = player
+	record.innerSlotLeaseUntil = now + COORDINATION.MELEE_SLOT_LEASE_SECONDS
+	return true
 end
 
 local function getSeparationOffset(record: EnemyRecord): Vector3
@@ -676,6 +1033,22 @@ local function getPlayerEngagementGoal(record: EnemyRecord, targetRoot: BasePart
 	return projectToGround(record, goal + getSeparationOffset(record))
 end
 
+local function getRangedEngagementGoal(record: EnemyRecord, targetRoot: BasePart, angleAwayFromTarget: boolean): Vector3
+	local definition = record.definition
+	if definition.attackMode ~= "Projectile" then
+		return targetRoot.Position
+	end
+	local offset = record.root.Position - targetRoot.Position
+	local horizontal = Vector3.new(offset.X, 0, offset.Z)
+	local away = if horizontal.Magnitude > ZERO_VECTOR_EPSILON then horizontal.Unit else getBehaviorDirection(record)
+	if angleAwayFromTarget then
+		local angle = math.rad(record.repositionDirection * COORDINATION.REPOSITION_ANGLE_DEGREES)
+		away = CFrame.fromAxisAngle(Vector3.yAxis, angle):VectorToWorldSpace(away)
+	end
+	local goal = targetRoot.Position + away * definition.preferredDistance
+	return projectToGround(record, goal + getSeparationOffset(record))
+end
+
 local function getShieldApproachPoint(record: EnemyRecord, repositioning: boolean?): Vector3
 	local center = ShieldGenerator.GetShieldCenter()
 	local offset = record.spawnCFrame.Position - center
@@ -690,7 +1063,11 @@ local function getShieldApproachPoint(record: EnemyRecord, repositioning: boolea
 	)
 	local horizontalRadius = math.sqrt(math.max(0, ShieldGenerator.GetShieldRadius() ^ 2 - verticalOffset ^ 2))
 	local repositionDistance = if repositioning then COORDINATION.SHIELD_REPOSITION_DISTANCE_STUDS else 0
-	local standOff = math.max(1, record.definition.attackRange * 0.65) + repositionDistance
+	local definition = record.definition
+	local baseStandOff = if definition.attackMode == "Projectile"
+		then definition.preferredDistance
+		else math.max(1, definition.attackRange * 0.65)
+	local standOff = baseStandOff + repositionDistance
 	local tangent = Vector3.new(-horizontal.Z, 0, horizontal.X).Unit
 	local centeredSlot = ((record.behaviorIndex - 1) % COORDINATION.SHIELD_SLOT_COUNT)
 		- (COORDINATION.SHIELD_SLOT_COUNT - 1) / 2
@@ -707,8 +1084,103 @@ local function refreshAttackLineOfSightFilter(record: EnemyRecord)
 		else { record.model }
 end
 
+local function addRangedFilterInstance(filter: { Instance }, instance: Instance?)
+	if instance then
+		table.insert(filter, instance)
+	end
+end
+
+local function ensureRangedLineOfSightFilter(record: EnemyRecord)
+	if rangedLineOfSightFilterReady then
+		return
+	end
+
+	local filter: { Instance } = {}
+	local runtime = Workspace:FindFirstChild(RUNTIME_FOLDER_NAME)
+	local enemyContainer = if runtime then runtime:FindFirstChild(CONFIG.RUNTIME_FOLDER_NAME) else nil
+	addRangedFilterInstance(filter, enemyContainer or record.model)
+	if runtime then
+		addRangedFilterInstance(filter, runtime:FindFirstChild(ASTRONAUT_FOLDER_NAME))
+		addRangedFilterInstance(filter, runtime:FindFirstChild(RANGED_WEAPON_CONFIG.PROJECTILE_FOLDER_NAME))
+		addRangedFilterInstance(filter, runtime:FindFirstChild(CONFIG.PROJECTILES.RUNTIME_FOLDER_NAME))
+	end
+	addRangedFilterInstance(filter, WorldItemSystem.GetWorldItemsContainer())
+	rangedLineOfSightParams.FilterDescendantsInstances = filter
+	rangedLineOfSightParams.CollisionGroup = CONFIG.PROJECTILES.COLLISION_GROUP_NAME
+	-- EnemyFactory creates the shared enemy container before any record can perform a ranged check.
+	-- Keep the fallback uncached only for defensive compatibility with an externally parented test rig.
+	rangedLineOfSightFilterReady = enemyContainer ~= nil
+end
+
+local function getHitPlayer(instance: Instance): Player?
+	local current: Instance? = instance
+	while current and current ~= Workspace do
+		if current:IsA("Model") then
+			local player = Players:GetPlayerFromCharacter(current)
+			if player then
+				return player
+			end
+		end
+		current = current.Parent
+	end
+	return nil
+end
+
+local function getMuzzleWorldPosition(record: EnemyRecord): Vector3?
+	local muzzle = record.muzzle
+	if muzzle == nil or not muzzle:IsDescendantOf(record.model) then
+		return nil
+	end
+	local parent = muzzle.Parent
+	if parent and (parent:IsA("BasePart") or parent:IsA("Bone")) then
+		return muzzle.WorldPosition
+	end
+	if parent and parent:IsA("Tool") then
+		local handle = parent:FindFirstChild("Handle")
+		if handle and handle:IsA("BasePart") then
+			return (handle.CFrame * muzzle.CFrame).Position
+		end
+	end
+	return nil
+end
+
+local function hasRangedMuzzleClearance(record: EnemyRecord, muzzlePosition: Vector3, radius: number): boolean
+	local head = record.model:FindFirstChild("Head")
+	local origin = if head and head:IsA("BasePart") then head.Position else record.root.Position
+	local displacement = muzzlePosition - origin
+	if displacement.Magnitude <= ZERO_VECTOR_EPSILON then
+		return true
+	end
+	ensureRangedLineOfSightFilter(record)
+	return Workspace:Spherecast(origin, radius, displacement, rangedLineOfSightParams) == nil
+end
+
+local function hasRangedAttackPath(record: EnemyRecord, origin: Vector3, displacement: Vector3, radius: number): boolean
+	if displacement.Magnitude <= ZERO_VECTOR_EPSILON then
+		return true
+	end
+	ensureRangedLineOfSightFilter(record)
+	local result = Workspace:Spherecast(origin, radius, displacement, rangedLineOfSightParams)
+	if result == nil then
+		return true
+	end
+	local hitPlayer = getHitPlayer(result.Instance)
+	return hitPlayer ~= nil and isLivingRunPlayer(hitPlayer)
+end
+
+local function canAttackShield(record: EnemyRecord): boolean
+	if record.canTargetShield then
+		return true
+	end
+	local targetPlayer = record.targetPlayer
+	return targetPlayer ~= nil
+		and record.provokedPlayer == targetPlayer
+		and os.clock() < record.provokedUntil
+		and isLivingRunPlayer(targetPlayer)
+end
+
 local function canHitShield(record: EnemyRecord): boolean
-	if not record.canTargetShield or not ShieldGenerator.IsActive() then
+	if not canAttackShield(record) or not ShieldGenerator.IsActive() then
 		return false
 	end
 	local center = ShieldGenerator.GetShieldCenter()
@@ -723,6 +1195,19 @@ local function canHitShield(record: EnemyRecord): boolean
 	then
 		return false
 	end
+	local definition = record.definition
+	if definition.attackMode == "Projectile" then
+		local muzzlePosition = getMuzzleWorldPosition(record)
+		local weapon = RangedWeaponCatalog.Get(definition.projectileWeaponId)
+		if
+			muzzlePosition == nil
+			or weapon == nil
+			or not hasRangedMuzzleClearance(record, muzzlePosition, weapon.projectileRadiusStuds)
+		then
+			return false
+		end
+		return hasRangedAttackPath(record, muzzlePosition, surfacePoint - muzzlePosition, weapon.projectileRadiusStuds)
+	end
 	local head = record.model:FindFirstChild("Head")
 	local origin = if head and head:IsA("BasePart") then head.Position else record.root.Position
 	local direction = surfacePoint - origin
@@ -731,13 +1216,6 @@ local function canHitShield(record: EnemyRecord): boolean
 	end
 	refreshAttackLineOfSightFilter(record)
 	return Workspace:Raycast(origin, direction, lineOfSightParams) == nil
-end
-
-local function invalidatePath(record: EnemyRecord)
-	record.pathRevision += 1
-	record.pathRunning = false
-	record.pathComputing = false
-	record.lastPathGoal = nil
 end
 
 local function cancelPath(record: EnemyRecord)
@@ -770,6 +1248,14 @@ local function flashDamage(record: EnemyRecord)
 	end)
 end
 
+local function releaseAttackFacing(record: EnemyRecord)
+	record.attackCommittedDirection = nil
+	record.attackFacingLocked = false
+	if not record.knockbackControlActive and not record.dead then
+		record.humanoid.AutoRotate = record.autoRotateBeforeKnockback
+	end
+end
+
 local function applyKnockback(record: EnemyRecord, sourcePlayer: Player)
 	local sourceRoot = getPlayerRoot(sourcePlayer)
 	if sourceRoot == nil or record.root.Anchored or record.root.Parent == nil then
@@ -785,23 +1271,33 @@ local function applyKnockback(record: EnemyRecord, sourcePlayer: Player)
 	if horizontal.Magnitude <= ZERO_VECTOR_EPSILON then
 		return
 	end
+	local now = os.clock()
+	if not EnemyCombatRules.CanApplyFullReaction(now, record.nextFullReactionAt) then
+		return
+	end
+	record.nextFullReactionAt = now + HIT_REACTION.FULL_REACTION_COOLDOWN_SECONDS
+	releaseMeleeInnerSlot(record)
+	resetMovementRecovery(record, now)
 
 	invalidatePath(record)
 	record.humanoid:Move(Vector3.zero, false)
-	record.attacking = false
-	record.attackingShield = false
-	record.attackRevision += 1
-	stopTrack(record.animations.swing)
-	disconnectAttackMarker(record)
-	setAttackTrail(record, false)
 
-	local now = os.clock()
 	record.nextAttackAt = math.max(record.nextAttackAt, now + HIT_REACTION.CONTROL_LOCK_SECONDS)
 	record.repositionUntil = now
 	if not record.knockbackControlActive then
-		record.autoRotateBeforeKnockback = record.humanoid.AutoRotate
+		if not record.attackFacingLocked then
+			record.autoRotateBeforeKnockback = record.humanoid.AutoRotate
+		end
 		record.knockbackControlActive = true
 	end
+	record.attacking = false
+	record.attackingShield = false
+	record.attackTargetPlayer = nil
+	record.attackRevision += 1
+	stopTrack(record.animations.attack)
+	disconnectAttackMarker(record)
+	setAttackTrail(record, false)
+	releaseAttackFacing(record)
 	record.knockbackRevision += 1
 	local knockbackRevision = record.knockbackRevision
 	record.knockbackUntil = now + HIT_REACTION.CONTROL_LOCK_SECONDS
@@ -840,8 +1336,10 @@ local function applyKnockback(record: EnemyRecord, sourcePlayer: Player)
 			and not record.dead
 			and record.knockbackRevision == knockbackRevision
 		then
-			record.humanoid.AutoRotate = record.autoRotateBeforeKnockback
 			record.knockbackControlActive = false
+			if not record.attackFacingLocked then
+				record.humanoid.AutoRotate = record.autoRotateBeforeKnockback
+			end
 		end
 	end)
 end
@@ -963,7 +1461,52 @@ local function hasDirectMovementLine(record: EnemyRecord, goal: Vector3, targetM
 	return result == nil or (targetModel ~= nil and result.Instance:IsDescendantOf(targetModel))
 end
 
+local function updateMovementRecovery(record: EnemyRecord, goal: Vector3): boolean
+	local now = os.clock()
+	local expectedMovement = getHorizontalDistanceSquared(record.root.Position, goal)
+		>= STUCK_RECOVERY.EXPECTED_MOVE_DISTANCE_STUDS ^ 2
+	local horizontalProgress =
+		math.sqrt(getHorizontalDistanceSquared(record.root.Position, record.movementSamplePosition))
+	local sampled, nextStage = EnemyStuckRules.AdvanceRecoveryStage(
+		expectedMovement,
+		now - record.movementSampleAt,
+		horizontalProgress,
+		STUCK_RECOVERY.SAMPLE_SECONDS,
+		STUCK_RECOVERY.MIN_PROGRESS_STUDS,
+		record.stuckRecoveryStage,
+		STUCK_RECOVERY.MAX_STAGE
+	)
+	if not sampled then
+		return record.stuckRecoveryStage > 0
+	end
+
+	local previousStage = record.stuckRecoveryStage
+	record.movementSamplePosition = record.root.Position
+	record.movementSampleAt = now
+	record.stuckRecoveryStage = nextStage
+	if nextStage == 0 then
+		return false
+	end
+
+	local advanced = nextStage > previousStage
+	if advanced or nextStage == STUCK_RECOVERY.MAX_STAGE then
+		invalidatePath(record)
+		record.lastPathAt = now - CONFIG.PATH_RECOMPUTE_SECONDS
+		if nextStage >= STUCK_RECOVERY.JUMP_STAGE then
+			if previousStage < STUCK_RECOVERY.JUMP_STAGE then
+				record.repositionDirection *= -1
+			end
+			record.humanoid.Jump = true
+		end
+	end
+	return true
+end
+
 local function moveToward(record: EnemyRecord, goal: Vector3, targetModel: Model?)
+	if updateMovementRecovery(record, goal) then
+		beginPath(record, goal)
+		return
+	end
 	if hasDirectMovementLine(record, goal, targetModel) then
 		if record.pathRunning or record.pathComputing then
 			invalidatePath(record)
@@ -982,7 +1525,39 @@ local function facePosition(record: EnemyRecord, position: Vector3)
 	record.root.CFrame = CFrame.lookAt(record.root.Position, flatTarget)
 end
 
+local function faceDirection(record: EnemyRecord, direction: Vector3)
+	local horizontal = Vector3.new(direction.X, 0, direction.Z)
+	if horizontal.Magnitude > ZERO_VECTOR_EPSILON then
+		facePosition(record, record.root.Position + horizontal)
+	end
+end
+
+local function commitAttackFacing(record: EnemyRecord, targetPosition: Vector3)
+	if not record.attackFacingLocked and not record.knockbackControlActive then
+		record.autoRotateBeforeKnockback = record.humanoid.AutoRotate
+	end
+	facePosition(record, targetPosition)
+	local origin = if record.definition.attackMode == "Projectile"
+		then getMuzzleWorldPosition(record) or record.root.Position
+		else record.root.Position
+	local direction = targetPosition - origin
+	record.attackCommittedDirection = if direction.Magnitude > ZERO_VECTOR_EPSILON then direction.Unit else nil
+	record.attackFacingLocked = true
+	record.humanoid.AutoRotate = false
+end
+
+local function applyCommittedFacing(record: EnemyRecord)
+	local committedDirection = record.attackCommittedDirection
+	if committedDirection then
+		faceDirection(record, committedDirection)
+	end
+end
+
 local function isInsideAttackCone(record: EnemyRecord, targetPosition: Vector3): boolean
+	local definition = record.definition
+	if definition.attackMode ~= "Melee" then
+		return false
+	end
 	local offset = targetPosition - record.root.Position
 	local horizontalOffset = Vector3.new(offset.X, 0, offset.Z)
 	if horizontalOffset.Magnitude <= ZERO_VECTOR_EPSILON then
@@ -993,18 +1568,31 @@ local function isInsideAttackCone(record: EnemyRecord, targetPosition: Vector3):
 	if horizontalLook.Magnitude <= ZERO_VECTOR_EPSILON then
 		return true
 	end
-	local halfAngle = math.rad(record.definition.attackConeDegrees / 2)
+	local halfAngle = math.rad(definition.attackConeDegrees / 2)
 	return horizontalLook.Unit:Dot(horizontalOffset.Unit) >= math.cos(halfAngle)
 end
 
+local function isActiveProvokedTarget(record: EnemyRecord, player: Player): boolean
+	return record.provokedPlayer == player and os.clock() < record.provokedUntil
+end
+
 local function canHitPlayer(record: EnemyRecord, player: Player): Humanoid?
-	if not isPlayerTargetValid(record, player, record.definition.attackRange + CONFIG.ATTACK_RANGE_PADDING_STUDS) then
+	if
+		record.definition.attackMode ~= "Melee"
+		or not isPlayerTargetValid(record, player, math.huge, isActiveProvokedTarget(record, player))
+	then
 		return nil
 	end
 	local character = player.Character
 	local targetRoot = getPlayerRoot(player)
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if character == nil or targetRoot == nil or humanoid == nil or humanoid.Health <= 0 then
+		return nil
+	end
+	if
+		(targetRoot.Position - record.root.Position).Magnitude
+		> record.definition.attackRange + CONFIG.ATTACK_RANGE_PADDING_STUDS
+	then
 		return nil
 	end
 	if
@@ -1032,30 +1620,83 @@ local function canHitPlayer(record: EnemyRecord, player: Player): Humanoid?
 	return if result and result.Instance:IsDescendantOf(character) then humanoid else nil
 end
 
+local function canShootPlayer(record: EnemyRecord, player: Player, muzzlePosition: Vector3): BasePart?
+	local definition = record.definition
+	if
+		definition.attackMode ~= "Projectile"
+		or not isPlayerTargetValid(record, player, math.huge, isActiveProvokedTarget(record, player))
+	then
+		return nil
+	end
+	local character = player.Character
+	local targetRoot = getPlayerRoot(player)
+	if character == nil or targetRoot == nil then
+		return nil
+	end
+	if
+		(targetRoot.Position - record.root.Position).Magnitude
+		> definition.attackRange + CONFIG.ATTACK_RANGE_PADDING_STUDS
+	then
+		return nil
+	end
+	if
+		ShieldGenerator.IsPositionInsideActiveShield(targetRoot.Position)
+		and not ShieldGenerator.IsPositionInsideActiveShield(record.root.Position)
+	then
+		return nil
+	end
+	local weapon = RangedWeaponCatalog.Get(definition.projectileWeaponId)
+	if weapon == nil or not hasRangedMuzzleClearance(record, muzzlePosition, weapon.projectileRadiusStuds) then
+		return nil
+	end
+	local direction = targetRoot.Position - muzzlePosition
+	return if hasRangedAttackPath(record, muzzlePosition, direction, weapon.projectileRadiusStuds)
+		then targetRoot
+		else nil
+end
+
 local function hasAttackSlot(record: EnemyRecord, player: Player?, attackShield: boolean, now: number): boolean
-	local activeAttackers = 0
+	local meleeAttackers = 0
+	local rangedAttackers = 0
+	local shieldAttackers = 0
 	for _, other in recordsByModel do
 		if other == record or other.dead or not other.attacking then
 			continue
 		end
 		if attackShield then
 			if other.attackingShield then
-				activeAttackers += 1
+				shieldAttackers += 1
 			end
-		elseif player and not other.attackingShield and other.targetPlayer == player then
-			activeAttackers += 1
+		elseif player and not other.attackingShield and other.attackTargetPlayer == player then
+			if other.definition.attackMode == "Projectile" then
+				rangedAttackers += 1
+			else
+				meleeAttackers += 1
+			end
 		end
 	end
-	local limit = if attackShield then COORDINATION.MAX_SHIELD_ATTACKERS else COORDINATION.MAX_PLAYER_ATTACKERS
-	if activeAttackers >= limit then
+	if attackShield then
+		return shieldAttackers < COORDINATION.MAX_SHIELD_ATTACKERS
+			and now - lastShieldAttackStartedAt >= COORDINATION.SHIELD_ATTACK_START_SPACING_SECONDS
+	end
+	if player == nil then
 		return false
 	end
-	if attackShield then
-		return now - lastShieldAttackStartedAt >= COORDINATION.SHIELD_ATTACK_START_SPACING_SECONDS
-	end
-	return player ~= nil
-		and now - (lastPlayerAttackStartedAt[player] or -math.huge)
-			>= COORDINATION.PLAYER_ATTACK_START_SPACING_SECONDS
+	return EnemyCoordinationRules.CanStartPlayerAttack(
+		record.definition.attackMode,
+		meleeAttackers,
+		rangedAttackers,
+		now,
+		lastAnyPlayerAttackStartedAt[player] or -math.huge,
+		lastPlayerAttackStartedAt[player] or -math.huge,
+		lastRangedPlayerAttackStartedAt[player] or -math.huge,
+		COORDINATION.MAX_PLAYER_ATTACKERS,
+		COORDINATION.MAX_RANGED_ATTACKERS,
+		COORDINATION.MAX_TOTAL_PLAYER_ATTACKERS,
+		COORDINATION.ANY_ATTACK_START_SPACING_SECONDS,
+		COORDINATION.PLAYER_ATTACK_START_SPACING_SECONDS,
+		COORDINATION.RANGED_ATTACK_START_SPACING_SECONDS
+	)
 end
 
 local function finishAttack(record: EnemyRecord, revision: number, shouldReposition: boolean)
@@ -1064,6 +1705,8 @@ local function finishAttack(record: EnemyRecord, revision: number, shouldReposit
 	end
 	record.attacking = false
 	record.attackingShield = false
+	record.attackTargetPlayer = nil
+	releaseAttackFacing(record)
 	disconnectAttackMarker(record)
 	setAttackTrail(record, false)
 	if shouldReposition then
@@ -1072,23 +1715,30 @@ local function finishAttack(record: EnemyRecord, revision: number, shouldReposit
 	end
 end
 
-local function beginAttack(record: EnemyRecord, player: Player?, attackShield: boolean): boolean
+local function prepareAttack(record: EnemyRecord, player: Player?, attackShield: boolean): (number?, number?)
 	local now = os.clock()
 	if
-		(attackShield and not record.canTargetShield)
+		(attackShield and not canAttackShield(record))
 		or record.attacking
 		or now < record.nextAttackAt
 		or not hasAttackSlot(record, player, attackShield, now)
 	then
-		return false
+		return nil, nil
 	end
 	if attackShield then
+		releaseMeleeInnerSlot(record)
 		lastShieldAttackStartedAt = now
 	elseif player then
-		lastPlayerAttackStartedAt[player] = now
+		lastAnyPlayerAttackStartedAt[player] = now
+		if record.definition.attackMode == "Projectile" then
+			lastRangedPlayerAttackStartedAt[player] = now
+		else
+			lastPlayerAttackStartedAt[player] = now
+		end
 	end
 	record.attacking = true
 	record.attackingShield = attackShield
+	record.attackTargetPlayer = if attackShield then nil else player
 	local attackInterval = math.max(
 		record.definition.attackCooldownSeconds + record.attackCadenceOffsetSeconds,
 		record.definition.attackWindupSeconds + record.definition.attackRecoverySeconds
@@ -1097,6 +1747,7 @@ local function beginAttack(record: EnemyRecord, player: Player?, attackShield: b
 	record.attackRevision += 1
 	local revision = record.attackRevision
 	cancelPath(record)
+	resetMovementRecovery(record, now)
 	setState(record, "Windup")
 	setAttackTrail(record, false)
 	playOptionalSound(record, PRESENTATION.WINDUP_SOUND_NAME, nil)
@@ -1105,11 +1756,23 @@ local function beginAttack(record: EnemyRecord, player: Player?, attackShield: b
 	local targetPosition = if attackShield
 		then ShieldGenerator.GetShieldCenter()
 		else if player then (getPlayerRoot(player) or record.root).Position else record.root.Position
-	facePosition(record, targetPosition)
-	local swing = record.animations.swing
+	commitAttackFacing(record, targetPosition)
+	return revision, now
+end
+
+local function beginMeleeAttack(record: EnemyRecord, player: Player?, attackShield: boolean): boolean
+	local definition = record.definition
+	if definition.attackMode ~= "Melee" then
+		return false
+	end
+	local revision, startedAt = prepareAttack(record, player, attackShield)
+	if revision == nil or startedAt == nil then
+		return false
+	end
+	local attackTrack = record.animations.attack
 	local strikeResolved = false
-	local earliestStrikeAt = now + record.definition.attackWindupSeconds
-	task.delay(record.definition.attackWindupSeconds, function()
+	local earliestStrikeAt = startedAt + definition.attackWindupSeconds
+	task.delay(definition.attackWindupSeconds, function()
 		if
 			recordsByModel[record.model] == record
 			and not record.dead
@@ -1140,6 +1803,7 @@ local function beginAttack(record: EnemyRecord, player: Player?, attackShield: b
 			end
 		end)
 		playOptionalSound(record, PRESENTATION.SWING_SOUND_NAME, PRESENTATION.SWING_SOUND_FALLBACK_NAME)
+		applyCommittedFacing(record)
 		if attackShield then
 			if canHitShield(record) then
 				ShieldGenerator.DamageShield(record.definition.shieldDamageRawUnits)
@@ -1147,33 +1811,156 @@ local function beginAttack(record: EnemyRecord, player: Player?, attackShield: b
 		elseif player then
 			local targetHumanoid = canHitPlayer(record, player)
 			if targetHumanoid then
+				local healthBefore = targetHumanoid.Health
 				targetHumanoid:TakeDamage(record.definition.attackDamage)
+				if targetHumanoid.Health < healthBefore and player.Parent == Players then
+					Packets.CombatDamageFeedback.sendTo({
+						sourcePosition = record.root.Position,
+						kind = Network.CombatDamageKind.Melee,
+					}, player)
+				end
 			end
 		end
 		if recordsByModel[record.model] ~= record or record.dead or record.attackRevision ~= revision then
 			return
 		end
 		setState(record, "Recovering")
-		task.delay(record.definition.attackRecoverySeconds, function()
+		task.delay(definition.attackRecoverySeconds, function()
 			finishAttack(record, revision, true)
 		end)
 	end
-	if swing then
+	if attackTrack then
 		disconnectAttackMarker(record)
-		record.attackMarkerConnection = swing
-			:GetMarkerReachedSignal(PRESENTATION.ATTACK_ANIMATION_MARKER)
-			:Connect(function()
-				local remainingWindup = earliestStrikeAt - os.clock()
-				if remainingWindup > 0 then
-					task.delay(remainingWindup, resolveStrike)
-				else
-					resolveStrike()
-				end
-			end)
-		swing:Play(0.08)
+		if definition.attackAnimationMarker ~= "" then
+			record.attackMarkerConnection = attackTrack
+				:GetMarkerReachedSignal(definition.attackAnimationMarker)
+				:Connect(function()
+					local remainingWindup = earliestStrikeAt - os.clock()
+					if remainingWindup > 0 then
+						task.delay(remainingWindup, resolveStrike)
+					else
+						resolveStrike()
+					end
+				end)
+		end
+		attackTrack:Play(0.08)
 	end
-	task.delay(record.definition.attackWindupSeconds + PRESENTATION.ATTACK_MARKER_FALLBACK_GRACE_SECONDS, resolveStrike)
+	task.delay(definition.attackWindupSeconds + PRESENTATION.ATTACK_MARKER_FALLBACK_GRACE_SECONDS, resolveStrike)
 	return true
+end
+
+local function beginProjectileAttack(record: EnemyRecord, player: Player?, attackShield: boolean): boolean
+	local definition = record.definition
+	if definition.attackMode ~= "Projectile" or record.muzzle == nil then
+		return false
+	end
+	local revision, startedAt = prepareAttack(record, player, attackShield)
+	if revision == nil or startedAt == nil then
+		return false
+	end
+	local attackTrack = record.animations.attack
+	local shotResolved = false
+	local earliestShotAt = startedAt + definition.attackWindupSeconds
+	local function resolveShot()
+		if shotResolved then
+			return
+		end
+		shotResolved = true
+		disconnectAttackMarker(record)
+		if
+			recordsByModel[record.model] ~= record
+			or record.dead
+			or not record.attacking
+			or record.attackRevision ~= revision
+		then
+			return
+		end
+		if not RunState.IsActive() then
+			finishAttack(record, revision, false)
+			return
+		end
+		local muzzlePosition = getMuzzleWorldPosition(record)
+		if muzzlePosition == nil then
+			finishAttack(record, revision, false)
+			return
+		end
+
+		local targetPosition: Vector3? = nil
+		if attackShield then
+			if canHitShield(record) then
+				targetPosition = ShieldGenerator.GetShieldCenter()
+			end
+		elseif player then
+			local targetRoot = canShootPlayer(record, player, muzzlePosition)
+			if targetRoot then
+				targetPosition = targetRoot.Position
+			end
+		end
+		if targetPosition == nil then
+			finishAttack(record, revision, false)
+			return
+		end
+
+		local desiredDirection = targetPosition - muzzlePosition
+		local direction = if record.attackCommittedDirection
+			then EnemyCombatRules.ClampAimDirection(
+				record.attackCommittedDirection,
+				desiredDirection,
+				definition.finalAimCorrectionDegrees
+			)
+			else if desiredDirection.Magnitude > ZERO_VECTOR_EPSILON then desiredDirection.Unit else nil
+		if direction then
+			faceDirection(record, direction)
+			muzzlePosition = getMuzzleWorldPosition(record) or muzzlePosition
+			setState(record, "Firing")
+			playOptionalSound(record, PRESENTATION.SWING_SOUND_NAME, PRESENTATION.SWING_SOUND_FALLBACK_NAME)
+			EnemyProjectileSystem.Fire({
+				source = record.model,
+				weaponId = definition.projectileWeaponId,
+				origin = muzzlePosition,
+				direction = direction,
+				damage = definition.attackDamage,
+				shieldDamageRawUnits = definition.shieldDamageRawUnits,
+				speedStudsPerSecond = definition.projectileSpeedStudsPerSecond,
+				maxDistanceStuds = definition.projectileMaxDistanceStuds,
+			})
+		end
+		if recordsByModel[record.model] ~= record or record.dead or record.attackRevision ~= revision then
+			return
+		end
+		setState(record, "Recovering")
+		task.delay(definition.attackRecoverySeconds, function()
+			finishAttack(record, revision, false)
+		end)
+	end
+	if attackTrack then
+		disconnectAttackMarker(record)
+		if definition.attackAnimationMarker ~= "" then
+			record.attackMarkerConnection = attackTrack
+				:GetMarkerReachedSignal(definition.attackAnimationMarker)
+				:Connect(function()
+					local remainingWindup = earliestShotAt - os.clock()
+					if remainingWindup > 0 then
+						task.delay(remainingWindup, resolveShot)
+					else
+						resolveShot()
+					end
+				end)
+		end
+		attackTrack:Play(0.08)
+	end
+	local fallbackGrace = if attackTrack and definition.attackAnimationMarker ~= ""
+		then PRESENTATION.ATTACK_MARKER_FALLBACK_GRACE_SECONDS
+		else 0
+	task.delay(definition.attackWindupSeconds + fallbackGrace, resolveShot)
+	return true
+end
+
+local function beginAttack(record: EnemyRecord, player: Player?, attackShield: boolean): boolean
+	if record.definition.attackMode == "Projectile" then
+		return beginProjectileAttack(record, player, attackShield)
+	end
+	return beginMeleeAttack(record, player, attackShield)
 end
 
 local function getRandomWanderPoint(record: EnemyRecord): Vector3
@@ -1200,11 +1987,15 @@ local function updateAliveRecord(record: EnemyRecord)
 		if record.attacking then
 			record.attacking = false
 			record.attackingShield = false
+			record.attackTargetPlayer = nil
 			record.attackRevision += 1
 			disconnectAttackMarker(record)
 			setAttackTrail(record, false)
 		end
-		record.targetPlayer = nil
+		releaseAttackFacing(record)
+		setTargetPlayer(record, nil)
+		record.provokedPlayer = nil
+		record.provokedUntil = -math.huge
 		record.targetingShield = false
 		record.model:SetAttribute("TargetUserId", 0)
 		setState(record, "Idle")
@@ -1232,12 +2023,13 @@ local function updateAliveRecord(record: EnemyRecord)
 	if player then
 		local targetRoot = getPlayerRoot(player)
 		if targetRoot == nil then
-			record.targetPlayer = nil
+			setTargetPlayer(record, nil)
 			return
 		end
 		if
 			isPlayerProtectedByShield(player) and not ShieldGenerator.IsPositionInsideActiveShield(record.root.Position)
 		then
+			releaseMeleeInnerSlot(record)
 			local shieldDistance = getShieldSurfaceDistance(record.root.Position)
 			if repositioning then
 				setState(record, "RepositioningShield")
@@ -1252,21 +2044,47 @@ local function updateAliveRecord(record: EnemyRecord)
 				moveToward(record, getShieldApproachPoint(record), nil)
 			end
 		else
-			local engagementRank = getEngagementRank(record, player, targetRoot, now)
-			local hasInnerSlot = isInnerSlotCandidate(record, player, now)
-				and engagementRank <= COORDINATION.MAX_PLAYER_ATTACKERS
+			local definition = record.definition
 			local targetDistance = (targetRoot.Position - record.root.Position).Magnitude
-			if repositioning then
-				setState(record, "Repositioning")
-				moveToward(record, getPlayerEngagementGoal(record, targetRoot, true), player.Character)
-			elseif hasInnerSlot and targetDistance <= record.definition.attackRange then
-				if not beginAttack(record, player, false) then
-					setState(record, "Pressuring")
-					moveToward(record, getPlayerEngagementGoal(record, targetRoot, false), player.Character)
+			if definition.attackMode == "Projectile" then
+				local muzzlePosition = getMuzzleWorldPosition(record)
+				local hasShot = muzzlePosition ~= nil and canShootPlayer(record, player, muzzlePosition) ~= nil
+				if targetDistance < definition.retreatDistance then
+					setState(record, "Repositioning")
+					moveToward(record, getRangedEngagementGoal(record, targetRoot, true), player.Character)
+				elseif targetDistance > definition.attackRange then
+					setState(record, "Chasing")
+					moveToward(record, getRangedEngagementGoal(record, targetRoot, false), player.Character)
+				elseif hasShot then
+					if not beginAttack(record, player, false) then
+						setState(record, "Pressuring")
+						if
+							math.abs(targetDistance - definition.preferredDistance)
+							> COORDINATION.RANGED_PREFERRED_DISTANCE_TOLERANCE_STUDS
+						then
+							moveToward(record, getRangedEngagementGoal(record, targetRoot, false), player.Character)
+						else
+							moveToward(record, record.root.Position, nil)
+						end
+					end
+				else
+					setState(record, "Repositioning")
+					moveToward(record, getRangedEngagementGoal(record, targetRoot, true), player.Character)
 				end
 			else
-				setState(record, if hasInnerSlot then "Chasing" else "Pressuring")
-				moveToward(record, getPlayerEngagementGoal(record, targetRoot, not hasInnerSlot), player.Character)
+				local hasInnerSlot = hasMeleeInnerSlot(record, player, targetRoot, now)
+				if repositioning then
+					setState(record, "Repositioning")
+					moveToward(record, getPlayerEngagementGoal(record, targetRoot, true), player.Character)
+				elseif hasInnerSlot and targetDistance <= definition.attackRange then
+					if not beginAttack(record, player, false) then
+						setState(record, "Pressuring")
+						moveToward(record, getPlayerEngagementGoal(record, targetRoot, false), player.Character)
+					end
+				else
+					setState(record, if hasInnerSlot then "Chasing" else "Pressuring")
+					moveToward(record, getPlayerEngagementGoal(record, targetRoot, not hasInnerSlot), player.Character)
+				end
 			end
 		end
 		updateLocomotion(record)
@@ -1275,6 +2093,55 @@ local function updateAliveRecord(record: EnemyRecord)
 
 	if record.targetingShield then
 		local shieldActive = ShieldGenerator.IsActive()
+		local insideActiveShield = shieldActive and ShieldGenerator.IsPositionInsideActiveShield(record.root.Position)
+		if
+			EnemyGeneratorFocusRules.CanMoveDirectlyToGenerator(
+				record.generatorFocusCommitted,
+				shieldActive,
+				insideActiveShield
+			)
+		then
+			local generatorPosition = ShieldGenerator.GetShieldCenter()
+			if
+				not record.generatorFocusArrived
+				and EnemyGeneratorFocusRules.IsWithinStopRadius(
+					record.root.Position,
+					generatorPosition,
+					GENERATOR_BREACH_FOCUS.STOP_RADIUS_STUDS + GENERATOR_BREACH_FOCUS.ARRIVAL_TOLERANCE_STUDS
+				)
+			then
+				record.generatorFocusArrived = true
+				record.model:SetAttribute("GeneratorFocusArrived", true)
+			end
+			if
+				EnemyGeneratorFocusRules.IsWithinStopRadius(
+					record.root.Position,
+					generatorPosition,
+					GENERATOR_BREACH_FOCUS.STOP_RADIUS_STUDS
+				)
+			then
+				setState(record, "HoldingGenerator")
+				if record.pathRunning or record.pathComputing then
+					cancelPath(record)
+				else
+					record.humanoid:MoveTo(record.root.Position)
+				end
+				resetMovementRecovery(record, now)
+			else
+				setState(record, "ChasingGenerator")
+				-- A center goal projects onto GeneratorCollision and makes pathfinding request jumps.
+				-- Stop on the configured ground ring instead, which is already the arrival contract.
+				local approachPosition = EnemyGeneratorFocusRules.GetApproachPosition(
+					record.root.Position,
+					generatorPosition,
+					GENERATOR_BREACH_FOCUS.STOP_RADIUS_STUDS
+				)
+				moveToward(record, projectToGround(record, approachPosition), nil)
+			end
+			updateLocomotion(record)
+			return
+		end
+
 		if repositioning and shieldActive then
 			setState(record, "RepositioningShield")
 			moveToward(record, getShieldApproachPoint(record, true), nil)
@@ -1298,6 +2165,7 @@ local function updateAliveRecord(record: EnemyRecord)
 		return
 	end
 
+	resetMovementRecovery(record, os.clock())
 	local spawnPosition = record.spawnCFrame.Position
 	if (record.root.Position - spawnPosition).Magnitude > record.definition.wanderRadius * 1.5 then
 		setState(record, "Returning")
@@ -1332,6 +2200,10 @@ local function cleanupRecord(record: EnemyRecord)
 	record.attackRevision += 1
 	record.attacking = false
 	record.attackingShield = false
+	record.attackTargetPlayer = nil
+	releaseMeleeInnerSlot(record)
+	releaseAttackFacing(record)
+	EnemyProjectileSystem.ClearSource(record.model)
 	disconnectAttackMarker(record)
 	setAttackTrail(record, false)
 	if record.healthConnection then
@@ -1432,6 +2304,10 @@ local function handleDeath(record: EnemyRecord)
 	record.dead = true
 	record.attacking = false
 	record.attackingShield = false
+	record.attackTargetPlayer = nil
+	releaseMeleeInnerSlot(record)
+	releaseAttackFacing(record)
+	EnemyProjectileSystem.ClearSource(record.model)
 	disconnectAttackMarker(record)
 	setAttackTrail(record, false)
 	record.attackRevision += 1
@@ -1524,6 +2400,8 @@ function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: Spa
 	end
 	rig.model:SetAttribute("EnemySourceId", sourceId)
 	rig.model:SetAttribute("CanTargetShield", canTargetShield)
+	rig.model:SetAttribute("GeneratorFocusCommitted", false)
+	rig.model:SetAttribute("GeneratorFocusArrived", false)
 	local runtimeContainer = rig.model.Parent
 	if runtimeContainer then
 		groundRaycastParams.FilterDescendantsInstances = { runtimeContainer }
@@ -1544,10 +2422,13 @@ function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: Spa
 		model = rig.model,
 		humanoid = rig.humanoid,
 		root = rig.root,
+		equippedWeapon = rig.equippedWeapon,
+		muzzle = rig.muzzle,
 		spawnCFrame = spawnCFrame or rig.model:GetPivot(),
 		animations = createAnimationSet(rig.animator, definition),
 		damageFlash = createDamageFlash(rig.model),
 		hitFlashRevision = 0,
+		nextFullReactionAt = -math.huge,
 		knockbackUntil = -math.huge,
 		knockbackRevision = 0,
 		autoRotateBeforeKnockback = rig.humanoid.AutoRotate,
@@ -1558,6 +2439,8 @@ function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: Spa
 		attacking = false,
 		attackingShield = false,
 		attackRevision = 0,
+		attackFacingLocked = false,
+		attackCommittedDirection = nil,
 		attackMarkerConnection = nil,
 		nextAttackAt = spawnedAt + behaviorPhase * COORDINATION.ATTACK_START_JITTER_MAX_SECONDS,
 		attackCadenceOffsetSeconds = attackCadenceOffsetSeconds,
@@ -1567,7 +2450,14 @@ function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: Spa
 		behaviorPhase = behaviorPhase,
 		repositionDirection = if behaviorIndex % 2 == 0 then 1 else -1,
 		targetPlayer = nil,
+		innerSlotPlayer = nil,
+		innerSlotLeaseUntil = -math.huge,
+		attackTargetPlayer = nil,
+		provokedPlayer = nil,
+		provokedUntil = -math.huge,
 		targetingShield = false,
+		generatorFocusCommitted = false,
+		generatorFocusArrived = false,
 		forceShieldTarget = forceShieldTarget,
 		canTargetShield = canTargetShield,
 		sourceId = sourceId,
@@ -1577,6 +2467,9 @@ function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: Spa
 		pathComputing = false,
 		lastPathAt = -math.huge,
 		lastPathGoal = nil,
+		movementSamplePosition = rig.root.Position,
+		movementSampleAt = spawnedAt,
+		stuckRecoveryStage = 0,
 		corpseState = "None",
 		healthConnection = nil,
 		deathConnection = nil,
@@ -1584,6 +2477,9 @@ function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: Spa
 	}
 	recordsByModel[rig.model] = record
 	recordsById[id] = record
+	if EnemyGeneratorFocusRules.ShouldCommit(record.canTargetShield, generatorBreachPhaseActive) then
+		commitGeneratorFocus(record)
+	end
 
 	record.healthConnection = rig.humanoid.HealthChanged:Connect(function(health)
 		if recordsByModel[rig.model] == record then
@@ -1640,7 +2536,25 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 		if health <= 0 then
 			playOptionalSound(record, PRESENTATION.KILL_SOUND_NAME, nil)
 			emitOptionalParticles(record, PRESENTATION.KILL_PARTICLE_NAME, PRESENTATION.KILL_EMIT_COUNT)
+			if sourcePlayer and isLivingRunPlayer(sourcePlayer) then
+				enemyDefeatedSignal:Fire(sourcePlayer, record.model)
+			end
 		else
+			if
+				sourcePlayer
+				and isLivingRunPlayer(sourcePlayer)
+				and not EnemyGeneratorFocusRules.ShouldPrioritizeInitialArrival(
+					record.generatorFocusCommitted,
+					record.generatorFocusArrived
+				)
+			then
+				record.provokedPlayer = sourcePlayer
+				record.provokedUntil = os.clock() + CONFIG.DAMAGE_AGGRO_SECONDS
+				setTargetPlayer(record, sourcePlayer)
+				record.targetingShield = false
+				record.model:SetAttribute("TargetUserId", sourcePlayer.UserId)
+				invalidatePath(record)
+			end
 			playOptionalSound(record, PRESENTATION.HIT_SOUND_NAME, nil)
 			emitOptionalParticles(record, PRESENTATION.HIT_PARTICLE_NAME, PRESENTATION.HIT_EMIT_COUNT)
 			if sourcePlayer and (options == nil or options.applyKnockback ~= false) then
@@ -1655,12 +2569,35 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 	}
 end
 
+function EnemySystem.OnEnemyDefeated(callback: (Player, Model) -> ()): RBXScriptConnection
+	return enemyDefeatedSignal.Event:Connect(callback)
+end
+
 function EnemySystem.Init()
 	if initialized then
 		return
 	end
 	initialized = true
 	validateConfig()
+	generatorBreachPhaseActive = false
+	lastObservedShieldActive = ShieldGenerator.IsActive()
+	ShieldGenerator.OnPowerChanged(function(isActive, hasEverActivated)
+		local wasBreachPhaseActive = generatorBreachPhaseActive
+		generatorBreachPhaseActive = EnemyGeneratorFocusRules.ResolveBreachPhase(
+			generatorBreachPhaseActive,
+			lastObservedShieldActive,
+			isActive,
+			hasEverActivated
+		)
+		lastObservedShieldActive = isActive
+		if generatorBreachPhaseActive and not wasBreachPhaseActive then
+			for _, record in recordsByModel do
+				if EnemyGeneratorFocusRules.ShouldCommit(record.canTargetShield, true) then
+					commitGeneratorFocus(record)
+				end
+			end
+		end
+	end)
 	EnemyFactory.InitCollisionGroups()
 	getStoredCorpseFolder()
 	if not SackSystem.RegisterRestorer("EnemyCorpse", restoreStoredCorpse) then
@@ -1668,11 +2605,28 @@ function EnemySystem.Init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastPlayerAttackStartedAt[player] = nil
+		lastRangedPlayerAttackStartedAt[player] = nil
+		lastAnyPlayerAttackStartedAt[player] = nil
+		for _, record in recordsByModel do
+			if record.provokedPlayer == player then
+				record.provokedPlayer = nil
+				record.provokedUntil = -math.huge
+			end
+			if record.targetPlayer == player then
+				setTargetPlayer(record, nil)
+				record.model:SetAttribute("TargetUserId", 0)
+				invalidatePath(record)
+			end
+		end
 	end)
 
 	RunState.OnStateChanged(function(state)
 		if state == "Won" or state == "Lost" then
+			generatorBreachPhaseActive = false
+			lastObservedShieldActive = ShieldGenerator.IsActive()
 			table.clear(lastPlayerAttackStartedAt)
+			table.clear(lastRangedPlayerAttackStartedAt)
+			table.clear(lastAnyPlayerAttackStartedAt)
 			lastShieldAttackStartedAt = -math.huge
 			local models: { Model } = {}
 			for model in recordsByModel do

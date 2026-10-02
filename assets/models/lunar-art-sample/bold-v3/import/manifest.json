@@ -1,0 +1,564 @@
+{
+  "revision": "bold-v3",
+  "units": "1 Blender unit = 1 Roblox stud",
+  "basis": "Blender (x,y,z) -> Roblox (x,z,-y); GLB stores glTF Y-up",
+  "normalization": "Subtract station_translation_roblox from each imported prototype parent to return its source-local origin; child mesh offsets are retained.",
+  "prototypes": {
+    "fractured_slab": {
+      "source_visual_glb": "assets/models/lunar-geology/bold-v3/exports/fractured_slab.glb",
+      "source_collider_glb": null,
+      "station_translation_blender": [
+        0.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        0.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        -4.766,
+        -1.9148,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        4.3083,
+        2.4308,
+        3.06
+      ],
+      "visual_triangles": 244,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "COLLIDER_fractured_slab_01_COLLIDER_FracturedSlab",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.1934
+          ]
+        },
+        {
+          "name": "fractured_slab__VISUAL_02__FracturedSlab",
+          "role": "visual",
+          "triangles": 244,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "broad_boulder": {
+      "source_visual_glb": "assets/models/lunar-geology/bold-v3/exports/broad_boulder.glb",
+      "source_collider_glb": null,
+      "station_translation_blender": [
+        22.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        22.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        17.7819,
+        -3.3996,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        26.3884,
+        3.4116,
+        3.8328
+      ],
+      "visual_triangles": 332,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "broad_boulder__VISUAL_01__BroadBoulder",
+          "role": "visual",
+          "triangles": 332,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "COLLIDER_broad_boulder_02_COLLIDER_BroadBoulder",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.4948
+          ]
+        }
+      ]
+    },
+    "low_rim_shelf": {
+      "source_visual_glb": "assets/models/lunar-geology/bold-v3/exports/low_rim_shelf.glb",
+      "source_collider_glb": null,
+      "station_translation_blender": [
+        44.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        44.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        36.5,
+        -3.1149,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        51.5,
+        3.2341,
+        2.7256
+      ],
+      "visual_triangles": 332,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "COLLIDER_low_rim_shelf_01_COLLIDER_LowRimShelf",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.063
+          ]
+        },
+        {
+          "name": "low_rim_shelf__VISUAL_02__LowRimShelf",
+          "role": "visual",
+          "triangles": 332,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "rubble_cluster": {
+      "source_visual_glb": "assets/models/lunar-geology/bold-v3/exports/rubble_cluster.glb",
+      "source_collider_glb": null,
+      "station_translation_blender": [
+        66.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        66.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        64.0182,
+        -1.186,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        68.2385,
+        1.4847,
+        1.2409
+      ],
+      "visual_triangles": 312,
+      "collider_triangles": 0,
+      "children": [
+        {
+          "name": "rubble_cluster__VISUAL_01__RubbleCluster",
+          "role": "visual",
+          "triangles": 312,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "Coal": {
+      "source_visual_glb": "assets/models/lunar-ores/bold-v3/Ore_Coal_BoldV3_Large.glb",
+      "source_collider_glb": "assets/models/lunar-ores/bold-v3/COLLIDER_Coal_Large.glb",
+      "station_translation_blender": [
+        88.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        88.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        85.05,
+        -2.3,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        90.95,
+        2.3,
+        3.93
+      ],
+      "visual_triangles": 1410,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "Coal__VISUAL_01__HOST_BoldAngularBedrock",
+          "role": "visual",
+          "triangles": 1070,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "Coal__VISUAL_02__MINERAL_Coal_ExposedFace",
+          "role": "visual",
+          "triangles": 340,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "COLLIDER_Coal_03_COLLIDER_Coal_Large",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.95
+          ]
+        }
+      ]
+    },
+    "Iron": {
+      "source_visual_glb": "assets/models/lunar-ores/bold-v3/Ore_Iron_BoldV3_Large.glb",
+      "source_collider_glb": "assets/models/lunar-ores/bold-v3/COLLIDER_Iron_Large.glb",
+      "station_translation_blender": [
+        110.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        110.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        107.05,
+        -2.3,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        112.95,
+        2.3,
+        3.9
+      ],
+      "visual_triangles": 1400,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "Iron__VISUAL_01__HOST_BoldAngularBedrock",
+          "role": "visual",
+          "triangles": 1060,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "Iron__VISUAL_02__MINERAL_Iron_ExposedFace",
+          "role": "visual",
+          "triangles": 340,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "COLLIDER_Iron_03_COLLIDER_Iron_Large",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.95
+          ]
+        }
+      ]
+    },
+    "Lunacite": {
+      "source_visual_glb": "assets/models/lunar-ores/bold-v3/Ore_Lunacite_BoldV3_Large.glb",
+      "source_collider_glb": "assets/models/lunar-ores/bold-v3/COLLIDER_Lunacite_Large.glb",
+      "station_translation_blender": [
+        132.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        132.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        129.05,
+        -2.3,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        134.95,
+        2.3,
+        3.92
+      ],
+      "visual_triangles": 1350,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "Lunacite__VISUAL_01__HOST_BoldAngularBedrock",
+          "role": "visual",
+          "triangles": 1020,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "Lunacite__VISUAL_02__MINERAL_Lunacite_ExposedFace",
+          "role": "visual",
+          "triangles": 330,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "COLLIDER_Lunacite_03_COLLIDER_Lunacite_Large",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.95
+          ]
+        }
+      ]
+    }
+  },
+  "swatches": {
+    "PreviewRegolith": {
+      "family": "regolith",
+      "translation_blender": [
+        0.0,
+        18.0,
+        1.0
+      ],
+      "maps": [
+        "regolith_color.png",
+        "regolith_normal.png",
+        "regolith_roughness.png"
+      ]
+    },
+    "PreviewBedrock": {
+      "family": "bedrock",
+      "translation_blender": [
+        4.0,
+        18.0,
+        1.0
+      ],
+      "maps": [
+        "bedrock_color.png",
+        "bedrock_normal.png",
+        "bedrock_roughness.png"
+      ]
+    },
+    "PreviewBasalt": {
+      "family": "basalt",
+      "translation_blender": [
+        8.0,
+        18.0,
+        1.0
+      ],
+      "maps": [
+        "basalt_color.png",
+        "basalt_normal.png",
+        "basalt_roughness.png"
+      ]
+    }
+  },
+  "material_contract": {
+    "revision": "bold-v3",
+    "selectedReference": "assets/concepts/v3-directions-2026-09-26/B-bold-angular-rock.png",
+    "units": "one Blender unit equals one Roblox stud",
+    "studsPerTile": 12.0,
+    "sourcePixelsPerStud": 85.33333333333333,
+    "surfaceAppearanceColor": [
+      255,
+      255,
+      255
+    ],
+    "meshPartColor": [
+      255,
+      255,
+      255
+    ],
+    "terrainMaterialColor": [
+      255,
+      255,
+      255
+    ],
+    "normalStrength": 1.0,
+    "metallicFactor": 0,
+    "mapping": "Dominant-face planar mesh UVs use authored position/12; Terrain MaterialVariants use StudsPerTile=12.",
+    "scalePolicy": "The 12-stud density is defined at model scale 1. Bake scaling and regenerate UVs before final exports for other sizes.",
+    "colorSpace": {
+      "color": "sRGB",
+      "normal": "Non-Color OpenGL tangent-space",
+      "roughness": "Non-Color"
+    },
+    "families": {
+      "regolith": {
+        "baseRGB": [
+          105,
+          107,
+          110
+        ],
+        "robloxPreviewBaseMaterial": "Sand",
+        "roughnessMean": 0.9334066040621165,
+        "maps": {
+          "color": {
+            "file": "regolith_color.png",
+            "sha256": "1e004b011dd78229387017328bd85383b774c7172eaf3adf13c0e3156d00b6cc",
+            "dimensions": [
+              1024,
+              1024
+            ],
+            "edgeMeanDelta": 1.2763671875,
+            "interiorMeanDelta": 1.30067624327957
+          },
+          "normal": {
+            "file": "regolith_normal.png",
+            "sha256": "6eedb55dd45e341d563fb207ab8bc210d5783514167725067341bbe5537e574a",
+            "dimensions": [
+              1024,
+              1024
+            ],
+            "edgeMeanDelta": 2.25146484375,
+            "interiorMeanDelta": 2.178479445411779
+          },
+          "roughness": {
+            "file": "regolith_roughness.png",
+            "sha256": "e5a9739c7504e1698f4053f8c7d51436de1ddbbaf6ed11451252112a8959ee9b",
+            "dimensions": [
+              1024,
+              1024
+            ],
+            "edgeMeanDelta": 0.39013671875,
+            "interiorMeanDelta": 0.6023476638868523
+          }
+        }
+      },
+      "bedrock": {
+        "baseRGB": [
+          122,
+          125,
+          130
+        ],
+        "robloxPreviewBaseMaterial": "Sandstone",
+        "roughnessMean": 0.8312660430238427,
+        "maps": {
+          "color": {
+            "file": "bedrock_color.png",
+            "sha256": "204984f00eeab14a46fabc037db72f57636a3a2b88ec71408c4fc8ba4f4d2514",
+            "dimensions": [
+              1024,
+              1024
+            ],
+            "edgeMeanDelta": 1.498046875,
+            "interiorMeanDelta": 1.5539222237495927
+          },
+          "normal": {
+            "file": "bedrock_normal.png",
+            "sha256": "6979bc13590078e45513723fb0e8b3400d98466b463c1bc218ca014a843377eb",
+            "dimensions": [
+              1024,
+              1024
+            ],
+            "edgeMeanDelta": 5.941243489583333,
+            "interiorMeanDelta": 5.797898815524194
+          },
+          "roughness": {
+            "file": "bedrock_roughness.png",
+            "sha256": "8cbc44b8fa5dd741d180b0a58f4934ef17ee2fd668b17f5b2398a3bc03617b67",
+            "dimensions": [
+              1024,
+              1024
+            ],
+            "edgeMeanDelta": 0.41015625,
+            "interiorMeanDelta": 0.6009391419232649
+          }
+        }
+      },
+      "basalt": {
+        "baseRGB": [
+          80,
+          84,
+          89
+        ],
+        "robloxPreviewBaseMaterial": "Asphalt",
+        "roughnessMean": 0.8634224725431058,
+        "maps": {
+          "color": {
+            "file": "basalt_color.png",
+            "sha256": "2e4e7fbc2b236109f2fb406f883b2c6449509e7ef99ad30970c71826a243b748",
+            "dimensions": [
+              1024,
+              1024
+            ],
+            "edgeMeanDelta": 1.0035807291666667,
+            "interiorMeanDelta": 1.042801057449495
+          },
+          "normal": {
+            "file": "basalt_normal.png",
+            "sha256": "5b5f82548c7593de2571ff51a86d830280b75f0873927e787e696f36b0d75ab9",
+            "dimensions": [
+              1024,
+              1024
+            ],
+            "edgeMeanDelta": 5.810872395833333,
+            "interiorMeanDelta": 5.8049162873696645
+          },
+          "roughness": {
+            "file": "basalt_roughness.png",
+            "sha256": "266be123fe4d245615b5923362ed54f8c467838284be5f08325060dc695e2b1c",
+            "dimensions": [
+              1024,
+              1024
+            ],
+            "edgeMeanDelta": 0.3701171875,
+            "interiorMeanDelta": 0.6035509454423265
+          }
+        }
+      }
+    },
+    "studioVerified": false
+  },
+  "bundle_glb": "MoonTerrainArtSample_BoldV3.glb",
+  "source_blend": "MoonTerrainArtSample_BoldV3.blend"
+}

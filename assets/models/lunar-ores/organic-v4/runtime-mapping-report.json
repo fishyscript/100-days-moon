@@ -1,0 +1,1108 @@
+{
+  "status": "PASS",
+  "baselineProjectSha256": "f1be766b56ef01b944924ff5e901131f7f73ea1243fd52e6ad7582e774e0adbf",
+  "currentProjectSha256": "1c236acadee5dcb7381939cb4cfd761959a7d2566fdabc7ef1515d9e514953d1",
+  "projectStructureExactExceptApprovedChanges": true,
+  "oreReplacementCount": 9,
+  "decorAdditionCount": 2,
+  "oreReplacements": [
+    {
+      "name": "Coal_Node_Large",
+      "path": "assets/models/lunar-ores/organic-v4/native-runtime/Coal_Node_Large.rbxm",
+      "rbxmSha256": "cb11ed3cc1a5d1e6b04011b515abceca12cdfc655b590a34dfd825864f9dc4ec",
+      "colliderXYZ": [
+        6.328454,
+        6.841708,
+        4.089165
+      ],
+      "nativeMeshAndMapIdCount": 12,
+      "verifiedInstances": 8,
+      "verifiedProperties": 97,
+      "visuals": {
+        "HostRock": {
+          "meshId": "rbxassetid://82948063101045",
+          "size": [
+            5.441549301147461,
+            5.0615739822387695,
+            3.418365716934204
+          ],
+          "initialSize": [
+            5.4415493,
+            5.061574,
+            3.4183657
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralNear": {
+          "meshId": "rbxassetid://137705748691460",
+          "size": [
+            3.6587672233581543,
+            4.015941619873047,
+            0.9971163272857666
+          ],
+          "initialSize": [
+            3.6587672,
+            4.0159416,
+            0.9971163
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://105193348542959",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralFar": {
+          "meshId": "rbxassetid://137705748691460",
+          "size": [
+            3.6587672233581543,
+            4.015941619873047,
+            0.9971163272857666
+          ],
+          "initialSize": [
+            3.6587672,
+            4.0159416,
+            0.9971163
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        }
+      },
+      "before": "assets/models/lunar-ores/organic-v4/native-prototype/Coal_Node_Large.rbxmx"
+    },
+    {
+      "name": "Coal_Node_Medium",
+      "path": "assets/models/lunar-ores/organic-v4/native-runtime/Coal_Node_Medium.rbxm",
+      "rbxmSha256": "ba5ee75361ed1e6168143cce61ee33ed0ae8b56640730215080ad45e8d9018dd",
+      "colliderXYZ": [
+        5.103756,
+        5.860074,
+        3.223516
+      ],
+      "nativeMeshAndMapIdCount": 12,
+      "verifiedInstances": 8,
+      "verifiedProperties": 97,
+      "visuals": {
+        "HostRock": {
+          "meshId": "rbxassetid://115917065519911",
+          "size": [
+            4.388487339019775,
+            4.568129062652588,
+            2.694721221923828
+          ],
+          "initialSize": [
+            4.3884873,
+            4.568129,
+            2.6947212
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralNear": {
+          "meshId": "rbxassetid://106952709200019",
+          "size": [
+            2.9490296840667725,
+            3.5920848846435547,
+            0.8121843338012695
+          ],
+          "initialSize": [
+            2.9490297,
+            3.592085,
+            0.81218433
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://105193348542959",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralFar": {
+          "meshId": "rbxassetid://106952709200019",
+          "size": [
+            2.9490296840667725,
+            3.5920848846435547,
+            0.8121843338012695
+          ],
+          "initialSize": [
+            2.9490297,
+            3.592085,
+            0.81218433
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        }
+      },
+      "before": "assets/models/lunar-ores/organic-v4/native-prototype/Coal_Node_Medium.rbxmx"
+    },
+    {
+      "name": "Coal_Node_Small",
+      "path": "assets/models/lunar-ores/organic-v4/native-runtime/Coal_Node_Small.rbxm",
+      "rbxmSha256": "abfe7506e1273a8e97faa3d28eeb86d4990854bb3e5c3b35e23700b56850fb7d",
+      "colliderXYZ": [
+        5.692877,
+        2.763181,
+        3.911587
+      ],
+      "nativeMeshAndMapIdCount": 12,
+      "verifiedInstances": 8,
+      "verifiedProperties": 97,
+      "visuals": {
+        "HostRock": {
+          "meshId": "rbxassetid://82700286762426",
+          "size": [
+            4.895045757293701,
+            2.1457481384277344,
+            3.269916534423828
+          ],
+          "initialSize": [
+            4.8950458,
+            2.1457481,
+            3.2699165
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralNear": {
+          "meshId": "rbxassetid://88921398350467",
+          "size": [
+            3.299839496612549,
+            1.5665597915649414,
+            0.9423599243164062
+          ],
+          "initialSize": [
+            3.2998395,
+            1.5665598,
+            0.9423599
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://105193348542959",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralFar": {
+          "meshId": "rbxassetid://88921398350467",
+          "size": [
+            3.299839496612549,
+            1.5665597915649414,
+            0.9423599243164062
+          ],
+          "initialSize": [
+            3.2998395,
+            1.5665598,
+            0.9423599
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        }
+      },
+      "before": "assets/models/lunar-ores/organic-v4/native-prototype/Coal_Node_Small.rbxmx"
+    },
+    {
+      "name": "Iron_Node_Large",
+      "path": "assets/models/lunar-ores/organic-v4/native-runtime/Iron_Node_Large.rbxm",
+      "rbxmSha256": "b67f6fe9c85c0d005fe47aa208c488bb07dc44fd0a0db2b4dcf5f155b42c8530",
+      "colliderXYZ": [
+        6.328454,
+        6.841705,
+        4.089165
+      ],
+      "nativeMeshAndMapIdCount": 12,
+      "verifiedInstances": 8,
+      "verifiedProperties": 97,
+      "visuals": {
+        "HostRock": {
+          "meshId": "rbxassetid://80845012657751",
+          "size": [
+            5.260961532592773,
+            5.44770622253418,
+            3.2465596199035645
+          ],
+          "initialSize": [
+            5.2609615,
+            5.447706,
+            3.2465596
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralNear": {
+          "meshId": "rbxassetid://86833404850674",
+          "size": [
+            4.090583801269531,
+            4.1837944984436035,
+            0.8057258725166321
+          ],
+          "initialSize": [
+            4.090584,
+            4.1837945,
+            0.8057259
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://108584929819208",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralFar": {
+          "meshId": "rbxassetid://86833404850674",
+          "size": [
+            4.090583801269531,
+            4.1837944984436035,
+            0.8057258725166321
+          ],
+          "initialSize": [
+            4.090584,
+            4.1837945,
+            0.8057259
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        }
+      },
+      "before": "assets/models/lunar-ores/organic-v4/native-prototype/Iron_Node_Large.rbxmx"
+    },
+    {
+      "name": "Iron_Node_Medium",
+      "path": "assets/models/lunar-ores/organic-v4/native-runtime/Iron_Node_Medium.rbxm",
+      "rbxmSha256": "30193ab6f3c5109f7b09e17b07c21d9d4c52d6b3db585e6e7031b038dad66baf",
+      "colliderXYZ": [
+        5.103756,
+        5.860068,
+        3.223516
+      ],
+      "nativeMeshAndMapIdCount": 12,
+      "verifiedInstances": 8,
+      "verifiedProperties": 97,
+      "visuals": {
+        "HostRock": {
+          "meshId": "rbxassetid://79009915389977",
+          "size": [
+            4.242847442626953,
+            4.727773666381836,
+            2.5541820526123047
+          ],
+          "initialSize": [
+            4.2428474,
+            4.7277737,
+            2.554182
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralNear": {
+          "meshId": "rbxassetid://105626346909351",
+          "size": [
+            3.294778823852539,
+            3.5861213207244873,
+            0.6912212371826172
+          ],
+          "initialSize": [
+            3.2947788,
+            3.5861213,
+            0.69122124
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://108584929819208",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralFar": {
+          "meshId": "rbxassetid://105626346909351",
+          "size": [
+            3.294778823852539,
+            3.5861213207244873,
+            0.6912212371826172
+          ],
+          "initialSize": [
+            3.2947788,
+            3.5861213,
+            0.69122124
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        }
+      },
+      "before": "assets/models/lunar-ores/organic-v4/native-prototype/Iron_Node_Medium.rbxmx"
+    },
+    {
+      "name": "Iron_Node_Small",
+      "path": "assets/models/lunar-ores/organic-v4/native-runtime/Iron_Node_Small.rbxm",
+      "rbxmSha256": "b939580415bde2c9c72539fc3958e8086215d6688382f692ad4114ba234cb0c3",
+      "colliderXYZ": [
+        5.692877,
+        2.763181,
+        3.911587
+      ],
+      "nativeMeshAndMapIdCount": 12,
+      "verifiedInstances": 8,
+      "verifiedProperties": 97,
+      "visuals": {
+        "HostRock": {
+          "meshId": "rbxassetid://96660047015639",
+          "size": [
+            4.732593536376953,
+            2.279071807861328,
+            3.1147537231445312
+          ],
+          "initialSize": [
+            4.7325935,
+            2.2790718,
+            3.1147537
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralNear": {
+          "meshId": "rbxassetid://136788983368755",
+          "size": [
+            3.6916112899780273,
+            1.630908489227295,
+            0.6964454650878906
+          ],
+          "initialSize": [
+            3.6916113,
+            1.6309085,
+            0.69644547
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://108584929819208",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralFar": {
+          "meshId": "rbxassetid://136788983368755",
+          "size": [
+            3.6916112899780273,
+            1.630908489227295,
+            0.6964454650878906
+          ],
+          "initialSize": [
+            3.6916113,
+            1.6309085,
+            0.69644547
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        }
+      },
+      "before": "assets/models/lunar-ores/organic-v4/native-prototype/Iron_Node_Small.rbxmx"
+    },
+    {
+      "name": "Lunacite_Node_Large",
+      "path": "assets/models/lunar-ores/organic-v4/native-runtime/Lunacite_Node_Large.rbxm",
+      "rbxmSha256": "7c040abec57037fff45c0378ecbd06e54d68ab551e26c95a643fe0bcacae3fc5",
+      "colliderXYZ": [
+        8.416661,
+        5.951466,
+        7.170098
+      ],
+      "nativeMeshAndMapIdCount": 12,
+      "verifiedInstances": 8,
+      "verifiedProperties": 97,
+      "visuals": {
+        "HostRock": {
+          "meshId": "rbxassetid://86255451000164",
+          "size": [
+            7.4066619873046875,
+            5.041963577270508,
+            5.879984378814697
+          ],
+          "initialSize": [
+            7.406662,
+            5.0419636,
+            5.8799844
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralNear": {
+          "meshId": "rbxassetid://104831664928046",
+          "size": [
+            4.850400924682617,
+            3.9602017402648926,
+            1.495019793510437
+          ],
+          "initialSize": [
+            4.850401,
+            3.9602017,
+            1.4950198
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://80745519085005",
+            "NormalMap": "rbxassetid://116920237249572",
+            "RoughnessMap": "rbxassetid://81226144750892",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 0,
+            "MetalnessMap": "",
+            "Attributes": {
+              "OreGlowReady": {
+                "Bool": true
+              }
+            },
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "rbxassetid://81226144750892",
+            "Archivable": true,
+            "AlphaMode": "Overlay"
+          }
+        },
+        "MineralFar": {
+          "meshId": "rbxassetid://104831664928046",
+          "size": [
+            4.850400924682617,
+            3.9602017402648926,
+            1.495019793510437
+          ],
+          "initialSize": [
+            4.850401,
+            3.9602017,
+            1.4950198
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        }
+      },
+      "before": "assets/models/lunar-ores/organic-v4/native-prototype/Lunacite_Node_Large.rbxmx"
+    },
+    {
+      "name": "Lunacite_Node_Medium",
+      "path": "assets/models/lunar-ores/organic-v4/native-runtime/Lunacite_Node_Medium.rbxm",
+      "rbxmSha256": "f65732c8d45e34bc53bb5fca14b8038ff99d5da765ec7440b9af85c8f633b241",
+      "colliderXYZ": [
+        6.624548,
+        4.711577,
+        5.689179
+      ],
+      "nativeMeshAndMapIdCount": 12,
+      "verifiedInstances": 8,
+      "verifiedProperties": 97,
+      "visuals": {
+        "HostRock": {
+          "meshId": "rbxassetid://90456521893930",
+          "size": [
+            5.829601287841797,
+            4.027337074279785,
+            4.665526866912842
+          ],
+          "initialSize": [
+            5.8296013,
+            4.027337,
+            4.665527
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralNear": {
+          "meshId": "rbxassetid://83726174568133",
+          "size": [
+            3.8256969451904297,
+            3.105935573577881,
+            1.22589111328125
+          ],
+          "initialSize": [
+            3.825697,
+            3.1059356,
+            1.2258911
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://80745519085005",
+            "NormalMap": "rbxassetid://116920237249572",
+            "RoughnessMap": "rbxassetid://81226144750892",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 0,
+            "MetalnessMap": "",
+            "Attributes": {
+              "OreGlowReady": {
+                "Bool": true
+              }
+            },
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "rbxassetid://81226144750892",
+            "Archivable": true,
+            "AlphaMode": "Overlay"
+          }
+        },
+        "MineralFar": {
+          "meshId": "rbxassetid://83726174568133",
+          "size": [
+            3.8256969451904297,
+            3.105935573577881,
+            1.22589111328125
+          ],
+          "initialSize": [
+            3.825697,
+            3.1059356,
+            1.2258911
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        }
+      },
+      "before": "assets/models/lunar-ores/organic-v4/native-prototype/Lunacite_Node_Medium.rbxmx"
+    },
+    {
+      "name": "Lunacite_Node_Small",
+      "path": "assets/models/lunar-ores/organic-v4/native-runtime/Lunacite_Node_Small.rbxm",
+      "rbxmSha256": "da794ca8b80b36967fb1b1981e241b9e457b37d3e20f573e202f5be015c9ec8c",
+      "colliderXYZ": [
+        4.909719,
+        3.471688,
+        4.239607
+      ],
+      "nativeMeshAndMapIdCount": 12,
+      "verifiedInstances": 8,
+      "verifiedProperties": 97,
+      "visuals": {
+        "HostRock": {
+          "meshId": "rbxassetid://124823815007133",
+          "size": [
+            4.320552825927734,
+            2.936135768890381,
+            3.476776123046875
+          ],
+          "initialSize": [
+            4.320553,
+            2.9361358,
+            3.4767761
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        },
+        "MineralNear": {
+          "meshId": "rbxassetid://87193864927544",
+          "size": [
+            2.8455982208251953,
+            2.188518762588501,
+            0.9292831420898438
+          ],
+          "initialSize": [
+            2.8455982,
+            2.1885188,
+            0.92928314
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://80745519085005",
+            "NormalMap": "rbxassetid://116920237249572",
+            "RoughnessMap": "rbxassetid://81226144750892",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 0,
+            "MetalnessMap": "",
+            "Attributes": {
+              "OreGlowReady": {
+                "Bool": true
+              }
+            },
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "rbxassetid://81226144750892",
+            "Archivable": true,
+            "AlphaMode": "Overlay"
+          }
+        },
+        "MineralFar": {
+          "meshId": "rbxassetid://87193864927544",
+          "size": [
+            2.8455982208251953,
+            2.188518762588501,
+            0.9292831420898438
+          ],
+          "initialSize": [
+            2.8455982,
+            2.1885188,
+            0.92928314
+          ],
+          "surfaceAppearance": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          }
+        }
+      },
+      "before": "assets/models/lunar-ores/organic-v4/native-prototype/Lunacite_Node_Small.rbxmx"
+    }
+  ],
+  "decorAdditions": [
+    {
+      "name": "Formation_Medium_OrganicBoulder_Broad",
+      "path": "assets/models/lunar-rework/organic-boulders/native/Formation_Medium_OrganicBoulder_Broad.rbxm",
+      "rbxmSha256": "e9cde27ccfc1467ce8d3128a57a54008916584278ff3bfd42e1ea6f490007424",
+      "size": [
+        22.219986,
+        15.125891,
+        17.639954
+      ],
+      "initialSize": [
+        7.406662,
+        5.0419636,
+        5.8799844
+      ],
+      "material": "Slate",
+      "materialVariant": "LunarV3_Bedrock",
+      "modelScale": 3,
+      "groundPivotXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Formation_Medium_OrganicBoulder_Compact",
+      "path": "assets/models/lunar-rework/organic-boulders/native/Formation_Medium_OrganicBoulder_Compact.rbxm",
+      "rbxmSha256": "b4751399825304df19ebfb3d5814398938571cdf4936ddc0482075ede0be840b",
+      "size": [
+        16.324648,
+        15.184722,
+        10.255097
+      ],
+      "initialSize": [
+        5.4415493,
+        5.061574,
+        3.4183657
+      ],
+      "material": "Slate",
+      "materialVariant": "LunarV3_Bedrock",
+      "modelScale": 3,
+      "groundPivotXYZ": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

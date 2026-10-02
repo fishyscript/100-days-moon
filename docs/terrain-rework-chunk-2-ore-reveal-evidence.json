@@ -1,0 +1,344 @@
+{
+  "placeId": 114300851838412,
+  "date": "2026-09-26",
+  "scope": "Studio-only tagged preview samples",
+  "captureIds": [
+    "OreRevealFinalIronHigh",
+    "OreRevealFinalCoalHigh",
+    "OreRevealFinalLunaciteHigh",
+    "OreRevealFinalLunaciteLow",
+    "OreRevealFinalLunaciteMobileLow"
+  ],
+  "results": {
+    "ore_build_final": [
+      {
+        "pathPoints": {
+          "1": {
+            "y": 54.035308837890625,
+            "x": -76,
+            "leftY": 54.08330154418945,
+            "z": 0,
+            "rightY": 53.99966049194336
+          },
+          "2": {
+            "y": 54.90185546875,
+            "x": -68,
+            "leftY": 55.21875,
+            "z": 0,
+            "rightY": 55.30810546875
+          },
+          "3": {
+            "y": 55.661128997802734,
+            "x": -60,
+            "leftY": 56.313880920410156,
+            "z": 0,
+            "rightY": 55.21172332763672
+          },
+          "4": {
+            "y": 55.630367279052734,
+            "x": -52,
+            "leftY": 56.332027435302734,
+            "z": 0,
+            "rightY": 54.657814025878906
+          },
+          "5": {
+            "y": 55.99267578125,
+            "x": -44,
+            "leftY": 56.91455078125,
+            "z": 0,
+            "rightY": 54.84861755371094
+          },
+          "6": {
+            "y": 57.395774841308594,
+            "x": -36,
+            "leftY": 57.96437454223633,
+            "z": 0,
+            "rightY": 56.20855712890625
+          },
+          "7": {
+            "y": 59.26188278198242,
+            "x": -28,
+            "leftY": 59.93205642700195,
+            "z": 0,
+            "rightY": 58.78723907470703
+          },
+          "8": {
+            "y": 60.3828125,
+            "x": -20,
+            "leftY": 60.4716796875,
+            "z": 0,
+            "rightY": 60.60950469970703
+          },
+          "9": {
+            "y": 61.26318359375,
+            "x": -12,
+            "leftY": 61.15478515625,
+            "z": 0,
+            "rightY": 61.43644714355469
+          },
+          "10": {
+            "y": 61.96710968017578,
+            "x": -4,
+            "leftY": 61.923126220703125,
+            "z": 0,
+            "rightY": 61.92936325073242
+          },
+          "11": {
+            "y": 63.0986328125,
+            "x": 4,
+            "leftY": 63.099609375,
+            "z": 0,
+            "rightY": 63.03857421875
+          },
+          "12": {
+            "y": 63.9970703125,
+            "x": 12,
+            "leftY": 64.0830078125,
+            "z": 0,
+            "rightY": 63.9111328125
+          },
+          "13": {
+            "y": 64.94580078125,
+            "x": 20,
+            "leftY": 65.001953125,
+            "z": 0,
+            "rightY": 64.9736328125
+          },
+          "14": {
+            "y": 65.77955627441406,
+            "x": 28,
+            "leftY": 65.7882080078125,
+            "z": 0,
+            "rightY": 65.80445861816406
+          },
+          "15": {
+            "y": 66.734375,
+            "x": 36,
+            "leftY": 66.74560546875,
+            "z": 0,
+            "rightY": 66.71630859375
+          },
+          "16": {
+            "y": 67.62109375,
+            "x": 44,
+            "leftY": 67.623046875,
+            "z": 0,
+            "rightY": 67.61669921875
+          },
+          "17": {
+            "y": 68.53955078125,
+            "x": 52,
+            "leftY": 68.435546875,
+            "z": 0,
+            "rightY": 68.53271484375
+          },
+          "18": {
+            "y": 69.4365234375,
+            "x": 60,
+            "leftY": 69.34521484375,
+            "z": 0,
+            "rightY": 69.3974609375
+          },
+          "19": {
+            "y": 70.35243225097656,
+            "x": 68,
+            "leftY": 70.22003173828125,
+            "z": 0,
+            "rightY": 70.42133331298828
+          },
+          "20": {
+            "y": 71.3037109375,
+            "x": 76,
+            "leftY": 71.310546875,
+            "z": 0,
+            "rightY": 71.443359375
+          },
+          "21": {
+            "y": 72.1572265625,
+            "x": 84,
+            "leftY": 72.41552734375,
+            "z": 0,
+            "rightY": 72.365234375
+          },
+          "22": {
+            "y": 73.08837890625,
+            "x": 92,
+            "leftY": 73.31582641601562,
+            "z": 0,
+            "rightY": 73.30065155029297
+          },
+          "23": {
+            "y": 73.89655303955078,
+            "x": 100,
+            "leftY": 73.9007339477539,
+            "z": 0,
+            "rightY": 73.95040130615234
+          }
+        },
+        "previousMaterialColors": {
+          "Sandstone": "0.5803921818733215, 0.48627451062202454, 0.37254902720451355",
+          "Asphalt": "0.3137255012989044, 0.3294117748737335, 0.3294117748737335",
+          "Sand": "0.8117647171020508, 0.7960784435272217, 0.6549019813537598"
+        },
+        "level": 1,
+        "rules": {
+          "casesTested": 40
+        },
+        "modifiedColumns": 1920,
+        "oreCount": 3,
+        "cells": 2,
+        "previousMaterialOverrides": {
+          "Sandstone": "Sandstone",
+          "Asphalt": "Asphalt",
+          "Sand": "Sand"
+        },
+        "boundaryLocalX": 128,
+        "center": "-24.5, 38.2500114440918, 0.0000019073486328125",
+        "colliderCount": 15,
+        "artCount": 16,
+        "patchMax": "120, 80, 64",
+        "patchMin": "-124, 40, -64",
+        "maxPathSlopeDegrees": 17.86596039924116
+      }
+    ],
+    "ore_distance": [
+      {
+        "unchangedParts": 9,
+        "rows": {
+          "1": {
+            "distance": 120,
+            "alpha": 0,
+            "expected": 0
+          },
+          "2": {
+            "distance": 100,
+            "alpha": 0,
+            "expected": 0
+          },
+          "3": {
+            "distance": 90,
+            "alpha": 0.15625,
+            "expected": 0.15625
+          },
+          "4": {
+            "distance": 80,
+            "alpha": 0.5,
+            "expected": 0.5
+          },
+          "5": {
+            "distance": 70,
+            "alpha": 0.84375,
+            "expected": 0.84375
+          },
+          "6": {
+            "distance": 60,
+            "alpha": 1,
+            "expected": 1
+          },
+          "7": {
+            "distance": 12,
+            "alpha": 1,
+            "expected": 1
+          },
+          "8": {
+            "distance": 70,
+            "alpha": 0.84375,
+            "expected": 0.84375
+          },
+          "9": {
+            "distance": 90,
+            "alpha": 0.15625,
+            "expected": 0.15625
+          },
+          "10": {
+            "distance": 120,
+            "alpha": 0,
+            "expected": 0
+          }
+        },
+        "hostColorChecks": 9
+      }
+    ],
+    "ore_lifecycle": [
+      {
+        "baseline": {
+          "trackedParts": 0,
+          "connections": 7,
+          "trackedModels": 0,
+          "candidateParts": 0
+        },
+        "final": {
+          "trackedParts": 0,
+          "connections": 0,
+          "trackedModels": 0,
+          "candidateParts": 0
+        },
+        "checks": 21
+      }
+    ],
+    "ore_stage": [
+      {
+        "neutralServerMinerals": 10,
+        "stageRows": {
+          "1": {
+            "nodeId": "Preview_Iron",
+            "stage": "Medium",
+            "fixedParts": 5
+          },
+          "2": {
+            "nodeId": "Preview_Iron",
+            "stage": "Small",
+            "fixedParts": 5
+          },
+          "3": {
+            "nodeId": "Preview_Iron",
+            "stage": "Large",
+            "fixedParts": 5
+          },
+          "4": {
+            "nodeId": "Preview_Iron",
+            "stage": "Small",
+            "fixedParts": 5
+          },
+          "5": {
+            "nodeId": "Preview_Iron",
+            "stage": "Medium",
+            "fixedParts": 5
+          },
+          "6": {
+            "nodeId": "Preview_Iron",
+            "stage": "Large",
+            "fixedParts": 5
+          }
+        }
+      }
+    ],
+    "ore_stage_final": [
+      {
+        "unchangedStageParts": 10,
+        "neutralServerMinerals": 10
+      }
+    ],
+    "ore_respawn_walk": [
+      {
+        "afterRespawnAndNormalWalk": {
+          "1": {
+            "distance": 119.51046752929688,
+            "name": "Lunacite",
+            "alpha": 0
+          },
+          "2": {
+            "distance": 73.05577087402344,
+            "name": "Coal",
+            "alpha": 0.7499014805617713
+          },
+          "3": {
+            "distance": 58.53899002075195,
+            "name": "Iron",
+            "alpha": 1
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "bedrock": {
+    "normal": "rbxassetid://116602961540322",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://134031738590219",
+    "metalness": "rbxassetid://92546904574110",
+    "roughness": "rbxassetid://135227116969245"
+  },
+  "basalt": {
+    "normal": "rbxassetid://139549870026695",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://101756753683843",
+    "metalness": "rbxassetid://122585944281521",
+    "roughness": "rbxassetid://128011719969155"
+  },
+  "regolith": {
+    "normal": "rbxassetid://123905897855778",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://112137872909799",
+    "metalness": "rbxassetid://104459239260116",
+    "roughness": "rbxassetid://120573840291084"
+  },
+  "mineral_Coal": {
+    "normal": "rbxassetid://116602961540322",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://105193348542959",
+    "metalness": "rbxassetid://92546904574110",
+    "roughness": "rbxassetid://135227116969245"
+  },
+  "mineral_Iron": {
+    "normal": "rbxassetid://116602961540322",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://108584929819208",
+    "metalness": "rbxassetid://92546904574110",
+    "roughness": "rbxassetid://135227116969245"
+  },
+  "mineral_Silver": {
+    "normal": "rbxassetid://116602961540322",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://95816491652845",
+    "metalness": "rbxassetid://92546904574110",
+    "roughness": "rbxassetid://135227116969245"
+  },
+  "mineral_Bismuth": {
+    "normal": "rbxassetid://116602961540322",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://133662805685082",
+    "metalness": "rbxassetid://92546904574110",
+    "roughness": "rbxassetid://135227116969245"
+  },
+  "mineral_Gold": {
+    "normal": "rbxassetid://116602961540322",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://98928880652176",
+    "metalness": "rbxassetid://92546904574110",
+    "roughness": "rbxassetid://135227116969245"
+  },
+  "mineral_Rosalight": {
+    "normal": "rbxassetid://116602961540322",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://135718450268118",
+    "metalness": "rbxassetid://92546904574110",
+    "roughness": "rbxassetid://135227116969245"
+  },
+  "mineral_Veridite": {
+    "normal": "rbxassetid://116602961540322",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://82223055353141",
+    "metalness": "rbxassetid://92546904574110",
+    "roughness": "rbxassetid://135227116969245"
+  },
+  "mineral_Lunacite": {
+    "normal": "rbxassetid://116602961540322",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://80745519085005",
+    "metalness": "rbxassetid://92546904574110",
+    "roughness": "rbxassetid://135227116969245"
+  },
+  "mineral_Crimsonite": {
+    "normal": "rbxassetid://116602961540322",
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "color": "rbxassetid://81851858197552",
+    "metalness": "rbxassetid://92546904574110",
+    "roughness": "rbxassetid://135227116969245"
+  }
+}

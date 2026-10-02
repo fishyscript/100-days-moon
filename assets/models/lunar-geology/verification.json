@@ -1,0 +1,46 @@
+{
+  "fractured_slab": {
+    "imported_visual_triangles": 558,
+    "imported_visual_dimensions": [
+      9.0743,
+      4.3456,
+      3.06
+    ],
+    "uv_layers": 1,
+    "separate_colliders": 1,
+    "minimum_z": 0.0
+  },
+  "broad_boulder": {
+    "imported_visual_triangles": 1280,
+    "imported_visual_dimensions": [
+      8.6065,
+      6.8112,
+      3.8328
+    ],
+    "uv_layers": 1,
+    "separate_colliders": 1,
+    "minimum_z": 0.0
+  },
+  "low_rim_shelf": {
+    "imported_visual_triangles": 684,
+    "imported_visual_dimensions": [
+      15.0,
+      6.349,
+      2.7256
+    ],
+    "uv_layers": 1,
+    "separate_colliders": 1,
+    "minimum_z": 0.0
+  },
+  "rubble_cluster": {
+    "imported_visual_triangles": 336,
+    "imported_visual_dimensions": [
+      4.2203,
+      2.6707,
+      1.2409
+    ],
+    "uv_layers": 1,
+    "separate_colliders": 0,
+    "minimum_z": 0.0
+  }
+}

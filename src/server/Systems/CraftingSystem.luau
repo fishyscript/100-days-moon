@@ -7,16 +7,24 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
+local CraftingOutputRules = require(ReplicatedStorage.Shared.Modules.CraftingOutputRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local ItemModelFactory = require(script.Parent.Parent.Modules.ItemModelFactory)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
+local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
+local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type RecipeDefinition = CraftingCatalog.RecipeDefinition
-type PlayerMaterials = { [string]: number }
+type SharedMaterials = { [string]: number }
 type OutputFeedbackCallback = (Player, string, boolean, number) -> ()
+export type RejoinSnapshot = {
+	materials: SharedMaterials,
+	pendingRecipeId: string?,
+}
 
 type PendingOutput = {
 	owner: Player,
@@ -25,14 +33,16 @@ type PendingOutput = {
 	highlight: Highlight,
 	ready: boolean,
 	destroyingConnection: RBXScriptConnection?,
+	stateConnection: RBXScriptConnection?,
 }
 
 local CONFIG = GameConfig.CRAFTING
 local OUTPUT_CONFIG = CONFIG.OUTPUT
 local CraftingResultReason = Network.CraftingResultReason
-local playerMaterials: { [Player]: PlayerMaterials } = {}
+local sharedMaterials: SharedMaterials = {}
 local outputFeedbackCallbacks: { OutputFeedbackCallback } = {}
 local pendingOutput: PendingOutput? = nil
+local deferredRejoinOutputByPlayer: { [Player]: string } = {}
 local hoverPart: BasePart? = nil
 local initialized = false
 local cleanupPendingForPlayer: (Player) -> ()
@@ -51,35 +61,31 @@ local function syncMaterialAttribute(player: Player, materialId: string, count: 
 	player:SetAttribute(attributeName, count)
 end
 
-local function setupPlayer(player: Player)
-	local existing = playerMaterials[player]
-	if existing ~= nil then
-		for materialId, count in existing do
-			syncMaterialAttribute(player, materialId, count)
-		end
-		return
+local function syncAllMaterialAttributes(player: Player)
+	for materialId, count in sharedMaterials do
+		syncMaterialAttribute(player, materialId, count)
 	end
+end
 
-	local materials: PlayerMaterials = {}
-	playerMaterials[player] = materials
-	for _, definition in CraftingCatalog.GetOrderedMaterials() do
-		materials[definition.id] = definition.startingCount
-		syncMaterialAttribute(player, definition.id, definition.startingCount)
+local function publishMaterialCount(materialId: string, count: number)
+	for _, player in Players:GetPlayers() do
+		syncMaterialAttribute(player, materialId, count)
 	end
+end
+
+local function setupPlayer(player: Player)
+	syncAllMaterialAttributes(player)
 	player:GetAttributeChangedSignal("IsAlive"):Connect(function()
 		if player:GetAttribute("IsAlive") ~= true then
 			cleanupPendingForPlayer(player)
+			deferredRejoinOutputByPlayer[player] = nil
 		end
 	end)
 end
 
 local function cleanupPlayer(player: Player)
 	cleanupPendingForPlayer(player)
-	local materials = playerMaterials[player]
-	if materials ~= nil then
-		table.clear(materials)
-		playerMaterials[player] = nil
-	end
+	deferredRejoinOutputByPlayer[player] = nil
 end
 
 local function fireOutputFeedback(player: Player, recipeId: string, accepted: boolean, reason: number)
@@ -103,12 +109,52 @@ local function clearPendingOutput(output: PendingOutput)
 	if connection then
 		connection:Disconnect()
 	end
+	local stateConnection = output.stateConnection
+	output.stateConnection = nil
+	if stateConnection then
+		stateConnection:Disconnect()
+	end
 end
 
 local function destroyPendingOutput(output: PendingOutput)
 	clearPendingOutput(output)
 	if output.item.Parent then
 		WorldItemSystem.DestroyItem(output.item)
+	end
+end
+
+local function releaseOutputSlot(output: PendingOutput, grabbed: boolean)
+	clearPendingOutput(output)
+	if output.item.Parent then
+		output.item:SetAttribute(CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME, false)
+		if grabbed then
+			WorldItemSystem.SetPickupOwner(output.item, nil)
+		end
+	end
+	fireOutputFeedback(output.owner, output.recipe.id, true, CraftingResultReason.OutputCollected)
+end
+
+local function recordCollectedOutput(player: Player, item: BasePart, itemType: string)
+	local recipeId = item:GetAttribute("CraftedRecipeId")
+	local recipe = if type(recipeId) == "string" then CraftingCatalog.GetRecipe(recipeId) else nil
+	if recipe == nil or recipe.outputItemType ~= itemType then
+		return
+	end
+	local definition = GameConfig.GROUND_TOOLS[itemType]
+	if definition ~= nil and definition.isWeapon == true then
+		local crafter = item:GetAttribute("CraftedByUserId")
+		OnboardingAnalyticsSystem.RecordWeaponAcquisition(
+			player,
+			if crafter == player.UserId
+				then "OwnCraft"
+				elseif type(crafter) == "number" then "TeammateCraft"
+				else "Unknown",
+			itemType
+		)
+		TutorialProgressSystem.RecordAcceptedAction(player, "CollectCraftedWeapon", {
+			recipeId = recipe.id,
+			itemType = itemType,
+		})
 	end
 end
 
@@ -133,20 +179,16 @@ local function resolveHoverPart(): BasePart
 	return marker
 end
 
-local function spendRecipeMaterials(player: Player, recipe: RecipeDefinition): boolean
-	local materials = playerMaterials[player]
-	if materials == nil then
-		return false
-	end
+local function spendRecipeMaterials(recipe: RecipeDefinition): boolean
 	for materialId, requiredCount in recipe.costs do
-		if (materials[materialId] or 0) < requiredCount then
+		if (sharedMaterials[materialId] or 0) < requiredCount then
 			return false
 		end
 	end
 	for materialId, requiredCount in recipe.costs do
-		local nextCount = (materials[materialId] or 0) - requiredCount
-		materials[materialId] = nextCount
-		syncMaterialAttribute(player, materialId, nextCount)
+		local nextCount = (sharedMaterials[materialId] or 0) - requiredCount
+		sharedMaterials[materialId] = nextCount
+		publishMaterialCount(materialId, nextCount)
 	end
 	return true
 end
@@ -219,6 +261,10 @@ local function createPendingOutput(player: Player, recipe: RecipeDefinition): Pe
 	configureOutputPhysics(item)
 	item:SetAttribute("CraftedOutput", true)
 	item:SetAttribute("CraftedRecipeId", recipe.id)
+	item:SetAttribute("CraftedByUserId", player.UserId)
+	item:SetAttribute(CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME, true)
+	item:SetAttribute(CONFIG.OUTPUT_DRAG_AUTHORIZED_ATTRIBUTE_NAME, true)
+	item:SetAttribute(CONFIG.OUTPUT_DRAG_AUTHORIZED_USER_ID_ATTRIBUTE_NAME, player.UserId)
 
 	local root = WorldItemSystem.GetItemRoot(item)
 	if root == nil then
@@ -242,11 +288,40 @@ local function createPendingOutput(player: Player, recipe: RecipeDefinition): Pe
 		highlight = highlight,
 		ready = false,
 		destroyingConnection = nil,
+		stateConnection = nil,
 	}
 	output.destroyingConnection = item.Destroying:Connect(function()
 		clearPendingOutput(output)
 	end)
+	output.stateConnection = item:GetAttributeChangedSignal("State"):Connect(function()
+		if pendingOutput == output and CraftingOutputRules.ShouldFreeSlot(output.ready, item:GetAttribute("State")) then
+			releaseOutputSlot(output, true)
+		end
+	end)
 	return output
+end
+
+local function tryRestoreDeferredOutput(player: Player): boolean
+	local recipeId = deferredRejoinOutputByPlayer[player]
+	if recipeId == nil then
+		return true
+	end
+	if pendingOutput ~= nil or player.Parent ~= Players or not RunState.IsPlayerAliveInRun(player) then
+		return false
+	end
+
+	local recipe = CraftingCatalog.GetRecipe(recipeId)
+	if recipe == nil or not WorldItemSystem.CanReceiveLoadoutPickup(player, recipe.outputItemType) then
+		return false
+	end
+	local output = createPendingOutput(player, recipe)
+	if output == nil then
+		return false
+	end
+	pendingOutput = output
+	deferredRejoinOutputByPlayer[player] = nil
+	startOutputReveal(output)
+	return true
 end
 
 local function sanitizePreviewPart(sourcePart: BasePart, sourcePivot: CFrame): BasePart
@@ -338,19 +413,14 @@ local function publishPreviewModels()
 end
 
 function CraftingSystem.GetMaterialCount(player: Player, materialId: string): number?
-	local materials = playerMaterials[player]
-	if materials == nil or CraftingCatalog.GetMaterial(materialId) == nil then
+	if player.Parent ~= Players or CraftingCatalog.GetMaterial(materialId) == nil then
 		return nil
 	end
-	return materials[materialId]
+	return sharedMaterials[materialId]
 end
 
 function CraftingSystem.AddMaterial(player: Player, materialId: string, amount: number): (boolean, number)
-	local materials = playerMaterials[player]
-	if materials == nil then
-		return false, 0
-	end
-	local currentCount = materials[materialId]
+	local currentCount = sharedMaterials[materialId]
 	if currentCount == nil then
 		return false, 0
 	end
@@ -365,20 +435,19 @@ function CraftingSystem.AddMaterial(player: Player, materialId: string, amount: 
 	end
 
 	local nextCount = currentCount + amount
-	materials[materialId] = nextCount
-	syncMaterialAttribute(player, materialId, nextCount)
+	sharedMaterials[materialId] = nextCount
+	publishMaterialCount(materialId, nextCount)
 	return true, nextCount
 end
 
 function CraftingSystem.CanAfford(player: Player, recipeId: string): boolean
-	local materials = playerMaterials[player]
 	local recipe = CraftingCatalog.GetRecipe(recipeId)
-	if materials == nil or recipe == nil then
+	if player.Parent ~= Players or recipe == nil then
 		return false
 	end
 
 	for materialId, requiredCount in recipe.costs do
-		if (materials[materialId] or 0) < requiredCount then
+		if (sharedMaterials[materialId] or 0) < requiredCount then
 			return false
 		end
 	end
@@ -390,6 +459,7 @@ function CraftingSystem.TryCraft(player: Player, recipeId: string): (boolean, nu
 		player.Parent ~= Players
 		or not RunState.IsPlayerAliveInRun(player)
 		or player:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) ~= true
+		or not ShieldGenerator.IsActive()
 	then
 		return false, CraftingResultReason.InvalidSession
 	end
@@ -406,8 +476,11 @@ function CraftingSystem.TryCraft(player: Player, recipeId: string): (boolean, nu
 		return false, CraftingResultReason.LockedRecipe
 	elseif not CraftingSystem.CanAfford(player, recipeId) then
 		return false, CraftingResultReason.InsufficientMaterials
-	elseif not LoadoutSystem.CanAddItem(player, recipe.outputItemType) then
-		return false, CraftingResultReason.InventoryBlocked
+	elseif not WorldItemSystem.CanReceiveLoadoutPickup(player, recipe.outputItemType) then
+		return false,
+			if UpgradeCatalog.IsUpgradeOutput(recipe.outputItemType)
+				then CraftingResultReason.UpgradePrerequisite
+				else CraftingResultReason.InventoryBlocked
 	end
 
 	local output = createPendingOutput(player, recipe)
@@ -415,16 +488,122 @@ function CraftingSystem.TryCraft(player: Player, recipeId: string): (boolean, nu
 		return false, CraftingResultReason.OutputUnavailable
 	end
 	pendingOutput = output
-	if not spendRecipeMaterials(player, recipe) then
+	if not spendRecipeMaterials(recipe) then
 		destroyPendingOutput(output)
 		return false, CraftingResultReason.InsufficientMaterials
 	end
 	startOutputReveal(output)
+	TutorialProgressSystem.RecordAcceptedAction(player, "CraftItem", {
+		recipeId = recipe.id,
+		itemType = recipe.outputItemType,
+	})
+	OnboardingAnalyticsSystem.RecordCraft(player, recipe.id)
 	return true, CraftingResultReason.None
+end
+
+function CraftingSystem.TryCollectReadyWeaponOutput(player: Player): boolean
+	local output = pendingOutput
+	if
+		output == nil
+		or output.owner ~= player
+		or not output.ready
+		or output.item.Parent == nil
+		or GameConfig.GROUND_TOOLS[output.recipe.outputItemType] == nil
+		or GameConfig.GROUND_TOOLS[output.recipe.outputItemType].isWeapon ~= true
+	then
+		return false
+	end
+	if not LoadoutSystem.TryAddItem(player, output.recipe.outputItemType) then
+		return false
+	end
+	releaseOutputSlot(output, false)
+	recordCollectedOutput(player, output.item, output.recipe.outputItemType)
+	if output.item.Parent then
+		WorldItemSystem.DestroyItem(output.item)
+	end
+	return true
 end
 
 function CraftingSystem.OnOutputFeedback(callback: OutputFeedbackCallback)
 	table.insert(outputFeedbackCallbacks, callback)
+end
+
+function CraftingSystem.TakeRejoinSnapshot(player: Player): RejoinSnapshot?
+	if player.Parent ~= Players then
+		return nil
+	end
+
+	local copiedMaterials: SharedMaterials = {}
+	for materialId, count in sharedMaterials do
+		copiedMaterials[materialId] = count
+	end
+	local pendingRecipeId = deferredRejoinOutputByPlayer[player]
+	local output = pendingOutput
+	if output ~= nil and output.owner == player then
+		pendingRecipeId = output.recipe.id
+		destroyPendingOutput(output)
+	end
+	deferredRejoinOutputByPlayer[player] = nil
+	return {
+		materials = copiedMaterials,
+		pendingRecipeId = pendingRecipeId,
+	}
+end
+
+function CraftingSystem.RestoreRejoinSnapshot(player: Player, snapshot: RejoinSnapshot): boolean
+	if player.Parent ~= Players or type(snapshot) ~= "table" or type(snapshot.materials) ~= "table" then
+		return false
+	end
+
+	for _, definition in CraftingCatalog.GetOrderedMaterials() do
+		local count = snapshot.materials[definition.id]
+		if
+			type(count) ~= "number"
+			or count ~= count
+			or count == math.huge
+			or count < 0
+			or count > CONFIG.MAX_MATERIAL_COUNT
+			or count % 1 ~= 0
+		then
+			return false
+		end
+	end
+	for materialId in snapshot.materials do
+		if CraftingCatalog.GetMaterial(materialId) == nil then
+			return false
+		end
+	end
+
+	-- The run-wide pool remains authoritative while a player is disconnected;
+	-- restoring a stale per-player copy would roll back teammates' spending.
+	syncAllMaterialAttributes(player)
+	local pendingRecipeId = snapshot.pendingRecipeId
+	if pendingRecipeId ~= nil then
+		if type(pendingRecipeId) ~= "string" or CraftingCatalog.GetRecipe(pendingRecipeId) == nil then
+			return false
+		end
+		deferredRejoinOutputByPlayer[player] = pendingRecipeId
+		task.spawn(function()
+			while player.Parent == Players and deferredRejoinOutputByPlayer[player] == pendingRecipeId do
+				if tryRestoreDeferredOutput(player) then
+					return
+				end
+				task.wait(GameConfig.FOUNDATION.RUN_SESSION.RESTORE_RETRY_SECONDS)
+			end
+		end)
+	end
+	return true
+end
+
+function CraftingSystem.ReleaseRejoinSnapshot(snapshot: RejoinSnapshot, position: Vector3)
+	local recipeId = snapshot.pendingRecipeId
+	if recipeId == nil then
+		return
+	end
+	local recipe = CraftingCatalog.GetRecipe(recipeId)
+	if recipe ~= nil then
+		WorldItemSystem.SpawnLoadoutPickup(recipe.outputItemType, position)
+	end
 end
 
 function CraftingSystem.Init()
@@ -438,8 +617,11 @@ function CraftingSystem.Init()
 	end
 	if
 		OUTPUT_CONFIG.HOVER_PART_NAME == ""
+		or CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME == ""
+		or CONFIG.OUTPUT_DRAG_AUTHORIZED_ATTRIBUTE_NAME == ""
+		or CONFIG.OUTPUT_DRAG_AUTHORIZED_USER_ID_ATTRIBUTE_NAME == ""
 		or OUTPUT_CONFIG.REVEAL_SECONDS <= 0
-		or OUTPUT_CONFIG.HOVER_AMPLITUDE_STUDS < 0
+		or OUTPUT_CONFIG.HOVER_TRAVEL_STUDS < 0
 		or OUTPUT_CONFIG.HOVER_FREQUENCY_HZ <= 0
 		or OUTPUT_CONFIG.SPIN_SPEED_DEGREES_PER_SECOND < 0
 		or OUTPUT_CONFIG.HIGHLIGHT_START_FILL_TRANSPARENCY < 0
@@ -453,6 +635,7 @@ function CraftingSystem.Init()
 		if material.startingCount > CONFIG.MAX_MATERIAL_COUNT then
 			error(`[CraftingSystem] Starting {material.id} exceeds MAX_MATERIAL_COUNT`, 2)
 		end
+		sharedMaterials[material.id] = material.startingCount
 	end
 	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
 		for materialId, requiredCount in recipe.costs do
@@ -464,13 +647,13 @@ function CraftingSystem.Init()
 
 	hoverPart = resolveHoverPart()
 	publishPreviewModels()
-	WorldItemSystem.OnLoadoutItemPickedUp(function(player, item, _itemType)
+	WorldItemSystem.OnLoadoutItemPickedUp(function(player, item, itemType)
+		recordCollectedOutput(player, item, itemType)
 		local output = pendingOutput
 		if output == nil or output.item ~= item or output.owner ~= player or not output.ready then
 			return
 		end
-		clearPendingOutput(output)
-		fireOutputFeedback(player, output.recipe.id, true, CraftingResultReason.OutputCollected)
+		releaseOutputSlot(output, false)
 	end)
 	Players.PlayerAdded:Connect(setupPlayer)
 	Players.PlayerRemoving:Connect(cleanupPlayer)

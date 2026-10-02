@@ -1,0 +1,106 @@
+{
+  "asset": "Crimson Impact 09 \u2014 dramatic revision 2",
+  "blender": "4.4.3",
+  "main": {
+    "stem": "Crimson_Impact_09_v2",
+    "mesh_modules": 13,
+    "triangles": 16916,
+    "modules": {
+      "Basalt_East": {
+        "triangles": 1356,
+        "vertices": 714
+      },
+      "Basalt_Fore": {
+        "triangles": 1336,
+        "vertices": 704
+      },
+      "Basalt_Rear": {
+        "triangles": 1356,
+        "vertices": 714
+      },
+      "Basalt_West": {
+        "triangles": 1792,
+        "vertices": 944
+      },
+      "Crimson_CenterVein": {
+        "triangles": 300,
+        "vertices": 332
+      },
+      "Crystals_CentralSpines": {
+        "triangles": 1632,
+        "vertices": 912
+      },
+      "Crystals_StaticGlow": {
+        "triangles": 720,
+        "vertices": 480
+      },
+      "Impact_EjectaScar": {
+        "triangles": 1552,
+        "vertices": 812
+      },
+      "Impact_FragmentScatter": {
+        "triangles": 4760,
+        "vertices": 2516
+      },
+      "Meteor_FracturedShell": {
+        "triangles": 820,
+        "vertices": 594
+      },
+      "Survey_DamagedMast": {
+        "triangles": 332,
+        "vertices": 184
+      },
+      "Survey_SampleCase": {
+        "triangles": 376,
+        "vertices": 276
+      },
+      "Survey_Tripod": {
+        "triangles": 584,
+        "vertices": 312
+      }
+    },
+    "bounds_blender_z_up": {
+      "X": [
+        -19.311,
+        17.8222
+      ],
+      "Y": [
+        -15.5084,
+        15.5736
+      ],
+      "Z": [
+        -0.3824,
+        15.9108
+      ]
+    }
+  },
+  "optional_cave": {
+    "stem": "Crimson_Optional_CavePortal_v2",
+    "mesh_modules": 1,
+    "triangles": 932,
+    "modules": {
+      "Optional_CavePortal": {
+        "triangles": 932,
+        "vertices": 490
+      }
+    },
+    "bounds_blender_z_up": {
+      "X": [
+        -6.8934,
+        12.3989
+      ],
+      "Y": [
+        10.4291,
+        16.6536
+      ],
+      "Z": [
+        -0.2256,
+        8.85
+      ]
+    }
+  },
+  "pulse_mesh": "Crimson_CenterVein",
+  "decorative_non_mineable": true,
+  "studs_per_source_unit": 2,
+  "runtime_status": "Blender model only; Studio integration awaits approval"
+}

@@ -1,0 +1,149 @@
+{
+  "ClassName": "Model",
+  "Properties": {
+    "Archivable": true
+  },
+  "Children": [
+    {
+      "Name": "Handle",
+      "ClassName": "Part",
+      "Properties": {
+        "Anchored": false,
+        "CanCollide": true,
+        "Color": [0.145, 0.165, 0.196],
+        "Material": "Metal",
+        "Position": [0, 0, 0],
+        "Size": [2.5, 1.2, 1.2]
+      },
+      "Children": [
+        {
+          "Name": "BandFront",
+          "ClassName": "SurfaceGui",
+          "Properties": {
+            "AlwaysOnTop": false,
+            "Brightness": 2,
+            "Face": "Front",
+            "LightInfluence": 0,
+            "PixelsPerStud": 64,
+            "SizingMode": "PixelsPerStud"
+          },
+          "Children": [
+            {
+              "Name": "Band",
+              "ClassName": "Frame",
+              "Properties": {
+                "AnchorPoint": [0.5, 0],
+                "BackgroundColor3": [1, 0.42, 0.055],
+                "BorderSizePixel": 0,
+                "Position": {
+                  "UDim2": [[0.5, 0], [0, 0]]
+                },
+                "Size": {
+                  "UDim2": [[0.14, 0], [1, 0]]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Name": "BandBack",
+          "ClassName": "SurfaceGui",
+          "Properties": {
+            "AlwaysOnTop": false,
+            "Brightness": 2,
+            "Face": "Back",
+            "LightInfluence": 0,
+            "PixelsPerStud": 64,
+            "SizingMode": "PixelsPerStud"
+          },
+          "Children": [
+            {
+              "Name": "Band",
+              "ClassName": "Frame",
+              "Properties": {
+                "AnchorPoint": [0.5, 0],
+                "BackgroundColor3": [1, 0.42, 0.055],
+                "BorderSizePixel": 0,
+                "Position": {
+                  "UDim2": [[0.5, 0], [0, 0]]
+                },
+                "Size": {
+                  "UDim2": [[0.14, 0], [1, 0]]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Name": "BandTop",
+          "ClassName": "SurfaceGui",
+          "Properties": {
+            "AlwaysOnTop": false,
+            "Brightness": 2,
+            "Face": "Top",
+            "LightInfluence": 0,
+            "PixelsPerStud": 64,
+            "SizingMode": "PixelsPerStud"
+          },
+          "Children": [
+            {
+              "Name": "Band",
+              "ClassName": "Frame",
+              "Properties": {
+                "AnchorPoint": [0.5, 0],
+                "BackgroundColor3": [1, 0.42, 0.055],
+                "BorderSizePixel": 0,
+                "Position": {
+                  "UDim2": [[0.5, 0], [0, 0]]
+                },
+                "Size": {
+                  "UDim2": [[0.14, 0], [1, 0]]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Name": "BandBottom",
+          "ClassName": "SurfaceGui",
+          "Properties": {
+            "AlwaysOnTop": false,
+            "Brightness": 2,
+            "Face": "Bottom",
+            "LightInfluence": 0,
+            "PixelsPerStud": 64,
+            "SizingMode": "PixelsPerStud"
+          },
+          "Children": [
+            {
+              "Name": "Band",
+              "ClassName": "Frame",
+              "Properties": {
+                "AnchorPoint": [0.5, 0],
+                "BackgroundColor3": [1, 0.42, 0.055],
+                "BorderSizePixel": 0,
+                "Position": {
+                  "UDim2": [[0.5, 0], [0, 0]]
+                },
+                "Size": {
+                  "UDim2": [[0.14, 0], [1, 0]]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Name": "Emission",
+          "ClassName": "PointLight",
+          "Properties": {
+            "Brightness": 0.65,
+            "Color": [1, 0.42, 0.055],
+            "Enabled": true,
+            "Range": 4,
+            "Shadows": false
+          }
+        }
+      ]
+    }
+  ]
+}

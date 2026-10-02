@@ -1,0 +1,585 @@
+{
+  "placeId": 114300851838412,
+  "seed": 104729,
+  "generationVersion": 9,
+  "assetSetVersion": 7,
+  "digest": "3cd74708",
+  "productionChangesThisChunk": false,
+  "controlledHealth": 10000,
+  "results": {
+    "chunk5NativeMiningFinal": {
+      "nodeExists": false,
+      "rows": {
+        "1": {
+          "attrs": {
+            "DragClearanceRadius": 0.8599178791046143,
+            "HungerRestore": 0,
+            "RigidCarry": false,
+            "DragOwnerUserId": 0,
+            "OriginalCanCollide": true,
+            "FuelValue": 3,
+            "SpawnedAtServerTime": 1790534621.838944,
+            "LoadoutItemType": "",
+            "ItemId": "5d6f4dd8-7fda-4de4-9a67-608dee6637c0",
+            "Storable": true,
+            "Revision": 0,
+            "ItemType": "Coal_Fragment",
+            "PickupToHotbar": false,
+            "State": "World",
+            "PickupOwnerUserId": 0,
+            "OriginalCanTouch": true,
+            "OriginalAnchored": false,
+            "SpawnSourceUserId": 9868189322,
+            "DragWholeModel": true
+          },
+          "path": "Workspace.Runtime.WorldItems.Coal_FragmentWorldItem.GameplayCollider",
+          "position": {
+            "1": 93.43943786621094,
+            "2": 25.28173065185547,
+            "3": -62.3670539855957
+          }
+        },
+        "2": {
+          "attrs": {
+            "DragClearanceRadius": 0.8599178791046143,
+            "HungerRestore": 0,
+            "RigidCarry": false,
+            "DragOwnerUserId": 0,
+            "OriginalCanCollide": true,
+            "FuelValue": 3,
+            "SpawnedAtServerTime": 1790534625.199556,
+            "LoadoutItemType": "",
+            "ItemId": "40aa526d-0e37-4ac0-a499-99b97a0986a5",
+            "Storable": true,
+            "Revision": 0,
+            "ItemType": "Coal_Fragment",
+            "PickupToHotbar": false,
+            "State": "World",
+            "PickupOwnerUserId": 0,
+            "OriginalCanTouch": true,
+            "OriginalAnchored": false,
+            "SpawnSourceUserId": 9868189322,
+            "DragWholeModel": true
+          },
+          "path": "Workspace.Runtime.WorldItems.Coal_FragmentWorldItem.GameplayCollider",
+          "position": {
+            "1": 92.58456420898438,
+            "2": 25.002004623413086,
+            "3": -64.55936431884766
+          }
+        },
+        "3": {
+          "attrs": {
+            "DragClearanceRadius": 0.8599178791046143,
+            "HungerRestore": 0,
+            "RigidCarry": false,
+            "DragOwnerUserId": 0,
+            "OriginalCanCollide": true,
+            "FuelValue": 3,
+            "SpawnedAtServerTime": 1790534672.854852,
+            "LoadoutItemType": "",
+            "ItemId": "c323bf32-c429-4cb9-b2aa-7ab548c20a00",
+            "Storable": true,
+            "Revision": 0,
+            "ItemType": "Coal_Fragment",
+            "PickupToHotbar": false,
+            "State": "World",
+            "PickupOwnerUserId": 0,
+            "OriginalCanTouch": true,
+            "OriginalAnchored": false,
+            "SpawnSourceUserId": 9868189322,
+            "DragWholeModel": true
+          },
+          "path": "Workspace.Runtime.WorldItems.Coal_FragmentWorldItem.GameplayCollider",
+          "position": {
+            "1": 91.51115417480469,
+            "2": 25.488819122314453,
+            "3": -61.12900924682617
+          }
+        },
+        "4": {
+          "attrs": {
+            "DragClearanceRadius": 1.0128918886184692,
+            "HungerRestore": 0,
+            "RigidCarry": false,
+            "DragOwnerUserId": 0,
+            "OriginalCanCollide": true,
+            "FuelValue": 15,
+            "SpawnedAtServerTime": 1790534672.855576,
+            "LoadoutItemType": "",
+            "ItemId": "e3d444f2-c441-4d63-bb7c-e5193ae7d7fd",
+            "Storable": true,
+            "Revision": 0,
+            "ItemType": "Coal_Chunk",
+            "PickupToHotbar": false,
+            "State": "World",
+            "PickupOwnerUserId": 0,
+            "OriginalCanTouch": true,
+            "OriginalAnchored": false,
+            "SpawnSourceUserId": 9868189322,
+            "DragWholeModel": true
+          },
+          "path": "Workspace.Runtime.WorldItems.Coal_ChunkWorldItem.GameplayCollider",
+          "position": {
+            "1": 85.08930969238281,
+            "2": 26.874652862548828,
+            "3": -55.47539138793945
+          }
+        },
+        "5": {
+          "attrs": {
+            "DragClearanceRadius": 1.0128918886184692,
+            "HungerRestore": 0,
+            "RigidCarry": false,
+            "DragOwnerUserId": 0,
+            "OriginalCanCollide": true,
+            "FuelValue": 15,
+            "SpawnedAtServerTime": 1790534672.856048,
+            "LoadoutItemType": "",
+            "ItemId": "5ab49b58-17f0-425b-88e4-8832deffe7d4",
+            "Storable": true,
+            "Revision": 0,
+            "ItemType": "Coal_Chunk",
+            "PickupToHotbar": false,
+            "State": "World",
+            "PickupOwnerUserId": 0,
+            "OriginalCanTouch": true,
+            "OriginalAnchored": false,
+            "SpawnSourceUserId": 9868189322,
+            "DragWholeModel": true
+          },
+          "path": "Workspace.Runtime.WorldItems.Coal_ChunkWorldItem.GameplayCollider",
+          "position": {
+            "1": 84.06204223632812,
+            "2": 26.377336502075195,
+            "3": -59.36795425415039
+          }
+        },
+        "6": {
+          "attrs": {
+            "DragClearanceRadius": 1.0128918886184692,
+            "HungerRestore": 0,
+            "RigidCarry": false,
+            "DragOwnerUserId": 0,
+            "OriginalCanCollide": true,
+            "FuelValue": 15,
+            "SpawnedAtServerTime": 1790534672.856451,
+            "LoadoutItemType": "",
+            "ItemId": "b33437a0-bea4-4cc3-b204-b6a9607005b0",
+            "Storable": true,
+            "Revision": 0,
+            "ItemType": "Coal_Chunk",
+            "PickupToHotbar": false,
+            "State": "World",
+            "PickupOwnerUserId": 0,
+            "OriginalCanTouch": true,
+            "OriginalAnchored": false,
+            "SpawnSourceUserId": 9868189322,
+            "DragWholeModel": true
+          },
+          "path": "Workspace.Runtime.WorldItems.Coal_ChunkWorldItem.GameplayCollider",
+          "position": {
+            "1": 84.64522552490234,
+            "2": 26.080265045166016,
+            "3": -61.05850601196289
+          }
+        }
+      }
+    },
+    "chunk5CarryDrop": {
+      "oxygen": 0,
+      "item": {
+        "attrs": {
+          "DragClearanceRadius": 1.0128918886184692,
+          "HungerRestore": 0,
+          "RigidCarry": false,
+          "DragOwnerUserId": 0,
+          "OriginalCanCollide": true,
+          "FuelValue": 15,
+          "SpawnedAtServerTime": 1790534672.855576,
+          "LoadoutItemType": "",
+          "ItemId": "e3d444f2-c441-4d63-bb7c-e5193ae7d7fd",
+          "Storable": true,
+          "Revision": 1,
+          "ItemType": "Coal_Chunk",
+          "PickupToHotbar": false,
+          "State": "World",
+          "PickupOwnerUserId": 0,
+          "OriginalCanTouch": true,
+          "OriginalAnchored": false,
+          "SpawnSourceUserId": 9868189322,
+          "DragWholeModel": true
+        },
+        "position": "0.408138245344162, 32.17403793334961, 2.3395040035247803"
+      },
+      "root": "-10.686678886413574, 34.932254791259766, 9.864429473876953",
+      "sweep": {
+        "State": "Running",
+        "Total": 100,
+        "Paused": false,
+        "CurrentSeed": 4,
+        "TerrainChunk5Review": true,
+        "Completed": 20,
+        "Failures": 3
+      },
+      "inside": false
+    },
+    "chunk5OmissionWitness": {
+      "version": 9,
+      "omissions": {
+        "1": {
+          "clusters": 0,
+          "witnessFamily": "RidgeOutcrops",
+          "witnessPlacements": 3,
+          "decorationSockets": 0,
+          "id": "L1_LowRidge_02",
+          "witnessBlockerSourceSocketId": "L1_LowRidge_02:Resource:Introduction:01",
+          "reason": "ResourceClearanceOccluded"
+        },
+        "2": {
+          "clusters": 0,
+          "witnessFamily": "EjectaSlabs",
+          "witnessPlacements": 4,
+          "decorationSockets": 0,
+          "id": "L1_EjectaStreak_04",
+          "witnessBlockerSourceSocketId": "L1_ShallowCrater_06:Resource:Introduction:03",
+          "reason": "ResourceClearanceOccluded"
+        },
+        "3": {
+          "clusters": 0,
+          "witnessFamily": "Craterlets",
+          "witnessPlacements": 1,
+          "decorationSockets": 0,
+          "id": "L1_ShallowCrater_05",
+          "witnessBlockerSourceSocketId": "L1_LowRidge_02:Resource:Introduction:01",
+          "reason": "ResourceClearanceOccluded"
+        },
+        "4": {
+          "clusters": 0,
+          "witnessFamily": "RegolithBoulders",
+          "witnessPlacements": 4,
+          "decorationSockets": 0,
+          "id": "L1_ShallowCrater_06",
+          "witnessBlockerSourceSocketId": "L1_EjectaStreak_04:Resource:06",
+          "reason": "ResourceClearanceOccluded"
+        },
+        "5": {
+          "clusters": 0,
+          "witnessFamily": "RidgeOutcrops",
+          "witnessPlacements": 3,
+          "decorationSockets": 0,
+          "id": "L2_LowRidge_08",
+          "witnessBlockerSourceSocketId": "L2_DegradedCrater_07:Resource:06",
+          "reason": "ResourceClearanceOccluded"
+        },
+        "6": {
+          "clusters": 0,
+          "witnessFamily": "BasaltShards",
+          "witnessPlacements": 3,
+          "decorationSockets": 0,
+          "id": "L4_FracturedRidge_04",
+          "witnessBlockerSourceSocketId": "L4_FracturedRidge_04:Resource:03",
+          "reason": "ResourceClearanceOccluded"
+        }
+      },
+      "digest": "3cd74708"
+    },
+    "chunk5GraphicsBefore": {
+      "oxygen": 45,
+      "editQuality": "Enum.QualityLevel.Level21",
+      "inside": true,
+      "effects": {
+        "1": {
+          "name": "RevealBoundaryPresentation",
+          "children": 80
+        }
+      },
+      "quality": "Enum.QualityLevel.Level21"
+    },
+    "chunk5L5HighPerf": {
+      "seconds": 4.993072895333171,
+      "p99FrameMs": 26.214199140667915,
+      "frames": 206,
+      "meanFps": 41.25715853108015,
+      "worstFrameMs": 26.383699849247932,
+      "p95FrameMs": 25.6229005753994,
+      "viewport": {
+        "1": 1202,
+        "2": 681
+      },
+      "meanFrameMs": 24.23821793851054,
+      "touchEnabled": false
+    },
+    "chunk5L4LowPerf": {
+      "seconds": 5.02941719442606,
+      "p99FrameMs": 26.096800342202187,
+      "frames": 207,
+      "meanFps": 41.15785030309504,
+      "worstFrameMs": 36.38629987835884,
+      "p95FrameMs": 25.592399761080742,
+      "viewport": {
+        "1": 1202,
+        "2": 681
+      },
+      "meanFrameMs": 24.296701422348114,
+      "touchEnabled": false
+    },
+    "chunk5BoundaryNoDust": {
+      "zeroRateEmitters": 8,
+      "warning": true,
+      "quality": "Enum.QualityLevel.Level01",
+      "attributes": {
+        "Visible": true,
+        "Radius": 1024,
+        "ValidSegments": 64,
+        "WarningVisible": true,
+        "Startup": false,
+        "SurfaceSamples": 24505,
+        "ClientRevealOwned": true
+      },
+      "visibleParts": 64,
+      "viewport": "749, 361",
+      "emitters": 8,
+      "touch": true,
+      "parts": 72
+    },
+    "chunk5BoundaryCorrection": {
+      "radius": 1019.9995727539062,
+      "allowed": 1024,
+      "position": "995.4995727539062, 63.912376403808594, 0"
+    },
+    "chunk5PublisherTestsFinal": {
+      "expectationsChecked": 340,
+      "overlapRejections": 8,
+      "cleanupConfirmed": true,
+      "deterministicComparisons": 7,
+      "budgetPreflights": 6,
+      "visualEnvelopeRejections": 4,
+      "assetsPublished": 28
+    },
+    "chunk5RespawnCleanup": {
+      "folders": 1,
+      "editQuality": "Enum.QualityLevel.Level21",
+      "pulses": 0,
+      "cameraType": "Enum.CameraType.Custom",
+      "quality": "Enum.QualityLevel.Level21",
+      "viewport": "1202, 681",
+      "emitters": 8,
+      "health": 100,
+      "parts": 72
+    }
+  },
+  "allocatorDiagnostic": [
+    "[AllocationDiag] solo seed=501736686 resources=125 valid=true ratio=0.697674 fuel=2430.000/2375.000 CoalDemand=10 CoalGuaranteed=15 IronDemand=4 IronGuaranteed=12",
+    "[AllocationDiag] solo roles Material=33 FuelReserve=45 Bonus=47",
+    "[AllocationDiag] six seed=501736686 resources=180 valid=true ratio=0.695455 fuel=2376.000/2375.000 CoalDemand=10 CoalGuaranteed=90 IronDemand=4 IronGuaranteed=36",
+    "[AllocationDiag] six roles Material=65 FuelReserve=44 Bonus=71",
+    "[AllocationDiag] MISSING id=Resource-G-114a01d8 role=FuelReserve resource=Coal class=Rich units=3 socket=Synthetic-Coal-L2-S06-C3 x=-334.0852 z=63.1431 yaw=4.525590 level=2 sector=Sector-06",
+    "[AllocationDiag] SAME_SOCKET none",
+    "[AllocationDiag] NEAREST id=Resource-G-114a01d7 role=FuelReserve resource=Coal distance=25.4940 socket=Synthetic-Coal-L2-S06-C2",
+    "[AllocationDiag] missingSoloIds=1"
+  ],
+  "scopeNotes": [
+    "Desktop native mouse mining/carry used controlled health; not survival balance proof.",
+    "The 41-FPS L5-high/L4-low samples have unverified viewport foreground status and different camera positions; do not infer a graphics regression or same-view comparison.",
+    "Exact updated omission witnesses retain general certificates; runtime production unchanged."
+  ],
+  "strictRuns": [
+    {
+      "state": "failed",
+      "seconds": 46.2056033,
+      "error": "seed104729 changed resource-occluded witness L1_ShallowCrater_01",
+      "source": "slope fix only"
+    },
+    {
+      "state": "failed",
+      "seconds": 130.2676891,
+      "error": "seed151091449 changed reviewed surface-decor omission target exception",
+      "source": "slope fix and accepted generation9 seed104729 omission golden"
+    }
+  ],
+  "strictRemainingWitness": {
+    "seed": 151091449,
+    "digest": "1f4cedf4",
+    "expectedOmissions": 8,
+    "actualOmissions": 9,
+    "normalSamplerPassed": true
+  },
+  "regionVisits": {
+    "method": "Controlled collision-checked teleport, oxygen refill; not continuous traversal",
+    "levels": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "phoneViews": [
+      1,
+      2,
+      3
+    ],
+    "desktopViews": [
+      4,
+      5
+    ]
+  },
+  "seedSweep": {
+    "completed": 100,
+    "passed": 80,
+    "failed": 20,
+    "groups": {
+      "Cargo host placement": [
+        23,
+        25,
+        7,
+        30,
+        49,
+        65,
+        73,
+        83,
+        91
+      ],
+      "Resource allocation": [
+        1,
+        36,
+        48,
+        90
+      ],
+      "Decoration overlaps resource": [
+        20,
+        29
+      ],
+      "Cave roof depth": [
+        50,
+        85
+      ],
+      "Level 1 formation placement": [
+        54,
+        55,
+        80
+      ]
+    },
+    "maxPublishedInstancePreflight": 184,
+    "maxPublishedPartPreflight": 195,
+    "maxDecorOmissionsAmongDiagnosticPasses": 14
+  },
+  "normalPlayTimings": [
+    {
+      "playable": 11.7771,
+      "ready": 16.7857,
+      "slowestChunk": 0.0440035
+    },
+    {
+      "playable": 12.164162,
+      "ready": 16.8924304,
+      "slowestChunk": 0.0424828
+    }
+  ],
+  "finalStudioMode": "Edit",
+  "publication": "Not committed, pushed or published",
+  "foregroundPerformance": {
+    "userConfirmedVisible": true,
+    "viewport": [
+      1842,
+      1041.3333740234375
+    ],
+    "secondsPerSample": 6,
+    "concurrentSeedSweep": false,
+    "phase": "Preparation",
+    "health": 100,
+    "physicalMobile": false,
+    "campCamera": {
+      "position": [
+        -68,
+        58,
+        63
+      ],
+      "target": [
+        -24.5,
+        34,
+        0
+      ]
+    },
+    "outerCamera": {
+      "position": [
+        524.6599,
+        26.2938,
+        -575.1599
+      ],
+      "target": [
+        572.6599,
+        18.2938,
+        -521.1599
+      ]
+    },
+    "campHigh": {
+      "seconds": 6.001628796104342,
+      "p99FrameMs": 9.236600250005722,
+      "frames": 923,
+      "meanFps": 153.7915841444775,
+      "worstFrameMs": 12.669200077652931,
+      "p95FrameMs": 7.769300136715174,
+      "viewport": {
+        "1": 1842,
+        "2": 1041.3333740234375
+      },
+      "meanFrameMs": 6.5023063879787015,
+      "touchEnabled": false
+    },
+    "campLow": {
+      "seconds": 6.0011012009344995,
+      "p99FrameMs": 7.783900015056133,
+      "frames": 991,
+      "meanFps": 165.13635861459562,
+      "worstFrameMs": 12.020999565720558,
+      "p95FrameMs": 7.223300170153379,
+      "viewport": {
+        "1": 1842,
+        "2": 1041.3333740234375
+      },
+      "meanFrameMs": 6.055601615473763,
+      "touchEnabled": false
+    },
+    "outerHigh": {
+      "seconds": 6.00222739437595,
+      "p99FrameMs": 8.05629976093769,
+      "frames": 983,
+      "meanFps": 163.7725356625217,
+      "worstFrameMs": 13.059699907898903,
+      "p95FrameMs": 7.296199910342693,
+      "viewport": {
+        "1": 1842,
+        "2": 1041.3333740234375
+      },
+      "meanFrameMs": 6.106029902722228,
+      "touchEnabled": false
+    },
+    "outerLow": {
+      "seconds": 6.003370102029294,
+      "p99FrameMs": 7.748600095510483,
+      "frames": 991,
+      "meanFps": 165.0739473258556,
+      "worstFrameMs": 10.945499874651432,
+      "p95FrameMs": 7.217200007289648,
+      "viewport": {
+        "1": 1842,
+        "2": 1041.3333740234375
+      },
+      "meanFrameMs": 6.05789112212845,
+      "touchEnabled": false
+    },
+    "excluded": "Earlier outer setup attempts with stale camera position or unmet phase/replication guards excluded."
+  },
+  "finalCleanup": {
+    "studioMode": "Edit",
+    "cameraType": "Custom",
+    "quality": "Level21",
+    "editQuality": "Level21",
+    "deviceEmulation": false,
+    "viewport": [
+      1842,
+      1041.3333740234375
+    ]
+  }
+}

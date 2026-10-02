@@ -1,0 +1,351 @@
+{
+  "Name": "Veridite_Node_Large",
+  "ClassName": "Model",
+  "Properties": {
+    "WorldPivot": [
+      0,
+      2.975731134414673,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Attributes": {
+      "LunarResourceForm": {
+        "String": "Large"
+      },
+      "OreRevealReady": {
+        "Bool": true
+      },
+      "LunarResourceId": {
+        "String": "Veridite"
+      },
+      "SourceBundleSha256": {
+        "String": "487ae0b063f19274db73112a0b2e6f18568ee722e07d1edf9ad3e86370d4983e"
+      },
+      "LunarArtRevision": {
+        "String": "chunk4-bold-rough"
+      }
+    },
+    "Archivable": true
+  },
+  "Children": [
+    {
+      "Name": "GameplayCollider",
+      "ClassName": "Part",
+      "Properties": {
+        "CanQuery": true,
+        "Color": [
+          0.6392157077789307,
+          0.6352941393852234,
+          0.6470588445663452
+        ],
+        "Anchored": true,
+        "Material": "Plastic",
+        "Archivable": true,
+        "Size": [
+          8.417073249816895,
+          5.951465606689453,
+          7.170099258422852
+        ],
+        "BottomSurface": "Smooth",
+        "CanCollide": true,
+        "CollisionGroup": "Default",
+        "CanTouch": false,
+        "Transparency": 1,
+        "TopSurface": "Smooth",
+        "Shape": "Block",
+        "CFrame": [
+          0,
+          2.9757328033447266,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Massless": false,
+        "CastShadow": false,
+        "PivotOffset": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Children": []
+    },
+    {
+      "Name": "HostRock",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "CanQuery": false,
+        "Color": [
+          1,
+          1,
+          1
+        ],
+        "Anchored": true,
+        "RenderFidelity": "Automatic",
+        "Material": "Plastic",
+        "Archivable": true,
+        "Size": [
+          7.912048816680908,
+          5.475348472595215,
+          6.668193817138672
+        ],
+        "CanCollide": false,
+        "CollisionGroup": "Default",
+        "MeshId": "rbxassetid://121712542154219",
+        "CanTouch": false,
+        "CollisionFidelity": "Default",
+        "Transparency": 0,
+        "CFrame": [
+          0,
+          2.7376708984375,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "TextureID": "",
+        "DoubleSided": false,
+        "Massless": true,
+        "CastShadow": true,
+        "PivotOffset": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "RoughnessMap": "rbxassetid://81226144750892",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "AlphaMode": "Overlay",
+            "Archivable": true,
+            "MetalnessMap": ""
+          },
+          "Children": []
+        }
+      ]
+    },
+    {
+      "Name": "MineralFar",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "CanQuery": false,
+        "Color": [
+          1,
+          1,
+          1
+        ],
+        "Anchored": true,
+        "Attributes": {
+          "OreRevealMineral": {
+            "Bool": true
+          },
+          "OreRevealLayer": {
+            "String": "Far"
+          }
+        },
+        "RenderFidelity": "Automatic",
+        "Material": "Plastic",
+        "Archivable": true,
+        "Size": [
+          4.951964378356934,
+          4.456679344177246,
+          4.247379302978516
+        ],
+        "CanCollide": false,
+        "CollisionGroup": "Default",
+        "MeshId": "rbxassetid://125920102525408",
+        "CanTouch": false,
+        "CollisionFidelity": "Default",
+        "Transparency": 0,
+        "CFrame": [
+          -0.8441009521484375,
+          2.6952247619628906,
+          -1.20025634765625,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "TextureID": "",
+        "DoubleSided": false,
+        "Massless": true,
+        "CastShadow": true,
+        "PivotOffset": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "RoughnessMap": "rbxassetid://81226144750892",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "AlphaMode": "Overlay",
+            "Archivable": true,
+            "MetalnessMap": ""
+          },
+          "Children": []
+        }
+      ]
+    },
+    {
+      "Name": "MineralNear",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "CanQuery": false,
+        "Color": [
+          1,
+          1,
+          1
+        ],
+        "Anchored": true,
+        "Attributes": {
+          "OreRevealMineral": {
+            "Bool": true
+          },
+          "OreRevealLayer": {
+            "String": "Near"
+          }
+        },
+        "RenderFidelity": "Automatic",
+        "Material": "Plastic",
+        "Archivable": true,
+        "Size": [
+          4.951964378356934,
+          4.456679344177246,
+          4.247379302978516
+        ],
+        "CanCollide": false,
+        "CollisionGroup": "Default",
+        "MeshId": "rbxassetid://125920102525408",
+        "CanTouch": false,
+        "CollisionFidelity": "Default",
+        "Transparency": 1,
+        "CFrame": [
+          -0.8441009521484375,
+          2.6952247619628906,
+          -1.20025634765625,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "TextureID": "",
+        "DoubleSided": false,
+        "Massless": true,
+        "CastShadow": true,
+        "PivotOffset": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "ColorMap": "rbxassetid://82223055353141",
+            "NormalMap": "rbxassetid://116920237249572",
+            "RoughnessMap": "rbxassetid://81226144750892",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "AlphaMode": "Overlay",
+            "Archivable": true,
+            "MetalnessMap": ""
+          },
+          "Children": []
+        }
+      ]
+    }
+  ]
+}

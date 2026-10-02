@@ -1,0 +1,188 @@
+{
+  "status": "PASS",
+  "imagesChecked": 18,
+  "materialCount": 12,
+  "sourcePixelMatch": "exact",
+  "images": [
+    {
+      "image": "basalt_color",
+      "channels": "RGBA",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "basalt_normal",
+      "channels": "RGBA",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "basalt_roughness",
+      "channels": "roughness G",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "bedrock_color",
+      "channels": "RGBA",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "bedrock_normal",
+      "channels": "RGBA",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "bedrock_roughness",
+      "channels": "roughness G",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "bismuth_mineral_color",
+      "channels": "RGBA",
+      "dimensions": [
+        256,
+        256
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "coal_mineral_color",
+      "channels": "RGBA",
+      "dimensions": [
+        256,
+        256
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "crimsonite_mineral_color",
+      "channels": "RGBA",
+      "dimensions": [
+        256,
+        256
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "gold_mineral_color",
+      "channels": "RGBA",
+      "dimensions": [
+        256,
+        256
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "iron_mineral_color",
+      "channels": "RGBA",
+      "dimensions": [
+        256,
+        256
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "lunacite_mineral_color",
+      "channels": "RGBA",
+      "dimensions": [
+        256,
+        256
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "regolith_color",
+      "channels": "RGBA",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "regolith_normal",
+      "channels": "RGBA",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "regolith_roughness",
+      "channels": "roughness G",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "rosalight_mineral_color",
+      "channels": "RGBA",
+      "dimensions": [
+        256,
+        256
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "silver_mineral_color",
+      "channels": "RGBA",
+      "dimensions": [
+        256,
+        256
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    },
+    {
+      "image": "veridite_mineral_color",
+      "channels": "RGBA",
+      "dimensions": [
+        256,
+        256
+      ],
+      "maximumPixelError": 0,
+      "differingSamples": 0
+    }
+  ]
+}

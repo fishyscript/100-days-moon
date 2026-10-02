@@ -1,0 +1,57 @@
+{
+  "asset": "Broken Mass Driver",
+  "unit_contract": "1 authored unit = 1 intended Roblox stud, Z-up source, glTF Y-up",
+  "near": {
+    "triangles": 64404,
+    "bounds_z_up": {
+      "min": [
+        -55.650001525878906,
+        -23.990001678466797,
+        -0.7269834280014038
+      ],
+      "max": [
+        56.055397033691406,
+        27.79311180114746,
+        18.5
+      ]
+    },
+    "objects": 12
+  },
+  "palette_image": "frontier-utility-palette.png",
+  "coil_count": 5,
+  "parallel_launch_rails": 2,
+  "source_parts": 1778,
+  "presentation_exported": false,
+  "LOD1": {
+    "triangles": 23173,
+    "bounds_z_up": {
+      "min": [
+        -55.668949127197266,
+        -23.97958755493164,
+        -0.7269834280014038
+      ],
+      "max": [
+        56.0420036315918,
+        27.793603897094727,
+        18.486936569213867
+      ]
+    },
+    "objects": 12
+  },
+  "LOD2": {
+    "triangles": 3760,
+    "bounds_z_up": {
+      "min": [
+        -55.650001525878906,
+        -23.950000762939453,
+        -0.7269835472106934
+      ],
+      "max": [
+        56.06194305419922,
+        27.79311180114746,
+        18.5
+      ]
+    },
+    "objects": 6
+  }
+}

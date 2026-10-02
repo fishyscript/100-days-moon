@@ -15,6 +15,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local loadingConfig = GameConfig.HUD.LOADING_SCREEN
 
+-- ByteNet begins listening as soon as its package is first required. Register every
+-- client namespace before loading controllers so an unrelated controller failure
+-- cannot leave incoming profile packets without a reader.
+require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
+require(ReplicatedStorage.Shared.Modules.Network)
+
 script:SetAttribute(loadingConfig.CLIENT_LIFECYCLE_READY_ATTRIBUTE, false)
 
 local controllersFolder = script:WaitForChild("Controllers")

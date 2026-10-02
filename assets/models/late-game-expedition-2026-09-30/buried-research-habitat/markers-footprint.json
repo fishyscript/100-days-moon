@@ -1,0 +1,124 @@
+{
+  "units": "1 Blender unit = 1 intended Roblox stud",
+  "up_axis": "Z",
+  "origin": [
+    0,
+    0,
+    0
+  ],
+  "footprint_polygon": [
+    [
+      -39,
+      -34
+    ],
+    [
+      39,
+      -34
+    ],
+    [
+      39,
+      35
+    ],
+    [
+      -39,
+      35
+    ]
+  ],
+  "entrances": [
+    {
+      "name": "Crew approach",
+      "position": [
+        -20,
+        -24,
+        0.8
+      ],
+      "width": 8.8,
+      "height": 9.2
+    },
+    {
+      "name": "Breached store approach",
+      "position": [
+        20,
+        -24,
+        0.8
+      ],
+      "width": 8.8,
+      "height": 9.2
+    }
+  ],
+  "connected_routes": {
+    "A_to_B": [
+      [
+        -20,
+        -32
+      ],
+      [
+        -20,
+        -24
+      ],
+      [
+        -20,
+        -12
+      ],
+      [
+        -18.5,
+        -8
+      ],
+      [
+        -13,
+        -6.5
+      ],
+      [
+        -10,
+        -2
+      ],
+      [
+        -5,
+        3
+      ],
+      [
+        0,
+        4
+      ]
+    ],
+    "C_to_B": [
+      [
+        20,
+        -32
+      ],
+      [
+        20,
+        -24
+      ],
+      [
+        20,
+        -12
+      ],
+      [
+        18.5,
+        -8
+      ],
+      [
+        13,
+        -6.5
+      ],
+      [
+        10,
+        -2
+      ],
+      [
+        4.5,
+        2.5
+      ],
+      [
+        0,
+        4
+      ]
+    ]
+  },
+  "roof_collections": [
+    "ART_A_Living_Roof_Removable",
+    "ART_B_Laboratory_Roof_Removable",
+    "ART_C_Stores_Roof_Removable"
+  ]
+}

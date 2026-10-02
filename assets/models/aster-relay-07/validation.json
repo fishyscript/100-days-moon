@@ -1,0 +1,582 @@
+{
+  "asset": "Aster Relay 07",
+  "blender": "4.4.3",
+  "expected_mesh_modules": 11,
+  "expected_triangles": 26004,
+  "formats": {
+    "FBX": {
+      "status": "passed",
+      "mesh_modules": 11,
+      "triangles": 26004,
+      "bounds_blender_z_up": {
+        "X": [
+          -13.094063758850098,
+          14.917500495910645
+        ],
+        "Y": [
+          -8.866000175476074,
+          6.587691783905029
+        ],
+        "Z": [
+          -9.082826863959781e-07,
+          12.553016662597656
+        ]
+      },
+      "modules": {
+        "Access_Deck": {
+          "triangles": 1408,
+          "vertices_observed_only": 768,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\aster-relay-07\\Aster_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Dish_Reflector": {
+          "triangles": 5044,
+          "vertices_observed_only": 2696,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\aster-relay-07\\Aster_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Dish_Tower": {
+          "triangles": 2260,
+          "vertices_observed_only": 1280,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\aster-relay-07\\Aster_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Exterior_Utilities": {
+          "triangles": 1860,
+          "vertices_observed_only": 1592,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\aster-relay-07\\Aster_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Habitat_Details": {
+          "triangles": 2016,
+          "vertices_observed_only": 1412,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\aster-relay-07\\Aster_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Habitat_Interior": {
+          "triangles": 1188,
+          "vertices_observed_only": 908,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\aster-relay-07\\Aster_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Habitat_Roof": {
+          "triangles": 2152,
+          "vertices_observed_only": 1316,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\aster-relay-07\\Aster_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Habitat_Structure": {
+          "triangles": 2736,
+          "vertices_observed_only": 1696,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\aster-relay-07\\Aster_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Props_Crates": {
+          "triangles": 2596,
+          "vertices_observed_only": 1800,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\aster-relay-07\\Aster_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Props_Solar": {
+          "triangles": 2692,
+          "vertices_observed_only": 1476,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\aster-relay-07\\Aster_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Props_Tanks": {
+          "triangles": 2052,
+          "vertices_observed_only": 1072,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\aster-relay-07\\Aster_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "vertices_compared": false
+    },
+    "GLB": {
+      "status": "passed",
+      "mesh_modules": 11,
+      "triangles": 26004,
+      "bounds_blender_z_up": {
+        "X": [
+          -13.094063758850098,
+          14.917499542236328
+        ],
+        "Y": [
+          -8.866000175476074,
+          6.5876898765563965
+        ],
+        "Z": [
+          0.0,
+          12.553016662597656
+        ]
+      },
+      "modules": {
+        "Access_Deck": {
+          "triangles": 1408,
+          "vertices_observed_only": 3072,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Dish_Reflector": {
+          "triangles": 5044,
+          "vertices_observed_only": 6668,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Dish_Tower": {
+          "triangles": 2260,
+          "vertices_observed_only": 4408,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Exterior_Utilities": {
+          "triangles": 1860,
+          "vertices_observed_only": 2850,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Habitat_Details": {
+          "triangles": 2016,
+          "vertices_observed_only": 3548,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Habitat_Interior": {
+          "triangles": 1188,
+          "vertices_observed_only": 1965,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Habitat_Roof": {
+          "triangles": 2152,
+          "vertices_observed_only": 4328,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Habitat_Structure": {
+          "triangles": 2736,
+          "vertices_observed_only": 5470,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Props_Crates": {
+          "triangles": 2596,
+          "vertices_observed_only": 4912,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Props_Solar": {
+          "triangles": 2692,
+          "vertices_observed_only": 5708,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Props_Tanks": {
+          "triangles": 2052,
+          "vertices_observed_only": 3736,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Aster_shared_palette",
+              "textures": [
+                {
+                  "image": "Aster_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "vertices_compared": false
+    }
+  },
+  "preview": {
+    "status": "rendered",
+    "file": "preview-export.png",
+    "source": "Aster_Relay_07.glb",
+    "camera": "01 HERO",
+    "resolution": [
+      1000,
+      834
+    ],
+    "cycles_samples": 16,
+    "refreshed_interior_preview": {
+      "file": "preview-interior.png",
+      "resolution": [
+        1500,
+        1250
+      ],
+      "cycles_samples": 16,
+      "roof_and_ceiling_fixture_hidden": true
+    },
+    "removed_editable_art_objects": 409,
+    "imported_mesh_modules": 11,
+    "saved_blend_modified": false
+  },
+  "status": "passed"
+}

@@ -31,6 +31,10 @@ local MAP = GameConfig.MAP_GENERATION
 local POIS: any = GameConfig.POIS
 local OWNED_ATTRIBUTE = MAP.OWNED_ATTRIBUTE
 local MARKER_SIZE = Vector3.new(1, 1, 1)
+local BAND_READY_ATTRIBUTE = "WorldBandReady"
+local ORIGINAL_TRANSPARENCY_ATTRIBUTE = "WorldOriginalTransparency"
+local ORIGINAL_CAN_COLLIDE_ATTRIBUTE = "WorldOriginalCanCollide"
+local ORIGINAL_CAN_QUERY_ATTRIBUTE = "WorldOriginalCanQuery"
 
 local function setOwned(instance: Instance)
 	instance:SetAttribute(OWNED_ATTRIBUTE, true)
@@ -94,9 +98,51 @@ local function getSurfaceHeight(sampler: Sampler, x: number, z: number): number
 	error(`[POIRuntimePublisher] No generated surface at ({x}, {z})`, 3)
 end
 
+local function setPOIBandReady(model: Model, ready: boolean)
+	if model:GetAttribute(BAND_READY_ATTRIBUTE) == ready then
+		return
+	end
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			if descendant:GetAttribute(ORIGINAL_TRANSPARENCY_ATTRIBUTE) == nil then
+				descendant:SetAttribute(ORIGINAL_TRANSPARENCY_ATTRIBUTE, descendant.Transparency)
+				descendant:SetAttribute(ORIGINAL_CAN_COLLIDE_ATTRIBUTE, descendant.CanCollide)
+				descendant:SetAttribute(ORIGINAL_CAN_QUERY_ATTRIBUTE, descendant.CanQuery)
+			end
+			if ready then
+				local transparency = descendant:GetAttribute(ORIGINAL_TRANSPARENCY_ATTRIBUTE)
+				local canCollide = descendant:GetAttribute(ORIGINAL_CAN_COLLIDE_ATTRIBUTE)
+				local canQuery = descendant:GetAttribute(ORIGINAL_CAN_QUERY_ATTRIBUTE)
+				if type(transparency) == "number" then
+					descendant.Transparency = transparency
+				end
+				if type(canCollide) == "boolean" then
+					descendant.CanCollide = canCollide
+				end
+				if type(canQuery) == "boolean" then
+					descendant.CanQuery = canQuery
+				end
+			else
+				descendant.Transparency = 1
+				descendant.CanCollide = false
+				descendant.CanQuery = false
+			end
+		end
+	end
+	model:SetAttribute(BAND_READY_ATTRIBUTE, ready)
+end
+
 local function pivotPOI(template: Model, poi: Types.POIManifestEntry, sampler: Sampler): Model
 	local clone = template:Clone()
 	clone.Name = poi.instanceId
+	if poi.caveId == nil then
+		for _, folderName in { MAP.ASSETS.VISUALS_FOLDER_NAME, MAP.ASSETS.COLLISION_FOLDER_NAME } do
+			local optionalCave = expectFolder(clone, folderName):FindFirstChild(MAP.ASSETS.OPTIONAL_CAVE_FOLDER_NAME)
+			if optionalCave ~= nil then
+				optionalCave:Destroy()
+			end
+		end
+	end
 	local placementRoot = expectPart(clone, MAP.ASSETS.PLACEMENT_ROOT_NAME)
 	local groundHeight = getSurfaceHeight(sampler, poi.x, poi.z)
 	local targetRoot = CFrame.new(poi.x, groundHeight, poi.z) * CFrame.Angles(0, poi.yawRadians, 0)
@@ -116,6 +162,7 @@ local function pivotPOI(template: Model, poi: Types.POIManifestEntry, sampler: S
 	clone:SetAttribute("ContentProfileId", poi.contentProfileId)
 	clone:SetAttribute("POISeed", poi.localSeed)
 	clone:SetAttribute("EncounterState", "Dormant")
+	setPOIBandReady(clone, poi.revealLevel <= MAP.PROGRESSIVE.PLAYABLE_REVEAL_LEVEL)
 	return clone
 end
 
@@ -398,6 +445,40 @@ function POIRuntimePublisher.CleanupOwnedRuntime(gameMap: Instance)
 				if child:GetAttribute(OWNED_ATTRIBUTE) == true then
 					child:Destroy()
 				end
+			end
+		end
+	end
+end
+
+function POIRuntimePublisher.EnableLevelSupportQueries(gameMap: Instance, revealLevel: number)
+	local generated = gameMap:FindFirstChild(MAP.RUNTIME_FOLDER_NAME)
+	local poisFolder = if generated ~= nil then generated:FindFirstChild(MAP.POI_RUNTIME_FOLDER_NAME) else nil
+	if poisFolder == nil then
+		return
+	end
+	for _, child in poisFolder:GetChildren() do
+		if child:IsA("Model") and child:GetAttribute("RequiredGeneratorLevel") == revealLevel then
+			-- Placement rays need authored floors before this band becomes visible or collidable.
+			for _, part in expectFolder(child, MAP.ASSETS.COLLISION_FOLDER_NAME):GetDescendants() do
+				if part:IsA("BasePart") then
+					part.CanQuery = part:GetAttribute(ORIGINAL_CAN_QUERY_ATTRIBUTE) == true
+				end
+			end
+		end
+	end
+end
+
+function POIRuntimePublisher.SetLevelReady(gameMap: Instance, revealLevel: number)
+	local generated = gameMap:FindFirstChild(MAP.RUNTIME_FOLDER_NAME)
+	local poisFolder = if generated ~= nil then generated:FindFirstChild(MAP.POI_RUNTIME_FOLDER_NAME) else nil
+	if poisFolder == nil or not poisFolder:IsA("Folder") then
+		return
+	end
+	for _, child in poisFolder:GetChildren() do
+		if child:IsA("Model") then
+			local requiredLevel = child:GetAttribute("RequiredGeneratorLevel")
+			if type(requiredLevel) == "number" and requiredLevel <= revealLevel then
+				setPOIBandReady(child, true)
 			end
 		end
 	end

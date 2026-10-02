@@ -1,0 +1,259 @@
+{
+  "$className": "Folder",
+  "$ignoreUnknownInstances": true,
+  "Resources": {
+    "$className": "Folder",
+    "$ignoreUnknownInstances": true,
+    "Metals": {
+      "$className": "Folder",
+      "$ignoreUnknownInstances": true,
+      "Bismuth": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Bismuth_Chunk": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Bismuth/Bismuth_Chunk.rbxmx"
+        },
+        "Bismuth_Fragment": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Bismuth/Bismuth_Fragment.rbxmx"
+        },
+        "Bismuth_Node_Large": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Bismuth/Bismuth_Node_Large.rbxmx"
+        },
+        "Bismuth_Node_Medium": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Bismuth/Bismuth_Node_Medium.rbxmx"
+        },
+        "Bismuth_Node_Small": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Bismuth/Bismuth_Node_Small.rbxmx"
+        }
+      },
+      "Coal": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Coal_Chunk": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Coal/Coal_Chunk.rbxmx"
+        },
+        "Coal_Fragment": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Coal/Coal_Fragment.rbxmx"
+        },
+        "Coal_Node_Large": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Coal/Coal_Node_Large.rbxmx"
+        },
+        "Coal_Node_Medium": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Coal/Coal_Node_Medium.rbxmx"
+        },
+        "Coal_Node_Small": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Coal/Coal_Node_Small.rbxmx"
+        }
+      },
+      "Gold": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Gold_Chunk": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Gold/Gold_Chunk.rbxmx"
+        },
+        "Gold_Fragment": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Gold/Gold_Fragment.rbxmx"
+        },
+        "Gold_Node_Large": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Gold/Gold_Node_Large.rbxmx"
+        },
+        "Gold_Node_Medium": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Gold/Gold_Node_Medium.rbxmx"
+        },
+        "Gold_Node_Small": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Gold/Gold_Node_Small.rbxmx"
+        }
+      },
+      "Iron": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Iron_Chunk": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Iron/Iron_Chunk.rbxmx"
+        },
+        "Iron_Fragment": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Iron/Iron_Fragment.rbxmx"
+        },
+        "Iron_Node_Large": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Iron/Iron_Node_Large.rbxmx"
+        },
+        "Iron_Node_Medium": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Iron/Iron_Node_Medium.rbxmx"
+        },
+        "Iron_Node_Small": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Iron/Iron_Node_Small.rbxmx"
+        }
+      },
+      "Silver": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Silver_Chunk": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Silver/Silver_Chunk.rbxmx"
+        },
+        "Silver_Fragment": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Silver/Silver_Fragment.rbxmx"
+        },
+        "Silver_Node_Large": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Silver/Silver_Node_Large.rbxmx"
+        },
+        "Silver_Node_Medium": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Silver/Silver_Node_Medium.rbxmx"
+        },
+        "Silver_Node_Small": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Metals/Silver/Silver_Node_Small.rbxmx"
+        }
+      }
+    },
+    "Crystals": {
+      "$className": "Folder",
+      "$ignoreUnknownInstances": true,
+      "Crimsonite": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Crimsonite_Chunk": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Crimsonite/Crimsonite_Chunk.rbxmx"
+        },
+        "Crimsonite_Fragment": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Crimsonite/Crimsonite_Fragment.rbxmx"
+        },
+        "Crimsonite_Node_Large": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Crimsonite/Crimsonite_Node_Large.rbxmx"
+        },
+        "Crimsonite_Node_Medium": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Crimsonite/Crimsonite_Node_Medium.rbxmx"
+        },
+        "Crimsonite_Node_Small": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Crimsonite/Crimsonite_Node_Small.rbxmx"
+        }
+      },
+      "Lunacite": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Lunacite_Chunk": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Lunacite/Lunacite_Chunk.rbxmx"
+        },
+        "Lunacite_Fragment": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Lunacite/Lunacite_Fragment.rbxmx"
+        },
+        "Lunacite_Node_Large": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Lunacite/Lunacite_Node_Large.rbxmx"
+        },
+        "Lunacite_Node_Medium": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Lunacite/Lunacite_Node_Medium.rbxmx"
+        },
+        "Lunacite_Node_Small": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Lunacite/Lunacite_Node_Small.rbxmx"
+        }
+      },
+      "Rosalight": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Rosalight_Chunk": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Rosalight/Rosalight_Chunk.rbxmx"
+        },
+        "Rosalight_Fragment": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Rosalight/Rosalight_Fragment.rbxmx"
+        },
+        "Rosalight_Node_Large": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Rosalight/Rosalight_Node_Large.rbxmx"
+        },
+        "Rosalight_Node_Medium": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Rosalight/Rosalight_Node_Medium.rbxmx"
+        },
+        "Rosalight_Node_Small": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Rosalight/Rosalight_Node_Small.rbxmx"
+        }
+      },
+      "Veridite": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Veridite_Chunk": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Veridite/Veridite_Chunk.rbxmx"
+        },
+        "Veridite_Fragment": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Veridite/Veridite_Fragment.rbxmx"
+        },
+        "Veridite_Node_Large": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Veridite/Veridite_Node_Large.rbxmx"
+        },
+        "Veridite_Node_Medium": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Veridite/Veridite_Node_Medium.rbxmx"
+        },
+        "Veridite_Node_Small": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Resources/Crystals/Veridite/Veridite_Node_Small.rbxmx"
+        }
+      }
+    }
+  },
+  "Rocks": {
+    "$className": "Model",
+    "$ignoreUnknownInstances": true,
+    "Formation": {
+      "$className": "Model",
+      "$ignoreUnknownInstances": true,
+      "Formation_Low": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Formation_Low_DarkFractureSlab": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Formation/Formation_Low/Formation_Low_DarkFractureSlab.rbxmx"
+        },
+        "Formation_Low_PaleEjectaLedge": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Formation/Formation_Low/Formation_Low_PaleEjectaLedge.rbxmx"
+        }
+      },
+      "Formation_Medium": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Formation_Medium_BasaltFaultWall": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Formation/Formation_Medium/Formation_Medium_BasaltFaultWall.rbxmx"
+        },
+        "Formation_Medium_BrokenHighlandRidge": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Formation/Formation_Medium/Formation_Medium_BrokenHighlandRidge.rbxmx"
+        }
+      },
+      "Formation_Tall": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Formation_Tall_AnomalyMonolith": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Formation/Formation_Tall/Formation_Tall_AnomalyMonolith.rbxmx"
+        },
+        "Formation_Tall_ShatteredRidgeline": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Formation/Formation_Tall/Formation_Tall_ShatteredRidgeline.rbxmx"
+        }
+      }
+    },
+    "Loose": {
+      "$className": "Model",
+      "$ignoreUnknownInstances": true,
+      "Loose_Medium": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Loose_Medium_EjectaBoulder": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Loose/Loose_Medium/Loose_Medium_EjectaBoulder.rbxmx"
+        },
+        "Loose_Medium_RegolithBlock": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Loose/Loose_Medium/Loose_Medium_RegolithBlock.rbxmx"
+        }
+      },
+      "Loose_Small": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Loose_Small_BasaltSplinters": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Loose/Loose_Small/Loose_Small_BasaltSplinters.rbxmx"
+        },
+        "Loose_Small_EjectaChips": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Loose/Loose_Small/Loose_Small_EjectaChips.rbxmx"
+        }
+      },
+      "Loose_Upright": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Loose_Upright_BasaltFaultShard": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Loose/Loose_Upright/Loose_Upright_BasaltFaultShard.rbxmx"
+        },
+        "Loose_Upright_HighlandBlade": {
+          "$path": "assets/models/lunar-rework/chunk4/native/Rocks/Loose/Loose_Upright/Loose_Upright_HighlandBlade.rbxmx"
+        }
+      }
+    }
+  }
+}

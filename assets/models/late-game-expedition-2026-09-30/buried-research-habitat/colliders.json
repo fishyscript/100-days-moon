@@ -1,0 +1,777 @@
+{
+  "units": "stud",
+  "up_axis": "Z",
+  "boxes": [
+    {
+      "name": "A_Living_PressureWall_0_0",
+      "center": [
+        -24.700000762939453,
+        -24.0,
+        5.75
+      ],
+      "size": [
+        0.6000003844498356,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 0.0
+    },
+    {
+      "name": "A_Living_PressureWall_0_1",
+      "center": [
+        -15.300000190734863,
+        -24.0,
+        5.75
+      ],
+      "size": [
+        0.6000003844498356,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 0.0
+    },
+    {
+      "name": "A_Living_PressureWall_0_2",
+      "center": [
+        -20.0,
+        -24.0,
+        10.375
+      ],
+      "size": [
+        8.799999271739583,
+        0.8,
+        0.75
+      ],
+      "rotation_z": 0.0
+    },
+    {
+      "name": "A_Living_PressureWall_1_0",
+      "center": [
+        -11.5,
+        -20.5,
+        5.75
+      ],
+      "size": [
+        9.899494936611665,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 0.7853981633974483
+    },
+    {
+      "name": "A_Living_PressureWall_2_0",
+      "center": [
+        -8.0,
+        -12.0,
+        5.75
+      ],
+      "size": [
+        10.0,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 1.5707963267948966
+    },
+    {
+      "name": "A_Living_PressureWall_3_0",
+      "center": [
+        -8.194364547729492,
+        -6.80563497543335,
+        5.75
+      ],
+      "size": [
+        0.5497473082066686,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 2.356194490192345
+    },
+    {
+      "name": "A_Living_PressureWall_3_1",
+      "center": [
+        -14.805635452270508,
+        -0.1943650245666504,
+        5.75
+      ],
+      "size": [
+        0.5497473082066686,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 2.356194490192345
+    },
+    {
+      "name": "A_Living_PressureWall_3_2",
+      "center": [
+        -11.5,
+        -3.5,
+        10.375
+      ],
+      "size": [
+        8.800000138716262,
+        0.8,
+        0.75
+      ],
+      "rotation_z": 2.356194490192345
+    },
+    {
+      "name": "A_Living_PressureWall_4_0",
+      "center": [
+        -20.0,
+        0.0,
+        5.75
+      ],
+      "size": [
+        10.0,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 3.141592653589793
+    },
+    {
+      "name": "A_Living_PressureWall_5_0",
+      "center": [
+        -28.5,
+        -3.5,
+        5.75
+      ],
+      "size": [
+        9.899494936611665,
+        0.8,
+        10.0
+      ],
+      "rotation_z": -2.356194490192345
+    },
+    {
+      "name": "A_Living_PressureWall_6_0",
+      "center": [
+        -32.0,
+        -12.0,
+        5.75
+      ],
+      "size": [
+        10.0,
+        0.8,
+        10.0
+      ],
+      "rotation_z": -1.5707963267948966
+    },
+    {
+      "name": "A_Living_PressureWall_7_0",
+      "center": [
+        -28.5,
+        -20.5,
+        5.75
+      ],
+      "size": [
+        9.899494936611665,
+        0.8,
+        10.0
+      ],
+      "rotation_z": -0.7853981633974483
+    },
+    {
+      "name": "A_Living_Cabinet",
+      "center": [
+        -26.0,
+        -4,
+        2.3
+      ],
+      "size": [
+        3.2,
+        2.2,
+        3
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "A_Living_Cabinet",
+      "center": [
+        -22.6,
+        -4,
+        2.3
+      ],
+      "size": [
+        3.2,
+        2.2,
+        3
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "A_Living_Cabinet",
+      "center": [
+        -19.2,
+        -4,
+        2.3
+      ],
+      "size": [
+        3.2,
+        2.2,
+        3
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "A_Living_BunkFrame",
+      "center": [
+        -28.1,
+        -16,
+        1.65
+      ],
+      "size": [
+        3.5,
+        4,
+        1.2
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "A_Living_BunkFrame",
+      "center": [
+        -28.1,
+        -11,
+        1.65
+      ],
+      "size": [
+        3.5,
+        4,
+        1.2
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "A_Living_BunkFrame",
+      "center": [
+        -28.1,
+        -7,
+        1.65
+      ],
+      "size": [
+        3.5,
+        4,
+        1.2
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "A_Living_MessTable",
+      "center": [
+        -15,
+        -12,
+        3.25
+      ],
+      "size": [
+        4.8,
+        5,
+        0.3
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "B_Laboratory_PressureWall_0_0",
+      "center": [
+        0.0,
+        -4.0,
+        5.75
+      ],
+      "size": [
+        10.0,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 0.0
+    },
+    {
+      "name": "B_Laboratory_PressureWall_1_0",
+      "center": [
+        5.19436502456665,
+        -3.8056349754333496,
+        5.75
+      ],
+      "size": [
+        0.5497473082066686,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 0.7853981633974483
+    },
+    {
+      "name": "B_Laboratory_PressureWall_1_1",
+      "center": [
+        11.805635452270508,
+        2.8056349754333496,
+        5.75
+      ],
+      "size": [
+        0.5497473082066686,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 0.7853981633974483
+    },
+    {
+      "name": "B_Laboratory_PressureWall_1_2",
+      "center": [
+        8.5,
+        -0.5,
+        10.375
+      ],
+      "size": [
+        8.800000138716262,
+        0.8,
+        0.75
+      ],
+      "rotation_z": 0.7853981633974483
+    },
+    {
+      "name": "B_Laboratory_PressureWall_2_0",
+      "center": [
+        12.0,
+        8.0,
+        5.75
+      ],
+      "size": [
+        10.0,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 1.5707963267948966
+    },
+    {
+      "name": "B_Laboratory_PressureWall_3_0",
+      "center": [
+        8.5,
+        16.5,
+        5.75
+      ],
+      "size": [
+        9.899494936611665,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 2.356194490192345
+    },
+    {
+      "name": "B_Laboratory_PressureWall_4_0",
+      "center": [
+        0.0,
+        20.0,
+        5.75
+      ],
+      "size": [
+        10.0,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 3.141592653589793
+    },
+    {
+      "name": "B_Laboratory_PressureWall_5_0",
+      "center": [
+        -8.5,
+        16.5,
+        5.75
+      ],
+      "size": [
+        9.899494936611665,
+        0.8,
+        10.0
+      ],
+      "rotation_z": -2.356194490192345
+    },
+    {
+      "name": "B_Laboratory_PressureWall_6_0",
+      "center": [
+        -12.0,
+        8.0,
+        5.75
+      ],
+      "size": [
+        10.0,
+        0.8,
+        10.0
+      ],
+      "rotation_z": -1.5707963267948966
+    },
+    {
+      "name": "B_Laboratory_PressureWall_7_0",
+      "center": [
+        -11.805635452270508,
+        2.8056349754333496,
+        5.75
+      ],
+      "size": [
+        0.5497473082066686,
+        0.8,
+        10.0
+      ],
+      "rotation_z": -0.7853981633974483
+    },
+    {
+      "name": "B_Laboratory_PressureWall_7_1",
+      "center": [
+        -5.19436502456665,
+        -3.8056349754333496,
+        5.75
+      ],
+      "size": [
+        0.5497473082066686,
+        0.8,
+        10.0
+      ],
+      "rotation_z": -0.7853981633974483
+    },
+    {
+      "name": "B_Laboratory_PressureWall_7_2",
+      "center": [
+        -8.5,
+        -0.5,
+        10.375
+      ],
+      "size": [
+        8.800000138716262,
+        0.8,
+        0.75
+      ],
+      "rotation_z": -0.7853981633974483
+    },
+    {
+      "name": "B_Laboratory_Cabinet",
+      "center": [
+        -6.0,
+        16,
+        2.3
+      ],
+      "size": [
+        3.2,
+        2.2,
+        3
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "B_Laboratory_Cabinet",
+      "center": [
+        -2.6,
+        16,
+        2.3
+      ],
+      "size": [
+        3.2,
+        2.2,
+        3
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "B_Laboratory_Cabinet",
+      "center": [
+        0.7999999999999998,
+        16,
+        2.3
+      ],
+      "size": [
+        3.2,
+        2.2,
+        3
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "B_Laboratory_ResearchIsland",
+      "center": [
+        0,
+        9,
+        2
+      ],
+      "size": [
+        6,
+        3,
+        2.4
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "B_Laboratory_ServerRack",
+      "center": [
+        8,
+        5,
+        3.5
+      ],
+      "size": [
+        2.3,
+        3.5,
+        5.4
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "B_Laboratory_ServerRack",
+      "center": [
+        8,
+        10,
+        3.5
+      ],
+      "size": [
+        2.3,
+        3.5,
+        5.4
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "B_Laboratory_ServerRack",
+      "center": [
+        8,
+        14,
+        3.5
+      ],
+      "size": [
+        2.3,
+        3.5,
+        5.4
+      ],
+      "rotation_z": 0
+    },
+    {
+      "name": "C_Stores_PressureWall_0_0",
+      "center": [
+        15.300000190734863,
+        -24.0,
+        5.75
+      ],
+      "size": [
+        0.6000003844498356,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 0.0
+    },
+    {
+      "name": "C_Stores_PressureWall_0_1",
+      "center": [
+        24.700000762939453,
+        -24.0,
+        5.75
+      ],
+      "size": [
+        0.6000003844498356,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 0.0
+    },
+    {
+      "name": "C_Stores_PressureWall_0_2",
+      "center": [
+        20.0,
+        -24.0,
+        10.375
+      ],
+      "size": [
+        8.799999271739583,
+        0.8,
+        0.75
+      ],
+      "rotation_z": 0.0
+    },
+    {
+      "name": "C_Stores_PressureWall_1_0",
+      "center": [
+        28.5,
+        -20.5,
+        5.75
+      ],
+      "size": [
+        9.899494936611665,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 0.7853981633974483
+    },
+    {
+      "name": "C_Stores_PressureWall_2_0",
+      "center": [
+        32.0,
+        -12.0,
+        5.75
+      ],
+      "size": [
+        10.0,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 1.5707963267948966
+    },
+    {
+      "name": "C_Stores_PressureWall_3_0",
+      "center": [
+        28.5,
+        -3.5,
+        5.75
+      ],
+      "size": [
+        9.899494936611665,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 2.356194490192345
+    },
+    {
+      "name": "C_Stores_PressureWall_4_0",
+      "center": [
+        20.0,
+        0.0,
+        5.75
+      ],
+      "size": [
+        10.0,
+        0.8,
+        10.0
+      ],
+      "rotation_z": 3.141592653589793
+    },
+    {
+      "name": "C_Stores_PressureWall_5_0",
+      "center": [
+        14.805635452270508,
+        -0.1943650245666504,
+        5.75
+      ],
+      "size": [
+        0.5497473082066686,
+        0.8,
+        10.0
+      ],
+      "rotation_z": -2.356194490192345
+    },
+    {
+      "name": "C_Stores_PressureWall_5_1",
+      "center": [
+        8.194364547729492,
+        -6.80563497543335,
+        5.75
+      ],
+      "size": [
+        0.5497473082066686,
+        0.8,
+        10.0
+      ],
+      "rotation_z": -2.356194490192345
+    },
+    {
+      "name": "C_Stores_PressureWall_5_2",
+      "center": [
+        11.5,
+        -3.5,
+        10.375
+      ],
+      "size": [
+        8.800000138716262,
+        0.8,
+        0.75
+      ],
+      "rotation_z": -2.356194490192345
+    },
+    {
+      "name": "C_Stores_PressureWall_6_0",
+      "center": [
+        8.0,
+        -12.0,
+        5.75
+      ],
+      "size": [
+        10.0,
+        0.8,
+        10.0
+      ],
+      "rotation_z": -1.5707963267948966
+    },
+    {
+      "name": "C_Stores_PressureWall_7_0",
+      "center": [
+        11.5,
+        -20.5,
+        5.75
+      ],
+      "size": [
+        9.899494936611665,
+        0.8,
+        10.0
+      ],
+      "rotation_z": -0.7853981633974483
+    },
+    {
+      "name": "C_Stores_FallenLocker",
+      "center": [
+        12,
+        -15,
+        1.65
+      ],
+      "size": [
+        3.8,
+        5,
+        1.8
+      ],
+      "rotation_z": 0.2
+    },
+    {
+      "name": "AB_ConnectorSide",
+      "center": [
+        -6.641242980957031,
+        -5.358757019042969,
+        5.3
+      ],
+      "size": [
+        5.7,
+        0.65,
+        9.4
+      ],
+      "rotation_z": 0.7853981633974483
+    },
+    {
+      "name": "AB_ConnectorSide",
+      "center": [
+        -13.358757019042969,
+        1.3587572574615479,
+        5.3
+      ],
+      "size": [
+        5.7,
+        0.65,
+        9.4
+      ],
+      "rotation_z": 0.7853981633974483
+    },
+    {
+      "name": "BC_ConnectorSide",
+      "center": [
+        6.641242980957031,
+        -5.358757019042969,
+        5.3
+      ],
+      "size": [
+        5.7,
+        0.65,
+        9.4
+      ],
+      "rotation_z": -0.7853981633974483
+    },
+    {
+      "name": "BC_ConnectorSide",
+      "center": [
+        13.358757019042969,
+        1.3587572574615479,
+        5.3
+      ],
+      "size": [
+        5.7,
+        0.65,
+        9.4
+      ],
+      "rotation_z": -0.7853981633974483
+    }
+  ],
+  "floor_meshes": "See collision GLB; floors and ramps are separate walkable surfaces."
+}

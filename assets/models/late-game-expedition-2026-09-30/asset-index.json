@@ -1,0 +1,187 @@
+[
+  {
+    "title": "Buried Research Habitat",
+    "folder": "buried-research-habitat",
+    "blend": "Buried_Research_Habitat.blend",
+    "glb": "buried-research-habitat-near.glb",
+    "fbx": "buried-research-habitat-near.fbx",
+    "views": [
+      [
+        "Hero",
+        "preview-hero.png"
+      ],
+      [
+        "Reverse",
+        "preview-reverse.png"
+      ],
+      [
+        "Cutaway",
+        "preview-cutaway.png"
+      ],
+      [
+        "Interior",
+        "preview-interior.png"
+      ],
+      [
+        "Imported GLB",
+        "preview-reimport-glb.png"
+      ],
+      [
+        "Mid LOD",
+        "preview-lod1.png"
+      ],
+      [
+        "Far LOD",
+        "preview-lod2.png"
+      ]
+    ]
+  },
+  {
+    "title": "Broken Ridge Relay",
+    "folder": "broken-ridge-relay",
+    "blend": "Broken_Ridge_Relay.blend",
+    "glb": "Broken_Ridge_Relay.glb",
+    "fbx": "Broken_Ridge_Relay.fbx",
+    "views": [
+      [
+        "Hero",
+        "hero.png"
+      ],
+      [
+        "Reverse",
+        "reverse.png"
+      ],
+      [
+        "Layout",
+        "layout.png"
+      ],
+      [
+        "Interior",
+        "interior.png"
+      ],
+      [
+        "Dish",
+        "detail.png"
+      ],
+      [
+        "Imported GLB",
+        "reimport.png"
+      ],
+      [
+        "Mid LOD",
+        "lod1.png"
+      ],
+      [
+        "Far LOD",
+        "lod2.png"
+      ]
+    ]
+  },
+  {
+    "title": "Crimson Containment Site",
+    "folder": "crimson-containment-site",
+    "blend": "Crimson_Containment_Site.blend",
+    "glb": "Crimson_Containment_Site_LOD0.glb",
+    "fbx": "Crimson_Containment_Site.fbx",
+    "views": [
+      [
+        "Hero",
+        "preview-hero.png"
+      ],
+      [
+        "Reverse",
+        "preview-reverse.png"
+      ],
+      [
+        "Layout",
+        "preview-layout.png"
+      ],
+      [
+        "Sampler",
+        "preview-detail.png"
+      ],
+      [
+        "Imported GLB",
+        "preview-reimport.png"
+      ],
+      [
+        "Mid LOD",
+        "preview-lod1.png"
+      ],
+      [
+        "Far LOD",
+        "preview-lod2.png"
+      ]
+    ]
+  },
+  {
+    "title": "Broken Mass Driver",
+    "folder": "broken-mass-driver",
+    "blend": "Broken_Mass_Driver.blend",
+    "glb": "Broken_Mass_Driver_Near.glb",
+    "fbx": "Broken_Mass_Driver_Near.fbx",
+    "views": [
+      [
+        "Hero",
+        "preview-hero.png"
+      ],
+      [
+        "Reverse",
+        "preview-reverse.png"
+      ],
+      [
+        "Layout",
+        "preview-overhead.png"
+      ],
+      [
+        "Coils",
+        "preview-detail.png"
+      ],
+      [
+        "Damage",
+        "preview-damage-detail.png"
+      ],
+      [
+        "Imported GLB",
+        "preview-reimport.png"
+      ],
+      [
+        "Mid LOD",
+        "preview-lod1.png"
+      ],
+      [
+        "Far LOD",
+        "preview-lod2.png"
+      ]
+    ]
+  },
+  {
+    "title": "Buried Expedition Outcrops",
+    "folder": "buried-expedition-outcrops",
+    "blend": "Buried_Expedition_Outcrops.blend",
+    "glb": "buried-expedition-outcrops.glb",
+    "fbx": "buried-expedition-outcrops.fbx",
+    "views": [
+      [
+        "All 15 stages",
+        "preview-stage-lineup.png"
+      ],
+      [
+        "Biomes",
+        "preview-biome-lineup.png"
+      ],
+      [
+        "Ground fit",
+        "preview-ground-fit.png"
+      ],
+      [
+        "Player height",
+        "preview-player-height.png"
+      ],
+      [
+        "Imported GLB",
+        "preview-reimport-glb.png"
+      ]
+    ]
+  }
+]

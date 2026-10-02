@@ -142,6 +142,19 @@ function WorldGeometry.GetPhysicalShieldRadius(level: number): number
 	return physicalShieldRadii[level]
 end
 
+function WorldGeometry.GetMaximumRequiredContentRadius(level: number): number
+	validateLevel(level)
+	local oxygen: any = GameConfig.OXYGEN
+	local sprint: any = GameConfig.SPRINT
+	local placement: any = GameConfig.MAP_GENERATION.PLACEMENT
+	local outsideTravelStuds = oxygen.PLANNED_CRAFTED_TANK_MAX
+		/ (oxygen.DRAIN_PER_SECOND * oxygen.SPRINT_DRAIN_MULTIPLIER)
+		* sprint.SPRINT_SPEED
+		* 0.5
+		* (1 - placement.REQUIRED_CONTENT_OXYGEN_RESERVE_RATIO)
+	return physicalShieldRadii[level] + outsideTravelStuds
+end
+
 function WorldGeometry.GetRevealRadius(level: number): number
 	validateLevel(level)
 	return revealRadii[level]
@@ -150,6 +163,14 @@ end
 function WorldGeometry.GetRevealBand(level: number): RevealBand
 	validateLevel(level)
 	return revealBands[level]
+end
+
+function WorldGeometry.IsRequiredContentPointWithinDomain(point: Vector2, center: Vector2, level: number): boolean
+	local distanceFromCenter = (point - center).Magnitude
+	local band = WorldGeometry.GetRevealBand(level)
+	return distanceFromCenter >= band.innerRadius
+		and distanceFromCenter <= band.outerRadius
+		and distanceFromCenter <= WorldGeometry.GetMaximumRequiredContentRadius(level)
 end
 
 function WorldGeometry.GetRaidSpawnCenterDistance(level: number): number
@@ -162,6 +183,17 @@ end
 
 function WorldGeometry.GetRaidFurthestSpawnDistance(level: number): number
 	return WorldGeometry.GetRaidSpawnCenterDistance(level) + getNonnegativeRaidValue("SPAWN_OFFSET_MAX_RADIUS_STUDS")
+end
+
+function WorldGeometry.IsPOIRouteClearanceSafe(
+	routeDistanceStuds: number,
+	footprintRadiusStuds: number,
+	terrainAdjustmentRadiusStuds: number,
+	routeWidthStuds: number,
+	positionToleranceStuds: number
+): boolean
+	return routeDistanceStuds + positionToleranceStuds
+		>= footprintRadiusStuds + terrainAdjustmentRadiusStuds + routeWidthStuds * 0.5
 end
 
 return table.freeze(WorldGeometry)

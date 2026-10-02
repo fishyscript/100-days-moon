@@ -1,0 +1,655 @@
+{
+  "createdUtc": "2026-09-30T21:05:42.781057+00:00",
+  "files": [
+    {
+      "path": "asset-index.json",
+      "bytes": 3649,
+      "sha256": "575592bb90f804d1fb30537e28339d95448626a4e55391607f76139b7a8b89a9"
+    },
+    {
+      "path": "audit_pack.py",
+      "bytes": 6435,
+      "sha256": "7f452fcf393a6e2aabe81d71c5f428e5754ff2eb1d222c2ab61693558de88bec"
+    },
+    {
+      "path": "broken-mass-driver/authoring-report.json",
+      "bytes": 1209,
+      "sha256": "47e1e06850f121a5d85f2826bb4a17efd7ce26834675a794ee3530c7ef783014"
+    },
+    {
+      "path": "broken-mass-driver/Broken_Mass_Driver.blend",
+      "bytes": 17484061,
+      "sha256": "847f025815e991c516a57290aeca4c98e96b9e34e47389783eb413b729fed69a"
+    },
+    {
+      "path": "broken-mass-driver/Broken_Mass_Driver_Collision.glb",
+      "bytes": 57552,
+      "sha256": "3ac42e6c7bb0eee71426890baae83c73abc8fe3dfa022eceb2f0ec9992febab9"
+    },
+    {
+      "path": "broken-mass-driver/Broken_Mass_Driver_LOD1.glb",
+      "bytes": 2869560,
+      "sha256": "d715d25262951d4b5372f0a3b1f11bbd950e2e0793b4aed904ef71ec8babfbac"
+    },
+    {
+      "path": "broken-mass-driver/Broken_Mass_Driver_LOD2.glb",
+      "bytes": 657852,
+      "sha256": "a66d365fbe6b8458742342c58f61d3cb6cf7b78bee662a954b50d5e80d64d00e"
+    },
+    {
+      "path": "broken-mass-driver/Broken_Mass_Driver_Near.fbx",
+      "bytes": 1959628,
+      "sha256": "f9bf5bdf7e9241bf45f239a871a2ad9a1c420816a6091955ceca70ad1a3c4149"
+    },
+    {
+      "path": "broken-mass-driver/Broken_Mass_Driver_Near.glb",
+      "bytes": 5952200,
+      "sha256": "671642d1a59ef2592cd3918c520809e1dc7fc7cf0b593c85392c533418e6edc6"
+    },
+    {
+      "path": "broken-mass-driver/build.py",
+      "bytes": 37923,
+      "sha256": "9ac66db5d57f5cefdee5fef2a49997fa00ba2ec4907b7470253943c2b565cf81"
+    },
+    {
+      "path": "broken-mass-driver/collision-proxies.json",
+      "bytes": 10940,
+      "sha256": "7378ac1fadc29e6ef637afdf104b4a94027f24266442f72712ab3032522c3a79"
+    },
+    {
+      "path": "broken-mass-driver/frontier-utility-palette.png",
+      "bytes": 326355,
+      "sha256": "0b61f6179817081a84685e2316e33e015cb9e9bcb3803174cabdcc1f95e89881"
+    },
+    {
+      "path": "broken-mass-driver/preview-damage-detail.png",
+      "bytes": 2028185,
+      "sha256": "2f06899718970a401ffa12ac936e709022548db0e3e502def8e907e1f1ce346d"
+    },
+    {
+      "path": "broken-mass-driver/preview-detail.png",
+      "bytes": 2178359,
+      "sha256": "cc71ec859c80b39c0bb1620f605b8b79e766f91a6b342293cce258538c36cb0f"
+    },
+    {
+      "path": "broken-mass-driver/preview-hero.png",
+      "bytes": 2085094,
+      "sha256": "0da84303b18a2917e6c4ee8726f554954d9ad4ecd2a280d21d67289b787af830"
+    },
+    {
+      "path": "broken-mass-driver/preview-lod1.png",
+      "bytes": 2080897,
+      "sha256": "917ef4ebac69e652d923040109ee08651ad34cffac6752c7a04ef7f952afa5de"
+    },
+    {
+      "path": "broken-mass-driver/preview-lod2.png",
+      "bytes": 1961640,
+      "sha256": "541be55393b5f867a6fc92f264966303dd50103a960069593e2a10678bce9a9a"
+    },
+    {
+      "path": "broken-mass-driver/preview-overhead.png",
+      "bytes": 1931409,
+      "sha256": "2d112cd23dbac5c391345d0c70d65f993db8a971c02ad80729fb90ef0e61ff4b"
+    },
+    {
+      "path": "broken-mass-driver/preview-reimport.png",
+      "bytes": 2085066,
+      "sha256": "197d83ded00f9e6b24c58266cac2d5bf9de68c6f7924b321943ff2a480c48add"
+    },
+    {
+      "path": "broken-mass-driver/preview-reverse.png",
+      "bytes": 2042143,
+      "sha256": "12df441935eec5d70e68ac6b41bc6e43e07920f2545c073963c7fa2e3342dd2a"
+    },
+    {
+      "path": "broken-mass-driver/README.md",
+      "bytes": 3699,
+      "sha256": "0c21714345048ea5e680af443e85153ccdea2083ededa23e2b47efa3fcd9e583"
+    },
+    {
+      "path": "broken-mass-driver/roundtrip-validation.json",
+      "bytes": 74394,
+      "sha256": "9ffab58dca1c702a22cab58b819353612c8019afe42e8a50aa15d0a5a7e00ecd"
+    },
+    {
+      "path": "broken-mass-driver/routes-sockets-footprint.json",
+      "bytes": 2410,
+      "sha256": "83dd76532c6d5cb5569ca5c63b726ca0edc263c77d494a01d69cee6acb287553"
+    },
+    {
+      "path": "broken-mass-driver/validate.py",
+      "bytes": 6203,
+      "sha256": "7d74c14feac85da7b3244bc08f9005e131c1584d12dd7ba6fff067a76343eca8"
+    },
+    {
+      "path": "broken-ridge-relay/Broken_Ridge_Relay.blend",
+      "bytes": 14402813,
+      "sha256": "01d6b5fe1e945e3bd15ed1e8ef1db4a28f8d76509f3363cd372284c649224449"
+    },
+    {
+      "path": "broken-ridge-relay/Broken_Ridge_Relay.fbx",
+      "bytes": 1430636,
+      "sha256": "ee07f9ae7f9f724166d00a45e81d98c404aef7e4040c4fc244fea502604a85d3"
+    },
+    {
+      "path": "broken-ridge-relay/Broken_Ridge_Relay.glb",
+      "bytes": 4011056,
+      "sha256": "bfbe21f891aab4e0b84729ba650c637b65997b81a0a4750a16b64420e5e43cea"
+    },
+    {
+      "path": "broken-ridge-relay/Broken_Ridge_Relay_Collision.glb",
+      "bytes": 25200,
+      "sha256": "f7dd3568bd0d882972b3efb06ca00929f68a4caf3ad0705e725dfbee4646434a"
+    },
+    {
+      "path": "broken-ridge-relay/Broken_Ridge_Relay_LOD1.glb",
+      "bytes": 1761704,
+      "sha256": "34c84c88f5685caaf4f297c8de7a8853bf58974490755d1bc5b49ffb3b3b8a66"
+    },
+    {
+      "path": "broken-ridge-relay/Broken_Ridge_Relay_LOD2.glb",
+      "bytes": 632168,
+      "sha256": "f4ad8a79a300311930db2e40d7d9e2ca862d01a87386e171ce2b6867a74ec683"
+    },
+    {
+      "path": "broken-ridge-relay/build.py",
+      "bytes": 28875,
+      "sha256": "81fd2744e2a97b0d6083ac20aa7d314e21f0cebf0f4889c1d565e280076daf78"
+    },
+    {
+      "path": "broken-ridge-relay/detail.png",
+      "bytes": 1895295,
+      "sha256": "e6af3233455f705562e0584362192552859ddd6c3e044d15030baf712100d9c3"
+    },
+    {
+      "path": "broken-ridge-relay/export-validation.json",
+      "bytes": 48021,
+      "sha256": "838b4e3471fda25ef77fe55239b402410d35bc47a957878a18ad5a5b0ae87119"
+    },
+    {
+      "path": "broken-ridge-relay/finalize_lod.py",
+      "bytes": 1524,
+      "sha256": "57d9a9809fa26f6b8a802ee68d9b329addf76405b1a2a0746062f4176c898af5"
+    },
+    {
+      "path": "broken-ridge-relay/geometry_fix.py",
+      "bytes": 2393,
+      "sha256": "25d8e1b3e5afaa98de3a98c204ce29e28274e159e57dad11658a24f15ece4334"
+    },
+    {
+      "path": "broken-ridge-relay/hero.png",
+      "bytes": 1942091,
+      "sha256": "b8f8037d81d4c519fab15f64e168c741d07c84b80060064cccfd9a42d1da3750"
+    },
+    {
+      "path": "broken-ridge-relay/interior.png",
+      "bytes": 2135335,
+      "sha256": "a91f6fcc630844c26612e87785cadb329fca7d5977084a027e37ddc1da692cef"
+    },
+    {
+      "path": "broken-ridge-relay/layout.png",
+      "bytes": 1907247,
+      "sha256": "ee56511b60d4796bc46e4d106e8ceb0261e3a8b7b4c16f1a1066d33ed2919860"
+    },
+    {
+      "path": "broken-ridge-relay/lod1.png",
+      "bytes": 1165277,
+      "sha256": "de8cc369b8d8a693624460e398b9c1595ff246e86628f5f52fa3585a89906434"
+    },
+    {
+      "path": "broken-ridge-relay/lod2.png",
+      "bytes": 1101534,
+      "sha256": "b7de6849bae2ee8e2d42d917fc4e7ebb0a07656144b2014244fa3f20abc332b5"
+    },
+    {
+      "path": "broken-ridge-relay/markers-and-collision.json",
+      "bytes": 6680,
+      "sha256": "efadab620034a6b3a6642931d079311efa21176b9c046779413ff772d9404a9c"
+    },
+    {
+      "path": "broken-ridge-relay/mesh-report.json",
+      "bytes": 390,
+      "sha256": "b967f4104750fb27b92f403820da50ea65fd918d4b343536d265a688a272111e"
+    },
+    {
+      "path": "broken-ridge-relay/presentation_fix.py",
+      "bytes": 1347,
+      "sha256": "5ac27cff79fc995159da7a46b52b86e727786178eee0d63654c1b851b66cecb7"
+    },
+    {
+      "path": "broken-ridge-relay/README.md",
+      "bytes": 3716,
+      "sha256": "8d634527a97fcc350ac6e491b681d2d44c820e16e3c43fd57f5a2e0235019866"
+    },
+    {
+      "path": "broken-ridge-relay/reimport.png",
+      "bytes": 1307080,
+      "sha256": "90cc0d2b465e72489b5d432cd2908207db6f44243a19895f1939c70b639d1e22"
+    },
+    {
+      "path": "broken-ridge-relay/Relay_Palette.png",
+      "bytes": 911,
+      "sha256": "229bc80961393d668c469cec4ed066e5ea0118b3bde26a2c862cbbad80eda615"
+    },
+    {
+      "path": "broken-ridge-relay/reverse.png",
+      "bytes": 1944601,
+      "sha256": "c293532b732d3459ed68c9a4b87df539dc9d27ecfabb29acbd8bbcb756ab9423"
+    },
+    {
+      "path": "broken-ridge-relay/textures/regolith_color.png",
+      "bytes": 911764,
+      "sha256": "6ea2896a59cdd7502c757ed32f55ef457189f0e5e90bd2258bca63523e3d76d1"
+    },
+    {
+      "path": "broken-ridge-relay/textures/regolith_normal.png",
+      "bytes": 1551232,
+      "sha256": "37be3a6b4926f73ae2cac640cc0b5fd422b02f6bffafab24cb66855f9ecf5890"
+    },
+    {
+      "path": "broken-ridge-relay/textures/regolith_roughness.png",
+      "bytes": 300167,
+      "sha256": "67be2781e222accb003ac9c00dfe9c6f4d1f9d0da3289bf6d08f1172b3d48c34"
+    },
+    {
+      "path": "broken-ridge-relay/validate.py",
+      "bytes": 5891,
+      "sha256": "7b8aaba40f82d66bbfabf902f3bee6f0b2500d5472123130f79a6c08de2fa3e9"
+    },
+    {
+      "path": "BUILD_PLAN.md",
+      "bytes": 3761,
+      "sha256": "9158d4eead0fbc3aeefd5b5db9bc5dda4f1fcd3d7c1b36ae19ba3d573a35a436"
+    },
+    {
+      "path": "buried-expedition-outcrops/build.py",
+      "bytes": 17695,
+      "sha256": "fcffa5fd58b02cd1adeba9a2d1f393e7c1cc33559a59f5529bdedaae3273c5e8"
+    },
+    {
+      "path": "buried-expedition-outcrops/buried-expedition-outcrops.fbx",
+      "bytes": 10914924,
+      "sha256": "a531b5b24643fcec8dc8bcfbde61aa2172696d61b2800b2a6604d8e9dd6059df"
+    },
+    {
+      "path": "buried-expedition-outcrops/buried-expedition-outcrops.glb",
+      "bytes": 11633196,
+      "sha256": "fbff129d337b27bf7fbcf5f71a7383843d02d050b90aacc42192eaf620c647c4"
+    },
+    {
+      "path": "buried-expedition-outcrops/Buried_Expedition_Outcrops.blend",
+      "bytes": 12693544,
+      "sha256": "762153a225484f62d1e0ad381d9b26f85b4f911d431f5db45675512cc0e31c4c"
+    },
+    {
+      "path": "buried-expedition-outcrops/Deep_Frontier_Exposed.glb",
+      "bytes": 7589968,
+      "sha256": "fe7d55f0b5ea8b8efc40b536a094770b508953d82294985a854d4d25a4ee2b74"
+    },
+    {
+      "path": "buried-expedition-outcrops/Deep_Frontier_Intact.glb",
+      "bytes": 7590008,
+      "sha256": "2a0928c69ca89290bfe15218b73f4af28eb68b808d18366724ca5641e12361ed"
+    },
+    {
+      "path": "buried-expedition-outcrops/Deep_Frontier_Spent.glb",
+      "bytes": 7576816,
+      "sha256": "1589b5e721d0f5b2422f3dcaf373efb19c1b36d4788741d0baccda4988efe9f2"
+    },
+    {
+      "path": "buried-expedition-outcrops/Ejecta_Fields_Exposed.glb",
+      "bytes": 6692296,
+      "sha256": "801910fe898d1cfbfb8e8c1665f9cc47106545dd0364e5e59a290951a2f11ac1"
+    },
+    {
+      "path": "buried-expedition-outcrops/Ejecta_Fields_Intact.glb",
+      "bytes": 6692272,
+      "sha256": "2185834974e633e05d656a68c3ae18d3a09a90a4337df1efcf1e3da6a709b6d4"
+    },
+    {
+      "path": "buried-expedition-outcrops/Ejecta_Fields_Spent.glb",
+      "bytes": 6685512,
+      "sha256": "c5c7485564dac04061d362328d799668424dc93c77e5497676b440d6edf6c43b"
+    },
+    {
+      "path": "buried-expedition-outcrops/export-validation.json",
+      "bytes": 15357,
+      "sha256": "b652044dd40faa15febf22a232a03620925e250e458a5f5f694932bafaf9263e"
+    },
+    {
+      "path": "buried-expedition-outcrops/Fracture_Belt_Exposed.glb",
+      "bytes": 7620272,
+      "sha256": "8d30880b9574d92aad951927b0954df300c90ee0769419bdbd7089c18da2033f"
+    },
+    {
+      "path": "buried-expedition-outcrops/Fracture_Belt_Intact.glb",
+      "bytes": 7620236,
+      "sha256": "af1298e7eee336f118142377c8f91e85aa12ba5ef67eaf9896102b6e3d79c982"
+    },
+    {
+      "path": "buried-expedition-outcrops/Fracture_Belt_Spent.glb",
+      "bytes": 7581256,
+      "sha256": "31a9572eff77b14b429d29eb99efdad50a84263859b02675644cda0146dcfcc9"
+    },
+    {
+      "path": "buried-expedition-outcrops/ground-fit-validation.json",
+      "bytes": 16485,
+      "sha256": "92e77dbf30565f2551fb8979e6fac1438165af7ed1b5b02e116fd59ccc7b4932"
+    },
+    {
+      "path": "buried-expedition-outcrops/Landing_Basin_Exposed.glb",
+      "bytes": 2965556,
+      "sha256": "3530d4a350dc1d9e30e789e9030b7613604d94514f0b73324b71db6252b35f5a"
+    },
+    {
+      "path": "buried-expedition-outcrops/Landing_Basin_Intact.glb",
+      "bytes": 2965532,
+      "sha256": "cef9c3997a55e8026941378c2a40570a671539c764aa722ec3f86800d2dcf4c2"
+    },
+    {
+      "path": "buried-expedition-outcrops/Landing_Basin_Spent.glb",
+      "bytes": 2952368,
+      "sha256": "607de5e23b30b281b56c62a0236894fa1296d0a7b822d0bade7cc97b930b57ae"
+    },
+    {
+      "path": "buried-expedition-outcrops/manifest.json",
+      "bytes": 81349,
+      "sha256": "980d0cd72da8fc8cd7ec799012c8a18c5e7844a7b20139dd9b11e76bdd3dafc6"
+    },
+    {
+      "path": "buried-expedition-outcrops/preview-biome-lineup.png",
+      "bytes": 1431196,
+      "sha256": "d654ded9d49a254bb8cc2710338ebcb21589a94ef6cf688b76a89bb88556e333"
+    },
+    {
+      "path": "buried-expedition-outcrops/preview-ground-fit.png",
+      "bytes": 2095258,
+      "sha256": "05f9e28855ea5e407b0f5d2d0b594f71f17c5152810d1229541412e5217d95f8"
+    },
+    {
+      "path": "buried-expedition-outcrops/preview-player-height.png",
+      "bytes": 1620183,
+      "sha256": "5cdebc1751a23203000e3f75b7b1d462cc606d82cc358daa4504ea81b9c8869b"
+    },
+    {
+      "path": "buried-expedition-outcrops/preview-reimport-glb.png",
+      "bytes": 2291760,
+      "sha256": "0f2a24e8fb1c35502f38a975659295ef6d0474d339621a279a62b187a3953694"
+    },
+    {
+      "path": "buried-expedition-outcrops/preview-stage-lineup.png",
+      "bytes": 2291951,
+      "sha256": "334557e6e829ea0b9e3cdfd4d9a2c9d14c3a0b0c9f0cb38e5498ad1fa0662bd8"
+    },
+    {
+      "path": "buried-expedition-outcrops/README.md",
+      "bytes": 6078,
+      "sha256": "8c774898a4cf68c674cfe923d07be8fd83f8020b815907034e85296e9bd45ed7"
+    },
+    {
+      "path": "buried-expedition-outcrops/salvage-palette.png",
+      "bytes": 272,
+      "sha256": "9600d65b49cd6e8cd299a53988ac5cab9174ef770dea7b98d468bfe7d6e4baa8"
+    },
+    {
+      "path": "buried-expedition-outcrops/Shattered_Highlands_Exposed.glb",
+      "bytes": 3839664,
+      "sha256": "39db12e07e61b4fb6ab1342cdac8ea7c027026bf7441430e3057caea9465394e"
+    },
+    {
+      "path": "buried-expedition-outcrops/Shattered_Highlands_Intact.glb",
+      "bytes": 3839696,
+      "sha256": "c4dbeaadfbce8135574d3361281e18f3d2f405fbf098624d8c508349b8dbc5f7"
+    },
+    {
+      "path": "buried-expedition-outcrops/Shattered_Highlands_Spent.glb",
+      "bytes": 3811644,
+      "sha256": "0f44f55a04675b22628487face2f35c16d132d7f39d179f865e955071b8a0f95"
+    },
+    {
+      "path": "buried-expedition-outcrops/validate.py",
+      "bytes": 5734,
+      "sha256": "741d5fe732e116320c2125809d8463c8490fd633bf4b361e38216c83e6843b1a"
+    },
+    {
+      "path": "buried-research-habitat/batch_exports.py",
+      "bytes": 3176,
+      "sha256": "769b1d4a4c2a92c8abc8e20e21b5829d24f621111f5844ee6b2e054f0e7cf264"
+    },
+    {
+      "path": "buried-research-habitat/build.py",
+      "bytes": 28603,
+      "sha256": "3008b31f265395b4817b4447ae645b5958b1c1feb8bda149ee7f626e39f1cbd1"
+    },
+    {
+      "path": "buried-research-habitat/buried-research-habitat-collision.glb",
+      "bytes": 111768,
+      "sha256": "83e93e7e38ca9523d5cc378baf9b797a8c49277fa62d2811aeaa19d15352c9c1"
+    },
+    {
+      "path": "buried-research-habitat/buried-research-habitat-lod1.glb",
+      "bytes": 3654720,
+      "sha256": "f086f2bfb96341bad7056ad7e401acbe21a56838beca5c8af249fb49e539db04"
+    },
+    {
+      "path": "buried-research-habitat/buried-research-habitat-lod2.glb",
+      "bytes": 350024,
+      "sha256": "fbf3c34779a77ab06366f6f506fabf45984625e47d4384ce859bebc3bf05453b"
+    },
+    {
+      "path": "buried-research-habitat/buried-research-habitat-near.fbx",
+      "bytes": 4066428,
+      "sha256": "0efebe094a6a190e7365de48c005a8837cc732351a92e02414c499f0f14219dd"
+    },
+    {
+      "path": "buried-research-habitat/buried-research-habitat-near.glb",
+      "bytes": 8263628,
+      "sha256": "711f9b5d8d62d5e5a43e77ba02aca6c34fd4e9f873e44d71c64a3b8087cbf823"
+    },
+    {
+      "path": "buried-research-habitat/Buried_Research_Habitat.blend",
+      "bytes": 33414277,
+      "sha256": "f5e0bc998dc72fab7e218a159e835163c04ae471b545ec4486ba6f3ced6a21b4"
+    },
+    {
+      "path": "buried-research-habitat/colliders.json",
+      "bytes": 13709,
+      "sha256": "a8352499d7335c5fff9cc1e12cd604f536ee31de55ab540c20e709fd1cd1aa2a"
+    },
+    {
+      "path": "buried-research-habitat/export-validation.json",
+      "bytes": 12766,
+      "sha256": "9d934559286efa48956409543c19e005851e977218a0887a7074ca19650fa928"
+    },
+    {
+      "path": "buried-research-habitat/frontier-palette.png",
+      "bytes": 412,
+      "sha256": "9227f99cc05dba989498ed4d2cce7bff075a7eb63570535c648f0a163aada0f6"
+    },
+    {
+      "path": "buried-research-habitat/markers-footprint.json",
+      "bytes": 1595,
+      "sha256": "066a51a3ef061ec16d836dec61cd83fea1f8fbda58f8e571f4576e38af38ce1a"
+    },
+    {
+      "path": "buried-research-habitat/mesh-report.json",
+      "bytes": 2053,
+      "sha256": "9d77594aec3a47e514f6de3edcdaf8e0662633386472dd5a8a01404b77787925"
+    },
+    {
+      "path": "buried-research-habitat/preview-cutaway.png",
+      "bytes": 2004556,
+      "sha256": "f6a4ef95ba42a83ec00f55164223bab9fde33085709661b4e8d28b15b09d3741"
+    },
+    {
+      "path": "buried-research-habitat/preview-hero.png",
+      "bytes": 2060694,
+      "sha256": "7bdff3f239f2e9f6489a5452845fd4454bf360cff72ec1780399f1bcb9e567fd"
+    },
+    {
+      "path": "buried-research-habitat/preview-interior.png",
+      "bytes": 1718383,
+      "sha256": "7932ca0768b75b12daf1b4589b19b18f813e82fa8283fe7fbdb44a4858d107fe"
+    },
+    {
+      "path": "buried-research-habitat/preview-lod1.png",
+      "bytes": 2011791,
+      "sha256": "553e7000c642de5d7feb2398249ef7b7afa3fe008d9622f80f233126bade38b8"
+    },
+    {
+      "path": "buried-research-habitat/preview-lod2.png",
+      "bytes": 1926015,
+      "sha256": "df4788288e12f8df0c599d1f25f31567a6c4b3890f0a18508526dcba17265e21"
+    },
+    {
+      "path": "buried-research-habitat/preview-reimport-glb.png",
+      "bytes": 2060150,
+      "sha256": "d2330cc37b94c050464eb15260b2ecc51bb17a06275327f180d406b5bd296cb0"
+    },
+    {
+      "path": "buried-research-habitat/preview-reverse.png",
+      "bytes": 1960807,
+      "sha256": "9b3d9c0b79e75fda6f176f0ad3ff1746210ec4782d7f4c541986afdb54d7451f"
+    },
+    {
+      "path": "buried-research-habitat/README.md",
+      "bytes": 4985,
+      "sha256": "8691fe45cfa297aa7c57e94d66c1782b956e73102e92d9617757dfaf1296b421"
+    },
+    {
+      "path": "buried-research-habitat/validate.py",
+      "bytes": 4091,
+      "sha256": "95f86986cc381b9da220813cc4a42db3f413a75a92e018e3787c308b720131a8"
+    },
+    {
+      "path": "crimson-containment-site/build.py",
+      "bytes": 32713,
+      "sha256": "8460ea1bc7f49e9767c8f984426d8fd71f0425f152c898ffc14fa5894a47c7ed"
+    },
+    {
+      "path": "crimson-containment-site/collision-manifest.json",
+      "bytes": 33743,
+      "sha256": "379d5a0492bef23c8df50a1d19ad0775d2f419a825dc596eccb2c8e39e0ab678"
+    },
+    {
+      "path": "crimson-containment-site/Containment_Palette.png",
+      "bytes": 930,
+      "sha256": "73ad6d15ef59e38f220ed132cf81723c87c66d886ba0e3ac39d405644228e5b8"
+    },
+    {
+      "path": "crimson-containment-site/Crimson_Containment_Collision.glb",
+      "bytes": 85000,
+      "sha256": "b23181185cf17cc8ac106cb572e452cd5e559c6f556cf134162f8727543e462c"
+    },
+    {
+      "path": "crimson-containment-site/Crimson_Containment_Site.blend",
+      "bytes": 17753106,
+      "sha256": "232df5a75e1bf6aa355e47ed6b40da666e207fb20a7c567d7773e2cd3ab1b394"
+    },
+    {
+      "path": "crimson-containment-site/Crimson_Containment_Site.fbx",
+      "bytes": 4347244,
+      "sha256": "248ee09c3e595178b3ffbeec8e5a6e2fb6263c64b6f35d51cc9b37555cb1ebf0"
+    },
+    {
+      "path": "crimson-containment-site/Crimson_Containment_Site_LOD0.glb",
+      "bytes": 6808784,
+      "sha256": "6ba91dd1d556cbb4c80fd453db3f28458aad8e483df2e884ede52f323e687880"
+    },
+    {
+      "path": "crimson-containment-site/Crimson_Containment_Site_LOD1.glb",
+      "bytes": 4958316,
+      "sha256": "f6d531ee9d54aec2279e73909db26aed3cac121df097a97be83471fce37b7e26"
+    },
+    {
+      "path": "crimson-containment-site/Crimson_Containment_Site_LOD2.glb",
+      "bytes": 3837116,
+      "sha256": "5bf90b2da5b807e0c5d7cb7711b91efc85d85733d58e34ef42ed0581c70bb2ab"
+    },
+    {
+      "path": "crimson-containment-site/diagnose_bevel.py",
+      "bytes": 995,
+      "sha256": "1b4f564b738058199deedd779e9d658cc296fcf8b6fa244569eb110499097a6f"
+    },
+    {
+      "path": "crimson-containment-site/finalize_markers.py",
+      "bytes": 587,
+      "sha256": "b265e8a12764db005734f700d747aa802dafd20bc23f3aabd8136428a1932161"
+    },
+    {
+      "path": "crimson-containment-site/mesh-report.json",
+      "bytes": 7322,
+      "sha256": "6d6fd7ea98b24a691f36ba72bd8854642ecb2bf0442868f659548f14400f647b"
+    },
+    {
+      "path": "crimson-containment-site/preview-detail.png",
+      "bytes": 1898338,
+      "sha256": "78bfce8c5c6c88c520ca77b168a674c08f013df339aaae9077d9c38df157d468"
+    },
+    {
+      "path": "crimson-containment-site/preview-hero.png",
+      "bytes": 1992541,
+      "sha256": "643a44b740582af2f9346a6b407040586add4c57c404ded55d2e3a0d52e924d0"
+    },
+    {
+      "path": "crimson-containment-site/preview-layout.png",
+      "bytes": 1901587,
+      "sha256": "dbaeee5e857dad5a1cf69ca3d2bc885698397d7c0a149b039c80a3be19f2c2c4"
+    },
+    {
+      "path": "crimson-containment-site/preview-lod1.png",
+      "bytes": 1484170,
+      "sha256": "dc348c02ce356f496bdbe5ac78a5447559c6fe936d5f4c0efeebd10c0165a8e3"
+    },
+    {
+      "path": "crimson-containment-site/preview-lod2.png",
+      "bytes": 1339037,
+      "sha256": "f9f5e2712c0ef6d0e6027324911329e66ef502a67580f7c43d5536d355d6a114"
+    },
+    {
+      "path": "crimson-containment-site/preview-reimport.png",
+      "bytes": 1527829,
+      "sha256": "562e9a5542b9364bde83ae85566d361087d6f800584b14ad25017088dac9a5a6"
+    },
+    {
+      "path": "crimson-containment-site/preview-reverse.png",
+      "bytes": 1928601,
+      "sha256": "f7949a48b2fdaf5d5d48b94df002347eac5320c9f1d0d61f8756de7583819b40"
+    },
+    {
+      "path": "crimson-containment-site/README.md",
+      "bytes": 3506,
+      "sha256": "c41dcf49a9a04458b8782a31a7f71c4e75ddde61264f6a700a9dc32e37290a5f"
+    },
+    {
+      "path": "crimson-containment-site/validation.json",
+      "bytes": 4427,
+      "sha256": "f42f4aeb2752da8c7bd59f6b0fcc819718fc971f18edb4bb6e6deccacf412680"
+    },
+    {
+      "path": "crimson-containment-site/verify_exports.py",
+      "bytes": 7020,
+      "sha256": "d4bd1fd0ad1168516b4a39f708254ed40974bc20a7652def55f00897f98f02f3"
+    },
+    {
+      "path": "gallery.html",
+      "bytes": 5981,
+      "sha256": "f34ba49cd32121d4eba49168854e69b23341332464b72df8407b425d56212801"
+    },
+    {
+      "path": "make_gallery.py",
+      "bytes": 6512,
+      "sha256": "b0056c105988937471c002e72c91c16d58d21f47ed21edb98a4be63e701a7884"
+    },
+    {
+      "path": "PROGRESS.md",
+      "bytes": 1607,
+      "sha256": "49ecb6809ccfcae26a7f019f956fe00d6fb9ef3b7c9a0bcebd1671cc328070f3"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5403,
+      "sha256": "77ef3a162e87eeca6660041f1a8210eb2435d19c62ac95e63279857240468893"
+    }
+  ]
+}

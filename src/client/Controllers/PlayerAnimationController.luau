@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
+local PlayerMovementRules = require(ReplicatedStorage.Shared.Modules.PlayerMovementRules)
 
 type AnimationSlot = PlayerAnimationConfig.AnimationSlot
 
@@ -14,6 +15,10 @@ type RuntimeConfig = {
 	FADE_SECONDS: number,
 	ACTION_FADE_SECONDS: number,
 	CROUCH_MOVEMENT_THRESHOLD: number,
+	IDLE_RECOVERY_CHECK_INTERVAL_SECONDS: number,
+	IDLE_RECOVERY_GRACE_SECONDS: number,
+	IDLE_MOVEMENT_THRESHOLD: number,
+	IDLE_HORIZONTAL_SPEED_THRESHOLD: number,
 	DAMAGE_COOLDOWN_SECONDS: number,
 }
 
@@ -26,16 +31,26 @@ type CharacterState = {
 	character: Model,
 	humanoid: Humanoid,
 	animator: Animator,
+	root: BasePart?,
+	animateScript: LocalScript?,
 	connections: { RBXScriptConnection },
 	tracks: { [AnimationSlot]: AnimationTrack },
 	runAnimation: Animation?,
 	activeCrouchSlot: AnimationSlot?,
+	stationarySince: number?,
+	idleRecoveryChecked: boolean,
+	idleRecoveryRestarted: boolean,
 	lastHealth: number,
 	lastDamageAt: number,
 }
 
 local SETTINGS = (GameConfig :: any).PLAYER_ANIMATIONS :: RuntimeConfig
 local localPlayer = Players.LocalPlayer
+local IDLE_ANIMATION_ID = PlayerAnimationConfig.Resolve("Idle")
+local IDLE_ALT_ANIMATION_ID = PlayerAnimationConfig.Resolve("IdleAlt")
+local WALK_ANIMATION_ID = PlayerAnimationConfig.Resolve("Walk")
+local RUN_ANIMATION_ID = PlayerAnimationConfig.Resolve("Run")
+local SPRINT_ANIMATION_ID = PlayerAnimationConfig.Resolve("Sprint")
 
 local STANDARD_BINDINGS: { StandardBinding } = {
 	{ slot = "Idle", path = { "idle", "Animation1" } },
@@ -62,6 +77,10 @@ local function validateConfig()
 		or SETTINGS.FADE_SECONDS < 0
 		or SETTINGS.ACTION_FADE_SECONDS < 0
 		or SETTINGS.CROUCH_MOVEMENT_THRESHOLD < 0
+		or SETTINGS.IDLE_RECOVERY_CHECK_INTERVAL_SECONDS <= 0
+		or SETTINGS.IDLE_RECOVERY_GRACE_SECONDS < 0
+		or SETTINGS.IDLE_MOVEMENT_THRESHOLD < 0
+		or SETTINGS.IDLE_HORIZONTAL_SPEED_THRESHOLD < 0
 		or SETTINGS.DAMAGE_COOLDOWN_SECONDS < 0
 	then
 		error("[PlayerAnimationController] Player animation configuration is invalid", 2)
@@ -209,6 +228,176 @@ local function isCrouching(state: CharacterState): boolean
 	return localPlayer:GetAttribute("IsCrouching") == true or state.character:GetAttribute("IsCrouching") == true
 end
 
+local function isControllerOwnedTrack(state: CharacterState, track: AnimationTrack): boolean
+	for _, ownedTrack in state.tracks do
+		if ownedTrack == track then
+			return true
+		end
+	end
+	return false
+end
+
+local function isConfiguredMovementTrack(state: CharacterState, track: AnimationTrack): boolean
+	if isControllerOwnedTrack(state, track) then
+		return false
+	end
+	local animation = track.Animation
+	if animation == nil then
+		return false
+	end
+
+	local animationId = animation.AnimationId
+	return PlayerMovementRules.IsMovementAnimationId(
+		animationId,
+		WALK_ANIMATION_ID,
+		RUN_ANIMATION_ID,
+		SPRINT_ANIMATION_ID
+	) or PlayerMovementRules.IsMovementAnimationId(
+		animationId,
+		PlayerAnimationConfig.Defaults["Walk"],
+		PlayerAnimationConfig.Defaults["Run"],
+		nil
+	)
+end
+
+local function isConfiguredIdleTrack(state: CharacterState, track: AnimationTrack): boolean
+	if isControllerOwnedTrack(state, track) then
+		return false
+	end
+	local animation = track.Animation
+	if animation == nil then
+		return false
+	end
+
+	local animationId = animation.AnimationId
+	return PlayerMovementRules.IsAnimationIdOneOf(animationId, IDLE_ANIMATION_ID, IDLE_ALT_ANIMATION_ID, nil)
+		or PlayerMovementRules.IsAnimationIdOneOf(
+			animationId,
+			PlayerAnimationConfig.Defaults["Idle"],
+			PlayerAnimationConfig.Defaults["IdleAlt"],
+			nil
+		)
+end
+
+local function isGroundedStationary(state: CharacterState): boolean
+	local root = state.root
+	if root == nil or root.Parent == nil then
+		return false
+	end
+	return PlayerMovementRules.IsGroundedStationary(
+		state.humanoid:GetState(),
+		state.humanoid.Health,
+		state.humanoid.MoveDirection.Magnitude,
+		PlayerMovementRules.GetHorizontalSpeed(root.AssemblyLinearVelocity),
+		isCrouching(state),
+		SETTINGS.IDLE_MOVEMENT_THRESHOLD,
+		SETTINGS.IDLE_HORIZONTAL_SPEED_THRESHOLD
+	)
+end
+
+local function shouldRecoverIdle(state: CharacterState, now: number): boolean
+	local stationarySince = state.stationarySince
+	local root = state.root
+	if stationarySince == nil or root == nil or root.Parent == nil then
+		return false
+	end
+	return PlayerMovementRules.ShouldRecoverIdle(
+		state.humanoid:GetState(),
+		state.humanoid.Health,
+		state.humanoid.MoveDirection.Magnitude,
+		PlayerMovementRules.GetHorizontalSpeed(root.AssemblyLinearVelocity),
+		isCrouching(state),
+		now - stationarySince,
+		SETTINGS.IDLE_MOVEMENT_THRESHOLD,
+		SETTINGS.IDLE_HORIZONTAL_SPEED_THRESHOLD,
+		SETTINGS.IDLE_RECOVERY_GRACE_SECONDS
+	)
+end
+
+local function restartAnimateForIdle(state: CharacterState): boolean
+	local animateScript = state.animateScript
+	-- This track snapshot is taken once per stationary episode (or one matching
+	-- AnimationPlayed retry), never on every cadence tick or render frame.
+	local playingTracks = state.animator:GetPlayingAnimationTracks()
+	local staleMovementTrackObserved = false
+	for _, track in playingTracks do
+		if track.IsPlaying and isConfiguredMovementTrack(state, track) then
+			staleMovementTrackObserved = true
+			break
+		end
+	end
+	if
+		animateScript == nil
+		or not PlayerMovementRules.ShouldRestartAnimate(
+			staleMovementTrackObserved,
+			animateScript.Enabled,
+			state.idleRecoveryRestarted
+		)
+	then
+		return false
+	end
+
+	state.idleRecoveryRestarted = true
+	animateScript.Enabled = false
+	for _, track in playingTracks do
+		if track.IsPlaying and (isConfiguredMovementTrack(state, track) or isConfiguredIdleTrack(state, track)) then
+			stopTrack(track, SETTINGS.FADE_SECONDS)
+		end
+	end
+	-- Restarting clears stock Animate's private currentAnim/currentAnimTrack state.
+	-- Its authored children retain our IDs, so it boots back into idle and still
+	-- owns every later locomotion transition.
+	task.defer(function()
+		if
+			animateScript.Parent ~= nil
+			and animateScript:IsDescendantOf(state.character)
+			and (currentState == state or state.character.Parent ~= nil)
+		then
+			animateScript.Enabled = true
+		end
+	end)
+	return true
+end
+
+local function updateIdleRecovery(state: CharacterState, now: number)
+	if currentState ~= state or not isGroundedStationary(state) then
+		state.stationarySince = nil
+		state.idleRecoveryChecked = false
+		state.idleRecoveryRestarted = false
+		return
+	end
+	if state.stationarySince == nil then
+		state.stationarySince = now
+		state.idleRecoveryChecked = false
+		state.idleRecoveryRestarted = false
+		return
+	end
+	if state.idleRecoveryChecked or not shouldRecoverIdle(state, now) then
+		return
+	end
+
+	state.idleRecoveryChecked = true
+	restartAnimateForIdle(state)
+end
+
+local function onAnimationPlayed(state: CharacterState, track: AnimationTrack)
+	if
+		state.idleRecoveryRestarted
+		or not isConfiguredMovementTrack(state, track)
+		or not shouldRecoverIdle(state, os.clock())
+	then
+		return
+	end
+
+	-- If locomotion begins after the one-shot scan, reconcile the entire Animate
+	-- state machine once instead of stopping a track behind its back.
+	task.defer(function()
+		if currentState == state and track.IsPlaying and shouldRecoverIdle(state, os.clock()) then
+			restartAnimateForIdle(state)
+		end
+	end)
+end
+
 local function updateCrouchAnimation(state: CharacterState)
 	if currentState ~= state then
 		return
@@ -281,20 +470,36 @@ local function setupCharacter(character: Model)
 			warn("[PlayerAnimationController] Character has no server-created Animator")
 			return
 		end
+		local rootInstance = character:FindFirstChild("HumanoidRootPart")
+			or character:WaitForChild("HumanoidRootPart", SETTINGS.ANIMATE_WAIT_SECONDS)
+		if generation ~= characterGeneration or localPlayer.Character ~= character then
+			return
+		end
 
 		local state: CharacterState = {
 			character = character,
 			humanoid = humanoidInstance,
 			animator = animatorInstance,
+			root = if rootInstance and rootInstance:IsA("BasePart") then rootInstance else nil,
+			animateScript = nil,
 			connections = {},
 			tracks = {},
 			runAnimation = nil,
 			activeCrouchSlot = nil,
+			stationarySince = nil,
+			idleRecoveryChecked = false,
+			idleRecoveryRestarted = false,
 			lastHealth = humanoidInstance.Health,
 			lastDamageAt = -math.huge,
 		}
 		currentState = state
 
+		table.insert(
+			state.connections,
+			animatorInstance.AnimationPlayed:Connect(function(track)
+				onAnimationPlayed(state, track)
+			end)
+		)
 		table.insert(
 			state.connections,
 			humanoidInstance.HealthChanged:Connect(function(health)
@@ -305,6 +510,7 @@ local function setupCharacter(character: Model)
 			state.connections,
 			humanoidInstance.Running:Connect(function()
 				updateCrouchAnimation(state)
+				updateIdleRecovery(state, os.clock())
 			end)
 		)
 		table.insert(
@@ -314,6 +520,7 @@ local function setupCharacter(character: Model)
 					playOneShot("Land", Enum.AnimationPriority.Movement)
 				end
 				updateCrouchAnimation(state)
+				updateIdleRecovery(state, os.clock())
 			end)
 		)
 		table.insert(
@@ -329,6 +536,12 @@ local function setupCharacter(character: Model)
 			return
 		end
 		if animateRoot then
+			if animateRoot:IsA("LocalScript") then
+				state.animateScript = animateRoot
+				state.stationarySince = nil
+				state.idleRecoveryChecked = false
+				state.idleRecoveryRestarted = false
+			end
 			applyStandardAnimations(state, animateRoot)
 		else
 			warn(
@@ -373,6 +586,16 @@ function PlayerAnimationController.Init()
 	local character = localPlayer.Character
 	if character then
 		setupCharacter(character)
+	end
+end
+
+function PlayerAnimationController.Start()
+	while true do
+		local state = currentState
+		if state then
+			updateIdleRecovery(state, os.clock())
+		end
+		task.wait(SETTINGS.IDLE_RECOVERY_CHECK_INTERVAL_SECONDS)
 	end
 end
 

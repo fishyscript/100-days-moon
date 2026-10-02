@@ -18,6 +18,12 @@ local POIAssetRegistry = {}
 local MAP = GameConfig.MAP_GENERATION
 local POIS = GameConfig.POIS
 local ASSETS = MAP.ASSETS
+local RESERVED_RUNTIME_ATTRIBUTES = {
+	"WorldBandReady",
+	"WorldOriginalTransparency",
+	"WorldOriginalCanCollide",
+	"WorldOriginalCanQuery",
+}
 
 local function expectChild(parent: Instance, name: string): Instance
 	local child = parent:FindFirstChild(name)
@@ -59,34 +65,115 @@ local function validateMarker(part: BasePart)
 	end
 end
 
+local function validateDirectShell(model: Model)
+	local expectedChildren = {
+		[ASSETS.PLACEMENT_ROOT_NAME] = "BasePart",
+		[ASSETS.FOOTPRINT_NAME] = "BasePart",
+		[ASSETS.VISUALS_FOLDER_NAME] = "Folder",
+		[ASSETS.COLLISION_FOLDER_NAME] = "Folder",
+		[ASSETS.SOCKETS_FOLDER_NAME] = "Folder",
+	}
+	local claimedChildren: { [string]: boolean } = {}
+	for _, child in model:GetChildren() do
+		local expectedClass = expectedChildren[child.Name]
+		if expectedClass == nil then
+			error(`[POIAssetRegistry] Unexpected direct child in POI prefab: {child:GetFullName()}`, 3)
+		end
+		if not child:IsA(expectedClass) then
+			error(`[POIAssetRegistry] Expected {child:GetFullName()} to be a {expectedClass}, got {child.ClassName}`, 3)
+		end
+		if claimedChildren[child.Name] then
+			error(`[POIAssetRegistry] Duplicate direct child {child.Name} in {model:GetFullName()}`, 3)
+		end
+		claimedChildren[child.Name] = true
+	end
+end
+
+local function validateNoReservedRuntimeState(model: Model)
+	local instances: { Instance } = { model }
+	for _, descendant in model:GetDescendants() do
+		table.insert(instances, descendant)
+	end
+	for _, instance in instances do
+		for _, attributeName in RESERVED_RUNTIME_ATTRIBUTES do
+			if instance:GetAttribute(attributeName) ~= nil then
+				error(
+					`[POIAssetRegistry] Authored POI prefabs cannot define reserved runtime attribute {attributeName} on {instance:GetFullName()}`,
+					3
+				)
+			end
+		end
+	end
+end
+
+local function collectMarkerFolder(root: BasePart, folder: Folder): ({ string }, { [string]: CFrame })
+	local names: { string } = {}
+	local cframes: { [string]: CFrame } = {}
+	local claimedNames: { [string]: boolean } = {}
+	for _, child in folder:GetChildren() do
+		if not child:IsA("BasePart") then
+			error(`[POIAssetRegistry] Socket folder {folder:GetFullName()} may contain only BaseParts`, 3)
+		end
+		if #child:GetChildren() > 0 then
+			error(`[POIAssetRegistry] Socket marker {child:GetFullName()} must be a leaf BasePart`, 3)
+		end
+		if claimedNames[child.Name] then
+			error(`[POIAssetRegistry] Duplicate socket name {child.Name} in {folder:GetFullName()}`, 3)
+		end
+		claimedNames[child.Name] = true
+		validateMarker(child)
+		table.insert(names, child.Name)
+		cframes[child.Name] = root.CFrame:ToObjectSpace(child.CFrame)
+	end
+	table.sort(names)
+	return names, cframes
+end
+
 local function collectSocketMetadata(
 	root: BasePart,
 	sockets: Folder
-): ({ [string]: { string } }, { [string]: { [string]: CFrame } })
+): ({ [string]: { string } }, { [string]: { [string]: CFrame } }, {
+	[string]: { [string]: CFrame },
+})
 	local namesByFolder: { [string]: { string } } = {}
 	local cframesByFolder: { [string]: { [string]: CFrame } } = {}
+	local boundedCFramesByFolder: { [string]: { [string]: CFrame } } = {}
+	local allowedFolderNames: { [string]: boolean } = {}
 	for _, folderName in ASSETS.SOCKET_FOLDER_NAMES do
+		allowedFolderNames[folderName] = true
 		local folder = expectFolder(sockets, folderName)
-		local names: { string } = {}
-		local cframes: { [string]: CFrame } = {}
-		local claimedNames: { [string]: boolean } = {}
-		for _, child in folder:GetChildren() do
-			if not child:IsA("BasePart") then
-				error(`[POIAssetRegistry] Socket folder {folder:GetFullName()} may contain only BaseParts`, 3)
-			end
-			if claimedNames[child.Name] then
-				error(`[POIAssetRegistry] Duplicate socket name {child.Name} in {folder:GetFullName()}`, 3)
-			end
-			claimedNames[child.Name] = true
-			validateMarker(child)
-			table.insert(names, child.Name)
-			cframes[child.Name] = root.CFrame:ToObjectSpace(child.CFrame)
-		end
-		table.sort(names)
+		local names, cframes = collectMarkerFolder(root, folder)
 		namesByFolder[folderName] = names
 		cframesByFolder[folderName] = cframes
+		boundedCFramesByFolder[folderName] = cframes
 	end
-	return namesByFolder, cframesByFolder
+	for _, folderName in ASSETS.OPTIONAL_SOCKET_FOLDER_NAMES do
+		allowedFolderNames[folderName] = true
+		local child = sockets:FindFirstChild(folderName)
+		if child ~= nil then
+			if not child:IsA("Folder") then
+				error(`[POIAssetRegistry] Expected {child:GetFullName()} to be a Folder, got {child.ClassName}`, 3)
+			end
+			local _, cframes = collectMarkerFolder(root, child)
+			boundedCFramesByFolder[folderName] = cframes
+		end
+	end
+	for _, child in sockets:GetChildren() do
+		if not allowedFolderNames[child.Name] then
+			error(`[POIAssetRegistry] Unexpected socket folder in POI prefab: {child:GetFullName()}`, 3)
+		end
+		if not child:IsA("Folder") then
+			error(`[POIAssetRegistry] Expected {child:GetFullName()} to be a Folder, got {child.ClassName}`, 3)
+		end
+	end
+	local claimedFolders: { [string]: boolean } = {}
+	for _, child in sockets:GetChildren() do
+		if claimedFolders[child.Name] then
+			error(`[POIAssetRegistry] Duplicate socket folder {child.Name} in {sockets:GetFullName()}`, 3)
+		end
+		claimedFolders[child.Name] = true
+	end
+	return namesByFolder, cframesByFolder, boundedCFramesByFolder
 end
 
 local function validateSocketBounds(
@@ -112,6 +199,92 @@ local function validateSocketBounds(
 				error(`[POIAssetRegistry] Socket {path} lies outside the POI placement radius`, 3)
 			end
 		end
+	end
+end
+
+local function validateGeometryBounds(
+	model: Model,
+	root: BasePart,
+	footprint: BasePart,
+	footprintSize: Vector2,
+	visuals: Folder,
+	collision: Folder,
+	sockets: Folder
+)
+	local half = footprintSize * 0.5
+	local footprintRadius = footprintSize.Magnitude * 0.5
+	local apron = MAP.TERRAIN.POI_PAD_BLEND_STUDS
+	local tolerance = ASSETS.POSITION_TOLERANCE_STUDS
+	local visualPartCount = 0
+	local collisionPartCount = 0
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			local isVisual = descendant:IsDescendantOf(visuals)
+			local isCollision = descendant:IsDescendantOf(collision)
+			if isVisual then
+				visualPartCount += 1
+				if not descendant.Anchored or descendant.CanCollide or descendant.CanTouch or descendant.CanQuery then
+					error(
+						`[POIAssetRegistry] Visual part {descendant:GetFullName()} must be anchored and non-colliding, non-touching, and non-queryable`,
+						3
+					)
+				end
+			elseif isCollision then
+				collisionPartCount += 1
+				if
+					not descendant.Anchored
+					or descendant.Transparency < 1
+					or not descendant.CanCollide
+					or descendant.CanTouch
+					or not descendant.CanQuery
+					or descendant.CastShadow
+				then
+					error(
+						`[POIAssetRegistry] Collision part {descendant:GetFullName()} must be anchored, invisible, collidable, queryable, non-touching, and shadowless`,
+						3
+					)
+				end
+			elseif descendant ~= root and descendant ~= footprint and not descendant:IsDescendantOf(sockets) then
+				error(
+					`[POIAssetRegistry] POI BasePart must be inside Visuals, Collision, or Sockets: {descendant:GetFullName()}`,
+					3
+				)
+			end
+			if isVisual or isCollision then
+				local halfSize = descendant.Size * 0.5
+				for _, xSign in { -1, 1 } do
+					for _, ySign in { -1, 1 } do
+						for _, zSign in { -1, 1 } do
+							local worldCorner = descendant.CFrame:PointToWorldSpace(
+								Vector3.new(halfSize.X * xSign, halfSize.Y * ySign, halfSize.Z * zSign)
+							)
+							local localCorner = root.CFrame:PointToObjectSpace(worldCorner)
+							local horizontal = Vector2.new(localCorner.X, localCorner.Z)
+							local outsideX = math.max(0, math.abs(localCorner.X) - half.X)
+							local outsideZ = math.max(0, math.abs(localCorner.Z) - half.Y)
+							if Vector2.new(outsideX, outsideZ).Magnitude > apron + tolerance then
+								error(
+									`[POIAssetRegistry] Geometry {descendant:GetFullName()} lies outside the Footprint and its Terrain apron`,
+									3
+								)
+							end
+							if horizontal.Magnitude > footprintRadius + apron + tolerance then
+								error(
+									`[POIAssetRegistry] Geometry {descendant:GetFullName()} lies outside the POI placement radius and Terrain apron`,
+									3
+								)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	if visualPartCount == 0 then
+		error(`[POIAssetRegistry] {visuals:GetFullName()} must contain visible geometry`, 3)
+	end
+	if collisionPartCount == 0 then
+		error(`[POIAssetRegistry] {collision:GetFullName()} must contain collision geometry`, 3)
 	end
 end
 
@@ -157,6 +330,7 @@ local function validateModel(poiId: string, model: Model): POIAssetMetadata
 	if model.Name ~= expectedAssetName then
 		error(`[POIAssetRegistry] {model:GetFullName()} must be named {expectedAssetName}`, 3)
 	end
+	validateDirectShell(model)
 	local placementRoot = expectPart(model, ASSETS.PLACEMENT_ROOT_NAME)
 	if model.PrimaryPart ~= placementRoot then
 		error(`[POIAssetRegistry] {model:GetFullName()} must use PlacementRoot as PrimaryPart`, 3)
@@ -184,17 +358,13 @@ local function validateModel(poiId: string, model: Model): POIAssetMetadata
 	end
 	local visuals = expectFolder(model, ASSETS.VISUALS_FOLDER_NAME)
 	local collision = expectFolder(model, ASSETS.COLLISION_FOLDER_NAME)
-	if visuals:FindFirstChildWhichIsA("BasePart", true) == nil then
-		error(`[POIAssetRegistry] {visuals:GetFullName()} must contain visible geometry`, 3)
-	end
-	if collision:FindFirstChildWhichIsA("BasePart", true) == nil then
-		error(`[POIAssetRegistry] {collision:GetFullName()} must contain collision geometry`, 3)
-	end
 	local sockets = expectFolder(model, ASSETS.SOCKETS_FOLDER_NAME)
-	local socketNames, socketCFrames = collectSocketMetadata(placementRoot, sockets)
+	local socketNames, socketCFrames, boundedSocketCFrames = collectSocketMetadata(placementRoot, sockets)
 	validateNoExecutableContent(model)
+	validateNoReservedRuntimeState(model)
 	local footprintSize = Vector2.new(footprint.Size.X, footprint.Size.Z)
-	validateSocketBounds(model, footprintSize, socketCFrames)
+	validateSocketBounds(model, footprintSize, boundedSocketCFrames)
+	validateGeometryBounds(model, placementRoot, footprint, footprintSize, visuals, collision, sockets)
 	return {
 		poiId = poiId,
 		variantId = rawVariantId,

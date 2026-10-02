@@ -1,0 +1,721 @@
+{
+  "asset": "Wayfarer Convoy 06",
+  "blender": "4.4.3",
+  "expected_mesh_modules": 14,
+  "expected_triangles": 30136,
+  "formats": {
+    "FBX": {
+      "status": "passed",
+      "mesh_modules": 14,
+      "triangles": 30136,
+      "bounds_blender_z_up": {
+        "X": [
+          -5.9863996505737305,
+          20.72801399230957
+        ],
+        "Y": [
+          -11.084775924682617,
+          13.663642883300781
+        ],
+        "Z": [
+          -0.010001510381698608,
+          12.005001068115234
+        ]
+      },
+      "modules": {
+        "Cargo_Debris": {
+          "triangles": 2640,
+          "vertices_observed_only": 1440,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_BrokenSuspension": {
+          "triangles": 388,
+          "vertices_observed_only": 212,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_CabinInterior": {
+          "triangles": 4112,
+          "vertices_observed_only": 2504,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_CabinShell": {
+          "triangles": 2156,
+          "vertices_observed_only": 1176,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_Chassis": {
+          "triangles": 1760,
+          "vertices_observed_only": 960,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_CockpitGlazing": {
+          "triangles": 1364,
+          "vertices_observed_only": 744,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_DetachedWheel": {
+          "triangles": 1064,
+          "vertices_observed_only": 608,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_ExteriorDetails": {
+          "triangles": 3384,
+          "vertices_observed_only": 2428,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_HatchRamp": {
+          "triangles": 1372,
+          "vertices_observed_only": 744,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_Roof": {
+          "triangles": 1056,
+          "vertices_observed_only": 576,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_WheelsLeft": {
+          "triangles": 2928,
+          "vertices_observed_only": 1680,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_WheelsRight": {
+          "triangles": 1952,
+          "vertices_observed_only": 1120,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Trailer_Shell": {
+          "triangles": 1528,
+          "vertices_observed_only": 1080,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Trailer_Undercarriage": {
+          "triangles": 4432,
+          "vertices_observed_only": 2528,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\wayfarer-convoy-06\\Wayfarer_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "vertices_compared": false
+    },
+    "GLB": {
+      "status": "passed",
+      "mesh_modules": 14,
+      "triangles": 30136,
+      "bounds_blender_z_up": {
+        "X": [
+          -5.9863996505737305,
+          20.72801399230957
+        ],
+        "Y": [
+          -11.084775924682617,
+          13.663642883300781
+        ],
+        "Z": [
+          -0.009999990463256836,
+          12.004999160766602
+        ]
+      },
+      "modules": {
+        "Cargo_Debris": {
+          "triangles": 2640,
+          "vertices_observed_only": 5680,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_BrokenSuspension": {
+          "triangles": 388,
+          "vertices_observed_only": 764,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_CabinInterior": {
+          "triangles": 4112,
+          "vertices_observed_only": 8308,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_CabinShell": {
+          "triangles": 2156,
+          "vertices_observed_only": 4704,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_Chassis": {
+          "triangles": 1760,
+          "vertices_observed_only": 3840,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_CockpitGlazing": {
+          "triangles": 1364,
+          "vertices_observed_only": 2528,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_DetachedWheel": {
+          "triangles": 1064,
+          "vertices_observed_only": 1968,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_ExteriorDetails": {
+          "triangles": 3384,
+          "vertices_observed_only": 5970,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_HatchRamp": {
+          "triangles": 1372,
+          "vertices_observed_only": 2928,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_Roof": {
+          "triangles": 1056,
+          "vertices_observed_only": 2256,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_WheelsLeft": {
+          "triangles": 2928,
+          "vertices_observed_only": 5328,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Rover_WheelsRight": {
+          "triangles": 1952,
+          "vertices_observed_only": 3552,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Trailer_Shell": {
+          "triangles": 1528,
+          "vertices_observed_only": 2992,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Trailer_Undercarriage": {
+          "triangles": 4432,
+          "vertices_observed_only": 8256,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Wayfarer_shared_palette",
+              "textures": [
+                {
+                  "image": "Wayfarer_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "vertices_compared": false
+    }
+  },
+  "preview": {
+    "status": "rendered",
+    "file": "preview-export.png",
+    "source": "Wayfarer_Convoy_06.glb",
+    "camera": "01 HERO",
+    "resolution": [
+      1000,
+      834
+    ],
+    "cycles_samples": 16,
+    "refreshed_interior_preview": {
+      "file": "preview-interior.png",
+      "resolution": [
+        1500,
+        1100
+      ],
+      "rendered_this_run": false,
+      "cycles_samples": null,
+      "roof_and_ceiling_fixture_hidden": true
+    },
+    "removed_editable_art_objects": 790,
+    "imported_mesh_modules": 14,
+    "saved_blend_modified": false
+  },
+  "status": "passed"
+}

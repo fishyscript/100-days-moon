@@ -1,0 +1,1019 @@
+{
+  "Children": [
+    {
+      "Children": [
+        {
+          "Children": [
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.193399429321289,
+                  0,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  7.078000545501709,
+                  2.3868000507354736,
+                  3.128800630569458
+                ]
+              },
+              "Name": "COLLIDER_fractured_slab_01_COLLIDER_FracturedSlab",
+              "ClassName": "Part"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://123136051588758",
+                    "NormalMap": "rbxassetid://116920237249572",
+                    "RoughnessMap": "rbxassetid://81226144750892",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "CollisionFidelity": "Default",
+                "CastShadow": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -0.228851318359375,
+                  1.5300006866455078,
+                  -0.2579994201660156,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Anchored": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://84612846272291",
+                "RenderFidelity": "Automatic",
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  9.074299812316895,
+                  3.059999942779541,
+                  4.34559965133667
+                ]
+              },
+              "Name": "fractured_slab__VISUAL_02__FracturedSlab",
+              "ClassName": "MeshPart"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "fractured_slab",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://123136051588758",
+                    "NormalMap": "rbxassetid://116920237249572",
+                    "RoughnessMap": "rbxassetid://81226144750892",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "CollisionFidelity": "Default",
+                "CastShadow": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.08515167236328125,
+                  1.9164047241210938,
+                  -0.005999565124511719,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Anchored": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://139206632088051",
+                "RenderFidelity": "Automatic",
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  8.606500625610352,
+                  3.8327999114990234,
+                  6.811200141906738
+                ]
+              },
+              "Name": "broad_boulder__VISUAL_01__BroadBoulder",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.4947986602783203,
+                  0,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  6.713100433349609,
+                  2.9895999431610107,
+                  4.90410041809082
+                ]
+              },
+              "Name": "COLLIDER_broad_boulder_02_COLLIDER_BroadBoulder",
+              "ClassName": "Part"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "broad_boulder",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.0629997253417969,
+                  0,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  11.699996948242188,
+                  2.125999927520752,
+                  4.571300983428955
+                ]
+              },
+              "Name": "COLLIDER_low_rim_shelf_01_COLLIDER_LowRimShelf",
+              "ClassName": "Part"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://103826253638487",
+                    "NormalMap": "rbxassetid://130400355205045",
+                    "RoughnessMap": "rbxassetid://71486222010495",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "CollisionFidelity": "Default",
+                "CastShadow": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.3627986907958984,
+                  -0.059599876403808594,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Anchored": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://123571563467970",
+                "RenderFidelity": "Automatic",
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  15,
+                  2.725600004196167,
+                  6.348999977111816
+                ]
+              },
+              "Name": "low_rim_shelf__VISUAL_02__LowRimShelf",
+              "ClassName": "MeshPart"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "low_rim_shelf",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://103826253638487",
+                    "NormalMap": "rbxassetid://130400355205045",
+                    "RoughnessMap": "rbxassetid://71486222010495",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "CollisionFidelity": "Default",
+                "CastShadow": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.12835693359375,
+                  0.6204509735107422,
+                  -0.14935016632080078,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Anchored": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://104504366642423",
+                "RenderFidelity": "Automatic",
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  4.220298767089844,
+                  1.2409000396728516,
+                  2.6707000732421875
+                ]
+              },
+              "Name": "rubble_cluster__VISUAL_01__RubbleCluster",
+              "ClassName": "MeshPart"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "rubble_cluster",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://123136051588758",
+                    "NormalMap": "rbxassetid://116920237249572",
+                    "RoughnessMap": "rbxassetid://81226144750892",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "CollisionFidelity": "Default",
+                "CastShadow": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.010009765625,
+                  1.9650039672851562,
+                  0.007648468017578125,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Anchored": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://94556730989520",
+                "RenderFidelity": "Automatic",
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.779998779296875,
+                  3.930000066757202,
+                  4.240785598754883
+                ]
+              },
+              "Name": "Coal__VISUAL_01__HOST_BoldAngularBedrock",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://80749879594081",
+                    "NormalMap": "rbxassetid://116920237249572",
+                    "RoughnessMap": "rbxassetid://81226144750892",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "CollisionFidelity": "Default",
+                "CastShadow": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.44000244140625,
+                  1.9050064086914062,
+                  0.7963581085205078,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Anchored": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://81773238552625",
+                "RenderFidelity": "Automatic",
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  4.180000305175781,
+                  3.1500000953674316,
+                  2.7304821014404297
+                ]
+              },
+              "Name": "Coal__VISUAL_02__MINERAL_Coal_ExposedFace",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.9500045776367188,
+                  0,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.899993896484375,
+                  3.9000000953674316,
+                  4.600000381469727
+                ]
+              },
+              "Name": "COLLIDER_Coal_03_COLLIDER_Coal_Large",
+              "ClassName": "Part"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "Coal",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://123136051588758",
+                    "NormalMap": "rbxassetid://116920237249572",
+                    "RoughnessMap": "rbxassetid://81226144750892",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "CollisionFidelity": "Default",
+                "CastShadow": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.0050048828125,
+                  1.8600006103515625,
+                  0.047649383544921875,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Anchored": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://125001483040994",
+                "RenderFidelity": "Automatic",
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.810005187988281,
+                  3.7200000286102295,
+                  4.160785675048828
+                ]
+              },
+              "Name": "Iron__VISUAL_01__HOST_BoldAngularBedrock",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://125659761055258",
+                    "NormalMap": "rbxassetid://116920237249572",
+                    "RoughnessMap": "rbxassetid://81226144750892",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "CollisionFidelity": "Default",
+                "CastShadow": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.8800048828125,
+                  1.8100013732910156,
+                  0.7590408325195312,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Anchored": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://80017456935452",
+                "RenderFidelity": "Automatic",
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  3.0800018310546875,
+                  3.260000228881836,
+                  2.7149572372436523
+                ]
+              },
+              "Name": "Iron__VISUAL_02__MINERAL_Iron_ExposedFace",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.9500045776367188,
+                  0,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.899993896484375,
+                  3.9000000953674316,
+                  4.600000381469727
+                ]
+              },
+              "Name": "COLLIDER_Iron_03_COLLIDER_Iron_Large",
+              "ClassName": "Part"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "Iron",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://123136051588758",
+                    "NormalMap": "rbxassetid://116920237249572",
+                    "RoughnessMap": "rbxassetid://81226144750892",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "CollisionFidelity": "Default",
+                "CastShadow": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.029998779296875,
+                  1.9600067138671875,
+                  0.03264904022216797,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Anchored": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://87786869307345",
+                "RenderFidelity": "Automatic",
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.6199951171875,
+                  3.9200000762939453,
+                  4.2507853507995605
+                ]
+              },
+              "Name": "Lunacite__VISUAL_01__HOST_BoldAngularBedrock",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://99311605251313",
+                    "NormalMap": "rbxassetid://116920237249572",
+                    "RoughnessMap": "rbxassetid://81226144750892",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "CollisionFidelity": "Default",
+                "CastShadow": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.7650146484375,
+                  1.9150047302246094,
+                  0.8316974639892578,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Anchored": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://125646954326976",
+                "RenderFidelity": "Automatic",
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  3.3699951171875,
+                  3.4700002670288086,
+                  2.679804801940918
+                ]
+              },
+              "Name": "Lunacite__VISUAL_02__MINERAL_Lunacite_ExposedFace",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.9500045776367188,
+                  0,
+                  -1,
+                  0,
+                  8.742277657347586e-08,
+                  0,
+                  1,
+                  0,
+                  -8.742277657347586e-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.899993896484375,
+                  3.9000000953674316,
+                  4.600000381469727
+                ]
+              },
+              "Name": "COLLIDER_Lunacite_03_COLLIDER_Lunacite_Large",
+              "ClassName": "Part"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "Lunacite",
+          "ClassName": "Model"
+        }
+      ],
+      "Properties": {
+        "Archivable": true
+      },
+      "Name": "Prototypes",
+      "ClassName": "Folder"
+    },
+    {
+      "Children": [
+        {
+          "Children": [],
+          "Properties": {
+            "ColorMap": "rbxassetid://132418304654804",
+            "NormalMap": "rbxassetid://139998731552518",
+            "RoughnessMap": "rbxassetid://125652561419298",
+            "BaseMaterial": "Sand",
+            "StudsPerTile": 12,
+            "Archivable": true,
+            "MetalnessMap": ""
+          },
+          "Name": "PreviewRegolith",
+          "ClassName": "MaterialVariant"
+        },
+        {
+          "Children": [],
+          "Properties": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "RoughnessMap": "rbxassetid://81226144750892",
+            "BaseMaterial": "Sandstone",
+            "StudsPerTile": 12,
+            "Archivable": true,
+            "MetalnessMap": ""
+          },
+          "Name": "PreviewBedrock",
+          "ClassName": "MaterialVariant"
+        },
+        {
+          "Children": [],
+          "Properties": {
+            "ColorMap": "rbxassetid://103826253638487",
+            "NormalMap": "rbxassetid://130400355205045",
+            "RoughnessMap": "rbxassetid://71486222010495",
+            "BaseMaterial": "Asphalt",
+            "StudsPerTile": 12,
+            "Archivable": true,
+            "MetalnessMap": ""
+          },
+          "Name": "PreviewBasalt",
+          "ClassName": "MaterialVariant"
+        }
+      ],
+      "Properties": {
+        "Archivable": true
+      },
+      "Name": "Materials",
+      "ClassName": "Folder"
+    }
+  ],
+  "Properties": {
+    "Archivable": true,
+    "Attributes": {
+      "LayoutJson": {
+        "String": "{\n  \"voxelSize\": 4,\n  \"boundaryLocalX\": 128,\n  \"patch\": {\n    \"minX\": -96,\n    \"maxX\": 144,\n    \"minZ\": -64,\n    \"maxZ\": 64,\n    \"minY\": 40,\n    \"maxY\": 80,\n    \"edgeFeather\": 16,\n    \"materialNoiseScale\": 0.11,\n    \"materialNoiseVerticalScale\": 0.23,\n    \"meshSettleSeconds\": 0.25,\n    \"rayTimeoutSeconds\": 2,\n    \"rayRetrySeconds\": 0.05\n  },\n  \"path\": {\n    \"startX\": -76,\n    \"endX\": 100,\n    \"z\": 0,\n    \"startY\": 52,\n    \"endY\": 72,\n    \"clearHalfWidth\": 6,\n    \"blendHalfWidth\": 8,\n    \"sampleStep\": 8,\n    \"maxSlopeDegrees\": 24,\n    \"teleportHeight\": 4\n  },\n  \"crater\": {\n    \"x\": -44,\n    \"z\": 8,\n    \"radius\": 20,\n    \"depth\": 7,\n    \"pathDepthFraction\": 0.35,\n    \"rimWidth\": 12,\n    \"rimHeight\": 2.5\n  },\n  \"ridge\": {\n    \"startX\": 64,\n    \"endX\": 116,\n    \"shoulderRise\": 5,\n    \"shoulderFullZ\": 30\n  },\n  \"detail\": {\n    \"noiseScale\": 0.075,\n    \"noiseHeight\": 1.15,\n    \"pathNoiseFraction\": 0.08\n  },\n  \"materials\": {\n    \"regolith\": \"PreviewRegolith\",\n    \"bedrock\": \"PreviewBedrock\",\n    \"basalt\": \"PreviewBasalt\",\n    \"bedrockFromX\": 42,\n    \"basaltFromX\": 94,\n    \"craterBasaltRadius\": 10,\n    \"neutralTerrainColor\": [\n      255,\n      255,\n      255\n    ]\n  },\n  \"models\": {\n    \"burialDepth\": 0.3,\n    \"neutralMeshColor\": [\n      255,\n      255,\n      255\n    ],\n    \"surfaceTint\": [\n      255,\n      255,\n      255\n    ]\n  },\n  \"art\": [\n    {\n      \"prototype\": \"fractured_slab\",\n      \"x\": -82,\n      \"z\": -27,\n      \"yaw\": 18,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"broad_boulder\",\n      \"x\": -72,\n      \"z\": 30,\n      \"yaw\": 76,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"rubble_cluster\",\n      \"x\": -60,\n      \"z\": -34,\n      \"yaw\": 190,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"low_rim_shelf\",\n      \"x\": -51,\n      \"z\": 33,\n      \"yaw\": 40,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"fractured_slab\",\n      \"x\": -34,\n      \"z\": -28,\n      \"yaw\": 130,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"rubble_cluster\",\n      \"x\": -21,\n      \"z\": 35,\n      \"yaw\": 252,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"broad_boulder\",\n      \"x\": -7,\n      \"z\": -31,\n      \"yaw\": 315,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"low_rim_shelf\",\n      \"x\": 8,\n      \"z\": 27,\n      \"yaw\": 210,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"rubble_cluster\",\n      \"x\": 24,\n      \"z\": -35,\n      \"yaw\": 75,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"fractured_slab\",\n      \"x\": 37,\n      \"z\": 33,\n      \"yaw\": 278,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"broad_boulder\",\n      \"x\": 51,\n      \"z\": -29,\n      \"yaw\": 120,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"low_rim_shelf\",\n      \"x\": 66,\n      \"z\": 31,\n      \"yaw\": 35,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"fractured_slab\",\n      \"x\": 79,\n      \"z\": -32,\n      \"yaw\": 160,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"rubble_cluster\",\n      \"x\": 91,\n      \"z\": 36,\n      \"yaw\": 292,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"broad_boulder\",\n      \"x\": 109,\n      \"z\": -30,\n      \"yaw\": 22,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"low_rim_shelf\",\n      \"x\": 117,\n      \"z\": 26,\n      \"yaw\": 256,\n      \"scale\": 1.0\n    }\n  ],\n  \"ore\": [\n    {\n      \"prototype\": \"Coal\",\n      \"x\": -60,\n      \"z\": 20,\n      \"yaw\": 195,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"Iron\",\n      \"x\": 47,\n      \"z\": -20,\n      \"yaw\": 10,\n      \"scale\": 1.0\n    },\n    {\n      \"prototype\": \"Lunacite\",\n      \"x\": 104,\n      \"z\": 18,\n      \"yaw\": 170,\n      \"scale\": 1.0\n    }\n  ],\n  \"revision\": \"bold-v3\"\n}\n"
+      },
+      "Revision": {
+        "String": "bold-v3"
+      },
+      "ImportedOwnerGroupId": {
+        "Float64": 751477154
+      },
+      "Chunk": {
+        "Float64": 2
+      },
+      "SourceBundleSha256": {
+        "String": "7191489064db28891cd7845b122577accc7c8d507aff38a6e34baeadf88775ef"
+      },
+      "MaterialRevision": {
+        "String": "bold-v3-rough-pass"
+      },
+      "MaterialBundleSha256": {
+        "String": "40d80c25f747b4407d3d1ae0718063a874956543b413bb10898bd163063602c2"
+      }
+    }
+  },
+  "Name": "LunarTerrainArtSamplesV3",
+  "ClassName": "Folder"
+}

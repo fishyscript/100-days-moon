@@ -1,0 +1,1925 @@
+{
+  "Children": [
+    {
+      "Children": [
+        {
+          "Children": [
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.1934013366699219,
+                  0,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  7.077954292297363,
+                  2.3868000507354736,
+                  3.1288328170776367
+                ]
+              },
+              "Name": "COLLIDER_fractured_slab_01_COLLIDER_FracturedSlab",
+              "ClassName": "Part"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -0.22887802124023438,
+                  1.5299854278564453,
+                  -0.25797367095947266,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://92413065102022",
+                "MeshSize": [
+                  9.074287414550781,
+                  3.059967279434204,
+                  4.345633506774902
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  9.074287414550781,
+                  3.059967279434204,
+                  4.345633506774902
+                ]
+              },
+              "Name": "fractured_slab__VISUAL_02__FracturedSlab",
+              "ClassName": "MeshPart"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "fractured_slab",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://80576170721502",
+                    "NormalMap": "rbxassetid://76979382990353",
+                    "RoughnessMap": "rbxassetid://108570659438101",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.0850982666015625,
+                  1.9164066314697266,
+                  -0.0059986114501953125,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://93615077539516",
+                "MeshSize": [
+                  8.606500625610352,
+                  3.8328099250793457,
+                  6.811166286468506
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  8.606500625610352,
+                  3.8328099250793457,
+                  6.811166286468506
+                ]
+              },
+              "Name": "broad_boulder__VISUAL_01__BroadBoulder",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.4947948455810547,
+                  -4.76837158203125E-06,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  6.713069915771484,
+                  2.989583969116211,
+                  4.904064655303955
+                ]
+              },
+              "Name": "COLLIDER_broad_boulder_02_COLLIDER_BroadBoulder",
+              "ClassName": "Part"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "broad_boulder",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.0629863739013672,
+                  -8.58306884765625E-06,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  11.699996948242188,
+                  2.1259679794311523,
+                  4.5712809562683105
+                ]
+              },
+              "Name": "COLLIDER_low_rim_shelf_01_COLLIDER_LowRimShelf",
+              "ClassName": "Part"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.3627967834472656,
+                  -0.05960655212402344,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://92484637070851",
+                "MeshSize": [
+                  15,
+                  2.7255890369415283,
+                  6.349042892456055
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  15,
+                  2.7255890369415283,
+                  6.349042892456055
+                ]
+              },
+              "Name": "low_rim_shelf__VISUAL_02__LowRimShelf",
+              "ClassName": "MeshPart"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "low_rim_shelf",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://80576170721502",
+                    "NormalMap": "rbxassetid://76979382990353",
+                    "RoughnessMap": "rbxassetid://108570659438101",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.12835693359375,
+                  0.6204338073730469,
+                  -0.14933013916015625,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://88755037355347",
+                "MeshSize": [
+                  4.2202911376953125,
+                  1.2408638000488281,
+                  2.670727252960205
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  4.2202911376953125,
+                  1.2408638000488281,
+                  2.670727252960205
+                ]
+              },
+              "Name": "rubble_cluster__VISUAL_01__RubbleCluster",
+              "ClassName": "MeshPart"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "rubble_cluster",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -0.0497589111328125,
+                  1.8945178985595703,
+                  -0.2052173614501953,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://119280597521888",
+                "MeshSize": [
+                  5.3139801025390625,
+                  3.7890310287475586,
+                  3.864497661590576
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.3139801025390625,
+                  3.7890310287475586,
+                  3.864497661590576
+                ]
+              },
+              "Name": "Coal__VISUAL_01__HOST_Core",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.1085662841796875,
+                  0.43288612365722656,
+                  1.4967460632324219,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://79706203008759",
+                "MeshSize": [
+                  3.0419082641601562,
+                  0.8657678365707397,
+                  1.0421545505523682
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  3.0419082641601562,
+                  0.8657678365707397,
+                  1.0421545505523682
+                ]
+              },
+              "Name": "Coal__VISUAL_02__HOST_FrontFoot",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -1.9694976806640625,
+                  0.9642543792724609,
+                  0.5096435546875,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://76437624375559",
+                "MeshSize": [
+                  2.0010757446289062,
+                  1.928505778312683,
+                  2.297886848449707
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  2.0010757446289062,
+                  1.928505778312683,
+                  2.297886848449707
+                ]
+              },
+              "Name": "Coal__VISUAL_03__HOST_LeftShoulder",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  1.9456634521484375,
+                  1.097860336303711,
+                  0.4711475372314453,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://140051403910221",
+                "MeshSize": [
+                  1.9392318725585938,
+                  2.195718765258789,
+                  2.2078237533569336
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  1.9392318725585938,
+                  2.195718765258789,
+                  2.2078237533569336
+                ]
+              },
+              "Name": "Coal__VISUAL_04__HOST_RightShoulder",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -0.1495819091796875,
+                  1.5034713745117188,
+                  1.8366069793701172,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "rbxassetid://100095803846366",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://127284961151428",
+                "MeshSize": [
+                  0.5414962768554688,
+                  0.38693881034851074,
+                  0.16380679607391357
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  0.5414962768554688,
+                  0.38693881034851074,
+                  0.16380679607391357
+                ]
+              },
+              "Name": "Coal__VISUAL_05__MINERAL_Coal_CleavedFacet",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -0.4666748046875,
+                  1.7054634094238281,
+                  1.6481399536132812,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "rbxassetid://100095803846366",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://133952514535891",
+                "MeshSize": [
+                  1.3609466552734375,
+                  0.8709242343902588,
+                  0.37904977798461914
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  1.3609466552734375,
+                  0.8709242343902588,
+                  0.37904977798461914
+                ]
+              },
+              "Name": "Coal__VISUAL_06__MINERAL_Coal_EmbeddedFace",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.950002670288086,
+                  -1.621246337890625E-05,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.899993896484375,
+                  3.9000000953674316,
+                  4.600000381469727
+                ]
+              },
+              "Name": "COLLIDER_Coal_07_COLLIDER_Coal_Large",
+              "ClassName": "Part"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "Coal",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.950002670288086,
+                  -2.002716064453125E-05,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.899993896484375,
+                  3.9000000953674316,
+                  4.600000381469727
+                ]
+              },
+              "Name": "COLLIDER_Iron_09_COLLIDER_Iron_Large",
+              "ClassName": "Part"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.00640869140625,
+                  1.88128662109375,
+                  -0.17520999908447266,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://140442689682379",
+                "MeshSize": [
+                  5.4478302001953125,
+                  3.7625679969787598,
+                  4.003213882446289
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.4478302001953125,
+                  3.7625679969787598,
+                  4.003213882446289
+                ]
+              },
+              "Name": "Iron__VISUAL_01__HOST_Core",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.3101348876953125,
+                  0.45168495178222656,
+                  1.5073986053466797,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://116633064023251",
+                "MeshSize": [
+                  2.84271240234375,
+                  0.9033646583557129,
+                  1.0073344707489014
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  2.84271240234375,
+                  0.9033646583557129,
+                  1.0073344707489014
+                ]
+              },
+              "Name": "Iron__VISUAL_02__HOST_FrontFoot",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -1.973785400390625,
+                  0.9749622344970703,
+                  0.49436283111572266,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://103025321350063",
+                "MeshSize": [
+                  1.9803848266601562,
+                  1.9499216079711914,
+                  2.2803306579589844
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  1.9803848266601562,
+                  1.9499216079711914,
+                  2.2803306579589844
+                ]
+              },
+              "Name": "Iron__VISUAL_03__HOST_LeftShoulder",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  1.976593017578125,
+                  1.0111961364746094,
+                  0.4881420135498047,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://85059343233191",
+                "MeshSize": [
+                  1.9303207397460938,
+                  2.0223896503448486,
+                  2.1756207942962646
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  1.9303207397460938,
+                  2.0223896503448486,
+                  2.1756207942962646
+                ]
+              },
+              "Name": "Iron__VISUAL_04__HOST_RightShoulder",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -0.232269287109375,
+                  1.8505668640136719,
+                  2.0524797439575195,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "rbxassetid://86721878185951",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://115122197768534",
+                "MeshSize": [
+                  0.69134521484375,
+                  0.7928375005722046,
+                  0.1650000810623169
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  0.69134521484375,
+                  0.7928375005722046,
+                  0.1650000810623169
+                ]
+              },
+              "Name": "Iron__VISUAL_05__MINERAL_Iron_Branch",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -0.6745758056640625,
+                  2.181802749633789,
+                  2.02294921875,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "rbxassetid://86721878185951",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://73660532310070",
+                "MeshSize": [
+                  0.5283355712890625,
+                  0.4236011505126953,
+                  0.2035735845565796
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  0.5283355712890625,
+                  0.4236011505126953,
+                  0.2035735845565796
+                ]
+              },
+              "Name": "Iron__VISUAL_06__MINERAL_Iron_Facet_1",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.38555908203125,
+                  1.7850456237792969,
+                  2.1499786376953125,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "rbxassetid://86721878185951",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://115444222982806",
+                "MeshSize": [
+                  0.5247726440429688,
+                  0.4500887393951416,
+                  0.21852469444274902
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  0.5247726440429688,
+                  0.4500887393951416,
+                  0.21852469444274902
+                ]
+              },
+              "Name": "Iron__VISUAL_07__MINERAL_Iron_Facet_2",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -0.016815185546875,
+                  1.9242057800292969,
+                  1.9174795150756836,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "rbxassetid://86721878185951",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://113380508595381",
+                "MeshSize": [
+                  2.7530364990234375,
+                  1.0932588577270508,
+                  0.475000262260437
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  2.7530364990234375,
+                  1.0932588577270508,
+                  0.475000262260437
+                ]
+              },
+              "Name": "Iron__VISUAL_08__MINERAL_Iron_MainSeam",
+              "ClassName": "MeshPart"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "Iron",
+          "ClassName": "Model"
+        },
+        {
+          "Children": [
+            {
+              "Children": [],
+              "Properties": {
+                "CanQuery": true,
+                "CanCollide": true,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0,
+                  1.950002670288086,
+                  -2.384185791015625E-05,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "Transparency": 1,
+                "CastShadow": true,
+                "Anchored": true,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.899993896484375,
+                  3.9000000953674316,
+                  4.600000381469727
+                ]
+              },
+              "Name": "COLLIDER_Lunacite_09_COLLIDER_Lunacite_Large",
+              "ClassName": "Part"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.016143798828125,
+                  1.8651237487792969,
+                  -0.2133502960205078,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://81568838947202",
+                "MeshSize": [
+                  5.338470458984375,
+                  3.7302448749542236,
+                  4.01601505279541
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  5.338470458984375,
+                  3.7302448749542236,
+                  4.01601505279541
+                ]
+              },
+              "Name": "Lunacite__VISUAL_01__HOST_Core",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.280731201171875,
+                  0.4584693908691406,
+                  1.5052261352539062,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://137633839100331",
+                "MeshSize": [
+                  2.80303955078125,
+                  0.9169347286224365,
+                  1.0234525203704834
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  2.80303955078125,
+                  0.9169347286224365,
+                  1.0234525203704834
+                ]
+              },
+              "Name": "Lunacite__VISUAL_02__HOST_FrontFoot",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -1.93701171875,
+                  0.9553508758544922,
+                  0.47623729705810547,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://139821912519145",
+                "MeshSize": [
+                  1.98419189453125,
+                  1.910698652267456,
+                  2.144307851791382
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  1.98419189453125,
+                  1.910698652267456,
+                  2.144307851791382
+                ]
+              },
+              "Name": "Lunacite__VISUAL_03__HOST_LeftShoulder",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [
+                {
+                  "Children": [],
+                  "Properties": {
+                    "ColorMap": "rbxassetid://101440630695907",
+                    "NormalMap": "rbxassetid://117755292674354",
+                    "RoughnessMap": "rbxassetid://111378333540608",
+                    "Color": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "AlphaMode": "Overlay",
+                    "Archivable": true,
+                    "MetalnessMap": ""
+                  },
+                  "Name": "SurfaceAppearance",
+                  "ClassName": "SurfaceAppearance"
+                }
+              ],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  1.9560699462890625,
+                  1.0374698638916016,
+                  0.39303112030029297,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://125131229746924",
+                "MeshSize": [
+                  1.9014892578125,
+                  2.074936866760254,
+                  2.164228916168213
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  1.9014892578125,
+                  2.074936866760254,
+                  2.164228916168213
+                ]
+              },
+              "Name": "Lunacite__VISUAL_04__HOST_RightShoulder",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -0.051025390625,
+                  1.5838088989257812,
+                  2.0170793533325195,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "rbxassetid://129192222050646",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://130740550064239",
+                "MeshSize": [
+                  1.0908660888671875,
+                  0.5676124095916748,
+                  0.3175640106201172
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  1.0908660888671875,
+                  0.5676124095916748,
+                  0.3175640106201172
+                ]
+              },
+              "Name": "Lunacite__VISUAL_05__MINERAL_Lunacite_CleftBase",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -0.4297943115234375,
+                  1.855001449584961,
+                  2.0635242462158203,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "rbxassetid://129192222050646",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://124739831217374",
+                "MeshSize": [
+                  0.432952880859375,
+                  0.6100001335144043,
+                  0.44232404232025146
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  0.432952880859375,
+                  0.6100001335144043,
+                  0.44232404232025146
+                ]
+              },
+              "Name": "Lunacite__VISUAL_06__MINERAL_Lunacite_Tip_1",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  -0.06756591796875,
+                  2.0250015258789062,
+                  2.125598907470703,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "rbxassetid://129192222050646",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://125968991452852",
+                "MeshSize": [
+                  0.527069091796875,
+                  0.8300000429153442,
+                  0.5254378318786621
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  0.527069091796875,
+                  0.8300000429153442,
+                  0.5254378318786621
+                ]
+              },
+              "Name": "Lunacite__VISUAL_07__MINERAL_Lunacite_Tip_2",
+              "ClassName": "MeshPart"
+            },
+            {
+              "Children": [],
+              "Properties": {
+                "RenderFidelity": "Automatic",
+                "Anchored": true,
+                "CanQuery": false,
+                "CanCollide": false,
+                "Color": [
+                  1,
+                  1,
+                  1
+                ],
+                "CFrame": [
+                  0.31976318359375,
+                  1.81500244140625,
+                  2.075108528137207,
+                  -1,
+                  0,
+                  -8.742277657347586E-08,
+                  0,
+                  1,
+                  0,
+                  8.742277657347586E-08,
+                  0,
+                  -1
+                ],
+                "CanTouch": false,
+                "CastShadow": true,
+                "TextureID": "rbxassetid://129192222050646",
+                "Transparency": 0,
+                "MeshId": "rbxassetid://95215071318352",
+                "MeshSize": [
+                  0.41412353515625,
+                  0.5499999523162842,
+                  0.4257012605667114
+                ],
+                "DoubleSided": false,
+                "Material": "Plastic",
+                "Archivable": true,
+                "Size": [
+                  0.41412353515625,
+                  0.5499999523162842,
+                  0.4257012605667114
+                ]
+              },
+              "Name": "Lunacite__VISUAL_08__MINERAL_Lunacite_Tip_3",
+              "ClassName": "MeshPart"
+            }
+          ],
+          "Properties": {
+            "Archivable": true
+          },
+          "Name": "Lunacite",
+          "ClassName": "Model"
+        }
+      ],
+      "Properties": {
+        "Archivable": true
+      },
+      "Name": "Prototypes",
+      "ClassName": "Folder"
+    },
+    {
+      "Children": [
+        {
+          "Children": [],
+          "Properties": {
+            "ColorMap": "rbxassetid://75679113664149",
+            "NormalMap": "rbxassetid://115805104230685",
+            "RoughnessMap": "rbxassetid://113565099251694",
+            "BaseMaterial": "Sand",
+            "StudsPerTile": 12,
+            "Archivable": true,
+            "MetalnessMap": ""
+          },
+          "Name": "PreviewRegolith",
+          "ClassName": "MaterialVariant"
+        },
+        {
+          "Children": [],
+          "Properties": {
+            "ColorMap": "rbxassetid://101440630695907",
+            "NormalMap": "rbxassetid://117755292674354",
+            "RoughnessMap": "rbxassetid://111378333540608",
+            "BaseMaterial": "Sandstone",
+            "StudsPerTile": 12,
+            "Archivable": true,
+            "MetalnessMap": ""
+          },
+          "Name": "PreviewBedrock",
+          "ClassName": "MaterialVariant"
+        },
+        {
+          "Children": [],
+          "Properties": {
+            "ColorMap": "rbxassetid://80576170721502",
+            "NormalMap": "rbxassetid://76979382990353",
+            "RoughnessMap": "rbxassetid://108570659438101",
+            "BaseMaterial": "Asphalt",
+            "StudsPerTile": 12,
+            "Archivable": true,
+            "MetalnessMap": ""
+          },
+          "Name": "PreviewBasalt",
+          "ClassName": "MaterialVariant"
+        }
+      ],
+      "Properties": {
+        "Archivable": true
+      },
+      "Name": "Materials",
+      "ClassName": "Folder"
+    }
+  ],
+  "Properties": {
+    "Archivable": true,
+    "Attributes": {
+      "Chunk": {
+        "Float64": 2
+      },
+      "LayoutJson": {
+        "String": "{\n  \"voxelSize\": 4,\n  \"boundaryLocalX\": 128,\n  \"patch\": { \"minX\": -96, \"maxX\": 144, \"minZ\": -64, \"maxZ\": 64, \"minY\": 40, \"maxY\": 80, \"edgeFeather\": 16, \"materialNoiseScale\": 0.11, \"materialNoiseVerticalScale\": 0.23, \"meshSettleSeconds\": 0.25, \"rayTimeoutSeconds\": 2, \"rayRetrySeconds\": 0.05 },\n  \"path\": { \"startX\": -76, \"endX\": 100, \"z\": 0, \"startY\": 52, \"endY\": 72, \"clearHalfWidth\": 6, \"blendHalfWidth\": 8, \"sampleStep\": 8, \"maxSlopeDegrees\": 24, \"teleportHeight\": 4 },\n  \"crater\": { \"x\": -44, \"z\": 8, \"radius\": 20, \"depth\": 7, \"pathDepthFraction\": 0.35, \"rimWidth\": 12, \"rimHeight\": 2.5 },\n  \"ridge\": { \"startX\": 64, \"endX\": 116, \"shoulderRise\": 5, \"shoulderFullZ\": 30 },\n  \"detail\": { \"noiseScale\": 0.075, \"noiseHeight\": 1.15, \"pathNoiseFraction\": 0.08 },\n  \"materials\": { \"regolith\": \"PreviewRegolith\", \"bedrock\": \"PreviewBedrock\", \"basalt\": \"PreviewBasalt\", \"bedrockFromX\": 42, \"basaltFromX\": 94, \"craterBasaltRadius\": 10, \"neutralTerrainColor\": [255, 255, 255] },\n  \"models\": { \"burialDepth\": 0.3, \"neutralMeshColor\": [255, 255, 255], \"surfaceTint\": [180, 180, 180] },\n  \"art\": [\n    { \"prototype\": \"fractured_slab\", \"x\": -82, \"z\": -27, \"yaw\": 18, \"scale\": 1.15 },\n    { \"prototype\": \"broad_boulder\", \"x\": -72, \"z\": 30, \"yaw\": 76, \"scale\": 0.9 },\n    { \"prototype\": \"rubble_cluster\", \"x\": -60, \"z\": -34, \"yaw\": 190, \"scale\": 1.0 },\n    { \"prototype\": \"low_rim_shelf\", \"x\": -51, \"z\": 33, \"yaw\": 40, \"scale\": 1.05 },\n    { \"prototype\": \"fractured_slab\", \"x\": -34, \"z\": -28, \"yaw\": 130, \"scale\": 0.85 },\n    { \"prototype\": \"rubble_cluster\", \"x\": -21, \"z\": 35, \"yaw\": 252, \"scale\": 1.1 },\n    { \"prototype\": \"broad_boulder\", \"x\": -7, \"z\": -31, \"yaw\": 315, \"scale\": 1.0 },\n    { \"prototype\": \"low_rim_shelf\", \"x\": 8, \"z\": 27, \"yaw\": 210, \"scale\": 0.9 },\n    { \"prototype\": \"rubble_cluster\", \"x\": 24, \"z\": -35, \"yaw\": 75, \"scale\": 1.05 },\n    { \"prototype\": \"fractured_slab\", \"x\": 37, \"z\": 33, \"yaw\": 278, \"scale\": 1.0 },\n    { \"prototype\": \"broad_boulder\", \"x\": 51, \"z\": -29, \"yaw\": 120, \"scale\": 1.1 },\n    { \"prototype\": \"low_rim_shelf\", \"x\": 66, \"z\": 31, \"yaw\": 35, \"scale\": 1.0 },\n    { \"prototype\": \"fractured_slab\", \"x\": 79, \"z\": -32, \"yaw\": 160, \"scale\": 0.95 },\n    { \"prototype\": \"rubble_cluster\", \"x\": 91, \"z\": 36, \"yaw\": 292, \"scale\": 1.15 },\n    { \"prototype\": \"broad_boulder\", \"x\": 109, \"z\": -30, \"yaw\": 22, \"scale\": 0.9 },\n    { \"prototype\": \"low_rim_shelf\", \"x\": 117, \"z\": 26, \"yaw\": 256, \"scale\": 1.1 }\n  ],\n  \"ore\": [\n    { \"prototype\": \"Coal\", \"x\": -60, \"z\": 20, \"yaw\": 195, \"scale\": 1.0 },\n    { \"prototype\": \"Iron\", \"x\": 47, \"z\": -20, \"yaw\": 10, \"scale\": 1.0 },\n    { \"prototype\": \"Lunacite\", \"x\": 104, \"z\": 18, \"yaw\": 170, \"scale\": 1.0 }\n  ]\n}"
+      }
+    }
+  },
+  "ClassName": "Folder"
+}

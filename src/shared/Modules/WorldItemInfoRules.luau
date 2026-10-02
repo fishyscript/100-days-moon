@@ -1,0 +1,53 @@
+--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+
+export type Query = {
+	itemType: string?,
+	loadoutItemType: string?,
+	storedKind: string?,
+}
+
+local INFO = GameConfig.WORLD_ITEMS.INFO
+local descriptions: { [string]: string } = INFO.DESCRIPTIONS :: any
+local resourceDescriptions: { [string]: string } = {}
+
+for materialName, definition in GameConfig.MINING.RESOURCES do
+	local pickupItemTypes = definition.pickupItemTypes
+	resourceDescriptions[pickupItemTypes.Fragment] =
+		string.format(INFO.RESOURCE_FRAGMENT_DESCRIPTION, string.lower(materialName))
+	resourceDescriptions[pickupItemTypes.Chunk] =
+		string.format(INFO.RESOURCE_CHUNK_DESCRIPTION, string.lower(materialName))
+end
+
+local WorldItemInfoRules = {}
+
+function WorldItemInfoRules.ResolveDescription(query: Query): string
+	if query.storedKind == "Astronaut" then
+		return INFO.ASTRONAUT_DESCRIPTION
+	elseif query.storedKind == "EnemyCorpse" then
+		return INFO.ENEMY_CORPSE_DESCRIPTION
+	end
+
+	local itemType = query.itemType
+	if itemType ~= nil and itemType ~= "" then
+		local description = descriptions[itemType] or resourceDescriptions[itemType]
+		if description ~= nil and description ~= "" then
+			return description
+		end
+	end
+
+	local loadoutItemType = query.loadoutItemType
+	if loadoutItemType ~= nil and loadoutItemType ~= "" then
+		local description = descriptions[loadoutItemType]
+		if description ~= nil and description ~= "" then
+			return description
+		end
+	end
+
+	return INFO.DEFAULT_DESCRIPTION
+end
+
+return table.freeze(WorldItemInfoRules)

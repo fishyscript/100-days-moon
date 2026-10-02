@@ -1,0 +1,18 @@
+{
+  "revision": "bold-v3-rough-pass",
+  "bundle": "MoonTerrainRoughV3_MaterialsOnly.glb",
+  "sha256": "40d80c25f747b4407d3d1ae0718063a874956543b413bb10898bd163063602c2",
+  "purpose": "Three disposable material carriers; no replacement game meshes.",
+  "creatorGroupId": 751477154,
+  "studsPerTile": 12,
+  "families": [
+    "regolith",
+    "bedrock",
+    "basalt"
+  ],
+  "studioImported": true,
+  "preview": "Blender comparison, identical neutral lighting, original above and rough below; not Studio proof.",
+  "creatorGroupIdVerified": 751477154,
+  "nativeBindings": "native-bindings.json",
+  "studioTextureVerification": "studio-texture-verification.json"
+}

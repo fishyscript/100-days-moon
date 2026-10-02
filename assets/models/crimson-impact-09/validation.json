@@ -1,0 +1,130 @@
+{
+  "asset": "Crimson Impact 09",
+  "status": "passed",
+  "checks": {
+    "main_fbx": {
+      "status": "passed",
+      "mesh_modules": 11,
+      "triangles": 4386,
+      "bounds": {
+        "X": [
+          -18.822864532470703,
+          17.612506866455078
+        ],
+        "Y": [
+          -15.162027359008789,
+          14.088345527648926
+        ],
+        "Z": [
+          -0.08000229299068451,
+          11.100001335144043
+        ]
+      },
+      "textures": [
+        "Crimson_Palette",
+        "Crimson_Palette.001",
+        "Crimson_Palette.002"
+      ],
+      "closed_components_outward": 90,
+      "open_components": 22,
+      "portal_through_probes": 0
+    },
+    "main_glb": {
+      "status": "passed",
+      "mesh_modules": 11,
+      "triangles": 4386,
+      "bounds": {
+        "X": [
+          -18.822866439819336,
+          17.612506866455078
+        ],
+        "Y": [
+          -15.162027359008789,
+          14.08834457397461
+        ],
+        "Z": [
+          -0.08000000566244125,
+          11.100000381469727
+        ]
+      },
+      "textures": [
+        "Crimson_Palette"
+      ],
+      "closed_components_outward": 90,
+      "open_components": 22,
+      "portal_through_probes": 0
+    },
+    "optional_cave_fbx": {
+      "status": "passed",
+      "mesh_modules": 1,
+      "triangles": 448,
+      "bounds": {
+        "X": [
+          -6.2328338623046875,
+          12.248198509216309
+        ],
+        "Y": [
+          10.59967041015625,
+          15.973062515258789
+        ],
+        "Z": [
+          -0.050002604722976685,
+          8.849998474121094
+        ]
+      },
+      "textures": [
+        "Crimson_Palette",
+        "Crimson_Palette.001"
+      ],
+      "closed_components_outward": 8,
+      "open_components": 0,
+      "portal_through_probes": 9
+    },
+    "optional_cave_glb": {
+      "status": "passed",
+      "mesh_modules": 1,
+      "triangles": 448,
+      "bounds": {
+        "X": [
+          -6.2328338623046875,
+          12.248198509216309
+        ],
+        "Y": [
+          10.59967041015625,
+          15.973060607910156
+        ],
+        "Z": [
+          -0.05000000074505806,
+          8.850000381469727
+        ]
+      },
+      "textures": [
+        "Crimson_Palette"
+      ],
+      "closed_components_outward": 8,
+      "open_components": 0,
+      "portal_through_probes": 9
+    },
+    "editable_pulse": {
+      "status": "passed",
+      "frames": [
+        1,
+        37,
+        73
+      ],
+      "emission_strengths": [
+        0.25,
+        1.5,
+        0.25
+      ],
+      "period_seconds": 3,
+      "studio_animation_implemented": false
+    },
+    "export_render": {
+      "status": "passed",
+      "file": "preview-export.png",
+      "source": "GLB main + optional cave"
+    }
+  },
+  "runtime_proof": false
+}

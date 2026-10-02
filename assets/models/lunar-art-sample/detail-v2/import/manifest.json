@@ -1,0 +1,407 @@
+{
+  "revision": "detail-v2",
+  "units": "1 Blender unit = 1 Roblox stud",
+  "basis": "Blender (x,y,z) -> Roblox (x,z,-y); GLB stores glTF Y-up",
+  "normalization": "Subtract station_translation_roblox from each imported prototype parent to return its source-local origin; child mesh offsets are retained.",
+  "prototypes": {
+    "fractured_slab": {
+      "source_visual_glb": "assets/models/lunar-geology/detail-v2/exports/fractured_slab.glb",
+      "source_collider_glb": null,
+      "station_translation_blender": [
+        0.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        0.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        -4.76598,
+        -1.9148,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        4.30829,
+        2.43079,
+        3.06005
+      ],
+      "visual_triangles": 920,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "COLLIDER_fractured_slab_01_COLLIDER_FracturedSlab",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.1934
+          ]
+        },
+        {
+          "name": "fractured_slab__VISUAL_02__FracturedSlab",
+          "role": "visual",
+          "triangles": 920,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "broad_boulder": {
+      "source_visual_glb": "assets/models/lunar-geology/detail-v2/exports/broad_boulder.glb",
+      "source_collider_glb": null,
+      "station_translation_blender": [
+        22.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        22.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        17.78185,
+        -3.39959,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        26.38835,
+        3.41158,
+        3.83281
+      ],
+      "visual_triangles": 1894,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "broad_boulder__VISUAL_01__BroadBoulder",
+          "role": "visual",
+          "triangles": 1894,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "COLLIDER_broad_boulder_02_COLLIDER_BroadBoulder",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.49479
+          ]
+        }
+      ]
+    },
+    "low_rim_shelf": {
+      "source_visual_glb": "assets/models/lunar-geology/detail-v2/exports/low_rim_shelf.glb",
+      "source_collider_glb": null,
+      "station_translation_blender": [
+        44.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        44.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        36.5,
+        -3.11494,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        51.5,
+        3.23408,
+        2.7256
+      ],
+      "visual_triangles": 1262,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "COLLIDER_low_rim_shelf_01_COLLIDER_LowRimShelf",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.06298
+          ]
+        },
+        {
+          "name": "low_rim_shelf__VISUAL_02__LowRimShelf",
+          "role": "visual",
+          "triangles": 1262,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "rubble_cluster": {
+      "source_visual_glb": "assets/models/lunar-geology/detail-v2/exports/rubble_cluster.glb",
+      "source_collider_glb": null,
+      "station_translation_blender": [
+        66.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        66.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        64.01823,
+        -1.18599,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        68.23851,
+        1.4847,
+        1.2409
+      ],
+      "visual_triangles": 576,
+      "collider_triangles": 0,
+      "children": [
+        {
+          "name": "rubble_cluster__VISUAL_01__RubbleCluster",
+          "role": "visual",
+          "triangles": 576,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "Coal": {
+      "source_visual_glb": "assets/models/lunar-ores/detail-v2/Ore_Coal_DetailV2_Large.glb",
+      "source_collider_glb": "assets/models/lunar-ores/detail-v2/COLLIDER_Coal_Large.glb",
+      "station_translation_blender": [
+        88.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        88.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        85.01537,
+        -2.3,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        91.02634,
+        2.3,
+        3.9
+      ],
+      "visual_triangles": 1251,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "Coal__VISUAL_01__HOST_FracturedBedrock",
+          "role": "visual",
+          "triangles": 1194,
+          "child_local_translation_blender": [
+            0.0,
+            0.18,
+            1.88
+          ]
+        },
+        {
+          "name": "Coal__VISUAL_02__MINERAL_Coal_Inset",
+          "role": "visual",
+          "triangles": 57,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "COLLIDER_Coal_03_COLLIDER_Coal_Large",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.95
+          ]
+        }
+      ]
+    },
+    "Iron": {
+      "source_visual_glb": "assets/models/lunar-ores/detail-v2/Ore_Iron_DetailV2_Large.glb",
+      "source_collider_glb": "assets/models/lunar-ores/detail-v2/COLLIDER_Iron_Large.glb",
+      "station_translation_blender": [
+        110.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        110.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        107.05,
+        -2.3,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        112.97024,
+        2.3,
+        3.9
+      ],
+      "visual_triangles": 1192,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "Iron__VISUAL_01__HOST_FracturedBedrock",
+          "role": "visual",
+          "triangles": 1108,
+          "child_local_translation_blender": [
+            0.0,
+            0.18,
+            1.88
+          ]
+        },
+        {
+          "name": "Iron__VISUAL_02__MINERAL_Iron_Inset",
+          "role": "visual",
+          "triangles": 84,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "COLLIDER_Iron_03_COLLIDER_Iron_Large",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.95
+          ]
+        }
+      ]
+    },
+    "Lunacite": {
+      "source_visual_glb": "assets/models/lunar-ores/detail-v2/Ore_Lunacite_DetailV2_Large.glb",
+      "source_collider_glb": "assets/models/lunar-ores/detail-v2/COLLIDER_Lunacite_Large.glb",
+      "station_translation_blender": [
+        132.0,
+        0,
+        0
+      ],
+      "station_translation_roblox": [
+        132.0,
+        0,
+        0
+      ],
+      "world_bounds_min_blender": [
+        129.02867,
+        -2.3,
+        0.0
+      ],
+      "world_bounds_max_blender": [
+        134.97418,
+        2.3,
+        3.9
+      ],
+      "visual_triangles": 1345,
+      "collider_triangles": 12,
+      "children": [
+        {
+          "name": "Lunacite__VISUAL_01__HOST_FracturedBedrock",
+          "role": "visual",
+          "triangles": 1236,
+          "child_local_translation_blender": [
+            0.0,
+            0.18,
+            1.88
+          ]
+        },
+        {
+          "name": "Lunacite__VISUAL_02__MINERAL_Lunacite_Inset",
+          "role": "visual",
+          "triangles": 109,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "COLLIDER_Lunacite_03_COLLIDER_Lunacite_Large",
+          "role": "collider",
+          "triangles": 12,
+          "child_local_translation_blender": [
+            0.0,
+            0.0,
+            1.95
+          ]
+        }
+      ]
+    }
+  },
+  "swatches": {
+    "PreviewRegolith": {
+      "family": "regolith",
+      "translation_blender": [
+        0.0,
+        18.0,
+        1.0
+      ],
+      "maps": [
+        "regolith_color.png",
+        "regolith_normal.png",
+        "regolith_roughness.png"
+      ]
+    },
+    "PreviewBedrock": {
+      "family": "bedrock",
+      "translation_blender": [
+        4.0,
+        18.0,
+        1.0
+      ],
+      "maps": [
+        "bedrock_color.png",
+        "bedrock_normal.png",
+        "bedrock_roughness.png"
+      ]
+    },
+    "PreviewBasalt": {
+      "family": "basalt",
+      "translation_blender": [
+        8.0,
+        18.0,
+        1.0
+      ],
+      "maps": [
+        "basalt_color.png",
+        "basalt_normal.png",
+        "basalt_roughness.png"
+      ]
+    }
+  },
+  "bundle_glb": "MoonTerrainArtSample_DetailV2.glb",
+  "source_blend": "MoonTerrainArtSample_DetailV2.blend"
+}

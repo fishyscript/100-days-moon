@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "prototypeParents": 57,
+  "geologyPrototypes": 12,
+  "orePrototypes": 45,
+  "visualMeshes": 102,
+  "oreColliderMeshes": 45,
+  "visualTriangles": 35396,
+  "geologyProjectionFacesChecked": 2666,
+  "oreUVSignaturesMatched": 90,
+  "boundsAndBaseChecked": 57,
+  "pixelReport": "pixel-verification.json"
+}

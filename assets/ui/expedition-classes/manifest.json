@@ -1,0 +1,1803 @@
+{
+  "version": 2,
+  "status": "studio-ui-revision-2",
+  "figma": {
+    "fileKey": "8qCmbehUiwvtTiMoKdqDqU",
+    "url": "https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU?node-id=3-36",
+    "pages": {
+      "preview": "0:1",
+      "kit": "3:34",
+      "guide": "3:35"
+    },
+    "desktopNode": "3:36",
+    "componentsNode": "6:50"
+  },
+  "canvas": {
+    "width": 1280,
+    "height": 1024,
+    "aspectRatio": 1.25,
+    "resizePolicy": "Uniform scale for this desktop chrome. A compact mobile layout needs a separate composition; do not stretch this internal grid with 9-slice.",
+    "perspective": "Not baked into artwork. Apply through SurfaceGui world placement and the camera."
+  },
+  "content": {
+    "source": "User-supplied reference. Class names, descriptions, attributes and prices are sample design content.",
+    "classDataImplemented": false,
+    "purchaseLogicImplemented": false
+  },
+  "surfaceGui": {
+    "parent": "StarterGui (clones to PlayerGui in Play)",
+    "adornee": "Workspace.LobbyInteractables.ExpeditionClassMenu.DisplayPlane",
+    "cameraPattern": "src/client/Controllers/CraftingFlowController.luau updateCraftingCamera",
+    "touchMotion": "Existing fabricator centers pointer parallax for touch and ReducedHudMotion. Preserve this behavior when adapting.",
+    "runtimeVerified": true,
+    "runtimeVerificationScope": "PlayerGui clone, visible image loading, text bounds, representative mouse hover/Activated hit targets. Gameplay, parallax, mobile and lifecycle behavior are not implemented or verified."
+  },
+  "assets": [
+    {
+      "key": "panel_chrome",
+      "file": "panel-chrome-desktop.png",
+      "nodeId": "3:37",
+      "display": [
+        1280,
+        1024
+      ],
+      "scaleMode": "uniform",
+      "layer": 0,
+      "path": "exports/panel-chrome-desktop.png",
+      "robloxAssetId": "rbxassetid://122991654070914",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        1280,
+        1024
+      ],
+      "paddingPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "B093F74958654618464FCD4D9B66EC155DCA68BEE7631B2D666D8F2A596E940B"
+    },
+    {
+      "key": "row_default",
+      "file": "class-row-default.png",
+      "nodeId": "6:3",
+      "display": [
+        410,
+        96
+      ],
+      "scaleMode": "uniform",
+      "layer": 1,
+      "path": "exports/class-row-default.png",
+      "robloxAssetId": "rbxassetid://83093630779551",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        820,
+        192
+      ],
+      "paddingPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "1B567636E191F6EEA5C6560E97B361EA72F6435BD5ED7333BC1875F1A3FFB159"
+    },
+    {
+      "key": "row_hover",
+      "file": "class-row-hover.png",
+      "nodeId": "6:14",
+      "display": [
+        410,
+        96
+      ],
+      "scaleMode": "uniform",
+      "layer": 1,
+      "path": "exports/class-row-hover.png",
+      "robloxAssetId": "rbxassetid://91108385794258",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        820,
+        192
+      ],
+      "paddingPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "7461981E875ADED29B1164A4C6DA2B316AA884E2FA619FFDCBBE79F6065631EE"
+    },
+    {
+      "key": "row_selected",
+      "file": "class-row-selected.png",
+      "nodeId": "6:26",
+      "display": [
+        410,
+        96
+      ],
+      "scaleMode": "uniform",
+      "layer": 1,
+      "path": "exports/class-row-selected.png",
+      "robloxAssetId": "rbxassetid://128943060585206",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        820,
+        192
+      ],
+      "paddingPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "B2BDDBD5B97D89095C89EBCD5114020A90E460B8888945F51B1AE5045812748D"
+    },
+    {
+      "key": "row_disabled",
+      "file": "class-row-disabled.png",
+      "nodeId": "6:40",
+      "display": [
+        410,
+        96
+      ],
+      "scaleMode": "uniform",
+      "layer": 1,
+      "path": "exports/class-row-disabled.png",
+      "robloxAssetId": "rbxassetid://77482492758647",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        820,
+        192
+      ],
+      "paddingPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "2CC35343987D668D5059235461C1DFB7E122690B48D451732409E4166A410D8F"
+    },
+    {
+      "key": "icon_astronaut",
+      "file": "icon-astronaut.png",
+      "nodeId": "5:2",
+      "display": [
+        64,
+        64
+      ],
+      "scaleMode": "fit",
+      "layer": 2,
+      "path": "exports/icon-astronaut.png",
+      "robloxAssetId": "rbxassetid://125816420876080",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        128,
+        128
+      ],
+      "paddingPixels": [
+        9,
+        9,
+        9,
+        14
+      ],
+      "sha256": "D8A8AA0A762CD8F408E7F10CFCDBD51D7AFB101AF2C79BD81123D57DA654B896"
+    },
+    {
+      "key": "icon_medic",
+      "file": "icon-medkit.png",
+      "nodeId": "9:246",
+      "display": [
+        64,
+        64
+      ],
+      "scaleMode": "fit",
+      "layer": 2,
+      "path": "exports/icon-medkit.png",
+      "robloxAssetId": "rbxassetid://71862569603413",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        108,
+        108
+      ],
+      "paddingPixels": [
+        14,
+        17,
+        14,
+        14
+      ],
+      "sha256": "8CD5DA98EC6BD43F533E9530C95287A73A250A0882512FF4DA75A70BE10A88D3"
+    },
+    {
+      "key": "icon_prospector",
+      "file": "icon-prospector.png",
+      "nodeId": "5:10",
+      "display": [
+        64,
+        64
+      ],
+      "scaleMode": "fit",
+      "layer": 2,
+      "path": "exports/icon-prospector.png",
+      "robloxAssetId": "rbxassetid://71585335072653",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        128,
+        128
+      ],
+      "paddingPixels": [
+        28,
+        18,
+        16,
+        14
+      ],
+      "sha256": "F125E1690A986E1988EB2AFD4C52E70AA0135C65D4DA023E8C0A7403D46BAAE5"
+    },
+    {
+      "key": "icon_engineer",
+      "file": "icon-engineer.png",
+      "nodeId": "5:14",
+      "display": [
+        64,
+        64
+      ],
+      "scaleMode": "fit",
+      "layer": 2,
+      "path": "exports/icon-engineer.png",
+      "robloxAssetId": "rbxassetid://109029590135144",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        128,
+        128
+      ],
+      "paddingPixels": [
+        13,
+        5,
+        15,
+        21
+      ],
+      "sha256": "9224A0F11C34D06EC53A8E6AEAB079E7C9C540EBC6CFDB4805A54B1E5C368400"
+    },
+    {
+      "key": "icon_scout",
+      "file": "icon-scout.png",
+      "nodeId": "5:18",
+      "display": [
+        64,
+        64
+      ],
+      "scaleMode": "fit",
+      "layer": 2,
+      "path": "exports/icon-scout.png",
+      "robloxAssetId": "rbxassetid://88027720770870",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        128,
+        128
+      ],
+      "paddingPixels": [
+        7,
+        29,
+        7,
+        11
+      ],
+      "sha256": "5EA7932FDB15FEAF9D7B3841A583D0925D49870003C4EC17CA914EF3E0622189"
+    },
+    {
+      "key": "icon_security",
+      "file": "icon-security.png",
+      "nodeId": "5:25",
+      "display": [
+        64,
+        64
+      ],
+      "scaleMode": "fit",
+      "layer": 2,
+      "path": "exports/icon-security.png",
+      "robloxAssetId": "rbxassetid://94172988287886",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        128,
+        128
+      ],
+      "paddingPixels": [
+        19,
+        11,
+        19,
+        9
+      ],
+      "sha256": "983F6C04A1B1566F3BEE7B70685A4118A6297002DE8B0D173D93768EC9B68ECB"
+    },
+    {
+      "key": "icon_stardust",
+      "file": "icon-stardust.png",
+      "nodeId": "5:29",
+      "display": [
+        64,
+        64
+      ],
+      "scaleMode": "fit",
+      "layer": 2,
+      "path": "exports/icon-stardust.png",
+      "robloxAssetId": "rbxassetid://97717446329443",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        128,
+        128
+      ],
+      "paddingPixels": [
+        15,
+        11,
+        15,
+        11
+      ],
+      "sha256": "AC4263A5AD895341CD12FB0EB0B2E44E584854923875349D4920909C1C19ED0D"
+    },
+    {
+      "key": "stat_empty",
+      "file": "stat-track-empty.png",
+      "nodeId": "8:82",
+      "display": [
+        330,
+        14
+      ],
+      "scaleMode": "uniform",
+      "layer": 1,
+      "path": "exports/stat-track-empty.png",
+      "robloxAssetId": "rbxassetid://103026079292239",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        660,
+        28
+      ],
+      "paddingPixels": [
+        0,
+        0,
+        8,
+        0
+      ],
+      "sha256": "AB5E74D4E2529B647CF633D4E115BA8DE7D70E9D4BB23848451E1A6E82D6CCC3",
+      "runtimeUsage": "Superseded by native segmented Frames in revision 2; retained as original exported art."
+    },
+    {
+      "key": "stat_fill",
+      "file": "stat-track-fill.png",
+      "nodeId": "8:94",
+      "display": [
+        330,
+        14
+      ],
+      "scaleMode": "clip_width",
+      "layer": 2,
+      "path": "exports/stat-track-fill.png",
+      "robloxAssetId": "rbxassetid://80731637072745",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        660,
+        28
+      ],
+      "paddingPixels": [
+        0,
+        0,
+        8,
+        0
+      ],
+      "sha256": "89DCAD977596620ACD869E62F86D51EC3156E804CD60BCC90E42ECD971614291",
+      "runtimeUsage": "Superseded by native segmented Frames in revision 2; retained as original exported art."
+    },
+    {
+      "key": "action",
+      "file": "action-background.png",
+      "nodeId": "8:106",
+      "display": [
+        690,
+        72
+      ],
+      "scaleMode": "uniform",
+      "layer": 1,
+      "path": "exports/action-background.png",
+      "robloxAssetId": "rbxassetid://134362344739390",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        1380,
+        144
+      ],
+      "paddingPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "63CE3BAF29037CA5E95BE936C9FB7E9CFD3392B9FA98A21728D0F3742B8C1BC3"
+    },
+    {
+      "key": "icon_medkit",
+      "file": "icon-medkit.png",
+      "nodeId": "9:246",
+      "display": [
+        54,
+        54
+      ],
+      "scaleMode": "fit",
+      "layer": 2,
+      "path": "exports/icon-medkit.png",
+      "robloxAssetId": "rbxassetid://71862569603413",
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        108,
+        108
+      ],
+      "paddingPixels": [
+        14,
+        17,
+        14,
+        14
+      ],
+      "sha256": "8CD5DA98EC6BD43F533E9530C95287A73A250A0882512FF4DA75A70BE10A88D3"
+    },
+    {
+      "key": "preview",
+      "file": "desktop-preview.png",
+      "nodeId": "3:36",
+      "display": [
+        1280,
+        1024
+      ],
+      "scaleMode": "preview_only",
+      "layer": null,
+      "path": "exports/desktop-preview.png",
+      "robloxAssetId": null,
+      "sliceCenter": null,
+      "transparentPadding": "See qa.json bounds; coordinates are relative to the full exported rectangle, not the visible silhouette.",
+      "exportPixels": [
+        1280,
+        1024
+      ],
+      "paddingPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "D586ADBD798ABBC93BA682847A853F02A13A297C8C0E3AA7262FEDEE0AAFEC59"
+    }
+  ],
+  "nativeText": [
+    {
+      "nodeId": "4:22",
+      "name": "Eyebrow",
+      "text": "LUNAR OPERATIONS",
+      "x": 68,
+      "y": 40,
+      "width": 135,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "4:23",
+      "name": "Title",
+      "text": "EXPEDITION CLASSES",
+      "x": 68,
+      "y": 62,
+      "width": 413,
+      "height": 63,
+      "font": {
+        "family": "Roboto",
+        "style": "Condensed Bold",
+        "variationSettings": {
+          "wght": 700,
+          "wdth": 75
+        }
+      },
+      "fontSize": 46,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 63
+      }
+    },
+    {
+      "nodeId": "4:24",
+      "name": "Subtitle",
+      "text": "CHOOSE YOUR ROLE  /  SURVIVE TOGETHER",
+      "x": 68,
+      "y": 128,
+      "width": 312,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "4:29",
+      "name": "Balance label",
+      "text": "YOUR RESOURCES",
+      "x": 1008,
+      "y": 83,
+      "width": 181,
+      "height": 15,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 11,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 15
+      }
+    },
+    {
+      "nodeId": "4:30",
+      "name": "Currency name",
+      "text": "StarDust",
+      "x": 1008,
+      "y": 108,
+      "width": 85,
+      "height": 21,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 15,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21
+      }
+    },
+    {
+      "nodeId": "4:31",
+      "name": "Balance value",
+      "text": "1,250",
+      "x": 1102,
+      "y": 104,
+      "width": 85,
+      "height": 29,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500
+        }
+      },
+      "fontSize": 21,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 29
+      }
+    },
+    {
+      "nodeId": "4:32",
+      "name": "Close / tap target",
+      "text": "×",
+      "x": 1223,
+      "y": 22,
+      "width": 38,
+      "height": 41,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 30,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 41
+      }
+    },
+    {
+      "nodeId": "I7:3;6:10",
+      "name": "Class name",
+      "text": "ASTRONAUT",
+      "x": 148,
+      "y": 291.5,
+      "width": 130,
+      "height": 34,
+      "font": {
+        "family": "Roboto",
+        "style": "Condensed Bold",
+        "variationSettings": {
+          "wght": 700,
+          "wdth": 75
+        }
+      },
+      "fontSize": 25,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 34
+      }
+    },
+    {
+      "nodeId": "I7:3;6:11",
+      "name": "Class role",
+      "text": "GENERAL OPERATIONS",
+      "x": 148,
+      "y": 328.5,
+      "width": 141,
+      "height": 18,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18
+      }
+    },
+    {
+      "nodeId": "I7:3;6:12",
+      "name": "Class index",
+      "text": "01",
+      "x": 418,
+      "y": 310.5,
+      "width": 17,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "I7:20;6:36",
+      "name": "Class name",
+      "text": "MEDIC",
+      "x": 148,
+      "y": 399.5,
+      "width": 67,
+      "height": 34,
+      "font": {
+        "family": "Roboto",
+        "style": "Condensed Bold",
+        "variationSettings": {
+          "wght": 700,
+          "wdth": 75
+        }
+      },
+      "fontSize": 25,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 34
+      }
+    },
+    {
+      "nodeId": "I7:20;6:37",
+      "name": "Class role",
+      "text": "FIELD SUPPORT",
+      "x": 148,
+      "y": 436.5,
+      "width": 102,
+      "height": 18,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18
+      }
+    },
+    {
+      "nodeId": "I7:20;6:38",
+      "name": "Class index",
+      "text": "02",
+      "x": 418,
+      "y": 418.5,
+      "width": 17,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "I7:38;6:10",
+      "name": "Class name",
+      "text": "PROSPECTOR",
+      "x": 148,
+      "y": 507.5,
+      "width": 140,
+      "height": 34,
+      "font": {
+        "family": "Roboto",
+        "style": "Condensed Bold",
+        "variationSettings": {
+          "wght": 700,
+          "wdth": 75
+        }
+      },
+      "fontSize": 25,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 34
+      }
+    },
+    {
+      "nodeId": "I7:38;6:11",
+      "name": "Class role",
+      "text": "RESOURCE SPECIALIST",
+      "x": 148,
+      "y": 544.5,
+      "width": 149,
+      "height": 18,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18
+      }
+    },
+    {
+      "nodeId": "I7:38;6:12",
+      "name": "Class index",
+      "text": "03",
+      "x": 418,
+      "y": 526.5,
+      "width": 17,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "I7:52;6:10",
+      "name": "Class name",
+      "text": "ENGINEER",
+      "x": 148,
+      "y": 615.5,
+      "width": 103,
+      "height": 34,
+      "font": {
+        "family": "Roboto",
+        "style": "Condensed Bold",
+        "variationSettings": {
+          "wght": 700,
+          "wdth": 75
+        }
+      },
+      "fontSize": 25,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 34
+      }
+    },
+    {
+      "nodeId": "I7:52;6:11",
+      "name": "Class role",
+      "text": "BASE CONSTRUCTION",
+      "x": 148,
+      "y": 652.5,
+      "width": 133,
+      "height": 18,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18
+      }
+    },
+    {
+      "nodeId": "I7:52;6:12",
+      "name": "Class index",
+      "text": "04",
+      "x": 418,
+      "y": 634.5,
+      "width": 17,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "I7:66;6:10",
+      "name": "Class name",
+      "text": "SCOUT",
+      "x": 148,
+      "y": 723.5,
+      "width": 71,
+      "height": 34,
+      "font": {
+        "family": "Roboto",
+        "style": "Condensed Bold",
+        "variationSettings": {
+          "wght": 700,
+          "wdth": 75
+        }
+      },
+      "fontSize": 25,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 34
+      }
+    },
+    {
+      "nodeId": "I7:66;6:11",
+      "name": "Class role",
+      "text": "RECONNAISSANCE",
+      "x": 148,
+      "y": 760.5,
+      "width": 110,
+      "height": 18,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18
+      }
+    },
+    {
+      "nodeId": "I7:66;6:12",
+      "name": "Class index",
+      "text": "05",
+      "x": 418,
+      "y": 742.5,
+      "width": 17,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "I7:83;6:10",
+      "name": "Class name",
+      "text": "SECURITY",
+      "x": 148,
+      "y": 831.5,
+      "width": 102,
+      "height": 34,
+      "font": {
+        "family": "Roboto",
+        "style": "Condensed Bold",
+        "variationSettings": {
+          "wght": 700,
+          "wdth": 75
+        }
+      },
+      "fontSize": 25,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 34
+      }
+    },
+    {
+      "nodeId": "I7:83;6:11",
+      "name": "Class role",
+      "text": "AREA DEFENSE",
+      "x": 148,
+      "y": 868.5,
+      "width": 94,
+      "height": 18,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18
+      }
+    },
+    {
+      "nodeId": "I7:83;6:12",
+      "name": "Class index",
+      "text": "06",
+      "x": 418,
+      "y": 850.5,
+      "width": 17,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "7:97",
+      "name": "Class list label",
+      "text": "AVAILABLE CLASSES",
+      "x": 54,
+      "y": 229,
+      "width": 300,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "7:98",
+      "name": "Class count",
+      "text": "06",
+      "x": 431,
+      "y": 229,
+      "width": 31,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "7:100",
+      "name": "Version",
+      "text": "OUTPOST SYSTEMS v1.0",
+      "x": 50,
+      "y": 963,
+      "width": 145,
+      "height": 17,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 12,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17
+      }
+    },
+    {
+      "nodeId": "7:101",
+      "name": "Registry",
+      "text": "CLASS REGISTRY  /  LUNAR OPERATIONS",
+      "x": 50,
+      "y": 983,
+      "width": 253,
+      "height": 17,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 12,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17
+      }
+    },
+    {
+      "nodeId": "9:79",
+      "name": "Section title",
+      "text": "CLASS DETAILS",
+      "x": 532,
+      "y": 230,
+      "width": 220,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "9:81",
+      "name": "Selection label",
+      "text": "SELECTED",
+      "x": 1093,
+      "y": 230,
+      "width": 130,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "9:88",
+      "name": "Class name",
+      "text": "MEDIC",
+      "x": 650,
+      "y": 286,
+      "width": 91,
+      "height": 46,
+      "font": {
+        "family": "Roboto",
+        "style": "Condensed Bold",
+        "variationSettings": {
+          "wght": 700,
+          "wdth": 75
+        }
+      },
+      "fontSize": 34,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 46
+      }
+    },
+    {
+      "nodeId": "9:89",
+      "name": "Class role",
+      "text": "FIELD SUPPORT SPECIALIST",
+      "x": 650,
+      "y": 337,
+      "width": 231,
+      "height": 22,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 16,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 22
+      }
+    },
+    {
+      "nodeId": "9:90",
+      "name": "Class quote",
+      "text": "\"KEEP OTHERS ON THE SURFACE.\"",
+      "x": 650,
+      "y": 364,
+      "width": 262,
+      "height": 21,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 15,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21
+      }
+    },
+    {
+      "nodeId": "9:91",
+      "name": "Description",
+      "text": "Trained in emergency response and life support. The Medic keeps the crew operational through critical situations, providing healing, stabilization, and medical supplies.",
+      "x": 532,
+      "y": 405,
+      "width": 684,
+      "height": 75,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 18,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 25
+      }
+    },
+    {
+      "nodeId": "9:92",
+      "name": "Attribute heading",
+      "text": "CLASS ATTRIBUTES",
+      "x": 532,
+      "y": 523,
+      "width": 450,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "9:95",
+      "name": "Stat label",
+      "text": "SURVIVABILITY",
+      "x": 575,
+      "y": 570,
+      "width": 230,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "9:121",
+      "name": "Stat value",
+      "text": "08",
+      "x": 1180,
+      "y": 565,
+      "width": 42,
+      "height": 27,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500
+        }
+      },
+      "fontSize": 20,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 27
+      }
+    },
+    {
+      "nodeId": "9:125",
+      "name": "Stat label",
+      "text": "MOBILITY",
+      "x": 575,
+      "y": 613,
+      "width": 230,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "9:151",
+      "name": "Stat value",
+      "text": "06",
+      "x": 1180,
+      "y": 608,
+      "width": 42,
+      "height": 27,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500
+        }
+      },
+      "fontSize": 20,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 27
+      }
+    },
+    {
+      "nodeId": "9:155",
+      "name": "Stat label",
+      "text": "COMBAT",
+      "x": 575,
+      "y": 656,
+      "width": 230,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "9:181",
+      "name": "Stat value",
+      "text": "04",
+      "x": 1180,
+      "y": 651,
+      "width": 42,
+      "height": 27,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500
+        }
+      },
+      "fontSize": 20,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 27
+      }
+    },
+    {
+      "nodeId": "9:185",
+      "name": "Stat label",
+      "text": "UTILITY",
+      "x": 575,
+      "y": 699,
+      "width": 230,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "9:211",
+      "name": "Stat value",
+      "text": "08",
+      "x": 1180,
+      "y": 694,
+      "width": 42,
+      "height": 27,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500
+        }
+      },
+      "fontSize": 20,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 27
+      }
+    },
+    {
+      "nodeId": "9:215",
+      "name": "Stat label",
+      "text": "RESOURCE EFFICIENCY",
+      "x": 575,
+      "y": 742,
+      "width": 230,
+      "height": 19,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19
+      }
+    },
+    {
+      "nodeId": "9:241",
+      "name": "Stat value",
+      "text": "06",
+      "x": 1180,
+      "y": 737,
+      "width": 42,
+      "height": 27,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500
+        }
+      },
+      "fontSize": 20,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 27
+      }
+    },
+    {
+      "nodeId": "9:245",
+      "name": "Starting item label",
+      "text": "STARTING ITEM",
+      "x": 548,
+      "y": 803,
+      "width": 310,
+      "height": 17,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 12,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17
+      }
+    },
+    {
+      "nodeId": "9:249",
+      "name": "Starting item name",
+      "text": "MED KIT",
+      "x": 614,
+      "y": 831,
+      "width": 236,
+      "height": 25,
+      "font": {
+        "family": "Roboto",
+        "style": "Condensed Bold",
+        "variationSettings": {
+          "wght": 700,
+          "wdth": 75
+        }
+      },
+      "fontSize": 18,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 25
+      }
+    },
+    {
+      "nodeId": "9:250",
+      "name": "Starting item description",
+      "text": "Restores health to you\nor nearby teammates.",
+      "x": 614,
+      "y": 856,
+      "width": 262,
+      "height": 36,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18
+      }
+    },
+    {
+      "nodeId": "9:251",
+      "name": "Class status label",
+      "text": "CLASS STATUS",
+      "x": 924,
+      "y": 803,
+      "width": 255,
+      "height": 17,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 12,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17
+      }
+    },
+    {
+      "nodeId": "9:256",
+      "name": "Class price",
+      "text": "500",
+      "x": 986,
+      "y": 831,
+      "width": 160,
+      "height": 34,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500
+        }
+      },
+      "fontSize": 25,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 34
+      }
+    },
+    {
+      "nodeId": "9:257",
+      "name": "Currency",
+      "text": "StarDust",
+      "x": 986,
+      "y": 865,
+      "width": 160,
+      "height": 17,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 12,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17
+      }
+    },
+    {
+      "nodeId": "9:258",
+      "name": "Status",
+      "text": "UNLOCK TO PLAY",
+      "x": 986,
+      "y": 880,
+      "width": 196,
+      "height": 17,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400
+        }
+      },
+      "fontSize": 12,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17
+      }
+    },
+    {
+      "nodeId": "9:264",
+      "name": "Button label",
+      "text": "UNLOCK CLASS",
+      "x": 667,
+      "y": 928,
+      "width": 346,
+      "height": 37,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500
+        }
+      },
+      "fontSize": 27,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 37
+      }
+    },
+    {
+      "nodeId": "9:270",
+      "name": "Button price",
+      "text": "500",
+      "x": 1122,
+      "y": 929,
+      "width": 85,
+      "height": 34,
+      "font": {
+        "family": "Roboto Mono",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500
+        }
+      },
+      "fontSize": 25,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 34
+      }
+    }
+  ],
+  "nativeLayout": {
+    "classList": {
+      "section": "Root.ClassListSection",
+      "path": "Root.ClassListSection.ListViewport.ClassList",
+      "x": 52,
+      "y": 272,
+      "width": 422,
+      "buttonWidth": 410,
+      "rowHeight": 96,
+      "gap": 12,
+      "count": 6,
+      "maximumViewportHeight": 636,
+      "automaticSize": "Y",
+      "automaticCanvasSize": "Y",
+      "sizing": "UIFlexItem Shrink within a fixed 636px slot caps only the viewport. UIListLayout fits fixed-size rows; both viewport and canvas shrink to content when there are fewer rows.",
+      "canvasHeightFormula": "max(0, count * 96 + max(0, count - 1) * 12)"
+    },
+    "details": {
+      "x": 532,
+      "y": 230,
+      "width": 690
+    },
+    "action": {
+      "slot": "Root.ActionSlot",
+      "path": "Root.ActionSlot.PrimaryAction",
+      "slotRect": [
+        532,
+        908,
+        690,
+        84
+      ],
+      "buttonRect": [
+        532,
+        920,
+        690,
+        60
+      ],
+      "verticalPadding": 12,
+      "anchorPoint": [
+        0.5,
+        0.5
+      ],
+      "tweenTarget": "ClickScale.Scale",
+      "variants": [
+        "Variants.Affordable",
+        "Variants.Unaffordable"
+      ],
+      "unaffordableInput": "Set Interactable=false and Selectable=false when applying this visual state in the future controller."
+    },
+    "statTrack": {
+      "path": "Root.ClassDetails.Attributes.<StatId>.Track",
+      "class": "Frame",
+      "width": 330,
+      "height": 14,
+      "segmentCount": 10,
+      "segmentWidth": 29,
+      "segmentGap": 4,
+      "statIds": [
+        "Survivability",
+        "Mobility",
+        "Combat",
+        "Utility",
+        "ResourceEfficiency"
+      ],
+      "emptyColor": [
+        34,
+        81,
+        108
+      ],
+      "fillColor": [
+        69,
+        229,
+        255
+      ]
+    },
+    "statFill": "Track.FillClip is a native Frame. Set its Size X.Scale to clamped value/maximum; Y.Scale remains 1. FillClip.Fill remains a fixed 330x14 Frame with 10 native segments. No stat-strip PNG is used by revision 2.",
+    "sampleStats": [
+      8,
+      6,
+      4,
+      8,
+      6
+    ],
+    "close": "Native 52 x 52 TextButton at (1216,16). Desktop hit target verified; projected touch size remains to be evaluated.",
+    "robloxFontScale": {
+      "RobotoMono": 1.26,
+      "RobotoCondensed": 1.16,
+      "reason": "Match measured Figma text widths using Roblox font metrics; original pixel line spacing retained."
+    },
+    "classRowVariants": {
+      "path": "<ClassId>.Variants",
+      "states": [
+        "Unselected",
+        "Selected"
+      ],
+      "contents": [
+        "Background",
+        "Icon",
+        "ClassName",
+        "Role",
+        "Index"
+      ],
+      "stateSwitch": "Toggle both variants' Visible properties; the outer button keeps its size and input connections.",
+      "metadata": "ClassId remains on the outer ImageButton."
+    }
+  },
+  "verification": {
+    "figmaPreviewInspected": true,
+    "textBoundsPassed": true,
+    "fontsVerified": [
+      "Roboto Mono / Regular",
+      "Roboto / Condensed Bold",
+      "Roboto Mono / Medium"
+    ],
+    "phoneLayoutVerified": false,
+    "robloxUploadVerified": true,
+    "studioRuntimeVerified": true,
+    "studioRuntimeScope": "PlayerGui clone, visible image loading, text bounds, representative mouse hover/Activated hit targets. Gameplay, parallax, mobile and lifecycle behavior are not implemented or verified.",
+    "revision2PlayChecks": "0/2/6/10 class counts; fixed 410x96 rows; scroll to last row; empty/fractional/full fills; selected/unselected groups; affordability input probe; animation clearance; default image loading and text bounds."
+  },
+  "roblox": {
+    "placeName": "UI for moon",
+    "placeId": 110046129315072,
+    "universeId": 10487394811,
+    "placeCreator": {
+      "type": "Group",
+      "id": 751477154
+    },
+    "uploadCreator": {
+      "type": "User",
+      "id": 9868189322,
+      "name": "skardev21"
+    },
+    "model": "Workspace.LobbyInteractables.ExpeditionClassMenu",
+    "part": "Workspace.LobbyInteractables.ExpeditionClassMenu.DisplayPlane",
+    "surfaceGui": "StarterGui.ExpeditionClassesUI",
+    "partSize": [
+      20,
+      16,
+      0.20000000298023224
+    ],
+    "partPosition": [
+      11,
+      14.813114166259766,
+      -34
+    ],
+    "face": "Front",
+    "assemblyFile": "assemble-studio.luau",
+    "verificationFile": "studio-verification.json",
+    "screenshotFile": "studio-edit-preview-v2.png",
+    "published": false,
+    "revisionUpdateFile": "update-studio-v2.luau",
+    "controlsGuide": "CONTROLS.md",
+    "revisionVerificationFile": "studio-verification-v2.json"
+  },
+  "nativeTextCoordinateSpace": "Original Figma composition. Revision 2 runtime layout overrides and duplicated variant groups are defined under nativeLayout and CONTROLS.md."
+}

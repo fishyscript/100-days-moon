@@ -1,0 +1,393 @@
+--!strict
+
+local AnalyticsService = game:GetService("AnalyticsService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+local Workspace = game:GetService("Workspace")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
+local RunSettlementRules = require(ReplicatedStorage.Shared.Modules.RunSettlementRules)
+local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local EnemySystem = require(script.Parent.EnemySystem)
+local RunReturnSystem = require(script.Parent.RunReturnSystem)
+local RunSessionSystem = require(script.Parent.RunSessionSystem)
+local RunState = require(script.Parent.RunState)
+
+type RunStateName = "Waiting" | "Active" | "Won" | "Lost"
+type SettlementReceipt = PlayerDataService.SettlementReceipt
+type ParticipantDeparture = RunSessionSystem.ParticipantDeparture
+
+type RecapRecord = {
+	result: number,
+	dayReached: number,
+	astronautsRescued: number,
+	elapsedSeconds: number,
+	partySize: number,
+	receipts: { [number]: SettlementReceipt },
+}
+
+local CONFIG = GameConfig.FOUNDATION.SETTLEMENT
+local Packets = FoundationNetwork.Packets
+local RunRecapState = FoundationNetwork.RunRecapState
+local RunResult = FoundationNetwork.RunResult
+
+local RunSettlementSystem = {
+	Priority = 22,
+}
+
+local runStartedAt = os.clock()
+local settlementStarted = false
+local settlementReady = false
+local receiptsDurablyConfirmed = false
+local returnAt = 0
+local activeRecap: RecapRecord? = nil
+local revisions: { [Player]: number } = {}
+local readyPlayers: { [Player]: boolean } = {}
+local lastReadyRequestAt: { [Player]: number } = {}
+local personalKillsByUserId: { [number]: number } = {}
+local confirmedUserIds: { [number]: boolean } = {}
+local departureReceiptStartedByUserId: { [number]: boolean } = {}
+local pendingDepartureReceiptCount = 0
+
+local function finiteInteger(value: any, minimum: number, maximum: number): number
+	if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+		return minimum
+	end
+	return math.clamp(math.floor(value), minimum, maximum)
+end
+
+local function nextRevision(player: Player): number
+	local revision = ((revisions[player] or 0) + 1) % 65536
+	revisions[player] = revision
+	return revision
+end
+
+local function getConnectedParticipants(): { Player }
+	local connected: { Player } = {}
+	for _, player in Players:GetPlayers() do
+		if RunState.IsParticipant(player) then
+			table.insert(connected, player)
+		end
+	end
+	table.sort(connected, function(a, b)
+		return a.UserId < b.UserId
+	end)
+	return connected
+end
+
+local function getReadyCount(connected: { Player }): number
+	local count = 0
+	for _, player in connected do
+		if readyPlayers[player] then
+			count += 1
+		end
+	end
+	return count
+end
+
+local function publishTo(player: Player, state: number, message: string)
+	local recap = activeRecap
+	if recap == nil or player.Parent ~= Players or not RunState.IsParticipant(player) then
+		return
+	end
+	local receipt = recap.receipts[player.UserId]
+	if receipt == nil then
+		return
+	end
+	local profile = PlayerDataService.GetSnapshot(player)
+	local connected = getConnectedParticipants()
+	Packets.RunRecapSnapshot.sendTo({
+		revision = nextRevision(player),
+		state = state,
+		result = recap.result,
+		dayReached = recap.dayReached,
+		astronautsRescued = recap.astronautsRescued,
+		enemiesDefeated = receipt.enemiesDefeated,
+		starDustEarned = receipt.starDust,
+		starDustBalance = profile.starDust,
+		elapsedSeconds = recap.elapsedSeconds,
+		readyCount = getReadyCount(connected),
+		partySize = #connected,
+		returnAt = if state == RunRecapState.Ready then returnAt else 0,
+		message = message,
+	}, player)
+end
+
+local function publishAll(state: number, message: string)
+	for _, player in getConnectedParticipants() do
+		publishTo(player, state, message)
+	end
+end
+
+local function logRunFunnel(player: Player, runId: string, step: number, stepName: string)
+	if RunService:IsStudio() then
+		return
+	end
+	pcall(function()
+		AnalyticsService:LogFunnelStepEvent(player, "MoonRun", runId, step, stepName, {})
+	end)
+end
+
+local function logConfirmedSettlement(player: Player, receipt: SettlementReceipt, elapsedSeconds: number)
+	if RunService:IsStudio() then
+		return
+	end
+	local snapshot = PlayerDataService.GetSnapshot(player)
+	pcall(function()
+		if receipt.starDust > 0 then
+			AnalyticsService:LogEconomyEvent(
+				player,
+				Enum.AnalyticsEconomyFlowType.Source,
+				"StarDust",
+				receipt.starDust,
+				snapshot.starDust,
+				"RunSettlement",
+				receipt.runId,
+				{}
+			)
+		end
+		AnalyticsService:LogCustomEvent(player, "RunSaveConfirmedMilliseconds", elapsedSeconds * 1000, {
+			result = receipt.result,
+		})
+		logRunFunnel(player, receipt.runId, 2, "RunDataSealed")
+	end)
+end
+
+local function buildRecap(result: "Won" | "Lost", runId: string): RecapRecord
+	local participantUserIds = RunState.GetParticipantUserIds()
+	local dayReached = finiteInteger(Workspace:GetAttribute("CurrentDay"), 1, 65535)
+	local rescues = finiteInteger(Workspace:GetAttribute("RescuedAstronautCount"), 0, 255)
+	local elapsedSeconds = finiteInteger(os.clock() - runStartedAt, 0, 4_000_000_000)
+	local receipts: { [number]: SettlementReceipt } = {}
+	local receiptCount = 0
+
+	for _, userId in participantUserIds do
+		local settlementState = RunSessionSystem.GetParticipantSettlementState(userId)
+		if settlementState ~= nil and settlementState.finalDeparture then
+			continue
+		end
+		local pendingStarDust = if settlementState then settlementState.pendingStarDust else 0
+		if settlementState == nil then
+			warn(`[RunSettlementSystem] Missing settlement state for participant {userId}; StarDust defaults to zero`)
+		end
+		receipts[userId] = RunSettlementRules.CreateReceipt(
+			runId,
+			result,
+			dayReached,
+			rescues,
+			finiteInteger(personalKillsByUserId[userId], 0, 4_000_000_000),
+			finiteInteger(pendingStarDust, 0, 4_000_000_000),
+			os.time()
+		)
+		receiptCount += 1
+	end
+
+	return {
+		result = if result == "Won" then RunResult.Won else RunResult.Lost,
+		dayReached = dayReached,
+		astronautsRescued = rescues,
+		elapsedSeconds = elapsedSeconds,
+		partySize = receiptCount,
+		receipts = receipts,
+	}
+end
+
+local function allReceiptsConfirmed(recap: RecapRecord): boolean
+	for userId in recap.receipts do
+		if not confirmedUserIds[userId] then
+			return false
+		end
+	end
+	return true
+end
+
+local function tryConfirmReceipt(userId: number, receipt: SettlementReceipt): boolean
+	local player = Players:GetPlayerByUserId(userId)
+	if player ~= nil and player.Parent == Players and PlayerDataService.IsReady(player) then
+		PlayerDataService.ApplySettlementReceipt(player, receipt)
+		local saveStartedAt = os.clock()
+		if not PlayerDataService.SaveAndConfirm(player, receipt.runId) then
+			return false
+		end
+		if
+			receipt.pendingRunRecap and not PlayerDataService.SaveAndConfirm(player, `PendingRunRecap:{receipt.runId}`)
+		then
+			return false
+		end
+		logConfirmedSettlement(player, receipt, os.clock() - saveStartedAt)
+		return true
+	end
+	return PlayerDataService.MessageSettlementAsync(userId, receipt)
+end
+
+local function deliverDepartureReceipt(userId: number, legacyReceipt: SettlementReceipt, receipt: SettlementReceipt)
+	-- Published V1 servers reject V2 receipts. Queue the same-run V1 envelope
+	-- first so those servers can still grant rewards; the V2 message remains
+	-- durable until a V3 server persists and presents its recap.
+	while not PlayerDataService.MessageSettlementAsync(userId, legacyReceipt) do
+		task.wait(CONFIG.RETRY_DELAY_SECONDS)
+	end
+	while not PlayerDataService.MessageSettlementAsync(userId, receipt) do
+		task.wait(CONFIG.RETRY_DELAY_SECONDS)
+	end
+	pendingDepartureReceiptCount = math.max(0, pendingDepartureReceiptCount - 1)
+end
+
+local function waitForRecapReturn(runId: string)
+	settlementReady = true
+	returnAt = Workspace:GetServerTimeNow() + CONFIG.RETURN_COUNTDOWN_SECONDS
+	publishAll(RunRecapState.Ready, "RUN DATA SEALED")
+
+	while true do
+		local connected = getConnectedParticipants()
+		local readyCount = getReadyCount(connected)
+		if #connected == 0 or readyCount == #connected or Workspace:GetServerTimeNow() >= returnAt then
+			break
+		end
+		task.wait(CONFIG.COUNTDOWN_POLL_SECONDS)
+	end
+
+	for _, player in getConnectedParticipants() do
+		logRunFunnel(player, runId, 3, "PartyReturn")
+	end
+	RunReturnSystem.BeginReturnToLobby(0)
+end
+
+local function settle(result: "Won" | "Lost")
+	local sessionRunId = RunSessionSystem.GetRunId()
+	local runId: string = if sessionRunId == nil or sessionRunId == ""
+		then `local-{HttpService:GenerateGUID(false)}`
+		else sessionRunId
+	activeRecap = buildRecap(result, runId)
+	publishAll(RunRecapState.Saving, "SYNCING RUN DATA")
+
+	local retryCount = 0
+	while not allReceiptsConfirmed(activeRecap :: RecapRecord) do
+		for userId, receipt in (activeRecap :: RecapRecord).receipts do
+			if not confirmedUserIds[userId] and tryConfirmReceipt(userId, receipt) then
+				confirmedUserIds[userId] = true
+			end
+		end
+		if allReceiptsConfirmed(activeRecap :: RecapRecord) then
+			break
+		end
+		retryCount += 1
+		publishAll(RunRecapState.Saving, "RETRYING DATA LINK")
+		if retryCount == 1 or retryCount % 5 == 0 then
+			for _, player in getConnectedParticipants() do
+				if not RunService:IsStudio() then
+					pcall(function()
+						AnalyticsService:LogCustomEvent(player, "RunSettlementRetry", retryCount, {})
+					end)
+				end
+			end
+		end
+		task.wait(CONFIG.RETRY_DELAY_SECONDS)
+	end
+
+	receiptsDurablyConfirmed = true
+	waitForRecapReturn(runId)
+end
+
+function RunSettlementSystem.Init()
+	if CONFIG.RETURN_COUNTDOWN_SECONDS < 0 then
+		error("FoundationConfig.SETTLEMENT.RETURN_COUNTDOWN_SECONDS must be non-negative")
+	end
+	if CONFIG.RETRY_DELAY_SECONDS <= 0 then
+		error("FoundationConfig.SETTLEMENT.RETRY_DELAY_SECONDS must be positive")
+	end
+	if CONFIG.READY_COMMAND_COOLDOWN_SECONDS < 0 then
+		error("FoundationConfig.SETTLEMENT.READY_COMMAND_COOLDOWN_SECONDS must be non-negative")
+	end
+	if CONFIG.COUNTDOWN_POLL_SECONDS <= 0 then
+		error("FoundationConfig.SETTLEMENT.COUNTDOWN_POLL_SECONDS must be positive")
+	end
+	if CONFIG.SHUTDOWN_CONFIRM_TIMEOUT_SECONDS <= 0 or CONFIG.SHUTDOWN_POLL_SECONDS <= 0 then
+		error("FoundationConfig.SETTLEMENT shutdown confirmation timing must be positive")
+	end
+
+	EnemySystem.OnEnemyDefeated(function(player)
+		if RunState.IsParticipant(player) then
+			personalKillsByUserId[player.UserId] = (personalKillsByUserId[player.UserId] or 0) + 1
+		end
+	end)
+	RunSessionSystem.OnParticipantDeparted(function(departure)
+		if departureReceiptStartedByUserId[departure.userId] then
+			return
+		end
+		departureReceiptStartedByUserId[departure.userId] = true
+		local receipt = RunSettlementRules.CreateDepartureReceipt(
+			departure.runId,
+			departure.dayReached,
+			departure.astronautsRescued,
+			finiteInteger(personalKillsByUserId[departure.userId], 0, 4_000_000_000),
+			departure.pendingStarDust,
+			os.time()
+		) :: any
+		local legacyReceipt = RunSettlementRules.CreateLegacyDepartureSettlementReceipt(receipt) :: any
+		-- Receipt construction reads personal counters synchronously; only the
+		-- durable ProfileStore delivery is allowed to outlive PlayerRemoving.
+		pendingDepartureReceiptCount += 1
+		task.spawn(deliverDepartureReceipt, departure.userId, legacyReceipt, receipt)
+	end)
+	RunState.OnStateChanged(function(state: RunStateName)
+		if state == "Active" then
+			runStartedAt = os.clock()
+			local runId = RunSessionSystem.GetRunId() or `local-{game.JobId}`
+			for _, player in getConnectedParticipants() do
+				logRunFunnel(player, runId, 1, "RunStarted")
+			end
+		elseif state == "Won" or state == "Lost" then
+			if not settlementStarted then
+				settlementStarted = true
+				settle(state)
+			end
+		end
+	end)
+	Packets.RunRecapReady.listen(function(isReady: boolean, player: Player?)
+		if not isReady or player == nil or not settlementReady or not RunState.IsParticipant(player) then
+			return
+		end
+		local now = os.clock()
+		if now - (lastReadyRequestAt[player] or -math.huge) < CONFIG.READY_COMMAND_COOLDOWN_SECONDS then
+			return
+		end
+		lastReadyRequestAt[player] = now
+		if not readyPlayers[player] then
+			readyPlayers[player] = true
+			publishAll(RunRecapState.Ready, "CREW READY")
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		revisions[player] = nil
+		readyPlayers[player] = nil
+		lastReadyRequestAt[player] = nil
+	end)
+	game:BindToClose(function()
+		local state = RunState.GetState()
+		if not settlementStarted and (state == "Won" or state == "Lost") then
+			settlementStarted = true
+			task.spawn(settle, state)
+		end
+		if (not settlementStarted or receiptsDurablyConfirmed) and pendingDepartureReceiptCount == 0 then
+			return
+		end
+
+		local deadline = os.clock() + CONFIG.SHUTDOWN_CONFIRM_TIMEOUT_SECONDS
+		while
+			((settlementStarted and not receiptsDurablyConfirmed) or pendingDepartureReceiptCount > 0)
+			and os.clock() < deadline
+		do
+			task.wait(CONFIG.SHUTDOWN_POLL_SECONDS)
+		end
+		if (settlementStarted and not receiptsDurablyConfirmed) or pendingDepartureReceiptCount > 0 then
+			warn("[RunSettlementSystem] Server closed before every settlement receipt could be durably confirmed")
+		end
+	end)
+end
+
+return RunSettlementSystem

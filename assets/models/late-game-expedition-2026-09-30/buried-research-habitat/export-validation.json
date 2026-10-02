@@ -1,0 +1,437 @@
+{
+  "near": {
+    "mesh_objects": 17,
+    "triangles": 66760,
+    "vertices": 157557,
+    "bounds_min": [
+      -37.23134231567383,
+      -32.0,
+      -1.2155776023864746
+    ],
+    "bounds_max": [
+      36.909915924072266,
+      31.037919998168945,
+      29.70000457763672
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_exceptions": [
+      {
+        "name": "NEAR_A_Living_Furnishings",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 4,
+        "signed_volume": 149.96047064940643
+      },
+      {
+        "name": "NEAR_A_Living_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 56,
+        "signed_volume": 163.51644867251605
+      },
+      {
+        "name": "NEAR_A_Living_Structure",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 4,
+        "signed_volume": 1519.4472857201463
+      },
+      {
+        "name": "NEAR_B_Laboratory_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 56,
+        "signed_volume": 163.51646664639156
+      },
+      {
+        "name": "NEAR_B_Laboratory_Structure",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 4,
+        "signed_volume": 1519.4870162665375
+      },
+      {
+        "name": "NEAR_C_Stores_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 33,
+        "signed_volume": 120.59848356293872
+      },
+      {
+        "name": "NEAR_C_Stores_Structure",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 4,
+        "signed_volume": 1522.28566774042
+      },
+      {
+        "name": "NEAR_EntrancesAndCourtyard",
+        "boundary_edges": 8,
+        "nonmanifold_edges": 0,
+        "signed_volume": 213.29356934194402
+      }
+    ],
+    "embedded_texture_images": [
+      "basalt_color",
+      "basalt_roughness",
+      "bedrock_color",
+      "bedrock_roughness",
+      "FrontierUtility_Palette"
+    ],
+    "names": [
+      "NEAR_A_Living_Furnishings",
+      "NEAR_A_Living_Roof_Removable",
+      "NEAR_A_Living_Signs",
+      "NEAR_A_Living_Structure",
+      "NEAR_B_Laboratory_Furnishings",
+      "NEAR_B_Laboratory_Roof_Removable",
+      "NEAR_B_Laboratory_Signs",
+      "NEAR_B_Laboratory_Structure",
+      "NEAR_C_Stores_Furnishings",
+      "NEAR_C_Stores_Roof_Removable",
+      "NEAR_C_Stores_Signs",
+      "NEAR_C_Stores_Structure",
+      "NEAR_C_Stores_TornShell",
+      "NEAR_ConnectedPassages",
+      "NEAR_DamagedSolarMast",
+      "NEAR_EntrancesAndCourtyard",
+      "NEAR_LocalBurialAndRubble"
+    ]
+  },
+  "lod1": {
+    "mesh_objects": 17,
+    "triangles": 22192,
+    "vertices": 65518,
+    "bounds_min": [
+      -37.24116134643555,
+      -32.0,
+      -1.2155776023864746
+    ],
+    "bounds_max": [
+      36.938926696777344,
+      30.236265182495117,
+      29.70000457763672
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_exceptions": [
+      {
+        "name": "LOD1_A_Living_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 8,
+        "signed_volume": 155.74970141989945
+      },
+      {
+        "name": "LOD1_B_Laboratory_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 8,
+        "signed_volume": 155.67295157303533
+      },
+      {
+        "name": "LOD1_C_Stores_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 5,
+        "signed_volume": 114.87974793122476
+      },
+      {
+        "name": "LOD1_EntrancesAndCourtyard",
+        "boundary_edges": 8,
+        "nonmanifold_edges": 0,
+        "signed_volume": 202.9475428778378
+      }
+    ],
+    "embedded_texture_images": [
+      "bedrock_color",
+      "bedrock_roughness",
+      "FrontierUtility_Palette"
+    ],
+    "names": [
+      "LOD1_A_Living_Structure",
+      "LOD1_A_Living_Roof_Removable",
+      "LOD1_A_Living_Furnishings",
+      "LOD1_A_Living_Signs",
+      "LOD1_B_Laboratory_Structure",
+      "LOD1_B_Laboratory_Roof_Removable",
+      "LOD1_B_Laboratory_Furnishings",
+      "LOD1_B_Laboratory_Signs",
+      "LOD1_C_Stores_Structure",
+      "LOD1_C_Stores_Roof_Removable",
+      "LOD1_C_Stores_Furnishings",
+      "LOD1_C_Stores_Signs",
+      "LOD1_C_Stores_TornShell",
+      "LOD1_ConnectedPassages",
+      "LOD1_EntrancesAndCourtyard",
+      "LOD1_DamagedSolarMast",
+      "LOD1_LocalBurialAndRubble"
+    ]
+  },
+  "lod2": {
+    "mesh_objects": 9,
+    "triangles": 3480,
+    "vertices": 9704,
+    "bounds_min": [
+      -32.612693786621094,
+      -32.0,
+      -0.6390926241874695
+    ],
+    "bounds_max": [
+      32.612693786621094,
+      30.221267700195312,
+      29.00664520263672
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_exceptions": [
+      {
+        "name": "LOD2_A_Living_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 8,
+        "signed_volume": 139.7077810440148
+      },
+      {
+        "name": "LOD2_B_Laboratory_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 8,
+        "signed_volume": 139.70774991704235
+      },
+      {
+        "name": "LOD2_C_Stores_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 5,
+        "signed_volume": 104.78085888468037
+      },
+      {
+        "name": "LOD2_EntrancesAndCourtyard",
+        "boundary_edges": 8,
+        "nonmanifold_edges": 0,
+        "signed_volume": 153.59999084472656
+      }
+    ],
+    "embedded_texture_images": [
+      "FrontierUtility_Palette"
+    ],
+    "names": [
+      "LOD2_A_Living_Structure",
+      "LOD2_A_Living_Roof_Removable",
+      "LOD2_B_Laboratory_Structure",
+      "LOD2_B_Laboratory_Roof_Removable",
+      "LOD2_C_Stores_Structure",
+      "LOD2_C_Stores_Roof_Removable",
+      "LOD2_ConnectedPassages",
+      "LOD2_EntrancesAndCourtyard",
+      "LOD2_DamagedSolarMast"
+    ]
+  },
+  "collision": {
+    "mesh_objects": 62,
+    "triangles": 964,
+    "vertices": 1952,
+    "bounds_min": [
+      -32.400001525878906,
+      -32.0,
+      -0.4000000059604645
+    ],
+    "bounds_max": [
+      32.400001525878906,
+      20.399999618530273,
+      10.75
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_exceptions": [
+      {
+        "name": "COL_EntryRamp",
+        "boundary_edges": 4,
+        "nonmanifold_edges": 0,
+        "signed_volume": 81.91999633789055
+      },
+      {
+        "name": "COL_EntryRamp.001",
+        "boundary_edges": 4,
+        "nonmanifold_edges": 0,
+        "signed_volume": 81.91999633789055
+      }
+    ],
+    "embedded_texture_images": [
+      "frontier-palette"
+    ],
+    "names": [
+      "COL_A_Living_PressureWall_0_0",
+      "COL_A_Living_PressureWall_0_1",
+      "COL_A_Living_PressureWall_0_2",
+      "COL_A_Living_PressureWall_1_0",
+      "COL_A_Living_PressureWall_2_0",
+      "COL_A_Living_PressureWall_3_0",
+      "COL_A_Living_PressureWall_3_1",
+      "COL_A_Living_PressureWall_3_2",
+      "COL_A_Living_PressureWall_4_0",
+      "COL_A_Living_PressureWall_5_0",
+      "COL_A_Living_PressureWall_6_0",
+      "COL_A_Living_PressureWall_7_0",
+      "COL_A_Living_Cabinet",
+      "COL_A_Living_Cabinet.001",
+      "COL_A_Living_Cabinet.002",
+      "COL_A_Living_BunkFrame",
+      "COL_A_Living_BunkFrame.001",
+      "COL_A_Living_BunkFrame.002",
+      "COL_A_Living_MessTable",
+      "COL_B_Laboratory_PressureWall_0_0",
+      "COL_B_Laboratory_PressureWall_1_0",
+      "COL_B_Laboratory_PressureWall_1_1",
+      "COL_B_Laboratory_PressureWall_1_2",
+      "COL_B_Laboratory_PressureWall_2_0",
+      "COL_B_Laboratory_PressureWall_3_0",
+      "COL_B_Laboratory_PressureWall_4_0",
+      "COL_B_Laboratory_PressureWall_5_0",
+      "COL_B_Laboratory_PressureWall_6_0",
+      "COL_B_Laboratory_PressureWall_7_0",
+      "COL_B_Laboratory_PressureWall_7_1",
+      "COL_B_Laboratory_PressureWall_7_2",
+      "COL_B_Laboratory_Cabinet",
+      "COL_B_Laboratory_Cabinet.001",
+      "COL_B_Laboratory_Cabinet.002",
+      "COL_B_Laboratory_ResearchIsland",
+      "COL_B_Laboratory_ServerRack",
+      "COL_B_Laboratory_ServerRack.001",
+      "COL_B_Laboratory_ServerRack.002",
+      "COL_C_Stores_PressureWall_0_0",
+      "COL_C_Stores_PressureWall_0_1",
+      "COL_C_Stores_PressureWall_0_2",
+      "COL_C_Stores_PressureWall_1_0",
+      "COL_C_Stores_PressureWall_2_0",
+      "COL_C_Stores_PressureWall_3_0",
+      "COL_C_Stores_PressureWall_4_0",
+      "COL_C_Stores_PressureWall_5_0",
+      "COL_C_Stores_PressureWall_5_1",
+      "COL_C_Stores_PressureWall_5_2",
+      "COL_C_Stores_PressureWall_6_0",
+      "COL_C_Stores_PressureWall_7_0",
+      "COL_C_Stores_FallenLocker",
+      "COL_AB_ConnectorSide",
+      "COL_AB_ConnectorSide.001",
+      "COL_BC_ConnectorSide",
+      "COL_BC_ConnectorSide.001",
+      "COL_A_Living_Floor",
+      "COL_B_Laboratory_Floor",
+      "COL_C_Stores_Floor",
+      "COL_EntryRamp",
+      "COL_EntryRamp.001",
+      "COL_AB_PassageFloor",
+      "COL_BC_PassageFloor"
+    ]
+  },
+  "fbx": {
+    "mesh_objects": 17,
+    "triangles": 66760,
+    "vertices": 36490,
+    "bounds_min": [
+      -37.23134231567383,
+      -32.0,
+      -1.215582013130188
+    ],
+    "bounds_max": [
+      36.909915924072266,
+      31.037921905517578,
+      29.69999885559082
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_exceptions": [
+      {
+        "name": "NEAR_A_Living_Furnishings",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 4,
+        "signed_volume": 149.9604706494066
+      },
+      {
+        "name": "NEAR_A_Living_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 56,
+        "signed_volume": 163.51644867252193
+      },
+      {
+        "name": "NEAR_A_Living_Structure",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 4,
+        "signed_volume": 1519.4472915906026
+      },
+      {
+        "name": "NEAR_B_Laboratory_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 56,
+        "signed_volume": 163.51646661766432
+      },
+      {
+        "name": "NEAR_B_Laboratory_Structure",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 4,
+        "signed_volume": 1519.4870162665272
+      },
+      {
+        "name": "NEAR_C_Stores_Roof_Removable",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 33,
+        "signed_volume": 120.59848356284965
+      },
+      {
+        "name": "NEAR_C_Stores_Structure",
+        "boundary_edges": 0,
+        "nonmanifold_edges": 4,
+        "signed_volume": 1522.285663152011
+      },
+      {
+        "name": "NEAR_EntrancesAndCourtyard",
+        "boundary_edges": 8,
+        "nonmanifold_edges": 0,
+        "signed_volume": 213.29356934194368
+      }
+    ],
+    "embedded_texture_images": [
+      "basalt_color.png",
+      "basalt_color.png.001",
+      "basalt_roughness.png",
+      "bedrock_color.png",
+      "bedrock_color.png.001",
+      "bedrock_roughness.png",
+      "FrontierUtility_Palette",
+      "FrontierUtility_Palette.001",
+      "FrontierUtility_Palette.002",
+      "FrontierUtility_Palette.003",
+      "FrontierUtility_Palette.004",
+      "FrontierUtility_Palette.005",
+      "FrontierUtility_Palette.006",
+      "FrontierUtility_Palette.007",
+      "FrontierUtility_Palette.008",
+      "FrontierUtility_Palette.009",
+      "FrontierUtility_Palette.010",
+      "FrontierUtility_Palette.011"
+    ],
+    "names": [
+      "NEAR_A_Living_Furnishings",
+      "NEAR_A_Living_Roof_Removable",
+      "NEAR_A_Living_Signs",
+      "NEAR_A_Living_Structure",
+      "NEAR_B_Laboratory_Furnishings",
+      "NEAR_B_Laboratory_Roof_Removable",
+      "NEAR_B_Laboratory_Signs",
+      "NEAR_B_Laboratory_Structure",
+      "NEAR_C_Stores_Furnishings",
+      "NEAR_C_Stores_Roof_Removable",
+      "NEAR_C_Stores_Signs",
+      "NEAR_C_Stores_Structure",
+      "NEAR_C_Stores_TornShell",
+      "NEAR_ConnectedPassages",
+      "NEAR_DamagedSolarMast",
+      "NEAR_EntrancesAndCourtyard",
+      "NEAR_LocalBurialAndRubble"
+    ]
+  },
+  "fbx_glb_bounds_max_abs_difference": 5.7220458984375e-06,
+  "validation_scope": "Fresh Blender GLB and FBX import, finite vertex/material/UV/triangle/bounds checks, independent near-GLB render. No Studio or live collision proof.",
+  "failures": [],
+  "status": "PASS"
+}

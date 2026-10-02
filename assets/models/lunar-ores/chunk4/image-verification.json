@@ -1,0 +1,163 @@
+{
+  "status": "passed",
+  "combinedSha256": "5f37614cac4a19ac1aa803337ad476bffba892ffaa3e123fc57803af4ba4d720",
+  "fullPixelsVerified": 3735552,
+  "results": {
+    "bedrock_normal": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maxRgbaError": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceSha256": "89a7a93790bd22eb0690b9ecd13fb2dda4e648d13f0e5033cdf984f17a3faa48"
+    },
+    "bedrock_color": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maxRgbaError": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceSha256": "145aa57a7ad68c1010eef20e356ef2e1ba490fc4bf82245ce61d1c32fda284be"
+    },
+    "bedrock_roughness": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "maxRgbaError": [
+        44,
+        0,
+        44,
+        0
+      ],
+      "sourceSha256": "dc302a7b9b216beaae1d73c471063cbdb5525e1973beffd84b31abb2897486f6"
+    },
+    "coal_mineral_color": {
+      "dimensions": [
+        256,
+        256
+      ],
+      "maxRgbaError": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceSha256": "b9af3dfa4556c4822a74464776880ba8da4e456a188aab4405c51f327368df53"
+    },
+    "iron_mineral_color": {
+      "dimensions": [
+        256,
+        256
+      ],
+      "maxRgbaError": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceSha256": "294f88d82bd3fcf300b5176ea9fb32b1af046eaaa99cb4c0255e9df24e5bc5c2"
+    },
+    "silver_mineral_color": {
+      "dimensions": [
+        256,
+        256
+      ],
+      "maxRgbaError": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceSha256": "e3dac7d37223f3681df49e0b874ab3dda4082f87dfad77b589d0a274b37e8a83"
+    },
+    "bismuth_mineral_color": {
+      "dimensions": [
+        256,
+        256
+      ],
+      "maxRgbaError": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceSha256": "ba666ddb8bb53c7a1ba99b47a0b2d222b05ebef961597f706c1288d01859e55e"
+    },
+    "gold_mineral_color": {
+      "dimensions": [
+        256,
+        256
+      ],
+      "maxRgbaError": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceSha256": "46da76a98153d49588f52f5f950a29d028b7d8188d05d1ac8ad9aebac4e4049d"
+    },
+    "rosalight_mineral_color": {
+      "dimensions": [
+        256,
+        256
+      ],
+      "maxRgbaError": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceSha256": "daf75df567a72f925822b16bb7c422a32ace1bed837c4da20f3edab73420e728"
+    },
+    "veridite_mineral_color": {
+      "dimensions": [
+        256,
+        256
+      ],
+      "maxRgbaError": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceSha256": "1b1578c44792e1bf0c85b5e8b92769371d0a0a789623633b0e5ca83e12c8d8d2"
+    },
+    "lunacite_mineral_color": {
+      "dimensions": [
+        256,
+        256
+      ],
+      "maxRgbaError": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceSha256": "fc4925c0f2ca8094c67d9eb38d3b927149202daa0788bc9c0ca7736f55539884"
+    },
+    "crimsonite_mineral_color": {
+      "dimensions": [
+        256,
+        256
+      ],
+      "maxRgbaError": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sourceSha256": "3cdcbdc399519d4826171754759cb8dc6e551f66275713aca5764455e6cdf0b3"
+    }
+  }
+}

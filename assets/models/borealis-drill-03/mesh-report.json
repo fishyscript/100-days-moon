@@ -1,0 +1,122 @@
+{
+  "asset": "Borealis Drill 03",
+  "blender": "4.4.3",
+  "mesh_modules": 13,
+  "triangles": 25652,
+  "exports": {
+    "core": {
+      "stem": "Borealis_Drill_03",
+      "mesh_modules": 11,
+      "triangles": 24648,
+      "bounds_blender_z_up": {
+        "X": [
+          -16.315,
+          14.75
+        ],
+        "Y": [
+          -11.505,
+          6.875
+        ],
+        "Z": [
+          -0.2982,
+          21.95
+        ]
+      },
+      "modules": {
+        "Drill_01_Footings": {
+          "triangles": 2864,
+          "vertices": 1504
+        },
+        "Drill_02_Frame": {
+          "triangles": 2576,
+          "vertices": 1440
+        },
+        "Drill_03_DriveTrain": {
+          "triangles": 5096,
+          "vertices": 2780
+        },
+        "Drill_04_ServiceDamage": {
+          "triangles": 1496,
+          "vertices": 824
+        },
+        "Shelter_05_FloorRamp": {
+          "triangles": 444,
+          "vertices": 264
+        },
+        "Shelter_06_Walls": {
+          "triangles": 2788,
+          "vertices": 1924
+        },
+        "Shelter_07_RemovableRoof": {
+          "triangles": 1068,
+          "vertices": 580
+        },
+        "Shelter_08_ReachableInterior": {
+          "triangles": 2696,
+          "vertices": 1776
+        },
+        "Site_09_PowerCables": {
+          "triangles": 564,
+          "vertices": 312
+        },
+        "Site_10_SampleRacks": {
+          "triangles": 4264,
+          "vertices": 2256
+        },
+        "Site_11_TippedHopper": {
+          "triangles": 792,
+          "vertices": 456
+        }
+      }
+    },
+    "optional_cave": {
+      "stem": "Borealis_Drill_03_Cave_Optional",
+      "mesh_modules": 2,
+      "triangles": 1004,
+      "bounds_blender_z_up": {
+        "X": [
+          7.944,
+          18.8843
+        ],
+        "Y": [
+          9.8418,
+          14.3694
+        ],
+        "Z": [
+          -0.4607,
+          6.2993
+        ]
+      },
+      "modules": {
+        "OptionalCave_12_Portal": {
+          "triangles": 704,
+          "vertices": 428
+        },
+        "OptionalCave_13_RockSkirt": {
+          "triangles": 300,
+          "vertices": 180
+        }
+      }
+    }
+  },
+  "units": {
+    "roblox_studs_per_source_unit": 2,
+    "up_axis": "Z",
+    "front_axis": "-Y",
+    "ground_z": 0
+  },
+  "access": {
+    "door_clear_width_source_units": 5.0,
+    "door_min_clear_height_source_units": 4.2,
+    "floor_z": 0.55,
+    "ramp_run": 3.44,
+    "ramp_rise": 0.46,
+    "interior_aisle_min_width_source_units": 3.5
+  },
+  "excludes": [
+    "presentation terrain",
+    "lights",
+    "cameras"
+  ],
+  "runtime_integration": "Not imported, registered, playtested or published. Existing cave/socket transforms not verified; preserve them at future approved integration."
+}

@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local MoonRuntime = require(script.Parent.Parent.UI.MoonRuntime)
 
 local localPlayer = Players.LocalPlayer
 
@@ -13,6 +14,7 @@ local controls: Frame? = nil
 local targetLabel: TextLabel? = nil
 local targets: { Player } = {}
 local targetIndex = 0
+local cinematicSuspended = false
 
 local function isValidTarget(player: Player): boolean
 	if
@@ -44,12 +46,28 @@ local function rebuildTargets()
 end
 
 local function applyTarget()
+	if cinematicSuspended then
+		return
+	end
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
 	end
 	rebuildTargets()
-	local target = targets[targetIndex]
+	local target: Player? = targets[targetIndex]
+	if controls then
+		for _, name in { "PrevButton", "NextButton" } do
+			local button = controls:FindFirstChild(name)
+			if button and button:IsA("GuiButton") then
+				button.Active = target ~= nil
+				button.Selectable = target ~= nil
+				local glyph = button:FindFirstChild("MoonGlyph")
+				if glyph and glyph:IsA("ImageLabel") then
+					glyph.ImageTransparency = if target then 0 else 0.65
+				end
+			end
+		end
+	end
 	if not target then
 		if targetLabel then
 			targetLabel.Text = "No teammate alive"
@@ -77,6 +95,9 @@ local function moveTarget(direction: number)
 end
 
 local function updateMode()
+	if cinematicSuspended then
+		return
+	end
 	local isSpectating = localPlayer:GetAttribute("RunParticipant") == true
 		and localPlayer:GetAttribute("IsAlive") ~= true
 	if controls then
@@ -93,6 +114,16 @@ local function updateMode()
 	if camera and humanoid then
 		camera.CameraType = Enum.CameraType.Custom
 		camera.CameraSubject = humanoid
+	end
+end
+
+function SpectateController.SetCinematicSuspended(suspended: boolean)
+	if cinematicSuspended == suspended then
+		return
+	end
+	cinematicSuspended = suspended
+	if not suspended then
+		task.defer(updateMode)
 	end
 end
 
@@ -118,6 +149,7 @@ function SpectateController.Init()
 
 	local previousButton = spectateControls:WaitForChild("PrevButton") :: TextButton
 	local nextButton = spectateControls:WaitForChild("NextButton") :: TextButton
+	MoonRuntime.Spectate(spectateControls)
 	previousButton.Activated:Connect(function()
 		moveTarget(-1)
 	end)

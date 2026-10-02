@@ -1,0 +1,102 @@
+{
+  "asset": "Wayfarer Convoy 06",
+  "blender": "4.4.3",
+  "editable_art_objects": 790,
+  "mesh_modules": 14,
+  "triangles": 30136,
+  "bounds_blender_z_up": {
+    "X": [
+      -5.9864,
+      20.728
+    ],
+    "Y": [
+      -11.0848,
+      13.6636
+    ],
+    "Z": [
+      -0.01,
+      12.005
+    ]
+  },
+  "dimensions_source_units": {
+    "X": 26.7144,
+    "Y": 24.7484,
+    "Z": 12.015
+  },
+  "intended_studs_per_source_unit": 2,
+  "dimensions_studs": {
+    "X": 53.4288,
+    "Y": 49.4968,
+    "Z": 24.03
+  },
+  "footprint_budget_source_units": [
+    54,
+    36
+  ],
+  "modules": {
+    "Cargo_Debris": {
+      "triangles": 2640,
+      "vertices": 1440
+    },
+    "Rover_BrokenSuspension": {
+      "triangles": 388,
+      "vertices": 212
+    },
+    "Rover_CabinInterior": {
+      "triangles": 4112,
+      "vertices": 2504
+    },
+    "Rover_CabinShell": {
+      "triangles": 2156,
+      "vertices": 1176
+    },
+    "Rover_Chassis": {
+      "triangles": 1760,
+      "vertices": 960
+    },
+    "Rover_CockpitGlazing": {
+      "triangles": 1364,
+      "vertices": 744
+    },
+    "Rover_DetachedWheel": {
+      "triangles": 1064,
+      "vertices": 608
+    },
+    "Rover_ExteriorDetails": {
+      "triangles": 3384,
+      "vertices": 2428
+    },
+    "Rover_HatchRamp": {
+      "triangles": 1372,
+      "vertices": 744
+    },
+    "Rover_Roof": {
+      "triangles": 1056,
+      "vertices": 576
+    },
+    "Rover_WheelsLeft": {
+      "triangles": 2928,
+      "vertices": 1680
+    },
+    "Rover_WheelsRight": {
+      "triangles": 1952,
+      "vertices": 1120
+    },
+    "Trailer_Shell": {
+      "triangles": 1528,
+      "vertices": 1080
+    },
+    "Trailer_Undercarriage": {
+      "triangles": 4432,
+      "vertices": 2528
+    }
+  },
+  "excludes": [
+    "presentation plinth",
+    "backdrop",
+    "presentation rocks",
+    "lights",
+    "cameras"
+  ],
+  "runtime_integration": "Not imported into Roblox; socket fit and collision traversal remain unverified"
+}

@@ -12,6 +12,8 @@ local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CraftingSystem = require(script.Parent.CraftingSystem)
 local RunState = require(script.Parent.RunState)
+local ShieldGenerator = require(script.Parent.ShieldGenerator)
+local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type GrindableDefinition = {
@@ -87,6 +89,7 @@ local function validateConfig()
 		or CONFIG.VISUAL_HITBOX_NAME == ""
 		or CONFIG.COLLISION_CONTAINER_NAME == ""
 		or CONFIG.SOUND_NAME == ""
+		or CONFIG.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME == ""
 		or CONFIG.INTAKE_SCAN_INTERVAL_SECONDS <= 0
 		or CONFIG.PROCESS_SECONDS <= 0
 		or CONFIG.SHAKE_AMPLITUDE_STUDS <= 0
@@ -294,6 +297,7 @@ end
 local function restoreProcessingState(process: ProcessState)
 	restoreCollisionGroups(process.originalCollisionGroups)
 	if process.item.Parent ~= nil then
+		process.item:SetAttribute(CONFIG.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME, nil)
 		process.item.AssemblyLinearVelocity = Vector3.zero
 		process.item.AssemblyAngularVelocity = Vector3.zero
 		process.item.Anchored = process.originalAnchored
@@ -330,8 +334,41 @@ local function startGrinderSound()
 	sound:Play()
 end
 
+local function releaseProcess(process: ProcessState)
+	claimedItems[process.item] = nil
+	restoreProcessingState(process)
+	if process.item.Parent ~= nil then
+		WorldItemSystem.SetLastInteractor(process.item, nil)
+		if WorldItemSystem.IsWorldItemLocked(process.item) then
+			WorldItemSystem.UnlockWorldItem(process.item)
+		end
+	end
+end
+
+local function stopForPowerLoss()
+	local process = activeProcess
+	activeProcess = nil
+	if process then
+		releaseProcess(process)
+	end
+	for index = processQueueHead, #processQueue do
+		local queuedProcess = processQueue[index]
+		if queuedProcess ~= process then
+			releaseProcess(queuedProcess)
+		end
+	end
+	table.clear(processQueue)
+	processQueueHead = 1
+	stopGrinderSound()
+	if grinder.Parent then
+		grinder:PivotTo(restPivot)
+	end
+end
+
 local function tryClaimItem(item: BasePart, preferredPlayer: Player?, contactConfirmed: boolean): boolean
-	if claimedItems[item] then
+	if not ShieldGenerator.IsActive() then
+		return false
+	elseif claimedItems[item] then
 		return true
 	end
 	local itemType, definition = getItemDefinition(item)
@@ -347,15 +384,18 @@ local function tryClaimItem(item: BasePart, preferredPlayer: Player?, contactCon
 	end
 	local originalAnchored = item.Anchored
 	if not moveItemIntoGrinder(item) then
+		item:SetAttribute(CONFIG.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME, nil)
 		WorldItemSystem.UnlockWorldItem(item)
 		return false
 	end
 	local originalCollisionGroups = applyProcessingCollisionGroup(item)
 	if originalCollisionGroups == nil then
 		item.Anchored = originalAnchored
+		item:SetAttribute(CONFIG.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME, nil)
 		WorldItemSystem.UnlockWorldItem(item)
 		return false
 	end
+	item:SetAttribute(CONFIG.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME, player.UserId)
 
 	local process: ProcessState = {
 		item = item,
@@ -381,6 +421,10 @@ local function finishProcess(process: ProcessState)
 			CraftingSystem.AddMaterial(process.player, process.definition.materialId, process.definition.yieldCount)
 		if added then
 			WorldItemSystem.DestroyItem(process.item)
+			TutorialProgressSystem.RecordAction(process.player, "ProcessMaterial", {
+				materialId = process.definition.materialId,
+				amount = process.definition.yieldCount,
+			})
 		else
 			restoreProcessingState(process)
 			WorldItemSystem.SetLastInteractor(process.item, nil)
@@ -394,26 +438,36 @@ end
 
 local function runProcess(process: ProcessState)
 	local startedAt = os.clock()
+	local completed = false
 	startGrinderSound()
 	-- This single bounded two-second loop is the entire machine animation; it allocates no persistent render work.
-	while activeProcess == process and process.item.Parent ~= nil do
+	while activeProcess == process and process.item.Parent ~= nil and ShieldGenerator.IsActive() do
 		local elapsed = os.clock() - startedAt
 		if elapsed >= CONFIG.PROCESS_SECONDS then
+			completed = true
 			break
 		end
 		local offset = math.sin(elapsed * math.pi * 2 * CONFIG.SHAKE_FREQUENCY_HZ) * CONFIG.SHAKE_AMPLITUDE_STUDS
 		grinder:PivotTo(restPivot * CFrame.new(0, offset, 0))
 		RunService.Heartbeat:Wait()
 	end
-	if grinder.Parent then
-		grinder:PivotTo(restPivot)
+	if activeProcess == process then
+		if grinder.Parent then
+			grinder:PivotTo(restPivot)
+		end
+		stopGrinderSound()
 	end
-	stopGrinderSound()
-	finishProcess(process)
+	if completed and ShieldGenerator.IsActive() then
+		finishProcess(process)
+	elseif activeProcess == process then
+		activeProcess = nil
+		releaseProcess(process)
+		startNextProcess()
+	end
 end
 
 startNextProcess = function()
-	if activeProcess ~= nil then
+	if activeProcess ~= nil or not ShieldGenerator.IsActive() then
 		return
 	end
 	while processQueueHead <= #processQueue do
@@ -455,7 +509,8 @@ end
 local function onDragPositionChanged(player: Player, item: BasePart, _position: Vector3, unobstructedPosition: Vector3)
 	local _, definition = getItemDefinition(item)
 	if
-		definition == nil
+		not ShieldGenerator.IsActive()
+		or definition == nil
 		or (
 			not isPositionInsideVisualCapture(unobstructedPosition)
 			and not overlapsVisualCapture(item)
@@ -503,6 +558,11 @@ function GrinderSystem.Init()
 	end
 	WorldItemSystem.OnItemReleased(onItemReleased)
 	WorldItemSystem.ConnectDragPositionChanged(onDragPositionChanged)
+	ShieldGenerator.OnPowerChanged(function(active, _hasEverActivated)
+		if not active then
+			stopForPowerLoss()
+		end
+	end)
 end
 
 function GrinderSystem.Start()

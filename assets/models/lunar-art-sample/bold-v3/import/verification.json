@@ -1,0 +1,61 @@
+{
+  "status": "passed",
+  "revision": "bold-v3",
+  "prototypes": {
+    "fractured_slab": {
+      "visual_triangles": 244,
+      "collider_triangles": 12,
+      "mesh_children": 2
+    },
+    "broad_boulder": {
+      "visual_triangles": 332,
+      "collider_triangles": 12,
+      "mesh_children": 2
+    },
+    "low_rim_shelf": {
+      "visual_triangles": 332,
+      "collider_triangles": 12,
+      "mesh_children": 2
+    },
+    "rubble_cluster": {
+      "visual_triangles": 312,
+      "collider_triangles": 0,
+      "mesh_children": 1
+    },
+    "Coal": {
+      "visual_triangles": 1410,
+      "collider_triangles": 12,
+      "mesh_children": 3
+    },
+    "Iron": {
+      "visual_triangles": 1400,
+      "collider_triangles": 12,
+      "mesh_children": 3
+    },
+    "Lunacite": {
+      "visual_triangles": 1350,
+      "collider_triangles": 12,
+      "mesh_children": 3
+    }
+  },
+  "swatches": [
+    "PreviewRegolith",
+    "PreviewBedrock",
+    "PreviewBasalt"
+  ],
+  "embedded_images": [
+    "basalt_color",
+    "basalt_normal",
+    "basalt_roughness",
+    "bedrock_color",
+    "bedrock_normal",
+    "bedrock_roughness",
+    "coal_mineral_color",
+    "iron_mineral_color",
+    "lunacite_mineral_color",
+    "regolith_color",
+    "regolith_normal",
+    "regolith_roughness"
+  ],
+  "studio_verified": false
+}

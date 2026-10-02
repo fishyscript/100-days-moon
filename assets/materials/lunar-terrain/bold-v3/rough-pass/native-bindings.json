@@ -1,0 +1,33 @@
+{
+  "placeId": 114300851838412,
+  "creatorGroupId": 751477154,
+  "revision": "bold-v3-rough-pass",
+  "maps": {
+    "regolith": {
+      "ColorMap": "rbxassetid://132418304654804",
+      "NormalMap": "rbxassetid://139998731552518",
+      "RoughnessMap": "rbxassetid://125652561419298"
+    },
+    "bedrock": {
+      "ColorMap": "rbxassetid://123136051588758",
+      "NormalMap": "rbxassetid://116920237249572",
+      "RoughnessMap": "rbxassetid://81226144750892"
+    },
+    "basalt": {
+      "ColorMap": "rbxassetid://103826253638487",
+      "NormalMap": "rbxassetid://130400355205045",
+      "RoughnessMap": "rbxassetid://71486222010495"
+    }
+  },
+  "replacements": {
+    "rbxassetid://114645782222138": "rbxassetid://132418304654804",
+    "rbxassetid://112180126533128": "rbxassetid://139998731552518",
+    "rbxassetid://113725868884363": "rbxassetid://125652561419298",
+    "rbxassetid://120330887316948": "rbxassetid://123136051588758",
+    "rbxassetid://120916782490785": "rbxassetid://116920237249572",
+    "rbxassetid://137313051858591": "rbxassetid://81226144750892",
+    "rbxassetid://100598093308013": "rbxassetid://103826253638487",
+    "rbxassetid://87371099751467": "rbxassetid://130400355205045",
+    "rbxassetid://120708162531271": "rbxassetid://71486222010495"
+  }
+}

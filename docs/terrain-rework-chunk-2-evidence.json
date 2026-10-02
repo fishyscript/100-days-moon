@@ -1,0 +1,420 @@
+{
+  "date": "2026-09-26",
+  "placeId": 114300851838412,
+  "chunk": 2,
+  "status": "ready_for_user_visual_review",
+  "commit": false,
+  "published": false,
+  "sourceChecks": {
+    "stylua": "passed",
+    "strictLuauAnalyze": "passed",
+    "fullDefaultRojoBuild": "passed"
+  },
+  "runtimeBuild": {
+    "pathPoints": {
+      "1": {
+        "y": 54.035308837890625,
+        "x": -76,
+        "leftY": 54.08330154418945,
+        "z": 0,
+        "rightY": 53.99966049194336
+      },
+      "2": {
+        "y": 54.90185546875,
+        "x": -68,
+        "leftY": 55.21875,
+        "z": 0,
+        "rightY": 55.30810546875
+      },
+      "3": {
+        "y": 55.661128997802734,
+        "x": -60,
+        "leftY": 56.313880920410156,
+        "z": 0,
+        "rightY": 55.21172332763672
+      },
+      "4": {
+        "y": 55.630367279052734,
+        "x": -52,
+        "leftY": 56.332027435302734,
+        "z": 0,
+        "rightY": 54.657814025878906
+      },
+      "5": {
+        "y": 55.99267578125,
+        "x": -44,
+        "leftY": 56.91455078125,
+        "z": 0,
+        "rightY": 54.84861755371094
+      },
+      "6": {
+        "y": 57.395774841308594,
+        "x": -36,
+        "leftY": 57.96437454223633,
+        "z": 0,
+        "rightY": 56.20855712890625
+      },
+      "7": {
+        "y": 59.26188278198242,
+        "x": -28,
+        "leftY": 59.93205642700195,
+        "z": 0,
+        "rightY": 58.78723907470703
+      },
+      "8": {
+        "y": 60.3828125,
+        "x": -20,
+        "leftY": 60.4716796875,
+        "z": 0,
+        "rightY": 60.60950469970703
+      },
+      "9": {
+        "y": 61.26318359375,
+        "x": -12,
+        "leftY": 61.15478515625,
+        "z": 0,
+        "rightY": 61.43644714355469
+      },
+      "10": {
+        "y": 61.96710968017578,
+        "x": -4,
+        "leftY": 61.923126220703125,
+        "z": 0,
+        "rightY": 61.92936325073242
+      },
+      "11": {
+        "y": 63.0986328125,
+        "x": 4,
+        "leftY": 63.099609375,
+        "z": 0,
+        "rightY": 63.03857421875
+      },
+      "12": {
+        "y": 63.9970703125,
+        "x": 12,
+        "leftY": 64.0830078125,
+        "z": 0,
+        "rightY": 63.9111328125
+      },
+      "13": {
+        "y": 64.94580078125,
+        "x": 20,
+        "leftY": 65.001953125,
+        "z": 0,
+        "rightY": 64.9736328125
+      },
+      "14": {
+        "y": 65.77955627441406,
+        "x": 28,
+        "leftY": 65.7882080078125,
+        "z": 0,
+        "rightY": 65.80445861816406
+      },
+      "15": {
+        "y": 66.734375,
+        "x": 36,
+        "leftY": 66.74560546875,
+        "z": 0,
+        "rightY": 66.71630859375
+      },
+      "16": {
+        "y": 67.62109375,
+        "x": 44,
+        "leftY": 67.623046875,
+        "z": 0,
+        "rightY": 67.61669921875
+      },
+      "17": {
+        "y": 68.53955078125,
+        "x": 52,
+        "leftY": 68.435546875,
+        "z": 0,
+        "rightY": 68.53271484375
+      },
+      "18": {
+        "y": 69.4365234375,
+        "x": 60,
+        "leftY": 69.34521484375,
+        "z": 0,
+        "rightY": 69.3974609375
+      },
+      "19": {
+        "y": 70.35243225097656,
+        "x": 68,
+        "leftY": 70.22003173828125,
+        "z": 0,
+        "rightY": 70.42133331298828
+      },
+      "20": {
+        "y": 71.3037109375,
+        "x": 76,
+        "leftY": 71.310546875,
+        "z": 0,
+        "rightY": 71.443359375
+      },
+      "21": {
+        "y": 72.1572265625,
+        "x": 84,
+        "leftY": 72.41552734375,
+        "z": 0,
+        "rightY": 72.365234375
+      },
+      "22": {
+        "y": 73.08837890625,
+        "x": 92,
+        "leftY": 73.31582641601562,
+        "z": 0,
+        "rightY": 73.30065155029297
+      },
+      "23": {
+        "y": 73.89655303955078,
+        "x": 100,
+        "leftY": 73.9007339477539,
+        "z": 0,
+        "rightY": 73.95040130615234
+      }
+    },
+    "previousMaterialColors": {
+      "Sand": {
+        "1": 0.8117647171020508,
+        "2": 0.7960784435272217,
+        "3": 0.6549019813537598
+      },
+      "Asphalt": {
+        "1": 0.3137255012989044,
+        "2": 0.3294117748737335,
+        "3": 0.3294117748737335
+      },
+      "Sandstone": {
+        "1": 0.5803921818733215,
+        "2": 0.48627451062202454,
+        "3": 0.37254902720451355
+      }
+    },
+    "fuelCellsUsed": 2,
+    "placeId": 114300851838412,
+    "patchMax": {
+      "1": 120,
+      "2": 80,
+      "3": 64
+    },
+    "modifiedColumns": 1920,
+    "artCount": 16,
+    "patchMin": {
+      "1": -124,
+      "2": 40,
+      "3": -64
+    },
+    "previousMaterialOverrides": {
+      "Sand": "Sand",
+      "Asphalt": "Asphalt",
+      "Sandstone": "Sandstone"
+    },
+    "colliderCount": 15,
+    "center": {
+      "1": -24.5,
+      "2": 38.2500114440918,
+      "3": 1.9073486328125e-06
+    },
+    "boundaryLocalX": 128,
+    "maxPathSlopeDegrees": 17.86596039924116,
+    "generator": {
+      "ExplorationRadius": 128,
+      "FuelPercent": 49.8,
+      "ShieldRadius": 48,
+      "ExplorationCenter": {
+        "1": -24.5,
+        "2": 38.2500114440918,
+        "3": 1.9073486328125e-06
+      },
+      "RestartRequired": false,
+      "StartupPowerRestored": true,
+      "ShieldCenter": {
+        "1": -24.5,
+        "2": 30,
+        "3": 1.9073486328125e-06
+      },
+      "RechargePercent": 0,
+      "Level": 1,
+      "IsActive": true
+    },
+    "oreCount": 3,
+    "heldEnemies": 10
+  },
+  "delayedClearanceAudit": {
+    "lighting": {
+      "ClockTime": 15.25,
+      "Brightness": 0,
+      "ExposureCompensation": 0.029999999329447746
+    },
+    "nonCollidingPartCount": 38,
+    "colliderCount": 15,
+    "clearanceSamples": 69,
+    "blocked": [],
+    "surfaceCount": 28,
+    "settledPathHeights": {
+      "1": {
+        "y": 54.035308837890625,
+        "x": -76
+      },
+      "2": {
+        "y": 54.90185546875,
+        "x": -68
+      },
+      "3": {
+        "y": 55.661128997802734,
+        "x": -60
+      },
+      "4": {
+        "y": 55.630367279052734,
+        "x": -52
+      },
+      "5": {
+        "y": 55.99267578125,
+        "x": -44
+      },
+      "6": {
+        "y": 57.395774841308594,
+        "x": -36
+      },
+      "7": {
+        "y": 59.26188278198242,
+        "x": -28
+      },
+      "8": {
+        "y": 60.3828125,
+        "x": -20
+      },
+      "9": {
+        "y": 61.26318359375,
+        "x": -12
+      },
+      "10": {
+        "y": 61.96710968017578,
+        "x": -4
+      },
+      "11": {
+        "y": 63.0986328125,
+        "x": 4
+      },
+      "12": {
+        "y": 63.9970703125,
+        "x": 12
+      },
+      "13": {
+        "y": 64.94580078125,
+        "x": 20
+      },
+      "14": {
+        "y": 65.77955627441406,
+        "x": 28
+      },
+      "15": {
+        "y": 66.734375,
+        "x": 36
+      },
+      "16": {
+        "y": 67.62109375,
+        "x": 44
+      },
+      "17": {
+        "y": 68.53955078125,
+        "x": 52
+      },
+      "18": {
+        "y": 69.4365234375,
+        "x": 60
+      },
+      "19": {
+        "y": 70.35243225097656,
+        "x": 68
+      },
+      "20": {
+        "y": 71.3037109375,
+        "x": 76
+      },
+      "21": {
+        "y": 72.1572265625,
+        "x": 84
+      },
+      "22": {
+        "y": 73.08837890625,
+        "x": 92
+      },
+      "23": {
+        "y": 73.89655303955078,
+        "x": 100
+      }
+    },
+    "root": "-100.49958038330078, 57.03797912597656, 0",
+    "wrongTint": 0,
+    "maxHeightChangeAfterCollisionSettled": 0
+  },
+  "walking": {
+    "normalController": true,
+    "fullRouteThreeSegments": "Success",
+    "finalSavedLayoutFirstSegment": "Success",
+    "jumpInput": false
+  },
+  "appearance": {
+    "graphicsLevels": [
+      1,
+      21
+    ],
+    "nativeLighting": true,
+    "nativeFlashlight": true,
+    "previewSurfaceTint": [
+      180,
+      180,
+      180
+    ],
+    "oreNearDistancesStuds": [
+      8,
+      12
+    ],
+    "lunaciteFarDistanceStuds": 40,
+    "phoneViewport": {
+      "device": "iphone_17_pro",
+      "orientation": "Landscape",
+      "width": 749,
+      "height": 361,
+      "physicalDevice": false
+    }
+  },
+  "textureRetention": {
+    "authoredMaps": 12,
+    "sampledPixelsPerMap": 64,
+    "sourceMismatches": 0,
+    "maxChannelError": 0,
+    "sharedMapSize": 1024,
+    "mineralMapSize": 128,
+    "allImportedImages": 15,
+    "groupId": 751477154,
+    "allImagesReadableAndGroupOwned": true,
+    "visualMeshesGroupOwned": 26,
+    "removedUnintendedMetalnessBindings": 19,
+    "fullImageHashComparison": false
+  },
+  "fixtureLimits": [
+    "Disposable Studio Play art sample; does not replace production terrain generation or mining stages.",
+    "Enemy displacement and increased player health used for art review; not ordinary survival or raid validation.",
+    "Build once per fresh Play; repeated Build may compound feather-edge blending. Stop Play restores terrain and material overrides.",
+    "Phone evidence is Studio emulation, not physical-device performance or touch gameplay validation.",
+    "Short desktop frame-rate samples occurred during an active raid and are not comparable to the chunk 0 baseline.",
+    "Native cold-load of saved RBXMX through InsertService was denied RobloxScript capability; source parsing and Rojo builds passed; a separately opened place was not verified.",
+    "Raw imported Scene backup exists only in the current Studio edit model; normalized source, GLB and Blender files are the durable source.",
+    "Oxygen is temporarily topped up during the current user review Play; Stop Play removes the fixture."
+  ],
+  "screenshotsDirectory": ".superpowers/sdd/2026-09-22-terrain-and-reveal-rework/chunk2-evidence",
+  "screenshotsLocalOnly": true,
+  "screenshots": [
+    "chunk2-coal-final-q21.jpg",
+    "chunk2-coal-final-q1.jpg",
+    "chunk2-q1-light-order-check.jpg",
+    "chunk2-lunacite-final-q21.jpg",
+    "chunk2-lunacite-final-q1.jpg",
+    "chunk2-lunacite-far-q21.jpg",
+    "chunk2-phone-iron-q21.jpg",
+    "chunk2-phone-lunacite-q1.jpg"
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "snapshotSha256": "5a6333216d1f12616aa14aff253d9ee608aef297ad3805f0cae618320ac02413",
+  "sourceBundleSha256": "e9fb762a3db15806dbfa81bda4047580c5e30c50b57439eb48dac33911aa00e4",
+  "modelCount": 9,
+  "nativeDistinctIds": 24,
+  "instances": 72,
+  "propertiesVerified": 1011,
+  "enumLabelsValidatedByRojo": 144,
+  "primaryPartRefsVerified": 9,
+  "models": [
+    {
+      "name": "Coal_Node_Large",
+      "modelJson": "Coal_Node_Large.model.json",
+      "rbxmx": "Coal_Node_Large.rbxmx",
+      "nativeMeshAndMapIdCount": 12,
+      "instances": 8,
+      "propertiesVerified": 112
+    },
+    {
+      "name": "Coal_Node_Medium",
+      "modelJson": "Coal_Node_Medium.model.json",
+      "rbxmx": "Coal_Node_Medium.rbxmx",
+      "nativeMeshAndMapIdCount": 12,
+      "instances": 8,
+      "propertiesVerified": 112
+    },
+    {
+      "name": "Coal_Node_Small",
+      "modelJson": "Coal_Node_Small.model.json",
+      "rbxmx": "Coal_Node_Small.rbxmx",
+      "nativeMeshAndMapIdCount": 12,
+      "instances": 8,
+      "propertiesVerified": 112
+    },
+    {
+      "name": "Iron_Node_Large",
+      "modelJson": "Iron_Node_Large.model.json",
+      "rbxmx": "Iron_Node_Large.rbxmx",
+      "nativeMeshAndMapIdCount": 12,
+      "instances": 8,
+      "propertiesVerified": 112
+    },
+    {
+      "name": "Iron_Node_Medium",
+      "modelJson": "Iron_Node_Medium.model.json",
+      "rbxmx": "Iron_Node_Medium.rbxmx",
+      "nativeMeshAndMapIdCount": 12,
+      "instances": 8,
+      "propertiesVerified": 112
+    },
+    {
+      "name": "Iron_Node_Small",
+      "modelJson": "Iron_Node_Small.model.json",
+      "rbxmx": "Iron_Node_Small.rbxmx",
+      "nativeMeshAndMapIdCount": 12,
+      "instances": 8,
+      "propertiesVerified": 112
+    },
+    {
+      "name": "Lunacite_Node_Large",
+      "modelJson": "Lunacite_Node_Large.model.json",
+      "rbxmx": "Lunacite_Node_Large.rbxmx",
+      "nativeMeshAndMapIdCount": 12,
+      "instances": 8,
+      "propertiesVerified": 113
+    },
+    {
+      "name": "Lunacite_Node_Medium",
+      "modelJson": "Lunacite_Node_Medium.model.json",
+      "rbxmx": "Lunacite_Node_Medium.rbxmx",
+      "nativeMeshAndMapIdCount": 12,
+      "instances": 8,
+      "propertiesVerified": 113
+    },
+    {
+      "name": "Lunacite_Node_Small",
+      "modelJson": "Lunacite_Node_Small.model.json",
+      "rbxmx": "Lunacite_Node_Small.rbxmx",
+      "nativeMeshAndMapIdCount": 12,
+      "instances": 8,
+      "propertiesVerified": 113
+    }
+  ],
+  "emptyMaterialVariantDefaultsOmitted": 36,
+  "productionMapped": false
+}

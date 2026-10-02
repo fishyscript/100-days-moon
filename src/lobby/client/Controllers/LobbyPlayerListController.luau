@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local PartyMenuPresentation = require(script.Parent.Parent.UI.PartyMenuPresentation)
 local CONFIG = GameConfig.LOBBY_QUEUE
 local QUEUE_UI_CONFIG = CONFIG.UI
 local UI_CONFIG = CONFIG.PLAYER_LIST_UI
@@ -69,6 +70,7 @@ local rowViews: { RowView } = {}
 local rosterActive = false
 local rosterLocked = false
 local leaderUserId = 0
+local partyCapacity = 0
 local members: { PartyRosterMember } = {}
 
 local requestPending = false
@@ -279,9 +281,13 @@ local function renderRow(view: RowView, member: PartyRosterMember?)
 	end
 
 	view.playerName.Text = member.username
-	view.playerClass.Text = UI_CONFIG.CLASS_PLACEHOLDER_TEXT
+	local memberPlayer = Players:GetPlayerByUserId(member.userId)
+	local classId = if memberPlayer then memberPlayer:GetAttribute("EquippedClassId") else nil
+	local definition = if type(classId) == "string" then GameConfig.CLASSES.DEFINITIONS[classId] else nil
+	view.playerClass.Text = if definition then definition.displayName else UI_CONFIG.CLASS_PLACEHOLDER_TEXT
 
 	local leaderRow = member.userId == leaderUserId
+	PartyMenuPresentation.RenderMember(view.slot, if definition then definition.icon else nil, leaderRow)
 	local disbandRow = isDisbandRow(view)
 	local enabled = isButtonEnabled(view)
 	view.hovered = view.hovered and enabled
@@ -352,6 +358,7 @@ renderAll = function()
 	end
 
 	screenGui.Enabled = true
+	PartyMenuPresentation.RenderRoster(screenGui, #members, partyCapacity)
 	for index, view in rowViews do
 		renderRow(view, members[index])
 	end
@@ -521,12 +528,13 @@ end
 
 local function resolveUI(playerGui: PlayerGui)
 	screenGui = expectScreenGui(playerGui, UI_CONFIG.SCREEN_GUI_NAME)
+	PartyMenuPresentation.PrepareRoster(screenGui)
 	screenGui.ResetOnSpawn = false
 	screenGui.Enabled = false
 
 	local panel = expectFrame(screenGui, UI_CONFIG.PANEL_NAME)
 	local content = expectFrame(panel, UI_CONFIG.CONTENT_NAME)
-	local rowsContainer = expectFrame(content, UI_CONFIG.ROWS_NAME)
+	local rowsContainer = expectFrame(content:WaitForChild("RosterViewport"), UI_CONFIG.ROWS_NAME)
 
 	for index = 1, CONFIG.MAX_PARTY_SIZE do
 		local view = makeRowView(rowsContainer, index)
@@ -549,6 +557,7 @@ local function applyRosterState(data: PartyRosterStateData)
 		rosterActive = false
 		rosterLocked = false
 		leaderUserId = 0
+		partyCapacity = 0
 		table.clear(members)
 		cleanupPresentation()
 		return
@@ -595,6 +604,7 @@ local function applyRosterState(data: PartyRosterStateData)
 	rosterActive = true
 	rosterLocked = data.locked
 	leaderUserId = data.leaderUserId
+	partyCapacity = data.capacity
 	members = normalizedMembers
 	for _, view in rowViews do
 		view.hovered = false
@@ -616,6 +626,26 @@ function LobbyPlayerListController.Init()
 	end
 
 	Packets.PartyRosterState.listen(applyRosterState)
+	local classConnections: { [Player]: RBXScriptConnection } = {}
+	local function bindClass(player: Player)
+		local existingConnection: RBXScriptConnection? = classConnections[player]
+		if existingConnection then
+			return
+		end
+		classConnections[player] = player:GetAttributeChangedSignal("EquippedClassId"):Connect(renderAll)
+		renderAll()
+	end
+	Players.PlayerAdded:Connect(bindClass)
+	Players.PlayerRemoving:Connect(function(player)
+		local connection = classConnections[player]
+		if connection then
+			connection:Disconnect()
+		end
+		classConnections[player] = nil
+	end)
+	for _, player in Players:GetPlayers() do
+		bindClass(player)
+	end
 	cleanupPresentation()
 
 	Packets.PartyRosterRequest.send({

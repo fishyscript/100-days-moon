@@ -17,6 +17,7 @@ local HelmetPostProcessingController = {
 
 local POST_PROCESSING = GameConfig.VISOR.POST_PROCESSING
 local VISOR_HUD = GameConfig.VISOR.HUD
+local WORLD_LIGHTING = GameConfig.WORLD_LIGHTING
 local localPlayer = Players.LocalPlayer
 
 local RENDER_STEP_NAME = "HelmetPostProcessing"
@@ -34,6 +35,7 @@ local currentActivation = 0
 local raidInterferenceStrength = 0
 local raidInterferenceUntil = -math.huge
 local currentRaidInterference = 0
+local cinematicSuspended = false
 
 local function validateConfig()
 	if
@@ -71,6 +73,18 @@ local function findGeneratorMarker(): BasePart?
 	local gameMap = Workspace:FindFirstChild("GameMap")
 	local marker = if gameMap then gameMap:FindFirstChild("GeneratorMarker") else nil
 	return if marker and marker:IsA("BasePart") then marker else nil
+end
+
+local function isWorldPostProcessingSuppressed(): boolean
+	if not RunService:IsStudio() and not WORLD_LIGHTING.DIAGNOSTICS.ALLOW_OUTSIDE_STUDIO then
+		return false
+	end
+	local gameMap = Workspace:FindFirstChild(WORLD_LIGHTING.GAME_MAP_NAME)
+	if gameMap == nil or gameMap:GetAttribute(WORLD_LIGHTING.ATTRIBUTES.DIAGNOSTICS_ENABLED) ~= true then
+		return false
+	end
+	local mode = gameMap:GetAttribute(WORLD_LIGHTING.ATTRIBUTES.DIAGNOSTIC_MODE)
+	return mode == WORLD_LIGHTING.MODES.NEUTRAL_TERRAIN or mode == WORLD_LIGHTING.MODES.NO_POST_PROCESSING
 end
 
 local function getLinkQuality(): number?
@@ -115,7 +129,9 @@ end
 
 local function isEffectActive(): boolean
 	local character = localPlayer.Character
-	return localPlayer.CameraMode == Enum.CameraMode.LockFirstPerson
+	return not cinematicSuspended
+		and not isWorldPostProcessingSuppressed()
+		and localPlayer.CameraMode == Enum.CameraMode.LockFirstPerson
 		and localPlayer:GetAttribute("IsAlive") == true
 		and character ~= nil
 		and character.Parent ~= nil
@@ -228,7 +244,8 @@ end
 
 function HelmetPostProcessingController.PulseInterference(strength: number, durationSeconds: number)
 	if
-		localPlayer:GetAttribute("ReducedHudMotion") == true
+		not POST_PROCESSING.ENABLED
+		or localPlayer:GetAttribute("ReducedHudMotion") == true
 		or strength ~= strength
 		or durationSeconds ~= durationSeconds
 		or strength <= 0
@@ -249,13 +266,33 @@ function HelmetPostProcessingController.ClearRaidInterference()
 	currentRaidInterference = 0
 end
 
+function HelmetPostProcessingController.SetCinematicSuspended(suspended: boolean)
+	if cinematicSuspended == suspended then
+		return
+	end
+	cinematicSuspended = suspended
+	if suspended then
+		targetSeverity = 0
+		targetHardSeverity = 0
+		currentSeverity = 0
+		currentHardSeverity = 0
+		currentActivation = 0
+		HelmetPostProcessingController.ClearRaidInterference()
+		setNeutralPresentation()
+	end
+end
+
 function HelmetPostProcessingController.Init()
+	RunService:UnbindFromRenderStep(RENDER_STEP_NAME)
+	if not POST_PROCESSING.ENABLED then
+		SurfacePostProcessing.Destroy()
+		return
+	end
 	validateConfig()
 	SurfacePostProcessing.Init()
 	generatorMarker = findGeneratorMarker()
 	setNeutralPresentation()
 
-	RunService:UnbindFromRenderStep(RENDER_STEP_NAME)
 	RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value + 4, updatePresentation)
 end
 

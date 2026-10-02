@@ -1,0 +1,1975 @@
+{
+  "asset": "Crimson Impact 09 v2",
+  "source_blend": "Crimson_Impact_09_v2.blend",
+  "source_sha256_before": "26e9ebfcb5a7bffe717909baf8fbd1341a43420e39aadf9352c5159a8b5b8043",
+  "source_sha256_after": "26e9ebfcb5a7bffe717909baf8fbd1341a43420e39aadf9352c5159a8b5b8043",
+  "source_unchanged": true,
+  "blender": "4.4.3",
+  "coordinate_system": "Blender world coordinates, Z up; no Roblox transform or scale applied",
+  "rotation_convention": "Row-major 3x3; world point = center + rotation3x3 * local offset",
+  "roblox_conversion_reference": "Relative world position (-source.x, source.z, source.y) * 2; apply root placement afterwards. Box sizes remain in local-axis order and scale by 2; convert all three rotation basis columns with (-x,z,y).",
+  "bevel_policy": "Read original editable vertices; unapplied bevels round corners inside these envelopes",
+  "count": 24,
+  "main_count": 21,
+  "optional_cave_count": 3,
+  "maximum_count": 28,
+  "bounds_blender_world": {
+    "X": [
+      -18.573017120361328,
+      18.11456871032715
+    ],
+    "Y": [
+      -14.857965469360352,
+      16.679170608520508
+    ],
+    "Z": [
+      -0.4553039073944092,
+      8.850000381469727
+    ]
+  },
+  "source_collection_counts": {
+    "Meteor_FracturedShell": 8,
+    "Basalt_West": 4,
+    "Basalt_East": 3,
+    "Basalt_Fore": 3,
+    "Basalt_Rear": 3,
+    "Optional_CavePortal": 3
+  },
+  "traversal_checks": {
+    "clear_route_centerlines": [
+      [
+        [
+          0,
+          -15,
+          1.5
+        ],
+        [
+          0,
+          -7,
+          1.5
+        ]
+      ],
+      [
+        [
+          8.8,
+          -6,
+          1.5
+        ],
+        [
+          8.8,
+          6.5,
+          1.5
+        ],
+        [
+          2.7,
+          9,
+          1.5
+        ]
+      ],
+      [
+        [
+          -9,
+          -7,
+          1.5
+        ],
+        [
+          -9,
+          8,
+          1.5
+        ],
+        [
+          2.7,
+          9,
+          1.5
+        ]
+      ],
+      [
+        [
+          2.7,
+          9,
+          1.5
+        ],
+        [
+          2.7,
+          18,
+          1.5
+        ]
+      ]
+    ],
+    "optional_portal_through_rays_passed": 9,
+    "optional_portal_sampled_lane_width": 3.4,
+    "optional_portal_sampled_clear_height": 5.4,
+    "ground_support": "Existing terrain supplies walking surfaces; impact ejecta and small fragments are visual-only."
+  },
+  "optional_cave_alignment": {
+    "source_portal_ground_center": [
+      2.7,
+      13.5,
+      0
+    ],
+    "source_front_direction": [
+      0,
+      -1,
+      0
+    ],
+    "source_passage_axis": [
+      0,
+      1,
+      0
+    ],
+    "source_up": [
+      0,
+      0,
+      1
+    ],
+    "box_clear_opening_x": [
+      0.13709354400634766,
+      4.964731693267822
+    ],
+    "box_clear_opening_height": 5.9,
+    "placement": "Apply a separate socket-alignment transform to optional art and optional_cave colliders; never move the existing cave."
+  },
+  "notes": [
+    "All crimson geometry is decorative and non-mineable; manifests add no interaction or resource logic.",
+    "Meteor proxies deliberately cover only low source-derived cores. Crystal crowns, upper meteor contours, shallow debris, layered ridge shears, and survey equipment are visual-only.",
+    "Thirteen separate major ridge boxes preserve routes between the ridges; no footprint-sized or maximum-height chamber box.",
+    "Portal banks and overhead lintel remain three separate optional boxes."
+  ],
+  "colliders": [
+    {
+      "name": "Left fractured meteor mass low core",
+      "source_collection": "Meteor_FracturedShell",
+      "source_objects": [
+        "Left fractured meteor mass"
+      ],
+      "center": [
+        -2.3512308597564697,
+        0.7751322984695435,
+        0.4640154540538788
+      ],
+      "size": [
+        5.943968296051025,
+        5.812891960144043,
+        1.0280308723449707
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Ground-ring XY envelope, from the source base to its lowest first-shoulder vertex; upper rock and crystals visual-only"
+    },
+    {
+      "name": "Right fractured meteor mass low core",
+      "source_collection": "Meteor_FracturedShell",
+      "source_objects": [
+        "Right fractured meteor mass"
+      ],
+      "center": [
+        2.770374298095703,
+        1.1135023832321167,
+        0.41241422295570374
+      ],
+      "size": [
+        4.494390487670898,
+        5.489738464355469,
+        0.9648284316062927
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Ground-ring XY envelope, from the source base to its lowest first-shoulder vertex; upper rock and crystals visual-only"
+    },
+    {
+      "name": "Forward impact fragment low core",
+      "source_collection": "Meteor_FracturedShell",
+      "source_objects": [
+        "Forward impact fragment"
+      ],
+      "center": [
+        -2.646406888961792,
+        -3.272831916809082,
+        0.13544690608978271
+      ],
+      "size": [
+        3.616222858428955,
+        2.1956613063812256,
+        0.43089377880096436
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Ground-ring XY envelope, from the source base to its lowest first-shoulder vertex; upper rock and crystals visual-only"
+    },
+    {
+      "name": "Rear ejected fragment low core",
+      "source_collection": "Meteor_FracturedShell",
+      "source_objects": [
+        "Rear ejected fragment"
+      ],
+      "center": [
+        1.729931116104126,
+        4.815907955169678,
+        0.2807510495185852
+      ],
+      "size": [
+        2.91945743560791,
+        2.1774327754974365,
+        0.7215020656585693
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Ground-ring XY envelope, from the source base to its lowest first-shoulder vertex; upper rock and crystals visual-only"
+    },
+    {
+      "name": "Detached meteor armor plate 0 low core",
+      "source_collection": "Meteor_FracturedShell",
+      "source_objects": [
+        "Detached meteor armor plate 0"
+      ],
+      "center": [
+        -4.603899002075195,
+        -1.2804384231567383,
+        0.35117122530937195
+      ],
+      "size": [
+        2.478938579559326,
+        3.057396411895752,
+        0.8023424744606018
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Ground-ring XY envelope, from the source base to its lowest first-shoulder vertex; upper rock and crystals visual-only"
+    },
+    {
+      "name": "Detached meteor armor plate 1 low core",
+      "source_collection": "Meteor_FracturedShell",
+      "source_objects": [
+        "Detached meteor armor plate 1"
+      ],
+      "center": [
+        5.198730945587158,
+        1.5658931732177734,
+        0.22350841760635376
+      ],
+      "size": [
+        2.2245702743530273,
+        2.4703307151794434,
+        0.5670168399810791
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Ground-ring XY envelope, from the source base to its lowest first-shoulder vertex; upper rock and crystals visual-only"
+    },
+    {
+      "name": "Detached meteor armor plate 2 low core",
+      "source_collection": "Meteor_FracturedShell",
+      "source_objects": [
+        "Detached meteor armor plate 2"
+      ],
+      "center": [
+        -1.7118343114852905,
+        4.398380279541016,
+        0.4263213574886322
+      ],
+      "size": [
+        2.2240121364593506,
+        2.506618022918701,
+        0.7526426911354065
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Ground-ring XY envelope, from the source base to its lowest first-shoulder vertex; upper rock and crystals visual-only"
+    },
+    {
+      "name": "Detached meteor armor plate 3 low core",
+      "source_collection": "Meteor_FracturedShell",
+      "source_objects": [
+        "Detached meteor armor plate 3"
+      ],
+      "center": [
+        2.9618184566497803,
+        -3.677189826965332,
+        0.1283838152885437
+      ],
+      "size": [
+        2.4081130027770996,
+        1.6409568786621094,
+        0.376767635345459
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Ground-ring XY envelope, from the source base to its lowest first-shoulder vertex; upper rock and crystals visual-only"
+    },
+    {
+      "name": "Basalt_West fracture 0",
+      "source_collection": "Basalt_West",
+      "source_objects": [
+        "Basalt_West fracture 0"
+      ],
+      "center": [
+        -13.808924674987793,
+        -4.855013847351074,
+        2.0098793506622314
+      ],
+      "size": [
+        4.510000228881836,
+        2.268000602722168,
+        4.199999809265137
+      ],
+      "rotation3x3": [
+        [
+          0.7847651243209839,
+          -0.6044729351997375,
+          0.13695330917835236
+        ],
+        [
+          0.5954732298851013,
+          0.7966256737709045,
+          0.10391902178525925
+        ],
+        [
+          -0.17191675305366516,
+          -3.5232887718450456e-09,
+          0.9851114749908447
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_West fracture 1",
+      "source_collection": "Basalt_West",
+      "source_objects": [
+        "Basalt_West fracture 1"
+      ],
+      "center": [
+        -15.712428092956543,
+        -1.0902472734451294,
+        2.3041744232177734
+      ],
+      "size": [
+        4.510001182556152,
+        2.268000602722168,
+        4.80000114440918
+      ],
+      "rotation3x3": [
+        [
+          0.9392201900482178,
+          0.29942595958709717,
+          0.16795700788497925
+        ],
+        [
+          -0.2947501838207245,
+          0.9541195631027222,
+          -0.052709002047777176
+        ],
+        [
+          -0.17603351175785065,
+          -2.8574875798881294e-09,
+          0.9843841791152954
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_West fracture 2",
+      "source_collection": "Basalt_West",
+      "source_objects": [
+        "Basalt_West fracture 2"
+      ],
+      "center": [
+        -14.967704772949219,
+        3.401954412460327,
+        2.5227065086364746
+      ],
+      "size": [
+        4.509998321533203,
+        2.268000364303589,
+        5.199999809265137
+      ],
+      "rotation3x3": [
+        [
+          0.9963953495025635,
+          -0.06040772423148155,
+          0.05955858156085014
+        ],
+        [
+          0.06030009686946869,
+          0.9981737732887268,
+          0.0036043808795511723
+        ],
+        [
+          -0.059667546302080154,
+          -1.0944393308287559e-10,
+          0.998218297958374
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_West fracture 3",
+      "source_collection": "Basalt_West",
+      "source_objects": [
+        "Basalt_West fracture 3"
+      ],
+      "center": [
+        -11.897552490234375,
+        6.005021095275879,
+        1.8212120532989502
+      ],
+      "size": [
+        4.510001182556152,
+        2.268001079559326,
+        3.799999475479126
+      ],
+      "rotation3x3": [
+        [
+          0.9917916059494019,
+          -0.048947881907224655,
+          0.11812490224838257
+        ],
+        [
+          0.04860435798764229,
+          0.9988013505935669,
+          0.005788901820778847
+        ],
+        [
+          -0.11826666444540024,
+          3.552785288185589e-10,
+          0.9929818511009216
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_East fracture 0",
+      "source_collection": "Basalt_East",
+      "source_objects": [
+        "Basalt_East fracture 0"
+      ],
+      "center": [
+        13.143142700195312,
+        -3.8913848400115967,
+        1.6650910377502441
+      ],
+      "size": [
+        4.509999752044678,
+        2.2680015563964844,
+        3.500000476837158
+      ],
+      "rotation3x3": [
+        [
+          0.7847651243209839,
+          -0.6044729351997375,
+          0.13695330917835236
+        ],
+        [
+          0.5954732298851013,
+          0.7966256737709045,
+          0.10391902178525925
+        ],
+        [
+          -0.17191675305366516,
+          -3.5232887718450456e-09,
+          0.9851114749908447
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_East fracture 1",
+      "source_collection": "Basalt_East",
+      "source_objects": [
+        "Basalt_East fracture 1"
+      ],
+      "center": [
+        15.270776748657227,
+        -0.08497650921344757,
+        2.205735683441162
+      ],
+      "size": [
+        4.510001182556152,
+        2.268000364303589,
+        4.600000381469727
+      ],
+      "rotation3x3": [
+        [
+          0.9392201900482178,
+          0.29942595958709717,
+          0.16795700788497925
+        ],
+        [
+          -0.2947501838207245,
+          0.9541195631027222,
+          -0.052709002047777176
+        ],
+        [
+          -0.17603351175785065,
+          -2.8574875798881294e-09,
+          0.9843841791152954
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_East fracture 2",
+      "source_collection": "Basalt_East",
+      "source_objects": [
+        "Basalt_East fracture 2"
+      ],
+      "center": [
+        13.993582725524902,
+        3.9996116161346436,
+        1.8738648891448975
+      ],
+      "size": [
+        4.510000228881836,
+        2.268000364303589,
+        3.9000000953674316
+      ],
+      "rotation3x3": [
+        [
+          0.9963953495025635,
+          -0.06040772423148155,
+          0.05955858156085014
+        ],
+        [
+          0.06030009686946869,
+          0.9981737732887268,
+          0.0036043808795511723
+        ],
+        [
+          -0.059667546302080154,
+          -1.0944393308287559e-10,
+          0.998218297958374
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_Fore fracture 0",
+      "source_collection": "Basalt_Fore",
+      "source_objects": [
+        "Basalt_Fore fracture 0"
+      ],
+      "center": [
+        -10.925334930419922,
+        -11.943344116210938,
+        1.1725348234176636
+      ],
+      "size": [
+        4.510000228881836,
+        2.268000602722168,
+        2.499999523162842
+      ],
+      "rotation3x3": [
+        [
+          0.7847651243209839,
+          -0.6044729351997375,
+          0.13695330917835236
+        ],
+        [
+          0.5954732298851013,
+          0.7966256737709045,
+          0.10391902178525925
+        ],
+        [
+          -0.17191675305366516,
+          -3.5232887718450456e-09,
+          0.9851114749908447
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_Fore fracture 1",
+      "source_collection": "Basalt_Fore",
+      "source_objects": [
+        "Basalt_Fore fracture 1"
+      ],
+      "center": [
+        -6.88038444519043,
+        -13.037538528442383,
+        1.319790005683899
+      ],
+      "size": [
+        4.510000228881836,
+        2.2680015563964844,
+        2.8000001907348633
+      ],
+      "rotation3x3": [
+        [
+          0.9392201900482178,
+          0.29942595958709717,
+          0.16795700788497925
+        ],
+        [
+          -0.2947501838207245,
+          0.9541195631027222,
+          -0.052709002047777176
+        ],
+        [
+          -0.17603351175785065,
+          -2.8574875798881294e-09,
+          0.9843841791152954
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_Fore fracture 2",
+      "source_collection": "Basalt_Fore",
+      "source_objects": [
+        "Basalt_Fore fracture 2"
+      ],
+      "center": [
+        14.951891899108887,
+        -9.002911567687988,
+        1.1751121282577515
+      ],
+      "size": [
+        4.510000228881836,
+        2.2680015563964844,
+        2.5
+      ],
+      "rotation3x3": [
+        [
+          0.9963953495025635,
+          -0.06040772423148155,
+          0.05955858156085014
+        ],
+        [
+          0.06030009686946869,
+          0.9981737732887268,
+          0.0036043808795511723
+        ],
+        [
+          -0.059667546302080154,
+          -1.0944393308287559e-10,
+          0.998218297958374
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_Rear fracture 0",
+      "source_collection": "Basalt_Rear",
+      "source_objects": [
+        "Basalt_Rear fracture 0"
+      ],
+      "center": [
+        -9.85000991821289,
+        11.113810539245605,
+        1.714346170425415
+      ],
+      "size": [
+        4.510001182556152,
+        2.268000602722168,
+        3.5999996662139893
+      ],
+      "rotation3x3": [
+        [
+          0.7847651243209839,
+          -0.6044729351997375,
+          0.13695330917835236
+        ],
+        [
+          0.5954732298851013,
+          0.7966256737709045,
+          0.10391902178525925
+        ],
+        [
+          -0.17191675305366516,
+          -3.5232887718450456e-09,
+          0.9851114749908447
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_Rear fracture 1",
+      "source_collection": "Basalt_Rear",
+      "source_objects": [
+        "Basalt_Rear fracture 1"
+      ],
+      "center": [
+        -6.829997539520264,
+        11.946649551391602,
+        1.6151052713394165
+      ],
+      "size": [
+        4.510000228881836,
+        2.268000602722168,
+        3.4000000953674316
+      ],
+      "rotation3x3": [
+        [
+          0.9392201900482178,
+          0.29942595958709717,
+          0.16795700788497925
+        ],
+        [
+          -0.2947501838207245,
+          0.9541195631027222,
+          -0.052709002047777176
+        ],
+        [
+          -0.17603351175785065,
+          -2.8574875798881294e-09,
+          0.9843841791152954
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Basalt_Rear fracture 2",
+      "source_collection": "Basalt_Rear",
+      "source_objects": [
+        "Basalt_Rear fracture 2"
+      ],
+      "center": [
+        10.978692054748535,
+        10.998710632324219,
+        1.6243102550506592
+      ],
+      "size": [
+        4.510001182556152,
+        2.2680015563964844,
+        3.4000003337860107
+      ],
+      "rotation3x3": [
+        [
+          0.9963953495025635,
+          -0.06040772423148155,
+          0.05955858156085014
+        ],
+        [
+          0.06030009686946869,
+          0.9981737732887268,
+          0.0036043808795511723
+        ],
+        [
+          -0.059667546302080154,
+          -1.0944393308287559e-10,
+          0.998218297958374
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Optional portal left rock bank",
+      "source_collection": "Optional_CavePortal",
+      "source_objects": [
+        "Portal fractured outer rib 0",
+        "Portal fractured outer rib 1",
+        "Portal side basalt 0",
+        "Portal side basalt 1"
+      ],
+      "center": [
+        -3.388531446456909,
+        13.456430435180664,
+        3.30818510055542
+      ],
+      "size": [
+        7.051249980926514,
+        6.086792945861816,
+        7.083629608154297
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": true,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Optional portal right rock bank",
+      "source_collection": "Optional_CavePortal",
+      "source_objects": [
+        "Portal fractured outer rib 2",
+        "Portal fractured outer rib 3",
+        "Portal side basalt 2",
+        "Portal side basalt 3"
+      ],
+      "center": [
+        8.698047637939453,
+        13.849872589111328,
+        3.3126490116119385
+      ],
+      "size": [
+        7.466631889343262,
+        5.658595085144043,
+        6.874701976776123
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": true,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Optional portal overhead lintel",
+      "source_collection": "Optional_CavePortal",
+      "source_objects": [
+        "Portal fractured lintel",
+        "Portal roof crown"
+      ],
+      "center": [
+        2.4526872634887695,
+        13.762699127197266,
+        7.375
+      ],
+      "size": [
+        10.370929718017578,
+        4.363438606262207,
+        2.950000286102295
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": true,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    }
+  ],
+  "representative_source_object_bounds": {
+    "Left fractured meteor mass": {
+      "source_collection": "Meteor_FracturedShell",
+      "blender_world": {
+        "X": [
+          -6.448909759521484,
+          1.4394540786743164
+        ],
+        "Y": [
+          -3.411971092224121,
+          5.167766094207764
+        ],
+        "Z": [
+          -0.05000000074505806,
+          8.050000190734863
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -2.878908157348633,
+          12.897819519042969
+        ],
+        "Y": [
+          -0.10000000149011612,
+          16.100000381469727
+        ],
+        "Z": [
+          -6.823942184448242,
+          10.335532188415527
+        ]
+      }
+    },
+    "Right fractured meteor mass": {
+      "source_collection": "Meteor_FracturedShell",
+      "blender_world": {
+        "X": [
+          -0.35162463784217834,
+          6.11818790435791
+        ],
+        "Y": [
+          -2.573500394821167,
+          5.2700419425964355
+        ],
+        "Z": [
+          -0.07000000029802322,
+          7.329999923706055
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -12.23637580871582,
+          0.7032492756843567
+        ],
+        "Y": [
+          -0.14000000059604645,
+          14.65999984741211
+        ],
+        "Z": [
+          -5.147000789642334,
+          10.540083885192871
+        ]
+      }
+    },
+    "Forward impact fragment": {
+      "source_collection": "Meteor_FracturedShell",
+      "blender_world": {
+        "X": [
+          -4.9926347732543945,
+          -0.11747168004512787
+        ],
+        "Y": [
+          -4.825215816497803,
+          -1.74569571018219
+        ],
+        "Z": [
+          -0.07999999821186066,
+          3.2699999809265137
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          0.23494336009025574,
+          9.985269546508789
+        ],
+        "Y": [
+          -0.1599999964237213,
+          6.539999961853027
+        ],
+        "Z": [
+          -9.650431632995605,
+          -3.49139142036438
+        ]
+      }
+    },
+    "Rear ejected fragment": {
+      "source_collection": "Meteor_FracturedShell",
+      "blender_world": {
+        "X": [
+          -0.3377026319503784,
+          3.9914002418518066
+        ],
+        "Y": [
+          3.094346284866333,
+          6.338465213775635
+        ],
+        "Z": [
+          -0.07999999821186066,
+          4.71999979019165
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -7.982800483703613,
+          0.6754052639007568
+        ],
+        "Y": [
+          -0.1599999964237213,
+          9.4399995803833
+        ],
+        "Z": [
+          6.188692569732666,
+          12.67693042755127
+        ]
+      }
+    },
+    "Detached meteor armor plate 0": {
+      "source_collection": "Meteor_FracturedShell",
+      "blender_world": {
+        "X": [
+          -6.303143501281738,
+          -2.5845651626586914
+        ],
+        "Y": [
+          -3.2595698833465576,
+          0.9125978350639343
+        ],
+        "Z": [
+          -0.05000000074505806,
+          5.349999904632568
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          5.169130325317383,
+          12.606287002563477
+        ],
+        "Y": [
+          -0.10000000149011612,
+          10.699999809265137
+        ],
+        "Z": [
+          -6.519139766693115,
+          1.8251956701278687
+        ]
+      }
+    },
+    "Detached meteor armor plate 1": {
+      "source_collection": "Meteor_FracturedShell",
+      "blender_world": {
+        "X": [
+          3.6103403568267822,
+          6.580038070678711
+        ],
+        "Y": [
+          -0.14966429769992828,
+          3.043539524078369
+        ],
+        "Z": [
+          -0.05999999865889549,
+          4.340000152587891
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -13.160076141357422,
+          -7.2206807136535645
+        ],
+        "Y": [
+          -0.11999999731779099,
+          8.680000305175781
+        ],
+        "Z": [
+          -0.29932859539985657,
+          6.087079048156738
+        ]
+      }
+    },
+    "Detached meteor armor plate 2": {
+      "source_collection": "Meteor_FracturedShell",
+      "blender_world": {
+        "X": [
+          -3.295362710952759,
+          0.05871947854757309
+        ],
+        "Y": [
+          2.6238813400268555,
+          6.304750442504883
+        ],
+        "Z": [
+          0.05000000074505806,
+          5.75
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -0.11743895709514618,
+          6.590725421905518
+        ],
+        "Y": [
+          0.10000000149011612,
+          11.5
+        ],
+        "Z": [
+          5.247762680053711,
+          12.609500885009766
+        ]
+      }
+    },
+    "Detached meteor armor plate 3": {
+      "source_collection": "Meteor_FracturedShell",
+      "blender_world": {
+        "X": [
+          1.4273215532302856,
+          4.404957294464111
+        ],
+        "Y": [
+          -4.7485480308532715,
+          -2.360609769821167
+        ],
+        "Z": [
+          -0.05999999865889549,
+          2.640000104904175
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -8.809914588928223,
+          -2.8546431064605713
+        ],
+        "Y": [
+          -0.11999999731779099,
+          5.28000020980835
+        ],
+        "Z": [
+          -9.497096061706543,
+          -4.721219539642334
+        ]
+      }
+    },
+    "Basalt_West fracture 0": {
+      "source_collection": "Basalt_West",
+      "blender_world": {
+        "X": [
+          -16.34457015991211,
+          -11.537872314453125
+        ],
+        "Y": [
+          -7.162283420562744,
+          -2.7485148906707764
+        ],
+        "Z": [
+          -0.38308924436569214,
+          4.075089454650879
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          23.07574462890625,
+          32.68914031982422
+        ],
+        "Y": [
+          -0.7661784887313843,
+          8.150178909301758
+        ],
+        "Z": [
+          -14.324566841125488,
+          -5.497029781341553
+        ]
+      }
+    },
+    "Basalt_West fracture 1": {
+      "source_collection": "Basalt_West",
+      "blender_world": {
+        "X": [
+          -18.282785415649414,
+          -13.512918472290039
+        ],
+        "Y": [
+          -2.7559194564819336,
+          0.6918063163757324
+        ],
+        "Z": [
+          -0.39034706354141235,
+          4.707542419433594
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          27.025836944580078,
+          36.56557083129883
+        ],
+        "Y": [
+          -0.7806941270828247,
+          9.415084838867188
+        ],
+        "Z": [
+          -5.511838912963867,
+          1.3836126327514648
+        ]
+      }
+    },
+    "Basalt_West fracture 2": {
+      "source_collection": "Basalt_West",
+      "blender_world": {
+        "X": [
+          -17.32643699645996,
+          -12.751436233520508
+        ],
+        "Y": [
+          2.131424903869629,
+          4.663862705230713
+        ],
+        "Z": [
+          -0.18519389629364014,
+          5.116850852966309
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          25.502872467041016,
+          34.65287399291992
+        ],
+        "Y": [
+          -0.3703877925872803,
+          10.233701705932617
+        ],
+        "Z": [
+          4.262849807739258,
+          9.327725410461426
+        ]
+      }
+    },
+    "Basalt_West fracture 3": {
+      "source_collection": "Basalt_West",
+      "blender_world": {
+        "X": [
+          -14.252392768859863,
+          -9.74919605255127
+        ],
+        "Y": [
+          4.759697437286377,
+          7.240224838256836
+        ],
+        "Z": [
+          -0.28850412368774414,
+          3.7054531574249268
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          19.49839210510254,
+          28.504785537719727
+        ],
+        "Y": [
+          -0.5770082473754883,
+          7.4109063148498535
+        ],
+        "Z": [
+          9.519394874572754,
+          14.480449676513672
+        ]
+      }
+    },
+    "Basalt_East fracture 0": {
+      "source_collection": "Basalt_East",
+      "blender_world": {
+        "X": [
+          10.620917320251465,
+          15.44487190246582
+        ],
+        "Y": [
+          -6.188470840454102,
+          -1.761608600616455
+        ],
+        "Z": [
+          -0.38308924436569214,
+          3.385511636734009
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -30.88974380493164,
+          -21.24183464050293
+        ],
+        "Y": [
+          -0.7661784887313843,
+          6.771023273468018
+        ],
+        "Z": [
+          -12.376941680908203,
+          -3.52321720123291
+        ]
+      }
+    },
+    "Basalt_East fracture 1": {
+      "source_collection": "Basalt_East",
+      "blender_world": {
+        "X": [
+          12.705121994018555,
+          17.481035232543945
+        ],
+        "Y": [
+          -1.7540218830108643,
+          1.6956013441085815
+        ],
+        "Z": [
+          -0.39034706354141235,
+          4.5185866355896
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -34.96207046508789,
+          -25.41024398803711
+        ],
+        "Y": [
+          -0.7806941270828247,
+          9.0371732711792
+        ],
+        "Z": [
+          -3.5080437660217285,
+          3.391202688217163
+        ]
+      }
+    },
+    "Basalt_East fracture 2": {
+      "source_collection": "Basalt_East",
+      "blender_world": {
+        "X": [
+          11.645689964294434,
+          16.23462677001953
+        ],
+        "Y": [
+          2.7297377586364746,
+          5.26301908493042
+        ],
+        "Z": [
+          -0.18519389629364014,
+          3.819167375564575
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -32.46925354003906,
+          -23.291379928588867
+        ],
+        "Y": [
+          -0.3703877925872803,
+          7.63833475112915
+        ],
+        "Z": [
+          5.459475517272949,
+          10.52603816986084
+        ]
+      }
+    },
+    "Basalt_Fore fracture 0": {
+      "source_collection": "Basalt_Fore",
+      "blender_world": {
+        "X": [
+          -13.428385734558105,
+          -8.579779624938965
+        ],
+        "Y": [
+          -14.225881576538086,
+          -9.780314445495605
+        ],
+        "Z": [
+          -0.38308924436569214,
+          2.400399923324585
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          17.15955924987793,
+          26.85677146911621
+        ],
+        "Y": [
+          -0.7661784887313843,
+          4.80079984664917
+        ],
+        "Z": [
+          -28.451763153076172,
+          -19.56062889099121
+        ]
+      }
+    },
+    "Basalt_Fore fracture 1": {
+      "source_collection": "Basalt_Fore",
+      "blender_world": {
+        "X": [
+          -9.403714179992676,
+          -4.573383331298828
+        ],
+        "Y": [
+          -14.736944198608398,
+          -11.270243644714355
+        ],
+        "Z": [
+          -0.39034706354141235,
+          2.817986488342285
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.146766662597656,
+          18.80742835998535
+        ],
+        "Y": [
+          -0.7806941270828247,
+          5.63597297668457
+        ],
+        "Z": [
+          -29.473888397216797,
+          -22.54048728942871
+        ]
+      }
+    },
+    "Basalt_Fore fracture 2": {
+      "source_collection": "Basalt_Fore",
+      "blender_world": {
+        "X": [
+          12.61567211151123,
+          17.21961784362793
+        ],
+        "Y": [
+          -10.272078514099121,
+          -7.737889289855957
+        ],
+        "Z": [
+          -0.18519389629364014,
+          2.421661853790283
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -34.43923568725586,
+          -25.23134422302246
+        ],
+        "Y": [
+          -0.3703877925872803,
+          4.843323707580566
+        ],
+        "Z": [
+          -20.544157028198242,
+          -15.475778579711914
+        ]
+      }
+    },
+    "Basalt_Rear fracture 0": {
+      "source_collection": "Basalt_Rear",
+      "blender_world": {
+        "X": [
+          -12.374152183532715,
+          -7.5526628494262695
+        ],
+        "Y": [
+          8.81527042388916,
+          13.240262031555176
+        ],
+        "Z": [
+          -0.38308924436569214,
+          3.484022617340088
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          15.105325698852539,
+          24.74830436706543
+        ],
+        "Y": [
+          -0.7661784887313843,
+          6.968045234680176
+        ],
+        "Z": [
+          17.63054084777832,
+          26.48052406311035
+        ]
+      }
+    },
+    "Basalt_Rear fracture 1": {
+      "source_collection": "Basalt_Rear",
+      "blender_world": {
+        "X": [
+          -9.367435455322266,
+          -4.555243968963623
+        ],
+        "Y": [
+          10.257363319396973,
+          13.718371391296387
+        ],
+        "Z": [
+          -0.39034706354141235,
+          3.3848531246185303
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.110487937927246,
+          18.73487091064453
+        ],
+        "Y": [
+          -0.7806941270828247,
+          6.7697062492370605
+        ],
+        "Z": [
+          20.514726638793945,
+          27.436742782592773
+        ]
+      }
+    },
+    "Basalt_Rear fracture 2": {
+      "source_collection": "Basalt_Rear",
+      "blender_world": {
+        "X": [
+          8.634968757629395,
+          13.229267120361328
+        ],
+        "Y": [
+          9.72908878326416,
+          12.262694358825684
+        ],
+        "Z": [
+          -0.18519389629364014,
+          3.3200583457946777
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -26.458534240722656,
+          -17.26993751525879
+        ],
+        "Y": [
+          -0.3703877925872803,
+          6.6401166915893555
+        ],
+        "Z": [
+          19.45817756652832,
+          24.525388717651367
+        ]
+      }
+    },
+    "Portal fractured outer rib 0": {
+      "source_collection": "Optional_CavePortal",
+      "blender_world": {
+        "X": [
+          -6.914156436920166,
+          -3.468524932861328
+        ],
+        "Y": [
+          11.094969749450684,
+          14.4098482131958
+        ],
+        "Z": [
+          -0.07941059023141861,
+          4.4470014572143555
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          6.937049865722656,
+          13.828312873840332
+        ],
+        "Y": [
+          -0.15882118046283722,
+          8.894002914428711
+        ],
+        "Z": [
+          22.189939498901367,
+          28.8196964263916
+        ]
+      }
+    },
+    "Portal fractured outer rib 1": {
+      "source_collection": "Optional_CavePortal",
+      "blender_world": {
+        "X": [
+          -5.675079345703125,
+          -2.246137857437134
+        ],
+        "Y": [
+          13.320069313049316,
+          16.499826431274414
+        ],
+        "Z": [
+          -0.23362983763217926,
+          6.061737060546875
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          4.492275714874268,
+          11.35015869140625
+        ],
+        "Y": [
+          -0.4672596752643585,
+          12.12347412109375
+        ],
+        "Z": [
+          26.640138626098633,
+          32.99965286254883
+        ]
+      }
+    },
+    "Portal side basalt 0": {
+      "source_collection": "Optional_CavePortal",
+      "blender_world": {
+        "X": [
+          -5.161848545074463,
+          0.13709348440170288
+        ],
+        "Y": [
+          10.413033485412598,
+          15.102792739868164
+        ],
+        "Z": [
+          -0.05000000074505806,
+          6.849999904632568
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -0.27418696880340576,
+          10.323697090148926
+        ],
+        "Y": [
+          -0.10000000149011612,
+          13.699999809265137
+        ],
+        "Z": [
+          20.826066970825195,
+          30.205585479736328
+        ]
+      }
+    },
+    "Portal side basalt 1": {
+      "source_collection": "Optional_CavePortal",
+      "blender_world": {
+        "X": [
+          -6.435823917388916,
+          -2.157008171081543
+        ],
+        "Y": [
+          12.01526927947998,
+          16.02967071533203
+        ],
+        "Z": [
+          -0.05000000074505806,
+          4.849999904632568
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          4.314016342163086,
+          12.871647834777832
+        ],
+        "Y": [
+          -0.10000000149011612,
+          9.699999809265137
+        ],
+        "Z": [
+          24.03053855895996,
+          32.05934143066406
+        ]
+      }
+    },
+    "Portal fractured outer rib 2": {
+      "source_collection": "Optional_CavePortal",
+      "blender_world": {
+        "X": [
+          8.734211921691895,
+          11.855452537536621
+        ],
+        "Y": [
+          11.020575523376465,
+          13.976571083068848
+        ],
+        "Z": [
+          -0.12470187246799469,
+          3.345424175262451
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -23.710905075073242,
+          -17.46842384338379
+        ],
+        "Y": [
+          -0.24940374493598938,
+          6.690848350524902
+        ],
+        "Z": [
+          22.04115104675293,
+          27.953142166137695
+        ]
+      }
+    },
+    "Portal fractured outer rib 3": {
+      "source_collection": "Optional_CavePortal",
+      "blender_world": {
+        "X": [
+          8.301925659179688,
+          11.800468444824219
+        ],
+        "Y": [
+          13.254415512084961,
+          16.679170608520508
+        ],
+        "Z": [
+          -0.0586959645152092,
+          5.650302886962891
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -23.600936889648438,
+          -16.603851318359375
+        ],
+        "Y": [
+          -0.1173919290304184,
+          11.300605773925781
+        ],
+        "Z": [
+          26.508831024169922,
+          33.358341217041016
+        ]
+      }
+    },
+    "Portal side basalt 2": {
+      "source_collection": "Optional_CavePortal",
+      "blender_world": {
+        "X": [
+          4.964731216430664,
+          10.387094497680664
+        ],
+        "Y": [
+          11.483078002929688,
+          15.846400260925293
+        ],
+        "Z": [
+          -0.05000000074505806,
+          6.75
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -20.774188995361328,
+          -9.929462432861328
+        ],
+        "Y": [
+          -0.10000000149011612,
+          13.5
+        ],
+        "Z": [
+          22.966156005859375,
+          31.692800521850586
+        ]
+      }
+    },
+    "Portal side basalt 3": {
+      "source_collection": "Optional_CavePortal",
+      "blender_world": {
+        "X": [
+          7.374508380889893,
+          12.431363105773926
+        ],
+        "Y": [
+          11.62824821472168,
+          16.25217628479004
+        ],
+        "Z": [
+          -0.05000000074505806,
+          4.449999809265137
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -24.86272621154785,
+          -14.749016761779785
+        ],
+        "Y": [
+          -0.10000000149011612,
+          8.899999618530273
+        ],
+        "Z": [
+          23.25649642944336,
+          32.50435256958008
+        ]
+      }
+    },
+    "Portal fractured lintel": {
+      "source_collection": "Optional_CavePortal",
+      "blender_world": {
+        "X": [
+          -2.7327778339385986,
+          7.638152122497559
+        ],
+        "Y": [
+          11.580979347229004,
+          15.56989574432373
+        ],
+        "Z": [
+          5.900000095367432,
+          8.300000190734863
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -15.276304244995117,
+          5.465555667877197
+        ],
+        "Y": [
+          11.800000190734863,
+          16.600000381469727
+        ],
+        "Z": [
+          23.161958694458008,
+          31.13979148864746
+        ]
+      }
+    },
+    "Portal roof crown": {
+      "source_collection": "Optional_CavePortal",
+      "blender_world": {
+        "X": [
+          -0.9106956124305725,
+          5.253416538238525
+        ],
+        "Y": [
+          13.525498390197754,
+          15.944417953491211
+        ],
+        "Z": [
+          7.199999809265137,
+          8.850000381469727
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -10.50683307647705,
+          1.821391224861145
+        ],
+        "Y": [
+          14.399999618530273,
+          17.700000762939453
+        ],
+        "Z": [
+          27.050996780395508,
+          31.888835906982422
+        ]
+      }
+    }
+  },
+  "verification_scope": "Source OBB segment and downward-ray samples only. Studio geometry import, terrain fit, avatar movement, streaming, and live gameplay remain separate checks."
+}

@@ -1,0 +1,119 @@
+{
+  "Name": "Loose_Medium_EjectaBoulder",
+  "ClassName": "Model",
+  "Properties": {
+    "WorldPivot": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Attributes": {
+      "LunarSharedMaterial": {
+        "Bool": true
+      },
+      "LunarMaterialFamily": {
+        "String": "bedrock"
+      },
+      "GeologyProfile": {
+        "String": "PaleEjecta"
+      },
+      "SourceBundleSha256": {
+        "String": "487ae0b063f19274db73112a0b2e6f18568ee722e07d1edf9ad3e86370d4983e"
+      },
+      "LunarArtRevision": {
+        "String": "chunk4-bold-rough"
+      }
+    },
+    "Archivable": true
+  },
+  "Children": [
+    {
+      "Name": "RockVisual",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "CanQuery": false,
+        "Color": [
+          1,
+          1,
+          1
+        ],
+        "Anchored": true,
+        "RenderFidelity": "Automatic",
+        "Material": "Plastic",
+        "Archivable": true,
+        "Size": [
+          6.20001220703125,
+          4.800000190734863,
+          5.5
+        ],
+        "CanCollide": false,
+        "CollisionGroup": "Default",
+        "MeshId": "rbxassetid://75564890080934",
+        "CanTouch": false,
+        "CollisionFidelity": "Default",
+        "Transparency": 0,
+        "CFrame": [
+          0,
+          2.4000015258789062,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "TextureID": "",
+        "DoubleSided": false,
+        "Massless": true,
+        "CastShadow": true,
+        "PivotOffset": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "RoughnessMap": "rbxassetid://81226144750892",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "AlphaMode": "Overlay",
+            "Archivable": true,
+            "MetalnessMap": ""
+          },
+          "Children": []
+        }
+      ]
+    }
+  ]
+}

@@ -4,8 +4,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
 local RagdollUtility = require(script.Parent.Parent.Modules.RagdollUtility)
+local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
+local RunOpeningSystem = require(script.Parent.RunOpeningSystem)
 local RunState = require(script.Parent.RunState)
 local SackSystem = require(script.Parent.SackSystem)
 
@@ -14,6 +17,18 @@ local PlayerLifeSystem = {
 }
 
 local deathHandled: { [Player]: boolean } = {}
+local departingPlayers: { [Player]: boolean } = {}
+
+local function isStudioFastMode(): boolean
+	return game:GetService("RunService"):IsStudio()
+		and workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
+end
+
+local function getRecoveryDelaySeconds(): number
+	return if isStudioFastMode()
+		then GameConfig.RUN_OPENING.STUDIO_FAST_MODE.RECOVERY_DELAY_SECONDS
+		else GameConfig.RUN_OPENING.RECOVERY.DELAY_SECONDS
+end
 
 local function ensureAnimator(humanoid: Humanoid): Animator
 	local existing = humanoid:FindFirstChildOfClass("Animator")
@@ -78,14 +93,42 @@ local function getDropPosition(player: Player): Vector3
 	return Vector3.zero
 end
 
+local function applyRecoverySpawnAndProtection(player: Player, character: Model)
+	if not RunOpeningSystem.IsRecoveringUserId(player.UserId) then
+		return
+	end
+	local recoveryCFrame = RunOpeningSystem.GetRecoveryCFrame()
+	if recoveryCFrame ~= nil then
+		character:PivotTo(recoveryCFrame)
+	end
+	local existing = character:FindFirstChild(GameConfig.RUN_OPENING.RECOVERY.FORCE_FIELD_NAME)
+	if existing ~= nil and existing:IsA("ForceField") then
+		return
+	end
+	local forceField = Instance.new("ForceField")
+	forceField.Name = GameConfig.RUN_OPENING.RECOVERY.FORCE_FIELD_NAME
+	forceField.Visible = false
+	forceField.Parent = character
+	task.delay(GameConfig.RUN_OPENING.RECOVERY.INVULNERABILITY_SECONDS, function()
+		if forceField.Parent ~= nil then
+			forceField:Destroy()
+		end
+	end)
+end
+
 local function handleDeath(player: Player, character: Model)
 	if deathHandled[player] then
 		return
 	end
 	deathHandled[player] = true
+	ClassState.CloseKit(player)
 	player:SetAttribute("IsAlive", false)
-	RunState.ReportDeath(player)
+	OnboardingAnalyticsSystem.RecordDeath(player)
 	SackSystem.SpillContents(player, getDropPosition(player))
+	local recoveryAccepted = RunOpeningSystem.TryBeginRecovery(player)
+	if not recoveryAccepted then
+		RunState.ReportDeath(player)
+	end
 	if playDeathAnimation(character) then
 		task.delay(GameConfig.PLAYER_ANIMATIONS.DEATH_RAGDOLL_DELAY_SECONDS, function()
 			if character.Parent ~= nil then
@@ -95,14 +138,74 @@ local function handleDeath(player: Player, character: Model)
 	else
 		RagdollUtility.Apply(character)
 	end
+
+	if recoveryAccepted then
+		task.delay(getRecoveryDelaySeconds(), function()
+			if
+				departingPlayers[player] == true
+				or player.Parent ~= Players
+				or not RunState.IsActive()
+				or not RunOpeningSystem.IsRecoveringUserId(player.UserId)
+			then
+				RunOpeningSystem.ResolveRecovery(player, false)
+				return
+			end
+
+			local loaded, message = pcall(function()
+				player:LoadCharacterAsync()
+			end)
+			if not loaded then
+				warn(`[PlayerLifeSystem] Failed to recover {player.Name}: {message}`)
+				RunOpeningSystem.ResolveRecovery(player, false)
+				RunState.ReportDeath(player)
+				return
+			end
+			if
+				departingPlayers[player] == true
+				or player.Parent ~= Players
+				or not RunState.IsActive()
+				or not RunOpeningSystem.IsRecoveringUserId(player.UserId)
+			then
+				RunOpeningSystem.ResolveRecovery(player, false)
+				return
+			end
+
+			local recoveredCharacter = player.Character
+			local humanoid = if recoveredCharacter then recoveredCharacter:FindFirstChildOfClass("Humanoid") else nil
+			if humanoid ~= nil then
+				ClassState.ApplyHumanoid(player, humanoid)
+				humanoid.Health = humanoid.MaxHealth
+			end
+			RunOpeningSystem.ResolveRecovery(player, true)
+		end)
+	end
 end
 
 local function prepareCharacter(player: Player, character: Model)
 	deathHandled[player] = false
+	local recoveringCharacter = RunOpeningSystem.IsRecoveringUserId(player.UserId)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	if
+		departingPlayers[player] == true
+		or player.Parent ~= Players
+		or (RunState.GetState() ~= "Waiting" and not RunState.IsActive())
+		or (recoveringCharacter and not RunOpeningSystem.IsRecoveringUserId(player.UserId))
+	then
+		return
+	end
+	ClassState.ApplyHumanoid(player, humanoid)
 	ensureAnimator(humanoid)
 	humanoid.BreakJointsOnDeath = false
 	humanoid.RequiresNeck = false
+	applyRecoverySpawnAndProtection(player, character)
+	if
+		departingPlayers[player] == true
+		or player.Parent ~= Players
+		or (RunState.GetState() ~= "Waiting" and not RunState.IsActive())
+		or (recoveringCharacter and not RunOpeningSystem.IsRecoveringUserId(player.UserId))
+	then
+		return
+	end
 	player:SetAttribute("IsAlive", true)
 	RunState.ReportAlive(player)
 	humanoid.Died:Connect(function()
@@ -126,6 +229,7 @@ local function loadWaitingPlayer(player: Player)
 end
 
 local function onPlayerAdded(player: Player)
+	departingPlayers[player] = nil
 	player.CharacterAdded:Connect(function(character)
 		prepareCharacter(player, character)
 	end)
@@ -161,7 +265,9 @@ function PlayerLifeSystem.Init()
 	Players.CharacterAutoLoads = false
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(function(player)
+		departingPlayers[player] = true
 		SackSystem.SpillContents(player, getDropPosition(player))
+		RunOpeningSystem.ResolveRecovery(player, false)
 		deathHandled[player] = nil
 	end)
 	for _, player in Players:GetPlayers() do

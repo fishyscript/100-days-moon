@@ -1,0 +1,1931 @@
+{
+  "version": "chunk4-all57",
+  "name": "LunarChunk4All57.glb",
+  "sourceOreGLBSha256": "5f37614cac4a19ac1aa803337ad476bffba892ffaa3e123fc57803af4ba4d720",
+  "sourceGeologyManifestSha256": "4104eb2f735909fc169263b17db98b2ad8038c9523c4411e52a849799f496a77",
+  "sourceOreManifestSha256": "15224f0af2244790b22e3c4b5d7d8dd53ccac6e18971d87cc360ea6034dc1be2",
+  "roughMapSha256": {
+    "regolith": {
+      "color": "6ea2896a59cdd7502c757ed32f55ef457189f0e5e90bd2258bca63523e3d76d1",
+      "normal": "37be3a6b4926f73ae2cac640cc0b5fd422b02f6bffafab24cb66855f9ecf5890",
+      "roughness": "67be2781e222accb003ac9c00dfe9c6f4d1f9d0da3289bf6d08f1172b3d48c34"
+    },
+    "bedrock": {
+      "color": "145aa57a7ad68c1010eef20e356ef2e1ba490fc4bf82245ce61d1c32fda284be",
+      "normal": "89a7a93790bd22eb0690b9ecd13fb2dda4e648d13f0e5033cdf984f17a3faa48",
+      "roughness": "dc302a7b9b216beaae1d73c471063cbdb5525e1973beffd84b31abb2897486f6"
+    },
+    "basalt": {
+      "color": "fb9ef35f8cf6b7ee0813941f40e27732b5ffddfaab4ec76f40b20b2e9941fdcf",
+      "normal": "3d4f5c2fa123a5b316404b0c7daa965e0194116c112b2ea3e0e657e9fa722685",
+      "roughness": "a18a07cf02a5097d7f406a122d52d7d34f7ac85646c842c0d509ce905b9e7be7"
+    }
+  },
+  "prototypeCount": 57,
+  "geologyPrototypeCount": 12,
+  "orePrototypeCount": 45,
+  "visualMeshCount": 102,
+  "oreColliderMeshCount": 45,
+  "materialCount": 12,
+  "sharedMaterialTileStuds": 12,
+  "totalVisualTriangles": 35396,
+  "prototypes": [
+    {
+      "name": "Formation_Low_PaleEjectaLedge",
+      "kind": "geology",
+      "category": "Formation_Low",
+      "LunarMaterialFamily": "bedrock",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "PaleEjecta",
+      "parentTranslationBlender": [
+        -30.0,
+        0.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        15.2,
+        9.3,
+        15.3
+      ],
+      "visualMeshNames": [
+        "VISUAL_Formation_Low_PaleEjectaLedge"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 248
+    },
+    {
+      "name": "Formation_Low_DarkFractureSlab",
+      "kind": "geology",
+      "category": "Formation_Low",
+      "LunarMaterialFamily": "basalt",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "DarkFracture",
+      "parentTranslationBlender": [
+        -30.0,
+        26.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        15.4,
+        7.7,
+        13.8
+      ],
+      "visualMeshNames": [
+        "VISUAL_Formation_Low_DarkFractureSlab"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 248
+    },
+    {
+      "name": "Formation_Medium_BrokenHighlandRidge",
+      "kind": "geology",
+      "category": "Formation_Medium",
+      "LunarMaterialFamily": "bedrock",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "BrokenHighland",
+      "parentTranslationBlender": [
+        -58.0,
+        0.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        15.8,
+        16.0,
+        15.7
+      ],
+      "visualMeshNames": [
+        "VISUAL_Formation_Medium_BrokenHighlandRidge"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 248
+    },
+    {
+      "name": "Formation_Medium_BasaltFaultWall",
+      "kind": "geology",
+      "category": "Formation_Medium",
+      "LunarMaterialFamily": "basalt",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "DarkFracture",
+      "parentTranslationBlender": [
+        -58.0,
+        26.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        14.8,
+        16.5,
+        15.5
+      ],
+      "visualMeshNames": [
+        "VISUAL_Formation_Medium_BasaltFaultWall"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 248
+    },
+    {
+      "name": "Formation_Tall_ShatteredRidgeline",
+      "kind": "geology",
+      "category": "Formation_Tall",
+      "LunarMaterialFamily": "bedrock",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "BrokenHighland",
+      "parentTranslationBlender": [
+        -86.0,
+        0.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        16.0,
+        23.5,
+        17.200001
+      ],
+      "visualMeshNames": [
+        "VISUAL_Formation_Tall_ShatteredRidgeline"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 248
+    },
+    {
+      "name": "Formation_Tall_AnomalyMonolith",
+      "kind": "geology",
+      "category": "Formation_Tall",
+      "LunarMaterialFamily": "basalt",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "RestrainedAnomaly",
+      "parentTranslationBlender": [
+        -86.0,
+        26.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        15.0,
+        22.0,
+        14.0
+      ],
+      "visualMeshNames": [
+        "VISUAL_Formation_Tall_AnomalyMonolith"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 186
+    },
+    {
+      "name": "Loose_Small_EjectaChips",
+      "kind": "geology",
+      "category": "Loose_Small",
+      "LunarMaterialFamily": "bedrock",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "PaleEjecta",
+      "parentTranslationBlender": [
+        -114.0,
+        0.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        6.8,
+        3.5,
+        6.2
+      ],
+      "visualMeshNames": [
+        "VISUAL_Loose_Small_EjectaChips"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 248
+    },
+    {
+      "name": "Loose_Small_BasaltSplinters",
+      "kind": "geology",
+      "category": "Loose_Small",
+      "LunarMaterialFamily": "basalt",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "DarkFracture",
+      "parentTranslationBlender": [
+        -114.0,
+        26.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        6.2,
+        4.0,
+        5.8
+      ],
+      "visualMeshNames": [
+        "VISUAL_Loose_Small_BasaltSplinters"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 248
+    },
+    {
+      "name": "Loose_Medium_RegolithBlock",
+      "kind": "geology",
+      "category": "Loose_Medium",
+      "LunarMaterialFamily": "regolith",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "LandingBasin",
+      "parentTranslationBlender": [
+        -142.0,
+        0.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        5.7,
+        5.2,
+        5.8
+      ],
+      "visualMeshNames": [
+        "VISUAL_Loose_Medium_RegolithBlock"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 186
+    },
+    {
+      "name": "Loose_Medium_EjectaBoulder",
+      "kind": "geology",
+      "category": "Loose_Medium",
+      "LunarMaterialFamily": "bedrock",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "PaleEjecta",
+      "parentTranslationBlender": [
+        -142.0,
+        26.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        6.2,
+        4.8,
+        5.5
+      ],
+      "visualMeshNames": [
+        "VISUAL_Loose_Medium_EjectaBoulder"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 186
+    },
+    {
+      "name": "Loose_Upright_BasaltFaultShard",
+      "kind": "geology",
+      "category": "Loose_Upright",
+      "LunarMaterialFamily": "basalt",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "DarkFracture",
+      "parentTranslationBlender": [
+        -170.0,
+        0.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        6.2,
+        9.2,
+        5.2
+      ],
+      "visualMeshNames": [
+        "VISUAL_Loose_Upright_BasaltFaultShard"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 186
+    },
+    {
+      "name": "Loose_Upright_HighlandBlade",
+      "kind": "geology",
+      "category": "Loose_Upright",
+      "LunarMaterialFamily": "bedrock",
+      "LunarSharedMaterial": true,
+      "GeologyProfile": "BrokenHighland",
+      "parentTranslationBlender": [
+        -170.0,
+        26.0,
+        0.0
+      ],
+      "sourceVisualDimensionsRobloxXYZ": [
+        5.7,
+        9.8,
+        5.0
+      ],
+      "visualMeshNames": [
+        "VISUAL_Loose_Upright_HighlandBlade"
+      ],
+      "colliderMeshName": null,
+      "sourceVisualTriangles": 186
+    },
+    {
+      "name": "Coal_Node_Large",
+      "kind": "ore",
+      "resource": "Coal",
+      "stage": "Large",
+      "parentTranslationBlender": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.97437,
+          2.97437
+        ],
+        [
+          -1.90146,
+          1.90146
+        ],
+        [
+          0.0,
+          6.29437
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        6.328454,
+        6.841708,
+        4.089165
+      ],
+      "visualMeshNames": [
+        "HOST_Coal_Large_Bedrock",
+        "MINERAL_Coal_Large_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Coal_Large",
+      "sourceVisualTriangles": 1080
+    },
+    {
+      "name": "Coal_Node_Medium",
+      "kind": "ore",
+      "resource": "Coal",
+      "stage": "Medium",
+      "parentTranslationBlender": [
+        12.0,
+        0.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.34773,
+          2.34773
+        ],
+        [
+          -1.45058,
+          1.45058
+        ],
+        [
+          0.0,
+          5.15686
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        5.103756,
+        5.860074,
+        3.223516
+      ],
+      "visualMeshNames": [
+        "HOST_Coal_Medium_Bedrock",
+        "MINERAL_Coal_Medium_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Coal_Medium",
+      "sourceVisualTriangles": 1080
+    },
+    {
+      "name": "Coal_Node_Small",
+      "kind": "ore",
+      "resource": "Coal",
+      "stage": "Small",
+      "parentTranslationBlender": [
+        24.0,
+        0.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.36254,
+          2.36254
+        ],
+        [
+          -1.74066,
+          1.74066
+        ],
+        [
+          0.0,
+          2.48686
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        5.692877,
+        2.763181,
+        3.911587
+      ],
+      "visualMeshNames": [
+        "HOST_Coal_Small_Bedrock",
+        "MINERAL_Coal_Small_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Coal_Small",
+      "sourceVisualTriangles": 1080
+    },
+    {
+      "name": "Coal_Fragment",
+      "kind": "ore",
+      "resource": "Coal",
+      "stage": "Fragment",
+      "parentTranslationBlender": [
+        36.0,
+        0.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.73953,
+          0.73953
+        ],
+        [
+          -0.45577,
+          0.45577
+        ],
+        [
+          0.0,
+          0.66725
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        1.719836,
+        0.758233,
+        1.085177
+      ],
+      "visualMeshNames": [
+        "HOST_Coal_Fragment_Bedrock",
+        "MINERAL_Coal_Fragment_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Coal_Fragment",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Coal_Chunk",
+      "kind": "ore",
+      "resource": "Coal",
+      "stage": "Chunk",
+      "parentTranslationBlender": [
+        48.0,
+        0.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.9116,
+          0.9116
+        ],
+        [
+          -0.43815,
+          0.43815
+        ],
+        [
+          0.0,
+          0.40391
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        2.025784,
+        0.469665,
+        1.007233
+      ],
+      "visualMeshNames": [
+        "HOST_Coal_Chunk_Bedrock",
+        "MINERAL_Coal_Chunk_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Coal_Chunk",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Iron_Node_Large",
+      "kind": "ore",
+      "resource": "Iron",
+      "stage": "Large",
+      "parentTranslationBlender": [
+        0.0,
+        11.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.97437,
+          2.97437
+        ],
+        [
+          -1.90146,
+          1.90146
+        ],
+        [
+          0.0,
+          6.29437
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        6.328454,
+        6.841705,
+        4.089165
+      ],
+      "visualMeshNames": [
+        "HOST_Iron_Large_Bedrock",
+        "MINERAL_Iron_Large_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Iron_Large",
+      "sourceVisualTriangles": 1070
+    },
+    {
+      "name": "Iron_Node_Medium",
+      "kind": "ore",
+      "resource": "Iron",
+      "stage": "Medium",
+      "parentTranslationBlender": [
+        12.0,
+        11.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.34773,
+          2.34773
+        ],
+        [
+          -1.45058,
+          1.45058
+        ],
+        [
+          0.0,
+          5.15686
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        5.103756,
+        5.860068,
+        3.223516
+      ],
+      "visualMeshNames": [
+        "HOST_Iron_Medium_Bedrock",
+        "MINERAL_Iron_Medium_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Iron_Medium",
+      "sourceVisualTriangles": 1070
+    },
+    {
+      "name": "Iron_Node_Small",
+      "kind": "ore",
+      "resource": "Iron",
+      "stage": "Small",
+      "parentTranslationBlender": [
+        24.0,
+        11.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.36254,
+          2.36254
+        ],
+        [
+          -1.74066,
+          1.74066
+        ],
+        [
+          0.0,
+          2.48686
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        5.692877,
+        2.763181,
+        3.911587
+      ],
+      "visualMeshNames": [
+        "HOST_Iron_Small_Bedrock",
+        "MINERAL_Iron_Small_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Iron_Small",
+      "sourceVisualTriangles": 1070
+    },
+    {
+      "name": "Iron_Fragment",
+      "kind": "ore",
+      "resource": "Iron",
+      "stage": "Fragment",
+      "parentTranslationBlender": [
+        36.0,
+        11.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.73953,
+          0.73953
+        ],
+        [
+          -0.45577,
+          0.45577
+        ],
+        [
+          0.0,
+          0.66724
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        1.719836,
+        0.758232,
+        1.085177
+      ],
+      "visualMeshNames": [
+        "HOST_Iron_Fragment_Bedrock",
+        "MINERAL_Iron_Fragment_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Iron_Fragment",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Iron_Chunk",
+      "kind": "ore",
+      "resource": "Iron",
+      "stage": "Chunk",
+      "parentTranslationBlender": [
+        48.0,
+        11.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.9116,
+          0.9116
+        ],
+        [
+          -0.43815,
+          0.43815
+        ],
+        [
+          0.0,
+          0.40391
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        2.025784,
+        0.469665,
+        1.007233
+      ],
+      "visualMeshNames": [
+        "HOST_Iron_Chunk_Bedrock",
+        "MINERAL_Iron_Chunk_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Iron_Chunk",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Silver_Node_Large",
+      "kind": "ore",
+      "resource": "Silver",
+      "stage": "Large",
+      "parentTranslationBlender": [
+        0.0,
+        22.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.97437,
+          2.97437
+        ],
+        [
+          -1.90146,
+          1.90146
+        ],
+        [
+          0.0,
+          6.29436
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        6.328454,
+        6.841701,
+        4.089165
+      ],
+      "visualMeshNames": [
+        "HOST_Silver_Large_Bedrock",
+        "MINERAL_Silver_Large_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Silver_Large",
+      "sourceVisualTriangles": 1070
+    },
+    {
+      "name": "Silver_Node_Medium",
+      "kind": "ore",
+      "resource": "Silver",
+      "stage": "Medium",
+      "parentTranslationBlender": [
+        12.0,
+        22.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.34773,
+          2.34773
+        ],
+        [
+          -1.45058,
+          1.45058
+        ],
+        [
+          0.0,
+          5.15686
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        5.103756,
+        5.860067,
+        3.223516
+      ],
+      "visualMeshNames": [
+        "HOST_Silver_Medium_Bedrock",
+        "MINERAL_Silver_Medium_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Silver_Medium",
+      "sourceVisualTriangles": 1070
+    },
+    {
+      "name": "Silver_Node_Small",
+      "kind": "ore",
+      "resource": "Silver",
+      "stage": "Small",
+      "parentTranslationBlender": [
+        24.0,
+        22.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.36254,
+          2.36254
+        ],
+        [
+          -1.74066,
+          1.74066
+        ],
+        [
+          0.0,
+          2.48686
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        5.692877,
+        2.763175,
+        3.911587
+      ],
+      "visualMeshNames": [
+        "HOST_Silver_Small_Bedrock",
+        "MINERAL_Silver_Small_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Silver_Small",
+      "sourceVisualTriangles": 1070
+    },
+    {
+      "name": "Silver_Fragment",
+      "kind": "ore",
+      "resource": "Silver",
+      "stage": "Fragment",
+      "parentTranslationBlender": [
+        36.0,
+        22.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.73953,
+          0.73953
+        ],
+        [
+          -0.45577,
+          0.45577
+        ],
+        [
+          0.0,
+          0.66724
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        1.719836,
+        0.758232,
+        1.085177
+      ],
+      "visualMeshNames": [
+        "HOST_Silver_Fragment_Bedrock",
+        "MINERAL_Silver_Fragment_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Silver_Fragment",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Silver_Chunk",
+      "kind": "ore",
+      "resource": "Silver",
+      "stage": "Chunk",
+      "parentTranslationBlender": [
+        48.0,
+        22.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.9116,
+          0.9116
+        ],
+        [
+          -0.43815,
+          0.43815
+        ],
+        [
+          0.0,
+          0.40391
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        2.025784,
+        0.469665,
+        1.007233
+      ],
+      "visualMeshNames": [
+        "HOST_Silver_Chunk_Bedrock",
+        "MINERAL_Silver_Chunk_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Silver_Chunk",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Bismuth_Node_Large",
+      "kind": "ore",
+      "resource": "Bismuth",
+      "stage": "Large",
+      "parentTranslationBlender": [
+        0.0,
+        33.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.97437,
+          2.97437
+        ],
+        [
+          -1.90146,
+          1.90146
+        ],
+        [
+          0.0,
+          6.29437
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        6.328454,
+        6.841704,
+        4.089165
+      ],
+      "visualMeshNames": [
+        "HOST_Bismuth_Large_Bedrock",
+        "MINERAL_Bismuth_Large_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Bismuth_Large",
+      "sourceVisualTriangles": 1060
+    },
+    {
+      "name": "Bismuth_Node_Medium",
+      "kind": "ore",
+      "resource": "Bismuth",
+      "stage": "Medium",
+      "parentTranslationBlender": [
+        12.0,
+        33.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.34773,
+          2.34773
+        ],
+        [
+          -1.45058,
+          1.45058
+        ],
+        [
+          0.0,
+          5.15686
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        5.103756,
+        5.86007,
+        3.223516
+      ],
+      "visualMeshNames": [
+        "HOST_Bismuth_Medium_Bedrock",
+        "MINERAL_Bismuth_Medium_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Bismuth_Medium",
+      "sourceVisualTriangles": 1060
+    },
+    {
+      "name": "Bismuth_Node_Small",
+      "kind": "ore",
+      "resource": "Bismuth",
+      "stage": "Small",
+      "parentTranslationBlender": [
+        24.0,
+        33.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.36254,
+          2.36254
+        ],
+        [
+          -1.74066,
+          1.74066
+        ],
+        [
+          0.0,
+          2.48686
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        5.692877,
+        2.763178,
+        3.911587
+      ],
+      "visualMeshNames": [
+        "HOST_Bismuth_Small_Bedrock",
+        "MINERAL_Bismuth_Small_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Bismuth_Small",
+      "sourceVisualTriangles": 1060
+    },
+    {
+      "name": "Bismuth_Fragment",
+      "kind": "ore",
+      "resource": "Bismuth",
+      "stage": "Fragment",
+      "parentTranslationBlender": [
+        36.0,
+        33.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.73953,
+          0.73953
+        ],
+        [
+          -0.45577,
+          0.45577
+        ],
+        [
+          0.0,
+          0.66724
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        1.719836,
+        0.758232,
+        1.085177
+      ],
+      "visualMeshNames": [
+        "HOST_Bismuth_Fragment_Bedrock",
+        "MINERAL_Bismuth_Fragment_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Bismuth_Fragment",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Bismuth_Chunk",
+      "kind": "ore",
+      "resource": "Bismuth",
+      "stage": "Chunk",
+      "parentTranslationBlender": [
+        48.0,
+        33.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.9116,
+          0.9116
+        ],
+        [
+          -0.43815,
+          0.43815
+        ],
+        [
+          0.0,
+          0.40391
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        2.025784,
+        0.469665,
+        1.007233
+      ],
+      "visualMeshNames": [
+        "HOST_Bismuth_Chunk_Bedrock",
+        "MINERAL_Bismuth_Chunk_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Bismuth_Chunk",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Gold_Node_Large",
+      "kind": "ore",
+      "resource": "Gold",
+      "stage": "Large",
+      "parentTranslationBlender": [
+        0.0,
+        44.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.97437,
+          2.97437
+        ],
+        [
+          -1.90146,
+          1.90146
+        ],
+        [
+          0.0,
+          6.29437
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        6.328454,
+        6.841704,
+        4.089165
+      ],
+      "visualMeshNames": [
+        "HOST_Gold_Large_Bedrock",
+        "MINERAL_Gold_Large_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Gold_Large",
+      "sourceVisualTriangles": 1050
+    },
+    {
+      "name": "Gold_Node_Medium",
+      "kind": "ore",
+      "resource": "Gold",
+      "stage": "Medium",
+      "parentTranslationBlender": [
+        12.0,
+        44.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.34773,
+          2.34773
+        ],
+        [
+          -1.45058,
+          1.45058
+        ],
+        [
+          0.0,
+          5.15686
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        5.103756,
+        5.86007,
+        3.223516
+      ],
+      "visualMeshNames": [
+        "HOST_Gold_Medium_Bedrock",
+        "MINERAL_Gold_Medium_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Gold_Medium",
+      "sourceVisualTriangles": 1050
+    },
+    {
+      "name": "Gold_Node_Small",
+      "kind": "ore",
+      "resource": "Gold",
+      "stage": "Small",
+      "parentTranslationBlender": [
+        24.0,
+        44.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.36254,
+          2.36254
+        ],
+        [
+          -1.74066,
+          1.74066
+        ],
+        [
+          0.0,
+          2.48686
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        5.692877,
+        2.763178,
+        3.911587
+      ],
+      "visualMeshNames": [
+        "HOST_Gold_Small_Bedrock",
+        "MINERAL_Gold_Small_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Gold_Small",
+      "sourceVisualTriangles": 1050
+    },
+    {
+      "name": "Gold_Fragment",
+      "kind": "ore",
+      "resource": "Gold",
+      "stage": "Fragment",
+      "parentTranslationBlender": [
+        36.0,
+        44.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.73953,
+          0.73953
+        ],
+        [
+          -0.45577,
+          0.45577
+        ],
+        [
+          0.0,
+          0.66724
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        1.719836,
+        0.758232,
+        1.085177
+      ],
+      "visualMeshNames": [
+        "HOST_Gold_Fragment_Bedrock",
+        "MINERAL_Gold_Fragment_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Gold_Fragment",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Gold_Chunk",
+      "kind": "ore",
+      "resource": "Gold",
+      "stage": "Chunk",
+      "parentTranslationBlender": [
+        48.0,
+        44.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.9116,
+          0.9116
+        ],
+        [
+          -0.43815,
+          0.43815
+        ],
+        [
+          0.0,
+          0.40391
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        2.025784,
+        0.469666,
+        1.007233
+      ],
+      "visualMeshNames": [
+        "HOST_Gold_Chunk_Bedrock",
+        "MINERAL_Gold_Chunk_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Gold_Chunk",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Rosalight_Node_Large",
+      "kind": "ore",
+      "resource": "Rosalight",
+      "stage": "Large",
+      "parentTranslationBlender": [
+        0.0,
+        55.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -3.95573,
+          3.95573
+        ],
+        [
+          -3.3341,
+          3.3341
+        ],
+        [
+          0.0,
+          5.47535
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        8.416454,
+        5.951466,
+        7.170098
+      ],
+      "visualMeshNames": [
+        "HOST_Rosalight_Large_Bedrock",
+        "MINERAL_Rosalight_Large_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Rosalight_Large",
+      "sourceVisualTriangles": 980
+    },
+    {
+      "name": "Rosalight_Node_Medium",
+      "kind": "ore",
+      "resource": "Rosalight",
+      "stage": "Medium",
+      "parentTranslationBlender": [
+        12.0,
+        55.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -3.04729,
+          3.04729
+        ],
+        [
+          -2.56013,
+          2.56013
+        ],
+        [
+          0.0,
+          4.14619
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        6.624548,
+        4.711577,
+        5.689179
+      ],
+      "visualMeshNames": [
+        "HOST_Rosalight_Medium_Bedrock",
+        "MINERAL_Rosalight_Medium_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Rosalight_Medium",
+      "sourceVisualTriangles": 980
+    },
+    {
+      "name": "Rosalight_Node_Small",
+      "kind": "ore",
+      "resource": "Rosalight",
+      "stage": "Small",
+      "parentTranslationBlender": [
+        24.0,
+        55.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.20937,
+          2.20937
+        ],
+        [
+          -1.88663,
+          1.88663
+        ],
+        [
+          0.0,
+          3.12452
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        4.909719,
+        3.471688,
+        4.239607
+      ],
+      "visualMeshNames": [
+        "HOST_Rosalight_Small_Bedrock",
+        "MINERAL_Rosalight_Small_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Rosalight_Small",
+      "sourceVisualTriangles": 980
+    },
+    {
+      "name": "Rosalight_Fragment",
+      "kind": "ore",
+      "resource": "Rosalight",
+      "stage": "Fragment",
+      "parentTranslationBlender": [
+        36.0,
+        55.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.2887,
+          0.2887
+        ],
+        [
+          -0.27624,
+          0.27624
+        ],
+        [
+          0.0,
+          1.39371
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        0.671395,
+        1.583764,
+        0.657709
+      ],
+      "visualMeshNames": [
+        "HOST_Rosalight_Fragment_Bedrock",
+        "MINERAL_Rosalight_Fragment_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Rosalight_Fragment",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Rosalight_Chunk",
+      "kind": "ore",
+      "resource": "Rosalight",
+      "stage": "Chunk",
+      "parentTranslationBlender": [
+        48.0,
+        55.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -1.098,
+          1.098
+        ],
+        [
+          -0.88811,
+          0.88811
+        ],
+        [
+          0.0,
+          1.32853
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        2.439994,
+        1.544801,
+        2.041628
+      ],
+      "visualMeshNames": [
+        "HOST_Rosalight_Chunk_Bedrock",
+        "MINERAL_Rosalight_Chunk_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Rosalight_Chunk",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Veridite_Node_Large",
+      "kind": "ore",
+      "resource": "Veridite",
+      "stage": "Large",
+      "parentTranslationBlender": [
+        0.0,
+        66.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -3.95602,
+          3.95602
+        ],
+        [
+          -3.3341,
+          3.3341
+        ],
+        [
+          0.0,
+          5.47535
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        8.417073,
+        5.951466,
+        7.170099
+      ],
+      "visualMeshNames": [
+        "HOST_Veridite_Large_Bedrock",
+        "MINERAL_Veridite_Large_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Veridite_Large",
+      "sourceVisualTriangles": 1060
+    },
+    {
+      "name": "Veridite_Node_Medium",
+      "kind": "ore",
+      "resource": "Veridite",
+      "stage": "Medium",
+      "parentTranslationBlender": [
+        12.0,
+        66.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -3.04729,
+          3.04729
+        ],
+        [
+          -2.56019,
+          2.56019
+        ],
+        [
+          0.0,
+          4.14619
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        6.624548,
+        4.711576,
+        5.689317
+      ],
+      "visualMeshNames": [
+        "HOST_Veridite_Medium_Bedrock",
+        "MINERAL_Veridite_Medium_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Veridite_Medium",
+      "sourceVisualTriangles": 1060
+    },
+    {
+      "name": "Veridite_Node_Small",
+      "kind": "ore",
+      "resource": "Veridite",
+      "stage": "Small",
+      "parentTranslationBlender": [
+        24.0,
+        66.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.20937,
+          2.20937
+        ],
+        [
+          -1.88663,
+          1.88663
+        ],
+        [
+          0.0,
+          3.12452
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        4.909719,
+        3.471688,
+        4.239608
+      ],
+      "visualMeshNames": [
+        "HOST_Veridite_Small_Bedrock",
+        "MINERAL_Veridite_Small_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Veridite_Small",
+      "sourceVisualTriangles": 1060
+    },
+    {
+      "name": "Veridite_Fragment",
+      "kind": "ore",
+      "resource": "Veridite",
+      "stage": "Fragment",
+      "parentTranslationBlender": [
+        36.0,
+        66.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.49776,
+          0.49776
+        ],
+        [
+          -0.43756,
+          0.43756
+        ],
+        [
+          0.0,
+          1.47474
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        1.157572,
+        1.675844,
+        1.041812
+      ],
+      "visualMeshNames": [
+        "HOST_Veridite_Fragment_Bedrock",
+        "MINERAL_Veridite_Fragment_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Veridite_Fragment",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Veridite_Chunk",
+      "kind": "ore",
+      "resource": "Veridite",
+      "stage": "Chunk",
+      "parentTranslationBlender": [
+        48.0,
+        66.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -1.098,
+          1.098
+        ],
+        [
+          -0.88811,
+          0.88811
+        ],
+        [
+          0.0,
+          1.32853
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        2.439994,
+        1.544801,
+        2.041628
+      ],
+      "visualMeshNames": [
+        "HOST_Veridite_Chunk_Bedrock",
+        "MINERAL_Veridite_Chunk_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Veridite_Chunk",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Lunacite_Node_Large",
+      "kind": "ore",
+      "resource": "Lunacite",
+      "stage": "Large",
+      "parentTranslationBlender": [
+        0.0,
+        77.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -3.95583,
+          3.95583
+        ],
+        [
+          -3.3341,
+          3.3341
+        ],
+        [
+          0.0,
+          5.47535
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        8.416661,
+        5.951466,
+        7.170098
+      ],
+      "visualMeshNames": [
+        "HOST_Lunacite_Large_Bedrock",
+        "MINERAL_Lunacite_Large_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Lunacite_Large",
+      "sourceVisualTriangles": 1020
+    },
+    {
+      "name": "Lunacite_Node_Medium",
+      "kind": "ore",
+      "resource": "Lunacite",
+      "stage": "Medium",
+      "parentTranslationBlender": [
+        12.0,
+        77.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -3.04729,
+          3.04729
+        ],
+        [
+          -2.56013,
+          2.56013
+        ],
+        [
+          0.0,
+          4.14619
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        6.624548,
+        4.711577,
+        5.689179
+      ],
+      "visualMeshNames": [
+        "HOST_Lunacite_Medium_Bedrock",
+        "MINERAL_Lunacite_Medium_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Lunacite_Medium",
+      "sourceVisualTriangles": 1020
+    },
+    {
+      "name": "Lunacite_Node_Small",
+      "kind": "ore",
+      "resource": "Lunacite",
+      "stage": "Small",
+      "parentTranslationBlender": [
+        24.0,
+        77.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.20937,
+          2.20937
+        ],
+        [
+          -1.88663,
+          1.88663
+        ],
+        [
+          0.0,
+          3.12452
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        4.909719,
+        3.471688,
+        4.239607
+      ],
+      "visualMeshNames": [
+        "HOST_Lunacite_Small_Bedrock",
+        "MINERAL_Lunacite_Small_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Lunacite_Small",
+      "sourceVisualTriangles": 1020
+    },
+    {
+      "name": "Lunacite_Fragment",
+      "kind": "ore",
+      "resource": "Lunacite",
+      "stage": "Fragment",
+      "parentTranslationBlender": [
+        36.0,
+        77.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.886,
+          0.886
+        ],
+        [
+          -0.4959,
+          0.4959
+        ],
+        [
+          0.0,
+          0.5348
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        2.060472,
+        0.607723,
+        1.18072
+      ],
+      "visualMeshNames": [
+        "HOST_Lunacite_Fragment_Bedrock",
+        "MINERAL_Lunacite_Fragment_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Lunacite_Fragment",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Lunacite_Chunk",
+      "kind": "ore",
+      "resource": "Lunacite",
+      "stage": "Chunk",
+      "parentTranslationBlender": [
+        48.0,
+        77.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -1.098,
+          1.098
+        ],
+        [
+          -0.88811,
+          0.88811
+        ],
+        [
+          0.0,
+          1.32853
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        2.439994,
+        1.544801,
+        2.041628
+      ],
+      "visualMeshNames": [
+        "HOST_Lunacite_Chunk_Bedrock",
+        "MINERAL_Lunacite_Chunk_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Lunacite_Chunk",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Crimsonite_Node_Large",
+      "kind": "ore",
+      "resource": "Crimsonite",
+      "stage": "Large",
+      "parentTranslationBlender": [
+        0.0,
+        88.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -3.95583,
+          3.95583
+        ],
+        [
+          -3.3341,
+          3.3341
+        ],
+        [
+          0.0,
+          5.47535
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        8.416661,
+        5.951465,
+        7.170098
+      ],
+      "visualMeshNames": [
+        "HOST_Crimsonite_Large_Bedrock",
+        "MINERAL_Crimsonite_Large_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Crimsonite_Large",
+      "sourceVisualTriangles": 1080
+    },
+    {
+      "name": "Crimsonite_Node_Medium",
+      "kind": "ore",
+      "resource": "Crimsonite",
+      "stage": "Medium",
+      "parentTranslationBlender": [
+        12.0,
+        88.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -3.04729,
+          3.04729
+        ],
+        [
+          -2.56013,
+          2.56013
+        ],
+        [
+          0.0,
+          4.14619
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        6.624548,
+        4.711577,
+        5.689179
+      ],
+      "visualMeshNames": [
+        "HOST_Crimsonite_Medium_Bedrock",
+        "MINERAL_Crimsonite_Medium_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Crimsonite_Medium",
+      "sourceVisualTriangles": 1080
+    },
+    {
+      "name": "Crimsonite_Node_Small",
+      "kind": "ore",
+      "resource": "Crimsonite",
+      "stage": "Small",
+      "parentTranslationBlender": [
+        24.0,
+        88.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -2.20948,
+          2.20948
+        ],
+        [
+          -1.88663,
+          1.88663
+        ],
+        [
+          0.0,
+          3.12452
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        4.909958,
+        3.471689,
+        4.239608
+      ],
+      "visualMeshNames": [
+        "HOST_Crimsonite_Small_Bedrock",
+        "MINERAL_Crimsonite_Small_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Crimsonite_Small",
+      "sourceVisualTriangles": 1080
+    },
+    {
+      "name": "Crimsonite_Fragment",
+      "kind": "ore",
+      "resource": "Crimsonite",
+      "stage": "Fragment",
+      "parentTranslationBlender": [
+        36.0,
+        88.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -0.5774,
+          0.5774
+        ],
+        [
+          -0.48618,
+          0.48618
+        ],
+        [
+          0.0,
+          1.28027
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        1.34278,
+        1.454853,
+        1.157569
+      ],
+      "visualMeshNames": [
+        "HOST_Crimsonite_Fragment_Bedrock",
+        "MINERAL_Crimsonite_Fragment_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Crimsonite_Fragment",
+      "sourceVisualTriangles": 240
+    },
+    {
+      "name": "Crimsonite_Chunk",
+      "kind": "ore",
+      "resource": "Crimsonite",
+      "stage": "Chunk",
+      "parentTranslationBlender": [
+        48.0,
+        88.0,
+        0.0
+      ],
+      "sourceVisualBoundsBlenderXYZ": [
+        [
+          -1.098,
+          1.098
+        ],
+        [
+          -0.88811,
+          0.88811
+        ],
+        [
+          0.0,
+          1.32845
+        ]
+      ],
+      "sourceColliderSizeRobloxXYZ": [
+        2.439994,
+        1.544713,
+        2.041628
+      ],
+      "visualMeshNames": [
+        "HOST_Crimsonite_Chunk_Bedrock",
+        "MINERAL_Crimsonite_Chunk_ExposedFace"
+      ],
+      "colliderMeshName": "COLLIDER_Crimsonite_Chunk",
+      "sourceVisualTriangles": 240
+    }
+  ],
+  "outputGLBSha256": "487ae0b063f19274db73112a0b2e6f18568ee722e07d1edf9ad3e86370d4983e"
+}

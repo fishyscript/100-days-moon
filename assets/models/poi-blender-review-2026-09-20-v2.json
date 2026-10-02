@@ -1,0 +1,279 @@
+{
+  "stage": "All three Blender models complete; Studio implementation awaits model approval",
+  "created": "2026-09-20T19:30:46.2760397-04:00",
+  "crimson_revision": 2,
+  "crimson_mineable": false,
+  "native_scene_opening": "passed",
+  "files": [
+    {
+      "path": "borealis-drill-03/Borealis_Drill_03_Cave_Optional.fbx",
+      "bytes": 44332,
+      "sha256": "2BC143C3F28087F595BD6B8A3559955B7FEB6CA3A7D23A3272AA2600D3BEB496"
+    },
+    {
+      "path": "borealis-drill-03/Borealis_Drill_03_Cave_Optional.glb",
+      "bytes": 84200,
+      "sha256": "A9F10DB9656C1E89F8854B450B62B4A8F9C3AC6AEE2FD00977992C3FDC90A914"
+    },
+    {
+      "path": "borealis-drill-03/Borealis_Drill_03.blend",
+      "bytes": 4443050,
+      "sha256": "42CF173F57A58756D65765463D7D28B0E9296388CEFBABD47D8D4EAED64A8EED"
+    },
+    {
+      "path": "borealis-drill-03/Borealis_Drill_03.fbx",
+      "bytes": 417148,
+      "sha256": "604D2CB128D6AC132D18B969A92608EC975B0AD35154CDBA88AA46A05E94AB65"
+    },
+    {
+      "path": "borealis-drill-03/Borealis_Drill_03.glb",
+      "bytes": 1702788,
+      "sha256": "D4A2EAA7F38B7A38184C002CE46296535E1855573B3092E93AE2DCAD163BADB0"
+    },
+    {
+      "path": "borealis-drill-03/Borealis_Palette.png",
+      "bytes": 893,
+      "sha256": "2ED7E3CFE108AFAF58D25062363F893B8853C1A4243962AD066CD40DC9F5278F"
+    },
+    {
+      "path": "borealis-drill-03/build_drill.py",
+      "bytes": 31518,
+      "sha256": "04B1739CEEF08512098C5D4AC3F8CDA810B3D135B9443146525876E21AFB1997"
+    },
+    {
+      "path": "borealis-drill-03/mesh-report.json",
+      "bytes": 2871,
+      "sha256": "471CDF36F905BDB639218D27C52EE3A25F12019ACE5A998F939AF86176E808E0"
+    },
+    {
+      "path": "borealis-drill-03/preview-export.png",
+      "bytes": 1769910,
+      "sha256": "08D14D7010B9957B8C99B42FFCFDA3156441649F15FEF3D5DE01AEBF5099797B"
+    },
+    {
+      "path": "borealis-drill-03/preview-hero.png",
+      "bytes": 2831095,
+      "sha256": "B519CD338038E11E50EE306A29A4EF043043FDED020C134EDDF573A91154841A"
+    },
+    {
+      "path": "borealis-drill-03/preview-interior.png",
+      "bytes": 2671574,
+      "sha256": "46BC283B8E5804814A232B2E70B013C029CF8163EBC5711152836B4847198CBE"
+    },
+    {
+      "path": "borealis-drill-03/preview-rear.png",
+      "bytes": 2788649,
+      "sha256": "CDA42B6A9FCB0E1B50ECEFA9BB7A45DF63F7DAA2E5F199486B8F6386285137DF"
+    },
+    {
+      "path": "borealis-drill-03/README.md",
+      "bytes": 6354,
+      "sha256": "7979C84CE4CB8BADF10C6CF77ACD4F224A5DF22A6B01438ADBB040CEA68F9C6A"
+    },
+    {
+      "path": "borealis-drill-03/render_previews.py",
+      "bytes": 928,
+      "sha256": "E809A461D1B9B694F302C30703E9A7845FB24D7A814729FD387689184A589C4F"
+    },
+    {
+      "path": "borealis-drill-03/validation.json",
+      "bytes": 21697,
+      "sha256": "7884E53A47521518DCF43FD96C0D017E2B53F2DDF8D95E552C5A9AD09B03036B"
+    },
+    {
+      "path": "borealis-drill-03/verify_exports.py",
+      "bytes": 9708,
+      "sha256": "5A25C9A1CF1DCA8EC5839D81C958C603390591210981E94075168C779219DCB2"
+    },
+    {
+      "path": "wayfarer-convoy-06/build_rover.py",
+      "bytes": 4838,
+      "sha256": "66F5B70E30E76C6B083478A802B5913C1ACCC75D79037B6CA4F66080A1D437D6"
+    },
+    {
+      "path": "wayfarer-convoy-06/geometry.py",
+      "bytes": 22633,
+      "sha256": "B2C2BB1E0747C0F471ADCECECD7DCBEF7943BCD81CC1BE6FB74B0DC026052922"
+    },
+    {
+      "path": "wayfarer-convoy-06/mesh-report.json",
+      "bytes": 2047,
+      "sha256": "63FC47712CC3BC1415F598F7C1124FCEF3DCB580F42DEA3677F64EC580FF88DD"
+    },
+    {
+      "path": "wayfarer-convoy-06/presentation_export.py",
+      "bytes": 8722,
+      "sha256": "14BE933EC944B3E7E55BA36A459E306BC791AC49DE9E52FEA610B18CC2BF8432"
+    },
+    {
+      "path": "wayfarer-convoy-06/preview-export.png",
+      "bytes": 1004735,
+      "sha256": "AAA084B6EDB89BCA54639A1F7FAD1FA85BDC696C7F85540352505469166F785D"
+    },
+    {
+      "path": "wayfarer-convoy-06/preview-hero.png",
+      "bytes": 1944241,
+      "sha256": "893C2A25A5C024ED4B7CDDE150F9188287BE881BCEAAD26E0392BD5DC4A9FB57"
+    },
+    {
+      "path": "wayfarer-convoy-06/preview-interior.png",
+      "bytes": 2180135,
+      "sha256": "C21D243675A57DF8389F319497167D0BCD072E541B529974CC5166DDDD725028"
+    },
+    {
+      "path": "wayfarer-convoy-06/preview-rear.png",
+      "bytes": 1851192,
+      "sha256": "1EF6B5188FE2127FA7D6836DE0E698037225BE6E4EE5C5D02594A74B8FAF3C27"
+    },
+    {
+      "path": "wayfarer-convoy-06/README.md",
+      "bytes": 5232,
+      "sha256": "1E89B6323668713FA4C07C7444CF7F10659014A485AE60A550BA47C480456400"
+    },
+    {
+      "path": "wayfarer-convoy-06/refresh_interior.py",
+      "bytes": 1184,
+      "sha256": "84A2D7E9C4A4E891F9BE4F3047C54BDC7F39BEDDC4528EFF527EE75EA1FE6E44"
+    },
+    {
+      "path": "wayfarer-convoy-06/validation.json",
+      "bytes": 20090,
+      "sha256": "9A2902D1DB0E50AD60ED5FC8C24BBA8E8C7FCCAD0FD9ADFA5F2EE3BB08AD29FB"
+    },
+    {
+      "path": "wayfarer-convoy-06/verify_exports.py",
+      "bytes": 12497,
+      "sha256": "EE42512A96A81A0C9E73B16DC1823E376756389517CD8564FD2F600B003FFACB"
+    },
+    {
+      "path": "wayfarer-convoy-06/visual-review.md",
+      "bytes": 1715,
+      "sha256": "ECCB1025370DA5A482D9FBAF15FAA4887D07791B5C27F596DE433E9E94461C01"
+    },
+    {
+      "path": "wayfarer-convoy-06/Wayfarer_Convoy_06.blend",
+      "bytes": 5408742,
+      "sha256": "87D79F917DC2CAD593BE3EB5FDB3C7AA5CF6A77DF33A6914BEC28DFFDC89BAD2"
+    },
+    {
+      "path": "wayfarer-convoy-06/Wayfarer_Convoy_06.fbx",
+      "bytes": 532892,
+      "sha256": "2A5925DFB675CF1B86C031B30126437A1B94EAAA9668B3F401B4420ECC8AC581"
+    },
+    {
+      "path": "wayfarer-convoy-06/Wayfarer_Convoy_06.glb",
+      "bytes": 2084252,
+      "sha256": "2D2C5010689472C4E7D675AF0C1F86D5541D431915EE03D4F123D06D813797D8"
+    },
+    {
+      "path": "wayfarer-convoy-06/Wayfarer_Palette.png",
+      "bytes": 893,
+      "sha256": "2ED7E3CFE108AFAF58D25062363F893B8853C1A4243962AD066CD40DC9F5278F"
+    },
+    {
+      "path": "crimson-impact-09-v2/build_crimson.py",
+      "bytes": 13611,
+      "sha256": "D0D4758F7CE8F2B189B1CC5CD8BD72B531FD80D9E8CAFCBC0FF3D405F43A9FA0"
+    },
+    {
+      "path": "crimson-impact-09-v2/Crimson_Impact_09_v2.blend",
+      "bytes": 3832842,
+      "sha256": "26E9EBFCB5A7BFFE717909BAF8FBD1341A43420E39AADF9352C5159A8B5B8043"
+    },
+    {
+      "path": "crimson-impact-09-v2/Crimson_Impact_09_v2.fbx",
+      "bytes": 483212,
+      "sha256": "A89FA2EFF7A4E27E3C3C10C1A5D1B1B71E194A23383BDA41988DD04713A2AD07"
+    },
+    {
+      "path": "crimson-impact-09-v2/Crimson_Impact_09_v2.glb",
+      "bytes": 1316264,
+      "sha256": "AF3A920306E518C7A5D248D2E8C95B214E58747C53FC0551A1CF638CF83A5E63"
+    },
+    {
+      "path": "crimson-impact-09-v2/Crimson_Optional_CavePortal_v2.fbx",
+      "bytes": 42444,
+      "sha256": "353E7482DA6A4105085EFD5F5AE697FED0B1644F4CFF16F69CC9CCF5B6768209"
+    },
+    {
+      "path": "crimson-impact-09-v2/Crimson_Optional_CavePortal_v2.glb",
+      "bytes": 72252,
+      "sha256": "B18D597EFDBE34884024BB96471BDAC376022BDDBDAC57828ADF0FB4488EE3B8"
+    },
+    {
+      "path": "crimson-impact-09-v2/Crimson_Palette.png",
+      "bytes": 1271,
+      "sha256": "9FEC4139B88CE31999247FB2ADB33D54A60C5A988BF3CCADA8D65A3E20E49D7A"
+    },
+    {
+      "path": "crimson-impact-09-v2/mesh-report.json",
+      "bytes": 2261,
+      "sha256": "DD15A2CF813297EE2F074C11C478FC6C67D681F41787ACF000DE11279AA6F816"
+    },
+    {
+      "path": "crimson-impact-09-v2/modeling.py",
+      "bytes": 4798,
+      "sha256": "CA2DF8D469416DC44C0899143F81709A9574CA40CF70CAC9596C78354B85522C"
+    },
+    {
+      "path": "crimson-impact-09-v2/presentation_export.py",
+      "bytes": 8929,
+      "sha256": "E1EA285EFD7ACDB7356EE8B5AFC05000224EF01129233F039C44A2179E9D87B1"
+    },
+    {
+      "path": "crimson-impact-09-v2/preview-cave.png",
+      "bytes": 2451839,
+      "sha256": "6FB270602825B631C61F236F90301390F6FD68257574A1E31E250C267F491AC8"
+    },
+    {
+      "path": "crimson-impact-09-v2/preview-export.png",
+      "bytes": 1300694,
+      "sha256": "6E67C317C22BC28314B5571012806F60CAA220C2D23B8A189CFB4FE9A762B06D"
+    },
+    {
+      "path": "crimson-impact-09-v2/preview-hero.png",
+      "bytes": 2311620,
+      "sha256": "A10536B6006EDBFA2EF8DDDFFEC99ED045230DAB2364B9DAEB1525E78FE13E2B"
+    },
+    {
+      "path": "crimson-impact-09-v2/preview-vein-dim.png",
+      "bytes": 2505778,
+      "sha256": "8474527F3478AA70A743B3B9D643C3838731C89EF4C2108995FCBF1548D1F415"
+    },
+    {
+      "path": "crimson-impact-09-v2/preview-vein.png",
+      "bytes": 2512399,
+      "sha256": "A1137A5B38B42A29FFCE4DA114A40F1AA8870E9D6FE974398EA524A31B404050"
+    },
+    {
+      "path": "crimson-impact-09-v2/README.md",
+      "bytes": 4642,
+      "sha256": "2D49C9E9121A8B7F7D8BFB3D39E6D81BFEDE5F445EC8185B0D3352371F50A9FB"
+    },
+    {
+      "path": "crimson-impact-09-v2/REVISION.md",
+      "bytes": 1545,
+      "sha256": "4FCD6458ED897C78CC0EAAD5673C345594C9FF6698A24E6F130CC0DBFACBBB8E"
+    },
+    {
+      "path": "crimson-impact-09-v2/validation.json",
+      "bytes": 3180,
+      "sha256": "728D5504CA2E1785C9051FC057D11FB0481E2CB89CD8F00171598A24A155192F"
+    },
+    {
+      "path": "crimson-impact-09-v2/verify_exports.py",
+      "bytes": 7283,
+      "sha256": "CADC77B290885A63481EE1F6CBA2133F58F75A09992D2A30D776A8BFC13FF1FC"
+    },
+    {
+      "path": "POI_MODEL_REVIEW.md",
+      "bytes": 4237,
+      "sha256": "AF98136DAE9BBBD3FCA5B0B4C85CFE108F44CF1A922E4C4BEF6D971A5A3B52F1"
+    },
+    {
+      "path": "poi-blender-native-check-2026-09-20-v2.json",
+      "bytes": 929,
+      "sha256": "5F8E552BF545C6553C06DD68440CC1F59BD2C4205B34D3C913F22D2754C4AC22"
+    }
+  ]
+}

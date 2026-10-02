@@ -1,0 +1,58 @@
+{
+  "visit": {
+    "oxygen": 45,
+    "player": "skardev21",
+    "oxygenRefilled": true,
+    "sectorId": "Sector_03",
+    "level": 3,
+    "position": "-105.6656494140625, 31.86811065673828, -302.9143371582031"
+  },
+  "materials": {
+    "1": {
+      "normal": "rbxassetid://139998731552518",
+      "tint": "1, 1, 1",
+      "name": "Chunk3Review_Rock",
+      "tile": 12,
+      "color": "rbxassetid://132418304654804",
+      "metalness": "",
+      "base": "Rock",
+      "roughness": "rbxassetid://125652561419298"
+    },
+    "2": {
+      "normal": "rbxassetid://116920237249572",
+      "tint": "1, 1, 1",
+      "name": "Chunk3Review_Slate",
+      "tile": 12,
+      "color": "rbxassetid://123136051588758",
+      "metalness": "",
+      "base": "Slate",
+      "roughness": "rbxassetid://81226144750892"
+    },
+    "3": {
+      "normal": "rbxassetid://130400355205045",
+      "tint": "1, 1, 1",
+      "name": "Chunk3Review_Basalt",
+      "tile": 12,
+      "color": "rbxassetid://103826253638487",
+      "metalness": "",
+      "base": "Basalt",
+      "roughness": "rbxassetid://71486222010495"
+    }
+  },
+  "seed": 104729,
+  "state": "Ready",
+  "level": 5,
+  "opening": "FirstContact",
+  "digest": "59ad9e67",
+  "visualReview": {
+    "editGallery": "Rough grain visible on V3 broad boulder and matching pad; existing local review light and global Lighting unchanged.",
+    "playTerrain": "Native generated terrain inspected at level 3 under game lighting, quality level 10. Nearby grain visible; distant terrain remains dark as before.",
+    "geometryChanged": false,
+    "visualAcceptance": "User requested rougher maps; final appearance is available for optional feedback, not assumed explicit user acceptance."
+  },
+  "limits": [
+    "Native image validation compares 576 sampled pixels, not full uploaded image hashes.",
+    "Production regional geology and ore lifecycle integration remain chunk 4.",
+    "No published-server or physical-device proof."
+  ]
+}

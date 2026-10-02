@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local POIAllocationRules = require(ReplicatedStorage.Shared.Modules.POIAllocationRules)
 local Types = require(script.Parent.MapGenerationTypes)
 local POIAssetRegistry = require(script.Parent.POIAssetRegistry)
 
@@ -253,6 +254,10 @@ function POIContentValidator.ValidateRegistry(registry: Registry)
 		end
 		for _, asset in registry.assetsByPOIId[poiId] do
 			validateProfileForAsset(profileId, profile, asset)
+			local emptyProfileId = definition.emptyRescueContentProfileId
+			if emptyProfileId ~= nil then
+				validateProfileForAsset(emptyProfileId, POIS.CONTENT_PROFILES[emptyProfileId], asset)
+			end
 		end
 	end
 	validatePreferredOreRegions(registry)
@@ -261,15 +266,34 @@ end
 function POIContentValidator.ValidateManifest(manifest: WorldManifest)
 	local astronautCount = 0
 	local consumableCount = 0
-	local enemyCount = 0
+	local seen: { [string]: boolean } = {}
+	local counts: { [string]: number } = {}
+	local rescueCounts: { [string]: number } = {}
 	for _, poi in manifest.pois do
+		local ordinal = POIAllocationRules.GetOrdinal(poi.poiId, poi.instanceId)
+		if seen[poi.instanceId] then
+			error(`[POIContentValidator] Duplicate POI instance {poi.instanceId}`, 2)
+		end
+		seen[poi.instanceId] = true
 		local profile = POIS.CONTENT_PROFILES[poi.contentProfileId]
 		if profile == nil then
 			error(`[POIContentValidator] Manifest POI {poi.instanceId} has unknown profile {poi.contentProfileId}`, 2)
 		end
+		if poi.contentProfileId ~= POIAllocationRules.GetContentProfileId(manifest.worldSeed, poi.poiId, ordinal) then
+			error(`[POIContentValidator] POI {poi.instanceId} does not match its seeded rescue allocation`, 2)
+		end
 		astronautCount += #profile.astronauts
 		consumableCount += #profile.consumables
-		enemyCount += #profile.enemies
+		counts[poi.poiId] = (counts[poi.poiId] or 0) + 1
+		if #profile.astronauts > 0 then
+			rescueCounts[poi.poiId] = (rescueCounts[poi.poiId] or 0) + 1
+		end
+	end
+	for _, poiId in POIS.ORDER do
+		local definition = POIS.DEFINITIONS[poiId]
+		if (counts[poiId] or 0) ~= definition.minCount or (rescueCounts[poiId] or 0) ~= definition.rescueSiteCount then
+			error(`[POIContentValidator] Manifest has incorrect placement or rescue-site counts for {poiId}`, 2)
+		end
 	end
 	if astronautCount ~= MAP.CONTENT.ASTRONAUT_COUNT then
 		error(
@@ -283,12 +307,9 @@ function POIContentValidator.ValidateManifest(manifest: WorldManifest)
 			2
 		)
 	end
-	if enemyCount > MAP.CONTENT.MAX_LIVING_POI_ENEMIES then
-		error(
-			`[POIContentValidator] Manifest defines {enemyCount} POI enemies; cap is {MAP.CONTENT.MAX_LIVING_POI_ENEMIES}`,
-			2
-		)
-	end
+	-- MAP.CONTENT.MAX_LIVING_POI_ENEMIES is intentionally enforced at runtime.
+	-- It is a simultaneous living-enemy cap, not a manifest socket cap; encounters
+	-- above it remain Pending and refill as earlier POI enemies die.
 end
 
 return table.freeze(POIContentValidator)

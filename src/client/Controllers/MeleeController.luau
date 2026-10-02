@@ -5,6 +5,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -12,9 +13,12 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local MeleeWeaponRules = require(ReplicatedStorage.Shared.Modules.MeleeWeaponRules)
+local MeleeHitRules = require(ReplicatedStorage.Shared.Modules.MeleeHitRules)
 local CameraModeController = require(script.Parent.CameraModeController)
 local EnemyHUDController = require(script.Parent.EnemyHUDController)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
+local InteractionController = require(script.Parent.InteractionController)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 
 type MeleeAim = {
@@ -31,20 +35,16 @@ type MeleeFeedbackData = {
 	killed: boolean,
 }
 
-type DragStateData = {
-	accepted: boolean,
-	item: Instance?,
-	revision: number,
-	reason: number,
+type PendingStrikeFeedback = {
+	track: AnimationTrack?,
+	swingRevision: number,
 }
 
 local CONFIG = GameConfig.MELEE
 local FEEDBACK = CONFIG.FEEDBACK
 local ENEMY_TAG = GameConfig.ENEMIES.TAG_NAME
-local WORLD_ITEM_TAG = "WorldItem"
-local WORLD_ITEM_ROOT_TAG = "WorldItemRoot"
-local WORLD_ITEM_HANDLE_REFERENCE_NAME = "WorldItemHandle"
 local SWING_BUTTON_NAME = "SwingButton"
+local PRIMARY_ACTION_SOURCE = "Melee"
 local SEQUENCE_MODULUS = 65536
 local TARGET_UPDATE_INTERVAL = 1 / CONFIG.TARGET_UPDATE_HZ
 local VECTOR_EPSILON = 1e-4
@@ -58,13 +58,15 @@ raycastParams.IgnoreWater = false
 local currentAim: MeleeAim? = nil
 local cachedAnimator: Animator? = nil
 local cachedTrack: AnimationTrack? = nil
+local activeTrack: AnimationTrack? = nil
+local activePresentationTool: Tool? = nil
 local lastSwingAt = -math.huge
 local swingRevision = 0
 local requestSequence = 0
+local pendingFeedback: { [number]: PendingStrikeFeedback } = {}
 local targetElapsed = 0
 local warnedAnimationFallback = false
 local swingButton: GuiButton? = nil
-local draggingWorldItem = false
 local hitStopRevision = 0
 local hapticEffect: HapticEffect? = nil
 
@@ -120,6 +122,21 @@ local function validateFeedbackConfig()
 	then
 		error("[MeleeController] GameConfig.MELEE.FEEDBACK is invalid", 2)
 	end
+	if
+		not isFiniteNumber(CONFIG.SWING_COOLDOWN_SECONDS)
+		or CONFIG.SWING_COOLDOWN_SECONDS <= 0
+		or not isFiniteNumber(CONFIG.PENDING_RESPONSE_TIMEOUT_SECONDS)
+		or CONFIG.PENDING_RESPONSE_TIMEOUT_SECONDS <= 0
+		or not isFiniteNumber(CONFIG.ANIMATION_PLAYBACK_SPEED)
+		or CONFIG.ANIMATION_PLAYBACK_SPEED <= 0
+		or not isFiniteNumber(CONFIG.ANIMATION_HIT_FALLBACK_SECONDS)
+		or CONFIG.ANIMATION_HIT_FALLBACK_SECONDS <= 0
+		or CONFIG.ANIMATION_HIT_FALLBACK_SECONDS >= CONFIG.SWING_COOLDOWN_SECONDS
+		or type(CONFIG.ANIMATION_MARKER) ~= "string"
+		or CONFIG.ANIMATION_MARKER == ""
+	then
+		error("[MeleeController] GameConfig.MELEE swing configuration is invalid", 2)
+	end
 end
 
 local function findTaggedAncestor(instance: Instance, tagName: string): Instance?
@@ -145,7 +162,10 @@ local function getEquippedTool(): Tool?
 		return nil
 	end
 	for _, child in character:GetChildren() do
-		if child:IsA("Tool") and child:GetAttribute("ItemType") == "SpaceKnife" then
+		if
+			child:IsA("Tool")
+			and MeleeWeaponRules.GetProfile(child:GetAttribute("ItemType") :: string?, CONFIG) ~= nil
+		then
 			return child
 		end
 	end
@@ -175,10 +195,28 @@ local function playToolSound(tool: Tool?, soundName: string)
 	end
 end
 
-local function getAimScreenPosition(): Vector2
-	local visorPosition = HelmetVisorHUDController.GetAimScreenPosition()
+local function playMeleeSwingSound()
+	local audio = GameConfig.AUDIO.COMBAT
+	local folder = SoundService:FindFirstChild(audio.FOLDER_NAME)
+	local sound = if folder then folder:FindFirstChild(audio.MELEE_SWING_SOUND_NAME) else nil
+	if sound and sound:IsA("Sound") then
+		pcall(function()
+			sound.TimePosition = 0
+			sound:Play()
+		end)
+	end
+end
+
+local function getAimViewportPosition(): Vector2
+	local visorPosition = HelmetVisorHUDController.GetAimViewportPosition()
 	if visorPosition then
 		return visorPosition
+	end
+	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+		local camera = Workspace.CurrentCamera
+		if camera then
+			return camera.ViewportSize / 2
+		end
 	end
 	local topLeftInset = GuiService:GetGuiInset()
 	return UserInputService:GetMouseLocation() - topLeftInset
@@ -189,47 +227,15 @@ local function refreshRaycastFilter()
 	raycastParams.FilterDescendantsInstances = if character then { character } else {}
 end
 
-local function raycastFromScreen(screenPosition: Vector2, distance: number): RaycastResult?
+local function raycastFromViewport(viewportPosition: Vector2, distance: number): RaycastResult?
 	local camera = Workspace.CurrentCamera
 	local root = getRootPart()
 	if camera == nil or root == nil then
 		return nil
 	end
-	local ray = camera:ScreenPointToRay(screenPosition.X, screenPosition.Y)
+	local ray = camera:ViewportPointToRay(viewportPosition.X, viewportPosition.Y)
 	local rayLength = (ray.Origin - root.Position).Magnitude + distance
 	return Workspace:Raycast(ray.Origin, ray.Direction * rayLength, raycastParams)
-end
-
-local function resolveWorldItemHandle(instance: Instance): BasePart?
-	if instance:IsA("BasePart") and CollectionService:HasTag(instance, WORLD_ITEM_TAG) then
-		return instance
-	end
-	local root = findTaggedAncestor(instance, WORLD_ITEM_ROOT_TAG)
-	if root then
-		local reference = root:FindFirstChild(WORLD_ITEM_HANDLE_REFERENCE_NAME)
-		local handle = if reference and reference:IsA("ObjectValue") then reference.Value else nil
-		if handle and handle:IsA("BasePart") and CollectionService:HasTag(handle, WORLD_ITEM_TAG) then
-			return handle
-		end
-	end
-	return nil
-end
-
-local function isWorldItemUnderCrosshair(): boolean
-	local camera = Workspace.CurrentCamera
-	local root = getRootPart()
-	if camera == nil or root == nil then
-		return false
-	end
-	local screenPosition = getAimScreenPosition()
-	local ray = camera:ScreenPointToRay(screenPosition.X, screenPosition.Y)
-	local result =
-		Workspace:Raycast(ray.Origin, ray.Direction * GameConfig.WORLD_ITEMS.SELECTION_RAY_DISTANCE, raycastParams)
-	if result == nil then
-		return false
-	end
-	local handle = resolveWorldItemHandle(result.Instance)
-	return handle ~= nil and (handle.Position - root.Position).Magnitude <= GameConfig.WORLD_ITEMS.GRAB_DISTANCE
 end
 
 local function isActionAvailable(): boolean
@@ -238,8 +244,14 @@ local function isActionAvailable(): boolean
 		and localPlayer:GetAttribute("IsAlive") == true
 		and localPlayer:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) ~= true
 		and localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) ~= true
-		and localPlayer:GetAttribute("EquippedItemType") == "SpaceKnife"
-		and not draggingWorldItem
+		and localPlayer:GetAttribute(GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME) ~= true
+		and MeleeWeaponRules.GetProfile(localPlayer:GetAttribute("EquippedItemType") :: string?, CONFIG) ~= nil
+		and not InteractionController.IsDraggingWorldItem()
+end
+
+local function getAimConfig()
+	local itemType = localPlayer:GetAttribute("EquippedItemType")
+	return if type(itemType) == "string" and CONFIG.PICKAXE.ITEM_TYPES[itemType] then CONFIG.PICKAXE else CONFIG
 end
 
 local function aimFromResult(result: RaycastResult?): MeleeAim?
@@ -254,7 +266,6 @@ local function aimFromResult(result: RaycastResult?): MeleeAim?
 		or root == nil
 		or not target:IsDescendantOf(Workspace)
 		or target:GetAttribute("EnemyDead") == true
-		or (result.Position - root.Position).Magnitude > CONFIG.REACH
 	then
 		return nil
 	end
@@ -262,19 +273,60 @@ local function aimFromResult(result: RaycastResult?): MeleeAim?
 	if humanoid == nil or humanoid.Health <= 0 then
 		return nil
 	end
+	local aimConfig = getAimConfig()
+	if
+		MeleeHitRules.GetGeometryRejection(
+			root.Position,
+			root.CFrame.LookVector,
+			result.Position,
+			aimConfig.REACH,
+			aimConfig.HIT_CONE_DEGREES
+		) ~= "None"
+	then
+		return nil
+	end
+	local character = localPlayer.Character
+	local head = if character then character:FindFirstChild("Head") else nil
+	local origin = if head and head:IsA("BasePart") then head.Position else root.Position
+	-- Camera visibility alone can see around cover. Match the server's head-origin
+	-- ray after the cheap geometry check; these extra rays run only for in-reach candidates.
+	local surface = MeleeHitRules.ResolveTargetSurface(
+		Workspace,
+		target,
+		root.Position,
+		origin,
+		result.Position,
+		aimConfig.REACH,
+		CONFIG.SERVER_RAYCAST_PADDING_STUDS,
+		raycastParams
+	)
+	if
+		surface == nil
+		or MeleeHitRules.GetGeometryRejection(
+				root.Position,
+				root.CFrame.LookVector,
+				surface,
+				aimConfig.REACH,
+				aimConfig.HIT_CONE_DEGREES
+			)
+			~= "None"
+	then
+		return nil
+	end
 	return {
 		target = target,
-		position = result.Position,
+		position = surface,
 	}
 end
 
 local function getAimAssistRadius(): number
+	local aimConfig = getAimConfig()
 	return if UserInputService.PreferredInput == Enum.PreferredInput.Touch
-		then CONFIG.AIM_ASSIST_TOUCH_RADIUS_PIXELS
-		else CONFIG.AIM_ASSIST_DESKTOP_RADIUS_PIXELS
+		then aimConfig.AIM_ASSIST_TOUCH_RADIUS_PIXELS
+		else aimConfig.AIM_ASSIST_DESKTOP_RADIUS_PIXELS
 end
 
-local function getAssistedAim(screenPosition: Vector2): MeleeAim?
+local function getAssistedAim(viewportPosition: Vector2): MeleeAim?
 	local camera = Workspace.CurrentCamera
 	local root = getRootPart()
 	if camera == nil or root == nil then
@@ -293,8 +345,8 @@ local function getAssistedAim(screenPosition: Vector2): MeleeAim?
 		end
 		local center = candidate:GetPivot().Position
 		local worldDistance = (center - root.Position).Magnitude
-		local projectedPoint, onScreen = camera:WorldToScreenPoint(center)
-		local screenDistance = (Vector2.new(projectedPoint.X, projectedPoint.Y) - screenPosition).Magnitude
+		local projectedPoint, onScreen = camera:WorldToViewportPoint(center)
+		local screenDistance = (Vector2.new(projectedPoint.X, projectedPoint.Y) - viewportPosition).Magnitude
 		if not onScreen or screenDistance > maximumScreenDistance or worldDistance >= bestWorldDistance then
 			continue
 		end
@@ -324,7 +376,7 @@ local function getReticleTargetRadius(): number
 		else FEEDBACK.RETICLE_TARGET_DESKTOP_RADIUS_PIXELS
 end
 
-local function getReticleCandidate(screenPosition: Vector2): Model?
+local function getReticleCandidate(viewportPosition: Vector2): Model?
 	local camera = Workspace.CurrentCamera
 	local root = getRootPart()
 	if camera == nil or root == nil then
@@ -350,8 +402,8 @@ local function getReticleCandidate(screenPosition: Vector2): Model?
 		if worldDistance > FEEDBACK.RETICLE_TARGET_MAX_DISTANCE_STUDS then
 			continue
 		end
-		local projectedPoint, onScreen = camera:WorldToScreenPoint(center)
-		local screenDistance = (Vector2.new(projectedPoint.X, projectedPoint.Y) - screenPosition).Magnitude
+		local projectedPoint, onScreen = camera:WorldToViewportPoint(center)
+		local screenDistance = (Vector2.new(projectedPoint.X, projectedPoint.Y) - viewportPosition).Magnitude
 		if
 			not onScreen
 			or screenDistance > bestScreenDistance
@@ -367,9 +419,10 @@ local function getReticleCandidate(screenPosition: Vector2): Model?
 end
 
 local function getAimState(): (MeleeAim?, boolean)
-	local screenPosition = getAimScreenPosition()
-	local aim = aimFromResult(raycastFromScreen(screenPosition, CONFIG.REACH)) or getAssistedAim(screenPosition)
-	return aim, aim ~= nil or getReticleCandidate(screenPosition) ~= nil
+	local viewportPosition = getAimViewportPosition()
+	local aim = aimFromResult(raycastFromViewport(viewportPosition, getAimConfig().REACH))
+		or getAssistedAim(viewportPosition)
+	return aim, aim ~= nil or getReticleCandidate(viewportPosition) ~= nil
 end
 
 local function refreshLockedAim(lockedAim: MeleeAim): MeleeAim?
@@ -398,12 +451,15 @@ end
 
 local function refreshCurrentAim()
 	local available = isActionAvailable()
-	if not available then
+	if
+		not available
+		or (localPlayer:GetAttribute("EquippedItemType") ~= "SpaceKnife" and InteractionController.HasMiningTarget())
+	then
 		setCurrentAim(nil, false, false)
 		return
 	end
 	local aim, candidate = getAimState()
-	setCurrentAim(aim, true, candidate)
+	setCurrentAim(aim, localPlayer:GetAttribute("EquippedItemType") == "SpaceKnife" or candidate, candidate)
 end
 
 local function getSwingTrack(): AnimationTrack?
@@ -435,8 +491,51 @@ local function nextRequestSequence(): number
 	return requestSequence
 end
 
+local function trackPendingFeedback(sequence: number, track: AnimationTrack?, revision: number)
+	local entry: PendingStrikeFeedback = {
+		track = track,
+		swingRevision = revision,
+	}
+	pendingFeedback[sequence] = entry
+	task.delay(CONFIG.PENDING_RESPONSE_TIMEOUT_SECONDS, function()
+		if pendingFeedback[sequence] == entry then
+			pendingFeedback[sequence] = nil
+		end
+	end)
+end
+
+local function preparePickaxeStrike(): (() -> ())?
+	local itemType = localPlayer:GetAttribute("EquippedItemType")
+	if not isActionAvailable() or type(itemType) ~= "string" or CONFIG.PICKAXE.ITEM_TYPES[itemType] ~= true then
+		return nil
+	end
+	local aim = getAimState()
+	if aim == nil then
+		return nil
+	end
+	local revision = swingRevision
+	return function()
+		if
+			revision ~= swingRevision
+			or not isActionAvailable()
+			or localPlayer:GetAttribute("EquippedItemType") ~= itemType
+		then
+			return
+		end
+		-- Reacquire at impact if the original enemy moved away during the pickaxe windup.
+		local refreshed = refreshLockedAim(aim) or getAimState()
+		if refreshed == nil then
+			return
+		end
+		local sequence = nextRequestSequence()
+		EnemyHUDController.Focus(refreshed.target)
+		trackPendingFeedback(sequence, nil, revision)
+		Packets.MeleeRequest.send({ sequence = sequence, target = refreshed.target, hitPosition = refreshed.position })
+	end
+end
+
 local function startSwing(allowMiss: boolean): boolean
-	if not isActionAvailable() then
+	if not isActionAvailable() or localPlayer:GetAttribute("EquippedItemType") ~= "SpaceKnife" then
 		return false
 	end
 	local aim, candidate = getAimState()
@@ -453,13 +552,12 @@ local function startSwing(allowMiss: boolean): boolean
 	swingRevision += 1
 	local revision = swingRevision
 	local sequence = nextRequestSequence()
-	local presentationTool = getEquippedTool()
-	local hitSent = false
-	local markerConnection: RBXScriptConnection? = nil
 	if aim then
 		EnemyHUDController.Focus(aim.target)
 	end
-	playToolSound(presentationTool, FEEDBACK.SWING_SOUND_NAME)
+	local presentationTool = getEquippedTool()
+	activePresentationTool = presentationTool
+	playMeleeSwingSound()
 	setToolTrail(presentationTool, true)
 	task.delay(FEEDBACK.TRAIL_DURATION_SECONDS, function()
 		if swingRevision == revision then
@@ -467,6 +565,9 @@ local function startSwing(allowMiss: boolean): boolean
 		end
 	end)
 
+	local hitSent = false
+	local markerConnection: RBXScriptConnection? = nil
+	local swingTrack = getSwingTrack()
 	local function disconnectMarker()
 		if markerConnection then
 			markerConnection:Disconnect()
@@ -486,6 +587,7 @@ local function startSwing(allowMiss: boolean): boolean
 		end
 		if refreshed then
 			EnemyHUDController.Focus(refreshed.target)
+			trackPendingFeedback(sequence, swingTrack, revision)
 			Packets.MeleeRequest.send({
 				sequence = sequence,
 				target = refreshed.target,
@@ -497,11 +599,11 @@ local function startSwing(allowMiss: boolean): boolean
 		end
 	end
 
-	local track = getSwingTrack()
-	if track then
-		markerConnection = track:GetMarkerReachedSignal(CONFIG.ANIMATION_MARKER):Connect(sendHit)
+	activeTrack = swingTrack
+	if swingTrack then
+		markerConnection = swingTrack:GetMarkerReachedSignal(CONFIG.ANIMATION_MARKER):Connect(sendHit)
 		pcall(function()
-			track:Play(CONFIG.ANIMATION_FADE_SECONDS, 1, CONFIG.ANIMATION_PLAYBACK_SPEED)
+			swingTrack:Play(CONFIG.ANIMATION_FADE_SECONDS, 1, CONFIG.ANIMATION_PLAYBACK_SPEED)
 		end)
 	end
 	task.delay(CONFIG.ANIMATION_HIT_FALLBACK_SECONDS, function()
@@ -509,10 +611,17 @@ local function startSwing(allowMiss: boolean): boolean
 			disconnectMarker()
 			return
 		end
+		-- Give the animation event from this frame one scheduler turn before declaring
+		-- the authored marker missing and falling back to configured timing.
+		task.wait()
+		if hitSent or revision ~= swingRevision then
+			disconnectMarker()
+			return
+		end
 		if not warnedAnimationFallback then
 			warnedAnimationFallback = true
 			warn(
-				`[MeleeController] SpaceKnife marker "{CONFIG.ANIMATION_MARKER}" did not fire; using configured hit fallback`
+				`[MeleeController] SpaceKnifeSwing marker "{CONFIG.ANIMATION_MARKER}" did not fire; using configured hit fallback`
 			)
 		end
 		sendHit()
@@ -572,48 +681,46 @@ local function updateButton()
 	end
 	local shouldShow = UserInputService.TouchEnabled and isActionAvailable()
 	local ready = shouldShow and currentAim ~= nil
-	button.Visible = shouldShow
-	button.Active = shouldShow
-	button.BackgroundColor3 = if ready
-		then GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_READY_COLOR
-		else GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_IDLE_COLOR
-	if button:IsA("TextButton") then
-		button.TextColor3 = if ready
-			then GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_TEXT_COLOR
-			else GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_IDLE_TEXT_COLOR
-	end
-	local stroke = button:FindFirstChild("MissionControlStroke")
-	if stroke and stroke:IsA("UIStroke") then
-		stroke.Color = if ready
-			then GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_READY_STROKE_COLOR
-			else GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_IDLE_STROKE_COLOR
-	end
+	button.Visible = false
+	button.Active = false
+	local label = if localPlayer:GetAttribute("EquippedItemType") == "SpaceKnife"
+		then CONFIG.MOBILE_BUTTON_TEXT
+		else CONFIG.PICKAXE.MOBILE_BUTTON_TEXT
+	InteractionController.SetPrimaryToolAction(PRIMARY_ACTION_SOURCE, label, shouldShow, ready)
 end
 
 local function resetState()
 	swingRevision += 1
 	hitStopRevision += 1
-	lastSwingAt = -math.huge
-	setToolTrail(getEquippedTool(), false)
-	if cachedTrack and cachedTrack.IsPlaying then
+	setToolTrail(activePresentationTool or getEquippedTool(), false)
+	activePresentationTool = nil
+	local track = activeTrack
+	activeTrack = nil
+	if track and track.IsPlaying then
 		pcall(function()
-			cachedTrack:AdjustSpeed(CONFIG.ANIMATION_PLAYBACK_SPEED)
+			track:Stop(CONFIG.ANIMATION_FADE_SECONDS)
 		end)
 	end
+	table.clear(pendingFeedback)
 	setCurrentAim(nil, false, false)
 	updateButton()
 end
 
 local function updateAvailability()
+	if not isActionAvailable() then
+		resetState()
+		return
+	end
 	refreshCurrentAim()
 	updateButton()
 end
 
-local function playHitStop()
-	local track = cachedTrack
+local function playHitStop(track: AnimationTrack?, expectedSwingRevision: number)
 	if
 		track == nil
 		or not track.IsPlaying
+		or activeTrack ~= track
+		or swingRevision ~= expectedSwingRevision
 		or FEEDBACK.HIT_STOP_SECONDS <= 0
 		or localPlayer:GetAttribute("ReducedHudMotion") == true
 	then
@@ -623,7 +730,7 @@ local function playHitStop()
 	local revision = hitStopRevision
 	track:AdjustSpeed(0)
 	task.delay(FEEDBACK.HIT_STOP_SECONDS, function()
-		if hitStopRevision == revision and cachedTrack == track and track.IsPlaying then
+		if hitStopRevision == revision and activeTrack == track and track.IsPlaying then
 			track:AdjustSpeed(CONFIG.ANIMATION_PLAYBACK_SPEED)
 		end
 	end)
@@ -642,15 +749,17 @@ local function playHitHaptic(target: Model)
 end
 
 local function onFeedback(data: MeleeFeedbackData)
-	if data.sequence ~= requestSequence then
+	local pending = pendingFeedback[data.sequence]
+	if pending == nil then
 		return
 	end
+	pendingFeedback[data.sequence] = nil
 	if not data.accepted then
 		playToolSound(getEquippedTool(), FEEDBACK.WHIFF_SOUND_NAME)
 		HelmetVisorHUDController.PulseCombatRejected()
 		return
 	end
-	playHitStop()
+	playHitStop(pending.track, pending.swingRevision)
 	HelmetVisorHUDController.PulseCombatConfirmed(data.killed)
 	CameraModeController.AddCombatImpact(
 		if data.killed then FEEDBACK.CAMERA_KILL_IMPACT_STRENGTH else FEEDBACK.CAMERA_IMPACT_STRENGTH
@@ -679,29 +788,44 @@ function MeleeController.Init()
 	hapticEffect = effect
 	swingButton = ensureSwingButton()
 	Packets.MeleeFeedback.listen(onFeedback)
-	Packets.DragState.listen(function(data: DragStateData)
-		draggingWorldItem = data.accepted and data.item ~= nil
-		updateAvailability()
+	InteractionController.SetPickaxeStrikeResolver(preparePickaxeStrike)
+	InteractionController.OnDragStateChanged(updateAvailability)
+	InteractionController.OnPrimaryToolTap(function()
+		if not isActionAvailable() or InteractionController.IsPrimaryWorldItemTargeted() then
+			return
+		end
+		startSwing(true)
 	end)
 
 	UserInputService.InputBegan:Connect(function(input, gameProcessedEvent)
+		local primaryAttack = input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.KeyCode == Enum.KeyCode.ButtonR2
 		if
 			gameProcessedEvent
-			or input.UserInputType ~= Enum.UserInputType.MouseButton1
-			or UserInputService.PreferredInput == Enum.PreferredInput.Touch
+			or not primaryAttack
+			or (input.UserInputType == Enum.UserInputType.MouseButton1 and UserInputService.PreferredInput == Enum.PreferredInput.Touch)
 			or not isActionAvailable()
-			or isWorldItemUnderCrosshair()
+			or InteractionController.IsPrimaryWorldItemTargeted()
 		then
 			return
 		end
 		startSwing(true)
 	end)
 	UserInputService.WindowFocusReleased:Connect(resetState)
-	localPlayer:GetAttributeChangedSignal("EquippedItemType"):Connect(updateAvailability)
+	localPlayer:GetAttributeChangedSignal("EquippedItemType"):Connect(function()
+		resetState()
+		updateAvailability()
+	end)
 	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(updateAvailability)
 	localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(updateAvailability)
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME):Connect(updateAvailability)
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME):Connect(updateAvailability)
+	localPlayer
+		:GetAttributeChangedSignal(GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME)
+		:Connect(function()
+			resetState()
+			updateAvailability()
+		end)
 	Workspace:GetAttributeChangedSignal("RunState"):Connect(updateAvailability)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(updateAvailability)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateAvailability)

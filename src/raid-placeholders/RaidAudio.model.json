@@ -12,12 +12,12 @@
   },
   "Children": [
     {
-      "Name": "WarningTone",
+      "Name": "approachLoop",
       "ClassName": "Sound",
       "Properties": {
         "Looped": true,
-        "PlaybackSpeed": 0.75,
-        "SoundId": "rbxasset://sounds/volume_slider.ogg",
+        "PlaybackSpeed": 1.2,
+        "SoundId": "rbxassetid://9043367738",
         "Volume": 0.3
       }
     },

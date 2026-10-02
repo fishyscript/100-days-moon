@@ -2,7 +2,7 @@
 
 local Players = game:GetService("Players")
 
-local RunState = require(script.Parent.RunState)
+local RunSessionSystem = require(script.Parent.RunSessionSystem)
 
 local PENDING_STAR_DUST_ATTRIBUTE = "PendingStarDust"
 
@@ -23,16 +23,7 @@ function RunCurrencySystem.AwardParty(amount: number): number
 		return 0
 	end
 
-	local awardedPlayers = 0
-	for _, player in Players:GetPlayers() do
-		if RunState.IsParticipant(player) then
-			local current = player:GetAttribute(PENDING_STAR_DUST_ATTRIBUTE)
-			local currentAmount = if type(current) == "number" then current else 0
-			player:SetAttribute(PENDING_STAR_DUST_ATTRIBUTE, currentAmount + amount)
-			awardedPlayers += 1
-		end
-	end
-	return awardedPlayers
+	return RunSessionSystem.AwardPendingStarDust(amount)
 end
 
 function RunCurrencySystem.GetPendingStarDust(player: Player): number

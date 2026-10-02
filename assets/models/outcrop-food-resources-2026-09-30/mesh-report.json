@@ -1,0 +1,229 @@
+{
+  "items": {
+    "Ration_Bar": {
+      "triangles": 1272,
+      "objects": 1,
+      "editable_parts": 35,
+      "bounds": {
+        "min": [
+          -1.100000023841858,
+          -0.3489999771118164,
+          0.0
+        ],
+        "max": [
+          1.100000023841858,
+          0.3489999771118164,
+          0.46400001645088196
+        ]
+      },
+      "source_bounds": {
+        "min": [
+          -1.100000023841858,
+          -0.3489999771118164,
+          0.0
+        ],
+        "max": [
+          1.100000023841858,
+          0.3489999771118164,
+          0.46400001645088196
+        ]
+      },
+      "removed_subpixel_triangles": 0,
+      "glb": "Ration_Bar.glb",
+      "fbx": "Ration_Bar.fbx",
+      "gallery_offset": [
+        -3.7,
+        2.1,
+        0
+      ]
+    },
+    "Dried_Fruit_Pouch": {
+      "triangles": 968,
+      "objects": 1,
+      "editable_parts": 24,
+      "bounds": {
+        "min": [
+          -0.6349999904632568,
+          -0.2753971219062805,
+          0.0
+        ],
+        "max": [
+          0.6349999904632568,
+          0.2753971219062805,
+          1.3834999799728394
+        ]
+      },
+      "source_bounds": {
+        "min": [
+          -0.6349999904632568,
+          -0.2753971219062805,
+          0.0
+        ],
+        "max": [
+          0.6349999904632568,
+          0.2753971219062805,
+          1.3834999799728394
+        ]
+      },
+      "removed_subpixel_triangles": 0,
+      "glb": "Dried_Fruit_Pouch.glb",
+      "fbx": "Dried_Fruit_Pouch.fbx",
+      "gallery_offset": [
+        0.0,
+        2.1,
+        0
+      ]
+    },
+    "Protein_Tin": {
+      "triangles": 2433,
+      "objects": 1,
+      "editable_parts": 47,
+      "bounds": {
+        "min": [
+          -0.593999981880188,
+          -0.593999981880188,
+          0.0
+        ],
+        "max": [
+          0.593999981880188,
+          0.593999981880188,
+          0.675000011920929
+        ]
+      },
+      "source_bounds": {
+        "min": [
+          -0.593999981880188,
+          -0.593999981880188,
+          0.0
+        ],
+        "max": [
+          0.593999981880188,
+          0.593999981880188,
+          0.675000011920929
+        ]
+      },
+      "removed_subpixel_triangles": 0,
+      "glb": "Protein_Tin.glb",
+      "fbx": "Protein_Tin.fbx",
+      "gallery_offset": [
+        3.7,
+        2.1,
+        0
+      ]
+    },
+    "Nutrient_Paste_Tube": {
+      "triangles": 2366,
+      "objects": 1,
+      "editable_parts": 51,
+      "bounds": {
+        "min": [
+          -0.390500009059906,
+          -0.1899999976158142,
+          0.0
+        ],
+        "max": [
+          0.390500009059906,
+          0.1899999976158142,
+          1.5985000133514404
+        ]
+      },
+      "source_bounds": {
+        "min": [
+          -0.390500009059906,
+          -0.1899999976158142,
+          0.0
+        ],
+        "max": [
+          0.390500009059906,
+          0.1899999976158142,
+          1.5985000133514404
+        ]
+      },
+      "removed_subpixel_triangles": 0,
+      "glb": "Nutrient_Paste_Tube.glb",
+      "fbx": "Nutrient_Paste_Tube.fbx",
+      "gallery_offset": [
+        -3.7,
+        -2.1,
+        0
+      ]
+    },
+    "Cracker_Pack": {
+      "triangles": 1100,
+      "objects": 1,
+      "editable_parts": 25,
+      "bounds": {
+        "min": [
+          -0.6582854986190796,
+          -0.33375000953674316,
+          0.0
+        ],
+        "max": [
+          0.6582854986190796,
+          0.33375000953674316,
+          0.8095000386238098
+        ]
+      },
+      "source_bounds": {
+        "min": [
+          -0.6583370566368103,
+          -0.33375000953674316,
+          0.0
+        ],
+        "max": [
+          0.6587474346160889,
+          0.33375000953674316,
+          0.8095000386238098
+        ]
+      },
+      "removed_subpixel_triangles": 0,
+      "glb": "Cracker_Pack.glb",
+      "fbx": "Cracker_Pack.fbx",
+      "gallery_offset": [
+        0.0,
+        -2.1,
+        0
+      ]
+    },
+    "Expedition_Meal_Tray": {
+      "triangles": 3656,
+      "objects": 1,
+      "editable_parts": 118,
+      "bounds": {
+        "min": [
+          -0.8790000081062317,
+          -0.7024999856948853,
+          0.0
+        ],
+        "max": [
+          0.8790000081062317,
+          0.7024999856948853,
+          0.3858760595321655
+        ]
+      },
+      "source_bounds": {
+        "min": [
+          -0.8790000081062317,
+          -0.7024999856948853,
+          0.0
+        ],
+        "max": [
+          0.8790000081062317,
+          0.7024999856948853,
+          0.3858760595321655
+        ]
+      },
+      "removed_subpixel_triangles": 0,
+      "glb": "Expedition_Meal_Tray.glb",
+      "fbx": "Expedition_Meal_Tray.fbx",
+      "gallery_offset": [
+        3.7,
+        -2.1,
+        0
+      ]
+    }
+  },
+  "total_triangles": 11795,
+  "units": "One authored unit is one intended Roblox stud; Z up",
+  "scope": "Offline food asset authoring; no gameplay integration"
+}

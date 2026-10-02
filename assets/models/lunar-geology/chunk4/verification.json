@@ -1,0 +1,164 @@
+{
+  "status": "PASS",
+  "assetsVerified": 12,
+  "totalVisualTriangles": 2666,
+  "tileStuds": 12.0,
+  "reimport": [
+    {
+      "name": "Formation_Low_PaleEjectaLedge",
+      "category": "Formation_Low",
+      "triangles": 248,
+      "uvFacesChecked": 248,
+      "materialFamily": "bedrock",
+      "dimensionsRoblox": [
+        15.2,
+        9.3,
+        15.3
+      ],
+      "colliderReference": null
+    },
+    {
+      "name": "Formation_Low_DarkFractureSlab",
+      "category": "Formation_Low",
+      "triangles": 248,
+      "uvFacesChecked": 248,
+      "materialFamily": "basalt",
+      "dimensionsRoblox": [
+        15.4,
+        7.7,
+        13.8
+      ],
+      "colliderReference": null
+    },
+    {
+      "name": "Formation_Medium_BrokenHighlandRidge",
+      "category": "Formation_Medium",
+      "triangles": 248,
+      "uvFacesChecked": 248,
+      "materialFamily": "bedrock",
+      "dimensionsRoblox": [
+        15.8,
+        16.0,
+        15.7
+      ],
+      "colliderReference": "COLLIDER_Formation_Medium_BrokenHighlandRidge"
+    },
+    {
+      "name": "Formation_Medium_BasaltFaultWall",
+      "category": "Formation_Medium",
+      "triangles": 248,
+      "uvFacesChecked": 248,
+      "materialFamily": "basalt",
+      "dimensionsRoblox": [
+        14.8,
+        16.5,
+        15.5
+      ],
+      "colliderReference": "COLLIDER_Formation_Medium_BasaltFaultWall"
+    },
+    {
+      "name": "Formation_Tall_ShatteredRidgeline",
+      "category": "Formation_Tall",
+      "triangles": 248,
+      "uvFacesChecked": 248,
+      "materialFamily": "bedrock",
+      "dimensionsRoblox": [
+        16.0,
+        23.5,
+        17.2
+      ],
+      "colliderReference": "COLLIDER_Formation_Tall_ShatteredRidgeline"
+    },
+    {
+      "name": "Formation_Tall_AnomalyMonolith",
+      "category": "Formation_Tall",
+      "triangles": 186,
+      "uvFacesChecked": 186,
+      "materialFamily": "basalt",
+      "dimensionsRoblox": [
+        15.0,
+        22.0,
+        14.0
+      ],
+      "colliderReference": "COLLIDER_Formation_Tall_AnomalyMonolith"
+    },
+    {
+      "name": "Loose_Small_EjectaChips",
+      "category": "Loose_Small",
+      "triangles": 248,
+      "uvFacesChecked": 248,
+      "materialFamily": "bedrock",
+      "dimensionsRoblox": [
+        6.8,
+        3.5,
+        6.2
+      ],
+      "colliderReference": null
+    },
+    {
+      "name": "Loose_Small_BasaltSplinters",
+      "category": "Loose_Small",
+      "triangles": 248,
+      "uvFacesChecked": 248,
+      "materialFamily": "basalt",
+      "dimensionsRoblox": [
+        6.2,
+        4.0,
+        5.8
+      ],
+      "colliderReference": null
+    },
+    {
+      "name": "Loose_Medium_RegolithBlock",
+      "category": "Loose_Medium",
+      "triangles": 186,
+      "uvFacesChecked": 186,
+      "materialFamily": "regolith",
+      "dimensionsRoblox": [
+        5.7,
+        5.2,
+        5.8
+      ],
+      "colliderReference": null
+    },
+    {
+      "name": "Loose_Medium_EjectaBoulder",
+      "category": "Loose_Medium",
+      "triangles": 186,
+      "uvFacesChecked": 186,
+      "materialFamily": "bedrock",
+      "dimensionsRoblox": [
+        6.2,
+        4.8,
+        5.5
+      ],
+      "colliderReference": null
+    },
+    {
+      "name": "Loose_Upright_BasaltFaultShard",
+      "category": "Loose_Upright",
+      "triangles": 186,
+      "uvFacesChecked": 186,
+      "materialFamily": "basalt",
+      "dimensionsRoblox": [
+        6.2,
+        9.2,
+        5.2
+      ],
+      "colliderReference": null
+    },
+    {
+      "name": "Loose_Upright_HighlandBlade",
+      "category": "Loose_Upright",
+      "triangles": 186,
+      "uvFacesChecked": 186,
+      "materialFamily": "bedrock",
+      "dimensionsRoblox": [
+        5.7,
+        9.8,
+        5.0
+      ],
+      "colliderReference": null
+    }
+  ]
+}

@@ -14,9 +14,14 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local WorldItemInfoRules = require(ReplicatedStorage.Shared.Modules.WorldItemInfoRules)
+local WorldItemReleaseRules = require(ReplicatedStorage.Shared.Modules.WorldItemReleaseRules)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
 local MiningPresentationController = require(script.Parent.MiningPresentationController)
+local ItemInfoOverlay = require(script.Parent.Parent.UI.ItemInfoOverlay)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
+local LunarControls = require(script.Parent.Parent.UI.LunarControls)
 
 type DragStateData = {
 	accepted: boolean,
@@ -31,10 +36,20 @@ type IntakeAppearance = {
 	transparency: number,
 }
 
-type DesktopDragData = {
+type ScreenDragData = {
 	depth: number,
 	hitOffset: Vector3,
 	rotation: CFrame,
+}
+
+type ReleasePresentation = {
+	item: BasePart,
+	position: Vector3,
+	rotation: CFrame,
+	velocity: Vector3,
+	elapsed: number,
+	grounded: boolean,
+	acknowledgedAt: number?,
 }
 
 type ItemHighlightMode = "Hover" | "Drag"
@@ -57,9 +72,19 @@ type ResourceDefinition = {
 	},
 }
 
+type WorldItemPresentationDefinition = {
+	displayName: string?,
+	color: Color3?,
+}
+
 type TargetIndicatorPresentation = {
 	text: string,
 	color: Color3,
+}
+
+type PrimaryToolAction = {
+	label: string,
+	ready: boolean,
 }
 
 type TargetIndicatorSourceKind = "Ore" | "WorldItem"
@@ -73,14 +98,17 @@ local GAME_HUD_NAME = GameConfig.CRAFTING.GAME_HUD_NAME
 local FUEL_INTAKE_CONFIG = GameConfig.GENERATOR.FUEL_INTAKE
 local FUEL_INTAKE_NAME = FUEL_INTAKE_CONFIG.NAME
 local GRINDER_VISUAL_HITBOX_NAME = GameConfig.CRAFTING.GRINDER.VISUAL_HITBOX_NAME
+local CUTSCENE_LOCAL_ACTIVE_ATTRIBUTE_NAME = GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME
 local CONTEXT_KEY_CODE = GameConfig.WORLD_ITEMS.CONTEXT_KEY_CODE
+local ITEM_INFO_CONFIG = GameConfig.WORLD_ITEMS.INFO
 local SACK_STORE_PROMPT_NAME = "SackStorePrompt"
 local EAT_PROMPT_NAME = GameConfig.CRAFTING.OUTPUT_CONTEXT_PROMPT_NAME
-local MINE_BUTTON_NAME = "MineButton"
+-- Preserve the authored MineButton instance as the single contextual mobile action slot.
+local INTERACT_BUTTON_NAME = "MineButton"
 local VECTOR_EPSILON = 1e-4
 local MINING_SEQUENCE_MODULUS = 65536
 local RECHARGE_SEQUENCE_MODULUS = 65536
-local DESKTOP_HOVER_UPDATE_INTERVAL = 1 / GameConfig.WORLD_ITEMS.DESKTOP_HOVER_UPDATE_HZ
+local HOVER_UPDATE_INTERVAL = 1 / GameConfig.WORLD_ITEMS.DESKTOP_HOVER_UPDATE_HZ
 local MINING_TARGET_UPDATE_INTERVAL = 1 / GameConfig.MINING.TARGET_UPDATE_HZ
 local INTAKE_ACTIVE_COLOR = FUEL_INTAKE_CONFIG.ACTIVE_COLOR
 local INTAKE_ACTIVE_TRANSPARENCY = FUEL_INTAKE_CONFIG.ACTIVE_TRANSPARENCY
@@ -88,6 +116,13 @@ local RESOURCE_PICKUP_FUEL_VALUES: { [string]: number } = {}
 local RESOURCE_TARGET_PRESENTATIONS: { [string]: TargetIndicatorPresentation } = {}
 local RESOURCE_PICKUP_TARGET_PRESENTATIONS: { [string]: TargetIndicatorPresentation } = {}
 local RESOURCE_DEFINITIONS: { [string]: ResourceDefinition } = GameConfig.MINING.RESOURCES :: any
+local RELEASE_MOTION_CONFIG: WorldItemReleaseRules.Config = table.freeze({
+	minSampleSeconds = GameConfig.WORLD_ITEMS.THROW_MIN_SAMPLE_SECONDS,
+	maxSampleSeconds = GameConfig.WORLD_ITEMS.THROW_MAX_SAMPLE_SECONDS,
+	response = GameConfig.WORLD_ITEMS.THROW_VELOCITY_RESPONSE,
+	maxSpeed = GameConfig.WORLD_ITEMS.THROW_MAX_SPEED_STUDS_PER_SECOND,
+	minReleaseSpeed = GameConfig.WORLD_ITEMS.THROW_MIN_SPEED_STUDS_PER_SECOND,
+})
 
 for materialName, definition in RESOURCE_DEFINITIONS do
 	RESOURCE_PICKUP_FUEL_VALUES[definition.pickupItemTypes.Fragment] = definition.fuelValues.Fragment
@@ -117,6 +152,7 @@ local WorldItemAction = Network.WorldItemAction
 local SackAction = Network.SackAction
 local ConsumableAction = Network.ConsumableAction
 local localPlayer = Players.LocalPlayer
+local localPlayerGui: PlayerGui? = nil
 
 local InteractionController = {
 	Priority = 30,
@@ -125,6 +161,13 @@ local InteractionController = {
 local interactionRaycastParams = RaycastParams.new()
 interactionRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
 interactionRaycastParams.IgnoreWater = false
+local releaseRaycastParams = RaycastParams.new()
+releaseRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
+releaseRaycastParams.IgnoreWater = false
+releaseRaycastParams.RespectCanCollide = true
+local intakeOverlapParams = OverlapParams.new()
+intakeOverlapParams.FilterType = Enum.RaycastFilterType.Include
+local intakeOverlapFilter: { Instance } = {}
 
 local activeDraggedItem: BasePart? = nil
 local activeRevision = 0
@@ -132,13 +175,34 @@ local dragUsesTouch = false
 local endingDrag = false
 local pendingDraggedItem: BasePart? = nil
 local pendingDragUsesTouch = false
+local pendingReleaseRequested = false
+local draggedFuelAtIntake = false
 local primaryMouseHeld = false
-local pendingDesktopDragData: DesktopDragData? = nil
-local activeDesktopDragData: DesktopDragData? = nil
-local desktopPresentedPosition: Vector3? = nil
-local desktopRenderConnection: RBXScriptConnection? = nil
+local pendingScreenDragData: ScreenDragData? = nil
+local activeScreenDragData: ScreenDragData? = nil
+local screenPresentedPosition: Vector3? = nil
+local screenRenderConnection: RBXScriptConnection? = nil
+local localDragMotionState: WorldItemReleaseRules.State? = nil
+local ReleasePresentationController: {
+	presentation: ReleasePresentation?,
+	connection: RBXScriptConnection?,
+	Clear: () -> (),
+	Begin: (BasePart, Vector3, CFrame, Vector3) -> (),
+	Acknowledge: () -> (),
+} =
+	{
+		presentation = nil,
+		connection = nil,
+		Clear = function() end,
+		Begin = function() end,
+		Acknowledge = function() end,
+	}
 local hoveredWorldItem: BasePart? = nil
+local hoverSuppressedItem: BasePart? = nil
+local hoverSuppressedUntil = -math.huge
 local hoverElapsed = 0
+local itemInfoOverlay: ItemInfoOverlay.Handle? = nil
+local itemInfoTouchSuppressUntil = -math.huge
 
 local rightMousePending = false
 local rightMouseStartedAt = 0
@@ -146,7 +210,8 @@ local rightMouseMovement = 0
 
 local cachedAnimator: Animator? = nil
 local cachedSwingTrack: AnimationTrack? = nil
-local lastSwingAt = -math.huge
+local nextPickaxeSwingAt = -math.huge
+local preparePickaxeStrike: (() -> (() -> ())?)? = nil
 local swingRevision = 0
 local miningRequestSequence = 0
 local rechargeRequestSequence = 0
@@ -158,15 +223,14 @@ local miningHeld = false
 local miningBuffered = false
 local miningWakeRevision = 0
 local miningWakeScheduled = false
-local activeMineTouch: InputObject? = nil
 local warnedAnimationFallback = false
 
 local dropButton: GuiButton? = nil
 local storeButton: GuiButton? = nil
 local dropLastButton: GuiButton? = nil
 local eatButton: GuiButton? = nil
-local eatButtonDefaultText: string? = nil
 local mineButton: GuiButton? = nil
+local primaryToolActions: { [string]: PrimaryToolAction } = {}
 local sackStorePrompt: TextLabel? = nil
 local sackStorePromptScale: UIScale? = nil
 local sackStorePromptTween: Tween? = nil
@@ -182,7 +246,6 @@ local eatPromptShown = false
 local eatPromptRevision = 0
 local intakeAppearance: IntakeAppearance? = nil
 local grinderVisualHitboxAppearance: IntakeAppearance? = nil
-local getMobileDragPosition: () -> Vector3?
 local updateMobileControls: () -> ()
 
 local dragUpdatePayload = {
@@ -205,11 +268,16 @@ swingAnimation.AnimationId = assert(
 	"[InteractionController] PickaxeSwing must resolve to an animation ID"
 )
 
+local interactionPresentationFolder = Instance.new("Folder")
+interactionPresentationFolder.Name = "LocalInteractionPresentation"
+interactionPresentationFolder.Parent = Workspace
+
 local itemHighlight = Instance.new("Highlight")
 itemHighlight.Enabled = false
 itemHighlight.DepthMode = Enum.HighlightDepthMode.Occluded
-itemHighlight.Parent = Workspace
+itemHighlight.Parent = interactionPresentationFolder
 local dragStateChanged = Instance.new("BindableEvent")
+local primaryToolTap = Instance.new("BindableEvent")
 
 local function isCraftingOutputInteractionActive(): boolean
 	return localPlayer:GetAttribute(GameConfig.CRAFTING.OUTPUT_INTERACTION_ATTRIBUTE_NAME) == true
@@ -217,8 +285,9 @@ end
 
 local function isReservedCraftedOutput(item: BasePart?): boolean
 	return item ~= nil
-		and item:GetAttribute("CraftedOutput") == true
-		and item:GetAttribute("PickupOwnerUserId") == localPlayer.UserId
+		and item:GetAttribute(GameConfig.CRAFTING.OUTPUT_DRAG_AUTHORIZED_ATTRIBUTE_NAME) == true
+		and item:GetAttribute(GameConfig.CRAFTING.OUTPUT_DRAG_AUTHORIZED_USER_ID_ATTRIBUTE_NAME)
+			== localPlayer.UserId
 end
 
 local function findTaggedAncestor(instance: Instance, tagName: string): Instance?
@@ -275,16 +344,22 @@ local function getRootPart(): BasePart?
 	return nil
 end
 
-local function getMouseAimScreenPosition(): Vector2
-	local visorAimPosition = HelmetVisorHUDController.GetAimScreenPosition()
+local function getAimViewportPosition(): Vector2
+	local visorAimPosition = HelmetVisorHUDController.GetAimViewportPosition()
 	if visorAimPosition then
 		return visorAimPosition
+	end
+	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+		local camera = Workspace.CurrentCamera
+		if camera then
+			return camera.ViewportSize / 2
+		end
 	end
 	local topLeftInset = GuiService:GetGuiInset()
 	return UserInputService:GetMouseLocation() - topLeftInset
 end
 
-local function humanizeIdentifier(identifier: string): string
+function InteractionController._humanizeIdentifier(identifier: string): string
 	local displayName = string.gsub(identifier, "_", " ")
 	displayName = string.gsub(displayName, "(%l)(%u)", "%1 %2")
 	displayName = string.gsub(displayName, "(%u)(%u%l)", "%1 %2")
@@ -292,7 +367,7 @@ local function humanizeIdentifier(identifier: string): string
 	return string.upper(displayName)
 end
 
-local function getWorldItemTargetPresentation(item: BasePart): (string?, Color3?)
+function InteractionController._getWorldItemTargetPresentation(item: BasePart): (string?, Color3?)
 	local itemTypeAttribute = item:GetAttribute("ItemType")
 	local itemType = if type(itemTypeAttribute) == "string" then itemTypeAttribute else ""
 	local resourcePresentation = RESOURCE_PICKUP_TARGET_PRESENTATIONS[itemType]
@@ -309,22 +384,58 @@ local function getWorldItemTargetPresentation(item: BasePart): (string?, Color3?
 		local enemyDisplayName = root:GetAttribute("EnemyDisplayName")
 		local displayName = if type(enemyDisplayName) == "string" and enemyDisplayName ~= ""
 			then enemyDisplayName
-			else humanizeIdentifier(itemType)
+			else InteractionController._humanizeIdentifier(itemType)
 		local corpseDisplayName = if displayName ~= "" then `{displayName} CORPSE` else "ALIEN CORPSE"
 		return corpseDisplayName, color
 	end
 
 	if itemType ~= "" then
-		return humanizeIdentifier(itemType), color
+		local definition: WorldItemPresentationDefinition? = (GameConfig.WORLD_ITEMS.DEFINITIONS :: any)[itemType]
+		local displayName = if definition
+				and type(definition.displayName) == "string"
+				and definition.displayName ~= ""
+			then definition.displayName
+			else InteractionController._humanizeIdentifier(itemType)
+		local configuredColor = if definition and typeof(definition.color) == "Color3" then definition.color else color
+		local rechargeDefinition = RangedWeaponCatalog.GetRechargeItem(itemType)
+		if rechargeDefinition then
+			return `{displayName} // +{rechargeDefinition.chargeRestore} RIFLE CHARGE`, configuredColor
+		end
+		return displayName, configuredColor
 	end
 	local loadoutItemType = item:GetAttribute("LoadoutItemType")
 	if type(loadoutItemType) == "string" and loadoutItemType ~= "" then
-		return humanizeIdentifier(loadoutItemType), color
+		return InteractionController._humanizeIdentifier(loadoutItemType), color
 	end
 	if type(storedKind) == "string" and storedKind ~= "" then
-		return humanizeIdentifier(storedKind), color
+		return InteractionController._humanizeIdentifier(storedKind), color
 	end
 	return nil, nil
+end
+
+function InteractionController._getWorldItemDescription(item: BasePart): string
+	local itemTypeAttribute = item:GetAttribute("ItemType")
+	local loadoutItemTypeAttribute = item:GetAttribute("LoadoutItemType")
+	local storedKindAttribute = item:GetAttribute("StoredKind")
+	return WorldItemInfoRules.ResolveDescription({
+		itemType = if type(itemTypeAttribute) == "string" then itemTypeAttribute else nil,
+		loadoutItemType = if type(loadoutItemTypeAttribute) == "string" then loadoutItemTypeAttribute else nil,
+		storedKind = if type(storedKindAttribute) == "string" then storedKindAttribute else nil,
+	})
+end
+
+function InteractionController._updateItemInfoPresentation()
+	local overlay = itemInfoOverlay
+	local item = hoveredWorldItem
+	if overlay == nil then
+		return
+	end
+	if item == nil or not item:IsDescendantOf(Workspace) then
+		overlay.SetTarget(nil, nil)
+		return
+	end
+	local title = InteractionController._getWorldItemTargetPresentation(item)
+	overlay.SetTarget(title, if title ~= nil then InteractionController._getWorldItemDescription(item) else nil)
 end
 
 local function getOreTargetPresentation(target: Instance): (string?, Color3?)
@@ -336,7 +447,7 @@ local function getOreTargetPresentation(target: Instance): (string?, Color3?)
 	if resourcePresentation then
 		return resourcePresentation.text, resourcePresentation.color
 	end
-	return humanizeIdentifier(oreTypeAttribute), GameConfig.MINING.PRESENTATION.TARGET_COLOR
+	return InteractionController._humanizeIdentifier(oreTypeAttribute), GameConfig.MINING.PRESENTATION.TARGET_COLOR
 end
 
 local function updateInteractionTargetIndicator()
@@ -346,7 +457,7 @@ local function updateInteractionTargetIndicator()
 		if interactionIndicatorSource == item and interactionIndicatorSourceKind == "WorldItem" then
 			return
 		end
-		local text, color = getWorldItemTargetPresentation(item)
+		local text, color = InteractionController._getWorldItemTargetPresentation(item)
 		interactionIndicatorSource = if text then item else nil
 		interactionIndicatorSourceKind = if text then "WorldItem" else nil
 		HelmetVisorHUDController.SetInteractionTarget(text, color)
@@ -385,54 +496,97 @@ local function refreshRaycastFilter()
 	interactionRaycastParams.FilterDescendantsInstances = excluded
 end
 
-local function getScreenPosition(input: InputObject): Vector2
+local function getViewportPosition(input: InputObject): Vector2
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		return getMouseAimScreenPosition()
+		return getAimViewportPosition()
 	end
-	return Vector2.new(input.Position.X, input.Position.Y)
+	local topLeftInset = GuiService:GetGuiInset()
+	return Vector2.new(input.Position.X, input.Position.Y) - topLeftInset
 end
 
-local function raycastFromScreen(screenPosition: Vector2, interactionDistance: number): RaycastResult?
+local function raycastFromViewport(viewportPosition: Vector2, interactionDistance: number): RaycastResult?
 	local camera = Workspace.CurrentCamera
 	local root = getRootPart()
 	if not camera or not root then
 		return nil
 	end
 
-	local ray = camera:ScreenPointToRay(screenPosition.X, screenPosition.Y)
+	local ray = camera:ViewportPointToRay(viewportPosition.X, viewportPosition.Y)
 	local rayLength = (ray.Origin - root.Position).Magnitude + interactionDistance
 	return Workspace:Raycast(ray.Origin, ray.Direction * rayLength, interactionRaycastParams)
 end
 
-local function getDirectWorldItem(screenPosition: Vector2): (BasePart?, Vector3?)
+local PickupAimAssist = {
+	targets = {} :: { [BasePart]: boolean },
+}
+
+function PickupAimAssist.IsAvailable(target: BasePart?, root: BasePart): boolean
+	local pickupOwnerUserId = if target then target:GetAttribute("PickupOwnerUserId") else nil
+	return target ~= nil
+		and target:IsDescendantOf(Workspace)
+		and target:GetAttribute("State") == "World"
+		and target:GetAttribute("DragOwnerUserId") == 0
+		and (pickupOwnerUserId == nil or pickupOwnerUserId == 0 or pickupOwnerUserId == localPlayer.UserId)
+		and (not isCraftingOutputInteractionActive() or isReservedCraftedOutput(target))
+		and (target.Position - root.Position).Magnitude <= GameConfig.WORLD_ITEMS.GRAB_DISTANCE
+end
+
+function PickupAimAssist.Get(viewportPosition: Vector2, camera: Camera, root: BasePart): (BasePart?, Vector3?)
+	local bestTarget: BasePart? = nil
+	local bestHitPosition: Vector3? = nil
+	local bestScreenDistance = if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		then GameConfig.WORLD_ITEMS.PICKUP_AIM_ASSIST_TOUCH_RADIUS_PIXELS
+		else GameConfig.WORLD_ITEMS.PICKUP_AIM_ASSIST_DESKTOP_RADIUS_PIXELS
+	for candidate in PickupAimAssist.targets do
+		if PickupAimAssist.IsAvailable(candidate, root) then
+			local projectedPoint, onScreen = camera:WorldToViewportPoint(candidate.Position)
+			local screenDistance = (Vector2.new(projectedPoint.X, projectedPoint.Y) - viewportPosition).Magnitude
+			if onScreen and screenDistance <= bestScreenDistance then
+				local direction = candidate.Position - camera.CFrame.Position
+				if direction.Magnitude > VECTOR_EPSILON then
+					local clearanceAttribute = candidate:GetAttribute("DragClearanceRadius")
+					local clearance = if type(clearanceAttribute) == "number" and clearanceAttribute > 0
+						then clearanceAttribute
+						else math.max(candidate.Size.X, candidate.Size.Y, candidate.Size.Z) / 2
+					local result = Workspace:Raycast(
+						camera.CFrame.Position,
+						direction.Unit * (direction.Magnitude + clearance),
+						interactionRaycastParams
+					)
+					if result and resolveWorldItemHandle(result.Instance) == candidate then
+						bestTarget = candidate
+						bestHitPosition = result.Position
+						bestScreenDistance = screenDistance
+					end
+				end
+			end
+		end
+	end
+	return bestTarget, bestHitPosition
+end
+
+local function getDirectWorldItem(viewportPosition: Vector2): (BasePart?, Vector3?)
 	local camera = Workspace.CurrentCamera
 	local root = getRootPart()
 	if not camera or not root then
 		return nil, nil
 	end
 
-	local ray = camera:ScreenPointToRay(screenPosition.X, screenPosition.Y)
+	local ray = camera:ViewportPointToRay(viewportPosition.X, viewportPosition.Y)
 	local result = Workspace:Raycast(
 		ray.Origin,
 		ray.Direction * GameConfig.WORLD_ITEMS.SELECTION_RAY_DISTANCE,
 		interactionRaycastParams
 	)
-	if not result then
-		return nil, nil
-	end
-	local target = resolveWorldItemHandle(result.Instance)
-	local pickupOwnerUserId = if target then target:GetAttribute("PickupOwnerUserId") else nil
-	if
-		target
-		and target:GetAttribute("State") == "World"
-		and target:GetAttribute("DragOwnerUserId") == 0
-		and (pickupOwnerUserId == nil or pickupOwnerUserId == 0 or pickupOwnerUserId == localPlayer.UserId)
-		and (not isCraftingOutputInteractionActive() or isReservedCraftedOutput(target))
-		and (target.Position - root.Position).Magnitude <= GameConfig.WORLD_ITEMS.GRAB_DISTANCE
-	then
+	local target = if result then resolveWorldItemHandle(result.Instance) else nil
+	if PickupAimAssist.IsAvailable(target, root) then
+		assert(result ~= nil)
 		return target, result.Position
 	end
-	return nil, nil
+	if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+		return nil, nil
+	end
+	return PickupAimAssist.Get(viewportPosition, camera, root)
 end
 
 local function getMiningAimFromResult(result: RaycastResult?): MiningAim?
@@ -476,7 +630,7 @@ local function getMiningTargetGeometry(target: Model): (Vector3?, number?)
 	return collider.Position, radius
 end
 
-local function getAssistedMiningAim(screenPosition: Vector2): MiningAim?
+local function getAssistedMiningAim(viewportPosition: Vector2): MiningAim?
 	local camera = Workspace.CurrentCamera
 	local root = getRootPart()
 	if camera == nil or root == nil then
@@ -497,8 +651,8 @@ local function getAssistedMiningAim(screenPosition: Vector2): MiningAim?
 				and targetRadius ~= nil
 				and (center - root.Position).Magnitude <= GameConfig.MINING.REACH + targetRadius
 			then
-				local projectedPoint, onScreen = camera:WorldToScreenPoint(center)
-				local screenDistance = (Vector2.new(projectedPoint.X, projectedPoint.Y) - screenPosition).Magnitude
+				local projectedPoint, onScreen = camera:WorldToViewportPoint(center)
+				local screenDistance = (Vector2.new(projectedPoint.X, projectedPoint.Y) - viewportPosition).Magnitude
 				if onScreen and screenDistance <= bestScreenDistance then
 					local direction = center - camera.CFrame.Position
 					if direction.Magnitude > VECTOR_EPSILON then
@@ -520,9 +674,9 @@ local function getAssistedMiningAim(screenPosition: Vector2): MiningAim?
 	return bestAim
 end
 
-local function getMiningAim(screenPosition: Vector2): MiningAim?
-	local directAim = getMiningAimFromResult(raycastFromScreen(screenPosition, GameConfig.MINING.REACH))
-	return directAim or getAssistedMiningAim(screenPosition)
+local function getMiningAim(viewportPosition: Vector2): MiningAim?
+	local directAim = getMiningAimFromResult(raycastFromViewport(viewportPosition, GameConfig.MINING.REACH))
+	return directAim or getAssistedMiningAim(viewportPosition)
 end
 
 local function refreshLockedMiningAim(lockedAim: MiningAim): MiningAim?
@@ -588,7 +742,19 @@ local function getEquippedItemType(): string?
 end
 
 local function isSackEquipped(): boolean
-	return getEquippedItemType() == "Sack"
+	local itemType = getEquippedItemType()
+	return itemType ~= nil and UpgradeCatalog.IsStorageItem(itemType)
+end
+
+function InteractionController._getPickaxeSwingCooldownSeconds(): number
+	local stats = UpgradeCatalog.GetPickaxeStats(getEquippedItemType() or "")
+	return if stats then stats.swingCooldownSeconds else GameConfig.MINING.SWING_COOLDOWN_SECONDS
+end
+
+function InteractionController.IsEquippedLoadoutItemDroppable(): boolean
+	local itemType = getEquippedItemType()
+	local definition = if itemType ~= nil then GameConfig.GROUND_TOOLS[itemType] else nil
+	return definition ~= nil and definition.droppable == true
 end
 
 local function isCraftingActive(): boolean
@@ -596,12 +762,17 @@ local function isCraftingActive(): boolean
 		or localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) == true
 end
 
+local function isCinematicActive(): boolean
+	return localPlayer:GetAttribute(CUTSCENE_LOCAL_ACTIVE_ATTRIBUTE_NAME) == true
+end
+
 local function isMiningActionAvailable(): boolean
 	return workspace:GetAttribute("RunState") == "Active"
 		and localPlayer:GetAttribute("RunParticipant") == true
 		and localPlayer:GetAttribute("IsAlive") == true
 		and not isCraftingActive()
-		and getEquippedItemType() == "Pickaxe"
+		and not isCinematicActive()
+		and UpgradeCatalog.IsPickaxe(getEquippedItemType() or "")
 		and activeDraggedItem == nil
 		and pendingDraggedItem == nil
 end
@@ -618,7 +789,7 @@ local function refreshCurrentMiningAim()
 		setCurrentMiningAim(nil)
 		return
 	end
-	setCurrentMiningAim(getMiningAim(getMouseAimScreenPosition()))
+	setCurrentMiningAim(getMiningAim(getAimViewportPosition()))
 end
 
 local function nextMiningRequestSequence(): number
@@ -643,17 +814,23 @@ local function startPickaxeSwing(allowMiss: boolean): boolean
 		return false
 	end
 
-	local aim = getMiningAim(getMouseAimScreenPosition())
+	local aim = getMiningAim(getAimViewportPosition())
 	setCurrentMiningAim(aim)
-	if aim == nil and not allowMiss then
+	local combatHit = if aim == nil and preparePickaxeStrike then preparePickaxeStrike() else nil
+	if aim == nil and combatHit == nil and not allowMiss then
 		return false
 	end
 
 	local now = os.clock()
-	if now - lastSwingAt < GameConfig.MINING.SWING_COOLDOWN_SECONDS then
+	if now < nextPickaxeSwingAt then
 		return false
 	end
-	lastSwingAt = now
+	nextPickaxeSwingAt = now
+		+ (
+			if combatHit
+				then GameConfig.MELEE.PICKAXE.SWING_COOLDOWN_SECONDS
+				else InteractionController._getPickaxeSwingCooldownSeconds()
+		)
 	swingRevision += 1
 	local revision = swingRevision
 	local requestSequence = nextMiningRequestSequence()
@@ -682,6 +859,8 @@ local function startPickaxeSwing(allowMiss: boolean): boolean
 			if refreshedAim then
 				sendMiningHit(requestSequence, refreshedAim)
 			end
+		elseif combatHit then
+			combatHit()
 		end
 	end
 
@@ -719,7 +898,7 @@ local function scheduleMiningWake()
 	miningWakeScheduled = true
 	miningWakeRevision += 1
 	local revision = miningWakeRevision
-	local wakeDelay = math.max(0, lastSwingAt + GameConfig.MINING.SWING_COOLDOWN_SECONDS - os.clock())
+	local wakeDelay = math.max(0, nextPickaxeSwingAt - os.clock())
 	task.delay(wakeDelay, function()
 		if revision ~= miningWakeRevision then
 			return
@@ -739,7 +918,7 @@ requestMiningSwing = function(explicitPress: boolean)
 		return
 	end
 
-	local remaining = lastSwingAt + GameConfig.MINING.SWING_COOLDOWN_SECONDS - os.clock()
+	local remaining = nextPickaxeSwingAt - os.clock()
 	if remaining <= 0 then
 		local started = startPickaxeSwing(explicitPress)
 		if started and miningHeld then
@@ -758,7 +937,6 @@ end
 
 local function stopMiningHold(clearBuffer: boolean)
 	miningHeld = false
-	activeMineTouch = nil
 	if clearBuffer then
 		miningBuffered = false
 	end
@@ -780,12 +958,52 @@ local function isConsumable(item: BasePart?): boolean
 	return type(hungerRestore) == "number" and hungerRestore > 0
 end
 
+function InteractionController._getUpgradeItemType(item: BasePart?): string?
+	if item == nil or item:GetAttribute("PickupToHotbar") ~= true then
+		return nil
+	end
+	local itemType = item:GetAttribute("LoadoutItemType")
+	if type(itemType) ~= "string" or not UpgradeCatalog.IsUpgradeOutput(itemType) then
+		return nil
+	end
+	return itemType
+end
+
+function InteractionController._canUseUpgradeItem(item: BasePart?): boolean
+	local itemType = InteractionController._getUpgradeItemType(item)
+	if itemType == nil or item == nil then
+		return false
+	end
+	local state = item:GetAttribute("State")
+	local pickupOwnerUserId = item:GetAttribute("PickupOwnerUserId")
+	if
+		(state ~= "World" and state ~= "Dragged")
+		or (type(pickupOwnerUserId) == "number" and pickupOwnerUserId ~= 0 and pickupOwnerUserId ~= localPlayer.UserId)
+	then
+		return false
+	end
+	local definition = UpgradeCatalog.Get(itemType)
+	if definition == nil then
+		return false
+	elseif definition.family == "Oxygen" then
+		local currentTier = localPlayer:GetAttribute(UpgradeCatalog.GetOxygenTierAttributeName())
+		return type(currentTier) == "number" and UpgradeCatalog.CanApplyOxygenUpgrade(currentTier, itemType)
+	end
+
+	local slot = definition.hotbarSlot
+	if type(slot) ~= "number" then
+		return false
+	end
+	local currentItemType = localPlayer:GetAttribute(`HotbarSlot{slot}ItemType`)
+	return type(currentItemType) == "string" and UpgradeCatalog.CanApplyLoadoutUpgrade(currentItemType, itemType)
+end
+
 local function isLoadoutPickup(item: BasePart?): boolean
 	if item == nil or item:GetAttribute("PickupToHotbar") ~= true then
 		return false
 	end
 	local itemType = item:GetAttribute("LoadoutItemType")
-	return type(itemType) == "string" and itemType ~= ""
+	return type(itemType) == "string" and itemType ~= "" and not UpgradeCatalog.IsUpgradeOutput(itemType)
 end
 
 local function getRechargeAmount(item: BasePart?): number?
@@ -820,23 +1038,11 @@ local function isStorable(item: BasePart?): boolean
 	return item ~= nil and item:GetAttribute("Storable") == true
 end
 
-local function getLoadoutPickupDisplayName(item: BasePart): string
-	local itemType = item:GetAttribute("LoadoutItemType")
-	if type(itemType) ~= "string" or itemType == "" then
-		return "ITEM"
-	end
-	return humanizeIdentifier(itemType)
-end
-
-local function getButtonText(button: GuiButton): string?
-	if button:IsA("TextButton") then
-		return button.Text
-	end
-	local label = button:FindFirstChildWhichIsA("TextLabel", true)
-	return if label then label.Text else nil
-end
-
 local function setButtonText(button: GuiButton, text: string)
+	if button:GetAttribute("RepoMobileActionButton") == true then
+		LunarControls.Action(button, text)
+		return
+	end
 	if button:IsA("TextButton") then
 		button.Text = text
 		return
@@ -854,6 +1060,23 @@ local function findFuelIntake(): BasePart?
 		return intake
 	end
 	return nil
+end
+
+local function isDraggedFuelInsideIntake(): boolean
+	local item = activeDraggedItem
+	local fuelValue = if item then item:GetAttribute("FuelValue") else nil
+	if item == nil or type(fuelValue) ~= "number" or fuelValue <= 0 then
+		return false
+	end
+	local intake = findFuelIntake()
+	if intake == nil then
+		return false
+	end
+	intakeOverlapFilter[1] = item
+	intakeOverlapParams.FilterDescendantsInstances = intakeOverlapFilter
+	-- This mirrors the server's intake test at the capped drag packet rate and
+	-- only while a fuel item is actively carried; it never runs per render frame.
+	return #Workspace:GetPartBoundsInBox(intake.CFrame, intake.Size, intakeOverlapParams) > 0
 end
 
 local function restoreFuelIntake()
@@ -950,60 +1173,130 @@ local function updateGrinderVisualHitboxPresentation()
 	hitbox.Transparency = if shouldShow then GameConfig.CRAFTING.GRINDER.ACTIVE_TRANSPARENCY else 1
 end
 
+local function getPrimaryInteractPresentation(): (string?, boolean)
+	if pendingDraggedItem ~= nil then
+		return if pendingReleaseRequested then "RELEASING" else "GRABBING", false
+	end
+	if activeDraggedItem ~= nil and dragUsesTouch then
+		if endingDrag then
+			return "RELEASING", false
+		end
+		if draggedFuelAtIntake then
+			return if Workspace:GetAttribute(GameConfig.RUN_OPENING.OXYGEN_RESERVE.FUEL_BLOCKED_ATTRIBUTE_NAME)
+					== true
+				then FUEL_INTAKE_CONFIG.BLOCKED_ACTION_TEXT
+				else "INSERT",
+				true
+		elseif isRechargeItem(activeDraggedItem) then
+			return "RECHARGE", true
+		elseif InteractionController._canUseUpgradeItem(activeDraggedItem) then
+			return "USE", true
+		elseif isLoadoutPickup(activeDraggedItem) then
+			return "PICK UP", true
+		elseif isConsumable(activeDraggedItem) then
+			return "EAT", true
+		end
+		return "DROP", true
+	end
+	if hoveredWorldItem ~= nil then
+		if InteractionController._getUpgradeItemType(hoveredWorldItem) ~= nil then
+			if InteractionController._canUseUpgradeItem(hoveredWorldItem) then
+				return "USE", true
+			end
+			return nil, false
+		end
+		return "PICK UP", true
+	end
+	if isMiningActionAvailable() then
+		local combat = primaryToolActions.Melee
+		if currentMiningAim == nil and combat and combat.ready then
+			return combat.label, true
+		end
+		return "MINE", currentMiningAim ~= nil
+	end
+
+	local fallback: PrimaryToolAction? = nil
+	for _, action in primaryToolActions do
+		if action.ready then
+			return action.label, true
+		end
+		fallback = action
+	end
+	return if fallback ~= nil then fallback.label else nil, false
+end
+
 updateMobileControls = function()
 	local dragging = activeDraggedItem ~= nil
-	local draggingConsumable = isConsumable(activeDraggedItem)
-	local draggingLoadoutPickup = isLoadoutPickup(activeDraggedItem)
-	local draggingRechargeItem = isRechargeItem(activeDraggedItem)
 	local sackEquipped = isSackEquipped()
 	local touchEnabled = UserInputService.TouchEnabled
 	local touchDragging = touchEnabled and dragging and dragUsesTouch
 	local sackCountValue = localPlayer:GetAttribute("SackCount")
 	local sackHasItems = type(sackCountValue) == "number" and sackCountValue > 0
+	local loadoutItemDroppable = InteractionController.IsEquippedLoadoutItemDroppable()
 	if dropButton then
-		dropButton.Visible = touchDragging
+		dropButton.Visible = false
+		dropButton.Active = false
 	end
 	if storeButton then
-		storeButton.Visible = touchDragging and sackEquipped and isStorable(activeDraggedItem)
+		VisualSystem.SetMobileActionVisible(
+			storeButton,
+			touchDragging and sackEquipped and isStorable(activeDraggedItem)
+		)
+		VisualSystem.SetMobileActionState(storeButton, true, true)
 	end
 	if eatButton then
-		eatButton.Visible = touchDragging and (draggingConsumable or draggingLoadoutPickup or draggingRechargeItem)
-		setButtonText(
-			eatButton,
-			if draggingRechargeItem
-				then "RECHARGE"
-				else if draggingLoadoutPickup then "PICK UP" else eatButtonDefaultText or "EAT"
-		)
+		eatButton.Visible = false
+		eatButton.Active = false
 	end
 	if dropLastButton then
-		dropLastButton.Visible = touchEnabled and not dragging and sackEquipped and sackHasItems
+		VisualSystem.SetMobileActionVisible(
+			dropLastButton,
+			touchEnabled and not dragging and ((sackEquipped and sackHasItems) or loadoutItemDroppable)
+		)
+		VisualSystem.SetMobileActionState(dropLastButton, true, true)
+		setButtonText(dropLastButton, if loadoutItemDroppable then "DROP ITEM" else "DROP LAST")
 	end
 	if mineButton then
-		local shouldShow = touchEnabled and isMiningActionAvailable()
-		local ready = shouldShow and currentMiningAim ~= nil
-		mineButton.Visible = shouldShow
-		-- A visible inactive GuiButton does not sink touch input, so keep it active
-		-- and gate the mining action separately while preserving the disabled styling.
-		mineButton.Active = shouldShow
-		mineButton.BackgroundColor3 = if ready
-			then GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_READY_COLOR
-			else GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_IDLE_COLOR
-		if mineButton:IsA("TextButton") then
-			mineButton.TextColor3 = if ready
-				then GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_TEXT_COLOR
-				else GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_IDLE_TEXT_COLOR
-		end
-		local stroke = mineButton:FindFirstChild("MissionControlStroke")
-		if stroke and stroke:IsA("UIStroke") then
-			stroke.Color = if ready
-				then GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_READY_STROKE_COLOR
-				else GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_IDLE_STROKE_COLOR
-		end
+		local label, ready = getPrimaryInteractPresentation()
+		local shouldShow = touchEnabled and label ~= nil
+		VisualSystem.SetMobileActionVisible(mineButton, shouldShow)
+		-- The one contextual dispatcher remains authoritative for pickup, mining,
+		-- melee, and ranged use; readiness changes presentation only.
+		VisualSystem.SetMobileActionState(mineButton, shouldShow, ready)
+		setButtonText(mineButton, label or "INTERACT")
 	end
 end
 
 local function isDesktopPointerAvailable(): boolean
 	return UserInputService.MouseEnabled and UserInputService.KeyboardEnabled
+end
+
+local function isPointerOverInteractiveGui(): boolean
+	if UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then
+		return false
+	end
+	local playerGui = localPlayerGui
+	if playerGui == nil then
+		return false
+	end
+
+	local fullscreenPosition = UserInputService:GetMouseLocation()
+	local fullscreenArea = GuiService:GetInsetArea(Enum.ScreenInsets.None)
+	local coreUiPosition = fullscreenPosition + fullscreenArea.Min
+	-- This query only runs at the capped desktop-hover rate while the cursor is released.
+	for _, guiObject in playerGui:GetGuiObjectsAtPosition(coreUiPosition.X, coreUiPosition.Y) do
+		if guiObject:FindFirstAncestor(ITEM_INFO_CONFIG.SCREEN_GUI_NAME) ~= nil then
+			continue
+		end
+		local current: Instance? = guiObject
+		while current ~= nil and current ~= playerGui do
+			if current:IsA("GuiButton") and current.Visible and current.Active then
+				return true
+			end
+			current = current.Parent
+		end
+	end
+	return false
 end
 
 local function setItemHighlight(item: BasePart?, mode: ItemHighlightMode?)
@@ -1058,7 +1351,7 @@ local function setSackStorePromptVisible(visible: boolean)
 			prompt,
 			TweenInfo.new(GameConfig.HUD.STORE_PROMPT_SHOW_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{
-				BackgroundTransparency = 0.04,
+				BackgroundTransparency = GameConfig.FOUNDATION.HUD.PANEL_TRANSPARENCY,
 				TextTransparency = 0,
 				TextStrokeTransparency = 0.72,
 			}
@@ -1135,7 +1428,7 @@ local function setEatPromptVisible(visible: boolean)
 			prompt,
 			TweenInfo.new(GameConfig.HUD.STORE_PROMPT_SHOW_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{
-				BackgroundTransparency = 0.04,
+				BackgroundTransparency = GameConfig.FOUNDATION.HUD.PANEL_TRANSPARENCY,
 				TextTransparency = 0,
 				TextStrokeTransparency = 0.72,
 			}
@@ -1201,6 +1494,7 @@ local function updateDesktopEatPrompt()
 	local draggingWithMouse = activeDraggedItem ~= nil and not dragUsesTouch and not endingDrag
 	local target = if draggingWithMouse then activeDraggedItem else hoveredWorldItem
 	local loadoutPickup = isLoadoutPickup(target)
+	local usableUpgrade = InteractionController._canUseUpgradeItem(target)
 	local rechargeAmount = getRechargeAmount(target)
 	local craftingOutputInteraction = isCraftingOutputInteractionActive()
 	local shouldShow = isDesktopPointerAvailable()
@@ -1208,39 +1502,48 @@ local function updateDesktopEatPrompt()
 		and localPlayer:GetAttribute("IsAlive") == true
 		and (not isCraftingActive() or (craftingOutputInteraction and isReservedCraftedOutput(target)))
 		and pendingDraggedItem == nil
-		and (loadoutPickup or isConsumable(target) or rechargeAmount ~= nil)
+		and (usableUpgrade or loadoutPickup or isConsumable(target) or rechargeAmount ~= nil)
 	if shouldShow and eatPrompt ~= nil then
-		eatPrompt.Text = if rechargeAmount ~= nil
-			then `PRESS {CONTEXT_KEY_CODE.Name} TO RECHARGE (+{rechargeAmount})`
-			else if loadoutPickup and target ~= nil
-				then `PRESS {CONTEXT_KEY_CODE.Name} TO PICK UP {getLoadoutPickupDisplayName(target)}`
-				else `PRESS {CONTEXT_KEY_CODE.Name} TO EAT THIS ITEM`
+		eatPrompt.Text = if usableUpgrade
+			then `[{CONTEXT_KEY_CODE.Name}]  USE ITEM`
+			else if rechargeAmount ~= nil
+				then `[{CONTEXT_KEY_CODE.Name}]  RECHARGE`
+				else if loadoutPickup and target ~= nil
+					then `[{CONTEXT_KEY_CODE.Name}]  PICK UP`
+					else `[{CONTEXT_KEY_CODE.Name}]  EAT`
 	end
 	setEatPromptVisible(shouldShow)
 end
 
 local function setHoveredWorldItem(item: BasePart?)
 	if hoveredWorldItem == item then
+		InteractionController._updateItemInfoPresentation()
+		updateMobileControls()
 		updateDesktopStorePrompt()
 		updateDesktopEatPrompt()
 		return
 	end
 	hoveredWorldItem = item
+	InteractionController._updateItemInfoPresentation()
 	if not activeDraggedItem and not pendingDraggedItem then
 		setItemHighlight(item, if item then "Hover" else nil)
 	end
 	updateInteractionTargetIndicator()
+	updateMobileControls()
 	updateDesktopStorePrompt()
 	updateDesktopEatPrompt()
 end
 
-local function updateDesktopHover()
-	if
-		not isDesktopPointerAvailable()
-		or workspace:GetAttribute("RunState") ~= "Active"
-		or localPlayer:GetAttribute("IsAlive") ~= true
-		or (isCraftingActive() and not isCraftingOutputInteractionActive())
-	then
+function InteractionController._isWorldItemTargetingAvailable(): boolean
+	return workspace:GetAttribute("RunState") == "Active"
+		and localPlayer:GetAttribute("RunParticipant") == true
+		and localPlayer:GetAttribute("IsAlive") == true
+		and (not isCraftingActive() or isCraftingOutputInteractionActive())
+end
+
+local function updateWorldItemHover()
+	local hoverAvailable = UserInputService.PreferredInput == Enum.PreferredInput.Touch or isDesktopPointerAvailable()
+	if not hoverAvailable or not InteractionController._isWorldItemTargetingAvailable() then
 		setHoveredWorldItem(nil)
 		return
 	end
@@ -1248,40 +1551,69 @@ local function updateDesktopHover()
 		setHoveredWorldItem(nil)
 		return
 	end
+	if isDesktopPointerAvailable() and isPointerOverInteractiveGui() then
+		setHoveredWorldItem(nil)
+		return
+	end
 
-	local item = getDirectWorldItem(getMouseAimScreenPosition())
+	if hoverSuppressedItem ~= nil and os.clock() >= hoverSuppressedUntil then
+		hoverSuppressedItem = nil
+	end
+	local item = getDirectWorldItem(getAimViewportPosition())
+	if item == hoverSuppressedItem then
+		item = nil
+	end
 	setHoveredWorldItem(item)
 end
 
-local function createDesktopDragData(item: BasePart, hitPosition: Vector3): DesktopDragData?
+local function createScreenDragData(item: BasePart, hitPosition: Vector3, centerItem: boolean): ScreenDragData?
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return nil
 	end
 
-	local mousePosition = getMouseAimScreenPosition()
-	local ray = camera:ScreenPointToRay(mousePosition.X, mousePosition.Y)
-	local initialDepth = (hitPosition - ray.Origin):Dot(ray.Direction)
+	local viewportPosition = getAimViewportPosition()
+	local ray = camera:ViewportPointToRay(viewportPosition.X, viewportPosition.Y)
+	local sampledPosition = if centerItem then item.Position else hitPosition
+	local initialDepth = (sampledPosition - ray.Origin):Dot(ray.Direction)
 	return {
 		depth = math.max(
 			GameConfig.WORLD_ITEMS.DESKTOP_MIN_DRAG_DEPTH,
 			initialDepth - GameConfig.WORLD_ITEMS.DESKTOP_DRAG_DEPTH_BIAS
 		),
-		hitOffset = item.CFrame:PointToObjectSpace(hitPosition),
+		hitOffset = if centerItem then Vector3.zero else item.CFrame:PointToObjectSpace(hitPosition),
 		rotation = item.CFrame.Rotation,
 	}
 end
 
-local function getDesktopDragPosition(): Vector3?
-	local data = activeDesktopDragData
+local function clampLocalDragTarget(item: BasePart?, root: BasePart, targetPosition: Vector3): Vector3
+	local centerOffset = targetPosition - root.Position
+	if centerOffset.Magnitude <= VECTOR_EPSILON then
+		return targetPosition
+	end
+
+	local obstruction = Workspace:Raycast(root.Position, centerOffset, interactionRaycastParams)
+	if obstruction == nil then
+		return targetPosition
+	end
+	local clearanceAttribute = if item ~= nil then item:GetAttribute("DragClearanceRadius") else nil
+	local clearance = if type(clearanceAttribute) == "number"
+		then clearanceAttribute
+		else GameConfig.WORLD_ITEMS.ITEM_SIZE / 2
+	local travelDistance = math.max(0, obstruction.Distance - clearance)
+	return root.Position + centerOffset.Unit * travelDistance
+end
+
+local function getScreenDragPosition(): Vector3?
+	local data = activeScreenDragData
 	local root = getRootPart()
 	local camera = Workspace.CurrentCamera
 	if not data or not root or not camera then
 		return nil
 	end
 
-	local mousePosition = getMouseAimScreenPosition()
-	local ray = camera:ScreenPointToRay(mousePosition.X, mousePosition.Y)
+	local viewportPosition = getAimViewportPosition()
+	local ray = camera:ViewportPointToRay(viewportPosition.X, viewportPosition.Y)
 	local grabbedPoint = ray.Origin + ray.Direction * data.depth
 	local grabbedOffset = grabbedPoint - root.Position
 	if grabbedOffset.Magnitude > GameConfig.WORLD_ITEMS.DESKTOP_MAX_DRAG_DISTANCE then
@@ -1289,22 +1621,8 @@ local function getDesktopDragPosition(): Vector3?
 	end
 
 	local targetPosition = grabbedPoint - data.rotation:VectorToWorldSpace(data.hitOffset)
-	local centerOffset = targetPosition - root.Position
-
-	-- Mirror the server obstruction clamp so prediction cannot visually pull through a wall.
-	if centerOffset.Magnitude > VECTOR_EPSILON then
-		local obstruction = Workspace:Raycast(root.Position, centerOffset, interactionRaycastParams)
-		if obstruction then
-			local clearanceAttribute = activeDraggedItem and activeDraggedItem:GetAttribute("DragClearanceRadius")
-			local clearance = if type(clearanceAttribute) == "number"
-				then clearanceAttribute
-				else GameConfig.WORLD_ITEMS.ITEM_SIZE / 2
-			local travelDistance = math.max(0, obstruction.Distance - clearance)
-			targetPosition = root.Position + centerOffset.Unit * travelDistance
-		end
-	end
-
-	return targetPosition
+	-- Mirror the server obstruction clamp so either input mode predicts the same safe release point.
+	return clampLocalDragTarget(activeDraggedItem, root, targetPosition)
 end
 
 local function setPresentedCFrame(item: BasePart, targetCFrame: CFrame)
@@ -1316,55 +1634,160 @@ local function setPresentedCFrame(item: BasePart, targetCFrame: CFrame)
 	item.CFrame = targetCFrame
 end
 
-local function clearDesktopDragPresentation()
-	if desktopRenderConnection then
-		desktopRenderConnection:Disconnect()
-		desktopRenderConnection = nil
+function ReleasePresentationController.Clear()
+	if ReleasePresentationController.connection then
+		ReleasePresentationController.connection:Disconnect()
+		ReleasePresentationController.connection = nil
 	end
-	setItemHighlight(nil, nil)
-	activeDesktopDragData = nil
-	desktopPresentedPosition = nil
+	ReleasePresentationController.presentation = nil
 end
 
-local function beginDesktopDragPresentation(item: BasePart, data: DesktopDragData, initialPosition: Vector3?)
-	if desktopRenderConnection then
-		desktopRenderConnection:Disconnect()
+function ReleasePresentationController.Begin(item: BasePart, position: Vector3, rotation: CFrame, velocity: Vector3)
+	ReleasePresentationController.Clear()
+	if item:GetAttribute("OriginalAnchored") == true or not item:IsDescendantOf(Workspace) then
+		return
 	end
 
-	activeDesktopDragData = data
-	desktopPresentedPosition = initialPosition or item.Position
+	ReleasePresentationController.presentation = {
+		item = item,
+		position = position,
+		rotation = rotation,
+		velocity = WorldItemReleaseRules.ResolveVelocity({
+			position = position,
+			timestamp = os.clock(),
+			velocity = velocity,
+		}, RELEASE_MOTION_CONFIG),
+		elapsed = 0,
+		grounded = false,
+		acknowledgedAt = nil,
+	}
+	local excluded: { Instance } = { getCarryableRoot(item) }
+	local character = localPlayer.Character
+	if character ~= nil then
+		table.insert(excluded, character)
+	end
+	releaseRaycastParams.FilterDescendantsInstances = excluded
+
+	-- This active-only prediction hides release latency; the server still validates the drop and owns all physics.
+	ReleasePresentationController.connection = RunService.RenderStepped:Connect(function(deltaTime: number)
+		local presentation = ReleasePresentationController.presentation
+		if
+			presentation == nil
+			or presentation.item ~= item
+			or not item:IsDescendantOf(Workspace)
+			or presentation.elapsed >= GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_MAX_SECONDS
+		then
+			ReleasePresentationController.Clear()
+			return
+		end
+		local acknowledgedAt = presentation.acknowledgedAt
+		if
+			acknowledgedAt ~= nil
+			and os.clock() - acknowledgedAt >= GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_HANDOFF_SECONDS
+			and not item.Anchored
+		then
+			ReleasePresentationController.Clear()
+			return
+		end
+
+		local step = math.max(0, deltaTime)
+		presentation.elapsed += step
+		if not presentation.grounded then
+			presentation.velocity += Vector3.new(0, -Workspace.Gravity * step, 0)
+			local displacement = presentation.velocity * step
+			local distance = displacement.Magnitude
+			if distance > VECTOR_EPSILON then
+				local clearanceAttribute = item:GetAttribute("DragClearanceRadius")
+				local clearance = if type(clearanceAttribute) == "number"
+					then clearanceAttribute
+					else GameConfig.WORLD_ITEMS.ITEM_SIZE / 2
+				local result = Workspace:Raycast(
+					presentation.position,
+					displacement.Unit * (distance + clearance),
+					releaseRaycastParams
+				)
+				if result then
+					presentation.position = result.Position + result.Normal * clearance
+					presentation.velocity = Vector3.zero
+					presentation.grounded = true
+				else
+					presentation.position += displacement
+				end
+			end
+		end
+
+		setPresentedCFrame(item, CFrame.new(presentation.position) * presentation.rotation)
+	end)
+end
+
+function ReleasePresentationController.Acknowledge()
+	local presentation = ReleasePresentationController.presentation
+	if presentation ~= nil and presentation.acknowledgedAt == nil then
+		presentation.acknowledgedAt = os.clock()
+	end
+end
+
+local function clearScreenDragPresentation()
+	if screenRenderConnection then
+		screenRenderConnection:Disconnect()
+		screenRenderConnection = nil
+	end
+	setItemHighlight(nil, nil)
+	activeScreenDragData = nil
+	screenPresentedPosition = nil
+end
+
+local function beginScreenDragPresentation(item: BasePart, data: ScreenDragData, initialPosition: Vector3?)
+	ReleasePresentationController.Clear()
+	if screenRenderConnection then
+		screenRenderConnection:Disconnect()
+	end
+
+	activeScreenDragData = data
+	local resolvedInitialPosition = initialPosition or item.Position
+	screenPresentedPosition = resolvedInitialPosition
+	localDragMotionState = WorldItemReleaseRules.Begin(resolvedInitialPosition, os.clock())
 	setItemHighlight(item, "Drag")
 
 	-- The server remains authoritative at the configured packet rate; this active-only loop removes visual stepping locally.
-	desktopRenderConnection = RunService.RenderStepped:Connect(function(deltaTime)
-		if activeDraggedItem ~= item or dragUsesTouch or not item:IsDescendantOf(Workspace) then
+	screenRenderConnection = RunService.RenderStepped:Connect(function(deltaTime)
+		if activeDraggedItem ~= item or not item:IsDescendantOf(Workspace) then
 			setItemHighlight(nil, nil)
 			return
 		end
 
-		local presentedPosition = desktopPresentedPosition or item.Position
+		local presentedPosition = screenPresentedPosition or item.Position
 		if not endingDrag then
-			local targetPosition = getDesktopDragPosition()
+			local targetPosition = getScreenDragPosition()
 			if targetPosition then
 				local alpha = 1 - math.exp(-GameConfig.WORLD_ITEMS.DESKTOP_DRAG_RESPONSIVENESS * math.max(deltaTime, 0))
 				presentedPosition = presentedPosition:Lerp(targetPosition, math.clamp(alpha, 0, 1))
-				desktopPresentedPosition = presentedPosition
+				screenPresentedPosition = presentedPosition
 			end
 		end
-
 		setPresentedCFrame(item, CFrame.new(presentedPosition) * data.rotation)
 	end)
 end
 
-local function clearDragState()
-	clearDesktopDragPresentation()
+local function clearDragState(preserveReleasePresentation: boolean?)
+	clearScreenDragPresentation()
+	if preserveReleasePresentation then
+		hoverSuppressedUntil =
+			math.max(hoverSuppressedUntil, os.clock() + GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_HANDOFF_SECONDS)
+		ReleasePresentationController.Acknowledge()
+	else
+		ReleasePresentationController.Clear()
+	end
+	localDragMotionState = nil
 	activeDraggedItem = nil
 	activeRevision = 0
 	dragUsesTouch = false
 	endingDrag = false
 	pendingDraggedItem = nil
 	pendingDragUsesTouch = false
-	pendingDesktopDragData = nil
+	pendingReleaseRequested = false
+	draggedFuelAtIntake = false
+	pendingScreenDragData = nil
 	updateInteractionTargetIndicator()
 	refreshRaycastFilter()
 	updateFuelIntakePresentation()
@@ -1372,47 +1795,47 @@ local function clearDragState()
 	updateMobileControls()
 	updateDesktopStorePrompt()
 	updateDesktopEatPrompt()
-	updateDesktopHover()
+	updateWorldItemHover()
 	dragStateChanged:Fire()
 end
 
-local function requestEndDrag()
+function InteractionController._requestEndDrag()
 	local item = activeDraggedItem
 	if not item or endingDrag then
 		return
 	end
-	local finalPosition = if dragUsesTouch
-		then getMobileDragPosition()
-		else desktopPresentedPosition or getDesktopDragPosition()
+	local finalPosition = screenPresentedPosition or getScreenDragPosition()
+	local releasePosition = finalPosition or item.Position
+	local releaseRotation = if activeScreenDragData ~= nil then activeScreenDragData.rotation else item.CFrame.Rotation
+	local motionState = localDragMotionState
+	if motionState ~= nil then
+		localDragMotionState =
+			WorldItemReleaseRules.Update(motionState, releasePosition, os.clock(), RELEASE_MOTION_CONFIG)
+	end
+	local releaseVelocity = WorldItemReleaseRules.ResolveVelocity(localDragMotionState, RELEASE_MOTION_CONFIG)
 	endingDrag = true
+	hoverSuppressedItem = item
+	hoverSuppressedUntil = os.clock() + GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_HANDOFF_SECONDS
 	Packets.WorldItemRequest.send({
 		action = WorldItemAction.EndDrag,
 		item = nil,
 		revision = activeRevision,
 		position = finalPosition,
 	})
-	if not dragUsesTouch then
-		clearDesktopDragPresentation()
-		if item:GetAttribute("DragWholeModel") ~= true and item:IsDescendantOf(Workspace) then
-			local originalAnchored = item:GetAttribute("OriginalAnchored")
-			local originalCanCollide = item:GetAttribute("OriginalCanCollide")
-			local originalCanTouch = item:GetAttribute("OriginalCanTouch")
-			item.Anchored = if type(originalAnchored) == "boolean" then originalAnchored else false
-			item.CanCollide = if type(originalCanCollide) == "boolean" then originalCanCollide else true
-			item.CanTouch = if type(originalCanTouch) == "boolean" then originalCanTouch else true
-		end
-	end
+	clearScreenDragPresentation()
+	ReleasePresentationController.Begin(item, releasePosition, releaseRotation, releaseVelocity)
+	updateMobileControls()
 	updateDesktopStorePrompt()
 	updateDesktopEatPrompt()
 end
 
-local function requestStoreDraggedItem()
+function InteractionController._requestStoreDraggedItem()
 	if activeDraggedItem and isStorable(activeDraggedItem) and isSackEquipped() then
 		Packets.SackRequest.send(storeRequestPayload)
 	end
 end
 
-local function requestStoreHoveredItem()
+function InteractionController._requestStoreHoveredItem()
 	if
 		not isDesktopPointerAvailable()
 		or workspace:GetAttribute("RunState") ~= "Active"
@@ -1423,7 +1846,7 @@ local function requestStoreHoveredItem()
 	then
 		return
 	end
-	local item = getDirectWorldItem(getMouseAimScreenPosition())
+	local item = getDirectWorldItem(getAimViewportPosition())
 	if not isStorable(item) then
 		setHoveredWorldItem(nil)
 		return
@@ -1436,7 +1859,7 @@ local function requestStoreHoveredItem()
 	setHoveredWorldItem(nil)
 end
 
-local function requestEatItem(item: BasePart?)
+function InteractionController._requestEatItem(item: BasePart?)
 	if item == nil or not isConsumable(item) then
 		return
 	end
@@ -1446,7 +1869,7 @@ local function requestEatItem(item: BasePart?)
 	})
 end
 
-local function requestPickupItem(item: BasePart?, revision: number?)
+function InteractionController._requestPickupItem(item: BasePart?, revision: number?)
 	if item == nil or not isLoadoutPickup(item) then
 		return
 	end
@@ -1462,7 +1885,23 @@ local function requestPickupItem(item: BasePart?, revision: number?)
 	})
 end
 
-local function requestRechargeItem(item: BasePart?, revision: number?)
+function InteractionController._requestUseUpgradeItem(item: BasePart?, revision: number?)
+	if item == nil or not InteractionController._canUseUpgradeItem(item) then
+		return
+	end
+	local revisionAttribute = item:GetAttribute("Revision")
+	local resolvedRevision: number = if revision ~= nil
+		then revision
+		else if type(revisionAttribute) == "number" then revisionAttribute else 0
+	Packets.WorldItemRequest.send({
+		action = WorldItemAction.Use,
+		item = item,
+		revision = resolvedRevision,
+		position = nil,
+	})
+end
+
+function InteractionController._requestRechargeItem(item: BasePart?, revision: number?)
 	if item == nil or not isRechargeItem(item) then
 		return
 	end
@@ -1478,17 +1917,19 @@ local function requestRechargeItem(item: BasePart?, revision: number?)
 	})
 end
 
-local function requestContextItem(item: BasePart?, revision: number?)
-	if isRechargeItem(item) then
-		requestRechargeItem(item, revision)
+function InteractionController._requestContextItem(item: BasePart?, revision: number?)
+	if InteractionController._canUseUpgradeItem(item) then
+		InteractionController._requestUseUpgradeItem(item, revision)
+	elseif isRechargeItem(item) then
+		InteractionController._requestRechargeItem(item, revision)
 	elseif isLoadoutPickup(item) then
-		requestPickupItem(item, revision)
+		InteractionController._requestPickupItem(item, revision)
 	elseif isConsumable(item) then
-		requestEatItem(item)
+		InteractionController._requestEatItem(item)
 	end
 end
 
-local function requestContextHoveredItem()
+function InteractionController._requestContextHoveredItem()
 	if
 		not isDesktopPointerAvailable()
 		or workspace:GetAttribute("RunState") ~= "Active"
@@ -1499,32 +1940,48 @@ local function requestContextHoveredItem()
 	end
 
 	if activeDraggedItem ~= nil and not dragUsesTouch then
-		requestContextItem(activeDraggedItem, activeRevision)
+		InteractionController._requestContextItem(activeDraggedItem, activeRevision)
 		return
 	end
 
-	local item = getDirectWorldItem(getMouseAimScreenPosition())
-	if not isRechargeItem(item) and not isLoadoutPickup(item) and not isConsumable(item) then
+	local item = getDirectWorldItem(getAimViewportPosition())
+	if
+		not InteractionController._canUseUpgradeItem(item)
+		and not isRechargeItem(item)
+		and not isLoadoutPickup(item)
+		and not isConsumable(item)
+	then
 		setHoveredWorldItem(nil)
 		return
 	end
-	requestContextItem(item, nil)
+	InteractionController._requestContextItem(item, nil)
 	setHoveredWorldItem(nil)
 end
 
-local function requestContextDraggedItem()
+function InteractionController._requestContextDraggedItem()
 	if UserInputService.TouchEnabled and dragUsesTouch then
-		requestContextItem(activeDraggedItem, activeRevision)
+		InteractionController._requestContextItem(activeDraggedItem, activeRevision)
 	end
 end
 
-local function requestDropLastItem()
+function InteractionController._requestDropLastItem()
 	if not activeDraggedItem and not pendingDraggedItem and isSackEquipped() then
 		Packets.SackRequest.send(dropLastRequestPayload)
 	end
 end
 
-local function requestBeginDrag(item: BasePart, usesTouch: boolean, hitPosition: Vector3?)
+function InteractionController.RequestHeldItemDrop()
+	if activeDraggedItem or pendingDraggedItem or isCraftingActive() then
+		return
+	end
+	if isSackEquipped() then
+		InteractionController._requestDropLastItem()
+	elseif InteractionController.IsEquippedLoadoutItemDroppable() then
+		Packets.LoadoutDropRequest.send(true)
+	end
+end
+
+function InteractionController._requestBeginDrag(item: BasePart, usesTouch: boolean, hitPosition: Vector3?)
 	if activeDraggedItem or pendingDraggedItem then
 		return
 	end
@@ -1535,13 +1992,12 @@ local function requestBeginDrag(item: BasePart, usesTouch: boolean, hitPosition:
 	local revision = if type(revisionAttribute) == "number" then revisionAttribute else 0
 	pendingDraggedItem = item
 	pendingDragUsesTouch = usesTouch
-	pendingDesktopDragData = if not usesTouch and hitPosition then createDesktopDragData(item, hitPosition) else nil
+	pendingReleaseRequested = false
+	pendingScreenDragData = if hitPosition then createScreenDragData(item, hitPosition, usesTouch) else nil
 	dragStateChanged:Fire()
 	setHoveredWorldItem(nil)
 	updateInteractionTargetIndicator()
-	if not usesTouch then
-		setItemHighlight(item, "Drag")
-	end
+	setItemHighlight(item, "Drag")
 	updateDesktopStorePrompt()
 	updateDesktopEatPrompt()
 	Packets.WorldItemRequest.send({
@@ -1552,7 +2008,60 @@ local function requestBeginDrag(item: BasePart, usesTouch: boolean, hitPosition:
 	})
 end
 
-local function findGuiButton(gameHUD: Instance, names: { string }): GuiButton?
+function InteractionController._activatePrimaryInteract()
+	local craftingActive = isCraftingActive()
+	if
+		not UserInputService.TouchEnabled
+		or UserInputService:GetFocusedTextBox() ~= nil
+		or isCinematicActive()
+		or (craftingActive and not isCraftingOutputInteractionActive())
+	then
+		return
+	end
+
+	if activeDraggedItem ~= nil then
+		if draggedFuelAtIntake then
+			InteractionController._requestEndDrag()
+		elseif
+			isRechargeItem(activeDraggedItem)
+			or InteractionController._canUseUpgradeItem(activeDraggedItem)
+			or isLoadoutPickup(activeDraggedItem)
+			or isConsumable(activeDraggedItem)
+		then
+			InteractionController._requestContextDraggedItem()
+		else
+			InteractionController._requestEndDrag()
+		end
+		return
+	elseif pendingDraggedItem ~= nil then
+		if pendingDragUsesTouch then
+			pendingReleaseRequested = true
+			updateMobileControls()
+		end
+		return
+	end
+
+	local worldItem, hitPosition = getDirectWorldItem(getAimViewportPosition())
+	if worldItem ~= nil then
+		if InteractionController._canUseUpgradeItem(worldItem) then
+			InteractionController._requestUseUpgradeItem(worldItem, nil)
+			setHoveredWorldItem(nil)
+			return
+		end
+		InteractionController._requestBeginDrag(worldItem, true, hitPosition)
+		return
+	elseif craftingActive then
+		return
+	end
+
+	if UpgradeCatalog.IsPickaxe(getEquippedItemType() or "") then
+		requestMiningSwing(true)
+		return
+	end
+	primaryToolTap:Fire()
+end
+
+function InteractionController._findGuiButton(gameHUD: Instance, names: { string }): GuiButton?
 	for _, name in names do
 		local instance = gameHUD:FindFirstChild(name, true)
 		if instance and instance:IsA("GuiButton") then
@@ -1562,138 +2071,84 @@ local function findGuiButton(gameHUD: Instance, names: { string }): GuiButton?
 	return nil
 end
 
-local function ensureMineButton(gameHUD: Instance): GuiButton?
-	local dragControls = gameHUD:FindFirstChild(GameConfig.CRAFTING.OUTPUT_CONTROLS_CONTAINER_NAME)
-	if dragControls == nil or not dragControls:IsA("Frame") then
-		return nil
-	end
-
-	local existing = dragControls:FindFirstChild(MINE_BUTTON_NAME)
+function InteractionController._ensureInteractButton(gameHUD: Instance): GuiButton?
+	local existing = gameHUD:FindFirstChild(INTERACT_BUTTON_NAME, true)
 	local button: GuiButton
-	if existing and existing:IsA("GuiButton") then
+	if existing and existing:IsA("GuiButton") and existing:GetAttribute("RepoMobileActionButton") == true then
 		button = existing
 	else
 		if existing then
 			existing:Destroy()
 		end
-		local template = dragControls:FindFirstChild("DropLastButton")
-		if template and template:IsA("GuiButton") then
-			button = template:Clone()
-			button:SetAttribute("MissionControlPressBound", nil)
-		else
-			local textButton = Instance.new("TextButton")
-			textButton.BackgroundTransparency = 0.06
-			textButton.BorderSizePixel = 0
-			textButton.Font = Enum.Font.GothamMedium
-			textButton.TextSize = 14
-			button = textButton
-		end
-		button.Name = MINE_BUTTON_NAME
-		button.AutoButtonColor = false
-		button.Visible = false
-		button.Parent = dragControls
+		button = Instance.new("TextButton")
+		button.Name = INTERACT_BUTTON_NAME
 	end
+	button.Parent = gameHUD
+	button.Visible = false
 
 	if button:IsA("TextButton") then
-		button.Text = "MINE"
-		button.TextColor3 = GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_IDLE_TEXT_COLOR
+		button.Text = "INTERACT"
 	else
 		local label = button:FindFirstChildWhichIsA("TextLabel", true)
 		if label then
-			label.Text = "MINE"
+			label.Text = "INTERACT"
 		end
 	end
 	button.Selectable = false
+	VisualSystem.StyleMobileActionButton(button)
+	VisualSystem.BindMobileActionToJump(button, "Right")
 
-	local scale = button:FindFirstChild("MissionControlScale")
-	if scale == nil or not scale:IsA("UIScale") then
-		if scale then
-			scale:Destroy()
-		end
-		local createdScale = Instance.new("UIScale")
-		createdScale.Name = "MissionControlScale"
-		createdScale.Parent = button
+	if button:GetAttribute("PrimaryInteractInputBound") ~= true then
+		button:SetAttribute("PrimaryInteractInputBound", true)
+		button:SetAttribute("MiningInputBound", nil)
+		button.Activated:Connect(InteractionController._activatePrimaryInteract)
 	end
-	local stroke = button:FindFirstChild("MissionControlStroke")
-	if stroke == nil or not stroke:IsA("UIStroke") then
-		if stroke then
-			stroke:Destroy()
-		end
-		local createdStroke = Instance.new("UIStroke")
-		createdStroke.Name = "MissionControlStroke"
-		createdStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		createdStroke.Parent = button
-	end
-	if button:FindFirstChildWhichIsA("UICorner") == nil then
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 7)
-		corner.Parent = button
-	end
-
-	if button:GetAttribute("MiningInputBound") ~= true then
-		button:SetAttribute("MiningInputBound", true)
-		button.InputBegan:Connect(function(input: InputObject)
-			if
-				(
-					input.UserInputType == Enum.UserInputType.Touch
-					or input.UserInputType == Enum.UserInputType.MouseButton1
-				)
-				and button.Active
-				and currentMiningAim ~= nil
-				and activeMineTouch == nil
-			then
-				activeMineTouch = input
-				miningHeld = true
-				requestMiningSwing(true)
-			end
-		end)
-		button.InputEnded:Connect(function(input: InputObject)
-			if input == activeMineTouch then
-				stopMiningHold(false)
-			end
-		end)
-	end
-	VisualSystem.BindPressFeedback(button)
 	return button
 end
 
-local function tryBindHudControls(playerGui: PlayerGui): boolean
+function InteractionController._tryBindHudControls(playerGui: PlayerGui): boolean
 	local gameHUD = playerGui:FindFirstChild(GAME_HUD_NAME)
 	if not gameHUD then
 		return false
 	end
 
 	if not dropButton or not dropButton:IsDescendantOf(gameHUD) then
-		dropButton = findGuiButton(gameHUD, DROP_BUTTON_NAMES)
+		dropButton = InteractionController._findGuiButton(gameHUD, DROP_BUTTON_NAMES)
 		if dropButton then
-			dropButton.Activated:Connect(requestEndDrag)
+			dropButton.Activated:Connect(InteractionController._requestEndDrag)
 		end
 	end
 	if not storeButton or not storeButton:IsDescendantOf(gameHUD) then
-		storeButton = findGuiButton(gameHUD, STORE_BUTTON_NAMES)
+		storeButton = InteractionController._findGuiButton(gameHUD, STORE_BUTTON_NAMES)
 		if storeButton then
-			storeButton.Activated:Connect(requestStoreDraggedItem)
+			storeButton:SetAttribute("LunarSecondary", true)
+			VisualSystem.BindMobileActionToJump(storeButton, "Secondary")
+			LunarControls.Action(storeButton, "STORE")
+			storeButton.Activated:Connect(InteractionController._requestStoreDraggedItem)
 		end
 	end
 	if not dropLastButton or not dropLastButton:IsDescendantOf(gameHUD) then
-		dropLastButton = findGuiButton(gameHUD, DROP_LAST_BUTTON_NAMES)
+		dropLastButton = InteractionController._findGuiButton(gameHUD, DROP_LAST_BUTTON_NAMES)
 		if dropLastButton then
-			dropLastButton.Activated:Connect(requestDropLastItem)
+			dropLastButton:SetAttribute("LunarSecondary", true)
+			VisualSystem.BindMobileActionToJump(dropLastButton, "Secondary")
+			dropLastButton.Activated:Connect(InteractionController.RequestHeldItemDrop)
 		end
 	end
 	if not eatButton or not eatButton:IsDescendantOf(gameHUD) then
-		eatButton = findGuiButton(gameHUD, EAT_BUTTON_NAMES)
+		eatButton = InteractionController._findGuiButton(gameHUD, EAT_BUTTON_NAMES)
 		if eatButton then
-			eatButtonDefaultText = getButtonText(eatButton)
-			eatButton.Activated:Connect(requestContextDraggedItem)
+			eatButton.Activated:Connect(InteractionController._requestContextDraggedItem)
 		end
 	end
 	if not mineButton or not mineButton:IsDescendantOf(gameHUD) then
-		mineButton = ensureMineButton(gameHUD)
+		mineButton = InteractionController._ensureInteractButton(gameHUD)
 	end
 	if not sackStorePrompt or not sackStorePrompt:IsDescendantOf(gameHUD) then
 		local prompt = gameHUD:FindFirstChild(SACK_STORE_PROMPT_NAME)
 		if prompt and prompt:IsA("TextLabel") then
+			VisualSystem.ApplyFoundationPanelStyle(prompt)
+			prompt.Text = `[{GameConfig.SACK.STORE_KEY_CODE.Name}]  STORE`
 			sackStorePrompt = prompt
 			local scale = prompt:FindFirstChild("MissionControlScale")
 			sackStorePromptScale = if scale and scale:IsA("UIScale") then scale else nil
@@ -1704,6 +2159,7 @@ local function tryBindHudControls(playerGui: PlayerGui): boolean
 	if not eatPrompt or not eatPrompt:IsDescendantOf(gameHUD) then
 		local prompt = gameHUD:FindFirstChild(EAT_PROMPT_NAME)
 		if prompt and prompt:IsA("TextLabel") then
+			VisualSystem.ApplyFoundationPanelStyle(prompt)
 			eatPrompt = prompt
 			eatPromptDefaultText = prompt.Text
 			local scale = prompt:FindFirstChild("MissionControlScale")
@@ -1725,7 +2181,7 @@ local function tryBindHudControls(playerGui: PlayerGui): boolean
 		and mineButton ~= nil
 end
 
-local function watchHudControls(playerGui: PlayerGui)
+function InteractionController._watchHudControls(playerGui: PlayerGui)
 	playerGui.DescendantAdded:Connect(function(instance)
 		if
 			instance.Name == GAME_HUD_NAME
@@ -1737,68 +2193,122 @@ local function watchHudControls(playerGui: PlayerGui)
 			or instance.Name == DROP_LAST_BUTTON_NAMES[2]
 			or instance.Name == EAT_BUTTON_NAMES[1]
 			or instance.Name == EAT_BUTTON_NAMES[2]
-			or instance.Name == MINE_BUTTON_NAME
+			or instance.Name == INTERACT_BUTTON_NAME
 			or instance.Name == SACK_STORE_PROMPT_NAME
 			or instance.Name == EAT_PROMPT_NAME
 		then
-			task.defer(tryBindHudControls, playerGui)
+			task.defer(InteractionController._tryBindHudControls, playerGui)
 		end
 	end)
 
 	task.spawn(function()
 		local gameHUD = playerGui:WaitForChild(GAME_HUD_NAME)
-		while not tryBindHudControls(playerGui) do
+		while not InteractionController._tryBindHudControls(playerGui) do
 			gameHUD.DescendantAdded:Wait()
 		end
 	end)
 end
 
-getMobileDragPosition = function(): Vector3?
-	local root = getRootPart()
-	local camera = Workspace.CurrentCamera
-	if not root or not camera then
-		return nil
-	end
-
-	local look = camera.CFrame.LookVector
-	local horizontalLook = Vector3.new(look.X, 0, look.Z)
-	if horizontalLook.Magnitude < VECTOR_EPSILON then
-		local rootLook = root.CFrame.LookVector
-		horizontalLook = Vector3.new(rootLook.X, 0, rootLook.Z)
-	end
-	if horizontalLook.Magnitude < VECTOR_EPSILON then
-		return nil
-	end
-
-	return root.Position
-		+ horizontalLook.Unit * GameConfig.WORLD_ITEMS.MOBILE_CARRY_RADIUS
-		+ Vector3.new(0, GameConfig.WORLD_ITEMS.MOBILE_CARRY_HEIGHT, 0)
-end
-
-local function handlePrimaryInput(input: InputObject)
-	local usesTouch = input.UserInputType == Enum.UserInputType.Touch
-	local screenPosition = getScreenPosition(input)
+function InteractionController._handlePrimaryInput(input: InputObject)
+	local viewportPosition = getViewportPosition(input)
 
 	if activeDraggedItem or pendingDraggedItem then
 		return
 	end
 
-	local worldItem, hitPosition = getDirectWorldItem(screenPosition)
+	local worldItem, hitPosition = getDirectWorldItem(viewportPosition)
 	if worldItem then
-		requestBeginDrag(worldItem, usesTouch, hitPosition)
+		InteractionController._requestBeginDrag(worldItem, false, hitPosition)
 		return
 	end
 
-	if not usesTouch and not isCraftingActive() then
-		if getEquippedItemType() == "Pickaxe" then
+	if not isCraftingActive() then
+		if UpgradeCatalog.IsPickaxe(getEquippedItemType() or "") then
 			miningHeld = true
 			requestMiningSwing(true)
 		end
 	end
 end
 
-local function onInputBegan(input: InputObject, gameProcessedEvent: boolean)
+function InteractionController._getItemInfoInputKind(): ItemInfoOverlay.InputKind
+	local preferredInput = UserInputService.PreferredInput
+	if preferredInput == Enum.PreferredInput.Touch then
+		return "Touch"
+	elseif preferredInput == Enum.PreferredInput.Gamepad then
+		return "Gamepad"
+	end
+	return "Keyboard"
+end
+
+function InteractionController._toggleItemInfo()
+	local overlay = itemInfoOverlay
+	if
+		overlay == nil
+		or not InteractionController._isWorldItemTargetingAvailable()
+		or activeDraggedItem ~= nil
+		or pendingDraggedItem ~= nil
+		or isCinematicActive()
+	then
+		if overlay ~= nil then
+			overlay.Close()
+		end
+		return
+	end
+
+	-- Resolve from the current aim when the key is pressed instead of trusting the
+	-- capped hover loop's cache. This also covers a target acquired between hover
+	-- samples or while Roblox changes the preferred input to keyboard.
+	local viewportPosition = getAimViewportPosition()
+	local pointerBlocked = isDesktopPointerAvailable() and isPointerOverInteractiveGui()
+	local item = if pointerBlocked then nil else getDirectWorldItem(viewportPosition)
+	local root = getRootPart()
+	if item == nil and not pointerBlocked then
+		local cachedItem = hoveredWorldItem
+		if cachedItem ~= nil and root ~= nil and PickupAimAssist.IsAvailable(cachedItem, root) then
+			item = cachedItem
+		end
+	end
+	if item == nil or not item:IsDescendantOf(Workspace) then
+		overlay.Close()
+		return
+	end
+	if item ~= hoveredWorldItem then
+		setHoveredWorldItem(item)
+	else
+		InteractionController._updateItemInfoPresentation()
+	end
+	overlay.Toggle()
+end
+
+function InteractionController.ToggleItemInfo()
+	InteractionController._toggleItemInfo()
+end
+
+function InteractionController._onTouchTap(touchPositions: { Vector2 }, gameProcessedEvent: boolean)
+	-- TouchTap is a completed gesture (not a swipe). A processed tap, more than one
+	-- contact, or focused text input must never leak through to gameplay activation.
+	if
+		gameProcessedEvent
+		or #touchPositions ~= 1
+		or UserInputService:GetFocusedTextBox() ~= nil
+		or isCinematicActive()
+		or os.clock() < itemInfoTouchSuppressUntil
+	then
+		return
+	end
+	InteractionController._activatePrimaryInteract()
+end
+
+function InteractionController._onInputBegan(input: InputObject, gameProcessedEvent: boolean)
+	if isCinematicActive() then
+		return
+	end
 	if gameProcessedEvent then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.ButtonR2 and isMiningActionAvailable() then
+		miningHeld = true
+		requestMiningSwing(true)
 		return
 	end
 	if isCraftingActive() then
@@ -1806,13 +2316,18 @@ local function onInputBegan(input: InputObject, gameProcessedEvent: boolean)
 			return
 		end
 		if input.KeyCode == CONTEXT_KEY_CODE then
-			requestContextHoveredItem()
+			InteractionController._requestContextHoveredItem()
 		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
 			primaryMouseHeld = true
-			handlePrimaryInput(input)
-		elseif input.UserInputType == Enum.UserInputType.Touch then
-			handlePrimaryInput(input)
+			InteractionController._handlePrimaryInput(input)
 		end
+		return
+	end
+	if
+		input.KeyCode == GameConfig.LOADOUT.DROP_KEY_CODE
+		or input.KeyCode == GameConfig.LOADOUT.DROP_GAMEPAD_KEY_CODE
+	then
+		InteractionController.RequestHeldItemDrop()
 		return
 	end
 
@@ -1823,35 +2338,33 @@ local function onInputBegan(input: InputObject, gameProcessedEvent: boolean)
 		return
 	end
 
-	if input.KeyCode == Enum.KeyCode.F then
+	if input.KeyCode == GameConfig.SACK.STORE_KEY_CODE then
 		if activeDraggedItem then
-			requestStoreDraggedItem()
+			InteractionController._requestStoreDraggedItem()
 		else
-			requestStoreHoveredItem()
+			InteractionController._requestStoreHoveredItem()
 		end
 		return
 	end
 	if input.KeyCode == CONTEXT_KEY_CODE then
-		requestContextHoveredItem()
+		InteractionController._requestContextHoveredItem()
 		return
 	end
 
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		primaryMouseHeld = true
-		handlePrimaryInput(input)
-	elseif input.UserInputType == Enum.UserInputType.Touch then
-		handlePrimaryInput(input)
+		InteractionController._handlePrimaryInput(input)
 	end
 end
 
-local function onInputChanged(input: InputObject)
+function InteractionController._onInputChanged(input: InputObject)
 	if rightMousePending and input.UserInputType == Enum.UserInputType.MouseMovement then
 		rightMouseMovement += input.Delta.Magnitude
 	end
 end
 
-local function onInputEnded(input: InputObject)
-	if input == activeMineTouch then
+function InteractionController._onInputEnded(input: InputObject)
+	if input.KeyCode == Enum.KeyCode.ButtonR2 then
 		stopMiningHold(false)
 		return
 	end
@@ -1859,7 +2372,7 @@ local function onInputEnded(input: InputObject)
 		primaryMouseHeld = false
 		stopMiningHold(false)
 		if activeDraggedItem and not dragUsesTouch then
-			requestEndDrag()
+			InteractionController._requestEndDrag()
 		elseif pendingDraggedItem and not pendingDragUsesTouch then
 			setItemHighlight(nil, nil)
 		end
@@ -1874,18 +2387,20 @@ local function onInputEnded(input: InputObject)
 		and rightMouseMovement <= GameConfig.SACK.QUICK_RIGHT_CLICK_MAX_MOVEMENT
 	rightMousePending = false
 	if isQuickClick then
-		requestDropLastItem()
+		InteractionController._requestDropLastItem()
 	end
 end
 
-local function onDragState(data: DragStateData)
+function InteractionController._onDragState(data: DragStateData)
 	local item = data.item
 	if data.accepted and item and item:IsA("BasePart") then
+		ReleasePresentationController.Clear()
 		local previousItem = activeDraggedItem
 		local previousUsesTouch = dragUsesTouch
-		local previousDesktopDragData = activeDesktopDragData
-		local previousPresentedPosition = desktopPresentedPosition
+		local previousScreenDragData = activeScreenDragData
+		local previousPresentedPosition = screenPresentedPosition
 		local matchedPendingItem = pendingDraggedItem == item
+		local shouldReleaseAcceptedDrag = matchedPendingItem and pendingReleaseRequested
 		activeDraggedItem = item
 		activeRevision = data.revision
 		endingDrag = false
@@ -1897,19 +2412,18 @@ local function onDragState(data: DragStateData)
 			dragUsesTouch = false
 		end
 
-		local nextDesktopDragData: DesktopDragData? = nil
-		if not dragUsesTouch then
-			if matchedPendingItem then
-				nextDesktopDragData = pendingDesktopDragData
-			elseif previousItem == item then
-				nextDesktopDragData = previousDesktopDragData
-			end
-			nextDesktopDragData = nextDesktopDragData or createDesktopDragData(item, item.Position)
+		local nextScreenDragData: ScreenDragData? = nil
+		if matchedPendingItem then
+			nextScreenDragData = pendingScreenDragData
+		elseif previousItem == item then
+			nextScreenDragData = previousScreenDragData
 		end
+		nextScreenDragData = nextScreenDragData or createScreenDragData(item, item.Position, dragUsesTouch)
 
 		pendingDraggedItem = nil
 		pendingDragUsesTouch = false
-		pendingDesktopDragData = nil
+		pendingReleaseRequested = false
+		pendingScreenDragData = nil
 		updateInteractionTargetIndicator()
 		refreshRaycastFilter()
 		updateFuelIntakePresentation()
@@ -1918,24 +2432,53 @@ local function onDragState(data: DragStateData)
 		updateDesktopStorePrompt()
 		updateDesktopEatPrompt()
 
-		if nextDesktopDragData then
+		if nextScreenDragData then
 			local initialPosition = if previousItem == item then previousPresentedPosition else nil
-			beginDesktopDragPresentation(item, nextDesktopDragData, initialPosition)
+			beginScreenDragPresentation(item, nextScreenDragData, initialPosition)
 		else
-			clearDesktopDragPresentation()
+			clearScreenDragPresentation()
+			localDragMotionState = WorldItemReleaseRules.Begin(item.Position, os.clock())
 		end
 
-		if not dragUsesTouch and not primaryMouseHeld then
-			requestEndDrag()
+		if shouldReleaseAcceptedDrag then
+			InteractionController._requestEndDrag()
+		elseif not dragUsesTouch and not primaryMouseHeld then
+			InteractionController._requestEndDrag()
 		end
 		dragStateChanged:Fire()
 		return
 	end
 
-	clearDragState()
+	clearDragState(endingDrag and data.reason == Network.DragReason.None)
 end
 
 function InteractionController.Init()
+	if
+		GameConfig.WORLD_ITEMS.PICKUP_AIM_ASSIST_DESKTOP_RADIUS_PIXELS <= 0
+		or GameConfig.WORLD_ITEMS.PICKUP_AIM_ASSIST_TOUCH_RADIUS_PIXELS < GameConfig.WORLD_ITEMS.PICKUP_AIM_ASSIST_DESKTOP_RADIUS_PIXELS
+		or not WorldItemReleaseRules.IsConfigValid(RELEASE_MOTION_CONFIG)
+		or GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_HANDOFF_SECONDS < 0
+		or GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_HANDOFF_SECONDS
+			> GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_MAX_SECONDS
+	then
+		error("[InteractionController] World-item interaction configuration is invalid", 2)
+	end
+	for _, candidate in CollectionService:GetTagged(WORLD_ITEM_TAG) do
+		if candidate:IsA("BasePart") then
+			PickupAimAssist.targets[candidate] = true
+		end
+	end
+	CollectionService:GetInstanceAddedSignal(WORLD_ITEM_TAG):Connect(function(candidate: Instance)
+		if candidate:IsA("BasePart") then
+			PickupAimAssist.targets[candidate] = true
+		end
+	end)
+	CollectionService:GetInstanceRemovedSignal(WORLD_ITEM_TAG):Connect(function(candidate: Instance)
+		if candidate:IsA("BasePart") then
+			PickupAimAssist.targets[candidate] = nil
+		end
+	end)
+
 	task.spawn(function()
 		pcall(function()
 			ContentProvider:PreloadAsync({ swingAnimation })
@@ -1943,22 +2486,47 @@ function InteractionController.Init()
 	end)
 
 	local playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
+	localPlayerGui = playerGui
+	local mountedItemInfoOverlay = ItemInfoOverlay.Mount(playerGui, InteractionController._toggleItemInfo, function()
+		itemInfoTouchSuppressUntil = os.clock() + ITEM_INFO_CONFIG.TOUCH_PRIMARY_SUPPRESSION_SECONDS
+	end, HelmetVisorHUDController.GetCrosshairAbsoluteCenter, HelmetVisorHUDController.SetInteractionTargetSuppressed)
+	itemInfoOverlay = mountedItemInfoOverlay
+	mountedItemInfoOverlay.SetInputKind(InteractionController._getItemInfoInputKind())
+	local moonHud = playerGui:FindFirstChild("MoonHUD")
+	local moonRoot = if moonHud ~= nil then moonHud:FindFirstChild("Root") else nil
+	local dayTransitionCandidate = if moonRoot ~= nil then moonRoot:FindFirstChild("DayTransition") else nil
+	local itemInfoDayTransition = if dayTransitionCandidate ~= nil and dayTransitionCandidate:IsA("GuiObject")
+		then dayTransitionCandidate
+		else nil
+	local tutorialConfig = GameConfig.FOUNDATION.TUTORIAL
+	local function updateItemInfoSuppression()
+		mountedItemInfoOverlay.SetSuppressed(
+			isCinematicActive()
+				or localPlayer:GetAttribute(tutorialConfig.CLIENT_COMPLETION_SEQUENCE_ACTIVE_ATTRIBUTE_NAME) == true
+				or (itemInfoDayTransition ~= nil and itemInfoDayTransition.Visible)
+		)
+	end
+	if itemInfoDayTransition ~= nil then
+		itemInfoDayTransition:GetPropertyChangedSignal("Visible"):Connect(updateItemInfoSuppression)
+	end
+	updateItemInfoSuppression()
 	refreshRaycastFilter()
-	watchHudControls(playerGui)
+	InteractionController._watchHudControls(playerGui)
 
-	UserInputService.InputBegan:Connect(onInputBegan)
-	UserInputService.InputChanged:Connect(onInputChanged)
-	UserInputService.InputEnded:Connect(onInputEnded)
+	UserInputService.InputBegan:Connect(InteractionController._onInputBegan)
+	UserInputService.InputChanged:Connect(InteractionController._onInputChanged)
+	UserInputService.InputEnded:Connect(InteractionController._onInputEnded)
+	UserInputService.TouchTap:Connect(InteractionController._onTouchTap)
 	UserInputService.WindowFocusReleased:Connect(function()
 		primaryMouseHeld = false
 		stopMiningHold(true)
 		rightMousePending = false
 		setHoveredWorldItem(nil)
 		if activeDraggedItem and not dragUsesTouch then
-			requestEndDrag()
+			InteractionController._requestEndDrag()
 		end
 	end)
-	Packets.DragState.listen(onDragState)
+	Packets.DragState.listen(InteractionController._onDragState)
 
 	local function updateInteractionPresentation()
 		updateFuelIntakePresentation()
@@ -1974,11 +2542,19 @@ function InteractionController.Init()
 			resetMiningState()
 		end
 		updateInteractionPresentation()
-		updateDesktopHover()
+		updateWorldItemHover()
 	end
 	localPlayer:GetAttributeChangedSignal("EquippedItemType"):Connect(updateActionAvailability)
+	for slot = 1, GameConfig.LOADOUT.HOTBAR_SIZE do
+		localPlayer:GetAttributeChangedSignal(`HotbarSlot{slot}ItemType`):Connect(updateInteractionPresentation)
+	end
+	localPlayer
+		:GetAttributeChangedSignal(UpgradeCatalog.GetOxygenTierAttributeName())
+		:Connect(updateInteractionPresentation)
 	localPlayer:GetAttributeChangedSignal("SackCount"):Connect(updateInteractionPresentation)
 	localPlayer:GetAttributeChangedSignal("SackCapacity"):Connect(updateInteractionPresentation)
+	Workspace:GetAttributeChangedSignal(GameConfig.RUN_OPENING.OXYGEN_RESERVE.FUEL_BLOCKED_ATTRIBUTE_NAME)
+		:Connect(updateInteractionPresentation)
 	for _, definition in RangedWeaponCatalog.GetOrdered() do
 		localPlayer
 			:GetAttributeChangedSignal(RangedWeaponCatalog.GetChargeAttributeName(definition.id))
@@ -1998,6 +2574,9 @@ function InteractionController.Init()
 		:Connect(updateInteractionPresentation)
 	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(updateActionAvailability)
 	localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(updateActionAvailability)
+	localPlayer
+		:GetAttributeChangedSignal(tutorialConfig.CLIENT_COMPLETION_SEQUENCE_ACTIVE_ATTRIBUTE_NAME)
+		:Connect(updateItemInfoSuppression)
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME):Connect(function()
 		if isCraftingActive() and not isCraftingOutputInteractionActive() then
 			primaryMouseHeld = false
@@ -2022,16 +2601,39 @@ function InteractionController.Init()
 		if not isCraftingOutputInteractionActive() and isCraftingActive() then
 			primaryMouseHeld = false
 			stopMiningHold(true)
-			clearDragState()
+			if activeDraggedItem ~= nil and isReservedCraftedOutput(activeDraggedItem) then
+				InteractionController._requestEndDrag()
+			elseif pendingDraggedItem ~= nil and isReservedCraftedOutput(pendingDraggedItem) then
+				pendingReleaseRequested = true
+			else
+				clearDragState()
+			end
 			setHoveredWorldItem(nil)
 		end
 		updateActionAvailability()
 	end)
+	localPlayer:GetAttributeChangedSignal(CUTSCENE_LOCAL_ACTIVE_ATTRIBUTE_NAME):Connect(function()
+		if isCinematicActive() then
+			InteractionController.PrepareForCinematic()
+		end
+		updateItemInfoSuppression()
+		updateActionAvailability()
+	end)
 	workspace:GetAttributeChangedSignal("RunState"):Connect(updateActionAvailability)
-	UserInputService:GetPropertyChangedSignal("MouseEnabled"):Connect(updateDesktopHover)
-	UserInputService:GetPropertyChangedSignal("KeyboardEnabled"):Connect(updateDesktopHover)
-	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(updateInteractionPresentation)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshCurrentMiningAim)
+	UserInputService:GetPropertyChangedSignal("MouseEnabled"):Connect(updateWorldItemHover)
+	UserInputService:GetPropertyChangedSignal("KeyboardEnabled"):Connect(updateWorldItemHover)
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(function()
+		updateInteractionPresentation()
+		updateWorldItemHover()
+	end)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		local overlay = itemInfoOverlay
+		if overlay ~= nil then
+			overlay.SetInputKind(InteractionController._getItemInfoInputKind())
+		end
+		refreshCurrentMiningAim()
+		updateWorldItemHover()
+	end)
 	localPlayer.CharacterAdded:Connect(function()
 		resetMiningState()
 		cachedAnimator = nil
@@ -2053,9 +2655,9 @@ function InteractionController.Init()
 	end)
 	RunService.RenderStepped:Connect(function(deltaTime)
 		hoverElapsed += deltaTime
-		if hoverElapsed >= DESKTOP_HOVER_UPDATE_INTERVAL then
-			hoverElapsed %= DESKTOP_HOVER_UPDATE_INTERVAL
-			updateDesktopHover()
+		if hoverElapsed >= HOVER_UPDATE_INTERVAL then
+			hoverElapsed %= HOVER_UPDATE_INTERVAL
+			updateWorldItemHover()
 		end
 
 		miningTargetElapsed += deltaTime
@@ -2075,6 +2677,9 @@ function InteractionController.Start()
 	local updateInterval = 1 / GameConfig.WORLD_ITEMS.DRAG_UPDATE_HZ
 	while true do
 		task.wait(updateInterval)
+		if isCinematicActive() then
+			continue
+		end
 		if isCraftingActive() and not isCraftingOutputInteractionActive() then
 			continue
 		end
@@ -2088,30 +2693,86 @@ function InteractionController.Start()
 			continue
 		end
 
-		local position = if dragUsesTouch
-			then getMobileDragPosition()
-			else desktopPresentedPosition or getDesktopDragPosition()
+		local position = screenPresentedPosition or getScreenDragPosition()
 		if position then
+			local now = os.clock()
+			local motionState = localDragMotionState
+			if motionState == nil then
+				motionState = WorldItemReleaseRules.Begin(item.Position, now)
+			end
+			if motionState ~= nil then
+				localDragMotionState = WorldItemReleaseRules.Update(motionState, position, now, RELEASE_MOTION_CONFIG)
+			end
 			dragUpdatePayload.revision = activeRevision
 			dragUpdatePayload.position = position
 			Packets.WorldItemUpdate.send(dragUpdatePayload)
 		end
+		local fuelAtIntake = isDraggedFuelInsideIntake()
+		if fuelAtIntake ~= draggedFuelAtIntake then
+			draggedFuelAtIntake = fuelAtIntake
+			updateMobileControls()
+		end
 	end
+end
+
+function InteractionController.PrepareForCinematic()
+	primaryMouseHeld = false
+	rightMousePending = false
+	stopMiningHold(true)
+	if activeDraggedItem ~= nil and not endingDrag then
+		InteractionController._requestEndDrag()
+	elseif pendingDraggedItem ~= nil then
+		clearDragState()
+	end
+	setHoveredWorldItem(nil)
+	setCurrentMiningAim(nil)
 end
 
 function InteractionController.IsPrimaryWorldItemTargeted(): boolean
 	if activeDraggedItem ~= nil or pendingDraggedItem ~= nil then
 		return true
 	end
-	return getDirectWorldItem(getMouseAimScreenPosition()) ~= nil
+	return getDirectWorldItem(getAimViewportPosition()) ~= nil
 end
 
 function InteractionController.IsDraggingWorldItem(): boolean
 	return activeDraggedItem ~= nil or pendingDraggedItem ~= nil
 end
 
+function InteractionController.SetPrimaryToolAction(source: string, label: string, available: boolean, ready: boolean)
+	if available then
+		local action = primaryToolActions[source]
+		if action == nil then
+			action = {
+				label = label,
+				ready = ready,
+			}
+			primaryToolActions[source] = action
+		else
+			action.label = label
+			action.ready = ready
+		end
+	else
+		primaryToolActions[source] = nil
+	end
+	updateMobileControls()
+end
+
 function InteractionController.OnDragStateChanged(callback: () -> ()): RBXScriptConnection
 	return dragStateChanged.Event:Connect(callback)
+end
+
+-- Mining owns pickaxe input and animation; melee supplies only the enemy hit attempt.
+function InteractionController.HasMiningTarget(): boolean
+	return currentMiningAim ~= nil
+end
+
+function InteractionController.SetPickaxeStrikeResolver(resolver: () -> (() -> ())?)
+	preparePickaxeStrike = resolver
+end
+
+function InteractionController.OnPrimaryToolTap(callback: () -> ()): RBXScriptConnection
+	return primaryToolTap.Event:Connect(callback)
 end
 
 return InteractionController

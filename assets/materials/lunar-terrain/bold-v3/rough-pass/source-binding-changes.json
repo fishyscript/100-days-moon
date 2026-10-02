@@ -1,0 +1,221 @@
+{
+  "count": 36,
+  "changes": [
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/fractured_slab/fractured_slab__VISUAL_02__FracturedSlab/SurfaceAppearance",
+      "property": "ColorMap",
+      "old": "rbxassetid://120330887316948",
+      "new": "rbxassetid://123136051588758"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/fractured_slab/fractured_slab__VISUAL_02__FracturedSlab/SurfaceAppearance",
+      "property": "NormalMap",
+      "old": "rbxassetid://120916782490785",
+      "new": "rbxassetid://116920237249572"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/fractured_slab/fractured_slab__VISUAL_02__FracturedSlab/SurfaceAppearance",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://137313051858591",
+      "new": "rbxassetid://81226144750892"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/broad_boulder/broad_boulder__VISUAL_01__BroadBoulder/SurfaceAppearance",
+      "property": "ColorMap",
+      "old": "rbxassetid://120330887316948",
+      "new": "rbxassetid://123136051588758"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/broad_boulder/broad_boulder__VISUAL_01__BroadBoulder/SurfaceAppearance",
+      "property": "NormalMap",
+      "old": "rbxassetid://120916782490785",
+      "new": "rbxassetid://116920237249572"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/broad_boulder/broad_boulder__VISUAL_01__BroadBoulder/SurfaceAppearance",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://137313051858591",
+      "new": "rbxassetid://81226144750892"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/low_rim_shelf/low_rim_shelf__VISUAL_02__LowRimShelf/SurfaceAppearance",
+      "property": "ColorMap",
+      "old": "rbxassetid://100598093308013",
+      "new": "rbxassetid://103826253638487"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/low_rim_shelf/low_rim_shelf__VISUAL_02__LowRimShelf/SurfaceAppearance",
+      "property": "NormalMap",
+      "old": "rbxassetid://87371099751467",
+      "new": "rbxassetid://130400355205045"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/low_rim_shelf/low_rim_shelf__VISUAL_02__LowRimShelf/SurfaceAppearance",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://120708162531271",
+      "new": "rbxassetid://71486222010495"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/rubble_cluster/rubble_cluster__VISUAL_01__RubbleCluster/SurfaceAppearance",
+      "property": "ColorMap",
+      "old": "rbxassetid://100598093308013",
+      "new": "rbxassetid://103826253638487"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/rubble_cluster/rubble_cluster__VISUAL_01__RubbleCluster/SurfaceAppearance",
+      "property": "NormalMap",
+      "old": "rbxassetid://87371099751467",
+      "new": "rbxassetid://130400355205045"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/rubble_cluster/rubble_cluster__VISUAL_01__RubbleCluster/SurfaceAppearance",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://120708162531271",
+      "new": "rbxassetid://71486222010495"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Coal/Coal__VISUAL_01__HOST_BoldAngularBedrock/SurfaceAppearance",
+      "property": "ColorMap",
+      "old": "rbxassetid://120330887316948",
+      "new": "rbxassetid://123136051588758"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Coal/Coal__VISUAL_01__HOST_BoldAngularBedrock/SurfaceAppearance",
+      "property": "NormalMap",
+      "old": "rbxassetid://120916782490785",
+      "new": "rbxassetid://116920237249572"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Coal/Coal__VISUAL_01__HOST_BoldAngularBedrock/SurfaceAppearance",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://137313051858591",
+      "new": "rbxassetid://81226144750892"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Coal/Coal__VISUAL_02__MINERAL_Coal_ExposedFace/SurfaceAppearance",
+      "property": "NormalMap",
+      "old": "rbxassetid://120916782490785",
+      "new": "rbxassetid://116920237249572"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Coal/Coal__VISUAL_02__MINERAL_Coal_ExposedFace/SurfaceAppearance",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://137313051858591",
+      "new": "rbxassetid://81226144750892"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Iron/Iron__VISUAL_01__HOST_BoldAngularBedrock/SurfaceAppearance",
+      "property": "ColorMap",
+      "old": "rbxassetid://120330887316948",
+      "new": "rbxassetid://123136051588758"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Iron/Iron__VISUAL_01__HOST_BoldAngularBedrock/SurfaceAppearance",
+      "property": "NormalMap",
+      "old": "rbxassetid://120916782490785",
+      "new": "rbxassetid://116920237249572"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Iron/Iron__VISUAL_01__HOST_BoldAngularBedrock/SurfaceAppearance",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://137313051858591",
+      "new": "rbxassetid://81226144750892"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Iron/Iron__VISUAL_02__MINERAL_Iron_ExposedFace/SurfaceAppearance",
+      "property": "NormalMap",
+      "old": "rbxassetid://120916782490785",
+      "new": "rbxassetid://116920237249572"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Iron/Iron__VISUAL_02__MINERAL_Iron_ExposedFace/SurfaceAppearance",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://137313051858591",
+      "new": "rbxassetid://81226144750892"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Lunacite/Lunacite__VISUAL_01__HOST_BoldAngularBedrock/SurfaceAppearance",
+      "property": "ColorMap",
+      "old": "rbxassetid://120330887316948",
+      "new": "rbxassetid://123136051588758"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Lunacite/Lunacite__VISUAL_01__HOST_BoldAngularBedrock/SurfaceAppearance",
+      "property": "NormalMap",
+      "old": "rbxassetid://120916782490785",
+      "new": "rbxassetid://116920237249572"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Lunacite/Lunacite__VISUAL_01__HOST_BoldAngularBedrock/SurfaceAppearance",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://137313051858591",
+      "new": "rbxassetid://81226144750892"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Lunacite/Lunacite__VISUAL_02__MINERAL_Lunacite_ExposedFace/SurfaceAppearance",
+      "property": "NormalMap",
+      "old": "rbxassetid://120916782490785",
+      "new": "rbxassetid://116920237249572"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Prototypes/Lunacite/Lunacite__VISUAL_02__MINERAL_Lunacite_ExposedFace/SurfaceAppearance",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://137313051858591",
+      "new": "rbxassetid://81226144750892"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Materials/PreviewRegolith",
+      "property": "ColorMap",
+      "old": "rbxassetid://114645782222138",
+      "new": "rbxassetid://132418304654804"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Materials/PreviewRegolith",
+      "property": "NormalMap",
+      "old": "rbxassetid://112180126533128",
+      "new": "rbxassetid://139998731552518"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Materials/PreviewRegolith",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://113725868884363",
+      "new": "rbxassetid://125652561419298"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Materials/PreviewBedrock",
+      "property": "ColorMap",
+      "old": "rbxassetid://120330887316948",
+      "new": "rbxassetid://123136051588758"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Materials/PreviewBedrock",
+      "property": "NormalMap",
+      "old": "rbxassetid://120916782490785",
+      "new": "rbxassetid://116920237249572"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Materials/PreviewBedrock",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://137313051858591",
+      "new": "rbxassetid://81226144750892"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Materials/PreviewBasalt",
+      "property": "ColorMap",
+      "old": "rbxassetid://100598093308013",
+      "new": "rbxassetid://103826253638487"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Materials/PreviewBasalt",
+      "property": "NormalMap",
+      "old": "rbxassetid://87371099751467",
+      "new": "rbxassetid://130400355205045"
+    },
+    {
+      "path": "/LunarTerrainArtSamplesV3/Materials/PreviewBasalt",
+      "property": "RoughnessMap",
+      "old": "rbxassetid://120708162531271",
+      "new": "rbxassetid://71486222010495"
+    }
+  ]
+}

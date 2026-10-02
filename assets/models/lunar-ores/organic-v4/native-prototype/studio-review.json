@@ -1,0 +1,1034 @@
+{
+  "importBaseline": {
+    "meshes": {
+      "1": {
+        "cf": {
+          "1": 4.726755142211914,
+          "2": 5.915735244750977,
+          "3": 39.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "path": "Workspace.Scene.Lunacite_Node_Large.COLLIDER_Lunacite_Large.Cube.007",
+        "size": {
+          "1": 8.416664123535156,
+          "2": 5.951466083526611,
+          "3": 7.170098781585693
+        },
+        "mesh": "rbxassetid://137079893619120",
+        "texture": ""
+      },
+      "2": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Lunacite_Node_Large.HOST_Lunacite_Large_OrganicBedrock_Node.HOST_Lunacite_Large_OrganicBedrock",
+        "color": "rbxassetid://71475037175605",
+        "cf": {
+          "1": 4.726755142211914,
+          "2": 5.07098388671875,
+          "3": 39.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 7.4066619873046875,
+          "2": 5.041963577270508,
+          "3": 5.879984378814697
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://86255451000164",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "3": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Lunacite_Node_Large.MINERAL_Lunacite_Large_RecessedFace_Node.MINERAL_Lunacite_Large_RecessedFace",
+        "color": "rbxassetid://132572824306603",
+        "cf": {
+          "1": 4.772062301635742,
+          "2": 5.277909278869629,
+          "3": 37.35252380371094,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 4.850400924682617,
+          "2": 3.9602017402648926,
+          "3": 1.495019793510437
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://104831664928046",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "4": {
+        "cf": {
+          "1": 15.72675609588623,
+          "2": 5.8700361251831055,
+          "3": 49.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "path": "Workspace.Scene.Iron_Node_Medium.COLLIDER_Iron_Medium.Cube.005",
+        "size": {
+          "1": 5.103755950927734,
+          "2": 5.860067844390869,
+          "3": 3.2235164642333984
+        },
+        "mesh": "rbxassetid://76311432947783",
+        "texture": ""
+      },
+      "5": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Iron_Node_Medium.HOST_Iron_Medium_OrganicBedrock_Node.HOST_Iron_Medium_OrganicBedrock",
+        "color": "rbxassetid://71475037175605",
+        "cf": {
+          "1": 15.72675609588623,
+          "2": 4.873889446258545,
+          "3": 49.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 4.242847442626953,
+          "2": 4.727773666381836,
+          "3": 2.5541820526123047
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://79009915389977",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "6": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Iron_Node_Medium.MINERAL_Iron_Medium_RecessedFace_Node.MINERAL_Iron_Medium_RecessedFace",
+        "color": "rbxassetid://76812903920404",
+        "cf": {
+          "1": 15.822127342224121,
+          "2": 5.129558086395264,
+          "3": 48.407806396484375,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 3.294778823852539,
+          "2": 3.5861213207244873,
+          "3": 0.6912212371826172
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://105626346909351",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "7": {
+        "cf": {
+          "1": 26.726757049560547,
+          "2": 4.321592807769775,
+          "3": 59.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "path": "Workspace.Scene.Coal_Node_Small.COLLIDER_Coal_Small.Cube.003",
+        "size": {
+          "1": 5.692877292633057,
+          "2": 2.76318097114563,
+          "3": 3.9115867614746094
+        },
+        "mesh": "rbxassetid://120695650936059",
+        "texture": ""
+      },
+      "8": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Coal_Node_Small.HOST_Coal_Small_OrganicBedrock_Node.HOST_Coal_Small_OrganicBedrock",
+        "color": "rbxassetid://71475037175605",
+        "cf": {
+          "1": 26.726757049560547,
+          "2": 3.653663158416748,
+          "3": 59.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 4.895045757293701,
+          "2": 2.1457481384277344,
+          "3": 3.269916534423828
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://82700286762426",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "9": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Coal_Node_Small.MINERAL_Coal_Small_RecessedFace_Node.MINERAL_Coal_Small_RecessedFace",
+        "color": "rbxassetid://97657327561449",
+        "cf": {
+          "1": 26.81241798400879,
+          "2": 3.811758518218994,
+          "3": 58.25508499145508,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 3.299839496612549,
+          "2": 1.5665597915649414,
+          "3": 0.9423599243164062
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://88921398350467",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "10": {
+        "cf": {
+          "1": 26.726755142211914,
+          "2": 6.360856533050537,
+          "3": 39.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "path": "Workspace.Scene.Coal_Node_Large.COLLIDER_Coal_Large.Cube.001",
+        "size": {
+          "1": 6.328454494476318,
+          "2": 6.841708183288574,
+          "3": 4.089165687561035
+        },
+        "mesh": "rbxassetid://73869446081894",
+        "texture": ""
+      },
+      "11": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Coal_Node_Large.HOST_Coal_Large_OrganicBedrock_Node.HOST_Coal_Large_OrganicBedrock",
+        "color": "rbxassetid://71475037175605",
+        "cf": {
+          "1": 26.726755142211914,
+          "2": 5.030789375305176,
+          "3": 39.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 5.441549301147461,
+          "2": 5.0615739822387695,
+          "3": 3.418365716934204
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://82948063101045",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "12": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Coal_Node_Large.MINERAL_Coal_Large_RecessedFace_Node.MINERAL_Coal_Large_RecessedFace",
+        "color": "rbxassetid://97657327561449",
+        "cf": {
+          "1": 26.823444366455078,
+          "2": 5.173720359802246,
+          "3": 38.322593688964844,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 3.6587672233581543,
+          "2": 4.015941619873047,
+          "3": 0.9971163272857666
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://137705748691460",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "13": {
+        "cf": {
+          "1": 4.726755142211914,
+          "2": 5.295790672302246,
+          "3": 49.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "path": "Workspace.Scene.Lunacite_Node_Medium.COLLIDER_Lunacite_Medium.Cube.008",
+        "size": {
+          "1": 6.624549865722656,
+          "2": 4.71157693862915,
+          "3": 5.689178943634033
+        },
+        "mesh": "rbxassetid://93979992477522",
+        "texture": ""
+      },
+      "14": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Lunacite_Node_Medium.HOST_Lunacite_Medium_OrganicBedrock_Node.HOST_Lunacite_Medium_OrganicBedrock",
+        "color": "rbxassetid://71475037175605",
+        "cf": {
+          "1": 4.726755142211914,
+          "2": 4.563671112060547,
+          "3": 49.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 5.829601287841797,
+          "2": 4.027337074279785,
+          "3": 4.665526866912842
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://90456521893930",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "15": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Lunacite_Node_Medium.MINERAL_Lunacite_Medium_RecessedFace_Node.MINERAL_Lunacite_Medium_RecessedFace",
+        "color": "rbxassetid://132572824306603",
+        "cf": {
+          "1": 4.761941909790039,
+          "2": 4.769078254699707,
+          "3": 47.78157043457031,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 3.8256969451904297,
+          "2": 3.105935573577881,
+          "3": 1.22589111328125
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://83726174568133",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "16": {
+        "cf": {
+          "1": 15.726757049560547,
+          "2": 4.321592807769775,
+          "3": 59.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "path": "Workspace.Scene.Iron_Node_Small.COLLIDER_Iron_Small.Cube.006",
+        "size": {
+          "1": 5.692876815795898,
+          "2": 2.76318097114563,
+          "3": 3.9115867614746094
+        },
+        "mesh": "rbxassetid://136180188355402",
+        "texture": ""
+      },
+      "17": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Iron_Node_Small.HOST_Iron_Small_OrganicBedrock_Node.HOST_Iron_Small_OrganicBedrock",
+        "color": "rbxassetid://71475037175605",
+        "cf": {
+          "1": 15.726757049560547,
+          "2": 3.7203245162963867,
+          "3": 59.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 4.732593536376953,
+          "2": 2.279071807861328,
+          "3": 3.1147537231445312
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://96660047015639",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "18": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Iron_Node_Small.MINERAL_Iron_Small_RecessedFace_Node.MINERAL_Iron_Small_RecessedFace",
+        "color": "rbxassetid://76812903920404",
+        "cf": {
+          "1": 15.837940216064453,
+          "2": 3.9221391677856445,
+          "3": 58.09539031982422,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 3.6916112899780273,
+          "2": 1.630908489227295,
+          "3": 0.6964454650878906
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://136788983368755",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "19": {
+        "cf": {
+          "1": 15.726755142211914,
+          "2": 6.3608551025390625,
+          "3": 39.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "path": "Workspace.Scene.Iron_Node_Large.COLLIDER_Iron_Large.Cube.004",
+        "size": {
+          "1": 6.328454971313477,
+          "2": 6.841704845428467,
+          "3": 4.089165687561035
+        },
+        "mesh": "rbxassetid://78156612233148",
+        "texture": ""
+      },
+      "20": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Iron_Node_Large.HOST_Iron_Large_OrganicBedrock_Node.HOST_Iron_Large_OrganicBedrock",
+        "color": "rbxassetid://71475037175605",
+        "cf": {
+          "1": 15.726755142211914,
+          "2": 5.233855724334717,
+          "3": 39.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 5.260961532592773,
+          "2": 5.44770622253418,
+          "3": 3.2465596199035645
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://80845012657751",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "21": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Iron_Node_Large.MINERAL_Iron_Large_RecessedFace_Node.MINERAL_Iron_Large_RecessedFace",
+        "color": "rbxassetid://76812903920404",
+        "cf": {
+          "1": 15.847593307495117,
+          "2": 5.495868682861328,
+          "3": 38.121089935302734,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 4.090583801269531,
+          "2": 4.1837944984436035,
+          "3": 0.8057258725166321
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://86833404850674",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "22": {
+        "cf": {
+          "1": 26.726757049560547,
+          "2": 5.870039463043213,
+          "3": 49.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "path": "Workspace.Scene.Coal_Node_Medium.COLLIDER_Coal_Medium.Cube.002",
+        "size": {
+          "1": 5.103756427764893,
+          "2": 5.860074043273926,
+          "3": 3.2235164642333984
+        },
+        "mesh": "rbxassetid://122793279506740",
+        "texture": ""
+      },
+      "23": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Coal_Node_Medium.HOST_Coal_Medium_OrganicBedrock_Node.HOST_Coal_Medium_OrganicBedrock",
+        "color": "rbxassetid://71475037175605",
+        "cf": {
+          "1": 26.726757049560547,
+          "2": 4.784067153930664,
+          "3": 49.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 4.388487339019775,
+          "2": 4.568129062652588,
+          "3": 2.694721221923828
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://115917065519911",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "24": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Coal_Node_Medium.MINERAL_Coal_Medium_RecessedFace_Node.MINERAL_Coal_Medium_RecessedFace",
+        "color": "rbxassetid://97657327561449",
+        "cf": {
+          "1": 26.804405212402344,
+          "2": 4.931027412414551,
+          "3": 48.58740997314453,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 2.9490296840667725,
+          "2": 3.5920848846435547,
+          "3": 0.8121843338012695
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://106952709200019",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "25": {
+        "cf": {
+          "1": 4.726757049560547,
+          "2": 4.675846576690674,
+          "3": 59.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "path": "Workspace.Scene.Lunacite_Node_Small.COLLIDER_Lunacite_Small.Cube.009",
+        "size": {
+          "1": 4.909717559814453,
+          "2": 3.4716880321502686,
+          "3": 4.2396087646484375
+        },
+        "mesh": "rbxassetid://98492464445100",
+        "texture": ""
+      },
+      "26": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Lunacite_Node_Small.HOST_Lunacite_Small_OrganicBedrock_Node.HOST_Lunacite_Small_OrganicBedrock",
+        "color": "rbxassetid://71475037175605",
+        "cf": {
+          "1": 4.726757049560547,
+          "2": 4.018070220947266,
+          "3": 59.27086639404297,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 4.320552825927734,
+          "2": 2.936135768890381,
+          "3": 3.476776123046875
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://124823815007133",
+        "roughness": "rbxassetid://122012599365818"
+      },
+      "27": {
+        "normal": "rbxassetid://86018048987398",
+        "path": "Workspace.Scene.Lunacite_Node_Small.MINERAL_Lunacite_Small_RecessedFace_Node.MINERAL_Lunacite_Small_RecessedFace",
+        "color": "rbxassetid://132572824306603",
+        "cf": {
+          "1": 4.752767562866211,
+          "2": 4.221780776977539,
+          "3": 58.16117858886719,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 1
+        },
+        "size": {
+          "1": 2.8455982208251953,
+          "2": 2.188518762588501,
+          "3": 0.9292831420898438
+        },
+        "metal": "rbxassetid://138470403318300",
+        "texture": "",
+        "mesh": "rbxassetid://87193864927544",
+        "roughness": "rbxassetid://122012599365818"
+      }
+    },
+    "materials": {
+      "1": {
+        "name": "LunarRegolith",
+        "class": "MaterialVariant"
+      },
+      "2": {
+        "name": "LunarBasalt",
+        "class": "MaterialVariant"
+      },
+      "3": {
+        "name": "LunarEjecta",
+        "class": "MaterialVariant"
+      },
+      "4": {
+        "name": "LunarV3_Basalt",
+        "class": "MaterialVariant"
+      },
+      "5": {
+        "name": "LunarV3_Bedrock",
+        "class": "MaterialVariant"
+      },
+      "6": {
+        "name": "LunarV3_Regolith",
+        "class": "MaterialVariant"
+      },
+      "7": {
+        "name": "LunarV3_Altered",
+        "class": "MaterialVariant"
+      }
+    },
+    "baseplate": "2048, 5, 2048 @ 0, 0, 0"
+  },
+  "normalized": {
+    "folderName": "OreOrganicPrototypeReview",
+    "unparented": true,
+    "preparedTemplates": 9,
+    "originalImportsRetained": true,
+    "appearanceSource": "Existing ServerStorage.Assets.Resources native templates",
+    "rawImport": {
+      "visualsWithoutAppearance": 0,
+      "visualsInspected": 18,
+      "missingMapBindings": 0,
+      "incompleteVisuals": [],
+      "nonemptyMetalnessBindings": 18
+    }
+  },
+  "lifecycleOriginal": {
+    "1": {
+      "deepestBurialStuds": 0.9499568939208984,
+      "exposedHeightStuds": 3.555905423750877,
+      "maxGapStuds": 0,
+      "name": "Coal_Node_Large",
+      "rootDepthStuds": 0.44
+    },
+    "2": {
+      "deepestBurialStuds": 0.871795654296875,
+      "exposedHeightStuds": 3.152976188280583,
+      "maxGapStuds": 0,
+      "name": "Coal_Node_Medium",
+      "rootDepthStuds": 0.44
+    },
+    "3": {
+      "deepestBurialStuds": 0.9221553802490234,
+      "exposedHeightStuds": 0.8196496272444724,
+      "maxGapStuds": 0,
+      "name": "Coal_Node_Small",
+      "rootDepthStuds": 0.359214
+    },
+    "4": {
+      "deepestBurialStuds": 1.3665237426757812,
+      "exposedHeightStuds": 3.40559866356206,
+      "maxGapStuds": 0,
+      "name": "Iron_Node_Large",
+      "rootDepthStuds": 0.43
+    },
+    "5": {
+      "deepestBurialStuds": 1.2643013000488281,
+      "exposedHeightStuds": 2.8231250263135435,
+      "maxGapStuds": 0,
+      "name": "Iron_Node_Medium",
+      "rootDepthStuds": 0.43
+    },
+    "6": {
+      "deepestBurialStuds": 1.3098373413085938,
+      "exposedHeightStuds": 0.5160562799189092,
+      "maxGapStuds": 0,
+      "name": "Iron_Node_Small",
+      "rootDepthStuds": 0.359214
+    },
+    "7": {
+      "deepestBurialStuds": 0.6163673400878906,
+      "exposedHeightStuds": 4.019021886027396,
+      "maxGapStuds": 0,
+      "name": "Lunacite_Node_Large",
+      "rootDepthStuds": 0.39
+    },
+    "8": {
+      "deepestBurialStuds": 0.6042118072509766,
+      "exposedHeightStuds": 3.020166276055038,
+      "maxGapStuds": 0,
+      "name": "Lunacite_Node_Medium",
+      "rootDepthStuds": 0.39
+    },
+    "9": {
+      "deepestBurialStuds": 0.5883560180664062,
+      "exposedHeightStuds": 1.9487087398915293,
+      "maxGapStuds": 0,
+      "name": "Lunacite_Node_Small",
+      "rootDepthStuds": 0.39
+    }
+  },
+  "lifecycleCombined": {
+    "method": "One common anchor fit to all three stage footprints; no per-stage relocation",
+    "results": {
+      "1": {
+        "resource": "Coal",
+        "attempts": 1,
+        "anchor": {
+          "1": 4114,
+          "2": 20.35921287536621,
+          "3": 4114,
+          "4": 0.9773322939872742,
+          "5": -0.21171115338802338,
+          "6": 0,
+          "7": 0.21012234687805176,
+          "8": 0.9699979424476624,
+          "9": 0.12228144705295563,
+          "10": -0.025888346135616302,
+          "11": -0.11950962245464325,
+          "12": 0.9924954175949097
+        },
+        "samples": 96,
+        "stages": {
+          "1": {
+            "exposedRatio": 0.7717701646663112,
+            "name": "Coal_Node_Large",
+            "maxGapStuds": 0
+          },
+          "2": {
+            "exposedRatio": 0.7713594268222745,
+            "name": "Coal_Node_Medium",
+            "maxGapStuds": 0
+          },
+          "3": {
+            "exposedRatio": 0.4826166572418117,
+            "name": "Coal_Node_Small",
+            "maxGapStuds": 0
+          }
+        },
+        "firstCandidate": "Supported"
+      },
+      "2": {
+        "resource": "Iron",
+        "attempts": 7,
+        "anchor": {
+          "1": 4128,
+          "2": 21.54307746887207,
+          "3": 4120,
+          "4": 0.9933274984359741,
+          "5": -0.11532752960920334,
+          "6": 0,
+          "7": 0.11474546790122986,
+          "8": 0.9883143305778503,
+          "9": 0.10034148395061493,
+          "10": -0.011572134681046009,
+          "11": -0.09967196732759476,
+          "12": 0.9949530363082886
+        },
+        "samples": 96,
+        "stages": {
+          "1": {
+            "exposedRatio": 0.8146525682123017,
+            "name": "Iron_Node_Large",
+            "maxGapStuds": 0
+          },
+          "2": {
+            "exposedRatio": 0.7880410687615481,
+            "name": "Iron_Node_Medium",
+            "maxGapStuds": 0
+          },
+          "3": {
+            "exposedRatio": 0.5218536183386508,
+            "name": "Iron_Node_Small",
+            "maxGapStuds": 0
+          }
+        },
+        "firstCandidate": "ExposureLimit"
+      },
+      "3": {
+        "resource": "Lunacite",
+        "attempts": 1,
+        "anchor": {
+          "1": 4142,
+          "2": 23.236351013183594,
+          "3": 4114,
+          "4": 0.9994350671768188,
+          "5": 0.03360842168331146,
+          "6": 0,
+          "7": -0.033509302884340286,
+          "8": 0.9964874982833862,
+          "9": 0.0767449364066124,
+          "10": 0.002579276217147708,
+          "11": -0.0767015814781189,
+          "12": 0.9970507621765137
+        },
+        "samples": 96,
+        "stages": {
+          "1": {
+            "exposedRatio": 0.8656059325504096,
+            "name": "Lunacite_Node_Large",
+            "maxGapStuds": 0
+          },
+          "2": {
+            "exposedRatio": 0.8321980355920211,
+            "name": "Lunacite_Node_Medium",
+            "maxGapStuds": 0
+          },
+          "3": {
+            "exposedRatio": 0.7677369971851503,
+            "name": "Lunacite_Node_Small",
+            "maxGapStuds": 0
+          }
+        },
+        "firstCandidate": "Supported"
+      }
+    }
+  },
+  "revealPreview": {
+    "rows": {
+      "1": {
+        "models": 9,
+        "distance": 40,
+        "alpha": 1
+      },
+      "2": {
+        "models": 9,
+        "distance": 60,
+        "alpha": 1
+      },
+      "3": {
+        "models": 9,
+        "distance": 80,
+        "alpha": 0.5
+      },
+      "4": {
+        "models": 9,
+        "distance": 100,
+        "alpha": 0
+      },
+      "5": {
+        "models": 9,
+        "distance": 120,
+        "alpha": 0
+      }
+    },
+    "mode": "Edit preview of current production distance rule and prepared layers, not running player controller"
+  },
+  "finalLive": {
+    "models": 9,
+    "bounds": {
+      "1": {
+        "top": 4.621607303619385,
+        "name": "Coal_Node_Large",
+        "rootDepth": 0.43996667861938477
+      },
+      "2": {
+        "top": 4.128119707107544,
+        "name": "Coal_Node_Medium",
+        "rootDepth": 0.44000935554504395
+      },
+      "3": {
+        "top": 1.7865581512451172,
+        "name": "Coal_Node_Small",
+        "rootDepth": 0.3591899871826172
+      },
+      "4": {
+        "top": 5.01767635345459,
+        "name": "Iron_Node_Large",
+        "rootDepth": 0.43002986907958984
+      },
+      "5": {
+        "top": 4.297602653503418,
+        "name": "Iron_Node_Medium",
+        "rootDepth": 0.43017101287841797
+      },
+      "6": {
+        "top": 1.919809341430664,
+        "name": "Iron_Node_Small",
+        "rootDepth": 0.35926246643066406
+      },
+      "7": {
+        "top": 4.651963233947754,
+        "name": "Lunacite_Node_Large",
+        "rootDepth": 0.3900003433227539
+      },
+      "8": {
+        "top": 3.6372036933898926,
+        "name": "Lunacite_Node_Medium",
+        "rootDepth": 0.3901333808898926
+      },
+      "9": {
+        "top": 2.5461318492889404,
+        "name": "Lunacite_Node_Small",
+        "rootDepth": 0.39000391960144043
+      }
+    },
+    "mode": "Edit, neutral review lighting, near minerals visible",
+    "review": "Workspace.OreOrganicPrototypeReview"
+  }
+}

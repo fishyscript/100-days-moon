@@ -1,0 +1,9 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"assetSetVersion\":7,\"openingPhase\":\"RestoreGenerator\",\"slowestChunkSeconds\":0.05442290000064531,\"readySeconds\":19.043482099994436,\"stageTimings\":{\"POICreation\":0.019400600001972636,\"DecorAssetValidation\":0.0001849999971454963,\"ManifestComputation\":11.14356470000348,\"LevelContentPublication.RescuePlacement\":0.060446600007708187,\"ConfigValidation\":0.003031500003999099,\"POICommit\":0.005937699999776669,\"Diagnostics\":0.000004599991370923817,\"LevelContentPublication.ResourcePlacement\":0.05979710000246996,\"RockPlacement\":0.052080100002058319,\"HeightCalculation\":3.648272500067833,\"LevelContentPublication.CarbonMeteoritePlacement\":0.011612600006628782,\"POIAssetValidation\":0.002570100004959386,\"DecorationCreation\":0.054755900004238359,\"ManifestValidation\":1.4073762999978499,\"TerrainWriting\":0.4527671999967424,\"POIPreparation\":0.013462900002195966,\"LevelContentPublication\":0.13185630001680694,\"ResourcePlacement\":0.05979710000246996,\"CavePreflight\":0.0005014000053051859,\"Validation\":1.418091200008348,\"RockBudgetPreflight\":0.0017542999994475395,\"CaveCarving\":0.0013040000048931689,\"RockAssetValidation\":0.002672599999641534},\"state\":\"Ready\",\"player\":{\"anchored\":false,\"health\":100,\"maxHealth\":100},\"runState\":\"Active\",\"seed\":104729,\"generatorLevel\":0,\"playableSeconds\":13.504799199996342,\"materialOverrides\":{\"Rock\":\"LunarV3_Regolith\",\"Basalt\":\"LunarV3_Basalt\",\"Slate\":\"LunarV3_Bedrock\"},\"digest\":\"3cd74708\"}"
+    }
+  ],
+  "isError": false
+}

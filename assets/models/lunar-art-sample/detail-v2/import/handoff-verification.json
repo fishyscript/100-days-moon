@@ -1,0 +1,81 @@
+{
+  "date": "2026-09-26",
+  "revision": "detail-v2",
+  "status": "file_verified_pending_native_studio_import",
+  "placeId": 114300851838412,
+  "creatorGroupId": 751477154,
+  "bundleSha256": "f8e40b6765a6ce571bd45086d20f2a90f4a9132827c5f3be3bee52b1fa48a363",
+  "prototypes": [
+    {
+      "prototype": "fractured_slab",
+      "oldVisualTriangles": 558,
+      "newVisualTriangles": 920,
+      "oldVisualMeshes": 1,
+      "newVisualMeshes": 1,
+      "colliderTriangles": 12
+    },
+    {
+      "prototype": "broad_boulder",
+      "oldVisualTriangles": 1280,
+      "newVisualTriangles": 1894,
+      "oldVisualMeshes": 1,
+      "newVisualMeshes": 1,
+      "colliderTriangles": 12
+    },
+    {
+      "prototype": "low_rim_shelf",
+      "oldVisualTriangles": 684,
+      "newVisualTriangles": 1262,
+      "oldVisualMeshes": 1,
+      "newVisualMeshes": 1,
+      "colliderTriangles": 12
+    },
+    {
+      "prototype": "rubble_cluster",
+      "oldVisualTriangles": 336,
+      "newVisualTriangles": 576,
+      "oldVisualMeshes": 1,
+      "newVisualMeshes": 1,
+      "colliderTriangles": 0
+    },
+    {
+      "prototype": "Coal",
+      "oldVisualTriangles": 676,
+      "newVisualTriangles": 1251,
+      "oldVisualMeshes": 6,
+      "newVisualMeshes": 2,
+      "colliderTriangles": 12
+    },
+    {
+      "prototype": "Iron",
+      "oldVisualTriangles": 552,
+      "newVisualTriangles": 1192,
+      "oldVisualMeshes": 8,
+      "newVisualMeshes": 2,
+      "colliderTriangles": 12
+    },
+    {
+      "prototype": "Lunacite",
+      "oldVisualTriangles": 650,
+      "newVisualTriangles": 1345,
+      "oldVisualMeshes": 8,
+      "newVisualMeshes": 2,
+      "colliderTriangles": 12
+    }
+  ],
+  "totalVisualTriangles": 8440,
+  "totalVisualMeshes": 10,
+  "embeddedTextures": 12,
+  "textureVerification": "Every pixel: RGBA for color/normal; glTF G channel for roughness, with nonmetallic factors verified. Not sampling.",
+  "originalFilesPreserved": 92,
+  "oreRoundTripChecks": 18,
+  "geologyRoundTripPrototypes": 4,
+  "studioVerified": false,
+  "published": false,
+  "committed": false,
+  "ironFrontCapWinding": {
+    "inwardPositiveY": 0,
+    "status": "passed_in_individual_and_bundle_reimports",
+    "outwardNegativeY": 28
+  }
+}

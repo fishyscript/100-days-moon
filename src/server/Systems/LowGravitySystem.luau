@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local PlayerMovementRules = require(ReplicatedStorage.Shared.Modules.PlayerMovementRules)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 
 type PlayerState = {
@@ -13,6 +14,9 @@ type PlayerState = {
 	root: BasePart?,
 	attachment: Attachment?,
 	force: VectorForce?,
+	baselineJumpPower: number?,
+	baselineJumpHeight: number?,
+	jumpLimited: boolean,
 	characterAddedConnection: RBXScriptConnection?,
 }
 
@@ -22,6 +26,8 @@ local LowGravitySystem = {
 
 local LOW_GRAVITY = GameConfig.LOW_GRAVITY
 local MOON_GRAVITY_SCALE = LOW_GRAVITY.MOON_GRAVITY_SCALE
+local OUTSIDE_SHIELD_JUMP_POWER_SCALE = LOW_GRAVITY.OUTSIDE_SHIELD_JUMP_POWER_SCALE
+local OUTSIDE_SHIELD_JUMP_HEIGHT_SCALE = LOW_GRAVITY.OUTSIDE_SHIELD_JUMP_HEIGHT_SCALE
 local UPDATE_INTERVAL_SECONDS = LOW_GRAVITY.UPDATE_INTERVAL_SECONDS
 local ROOT_PART_NAME = "HumanoidRootPart"
 local HUMANOID_NAME = "Humanoid"
@@ -38,12 +44,70 @@ local function validateConfig()
 	if not isFinitePositiveNumber(MOON_GRAVITY_SCALE) or MOON_GRAVITY_SCALE >= 1 then
 		error("[LowGravitySystem] Moon gravity scale must be between zero and one", 2)
 	end
+	if
+		not isFinitePositiveNumber(OUTSIDE_SHIELD_JUMP_POWER_SCALE)
+		or OUTSIDE_SHIELD_JUMP_POWER_SCALE >= 1
+		or not isFinitePositiveNumber(OUTSIDE_SHIELD_JUMP_HEIGHT_SCALE)
+		or OUTSIDE_SHIELD_JUMP_HEIGHT_SCALE >= 1
+	then
+		error("[LowGravitySystem] Outside-shield jump scales must be between zero and one", 2)
+	end
 	if not isFinitePositiveNumber(UPDATE_INTERVAL_SECONDS) then
 		error("[LowGravitySystem] Update interval must be positive", 2)
 	end
 end
 
+local function restoreJumpBaseline(state: PlayerState)
+	if not state.jumpLimited then
+		return
+	end
+
+	local humanoid = state.humanoid
+	local baselineJumpPower = state.baselineJumpPower
+	local baselineJumpHeight = state.baselineJumpHeight
+	if humanoid ~= nil and baselineJumpPower ~= nil and baselineJumpHeight ~= nil then
+		humanoid.JumpPower = baselineJumpPower
+		humanoid.JumpHeight = baselineJumpHeight
+	end
+	state.baselineJumpPower = nil
+	state.baselineJumpHeight = nil
+	state.jumpLimited = false
+end
+
+local function setOutsideShieldJumpLimit(state: PlayerState, shouldLimit: boolean)
+	local humanoid = state.humanoid
+	if humanoid == nil then
+		return
+	end
+
+	if not shouldLimit then
+		restoreJumpBaseline(state)
+		return
+	end
+	if not state.jumpLimited then
+		state.baselineJumpPower = humanoid.JumpPower
+		state.baselineJumpHeight = humanoid.JumpHeight
+		state.jumpLimited = true
+	end
+
+	local baselineJumpPower = state.baselineJumpPower
+	local baselineJumpHeight = state.baselineJumpHeight
+	if baselineJumpPower == nil or baselineJumpHeight == nil then
+		return
+	end
+	local jumpPower, jumpHeight = PlayerMovementRules.GetOutsideJumpValues(
+		baselineJumpPower,
+		baselineJumpHeight,
+		OUTSIDE_SHIELD_JUMP_POWER_SCALE,
+		OUTSIDE_SHIELD_JUMP_HEIGHT_SCALE
+	)
+	humanoid.JumpPower = jumpPower
+	humanoid.JumpHeight = jumpHeight
+end
+
 local function clearCharacterState(state: PlayerState)
+	restoreJumpBaseline(state)
+
 	local force = state.force
 	if force ~= nil then
 		force:Destroy()
@@ -58,6 +122,9 @@ local function clearCharacterState(state: PlayerState)
 	state.root = nil
 	state.attachment = nil
 	state.force = nil
+	state.baselineJumpPower = nil
+	state.baselineJumpHeight = nil
+	state.jumpLimited = false
 end
 
 local function updateGravity(state: PlayerState)
@@ -68,11 +135,15 @@ local function updateGravity(state: PlayerState)
 		return
 	end
 
-	if
-		humanoid.Health <= 0
-		or not root:IsDescendantOf(Workspace)
-		or ShieldGenerator.IsPositionInsideActiveShield(root.Position)
-	then
+	if humanoid.Health <= 0 or not root:IsDescendantOf(Workspace) then
+		setOutsideShieldJumpLimit(state, false)
+		force.Enabled = false
+		return
+	end
+
+	local isInsideActiveShield = ShieldGenerator.IsPositionInsideActiveShield(root.Position)
+	setOutsideShieldJumpLimit(state, not isInsideActiveShield)
+	if isInsideActiveShield then
 		force.Enabled = false
 		return
 	end
@@ -133,6 +204,9 @@ local function setupPlayer(player: Player)
 		root = nil,
 		attachment = nil,
 		force = nil,
+		baselineJumpPower = nil,
+		baselineJumpHeight = nil,
+		jumpLimited = false,
 		characterAddedConnection = nil,
 	}
 	statesByPlayer[player] = state

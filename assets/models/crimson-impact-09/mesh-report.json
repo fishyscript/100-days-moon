@@ -1,0 +1,97 @@
+{
+  "asset": "Crimson Impact 09",
+  "blender": "4.4.3",
+  "main": {
+    "stem": "Crimson_Impact_09",
+    "mesh_modules": 11,
+    "triangles": 4386,
+    "modules": {
+      "Basalt_East": {
+        "triangles": 276,
+        "vertices": 148
+      },
+      "Basalt_Fore": {
+        "triangles": 276,
+        "vertices": 148
+      },
+      "Basalt_Rear": {
+        "triangles": 276,
+        "vertices": 148
+      },
+      "Basalt_West": {
+        "triangles": 356,
+        "vertices": 190
+      },
+      "Crimson_CenterVein": {
+        "triangles": 184,
+        "vertices": 196
+      },
+      "Crystals_CentralSpines": {
+        "triangles": 432,
+        "vertices": 264
+      },
+      "Impact_FragmentScatter": {
+        "triangles": 918,
+        "vertices": 493
+      },
+      "Meteor_FracturedShell": {
+        "triangles": 376,
+        "vertices": 296
+      },
+      "Survey_DamagedMast": {
+        "triangles": 332,
+        "vertices": 184
+      },
+      "Survey_SampleCase": {
+        "triangles": 376,
+        "vertices": 276
+      },
+      "Survey_Tripod": {
+        "triangles": 584,
+        "vertices": 312
+      }
+    },
+    "bounds_blender_z_up": {
+      "X": [
+        -18.8229,
+        17.6125
+      ],
+      "Y": [
+        -15.162,
+        14.0883
+      ],
+      "Z": [
+        -0.08,
+        11.1
+      ]
+    }
+  },
+  "optional_cave": {
+    "stem": "Crimson_Optional_CavePortal",
+    "mesh_modules": 1,
+    "triangles": 448,
+    "modules": {
+      "Optional_CavePortal": {
+        "triangles": 448,
+        "vertices": 240
+      }
+    },
+    "bounds_blender_z_up": {
+      "X": [
+        -6.2328,
+        12.2482
+      ],
+      "Y": [
+        10.5997,
+        15.9731
+      ],
+      "Z": [
+        -0.05,
+        8.85
+      ]
+    }
+  },
+  "pulse_mesh": "Crimson_CenterVein",
+  "studs_per_source_unit": 2,
+  "runtime_status": "Blender model only; Studio integration awaits approval"
+}

@@ -31,11 +31,31 @@ export type ResourcePickupItemType =
 	| "Veridite_Chunk"
 	| "Lunacite_Fragment"
 	| "Lunacite_Chunk"
+export type StorageLoadoutItemType = "LunarBraceletT1" | "LunarBraceletT2" | "LunarBraceletT3"
+export type PickaxeLoadoutItemType = "Pickaxe" | "LunarTechPickaxeT2" | "LunarTechPickaxeT3" | "LunarTechPickaxeT4"
+export type OxygenUpgradeItemType = "OxygenCapacityUpgradeT1" | "OxygenCapacityUpgradeT2" | "OxygenCapacityUpgradeT3"
+export type UpgradeItemType =
+	"LunarBraceletT2"
+	| "LunarBraceletT3"
+	| "LunarTechPickaxeT2"
+	| "LunarTechPickaxeT3"
+	| "LunarTechPickaxeT4"
+	| OxygenUpgradeItemType
 export type WorldItemState = "World" | "Dragged" | "Locked" | "Stored" | "Consumed"
-export type ItemType = ResourcePickupItemType | "Food" | "Battery" | "SpaceKnife" | "EnergyRifle"
-export type StorableItemType = ResourcePickupItemType | "Food" | "Battery"
-export type ConsumableItemType = "Food"
-export type LoadoutItemType = "Pickaxe" | "Sack" | "SpaceKnife" | "EnergyRifle"
+export type ItemType =
+	ResourcePickupItemType
+	| "Food"
+	| "Lunar_MRE"
+	| "CarbonCore"
+	| "Battery"
+	| "SpaceKnife"
+	| "EnergyRifle"
+	| StorageLoadoutItemType
+	| PickaxeLoadoutItemType
+	| OxygenUpgradeItemType
+export type StorableItemType = ResourcePickupItemType | "Food" | "Lunar_MRE" | "Battery"
+export type ConsumableItemType = "Food" | "Lunar_MRE"
+export type LoadoutItemType = PickaxeLoadoutItemType | StorageLoadoutItemType | "SpaceKnife" | "EnergyRifle"
 
 export type StoredWorldItem = {
 	kind: "WorldItem",

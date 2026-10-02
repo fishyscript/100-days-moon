@@ -3,6 +3,22 @@
   "tree": {
     "$className": "DataModel",
 
+    "Workspace": {
+      "$className": "Workspace",
+      "$ignoreUnknownInstances": true,
+      "ClassNPC": {
+        "$className": "Model",
+        "$ignoreUnknownInstances": true,
+        "Humanoid": {
+          "$className": "Humanoid",
+          "$ignoreUnknownInstances": true,
+          "$properties": {
+            "EvaluateStateMachine": false
+          }
+        }
+      }
+    },
+
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared",
@@ -16,6 +32,9 @@
     },
 
     "ServerScriptService": {
+      "ServerShared": {
+        "$path": "src/server-shared"
+      },
       "Server": {
         "$path": "src/lobby/server"
       }

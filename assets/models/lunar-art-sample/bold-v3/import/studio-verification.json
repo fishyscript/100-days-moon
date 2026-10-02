@@ -1,0 +1,326 @@
+{
+  "status": "native_import_and_runtime_rules_verified_visual_review_pending",
+  "verifiedAt": "2026-09-26",
+  "placeId": 114300851838412,
+  "ownerGroupId": 751477154,
+  "library": "ServerStorage.LunarTerrainArtSamplesV3",
+  "rawBackup": "ServerStorage.LunarTerrainArtImportBoldV3Original",
+  "textureVerification": {
+    "images": 12,
+    "sampledPixels": 768,
+    "maxSampleChannelError": 0,
+    "dimensionsVerified": true,
+    "groupOwnershipVerified": true,
+    "method": "Four fixed 4x4 windows per map; color/normal RGBA and packed roughness G vs source. Sample proof, not full native image hash.",
+    "materialTileStuds": 12,
+    "meshTint": "white",
+    "metalnessBindings": "cleared importer-generated maps"
+  },
+  "geometryVerification": {
+    "visualMeshes": 10,
+    "triangles": 5380,
+    "uvMismatchedTriangles": 0,
+    "maxUvDensityErrorStuds": 1.4424324035644531E-05,
+    "boxColliders": 6,
+    "prototypes": 7,
+    "maxBoundsErrorStuds": 7.5855E-06
+  },
+  "sourcePersistence": {
+    "instances": 39,
+    "propertiesCompared": 328,
+    "rbxmxSha256": "dbb5be882ef82b6fe0476a781886d7272d06714c30c21ea27b61409679b6eadf",
+    "fullProjectRojoBuild": "passed",
+    "coldOpenInCleanStudioPlace": "not performed"
+  },
+  "runtime": {
+    "rulesCasesPassed": 40,
+    "clientPresentationHarness": {
+      "casesTested": 5
+    },
+    "miningStageChecks": {
+      "checks": {
+        "1": {
+          "far": 1,
+          "scale": 0.72,
+          "hostAndColliderPreserved": true,
+          "stage": "Medium",
+          "near": 1
+        },
+        "2": {
+          "far": 1,
+          "scale": 0.48,
+          "hostAndColliderPreserved": true,
+          "stage": "Small",
+          "near": 1
+        },
+        "3": {
+          "far": 1,
+          "scale": 1,
+          "hostAndColliderPreserved": true,
+          "stage": "Large",
+          "near": 1
+        }
+      }
+    },
+    "reviewBuild": {
+      "oreCount": 3,
+      "previousMaterialOverrides": {
+        "Sandstone": "Sandstone",
+        "Asphalt": "Asphalt",
+        "Sand": "Sand"
+      },
+      "revision": "bold-v3",
+      "modifiedColumns": 1920,
+      "player": "skardev21",
+      "boundaryLocalX": 128,
+      "colliderCount": 15,
+      "position": [
+        -100.5,
+        58.035308837890625,
+        1.9073486328125E-06
+      ],
+      "artCount": 16,
+      "pathPoints": [
+        {
+          "y": 54.035308837890625,
+          "x": -76,
+          "leftY": 54.08330154418945,
+          "z": 0,
+          "rightY": 53.99966049194336
+        },
+        {
+          "y": 54.90185546875,
+          "x": -68,
+          "leftY": 55.21875,
+          "z": 0,
+          "rightY": 55.30810546875
+        },
+        {
+          "y": 55.661128997802734,
+          "x": -60,
+          "leftY": 56.313880920410156,
+          "z": 0,
+          "rightY": 55.21172332763672
+        },
+        {
+          "y": 55.630367279052734,
+          "x": -52,
+          "leftY": 56.332027435302734,
+          "z": 0,
+          "rightY": 54.657814025878906
+        },
+        {
+          "y": 55.99267578125,
+          "x": -44,
+          "leftY": 56.91455078125,
+          "z": 0,
+          "rightY": 54.84861755371094
+        },
+        {
+          "y": 57.395774841308594,
+          "x": -36,
+          "leftY": 57.96437454223633,
+          "z": 0,
+          "rightY": 56.20855712890625
+        },
+        {
+          "y": 59.26188278198242,
+          "x": -28,
+          "leftY": 59.93205642700195,
+          "z": 0,
+          "rightY": 58.78723907470703
+        },
+        {
+          "y": 60.3828125,
+          "x": -20,
+          "leftY": 60.4716796875,
+          "z": 0,
+          "rightY": 60.60950469970703
+        },
+        {
+          "y": 61.26318359375,
+          "x": -12,
+          "leftY": 61.15478515625,
+          "z": 0,
+          "rightY": 61.43644714355469
+        },
+        {
+          "y": 61.96710968017578,
+          "x": -4,
+          "leftY": 61.923126220703125,
+          "z": 0,
+          "rightY": 61.92936325073242
+        },
+        {
+          "y": 63.0986328125,
+          "x": 4,
+          "leftY": 63.099609375,
+          "z": 0,
+          "rightY": 63.03857421875
+        },
+        {
+          "y": 63.9970703125,
+          "x": 12,
+          "leftY": 64.0830078125,
+          "z": 0,
+          "rightY": 63.9111328125
+        },
+        {
+          "y": 64.94580078125,
+          "x": 20,
+          "leftY": 65.001953125,
+          "z": 0,
+          "rightY": 64.9736328125
+        },
+        {
+          "y": 65.77955627441406,
+          "x": 28,
+          "leftY": 65.7882080078125,
+          "z": 0,
+          "rightY": 65.80445861816406
+        },
+        {
+          "y": 66.734375,
+          "x": 36,
+          "leftY": 66.74560546875,
+          "z": 0,
+          "rightY": 66.71630859375
+        },
+        {
+          "y": 67.62109375,
+          "x": 44,
+          "leftY": 67.623046875,
+          "z": 0,
+          "rightY": 67.61669921875
+        },
+        {
+          "y": 68.53955078125,
+          "x": 52,
+          "leftY": 68.435546875,
+          "z": 0,
+          "rightY": 68.53271484375
+        },
+        {
+          "y": 69.4365234375,
+          "x": 60,
+          "leftY": 69.34521484375,
+          "z": 0,
+          "rightY": 69.3974609375
+        },
+        {
+          "y": 70.35243225097656,
+          "x": 68,
+          "leftY": 70.22003173828125,
+          "z": 0,
+          "rightY": 70.42133331298828
+        },
+        {
+          "y": 71.3037109375,
+          "x": 76,
+          "leftY": 71.310546875,
+          "z": 0,
+          "rightY": 71.443359375
+        },
+        {
+          "y": 72.1572265625,
+          "x": 84,
+          "leftY": 72.41552734375,
+          "z": 0,
+          "rightY": 72.365234375
+        },
+        {
+          "y": 73.08837890625,
+          "x": 92,
+          "leftY": 73.31582641601562,
+          "z": 0,
+          "rightY": 73.30065155029297
+        },
+        {
+          "y": 73.89655303955078,
+          "x": 100,
+          "leftY": 73.9007339477539,
+          "z": 0,
+          "rightY": 73.95040130615234
+        }
+      ],
+      "maxPathSlopeDegrees": 17.86596039924116
+    },
+    "visualVerification": "pending; capture returned blank 3D scene in Play and Edit",
+    "phoneVisualVerification": "pending",
+    "normalPlayControlsRestored": true,
+    "playStopped": true,
+    "freshReviewRestart": {
+      "message": "Script timeout: exhausted allowed execution time",
+      "worldGenerationState": "Failed",
+      "finalStudioState": "Edit",
+      "location": "ServerScriptService.Server line 56",
+      "status": "failed_before_review_build",
+      "manifestDigest": "16a0c29b",
+      "startupCodeChanged": false
+    }
+  },
+  "scope": {
+    "productionOreSpawnerChanged": false,
+    "defaultV1ReviewPreserved": true,
+    "v3LibraryMappedAlongsideV1": true,
+    "productionTerrainGenerationChanged": false,
+    "published": false,
+    "committed": false
+  },
+  "pending": [
+    "Production geology and ore lifecycle integration in chunk 4",
+    "Physical-device mobile and published asset behavior in later integration"
+  ],
+  "editPreview": {
+    "localNeutralReviewLight": true,
+    "diagnosis": "Selected Coal was in ServerStorage; cloned static samples into Workspace so Studio can display and frame them",
+    "surfaceAppearances": 10,
+    "models": 7,
+    "root": "Workspace.LunarTerrainV3_EditPreview",
+    "distanceFadeActive": false,
+    "globalLightingChanged": false,
+    "renderedScreenshotVerified": true,
+    "sourceLibraryChanged": false,
+    "cleanup": "Delete only Workspace.LunarTerrainV3_EditPreview and the three MaterialService.V3EditReview_* variants when the static review is finished",
+    "visualMeshes": 10,
+    "selected": true
+  },
+  "runtimeCloseout": {
+    "status": "passed",
+    "userAccepted": true,
+    "seed": 104729,
+    "generationVersion": 8,
+    "digest": "16a0c29b",
+    "nativeLightingAndFlashlight": true,
+    "highQualityOres": [
+      "Coal",
+      "Iron",
+      "Lunacite"
+    ],
+    "distanceStuds": [
+      120,
+      100,
+      80,
+      60,
+      40
+    ],
+    "observedAlpha": [
+      0.0092287693,
+      0,
+      0.4957839411,
+      0.9950555502,
+      1
+    ],
+    "phoneEmulator": "iPhone 17 Pro landscape 749x361 Level01",
+    "phoneNearLunaciteReadable": true,
+    "physicalMobilePerformanceVerified": false,
+    "playableSeconds": 18.4545,
+    "readySeconds": 26.4903,
+    "slowestChunkSeconds": 0.143863,
+    "startupTimeoutReproduced": false,
+    "startupFixClaimed": false,
+    "finalStudioState": "Edit",
+    "temporaryPlayFixturesDiscarded": true,
+    "productionOreIntegration": false
+  }
+}

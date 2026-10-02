@@ -1,0 +1,777 @@
+{
+  "asset": "Borealis Drill 03",
+  "blender": "4.4.3",
+  "status": "passed",
+  "formats": {
+    "core_FBX": {
+      "status": "passed",
+      "mesh_modules": 11,
+      "triangles": 24648,
+      "bounds_blender_z_up": {
+        "X": [
+          -16.31496810913086,
+          14.75
+        ],
+        "Y": [
+          -11.505000114440918,
+          6.875
+        ],
+        "Z": [
+          -0.29816409945487976,
+          21.950000762939453
+        ]
+      },
+      "modules": {
+        "Drill_01_Footings": {
+          "triangles": 2864,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 39,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.0010919977260831124,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Drill_02_Frame": {
+          "triangles": 2576,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 76,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.0014730904122670335,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Drill_03_DriveTrain": {
+          "triangles": 5096,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 90,
+            "open_or_nonmanifold_components_skipped": 2,
+            "minimum_signed_volume": 0.0002827838992137307,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Drill_04_ServiceDamage": {
+          "triangles": 1496,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 32,
+            "open_or_nonmanifold_components_skipped": 3,
+            "minimum_signed_volume": 0.002580739097754517,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Shelter_05_FloorRamp": {
+          "triangles": 444,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 21,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.0036854874342679973,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Shelter_06_Walls": {
+          "triangles": 2788,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 70,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 8.64320660790933e-06,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Shelter_07_RemovableRoof": {
+          "triangles": 1068,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 23,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.004848029464483261,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Shelter_08_ReachableInterior": {
+          "triangles": 2696,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 77,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 4.409990272809712e-06,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Site_09_PowerCables": {
+          "triangles": 564,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 11,
+            "open_or_nonmanifold_components_skipped": 2,
+            "minimum_signed_volume": 0.001320307990397396,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Site_10_SampleRacks": {
+          "triangles": 4264,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 62,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.0013743311394046975,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Site_11_TippedHopper": {
+          "triangles": 792,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 30,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.0010324182170127945,
+            "inspection_weld_tolerance": 1e-06
+          }
+        }
+      }
+    },
+    "core_GLB": {
+      "status": "passed",
+      "mesh_modules": 11,
+      "triangles": 24648,
+      "bounds_blender_z_up": {
+        "X": [
+          -16.31496810913086,
+          14.75
+        ],
+        "Y": [
+          -11.505000114440918,
+          6.875
+        ],
+        "Z": [
+          -0.29816484451293945,
+          21.950000762939453
+        ]
+      },
+      "modules": {
+        "Drill_01_Footings": {
+          "triangles": 2864,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 39,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.0010919977260831124,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Drill_02_Frame": {
+          "triangles": 2576,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 76,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.0014730931920086926,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Drill_03_DriveTrain": {
+          "triangles": 5096,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 90,
+            "open_or_nonmanifold_components_skipped": 2,
+            "minimum_signed_volume": 0.0002827838992137307,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Drill_04_ServiceDamage": {
+          "triangles": 1496,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 32,
+            "open_or_nonmanifold_components_skipped": 3,
+            "minimum_signed_volume": 0.0025807390977545166,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Shelter_05_FloorRamp": {
+          "triangles": 444,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 21,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.0036854874342679973,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Shelter_06_Walls": {
+          "triangles": 2788,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 70,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 8.64320660790933e-06,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Shelter_07_RemovableRoof": {
+          "triangles": 1068,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 23,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.004848029464483261,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Shelter_08_ReachableInterior": {
+          "triangles": 2696,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 77,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 4.409990272809713e-06,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Site_09_PowerCables": {
+          "triangles": 564,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 11,
+            "open_or_nonmanifold_components_skipped": 2,
+            "minimum_signed_volume": 0.0013203079903973958,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Site_10_SampleRacks": {
+          "triangles": 4264,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 62,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.0013743311394046978,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "Site_11_TippedHopper": {
+          "triangles": 792,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 30,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 0.0010324152935107613,
+            "inspection_weld_tolerance": 1e-06
+          }
+        }
+      }
+    },
+    "optional_cave_FBX": {
+      "status": "passed",
+      "mesh_modules": 2,
+      "triangles": 1004,
+      "bounds_blender_z_up": {
+        "X": [
+          7.943963527679443,
+          18.884262084960938
+        ],
+        "Y": [
+          9.841800689697266,
+          14.36935806274414
+        ],
+        "Z": [
+          -0.46073898673057556,
+          6.299322128295898
+        ]
+      },
+      "modules": {
+        "OptionalCave_12_Portal": {
+          "triangles": 704,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 16,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 4.4730046283802935e-05,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "OptionalCave_13_RockSkirt": {
+          "triangles": 300,
+          "uv_layer": "PaletteUV",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 15,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 2.4995744172289656,
+            "inspection_weld_tolerance": 1e-06
+          }
+        }
+      },
+      "portal_through_opening": {
+        "status": "passed",
+        "rays": 15,
+        "width_source_units": 3.5,
+        "height_samples_to_source_units": 4.2,
+        "depth_source_units": 10.0,
+        "presentation_backing_absent": true,
+        "limits": "Sampled artwork geometry only; Studio collision and existing socket/cave fit remain pending."
+      }
+    },
+    "optional_cave_GLB": {
+      "status": "passed",
+      "mesh_modules": 2,
+      "triangles": 1004,
+      "bounds_blender_z_up": {
+        "X": [
+          7.943962574005127,
+          18.884262084960938
+        ],
+        "Y": [
+          9.841798782348633,
+          14.369355201721191
+        ],
+        "Z": [
+          -0.4607372283935547,
+          6.299323081970215
+        ]
+      },
+      "modules": {
+        "OptionalCave_12_Portal": {
+          "triangles": 704,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 16,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 4.473004628380295e-05,
+            "inspection_weld_tolerance": 1e-06
+          }
+        },
+        "OptionalCave_13_RockSkirt": {
+          "triangles": 300,
+          "uv_layer": "UVMap",
+          "palette": [
+            {
+              "image": "Borealis_Palette",
+              "packed": true,
+              "size": [
+                128,
+                128
+              ]
+            }
+          ],
+          "normal_checks": {
+            "closed_components_outward": 15,
+            "open_or_nonmanifold_components_skipped": 0,
+            "minimum_signed_volume": 2.4995744172289656,
+            "inspection_weld_tolerance": 1e-06
+          }
+        }
+      },
+      "portal_through_opening": {
+        "status": "passed",
+        "rays": 15,
+        "width_source_units": 3.5,
+        "height_samples_to_source_units": 4.2,
+        "depth_source_units": 10.0,
+        "presentation_backing_absent": true,
+        "limits": "Sampled artwork geometry only; Studio collision and existing socket/cave fit remain pending."
+      }
+    }
+  },
+  "source_access": {
+    "status": "passed",
+    "editable_art_objects": 536,
+    "walkway_downward_rays": 21,
+    "tested_lane_width_source_units": 3.5,
+    "tested_clear_to_source_z": 4.8,
+    "samples": [
+      {
+        "x": -11.75,
+        "y": -9.7,
+        "walking_surface_z": 0.1702,
+        "object": "Entry ramp wedge"
+      },
+      {
+        "x": -11.75,
+        "y": -8.4,
+        "walking_surface_z": 0.3816,
+        "object": "Ramp traction rib.002"
+      },
+      {
+        "x": -11.75,
+        "y": -7.2,
+        "walking_surface_z": 0.5045,
+        "object": "Entry ramp wedge"
+      },
+      {
+        "x": -11.75,
+        "y": -6.5,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      },
+      {
+        "x": -11.75,
+        "y": -5.0,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      },
+      {
+        "x": -11.75,
+        "y": -3.0,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      },
+      {
+        "x": -11.75,
+        "y": -1.5,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      },
+      {
+        "x": -10.0,
+        "y": -9.7,
+        "walking_surface_z": 0.1702,
+        "object": "Entry ramp wedge"
+      },
+      {
+        "x": -10.0,
+        "y": -8.4,
+        "walking_surface_z": 0.3816,
+        "object": "Ramp traction rib.002"
+      },
+      {
+        "x": -10.0,
+        "y": -7.2,
+        "walking_surface_z": 0.5045,
+        "object": "Entry ramp wedge"
+      },
+      {
+        "x": -10.0,
+        "y": -6.5,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      },
+      {
+        "x": -10.0,
+        "y": -5.0,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      },
+      {
+        "x": -10.0,
+        "y": -3.0,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      },
+      {
+        "x": -10.0,
+        "y": -1.5,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      },
+      {
+        "x": -8.25,
+        "y": -9.7,
+        "walking_surface_z": 0.1702,
+        "object": "Entry ramp wedge"
+      },
+      {
+        "x": -8.25,
+        "y": -8.4,
+        "walking_surface_z": 0.3816,
+        "object": "Ramp traction rib.002"
+      },
+      {
+        "x": -8.25,
+        "y": -7.2,
+        "walking_surface_z": 0.5045,
+        "object": "Entry ramp wedge"
+      },
+      {
+        "x": -8.25,
+        "y": -6.5,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      },
+      {
+        "x": -8.25,
+        "y": -5.0,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      },
+      {
+        "x": -8.25,
+        "y": -3.0,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      },
+      {
+        "x": -8.25,
+        "y": -1.5,
+        "walking_surface_z": 0.55,
+        "object": "Shelter walking floor"
+      }
+    ],
+    "source_mesh_normal_checks": {
+      "meshes_checked": 523,
+      "closed_components_outward": 523,
+      "open_or_nonmanifold_components_skipped": 0
+    },
+    "limits": "Source geometry only. Not Roblox collision, avatar traversal, cave layout, or live runtime validation."
+  },
+  "preview": {
+    "status": "rendered",
+    "file": "preview-export.png",
+    "source": "Reimported core and optional GLB exports",
+    "includes_optional_cave": true,
+    "saved_blend_modified": false
+  }
+}

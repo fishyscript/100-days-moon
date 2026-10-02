@@ -1,13 +1,22 @@
 --!strict
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
+local RegionCatalog = require(ReplicatedStorage.Shared.Config.RegionCatalog)
+local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local ShieldFuelRules = require(ReplicatedStorage.Shared.Modules.ShieldFuelRules)
+local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
+local EnemyGeneratorFocusRules = require(script.Parent.Parent.Modules.EnemyGeneratorFocusRules)
 local RunState = require(script.Parent.RunState)
+local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
+local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type GeneratorLevelConfig = {
@@ -22,27 +31,48 @@ type EffectState = {
 	enabled: boolean,
 }
 
+type ReactivePartState = {
+	part: BasePart,
+	color: Color3,
+	material: Enum.Material,
+}
+
+type ReactiveSoundState = {
+	sound: Sound,
+	shouldPlayWhilePowered: boolean,
+}
+
 local ShieldGenerator = {
 	Priority = 40,
 }
 
 local LEVEL_CONFIGS: { [number]: GeneratorLevelConfig } = GameConfig.GENERATOR.LEVELS :: any
 local STARTING_LEVEL = GameConfig.GENERATOR.STARTING_LEVEL
+local FIRST_ACTIVE_LEVEL = GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL
 local MAX_LEVEL = #GameConfig.GENERATOR.LEVELS
 local MIN_FUEL_PERCENT = 0
 local MAX_FUEL_PERCENT = GameConfig.GENERATOR.MAX_FUEL_PERCENT
+local ONBOARDING_FUEL_REQUIREMENT = GameConfig.GENERATOR.ONBOARDING_FUEL_REQUIREMENT
+local INITIAL_FUEL_PERCENT = GameConfig.GENERATOR.INITIAL_FUEL_PERCENT
+local LEVEL_UP_FUEL_PERCENT = GameConfig.GENERATOR.LEVEL_UP_FUEL_PERCENT
+local RESTART_FUEL_PERCENT = GameConfig.GENERATOR.RESTART_FUEL_PERCENT
 local DRAIN_INTERVAL_SECONDS = GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS
 local INTAKE_SCAN_INTERVAL_SECONDS = GameConfig.GENERATOR.INTAKE_SCAN_INTERVAL_SECONDS
 local VISUAL_CONFIG = GameConfig.GENERATOR.VISUALS
 local FUEL_INTAKE_CONFIG = GameConfig.GENERATOR.FUEL_INTAKE
 local COLLISION_CONFIG = GameConfig.GENERATOR.COLLISION
+local POWER_REACTIVE_CONFIG = GameConfig.GENERATOR.PRESENTATION.POWER_REACTIVE
 local SHIELD_RESIZE_TWEEN = GameConfig.GENERATOR.PRESENTATION.SHIELD_RESIZE_TWEEN
 local MAX_LEVEL_SHIELD_RAW_CAPACITY = GameConfig.GENERATOR.MAX_LEVEL_SHIELD_RAW_CAPACITY
 local MAX_LEVEL_REGEN_DELAY_SECONDS = GameConfig.GENERATOR.MAX_LEVEL_REGEN_DELAY_SECONDS
 local MAX_LEVEL_REGEN_RAW_UNITS_PER_SECOND = GameConfig.GENERATOR.MAX_LEVEL_REGEN_RAW_UNITS_PER_SECOND
+local POWER_REACTIVE_ATTRIBUTE_NAME = VISUAL_CONFIG.POWER_REACTIVE_ATTRIBUTE_NAME
+local STARTUP_POWER_RESTORED_ATTRIBUTE_NAME = VISUAL_CONFIG.STARTUP_POWER_RESTORED_ATTRIBUTE_NAME
+local Packets = Network.Packets
 
 local currentLevel = STARTING_LEVEL
-local fuelPercent = GameConfig.GENERATOR.STARTING_FUEL_PERCENT
+local fuelPercent = INITIAL_FUEL_PERCENT
+local rechargePercent = 0
 local generatorMarker: BasePart? = nil
 local fuelIntake: BasePart? = nil
 local grinderVisualHitbox: BasePart? = nil
@@ -51,6 +81,8 @@ local activeGeneratorVisual: Model? = nil
 local activeGeneratorVisualLevel = 0
 local generatorVisualPivot = CFrame.identity
 local generatorEffectStates: { EffectState } = {}
+local generatorReactivePartStates: { ReactivePartState } = {}
+local generatorReactiveSoundStates: { ReactiveSoundState } = {}
 local shieldVisual: Model? = nil
 local shieldOrigin: Attachment? = nil
 local shieldVisualBaseScale = 1
@@ -60,7 +92,15 @@ local shieldEffectStates: { EffectState } = {}
 local shieldScaleTweenRevision = 0
 local shieldScaleInitialized = false
 local lastShieldDamageAt = -math.huge
+local lastRevealWaitHintAt = -math.huge
+local lastRevealWaitHintLevel = 0
+local hasEverActivated = false
+local hasAcceptedFuel = false
+local lastPublishedIsActive: boolean? = nil
+local warnedFuelBurstSendFailure = false
 local levelChanged = Instance.new("BindableEvent")
+local powerChanged = Instance.new("BindableEvent")
+local fuelAccepted = Instance.new("BindableEvent")
 
 local singleItemOverlapParams = OverlapParams.new()
 singleItemOverlapParams.FilterType = Enum.RaycastFilterType.Include
@@ -103,8 +143,74 @@ local function getLevelConfig(level: number): GeneratorLevelConfig
 	return levelConfig
 end
 
+local function getFuelRequirement(level: number): number
+	if level == STARTING_LEVEL and level < FIRST_ACTIVE_LEVEL then
+		return ONBOARDING_FUEL_REQUIREMENT
+	end
+	return getLevelConfig(level).fuelRequirement
+end
+
+local function getPresentationLevel(level: number): number
+	return math.max(FIRST_ACTIVE_LEVEL, level)
+end
+
 local function isFinite(value: number): boolean
 	return value == value and value > -math.huge and value < math.huge
+end
+
+local function publishRevealWaitHint(level: number)
+	local now = os.clock()
+	local warningInterval = GameConfig.MAP_GENERATION.PROGRESSIVE.REVEAL_WAIT_WARNING_SECONDS
+	if level == lastRevealWaitHintLevel and now - lastRevealWaitHintAt < warningInterval then
+		return
+	end
+	lastRevealWaitHintLevel = level
+	lastRevealWaitHintAt = now
+
+	local gameMap = Workspace:FindFirstChild("GameMap")
+	if gameMap == nil then
+		return
+	end
+	local regionId = RegionCatalog.BY_LEVEL[level]
+	local definition = if regionId then RegionCatalog.DEFINITIONS[regionId] else nil
+	local hint = if definition
+		then `Preparing {definition.displayName}. {definition.revealHint}`
+		else `Preparing reveal level {level}.`
+	local attributes = GameConfig.MAP_GENERATION.ATTRIBUTES
+	gameMap:SetAttribute(attributes.REVEAL_HINT, hint)
+	local revision = gameMap:GetAttribute(attributes.REVEAL_HINT_REVISION)
+	gameMap:SetAttribute(attributes.REVEAL_HINT_REVISION, if type(revision) == "number" then revision + 1 else 1)
+end
+
+local function isWorldLevelReady(level: number): boolean
+	local gameMap = Workspace:FindFirstChild("GameMap")
+	if gameMap == nil then
+		return false
+	end
+	local prefix = GameConfig.MAP_GENERATION.ATTRIBUTES.LEVEL_READY_PREFIX
+	return gameMap:GetAttribute(`{prefix}{level}`) == true
+end
+
+local function canAcceptFuelAmount(amount: number): boolean
+	if not ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL) then
+		return false
+	end
+	if ShieldFuelRules.IsRestartRequired(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL) then
+		return true
+	end
+	local nextLevel, _, leveledUp = ShieldFuelRules.ResolveAddition(
+		currentLevel,
+		fuelPercent,
+		amount,
+		getFuelRequirement(currentLevel),
+		MAX_FUEL_PERCENT,
+		LEVEL_UP_FUEL_PERCENT
+	)
+	if leveledUp and not isWorldLevelReady(nextLevel) then
+		publishRevealWaitHint(nextLevel)
+		return false
+	end
+	return true
 end
 
 local function rememberEffect(states: { EffectState }, effect: ToggleableEffect)
@@ -127,6 +233,21 @@ local function setEffectEnabled(effect: ToggleableEffect, enabled: boolean)
 	elseif effect:IsA("Light") then
 		effect.Enabled = enabled
 	end
+end
+
+local function rememberReactivePart(part: BasePart)
+	table.insert(generatorReactivePartStates, {
+		part = part,
+		color = part.Color,
+		material = part.Material,
+	})
+end
+
+local function rememberReactiveSound(sound: Sound)
+	table.insert(generatorReactiveSoundStates, {
+		sound = sound,
+		shouldPlayWhilePowered = sound.IsPlaying or sound.Looped,
+	})
 end
 
 local function resolveGeneratorVisualLibrary(): Folder
@@ -153,7 +274,7 @@ end
 local function configureGeneratorVisualTemplates(library: Folder)
 	table.clear(generatorVisualTemplates)
 	local expectedNames: { [string]: boolean } = {}
-	for level = STARTING_LEVEL, MAX_LEVEL do
+	for level = FIRST_ACTIVE_LEVEL, MAX_LEVEL do
 		local templateName = VISUAL_CONFIG.TEMPLATE_NAMES_BY_LEVEL[level]
 		if type(templateName) ~= "string" or templateName == "" or expectedNames[templateName] then
 			error(`[ShieldGenerator] Generator visual name for level {level} is missing or duplicated`, 2)
@@ -190,12 +311,17 @@ local function configureRuntimeGeneratorVisual(visual: Model)
 	local root = expectBasePart(visual, VISUAL_CONFIG.ROOT_PART_NAME)
 	visual.PrimaryPart = root
 	table.clear(generatorEffectStates)
+	table.clear(generatorReactivePartStates)
+	table.clear(generatorReactiveSoundStates)
 	for _, descendant in visual:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			descendant.Anchored = true
 			descendant.CanCollide = false
 			descendant.CanTouch = false
 			descendant.CanQuery = false
+			if descendant:GetAttribute(POWER_REACTIVE_ATTRIBUTE_NAME) == true then
+				rememberReactivePart(descendant)
+			end
 		elseif descendant:IsA("ParticleEmitter") then
 			rememberEffect(generatorEffectStates, descendant)
 		elseif descendant:IsA("Beam") then
@@ -204,6 +330,8 @@ local function configureRuntimeGeneratorVisual(visual: Model)
 			rememberEffect(generatorEffectStates, descendant)
 		elseif descendant:IsA("Light") then
 			rememberEffect(generatorEffectStates, descendant)
+		elseif descendant:IsA("Sound") and descendant:GetAttribute(POWER_REACTIVE_ATTRIBUTE_NAME) == true then
+			rememberReactiveSound(descendant)
 		end
 	end
 end
@@ -414,6 +542,32 @@ local function applyGeneratorVisualPower(isActive: boolean)
 			setEffectEnabled(effect, isActive and state.enabled)
 		end
 	end
+	for _, state in generatorReactivePartStates do
+		local part = state.part
+		if part:IsDescendantOf(visual) then
+			if isActive then
+				part.Color = state.color
+				part.Material = state.material
+			else
+				local multiplier = POWER_REACTIVE_CONFIG.OFFLINE_COLOR_MULTIPLIER
+				part.Color =
+					Color3.new(state.color.R * multiplier, state.color.G * multiplier, state.color.B * multiplier)
+				part.Material = POWER_REACTIVE_CONFIG.OFFLINE_MATERIAL
+			end
+		end
+	end
+	for _, state in generatorReactiveSoundStates do
+		local sound = state.sound
+		if sound:IsDescendantOf(visual) then
+			if isActive and state.shouldPlayWhilePowered then
+				if not sound.IsPlaying then
+					sound:Play()
+				end
+			elseif sound.IsPlaying then
+				sound:Stop()
+			end
+		end
+	end
 end
 
 local function applyGeneratorLevelVisual(level: number)
@@ -482,15 +636,26 @@ end
 local function applyReplicatedState(resizeShield: boolean)
 	local marker = getGeneratorMarker()
 	local visual = getShieldVisual()
-	local shieldRadius = WorldGeometry.GetPhysicalShieldRadius(currentLevel)
-	local isActive = fuelPercent > MIN_FUEL_PERCENT
+	local presentationLevel = getPresentationLevel(currentLevel)
+	local shieldRadius = WorldGeometry.GetPhysicalShieldRadius(presentationLevel)
+	local isActive = ShieldFuelRules.IsActive(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL)
+	if isActive then
+		hasEverActivated = true
+	end
 
-	applyGeneratorLevelVisual(currentLevel)
+	applyGeneratorLevelVisual(presentationLevel)
 	applyGeneratorVisualPower(isActive)
 	marker:SetAttribute("Level", currentLevel)
 	marker:SetAttribute("FuelPercent", fuelPercent)
+	marker:SetAttribute("RechargePercent", rechargePercent)
+	marker:SetAttribute(
+		"RestartRequired",
+		ShieldFuelRules.IsRestartRequired(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL)
+	)
+	marker:SetAttribute("ShieldCenter", getShieldCenter())
 	marker:SetAttribute("ShieldRadius", shieldRadius)
 	marker:SetAttribute("IsActive", isActive)
+	marker:SetAttribute(STARTUP_POWER_RESTORED_ATTRIBUTE_NAME, hasEverActivated)
 
 	if resizeShield then
 		local diameter = shieldRadius * 2
@@ -509,11 +674,35 @@ local function applyReplicatedState(resizeShield: boolean)
 			setEffectEnabled(effect, isActive and state.enabled)
 		end
 	end
+	if lastPublishedIsActive == nil or lastPublishedIsActive ~= isActive then
+		lastPublishedIsActive = isActive
+		powerChanged:Fire(isActive, hasEverActivated)
+	end
 end
 
 local function validateConfig()
-	if STARTING_LEVEL < 1 or MAX_LEVEL < STARTING_LEVEL then
+	if
+		STARTING_LEVEL < 0
+		or FIRST_ACTIVE_LEVEL < 1
+		or STARTING_LEVEL >= FIRST_ACTIVE_LEVEL
+		or MAX_LEVEL < FIRST_ACTIVE_LEVEL
+	then
 		error("[ShieldGenerator] Generator level range is invalid", 2)
+	end
+	if
+		not isFinite(ONBOARDING_FUEL_REQUIREMENT)
+		or ONBOARDING_FUEL_REQUIREMENT <= 0
+		or not isFinite(INITIAL_FUEL_PERCENT)
+		or INITIAL_FUEL_PERCENT < MIN_FUEL_PERCENT
+		or INITIAL_FUEL_PERCENT > MAX_FUEL_PERCENT
+		or not isFinite(LEVEL_UP_FUEL_PERCENT)
+		or LEVEL_UP_FUEL_PERCENT <= MIN_FUEL_PERCENT
+		or LEVEL_UP_FUEL_PERCENT > MAX_FUEL_PERCENT
+		or not isFinite(RESTART_FUEL_PERCENT)
+		or RESTART_FUEL_PERCENT <= MIN_FUEL_PERCENT
+		or RESTART_FUEL_PERCENT > MAX_FUEL_PERCENT
+	then
+		error("[ShieldGenerator] Onboarding requirement or fuel percentages are invalid", 2)
 	end
 	if DRAIN_INTERVAL_SECONDS <= 0 then
 		error("[ShieldGenerator] Drain interval must be positive", 2)
@@ -536,9 +725,22 @@ local function validateConfig()
 		or VISUAL_CONFIG.SHIELD_ORIGIN_NAME == ""
 		or type(VISUAL_CONFIG.LEVEL_ATTRIBUTE_NAME) ~= "string"
 		or VISUAL_CONFIG.LEVEL_ATTRIBUTE_NAME == ""
+		or type(POWER_REACTIVE_ATTRIBUTE_NAME) ~= "string"
+		or POWER_REACTIVE_ATTRIBUTE_NAME == ""
+		or type(STARTUP_POWER_RESTORED_ATTRIBUTE_NAME) ~= "string"
+		or STARTUP_POWER_RESTORED_ATTRIBUTE_NAME == ""
 		or type(VISUAL_CONFIG.TEMPLATE_NAMES_BY_LEVEL) ~= "table"
 	then
 		error("[ShieldGenerator] Generator visual configuration is invalid", 2)
+	end
+	if
+		type(POWER_REACTIVE_CONFIG) ~= "table"
+		or typeof(POWER_REACTIVE_CONFIG.OFFLINE_MATERIAL) ~= "EnumItem"
+		or not isFinite(POWER_REACTIVE_CONFIG.OFFLINE_COLOR_MULTIPLIER)
+		or POWER_REACTIVE_CONFIG.OFFLINE_COLOR_MULTIPLIER < 0
+		or POWER_REACTIVE_CONFIG.OFFLINE_COLOR_MULTIPLIER > 1
+	then
+		error("[ShieldGenerator] Generator power-reactive presentation configuration is invalid", 2)
 	end
 	local intakeSize = FUEL_INTAKE_CONFIG.SIZE
 	if
@@ -556,6 +758,9 @@ local function validateConfig()
 		or not isFinite(FUEL_INTAKE_CONFIG.FRONT_OVERLAP_STUDS)
 		or FUEL_INTAKE_CONFIG.FRONT_OVERLAP_STUDS < 0
 		or FUEL_INTAKE_CONFIG.FRONT_OVERLAP_STUDS >= intakeSize.Z
+		or type(FUEL_INTAKE_CONFIG.ENEMY_BLOCK_RADIUS_STUDS) ~= "number"
+		or not isFinite(FUEL_INTAKE_CONFIG.ENEMY_BLOCK_RADIUS_STUDS)
+		or FUEL_INTAKE_CONFIG.ENEMY_BLOCK_RADIUS_STUDS <= 0
 		or typeof(FUEL_INTAKE_CONFIG.IDLE_COLOR) ~= "Color3"
 		or typeof(FUEL_INTAKE_CONFIG.ACTIVE_COLOR) ~= "Color3"
 		or not isFinite(FUEL_INTAKE_CONFIG.ACTIVE_TRANSPARENCY)
@@ -599,7 +804,7 @@ local function validateConfig()
 		error("[ShieldGenerator] Max-level regeneration rate must be positive", 2)
 	end
 
-	for level = STARTING_LEVEL, MAX_LEVEL do
+	for level = FIRST_ACTIVE_LEVEL, MAX_LEVEL do
 		local levelConfig = getLevelConfig(level)
 		local templateName = VISUAL_CONFIG.TEMPLATE_NAMES_BY_LEVEL[level]
 		if type(templateName) ~= "string" or templateName == "" then
@@ -616,7 +821,7 @@ local function validateConfig()
 	for level, templateName in VISUAL_CONFIG.TEMPLATE_NAMES_BY_LEVEL do
 		if
 			type(level) ~= "number"
-			or level < STARTING_LEVEL
+			or level < FIRST_ACTIVE_LEVEL
 			or level > MAX_LEVEL
 			or level % 1 ~= 0
 			or type(templateName) ~= "string"
@@ -659,8 +864,44 @@ local function isGrinderCapturePosition(position: Vector3, itemType: string): bo
 		and math.abs(localPosition.Z) <= halfSize.Z
 end
 
+local function hasFuelBlockingEnemy(): boolean
+	local generatorPosition = getShieldCenter()
+	local shieldRadius = WorldGeometry.GetPhysicalShieldRadius(getPresentationLevel(currentLevel))
+	for _, instance in CollectionService:GetTagged(GameConfig.ENEMIES.TAG_NAME) do
+		if
+			not instance:IsA("Model")
+			or not instance:IsDescendantOf(Workspace)
+			or instance:GetAttribute("EnemyDead") == true
+		then
+			continue
+		end
+		local humanoid = instance:FindFirstChildOfClass("Humanoid")
+		if
+			humanoid ~= nil
+			and humanoid.Health > 0
+			and EnemyGeneratorFocusRules.IsFuelBlockingThreat(
+				instance:GetPivot().Position,
+				generatorPosition,
+				shieldRadius,
+				FUEL_INTAKE_CONFIG.ENEMY_BLOCK_RADIUS_STUDS
+			)
+		then
+			return true
+		end
+	end
+	return false
+end
+
+function ShieldGenerator.IsFuelIntakeBlocked(): boolean
+	return hasFuelBlockingEnemy()
+end
+
 local function tryConsumeFuelItem(instance: Instance, overlapConfirmed: boolean)
-	if not RunState.IsActive() or currentLevel >= MAX_LEVEL then
+	if
+		not RunState.IsActive()
+		or not ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL)
+		or hasFuelBlockingEnemy()
+	then
 		return
 	end
 
@@ -680,46 +921,101 @@ local function tryConsumeFuelItem(instance: Instance, overlapConfirmed: boolean)
 	if not overlapConfirmed and not overlapsFuelIntake(item) then
 		return
 	end
+	local lastInteractor = WorldItemSystem.GetLastInteractor(item)
+	local fuelMultiplier = if lastInteractor
+		then ClassState.GetModifier(lastInteractor, "generatorFuelCreditMultiplier")
+		else 1
+	local creditedFuelValue = fuelValue * fuelMultiplier
+	if not canAcceptFuelAmount(creditedFuelValue) then
+		return
+	end
 
+	local consumedPosition = item.Position
 	local consumedFuelValue = WorldItemSystem.ConsumeFuelItem(item)
 	if consumedFuelValue == nil then
 		return
 	end
-	ShieldGenerator.AddFuel(consumedFuelValue)
+	ShieldGenerator.AddFuel(creditedFuelValue)
+	fuelAccepted:Fire(lastInteractor, if type(itemType) == "string" then itemType else "", creditedFuelValue, item)
+	if lastInteractor ~= nil then
+		OnboardingAnalyticsSystem.RecordMilestone(lastInteractor, "FirstFuelAccepted")
+		TutorialProgressSystem.RecordAcceptedAction(lastInteractor, "DeliverFuel", {
+			amount = creditedFuelValue,
+			itemType = if type(itemType) == "string" then itemType else "",
+		})
+	end
+	local sent, message = pcall(Packets.GeneratorFuelBurst.sendToAll, {
+		position = consumedPosition,
+	})
+	if not sent and not warnedFuelBurstSendFailure then
+		warnedFuelBurstSendFailure = true
+		warn(`[ShieldGenerator] Accepted fuel, but its presentation packet failed: {message}`)
+	end
 end
 
 local function consumeOverlappingFuelItems()
-	if not RunState.IsActive() or currentLevel >= MAX_LEVEL then
+	if
+		not RunState.IsActive()
+		or not ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL)
+	then
 		return
 	end
 
 	local intake = getFuelIntake()
 	for _, item in Workspace:GetPartBoundsInBox(intake.CFrame, intake.Size, worldItemOverlapParams) do
-		if currentLevel >= MAX_LEVEL then
+		if not ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL) then
 			return
 		end
 		tryConsumeFuelItem(item, true)
 	end
 end
 
-function ShieldGenerator.AddFuel(amount: number)
-	if not isFinite(amount) or amount <= 0 or currentLevel >= MAX_LEVEL then
-		return
+function ShieldGenerator.AddFuel(amount: number): boolean
+	if not isFinite(amount) or amount <= 0 or hasFuelBlockingEnemy() then
+		return false
+	end
+	if not canAcceptFuelAmount(amount) then
+		return false
 	end
 
-	local levelConfig = getLevelConfig(currentLevel)
-	local addedPercent = amount / levelConfig.fuelRequirement * MAX_FUEL_PERCENT
-	local nextFuelPercent = fuelPercent + addedPercent
-	if nextFuelPercent >= MAX_FUEL_PERCENT then
-		currentLevel += 1
-		fuelPercent = if currentLevel == MAX_LEVEL then MAX_FUEL_PERCENT else GameConfig.GENERATOR.STARTING_FUEL_PERCENT
+	if not hasAcceptedFuel then
+		hasAcceptedFuel = true
+	end
+	if ShieldFuelRules.IsRestartRequired(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL) then
+		local nextCharge, restoredFuel, restarted = ShieldFuelRules.ResolveRestartAddition(
+			rechargePercent,
+			amount,
+			ONBOARDING_FUEL_REQUIREMENT,
+			MAX_FUEL_PERCENT,
+			RESTART_FUEL_PERCENT
+		)
+		rechargePercent = if restarted then 0 else nextCharge
+		fuelPercent = restoredFuel
+		applyReplicatedState(false)
+		return true
+	end
+	local nextLevel, nextFuelPercent, leveledUp = ShieldFuelRules.ResolveAddition(
+		currentLevel,
+		fuelPercent,
+		amount,
+		getFuelRequirement(currentLevel),
+		MAX_FUEL_PERCENT,
+		LEVEL_UP_FUEL_PERCENT
+	)
+	currentLevel = nextLevel
+	fuelPercent = nextFuelPercent
+	if leveledUp then
 		applyReplicatedState(true)
 		levelChanged:Fire(currentLevel)
-		return
+		if currentLevel == FIRST_ACTIVE_LEVEL then
+			TutorialProgressSystem.RecordSharedAction("UpgradeGenerator")
+			OnboardingAnalyticsSystem.RecordSharedMilestone("ShieldRestored")
+		end
+		return true
 	end
 
-	fuelPercent = math.clamp(nextFuelPercent, MIN_FUEL_PERCENT, MAX_FUEL_PERCENT)
 	applyReplicatedState(false)
+	return true
 end
 
 local function getShieldRawCapacity(level: number): number
@@ -730,14 +1026,22 @@ local function getShieldRawCapacity(level: number): number
 end
 
 function ShieldGenerator.DamageShield(amount: number): number
-	if not RunState.IsActive() or not isFinite(amount) or amount <= 0 or fuelPercent <= MIN_FUEL_PERCENT then
+	if
+		not RunState.IsActive()
+		or currentLevel < FIRST_ACTIVE_LEVEL
+		or not isFinite(amount)
+		or amount <= 0
+		or fuelPercent <= MIN_FUEL_PERCENT
+	then
 		return 0
 	end
 
 	local rawCapacity = getShieldRawCapacity(currentLevel)
 	local availableRawUnits = fuelPercent / MAX_FUEL_PERCENT * rawCapacity
 	local removedRawUnits = math.min(amount, availableRawUnits)
-	fuelPercent = math.max(MIN_FUEL_PERCENT, fuelPercent - removedRawUnits / rawCapacity * MAX_FUEL_PERCENT)
+	fuelPercent = if removedRawUnits >= availableRawUnits
+		then MIN_FUEL_PERCENT
+		else math.max(MIN_FUEL_PERCENT, fuelPercent - removedRawUnits / rawCapacity * MAX_FUEL_PERCENT)
 	lastShieldDamageAt = os.clock()
 	applyReplicatedState(false)
 	return removedRawUnits
@@ -752,7 +1056,11 @@ function ShieldGenerator.GetFuelPercent(): number
 end
 
 function ShieldGenerator.IsActive(): boolean
-	return fuelPercent > MIN_FUEL_PERCENT
+	return ShieldFuelRules.IsActive(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL)
+end
+
+function ShieldGenerator.HasEverActivated(): boolean
+	return hasEverActivated
 end
 
 function ShieldGenerator.GetShieldCenter(): Vector3
@@ -760,7 +1068,7 @@ function ShieldGenerator.GetShieldCenter(): Vector3
 end
 
 function ShieldGenerator.GetShieldRadius(): number
-	return WorldGeometry.GetPhysicalShieldRadius(currentLevel)
+	return WorldGeometry.GetPhysicalShieldRadius(getPresentationLevel(currentLevel))
 end
 
 function ShieldGenerator.IsPositionInsideShieldBounds(position: Vector3): boolean
@@ -776,6 +1084,14 @@ end
 
 function ShieldGenerator.OnLevelChanged(callback: (number) -> ())
 	return levelChanged.Event:Connect(callback)
+end
+
+function ShieldGenerator.OnPowerChanged(callback: (boolean, boolean) -> ())
+	return powerChanged.Event:Connect(callback)
+end
+
+function ShieldGenerator.OnFuelAccepted(callback: (Player?, string, number, BasePart) -> ())
+	return fuelAccepted.Event:Connect(callback)
 end
 
 function ShieldGenerator.Init()
@@ -827,11 +1143,17 @@ function ShieldGenerator.Init()
 	activeGeneratorVisual = nil
 	activeGeneratorVisualLevel = 0
 	table.clear(generatorEffectStates)
+	table.clear(generatorReactivePartStates)
+	table.clear(generatorReactiveSoundStates)
 	shieldVisual = visual
 	shieldOrigin = origin
 	currentLevel = STARTING_LEVEL
-	fuelPercent = GameConfig.GENERATOR.STARTING_FUEL_PERCENT
+	fuelPercent = INITIAL_FUEL_PERCENT
+	rechargePercent = 0
 	lastShieldDamageAt = -math.huge
+	hasEverActivated = false
+	hasAcceptedFuel = false
+	lastPublishedIsActive = nil
 	applyReplicatedState(true)
 
 	worldItemOverlapParams.FilterDescendantsInstances = { WorldItemSystem.GetWorldItemsContainer() }
@@ -853,6 +1175,10 @@ function ShieldGenerator.Start()
 	task.spawn(function()
 		while true do
 			task.wait(INTAKE_SCAN_INTERVAL_SECONDS)
+			Workspace:SetAttribute(
+				GameConfig.RUN_OPENING.OXYGEN_RESERVE.FUEL_BLOCKED_ATTRIBUTE_NAME,
+				RunState.IsActive() and hasFuelBlockingEnemy()
+			)
 			consumeOverlappingFuelItems()
 		end
 	end)
@@ -860,12 +1186,20 @@ function ShieldGenerator.Start()
 	while true do
 		task.wait(DRAIN_INTERVAL_SECONDS)
 		if RunState.IsActive() then
-			if currentLevel < MAX_LEVEL and fuelPercent > MIN_FUEL_PERCENT then
+			if
+				currentLevel >= FIRST_ACTIVE_LEVEL
+				and currentLevel < MAX_LEVEL
+				and fuelPercent > MIN_FUEL_PERCENT
+				and RunOpeningRules.ShouldDrainGeneratorFuel(
+					Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)
+				)
+			then
 				local drain = getLevelConfig(currentLevel).drainPercentPerSecond * DRAIN_INTERVAL_SECONDS
 				fuelPercent = math.max(MIN_FUEL_PERCENT, fuelPercent - drain)
 				applyReplicatedState(false)
 			elseif
 				currentLevel == MAX_LEVEL
+				and fuelPercent > MIN_FUEL_PERCENT
 				and fuelPercent < MAX_FUEL_PERCENT
 				and os.clock() - lastShieldDamageAt >= MAX_LEVEL_REGEN_DELAY_SECONDS
 			then

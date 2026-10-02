@@ -6,9 +6,7 @@ local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local RunState = require(script.Parent.RunState)
-
-type RunStateName = "Waiting" | "Active" | "Won" | "Lost"
+local RunReturnPolicy = require(ReplicatedStorage.Shared.Modules.RunReturnPolicy)
 
 local CONFIG = GameConfig.RUN_RETURN
 
@@ -29,15 +27,6 @@ local function clearPendingPlayer(player: Player)
 	retryScheduled[player] = nil
 end
 
-local function failPendingPlayer(player: Player, reason: string)
-	if not pendingPlayers[player] then
-		return
-	end
-
-	warn(`[RunReturnSystem] Could not return {player.Name} to the lobby: {reason}`)
-	clearPendingPlayer(player)
-end
-
 local function schedulePlayerRetry(
 	player: Player,
 	teleportOptions: TeleportOptions,
@@ -45,12 +34,6 @@ local function schedulePlayerRetry(
 	revision: number
 )
 	if not returnActive or returnRevision ~= revision or not pendingPlayers[player] or retryScheduled[player] then
-		return
-	end
-
-	local currentAttempt = teleportAttempts[player] or 0
-	if currentAttempt >= CONFIG.TELEPORT_ATTEMPT_LIMIT then
-		failPendingPlayer(player, "retry limit reached")
 		return
 	end
 
@@ -65,7 +48,7 @@ local function schedulePlayerRetry(
 		end
 
 		retryScheduled[player] = nil
-		local nextAttempt = (teleportAttempts[player] or 0) + 1
+		local nextAttempt = math.min((teleportAttempts[player] or 0) + 1, CONFIG.TELEPORT_ATTEMPT_LIMIT)
 		teleportAttempts[player] = nextAttempt
 		local success, result = pcall(function()
 			return TeleportService:TeleportAsync(GameConfig.PLACE_IDS.LOBBY, { player }, teleportOptions)
@@ -75,13 +58,11 @@ local function schedulePlayerRetry(
 		end
 
 		local errorMessage = tostring(result)
-		if nextAttempt >= CONFIG.TELEPORT_ATTEMPT_LIMIT then
-			failPendingPlayer(player, errorMessage)
-			return
-		end
-
-		warn(`[RunReturnSystem] Lobby return attempt {nextAttempt} failed for {player.Name}: {errorMessage}; retrying`)
-		schedulePlayerRetry(player, teleportOptions, CONFIG.TELEPORT_RETRY_DELAY_SECONDS, revision)
+		local decision = RunReturnPolicy.AfterAttemptFailure(nextAttempt, CONFIG)
+		warn(
+			`[RunReturnSystem] Lobby return attempt {nextAttempt} failed for {player.Name}: {errorMessage}; retrying in {decision.delaySeconds}s`
+		)
+		schedulePlayerRetry(player, teleportOptions, decision.delaySeconds, revision)
 	end)
 end
 
@@ -97,30 +78,14 @@ local function handleTeleportInitFailed(
 	end
 
 	local attempts = teleportAttempts[player] or 1
-	if attempts >= CONFIG.TELEPORT_ATTEMPT_LIMIT then
-		failPendingPlayer(player, errorMessage)
-		return
-	end
+	local decision = RunReturnPolicy.AfterInitFailure(teleportResult.Name, attempts, CONFIG)
+	-- GameFull options pin the failed lobby instance, so rematch on every retry.
+	local retryOptions = if decision.rematch then Instance.new("TeleportOptions") else teleportOptions
 
-	local retryDelay: number?
-	local retryOptions = teleportOptions
-	if teleportResult == Enum.TeleportResult.Failure then
-		retryDelay = CONFIG.TELEPORT_RETRY_DELAY_SECONDS
-	elseif teleportResult == Enum.TeleportResult.Flooded then
-		retryDelay = CONFIG.TELEPORT_FLOODED_RETRY_DELAY_SECONDS
-	elseif teleportResult == Enum.TeleportResult.GameFull then
-		retryDelay = CONFIG.TELEPORT_RETRY_DELAY_SECONDS
-		-- The event options pin the failed lobby instance, so rematch instead of retrying that full server.
-		retryOptions = Instance.new("TeleportOptions")
-	end
-
-	if retryDelay == nil then
-		failPendingPlayer(player, `{teleportResult.Name}: {errorMessage}`)
-		return
-	end
-
-	warn(`[RunReturnSystem] Lobby teleport failed for {player.Name} ({teleportResult.Name}); retrying`)
-	schedulePlayerRetry(player, retryOptions, retryDelay, returnRevision)
+	warn(
+		`[RunReturnSystem] Lobby teleport failed for {player.Name} ({teleportResult.Name}: {errorMessage}); retrying in {decision.delaySeconds}s`
+	)
+	schedulePlayerRetry(player, retryOptions, decision.delaySeconds, returnRevision)
 end
 
 local function collectPendingPlayers(): { Player }
@@ -178,15 +143,24 @@ local function teleportCurrentPlayers(revision: number)
 		end
 
 		if returnActive and returnRevision == revision then
-			warn(`[RunReturnSystem] Party return to the lobby failed: {lastError}`)
+			warn(
+				`[RunReturnSystem] Party return to the lobby failed: {lastError}; switching to persistent per-player retries`
+			)
 			for _, player in players do
-				clearPendingPlayer(player)
+				if pendingPlayers[player] and player.Parent == Players then
+					schedulePlayerRetry(
+						player,
+						Instance.new("TeleportOptions"),
+						CONFIG.TELEPORT_LONG_RETRY_DELAY_SECONDS,
+						revision
+					)
+				end
 			end
 		end
 	end)
 end
 
-local function beginReturnToLobby()
+function RunReturnSystem.BeginReturnToLobby(delaySeconds: number?)
 	if returnActive then
 		return
 	end
@@ -196,7 +170,7 @@ local function beginReturnToLobby()
 	local revision = returnRevision
 
 	task.spawn(function()
-		task.wait(CONFIG.RESULT_DISPLAY_SECONDS)
+		task.wait(math.max(0, delaySeconds or 0))
 		if not returnActive or returnRevision ~= revision then
 			return
 		end
@@ -228,6 +202,7 @@ local function validateConfig()
 		or CONFIG.TELEPORT_ATTEMPT_LIMIT % 1 ~= 0
 		or CONFIG.TELEPORT_RETRY_DELAY_SECONDS < 0
 		or CONFIG.TELEPORT_FLOODED_RETRY_DELAY_SECONDS < 0
+		or CONFIG.TELEPORT_LONG_RETRY_DELAY_SECONDS <= 0
 	then
 		error("[RunReturnSystem] Run return configuration is invalid", 2)
 	end
@@ -235,11 +210,6 @@ end
 
 function RunReturnSystem.Init()
 	validateConfig()
-	RunState.OnStateChanged(function(nextState: RunStateName)
-		if nextState == "Won" or nextState == "Lost" then
-			beginReturnToLobby()
-		end
-	end)
 	Players.PlayerAdded:Connect(handlePlayerAdded)
 	Players.PlayerRemoving:Connect(clearPendingPlayer)
 	TeleportService.TeleportInitFailed:Connect(handleTeleportInitFailed)

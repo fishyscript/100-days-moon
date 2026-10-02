@@ -1,0 +1,205 @@
+{
+  "status": "PASS",
+  "failures": [],
+  "scope": "Four approved POI Blender models plus five regional outcrop families in three excavation states. Offline asset authoring and export review only.",
+  "poiCount": 4,
+  "outcropFamilies": 5,
+  "outcropStages": 15,
+  "groundFitCases": 45,
+  "glbFiles": {
+    "broken-mass-driver/Broken_Mass_Driver_Collision.glb": {
+      "meshes": 51,
+      "triangles": 612,
+      "largestPrimitiveTriangles": 12,
+      "embeddedImages": 0
+    },
+    "broken-mass-driver/Broken_Mass_Driver_LOD1.glb": {
+      "meshes": 12,
+      "triangles": 23173,
+      "largestPrimitiveTriangles": 3188,
+      "embeddedImages": 1
+    },
+    "broken-mass-driver/Broken_Mass_Driver_LOD2.glb": {
+      "meshes": 6,
+      "triangles": 3760,
+      "largestPrimitiveTriangles": 720,
+      "embeddedImages": 1
+    },
+    "broken-mass-driver/Broken_Mass_Driver_Near.glb": {
+      "meshes": 12,
+      "triangles": 64404,
+      "largestPrimitiveTriangles": 10056,
+      "embeddedImages": 1
+    },
+    "broken-ridge-relay/Broken_Ridge_Relay.glb": {
+      "meshes": 49,
+      "triangles": 52596,
+      "largestPrimitiveTriangles": 8904,
+      "embeddedImages": 1
+    },
+    "broken-ridge-relay/Broken_Ridge_Relay_Collision.glb": {
+      "meshes": 16,
+      "triangles": 192,
+      "largestPrimitiveTriangles": 12,
+      "embeddedImages": 1
+    },
+    "broken-ridge-relay/Broken_Ridge_Relay_LOD1.glb": {
+      "meshes": 31,
+      "triangles": 23476,
+      "largestPrimitiveTriangles": 5548,
+      "embeddedImages": 1
+    },
+    "broken-ridge-relay/Broken_Ridge_Relay_LOD2.glb": {
+      "meshes": 17,
+      "triangles": 7786,
+      "largestPrimitiveTriangles": 3212,
+      "embeddedImages": 1
+    },
+    "buried-expedition-outcrops/buried-expedition-outcrops.glb": {
+      "meshes": 177,
+      "triangles": 13184,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 10
+    },
+    "buried-expedition-outcrops/Deep_Frontier_Exposed.glb": {
+      "meshes": 11,
+      "triangles": 856,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 7
+    },
+    "buried-expedition-outcrops/Deep_Frontier_Intact.glb": {
+      "meshes": 11,
+      "triangles": 856,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 7
+    },
+    "buried-expedition-outcrops/Deep_Frontier_Spent.glb": {
+      "meshes": 8,
+      "triangles": 692,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 7
+    },
+    "buried-expedition-outcrops/Ejecta_Fields_Exposed.glb": {
+      "meshes": 10,
+      "triangles": 752,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 7
+    },
+    "buried-expedition-outcrops/Ejecta_Fields_Intact.glb": {
+      "meshes": 10,
+      "triangles": 752,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 7
+    },
+    "buried-expedition-outcrops/Ejecta_Fields_Spent.glb": {
+      "meshes": 8,
+      "triangles": 692,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 7
+    },
+    "buried-expedition-outcrops/Fracture_Belt_Exposed.glb": {
+      "meshes": 18,
+      "triangles": 1276,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 7
+    },
+    "buried-expedition-outcrops/Fracture_Belt_Intact.glb": {
+      "meshes": 18,
+      "triangles": 1276,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 7
+    },
+    "buried-expedition-outcrops/Fracture_Belt_Spent.glb": {
+      "meshes": 9,
+      "triangles": 736,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 7
+    },
+    "buried-expedition-outcrops/Landing_Basin_Exposed.glb": {
+      "meshes": 12,
+      "triangles": 868,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 4
+    },
+    "buried-expedition-outcrops/Landing_Basin_Intact.glb": {
+      "meshes": 12,
+      "triangles": 868,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 4
+    },
+    "buried-expedition-outcrops/Landing_Basin_Spent.glb": {
+      "meshes": 9,
+      "triangles": 736,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 4
+    },
+    "buried-expedition-outcrops/Shattered_Highlands_Exposed.glb": {
+      "meshes": 16,
+      "triangles": 1044,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 4
+    },
+    "buried-expedition-outcrops/Shattered_Highlands_Intact.glb": {
+      "meshes": 16,
+      "triangles": 1044,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 4
+    },
+    "buried-expedition-outcrops/Shattered_Highlands_Spent.glb": {
+      "meshes": 9,
+      "triangles": 736,
+      "largestPrimitiveTriangles": 574,
+      "embeddedImages": 4
+    },
+    "buried-research-habitat/buried-research-habitat-collision.glb": {
+      "meshes": 62,
+      "triangles": 964,
+      "largestPrimitiveTriangles": 92,
+      "embeddedImages": 1
+    },
+    "buried-research-habitat/buried-research-habitat-lod1.glb": {
+      "meshes": 17,
+      "triangles": 22192,
+      "largestPrimitiveTriangles": 1232,
+      "embeddedImages": 3
+    },
+    "buried-research-habitat/buried-research-habitat-lod2.glb": {
+      "meshes": 9,
+      "triangles": 3480,
+      "largestPrimitiveTriangles": 504,
+      "embeddedImages": 1
+    },
+    "buried-research-habitat/buried-research-habitat-near.glb": {
+      "meshes": 17,
+      "triangles": 66760,
+      "largestPrimitiveTriangles": 7392,
+      "embeddedImages": 5
+    },
+    "crimson-containment-site/Crimson_Containment_Collision.glb": {
+      "meshes": 56,
+      "triangles": 672,
+      "largestPrimitiveTriangles": 12,
+      "embeddedImages": 0
+    },
+    "crimson-containment-site/Crimson_Containment_Site_LOD0.glb": {
+      "meshes": 13,
+      "triangles": 40656,
+      "largestPrimitiveTriangles": 11772,
+      "embeddedImages": 4
+    },
+    "crimson-containment-site/Crimson_Containment_Site_LOD1.glb": {
+      "meshes": 13,
+      "triangles": 15800,
+      "largestPrimitiveTriangles": 4704,
+      "embeddedImages": 4
+    },
+    "crimson-containment-site/Crimson_Containment_Site_LOD2.glb": {
+      "meshes": 12,
+      "triangles": 1288,
+      "largestPrimitiveTriangles": 296,
+      "embeddedImages": 4
+    }
+  },
+  "review": "Parent inspected all POI hero/reverse/layout/detail views, fresh near imports, LOD views, all outcrop stage/biome/ground-fit/player-height views; recorded concrete fixes in each README.",
+  "runtimeIntegration": "Not performed; no Studio import, gameplay registration, LOD switching, loot/mining behavior, mobile performance or publication claimed."
+}

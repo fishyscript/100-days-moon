@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local DayCycle = require(script.Parent.DayCycle)
 local EnemySystem = require(script.Parent.EnemySystem)
+local MapGenerationSystem = require(script.Parent.MapGenerationSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 
@@ -85,6 +86,7 @@ local function isEligible(record: EncounterRecord): boolean
 	return RunState.IsActive()
 		and DayCycle.GetCurrentDay() >= CONTENT.ENCOUNTER_MINIMUM_DAY
 		and ShieldGenerator.GetLevel() >= record.requiredGeneratorLevel
+		and MapGenerationSystem.IsLevelReady(record.requiredGeneratorLevel)
 end
 
 local function hasNearbyPlayer(record: EncounterRecord): boolean

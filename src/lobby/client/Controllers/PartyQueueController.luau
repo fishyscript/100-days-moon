@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local PartyMenuPresentation = require(script.Parent.Parent.UI.PartyMenuPresentation)
 local CONFIG = GameConfig.LOBBY_QUEUE
 local UI_CONFIG = CONFIG.UI
 local LOCAL_PLAYER = Players.LocalPlayer
@@ -89,7 +90,7 @@ local function expectGuiObject(parent: Instance, name: string): GuiObject
 end
 
 local function expectGuiButton(parent: Instance, name: string): GuiButton
-	local child = parent:FindFirstChild(name)
+	local child = parent:FindFirstChild(name, true)
 	if child == nil or not child:IsA("GuiButton") then
 		return fail(`{parent:GetFullName()}.{name} must be a GuiButton`)
 	end
@@ -248,6 +249,7 @@ local function renderSizeButton(view: SizeButtonView)
 	view.button.Selectable = enabled
 
 	local selected = selectedPartySize == view.partySize
+	PartyMenuPresentation.RenderSelection(view.button, selected)
 	local backgroundColor = if selected
 		then if view.hovered then UI_CONFIG.SELECTED_HOVER_BACKGROUND_COLOR else UI_CONFIG.SELECTED_BACKGROUND_COLOR
 		else if view.hovered then UI_CONFIG.IDLE_HOVER_BACKGROUND_COLOR else view.baseBackgroundColor
@@ -446,6 +448,7 @@ end
 
 local function resolveUI(playerGui: PlayerGui)
 	screenGui = expectScreenGui(playerGui, UI_CONFIG.SCREEN_GUI_NAME)
+	PartyMenuPresentation.PrepareSelection(screenGui)
 	screenGui.ResetOnSpawn = false
 
 	local container = expectGuiObject(screenGui, UI_CONFIG.CONTAINER_NAME)

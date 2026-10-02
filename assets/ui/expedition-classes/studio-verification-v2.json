@@ -1,0 +1,170 @@
+{
+  "revision": 2,
+  "date": "2026-09-13",
+  "placeId": 110046129315072,
+  "scrolling": {
+    "viewportHeight": 636,
+    "contentHeight": 1068,
+    "count": 10,
+    "scrollPosition": 428.3486328125,
+    "maximumScroll": 432,
+    "rows": [
+      {
+        "height": 96,
+        "name": "Astronaut",
+        "width": 410
+      },
+      {
+        "height": 96,
+        "name": "Medic",
+        "width": 410
+      },
+      {
+        "height": 96,
+        "name": "Prospector",
+        "width": 410
+      },
+      {
+        "height": 96,
+        "name": "Engineer",
+        "width": 410
+      },
+      {
+        "height": 96,
+        "name": "Scout",
+        "width": 410
+      },
+      {
+        "height": 96,
+        "name": "Security",
+        "width": 410
+      },
+      {
+        "height": 96,
+        "name": "QAClass7",
+        "width": 410
+      },
+      {
+        "height": 96,
+        "name": "QAClass8",
+        "width": 410
+      },
+      {
+        "height": 96,
+        "name": "QAClass9",
+        "width": 410
+      },
+      {
+        "height": 96,
+        "name": "QAClass10",
+        "width": 410
+      }
+    ],
+    "lastRowBottom": 636,
+    "canvasHeight": 1068
+  },
+  "controls": {
+    "six": {
+      "viewport": 636,
+      "canvas": 636,
+      "content": 636
+    },
+    "expandedAction": {
+      "height": 66,
+      "topGap": 9,
+      "bottomGap": 9
+    },
+    "zero": {
+      "viewport": 0,
+      "canvas": 0,
+      "content": 0
+    },
+    "enabledActivationCount": 1,
+    "disabledActivationCount": 0,
+    "selectedVariant": {
+      "unselectedImage": "rbxassetid://83093630779551",
+      "selected": true,
+      "unselected": false,
+      "selectedImage": "rbxassetid://128943060585206"
+    },
+    "two": {
+      "viewport": 204,
+      "scroll": 0,
+      "canvas": 204,
+      "content": 204
+    },
+    "fillWidths": [
+      {
+        "value": 0,
+        "stripWidth": 330,
+        "width": 0
+      },
+      {
+        "value": 0.35,
+        "stripWidth": 330,
+        "width": 115.5
+      },
+      {
+        "value": 1,
+        "stripWidth": 330,
+        "width": 330
+      }
+    ]
+  },
+  "method": "Temporary Play-copy rows, property changes and event listeners; stopped Play after verification. No script Source changes.",
+  "remaining": "Future controllers must apply class data, variant visibility, affordability input state, click tween, open/close and parallax. Phone layout has not been verified.",
+  "finalRender": {
+    "textOverflow": [],
+    "canvas": "418, 636",
+    "viewport": "422, 636",
+    "preloadStatuses": {
+      "rbxassetid://83093630779551": "Success",
+      "rbxassetid://122991654070914": "Success",
+      "rbxassetid://71862569603413": "Success",
+      "rbxassetid://134362344739390": "Success",
+      "rbxassetid://88027720770870": "Success",
+      "rbxassetid://109029590135144": "Success",
+      "rbxassetid://94172988287886": "Success",
+      "rbxassetid://71585335072653": "Success",
+      "rbxassetid://128943060585206": "Success",
+      "rbxassetid://97717446329443": "Success",
+      "rbxassetid://136389388625676": "Success",
+      "rbxassetid://125816420876080": "Success"
+    },
+    "unloaded": [
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Astronaut.Variants.Selected.Background",
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Astronaut.Variants.Selected.Icon",
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Medic.Variants.Unselected.Background",
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Medic.Variants.Unselected.Icon",
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Prospector.Variants.Selected.Background",
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Prospector.Variants.Selected.Icon",
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Engineer.Variants.Selected.Background",
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Engineer.Variants.Selected.Icon",
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Scout.Variants.Selected.Background",
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Scout.Variants.Selected.Icon",
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Security.Variants.Selected.Background",
+      "Players.skardev21.PlayerGui.ExpeditionClassesUI.Root.ClassListSection.ListViewport.ClassList.Security.Variants.Selected.Icon"
+    ],
+    "greyColors": {
+      "icon": "0.615686, 0.643137, 0.678431",
+      "background": "0.164706, 0.184314, 0.207843",
+      "border": "0.435294, 0.466667, 0.501961",
+      "text": "0.615686, 0.643137, 0.678431"
+    },
+    "note": "All source PNG preloads succeeded. The reported unloaded instances belong exclusively to hidden class variants; visible default artwork loaded. Hidden variants use the same already-loaded PNG assets."
+  },
+  "scope": {
+    "protectedNodesChecked": 27,
+    "unexpectedChanges": [],
+    "partUnchanged": true,
+    "temporaryOrScripts": [],
+    "totalGuiDescendants": 280
+  },
+  "visualVerification": {
+    "defaultScreenshot": "studio-edit-preview-v2.png",
+    "defaultInspected": true,
+    "screenshotScope": "Captured after the visual changes, before the final scrolling-container adjustment. The six-row appearance is unchanged.",
+    "alternateGrey": "Native colors, visibility and disabled/enabled input were checked. The later edit-mode screenshot attempt stalled and was cancelled.",
+    "finalStudioMode": "Edit"
+  }
+}

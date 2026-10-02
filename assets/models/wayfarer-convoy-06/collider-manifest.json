@@ -1,0 +1,3424 @@
+{
+  "asset": "Wayfarer Convoy 06",
+  "source_blend": "Wayfarer_Convoy_06.blend",
+  "source_sha256_before": "87d79f917dc2cad593be3eb5fdb3c7aa5cf6a77df33a6914bec28dffdc89bad2",
+  "source_sha256_after": "87d79f917dc2cad593be3eb5fdb3c7aa5cf6a77df33a6914bec28dffdc89bad2",
+  "source_unchanged": true,
+  "blender": "4.4.3",
+  "coordinate_system": "Blender world coordinates, Z up; no Roblox transform or scale applied",
+  "rotation_convention": "Row-major 3x3; world point = center + rotation3x3 * local offset",
+  "roblox_conversion_reference": "Relative world position (-source.x, source.z, source.y) * 2; apply root placement afterwards. Box sizes remain in local-axis order and scale by 2; convert all three rotation basis columns with (-x,z,y).",
+  "bevel_policy": "Read original editable vertices; unapplied bevels round corners inside these envelopes",
+  "count": 32,
+  "main_count": 32,
+  "optional_cave_count": 0,
+  "maximum_count": 32,
+  "bounds_blender_world": {
+    "X": [
+      -5.707200050354004,
+      19.94717025756836
+    ],
+    "Y": [
+      -10.296920776367188,
+      13.618422508239746
+    ],
+    "Z": [
+      0.014999866485595703,
+      9.004999160766602
+    ]
+  },
+  "source_collection_counts": {
+    "Rover_Chassis": 1,
+    "Rover_CabinShell": 6,
+    "Rover_Roof": 1,
+    "Rover_HatchRamp": 2,
+    "Rover_CabinInterior": 6,
+    "Rover_WheelsLeft": 3,
+    "Rover_WheelsRight": 2,
+    "Rover_DetachedWheel": 1,
+    "Trailer_Shell": 6,
+    "Cargo_Debris": 4
+  },
+  "traversal_checks": {
+    "entry_floor_rays": [
+      {
+        "point": [
+          11.0,
+          -2.9000000953674316,
+          0.6405119895935059
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          11.0,
+          -1.399999976158142,
+          0.6405119895935059
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          11.0,
+          0.10000000149011612,
+          0.6405119895935059
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          9.0,
+          -2.9000000953674316,
+          1.502627968788147
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          9.0,
+          -1.399999976158142,
+          1.502627968788147
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          9.0,
+          0.10000000149011612,
+          1.502627968788147
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          7.0,
+          -2.9000000953674316,
+          2.3647422790527344
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          7.0,
+          -1.399999976158142,
+          2.3647422790527344
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          7.0,
+          0.09999999403953552,
+          2.3647422790527344
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          5.0,
+          -2.9000000953674316,
+          3.2268576622009277
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          5.0,
+          -1.399999976158142,
+          3.2268576622009277
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          5.0,
+          0.10000000149011612,
+          3.2268576622009277
+        ],
+        "collider": "Hatch broad walkable ramp"
+      },
+      {
+        "point": [
+          4.21999979019165,
+          -2.9000000953674316,
+          3.4700002670288086
+        ],
+        "collider": "Wide entry threshold"
+      },
+      {
+        "point": [
+          4.21999979019165,
+          -1.399999976158142,
+          3.4700002670288086
+        ],
+        "collider": "Wide entry threshold"
+      },
+      {
+        "point": [
+          4.21999979019165,
+          0.10000000149011612,
+          3.4700002670288086
+        ],
+        "collider": "Wide entry threshold"
+      },
+      {
+        "point": [
+          3.0,
+          -2.9000000953674316,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          3.0,
+          -1.399999976158142,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          3.0,
+          0.10000000149011612,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          0.0,
+          -2.9000000953674316,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          0.0,
+          -1.399999976158142,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          0.0,
+          0.10000000149011612,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      }
+    ],
+    "aisle_floor_rays": [
+      {
+        "point": [
+          -1.5,
+          -6.699999809265137,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          -1.5,
+          -5.5,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          -1.5,
+          -3.0,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          -1.5,
+          0.0,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          -1.5,
+          3.0,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          -1.5,
+          5.800000190734863,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          0.0,
+          -6.699999809265137,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          0.0,
+          -5.5,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          0.0,
+          -3.0,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          0.0,
+          0.0,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          0.0,
+          3.0,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          0.0,
+          5.800000190734863,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          1.5,
+          -6.699999809265137,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          1.5,
+          -5.5,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          1.5,
+          -3.0,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          1.5,
+          0.0,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          1.5,
+          3.0,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      },
+      {
+        "point": [
+          1.5,
+          5.800000190734863,
+          3.4099996089935303
+        ],
+        "collider": "Rover chassis and continuous floor"
+      }
+    ],
+    "sampled_headroom": 4.1,
+    "entry_center": [
+      4.22,
+      -1.4,
+      3.47
+    ],
+    "approach_direction": [
+      -1,
+      0,
+      0
+    ],
+    "ramp_aisle_path": [
+      [
+        11.9,
+        -1.4,
+        0.25
+      ],
+      [
+        8,
+        -1.4,
+        1.93
+      ],
+      [
+        4.22,
+        -1.4,
+        3.47
+      ],
+      [
+        0,
+        -1.4,
+        3.41
+      ],
+      [
+        0,
+        -5.5,
+        3.41
+      ],
+      [
+        0,
+        5.8,
+        3.41
+      ]
+    ],
+    "sampled_lane_width": 3.0
+  },
+  "optional_cave_alignment": null,
+  "notes": [
+    "Tire boxes are deliberate simple obstacle approximations; small suspension arms and lugs are visual-only.",
+    "Raised canopy and tiny torn hatch skins are visual-only; roof remains solid.",
+    "Five independent overturned trailer panels preserve the source opening. Four cargo cases collide separately.",
+    "No box spans the hatch, central cabin volume, seat gap, or trailer mouth."
+  ],
+  "colliders": [
+    {
+      "name": "Rover chassis and continuous floor",
+      "source_collection": "Rover_Chassis",
+      "source_objects": [
+        "Cabin floor foundation",
+        "Central chassis",
+        "Continuous walkable cabin floor"
+      ],
+      "center": [
+        0.0,
+        -0.10000038146972656,
+        2.819999933242798
+      ],
+      "size": [
+        8.800000190734863,
+        18.899999618530273,
+        1.179999828338623
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Closed port wall",
+      "source_collection": "Rover_CabinShell",
+      "source_objects": [
+        "Ivory cabin wall",
+        "Lower navy hull belt",
+        "Lower sill rail"
+      ],
+      "center": [
+        -4.340000152587891,
+        0.024999618530273438,
+        5.862499713897705
+      ],
+      "size": [
+        0.46000003814697266,
+        17.350000381469727,
+        4.904999732971191
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Continuous solid body panel envelope; starboard hatch deliberately split out"
+    },
+    {
+      "name": "Starboard forward wall",
+      "source_collection": "Rover_CabinShell",
+      "source_objects": [
+        "Ivory cabin wall.001",
+        "Lower navy hull belt.001",
+        "Lower sill rail.001"
+      ],
+      "center": [
+        4.340000152587891,
+        -6.300000190734863,
+        5.862499713897705
+      ],
+      "size": [
+        0.46000003814697266,
+        4.6999993324279785,
+        4.904999732971191
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Continuous solid body panel envelope; starboard hatch deliberately split out"
+    },
+    {
+      "name": "Starboard rear wall",
+      "source_collection": "Rover_CabinShell",
+      "source_objects": [
+        "Ivory cabin wall.002",
+        "Lower navy hull belt.002",
+        "Lower sill rail.002"
+      ],
+      "center": [
+        4.340000152587891,
+        4.925000190734863,
+        5.862499713897705
+      ],
+      "size": [
+        0.46000003814697266,
+        7.5500006675720215,
+        4.904999732971191
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Continuous solid body panel envelope; starboard hatch deliberately split out"
+    },
+    {
+      "name": "Rear cabin wall",
+      "source_collection": "Rover_CabinShell",
+      "source_objects": [
+        "Rear cabin wall"
+      ],
+      "center": [
+        0.0,
+        8.859999656677246,
+        5.889999866485596
+      ],
+      "size": [
+        8.65999984741211,
+        0.2999992370605469,
+        5.029999732971191
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Front lower angular nose",
+      "source_collection": "Rover_CabinShell",
+      "source_objects": [
+        "Front lower angular nose"
+      ],
+      "center": [
+        0.0,
+        -10.010002136230469,
+        4.4800004959106445
+      ],
+      "size": [
+        8.199999809265137,
+        1.3885247707366943,
+        0.3000001907348633
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.20165285468101501,
+          -0.9794570803642273
+        ],
+        [
+          0.0,
+          0.9794570803642273,
+          0.20165285468101501
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Front windshield structural backing",
+      "source_collection": "Rover_CabinShell",
+      "source_objects": [
+        "Front windshield structural backing"
+      ],
+      "center": [
+        0.0,
+        -9.219999313354492,
+        6.664999961853027
+      ],
+      "size": [
+        8.300000190734863,
+        3.5046403408050537,
+        0.18000125885009766
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.38805702328681946,
+          -0.9216353893280029
+        ],
+        [
+          0.0,
+          0.9216353893280029,
+          0.38805702328681946
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Removable chamfered roof",
+      "source_collection": "Rover_Roof",
+      "source_objects": [
+        "Removable chamfered roof"
+      ],
+      "center": [
+        0.0,
+        0.11999988555908203,
+        8.729999542236328
+      ],
+      "size": [
+        8.859999656677246,
+        17.18000030517578,
+        0.5499992370605469
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Hatch broad walkable ramp",
+      "source_collection": "Rover_HatchRamp",
+      "source_objects": [
+        "Hatch broad walkable ramp"
+      ],
+      "center": [
+        8.164999008178711,
+        -1.4000000953674316,
+        1.7699999809265137
+      ],
+      "size": [
+        8.134450912475586,
+        4.800000190734863,
+        0.17000055313110352
+      ],
+      "rotation3x3": [
+        [
+          0.9183163642883301,
+          0.0,
+          0.39584726095199585
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.39584726095199585,
+          0.0,
+          0.9183163642883301
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Wide entry threshold",
+      "source_collection": "Rover_HatchRamp",
+      "source_objects": [
+        "Wide entry threshold"
+      ],
+      "center": [
+        4.21999979019165,
+        -1.4000000953674316,
+        3.380000114440918
+      ],
+      "size": [
+        0.6999998092651367,
+        4.789999961853027,
+        0.17999982833862305
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Driver seat envelope",
+      "source_collection": "Rover_CabinInterior",
+      "source_objects": [
+        "Driver armrest",
+        "Driver armrest.001",
+        "Driver headrest",
+        "Driver high seat back",
+        "Driver orange seat cushion",
+        "Driver pedestal",
+        "Driver seat frame"
+      ],
+      "center": [
+        -2.6399998664855957,
+        -5.404999732971191,
+        5.074999809265137
+      ],
+      "size": [
+        1.8300001621246338,
+        2.0400004386901855,
+        3.2700002193450928
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "One seat assembly envelope; leaves the center gap between the two distinct seats"
+    },
+    {
+      "name": "Navigator seat envelope",
+      "source_collection": "Rover_CabinInterior",
+      "source_objects": [
+        "Navigator armrest",
+        "Navigator armrest.001",
+        "Navigator headrest",
+        "Navigator high seat back",
+        "Navigator orange seat cushion",
+        "Navigator pedestal",
+        "Navigator seat frame"
+      ],
+      "center": [
+        2.6399998664855957,
+        -5.404999732971191,
+        5.074999809265137
+      ],
+      "size": [
+        1.8300001621246338,
+        2.0400004386901855,
+        3.2700002193450928
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "One seat assembly envelope; leaves the center gap between the two distinct seats"
+    },
+    {
+      "name": "Rear bench envelope",
+      "source_collection": "Rover_CabinInterior",
+      "source_objects": [
+        "Rear bench high back",
+        "Rear bench orange cushion",
+        "Rear bench storage plinth"
+      ],
+      "center": [
+        -3.1475000381469727,
+        3.940000057220459,
+        4.907500267028809
+      ],
+      "size": [
+        1.864999771118164,
+        5.369999885559082,
+        2.934999942779541
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Rear wall tall storage locker",
+      "source_collection": "Rover_CabinInterior",
+      "source_objects": [
+        "Rear wall tall storage locker"
+      ],
+      "center": [
+        -2.8399999141693115,
+        7.75,
+        5.53000020980835
+      ],
+      "size": [
+        1.78000009059906,
+        1.4200000762939453,
+        4.140000343322754
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Rear wall tall storage locker.001",
+      "source_collection": "Rover_CabinInterior",
+      "source_objects": [
+        "Rear wall tall storage locker.001"
+      ],
+      "center": [
+        2.8499999046325684,
+        7.75,
+        5.53000020980835
+      ],
+      "size": [
+        1.779999852180481,
+        1.4200000762939453,
+        4.140000343322754
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Dashboard body and fascia",
+      "source_collection": "Rover_CabinInterior",
+      "source_objects": [
+        "Sloped dashboard fascia",
+        "Sloping dashboard body"
+      ],
+      "center": [
+        0.0,
+        -7.868700981140137,
+        5.129477500915527
+      ],
+      "size": [
+        7.519999980926514,
+        1.4125971794128418,
+        1.2789549827575684
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Left wheel -7.2_Tire",
+      "source_collection": "Rover_WheelsLeft",
+      "source_objects": [
+        "Left wheel -7.2_Tire"
+      ],
+      "center": [
+        -5.079999923706055,
+        -7.199999809265137,
+        2.0199999809265137
+      ],
+      "size": [
+        1.2544002532958984,
+        3.8400001525878906,
+        3.8400001525878906
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Left wheel 3.2_Tire",
+      "source_collection": "Rover_WheelsLeft",
+      "source_objects": [
+        "Left wheel 3.2_Tire"
+      ],
+      "center": [
+        -5.079999923706055,
+        3.200000047683716,
+        2.0199999809265137
+      ],
+      "size": [
+        1.2544002532958984,
+        3.8399996757507324,
+        3.8400001525878906
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Left wheel 7.3_Tire",
+      "source_collection": "Rover_WheelsLeft",
+      "source_objects": [
+        "Left wheel 7.3_Tire"
+      ],
+      "center": [
+        -5.079999923706055,
+        7.300000190734863,
+        2.0199999809265137
+      ],
+      "size": [
+        1.2544002532958984,
+        3.8400001525878906,
+        3.8400001525878906
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Right wheel 3.2_Tire",
+      "source_collection": "Rover_WheelsRight",
+      "source_objects": [
+        "Right wheel 3.2_Tire"
+      ],
+      "center": [
+        5.079999923706055,
+        3.200000047683716,
+        2.0199999809265137
+      ],
+      "size": [
+        1.2544002532958984,
+        3.8399996757507324,
+        3.8400001525878906
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Right wheel 7.3_Tire",
+      "source_collection": "Rover_WheelsRight",
+      "source_objects": [
+        "Right wheel 7.3_Tire"
+      ],
+      "center": [
+        5.079999923706055,
+        7.300000190734863,
+        2.0199999809265137
+      ],
+      "size": [
+        1.2544002532958984,
+        3.8400001525878906,
+        3.8400001525878906
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Detached front right wheel_Tire",
+      "source_collection": "Rover_DetachedWheel",
+      "source_objects": [
+        "Detached front right wheel_Tire"
+      ],
+      "center": [
+        9.329999923706055,
+        -8.020000457763672,
+        1.7735919952392578
+      ],
+      "size": [
+        1.2544007301330566,
+        3.8400001525878906,
+        3.8399999141693115
+      ],
+      "rotation3x3": [
+        [
+          0.6748757362365723,
+          -0.0,
+          -0.7379313707351685
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0
+        ],
+        [
+          0.7379313707351685,
+          0.0,
+          0.6748757362365723
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Trailer armored cargo floor",
+      "source_collection": "Trailer_Shell",
+      "source_objects": [
+        "Trailer armored cargo floor"
+      ],
+      "center": [
+        14.72622013092041,
+        9.8775634765625,
+        3.9485702514648438
+      ],
+      "size": [
+        5.80000114440918,
+        7.329999923706055,
+        0.43000125885009766
+      ],
+      "rotation3x3": [
+        [
+          0.18420515954494476,
+          0.23770277202129364,
+          0.9537116885185242
+        ],
+        [
+          -0.045078109949827194,
+          0.9713379144668579,
+          -0.23338931798934937
+        ],
+        [
+          -0.9818536043167114,
+          1.1617172113176366e-08,
+          0.18964065611362457
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Trailer rear wall",
+      "source_collection": "Trailer_Shell",
+      "source_objects": [
+        "Trailer rear wall"
+      ],
+      "center": [
+        17.43942642211914,
+        12.744810104370117,
+        4.325955867767334
+      ],
+      "size": [
+        5.810000896453857,
+        0.2800025939941406,
+        3.9500017166137695
+      ],
+      "rotation3x3": [
+        [
+          0.18420515954494476,
+          0.23770277202129364,
+          0.9537116885185242
+        ],
+        [
+          -0.045078109949827194,
+          0.9713379144668579,
+          -0.23338931798934937
+        ],
+        [
+          -0.9818536043167114,
+          1.1617172113176366e-08,
+          0.18964065611362457
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Trailer left side wall",
+      "source_collection": "Trailer_Shell",
+      "source_objects": [
+        "Trailer left side wall"
+      ],
+      "center": [
+        16.112014770507812,
+        9.538437843322754,
+        7.055508613586426
+      ],
+      "size": [
+        0.2500009536743164,
+        6.800002098083496,
+        3.90000057220459
+      ],
+      "rotation3x3": [
+        [
+          0.18420515954494476,
+          0.23770277202129364,
+          0.9537116885185242
+        ],
+        [
+          -0.045078109949827194,
+          0.9713379144668579,
+          -0.23338931798934937
+        ],
+        [
+          -0.9818536043167114,
+          1.1617172113176366e-08,
+          0.18964065611362457
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Trailer right side wall",
+      "source_collection": "Trailer_Shell",
+      "source_objects": [
+        "Trailer right side wall"
+      ],
+      "center": [
+        17.136198043823242,
+        9.287802696228027,
+        1.5964027643203735
+      ],
+      "size": [
+        0.2500009536743164,
+        6.800000190734863,
+        3.9000015258789062
+      ],
+      "rotation3x3": [
+        [
+          0.18420515954494476,
+          0.23770277202129364,
+          0.9537116885185242
+        ],
+        [
+          -0.045078109949827194,
+          0.9713379144668579,
+          -0.23338931798934937
+        ],
+        [
+          -0.9818536043167114,
+          1.1617172113176366e-08,
+          0.18964065611362457
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Trailer roof",
+      "source_collection": "Trailer_Shell",
+      "source_objects": [
+        "Trailer roof"
+      ],
+      "center": [
+        18.445695877075195,
+        8.967347145080566,
+        4.688170433044434
+      ],
+      "size": [
+        5.820001602172852,
+        7.120000839233398,
+        0.2500019073486328
+      ],
+      "rotation3x3": [
+        [
+          0.18420515954494476,
+          0.23770277202129364,
+          0.9537116885185242
+        ],
+        [
+          -0.045078109949827194,
+          0.9713379144668579,
+          -0.23338931798934937
+        ],
+        [
+          -0.9818536043167114,
+          1.1617172113176366e-08,
+          0.18964065611362457
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Trailer entry lintel",
+      "source_collection": "Trailer_Shell",
+      "source_objects": [
+        "Trailer entry lintel"
+      ],
+      "center": [
+        17.489782333374023,
+        5.556817054748535,
+        4.6654133796691895
+      ],
+      "size": [
+        5.480001449584961,
+        0.2700004577636719,
+        0.34000205993652344
+      ],
+      "rotation3x3": [
+        [
+          0.18420515954494476,
+          0.23770277202129364,
+          0.9537116885185242
+        ],
+        [
+          -0.045078109949827194,
+          0.9713379144668579,
+          -0.23338931798934937
+        ],
+        [
+          -0.9818536043167114,
+          1.1617172113176366e-08,
+          0.18964065611362457
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Spilled medical case envelope",
+      "source_collection": "Cargo_Debris",
+      "source_objects": [
+        "Spilled medical case body",
+        "Spilled medical case navy lid"
+      ],
+      "center": [
+        14.600000381469727,
+        3.9200000762939453,
+        1.0149999856948853
+      ],
+      "size": [
+        2.5900001525878906,
+        1.8500003814697266,
+        1.8300001621246338
+      ],
+      "rotation3x3": [
+        [
+          0.9950041770935059,
+          0.09983332455158234,
+          0.0
+        ],
+        [
+          -0.09983332455158234,
+          0.9950041770935059,
+          -0.0
+        ],
+        [
+          -0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Spilled industrial case envelope",
+      "source_collection": "Cargo_Debris",
+      "source_objects": [
+        "Spilled industrial case body",
+        "Spilled industrial case navy lid"
+      ],
+      "center": [
+        18.5,
+        6.100000381469727,
+        0.8200000524520874
+      ],
+      "size": [
+        2.19000244140625,
+        1.6300005912780762,
+        1.440000057220459
+      ],
+      "rotation3x3": [
+        [
+          0.9758974313735962,
+          -0.2182297259569168,
+          0.0
+        ],
+        [
+          0.2182297259569168,
+          0.9758974313735962,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Spilled power case envelope",
+      "source_collection": "Cargo_Debris",
+      "source_objects": [
+        "Spilled power case body",
+        "Spilled power case navy lid"
+      ],
+      "center": [
+        17.559999465942383,
+        2.8500006198883057,
+        0.6449999809265137
+      ],
+      "size": [
+        1.8399982452392578,
+        1.5399999618530273,
+        1.0900001525878906
+      ],
+      "rotation3x3": [
+        [
+          0.9887710809707642,
+          0.14943820238113403,
+          0.0
+        ],
+        [
+          -0.14943820238113403,
+          0.9887710809707642,
+          -0.0
+        ],
+        [
+          -0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Cargo visible in trailer mouth envelope",
+      "source_collection": "Cargo_Debris",
+      "source_objects": [
+        "Cargo visible in trailer mouth body",
+        "Cargo visible in trailer mouth navy lid"
+      ],
+      "center": [
+        16.5,
+        8.149999618530273,
+        0.8600000143051147
+      ],
+      "size": [
+        1.859999656677246,
+        1.3499994277954102,
+        1.5199999809265137
+      ],
+      "rotation3x3": [
+        [
+          0.9713379740715027,
+          0.2377026081085205,
+          0.0
+        ],
+        [
+          -0.2377026081085205,
+          0.9713379740715027,
+          -0.0
+        ],
+        [
+          -0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    }
+  ],
+  "representative_source_object_bounds": {
+    "Cabin floor foundation": {
+      "source_collection": "Rover_Chassis",
+      "blender_world": {
+        "X": [
+          -4.400000095367432,
+          4.400000095367432
+        ],
+        "Y": [
+          -9.550000190734863,
+          9.34999942779541
+        ],
+        "Z": [
+          2.879999876022339,
+          3.299999952316284
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -8.800000190734863,
+          8.800000190734863
+        ],
+        "Y": [
+          5.759999752044678,
+          6.599999904632568
+        ],
+        "Z": [
+          -19.100000381469727,
+          18.69999885559082
+        ]
+      }
+    },
+    "Central chassis": {
+      "source_collection": "Rover_Chassis",
+      "blender_world": {
+        "X": [
+          -3.7249999046325684,
+          3.7249999046325684
+        ],
+        "Y": [
+          -8.899999618530273,
+          8.899999618530273
+        ],
+        "Z": [
+          2.2300000190734863,
+          2.929999828338623
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -7.449999809265137,
+          7.449999809265137
+        ],
+        "Y": [
+          4.460000038146973,
+          5.859999656677246
+        ],
+        "Z": [
+          -17.799999237060547,
+          17.799999237060547
+        ]
+      }
+    },
+    "Continuous walkable cabin floor": {
+      "source_collection": "Rover_Chassis",
+      "blender_world": {
+        "X": [
+          -4.179999828338623,
+          4.179999828338623
+        ],
+        "Y": [
+          -9.25,
+          9.049999237060547
+        ],
+        "Z": [
+          3.2300000190734863,
+          3.4099998474121094
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -8.359999656677246,
+          8.359999656677246
+        ],
+        "Y": [
+          6.460000038146973,
+          6.819999694824219
+        ],
+        "Z": [
+          -18.5,
+          18.099998474121094
+        ]
+      }
+    },
+    "Ivory cabin wall": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          -4.409999847412109,
+          -4.130000114440918
+        ],
+        "Y": [
+          -8.65000057220459,
+          8.699999809265137
+        ],
+        "Z": [
+          4.384999752044678,
+          8.3149995803833
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          8.260000228881836,
+          8.819999694824219
+        ],
+        "Y": [
+          8.769999504089355,
+          16.6299991607666
+        ],
+        "Z": [
+          -17.30000114440918,
+          17.399999618530273
+        ]
+      }
+    },
+    "Lower navy hull belt": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          -4.450000286102295,
+          -4.110000133514404
+        ],
+        "Y": [
+          -8.65000057220459,
+          8.699999809265137
+        ],
+        "Z": [
+          3.4100000858306885,
+          4.430000305175781
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          8.220000267028809,
+          8.90000057220459
+        ],
+        "Y": [
+          6.820000171661377,
+          8.860000610351562
+        ],
+        "Z": [
+          -17.30000114440918,
+          17.399999618530273
+        ]
+      }
+    },
+    "Lower sill rail": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          -4.570000171661377,
+          -4.349999904632568
+        ],
+        "Y": [
+          -8.65000057220459,
+          8.699999809265137
+        ],
+        "Z": [
+          3.424999952316284,
+          3.5950000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          8.699999809265137,
+          9.140000343322754
+        ],
+        "Y": [
+          6.849999904632568,
+          7.190000057220459
+        ],
+        "Z": [
+          -17.30000114440918,
+          17.399999618530273
+        ]
+      }
+    },
+    "Ivory cabin wall.001": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          4.130000114440918,
+          4.409999847412109
+        ],
+        "Y": [
+          -8.649999618530273,
+          -3.950000286102295
+        ],
+        "Z": [
+          4.384999752044678,
+          8.3149995803833
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -8.819999694824219,
+          -8.260000228881836
+        ],
+        "Y": [
+          8.769999504089355,
+          16.6299991607666
+        ],
+        "Z": [
+          -17.299999237060547,
+          -7.90000057220459
+        ]
+      }
+    },
+    "Lower navy hull belt.001": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          4.110000133514404,
+          4.450000286102295
+        ],
+        "Y": [
+          -8.649999618530273,
+          -3.950000286102295
+        ],
+        "Z": [
+          3.4100000858306885,
+          4.430000305175781
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -8.90000057220459,
+          -8.220000267028809
+        ],
+        "Y": [
+          6.820000171661377,
+          8.860000610351562
+        ],
+        "Z": [
+          -17.299999237060547,
+          -7.90000057220459
+        ]
+      }
+    },
+    "Lower sill rail.001": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          4.349999904632568,
+          4.570000171661377
+        ],
+        "Y": [
+          -8.649999618530273,
+          -3.950000286102295
+        ],
+        "Z": [
+          3.424999952316284,
+          3.5950000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -9.140000343322754,
+          -8.699999809265137
+        ],
+        "Y": [
+          6.849999904632568,
+          7.190000057220459
+        ],
+        "Z": [
+          -17.299999237060547,
+          -7.90000057220459
+        ]
+      }
+    },
+    "Ivory cabin wall.002": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          4.130000114440918,
+          4.409999847412109
+        ],
+        "Y": [
+          1.1500000953674316,
+          8.700000762939453
+        ],
+        "Z": [
+          4.384999752044678,
+          8.3149995803833
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -8.819999694824219,
+          -8.260000228881836
+        ],
+        "Y": [
+          8.769999504089355,
+          16.6299991607666
+        ],
+        "Z": [
+          2.3000001907348633,
+          17.400001525878906
+        ]
+      }
+    },
+    "Lower navy hull belt.002": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          4.110000133514404,
+          4.450000286102295
+        ],
+        "Y": [
+          1.1500000953674316,
+          8.700000762939453
+        ],
+        "Z": [
+          3.4100000858306885,
+          4.430000305175781
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -8.90000057220459,
+          -8.220000267028809
+        ],
+        "Y": [
+          6.820000171661377,
+          8.860000610351562
+        ],
+        "Z": [
+          2.3000001907348633,
+          17.400001525878906
+        ]
+      }
+    },
+    "Lower sill rail.002": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          4.349999904632568,
+          4.570000171661377
+        ],
+        "Y": [
+          1.1500000953674316,
+          8.700000762939453
+        ],
+        "Z": [
+          3.424999952316284,
+          3.5950000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -9.140000343322754,
+          -8.699999809265137
+        ],
+        "Y": [
+          6.849999904632568,
+          7.190000057220459
+        ],
+        "Z": [
+          2.3000001907348633,
+          17.400001525878906
+        ]
+      }
+    },
+    "Rear cabin wall": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          -4.329999923706055,
+          4.329999923706055
+        ],
+        "Y": [
+          8.710000038146973,
+          9.00999927520752
+        ],
+        "Z": [
+          3.374999761581421,
+          8.404999732971191
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -8.65999984741211,
+          8.65999984741211
+        ],
+        "Y": [
+          6.749999523162842,
+          16.809999465942383
+        ],
+        "Z": [
+          17.420000076293945,
+          18.01999855041504
+        ]
+      }
+    },
+    "Front lower angular nose": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          -4.099999904632568,
+          4.099999904632568
+        ],
+        "Y": [
+          -10.296918869018555,
+          -9.723081588745117
+        ],
+        "Z": [
+          3.769752025604248,
+          5.190248012542725
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -8.199999809265137,
+          8.199999809265137
+        ],
+        "Y": [
+          7.539504051208496,
+          10.38049602508545
+        ],
+        "Z": [
+          -20.59383773803711,
+          -19.446163177490234
+        ]
+      }
+    },
+    "Front windshield structural backing": {
+      "source_collection": "Rover_CabinShell",
+      "blender_world": {
+        "X": [
+          -4.150000095367432,
+          4.150000095367432
+        ],
+        "Y": [
+          -9.98294734954834,
+          -8.457053184509277
+        ],
+        "Z": [
+          5.015074729919434,
+          8.314925193786621
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -8.300000190734863,
+          8.300000190734863
+        ],
+        "Y": [
+          10.030149459838867,
+          16.629850387573242
+        ],
+        "Z": [
+          -19.96589469909668,
+          -16.914106369018555
+        ]
+      }
+    },
+    "Removable chamfered roof": {
+      "source_collection": "Rover_Roof",
+      "blender_world": {
+        "X": [
+          -4.429999828338623,
+          4.429999828338623
+        ],
+        "Y": [
+          -8.470000267028809,
+          8.710000038146973
+        ],
+        "Z": [
+          8.454999923706055,
+          9.004999160766602
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -8.859999656677246,
+          8.859999656677246
+        ],
+        "Y": [
+          16.90999984741211,
+          18.009998321533203
+        ],
+        "Z": [
+          -16.940000534057617,
+          17.420000076293945
+        ]
+      }
+    },
+    "Hatch broad walkable ramp": {
+      "source_collection": "Rover_HatchRamp",
+      "blender_world": {
+        "X": [
+          4.396353244781494,
+          11.933646202087402
+        ],
+        "Y": [
+          -3.8000001907348633,
+          1.0000001192092896
+        ],
+        "Z": [
+          0.08194331079721451,
+          3.458056926727295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -23.867292404174805,
+          -8.792706489562988
+        ],
+        "Y": [
+          0.16388662159442902,
+          6.91611385345459
+        ],
+        "Z": [
+          -7.600000381469727,
+          2.000000238418579
+        ]
+      }
+    },
+    "Wide entry threshold": {
+      "source_collection": "Rover_HatchRamp",
+      "blender_world": {
+        "X": [
+          3.869999885559082,
+          4.569999694824219
+        ],
+        "Y": [
+          -3.7950000762939453,
+          0.9950000047683716
+        ],
+        "Z": [
+          3.2900002002716064,
+          3.4700000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -9.139999389648438,
+          -7.739999771118164
+        ],
+        "Y": [
+          6.580000400543213,
+          6.940000057220459
+        ],
+        "Z": [
+          -7.590000152587891,
+          1.9900000095367432
+        ]
+      }
+    },
+    "Driver armrest": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -3.555000066757202,
+          -3.424999952316284
+        ],
+        "Y": [
+          -6.054999828338623,
+          -4.90500020980835
+        ],
+        "Z": [
+          4.90500020980835,
+          5.054999828338623
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          6.849999904632568,
+          7.110000133514404
+        ],
+        "Y": [
+          9.8100004196167,
+          10.109999656677246
+        ],
+        "Z": [
+          -12.109999656677246,
+          -9.8100004196167
+        ]
+      }
+    },
+    "Driver armrest.001": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -1.8550000190734863,
+          -1.7249999046325684
+        ],
+        "Y": [
+          -6.054999828338623,
+          -4.90500020980835
+        ],
+        "Z": [
+          4.90500020980835,
+          5.054999828338623
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          3.4499998092651367,
+          3.7100000381469727
+        ],
+        "Y": [
+          9.8100004196167,
+          10.109999656677246
+        ],
+        "Z": [
+          -12.109999656677246,
+          -9.8100004196167
+        ]
+      }
+    },
+    "Driver headrest": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -3.1550002098083496,
+          -2.125
+        ],
+        "Y": [
+          -4.775000095367432,
+          -4.384999752044678
+        ],
+        "Z": [
+          6.189999580383301,
+          6.710000038146973
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          4.25,
+          6.310000419616699
+        ],
+        "Y": [
+          12.379999160766602,
+          13.420000076293945
+        ],
+        "Z": [
+          -9.550000190734863,
+          -8.769999504089355
+        ]
+      }
+    },
+    "Driver high seat back": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -3.4600000381469727,
+          -1.820000171661377
+        ],
+        "Y": [
+          -4.911967754364014,
+          -4.428032398223877
+        ],
+        "Z": [
+          4.41068696975708,
+          6.489312648773193
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          3.640000343322754,
+          6.920000076293945
+        ],
+        "Y": [
+          8.82137393951416,
+          12.978625297546387
+        ],
+        "Z": [
+          -9.823935508728027,
+          -8.856064796447754
+        ]
+      }
+    },
+    "Driver orange seat cushion": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -3.3949999809265137,
+          -1.8850001096725464
+        ],
+        "Y": [
+          -6.34499979019165,
+          -4.815000057220459
+        ],
+        "Z": [
+          4.34499979019165,
+          4.634999752044678
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          3.7700002193450928,
+          6.789999961853027
+        ],
+        "Y": [
+          8.6899995803833,
+          9.269999504089355
+        ],
+        "Z": [
+          -12.6899995803833,
+          -9.630000114440918
+        ]
+      }
+    },
+    "Driver pedestal": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -3.0500001907348633,
+          -2.2300000190734863
+        ],
+        "Y": [
+          -6.074999809265137,
+          -4.925000190734863
+        ],
+        "Z": [
+          3.43999981880188,
+          4.259999752044678
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          4.460000038146973,
+          6.100000381469727
+        ],
+        "Y": [
+          6.87999963760376,
+          8.519999504089355
+        ],
+        "Z": [
+          -12.149999618530273,
+          -9.850000381469727
+        ]
+      }
+    },
+    "Driver seat frame": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -3.4600000381469727,
+          -1.820000171661377
+        ],
+        "Y": [
+          -6.425000190734863,
+          -4.574999809265137
+        ],
+        "Z": [
+          4.200000286102295,
+          4.400000095367432
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          3.640000343322754,
+          6.920000076293945
+        ],
+        "Y": [
+          8.40000057220459,
+          8.800000190734863
+        ],
+        "Z": [
+          -12.850000381469727,
+          -9.149999618530273
+        ]
+      }
+    },
+    "Navigator armrest": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          1.7249999046325684,
+          1.8550000190734863
+        ],
+        "Y": [
+          -6.054999828338623,
+          -4.90500020980835
+        ],
+        "Z": [
+          4.90500020980835,
+          5.054999828338623
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -3.7100000381469727,
+          -3.4499998092651367
+        ],
+        "Y": [
+          9.8100004196167,
+          10.109999656677246
+        ],
+        "Z": [
+          -12.109999656677246,
+          -9.8100004196167
+        ]
+      }
+    },
+    "Navigator armrest.001": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          3.424999952316284,
+          3.555000066757202
+        ],
+        "Y": [
+          -6.054999828338623,
+          -4.90500020980835
+        ],
+        "Z": [
+          4.90500020980835,
+          5.054999828338623
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -7.110000133514404,
+          -6.849999904632568
+        ],
+        "Y": [
+          9.8100004196167,
+          10.109999656677246
+        ],
+        "Z": [
+          -12.109999656677246,
+          -9.8100004196167
+        ]
+      }
+    },
+    "Navigator headrest": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          2.125,
+          3.1550002098083496
+        ],
+        "Y": [
+          -4.775000095367432,
+          -4.384999752044678
+        ],
+        "Z": [
+          6.189999580383301,
+          6.710000038146973
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -6.310000419616699,
+          -4.25
+        ],
+        "Y": [
+          12.379999160766602,
+          13.420000076293945
+        ],
+        "Z": [
+          -9.550000190734863,
+          -8.769999504089355
+        ]
+      }
+    },
+    "Navigator high seat back": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          1.820000171661377,
+          3.4600000381469727
+        ],
+        "Y": [
+          -4.911967754364014,
+          -4.428032398223877
+        ],
+        "Z": [
+          4.41068696975708,
+          6.489312648773193
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -6.920000076293945,
+          -3.640000343322754
+        ],
+        "Y": [
+          8.82137393951416,
+          12.978625297546387
+        ],
+        "Z": [
+          -9.823935508728027,
+          -8.856064796447754
+        ]
+      }
+    },
+    "Navigator orange seat cushion": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          1.8850001096725464,
+          3.3949999809265137
+        ],
+        "Y": [
+          -6.34499979019165,
+          -4.815000057220459
+        ],
+        "Z": [
+          4.34499979019165,
+          4.634999752044678
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -6.789999961853027,
+          -3.7700002193450928
+        ],
+        "Y": [
+          8.6899995803833,
+          9.269999504089355
+        ],
+        "Z": [
+          -12.6899995803833,
+          -9.630000114440918
+        ]
+      }
+    },
+    "Navigator pedestal": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          2.2300000190734863,
+          3.0500001907348633
+        ],
+        "Y": [
+          -6.074999809265137,
+          -4.925000190734863
+        ],
+        "Z": [
+          3.43999981880188,
+          4.259999752044678
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -6.100000381469727,
+          -4.460000038146973
+        ],
+        "Y": [
+          6.87999963760376,
+          8.519999504089355
+        ],
+        "Z": [
+          -12.149999618530273,
+          -9.850000381469727
+        ]
+      }
+    },
+    "Navigator seat frame": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          1.820000171661377,
+          3.4600000381469727
+        ],
+        "Y": [
+          -6.425000190734863,
+          -4.574999809265137
+        ],
+        "Z": [
+          4.200000286102295,
+          4.400000095367432
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -6.920000076293945,
+          -3.640000343322754
+        ],
+        "Y": [
+          8.40000057220459,
+          8.800000190734863
+        ],
+        "Z": [
+          -12.850000381469727,
+          -9.149999618530273
+        ]
+      }
+    },
+    "Rear bench high back": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -4.079999923706055,
+          -3.7799999713897705
+        ],
+        "Y": [
+          1.3250000476837158,
+          6.555000305175781
+        ],
+        "Z": [
+          4.685000419616699,
+          6.375
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          7.559999942779541,
+          8.15999984741211
+        ],
+        "Y": [
+          9.370000839233398,
+          12.75
+        ],
+        "Z": [
+          2.6500000953674316,
+          13.110000610351562
+        ]
+      }
+    },
+    "Rear bench orange cushion": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -4.045000076293945,
+          -2.2150001525878906
+        ],
+        "Y": [
+          1.3500001430511475,
+          6.529999732971191
+        ],
+        "Z": [
+          4.430000305175781,
+          4.75
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          4.430000305175781,
+          8.09000015258789
+        ],
+        "Y": [
+          8.860000610351562,
+          9.5
+        ],
+        "Z": [
+          2.700000286102295,
+          13.059999465942383
+        ]
+      }
+    },
+    "Rear bench storage plinth": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -4.034999847412109,
+          -2.305000066757202
+        ],
+        "Y": [
+          1.255000114440918,
+          6.625
+        ],
+        "Z": [
+          3.440000057220459,
+          4.480000019073486
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          4.610000133514404,
+          8.069999694824219
+        ],
+        "Y": [
+          6.880000114440918,
+          8.960000038146973
+        ],
+        "Z": [
+          2.510000228881836,
+          13.25
+        ]
+      }
+    },
+    "Rear wall tall storage locker": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -3.7300000190734863,
+          -1.9499999284744263
+        ],
+        "Y": [
+          7.039999961853027,
+          8.460000038146973
+        ],
+        "Z": [
+          3.4600002765655518,
+          7.600000381469727
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          3.8999998569488525,
+          7.460000038146973
+        ],
+        "Y": [
+          6.9200005531311035,
+          15.200000762939453
+        ],
+        "Z": [
+          14.079999923706055,
+          16.920000076293945
+        ]
+      }
+    },
+    "Rear wall tall storage locker.001": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          1.959999918937683,
+          3.739999771118164
+        ],
+        "Y": [
+          7.039999961853027,
+          8.460000038146973
+        ],
+        "Z": [
+          3.4600002765655518,
+          7.600000381469727
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -7.479999542236328,
+          -3.919999837875366
+        ],
+        "Y": [
+          6.9200005531311035,
+          15.200000762939453
+        ],
+        "Z": [
+          14.079999923706055,
+          16.920000076293945
+        ]
+      }
+    },
+    "Sloped dashboard fascia": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -3.700000047683716,
+          3.700000047683716
+        ],
+        "Y": [
+          -7.857597827911377,
+          -7.162402629852295
+        ],
+        "Z": [
+          5.10104513168335,
+          5.768954753875732
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -7.400000095367432,
+          7.400000095367432
+        ],
+        "Y": [
+          10.2020902633667,
+          11.537909507751465
+        ],
+        "Z": [
+          -15.715195655822754,
+          -14.32480525970459
+        ]
+      }
+    },
+    "Sloping dashboard body": {
+      "source_collection": "Rover_CabinInterior",
+      "blender_world": {
+        "X": [
+          -3.759999990463257,
+          3.759999990463257
+        ],
+        "Y": [
+          -8.574999809265137,
+          -7.305000305175781
+        ],
+        "Z": [
+          4.489999771118164,
+          5.590000152587891
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -7.519999980926514,
+          7.519999980926514
+        ],
+        "Y": [
+          8.979999542236328,
+          11.180000305175781
+        ],
+        "Z": [
+          -17.149999618530273,
+          -14.610000610351562
+        ]
+      }
+    },
+    "Left wheel -7.2_Tire": {
+      "source_collection": "Rover_WheelsLeft",
+      "blender_world": {
+        "X": [
+          -5.707200050354004,
+          -4.4527997970581055
+        ],
+        "Y": [
+          -9.119999885559082,
+          -5.279999732971191
+        ],
+        "Z": [
+          0.10000002384185791,
+          3.940000057220459
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          8.905599594116211,
+          11.414400100708008
+        ],
+        "Y": [
+          0.20000004768371582,
+          7.880000114440918
+        ],
+        "Z": [
+          -18.239999771118164,
+          -10.559999465942383
+        ]
+      }
+    },
+    "Left wheel 3.2_Tire": {
+      "source_collection": "Rover_WheelsLeft",
+      "blender_world": {
+        "X": [
+          -5.707200050354004,
+          -4.4527997970581055
+        ],
+        "Y": [
+          1.28000009059906,
+          5.119999885559082
+        ],
+        "Z": [
+          0.10000002384185791,
+          3.940000057220459
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          8.905599594116211,
+          11.414400100708008
+        ],
+        "Y": [
+          0.20000004768371582,
+          7.880000114440918
+        ],
+        "Z": [
+          2.56000018119812,
+          10.239999771118164
+        ]
+      }
+    },
+    "Left wheel 7.3_Tire": {
+      "source_collection": "Rover_WheelsLeft",
+      "blender_world": {
+        "X": [
+          -5.707200050354004,
+          -4.4527997970581055
+        ],
+        "Y": [
+          5.380000114440918,
+          9.220000267028809
+        ],
+        "Z": [
+          0.10000002384185791,
+          3.940000057220459
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          8.905599594116211,
+          11.414400100708008
+        ],
+        "Y": [
+          0.20000004768371582,
+          7.880000114440918
+        ],
+        "Z": [
+          10.760000228881836,
+          18.440000534057617
+        ]
+      }
+    },
+    "Right wheel 3.2_Tire": {
+      "source_collection": "Rover_WheelsRight",
+      "blender_world": {
+        "X": [
+          4.4527997970581055,
+          5.707200050354004
+        ],
+        "Y": [
+          1.28000009059906,
+          5.119999885559082
+        ],
+        "Z": [
+          0.10000002384185791,
+          3.940000057220459
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -11.414400100708008,
+          -8.905599594116211
+        ],
+        "Y": [
+          0.20000004768371582,
+          7.880000114440918
+        ],
+        "Z": [
+          2.56000018119812,
+          10.239999771118164
+        ]
+      }
+    },
+    "Right wheel 7.3_Tire": {
+      "source_collection": "Rover_WheelsRight",
+      "blender_world": {
+        "X": [
+          4.4527997970581055,
+          5.707200050354004
+        ],
+        "Y": [
+          5.380000114440918,
+          9.220000267028809
+        ],
+        "Z": [
+          0.10000002384185791,
+          3.940000057220459
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -11.414400100708008,
+          -8.905599594116211
+        ],
+        "Y": [
+          0.20000004768371582,
+          7.880000114440918
+        ],
+        "Z": [
+          10.760000228881836,
+          18.440000534057617
+        ]
+      }
+    },
+    "Detached front right wheel_Tire": {
+      "source_collection": "Rover_DetachedWheel",
+      "blender_world": {
+        "X": [
+          7.618386268615723,
+          11.041613578796387
+        ],
+        "Y": [
+          -9.940000534057617,
+          -6.100000381469727
+        ],
+        "Z": [
+          0.15550214052200317,
+          3.391681432723999
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -22.083227157592773,
+          -15.236772537231445
+        ],
+        "Y": [
+          0.31100428104400635,
+          6.783362865447998
+        ],
+        "Z": [
+          -19.880001068115234,
+          -12.200000762939453
+        ]
+      }
+    },
+    "Trailer armored cargo floor": {
+      "source_collection": "Trailer_Shell",
+      "blender_world": {
+        "X": [
+          13.11579418182373,
+          16.336641311645508
+        ],
+        "Y": [
+          6.136706352233887,
+          13.618424415588379
+        ],
+        "Z": [
+          1.060421109199524,
+          6.83671760559082
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -32.673282623291016,
+          -26.23158836364746
+        ],
+        "Y": [
+          2.120842218399048,
+          13.67343521118164
+        ],
+        "Z": [
+          12.273412704467773,
+          27.236848831176758
+        ]
+      }
+    },
+    "Trailer rear wall": {
+      "source_collection": "Trailer_Shell",
+      "blender_world": {
+        "X": [
+          14.987449645996094,
+          19.891399383544922
+        ],
+        "Y": [
+          12.016927719116211,
+          13.472694396972656
+        ],
+        "Z": [
+          1.0991297960281372,
+          7.5527801513671875
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -39.782798767089844,
+          -29.974899291992188
+        ],
+        "Y": [
+          2.1982595920562744,
+          15.105560302734375
+        ],
+        "Z": [
+          24.033855438232422,
+          26.945388793945312
+        ]
+      }
+    },
+    "Trailer left side wall": {
+      "source_collection": "Trailer_Shell",
+      "blender_world": {
+        "X": [
+          13.421060562133789,
+          18.80296516418457
+        ],
+        "Y": [
+          5.775146007537842,
+          13.301732063293457
+        ],
+        "Z": [
+          6.562976360321045,
+          7.548038959503174
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -37.60593032836914,
+          -26.842121124267578
+        ],
+        "Y": [
+          13.12595272064209,
+          15.096077919006348
+        ],
+        "Z": [
+          11.550292015075684,
+          26.603464126586914
+        ]
+      }
+    },
+    "Trailer right side wall": {
+      "source_collection": "Trailer_Shell",
+      "blender_world": {
+        "X": [
+          14.445243835449219,
+          19.8271484375
+        ],
+        "Y": [
+          5.524510860443115,
+          13.05109691619873
+        ],
+        "Z": [
+          1.1038708686828613,
+          2.0889334678649902
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -39.654296875,
+          -28.890487670898438
+        ],
+        "Y": [
+          2.2077417373657227,
+          4.1778669357299805
+        ],
+        "Z": [
+          11.04902172088623,
+          26.10219383239746
+        ]
+      }
+    },
+    "Trailer roof": {
+      "source_collection": "Trailer_Shell",
+      "blender_world": {
+        "X": [
+          16.94422149658203,
+          19.947166442871094
+        ],
+        "Y": [
+          5.349033832550049,
+          12.585662841796875
+        ],
+        "Z": [
+          1.8072704076766968,
+          7.569068431854248
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -39.89433288574219,
+          -33.88844299316406
+        ],
+        "Y": [
+          3.6145408153533936,
+          15.138136863708496
+        ],
+        "Z": [
+          10.698067665100098,
+          25.17132568359375
+        ]
+      }
+    },
+    "Trailer entry lintel": {
+      "source_collection": "Trailer_Shell",
+      "blender_world": {
+        "X": [
+          16.790836334228516,
+          18.188724517822266
+        ],
+        "Y": [
+          5.2624969482421875,
+          5.851139068603516
+        ],
+        "Z": [
+          1.942894697189331,
+          7.387929916381836
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -36.37744903564453,
+          -33.58167266845703
+        ],
+        "Y": [
+          3.885789394378662,
+          14.775859832763672
+        ],
+        "Z": [
+          10.524993896484375,
+          11.702278137207031
+        ]
+      }
+    },
+    "Spilled medical case body": {
+      "source_collection": "Cargo_Debris",
+      "blender_world": {
+        "X": [
+          13.241021156311035,
+          15.958979606628418
+        ],
+        "Y": [
+          2.8922338485717773,
+          4.947766304016113
+        ],
+        "Z": [
+          0.09999996423721313,
+          1.809999942779541
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -31.917959213256836,
+          -26.48204231262207
+        ],
+        "Y": [
+          0.19999992847442627,
+          3.619999885559082
+        ],
+        "Z": [
+          5.784467697143555,
+          9.895532608032227
+        ]
+      }
+    },
+    "Spilled medical case navy lid": {
+      "source_collection": "Cargo_Debris",
+      "blender_world": {
+        "X": [
+          13.219123840332031,
+          15.980876922607422
+        ],
+        "Y": [
+          2.8703370094299316,
+          4.969663143157959
+        ],
+        "Z": [
+          1.75,
+          1.9300000667572021
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -31.961753845214844,
+          -26.438247680664062
+        ],
+        "Y": [
+          3.5,
+          3.8600001335144043
+        ],
+        "Z": [
+          5.740674018859863,
+          9.939326286315918
+        ]
+      }
+    },
+    "Spilled industrial case body": {
+      "source_collection": "Cargo_Debris",
+      "blender_world": {
+        "X": [
+          17.27741813659668,
+          19.72258186340332
+        ],
+        "Y": [
+          5.089564323425293,
+          7.110435485839844
+        ],
+        "Z": [
+          0.09999996423721313,
+          1.4200000762939453
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -39.44516372680664,
+          -34.55483627319336
+        ],
+        "Y": [
+          0.19999992847442627,
+          2.8400001525878906
+        ],
+        "Z": [
+          10.179128646850586,
+          14.220870971679688
+        ]
+      }
+    },
+    "Spilled industrial case navy lid": {
+      "source_collection": "Cargo_Debris",
+      "blender_world": {
+        "X": [
+          17.2535343170166,
+          19.7464656829834
+        ],
+        "Y": [
+          5.0656819343566895,
+          7.134317874908447
+        ],
+        "Z": [
+          1.3600000143051147,
+          1.540000081062317
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -39.4929313659668,
+          -34.5070686340332
+        ],
+        "Y": [
+          2.7200000286102295,
+          3.080000162124634
+        ],
+        "Z": [
+          10.131363868713379,
+          14.268635749816895
+        ]
+      }
+    },
+    "Spilled power case body": {
+      "source_collection": "Cargo_Debris",
+      "blender_world": {
+        "X": [
+          16.558027267456055,
+          18.56197166442871
+        ],
+        "Y": [
+          1.9739271402359009,
+          3.7260725498199463
+        ],
+        "Z": [
+          0.09999996423721313,
+          1.0699999332427979
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -37.12394332885742,
+          -33.11605453491211
+        ],
+        "Y": [
+          0.19999992847442627,
+          2.1399998664855957
+        ],
+        "Z": [
+          3.9478542804718018,
+          7.452145099639893
+        ]
+      }
+    },
+    "Spilled power case navy lid": {
+      "source_collection": "Cargo_Debris",
+      "blender_world": {
+        "X": [
+          16.535263061523438,
+          18.584735870361328
+        ],
+        "Y": [
+          1.9511630535125732,
+          3.7488367557525635
+        ],
+        "Z": [
+          1.0099999904632568,
+          1.190000057220459
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -37.169471740722656,
+          -33.070526123046875
+        ],
+        "Y": [
+          2.0199999809265137,
+          2.380000114440918
+        ],
+        "Z": [
+          3.9023261070251465,
+          7.497673511505127
+        ]
+      }
+    },
+    "Cargo visible in trailer mouth body": {
+      "source_collection": "Cargo_Debris",
+      "blender_world": {
+        "X": [
+          15.460387229919434,
+          17.539613723754883
+        ],
+        "Y": [
+          7.297463893890381,
+          9.002535820007324
+        ],
+        "Z": [
+          0.10000002384185791,
+          1.5
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -35.079227447509766,
+          -30.920774459838867
+        ],
+        "Y": [
+          0.20000004768371582,
+          3.0
+        ],
+        "Z": [
+          14.594927787780762,
+          18.00507164001465
+        ]
+      }
+    },
+    "Cargo visible in trailer mouth navy lid": {
+      "source_collection": "Cargo_Debris",
+      "blender_world": {
+        "X": [
+          15.436206817626953,
+          17.563793182373047
+        ],
+        "Y": [
+          7.273283004760742,
+          9.026716232299805
+        ],
+        "Z": [
+          1.4399999380111694,
+          1.6200000047683716
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -35.127586364746094,
+          -30.872413635253906
+        ],
+        "Y": [
+          2.879999876022339,
+          3.240000009536743
+        ],
+        "Z": [
+          14.546566009521484,
+          18.05343246459961
+        ]
+      }
+    }
+  },
+  "verification_scope": "Source OBB segment and downward-ray samples only. Studio geometry import, terrain fit, avatar movement, streaming, and live gameplay remain separate checks."
+}

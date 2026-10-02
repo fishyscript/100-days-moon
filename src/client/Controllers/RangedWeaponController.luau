@@ -3,12 +3,16 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
+local RangedAimAssist = require(script.Parent.Parent.Modules.RangedAimAssist)
+local RangedShotPresentation = require(script.Parent.Parent.Modules.RangedShotPresentation)
+local CameraModeController = require(script.Parent.CameraModeController)
 local EnemyHUDController = require(script.Parent.EnemyHUDController)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
 local InteractionController = require(script.Parent.InteractionController)
@@ -42,7 +46,14 @@ type ImpactData = {
 	healthRatio: number,
 }
 
+type PendingFire = {
+	weaponId: string,
+	chargeCost: number,
+}
+
 local CONFIG = GameConfig.RANGED_WEAPONS
+local PRIMARY_ACTION_SOURCE = "Ranged"
+local PRESENTATION = CONFIG.PRESENTATION
 local Packets = Network.Packets
 local RejectReason = Network.RangedRejectReason
 local localPlayer = Players.LocalPlayer
@@ -58,20 +69,37 @@ local fireGeneration = 0
 local requestSequence = 0
 local lastLocalShotAt = -math.huge
 local activeFireInput: InputObject? = nil
-local pendingFireSequences: { [number]: boolean } = {}
-local aimRaycastParams = RaycastParams.new()
-aimRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
-aimRaycastParams.IgnoreWater = false
+local pendingFireSequences: { [number]: PendingFire } = {}
+local predictedChargeByWeapon: { [string]: number } = {}
+local warnedMissingShotSound = false
 
-local function setButtonText(button: GuiButton, text: string)
-	if button:IsA("TextButton") then
-		button.Text = text
+local function isFiniteNumber(value: number): boolean
+	return value == value and math.abs(value) < math.huge
+end
+
+local function validateConfig()
+	if not isFiniteNumber(CONFIG.PENDING_RESPONSE_TIMEOUT_SECONDS) or CONFIG.PENDING_RESPONSE_TIMEOUT_SECONDS <= 0 then
+		error("[RangedWeaponController] Ranged response timeout configuration is invalid", 2)
+	end
+end
+
+local function playEnergyShotSound()
+	local audio = GameConfig.AUDIO.COMBAT
+	local folder = SoundService:FindFirstChild(audio.FOLDER_NAME)
+	local sound = if folder then folder:FindFirstChild(audio.ENERGY_SHOT_SOUND_NAME) else nil
+	if sound == nil or not sound:IsA("Sound") then
+		if not warnedMissingShotSound then
+			warnedMissingShotSound = true
+			warn(
+				`[RangedWeaponController] Optional SoundService.{audio.FOLDER_NAME}.{audio.ENERGY_SHOT_SOUND_NAME} is missing; rifle shots will be silent`
+			)
+		end
 		return
 	end
-	local label = button:FindFirstChildWhichIsA("TextLabel", true)
-	if label then
-		label.Text = text
-	end
+	pcall(function()
+		sound.TimePosition = 0
+		sound:Play()
+	end)
 end
 
 local function getEquippedDefinition(): WeaponDefinition?
@@ -79,9 +107,48 @@ local function getEquippedDefinition(): WeaponDefinition?
 	return if type(itemType) == "string" then RangedWeaponCatalog.Get(itemType) else nil
 end
 
-local function getCharge(definition: WeaponDefinition): number
+local function getReplicatedCharge(definition: WeaponDefinition): number
 	local value = localPlayer:GetAttribute(RangedWeaponCatalog.GetChargeAttributeName(definition.id))
 	return if type(value) == "number" then math.clamp(value, 0, definition.maxCharge) else definition.maxCharge
+end
+
+local function getCharge(definition: WeaponDefinition): number
+	local predicted = predictedChargeByWeapon[definition.id]
+	return if predicted ~= nil then predicted else getReplicatedCharge(definition)
+end
+
+local function getPendingChargeCost(weaponId: string): number
+	local total = 0
+	for _, pending in pendingFireSequences do
+		if pending.weaponId == weaponId then
+			total += pending.chargeCost
+		end
+	end
+	return total
+end
+
+local function reconcileCharge(definition: WeaponDefinition, authoritativeCharge: number)
+	predictedChargeByWeapon[definition.id] =
+		math.clamp(authoritativeCharge - getPendingChargeCost(definition.id), 0, definition.maxCharge)
+end
+
+local function syncChargeFromAttribute(definition: WeaponDefinition)
+	if getPendingChargeCost(definition.id) == 0 then
+		predictedChargeByWeapon[definition.id] = getReplicatedCharge(definition)
+	end
+end
+
+local function getEquippedTool(definition: WeaponDefinition): Tool?
+	local character = localPlayer.Character
+	if character == nil then
+		return nil
+	end
+	for _, child in character:GetChildren() do
+		if child:IsA("Tool") and child:GetAttribute("ItemType") == definition.id then
+			return child
+		end
+	end
+	return nil
 end
 
 local function isActionAvailable(): boolean
@@ -90,33 +157,33 @@ local function isActionAvailable(): boolean
 		and localPlayer:GetAttribute("IsAlive") == true
 		and localPlayer:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) ~= true
 		and localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) ~= true
+		and localPlayer:GetAttribute(GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME) ~= true
 		and getEquippedDefinition() ~= nil
 		and not InteractionController.IsDraggingWorldItem()
 end
 
-local function getAimScreenPosition(): Vector2
-	local visorPosition = HelmetVisorHUDController.GetAimScreenPosition()
+local function getAimViewportPosition(): Vector2
+	local visorPosition = HelmetVisorHUDController.GetAimViewportPosition()
 	if visorPosition then
 		return visorPosition
+	end
+	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+		local camera = Workspace.CurrentCamera
+		if camera then
+			return camera.ViewportSize / 2
+		end
 	end
 	local topLeftInset = GuiService:GetGuiInset()
 	return UserInputService:GetMouseLocation() - topLeftInset
 end
 
 local function getAimPosition(definition: WeaponDefinition): Vector3?
-	local camera = Workspace.CurrentCamera
-	if camera == nil then
-		return nil
-	end
-	local screenPosition = getAimScreenPosition()
-	local ray = camera:ScreenPointToRay(screenPosition.X, screenPosition.Y)
-	local character = localPlayer.Character
-	aimRaycastParams.FilterDescendantsInstances = if character then { character } else {}
-	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	local cameraOffset = if root and root:IsA("BasePart") then (ray.Origin - root.Position).Magnitude else 0
-	local rayDistance = definition.detonationDistanceStuds + cameraOffset
-	local result = Workspace:Raycast(ray.Origin, ray.Direction * rayDistance, aimRaycastParams)
-	return if result then result.Position else ray.Origin + ray.Direction * rayDistance
+	local viewportPosition = getAimViewportPosition()
+	return RangedAimAssist.ResolveAimPosition(
+		definition,
+		viewportPosition,
+		UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	)
 end
 
 local function updateButton()
@@ -126,30 +193,18 @@ local function updateButton()
 	end
 	local definition = getEquippedDefinition()
 	local shouldShow = UserInputService.TouchEnabled and isActionAvailable() and definition ~= nil
-	button.Visible = shouldShow
-	button.Active = shouldShow
+	button.Visible = false
+	button.Active = false
 	if not shouldShow or definition == nil then
+		InteractionController.SetPrimaryToolAction(PRIMARY_ACTION_SOURCE, CONFIG.MOBILE_BUTTON_TEXT, false, false)
 		return
 	end
 
 	local charge = getCharge(definition)
 	local ready = charge >= definition.chargePerShot
 	local percentage = math.floor((charge / definition.maxCharge) * 100 + 0.5)
-	setButtonText(button, if ready then `{CONFIG.MOBILE_BUTTON_TEXT} {percentage}%` else "NO CHARGE")
-	button.BackgroundColor3 = if ready
-		then GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_READY_COLOR
-		else GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_IDLE_COLOR
-	if button:IsA("TextButton") then
-		button.TextColor3 = if ready
-			then GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_TEXT_COLOR
-			else GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_IDLE_TEXT_COLOR
-	end
-	local stroke = button:FindFirstChild("MissionControlStroke")
-	if stroke and stroke:IsA("UIStroke") then
-		stroke.Color = if ready
-			then GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_READY_STROKE_COLOR
-			else GameConfig.MINING.PRESENTATION.MOBILE_BUTTON_IDLE_STROKE_COLOR
-	end
+	local label = if ready then `{CONFIG.MOBILE_BUTTON_TEXT} {percentage}%` else "NO CHARGE"
+	InteractionController.SetPrimaryToolAction(PRIMARY_ACTION_SOURCE, label, true, ready)
 end
 
 local function stopFiring()
@@ -180,11 +235,29 @@ local function sendShot(definition: WeaponDefinition): boolean
 
 	lastLocalShotAt = now
 	requestSequence = (requestSequence + 1) % SEQUENCE_MODULUS
-	pendingFireSequences[requestSequence] = true
+	local sequence = requestSequence
+	local pending: PendingFire = {
+		weaponId = definition.id,
+		chargeCost = definition.chargePerShot,
+	}
+	pendingFireSequences[sequence] = pending
+	predictedChargeByWeapon[definition.id] = math.max(0, getCharge(definition) - definition.chargePerShot)
+	updateButton()
+	task.delay(CONFIG.PENDING_RESPONSE_TIMEOUT_SECONDS, function()
+		if pendingFireSequences[sequence] ~= pending then
+			return
+		end
+		pendingFireSequences[sequence] = nil
+		syncChargeFromAttribute(definition)
+		updateButton()
+	end)
 	Packets.RangedFireRequest.send({
-		sequence = requestSequence,
+		sequence = sequence,
 		aimPosition = aimPosition,
 	})
+	playEnergyShotSound()
+	RangedShotPresentation.PlayShot(getEquippedTool(definition), definition, aimPosition)
+	CameraModeController.AddRangedImpact(PRESENTATION.FIRE_CAMERA_KICK_STRENGTH)
 	return true
 end
 
@@ -216,6 +289,21 @@ local function startFiring()
 			fireHeld = false
 		end
 	end)
+end
+
+local function fireOnce()
+	if not isActionAvailable() or InteractionController.IsPrimaryWorldItemTargeted() then
+		return
+	end
+	local definition = getEquippedDefinition()
+	if definition == nil then
+		return
+	end
+	if getCharge(definition) < definition.chargePerShot then
+		HelmetVisorHUDController.PulseCombatRejected()
+		return
+	end
+	sendShot(definition)
 end
 
 local function ensureFireButton(): GuiButton
@@ -273,10 +361,19 @@ local function updateAvailability()
 end
 
 local function onFireResult(data: FireResult)
-	if not pendingFireSequences[data.sequence] then
+	local pending = pendingFireSequences[data.sequence]
+	if pending == nil then
 		return
 	end
 	pendingFireSequences[data.sequence] = nil
+	local definition = RangedWeaponCatalog.Get(pending.weaponId)
+	if definition then
+		if data.maxCharge > 0 then
+			reconcileCharge(definition, data.charge)
+		else
+			syncChargeFromAttribute(definition)
+		end
+	end
 	if not data.accepted then
 		if data.reason == RejectReason.Empty then
 			stopFiring()
@@ -287,6 +384,10 @@ local function onFireResult(data: FireResult)
 end
 
 local function onRechargeResult(data: RechargeResult)
+	local definition = getEquippedDefinition()
+	if definition and data.maxCharge > 0 then
+		reconcileCharge(definition, data.charge)
+	end
 	if not data.accepted then
 		HelmetVisorHUDController.PulseCombatRejected()
 	end
@@ -298,14 +399,22 @@ local function onImpact(data: ImpactData)
 	if target and target:IsA("Model") then
 		EnemyHUDController.Focus(target)
 		HelmetVisorHUDController.PulseCombatConfirmed(data.killed)
+		CameraModeController.AddRangedImpact(
+			if data.killed then PRESENTATION.KILL_CAMERA_IMPACT_STRENGTH else PRESENTATION.HIT_CAMERA_IMPACT_STRENGTH
+		)
+		RangedShotPresentation.PlayHitHaptic()
 	end
 end
 
 function RangedWeaponController.Init()
+	validateConfig()
+	RangedAimAssist.Init()
+	RangedShotPresentation.Init()
 	fireButton = ensureFireButton()
 	Packets.RangedFireResult.listen(onFireResult)
 	Packets.RangedRechargeResult.listen(onRechargeResult)
 	Packets.RangedImpact.listen(onImpact)
+	InteractionController.OnPrimaryToolTap(fireOnce)
 
 	UserInputService.InputBegan:Connect(function(input, gameProcessedEvent)
 		if gameProcessedEvent or UserInputService:GetFocusedTextBox() ~= nil then
@@ -333,10 +442,19 @@ function RangedWeaponController.Init()
 	localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(updateAvailability)
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME):Connect(updateAvailability)
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME):Connect(updateAvailability)
+	localPlayer
+		:GetAttributeChangedSignal(GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME)
+		:Connect(function()
+			stopFiring()
+			updateAvailability()
+		end)
 	for _, definition in RangedWeaponCatalog.GetOrdered() do
 		localPlayer
 			:GetAttributeChangedSignal(RangedWeaponCatalog.GetChargeAttributeName(definition.id))
-			:Connect(updateButton)
+			:Connect(function()
+				syncChargeFromAttribute(definition)
+				updateButton()
+			end)
 		localPlayer
 			:GetAttributeChangedSignal(RangedWeaponCatalog.GetMaxChargeAttributeName(definition.id))
 			:Connect(updateButton)
@@ -346,6 +464,7 @@ function RangedWeaponController.Init()
 	localPlayer.CharacterAdded:Connect(function()
 		lastLocalShotAt = -math.huge
 		table.clear(pendingFireSequences)
+		table.clear(predictedChargeByWeapon)
 		stopFiring()
 		task.defer(updateAvailability)
 	end)

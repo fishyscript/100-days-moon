@@ -1,0 +1,11 @@
+{
+  "ClassName": "MaterialVariant",
+  "Properties": {
+    "ColorMap": "rbxassetid://132418304654804",
+    "NormalMap": "rbxassetid://139998731552518",
+    "RoughnessMap": "rbxassetid://125652561419298",
+    "BaseMaterial": "Rock",
+    "StudsPerTile": 12,
+    "MetalnessMap": ""
+  }
+}

@@ -5,20 +5,28 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local ItemModelFactory = require(script.Parent.Parent.Modules.ItemModelFactory)
 local RunState = require(script.Parent.RunState)
+local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 
 type LoadoutItemType = string
+export type RejoinSnapshot = {
+	slotItemTypes: { [number]: LoadoutItemType },
+	equippedSlot: number?,
+}
 type LoadoutRequest = {
 	slot: number,
 }
 
 type PlayerLoadout = {
 	slotItemTypes: { [number]: LoadoutItemType? },
+	temporarySlots: { [number]: boolean? },
 	tools: { [number]: Tool? },
 	toolConnections: { [number]: RBXScriptConnection? },
 	equippedSlot: number?,
 	lastEquipAt: number,
+	pendingAutoEquipSlot: number?,
 	characterAddedConnection: RBXScriptConnection?,
 	aliveChangedConnection: RBXScriptConnection?,
 	backpackAddedConnection: RBXScriptConnection?,
@@ -32,9 +40,13 @@ local EMPTY_ITEM_TYPE = ""
 local MANAGED_ATTRIBUTE = "RunLoadoutManaged"
 local ITEM_TYPE_ATTRIBUTE = "ItemType"
 local HOTBAR_SLOT_ATTRIBUTE = "HotbarSlot"
+local EMERGENCY_WEAPON_ATTRIBUTE = "OpeningEmergencyWeapon"
+local EMERGENCY_WEAPON_SLOT_ATTRIBUTE = "OpeningEmergencyWeaponSlot"
 local GROUND_TOOL_DEFINITIONS: { [string]: any } = GameConfig.GROUND_TOOLS :: any
 
 local playerLoadouts: { [Player]: PlayerLoadout } = {}
+local weaponAdded = Instance.new("BindableEvent")
+local equipTrackedSlot: (Player, PlayerLoadout, number) -> boolean
 
 local LoadoutSystem = {
 	Priority = 20,
@@ -46,11 +58,32 @@ end
 
 local function getStartingSlotItemType(slot: number): LoadoutItemType?
 	if slot == GameConfig.LOADOUT.PICKAXE_SLOT then
-		return "Pickaxe"
-	elseif slot == GameConfig.LOADOUT.SACK_SLOT then
-		return "Sack"
+		return UpgradeCatalog.GetStartingPickaxeItemType()
+	elseif slot == GameConfig.LOADOUT.STORAGE_SLOT then
+		return UpgradeCatalog.GetStartingStorageItemType()
 	end
 	return nil
+end
+
+local function isKnownItemType(itemType: string): boolean
+	return UpgradeCatalog.IsPickaxe(itemType)
+		or UpgradeCatalog.IsStorageItem(itemType)
+		or (not UpgradeCatalog.IsUpgradeOutput(itemType) and GROUND_TOOL_DEFINITIONS[itemType] ~= nil)
+end
+
+local function isAddableGroundTool(itemType: string): boolean
+	return GROUND_TOOL_DEFINITIONS[itemType] ~= nil
+		and not UpgradeCatalog.IsUpgradeOutput(itemType)
+		and not UpgradeCatalog.IsPickaxe(itemType)
+		and not UpgradeCatalog.IsStorageItem(itemType)
+end
+
+local function getLoadoutUpgradeSlot(replacementItemType: string): number?
+	if not UpgradeCatalog.IsPickaxe(replacementItemType) and not UpgradeCatalog.IsStorageItem(replacementItemType) then
+		return nil
+	end
+	local definition = UpgradeCatalog.Get(replacementItemType)
+	return if definition ~= nil then definition.hotbarSlot else nil
 end
 
 local function getSlotItemType(loadout: PlayerLoadout, slot: number): LoadoutItemType?
@@ -65,12 +98,26 @@ end
 
 local function resetSlotItemTypes(loadout: PlayerLoadout)
 	table.clear(loadout.slotItemTypes)
+	table.clear(loadout.temporarySlots)
+	loadout.pendingAutoEquipSlot = nil
 	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
 		local itemType = getStartingSlotItemType(slot)
 		if itemType ~= nil then
 			loadout.slotItemTypes[slot] = itemType
 		end
 	end
+end
+
+local function syncEmergencyWeaponAttributes(player: Player, loadout: PlayerLoadout)
+	local emergencySlot = 0
+	for slot, temporary in loadout.temporarySlots do
+		if temporary then
+			emergencySlot = slot
+			break
+		end
+	end
+	player:SetAttribute(EMERGENCY_WEAPON_ATTRIBUTE, emergencySlot > 0)
+	player:SetAttribute(EMERGENCY_WEAPON_SLOT_ATTRIBUTE, emergencySlot)
 end
 
 local function isValidSlot(slot: number): boolean
@@ -270,6 +317,9 @@ local function reconcileSlot(
 	if resolvedTool ~= nil and loadout.tools[slot] ~= resolvedTool then
 		trackTool(player, loadout, slot, resolvedTool)
 	end
+	if resolvedTool ~= nil then
+		resolvedTool:SetAttribute(EMERGENCY_WEAPON_ATTRIBUTE, loadout.temporarySlots[slot] == true)
+	end
 end
 
 local function reconcileLoadout(player: Player, loadout: PlayerLoadout): boolean
@@ -292,10 +342,22 @@ local function reconcileLoadout(player: Player, loadout: PlayerLoadout): boolean
 		end
 	end
 
+	local pendingAutoEquipSlot = loadout.pendingAutoEquipSlot
+	if pendingAutoEquipSlot ~= nil then
+		task.defer(function()
+			if playerLoadouts[player] ~= loadout or not RunState.IsPlayerAliveInRun(player) then
+				return
+			end
+			if equipTrackedSlot(player, loadout, pendingAutoEquipSlot) then
+				loadout.pendingAutoEquipSlot = nil
+			end
+		end)
+	end
+
 	return true
 end
 
-local function equipTrackedSlot(player: Player, loadout: PlayerLoadout, slot: number): boolean
+equipTrackedSlot = function(player: Player, loadout: PlayerLoadout, slot: number): boolean
 	local itemType = getSlotItemType(loadout, slot)
 	local tool = loadout.tools[slot]
 	local character = player.Character
@@ -317,6 +379,13 @@ local function equipTrackedSlot(player: Player, loadout: PlayerLoadout, slot: nu
 	end
 
 	setEquippedSlot(player, loadout, slot)
+	if UpgradeCatalog.IsPickaxe(itemType) then
+		TutorialProgressSystem.RecordAction(player, "EquipPickaxe")
+	elseif GROUND_TOOL_DEFINITIONS[itemType] ~= nil and GROUND_TOOL_DEFINITIONS[itemType].isWeapon == true then
+		TutorialProgressSystem.RecordAcceptedAction(player, "EquippedWeapon", {
+			itemType = itemType,
+		})
+	end
 	return true
 end
 
@@ -406,10 +475,12 @@ local function setupPlayer(player: Player)
 
 	local loadout: PlayerLoadout = {
 		slotItemTypes = {},
+		temporarySlots = {},
 		tools = {},
 		toolConnections = {},
 		equippedSlot = nil,
 		lastEquipAt = -math.huge,
+		pendingAutoEquipSlot = nil,
 		characterAddedConnection = nil,
 		aliveChangedConnection = nil,
 		backpackAddedConnection = nil,
@@ -419,6 +490,7 @@ local function setupPlayer(player: Player)
 	resetSlotItemTypes(loadout)
 	playerLoadouts[player] = loadout
 	syncSlotAttributes(player, loadout)
+	syncEmergencyWeaponAttributes(player, loadout)
 	setEquippedSlot(player, loadout, nil)
 
 	loadout.characterAddedConnection = player.CharacterAdded:Connect(function(character)
@@ -503,6 +575,70 @@ function LoadoutSystem.GetEquippedItemType(player: Player): string?
 	return itemType
 end
 
+function LoadoutSystem.TryRemoveEquippedItem(player: Player, expectedItemType: string, expectedTool: Tool): boolean
+	if not RunState.CanPlayerAct(player) then
+		return false
+	end
+
+	local definition = GROUND_TOOL_DEFINITIONS[expectedItemType]
+	local loadout = playerLoadouts[player]
+	if loadout == nil or definition == nil or definition.droppable ~= true then
+		return false
+	end
+
+	local slot = loadout.equippedSlot
+	if slot == nil then
+		return false
+	end
+	local itemType = getSlotItemType(loadout, slot)
+	local tool = loadout.tools[slot]
+	if
+		itemType ~= expectedItemType
+		or tool ~= expectedTool
+		or not isExpectedTool(expectedTool, slot, expectedItemType)
+		or expectedTool.Parent ~= player.Character
+	then
+		return false
+	end
+	if loadout.temporarySlots[slot] == true then
+		return false
+	end
+
+	local connection = loadout.toolConnections[slot]
+	if connection ~= nil then
+		connection:Disconnect()
+	end
+	loadout.toolConnections[slot] = nil
+	loadout.tools[slot] = nil
+	loadout.slotItemTypes[slot] = nil
+	setEquippedSlot(player, loadout, nil)
+	player:SetAttribute(getHotbarSlotAttributeName(slot), EMPTY_ITEM_TYPE)
+	expectedTool:Destroy()
+	return true
+end
+
+function LoadoutSystem.HasWeapon(player: Player): boolean
+	if player.Parent ~= Players then
+		return false
+	end
+	local loadout = playerLoadouts[player]
+	if loadout == nil then
+		return false
+	end
+	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
+		local itemType = getSlotItemType(loadout, slot)
+		local definition = if itemType ~= nil then GROUND_TOOL_DEFINITIONS[itemType] else nil
+		if definition ~= nil and definition.isWeapon == true then
+			return true
+		end
+	end
+	return false
+end
+
+function LoadoutSystem.OnWeaponAdded(callback: (Player, string) -> ()): RBXScriptConnection
+	return weaponAdded.Event:Connect(callback)
+end
+
 function LoadoutSystem.EquipSlot(player: Player, slot: number): boolean
 	if not isValidSlot(slot) or not RunState.CanPlayerAct(player) then
 		return false
@@ -536,7 +672,7 @@ function LoadoutSystem.EquipSlot(player: Player, slot: number): boolean
 end
 
 function LoadoutSystem.TryAddItem(player: Player, itemType: string): boolean
-	if GROUND_TOOL_DEFINITIONS[itemType] == nil or not canReceivePickup(player) then
+	if not isAddableGroundTool(itemType) or not canReceivePickup(player) then
 		return false
 	end
 
@@ -544,6 +680,17 @@ function LoadoutSystem.TryAddItem(player: Player, itemType: string): boolean
 	local backpack = player:FindFirstChildOfClass("Backpack")
 	if loadout == nil or backpack == nil then
 		return false
+	end
+	for slot, existingItemType in loadout.slotItemTypes do
+		if existingItemType == itemType and loadout.temporarySlots[slot] == true then
+			loadout.temporarySlots[slot] = nil
+			local tool = loadout.tools[slot]
+			if tool ~= nil then
+				tool:SetAttribute(EMERGENCY_WEAPON_ATTRIBUTE, false)
+			end
+			syncEmergencyWeaponAttributes(player, loadout)
+			return true
+		end
 	end
 
 	local emptySlot = findAvailablePickupSlot(loadout, itemType)
@@ -554,16 +701,277 @@ function LoadoutSystem.TryAddItem(player: Player, itemType: string): boolean
 	loadout.slotItemTypes[emptySlot] = itemType
 	player:SetAttribute(getHotbarSlotAttributeName(emptySlot), itemType)
 	reconcileSlot(player, loadout, backpack, emptySlot, itemType)
+	local definition = GROUND_TOOL_DEFINITIONS[itemType]
+	if definition ~= nil and definition.isWeapon == true then
+		weaponAdded:Fire(player, itemType)
+	end
 	return true
 end
 
 function LoadoutSystem.CanAddItem(player: Player, itemType: string): boolean
-	if GROUND_TOOL_DEFINITIONS[itemType] == nil or not canReceivePickup(player) then
+	if not isAddableGroundTool(itemType) or not canReceivePickup(player) then
 		return false
 	end
 	local loadout = playerLoadouts[player]
 	local backpack = player:FindFirstChildOfClass("Backpack")
-	return loadout ~= nil and backpack ~= nil and findAvailablePickupSlot(loadout, itemType) ~= nil
+	if loadout == nil or backpack == nil then
+		return false
+	end
+	for slot, existingItemType in loadout.slotItemTypes do
+		if existingItemType == itemType and loadout.temporarySlots[slot] == true then
+			return true
+		end
+	end
+	return findAvailablePickupSlot(loadout, itemType) ~= nil
+end
+
+function LoadoutSystem.CanReplaceItem(player: Player, replacementItemType: string): boolean
+	if not canReceivePickup(player) then
+		return false
+	end
+
+	local slot = getLoadoutUpgradeSlot(replacementItemType)
+	local loadout = playerLoadouts[player]
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if slot == nil or loadout == nil or backpack == nil or loadout.temporarySlots[slot] == true then
+		return false
+	end
+
+	local currentItemType = getSlotItemType(loadout, slot)
+	if not UpgradeCatalog.CanApplyLoadoutUpgrade(currentItemType, replacementItemType) then
+		return false
+	end
+
+	for existingSlot, itemType in loadout.slotItemTypes do
+		if existingSlot == slot then
+			continue
+		end
+		if itemType ~= nil and UpgradeCatalog.IsPickaxe(replacementItemType) and UpgradeCatalog.IsPickaxe(itemType) then
+			return false
+		elseif
+			itemType ~= nil
+			and UpgradeCatalog.IsStorageItem(replacementItemType)
+			and UpgradeCatalog.IsStorageItem(itemType)
+		then
+			return false
+		end
+	end
+	return true
+end
+
+function LoadoutSystem.TryReplaceItem(player: Player, replacementItemType: string): boolean
+	if not LoadoutSystem.CanReplaceItem(player, replacementItemType) then
+		return false
+	end
+
+	local loadout = playerLoadouts[player]
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	local slot = getLoadoutUpgradeSlot(replacementItemType)
+	if loadout == nil or backpack == nil or slot == nil then
+		return false
+	end
+
+	local currentItemType = getSlotItemType(loadout, slot)
+	if not UpgradeCatalog.CanApplyLoadoutUpgrade(currentItemType, replacementItemType) then
+		return false
+	end
+
+	-- Build the replacement before mutating the authoritative slot so a bad asset
+	-- cannot leave the player without their current tier.
+	local replacementTool = createLoadoutTool(slot, replacementItemType)
+	local wasEquipped = loadout.equippedSlot == slot
+	local previousConnection = loadout.toolConnections[slot]
+	if previousConnection ~= nil then
+		previousConnection:Disconnect()
+	end
+	loadout.toolConnections[slot] = nil
+
+	local previousTool = loadout.tools[slot]
+	loadout.tools[slot] = nil
+	if wasEquipped then
+		setEquippedSlot(player, loadout, nil)
+	end
+	if previousTool ~= nil then
+		previousTool:Destroy()
+	end
+
+	loadout.slotItemTypes[slot] = replacementItemType
+	loadout.temporarySlots[slot] = nil
+	player:SetAttribute(getHotbarSlotAttributeName(slot), replacementItemType)
+	removeUnexpectedTools(loadout, backpack)
+	removeUnexpectedTools(loadout, player.Character)
+
+	replacementTool.Parent = backpack
+	trackTool(player, loadout, slot, replacementTool)
+	if wasEquipped and not equipTrackedSlot(player, loadout, slot) then
+		loadout.pendingAutoEquipSlot = slot
+		task.defer(function()
+			if playerLoadouts[player] == loadout and equipTrackedSlot(player, loadout, slot) then
+				loadout.pendingAutoEquipSlot = nil
+			end
+		end)
+	end
+	return true
+end
+
+function LoadoutSystem.EnsureEmergencyWeapon(player: Player, itemType: string, permanent: boolean?): boolean
+	local definition = GROUND_TOOL_DEFINITIONS[itemType]
+	local loadout = playerLoadouts[player]
+	if
+		player.Parent ~= Players
+		or not RunState.IsPlayerAliveInRun(player)
+		or definition == nil
+		or definition.isWeapon ~= true
+		or loadout == nil
+	then
+		return false
+	end
+	if LoadoutSystem.HasWeapon(player) then
+		return true
+	end
+
+	local slot = findAvailablePickupSlot(loadout, itemType)
+	if slot == nil then
+		return false
+	end
+	loadout.slotItemTypes[slot] = itemType
+	loadout.temporarySlots[slot] = if permanent then nil else true
+	loadout.pendingAutoEquipSlot = slot
+	player:SetAttribute(getHotbarSlotAttributeName(slot), itemType)
+	syncEmergencyWeaponAttributes(player, loadout)
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if backpack ~= nil then
+		reconcileSlot(player, loadout, backpack, slot, itemType)
+		task.defer(function()
+			if playerLoadouts[player] == loadout and equipTrackedSlot(player, loadout, slot) then
+				loadout.pendingAutoEquipSlot = nil
+			end
+		end)
+	end
+	weaponAdded:Fire(player, itemType)
+	return true
+end
+
+function LoadoutSystem.RemoveEmergencyWeapon(player: Player): boolean
+	local loadout = playerLoadouts[player]
+	if loadout == nil then
+		return false
+	end
+	local removed = false
+	for slot, temporary in loadout.temporarySlots do
+		if not temporary then
+			continue
+		end
+		if loadout.equippedSlot == slot then
+			setEquippedSlot(player, loadout, nil)
+		end
+		local connection = loadout.toolConnections[slot]
+		if connection ~= nil then
+			connection:Disconnect()
+		end
+		loadout.toolConnections[slot] = nil
+		local tool = loadout.tools[slot]
+		if tool ~= nil then
+			tool:Destroy()
+		end
+		loadout.tools[slot] = nil
+		loadout.slotItemTypes[slot] = nil
+		loadout.temporarySlots[slot] = nil
+		player:SetAttribute(getHotbarSlotAttributeName(slot), EMPTY_ITEM_TYPE)
+		removed = true
+	end
+	loadout.pendingAutoEquipSlot = nil
+	syncEmergencyWeaponAttributes(player, loadout)
+	return removed
+end
+
+function LoadoutSystem.GetRejoinSnapshot(player: Player): RejoinSnapshot?
+	local loadout = playerLoadouts[player]
+	if loadout == nil then
+		return nil
+	end
+
+	local slotItemTypes: { [number]: LoadoutItemType } = {}
+	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
+		local itemType = getSlotItemType(loadout, slot)
+		if itemType ~= nil then
+			slotItemTypes[slot] = itemType
+		end
+	end
+	return {
+		slotItemTypes = slotItemTypes,
+		equippedSlot = loadout.equippedSlot,
+	}
+end
+
+function LoadoutSystem.RestoreRejoinSnapshot(player: Player, snapshot: RejoinSnapshot): boolean
+	local loadout = playerLoadouts[player]
+	if loadout == nil or type(snapshot) ~= "table" or type(snapshot.slotItemTypes) ~= "table" then
+		return false
+	end
+
+	local restored: { [number]: LoadoutItemType } = {}
+	local seenItemTypes: { [string]: boolean } = {}
+	local pickaxeCount = 0
+	local storageCount = 0
+	for slot, itemType in snapshot.slotItemTypes do
+		if
+			not isValidSlot(slot)
+			or type(itemType) ~= "string"
+			or not isKnownItemType(itemType)
+			or seenItemTypes[itemType]
+		then
+			return false
+		end
+		if UpgradeCatalog.IsPickaxe(itemType) then
+			pickaxeCount += 1
+			if slot ~= GameConfig.LOADOUT.PICKAXE_SLOT then
+				return false
+			end
+		elseif UpgradeCatalog.IsStorageItem(itemType) then
+			storageCount += 1
+			if slot ~= GameConfig.LOADOUT.STORAGE_SLOT then
+				return false
+			end
+		end
+		restored[slot] = itemType
+		seenItemTypes[itemType] = true
+	end
+	if pickaxeCount ~= 1 or storageCount ~= 1 then
+		return false
+	end
+
+	destroyLoadoutTools(player, loadout)
+	table.clear(loadout.slotItemTypes)
+	table.clear(loadout.temporarySlots)
+	for slot, itemType in restored do
+		loadout.slotItemTypes[slot] = itemType
+	end
+	loadout.lastEquipAt = -math.huge
+	loadout.pendingAutoEquipSlot = nil
+	syncSlotAttributes(player, loadout)
+	syncEmergencyWeaponAttributes(player, loadout)
+	if not reconcileLoadout(player, loadout) then
+		return false
+	end
+	for _, itemType in restored do
+		local definition = GROUND_TOOL_DEFINITIONS[itemType]
+		if definition ~= nil and definition.isWeapon == true then
+			weaponAdded:Fire(player, itemType)
+		end
+	end
+
+	local equippedSlot = snapshot.equippedSlot
+	if equippedSlot ~= nil and isValidSlot(equippedSlot) and restored[equippedSlot] ~= nil then
+		task.defer(function()
+			if playerLoadouts[player] == loadout and RunState.IsPlayerAliveInRun(player) then
+				equipTrackedSlot(player, loadout, equippedSlot)
+			end
+		end)
+	else
+		setEquippedSlot(player, loadout, nil)
+	end
+	return true
 end
 
 function LoadoutSystem.Init()
@@ -589,6 +997,7 @@ function LoadoutSystem.Init()
 				destroyLoadoutTools(player, loadout)
 				resetSlotItemTypes(loadout)
 				syncSlotAttributes(player, loadout)
+				syncEmergencyWeaponAttributes(player, loadout)
 			end
 		end
 	end)

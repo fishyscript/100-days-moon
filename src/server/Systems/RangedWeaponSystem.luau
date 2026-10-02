@@ -11,10 +11,13 @@ local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
 local EnemySystem = require(script.Parent.EnemySystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
+local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RunState = require(script.Parent.RunState)
+local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type WeaponDefinition = RangedWeaponCatalog.WeaponDefinition
+export type RejoinChargeSnapshot = { [string]: number }
 
 type FireRequest = {
 	sequence: number,
@@ -183,10 +186,19 @@ local function syncOwnedWeapons(player: Player)
 	if player.Parent ~= Players then
 		return
 	end
+	local playerCharges = chargeByPlayer[player]
+	if playerCharges == nil then
+		playerCharges = {}
+		chargeByPlayer[player] = playerCharges
+	end
 	for _, definition in RangedWeaponCatalog.GetOrdered() do
 		if playerOwnsWeapon(player, definition.id) then
 			local charge = getCharge(player, definition)
 			syncToolAttributes(player, definition.id, charge, definition.maxCharge)
+		else
+			playerCharges[definition.id] = nil
+			player:SetAttribute(RangedWeaponCatalog.GetChargeAttributeName(definition.id), nil)
+			player:SetAttribute(RangedWeaponCatalog.GetMaxChargeAttributeName(definition.id), nil)
 		end
 	end
 end
@@ -389,10 +401,30 @@ local function handleProjectileImpact(index: number, projectile: ActiveProjectil
 	local killed = false
 	local healthRatio = 0
 	if target and EnemySystem.IsAlive(target) then
+		local humanoid = target:FindFirstChildOfClass("Humanoid")
+		local previousHealth = if humanoid then humanoid.Health else 0
+		local sourceId = target:GetAttribute(GameConfig.RAIDS.PRESENTATION.ENEMY_SOURCE_ATTRIBUTE_NAME)
 		local damageResult = EnemySystem.Damage(target, projectile.definition.damage, projectile.owner, DAMAGE_OPTIONS)
 		if damageResult.applied then
 			killed = damageResult.killed
 			healthRatio = damageResult.healthRatio
+			TutorialProgressSystem.RecordAcceptedAction(projectile.owner, "HitEnemy", {
+				weaponId = projectile.definition.id,
+			})
+			OnboardingAnalyticsSystem.RecordCombatAction(
+				projectile.owner,
+				"Hit",
+				if humanoid then math.max(0, previousHealth - humanoid.Health) else 0,
+				if type(sourceId) == "string" then sourceId else nil
+			)
+			if damageResult.killed then
+				OnboardingAnalyticsSystem.RecordCombatAction(
+					projectile.owner,
+					"Kill",
+					nil,
+					if type(sourceId) == "string" then sourceId else nil
+				)
+			end
 		else
 			target = nil
 		end
@@ -675,9 +707,55 @@ local function setupPlayer(player: Player)
 	task.defer(syncOwnedWeapons, player)
 end
 
+function RangedWeaponSystem.GetRejoinChargeSnapshot(player: Player): RejoinChargeSnapshot
+	local snapshot: RejoinChargeSnapshot = {}
+	for _, definition in RangedWeaponCatalog.GetOrdered() do
+		if playerOwnsWeapon(player, definition.id) then
+			snapshot[definition.id] = getCharge(player, definition)
+		end
+	end
+	return snapshot
+end
+
+function RangedWeaponSystem.RestoreRejoinChargeSnapshot(player: Player, snapshot: RejoinChargeSnapshot): boolean
+	if type(snapshot) ~= "table" then
+		return false
+	end
+	for weaponId, charge in snapshot do
+		local definition = RangedWeaponCatalog.Get(weaponId)
+		if
+			definition == nil
+			or not playerOwnsWeapon(player, weaponId)
+			or type(charge) ~= "number"
+			or not isFiniteNumber(charge)
+		then
+			return false
+		end
+		setCharge(player, definition, charge)
+	end
+	return true
+end
+
 function RangedWeaponSystem.Init()
 	initializeCollisionGroups()
 	ensureProjectilesFolder()
+	WorldItemSystem.OnLoadoutItemPickedUp(function(player, item, itemType)
+		local definition = RangedWeaponCatalog.Get(itemType)
+		if definition == nil then
+			return
+		end
+		local storedCharge = item:GetAttribute(CONFIG.TOOL_CHARGE_ATTRIBUTE_NAME)
+		local storedMaximumCharge = item:GetAttribute(CONFIG.TOOL_MAX_CHARGE_ATTRIBUTE_NAME)
+		if
+			type(storedCharge) == "number"
+			and isFiniteNumber(storedCharge)
+			and storedMaximumCharge == definition.maxCharge
+		then
+			setCharge(player, definition, storedCharge)
+		else
+			setCharge(player, definition, definition.maxCharge)
+		end
+	end)
 	Packets.RangedFireRequest.listen(function(request: FireRequest, player: Player?)
 		if player then
 			handleFireRequest(player, request)

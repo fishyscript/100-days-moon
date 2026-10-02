@@ -1,0 +1,121 @@
+{
+  "date": "2026-09-13",
+  "placeName": "UI for moon",
+  "placeId": 110046129315072,
+  "universeId": 10487394811,
+  "placeCreator": {
+    "type": "Group",
+    "id": 751477154
+  },
+  "uploadCreator": {
+    "type": "User",
+    "id": 9868189322,
+    "name": "skardev21"
+  },
+  "model": "Workspace.LobbyInteractables.ExpeditionClassMenu",
+  "part": "Workspace.LobbyInteractables.ExpeditionClassMenu.DisplayPlane",
+  "surfaceGui": "StarterGui.ExpeditionClassesUI",
+  "partSize": [
+    20,
+    16,
+    0.20000000298023224
+  ],
+  "partPosition": [
+    11,
+    14.813114166259766,
+    -34
+  ],
+  "face": "Front",
+  "assemblyFile": "assemble-studio.luau",
+  "verificationFile": "studio-verification.json",
+  "screenshotFile": "studio-edit-preview.png",
+  "published": false,
+  "editVerification": {
+    "canvas": [
+      1280,
+      1024
+    ],
+    "active": true,
+    "part": "Workspace.LobbyInteractables.ExpeditionClassMenu.DisplayPlane",
+    "preservedExistingHologram": true,
+    "stateProbe": {
+      "hoverLoaded": true,
+      "disabledLoaded": true
+    },
+    "canQuery": true,
+    "textOverflow": [],
+    "temporaryOrScripts": [],
+    "size": [
+      20,
+      16,
+      0.20000000298023224
+    ],
+    "unloaded": [],
+    "ratio": 1.25,
+    "counts": {
+      "TextLabel": 54,
+      "UIStroke": 1,
+      "TextButton": 1,
+      "Frame": 20,
+      "ImageButton": 7,
+      "ImageLabel": 22
+    },
+    "gui": "StarterGui.ExpeditionClassesUI"
+  },
+  "playVerification": {
+    "guiClonedToPlayerGui": true,
+    "allVisibleImagesLoaded": true,
+    "textOverflow": [],
+    "buttons": [
+      {
+        "activated": true,
+        "name": "CloseButton",
+        "hovered": true
+      },
+      {
+        "activated": true,
+        "name": "Astronaut",
+        "hovered": true
+      },
+      {
+        "activated": true,
+        "name": "Medic",
+        "hovered": true
+      },
+      {
+        "activated": false,
+        "name": "Prospector",
+        "hovered": true
+      },
+      {
+        "activated": false,
+        "name": "Engineer",
+        "hovered": false
+      },
+      {
+        "activated": false,
+        "name": "Scout",
+        "hovered": false
+      },
+      {
+        "activated": false,
+        "name": "Security",
+        "hovered": false
+      },
+      {
+        "activated": true,
+        "name": "PrimaryAction",
+        "hovered": true
+      }
+    ],
+    "probeMethod": "Temporary client event listeners; removed by stopping Play. Probes confirm input reaches buttons, not class or purchase behavior.",
+    "preloadNote": "Instance-based PreloadAsync returned Success and all rendered images had IsLoaded=true. Raw asset-ID string PreloadAsync returned inconsistent failures, so raw-string results were not used as proof. Hover and disabled artwork were temporarily displayed in Edit and both had IsLoaded=true."
+  },
+  "remaining": [
+    "Class selection and live class data",
+    "Server-authoritative unlock/purchase integration",
+    "Open/close lifecycle and parallax camera integration",
+    "Touch/phone layout and projected hit areas",
+    "Published experience asset-permission verification"
+  ]
+}

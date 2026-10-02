@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "failures": [],
+  "food_models": 6,
+  "triangles": 11795,
+  "editable_component_meshes": 300,
+  "gallery_images": 10,
+  "scope": "Blender models and offline export/visual review; no Studio integration"
+}

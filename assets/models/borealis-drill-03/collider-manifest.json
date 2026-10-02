@@ -1,0 +1,3569 @@
+{
+  "asset": "Borealis Drill 03",
+  "source_blend": "Borealis_Drill_03.blend",
+  "source_sha256_before": "42cf173f57a58756d65765463d7d28b0e9296388cefbabd47d8d4eaed64a8eed",
+  "source_sha256_after": "42cf173f57a58756d65765463d7d28b0e9296388cefbabd47d8d4eaed64a8eed",
+  "source_unchanged": true,
+  "blender": "4.4.3",
+  "coordinate_system": "Blender world coordinates, Z up; no Roblox transform or scale applied",
+  "rotation_convention": "Row-major 3x3; world point = center + rotation3x3 * local offset",
+  "roblox_conversion_reference": "Relative world position (-source.x, source.z, source.y) * 2; apply root placement afterwards. Box sizes remain in local-axis order and scale by 2; convert all three rotation basis columns with (-x,z,y).",
+  "bevel_policy": "Read original editable vertices; unapplied bevels round corners inside these envelopes",
+  "count": 30,
+  "main_count": 25,
+  "optional_cave_count": 5,
+  "maximum_count": 30,
+  "bounds_blender_world": {
+    "X": [
+      -15.460000038146973,
+      16.7651424407959
+    ],
+    "Y": [
+      -11.475000381469727,
+      11.390000343322754
+    ],
+    "Z": [
+      -2.384185791015625e-07,
+      21.799999237060547
+    ]
+  },
+  "source_collection_counts": {
+    "Shelter_05_FloorRamp": 2,
+    "Shelter_06_Walls": 6,
+    "Shelter_07_RemovableRoof": 1,
+    "Shelter_08_ReachableInterior": 4,
+    "Drill_02_Frame": 4,
+    "Drill_03_DriveTrain": 2,
+    "Site_09_PowerCables": 1,
+    "Site_11_TippedHopper": 4,
+    "Site_10_SampleRacks": 1,
+    "OptionalCave_12_Portal": 5
+  },
+  "traversal_checks": {
+    "floor_rays": [
+      {
+        "point": [
+          -11.75,
+          -10.0,
+          0.13011634349822998
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -11.75,
+          -9.0,
+          0.26383715867996216
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -11.75,
+          -8.0,
+          0.3975580334663391
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -11.75,
+          -7.0,
+          0.5312792062759399
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -11.75,
+          -6.0,
+          0.5499999523162842
+        ],
+        "collider": "Shelter foundation and walking floor"
+      },
+      {
+        "point": [
+          -11.75,
+          -4.0,
+          0.5499999523162842
+        ],
+        "collider": "Shelter foundation and walking floor"
+      },
+      {
+        "point": [
+          -11.75,
+          -2.0,
+          0.5499999523162842
+        ],
+        "collider": "Shelter foundation and walking floor"
+      },
+      {
+        "point": [
+          -10.0,
+          -10.0,
+          0.13011634349822998
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -10.0,
+          -9.0,
+          0.26383715867996216
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -10.0,
+          -8.0,
+          0.3975580334663391
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -10.0,
+          -7.0,
+          0.5312792062759399
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -10.0,
+          -6.0,
+          0.5499999523162842
+        ],
+        "collider": "Shelter foundation and walking floor"
+      },
+      {
+        "point": [
+          -10.0,
+          -4.0,
+          0.5499999523162842
+        ],
+        "collider": "Shelter foundation and walking floor"
+      },
+      {
+        "point": [
+          -10.0,
+          -2.0,
+          0.5499999523162842
+        ],
+        "collider": "Shelter foundation and walking floor"
+      },
+      {
+        "point": [
+          -8.25,
+          -10.0,
+          0.13011634349822998
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -8.25,
+          -9.0,
+          0.26383715867996216
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -8.25,
+          -8.0,
+          0.3975580334663391
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -8.25,
+          -7.0,
+          0.5312792062759399
+        ],
+        "collider": "Entry ramp top slab"
+      },
+      {
+        "point": [
+          -8.25,
+          -6.0,
+          0.5499999523162842
+        ],
+        "collider": "Shelter foundation and walking floor"
+      },
+      {
+        "point": [
+          -8.25,
+          -4.0,
+          0.5499999523162842
+        ],
+        "collider": "Shelter foundation and walking floor"
+      },
+      {
+        "point": [
+          -8.25,
+          -2.0,
+          0.5499999523162842
+        ],
+        "collider": "Shelter foundation and walking floor"
+      }
+    ],
+    "walk_head_clear_to_z": 4.8,
+    "entry_center": [
+      -10,
+      -6.86,
+      0.55
+    ],
+    "approach_direction": [
+      0,
+      1,
+      0
+    ],
+    "aisle_centerline": [
+      [
+        -10,
+        -10.3,
+        0.09
+      ],
+      [
+        -10,
+        -6.86,
+        0.55
+      ],
+      [
+        -10,
+        -2,
+        0.55
+      ]
+    ],
+    "sampled_lane_width": 3.5,
+    "optional_portal_through_rays_passed": 9
+  },
+  "optional_cave_alignment": {
+    "source_portal_ground_center": [
+      13.45,
+      11,
+      0
+    ],
+    "source_front_direction": [
+      0,
+      -1,
+      0
+    ],
+    "source_passage_axis": [
+      0,
+      1,
+      0
+    ],
+    "source_up": [
+      0,
+      0,
+      1
+    ],
+    "sampled_clear_width": 3.5,
+    "sampled_clear_height": 4.2,
+    "placement": "Apply the same separate socket-alignment transform to optional art and optional_cave colliders."
+  },
+  "notes": [
+    "Low footing pads, core-sample racks, surface cables, loose ore and tiny trim are visual-only.",
+    "No chamber-fill or portal backing boxes. Hopper panels preserve the open scoop.",
+    "Exact primary tower rails collide; thin upper ties and booms are visual-only."
+  ],
+  "colliders": [
+    {
+      "name": "Shelter foundation and walking floor",
+      "source_collection": "Shelter_05_FloorRamp",
+      "source_objects": [
+        "Shelter dark underframe",
+        "Shelter walking floor"
+      ],
+      "center": [
+        -10.0,
+        -2.5,
+        0.2750000059604645
+      ],
+      "size": [
+        10.799999237060547,
+        8.800000190734863,
+        0.550000011920929
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Entry ramp top slab",
+      "source_collection": "Shelter_05_FloorRamp",
+      "source_objects": [
+        "Entry ramp wedge"
+      ],
+      "center": [
+        -10.0,
+        -8.574037551879883,
+        0.2753967046737671
+      ],
+      "size": [
+        5.200000286102295,
+        3.4706201553344727,
+        0.09000003337860107
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          -0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.9911775588989258,
+          -0.13254117965698242
+        ],
+        [
+          0.0,
+          0.13254119455814362,
+          0.9911774396896362
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Top polygon plane and extents; slab thickness is the source wedge's minimum toe thickness"
+    },
+    {
+      "name": "Shelter rear wall",
+      "source_collection": "Shelter_06_Walls",
+      "source_objects": [
+        "Shelter rear wall"
+      ],
+      "center": [
+        -10.0,
+        1.899999976158142,
+        3.0
+      ],
+      "size": [
+        10.600000381469727,
+        0.25999999046325684,
+        4.899999618530273
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Shelter closed side -1",
+      "source_collection": "Shelter_06_Walls",
+      "source_objects": [
+        "Recessed long side observation glass",
+        "Shelter side lower wall",
+        "Shelter side solid panel",
+        "Shelter side solid panel.001",
+        "Shelter side upper wall",
+        "Side window seal",
+        "Side window seal.001",
+        "Side window upright",
+        "Side window upright.001",
+        "Window center mullion"
+      ],
+      "center": [
+        -15.279999732971191,
+        -2.5,
+        3.000000238418579
+      ],
+      "size": [
+        0.3600006103515625,
+        8.5,
+        4.900000095367432
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Closed sidewall and pressure-glass envelope; contains no traversable opening"
+    },
+    {
+      "name": "Shelter closed side 1",
+      "source_collection": "Shelter_06_Walls",
+      "source_objects": [
+        "Recessed long side observation glass.001",
+        "Shelter side lower wall.001",
+        "Shelter side solid panel.002",
+        "Shelter side solid panel.003",
+        "Shelter side upper wall.001",
+        "Side window seal.002",
+        "Side window seal.003",
+        "Side window upright.002",
+        "Side window upright.003",
+        "Window center mullion.001"
+      ],
+      "center": [
+        -4.71999979019165,
+        -2.5,
+        3.000000238418579
+      ],
+      "size": [
+        0.3599996566772461,
+        8.5,
+        4.900000095367432
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Closed sidewall and pressure-glass envelope; contains no traversable opening"
+    },
+    {
+      "name": "Front wall wing",
+      "source_collection": "Shelter_06_Walls",
+      "source_objects": [
+        "Front wall wing"
+      ],
+      "center": [
+        -13.859999656677246,
+        -6.75,
+        3.0
+      ],
+      "size": [
+        2.6000003814697266,
+        0.3000001907348633,
+        4.899999618530273
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Front wall wing.001",
+      "source_collection": "Shelter_06_Walls",
+      "source_objects": [
+        "Front wall wing.001"
+      ],
+      "center": [
+        -6.139999866485596,
+        -6.75,
+        3.0
+      ],
+      "size": [
+        2.59999942779541,
+        0.3000001907348633,
+        4.899999618530273
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Door broad lintel",
+      "source_collection": "Shelter_06_Walls",
+      "source_objects": [
+        "Door broad lintel"
+      ],
+      "center": [
+        -10.0,
+        -6.78000020980835,
+        5.179999828338623
+      ],
+      "size": [
+        5.100000381469727,
+        0.4200000762939453,
+        0.5299997329711914
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Shelter crown",
+      "source_collection": "Shelter_07_RemovableRoof",
+      "source_objects": [
+        "Shelter crown"
+      ],
+      "center": [
+        -10.0,
+        -2.5,
+        5.590000152587891
+      ],
+      "size": [
+        10.899999618530273,
+        8.989999771118164,
+        0.3100004196166992
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Control console body",
+      "source_collection": "Shelter_08_ReachableInterior",
+      "source_objects": [
+        "Console plinth",
+        "Console worktop",
+        "Monitor frame",
+        "Monitor frame.001",
+        "Monitor frame.002"
+      ],
+      "center": [
+        -10.0,
+        0.23000001907348633,
+        1.9500000476837158
+      ],
+      "size": [
+        4.649999618530273,
+        1.7999999523162842,
+        2.7899999618530273
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Tall reachable locker",
+      "source_collection": "Shelter_08_ReachableInterior",
+      "source_objects": [
+        "Tall reachable locker"
+      ],
+      "center": [
+        -14.180000305175781,
+        0.6399999856948853,
+        2.5799999237060547
+      ],
+      "size": [
+        1.4200000762939453,
+        1.6200001239776611,
+        4.030000686645508
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Tall reachable locker.001",
+      "source_collection": "Shelter_08_ReachableInterior",
+      "source_objects": [
+        "Tall reachable locker.001"
+      ],
+      "center": [
+        -5.769999980926514,
+        0.6399999856948853,
+        2.5799999237060547
+      ],
+      "size": [
+        1.4200000762939453,
+        1.6200001239776611,
+        4.030000686645508
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Tool bench body",
+      "source_collection": "Shelter_08_ReachableInterior",
+      "source_objects": [
+        "Tool bench",
+        "Tool bench top"
+      ],
+      "center": [
+        -5.710000038146973,
+        -3.429999828338623,
+        1.2799999713897705
+      ],
+      "size": [
+        1.5699996948242188,
+        2.879999876022339,
+        1.459999918937683
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Heavy tapered tower rail",
+      "source_collection": "Drill_02_Frame",
+      "source_objects": [
+        "Heavy tapered tower rail"
+      ],
+      "center": [
+        0.5500001311302185,
+        -0.8250001072883606,
+        10.574999809265137
+      ],
+      "size": [
+        0.620000422000885,
+        0.7900005578994751,
+        19.634536743164062
+      ],
+      "rotation3x3": [
+        [
+          -0.5854907035827637,
+          -0.7989311218261719,
+          0.13751274347305298
+        ],
+        [
+          0.8106791377067566,
+          -0.5770059823989868,
+          0.0993148684501648
+        ],
+        [
+          -7.047216854516591e-08,
+          0.1696266382932663,
+          0.985508382320404
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Heavy tapered tower rail.001",
+      "source_collection": "Drill_02_Frame",
+      "source_objects": [
+        "Heavy tapered tower rail.001"
+      ],
+      "center": [
+        0.5499999523162842,
+        4.8249993324279785,
+        10.574999809265137
+      ],
+      "size": [
+        0.6200003623962402,
+        0.7900004386901855,
+        19.634538650512695
+      ],
+      "rotation3x3": [
+        [
+          0.5854904651641846,
+          -0.7989312410354614,
+          0.1375129222869873
+        ],
+        [
+          0.8106792569160461,
+          0.5770058035850525,
+          -0.09931477904319763
+        ],
+        [
+          -6.983780309610665e-08,
+          0.16962672770023346,
+          0.985508382320404
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Heavy tapered tower rail.002",
+      "source_collection": "Drill_02_Frame",
+      "source_objects": [
+        "Heavy tapered tower rail.002"
+      ],
+      "center": [
+        7.450000286102295,
+        -0.8249999284744263,
+        10.574999809265137
+      ],
+      "size": [
+        0.6200006008148193,
+        0.7900009155273438,
+        19.634538650512695
+      ],
+      "rotation3x3": [
+        [
+          -0.5854907035827637,
+          0.7989311218261719,
+          -0.13751274347305298
+        ],
+        [
+          -0.8106791377067566,
+          -0.5770059823989868,
+          0.0993148684501648
+        ],
+        [
+          7.047216854516591e-08,
+          0.1696266382932663,
+          0.985508382320404
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Heavy tapered tower rail.003",
+      "source_collection": "Drill_02_Frame",
+      "source_objects": [
+        "Heavy tapered tower rail.003"
+      ],
+      "center": [
+        7.450000762939453,
+        4.825000762939453,
+        10.575000762939453
+      ],
+      "size": [
+        0.6200006604194641,
+        0.7900009155273438,
+        19.634538650512695
+      ],
+      "rotation3x3": [
+        [
+          0.5854904055595398,
+          0.7989313006401062,
+          -0.1375129222869873
+        ],
+        [
+          -0.8106793165206909,
+          0.5770057439804077,
+          -0.09931477904319763
+        ],
+        [
+          6.532038554496467e-08,
+          0.16962674260139465,
+          0.985508382320404
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Solid drill drive shaft",
+      "source_collection": "Drill_03_DriveTrain",
+      "source_objects": [
+        "Solid drill drive shaft"
+      ],
+      "center": [
+        4.0,
+        2.0,
+        7.800000190734863
+      ],
+      "size": [
+        1.239999771118164,
+        1.2399998903274536,
+        14.5
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Upper spindle housings",
+      "source_collection": "Drill_03_DriveTrain",
+      "source_objects": [
+        "Drive train / dark.001",
+        "Drive train / dark.002",
+        "Drive train / dark.003",
+        "Drive train / ivory",
+        "Drive train / ivory.001",
+        "Drive train / ivory.002",
+        "Drive train / metal.002",
+        "Drive train / metal.003",
+        "Drive train / metal.004",
+        "Drive train / orange.001",
+        "Drive train / orange.002",
+        "Drive train / orange.003",
+        "Drive train / silver.001",
+        "Drive train / silver.002"
+      ],
+      "center": [
+        4.0,
+        2.0,
+        13.644999504089355
+      ],
+      "size": [
+        3.640000343322754,
+        3.640000343322754,
+        16.309999465942383
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Envelope of upper solid drive housings only; shaft below remains narrow"
+    },
+    {
+      "name": "Generator solid body",
+      "source_collection": "Site_09_PowerCables",
+      "source_objects": [
+        "Detached power unit",
+        "Generator corner guard",
+        "Generator corner guard.001",
+        "Generator dark top"
+      ],
+      "center": [
+        -14.0,
+        -9.399999618530273,
+        0.9275000095367432
+      ],
+      "size": [
+        2.809999465942383,
+        2.3600006103515625,
+        1.8550000190734863
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Hopper port cheek",
+      "source_collection": "Site_11_TippedHopper",
+      "source_objects": [
+        "Hopper port cheek"
+      ],
+      "center": [
+        10.25,
+        -7.390640735626221,
+        2.2521708011627197
+      ],
+      "size": [
+        0.6000003814697266,
+        3.4000003337860107,
+        2.5500001907348633
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.544638991355896,
+          -0.8386706113815308
+        ],
+        [
+          0.0,
+          0.8386706113815308,
+          0.544638991355896
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Hopper starboard cheek",
+      "source_collection": "Site_11_TippedHopper",
+      "source_objects": [
+        "Hopper starboard cheek"
+      ],
+      "center": [
+        14.449999809265137,
+        -7.390640735626221,
+        2.2521708011627197
+      ],
+      "size": [
+        0.6000003814697266,
+        3.4000003337860107,
+        2.5500001907348633
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.544638991355896,
+          -0.8386706113815308
+        ],
+        [
+          0.0,
+          0.8386706113815308,
+          0.544638991355896
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Hopper rear wall",
+      "source_collection": "Site_11_TippedHopper",
+      "source_objects": [
+        "Hopper rear wall"
+      ],
+      "center": [
+        12.350000381469727,
+        -6.478104114532471,
+        3.519648790359497
+      ],
+      "size": [
+        4.5,
+        0.24000024795532227,
+        2.4000015258789062
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.544638991355896,
+          -0.8386706113815308
+        ],
+        [
+          0.0,
+          0.8386706113815308,
+          0.544638991355896
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Hopper scuffed base",
+      "source_collection": "Site_11_TippedHopper",
+      "source_objects": [
+        "Hopper scuffed base"
+      ],
+      "center": [
+        12.350000381469727,
+        -6.350640773773193,
+        1.457549810409546
+      ],
+      "size": [
+        4.149999618530273,
+        3.320000171661377,
+        0.24000024795532227
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.544638991355896,
+          -0.8386706113815308
+        ],
+        [
+          0.0,
+          0.8386706113815308,
+          0.544638991355896
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Sealed sample crate",
+      "source_collection": "Site_10_SampleRacks",
+      "source_objects": [
+        "Sealed sample crate"
+      ],
+      "center": [
+        4.099999904632568,
+        -10.75,
+        0.5299999713897705
+      ],
+      "size": [
+        1.5,
+        1.4500007629394531,
+        1.059999942779541
+      ],
+      "rotation3x3": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": false,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Portal structural segment",
+      "source_collection": "OptionalCave_12_Portal",
+      "source_objects": [
+        "Portal structural segment"
+      ],
+      "center": [
+        10.449999809265137,
+        11.0,
+        1.899999976158142
+      ],
+      "size": [
+        0.5699996948242188,
+        0.7800006866455078,
+        3.799999952316284
+      ],
+      "rotation3x3": [
+        [
+          -1.0,
+          1.5099580252808664e-07,
+          0.0
+        ],
+        [
+          -1.5099580252808664e-07,
+          -1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "optional_cave": true,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Portal structural segment.001",
+      "source_collection": "OptionalCave_12_Portal",
+      "source_objects": [
+        "Portal structural segment.001"
+      ],
+      "center": [
+        11.014999389648438,
+        11.0,
+        4.574999809265137
+      ],
+      "size": [
+        0.5699996948242188,
+        0.7799992561340332,
+        1.9181766510009766
+      ],
+      "rotation3x3": [
+        [
+          3.329951425712352e-08,
+          -0.8080591559410095,
+          0.5891013741493225
+        ],
+        [
+          1.0,
+          9.858307237209374e-08,
+          7.407012958537962e-08
+        ],
+        [
+          -1.2629698176169768e-07,
+          0.5891013741493225,
+          0.8080591559410095
+        ]
+      ],
+      "optional_cave": true,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Portal structural segment.002",
+      "source_collection": "OptionalCave_12_Portal",
+      "source_objects": [
+        "Portal structural segment.002"
+      ],
+      "center": [
+        13.449999809265137,
+        11.0,
+        5.349999904632568
+      ],
+      "size": [
+        0.5699996948242188,
+        0.7799997329711914,
+        3.739999771118164
+      ],
+      "rotation3x3": [
+        [
+          -2.220446049250313e-16,
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          -2.220446049250313e-16,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          -2.220446049250313e-16
+        ]
+      ],
+      "optional_cave": true,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Portal structural segment.003",
+      "source_collection": "OptionalCave_12_Portal",
+      "source_objects": [
+        "Portal structural segment.003"
+      ],
+      "center": [
+        15.884998321533203,
+        11.0,
+        4.5749993324279785
+      ],
+      "size": [
+        0.5699996948242188,
+        0.7800006866455078,
+        1.9181771278381348
+      ],
+      "rotation3x3": [
+        [
+          -1.7922103268119827e-07,
+          0.8080589771270752,
+          0.5891015529632568
+        ],
+        [
+          1.0,
+          1.4136632842109975e-07,
+          7.226357467970956e-08
+        ],
+        [
+          -3.219015809463599e-08,
+          0.5891015529632568,
+          -0.80805903673172
+        ]
+      ],
+      "optional_cave": true,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    },
+    {
+      "name": "Portal structural segment.004",
+      "source_collection": "OptionalCave_12_Portal",
+      "source_objects": [
+        "Portal structural segment.004"
+      ],
+      "center": [
+        16.450002670288086,
+        11.0,
+        1.899999976158142
+      ],
+      "size": [
+        0.5700016021728516,
+        0.7800006866455078,
+        3.799999952316284
+      ],
+      "rotation3x3": [
+        [
+          -1.0,
+          8.74227694680485e-08,
+          -8.742279078433057e-08
+        ],
+        [
+          8.742278367890322e-08,
+          1.0,
+          -8.74227694680485e-08
+        ],
+        [
+          8.742277657347586e-08,
+          -8.742278367890322e-08,
+          -1.0
+        ]
+      ],
+      "optional_cave": true,
+      "derivation": "Unbeveled source vertex envelope in the object's rigid world orientation"
+    }
+  ],
+  "representative_source_object_bounds": {
+    "Shelter dark underframe": {
+      "source_collection": "Shelter_05_FloorRamp",
+      "blender_world": {
+        "X": [
+          -15.399999618530273,
+          -4.599999904632568
+        ],
+        "Y": [
+          -6.900000095367432,
+          1.9000000953674316
+        ],
+        "Z": [
+          0.0,
+          0.4399999976158142
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.199999809265137,
+          30.799999237060547
+        ],
+        "Y": [
+          0.0,
+          0.8799999952316284
+        ],
+        "Z": [
+          -13.800000190734863,
+          3.8000001907348633
+        ]
+      }
+    },
+    "Shelter walking floor": {
+      "source_collection": "Shelter_05_FloorRamp",
+      "blender_world": {
+        "X": [
+          -15.175000190734863,
+          -4.824999809265137
+        ],
+        "Y": [
+          -6.679999828338623,
+          1.679999828338623
+        ],
+        "Z": [
+          0.4099999964237213,
+          0.550000011920929
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.649999618530273,
+          30.350000381469727
+        ],
+        "Y": [
+          0.8199999928474426,
+          1.100000023841858
+        ],
+        "Z": [
+          -13.359999656677246,
+          3.359999656677246
+        ]
+      }
+    },
+    "Entry ramp wedge": {
+      "source_collection": "Shelter_05_FloorRamp",
+      "blender_world": {
+        "X": [
+          -12.600000381469727,
+          -7.400000095367432
+        ],
+        "Y": [
+          -10.300000190734863,
+          -6.860000133514404
+        ],
+        "Z": [
+          0.0,
+          0.550000011920929
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          14.800000190734863,
+          25.200000762939453
+        ],
+        "Y": [
+          0.0,
+          1.100000023841858
+        ],
+        "Z": [
+          -20.600000381469727,
+          -13.720000267028809
+        ]
+      }
+    },
+    "Shelter rear wall": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.300000190734863,
+          -4.699999809265137
+        ],
+        "Y": [
+          1.7699999809265137,
+          2.0299999713897705
+        ],
+        "Z": [
+          0.5499999523162842,
+          5.449999809265137
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.399999618530273,
+          30.600000381469727
+        ],
+        "Y": [
+          1.0999999046325684,
+          10.899999618530273
+        ],
+        "Z": [
+          3.5399999618530273,
+          4.059999942779541
+        ]
+      }
+    },
+    "Recessed long side observation glass": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.34000015258789,
+          -15.219999313354492
+        ],
+        "Y": [
+          -5.25,
+          0.25
+        ],
+        "Z": [
+          2.009999990463257,
+          4.130000114440918
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          30.439998626708984,
+          30.68000030517578
+        ],
+        "Y": [
+          4.019999980926514,
+          8.260000228881836
+        ],
+        "Z": [
+          -10.5,
+          0.5
+        ]
+      }
+    },
+    "Shelter side lower wall": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.40999984741211,
+          -15.149999618530273
+        ],
+        "Y": [
+          -6.75,
+          1.75
+        ],
+        "Z": [
+          0.550000011920929,
+          1.8900001049041748
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          30.299999237060547,
+          30.81999969482422
+        ],
+        "Y": [
+          1.100000023841858,
+          3.7800002098083496
+        ],
+        "Z": [
+          -13.5,
+          3.5
+        ]
+      }
+    },
+    "Shelter side solid panel": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.40999984741211,
+          -15.149999618530273
+        ],
+        "Y": [
+          -6.675000190734863,
+          -5.125
+        ],
+        "Z": [
+          1.850000023841858,
+          4.150000095367432
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          30.299999237060547,
+          30.81999969482422
+        ],
+        "Y": [
+          3.700000047683716,
+          8.300000190734863
+        ],
+        "Z": [
+          -13.350000381469727,
+          -10.25
+        ]
+      }
+    },
+    "Shelter side solid panel.001": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.40999984741211,
+          -15.149999618530273
+        ],
+        "Y": [
+          0.125,
+          1.6749999523162842
+        ],
+        "Z": [
+          1.850000023841858,
+          4.150000095367432
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          30.299999237060547,
+          30.81999969482422
+        ],
+        "Y": [
+          3.700000047683716,
+          8.300000190734863
+        ],
+        "Z": [
+          0.25,
+          3.3499999046325684
+        ]
+      }
+    },
+    "Shelter side upper wall": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.40999984741211,
+          -15.149999618530273
+        ],
+        "Y": [
+          -6.75,
+          1.75
+        ],
+        "Z": [
+          4.110000133514404,
+          5.450000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          30.299999237060547,
+          30.81999969482422
+        ],
+        "Y": [
+          8.220000267028809,
+          10.90000057220459
+        ],
+        "Z": [
+          -13.5,
+          3.5
+        ]
+      }
+    },
+    "Side window seal": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.460000038146973,
+          -15.09999942779541
+        ],
+        "Y": [
+          -5.309999942779541,
+          0.309999942779541
+        ],
+        "Z": [
+          1.9649999141693115,
+          2.0950000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          30.19999885559082,
+          30.920000076293945
+        ],
+        "Y": [
+          3.929999828338623,
+          4.190000057220459
+        ],
+        "Z": [
+          -10.619999885559082,
+          0.619999885559082
+        ]
+      }
+    },
+    "Side window seal.001": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.460000038146973,
+          -15.09999942779541
+        ],
+        "Y": [
+          -5.309999942779541,
+          0.309999942779541
+        ],
+        "Z": [
+          4.014999866485596,
+          4.144999980926514
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          30.19999885559082,
+          30.920000076293945
+        ],
+        "Y": [
+          8.029999732971191,
+          8.289999961853027
+        ],
+        "Z": [
+          -10.619999885559082,
+          0.619999885559082
+        ]
+      }
+    },
+    "Side window upright": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.454999923706055,
+          -15.104999542236328
+        ],
+        "Y": [
+          -5.320000171661377,
+          -5.179999828338623
+        ],
+        "Z": [
+          1.9900000095367432,
+          4.109999656677246
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          30.209999084472656,
+          30.90999984741211
+        ],
+        "Y": [
+          3.9800000190734863,
+          8.219999313354492
+        ],
+        "Z": [
+          -10.640000343322754,
+          -10.359999656677246
+        ]
+      }
+    },
+    "Side window upright.001": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.454999923706055,
+          -15.104999542236328
+        ],
+        "Y": [
+          0.18000000715255737,
+          0.3199999928474426
+        ],
+        "Z": [
+          1.9900000095367432,
+          4.109999656677246
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          30.209999084472656,
+          30.90999984741211
+        ],
+        "Y": [
+          3.9800000190734863,
+          8.219999313354492
+        ],
+        "Z": [
+          0.36000001430511475,
+          0.6399999856948853
+        ]
+      }
+    },
+    "Window center mullion": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.454999923706055,
+          -15.104999542236328
+        ],
+        "Y": [
+          -2.565000057220459,
+          -2.434999942779541
+        ],
+        "Z": [
+          2.0199999809265137,
+          4.079999923706055
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          30.209999084472656,
+          30.90999984741211
+        ],
+        "Y": [
+          4.039999961853027,
+          8.15999984741211
+        ],
+        "Z": [
+          -5.130000114440918,
+          -4.869999885559082
+        ]
+      }
+    },
+    "Recessed long side observation glass.001": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -4.779999732971191,
+          -4.659999847412109
+        ],
+        "Y": [
+          -5.25,
+          0.25
+        ],
+        "Z": [
+          2.009999990463257,
+          4.130000114440918
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.319999694824219,
+          9.559999465942383
+        ],
+        "Y": [
+          4.019999980926514,
+          8.260000228881836
+        ],
+        "Z": [
+          -10.5,
+          0.5
+        ]
+      }
+    },
+    "Shelter side lower wall.001": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -4.849999904632568,
+          -4.589999675750732
+        ],
+        "Y": [
+          -6.75,
+          1.75
+        ],
+        "Z": [
+          0.550000011920929,
+          1.8900001049041748
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.179999351501465,
+          9.699999809265137
+        ],
+        "Y": [
+          1.100000023841858,
+          3.7800002098083496
+        ],
+        "Z": [
+          -13.5,
+          3.5
+        ]
+      }
+    },
+    "Shelter side solid panel.002": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -4.849999904632568,
+          -4.589999675750732
+        ],
+        "Y": [
+          -6.675000190734863,
+          -5.125
+        ],
+        "Z": [
+          1.850000023841858,
+          4.150000095367432
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.179999351501465,
+          9.699999809265137
+        ],
+        "Y": [
+          3.700000047683716,
+          8.300000190734863
+        ],
+        "Z": [
+          -13.350000381469727,
+          -10.25
+        ]
+      }
+    },
+    "Shelter side solid panel.003": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -4.849999904632568,
+          -4.589999675750732
+        ],
+        "Y": [
+          0.125,
+          1.6749999523162842
+        ],
+        "Z": [
+          1.850000023841858,
+          4.150000095367432
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.179999351501465,
+          9.699999809265137
+        ],
+        "Y": [
+          3.700000047683716,
+          8.300000190734863
+        ],
+        "Z": [
+          0.25,
+          3.3499999046325684
+        ]
+      }
+    },
+    "Shelter side upper wall.001": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -4.849999904632568,
+          -4.589999675750732
+        ],
+        "Y": [
+          -6.75,
+          1.75
+        ],
+        "Z": [
+          4.110000133514404,
+          5.450000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.179999351501465,
+          9.699999809265137
+        ],
+        "Y": [
+          8.220000267028809,
+          10.90000057220459
+        ],
+        "Z": [
+          -13.5,
+          3.5
+        ]
+      }
+    },
+    "Side window seal.002": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -4.899999618530273,
+          -4.539999961853027
+        ],
+        "Y": [
+          -5.309999942779541,
+          0.309999942779541
+        ],
+        "Z": [
+          1.9649999141693115,
+          2.0950000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.079999923706055,
+          9.799999237060547
+        ],
+        "Y": [
+          3.929999828338623,
+          4.190000057220459
+        ],
+        "Z": [
+          -10.619999885559082,
+          0.619999885559082
+        ]
+      }
+    },
+    "Side window seal.003": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -4.899999618530273,
+          -4.539999961853027
+        ],
+        "Y": [
+          -5.309999942779541,
+          0.309999942779541
+        ],
+        "Z": [
+          4.014999866485596,
+          4.144999980926514
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.079999923706055,
+          9.799999237060547
+        ],
+        "Y": [
+          8.029999732971191,
+          8.289999961853027
+        ],
+        "Z": [
+          -10.619999885559082,
+          0.619999885559082
+        ]
+      }
+    },
+    "Side window upright.002": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -4.894999980926514,
+          -4.544999599456787
+        ],
+        "Y": [
+          -5.320000171661377,
+          -5.179999828338623
+        ],
+        "Z": [
+          1.9900000095367432,
+          4.109999656677246
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.089999198913574,
+          9.789999961853027
+        ],
+        "Y": [
+          3.9800000190734863,
+          8.219999313354492
+        ],
+        "Z": [
+          -10.640000343322754,
+          -10.359999656677246
+        ]
+      }
+    },
+    "Side window upright.003": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -4.894999980926514,
+          -4.544999599456787
+        ],
+        "Y": [
+          0.18000000715255737,
+          0.3199999928474426
+        ],
+        "Z": [
+          1.9900000095367432,
+          4.109999656677246
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.089999198913574,
+          9.789999961853027
+        ],
+        "Y": [
+          3.9800000190734863,
+          8.219999313354492
+        ],
+        "Z": [
+          0.36000001430511475,
+          0.6399999856948853
+        ]
+      }
+    },
+    "Window center mullion.001": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -4.894999980926514,
+          -4.544999599456787
+        ],
+        "Y": [
+          -2.565000057220459,
+          -2.434999942779541
+        ],
+        "Z": [
+          2.0199999809265137,
+          4.079999923706055
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.089999198913574,
+          9.789999961853027
+        ],
+        "Y": [
+          4.039999961853027,
+          8.15999984741211
+        ],
+        "Z": [
+          -5.130000114440918,
+          -4.869999885559082
+        ]
+      }
+    },
+    "Front wall wing": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -15.15999984741211,
+          -12.559999465942383
+        ],
+        "Y": [
+          -6.900000095367432,
+          -6.599999904632568
+        ],
+        "Z": [
+          0.5499999523162842,
+          5.449999809265137
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          25.119998931884766,
+          30.31999969482422
+        ],
+        "Y": [
+          1.0999999046325684,
+          10.899999618530273
+        ],
+        "Z": [
+          -13.800000190734863,
+          -13.199999809265137
+        ]
+      }
+    },
+    "Front wall wing.001": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -7.439999580383301,
+          -4.840000152587891
+        ],
+        "Y": [
+          -6.900000095367432,
+          -6.599999904632568
+        ],
+        "Z": [
+          0.5499999523162842,
+          5.449999809265137
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.680000305175781,
+          14.879999160766602
+        ],
+        "Y": [
+          1.0999999046325684,
+          10.899999618530273
+        ],
+        "Z": [
+          -13.800000190734863,
+          -13.199999809265137
+        ]
+      }
+    },
+    "Door broad lintel": {
+      "source_collection": "Shelter_06_Walls",
+      "blender_world": {
+        "X": [
+          -12.550000190734863,
+          -7.449999809265137
+        ],
+        "Y": [
+          -6.990000247955322,
+          -6.570000171661377
+        ],
+        "Z": [
+          4.914999961853027,
+          5.444999694824219
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          14.899999618530273,
+          25.100000381469727
+        ],
+        "Y": [
+          9.829999923706055,
+          10.889999389648438
+        ],
+        "Z": [
+          -13.980000495910645,
+          -13.140000343322754
+        ]
+      }
+    },
+    "Shelter crown": {
+      "source_collection": "Shelter_07_RemovableRoof",
+      "blender_world": {
+        "X": [
+          -15.449999809265137,
+          -4.550000190734863
+        ],
+        "Y": [
+          -6.994999885559082,
+          1.994999885559082
+        ],
+        "Z": [
+          5.434999942779541,
+          5.74500036239624
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.100000381469727,
+          30.899999618530273
+        ],
+        "Y": [
+          10.869999885559082,
+          11.49000072479248
+        ],
+        "Z": [
+          -13.989999771118164,
+          3.989999771118164
+        ]
+      }
+    },
+    "Console plinth": {
+      "source_collection": "Shelter_08_ReachableInterior",
+      "blender_world": {
+        "X": [
+          -12.199999809265137,
+          -7.800000190734863
+        ],
+        "Y": [
+          -0.17999997735023499,
+          1.1200000047683716
+        ],
+        "Z": [
+          0.5550000667572021,
+          1.8450000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          15.600000381469727,
+          24.399999618530273
+        ],
+        "Y": [
+          1.1100001335144043,
+          3.690000057220459
+        ],
+        "Z": [
+          -0.35999995470046997,
+          2.240000009536743
+        ]
+      }
+    },
+    "Console worktop": {
+      "source_collection": "Shelter_08_ReachableInterior",
+      "blender_world": {
+        "X": [
+          -12.324999809265137,
+          -7.675000190734863
+        ],
+        "Y": [
+          -0.6699999570846558,
+          1.1299999952316284
+        ],
+        "Z": [
+          1.809999942779541,
+          2.009999990463257
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          15.350000381469727,
+          24.649999618530273
+        ],
+        "Y": [
+          3.619999885559082,
+          4.019999980926514
+        ],
+        "Z": [
+          -1.3399999141693115,
+          2.259999990463257
+        ]
+      }
+    },
+    "Monitor frame": {
+      "source_collection": "Shelter_08_ReachableInterior",
+      "blender_world": {
+        "X": [
+          -12.074999809265137,
+          -10.765000343322754
+        ],
+        "Y": [
+          0.4599999785423279,
+          0.699999988079071
+        ],
+        "Z": [
+          2.2149999141693115,
+          3.3450000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          21.530000686645508,
+          24.149999618530273
+        ],
+        "Y": [
+          4.429999828338623,
+          6.690000057220459
+        ],
+        "Z": [
+          0.9199999570846558,
+          1.399999976158142
+        ]
+      }
+    },
+    "Monitor frame.001": {
+      "source_collection": "Shelter_08_ReachableInterior",
+      "blender_world": {
+        "X": [
+          -10.654999732971191,
+          -9.345000267028809
+        ],
+        "Y": [
+          0.4599999785423279,
+          0.699999988079071
+        ],
+        "Z": [
+          2.2149999141693115,
+          3.3450000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          18.690000534057617,
+          21.309999465942383
+        ],
+        "Y": [
+          4.429999828338623,
+          6.690000057220459
+        ],
+        "Z": [
+          0.9199999570846558,
+          1.399999976158142
+        ]
+      }
+    },
+    "Monitor frame.002": {
+      "source_collection": "Shelter_08_ReachableInterior",
+      "blender_world": {
+        "X": [
+          -9.234999656677246,
+          -7.925000190734863
+        ],
+        "Y": [
+          0.4599999785423279,
+          0.699999988079071
+        ],
+        "Z": [
+          2.2149999141693115,
+          3.3450000286102295
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          15.850000381469727,
+          18.469999313354492
+        ],
+        "Y": [
+          4.429999828338623,
+          6.690000057220459
+        ],
+        "Z": [
+          0.9199999570846558,
+          1.399999976158142
+        ]
+      }
+    },
+    "Tall reachable locker": {
+      "source_collection": "Shelter_08_ReachableInterior",
+      "blender_world": {
+        "X": [
+          -14.890000343322754,
+          -13.470000267028809
+        ],
+        "Y": [
+          -0.17000001668930054,
+          1.4500000476837158
+        ],
+        "Z": [
+          0.5649998188018799,
+          4.595000267028809
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          26.940000534057617,
+          29.780000686645508
+        ],
+        "Y": [
+          1.1299996376037598,
+          9.190000534057617
+        ],
+        "Z": [
+          -0.3400000333786011,
+          2.9000000953674316
+        ]
+      }
+    },
+    "Tall reachable locker.001": {
+      "source_collection": "Shelter_08_ReachableInterior",
+      "blender_world": {
+        "X": [
+          -6.480000019073486,
+          -5.059999942779541
+        ],
+        "Y": [
+          -0.17000001668930054,
+          1.4500000476837158
+        ],
+        "Z": [
+          0.5649998188018799,
+          4.595000267028809
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          10.119999885559082,
+          12.960000038146973
+        ],
+        "Y": [
+          1.1299996376037598,
+          9.190000534057617
+        ],
+        "Z": [
+          -0.3400000333786011,
+          2.9000000953674316
+        ]
+      }
+    },
+    "Tool bench": {
+      "source_collection": "Shelter_08_ReachableInterior",
+      "blender_world": {
+        "X": [
+          -6.385000228881836,
+          -5.034999847412109
+        ],
+        "Y": [
+          -4.78000020980835,
+          -2.0799999237060547
+        ],
+        "Z": [
+          0.5500000715255737,
+          1.850000023841858
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          10.069999694824219,
+          12.770000457763672
+        ],
+        "Y": [
+          1.1000001430511475,
+          3.700000047683716
+        ],
+        "Z": [
+          -9.5600004196167,
+          -4.159999847412109
+        ]
+      }
+    },
+    "Tool bench top": {
+      "source_collection": "Shelter_08_ReachableInterior",
+      "blender_world": {
+        "X": [
+          -6.494999885559082,
+          -4.925000190734863
+        ],
+        "Y": [
+          -4.869999885559082,
+          -1.9900000095367432
+        ],
+        "Z": [
+          1.809999942779541,
+          2.009999990463257
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          9.850000381469727,
+          12.989999771118164
+        ],
+        "Y": [
+          3.619999885559082,
+          4.019999980926514
+        ],
+        "Z": [
+          -9.739999771118164,
+          -3.9800000190734863
+        ]
+      }
+    },
+    "Heavy tapered tower rail": {
+      "source_collection": "Drill_02_Frame",
+      "blender_world": {
+        "X": [
+          -1.2970795631408691,
+          2.3970794677734375
+        ],
+        "Y": [
+          -2.279228687286377,
+          0.6292286515235901
+        ],
+        "Z": [
+          0.8329970836639404,
+          20.31700325012207
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -4.794158935546875,
+          2.5941591262817383
+        ],
+        "Y": [
+          1.6659941673278809,
+          40.63400650024414
+        ],
+        "Z": [
+          -4.558457374572754,
+          1.2584573030471802
+        ]
+      }
+    },
+    "Heavy tapered tower rail.001": {
+      "source_collection": "Drill_02_Frame",
+      "blender_world": {
+        "X": [
+          -1.2970809936523438,
+          2.397080898284912
+        ],
+        "Y": [
+          3.370772123336792,
+          6.2792277336120605
+        ],
+        "Z": [
+          0.8329970240592957,
+          20.31700325012207
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -4.794161796569824,
+          2.5941619873046875
+        ],
+        "Y": [
+          1.6659940481185913,
+          40.63400650024414
+        ],
+        "Z": [
+          6.741544246673584,
+          12.558455467224121
+        ]
+      }
+    },
+    "Heavy tapered tower rail.002": {
+      "source_collection": "Drill_02_Frame",
+      "blender_world": {
+        "X": [
+          5.6029205322265625,
+          9.297079086303711
+        ],
+        "Y": [
+          -2.279228687286377,
+          0.6292286515235901
+        ],
+        "Z": [
+          0.8329970836639404,
+          20.31700325012207
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -18.594158172607422,
+          -11.205841064453125
+        ],
+        "Y": [
+          1.6659941673278809,
+          40.63400650024414
+        ],
+        "Z": [
+          -4.558457374572754,
+          1.2584573030471802
+        ]
+      }
+    },
+    "Heavy tapered tower rail.003": {
+      "source_collection": "Drill_02_Frame",
+      "blender_world": {
+        "X": [
+          5.60291862487793,
+          9.297080993652344
+        ],
+        "Y": [
+          3.370772123336792,
+          6.2792277336120605
+        ],
+        "Z": [
+          0.8329970240592957,
+          20.31700325012207
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -18.594161987304688,
+          -11.20583724975586
+        ],
+        "Y": [
+          1.6659940481185913,
+          40.63400650024414
+        ],
+        "Z": [
+          6.741544246673584,
+          12.558455467224121
+        ]
+      }
+    },
+    "Solid drill drive shaft": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          3.380000114440918,
+          4.619999885559082
+        ],
+        "Y": [
+          1.3799999952316284,
+          2.619999885559082
+        ],
+        "Z": [
+          0.5500001907348633,
+          15.050000190734863
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -9.239999771118164,
+          -6.760000228881836
+        ],
+        "Y": [
+          1.1000003814697266,
+          30.100000381469727
+        ],
+        "Z": [
+          2.759999990463257,
+          5.239999771118164
+        ]
+      }
+    },
+    "Drive train / dark.001": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.6599998474121094,
+          5.340000152587891
+        ],
+        "Y": [
+          0.6599999666213989,
+          3.3400001525878906
+        ],
+        "Z": [
+          5.489999771118164,
+          6.510000228881836
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -10.680000305175781,
+          -5.319999694824219
+        ],
+        "Y": [
+          10.979999542236328,
+          13.020000457763672
+        ],
+        "Z": [
+          1.3199999332427979,
+          6.680000305175781
+        ]
+      }
+    },
+    "Drive train / dark.002": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.809999942779541,
+          5.190000057220459
+        ],
+        "Y": [
+          0.809999942779541,
+          3.190000057220459
+        ],
+        "Z": [
+          8.100000381469727,
+          8.600000381469727
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -10.380000114440918,
+          -5.619999885559082
+        ],
+        "Y": [
+          16.200000762939453,
+          17.200000762939453
+        ],
+        "Z": [
+          1.619999885559082,
+          6.380000114440918
+        ]
+      }
+    },
+    "Drive train / dark.003": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.259999990463257,
+          5.739999771118164
+        ],
+        "Y": [
+          0.25999999046325684,
+          3.740000009536743
+        ],
+        "Z": [
+          12.404999732971191,
+          12.755000114440918
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -11.479999542236328,
+          -4.519999980926514
+        ],
+        "Y": [
+          24.809999465942383,
+          25.510000228881836
+        ],
+        "Z": [
+          0.5199999809265137,
+          7.480000019073486
+        ]
+      }
+    },
+    "Drive train / ivory": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.2799999713897705,
+          5.720000267028809
+        ],
+        "Y": [
+          0.2799999713897705,
+          3.7200000286102295
+        ],
+        "Z": [
+          6.519999980926514,
+          7.919999599456787
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -11.440000534057617,
+          -4.559999942779541
+        ],
+        "Y": [
+          13.039999961853027,
+          15.839999198913574
+        ],
+        "Z": [
+          0.559999942779541,
+          7.440000057220459
+        ]
+      }
+    },
+    "Drive train / ivory.001": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.3400001525878906,
+          5.659999847412109
+        ],
+        "Y": [
+          0.3400000333786011,
+          3.6599998474121094
+        ],
+        "Z": [
+          12.5,
+          16.799999237060547
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -11.319999694824219,
+          -4.680000305175781
+        ],
+        "Y": [
+          25.0,
+          33.599998474121094
+        ],
+        "Z": [
+          0.6800000667572021,
+          7.319999694824219
+        ]
+      }
+    },
+    "Drive train / ivory.002": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.4099998474121094,
+          5.590000152587891
+        ],
+        "Y": [
+          0.4099999666213989,
+          3.5900001525878906
+        ],
+        "Z": [
+          19.299999237060547,
+          21.799999237060547
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -11.180000305175781,
+          -4.819999694824219
+        ],
+        "Y": [
+          38.599998474121094,
+          43.599998474121094
+        ],
+        "Z": [
+          0.8199999332427979,
+          7.180000305175781
+        ]
+      }
+    },
+    "Drive train / metal.002": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.179999828338623,
+          5.820000171661377
+        ],
+        "Y": [
+          0.1799999475479126,
+          3.820000171661377
+        ],
+        "Z": [
+          7.829999923706055,
+          8.109999656677246
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -11.640000343322754,
+          -4.359999656677246
+        ],
+        "Y": [
+          15.65999984741211,
+          16.219999313354492
+        ],
+        "Z": [
+          0.3599998950958252,
+          7.640000343322754
+        ]
+      }
+    },
+    "Drive train / metal.003": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.880000114440918,
+          5.119999885559082
+        ],
+        "Y": [
+          0.8799999952316284,
+          3.119999885559082
+        ],
+        "Z": [
+          11.625,
+          12.375
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -10.239999771118164,
+          -5.760000228881836
+        ],
+        "Y": [
+          23.25,
+          24.75
+        ],
+        "Z": [
+          1.7599999904632568,
+          6.239999771118164
+        ]
+      }
+    },
+    "Drive train / metal.004": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.630000114440918,
+          5.369999885559082
+        ],
+        "Y": [
+          0.6299999952316284,
+          3.369999885559082
+        ],
+        "Z": [
+          16.799999237060547,
+          19.200000762939453
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -10.739999771118164,
+          -5.260000228881836
+        ],
+        "Y": [
+          33.599998474121094,
+          38.400001525878906
+        ],
+        "Z": [
+          1.2599999904632568,
+          6.739999771118164
+        ]
+      }
+    },
+    "Drive train / orange.001": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.190000057220459,
+          5.809999942779541
+        ],
+        "Y": [
+          0.19000005722045898,
+          3.809999942779541
+        ],
+        "Z": [
+          6.369999885559082,
+          6.670000076293945
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -11.619999885559082,
+          -4.380000114440918
+        ],
+        "Y": [
+          12.739999771118164,
+          13.34000015258789
+        ],
+        "Z": [
+          0.38000011444091797,
+          7.619999885559082
+        ]
+      }
+    },
+    "Drive train / orange.002": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.259999990463257,
+          5.739999771118164
+        ],
+        "Y": [
+          0.25999999046325684,
+          3.740000009536743
+        ],
+        "Z": [
+          16.44499969482422,
+          16.814998626708984
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -11.479999542236328,
+          -4.519999980926514
+        ],
+        "Y": [
+          32.88999938964844,
+          33.62999725341797
+        ],
+        "Z": [
+          0.5199999809265137,
+          7.480000019073486
+        ]
+      }
+    },
+    "Drive train / orange.003": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.369999885559082,
+          5.630000114440918
+        ],
+        "Y": [
+          0.3700000047683716,
+          3.630000114440918
+        ],
+        "Z": [
+          19.799999237060547,
+          20.299999237060547
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -11.260000228881836,
+          -4.739999771118164
+        ],
+        "Y": [
+          39.599998474121094,
+          40.599998474121094
+        ],
+        "Z": [
+          0.7400000095367432,
+          7.260000228881836
+        ]
+      }
+    },
+    "Drive train / silver.001": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          3.1700000762939453,
+          4.829999923706055
+        ],
+        "Y": [
+          1.1700000762939453,
+          2.8299999237060547
+        ],
+        "Z": [
+          11.164999961853027,
+          11.4350004196167
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -9.65999984741211,
+          -6.340000152587891
+        ],
+        "Y": [
+          22.329999923706055,
+          22.8700008392334
+        ],
+        "Z": [
+          2.3400001525878906,
+          5.659999847412109
+        ]
+      }
+    },
+    "Drive train / silver.002": {
+      "source_collection": "Drill_03_DriveTrain",
+      "blender_world": {
+        "X": [
+          2.4099998474121094,
+          5.590000152587891
+        ],
+        "Y": [
+          0.4099999666213989,
+          3.5900001525878906
+        ],
+        "Z": [
+          19.100000381469727,
+          19.35999870300293
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -11.180000305175781,
+          -4.819999694824219
+        ],
+        "Y": [
+          38.20000076293945,
+          38.71999740600586
+        ],
+        "Z": [
+          0.8199999332427979,
+          7.180000305175781
+        ]
+      }
+    },
+    "Detached power unit": {
+      "source_collection": "Site_09_PowerCables",
+      "blender_world": {
+        "X": [
+          -15.375,
+          -12.625
+        ],
+        "Y": [
+          -10.549999237060547,
+          -8.25
+        ],
+        "Z": [
+          0.0,
+          1.7000000476837158
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          25.25,
+          30.75
+        ],
+        "Y": [
+          0.0,
+          3.4000000953674316
+        ],
+        "Z": [
+          -21.099998474121094,
+          -16.5
+        ]
+      }
+    },
+    "Generator corner guard": {
+      "source_collection": "Site_09_PowerCables",
+      "blender_world": {
+        "X": [
+          -15.3149995803833,
+          -15.105000495910645
+        ],
+        "Y": [
+          -10.579999923706055,
+          -8.219999313354492
+        ],
+        "Z": [
+          0.04500001668930054,
+          1.7950000762939453
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          30.21000099182129,
+          30.6299991607666
+        ],
+        "Y": [
+          0.09000003337860107,
+          3.5900001525878906
+        ],
+        "Z": [
+          -21.15999984741211,
+          -16.439998626708984
+        ]
+      }
+    },
+    "Generator corner guard.001": {
+      "source_collection": "Site_09_PowerCables",
+      "blender_world": {
+        "X": [
+          -12.894999504089355,
+          -12.6850004196167
+        ],
+        "Y": [
+          -10.579999923706055,
+          -8.219999313354492
+        ],
+        "Z": [
+          0.04500001668930054,
+          1.7950000762939453
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          25.3700008392334,
+          25.78999900817871
+        ],
+        "Y": [
+          0.09000003337860107,
+          3.5900001525878906
+        ],
+        "Z": [
+          -21.15999984741211,
+          -16.439998626708984
+        ]
+      }
+    },
+    "Generator dark top": {
+      "source_collection": "Site_09_PowerCables",
+      "blender_world": {
+        "X": [
+          -15.404999732971191,
+          -12.595000267028809
+        ],
+        "Y": [
+          -10.574999809265137,
+          -8.22499942779541
+        ],
+        "Z": [
+          1.684999942779541,
+          1.8550000190734863
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          25.190000534057617,
+          30.809999465942383
+        ],
+        "Y": [
+          3.369999885559082,
+          3.7100000381469727
+        ],
+        "Z": [
+          -21.149999618530273,
+          -16.44999885559082
+        ]
+      }
+    },
+    "Hopper port cheek": {
+      "source_collection": "Site_11_TippedHopper",
+      "blender_world": {
+        "X": [
+          9.949999809265137,
+          10.550000190734863
+        ],
+        "Y": [
+          -9.385831832885742,
+          -5.395449638366699
+        ],
+        "Z": [
+          0.13201601803302765,
+          4.372325420379639
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -21.100000381469727,
+          -19.899999618530273
+        ],
+        "Y": [
+          0.2640320360660553,
+          8.744650840759277
+        ],
+        "Z": [
+          -18.771663665771484,
+          -10.790899276733398
+        ]
+      }
+    },
+    "Hopper starboard cheek": {
+      "source_collection": "Site_11_TippedHopper",
+      "blender_world": {
+        "X": [
+          14.149999618530273,
+          14.75
+        ],
+        "Y": [
+          -9.385831832885742,
+          -5.395449638366699
+        ],
+        "Z": [
+          0.13201601803302765,
+          4.372325420379639
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -29.5,
+          -28.299999237060547
+        ],
+        "Y": [
+          0.2640320360660553,
+          8.744650840759277
+        ],
+        "Z": [
+          -18.771663665771484,
+          -10.790899276733398
+        ]
+      }
+    },
+    "Hopper rear wall": {
+      "source_collection": "Site_11_TippedHopper",
+      "blender_world": {
+        "X": [
+          10.100000381469727,
+          14.600000381469727
+        ],
+        "Y": [
+          -7.549865245819092,
+          -5.40634298324585
+        ],
+        "Z": [
+          2.7654411792755127,
+          4.273856163024902
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -29.200000762939453,
+          -20.200000762939453
+        ],
+        "Y": [
+          5.530882358551025,
+          8.547712326049805
+        ],
+        "Z": [
+          -15.099730491638184,
+          -10.8126859664917
+        ]
+      }
+    },
+    "Hopper scuffed base": {
+      "source_collection": "Site_11_TippedHopper",
+      "blender_world": {
+        "X": [
+          10.27500057220459,
+          14.425000190734863
+        ],
+        "Y": [
+          -7.355381488800049,
+          -5.3458991050720215
+        ],
+        "Z": [
+          3.725290298461914e-08,
+          2.9150993824005127
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -28.850000381469727,
+          -20.55000114440918
+        ],
+        "Y": [
+          7.450580596923828e-08,
+          5.830198764801025
+        ],
+        "Z": [
+          -14.710762977600098,
+          -10.691798210144043
+        ]
+      }
+    },
+    "Sealed sample crate": {
+      "source_collection": "Site_10_SampleRacks",
+      "blender_world": {
+        "X": [
+          3.3499999046325684,
+          4.849999904632568
+        ],
+        "Y": [
+          -11.475000381469727,
+          -10.024999618530273
+        ],
+        "Z": [
+          0.0,
+          1.059999942779541
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -9.699999809265137,
+          -6.699999809265137
+        ],
+        "Y": [
+          0.0,
+          2.119999885559082
+        ],
+        "Z": [
+          -22.950000762939453,
+          -20.049999237060547
+        ]
+      }
+    },
+    "Portal structural segment": {
+      "source_collection": "OptionalCave_12_Portal",
+      "blender_world": {
+        "X": [
+          10.164999961853027,
+          10.734999656677246
+        ],
+        "Y": [
+          10.609999656677246,
+          11.390000343322754
+        ],
+        "Z": [
+          0.0,
+          3.799999952316284
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -21.469999313354492,
+          -20.329999923706055
+        ],
+        "Y": [
+          0.0,
+          7.599999904632568
+        ],
+        "Z": [
+          21.219999313354492,
+          22.780000686645508
+        ]
+      }
+    },
+    "Portal structural segment.001": {
+      "source_collection": "OptionalCave_12_Portal",
+      "blender_world": {
+        "X": [
+          10.134856224060059,
+          11.895142555236816
+        ],
+        "Y": [
+          10.71500015258789,
+          11.28499984741211
+        ],
+        "Z": [
+          3.5702502727508545,
+          5.57974910736084
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -23.790285110473633,
+          -20.269712448120117
+        ],
+        "Y": [
+          7.140500545501709,
+          11.15949821472168
+        ],
+        "Z": [
+          21.43000030517578,
+          22.56999969482422
+        ]
+      }
+    },
+    "Portal structural segment.002": {
+      "source_collection": "OptionalCave_12_Portal",
+      "blender_world": {
+        "X": [
+          11.579999923706055,
+          15.319999694824219
+        ],
+        "Y": [
+          10.71500015258789,
+          11.28499984741211
+        ],
+        "Z": [
+          4.960000038146973,
+          5.739999771118164
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -30.639999389648438,
+          -23.15999984741211
+        ],
+        "Y": [
+          9.920000076293945,
+          11.479999542236328
+        ],
+        "Z": [
+          21.43000030517578,
+          22.56999969482422
+        ]
+      }
+    },
+    "Portal structural segment.003": {
+      "source_collection": "OptionalCave_12_Portal",
+      "blender_world": {
+        "X": [
+          15.004857063293457,
+          16.76514434814453
+        ],
+        "Y": [
+          10.71500015258789,
+          11.28499984741211
+        ],
+        "Z": [
+          3.5702500343322754,
+          5.579749584197998
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -33.53028869628906,
+          -30.009714126586914
+        ],
+        "Y": [
+          7.140500068664551,
+          11.159499168395996
+        ],
+        "Z": [
+          21.43000030517578,
+          22.56999969482422
+        ]
+      }
+    },
+    "Portal structural segment.004": {
+      "source_collection": "OptionalCave_12_Portal",
+      "blender_world": {
+        "X": [
+          16.165000915527344,
+          16.735000610351562
+        ],
+        "Y": [
+          10.609999656677246,
+          11.390000343322754
+        ],
+        "Z": [
+          -5.901037525291031e-08,
+          3.799999952316284
+        ]
+      },
+      "roblox_relative_at_scale_2": {
+        "X": [
+          -33.470001220703125,
+          -32.33000183105469
+        ],
+        "Y": [
+          -1.1802075050582062e-07,
+          7.599999904632568
+        ],
+        "Z": [
+          21.219999313354492,
+          22.780000686645508
+        ]
+      }
+    }
+  },
+  "verification_scope": "Source OBB segment and downward-ray samples only. Studio geometry import, terrain fit, avatar movement, streaming, and live gameplay remain separate checks."
+}

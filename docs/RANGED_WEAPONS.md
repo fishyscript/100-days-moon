@@ -26,6 +26,8 @@ crafting menu with `T`; this is intentionally separate from world interaction.
 1. `GameConfig.RANGED_WEAPONS` owns weapon, projectile, charge, and request-rate values.
 2. `RangedWeaponCatalog` validates and freezes those definitions at startup.
 3. `RangedWeaponController` sends only an aim point and an input sequence.
+   On touch, a direct living-enemy ray wins; only a miss can select a
+   line-of-sight-valid candidate inside the configured screen and world radii.
 4. `RangedWeaponSystem` verifies the equipped Tool, muzzle, state, drag state,
    cadence, charge, aim, and projectile caps.
 5. One server Heartbeat advances all visible bolts with swept sphere casts and
@@ -34,11 +36,30 @@ crafting menu with `T`; this is intentionally separate from world interaction.
 7. The server broadcasts a separate unreliable explosion event so every nearby
    client can play the effect without receiving another player's hit confirmation.
 
+The firing client also plays one short pooled muzzle flash/streak and light
+camera impulse immediately. This is intentionally not a predicted projectile:
+the authoritative bolt remains the only full-distance shot, and confirmed
+enemy impacts return to the owner over a reliable packet before hit/kill camera
+and haptic feedback plays.
+
 Charge lives on the server and is mirrored to Player and Tool attributes for
 the hotbar. Re-equipping or recreating a managed Tool does not refill it.
 
 Distance detonations are visual only. The explosion does not deal radial damage;
 direct-hit damage remains tied to the physical projectile collision.
+
+## NPC Energy Rifle use
+
+The player Energy Rifle remains a 180-stud-per-second weapon managed by
+`RangedWeaponSystem`. RifleAliens instead fire 150-stud-per-second straight
+bolts through the server-owned `EnemyProjectileSystem`; this does not alter the
+player weapon definition.
+
+The NPC bolt reuses the Energy Rifle's projectile appearance and `Explosion`
+presentation only. It has no charge cost, recharge flow, homing, or area
+damage. A direct player collision deals the configured RifleAlien damage, while
+the active shield intercepts an incoming bolt and applies the configured raw
+shield damage before the bolt can reach a protected player.
 
 ## Explosion VFX contract
 

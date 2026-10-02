@@ -1,0 +1,81 @@
+{
+  "asset": "Selene Cargo 12",
+  "blender": "4.4.3",
+  "mesh_modules": 13,
+  "triangles": 22624,
+  "bounds_blender_z_up": {
+    "X": [
+      -16.412,
+      14.625
+    ],
+    "Y": [
+      -10.99,
+      10.789
+    ],
+    "Z": [
+      -0.1,
+      8.785
+    ]
+  },
+  "modules": {
+    "Broken_Stabilizers": {
+      "triangles": 134,
+      "vertices": 76
+    },
+    "Cargo_Freight": {
+      "triangles": 4112,
+      "vertices": 2708
+    },
+    "Cockpit_Nose": {
+      "triangles": 1538,
+      "vertices": 896
+    },
+    "Debris_Salvage": {
+      "triangles": 1104,
+      "vertices": 600
+    },
+    "Engine_Port": {
+      "triangles": 1872,
+      "vertices": 1008
+    },
+    "Engine_Starboard": {
+      "triangles": 1872,
+      "vertices": 1008
+    },
+    "Hull_Deck": {
+      "triangles": 2068,
+      "vertices": 1128
+    },
+    "Hull_PortPanels": {
+      "triangles": 2748,
+      "vertices": 2208
+    },
+    "Hull_RemovableRoof": {
+      "triangles": 1300,
+      "vertices": 902
+    },
+    "Hull_Ribs": {
+      "triangles": 2176,
+      "vertices": 1192
+    },
+    "Hull_StarboardPanels": {
+      "triangles": 588,
+      "vertices": 318
+    },
+    "Interior_LifeSupport": {
+      "triangles": 1776,
+      "vertices": 1156
+    },
+    "Ramp_Access": {
+      "triangles": 1336,
+      "vertices": 728
+    }
+  },
+  "excludes": [
+    "presentation terrain",
+    "lights",
+    "cameras",
+    "art planning guides"
+  ],
+  "runtime_integration": "Not registered or imported in Roblox; concept art model only"
+}

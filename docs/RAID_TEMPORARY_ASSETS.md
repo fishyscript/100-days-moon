@@ -15,8 +15,9 @@ Do not rename any contract path listed below unless its matching
 
 ## Replacement status
 
+- [x] Integrate authored `UFOSmall` raid carriers
 - [ ] Replace `RaidDropFX`
-- [ ] Replace `RaidAlert`
+- [x] Retire `RaidAlert` in favor of the Foundation raid strip
 - [ ] Replace `WarningTone`
 - [ ] Replace `Flyover`
 - [ ] Replace `DropImpact`
@@ -74,6 +75,38 @@ Replacement rules:
 
 Source: `src/raid-placeholders/RaidDropFX.model.json`
 
+## `UFOSmall` raid carrier
+
+Authoring contract:
+
+```text
+ServerStorage.Assets.Enemies.UFOSmall [Model, Archivable]
+|-- Primary [BasePart, Model.PrimaryPart]
+`-- VFX [BasePart]
+```
+
+At server initialization, the script-free authored model is sanitized and
+copied to `ReplicatedStorage.RaidPresentationAssets.UFOSmallRuntimeTemplate`.
+The server publishes only carrier paths, synchronized cutscene timestamps,
+camera targets, and raid-front identifiers under
+`Workspace.Runtime.RaidUFOState`; each client owns its visual clones and
+evaluates the same path locally for smooth motion and rejoin-safe
+reconstruction.
+
+- Keep `Primary` assigned as `Model.PrimaryPart` and keep `VFX` as a BasePart.
+- Keep the model script-free. Runtime copies are anchored, noncolliding,
+  nontouching, and nonqueryable.
+- `VFX.Size.Y` is the tractor-beam extension axis. Its current local positive Y
+  points downward, allowing the controller to preserve the authored upper face
+  while extending toward the ground.
+- One carrier is created for every attack front used by any wave in the raid
+  (currently one or two). Their arrivals are serialized by the shared cinematic
+  timeline; deployment retries and later waves reuse them.
+- Entry, hover, beam, focus offset, and departure tuning live under
+  `GameConfig.RAIDS.PRESENTATION.UFO`.
+- The carrier is visual only. Alien creation, placement, damage, and completion
+  remain server-authoritative in the existing raid systems.
+
 ## `RaidAlert`
 
 Contract:
@@ -87,32 +120,26 @@ StarterGui
         └── Timer [TextLabel]
 ```
 
-Current placeholder:
+Compatibility placeholder:
 
-- A compact, centered navy panel with a cyan border. It uses 52% of the
-  viewport width, is capped at 620 by 72 pixels, and keeps a 280 by 64 pixel
-  mobile minimum.
-- `Title` shows warning, clear, and aborted copy.
-- `Status` shows remaining hostiles or the next wave.
-- `Timer` shows the warning countdown.
-- It begins hidden with `GroupTransparency = 1`.
+- The authored panel and its direct labels remain mapped for rolling-server
+  compatibility, but the current controller keeps the root hidden and restores
+  authored label baselines rather than writing raid copy into it.
 
 Final direction:
 
-- A compact helmet warning strip with restrained scan-line or signal-lock
-  styling.
-- Amber for warning/intermission, cold white for combat, green for clear, and
-  red for an aborted signal.
-- Keep the information readable on narrow mobile screens and behind neither
-  thumb-control region.
+- Foundation renders one compact strip during deployment and combat:
+  `DEFEND THE SHIELD // N ENEMY/ENEMIES LEFT`, then `RAID SURVIVED` for
+  non-opening clears. The opening clear keeps its dedicated training-complete
+  toast.
 
 Replacement rules:
 
 - Keep `RaidAlert` as a `CanvasGroup` under `GameHUD`.
 - Keep `Title`, `Status`, and `Timer` as direct `TextLabel` children with those
   exact names.
-- The controller owns label text, text color, label visibility, root
-  visibility, and `GroupTransparency`.
+- The legacy controller owns only fail-closed root visibility and baseline
+  restoration; Foundation owns current raid copy and presentation.
 - Do not add a LocalScript to the panel.
 
 Source: `src/raid-placeholders/RaidAlert.model.json`
@@ -124,26 +151,31 @@ Contract:
 ```text
 SoundService
 └── RaidAudio [Folder]
-    ├── WarningTone [Sound]
-    ├── Flyover [Sound]
+    ├── approachLoop [Sound]
+    ├── incoming [Sound]
     ├── DropImpact [Sound]
-    └── SectorClear [Sound]
+    ├── over [Sound]
+    └── theme [Sound]
 ```
 
 | Sound | Temporary source | Runtime role | Final direction |
 |---|---|---|---|
-| `WarningTone` | `rbxasset://sounds/volume_slider.ogg` | Loops during Warning | Low mechanical alarm with a clear pulse and no harsh high-frequency repetition |
-| `Flyover` | `rbxasset://sounds/action_falling.ogg` | Loops under Warning | Distant pressure pass or orbital rumble without requiring a visible craft |
+| `approachLoop` | Owner-authorized authored sound | Loops during Warning/Cinematic | Low mechanical alarm with a clear pulse and no harsh high-frequency repetition |
+| `incoming` | Owner-authorized authored sound | One-shot for a newly focused raid wave | Short directional warning that reads without masking combat audio |
 | `DropImpact` | `rbxasset://sounds/impact_explosion_03.mp3` | Cloned and played spatially at each group arrival | Short regolith impact plus cold electrical crack, readable from roughly 160 studs |
-| `SectorClear` | `rbxasset://sounds/action_jump.mp3` | One-shot on Cleared | Short affirmative suit-computer confirmation |
+| `over` | Owner-authorized authored sound | One-shot on Cleared | Short affirmative suit-computer confirmation |
+| `theme` | Owner-authorized authored sound | Loops throughout Warning, Cinematic, Dropping, Active, and Intermission | Raid music that tolerates a two-second fade on clear, abort, or cancellation |
 
 Final audio must be uploaded by the experience owner or group and authorized
 for this experience. Replace each `SoundId` with its owned
 `rbxassetid://<id>`; do not rely on random public audio IDs.
 
-Preserve looping only for `WarningTone` and `Flyover`. `DropImpact` must retain
-useful rolloff settings because the controller clones it into a world
-attachment.
+Preserve looping for `approachLoop` and `theme`. `DropImpact` must retain useful
+rolloff settings because the controller clones it into a world attachment.
+`RaidPresentationController` owns the theme loop, cancels stale fade tweens when
+a new raid starts, and restores the Sound's authored baseline volume after the
+fade completes. The production `theme` child may remain Studio-authored because
+the Rojo mapping preserves unknown `RaidAudio` descendants.
 
 Source: `src/raid-placeholders/RaidAudio.model.json`
 
@@ -181,10 +213,12 @@ Sources:
 
 ## Presentation that does not need another asset
 
-Raid camera impact uses `CameraModeController`. Helmet interference uses
-`HelmetPostProcessingController` and the shared `SurfacePostProcessing`
-compositor. Do not add another camera controller, fullscreen post-processing
-writer, or client acknowledgement for the raid.
+`RaidCutsceneController` sequences the mandatory multi-shot opening through an
+exclusive `CameraModeController` ownership lease. Its React portal owns the
+black fade and native-gradient vignette. The prior helmet surface compositor is
+disabled pending a replacement; its public controller hooks remain safe no-ops.
+Do not add another fullscreen post-processing writer or a client
+acknowledgement gate for the raid.
 
 ## Required perimeter markers
 
@@ -222,13 +256,14 @@ Workspace.GameMap.RaidSpawns.Perimeter
 - [ ] All exact paths and classes still resolve.
 - [ ] Warning, active, intermission, clear, and abort HUD states remain legible
   on narrow mobile screens.
-- [ ] Reduced-motion mode suppresses the Lighting-service sweep, camera impact,
-  and helmet interference.
+- [ ] Reduced-motion mode uses one static wide cinematic framing, suppresses the
+  Lighting-service sweep and helmet interference, and preserves both fades.
 - [ ] Every drop emitter is one-shot and remains within the configured particle
   cap.
 - [ ] Final audio plays in a published client without permission errors.
 - [ ] `DropImpact` remains spatial and the two warning loops stop when Warning
   ends.
-- [ ] Rejoining during a raid reconstructs the HUD without replaying expired
+- [ ] Rejoining during a cinematic seeks the current shot, while rejoining
+  after gameplay resumes reconstructs the HUD without replaying expired UFO or
   drop effects.
 - [ ] Both Rojo projects build and `git diff --check` passes.

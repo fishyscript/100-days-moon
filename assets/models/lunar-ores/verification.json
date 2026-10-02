@@ -1,0 +1,97 @@
+{
+  "status": "passed",
+  "checks": {
+    "Coal_visual_glb": {
+      "passed": true,
+      "mesh_count": 6,
+      "triangles": 676
+    },
+    "Coal_collider_glb": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Coal_visual_fbx": {
+      "passed": true,
+      "mesh_count": 6,
+      "triangles": 676
+    },
+    "Coal_collider_fbx": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Coal_visual_obj": {
+      "passed": true,
+      "mesh_count": 6,
+      "triangles": 676
+    },
+    "Coal_collider_obj": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Iron_visual_glb": {
+      "passed": true,
+      "mesh_count": 8,
+      "triangles": 552
+    },
+    "Iron_collider_glb": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Iron_visual_fbx": {
+      "passed": true,
+      "mesh_count": 8,
+      "triangles": 552
+    },
+    "Iron_collider_fbx": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Iron_visual_obj": {
+      "passed": true,
+      "mesh_count": 8,
+      "triangles": 552
+    },
+    "Iron_collider_obj": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Lunacite_visual_glb": {
+      "passed": true,
+      "mesh_count": 8,
+      "triangles": 650
+    },
+    "Lunacite_collider_glb": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Lunacite_visual_fbx": {
+      "passed": true,
+      "mesh_count": 8,
+      "triangles": 650
+    },
+    "Lunacite_collider_fbx": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Lunacite_visual_obj": {
+      "passed": true,
+      "mesh_count": 8,
+      "triangles": 650
+    },
+    "Lunacite_collider_obj": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    }
+  },
+  "studio_verified": false,
+  "runtime_verified": false
+}

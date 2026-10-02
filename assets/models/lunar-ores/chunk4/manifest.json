@@ -1,0 +1,2048 @@
+{
+  "revision": "chunk4-bold-angular-rough-pass",
+  "studioPlaceId": 114300851838412,
+  "groundBlenderZ": 0,
+  "units": "one Blender unit equals one Roblox stud",
+  "sharedHost": "bedrock rough-pass color/normal/roughness at 12 studs per UV tile",
+  "mineralNormalRoughness": "same bedrock rough-pass normal/roughness; resource-specific matte color maps",
+  "meshTintRGB": [
+    255,
+    255,
+    255
+  ],
+  "metallicFactor": 0,
+  "emission": 0,
+  "names": {
+    "RosaliteGameplayId": "Rosalight authored folder and mesh/template prefix"
+  },
+  "templates": [
+    {
+      "resource": "Coal",
+      "stage": "Large",
+      "templateName": "Coal_Node_Large",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        6.328454,
+        6.841708,
+        4.089165
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.97437,
+          2.97437
+        ],
+        [
+          -1.90146,
+          1.90146
+        ],
+        [
+          0.0,
+          6.29437
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Coal_Large_Bedrock",
+        "MINERAL_Coal_Large_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Coal_Large",
+      "triangleCountVisual": 1080,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6458,
+        "mineralSamples": 2269,
+        "mineralFraction": 0.3513,
+        "outwardMineralSamples": 2269,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "resource": "Coal",
+      "stage": "Medium",
+      "templateName": "Coal_Node_Medium",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        5.103756,
+        5.860074,
+        3.223516
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.34773,
+          2.34773
+        ],
+        [
+          -1.45058,
+          1.45058
+        ],
+        [
+          0.0,
+          5.15686
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Coal_Medium_Bedrock",
+        "MINERAL_Coal_Medium_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Coal_Medium",
+      "triangleCountVisual": 1080,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6458,
+        "mineralSamples": 2269,
+        "mineralFraction": 0.3513,
+        "outwardMineralSamples": 2269,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        12,
+        0,
+        0
+      ]
+    },
+    {
+      "resource": "Coal",
+      "stage": "Small",
+      "templateName": "Coal_Node_Small",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        5.692877,
+        2.763181,
+        3.911587
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.36254,
+          2.36254
+        ],
+        [
+          -1.74066,
+          1.74066
+        ],
+        [
+          0.0,
+          2.48686
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Coal_Small_Bedrock",
+        "MINERAL_Coal_Small_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Coal_Small",
+      "triangleCountVisual": 1080,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6458,
+        "mineralSamples": 2269,
+        "mineralFraction": 0.3513,
+        "outwardMineralSamples": 2269,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        24,
+        0,
+        0
+      ]
+    },
+    {
+      "resource": "Coal",
+      "stage": "Fragment",
+      "templateName": "Coal_Fragment",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        1.719836,
+        0.758233,
+        1.085177
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.73953,
+          0.73953
+        ],
+        [
+          -0.45577,
+          0.45577
+        ],
+        [
+          0.0,
+          0.66725
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Coal_Fragment_Bedrock",
+        "MINERAL_Coal_Fragment_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Coal_Fragment",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6737,
+        "mineralSamples": 3033,
+        "mineralFraction": 0.4502,
+        "outwardMineralSamples": 3033,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        36,
+        0,
+        0
+      ]
+    },
+    {
+      "resource": "Coal",
+      "stage": "Chunk",
+      "templateName": "Coal_Chunk",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        2.025784,
+        0.469665,
+        1.007233
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.9116,
+          0.9116
+        ],
+        [
+          -0.43815,
+          0.43815
+        ],
+        [
+          0.0,
+          0.40391
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Coal_Chunk_Bedrock",
+        "MINERAL_Coal_Chunk_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Coal_Chunk",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6939,
+        "mineralSamples": 3163,
+        "mineralFraction": 0.4558,
+        "outwardMineralSamples": 3163,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        48,
+        0,
+        0
+      ]
+    },
+    {
+      "resource": "Iron",
+      "stage": "Large",
+      "templateName": "Iron_Node_Large",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        6.328454,
+        6.841705,
+        4.089165
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.97437,
+          2.97437
+        ],
+        [
+          -1.90146,
+          1.90146
+        ],
+        [
+          0.0,
+          6.29437
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Iron_Large_Bedrock",
+        "MINERAL_Iron_Large_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Iron_Large",
+      "triangleCountVisual": 1070,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7832,
+        "mineralSamples": 2494,
+        "mineralFraction": 0.3184,
+        "outwardMineralSamples": 2494,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        0,
+        11,
+        0
+      ]
+    },
+    {
+      "resource": "Iron",
+      "stage": "Medium",
+      "templateName": "Iron_Node_Medium",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        5.103756,
+        5.860068,
+        3.223516
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.34773,
+          2.34773
+        ],
+        [
+          -1.45058,
+          1.45058
+        ],
+        [
+          0.0,
+          5.15686
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Iron_Medium_Bedrock",
+        "MINERAL_Iron_Medium_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Iron_Medium",
+      "triangleCountVisual": 1070,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7832,
+        "mineralSamples": 2494,
+        "mineralFraction": 0.3184,
+        "outwardMineralSamples": 2494,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        12,
+        11,
+        0
+      ]
+    },
+    {
+      "resource": "Iron",
+      "stage": "Small",
+      "templateName": "Iron_Node_Small",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        5.692877,
+        2.763181,
+        3.911587
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.36254,
+          2.36254
+        ],
+        [
+          -1.74066,
+          1.74066
+        ],
+        [
+          0.0,
+          2.48686
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Iron_Small_Bedrock",
+        "MINERAL_Iron_Small_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Iron_Small",
+      "triangleCountVisual": 1070,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7832,
+        "mineralSamples": 2494,
+        "mineralFraction": 0.3184,
+        "outwardMineralSamples": 2494,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        24,
+        11,
+        0
+      ]
+    },
+    {
+      "resource": "Iron",
+      "stage": "Fragment",
+      "templateName": "Iron_Fragment",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        1.719836,
+        0.758232,
+        1.085177
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.73953,
+          0.73953
+        ],
+        [
+          -0.45577,
+          0.45577
+        ],
+        [
+          0.0,
+          0.66724
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Iron_Fragment_Bedrock",
+        "MINERAL_Iron_Fragment_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Iron_Fragment",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6737,
+        "mineralSamples": 3033,
+        "mineralFraction": 0.4502,
+        "outwardMineralSamples": 3033,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        36,
+        11,
+        0
+      ]
+    },
+    {
+      "resource": "Iron",
+      "stage": "Chunk",
+      "templateName": "Iron_Chunk",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        2.025784,
+        0.469665,
+        1.007233
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.9116,
+          0.9116
+        ],
+        [
+          -0.43815,
+          0.43815
+        ],
+        [
+          0.0,
+          0.40391
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Iron_Chunk_Bedrock",
+        "MINERAL_Iron_Chunk_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Iron_Chunk",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6939,
+        "mineralSamples": 3163,
+        "mineralFraction": 0.4558,
+        "outwardMineralSamples": 3163,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        48,
+        11,
+        0
+      ]
+    },
+    {
+      "resource": "Silver",
+      "stage": "Large",
+      "templateName": "Silver_Node_Large",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        6.328454,
+        6.841701,
+        4.089165
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.97437,
+          2.97437
+        ],
+        [
+          -1.90146,
+          1.90146
+        ],
+        [
+          0.0,
+          6.29436
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Silver_Large_Bedrock",
+        "MINERAL_Silver_Large_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Silver_Large",
+      "triangleCountVisual": 1070,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6360,
+        "mineralSamples": 2243,
+        "mineralFraction": 0.3527,
+        "outwardMineralSamples": 2243,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        0,
+        22,
+        0
+      ]
+    },
+    {
+      "resource": "Silver",
+      "stage": "Medium",
+      "templateName": "Silver_Node_Medium",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        5.103756,
+        5.860067,
+        3.223516
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.34773,
+          2.34773
+        ],
+        [
+          -1.45058,
+          1.45058
+        ],
+        [
+          0.0,
+          5.15686
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Silver_Medium_Bedrock",
+        "MINERAL_Silver_Medium_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Silver_Medium",
+      "triangleCountVisual": 1070,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6360,
+        "mineralSamples": 2243,
+        "mineralFraction": 0.3527,
+        "outwardMineralSamples": 2243,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        12,
+        22,
+        0
+      ]
+    },
+    {
+      "resource": "Silver",
+      "stage": "Small",
+      "templateName": "Silver_Node_Small",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        5.692877,
+        2.763175,
+        3.911587
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.36254,
+          2.36254
+        ],
+        [
+          -1.74066,
+          1.74066
+        ],
+        [
+          0.0,
+          2.48686
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Silver_Small_Bedrock",
+        "MINERAL_Silver_Small_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Silver_Small",
+      "triangleCountVisual": 1070,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6360,
+        "mineralSamples": 2243,
+        "mineralFraction": 0.3527,
+        "outwardMineralSamples": 2243,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        24,
+        22,
+        0
+      ]
+    },
+    {
+      "resource": "Silver",
+      "stage": "Fragment",
+      "templateName": "Silver_Fragment",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        1.719836,
+        0.758232,
+        1.085177
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.73953,
+          0.73953
+        ],
+        [
+          -0.45577,
+          0.45577
+        ],
+        [
+          0.0,
+          0.66724
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Silver_Fragment_Bedrock",
+        "MINERAL_Silver_Fragment_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Silver_Fragment",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6737,
+        "mineralSamples": 3033,
+        "mineralFraction": 0.4502,
+        "outwardMineralSamples": 3033,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        36,
+        22,
+        0
+      ]
+    },
+    {
+      "resource": "Silver",
+      "stage": "Chunk",
+      "templateName": "Silver_Chunk",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        2.025784,
+        0.469665,
+        1.007233
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.9116,
+          0.9116
+        ],
+        [
+          -0.43815,
+          0.43815
+        ],
+        [
+          0.0,
+          0.40391
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Silver_Chunk_Bedrock",
+        "MINERAL_Silver_Chunk_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Silver_Chunk",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6939,
+        "mineralSamples": 3163,
+        "mineralFraction": 0.4558,
+        "outwardMineralSamples": 3163,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        48,
+        22,
+        0
+      ]
+    },
+    {
+      "resource": "Bismuth",
+      "stage": "Large",
+      "templateName": "Bismuth_Node_Large",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        6.328454,
+        6.841704,
+        4.089165
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.97437,
+          2.97437
+        ],
+        [
+          -1.90146,
+          1.90146
+        ],
+        [
+          0.0,
+          6.29437
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Bismuth_Large_Bedrock",
+        "MINERAL_Bismuth_Large_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Bismuth_Large",
+      "triangleCountVisual": 1060,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7254,
+        "mineralSamples": 2333,
+        "mineralFraction": 0.3216,
+        "outwardMineralSamples": 2333,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        0,
+        33,
+        0
+      ]
+    },
+    {
+      "resource": "Bismuth",
+      "stage": "Medium",
+      "templateName": "Bismuth_Node_Medium",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        5.103756,
+        5.86007,
+        3.223516
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.34773,
+          2.34773
+        ],
+        [
+          -1.45058,
+          1.45058
+        ],
+        [
+          0.0,
+          5.15686
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Bismuth_Medium_Bedrock",
+        "MINERAL_Bismuth_Medium_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Bismuth_Medium",
+      "triangleCountVisual": 1060,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7254,
+        "mineralSamples": 2333,
+        "mineralFraction": 0.3216,
+        "outwardMineralSamples": 2333,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        12,
+        33,
+        0
+      ]
+    },
+    {
+      "resource": "Bismuth",
+      "stage": "Small",
+      "templateName": "Bismuth_Node_Small",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        5.692877,
+        2.763178,
+        3.911587
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.36254,
+          2.36254
+        ],
+        [
+          -1.74066,
+          1.74066
+        ],
+        [
+          0.0,
+          2.48686
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Bismuth_Small_Bedrock",
+        "MINERAL_Bismuth_Small_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Bismuth_Small",
+      "triangleCountVisual": 1060,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7254,
+        "mineralSamples": 2333,
+        "mineralFraction": 0.3216,
+        "outwardMineralSamples": 2333,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        24,
+        33,
+        0
+      ]
+    },
+    {
+      "resource": "Bismuth",
+      "stage": "Fragment",
+      "templateName": "Bismuth_Fragment",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        1.719836,
+        0.758232,
+        1.085177
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.73953,
+          0.73953
+        ],
+        [
+          -0.45577,
+          0.45577
+        ],
+        [
+          0.0,
+          0.66724
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Bismuth_Fragment_Bedrock",
+        "MINERAL_Bismuth_Fragment_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Bismuth_Fragment",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6737,
+        "mineralSamples": 3033,
+        "mineralFraction": 0.4502,
+        "outwardMineralSamples": 3033,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        36,
+        33,
+        0
+      ]
+    },
+    {
+      "resource": "Bismuth",
+      "stage": "Chunk",
+      "templateName": "Bismuth_Chunk",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        2.025784,
+        0.469665,
+        1.007233
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.9116,
+          0.9116
+        ],
+        [
+          -0.43815,
+          0.43815
+        ],
+        [
+          0.0,
+          0.40391
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Bismuth_Chunk_Bedrock",
+        "MINERAL_Bismuth_Chunk_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Bismuth_Chunk",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6939,
+        "mineralSamples": 3163,
+        "mineralFraction": 0.4558,
+        "outwardMineralSamples": 3163,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        48,
+        33,
+        0
+      ]
+    },
+    {
+      "resource": "Gold",
+      "stage": "Large",
+      "templateName": "Gold_Node_Large",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        6.328454,
+        6.841704,
+        4.089165
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.97437,
+          2.97437
+        ],
+        [
+          -1.90146,
+          1.90146
+        ],
+        [
+          0.0,
+          6.29437
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Gold_Large_Bedrock",
+        "MINERAL_Gold_Large_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Gold_Large",
+      "triangleCountVisual": 1050,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7563,
+        "mineralSamples": 2416,
+        "mineralFraction": 0.3194,
+        "outwardMineralSamples": 2416,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        0,
+        44,
+        0
+      ]
+    },
+    {
+      "resource": "Gold",
+      "stage": "Medium",
+      "templateName": "Gold_Node_Medium",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        5.103756,
+        5.86007,
+        3.223516
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.34773,
+          2.34773
+        ],
+        [
+          -1.45058,
+          1.45058
+        ],
+        [
+          0.0,
+          5.15686
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Gold_Medium_Bedrock",
+        "MINERAL_Gold_Medium_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Gold_Medium",
+      "triangleCountVisual": 1050,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7563,
+        "mineralSamples": 2416,
+        "mineralFraction": 0.3194,
+        "outwardMineralSamples": 2416,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        12,
+        44,
+        0
+      ]
+    },
+    {
+      "resource": "Gold",
+      "stage": "Small",
+      "templateName": "Gold_Node_Small",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        5.692877,
+        2.763178,
+        3.911587
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.36254,
+          2.36254
+        ],
+        [
+          -1.74066,
+          1.74066
+        ],
+        [
+          0.0,
+          2.48686
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Gold_Small_Bedrock",
+        "MINERAL_Gold_Small_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Gold_Small",
+      "triangleCountVisual": 1050,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7563,
+        "mineralSamples": 2416,
+        "mineralFraction": 0.3194,
+        "outwardMineralSamples": 2416,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        24,
+        44,
+        0
+      ]
+    },
+    {
+      "resource": "Gold",
+      "stage": "Fragment",
+      "templateName": "Gold_Fragment",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        1.719836,
+        0.758232,
+        1.085177
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.73953,
+          0.73953
+        ],
+        [
+          -0.45577,
+          0.45577
+        ],
+        [
+          0.0,
+          0.66724
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Gold_Fragment_Bedrock",
+        "MINERAL_Gold_Fragment_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Gold_Fragment",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6737,
+        "mineralSamples": 3033,
+        "mineralFraction": 0.4502,
+        "outwardMineralSamples": 3033,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        36,
+        44,
+        0
+      ]
+    },
+    {
+      "resource": "Gold",
+      "stage": "Chunk",
+      "templateName": "Gold_Chunk",
+      "category": "Metals",
+      "studioColliderXYZ": [
+        2.025784,
+        0.469666,
+        1.007233
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.9116,
+          0.9116
+        ],
+        [
+          -0.43815,
+          0.43815
+        ],
+        [
+          0.0,
+          0.40391
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Gold_Chunk_Bedrock",
+        "MINERAL_Gold_Chunk_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Gold_Chunk",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6939,
+        "mineralSamples": 3163,
+        "mineralFraction": 0.4558,
+        "outwardMineralSamples": 3163,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        48,
+        44,
+        0
+      ]
+    },
+    {
+      "resource": "Rosalight",
+      "stage": "Large",
+      "templateName": "Rosalight_Node_Large",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        8.416454,
+        5.951466,
+        7.170098
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -3.95573,
+          3.95573
+        ],
+        [
+          -3.3341,
+          3.3341
+        ],
+        [
+          0.0,
+          5.47535
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Rosalight_Large_Bedrock",
+        "MINERAL_Rosalight_Large_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Rosalight_Large",
+      "triangleCountVisual": 980,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6357,
+        "mineralSamples": 2243,
+        "mineralFraction": 0.3528,
+        "outwardMineralSamples": 2243,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        0,
+        55,
+        0
+      ]
+    },
+    {
+      "resource": "Rosalight",
+      "stage": "Medium",
+      "templateName": "Rosalight_Node_Medium",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        6.624548,
+        4.711577,
+        5.689179
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -3.04729,
+          3.04729
+        ],
+        [
+          -2.56013,
+          2.56013
+        ],
+        [
+          0.0,
+          4.14619
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Rosalight_Medium_Bedrock",
+        "MINERAL_Rosalight_Medium_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Rosalight_Medium",
+      "triangleCountVisual": 980,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6357,
+        "mineralSamples": 2243,
+        "mineralFraction": 0.3528,
+        "outwardMineralSamples": 2243,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        12,
+        55,
+        0
+      ]
+    },
+    {
+      "resource": "Rosalight",
+      "stage": "Small",
+      "templateName": "Rosalight_Node_Small",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        4.909719,
+        3.471688,
+        4.239607
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.20937,
+          2.20937
+        ],
+        [
+          -1.88663,
+          1.88663
+        ],
+        [
+          0.0,
+          3.12452
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Rosalight_Small_Bedrock",
+        "MINERAL_Rosalight_Small_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Rosalight_Small",
+      "triangleCountVisual": 980,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6357,
+        "mineralSamples": 2243,
+        "mineralFraction": 0.3528,
+        "outwardMineralSamples": 2243,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        24,
+        55,
+        0
+      ]
+    },
+    {
+      "resource": "Rosalight",
+      "stage": "Fragment",
+      "templateName": "Rosalight_Fragment",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        0.671395,
+        1.583764,
+        0.657709
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.2887,
+          0.2887
+        ],
+        [
+          -0.27624,
+          0.27624
+        ],
+        [
+          0.0,
+          1.39371
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Rosalight_Fragment_Bedrock",
+        "MINERAL_Rosalight_Fragment_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Rosalight_Fragment",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6737,
+        "mineralSamples": 3033,
+        "mineralFraction": 0.4502,
+        "outwardMineralSamples": 3033,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        36,
+        55,
+        0
+      ]
+    },
+    {
+      "resource": "Rosalight",
+      "stage": "Chunk",
+      "templateName": "Rosalight_Chunk",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        2.439994,
+        1.544801,
+        2.041628
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -1.098,
+          1.098
+        ],
+        [
+          -0.88811,
+          0.88811
+        ],
+        [
+          0.0,
+          1.32853
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Rosalight_Chunk_Bedrock",
+        "MINERAL_Rosalight_Chunk_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Rosalight_Chunk",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6939,
+        "mineralSamples": 3163,
+        "mineralFraction": 0.4558,
+        "outwardMineralSamples": 3163,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        48,
+        55,
+        0
+      ]
+    },
+    {
+      "resource": "Veridite",
+      "stage": "Large",
+      "templateName": "Veridite_Node_Large",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        8.417073,
+        5.951466,
+        7.170099
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -3.95602,
+          3.95602
+        ],
+        [
+          -3.3341,
+          3.3341
+        ],
+        [
+          0.0,
+          5.47535
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Veridite_Large_Bedrock",
+        "MINERAL_Veridite_Large_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Veridite_Large",
+      "triangleCountVisual": 1060,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6206,
+        "mineralSamples": 2192,
+        "mineralFraction": 0.3532,
+        "outwardMineralSamples": 2192,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        0,
+        66,
+        0
+      ]
+    },
+    {
+      "resource": "Veridite",
+      "stage": "Medium",
+      "templateName": "Veridite_Node_Medium",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        6.624548,
+        4.711576,
+        5.689317
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -3.04729,
+          3.04729
+        ],
+        [
+          -2.56019,
+          2.56019
+        ],
+        [
+          0.0,
+          4.14619
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Veridite_Medium_Bedrock",
+        "MINERAL_Veridite_Medium_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Veridite_Medium",
+      "triangleCountVisual": 1060,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6206,
+        "mineralSamples": 2192,
+        "mineralFraction": 0.3532,
+        "outwardMineralSamples": 2192,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        12,
+        66,
+        0
+      ]
+    },
+    {
+      "resource": "Veridite",
+      "stage": "Small",
+      "templateName": "Veridite_Node_Small",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        4.909719,
+        3.471688,
+        4.239608
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.20937,
+          2.20937
+        ],
+        [
+          -1.88663,
+          1.88663
+        ],
+        [
+          0.0,
+          3.12452
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Veridite_Small_Bedrock",
+        "MINERAL_Veridite_Small_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Veridite_Small",
+      "triangleCountVisual": 1060,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6206,
+        "mineralSamples": 2192,
+        "mineralFraction": 0.3532,
+        "outwardMineralSamples": 2192,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        24,
+        66,
+        0
+      ]
+    },
+    {
+      "resource": "Veridite",
+      "stage": "Fragment",
+      "templateName": "Veridite_Fragment",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        1.157572,
+        1.675844,
+        1.041812
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.49776,
+          0.49776
+        ],
+        [
+          -0.43756,
+          0.43756
+        ],
+        [
+          0.0,
+          1.47474
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Veridite_Fragment_Bedrock",
+        "MINERAL_Veridite_Fragment_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Veridite_Fragment",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6737,
+        "mineralSamples": 3033,
+        "mineralFraction": 0.4502,
+        "outwardMineralSamples": 3033,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        36,
+        66,
+        0
+      ]
+    },
+    {
+      "resource": "Veridite",
+      "stage": "Chunk",
+      "templateName": "Veridite_Chunk",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        2.439994,
+        1.544801,
+        2.041628
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -1.098,
+          1.098
+        ],
+        [
+          -0.88811,
+          0.88811
+        ],
+        [
+          0.0,
+          1.32853
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Veridite_Chunk_Bedrock",
+        "MINERAL_Veridite_Chunk_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Veridite_Chunk",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6939,
+        "mineralSamples": 3163,
+        "mineralFraction": 0.4558,
+        "outwardMineralSamples": 3163,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        48,
+        66,
+        0
+      ]
+    },
+    {
+      "resource": "Lunacite",
+      "stage": "Large",
+      "templateName": "Lunacite_Node_Large",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        8.416661,
+        5.951466,
+        7.170098
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -3.95583,
+          3.95583
+        ],
+        [
+          -3.3341,
+          3.3341
+        ],
+        [
+          0.0,
+          5.47535
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Lunacite_Large_Bedrock",
+        "MINERAL_Lunacite_Large_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Lunacite_Large",
+      "triangleCountVisual": 1020,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6494,
+        "mineralSamples": 2271,
+        "mineralFraction": 0.3497,
+        "outwardMineralSamples": 2271,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        0,
+        77,
+        0
+      ]
+    },
+    {
+      "resource": "Lunacite",
+      "stage": "Medium",
+      "templateName": "Lunacite_Node_Medium",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        6.624548,
+        4.711577,
+        5.689179
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -3.04729,
+          3.04729
+        ],
+        [
+          -2.56013,
+          2.56013
+        ],
+        [
+          0.0,
+          4.14619
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Lunacite_Medium_Bedrock",
+        "MINERAL_Lunacite_Medium_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Lunacite_Medium",
+      "triangleCountVisual": 1020,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6494,
+        "mineralSamples": 2271,
+        "mineralFraction": 0.3497,
+        "outwardMineralSamples": 2271,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        12,
+        77,
+        0
+      ]
+    },
+    {
+      "resource": "Lunacite",
+      "stage": "Small",
+      "templateName": "Lunacite_Node_Small",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        4.909719,
+        3.471688,
+        4.239607
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.20937,
+          2.20937
+        ],
+        [
+          -1.88663,
+          1.88663
+        ],
+        [
+          0.0,
+          3.12452
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Lunacite_Small_Bedrock",
+        "MINERAL_Lunacite_Small_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Lunacite_Small",
+      "triangleCountVisual": 1020,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6494,
+        "mineralSamples": 2271,
+        "mineralFraction": 0.3497,
+        "outwardMineralSamples": 2271,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        24,
+        77,
+        0
+      ]
+    },
+    {
+      "resource": "Lunacite",
+      "stage": "Fragment",
+      "templateName": "Lunacite_Fragment",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        2.060472,
+        0.607723,
+        1.18072
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.886,
+          0.886
+        ],
+        [
+          -0.4959,
+          0.4959
+        ],
+        [
+          0.0,
+          0.5348
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Lunacite_Fragment_Bedrock",
+        "MINERAL_Lunacite_Fragment_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Lunacite_Fragment",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6737,
+        "mineralSamples": 3033,
+        "mineralFraction": 0.4502,
+        "outwardMineralSamples": 3033,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        36,
+        77,
+        0
+      ]
+    },
+    {
+      "resource": "Lunacite",
+      "stage": "Chunk",
+      "templateName": "Lunacite_Chunk",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        2.439994,
+        1.544801,
+        2.041628
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -1.098,
+          1.098
+        ],
+        [
+          -0.88811,
+          0.88811
+        ],
+        [
+          0.0,
+          1.32853
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Lunacite_Chunk_Bedrock",
+        "MINERAL_Lunacite_Chunk_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Lunacite_Chunk",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6939,
+        "mineralSamples": 3163,
+        "mineralFraction": 0.4558,
+        "outwardMineralSamples": 3163,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        48,
+        77,
+        0
+      ]
+    },
+    {
+      "resource": "Crimsonite",
+      "stage": "Large",
+      "templateName": "Crimsonite_Node_Large",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        8.416661,
+        5.951465,
+        7.170098
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -3.95583,
+          3.95583
+        ],
+        [
+          -3.3341,
+          3.3341
+        ],
+        [
+          0.0,
+          5.47535
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Crimsonite_Large_Bedrock",
+        "MINERAL_Crimsonite_Large_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Crimsonite_Large",
+      "triangleCountVisual": 1080,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7292,
+        "mineralSamples": 2297,
+        "mineralFraction": 0.315,
+        "outwardMineralSamples": 2297,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        0,
+        88,
+        0
+      ]
+    },
+    {
+      "resource": "Crimsonite",
+      "stage": "Medium",
+      "templateName": "Crimsonite_Node_Medium",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        6.624548,
+        4.711577,
+        5.689179
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -3.04729,
+          3.04729
+        ],
+        [
+          -2.56013,
+          2.56013
+        ],
+        [
+          0.0,
+          4.14619
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Crimsonite_Medium_Bedrock",
+        "MINERAL_Crimsonite_Medium_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Crimsonite_Medium",
+      "triangleCountVisual": 1080,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7292,
+        "mineralSamples": 2297,
+        "mineralFraction": 0.315,
+        "outwardMineralSamples": 2297,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        12,
+        88,
+        0
+      ]
+    },
+    {
+      "resource": "Crimsonite",
+      "stage": "Small",
+      "templateName": "Crimsonite_Node_Small",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        4.909958,
+        3.471689,
+        4.239608
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -2.20948,
+          2.20948
+        ],
+        [
+          -1.88663,
+          1.88663
+        ],
+        [
+          0.0,
+          3.12452
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Crimsonite_Small_Bedrock",
+        "MINERAL_Crimsonite_Small_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Crimsonite_Small",
+      "triangleCountVisual": 1080,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 7292,
+        "mineralSamples": 2297,
+        "mineralFraction": 0.315,
+        "outwardMineralSamples": 2297,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        24,
+        88,
+        0
+      ]
+    },
+    {
+      "resource": "Crimsonite",
+      "stage": "Fragment",
+      "templateName": "Crimsonite_Fragment",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        1.34278,
+        1.454853,
+        1.157569
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -0.5774,
+          0.5774
+        ],
+        [
+          -0.48618,
+          0.48618
+        ],
+        [
+          0.0,
+          1.28027
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Crimsonite_Fragment_Bedrock",
+        "MINERAL_Crimsonite_Fragment_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Crimsonite_Fragment",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6737,
+        "mineralSamples": 3033,
+        "mineralFraction": 0.4502,
+        "outwardMineralSamples": 3033,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        36,
+        88,
+        0
+      ]
+    },
+    {
+      "resource": "Crimsonite",
+      "stage": "Chunk",
+      "templateName": "Crimsonite_Chunk",
+      "category": "Crystals",
+      "studioColliderXYZ": [
+        2.439994,
+        1.544713,
+        2.041628
+      ],
+      "visualBoundsBlenderXYZ": [
+        [
+          -1.098,
+          1.098
+        ],
+        [
+          -0.88811,
+          0.88811
+        ],
+        [
+          0.0,
+          1.32845
+        ]
+      ],
+      "visualMeshes": [
+        "HOST_Crimsonite_Chunk_Bedrock",
+        "MINERAL_Crimsonite_Chunk_ExposedFace"
+      ],
+      "colliderMesh": "COLLIDER_Crimsonite_Chunk",
+      "triangleCountVisual": 240,
+      "triangleCountCollider": 12,
+      "frontCoverage": {
+        "visibleSamples": 6939,
+        "mineralSamples": 3163,
+        "mineralFraction": 0.4558,
+        "outwardMineralSamples": 3163,
+        "outwardMineralFraction": 1.0
+      },
+      "galleryOffsetBlenderXYZ": [
+        48,
+        88,
+        0
+      ]
+    }
+  ],
+  "filesSha256": {
+    "Bismuth_Chunk.glb": "33fa9ae8bc9d081e562892a0cebbfd4b91db7f277a975dafe11ede76e16cd2a2",
+    "Bismuth_Fragment.glb": "ba1097981d9e409799a15d1559709033e41036fe21a33a37aabbbe474814b9cc",
+    "Bismuth_Node_Large.glb": "bfbec9f463b715ad03efa245b554620cc30ea08b942e19b159fe9300a4dd16b1",
+    "Bismuth_Node_Medium.glb": "82ccce74c85441088dc9b87d65a2a5bbce6bc2824912c72a2b2ba1b9b813f73a",
+    "Bismuth_Node_Small.glb": "34fcbe3eb632bc2008e8178e8c0eced72556cdc898a8238461e8889f6101821c",
+    "Coal_Chunk.glb": "6ce9462d7624a5f80580210329460bddadb6d13492b6b48de8c79c689a44735b",
+    "Coal_Fragment.glb": "65e324366a2577a6f6cbcc1ae8354ff042c36fcb360312505933a4bb845dab0f",
+    "Coal_Node_Large.glb": "1689915997fe52b660d472210d3da85b31f76b7a59bdb04beebcdd091f87b852",
+    "Coal_Node_Medium.glb": "40227cc08acf0723e53fe164dcce6c5797561ded7c352c46aadb9f0217830292",
+    "Coal_Node_Small.glb": "1db940c9cc75dd2042789a8c355c1f3dc30305b5c3216900800e45d49e8373cb",
+    "Crimsonite_Chunk.glb": "0885ac59d8f791c233bd3d9f3e0f468c4966a116796294fb06a9b8adb14c3bec",
+    "Crimsonite_Fragment.glb": "5361b2f565aad631c2f0417c30de2ef9ae0b1cf8c5ffb05b06068ce6fa9481ea",
+    "Crimsonite_Node_Large.glb": "fa776333afaed8f09092d23a05baa7bb380efbd597d312b8cecd197da668dec9",
+    "Crimsonite_Node_Medium.glb": "9a86d6f085c93b924b31944aabcfd17ab485aa9f4a6c0da6eb2607306d63ded5",
+    "Crimsonite_Node_Small.glb": "4cac2a78f307bdf91efb6abe01493fc87213c13476cad4337a91ab9f517754d5",
+    "Gold_Chunk.glb": "a253918e70fddb19cbd7dbf0aaac0c2e0cfe9cc46fe1fe0cb5a25a031f0b3f48",
+    "Gold_Fragment.glb": "eee598f9f88517d6036a70d51ad7af72810e29d426c114d58822d1291de20bb9",
+    "Gold_Node_Large.glb": "51127be38ecbb133dded3d6570b855e470ff5150e96306683af94d39229ad74e",
+    "Gold_Node_Medium.glb": "36a78474a977107206164e98adff37d55b412b9377eff1046040a91402d8595c",
+    "Gold_Node_Small.glb": "9089ddcafa108cceb71366b6d5fdebaf2b1069b0f078e8cb14fd7a4acd83f9f9",
+    "Iron_Chunk.glb": "659e7491fd0319a51664fa8b990874390c53823ce060e5ef57c39f9639e900b9",
+    "Iron_Fragment.glb": "be6fcb7ee8ff2a426bb3b21b7ff83366d29895ea661a53e11344ab912d7f6da7",
+    "Iron_Node_Large.glb": "cd09f947d1d06acf27f388e2b7ed018ff62bf5435ecd009c6a2976ce956963ef",
+    "Iron_Node_Medium.glb": "1cb43a0ef93bb74545f189a8b4fa0f73b0430d4ec77898053b04bd04c5bcfd97",
+    "Iron_Node_Small.glb": "7f6a9b35cc9cf466ab5707948f1e6f05f9018566520a01adcb5d8362b820b57e",
+    "Lunacite_Chunk.glb": "4166d0db5aaded619726f87ab5516ca4748d53f6dc0e7a183b41fd33a3d54e75",
+    "Lunacite_Fragment.glb": "10f1468b63c470b69f5a1c42ab03c60b750c12cbc078bdcef47954e1aed2eb44",
+    "Lunacite_Node_Large.glb": "a655ae23ecfbeb92a2780fe7bcae1dd327b99abcfe5ea715bb131cefca3ddbb9",
+    "Lunacite_Node_Medium.glb": "fdbb0c95b8d017e5f062fb07dcb077af7d6edbc68710768eac34eb9115651f0d",
+    "Lunacite_Node_Small.glb": "8aa88f4b6cc96fafbf5d8e7977327fc613b862a8a7128c8869f4748db5284756",
+    "LunarOreChunk4_All45.glb": "5f37614cac4a19ac1aa803337ad476bffba892ffaa3e123fc57803af4ba4d720",
+    "Rosalight_Chunk.glb": "a0428865385d6b2205665154cad639526cb7f90021ace9499eaa9db3d4a59934",
+    "Rosalight_Fragment.glb": "4087f1cc846afab809e7a477f8ef0eca7d6dc1f73892c11cf979f545b0b2e71d",
+    "Rosalight_Node_Large.glb": "4ba87a645cf6c0a0d1750ff94f5870d78780c096613c1dcd3f46a95cf255a057",
+    "Rosalight_Node_Medium.glb": "ad6c3e05ede666af310c40b47f6afb0390822f185fa698152732cfe6e3f15116",
+    "Rosalight_Node_Small.glb": "531abe679097f6ac2fd77e7259d2c5e8a3786b9823fbd56b5b87d4ab630625a4",
+    "Silver_Chunk.glb": "3da2419db936ef515aea9cb17bdf929308905dbf84aa5f4d990899915786fcf7",
+    "Silver_Fragment.glb": "53785bdc1158e13a2308a6c8207d94992312612dbe796c72308f76e19021509c",
+    "Silver_Node_Large.glb": "b2dce7986913a11f3a39093add3b8b1afd1f73bf6bb8da20b787d5e14962510e",
+    "Silver_Node_Medium.glb": "9d3589408254f94330ac39aaac94d325d643188a813d397359bba3963d4e65cb",
+    "Silver_Node_Small.glb": "73e356ce2ecc68cbda2cc44e3bd4f53b4b773c07f4301dcaa263a4243ba11b1b",
+    "Veridite_Chunk.glb": "f4d4328064a67746dcb2892f72ee7785c1f91c7cc7418ed21533215c2c9e9894",
+    "Veridite_Fragment.glb": "48bbff0cb12cc29e959c0dcab667a8fe8370001bb9b1e73601d51585fbe83760",
+    "Veridite_Node_Large.glb": "5de9d184b193792a5e96163b0cf4c44e312669fa39e46b0f72c99c5f2e6c44a3",
+    "Veridite_Node_Medium.glb": "aa0a11c9a743d4164908915739c0210e66d26a9f107e74ae8236d7f538128afa",
+    "Veridite_Node_Small.glb": "2d0dfd41f05b43adc1353087ad500c8f5ce8743d4ff7879c789535c6a570d299"
+  }
+}

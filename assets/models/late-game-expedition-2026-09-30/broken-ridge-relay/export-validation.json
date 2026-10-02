@@ -1,0 +1,2326 @@
+{
+  "static_source_checks": {
+    "reflector_panels": 84,
+    "closed_outward_panels": true,
+    "route_capsule_radius": 1.25,
+    "route_vertical_samples": [
+      1.5,
+      3,
+      5.5
+    ],
+    "route_blockers": [],
+    "door_width_actual": 8.45,
+    "door_height_actual": 9.18,
+    "far_route_decks_solid": true,
+    "pedestal_connection": "11.1-long 2.44-diameter elevation axle plus 3.2-wide load backbone intersects reflector socket and bearing"
+  },
+  "Broken_Ridge_Relay.glb": {
+    "file": "Broken_Ridge_Relay.glb",
+    "sha256": "bfbe21f891aab4e0b84729ba650c637b65997b81a0a4750a16b64420e5e43cea",
+    "objects": 49,
+    "triangles": 52596,
+    "finite": true,
+    "bounds_z_up": [
+      [
+        -38.96501922607422,
+        -38.095001220703125,
+        -0.0658101737499237
+      ],
+      [
+        38.3863525390625,
+        29.79043197631836,
+        55.59222412109375
+      ]
+    ],
+    "size_z_up": [
+      77.35137176513672,
+      67.88543319702148,
+      55.658034294843674
+    ],
+    "materials": [
+      "Relay_charcoal.001",
+      "Relay_cyan.001",
+      "Relay_ivory.001",
+      "Relay_metal.001",
+      "Relay_orange.001",
+      "Relay_sage.001",
+      "Relay_sand.001",
+      "Relay_silver.001",
+      "Relay_solar.001",
+      "Relay_yellow.001"
+    ],
+    "images": [
+      "Relay_Palette.001"
+    ],
+    "image_audit": [
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.001",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      }
+    ],
+    "missing_uv": [],
+    "nonfinite_normals": 0,
+    "degenerate_polygons": 0,
+    "zero_area_triangles": 0,
+    "zero_area_objects": [],
+    "names_unique": true,
+    "presentation_objects": [],
+    "object_names": [
+      "BRR_ShelterShell_Relay_charcoal",
+      "BRR_ShelterShell_Relay_metal",
+      "BRR_ShelterShell_Relay_sage",
+      "BRR_ShelterShell_Relay_ivory",
+      "BRR_ShelterShell_Relay_yellow",
+      "BRR_ShelterShell_Relay_cyan",
+      "BRR_ShelterShell_Relay_orange",
+      "BRR_ShelterShell_Relay_silver",
+      "BRR_ShelterInterior_Relay_charcoal",
+      "BRR_ShelterInterior_Relay_silver",
+      "BRR_ShelterInterior_Relay_metal",
+      "BRR_ShelterInterior_Relay_cyan",
+      "BRR_ShelterInterior_Relay_solar",
+      "BRR_ShelterInterior_Relay_yellow",
+      "BRR_ShelterInterior_Relay_sand",
+      "BRR_Routes_Relay_metal",
+      "BRR_Routes_Relay_yellow",
+      "BRR_Routes_Relay_silver",
+      "BRR_Pedestal_Relay_charcoal",
+      "BRR_Pedestal_Relay_sand",
+      "BRR_Pedestal_Relay_silver",
+      "BRR_Pedestal_Relay_ivory",
+      "BRR_Pedestal_Relay_sage",
+      "BRR_Pedestal_Relay_metal",
+      "BRR_Pedestal_Relay_yellow",
+      "BRR_DishFrame_Relay_metal",
+      "BRR_DishFrame_Relay_yellow",
+      "BRR_DishFrame_Relay_charcoal",
+      "BRR_DishFrame_Relay_silver",
+      "BRR_DishPanels_Relay_sand",
+      "BRR_DishPanels_Relay_ivory",
+      "BRR_DishFrame_Relay_sand",
+      "BRR_DishFrame_Relay_ivory",
+      "BRR_Equipment_Relay_charcoal",
+      "BRR_Equipment_Relay_sage",
+      "BRR_Equipment_Relay_ivory",
+      "BRR_Equipment_Relay_metal",
+      "BRR_Equipment_Relay_yellow",
+      "BRR_Equipment_Relay_sand",
+      "BRR_Solar_Relay_solar",
+      "BRR_Solar_Relay_silver",
+      "BRR_Solar_Relay_metal",
+      "BRR_Solar_Relay_charcoal",
+      "BRR_Solar_Relay_yellow",
+      "BRR_Mast_Relay_charcoal",
+      "BRR_Mast_Relay_metal",
+      "BRR_Mast_Relay_sand",
+      "BRR_Mast_Relay_silver",
+      "BRR_Mast_Relay_ivory"
+    ]
+  },
+  "Broken_Ridge_Relay.fbx": {
+    "file": "Broken_Ridge_Relay.fbx",
+    "sha256": "ee07f9ae7f9f724166d00a45e81d98c404aef7e4040c4fc244fea502604a85d3",
+    "objects": 49,
+    "triangles": 52596,
+    "finite": true,
+    "bounds_z_up": [
+      [
+        -38.96501922607422,
+        -38.095001220703125,
+        -0.06580398976802826
+      ],
+      [
+        38.3863525390625,
+        29.79043197631836,
+        55.592220306396484
+      ]
+    ],
+    "size_z_up": [
+      77.35137176513672,
+      67.88543319702148,
+      55.65802429616451
+    ],
+    "materials": [
+      "Relay_charcoal.002",
+      "Relay_cyan.002",
+      "Relay_ivory.002",
+      "Relay_metal.002",
+      "Relay_orange.002",
+      "Relay_sage.002",
+      "Relay_sand.002",
+      "Relay_silver.002",
+      "Relay_solar.002",
+      "Relay_yellow.002"
+    ],
+    "images": [
+      "Relay_Palette.002",
+      "Relay_Palette.003",
+      "Relay_Palette.004",
+      "Relay_Palette.005",
+      "Relay_Palette.006",
+      "Relay_Palette.007",
+      "Relay_Palette.008",
+      "Relay_Palette.009",
+      "Relay_Palette.010",
+      "Relay_Palette.011",
+      "Relay_Palette.012"
+    ],
+    "image_audit": [
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.003",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.004",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.005",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.006",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.007",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.008",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.004",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.006",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.003",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.004",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.005",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.009",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.006",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.008",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.003",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.004",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.005",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.006",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.007",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.003",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.004",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.005",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.009",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.006",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.007",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.008",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.005",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.007",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.008",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.003",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.010",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.005",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.006",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.007",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.011",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.008",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.003",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.010",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.004",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.005",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.012",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.009",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.007",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.008",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.003",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.005",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.007",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.011",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.002",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.008",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      }
+    ],
+    "missing_uv": [],
+    "nonfinite_normals": 0,
+    "degenerate_polygons": 0,
+    "zero_area_triangles": 0,
+    "zero_area_objects": [],
+    "names_unique": true,
+    "presentation_objects": [],
+    "object_names": [
+      "BRR_DishFrame_Relay_charcoal",
+      "BRR_DishFrame_Relay_ivory",
+      "BRR_DishFrame_Relay_metal",
+      "BRR_DishFrame_Relay_sand",
+      "BRR_DishFrame_Relay_silver",
+      "BRR_DishFrame_Relay_yellow",
+      "BRR_DishPanels_Relay_ivory",
+      "BRR_DishPanels_Relay_sand",
+      "BRR_Equipment_Relay_charcoal",
+      "BRR_Equipment_Relay_ivory",
+      "BRR_Equipment_Relay_metal",
+      "BRR_Equipment_Relay_sage",
+      "BRR_Equipment_Relay_sand",
+      "BRR_Equipment_Relay_yellow",
+      "BRR_Mast_Relay_charcoal",
+      "BRR_Mast_Relay_ivory",
+      "BRR_Mast_Relay_metal",
+      "BRR_Mast_Relay_sand",
+      "BRR_Mast_Relay_silver",
+      "BRR_Pedestal_Relay_charcoal",
+      "BRR_Pedestal_Relay_ivory",
+      "BRR_Pedestal_Relay_metal",
+      "BRR_Pedestal_Relay_sage",
+      "BRR_Pedestal_Relay_sand",
+      "BRR_Pedestal_Relay_silver",
+      "BRR_Pedestal_Relay_yellow",
+      "BRR_Routes_Relay_metal",
+      "BRR_Routes_Relay_silver",
+      "BRR_Routes_Relay_yellow",
+      "BRR_ShelterInterior_Relay_charcoal",
+      "BRR_ShelterInterior_Relay_cyan",
+      "BRR_ShelterInterior_Relay_metal",
+      "BRR_ShelterInterior_Relay_sand",
+      "BRR_ShelterInterior_Relay_silver",
+      "BRR_ShelterInterior_Relay_solar",
+      "BRR_ShelterInterior_Relay_yellow",
+      "BRR_ShelterShell_Relay_charcoal",
+      "BRR_ShelterShell_Relay_cyan",
+      "BRR_ShelterShell_Relay_ivory",
+      "BRR_ShelterShell_Relay_metal",
+      "BRR_ShelterShell_Relay_orange",
+      "BRR_ShelterShell_Relay_sage",
+      "BRR_ShelterShell_Relay_silver",
+      "BRR_ShelterShell_Relay_yellow",
+      "BRR_Solar_Relay_charcoal",
+      "BRR_Solar_Relay_metal",
+      "BRR_Solar_Relay_silver",
+      "BRR_Solar_Relay_solar",
+      "BRR_Solar_Relay_yellow"
+    ]
+  },
+  "Broken_Ridge_Relay_LOD1.glb": {
+    "file": "Broken_Ridge_Relay_LOD1.glb",
+    "sha256": "34c84c88f5685caaf4f297c8de7a8853bf58974490755d1bc5b49ffb3b3b8a66",
+    "objects": 31,
+    "triangles": 23476,
+    "finite": true,
+    "bounds_z_up": [
+      [
+        -38.96501922607422,
+        -38.02001953125,
+        -0.0658101737499237
+      ],
+      [
+        38.04323959350586,
+        29.79043197631836,
+        54.61299133300781
+      ]
+    ],
+    "size_z_up": [
+      77.00825881958008,
+      67.81045150756836,
+      54.678801506757736
+    ],
+    "materials": [
+      "Relay_charcoal.003",
+      "Relay_ivory.003",
+      "Relay_metal.003",
+      "Relay_sage.003",
+      "Relay_sand.003",
+      "Relay_silver.003",
+      "Relay_solar.003",
+      "Relay_yellow.003"
+    ],
+    "images": [
+      "Relay_Palette.013"
+    ],
+    "image_audit": [
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.013",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      }
+    ],
+    "missing_uv": [],
+    "nonfinite_normals": 0,
+    "degenerate_polygons": 0,
+    "zero_area_triangles": 0,
+    "zero_area_objects": [],
+    "names_unique": true,
+    "presentation_objects": [],
+    "object_names": [
+      "BRR_ShelterShell_Relay_charcoal",
+      "BRR_ShelterShell_Relay_metal",
+      "BRR_ShelterShell_Relay_sage",
+      "BRR_ShelterShell_Relay_ivory",
+      "BRR_ShelterShell_Relay_yellow",
+      "BRR_Routes_Relay_metal",
+      "BRR_Routes_Relay_yellow",
+      "BRR_Pedestal_Relay_charcoal",
+      "BRR_Pedestal_Relay_sand",
+      "BRR_Pedestal_Relay_ivory",
+      "BRR_Pedestal_Relay_sage",
+      "BRR_Pedestal_Relay_metal",
+      "BRR_Pedestal_Relay_yellow",
+      "BRR_DishFrame_Relay_metal",
+      "BRR_DishFrame_Relay_yellow",
+      "BRR_DishFrame_Relay_charcoal",
+      "BRR_DishFrame_Relay_silver",
+      "BRR_DishPanels_Relay_sand",
+      "BRR_DishPanels_Relay_ivory",
+      "BRR_DishFrame_Relay_ivory",
+      "BRR_Equipment_Relay_charcoal",
+      "BRR_Equipment_Relay_sage",
+      "BRR_Equipment_Relay_yellow",
+      "BRR_Solar_Relay_solar",
+      "BRR_Solar_Relay_silver",
+      "BRR_Solar_Relay_metal",
+      "BRR_Solar_Relay_charcoal",
+      "BRR_Solar_Relay_yellow",
+      "BRR_Mast_Relay_charcoal",
+      "BRR_Mast_Relay_sand",
+      "BRR_Mast_Relay_silver"
+    ]
+  },
+  "Broken_Ridge_Relay_LOD2.glb": {
+    "file": "Broken_Ridge_Relay_LOD2.glb",
+    "sha256": "f4ad8a79a300311930db2e40d7d9e2ca862d01a87386e171ce2b6867a74ec683",
+    "objects": 17,
+    "triangles": 7786,
+    "finite": true,
+    "bounds_z_up": [
+      [
+        -38.96501922607422,
+        -38.02001953125,
+        -0.0658101737499237
+      ],
+      [
+        37.779998779296875,
+        29.79043197631836,
+        54.61299133300781
+      ]
+    ],
+    "size_z_up": [
+      76.7450180053711,
+      67.81045150756836,
+      54.678801506757736
+    ],
+    "materials": [
+      "Relay_charcoal.004",
+      "Relay_ivory.004",
+      "Relay_metal.004",
+      "Relay_sage.004",
+      "Relay_sand.004",
+      "Relay_solar.004",
+      "Relay_yellow.004"
+    ],
+    "images": [
+      "Relay_Palette.014"
+    ],
+    "image_audit": [
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.014",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      }
+    ],
+    "missing_uv": [],
+    "nonfinite_normals": 0,
+    "degenerate_polygons": 0,
+    "zero_area_triangles": 0,
+    "zero_area_objects": [],
+    "names_unique": true,
+    "presentation_objects": [],
+    "object_names": [
+      "BRR_ShelterShell_Relay_charcoal",
+      "BRR_ShelterShell_Relay_sage",
+      "BRR_ShelterShell_Relay_ivory",
+      "BRR_Routes_Relay_metal",
+      "BRR_ShelterShell_Relay_metal",
+      "BRR_Pedestal_Relay_charcoal",
+      "BRR_Pedestal_Relay_sand",
+      "BRR_Pedestal_Relay_ivory",
+      "BRR_DishFrame_Relay_metal",
+      "BRR_DishFrame_Relay_charcoal",
+      "BRR_DishFrame_Relay_yellow",
+      "BRR_DishPanels_Relay_sand",
+      "BRR_DishPanels_Relay_ivory",
+      "BRR_DishFrame_Relay_ivory",
+      "BRR_Solar_Relay_solar",
+      "BRR_Mast_Relay_charcoal",
+      "BRR_Mast_Relay_sand"
+    ]
+  },
+  "Broken_Ridge_Relay_Collision.glb": {
+    "file": "Broken_Ridge_Relay_Collision.glb",
+    "sha256": "f7dd3568bd0d882972b3efb06ca00929f68a4caf3ad0705e725dfbee4646434a",
+    "objects": 16,
+    "triangles": 192,
+    "finite": true,
+    "bounds_z_up": [
+      [
+        -38.96799850463867,
+        -38.02268981933594,
+        -0.06847938895225525
+      ],
+      [
+        23.399999618530273,
+        27.5,
+        12.550000190734863
+      ]
+    ],
+    "size_z_up": [
+      62.367998123168945,
+      65.52268981933594,
+      12.618479579687119
+    ],
+    "materials": [
+      "Relay_charcoal.005"
+    ],
+    "images": [
+      "Relay_Palette.015"
+    ],
+    "image_audit": [
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      },
+      {
+        "name": "Relay_Palette.015",
+        "size": [
+          128,
+          128
+        ],
+        "packed": true,
+        "resolved": true
+      }
+    ],
+    "missing_uv": [],
+    "nonfinite_normals": 0,
+    "degenerate_polygons": 0,
+    "zero_area_triangles": 0,
+    "zero_area_objects": [],
+    "names_unique": true,
+    "presentation_objects": [],
+    "object_names": [
+      "Shelter_floor",
+      "Shelter_side",
+      "Shelter_side.001",
+      "Shelter_back",
+      "Shelter_front_cheek",
+      "Shelter_front_cheek.001",
+      "Shelter_lintel",
+      "Main_Approach_Deck.001",
+      "Door_Landing_Deck.001",
+      "West_Approach_Deck.001",
+      "West_Service_Walk_Deck.001",
+      "West_Connector_Deck.001",
+      "Rear_Service_Link_Deck.001",
+      "Pedestal_base",
+      "Power_Converter_Collision",
+      "Relay_Cabinet_Collision"
+    ]
+  },
+  "cross_format_bounds_max_error": 6.183981895446777e-06,
+  "pass": true
+}

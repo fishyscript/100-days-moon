@@ -5,15 +5,21 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
+local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
+local LunarControls = require(script.Parent.Parent.UI.LunarControls)
 local MOTION_CONFIG = GameConfig.CAMERA.MOTION
 local NECK_COVER_CONFIG = GameConfig.CAMERA.NECK_COVER
 local CURSOR_TOGGLE_CONFIG = GameConfig.CAMERA.CURSOR_TOGGLE
 local MINING_PRESENTATION = GameConfig.MINING.PRESENTATION
 local MELEE_FEEDBACK = GameConfig.MELEE.FEEDBACK
+local RANGED_PRESENTATION = GameConfig.RANGED_WEAPONS.PRESENTATION
+local RAID_CUTSCENE_CONFIG = GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE
 
 local PRE_RENDER_STEP_NAME = "CameraModeControllerPrepareFirstPerson"
 local RENDER_STEP_NAME = "CameraModeControllerFirstPersonMotion"
@@ -32,10 +38,10 @@ local MINING_SHAKE_PITCH_RADIANS = math.rad(MINING_PRESENTATION.CAMERA_SHAKE_PIT
 local MINING_SHAKE_YAW_RADIANS = math.rad(MINING_PRESENTATION.CAMERA_SHAKE_YAW_DEGREES)
 local MINING_SHAKE_ROLL_RADIANS = math.rad(MINING_PRESENTATION.CAMERA_SHAKE_ROLL_DEGREES)
 local MINING_SHAKE_PHASE_STEP = math.pi * (3 - math.sqrt(5))
-local CURSOR_UNLOCKED_COLOR = Color3.fromRGB(31, 85, 111)
-local CURSOR_LOCKED_COLOR = Color3.fromRGB(13, 27, 38)
-local ACCENT_COLOR = Color3.fromRGB(93, 222, 255)
-local INACTIVE_STROKE_COLOR = Color3.fromRGB(75, 103, 119)
+local CURSOR_UNLOCKED_COLOR = GameConfig.FOUNDATION.HUD.BACKGROUND_SECONDARY_COLOR
+local CURSOR_LOCKED_COLOR = GameConfig.FOUNDATION.HUD.BACKGROUND_COLOR
+local ACCENT_COLOR = GameConfig.FOUNDATION.HUD.ACCENT_COLOR
+local INACTIVE_STROKE_COLOR = GameConfig.FOUNDATION.HUD.ACCENT_COLOR
 
 local localPlayer = Players.LocalPlayer
 
@@ -62,7 +68,9 @@ local savedCameraOffset: Vector3? = nil
 local fieldOfViewCamera: Camera? = nil
 local savedFieldOfView: number? = nil
 local toggleButton: TextButton? = nil
+local toggleContentScale: UIScale? = nil
 local toggleStroke: UIStroke? = nil
+local toggleTextConstraint: UITextSizeConstraint? = nil
 local modeGui: ScreenGui? = nil
 local motionCamera: Camera? = nil
 local previousBaseCameraCFrame: CFrame? = nil
@@ -87,6 +95,36 @@ local oxygenRatio = 1
 local savedMouseIconEnabled = UserInputService.MouseIconEnabled
 local customCursorVisible = false
 local externalCameraActive = false
+local legacyExternalCameraActive = false
+local nextExternalCameraToken = 0
+local externalCameraOwners: { [number]: string } = {}
+
+type FocusMomentState = {
+	token: number,
+	owner: string,
+	camera: Camera,
+	savedCameraType: Enum.CameraType,
+	savedCameraSubject: Instance?,
+	tween: Tween,
+	inputConnection: RBXScriptConnection,
+	inputChangedConnection: RBXScriptConnection,
+	dismissThread: thread,
+}
+
+local activeFocusMoment: FocusMomentState? = nil
+
+type CinematicCameraState = {
+	token: number,
+	owner: string,
+	camera: Camera,
+	savedCameraType: Enum.CameraType,
+	savedCameraSubject: Humanoid | BasePart?,
+	savedCFrame: CFrame,
+	savedFocus: CFrame,
+	savedFieldOfView: number,
+}
+
+local activeCinematicCamera: CinematicCameraState? = nil
 
 local function validateFirstPersonBodyConfig()
 	if
@@ -94,6 +132,20 @@ local function validateFirstPersonBodyConfig()
 		or GameConfig.CAMERA.FIRST_PERSON_HEAD_DOWN_OFFSET_STUDS < 0
 	then
 		error("[CameraModeController] First-person head offsets cannot be negative", 2)
+	end
+	if
+		CURSOR_TOGGLE_CONFIG.COMPACT_MAX_WIDTH_PIXELS <= 0
+		or CURSOR_TOGGLE_CONFIG.COMPACT_MAX_HEIGHT_PIXELS <= 0
+		or CURSOR_TOGGLE_CONFIG.COMPACT_SIZE.X.Offset <= 0
+		or CURSOR_TOGGLE_CONFIG.COMPACT_SIZE.Y.Offset <= 0
+		or CURSOR_TOGGLE_CONFIG.COMPACT_TEXT_MIN_SIZE <= 0
+		or CURSOR_TOGGLE_CONFIG.TEXT_MIN_SIZE < CURSOR_TOGGLE_CONFIG.COMPACT_TEXT_MIN_SIZE
+		or CURSOR_TOGGLE_CONFIG.TEXT_MAX_SIZE < CURSOR_TOGGLE_CONFIG.TEXT_MIN_SIZE
+	then
+		error("[CameraModeController] Cursor-toggle layout configuration is invalid", 2)
+	end
+	if RAID_CUTSCENE_CONFIG.CAMERA_FOCUS_DISTANCE_STUDS <= 0 then
+		error("[CameraModeController] Raid cutscene camera focus distance must be positive", 2)
 	end
 	if not NECK_COVER_CONFIG.ENABLED then
 		return
@@ -165,7 +217,14 @@ local function updatePlayerMotionInputs()
 	sprinting = localPlayer:GetAttribute("IsSprinting") == true
 	touchPreferred = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local oxygen = localPlayer:GetAttribute("Oxygen")
-	oxygenRatio = if type(oxygen) == "number" then math.clamp(oxygen / GameConfig.OXYGEN.MAX, 0, 1) else 1
+	local maximum = localPlayer:GetAttribute("MaxOxygen")
+	local resolvedMaximum = if type(maximum) == "number"
+			and maximum == maximum
+			and maximum > 0
+			and maximum < math.huge
+		then maximum
+		else GameConfig.OXYGEN.MAX
+	oxygenRatio = if type(oxygen) == "number" then math.clamp(oxygen / resolvedMaximum, 0, 1) else 1
 end
 
 local function isHiddenFirstPersonPart(part: BasePart): boolean
@@ -507,8 +566,8 @@ local function updateFirstPersonRender(deltaTime: number)
 	local bobY = math.sin(bobPhase * 2) * MOTION_CONFIG.BOB_VERTICAL_STUDS * bobIntensity
 	local bobRoll = math.sin(bobPhase) * BOB_ROLL_RADIANS * bobIntensity
 
-	local lowOxygenIntensity = if MOTION_CONFIG.LOW_OXYGEN_THRESHOLD_RATIO > 0
-		then 1 - math.clamp(oxygenRatio / MOTION_CONFIG.LOW_OXYGEN_THRESHOLD_RATIO, 0, 1)
+	local lowOxygenIntensity = if GameConfig.OXYGEN.LOW_WARNING_RATIO > 0
+		then 1 - math.clamp(oxygenRatio / GameConfig.OXYGEN.LOW_WARNING_RATIO, 0, 1)
 		else 0
 	local breathIntensity = lerpNumber(1, MOTION_CONFIG.SPRINT_BREATH_MULTIPLIER, sprintBlend)
 		* lerpNumber(1, MOTION_CONFIG.LOW_OXYGEN_BREATH_MULTIPLIER, lowOxygenIntensity)
@@ -662,7 +721,14 @@ local function updateButton()
 
 	local hasPointer = isPointerPreferred()
 	local inputHint = if UserInputService.KeyboardEnabled then "V/MMB" else "MMB"
-	button.Visible = hasPointer and not isSpectating() and not externalCameraActive
+	local guidanceEnabled = localPlayer:GetAttribute(
+		GameConfig.FOUNDATION.TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME
+	) ~= false
+	-- The visible unlocked control also supplies the Modal surface for cursor release.
+	button.Visible = hasPointer
+		and not isSpectating()
+		and not externalCameraActive
+		and (guidanceEnabled or cursorUnlocked)
 	button.Text = if cursorUnlocked then `LOCK CURSOR  [{inputHint}]` else `{inputHint}  •  UNLOCK CURSOR`
 	button.BackgroundColor3 = if cursorUnlocked then CURSOR_UNLOCKED_COLOR else CURSOR_LOCKED_COLOR
 	button:SetAttribute("CursorUnlocked", cursorUnlocked)
@@ -677,7 +743,32 @@ local function updateButton()
 		toggleStroke.Color = if cursorUnlocked then ACCENT_COLOR else INACTIVE_STROKE_COLOR
 		toggleStroke.Transparency = if cursorUnlocked then 0.08 else 0.32
 	end
+	LunarControls.Cursor(button, cursorUnlocked, inputHint)
 	applyCursorState()
+end
+
+local function updateToggleLayout()
+	local button = toggleButton
+	local gui = modeGui
+	local textConstraint = toggleTextConstraint
+	local contentScale = toggleContentScale
+	if button == nil or gui == nil or textConstraint == nil or contentScale == nil then
+		return
+	end
+	local safeSize = gui.AbsoluteSize
+	local compact = safeSize.X <= CURSOR_TOGGLE_CONFIG.COMPACT_MAX_WIDTH_PIXELS
+		and safeSize.Y <= CURSOR_TOGGLE_CONFIG.COMPACT_MAX_HEIGHT_PIXELS
+	button.Position = if compact
+		then if UserInputService.TouchEnabled
+			then CURSOR_TOGGLE_CONFIG.COMPACT_TOUCH_POSITION
+			else CURSOR_TOGGLE_CONFIG.COMPACT_POINTER_POSITION
+		else CURSOR_TOGGLE_CONFIG.POSITION
+	button.Size = UDim2.fromOffset(GameConfig.HUD.CONTROLS.CURSOR_SIZE.X, GameConfig.HUD.CONTROLS.CURSOR_SIZE.Y)
+	contentScale.Scale = if compact then 0.8 else 1
+	textConstraint.MinTextSize = if compact
+		then CURSOR_TOGGLE_CONFIG.COMPACT_TEXT_MIN_SIZE
+		else CURSOR_TOGGLE_CONFIG.TEXT_MIN_SIZE
+	gui:SetAttribute("CompactLayout", compact)
 end
 
 local function completeThirdPersonTransition(revision: number)
@@ -858,11 +949,22 @@ local function createTemporaryToggle()
 	button.Active = true
 	button.Selectable = true
 	button.Font = Enum.Font.GothamMedium
-	button.TextColor3 = Color3.fromRGB(231, 247, 255)
-	button.TextSize = 14
+	button.TextColor3 = GameConfig.FOUNDATION.HUD.PRIMARY_TEXT_COLOR
+	button.TextScaled = true
+	button.TextSize = CURSOR_TOGGLE_CONFIG.TEXT_MAX_SIZE
 	button.ZIndex = 10
 	button.Parent = screenGui
 	toggleButton = button
+	local contentScale = Instance.new("UIScale")
+	contentScale.Name = "DesktopContentScale"
+	contentScale.Parent = button
+	toggleContentScale = contentScale
+
+	local textConstraint = Instance.new("UITextSizeConstraint")
+	textConstraint.MinTextSize = CURSOR_TOGGLE_CONFIG.TEXT_MIN_SIZE
+	textConstraint.MaxTextSize = CURSOR_TOGGLE_CONFIG.TEXT_MAX_SIZE
+	textConstraint.Parent = button
+	toggleTextConstraint = textConstraint
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 7)
@@ -875,10 +977,13 @@ local function createTemporaryToggle()
 	stroke.Transparency = 0.32
 	stroke.Parent = button
 	toggleStroke = stroke
+	VisualSystem.ApplyFoundationPanelStyle(button)
 
 	button.Activated:Connect(function()
 		toggleCursorLock()
 	end)
+	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateToggleLayout)
+	updateToggleLayout()
 	updateButton()
 end
 
@@ -900,12 +1005,232 @@ function CameraModeController.SetCustomCursorVisible(visible: boolean)
 	applyCursorState()
 end
 
-function CameraModeController.SetExternalCameraActive(active: boolean)
-	if externalCameraActive == active then
+local function hasExternalCameraOwner(): boolean
+	return next(externalCameraOwners) ~= nil
+end
+
+local function refreshExternalCameraState()
+	local nextActive = legacyExternalCameraActive or hasExternalCameraOwner()
+	if externalCameraActive == nextActive then
 		return
 	end
-	externalCameraActive = active
+	externalCameraActive = nextActive
 	applyCameraMode()
+end
+
+local function releaseExternalCameraToken(token: number)
+	if externalCameraOwners[token] == nil then
+		return
+	end
+	externalCameraOwners[token] = nil
+	refreshExternalCameraState()
+end
+
+local function cancelActiveFocusMoment(owner: string?)
+	local state = activeFocusMoment
+	if state == nil or (owner ~= nil and state.owner ~= owner) then
+		return
+	end
+	activeFocusMoment = nil
+	state.inputConnection:Disconnect()
+	state.inputChangedConnection:Disconnect()
+	state.tween:Cancel()
+	if coroutine.status(state.dismissThread) ~= "dead" and coroutine.running() ~= state.dismissThread then
+		task.cancel(state.dismissThread)
+	end
+	if state.camera.Parent ~= nil and Workspace.CurrentCamera == state.camera then
+		state.camera.CameraType = state.savedCameraType
+		state.camera.CameraSubject = state.savedCameraSubject
+	end
+	releaseExternalCameraToken(state.token)
+end
+
+function CameraModeController.AcquireExternalCamera(owner: string): number
+	if owner == "" then
+		error("[CameraModeController] External camera owner cannot be empty", 2)
+	end
+	if activeFocusMoment ~= nil then
+		cancelActiveFocusMoment(nil)
+	end
+	nextExternalCameraToken += 1
+	local token = nextExternalCameraToken
+	externalCameraOwners[token] = owner
+	refreshExternalCameraState()
+	return token
+end
+
+function CameraModeController.ReleaseExternalCamera(token: number)
+	local state = activeFocusMoment
+	if state ~= nil and state.token == token then
+		cancelActiveFocusMoment(state.owner)
+		return
+	end
+	releaseExternalCameraToken(token)
+end
+
+function CameraModeController.AcquireCinematicCamera(owner: string): number?
+	if owner == "" then
+		error("[CameraModeController] Cinematic camera owner cannot be empty", 2)
+	end
+	if activeCinematicCamera ~= nil then
+		return nil
+	end
+	cancelActiveFocusMoment(nil)
+	if externalCameraActive then
+		return nil
+	end
+
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return nil
+	end
+	local token = CameraModeController.AcquireExternalCamera(owner)
+	activeCinematicCamera = {
+		token = token,
+		owner = owner,
+		camera = camera,
+		savedCameraType = camera.CameraType,
+		savedCameraSubject = camera.CameraSubject,
+		savedCFrame = camera.CFrame,
+		savedFocus = camera.Focus,
+		savedFieldOfView = camera.FieldOfView,
+	}
+	camera.CameraType = Enum.CameraType.Scriptable
+	return token
+end
+
+function CameraModeController.SetCinematicCamera(token: number, cameraCFrame: CFrame, fieldOfView: number?): boolean
+	local state = activeCinematicCamera
+	if state == nil or state.token ~= token then
+		return false
+	end
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return false
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = cameraCFrame
+	camera.Focus = cameraCFrame * CFrame.new(0, 0, -RAID_CUTSCENE_CONFIG.CAMERA_FOCUS_DISTANCE_STUDS)
+	if fieldOfView ~= nil and fieldOfView == fieldOfView and fieldOfView > 0 and fieldOfView < 120 then
+		camera.FieldOfView = fieldOfView
+	end
+	return true
+end
+
+function CameraModeController.ReleaseCinematicCamera(token: number, restoreSnapshot: boolean?): boolean
+	local state = activeCinematicCamera
+	if state == nil or state.token ~= token then
+		return false
+	end
+	activeCinematicCamera = nil
+
+	local camera = Workspace.CurrentCamera
+	if restoreSnapshot ~= false and camera ~= nil and camera == state.camera then
+		camera.CFrame = state.savedCFrame
+		camera.Focus = state.savedFocus
+		camera.FieldOfView = state.savedFieldOfView
+		local subject = state.savedCameraSubject
+		if subject == nil or subject.Parent ~= nil then
+			camera.CameraSubject = subject
+		end
+		camera.CameraType = state.savedCameraType
+	end
+	releaseExternalCameraToken(token)
+	return true
+end
+
+function CameraModeController.IsCinematicCameraActive(): boolean
+	return activeCinematicCamera ~= nil
+end
+
+function CameraModeController.CancelFocusMoment(owner: string?)
+	cancelActiveFocusMoment(owner)
+end
+
+function CameraModeController.TryFocusMoment(owner: string, targetPosition: Vector3, durationSeconds: number): boolean
+	if
+		owner == ""
+		or durationSeconds ~= durationSeconds
+		or durationSeconds <= 0
+		or targetPosition.X ~= targetPosition.X
+		or targetPosition.Y ~= targetPosition.Y
+		or targetPosition.Z ~= targetPosition.Z
+		or externalCameraActive
+		or localPlayer:GetAttribute("ReducedHudMotion") == true
+		or localPlayer:GetAttribute("IsAlive") ~= true
+		or localPlayer:GetAttribute("RunParticipant") ~= true
+		or localPlayer:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true
+		or localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) == true
+		or GuiService.MenuIsOpen
+	then
+		return false
+	end
+
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return false
+	end
+
+	local startCFrame = camera.CFrame
+	local delta = targetPosition - startCFrame.Position
+	if delta.Magnitude < 0.01 then
+		return false
+	end
+
+	local savedCameraType = camera.CameraType
+	local savedCameraSubject = camera.CameraSubject
+	cancelActiveFocusMoment(nil)
+	local token = CameraModeController.AcquireExternalCamera(owner)
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = startCFrame
+	local tween = TweenService:Create(
+		camera,
+		TweenInfo.new(math.min(durationSeconds * 0.42, 0.5), Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+		{ CFrame = CFrame.lookAt(startCFrame.Position, targetPosition) }
+	)
+	local inputConnection: RBXScriptConnection
+	inputConnection = UserInputService.InputBegan:Connect(function()
+		cancelActiveFocusMoment(owner)
+	end)
+	local inputChangedConnection: RBXScriptConnection
+	inputChangedConnection = UserInputService.InputChanged:Connect(function(input: InputObject)
+		local inputType = input.UserInputType
+		if
+			inputType == Enum.UserInputType.MouseMovement
+			or inputType == Enum.UserInputType.MouseWheel
+			or inputType == Enum.UserInputType.Touch
+			or string.find(inputType.Name, "Gamepad", 1, true) ~= nil
+		then
+			cancelActiveFocusMoment(owner)
+		end
+	end)
+	local dismissThread = task.delay(durationSeconds, function()
+		cancelActiveFocusMoment(owner)
+	end)
+	activeFocusMoment = {
+		token = token,
+		owner = owner,
+		camera = camera,
+		savedCameraType = savedCameraType,
+		savedCameraSubject = savedCameraSubject,
+		tween = tween,
+		inputConnection = inputConnection,
+		inputChangedConnection = inputChangedConnection,
+		dismissThread = dismissThread,
+	}
+	tween:Play()
+	return true
+end
+
+function CameraModeController.SetExternalCameraActive(active: boolean)
+	if active and activeFocusMoment ~= nil then
+		cancelActiveFocusMoment(nil)
+	end
+	if legacyExternalCameraActive == active then
+		return
+	end
+	legacyExternalCameraActive = active
+	refreshExternalCameraState()
 end
 
 function CameraModeController.IsExternalCameraActive(): boolean
@@ -943,6 +1268,10 @@ function CameraModeController.AddCombatImpact(strength: number)
 	addCameraImpact(strength, MELEE_FEEDBACK.CAMERA_TOUCH_MULTIPLIER)
 end
 
+function CameraModeController.AddRangedImpact(strength: number)
+	addCameraImpact(strength, RANGED_PRESENTATION.CAMERA_TOUCH_MULTIPLIER)
+end
+
 function CameraModeController.Init()
 	validateFirstPersonBodyConfig()
 	createTemporaryToggle()
@@ -958,15 +1287,31 @@ function CameraModeController.Init()
 	localPlayer.CharacterAdded:Connect(bindCharacter)
 	localPlayer.CharacterRemoving:Connect(function(character)
 		if character == currentCharacter then
+			cancelActiveFocusMoment(nil)
 			unbindCharacter()
 		end
 	end)
-	localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(applyCameraMode)
-	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(applyCameraMode)
+	localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(function()
+		if localPlayer:GetAttribute("RunParticipant") ~= true then
+			cancelActiveFocusMoment(nil)
+		end
+		applyCameraMode()
+	end)
+	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(function()
+		if localPlayer:GetAttribute("IsAlive") ~= true then
+			cancelActiveFocusMoment(nil)
+		end
+		applyCameraMode()
+	end)
 	localPlayer:GetAttributeChangedSignal("IsSprinting"):Connect(updatePlayerMotionInputs)
 	localPlayer:GetAttributeChangedSignal("Oxygen"):Connect(updatePlayerMotionInputs)
+	localPlayer:GetAttributeChangedSignal("MaxOxygen"):Connect(updatePlayerMotionInputs)
+	localPlayer
+		:GetAttributeChangedSignal(GameConfig.FOUNDATION.TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME)
+		:Connect(updateButton)
 	localPlayer:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function()
 		if localPlayer:GetAttribute("ReducedHudMotion") == true then
+			cancelActiveFocusMoment(nil)
 			miningImpactElapsed = MINING_PRESENTATION.CAMERA_KICK_DURATION_SECONDS
 			miningImpactStrength = 0
 		end
@@ -983,6 +1328,7 @@ function CameraModeController.Init()
 		updateButton()
 	end)
 	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+		cancelActiveFocusMoment(nil)
 		restoreUnmodifiedCamera()
 		resetFirstPersonMotion()
 		applyCameraMode()

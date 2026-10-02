@@ -2,9 +2,12 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local RunState = require(script.Parent.RunState)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
@@ -86,6 +89,11 @@ local function resetHunger(player: Player, state: PlayerHungerState)
 	syncHunger(player, state)
 end
 
+local function areVitalsProtected(): boolean
+	local phase = Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)
+	return RunOpeningRules.IsPhase(phase) and RunOpeningRules.ShouldProtectVitals(phase :: RunOpeningRules.Phase)
+end
+
 local function setupPlayer(player: Player)
 	local existingState = statesByPlayer[player]
 	if existingState ~= nil then
@@ -118,7 +126,7 @@ local function getLivingHumanoid(player: Player): Humanoid?
 end
 
 local function updatePlayer(player: Player, state: PlayerHungerState, deltaTime: number, now: number)
-	if not RunState.IsPlayerAliveInRun(player) then
+	if areVitalsProtected() or RunState.IsCinematicActive() or not RunState.IsPlayerAliveInRun(player) then
 		return
 	end
 
@@ -142,7 +150,14 @@ local function updatePlayer(player: Player, state: PlayerHungerState, deltaTime:
 	end
 
 	local baseDrainPerSecond = GameConfig.HUNGER.MAX / GameConfig.HUNGER.BASE_DEPLETION_DURATION_SECONDS
-	local nextHunger = math.max(0, state.hunger - baseDrainPerSecond * drainMultiplier * deltaTime)
+	local nextHunger = math.max(
+		0,
+		state.hunger
+			- baseDrainPerSecond
+				* drainMultiplier
+				* ClassState.GetModifier(player, "hungerDrainMultiplier")
+				* deltaTime
+	)
 	if nextHunger ~= state.hunger then
 		state.hunger = nextHunger
 		syncHunger(player, state)
@@ -165,6 +180,17 @@ end
 function HungerSystem.GetHunger(player: Player): number?
 	local state = statesByPlayer[player]
 	return if state then state.hunger else nil
+end
+
+function HungerSystem.SetHungerForRejoin(player: Player, value: number): boolean
+	local state = statesByPlayer[player]
+	if state == nil or not isFiniteNumber(value) then
+		return false
+	end
+	state.hunger = math.clamp(value, 0, GameConfig.HUNGER.MAX)
+	state.nextStarvationDamageAt = nil
+	syncHunger(player, state)
+	return true
 end
 
 function HungerSystem.CanSprint(player: Player): boolean

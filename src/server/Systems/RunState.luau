@@ -3,8 +3,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 
 type RunStateName = "Waiting" | "Active" | "Won" | "Lost"
 
@@ -18,16 +20,53 @@ local RunState = {
 }
 
 local currentState: RunStateName = "Waiting"
+local cinematicActive = false
 local participants: { [number]: boolean } = {}
 local expectedParty: ExpectedParty? = nil
 local initialJoinDataInspected = false
+local awaitingExternalExpectedParty = false
 local firstPlayerAdded = Instance.new("BindableEvent")
 local stateChanged = Instance.new("BindableEvent")
+local cinematicChanged = Instance.new("BindableEvent")
 local playerReadyCheckInterval = GameConfig.RUN.PLAYER_READY_CHECK_INTERVAL_SECONDS
+
+local function waitForPlayableWorld(): boolean
+	local mapConfig = GameConfig.MAP_GENERATION
+	local gameMap = workspace:FindFirstChild("GameMap")
+	if gameMap == nil then
+		warn("[RunState] Workspace.GameMap is missing while waiting for the playable world")
+		return false
+	end
+	local playableLevel = mapConfig.PROGRESSIVE.PLAYABLE_REVEAL_LEVEL
+	local readyAttribute = `{mapConfig.ATTRIBUTES.LEVEL_READY_PREFIX}{playableLevel}`
+	while #Players:GetPlayers() > 0 do
+		if gameMap:GetAttribute(mapConfig.ATTRIBUTES.STATE) == mapConfig.STATES.FAILED then
+			warn("[RunState] World generation failed before the playable area became ready")
+			return false
+		end
+		if gameMap:GetAttribute(readyAttribute) == true then
+			return true
+		end
+		task.wait(mapConfig.PROGRESSIVE.READINESS_POLL_SECONDS)
+	end
+	return false
+end
+
+local function setCinematicActive(nextActive: boolean)
+	if cinematicActive == nextActive then
+		return
+	end
+	cinematicActive = nextActive
+	workspace:SetAttribute(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME, nextActive)
+	cinematicChanged:Fire(nextActive)
+end
 
 local function setState(nextState: RunStateName)
 	if currentState == nextState then
 		return
+	end
+	if nextState ~= "Active" then
+		setCinematicActive(false)
 	end
 	currentState = nextState
 	workspace:SetAttribute("RunState", nextState)
@@ -106,11 +145,29 @@ local function inspectInitialJoinData(player: Player)
 		return
 	end
 	initialJoinDataInspected = true
+	local teleportData = player:GetJoinData().TeleportData
+	if type(teleportData) == "table" then
+		local record = teleportData :: { [string]: any }
+		if
+			record.kind == GameConfig.FOUNDATION.RUN_SESSION.TELEPORT_DATA_KIND
+			and record.version == GameConfig.FOUNDATION.RUN_SESSION.TELEPORT_DATA_VERSION
+		then
+			awaitingExternalExpectedParty = true
+			return
+		end
+	end
 	expectedParty = parseExpectedParty(player)
 end
 
+local function isReadyToParticipate(player: Player): boolean
+	return player:GetAttribute("IsAlive") == true
+		and player:GetAttribute("RunSessionAuthorized") ~= false
+		and PlayerDataService.IsReady(player)
+end
+
 local function waitForReadyPlayers(): { Player }
-	local deadline = os.clock() + GameConfig.RUN.PLAYER_READY_TIMEOUT_SECONDS
+	local deadline = os.clock()
+		+ math.max(GameConfig.RUN.PLAYER_READY_TIMEOUT_SECONDS, GameConfig.FOUNDATION.PROFILE.LOAD_TIMEOUT_SECONDS)
 	while true do
 		local players = Players:GetPlayers()
 		if #players == 0 then
@@ -119,7 +176,7 @@ local function waitForReadyPlayers(): { Player }
 
 		local readyPlayers: { Player } = {}
 		for _, player in players do
-			if player:GetAttribute("IsAlive") == true then
+			if isReadyToParticipate(player) then
 				table.insert(readyPlayers, player)
 			end
 		end
@@ -132,7 +189,8 @@ local function waitForReadyPlayers(): { Player }
 end
 
 local function waitForExpectedPlayers(party: ExpectedParty): { Player }
-	local deadline = os.clock() + GameConfig.RUN.PLAYER_READY_TIMEOUT_SECONDS
+	local arrivalDeadline = os.clock() + GameConfig.RUN.PLAYER_READY_TIMEOUT_SECONDS
+	local profileDeadline = os.clock() + GameConfig.FOUNDATION.PROFILE.LOAD_TIMEOUT_SECONDS
 	while true do
 		local connectedPlayers = Players:GetPlayers()
 		if #connectedPlayers == 0 then
@@ -140,13 +198,23 @@ local function waitForExpectedPlayers(party: ExpectedParty): { Player }
 		end
 
 		local readyPlayers: { Player } = {}
+		local hasConnectedUnreadyPlayer = false
 		for _, player in connectedPlayers do
-			if party.userIds[player.UserId] and player:GetAttribute("IsAlive") == true then
-				table.insert(readyPlayers, player)
+			if party.userIds[player.UserId] then
+				if isReadyToParticipate(player) then
+					table.insert(readyPlayers, player)
+				else
+					hasConnectedUnreadyPlayer = true
+				end
 			end
 		end
 
-		if #readyPlayers == party.size or os.clock() >= deadline then
+		local timestamp = os.clock()
+		if
+			#readyPlayers == party.size
+			or timestamp >= profileDeadline
+			or (timestamp >= arrivalDeadline and not hasConnectedUnreadyPlayer)
+		then
 			return readyPlayers
 		end
 		task.wait(playerReadyCheckInterval)
@@ -175,12 +243,42 @@ function RunState.GetParticipantCount(): number
 	return count
 end
 
+function RunState.GetParticipantUserIds(): { number }
+	local userIds: { number } = {}
+	for userId in participants do
+		table.insert(userIds, userId)
+	end
+	table.sort(userIds)
+	return userIds
+end
+
+function RunState.IsParticipantUserId(userId: number): boolean
+	return participants[userId] ~= nil
+end
+
 function RunState.IsPlayerAliveInRun(player: Player): boolean
 	return currentState == "Active" and participants[player.UserId] == true and player:GetAttribute("IsAlive") == true
 end
 
+function RunState.IsCinematicActive(): boolean
+	return cinematicActive
+end
+
+function RunState.SetCinematicActive(active: boolean): boolean
+	if active and currentState ~= "Active" then
+		return false
+	end
+	setCinematicActive(active)
+	return true
+end
+
+function RunState.OnCinematicChanged(callback: (boolean) -> ()): RBXScriptConnection
+	return cinematicChanged.Event:Connect(callback)
+end
+
 function RunState.CanPlayerAct(player: Player): boolean
 	return RunState.IsPlayerAliveInRun(player)
+		and not cinematicActive
 		and player:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) ~= true
 end
 
@@ -195,6 +293,61 @@ function RunState.ReportDeath(player: Player)
 		return
 	end
 	participants[player.UserId] = false
+	evaluateLoss()
+end
+
+function RunState.ConfigureExpectedParty(userIds: { number }): boolean
+	if currentState ~= "Waiting" or #userIds < 1 or #userIds > GameConfig.LOBBY_QUEUE.MAX_PARTY_SIZE then
+		return false
+	end
+	local mapped: { [number]: boolean } = {}
+	for index, userId in userIds do
+		if
+			type(index) ~= "number"
+			or index < 1
+			or index % 1 ~= 0
+			or index > GameConfig.LOBBY_QUEUE.MAX_PARTY_SIZE
+			or type(userId) ~= "number"
+			or userId <= 0
+			or userId % 1 ~= 0
+			or mapped[userId]
+		then
+			return false
+		end
+		mapped[userId] = true
+	end
+	for index = 1, #userIds do
+		if userIds[index] == nil then
+			return false
+		end
+	end
+	expectedParty = {
+		size = #userIds,
+		userIds = mapped,
+	}
+	awaitingExternalExpectedParty = false
+	initialJoinDataInspected = true
+	return true
+end
+
+function RunState.RestoreParticipant(player: Player, isAlive: boolean): boolean
+	if currentState ~= "Active" or player.Parent ~= Players then
+		return false
+	end
+	participants[player.UserId] = isAlive
+	player:SetAttribute("RunParticipant", true)
+	player:SetAttribute("IsAlive", isAlive)
+	if not isAlive then
+		evaluateLoss()
+	end
+	return true
+end
+
+function RunState.ExpireParticipant(userId: number)
+	if currentState ~= "Active" or participants[userId] == nil then
+		return
+	end
+	participants[userId] = false
 	evaluateLoss()
 end
 
@@ -215,6 +368,7 @@ function RunState.Init()
 	end
 
 	workspace:SetAttribute("RunState", currentState)
+	workspace:SetAttribute(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME, cinematicActive)
 	workspace:SetAttribute("CurrentDay", 1)
 	workspace:SetAttribute("DayTimeRemaining", GameConfig.RUN.DAY_LENGTH_SECONDS)
 
@@ -232,8 +386,10 @@ function RunState.Init()
 		if currentState == "Waiting" then
 			participants[player.UserId] = nil
 		elseif participants[player.UserId] ~= nil then
-			participants[player.UserId] = false
-			evaluateLoss()
+			if player:GetAttribute("RunSessionGraceActive") ~= true then
+				participants[player.UserId] = false
+				evaluateLoss()
+			end
 		end
 	end)
 end
@@ -255,6 +411,20 @@ function RunState.Start()
 		else GameConfig.RUN.START_DELAY_SECONDS
 	if startDelay > 0 then
 		task.wait(startDelay)
+	end
+	if awaitingExternalExpectedParty and expectedParty == nil then
+		local expectedPartyDeadline = os.clock() + GameConfig.FOUNDATION.PROFILE.LOAD_TIMEOUT_SECONDS
+		while
+			awaitingExternalExpectedParty
+			and expectedParty == nil
+			and #Players:GetPlayers() > 0
+			and os.clock() < expectedPartyDeadline
+		do
+			task.wait(playerReadyCheckInterval)
+		end
+	end
+	if not waitForPlayableWorld() then
+		return
 	end
 
 	local party = expectedParty

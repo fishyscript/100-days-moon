@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -14,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local CameraModeController = require(script.Parent.CameraModeController)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
 
@@ -43,12 +45,18 @@ type CameraSnapshot = {
 	focus: CFrame,
 	fieldOfView: number,
 	character: Model?,
-	externalCameraWasActive: boolean,
+}
+
+type RigPresentationSnapshot = {
+	character: Model,
+	returnCFrame: CFrame,
 }
 
 type PresentationStage = "UI" | "Output"
 
 local CONFIG = GameConfig.CRAFTING
+local SCREEN_EFFECT = GameConfig.HUD.SCREEN_EFFECT
+local ITEM_INFO = GameConfig.WORLD_ITEMS.INFO
 local Packets = Network.Packets
 local CraftingAction = Network.CraftingAction
 local localPlayer = Players.LocalPlayer
@@ -67,9 +75,13 @@ local playerGui: PlayerGui
 local helmetHudGui: ScreenGui
 local flowGui: ScreenGui
 local exitButton: TextButton
+local exitTextConstraint: UITextSizeConstraint
+local exitStroke: UIStroke
 local notificationLabel: TextLabel
+local notificationTextConstraint: UITextSizeConstraint
 local notificationStroke: UIStroke
 local resourceGui: GuiLayer? = nil
+local resourceGuiAuthoredAlwaysOnTop: boolean? = nil
 local resourceScreenTargets: { GuiPositionState }? = nil
 local gameHudGui: GuiLayer? = nil
 local outputHudVisibilityStates: { GuiVisibilityState }? = nil
@@ -79,6 +91,10 @@ local coreGuiStates: { [Enum.CoreGuiType]: boolean }? = nil
 local promptServiceWasEnabled: boolean? = nil
 local topbarWasEnabled: boolean? = nil
 local cameraSnapshot: CameraSnapshot? = nil
+local rigPresentationSnapshot: RigPresentationSnapshot? = nil
+local cameraOwnershipToken: number? = nil
+local hologramClickSound: Sound? = nil
+local lastHologramClickAt = -math.huge
 local cameraBaseCFrame = Instance.new("CFrameValue")
 local cameraTween: Tween? = nil
 local fieldOfViewTween: Tween? = nil
@@ -99,6 +115,7 @@ local craftedOutputRoot: Instance? = nil
 local craftedOutputBasePivot: CFrame? = nil
 local craftedOutputHoverStartedAt = 0
 local craftedOutputResolveRevision = 0
+local cinematicSuspended = false
 
 local function blockMovementAction(
 	_actionName: string,
@@ -139,6 +156,8 @@ local function validateConfig()
 		or CONFIG.CAMERA_FIELD_OF_VIEW >= 120
 		or CONFIG.CAMERA_FOCUS_DISTANCE_STUDS <= 0
 		or CONFIG.OUTPUT_INTERACTION_ATTRIBUTE_NAME == ""
+		or CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME == ""
+		or CONFIG.PLAYER_MARKER_NAME == ""
 		or CONFIG.EXIT_ARM_DELAY_SECONDS < 0
 		or CONFIG.EXIT_DISPLAY_ORDER < 0
 		or CONFIG.PARALLAX_RESPONSE <= 0
@@ -148,11 +167,18 @@ local function validateConfig()
 		or CONFIG.PARALLAX_MAX_VERTICAL_STUDS < 0
 		or CONFIG.PARALLAX_MAX_YAW_DEGREES < 0
 		or CONFIG.PARALLAX_MAX_PITCH_DEGREES < 0
-		or CONFIG.OUTPUT.HOVER_AMPLITUDE_STUDS < 0
+		or CONFIG.OUTPUT.HOVER_TRAVEL_STUDS < 0
 		or CONFIG.OUTPUT.HOVER_FREQUENCY_HZ <= 0
 		or CONFIG.OUTPUT.SPIN_SPEED_DEGREES_PER_SECOND < 0
 		or CONFIG.NOTIFICATION.DISPLAY_SECONDS <= 0
 		or CONFIG.NOTIFICATION.TWEEN_SECONDS <= 0
+		or CONFIG.UI.FLOW_TEXT_MIN_SIZE <= 0
+		or CONFIG.UI.FLOW_TEXT_MAX_SIZE < CONFIG.UI.FLOW_TEXT_MIN_SIZE
+		or CONFIG.UI.FLOW_STROKE_THICKNESS_PIXELS <= 0
+		or CONFIG.UI.CLICK_SOUND_NAME == ""
+		or CONFIG.UI.CLICK_SOUND_RETRIGGER_SECONDS < 0
+		or SCREEN_EFFECT.SCREEN_GUI_NAME == ""
+		or ITEM_INFO.SCREEN_GUI_NAME == ""
 	then
 		error("[CraftingFlowController] Crafting presentation configuration is invalid", 2)
 	end
@@ -169,11 +195,93 @@ local function setGuiLayerEnabled(gui: GuiLayer, enabled: boolean)
 	gui.Enabled = enabled
 end
 
+local function restoreResourceGuiAlwaysOnTop()
+	local gui = resourceGui
+	local authoredAlwaysOnTop = resourceGuiAuthoredAlwaysOnTop
+	resourceGuiAuthoredAlwaysOnTop = nil
+	if gui ~= nil and gui:IsA("SurfaceGui") and authoredAlwaysOnTop ~= nil and gui.Parent ~= nil then
+		gui.AlwaysOnTop = authoredAlwaysOnTop
+	end
+end
+
+local function setResourceGuiPresentationVisible(gui: GuiLayer, visible: boolean)
+	if gui:IsA("SurfaceGui") then
+		if resourceGuiAuthoredAlwaysOnTop == nil then
+			resourceGuiAuthoredAlwaysOnTop = gui.AlwaysOnTop
+		end
+		gui.AlwaysOnTop = if visible then true else resourceGuiAuthoredAlwaysOnTop == true
+	end
+	setGuiLayerEnabled(gui, visible)
+end
+
 local function findCameraMarker(markerName: string): BasePart?
 	local gameMap = Workspace:FindFirstChild(CONFIG.GAME_MAP_NAME)
 	local cameras = if gameMap then gameMap:FindFirstChild(CONFIG.CAMERAS_FOLDER_NAME) else nil
 	local marker = if cameras then cameras:FindFirstChild(markerName) else nil
 	return if marker and marker:IsA("BasePart") then marker else nil
+end
+
+local function findPlayerMarker(): BasePart?
+	local marker = Workspace:FindFirstChild(CONFIG.PLAYER_MARKER_NAME)
+	return if marker and marker:IsA("BasePart") then marker else nil
+end
+
+local function zeroCharacterVelocity(character: Model)
+	for _, descendant in character:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.AssemblyLinearVelocity = Vector3.zero
+			descendant.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+end
+
+local function beginRigPresentation(marker: BasePart): boolean
+	local existing = rigPresentationSnapshot
+	if existing ~= nil then
+		return existing.character == localPlayer.Character and existing.character.Parent ~= nil
+	end
+
+	local character = localPlayer.Character
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if
+		character == nil
+		or character.Parent == nil
+		or humanoid == nil
+		or humanoid.Health <= 0
+		or root == nil
+		or not root:IsA("BasePart")
+	then
+		return false
+	end
+
+	rigPresentationSnapshot = {
+		character = character,
+		returnCFrame = character:GetPivot(),
+	}
+	character:PivotTo(marker.CFrame)
+	zeroCharacterVelocity(character)
+	return true
+end
+
+local function finishRigPresentation(restorePosition: boolean)
+	local snapshot = rigPresentationSnapshot
+	rigPresentationSnapshot = nil
+	if
+		not restorePosition
+		or snapshot == nil
+		or localPlayer.Character ~= snapshot.character
+		or snapshot.character.Parent == nil
+	then
+		return
+	end
+
+	local humanoid = snapshot.character:FindFirstChildOfClass("Humanoid")
+	if humanoid == nil or humanoid.Health <= 0 then
+		return
+	end
+	snapshot.character:PivotTo(snapshot.returnCFrame)
+	zeroCharacterVelocity(snapshot.character)
 end
 
 local function findResourceGui(): GuiLayer?
@@ -226,6 +334,10 @@ local function isAllowedLayer(gui: GuiLayer): boolean
 		or gui == helmetHudGui
 		or (resourceGui ~= nil and gui == resourceGui)
 		or (presentationStage == "Output" and gameHudGui ~= nil and gui == gameHudGui)
+		or (gui:IsA("ScreenGui") and gui.Parent == playerGui and gui.Name == GameConfig.HUD.CROSSHAIR_OVERLAY.SCREEN_GUI_NAME)
+		or (gui:IsA("ScreenGui") and gui.Parent == playerGui and gui.Name == GameConfig.FOUNDATION.HUD.SCREEN_GUI_NAME)
+		or (gui:IsA("ScreenGui") and gui.Parent == playerGui and gui.Name == SCREEN_EFFECT.SCREEN_GUI_NAME)
+		or (gui:IsA("ScreenGui") and gui.Parent == playerGui and gui.Name == ITEM_INFO.SCREEN_GUI_NAME)
 end
 
 local function rememberAndSuppressLayer(gui: GuiLayer)
@@ -420,6 +532,14 @@ end
 local function updateExitButton()
 	local preferredInput = UserInputService.PreferredInput
 	local touchPreferred = preferredInput == Enum.PreferredInput.Touch
+	local desktopScale = ResponsiveUIRules.GetDesktopContentScale(flowGui.AbsoluteSize)
+	local maximumTextSize = math.floor(CONFIG.UI.FLOW_TEXT_MAX_SIZE * desktopScale + 0.5)
+	exitTextConstraint.MinTextSize = CONFIG.UI.FLOW_TEXT_MIN_SIZE
+	exitTextConstraint.MaxTextSize = maximumTextSize
+	notificationTextConstraint.MinTextSize = CONFIG.UI.FLOW_TEXT_MIN_SIZE
+	notificationTextConstraint.MaxTextSize = maximumTextSize
+	exitStroke.Thickness = CONFIG.UI.FLOW_STROKE_THICKNESS_PIXELS * desktopScale
+	notificationStroke.Thickness = CONFIG.UI.FLOW_STROKE_THICKNESS_PIXELS * desktopScale
 	exitButton.Position = if touchPreferred then CONFIG.TOUCH_EXIT_POSITION else CONFIG.DESKTOP_EXIT_POSITION
 	exitButton.Size = if touchPreferred then CONFIG.TOUCH_EXIT_SIZE else CONFIG.DESKTOP_EXIT_SIZE
 	if touchPreferred then
@@ -433,10 +553,23 @@ local function updateExitButton()
 	exitButton.Active = presentationActive
 end
 
+local function playHologramClick()
+	local sound = hologramClickSound
+	local now = os.clock()
+	if sound == nil or now - lastHologramClickAt < CONFIG.UI.CLICK_SOUND_RETRIGGER_SECONDS then
+		return
+	end
+	lastHologramClickAt = now
+	sound:Stop()
+	sound.TimePosition = 0
+	sound:Play()
+end
+
 local function requestExit()
 	if not presentationActive or exitRequestPending or os.clock() < exitEnabledAt then
 		return
 	end
+	playHologramClick()
 	exitRequestPending = true
 	Packets.CraftingSessionRequest.send({
 		action = CraftingAction.Exit,
@@ -497,9 +630,10 @@ local function createExitGui()
 	exitButton = button
 
 	local textConstraint = Instance.new("UITextSizeConstraint")
-	textConstraint.MinTextSize = 12
-	textConstraint.MaxTextSize = 22
+	textConstraint.MinTextSize = CONFIG.UI.FLOW_TEXT_MIN_SIZE
+	textConstraint.MaxTextSize = CONFIG.UI.FLOW_TEXT_MAX_SIZE
 	textConstraint.Parent = button
+	exitTextConstraint = textConstraint
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.18, 0)
@@ -508,9 +642,10 @@ local function createExitGui()
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Color = Color3.fromRGB(93, 222, 255)
-	stroke.Thickness = 1.5
+	stroke.Thickness = CONFIG.UI.FLOW_STROKE_THICKNESS_PIXELS
 	stroke.Transparency = 0.15
 	stroke.Parent = button
+	exitStroke = stroke
 
 	button.Activated:Connect(requestExit)
 
@@ -535,9 +670,10 @@ local function createExitGui()
 	notificationLabel = notification
 
 	local notificationConstraint = Instance.new("UITextSizeConstraint")
-	notificationConstraint.MinTextSize = 12
-	notificationConstraint.MaxTextSize = 22
+	notificationConstraint.MinTextSize = CONFIG.UI.FLOW_TEXT_MIN_SIZE
+	notificationConstraint.MaxTextSize = CONFIG.UI.FLOW_TEXT_MAX_SIZE
 	notificationConstraint.Parent = notification
+	notificationTextConstraint = notificationConstraint
 
 	local notificationCorner = Instance.new("UICorner")
 	notificationCorner.CornerRadius = UDim.new(0.2, 0)
@@ -546,12 +682,13 @@ local function createExitGui()
 	local toastStroke = Instance.new("UIStroke")
 	toastStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	toastStroke.Color = CONFIG.NOTIFICATION.ERROR_COLOR
-	toastStroke.Thickness = 1.5
+	toastStroke.Thickness = CONFIG.UI.FLOW_STROKE_THICKNESS_PIXELS
 	toastStroke.Transparency = 1
 	toastStroke.Parent = notification
 	notificationStroke = toastStroke
 
 	updateExitButton()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateExitButton)
 end
 
 local function cancelNotificationTweens()
@@ -674,10 +811,13 @@ end
 
 local function captureCraftedOutput(): boolean
 	for _, candidate in CollectionService:GetTagged(WORLD_ITEM_TAG) do
+		local itemState = candidate:GetAttribute("State")
 		if
 			candidate:IsA("BasePart")
 			and candidate:GetAttribute("CraftedOutput") == true
+			and candidate:GetAttribute(CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME) == true
 			and candidate:GetAttribute("PickupOwnerUserId") == localPlayer.UserId
+			and (itemState == "Locked" or itemState == "World")
 		then
 			local root = getWorldItemPresentationRoot(candidate)
 			craftedOutputItem = candidate
@@ -695,7 +835,7 @@ local function resolveCraftedOutputSoon()
 	local revision = craftedOutputResolveRevision
 	task.spawn(function()
 		for _ = 1, 30 do
-			if revision ~= craftedOutputResolveRevision or presentationStage ~= "Output" or not presentationActive then
+			if revision ~= craftedOutputResolveRevision then
 				return
 			end
 			if captureCraftedOutput() then
@@ -707,9 +847,6 @@ local function resolveCraftedOutputSoon()
 end
 
 local function updateCraftedOutputHover()
-	if presentationStage ~= "Output" then
-		return
-	end
 	local item = craftedOutputItem
 	local root = craftedOutputRoot
 	local basePivot = craftedOutputBasePivot
@@ -720,17 +857,18 @@ local function updateCraftedOutputHover()
 		clearCraftedOutputPresentation(false)
 		return
 	end
-	if item:GetAttribute("State") ~= "World" then
+	local itemState = item:GetAttribute("State")
+	if itemState ~= "Locked" and itemState ~= "World" then
 		clearCraftedOutputPresentation(false)
 		return
 	end
 
 	local elapsed = os.clock() - craftedOutputHoverStartedAt
-	local offset = math.sin(elapsed * math.pi * 2 * CONFIG.OUTPUT.HOVER_FREQUENCY_HZ)
-		* CONFIG.OUTPUT.HOVER_AMPLITUDE_STUDS
+	local hoverPhase = elapsed * math.pi * 2 * CONFIG.OUTPUT.HOVER_FREQUENCY_HZ
+	local offset = (1 - math.cos(hoverPhase)) * 0.5 * CONFIG.OUTPUT.HOVER_TRAVEL_STUDS
 	local yaw = math.rad(elapsed * CONFIG.OUTPUT.SPIN_SPEED_DEGREES_PER_SECOND)
 	local targetPivot = basePivot * CFrame.new(0, offset, 0) * CFrame.Angles(0, yaw, 0)
-	-- Only the single reserved fabricator output is animated locally, avoiding per-frame network replication.
+	-- Animate the reserved output through its reveal and ready states without per-frame network replication.
 	if root:IsA("Model") then
 		root:PivotTo(targetPivot)
 	else
@@ -743,7 +881,6 @@ local function updateCraftingCamera(deltaTime: number)
 	if not presentationActive or camera == nil then
 		return
 	end
-	updateCraftedOutputHover()
 	local targetX, targetY = getPointerTarget(camera)
 	local alpha = 1 - math.exp(-CONFIG.PARALLAX_RESPONSE * math.max(deltaTime, 0))
 	parallaxX += (targetX - parallaxX) * alpha
@@ -822,6 +959,7 @@ local function finalizePresentation(revision: number, restoreCameraSnapshot: boo
 	cancelCameraTweens()
 	unbindCameraRenderStep()
 	ContextActionService:UnbindAction(EXIT_ACTION_NAME)
+	finishRigPresentation(true)
 
 	local snapshot = cameraSnapshot
 	local camera = Workspace.CurrentCamera
@@ -837,11 +975,14 @@ local function finalizePresentation(revision: number, restoreCameraSnapshot: boo
 	elseif camera then
 		camera.CameraType = Enum.CameraType.Custom
 	end
-	if snapshot then
-		CameraModeController.SetExternalCameraActive(snapshot.externalCameraWasActive)
+	local ownershipToken = cameraOwnershipToken
+	cameraOwnershipToken = nil
+	if ownershipToken ~= nil then
+		CameraModeController.ReleaseExternalCamera(ownershipToken)
 	end
 
 	setOutputHudLayerActive(false)
+	restoreResourceGuiAlwaysOnTop()
 	presentationActive = false
 	presentationStage = "UI"
 	setOutputInteractionActive(false)
@@ -864,7 +1005,6 @@ local function finalizePresentation(revision: number, restoreCameraSnapshot: boo
 			end
 		end
 	end
-	clearCraftedOutputPresentation(true)
 	cameraSnapshot = nil
 	resourceGui = nil
 	resourceScreenTargets = nil
@@ -892,16 +1032,25 @@ local function focusPresentationMarker(markerName: string, stage: PresentationSt
 	setOutputInteractionActive(stage == "Output")
 	setOutputHudLayerActive(stage == "Output")
 	if stage == "Output" then
-		clearCraftedOutputPresentation(true)
-		resolveCraftedOutputSoon()
-	else
-		clearCraftedOutputPresentation(true)
+		local item = craftedOutputItem
+		local root = craftedOutputRoot
+		local itemState = if item then item:GetAttribute("State") else nil
+		if
+			item == nil
+			or root == nil
+			or item.Parent == nil
+			or root.Parent == nil
+			or (itemState ~= "Locked" and itemState ~= "World")
+		then
+			clearCraftedOutputPresentation(false)
+			resolveCraftedOutputSoon()
+		end
 	end
 	parallaxX = 0
 	parallaxY = 0
 	local craftingGui = resourceGui
 	if craftingGui then
-		setGuiLayerEnabled(craftingGui, stage == "UI")
+		setResourceGuiPresentationVisible(craftingGui, stage == "UI")
 	end
 	if stage == "Output" then
 		GuiService.SelectedObject = nil
@@ -917,12 +1066,14 @@ local function closePresentation()
 	if not presentationActive then
 		return
 	end
+	-- The server has already restored the authoritative character; restore the
+	-- local presentation before the camera tween so no displaced rig is exposed.
+	finishRigPresentation(true)
 	transitionRevision += 1
 	local revision = transitionRevision
 	exitRequestPending = true
 	setOutputInteractionActive(false)
 	setOutputHudLayerActive(false)
-	clearCraftedOutputPresentation(true)
 	ContextActionService:UnbindAction(EXIT_ACTION_NAME)
 
 	local snapshot = cameraSnapshot
@@ -946,11 +1097,17 @@ local function closePresentation()
 end
 
 local function openPresentation()
+	if cinematicSuspended then
+		return
+	end
 	local marker = findCameraMarker(CONFIG.CAMERA_MARKER_NAME)
+	local playerMarker = findPlayerMarker()
 	local craftingGui = findResourceGui()
 	local camera = Workspace.CurrentCamera
-	if marker == nil or craftingGui == nil or camera == nil then
-		warn("[CraftingFlowController] Missing CraftingUIMarker, ResourceMatrixHologramUI, or CurrentCamera; exiting")
+	if marker == nil or playerMarker == nil or craftingGui == nil or camera == nil then
+		warn(
+			"[CraftingFlowController] Missing CraftingUIMarker, DELETERIG, ResourceMatrixHologramUI, or CurrentCamera; exiting"
+		)
 		Packets.CraftingSessionRequest.send({
 			action = CraftingAction.Exit,
 		})
@@ -964,6 +1121,13 @@ local function openPresentation()
 		})
 		return
 	end
+	if not beginRigPresentation(playerMarker) then
+		warn("[CraftingFlowController] A living local character is required to open the fabricator")
+		Packets.CraftingSessionRequest.send({
+			action = CraftingAction.Exit,
+		})
+		return
+	end
 	if presentationActive then
 		transitionRevision += 1
 		cancelCameraTweens()
@@ -971,8 +1135,11 @@ local function openPresentation()
 		setOutputInteractionActive(false)
 		setOutputHudLayerActive(false)
 		local resourceGuiChanged = resourceGui ~= craftingGui
+		if resourceGuiChanged then
+			restoreResourceGuiAlwaysOnTop()
+		end
 		resourceGui = craftingGui
-		setGuiLayerEnabled(craftingGui, true)
+		setResourceGuiPresentationVisible(craftingGui, true)
 		setPromptServiceForStage()
 		if resourceGuiChanged or resourceScreenTargets == nil then
 			resourceScreenTargets = capturedScreenTargets
@@ -998,8 +1165,7 @@ local function openPresentation()
 	exitRequestPending = false
 	exitEnabledAt = os.clock() + CONFIG.EXIT_ARM_DELAY_SECONDS
 	previousCursorUnlocked = CameraModeController.IsCursorUnlocked()
-	local externalCameraWasActive = CameraModeController.IsExternalCameraActive()
-	CameraModeController.SetExternalCameraActive(true)
+	cameraOwnershipToken = CameraModeController.AcquireExternalCamera("CraftingFlow")
 	cameraSnapshot = {
 		cameraType = camera.CameraType,
 		cameraSubject = camera.CameraSubject,
@@ -1007,13 +1173,13 @@ local function openPresentation()
 		focus = camera.Focus,
 		fieldOfView = camera.FieldOfView,
 		character = localPlayer.Character,
-		externalCameraWasActive = externalCameraWasActive,
 	}
 	cameraBaseCFrame.Value = camera.CFrame
 	parallaxX = 0
 	parallaxY = 0
 
 	suppressPlayerGui()
+	setResourceGuiPresentationVisible(craftingGui, true)
 	suppressCoreGui()
 	setPromptServiceForStage()
 	HelmetVisorHUDController.SetCrosshairOnly(true)
@@ -1034,14 +1200,46 @@ function CraftingFlowController.ReturnToCraftingUI(): boolean
 	return focusPresentationMarker(CONFIG.CAMERA_MARKER_NAME, "UI")
 end
 
+function CraftingFlowController.SetCinematicSuspended(suspended: boolean)
+	if cinematicSuspended == suspended then
+		return
+	end
+	cinematicSuspended = suspended
+	if suspended then
+		if authoritativeActive then
+			Packets.CraftingSessionRequest.send({
+				action = CraftingAction.Exit,
+			})
+		end
+		if presentationActive then
+			local serverWasActive = authoritativeActive
+			authoritativeActive = false
+			transitionRevision += 1
+			finalizePresentation(transitionRevision, false)
+			authoritativeActive = serverWasActive
+		end
+	elseif authoritativeActive then
+		-- Never reopen a stale server session as the final cutscene fade clears.
+		Packets.CraftingSessionRequest.send({
+			action = CraftingAction.Exit,
+		})
+	end
+end
+
 function CraftingFlowController.ShowNotification(message: string, success: boolean)
 	showNotification(message, success)
+end
+
+function CraftingFlowController.PlayHologramClick()
+	playHologramClick()
 end
 
 local function reconcileAuthoritativeState()
 	authoritativeActive = localPlayer:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) == true
 	if authoritativeActive then
-		openPresentation()
+		if not cinematicSuspended then
+			openPresentation()
+		end
 	else
 		closePresentation()
 	end
@@ -1057,10 +1255,17 @@ function CraftingFlowController.Init()
 		error("[CraftingFlowController] PlayerGui.HelmetVisorHUD must be a ScreenGui", 2)
 	end
 	helmetHudGui = helmetGui
+	local clickSound = SoundService:FindFirstChild(CONFIG.UI.CLICK_SOUND_NAME)
+	if clickSound and clickSound:IsA("Sound") then
+		hologramClickSound = clickSound
+	else
+		warn(`[CraftingFlowController] SoundService.{CONFIG.UI.CLICK_SOUND_NAME} must be a Sound`)
+	end
 	createExitGui()
 
 	localPlayer:GetAttributeChangedSignal(CONFIG.ACTIVE_ATTRIBUTE_NAME):Connect(reconcileAuthoritativeState)
 	localPlayer.CharacterRemoving:Connect(function()
+		finishRigPresentation(false)
 		if presentationActive then
 			authoritativeActive = false
 			transitionRevision += 1
@@ -1077,6 +1282,8 @@ function CraftingFlowController.Init()
 		end
 	end)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateExitButton)
+	-- The idle path returns before allocating; keeping this separate lets a single output animate after the modal closes.
+	RunService.RenderStepped:Connect(updateCraftedOutputHover)
 	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 		local camera = Workspace.CurrentCamera
 		if presentationActive and camera then

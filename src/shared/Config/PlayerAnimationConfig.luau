@@ -37,7 +37,7 @@ local OVERRIDES: { [AnimationSlot]: AnimationIdValue } = {
 	CrouchWalk = "",
 	Interact = "",
 	PickaxeSwing = "rbxassetid://116308662656774",
-	SpaceKnifeSwing = "rbxassetid://116308662656774",
+	SpaceKnifeSwing = "rbxassetid://73164918788052",
 	Damage = "",
 	Death = "",
 

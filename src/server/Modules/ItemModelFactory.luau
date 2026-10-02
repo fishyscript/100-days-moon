@@ -19,6 +19,7 @@ local WORLD_ITEMS_FOLDER_NAME = "WorldItems"
 local HANDLE_NAME = "Handle"
 local GAMEPLAY_COLLIDER_NAME = GameConfig.MINING.ASSETS.GAMEPLAY_COLLIDER_NAME
 local GENERATED_WELD_NAME = "ItemModelWeld"
+local GROUND_TOOL_COLLIDER_NAME = "WorldItemCollider"
 
 local warnedKeys: { [string]: boolean } = {}
 
@@ -227,6 +228,7 @@ end
 local function normalizeRigidModel(root: Instance, handle: BasePart, handleCollides: boolean, queryVisuals: boolean)
 	for _, part in getPhysicalParts(root) do
 		part.Anchored = false
+		part.CollisionGroup = GameConfig.WORLD_ITEMS.COLLISION_GROUP_NAME
 		part.CanCollide = part == handle and handleCollides
 		part.CanQuery = (part == handle and handleCollides) or queryVisuals
 		part.CanTouch = part == handle and handleCollides
@@ -240,6 +242,33 @@ local function normalizeRigidModel(root: Instance, handle: BasePart, handleColli
 			weld.Parent = part
 		end
 	end
+end
+
+local function createGroundToolCollider(model: Model, visualHandle: BasePart, itemType: string): BasePart
+	model.PrimaryPart = visualHandle
+	local boundingCFrame, boundingSize = model:GetBoundingBox()
+	local minimumAxis = GameConfig.WORLD_ITEMS.GROUND_TOOL_COLLIDER_MIN_AXIS_STUDS
+	local maximumAxis = GameConfig.WORLD_ITEMS.GROUND_TOOL_COLLIDER_MAX_AXIS_STUDS
+	if boundingSize.X > maximumAxis or boundingSize.Y > maximumAxis or boundingSize.Z > maximumAxis then
+		warnOnce(
+			`ground-collider-cap/{itemType}`,
+			`{itemType} visual bounds ({boundingSize}) exceed the {maximumAxis}-stud ground collider cap; full visual coverage is impossible`
+		)
+	end
+	local collider = Instance.new("Part")
+	collider.Name = GROUND_TOOL_COLLIDER_NAME
+	collider.Size = Vector3.new(
+		math.clamp(boundingSize.X, minimumAxis, maximumAxis),
+		math.clamp(boundingSize.Y, minimumAxis, maximumAxis),
+		math.clamp(boundingSize.Z, minimumAxis, maximumAxis)
+	)
+	-- Asymmetric art needs the visual bounding-box center rather than the authored
+	-- Handle position. The configured size cap bounds malformed templates.
+	collider.CFrame = boundingCFrame
+	collider.Transparency = 1
+	collider.CastShadow = false
+	collider.Parent = model
+	return collider
 end
 
 local function getToolTemplateError(template: Instance, itemType: string): string?
@@ -348,11 +377,12 @@ function ItemModelFactory.CreateGroundTool(
 	end
 	tool:Destroy()
 
-	model.PrimaryPart = handle
-	normalizeRigidModel(model, handle, true, true)
+	local collider = createGroundToolCollider(model, handle, itemType)
+	model.PrimaryPart = collider
+	normalizeRigidModel(model, collider, true, true)
 	return {
 		root = model,
-		handle = handle,
+		handle = collider,
 	}
 end
 

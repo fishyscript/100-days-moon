@@ -1,0 +1,87 @@
+--!strict
+
+export type PendingRunRecap = {
+	runId: string,
+	result: "Won" | "Lost" | "Departed",
+	dayReached: number,
+	astronautsRescued: number,
+	enemiesDefeated: number,
+	starDust: number,
+	occurredAt: number,
+}
+
+export type PlayerProfileData = {
+	SchemaVersion: number,
+	Currencies: {
+		StarDust: number,
+	},
+	Stats: {
+		RunsPlayed: number,
+		Wins: number,
+		BestDay: number,
+		TotalAstronautsReturned: number,
+		TotalEnemyKills: number,
+	},
+	Settings: {
+		ReducedHudMotion: boolean,
+	},
+	Tutorial: {
+		Version: number,
+		Status: string,
+		CompletedMask: number,
+		ObservedMask: number,
+		FirstContactComplete: boolean,
+		RewardState: string,
+	},
+	Classes: {
+		Owned: { [string]: boolean },
+		Equipped: string,
+		Revision: number,
+	},
+	Unlocks: { [string]: boolean },
+	RecentSettledRunIds: { string },
+	RecentAcknowledgedRunRecapIds: { string },
+	PendingRunRecap: PendingRunRecap?,
+}
+
+local function create(): PlayerProfileData
+	return {
+		SchemaVersion = 2,
+		Currencies = {
+			StarDust = 0,
+		},
+		Stats = {
+			RunsPlayed = 0,
+			Wins = 0,
+			BestDay = 0,
+			TotalAstronautsReturned = 0,
+			TotalEnemyKills = 0,
+		},
+		Settings = {
+			ReducedHudMotion = false,
+		},
+		Tutorial = {
+			Version = 3,
+			Status = "NotStarted",
+			CompletedMask = 0,
+			ObservedMask = 0,
+			FirstContactComplete = false,
+			RewardState = "Eligible",
+		},
+		Classes = {
+			Owned = {
+				Astronaut = true,
+			},
+			Equipped = "Astronaut",
+			Revision = 0,
+		},
+		Unlocks = {},
+		RecentSettledRunIds = {},
+		RecentAcknowledgedRunRecapIds = {},
+		PendingRunRecap = nil,
+	}
+end
+
+return table.freeze({
+	Create = create,
+})

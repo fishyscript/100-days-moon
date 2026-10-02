@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 1,
+  "placeId": 114300851838412,
+  "date": "2026-09-28",
+  "scope": "Native organic ore mesh dimensions and non-mineable organic scenery boulders",
+  "sourceChecks": {
+    "nativeOreModels": 9,
+    "nativeOreMeshes": 27,
+    "sceneryModels": 2,
+    "mappingChanges": "9 ore pointer replacements and 2 decor additions",
+    "canonicalWorktreeDrift": false
+  },
+  "syncObservation": "New scenery meshes received native dimensions. Rojo retained zero MeshSize on the 27 pre-existing ore meshes; reconnect alone did not repair those existing instances.",
+  "editRepair": "Applied matching preserved imported mesh data to 27 existing MeshParts via ApplyMesh, preserving their mesh IDs, Size, CFrame, SurfaceAppearances and gameplay collider references. No script source was changed in Studio.",
+  "freshPlay": {
+    "runtimeMeshPatchApplied": false,
+    "serverV4Nodes": 54,
+    "serverV4MeshParts": 162,
+    "invalidServerNativeSizes": 0,
+    "clientV4Nodes": 54,
+    "invalidClientNativeSizes": 0,
+    "publication": {
+      "publication": [
+        {
+          "name": "Level_01",
+          "attrs": {
+            "PlacedCategory_Formation_Low": 0,
+            "ManifestDigest": "65ca82d7",
+            "SurfaceRejectedCount": 0,
+            "RejectedRockPlacementsJson": "[]",
+            "RevealLevel": 1,
+            "SourceSignature": "615999a0",
+            "VisualEnvelopeRejectedCount": 0,
+            "ImportedRockPublisherOwned": true,
+            "PlacedCategory_Loose_Small": 18,
+            "PlacedCount": 28,
+            "PlacedCategory_Loose_Medium": 10,
+            "SkippedMissingCategoryCount": 0,
+            "PlacedCategory_Formation_Tall": 0,
+            "PartCount": 28,
+            "ImportedRockPublicationComplete": true,
+            "RejectionRecordSchemaVersion": 1,
+            "PlacedCategory_Loose_Upright": 0,
+            "PlacedCategory_Formation_Medium": 0,
+            "OverlapRejectedCount": 0
+          }
+        },
+        {
+          "name": "Level_02",
+          "attrs": {
+            "PlacedCategory_Formation_Low": 0,
+            "ManifestDigest": "65ca82d7",
+            "SurfaceRejectedCount": 0,
+            "RejectedRockPlacementsJson": "[]",
+            "RevealLevel": 2,
+            "SourceSignature": "615999a0",
+            "VisualEnvelopeRejectedCount": 0,
+            "ImportedRockPublisherOwned": true,
+            "PlacedCategory_Loose_Small": 27,
+            "PlacedCount": 39,
+            "PlacedCategory_Loose_Medium": 11,
+            "SkippedMissingCategoryCount": 0,
+            "PlacedCategory_Formation_Tall": 0,
+            "PartCount": 40,
+            "ImportedRockPublicationComplete": true,
+            "RejectionRecordSchemaVersion": 1,
+            "PlacedCategory_Loose_Upright": 0,
+            "PlacedCategory_Formation_Medium": 1,
+            "OverlapRejectedCount": 0
+          }
+        },
+        {
+          "name": "Level_03",
+          "attrs": {
+            "PlacedCategory_Formation_Low": 5,
+            "ManifestDigest": "65ca82d7",
+            "SurfaceRejectedCount": 0,
+            "RejectedRockPlacementsJson": "[]",
+            "RevealLevel": 3,
+            "SourceSignature": "615999a0",
+            "VisualEnvelopeRejectedCount": 0,
+            "ImportedRockPublisherOwned": true,
+            "PlacedCategory_Loose_Small": 24,
+            "PlacedCount": 41,
+            "PlacedCategory_Loose_Medium": 11,
+            "SkippedMissingCategoryCount": 0,
+            "PlacedCategory_Formation_Tall": 0,
+            "PartCount": 42,
+            "ImportedRockPublicationComplete": true,
+            "RejectionRecordSchemaVersion": 1,
+            "PlacedCategory_Loose_Upright": 0,
+            "PlacedCategory_Formation_Medium": 1,
+            "OverlapRejectedCount": 0
+          }
+        },
+        {
+          "name": "Level_04",
+          "attrs": {
+            "PlacedCategory_Formation_Low": 1,
+            "ManifestDigest": "65ca82d7",
+            "SurfaceRejectedCount": 0,
+            "RejectedRockPlacementsJson": "[]",
+            "RevealLevel": 4,
+            "SourceSignature": "615999a0",
+            "VisualEnvelopeRejectedCount": 0,
+            "ImportedRockPublisherOwned": true,
+            "PlacedCategory_Loose_Small": 21,
+            "PlacedCount": 35,
+            "PlacedCategory_Loose_Medium": 10,
+            "SkippedMissingCategoryCount": 0,
+            "PlacedCategory_Formation_Tall": 0,
+            "PartCount": 38,
+            "ImportedRockPublicationComplete": true,
+            "RejectionRecordSchemaVersion": 1,
+            "PlacedCategory_Loose_Upright": 0,
+            "PlacedCategory_Formation_Medium": 3,
+            "OverlapRejectedCount": 0
+          }
+        },
+        {
+          "name": "Level_05",
+          "attrs": {
+            "PlacedCategory_Formation_Low": 2,
+            "ManifestDigest": "65ca82d7",
+            "SurfaceRejectedCount": 0,
+            "RejectedRockPlacementsJson": "[]",
+            "RevealLevel": 5,
+            "SourceSignature": "615999a0",
+            "VisualEnvelopeRejectedCount": 0,
+            "ImportedRockPublisherOwned": true,
+            "PlacedCategory_Loose_Small": 17,
+            "PlacedCount": 32,
+            "PlacedCategory_Loose_Medium": 9,
+            "SkippedMissingCategoryCount": 0,
+            "PlacedCategory_Formation_Tall": 1,
+            "PartCount": 36,
+            "ImportedRockPublicationComplete": true,
+            "RejectionRecordSchemaVersion": 1,
+            "PlacedCategory_Loose_Upright": 0,
+            "PlacedCategory_Formation_Medium": 3,
+            "OverlapRejectedCount": 0
+          }
+        }
+      ],
+      "decor": [
+        {
+          "inOreNodes": false,
+          "bad": [],
+          "asset": "Formation_Medium_OrganicBoulder_Compact",
+          "mineralCount": 0
+        },
+        {
+          "inOreNodes": false,
+          "bad": [],
+          "asset": "Formation_Medium_OrganicBoulder_Broad",
+          "mineralCount": 0
+        },
+        {
+          "inOreNodes": false,
+          "bad": [],
+          "asset": "Formation_Medium_OrganicBoulder_Compact",
+          "mineralCount": 0
+        }
+      ],
+      "generation": {
+        "state": "Ready",
+        "readiness": [
+          {
+            "ready": true,
+            "seconds": 13.907420600007754
+          },
+          {
+            "ready": true,
+            "seconds": 13.964395100003458
+          },
+          {
+            "ready": true,
+            "seconds": 15.273864700007834
+          },
+          {
+            "ready": true,
+            "seconds": 16.58577960000548
+          },
+          {
+            "ready": true,
+            "seconds": 18.923016900007497
+          }
+        ],
+        "resourceCount": 125,
+        "seed": 104729
+      }
+    },
+    "mining": {
+      "nodeId": "Resource-G-6461cc9e",
+      "stageBefore": "Large",
+      "stageAfter": "Medium",
+      "nativeDimensionsPreserved": true,
+      "method": "Studio QA bridge invoking actual OreSpawner.TryDamage; not a player-input or pickup test"
+    },
+    "glowNear": {
+      "samples": {
+        "1": {
+          "far": 0,
+          "strength": 0.209300696849823,
+          "near": 0
+        },
+        "2": {
+          "far": 0,
+          "strength": 0.2777893543243408,
+          "near": 0
+        },
+        "3": {
+          "far": 0,
+          "strength": 0.26615163683891296,
+          "near": 0
+        },
+        "4": {
+          "far": 0,
+          "strength": 0.21272118389606476,
+          "near": 0
+        },
+        "5": {
+          "far": 0,
+          "strength": 0.14992712438106537,
+          "near": 0
+        },
+        "6": {
+          "far": 0,
+          "strength": 0.10429206490516663,
+          "near": 0
+        },
+        "7": {
+          "far": 0,
+          "strength": 0.08050522953271866,
+          "near": 0
+        },
+        "8": {
+          "far": 0,
+          "strength": 0.0986742302775383,
+          "near": 0
+        },
+        "9": {
+          "far": 0,
+          "strength": 0.14905431866645813,
+          "near": 0
+        }
+      },
+      "node": "Resource-G-28fe63ba",
+      "meshSize": "3.8256969451904297, 3.105935573577881, 1.22589111328125"
+    },
+    "glowFar": {
+      "nearTransparency": 1,
+      "farTransparency": 0,
+      "distance": 425.01153564453125,
+      "node": "Resource-G-28fe63ba",
+      "emissiveStrength": 0
+    },
+    "visualCaptures": [
+      "NativeOreRepair_Iron_Close",
+      "OrganicSceneryBoulder_FreshPlay",
+      "NativeOreRepair_Lunacite_NearGlow"
+    ],
+    "visualObservation": "Normal-sized Iron and Lunacite host meshes with mineral patches visibly on their surfaces; plain large scenery boulder present. Captured in the running game's night lighting.",
+    "tests": {
+      "RockAssetRegistryTests": {
+        "pass": true,
+        "expectations": 76
+      },
+      "RegionalRockAppearanceTests": {
+        "pass": true,
+        "checks": 84
+      },
+      "ImportedRockPublisherTests": {
+        "ok": true,
+        "result": {
+          "expectationsChecked": 340,
+          "budgetPreflights": 6,
+          "cleanupConfirmed": true,
+          "deterministicComparisons": 7,
+          "overlapRejections": 8,
+          "visualEnvelopeRejections": 4,
+          "assetsPublished": 28
+        }
+      },
+      "context": "Publisher test creates SurfaceAppearance maps and requires Studio plugin capability. Script-VM attempt was capability-blocked; the plugin-context rerun passed."
+    },
+    "grounding": {
+      "allStrictChecksPassed": false,
+      "warningCount": 2,
+      "warnings": [
+        {
+          "nodeId": "Resource-G-2e8288c3",
+          "issues": [
+            "TiltLimit"
+          ],
+          "contact": {
+            "missingPoints": 0,
+            "checked": true,
+            "sinkStuds": 0.177764892578125,
+            "maxPenetrationStuds": 0.31684303283691406,
+            "exposedHeightStuds": 3.5807984181338552,
+            "maxGapStuds": 0,
+            "tiltDegrees": 39.03352809234102,
+            "maxSinkStuds": 1.25,
+            "minimumExposedHeightStuds": 2.2579677000000005,
+            "maxTiltDegrees": 24,
+            "contactRingPoints": 32
+          },
+          "mode": "Center",
+          "reason": "SurfaceSlope"
+        },
+        {
+          "nodeId": "Resource-G-5ec82fbc",
+          "issues": [
+            "FloatingContact"
+          ],
+          "contact": {
+            "missingPoints": 0,
+            "checked": true,
+            "sinkStuds": 1.25,
+            "maxPenetrationStuds": 1.2500114440917969,
+            "exposedHeightStuds": 3.137831877343178,
+            "maxGapStuds": 0.34517669677734375,
+            "tiltDegrees": 18.29987290172384,
+            "maxSinkStuds": 1.25,
+            "minimumExposedHeightStuds": 2.0797083,
+            "maxTiltDegrees": 24,
+            "contactRingPoints": 32
+          },
+          "mode": "Center",
+          "reason": "SinkLimit"
+        }
+      ],
+      "note": "Pre-existing bounded placement fallbacks; not native scale failures. No placement algorithm or sink/tilt limit changes were made."
+    }
+  },
+  "cleanup": {
+    "playStopped": true,
+    "cameraRestored": true,
+    "editTemplatesRecheckedAfterPlay": 9,
+    "editMeshesRechecked": 27,
+    "invalidEditMeshesAfterPlay": 0
+  },
+  "persistence": {
+    "nativeSourceFilesSaved": true,
+    "studioEditStateRepaired": true,
+    "studioPlaceSaveNotPerformedByAgent": true,
+    "published": false
+  }
+}

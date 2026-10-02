@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local MapGenerationSystem = require(script.Parent.MapGenerationSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
@@ -248,7 +249,10 @@ function POILootSystem.Start()
 			if record.state == "Empty" or record.state == "Spawned" or record.state == "Failed" then
 				continue
 			end
-			if ShieldGenerator.GetLevel() < record.requiredGeneratorLevel then
+			if
+				ShieldGenerator.GetLevel() < record.requiredGeneratorLevel
+				or not MapGenerationSystem.IsLevelReady(record.requiredGeneratorLevel)
+			then
 				setLootState(record, "Dormant")
 			elseif record.state ~= "Pending" or os.clock() >= record.nextAttemptAt then
 				setLootState(record, "Pending")

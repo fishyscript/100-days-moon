@@ -8,6 +8,8 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CraftingSystem = require(script.Parent.CraftingSystem)
 local RunState = require(script.Parent.RunState)
+local ShieldGenerator = require(script.Parent.ShieldGenerator)
+local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type CraftingSessionRequest = {
@@ -22,7 +24,6 @@ type CraftingSession = {
 	character: Model,
 	humanoid: Humanoid,
 	root: BasePart,
-	returnCFrame: CFrame,
 	rootWasAnchored: boolean,
 	promptWasEnabled: boolean,
 	diedConnection: RBXScriptConnection?,
@@ -42,6 +43,7 @@ local lastSessionEndedAt: { [Player]: number } = {}
 local lastCraftRequestAt: { [Player]: number } = {}
 local activeOperator: Player? = nil
 local craftingPrompt: ProximityPrompt? = nil
+local craftingPromptAuthoredEnabled = false
 local consoleInstance: Instance? = nil
 local cameraMarker: BasePart? = nil
 local playerMarker: BasePart? = nil
@@ -58,6 +60,8 @@ local function getCraftingMessage(reason: number): string
 		return notification.MESSAGE_INSUFFICIENT
 	elseif reason == CraftingResultReason.InventoryBlocked then
 		return notification.MESSAGE_INVENTORY_BLOCKED
+	elseif reason == CraftingResultReason.UpgradePrerequisite then
+		return notification.MESSAGE_UPGRADE_PREREQUISITE
 	elseif reason == CraftingResultReason.OutputUnavailable then
 		return notification.MESSAGE_OUTPUT_UNAVAILABLE
 	elseif reason == CraftingResultReason.OutputCollected then
@@ -163,7 +167,6 @@ local function finishSession(player: Player, restoreCharacter: boolean)
 		and session.humanoid.Parent ~= nil
 		and session.humanoid.Health > 0
 	if canRestoreCharacter then
-		session.character:PivotTo(session.returnCFrame)
 		zeroCharacterVelocity(session.character)
 	end
 	if rootStillExists then
@@ -171,7 +174,7 @@ local function finishSession(player: Player, restoreCharacter: boolean)
 	end
 	local prompt = craftingPrompt
 	if prompt and prompt.Parent then
-		prompt.Enabled = session.promptWasEnabled
+		prompt.Enabled = craftingPromptAuthoredEnabled and ShieldGenerator.IsActive()
 	end
 
 	lastSessionEndedAt[player] = os.clock()
@@ -180,8 +183,20 @@ local function finishSession(player: Player, restoreCharacter: boolean)
 	end
 end
 
+function CraftingFlowSystem.CloseActiveSessionForCinematic()
+	local operator = activeOperator
+	if operator ~= nil then
+		finishSession(operator, true)
+	end
+end
+
 local function beginSession(player: Player): boolean
-	if activeOperator ~= nil or sessions[player] ~= nil or not RunState.CanPlayerAct(player) then
+	if
+		activeOperator ~= nil
+		or sessions[player] ~= nil
+		or not RunState.CanPlayerAct(player)
+		or not ShieldGenerator.IsActive()
+	then
 		return false
 	end
 	local lastEndedAt = lastSessionEndedAt[player]
@@ -218,7 +233,6 @@ local function beginSession(player: Player): boolean
 		character = character,
 		humanoid = humanoid,
 		root = root,
-		returnCFrame = character:GetPivot(),
 		rootWasAnchored = root.Anchored,
 		promptWasEnabled = prompt.Enabled,
 		diedConnection = nil,
@@ -234,9 +248,9 @@ local function beginSession(player: Player): boolean
 	activeOperator = player
 	prompt.Enabled = false
 	root.Anchored = true
-	character:PivotTo(marker.CFrame)
 	zeroCharacterVelocity(character)
 	player:SetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME, true)
+	TutorialProgressSystem.RecordAcceptedAction(player, "OpenFabricator")
 	session.diedConnection = humanoid.Died:Connect(function()
 		finishSession(player, false)
 	end)
@@ -266,6 +280,7 @@ local function resolveAuthoredInstances(): boolean
 
 	consoleInstance = console
 	craftingPrompt = prompt
+	craftingPromptAuthoredEnabled = prompt.Enabled
 	prompt.KeyboardKeyCode = CONFIG.ENTRY_KEY_CODE
 	cameraMarker = authoredCameraMarker
 	playerMarker = marker
@@ -329,11 +344,32 @@ function CraftingFlowSystem.Init()
 			finishSession(operator, true)
 		end
 	end)
+	RunState.OnCinematicChanged(function(active)
+		local operator = activeOperator
+		if active and operator then
+			finishSession(operator, true)
+		end
+	end)
 
 	if not resolveAuthoredInstances() then
 		return
 	end
 	local prompt = craftingPrompt :: ProximityPrompt
+	local function reconcilePowerState()
+		if not ShieldGenerator.IsActive() then
+			local operator = activeOperator
+			if operator then
+				finishSession(operator, true)
+			end
+		end
+		if prompt.Parent then
+			prompt.Enabled = craftingPromptAuthoredEnabled and ShieldGenerator.IsActive() and activeOperator == nil
+		end
+	end
+	ShieldGenerator.OnPowerChanged(function(_active, _hasEverActivated)
+		reconcilePowerState()
+	end)
+	reconcilePowerState()
 	prompt.Triggered:Connect(function(player)
 		beginSession(player)
 	end)

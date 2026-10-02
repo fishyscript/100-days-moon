@@ -3,14 +3,20 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
 local VisorController = require(script.Parent.VisorController)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
+local LunarHUDPresentation = require(script.Parent.Parent.UI.LunarHUDPresentation)
+local LUNAR_STYLE = GameConfig.HUD.LUNAR_STYLE
 local VISOR = GameConfig.VISOR
 local VISOR_HUD = VISOR.HUD
+local OXYGEN_WARNING_CONFIG = GameConfig.HUD.OXYGEN_WARNING
+local GENERAL_AUDIO_CONFIG = GameConfig.AUDIO.GENERAL
 
 local localPlayer = Players.LocalPlayer
 
@@ -18,15 +24,20 @@ local VitalsHUDController = {
 	Priority = 72,
 }
 
-local STATUS_REFERENCE_VIEWPORT_HEIGHT = 540
-local STATUS_MIN_SCALE = 0.6
 local STATUS_NORMAL_POSITION = UDim2.fromScale(0.14, 0.823)
 local STATUS_VISOR_DOWN_POSITION = UDim2.fromScale(0.17, 0.75)
-local STATUS_TOUCH_NORMAL_POSITION = UDim2.fromScale(0.14, 0.52)
-local STATUS_TOUCH_VISOR_DOWN_POSITION = UDim2.fromScale(0.17, 0.447)
+local STATUS_TOUCH_NORMAL_POSITION = UDim2.fromScale(0.2, 0.5)
+local STATUS_TOUCH_VISOR_DOWN_POSITION = UDim2.fromScale(0.2, 0.5)
 local METER_RATIO_EPSILON = 0.0001
+local RADIAL_CLIP_WIDTH_SCALE = 0.51
+local RADIAL_RIGHT_CLIP_POSITION_SCALE = 0.49
+local RADIAL_FILL_WIDTH_SCALE = 1 / RADIAL_CLIP_WIDTH_SCALE
+local RADIAL_RIGHT_FILL_POSITION_SCALE = -RADIAL_RIGHT_CLIP_POSITION_SCALE / RADIAL_CLIP_WIDTH_SCALE
 
 type RadialMeter = {
+	radialFill: Frame,
+	leftFill: ImageLabel,
+	rightFill: ImageLabel,
 	leftMask: UIGradient,
 	rightMask: UIGradient,
 	displayedRatio: number,
@@ -37,20 +48,29 @@ type RadialMeter = {
 }
 
 local hungerWarning: TextLabel
+local oxygenWarningSound: Sound? = nil
+local oxygenWarningActive = false
+local oxygenPulseElapsed = 0
 local damageFlash: CanvasGroup
+local gameHUD: ScreenGui
 local status: Frame
-local statusScale: UIScale
 local oxygenMeter: RadialMeter
 local healthMeter: RadialMeter
 local hungerMeter: RadialMeter
 local oxygenValue: TextLabel
+local healthValue: TextLabel
+local hungerValue: TextLabel
+local oxygenCaption: TextLabel
+local oxygenIcon: ImageLabel
+local oxygenTrack: ImageLabel
+local generatorMarker: BasePart
 
 local healthChangedConnection: RBXScriptConnection? = nil
 local maxHealthChangedConnection: RBXScriptConnection? = nil
 local lastHealth: number? = nil
 local characterGeneration = 0
-local viewportChangedConnection: RBXScriptConnection? = nil
 local statusPositionTween: Tween? = nil
+local viewportSizeConnection: RBXScriptConnection? = nil
 
 local function expectFrame(parent: Instance, name: string): Frame
 	local child = parent:WaitForChild(name)
@@ -76,14 +96,6 @@ local function expectTextLabel(parent: Instance, name: string): TextLabel
 	return child
 end
 
-local function expectUIScale(parent: Instance, name: string): UIScale
-	local child = parent:WaitForChild(name)
-	if not child:IsA("UIScale") then
-		error(`[VitalsHUDController] Expected {child:GetFullName()} to be a UIScale`, 2)
-	end
-	return child
-end
-
 local function expectGradient(parent: Instance, name: string): UIGradient
 	local child = parent:WaitForChild(name)
 	if not child:IsA("UIGradient") then
@@ -100,7 +112,21 @@ local function bindMeter(frameName: string): RadialMeter
 	local leftFill = expectImageLabel(leftClip, "FillImage")
 	local rightFill = expectImageLabel(rightClip, "FillImage")
 
+	-- Slightly overlap the scale-only clip halves so fractional-pixel layouts
+	-- cannot reveal a seam. Keep both full-ring images exactly aligned.
+	leftClip.Position = UDim2.fromScale(0, 0)
+	leftClip.Size = UDim2.fromScale(RADIAL_CLIP_WIDTH_SCALE, 1)
+	rightClip.Position = UDim2.fromScale(RADIAL_RIGHT_CLIP_POSITION_SCALE, 0)
+	rightClip.Size = UDim2.fromScale(RADIAL_CLIP_WIDTH_SCALE, 1)
+	leftFill.Position = UDim2.fromScale(0, 0)
+	leftFill.Size = UDim2.fromScale(RADIAL_FILL_WIDTH_SCALE, 1)
+	rightFill.Position = UDim2.fromScale(RADIAL_RIGHT_FILL_POSITION_SCALE, 0)
+	rightFill.Size = UDim2.fromScale(RADIAL_FILL_WIDTH_SCALE, 1)
+
 	return {
+		radialFill = radialFill,
+		leftFill = leftFill,
+		rightFill = rightFill,
 		leftMask = expectGradient(leftFill, "Mask"),
 		rightMask = expectGradient(rightFill, "Mask"),
 		displayedRatio = 1,
@@ -115,6 +141,9 @@ local function applyMeterRatio(meter: RadialMeter, ratio: number)
 	local progress = math.clamp(ratio, 0, 1)
 	local firstHalf = math.clamp(progress * 2, 0, 1)
 	local secondHalf = math.clamp((progress - 0.5) * 2, 0, 1)
+	meter.radialFill.Visible = progress > METER_RATIO_EPSILON
+	meter.leftFill.Visible = firstHalf > METER_RATIO_EPSILON
+	meter.rightFill.Visible = secondHalf > METER_RATIO_EPSILON
 
 	-- Fill counterclockwise from 12 o'clock: the left half draws first, then
 	-- the right half completes the sweep. The hard alpha masks live in Studio.
@@ -170,17 +199,38 @@ local function stepMeterTween(meter: RadialMeter, deltaTime: number)
 	end
 end
 
-local function updateResponsiveScale()
-	local camera = workspace.CurrentCamera
-	local viewportHeight = if camera then camera.ViewportSize.Y else STATUS_REFERENCE_VIEWPORT_HEIGHT
-	statusScale.Scale = math.clamp(viewportHeight / STATUS_REFERENCE_VIEWPORT_HEIGHT, STATUS_MIN_SCALE, 1)
-end
-
 local function getStatusPosition(visorDown: boolean): UDim2
-	if UserInputService.TouchEnabled then
-		return if visorDown then STATUS_TOUCH_VISOR_DOWN_POSITION else STATUS_TOUCH_NORMAL_POSITION
+	local authoredPosition = if UserInputService.TouchEnabled
+		then if visorDown then STATUS_TOUCH_VISOR_DOWN_POSITION else STATUS_TOUCH_NORMAL_POSITION
+		else if visorDown then STATUS_VISOR_DOWN_POSITION else STATUS_NORMAL_POSITION
+	local canvasSize = gameHUD.AbsoluteSize
+	local camera = workspace.CurrentCamera
+	if canvasSize.X <= 0 or canvasSize.Y <= 0 or camera == nil then
+		return authoredPosition
 	end
-	return if visorDown then STATUS_VISOR_DOWN_POSITION else STATUS_NORMAL_POSITION
+
+	local canvasOrigin = gameHUD.AbsolutePosition
+	local viewportSize = camera.ViewportSize
+	local halfSize = status.AbsoluteSize * 0.5
+	local desiredAbsolute = canvasOrigin
+		+ Vector2.new(
+			authoredPosition.X.Scale * canvasSize.X + authoredPosition.X.Offset,
+			authoredPosition.Y.Scale * canvasSize.Y + authoredPosition.Y.Offset
+		)
+	local margin = VISOR_HUD.VITALS_SAFE_MARGIN_PIXELS
+	local function clampCenter(value: number, halfExtent: number, viewportExtent: number): number
+		local minimum = halfExtent + margin
+		local maximum = viewportExtent - halfExtent - margin
+		return if minimum <= maximum then math.clamp(value, minimum, maximum) else viewportExtent * 0.5
+	end
+	local safeAbsolute = Vector2.new(
+		if UserInputService.TouchEnabled
+			then desiredAbsolute.X
+			else clampCenter(desiredAbsolute.X, halfSize.X, viewportSize.X),
+		clampCenter(desiredAbsolute.Y, halfSize.Y, viewportSize.Y)
+	)
+	local safeCanvasPosition = safeAbsolute - canvasOrigin
+	return UDim2.fromScale(safeCanvasPosition.X / canvasSize.X, safeCanvasPosition.Y / canvasSize.Y)
 end
 
 local function cancelStatusPositionTween()
@@ -191,6 +241,7 @@ local function cancelStatusPositionTween()
 end
 
 local function updateStatusPosition(visorDown: boolean, animate: boolean)
+	visorDown = VISOR_HUD.PRESENTATION_ENABLED and visorDown
 	local targetPosition = getStatusPosition(visorDown)
 	cancelStatusPositionTween()
 
@@ -226,17 +277,18 @@ local function handleTouchCapabilityChanged()
 	updateStatusPosition(VisorController.IsLocalVisorClosed(), false)
 end
 
-local function bindViewportCamera()
-	if viewportChangedConnection then
-		viewportChangedConnection:Disconnect()
-		viewportChangedConnection = nil
+local function bindViewportSize()
+	if viewportSizeConnection then
+		viewportSizeConnection:Disconnect()
+		viewportSizeConnection = nil
 	end
-
 	local camera = workspace.CurrentCamera
 	if camera then
-		viewportChangedConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveScale)
+		viewportSizeConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			task.defer(updateStatusPosition, VisorController.IsLocalVisorClosed(), false)
+		end)
 	end
-	updateResponsiveScale()
+	task.defer(updateStatusPosition, VisorController.IsLocalVisorClosed(), false)
 end
 
 local function numberAttribute(name: string, fallback: number): number
@@ -245,6 +297,41 @@ local function numberAttribute(name: string, fallback: number): number
 		return value
 	end
 	return fallback
+end
+
+local function bindOxygenWarningSound()
+	local folder = SoundService:FindFirstChild(GENERAL_AUDIO_CONFIG.FOLDER_NAME)
+	local instance = if folder then folder:FindFirstChild(GENERAL_AUDIO_CONFIG.OXYGEN_WARNING_SOUND_NAME) else nil
+	if instance == nil then
+		warn(
+			`[VitalsHUDController] SoundService.{GENERAL_AUDIO_CONFIG.FOLDER_NAME}.{GENERAL_AUDIO_CONFIG.OXYGEN_WARNING_SOUND_NAME} is missing; low-oxygen audio is disabled`
+		)
+		return
+	end
+	if not instance:IsA("Sound") then
+		error(`[VitalsHUDController] Expected {instance:GetFullName()} to be a Sound, got {instance.ClassName}`, 2)
+	end
+
+	oxygenWarningSound = instance
+	instance.Looped = true
+	instance:Stop()
+	instance.TimePosition = 0
+end
+
+local function setOxygenWarningSoundPlaying(playing: boolean)
+	local sound = oxygenWarningSound
+	if sound == nil then
+		return
+	end
+	if playing then
+		if not sound.IsPlaying then
+			sound.TimePosition = 0
+			sound:Play()
+		end
+	elseif sound.IsPlaying or sound.TimePosition ~= 0 then
+		sound:Stop()
+		sound.TimePosition = 0
+	end
 end
 
 local function disconnectHumanoid()
@@ -263,11 +350,49 @@ local function shouldAnimateMeters(): boolean
 	return localPlayer:GetAttribute("ReducedHudMotion") ~= true
 end
 
+local function updateOxygenPulse(deltaTime: number)
+	if not oxygenWarningActive then
+		return
+	end
+	local alpha = 1
+	if shouldAnimateMeters() then
+		oxygenPulseElapsed = (oxygenPulseElapsed + deltaTime) % OXYGEN_WARNING_CONFIG.METER_PULSE_SECONDS
+		local phase = oxygenPulseElapsed / OXYGEN_WARNING_CONFIG.METER_PULSE_SECONDS * math.pi * 2
+		alpha = OXYGEN_WARNING_CONFIG.METER_PULSE_MIN_ALPHA
+			+ (1 - OXYGEN_WARNING_CONFIG.METER_PULSE_MIN_ALPHA) * (0.5 + 0.5 * math.cos(phase))
+	end
+	local tint = LUNAR_STYLE.CYAN:Lerp(LUNAR_STYLE.WARNING, alpha)
+	oxygenMeter.leftFill.ImageColor3 = tint
+	oxygenMeter.rightFill.ImageColor3 = tint
+	oxygenIcon.ImageColor3 = tint
+	-- The track remains visible at zero oxygen, when the radial fill is empty.
+	oxygenTrack.ImageColor3 = LUNAR_STYLE.TRACK:Lerp(LUNAR_STYLE.WARNING, alpha)
+end
+
 local function updateOxygen(animate: boolean?)
 	local maximum = math.max(numberAttribute("MaxOxygen", GameConfig.OXYGEN.MAX), 1)
 	local value = math.clamp(numberAttribute("Oxygen", maximum), 0, maximum)
 	setMeterRatio(oxygenMeter, value / maximum, animate ~= false and shouldAnimateMeters())
-	oxygenValue.Text = tostring(math.floor(value + 0.5))
+	oxygenValue.Text = `{math.floor(value + 0.5)}/{math.floor(maximum + 0.5)}`
+	local shouldWarn = workspace:GetAttribute("RunState") == "Active"
+		and localPlayer:GetAttribute("RunParticipant") == true
+		and localPlayer:GetAttribute("IsAlive") == true
+		and value / maximum <= GameConfig.OXYGEN.LOW_WARNING_RATIO
+	oxygenWarningActive = shouldWarn
+	if shouldWarn then
+		oxygenCaption.Text = if value <= 0 then OXYGEN_WARNING_CONFIG.DEPLETED_TEXT else OXYGEN_WARNING_CONFIG.LOW_TEXT
+		oxygenCaption.TextColor3 = LUNAR_STYLE.WARNING
+		updateOxygenPulse(0)
+	else
+		oxygenPulseElapsed = 0
+		oxygenCaption.Text = "OXYGEN"
+		oxygenCaption.TextColor3 = LUNAR_STYLE.ICE
+		oxygenMeter.leftFill.ImageColor3 = LUNAR_STYLE.CYAN
+		oxygenMeter.rightFill.ImageColor3 = LUNAR_STYLE.CYAN
+		oxygenIcon.ImageColor3 = Color3.new(1, 1, 1)
+		oxygenTrack.ImageColor3 = LUNAR_STYLE.TRACK
+	end
+	setOxygenWarningSoundPlaying(shouldWarn)
 end
 
 local function updateHunger(animate: boolean?)
@@ -276,11 +401,21 @@ local function updateHunger(animate: boolean?)
 	local hungerRatio = hunger / maxHunger
 	local critical = hungerRatio <= GameConfig.HUNGER.LOW_WARNING_RATIO
 	setMeterRatio(hungerMeter, hungerRatio, animate ~= false and shouldAnimateMeters())
+	hungerValue.Text = `{math.floor(hungerRatio * 100 + 0.5)}%`
 
 	local shouldWarn = workspace:GetAttribute("RunState") == "Active"
 		and localPlayer:GetAttribute("IsAlive") == true
 		and critical
 	VisualSystem.SetHungerWarning(hungerWarning, shouldWarn, hunger <= 0)
+end
+
+local function updateOpeningPresentation()
+	local phase = workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)
+	local startupAttribute = GameConfig.GENERATOR.VISUALS.STARTUP_POWER_RESTORED_ATTRIBUTE_NAME
+	status.Visible = RunOpeningPresentationRules.ShouldShowOperationalHud(
+		phase,
+		generatorMarker:GetAttribute(startupAttribute) == true
+	)
 end
 
 local function bindCharacter(character: Model)
@@ -298,10 +433,16 @@ local function bindCharacter(character: Model)
 	end
 
 	local humanoid = humanoidInstance
+	local function updateHealthValue()
+		local ratio = if humanoid.MaxHealth > 0 then humanoid.Health / humanoid.MaxHealth else 0
+		healthValue.Text = `{math.floor(math.clamp(ratio, 0, 1) * 100 + 0.5)}%`
+	end
+	updateHealthValue()
 	lastHealth = humanoid.Health
 	setMeterRatio(healthMeter, if humanoid.MaxHealth > 0 then humanoid.Health / humanoid.MaxHealth else 0, false)
 
 	healthChangedConnection = humanoid.HealthChanged:Connect(function(health)
+		updateHealthValue()
 		local previousHealth = lastHealth
 		lastHealth = health
 		setMeterRatio(
@@ -314,6 +455,7 @@ local function bindCharacter(character: Model)
 		end
 	end)
 	maxHealthChangedConnection = humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(function()
+		updateHealthValue()
 		setMeterRatio(
 			healthMeter,
 			if humanoid.MaxHealth > 0 then humanoid.Health / humanoid.MaxHealth else 0,
@@ -326,31 +468,71 @@ function VitalsHUDController.Init()
 	if VISOR_HUD.VITALS_METER_TWEEN_SECONDS <= 0 then
 		error("[VitalsHUDController] Radial meter configuration is invalid")
 	end
-
-	local playerGui = localPlayer:WaitForChild("PlayerGui")
-	local gameHUD = playerGui:WaitForChild("GameHUD")
-	if not gameHUD:IsA("ScreenGui") then
-		error("[VitalsHUDController] PlayerGui.GameHUD must be a ScreenGui")
+	if VISOR_HUD.VITALS_SAFE_MARGIN_PIXELS < 0 then
+		error("[VitalsHUDController] Vitals safe margin configuration is invalid")
+	end
+	if
+		OXYGEN_WARNING_CONFIG.NAME == ""
+		or OXYGEN_WARNING_CONFIG.METER_PULSE_SECONDS <= 0
+		or OXYGEN_WARNING_CONFIG.METER_PULSE_MIN_ALPHA <= 0
+		or OXYGEN_WARNING_CONFIG.METER_PULSE_MIN_ALPHA > 1
+		or GENERAL_AUDIO_CONFIG.FOLDER_NAME == ""
+		or GENERAL_AUDIO_CONFIG.OXYGEN_WARNING_SOUND_NAME == ""
+	then
+		error("[VitalsHUDController] Low-oxygen warning configuration is invalid")
 	end
 
+	local playerGui = localPlayer:WaitForChild("PlayerGui")
+	local gameHUDInstance = playerGui:WaitForChild("GameHUD")
+	if not gameHUDInstance:IsA("ScreenGui") then
+		error("[VitalsHUDController] PlayerGui.GameHUD must be a ScreenGui")
+	end
+	gameHUD = gameHUDInstance
+	local duplicateOxygenWarning = gameHUD:FindFirstChild(OXYGEN_WARNING_CONFIG.NAME)
+	if duplicateOxygenWarning ~= nil then
+		duplicateOxygenWarning:Destroy()
+	end
+	bindOxygenWarningSound()
+
 	status = expectFrame(gameHUD, "Status")
-	statusScale = expectUIScale(status, "ResponsiveScale")
+	LunarHUDPresentation.ApplyVitals(status)
+	local currentCamera = workspace.CurrentCamera
+	VisualSystem.UpdateLayout(
+		gameHUD,
+		if currentCamera then currentCamera.ViewportSize else Vector2.new(1280, 720),
+		UserInputService.TouchEnabled
+	)
+	status.AnchorPoint = Vector2.new(0.5, 0.5)
 	oxygenMeter = bindMeter("Oxygen Dial / Status Ring")
 	healthMeter = bindMeter("Health Dial / Status Ring")
 	hungerMeter = bindMeter("Food Dial / Status Ring")
 	oxygenValue = expectTextLabel(status, "Oxygen Dial / Value")
-	bindViewportCamera()
-	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindViewportCamera)
+	healthValue = expectTextLabel(status, "Health Dial / Value")
+	hungerValue = expectTextLabel(status, "Food Dial / Value")
+	local oxygenRing = expectFrame(status, "Oxygen Dial / Status Ring")
+	oxygenCaption = expectTextLabel(oxygenRing, "Caption")
+	oxygenIcon = expectImageLabel(oxygenRing, "LunarIcon")
+	oxygenTrack = expectImageLabel(oxygenRing, "LunarTrack")
 	VisorController.OnLocalPresentationChanged(updateStatusPosition)
 	updateStatusPosition(VisorController.IsLocalVisorClosed(), false)
-	status.Visible = true
+	status.Visible = false
 	status:SetAttribute("RadialVitalsBound", true)
+	local gameMap = workspace:WaitForChild("GameMap")
+	generatorMarker = gameMap:WaitForChild("GeneratorMarker") :: BasePart
 
 	hungerWarning = expectTextLabel(gameHUD, "HungerWarning")
 	hungerWarning.Visible = false
 	hungerWarning.BackgroundTransparency = 1
 	hungerWarning.TextTransparency = 1
 	hungerWarning.TextStrokeTransparency = 1
+	local function updateWarningLayout()
+		local camera = workspace.CurrentCamera
+		local viewport = if camera then camera.ViewportSize else gameHUD.AbsoluteSize
+		local runtime = require(script.Parent.Parent.UI.MoonRuntime)
+		runtime.WarningLayout(hungerWarning, viewport, false)
+	end
+	hungerWarning:GetPropertyChangedSignal("Visible"):Connect(updateWarningLayout)
+	updateWarningLayout()
 
 	local damageOverlay = playerGui:WaitForChild("DamageOverlayGui")
 	if not damageOverlay:IsA("ScreenGui") then
@@ -362,12 +544,33 @@ function VitalsHUDController.Init()
 
 	localPlayer:GetAttributeChangedSignal("Oxygen"):Connect(updateOxygen)
 	localPlayer:GetAttributeChangedSignal("MaxOxygen"):Connect(updateOxygen)
+	localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(updateOxygen)
 	localPlayer:GetAttributeChangedSignal("Hunger"):Connect(updateHunger)
 	localPlayer:GetAttributeChangedSignal("MaxHunger"):Connect(updateHunger)
-	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(updateHunger)
+	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(function()
+		updateOxygen()
+		updateHunger()
+	end)
 	localPlayer:GetAttributeChangedSignal("ReducedHudMotion"):Connect(handleReducedMotionChanged)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(handleTouchCapabilityChanged)
-	workspace:GetAttributeChangedSignal("RunState"):Connect(updateHunger)
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindViewportSize)
+	workspace:GetAttributeChangedSignal("RunState"):Connect(function()
+		updateOxygen()
+		updateHunger()
+	end)
+	local openingAttributes = GameConfig.RUN_OPENING.ATTRIBUTES
+	workspace:GetAttributeChangedSignal(openingAttributes.REVISION):Connect(updateOpeningPresentation)
+	workspace:GetAttributeChangedSignal(openingAttributes.PHASE):Connect(function()
+		task.defer(function()
+			if workspace:GetAttribute(openingAttributes.REVISION) == nil then
+				updateOpeningPresentation()
+			end
+		end)
+	end)
+	generatorMarker
+		:GetAttributeChangedSignal(GameConfig.GENERATOR.VISUALS.STARTUP_POWER_RESTORED_ATTRIBUTE_NAME)
+		:Connect(updateOpeningPresentation)
+	bindViewportSize()
 	localPlayer.CharacterAdded:Connect(function(character)
 		task.spawn(bindCharacter, character)
 	end)
@@ -377,15 +580,18 @@ function VitalsHUDController.Init()
 		task.spawn(bindCharacter, character)
 	else
 		setMeterRatio(healthMeter, 0, false)
+		healthValue.Text = "0%"
 	end
 	updateOxygen(false)
 	updateHunger(false)
+	updateOpeningPresentation()
 
-	-- Three meters, six gradient mutations, and no per-frame allocations.
+	-- Three meter tweens and one fixed-size warning pulse; no instance or table allocations.
 	RunService.RenderStepped:Connect(function(deltaTime)
 		stepMeterTween(oxygenMeter, deltaTime)
 		stepMeterTween(healthMeter, deltaTime)
 		stepMeterTween(hungerMeter, deltaTime)
+		updateOxygenPulse(deltaTime)
 	end)
 end
 

@@ -4,11 +4,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
+local RangedAimAssistRules = require(ReplicatedStorage.Shared.Modules.RangedAimAssistRules)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
+local WorldItemPlacementRules = require(script.Parent.Parent.Modules.WorldItemPlacementRules)
 
 export type TestReport = {
 	weaponsTested: number,
 	rechargeItemsTested: number,
+	dropPlacementCasesTested: number,
+	aimAssistCasesTested: number,
 }
 
 local RangedWeaponTests = {}
@@ -19,8 +23,14 @@ local function expect(condition: boolean, message: string)
 	end
 end
 
+local function expectVectorNear(actual: Vector3?, expected: Vector3, message: string)
+	expect(actual ~= nil and ((actual :: Vector3) - expected).Magnitude <= 1e-5, message)
+end
+
 function RangedWeaponTests.Run(): TestReport
 	local definitions = RangedWeaponCatalog.GetOrdered()
+	local aimAssistConfig = GameConfig.RANGED_WEAPONS.TOUCH_AIM_ASSIST
+	local presentationConfig = GameConfig.RANGED_WEAPONS.PRESENTATION
 	local rechargeItemsTested = 0
 	local seenAttributes: { [string]: boolean } = {}
 	expect(#definitions > 0, "catalog contains no weapons")
@@ -74,6 +84,29 @@ function RangedWeaponTests.Run(): TestReport
 	expect(RangedWeaponCatalog.Get("EnergyRifle") ~= nil, "EnergyRifle is missing")
 	expect(GameConfig.CRAFTING.ENTRY_KEY_CODE == Enum.KeyCode.T, "crafting entry must use T")
 	expect(GameConfig.WORLD_ITEMS.CONTEXT_KEY_CODE == Enum.KeyCode.E, "world interaction must use E")
+	expect(GameConfig.WORLD_ITEMS.COLLISION_GROUP_NAME == "Default", "world items must collide with terrain")
+	expect(
+		GameConfig.WORLD_ITEMS.DROP_FALLBACK_DISTANCE <= GameConfig.WORLD_ITEMS.DROP_DISTANCE,
+		"loadout drop fallback cannot be farther than the preferred drop"
+	)
+	expect(GameConfig.GROUND_TOOLS.SpaceKnife.droppable == true, "SpaceKnife must remain droppable")
+	expect(GameConfig.GROUND_TOOLS.EnergyRifle.droppable == true, "EnergyRifle must remain droppable")
+	expect(aimAssistConfig.ENABLED == true, "touch aim assist must be enabled")
+	expect(aimAssistConfig.SCREEN_RADIUS_PIXELS > 0, "touch aim-assist radius must be positive")
+	expect(
+		aimAssistConfig.MAX_DISTANCE_STUDS <= GameConfig.RANGED_WEAPONS.DEFINITIONS.EnergyRifle.detonationDistanceStuds,
+		"touch aim assist cannot target beyond the rifle detonation distance"
+	)
+	expect(presentationConfig.POOL_SIZE >= 2, "local rifle presentation pool is too small")
+	expect(
+		presentationConfig.TRACER_LENGTH_STUDS
+			< GameConfig.RANGED_WEAPONS.DEFINITIONS.EnergyRifle.detonationDistanceStuds,
+		"local muzzle streak must not resemble a complete predicted projectile"
+	)
+	expect(
+		presentationConfig.CAMERA_TOUCH_MULTIPLIER > 0 and presentationConfig.CAMERA_TOUCH_MULTIPLIER < 1,
+		"touch recoil must remain reduced"
+	)
 	local recipe = CraftingCatalog.GetRecipe("EnergyRifle")
 	expect(recipe ~= nil, "EnergyRifle recipe is missing")
 	if recipe then
@@ -82,11 +115,128 @@ function RangedWeaponTests.Run(): TestReport
 		expect(recipe.costs.Iron == 1, "EnergyRifle recipe must cost 1 Iron")
 	end
 
+	local dropPlacementCasesTested = 0
+	local clearance = GameConfig.WORLD_ITEMS.DROP_SURFACE_CLEARANCE_STUDS
+	local flatPlacement = WorldItemPlacementRules.ResolveSurfacePosition(
+		Vector3.zero,
+		Vector3.yAxis,
+		CFrame.new(),
+		Vector3.new(2, 4, 6),
+		clearance
+	)
+	expectVectorNear(flatPlacement, Vector3.new(0, 2 + clearance, 0), "flat-surface clearance is incorrect")
+	dropPlacementCasesTested += 1
+
+	local slopeNormal = Vector3.new(0, 1, 1).Unit
+	local slopePlacement = WorldItemPlacementRules.ResolveSurfacePosition(
+		Vector3.new(5, 7, 9),
+		slopeNormal,
+		CFrame.new(),
+		Vector3.new(2, 2, 2),
+		clearance
+	)
+	expectVectorNear(
+		slopePlacement,
+		Vector3.new(5, 7, 9) + slopeNormal * (math.sqrt(2) + clearance),
+		"sloped-surface clearance is incorrect"
+	)
+	dropPlacementCasesTested += 1
+
+	local rotatedPlacement = WorldItemPlacementRules.ResolveSurfacePosition(
+		Vector3.zero,
+		Vector3.yAxis,
+		CFrame.Angles(0, 0, math.rad(90)),
+		Vector3.new(2, 4, 2),
+		clearance
+	)
+	expectVectorNear(rotatedPlacement, Vector3.new(0, 1 + clearance, 0), "rotated collider clearance is incorrect")
+	dropPlacementCasesTested += 1
+
+	expect(
+		WorldItemPlacementRules.ResolveSurfacePosition(Vector3.zero, Vector3.zero, CFrame.new(), Vector3.one, clearance)
+			== nil,
+		"zero surface normal must be rejected"
+	)
+	dropPlacementCasesTested += 1
+
+	local aimAssistCasesTested = 0
+	local nearTarget = Instance.new("Model")
+	nearTarget.Name = "NearTarget"
+	local farTarget = Instance.new("Model")
+	farTarget.Name = "FarTarget"
+	local stableTarget = Instance.new("Model")
+	stableTarget.Name = "StableTarget"
+	local candidates: { RangedAimAssistRules.Candidate } = {
+		{
+			target = farTarget,
+			aimPosition = Vector3.new(0, 0, 100),
+			screenDistancePixels = 24,
+			worldDistanceStuds = 100,
+			stableId = "B",
+		},
+		{
+			target = nearTarget,
+			aimPosition = Vector3.new(0, 0, 40),
+			screenDistancePixels = 12,
+			worldDistanceStuds = 40,
+			stableId = "C",
+		},
+		{
+			target = stableTarget,
+			aimPosition = Vector3.new(0, 0, 20),
+			screenDistancePixels = 12,
+			worldDistanceStuds = 40,
+			stableId = "A",
+		},
+	}
+	local selected = RangedAimAssistRules.SelectBest(
+		candidates,
+		aimAssistConfig.SCREEN_RADIUS_PIXELS,
+		aimAssistConfig.MAX_DISTANCE_STUDS
+	)
+	expect(
+		selected ~= nil and selected.target == stableTarget,
+		"aim assist did not use deterministic nearest-screen selection"
+	)
+	aimAssistCasesTested += 1
+
+	candidates[1].screenDistancePixels = aimAssistConfig.SCREEN_RADIUS_PIXELS + 1
+	candidates[2].screenDistancePixels = aimAssistConfig.SCREEN_RADIUS_PIXELS + 1
+	candidates[3].screenDistancePixels = aimAssistConfig.SCREEN_RADIUS_PIXELS + 1
+	expect(
+		RangedAimAssistRules.SelectBest(
+			candidates,
+			aimAssistConfig.SCREEN_RADIUS_PIXELS,
+			aimAssistConfig.MAX_DISTANCE_STUDS
+		) == nil,
+		"aim assist selected a target outside the screen radius"
+	)
+	aimAssistCasesTested += 1
+
+	candidates[1].screenDistancePixels = 0
+	candidates[1].worldDistanceStuds = aimAssistConfig.MAX_DISTANCE_STUDS + 1
+	expect(
+		RangedAimAssistRules.SelectBest(
+			{ candidates[1] },
+			aimAssistConfig.SCREEN_RADIUS_PIXELS,
+			aimAssistConfig.MAX_DISTANCE_STUDS
+		) == nil,
+		"aim assist selected a target outside the world-distance limit"
+	)
+	aimAssistCasesTested += 1
+	nearTarget:Destroy()
+	farTarget:Destroy()
+	stableTarget:Destroy()
+
 	local report: TestReport = table.freeze({
 		weaponsTested = #definitions,
 		rechargeItemsTested = rechargeItemsTested,
+		dropPlacementCasesTested = dropPlacementCasesTested,
+		aimAssistCasesTested = aimAssistCasesTested,
 	})
-	print(`[RangedWeaponTests] Passed {report.weaponsTested} weapons and {report.rechargeItemsTested} recharge links`)
+	print(
+		`[RangedWeaponTests] Passed {report.weaponsTested} weapons, {report.rechargeItemsTested} recharge links, {report.dropPlacementCasesTested} drop-placement cases, and {report.aimAssistCasesTested} aim-assist cases`
+	)
 	return report
 end
 

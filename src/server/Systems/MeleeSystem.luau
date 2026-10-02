@@ -6,10 +6,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
+local ToolSwingCooldown = require(script.Parent.Parent.Modules.ToolSwingCooldown)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local MeleeWeaponRules = require(ReplicatedStorage.Shared.Modules.MeleeWeaponRules)
+local MeleeHitRules = require(ReplicatedStorage.Shared.Modules.MeleeHitRules)
 local EnemySystem = require(script.Parent.EnemySystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
+local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RunState = require(script.Parent.RunState)
+local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type MeleeRequest = {
@@ -32,7 +38,6 @@ local CONFIG = GameConfig.MELEE
 local ENEMY_TAG = GameConfig.ENEMIES.TAG_NAME
 local Packets = Network.Packets
 local RejectReason = Network.MeleeRejectReason
-local scheduledSwingAt: { [Player]: number } = {}
 local requestWindows: { [Player]: RequestWindow } = {}
 
 local lineOfSightParams = RaycastParams.new()
@@ -60,6 +65,10 @@ end
 local function validateConfig()
 	local positiveValues: { [string]: number } = {
 		DAMAGE = CONFIG.DAMAGE,
+		PICKAXE_DAMAGE = CONFIG.PICKAXE.DAMAGE,
+		PICKAXE_COOLDOWN = CONFIG.PICKAXE.SWING_COOLDOWN_SECONDS,
+		PICKAXE_REACH = CONFIG.PICKAXE.REACH,
+		PICKAXE_HIT_CONE_DEGREES = CONFIG.PICKAXE.HIT_CONE_DEGREES,
 		REACH = CONFIG.REACH,
 		HIT_CONE_DEGREES = CONFIG.HIT_CONE_DEGREES,
 		SWING_COOLDOWN_SECONDS = CONFIG.SWING_COOLDOWN_SECONDS,
@@ -70,14 +79,26 @@ local function validateConfig()
 	for label, value in positiveValues do
 		requirePositive(value, `GameConfig.MELEE.{label}`)
 	end
+	if CONFIG.HIT_CONE_DEGREES > 360 or CONFIG.PICKAXE.HIT_CONE_DEGREES > 360 then
+		error("[MeleeSystem] Hit cone cannot exceed 360 degrees", 2)
+	end
+	if
+		not isFiniteNumber(CONFIG.SERVER_REACH_TOLERANCE_STUDS)
+		or CONFIG.SERVER_REACH_TOLERANCE_STUDS < 0
+		or CONFIG.SERVER_REACH_TOLERANCE_STUDS >= math.min(CONFIG.REACH, CONFIG.PICKAXE.REACH)
+		or not isFiniteNumber(CONFIG.SERVER_CONE_TOLERANCE_DEGREES)
+		or CONFIG.SERVER_CONE_TOLERANCE_DEGREES < 0
+		or CONFIG.SERVER_CONE_TOLERANCE_DEGREES
+			>= math.min(CONFIG.HIT_CONE_DEGREES, CONFIG.PICKAXE.HIT_CONE_DEGREES)
+	then
+		error("[MeleeSystem] Server geometry tolerance is invalid", 2)
+	end
 	if
 		CONFIG.SERVER_COOLDOWN_GRACE_SECONDS < 0
 		or CONFIG.SERVER_COOLDOWN_GRACE_SECONDS >= CONFIG.SWING_COOLDOWN_SECONDS
+		or CONFIG.SERVER_COOLDOWN_GRACE_SECONDS >= CONFIG.PICKAXE.SWING_COOLDOWN_SECONDS
 	then
 		error("[MeleeSystem] Server cooldown grace is invalid", 2)
-	end
-	if CONFIG.HIT_CONE_DEGREES > 360 then
-		error("[MeleeSystem] Hit cone cannot exceed 360 degrees", 2)
 	end
 end
 
@@ -85,21 +106,6 @@ local function getRootPart(player: Player): BasePart?
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	return if root and root:IsA("BasePart") then root else nil
-end
-
-local function isInSwingCone(root: BasePart, targetPosition: Vector3): boolean
-	local offset = targetPosition - root.Position
-	local horizontalOffset = Vector3.new(offset.X, 0, offset.Z)
-	if horizontalOffset.Magnitude == 0 then
-		return true
-	end
-	local look = root.CFrame.LookVector
-	local horizontalLook = Vector3.new(look.X, 0, look.Z)
-	if horizontalLook.Magnitude == 0 then
-		return true
-	end
-	local halfAngle = math.rad(CONFIG.HIT_CONE_DEGREES / 2)
-	return horizontalLook.Unit:Dot(horizontalOffset.Unit) >= math.cos(halfAngle)
 end
 
 local function validateTarget(player: Player, target: Instance, claimedHitPosition: Vector3): (ValidatedTarget?, number)
@@ -118,42 +124,38 @@ local function validateTarget(player: Player, target: Instance, claimedHitPositi
 
 	local head = character:FindFirstChild("Head")
 	local origin = if head and head:IsA("BasePart") then head.Position else root.Position
-	local direction = claimedHitPosition - origin
-	if direction.Magnitude <= 0 then
-		return nil, RejectReason.InvalidTarget
-	end
-	local maximumRayDistance = CONFIG.REACH + CONFIG.SERVER_RAYCAST_PADDING_STUDS + (origin - root.Position).Magnitude
+	local itemType = LoadoutSystem.GetEquippedItemType(player)
+	local aimConfig = if itemType ~= nil and CONFIG.PICKAXE.ITEM_TYPES[itemType] then CONFIG.PICKAXE else CONFIG
+	-- Only the server gets this fixed allowance for movement between impact and arrival.
+	-- It still resolves a real, unobstructed enemy surface; the claimed point grants no reach.
+	local reach = aimConfig.REACH + CONFIG.SERVER_REACH_TOLERANCE_STUDS
+	local coneDegrees = math.min(360, aimConfig.HIT_CONE_DEGREES + CONFIG.SERVER_CONE_TOLERANCE_DEGREES)
 	lineOfSightParams.FilterDescendantsInstances = { character }
-	local result = Workspace:Raycast(
+	local surface = MeleeHitRules.ResolveTargetSurface(
+		Workspace,
+		model,
+		root.Position,
 		origin,
-		direction.Unit * math.min(direction.Magnitude + CONFIG.SERVER_RAYCAST_PADDING_STUDS, maximumRayDistance),
+		claimedHitPosition,
+		reach,
+		CONFIG.SERVER_RAYCAST_PADDING_STUDS,
 		lineOfSightParams
 	)
-	if result == nil or not result.Instance:IsDescendantOf(model) then
-		local centerDirection = model:GetPivot().Position - origin
-		if centerDirection.Magnitude <= 0 then
-			return nil, RejectReason.InvalidTarget
-		end
-		result = Workspace:Raycast(
-			origin,
-			centerDirection.Unit
-				* math.min(centerDirection.Magnitude + CONFIG.SERVER_RAYCAST_PADDING_STUDS, maximumRayDistance),
-			lineOfSightParams
-		)
-		if result == nil or not result.Instance:IsDescendantOf(model) then
-			return nil, RejectReason.Obstructed
-		end
+	if surface == nil then
+		return nil, RejectReason.Obstructed
 	end
-
-	if (result.Position - root.Position).Magnitude > CONFIG.REACH then
+	local geometryRejection =
+		MeleeHitRules.GetGeometryRejection(root.Position, root.CFrame.LookVector, surface, reach, coneDegrees)
+	if geometryRejection == "TooFar" then
 		return nil, RejectReason.TooFar
-	end
-	if not isInSwingCone(root, result.Position) then
+	elseif geometryRejection == "OutsideCone" then
 		return nil, RejectReason.OutsideCone
+	elseif geometryRejection ~= "None" then
+		return nil, RejectReason.InvalidTarget
 	end
 	return {
 		model = model,
-		position = result.Position,
+		position = surface,
 	}, RejectReason.None
 end
 
@@ -197,17 +199,6 @@ local function allowRequest(player: Player): boolean
 	return true
 end
 
-local function reserveSwing(player: Player): boolean
-	local now = os.clock()
-	local previousScheduledAt = scheduledSwingAt[player] or -math.huge
-	local nextScheduledAt = previousScheduledAt + CONFIG.SWING_COOLDOWN_SECONDS
-	if now < nextScheduledAt - CONFIG.SERVER_COOLDOWN_GRACE_SECONDS then
-		return false
-	end
-	scheduledSwingAt[player] = math.max(now, nextScheduledAt)
-	return true
-end
-
 local function sendFeedback(
 	player: Player,
 	sequence: number,
@@ -234,23 +225,35 @@ local function reject(player: Player, request: MeleeRequest, reason: number)
 	sendFeedback(player, request.sequence, false, reason, nil, 0, false)
 end
 
+local function validateActionState(player: Player): number
+	if not RunState.CanPlayerAct(player) then
+		return RejectReason.InvalidState
+	end
+	if MeleeWeaponRules.GetProfile(LoadoutSystem.GetEquippedItemType(player), CONFIG) == nil then
+		return RejectReason.NotEquipped
+	end
+	if WorldItemSystem.GetDraggedItem(player) ~= nil then
+		return RejectReason.Busy
+	end
+	return RejectReason.None
+end
+
 local function handleRequest(player: Player, request: MeleeRequest)
 	if player.Parent ~= Players or not allowRequest(player) then
 		return
 	end
-	if not RunState.CanPlayerAct(player) then
-		reject(player, request, RejectReason.InvalidState)
+	local actionReason = validateActionState(player)
+	if actionReason ~= RejectReason.None then
+		reject(player, request, actionReason)
 		return
 	end
-	if LoadoutSystem.GetEquippedItemType(player) ~= "SpaceKnife" then
+	local itemType = LoadoutSystem.GetEquippedItemType(player)
+	local profile = MeleeWeaponRules.GetProfile(itemType, CONFIG)
+	if profile == nil then
 		reject(player, request, RejectReason.NotEquipped)
 		return
 	end
-	if WorldItemSystem.GetDraggedItem(player) ~= nil then
-		reject(player, request, RejectReason.Busy)
-		return
-	end
-	if not reserveSwing(player) then
+	if not ToolSwingCooldown.Reserve(player, profile.SWING_COOLDOWN_SECONDS, CONFIG.SERVER_COOLDOWN_GRACE_SECONDS) then
 		reject(player, request, RejectReason.Cooldown)
 		return
 	end
@@ -261,10 +264,26 @@ local function handleRequest(player: Player, request: MeleeRequest)
 		return
 	end
 	validated = chooseClosestTarget(player, validated)
-	local result = EnemySystem.Damage(validated.model, CONFIG.DAMAGE, player)
+	local humanoid = validated.model:FindFirstChildOfClass("Humanoid")
+	local previousHealth = if humanoid then humanoid.Health else 0
+	local result = EnemySystem.Damage(
+		validated.model,
+		profile.DAMAGE * ClassState.GetModifier(player, "meleeDamageMultiplier"),
+		player
+	)
 	if not result.applied then
 		reject(player, request, RejectReason.InvalidTarget)
 		return
+	end
+	TutorialProgressSystem.RecordAcceptedAction(player, "HitEnemy", {
+		weaponId = itemType,
+	})
+	local damageApplied = if humanoid then math.max(0, previousHealth - humanoid.Health) else 0
+	local sourceAttribute = validated.model:GetAttribute(GameConfig.RAIDS.PRESENTATION.ENEMY_SOURCE_ATTRIBUTE_NAME)
+	local sourceId = if typeof(sourceAttribute) == "string" then sourceAttribute else nil
+	OnboardingAnalyticsSystem.RecordCombatAction(player, "Hit", damageApplied, sourceId)
+	if result.killed then
+		OnboardingAnalyticsSystem.RecordCombatAction(player, "Kill", nil, sourceId)
 	end
 	sendFeedback(player, request.sequence, true, RejectReason.None, validated.model, result.healthRatio, result.killed)
 end
@@ -277,7 +296,6 @@ function MeleeSystem.Init()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		scheduledSwingAt[player] = nil
 		requestWindows[player] = nil
 	end)
 end

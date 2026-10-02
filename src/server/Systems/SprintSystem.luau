@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local HungerSystem = require(script.Parent.HungerSystem)
 local RunState = require(script.Parent.RunState)
@@ -22,6 +23,7 @@ type PlayerSprintState = {
 	hungerChangedConnection: RBXScriptConnection?,
 	aliveChangedConnection: RBXScriptConnection?,
 	craftingChangedConnection: RBXScriptConnection?,
+	classChangedConnection: RBXScriptConnection?,
 	humanoidDiedConnection: RBXScriptConnection?,
 	walkSpeedConnection: RBXScriptConnection?,
 }
@@ -70,8 +72,9 @@ local function validateConfig()
 	end
 end
 
-local function getExpectedWalkSpeed(state: PlayerSprintState): number
-	return if state.active then GameConfig.SPRINT.SPRINT_SPEED else GameConfig.SPRINT.WALK_SPEED
+local function getExpectedWalkSpeed(player: Player, state: PlayerSprintState): number
+	local baseSpeed = if state.active then GameConfig.SPRINT.SPRINT_SPEED else GameConfig.SPRINT.WALK_SPEED
+	return baseSpeed * ClassState.GetModifier(player, "movementSpeedMultiplier")
 end
 
 local function applySprintState(player: Player, state: PlayerSprintState)
@@ -87,7 +90,7 @@ local function applySprintState(player: Player, state: PlayerSprintState)
 	player:SetAttribute(SPRINTING_ATTRIBUTE, active)
 
 	if humanoid ~= nil and humanoid.Parent ~= nil then
-		local expectedWalkSpeed = getExpectedWalkSpeed(state)
+		local expectedWalkSpeed = getExpectedWalkSpeed(player, state)
 		if humanoid.WalkSpeed ~= expectedWalkSpeed then
 			humanoid.WalkSpeed = expectedWalkSpeed
 		end
@@ -120,7 +123,7 @@ local function bindHumanoid(player: Player, state: PlayerSprintState, humanoid: 
 		if statesByPlayer[player] ~= state or state.humanoid ~= humanoid then
 			return
 		end
-		local expectedWalkSpeed = getExpectedWalkSpeed(state)
+		local expectedWalkSpeed = getExpectedWalkSpeed(player, state)
 		if humanoid.WalkSpeed ~= expectedWalkSpeed then
 			humanoid.WalkSpeed = expectedWalkSpeed
 		end
@@ -171,6 +174,7 @@ local function setupPlayer(player: Player)
 		hungerChangedConnection = nil,
 		aliveChangedConnection = nil,
 		craftingChangedConnection = nil,
+		classChangedConnection = nil,
 		humanoidDiedConnection = nil,
 		walkSpeedConnection = nil,
 	}
@@ -201,6 +205,13 @@ local function setupPlayer(player: Player)
 		end
 		applySprintState(player, state)
 	end)
+	state.classChangedConnection = player
+		:GetAttributeChangedSignal(GameConfig.CLASSES.ATTRIBUTES.EXPEDITION_CLASS_ID)
+		:Connect(function()
+			if statesByPlayer[player] == state then
+				applySprintState(player, state)
+			end
+		end)
 	state.craftingChangedConnection = player
 		:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME)
 		:Connect(function()
@@ -236,6 +247,9 @@ local function cleanupPlayer(player: Player)
 	end
 	if state.aliveChangedConnection ~= nil then
 		state.aliveChangedConnection:Disconnect()
+	end
+	if state.classChangedConnection ~= nil then
+		state.classChangedConnection:Disconnect()
 	end
 	if state.craftingChangedConnection ~= nil then
 		state.craftingChangedConnection:Disconnect()

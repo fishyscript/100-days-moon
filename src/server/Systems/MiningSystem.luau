@@ -6,10 +6,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
+local ToolSwingCooldown = require(script.Parent.Parent.Modules.ToolSwingCooldown)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local CarbonMeteoriteSystem = require(script.Parent.CarbonMeteoriteSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local OreSpawner = require(script.Parent.OreSpawner)
+local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RunState = require(script.Parent.RunState)
+local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type MiningRequest = {
@@ -29,6 +35,8 @@ type ValidatedTarget = {
 	normal: Vector3,
 }
 
+type DamageResult = OreSpawner.DamageResult
+
 local ORE_NODE_TAG = "OreNode"
 
 local MiningSystem = {
@@ -38,7 +46,6 @@ local MiningSystem = {
 local Packets = Network.Packets
 local MiningImpactKind = Network.MiningImpactKind
 local MiningRejectReason = Network.MiningRejectReason
-local scheduledSwingAt: { [Player]: number } = {}
 local requestWindows: { [Player]: RequestWindow } = {}
 local lineOfSightParams = RaycastParams.new()
 lineOfSightParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -114,6 +121,38 @@ local function resolveNode(target: Instance?): Model?
 	return nil
 end
 
+local function isNodeTarget(node: Model): boolean
+	return CarbonMeteoriteSystem.IsNodeTarget(node) or OreSpawner.IsNodeTarget(node)
+end
+
+local function getTargetRadius(node: Model): number?
+	if CarbonMeteoriteSystem.IsNodeTarget(node) then
+		return CarbonMeteoriteSystem.GetTargetRadius(node)
+	end
+	return OreSpawner.GetTargetRadius(node)
+end
+
+local function getTargetPosition(node: Model): Vector3?
+	if CarbonMeteoriteSystem.IsNodeTarget(node) then
+		return CarbonMeteoriteSystem.GetTargetPosition(node)
+	end
+	return OreSpawner.GetTargetPosition(node)
+end
+
+local function getRequiredRewardCapacity(node: Model, damage: number): number?
+	if CarbonMeteoriteSystem.IsNodeTarget(node) then
+		return CarbonMeteoriteSystem.GetRequiredRewardCapacity(node, damage)
+	end
+	return OreSpawner.GetRequiredRewardCapacity(node, damage)
+end
+
+local function tryDamage(node: Model, damage: number, impactPosition: Vector3): DamageResult
+	if CarbonMeteoriteSystem.IsNodeTarget(node) then
+		return CarbonMeteoriteSystem.TryDamage(node, damage, impactPosition) :: DamageResult
+	end
+	return OreSpawner.TryDamage(node, damage, impactPosition)
+end
+
 local function isInSwingCone(root: BasePart, targetPosition: Vector3): boolean
 	local offset = targetPosition - root.Position
 	local horizontalOffset = Vector3.new(offset.X, 0, offset.Z)
@@ -143,10 +182,10 @@ local function validateRequestedTarget(
 	end
 
 	local node = resolveNode(target)
-	if node == nil or not node:IsDescendantOf(Workspace) or not OreSpawner.IsNodeTarget(node) then
+	if node == nil or not node:IsDescendantOf(Workspace) or not isNodeTarget(node) then
 		return nil, MiningRejectReason.InvalidTarget
 	end
-	local targetRadius = OreSpawner.GetTargetRadius(node)
+	local targetRadius = getTargetRadius(node)
 	if targetRadius == nil or not isFiniteNumber(targetRadius) or targetRadius <= 0 then
 		return nil, MiningRejectReason.InvalidTarget
 	end
@@ -169,7 +208,7 @@ local function validateRequestedTarget(
 	if result == nil or not result.Instance:IsDescendantOf(node) then
 		-- The client camera is offset from the head. A center retry keeps that parallax
 		-- from rejecting a visible edge hit while preserving authoritative LOS and reach.
-		local targetPosition = OreSpawner.GetTargetPosition(node)
+		local targetPosition = getTargetPosition(node)
 		if targetPosition == nil then
 			return nil, MiningRejectReason.InvalidTarget
 		end
@@ -217,19 +256,6 @@ local function allowRequest(player: Player): boolean
 	return true
 end
 
-local function reserveSwing(player: Player): boolean
-	local now = os.clock()
-	local previousScheduledAt = scheduledSwingAt[player] or -math.huge
-	local nextScheduledAt = previousScheduledAt + GameConfig.MINING.SWING_COOLDOWN_SECONDS
-	if now < nextScheduledAt - GameConfig.MINING.SERVER_COOLDOWN_GRACE_SECONDS then
-		return false
-	end
-
-	-- Early packets borrow from the next interval instead of increasing sustained mining speed.
-	scheduledSwingAt[player] = math.max(now, nextScheduledAt)
-	return true
-end
-
 local function sendRejectedFeedback(player: Player, sequence: number, reason: number)
 	if player.Parent ~= Players then
 		return
@@ -239,6 +265,7 @@ local function sendRejectedFeedback(player: Player, sequence: number, reason: nu
 		accepted = false,
 		reason = reason,
 		kind = MiningImpactKind.None,
+		nodeId = "",
 		target = nil,
 		position = Vector3.zero,
 		normal = Vector3.yAxis,
@@ -247,7 +274,7 @@ local function sendRejectedFeedback(player: Player, sequence: number, reason: nu
 	}, player)
 end
 
-local function getImpactKind(result: OreSpawner.DamageResult): number?
+local function getImpactKind(result: DamageResult): number?
 	if result.hitSize == nil then
 		return nil
 	elseif result.stageBroken then
@@ -260,12 +287,13 @@ local function sendAcceptedFeedback(
 	player: Player,
 	sequence: number,
 	validatedTarget: ValidatedTarget,
-	result: OreSpawner.DamageResult
+	result: DamageResult
 )
 	local kind = getImpactKind(result)
 	local material = result.material
 	local healthRatio = result.healthRatio
-	if kind == nil or material == nil or healthRatio == nil then
+	local nodeId = result.nodeId
+	if kind == nil or material == nil or healthRatio == nil or nodeId == nil or nodeId == "" then
 		warn("[MiningSystem] OreSpawner returned incomplete impact data")
 		return
 	end
@@ -274,6 +302,7 @@ local function sendAcceptedFeedback(
 	local clampedHealthRatio = math.clamp(healthRatio, 0, 1)
 	local payload = {
 		kind = kind,
+		nodeId = nodeId,
 		target = networkTarget,
 		position = validatedTarget.position,
 		normal = validatedTarget.normal,
@@ -285,6 +314,7 @@ local function sendAcceptedFeedback(
 		accepted = true,
 		reason = MiningRejectReason.None,
 		kind = payload.kind,
+		nodeId = payload.nodeId,
 		target = payload.target,
 		position = payload.position,
 		normal = payload.normal,
@@ -293,6 +323,7 @@ local function sendAcceptedFeedback(
 	}, player)
 	Packets.MiningImpact.sendToAllExcept({
 		kind = payload.kind,
+		nodeId = payload.nodeId,
 		target = payload.target,
 		position = payload.position,
 		normal = payload.normal,
@@ -301,15 +332,15 @@ local function sendAcceptedFeedback(
 	}, player)
 end
 
-local function spawnDrops(result: OreSpawner.DamageResult, player: Player)
+local function spawnDrops(result: DamageResult, player: Player): number
 	local rewards = result.rewards
 	local dropPosition = result.dropPosition
 	if rewards == nil or #rewards == 0 then
-		return
+		return 0
 	end
 	if dropPosition == nil then
 		warn("[MiningSystem] OreSpawner returned incomplete drop data")
-		return
+		return 0
 	end
 
 	local totalCount = 0
@@ -317,6 +348,7 @@ local function spawnDrops(result: OreSpawner.DamageResult, player: Player)
 		totalCount += reward.count
 	end
 	local emittedCount = 0
+	local createdCount = 0
 	for _, reward in rewards do
 		for rewardIndex = 1, reward.count do
 			emittedCount += 1
@@ -325,9 +357,12 @@ local function spawnDrops(result: OreSpawner.DamageResult, player: Player)
 			local itemPosition = dropPosition + offset + Vector3.yAxis * GameConfig.MINING.DROP_HEIGHT
 			if WorldItemSystem.SpawnItem(reward.itemType, itemPosition, player) == nil then
 				warn(`[MiningSystem] Could not spawn {reward.itemType} reward {rewardIndex} of {reward.count}`)
+			else
+				createdCount += 1
 			end
 		end
 	end
+	return createdCount
 end
 
 local function handleMiningRequest(player: Player, request: MiningRequest)
@@ -338,7 +373,9 @@ local function handleMiningRequest(player: Player, request: MiningRequest)
 		sendRejectedFeedback(player, request.sequence, MiningRejectReason.InvalidState)
 		return
 	end
-	if LoadoutSystem.GetEquippedItemType(player) ~= "Pickaxe" then
+	local equippedItemType = LoadoutSystem.GetEquippedItemType(player)
+	local pickaxeStats = if equippedItemType ~= nil then UpgradeCatalog.GetPickaxeStats(equippedItemType) else nil
+	if pickaxeStats == nil then
 		sendRejectedFeedback(player, request.sequence, MiningRejectReason.NotEquipped)
 		return
 	end
@@ -346,7 +383,13 @@ local function handleMiningRequest(player: Player, request: MiningRequest)
 		sendRejectedFeedback(player, request.sequence, MiningRejectReason.Busy)
 		return
 	end
-	if not reserveSwing(player) then
+	if
+		not ToolSwingCooldown.Reserve(
+			player,
+			pickaxeStats.swingCooldownSeconds,
+			GameConfig.MINING.SERVER_COOLDOWN_GRACE_SECONDS
+		)
+	then
 		sendRejectedFeedback(player, request.sequence, MiningRejectReason.Cooldown)
 		return
 	end
@@ -356,8 +399,8 @@ local function handleMiningRequest(player: Player, request: MiningRequest)
 		sendRejectedFeedback(player, request.sequence, rejectReason)
 		return
 	end
-	local requiredRewardCapacity =
-		OreSpawner.GetRequiredRewardCapacity(validatedTarget.node, GameConfig.MINING.PICKAXE_DAMAGE)
+	local miningDamage = pickaxeStats.damage * ClassState.GetModifier(player, "miningDamageMultiplier")
+	local requiredRewardCapacity = getRequiredRewardCapacity(validatedTarget.node, miningDamage)
 	if requiredRewardCapacity == nil then
 		sendRejectedFeedback(player, request.sequence, MiningRejectReason.InvalidTarget)
 		return
@@ -366,14 +409,25 @@ local function handleMiningRequest(player: Player, request: MiningRequest)
 		return
 	end
 
-	local result =
-		OreSpawner.TryDamage(validatedTarget.node, GameConfig.MINING.PICKAXE_DAMAGE, validatedTarget.position)
+	local result = tryDamage(validatedTarget.node, miningDamage, validatedTarget.position)
 	if not result.applied then
 		sendRejectedFeedback(player, request.sequence, MiningRejectReason.InvalidTarget)
 		return
 	end
 
-	spawnDrops(result, player)
+	local createdDropCount = spawnDrops(result, player)
+	if createdDropCount > 0 then
+		OnboardingAnalyticsSystem.RecordMilestone(player, "FirstOreDrop")
+	end
+	if result.stageBroken and createdDropCount > 0 then
+		TutorialProgressSystem.RecordAction(player, "BreakOreStage", {
+			currentSize = result.currentSize,
+			destroyed = result.destroyed,
+			hitSize = result.hitSize,
+			nodeId = result.nodeId,
+			stageBroken = true,
+		})
+	end
 	sendAcceptedFeedback(player, request.sequence, validatedTarget, result)
 end
 
@@ -386,7 +440,6 @@ function MiningSystem.Init()
 	end)
 
 	Players.PlayerRemoving:Connect(function(player)
-		scheduledSwingAt[player] = nil
 		requestWindows[player] = nil
 	end)
 end

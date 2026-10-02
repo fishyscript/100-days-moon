@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -16,6 +17,29 @@ local LINES = CONFIG.LINES :: { string }
 
 local e = React.createElement
 local localPlayer = Players.LocalPlayer
+local AUDIO = GameConfig.AUDIO.GENERAL
+local typingSound: Sound? = nil
+local TITLE_FONT =
+	Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+local MONO_FONT = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+
+local function playTypingSound()
+	if typingSound == nil or typingSound.Parent == nil then
+		local folder = SoundService:FindFirstChild(AUDIO.FOLDER_NAME)
+		local candidate = if folder then folder:FindFirstChild(AUDIO.TYPE_SOUND_NAME) else nil
+		typingSound = if candidate and candidate:IsA("Sound") then candidate else nil
+	end
+	local sound = typingSound
+	if sound == nil then
+		return
+	end
+	pcall(function()
+		-- The authored template was previewed as a loop. Typing always retriggers it as a one-shot.
+		sound.Looped = false
+		sound.TimePosition = 0
+		sound:Play()
+	end)
+end
 
 type LoadingScreenProps = {
 	forceDismiss: boolean,
@@ -30,10 +54,20 @@ type ProtocolRowProps = {
 	compact: boolean,
 	displayText: string,
 	index: number,
-	ominous: boolean,
+	layoutScale: number,
 	reducedMotion: boolean,
 	visible: boolean,
 	showCursor: boolean,
+}
+
+type FinalWarningProps = {
+	compact: boolean,
+	displayText: string,
+	layoutScale: number,
+	portrait: boolean,
+	reducedMotion: boolean,
+	showCursor: boolean,
+	visible: boolean,
 }
 
 local LINE_CHARACTERS: { { string } } = {}
@@ -61,209 +95,45 @@ end
 
 local function noop() end
 
-local function Backdrop(props: { reducedMotion: boolean })
-	local moonRef = React.useRef(nil)
-	local orbitGradientRef = React.useRef(nil)
-	local scanlineRef = React.useRef(nil)
+local function addTracking(text: string): string
+	local characters: { string } = {}
+	for _, codepoint in utf8.codes(text) do
+		table.insert(characters, utf8.char(codepoint))
+	end
+	return table.concat(characters, string.rep(utf8.char(0x200A), CONFIG.HEADER_TRACKING_HAIR_SPACES))
+end
 
-	React.useEffect(function()
-		if props.reducedMotion then
-			return noop
-		end
-
-		local moon = moonRef.current :: Frame?
-		local orbitGradient = orbitGradientRef.current :: UIGradient?
-		local scanline = scanlineRef.current :: Frame?
-		local moonTween: Tween? = nil
-		local orbitTween: Tween? = nil
-		local scanlineTween: Tween? = nil
-
-		if moon ~= nil then
-			local tween = TweenService:Create(
-				moon,
-				TweenInfo.new(CONFIG.MOON_PULSE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-				{ BackgroundTransparency = 0.87 }
-			)
-			moonTween = tween
-			tween:Play()
-		end
-
-		if orbitGradient ~= nil then
-			local tween = TweenService:Create(
-				orbitGradient,
-				TweenInfo.new(CONFIG.ORBIT_ROTATION_SECONDS, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
-				{ Rotation = 340 }
-			)
-			orbitTween = tween
-			tween:Play()
-		end
-
-		if scanline ~= nil then
-			local tween = TweenService:Create(
-				scanline,
-				TweenInfo.new(CONFIG.SCANLINE_TRAVEL_SECONDS, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
-				{ Position = UDim2.fromScale(0, 1.08) }
-			)
-			scanlineTween = tween
-			tween:Play()
-		end
-
-		return function()
-			cancelTween(moonTween)
-			cancelTween(orbitTween)
-			cancelTween(scanlineTween)
-		end
-	end, { props.reducedMotion })
-
+local function Backdrop(props: { portrait: boolean })
 	return e("Frame", {
 		BackgroundColor3 = CONFIG.BACKGROUND_COLOR,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = 1,
 	}, {
-		BackgroundGradient = e("UIGradient", {
-			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, CONFIG.BACKGROUND_COLOR),
-				ColorSequenceKeypoint.new(0.58, Color3.fromRGB(5, 9, 13)),
-				ColorSequenceKeypoint.new(1, CONFIG.BACKGROUND_BOTTOM_COLOR),
-			}),
-			Rotation = 90,
-		}),
-		Moon = e("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundColor3 = CONFIG.MOON_COLOR,
-			BackgroundTransparency = 0.92,
-			BorderSizePixel = 0,
-			Position = UDim2.fromScale(0.84, 0.52),
-			Size = UDim2.fromScale(0.79, 1.4),
-			ZIndex = 2,
-			ref = moonRef,
-		}, {
-			Aspect = e("UIAspectRatioConstraint", {
-				AspectRatio = 1,
-				DominantAxis = Enum.DominantAxis.Height,
-			}),
-			Round = e("UICorner", {
-				CornerRadius = UDim.new(1, 0),
-			}),
-			Edge = e("UIStroke", {
-				Color = CONFIG.MOON_EDGE_COLOR,
-				Thickness = 1,
-				Transparency = 0.88,
-			}),
-			Shade = e("UIGradient", {
-				Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 16, 22)),
-					ColorSequenceKeypoint.new(0.55, CONFIG.MOON_COLOR),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 12, 17)),
-				}),
-				Rotation = 12,
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0.35),
-					NumberSequenceKeypoint.new(0.5, 0.08),
-					NumberSequenceKeypoint.new(1, 0.48),
-				}),
-			}),
-			CraterA = e("Frame", {
-				BackgroundColor3 = CONFIG.BACKGROUND_COLOR,
-				BackgroundTransparency = 0.72,
-				BorderSizePixel = 0,
-				Position = UDim2.fromScale(0.28, 0.2),
-				Size = UDim2.fromScale(0.17, 0.17),
-			}, {
-				Round = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
-				Edge = e("UIStroke", {
-					Color = CONFIG.MOON_COLOR,
-					Thickness = 1,
-					Transparency = 0.82,
-				}),
-			}),
-			CraterB = e("Frame", {
-				BackgroundColor3 = CONFIG.BACKGROUND_COLOR,
-				BackgroundTransparency = 0.78,
-				BorderSizePixel = 0,
-				Position = UDim2.fromScale(0.61, 0.48),
-				Size = UDim2.fromScale(0.11, 0.11),
-			}, {
-				Round = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
-				Edge = e("UIStroke", {
-					Color = CONFIG.MOON_COLOR,
-					Thickness = 1,
-					Transparency = 0.86,
-				}),
-			}),
-			CraterC = e("Frame", {
-				BackgroundColor3 = CONFIG.BACKGROUND_COLOR,
-				BackgroundTransparency = 0.8,
-				BorderSizePixel = 0,
-				Position = UDim2.fromScale(0.37, 0.68),
-				Size = UDim2.fromScale(0.08, 0.08),
-			}, {
-				Round = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
-			}),
-		}),
-		Orbit = e("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
+		MoonArt = e("ImageLabel", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromScale(0.84, 0.52),
-			Size = UDim2.fromScale(0.84, 1.49),
-			ZIndex = 3,
-		}, {
-			Aspect = e("UIAspectRatioConstraint", {
-				AspectRatio = 1,
-				DominantAxis = Enum.DominantAxis.Height,
-			}),
-			Round = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
-			Stroke = e("UIStroke", {
-				Color = CONFIG.ACCENT_COLOR,
-				Thickness = 1,
-				Transparency = 0.72,
-			}, {
-				Gradient = e("UIGradient", {
-					Rotation = -20,
-					Transparency = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 1),
-						NumberSequenceKeypoint.new(0.13, 0.25),
-						NumberSequenceKeypoint.new(0.24, 1),
-						NumberSequenceKeypoint.new(1, 1),
-					}),
-					ref = orbitGradientRef,
-				}),
-			}),
-		}),
-		Scanline = e("Frame", {
-			BackgroundColor3 = CONFIG.ACCENT_COLOR,
-			BackgroundTransparency = 0.96,
 			BorderSizePixel = 0,
-			Position = UDim2.fromScale(0, -0.08),
-			Size = UDim2.new(1, 0, 0, 1),
-			ZIndex = 4,
-			ref = scanlineRef,
-		}, {
-			Glow = e("UIGradient", {
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 1),
-					NumberSequenceKeypoint.new(0.2, 0.72),
-					NumberSequenceKeypoint.new(0.62, 0.82),
-					NumberSequenceKeypoint.new(1, 1),
-				}),
-			}),
+			Image = CONFIG.BACKGROUND_IMAGE,
+			ScaleType = Enum.ScaleType.Crop,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 2,
 		}),
 		LeftShade = e("Frame", {
 			BackgroundColor3 = CONFIG.BACKGROUND_COLOR,
-			BackgroundTransparency = 0.06,
+			BackgroundTransparency = if props.portrait then CONFIG.PORTRAIT_OVERLAY_TRANSPARENCY else 0,
 			BorderSizePixel = 0,
-			Size = UDim2.fromScale(0.66, 1),
-			ZIndex = 5,
+			Size = UDim2.fromScale(if props.portrait then 1 else CONFIG.LANDSCAPE_SHADE_WIDTH_SCALE, 1),
+			ZIndex = 3,
 		}, {
-			Fade = e("UIGradient", {
-				Rotation = 0,
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0),
-					NumberSequenceKeypoint.new(0.72, 0.1),
-					NumberSequenceKeypoint.new(1, 1),
-				}),
-			}),
+			Fade = if not props.portrait
+				then e("UIGradient", {
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, CONFIG.LANDSCAPE_SHADE_LEFT_TRANSPARENCY),
+						NumberSequenceKeypoint.new(0.72, CONFIG.LANDSCAPE_SHADE_MIDDLE_TRANSPARENCY),
+						NumberSequenceKeypoint.new(1, 1),
+					}),
+				})
+				else nil,
 		}),
 	})
 end
@@ -271,11 +141,29 @@ end
 local function ProtocolRow(props: ProtocolRowProps)
 	local rowRef = React.useRef(nil)
 	local pipScaleRef = React.useRef(nil)
-	local rowHeight = if props.compact then CONFIG.COMPACT_ROW_HEIGHT_PIXELS else CONFIG.DEFAULT_ROW_HEIGHT_PIXELS
-	local rowGap = if props.compact then CONFIG.COMPACT_ROW_GAP_PIXELS else CONFIG.DEFAULT_ROW_GAP_PIXELS
-	local pipSize = if props.compact then CONFIG.COMPACT_PIP_SIZE_PIXELS else CONFIG.DEFAULT_PIP_SIZE_PIXELS
-	local textInset = if props.compact then CONFIG.COMPACT_TEXT_INSET_PIXELS else CONFIG.DEFAULT_TEXT_INSET_PIXELS
-	local textSize = if props.compact then CONFIG.COMPACT_BODY_TEXT_SIZE else CONFIG.DEFAULT_BODY_TEXT_SIZE
+	local entryDependencies: { boolean | number } = {
+		props.visible,
+		props.compact,
+		props.layoutScale,
+		props.reducedMotion,
+	}
+	local rowHeight = math.floor(
+		(if props.compact then CONFIG.COMPACT_ROW_HEIGHT_PIXELS else CONFIG.DEFAULT_ROW_HEIGHT_PIXELS)
+			* props.layoutScale
+	)
+	local rowGap = math.floor(
+		(if props.compact then CONFIG.COMPACT_ROW_GAP_PIXELS else CONFIG.DEFAULT_ROW_GAP_PIXELS) * props.layoutScale
+	)
+	local pipSize = math.floor(
+		(if props.compact then CONFIG.COMPACT_PIP_SIZE_PIXELS else CONFIG.DEFAULT_PIP_SIZE_PIXELS) * props.layoutScale
+	)
+	local textInset = math.floor(
+		(if props.compact then CONFIG.COMPACT_TEXT_INSET_PIXELS else CONFIG.DEFAULT_TEXT_INSET_PIXELS)
+			* props.layoutScale
+	)
+	local textSize = math.floor(
+		(if props.compact then CONFIG.COMPACT_BODY_TEXT_SIZE else CONFIG.DEFAULT_BODY_TEXT_SIZE) * props.layoutScale
+	)
 	local basePosition = UDim2.fromOffset(0, (props.index - 1) * (rowHeight + rowGap))
 
 	React.useEffect(function()
@@ -290,7 +178,7 @@ local function ProtocolRow(props: ProtocolRowProps)
 		end
 
 		row.GroupTransparency = 1
-		row.Position = basePosition + UDim2.fromOffset(0, CONFIG.ROW_ENTRY_OFFSET_PIXELS)
+		row.Position = basePosition + UDim2.fromOffset(0, CONFIG.ROW_ENTRY_OFFSET_PIXELS * props.layoutScale)
 		pipScale.Scale = 0.55
 
 		if props.reducedMotion then
@@ -320,13 +208,9 @@ local function ProtocolRow(props: ProtocolRowProps)
 			rowTween:Cancel()
 			pipTween:Cancel()
 		end
-	end, { props.visible, props.compact, props.reducedMotion })
+	end, entryDependencies)
 
-	local textColor = if props.ominous
-		then CONFIG.PRIMARY_TEXT_COLOR
-		elseif props.active then CONFIG.PRIMARY_TEXT_COLOR
-		else CONFIG.MUTED_TEXT_COLOR
-	local pipColor = if props.ominous then CONFIG.WARNING_COLOR else CONFIG.ACCENT_COLOR
+	local textColor = if props.active then CONFIG.PRIMARY_TEXT_COLOR else CONFIG.MUTED_TEXT_COLOR
 	local shownText = props.displayText .. (if props.active and props.showCursor then "|" else "")
 
 	return e("CanvasGroup", {
@@ -338,9 +222,9 @@ local function ProtocolRow(props: ProtocolRowProps)
 		ref = rowRef,
 	}, {
 		PipAnchor = e("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
+			AnchorPoint = Vector2.new(0, 0.5),
 			BackgroundTransparency = 1,
-			Position = UDim2.new(0, math.floor(textInset * 0.33), 0.5, 0),
+			Position = UDim2.new(0, 0, 0.5, 0),
 			Size = UDim2.fromOffset(pipSize, pipSize),
 			ZIndex = 13,
 		}, {
@@ -349,40 +233,135 @@ local function ProtocolRow(props: ProtocolRowProps)
 				ref = pipScaleRef,
 			}),
 			Pip = e("Frame", {
-				BackgroundColor3 = pipColor,
-				BackgroundTransparency = if props.active then 0.02 else 0.42,
+				BackgroundColor3 = CONFIG.ACCENT_COLOR,
+				BackgroundTransparency = if props.active then 0 else CONFIG.COMPLETED_PIP_TRANSPARENCY,
 				BorderSizePixel = 0,
 				Size = UDim2.fromScale(1, 1),
 				ZIndex = 13,
 			}, {
 				Stroke = e("UIStroke", {
-					Color = pipColor,
+					Color = CONFIG.ACCENT_COLOR,
 					Thickness = 1,
-					Transparency = if props.active then 0.28 else 0.72,
+					Transparency = CONFIG.PIP_STROKE_TRANSPARENCY,
 				}),
 			}),
 		}),
 		Text = e("TextLabel", {
 			BackgroundTransparency = 1,
-			Font = if props.ominous then Enum.Font.GothamBold else Enum.Font.GothamMedium,
+			FontFace = MONO_FONT,
 			Position = UDim2.fromOffset(textInset, 0),
 			Size = UDim2.new(1, -textInset, 1, 0),
 			Text = shownText,
 			TextColor3 = textColor,
 			TextSize = textSize,
-			TextTransparency = if props.completed and not props.ominous then 0.12 else 0,
-			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextTransparency = if props.completed then 0.12 else 0,
+			TextTruncate = Enum.TextTruncate.None,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Center,
 			ZIndex = 13,
 		}),
+		Separator = e("Frame", {
+			AnchorPoint = Vector2.new(0, 1),
+			BackgroundColor3 = CONFIG.ACCENT_COLOR,
+			BackgroundTransparency = CONFIG.ROW_SEPARATOR_TRANSPARENCY,
+			BorderSizePixel = 0,
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, 0, 0, 1),
+			ZIndex = 12,
+		}),
 	})
 end
 
-local function useCompactLayout(): boolean
+local function FinalWarning(props: FinalWarningProps)
+	local warningRef = React.useRef(nil)
+
+	React.useEffect(function()
+		if not props.visible then
+			return noop
+		end
+
+		local warning = warningRef.current :: CanvasGroup?
+		if warning == nil then
+			return noop
+		end
+
+		warning.GroupTransparency = 1
+		if props.reducedMotion then
+			warning.GroupTransparency = 0
+			return noop
+		end
+
+		local tween = TweenService:Create(
+			warning,
+			TweenInfo.new(CONFIG.ROW_ENTRY_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ GroupTransparency = 0 }
+		)
+		tween:Play()
+		return function()
+			tween:Cancel()
+		end
+	end, { props.visible, props.reducedMotion })
+
+	local width = if props.portrait
+		then UDim.new(1, -2 * CONFIG.PORTRAIT_HORIZONTAL_PADDING_PIXELS)
+		else UDim.new(
+			if props.compact then CONFIG.COMPACT_FINAL_WARNING_WIDTH_SCALE else 0,
+			if props.compact then 0 else CONFIG.DEFAULT_FINAL_WARNING_WIDTH_PIXELS * props.layoutScale
+		)
+	local horizontalInset = if props.portrait
+		then CONFIG.PORTRAIT_HORIZONTAL_PADDING_PIXELS
+		else (if props.compact
+			then CONFIG.COMPACT_CONTENT_X_PIXELS * props.layoutScale
+			else CONFIG.DEFAULT_CONTENT_X_PIXELS * props.layoutScale)
+	local bottomInset = if props.compact
+		then CONFIG.COMPACT_FINAL_WARNING_BOTTOM_PIXELS * props.layoutScale
+		else CONFIG.DEFAULT_FINAL_WARNING_BOTTOM_PIXELS * props.layoutScale
+	local textSize = math.floor(
+		(if props.compact then CONFIG.COMPACT_FINAL_WARNING_TEXT_SIZE else CONFIG.DEFAULT_FINAL_WARNING_TEXT_SIZE)
+			* props.layoutScale
+	)
+	local height = math.floor(
+		(
+			if props.compact
+				then CONFIG.COMPACT_FINAL_WARNING_HEIGHT_PIXELS
+				else CONFIG.DEFAULT_FINAL_WARNING_HEIGHT_PIXELS
+		) * props.layoutScale
+	)
+	local shownText = props.displayText .. (if props.showCursor then "|" else "")
+
+	return e("CanvasGroup", {
+		AnchorPoint = Vector2.new(1, 1),
+		BackgroundTransparency = 1,
+		GroupTransparency = 1,
+		Position = UDim2.new(1, -horizontalInset, 1, -bottomInset),
+		Size = UDim2.new(width.Scale, width.Offset, 0, height),
+		ZIndex = 20,
+		ref = warningRef,
+	}, {
+		Text = e("TextLabel", {
+			BackgroundTransparency = 1,
+			FontFace = MONO_FONT,
+			Size = UDim2.fromScale(1, 1),
+			Text = shownText,
+			TextColor3 = CONFIG.WARNING_COLOR,
+			TextSize = textSize,
+			TextTruncate = Enum.TextTruncate.None,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			ZIndex = 21,
+		}),
+	})
+end
+
+local function useViewportLayout(): (boolean, boolean, Vector2)
 	local initialCamera = Workspace.CurrentCamera
-	local initialCompact = initialCamera ~= nil and initialCamera.ViewportSize.Y <= CONFIG.COMPACT_MAX_VIEWPORT_HEIGHT
+	local initialViewport = if initialCamera ~= nil then initialCamera.ViewportSize else Vector2.zero
+	local initialPortrait = initialViewport.Y > 0 and initialViewport.X < initialViewport.Y
+	local initialCompact = initialPortrait
+		or (initialViewport.Y > 0 and initialViewport.Y <= CONFIG.COMPACT_MAX_VIEWPORT_HEIGHT)
 	local compact, setCompact = React.useState(initialCompact)
+	local portrait, setPortrait = React.useState(initialPortrait)
+	local viewportSize, setViewportSize = React.useState(initialViewport)
 
 	React.useEffect(function()
 		local cameraConnection: RBXScriptConnection? = nil
@@ -396,11 +375,18 @@ local function useCompactLayout(): boolean
 
 			local camera = Workspace.CurrentCamera
 			if camera == nil then
+				setViewportSize(Vector2.zero)
+				setCompact(false)
+				setPortrait(false)
 				return
 			end
 
 			local function update()
-				setCompact(camera.ViewportSize.Y <= CONFIG.COMPACT_MAX_VIEWPORT_HEIGHT)
+				local nextViewportSize = camera.ViewportSize
+				local nextPortrait = nextViewportSize.X < nextViewportSize.Y
+				setViewportSize(nextViewportSize)
+				setPortrait(nextPortrait)
+				setCompact(nextPortrait or nextViewportSize.Y <= CONFIG.COMPACT_MAX_VIEWPORT_HEIGHT)
 			end
 			update()
 			cameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
@@ -419,7 +405,7 @@ local function useCompactLayout(): boolean
 		end
 	end, {})
 
-	return compact
+	return compact, portrait, viewportSize
 end
 
 local function useReducedMotion(): boolean
@@ -438,7 +424,28 @@ local function useReducedMotion(): boolean
 end
 
 local function LoadingScreen(props: LoadingScreenProps)
-	local compact = useCompactLayout()
+	local compact, portrait, viewportSize = useViewportLayout()
+	local layoutScale = 1
+	if viewportSize.X > 0 and viewportSize.Y > 0 then
+		if compact then
+			local compactReferenceBottom = CONFIG.COMPACT_CONTENT_Y_PIXELS
+				+ CONFIG.COMPACT_HEADER_HEIGHT_PIXELS
+				+ (CONFIG.COMPACT_ROW_HEIGHT_PIXELS + CONFIG.COMPACT_ROW_GAP_PIXELS) * (#LINES - 1)
+				+ CONFIG.COMPACT_PROGRESS_TOP_GAP_PIXELS
+				+ CONFIG.COMPACT_STATUS_HEIGHT_PIXELS
+			local compactUsableHeight = viewportSize.Y - CONFIG.COMPACT_PROGRESS_HEIGHT_PIXELS
+			layoutScale = math.clamp(compactUsableHeight / compactReferenceBottom, CONFIG.MIN_LAYOUT_SCALE, 1)
+		else
+			layoutScale = math.clamp(
+				math.min(
+					viewportSize.X / CONFIG.REFERENCE_VIEWPORT_WIDTH_PIXELS,
+					viewportSize.Y / CONFIG.REFERENCE_VIEWPORT_HEIGHT_PIXELS
+				),
+				CONFIG.MIN_LAYOUT_SCALE,
+				CONFIG.MAX_LAYOUT_SCALE
+			)
+		end
+	end
 	local reducedMotion = useReducedMotion()
 	local activeIndex, setActiveIndex = React.useState(0)
 	local activeText, setActiveText = React.useState("")
@@ -456,16 +463,47 @@ local function LoadingScreen(props: LoadingScreenProps)
 	local reducedMotionRef = React.useRef(reducedMotion)
 	local entryPlayedRef = React.useRef(false)
 
-	local rowHeight = if compact then CONFIG.COMPACT_ROW_HEIGHT_PIXELS else CONFIG.DEFAULT_ROW_HEIGHT_PIXELS
-	local rowGap = if compact then CONFIG.COMPACT_ROW_GAP_PIXELS else CONFIG.DEFAULT_ROW_GAP_PIXELS
-	local headerHeight = if compact then CONFIG.COMPACT_HEADER_HEIGHT_PIXELS else CONFIG.DEFAULT_HEADER_HEIGHT_PIXELS
-	local statusHeight = if compact then CONFIG.COMPACT_STATUS_HEIGHT_PIXELS else CONFIG.DEFAULT_STATUS_HEIGHT_PIXELS
-	local contentWidthScale = if compact then CONFIG.COMPACT_CONTENT_WIDTH_SCALE else CONFIG.DEFAULT_CONTENT_WIDTH_SCALE
-	local contentXScale = if compact then CONFIG.COMPACT_CONTENT_X_SCALE else CONFIG.DEFAULT_CONTENT_X_SCALE
-	local titleTextSize = if compact then CONFIG.COMPACT_TITLE_TEXT_SIZE else CONFIG.DEFAULT_TITLE_TEXT_SIZE
+	local rowHeight = math.floor(
+		(if compact then CONFIG.COMPACT_ROW_HEIGHT_PIXELS else CONFIG.DEFAULT_ROW_HEIGHT_PIXELS) * layoutScale
+	)
+	local rowGap =
+		math.floor((if compact then CONFIG.COMPACT_ROW_GAP_PIXELS else CONFIG.DEFAULT_ROW_GAP_PIXELS) * layoutScale)
+	local headerHeight = math.floor(
+		(if compact then CONFIG.COMPACT_HEADER_HEIGHT_PIXELS else CONFIG.DEFAULT_HEADER_HEIGHT_PIXELS) * layoutScale
+	)
+	local statusHeight = math.floor(
+		(if compact then CONFIG.COMPACT_STATUS_HEIGHT_PIXELS else CONFIG.DEFAULT_STATUS_HEIGHT_PIXELS) * layoutScale
+	)
+	local contentX = if portrait
+		then CONFIG.PORTRAIT_HORIZONTAL_PADDING_PIXELS
+		elseif compact then CONFIG.COMPACT_CONTENT_X_PIXELS * layoutScale
+		else CONFIG.DEFAULT_CONTENT_X_PIXELS * layoutScale
+	local contentY = if portrait
+		then CONFIG.PORTRAIT_CONTENT_Y_PIXELS * layoutScale
+		elseif compact then CONFIG.COMPACT_CONTENT_Y_PIXELS * layoutScale
+		else CONFIG.DEFAULT_CONTENT_Y_PIXELS * layoutScale
+	local contentWidth = if portrait
+		then math.max(0, viewportSize.X - 2 * CONFIG.PORTRAIT_HORIZONTAL_PADDING_PIXELS)
+		elseif compact then math.min(
+			viewportSize.X - 2 * contentX,
+			viewportSize.X * CONFIG.COMPACT_LANDSCAPE_CONTENT_WIDTH_SCALE
+				+ CONFIG.COMPACT_TEXT_INSET_PIXELS * layoutScale
+		)
+		else CONFIG.DEFAULT_CONTENT_WIDTH_PIXELS * layoutScale
+	local titleTextSize = math.floor(
+		(
+			if portrait
+				then CONFIG.PORTRAIT_TITLE_TEXT_SIZE
+				elseif compact then CONFIG.COMPACT_TITLE_TEXT_SIZE
+				else CONFIG.DEFAULT_TITLE_TEXT_SIZE
+		) * layoutScale
+	)
 	local rowStride = rowHeight + rowGap
-	local listHeight = rowStride * #LINES
-	local contentHeight = headerHeight + listHeight + statusHeight
+	local listHeight = rowStride * (#LINES - 1)
+	local statusTopGap = (
+		if compact then CONFIG.COMPACT_PROGRESS_TOP_GAP_PIXELS else CONFIG.DEFAULT_PROGRESS_TOP_GAP_PIXELS
+	) * layoutScale
+	local contentHeight = headerHeight + listHeight + statusTopGap + statusHeight
 	local displayedProgress = progress * CONFIG.SEQUENCE_PROGRESS_WEIGHT
 		+ (if props.ready then 1 - CONFIG.SEQUENCE_PROGRESS_WEIGHT else 0)
 	local dismissAllowed = props.ready or props.forceDismiss
@@ -594,7 +632,11 @@ local function LoadingScreen(props: LoadingScreenProps)
 					end
 					local lastCharacterIndex = math.min(characterIndex + batchSize - 1, #characters)
 					for batchCharacterIndex = characterIndex, lastCharacterIndex do
-						table.insert(typedCharacters, characters[batchCharacterIndex])
+						local typedCharacter = characters[batchCharacterIndex]
+						table.insert(typedCharacters, typedCharacter)
+						if string.match(typedCharacter, "%S") then
+							playTypingSound()
+						end
 					end
 					setActiveText(table.concat(typedCharacters))
 					typedCharacterCount += lastCharacterIndex - characterIndex + 1
@@ -737,7 +779,7 @@ local function LoadingScreen(props: LoadingScreenProps)
 			compact = compact,
 			displayText = if active then activeText elseif completed then fullText else "",
 			index = index,
-			ominous = false,
+			layoutScale = layoutScale,
 			reducedMotion = reducedMotion,
 			showCursor = active and cursorVisible,
 			visible = active or completed,
@@ -747,13 +789,11 @@ local function LoadingScreen(props: LoadingScreenProps)
 	local finalIndex = #LINES
 	local finalActive = activeIndex == finalIndex
 	local finalCompleted = completedCount >= finalIndex
-	local finalRow = e(ProtocolRow, {
-		active = finalActive,
-		completed = finalCompleted,
+	local finalWarning = e(FinalWarning, {
 		compact = compact,
 		displayText = if finalActive then activeText elseif finalCompleted then LINES[finalIndex] else "",
-		index = finalIndex,
-		ominous = true,
+		layoutScale = layoutScale,
+		portrait = portrait,
 		reducedMotion = reducedMotion,
 		showCursor = finalActive and cursorVisible,
 		visible = finalActive or finalCompleted,
@@ -767,18 +807,14 @@ local function LoadingScreen(props: LoadingScreenProps)
 		ref = rootGroupRef,
 	}, {
 		Backdrop = e(Backdrop, {
-			reducedMotion = reducedMotion,
+			portrait = portrait,
 		}),
 		Content = e("Frame", {
-			AnchorPoint = Vector2.new(0, 0.5),
 			BackgroundTransparency = 1,
-			Position = UDim2.fromScale(contentXScale, 0.5),
-			Size = UDim2.new(contentWidthScale, 0, 0, contentHeight),
+			Position = UDim2.fromOffset(contentX, contentY),
+			Size = UDim2.fromOffset(contentWidth, contentHeight),
 			ZIndex = 10,
 		}, {
-			MaximumSize = e("UISizeConstraint", {
-				MaxSize = Vector2.new(CONFIG.MAX_CONTENT_WIDTH_PIXELS, contentHeight),
-			}),
 			Header = e("CanvasGroup", {
 				BackgroundTransparency = 1,
 				GroupTransparency = 1,
@@ -786,45 +822,72 @@ local function LoadingScreen(props: LoadingScreenProps)
 				ZIndex = 11,
 				ref = headerGroupRef,
 			}, {
+				Accent = e("Frame", {
+					BackgroundColor3 = CONFIG.ACCENT_COLOR,
+					BorderSizePixel = 0,
+					Position = UDim2.fromOffset(
+						(
+							if compact
+								then CONFIG.COMPACT_TITLE_ACCENT_X_OFFSET_PIXELS
+								else CONFIG.DEFAULT_TITLE_ACCENT_X_OFFSET_PIXELS
+						) * layoutScale,
+						0
+					),
+					Size = UDim2.fromOffset(
+						math.max(1, CONFIG.TITLE_ACCENT_WIDTH_PIXELS * layoutScale),
+						(
+							if compact
+								then CONFIG.COMPACT_TITLE_ACCENT_HEIGHT_PIXELS
+								else CONFIG.DEFAULT_TITLE_ACCENT_HEIGHT_PIXELS
+						) * layoutScale
+					),
+					ZIndex = 12,
+				}),
 				Section = e("TextLabel", {
 					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamMedium,
-					Position = UDim2.fromOffset(0, 0),
-					Size = UDim2.new(1, 0, 0, if compact then 18 else 24),
-					Text = CONFIG.HEADER_TEXT,
+					FontFace = MONO_FONT,
+					Size = UDim2.new(
+						1,
+						0,
+						0,
+						(
+							if compact
+								then CONFIG.COMPACT_HEADER_LABEL_HEIGHT_PIXELS
+								else CONFIG.DEFAULT_HEADER_LABEL_HEIGHT_PIXELS
+						) * layoutScale
+					),
+					Text = addTracking(CONFIG.HEADER_TEXT),
 					TextColor3 = CONFIG.ACCENT_COLOR,
-					TextSize = if compact then CONFIG.COMPACT_HEADER_TEXT_SIZE else CONFIG.DEFAULT_HEADER_TEXT_SIZE,
-					TextTransparency = 0.12,
+					TextSize = math.floor(
+						(if compact then CONFIG.COMPACT_HEADER_TEXT_SIZE else CONFIG.DEFAULT_HEADER_TEXT_SIZE)
+							* layoutScale
+					),
 					TextXAlignment = Enum.TextXAlignment.Left,
+					TextYAlignment = Enum.TextYAlignment.Top,
 					ZIndex = 12,
 				}),
 				Title = e("TextLabel", {
 					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamBold,
-					Position = UDim2.fromOffset(0, if compact then 16 else 21),
-					Size = UDim2.new(1, 0, 0, if compact then 38 else 52),
+					FontFace = TITLE_FONT,
+					LineHeight = CONFIG.TITLE_LINE_HEIGHT_SCALE,
+					Position = UDim2.fromOffset(
+						0,
+						(if compact then CONFIG.COMPACT_TITLE_Y_PIXELS else CONFIG.DEFAULT_TITLE_Y_PIXELS) * layoutScale
+					),
+					Size = UDim2.new(
+						1,
+						0,
+						0,
+						(if compact then CONFIG.COMPACT_TITLE_HEIGHT_PIXELS else CONFIG.DEFAULT_TITLE_HEIGHT_PIXELS)
+							* layoutScale
+					),
 					Text = CONFIG.TITLE_TEXT,
 					TextColor3 = CONFIG.PRIMARY_TEXT_COLOR,
 					TextSize = titleTextSize,
 					TextXAlignment = Enum.TextXAlignment.Left,
+					TextYAlignment = Enum.TextYAlignment.Top,
 					ZIndex = 12,
 				}),
-				Rule = e("Frame", {
-					BackgroundColor3 = CONFIG.ACCENT_COLOR,
-					BackgroundTransparency = 0.28,
-					BorderSizePixel = 0,
-					Position = UDim2.new(0, 0, 1, -1),
-					Size = UDim2.new(0.17, 0, 0, 1),
-					ZIndex = 12,
-				}),
-			}),
-			VerticalRule = e("Frame", {
-				BackgroundColor3 = CONFIG.ACCENT_COLOR,
-				BackgroundTransparency = 0.76,
-				BorderSizePixel = 0,
-				Position = UDim2.fromOffset(0, headerHeight),
-				Size = UDim2.fromOffset(1, listHeight - rowGap),
-				ZIndex = 11,
 			}),
 			List = e("Frame", {
 				BackgroundTransparency = 1,
@@ -839,44 +902,66 @@ local function LoadingScreen(props: LoadingScreenProps)
 					ZIndex = 11,
 					ref = standardRowsGroupRef,
 				}, standardRows),
-				FinalRow = finalRow,
 			}),
 			Status = e("CanvasGroup", {
 				BackgroundTransparency = 1,
 				GroupTransparency = 0,
-				Position = UDim2.fromOffset(0, headerHeight + listHeight),
+				Position = UDim2.fromOffset(0, headerHeight + listHeight + statusTopGap),
 				Size = UDim2.new(1, 0, 0, statusHeight),
 				ZIndex = 11,
 				ref = statusGroupRef,
 			}, {
-				Label = e("TextLabel", {
-					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamMedium,
-					Size = UDim2.new(1, 0, 0, statusHeight - 6),
-					Text = if props.ready then CONFIG.STATUS_READY_TEXT else CONFIG.STATUS_LOADING_TEXT,
-					TextColor3 = if props.ready then CONFIG.ACCENT_COLOR else CONFIG.DIM_TEXT_COLOR,
-					TextSize = if compact then CONFIG.COMPACT_STATUS_TEXT_SIZE else CONFIG.DEFAULT_STATUS_TEXT_SIZE,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					ZIndex = 12,
-				}),
 				Track = e("Frame", {
-					BackgroundColor3 = CONFIG.DIM_TEXT_COLOR,
-					BackgroundTransparency = 0.78,
+					BackgroundColor3 = CONFIG.PROGRESS_TRACK_COLOR,
 					BorderSizePixel = 0,
-					Position = UDim2.new(0, 0, 1, -2),
-					Size = UDim2.new(1, 0, 0, 1),
+					Size = UDim2.new(
+						1,
+						0,
+						0,
+						(
+							if compact
+								then CONFIG.COMPACT_PROGRESS_HEIGHT_PIXELS
+								else CONFIG.DEFAULT_PROGRESS_HEIGHT_PIXELS
+						) * layoutScale
+					),
 					ZIndex = 12,
 				}, {
 					Fill = e("Frame", {
 						BackgroundColor3 = CONFIG.ACCENT_COLOR,
-						BackgroundTransparency = 0.18,
 						BorderSizePixel = 0,
-						Size = UDim2.fromScale(displayedProgress, 1),
+						Size = UDim2.fromScale(math.clamp(displayedProgress, 0, 1), 1),
 						ZIndex = 13,
 					}),
 				}),
+				Label = e("TextLabel", {
+					BackgroundTransparency = 1,
+					FontFace = MONO_FONT,
+					Position = UDim2.fromOffset(
+						0,
+						(if compact then CONFIG.COMPACT_STATUS_Y_PIXELS else CONFIG.DEFAULT_STATUS_Y_PIXELS)
+							* layoutScale
+					),
+					Size = UDim2.new(
+						1,
+						0,
+						0,
+						statusHeight
+							- (if compact then CONFIG.COMPACT_STATUS_Y_PIXELS else CONFIG.DEFAULT_STATUS_Y_PIXELS)
+								* layoutScale
+					),
+					Text = if props.ready then CONFIG.STATUS_READY_TEXT else CONFIG.STATUS_LOADING_TEXT,
+					TextColor3 = CONFIG.ACCENT_COLOR,
+					TextSize = math.floor(
+						(if compact then CONFIG.COMPACT_STATUS_TEXT_SIZE else CONFIG.DEFAULT_STATUS_TEXT_SIZE)
+							* layoutScale
+					),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextYAlignment = Enum.TextYAlignment.Top,
+					ZIndex = 12,
+				}),
 			}),
 		}),
+		FinalWarning = finalWarning,
 		FinalDip = e("Frame", {
 			BackgroundColor3 = Color3.new(0, 0, 0),
 			BackgroundTransparency = if finalDip then CONFIG.FINAL_DIP_TRANSPARENCY else 1,

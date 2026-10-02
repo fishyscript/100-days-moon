@@ -1,0 +1,230 @@
+{
+  "verificationDate": "2026-09-28",
+  "placeId": 114300851838412,
+  "runtime": {
+    "state": "Ready",
+    "levels": [
+      {
+        "ready": true,
+        "seconds": 12.979784000010113
+      },
+      {
+        "ready": true,
+        "seconds": 13.031364700000267
+      },
+      {
+        "ready": true,
+        "seconds": 14.41434850000951
+      },
+      {
+        "ready": true,
+        "seconds": 15.81588890000421
+      },
+      {
+        "ready": true,
+        "seconds": 18.5616682000109
+      }
+    ],
+    "errors": [],
+    "seed": 104729,
+    "newModels": 54,
+    "contactExceptions": [
+      {
+        "contact": {
+          "missingPoints": 0,
+          "checked": true,
+          "sinkStuds": 0.177764892578125,
+          "maxPenetrationStuds": 0.31684303283691406,
+          "exposedHeightStuds": 3.5807984181338552,
+          "maxGapStuds": 0,
+          "tiltDegrees": 39.03352809234102,
+          "maxSinkStuds": 1.25,
+          "minimumExposedHeightStuds": 2.2579677000000005,
+          "maxTiltDegrees": 24,
+          "contactRingPoints": 32
+        },
+        "resource": "Iron",
+        "id": "Resource-G-2e8288c3",
+        "issues": [
+          "TiltLimit"
+        ],
+        "stage": "Large"
+      },
+      {
+        "contact": {
+          "missingPoints": 0,
+          "checked": true,
+          "sinkStuds": 1.25,
+          "maxPenetrationStuds": 1.2500114440917969,
+          "exposedHeightStuds": 3.137831877343178,
+          "maxGapStuds": 0.34517669677734375,
+          "tiltDegrees": 18.29987290172384,
+          "maxSinkStuds": 1.25,
+          "minimumExposedHeightStuds": 2.0797083,
+          "maxTiltDegrees": 24,
+          "contactRingPoints": 32
+        },
+        "resource": "Coal",
+        "id": "Resource-G-5ec82fbc",
+        "issues": [
+          "FloatingContact"
+        ],
+        "stage": "Large"
+      }
+    ],
+    "total": 125,
+    "readySeconds": 19.437734500010265
+  },
+  "tests": {
+    "groundingCases": 13,
+    "stageFits": 12,
+    "revealAssertions": 120,
+    "fullRojoBuild": "PASS",
+    "scopedNewModuleLuauAnalysis": "PASS",
+    "broaderAnalysis": "Pre-existing dependency diagnostics remain; no OreSpawner or new-module diagnostics."
+  },
+  "mining": {
+    "mode": "Studio server OreSpawner.TryDamage through script-owned QA bridge; not an input or pickup-spawn test",
+    "Coal": {
+      "stages": [
+        "Large",
+        "Medium",
+        "Small"
+      ],
+      "hits": 9,
+      "depleted": true,
+      "rewards": {
+        "Coal_Fragment": 3,
+        "Coal_Chunk": 3
+      }
+    },
+    "Iron": {
+      "stages": [
+        "Large",
+        "Medium",
+        "Small"
+      ],
+      "hits": 9,
+      "depleted": true,
+      "rewards": {
+        "Iron_Fragment": 3,
+        "Iron_Chunk": 3
+      }
+    },
+    "Lunacite": {
+      "stages": [
+        "Medium",
+        "Small"
+      ],
+      "hits": 6,
+      "depleted": true,
+      "rewards": {
+        "Lunacite_Fragment": 2,
+        "Lunacite_Chunk": 2
+      }
+    }
+  },
+  "client": {
+    "nearDistance": 12.17,
+    "pulseMin": 0.0778,
+    "pulseMax": 0.29955,
+    "offAt50Studs": true,
+    "far120": {
+      "nearTransparency": 1,
+      "farTransparency": 0,
+      "emissiveStrength": 0
+    },
+    "returnNear": true
+  },
+  "publication": "Not published",
+  "fallbackMining": {
+    "status": "PASS",
+    "note": "Both conservative seating nodes completed all three mining stages and depleted after waiting for the generator level-change signal to mark them eligible.",
+    "results": [
+      {
+        "id": "Resource-G-5ec82fbc",
+        "stages": [
+          {
+            "rewards": [
+              {
+                "itemType": "Coal_Fragment",
+                "count": 1
+              }
+            ],
+            "destroyed": false,
+            "to": "Medium",
+            "from": "Large"
+          },
+          {
+            "rewards": [
+              {
+                "itemType": "Coal_Fragment",
+                "count": 1
+              }
+            ],
+            "destroyed": false,
+            "to": "Small",
+            "from": "Medium"
+          },
+          {
+            "rewards": [
+              {
+                "itemType": "Coal_Fragment",
+                "count": 1
+              },
+              {
+                "itemType": "Coal_Chunk",
+                "count": 3
+              }
+            ],
+            "destroyed": true,
+            "from": "Small"
+          }
+        ],
+        "hits": 9
+      },
+      {
+        "id": "Resource-G-2e8288c3",
+        "stages": [
+          {
+            "rewards": [
+              {
+                "itemType": "Iron_Fragment",
+                "count": 1
+              }
+            ],
+            "destroyed": false,
+            "to": "Medium",
+            "from": "Large"
+          },
+          {
+            "rewards": [
+              {
+                "itemType": "Iron_Fragment",
+                "count": 1
+              }
+            ],
+            "destroyed": false,
+            "to": "Small",
+            "from": "Medium"
+          },
+          {
+            "rewards": [
+              {
+                "itemType": "Iron_Fragment",
+                "count": 1
+              },
+              {
+                "itemType": "Iron_Chunk",
+                "count": 3
+              }
+            ],
+            "destroyed": true,
+            "from": "Small"
+          }
+        ],
+        "hits": 9
+      }
+    ]
+  }
+}

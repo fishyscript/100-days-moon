@@ -54,8 +54,11 @@ work and are intentionally not stubbed in the current slice.
   Crater resource pool; positions are chosen inside the existing region parts.
 - A node starts Large, Medium, or Small. Each size has 75 health and degrades to
   the next authored size at the same ground anchor.
-- Large and Medium stage breaks award Fragments. The final Small break awards a
-  Fragment plus one or two Chunks based on the node's original size.
+- Large and Medium stage breaks drop one Fragment. The final Small break drops
+  one Fragment plus one Chunk per lifecycle stage: one for Small, two for
+  Standard, or three for Rich. Total physical payouts are 2, 4, and 6 items.
+- Final Small breaks permanently exhaust their region slot for the current
+  run. Ore deposits do not respawn.
 - Every Fragment and Chunk is a separate physical world item, allowing partial
   sack storage when a node yields more pickups than the sack can hold.
 - Material rarity comes from region weights. Node size controls lifecycle and
@@ -77,9 +80,12 @@ work and are intentionally not stubbed in the current slice.
   the clicked point follows a smooth fixed-depth cursor plane clamped to the
   player, and the highlight changes to white. Releasing the mouse ends the
   local hold presentation immediately while the server finalizes the release.
-- On mobile, a dragged item stays at a configured height and radius around the
-  player. Its point on that circle follows the horizontal direction of the
-  player's camera and moves with the character.
+- On mobile, the centered crosshair applies the same hover highlight. Tapping
+  the item itself or using the contextual `GRAB` action toggles a smooth hold
+  with the item's center on the crosshair ray; tapping again releases it.
+- Mobile mining, grabbing, melee, and ranged use one contextual action button
+  (`MINE`, `GRAB`, `SWING`, `FIRE`, or the held item's action) so mutually
+  exclusive controls do not clutter the play area.
 - Sack capacity is a fixed object count that can change during a run when the
   sack is upgraded.
 - The sack cannot be dropped and permanently occupies a hotbar slot.
@@ -146,12 +152,22 @@ work and are intentionally not stubbed in the current slice.
 - The retired floating power crystals, powered rotor, and six-bar placeholder
   presentation have been removed. The new models retain their authored energy
   geometry, lights, collision proxies, and level progression.
-- Map reveal rebuilds a tall, traversable ring from `ServerStorage.Assets.FogPart`
-  at the newly unlocked level. Ore-region eligibility follows the same generator
-  level while players can continue through the fog with a degrading visor link.
+- Map reveal generates four tall grey Part rings directly on the server,
+  progressing from 0.8 to 0.2 transparency, plus a separate invisible
+  player-only collision ring at the newly unlocked level. A living participant
+  touching a segment triggers its configured tween to 1 transparency (fully
+  invisible in Roblox) before the server removes that segment.
+  No visible rock-wall geometry is generated; irregular Terrain supplies the
+  natural boundary silhouette.
+  A server correction guard keeps players inside the readiness-gated radius while
+  enemies, items, projectiles, and pathfinding continue through the boundary.
 
 ### Oxygen, death, and run outcome
 
+- The live base tank and character-start amount are both 45 units. The tutorial
+  applies the configured 0.8 drain multiplier. Required-content placement uses
+  the explicit 150-unit planned crafted-tank cap, while the tank-upgrade runtime
+  remains future work.
 - Oxygen reaching zero rapidly drains health until the player returns to an
   oxygenated area or dies.
 - Dead players do not immediately respawn into the run.
@@ -181,9 +197,10 @@ work and are intentionally not stubbed in the current slice.
   hotbar.
 - On PC, a current cursor ray over nearby food plus `E` requests consumption.
   With a sack equipped, the `F` store and `E` eat prompts appear as a vertical
-  pair so either action stays available. On mobile, `STORE`, `EAT`, and `DROP`
-  occupy separate vertical rows while dragging food. The server remains
-  authoritative about capacity and returns the red full-sack warning.
+  pair so either action stays available. On mobile, the contextual action
+  changes to `EAT` while food is held; `STORE` appears only as the eligible
+  secondary sack action. The server remains authoritative about capacity and
+  returns the red full-sack warning.
 - The server validates run/life state, cooldown, item registration, state,
   ownership, character distance, and configured restore value before atomically
   consuming food.
@@ -193,28 +210,32 @@ work and are intentionally not stubbed in the current slice.
 
 ### Raid Director v1
 
-- A real day lasts 120 seconds. `FirstContact` becomes eligible only when the
-  authoritative day advances from day 1 to day 2, approximately 120 seconds
-  after a normal run starts; no raid begins during day 1. Later server-authored
-  raids are scheduled for days 10, 20, 35, 50, 70, 85, and 95.
-- A raid starts with a 10-second warning and a two-second arrival lead. Each
+- A real day lasts 120 seconds after the shared opening. Day 1 instead runs the
+  authoritative Blackout -> Restore Generator -> fixed Preparation -> First
+  Contact sequence. Player progression cannot delay combat; living players who
+  still lack a weapon receive temporary fallback gear with ten seconds left in
+  Preparation. Clearing First Contact advances directly to day 2. Afterward,
+  one server-authored raid is due after every second completed normal day
+  cycle. Astronaut day-counter bonuses do not alter this cycle cadence.
+- A raid starts with an 8.25-second warning and a two-second arrival lead. Each
   scaled wave is divided into balanced groups of at most three. Group members
   deploy one at a time 0.9 seconds apart at randomized, separated ground
   positions around their selected front. Groups are separated by 0.75 seconds
   before the next arrival cue, and completed waves remain six seconds apart.
-- The milestone schedule grows from two waves of two and three SwordAliens on
-  day 2 to three waves of six, seven, and eight on day 95. Per-raid alive caps
-  grow from three to eight, while the global living-enemy cap remains twelve.
+- The difficulty schedule grows from the two-wave baseline to three waves of
+  six, seven, and eight at the day-95 tier. Per-raid alive caps grow from four
+  to eight, while First Contact retains its cap of three and the global
+  living-enemy cap remains twelve.
 - Party-size multipliers are configured for one through six participants. The
   server owns the final scaled wave counts, alive caps, deployment retries,
   completion, and cancellation; clients cannot request or advance a raid.
 - Party size is snapshotted when Warning begins. Later player deaths or
   disconnects do not rescale that raid, and normal day progression continues
   throughout combat.
-- Only one raid may be active and at most one may be pending. When astronaut
-  bonuses cross several thresholds, only the highest crossed milestone is
-  selected. A later crossed milestone replaces a lower pending milestone while
-  a raid is active.
+- Only one raid may be active and at most one may be pending. Each completed
+  normal cycle advances cadence exactly once even when astronaut bonuses add
+  several displayed days. If another raid becomes due during combat, the later
+  due raid replaces the older pending raid.
 - Winning or losing immediately revision-cancels the current raid. No raid may
   begin after the day-100 victory transition.
 - Every raid uses the six markers directly under
@@ -232,20 +253,36 @@ work and are intentionally not stubbed in the current slice.
   `Idle`, `Warning`, `Dropping`, `Active`, `Intermission`, `Cleared`, or
   `Aborted`. A separate revisioned drop snapshot carries each arrival position,
   timestamp, and intensity.
-- Raid presentation remains replaceable. V1 uses the authored `RaidAlert` HUD,
+- Raid presentation remains replaceable. The authored `RaidAlert` is retained
+  hidden for compatibility, but its oversized warning/clear surface is retired.
+  The Foundation strip owns `DEFEND THE SHIELD // N ENEMIES LEFT` through wave
+  deployment/combat and compact `RAID SURVIVED` copy for non-opening clears;
+  the opening clear uses `TRAINING PROTOCOL COMPLETE` instead. V1 still uses
   `RaidDropFX`, `RaidAudio`, `RaidGrade`, and `RaidBloom`; the server never
   depends on those client-only assets to advance gameplay. Temporary
   implementations and their replacement requirements are tracked in
   [RAID_TEMPORARY_ASSETS.md](RAID_TEMPORARY_ASSETS.md).
+- `RaidAudio.theme` loops across the replicated in-progress states. Cleared,
+  aborted, and directly cancelled raids fade it to zero over two seconds before
+  the controller stops it and restores the authored baseline volume.
 - A deployment permits two total attempts, with one retry after a one-second
   delay when the first attempt spawns no enemies. A five-minute failsafe also
-  prevents a raid from blocking future milestones indefinitely.
+  prevents a raid from blocking future cadence indefinitely.
 - Aborted and timed-out raids destroy only their remaining living raid-owned
   enemies and grant no clear presentation or additional reward.
 - Studio fast mode shortens warnings, arrival leads, group/member intervals,
   intermissions, and terminal messages while preserving the same state flow.
 - SwordAlien shield strikes remove three raw shield units. The old automatic
   test-enemy spawn is disabled now that the raid director owns encounter starts.
+- An active-to-inactive shield transition starts a run-level breach phase and
+  commits every shield-capable alien to the generator. New shield-capable spawns
+  also commit while the dome remains down. Restoring the shield closes the phase,
+  but already committed aliens stay latched; the initial offline onboarding state
+  cannot trigger it. A newly committed alien must first reach and hold within ten
+  horizontal studs before players can lure it. Later lures end immediately when
+  normal target limits fail. A restored dome makes committed aliens still outside
+  use the existing shield-pressure path; direct generator focus resumes inside
+  the dome or after another collapse. POI enemies stay local.
 
 ### Queue and persistence boundaries
 
@@ -298,7 +335,7 @@ work and are intentionally not stubbed in the current slice.
 - Basic server-visible ragdoll, teammate spectating, and all-dead loss.
 - Day counter and day-100 victory.
 - Basic party queue for one to six players.
-- Server-authoritative milestone raids with party scaling and bounded cleanup.
+- Server-authoritative recurring raids with party scaling and bounded cleanup.
 
 ### Phase 1 stretch work after the loop is stable
 
@@ -330,7 +367,7 @@ Expected files:
 ### `OreSpawner`
 
 Owns ore definitions in the world: placement, weighted ore selection, node
-models, tags, shell/core health, reveal state, depletion, and respawning. It
+models, tags, shell/core health, reveal state, and finite depletion. It
 exposes a server-only damage API for `MiningSystem`. It does not handle player
 input, hotbar state, dragging, sacks, or generator fuel.
 
@@ -370,7 +407,10 @@ Expected files:
 Owns swing requests and mining validation. The client supplies aim intent; the
 server checks equipped pickaxe, cooldown, player state, reach, target, and line
 of sight before applying damage through `OreSpawner`. On core destruction it
-asks `WorldItemSystem` to create the configured drops.
+asks `WorldItemSystem` to create the configured drops. Adaptive guidance may use
+the server-owned stable node ID and ordered stage result as observational
+progress, but mining never gates the shared opening or completes a persistent
+checklist item.
 
 Expected files:
 
@@ -412,12 +452,21 @@ Expected files:
 ### `MapRevealSystem`
 
 Owns the revealed state and presentation of map regions. It observes
-authoritative generator level changes and moves the visual fog ring to the
-configured reveal radius. The ring is noncolliding: players may cross it, while
-ore, POI, and content availability still follows generator progression. Ore
-regions retain their own allowed-ore tables, so progression can unlock both more
-land and different deposits without coupling ore selection to the generator
-implementation.
+authoritative generator level changes and moves four touch-cleared visual fog
+layers to the configured reveal radius. A valid
+participant touch tweens the contacted segment to 1 transparency before
+removal. Visual fog
+remains noncolliding, while an invisible player-only ring and periodic server
+correction prevent living participants from crossing the active boundary.
+Enemies, world items, projectiles, and pathfinding remain unaffected. Ore, POI,
+and content availability still follows generator progression, and ore regions
+retain their own allowed-ore tables.
+During Blackout and Restore Generator, the same player-only collision/correction
+path owns a temporary 48-stud startup ring at the inactive level-1 shield edge.
+It is removed when Preparation begins, while facilities independently require
+authoritative shield power.
+Natural boundary silhouettes come from generated Terrain;
+`MapRevealSystem` creates no visible rock-wall geometry.
 
 Expected files:
 
@@ -430,7 +479,10 @@ Expected files:
 
 Owns each player's oxygen value and server-side inside-shield checks. It drains
 or regenerates oxygen at a fixed configured interval and asks
-`PlayerLifeSystem` to apply configured suffocation damage while oxygen is empty.
+`PlayerLifeSystem` to apply 15 configured damage per second while oxygen is
+empty. At or below 25%, `VitalsHUDController` shows the compact red top-screen
+warning and loops `SoundService.General.oxygenWarnLoop`; both clear above the
+threshold, on death, or when the player leaves the active run.
 
 Expected files:
 
@@ -498,12 +550,14 @@ Expected files:
 
 ### `SurvivalHUDController`
 
-Renders the authored `GameHUD.DayPanel` and `GameHUD.GeneratorPanel` from
+Renders the authored `GameHUD.DayPanel` and generator-status presentation from
 replicated server state, including the zero-padded day and generator level plus
-the generator upgrade percentage/fill. When the day advances, the authored
-`MoonHUD.Root.DayTransition` presentation enters once, remains visible while
-only its number ticks through to the newest replicated day, then fades out once.
-It does not decide gameplay outcomes or overwrite the authored panel layout.
+the generator upgrade percentage/fill. The authored `GeneratorPanel` remains a
+hidden source contract and is cloned into a client-only BillboardGui on the
+stable generator anchor. Day 1 and Status become visible for every player when
+power is restored and Preparation begins; clearing First Contact then plays the
+Day 2 reveal through `MoonHUD.Root.DayTransition`. Later day advances use the
+same transition. The controller does not decide gameplay outcomes.
 
 Expected files:
 
@@ -511,20 +565,22 @@ Expected files:
 
 ### `RaidDirector` and `RaidPresentationController`
 
-`RaidDirector` observes authoritative day and run state, selects only the
-highest newly crossed milestone, and retains at most the highest later pending
-milestone while another raid is active. It snapshots party size when Warning
-begins, scales that raid's waves, and deploys enemies through `EnemySystem`
-without exceeding raid or global alive caps. Normal days continue during combat.
+`RaidDirector` observes authoritative day-cycle and run state, counts completed
+normal cycles independently of displayed-day bonuses, and schedules a raid on
+every second cycle after First Contact. It retains at most the latest due raid
+while another raid is active, snapshots party size when Warning begins, scales
+that raid's waves, and deploys enemies through `EnemySystem` without exceeding
+raid or global alive caps. Normal days continue during combat.
 It publishes ordered revisioned snapshots on Workspace, retries bounded
 deployment failures, revision-cancels immediately on run completion, and owns
 terminal cleanup without granting an aborted raid a clear presentation or
 additional reward.
 
 `RaidPresentationController` renders those snapshots through the authored alert,
-audio, Lighting effects, reusable drop FX, visor interference, and camera-impact
-hooks. Missing presentation assets degrade visually without changing server
-state or enemy deployment.
+audio, Lighting effects, reusable drop FX, and camera-impact hooks. The retired
+helmet surface post-processing compositor remains disabled until a replacement
+is selected. Missing presentation assets degrade visually without changing
+server state or enemy deployment.
 
 Expected files:
 
@@ -703,7 +759,8 @@ as gray-box Parts and tagged through Studio without editing script source there.
   retired `GameMap.Generator`, and installs only the current-level visual as
   `GameMap.Generator`.
 - Shield dome, reveal guides, and five noncolliding visual boundary models are
-  present in the Game place.
+  present in the Game place. Runtime player-only boundary colliders are created
+  separately by `MapRevealSystem`.
 - Four lobby queue-zone volumes and both places' spawn locations are present.
 - Future oxygenated POI volumes when revival outside the shield enters scope.
 - `Workspace.GameMap.ConsumableSpawns` contains authored marker parts with a
@@ -719,8 +776,10 @@ as gray-box Parts and tagged through Studio without editing script source there.
 - `ReplicatedStorage.RaidPresentationAssets.RaidDropFX` is a script-free,
   reusable client presentation template containing lunar dust, capped sparks,
   and a short-lived `PointLight`, and is preserved by the Rojo mapping.
-- `StarterGui.GameHUD.RaidAlert` is a hidden `CanvasGroup` with direct `Title`,
-  `Status`, and `Timer` text-label children.
+- `StarterGui.GameHUD.RaidAlert` is a retired, hidden compatibility
+  `CanvasGroup`; its direct `Title`, `Status`, and `Timer` children remain only
+  so older published clients can fail closed while the Foundation strip owns
+  current raid text.
 - `SoundService.RaidAudio` contains `WarningTone`, `Flyover`, `DropImpact`, and
   `SectorClear`. Lighting contains neutral, disabled `RaidGrade` and
   `RaidBloom` effects; the client applies their configured restrained cold
@@ -730,13 +789,15 @@ as gray-box Parts and tagged through Studio without editing script source there.
   `SackStorePrompt` contract.
 - `StarterGui.DamageOverlayGui.DamageFlash` is a noninteractive full-screen
   CanvasGroup whose edge frames may extend behind the Core UI inset.
-- `StarterGui.MoonHUD.Root` contains the authored vitals and dramatic
-  day-transition presentation with its `TransitionScale`.
-- `StarterGui.GameHUD.DayPanel` and `GeneratorPanel` contain the persistent day,
-  generator level, and upgrade-progress readouts. Their visual geometry remains
-  Studio-authored while `SurvivalHUDController` binds replicated values.
-- `StarterGui.GameHUD` and `StarterGui.MoonHUD` ignore Roblox's Core UI inset
-  while retaining device-safe insets and clipping for notched mobile screens.
+- `StarterGui.GameHUD.Status` contains the authored scale-only radial vitals;
+  `StarterGui.MoonHUD.Root` contains the dramatic day-transition presentation
+  with its `TransitionScale`.
+- `StarterGui.GameHUD.DayPanel` contains the persistent day readout.
+  `GeneratorPanel` remains the Studio-authored source for the world-space
+  generator level and upgrade-progress BillboardGui.
+- Visual HUD roots ignore Roblox's Core UI inset and device clipping so
+  noninteractive presentation can reach every edge. Interactive controls retain
+  explicit internal margins for mobile cutouts and the home indicator.
 
 ### Stretch-feature assets
 

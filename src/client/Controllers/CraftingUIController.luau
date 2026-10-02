@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local CraftingFlowController = require(script.Parent.CraftingFlowController)
 
 type RecipeDefinition = CraftingCatalog.RecipeDefinition
@@ -100,6 +101,21 @@ type MaterialSlotView = {
 	nameLabel: TextLabel?,
 }
 
+type RecipeCostEntry = {
+	material: MaterialDefinition,
+	ownedCount: number,
+	requiredCount: number,
+	canAfford: boolean,
+}
+
+type RecipeCostSlotView = {
+	root: Frame,
+	nameLabel: TextLabel,
+	amountLabel: TextLabel,
+	accent: Frame,
+	stroke: UIStroke,
+}
+
 local CONFIG = GameConfig.CRAFTING
 local UI_CONFIG = CONFIG.UI
 local PREVIEW_CONFIG = CONFIG.PREVIEW
@@ -111,9 +127,34 @@ local CraftingUIController = {
 	Priority = 91,
 }
 
+function CraftingUIController._isUpgradePrerequisiteMet(recipe: RecipeDefinition): boolean
+	if not UpgradeCatalog.IsUpgradeOutput(recipe.outputItemType) then
+		return true
+	end
+	local definition = UpgradeCatalog.Get(recipe.outputItemType)
+	if definition == nil then
+		return false
+	elseif definition.family == "Oxygen" then
+		local currentTier = LOCAL_PLAYER:GetAttribute(UpgradeCatalog.GetOxygenTierAttributeName())
+		return type(currentTier) == "number"
+			and UpgradeCatalog.CanApplyOxygenUpgrade(currentTier, recipe.outputItemType)
+	end
+
+	local slot = definition.hotbarSlot
+	if type(slot) ~= "number" then
+		return false
+	end
+	local currentItemType = LOCAL_PLAYER:GetAttribute(`HotbarSlot{slot}ItemType`)
+	return type(currentItemType) == "string"
+		and UpgradeCatalog.CanApplyLoadoutUpgrade(currentItemType, recipe.outputItemType)
+end
+
 local OPENING_SCALE_NAME = "CraftingOpeningScale"
 local RUNTIME_MATERIAL_SCROLLER_NAME = "RuntimeMaterialScroller"
 local RUNTIME_MATERIAL_TEXT_CONSTRAINT_NAME = "RuntimeMaterialTextSizeConstraint"
+local RUNTIME_MATERIAL_HOST_EXPANDED_ATTRIBUTE = "RuntimeMaterialHostExpanded"
+local RUNTIME_RECIPE_COST_LIST_NAME = "RuntimeRecipeCostList"
+local RUNTIME_RECIPE_COST_TEXT_CONSTRAINT_NAME = "RuntimeRecipeCostTextSizeConstraint"
 local CENTER_ANCHOR_POINT = Vector2.new(0.5, 0.5)
 
 local resourceGui: SurfaceGui
@@ -126,6 +167,7 @@ local generatorMarker: BasePart
 local previewFolder: Folder
 local materialInventoryScroller: ScrollingFrame
 local materialSlotViews: { [string]: MaterialSlotView } = {}
+local recipeCostSlotViews: { RecipeCostSlotView } = {}
 
 local detailName: TextLabel
 local detailCode: TextLabel
@@ -135,7 +177,6 @@ local detailDescription: TextLabel
 local detailGlyph: TextLabel
 local detailViewport: ViewportFrame
 local recipeCost: Frame
-local costAmount: TextLabel
 local costStroke: UIStroke
 local craftButton: TextButton
 local craftTitle: TextLabel
@@ -157,6 +198,9 @@ local pressRevisions: { [UIScale]: number } = {}
 local openingPanels: { OpeningPanelState } = {}
 local openingTweens: { Tween } = {}
 local openingRevision = 0
+local openingInProgress = false
+local recipeCardsPopulated = false
+local recipeCardPopulationRevision: number? = nil
 local authoredBrightness = 1
 local authoredRootPosition = UDim2.fromScale(0, 0)
 local authoredRootAnchorPoint = Vector2.zero
@@ -164,9 +208,21 @@ local authoredRootRotation = 0
 local hologramSound: Sound? = nil
 local renderCard: (CardState) -> ()
 local renderAll: () -> ()
+local depopulateRecipeCards: () -> ()
+local populateRecipeCards: (number, boolean) -> ()
 
 local function isFiniteNumber(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
+end
+
+local function isOpeningCurrent(revision: number): boolean
+	return openingRevision == revision
+		and resourceGui.Enabled
+		and LOCAL_PLAYER:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) == true
+end
+
+local function isRecipeCardPopulationCurrent(revision: number): boolean
+	return recipeCardPopulationRevision == revision and isOpeningCurrent(revision)
 end
 
 local function expectFrame(parent: Instance, name: string): Frame
@@ -226,6 +282,18 @@ local function playTween(instance: Instance, goals: { [string]: any })
 	tween:Play()
 end
 
+local function visibleStrokeThickness(thickness: number): number
+	return math.max(UI_CONFIG.MIN_STROKE_THICKNESS_PIXELS, thickness)
+end
+
+local function strengthenFabricatorStrokes(container: GuiObject)
+	for _, descendant in container:GetDescendants() do
+		if descendant:IsA("UIStroke") then
+			descendant.Thickness = visibleStrokeThickness(descendant.Thickness)
+		end
+	end
+end
+
 local function getRootCenterPosition(): UDim2
 	local size = root.Size
 	local horizontalFactor = 0.5 - authoredRootAnchorPoint.X
@@ -266,7 +334,7 @@ local function playOpeningGlitchSequence(revision: number)
 	local playNextKeyframe: () -> ()
 
 	playNextKeyframe = function()
-		if openingRevision ~= revision or not resourceGui.Enabled then
+		if not isOpeningCurrent(revision) then
 			return
 		end
 		keyframeIndex += 1
@@ -302,6 +370,7 @@ end
 
 local function cancelOpeningAnimation(stopSound: boolean)
 	openingRevision += 1
+	openingInProgress = false
 	local tweens = openingTweens
 	openingTweens = {}
 	for _, tween in tweens do
@@ -314,11 +383,13 @@ local function cancelOpeningAnimation(stopSound: boolean)
 end
 
 local function finishOpeningAnimation(revision: number)
-	if openingRevision ~= revision then
+	if not isOpeningCurrent(revision) then
 		return
 	end
 	openingTweens = {}
+	openingInProgress = false
 	restoreOpeningPresentation()
+	populateRecipeCards(revision, LOCAL_PLAYER:GetAttribute("ReducedHudMotion") ~= true)
 end
 
 local function playOpeningSound()
@@ -331,7 +402,7 @@ local function playOpeningSound()
 end
 
 local function beginOpeningAnimation(revision: number)
-	if openingRevision ~= revision or not resourceGui.Enabled then
+	if not isOpeningCurrent(revision) then
 		return
 	end
 	resourceGui.Brightness = UI_CONFIG.OPEN_START_BRIGHTNESS
@@ -380,12 +451,18 @@ end
 
 local function playOpeningAnimation()
 	cancelOpeningAnimation(true)
+	depopulateRecipeCards()
+	if LOCAL_PLAYER:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) ~= true then
+		return
+	end
 	if LOCAL_PLAYER:GetAttribute("ReducedHudMotion") == true then
 		playOpeningSound()
+		finishOpeningAnimation(openingRevision)
 		return
 	end
 	openingRevision += 1
 	local revision = openingRevision
+	openingInProgress = true
 	openingScale.Scale = 0
 	task.delay(UI_CONFIG.OPEN_DELAY_SECONDS, function()
 		beginOpeningAnimation(revision)
@@ -437,11 +514,15 @@ local function getGeneratorLevel(): number
 	if type(value) ~= "number" or value ~= value then
 		return GameConfig.GENERATOR.STARTING_LEVEL
 	end
-	return math.max(1, math.floor(value))
+	return math.max(GameConfig.GENERATOR.STARTING_LEVEL, math.floor(value))
 end
 
 local function isRecipeUnlocked(recipe: RecipeDefinition): boolean
 	return getGeneratorLevel() >= recipe.requiredShieldLevel
+end
+
+local function isRecipeSelectable(recipe: RecipeDefinition): boolean
+	return isRecipeUnlocked(recipe)
 end
 
 local function getMaterialCount(materialId: string): number
@@ -536,7 +617,7 @@ end
 local function countUnlockedRecipes(level: number): number
 	local count = 0
 	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
-		if isRecipeUnlocked(recipe) and (level == 0 or recipe.requiredShieldLevel == level) then
+		if isRecipeSelectable(recipe) and (level == 0 or recipe.requiredShieldLevel == level) then
 			count += 1
 		end
 	end
@@ -587,7 +668,6 @@ local function createCardView(recipe: RecipeDefinition, templateName: string): C
 	button.TextTransparency = 1
 	button.AutoButtonColor = false
 	button.Active = true
-	button.Parent = materialGrid
 
 	local iconWell = expectFrame(button, "IconWell")
 	local viewport = expectViewport(iconWell, "ViewportFrame")
@@ -652,9 +732,12 @@ local function bindCardInteractions(card: CardState)
 		renderCard(card)
 	end)
 	button.Activated:Connect(function()
-		if not isRecipeUnlocked(card.recipe) then
+		if not isRecipeSelectable(card.recipe) then
 			pulseButton(button)
 			return
+		end
+		if selectedRecipeId ~= card.recipe.id then
+			CraftingFlowController.PlayHologramClick()
 		end
 		selectedRecipeId = card.recipe.id
 		renderAll()
@@ -665,9 +748,13 @@ end
 local function replaceCardView(card: CardState, templateName: string)
 	local previousButton = card.view.button
 	local wasSelected = GuiService.SelectedObject == previousButton
+	local wasPopulated = previousButton.Parent == materialGrid
 	card.view = createCardView(card.recipe, templateName)
 	card.templateName = templateName
 	bindCardInteractions(card)
+	if wasPopulated then
+		card.view.button.Parent = materialGrid
+	end
 	if wasSelected then
 		GuiService.SelectedObject = card.view.button
 	end
@@ -684,7 +771,8 @@ local function renderCategory(category: CategoryState)
 	category.button.Selectable = unlocked
 
 	local strokeColor = if selected then UI_CONFIG.SELECTED_COLOR else UI_CONFIG.INACTIVE_COLOR
-	local strokeThickness = if selected then if hovered then 2.5 else 2 else if hovered then 1.5 else 1
+	local strokeThickness =
+		visibleStrokeThickness(if selected then if hovered then 2.5 else 2 else if hovered then 1.5 else 1)
 	local strokeTransparency = if selected then if hovered then 0 else 0.02 else if hovered then 0.14 else 0.3
 	local accentColor = if selected then UI_CONFIG.SELECTED_COLOR else UI_CONFIG.INACTIVE_COLOR
 	local accentTransparency = if selected then 0.02 else if hovered then 0.38 else if unlocked then 0.66 else 0.82
@@ -712,19 +800,23 @@ end
 renderCard = function(card: CardState)
 	local recipe = card.recipe
 	local unlocked = isRecipeUnlocked(recipe)
+	local selectable = isRecipeSelectable(recipe)
 	local selected = selectedRecipeId == recipe.id
 	local quantity = getCraftableCount(recipe)
-	local statusText = getAvailability(quantity)
-	local stateTemplateName = getCardStateTemplateName(recipe, quantity)
-	local templateName = if selected and unlocked then "SelectedTemplate" else stateTemplateName
+	local prerequisiteMet = CraftingUIController._isUpgradePrerequisiteMet(recipe)
+	local statusText = if prerequisiteMet then getAvailability(quantity) else "PREVIOUS TIER REQUIRED"
+	local stateTemplateName = if prerequisiteMet
+		then getCardStateTemplateName(recipe, quantity)
+		else "UnavaliableTemplate"
+	local templateName = if selected and selectable then "SelectedTemplate" else stateTemplateName
 	if card.templateName ~= templateName then
 		replaceCardView(card, templateName)
 	end
 	local view = card.view
 	local palette = getCardPalette(stateTemplateName)
 	view.button.Visible = matchesSelectedCategory(recipe)
-	view.button.Interactable = unlocked
-	view.button.Selectable = unlocked
+	view.button.Interactable = selectable
+	view.button.Selectable = selectable
 
 	if unlocked then
 		view.nameLabel.Text = recipe.displayName
@@ -749,7 +841,7 @@ renderCard = function(card: CardState)
 		view.glyph.Text = "?"
 	end
 
-	local hovered = card.hovered and unlocked
+	local hovered = card.hovered and selectable
 	local backgroundDelta = if selected then 0.04 else 0.06
 	local strokeTransparencyDelta = if selected then 0.02 else 0.1
 	playTween(view.button, {
@@ -782,8 +874,163 @@ renderCard = function(card: CardState)
 	end
 end
 
-local function buildCostText(recipe: RecipeDefinition): (string, boolean)
-	local parts: { string } = {}
+local function buildRecipeCostSlots(amountTemplate: TextLabel)
+	local previousList = recipeCost:FindFirstChild(RUNTIME_RECIPE_COST_LIST_NAME)
+	if previousList ~= nil then
+		previousList:Destroy()
+	end
+	table.clear(recipeCostSlotViews)
+	amountTemplate.Visible = false
+
+	local list = Instance.new("Frame")
+	list.Name = RUNTIME_RECIPE_COST_LIST_NAME
+	list.AnchorPoint = amountTemplate.AnchorPoint
+	list.Position = amountTemplate.Position
+	list.Size = amountTemplate.Size
+	list.Rotation = amountTemplate.Rotation
+	list.LayoutOrder = amountTemplate.LayoutOrder
+	list.ZIndex = amountTemplate.ZIndex
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ClipsDescendants = true
+	list.Parent = recipeCost
+
+	local layout = Instance.new("UIListLayout")
+	layout.Name = "CostSlotLayout"
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, UI_CONFIG.RECIPE_COST_SLOT_GAP_PIXELS)
+	layout.Parent = list
+
+	local function createCostLabel(name: string, minTextSize: number, maxTextSize: number, parent: Frame): TextLabel
+		local label = amountTemplate:Clone()
+		label.Name = name
+		for _, child in label:GetChildren() do
+			if child:IsA("UITextSizeConstraint") or child:IsA("UIPadding") then
+				child:Destroy()
+			end
+		end
+		label.AnchorPoint = Vector2.zero
+		label.Position = UDim2.fromScale(0, 0)
+		label.Size = UDim2.fromScale(1, 1)
+		label.Rotation = 0
+		label.LayoutOrder = 0
+		label.ZIndex = parent.ZIndex + 2
+		label.AutomaticSize = Enum.AutomaticSize.None
+		label.BackgroundTransparency = 1
+		label.BorderSizePixel = 0
+		label.RichText = false
+		label.Text = ""
+		label.TextScaled = true
+		label.TextWrapped = false
+		label.TextTruncate = Enum.TextTruncate.None
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextYAlignment = Enum.TextYAlignment.Center
+		label.Visible = true
+		label.Parent = parent
+
+		local textPadding = Instance.new("UIPadding")
+		textPadding.PaddingTop = UDim.new(0, UI_CONFIG.RECIPE_COST_SLOT_TEXT_PADDING_PIXELS)
+		textPadding.PaddingBottom = UDim.new(0, UI_CONFIG.RECIPE_COST_SLOT_TEXT_PADDING_PIXELS)
+		textPadding.PaddingLeft = UDim.new(0, UI_CONFIG.RECIPE_COST_SLOT_TEXT_PADDING_PIXELS)
+		textPadding.PaddingRight = UDim.new(0, UI_CONFIG.RECIPE_COST_SLOT_TEXT_PADDING_PIXELS)
+		textPadding.Parent = label
+
+		local textConstraint = Instance.new("UITextSizeConstraint")
+		textConstraint.Name = RUNTIME_RECIPE_COST_TEXT_CONSTRAINT_NAME
+		textConstraint.MinTextSize = minTextSize
+		textConstraint.MaxTextSize = maxTextSize
+		textConstraint.Parent = label
+		return label
+	end
+
+	for index = 1, CONFIG.MAX_RECIPE_MATERIAL_TYPES do
+		local slot = Instance.new("Frame")
+		slot.Name = `CostSlot{index}`
+		slot.LayoutOrder = index
+		slot.Size = UDim2.fromScale(1, 1)
+		slot.ZIndex = list.ZIndex
+		slot.BackgroundColor3 = UI_CONFIG.RECIPE_COST_SLOT_BACKGROUND_COLOR
+		slot.BackgroundTransparency = UI_CONFIG.RECIPE_COST_SLOT_BACKGROUND_TRANSPARENCY
+		slot.BorderSizePixel = 0
+		slot.ClipsDescendants = true
+		slot.Visible = false
+		slot.Parent = list
+
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, UI_CONFIG.RECIPE_COST_SLOT_CORNER_RADIUS_PIXELS)
+		corner.Parent = slot
+
+		local stroke = Instance.new("UIStroke")
+		stroke.Name = "StatusStroke"
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Color = UI_CONFIG.INACTIVE_COLOR
+		stroke.LineJoinMode = Enum.LineJoinMode.Round
+		stroke.Thickness = UI_CONFIG.RECIPE_COST_SLOT_STROKE_THICKNESS_PIXELS
+		stroke.Transparency = UI_CONFIG.RECIPE_COST_SLOT_STROKE_TRANSPARENCY
+		stroke.Parent = slot
+
+		local accent = Instance.new("Frame")
+		accent.Name = "MaterialAccent"
+		accent.Size = UDim2.new(1, 0, 0, UI_CONFIG.RECIPE_COST_SLOT_ACCENT_HEIGHT_PIXELS)
+		accent.ZIndex = slot.ZIndex + 1
+		accent.BackgroundColor3 = UI_CONFIG.INACTIVE_COLOR
+		accent.BorderSizePixel = 0
+		accent.Parent = slot
+
+		local nameLabel = createCostLabel(
+			"Material",
+			UI_CONFIG.RECIPE_COST_NAME_TEXT_MIN_SIZE,
+			UI_CONFIG.RECIPE_COST_NAME_TEXT_MAX_SIZE,
+			slot
+		)
+		local amountLabel = createCostLabel(
+			"Amount",
+			UI_CONFIG.RECIPE_COST_AMOUNT_TEXT_MIN_SIZE,
+			UI_CONFIG.RECIPE_COST_AMOUNT_TEXT_MAX_SIZE,
+			slot
+		)
+
+		table.insert(recipeCostSlotViews, {
+			root = slot,
+			nameLabel = nameLabel,
+			amountLabel = amountLabel,
+			accent = accent,
+			stroke = stroke,
+		})
+	end
+
+	local function updateCostSlotContentLayout()
+		local stacked = list.AbsoluteSize.Y >= UI_CONFIG.RECIPE_COST_STACKED_MIN_HEIGHT_PIXELS
+		for _, slot in recipeCostSlotViews do
+			if stacked then
+				local nameHeight = UI_CONFIG.RECIPE_COST_STACKED_NAME_HEIGHT_SCALE
+				slot.nameLabel.Position = UDim2.fromScale(0, 0)
+				slot.nameLabel.Size = UDim2.fromScale(1, nameHeight)
+				slot.nameLabel.TextXAlignment = Enum.TextXAlignment.Center
+				slot.amountLabel.Position = UDim2.fromScale(0, nameHeight)
+				slot.amountLabel.Size = UDim2.fromScale(1, 1 - nameHeight)
+				slot.amountLabel.TextXAlignment = Enum.TextXAlignment.Center
+			else
+				local nameWidth = UI_CONFIG.RECIPE_COST_COMPACT_NAME_WIDTH_SCALE
+				slot.nameLabel.Position = UDim2.fromScale(0, 0)
+				slot.nameLabel.Size = UDim2.fromScale(nameWidth, 1)
+				slot.nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+				slot.amountLabel.Position = UDim2.fromScale(nameWidth, 0)
+				slot.amountLabel.Size = UDim2.fromScale(1 - nameWidth, 1)
+				slot.amountLabel.TextXAlignment = Enum.TextXAlignment.Right
+			end
+		end
+	end
+
+	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateCostSlotContentLayout)
+	task.defer(updateCostSlotContentLayout)
+end
+
+local function getRecipeCostEntries(recipe: RecipeDefinition): ({ RecipeCostEntry }, boolean)
+	local entries: { RecipeCostEntry } = {}
 	local canAfford = true
 	for _, material in CraftingCatalog.GetOrderedMaterials() do
 		local requiredCount = recipe.costs[material.id]
@@ -791,10 +1038,52 @@ local function buildCostText(recipe: RecipeDefinition): (string, boolean)
 			continue
 		end
 		local ownedCount = getMaterialCount(material.id)
-		canAfford = canAfford and ownedCount >= requiredCount
-		table.insert(parts, `{ownedCount} / {requiredCount} {material.displayName}`)
+		local materialAffordable = ownedCount >= requiredCount
+		canAfford = canAfford and materialAffordable
+		table.insert(entries, {
+			material = material,
+			ownedCount = ownedCount,
+			requiredCount = requiredCount,
+			canAfford = materialAffordable,
+		})
 	end
-	return table.concat(parts, "  |  "), canAfford
+	return entries, canAfford
+end
+
+local function renderRecipeCosts(recipe: RecipeDefinition): boolean
+	local entries, canAfford = getRecipeCostEntries(recipe)
+	local entryCount = #entries
+	local gapPixels = UI_CONFIG.RECIPE_COST_SLOT_GAP_PIXELS
+	local slotWidthOffset = -gapPixels * math.max(0, entryCount - 1) / math.max(1, entryCount)
+
+	for index, slot in recipeCostSlotViews do
+		local entry = entries[index]
+		slot.root.Visible = entry ~= nil
+		if entry == nil then
+			continue
+		end
+
+		slot.root.Size = UDim2.new(1 / entryCount, slotWidthOffset, 1, 0)
+		slot.nameLabel.Text = entry.material.displayName
+		slot.amountLabel.Text = `{entry.ownedCount} / {entry.requiredCount}`
+		local statusColor = if entry.canAfford then UI_CONFIG.STABLE_COLOR else UI_CONFIG.INSUFFICIENT_COLOR
+		playTween(slot.nameLabel, {
+			TextColor3 = UI_CONFIG.ENABLED_TEXT_COLOR,
+			TextStrokeColor3 = UI_CONFIG.ENABLED_TEXT_COLOR,
+		})
+		playTween(slot.amountLabel, {
+			TextColor3 = statusColor,
+			TextStrokeColor3 = statusColor,
+		})
+		playTween(slot.stroke, {
+			Color = statusColor,
+			Thickness = UI_CONFIG.RECIPE_COST_SLOT_STROKE_THICKNESS_PIXELS,
+			Transparency = UI_CONFIG.RECIPE_COST_SLOT_STROKE_TRANSPARENCY,
+		})
+		playTween(slot.accent, { BackgroundColor3 = entry.material.accentColor })
+	end
+
+	return canAfford
 end
 
 local function renderCraftButton(canCraft: boolean)
@@ -810,7 +1099,7 @@ local function renderCraftButton(canCraft: boolean)
 	local hovered = craftButtonHovered and canCraft
 	playTween(craftStroke, {
 		Color = if canCraft then UI_CONFIG.SELECTED_COLOR else UI_CONFIG.INACTIVE_COLOR,
-		Thickness = if canCraft then if hovered then 3.5 else 3 else 1,
+		Thickness = visibleStrokeThickness(if canCraft then if hovered then 3.5 else 3 else 1),
 		Transparency = if canCraft then if hovered then 0.02 else 0.05 else 0.22,
 	})
 	playTween(craftButton, {
@@ -835,7 +1124,7 @@ end
 
 local function renderDetail()
 	local recipe = if selectedRecipeId then CraftingCatalog.GetRecipe(selectedRecipeId) else nil
-	if recipe == nil or not isRecipeUnlocked(recipe) then
+	if recipe == nil or not isRecipeSelectable(recipe) then
 		detailName.Text = "NO ITEM SELECTED"
 		detailCode.Text = "RM--- / ---"
 		detailQuantity.Text = "000 UNITS"
@@ -850,7 +1139,12 @@ local function renderDetail()
 	end
 
 	local quantity = getCraftableCount(recipe)
+	local prerequisiteMet = CraftingUIController._isUpgradePrerequisiteMet(recipe)
 	local statusText, _, detailStatusColor = getAvailability(quantity)
+	if not prerequisiteMet then
+		statusText = "PREVIOUS TIER REQUIRED"
+		detailStatusColor = UI_CONFIG.INSUFFICIENT_COLOR
+	end
 	detailName.Text = recipe.displayName
 	detailCode.Text = `{CraftingCatalog.GetRecipeCode(recipe)} / {recipe.displayType}`
 	detailQuantity.Text = `{formatQuantity(quantity)} UNITS`
@@ -866,33 +1160,28 @@ local function renderDetail()
 	detailGlyph.Visible = not detailHasPreview
 	detailGlyph.Text = "?"
 
-	local costText, canAfford = buildCostText(recipe)
+	local canAfford = renderRecipeCosts(recipe)
 	local costColor = if canAfford then UI_CONFIG.STABLE_COLOR else UI_CONFIG.INSUFFICIENT_COLOR
 	recipeCost.Visible = true
-	costAmount.Text = costText
-	playTween(costAmount, {
-		TextColor3 = costColor,
-		TextStrokeColor3 = costColor,
-	})
 	playTween(costStroke, {
 		Color = costColor,
-		Thickness = if canAfford then 2 else 1,
+		Thickness = visibleStrokeThickness(if canAfford then 2 else 1),
 		Transparency = if canAfford then 0.08 else 0.22,
 	})
-	renderCraftButton(canAfford)
+	renderCraftButton(canAfford and prerequisiteMet and recipeCardsPopulated)
 end
 
 local function reconcileSelectedRecipe()
 	if selectedRecipeId ~= nil then
 		local selectedRecipe = CraftingCatalog.GetRecipe(selectedRecipeId)
-		if selectedRecipe and isRecipeUnlocked(selectedRecipe) and matchesSelectedCategory(selectedRecipe) then
+		if selectedRecipe and isRecipeSelectable(selectedRecipe) and matchesSelectedCategory(selectedRecipe) then
 			return
 		end
 	end
 
 	selectedRecipeId = nil
 	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
-		if isRecipeUnlocked(recipe) and matchesSelectedCategory(recipe) then
+		if isRecipeSelectable(recipe) and matchesSelectedCategory(recipe) then
 			selectedRecipeId = recipe.id
 			return
 		end
@@ -1000,6 +1289,9 @@ local function bindCategory(category: CategoryState)
 		if category.level > 0 and getGeneratorLevel() < category.level then
 			return
 		end
+		if selectedCategoryLevel ~= category.level then
+			CraftingFlowController.PlayHologramClick()
+		end
 		selectedCategoryLevel = category.level
 		renderAll()
 	end)
@@ -1016,6 +1308,52 @@ local function makeCard(recipe: RecipeDefinition): CardState
 	cardsByRecipeId[recipe.id] = card
 	bindCardInteractions(card)
 	return card
+end
+
+depopulateRecipeCards = function()
+	local selectedObject = GuiService.SelectedObject
+	if selectedObject ~= nil and selectedObject:IsDescendantOf(materialGrid) then
+		GuiService.SelectedObject = nil
+	end
+	for _, card in cardsByRecipeId do
+		card.view.button.Parent = nil
+	end
+	recipeCardPopulationRevision = nil
+	recipeCardsPopulated = false
+	selectedRecipeCraftable = false
+	renderCraftButton(false)
+	lastFilledSegmentCount = -1
+end
+
+populateRecipeCards = function(revision: number, staggerCards: boolean)
+	local orderedRecipes = CraftingCatalog.GetOrderedRecipes()
+	recipeCardPopulationRevision = revision
+	task.spawn(function()
+		for index, recipe in orderedRecipes do
+			if not isRecipeCardPopulationCurrent(revision) then
+				if recipeCardPopulationRevision == revision then
+					recipeCardPopulationRevision = nil
+				end
+				return
+			end
+			local card = cardsByRecipeId[recipe.id]
+			if card ~= nil then
+				card.view.button.Parent = materialGrid
+			end
+			if staggerCards and index < #orderedRecipes then
+				task.wait(UI_CONFIG.RECIPE_CARD_POPULATE_STAGGER_SECONDS)
+			end
+		end
+		if not isRecipeCardPopulationCurrent(revision) then
+			if recipeCardPopulationRevision == revision then
+				recipeCardPopulationRevision = nil
+			end
+			return
+		end
+		recipeCardPopulationRevision = nil
+		recipeCardsPopulated = true
+		renderAll()
+	end)
 end
 
 local function bindCraftButton()
@@ -1039,9 +1377,11 @@ local function bindCraftButton()
 	end)
 	craftButton.Activated:Connect(function()
 		local recipeId = selectedRecipeId
-		if not selectedRecipeCraftable or craftRequestPending or recipeId == nil then
+		local recipe = if recipeId ~= nil then CraftingCatalog.GetRecipe(recipeId) else nil
+		if not selectedRecipeCraftable or craftRequestPending or recipe == nil or not isRecipeSelectable(recipe) then
 			return
 		end
+		CraftingFlowController.PlayHologramClick()
 		pulseButton(craftButton)
 		craftRequestPending = true
 		renderAll()
@@ -1119,6 +1459,7 @@ local function configureRuntimeMaterialTextLabel(instance: Instance)
 		runtimeConstraint.Parent = label
 	end
 	runtimeConstraint.MaxTextSize = UI_CONFIG.MATERIAL_TEXT_MAX_SIZE
+	runtimeConstraint.MinTextSize = UI_CONFIG.MATERIAL_TEXT_MIN_SIZE
 end
 
 local function bindRuntimeMaterialText(scroller: ScrollingFrame)
@@ -1149,6 +1490,21 @@ local function buildMaterialInventory(materialInventory: Frame)
 		error(`[CraftingUIController] {template:GetFullName()}.Amount must be a TextLabel`, 2)
 	end
 
+	local verticalExpansion = UI_CONFIG.MATERIAL_VERTICAL_EXPANSION_PIXELS
+	if verticalExpansion > 0 and materialInventory:GetAttribute(RUNTIME_MATERIAL_HOST_EXPANDED_ATTRIBUTE) ~= true then
+		local anchorPoint = materialInventory.AnchorPoint
+		local position = materialInventory.Position
+		local size = materialInventory.Size
+		materialInventory.Position = UDim2.new(
+			position.X.Scale,
+			position.X.Offset,
+			position.Y.Scale,
+			position.Y.Offset + (anchorPoint.Y - 0.5) * verticalExpansion
+		)
+		materialInventory.Size = UDim2.new(size.X.Scale, size.X.Offset, size.Y.Scale, size.Y.Offset + verticalExpansion)
+		materialInventory:SetAttribute(RUNTIME_MATERIAL_HOST_EXPANDED_ATTRIBUTE, true)
+	end
+
 	-- Authored material counters remain useful as styling seeds, but the runtime
 	-- strip owns layout so adding a resource never requires another Studio slot.
 	for _, child in materialInventory:GetChildren() do
@@ -1170,9 +1526,8 @@ local function buildMaterialInventory(materialInventory: Frame)
 	scroller.AutomaticCanvasSize = Enum.AutomaticSize.None
 	scroller.CanvasSize = UDim2.fromOffset(0, 0)
 	scroller.AnchorPoint = Vector2.zero
-	local verticalExpansion = UI_CONFIG.MATERIAL_VERTICAL_EXPANSION_PIXELS
-	scroller.Position = UDim2.fromOffset(0, -verticalExpansion / 2)
-	scroller.Size = UDim2.new(1, 0, 1, verticalExpansion)
+	scroller.Position = UDim2.fromScale(0, 0)
+	scroller.Size = UDim2.fromScale(1, 1)
 	scroller.BackgroundTransparency = 1
 	scroller.BorderSizePixel = 0
 	scroller.ClipsDescendants = true
@@ -1288,6 +1643,7 @@ local function resolveUI(playerGui: PlayerGui)
 		error("[CraftingUIController] ResourceMatrixHologramUI.Root must be a Frame", 2)
 	end
 	root = rootInstance
+	strengthenFabricatorStrokes(root)
 	authoredRootPosition = root.Position
 	authoredRootAnchorPoint = root.AnchorPoint
 	authoredRootRotation = root.Rotation
@@ -1334,8 +1690,9 @@ local function resolveUI(playerGui: PlayerGui)
 	detailGlyph = expectTextLabel(detailIconWell, "Glyph")
 	detailViewport = expectViewport(detailIconWell, "ViewportFrame")
 	recipeCost = expectFrame(detail, "RecipeCost")
-	costAmount = expectTextLabel(recipeCost, "Amount")
+	local costAmountTemplate = expectTextLabel(recipeCost, "Amount")
 	costStroke = expectUIStroke(recipeCost, "CostStroke")
+	buildRecipeCostSlots(costAmountTemplate)
 	craftButton = expectTextButton(detail, "CraftButton")
 	craftTitle = expectTextLabel(craftButton, "Title")
 	craftStroke = expectUIStroke(craftButton, "CraftStroke")
@@ -1383,11 +1740,14 @@ local function validateConfig()
 		or UI_CONFIG.PRESS_TWEEN_SECONDS <= 0
 		or UI_CONFIG.PRESS_SCALE <= 0
 		or UI_CONFIG.PRESS_SCALE >= 1
+		or UI_CONFIG.MIN_STROKE_THICKNESS_PIXELS <= 0
 		or UI_CONFIG.OPEN_SOUND_NAME == ""
 		or not isFiniteNumber(UI_CONFIG.OPEN_DELAY_SECONDS)
 		or UI_CONFIG.OPEN_DELAY_SECONDS < 0
 		or UI_CONFIG.OPEN_TWEEN_SECONDS <= 0
 		or UI_CONFIG.OPEN_STAGGER_SECONDS < 0
+		or not isFiniteNumber(UI_CONFIG.RECIPE_CARD_POPULATE_STAGGER_SECONDS)
+		or UI_CONFIG.RECIPE_CARD_POPULATE_STAGGER_SECONDS <= 0
 		or UI_CONFIG.OPEN_HORIZONTAL_OFFSET_SCALE < 0
 		or UI_CONFIG.OPEN_VERTICAL_OFFSET_SCALE < 0
 		or UI_CONFIG.OPEN_START_BRIGHTNESS < 0
@@ -1412,8 +1772,38 @@ local function validateConfig()
 		or UI_CONFIG.MATERIAL_NAME_WHITE_BLEND_ALPHA > 1
 		or UI_CONFIG.MATERIAL_FALLBACK_WHITE_BLEND_ALPHA < 0
 		or UI_CONFIG.MATERIAL_FALLBACK_WHITE_BLEND_ALPHA > 1
+		or UI_CONFIG.MATERIAL_TEXT_MIN_SIZE <= 0
+		or UI_CONFIG.MATERIAL_TEXT_MIN_SIZE % 1 ~= 0
 		or UI_CONFIG.MATERIAL_TEXT_MAX_SIZE <= 0
 		or UI_CONFIG.MATERIAL_TEXT_MAX_SIZE % 1 ~= 0
+		or UI_CONFIG.MATERIAL_TEXT_MIN_SIZE > UI_CONFIG.MATERIAL_TEXT_MAX_SIZE
+		or CONFIG.MAX_RECIPE_MATERIAL_TYPES <= 0
+		or CONFIG.MAX_RECIPE_MATERIAL_TYPES % 1 ~= 0
+		or UI_CONFIG.RECIPE_COST_SLOT_GAP_PIXELS < 0
+		or UI_CONFIG.RECIPE_COST_SLOT_CORNER_RADIUS_PIXELS < 0
+		or UI_CONFIG.RECIPE_COST_SLOT_ACCENT_HEIGHT_PIXELS <= 0
+		or UI_CONFIG.RECIPE_COST_SLOT_TEXT_PADDING_PIXELS < 0
+		or typeof(UI_CONFIG.RECIPE_COST_SLOT_BACKGROUND_COLOR) ~= "Color3"
+		or UI_CONFIG.RECIPE_COST_SLOT_BACKGROUND_TRANSPARENCY < 0
+		or UI_CONFIG.RECIPE_COST_SLOT_BACKGROUND_TRANSPARENCY > 1
+		or UI_CONFIG.RECIPE_COST_SLOT_STROKE_THICKNESS_PIXELS <= 0
+		or UI_CONFIG.RECIPE_COST_SLOT_STROKE_TRANSPARENCY < 0
+		or UI_CONFIG.RECIPE_COST_SLOT_STROKE_TRANSPARENCY > 1
+		or UI_CONFIG.RECIPE_COST_STACKED_MIN_HEIGHT_PIXELS <= 0
+		or UI_CONFIG.RECIPE_COST_STACKED_NAME_HEIGHT_SCALE <= 0
+		or UI_CONFIG.RECIPE_COST_STACKED_NAME_HEIGHT_SCALE >= 1
+		or UI_CONFIG.RECIPE_COST_COMPACT_NAME_WIDTH_SCALE <= 0
+		or UI_CONFIG.RECIPE_COST_COMPACT_NAME_WIDTH_SCALE >= 1
+		or UI_CONFIG.RECIPE_COST_NAME_TEXT_MIN_SIZE <= 0
+		or UI_CONFIG.RECIPE_COST_NAME_TEXT_MIN_SIZE % 1 ~= 0
+		or UI_CONFIG.RECIPE_COST_NAME_TEXT_MAX_SIZE <= 0
+		or UI_CONFIG.RECIPE_COST_NAME_TEXT_MAX_SIZE % 1 ~= 0
+		or UI_CONFIG.RECIPE_COST_NAME_TEXT_MIN_SIZE > UI_CONFIG.RECIPE_COST_NAME_TEXT_MAX_SIZE
+		or UI_CONFIG.RECIPE_COST_AMOUNT_TEXT_MIN_SIZE <= 0
+		or UI_CONFIG.RECIPE_COST_AMOUNT_TEXT_MIN_SIZE % 1 ~= 0
+		or UI_CONFIG.RECIPE_COST_AMOUNT_TEXT_MAX_SIZE <= 0
+		or UI_CONFIG.RECIPE_COST_AMOUNT_TEXT_MAX_SIZE % 1 ~= 0
+		or UI_CONFIG.RECIPE_COST_AMOUNT_TEXT_MIN_SIZE > UI_CONFIG.RECIPE_COST_AMOUNT_TEXT_MAX_SIZE
 		or PREVIEW_CONFIG.FIELD_OF_VIEW <= 0
 		or PREVIEW_CONFIG.FIELD_OF_VIEW >= 120
 		or PREVIEW_CONFIG.PADDING <= 0
@@ -1445,6 +1835,63 @@ local function validateConfig()
 	end
 end
 
+local function applyTouchLayout()
+	local touch = UserInputService.TouchEnabled
+	local gridLayout = materialGrid:FindFirstChildWhichIsA("UIGridLayout")
+	if gridLayout then
+		local authoredCellSize = gridLayout:GetAttribute("AuthoredCellSize")
+		if typeof(authoredCellSize) ~= "UDim2" then
+			authoredCellSize = gridLayout.CellSize
+			gridLayout:SetAttribute("AuthoredCellSize", authoredCellSize)
+		end
+		gridLayout.CellSize = if touch then UI_CONFIG.TOUCH_RECIPE_CELL_SIZE else authoredCellSize :: UDim2
+	end
+	local function updateLabel(instance: Instance)
+		if not instance:IsA("TextLabel") then
+			return
+		end
+		local label = instance
+		local original = label:GetAttribute("TouchBaseTextSize")
+		if typeof(original) ~= "number" then
+			original = label.TextSize
+			label:SetAttribute("TouchBaseTextSize", original)
+		end
+		local baseTextSize = original :: number
+		label.TextSize = if touch then math.round(baseTextSize * UI_CONFIG.TOUCH_TEXT_SCALE) else baseTextSize
+		for _, child in label:GetChildren() do
+			if child:IsA("UITextSizeConstraint") then
+				local maximum = child:GetAttribute("TouchBaseMaximum")
+				if typeof(maximum) ~= "number" then
+					maximum = child.MaxTextSize
+					child:SetAttribute("TouchBaseMaximum", maximum)
+				end
+				local baseMaximum = maximum :: number
+				child.MaxTextSize = if touch then math.round(baseMaximum * UI_CONFIG.TOUCH_TEXT_SCALE) else baseMaximum
+			end
+		end
+	end
+	for _, descendant in root:GetDescendants() do
+		updateLabel(descendant)
+	end
+	-- Cards are detached during the glitch reveal; include those retained instances too.
+	for _, card in cardsByRecipeId do
+		if card.view.button.Parent == nil then
+			for _, descendant in card.view.button:GetDescendants() do
+				updateLabel(descendant)
+			end
+		end
+	end
+	if touch then
+		detailDescription.TextScaled = true
+		detailDescription.TextWrapped = true
+		local constraint = detailDescription:FindFirstChildWhichIsA("UITextSizeConstraint")
+		if constraint then
+			constraint.MaxTextSize = UI_CONFIG.TOUCH_DESCRIPTION_TEXT_SIZE
+		end
+		detailName.TextSize = UI_CONFIG.TOUCH_RECIPE_NAME_TEXT_SIZE
+	end
+end
+
 function CraftingUIController.Init()
 	validateConfig()
 	local playerGui = LOCAL_PLAYER:WaitForChild("PlayerGui")
@@ -1466,6 +1913,8 @@ function CraftingUIController.Init()
 	generatorMarker = marker
 
 	resolveUI(playerGui)
+	applyTouchLayout()
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(applyTouchLayout)
 	local sound = SoundService:FindFirstChild(UI_CONFIG.OPEN_SOUND_NAME)
 	if sound and sound:IsA("Sound") then
 		hologramSound = sound
@@ -1478,11 +1927,17 @@ function CraftingUIController.Init()
 			playOpeningAnimation()
 		else
 			cancelOpeningAnimation(true)
+			depopulateRecipeCards()
 		end
 	end)
 	LOCAL_PLAYER:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function()
 		if LOCAL_PLAYER:GetAttribute("ReducedHudMotion") == true then
+			local cardsWerePopulated = recipeCardsPopulated
 			cancelOpeningAnimation(false)
+			if resourceGui.Enabled and not cardsWerePopulated then
+				depopulateRecipeCards()
+				finishOpeningAnimation(openingRevision)
+			end
 		end
 	end)
 	previewFolder.ChildAdded:Connect(function(child)
@@ -1502,13 +1957,30 @@ function CraftingUIController.Init()
 		assert(attributeName ~= nil)
 		LOCAL_PLAYER:GetAttributeChangedSignal(attributeName):Connect(renderAll)
 	end
+	for slot = 1, GameConfig.LOADOUT.HOTBAR_SIZE do
+		LOCAL_PLAYER:GetAttributeChangedSignal(`HotbarSlot{slot}ItemType`):Connect(renderAll)
+	end
+	LOCAL_PLAYER:GetAttributeChangedSignal(UpgradeCatalog.GetOxygenTierAttributeName()):Connect(renderAll)
 	LOCAL_PLAYER:GetAttributeChangedSignal(CONFIG.ACTIVE_ATTRIBUTE_NAME):Connect(function()
 		if LOCAL_PLAYER:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) == true then
 			selectedCategoryLevel = 0
 			selectedRecipeId = nil
 			materialGrid.CanvasPosition = Vector2.zero
+			task.defer(function()
+				if
+					LOCAL_PLAYER:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) == true
+					and resourceGui.Enabled
+					and not openingInProgress
+					and recipeCardPopulationRevision == nil
+					and not recipeCardsPopulated
+				then
+					playOpeningAnimation()
+				end
+			end)
 		else
 			craftRequestPending = false
+			cancelOpeningAnimation(true)
+			depopulateRecipeCards()
 		end
 		renderAll()
 	end)

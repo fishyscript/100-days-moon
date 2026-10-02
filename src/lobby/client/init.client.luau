@@ -11,6 +11,14 @@ type LoadedModule = {
 	module: LifecycleModule,
 }
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- ByteNet starts receiving on its first require. Register packet readers before
+-- controller dependencies can yield while initial profile snapshots arrive.
+require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
+require(ReplicatedStorage.Shared.Modules.Network)
+require(ReplicatedStorage.Shared.Modules.ClassNetwork)
+
 local controllersFolder = script:WaitForChild("Controllers")
 local controllers: { LoadedModule } = {}
 

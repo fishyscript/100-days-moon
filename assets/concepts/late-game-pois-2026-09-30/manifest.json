@@ -1,0 +1,64 @@
+{
+  "createdDate": "2026-09-30",
+  "generationMethod": "built-in image_gen.imagegen",
+  "assetType": "POI concept references",
+  "userReviewStatus": "Awaiting reference review",
+  "promptFile": "prompts.md",
+  "files": [
+    {
+      "name": "Buried Research Habitat",
+      "file": "01-buried-research-habitat.png",
+      "sourcePath": "C:\\Users\\sreek\\.codex\\generated_images\\01a0ef92-346d-79c0-a447-1f2040839b33\\exec-7fffc143-7a9a-48cb-a80d-3255561ec430.png",
+      "review": "Visually inspected as a concept reference; modeling and traversal remain unverified.",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "EDEAF9557A368838730EF7847B47BD27B188F5AD0477FD79595B185810470698",
+      "sourceCopyVerified": true,
+      "bytes": 3311323
+    },
+    {
+      "name": "Broken Ridge Relay",
+      "file": "02-broken-ridge-relay.png",
+      "sourcePath": "C:\\Users\\sreek\\.codex\\generated_images\\01a0ef92-346d-79c0-a447-1f2040839b33\\exec-77f22515-f9cc-4bf5-a016-065c5913d01b.png",
+      "review": "Visually inspected as a concept reference; modeling and traversal remain unverified.",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "5BFB1346B7110CE9C1E4289D1D61C7977DD58535DAC93BA11DD20878CCC5FA37",
+      "sourceCopyVerified": true,
+      "bytes": 3095778
+    },
+    {
+      "name": "Crimson Containment Site",
+      "file": "03-crimson-containment-site.png",
+      "sourcePath": "C:\\Users\\sreek\\.codex\\generated_images\\01a0ef92-346d-79c0-a447-1f2040839b33\\exec-ee8fada9-8e0b-417a-a373-e7fa4d3a0bda.png",
+      "review": "Visually inspected as a concept reference; modeling and traversal remain unverified.",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "022EB9E3B3C33646DE82E77B545BA68A1E08652A50661229A789CB0FB0C0BC3C",
+      "sourceCopyVerified": true,
+      "bytes": 3277326
+    },
+    {
+      "name": "Broken Mass Driver",
+      "file": "04-broken-mass-driver.png",
+      "sourcePath": "C:\\Users\\sreek\\.codex\\generated_images\\01a0ef92-346d-79c0-a447-1f2040839b33\\exec-536e2e6d-9988-42aa-83e3-bd4ce417df8b.png",
+      "review": "Visually inspected as a concept reference; modeling and traversal remain unverified.",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "67E9C9E6B39F5C74EEDB6766ED20B6DCBB82A12647B0B38F40BDC1154B39BA57",
+      "sourceCopyVerified": true,
+      "bytes": 3164699
+    },
+    {
+      "name": "Stranded Excavator",
+      "file": "05-stranded-excavator.png",
+      "sourcePath": "C:\\Users\\sreek\\.codex\\generated_images\\01a0ef92-346d-79c0-a447-1f2040839b33\\exec-392fa8b6-dae8-40ea-b0ff-5bbc9fa8a2e3.png",
+      "review": "Visually inspected as a concept reference; modeling and traversal remain unverified.",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "3B540A0A898C8C493B14F9520137473C9367A262B7CF91505F6C4D7B67008EEA",
+      "sourceCopyVerified": true,
+      "bytes": 3253616
+    }
+  ]
+}

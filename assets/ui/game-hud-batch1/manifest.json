@@ -1,0 +1,19 @@
+{
+  "revision": "game-hud-batch1",
+  "created": "2026-09-15",
+  "figmaFileKey": "8qCmbehUiwvtTiMoKdqDqU",
+  "figmaPageId": "35:86",
+  "screens": { "loading": "35:87", "vitals": "39:86", "vitalsLowOxygen": "39:346", "dayCounter": "40:86", "dayTransition": "40:115", "generatorOnline": "42:86", "generatorOffline": "42:179" },
+  "assets": [
+    { "file": "exports/loading-moon-background.png", "figmaNodeId": "35:88", "width": 1280, "height": 720, "robloxAsset": "rbxassetid://86075144490705", "source": "ImageGen, approved loading reference with all foreground UI removed" },
+    { "file": "exports/dial-backdrop.png", "figmaNodeId": "38:86", "width": 512, "height": 512, "robloxAsset": "rbxassetid://75548146983482", "source": "Native Figma vectors" },
+    { "file": "exports/dial-fill.png", "figmaNodeId": "38:102", "width": 512, "height": 512, "robloxAsset": "rbxassetid://134235110808773", "source": "Native Figma vectors; white alpha mask tinted at runtime" },
+    { "file": "exports/icon-oxygen.png", "figmaNodeId": "38:135", "width": 128, "height": 128, "robloxAsset": "rbxassetid://115330232304187", "source": "Native Figma vectors" },
+    { "file": "exports/icon-health.png", "figmaNodeId": "38:137", "width": 128, "height": 128, "robloxAsset": "rbxassetid://95153791123205", "source": "Native Figma vectors" },
+    { "file": "exports/icon-hunger.png", "figmaNodeId": "38:139", "width": 128, "height": 128, "robloxAsset": "rbxassetid://99770135605103", "source": "Native Figma vectors" },
+    { "file": "exports/day-transition-plate.png", "figmaNodeId": "40:172", "width": 720, "height": 256, "robloxAsset": "rbxassetid://123378914142511", "source": "Native Figma vectors" },
+    { "file": "exports/generator-plate.png", "figmaNodeId": "42:272", "width": 900, "height": 313, "robloxAsset": "rbxassetid://74275165291912", "source": "Native Figma vectors" },
+    { "file": "exports/fuel-segments.png", "figmaNodeId": "42:336", "width": 690, "height": 38, "robloxAsset": "rbxassetid://134944086721823", "source": "Native Figma vectors; overlay on native progress frame" }
+  ],
+  "reusedAssets": [{ "name": "party panel nine-slice", "robloxAsset": "rbxassetid://140186195185101", "sliceCenter": [32, 32, 160, 160], "sliceScale": 0.5 }]
+}

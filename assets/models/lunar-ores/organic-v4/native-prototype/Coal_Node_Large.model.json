@@ -1,0 +1,387 @@
+{
+  "Name": "Coal_Node_Large",
+  "ClassName": "Model",
+  "Properties": {
+    "WorldPivot": [
+      0,
+      3.420853853225708,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+    ],
+    "Attributes": {
+      "LunarResourceForm": {
+        "String": "Large"
+      },
+      "OreRevealReady": {
+        "Bool": true
+      },
+      "LunarResourceId": {
+        "String": "Coal"
+      },
+      "SourceBundleSha256": {
+        "String": "e9fb762a3db15806dbfa81bda4047580c5e30c50b57439eb48dac33911aa00e4"
+      },
+      "LunarArtRevision": {
+        "String": "organic-v4-prototype"
+      }
+    },
+    "Archivable": true
+  },
+  "Children": [
+    {
+      "Name": "GameplayCollider",
+      "ClassName": "Part",
+      "Properties": {
+        "CanQuery": true,
+        "Color": [
+          0.6392157077789307,
+          0.6352941393852234,
+          0.6470588445663452
+        ],
+        "Massless": false,
+        "Material": "Plastic",
+        "Archivable": true,
+        "Size": [
+          6.328454494476318,
+          6.841707706451416,
+          4.089164733886719
+        ],
+        "BottomSurface": "Smooth",
+        "CanCollide": true,
+        "CollisionGroup": "Default",
+        "CanTouch": false,
+        "TopSurface": "Smooth",
+        "Transparency": 1,
+        "Shape": "Block",
+        "Anchored": true,
+        "CFrame": [
+          0,
+          3.420853853225708,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "CastShadow": false,
+        "PivotOffset": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Children": []
+    },
+    {
+      "Name": "HostRock",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "CanQuery": false,
+        "Color": [
+          1,
+          1,
+          1
+        ],
+        "CFrame": [
+          0,
+          2.090786933898926,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "RenderFidelity": "Automatic",
+        "Material": "Plastic",
+        "Archivable": true,
+        "Size": [
+          5.441549301147461,
+          5.0615739822387695,
+          3.418365716934204
+        ],
+        "CanCollide": false,
+        "CollisionGroup": "Default",
+        "MeshId": "rbxassetid://82948063101045",
+        "CanTouch": false,
+        "CollisionFidelity": "Default",
+        "Transparency": 0,
+        "Anchored": true,
+        "TextureID": "",
+        "DoubleSided": false,
+        "Massless": true,
+        "CastShadow": true,
+        "PivotOffset": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "InitialSize": [
+          5.441549301147461,
+          5.0615739822387695,
+          3.418365716934204
+        ]
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          },
+          "Children": []
+        }
+      ]
+    },
+    {
+      "Name": "MineralFar",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "CanQuery": false,
+        "Color": [
+          1,
+          1,
+          1
+        ],
+        "CFrame": [
+          0.09668922424316406,
+          2.233717918395996,
+          -0.948272705078125,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Attributes": {
+          "OreRevealMineral": {
+            "Bool": true
+          },
+          "OreRevealLayer": {
+            "String": "Far"
+          }
+        },
+        "RenderFidelity": "Automatic",
+        "Material": "Plastic",
+        "Archivable": true,
+        "Size": [
+          3.6587672233581543,
+          4.015941619873047,
+          0.9971163272857666
+        ],
+        "CanCollide": false,
+        "CollisionGroup": "Default",
+        "MeshId": "rbxassetid://137705748691460",
+        "CanTouch": false,
+        "CollisionFidelity": "Default",
+        "Transparency": 1,
+        "TextureID": "",
+        "Anchored": true,
+        "DoubleSided": false,
+        "Massless": true,
+        "CastShadow": true,
+        "PivotOffset": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "InitialSize": [
+          3.6587672233581543,
+          4.015941619873047,
+          0.9971163272857666
+        ]
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "ColorMap": "rbxassetid://123136051588758",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          },
+          "Children": []
+        }
+      ]
+    },
+    {
+      "Name": "MineralNear",
+      "ClassName": "MeshPart",
+      "Properties": {
+        "CanQuery": false,
+        "Color": [
+          1,
+          1,
+          1
+        ],
+        "CFrame": [
+          0.09668922424316406,
+          2.233717918395996,
+          -0.948272705078125,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Attributes": {
+          "OreRevealMineral": {
+            "Bool": true
+          },
+          "OreRevealLayer": {
+            "String": "Near"
+          }
+        },
+        "RenderFidelity": "Automatic",
+        "Material": "Plastic",
+        "Archivable": true,
+        "Size": [
+          3.6587672233581543,
+          4.015941619873047,
+          0.9971163272857666
+        ],
+        "CanCollide": false,
+        "CollisionGroup": "Default",
+        "MeshId": "rbxassetid://137705748691460",
+        "CanTouch": false,
+        "CollisionFidelity": "Default",
+        "Transparency": 0,
+        "TextureID": "",
+        "Anchored": true,
+        "DoubleSided": false,
+        "Massless": true,
+        "CastShadow": true,
+        "PivotOffset": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "InitialSize": [
+          3.6587672233581543,
+          4.015941619873047,
+          0.9971163272857666
+        ]
+      },
+      "Children": [
+        {
+          "Name": "SurfaceAppearance",
+          "ClassName": "SurfaceAppearance",
+          "Properties": {
+            "ColorMap": "rbxassetid://105193348542959",
+            "NormalMap": "rbxassetid://116920237249572",
+            "AlphaMode": "Overlay",
+            "Color": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveStrength": 1,
+            "MetalnessMap": "",
+            "EmissiveTint": [
+              1,
+              1,
+              1
+            ],
+            "EmissiveMaskContent": "",
+            "Archivable": true,
+            "RoughnessMap": "rbxassetid://81226144750892"
+          },
+          "Children": []
+        }
+      ]
+    }
+  ]
+}

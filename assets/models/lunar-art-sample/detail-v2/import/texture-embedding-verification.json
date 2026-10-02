@@ -1,0 +1,165 @@
+{
+  "status": "passed",
+  "revision": "detail-v2",
+  "method": "Every pixel: RGBA for color/normal; glTF G channel for roughness, with nonmetallic factors verified. Not sampling.",
+  "bundleSha256": "f8e40b6765a6ce571bd45086d20f2a90f4a9132827c5f3be3bee52b1fa48a363",
+  "textures": [
+    {
+      "name": "basalt_normal",
+      "source": "assets/materials/lunar-terrain/detail-v2/basalt_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "pixelsCompared": 1048576,
+      "channelsCompared": "RGBA",
+      "maxChannelError": 0,
+      "sourceSha256": "b7ea3629fd13340a84b15769f3c98fe48af7f309c87f11e108e41d4423cfab17",
+      "rgbaSha256": "22ce7db706de8c9112157b615bb11f658117c93f1ec23996f013a0a5f2f29102"
+    },
+    {
+      "name": "basalt_color",
+      "source": "assets/materials/lunar-terrain/detail-v2/basalt_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "pixelsCompared": 1048576,
+      "channelsCompared": "RGBA",
+      "maxChannelError": 0,
+      "sourceSha256": "41c03a2ed07683ac4f61357af43efe57b00bbc48d085cfa3847bbc43a5d3dccd",
+      "rgbaSha256": "c9127c5197bd35f313110fb3890adfc5e77e9696d03d531fc1abfca42f160ebe"
+    },
+    {
+      "name": "basalt_roughness",
+      "source": "assets/materials/lunar-terrain/detail-v2/basalt_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "pixelsCompared": 1048576,
+      "channelsCompared": "G (glTF roughness); nonmetallic material factors verified",
+      "maxChannelError": 0,
+      "sourceSha256": "1898bff071637c94cbf345b99a962228d293455aab9ab2a0ac373bf1ce12b4b1",
+      "rgbaSha256": "8745b93285711f24bebe3eaf6d29ac0bd14630f2e4e7e1b153be2dcf7900d569"
+    },
+    {
+      "name": "bedrock_normal",
+      "source": "assets/materials/lunar-terrain/detail-v2/bedrock_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "pixelsCompared": 1048576,
+      "channelsCompared": "RGBA",
+      "maxChannelError": 0,
+      "sourceSha256": "18050741c867a3976d4ff1c07a03260fa5e604330c755285552ed07612408699",
+      "rgbaSha256": "7dc439b12cdc11abd947ff540fb4804243ec0a84a2c5e2c26e3379520c4d4ade"
+    },
+    {
+      "name": "bedrock_color",
+      "source": "assets/materials/lunar-terrain/detail-v2/bedrock_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "pixelsCompared": 1048576,
+      "channelsCompared": "RGBA",
+      "maxChannelError": 0,
+      "sourceSha256": "6b77b351d5ba19f91c594cd434fc6a481e697c8fd2e44808a190425380a703d3",
+      "rgbaSha256": "fb5cd4804329bc2290322e059d28fb02dc2248adf3ba2c06f4bbdf590857e115"
+    },
+    {
+      "name": "bedrock_roughness",
+      "source": "assets/materials/lunar-terrain/detail-v2/bedrock_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "pixelsCompared": 1048576,
+      "channelsCompared": "G (glTF roughness); nonmetallic material factors verified",
+      "maxChannelError": 0,
+      "sourceSha256": "ef0eda204e8092b9f9d46e5f8d173fc2831edcb88cd2f88d269dd70f21bdc4c3",
+      "rgbaSha256": "7c130e212fb58bb9c22b873200bec1d7f02be40e751628962e179b11d6ce4405"
+    },
+    {
+      "name": "coal_mineral_color",
+      "source": "assets/models/lunar-ores/detail-v2/coal_mineral_color.png",
+      "size": [
+        128,
+        128
+      ],
+      "pixelsCompared": 16384,
+      "channelsCompared": "RGBA",
+      "maxChannelError": 0,
+      "sourceSha256": "f4029a8bb072b114f489d1b1c578b3c528c49c5bdfaee462f12200da14eb5eee",
+      "rgbaSha256": "f2b82a004e0c7f209c6e9583e7fa7996509dd2b03fdccb6f90920a9b7a0513d1"
+    },
+    {
+      "name": "iron_mineral_color",
+      "source": "assets/models/lunar-ores/detail-v2/iron_mineral_color.png",
+      "size": [
+        128,
+        128
+      ],
+      "pixelsCompared": 16384,
+      "channelsCompared": "RGBA",
+      "maxChannelError": 0,
+      "sourceSha256": "bbc4188a626414da02643c1b8ef62eefdfb78f34387a2682425c0d5db83ae025",
+      "rgbaSha256": "aaea78956683097937925b21c3915dd57b060f69417db7cd33f17a309fa938b4"
+    },
+    {
+      "name": "lunacite_mineral_color",
+      "source": "assets/models/lunar-ores/detail-v2/lunacite_mineral_color.png",
+      "size": [
+        128,
+        128
+      ],
+      "pixelsCompared": 16384,
+      "channelsCompared": "RGBA",
+      "maxChannelError": 0,
+      "sourceSha256": "a4d0e6d8a4d196c495785b70613ec0fb8bcf4c03ad7232e3f38f196cab1c394f",
+      "rgbaSha256": "4bb571f5776f53c0f80cc608fc0cf65194dfefd8807ae5ff706a041fb768ae71"
+    },
+    {
+      "name": "regolith_normal",
+      "source": "assets/materials/lunar-terrain/detail-v2/regolith_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "pixelsCompared": 1048576,
+      "channelsCompared": "RGBA",
+      "maxChannelError": 0,
+      "sourceSha256": "85ab6ac59024c1df3f5f3ec0008b28893a70e8e404c9cec9201d0d005aab04da",
+      "rgbaSha256": "7d603e837871b04def60cb9e64be890486328873e41ceee144b7191d8c1b5513"
+    },
+    {
+      "name": "regolith_color",
+      "source": "assets/materials/lunar-terrain/detail-v2/regolith_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "pixelsCompared": 1048576,
+      "channelsCompared": "RGBA",
+      "maxChannelError": 0,
+      "sourceSha256": "fe70c4bfda1d83ee55d1e6839cd5c7be36b7dc578e512d93fc8b7979610f5502",
+      "rgbaSha256": "3b10223b347f0b5295005a05903d8545017c0b2db23209e872eb1eaf5675ae05"
+    },
+    {
+      "name": "regolith_roughness",
+      "source": "assets/materials/lunar-terrain/detail-v2/regolith_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "pixelsCompared": 1048576,
+      "channelsCompared": "G (glTF roughness); nonmetallic material factors verified",
+      "maxChannelError": 0,
+      "sourceSha256": "9e0767898bcbe622aad14b2a868eb8da87f3d97c26f0b321022838d18ec5f818",
+      "rgbaSha256": "25ef3ec292b267d92c03c53bc843c44ada09b240f63ed3eb99256b0247c04ff9"
+    }
+  ],
+  "studioVerified": false
+}

@@ -1,0 +1,135 @@
+{
+  "status": "passed",
+  "method": "Four 4x4 pixel windows per native texture; bounded samples, not full-image hash. RGBA color/normal; G roughness.",
+  "textures": [
+    {
+      "name": "regolith_color",
+      "id": "rbxassetid://132418304654804",
+      "creatorGroupId": 751477154,
+      "size": [
+        1024,
+        1024
+      ],
+      "sampledPixels": 64,
+      "maxChannelError": 0,
+      "sourceSha256": "6ea2896a59cdd7502c757ed32f55ef457189f0e5e90bd2258bca63523e3d76d1"
+    },
+    {
+      "name": "regolith_normal",
+      "id": "rbxassetid://139998731552518",
+      "creatorGroupId": 751477154,
+      "size": [
+        1024,
+        1024
+      ],
+      "sampledPixels": 64,
+      "maxChannelError": 0,
+      "sourceSha256": "37be3a6b4926f73ae2cac640cc0b5fd422b02f6bffafab24cb66855f9ecf5890"
+    },
+    {
+      "name": "regolith_roughness",
+      "id": "rbxassetid://125652561419298",
+      "creatorGroupId": 751477154,
+      "size": [
+        1024,
+        1024
+      ],
+      "sampledPixels": 64,
+      "maxChannelError": 0,
+      "sourceSha256": "67be2781e222accb003ac9c00dfe9c6f4d1f9d0da3289bf6d08f1172b3d48c34"
+    },
+    {
+      "name": "bedrock_color",
+      "id": "rbxassetid://123136051588758",
+      "creatorGroupId": 751477154,
+      "size": [
+        1024,
+        1024
+      ],
+      "sampledPixels": 64,
+      "maxChannelError": 0,
+      "sourceSha256": "145aa57a7ad68c1010eef20e356ef2e1ba490fc4bf82245ce61d1c32fda284be"
+    },
+    {
+      "name": "bedrock_normal",
+      "id": "rbxassetid://116920237249572",
+      "creatorGroupId": 751477154,
+      "size": [
+        1024,
+        1024
+      ],
+      "sampledPixels": 64,
+      "maxChannelError": 0,
+      "sourceSha256": "89a7a93790bd22eb0690b9ecd13fb2dda4e648d13f0e5033cdf984f17a3faa48"
+    },
+    {
+      "name": "bedrock_roughness",
+      "id": "rbxassetid://81226144750892",
+      "creatorGroupId": 751477154,
+      "size": [
+        1024,
+        1024
+      ],
+      "sampledPixels": 64,
+      "maxChannelError": 0,
+      "sourceSha256": "dc302a7b9b216beaae1d73c471063cbdb5525e1973beffd84b31abb2897486f6"
+    },
+    {
+      "name": "basalt_color",
+      "id": "rbxassetid://103826253638487",
+      "creatorGroupId": 751477154,
+      "size": [
+        1024,
+        1024
+      ],
+      "sampledPixels": 64,
+      "maxChannelError": 0,
+      "sourceSha256": "fb9ef35f8cf6b7ee0813941f40e27732b5ffddfaab4ec76f40b20b2e9941fdcf"
+    },
+    {
+      "name": "basalt_normal",
+      "id": "rbxassetid://130400355205045",
+      "creatorGroupId": 751477154,
+      "size": [
+        1024,
+        1024
+      ],
+      "sampledPixels": 64,
+      "maxChannelError": 0,
+      "sourceSha256": "3d4f5c2fa123a5b316404b0c7daa965e0194116c112b2ea3e0e657e9fa722685"
+    },
+    {
+      "name": "basalt_roughness",
+      "id": "rbxassetid://71486222010495",
+      "creatorGroupId": 751477154,
+      "size": [
+        1024,
+        1024
+      ],
+      "sampledPixels": 64,
+      "maxChannelError": 0,
+      "sourceSha256": "a18a07cf02a5097d7f406a122d52d7d34f7ac85646c842c0d509ce905b9e7be7"
+    }
+  ],
+  "totalSampledPixels": 576,
+  "importerMetalness": [
+    {
+      "name": "regolith_metalness",
+      "values": [
+        255
+      ]
+    },
+    {
+      "name": "bedrock_metalness",
+      "values": [
+        255
+      ]
+    },
+    {
+      "name": "basalt_metalness",
+      "values": [
+        255
+      ]
+    }
+  ]
+}

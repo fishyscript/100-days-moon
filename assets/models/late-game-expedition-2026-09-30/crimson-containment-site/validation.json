@@ -1,0 +1,148 @@
+{
+  "asset": "Crimson Containment Site",
+  "formats": {
+    "Crimson_Containment_Site_LOD0.glb": {
+      "meshes": 13,
+      "triangles": 40656,
+      "boundsDelta": 0.0,
+      "uvLayers": {
+        "LOD0_Access": 1,
+        "LOD0_Containment_Frames": 1,
+        "LOD0_Crimson_Exposure": 1,
+        "LOD0_Fallen_Sampler": 1,
+        "LOD0_Local_Ground_Dressing": 1,
+        "LOD0_Observation_Northwest_Interior": 1,
+        "LOD0_Observation_Northwest_Roof": 1,
+        "LOD0_Observation_Northwest_Structure": 1,
+        "LOD0_Ring_Deck": 1,
+        "LOD0_Sampling_Southeast_Interior": 1,
+        "LOD0_Sampling_Southeast_Roof": 1,
+        "LOD0_Sampling_Southeast_Structure": 1,
+        "LOD0_Service_Equipment": 1
+      },
+      "resolvedImages": [
+        "Containment_Palette",
+        "basalt_color",
+        "basalt_normal",
+        "basalt_roughness"
+      ],
+      "materialSlots": 14,
+      "degenerateTriangles": {}
+    },
+    "Crimson_Containment_Site_LOD1.glb": {
+      "meshes": 13,
+      "triangles": 15800,
+      "boundsDelta": 0.0,
+      "uvLayers": {
+        "LOD1_Access": 1,
+        "LOD1_Containment_Frames": 1,
+        "LOD1_Crimson_Exposure": 1,
+        "LOD1_Fallen_Sampler": 1,
+        "LOD1_Local_Ground_Dressing": 1,
+        "LOD1_Observation_Northwest_Interior": 1,
+        "LOD1_Observation_Northwest_Roof": 1,
+        "LOD1_Observation_Northwest_Structure": 1,
+        "LOD1_Ring_Deck": 1,
+        "LOD1_Sampling_Southeast_Interior": 1,
+        "LOD1_Sampling_Southeast_Roof": 1,
+        "LOD1_Sampling_Southeast_Structure": 1,
+        "LOD1_Service_Equipment": 1
+      },
+      "resolvedImages": [
+        "Containment_Palette.001",
+        "basalt_color.001",
+        "basalt_normal.001",
+        "basalt_roughness.001"
+      ],
+      "materialSlots": 14,
+      "degenerateTriangles": {}
+    },
+    "Crimson_Containment_Site_LOD2.glb": {
+      "meshes": 12,
+      "triangles": 1288,
+      "boundsDelta": 0.0,
+      "uvLayers": {
+        "LOD2_Access": 1,
+        "LOD2_Containment_Frames": 1,
+        "LOD2_Crimson_Exposure": 1,
+        "LOD2_Fallen_Sampler": 1,
+        "LOD2_Observation_Northwest_Interior": 1,
+        "LOD2_Observation_Northwest_Roof": 1,
+        "LOD2_Observation_Northwest_Structure": 1,
+        "LOD2_Ring_Deck": 1,
+        "LOD2_Sampling_Southeast_Interior": 1,
+        "LOD2_Sampling_Southeast_Roof": 1,
+        "LOD2_Sampling_Southeast_Structure": 1,
+        "LOD2_Service_Equipment": 1
+      },
+      "resolvedImages": [
+        "Containment_Palette.002",
+        "basalt_color.002",
+        "basalt_normal.002",
+        "basalt_roughness.002"
+      ],
+      "materialSlots": 13,
+      "degenerateTriangles": {}
+    },
+    "Crimson_Containment_Site.fbx": {
+      "meshes": 13,
+      "triangles": 40656,
+      "boundsDelta": 3.814697265625e-06,
+      "uvLayers": {
+        "LOD0_Access": 1,
+        "LOD0_Containment_Frames": 1,
+        "LOD0_Crimson_Exposure": 1,
+        "LOD0_Fallen_Sampler": 1,
+        "LOD0_Local_Ground_Dressing": 1,
+        "LOD0_Observation_Northwest_Interior": 1,
+        "LOD0_Observation_Northwest_Roof": 1,
+        "LOD0_Observation_Northwest_Structure": 1,
+        "LOD0_Ring_Deck": 1,
+        "LOD0_Sampling_Southeast_Interior": 1,
+        "LOD0_Sampling_Southeast_Roof": 1,
+        "LOD0_Sampling_Southeast_Structure": 1,
+        "LOD0_Service_Equipment": 1
+      },
+      "resolvedImages": [
+        "Containment_Palette.003",
+        "Containment_Palette.004",
+        "basalt_color.png",
+        "basalt_color.png.001",
+        "basalt_normal.png",
+        "basalt_roughness.png"
+      ],
+      "materialSlots": 14,
+      "degenerateTriangles": {}
+    }
+  },
+  "failures": [],
+  "scope": "Offline Blender round-trip; not Roblox traversal or performance proof.",
+  "collisionCount": 56,
+  "routeAudit": [
+    {
+      "route": "South central approach",
+      "clear": true,
+      "obstacles": []
+    },
+    {
+      "route": "West central approach",
+      "clear": true,
+      "obstacles": []
+    },
+    {
+      "route": "Observation_Northwest_door",
+      "clear": true,
+      "obstacles": []
+    },
+    {
+      "route": "Sampling_Southeast_door",
+      "clear": true,
+      "obstacles": []
+    }
+  ],
+  "sourceGeometry": {
+    "meshObjects": 952,
+    "issues": []
+  },
+  "status": "PASS"
+}

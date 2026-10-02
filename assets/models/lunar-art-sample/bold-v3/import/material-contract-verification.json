@@ -1,0 +1,626 @@
+{
+  "status": "passed",
+  "revision": "bold-v3",
+  "tileStuds": 12.0,
+  "sourceMapSha256": {
+    "regolith_color": "1e004b011dd78229387017328bd85383b774c7172eaf3adf13c0e3156d00b6cc",
+    "regolith_normal": "6eedb55dd45e341d563fb207ab8bc210d5783514167725067341bbe5537e574a",
+    "regolith_roughness": "e5a9739c7504e1698f4053f8c7d51436de1ddbbaf6ed11451252112a8959ee9b",
+    "bedrock_color": "204984f00eeab14a46fabc037db72f57636a3a2b88ec71408c4fc8ba4f4d2514",
+    "bedrock_normal": "6979bc13590078e45513723fb0e8b3400d98466b463c1bc218ca014a843377eb",
+    "bedrock_roughness": "8cbc44b8fa5dd741d180b0a58f4934ef17ee2fd668b17f5b2398a3bc03617b67",
+    "basalt_color": "2e4e7fbc2b236109f2fb406f883b2c6449509e7ef99ad30970c71826a243b748",
+    "basalt_normal": "5b5f82548c7593de2571ff51a86d830280b75f0873927e787e696f36b0d75ab9",
+    "basalt_roughness": "266be123fe4d245615b5923362ed54f8c467838284be5f08325060dc695e2b1c"
+  },
+  "uvToleranceStuds": 0.02,
+  "checks": {
+    "fractured_slab": {
+      "file": "assets/models/lunar-geology/bold-v3/exports/fractured_slab.glb",
+      "sha256": "378709e6bddcd7ed8b75ca7acf1342412ff1a75b08080028652691e61745b195",
+      "materials": {
+        "FracturedSlab": {
+          "prototype": "fractured_slab",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "BoldV3_Bedrock",
+            "family": "bedrock",
+            "images": {
+              "color": "bedrock_color",
+              "normal": "bedrock_normal",
+              "roughness": "bedrock_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        }
+      },
+      "uv": {
+        "FracturedSlab": {
+          "triangleCount": 244,
+          "validTriangleUvCount": 244,
+          "minDensityErrorStuds": 0.0,
+          "maxDensityErrorStuds": 1.0132789611816406e-06
+        }
+      }
+    },
+    "broad_boulder": {
+      "file": "assets/models/lunar-geology/bold-v3/exports/broad_boulder.glb",
+      "sha256": "158020ca487320cc1f287d742cbffd6c3052e394576874b5227fe099d5053f01",
+      "materials": {
+        "BroadBoulder": {
+          "prototype": "broad_boulder",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "BoldV3_Bedrock",
+            "family": "bedrock",
+            "images": {
+              "color": "bedrock_color",
+              "normal": "bedrock_normal",
+              "roughness": "bedrock_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        }
+      },
+      "uv": {
+        "BroadBoulder": {
+          "triangleCount": 332,
+          "validTriangleUvCount": 332,
+          "minDensityErrorStuds": 0.0,
+          "maxDensityErrorStuds": 1.3709068298339844e-06
+        }
+      }
+    },
+    "low_rim_shelf": {
+      "file": "assets/models/lunar-geology/bold-v3/exports/low_rim_shelf.glb",
+      "sha256": "6a574869d531330eeba5be25d5ba46e820d4f645bed5520819e9f28cd9a91ab2",
+      "materials": {
+        "LowRimShelf": {
+          "prototype": "low_rim_shelf",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "BoldV3_Basalt",
+            "family": "basalt",
+            "images": {
+              "color": "basalt_color",
+              "normal": "basalt_normal",
+              "roughness": "basalt_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        }
+      },
+      "uv": {
+        "LowRimShelf": {
+          "triangleCount": 332,
+          "validTriangleUvCount": 332,
+          "minDensityErrorStuds": 3.725290298461914e-09,
+          "maxDensityErrorStuds": 1.430511474609375e-06
+        }
+      }
+    },
+    "rubble_cluster": {
+      "file": "assets/models/lunar-geology/bold-v3/exports/rubble_cluster.glb",
+      "sha256": "0d75b66db6b54876022106eb68d36bda3355697de7226cc9cd78ee49b47782a4",
+      "materials": {
+        "RubbleCluster": {
+          "prototype": "rubble_cluster",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "BoldV3_Basalt",
+            "family": "basalt",
+            "images": {
+              "color": "basalt_color",
+              "normal": "basalt_normal",
+              "roughness": "basalt_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        }
+      },
+      "uv": {
+        "RubbleCluster": {
+          "triangleCount": 312,
+          "validTriangleUvCount": 312,
+          "minDensityErrorStuds": 1.4901161193847656e-08,
+          "maxDensityErrorStuds": 1.3709068298339844e-06
+        }
+      }
+    },
+    "Coal": {
+      "file": "assets/models/lunar-ores/bold-v3/Ore_Coal_BoldV3_Large.glb",
+      "sha256": "5b493f77d8822cc1ca9f00f05f513c329d94f208e55c566b264afefd0070209d",
+      "materials": {
+        "HOST_BoldAngularBedrock": {
+          "prototype": "Coal",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "Host_Bedrock_PBR",
+            "family": "bedrock",
+            "images": {
+              "color": "bedrock_color",
+              "normal": "bedrock_normal",
+              "roughness": "bedrock_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        }
+      },
+      "uv": {
+        "HOST_BoldAngularBedrock": {
+          "triangleCount": 1070,
+          "validTriangleUvCount": 1070,
+          "minDensityErrorStuds": 0.0,
+          "maxDensityErrorStuds": 9.5367431640625e-07
+        }
+      }
+    },
+    "Iron": {
+      "file": "assets/models/lunar-ores/bold-v3/Ore_Iron_BoldV3_Large.glb",
+      "sha256": "4fb21e5624e178a9bd5384ad90aff41cf0466b2797f0ebbf1575b52177681352",
+      "materials": {
+        "HOST_BoldAngularBedrock": {
+          "prototype": "Iron",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "Host_Bedrock_PBR",
+            "family": "bedrock",
+            "images": {
+              "color": "bedrock_color",
+              "normal": "bedrock_normal",
+              "roughness": "bedrock_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        }
+      },
+      "uv": {
+        "HOST_BoldAngularBedrock": {
+          "triangleCount": 1060,
+          "validTriangleUvCount": 1060,
+          "minDensityErrorStuds": 0.0,
+          "maxDensityErrorStuds": 9.5367431640625e-07
+        }
+      }
+    },
+    "Lunacite": {
+      "file": "assets/models/lunar-ores/bold-v3/Ore_Lunacite_BoldV3_Large.glb",
+      "sha256": "d16974401522e2d07f82d3c2af3ae9e9781c742a5253a05f2da95f7e043c48ee",
+      "materials": {
+        "HOST_BoldAngularBedrock": {
+          "prototype": "Lunacite",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "Host_Bedrock_PBR",
+            "family": "bedrock",
+            "images": {
+              "color": "bedrock_color",
+              "normal": "bedrock_normal",
+              "roughness": "bedrock_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        }
+      },
+      "uv": {
+        "HOST_BoldAngularBedrock": {
+          "triangleCount": 1020,
+          "validTriangleUvCount": 1020,
+          "minDensityErrorStuds": 0.0,
+          "maxDensityErrorStuds": 9.5367431640625e-07
+        }
+      }
+    },
+    "bundle": {
+      "file": "assets/models/lunar-art-sample/bold-v3/import/MoonTerrainArtSample_BoldV3.glb",
+      "sha256": "7191489064db28891cd7845b122577accc7c8d507aff38a6e34baeadf88775ef",
+      "materials": {
+        "broad_boulder__VISUAL_01__BroadBoulder": {
+          "prototype": "broad_boulder",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "BoldV3_Bedrock.001",
+            "family": "bedrock",
+            "images": {
+              "color": "bedrock_color",
+              "normal": "bedrock_normal",
+              "roughness": "bedrock_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        },
+        "Coal__VISUAL_01__HOST_BoldAngularBedrock": {
+          "prototype": "Coal",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "Host_Bedrock_PBR",
+            "family": "bedrock",
+            "images": {
+              "color": "bedrock_color",
+              "normal": "bedrock_normal",
+              "roughness": "bedrock_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        },
+        "fractured_slab__VISUAL_02__FracturedSlab": {
+          "prototype": "fractured_slab",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "BoldV3_Bedrock",
+            "family": "bedrock",
+            "images": {
+              "color": "bedrock_color",
+              "normal": "bedrock_normal",
+              "roughness": "bedrock_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        },
+        "Iron__VISUAL_01__HOST_BoldAngularBedrock": {
+          "prototype": "Iron",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "Host_Bedrock_PBR.001",
+            "family": "bedrock",
+            "images": {
+              "color": "bedrock_color",
+              "normal": "bedrock_normal",
+              "roughness": "bedrock_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        },
+        "low_rim_shelf__VISUAL_02__LowRimShelf": {
+          "prototype": "low_rim_shelf",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "BoldV3_Basalt",
+            "family": "basalt",
+            "images": {
+              "color": "basalt_color",
+              "normal": "basalt_normal",
+              "roughness": "basalt_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        },
+        "Lunacite__VISUAL_01__HOST_BoldAngularBedrock": {
+          "prototype": "Lunacite",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "Host_Bedrock_PBR.002",
+            "family": "bedrock",
+            "images": {
+              "color": "bedrock_color",
+              "normal": "bedrock_normal",
+              "roughness": "bedrock_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        },
+        "rubble_cluster__VISUAL_01__RubbleCluster": {
+          "prototype": "rubble_cluster",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "BoldV3_Basalt.001",
+            "family": "basalt",
+            "images": {
+              "color": "basalt_color",
+              "normal": "basalt_normal",
+              "roughness": "basalt_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        },
+        "PreviewBasalt": {
+          "prototype": "PreviewBasalt",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "SWATCH_basalt_PBR",
+            "family": "basalt",
+            "images": {
+              "color": "basalt_color",
+              "normal": "basalt_normal",
+              "roughness": "basalt_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        },
+        "PreviewBedrock": {
+          "prototype": "PreviewBedrock",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "SWATCH_bedrock_PBR",
+            "family": "bedrock",
+            "images": {
+              "color": "bedrock_color",
+              "normal": "bedrock_normal",
+              "roughness": "bedrock_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        },
+        "PreviewRegolith": {
+          "prototype": "PreviewRegolith",
+          "primitiveCount": 1,
+          "shader": {
+            "material": "SWATCH_regolith_PBR",
+            "family": "regolith",
+            "images": {
+              "color": "regolith_color",
+              "normal": "regolith_normal",
+              "roughness": "regolith_roughness"
+            },
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "normalScale": 1
+          }
+        }
+      },
+      "uv": {
+        "Coal__VISUAL_01__HOST_BoldAngularBedrock": {
+          "triangleCount": 1070,
+          "validTriangleUvCount": 1070,
+          "minDensityErrorStuds": 0.0,
+          "maxDensityErrorStuds": 7.62939453125e-06
+        },
+        "Iron__VISUAL_01__HOST_BoldAngularBedrock": {
+          "triangleCount": 1060,
+          "validTriangleUvCount": 1060,
+          "minDensityErrorStuds": 5.960464477539063e-08,
+          "maxDensityErrorStuds": 7.62939453125e-06
+        },
+        "Lunacite__VISUAL_01__HOST_BoldAngularBedrock": {
+          "triangleCount": 1020,
+          "validTriangleUvCount": 1020,
+          "minDensityErrorStuds": 0.0,
+          "maxDensityErrorStuds": 1.4781951904296875e-05
+        },
+        "PreviewBasalt": {
+          "triangleCount": 12,
+          "validTriangleUvCount": 12,
+          "minDensityErrorStuds": 2.384185791015625e-07,
+          "maxDensityErrorStuds": 2.384185791015625e-07
+        },
+        "PreviewBedrock": {
+          "triangleCount": 12,
+          "validTriangleUvCount": 12,
+          "minDensityErrorStuds": 2.384185791015625e-07,
+          "maxDensityErrorStuds": 2.384185791015625e-07
+        },
+        "PreviewRegolith": {
+          "triangleCount": 12,
+          "validTriangleUvCount": 12,
+          "minDensityErrorStuds": 2.384185791015625e-07,
+          "maxDensityErrorStuds": 2.384185791015625e-07
+        },
+        "broad_boulder__VISUAL_01__BroadBoulder": {
+          "triangleCount": 332,
+          "validTriangleUvCount": 332,
+          "minDensityErrorStuds": 2.9802322387695312e-08,
+          "maxDensityErrorStuds": 1.9669532775878906e-06
+        },
+        "fractured_slab__VISUAL_02__FracturedSlab": {
+          "triangleCount": 244,
+          "validTriangleUvCount": 244,
+          "minDensityErrorStuds": 0.0,
+          "maxDensityErrorStuds": 1.0132789611816406e-06
+        },
+        "low_rim_shelf__VISUAL_02__LowRimShelf": {
+          "triangleCount": 332,
+          "validTriangleUvCount": 332,
+          "minDensityErrorStuds": 3.725290298461914e-09,
+          "maxDensityErrorStuds": 3.602355718612671e-06
+        },
+        "rubble_cluster__VISUAL_01__RubbleCluster": {
+          "triangleCount": 312,
+          "validTriangleUvCount": 312,
+          "minDensityErrorStuds": 1.4901161193847656e-08,
+          "maxDensityErrorStuds": 7.450580596923828e-06
+        }
+      },
+      "embeddedSharedMaps": {
+        "regolith_color": {
+          "size": [
+            1024,
+            1024
+          ],
+          "pixelsCompared": 1048576,
+          "channels": "RGBA",
+          "maxChannelError": 0
+        },
+        "regolith_normal": {
+          "size": [
+            1024,
+            1024
+          ],
+          "pixelsCompared": 1048576,
+          "channels": "RGBA",
+          "maxChannelError": 0
+        },
+        "regolith_roughness": {
+          "size": [
+            1024,
+            1024
+          ],
+          "pixelsCompared": 1048576,
+          "channels": "G",
+          "maxChannelError": 0
+        },
+        "bedrock_color": {
+          "size": [
+            1024,
+            1024
+          ],
+          "pixelsCompared": 1048576,
+          "channels": "RGBA",
+          "maxChannelError": 0
+        },
+        "bedrock_normal": {
+          "size": [
+            1024,
+            1024
+          ],
+          "pixelsCompared": 1048576,
+          "channels": "RGBA",
+          "maxChannelError": 0
+        },
+        "bedrock_roughness": {
+          "size": [
+            1024,
+            1024
+          ],
+          "pixelsCompared": 1048576,
+          "channels": "G",
+          "maxChannelError": 0
+        },
+        "basalt_color": {
+          "size": [
+            1024,
+            1024
+          ],
+          "pixelsCompared": 1048576,
+          "channels": "RGBA",
+          "maxChannelError": 0
+        },
+        "basalt_normal": {
+          "size": [
+            1024,
+            1024
+          ],
+          "pixelsCompared": 1048576,
+          "channels": "RGBA",
+          "maxChannelError": 0
+        },
+        "basalt_roughness": {
+          "size": [
+            1024,
+            1024
+          ],
+          "pixelsCompared": 1048576,
+          "channels": "G",
+          "maxChannelError": 0
+        }
+      }
+    }
+  },
+  "studioVerified": false
+}

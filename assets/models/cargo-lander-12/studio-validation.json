@@ -1,0 +1,32 @@
+{
+  "checks": {
+    "template": "Passed, POIAssetRegistry.ValidateTemplate",
+    "preservedMarkers": 10,
+    "otherRoleTemplates": "All three exactly match before snapshot for attributes,part transforms,sizes,mesh and texture IDs",
+    "chamberExpectations": 265,
+    "runtimeReportCases": 234,
+    "worldPOIs": 5,
+    "selenePOIs": 1,
+    "asterPOIs": 4,
+    "caves": 2,
+    "astronauts": 5,
+    "cargoAstronauts": 2,
+    "cargoAstronautBoundingBoxOverlaps": 0,
+    "baseParts": 59,
+    "visualMeshes": 13,
+    "collisionParts": 36,
+    "assetPreload": "Instance-based PreloadAsync({poi}): all thirteen meshes and shared palette Success"
+  },
+  "studioSave": {
+    "action": "Save to Roblox",
+    "confirmation": "Saved new changes in Game to Roblox.",
+    "localTime": "2026-09-20 16:56:12",
+    "published": false,
+    "temporaryInspectionModelsRemoved": true
+  },
+  "limitations": [
+    "Single representative seed 104729 engine validation; other seeds and mobile-device performance not measured.",
+    "Existing full MapGenerationTests 100-seed regression previously failed seed104729 expected6 resource-occluded decor omissions vs observed3. Not changed or rerun for this art-only integration.",
+    "Not published."
+  ]
+}

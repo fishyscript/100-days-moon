@@ -1,0 +1,73 @@
+{
+  "asset": "Aster Relay 07",
+  "blender": "4.4.3",
+  "mesh_modules": 11,
+  "triangles": 26004,
+  "bounds_blender_z_up": {
+    "X": [
+      -13.094,
+      14.918
+    ],
+    "Y": [
+      -8.866,
+      6.588
+    ],
+    "Z": [
+      0.0,
+      12.553
+    ]
+  },
+  "modules": {
+    "Access_Deck": {
+      "triangles": 1408,
+      "vertices": 768
+    },
+    "Dish_Reflector": {
+      "triangles": 5044,
+      "vertices": 2696
+    },
+    "Dish_Tower": {
+      "triangles": 2260,
+      "vertices": 1280
+    },
+    "Exterior_Utilities": {
+      "triangles": 1860,
+      "vertices": 1592
+    },
+    "Habitat_Details": {
+      "triangles": 2016,
+      "vertices": 1412
+    },
+    "Habitat_Interior": {
+      "triangles": 1188,
+      "vertices": 908
+    },
+    "Habitat_Roof": {
+      "triangles": 2152,
+      "vertices": 1316
+    },
+    "Habitat_Structure": {
+      "triangles": 2736,
+      "vertices": 1696
+    },
+    "Props_Crates": {
+      "triangles": 2596,
+      "vertices": 1800
+    },
+    "Props_Solar": {
+      "triangles": 2692,
+      "vertices": 1476
+    },
+    "Props_Tanks": {
+      "triangles": 2052,
+      "vertices": 1072
+    }
+  },
+  "excludes": [
+    "presentation terrain",
+    "lights",
+    "cameras",
+    "art planning guides"
+  ],
+  "runtime_integration": "Not registered or imported in Roblox; concept art model only"
+}

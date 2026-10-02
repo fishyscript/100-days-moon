@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CameraModeController = require(script.Parent.CameraModeController)
 local HelmetPostProcessingController = require(script.Parent.HelmetPostProcessingController)
 
@@ -30,6 +31,7 @@ type RaidAttributes = {
 
 type RaidStates = {
 	IDLE: string,
+	CINEMATIC: string,
 	WARNING: string,
 	DROPPING: string,
 	ACTIVE: string,
@@ -48,24 +50,17 @@ type PresentationConfig = {
 	TIMER_LABEL_NAME: string,
 	AUDIO_FOLDER_NAME: string,
 	WARNING_SOUND_NAME: string,
-	FLYOVER_SOUND_NAME: string,
 	DROP_SOUND_NAME: string,
+	INCOMING_SOUND_NAME: string,
 	CLEARED_SOUND_NAME: string,
+	THEME_SOUND_NAME: string,
+	THEME_FADE_OUT_SECONDS: number,
+	ENEMY_SOURCE_ATTRIBUTE_NAME: string,
+	RAID_SOURCE_PREFIX: string,
+	WAVE_FOCUS_SECONDS: number,
+	WAVE_FOCUS_HEIGHT_STUDS: number,
 	COLOR_CORRECTION_NAME: string,
 	BLOOM_NAME: string,
-	WARNING_TITLE: string,
-	ACTIVE_TITLE: string,
-	INTERMISSION_TITLE: string,
-	CLEARED_TITLE: string,
-	ABORTED_TITLE: string,
-	ACTIVE_STATUS_PREFIX: string,
-	INTERMISSION_STATUS_PREFIX: string,
-	WARNING_COLOR: Color3,
-	DROPPING_COLOR: Color3,
-	ACTIVE_COLOR: Color3,
-	INTERMISSION_COLOR: Color3,
-	CLEARED_COLOR: Color3,
-	ABORTED_COLOR: Color3,
 	WARNING_INTERFERENCE_PULSE_COUNT: number,
 	WARNING_INTERFERENCE_PULSE_SPACING_SECONDS: number,
 	INTERFERENCE_STRENGTH: number,
@@ -160,6 +155,14 @@ local lastDropRevision = -1
 local currentSnapshot: RaidSnapshot? = nil
 local warnedKeys: { [string]: boolean } = {}
 local activeDropRoots: { [Instance]: boolean } = {}
+local heardRaidWaveSources: { [string]: boolean } = {}
+local focusedWaveSources: { [string]: boolean } = {}
+local previousRunState: any = nil
+local raidThemeSound: Sound? = nil
+local raidThemeBaselineVolume: number? = nil
+local raidThemeTween: Tween? = nil
+local raidThemeRevision = 0
+local raidThemeRaidId: string? = nil
 
 local function isFiniteNumber(value: number): boolean
 	return value == value and value > -math.huge and value < math.huge
@@ -176,6 +179,10 @@ local function validateConfig()
 		or PRESENTATION.INTERFERENCE_STRENGTH > 1
 		or PRESENTATION.INTERFERENCE_DURATION_SECONDS <= 0
 		or PRESENTATION.CAMERA_IMPACT_STRENGTH <= 0
+		or not isFiniteNumber(PRESENTATION.WAVE_FOCUS_SECONDS)
+		or PRESENTATION.WAVE_FOCUS_SECONDS <= 0
+		or not isFiniteNumber(PRESENTATION.WAVE_FOCUS_HEIGHT_STUDS)
+		or PRESENTATION.WAVE_FOCUS_HEIGHT_STUDS <= 0
 		or PRESENTATION.LIGHTING_SWEEP_SECONDS <= 0
 		or PRESENTATION.DROP_PARTICLE_EMIT_COUNT_ATTRIBUTE_NAME == ""
 		or PRESENTATION.DROP_PARTICLE_DEFAULT_EMIT_COUNT < 1
@@ -184,6 +191,9 @@ local function validateConfig()
 		or PRESENTATION.DROP_PARTICLE_EMIT_LIMIT % 1 ~= 0
 		or PRESENTATION.DROP_PARTICLE_DEFAULT_EMIT_COUNT > PRESENTATION.DROP_PARTICLE_EMIT_LIMIT
 		or PRESENTATION.DROP_EFFECT_LIFETIME_SECONDS <= 0
+		or PRESENTATION.THEME_SOUND_NAME == ""
+		or not isFiniteNumber(PRESENTATION.THEME_FADE_OUT_SECONDS)
+		or PRESENTATION.THEME_FADE_OUT_SECONDS <= 0
 	then
 		error("[RaidPresentationController] Raid presentation configuration is invalid", 2)
 	end
@@ -322,49 +332,10 @@ local function bindHud()
 	setHudVisible(false)
 end
 
-local function setLabel(label: TextLabel?, text: string, color: Color3, visible: boolean)
-	if label and label.Parent then
-		label.Text = text
-		label.TextColor3 = color
-		label.Visible = visible
-	end
-end
-
-local function renderHud(snapshot: RaidSnapshot)
-	if snapshot.state == STATES.IDLE then
-		clearHud()
-		return
-	end
-	bindHud()
-	setHudVisible(true)
-
-	local title = ""
-	local status = ""
-	local color = PRESENTATION.ACTIVE_COLOR
-	if snapshot.state == STATES.WARNING then
-		title = PRESENTATION.WARNING_TITLE
-		color = PRESENTATION.WARNING_COLOR
-	elseif snapshot.state == STATES.DROPPING then
-		title = PRESENTATION.WARNING_TITLE
-		color = PRESENTATION.DROPPING_COLOR
-	elseif snapshot.state == STATES.ACTIVE then
-		status = `{PRESENTATION.ACTIVE_STATUS_PREFIX} {snapshot.enemiesRemaining}`
-	elseif snapshot.state == STATES.INTERMISSION then
-		status = `{PRESENTATION.INTERMISSION_STATUS_PREFIX} {snapshot.wave}`
-		color = PRESENTATION.INTERMISSION_COLOR
-	elseif snapshot.state == STATES.CLEARED then
-		title = PRESENTATION.CLEARED_TITLE
-		color = PRESENTATION.CLEARED_COLOR
-	elseif snapshot.state == STATES.ABORTED then
-		title = PRESENTATION.ABORTED_TITLE
-		color = PRESENTATION.ABORTED_COLOR
-	end
-
-	local remainingSeconds = math.max(0, math.ceil(snapshot.phaseEndsAt - Workspace:GetServerTimeNow()))
-	local showTimer = snapshot.phaseEndsAt > 0 and snapshot.state == STATES.WARNING
-	setLabel(titleLabel, title, color, title ~= "")
-	setLabel(statusLabel, status, color, status ~= "")
-	setLabel(timerLabel, if showTimer then tostring(remainingSeconds) else "", color, showTimer)
+local function renderHud(_snapshot: RaidSnapshot)
+	-- Raid state remains server-authoritative, but the oversized legacy RaidAlert
+	-- has been retired. FoundationApp renders the compact objective and clear cue.
+	clearHud()
 end
 
 local function findSound(name: string): Sound?
@@ -394,12 +365,145 @@ local function playSound(name: string)
 	end
 end
 
+local function getRaidThemeSound(): Sound?
+	local cached = raidThemeSound
+	if cached ~= nil and cached.Parent ~= nil then
+		return cached
+	end
+
+	local sound = findSound(PRESENTATION.THEME_SOUND_NAME)
+	raidThemeSound = sound
+	raidThemeBaselineVolume = if sound then sound.Volume else nil
+	return sound
+end
+
+local function cancelRaidThemeTween()
+	raidThemeRevision += 1
+	local tween = raidThemeTween
+	raidThemeTween = nil
+	if tween then
+		tween:Cancel()
+	end
+end
+
+local function restoreRaidThemeVolume(sound: Sound)
+	local baseline = raidThemeBaselineVolume
+	if baseline ~= nil then
+		sound.Volume = baseline
+	end
+end
+
+local function resetRaidTheme()
+	cancelRaidThemeTween()
+	local sound = getRaidThemeSound()
+	if sound then
+		sound:Stop()
+		sound.TimePosition = 0
+		restoreRaidThemeVolume(sound)
+	end
+	raidThemeRaidId = nil
+end
+
+local function startRaidTheme(raidId: string, forceRestart: boolean)
+	local sound = getRaidThemeSound()
+	if sound == nil then
+		return
+	end
+
+	local shouldRestart = forceRestart or raidThemeRaidId ~= raidId or not sound.IsPlaying
+	cancelRaidThemeTween()
+	restoreRaidThemeVolume(sound)
+	sound.Looped = true
+	if shouldRestart then
+		sound:Stop()
+		sound.TimePosition = 0
+		sound:Play()
+	end
+	raidThemeRaidId = raidId
+end
+
+local function fadeOutRaidTheme()
+	local sound = getRaidThemeSound()
+	if sound == nil then
+		raidThemeRaidId = nil
+		return
+	end
+	if not sound.IsPlaying then
+		cancelRaidThemeTween()
+		sound.TimePosition = 0
+		restoreRaidThemeVolume(sound)
+		raidThemeRaidId = nil
+		return
+	end
+
+	cancelRaidThemeTween()
+	raidThemeRevision += 1
+	local revision = raidThemeRevision
+	local tween = TweenService:Create(
+		sound,
+		TweenInfo.new(PRESENTATION.THEME_FADE_OUT_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Volume = 0 }
+	)
+	raidThemeTween = tween
+	tween.Completed:Once(function(playbackState: Enum.PlaybackState)
+		if
+			playbackState ~= Enum.PlaybackState.Completed
+			or revision ~= raidThemeRevision
+			or raidThemeTween ~= tween
+			or raidThemeSound ~= sound
+		then
+			return
+		end
+		raidThemeTween = nil
+		sound:Stop()
+		sound.TimePosition = 0
+		restoreRaidThemeVolume(sound)
+		raidThemeRaidId = nil
+	end)
+	tween:Play()
+end
+
+local function isRaidInProgress(state: string): boolean
+	return state == STATES.CINEMATIC
+		or state == STATES.WARNING
+		or state == STATES.DROPPING
+		or state == STATES.ACTIVE
+		or state == STATES.INTERMISSION
+end
+
+local function handleWaveFocus(data: { sourceId: string, focus: boolean, target: Vector3 })
+	if
+		Workspace:GetAttribute("RunState") ~= "Active"
+		or string.find(data.sourceId, PRESENTATION.RAID_SOURCE_PREFIX, 1, true) ~= 1
+	then
+		return
+	end
+	if not heardRaidWaveSources[data.sourceId] then
+		heardRaidWaveSources[data.sourceId] = true
+		playSound(PRESENTATION.INCOMING_SOUND_NAME)
+	end
+	if not data.focus or focusedWaveSources[data.sourceId] then
+		return
+	end
+	focusedWaveSources[data.sourceId] = true
+	CameraModeController.TryFocusMoment(`RaidWaveArrival/{data.sourceId}`, data.target, PRESENTATION.WAVE_FOCUS_SECONDS)
+end
+
+local function handleRunStateChanged()
+	local runState = Workspace:GetAttribute("RunState")
+	if runState == "Active" and previousRunState ~= "Active" then
+		table.clear(focusedWaveSources)
+		table.clear(heardRaidWaveSources)
+	end
+	previousRunState = runState
+end
+
 local function stopPresentationSounds()
 	for _, name in
 		{
 			PRESENTATION.WARNING_SOUND_NAME,
-			PRESENTATION.FLYOVER_SOUND_NAME,
 			PRESENTATION.DROP_SOUND_NAME,
+			PRESENTATION.INCOMING_SOUND_NAME,
 			PRESENTATION.CLEARED_SOUND_NAME,
 		}
 	do
@@ -411,11 +515,9 @@ local function stopPresentationSounds()
 end
 
 local function stopWarningSounds()
-	for _, name in { PRESENTATION.WARNING_SOUND_NAME, PRESENTATION.FLYOVER_SOUND_NAME } do
-		local sound = findSound(name)
-		if sound and sound.IsPlaying then
-			sound:Stop()
-		end
+	local sound = findSound(PRESENTATION.WARNING_SOUND_NAME)
+	if sound and sound.IsPlaying then
+		sound:Stop()
 	end
 end
 
@@ -773,9 +875,12 @@ local function pulseInterference(strengthMultiplier: number)
 	)
 end
 
-local function startWarningPulses(epoch: number)
+local function startWarningSounds()
 	playSound(PRESENTATION.WARNING_SOUND_NAME)
-	playSound(PRESENTATION.FLYOVER_SOUND_NAME)
+end
+
+local function startWarningPulses(epoch: number)
+	startWarningSounds()
 	task.spawn(function()
 		for pulseIndex = 1, PRESENTATION.WARNING_INTERFERENCE_PULSE_COUNT do
 			if epoch ~= presentationEpoch then
@@ -792,7 +897,23 @@ end
 local function handleTransition(snapshot: RaidSnapshot)
 	presentationEpoch += 1
 	local epoch = presentationEpoch
-	if lastState == STATES.WARNING and snapshot.state ~= STATES.WARNING then
+	if isRaidInProgress(snapshot.state) then
+		local enteredRaid = lastState == nil or not isRaidInProgress(lastState) or snapshot.id ~= lastRaidId
+		startRaidTheme(snapshot.id, enteredRaid)
+	elseif snapshot.state == STATES.CLEARED or snapshot.state == STATES.ABORTED then
+		fadeOutRaidTheme()
+	elseif snapshot.state == STATES.IDLE then
+		if lastState == nil then
+			resetRaidTheme()
+		elseif lastState ~= STATES.CLEARED and lastState ~= STATES.ABORTED then
+			fadeOutRaidTheme()
+		end
+	end
+	if
+		(lastState == STATES.WARNING or lastState == STATES.CINEMATIC)
+		and snapshot.state ~= STATES.WARNING
+		and snapshot.state ~= STATES.CINEMATIC
+	then
 		stopWarningSounds()
 	end
 	if snapshot.state == STATES.IDLE then
@@ -804,6 +925,8 @@ local function handleTransition(snapshot: RaidSnapshot)
 		stopPresentationSounds()
 	elseif snapshot.state == STATES.WARNING then
 		startWarningPulses(epoch)
+	elseif snapshot.state == STATES.CINEMATIC then
+		startWarningSounds()
 	elseif snapshot.state == STATES.DROPPING then
 		sweepLighting()
 	elseif snapshot.state == STATES.ACTIVE or snapshot.state == STATES.INTERMISSION then
@@ -816,6 +939,7 @@ local function handleTransition(snapshot: RaidSnapshot)
 		lightingRevision += 1
 		restoreLighting()
 		destroyTrackedDropRoots()
+		stopPresentationSounds()
 		playSound(PRESENTATION.CLEARED_SOUND_NAME)
 	elseif snapshot.state == STATES.ABORTED then
 		dropEpoch += 1
@@ -892,6 +1016,7 @@ end
 
 function RaidPresentationController.Init()
 	validateConfig()
+	previousRunState = Workspace:GetAttribute("RunState")
 	bindHud()
 	bindLighting()
 	local assets = findAssetsFolder()
@@ -901,18 +1026,21 @@ function RaidPresentationController.Init()
 	for _, soundName in
 		{
 			PRESENTATION.WARNING_SOUND_NAME,
-			PRESENTATION.FLYOVER_SOUND_NAME,
 			PRESENTATION.DROP_SOUND_NAME,
+			PRESENTATION.INCOMING_SOUND_NAME,
 			PRESENTATION.CLEARED_SOUND_NAME,
 		}
 	do
 		findSound(soundName)
 	end
+	getRaidThemeSound()
 	reconcilePresentation()
 	reconcileDrop()
 
 	Workspace:GetAttributeChangedSignal(ATTRIBUTES.PRESENTATION_REVISION):Connect(reconcilePresentation)
 	Workspace:GetAttributeChangedSignal(ATTRIBUTES.DROP_REVISION):Connect(reconcileDrop)
+	Workspace:GetAttributeChangedSignal("RunState"):Connect(handleRunStateChanged)
+	Network.Packets.RaidWaveFocus.listen(handleWaveFocus)
 end
 
 function RaidPresentationController.Start()

@@ -1,0 +1,9 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"tools\":[{\"parent\":\"Backpack\",\"name\":\"Pickaxe\",\"attributes\":{\"OpeningEmergencyWeapon\":false,\"HotbarSlot\":1,\"ItemType\":\"Pickaxe\",\"RunLoadoutManaged\":true}},{\"parent\":\"Backpack\",\"name\":\"LunarBraceletT1\",\"attributes\":{\"OpeningEmergencyWeapon\":false,\"HotbarSlot\":2,\"ItemType\":\"LunarBraceletT1\",\"RunLoadoutManaged\":true}}],\"tests\":{\"TerrainMaterialPaletteTests\":{\"ok\":true,\"value\":{\"checks\":16}},\"OreRevealActivationTests\":{\"ok\":true,\"value\":{\"casesTested\":6}},\"RegionalRockAppearanceTests\":{\"ok\":true,\"value\":{\"checks\":84}},\"ImportedRockPublisherTests\":{\"ok\":true,\"value\":{\"expectationsChecked\":340,\"budgetPreflights\":6,\"cleanupConfirmed\":true,\"deterministicComparisons\":7,\"overlapRejections\":8,\"visualEnvelopeRejections\":4,\"assetsPublished\":28}},\"OreRevealRulesTests\":{\"ok\":true,\"value\":{\"casesTested\":40}}},\"state\":\"Waiting\",\"player\":\"skardev21\"}"
+    }
+  ],
+  "isError": false
+}

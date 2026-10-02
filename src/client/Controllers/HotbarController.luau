@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 local StarterGui = game:GetService("StarterGui")
 local ContextActionService = game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
@@ -9,9 +10,15 @@ local UserInputService = game:GetService("UserInputService")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
+local LunarControls = require(script.Parent.Parent.UI.LunarControls)
 
 type LoadoutItemType = string
+type SackResultData = {
+	action: number,
+	reason: number,
+}
 type ItemLabel = TextLabel | TextButton
 type SlotView = {
 	button: GuiButton,
@@ -26,6 +33,8 @@ local FIRST_HOTBAR_SLOT = 1
 local EMPTY_ITEM_TYPE = ""
 local HOTBAR_ACTION_NAME = "EquipHotbarSlot"
 local LOCAL_PLAYER = Players.LocalPlayer
+local SackAction = Network.SackAction
+local SackReason = Network.SackReason
 local HOTBAR_KEYS: { Enum.KeyCode } = {
 	Enum.KeyCode.One,
 	Enum.KeyCode.Two,
@@ -38,10 +47,47 @@ local slotViews: { [number]: SlotView? } = {}
 local buttonConnections: { RBXScriptConnection } = {}
 local boundGameHUD: Instance? = nil
 local backpackDisabled = false
+local equippedAudioHydrated = false
+local previousEquippedItemType = ""
 
 local HotbarController = {
 	Priority = 20,
 }
+
+local function playEquipSound()
+	local audio = GameConfig.AUDIO.GENERAL
+	local folder = SoundService:FindFirstChild(audio.FOLDER_NAME)
+	local sound = if folder then folder:FindFirstChild(audio.EQUIP_SOUND_NAME) else nil
+	if sound and sound:IsA("Sound") then
+		pcall(function()
+			sound.TimePosition = 0
+			sound:Play()
+		end)
+	end
+end
+
+local function handleEquippedItemTypeChanged()
+	local value = LOCAL_PLAYER:GetAttribute("EquippedItemType")
+	local current = if type(value) == "string" then value else EMPTY_ITEM_TYPE
+	if not equippedAudioHydrated then
+		equippedAudioHydrated = true
+		previousEquippedItemType = current
+		return
+	end
+	if current ~= previousEquippedItemType then
+		playEquipSound()
+		previousEquippedItemType = current
+	end
+end
+
+local function handleSackResult(data: SackResultData)
+	if
+		data.reason == SackReason.None
+		and (data.action == SackAction.StoreDragged or data.action == SackAction.StoreWorldItem)
+	then
+		playEquipSound()
+	end
+end
 
 local function getHotbarSlotAttributeName(slot: number): string
 	return `HotbarSlot{slot}ItemType`
@@ -58,9 +104,18 @@ end
 local function isCraftingLocked(): boolean
 	return LOCAL_PLAYER:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true
 		or LOCAL_PLAYER:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) == true
+		or LOCAL_PLAYER:GetAttribute(GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME) == true
 end
 
-local function getItemDisplayName(itemType: LoadoutItemType): string
+local function getItemDisplayName(itemType: LoadoutItemType, slot: number): string
+	local noticeConfig = GameConfig.RUN_OPENING.NOTICES
+	if
+		itemType == GameConfig.RUN_OPENING.EMERGENCY_WEAPON_ITEM_TYPE
+		and LOCAL_PLAYER:GetAttribute(noticeConfig.EMERGENCY_WEAPON_ATTRIBUTE_NAME) == true
+		and LOCAL_PLAYER:GetAttribute(noticeConfig.EMERGENCY_WEAPON_SLOT_ATTRIBUTE_NAME) == slot
+	then
+		return "EMERGENCY SPACE KNIFE"
+	end
 	return string.upper((string.gsub(itemType, "(%l)(%u)", "%1 %2")))
 end
 
@@ -119,7 +174,13 @@ local function findItemLabel(button: GuiButton): ItemLabel?
 	return nil
 end
 
-local function setItemLabel(label: ItemLabel?, itemType: LoadoutItemType?, sackCount: number, sackCapacity: number)
+local function setItemLabel(
+	label: ItemLabel?,
+	itemType: LoadoutItemType?,
+	slot: number,
+	sackCount: number,
+	sackCapacity: number
+)
 	if label == nil then
 		return
 	end
@@ -143,11 +204,11 @@ local function setItemLabel(label: ItemLabel?, itemType: LoadoutItemType?, sackC
 				+ 0.5
 		)
 		else 100
-	local text = if itemType == "Sack"
-		then `SACK\n{sackCount}/{sackCapacity}`
+	local text = if itemType ~= nil and UpgradeCatalog.IsStorageItem(itemType)
+		then `{getItemDisplayName(itemType, slot)}\n{sackCount}/{sackCapacity}`
 		else if rangedDefinition
-			then `{getItemDisplayName(rangedDefinition.id)}\n{chargePercentage}%`
-			else if itemType then getItemDisplayName(itemType) else EMPTY_ITEM_TYPE
+			then `{getItemDisplayName(rangedDefinition.id, slot)}\n{chargePercentage}%`
+			else if itemType then getItemDisplayName(itemType, slot) else EMPTY_ITEM_TYPE
 	if label:IsA("TextLabel") then
 		label.Text = text
 	elseif label:IsA("TextButton") then
@@ -176,6 +237,10 @@ local function createSlotView(button: GuiButton, slot: number): SlotView
 end
 
 local function render()
+	local caption = if boundGameHUD then boundGameHUD:FindFirstChild("LunarItemCaption", true) else nil
+	if caption and caption:IsA("TextLabel") then
+		caption.Visible = false
+	end
 	local equippedSlotValue = LOCAL_PLAYER:GetAttribute("EquippedSlot")
 	local equippedItemTypeValue = LOCAL_PLAYER:GetAttribute("EquippedItemType")
 	local equippedSlot = if type(equippedSlotValue) == "number" then equippedSlotValue else nil
@@ -201,8 +266,15 @@ local function render()
 		setIndicatorEnabled(view.selectedIndicator, selected)
 		setIndicatorEnabled(view.occupiedIndicator, occupied)
 		setIndicatorEnabled(view.emptyIndicator, not occupied)
-		setItemLabel(view.itemLabel, view.itemType, sackCount, sackCapacity)
+		setItemLabel(view.itemLabel, view.itemType, slot, sackCount, sackCapacity)
 		VisualSystem.SetHotbarSlotState(view.button, occupied, selected)
+		LunarControls.UpdateSlot(
+			view.button,
+			view.itemType,
+			if view.itemType then getItemDisplayName(view.itemType, slot) else "EMPTY",
+			sackCount,
+			sackCapacity
+		)
 	end
 end
 
@@ -243,6 +315,13 @@ local function bindGameHUD(gameHUD: Instance)
 		)
 	end
 
+	if gameHUD:IsA("ScreenGui") then
+		LunarControls.Layout(gameHUD, gameHUD.AbsoluteSize, UserInputService.TouchEnabled)
+	end
+	table.insert(
+		buttonConnections,
+		gameHUD:GetAttributeChangedSignal(GameConfig.HUD.LAYOUT_REVISION_ATTRIBUTE_NAME):Connect(render)
+	)
 	render()
 end
 
@@ -274,11 +353,21 @@ end
 
 function HotbarController.Start()
 	disableDefaultBackpack()
+	handleEquippedItemTypeChanged()
+	Network.Packets.SackResult.listen(handleSackResult)
 
 	LOCAL_PLAYER:GetAttributeChangedSignal("EquippedSlot"):Connect(render)
-	LOCAL_PLAYER:GetAttributeChangedSignal("EquippedItemType"):Connect(render)
+	LOCAL_PLAYER:GetAttributeChangedSignal("EquippedItemType"):Connect(function()
+		handleEquippedItemTypeChanged()
+		render()
+	end)
 	LOCAL_PLAYER:GetAttributeChangedSignal("SackCount"):Connect(render)
 	LOCAL_PLAYER:GetAttributeChangedSignal("SackCapacity"):Connect(render)
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(render)
+	LOCAL_PLAYER:GetAttributeChangedSignal(GameConfig.RUN_OPENING.NOTICES.EMERGENCY_WEAPON_ATTRIBUTE_NAME)
+		:Connect(render)
+	LOCAL_PLAYER:GetAttributeChangedSignal(GameConfig.RUN_OPENING.NOTICES.EMERGENCY_WEAPON_SLOT_ATTRIBUTE_NAME)
+		:Connect(render)
 	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
 		LOCAL_PLAYER:GetAttributeChangedSignal(getHotbarSlotAttributeName(slot)):Connect(render)
 	end

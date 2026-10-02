@@ -1,0 +1,674 @@
+{
+  "asset": "Selene Cargo 12",
+  "blender": "4.4.3",
+  "expected_mesh_modules": 13,
+  "expected_triangles": 22624,
+  "formats": {
+    "FBX": {
+      "status": "passed",
+      "mesh_modules": 13,
+      "triangles": 22624,
+      "bounds_blender_z_up": {
+        "X": [
+          -16.412052154541016,
+          14.625
+        ],
+        "Y": [
+          -10.989999771118164,
+          10.789371490478516
+        ],
+        "Z": [
+          -0.100001759827137,
+          8.785134315490723
+        ]
+      },
+      "modules": {
+        "Broken_Stabilizers": {
+          "triangles": 134,
+          "vertices_observed_only": 76,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Cargo_Freight": {
+          "triangles": 4112,
+          "vertices_observed_only": 2708,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Cockpit_Nose": {
+          "triangles": 1538,
+          "vertices_observed_only": 896,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Debris_Salvage": {
+          "triangles": 1104,
+          "vertices_observed_only": 600,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Engine_Port": {
+          "triangles": 1872,
+          "vertices_observed_only": 1008,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Engine_Starboard": {
+          "triangles": 1872,
+          "vertices_observed_only": 1008,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Hull_Deck": {
+          "triangles": 2068,
+          "vertices_observed_only": 1128,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Hull_PortPanels": {
+          "triangles": 2748,
+          "vertices_observed_only": 2208,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Hull_RemovableRoof": {
+          "triangles": 1300,
+          "vertices_observed_only": 902,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Hull_Ribs": {
+          "triangles": 2176,
+          "vertices_observed_only": 1192,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Hull_StarboardPanels": {
+          "triangles": 588,
+          "vertices_observed_only": 318,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Interior_LifeSupport": {
+          "triangles": 1776,
+          "vertices_observed_only": 1156,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Ramp_Access": {
+          "triangles": 1336,
+          "vertices_observed_only": 728,
+          "uv_layers": [
+            "PaletteUV"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\cargo-lander-12\\Selene_Palette.png",
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "vertices_compared": false
+    },
+    "GLB": {
+      "status": "passed",
+      "mesh_modules": 13,
+      "triangles": 22624,
+      "bounds_blender_z_up": {
+        "X": [
+          -16.412052154541016,
+          14.625000953674316
+        ],
+        "Y": [
+          -10.989999771118164,
+          10.789372444152832
+        ],
+        "Z": [
+          -0.10000000149011612,
+          8.785134315490723
+        ]
+      },
+      "modules": {
+        "Broken_Stabilizers": {
+          "triangles": 134,
+          "vertices_observed_only": 286,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Cargo_Freight": {
+          "triangles": 4112,
+          "vertices_observed_only": 8142,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Cockpit_Nose": {
+          "triangles": 1538,
+          "vertices_observed_only": 3328,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Debris_Salvage": {
+          "triangles": 1104,
+          "vertices_observed_only": 2272,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Engine_Port": {
+          "triangles": 1872,
+          "vertices_observed_only": 3400,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Engine_Starboard": {
+          "triangles": 1872,
+          "vertices_observed_only": 3400,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Hull_Deck": {
+          "triangles": 2068,
+          "vertices_observed_only": 4448,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Hull_PortPanels": {
+          "triangles": 2748,
+          "vertices_observed_only": 4542,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Hull_RemovableRoof": {
+          "triangles": 1300,
+          "vertices_observed_only": 2445,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Hull_Ribs": {
+          "triangles": 2176,
+          "vertices_observed_only": 4648,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Hull_StarboardPanels": {
+          "triangles": 588,
+          "vertices_observed_only": 1272,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Interior_LifeSupport": {
+          "triangles": 1776,
+          "vertices_observed_only": 3399,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Ramp_Access": {
+          "triangles": 1336,
+          "vertices_observed_only": 2776,
+          "uv_layers": [
+            "UVMap"
+          ],
+          "materials": [
+            {
+              "material": "Selene_shared_palette",
+              "textures": [
+                {
+                  "image": "Selene_Palette",
+                  "packed": true,
+                  "resolved_path": null,
+                  "size": [
+                    128,
+                    128
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "vertices_compared": false
+    }
+  },
+  "preview": {
+    "status": "rendered",
+    "file": "preview-export.png",
+    "source": "Selene_Cargo_12.glb",
+    "camera": "01 HERO",
+    "resolution": [
+      1000,
+      834
+    ],
+    "cycles_samples": 16,
+    "refreshed_interior_preview": {
+      "file": "preview-interior.png",
+      "resolution": [
+        1500,
+        1250
+      ],
+      "cycles_samples": 16,
+      "roof_and_ceiling_fixture_hidden": true
+    },
+    "removed_editable_art_objects": 435,
+    "imported_mesh_modules": 13,
+    "saved_blend_modified": false
+  },
+  "status": "passed"
+}

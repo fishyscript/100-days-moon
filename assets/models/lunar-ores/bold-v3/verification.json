@@ -1,0 +1,186 @@
+{
+  "status": "passed",
+  "checks": {
+    "Coal_visual_glb": {
+      "passed": true,
+      "mesh_count": 2,
+      "triangles": 1410,
+      "front_coverage": {
+        "visibleSamples": 11698,
+        "mineralSamples": 3994,
+        "mineralFraction": 0.3414,
+        "outwardMineralSamples": 3994,
+        "outwardMineralFraction": 1.0
+      }
+    },
+    "Coal_collider_glb": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Coal_visual_fbx": {
+      "passed": true,
+      "mesh_count": 2,
+      "triangles": 1410,
+      "front_coverage": {
+        "visibleSamples": 11698,
+        "mineralSamples": 3994,
+        "mineralFraction": 0.3414,
+        "outwardMineralSamples": 3994,
+        "outwardMineralFraction": 1.0
+      }
+    },
+    "Coal_collider_fbx": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Coal_visual_obj": {
+      "passed": true,
+      "mesh_count": 2,
+      "triangles": 1410,
+      "front_coverage": {
+        "visibleSamples": 11698,
+        "mineralSamples": 3994,
+        "mineralFraction": 0.3414,
+        "outwardMineralSamples": 3994,
+        "outwardMineralFraction": 1.0
+      }
+    },
+    "Coal_collider_obj": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Iron_visual_glb": {
+      "passed": true,
+      "mesh_count": 2,
+      "triangles": 1400,
+      "front_coverage": {
+        "visibleSamples": 13294,
+        "mineralSamples": 4180,
+        "mineralFraction": 0.3144,
+        "outwardMineralSamples": 4180,
+        "outwardMineralFraction": 1.0
+      }
+    },
+    "Iron_collider_glb": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Iron_visual_fbx": {
+      "passed": true,
+      "mesh_count": 2,
+      "triangles": 1400,
+      "front_coverage": {
+        "visibleSamples": 13294,
+        "mineralSamples": 4180,
+        "mineralFraction": 0.3144,
+        "outwardMineralSamples": 4180,
+        "outwardMineralFraction": 1.0
+      }
+    },
+    "Iron_collider_fbx": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Iron_visual_obj": {
+      "passed": true,
+      "mesh_count": 2,
+      "triangles": 1400,
+      "front_coverage": {
+        "visibleSamples": 13294,
+        "mineralSamples": 4180,
+        "mineralFraction": 0.3144,
+        "outwardMineralSamples": 4180,
+        "outwardMineralFraction": 1.0
+      }
+    },
+    "Iron_collider_obj": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Lunacite_visual_glb": {
+      "passed": true,
+      "mesh_count": 2,
+      "triangles": 1350,
+      "front_coverage": {
+        "visibleSamples": 11596,
+        "mineralSamples": 3882,
+        "mineralFraction": 0.3348,
+        "outwardMineralSamples": 3882,
+        "outwardMineralFraction": 1.0
+      }
+    },
+    "Lunacite_collider_glb": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Lunacite_visual_fbx": {
+      "passed": true,
+      "mesh_count": 2,
+      "triangles": 1350,
+      "front_coverage": {
+        "visibleSamples": 11596,
+        "mineralSamples": 3882,
+        "mineralFraction": 0.3348,
+        "outwardMineralSamples": 3882,
+        "outwardMineralFraction": 1.0
+      }
+    },
+    "Lunacite_collider_fbx": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    },
+    "Lunacite_visual_obj": {
+      "passed": true,
+      "mesh_count": 2,
+      "triangles": 1350,
+      "front_coverage": {
+        "visibleSamples": 11596,
+        "mineralSamples": 3882,
+        "mineralFraction": 0.3348,
+        "outwardMineralSamples": 3882,
+        "outwardMineralFraction": 1.0
+      }
+    },
+    "Lunacite_collider_obj": {
+      "passed": true,
+      "mesh_count": 1,
+      "triangles": 12
+    }
+  },
+  "v1_comparison": {
+    "Coal": {
+      "v1_triangles": 676,
+      "v3_triangles": 1410,
+      "v1_visual_objects": 6,
+      "v3_visual_objects": 2,
+      "collider_parity": true,
+      "visual_bounds_within_0_35_studs": true
+    },
+    "Iron": {
+      "v1_triangles": 552,
+      "v3_triangles": 1400,
+      "v1_visual_objects": 8,
+      "v3_visual_objects": 2,
+      "collider_parity": true,
+      "visual_bounds_within_0_35_studs": true
+    },
+    "Lunacite": {
+      "v1_triangles": 650,
+      "v3_triangles": 1350,
+      "v1_visual_objects": 8,
+      "v3_visual_objects": 2,
+      "collider_parity": true,
+      "visual_bounds_within_0_35_studs": true
+    }
+  },
+  "studio_verified": false,
+  "runtime_verified": false
+}

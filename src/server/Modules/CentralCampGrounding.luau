@@ -32,9 +32,8 @@ local function getConfiguredParent(gameMap: Instance, workspaceRoot: Instance, p
 	error(`[CentralCampGrounding] Unsupported configured parent {parentName}`, 3)
 end
 
-local function getHorizontalExtent(part: BasePart): Vector2
+local function getHorizontalExtent(part: BasePart, cframe: CFrame): Vector2
 	local halfSize = part.Size * 0.5
-	local cframe = part.CFrame
 	local right = cframe.RightVector
 	local up = cframe.UpVector
 	local look = cframe.LookVector
@@ -44,19 +43,28 @@ local function getHorizontalExtent(part: BasePart): Vector2
 	)
 end
 
-local function getMaximumHorizontalRadius(part: BasePart, center: Vector2): number
-	local delta = Vector2.new(part.Position.X, part.Position.Z) - center
-	return delta.Magnitude + getHorizontalExtent(part).Magnitude
+local function getMaximumHorizontalRadius(part: BasePart, cframe: CFrame, center: Vector2): number
+	local position = cframe.Position
+	local delta = Vector2.new(position.X, position.Z) - center
+	return delta.Magnitude + getHorizontalExtent(part, cframe).Magnitude
 end
 
-local function addPart(part: BasePart, center: Vector2, originalCFrames: { [BasePart]: CFrame }, rootPath: string)
+local function addPart(
+	part: BasePart,
+	center: Vector2,
+	horizontalTranslation: CFrame,
+	originalCFrames: { [BasePart]: CFrame },
+	alignedCFrames: { [BasePart]: CFrame },
+	rootPath: string
+)
 	if originalCFrames[part] ~= nil then
 		error(`[CentralCampGrounding] Configured roots overlap at {part:GetFullName()}`, 3)
 	end
 	if not part.Anchored then
 		error(`[CentralCampGrounding] Camp part {part:GetFullName()} under {rootPath} must be anchored`, 3)
 	end
-	local horizontalRadius = getMaximumHorizontalRadius(part, center)
+	local alignedCFrame = horizontalTranslation * part.CFrame
+	local horizontalRadius = getMaximumHorizontalRadius(part, alignedCFrame, center)
 	if horizontalRadius > TERRAIN.CENTRAL_RESERVE_RADIUS_STUDS + EPSILON then
 		error(
 			`[CentralCampGrounding] Camp part {part:GetFullName()} reaches {horizontalRadius} studs from the generator, beyond the {TERRAIN.CENTRAL_RESERVE_RADIUS_STUDS}-stud plateau`,
@@ -64,17 +72,24 @@ local function addPart(part: BasePart, center: Vector2, originalCFrames: { [Base
 		)
 	end
 	originalCFrames[part] = part.CFrame
+	alignedCFrames[part] = alignedCFrame
 end
 
-local function captureRoot(root: Instance, center: Vector2, originalCFrames: { [BasePart]: CFrame })
+local function captureRoot(
+	root: Instance,
+	center: Vector2,
+	horizontalTranslation: CFrame,
+	originalCFrames: { [BasePart]: CFrame },
+	alignedCFrames: { [BasePart]: CFrame }
+)
 	local captured = 0
 	if root:IsA("BasePart") then
-		addPart(root, center, originalCFrames, root:GetFullName())
+		addPart(root, center, horizontalTranslation, originalCFrames, alignedCFrames, root:GetFullName())
 		captured += 1
 	end
 	for _, descendant in root:GetDescendants() do
 		if descendant:IsA("BasePart") then
-			addPart(descendant, center, originalCFrames, root:GetFullName())
+			addPart(descendant, center, horizontalTranslation, originalCFrames, alignedCFrames, root:GetFullName())
 			captured += 1
 		end
 	end
@@ -93,6 +108,7 @@ function CentralCampGrounding.Prepare(
 		error("[CentralCampGrounding] Target ground height must be finite", 2)
 	end
 	local originalCFrames: { [BasePart]: CFrame } = {}
+	local alignedCFrames: { [BasePart]: CFrame } = {}
 	local resolvedWorkspace = workspaceRoot or Workspace
 	for index, rawDefinition in CAMP.ROOTS do
 		local definition: any = rawDefinition
@@ -110,13 +126,30 @@ function CentralCampGrounding.Prepare(
 				2
 			)
 		end
-		captureRoot(root, center, originalCFrames)
+		local horizontalTranslation = CFrame.identity
+		if definition.alignToCampCenter == true then
+			local placementRoot = root:FindFirstChild(definition.placementRootName)
+			if placementRoot == nil or not placementRoot:IsA("BasePart") then
+				error(
+					`[CentralCampGrounding] {root:GetFullName()}.{definition.placementRootName} must be a BasePart for camp-center alignment`,
+					2
+				)
+			end
+			horizontalTranslation =
+				CFrame.new(center.X - placementRoot.Position.X, 0, center.Y - placementRoot.Position.Z)
+		end
+		captureRoot(root, center, horizontalTranslation, originalCFrames, alignedCFrames)
 	end
 	if next(originalCFrames) == nil then
 		error("[CentralCampGrounding] No camp parts were configured for grounding", 2)
 	end
 
 	local verticalOffset = targetGroundY - CAMP.AUTHORED_GROUND_Y
+	local targetCFrames: { [BasePart]: CFrame } = {}
+	local verticalTranslation = CFrame.new(0, verticalOffset, 0)
+	for part, alignedCFrame in alignedCFrames do
+		targetCFrames[part] = verticalTranslation * alignedCFrame
+	end
 	local state = "Prepared"
 	local transaction: any = {}
 
@@ -134,9 +167,8 @@ function CentralCampGrounding.Prepare(
 			end
 		end
 		state = "Applied"
-		local translation = CFrame.new(0, verticalOffset, 0)
-		for part, originalCFrame in originalCFrames do
-			part.CFrame = translation * originalCFrame
+		for part, targetCFrame in targetCFrames do
+			part.CFrame = targetCFrame
 		end
 	end
 
@@ -159,6 +191,8 @@ function CentralCampGrounding.Prepare(
 		end
 		state = "Finalized"
 		table.clear(originalCFrames)
+		table.clear(alignedCFrames)
+		table.clear(targetCFrames)
 	end
 
 	return transaction :: Transaction

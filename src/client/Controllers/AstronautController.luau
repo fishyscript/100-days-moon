@@ -8,6 +8,8 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Moon = require(ReplicatedStorage.Shared.UI.MoonPresentation)
+local MoonConfig = require(ReplicatedStorage.Shared.Config.MoonUIConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 
 type RescueConfig = {
@@ -599,7 +601,8 @@ local function showFeedback(message: string, success: boolean)
 	cancelFeedbackTweens()
 	container.Visible = true
 	label.Text = message
-	label.TextColor3 = if success then RESCUE_CONFIG.FEEDBACK_SUCCESS_COLOR else RESCUE_CONFIG.FEEDBACK_ERROR_COLOR
+	label.TextColor3 = if success then MoonConfig.ICE else MoonConfig.WARNING
+	Moon.Shell(container, if success then nil else "warning")
 	label.TextTransparency = 1
 
 	local fadeIn = TweenService:Create(label, FEEDBACK_TWEEN_INFO, { TextTransparency = 0 })
@@ -637,6 +640,32 @@ end
 function AstronautController.Init()
 	validateConfig()
 	playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
+	local gameHUD = (playerGui :: PlayerGui):WaitForChild("GameHUD")
+	local feedback: Frame = Moon.Node(gameHUD, "Frame", "ActionFeedback")
+	feedback.AnchorPoint = Vector2.new(0.5, 0)
+	feedback.Position = UDim2.new(0.5, 0, 0, 154)
+	feedback.Size = UDim2.fromOffset(MoonConfig.NOTICE_WIDTH, MoonConfig.NOTICE_HEIGHT)
+	feedback.ZIndex = 96
+	feedback.Visible = false
+	Moon.Shell(feedback)
+	Moon.Icon(feedback, "FeedbackGlyph", MoonConfig.ASSETS.Users, UDim2.fromOffset(16, 20), UDim2.fromOffset(32, 32))
+	local heading: TextLabel = Moon.Node(feedback, "TextLabel", "Heading")
+	heading.BackgroundTransparency = 1
+	heading.Position = UDim2.fromOffset(60, 9)
+	heading.Size = UDim2.new(1, -76, 0, 26)
+	heading.Text = "CREW UPDATE"
+	heading.ZIndex = 99
+	heading.TextXAlignment = Enum.TextXAlignment.Left
+	Moon.Text(heading, 22, true)
+	heading.TextColor3 = MoonConfig.CYAN
+	local message: TextLabel = Moon.Node(feedback, "TextLabel", "Message")
+	message.BackgroundTransparency = 1
+	message.Position = UDim2.fromOffset(60, 35)
+	message.Size = UDim2.new(1, -76, 0, 30)
+	message.TextWrapped = true
+	message.TextXAlignment = Enum.TextXAlignment.Left
+	message.ZIndex = 99
+	Moon.Text(message, 12)
 
 	for _, instance in CollectionService:GetTagged(RESCUED_ASTRONAUT_TAG) do
 		addTracker(instance)

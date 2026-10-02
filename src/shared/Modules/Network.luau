@@ -19,6 +19,7 @@ local WorldItemAction = table.freeze({
 	BeginDrag = 1,
 	EndDrag = 2,
 	Pickup = 3,
+	Use = 4,
 })
 
 local SackAction = table.freeze({
@@ -72,6 +73,8 @@ local CraftingResultReason = table.freeze({
 	InventoryBlocked = 6,
 	OutputUnavailable = 7,
 	OutputCollected = 8,
+	TutorialRestricted = 9,
+	UpgradePrerequisite = 10,
 })
 
 local DragReason = table.freeze({
@@ -129,12 +132,20 @@ local RangedRejectReason = table.freeze({
 	FullCharge = 10,
 })
 
+local CombatDamageKind = table.freeze({
+	Melee = 1,
+	Projectile = 2,
+})
+
 local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 	return {
 		LoadoutRequest = ByteNet.definePacket({
 			value = ByteNet.struct({
 				slot = ByteNet.uint8,
 			}),
+		}),
+		LoadoutDropRequest = ByteNet.definePacket({
+			value = ByteNet.bool,
 		}),
 		MiningRequest = ByteNet.definePacket({
 			value = ByteNet.struct({
@@ -149,6 +160,7 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				accepted = ByteNet.bool,
 				reason = ByteNet.uint8,
 				kind = ByteNet.uint8,
+				nodeId = ByteNet.string,
 				target = ByteNet.optional(ByteNet.inst),
 				position = ByteNet.vec3,
 				normal = ByteNet.vec3,
@@ -159,6 +171,7 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 		MiningImpact = ByteNet.definePacket({
 			value = ByteNet.struct({
 				kind = ByteNet.uint8,
+				nodeId = ByteNet.string,
 				target = ByteNet.optional(ByteNet.inst),
 				position = ByteNet.vec3,
 				normal = ByteNet.vec3,
@@ -181,6 +194,13 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				target = ByteNet.optional(ByteNet.inst),
 				healthRatio = ByteNet.float32,
 				killed = ByteNet.bool,
+			}),
+		}),
+		CombatDamageFeedback = ByteNet.definePacket({
+			reliabilityType = "reliable",
+			value = ByteNet.struct({
+				sourcePosition = ByteNet.vec3,
+				kind = ByteNet.uint8,
 			}),
 		}),
 		RangedFireRequest = ByteNet.definePacket({
@@ -224,7 +244,6 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				killed = ByteNet.bool,
 				healthRatio = ByteNet.float32,
 			}),
-			reliabilityType = "unreliable",
 		}),
 		RangedExplosion = ByteNet.definePacket({
 			value = ByteNet.struct({
@@ -233,6 +252,18 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				normal = ByteNet.vec3,
 			}),
 			reliabilityType = "unreliable",
+		}),
+		RaidWaveFocus = ByteNet.definePacket({
+			value = ByteNet.struct({
+				sourceId = ByteNet.string,
+				focus = ByteNet.bool,
+				target = ByteNet.vec3,
+			}),
+		}),
+		GeneratorFuelBurst = ByteNet.definePacket({
+			value = ByteNet.struct({
+				position = ByteNet.vec3,
+			}),
 		}),
 		WorldItemRequest = ByteNet.definePacket({
 			value = ByteNet.struct({
@@ -346,5 +377,6 @@ return table.freeze({
 	MiningRejectReason = MiningRejectReason,
 	MeleeRejectReason = MeleeRejectReason,
 	RangedRejectReason = RangedRejectReason,
+	CombatDamageKind = CombatDamageKind,
 	RescueFeedbackCode = RescueFeedbackCode,
 })

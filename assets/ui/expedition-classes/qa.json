@@ -1,0 +1,291 @@
+[
+  {
+    "file": "action-background.png",
+    "width": 1380,
+    "height": 144,
+    "bytes": 1317,
+    "alphaMin": 230,
+    "alphaMax": 255,
+    "hasTransparentPixels": false,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      0,
+      0,
+      1379,
+      143
+    ],
+    "sha256": "63CE3BAF29037CA5E95BE936C9FB7E9CFD3392B9FA98A21728D0F3742B8C1BC3"
+  },
+  {
+    "file": "class-row-default.png",
+    "width": 820,
+    "height": 192,
+    "bytes": 1277,
+    "alphaMin": 237,
+    "alphaMax": 251,
+    "hasTransparentPixels": false,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      0,
+      0,
+      819,
+      191
+    ],
+    "sha256": "1B567636E191F6EEA5C6560E97B361EA72F6435BD5ED7333BC1875F1A3FFB159"
+  },
+  {
+    "file": "class-row-disabled.png",
+    "width": 820,
+    "height": 192,
+    "bytes": 1276,
+    "alphaMin": 148,
+    "alphaMax": 232,
+    "hasTransparentPixels": false,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      0,
+      0,
+      819,
+      191
+    ],
+    "sha256": "2CC35343987D668D5059235461C1DFB7E122690B48D451732409E4166A410D8F"
+  },
+  {
+    "file": "class-row-hover.png",
+    "width": 820,
+    "height": 192,
+    "bytes": 1275,
+    "alphaMin": 237,
+    "alphaMax": 251,
+    "hasTransparentPixels": false,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      0,
+      0,
+      819,
+      191
+    ],
+    "sha256": "7461981E875ADED29B1164A4C6DA2B316AA884E2FA619FFDCBBE79F6065631EE"
+  },
+  {
+    "file": "class-row-selected.png",
+    "width": 820,
+    "height": 192,
+    "bytes": 1297,
+    "alphaMin": 237,
+    "alphaMax": 255,
+    "hasTransparentPixels": false,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      0,
+      0,
+      819,
+      191
+    ],
+    "sha256": "B2BDDBD5B97D89095C89EBCD5114020A90E460B8888945F51B1AE5045812748D"
+  },
+  {
+    "file": "desktop-preview.png",
+    "width": 1280,
+    "height": 1024,
+    "bytes": 758054,
+    "alphaMin": 255,
+    "alphaMax": 255,
+    "hasTransparentPixels": false,
+    "hasPartialAlpha": false,
+    "visibleBounds": [
+      0,
+      0,
+      1279,
+      1023
+    ],
+    "sha256": "D586ADBD798ABBC93BA682847A853F02A13A297C8C0E3AA7262FEDEE0AAFEC59"
+  },
+  {
+    "file": "icon-astronaut.png",
+    "width": 128,
+    "height": 128,
+    "bytes": 3346,
+    "alphaMin": 0,
+    "alphaMax": 255,
+    "hasTransparentPixels": true,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      9,
+      9,
+      118,
+      113
+    ],
+    "sha256": "D8A8AA0A762CD8F408E7F10CFCDBD51D7AFB101AF2C79BD81123D57DA654B896"
+  },
+  {
+    "file": "icon-engineer.png",
+    "width": 128,
+    "height": 128,
+    "bytes": 2330,
+    "alphaMin": 0,
+    "alphaMax": 255,
+    "hasTransparentPixels": true,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      13,
+      5,
+      112,
+      106
+    ],
+    "sha256": "9224A0F11C34D06EC53A8E6AEAB079E7C9C540EBC6CFDB4805A54B1E5C368400"
+  },
+  {
+    "file": "icon-medic.png",
+    "width": 128,
+    "height": 128,
+    "bytes": 423,
+    "alphaMin": 0,
+    "alphaMax": 255,
+    "hasTransparentPixels": true,
+    "hasPartialAlpha": false,
+    "visibleBounds": [
+      20,
+      20,
+      107,
+      107
+    ],
+    "sha256": "13F5E4641F087057521EF7C77A3C019E0F16A44B941FFD019B88B0A90DA88590"
+  },
+  {
+    "file": "icon-medkit.png",
+    "width": 108,
+    "height": 108,
+    "bytes": 782,
+    "alphaMin": 0,
+    "alphaMax": 255,
+    "hasTransparentPixels": true,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      14,
+      17,
+      93,
+      93
+    ],
+    "sha256": "8CD5DA98EC6BD43F533E9530C95287A73A250A0882512FF4DA75A70BE10A88D3"
+  },
+  {
+    "file": "icon-prospector.png",
+    "width": 128,
+    "height": 128,
+    "bytes": 1737,
+    "alphaMin": 0,
+    "alphaMax": 255,
+    "hasTransparentPixels": true,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      28,
+      18,
+      111,
+      113
+    ],
+    "sha256": "F125E1690A986E1988EB2AFD4C52E70AA0135C65D4DA023E8C0A7403D46BAAE5"
+  },
+  {
+    "file": "icon-scout.png",
+    "width": 128,
+    "height": 128,
+    "bytes": 2979,
+    "alphaMin": 0,
+    "alphaMax": 255,
+    "hasTransparentPixels": true,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      7,
+      29,
+      120,
+      116
+    ],
+    "sha256": "5EA7932FDB15FEAF9D7B3841A583D0925D49870003C4EC17CA914EF3E0622189"
+  },
+  {
+    "file": "icon-security.png",
+    "width": 128,
+    "height": 128,
+    "bytes": 3606,
+    "alphaMin": 0,
+    "alphaMax": 255,
+    "hasTransparentPixels": true,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      19,
+      11,
+      108,
+      118
+    ],
+    "sha256": "983F6C04A1B1566F3BEE7B70685A4118A6297002DE8B0D173D93768EC9B68ECB"
+  },
+  {
+    "file": "icon-stardust.png",
+    "width": 128,
+    "height": 128,
+    "bytes": 2216,
+    "alphaMin": 0,
+    "alphaMax": 255,
+    "hasTransparentPixels": true,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      15,
+      11,
+      112,
+      116
+    ],
+    "sha256": "AC4263A5AD895341CD12FB0EB0B2E44E584854923875349D4920909C1C19ED0D"
+  },
+  {
+    "file": "panel-chrome-desktop.png",
+    "width": 1280,
+    "height": 1024,
+    "bytes": 804699,
+    "alphaMin": 209,
+    "alphaMax": 255,
+    "hasTransparentPixels": false,
+    "hasPartialAlpha": true,
+    "visibleBounds": [
+      0,
+      0,
+      1279,
+      1023
+    ],
+    "sha256": "B093F74958654618464FCD4D9B66EC155DCA68BEE7631B2D666D8F2A596E940B"
+  },
+  {
+    "file": "stat-track-empty.png",
+    "width": 660,
+    "height": 28,
+    "bytes": 323,
+    "alphaMin": 0,
+    "alphaMax": 255,
+    "hasTransparentPixels": true,
+    "hasPartialAlpha": false,
+    "visibleBounds": [
+      0,
+      0,
+      651,
+      27
+    ],
+    "sha256": "AB5E74D4E2529B647CF633D4E115BA8DE7D70E9D4BB23848451E1A6E82D6CCC3"
+  },
+  {
+    "file": "stat-track-fill.png",
+    "width": 660,
+    "height": 28,
+    "bytes": 320,
+    "alphaMin": 0,
+    "alphaMax": 255,
+    "hasTransparentPixels": true,
+    "hasPartialAlpha": false,
+    "visibleBounds": [
+      0,
+      0,
+      651,
+      27
+    ],
+    "sha256": "89DCAD977596620ACD869E62F86D51EC3156E804CD60BCC90E42ECD971614291"
+  }
+]

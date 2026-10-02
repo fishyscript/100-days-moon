@@ -1,0 +1,127 @@
+--!strict
+
+export type Config = {
+	minSampleSeconds: number,
+	maxSampleSeconds: number,
+	response: number,
+	maxSpeed: number,
+	minReleaseSpeed: number,
+}
+
+export type State = {
+	position: Vector3,
+	timestamp: number,
+	velocity: Vector3,
+}
+
+export type SampleDisposition = "Accepted" | "Accumulating" | "Rebased" | "Rejected"
+
+local WorldItemReleaseRules = {}
+
+local ZERO = Vector3.zero
+
+local function isFiniteNumber(value: number): boolean
+	return value == value and value > -math.huge and value < math.huge
+end
+
+local function isFiniteVector3(value: Vector3): boolean
+	return isFiniteNumber(value.X) and isFiniteNumber(value.Y) and isFiniteNumber(value.Z)
+end
+
+local function isValidState(state: State): boolean
+	return isFiniteVector3(state.position) and isFiniteNumber(state.timestamp) and isFiniteVector3(state.velocity)
+end
+
+local function clampMagnitude(value: Vector3, maximum: number): Vector3
+	local magnitude = value.Magnitude
+	if magnitude <= maximum or magnitude == 0 then
+		return value
+	end
+
+	return value * (maximum / magnitude)
+end
+
+local function newState(position: Vector3, timestamp: number, velocity: Vector3): State
+	return table.freeze({
+		position = position,
+		timestamp = timestamp,
+		velocity = velocity,
+	}) :: State
+end
+
+function WorldItemReleaseRules.IsConfigValid(config: Config): boolean
+	return isFiniteNumber(config.minSampleSeconds)
+		and config.minSampleSeconds > 0
+		and isFiniteNumber(config.maxSampleSeconds)
+		and config.maxSampleSeconds >= config.minSampleSeconds
+		and isFiniteNumber(config.response)
+		and config.response > 0
+		and isFiniteNumber(config.maxSpeed)
+		and config.maxSpeed > 0
+		and isFiniteNumber(config.minReleaseSpeed)
+		and config.minReleaseSpeed >= 0
+		and config.minReleaseSpeed <= config.maxSpeed
+end
+
+function WorldItemReleaseRules.Begin(position: Vector3, timestamp: number): State?
+	if not isFiniteVector3(position) or not isFiniteNumber(timestamp) then
+		return nil
+	end
+
+	return newState(position, timestamp, ZERO)
+end
+
+function WorldItemReleaseRules.Update(
+	state: State,
+	position: Vector3,
+	timestamp: number,
+	config: Config
+): (State, SampleDisposition)
+	if
+		not WorldItemReleaseRules.IsConfigValid(config)
+		or not isValidState(state)
+		or not isFiniteVector3(position)
+		or not isFiniteNumber(timestamp)
+	then
+		return state, "Rejected"
+	end
+
+	local deltaSeconds = timestamp - state.timestamp
+	if not isFiniteNumber(deltaSeconds) or deltaSeconds <= 0 then
+		return state, "Rejected"
+	end
+
+	-- Do not advance the anchor for undersized intervals. The next accepted
+	-- sample therefore measures the accumulated movement over a stable window.
+	if deltaSeconds < config.minSampleSeconds then
+		return state, "Accumulating"
+	end
+
+	-- A stale drag sample is not safe evidence for a throw. Rebase at the
+	-- authoritative position and require fresh movement before releasing again.
+	if deltaSeconds > config.maxSampleSeconds then
+		return newState(position, timestamp, ZERO), "Rebased"
+	end
+
+	local rawVelocity = clampMagnitude((position - state.position) / deltaSeconds, config.maxSpeed)
+	local responseAlpha = 1 - math.exp(-config.response * deltaSeconds)
+	local filteredVelocity = state.velocity:Lerp(rawVelocity, responseAlpha)
+	filteredVelocity = clampMagnitude(filteredVelocity, config.maxSpeed)
+
+	return newState(position, timestamp, filteredVelocity), "Accepted"
+end
+
+function WorldItemReleaseRules.ResolveVelocity(state: State?, config: Config): Vector3
+	if state == nil or not WorldItemReleaseRules.IsConfigValid(config) or not isValidState(state) then
+		return ZERO
+	end
+
+	local resolved = clampMagnitude(state.velocity, config.maxSpeed)
+	if resolved.Magnitude < config.minReleaseSpeed then
+		return ZERO
+	end
+
+	return resolved
+end
+
+return table.freeze(WorldItemReleaseRules)

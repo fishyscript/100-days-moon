@@ -1,0 +1,331 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4">
+  <Item class="Model" referent="0">
+    <Properties>
+      <string name="Name">Crimsonite_Node_Small</string>
+      <bool name="archivable">true</bool>
+      <BinaryString name="AttributesSerialize">BQAAABAAAABMdW5hckFydFJldmlzaW9uAhEAAABjaHVuazQtYm9sZC1yb3VnaBEAAABMdW5hclJlc291cmNlRm9ybQIFAAAAU21hbGwPAAAATHVuYXJSZXNvdXJjZUlkAgoAAABDcmltc29uaXRlDgAAAE9yZVJldmVhbFJlYWR5AwESAAAAU291cmNlQnVuZGxlU2hhMjU2AkAAAAA0ODdhZTBiMDYzZjE5Mjc0ZGI3MzExMmEwYjJlNmYxODU2OGVlNzIyZTA3ZDFlZGY5YWQzZTg2MzcwZDQ5ODNl</BinaryString>
+      <bool name="NeedsPivotMigration">false</bool>
+      <CoordinateFrame name="WorldPivot">
+        <X>0</X>
+        <Y>1.7358444</Y>
+        <Z>0</Z>
+        <R00>1</R00>
+        <R01>0</R01>
+        <R02>0</R02>
+        <R10>0</R10>
+        <R11>1</R11>
+        <R12>0</R12>
+        <R20>0</R20>
+        <R21>0</R21>
+        <R22>1</R22>
+      </CoordinateFrame>
+    <Ref name="PrimaryPart">1</Ref></Properties>
+    <Item class="Part" referent="1">
+      <Properties>
+        <string name="Name">GameplayCollider</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <token name="BottomSurface">0</token>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>1.7358445</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanQuery">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">false</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">10724005</Color3uint8>
+        <bool name="Massless">false</bool>
+        <token name="Material">256</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>4.9099584</X>
+          <Y>3.471689</Y>
+          <Z>4.2396083</Z>
+        </Vector3>
+        <token name="TopSurface">0</token>
+        <float name="Transparency">1</float>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="2">
+      <Properties>
+        <string name="Name">HostRock</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>1.5622597</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <token name="CollisionFidelity">0</token>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+        <bool name="DoubleSided">false</bool>
+        <bool name="Massless">true</bool>
+        <token name="Material">256</token>
+        <Content name="MeshContent">
+          <uri>rbxassetid://130644940225077</uri>
+        </Content>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <token name="RenderFidelity">0</token>
+        <Vector3 name="size">
+          <X>4.4189606</X>
+          <Y>3.12452</Y>
+          <Z>3.7732544</Z>
+        </Vector3>
+        <Content name="TextureContent">
+          <null>
+          </null>
+        </Content>
+        <float name="Transparency">0</float>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="3">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <token name="AlphaMode">0</token>
+          <bool name="archivable">true</bool>
+          <Color3 name="Color">
+            <R>1</R>
+            <G>1</G>
+            <B>1</B>
+          </Color3>
+          <Content name="ColorMapContent">
+            <uri>rbxassetid://123136051588758</uri>
+          </Content>
+          <Content name="MetalnessMapContent">
+            <null>
+            </null>
+          </Content>
+          <Content name="NormalMapContent">
+            <uri>rbxassetid://116920237249572</uri>
+          </Content>
+          <Content name="RoughnessMapContent">
+            <uri>rbxassetid://81226144750892</uri>
+          </Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="MeshPart" referent="4">
+      <Properties>
+        <string name="Name">MineralFar</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <BinaryString name="AttributesSerialize">AgAAAA4AAABPcmVSZXZlYWxMYXllcgIDAAAARmFyEAAAAE9yZVJldmVhbE1pbmVyYWwDAQ==</BinaryString>
+        <CoordinateFrame name="CFrame">
+          <X>0.6859703</X>
+          <Y>1.5665894</Y>
+          <Z>-0.6158371</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <token name="CollisionFidelity">0</token>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+        <bool name="DoubleSided">false</bool>
+        <bool name="Massless">true</bool>
+        <token name="Material">256</token>
+        <Content name="MeshContent">
+          <uri>rbxassetid://104915521808724</uri>
+        </Content>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <token name="RenderFidelity">0</token>
+        <Vector3 name="size">
+          <X>2.0120811</X>
+          <Y>2.821589</Y>
+          <Z>2.4313354</Z>
+        </Vector3>
+        <Content name="TextureContent">
+          <null>
+          </null>
+        </Content>
+        <float name="Transparency">0</float>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="5">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <token name="AlphaMode">0</token>
+          <bool name="archivable">true</bool>
+          <Color3 name="Color">
+            <R>1</R>
+            <G>1</G>
+            <B>1</B>
+          </Color3>
+          <Content name="ColorMapContent">
+            <uri>rbxassetid://123136051588758</uri>
+          </Content>
+          <Content name="MetalnessMapContent">
+            <null>
+            </null>
+          </Content>
+          <Content name="NormalMapContent">
+            <uri>rbxassetid://116920237249572</uri>
+          </Content>
+          <Content name="RoughnessMapContent">
+            <uri>rbxassetid://81226144750892</uri>
+          </Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="MeshPart" referent="6">
+      <Properties>
+        <string name="Name">MineralNear</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <BinaryString name="AttributesSerialize">AgAAAA4AAABPcmVSZXZlYWxMYXllcgIEAAAATmVhchAAAABPcmVSZXZlYWxNaW5lcmFsAwE=</BinaryString>
+        <CoordinateFrame name="CFrame">
+          <X>0.6859703</X>
+          <Y>1.5665894</Y>
+          <Z>-0.6158371</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <token name="CollisionFidelity">0</token>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">16777215</Color3uint8>
+        <bool name="DoubleSided">false</bool>
+        <bool name="Massless">true</bool>
+        <token name="Material">256</token>
+        <Content name="MeshContent">
+          <uri>rbxassetid://104915521808724</uri>
+        </Content>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <token name="RenderFidelity">0</token>
+        <Vector3 name="size">
+          <X>2.0120811</X>
+          <Y>2.821589</Y>
+          <Z>2.4313354</Z>
+        </Vector3>
+        <Content name="TextureContent">
+          <null>
+          </null>
+        </Content>
+        <float name="Transparency">1</float>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="7">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <token name="AlphaMode">0</token>
+          <bool name="archivable">true</bool>
+          <Color3 name="Color">
+            <R>1</R>
+            <G>1</G>
+            <B>1</B>
+          </Color3>
+          <Content name="ColorMapContent">
+            <uri>rbxassetid://81851858197552</uri>
+          </Content>
+          <Content name="MetalnessMapContent">
+            <null>
+            </null>
+          </Content>
+          <Content name="NormalMapContent">
+            <uri>rbxassetid://116920237249572</uri>
+          </Content>
+          <Content name="RoughnessMapContent">
+            <uri>rbxassetid://81226144750892</uri>
+          </Content>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>

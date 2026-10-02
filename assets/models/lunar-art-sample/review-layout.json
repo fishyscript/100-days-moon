@@ -1,0 +1,34 @@
+{
+  "voxelSize": 4,
+  "boundaryLocalX": 128,
+  "patch": { "minX": -96, "maxX": 144, "minZ": -64, "maxZ": 64, "minY": 40, "maxY": 80, "edgeFeather": 16, "materialNoiseScale": 0.11, "materialNoiseVerticalScale": 0.23, "meshSettleSeconds": 0.25, "rayTimeoutSeconds": 2, "rayRetrySeconds": 0.05 },
+  "path": { "startX": -76, "endX": 100, "z": 0, "startY": 52, "endY": 72, "clearHalfWidth": 6, "blendHalfWidth": 8, "sampleStep": 8, "maxSlopeDegrees": 24, "teleportHeight": 4 },
+  "crater": { "x": -44, "z": 8, "radius": 20, "depth": 7, "pathDepthFraction": 0.35, "rimWidth": 12, "rimHeight": 2.5 },
+  "ridge": { "startX": 64, "endX": 116, "shoulderRise": 5, "shoulderFullZ": 30 },
+  "detail": { "noiseScale": 0.075, "noiseHeight": 1.15, "pathNoiseFraction": 0.08 },
+  "materials": { "regolith": "PreviewRegolith", "bedrock": "PreviewBedrock", "basalt": "PreviewBasalt", "bedrockFromX": 42, "basaltFromX": 94, "craterBasaltRadius": 10, "neutralTerrainColor": [255, 255, 255] },
+  "models": { "burialDepth": 0.3, "neutralMeshColor": [255, 255, 255], "surfaceTint": [180, 180, 180] },
+  "art": [
+    { "prototype": "fractured_slab", "x": -82, "z": -27, "yaw": 18, "scale": 1.15 },
+    { "prototype": "broad_boulder", "x": -72, "z": 30, "yaw": 76, "scale": 0.9 },
+    { "prototype": "rubble_cluster", "x": -60, "z": -34, "yaw": 190, "scale": 1.0 },
+    { "prototype": "low_rim_shelf", "x": -51, "z": 33, "yaw": 40, "scale": 1.05 },
+    { "prototype": "fractured_slab", "x": -34, "z": -28, "yaw": 130, "scale": 0.85 },
+    { "prototype": "rubble_cluster", "x": -21, "z": 35, "yaw": 252, "scale": 1.1 },
+    { "prototype": "broad_boulder", "x": -7, "z": -31, "yaw": 315, "scale": 1.0 },
+    { "prototype": "low_rim_shelf", "x": 8, "z": 27, "yaw": 210, "scale": 0.9 },
+    { "prototype": "rubble_cluster", "x": 24, "z": -35, "yaw": 75, "scale": 1.05 },
+    { "prototype": "fractured_slab", "x": 37, "z": 33, "yaw": 278, "scale": 1.0 },
+    { "prototype": "broad_boulder", "x": 51, "z": -29, "yaw": 120, "scale": 1.1 },
+    { "prototype": "low_rim_shelf", "x": 66, "z": 31, "yaw": 35, "scale": 1.0 },
+    { "prototype": "fractured_slab", "x": 79, "z": -32, "yaw": 160, "scale": 0.95 },
+    { "prototype": "rubble_cluster", "x": 91, "z": 36, "yaw": 292, "scale": 1.15 },
+    { "prototype": "broad_boulder", "x": 109, "z": -30, "yaw": 22, "scale": 0.9 },
+    { "prototype": "low_rim_shelf", "x": 117, "z": 26, "yaw": 256, "scale": 1.1 }
+  ],
+  "ore": [
+    { "prototype": "Coal", "x": -60, "z": 20, "yaw": 195, "scale": 1.0 },
+    { "prototype": "Iron", "x": 47, "z": -20, "yaw": 10, "scale": 1.0 },
+    { "prototype": "Lunacite", "x": 104, "z": 18, "yaw": 170, "scale": 1.0 }
+  ]
+}

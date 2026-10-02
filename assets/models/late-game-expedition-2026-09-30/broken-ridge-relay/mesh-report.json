@@ -1,0 +1,21 @@
+{
+  "near": {
+    "source_objects": 1871,
+    "export_objects": 49,
+    "triangles": 52596
+  },
+  "lod1": {
+    "source_objects": 783,
+    "export_objects": 31,
+    "triangles": 23476
+  },
+  "lod2": {
+    "source_objects": 547,
+    "export_objects": 17,
+    "triangles": 7786
+  },
+  "dish_panels": 84,
+  "materials": 10,
+  "collision_count": 16,
+  "open_doorway": true
+}

@@ -1,0 +1,86 @@
+{
+  "fractured_slab": {
+    "imported_visual_triangles": 920,
+    "v1_visual_triangles": 558,
+    "triangle_ratio": 1.649,
+    "imported_visual_dimensions": [
+      9.0743,
+      4.3456,
+      3.06
+    ],
+    "uv_layers": 1,
+    "visual_meshes": 1,
+    "separate_colliders": 1,
+    "collider_envelope_matches_v1": true,
+    "source_envelope_matches_v1": true,
+    "packed_pbr_images": [
+      "bedrock_color",
+      "bedrock_normal",
+      "bedrock_roughness"
+    ],
+    "minimum_z": 0.0
+  },
+  "broad_boulder": {
+    "imported_visual_triangles": 1894,
+    "v1_visual_triangles": 1280,
+    "triangle_ratio": 1.48,
+    "imported_visual_dimensions": [
+      8.6065,
+      6.8112,
+      3.8328
+    ],
+    "uv_layers": 1,
+    "visual_meshes": 1,
+    "separate_colliders": 1,
+    "collider_envelope_matches_v1": true,
+    "source_envelope_matches_v1": true,
+    "packed_pbr_images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness"
+    ],
+    "minimum_z": 0.0
+  },
+  "low_rim_shelf": {
+    "imported_visual_triangles": 1262,
+    "v1_visual_triangles": 684,
+    "triangle_ratio": 1.845,
+    "imported_visual_dimensions": [
+      15.0,
+      6.349,
+      2.7256
+    ],
+    "uv_layers": 1,
+    "visual_meshes": 1,
+    "separate_colliders": 1,
+    "collider_envelope_matches_v1": true,
+    "source_envelope_matches_v1": true,
+    "packed_pbr_images": [
+      "bedrock_color",
+      "bedrock_normal",
+      "bedrock_roughness"
+    ],
+    "minimum_z": 0.0
+  },
+  "rubble_cluster": {
+    "imported_visual_triangles": 576,
+    "v1_visual_triangles": 336,
+    "triangle_ratio": 1.714,
+    "imported_visual_dimensions": [
+      4.2203,
+      2.6707,
+      1.2409
+    ],
+    "uv_layers": 1,
+    "visual_meshes": 1,
+    "separate_colliders": 0,
+    "collider_envelope_matches_v1": true,
+    "source_envelope_matches_v1": true,
+    "packed_pbr_images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness"
+    ],
+    "minimum_z": 0.0
+  }
+}

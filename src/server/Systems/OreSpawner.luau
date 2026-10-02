@@ -7,6 +7,13 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local SeedUtil = require(ReplicatedStorage.Shared.Modules.SeedUtil)
+local OrganicOreGeometry = require(ReplicatedStorage.Shared.Modules.OrganicOreGeometry)
+local OrganicOrePlacement = require(ReplicatedStorage.Shared.Modules.OrganicOrePlacement)
+local Types = require(script.Parent.Parent.Modules.MapGenerationTypes)
+local MapGenerationSystem = require(script.Parent.MapGenerationSystem)
+
+type ResourceEntry = Types.ResourceEntry
 
 export type ResourceCategory = "Metal" | "Crystal"
 export type NodeSize = "Large" | "Medium" | "Small"
@@ -19,6 +26,7 @@ export type RewardEntry = {
 export type DamageResult = {
 	applied: boolean,
 	destroyed: boolean,
+	nodeId: string?,
 	currentSize: NodeSize?,
 	hitSize: NodeSize?,
 	stageBroken: boolean?,
@@ -47,6 +55,7 @@ type RegionTypeDefinition = {
 	requiredLevel: number,
 	nodeCount: number,
 	poolName: string,
+	minimumLiveMaterials: { [string]: number }?,
 }
 
 type RewardDefinition = {
@@ -69,21 +78,44 @@ type TemplateMetadata = {
 
 type NodePlacement = {
 	anchor: CFrame,
+	spacingPosition: Vector3?,
+	stageAnchors: { [NodeSize]: CFrame }?,
+	groundingFallbacks: { [NodeSize]: string }?,
 }
 
 type RegionRecord = {
-	part: BasePart,
+	part: BasePart?,
 	id: string,
 	regionType: string,
 	requiredLevel: number,
 	nodeCount: number,
+	minimumLiveMaterials: { [string]: number },
+	liveMaterialCounts: { [string]: number },
 	weightedResources: { WeightedEntry },
 	totalWeight: number,
 	maximumFootprintRadius: number,
 	liveCount: number,
+	exhaustedCount: number,
 	pendingRespawns: number,
 	placementRetryScheduled: boolean,
+	published: boolean,
 	eligible: boolean,
+	placementMode: "LegacyRegion" | "Deposit",
+	fixedMaterial: string?,
+	fixedSize: NodeSize?,
+	fixedX: number?,
+	fixedY: number?,
+	fixedZ: number?,
+	fixedNormal: Vector3?,
+	fixedYawRadians: number?,
+	depositPlacementMode: "Surface" | "Chamber"?,
+	caveId: string?,
+	depositClass: string?,
+	yieldMultiplier: number,
+	formationId: string?,
+	habitat: string?,
+	sectorId: string?,
+	guaranteed: boolean,
 }
 
 type NodeRecord = {
@@ -96,8 +128,12 @@ type NodeRecord = {
 	currentSize: NodeSize,
 	health: number,
 	anchor: CFrame,
+	spacingPosition: Vector3,
+	stageAnchors: { [NodeSize]: CFrame }?,
+	groundingFallbacks: { [NodeSize]: string }?,
 	nodeId: string,
 	targetRadius: number,
+	rewardMultiplier: number,
 }
 
 local MINING = GameConfig.MINING
@@ -109,6 +145,7 @@ local REWARDS: { [NodeSize]: RewardDefinition } = MINING.REWARDS :: any
 
 local ORE_NODE_TAG = "OreNode"
 local MINEABLE_ORE_TAG = "MineableOre"
+local ORE_REVEAL = GameConfig.ORE_REVEAL
 local WEIGHT_TOTAL = 100
 local WEIGHT_EPSILON = 1e-6
 local DIRECTION_EPSILON = 1e-4
@@ -118,10 +155,16 @@ local CONFIG_NODE_SIZE_ORDER: { string } = MINING.NODE_SIZE_ORDER :: any
 local NODE_SIZE_ORDER: { NodeSize } = { "Large", "Medium", "Small" }
 local PICKUP_FORM_ORDER = MINING.PICKUP_FORM_ORDER :: { string }
 local FUEL_BASE_VALUES: { [string]: number } = MINING.FUEL_BASE_VALUES :: any
+local FIRST_ACTIVE_GENERATOR_LEVEL = GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL
 local SIZE_INDEX: { [NodeSize]: number } = {
 	Large = 1,
 	Medium = 2,
 	Small = 3,
+}
+local DEPOSIT_SIZE_BY_CLASS: { [string]: NodeSize } = {
+	Small = "Small",
+	Standard = "Medium",
+	Rich = "Large",
 }
 
 local OreSpawner = {
@@ -142,6 +185,11 @@ local placementRaycastParams: RaycastParams? = nil
 local nodePlacementOverlapParams: OverlapParams? = nil
 local obstaclePlacementOverlapParams: OverlapParams? = nil
 
+local function getContentAccessLevel(): number
+	-- Level 0 is an onboarding power state, not a locked exploration tier.
+	return math.max(currentGeneratorLevel, FIRST_ACTIVE_GENERATOR_LEVEL)
+end
+
 local function isFiniteNumber(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
 end
@@ -155,6 +203,23 @@ local function asNodeSize(value: any): NodeSize?
 		return "Small"
 	end
 	return nil
+end
+
+function OreSpawner.ApplyRevealTag(model: Model)
+	local material = model:GetAttribute("OreType")
+	local nodeId = model:GetAttribute("NodeId")
+	local ready = ORE_REVEAL.ENABLED == true
+		and model:GetAttribute(ORE_REVEAL.TEMPLATE_ATTRIBUTE) == true
+		and type(material) == "string"
+		and RESOURCES[material] ~= nil
+		and type(nodeId) == "string"
+		and nodeId ~= ""
+		and asNodeSize(model:GetAttribute("Stage")) ~= nil
+	if ready then
+		CollectionService:AddTag(model, ORE_REVEAL.TAG)
+	else
+		CollectionService:RemoveTag(model, ORE_REVEAL.TAG)
+	end
 end
 
 local function requirePositiveNumber(value: any, label: string)
@@ -265,6 +330,9 @@ end
 
 local function validateConfig()
 	requirePositiveNumber(MINING.STAGE_HEALTH, "GameConfig.MINING.STAGE_HEALTH")
+	if type(MINING.NODE_RESPAWN_ENABLED) ~= "boolean" then
+		error("[OreSpawner] GameConfig.MINING.NODE_RESPAWN_ENABLED must be a boolean", 2)
+	end
 	requireNonnegativeNumber(MINING.NODE_RESPAWN_SECONDS, "GameConfig.MINING.NODE_RESPAWN_SECONDS")
 	requirePositiveNumber(MINING.NODE_PLACEMENT_RETRY_SECONDS, "GameConfig.MINING.NODE_PLACEMENT_RETRY_SECONDS")
 	requireNonnegativeNumber(MINING.NODE_MIN_SPACING, "GameConfig.MINING.NODE_MIN_SPACING")
@@ -368,6 +436,35 @@ local function validateConfig()
 		requirePositiveInteger(definition.nodeCount, `GameConfig.MINING.REGION_TYPES.{regionType}.nodeCount`)
 		if REGION_POOLS[definition.poolName] == nil then
 			error(`[OreSpawner] Region type "{regionType}" references unknown pool "{definition.poolName}"`, 2)
+		end
+		local minimumLiveMaterials = definition.minimumLiveMaterials
+		if minimumLiveMaterials ~= nil then
+			if type(minimumLiveMaterials) ~= "table" then
+				error(
+					`[OreSpawner] GameConfig.MINING.REGION_TYPES.{regionType}.minimumLiveMaterials must be a table`,
+					2
+				)
+			end
+			local minimumNodeCount = 0
+			for material, minimumCount in minimumLiveMaterials do
+				requirePositiveInteger(
+					minimumCount,
+					`GameConfig.MINING.REGION_TYPES.{regionType}.minimumLiveMaterials.{tostring(material)}`
+				)
+				if type(material) ~= "string" or (REGION_POOLS[definition.poolName][material] or 0) <= 0 then
+					error(
+						`[OreSpawner] Region type "{regionType}" guarantees material "{tostring(material)}" outside its pool`,
+						2
+					)
+				end
+				minimumNodeCount += minimumCount
+			end
+			if minimumNodeCount > definition.nodeCount then
+				error(
+					`[OreSpawner] Region type "{regionType}" guarantees {minimumNodeCount} nodes but only has {definition.nodeCount} slots`,
+					2
+				)
+			end
 		end
 	end
 
@@ -491,6 +588,17 @@ local function validateAndCacheTemplates()
 					table.insert(errors, reason or `Invalid {expectedPath}`)
 					continue
 				end
+				local geometry = OrganicOreGeometry.Get(material, size)
+				if geometry then
+					if
+						template:GetAttribute("LunarArtRevision") ~= OrganicOreGeometry.Revision
+						or template:GetAttribute("SourceBundleSha256") ~= OrganicOreGeometry.SourceBundleSha256
+						or (collider.Size - geometry.colliderSize).Magnitude > DIRECTION_EPSILON
+					then
+						table.insert(errors, `{expectedPath} does not match its organic grounding geometry`)
+						continue
+					end
+				end
 				local halfSize = collider.Size / 2
 				cachedSizes[size] = {
 					template = template,
@@ -598,13 +706,86 @@ local function buildRegionRecord(part: BasePart, seenRegionIds: { [string]: bool
 		regionType = regionType,
 		requiredLevel = requiredLevel,
 		nodeCount = definition.nodeCount,
+		minimumLiveMaterials = table.clone(definition.minimumLiveMaterials or {}),
+		liveMaterialCounts = {},
 		weightedResources = weightedResources,
 		totalWeight = totalWeight,
 		maximumFootprintRadius = maximumFootprintRadius,
 		liveCount = 0,
+		exhaustedCount = 0,
 		pendingRespawns = 0,
 		placementRetryScheduled = false,
+		published = false,
 		eligible = false,
+		placementMode = "LegacyRegion",
+		fixedMaterial = nil,
+		fixedSize = nil,
+		fixedX = nil,
+		fixedY = nil,
+		fixedZ = nil,
+		fixedNormal = nil,
+		fixedYawRadians = nil,
+		depositPlacementMode = nil,
+		caveId = nil,
+		depositClass = nil,
+		yieldMultiplier = 1,
+		formationId = nil,
+		habitat = nil,
+		sectorId = nil,
+		guaranteed = false,
+	}
+end
+
+local function buildDepositRecord(entry: ResourceEntry, seenRegionIds: { [string]: boolean }): RegionRecord
+	if seenRegionIds[entry.id] then
+		error(`[OreSpawner] Duplicate manifest resource ID "{entry.id}"`, 2)
+	end
+	seenRegionIds[entry.id] = true
+	local definition = RESOURCES[entry.resourceType]
+	if definition == nil then
+		error(`[OreSpawner] Manifest resource {entry.id} references unknown material {entry.resourceType}`, 2)
+	end
+	local initialSize: NodeSize? = asNodeSize(DEPOSIT_SIZE_BY_CLASS[entry.depositClass])
+	if initialSize == nil then
+		error(`[OreSpawner] Manifest resource {entry.id} uses unknown deposit class {entry.depositClass}`, 2)
+	end
+	if not isFiniteNumber(entry.yieldMultiplier) or entry.yieldMultiplier < 1 or entry.yieldMultiplier % 1 ~= 0 then
+		error(`[OreSpawner] Manifest resource {entry.id} yield multiplier must be a positive integer`, 2)
+	end
+	local maximumFootprintRadius = getLifecycleBounds(entry.resourceType, initialSize)
+	return {
+		part = nil,
+		id = entry.id,
+		regionType = "FormationDeposit",
+		requiredLevel = entry.revealLevel,
+		nodeCount = 1,
+		minimumLiveMaterials = { [entry.resourceType] = 1 },
+		liveMaterialCounts = {},
+		weightedResources = { { name = entry.resourceType, weight = WEIGHT_TOTAL } },
+		totalWeight = WEIGHT_TOTAL,
+		maximumFootprintRadius = maximumFootprintRadius,
+		liveCount = 0,
+		exhaustedCount = 0,
+		pendingRespawns = 0,
+		placementRetryScheduled = false,
+		published = false,
+		eligible = false,
+		placementMode = "Deposit",
+		fixedMaterial = entry.resourceType,
+		fixedSize = initialSize,
+		fixedX = entry.x,
+		fixedY = entry.y,
+		fixedZ = entry.z,
+		fixedNormal = entry.normal,
+		fixedYawRadians = entry.yawRadians,
+		depositPlacementMode = entry.placementMode,
+		caveId = entry.caveId,
+		depositClass = entry.depositClass,
+		yieldMultiplier = entry.yieldMultiplier,
+		formationId = entry.formationId,
+		habitat = entry.habitat,
+		sectorId = entry.sectorId,
+		guaranteed = entry.guaranteed,
 	}
 end
 
@@ -624,7 +805,7 @@ end
 
 local function hasMinimumSpacing(position: Vector3): boolean
 	for _, record in nodesByModel do
-		if (record.anchor.Position - position).Magnitude < MINING.NODE_MIN_SPACING then
+		if (record.spacingPosition - position).Magnitude < MINING.NODE_MIN_SPACING then
 			return false
 		end
 	end
@@ -653,7 +834,8 @@ local function isLifecyclePlacementClear(
 	material: string,
 	initialSize: NodeSize,
 	anchor: CFrame,
-	groundInstance: Instance
+	groundInstance: Instance,
+	stageAnchors: { [NodeSize]: CFrame }?
 ): boolean
 	local nodeParams = assert(nodePlacementOverlapParams, "OreSpawner has not initialized node overlap parameters")
 	local obstacleParams =
@@ -666,7 +848,8 @@ local function isLifecyclePlacementClear(
 	for sizeIndex = startIndex, #NODE_SIZE_ORDER do
 		local size: NodeSize = NODE_SIZE_ORDER[sizeIndex]
 		local metadata = getTemplateMetadata(material, size)
-		local colliderCFrame = anchor * CFrame.new(0, metadata.size.Y / 2, 0)
+		local stageAnchor = if stageAnchors then assert(stageAnchors[size]) else anchor
+		local colliderCFrame = stageAnchor * CFrame.new(0, metadata.size.Y / 2, 0)
 		local querySize = getPlacementQuerySize(metadata.size)
 		if #Workspace:GetPartBoundsInBox(colliderCFrame, querySize, nodeParams) > 0 then
 			return false
@@ -678,6 +861,49 @@ local function isLifecyclePlacementClear(
 	return true
 end
 
+local function fitSurfacePlacement(
+	material: string,
+	initialSize: NodeSize,
+	result: RaycastResult,
+	yaw: number
+): (NodePlacement?, string?)
+	if OrganicOreGeometry.Get(material, initialSize) == nil then
+		return { anchor = createGroundAnchor(result.Position, result.Normal, yaw) }, nil
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { result.Instance }
+	local terrainConfig = GameConfig.MAP_GENERATION.TERRAIN
+	local function sampleGround(x: number, z: number): (number?, Vector3?)
+		local hit = Workspace:Raycast(
+			Vector3.new(x, terrainConfig.TOP_Y, z),
+			-Vector3.yAxis * (terrainConfig.TOP_Y - terrainConfig.BOTTOM_Y),
+			params
+		)
+		return if hit then hit.Position.Y else nil, if hit then hit.Normal else nil
+	end
+	-- Fit all remaining stages once. Stage changes reuse these anchors, preserving
+	-- deposit X/Z and yaw while keeping smaller rocks seated on the same footprint.
+	local fit = OrganicOrePlacement.FitLifecycleBestEffort(
+		sampleGround,
+		CFrame.new(result.Position) * CFrame.Angles(0, yaw, 0),
+		material,
+		initialSize,
+		MINING.ORGANIC_GROUNDING,
+		createGroundAnchor(result.Position, result.Normal, yaw)
+	)
+	if not fit.supported then
+		return nil, `{fit.stage}: {fit.reason}`
+	end
+	return {
+		anchor = assert(fit.anchors[initialSize]),
+		spacingPosition = result.Position,
+		stageAnchors = fit.anchors,
+		groundingFallbacks = fit.fallbackReasons,
+	},
+		nil
+end
+
 local function findNodePlacement(
 	region: RegionRecord,
 	material: string,
@@ -687,6 +913,9 @@ local function findNodePlacement(
 ): NodePlacement?
 	local raycastParams = assert(placementRaycastParams, "OreSpawner has not initialized raycast parameters")
 	local part = region.part
+	if part == nil then
+		error(`[OreSpawner] Legacy region {region.id} is missing its authored volume`, 2)
+	end
 	local halfWidth = part.Size.X / 2 - footprintRadius
 	local halfDepth = part.Size.Z / 2 - footprintRadius
 	if halfWidth < 0 or halfDepth < 0 then
@@ -710,16 +939,108 @@ local function findNodePlacement(
 			raycastParams
 		)
 		if result and result.Normal:Dot(Vector3.yAxis) > 0 and hasMinimumSpacing(result.Position) then
-			local anchor = createGroundAnchor(result.Position, result.Normal, random:NextNumber(-math.pi, math.pi))
-			if not isLifecyclePlacementClear(material, initialSize, anchor, result.Instance) then
+			local placement = fitSurfacePlacement(material, initialSize, result, random:NextNumber(-math.pi, math.pi))
+			if placement == nil then
 				continue
 			end
-			return {
-				anchor = anchor,
-			}
+			if
+				not isLifecyclePlacementClear(
+					material,
+					initialSize,
+					placement.anchor,
+					result.Instance,
+					placement.stageAnchors
+				)
+			then
+				continue
+			end
+			return placement
 		end
 	end
 	return nil
+end
+
+local function findSurfaceDepositPlacement(
+	region: RegionRecord,
+	material: string,
+	initialSize: NodeSize
+): NodePlacement?
+	local x = region.fixedX
+	local z = region.fixedZ
+	local yawRadians = region.fixedYawRadians
+	if x == nil or z == nil or yawRadians == nil then
+		error(`[OreSpawner] Deposit {region.id} is missing its deterministic anchor`, 2)
+	end
+	local surfaceHeight = MapGenerationSystem.GetSurfaceHeight(x, z)
+	if surfaceHeight == nil then
+		return nil
+	end
+	local raycastParams = assert(placementRaycastParams, "OreSpawner has not initialized raycast parameters")
+	local terrainConfig = GameConfig.MAP_GENERATION.TERRAIN
+	local result = Workspace:Raycast(
+		Vector3.new(x, terrainConfig.TOP_Y, z),
+		-Vector3.yAxis * (terrainConfig.TOP_Y - terrainConfig.BOTTOM_Y),
+		raycastParams
+	)
+	if result == nil or result.Normal:Dot(Vector3.yAxis) <= 0 or not hasMinimumSpacing(result.Position) then
+		return nil
+	end
+	local placement, reason = fitSurfacePlacement(material, initialSize, result, yawRadians)
+	if placement == nil then
+		warn(`[OreSpawner] Ground fit rejected deposit {region.id}: {reason}`)
+		return nil
+	end
+	if
+		not isLifecyclePlacementClear(material, initialSize, placement.anchor, result.Instance, placement.stageAnchors)
+	then
+		return nil
+	end
+	return placement
+end
+
+local function findChamberDepositPlacement(
+	region: RegionRecord,
+	material: string,
+	initialSize: NodeSize
+): NodePlacement?
+	local x = region.fixedX
+	local y = region.fixedY
+	local z = region.fixedZ
+	local normal = region.fixedNormal
+	local yawRadians = region.fixedYawRadians
+	if x == nil or y == nil or z == nil or normal == nil or yawRadians == nil or region.caveId == nil then
+		error(`[OreSpawner] Chamber deposit {region.id} is missing its deterministic 3D anchor`, 2)
+	end
+	local snapDistance = GameConfig.MAP_GENERATION.SUBSURFACE.CONTENT.RESOURCE_SNAP_DISTANCE_STUDS
+	local expectedPosition = Vector3.new(x, y, z)
+	local raycastParams = assert(placementRaycastParams, "OreSpawner has not initialized placement raycast parameters")
+	local result =
+		Workspace:Raycast(expectedPosition + normal * snapDistance, -normal * (snapDistance * 2), raycastParams)
+	if
+		result == nil
+		or result.Normal:Dot(normal) < GameConfig.MAP_GENERATION.SUBSURFACE.CONTENT.RESOURCE_NORMAL_DOT_TOLERANCE
+		or (result.Position - expectedPosition).Magnitude > snapDistance
+		or not hasMinimumSpacing(result.Position)
+	then
+		return nil
+	end
+	local anchor = createGroundAnchor(result.Position, result.Normal, yawRadians)
+	if not isLifecyclePlacementClear(material, initialSize, anchor, result.Instance, nil) then
+		return nil
+	end
+	return { anchor = anchor }
+end
+
+local function findDepositPlacement(region: RegionRecord, material: string, initialSize: NodeSize): NodePlacement?
+	if region.depositPlacementMode == "Chamber" then
+		return findChamberDepositPlacement(region, material, initialSize)
+	elseif region.depositPlacementMode ~= "Surface" then
+		error(
+			`[OreSpawner] Deposit {region.id} has unsupported placement mode {tostring(region.depositPlacementMode)}`,
+			2
+		)
+	end
+	return findSurfaceDepositPlacement(region, material, initialSize)
 end
 
 local function alignModelToAnchor(model: Model, collider: BasePart, anchor: CFrame)
@@ -766,7 +1087,24 @@ local function setNodeAttributes(record: NodeRecord)
 	model:SetAttribute("Health", record.health)
 	model:SetAttribute("MaxHealth", MINING.STAGE_HEALTH)
 	model:SetAttribute("RegionId", record.region.id)
+	model:SetAttribute("RequiredGeneratorLevel", record.region.requiredLevel)
+	model:SetAttribute("WorldBandReady", record.region.eligible)
 	model:SetAttribute("TargetRadius", record.targetRadius)
+	model:SetAttribute("DepositId", if record.region.placementMode == "Deposit" then record.region.id else nil)
+	model:SetAttribute("DepositClass", record.region.depositClass)
+	model:SetAttribute("YieldMultiplier", record.rewardMultiplier)
+	model:SetAttribute("FormationId", record.region.formationId)
+	model:SetAttribute("Habitat", record.region.habitat)
+	model:SetAttribute("SectorId", record.region.sectorId)
+	model:SetAttribute("GuaranteedDeposit", record.region.guaranteed)
+	model:SetAttribute("DepositPlacementMode", record.region.depositPlacementMode)
+	model:SetAttribute("CaveId", record.region.caveId)
+	local fallbackReason = if record.groundingFallbacks then record.groundingFallbacks[record.currentSize] else nil
+	model:SetAttribute(
+		"OrganicGroundingMode",
+		if record.stageAnchors then (if fallbackReason then "Center" else "Footprint") else nil
+	)
+	model:SetAttribute("OrganicGroundingFallbackReason", fallbackReason)
 end
 
 local function createNode(
@@ -788,14 +1126,20 @@ local function createNode(
 		currentSize = initialSize,
 		health = MINING.STAGE_HEALTH,
 		anchor = placement.anchor,
-		nodeId = HttpService:GenerateGUID(false),
+		spacingPosition = placement.spacingPosition or placement.anchor.Position,
+		stageAnchors = placement.stageAnchors,
+		groundingFallbacks = placement.groundingFallbacks,
+		nodeId = if region.placementMode == "Deposit" then region.id else HttpService:GenerateGUID(false),
 		targetRadius = targetRadius,
+		rewardMultiplier = region.yieldMultiplier,
 	}
 	setNodeAttributes(record)
 	nodesByModel[model] = record
 	region.liveCount += 1
+	region.liveMaterialCounts[material] = (region.liveMaterialCounts[material] or 0) + 1
 	CollectionService:AddTag(model, ORE_NODE_TAG)
 	CollectionService:AddTag(model, MINEABLE_ORE_TAG)
+	OreSpawner.ApplyRevealTag(model)
 	model.Parent = folder
 	return record
 end
@@ -810,7 +1154,29 @@ local function chooseStartingSize(category: ResourceCategory): NodeSize
 end
 
 local function spawnNode(region: RegionRecord): boolean
-	local material = chooseWeighted(region.weightedResources, region.totalWeight)
+	if region.placementMode == "Deposit" then
+		local material = region.fixedMaterial
+		local initialSize: NodeSize? = asNodeSize(region.fixedSize)
+		if material == nil or initialSize == nil then
+			error(`[OreSpawner] Deposit {region.id} has no fixed resource or size`, 2)
+		end
+		local placement = findDepositPlacement(region, material, initialSize)
+		if placement == nil then
+			warn(`[OreSpawner] Could not place deterministic deposit "{region.id}" at its manifest anchor`)
+			return false
+		end
+		createNode(region, material, initialSize, placement)
+		return true
+	end
+	local guaranteedMaterial: string? = nil
+	for _, candidate in RESOURCE_ORDER do
+		local minimumCount = region.minimumLiveMaterials[candidate] or 0
+		if (region.liveMaterialCounts[candidate] or 0) < minimumCount then
+			guaranteedMaterial = candidate
+			break
+		end
+	end
+	local material = guaranteedMaterial or chooseWeighted(region.weightedResources, region.totalWeight)
 	local definition = RESOURCES[material]
 	local initialSize: NodeSize = chooseStartingSize(definition.category) :: any
 	local footprintRadius, maximumHeight = getLifecycleBounds(material, initialSize)
@@ -841,7 +1207,7 @@ local function schedulePlacementRetry(region: RegionRecord)
 end
 
 spawnAvailableNodes = function(region: RegionRecord)
-	local availableSlots = region.nodeCount - region.liveCount - region.pendingRespawns
+	local availableSlots = region.nodeCount - region.liveCount - region.exhaustedCount - region.pendingRespawns
 	for _ = 1, math.max(availableSlots, 0) do
 		if not spawnNode(region) then
 			schedulePlacementRetry(region)
@@ -850,10 +1216,33 @@ spawnAvailableNodes = function(region: RegionRecord)
 	end
 end
 
+local function publishLevelResources(revealLevel: number)
+	for _, region in regions do
+		if region.requiredLevel ~= revealLevel or region.published then
+			continue
+		end
+		region.published = true
+		local availableSlots = region.nodeCount - region.liveCount - region.exhaustedCount - region.pendingRespawns
+		for _ = 1, math.max(availableSlots, 0) do
+			if not spawnNode(region) then
+				error(`[OreSpawner] Required reveal-level {revealLevel} resource {region.id} could not be published`, 2)
+			end
+		end
+	end
+end
+
 local function refreshRegionEligibility()
+	local contentAccessLevel = getContentAccessLevel()
 	for _, region in regions do
 		local wasEligible = region.eligible
-		region.eligible = currentGeneratorLevel >= region.requiredLevel
+		region.eligible = region.published
+			and contentAccessLevel >= region.requiredLevel
+			and MapGenerationSystem.IsLevelReady(region.requiredLevel)
+		for model, record in nodesByModel do
+			if record.region == region then
+				model:SetAttribute("WorldBandReady", region.eligible)
+			end
+		end
 		if region.eligible then
 			if not wasEligible then
 				print(
@@ -869,7 +1258,12 @@ local function scheduleRespawn(region: RegionRecord)
 	region.pendingRespawns += 1
 	task.delay(MINING.NODE_RESPAWN_SECONDS, function()
 		region.pendingRespawns -= 1
-		if initialized and currentGeneratorLevel >= region.requiredLevel and region.liveCount < region.nodeCount then
+		if
+			initialized
+			and getContentAccessLevel() >= region.requiredLevel
+			and MapGenerationSystem.IsLevelReady(region.requiredLevel)
+			and region.liveCount < region.nodeCount
+		then
 			if not spawnNode(region) then
 				schedulePlacementRetry(region)
 			end
@@ -908,7 +1302,8 @@ end
 local function replaceNodeStage(record: NodeRecord, nextSize: NodeSize): Model
 	local folder = assert(oreNodesFolder, "OreSpawner has not initialized Workspace.Runtime.OreNodes")
 	local oldModel = record.model
-	local newModel, newCollider, targetRadius = createRuntimeNodeModel(record.material, nextSize, record.anchor)
+	local nextAnchor = if record.stageAnchors then assert(record.stageAnchors[nextSize]) else record.anchor
+	local newModel, newCollider, targetRadius = createRuntimeNodeModel(record.material, nextSize, nextAnchor)
 	record.model = newModel
 	record.collider = newCollider
 	record.currentSize = nextSize
@@ -917,28 +1312,31 @@ local function replaceNodeStage(record: NodeRecord, nextSize: NodeSize): Model
 	setNodeAttributes(record)
 	CollectionService:AddTag(newModel, ORE_NODE_TAG)
 	CollectionService:AddTag(newModel, MINEABLE_ORE_TAG)
+	OreSpawner.ApplyRevealTag(newModel)
 	newModel.Parent = folder
 
 	nodesByModel[oldModel] = nil
 	nodesByModel[newModel] = record
 	CollectionService:RemoveTag(oldModel, ORE_NODE_TAG)
 	CollectionService:RemoveTag(oldModel, MINEABLE_ORE_TAG)
+	CollectionService:RemoveTag(oldModel, ORE_REVEAL.TAG)
 	oldModel:Destroy()
 	return newModel
 end
 
 function OreSpawner.IsNodeTarget(target: Instance): boolean
-	return getNodeRecord(target) ~= nil
+	local record = getNodeRecord(target)
+	return record ~= nil and record.region.eligible
 end
 
 function OreSpawner.GetTargetRadius(target: Instance?): number?
 	local record = getNodeRecord(target)
-	return if record then record.targetRadius else nil
+	return if record and record.region.eligible then record.targetRadius else nil
 end
 
 function OreSpawner.GetTargetPosition(target: Instance?): Vector3?
 	local record = getNodeRecord(target)
-	return if record then record.collider.Position else nil
+	return if record and record.region.eligible then record.collider.Position else nil
 end
 
 function OreSpawner.GetRequiredRewardCapacity(target: Instance?, damage: number): number?
@@ -946,7 +1344,7 @@ function OreSpawner.GetRequiredRewardCapacity(target: Instance?, damage: number)
 		return nil
 	end
 	local record = getNodeRecord(target)
-	if record == nil then
+	if record == nil or not record.region.eligible then
 		return nil
 	end
 	if damage < record.health then
@@ -964,7 +1362,7 @@ function OreSpawner.TryDamage(target: Instance?, damage: number, _impactPosition
 		}
 	end
 	local record = getNodeRecord(target)
-	if record == nil then
+	if record == nil or not record.region.eligible then
 		return {
 			applied = false,
 			destroyed = false,
@@ -979,6 +1377,7 @@ function OreSpawner.TryDamage(target: Instance?, damage: number, _impactPosition
 		return {
 			applied = true,
 			destroyed = false,
+			nodeId = record.nodeId,
 			currentSize = record.currentSize,
 			hitSize = hitSize,
 			stageBroken = false,
@@ -998,6 +1397,7 @@ function OreSpawner.TryDamage(target: Instance?, damage: number, _impactPosition
 		return {
 			applied = true,
 			destroyed = false,
+			nodeId = record.nodeId,
 			currentSize = nextSize,
 			hitSize = hitSize,
 			stageBroken = true,
@@ -1015,13 +1415,21 @@ function OreSpawner.TryDamage(target: Instance?, damage: number, _impactPosition
 	oldModel:SetAttribute("Stage", "Depleted")
 	nodesByModel[oldModel] = nil
 	record.region.liveCount -= 1
+	local previousMaterialCount = record.region.liveMaterialCounts[record.material] or 0
+	record.region.liveMaterialCounts[record.material] = math.max(0, previousMaterialCount - 1)
 	CollectionService:RemoveTag(oldModel, ORE_NODE_TAG)
 	CollectionService:RemoveTag(oldModel, MINEABLE_ORE_TAG)
+	CollectionService:RemoveTag(oldModel, ORE_REVEAL.TAG)
 	oldModel:Destroy()
-	scheduleRespawn(record.region)
+	if MINING.NODE_RESPAWN_ENABLED then
+		scheduleRespawn(record.region)
+	else
+		record.region.exhaustedCount += 1
+	end
 	return {
 		applied = true,
 		destroyed = true,
+		nodeId = record.nodeId,
 		currentSize = nil,
 		hitSize = hitSize,
 		stageBroken = true,
@@ -1039,6 +1447,11 @@ function OreSpawner.Init()
 	end
 	validateConfig()
 	validateAndCacheTemplates()
+	local worldSeed = MapGenerationSystem.GetWorldSeed()
+	if worldSeed == nil then
+		error("[OreSpawner] MapGenerationSystem has no resolved world seed", 2)
+	end
+	random = SeedUtil.NewRandom(worldSeed, "OreSpawner")
 
 	local gameMap = Workspace:FindFirstChild("GameMap")
 	if gameMap == nil then
@@ -1058,9 +1471,17 @@ function OreSpawner.Init()
 	end
 
 	local seenRegionIds: { [string]: boolean } = {}
-	for _, descendant in oreRegionsContainer:GetDescendants() do
-		if descendant:IsA("BasePart") then
-			table.insert(regions, buildRegionRecord(descendant, seenRegionIds))
+	local manifest = MapGenerationSystem.GetManifest()
+	if manifest ~= nil and #manifest.resources > 0 then
+		for _, resource in manifest.resources do
+			table.insert(regions, buildDepositRecord(resource, seenRegionIds))
+		end
+	else
+		warn("[OreSpawner] V3 manifest deposits are unavailable; using legacy randomized ore regions")
+		for _, descendant in oreRegionsContainer:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				table.insert(regions, buildRegionRecord(descendant, seenRegionIds))
+			end
 		end
 	end
 	if #regions == 0 then
@@ -1108,6 +1529,10 @@ function OreSpawner.Init()
 		currentGeneratorLevel = nextLevel
 		refreshRegionEligibility()
 	end)
+	MapGenerationSystem.OnLevelReady(function(_level)
+		refreshRegionEligibility()
+	end)
+	MapGenerationSystem.RegisterLevelContentPublisher("ResourcePlacement", publishLevelResources)
 
 	refreshRegionEligibility()
 end

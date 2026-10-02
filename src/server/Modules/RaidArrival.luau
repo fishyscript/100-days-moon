@@ -21,6 +21,8 @@ export type DeploymentRequest = {
 	directionSeed: number,
 	shieldLevel: number,
 	sourceId: string,
+	singleDirection: boolean?,
+	onDirectionFirstEnemySpawned: ((number, number, Vector3) -> ())?,
 }
 
 type EnemyGroup = { string }
@@ -202,8 +204,10 @@ local function buildGroupSizes(enemyCount: number): { number }
 	return sizes
 end
 
-local function selectDirections(directionSeed: number, groupCount: number): { BasePart }
-	local directionCount = math.clamp(groupCount, CONFIG.MIN_ATTACK_DIRECTIONS, CONFIG.MAX_ATTACK_DIRECTIONS)
+local function selectDirections(directionSeed: number, groupCount: number, singleDirection: boolean?): { BasePart }
+	local directionCount = if singleDirection
+		then 1
+		else math.clamp(groupCount, CONFIG.MIN_ATTACK_DIRECTIONS, CONFIG.MAX_ATTACK_DIRECTIONS)
 	local primaryIndex = (directionSeed - 1) % #spawnMarkers + 1
 	local primary = spawnMarkers[primaryIndex]
 	local directions = { primary }
@@ -307,7 +311,8 @@ local function deployGroup(
 	usedPositions: { Vector3 },
 	random: Random,
 	isCancelled: () -> boolean,
-	models: { Model }
+	models: { Model },
+	onEnemySpawned: (Vector3) -> ()
 ): boolean
 	if isCancelled() then
 		return false
@@ -369,6 +374,7 @@ local function deployGroup(
 				warn(`[RaidArrival] Failed to deploy {enemyType} at {marker:GetFullName()}`)
 			else
 				table.insert(models, model :: Model)
+				onEnemySpawned((model :: Model):GetPivot().Position)
 			end
 		end
 
@@ -402,6 +408,41 @@ function RaidArrival.ClearDropPresentation()
 	Workspace:SetAttribute(ATTRIBUTES.DROP_REVISION, dropRevision)
 end
 
+function RaidArrival.GetDirectionPlan(
+	directionSeed: number,
+	enemyCount: number,
+	shieldLevel: number,
+	singleDirection: boolean?
+): { Vector3 }
+	if not initialized then
+		error("[RaidArrival] Init must be called before GetDirectionPlan", 2)
+	end
+	if not isFinite(directionSeed) or directionSeed < 1 or directionSeed % 1 ~= 0 then
+		error("[RaidArrival] Direction-plan seed must be a positive integer", 2)
+	end
+	if
+		not isFinite(enemyCount)
+		or enemyCount < 1
+		or enemyCount > CONFIG.GLOBAL_LIVING_ENEMY_CAP
+		or enemyCount % 1 ~= 0
+	then
+		error(`[RaidArrival] Direction-plan enemy count must be between 1 and {CONFIG.GLOBAL_LIVING_ENEMY_CAP}`, 2)
+	end
+	if not isFinite(shieldLevel) or shieldLevel < 1 or shieldLevel % 1 ~= 0 then
+		error("[RaidArrival] Direction-plan shield level must be a positive integer", 2)
+	end
+	getSpawnCenterDistanceForLevel(shieldLevel)
+
+	refreshSpawnGroundRaycastFilter()
+	local plan: { Vector3 } = {}
+	for _, marker in selectDirections(directionSeed, #buildGroupSizes(enemyCount), singleDirection) do
+		local spawnCenter = getSpawnCenter(marker, shieldLevel)
+		local groundResult = raycastGround(spawnCenter)
+		table.insert(plan, if groundResult ~= nil then groundResult.Position else spawnCenter)
+	end
+	return plan
+end
+
 function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boolean): DeploymentResult
 	if not initialized then
 		error("[RaidArrival] Init must be called before Deploy", 2)
@@ -417,6 +458,9 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 	end
 	if type(request.sourceId) ~= "string" or request.sourceId == "" then
 		error("[RaidArrival] Deployment sourceId must be a non-empty string", 2)
+	end
+	if request.onDirectionFirstEnemySpawned ~= nil and type(request.onDirectionFirstEnemySpawned) ~= "function" then
+		error("[RaidArrival] onDirectionFirstEnemySpawned must be a function when provided", 2)
 	end
 	getSpawnCenterDistanceForLevel(request.shieldLevel)
 
@@ -465,12 +509,28 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 		error("[RaidArrival] Group construction did not consume the requested enemies exactly", 2)
 	end
 
-	local directions = selectDirections(request.directionSeed, #groups)
+	local directions = selectDirections(request.directionSeed, #groups, request.singleDirection)
 	local models: { Model } = {}
 	local usedPositions: { Vector3 } = {}
 	local random = Random.new()
+	local reportedDirections: { [number]: boolean } = {}
+	local function reportDirectionFirstEnemy(directionIndex: number, enemyPosition: Vector3)
+		if reportedDirections[directionIndex] then
+			return
+		end
+		reportedDirections[directionIndex] = true
+		local callback = request.onDirectionFirstEnemySpawned
+		if callback ~= nil then
+			local succeeded, callbackError =
+				xpcall(callback, debug.traceback, directionIndex, #directions, enemyPosition)
+			if not succeeded then
+				warn(`[RaidArrival] Direction first-enemy presentation callback failed:\n{callbackError}`)
+			end
+		end
+	end
 	for groupIndex, group in groups do
-		local direction = directions[(groupIndex - 1) % #directions + 1]
+		local directionIndex = (groupIndex - 1) % #directions + 1
+		local direction = directions[directionIndex]
 		if
 			not deployGroup(
 				group,
@@ -480,7 +540,10 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 				usedPositions,
 				random,
 				isCancelled,
-				models
+				models,
+				function(enemyPosition: Vector3)
+					reportDirectionFirstEnemy(directionIndex, enemyPosition)
+				end
 			)
 		then
 			break

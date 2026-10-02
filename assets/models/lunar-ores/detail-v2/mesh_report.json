@@ -1,0 +1,203 @@
+{
+  "status": "built",
+  "specimens": [
+    {
+      "kind": "Coal",
+      "status": "review_specimen_only",
+      "source": "Ore_Coal_DetailV2_Large.blend",
+      "visual_exports": [
+        "Ore_Coal_DetailV2_Large.glb",
+        "Ore_Coal_DetailV2_Large.fbx",
+        "Ore_Coal_DetailV2_Large.obj"
+      ],
+      "collider_exports": [
+        "COLLIDER_Coal_Large.glb",
+        "COLLIDER_Coal_Large.fbx",
+        "COLLIDER_Coal_Large.obj"
+      ],
+      "visual_objects": [
+        "HOST_FracturedBedrock",
+        "MINERAL_Coal_Inset"
+      ],
+      "visual_bounds_blender_z_up": {
+        "X": [
+          -2.9846,
+          3.0263
+        ],
+        "Y": [
+          -2.0178,
+          2.1375
+        ],
+        "Z": [
+          0.0,
+          3.789
+        ]
+      },
+      "collider_bounds_blender_z_up": {
+        "X": [
+          -2.95,
+          2.95
+        ],
+        "Y": [
+          -2.3,
+          2.3
+        ],
+        "Z": [
+          0.0,
+          3.9
+        ]
+      },
+      "collider_dimensions_xyz": [
+        5.9,
+        4.6,
+        3.9
+      ],
+      "triangle_count": 1251,
+      "preview": "preview_coal.png",
+      "materials": [
+        "Host_Bedrock_PBR",
+        "Coal_Inset_Matte"
+      ],
+      "textures": [
+        "bedrock_color.png",
+        "bedrock_normal.png",
+        "bedrock_roughness.png",
+        "coal_mineral_color.png"
+      ],
+      "ground_z": 0,
+      "units": "1 Blender unit = 1 Roblox stud"
+    },
+    {
+      "kind": "Iron",
+      "status": "review_specimen_only",
+      "source": "Ore_Iron_DetailV2_Large.blend",
+      "visual_exports": [
+        "Ore_Iron_DetailV2_Large.glb",
+        "Ore_Iron_DetailV2_Large.fbx",
+        "Ore_Iron_DetailV2_Large.obj"
+      ],
+      "collider_exports": [
+        "COLLIDER_Iron_Large.glb",
+        "COLLIDER_Iron_Large.fbx",
+        "COLLIDER_Iron_Large.obj"
+      ],
+      "visual_objects": [
+        "HOST_FracturedBedrock",
+        "MINERAL_Iron_Inset"
+      ],
+      "visual_bounds_blender_z_up": {
+        "X": [
+          -2.9363,
+          2.9702
+        ],
+        "Y": [
+          -2.0111,
+          2.1768
+        ],
+        "Z": [
+          0.0,
+          3.7626
+        ]
+      },
+      "collider_bounds_blender_z_up": {
+        "X": [
+          -2.95,
+          2.95
+        ],
+        "Y": [
+          -2.3,
+          2.3
+        ],
+        "Z": [
+          0.0,
+          3.9
+        ]
+      },
+      "collider_dimensions_xyz": [
+        5.9,
+        4.6,
+        3.9
+      ],
+      "triangle_count": 1192,
+      "preview": "preview_iron.png",
+      "materials": [
+        "Host_Bedrock_PBR",
+        "Iron_Inset_Matte"
+      ],
+      "textures": [
+        "bedrock_color.png",
+        "bedrock_normal.png",
+        "bedrock_roughness.png",
+        "iron_mineral_color.png"
+      ],
+      "ground_z": 0,
+      "units": "1 Blender unit = 1 Roblox stud"
+    },
+    {
+      "kind": "Lunacite",
+      "status": "review_specimen_only",
+      "source": "Ore_Lunacite_DetailV2_Large.blend",
+      "visual_exports": [
+        "Ore_Lunacite_DetailV2_Large.glb",
+        "Ore_Lunacite_DetailV2_Large.fbx",
+        "Ore_Lunacite_DetailV2_Large.obj"
+      ],
+      "collider_exports": [
+        "COLLIDER_Lunacite_Large.glb",
+        "COLLIDER_Lunacite_Large.fbx",
+        "COLLIDER_Lunacite_Large.obj"
+      ],
+      "visual_objects": [
+        "HOST_FracturedBedrock",
+        "MINERAL_Lunacite_Inset"
+      ],
+      "visual_bounds_blender_z_up": {
+        "X": [
+          -2.9713,
+          2.9742
+        ],
+        "Y": [
+          -2.178,
+          2.2213
+        ],
+        "Z": [
+          0.0,
+          3.7302
+        ]
+      },
+      "collider_bounds_blender_z_up": {
+        "X": [
+          -2.95,
+          2.95
+        ],
+        "Y": [
+          -2.3,
+          2.3
+        ],
+        "Z": [
+          0.0,
+          3.9
+        ]
+      },
+      "collider_dimensions_xyz": [
+        5.9,
+        4.6,
+        3.9
+      ],
+      "triangle_count": 1345,
+      "preview": "preview_lunacite.png",
+      "materials": [
+        "Host_Bedrock_PBR",
+        "Lunacite_Inset_Matte"
+      ],
+      "textures": [
+        "bedrock_color.png",
+        "bedrock_normal.png",
+        "bedrock_roughness.png",
+        "lunacite_mineral_color.png"
+      ],
+      "ground_z": 0,
+      "units": "1 Blender unit = 1 Roblox stud"
+    }
+  ]
+}

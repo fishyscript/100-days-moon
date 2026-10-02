@@ -1,0 +1,497 @@
+{
+  "targetCounts": {
+    "library": 45,
+    "gallery": 27,
+    "materialService": 9
+  },
+  "geometryPreserved": true,
+  "changes": {
+    "1": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.fractured_slab.fractured_slab__VISUAL_02__FracturedSlab.SurfaceAppearance",
+      "old": "rbxassetid://120330887316948"
+    },
+    "2": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.fractured_slab.fractured_slab__VISUAL_02__FracturedSlab.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "3": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.fractured_slab.fractured_slab__VISUAL_02__FracturedSlab.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "4": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.broad_boulder.broad_boulder__VISUAL_01__BroadBoulder.SurfaceAppearance",
+      "old": "rbxassetid://120330887316948"
+    },
+    "5": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.broad_boulder.broad_boulder__VISUAL_01__BroadBoulder.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "6": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.broad_boulder.broad_boulder__VISUAL_01__BroadBoulder.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "7": {
+      "new": "rbxassetid://103826253638487",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.low_rim_shelf.low_rim_shelf__VISUAL_02__LowRimShelf.SurfaceAppearance",
+      "old": "rbxassetid://100598093308013"
+    },
+    "8": {
+      "new": "rbxassetid://130400355205045",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.low_rim_shelf.low_rim_shelf__VISUAL_02__LowRimShelf.SurfaceAppearance",
+      "old": "rbxassetid://87371099751467"
+    },
+    "9": {
+      "new": "rbxassetid://71486222010495",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.low_rim_shelf.low_rim_shelf__VISUAL_02__LowRimShelf.SurfaceAppearance",
+      "old": "rbxassetid://120708162531271"
+    },
+    "10": {
+      "new": "rbxassetid://103826253638487",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.rubble_cluster.rubble_cluster__VISUAL_01__RubbleCluster.SurfaceAppearance",
+      "old": "rbxassetid://100598093308013"
+    },
+    "11": {
+      "new": "rbxassetid://130400355205045",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.rubble_cluster.rubble_cluster__VISUAL_01__RubbleCluster.SurfaceAppearance",
+      "old": "rbxassetid://87371099751467"
+    },
+    "12": {
+      "new": "rbxassetid://71486222010495",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.rubble_cluster.rubble_cluster__VISUAL_01__RubbleCluster.SurfaceAppearance",
+      "old": "rbxassetid://120708162531271"
+    },
+    "13": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Coal.Coal__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120330887316948"
+    },
+    "14": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Coal.Coal__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "15": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Coal.Coal__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "16": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Coal.Coal__VISUAL_02__MINERAL_Coal_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "17": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Coal.Coal__VISUAL_02__MINERAL_Coal_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "18": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Iron.Iron__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120330887316948"
+    },
+    "19": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Iron.Iron__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "20": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Iron.Iron__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "21": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Iron.Iron__VISUAL_02__MINERAL_Iron_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "22": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Iron.Iron__VISUAL_02__MINERAL_Iron_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "23": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Lunacite.Lunacite__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120330887316948"
+    },
+    "24": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Lunacite.Lunacite__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "25": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Lunacite.Lunacite__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "26": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Lunacite.Lunacite__VISUAL_02__MINERAL_Lunacite_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "27": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Prototypes.Lunacite.Lunacite__VISUAL_02__MINERAL_Lunacite_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "28": {
+      "new": "rbxassetid://132418304654804",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.PreviewRegolith",
+      "old": "rbxassetid://114645782222138"
+    },
+    "29": {
+      "new": "rbxassetid://139998731552518",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.PreviewRegolith",
+      "old": "rbxassetid://112180126533128"
+    },
+    "30": {
+      "new": "rbxassetid://125652561419298",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.PreviewRegolith",
+      "old": "rbxassetid://113725868884363"
+    },
+    "31": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.PreviewBedrock",
+      "old": "rbxassetid://120330887316948"
+    },
+    "32": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.PreviewBedrock",
+      "old": "rbxassetid://120916782490785"
+    },
+    "33": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.PreviewBedrock",
+      "old": "rbxassetid://137313051858591"
+    },
+    "34": {
+      "new": "rbxassetid://103826253638487",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.PreviewBasalt",
+      "old": "rbxassetid://100598093308013"
+    },
+    "35": {
+      "new": "rbxassetid://130400355205045",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.PreviewBasalt",
+      "old": "rbxassetid://87371099751467"
+    },
+    "36": {
+      "new": "rbxassetid://71486222010495",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.PreviewBasalt",
+      "old": "rbxassetid://120708162531271"
+    },
+    "37": {
+      "new": "rbxassetid://132418304654804",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.Chunk3Review_Rock",
+      "old": "rbxassetid://114645782222138"
+    },
+    "38": {
+      "new": "rbxassetid://139998731552518",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.Chunk3Review_Rock",
+      "old": "rbxassetid://112180126533128"
+    },
+    "39": {
+      "new": "rbxassetid://125652561419298",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.Chunk3Review_Rock",
+      "old": "rbxassetid://113725868884363"
+    },
+    "40": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.Chunk3Review_Slate",
+      "old": "rbxassetid://120330887316948"
+    },
+    "41": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.Chunk3Review_Slate",
+      "old": "rbxassetid://120916782490785"
+    },
+    "42": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.Chunk3Review_Slate",
+      "old": "rbxassetid://137313051858591"
+    },
+    "43": {
+      "new": "rbxassetid://103826253638487",
+      "property": "ColorMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.Chunk3Review_Basalt",
+      "old": "rbxassetid://100598093308013"
+    },
+    "44": {
+      "new": "rbxassetid://130400355205045",
+      "property": "NormalMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.Chunk3Review_Basalt",
+      "old": "rbxassetid://87371099751467"
+    },
+    "45": {
+      "new": "rbxassetid://71486222010495",
+      "property": "RoughnessMap",
+      "path": "ServerStorage.LunarTerrainArtSamplesV3.Materials.Chunk3Review_Basalt",
+      "old": "rbxassetid://120708162531271"
+    },
+    "46": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Lunacite.Lunacite__VISUAL_02__MINERAL_Lunacite_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "47": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Lunacite.Lunacite__VISUAL_02__MINERAL_Lunacite_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "48": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Lunacite.Lunacite__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120330887316948"
+    },
+    "49": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Lunacite.Lunacite__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "50": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Lunacite.Lunacite__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "51": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Iron.Iron__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120330887316948"
+    },
+    "52": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Iron.Iron__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "53": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Iron.Iron__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "54": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Iron.Iron__VISUAL_02__MINERAL_Iron_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "55": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Iron.Iron__VISUAL_02__MINERAL_Iron_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "56": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.broad_boulder.broad_boulder__VISUAL_01__BroadBoulder.SurfaceAppearance",
+      "old": "rbxassetid://120330887316948"
+    },
+    "57": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.broad_boulder.broad_boulder__VISUAL_01__BroadBoulder.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "58": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.broad_boulder.broad_boulder__VISUAL_01__BroadBoulder.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "59": {
+      "new": "rbxassetid://103826253638487",
+      "property": "ColorMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.rubble_cluster.rubble_cluster__VISUAL_01__RubbleCluster.SurfaceAppearance",
+      "old": "rbxassetid://100598093308013"
+    },
+    "60": {
+      "new": "rbxassetid://130400355205045",
+      "property": "NormalMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.rubble_cluster.rubble_cluster__VISUAL_01__RubbleCluster.SurfaceAppearance",
+      "old": "rbxassetid://87371099751467"
+    },
+    "61": {
+      "new": "rbxassetid://71486222010495",
+      "property": "RoughnessMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.rubble_cluster.rubble_cluster__VISUAL_01__RubbleCluster.SurfaceAppearance",
+      "old": "rbxassetid://120708162531271"
+    },
+    "62": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Coal.Coal__VISUAL_02__MINERAL_Coal_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "63": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Coal.Coal__VISUAL_02__MINERAL_Coal_ExposedFace.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "64": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Coal.Coal__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120330887316948"
+    },
+    "65": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Coal.Coal__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "66": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.Coal.Coal__VISUAL_01__HOST_BoldAngularBedrock.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "67": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.fractured_slab.fractured_slab__VISUAL_02__FracturedSlab.SurfaceAppearance",
+      "old": "rbxassetid://120330887316948"
+    },
+    "68": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.fractured_slab.fractured_slab__VISUAL_02__FracturedSlab.SurfaceAppearance",
+      "old": "rbxassetid://120916782490785"
+    },
+    "69": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.fractured_slab.fractured_slab__VISUAL_02__FracturedSlab.SurfaceAppearance",
+      "old": "rbxassetid://137313051858591"
+    },
+    "70": {
+      "new": "rbxassetid://103826253638487",
+      "property": "ColorMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.low_rim_shelf.low_rim_shelf__VISUAL_02__LowRimShelf.SurfaceAppearance",
+      "old": "rbxassetid://100598093308013"
+    },
+    "71": {
+      "new": "rbxassetid://130400355205045",
+      "property": "NormalMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.low_rim_shelf.low_rim_shelf__VISUAL_02__LowRimShelf.SurfaceAppearance",
+      "old": "rbxassetid://87371099751467"
+    },
+    "72": {
+      "new": "rbxassetid://71486222010495",
+      "property": "RoughnessMap",
+      "path": "Workspace.LunarTerrainV3_EditPreview.low_rim_shelf.low_rim_shelf__VISUAL_02__LowRimShelf.SurfaceAppearance",
+      "old": "rbxassetid://120708162531271"
+    },
+    "73": {
+      "new": "rbxassetid://132418304654804",
+      "property": "ColorMap",
+      "path": "MaterialService.V3EditReview_PreviewRegolith",
+      "old": "rbxassetid://114645782222138"
+    },
+    "74": {
+      "new": "rbxassetid://139998731552518",
+      "property": "NormalMap",
+      "path": "MaterialService.V3EditReview_PreviewRegolith",
+      "old": "rbxassetid://112180126533128"
+    },
+    "75": {
+      "new": "rbxassetid://125652561419298",
+      "property": "RoughnessMap",
+      "path": "MaterialService.V3EditReview_PreviewRegolith",
+      "old": "rbxassetid://113725868884363"
+    },
+    "76": {
+      "new": "rbxassetid://123136051588758",
+      "property": "ColorMap",
+      "path": "MaterialService.V3EditReview_PreviewBedrock",
+      "old": "rbxassetid://120330887316948"
+    },
+    "77": {
+      "new": "rbxassetid://116920237249572",
+      "property": "NormalMap",
+      "path": "MaterialService.V3EditReview_PreviewBedrock",
+      "old": "rbxassetid://120916782490785"
+    },
+    "78": {
+      "new": "rbxassetid://81226144750892",
+      "property": "RoughnessMap",
+      "path": "MaterialService.V3EditReview_PreviewBedrock",
+      "old": "rbxassetid://137313051858591"
+    },
+    "79": {
+      "new": "rbxassetid://103826253638487",
+      "property": "ColorMap",
+      "path": "MaterialService.V3EditReview_PreviewBasalt",
+      "old": "rbxassetid://100598093308013"
+    },
+    "80": {
+      "new": "rbxassetid://130400355205045",
+      "property": "NormalMap",
+      "path": "MaterialService.V3EditReview_PreviewBasalt",
+      "old": "rbxassetid://87371099751467"
+    },
+    "81": {
+      "new": "rbxassetid://71486222010495",
+      "property": "RoughnessMap",
+      "path": "MaterialService.V3EditReview_PreviewBasalt",
+      "old": "rbxassetid://120708162531271"
+    }
+  },
+  "changedProperties": 81
+}

@@ -1,0 +1,561 @@
+{
+  "scope": "Offline analytic terrains sampled at actual authored stage contact vertices; all stages use one transform. Not Studio Terrain evidence.",
+  "cases": [
+    {
+      "biome": "Landing_Basin",
+      "surface": "flat",
+      "shared_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shared_anchor_z": 0.15500000178813933,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 1.9679999351501465,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 0.9651099443435669,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 0.591887354850769,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Landing_Basin",
+      "surface": "slope",
+      "shared_quaternion_wxyz": [
+        0.9947080016136169,
+        0.02952287346124649,
+        -0.09840959310531616,
+        0.0
+      ],
+      "shared_anchor_z": 0.15866623401641833,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.014999980926513556,
+          "min_contact_gap": -0.0150005102157591,
+          "max_host_exposure": 2.010768077075481,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.014999980926513556,
+          "min_contact_gap": -0.0150005102157591,
+          "max_host_exposure": 0.9862481963634491,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.014999980926513556,
+          "min_contact_gap": -0.0150005102157591,
+          "max_host_exposure": 0.6049760855734349,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Landing_Basin",
+      "surface": "uneven",
+      "shared_quaternion_wxyz": [
+        0.9965187311172485,
+        0.0,
+        -0.08336898684501648,
+        0.0
+      ],
+      "shared_anchor_z": -0.21993558415556824,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000011833659066,
+          "min_contact_gap": -0.7627461550145954,
+          "max_host_exposure": 1.6184795666835672,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000011833659066,
+          "min_contact_gap": -0.7627461550145954,
+          "max_host_exposure": 0.6044194957789164,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000011833659066,
+          "min_contact_gap": -0.7627461550145954,
+          "max_host_exposure": 0.21921009985572232,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Ejecta_Fields",
+      "surface": "flat",
+      "shared_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shared_anchor_z": 0.15500000178813933,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 2.2130000591278076,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 1.0699551105499268,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 0.6464301347732544,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Ejecta_Fields",
+      "surface": "slope",
+      "shared_quaternion_wxyz": [
+        0.9947080016136169,
+        0.02952287346124649,
+        -0.09840959310531616,
+        0.0
+      ],
+      "shared_anchor_z": 0.15866618871688842,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.014999935626983651,
+          "min_contact_gap": -0.015000586509704594,
+          "max_host_exposure": 2.2610522006452083,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.014999935626983651,
+          "min_contact_gap": -0.015000586509704594,
+          "max_host_exposure": 1.093354663848877,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.014999935626983651,
+          "min_contact_gap": -0.015000586509704594,
+          "max_host_exposure": 0.6606951949000359,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Ejecta_Fields",
+      "surface": "uneven",
+      "shared_quaternion_wxyz": [
+        0.9965187311172485,
+        0.0,
+        -0.08336898684501648,
+        0.0
+      ],
+      "shared_anchor_z": -0.15828877086361426,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000006010927991,
+          "min_contact_gap": -0.6425584079814091,
+          "max_host_exposure": 1.9287109789923604,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000006010927991,
+          "min_contact_gap": -0.6425584079814091,
+          "max_host_exposure": 0.7711150798331822,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000006010927991,
+          "min_contact_gap": -0.6425584079814091,
+          "max_host_exposure": 0.33710192377663883,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Fracture_Belt",
+      "surface": "flat",
+      "shared_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shared_anchor_z": 0.15500000178813933,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 1.8700000047683716,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 0.9232702255249023,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 0.5575870275497437,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Fracture_Belt",
+      "surface": "slope",
+      "shared_quaternion_wxyz": [
+        0.9947080016136169,
+        0.02952287346124649,
+        -0.09840959310531616,
+        0.0
+      ],
+      "shared_anchor_z": 0.158666181564331,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000047683715767,
+          "min_contact_gap": -0.015000607967376567,
+          "max_host_exposure": 1.910654483139515,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000047683715767,
+          "min_contact_gap": -0.015000607967376567,
+          "max_host_exposure": 0.943506118953228,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000047683715767,
+          "min_contact_gap": -0.015000607967376567,
+          "max_host_exposure": 0.5699359691143037,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Fracture_Belt",
+      "surface": "uneven",
+      "shared_quaternion_wxyz": [
+        0.9965187311172485,
+        0.0,
+        -0.08336898684501648,
+        0.0
+      ],
+      "shared_anchor_z": -0.28575213647237674,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.01500004076608763,
+          "min_contact_gap": -0.8542792778984453,
+          "max_host_exposure": 1.4533939794161959,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.01500004076608763,
+          "min_contact_gap": -0.8542792778984453,
+          "max_host_exposure": 0.49597875506246947,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.01500004076608763,
+          "min_contact_gap": -0.8542792778984453,
+          "max_host_exposure": 0.1263175802568085,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Shattered_Highlands",
+      "surface": "flat",
+      "shared_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shared_anchor_z": 0.15500000178813933,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 2.310999870300293,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 1.111820101737976,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 0.6718385219573975,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Shattered_Highlands",
+      "surface": "slope",
+      "shared_quaternion_wxyz": [
+        0.9947080016136169,
+        0.02952287346124649,
+        -0.09840959310531616,
+        0.0
+      ],
+      "shared_anchor_z": 0.1586661294475199,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.014999995566904678,
+          "min_contact_gap": -0.015000634193420348,
+          "max_host_exposure": 2.3611656749248504,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.014999995566904678,
+          "min_contact_gap": -0.015000634193420348,
+          "max_host_exposure": 1.1361224138736725,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.014999995566904678,
+          "min_contact_gap": -0.015000634193420348,
+          "max_host_exposure": 0.686651474237442,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Shattered_Highlands",
+      "surface": "uneven",
+      "shared_quaternion_wxyz": [
+        0.9965187311172485,
+        0.0,
+        -0.08336898684501648,
+        0.0
+      ],
+      "shared_anchor_z": -0.18929629135506454,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000013824531422,
+          "min_contact_gap": -0.7286754656351022,
+          "max_host_exposure": 1.996797459783436,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000013824531422,
+          "min_contact_gap": -0.7286754656351022,
+          "max_host_exposure": 0.7825118823239678,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000013824531422,
+          "min_contact_gap": -0.7286754656351022,
+          "max_host_exposure": 0.3312152687840629,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Deep_Frontier",
+      "surface": "flat",
+      "shared_quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shared_anchor_z": 0.15500000178813933,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 2.115000009536743,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 1.0280238389968872,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000000596046448,
+          "min_contact_gap": -0.015000000596046448,
+          "max_host_exposure": 0.636725902557373,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Deep_Frontier",
+      "surface": "slope",
+      "shared_quaternion_wxyz": [
+        0.9947080016136169,
+        0.02952287346124649,
+        -0.09840959310531616,
+        0.0
+      ],
+      "shared_anchor_z": 0.1586662483215332,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.01499999046325684,
+          "min_contact_gap": -0.01500047206878663,
+          "max_host_exposure": 2.1609384444355966,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.01499999046325684,
+          "min_contact_gap": -0.01500047206878663,
+          "max_host_exposure": 1.05051897585392,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.01499999046325684,
+          "min_contact_gap": -0.01500047206878663,
+          "max_host_exposure": 0.6507817214727403,
+          "passes": true
+        }
+      ]
+    },
+    {
+      "biome": "Deep_Frontier",
+      "surface": "uneven",
+      "shared_quaternion_wxyz": [
+        0.9965187311172485,
+        0.0,
+        -0.08336898684501648,
+        0.0
+      ],
+      "shared_anchor_z": -0.23140649785013379,
+      "stages": [
+        {
+          "stage": "Intact",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000012026117449,
+          "min_contact_gap": -0.833114904922711,
+          "max_host_exposure": 1.7559480965208631,
+          "passes": true
+        },
+        {
+          "stage": "Exposed",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000012026117449,
+          "min_contact_gap": -0.833114904922711,
+          "max_host_exposure": 0.6561289632645861,
+          "passes": true
+        },
+        {
+          "stage": "Spent",
+          "contact_samples": 48,
+          "max_contact_gap": -0.015000012026117449,
+          "min_contact_gap": -0.833114904922711,
+          "max_host_exposure": 0.2514608012197938,
+          "passes": true
+        }
+      ]
+    }
+  ],
+  "all_pass": true
+}

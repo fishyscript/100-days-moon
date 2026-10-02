@@ -64,6 +64,8 @@ if
 	or CONFIG.PREVIEW_FOLDER_NAME == ""
 	or type(CONFIG.MATERIAL_ORDER) ~= "table"
 	or #rawMaterialOrder == 0
+	or type(CONFIG.MAX_RECIPE_MATERIAL_TYPES) ~= "number"
+	or not isPositiveInteger(CONFIG.MAX_RECIPE_MATERIAL_TYPES)
 then
 	error("[CraftingCatalog] Crafting material configuration is invalid", 2)
 end
@@ -138,6 +140,11 @@ for recipeId, rawDefinition in rawRecipes do
 	end
 	if costCount == 0 then
 		error(`[CraftingCatalog] Recipe {recipeId} needs at least one material cost`, 2)
+	elseif costCount > CONFIG.MAX_RECIPE_MATERIAL_TYPES then
+		error(
+			`[CraftingCatalog] Recipe {recipeId} has {costCount} material costs; the maximum is {CONFIG.MAX_RECIPE_MATERIAL_TYPES}`,
+			2
+		)
 	end
 
 	local definition: RecipeDefinition = table.freeze({

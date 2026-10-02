@@ -1,0 +1,36 @@
+{
+  "status": "source_and_native_import_checks_passed_visual_review_pending",
+  "revision": "bold-v3",
+  "selectedDirection": "B - Bold Angular Rock",
+  "bundle": "MoonTerrainArtSample_BoldV3.glb",
+  "bundleSha256": "7191489064db28891cd7845b122577accc7c8d507aff38a6e34baeadf88775ef",
+  "bundleBytes": 10809280,
+  "prototypeCount": 7,
+  "visualMeshCount": 10,
+  "visualTriangles": 5380,
+  "colliderCount": 6,
+  "colliderTriangles": 72,
+  "materialSwatches": 3,
+  "embeddedTextureCount": 12,
+  "comparedTexturePixels": 9486336,
+  "maxTextureChannelError": 0,
+  "sharedTextureTileStuds": 12.0,
+  "sharedMaterialUvTrianglesInBundle": 4406,
+  "individualOreReimportChecks": 18,
+  "individualGeologyGlbChecks": 4,
+  "preexistingAssetFilesByteIdentical": 172,
+  "verificationReports": {
+    "verification.json": "6aa1d0c328d4e453efd0331d73f1081b41106c6f75c099f5f466b400866bdb17",
+    "texture-embedding-verification.json": "1d832c56202aaebe63df481cc9071381f32c2cd86f4848dee374429f6bfc954f",
+    "material-contract-verification.json": "58ae0b2c46269f2001c8fe91608fea2973773e8287790647b0e9fb7716fa9d07"
+  },
+  "studioVerified": false,
+  "pending": [
+    "Actual runtime lighting and distance-fade visual review, including phone size; last fresh Play startup timed out",
+    "User acceptance of Gate2 before chunk3"
+  ],
+  "scope": "Separate normalized V3 library saved and mapped alongside V1; disposable BuildV3 preview preserves mineral textures during distance fade. Production ore spawning and terrain generation unchanged. No commit or place publication.",
+  "nativeImportVerified": true,
+  "studioEvidence": "studio-verification.json",
+  "staticEditPreviewVisible": true
+}

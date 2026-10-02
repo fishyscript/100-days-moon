@@ -1,0 +1,145 @@
+{
+  "asset": "Broken Mass Driver",
+  "origin": [
+    0,
+    0,
+    0
+  ],
+  "ground_anchor": [
+    0,
+    0,
+    0
+  ],
+  "footprint_z_up": {
+    "min": [
+      -55.650001525878906,
+      -23.990001678466797,
+      -0.7269834280014038
+    ],
+    "max": [
+      56.055397033691406,
+      27.79311180114746,
+      18.5
+    ]
+  },
+  "recommended_flat_pad": [
+    119,
+    57
+  ],
+  "routes": {
+    "main_service_route": [
+      [
+        -52,
+        -17,
+        0.03
+      ],
+      [
+        -46,
+        -17,
+        1.23
+      ],
+      [
+        46,
+        -17,
+        1.23
+      ],
+      [
+        52,
+        -17,
+        0.03
+      ]
+    ],
+    "clear_width": 4.55,
+    "headroom": "open sky",
+    "crossovers": [
+      {
+        "x": -42,
+        "polyline_z_up": [
+          [
+            -42,
+            -17,
+            1.23
+          ],
+          [
+            -42,
+            -11.7,
+            1.58
+          ],
+          [
+            -42,
+            -8.5,
+            1.58
+          ],
+          [
+            -42,
+            -5.4,
+            0.03
+          ]
+        ],
+        "clear_width": 4.3
+      },
+      {
+        "x": 44,
+        "polyline_z_up": [
+          [
+            44,
+            -17,
+            1.23
+          ],
+          [
+            44,
+            -11.7,
+            1.58
+          ],
+          [
+            44,
+            -8.5,
+            1.58
+          ],
+          [
+            44,
+            -5.4,
+            0.03
+          ]
+        ],
+        "clear_width": 4.3
+      }
+    ],
+    "route_note": "Crossovers stop at track shoulder. They do not claim a walkable crossing over launch rails. Track itself is static machinery and not the primary navigation corridor."
+  },
+  "sockets": [
+    {
+      "name": "cargo_inspection",
+      "position": [
+        -5,
+        -7,
+        0.03
+      ]
+    },
+    {
+      "name": "maintenance_salvage",
+      "position": [
+        -48,
+        7,
+        0.55
+      ]
+    },
+    {
+      "name": "broken_rail_salvage",
+      "position": [
+        54,
+        7,
+        0.03
+      ]
+    },
+    {
+      "name": "power_salvage",
+      "position": [
+        -30,
+        17,
+        0.03
+      ]
+    }
+  ],
+  "integration": "Marker suggestions only; no gameplay registration"
+}

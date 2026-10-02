@@ -1,0 +1,331 @@
+{
+  "fractured_slab": {
+    "glb": "exports/fractured_slab.glb",
+    "fbx": "exports/fractured_slab.fbx",
+    "geometry_json": "exports/fractured_slab_geometry.json",
+    "visual": {
+      "triangles": 244,
+      "bounds_min": [
+        -4.766,
+        -1.9148,
+        0.0
+      ],
+      "bounds_max": [
+        4.3083,
+        2.4308,
+        3.06
+      ],
+      "dimensions": [
+        9.0743,
+        4.3456,
+        3.06
+      ],
+      "uv_layers": 1,
+      "mesh_objects": 1
+    },
+    "collider": {
+      "triangles": 12,
+      "bounds_min": [
+        -3.539,
+        -1.5644,
+        0.0
+      ],
+      "bounds_max": [
+        3.539,
+        1.5644,
+        2.3868
+      ],
+      "dimensions": [
+        7.078,
+        3.1288,
+        2.3868
+      ],
+      "uv_layers": 1,
+      "mesh_objects": 1
+    },
+    "material_family": "bedrock"
+  },
+  "broad_boulder": {
+    "glb": "exports/broad_boulder.glb",
+    "fbx": "exports/broad_boulder.fbx",
+    "geometry_json": "exports/broad_boulder_geometry.json",
+    "visual": {
+      "triangles": 332,
+      "bounds_min": [
+        -4.2181,
+        -3.3996,
+        0.0
+      ],
+      "bounds_max": [
+        4.3884,
+        3.4116,
+        3.8328
+      ],
+      "dimensions": [
+        8.6065,
+        6.8112,
+        3.8328
+      ],
+      "uv_layers": 1,
+      "mesh_objects": 1
+    },
+    "collider": {
+      "triangles": 12,
+      "bounds_min": [
+        -3.3565,
+        -2.452,
+        0.0
+      ],
+      "bounds_max": [
+        3.3565,
+        2.452,
+        2.9896
+      ],
+      "dimensions": [
+        6.7131,
+        4.9041,
+        2.9896
+      ],
+      "uv_layers": 1,
+      "mesh_objects": 1
+    },
+    "material_family": "bedrock"
+  },
+  "low_rim_shelf": {
+    "glb": "exports/low_rim_shelf.glb",
+    "fbx": "exports/low_rim_shelf.fbx",
+    "geometry_json": "exports/low_rim_shelf_geometry.json",
+    "visual": {
+      "triangles": 332,
+      "bounds_min": [
+        -7.5,
+        -3.1149,
+        0.0
+      ],
+      "bounds_max": [
+        7.5,
+        3.2341,
+        2.7256
+      ],
+      "dimensions": [
+        15.0,
+        6.349,
+        2.7256
+      ],
+      "uv_layers": 1,
+      "mesh_objects": 1
+    },
+    "collider": {
+      "triangles": 12,
+      "bounds_min": [
+        -5.85,
+        -2.2857,
+        0.0
+      ],
+      "bounds_max": [
+        5.85,
+        2.2857,
+        2.126
+      ],
+      "dimensions": [
+        11.7,
+        4.5713,
+        2.126
+      ],
+      "uv_layers": 1,
+      "mesh_objects": 1
+    },
+    "material_family": "basalt"
+  },
+  "rubble_cluster": {
+    "glb": "exports/rubble_cluster.glb",
+    "fbx": "exports/rubble_cluster.fbx",
+    "geometry_json": "exports/rubble_cluster_geometry.json",
+    "visual": {
+      "triangles": 312,
+      "bounds_min": [
+        -1.9818,
+        -1.186,
+        0.0
+      ],
+      "bounds_max": [
+        2.2385,
+        1.4847,
+        1.2409
+      ],
+      "dimensions": [
+        4.2203,
+        2.6707,
+        1.2409
+      ],
+      "uv_layers": 1,
+      "mesh_objects": 1
+    },
+    "collider": null,
+    "material_family": "basalt"
+  },
+  "materials": {
+    "regolith": {
+      "color": "materials/lunar-terrain/bold-v3/regolith_color.png",
+      "normal": "materials/lunar-terrain/bold-v3/regolith_normal.png",
+      "roughness": "materials/lunar-terrain/bold-v3/regolith_roughness.png"
+    },
+    "bedrock": {
+      "color": "materials/lunar-terrain/bold-v3/bedrock_color.png",
+      "normal": "materials/lunar-terrain/bold-v3/bedrock_normal.png",
+      "roughness": "materials/lunar-terrain/bold-v3/bedrock_roughness.png"
+    },
+    "basalt": {
+      "color": "materials/lunar-terrain/bold-v3/basalt_color.png",
+      "normal": "materials/lunar-terrain/bold-v3/basalt_normal.png",
+      "roughness": "materials/lunar-terrain/bold-v3/basalt_roughness.png"
+    }
+  },
+  "tile_studs": 12.0,
+  "version": "bold-v3",
+  "units": "1 Blender unit = 1 Roblox stud; Blender Z is up, GLB is Y-up; base Z=0",
+  "v1_bounds_contract": {
+    "fractured_slab": {
+      "visual": {
+        "triangles": 558,
+        "bounds_min": [
+          -4.766,
+          -1.9148,
+          0.0
+        ],
+        "bounds_max": [
+          4.3083,
+          2.4308,
+          3.06
+        ],
+        "dimensions": [
+          9.0743,
+          4.3456,
+          3.06
+        ],
+        "uv_layers": 1
+      },
+      "collider": {
+        "triangles": 12,
+        "bounds_min": [
+          -3.539,
+          -1.5644,
+          0.0
+        ],
+        "bounds_max": [
+          3.539,
+          1.5644,
+          2.3868
+        ],
+        "dimensions": [
+          7.078,
+          3.1288,
+          2.3868
+        ],
+        "uv_layers": 1
+      }
+    },
+    "broad_boulder": {
+      "visual": {
+        "triangles": 1280,
+        "bounds_min": [
+          -4.2181,
+          -3.3996,
+          0.0
+        ],
+        "bounds_max": [
+          4.3884,
+          3.4116,
+          3.8328
+        ],
+        "dimensions": [
+          8.6065,
+          6.8112,
+          3.8328
+        ],
+        "uv_layers": 1
+      },
+      "collider": {
+        "triangles": 12,
+        "bounds_min": [
+          -3.3565,
+          -2.452,
+          0.0
+        ],
+        "bounds_max": [
+          3.3565,
+          2.452,
+          2.9896
+        ],
+        "dimensions": [
+          6.7131,
+          4.9041,
+          2.9896
+        ],
+        "uv_layers": 1
+      }
+    },
+    "low_rim_shelf": {
+      "visual": {
+        "triangles": 684,
+        "bounds_min": [
+          -7.5,
+          -3.1149,
+          0.0
+        ],
+        "bounds_max": [
+          7.5,
+          3.2341,
+          2.7256
+        ],
+        "dimensions": [
+          15.0,
+          6.349,
+          2.7256
+        ],
+        "uv_layers": 1
+      },
+      "collider": {
+        "triangles": 12,
+        "bounds_min": [
+          -5.85,
+          -2.2856,
+          0.0
+        ],
+        "bounds_max": [
+          5.85,
+          2.2856,
+          2.126
+        ],
+        "dimensions": [
+          11.7,
+          4.5713,
+          2.126
+        ],
+        "uv_layers": 1
+      }
+    },
+    "rubble_cluster": {
+      "visual": {
+        "triangles": 336,
+        "bounds_min": [
+          -1.9818,
+          -1.186,
+          0.0
+        ],
+        "bounds_max": [
+          2.2385,
+          1.4847,
+          1.2409
+        ],
+        "dimensions": [
+          4.2203,
+          2.6707,
+          1.2409
+        ],
+        "uv_layers": 1
+      },
+      "collider": null
+    }
+  }
+}

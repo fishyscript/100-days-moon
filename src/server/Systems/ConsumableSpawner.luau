@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local MapGenerationSystem = require(script.Parent.MapGenerationSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
@@ -12,7 +13,8 @@ type MarkerState = {
 	marker: BasePart,
 	requiredGeneratorLevel: number,
 	activeItem: BasePart?,
-	respawnGeneration: number,
+	spawned: boolean,
+	retryGeneration: number,
 }
 
 local SPAWN_FOLDER_NAME = "ConsumableSpawns"
@@ -28,13 +30,13 @@ local statesByMarker: { [BasePart]: MarkerState } = {}
 local spawnAtMarker: (MarkerState) -> ()
 
 local function scheduleSpawn(state: MarkerState, delaySeconds: number)
-	state.respawnGeneration += 1
-	local generation = state.respawnGeneration
+	state.retryGeneration += 1
+	local generation = state.retryGeneration
 	task.delay(delaySeconds, function()
 		if
 			statesByMarker[state.marker] == state
-			and state.respawnGeneration == generation
-			and state.activeItem == nil
+			and state.retryGeneration == generation
+			and not state.spawned
 			and RunState.IsActive()
 		then
 			spawnAtMarker(state)
@@ -47,11 +49,9 @@ spawnAtMarker = function(state: MarkerState)
 		not RunState.IsActive()
 		or state.marker.Parent == nil
 		or ShieldGenerator.GetLevel() < state.requiredGeneratorLevel
+		or not MapGenerationSystem.IsLevelReady(state.requiredGeneratorLevel)
+		or state.spawned
 	then
-		return
-	end
-	local currentItem = state.activeItem
-	if currentItem ~= nil and currentItem.Parent ~= nil then
 		return
 	end
 
@@ -65,7 +65,7 @@ spawnAtMarker = function(state: MarkerState)
 		return
 	end
 
-	state.respawnGeneration += 1
+	state.retryGeneration += 1
 	local item = WorldItemSystem.SpawnConsumable(itemType, state.marker.Position)
 	if item == nil then
 		warn(`[ConsumableSpawner] Could not spawn consumable type {itemType} at {state.marker:GetFullName()}`)
@@ -73,6 +73,7 @@ spawnAtMarker = function(state: MarkerState)
 		return
 	end
 
+	state.spawned = true
 	state.activeItem = item
 	for _, attributeName in { "POIInstanceId", "SocketName" } do
 		local value = state.marker:GetAttribute(attributeName)
@@ -86,7 +87,6 @@ spawnAtMarker = function(state: MarkerState)
 		end
 
 		state.activeItem = nil
-		scheduleSpawn(state, GameConfig.CONSUMABLE_SPAWNER.RESPAWN_SECONDS)
 	end)
 end
 
@@ -117,12 +117,13 @@ local function registerMarker(marker: BasePart)
 		marker = marker,
 		requiredGeneratorLevel = requiredGeneratorLevel,
 		activeItem = nil,
-		respawnGeneration = 0,
+		spawned = false,
+		retryGeneration = 0,
 	}
 	statesByMarker[marker] = state
 	marker.Destroying:Connect(function()
 		if statesByMarker[marker] == state then
-			state.respawnGeneration += 1
+			state.retryGeneration += 1
 			statesByMarker[marker] = nil
 		end
 	end)
@@ -157,7 +158,6 @@ function ConsumableSpawner.Init()
 	if
 		type(GameConfig.CONSUMABLE_SPAWNER.DEFAULT_ITEM_TYPE) ~= "string"
 		or GameConfig.CONSUMABLE_SPAWNER.DEFAULT_ITEM_TYPE == ""
-		or GameConfig.CONSUMABLE_SPAWNER.RESPAWN_SECONDS < 0
 		or GameConfig.CONSUMABLE_SPAWNER.RETRY_SECONDS <= 0
 	then
 		error("[ConsumableSpawner] Consumable spawn settings are invalid", 2)

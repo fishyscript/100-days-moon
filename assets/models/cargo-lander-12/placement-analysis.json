@@ -1,0 +1,482 @@
+{
+  "method": "Offline conservative mesh AABB / exact clipped OBB projections; Blender->Roblox=(-x,z,y)*2 then positive Roblox yaw; no Studio edits",
+  "grid_step_studs": 0.25,
+  "feasible_count_by_yaw": {
+    "0": 989,
+    "90": 21,
+    "180": 151,
+    "270": 0
+  },
+  "character_cylinder": "radius 2; Y spans socket Y to socket Y+5; clearance >=4 also proves two-stud all-direction approach",
+  "roof_ray": "vertical shaft socket Y to socket Y+80; collision proxies only, visuals must be CanQuery=false",
+  "ranked": [
+    {
+      "yaw_degrees": 0,
+      "offset_xz": [
+        -5.75,
+        -11.5
+      ],
+      "feasible": true,
+      "apron_used_studs": 2.479999542236328,
+      "radial_extent_studs": 41.49330353848409,
+      "radius_limit_studs": 61.40038910358559,
+      "rear_tip_xz": [
+        27.049999999999997,
+        -11.5
+      ],
+      "rear_tip_to_entrance_studs": 57.21758907888377,
+      "clearance_to_character_axis_studs": {
+        "Entrance": 4.8,
+        "Enemy": 15.865449883315632,
+        "Food": 16.569999720807914,
+        "Astro1": 4.754323991934864,
+        "Astro2": 4.9,
+        "Loot": 11.78187166794818,
+        "Ore": 7.071951640106145,
+        "Narrative": 6.772549722576162
+      },
+      "nearest_character_obstacle": {
+        "Entrance": "Approx nose",
+        "Enemy": "Approx starboard engine",
+        "Food": "Starboard plating.001",
+        "Astro1": "Starboard lower chine.001",
+        "Astro2": "Approx starboard engine",
+        "Loot": "Approx starboard engine",
+        "Ore": "Approx port engine",
+        "Narrative": "Rear boarding ramp"
+      },
+      "astronaut_grounding_ray_horizontal_clearance_studs": {
+        "Astro1": 3.2038080324979887,
+        "Astro2": 4.9
+      },
+      "visual_bounds_xyz": {
+        "min": [
+          -35.00000190734863,
+          -0.20000000298023224,
+          -33.47999954223633
+        ],
+        "max": [
+          27.07410430908203,
+          17.570268630981445,
+          10.078744888305664
+        ]
+      }
+    },
+    {
+      "yaw_degrees": 0,
+      "offset_xz": [
+        -3.75,
+        -11.5
+      ],
+      "feasible": true,
+      "apron_used_studs": 2.479999542236328,
+      "radial_extent_studs": 40.34415282373158,
+      "radius_limit_studs": 61.40038910358559,
+      "rear_tip_xz": [
+        29.049999999999997,
+        -11.5
+      ],
+      "rear_tip_to_entrance_studs": 59.1781420796564,
+      "clearance_to_character_axis_studs": {
+        "Entrance": 4.8,
+        "Enemy": 15.294198246393957,
+        "Food": 16.569999720807914,
+        "Astro1": 4.634350212020591,
+        "Astro2": 4.9,
+        "Loot": 12.569999720807912,
+        "Ore": 5.311544031635245,
+        "Narrative": 5.492883926932599
+      },
+      "nearest_character_obstacle": {
+        "Entrance": "Approx nose",
+        "Enemy": "Approx starboard engine",
+        "Food": "Starboard plating.001",
+        "Astro1": "FoldedSeat_01_FoldedSeatPan",
+        "Astro2": "Approx starboard engine",
+        "Loot": "Starboard plating.001",
+        "Ore": "Approx port engine",
+        "Narrative": "Rear boarding ramp"
+      },
+      "astronaut_grounding_ray_horizontal_clearance_studs": {
+        "Astro1": 3.2038080324979887,
+        "Astro2": 4.9
+      },
+      "visual_bounds_xyz": {
+        "min": [
+          -33.00000190734863,
+          -0.20000000298023224,
+          -33.47999954223633
+        ],
+        "max": [
+          29.07410430908203,
+          17.570268630981445,
+          10.078744888305664
+        ]
+      }
+    },
+    {
+      "yaw_degrees": 180,
+      "offset_xz": [
+        -6.5,
+        -19.25
+      ],
+      "feasible": true,
+      "apron_used_studs": 9.828744888305664,
+      "radial_extent_studs": 47.34724990615558,
+      "radius_limit_studs": 61.40038910358559,
+      "rear_tip_xz": [
+        -39.3,
+        -19.25
+      ],
+      "rear_tip_to_entrance_studs": 21.832372752406,
+      "clearance_to_character_axis_studs": {
+        "Entrance": 4.65,
+        "Enemy": 24.64433329110027,
+        "Food": 14.760000348091125,
+        "Astro1": 3.9486706836411014,
+        "Astro2": 12.020220538651403,
+        "Loot": 8.953804321049752,
+        "Ore": 4.0,
+        "Narrative": 17.36382734307157
+      },
+      "nearest_character_obstacle": {
+        "Entrance": "Approx port engine",
+        "Enemy": "Freight_04_Tipped_SealedLid",
+        "Food": "Freight_01_Medical_SealedLid",
+        "Astro1": "Side hatch bright jamb.001",
+        "Astro2": "Freight_04_Tipped_SealedLid",
+        "Loot": "Freight_02_Industrial_SealedLid",
+        "Ore": "Approx nose",
+        "Narrative": "Approx nose"
+      },
+      "astronaut_grounding_ray_horizontal_clearance_studs": {
+        "Astro1": 1.239999771118164,
+        "Astro2": 12.020234186979929
+      },
+      "visual_bounds_xyz": {
+        "min": [
+          -39.32410430908203,
+          -0.20000000298023224,
+          -40.828744888305664
+        ],
+        "max": [
+          22.750001907348633,
+          17.570268630981445,
+          2.729999542236328
+        ]
+      }
+    },
+    {
+      "yaw_degrees": 0,
+      "offset_xz": [
+        -7.75,
+        -10.5
+      ],
+      "feasible": true,
+      "apron_used_studs": 1.4799995422363281,
+      "radial_extent_studs": 41.92586088471496,
+      "radius_limit_studs": 61.40038910358559,
+      "rear_tip_xz": [
+        25.049999999999997,
+        -10.5
+      ],
+      "rear_tip_to_entrance_studs": 55.06044405923367,
+      "clearance_to_character_axis_studs": {
+        "Entrance": 3.8,
+        "Enemy": 15.770621420857202,
+        "Food": 15.569999720807912,
+        "Astro1": 3.8380335057343196,
+        "Astro2": 3.9000000000000004,
+        "Loot": 9.5818839483684,
+        "Ore": 8.660975695613052,
+        "Narrative": 7.827073876235202
+      },
+      "nearest_character_obstacle": {
+        "Entrance": "Approx nose",
+        "Enemy": "Approx starboard engine",
+        "Food": "Starboard plating.001",
+        "Astro1": "LowStorage_Top",
+        "Astro2": "Approx starboard engine",
+        "Loot": "Approx starboard engine",
+        "Ore": "Approx port engine",
+        "Narrative": "Rear boarding ramp"
+      },
+      "astronaut_grounding_ray_horizontal_clearance_studs": {
+        "Astro1": 3.8380335057343196,
+        "Astro2": 3.9000000000000004
+      },
+      "visual_bounds_xyz": {
+        "min": [
+          -37.00000190734863,
+          -0.20000000298023224,
+          -32.47999954223633
+        ],
+        "max": [
+          25.07410430908203,
+          17.570268630981445,
+          11.078744888305664
+        ]
+      }
+    },
+    {
+      "yaw_degrees": 180,
+      "offset_xz": [
+        -5.25,
+        -17.25
+      ],
+      "feasible": true,
+      "apron_used_studs": 7.828744888305664,
+      "radial_extent_studs": 45.64725097039099,
+      "radius_limit_studs": 61.40038910358559,
+      "rear_tip_xz": [
+        -38.05,
+        -17.25
+      ],
+      "rear_tip_to_entrance_studs": 19.4798613958108,
+      "clearance_to_character_axis_studs": {
+        "Entrance": 2.6879360111431225,
+        "Enemy": 22.29175020071431,
+        "Food": 12.760000348091125,
+        "Astro1": 5.122938604737085,
+        "Astro2": 9.826732185524879,
+        "Loot": 6.59530959894246,
+        "Ore": 2.75,
+        "Narrative": 15.062038374668948
+      },
+      "nearest_character_obstacle": {
+        "Entrance": "Approx port engine",
+        "Enemy": "Freight_04_Tipped_SealedLid",
+        "Food": "Freight_01_Medical_SealedLid",
+        "Astro1": "Side hatch bright jamb.001",
+        "Astro2": "Freight_04_Tipped_SealedLid",
+        "Loot": "Freight_02_Industrial_SealedLid",
+        "Ore": "Approx nose",
+        "Narrative": "Approx nose"
+      },
+      "astronaut_grounding_ray_horizontal_clearance_studs": {
+        "Astro1": 0.26000022888183594,
+        "Astro2": 9.826740931802414
+      },
+      "visual_bounds_xyz": {
+        "min": [
+          -38.07410430908203,
+          -0.20000000298023224,
+          -38.828744888305664
+        ],
+        "max": [
+          24.000001907348633,
+          17.570268630981445,
+          4.729999542236328
+        ]
+      }
+    },
+    {
+      "yaw_degrees": 180,
+      "offset_xz": [
+        -7.25,
+        -17.25
+      ],
+      "feasible": true,
+      "apron_used_studs": 7.828744888305664,
+      "radial_extent_studs": 46.90235314562945,
+      "radius_limit_studs": 61.40038910358559,
+      "rear_tip_xz": [
+        -40.05,
+        -17.25
+      ],
+      "rear_tip_to_entrance_studs": 20.485726738390316,
+      "clearance_to_character_axis_studs": {
+        "Entrance": 2.6500000000000004,
+        "Enemy": 23.28999323855279,
+        "Food": 12.760000348091125,
+        "Astro1": 3.1439624574095077,
+        "Astro2": 10.298850590566824,
+        "Loot": 7.84207304604955,
+        "Ore": 4.75,
+        "Narrative": 16.54886703070636
+      },
+      "nearest_character_obstacle": {
+        "Entrance": "Approx port engine",
+        "Enemy": "Freight_04_Tipped_SealedLid",
+        "Food": "Freight_01_Medical_SealedLid",
+        "Astro1": "Side hatch bright jamb.001",
+        "Astro2": "Freight_04_Tipped_SealedLid",
+        "Loot": "Freight_02_Industrial_SealedLid",
+        "Ore": "Approx nose",
+        "Narrative": "Approx nose"
+      },
+      "astronaut_grounding_ray_horizontal_clearance_studs": {
+        "Astro1": 0.26000022888183594,
+        "Astro2": 10.29887107061831
+      },
+      "visual_bounds_xyz": {
+        "min": [
+          -40.07410430908203,
+          -0.20000000298023224,
+          -38.828744888305664
+        ],
+        "max": [
+          22.000001907348633,
+          17.570268630981445,
+          4.729999542236328
+        ]
+      }
+    },
+    {
+      "yaw_degrees": 90,
+      "offset_xz": [
+        2.0,
+        -8.0
+      ],
+      "feasible": true,
+      "apron_used_studs": 9.826086022497009,
+      "radial_extent_studs": 42.183313525118244,
+      "radius_limit_studs": 61.40038910358559,
+      "rear_tip_xz": [
+        2.0,
+        -40.8
+      ],
+      "rear_tip_to_entrance_studs": 51.24099920961729,
+      "clearance_to_character_axis_studs": {
+        "Entrance": 16.70860061302487,
+        "Enemy": 14.3,
+        "Food": 5.39717009308541,
+        "Astro1": 5.738756625666242,
+        "Astro2": 3.069999720807912,
+        "Loot": 2.2682370692961107,
+        "Ore": 7.4,
+        "Narrative": 21.069999720807914
+      },
+      "nearest_character_obstacle": {
+        "Entrance": "Freight_04_Tipped_Body",
+        "Enemy": "Approx nose",
+        "Food": "Freight_04_Tipped_SealedLid",
+        "Astro1": "Lower impact chine",
+        "Astro2": "Starboard plating.001",
+        "Loot": "Port white plating.001",
+        "Ore": "Approx starboard engine",
+        "Narrative": "Starboard plating.001"
+      },
+      "astronaut_grounding_ray_horizontal_clearance_studs": {
+        "Astro1": 2.510000228881836,
+        "Astro2": 3.069999720807912
+      },
+      "visual_bounds_xyz": {
+        "min": [
+          -19.979999542236328,
+          -0.20000000298023224,
+          -40.82410430908203
+        ],
+        "max": [
+          23.578744888305664,
+          17.570268630981445,
+          21.250001907348633
+        ]
+      }
+    },
+    {
+      "yaw_degrees": 90,
+      "offset_xz": [
+        18.25,
+        5.25
+      ],
+      "feasible": true,
+      "apron_used_studs": 3.500001907348633,
+      "radial_extent_studs": 52.69325432144796,
+      "radius_limit_studs": 61.40038910358559,
+      "rear_tip_xz": [
+        18.25,
+        -27.549999999999997
+      ],
+      "rear_tip_to_entrance_studs": 54.69520088636662,
+      "clearance_to_character_axis_studs": {
+        "Entrance": 25.609532067002153,
+        "Enemy": 2.1300003826618195,
+        "Food": 20.504595699640706,
+        "Astro1": 3.801473804673164,
+        "Astro2": 4.883489079114693,
+        "Loot": 11.919232820250267,
+        "Ore": 2.089376195240063,
+        "Narrative": 2.0500000000000007
+      },
+      "nearest_character_obstacle": {
+        "Entrance": "Freight_02_Industrial_SealedLid",
+        "Enemy": "Interior flight bulkhead",
+        "Food": "Freight_04_Tipped_Body",
+        "Astro1": "Freight_01_Medical_SealedLid",
+        "Astro2": "Lower impact chine.001",
+        "Loot": "Freight_02_Industrial_SealedLid",
+        "Ore": "Starboard lower chine",
+        "Narrative": "Approx starboard engine"
+      },
+      "astronaut_grounding_ray_horizontal_clearance_studs": {
+        "Astro1": 3.801473804673164,
+        "Astro2": 0.9500002861022949
+      },
+      "visual_bounds_xyz": {
+        "min": [
+          -3.729999542236328,
+          -0.20000000298023224,
+          -27.57410430908203
+        ],
+        "max": [
+          39.828744888305664,
+          17.570268630981445,
+          34.50000190734863
+        ]
+      }
+    },
+    {
+      "yaw_degrees": 90,
+      "offset_xz": [
+        20.25,
+        5.25
+      ],
+      "feasible": true,
+      "apron_used_studs": 3.5967807052052585,
+      "radial_extent_studs": 54.22078965247571,
+      "radius_limit_studs": 61.40038910358559,
+      "rear_tip_xz": [
+        20.25,
+        -27.549999999999997
+      ],
+      "rear_tip_to_entrance_studs": 56.43195017009424,
+      "clearance_to_character_axis_studs": {
+        "Entrance": 27.608117197819045,
+        "Enemy": 2.1300003826618195,
+        "Food": 22.439216669247397,
+        "Astro1": 5.787158584312405,
+        "Astro2": 3.9788402353063916,
+        "Loot": 12.822952606207018,
+        "Ore": 3.792464746438034,
+        "Narrative": 2.0500000000000007
+      },
+      "nearest_character_obstacle": {
+        "Entrance": "Freight_02_Industrial_SealedLid",
+        "Enemy": "Interior flight bulkhead",
+        "Food": "Freight_04_Tipped_Body",
+        "Astro1": "Freight_01_Medical_SealedLid",
+        "Astro2": "Lower impact chine.001",
+        "Loot": "Freight_02_Industrial_SealedLid",
+        "Ore": "Starboard lower chine",
+        "Narrative": "Approx starboard engine"
+      },
+      "astronaut_grounding_ray_horizontal_clearance_studs": {
+        "Astro1": 5.787158584312405,
+        "Astro2": 1.0307767070944107
+      },
+      "visual_bounds_xyz": {
+        "min": [
+          -1.7299995422363281,
+          -0.20000000298023224,
+          -27.57410430908203
+        ],
+        "max": [
+          41.828744888305664,
+          17.570268630981445,
+          34.50000190734863
+        ]
+      }
+    }
+  ]
+}

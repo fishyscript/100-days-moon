@@ -1,0 +1,189 @@
+{
+  "files": [
+    {
+      "path": "audit_delivery.py",
+      "bytes": 2345,
+      "sha256": "d3585668eaee6cdd3a71f4a8a866991fa56de3dc7f20b50116b460525849b395"
+    },
+    {
+      "path": "BRIEF.md",
+      "bytes": 1930,
+      "sha256": "98bd594e6ce3b2a1cd0a09f04e5b8f4cfb061c1fe9e398c979b272a443c682cb"
+    },
+    {
+      "path": "build.py",
+      "bytes": 7967,
+      "sha256": "a6a02b946f8575799901051b942af6acfdd3e54c6ec5b666c529f18006edca79"
+    },
+    {
+      "path": "Cracker_Pack.fbx",
+      "bytes": 65276,
+      "sha256": "111cb7e21c5dd1cdc595dfa7714a232704167f18c0c0665598e9b3a9b4d362b0"
+    },
+    {
+      "path": "Cracker_Pack.glb",
+      "bytes": 79616,
+      "sha256": "6bf344a15efa878e52193ed3f7fa3696a42d5064fbbe08eb173dda900da77eb9"
+    },
+    {
+      "path": "Cracker_Pack.png",
+      "bytes": 993201,
+      "sha256": "1d3d6fcd1912f8c499220227ecf571456ce07868feea441ae602e986817ce346"
+    },
+    {
+      "path": "Dried_Fruit_Pouch.fbx",
+      "bytes": 62364,
+      "sha256": "c7ae1bed70926e97d2d0de56a34d6d08074f572906e6ac34fbf465f822fa407f"
+    },
+    {
+      "path": "Dried_Fruit_Pouch.glb",
+      "bytes": 74064,
+      "sha256": "c0a5acf0058f623df3692d5300495b5eecac54c4cc3786a6dd8c171eefe2c204"
+    },
+    {
+      "path": "Dried_Fruit_Pouch.png",
+      "bytes": 1014559,
+      "sha256": "5f3ad5bfa709e555f1115d95acc33a721e148fc5ae9c37326b1d6311135e3f44"
+    },
+    {
+      "path": "Expedition_Meal_Tray.fbx",
+      "bytes": 122924,
+      "sha256": "c86470b45a5fe53e81d6c3474d48358e69c78b292e84e661ff36c94b52ab0671"
+    },
+    {
+      "path": "Expedition_Meal_Tray.glb",
+      "bytes": 240880,
+      "sha256": "70442a8df84d34b8ae19a9343a26552f24202925cb53aab12976a7bad83589f7"
+    },
+    {
+      "path": "Expedition_Meal_Tray.png",
+      "bytes": 1039695,
+      "sha256": "6a7fa42a60971376a619e91ceeb2539f87a011fd8b99d9f38069fa3a061b5c32"
+    },
+    {
+      "path": "food_common.py",
+      "bytes": 5006,
+      "sha256": "ece6e2f6cf301e70e012719d5370a3d455b145eac2af873d711e4fd009d61b64"
+    },
+    {
+      "path": "food_provisions.py",
+      "bytes": 9590,
+      "sha256": "a6b1f4d84b44d6defb3206b3f049b338f7d2cc7bdc8695ffb10b6a07eeeda191"
+    },
+    {
+      "path": "food_rations.py",
+      "bytes": 8979,
+      "sha256": "f44083784ee64e9331b09717a5a2c49176717335704b52cd0ad2060a2a72fb67"
+    },
+    {
+      "path": "FoodPalette.png",
+      "bytes": 395,
+      "sha256": "2e43c63b305e586059762815547f842cf56c45309cf445b9d9afcaa9acfb9374"
+    },
+    {
+      "path": "gallery.html",
+      "bytes": 4977,
+      "sha256": "fc558f8365e0b969022d4bc1f7a3a3504ac97c02e182dd871d3a960c6a6e0d51"
+    },
+    {
+      "path": "make_gallery.py",
+      "bytes": 4123,
+      "sha256": "911455ae02ff22cde2ebbdb3cd3149a612695fedfc935ab3ac666b6562135e0f"
+    },
+    {
+      "path": "mesh-report.json",
+      "bytes": 5121,
+      "sha256": "b3b21a4b9ab7307ede052545038bdbdeeed4f9e126a78447a618bc9cc9d8e383"
+    },
+    {
+      "path": "Nutrient_Paste_Tube.fbx",
+      "bytes": 94028,
+      "sha256": "1fb0e925fbb8467c0e4f56c2e5238c58f38303978ab2eb7bc2c53653f9f4bcce"
+    },
+    {
+      "path": "Nutrient_Paste_Tube.glb",
+      "bytes": 174564,
+      "sha256": "f9ed8c2f4b9165efcf37c3b10e6dad0636f037fc7b11a306fc048d37f3efe7c9"
+    },
+    {
+      "path": "Nutrient_Paste_Tube.png",
+      "bytes": 990567,
+      "sha256": "dc6d2e94563f187087c65da93f29c19fd017a593bfa8df41ca91ed1f720bab78"
+    },
+    {
+      "path": "Outcrop_Food_Resources.blend",
+      "bytes": 3741516,
+      "sha256": "e2e14d763fb2f97a75161876d344f9ea6e6fc3244ec45086e83c8c91a608fc4c"
+    },
+    {
+      "path": "Outcrop_Food_Resources.glb",
+      "bytes": 820864,
+      "sha256": "780f3e1cf0e3c74ba12c9f0f0d6797607118d8e830d7701744f30fcb79ace517"
+    },
+    {
+      "path": "preview-lineup.png",
+      "bytes": 1905179,
+      "sha256": "945a61bf83ecad6db7e55a64265450cd4345d931da8a86b225ab0a86902526f8"
+    },
+    {
+      "path": "preview-reimport.png",
+      "bytes": 1905949,
+      "sha256": "3f291fb9fb86f21bacce377a516341e1d83c2652c391743f513329275ada9337"
+    },
+    {
+      "path": "preview-reverse.png",
+      "bytes": 1891126,
+      "sha256": "04482b3314cb60802f12c5e80f4a6d9c11ada773a00f3f01389de180fc1b66bb"
+    },
+    {
+      "path": "preview-top.png",
+      "bytes": 1871018,
+      "sha256": "3e06b229b0ea448b4606dc62bd2eadb5be6de1607fe21e3613a1b92541a2b85d"
+    },
+    {
+      "path": "Protein_Tin.fbx",
+      "bytes": 96412,
+      "sha256": "4ed97b6145bc085862f0765156d7ba36f45a1eeb5fe1b4b5d29afd7d7addf020"
+    },
+    {
+      "path": "Protein_Tin.glb",
+      "bytes": 166480,
+      "sha256": "3e299758f73724776955a39a682743488ccee33dd07d32f688f9c0dc5b07e4c8"
+    },
+    {
+      "path": "Protein_Tin.png",
+      "bytes": 1008093,
+      "sha256": "d076ebdf9041b1aeb02dd87ea9c68ac9769b5fd23565128be1daa2a2363c5e0f"
+    },
+    {
+      "path": "Ration_Bar.fbx",
+      "bytes": 69084,
+      "sha256": "9fef1db96b90b431b351b96007df46990f2b7973b9a10012f5fb7b6620aed6ff"
+    },
+    {
+      "path": "Ration_Bar.glb",
+      "bytes": 93436,
+      "sha256": "ffe2b733dc6f5b77cf16895983fa31b99c2419dae828e9dace144acfbe74aa1a"
+    },
+    {
+      "path": "Ration_Bar.png",
+      "bytes": 1006967,
+      "sha256": "f7bffa0935d7958b2842e39813d6ba21066ab8b2f6a3c32f0c08e1109b52b763"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4577,
+      "sha256": "283fea0c50bf8097255e107d474a8561debc7314caad29e6f5b8e1b279ccfdff"
+    },
+    {
+      "path": "validate.py",
+      "bytes": 17954,
+      "sha256": "923e88c9453e8081e1e5d3214cfad76c3af764172bbc15fdbf0b9f5b5b75e78e"
+    },
+    {
+      "path": "validation.json",
+      "bytes": 400765,
+      "sha256": "b3861976f5dad4ebb5b00f9af2e0598a6b0bb48fdbc7021719e9abdc150a5451"
+    }
+  ]
+}

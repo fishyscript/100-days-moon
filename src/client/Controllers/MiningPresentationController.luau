@@ -23,6 +23,7 @@ type EffectSlot = {
 	attachment: Attachment,
 	dust: ParticleEmitter,
 	chips: ParticleEmitter,
+	sparks: ParticleEmitter,
 	authoredEmitters: { AuthoredEmitter },
 	busyUntil: number,
 }
@@ -33,11 +34,20 @@ type HighlightSlot = {
 	revision: number,
 }
 
+type CrackSlot = {
+	parts: { Part },
+	nodeId: string?,
+	level: number,
+	lastUsedAt: number,
+	revision: number,
+}
+
 type MiningFeedbackData = {
 	sequence: number,
 	accepted: boolean,
 	reason: number,
 	kind: number,
+	nodeId: string,
 	target: Instance?,
 	position: Vector3,
 	normal: Vector3,
@@ -47,6 +57,7 @@ type MiningFeedbackData = {
 
 type MiningImpactData = {
 	kind: number,
+	nodeId: string,
 	target: Instance?,
 	position: Vector3,
 	normal: Vector3,
@@ -56,6 +67,23 @@ type MiningImpactData = {
 
 type ResourceDefinition = {
 	category: "Metal" | "Crystal",
+	uiColor: Color3,
+}
+
+type ImpactFamily = "Rock" | "Metal" | "Crystal"
+
+type ImpactProfile = {
+	DUST_COUNT_MULTIPLIER: number,
+	CHIP_COUNT_MULTIPLIER: number,
+	SPARK_COUNT: number,
+	AUTHORED_EMITTER_MULTIPLIER: number,
+	SOUND_VARIATION_MULTIPLIER: number,
+	HIT_SOUND_NAME: string,
+	BREAK_SOUND_NAME: string,
+}
+
+type WorldResourceDefinition = {
+	impactFamily: ImpactFamily,
 }
 
 local MiningPresentationController = {
@@ -64,6 +92,8 @@ local MiningPresentationController = {
 
 local PRESENTATION = GameConfig.MINING.PRESENTATION
 local RESOURCES: { [string]: ResourceDefinition } = GameConfig.MINING.RESOURCES :: any
+local WORLD_RESOURCES: { [string]: WorldResourceDefinition } = GameConfig.MAP_GENERATION.RESOURCES.DEFINITIONS :: any
+local IMPACT_FAMILIES: { [ImpactFamily]: ImpactProfile } = PRESENTATION.IMPACT_FAMILIES :: any
 local Packets = Network.Packets
 local MiningImpactKind = Network.MiningImpactKind
 local localPlayer = Players.LocalPlayer
@@ -74,10 +104,13 @@ local targetHighlight: Highlight
 local hapticEffect: HapticEffect
 local effectSlots: { EffectSlot } = {}
 local highlightSlots: { HighlightSlot } = {}
+local crackSlots: { CrackSlot } = {}
+local crackSlotByNodeId: { [string]: CrackSlot } = {}
 local nextEffectSlot = 1
 local nextHighlightSlot = 1
 local currentTarget: Instance? = nil
 local pendingPredictions: { [number]: boolean } = {}
+local discoveredResourceTypes: { [string]: boolean } = {}
 local hitAttachmentTemplate: Attachment? = nil
 local initialized = false
 
@@ -103,8 +136,58 @@ local function validateConfig()
 		or PRESENTATION.HIT_VFX_FOLDER_NAME == ""
 		or PRESENTATION.HIT_VFX_ATTACHMENT_NAME == ""
 		or PRESENTATION.HIT_VFX_EMIT_COUNT_ATTRIBUTE_NAME == ""
+		or PRESENTATION.DAMAGE_CRACK_POOL_SIZE < 1
+		or PRESENTATION.DAMAGE_CRACK_POOL_SIZE % 1 ~= 0
+		or PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT < 1
+		or PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT % 1 ~= 0
+		or #PRESENTATION.DAMAGE_CRACK_HEALTH_THRESHOLDS ~= PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT
+		or #PRESENTATION.DAMAGE_CRACK_LENGTH_STUDS ~= PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT
+		or #PRESENTATION.DAMAGE_CRACK_ANGLES_DEGREES ~= PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT
+		or PRESENTATION.DAMAGE_CRACK_WIDTH_STUDS <= 0
+		or PRESENTATION.DAMAGE_CRACK_DEPTH_STUDS <= 0
+		or PRESENTATION.DAMAGE_CRACK_SURFACE_OFFSET_STUDS < 0
+		or PRESENTATION.DAMAGE_CRACK_BRANCH_OFFSET_RATIO < 0
+		or PRESENTATION.DAMAGE_CRACK_TRANSPARENCY < 0
+		or PRESENTATION.DAMAGE_CRACK_TRANSPARENCY > 1
+		or PRESENTATION.DAMAGE_CRACK_LIFETIME_SECONDS <= 0
 	then
 		error("[MiningPresentationController] Mining presentation configuration is invalid", 2)
+	end
+	local previousThreshold = 1
+	for index = 1, PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT do
+		local threshold = PRESENTATION.DAMAGE_CRACK_HEALTH_THRESHOLDS[index]
+		local length = PRESENTATION.DAMAGE_CRACK_LENGTH_STUDS[index]
+		local angle = PRESENTATION.DAMAGE_CRACK_ANGLES_DEGREES[index]
+		if
+			type(threshold) ~= "number"
+			or not isFiniteNumber(threshold)
+			or threshold <= 0
+			or threshold >= previousThreshold
+			or type(length) ~= "number"
+			or not isFiniteNumber(length)
+			or length <= 0
+			or type(angle) ~= "number"
+			or not isFiniteNumber(angle)
+		then
+			error(`[MiningPresentationController] Invalid damage crack segment {index}`, 2)
+		end
+		previousThreshold = threshold
+	end
+	for _, familyName in { "Rock", "Metal", "Crystal" } do
+		local profile = IMPACT_FAMILIES[familyName :: ImpactFamily]
+		if
+			profile == nil
+			or profile.DUST_COUNT_MULTIPLIER < 0
+			or profile.CHIP_COUNT_MULTIPLIER < 0
+			or profile.SPARK_COUNT < 0
+			or profile.SPARK_COUNT % 1 ~= 0
+			or profile.AUTHORED_EMITTER_MULTIPLIER < 0
+			or profile.SOUND_VARIATION_MULTIPLIER < 0
+			or profile.HIT_SOUND_NAME == ""
+			or profile.BREAK_SOUND_NAME == ""
+		then
+			error(`[MiningPresentationController] Invalid {familyName} impact profile`, 2)
+		end
 	end
 end
 
@@ -203,6 +286,31 @@ local function createChipEmitter(parent: Attachment): ParticleEmitter
 	return emitter
 end
 
+local function createSparkEmitter(parent: Attachment): ParticleEmitter
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = "Sparks"
+	emitter.Enabled = false
+	emitter.Rate = 0
+	emitter.Texture = PRESENTATION.SPARK_TEXTURE
+	emitter.Lifetime = NumberRange.new(PRESENTATION.SPARK_LIFETIME_MIN_SECONDS, PRESENTATION.SPARK_LIFETIME_MAX_SECONDS)
+	emitter.Speed = NumberRange.new(PRESENTATION.SPARK_SPEED_MIN, PRESENTATION.SPARK_SPEED_MAX)
+	emitter.Drag = PRESENTATION.SPARK_DRAG
+	emitter.SpreadAngle = Vector2.new(PRESENTATION.SPARK_SPREAD_DEGREES, PRESENTATION.SPARK_SPREAD_DEGREES)
+	emitter.LightEmission = 0.7
+	emitter.LightInfluence = 0.3
+	emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
+	emitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, PRESENTATION.SPARK_START_SIZE),
+		NumberSequenceKeypoint.new(1, PRESENTATION.SPARK_END_SIZE),
+	})
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.05),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	emitter.Parent = parent
+	return emitter
+end
+
 local function createEffectSlot(index: number): EffectSlot
 	local template = hitAttachmentTemplate
 	if template == nil then
@@ -231,6 +339,7 @@ local function createEffectSlot(index: number): EffectSlot
 		attachment = attachment,
 		dust = createDustEmitter(attachment),
 		chips = createChipEmitter(attachment),
+		sparks = createSparkEmitter(attachment),
 		authoredEmitters = collectAuthoredEmitters(authoredAttachment),
 		busyUntil = -math.huge,
 	}
@@ -258,10 +367,143 @@ local function getSafeNormal(normal: Vector3): Vector3
 	return if isFiniteVector3(normal) and normal.Magnitude > 0 then normal.Unit else Vector3.yAxis
 end
 
+local function isBreakKind(kind: number): boolean
+	return kind == MiningImpactKind.StageBreak or kind == MiningImpactKind.NodeBreak
+end
+
+local function createCrackSlot(index: number): CrackSlot
+	local parts: { Part } = {}
+	for segmentIndex = 1, PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT do
+		local part = Instance.new("Part")
+		part.Name = `DamageCrack{index}_{segmentIndex}`
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Material = Enum.Material.SmoothPlastic
+		part.Color = PRESENTATION.DAMAGE_CRACK_COLOR
+		part.Size = Vector3.new(
+			PRESENTATION.DAMAGE_CRACK_LENGTH_STUDS[segmentIndex],
+			PRESENTATION.DAMAGE_CRACK_WIDTH_STUDS,
+			PRESENTATION.DAMAGE_CRACK_DEPTH_STUDS
+		)
+		part.Transparency = 1
+		part.Parent = presentationFolder
+		table.insert(parts, part)
+	end
+	return {
+		parts = parts,
+		nodeId = nil,
+		level = 0,
+		lastUsedAt = -math.huge,
+		revision = 0,
+	}
+end
+
+local function clearCrackSlot(slot: CrackSlot)
+	local nodeId = slot.nodeId
+	if nodeId ~= nil and crackSlotByNodeId[nodeId] == slot then
+		crackSlotByNodeId[nodeId] = nil
+	end
+	slot.nodeId = nil
+	slot.level = 0
+	slot.revision += 1
+	for _, part in slot.parts do
+		part.Transparency = 1
+	end
+end
+
+local function acquireCrackSlot(nodeId: string): CrackSlot
+	local existing = crackSlotByNodeId[nodeId]
+	if existing ~= nil then
+		return existing
+	end
+	local selected = crackSlots[1]
+	for _, slot in crackSlots do
+		if slot.nodeId == nil then
+			selected = slot
+			break
+		elseif slot.lastUsedAt < selected.lastUsedAt then
+			selected = slot
+		end
+	end
+	clearCrackSlot(selected)
+	selected.nodeId = nodeId
+	crackSlotByNodeId[nodeId] = selected
+	return selected
+end
+
+local function getCrackLevel(healthRatio: number): number
+	local level = 0
+	for index, threshold in PRESENTATION.DAMAGE_CRACK_HEALTH_THRESHOLDS do
+		if healthRatio <= threshold then
+			level = index
+		end
+	end
+	return level
+end
+
+local function updateDamageCracks(
+	nodeId: string,
+	target: Instance?,
+	position: Vector3,
+	normal: Vector3,
+	healthRatio: number,
+	kind: number
+)
+	local existing = if nodeId ~= "" then crackSlotByNodeId[nodeId] else nil
+	if isBreakKind(kind) then
+		if existing ~= nil then
+			clearCrackSlot(existing)
+		end
+		return
+	end
+	if
+		nodeId == ""
+		or target == nil
+		or not target:IsDescendantOf(Workspace)
+		or not isFiniteVector3(position)
+		or not isFiniteNumber(healthRatio)
+	then
+		return
+	end
+	local level = getCrackLevel(math.clamp(healthRatio, 0, 1))
+	if level == 0 then
+		return
+	end
+
+	local safeNormal = getSafeNormal(normal)
+	local referenceAxis = if math.abs(safeNormal.Y) < 0.9 then Vector3.yAxis else Vector3.xAxis
+	local right = referenceAxis:Cross(safeNormal).Unit
+	local up = safeNormal:Cross(right).Unit
+	local surfaceFrame =
+		CFrame.fromMatrix(position + safeNormal * PRESENTATION.DAMAGE_CRACK_SURFACE_OFFSET_STUDS, right, up, safeNormal)
+	local slot = acquireCrackSlot(nodeId)
+	slot.level = math.max(slot.level, level)
+	slot.lastUsedAt = os.clock()
+	slot.revision += 1
+	local revision = slot.revision
+	for index, part in slot.parts do
+		local length = PRESENTATION.DAMAGE_CRACK_LENGTH_STUDS[index]
+		local angle = math.rad(PRESENTATION.DAMAGE_CRACK_ANGLES_DEGREES[index])
+		part.CFrame = surfaceFrame
+			* CFrame.Angles(0, 0, angle)
+			* CFrame.new(length * PRESENTATION.DAMAGE_CRACK_BRANCH_OFFSET_RATIO, 0, 0)
+		part.Transparency = if index <= slot.level then PRESENTATION.DAMAGE_CRACK_TRANSPARENCY else 1
+	end
+	task.delay(PRESENTATION.DAMAGE_CRACK_LIFETIME_SECONDS, function()
+		if slot.revision == revision then
+			clearCrackSlot(slot)
+		end
+	end)
+end
+
 local function emitBurst(
 	position: Vector3,
 	normal: Vector3,
 	color: Color3,
+	impactProfile: ImpactProfile,
 	strong: boolean,
 	emitAuthoredHitVfx: boolean
 ): Attachment?
@@ -275,12 +517,18 @@ local function emitBurst(
 	local colorSequence = ColorSequence.new(color)
 	slot.dust.Color = colorSequence
 	slot.chips.Color = colorSequence
-	slot.dust:Emit(if strong then PRESENTATION.BREAK_DUST_COUNT else PRESENTATION.DUST_COUNT)
-	slot.chips:Emit(if strong then PRESENTATION.BREAK_CHIP_COUNT else PRESENTATION.CHIP_COUNT)
+	slot.sparks.Color = colorSequence
+	local dustCount = if strong then PRESENTATION.BREAK_DUST_COUNT else PRESENTATION.DUST_COUNT
+	local chipCount = if strong then PRESENTATION.BREAK_CHIP_COUNT else PRESENTATION.CHIP_COUNT
+	slot.dust:Emit(math.max(0, math.floor(dustCount * impactProfile.DUST_COUNT_MULTIPLIER + 0.5)))
+	slot.chips:Emit(math.max(0, math.floor(chipCount * impactProfile.CHIP_COUNT_MULTIPLIER + 0.5)))
+	slot.sparks:Emit(impactProfile.SPARK_COUNT * if strong then 2 else 1)
 	if emitAuthoredHitVfx then
 		for _, authoredEmitter in slot.authoredEmitters do
-			if authoredEmitter.emitCount > 0 then
-				authoredEmitter.emitter:Emit(authoredEmitter.emitCount)
+			local emitCount =
+				math.max(0, math.floor(authoredEmitter.emitCount * impactProfile.AUTHORED_EMITTER_MULTIPLIER + 0.5))
+			if emitCount > 0 then
+				authoredEmitter.emitter:Emit(emitCount)
 			end
 		end
 	end
@@ -324,15 +572,18 @@ local function pulseImpactHighlight(target: Instance?, color: Color3)
 	end)
 end
 
-local function isBreakKind(kind: number): boolean
-	return kind == MiningImpactKind.StageBreak or kind == MiningImpactKind.NodeBreak
-end
-
 local function getImpactColor(_kind: number, oreType: string): Color3
 	local definition = RESOURCES[oreType]
-	return if definition and definition.category == "Crystal"
-		then PRESENTATION.TARGET_COLOR
-		else PRESENTATION.ROCK_COLOR
+	return if definition then definition.uiColor else PRESENTATION.ROCK_COLOR
+end
+
+local function getImpactProfile(oreType: string): ImpactProfile
+	local worldDefinition = WORLD_RESOURCES[oreType]
+	local resourceDefinition = RESOURCES[oreType]
+	local family: ImpactFamily = if worldDefinition
+		then worldDefinition.impactFamily
+		else if resourceDefinition and resourceDefinition.category == "Crystal" then "Crystal" else "Metal"
+	return IMPACT_FAMILIES[family]
 end
 
 local function getSoundTemplate(name: string): Sound?
@@ -344,10 +595,21 @@ local function getSoundTemplate(name: string): Sound?
 		end
 	end
 	local sound = SoundService:FindFirstChild(name)
-	return if sound and sound:IsA("Sound") then sound else nil
+	if sound and sound:IsA("Sound") then
+		return sound
+	end
+	if table.find(PRESENTATION.SWING_SOUND_NAMES, name) then
+		local combatAudio = GameConfig.AUDIO.COMBAT
+		local combatFolder = SoundService:FindFirstChild(combatAudio.FOLDER_NAME)
+		local fallback = if combatFolder then combatFolder:FindFirstChild(combatAudio.MELEE_SWING_SOUND_NAME) else nil
+		if fallback and fallback:IsA("Sound") then
+			return fallback
+		end
+	end
+	return nil
 end
 
-local function playSound(name: string, parent: Instance): boolean
+local function playSound(name: string, parent: Instance, variationMultiplier: number?): boolean
 	local template = getSoundTemplate(name)
 	if template == nil then
 		return false
@@ -372,7 +634,8 @@ local function playSound(name: string, parent: Instance): boolean
 	end
 
 	local sound = template:Clone()
-	local variation = random:NextNumber(-PRESENTATION.SOUND_PLAYBACK_VARIATION, PRESENTATION.SOUND_PLAYBACK_VARIATION)
+	local variationRange = PRESENTATION.SOUND_PLAYBACK_VARIATION * (variationMultiplier or 1)
+	local variation = random:NextNumber(-variationRange, variationRange)
 	sound.PlaybackSpeed = math.max(0.05, template.PlaybackSpeed * (1 + variation))
 	sound.Looped = false
 	sound.Parent = soundParent
@@ -396,23 +659,21 @@ local function chooseSoundName(names: { string }): string?
 end
 
 local function playResourceSound(oreType: string, breaking: boolean, parent: Instance): boolean
-	local definition = RESOURCES[oreType]
-	if definition and definition.category == "Crystal" then
-		return playSound(
-			if breaking then PRESENTATION.CRYSTAL_BREAK_SOUND_NAME else PRESENTATION.CRYSTAL_HIT_SOUND_NAME,
-			parent
-		)
-	end
+	local profile = getImpactProfile(oreType)
 	return playSound(
-		if breaking then PRESENTATION.METAL_BREAK_SOUND_NAME else PRESENTATION.METAL_HIT_SOUND_NAME,
-		parent
+		if breaking then profile.BREAK_SOUND_NAME else profile.HIT_SOUND_NAME,
+		parent,
+		profile.SOUND_VARIATION_MULTIPLIER
 	)
 end
 
 local function playImpactSound(kind: number, oreType: string, parent: Instance, allowDefaultFallback: boolean)
 	local played = false
 	if kind == MiningImpactKind.StageBreak then
-		played = playSound(PRESENTATION.STAGE_BREAK_SOUND_NAME, parent)
+		played = playResourceSound(oreType, true, parent)
+		if not played then
+			played = playSound(PRESENTATION.STAGE_BREAK_SOUND_NAME, parent)
+		end
 	elseif kind == MiningImpactKind.NodeBreak then
 		played = playResourceSound(oreType, true, parent)
 	elseif kind == MiningImpactKind.NodeHit then
@@ -450,6 +711,24 @@ local function getObserverPosition(): Vector3?
 	return if camera then camera.CFrame.Position else nil
 end
 
+local function publishResourceDiscovery(oreType: string)
+	if oreType == "" or discoveredResourceTypes[oreType] then
+		return
+	end
+	local definition = GameConfig.MAP_GENERATION.RESOURCES.DEFINITIONS[oreType]
+	if definition == nil then
+		return
+	end
+	discoveredResourceTypes[oreType] = true
+	local discovery = GameConfig.MAP_GENERATION.DISCOVERY
+	localPlayer:SetAttribute(discovery.PLAYER_NOTICE_ATTRIBUTE, `{discovery.TITLE_PREFIX}{string.upper(oreType)}`)
+	local revision = localPlayer:GetAttribute(discovery.PLAYER_NOTICE_REVISION_ATTRIBUTE)
+	localPlayer:SetAttribute(
+		discovery.PLAYER_NOTICE_REVISION_ATTRIBUTE,
+		if type(revision) == "number" then revision + 1 else 1
+	)
+end
+
 local function onMiningFeedback(data: MiningFeedbackData)
 	local predicted = pendingPredictions[data.sequence] == true
 	pendingPredictions[data.sequence] = nil
@@ -460,15 +739,18 @@ local function onMiningFeedback(data: MiningFeedbackData)
 	end
 
 	presentationFolder:SetAttribute("LastRejectReason", Network.MiningRejectReason.None)
+	publishResourceDiscovery(data.oreType)
 	local strong = isBreakKind(data.kind)
 	local color = getImpactColor(data.kind, data.oreType)
+	local impactProfile = getImpactProfile(data.oreType)
 	pulseImpactHighlight(data.target, color)
+	updateDamageCracks(data.nodeId, data.target, data.position, data.normal, data.healthRatio, data.kind)
 	HelmetVisorHUDController.PulseMiningConfirmed(strong)
 	if predicted and not strong then
 		return
 	end
 
-	local attachment = emitBurst(data.position, data.normal, color, strong, not predicted)
+	local attachment = emitBurst(data.position, data.normal, color, impactProfile, strong, not predicted)
 	if attachment then
 		-- The predicted contact already used the fallback; only layer an authored
 		-- break sound when confirming that same local strike.
@@ -489,8 +771,10 @@ local function onMiningImpact(data: MiningImpactData)
 
 	local strong = isBreakKind(data.kind)
 	local color = getImpactColor(data.kind, data.oreType)
-	local attachment = emitBurst(data.position, data.normal, color, strong, true)
+	local impactProfile = getImpactProfile(data.oreType)
+	local attachment = emitBurst(data.position, data.normal, color, impactProfile, strong, true)
 	pulseImpactHighlight(data.target, color)
+	updateDamageCracks(data.nodeId, data.target, data.position, data.normal, data.healthRatio, data.kind)
 	if attachment then
 		playImpactSound(data.kind, data.oreType, attachment, true)
 	end
@@ -536,7 +820,8 @@ function MiningPresentationController.PlayPredictedImpact(
 	local oreType = if type(oreTypeAttribute) == "string" then oreTypeAttribute else ""
 	local kind = MiningImpactKind.NodeHit
 	local color = getImpactColor(kind, oreType)
-	local attachment = emitBurst(position, normal, color, false, true)
+	local impactProfile = getImpactProfile(oreType)
+	local attachment = emitBurst(position, normal, color, impactProfile, false, true)
 	pulseImpactHighlight(target, color)
 	HelmetVisorHUDController.PulseMiningPredicted()
 	CameraModeController.AddMiningImpact(1)
@@ -554,6 +839,9 @@ function MiningPresentationController.Clear()
 	end
 	targetHighlight.Adornee = nil
 	targetHighlight.Enabled = false
+	for _, slot in crackSlots do
+		clearCrackSlot(slot)
+	end
 	HelmetVisorHUDController.SetMiningTargetReady(false)
 end
 
@@ -595,6 +883,9 @@ function MiningPresentationController.Init()
 			tween = nil,
 			revision = 0,
 		})
+	end
+	for index = 1, PRESENTATION.DAMAGE_CRACK_POOL_SIZE do
+		table.insert(crackSlots, createCrackSlot(index))
 	end
 
 	hapticEffect = Instance.new("HapticEffect")

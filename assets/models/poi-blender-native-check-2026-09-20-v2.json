@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "blender": "4.4.3",
+  "scope": "Fresh native scene opening and material checks; prior export reports reviewed separately.",
+  "scenes": [
+    {
+      "scene": "borealis-drill-03\\Borealis_Drill_03.blend",
+      "opens_in_blender": true,
+      "editable_mesh_objects": 611,
+      "authored_materials": 11,
+      "export_palette_files": 1,
+      "recorded_checks_passed": 4
+    },
+    {
+      "scene": "wayfarer-convoy-06\\Wayfarer_Convoy_06.blend",
+      "opens_in_blender": true,
+      "editable_mesh_objects": 801,
+      "authored_materials": 12,
+      "export_palette_files": 1,
+      "recorded_checks_passed": 2
+    },
+    {
+      "scene": "crimson-impact-09-v2\\Crimson_Impact_09_v2.blend",
+      "opens_in_blender": true,
+      "editable_mesh_objects": 394,
+      "authored_materials": 16,
+      "export_palette_files": 1,
+      "recorded_checks_passed": 7
+    }
+  ]
+}

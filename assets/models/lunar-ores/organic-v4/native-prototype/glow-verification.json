@@ -1,0 +1,32 @@
+{
+  "source": "Lunacite V4 close pulse",
+  "placeId": 114300851838412,
+  "ruleTests": {
+    "casesTested": 120
+  },
+  "clientTests": {
+    "casesTested": 21
+  },
+  "actualMeshPlay": {
+    "maxStrength": 0.299604207277298,
+    "cameraBridge": true,
+    "minStrength": 0.08036451786756516,
+    "distance": 14.001934051513672,
+    "hostMask": "Content{SourceType=None}",
+    "nearTransparency": 0
+  },
+  "cleanup": {
+    "leakedModels": 0,
+    "directDestroyRestored": true,
+    "actualModelOffAt50": 0,
+    "actualModelResumed": true
+  },
+  "editPreview": {
+    "min": 0.08000856637954712,
+    "preview": "Workspace.OreOrganicPrototypeReview.StopLunaciteGlowPreview",
+    "period": 3.2,
+    "max": 0.29952386021614075
+  },
+  "scope": "Client presentation plus authored prototype emissive masks; no production template replacement",
+  "staticValidation": "Focused changed modules and prototype helpers pass Luau LSP; broader test dependency scan reports existing DecorCatalog and GameConfig type inference errors outside this patch"
+}

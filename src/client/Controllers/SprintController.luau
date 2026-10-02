@@ -19,6 +19,7 @@ local SprintController = {
 }
 
 local sprintButton: GuiButton
+local updateButton: () -> ()
 
 local function getHunger(): number
 	local value = localPlayer:GetAttribute("Hunger")
@@ -51,11 +52,14 @@ local function requestSprint(enabled: boolean)
 	})
 end
 
-local function updateButton()
+updateButton = function()
 	local aliveInRun = isAliveInRun()
 	local craftingActive = isCraftingLocked()
 	local available = aliveInRun and not craftingActive and getHunger() > 0
-	sprintButton.Visible = UserInputService.TouchEnabled and aliveInRun and not craftingActive
+	VisualSystem.SetMobileActionVisible(
+		sprintButton,
+		UserInputService.TouchEnabled and aliveInRun and not craftingActive
+	)
 	VisualSystem.SetSprintButtonState(sprintButton, available, available and isSprinting())
 end
 
@@ -73,17 +77,27 @@ local function handleSprintAction(
 end
 
 function SprintController.Init()
-	local playerGui = localPlayer:WaitForChild("PlayerGui")
-	local gameHUD = playerGui:WaitForChild("GameHUD")
-	if not gameHUD:IsA("ScreenGui") then
-		error("[SprintController] PlayerGui.GameHUD must be a ScreenGui")
+	local resolvedPlayerGui = localPlayer:WaitForChild("PlayerGui")
+	if not resolvedPlayerGui:IsA("PlayerGui") then
+		error("[SprintController] LocalPlayer.PlayerGui must be a PlayerGui")
 	end
 
-	local button = gameHUD:WaitForChild("SprintButton")
-	if not button:IsA("GuiButton") then
-		error("[SprintController] PlayerGui.GameHUD.SprintButton must be a GuiButton")
+	local resolvedGameHUD = resolvedPlayerGui:WaitForChild("GameHUD")
+	if not resolvedGameHUD:IsA("ScreenGui") then
+		error("[SprintController] PlayerGui.GameHUD must be a ScreenGui")
 	end
-	sprintButton = button
+	local gameHUD = resolvedGameHUD
+
+	local previousButton = gameHUD:FindFirstChild("SprintButton")
+	if previousButton then
+		previousButton:Destroy()
+	end
+	sprintButton = VisualSystem.CreateMobileImageActionButton(
+		gameHUD,
+		"SprintButton",
+		GameConfig.MOBILE_ACTION_BUTTONS.SPRINT_IMAGE
+	)
+	VisualSystem.BindMobileActionToJump(sprintButton, "Above")
 	sprintButton.Activated:Connect(function()
 		requestSprint(not isSprinting())
 	end)
@@ -95,7 +109,9 @@ function SprintController.Init()
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME):Connect(updateButton)
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME):Connect(updateButton)
 	workspace:GetAttributeChangedSignal("RunState"):Connect(updateButton)
-	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(updateButton)
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(function()
+		updateButton()
+	end)
 	UserInputService.WindowFocusReleased:Connect(function()
 		requestSprint(false)
 	end)

@@ -1,0 +1,72 @@
+{
+  "near": {
+    "objects": 17,
+    "triangles": 66760,
+    "editable_source_objects": 1542,
+    "assembly_names": [
+      "NEAR_A_Living_Furnishings",
+      "NEAR_A_Living_Roof_Removable",
+      "NEAR_A_Living_Signs",
+      "NEAR_A_Living_Structure",
+      "NEAR_B_Laboratory_Furnishings",
+      "NEAR_B_Laboratory_Roof_Removable",
+      "NEAR_B_Laboratory_Signs",
+      "NEAR_B_Laboratory_Structure",
+      "NEAR_C_Stores_Furnishings",
+      "NEAR_C_Stores_Roof_Removable",
+      "NEAR_C_Stores_Signs",
+      "NEAR_C_Stores_Structure",
+      "NEAR_C_Stores_TornShell",
+      "NEAR_ConnectedPassages",
+      "NEAR_DamagedSolarMast",
+      "NEAR_EntrancesAndCourtyard",
+      "NEAR_LocalBurialAndRubble"
+    ]
+  },
+  "lod1": {
+    "objects": 17,
+    "triangles": 22192,
+    "editable_source_objects": 835,
+    "assembly_names": [
+      "LOD1_A_Living_Furnishings",
+      "LOD1_A_Living_Roof_Removable",
+      "LOD1_A_Living_Signs",
+      "LOD1_A_Living_Structure",
+      "LOD1_B_Laboratory_Furnishings",
+      "LOD1_B_Laboratory_Roof_Removable",
+      "LOD1_B_Laboratory_Signs",
+      "LOD1_B_Laboratory_Structure",
+      "LOD1_C_Stores_Furnishings",
+      "LOD1_C_Stores_Roof_Removable",
+      "LOD1_C_Stores_Signs",
+      "LOD1_C_Stores_Structure",
+      "LOD1_C_Stores_TornShell",
+      "LOD1_ConnectedPassages",
+      "LOD1_DamagedSolarMast",
+      "LOD1_EntrancesAndCourtyard",
+      "LOD1_LocalBurialAndRubble"
+    ]
+  },
+  "lod2": {
+    "objects": 9,
+    "triangles": 3480,
+    "editable_source_objects": 293,
+    "assembly_names": [
+      "LOD2_A_Living_Roof_Removable",
+      "LOD2_A_Living_Structure",
+      "LOD2_B_Laboratory_Roof_Removable",
+      "LOD2_B_Laboratory_Structure",
+      "LOD2_C_Stores_Roof_Removable",
+      "LOD2_C_Stores_Structure",
+      "LOD2_ConnectedPassages",
+      "LOD2_DamagedSolarMast",
+      "LOD2_EntrancesAndCourtyard"
+    ]
+  },
+  "route_audit": {
+    "agent_width": 3,
+    "agent_height": 6,
+    "samples": 294,
+    "collisions": []
+  }
+}

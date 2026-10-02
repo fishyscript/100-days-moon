@@ -311,7 +311,23 @@ function SurfacePostProcessing.Reset()
 	end
 end
 
+function SurfacePostProcessing.Destroy()
+	RunService:UnbindFromRenderStep(CAMERA_RENDER_STEP_NAME)
+	destroyRuntimePart()
+	surfaceTemplate = nil
+	runtimeCreationFailed = false
+	local camera = Workspace.CurrentCamera
+	local existing = if camera ~= nil then camera:FindFirstChild(RUNTIME_PART_NAME) else nil
+	if existing ~= nil then
+		existing:Destroy()
+	end
+end
+
 function SurfacePostProcessing.Init()
+	if not POST_PROCESSING.ENABLED then
+		SurfacePostProcessing.Destroy()
+		return
+	end
 	validateConfig()
 	runtimeCreationFailed = false
 	local playerScripts = localPlayer:WaitForChild("PlayerScripts")

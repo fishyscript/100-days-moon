@@ -14,6 +14,7 @@ local GameTypes = require(ReplicatedStorage.Shared.Modules.GameTypes)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local AstronautFactory = require(script.Parent.Parent.Modules.AstronautFactory)
 local RagdollUtility = require(script.Parent.Parent.Modules.RagdollUtility)
+local MapGenerationSystem = require(script.Parent.MapGenerationSystem)
 local RunCurrencySystem = require(script.Parent.RunCurrencySystem)
 local RunState = require(script.Parent.RunState)
 local SackSystem = require(script.Parent.SackSystem)
@@ -206,6 +207,7 @@ local function refreshPromptAvailability(record: AstronautRecord)
 	record.prompt.Enabled = record.state == "Stranded"
 		and RunState.IsActive()
 		and ShieldGenerator.GetLevel() >= record.requiredGeneratorLevel
+		and MapGenerationSystem.IsLevelReady(record.requiredGeneratorLevel)
 end
 
 local function refreshAllPromptAvailability()
@@ -645,6 +647,7 @@ function RescueSystem.TryRescue(player: Player, astronautId: string): boolean
 		or record.state ~= "Stranded"
 		or not RunState.CanPlayerAct(player)
 		or ShieldGenerator.GetLevel() < record.requiredGeneratorLevel
+		or not MapGenerationSystem.IsLevelReady(record.requiredGeneratorLevel)
 		or not record.model:IsDescendantOf(Workspace)
 	then
 		return false
@@ -1048,7 +1051,10 @@ local function getMarkerGround(marker: BasePart, markerFolder: Folder): Vector3
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { markerFolder }
 	params.IgnoreWater = false
-	local origin = marker.Position + Vector3.new(0, GameConfig.RESCUE.PATH_GROUND_RAY_HEIGHT, 0)
+	-- POI sockets sit above their intended floor, including inside roofs and vehicles.
+	local origin = if type(marker:GetAttribute("POIInstanceId")) == "string"
+		then marker.Position
+		else marker.Position + Vector3.new(0, GameConfig.RESCUE.PATH_GROUND_RAY_HEIGHT, 0)
 	local direction = Vector3.new(0, -GameConfig.RESCUE.PATH_GROUND_RAY_DEPTH, 0)
 	local result = Workspace:Raycast(origin, direction, params)
 	if not result then
@@ -1162,16 +1168,32 @@ local function spawnAstronaut(template: Model, marker: BasePart, markerFolder: F
 	refreshPromptAvailability(record)
 end
 
-local function spawnAllAstronauts()
+local function registerAstronautSpawns()
 	local gameMap = Workspace:FindFirstChild(GAME_MAP_NAME)
 	if not gameMap then
 		error("[RescueSystem] Missing Workspace.GameMap", 2)
 	end
 	local markerFolder = expectFolder(gameMap, SPAWN_FOLDER_NAME)
 	local markers: { BasePart } = {}
+	local markersByLevel: { [number]: { BasePart } } = {}
 	for _, child in markerFolder:GetChildren() do
 		if child:IsA("BasePart") and CollectionService:HasTag(child, ASTRONAUT_SPAWN_TAG) then
 			table.insert(markers, child)
+			local requiredLevel = child:GetAttribute("RequiredGeneratorLevel")
+			if
+				type(requiredLevel) ~= "number"
+				or requiredLevel % 1 ~= 0
+				or requiredLevel < 1
+				or requiredLevel > MAX_GENERATOR_LEVEL
+			then
+				error(string.format("[RescueSystem] Invalid reveal level on %s", child:GetFullName()), 2)
+			end
+			local levelMarkers = markersByLevel[requiredLevel]
+			if levelMarkers == nil then
+				levelMarkers = {}
+				markersByLevel[requiredLevel] = levelMarkers
+			end
+			table.insert(levelMarkers, child)
 		end
 	end
 	table.sort(markers, function(a, b)
@@ -1189,9 +1211,14 @@ local function spawnAllAstronauts()
 	end
 
 	local template = AstronautFactory.EnsureTemplate()
-	for _, marker in markers do
-		spawnAstronaut(template, marker, markerFolder)
-	end
+	MapGenerationSystem.RegisterLevelContentPublisher("RescuePlacement", function(revealLevel)
+		local levelMarkers = markersByLevel[revealLevel]
+		if levelMarkers ~= nil then
+			for _, marker in levelMarkers do
+				spawnAstronaut(template, marker, markerFolder)
+			end
+		end
+	end)
 end
 
 function RescueSystem.GetDeliveredCount(): number
@@ -1224,7 +1251,7 @@ function RescueSystem.Init()
 	deliveredCount = 0
 	activeWalkerCount = 0
 	Workspace:SetAttribute("RescuedAstronautCount", 0)
-	spawnAllAstronauts()
+	registerAstronautSpawns()
 	if not SackSystem.RegisterRestorer("Astronaut", restoreStoredAstronaut) then
 		error("[RescueSystem] Astronaut sack restorer was already registered", 2)
 	end
@@ -1235,6 +1262,9 @@ function RescueSystem.Init()
 		refreshAllPromptAvailability()
 	end)
 	ShieldGenerator.OnLevelChanged(function(_level)
+		refreshAllPromptAvailability()
+	end)
+	MapGenerationSystem.OnLevelReady(function(_level)
 		refreshAllPromptAvailability()
 	end)
 end

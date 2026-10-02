@@ -1,0 +1,236 @@
+{
+  "meshes": 102,
+  "perPrototype": [
+    {
+      "name": "Formation_Low_PaleEjectaLedge",
+      "faces": 248
+    },
+    {
+      "name": "Formation_Low_DarkFractureSlab",
+      "faces": 248
+    },
+    {
+      "name": "Formation_Medium_BrokenHighlandRidge",
+      "faces": 248
+    },
+    {
+      "name": "Formation_Medium_BasaltFaultWall",
+      "faces": 248
+    },
+    {
+      "name": "Formation_Tall_ShatteredRidgeline",
+      "faces": 248
+    },
+    {
+      "name": "Formation_Tall_AnomalyMonolith",
+      "faces": 186
+    },
+    {
+      "name": "Loose_Small_EjectaChips",
+      "faces": 248
+    },
+    {
+      "name": "Loose_Small_BasaltSplinters",
+      "faces": 248
+    },
+    {
+      "name": "Loose_Medium_RegolithBlock",
+      "faces": 186
+    },
+    {
+      "name": "Loose_Medium_EjectaBoulder",
+      "faces": 186
+    },
+    {
+      "name": "Loose_Upright_BasaltFaultShard",
+      "faces": 186
+    },
+    {
+      "name": "Loose_Upright_HighlandBlade",
+      "faces": 186
+    },
+    {
+      "name": "Coal_Node_Large",
+      "faces": 1080
+    },
+    {
+      "name": "Coal_Node_Medium",
+      "faces": 1080
+    },
+    {
+      "name": "Coal_Node_Small",
+      "faces": 1080
+    },
+    {
+      "name": "Coal_Fragment",
+      "faces": 240
+    },
+    {
+      "name": "Coal_Chunk",
+      "faces": 240
+    },
+    {
+      "name": "Iron_Node_Large",
+      "faces": 1070
+    },
+    {
+      "name": "Iron_Node_Medium",
+      "faces": 1070
+    },
+    {
+      "name": "Iron_Node_Small",
+      "faces": 1070
+    },
+    {
+      "name": "Iron_Fragment",
+      "faces": 240
+    },
+    {
+      "name": "Iron_Chunk",
+      "faces": 240
+    },
+    {
+      "name": "Silver_Node_Large",
+      "faces": 1070
+    },
+    {
+      "name": "Silver_Node_Medium",
+      "faces": 1070
+    },
+    {
+      "name": "Silver_Node_Small",
+      "faces": 1070
+    },
+    {
+      "name": "Silver_Fragment",
+      "faces": 240
+    },
+    {
+      "name": "Silver_Chunk",
+      "faces": 240
+    },
+    {
+      "name": "Bismuth_Node_Large",
+      "faces": 1060
+    },
+    {
+      "name": "Bismuth_Node_Medium",
+      "faces": 1060
+    },
+    {
+      "name": "Bismuth_Node_Small",
+      "faces": 1060
+    },
+    {
+      "name": "Bismuth_Fragment",
+      "faces": 240
+    },
+    {
+      "name": "Bismuth_Chunk",
+      "faces": 240
+    },
+    {
+      "name": "Gold_Node_Large",
+      "faces": 1050
+    },
+    {
+      "name": "Gold_Node_Medium",
+      "faces": 1050
+    },
+    {
+      "name": "Gold_Node_Small",
+      "faces": 1050
+    },
+    {
+      "name": "Gold_Fragment",
+      "faces": 240
+    },
+    {
+      "name": "Gold_Chunk",
+      "faces": 240
+    },
+    {
+      "name": "Rosalight_Node_Large",
+      "faces": 980
+    },
+    {
+      "name": "Rosalight_Node_Medium",
+      "faces": 980
+    },
+    {
+      "name": "Rosalight_Node_Small",
+      "faces": 980
+    },
+    {
+      "name": "Rosalight_Fragment",
+      "faces": 240
+    },
+    {
+      "name": "Rosalight_Chunk",
+      "faces": 240
+    },
+    {
+      "name": "Veridite_Node_Large",
+      "faces": 1060
+    },
+    {
+      "name": "Veridite_Node_Medium",
+      "faces": 1060
+    },
+    {
+      "name": "Veridite_Node_Small",
+      "faces": 1060
+    },
+    {
+      "name": "Veridite_Fragment",
+      "faces": 240
+    },
+    {
+      "name": "Veridite_Chunk",
+      "faces": 240
+    },
+    {
+      "name": "Lunacite_Node_Large",
+      "faces": 1020
+    },
+    {
+      "name": "Lunacite_Node_Medium",
+      "faces": 1020
+    },
+    {
+      "name": "Lunacite_Node_Small",
+      "faces": 1020
+    },
+    {
+      "name": "Lunacite_Fragment",
+      "faces": 240
+    },
+    {
+      "name": "Lunacite_Chunk",
+      "faces": 240
+    },
+    {
+      "name": "Crimsonite_Node_Large",
+      "faces": 1080
+    },
+    {
+      "name": "Crimsonite_Node_Medium",
+      "faces": 1080
+    },
+    {
+      "name": "Crimsonite_Node_Small",
+      "faces": 1080
+    },
+    {
+      "name": "Crimsonite_Fragment",
+      "faces": 240
+    },
+    {
+      "name": "Crimsonite_Chunk",
+      "faces": 240
+    }
+  ],
+  "edges": 106188,
+  "faces": 35396,
+  "failures": []
+}

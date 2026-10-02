@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 
 type RigParts = {
 	humanoid: Humanoid,
@@ -195,6 +196,11 @@ local function createPlaceholderTemplate(): Model
 end
 
 function AstronautFactory.EnsureTemplate(): Model
+	local starterCharacter = StarterPlayer:FindFirstChild("StarterCharacter")
+	if starterCharacter and starterCharacter:IsA("Model") then
+		validateRig(starterCharacter)
+		return starterCharacter
+	end
 	local assets = getAssetsFolder()
 	local existing = assets:FindFirstChild(TEMPLATE_NAME)
 	if existing ~= nil then

@@ -1,0 +1,284 @@
+{
+  "revision": "bold-v3-rough-pass",
+  "selectedReference": "assets/concepts/v3-directions-2026-09-26/B-bold-angular-rock.png",
+  "units": "one Blender unit equals one Roblox stud",
+  "studsPerTile": 12.0,
+  "sourcePixelsPerStud": 85.33333333333333,
+  "surfaceAppearanceColor": [
+    255,
+    255,
+    255
+  ],
+  "meshPartColor": [
+    255,
+    255,
+    255
+  ],
+  "terrainMaterialColor": [
+    255,
+    255,
+    255
+  ],
+  "normalStrength": 1.0,
+  "metallicFactor": 0,
+  "mapping": "Dominant-face planar mesh UVs use authored position/12; Terrain MaterialVariants use StudsPerTile=12.",
+  "scalePolicy": "The 12-stud density is defined at model scale 1. Bake scaling and regenerate UVs before final exports for other sizes.",
+  "colorSpace": {
+    "color": "sRGB",
+    "normal": "Non-Color OpenGL tangent-space",
+    "roughness": "Non-Color"
+  },
+  "families": {
+    "regolith": {
+      "baseRGB": [
+        105,
+        107,
+        110
+      ],
+      "robloxPreviewBaseMaterial": "Sand",
+      "roughnessMean": 0.9433535292656224,
+      "maps": {
+        "color": {
+          "file": "regolith_color.png",
+          "sha256": "6ea2896a59cdd7502c757ed32f55ef457189f0e5e90bd2258bca63523e3d76d1",
+          "dimensions": [
+            1024,
+            1024
+          ],
+          "edgeMeanDelta": 1.24853515625,
+          "interiorMeanDelta": 1.2760481898114207
+        },
+        "normal": {
+          "file": "regolith_normal.png",
+          "sha256": "37be3a6b4926f73ae2cac640cc0b5fd422b02f6bffafab24cb66855f9ecf5890",
+          "dimensions": [
+            1024,
+            1024
+          ],
+          "edgeMeanDelta": 2.2005208333333335,
+          "interiorMeanDelta": 2.1587676156728577
+        },
+        "roughness": {
+          "file": "regolith_roughness.png",
+          "sha256": "67be2781e222accb003ac9c00dfe9c6f4d1f9d0da3289bf6d08f1172b3d48c34",
+          "dimensions": [
+            1024,
+            1024
+          ],
+          "edgeMeanDelta": 0.25634765625,
+          "interiorMeanDelta": 0.39361053198313783
+        }
+      },
+      "colorMeanRGB": [
+        105.53072357177734,
+        107.67499160766602,
+        110.60738563537598
+      ],
+      "originalColorMeanRGB": [
+        105.53079223632812,
+        107.67530822753906,
+        110.6073989868164
+      ],
+      "paletteDriftRGB": [
+        -6.866455078125e-05,
+        -0.000316619873046875,
+        -1.33514404296875e-05
+      ],
+      "normalAngleDegrees": {
+        "median": 2.1305623054504395,
+        "p95": 4.540017127990723,
+        "p99": 5.7543182373046875,
+        "maximum": 14.78520393371582
+      },
+      "originalNormalAngleDegrees": {
+        "median": 2.1305623054504395,
+        "p95": 4.313795566558838,
+        "p99": 5.428308010101318,
+        "maximum": 19.42884063720703
+      },
+      "originalMapSha256": {
+        "color": "1e004b011dd78229387017328bd85383b774c7172eaf3adf13c0e3156d00b6cc",
+        "normal": "6eedb55dd45e341d563fb207ab8bc210d5783514167725067341bbe5537e574a",
+        "roughness": "e5a9739c7504e1698f4053f8c7d51436de1ddbbaf6ed11451252112a8959ee9b"
+      }
+    },
+    "bedrock": {
+      "baseRGB": [
+        122,
+        125,
+        130
+      ],
+      "robloxPreviewBaseMaterial": "Sandstone",
+      "roughnessMean": 0.8812056618209618,
+      "maps": {
+        "color": {
+          "file": "bedrock_color.png",
+          "sha256": "145aa57a7ad68c1010eef20e356ef2e1ba490fc4bf82245ce61d1c32fda284be",
+          "dimensions": [
+            1024,
+            1024
+          ],
+          "edgeMeanDelta": 1.4972330729166667,
+          "interiorMeanDelta": 1.5248934340888727
+        },
+        "normal": {
+          "file": "bedrock_normal.png",
+          "sha256": "89a7a93790bd22eb0690b9ecd13fb2dda4e648d13f0e5033cdf984f17a3faa48",
+          "dimensions": [
+            1024,
+            1024
+          ],
+          "edgeMeanDelta": 7.386555989583333,
+          "interiorMeanDelta": 7.117699964615917
+        },
+        "roughness": {
+          "file": "bedrock_roughness.png",
+          "sha256": "dc302a7b9b216beaae1d73c471063cbdb5525e1973beffd84b31abb2897486f6",
+          "dimensions": [
+            1024,
+            1024
+          ],
+          "edgeMeanDelta": 0.27490234375,
+          "interiorMeanDelta": 0.3944725416972141
+        }
+      },
+      "colorMeanRGB": [
+        122.21349048614502,
+        125.21353149414062,
+        130.1332015991211
+      ],
+      "originalColorMeanRGB": [
+        122.21348571777344,
+        125.21337127685547,
+        130.1335906982422
+      ],
+      "paletteDriftRGB": [
+        4.76837158203125e-06,
+        0.00016021728515625,
+        -0.00038909912109375
+      ],
+      "normalAngleDegrees": {
+        "median": 6.386813163757324,
+        "p95": 12.987332344055176,
+        "p99": 16.593374252319336,
+        "maximum": 36.43290328979492
+      },
+      "originalNormalAngleDegrees": {
+        "median": 5.428308010101318,
+        "p95": 11.10223388671875,
+        "p99": 14.227316856384277,
+        "maximum": 31.682964324951172
+      },
+      "originalMapSha256": {
+        "color": "204984f00eeab14a46fabc037db72f57636a3a2b88ec71408c4fc8ba4f4d2514",
+        "normal": "6979bc13590078e45513723fb0e8b3400d98466b463c1bc218ca014a843377eb",
+        "roughness": "8cbc44b8fa5dd741d180b0a58f4934ef17ee2fd668b17f5b2398a3bc03617b67"
+      }
+    },
+    "basalt": {
+      "baseRGB": [
+        80,
+        84,
+        89
+      ],
+      "robloxPreviewBaseMaterial": "Asphalt",
+      "roughnessMean": 0.9033894038536959,
+      "maps": {
+        "color": {
+          "file": "basalt_color.png",
+          "sha256": "fb9ef35f8cf6b7ee0813941f40e27732b5ffddfaab4ec76f40b20b2e9941fdcf",
+          "dimensions": [
+            1024,
+            1024
+          ],
+          "edgeMeanDelta": 0.99609375,
+          "interiorMeanDelta": 1.0227686390110784
+        },
+        "normal": {
+          "file": "basalt_normal.png",
+          "sha256": "3d4f5c2fa123a5b316404b0c7daa965e0194116c112b2ea3e0e657e9fa722685",
+          "dimensions": [
+            1024,
+            1024
+          ],
+          "edgeMeanDelta": 7.156412760416667,
+          "interiorMeanDelta": 7.125010341570952
+        },
+        "roughness": {
+          "file": "basalt_roughness.png",
+          "sha256": "a18a07cf02a5097d7f406a122d52d7d34f7ac85646c842c0d509ce905b9e7be7",
+          "dimensions": [
+            1024,
+            1024
+          ],
+          "edgeMeanDelta": 0.2607421875,
+          "interiorMeanDelta": 0.3938821175464321
+        }
+      },
+      "colorMeanRGB": [
+        79.03960609436035,
+        82.76651287078857,
+        87.83506870269775
+      ],
+      "originalColorMeanRGB": [
+        79.03955078125,
+        82.76686096191406,
+        87.8354721069336
+      ],
+      "paletteDriftRGB": [
+        5.53131103515625e-05,
+        -0.00034809112548828125,
+        -0.00040340423583984375
+      ],
+      "normalAngleDegrees": {
+        "median": 6.386813163757324,
+        "p95": 12.987332344055176,
+        "p99": 16.569835662841797,
+        "maximum": 38.83601379394531
+      },
+      "originalNormalAngleDegrees": {
+        "median": 5.428308010101318,
+        "p95": 11.066457748413086,
+        "p99": 14.227301597595215,
+        "maximum": 33.21505355834961
+      },
+      "originalMapSha256": {
+        "color": "2e4e7fbc2b236109f2fb406f883b2c6449509e7ef99ad30970c71826a243b748",
+        "normal": "5b5f82548c7593de2571ff51a86d830280b75f0873927e787e696f36b0d75ab9",
+        "roughness": "266be123fe4d245615b5923362ed54f8c467838284be5f08325060dc695e2b1c"
+      }
+    }
+  },
+  "studioVerified": false,
+  "profile": "rough",
+  "sourceRevision": "bold-v3",
+  "roughPassParameters": {
+    "fineNoiseGridWeights": {
+      "80": 0.4,
+      "160": 0.35,
+      "347": 0.25
+    },
+    "pitRadiusTile": {
+      "regolith": [
+        0.003,
+        0.009
+      ],
+      "rock": [
+        0.004,
+        0.012
+      ]
+    },
+    "mediumHeightStuds": 0.012,
+    "fineHeightStuds": {
+      "regolith": 0.0055,
+      "rock": 0.016
+    },
+    "pitDepthStuds": 0.01,
+    "rockNormalSlopeMultiplier": 1.25,
+    "roughnessTargets": {
+      "regolith": 0.94,
+      "bedrock": 0.88,
+      "basalt": 0.91
+    }
+  }
+}

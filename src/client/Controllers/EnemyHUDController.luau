@@ -3,10 +3,14 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Moon = require(ReplicatedStorage.Shared.UI.MoonPresentation)
+local MoonConfig = require(ReplicatedStorage.Shared.Config.MoonUIConfig)
+
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 
 local CONFIG = GameConfig.ENEMIES
 local HUD_CONFIG = CONFIG.HUD
@@ -160,7 +164,7 @@ local function renderTarget(target: Model?)
 	targetName.Text = tostring(target:GetAttribute("EnemyDisplayName") or "ENEMY")
 	value.Text = `{math.ceil(humanoid.Health)} / {math.ceil(humanoid.MaxHealth)}`
 	local fillSize = UDim2.fromScale(ratio, 1)
-	local fillColor = HUD_CONFIG.LOW_COLOR:Lerp(HUD_CONFIG.HEALTHY_COLOR, ratio)
+	local fillColor = MoonConfig.HEALTH
 	local targetChanged = lastHealthTarget ~= target
 	local ratioChanged = lastHealthRatio == nil or math.abs(ratio - lastHealthRatio) > 1e-4
 	if targetChanged or localPlayer:GetAttribute("ReducedHudMotion") == true then
@@ -192,6 +196,9 @@ end
 local function bindPanel()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	local gameHUD = playerGui:WaitForChild(GameConfig.CRAFTING.GAME_HUD_NAME)
+	if not gameHUD:IsA("ScreenGui") then
+		error(`[EnemyHUDController] {gameHUD:GetFullName()} must be a ScreenGui`, 2)
+	end
 	local targetPanel = gameHUD:WaitForChild(HUD_CONFIG.PANEL_NAME)
 	if not targetPanel:IsA("CanvasGroup") then
 		error(`[EnemyHUDController] {targetPanel:GetFullName()} must be a CanvasGroup`, 2)
@@ -208,6 +215,25 @@ local function bindPanel()
 	then
 		error("[EnemyHUDController] EnemyTargetPanel authored hierarchy is invalid", 2)
 	end
+	Moon.Shell(targetPanel)
+	targetPanel.Size = UDim2.fromOffset(MoonConfig.ENEMY_SIZE.X, MoonConfig.ENEMY_SIZE.Y)
+	Moon.Text(targetName, 16, true)
+	targetName.ZIndex = targetPanel.ZIndex + 2
+	targetName.Position = UDim2.fromOffset(10, 4)
+	targetName.Size = UDim2.new(1, -110, 0, 22)
+	targetName.TextTruncate = Enum.TextTruncate.AtEnd
+	Moon.Text(value, 12)
+	value.ZIndex = targetPanel.ZIndex + 2
+	value.Position = UDim2.new(1, -100, 0, 4)
+	value.Size = UDim2.fromOffset(90, 22)
+	value.TextXAlignment = Enum.TextXAlignment.Right
+	bar.Position = UDim2.fromOffset(10, 30)
+	bar.Size = UDim2.new(1, -20, 0, 8)
+	bar.BackgroundColor3 = MoonConfig.TRACK
+	bar.ZIndex = targetPanel.ZIndex + 1
+	fill.ZIndex = bar.ZIndex + 1
+	bar.ClipsDescendants = true
+	fill.BackgroundColor3 = MoonConfig.HEALTH
 	panel = targetPanel
 	nameLabel = targetName
 	healthFill = fill
@@ -215,6 +241,20 @@ local function bindPanel()
 	if targetPanel.Position == HUD_CONFIG.LEGACY_OCCLUDED_POSITION then
 		targetPanel.Position = HUD_CONFIG.VISOR_SAFE_POSITION
 	end
+	local scaleInstance = targetPanel:FindFirstChild("DesktopContentScale")
+	if scaleInstance ~= nil and not scaleInstance:IsA("UIScale") then
+		error(`[EnemyHUDController] {scaleInstance:GetFullName()} must be a UIScale`, 2)
+	end
+	local desktopScale = if scaleInstance and scaleInstance:IsA("UIScale")
+		then scaleInstance
+		else Instance.new("UIScale")
+	desktopScale.Name = "DesktopContentScale"
+	desktopScale.Parent = targetPanel
+	local function updateDesktopScale()
+		desktopScale.Scale = ResponsiveUIRules.GetDesktopContentScale(gameHUD.AbsoluteSize)
+	end
+	gameHUD:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateDesktopScale)
+	updateDesktopScale()
 	targetPanel.GroupTransparency = 1
 	targetPanel.Visible = false
 end

@@ -4,11 +4,14 @@ local Players = game:GetService("Players")
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 local TeleportService = game:GetService("TeleportService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local RunSessionRouting = require(ServerScriptService.ServerShared.RunSessionRouting)
 
 type PartyQueueRequest = {
 	action: number,
@@ -50,6 +53,8 @@ type ZoneState = {
 	teleportRetryDeadline: number,
 	teleportCleanupDeadline: number,
 	reservedServerAccessCode: string?,
+	runId: string?,
+	runReservationCommitted: boolean,
 }
 
 type ContainmentProxyState = {
@@ -57,6 +62,7 @@ type ContainmentProxyState = {
 }
 
 local CONFIG = GameConfig.LOBBY_QUEUE
+local RUN_SESSION_CONFIG = GameConfig.FOUNDATION.RUN_SESSION
 local Packets = Network.Packets
 local PartyQueueAction = Network.PartyQueueAction
 local PartyRosterAction = Network.PartyRosterAction
@@ -335,6 +341,8 @@ local function clearPlayerMembership(player: Player, state: ZoneState)
 end
 
 local function resetZone(state: ZoneState, releaseMembers: boolean)
+	local runId = state.runId
+	local shouldCancelReservation = runId ~= nil and not state.runReservationCommitted
 	local membersToClear = table.clone(state.memberOrder)
 	for _, player in membersToClear do
 		sendInactiveRoster(player)
@@ -352,6 +360,11 @@ local function resetZone(state: ZoneState, releaseMembers: boolean)
 	state.teleportRetryDeadline = 0
 	state.teleportCleanupDeadline = 0
 	state.reservedServerAccessCode = nil
+	state.runId = nil
+	state.runReservationCommitted = false
+	if shouldCancelReservation and runId ~= nil then
+		task.spawn(RunSessionRouting.CancelReservationAsync, runId)
+	end
 
 	for _, player in membersToClear do
 		clearPlayerMembership(player, state)
@@ -370,8 +383,18 @@ local function resetZone(state: ZoneState, releaseMembers: boolean)
 	updateBillboard(state)
 end
 
+local function canPlayerQueue(player: Player): boolean
+	return PlayerDataService.IsReady(player)
+		and player:GetAttribute("ClassMutationPending") ~= true
+		and player:GetAttribute("ClassTravelPending") ~= true
+		and player:GetAttribute("RejoinCheckPending") ~= true
+		and player:GetAttribute("ActiveRunRejoinAvailable") ~= true
+		and player:GetAttribute("PendingRunRecapCheckPending") ~= true
+		and player:GetAttribute("PendingRunRecapAcknowledgement") ~= true
+end
+
 local function addPlayer(state: ZoneState, player: Player): boolean
-	if zoneByPlayer[player] ~= nil or state.members[player] then
+	if not canPlayerQueue(player) or zoneByPlayer[player] ~= nil or state.members[player] then
 		return false
 	end
 
@@ -423,6 +446,34 @@ local function failPendingTeleportPlayer(state: ZoneState, player: Player, reaso
 	state.pendingTeleportMembers[player] = nil
 	state.teleportAttempts[player] = nil
 	state.teleportRetryScheduled[player] = nil
+	local failedRunId = state.runId
+	if state.runReservationCommitted and failedRunId ~= nil then
+		player:SetAttribute("RejoinCheckPending", true)
+		task.spawn(function()
+			while player.Parent == Players do
+				if RunSessionRouting.MarkExpiredAsync(player.UserId, failedRunId) then
+					player:SetAttribute("ActiveRunRejoinAvailable", false)
+					player:SetAttribute("RejoinCheckPending", false)
+					return
+				end
+
+				local readSucceeded, userRoute = RunSessionRouting.TryGetUserRouteAsync(player.UserId)
+				if
+					readSucceeded
+					and (
+						userRoute == nil
+						or userRoute.runId ~= failedRunId
+						or userRoute.status == "Abandoned"
+						or userRoute.status == "Expired"
+					)
+				then
+					player:SetAttribute("RejoinCheckPending", false)
+					return
+				end
+				task.wait(RUN_SESSION_CONFIG.ROUTE_WRITE_RETRY_SECONDS)
+			end
+		end)
+	end
 
 	if state.members[player] then
 		sendInactiveRoster(player)
@@ -557,8 +608,10 @@ end
 local function collectTeleportMembers(state: ZoneState): ({ Player }, { number })
 	local members: { Player } = {}
 	for player in state.members do
-		if player.Parent == Players then
+		if player.Parent == Players and canPlayerQueue(player) then
 			table.insert(members, player)
+		elseif player.Parent == Players then
+			return {}, {}
 		end
 	end
 	table.sort(members, function(a, b)
@@ -575,12 +628,6 @@ end
 local function beginPartyTeleport(state: ZoneState)
 	local members, expectedUserIds = collectTeleportMembers(state)
 	if #members == 0 then
-		resetZone(state, false)
-		return
-	end
-
-	if RunService:IsStudio() then
-		print("[PartyQueueSystem] Studio test reached the teleport boundary; skipping teleport and resetting the queue")
 		resetZone(state, true)
 		return
 	end
@@ -588,20 +635,53 @@ local function beginPartyTeleport(state: ZoneState)
 	state.teleportRevision += 1
 	local teleportRevision = state.teleportRevision
 	state.reservedServerAccessCode = nil
+	state.runId = nil
+	state.runReservationCommitted = false
+	local participantClasses: { [string]: string } = {}
 	for _, player in members do
+		participantClasses[tostring(player.UserId)] = PlayerDataService.GetEquippedClassId(player)
 		state.pendingTeleportMembers[player] = true
 		state.teleportAttempts[player] = 1
 	end
 
-	local teleportOptions = Instance.new("TeleportOptions")
-	teleportOptions.ShouldReserveServer = true
-	teleportOptions:SetTeleportData({
-		kind = CONFIG.TELEPORT_DATA_KIND,
-		version = CONFIG.TELEPORT_DATA_VERSION,
-		expectedUserIds = expectedUserIds,
-	})
-
 	task.spawn(function()
+		local route, reservationError = RunSessionRouting.ReserveRunAsync(expectedUserIds, participantClasses)
+		if route == nil then
+			if state.phase == "Teleporting" and state.teleportRevision == teleportRevision then
+				warn(`[PartyQueueSystem] Could not reserve the party server: {reservationError}`)
+				resetZone(state, true)
+			end
+			return
+		end
+		if state.phase ~= "Teleporting" or state.teleportRevision ~= teleportRevision then
+			RunSessionRouting.CancelReservationAsync(route.runId)
+			return
+		end
+
+		state.runId = route.runId
+		state.reservedServerAccessCode = route.accessCode
+		state.teleportRetryDeadline = os.clock()
+			+ GameConfig.RUN.PLAYER_READY_TIMEOUT_SECONDS
+			- CONFIG.TELEPORT_ARRIVAL_BUFFER_SECONDS
+		state.teleportCleanupDeadline = state.teleportRetryDeadline + CONFIG.TELEPORT_ARRIVAL_BUFFER_SECONDS
+
+		if RunService:IsStudio() then
+			print(
+				`[PartyQueueSystem] Studio reserved mock run {route.runId}; skipping teleport and resetting the queue`
+			)
+			resetZone(state, true)
+			return
+		end
+
+		local teleportOptions = Instance.new("TeleportOptions")
+		teleportOptions.ReservedServerAccessCode = route.accessCode
+		teleportOptions:SetTeleportData({
+			kind = GameConfig.FOUNDATION.RUN_SESSION.TELEPORT_DATA_KIND,
+			version = GameConfig.FOUNDATION.RUN_SESSION.TELEPORT_DATA_VERSION,
+			runId = route.runId,
+			rejoin = false,
+		})
+
 		local lastError = "Unknown teleport error"
 		for attempt = 1, CONFIG.TELEPORT_ATTEMPT_LIMIT do
 			if state.phase ~= "Teleporting" or state.teleportRevision ~= teleportRevision then
@@ -627,12 +707,7 @@ local function beginPartyTeleport(state: ZoneState)
 			end)
 			if success then
 				if state.phase == "Teleporting" and state.teleportRevision == teleportRevision then
-					local teleportResult = result :: TeleportAsyncResult
-					state.reservedServerAccessCode = teleportResult.ReservedServerAccessCode
-					state.teleportRetryDeadline = os.clock()
-						+ GameConfig.RUN.PLAYER_READY_TIMEOUT_SECONDS
-						- CONFIG.TELEPORT_ARRIVAL_BUFFER_SECONDS
-					state.teleportCleanupDeadline = state.teleportRetryDeadline + CONFIG.TELEPORT_ARRIVAL_BUFFER_SECONDS
+					state.runReservationCommitted = true
 					task.delay(math.max(0, state.teleportCleanupDeadline - os.clock()), function()
 						if state.phase ~= "Teleporting" or state.teleportRevision ~= teleportRevision then
 							return
@@ -785,7 +860,13 @@ end
 
 local function handleConfirm(player: Player, partySize: number)
 	local state = zoneByPlayer[player]
-	if state == nil or state.phase ~= "Selecting" or state.leader ~= player or not isValidPartySize(partySize) then
+	if
+		not canPlayerQueue(player)
+		or state == nil
+		or state.phase ~= "Selecting"
+		or state.leader ~= player
+		or not isValidPartySize(partySize)
+	then
 		return
 	end
 
@@ -818,7 +899,7 @@ local function allowRequest(player: Player, requestTimes: { [Player]: number }):
 end
 
 local function handleQueueRequest(request: PartyQueueRequest, player: Player?)
-	if player == nil or not allowRequest(player, lastQueueRequestAt) then
+	if player == nil or not canPlayerQueue(player) or not allowRequest(player, lastQueueRequestAt) then
 		return
 	end
 
@@ -834,7 +915,7 @@ local function isValidUserId(userId: number): boolean
 end
 
 local function handleRosterRequest(request: PartyRosterRequest, player: Player?)
-	if player == nil or not allowRequest(player, lastRosterRequestAt) then
+	if player == nil or not canPlayerQueue(player) or not allowRequest(player, lastRosterRequestAt) then
 		return
 	end
 
@@ -899,6 +980,36 @@ end
 
 local function setupPlayer(player: Player)
 	setSelectionState(player, false, 0)
+	local function removeIfBlocked()
+		if canPlayerQueue(player) then
+			return
+		end
+		local state = zoneByPlayer[player]
+		if state == nil then
+			return
+		end
+		if state.phase == "Teleporting" and state.pendingTeleportMembers[player] then
+			failPendingTeleportPlayer(state, player, "pending expedition recap requires acknowledgement")
+		elseif state.leader == player then
+			resetZone(state, true)
+		else
+			removePlayer(state, player, true)
+			updateBillboard(state)
+			publishRoster(state)
+		end
+	end
+	player:GetAttributeChangedSignal("PendingRunRecapCheckPending"):Connect(function()
+		task.defer(removeIfBlocked)
+	end)
+	player:GetAttributeChangedSignal("ClassMutationPending"):Connect(function()
+		task.defer(removeIfBlocked)
+	end)
+	player:GetAttributeChangedSignal("ClassTravelPending"):Connect(function()
+		task.defer(removeIfBlocked)
+	end)
+	player:GetAttributeChangedSignal("PendingRunRecapAcknowledgement"):Connect(function()
+		task.defer(removeIfBlocked)
+	end)
 	player.CharacterAdded:Connect(function(character)
 		task.spawn(function()
 			local root = character:WaitForChild("HumanoidRootPart", CONFIG.CHARACTER_LOAD_TIMEOUT_SECONDS)
@@ -977,6 +1088,7 @@ local function validateConfig()
 		or CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS < 0
 		or CONFIG.REQUEST_COOLDOWN_SECONDS < 0
 		or CONFIG.CHARACTER_LOAD_TIMEOUT_SECONDS <= 0
+		or RUN_SESSION_CONFIG.ROUTE_WRITE_RETRY_SECONDS <= 0
 	then
 		error("[PartyQueueSystem] Lobby queue configuration is invalid", 2)
 	end
@@ -1077,6 +1189,8 @@ local function resolveZones()
 			teleportRetryDeadline = 0,
 			teleportCleanupDeadline = 0,
 			reservedServerAccessCode = nil,
+			runId = nil,
+			runReservationCommitted = false,
 		}
 		table.insert(zones, state)
 		state.countdownBillboard.Enabled = false

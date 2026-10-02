@@ -7,12 +7,26 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ItemModelFactory = require(script.Parent.ItemModelFactory)
 
 export type EnemyRig = {
 	model: Model,
 	humanoid: Humanoid,
 	root: BasePart,
 	animator: Animator,
+	equippedWeapon: Instance?,
+	muzzle: Attachment?,
+}
+
+type AuthoredPartEquipment = {
+	kind: "AuthoredPart",
+	handleName: string,
+	limbName: string,
+}
+
+type ToolEquipment = {
+	kind: "Tool",
+	itemType: string,
 }
 
 type EnemyDefinition = {
@@ -20,11 +34,14 @@ type EnemyDefinition = {
 	templateName: string,
 	maxHealth: number,
 	walkSpeed: number,
+	attackMode: "Melee" | "Projectile",
+	equipment: AuthoredPartEquipment | ToolEquipment,
 }
 
 local CONFIG = GameConfig.ENEMIES
 local ENEMY_TAG = CONFIG.TAG_NAME
 local LIVE_COLLISION_GROUP = CONFIG.LIVE_COLLISION_GROUP_NAME
+local MUZZLE_ATTACHMENT_NAME = GameConfig.RANGED_WEAPONS.MUZZLE_ATTACHMENT_NAME
 local warnedKeys: { [string]: boolean } = {}
 
 local EnemyFactory = {}
@@ -37,6 +54,21 @@ local function warnOnce(key: string, message: string)
 	warn(`[EnemyFactory] {message}`)
 end
 
+local function hasValidEquipment(definition: any): boolean
+	local equipment = definition.equipment
+	if type(equipment) ~= "table" then
+		return false
+	elseif equipment.kind == "AuthoredPart" then
+		return type(equipment.handleName) == "string"
+			and equipment.handleName ~= ""
+			and type(equipment.limbName) == "string"
+			and equipment.limbName ~= ""
+	elseif equipment.kind == "Tool" then
+		return type(equipment.itemType) == "string" and equipment.itemType ~= ""
+	end
+	return false
+end
+
 local function getDefinition(enemyType: string): EnemyDefinition?
 	local definition = (CONFIG :: any)[enemyType]
 	if
@@ -45,6 +77,10 @@ local function getDefinition(enemyType: string): EnemyDefinition?
 		or type(definition.templateName) ~= "string"
 		or type(definition.maxHealth) ~= "number"
 		or type(definition.walkSpeed) ~= "number"
+		or (definition.attackMode ~= "Melee" and definition.attackMode ~= "Projectile")
+		or not hasValidEquipment(definition)
+		or (definition.attackMode == "Melee" and definition.equipment.kind ~= "AuthoredPart")
+		or (definition.attackMode == "Projectile" and definition.equipment.kind ~= "Tool")
 	then
 		return nil
 	end
@@ -110,34 +146,110 @@ local function getRuntimeFolder(): Folder
 	return enemies
 end
 
-local function configureSword(model: Model): boolean
-	local sword = model:FindFirstChild("SwordHandle", true)
-	local rightArm = model:FindFirstChild("Right Arm")
-	if sword == nil or not sword:IsA("BasePart") or rightArm == nil or not rightArm:IsA("BasePart") then
-		return false
+local function configureAuthoredPart(model: Model, equipment: AuthoredPartEquipment): (BasePart?, Attachment?, string?)
+	local handle = model:FindFirstChild(equipment.handleName, true)
+	local limb = model:FindFirstChild(equipment.limbName)
+	if handle == nil or not handle:IsA("BasePart") then
+		return nil, nil, `must contain a BasePart named {equipment.handleName}`
+	elseif limb == nil or not limb:IsA("BasePart") then
+		return nil, nil, `must contain a direct BasePart named {equipment.limbName}`
 	end
 
-	for _, descendant in sword:GetDescendants() do
+	for _, descendant in handle:GetDescendants() do
 		if descendant:IsA("JointInstance") or descendant:IsA("WeldConstraint") then
 			descendant:Destroy()
 		end
 	end
 	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("WeldConstraint") and (descendant.Part0 == sword or descendant.Part1 == sword) then
+		if descendant:IsA("WeldConstraint") and (descendant.Part0 == handle or descendant.Part1 == handle) then
 			descendant:Destroy()
 		end
 	end
 
-	sword.Anchored = false
-	sword.CanCollide = false
-	sword.CanTouch = false
-	sword.Massless = true
+	handle.Anchored = false
+	handle.CanCollide = false
+	handle.CanTouch = false
+	handle.Massless = true
 	local weld = Instance.new("WeldConstraint")
-	weld.Name = "SwordWeld"
-	weld.Part0 = rightArm
-	weld.Part1 = sword
-	weld.Parent = sword
-	return true
+	weld.Name = if equipment.handleName == "SwordHandle" then "SwordWeld" else "EquipmentWeld"
+	weld.Part0 = limb
+	weld.Part1 = handle
+	weld.Parent = handle
+	return handle, nil, nil
+end
+
+local function findSingleUsableMuzzle(tool: Tool): (Attachment?, string?)
+	local muzzle: Attachment? = nil
+	for _, descendant in tool:GetDescendants() do
+		if descendant:IsA("Attachment") and descendant.Name == MUZZLE_ATTACHMENT_NAME then
+			if muzzle ~= nil then
+				return nil, `must contain exactly one Attachment named {MUZZLE_ATTACHMENT_NAME}`
+			end
+			muzzle = descendant
+		end
+	end
+	if muzzle == nil then
+		return nil, `must contain exactly one Attachment named {MUZZLE_ATTACHMENT_NAME}`
+	end
+
+	local parent = muzzle.Parent
+	if parent == tool then
+		local handle = tool:FindFirstChild("Handle")
+		if handle == nil or not handle:IsA("BasePart") then
+			return nil, `{MUZZLE_ATTACHMENT_NAME} requires a direct BasePart named Handle`
+		end
+	elseif parent == nil or (not parent:IsA("BasePart") and not parent:IsA("Bone")) then
+		return nil, `{MUZZLE_ATTACHMENT_NAME} must be parented to the Tool, a BasePart, or a Bone`
+	end
+	return muzzle, nil
+end
+
+local function configureTool(model: Model, humanoid: Humanoid, equipment: ToolEquipment): (Tool?, Attachment?, string?)
+	local rightArm = model:FindFirstChild("Right Arm")
+	if rightArm == nil or not rightArm:IsA("BasePart") then
+		return nil, nil, "must contain a direct BasePart named Right Arm"
+	end
+
+	local tool = ItemModelFactory.CreateTool(equipment.itemType)
+	local handle = tool:FindFirstChild("Handle")
+	if handle == nil or not handle:IsA("BasePart") then
+		tool:Destroy()
+		return nil, nil, `{equipment.itemType} must contain a direct BasePart named Handle`
+	end
+	local muzzle, muzzleError = findSingleUsableMuzzle(tool)
+	if muzzle == nil then
+		tool:Destroy()
+		return nil, nil, `{equipment.itemType} {muzzleError or "has an invalid muzzle"}`
+	end
+
+	tool.Parent = model
+	humanoid:EquipTool(tool)
+	if tool.Parent ~= model then
+		tool:Destroy()
+		return nil, nil, `failed to equip {equipment.itemType}`
+	end
+	local rightGrip = rightArm:FindFirstChild("RightGrip")
+	if
+		rightGrip == nil
+		or not rightGrip:IsA("JointInstance")
+		or rightGrip.Part0 ~= rightArm
+		or rightGrip.Part1 ~= handle
+	then
+		tool:Destroy()
+		return nil, nil, `failed to attach {equipment.itemType} to Right Arm`
+	end
+	return tool, muzzle, nil
+end
+
+local function configureEquipment(
+	model: Model,
+	humanoid: Humanoid,
+	equipment: AuthoredPartEquipment | ToolEquipment
+): (Instance?, Attachment?, string?)
+	if equipment.kind == "AuthoredPart" then
+		return configureAuthoredPart(model, equipment)
+	end
+	return configureTool(model, humanoid, equipment)
 end
 
 local function configurePhysics(model: Model)
@@ -179,11 +291,6 @@ function EnemyFactory.Create(enemyType: string, enemyId: string, spawnCFrame: CF
 		warnOnce(enemyType, `{template:GetFullName()} must contain a Humanoid and HumanoidRootPart`)
 		return nil
 	end
-	if not configureSword(clone) then
-		clone:Destroy()
-		warnOnce(enemyType, `{template:GetFullName()} must contain SwordHandle and Right Arm parts`)
-		return nil
-	end
 
 	clone.PrimaryPart = root
 	humanoid.MaxHealth = definition.maxHealth
@@ -208,6 +315,12 @@ function EnemyFactory.Create(enemyType: string, enemyId: string, spawnCFrame: CF
 
 	clone:PivotTo(spawnCFrame or template:GetPivot())
 	clone.Parent = getRuntimeFolder()
+	local equippedWeapon, muzzle, equipmentError = configureEquipment(clone, humanoid, definition.equipment)
+	if equippedWeapon == nil then
+		clone:Destroy()
+		warnOnce(enemyType, `{template:GetFullName()} {equipmentError or "has invalid equipment"}`)
+		return nil
+	end
 	configurePhysics(clone)
 	CollectionService:AddTag(clone, ENEMY_TAG)
 
@@ -216,6 +329,8 @@ function EnemyFactory.Create(enemyType: string, enemyId: string, spawnCFrame: CF
 		humanoid = humanoid,
 		root = root,
 		animator = ensureAnimator(humanoid),
+		equippedWeapon = equippedWeapon,
+		muzzle = muzzle,
 	}
 end
 

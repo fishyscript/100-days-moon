@@ -1,0 +1,647 @@
+{
+  "Landing_Basin_Intact": {
+    "mesh_objects": 12,
+    "roots": [
+      "Landing_Basin_Intact"
+    ],
+    "triangles": 868,
+    "bounds_min": [
+      -6.739690780639648,
+      -4.951396465301514,
+      -1.0
+    ],
+    "bounds_max": [
+      6.774128437042236,
+      4.280463695526123,
+      1.8748348951339722
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "regolith_color",
+      "regolith_normal",
+      "regolith_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Landing_Basin_Exposed": {
+    "mesh_objects": 12,
+    "roots": [
+      "Landing_Basin_Exposed"
+    ],
+    "triangles": 868,
+    "bounds_min": [
+      -6.739690780639648,
+      -4.951396465301514,
+      -1.0
+    ],
+    "bounds_max": [
+      6.774128437042236,
+      4.280463695526123,
+      1.8748348951339722
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "regolith_color",
+      "regolith_normal",
+      "regolith_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Landing_Basin_Spent": {
+    "mesh_objects": 9,
+    "roots": [
+      "Landing_Basin_Spent"
+    ],
+    "triangles": 736,
+    "bounds_min": [
+      -6.739690780639648,
+      -4.951396465301514,
+      -1.0
+    ],
+    "bounds_max": [
+      6.774128437042236,
+      4.280463695526123,
+      1.8748348951339722
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "regolith_color",
+      "regolith_normal",
+      "regolith_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Ejecta_Fields_Intact": {
+    "mesh_objects": 10,
+    "roots": [
+      "Ejecta_Fields_Intact"
+    ],
+    "triangles": 752,
+    "bounds_min": [
+      -5.824204444885254,
+      -4.8856635093688965,
+      -1.0
+    ],
+    "bounds_max": [
+      6.238690376281738,
+      4.750149250030518,
+      2.058000087738037
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "regolith_color",
+      "regolith_normal",
+      "regolith_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Ejecta_Fields_Exposed": {
+    "mesh_objects": 10,
+    "roots": [
+      "Ejecta_Fields_Exposed"
+    ],
+    "triangles": 752,
+    "bounds_min": [
+      -5.824204444885254,
+      -4.8856635093688965,
+      -1.0
+    ],
+    "bounds_max": [
+      6.238690376281738,
+      4.750149250030518,
+      1.9721273183822632
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "regolith_color",
+      "regolith_normal",
+      "regolith_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Ejecta_Fields_Spent": {
+    "mesh_objects": 8,
+    "roots": [
+      "Ejecta_Fields_Spent"
+    ],
+    "triangles": 692,
+    "bounds_min": [
+      -5.824204444885254,
+      -4.8856635093688965,
+      -1.0
+    ],
+    "bounds_max": [
+      6.238690376281738,
+      4.750149250030518,
+      1.9721273183822632
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "regolith_color",
+      "regolith_normal",
+      "regolith_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Fracture_Belt_Intact": {
+    "mesh_objects": 18,
+    "roots": [
+      "Fracture_Belt_Intact"
+    ],
+    "triangles": 1276,
+    "bounds_min": [
+      -6.999732494354248,
+      -4.021416187286377,
+      -1.0
+    ],
+    "bounds_max": [
+      7.359677314758301,
+      4.459528923034668,
+      2.024878740310669
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "bedrock_color",
+      "bedrock_normal",
+      "bedrock_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Fracture_Belt_Exposed": {
+    "mesh_objects": 18,
+    "roots": [
+      "Fracture_Belt_Exposed"
+    ],
+    "triangles": 1276,
+    "bounds_min": [
+      -6.999732494354248,
+      -4.021416187286377,
+      -1.0
+    ],
+    "bounds_max": [
+      7.359677314758301,
+      4.459528923034668,
+      2.024878740310669
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "bedrock_color",
+      "bedrock_normal",
+      "bedrock_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Fracture_Belt_Spent": {
+    "mesh_objects": 9,
+    "roots": [
+      "Fracture_Belt_Spent"
+    ],
+    "triangles": 736,
+    "bounds_min": [
+      -6.999732494354248,
+      -4.021416187286377,
+      -1.0
+    ],
+    "bounds_max": [
+      7.359677314758301,
+      4.459528923034668,
+      2.024878740310669
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "bedrock_color",
+      "bedrock_normal",
+      "bedrock_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Shattered_Highlands_Intact": {
+    "mesh_objects": 16,
+    "roots": [
+      "Shattered_Highlands_Intact"
+    ],
+    "triangles": 1044,
+    "bounds_min": [
+      -6.6923909187316895,
+      -4.83884334564209,
+      -1.0
+    ],
+    "bounds_max": [
+      6.495906352996826,
+      5.518426895141602,
+      2.2916650772094727
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Shattered_Highlands_Exposed": {
+    "mesh_objects": 16,
+    "roots": [
+      "Shattered_Highlands_Exposed"
+    ],
+    "triangles": 1044,
+    "bounds_min": [
+      -6.6923909187316895,
+      -4.83884334564209,
+      -1.0
+    ],
+    "bounds_max": [
+      6.495906352996826,
+      5.518426895141602,
+      2.2916650772094727
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Shattered_Highlands_Spent": {
+    "mesh_objects": 9,
+    "roots": [
+      "Shattered_Highlands_Spent"
+    ],
+    "triangles": 736,
+    "bounds_min": [
+      -6.6923909187316895,
+      -4.83884334564209,
+      -1.0
+    ],
+    "bounds_max": [
+      6.495906352996826,
+      5.518426895141602,
+      2.2916650772094727
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Deep_Frontier_Intact": {
+    "mesh_objects": 11,
+    "roots": [
+      "Deep_Frontier_Intact"
+    ],
+    "triangles": 856,
+    "bounds_min": [
+      -7.313055515289307,
+      -4.5391340255737305,
+      -1.0
+    ],
+    "bounds_max": [
+      6.881099224090576,
+      4.909521102905273,
+      1.9600000381469727
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "bedrock_color",
+      "bedrock_normal",
+      "bedrock_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Deep_Frontier_Exposed": {
+    "mesh_objects": 11,
+    "roots": [
+      "Deep_Frontier_Exposed"
+    ],
+    "triangles": 856,
+    "bounds_min": [
+      -7.313055515289307,
+      -4.5391340255737305,
+      -1.0
+    ],
+    "bounds_max": [
+      6.881099224090576,
+      4.909521102905273,
+      1.9124447107315063
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "bedrock_color",
+      "bedrock_normal",
+      "bedrock_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "Deep_Frontier_Spent": {
+    "mesh_objects": 8,
+    "roots": [
+      "Deep_Frontier_Spent"
+    ],
+    "triangles": 692,
+    "bounds_min": [
+      -7.313055515289307,
+      -4.5391340255737305,
+      -1.0
+    ],
+    "bounds_max": [
+      6.881099224090576,
+      4.909521102905273,
+      1.9124447107315063
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "bedrock_color",
+      "bedrock_normal",
+      "bedrock_roughness",
+      "salvage-palette"
+    ],
+    "root_anchor_max_abs": 0.0
+  },
+  "combined_glb": {
+    "mesh_objects": 177,
+    "roots": [
+      "Landing_Basin_Intact",
+      "Landing_Basin_Exposed",
+      "Landing_Basin_Spent",
+      "Ejecta_Fields_Intact",
+      "Ejecta_Fields_Exposed",
+      "Ejecta_Fields_Spent",
+      "Fracture_Belt_Intact",
+      "Fracture_Belt_Exposed",
+      "Fracture_Belt_Spent",
+      "Shattered_Highlands_Intact",
+      "Shattered_Highlands_Exposed",
+      "Shattered_Highlands_Spent",
+      "Deep_Frontier_Intact",
+      "Deep_Frontier_Exposed",
+      "Deep_Frontier_Spent"
+    ],
+    "triangles": 13184,
+    "bounds_min": [
+      -40.73969268798828,
+      -19.951396942138672,
+      -1.0
+    ],
+    "bounds_max": [
+      40.881099700927734,
+      20.5184268951416,
+      2.2916650772094727
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color",
+      "basalt_normal",
+      "basalt_roughness",
+      "bedrock_color",
+      "bedrock_normal",
+      "bedrock_roughness",
+      "regolith_color",
+      "regolith_normal",
+      "regolith_roughness",
+      "salvage-palette"
+    ]
+  },
+  "combined_fbx": {
+    "mesh_objects": 177,
+    "roots": [
+      "Deep_Frontier_Exposed",
+      "Deep_Frontier_Intact",
+      "Deep_Frontier_Spent",
+      "Ejecta_Fields_Exposed",
+      "Ejecta_Fields_Intact",
+      "Ejecta_Fields_Spent",
+      "Fracture_Belt_Exposed",
+      "Fracture_Belt_Intact",
+      "Fracture_Belt_Spent",
+      "Landing_Basin_Exposed",
+      "Landing_Basin_Intact",
+      "Landing_Basin_Spent",
+      "Shattered_Highlands_Exposed",
+      "Shattered_Highlands_Intact",
+      "Shattered_Highlands_Spent"
+    ],
+    "triangles": 13184,
+    "bounds_min": [
+      -40.73969268798828,
+      -19.951396942138672,
+      -1.0000009536743164
+    ],
+    "bounds_max": [
+      40.881099700927734,
+      20.5184268951416,
+      2.2916650772094727
+    ],
+    "nonfinite_vertices": 0,
+    "missing_uv": [],
+    "missing_material": [],
+    "zero_area_faces": 0,
+    "topology_issues": [],
+    "host_12stud_uv_errors": [],
+    "images": [
+      "basalt_color.png",
+      "basalt_color.png.001",
+      "basalt_normal.png",
+      "basalt_roughness.png",
+      "bedrock_color.png",
+      "bedrock_color.png.001",
+      "bedrock_normal.png",
+      "bedrock_roughness.png",
+      "ExpeditionSalvagePalette",
+      "regolith_color.png",
+      "regolith_color.png.001",
+      "regolith_normal.png",
+      "regolith_roughness.png"
+    ]
+  },
+  "fbx_glb_bounds_difference": 9.5367431640625e-07,
+  "stage_continuity": [
+    {
+      "biome": "Deep_Frontier",
+      "identically_positioned_retained_meshes": 7,
+      "mismatched_retained_meshes": [],
+      "payload_meshes_removed_in_spent": [
+        "CoreEndCap",
+        "SurveyCore",
+        "WarningBand"
+      ]
+    },
+    {
+      "biome": "Ejecta_Fields",
+      "identically_positioned_retained_meshes": 7,
+      "mismatched_retained_meshes": [],
+      "payload_meshes_removed_in_spent": [
+        "BentHabitatPanel",
+        "OrangeStripe"
+      ]
+    },
+    {
+      "biome": "Fracture_Belt",
+      "identically_positioned_retained_meshes": 8,
+      "mismatched_retained_meshes": [],
+      "payload_meshes_removed_in_spent": [
+        "OxygenPipe",
+        "PipeClamp",
+        "PipeClamp.001",
+        "PipeClamp.002",
+        "PipeClamp.003",
+        "PipeClamp.004",
+        "PipeClamp.005",
+        "PipeClamp.006",
+        "PipeClamp.007"
+      ]
+    },
+    {
+      "biome": "Landing_Basin",
+      "identically_positioned_retained_meshes": 8,
+      "mismatched_retained_meshes": [],
+      "payload_meshes_removed_in_spent": [
+        "FoldedPouchFlap",
+        "MissionPatch",
+        "RationPouch"
+      ]
+    },
+    {
+      "biome": "Shattered_Highlands",
+      "identically_positioned_retained_meshes": 8,
+      "mismatched_retained_meshes": [],
+      "payload_meshes_removed_in_spent": [
+        "CoolingFin",
+        "CoolingFin.001",
+        "CoolingFin.002",
+        "CoolingFin.003",
+        "CoolingFin.004",
+        "CrushedCommsModule",
+        "RecessedHeatSink"
+      ]
+    }
+  ],
+  "ground_fit_cases": 45,
+  "ground_fit_all_pass": true,
+  "failures": [],
+  "status": "PASS",
+  "scope": "Independent fresh Blender import of all 15 standalone GLBs, combined GLB and FBX; closed topology, UV scale, anchors, bounds and retained-salvage positions. No Roblox runtime integration."
+}

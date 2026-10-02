@@ -1,0 +1,917 @@
+--!strict
+
+local AnalyticsService = game:GetService("AnalyticsService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ClassRules = require(ReplicatedStorage.Shared.Modules.ClassRules)
+local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
+local RunSettlementRules = require(ReplicatedStorage.Shared.Modules.RunSettlementRules)
+local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
+local ProfileStore = require(ServerScriptService.ServerShared.Vendor.ProfileStore)
+local ProfileMutationRules = require(script.Parent.ProfileMutationRules)
+local ProfileTemplate = require(script.Parent.ProfileTemplate)
+
+type PlayerProfileData = ProfileTemplate.PlayerProfileData
+
+export type ProfileSnapshot = {
+	revision: number,
+	ready: boolean,
+	starDust: number,
+	runsPlayed: number,
+	wins: number,
+	bestDay: number,
+	totalRescues: number,
+	totalEnemyKills: number,
+	reducedHudMotion: boolean,
+}
+
+export type ClassSnapshot = ClassRules.ClassSnapshot
+
+export type PendingRunRecap = RunSettlementRules.PendingRunRecap
+export type SettlementReceipt = RunSettlementRules.SettlementReceipt
+
+export type FirstContactCompletionReceipt = {
+	kind: string,
+	version: number,
+	completionId: string,
+}
+
+local PROFILE = GameConfig.FOUNDATION.PROFILE
+local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
+local Packets = FoundationNetwork.Packets
+local REDUCED_MOTION_SAVE_MARKER_PREFIX = "Setting:ReducedHudMotion:"
+local PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX = "PendingRunRecapCleared:"
+local PENDING_RECAP_SAVE_MARKER_PREFIX = "PendingRunRecap:"
+local CLASS_REVISION_SAVE_MARKER_PREFIX = "ClassRevision:"
+local TUTORIAL_OBSERVED_SAVE_MARKER_PREFIX = "TutorialObserved:"
+local rawStore = ProfileStore.New(PROFILE.STORE_NAME, ProfileTemplate.Create())
+local profileStore = if RunService:IsStudio() then rawStore.Mock else rawStore
+
+local PlayerDataService = {}
+
+local profiles: { [Player]: any } = {}
+local profileSessionIds: { [Player]: number } = {}
+local nextProfileSessionId = 0
+local revisions: { [Player]: number } = {}
+local loadStartedAt: { [Player]: number } = {}
+local lastSettingsRequestAt: { [Player]: number } = {}
+local settingsSaveTokens: { [Player]: number } = {}
+local confirmingSettlementMessageRunIds: { [Player]: { [string]: boolean } } = {}
+local confirmingFirstContactMessage: { [Player]: boolean } = {}
+local readySignal = Instance.new("BindableEvent")
+local snapshotChangedSignal = Instance.new("BindableEvent")
+local initialized = false
+
+local VALID_TUTORIAL_STATUS = {
+	NotStarted = true,
+	Active = true,
+	Completed = true,
+	Skipped = true,
+}
+
+local VALID_REWARD_STATE = {
+	Eligible = true,
+	Granted = true,
+	Forfeited = true,
+}
+
+local function logSaveHealth(player: Player, eventName: string, fields: { [string]: any })
+	if RunService:IsStudio() or player.Parent ~= Players then
+		return
+	end
+	pcall(function()
+		AnalyticsService:LogCustomEvent(player, eventName, 1, fields)
+	end)
+end
+
+local function finiteInteger(value: any, minimum: number, maximum: number): number
+	if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+		return minimum
+	end
+	return math.clamp(math.floor(value), minimum, maximum)
+end
+
+local function migrateData(data: { [any]: any }): boolean
+	local version = finiteInteger(data.SchemaVersion, 0, 255)
+	if version > PROFILE.SCHEMA_VERSION then
+		return false
+	end
+	while version < PROFILE.SCHEMA_VERSION do
+		if version == 0 then
+			-- Pre-foundation profiles are reconciled against the v1 template below.
+			version = 1
+			data.SchemaVersion = version
+		elseif version == 1 then
+			-- Class state is reconciled after migration; unrelated Unlocks remain intact.
+			version = 2
+			data.SchemaVersion = version
+		else
+			return false
+		end
+	end
+	return true
+end
+
+local function hasNewerSchema(data: any): boolean
+	if type(data) ~= "table" then
+		return false
+	end
+	local rawVersion = data.SchemaVersion
+	return type(rawVersion) == "number" and rawVersion == rawVersion and rawVersion > PROFILE.SCHEMA_VERSION
+end
+
+local function normalizeData(data: any): PlayerProfileData?
+	local template = ProfileTemplate.Create()
+	if type(data) ~= "table" then
+		return template
+	end
+	if not migrateData(data) then
+		return nil
+	end
+
+	if type(data.Currencies) ~= "table" then
+		data.Currencies = template.Currencies
+	end
+	if type(data.Stats) ~= "table" then
+		data.Stats = template.Stats
+	end
+	if type(data.Settings) ~= "table" then
+		data.Settings = template.Settings
+	end
+	if type(data.Tutorial) ~= "table" then
+		data.Tutorial = template.Tutorial
+	end
+	data.Classes = ClassRules.NormalizeProfileClasses(data.Classes)
+	if type(data.Unlocks) ~= "table" then
+		data.Unlocks = {}
+	end
+	if type(data.RecentSettledRunIds) ~= "table" then
+		data.RecentSettledRunIds = {}
+	end
+	if type(data.RecentAcknowledgedRunRecapIds) ~= "table" then
+		data.RecentAcknowledgedRunRecapIds = {}
+	end
+
+	data.SchemaVersion = PROFILE.SCHEMA_VERSION
+	data.Currencies.StarDust = finiteInteger(data.Currencies.StarDust, 0, 9_000_000_000_000)
+	data.Stats.RunsPlayed = finiteInteger(data.Stats.RunsPlayed, 0, 4_000_000_000)
+	data.Stats.Wins = finiteInteger(data.Stats.Wins, 0, 4_000_000_000)
+	data.Stats.BestDay = finiteInteger(data.Stats.BestDay, 0, 65535)
+	data.Stats.TotalAstronautsReturned = finiteInteger(data.Stats.TotalAstronautsReturned, 0, 4_000_000_000)
+	data.Stats.TotalEnemyKills = finiteInteger(data.Stats.TotalEnemyKills, 0, 4_000_000_000)
+	data.Settings.ReducedHudMotion = data.Settings.ReducedHudMotion == true
+	data.Tutorial.Status = if VALID_TUTORIAL_STATUS[data.Tutorial.Status] then data.Tutorial.Status else "NotStarted"
+	local tutorialVersion = finiteInteger(data.Tutorial.Version, 1, 255)
+	local migratedTutorial = TutorialRules.MigratePersistedRecord(
+		tutorialVersion,
+		data.Tutorial.Status,
+		finiteInteger(data.Tutorial.CompletedMask, 0, TUTORIAL.LEGACY_ALL_COMPLETED_MASK),
+		finiteInteger(data.Tutorial.ObservedMask, 0, TUTORIAL.OBSERVED_ALL_MASK),
+		data.Tutorial.FirstContactComplete == true
+	)
+	data.Tutorial.Version = migratedTutorial.Version
+	data.Tutorial.Status = migratedTutorial.Status
+	data.Tutorial.CompletedMask = migratedTutorial.CompletedMask
+	data.Tutorial.ObservedMask = migratedTutorial.ObservedMask
+	data.Tutorial.FirstContactComplete = migratedTutorial.FirstContactComplete
+	local rewardWasGranted = ProfileMutationRules.HasGrant(data, TUTORIAL.REWARD_GRANT_ID)
+	if rewardWasGranted then
+		data.Tutorial.FirstContactComplete = true
+		data.Tutorial.ObservedMask = bit32.bor(data.Tutorial.ObservedMask, TUTORIAL.FIRST_CONTACT_OBSERVATION_BIT)
+		data.Tutorial.CompletedMask = TUTORIAL.ALL_COMPLETED_MASK
+		if data.Tutorial.Status ~= "Skipped" then
+			data.Tutorial.Status = "Completed"
+		end
+		data.Tutorial.RewardState = "Granted"
+	elseif data.Tutorial.Status == "Skipped" then
+		data.Tutorial.RewardState = "Forfeited"
+	elseif data.Tutorial.FirstContactComplete then
+		-- A terminal record without the durable grant marker must reconcile the
+		-- original TutorialV1 award exactly once after the profile is active.
+		data.Tutorial.Status = "Completed"
+		data.Tutorial.RewardState = "Eligible"
+	else
+		data.Tutorial.RewardState = if VALID_REWARD_STATE[data.Tutorial.RewardState]
+			then data.Tutorial.RewardState
+			else "Eligible"
+	end
+
+	local normalizedLedger: { string } = {}
+	local seen: { [string]: boolean } = {}
+	for _, runId in data.RecentSettledRunIds do
+		if type(runId) == "string" and #runId > 0 and #runId <= 96 and not seen[runId] then
+			seen[runId] = true
+			table.insert(normalizedLedger, runId)
+			if #normalizedLedger >= PROFILE.SETTLEMENT_LEDGER_LIMIT then
+				break
+			end
+		end
+	end
+	data.RecentSettledRunIds = normalizedLedger
+	local normalizedRecapLedger: { string } = {}
+	table.clear(seen)
+	for _, runId in data.RecentAcknowledgedRunRecapIds do
+		if type(runId) == "string" and #runId > 0 and #runId <= 96 and not seen[runId] then
+			seen[runId] = true
+			table.insert(normalizedRecapLedger, runId)
+			if #normalizedRecapLedger >= PROFILE.SETTLEMENT_LEDGER_LIMIT then
+				break
+			end
+		end
+	end
+	data.RecentAcknowledgedRunRecapIds = normalizedRecapLedger
+	data.PendingRunRecap = RunSettlementRules.NormalizePendingRunRecap(data.PendingRunRecap)
+	if
+		data.PendingRunRecap ~= nil and ProfileMutationRules.HasAcknowledgedRunRecap(data, data.PendingRunRecap.runId)
+	then
+		data.PendingRunRecap = nil
+	end
+
+	return data :: PlayerProfileData
+end
+
+local function validReceipt(value: any): boolean
+	return RunSettlementRules.NormalizeSettlementReceipt(value) ~= nil
+end
+
+local function validFirstContactReceipt(value: any): boolean
+	return type(value) == "table"
+		and value.kind == TUTORIAL.FIRST_CONTACT_RECEIPT_KIND
+		and value.version == TUTORIAL.FIRST_CONTACT_RECEIPT_VERSION
+		and type(value.completionId) == "string"
+		and #value.completionId >= 1
+		and #value.completionId <= 96
+end
+
+local function applyReceiptToData(data: PlayerProfileData, receipt: SettlementReceipt): boolean
+	return ProfileMutationRules.ApplySettlement(data, receipt, PROFILE.SETTLEMENT_LEDGER_LIMIT)
+end
+
+local function applyFirstContactToData(data: PlayerProfileData): (boolean, boolean)
+	return ProfileMutationRules.ApplyTutorialFirstContact(
+		data,
+		TUTORIAL.VERSION,
+		TUTORIAL.ALL_COMPLETED_MASK,
+		TUTORIAL.FIRST_CONTACT_OBSERVATION_BIT,
+		TUTORIAL.REWARD_GRANT_ID,
+		TUTORIAL.COMPLETION_REWARD_STAR_DUST
+	)
+end
+
+local function setSafeAttributes(player: Player, data: PlayerProfileData?)
+	player:SetAttribute("ProfileReady", data ~= nil)
+	player:SetAttribute("StarDust", if data then data.Currencies.StarDust else 0)
+	player:SetAttribute("Wins", if data then data.Stats.Wins else 0)
+	player:SetAttribute("BestDay", if data then data.Stats.BestDay else 0)
+	player:SetAttribute("TotalAstronautsReturned", if data then data.Stats.TotalAstronautsReturned else 0)
+	player:SetAttribute("TotalEnemyKills", if data then data.Stats.TotalEnemyKills else 0)
+	player:SetAttribute("ReducedHudMotion", if data then data.Settings.ReducedHudMotion else false)
+	player:SetAttribute(
+		GameConfig.CLASSES.ATTRIBUTES.EQUIPPED_CLASS_ID,
+		if data then ClassRules.GetEquippedClassId(data.Classes) else GameConfig.CLASSES.DEFAULT_CLASS_ID
+	)
+	if data == nil then
+		player:SetAttribute(GameConfig.CLASSES.ATTRIBUTES.MUTATION_PENDING, false)
+	end
+end
+
+local function nextRevision(player: Player): number
+	local revision = ((revisions[player] or 0) + 1) % 65536
+	revisions[player] = revision
+	return revision
+end
+
+function PlayerDataService.GetSnapshot(player: Player): ProfileSnapshot
+	local profile = profiles[player]
+	if profile == nil then
+		return {
+			revision = revisions[player] or 0,
+			ready = false,
+			starDust = 0,
+			runsPlayed = 0,
+			wins = 0,
+			bestDay = 0,
+			totalRescues = 0,
+			totalEnemyKills = 0,
+			reducedHudMotion = false,
+		}
+	end
+
+	local data = profile.Data :: PlayerProfileData
+	return {
+		revision = revisions[player] or 0,
+		ready = true,
+		starDust = data.Currencies.StarDust,
+		runsPlayed = data.Stats.RunsPlayed,
+		wins = data.Stats.Wins,
+		bestDay = data.Stats.BestDay,
+		totalRescues = data.Stats.TotalAstronautsReturned,
+		totalEnemyKills = data.Stats.TotalEnemyKills,
+		reducedHudMotion = data.Settings.ReducedHudMotion,
+	}
+end
+
+function PlayerDataService.PublishSnapshot(player: Player)
+	if player.Parent ~= Players then
+		return
+	end
+	local profile = profiles[player]
+	local data = if profile then profile.Data :: PlayerProfileData else nil
+	nextRevision(player)
+	setSafeAttributes(player, data)
+	local snapshot = PlayerDataService.GetSnapshot(player)
+	Packets.ProfileSnapshot.sendTo(snapshot, player)
+	snapshotChangedSignal:Fire(player, snapshot)
+end
+
+function PlayerDataService.OnSnapshotChanged(callback: (Player, ProfileSnapshot) -> ()): RBXScriptConnection
+	return snapshotChangedSignal.Event:Connect(callback)
+end
+
+function PlayerDataService.IsReady(player: Player): boolean
+	return profiles[player] ~= nil
+end
+
+function PlayerDataService.AwaitReady(player: Player, timeoutSeconds: number?): boolean
+	if profiles[player] ~= nil then
+		return true
+	end
+	local deadline = os.clock() + (timeoutSeconds or PROFILE.LOAD_TIMEOUT_SECONDS)
+	while player.Parent == Players and profiles[player] == nil and os.clock() < deadline do
+		task.wait(PROFILE.READY_POLL_SECONDS)
+	end
+	return profiles[player] ~= nil
+end
+
+function PlayerDataService.GetProfileData(player: Player): PlayerProfileData?
+	local profile = profiles[player]
+	return if profile then profile.Data :: PlayerProfileData else nil
+end
+
+function PlayerDataService.GetClassSnapshot(player: Player): ClassSnapshot
+	local data = PlayerDataService.GetProfileData(player)
+	return ClassRules.GetSnapshot(if data then data.Classes else nil)
+end
+
+function PlayerDataService.GetEquippedClassId(player: Player): string
+	local data = PlayerDataService.GetProfileData(player)
+	return ClassRules.GetEquippedClassId(if data then data.Classes else nil)
+end
+
+local function mutateClass(player: Player, classId: string, equip: boolean): (boolean, string, number, number?)
+	local profile = profiles[player]
+	local sessionId = profileSessionIds[player]
+	if player.Parent ~= Players or profile == nil or sessionId == nil or not profile:IsActive() then
+		return false, ClassRules.MutationResult.InvalidProfile, 0, nil
+	end
+	if player:GetAttribute(GameConfig.CLASSES.ATTRIBUTES.MUTATION_PENDING) == true then
+		return false, ClassRules.MutationResult.Busy, 0, sessionId
+	end
+	local data = profile.Data :: PlayerProfileData
+	local changed: boolean
+	local result: string
+	if equip then
+		changed, result = ClassRules.TryEquip(data, classId)
+	else
+		changed, result = ClassRules.TryPurchase(data, classId)
+	end
+	if changed then
+		player:SetAttribute(GameConfig.CLASSES.ATTRIBUTES.MUTATION_PENDING, true)
+		PlayerDataService.PublishSnapshot(player)
+	end
+	return changed, result, data.Classes.Revision, sessionId
+end
+
+function PlayerDataService.PurchaseClass(player: Player, classId: string): (boolean, string, number, number?)
+	return mutateClass(player, classId, false)
+end
+
+function PlayerDataService.EquipClass(player: Player, classId: string): (boolean, string, number, number?)
+	return mutateClass(player, classId, true)
+end
+
+function PlayerDataService.IsClassMutationCurrent(player: Player, sessionId: number, classRevision: number): boolean
+	local profile = profiles[player]
+	if
+		player.Parent ~= Players
+		or profile == nil
+		or not profile:IsActive()
+		or profileSessionIds[player] ~= sessionId
+	then
+		return false
+	end
+	return (profile.Data :: PlayerProfileData).Classes.Revision == classRevision
+end
+
+function PlayerDataService.GetPendingRunRecap(player: Player): PendingRunRecap?
+	local data = PlayerDataService.GetProfileData(player)
+	local recap = if data then data.PendingRunRecap else nil
+	return if recap then table.clone(recap) else nil
+end
+
+function PlayerDataService.AcknowledgePendingRunRecap(player: Player, runId: string): boolean
+	local data = PlayerDataService.GetProfileData(player)
+	return data ~= nil and ProfileMutationRules.AcknowledgePendingRunRecap(data, runId, PROFILE.SETTLEMENT_LEDGER_LIMIT)
+end
+
+function PlayerDataService.UpdateTutorial(player: Player, mutator: (any) -> boolean): boolean
+	local data = PlayerDataService.GetProfileData(player)
+	if data == nil then
+		return false
+	end
+	local changed = mutator(data.Tutorial)
+	if changed then
+		PlayerDataService.PublishSnapshot(player)
+	end
+	return changed
+end
+
+function PlayerDataService.SetReducedHudMotion(player: Player, enabled: boolean): boolean
+	local data = PlayerDataService.GetProfileData(player)
+	if data == nil or type(enabled) ~= "boolean" or data.Settings.ReducedHudMotion == enabled then
+		return false
+	end
+	data.Settings.ReducedHudMotion = enabled
+	PlayerDataService.PublishSnapshot(player)
+	return true
+end
+
+function PlayerDataService.GrantStarDustOnce(player: Player, grantId: string, amount: number): boolean
+	local data = PlayerDataService.GetProfileData(player)
+	if data == nil or #grantId < 1 or #grantId > 64 then
+		return false
+	end
+	local normalizedAmount = finiteInteger(amount, 0, 4_000_000_000)
+	if not ProfileMutationRules.GrantStarDustOnce(data, grantId, normalizedAmount) then
+		return false
+	end
+	PlayerDataService.PublishSnapshot(player)
+	return true
+end
+
+function PlayerDataService.CreateFirstContactCompletionReceipt(completionId: string): FirstContactCompletionReceipt?
+	local receipt = {
+		kind = TUTORIAL.FIRST_CONTACT_RECEIPT_KIND,
+		version = TUTORIAL.FIRST_CONTACT_RECEIPT_VERSION,
+		completionId = completionId,
+	}
+	return if validFirstContactReceipt(receipt) then receipt else nil
+end
+
+function PlayerDataService.ApplyFirstContactCompletion(player: Player): (boolean, boolean)
+	local data = PlayerDataService.GetProfileData(player)
+	if data == nil then
+		return false, false
+	end
+	local changed, rewardGranted = applyFirstContactToData(data)
+	if changed then
+		PlayerDataService.PublishSnapshot(player)
+	end
+	return changed, rewardGranted
+end
+
+function PlayerDataService.ApplySettlementReceipt(player: Player, receipt: SettlementReceipt): boolean
+	if not validReceipt(receipt) then
+		return false
+	end
+	local data = PlayerDataService.GetProfileData(player)
+	if data == nil or not applyReceiptToData(data, receipt) then
+		return false
+	end
+	PlayerDataService.PublishSnapshot(player)
+	return true
+end
+
+local function savedDataHasMarker(lastSavedData: any, marker: string?): boolean
+	if marker == nil then
+		return type(lastSavedData) == "table"
+	end
+	if type(lastSavedData) ~= "table" then
+		return false
+	end
+	if string.sub(marker, 1, 6) == "Grant:" then
+		return type(lastSavedData.Unlocks) == "table" and lastSavedData.Unlocks[marker] == true
+	end
+	if string.sub(marker, 1, 13) == "TutorialMask:" then
+		local expectedMask = tonumber(string.sub(marker, 14))
+		return expectedMask ~= nil
+			and type(lastSavedData.Tutorial) == "table"
+			and bit32.band(lastSavedData.Tutorial.CompletedMask or 0, expectedMask) == expectedMask
+	end
+	if string.sub(marker, 1, #TUTORIAL_OBSERVED_SAVE_MARKER_PREFIX) == TUTORIAL_OBSERVED_SAVE_MARKER_PREFIX then
+		local expectedMask = tonumber(string.sub(marker, #TUTORIAL_OBSERVED_SAVE_MARKER_PREFIX + 1))
+		return expectedMask ~= nil
+			and type(lastSavedData.Tutorial) == "table"
+			and bit32.band(lastSavedData.Tutorial.ObservedMask or 0, expectedMask) == expectedMask
+	end
+	if marker == "TutorialSkipped" then
+		return type(lastSavedData.Tutorial) == "table"
+			and lastSavedData.Tutorial.Status == "Skipped"
+			and TutorialRules.IsTerminalRewardState(lastSavedData.Tutorial.RewardState)
+	end
+	if marker == "TutorialCompleted" then
+		return type(lastSavedData.Tutorial) == "table"
+			and lastSavedData.Tutorial.Status == "Completed"
+			and lastSavedData.Tutorial.FirstContactComplete == true
+			and TutorialRules.IsTerminalRewardState(lastSavedData.Tutorial.RewardState)
+	end
+	if string.sub(marker, 1, #REDUCED_MOTION_SAVE_MARKER_PREFIX) == REDUCED_MOTION_SAVE_MARKER_PREFIX then
+		local expectedText = string.sub(marker, #REDUCED_MOTION_SAVE_MARKER_PREFIX + 1)
+		if expectedText ~= "true" and expectedText ~= "false" then
+			return false
+		end
+		return type(lastSavedData.Settings) == "table"
+			and lastSavedData.Settings.ReducedHudMotion == (expectedText == "true")
+	end
+	if string.sub(marker, 1, #PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX) == PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX then
+		local runId = string.sub(marker, #PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX + 1)
+		local pendingRecap = lastSavedData.PendingRunRecap
+		return runId ~= ""
+			and type(lastSavedData.RecentAcknowledgedRunRecapIds) == "table"
+			and table.find(lastSavedData.RecentAcknowledgedRunRecapIds, runId) ~= nil
+			and (type(pendingRecap) ~= "table" or pendingRecap.runId ~= runId)
+	end
+	if string.sub(marker, 1, #PENDING_RECAP_SAVE_MARKER_PREFIX) == PENDING_RECAP_SAVE_MARKER_PREFIX then
+		local runId = string.sub(marker, #PENDING_RECAP_SAVE_MARKER_PREFIX + 1)
+		local pendingRecap = lastSavedData.PendingRunRecap
+		return runId ~= ""
+			and (
+				(type(pendingRecap) == "table" and pendingRecap.runId == runId)
+				or (
+					type(lastSavedData.RecentAcknowledgedRunRecapIds) == "table"
+					and table.find(lastSavedData.RecentAcknowledgedRunRecapIds, runId) ~= nil
+				)
+			)
+	end
+	if string.sub(marker, 1, #CLASS_REVISION_SAVE_MARKER_PREFIX) == CLASS_REVISION_SAVE_MARKER_PREFIX then
+		local expectedRevision = tonumber(string.sub(marker, #CLASS_REVISION_SAVE_MARKER_PREFIX + 1))
+		return expectedRevision ~= nil
+			and type(lastSavedData.Classes) == "table"
+			and lastSavedData.Classes.Revision == expectedRevision
+	end
+	return type(lastSavedData.RecentSettledRunIds) == "table"
+		and table.find(lastSavedData.RecentSettledRunIds, marker) ~= nil
+end
+
+function PlayerDataService.ConfirmClassRevision(player: Player, sessionId: number, classRevision: number): boolean
+	if not PlayerDataService.IsClassMutationCurrent(player, sessionId, classRevision) then
+		return false
+	end
+	local confirmed = PlayerDataService.SaveAndConfirm(player, `{CLASS_REVISION_SAVE_MARKER_PREFIX}{classRevision}`)
+	if not confirmed or not PlayerDataService.IsClassMutationCurrent(player, sessionId, classRevision) then
+		return false
+	end
+	player:SetAttribute(GameConfig.CLASSES.ATTRIBUTES.MUTATION_PENDING, false)
+	return true
+end
+
+function PlayerDataService.SaveAndConfirm(player: Player, marker: string?, timeoutSeconds: number?): boolean
+	local profile = profiles[player]
+	if profile == nil or not profile:IsActive() then
+		return false
+	end
+
+	local saved = false
+	local connection = profile.OnAfterSave:Connect(function(lastSavedData: any)
+		if savedDataHasMarker(lastSavedData, marker) then
+			saved = true
+		end
+	end)
+	profile:Save()
+	local deadline = os.clock() + (timeoutSeconds or PROFILE.SAVE_CONFIRM_TIMEOUT_SECONDS)
+	while not saved and profile:IsActive() and os.clock() < deadline do
+		task.wait(PROFILE.SAVE_CONFIRM_POLL_SECONDS)
+	end
+	connection:Disconnect()
+	return saved and savedDataHasMarker(profile.LastSavedData, marker)
+end
+
+function PlayerDataService.MessageSettlementAsync(userId: number, receipt: SettlementReceipt): boolean
+	if userId <= 0 or not validReceipt(receipt) then
+		return false
+	end
+	local ok, result = pcall(function()
+		return profileStore:MessageAsync(`{PROFILE.KEY_PREFIX}{userId}`, receipt)
+	end)
+	return ok and result == true
+end
+
+function PlayerDataService.MessageFirstContactCompletionAsync(
+	userId: number,
+	receipt: FirstContactCompletionReceipt
+): boolean
+	if userId <= 0 or not validFirstContactReceipt(receipt) then
+		return false
+	end
+	local ok, result = pcall(function()
+		return profileStore:MessageAsync(`{PROFILE.KEY_PREFIX}{userId}`, receipt)
+	end)
+	return ok and result == true
+end
+
+local function logConfirmedMessageSettlement(player: Player, receipt: SettlementReceipt)
+	if RunService:IsStudio() or player.Parent ~= Players then
+		return
+	end
+	local snapshot = PlayerDataService.GetSnapshot(player)
+	pcall(function()
+		if receipt.version == 1 and receipt.starDust > 0 then
+			AnalyticsService:LogEconomyEvent(
+				player,
+				Enum.AnalyticsEconomyFlowType.Source,
+				"StarDust",
+				receipt.starDust,
+				snapshot.starDust,
+				"RunSettlement",
+				receipt.runId,
+				{}
+			)
+		end
+		AnalyticsService:LogCustomEvent(player, "RunMessageSaveConfirmed", 1, {
+			result = receipt.result,
+		})
+		AnalyticsService:LogFunnelStepEvent(player, "MoonRun", receipt.runId, 2, "RunDataSealed", {})
+	end)
+end
+
+local function confirmSettlementMessage(player: Player, profile: any, receipt: SettlementReceipt)
+	local pending = confirmingSettlementMessageRunIds[player]
+	if pending == nil then
+		pending = {}
+		confirmingSettlementMessageRunIds[player] = pending
+	end
+	local confirmationKey = `{receipt.runId}:{receipt.version}`
+	if pending[confirmationKey] then
+		return
+	end
+	pending[confirmationKey] = true
+
+	task.spawn(function()
+		local failureLogged = false
+		while player.Parent == Players and profiles[player] == profile and profile:IsActive() do
+			local marker = if receipt.pendingRunRecap ~= nil
+				then `{PENDING_RECAP_SAVE_MARKER_PREFIX}{receipt.runId}`
+				else receipt.runId
+			if PlayerDataService.SaveAndConfirm(player, marker) then
+				logConfirmedMessageSettlement(player, receipt)
+				break
+			end
+			if not failureLogged then
+				failureLogged = true
+				logSaveHealth(player, "RunMessageSaveRetry", { result = receipt.result })
+			end
+			task.wait(PROFILE.SAVE_RETRY_SECONDS)
+		end
+		local activePending = confirmingSettlementMessageRunIds[player]
+		if activePending == pending then
+			activePending[confirmationKey] = nil
+			if next(activePending) == nil then
+				confirmingSettlementMessageRunIds[player] = nil
+			end
+		end
+	end)
+end
+
+local function confirmFirstContactMessage(player: Player, profile: any)
+	if confirmingFirstContactMessage[player] then
+		return
+	end
+	confirmingFirstContactMessage[player] = true
+	task.spawn(function()
+		while player.Parent == Players and profiles[player] == profile and profile:IsActive() do
+			local data = profile.Data :: PlayerProfileData
+			local marker = if data.Tutorial.Status == "Skipped" then "TutorialSkipped" else "TutorialCompleted"
+			if PlayerDataService.SaveAndConfirm(player, marker) then
+				break
+			end
+			logSaveHealth(player, "TutorialMessageSaveRetry", { marker = marker })
+			task.wait(PROFILE.SAVE_RETRY_SECONDS)
+		end
+		confirmingFirstContactMessage[player] = nil
+	end)
+end
+
+local function loadPlayer(player: Player)
+	if profiles[player] ~= nil or loadStartedAt[player] ~= nil then
+		return
+	end
+	loadStartedAt[player] = os.clock()
+	setSafeAttributes(player, nil)
+
+	local profileKey = `{PROFILE.KEY_PREFIX}{player.UserId}`
+	local loadDeadline = os.clock() + PROFILE.LOAD_TIMEOUT_SECONDS
+	local profile = profileStore:StartSessionAsync(profileKey, {
+		Cancel = function()
+			return player.Parent ~= Players or os.clock() >= loadDeadline
+		end,
+	})
+	local loadMilliseconds = (os.clock() - (loadStartedAt[player] or os.clock())) * 1000
+	loadStartedAt[player] = nil
+	if profile == nil then
+		if not RunService:IsStudio() then
+			pcall(function()
+				AnalyticsService:LogCustomEvent(player, "ProfileLoadMilliseconds", loadMilliseconds, {
+					outcome = "Failed",
+				})
+			end)
+		end
+		if player.Parent == Players then
+			player:Kick("Your mission profile could not be loaded. Please reconnect.")
+		end
+		readySignal:Fire(player, false)
+		return
+	end
+	if player.Parent ~= Players then
+		profile:EndSession()
+		return
+	end
+
+	if hasNewerSchema(profile.Data) then
+		profile:EndSession()
+		if player.Parent == Players then
+			player:Kick("Your mission profile was created by a newer game version. Please reconnect after updating.")
+		end
+		readySignal:Fire(player, false)
+		return
+	end
+
+	profile:AddUserId(player.UserId)
+	profile:Reconcile()
+	local normalizedData = normalizeData(profile.Data)
+	if normalizedData == nil then
+		profile:EndSession()
+		if player.Parent == Players then
+			player:Kick("Your mission profile was created by a newer game version. Please reconnect after updating.")
+		end
+		readySignal:Fire(player, false)
+		return
+	end
+	profile.Data = normalizedData
+	profile.OnSessionEnd:Connect(function()
+		if profiles[player] == profile then
+			profiles[player] = nil
+			profileSessionIds[player] = nil
+			PlayerDataService.PublishSnapshot(player)
+			readySignal:Fire(player, false)
+			if player.Parent == Players then
+				player:Kick("Your mission profile opened elsewhere. Please reconnect.")
+			end
+		end
+	end)
+
+	profiles[player] = profile
+	nextProfileSessionId += 1
+	profileSessionIds[player] = nextProfileSessionId
+	profile:MessageHandler(function(message: any, processed: () -> ())
+		if validReceipt(message) then
+			local receipt = message :: SettlementReceipt
+			local applied = applyReceiptToData(profile.Data :: PlayerProfileData, receipt)
+			if
+				not applied and not ProfileMutationRules.HasSettlement(profile.Data :: PlayerProfileData, receipt.runId)
+			then
+				return
+			end
+			-- Lock the durable message before starting any yielding confirmation work.
+			-- Its removal and the profile mutation are committed by the same save.
+			processed()
+			if applied and player.Parent == Players then
+				PlayerDataService.PublishSnapshot(player)
+			end
+			confirmSettlementMessage(player, profile, receipt)
+			return
+		end
+		if validFirstContactReceipt(message) then
+			local applied = applyFirstContactToData(profile.Data :: PlayerProfileData)
+			local tutorial = (profile.Data :: PlayerProfileData).Tutorial
+			if not applied and tutorial.FirstContactComplete ~= true then
+				return
+			end
+			processed()
+			if applied and player.Parent == Players then
+				PlayerDataService.PublishSnapshot(player)
+			end
+			confirmFirstContactMessage(player, profile)
+		end
+	end)
+	if not RunService:IsStudio() then
+		pcall(function()
+			AnalyticsService:LogCustomEvent(player, "ProfileLoadMilliseconds", loadMilliseconds, {
+				outcome = "Ready",
+			})
+		end)
+	end
+	PlayerDataService.PublishSnapshot(player)
+	readySignal:Fire(player, true)
+end
+
+local function releasePlayer(player: Player)
+	local profile = profiles[player]
+	profiles[player] = nil
+	profileSessionIds[player] = nil
+	revisions[player] = nil
+	loadStartedAt[player] = nil
+	lastSettingsRequestAt[player] = nil
+	settingsSaveTokens[player] = nil
+	confirmingSettlementMessageRunIds[player] = nil
+	confirmingFirstContactMessage[player] = nil
+	if profile ~= nil and profile:IsActive() then
+		profile:EndSession()
+	end
+end
+
+function PlayerDataService.Init()
+	if initialized then
+		return
+	end
+	if
+		PROFILE.READY_POLL_SECONDS <= 0
+		or PROFILE.SAVE_CONFIRM_POLL_SECONDS <= 0
+		or PROFILE.SAVE_CONFIRM_TIMEOUT_SECONDS <= 0
+		or PROFILE.SETTINGS_REQUEST_COOLDOWN_SECONDS < 0
+		or PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS <= 0
+		or PROFILE.SAVE_RETRY_SECONDS <= 0
+	then
+		error("Foundation profile timing values are invalid")
+	end
+	initialized = true
+
+	ProfileStore.OnError:Connect(function(_message: string, storeName: string, profileKey: string)
+		local userId = tonumber(string.sub(profileKey, #PROFILE.KEY_PREFIX + 1))
+		local player = if userId then Players:GetPlayerByUserId(userId) else nil
+		if player ~= nil then
+			logSaveHealth(player, "ProfileStoreError", { store = storeName })
+		end
+	end)
+	ProfileStore.OnCriticalToggle:Connect(function(isCritical: boolean)
+		for _, player in Players:GetPlayers() do
+			logSaveHealth(player, "ProfileStoreCriticalState", {
+				status = if isCritical then "Entered" else "Recovered",
+			})
+		end
+	end)
+
+	Packets.SettingsRequest.listen(function(request: any, player: Player?)
+		if player == nil or player.Parent ~= Players or type(request) ~= "table" then
+			return
+		end
+		local now = os.clock()
+		if now - (lastSettingsRequestAt[player] or -math.huge) < PROFILE.SETTINGS_REQUEST_COOLDOWN_SECONDS then
+			return
+		end
+		lastSettingsRequestAt[player] = now
+		if request.action == FoundationNetwork.SettingsAction.Sync then
+			PlayerDataService.PublishSnapshot(player)
+		elseif
+			request.action == FoundationNetwork.SettingsAction.SetReducedHudMotion
+			and type(request.enabled) == "boolean"
+		then
+			if PlayerDataService.SetReducedHudMotion(player, request.enabled) then
+				local expectedEnabled = request.enabled :: boolean
+				local saveToken = (settingsSaveTokens[player] or 0) + 1
+				settingsSaveTokens[player] = saveToken
+				task.delay(PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS, function()
+					if
+						player.Parent == Players
+						and settingsSaveTokens[player] == saveToken
+						and PlayerDataService.IsReady(player)
+					then
+						local failureLogged = false
+						while
+							player.Parent == Players
+							and settingsSaveTokens[player] == saveToken
+							and PlayerDataService.IsReady(player)
+						do
+							if
+								PlayerDataService.SaveAndConfirm(
+									player,
+									`{REDUCED_MOTION_SAVE_MARKER_PREFIX}{if expectedEnabled then "true" else "false"}`
+								)
+							then
+								return
+							end
+							if not failureLogged then
+								failureLogged = true
+								logSaveHealth(player, "ProfileSettingsSaveRetry", { setting = "ReducedHudMotion" })
+							end
+							task.wait(PROFILE.SAVE_RETRY_SECONDS)
+						end
+					end
+				end)
+			end
+		end
+	end)
+
+	Players.PlayerAdded:Connect(function(player)
+		task.spawn(loadPlayer, player)
+	end)
+	Players.PlayerRemoving:Connect(releasePlayer)
+	for _, player in Players:GetPlayers() do
+		task.spawn(loadPlayer, player)
+	end
+end
+
+return PlayerDataService

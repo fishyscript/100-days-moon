@@ -1,0 +1,318 @@
+{
+  "asset": "Crimson Containment Site",
+  "authoringUnits": "1 Blender unit = 1 intended Roblox stud",
+  "lods": {
+    "0": {
+      "file": "Crimson_Containment_Site_LOD0.glb",
+      "modules": {
+        "LOD0_Access": {
+          "triangles": 9048,
+          "uvLayers": 1
+        },
+        "LOD0_Containment_Frames": {
+          "triangles": 11772,
+          "uvLayers": 1
+        },
+        "LOD0_Crimson_Exposure": {
+          "triangles": 400,
+          "uvLayers": 1
+        },
+        "LOD0_Fallen_Sampler": {
+          "triangles": 2704,
+          "uvLayers": 1
+        },
+        "LOD0_Local_Ground_Dressing": {
+          "triangles": 380,
+          "uvLayers": 1
+        },
+        "LOD0_Observation_Northwest_Interior": {
+          "triangles": 1492,
+          "uvLayers": 1
+        },
+        "LOD0_Observation_Northwest_Roof": {
+          "triangles": 572,
+          "uvLayers": 1
+        },
+        "LOD0_Observation_Northwest_Structure": {
+          "triangles": 1540,
+          "uvLayers": 1
+        },
+        "LOD0_Ring_Deck": {
+          "triangles": 7232,
+          "uvLayers": 1
+        },
+        "LOD0_Sampling_Southeast_Interior": {
+          "triangles": 1492,
+          "uvLayers": 1
+        },
+        "LOD0_Sampling_Southeast_Roof": {
+          "triangles": 572,
+          "uvLayers": 1
+        },
+        "LOD0_Sampling_Southeast_Structure": {
+          "triangles": 1540,
+          "uvLayers": 1
+        },
+        "LOD0_Service_Equipment": {
+          "triangles": 1912,
+          "uvLayers": 1
+        }
+      },
+      "triangles": 40656,
+      "bounds": [
+        [
+          -41.54999923706055,
+          -39.30000305175781,
+          -1.9842627048492432
+        ],
+        [
+          43.54999923706055,
+          35.20000076293945,
+          24.380001068115234
+        ]
+      ]
+    },
+    "1": {
+      "file": "Crimson_Containment_Site_LOD1.glb",
+      "modules": {
+        "LOD1_Access": {
+          "triangles": 3052,
+          "uvLayers": 1
+        },
+        "LOD1_Containment_Frames": {
+          "triangles": 4704,
+          "uvLayers": 1
+        },
+        "LOD1_Crimson_Exposure": {
+          "triangles": 240,
+          "uvLayers": 1
+        },
+        "LOD1_Fallen_Sampler": {
+          "triangles": 1172,
+          "uvLayers": 1
+        },
+        "LOD1_Local_Ground_Dressing": {
+          "triangles": 228,
+          "uvLayers": 1
+        },
+        "LOD1_Observation_Northwest_Interior": {
+          "triangles": 264,
+          "uvLayers": 1
+        },
+        "LOD1_Observation_Northwest_Roof": {
+          "triangles": 104,
+          "uvLayers": 1
+        },
+        "LOD1_Observation_Northwest_Structure": {
+          "triangles": 682,
+          "uvLayers": 1
+        },
+        "LOD1_Ring_Deck": {
+          "triangles": 4022,
+          "uvLayers": 1
+        },
+        "LOD1_Sampling_Southeast_Interior": {
+          "triangles": 264,
+          "uvLayers": 1
+        },
+        "LOD1_Sampling_Southeast_Roof": {
+          "triangles": 104,
+          "uvLayers": 1
+        },
+        "LOD1_Sampling_Southeast_Structure": {
+          "triangles": 682,
+          "uvLayers": 1
+        },
+        "LOD1_Service_Equipment": {
+          "triangles": 282,
+          "uvLayers": 1
+        }
+      },
+      "triangles": 15800,
+      "bounds": [
+        [
+          -41.54999923706055,
+          -39.30000305175781,
+          -1.9842627048492432
+        ],
+        [
+          43.54999923706055,
+          35.1833381652832,
+          24.380001068115234
+        ]
+      ]
+    },
+    "2": {
+      "file": "Crimson_Containment_Site_LOD2.glb",
+      "modules": {
+        "LOD2_Access": {
+          "triangles": 144,
+          "uvLayers": 1
+        },
+        "LOD2_Containment_Frames": {
+          "triangles": 296,
+          "uvLayers": 1
+        },
+        "LOD2_Crimson_Exposure": {
+          "triangles": 180,
+          "uvLayers": 1
+        },
+        "LOD2_Fallen_Sampler": {
+          "triangles": 212,
+          "uvLayers": 1
+        },
+        "LOD2_Observation_Northwest_Interior": {
+          "triangles": 12,
+          "uvLayers": 1
+        },
+        "LOD2_Observation_Northwest_Roof": {
+          "triangles": 12,
+          "uvLayers": 1
+        },
+        "LOD2_Observation_Northwest_Structure": {
+          "triangles": 96,
+          "uvLayers": 1
+        },
+        "LOD2_Ring_Deck": {
+          "triangles": 192,
+          "uvLayers": 1
+        },
+        "LOD2_Sampling_Southeast_Interior": {
+          "triangles": 12,
+          "uvLayers": 1
+        },
+        "LOD2_Sampling_Southeast_Roof": {
+          "triangles": 12,
+          "uvLayers": 1
+        },
+        "LOD2_Sampling_Southeast_Structure": {
+          "triangles": 96,
+          "uvLayers": 1
+        },
+        "LOD2_Service_Equipment": {
+          "triangles": 24,
+          "uvLayers": 1
+        }
+      },
+      "triangles": 1288,
+      "bounds": [
+        [
+          -41.54999923706055,
+          -39.01922607421875,
+          -1.9842627048492432
+        ],
+        [
+          43.54999923706055,
+          35.099998474121094,
+          24.380001068115234
+        ]
+      ]
+    }
+  },
+  "runtimeIntegration": "Not imported or registered",
+  "groundMaps": "Existing lunar terrain rough-pass at 12 studs per UV tile",
+  "sourceGeometry": {
+    "meshObjects": 952,
+    "issues": []
+  },
+  "routeAudit": [
+    {
+      "route": "South central approach",
+      "clear": true,
+      "obstacles": []
+    },
+    {
+      "route": "West central approach",
+      "clear": true,
+      "obstacles": []
+    },
+    {
+      "route": "Observation_Northwest_door",
+      "clear": true,
+      "obstacles": []
+    },
+    {
+      "route": "Sampling_Southeast_door",
+      "clear": true,
+      "obstacles": []
+    }
+  ],
+  "markers": [
+    {
+      "name": "Entrance_Observation_Northwest",
+      "position": [
+        -32.0,
+        21.299999237060547,
+        1.7999999523162842
+      ]
+    },
+    {
+      "name": "Loot_Observation_Northwest",
+      "position": [
+        -26.399999618530273,
+        25.200000762939453,
+        3.799999952316284
+      ]
+    },
+    {
+      "name": "Entrance_Sampling_Southeast",
+      "position": [
+        34.0,
+        -25.700000762939453,
+        1.7999999523162842
+      ]
+    },
+    {
+      "name": "Loot_Sampling_Southeast",
+      "position": [
+        39.599998474121094,
+        -21.799999237060547,
+        3.799999952316284
+      ]
+    },
+    {
+      "name": "PlacementRoot",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Loot_Central",
+      "position": [
+        2,
+        -5,
+        0.4
+      ]
+    },
+    {
+      "name": "Enemy_01",
+      "position": [
+        -20,
+        -7,
+        1.8
+      ]
+    },
+    {
+      "name": "Enemy_02",
+      "position": [
+        21.0,
+        10.0,
+        1.7999999523162842
+      ]
+    },
+    {
+      "name": "Enemy_03",
+      "position": [
+        -30.0,
+        26.0,
+        1.899999976158142
+      ]
+    }
+  ],
+  "footprintStuds": [
+    108,
+    100
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "maxDensityErrorStuds": 0.000014424324035644531,
+  "meshes": [
+    {
+      "maxDensityErrorStuds": 0.0000010728836059570312,
+      "name": "fractured_slab__VISUAL_02__FracturedSlab",
+      "meshId": "rbxassetid://84612846272291",
+      "uvMismatchTriangles": 0,
+      "triangles": 244
+    },
+    {
+      "maxDensityErrorStuds": 0.0000022649765014648438,
+      "name": "broad_boulder__VISUAL_01__BroadBoulder",
+      "meshId": "rbxassetid://139206632088051",
+      "uvMismatchTriangles": 0,
+      "triangles": 332
+    },
+    {
+      "maxDensityErrorStuds": 0.000003602355718612671,
+      "name": "low_rim_shelf__VISUAL_02__LowRimShelf",
+      "meshId": "rbxassetid://123571563467970",
+      "uvMismatchTriangles": 0,
+      "triangles": 332
+    },
+    {
+      "maxDensityErrorStuds": 0.000007450580596923828,
+      "name": "rubble_cluster__VISUAL_01__RubbleCluster",
+      "meshId": "rbxassetid://104504366642423",
+      "uvMismatchTriangles": 0,
+      "triangles": 312
+    },
+    {
+      "maxDensityErrorStuds": 0.00000762939453125,
+      "name": "Coal__VISUAL_01__HOST_BoldAngularBedrock",
+      "meshId": "rbxassetid://94556730989520",
+      "uvMismatchTriangles": 0,
+      "triangles": 1070
+    },
+    {
+      "maxDensityErrorStuds": 0.000007271766662597656,
+      "name": "Coal__VISUAL_02__MINERAL_Coal_ExposedFace",
+      "meshId": "rbxassetid://81773238552625",
+      "uvMismatchTriangles": 0,
+      "triangles": 340
+    },
+    {
+      "maxDensityErrorStuds": 0.000007510185241699219,
+      "name": "Iron__VISUAL_01__HOST_BoldAngularBedrock",
+      "meshId": "rbxassetid://125001483040994",
+      "uvMismatchTriangles": 0,
+      "triangles": 1060
+    },
+    {
+      "maxDensityErrorStuds": 0.0000073909759521484375,
+      "name": "Iron__VISUAL_02__MINERAL_Iron_ExposedFace",
+      "meshId": "rbxassetid://80017456935452",
+      "uvMismatchTriangles": 0,
+      "triangles": 340
+    },
+    {
+      "maxDensityErrorStuds": 0.000014424324035644531,
+      "name": "Lunacite__VISUAL_01__HOST_BoldAngularBedrock",
+      "meshId": "rbxassetid://87786869307345",
+      "uvMismatchTriangles": 0,
+      "triangles": 1020
+    },
+    {
+      "maxDensityErrorStuds": 0.00001430511474609375,
+      "name": "Lunacite__VISUAL_02__MINERAL_Lunacite_ExposedFace",
+      "meshId": "rbxassetid://125646954326976",
+      "uvMismatchTriangles": 0,
+      "triangles": 330
+    }
+  ],
+  "totalTriangles": 5380,
+  "status": "passed",
+  "tileStuds": 12
+}

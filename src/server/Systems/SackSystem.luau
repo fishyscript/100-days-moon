@@ -4,8 +4,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local GameTypes = require(ReplicatedStorage.Shared.Modules.GameTypes)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local RunState = require(script.Parent.RunState)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
@@ -13,6 +16,10 @@ local WorldItemSystem = require(script.Parent.WorldItemSystem)
 type StoredItem = GameTypes.StoredItem
 export type RestoreContext = "Drop" | "Spill"
 export type StoredItemRestorer = (StoredItem, Vector3, RestoreContext, Player?) -> boolean
+export type RejoinSnapshot = {
+	items: { StoredItem },
+	capacity: number,
+}
 
 type PlayerSack = {
 	items: { StoredItem },
@@ -20,6 +27,7 @@ type PlayerSack = {
 	lastStoreAt: number,
 	lastDropAt: number,
 	lastKnownPosition: Vector3,
+	storageChangedConnection: RBXScriptConnection?,
 }
 
 type SackRequestData = {
@@ -42,6 +50,8 @@ local SACK_COUNT_ATTRIBUTE = "SackCount"
 local SACK_TOP_ITEM_TYPE_ATTRIBUTE = GameConfig.SACK.TOP_ITEM_TYPE_ATTRIBUTE_NAME
 local SACK_TOP_IS_FUEL_ATTRIBUTE = GameConfig.SACK.TOP_IS_FUEL_ATTRIBUTE_NAME
 local SACK_TOP_FUEL_VALUE_ATTRIBUTE = GameConfig.SACK.TOP_FUEL_VALUE_ATTRIBUTE_NAME
+local SACK_RAW_IRON_UNITS_ATTRIBUTE = GameConfig.SACK.RAW_IRON_UNITS_ATTRIBUTE_NAME
+local STORAGE_ITEM_ATTRIBUTE = `HotbarSlot{GameConfig.LOADOUT.STORAGE_SLOT}ItemType`
 local FULL_CIRCLE_RADIANS = math.pi * 2
 local RESOURCE_DEFINITIONS: { [string]: any } = GameConfig.MINING.RESOURCES :: any
 local RESOURCE_ORDER: { string } = GameConfig.MINING.RESOURCE_ORDER :: any
@@ -86,6 +96,24 @@ local function getStoredFuelValue(item: StoredItem?): number
 	return fuelValue
 end
 
+local function cloneStoredItems(items: { StoredItem }): { StoredItem }
+	local result: { StoredItem } = {}
+	for _, item in items do
+		table.insert(result, table.clone(item) :: any)
+	end
+	return result
+end
+
+local function getStoredRawIronUnits(items: { StoredItem }): number
+	local total = 0
+	for _, item in items do
+		if item.kind == "WorldItem" then
+			total += TutorialRules.GetRawMaterialYield(item.itemType, "Iron")
+		end
+	end
+	return total
+end
+
 local function syncAttributes(player: Player, sack: PlayerSack)
 	player:SetAttribute(SACK_CAPACITY_ATTRIBUTE, sack.capacity)
 	player:SetAttribute(SACK_COUNT_ATTRIBUTE, #sack.items)
@@ -95,24 +123,56 @@ local function syncAttributes(player: Player, sack: PlayerSack)
 	player:SetAttribute(SACK_TOP_ITEM_TYPE_ATTRIBUTE, topItemType)
 	player:SetAttribute(SACK_TOP_IS_FUEL_ATTRIBUTE, topFuelValue > 0)
 	player:SetAttribute(SACK_TOP_FUEL_VALUE_ATTRIBUTE, topFuelValue)
+	player:SetAttribute(SACK_RAW_IRON_UNITS_ATTRIBUTE, getStoredRawIronUnits(sack.items))
+end
+
+local function getLoadoutStorageCapacity(player: Player): number?
+	local itemType = player:GetAttribute(STORAGE_ITEM_ATTRIBUTE)
+	if type(itemType) ~= "string" or not UpgradeCatalog.IsStorageItem(itemType) then
+		return nil
+	end
+	return UpgradeCatalog.GetStorageCapacity(itemType)
+end
+
+local function syncCapacityFromLoadout(player: Player, sack: PlayerSack): boolean
+	local capacity = getLoadoutStorageCapacity(player)
+	if capacity == nil or capacity < #sack.items then
+		return false
+	end
+	sack.capacity = capacity
+	syncAttributes(player, sack)
+	return true
 end
 
 local function setupPlayer(player: Player)
 	local existingSack = playerSacks[player]
 	if existingSack ~= nil then
-		syncAttributes(player, existingSack)
+		if not syncCapacityFromLoadout(player, existingSack) then
+			syncAttributes(player, existingSack)
+		end
 		return
 	end
 
+	local capacity = getLoadoutStorageCapacity(player)
+		or UpgradeCatalog.GetStorageCapacity(UpgradeCatalog.GetStartingStorageItemType())
+	if capacity == nil then
+		error("[SackSystem] Starting storage item must define a capacity", 2)
+	end
 	local sack: PlayerSack = {
 		items = {},
-		capacity = GameConfig.SACK.STARTING_CAPACITY,
+		capacity = capacity,
 		lastStoreAt = -math.huge,
 		lastDropAt = -math.huge,
 		lastKnownPosition = Vector3.zero,
+		storageChangedConnection = nil,
 	}
 	playerSacks[player] = sack
 	syncAttributes(player, sack)
+	sack.storageChangedConnection = player:GetAttributeChangedSignal(STORAGE_ITEM_ATTRIBUTE):Connect(function()
+		if playerSacks[player] == sack then
+			syncCapacityFromLoadout(player, sack)
+		end
+	end)
 end
 
 local function cleanupPlayer(player: Player)
@@ -121,6 +181,9 @@ local function cleanupPlayer(player: Player)
 		return
 	end
 
+	if sack.storageChangedConnection ~= nil then
+		sack.storageChangedConnection:Disconnect()
+	end
 	table.clear(sack.items)
 	playerSacks[player] = nil
 end
@@ -165,7 +228,8 @@ local function getSpillPosition(player: Player): Vector3
 end
 
 local function hasSackEquipped(player: Player): boolean
-	return LoadoutSystem.GetEquippedItemType(player) == "Sack"
+	local itemType = LoadoutSystem.GetEquippedItemType(player)
+	return itemType ~= nil and UpgradeCatalog.IsStorageItem(itemType)
 end
 
 local function sendResult(player: Player, action: number, reason: number)
@@ -321,6 +385,28 @@ function SackSystem.DropLast(player: Player): (boolean, number)
 	return true, SackReason.None
 end
 
+-- Server-only, non-yielding delivery. The run/user receipt is advanced by ClassState.
+function SackSystem.TryGrantStartingItem(player: Player, itemType: string): boolean
+	local sack = playerSacks[player]
+	local consumable = GameConfig.CONSUMABLES[itemType]
+	if
+		sack == nil
+		or player.Parent ~= Players
+		or player:GetAttribute("RunSessionAuthorized") ~= true
+		or not ClassState.IsReady(player)
+		or not RunState.IsPlayerAliveInRun(player)
+		or GameConfig.CLASSES.STARTING_ITEM_TYPES[itemType] ~= true
+		or consumable == nil
+		or consumable.storable ~= true
+		or #sack.items >= sack.capacity
+	then
+		return false
+	end
+	table.insert(sack.items, { kind = "WorldItem", itemType = itemType :: GameTypes.StorableItemType })
+	syncAttributes(player, sack)
+	return true
+end
+
 function SackSystem.SetCapacity(player: Player, capacity: number): boolean
 	local sack = playerSacks[player]
 	if
@@ -371,6 +457,64 @@ function SackSystem.SpillContents(player: Player, position: Vector3)
 				position = spillPosition,
 			})
 			warn(`[SackSystem] Queued failed {item.kind} spill for retry after {player.Name}`)
+		end
+	end
+end
+
+function SackSystem.TakeRejoinSnapshot(player: Player): RejoinSnapshot?
+	local sack = playerSacks[player]
+	if sack == nil then
+		return nil
+	end
+
+	local snapshot: RejoinSnapshot = {
+		items = cloneStoredItems(sack.items),
+		capacity = sack.capacity,
+	}
+	sack.items = {}
+	syncAttributes(player, sack)
+	return snapshot
+end
+
+function SackSystem.RestoreRejoinSnapshot(player: Player, snapshot: RejoinSnapshot): boolean
+	local sack = playerSacks[player]
+	local capacity = getLoadoutStorageCapacity(player)
+	if
+		sack == nil
+		or capacity == nil
+		or type(snapshot) ~= "table"
+		or type(snapshot.items) ~= "table"
+		or type(snapshot.capacity) ~= "number"
+		or snapshot.capacity ~= snapshot.capacity
+		or snapshot.capacity == math.huge
+		or snapshot.capacity % 1 ~= 0
+		or snapshot.capacity ~= capacity
+		or capacity < #snapshot.items
+	then
+		return false
+	end
+
+	sack.items = cloneStoredItems(snapshot.items)
+	sack.capacity = capacity
+	sack.lastStoreAt = -math.huge
+	sack.lastDropAt = -math.huge
+	refreshLastKnownPosition(player, sack)
+	syncAttributes(player, sack)
+	return true
+end
+
+function SackSystem.ReleaseRejoinSnapshot(snapshot: RejoinSnapshot, position: Vector3)
+	local contents = cloneStoredItems(snapshot.items)
+	local itemCount = #contents
+	for index, item in contents do
+		local angle = ((index - 1) / math.max(1, itemCount)) * FULL_CIRCLE_RADIANS
+		local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * GameConfig.WORLD_ITEMS.SPILL_RADIUS
+		local spillPosition = position + offset
+		if not restoreStoredItem(item, spillPosition, "Spill", nil) then
+			table.insert(pendingSpills, {
+				item = item,
+				position = spillPosition,
+			})
 		end
 	end
 end

@@ -14,10 +14,14 @@ local DayCycle = {
 
 local activeSignal = Instance.new("BindableEvent")
 local dayAdvanced = Instance.new("BindableEvent")
+local normalDayStartedAtClock: number? = nil
+
+local function isStudioFastMode(): boolean
+	return RunService:IsStudio() and workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
+end
 
 local function getDayLength(): number
-	local useFastMode = RunService:IsStudio() and workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
-	return if useFastMode then GameConfig.STUDIO_TEST.DAY_LENGTH_SECONDS else GameConfig.RUN.DAY_LENGTH_SECONDS
+	return if isStudioFastMode() then GameConfig.STUDIO_TEST.DAY_LENGTH_SECONDS else GameConfig.RUN.DAY_LENGTH_SECONDS
 end
 
 local function publish(remaining: number)
@@ -25,23 +29,58 @@ local function publish(remaining: number)
 	workspace:SetAttribute("DayTimeRemaining", math.max(0, math.ceil(remaining)))
 end
 
-local function advanceDay()
-	if not RunState.IsActive() or DayCycle.CurrentDay >= GameConfig.RUN.TOTAL_DAYS_TO_WIN then
-		return
+local function resetForOpening()
+	DayCycle.CurrentDay = 1
+	normalDayStartedAtClock = nil
+	local dayLength = getDayLength()
+	workspace:SetAttribute("DayLengthSeconds", dayLength)
+	publish(dayLength)
+end
+
+local function advanceNormalDay(): boolean
+	if
+		not RunState.IsActive()
+		or normalDayStartedAtClock == nil
+		or DayCycle.CurrentDay >= GameConfig.RUN.TOTAL_DAYS_TO_WIN
+	then
+		return false
 	end
+
 	local previousDay = DayCycle.CurrentDay
 	local advanceAmount = 1 + RescueSystem.GetDeliveredCount()
-	DayCycle.CurrentDay = math.min(GameConfig.RUN.TOTAL_DAYS_TO_WIN, DayCycle.CurrentDay + advanceAmount)
+	DayCycle.CurrentDay = math.min(GameConfig.RUN.TOTAL_DAYS_TO_WIN, previousDay + advanceAmount)
 	workspace:SetAttribute("CurrentDay", DayCycle.CurrentDay)
+	dayAdvanced:Fire(previousDay, DayCycle.CurrentDay)
 	if DayCycle.CurrentDay >= GameConfig.RUN.TOTAL_DAYS_TO_WIN then
 		workspace:SetAttribute("DayTimeRemaining", 0)
 		RunState.EndRun("Won")
 	end
-	dayAdvanced:Fire(previousDay, DayCycle.CurrentDay)
+	return true
 end
 
 function DayCycle.AdvanceDay()
-	advanceDay()
+	if advanceNormalDay() then
+		normalDayStartedAtClock = os.clock()
+	end
+end
+
+function DayCycle.CompleteOpening(): boolean
+	if not RunState.IsActive() or DayCycle.CurrentDay ~= 1 or normalDayStartedAtClock ~= nil then
+		return false
+	end
+
+	local previousDay = DayCycle.CurrentDay
+	DayCycle.CurrentDay = 2
+	normalDayStartedAtClock = os.clock()
+	local dayLength = getDayLength()
+	workspace:SetAttribute("DayLengthSeconds", dayLength)
+	publish(dayLength)
+	dayAdvanced:Fire(previousDay, DayCycle.CurrentDay)
+	return true
+end
+
+function DayCycle.HasCompletedOpening(): boolean
+	return normalDayStartedAtClock ~= nil and DayCycle.CurrentDay >= 2
 end
 
 function DayCycle.GetCurrentDay(): number
@@ -53,12 +92,10 @@ function DayCycle.OnDayAdvanced(callback: (number, number) -> ()): RBXScriptConn
 end
 
 function DayCycle.Init()
-	DayCycle.CurrentDay = 1
-	local dayLength = getDayLength()
-	workspace:SetAttribute("DayLengthSeconds", dayLength)
-	publish(dayLength)
+	resetForOpening()
 	RunState.OnStateChanged(function(state)
 		if state == "Active" then
+			resetForOpening()
 			activeSignal:Fire()
 		end
 	end)
@@ -69,24 +106,32 @@ function DayCycle.Start()
 		activeSignal.Event:Wait()
 	end
 
-	local dayLength = getDayLength()
-	workspace:SetAttribute("DayLengthSeconds", dayLength)
-	local dayStartedAt = os.clock()
-	publish(dayLength)
+	while RunState.IsActive() and normalDayStartedAtClock == nil do
+		task.wait(GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS)
+	end
 
+	local dayLength = getDayLength()
 	while RunState.IsActive() and DayCycle.CurrentDay < GameConfig.RUN.TOTAL_DAYS_TO_WIN do
-		local now = os.clock()
-		local elapsed = now - dayStartedAt
+		local dayStartedAt = normalDayStartedAtClock
+		if dayStartedAt == nil then
+			task.wait(GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS)
+			continue
+		end
+
+		local elapsed = math.max(0, os.clock() - dayStartedAt)
 		if elapsed >= dayLength then
-			local completedDays = math.floor(elapsed / dayLength)
+			local completedDays = math.max(1, math.floor(elapsed / dayLength))
 			for _ = 1, completedDays do
-				advanceDay()
-				if not RunState.IsActive() then
+				if not advanceNormalDay() or not RunState.IsActive() then
 					break
 				end
 			end
-			dayStartedAt += completedDays * dayLength
-			elapsed = now - dayStartedAt
+			if not RunState.IsActive() then
+				workspace:SetAttribute("DayTimeRemaining", 0)
+				break
+			end
+			normalDayStartedAtClock = dayStartedAt + completedDays * dayLength
+			elapsed = math.max(0, os.clock() - (normalDayStartedAtClock :: number))
 		end
 		publish(dayLength - elapsed)
 		task.wait(GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS)

@@ -2,15 +2,24 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local RaidArrival = require(script.Parent.Parent.Modules.RaidArrival)
+local RaidCadenceRules = require(script.Parent.Parent.Modules.RaidCadenceRules)
+local RaidUFOSystem = require(script.Parent.Parent.Modules.RaidUFOSystem)
+local RaidWaveFocusRules = require(script.Parent.Parent.Modules.RaidWaveFocusRules)
+local RaidWaveScaling = require(script.Parent.Parent.Modules.RaidWaveScaling)
+local CraftingFlowSystem = require(script.Parent.CraftingFlowSystem)
 local DayCycle = require(script.Parent.DayCycle)
 local EnemySystem = require(script.Parent.EnemySystem)
+local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
+local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type RaidWave = { [string]: number }
 
@@ -43,8 +52,60 @@ local raidRevision = 0
 local presentationRevision = 0
 local nextRaidDirectionSeed = 1
 local initialized = false
+local openingHostilesNotBefore: number? = nil
+local openingRaidAttempts = 0
+local normalCyclesCompleted = 0
+local recurringRaidsScheduled = 0
+local raidFinished = Instance.new("BindableEvent")
 
 local startRaid: (RaidDefinition) -> ()
+
+type WaveFocusAudience = {
+	playersByUserId: { [number]: Player },
+	assignments: { [number]: number },
+}
+
+local function buildWaveFocusAudience(directionCount: number): WaveFocusAudience
+	local playersByUserId: { [number]: Player } = {}
+	local userIds: { number } = {}
+	for _, player in Players:GetPlayers() do
+		if RunState.IsPlayerAliveInRun(player) then
+			playersByUserId[player.UserId] = player
+			table.insert(userIds, player.UserId)
+		end
+	end
+	return {
+		playersByUserId = playersByUserId,
+		assignments = RaidWaveFocusRules.AssignUserIds(userIds, directionCount),
+	}
+end
+
+local function sendWaveFocus(
+	sourceId: string,
+	directionIndex: number,
+	target: Vector3,
+	audience: WaveFocusAudience,
+	allowCamera: boolean
+)
+	for _, player in Players:GetPlayers() do
+		local focus = allowCamera
+			and audience.assignments[player.UserId] == directionIndex
+			and audience.playersByUserId[player.UserId] == player
+			and RunState.IsPlayerAliveInRun(player)
+		if player.Parent == Players then
+			local succeeded, sendError = pcall(function()
+				Network.Packets.RaidWaveFocus.sendTo({
+					sourceId = sourceId,
+					focus = focus,
+					target = target,
+				}, player)
+			end)
+			if not succeeded then
+				warn(`[RaidDirector] Failed to send wave focus to {player.UserId}: {sendError}`)
+			end
+		end
+	end
+end
 
 local function isFinite(value: number): boolean
 	return value == value and value > -math.huge and value < math.huge
@@ -134,6 +195,7 @@ local function validateAttributeAndStateConfig()
 	for _, requiredName in
 		{
 			"IDLE",
+			"CINEMATIC",
 			"WARNING",
 			"DROPPING",
 			"ACTIVE",
@@ -180,8 +242,8 @@ local function copyAndValidateSchedule(): { RaidDefinition }
 	local previousDay = 0
 	local rawSchedule: { any } = CONFIG.SCHEDULE :: any
 	local scheduleLength = getDenseArrayLength(rawSchedule, "RAIDS.SCHEDULE")
-	if scheduleLength < 1 then
-		error("[RaidDirector] RAIDS.SCHEDULE must contain at least one raid", 3)
+	if scheduleLength < 2 then
+		error("[RaidDirector] RAIDS.SCHEDULE must contain First Contact and at least one recurring difficulty", 3)
 	end
 
 	for scheduleIndex = 1, scheduleLength do
@@ -267,6 +329,8 @@ end
 local function validateConfig()
 	validateNonNegativeNumber("RAIDS.WARNING_SECONDS", CONFIG.WARNING_SECONDS)
 	validateNonNegativeNumber("RAIDS.DROP_LEAD_SECONDS", CONFIG.DROP_LEAD_SECONDS)
+	validatePositiveInteger("RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID", CONFIG.RECURRING_CADENCE.CYCLES_PER_RAID)
+	validateString("RAIDS.RECURRING_CADENCE.ID_PREFIX", CONFIG.RECURRING_CADENCE.ID_PREFIX)
 	validatePositiveInteger("RAIDS.MIN_ATTACK_DIRECTIONS", CONFIG.MIN_ATTACK_DIRECTIONS)
 	validatePositiveInteger("RAIDS.MAX_ATTACK_DIRECTIONS", CONFIG.MAX_ATTACK_DIRECTIONS)
 	validatePositiveInteger("RAIDS.MAX_GROUP_SIZE", CONFIG.MAX_GROUP_SIZE)
@@ -342,6 +406,8 @@ local function validateConfig()
 
 	validateString("RAIDS.DEFAULT_PRESENTATION_ID", CONFIG.DEFAULT_PRESENTATION_ID)
 	validateNonNegativeNumber("RAIDS.DROP_INTENSITY", CONFIG.DROP_INTENSITY)
+	validatePositiveNumber("RAIDS.PRESENTATION.WAVE_FOCUS_SECONDS", CONFIG.PRESENTATION.WAVE_FOCUS_SECONDS)
+	validatePositiveNumber("RAIDS.PRESENTATION.WAVE_FOCUS_HEIGHT_STUDS", CONFIG.PRESENTATION.WAVE_FOCUS_HEIGHT_STUDS)
 	if CONFIG.DROP_INTENSITY > 1 then
 		error("[RaidDirector] RAIDS.DROP_INTENSITY cannot exceed 1", 2)
 	end
@@ -451,37 +517,8 @@ end
 
 local function getScaledWaveEnemies(raid: RaidDefinition, wave: RaidWave, partySize: number): (RaidWave, number)
 	local multiplier = CONFIG.PARTY_MULTIPLIERS[partySize]
-	local enemyTypes: { string } = {}
-	for enemyType in wave do
-		table.insert(enemyTypes, enemyType)
-	end
-	table.sort(enemyTypes)
-
-	local scaledEnemies: RaidWave = {}
-	local scaledTotal = 0
-	for _, enemyType in enemyTypes do
-		local scaledCount = math.max(1, math.round(wave[enemyType] * multiplier))
-		scaledEnemies[enemyType] = scaledCount
-		scaledTotal += scaledCount
-	end
-
 	local effectiveCap = math.min(CONFIG.GLOBAL_LIVING_ENEMY_CAP, raid.maxAlive + partySize - 1)
-	while scaledTotal > effectiveCap do
-		local reducibleType: string? = nil
-		for _, enemyType in enemyTypes do
-			local count = scaledEnemies[enemyType]
-			if count > 1 and (reducibleType == nil or count > scaledEnemies[reducibleType :: string]) then
-				reducibleType = enemyType
-			end
-		end
-		if reducibleType == nil then
-			error(`[RaidDirector] Raid {raid.id} wave composition cannot fit its effective cap`, 2)
-		end
-		scaledEnemies[reducibleType] -= 1
-		scaledTotal -= 1
-	end
-
-	return scaledEnemies, scaledTotal
+	return RaidWaveScaling.Scale(wave, multiplier, effectiveCap)
 end
 
 local function deployWave(
@@ -489,11 +526,15 @@ local function deployWave(
 	waveIndex: number,
 	enemies: RaidWave,
 	enemyCount: number,
+	presentationEnemyCount: number,
 	directionSeed: number,
 	shieldLevel: number,
 	token: number,
 	raidStartedAt: number
 ): DeploymentOutcome
+	local sourceId = `Raid/{raid.id}/Wave/{waveIndex}`
+	local focusAudience: WaveFocusAudience? = nil
+	local focusedDirections: { [number]: boolean } = {}
 	for attempt = 1, CONFIG.DEPLOYMENT_ATTEMPT_LIMIT do
 		if isRaidCancelled(token) then
 			return "Cancelled"
@@ -506,7 +547,7 @@ local function deployWave(
 			local retryEndsAt = Workspace:GetServerTimeNow()
 				+ CONFIG.DEPLOYMENT_RETRY_DELAY_SECONDS
 				+ RaidArrival.GetEstimatedDeploymentSeconds(enemyCount)
-			publishSnapshot(STATES.DROPPING, raid, waveIndex, 0, retryEndsAt)
+			publishSnapshot(STATES.DROPPING, raid, waveIndex, presentationEnemyCount, retryEndsAt)
 			local retryOutcome = waitForPhase(CONFIG.DEPLOYMENT_RETRY_DELAY_SECONDS, token, raidStartedAt)
 			if retryOutcome ~= "Completed" then
 				return if retryOutcome == "Cancelled" then "Cancelled" else "Failsafe"
@@ -514,12 +555,35 @@ local function deployWave(
 		end
 
 		local phaseEndsAt = Workspace:GetServerTimeNow() + RaidArrival.GetEstimatedDeploymentSeconds(enemyCount)
-		publishSnapshot(STATES.DROPPING, raid, waveIndex, 0, phaseEndsAt)
+		publishSnapshot(STATES.DROPPING, raid, waveIndex, presentationEnemyCount, phaseEndsAt)
 		local result = RaidArrival.Deploy({
 			enemies = enemies,
 			directionSeed = directionSeed,
 			shieldLevel = shieldLevel,
-			sourceId = `Raid/{raid.id}/Wave/{waveIndex}`,
+			sourceId = sourceId,
+			singleDirection = raid.number == 1,
+			onDirectionFirstEnemySpawned = function(
+				directionIndex: number,
+				directionCount: number,
+				enemyPosition: Vector3
+			)
+				if raid.number == 1 then
+					OnboardingAnalyticsSystem.BeginActiveFirstContact()
+				end
+				if focusedDirections[directionIndex] then
+					return
+				end
+				focusedDirections[directionIndex] = true
+				if focusAudience == nil then
+					focusAudience = buildWaveFocusAudience(directionCount)
+				end
+				local focusTarget = RaidUFOSystem.GetFocusTarget(raid.id, directionIndex)
+					or enemyPosition + Vector3.yAxis * CONFIG.PRESENTATION.WAVE_FOCUS_HEIGHT_STUDS
+				-- The mandatory raid-opening cutscene owns the only raid-arrival camera
+				-- moment. Keep this packet for per-wave incoming audio without seizing
+				-- the player's camera again during combat.
+				sendWaveFocus(sourceId, directionIndex, focusTarget, focusAudience :: WaveFocusAudience, false)
+			end,
 		}, function()
 			return isRaidCancelled(token) or reachedFailsafe(raidStartedAt)
 		end)
@@ -551,6 +615,7 @@ end
 local function waitForWaveClear(
 	raid: RaidDefinition,
 	waveIndex: number,
+	futureEnemyCount: number,
 	token: number,
 	raidStartedAt: number
 ): WaitOutcome
@@ -564,9 +629,10 @@ local function waitForWaveClear(
 		end
 
 		local livingCount = countLivingEnemies()
-		if livingCount ~= lastPublishedCount then
-			lastPublishedCount = livingCount
-			publishSnapshot(STATES.ACTIVE, raid, waveIndex, livingCount, 0)
+		local totalRemaining = futureEnemyCount + livingCount
+		if totalRemaining ~= lastPublishedCount then
+			lastPublishedCount = totalRemaining
+			publishSnapshot(STATES.ACTIVE, raid, waveIndex, totalRemaining, 0)
 		end
 		if livingCount == 0 then
 			return "Completed"
@@ -582,27 +648,78 @@ local function executeRaid(raid: RaidDefinition, token: number, partySize: numbe
 	local directionSeed = nextRaidDirectionSeed
 	nextRaidDirectionSeed += 1
 	local raidStartedAt = os.clock()
+	local maximumEnemyCount = 0
+	local scaledWaves: { RaidWave } = table.create(#raid.waves)
+	local scaledEnemyCounts: { number } = table.create(#raid.waves)
+	local totalEnemiesRemaining = 0
+	for waveIndex, wave in raid.waves do
+		local scaledWave, enemyCount = getScaledWaveEnemies(raid, wave, partySize)
+		scaledWaves[waveIndex] = scaledWave
+		scaledEnemyCounts[waveIndex] = enemyCount
+		totalEnemiesRemaining += enemyCount
+		maximumEnemyCount = math.max(maximumEnemyCount, enemyCount)
+	end
+	local openingShieldLevel = ShieldGenerator.GetLevel()
+	local carrierPositions =
+		RaidArrival.GetDirectionPlan(directionSeed, maximumEnemyCount, openingShieldLevel, raid.number == 1)
+	-- Crafting owns an anchored character lease, so release it synchronously before
+	-- the cinematic movement lock snapshots the player's authored state.
+	CraftingFlowSystem.CloseActiveSessionForCinematic()
+	WorldItemSystem.ReleaseParticipantDragsForCinematic()
+	if not RunState.SetCinematicActive(true) then
+		return "Cancelled"
+	end
 	local warningSeconds = getWarningSeconds()
-	publishSnapshot(STATES.WARNING, raid, 1, 0, Workspace:GetServerTimeNow() + warningSeconds)
-	local warningOutcome = waitForPhase(warningSeconds, token, raidStartedAt)
+	local warningStartedAt = Workspace:GetServerTimeNow()
+	local gameplayAt = RaidUFOSystem.BeginRaid(raid.id, carrierPositions)
+	if gameplayAt < warningStartedAt + warningSeconds then
+		error("[RaidDirector] Raid cutscene ended before the configured warning minimum", 2)
+	end
+	local dropLeadSeconds = if isStudioFastMode()
+		then CONFIG.STUDIO_FAST_MODE.DROP_LEAD_SECONDS
+		else CONFIG.DROP_LEAD_SECONDS
+	local hostilesNotBefore = if raid.number == 1 then openingHostilesNotBefore else nil
+	if hostilesNotBefore ~= nil and gameplayAt + dropLeadSeconds < hostilesNotBefore then
+		error("[RaidDirector] Raid cutscene would violate the first-contact hostile timing boundary", 2)
+	end
+	publishSnapshot(STATES.CINEMATIC, raid, 1, 0, gameplayAt)
+	if raid.number == 1 then
+		-- The first-contact cohort begins with the warning/cinematic itself so a
+		-- disconnect during the mandatory sequence is still resolved correctly.
+		OnboardingAnalyticsSystem.BeginFirstContactCohort(warningStartedAt, partySize)
+	end
+	local warningOutcome = waitForPhase(math.max(0, gameplayAt - Workspace:GetServerTimeNow()), token, raidStartedAt)
 	if warningOutcome == "Cancelled" then
 		return "Cancelled"
 	elseif warningOutcome == "Failsafe" then
 		return "Aborted"
 	end
+	RaidUFOSystem.CompleteCutscene(raid.id)
+	RunState.SetCinematicActive(false)
 
-	for waveIndex, wave in raid.waves do
-		local enemies, enemyCount = getScaledWaveEnemies(raid, wave, partySize)
+	for waveIndex, enemies in scaledWaves do
+		local enemyCount = scaledEnemyCounts[waveIndex]
+		local presentationEnemyCount = totalEnemiesRemaining
+		totalEnemiesRemaining -= enemyCount
 		local shieldLevel = ShieldGenerator.GetLevel()
-		local deploymentOutcome =
-			deployWave(raid, waveIndex, enemies, enemyCount, directionSeed, shieldLevel, token, raidStartedAt)
+		local deploymentOutcome = deployWave(
+			raid,
+			waveIndex,
+			enemies,
+			enemyCount,
+			presentationEnemyCount,
+			directionSeed,
+			shieldLevel,
+			token,
+			raidStartedAt
+		)
 		if deploymentOutcome == "Cancelled" then
 			return "Cancelled"
 		elseif deploymentOutcome ~= "Deployed" then
 			return "Aborted"
 		end
 
-		local clearOutcome = waitForWaveClear(raid, waveIndex, token, raidStartedAt)
+		local clearOutcome = waitForWaveClear(raid, waveIndex, totalEnemiesRemaining, token, raidStartedAt)
 		if clearOutcome == "Cancelled" then
 			return "Cancelled"
 		elseif clearOutcome == "Failsafe" then
@@ -615,7 +732,7 @@ local function executeRaid(raid: RaidDefinition, token: number, partySize: numbe
 				STATES.INTERMISSION,
 				raid,
 				waveIndex + 1,
-				0,
+				totalEnemiesRemaining,
 				Workspace:GetServerTimeNow() + interWaveSeconds
 			)
 			local interWaveOutcome = waitForPhase(interWaveSeconds, token, raidStartedAt)
@@ -663,6 +780,10 @@ startRaid = function(raid: RaidDefinition)
 		local ok, result = xpcall(function()
 			return executeRaid(raid, token, partySize)
 		end, debug.traceback)
+		if token == raidRevision then
+			RaidUFOSystem.CompleteCutscene(raid.id)
+			RunState.SetCinematicActive(false)
+		end
 		local outcome: RaidOutcome
 		if ok then
 			outcome = result :: RaidOutcome
@@ -676,12 +797,23 @@ startRaid = function(raid: RaidDefinition)
 		end
 
 		RaidArrival.ClearDropPresentation()
+		RaidUFOSystem.EndRaid(raid.id)
 		local messageSeconds: number
 		if outcome == "Cleared" then
-			messageSeconds = getClearedMessageSeconds()
+			if raid.number == 1 then
+				OnboardingAnalyticsSystem.ResolveFirstContact("Cleared")
+			end
+			messageSeconds = if raid.number == 1
+				then (if isStudioFastMode()
+					then GameConfig.RUN_OPENING.STUDIO_FAST_MODE.SUCCESS_HOLD_SECONDS
+					else GameConfig.RUN_OPENING.SUCCESS_HOLD_SECONDS)
+				else getClearedMessageSeconds()
 			publishSnapshot(STATES.CLEARED, raid, #raid.waves, 0, Workspace:GetServerTimeNow() + messageSeconds)
 		else
 			destroyTrackedEnemies()
+			if raid.number == 1 then
+				OnboardingAnalyticsSystem.ResolveFirstContact("Aborted")
+			end
 			messageSeconds = getAbortedMessageSeconds()
 			publishSnapshot(
 				STATES.ABORTED,
@@ -691,6 +823,7 @@ startRaid = function(raid: RaidDefinition)
 				Workspace:GetServerTimeNow() + messageSeconds
 			)
 		end
+		raidFinished:Fire(raid.id, raid.number, outcome)
 
 		if waitForPhase(messageSeconds, token, nil) == "Completed" then
 			finishRaidTask(token)
@@ -708,21 +841,55 @@ local function queueRaid(raid: RaidDefinition)
 	startRaid(raid)
 end
 
-local function resolveCrossedRaids(previousDay: number, currentDay: number)
-	if not RunState.IsActive() or currentDay <= previousDay then
+local function getRecurringDifficulty(currentDay: number): RaidDefinition
+	local selected = raidDefinitions[2]
+	for index = 2, #raidDefinitions do
+		local candidate = raidDefinitions[index]
+		if candidate.day > currentDay then
+			break
+		end
+		selected = candidate
+	end
+	return selected
+end
+
+local function recordDayAdvance(previousDay: number, currentDay: number)
+	if not RunState.IsActive() then
 		return
 	end
 
-	local latestCrossedRaid: RaidDefinition? = nil
+	local shouldRaid: boolean
+	normalCyclesCompleted, shouldRaid = RaidCadenceRules.RecordDayAdvance(
+		previousDay,
+		currentDay,
+		normalCyclesCompleted,
+		raidDefinitions[1].day,
+		CONFIG.RECURRING_CADENCE.CYCLES_PER_RAID,
+		GameConfig.RUN.TOTAL_DAYS_TO_WIN
+	)
+	if not shouldRaid then
+		return
+	end
+
+	recurringRaidsScheduled += 1
+	local difficulty = getRecurringDifficulty(currentDay)
+	queueRaid({
+		number = recurringRaidsScheduled + 1,
+		day = currentDay,
+		id = `{CONFIG.RECURRING_CADENCE.ID_PREFIX}{recurringRaidsScheduled}_{difficulty.id}`,
+		presentationId = difficulty.presentationId,
+		maxAlive = difficulty.maxAlive,
+		waves = difficulty.waves,
+	})
+end
+
+local function getOpeningRaid(): RaidDefinition?
 	for _, raid in raidDefinitions do
-		if raid.day > previousDay and raid.day <= currentDay and not resolvedRaidIds[raid.id] then
-			resolvedRaidIds[raid.id] = true
-			latestCrossedRaid = raid
+		if raid.number == 1 then
+			return raid
 		end
 	end
-	if latestCrossedRaid then
-		queueRaid(latestCrossedRaid)
-	end
+	return nil
 end
 
 local function cancelRaids()
@@ -730,6 +897,8 @@ local function cancelRaids()
 	pendingRaid = nil
 	raidTaskRunning = false
 	destroyTrackedEnemies()
+	RunState.SetCinematicActive(false)
+	RaidUFOSystem.ClearImmediate()
 	publishIdle()
 end
 
@@ -741,25 +910,68 @@ function RaidDirector.Init()
 	raidDefinitions = copyAndValidateSchedule()
 	nextRaidDirectionSeed = 1
 	RaidArrival.Init()
+	RaidUFOSystem.Init()
 	initializePresentation()
 	initialized = true
 
-	DayCycle.OnDayAdvanced(function(previousDay, currentDay)
-		resolveCrossedRaids(previousDay, currentDay)
-	end)
+	DayCycle.OnDayAdvanced(recordDayAdvance)
 	RunState.OnStateChanged(function(state)
 		if state == "Active" then
-			resolveCrossedRaids(0, DayCycle.GetCurrentDay())
+			openingHostilesNotBefore = nil
+			openingRaidAttempts = 0
+			normalCyclesCompleted = 0
+			recurringRaidsScheduled = 0
 		elseif state == "Won" or state == "Lost" then
 			cancelRaids()
 		end
 	end)
 end
 
-function RaidDirector.Start()
-	if RunState.IsActive() then
-		resolveCrossedRaids(0, DayCycle.GetCurrentDay())
+function RaidDirector.GetOpeningApproachPosition(): Vector3?
+	if not initialized then
+		return nil
 	end
+	local plan = RaidArrival.GetDirectionPlan(nextRaidDirectionSeed, 1, ShieldGenerator.GetLevel(), true)
+	return plan[1]
+end
+
+function RaidDirector.StartOpeningFirstContact(hostilesNotBefore: number): boolean
+	if
+		not initialized
+		or not RunState.IsActive()
+		or raidTaskRunning
+		or type(hostilesNotBefore) ~= "number"
+		or not isFinite(hostilesNotBefore)
+	then
+		return false
+	end
+
+	local openingRaid = getOpeningRaid()
+	if openingRaid == nil or openingRaidAttempts > GameConfig.RUN_OPENING.RAID_RETRY_LIMIT then
+		return false
+	end
+
+	resolvedRaidIds[openingRaid.id] = true
+	openingHostilesNotBefore = hostilesNotBefore
+	openingRaidAttempts += 1
+	startRaid(openingRaid)
+	return true
+end
+
+function RaidDirector.ConsumeOpeningFirstContactSchedule(): boolean
+	if not initialized then
+		return false
+	end
+	local openingRaid = getOpeningRaid()
+	if openingRaid == nil then
+		return false
+	end
+	resolvedRaidIds[openingRaid.id] = true
+	return true
+end
+
+function RaidDirector.OnRaidFinished(callback: (string, number, RaidOutcome) -> ()): RBXScriptConnection
+	return raidFinished.Event:Connect(callback)
 end
 
 return RaidDirector

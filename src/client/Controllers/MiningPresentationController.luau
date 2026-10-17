@@ -34,14 +34,6 @@ type HighlightSlot = {
 	revision: number,
 }
 
-type CrackSlot = {
-	parts: { Part },
-	nodeId: string?,
-	level: number,
-	lastUsedAt: number,
-	revision: number,
-}
-
 type MiningFeedbackData = {
 	sequence: number,
 	accepted: boolean,
@@ -104,8 +96,6 @@ local targetHighlight: Highlight
 local hapticEffect: HapticEffect
 local effectSlots: { EffectSlot } = {}
 local highlightSlots: { HighlightSlot } = {}
-local crackSlots: { CrackSlot } = {}
-local crackSlotByNodeId: { [string]: CrackSlot } = {}
 local nextEffectSlot = 1
 local nextHighlightSlot = 1
 local currentTarget: Instance? = nil
@@ -136,42 +126,8 @@ local function validateConfig()
 		or PRESENTATION.HIT_VFX_FOLDER_NAME == ""
 		or PRESENTATION.HIT_VFX_ATTACHMENT_NAME == ""
 		or PRESENTATION.HIT_VFX_EMIT_COUNT_ATTRIBUTE_NAME == ""
-		or PRESENTATION.DAMAGE_CRACK_POOL_SIZE < 1
-		or PRESENTATION.DAMAGE_CRACK_POOL_SIZE % 1 ~= 0
-		or PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT < 1
-		or PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT % 1 ~= 0
-		or #PRESENTATION.DAMAGE_CRACK_HEALTH_THRESHOLDS ~= PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT
-		or #PRESENTATION.DAMAGE_CRACK_LENGTH_STUDS ~= PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT
-		or #PRESENTATION.DAMAGE_CRACK_ANGLES_DEGREES ~= PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT
-		or PRESENTATION.DAMAGE_CRACK_WIDTH_STUDS <= 0
-		or PRESENTATION.DAMAGE_CRACK_DEPTH_STUDS <= 0
-		or PRESENTATION.DAMAGE_CRACK_SURFACE_OFFSET_STUDS < 0
-		or PRESENTATION.DAMAGE_CRACK_BRANCH_OFFSET_RATIO < 0
-		or PRESENTATION.DAMAGE_CRACK_TRANSPARENCY < 0
-		or PRESENTATION.DAMAGE_CRACK_TRANSPARENCY > 1
-		or PRESENTATION.DAMAGE_CRACK_LIFETIME_SECONDS <= 0
 	then
 		error("[MiningPresentationController] Mining presentation configuration is invalid", 2)
-	end
-	local previousThreshold = 1
-	for index = 1, PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT do
-		local threshold = PRESENTATION.DAMAGE_CRACK_HEALTH_THRESHOLDS[index]
-		local length = PRESENTATION.DAMAGE_CRACK_LENGTH_STUDS[index]
-		local angle = PRESENTATION.DAMAGE_CRACK_ANGLES_DEGREES[index]
-		if
-			type(threshold) ~= "number"
-			or not isFiniteNumber(threshold)
-			or threshold <= 0
-			or threshold >= previousThreshold
-			or type(length) ~= "number"
-			or not isFiniteNumber(length)
-			or length <= 0
-			or type(angle) ~= "number"
-			or not isFiniteNumber(angle)
-		then
-			error(`[MiningPresentationController] Invalid damage crack segment {index}`, 2)
-		end
-		previousThreshold = threshold
 	end
 	for _, familyName in { "Rock", "Metal", "Crystal" } do
 		local profile = IMPACT_FAMILIES[familyName :: ImpactFamily]
@@ -369,134 +325,6 @@ end
 
 local function isBreakKind(kind: number): boolean
 	return kind == MiningImpactKind.StageBreak or kind == MiningImpactKind.NodeBreak
-end
-
-local function createCrackSlot(index: number): CrackSlot
-	local parts: { Part } = {}
-	for segmentIndex = 1, PRESENTATION.DAMAGE_CRACK_SEGMENT_COUNT do
-		local part = Instance.new("Part")
-		part.Name = `DamageCrack{index}_{segmentIndex}`
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
-		part.Material = Enum.Material.SmoothPlastic
-		part.Color = PRESENTATION.DAMAGE_CRACK_COLOR
-		part.Size = Vector3.new(
-			PRESENTATION.DAMAGE_CRACK_LENGTH_STUDS[segmentIndex],
-			PRESENTATION.DAMAGE_CRACK_WIDTH_STUDS,
-			PRESENTATION.DAMAGE_CRACK_DEPTH_STUDS
-		)
-		part.Transparency = 1
-		part.Parent = presentationFolder
-		table.insert(parts, part)
-	end
-	return {
-		parts = parts,
-		nodeId = nil,
-		level = 0,
-		lastUsedAt = -math.huge,
-		revision = 0,
-	}
-end
-
-local function clearCrackSlot(slot: CrackSlot)
-	local nodeId = slot.nodeId
-	if nodeId ~= nil and crackSlotByNodeId[nodeId] == slot then
-		crackSlotByNodeId[nodeId] = nil
-	end
-	slot.nodeId = nil
-	slot.level = 0
-	slot.revision += 1
-	for _, part in slot.parts do
-		part.Transparency = 1
-	end
-end
-
-local function acquireCrackSlot(nodeId: string): CrackSlot
-	local existing = crackSlotByNodeId[nodeId]
-	if existing ~= nil then
-		return existing
-	end
-	local selected = crackSlots[1]
-	for _, slot in crackSlots do
-		if slot.nodeId == nil then
-			selected = slot
-			break
-		elseif slot.lastUsedAt < selected.lastUsedAt then
-			selected = slot
-		end
-	end
-	clearCrackSlot(selected)
-	selected.nodeId = nodeId
-	crackSlotByNodeId[nodeId] = selected
-	return selected
-end
-
-local function getCrackLevel(healthRatio: number): number
-	local level = 0
-	for index, threshold in PRESENTATION.DAMAGE_CRACK_HEALTH_THRESHOLDS do
-		if healthRatio <= threshold then
-			level = index
-		end
-	end
-	return level
-end
-
-local function updateDamageCracks(
-	nodeId: string,
-	target: Instance?,
-	position: Vector3,
-	normal: Vector3,
-	healthRatio: number,
-	kind: number
-)
-	local existing = if nodeId ~= "" then crackSlotByNodeId[nodeId] else nil
-	if isBreakKind(kind) then
-		if existing ~= nil then
-			clearCrackSlot(existing)
-		end
-		return
-	end
-	if
-		nodeId == ""
-		or target == nil
-		or not target:IsDescendantOf(Workspace)
-		or not isFiniteVector3(position)
-		or not isFiniteNumber(healthRatio)
-	then
-		return
-	end
-	local level = getCrackLevel(math.clamp(healthRatio, 0, 1))
-	if level == 0 then
-		return
-	end
-
-	local safeNormal = getSafeNormal(normal)
-	local referenceAxis = if math.abs(safeNormal.Y) < 0.9 then Vector3.yAxis else Vector3.xAxis
-	local right = referenceAxis:Cross(safeNormal).Unit
-	local up = safeNormal:Cross(right).Unit
-	local surfaceFrame =
-		CFrame.fromMatrix(position + safeNormal * PRESENTATION.DAMAGE_CRACK_SURFACE_OFFSET_STUDS, right, up, safeNormal)
-	local slot = acquireCrackSlot(nodeId)
-	slot.level = math.max(slot.level, level)
-	slot.lastUsedAt = os.clock()
-	slot.revision += 1
-	local revision = slot.revision
-	for index, part in slot.parts do
-		local length = PRESENTATION.DAMAGE_CRACK_LENGTH_STUDS[index]
-		local angle = math.rad(PRESENTATION.DAMAGE_CRACK_ANGLES_DEGREES[index])
-		part.CFrame = surfaceFrame
-			* CFrame.Angles(0, 0, angle)
-			* CFrame.new(length * PRESENTATION.DAMAGE_CRACK_BRANCH_OFFSET_RATIO, 0, 0)
-		part.Transparency = if index <= slot.level then PRESENTATION.DAMAGE_CRACK_TRANSPARENCY else 1
-	end
-	task.delay(PRESENTATION.DAMAGE_CRACK_LIFETIME_SECONDS, function()
-		if slot.revision == revision then
-			clearCrackSlot(slot)
-		end
-	end)
 end
 
 local function emitBurst(
@@ -720,6 +548,7 @@ local function publishResourceDiscovery(oreType: string)
 		return
 	end
 	discoveredResourceTypes[oreType] = true
+	localPlayer:SetAttribute(GameConfig.CRAFTING.DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX .. oreType, true)
 	local discovery = GameConfig.MAP_GENERATION.DISCOVERY
 	localPlayer:SetAttribute(discovery.PLAYER_NOTICE_ATTRIBUTE, `{discovery.TITLE_PREFIX}{string.upper(oreType)}`)
 	local revision = localPlayer:GetAttribute(discovery.PLAYER_NOTICE_REVISION_ATTRIBUTE)
@@ -744,7 +573,6 @@ local function onMiningFeedback(data: MiningFeedbackData)
 	local color = getImpactColor(data.kind, data.oreType)
 	local impactProfile = getImpactProfile(data.oreType)
 	pulseImpactHighlight(data.target, color)
-	updateDamageCracks(data.nodeId, data.target, data.position, data.normal, data.healthRatio, data.kind)
 	HelmetVisorHUDController.PulseMiningConfirmed(strong)
 	if predicted and not strong then
 		return
@@ -774,7 +602,6 @@ local function onMiningImpact(data: MiningImpactData)
 	local impactProfile = getImpactProfile(data.oreType)
 	local attachment = emitBurst(data.position, data.normal, color, impactProfile, strong, true)
 	pulseImpactHighlight(data.target, color)
-	updateDamageCracks(data.nodeId, data.target, data.position, data.normal, data.healthRatio, data.kind)
 	if attachment then
 		playImpactSound(data.kind, data.oreType, attachment, true)
 	end
@@ -839,9 +666,6 @@ function MiningPresentationController.Clear()
 	end
 	targetHighlight.Adornee = nil
 	targetHighlight.Enabled = false
-	for _, slot in crackSlots do
-		clearCrackSlot(slot)
-	end
 	HelmetVisorHUDController.SetMiningTargetReady(false)
 end
 
@@ -883,9 +707,6 @@ function MiningPresentationController.Init()
 			tween = nil,
 			revision = 0,
 		})
-	end
-	for index = 1, PRESENTATION.DAMAGE_CRACK_POOL_SIZE do
-		table.insert(crackSlots, createCrackSlot(index))
 	end
 
 	hapticEffect = Instance.new("HapticEffect")

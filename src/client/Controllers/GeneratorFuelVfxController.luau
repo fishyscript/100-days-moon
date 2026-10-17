@@ -1,6 +1,7 @@
 --!strict
 
 local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -246,6 +247,15 @@ end
 
 function GeneratorFuelVfxController.Init()
 	Packets.GeneratorFuelBurst.listen(emitBurst)
+	Packets.GeneratorFuelRejected.listen(function(data: { reason: number })
+		if data.reason ~= Network.GeneratorFuelRejectionReason.NearbyAliens then
+			return
+		end
+		local player = Players.LocalPlayer
+		local attribute = GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_REVISION_ATTRIBUTE
+		local revision = player:GetAttribute(attribute)
+		player:SetAttribute(attribute, if type(revision) == "number" then revision + 1 else 1)
+	end)
 	if validateVfxConfig() then
 		template = resolveTemplate()
 	end

@@ -577,7 +577,7 @@ end
 local function restoreStoredAstronaut(
 	item: StoredItem,
 	position: Vector3,
-	_context: SackSystem.RestoreContext,
+	context: SackSystem.RestoreContext,
 	player: Player?
 ): boolean
 	if item.kind ~= "Astronaut" then
@@ -588,7 +588,18 @@ local function restoreStoredAstronaut(
 		return false
 	end
 
-	record.model:TranslateBy(position - record.root.Position)
+	local offset = position - record.root.Position
+	if context == "Drop" then
+		if player == nil then
+			return false
+		end
+		local resolved = WorldItemSystem.ResolveModelDropOffset(player, record.model)
+		if resolved == nil then
+			return false
+		end
+		offset = resolved
+	end
+	record.model:TranslateBy(offset)
 	record.model.Parent = getAstronautFolder()
 	zeroVelocities(record.model)
 	if not finishModelCarry(record, false, true) then
@@ -631,13 +642,15 @@ local function isLineOfSightClear(player: Player, record: AstronautRecord): bool
 end
 
 local function returnToStranded(record: AstronautRecord)
-	RagdollUtility.Restore(record.model)
-	record.root.Anchored = true
-	record.humanoid.Sit = true
+	stopCurrentAnimation(record)
+	record.humanoid.Sit = false
+	record.root.Anchored = false
+	zeroVelocities(record.model)
+	-- Stranded is the rescue gate; the body can already be physically ragdolled.
+	assert(RagdollUtility.Apply(record.model), "[RescueSystem] Failed to ragdoll stranded astronaut")
 	setActivity(record, "Idle")
 	setState(record, "Stranded")
 	refreshPromptAvailability(record)
-	playAnimation(record, GameConfig.RESCUE.SIT_ANIMATION_ID, true, Enum.AnimationPriority.Idle)
 end
 
 function RescueSystem.TryRescue(player: Player, astronautId: string): boolean
@@ -1147,7 +1160,6 @@ local function spawnAstronaut(template: Model, marker: BasePart, markerFolder: F
 		end
 	end)
 
-	model.Parent = getAstronautFolder()
 	local ground = getMarkerGround(marker, markerFolder)
 	local position = ground + Vector3.new(0, GameConfig.RESCUE.SPAWN_HEIGHT, 0)
 	local look = marker.CFrame.LookVector
@@ -1156,11 +1168,13 @@ local function spawnAstronaut(template: Model, marker: BasePart, markerFolder: F
 		horizontalLook = Vector3.new(0, 0, -1)
 	end
 	root.Anchored = true
-	root.CFrame = CFrame.lookAt(position, position + horizontalLook.Unit)
+	-- Place every body part before entering Workspace. Ragdolling a newly
+	-- parented rig after moving only its root can strand limbs at the template.
+	model:PivotTo(CFrame.lookAt(position, position + horizontalLook.Unit) * root.PivotOffset)
+	model.Parent = getAstronautFolder()
 	zeroVelocities(model)
-	humanoid.Sit = true
 	humanoid.WalkSpeed = GameConfig.RESCUE.WALK_SPEED
-	playAnimation(record, GameConfig.RESCUE.SIT_ANIMATION_ID, true, Enum.AnimationPriority.Idle)
+	returnToStranded(record)
 
 	prompt.Triggered:Connect(function(player)
 		RescueSystem.TryRescue(player, astronautId)

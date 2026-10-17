@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
+local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CraftingSystem = require(script.Parent.CraftingSystem)
 local RunState = require(script.Parent.RunState)
@@ -70,9 +71,6 @@ local scanSeenItems: { [BasePart]: boolean } = {}
 local visualOverlapParams = OverlapParams.new()
 visualOverlapParams.FilterType = Enum.RaycastFilterType.Include
 visualOverlapParams.RespectCanCollide = false
-local collisionOverlapParams = OverlapParams.new()
-collisionOverlapParams.FilterType = Enum.RaycastFilterType.Include
-collisionOverlapParams.RespectCanCollide = false
 local worldItemOverlapParams = OverlapParams.new()
 worldItemOverlapParams.FilterType = Enum.RaycastFilterType.Include
 worldItemOverlapParams.RespectCanCollide = false
@@ -96,6 +94,9 @@ local function validateConfig()
 		or CONFIG.SHAKE_FREQUENCY_HZ <= 0
 		or CONFIG.ACTIVE_TRANSPARENCY < 0
 		or CONFIG.ACTIVE_TRANSPARENCY >= 1
+		or CONFIG.INTAKE_HEIGHT_STUDS <= 0
+		or CONFIG.TRAY_WALL_THICKNESS_STUDS <= 0
+		or CONFIG.TRAY_WALL_HEIGHT_STUDS <= 0
 	then
 		error("[GrinderSystem] Grinder configuration is invalid", 2)
 	end
@@ -161,6 +162,16 @@ local function configureCollisionGroups()
 	PhysicsService:CollisionGroupSetCollidable(PROCESSING_ITEM_COLLISION_GROUP, PROCESSING_ITEM_COLLISION_GROUP, true)
 end
 
+local function configureDecorativeQueries(model: Model, blockers: Instance)
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and not descendant.CanCollide and not descendant:IsDescendantOf(blockers) then
+			-- Decorative mesh hulls cover the tray opening even when they do not collide.
+			-- The Collision container retains the floor, walls and body obstruction queries.
+			descendant.CanQuery = false
+		end
+	end
+end
+
 local function resolveAuthoredInstances()
 	local gameMap = Workspace:FindFirstChild(GameConfig.CRAFTING.GAME_MAP_NAME)
 	local craftArea = if gameMap then gameMap:FindFirstChild(GameConfig.CRAFTING.CRAFT_AREA_NAME) else nil
@@ -194,6 +205,54 @@ local function resolveAuthoredInstances()
 	visualHitbox.CanCollide = false
 	visualHitbox.CanTouch = false
 	visualHitbox.CanQuery = false
+	configureDecorativeQueries(grinder, collisionContainer)
+	local hopper = grinder:FindFirstChild(CONFIG.TRAY_CONTAINER_NAME)
+	local floor = if hopper then hopper:FindFirstChild(CONFIG.TRAY_FLOOR_NAME, true) else nil
+	if floor == nil or not floor:IsA("BasePart") then
+		error("[GrinderSystem] Missing measured authored hopper floor", 2)
+	end
+	local trayFrame = floor.CFrame
+	local traySize = floor.Size
+	local floorTop = traySize.Y * 0.5
+	visualHitbox.Size = Vector3.new(traySize.X, CONFIG.INTAKE_HEIGHT_STUDS, traySize.Z)
+	visualHitbox.CFrame = trayFrame * CFrame.new(0, floorTop + CONFIG.INTAKE_HEIGHT_STUDS * 0.5, 0)
+	local function configureTrayPart(name: string, size: Vector3, offset: Vector3)
+		local existing = collisionContainer:FindFirstChild(name)
+		local part: BasePart
+		if existing and existing:IsA("BasePart") then
+			part = existing
+		else
+			part = Instance.new("Part")
+			part.Name = name
+			part.Parent = collisionContainer
+		end
+		part.Size = size
+		part.CFrame = trayFrame * CFrame.new(offset)
+		part.Anchored = true
+		part.Transparency = 1
+		part.CanCollide = true
+		part.CanQuery = true
+		part.CanTouch = true
+		part.CollisionGroup = PROCESSING_ITEM_COLLISION_GROUP
+	end
+	local thickness = CONFIG.TRAY_WALL_THICKNESS_STUDS
+	local height = CONFIG.TRAY_WALL_HEIGHT_STUDS
+	configureTrayPart("IntakeFloor", traySize, Vector3.zero)
+	configureTrayPart(
+		"IntakeLeft",
+		Vector3.new(thickness, height, traySize.Z),
+		Vector3.new(-traySize.X * 0.5 - thickness * 0.5, floorTop + height * 0.5, 0)
+	)
+	configureTrayPart(
+		"IntakeRight",
+		Vector3.new(thickness, height, traySize.Z),
+		Vector3.new(traySize.X * 0.5 + thickness * 0.5, floorTop + height * 0.5, 0)
+	)
+	configureTrayPart(
+		"IntakeRear",
+		Vector3.new(traySize.X, height, thickness),
+		Vector3.new(0, floorTop + height * 0.5, traySize.Z * 0.5 + thickness * 0.5)
+	)
 
 	table.clear(collisionParts)
 	if collisionContainer:IsA("BasePart") then
@@ -212,7 +271,6 @@ local function resolveAuthoredInstances()
 		collisionPart.CanTouch = true
 	end
 
-	collisionOverlapParams.FilterDescendantsInstances = { collisionContainer }
 	worldItemOverlapParams.FilterDescendantsInstances = { WorldItemSystem.GetWorldItemsContainer() }
 end
 
@@ -226,32 +284,8 @@ local function overlapsVisualCapture(item: BasePart): boolean
 	if root == nil or not root:IsDescendantOf(Workspace) then
 		return false
 	end
-	visualOverlapParams.FilterDescendantsInstances = { root }
+	visualOverlapParams.FilterDescendantsInstances = { item }
 	return #Workspace:GetPartBoundsInBox(visualHitbox.CFrame, visualHitbox.Size, visualOverlapParams) > 0
-end
-
-local function isPositionInsideVisualCapture(position: Vector3): boolean
-	local localPosition = visualHitbox.CFrame:PointToObjectSpace(position)
-	local halfSize = visualHitbox.Size * 0.5
-	return math.abs(localPosition.X) <= halfSize.X
-		and math.abs(localPosition.Y) <= halfSize.Y
-		and math.abs(localPosition.Z) <= halfSize.Z
-end
-
-local function touchesGrinderCollision(item: BasePart): boolean
-	local root = WorldItemSystem.GetItemRoot(item)
-	if root == nil or not root:IsDescendantOf(Workspace) then
-		return false
-	end
-	if root:IsA("BasePart") and #Workspace:GetPartsInPart(root, collisionOverlapParams) > 0 then
-		return true
-	end
-	for _, descendant in root:GetDescendants() do
-		if descendant:IsA("BasePart") and #Workspace:GetPartsInPart(descendant, collisionOverlapParams) > 0 then
-			return true
-		end
-	end
-	return false
 end
 
 local function resolveContributor(item: BasePart, preferredPlayer: Player?): Player?
@@ -366,7 +400,10 @@ local function stopForPowerLoss()
 end
 
 local function tryClaimItem(item: BasePart, preferredPlayer: Player?, contactConfirmed: boolean): boolean
-	if not ShieldGenerator.IsActive() then
+	if
+		not ShieldGenerator.IsActive()
+		or Workspace:GetAttribute(GameConfig.RUN_OPENING.CONSTRUCTION.MACHINES_READY_ATTRIBUTE) == false
+	then
 		return false
 	elseif claimedItems[item] then
 		return true
@@ -375,7 +412,7 @@ local function tryClaimItem(item: BasePart, preferredPlayer: Player?, contactCon
 	if itemType == nil or definition == nil then
 		return false
 	end
-	if not contactConfirmed and not touchesGrinderCollision(item) and not overlapsVisualCapture(item) then
+	if not contactConfirmed and not overlapsVisualCapture(item) then
 		return false
 	end
 	local player = resolveContributor(item, preferredPlayer)
@@ -420,6 +457,7 @@ local function finishProcess(process: ProcessState)
 		local added =
 			CraftingSystem.AddMaterial(process.player, process.definition.materialId, process.definition.yieldCount)
 		if added then
+			process.item:SetAttribute("OpeningCoalProcessed", true)
 			WorldItemSystem.DestroyItem(process.item)
 			TutorialProgressSystem.RecordAction(process.player, "ProcessMaterial", {
 				materialId = process.definition.materialId,
@@ -500,31 +538,46 @@ local function onItemReleased(player: Player, item: BasePart, _position: Vector3
 	if reason ~= DragReason.None then
 		return
 	end
-	local contactConfirmed = touchesGrinderCollision(item) or overlapsVisualCapture(item)
+	local contactConfirmed = overlapsVisualCapture(item)
 	if contactConfirmed then
 		tryClaimItem(item, player, true)
 	end
 end
 
-local function onDragPositionChanged(player: Player, item: BasePart, _position: Vector3, unobstructedPosition: Vector3)
+local function onDragPositionChanged(player: Player, item: BasePart, position: Vector3, _unobstructedPosition: Vector3)
 	local _, definition = getItemDefinition(item)
+	if not ShieldGenerator.IsActive() or definition == nil then
+		return
+	end
+	local reachable = overlapsVisualCapture(item)
 	if
-		not ShieldGenerator.IsActive()
-		or definition == nil
-		or (
-			not isPositionInsideVisualCapture(unobstructedPosition)
-			and not overlapsVisualCapture(item)
-			and not touchesGrinderCollision(item)
-		)
+		not reachable
+		and GrinderIntakeRules.IsInside(position, visualHitbox.CFrame, visualHitbox.Size)
+		and GrinderIntakeRules.IntersectFrontSegment(item.Position, position, visualHitbox.CFrame, visualHitbox.Size)
 	then
+		local filters: { Instance } = { WorldItemSystem.GetWorldItemsContainer() }
+		if player.Character then
+			table.insert(filters, player.Character)
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = filters
+		params.RespectCanCollide = true
+		local overlaps = OverlapParams.new()
+		overlaps.FilterType = Enum.RaycastFilterType.Exclude
+		overlaps.FilterDescendantsInstances = filters
+		overlaps.RespectCanCollide = true
+		reachable = #Workspace:GetPartBoundsInBox(item.CFrame, item.Size, overlaps) == 0
+			and Workspace:Blockcast(item.CFrame, item.Size, position - item.Position, params) == nil
+	end
+	if not reachable then
 		return
 	end
 	local revision = item:GetAttribute("Revision")
 	if type(revision) == "number" then
 		-- EndDrag restores server physics, notifies the normal release hook, and clears client prediction.
 		WorldItemSystem.EndDrag(player, revision, nil)
-		-- The grinder mesh may have stopped the physical drag short of the visual capture volume.
-		-- The validated cursor target still counts as contact, so claim the now-released item directly.
+		-- Only actual overlap or the server-clamped, swept front path can authorize assistance.
 		tryClaimItem(item, player, true)
 	end
 end
@@ -538,13 +591,11 @@ end
 
 local function scanTouchingWorldItems()
 	table.clear(scanSeenItems)
-	for _, collisionPart in collisionParts do
-		for _, touchingPart in Workspace:GetPartsInPart(collisionPart, worldItemOverlapParams) do
-			local item = WorldItemSystem.ResolveItemHandle(touchingPart)
-			if item and not scanSeenItems[item] then
-				scanSeenItems[item] = true
-				tryClaimItem(item, nil, true)
-			end
+	for _, touchingPart in Workspace:GetPartBoundsInBox(visualHitbox.CFrame, visualHitbox.Size, worldItemOverlapParams) do
+		local item = WorldItemSystem.ResolveItemHandle(touchingPart)
+		if item and not scanSeenItems[item] then
+			scanSeenItems[item] = true
+			tryClaimItem(item, nil, false)
 		end
 	end
 end
@@ -568,7 +619,7 @@ end
 function GrinderSystem.Start()
 	while true do
 		task.wait(CONFIG.INTAKE_SCAN_INTERVAL_SECONDS)
-		-- The authored collision set is tiny; this capped scan catches sack spawns already intersecting it.
+		-- One bounded box query catches physical throws and bracelet drops in the canonical intake.
 		scanTouchingWorldItems()
 	end
 end

@@ -218,12 +218,16 @@ local function applyVisualState(state: ButtonState, animate: boolean)
 	scaleTween:Play()
 end
 
-local function isEffectivelyVisible(candidate: GuiObject, playerGui: PlayerGui): boolean
+local function isEffectivelyVisible(candidate: GuiObject, playerGui: PlayerGui, allowHiddenTouchGui: boolean?): boolean
 	local current: Instance? = candidate
 	while current ~= nil and current ~= playerGui do
 		if current:IsA("GuiObject") and not current.Visible then
 			return false
-		elseif current:IsA("ScreenGui") and not current.Enabled then
+		elseif
+			current:IsA("ScreenGui")
+			and not current.Enabled
+			and not (allowHiddenTouchGui == true and current.Name == "TouchGui" and current.Parent == playerGui)
+		then
 			return false
 		end
 		current = current.Parent
@@ -242,10 +246,18 @@ end
 
 local function syncVisibility(state: ButtonState)
 	local jumpButton = state.jumpButton
+	local player = state.playerGui.Parent
+	-- Crafting suppresses TouchGui while blocking movement and jump. Its authored
+	-- JumpButton geometry still anchors only the marked output actions.
+	local allowHiddenTouchGui = state.button:GetAttribute("CraftingOutputAction") == true
+		and player ~= nil
+		and player:IsA("Player")
+		and player:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true
+		and player:GetAttribute(GameConfig.CRAFTING.OUTPUT_INTERACTION_ATTRIBUTE_NAME) == true
 	state.button.Visible = state.requestedVisible
 		and UserInputService.TouchEnabled
 		and jumpButton ~= nil
-		and isEffectivelyVisible(jumpButton, state.playerGui)
+		and isEffectivelyVisible(jumpButton, state.playerGui, allowHiddenTouchGui)
 end
 
 local function placeButton(state: ButtonState)

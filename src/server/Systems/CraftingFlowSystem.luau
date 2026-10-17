@@ -66,13 +66,21 @@ local function getCraftingMessage(reason: number): string
 		return notification.MESSAGE_OUTPUT_UNAVAILABLE
 	elseif reason == CraftingResultReason.OutputCollected then
 		return notification.MESSAGE_COLLECTED
+	elseif reason == CraftingResultReason.OutOfStock then
+		return notification.MESSAGE_OUT_OF_STOCK
 	elseif reason == CraftingResultReason.InvalidSession then
 		return notification.MESSAGE_INVALID_SESSION
 	end
 	return ""
 end
 
-local function sendCraftingResult(player: Player, recipeId: string, accepted: boolean, reason: number)
+local function sendCraftingResult(
+	player: Player,
+	recipeId: string,
+	accepted: boolean,
+	reason: number,
+	outputId: string?
+)
 	if player.Parent ~= Players then
 		return
 	end
@@ -81,6 +89,7 @@ local function sendCraftingResult(player: Player, recipeId: string, accepted: bo
 		reason = reason,
 		recipeId = recipeId,
 		message = getCraftingMessage(reason),
+		outputId = outputId or "",
 	}, player)
 end
 
@@ -149,6 +158,13 @@ local function finishSession(player: Player, restoreCharacter: boolean)
 	if session == nil then
 		return
 	end
+	local draggedItem = WorldItemSystem.GetDraggedItem(player)
+	if draggedItem and draggedItem:GetAttribute("CraftedOutput") == true then
+		local revision = draggedItem:GetAttribute("Revision")
+		if type(revision) == "number" then
+			WorldItemSystem.EndDrag(player, revision, nil)
+		end
+	end
 
 	sessions[player] = nil
 	if activeOperator == player then
@@ -174,7 +190,9 @@ local function finishSession(player: Player, restoreCharacter: boolean)
 	end
 	local prompt = craftingPrompt
 	if prompt and prompt.Parent then
-		prompt.Enabled = craftingPromptAuthoredEnabled and ShieldGenerator.IsActive()
+		prompt.Enabled = craftingPromptAuthoredEnabled
+			and ShieldGenerator.IsActive()
+			and Workspace:GetAttribute(GameConfig.RUN_OPENING.CONSTRUCTION.MACHINES_READY_ATTRIBUTE) ~= false
 	end
 
 	lastSessionEndedAt[player] = os.clock()
@@ -196,6 +214,7 @@ local function beginSession(player: Player): boolean
 		or sessions[player] ~= nil
 		or not RunState.CanPlayerAct(player)
 		or not ShieldGenerator.IsActive()
+		or Workspace:GetAttribute(GameConfig.RUN_OPENING.CONSTRUCTION.MACHINES_READY_ATTRIBUTE) == false
 	then
 		return false
 	end
@@ -332,11 +351,11 @@ function CraftingFlowSystem.Init()
 			sendCraftingResult(player, request.recipeId, false, CraftingResultReason.InvalidSession)
 			return
 		end
-		local accepted, reason = CraftingSystem.TryCraft(player, request.recipeId)
-		sendCraftingResult(player, request.recipeId, accepted, reason)
+		local accepted, reason, outputId = CraftingSystem.TryCraft(player, request.recipeId)
+		sendCraftingResult(player, request.recipeId, accepted, reason, outputId)
 	end)
-	CraftingSystem.OnOutputFeedback(function(player, recipeId, accepted, reason)
-		sendCraftingResult(player, recipeId, accepted, reason)
+	CraftingSystem.OnOutputFeedback(function(player, recipeId, accepted, reason, outputId)
+		sendCraftingResult(player, recipeId, accepted, reason, outputId)
 	end)
 	RunState.OnStateChanged(function(nextState)
 		local operator = activeOperator
@@ -356,19 +375,25 @@ function CraftingFlowSystem.Init()
 	end
 	local prompt = craftingPrompt :: ProximityPrompt
 	local function reconcilePowerState()
-		if not ShieldGenerator.IsActive() then
+		local ready = Workspace:GetAttribute(GameConfig.RUN_OPENING.CONSTRUCTION.MACHINES_READY_ATTRIBUTE) ~= false
+		if not ShieldGenerator.IsActive() or not ready then
 			local operator = activeOperator
 			if operator then
 				finishSession(operator, true)
 			end
 		end
 		if prompt.Parent then
-			prompt.Enabled = craftingPromptAuthoredEnabled and ShieldGenerator.IsActive() and activeOperator == nil
+			prompt.Enabled = craftingPromptAuthoredEnabled
+				and ShieldGenerator.IsActive()
+				and ready
+				and activeOperator == nil
 		end
 	end
 	ShieldGenerator.OnPowerChanged(function(_active, _hasEverActivated)
 		reconcilePowerState()
 	end)
+	Workspace:GetAttributeChangedSignal(GameConfig.RUN_OPENING.CONSTRUCTION.MACHINES_READY_ATTRIBUTE)
+		:Connect(reconcilePowerState)
 	reconcilePowerState()
 	prompt.Triggered:Connect(function(player)
 		beginSession(player)

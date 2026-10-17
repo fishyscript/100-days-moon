@@ -43,6 +43,15 @@ function CraftingOutputRulesTests.Run(): TestReport
 		"cinematic player retained drag authorization"
 	)
 	expect(not CraftingOutputRules.CanUseDragAuthorization(0, 101, true, true, false), "zero user id authorized a drag")
+	expect(CraftingOutputRules.MatchesOutput("first", "first"), "current output feedback did not match")
+	expect(not CraftingOutputRules.MatchesOutput("second", "first"), "stale output feedback matched")
+	expect(not CraftingOutputRules.MatchesOutput(nil, "first"), "feedback matched absent output view")
+	expect(not CraftingOutputRules.MatchesOutput("", ""), "empty output IDs matched")
+	local item = ({} :: any) :: BasePart
+	expect(not CraftingOutputRules.HasDragEnded(nil, nil, item, 1), "first acquisition ended an untracked drag")
+	expect(not CraftingOutputRules.HasDragEnded(item, 1, item, 1), "same item/revision ended its drag")
+	expect(CraftingOutputRules.HasDragEnded(item, 1, nil, nil), "drop retained tracked drag")
+	expect(CraftingOutputRules.HasDragEnded(item, 1, item, 2), "new revision retained prior drag")
 
 	expect(GameConfig.CRAFTING.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME ~= "", "slot attribute name is empty")
 	expect(GameConfig.CRAFTING.OUTPUT_DRAG_AUTHORIZED_ATTRIBUTE_NAME ~= "", "authorization attribute name is empty")
@@ -57,7 +66,7 @@ function CraftingOutputRulesTests.Run(): TestReport
 	)
 
 	local report = {
-		casesTested = 13,
+		casesTested = 21,
 	}
 	print(`[CraftingOutputRulesTests] Passed {report.casesTested} output-lifecycle cases`)
 	return report

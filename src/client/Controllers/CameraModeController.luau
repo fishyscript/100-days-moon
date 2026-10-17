@@ -15,6 +15,7 @@ local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 local LunarControls = require(script.Parent.Parent.UI.LunarControls)
 local MOTION_CONFIG = GameConfig.CAMERA.MOTION
 local NECK_COVER_CONFIG = GameConfig.CAMERA.NECK_COVER
+local BODY_CLEARANCE_CONFIG = GameConfig.CAMERA.FIRST_PERSON_BODY_CLEARANCE
 local CURSOR_TOGGLE_CONFIG = GameConfig.CAMERA.CURSOR_TOGGLE
 local MINING_PRESENTATION = GameConfig.MINING.PRESENTATION
 local MELEE_FEEDBACK = GameConfig.MELEE.FEEDBACK
@@ -63,6 +64,7 @@ local descendantAddedConnection: RBXScriptConnection? = nil
 local descendantRemovingConnection: RBXScriptConnection? = nil
 local renderStepBound = false
 local managedParts: { [BasePart]: number } = {}
+local clearanceParts: { [BasePart]: boolean } = {}
 local offsetHumanoid: Humanoid? = nil
 local savedCameraOffset: Vector3? = nil
 local fieldOfViewCamera: Camera? = nil
@@ -127,6 +129,14 @@ type CinematicCameraState = {
 local activeCinematicCamera: CinematicCameraState? = nil
 
 local function validateFirstPersonBodyConfig()
+	if
+		BODY_CLEARANCE_CONFIG.CENTER_RAY_LENGTH_STUDS <= 0
+		or BODY_CLEARANCE_CONFIG.PADDING_STUDS < 0
+		or BODY_CLEARANCE_CONFIG.RESTORE_RAY_LENGTH_STUDS < BODY_CLEARANCE_CONFIG.CENTER_RAY_LENGTH_STUDS
+		or BODY_CLEARANCE_CONFIG.RESTORE_PADDING_STUDS < BODY_CLEARANCE_CONFIG.PADDING_STUDS
+	then
+		error("[CameraModeController] First-person body clearance configuration is invalid", 2)
+	end
 	if
 		GameConfig.CAMERA.FIRST_PERSON_HEAD_FORWARD_OFFSET_STUDS < 0
 		or GameConfig.CAMERA.FIRST_PERSON_HEAD_DOWN_OFFSET_STUDS < 0
@@ -257,7 +267,16 @@ local function addManagedPart(instance: Instance)
 	if instance:IsA("BasePart") then
 		local targetTransparency = if isHiddenFirstPersonPart(instance) then 1 else 0
 		managedParts[instance] = targetTransparency
-		if appliedFirstPerson then
+		if
+			instance == neckCoverPart
+			or (
+				instance.Parent == currentCharacter
+				and (instance.Name == "UpperTorso" or instance.Name == "LowerTorso" or instance.Name == "Torso")
+			)
+		then
+			clearanceParts[instance] = false
+		end
+		if appliedFirstPerson and not externalCameraActive then
 			instance.LocalTransparencyModifier = targetTransparency
 		else
 			instance.LocalTransparencyModifier = 0
@@ -267,14 +286,64 @@ end
 
 local function restoreManagedTransparency()
 	for part in managedParts do
+		if clearanceParts[part] ~= nil then
+			clearanceParts[part] = false
+		end
 		if part.Parent and part.LocalTransparencyModifier ~= 0 then
 			part.LocalTransparencyModifier = 0
 		end
 	end
 end
 
-local function applyManagedTransparency()
+local function intersectClearanceAxis(
+	origin: number,
+	direction: number,
+	halfExtent: number,
+	nearDistance: number,
+	farDistance: number
+): (number, number)
+	if direction == 0 then
+		if math.abs(origin) > halfExtent then
+			return math.huge, -math.huge
+		end
+		return nearDistance, farDistance
+	end
+	local first = (-halfExtent - origin) / direction
+	local second = (halfExtent - origin) / direction
+	return math.max(nearDistance, math.min(first, second)), math.min(farDistance, math.max(first, second))
+end
+
+local function obstructsFirstPersonCenter(part: BasePart, cameraCFrame: CFrame, wasHidden: boolean): boolean
+	local padding = if wasHidden
+		then BODY_CLEARANCE_CONFIG.RESTORE_PADDING_STUDS
+		else BODY_CLEARANCE_CONFIG.PADDING_STUDS
+	local rayLength = if wasHidden
+		then BODY_CLEARANCE_CONFIG.RESTORE_RAY_LENGTH_STUDS
+		else BODY_CLEARANCE_CONFIG.CENTER_RAY_LENGTH_STUDS
+	local origin = part.CFrame:PointToObjectSpace(cameraCFrame.Position)
+	local direction = part.CFrame:VectorToObjectSpace(cameraCFrame.LookVector)
+	local size = part.Size
+	local nearDistance, farDistance =
+		intersectClearanceAxis(origin.X, direction.X, size.X * 0.5 + padding, 0, rayLength)
+	nearDistance, farDistance =
+		intersectClearanceAxis(origin.Y, direction.Y, size.Y * 0.5 + padding, nearDistance, farDistance)
+	nearDistance, farDistance =
+		intersectClearanceAxis(origin.Z, direction.Z, size.Z * 0.5 + padding, nearDistance, farDistance)
+	return nearDistance <= farDistance
+end
+
+local function applyManagedTransparency(cameraCFrame: CFrame?)
+	if not appliedFirstPerson or externalCameraActive then
+		return
+	end
 	for part, targetTransparency in managedParts do
+		local wasHidden = clearanceParts[part]
+		if part.Parent and cameraCFrame and wasHidden ~= nil then
+			-- Only cached torso/cover parts need these allocation-free box tests; limbs/tools remain visible.
+			local hidden = obstructsFirstPersonCenter(part, cameraCFrame, wasHidden)
+			clearanceParts[part] = hidden
+			targetTransparency = if hidden then 1 else targetTransparency
+		end
 		if part.Parent and part.LocalTransparencyModifier ~= targetTransparency then
 			part.LocalTransparencyModifier = targetTransparency
 		end
@@ -293,6 +362,7 @@ local function destroyNeckCover()
 	neckCoverPart = nil
 	if cover then
 		managedParts[cover] = nil
+		clearanceParts[cover] = nil
 		cover:Destroy()
 	end
 end
@@ -466,7 +536,6 @@ local function prepareFirstPersonCamera()
 end
 
 local function updateFirstPersonRender(deltaTime: number)
-	applyManagedTransparency()
 	applyCursorState()
 	if not appliedFirstPerson or externalCameraActive then
 		return
@@ -488,6 +557,7 @@ local function updateFirstPersonRender(deltaTime: number)
 		motionCamera = camera
 		previousBaseCameraCFrame = baseCameraCFrame
 		camera.FieldOfView = GameConfig.CAMERA.FIRST_PERSON_FIELD_OF_VIEW
+		applyManagedTransparency(camera.CFrame)
 		return
 	end
 
@@ -636,6 +706,7 @@ local function updateFirstPersonRender(deltaTime: number)
 	currentFirstPersonFieldOfView =
 		smoothNumber(currentFirstPersonFieldOfView, targetFieldOfView, MOTION_CONFIG.FIELD_OF_VIEW_RESPONSE, frameDelta)
 	camera.FieldOfView = currentFirstPersonFieldOfView
+	applyManagedTransparency(camera.CFrame)
 end
 
 local function bindFirstPersonRenderStep()
@@ -799,6 +870,7 @@ local function applyCameraMode()
 		setHeadOffsetEnabled(false)
 		restoreCameraOffset()
 		setNeckCoverVisible(false)
+		restoreManagedTransparency()
 		updateButton()
 		return
 	end
@@ -814,8 +886,9 @@ local function applyCameraMode()
 		applyFirstPersonOffset()
 		applyFirstPersonFieldOfView()
 		bindFirstPersonRenderStep()
-		applyManagedTransparency()
 		appliedFirstPerson = true
+		local camera = Workspace.CurrentCamera
+		applyManagedTransparency(if camera then camera.CFrame else nil)
 		setNeckCoverVisible(true)
 	else
 		cursorUnlocked = false
@@ -881,6 +954,7 @@ local function unbindCharacter()
 	restoreUnmodifiedCamera()
 	restoreManagedTransparency()
 	table.clear(managedParts)
+	table.clear(clearanceParts)
 	resetFirstPersonMotion()
 	currentCharacter = nil
 	currentHumanoid = nil
@@ -912,6 +986,7 @@ local function bindCharacter(character: Model)
 		if instance:IsA("BasePart") then
 			instance.LocalTransparencyModifier = 0
 			managedParts[instance] = nil
+			clearanceParts[instance] = nil
 		end
 	end)
 	applyCameraMode()
@@ -1117,7 +1192,11 @@ function CameraModeController.SetCinematicCamera(token: number, cameraCFrame: CF
 	return true
 end
 
-function CameraModeController.ReleaseCinematicCamera(token: number, restoreSnapshot: boolean?): boolean
+function CameraModeController.ReleaseCinematicCamera(
+	token: number,
+	restoreSnapshot: boolean?,
+	returnCFrame: CFrame?
+): boolean
 	local state = activeCinematicCamera
 	if state == nil or state.token ~= token then
 		return false
@@ -1126,8 +1205,10 @@ function CameraModeController.ReleaseCinematicCamera(token: number, restoreSnaps
 
 	local camera = Workspace.CurrentCamera
 	if restoreSnapshot ~= false and camera ~= nil and camera == state.camera then
-		camera.CFrame = state.savedCFrame
-		camera.Focus = state.savedFocus
+		camera.CFrame = returnCFrame or state.savedCFrame
+		camera.Focus = if returnCFrame
+			then state.savedFocus + (returnCFrame.Position - state.savedCFrame.Position)
+			else state.savedFocus
 		camera.FieldOfView = state.savedFieldOfView
 		local subject = state.savedCameraSubject
 		if subject == nil or subject.Parent ~= nil then

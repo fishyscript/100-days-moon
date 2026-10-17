@@ -469,7 +469,7 @@ local function handleFireRequest(player: Player, request: FireRequest)
 	if player.Parent ~= Players or not allowRequest(player) then
 		return
 	end
-	if not RunState.CanPlayerAct(player) then
+	if not RunState.CanPlayerAct(player, "Combat") then
 		sendFireResult(player, request, false, RejectReason.InvalidState, nil)
 		return
 	end
@@ -574,12 +574,13 @@ local function handleRechargeRequest(player: Player, request: RechargeRequest)
 	if player.Parent ~= Players or not allowRequest(player) then
 		return
 	end
-	if not RunState.CanPlayerAct(player) then
+	local canUseHeldCraftedOutput = WorldItemSystem.CanUseHeldCraftedOutput(player, request.item, request.revision)
+	if not RunState.CanPlayerAct(player) and not canUseHeldCraftedOutput then
 		sendRechargeResult(player, request, false, RejectReason.InvalidState, nil, 0)
 		return
 	end
 
-	local weaponId, tool = LoadoutSystem.GetEquippedItem(player)
+	local weaponId, tool = LoadoutSystem.GetEquippedItem(player, canUseHeldCraftedOutput)
 	local definition = if weaponId then RangedWeaponCatalog.Get(weaponId) else nil
 	if definition == nil or tool == nil then
 		sendRechargeResult(player, request, false, RejectReason.NotEquipped, nil, 0)

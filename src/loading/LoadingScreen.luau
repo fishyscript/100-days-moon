@@ -34,8 +34,11 @@ local function playTypingSound()
 		return
 	end
 	pcall(function()
-		-- The authored template was previewed as a loop. Typing always retriggers it as a one-shot.
+		-- Let each one-shot finish before another character can trigger it.
 		sound.Looped = false
+		if sound.IsPlaying then
+			return
+		end
 		sound.TimePosition = 0
 		sound:Play()
 	end)
@@ -60,7 +63,7 @@ type ProtocolRowProps = {
 	showCursor: boolean,
 }
 
-type FinalWarningProps = {
+type FinalBriefingProps = {
 	compact: boolean,
 	displayText: string,
 	layoutScale: number,
@@ -272,15 +275,15 @@ local function ProtocolRow(props: ProtocolRowProps)
 	})
 end
 
-local function FinalWarning(props: FinalWarningProps)
-	local warningRef = React.useRef(nil)
+local function FinalBriefing(props: FinalBriefingProps)
+	local briefingRef = React.useRef(nil)
 
 	React.useEffect(function()
 		if not props.visible then
 			return noop
 		end
 
-		local warning = warningRef.current :: CanvasGroup?
+		local warning = briefingRef.current :: CanvasGroup?
 		if warning == nil then
 			return noop
 		end
@@ -336,14 +339,14 @@ local function FinalWarning(props: FinalWarningProps)
 		Position = UDim2.new(1, -horizontalInset, 1, -bottomInset),
 		Size = UDim2.new(width.Scale, width.Offset, 0, height),
 		ZIndex = 20,
-		ref = warningRef,
+		ref = briefingRef,
 	}, {
 		Text = e("TextLabel", {
 			BackgroundTransparency = 1,
 			FontFace = MONO_FONT,
 			Size = UDim2.fromScale(1, 1),
 			Text = shownText,
-			TextColor3 = CONFIG.WARNING_COLOR,
+			TextColor3 = CONFIG.PRIMARY_TEXT_COLOR,
 			TextSize = textSize,
 			TextTruncate = Enum.TextTruncate.None,
 			TextXAlignment = Enum.TextXAlignment.Right,
@@ -452,7 +455,6 @@ local function LoadingScreen(props: LoadingScreenProps)
 	local completedCount, setCompletedCount = React.useState(0)
 	local progress, setProgress = React.useState(0)
 	local sequenceComplete, setSequenceComplete = React.useState(false)
-	local finalDip, setFinalDip = React.useState(false)
 	local cursorVisible, setCursorVisible = React.useState(true)
 
 	local rootGroupRef = React.useRef(nil)
@@ -602,12 +604,7 @@ local function LoadingScreen(props: LoadingScreenProps)
 					return
 				end
 				local line = LINES[index]
-				local ominous = index == #LINES
 				local characters = LINE_CHARACTERS[index]
-				if ominous then
-					waitForSequence(if reducedMotionRef.current then 0 else CONFIG.FINAL_LINE_DELAY_SECONDS)
-				end
-
 				setActiveIndex(index)
 				setActiveText("")
 
@@ -626,9 +623,7 @@ local function LoadingScreen(props: LoadingScreenProps)
 
 					local batchSize = 1
 					if readyRef.current then
-						batchSize = if ominous
-							then CONFIG.READY_FINAL_CHARACTER_BATCH_SIZE
-							else CONFIG.READY_CHARACTER_BATCH_SIZE
+						batchSize = CONFIG.READY_CHARACTER_BATCH_SIZE
 					end
 					local lastCharacterIndex = math.min(characterIndex + batchSize - 1, #characters)
 					for batchCharacterIndex = characterIndex, lastCharacterIndex do
@@ -642,21 +637,9 @@ local function LoadingScreen(props: LoadingScreenProps)
 					typedCharacterCount += lastCharacterIndex - characterIndex + 1
 					setProgress(typedCharacterCount / TOTAL_CHARACTER_COUNT)
 
-					if
-						ominous
-						and characterIndex <= CONFIG.FINAL_DIP_CHARACTER_INDEX
-						and lastCharacterIndex >= CONFIG.FINAL_DIP_CHARACTER_INDEX
-						and not reducedMotionRef.current
-					then
-						setFinalDip(true)
-						task.wait(CONFIG.FINAL_DIP_SECONDS)
-						setFinalDip(false)
-					end
-
 					local character = characters[lastCharacterIndex]
-					local characterSeconds = if ominous
-						then CONFIG.FINAL_CHARACTER_SECONDS
-						elseif character == " " then CONFIG.SPACE_CHARACTER_SECONDS
+					local characterSeconds = if character == " "
+						then CONFIG.SPACE_CHARACTER_SECONDS
 						else CONFIG.CHARACTER_SECONDS
 					if character == "." or character == "," or character == ":" then
 						characterSeconds += if reducedMotionRef.current then 0 else CONFIG.PUNCTUATION_PAUSE_SECONDS
@@ -678,6 +661,12 @@ local function LoadingScreen(props: LoadingScreenProps)
 		return function()
 			cancelled = true
 			cancelThread(typingThread)
+			local sound = typingSound
+			if sound ~= nil then
+				pcall(function()
+					sound:Stop()
+				end)
+			end
 		end
 	end, {})
 
@@ -789,7 +778,7 @@ local function LoadingScreen(props: LoadingScreenProps)
 	local finalIndex = #LINES
 	local finalActive = activeIndex == finalIndex
 	local finalCompleted = completedCount >= finalIndex
-	local finalWarning = e(FinalWarning, {
+	local finalBriefing = e(FinalBriefing, {
 		compact = compact,
 		displayText = if finalActive then activeText elseif finalCompleted then LINES[finalIndex] else "",
 		layoutScale = layoutScale,
@@ -961,14 +950,7 @@ local function LoadingScreen(props: LoadingScreenProps)
 				}),
 			}),
 		}),
-		FinalWarning = finalWarning,
-		FinalDip = e("Frame", {
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = if finalDip then CONFIG.FINAL_DIP_TRANSPARENCY else 1,
-			BorderSizePixel = 0,
-			Size = UDim2.fromScale(1, 1),
-			ZIndex = 80,
-		}),
+		FinalBriefing = finalBriefing,
 		InputBlocker = e("TextButton", {
 			Active = true,
 			AutoButtonColor = false,

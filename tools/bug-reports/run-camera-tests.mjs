@@ -1,0 +1,22 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const baseline = process.argv.includes('--baseline');
+const prefix = baseline ? 'tmp/discord-bugfixes/baseline/' : '';
+const source = fs.readFileSync(`${prefix}src/client/Controllers/CameraModeController.luau`, 'utf8');
+const config = fs.readFileSync(`${prefix}src/shared/Config/GameConfig.luau`, 'utf8');
+const visibility = source.slice(source.indexOf('local function isHiddenFirstPersonPart'), source.indexOf('local function setNeckCoverVisible'));
+const clearance = config.match(/FIRST_PERSON_BODY_CLEARANCE\s*=\s*(\{[\s\S]*?\n\t\t\})/)?.[1];
+let bundle = `local visibilitySource = [====[${visibility}]====]\n`;
+bundle += `local clearanceSource = [====[return ${clearance || '{ CENTER_RAY_LENGTH_STUDS = 1.5, PADDING_STUDS = 0.1, RESTORE_RAY_LENGTH_STUDS = 1.75, RESTORE_PADDING_STUDS = 0.15 }'}]====]\n`;
+bundle += fs.readFileSync('tools/bug-reports/camera-tests.luau', 'utf8');
+fs.mkdirSync('tmp/discord-bugfixes', { recursive: true });
+const target = path.resolve('tmp/discord-bugfixes/camera-tests.luau');
+fs.writeFileSync(target, bundle);
+const executable = process.env.LUAU_BIN || path.resolve('tmp/class-integration/luau-cli/luau.exe');
+const result = spawnSync(executable, [target], { encoding: 'utf8' });
+if (result.error) throw result.error;
+process.stdout.write(result.stdout || '');
+process.stderr.write(result.stderr || '');
+process.exitCode = result.status ?? 1;

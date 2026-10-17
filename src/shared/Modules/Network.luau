@@ -75,6 +75,8 @@ local CraftingResultReason = table.freeze({
 	OutputCollected = 8,
 	TutorialRestricted = 9,
 	UpgradePrerequisite = 10,
+	OutputGrabbed = 11,
+	OutOfStock = 12,
 })
 
 local DragReason = table.freeze({
@@ -84,6 +86,10 @@ local DragReason = table.freeze({
 	Busy = 3,
 	NotAlive = 4,
 	Stale = 5,
+})
+
+local GeneratorFuelRejectionReason = table.freeze({
+	NearbyAliens = 1,
 })
 
 local MiningImpactKind = table.freeze({
@@ -265,6 +271,11 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				position = ByteNet.vec3,
 			}),
 		}),
+		GeneratorFuelRejected = ByteNet.definePacket({
+			value = ByteNet.struct({
+				reason = ByteNet.uint8,
+			}),
+		}),
 		WorldItemRequest = ByteNet.definePacket({
 			value = ByteNet.struct({
 				action = ByteNet.uint8,
@@ -286,6 +297,7 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				item = ByteNet.optional(ByteNet.inst),
 				revision = ByteNet.uint16,
 				reason = ByteNet.uint8,
+				position = ByteNet.optional(ByteNet.vec3),
 			}),
 		}),
 		SackRequest = ByteNet.definePacket({
@@ -357,6 +369,7 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				reason = ByteNet.uint8,
 				recipeId = ByteNet.string,
 				message = ByteNet.string,
+				outputId = ByteNet.string,
 			}),
 		}),
 	}
@@ -373,6 +386,7 @@ return table.freeze({
 	PartyRosterAction = PartyRosterAction,
 	CraftingResultReason = CraftingResultReason,
 	DragReason = DragReason,
+	GeneratorFuelRejectionReason = GeneratorFuelRejectionReason,
 	MiningImpactKind = MiningImpactKind,
 	MiningRejectReason = MiningRejectReason,
 	MeleeRejectReason = MeleeRejectReason,

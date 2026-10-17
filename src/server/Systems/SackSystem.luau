@@ -129,7 +129,7 @@ end
 local function getLoadoutStorageCapacity(player: Player): number?
 	local itemType = player:GetAttribute(STORAGE_ITEM_ATTRIBUTE)
 	if type(itemType) ~= "string" or not UpgradeCatalog.IsStorageItem(itemType) then
-		return nil
+		return 0
 	end
 	return UpgradeCatalog.GetStorageCapacity(itemType)
 end
@@ -153,11 +153,7 @@ local function setupPlayer(player: Player)
 		return
 	end
 
-	local capacity = getLoadoutStorageCapacity(player)
-		or UpgradeCatalog.GetStorageCapacity(UpgradeCatalog.GetStartingStorageItemType())
-	if capacity == nil then
-		error("[SackSystem] Starting storage item must define a capacity", 2)
-	end
+	local capacity = getLoadoutStorageCapacity(player) or 0
 	local sack: PlayerSack = {
 		items = {},
 		capacity = capacity,
@@ -214,7 +210,8 @@ local function getDropPosition(player: Player): Vector3?
 		return nil
 	end
 
-	return root.Position + root.CFrame.LookVector * GameConfig.WORLD_ITEMS.DROP_DISTANCE
+	-- WorldItem drops are resolved after cloning, using the authored collider's real size.
+	return WorldItemSystem.ResolveDropPosition(player, Vector3.one * GameConfig.WORLD_ITEMS.ITEM_SIZE)
 end
 
 local function getSpillPosition(player: Player): Vector3
@@ -227,8 +224,8 @@ local function getSpillPosition(player: Player): Vector3
 	return if root then root.Position else Vector3.zero
 end
 
-local function hasSackEquipped(player: Player): boolean
-	local itemType = LoadoutSystem.GetEquippedItemType(player)
+local function hasSackEquipped(player: Player, allowHeldCraftedOutputRead: boolean?): boolean
+	local itemType = LoadoutSystem.GetEquippedItemType(player, allowHeldCraftedOutputRead)
 	return itemType ~= nil and UpgradeCatalog.IsStorageItem(itemType)
 end
 
@@ -259,12 +256,14 @@ local function allowReliableRequest(player: Player): boolean
 	return true
 end
 
-local function getStoreContext(player: Player): (PlayerSack?, number?, number)
+local function getStoreContext(player: Player, allowHeldCraftedOutput: boolean?): (PlayerSack?, number?, number)
+	local canUseHeldCraftedOutput = allowHeldCraftedOutput == true
+		and WorldItemSystem.CanUseHeldCraftedOutput(player, nil, nil)
 	if player.Parent ~= Players then
 		return nil, nil, SackReason.Invalid
-	elseif not RunState.CanPlayerAct(player) then
+	elseif not RunState.CanPlayerAct(player) and not canUseHeldCraftedOutput then
 		return nil, nil, SackReason.NotAlive
-	elseif not hasSackEquipped(player) then
+	elseif not hasSackEquipped(player, canUseHeldCraftedOutput) then
 		return nil, nil, SackReason.NotEquipped
 	end
 
@@ -289,7 +288,7 @@ local function finishStore(player: Player, sack: PlayerSack, storedAt: number, i
 end
 
 function SackSystem.StoreDragged(player: Player): (boolean, number)
-	local sack, now, contextReason = getStoreContext(player)
+	local sack, now, contextReason = getStoreContext(player, true)
 	if sack == nil or now == nil then
 		return false, contextReason
 	end
@@ -369,18 +368,17 @@ function SackSystem.DropLast(player: Player): (boolean, number)
 		return false, SackReason.Invalid
 	end
 
-	sack.lastDropAt = now
-	local item = table.remove(sack.items)
+	local item = sack.items[#sack.items]
 	if item == nil then
 		return false, SackReason.Invalid
 	end
-	syncAttributes(player, sack)
-
 	if not restoreStoredItem(item, dropPosition, "Drop", player) then
-		table.insert(sack.items, item)
-		syncAttributes(player, sack)
 		return false, SackReason.Invalid
 	end
+	-- Existing restorers are non-yielding; failed spawns retain the exact inventory entry.
+	table.remove(sack.items)
+	sack.lastDropAt = now
+	syncAttributes(player, sack)
 
 	return true, SackReason.None
 end

@@ -15,9 +15,11 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local CraftingOutputRules = require(ReplicatedStorage.Shared.Modules.CraftingOutputRules)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local CameraModeController = require(script.Parent.CameraModeController)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
+local InteractionController = require(script.Parent.InteractionController)
 
 type GuiLayer = LayerCollector
 
@@ -115,6 +117,9 @@ local craftedOutputRoot: Instance? = nil
 local craftedOutputBasePivot: CFrame? = nil
 local craftedOutputHoverStartedAt = 0
 local craftedOutputResolveRevision = 0
+local activeOutputId: string? = nil
+local activeOutputDragItem: BasePart? = nil
+local activeOutputDragRevision: number? = nil
 local cinematicSuspended = false
 
 local function blockMovementAction(
@@ -366,7 +371,10 @@ local function rememberAndSuppressLayer(gui: GuiLayer)
 end
 
 local function isOutputHudControl(gui: GuiObject): boolean
-	return gui.Name == CONFIG.OUTPUT_CONTROLS_CONTAINER_NAME or gui.Name == CONFIG.OUTPUT_CONTEXT_PROMPT_NAME
+	return gui.Name == CONFIG.OUTPUT_CONTROLS_CONTAINER_NAME
+		or gui.Name == CONFIG.OUTPUT_CONTEXT_PROMPT_NAME
+		or gui.Name == CONFIG.OUTPUT_STORE_PROMPT_NAME
+		or gui:GetAttribute("CraftingOutputAction") == true
 end
 
 local function setOutputHudLayerActive(active: boolean)
@@ -417,6 +425,7 @@ local function setOutputHudLayerActive(active: boolean)
 				and presentationStage == "Output"
 				and child.Parent
 				and child.Visible
+				and not isOutputHudControl(child)
 			then
 				child.Visible = false
 			end
@@ -815,11 +824,18 @@ local function captureCraftedOutput(): boolean
 		if
 			candidate:IsA("BasePart")
 			and candidate:GetAttribute("CraftedOutput") == true
+			and (activeOutputId == nil or candidate:GetAttribute("CraftedOutputId") == activeOutputId)
 			and candidate:GetAttribute(CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME) == true
 			and candidate:GetAttribute("PickupOwnerUserId") == localPlayer.UserId
 			and (itemState == "Locked" or itemState == "World")
 		then
 			local root = getWorldItemPresentationRoot(candidate)
+			if activeOutputId == nil then
+				local outputId = candidate:GetAttribute("CraftedOutputId")
+				if type(outputId) == "string" then
+					activeOutputId = outputId
+				end
+			end
 			craftedOutputItem = candidate
 			craftedOutputRoot = root
 			craftedOutputBasePivot = if root:IsA("Model") then root:GetPivot() else (root :: BasePart).CFrame
@@ -1192,12 +1208,50 @@ local function openPresentation()
 	tweenCameraBase(marker.CFrame, CONFIG.CAMERA_FIELD_OF_VIEW, CONFIG.CAMERA_ENTER_TWEEN_SECONDS)
 end
 
-function CraftingFlowController.FocusFabricator(): boolean
+function CraftingFlowController.FocusFabricator(outputId: string?): boolean
+	if outputId and outputId ~= "" and outputId ~= activeOutputId then
+		activeOutputId = outputId
+		activeOutputDragItem = nil
+		activeOutputDragRevision = nil
+		clearCraftedOutputPresentation(false)
+	end
 	return focusPresentationMarker(CONFIG.FABRICATOR_CAMERA_MARKER_NAME, "Output")
 end
 
 function CraftingFlowController.ReturnToCraftingUI(): boolean
+	activeOutputId = nil
+	activeOutputDragItem = nil
+	activeOutputDragRevision = nil
 	return focusPresentationMarker(CONFIG.CAMERA_MARKER_NAME, "UI")
+end
+
+local function reconcileOutputDrag()
+	if activeOutputId == nil or presentationStage ~= "Output" then
+		return
+	end
+	local item, revision = InteractionController.GetDraggedWorldItem()
+	if CraftingOutputRules.HasDragEnded(activeOutputDragItem, activeOutputDragRevision, item, revision) then
+		CraftingFlowController.ReturnToCraftingUI()
+	elseif
+		item and CraftingOutputRules.MatchesOutput(activeOutputId, item:GetAttribute("CraftedOutputId") :: string)
+	then
+		activeOutputDragItem = item
+		activeOutputDragRevision = revision
+	end
+end
+
+function CraftingFlowController.HandleOutputFeedback(outputId: string, reason: number): boolean
+	if not CraftingOutputRules.MatchesOutput(activeOutputId, outputId) then
+		return false
+	end
+	if reason == Network.CraftingResultReason.OutputCollected then
+		CraftingFlowController.ReturnToCraftingUI()
+	elseif reason == Network.CraftingResultReason.OutputGrabbed then
+		-- The slot is available for another craft, but the exact held item still
+		-- owns output interaction until pickup/use/store/drop actually succeeds.
+		reconcileOutputDrag()
+	end
+	return true
 end
 
 function CraftingFlowController.SetCinematicSuspended(suspended: boolean)
@@ -1262,8 +1316,16 @@ function CraftingFlowController.Init()
 		warn(`[CraftingFlowController] SoundService.{CONFIG.UI.CLICK_SOUND_NAME} must be a Sound`)
 	end
 	createExitGui()
+	InteractionController.OnDragStateChanged(reconcileOutputDrag)
 
 	localPlayer:GetAttributeChangedSignal(CONFIG.ACTIVE_ATTRIBUTE_NAME):Connect(reconcileAuthoritativeState)
+	localPlayer:GetAttributeChangedSignal(CONFIG.ACTIVE_ATTRIBUTE_NAME):Connect(function()
+		if localPlayer:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) ~= true then
+			activeOutputId = nil
+			activeOutputDragItem = nil
+			activeOutputDragRevision = nil
+		end
+	end)
 	localPlayer.CharacterRemoving:Connect(function()
 		finishRigPresentation(false)
 		if presentationActive then

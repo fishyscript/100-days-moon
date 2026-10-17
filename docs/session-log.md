@@ -61,3 +61,45 @@ Format: `## YYYY-MM-DD · <agent>` followed by what changed and open issues.
     partly mapped, so confirm graph answers in source.
   - Codex system notes still carry `(verify)` items (see the Codex entry
     above).
+
+## 2026-10-17 · Claude Code (QA fixes, Batches 1–2)
+
+- Source: Codex's QA review of the Oct 12–13 test
+  (`C:\Users\sreek\AI-Archive\qa\2026-10-17-moon-review\qa-review.html`),
+  turned into [qa/2026-10-17-qa-test.md](qa/2026-10-17-qa-test.md).
+- Checkpointed the earlier uncommitted work as six commits by effort
+  (`35bf8f7`..`a805a7d`), grouped by Codex in `tmp/checkpoint-groups.md`.
+  Shared files went whole to their main owner, so only the full series
+  builds. Held back: empty `docs/Start.md` and stale
+  `src/server/Tests/CraftingWorldChecks.luau` (asserts 9 Iron; current is 10).
+- Codex model tiers added to `CLAUDE.md` (`212c963`): easier jobs on
+  `gpt-6.1-sol` medium, larger on the `gpt-6-astra` ultra default.
+- Fixed and committed: I12 class-shop cursor trap (`8063e0b`, reproduced
+  and re-verified in lobby Play); I02/I03 opening cue copy (`de0806e`);
+  I08 hunger notice auto-hide/tap dismiss (`32968cf`, verified in Play
+  with client-side hunger values); I15 touch hold-to-mine (`a0afe3e`,
+  fixture tests only).
+- Investigated (source only, `25ed508`): I17/I18 melee, I19 first-raid
+  fuel timing, I14/I16 pickup. Findings in `tools/qa/`. I35 sprint icon
+  confirmed as reading like a third arm (needs art).
+- Status: Batch 1 code done except I06, I37, I38 (not started).
+  Batch 2 reproductions for melee, raid timing and pickup not run in Play.
+- Next:
+  1. Touch-check I15 on a phone or Studio's device emulator.
+  2. Add Studio-only melee diagnostics (client acquisition stage, server
+     rejection reason, health delta), then play First Contact up close.
+  3. Measure I19 with `tools/qa/raid-timing-probe.server.luau` in a
+     normal-speed run with the generator left unfuelled.
+  4. Batch 1 wave 2: I37 food restore value, I06 machine labels, I38
+     loading objectives.
+  5. Specs for Batch 3 (I19 first raid first).
+- Open questions / gotchas:
+  - Studio MCP `execute_luau` gets its own module cache: `require` of a
+    server System returns a fresh, empty copy. Probes must read replicated
+    attributes/instances. `_G` persists between execute calls.
+  - Simulated mouse input can't pitch the first-person camera far (low
+    sensitivity), so playing the opening through MCP input is impractical.
+  - Lobby: the class prompt doesn't show when zoomed fully into first
+    person (verify).
+  - Rojo must be connected in both Studios (game 34872, lobby 34873);
+    it was disconnected at the start of this session.

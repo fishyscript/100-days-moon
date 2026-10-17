@@ -12,6 +12,7 @@ export type MaterialDefinition = {
 }
 
 export type RecipeDefinition = {
+	stockPerCrewMember: number,
 	id: string,
 	index: number,
 	displayName: string,
@@ -30,6 +31,7 @@ type RawMaterialDefinition = {
 }
 
 type RawRecipeDefinition = {
+	stockPerCrewMember: number,
 	index: number,
 	displayName: string,
 	displayType: string,
@@ -45,9 +47,12 @@ local rawMaterialOrder: { string } = CONFIG.MATERIAL_ORDER :: any
 local rawMaterials: { [string]: RawMaterialDefinition } = CONFIG.MATERIALS :: any
 local rawRecipes: { [string]: RawRecipeDefinition } = CONFIG.RECIPES :: any
 local loadoutItemDefinitions: { [string]: any } = GameConfig.GROUND_TOOLS :: any
+local worldItemDefinitions: { [string]: any } = GameConfig.WORLD_ITEMS.DEFINITIONS :: any
 
 local materialById: { [string]: MaterialDefinition } = {}
 local orderedMaterials: { MaterialDefinition } = {}
+local fabricatorMaterials: { MaterialDefinition } = {}
+local fabricatorMaterialIds: { [string]: boolean } = {}
 local recipeById: { [string]: RecipeDefinition } = {}
 local orderedRecipes: { RecipeDefinition } = {}
 
@@ -61,6 +66,8 @@ end
 
 if
 	CONFIG.MATERIAL_ATTRIBUTE_PREFIX == ""
+	or CONFIG.STOCK_REMAINING_ATTRIBUTE_PREFIX == ""
+	or CONFIG.STOCK_LIMIT_ATTRIBUTE_PREFIX == ""
 	or CONFIG.PREVIEW_FOLDER_NAME == ""
 	or type(CONFIG.MATERIAL_ORDER) ~= "table"
 	or #rawMaterialOrder == 0
@@ -104,20 +111,29 @@ for materialId in rawMaterials do
 	end
 end
 
+for _, materialId in CONFIG.FABRICATOR_MATERIAL_ORDER do
+	local material = materialById[materialId]
+	if material == nil or fabricatorMaterialIds[materialId] then
+		error(`[CraftingCatalog] Invalid fabricator material {materialId}`, 2)
+	end
+	fabricatorMaterialIds[materialId] = true
+	table.insert(fabricatorMaterials, material)
+end
+
 for recipeId, rawDefinition in rawRecipes do
 	if
 		type(recipeId) ~= "string"
 		or recipeId == ""
 		or type(rawDefinition) ~= "table"
 		or type(rawDefinition.index) ~= "number"
-		or not isPositiveInteger(rawDefinition.index)
+		or not isNonNegativeInteger(rawDefinition.index)
 		or type(rawDefinition.displayName) ~= "string"
 		or rawDefinition.displayName == ""
 		or type(rawDefinition.displayType) ~= "string"
 		or rawDefinition.displayType == ""
 		or type(rawDefinition.outputItemType) ~= "string"
 		or rawDefinition.outputItemType == ""
-		or loadoutItemDefinitions[rawDefinition.outputItemType] == nil
+		or (loadoutItemDefinitions[rawDefinition.outputItemType] == nil and worldItemDefinitions[rawDefinition.outputItemType] == nil)
 		or type(rawDefinition.requiredShieldLevel) ~= "number"
 		or not isPositiveInteger(rawDefinition.requiredShieldLevel)
 		or type(rawDefinition.description) ~= "string"
@@ -125,6 +141,8 @@ for recipeId, rawDefinition in rawRecipes do
 		or type(rawDefinition.previewAssetName) ~= "string"
 		or rawDefinition.previewAssetName == ""
 		or type(rawDefinition.costs) ~= "table"
+		or type(rawDefinition.stockPerCrewMember) ~= "number"
+		or not isPositiveInteger(rawDefinition.stockPerCrewMember)
 	then
 		error(`[CraftingCatalog] Invalid recipe definition for {recipeId}`, 2)
 	end
@@ -132,7 +150,7 @@ for recipeId, rawDefinition in rawRecipes do
 	local costs: { [string]: number } = {}
 	local costCount = 0
 	for materialId, amount in rawDefinition.costs do
-		if materialById[materialId] == nil or not isPositiveInteger(amount) then
+		if not fabricatorMaterialIds[materialId] or not isPositiveInteger(amount) then
 			error(`[CraftingCatalog] Invalid {materialId} cost on recipe {recipeId}`, 2)
 		end
 		costs[materialId] = amount
@@ -148,6 +166,7 @@ for recipeId, rawDefinition in rawRecipes do
 	end
 
 	local definition: RecipeDefinition = table.freeze({
+		stockPerCrewMember = rawDefinition.stockPerCrewMember,
 		id = recipeId,
 		index = rawDefinition.index,
 		displayName = rawDefinition.displayName,
@@ -176,6 +195,7 @@ for index = 2, #orderedRecipes do
 end
 
 table.freeze(orderedMaterials)
+table.freeze(fabricatorMaterials)
 table.freeze(orderedRecipes)
 
 local CraftingCatalog = {}
@@ -188,6 +208,10 @@ function CraftingCatalog.GetOrderedMaterials(): { MaterialDefinition }
 	return orderedMaterials
 end
 
+function CraftingCatalog.GetFabricatorMaterials(): { MaterialDefinition }
+	return fabricatorMaterials
+end
+
 function CraftingCatalog.GetMaterialAttributeName(materialId: string): string?
 	if materialById[materialId] == nil then
 		return nil
@@ -197,6 +221,14 @@ end
 
 function CraftingCatalog.GetRecipe(recipeId: string): RecipeDefinition?
 	return recipeById[recipeId]
+end
+
+function CraftingCatalog.GetStockRemainingAttributeName(recipeId: string): string?
+	return if recipeById[recipeId] then CONFIG.STOCK_REMAINING_ATTRIBUTE_PREFIX .. recipeId else nil
+end
+
+function CraftingCatalog.GetStockLimitAttributeName(recipeId: string): string?
+	return if recipeById[recipeId] then CONFIG.STOCK_LIMIT_ATTRIBUTE_PREFIX .. recipeId else nil
 end
 
 function CraftingCatalog.GetOrderedRecipes(): { RecipeDefinition }

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local ResourceCatalog = require(ReplicatedStorage.Shared.Config.ResourceCatalog)
 
 export type TestReport = {
 	casesTested: number,
@@ -36,7 +37,7 @@ function UpgradeCatalogTests.Run(): TestReport
 	expectEqual(UpgradeCatalog.GetStartingStorageItemType(), "LunarBraceletT1", "starting storage item is incorrect")
 	expectEqual(UpgradeCatalog.GetStartingPickaxeItemType(), "Pickaxe", "starting pickaxe is incorrect")
 	expectEqual(UpgradeCatalog.GetOxygenTierAttributeName(), "OxygenCapacityTier", "oxygen tier attribute is incorrect")
-	expect(not UpgradeCatalog.IsUpgradeOutput("LunarBraceletT1"), "starter bracelet is marked as an upgrade output")
+	expect(UpgradeCatalog.IsUpgradeOutput("LunarBraceletT1"), "first bracelet cannot use equipment acquisition")
 	expect(not UpgradeCatalog.IsUpgradeOutput("Pickaxe"), "starter pickaxe is marked as an upgrade output")
 	expect(UpgradeCatalog.IsStorageItem("LunarBraceletT3"), "tier 3 bracelet is not recognized as storage")
 	expect(UpgradeCatalog.IsPickaxe("LunarTechPickaxeT4"), "tier 4 pickaxe is not recognized as a pickaxe")
@@ -104,14 +105,14 @@ function UpgradeCatalogTests.Run(): TestReport
 	casesTested += 11
 
 	local expectedRecipes: { [string]: ExpectedRecipe } = {
-		LunarTechPickaxeT2 = { shieldLevel = 1, itemType = "LunarTechPickaxeT2" },
+		LunarTechPickaxeT2 = { shieldLevel = 2, itemType = "LunarTechPickaxeT2" },
 		OxygenCapacityUpgradeT1 = { shieldLevel = 1, itemType = "OxygenCapacityUpgradeT1" },
 		LunarBraceletT2 = { shieldLevel = 2, itemType = "LunarBraceletT2" },
-		LunarTechPickaxeT3 = { shieldLevel = 2, itemType = "LunarTechPickaxeT3" },
-		OxygenCapacityUpgradeT2 = { shieldLevel = 2, itemType = "OxygenCapacityUpgradeT2" },
-		LunarBraceletT3 = { shieldLevel = 3, itemType = "LunarBraceletT3" },
-		LunarTechPickaxeT4 = { shieldLevel = 3, itemType = "LunarTechPickaxeT4" },
-		OxygenCapacityUpgradeT3 = { shieldLevel = 3, itemType = "OxygenCapacityUpgradeT3" },
+		LunarTechPickaxeT3 = { shieldLevel = 3, itemType = "LunarTechPickaxeT3" },
+		OxygenCapacityUpgradeT2 = { shieldLevel = 3, itemType = "OxygenCapacityUpgradeT2" },
+		LunarBraceletT3 = { shieldLevel = 4, itemType = "LunarBraceletT3" },
+		LunarTechPickaxeT4 = { shieldLevel = 5, itemType = "LunarTechPickaxeT4" },
+		OxygenCapacityUpgradeT3 = { shieldLevel = 4, itemType = "OxygenCapacityUpgradeT3" },
 	}
 	local recipesTested = 0
 	for recipeId, expected in expectedRecipes do
@@ -120,12 +121,11 @@ function UpgradeCatalogTests.Run(): TestReport
 		if recipe ~= nil then
 			expectEqual(recipe.outputItemType, expected.itemType, `{recipeId} output is incorrect`)
 			expectEqual(recipe.requiredShieldLevel, expected.shieldLevel, `{recipeId} shield level is incorrect`)
-			expectEqual(recipe.costs.Coal, 1, `{recipeId} must cost 1 Coal`)
-			local materialCount = 0
-			for _ in recipe.costs do
-				materialCount += 1
+			local totalCost = 0
+			for _, amount in recipe.costs do
+				totalCost += amount
 			end
-			expectEqual(materialCount, 1, `{recipeId} has an unexpected extra material cost`)
+			expect(totalCost >= 2, `{recipeId} must not use the single-unit placeholder price`)
 			expect(GameConfig.GROUND_TOOLS[expected.itemType] ~= nil, `{recipeId} output is not a registered model`)
 			expect(UpgradeCatalog.IsUpgradeOutput(expected.itemType), `{recipeId} output is not an upgrade`)
 			local upgradeDefinition = UpgradeCatalog.Get(expected.itemType)
@@ -137,8 +137,46 @@ function UpgradeCatalogTests.Run(): TestReport
 		recipesTested += 1
 	end
 
-	expect(CraftingCatalog.GetRecipe("LunarBraceletT1") == nil, "starter bracelet has a fabricator recipe")
-	casesTested += 1
+	local braceletRecipe = CraftingCatalog.GetRecipe("LunarBraceletT1")
+	expect(braceletRecipe ~= nil, "first bracelet has no fabricator recipe")
+	if braceletRecipe then
+		expectEqual(braceletRecipe.index, 0, "first bracelet must lead the catalog")
+		expectEqual(braceletRecipe.costs.Coal, 3, "first bracelet reserve cost differs from recipe")
+		expectEqual(braceletRecipe.requiredShieldLevel, 1, "first bracelet is unavailable at restored generator")
+	end
+	expect(
+		UpgradeCatalog.CanApplyLoadoutUpgrade(nil, "LunarBraceletT1"),
+		"empty storage slot cannot acquire first bracelet"
+	)
+	expect(
+		not UpgradeCatalog.CanApplyLoadoutUpgrade("LunarBraceletT1", "LunarBraceletT1"),
+		"first bracelet can replace itself"
+	)
+	expect(not UpgradeCatalog.CanApplyLoadoutUpgrade(nil, "LunarBraceletT2"), "empty slot can skip the first bracelet")
+	expect(not UpgradeCatalog.CanApplyLoadoutUpgrade(nil, "Pickaxe"), "starting pickaxe became an upgrade")
+	casesTested += 8
+	local fabricatorMaterials = CraftingCatalog.GetFabricatorMaterials()
+	expectEqual(#fabricatorMaterials, 4, "fabricator must show four materials")
+	local visible = {}
+	for index, materialId in { "Coal", "Iron", "Lunacite", "Crimsonite" } do
+		expectEqual(fabricatorMaterials[index].id, materialId, "fabricator material order")
+		visible[materialId] = true
+	end
+	local levels = {}
+	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
+		levels[recipe.requiredShieldLevel] = true
+		for materialId, amount in recipe.costs do
+			expect(visible[materialId] == true, `{recipe.id} uses a hidden material`)
+			expect(amount > 0 and amount % 1 == 0, `{recipe.id} has an invalid cost`)
+			expect(
+				ResourceCatalog.DEFINITIONS[materialId].firstReliableLevel <= recipe.requiredShieldLevel,
+				`{recipe.id} needs material from a later region`
+			)
+		end
+	end
+	for level = 1, #GameConfig.GENERATOR.LEVELS do
+		expect(levels[level] == true, `shield level {level} has no crafting reward`)
+	end
 
 	local report: TestReport = table.freeze({
 		casesTested = casesTested,

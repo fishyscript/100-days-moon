@@ -1,0 +1,51 @@
+{
+  "date": "2026-10-01",
+  "generationVersion": 12,
+  "revisedCostsPerPlayer": {
+    "Iron": 9,
+    "Coal": 11,
+    "Lunacite": 7,
+    "Crimsonite": 2
+  },
+  "fullCrewGuaranteedIron": 81,
+  "nativeChecks": {
+    "State": "Passed",
+    "SeedsCompleted": 3,
+    "IronPerPlayer": 9,
+    "Seed": 9302026
+  },
+  "nativeManifests": [
+    {
+      "partySize": 6,
+      "seed": 104729,
+      "caves": 2,
+      "resources": 287,
+      "pois": 16,
+      "digest": "48738e76"
+    },
+    {
+      "partySize": 6,
+      "seed": 9302026,
+      "caves": 2,
+      "resources": 274,
+      "pois": 16,
+      "digest": "0ffcd50e"
+    },
+    {
+      "partySize": 6,
+      "seed": 151091449,
+      "caves": 2,
+      "resources": 285,
+      "pois": 16,
+      "digest": "52b0f071"
+    }
+  ],
+  "actualPlay": {
+    "seed": 104729,
+    "state": "Ready",
+    "digest": "298a2145",
+    "allFiveBandsReady": true
+  },
+  "offline": "100 solo/full-crew synthetic seed pairs passed, along with discovery checks, compilation, formatting, and Game/Lobby builds.",
+  "limitations": "Native checks generate manifests, not six interacting players. Multiplayer progression and device performance still need gameplay QA. No publication performed."
+}

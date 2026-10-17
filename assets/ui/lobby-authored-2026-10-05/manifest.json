@@ -1,0 +1,284 @@
+{
+  "billboards": [
+    {
+      "snapshotPath": "01_QueueZone1.Countdown",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone1.Countdown",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "20s",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.8392157554626465,
+            0.3607843220233917,
+            0.3607843220233917
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "02_QueueZone1.ZoneBillboard",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone1.ZoneBillboard",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "1/5",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.33725491166114807,
+            0.6313725709915161,
+            0.26274511218070984
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "03_QueueZone2.Countdown",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone2.Countdown",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "20s",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.8392157554626465,
+            0.3607843220233917,
+            0.3607843220233917
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "04_QueueZone2.ZoneBillboard",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone2.ZoneBillboard",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "1/5",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.33725491166114807,
+            0.6313725709915161,
+            0.26274511218070984
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "05_QueueZone3.Countdown",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone3.Countdown",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "20s",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.8392157554626465,
+            0.3607843220233917,
+            0.3607843220233917
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "06_QueueZone3.ZoneBillboard",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone3.ZoneBillboard",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "1/5",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.33725491166114807,
+            0.6313725709915161,
+            0.26274511218070984
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "07_QueueZone4.Countdown",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone4.Countdown",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "20s",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.8392157554626465,
+            0.3607843220233917,
+            0.3607843220233917
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "08_QueueZone4.ZoneBillboard",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone4.ZoneBillboard",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "1/5",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.33725491166114807,
+            0.6313725709915161,
+            0.26274511218070984
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "09_QueueZone5.Countdown",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone5.Countdown",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "20s",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.8392157554626465,
+            0.3607843220233917,
+            0.3607843220233917
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "10_QueueZone5.ZoneBillboard",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone5.ZoneBillboard",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "1/5",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.33725491166114807,
+            0.6313725709915161,
+            0.26274511218070984
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "11_QueueZone6.Countdown",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone6.Countdown",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "20s",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.8392157554626465,
+            0.3607843220233917,
+            0.3607843220233917
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "12_QueueZone6.ZoneBillboard",
+      "sourcePath": "Workspace.GameMap.QueueZones.QueueZone6.ZoneBillboard",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/JosefinSans.json",
+          "text": "1/5",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.33725491166114807,
+            0.6313725709915161,
+            0.26274511218070984
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "13_Part.ZoneBillboard",
+      "sourcePath": "Workspace.Part.ZoneBillboard",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/GothamSSm.json",
+          "text": "Class Shop",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.22352942824363708,
+            0.9215686917304993,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "snapshotPath": "14_Part.ZoneBillboard",
+      "sourcePath": "Workspace.Part.ZoneBillboard",
+      "labels": [
+        {
+          "fontWeight": "Regular",
+          "name": "PartyText",
+          "fontFamily": "rbxasset://fonts/families/GothamSSm.json",
+          "text": "Coming Soon",
+          "fontStyle": "Italic",
+          "textColor": [
+            0.9843137860298157,
+            1,
+            0.10196079313755035
+          ]
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "billboardCount": 14,
+    "originalInstancesUnchanged": true,
+    "nativeRoundtrip": true
+  },
+  "kind": "Local native UI recovery snapshots; not Rojo-mapped or published",
+  "gameId": 10474440707,
+  "date": "2026-10-05",
+  "placeId": 92212675925524,
+  "newSelector": {
+    "sourcePath": "StarterGui.PartySizeSelection",
+    "implemented": false
+  },
+  "studioName": "100-days-moon-lobby",
+  "files": [
+    {
+      "name": "LobbyBillboards.rbxm",
+      "bytes": 7454,
+      "sha256": "93E3B485B74A850D82F1A784B97752E032CFCFD87FD364A6877E965A071074CB",
+      "nativeRoundtrip": true
+    },
+    {
+      "name": "PartySizeSelection.rbxm",
+      "bytes": 16945,
+      "sha256": "27E78A16D75C453454931EEC9662BC1F829A46F5D991D692B6C7BEA409E2470F",
+      "nativeRoundtrip": true
+    }
+  ]
+}

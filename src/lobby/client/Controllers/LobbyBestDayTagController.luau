@@ -21,6 +21,7 @@ local LobbyBestDayTagController = {
 
 local bindings: { [Player]: PlayerBinding } = {}
 local initialized = false
+local template: BillboardGui
 
 local function disconnectAll(connections: { RBXScriptConnection })
 	for _, connection in connections do
@@ -38,50 +39,15 @@ local function destroyTag(binding: PlayerBinding)
 end
 
 local function createTag(root: BasePart): (BillboardGui, TextLabel)
-	local tag = Instance.new("BillboardGui")
+	local tag = template:Clone()
 	tag.Name = CONFIG.GUI_NAME
 	tag.Adornee = root
-	tag.AlwaysOnTop = false
-	tag.LightInfluence = 0
-	tag.MaxDistance = CONFIG.MAX_DISTANCE_STUDS
-	-- Billboard scale components are studs, so the tag keeps its proportion to the character.
-	tag.Size = UDim2.fromScale(CONFIG.SIZE_STUDS.X, CONFIG.SIZE_STUDS.Y)
-	tag.StudsOffsetWorldSpace = CONFIG.ROOT_OFFSET_STUDS
+	local background = tag:FindFirstChild("Background")
+	local label = background and background:FindFirstChild(CONFIG.LABEL_NAME)
+	assert(label and label:IsA("TextLabel"), "PlayerBestDayTag.Background.BestDayLabel must be a TextLabel")
+	-- The authored template owns appearance, sizing, distance, and overhead offset.
+	tag.Enabled = true
 	tag.Parent = root
-
-	local background = Instance.new("Frame")
-	background.Name = "Background"
-	background.BackgroundColor3 = CONFIG.BACKGROUND_COLOR
-	background.BackgroundTransparency = CONFIG.BACKGROUND_TRANSPARENCY
-	background.BorderSizePixel = 0
-	background.Size = UDim2.fromScale(1, 1)
-	background.Parent = tag
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, CONFIG.CORNER_RADIUS_PIXELS)
-	corner.Parent = background
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = CONFIG.STROKE_COLOR
-	stroke.Transparency = CONFIG.STROKE_TRANSPARENCY
-	stroke.Thickness = CONFIG.STROKE_THICKNESS_PIXELS
-	stroke.Parent = background
-
-	local label = Instance.new("TextLabel")
-	label.Name = CONFIG.LABEL_NAME
-	label.BackgroundTransparency = 1
-	label.FontFace = CONFIG.FONT
-	label.RichText = false
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(0.5, 0.5)
-	label.Size = UDim2.fromScale(CONFIG.TEXT_CONTENT_SCALE.X, CONFIG.TEXT_CONTENT_SCALE.Y)
-	label.TextColor3 = CONFIG.TEXT_COLOR
-	label.TextScaled = true
-	label.TextStrokeColor3 = CONFIG.TEXT_STROKE_COLOR
-	label.TextStrokeTransparency = CONFIG.TEXT_STROKE_TRANSPARENCY
-	-- Disabling wrapping also disables TextScaled in Roblox.
-	label.TextWrapped = true
-	label.Parent = background
 
 	return tag, label
 end
@@ -113,6 +79,15 @@ local function refreshTag(player: Player, binding: PlayerBinding)
 	if root == nil or not root:IsA("BasePart") then
 		destroyTag(binding)
 		return
+	end
+	for _, child in root:GetChildren() do
+		if
+			child:IsA("BillboardGui")
+			and child ~= binding.tag
+			and (child.Name == CONFIG.GUI_NAME or child.Name == CONFIG.LEGACY_GUI_NAME)
+		then
+			child:Destroy()
+		end
 	end
 
 	if binding.tag == nil or binding.label == nil then
@@ -222,8 +197,6 @@ local function validateConfig()
 		CONFIG.MAX_DISTANCE_STUDS <= 0
 		or CONFIG.SIZE_STUDS.X <= 0
 		or CONFIG.SIZE_STUDS.Y <= 0
-		or CONFIG.STROKE_THICKNESS_PIXELS <= 0
-		or CONFIG.CORNER_RADIUS_PIXELS < 0
 		or CONFIG.TEXT_CONTENT_SCALE.X <= 0
 		or CONFIG.TEXT_CONTENT_SCALE.X >= 1
 		or CONFIG.TEXT_CONTENT_SCALE.Y <= 0
@@ -239,6 +212,10 @@ function LobbyBestDayTagController.Init()
 	end
 	initialized = true
 	validateConfig()
+	local folder = ReplicatedStorage:WaitForChild(CONFIG.TEMPLATE_FOLDER_NAME)
+	local authored = folder:WaitForChild(CONFIG.GUI_NAME)
+	assert(authored:IsA("BillboardGui"), "PlayerBestDayTag template must be a BillboardGui")
+	template = authored
 
 	Players.PlayerAdded:Connect(bindPlayer)
 	Players.PlayerRemoving:Connect(cleanupPlayer)

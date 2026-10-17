@@ -20,6 +20,16 @@
     },
 
     "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "LobbyUITemplates": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "PlayerBestDayTag": {
+          "$className": "BillboardGui",
+          "$ignoreUnknownInstances": true,
+          "$properties": { "Enabled": false }
+        }
+      },
       "Shared": {
         "$path": "src/shared",
         "$ignoreUnknownInstances": true
@@ -37,6 +47,48 @@
       },
       "Server": {
         "$path": "src/lobby/server"
+      }
+    },
+
+    "StarterGui": {
+      "$className": "StarterGui",
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
+      },
+      "ClassUI": {
+        "$className": "ScreenGui",
+        "$ignoreUnknownInstances": true,
+        "$properties": { "Enabled": false, "ResetOnSpawn": false }
+      },
+      "ExpeditionClassesUI": {
+        "$className": "SurfaceGui",
+        "$ignoreUnknownInstances": true,
+        "$properties": { "Enabled": false }
+      },
+      "LobbyPlayerList": {
+        "$className": "ScreenGui",
+        "$ignoreUnknownInstances": true,
+        "$properties": { "Enabled": false, "ResetOnSpawn": false }
+      },
+      "LobbyPlayerListUI": {
+        "$className": "ScreenGui",
+        "$ignoreUnknownInstances": true,
+        "$properties": { "Enabled": false }
+      },
+      "PartySizeSelection": {
+        "$className": "ScreenGui",
+        "$ignoreUnknownInstances": true,
+        "$properties": {
+          "Enabled": false
+        }
+      },
+      "PartySizeSelectUI": {
+        "$className": "ScreenGui",
+        "$ignoreUnknownInstances": true,
+        "$properties": {
+          "Enabled": false
+        }
       }
     },
 

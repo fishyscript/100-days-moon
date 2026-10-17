@@ -35,9 +35,12 @@ type ZoneState = {
 	phase: QueuePhase,
 	container: Instance,
 	zonePart: BasePart,
+	barrierParts: { BasePart },
 	partyText: TextLabel,
 	countdownBillboard: BillboardGui,
 	countdownText: TextLabel,
+	countdownSampledAt: number,
+	countdownRate: number,
 	countdownRemainingSeconds: number,
 	countdownDisplayedSeconds: number,
 	countdownRevision: number,
@@ -72,6 +75,7 @@ local PartyQueueSystem = {
 }
 
 local zones: { ZoneState } = {}
+local queueCenter = Vector3.zero
 local zoneByPlayer: { [Player]: ZoneState } = {}
 local reentryBlockedUntil: { [Player]: number } = {}
 local lastQueueRequestAt: { [Player]: number } = {}
@@ -148,6 +152,16 @@ end
 local function setSelectionState(player: Player, active: boolean, zoneIndex: number)
 	player:SetAttribute(CONFIG.SELECTION_ACTIVE_ATTRIBUTE_NAME, active)
 	player:SetAttribute(CONFIG.ZONE_INDEX_ATTRIBUTE_NAME, zoneIndex)
+end
+
+local function setZonePhase(state: ZoneState, phase: QueuePhase)
+	state.phase = phase
+	local collisionGroup = if phase == "Selecting"
+		then CONFIG.LOCKED_WALL_COLLISION_GROUP_NAME
+		else CONFIG.WALL_COLLISION_GROUP_NAME
+	for _, barrierPart in state.barrierParts do
+		barrierPart.CollisionGroup = collisionGroup
+	end
 end
 
 local function updateBillboard(state: ZoneState)
@@ -246,13 +260,23 @@ local function getCenterCFrame(state: ZoneState): CFrame
 end
 
 local function getExitCFrame(state: ZoneState): CFrame
-	local localPosition = Vector3.new(
-		0,
-		state.zonePart.Size.Y * 0.5 + CONFIG.CENTER_HEIGHT_OFFSET_STUDS,
-		state.zonePart.Size.Z * 0.5 + CONFIG.EXIT_OFFSET_STUDS
+	local zonePart = state.zonePart
+	local toCenter = queueCenter - zonePart.Position
+	local horizontal = Vector3.new(toCenter.X, 0, toCenter.Z)
+	local direction = if horizontal.Magnitude > 0.001 then horizontal.Unit else -getHorizontalLookVector(zonePart)
+	local localDirection = zonePart.CFrame:VectorToObjectSpace(direction)
+	local halfSize = zonePart.Size * 0.5
+	-- Intersect the inward ray with the padded zone bounds to clear its barriers.
+	local distance = math.min(
+		if math.abs(localDirection.X) > 0
+			then (halfSize.X + CONFIG.EXIT_OFFSET_STUDS) / math.abs(localDirection.X)
+			else math.huge,
+		if math.abs(localDirection.Z) > 0
+			then (halfSize.Z + CONFIG.EXIT_OFFSET_STUDS) / math.abs(localDirection.Z)
+			else math.huge
 	)
-	local worldPosition = state.zonePart.CFrame:PointToWorldSpace(localPosition)
-	return CFrame.lookAt(worldPosition, worldPosition + getHorizontalLookVector(state.zonePart), Vector3.yAxis)
+	local worldPosition = getCenterCFrame(state).Position + direction * distance
+	return CFrame.lookAt(worldPosition, worldPosition + direction, Vector3.yAxis)
 end
 
 local function movePlayerTo(player: Player, targetCFrame: CFrame)
@@ -340,6 +364,24 @@ local function clearPlayerMembership(player: Player, state: ZoneState)
 	setSelectionState(player, false, 0)
 end
 
+local function updateCountdown(state: ZoneState)
+	local now = os.clock()
+	local elapsed = math.max(0, now - state.countdownSampledAt)
+	-- Charge elapsed time at the previous rate before applying a membership change.
+	state.countdownRemainingSeconds = math.max(0, state.countdownRemainingSeconds - elapsed * state.countdownRate)
+	state.countdownSampledAt = now
+	local isFull = state.capacity > 0 and state.memberCount == state.capacity
+	state.countdownRate = if isFull then CONFIG.COUNTDOWN_FULL_RATE else CONFIG.COUNTDOWN_NORMAL_RATE
+	local displayedSeconds = math.ceil(state.countdownRemainingSeconds)
+	if displayedSeconds ~= state.countdownDisplayedSeconds then
+		state.countdownDisplayedSeconds = displayedSeconds
+		state.countdownText.Text = string.format("%02d:%02d", math.floor(displayedSeconds / 60), displayedSeconds % 60)
+	end
+	state.countdownText.TextColor3 = if displayedSeconds <= CONFIG.COUNTDOWN_WARNING_SECONDS
+		then CONFIG.COUNTDOWN_WARNING_COLOR
+		else CONFIG.COUNTDOWN_NORMAL_COLOR
+end
+
 local function resetZone(state: ZoneState, releaseMembers: boolean)
 	local runId = state.runId
 	local shouldCancelReservation = runId ~= nil and not state.runReservationCommitted
@@ -349,10 +391,13 @@ local function resetZone(state: ZoneState, releaseMembers: boolean)
 	end
 
 	state.countdownRevision += 1
+	state.countdownSampledAt = 0
+	state.countdownRate = CONFIG.COUNTDOWN_NORMAL_RATE
 	state.countdownRemainingSeconds = 0
 	state.countdownDisplayedSeconds = 0
 	state.countdownBillboard.Enabled = false
 	state.countdownText.Text = ""
+	state.countdownText.TextColor3 = CONFIG.COUNTDOWN_NORMAL_COLOR
 	state.teleportRevision += 1
 	table.clear(state.pendingTeleportMembers)
 	table.clear(state.teleportAttempts)
@@ -376,7 +421,7 @@ local function resetZone(state: ZoneState, releaseMembers: boolean)
 
 	table.clear(state.members)
 	table.clear(state.memberOrder)
-	state.phase = "Available"
+	setZonePhase(state, "Available")
 	state.leader = nil
 	state.capacity = 0
 	state.memberCount = 0
@@ -426,6 +471,9 @@ local function removePlayer(state: ZoneState, player: Player, releaseFromZone: b
 	if state.memberCount == 0 then
 		resetZone(state, false)
 	else
+		if state.phase == "Open" then
+			updateCountdown(state)
+		end
 		updateBillboard(state)
 		publishRoster(state)
 	end
@@ -746,39 +794,26 @@ end
 local function startCountdown(state: ZoneState)
 	state.countdownRevision += 1
 	local revision = state.countdownRevision
+	state.countdownSampledAt = os.clock()
 	state.countdownRemainingSeconds = CONFIG.COUNTDOWN_DURATION_SECONDS
-	state.countdownDisplayedSeconds = math.ceil(state.countdownRemainingSeconds)
-	state.countdownText.Text = tostring(state.countdownDisplayedSeconds)
+	updateCountdown(state)
 	state.countdownBillboard.Enabled = true
 
 	task.spawn(function()
-		local sampledAt = os.clock()
 		while state.phase == "Open" and state.countdownRevision == revision do
 			task.wait(CONFIG.COUNTDOWN_UPDATE_INTERVAL_SECONDS)
 			if state.phase ~= "Open" or state.countdownRevision ~= revision then
 				return
 			end
 
-			local now = os.clock()
-			local elapsed = now - sampledAt
-			sampledAt = now
-			local rate = if state.memberCount == state.capacity
-				then CONFIG.COUNTDOWN_FULL_RATE
-				else CONFIG.COUNTDOWN_NORMAL_RATE
-			state.countdownRemainingSeconds = math.max(0, state.countdownRemainingSeconds - elapsed * rate)
-
-			local displayedSeconds = math.ceil(state.countdownRemainingSeconds)
-			if displayedSeconds ~= state.countdownDisplayedSeconds then
-				state.countdownDisplayedSeconds = displayedSeconds
-				state.countdownText.Text = tostring(displayedSeconds)
-			end
+			updateCountdown(state)
 
 			if state.countdownRemainingSeconds <= 0 then
 				state.countdownRemainingSeconds = 0
 				state.countdownDisplayedSeconds = 0
-				state.countdownText.Text = "0"
+				state.countdownText.Text = CONFIG.TELEPORTING_TEXT
 				state.countdownRevision += 1
-				state.phase = "Teleporting"
+				setZonePhase(state, "Teleporting")
 				updateBillboard(state)
 				publishRoster(state)
 				beginPartyTeleport(state)
@@ -821,19 +856,27 @@ local function tryEnterZone(state: ZoneState, hit: BasePart)
 	if zoneByPlayer[player] ~= nil then
 		return
 	end
-
-	local blockedUntil = reentryBlockedUntil[player]
-	if blockedUntil and os.clock() < blockedUntil then
-		return
-	end
-	reentryBlockedUntil[player] = nil
-
 	if not isRootTouchingZone(root, state.zonePart) then
 		return
 	end
 
+	local blockedUntil = reentryBlockedUntil[player]
+	if blockedUntil and os.clock() < blockedUntil then
+		-- Keep a rejected reentry outside so its next valid touch can admit it.
+		releasePlayer(state, player)
+		return
+	end
+	reentryBlockedUntil[player] = nil
+
+	if state.phase == "Selecting" then
+		-- A second character may already overlap the zone when its barriers lock.
+		reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
+		releasePlayer(state, player)
+		return
+	end
+
 	if state.phase == "Available" then
-		state.phase = "Selecting"
+		setZonePhase(state, "Selecting")
 		state.leader = player
 		if addPlayer(state, player) then
 			setSelectionState(player, true, state.index)
@@ -845,6 +888,7 @@ local function tryEnterZone(state: ZoneState, hit: BasePart)
 	end
 
 	if state.phase == "Open" and state.memberCount < state.capacity and addPlayer(state, player) then
+		updateCountdown(state)
 		updateBillboard(state)
 		publishRoster(state)
 	end
@@ -871,7 +915,7 @@ local function handleConfirm(player: Player, partySize: number)
 	end
 
 	state.capacity = partySize
-	state.phase = "Open"
+	setZonePhase(state, "Open")
 	setSelectionState(player, false, state.index)
 	updateBillboard(state)
 	publishRoster(state)
@@ -1068,6 +1112,11 @@ local function validateConfig()
 		or CONFIG.COUNTDOWN_DURATION_SECONDS % 1 ~= 0
 		or CONFIG.COUNTDOWN_NORMAL_RATE <= 0
 		or CONFIG.COUNTDOWN_FULL_RATE <= CONFIG.COUNTDOWN_NORMAL_RATE
+		or CONFIG.COUNTDOWN_WARNING_SECONDS <= 0
+		or CONFIG.COUNTDOWN_WARNING_SECONDS % 1 ~= 0
+		or CONFIG.COUNTDOWN_WARNING_SECONDS > CONFIG.COUNTDOWN_DURATION_SECONDS
+		or typeof(CONFIG.COUNTDOWN_NORMAL_COLOR) ~= "Color3"
+		or typeof(CONFIG.COUNTDOWN_WARNING_COLOR) ~= "Color3"
 		or CONFIG.COUNTDOWN_UPDATE_INTERVAL_SECONDS <= 0
 		or CONFIG.TELEPORT_ATTEMPT_LIMIT < 1
 		or CONFIG.TELEPORT_ATTEMPT_LIMIT % 1 ~= 0
@@ -1102,11 +1151,20 @@ end
 
 local function configureCollisionGroups()
 	registerCollisionGroup(CONFIG.WALL_COLLISION_GROUP_NAME)
+	registerCollisionGroup(CONFIG.LOCKED_WALL_COLLISION_GROUP_NAME)
 	registerCollisionGroup(CONFIG.PROXY_COLLISION_GROUP_NAME)
 
-	for _, collisionGroup in PhysicsService:GetRegisteredCollisionGroups() do
+	local collisionGroups = PhysicsService:GetRegisteredCollisionGroups()
+	for _, collisionGroup in collisionGroups do
 		PhysicsService:CollisionGroupSetCollidable(CONFIG.WALL_COLLISION_GROUP_NAME, collisionGroup.name, false)
 		PhysicsService:CollisionGroupSetCollidable(CONFIG.PROXY_COLLISION_GROUP_NAME, collisionGroup.name, false)
+	end
+	for _, collisionGroup in collisionGroups do
+		PhysicsService:CollisionGroupSetCollidable(
+			CONFIG.LOCKED_WALL_COLLISION_GROUP_NAME,
+			collisionGroup.name,
+			collisionGroup.name ~= CONFIG.WALL_COLLISION_GROUP_NAME
+		)
 	end
 	PhysicsService:CollisionGroupSetCollidable(
 		CONFIG.WALL_COLLISION_GROUP_NAME,
@@ -1115,7 +1173,7 @@ local function configureCollisionGroups()
 	)
 end
 
-local function configureAuthoredBarriers(container: Instance)
+local function configureAuthoredBarriers(container: Instance): { BasePart }
 	local barriersInstance = container:FindFirstChild(CONFIG.BARRIERS_MODEL_NAME)
 	if barriersInstance == nil or not barriersInstance:IsA("Model") then
 		fail(`{container:GetFullName()}.{CONFIG.BARRIERS_MODEL_NAME} must be a Model`)
@@ -1139,9 +1197,11 @@ local function configureAuthoredBarriers(container: Instance)
 		barrierPart.CanCollide = true
 		barrierPart.CollisionGroup = CONFIG.WALL_COLLISION_GROUP_NAME
 	end
+	return barrierParts
 end
 
 local function resolveZones()
+	local centerSum = Vector3.zero
 	local gameMap = Workspace:FindFirstChild(CONFIG.MAP_NAME)
 	if gameMap == nil then
 		fail(`Workspace.{CONFIG.MAP_NAME} must exist`)
@@ -1163,7 +1223,7 @@ local function resolveZones()
 		if not zonePart.CanTouch then
 			fail(`{zonePart:GetFullName()} must have CanTouch enabled`)
 		end
-		configureAuthoredBarriers(container)
+		local barrierParts = configureAuthoredBarriers(container)
 		local countdownBillboard, countdownText = resolveCountdown(container)
 
 		local state: ZoneState = {
@@ -1171,9 +1231,12 @@ local function resolveZones()
 			phase = "Available",
 			container = container,
 			zonePart = zonePart,
+			barrierParts = barrierParts,
 			partyText = resolvePartyText(container),
 			countdownBillboard = countdownBillboard,
 			countdownText = countdownText,
+			countdownSampledAt = 0,
+			countdownRate = CONFIG.COUNTDOWN_NORMAL_RATE,
 			countdownRemainingSeconds = 0,
 			countdownDisplayedSeconds = 0,
 			countdownRevision = 0,
@@ -1193,13 +1256,16 @@ local function resolveZones()
 			runReservationCommitted = false,
 		}
 		table.insert(zones, state)
+		centerSum += zonePart.Position
 		state.countdownBillboard.Enabled = false
 		state.countdownText.Text = ""
+		state.countdownText.TextColor3 = CONFIG.COUNTDOWN_NORMAL_COLOR
 		updateBillboard(state)
 		zonePart.Touched:Connect(function(hit)
 			tryEnterZone(state, hit)
 		end)
 	end
+	queueCenter = centerSum / #zones
 end
 
 function PartyQueueSystem.Init()

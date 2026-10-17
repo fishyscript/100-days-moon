@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-05",
+  "placeId": 92212675925524,
+  "sourceFiles": [
+    "src/lobby/client/Controllers/PartyQueueController.luau",
+    "src/shared/Config/GameConfig.luau (LOBBY_QUEUE.UI only)",
+    "lobby.project.json"
+  ],
+  "preservation": {
+    "nativeBackups": "assets/ui/lobby-authored-2026-10-05",
+    "billboards": 14,
+    "queueLabels": 12,
+    "fontsAndColorsUnchanged": true,
+    "rojoPreservesAuthoredDescendants": true
+  },
+  "studioChecks": {
+    "desktopInitialEmpty": true,
+    "desktopSelection": true,
+    "desktopPartyCreated": "1 / 3",
+    "mobileLandscape": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"panel\":\"508.134949, 284\",\"minimumHeight\":44.34076690673828,\"viewport\":\"749, 303\",\"pass\":true,\"targets\":[{\"name\":\"CloseB\",\"size\":\"211.351852, 44.3407669\"},{\"name\":\"StartGameB\",\"size\":\"211.351852, 44.3407669\"},{\"name\":\"Party1\",\"size\":\"156.734528, 75.1091385\"},{\"name\":\"Party4\",\"size\":\"156.734528, 75.1091385\"},{\"name\":\"Party5\",\"size\":\"156.734528, 75.1091385\"},{\"name\":\"Party3\",\"size\":\"156.734528, 75.1091385\"},{\"name\":\"Party6\",\"size\":\"156.734528, 75.1091385\"},{\"name\":\"Party2\",\"size\":\"156.734528, 75.1091385\"}]}"
+        }
+      ],
+      "isError": false
+    },
+    "mobileQueue": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"countdown\":\"11\",\"font\":\"rbxasset://fonts/families/JosefinSans.json\",\"countdownEnabled\":true,\"partyText\":\"1 / 3\",\"countdownColor\":\"0.839216, 0.360784, 0.360784\",\"partyColor\":\"0.337255, 0.631373, 0.262745\"}"
+        }
+      ],
+      "isError": false
+    },
+    "mobilePortrait": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"panel\":\"375.733582, 210\",\"fontsAndColorsMatchAuthored\":true,\"minimumTouchHeight\":44.95620346069336,\"viewport\":\"401, 719\",\"rowOrderVerified\":true,\"pass\":true,\"aspectPreserved\":true}"
+        }
+      ],
+      "isError": false
+    },
+    "portraitInput": {
+      "pass": true,
+      "backCancelled": true,
+      "note": "Native Back activation verified with explicit coordinates including the portrait GUI inset; instance-path mouse targeting omits that inset in this emulator."
+    }
+  },
+  "checks": [
+    "StyLua passed on changed Luau files",
+    "Luau compiler passed on controller",
+    "Lobby Rojo build passed",
+    "Scoped git diff --check passed",
+    "Independent code review found no remaining actionable issues"
+  ],
+  "limitations": [
+    "Emulator validation, not physical device testing",
+    "No Roblox publication or Git commit"
+  ]
+}

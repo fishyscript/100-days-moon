@@ -7,7 +7,7 @@ function Formatter.GetText(value: any): string?
 		return nil
 	end
 
-	return string.format("🗓️ %d", value)
+	return string.format("%d", value)
 end
 
 return table.freeze(Formatter)

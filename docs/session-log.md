@@ -103,3 +103,22 @@ Format: `## YYYY-MM-DD · <agent>` followed by what changed and open issues.
     person (verify).
   - Rojo must be connected in both Studios (game 34872, lobby 34873);
     it was disconnected at the start of this session.
+
+## 2026-10-17 · Claude Code (QA playtest with diagnostics)
+
+- Added Studio-only melee diagnostics (`eb24ae4`): Workspace attribute
+  `QA_MeleeDiagnostics = true` in Studio prints `[MeleeDiag]` lines per
+  swing. Compact raid sampler in `tools/qa/raid-timing-sampler.server.luau`.
+- Human played one solo run in the phone emulator with both running.
+  Results are in [qa/2026-10-17-qa-test.md](qa/2026-10-17-qa-test.md) (I17, I18, I19):
+  - Melee: all 10 sent swings accepted at 2.0–3.8 studs; one close swing
+    in the raid never sent (`HeadRay NoSurface`). HUD always showed the
+    hit enemy.
+  - First raid: timeline matches source (first enemy 256.6 s after Day 1).
+    Three SwordAliens drained 38.6 % shield fuel in 8 s through shield
+    hits (`shieldDamageRawUnits = 3`, `attackCooldownSeconds = 1.6`); the
+    player died 13 s after the shield fell, from enemy damage.
+- Status: I15 hold-to-mine result not yet reported by the human.
+- Next: I19 spec (shield-hit fuel cost vs first recurring raid), a fix
+  for the head-ray no-send (I17), Batch 1 wave 2 (I06, I37, I38).
+

@@ -11,6 +11,16 @@ Codex does the token-heavy work.
   and reviewing Claude's diffs (`/codex:review`). Give each job a
   self-contained brief: files, constraints from AGENTS.md, what done
   looks like, and "don't commit".
+- **Pick the Codex model by job size.** Put the flags at the start of the
+  brief; the rescue agent passes them to Codex.
+  - Easier jobs: `--model gpt-6.1-sol --effort medium`. These are small,
+    well-located fixes (copy, one input path, one HUD behavior),
+    mechanical edits, read-only mapping and lookups, docs.
+  - Larger jobs: no flags, so Codex uses its default, `gpt-6-astra` at
+    `ultra` (`~/.codex/config.toml`). These are approved specs,
+    multi-system changes, root-cause investigations, balance/raid
+    work, and reviews of Claude's diffs.
+  - If an easier job comes back wrong or stuck, rerun it as a larger job.
 - **Keep in Claude:** talking with the user, specs and plans, Studio
   playtests and screenshots, reviewing Codex's diff, fixing what review
   finds when it's small, and committing.

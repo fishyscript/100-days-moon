@@ -1,7 +1,6 @@
 # Enforce LF line endings for all text files, regardless of anyone's
 # local git config. Prevents phantom diffs between Windows/Mac/AI tools.
 * text=auto eol=lf
-
 # Binary files — never touch line endings
 *.rbxl binary
 *.rbxlx binary
@@ -11,3 +10,7 @@
 *.jpg binary
 *.ogg binary
 *.mp3 binary
+graphify-out/graph.json merge=graphify
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.fbx filter=lfs diff=lfs merge=lfs -text
+*.glb filter=lfs diff=lfs merge=lfs -text

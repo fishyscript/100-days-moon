@@ -847,7 +847,41 @@ local function isMiningActionAvailable(): boolean
 		and pendingDraggedItem == nil
 end
 
-local function setCurrentMiningAim(aim: MiningAim?)
+InteractionController._touchMiningInput = nil :: InputObject?
+InteractionController._touchMiningActivation = nil :: InputObject?
+InteractionController._touchMiningTarget = nil :: Instance?
+InteractionController._touchMiningReleased = false
+InteractionController._touchMiningConnections = {} :: { RBXScriptConnection }
+
+function InteractionController._stopTouchMining(preserveBuffer: boolean?): ()
+	if InteractionController._touchMiningInput == nil then
+		return
+	end
+	if preserveBuffer == true and miningBuffered then
+		miningHeld = false
+		InteractionController._touchMiningReleased = true
+		return
+	end
+	InteractionController._touchMiningInput = nil
+	InteractionController._touchMiningTarget = nil
+	InteractionController._touchMiningReleased = false
+	miningHeld = false
+	miningBuffered = false
+	miningWakeRevision += 1
+	miningWakeScheduled = false
+	for _, connection in InteractionController._touchMiningConnections do
+		connection:Disconnect()
+	end
+	table.clear(InteractionController._touchMiningConnections)
+end
+
+local function setCurrentMiningAim(aim: MiningAim?): ()
+	if
+		InteractionController._touchMiningInput ~= nil
+		and (if aim then aim.target else nil) ~= InteractionController._touchMiningTarget
+	then
+		InteractionController._stopTouchMining()
+	end
 	currentMiningAim = aim
 	MiningPresentationController.SetTarget(if aim then aim.target else nil)
 	updateInteractionTargetIndicator()
@@ -889,7 +923,11 @@ local function startPickaxeSwing(allowMiss: boolean): boolean
 	end
 
 	local aim = getMiningAim(getAimViewportPosition())
+	local touchMining = InteractionController._touchMiningInput ~= nil
 	setCurrentMiningAim(aim)
+	if touchMining and InteractionController._touchMiningInput == nil then
+		return false
+	end
 	local combatHit = if aim == nil and preparePickaxeStrike then preparePickaxeStrike() else nil
 	if aim == nil and combatHit == nil and not allowMiss then
 		return false
@@ -987,6 +1025,9 @@ local function scheduleMiningWake()
 		end
 		miningBuffered = false
 		requestMiningSwing(false)
+		if InteractionController._touchMiningReleased then
+			InteractionController._stopTouchMining()
+		end
 	end)
 end
 
@@ -1013,7 +1054,8 @@ requestMiningSwing = function(explicitPress: boolean)
 	end
 end
 
-local function stopMiningHold(clearBuffer: boolean)
+local function stopMiningHold(clearBuffer: boolean): ()
+	InteractionController._stopTouchMining()
 	miningHeld = false
 	if clearBuffer then
 		miningBuffered = false
@@ -2140,7 +2182,10 @@ function InteractionController._requestBeginDrag(item: BasePart, usesTouch: bool
 	})
 end
 
-function InteractionController._activatePrimaryInteract()
+function InteractionController._activatePrimaryInteract(): ()
+	if InteractionController._touchMiningActivation ~= nil then
+		return
+	end
 	local craftingActive = isCraftingActive()
 	if
 		not UserInputService.TouchEnabled
@@ -2191,6 +2236,80 @@ function InteractionController._activatePrimaryInteract()
 		return
 	end
 	primaryToolTap:Fire()
+end
+
+function InteractionController._isTouchMiningUIBlocked(button: GuiButton): boolean
+	local playerGui = localPlayerGui
+	if playerGui == nil or not button:IsDescendantOf(playerGui) or not button.Active then
+		return true
+	end
+	local current: Instance? = button
+	while current ~= nil and current ~= playerGui do
+		if (current:IsA("GuiObject") and not current.Visible) or (current:IsA("ScreenGui") and not current.Enabled) then
+			return true
+		end
+		current = current.Parent
+	end
+	return GuiService.MenuIsOpen or UserInputService:GetFocusedTextBox() ~= nil
+end
+
+function InteractionController._beginTouchMining(button: GuiButton, input: InputObject): ()
+	if
+		input.UserInputType ~= Enum.UserInputType.Touch
+		or InteractionController._touchMiningInput ~= nil
+		or not isMiningActionAvailable()
+		or InteractionController._isTouchMiningUIBlocked(button)
+	then
+		return
+	end
+	-- Keep pickup/carry/drop on Activated, even when a pickaxe is equipped.
+	local worldItem = getDirectWorldItem(getAimViewportPosition())
+	if worldItem ~= nil then
+		return
+	end
+	refreshCurrentMiningAim()
+	InteractionController._touchMiningInput = input
+	InteractionController._touchMiningActivation = input
+	InteractionController._touchMiningTarget = if currentMiningAim then currentMiningAim.target else nil
+	local connections = InteractionController._touchMiningConnections
+	local function stopIfBlocked(): ()
+		if InteractionController._isTouchMiningUIBlocked(button) then
+			InteractionController._stopTouchMining()
+		end
+	end
+	-- Only the button's own ancestry can hide it; watching all of PlayerGui is too costly per press.
+	local ancestor: Instance? = button
+	while ancestor ~= nil and ancestor ~= localPlayerGui do
+		if ancestor:IsA("GuiObject") then
+			table.insert(connections, ancestor:GetPropertyChangedSignal("Visible"):Connect(stopIfBlocked))
+		elseif ancestor:IsA("ScreenGui") then
+			table.insert(connections, ancestor:GetPropertyChangedSignal("Enabled"):Connect(stopIfBlocked))
+		end
+		ancestor = ancestor.Parent
+	end
+	table.insert(connections, button:GetPropertyChangedSignal("Active"):Connect(stopIfBlocked))
+	table.insert(connections, button.AncestryChanged:Connect(stopIfBlocked))
+	local function stop(): ()
+		InteractionController._stopTouchMining()
+	end
+	table.insert(connections, GuiService.MenuOpened:Connect(stop))
+	table.insert(connections, UserInputService.TextBoxFocused:Connect(stop))
+	table.insert(
+		connections,
+		input:GetPropertyChangedSignal("UserInputState"):Connect(function(): ()
+			if
+				input.UserInputState == Enum.UserInputState.End
+				or input.UserInputState == Enum.UserInputState.Cancel
+			then
+				InteractionController._stopTouchMining(input.UserInputState == Enum.UserInputState.End)
+			end
+		end)
+	)
+	miningHeld = true
+	requestMiningSwing(true)
+	if currentMiningAim == nil then
+		InteractionController._stopTouchMining()
+	end
 end
 
 function InteractionController._findGuiButton(gameHUD: Instance, names: { string }): GuiButton?
@@ -2281,6 +2400,19 @@ function InteractionController._tryBindHudControls(playerGui: PlayerGui): boolea
 	end
 	if not mineButton or not mineButton:IsDescendantOf(gameHUD) then
 		mineButton = InteractionController._ensureInteractButton(gameHUD)
+		local button = mineButton
+		if button ~= nil and button:GetAttribute("TouchMiningInputBound") ~= true then
+			button:SetAttribute("TouchMiningInputBound", true)
+			button.InputBegan:Connect(function(input: InputObject): ()
+				if
+					input.UserInputType == Enum.UserInputType.Touch
+					and InteractionController._touchMiningInput == nil
+				then
+					InteractionController._touchMiningActivation = nil
+				end
+				InteractionController._beginTouchMining(button, input)
+			end)
+		end
 	end
 	if not sackStorePrompt or not sackStorePrompt:IsDescendantOf(gameHUD) then
 		local prompt = gameHUD:FindFirstChild(SACK_STORE_PROMPT_NAME)
@@ -2437,7 +2569,16 @@ function InteractionController._onTouchTap(touchPositions: { Vector2 }, gameProc
 	InteractionController._activatePrimaryInteract()
 end
 
-function InteractionController._onInputBegan(input: InputObject, gameProcessedEvent: boolean)
+function InteractionController._onInputBegan(input: InputObject, gameProcessedEvent: boolean): ()
+	-- World touches start a new gesture; processed button touches clear their
+	-- consumed activation in the button handler, independent of event order.
+	if
+		not gameProcessedEvent
+		and input.UserInputType == Enum.UserInputType.Touch
+		and InteractionController._touchMiningInput == nil
+	then
+		InteractionController._touchMiningActivation = nil
+	end
 	if isCinematicActive() then
 		return
 	end
@@ -2510,7 +2651,10 @@ function InteractionController._onInputChanged(input: InputObject)
 	end
 end
 
-function InteractionController._onInputEnded(input: InputObject)
+function InteractionController._onInputEnded(input: InputObject): ()
+	if input == InteractionController._touchMiningInput then
+		InteractionController._stopTouchMining(input.UserInputState == Enum.UserInputState.End)
+	end
 	if input.KeyCode == Enum.KeyCode.ButtonR2 then
 		stopMiningHold(false)
 		return
@@ -2715,7 +2859,10 @@ function InteractionController.Init()
 		updateInteractionPresentation()
 		updateWorldItemHover()
 	end
-	localPlayer:GetAttributeChangedSignal("EquippedItemType"):Connect(updateActionAvailability)
+	localPlayer:GetAttributeChangedSignal("EquippedItemType"):Connect(function(): ()
+		InteractionController._stopTouchMining()
+		updateActionAvailability()
+	end)
 	for slot = 1, GameConfig.LOADOUT.HOTBAR_SIZE do
 		localPlayer:GetAttributeChangedSignal(`HotbarSlot{slot}ItemType`):Connect(updateInteractionPresentation)
 	end

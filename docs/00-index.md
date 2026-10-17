@@ -54,6 +54,10 @@ note for the area they are touching.
 - [LOBBY_CLASS_UI_VERIFICATION.md](LOBBY_CLASS_UI_VERIFICATION.md)
 - [DISCORD_BUGFIX_VERIFICATION.md](DISCORD_BUGFIX_VERIFICATION.md)
 
+## QA
+
+- [qa/2026-10-17-qa-test.md](qa/2026-10-17-qa-test.md) — October 12–13 paid QA test: fix backlog by batch.
+
 ## Older plans and specs
 
 Earlier dated plans and specs live in `superpowers/plans/` and

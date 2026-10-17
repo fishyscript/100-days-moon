@@ -51,6 +51,10 @@ type RadialMeter = {
 }
 
 local hungerWarning: TextLabel
+local hungerWarningLevel = 0
+local hungerWarningRevision = 0
+local hungerWarningVisible = false
+local hungerWarningStarving = false
 local oxygenWarningSound: Sound? = nil
 local oxygenWarningActive = false
 local oxygenPulseElapsed = 0
@@ -458,7 +462,13 @@ local function handleReducedMotionChanged()
 	updateStatusPosition(VisorController.IsLocalVisorClosed(), false)
 end
 
-local function updateHunger(animate: boolean?)
+local function dismissHungerWarning(): ()
+	hungerWarningRevision += 1
+	hungerWarningVisible = false
+	VisualSystem.SetHungerWarning(hungerWarning, false, hungerWarningStarving)
+end
+
+local function updateHunger(animate: boolean?): ()
 	local maxHunger = math.max(numberAttribute("MaxHunger", GameConfig.HUNGER.MAX), 1)
 	local hunger = math.clamp(numberAttribute("Hunger", maxHunger), 0, maxHunger)
 	local hungerRatio = hunger / maxHunger
@@ -473,7 +483,31 @@ local function updateHunger(animate: boolean?)
 		)
 		and localPlayer:GetAttribute("IsAlive") == true
 		and critical
-	VisualSystem.SetHungerWarning(hungerWarning, shouldWarn, hunger <= 0)
+	local level = if not critical then 0 elseif hunger <= 0 then 2 else 1
+	local crossed = level > hungerWarningLevel
+	-- Hidden HUD phases do not consume a new warning, but recovery still rearms it.
+	if shouldWarn or level < hungerWarningLevel then
+		hungerWarningLevel = level
+	end
+	if not shouldWarn or (hungerWarningStarving and hunger > 0) then
+		if hungerWarningVisible then
+			dismissHungerWarning()
+		end
+	end
+	if not shouldWarn or not crossed then
+		return
+	end
+
+	hungerWarningRevision += 1
+	local revision = hungerWarningRevision
+	hungerWarningVisible = true
+	hungerWarningStarving = hunger <= 0
+	VisualSystem.SetHungerWarning(hungerWarning, true, hungerWarningStarving)
+	task.delay(GameConfig.HUNGER.WARNING_DURATION_SECONDS, function(): ()
+		if revision == hungerWarningRevision then
+			dismissHungerWarning()
+		end
+	end)
 end
 
 local function updateOpeningPresentation()
@@ -630,6 +664,25 @@ function VitalsHUDController.Init()
 	hungerWarning.BackgroundTransparency = 1
 	hungerWarning.TextTransparency = 1
 	hungerWarning.TextStrokeTransparency = 1
+	local function bindHungerWarningDismiss(): ()
+		local warning = hungerWarning
+		local dismiss = Instance.new("TextButton")
+		dismiss.Name = "DismissHungerWarning"
+		dismiss.Text = ""
+		dismiss.BackgroundTransparency = 1
+		dismiss.BorderSizePixel = 0
+		dismiss.AutoButtonColor = false
+		dismiss.Selectable = false
+		dismiss.Size = UDim2.fromScale(1, 1)
+		dismiss.ZIndex = warning.ZIndex + 10
+		dismiss.Parent = warning
+		dismiss.Activated:Connect(function(): ()
+			if hungerWarning == warning and hungerWarningVisible then
+				dismissHungerWarning()
+			end
+		end)
+	end
+	bindHungerWarningDismiss()
 	local function updateWarningLayout()
 		local camera = workspace.CurrentCamera
 		local viewport = if camera then camera.ViewportSize else gameHUD.AbsoluteSize
@@ -701,7 +754,10 @@ function VitalsHUDController.Init()
 		end
 		task.spawn(function()
 			bindStatusHud(child)
+			dismissHungerWarning()
 			hungerWarning = expectTextLabel(child, "HungerWarning")
+			VisualSystem.SetHungerWarning(hungerWarning, false, hungerWarningStarving)
+			bindHungerWarningDismiss()
 			hungerWarning:GetPropertyChangedSignal("Visible"):Connect(updateWarningLayout)
 			updateWarningLayout()
 			if child.Parent ~= playerGui then

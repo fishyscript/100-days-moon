@@ -1,167 +1,87 @@
 --!strict
-
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
-
-export type TestReport = {
-	transitionCasesTested: number,
-	presentationCasesTested: number,
-	timelineCasesTested: number,
-	raidCasesTested: number,
-	fuelCasesTested: number,
-	survivalCasesTested: number,
-}
-
-local RunOpeningRulesTests = {}
-
-local function expect(condition: boolean, message: string)
-	if not condition then
-		error(`[RunOpeningRulesTests] {message}`, 3)
+local Rules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
+local Tests = {}
+function Tests.Run()
+	local checks = 0
+	local function expect(ok: boolean, message: string)
+		assert(ok, message)
+		checks += 1
 	end
+	expect(
+		GameConfig.ONBOARDING_ANALYTICS.OPENING_VERSION == GameConfig.RUN_OPENING.VERSION,
+		"analytics opening version mismatch"
+	)
+	expect(
+		GameConfig.ONBOARDING_ANALYTICS.ONBOARDING_STEPS.FirstContactStarted.step
+			< GameConfig.ONBOARDING_ANALYTICS.ONBOARDING_STEPS.RestoredPower.step,
+		"analytics expects power before first contact"
+	)
+	expect(
+		GameConfig.ONBOARDING_ANALYTICS.ONBOARDING_STEPS.CraftedBracelet ~= nil,
+		"personal bracelet craft is missing from funnel"
+	)
+	local phases = { "Blackout", "CollectPickaxes", "FirstContact", "RestoreGenerator", "NormalRun" }
+	for _, phase in phases do
+		expect(Rules.CanPerformAction(phase) == (phase ~= "FirstContact"), `world actions during {phase}`)
+		for _, action in { "Combat", "Equip", "Move", "StarterPickaxe" } do
+			expect(Rules.CanPerformAction(phase, action :: any), `{action} must remain available during {phase}`)
+		end
+	end
+	expect(Rules.CanPerformAction(nil), "uninitialized opening must preserve existing action behavior")
+	for index, phase in phases do
+		expect(Rules.IsPhase(phase), `unknown phase {phase}`)
+		for nextIndex, nextPhase in phases do
+			expect(
+				Rules.IsTransitionAllowed(phase :: any, nextPhase :: any) == (nextIndex == index + 1),
+				`incorrect transition {phase} -> {nextPhase}`
+			)
+		end
+		expect(Rules.ShouldProtectVitals(phase :: any) == (index <= 3), `wrong protection for {phase}`)
+		expect(Rules.ShouldShowDayAndStatus(phase :: any) == (index >= 4), `wrong visibility for {phase}`)
+	end
+	for _, case in
+		{
+			{ phase = "Blackout", confined = true },
+			{ phase = "CollectPickaxes", confined = true },
+			{ phase = "FirstContact", confined = false },
+			{ phase = "RestoreGenerator", confined = false },
+			{ phase = "NormalRun", confined = false },
+		}
+	do
+		expect(
+			Rules.ShouldConfineToStartupCamp(case.phase :: any) == case.confined,
+			`startup confinement blocks raid or corpse access during {case.phase}`
+		)
+	end
+	expect(not Rules.IsPhase("Preparation"), "retired Preparation remained valid")
+	expect(Rules.ShouldBeginFirstContact(100, 130, 0, true), "all claims should skip remaining collection time")
+	expect(not Rules.ShouldBeginFirstContact(129, 130, 1, true), "missing claim skipped collection")
+	expect(Rules.ShouldBeginFirstContact(130, 130, 1, true), "armed crew did not advance at the deadline")
+	expect(not Rules.ShouldBeginFirstContact(130, 130, 1, false), "deadline bypassed the first pickup")
+	expect(not Rules.ShouldBeginFirstContact(1000, 130, 1, false), "idle crew started a raid without a pickup")
+	expect(not Rules.ShouldBeginFirstContact(100, 130, 0, false), "no eligible claims was mistaken for a pickup")
+	expect(not Rules.ShouldBeginFirstContact(1000, 130, 0, false), "expired empty crew started a raid")
+	expect(Rules.ResolveRaidOutcome("Cleared", 0, 1) == "AdvanceWithReward", "clear lost reward")
+	expect(Rules.ResolveRaidOutcome("Aborted", 1, 1) == "Retry", "first abort did not retry")
+	expect(Rules.ResolveRaidOutcome("Aborted", 2, 1) == "AdvanceWithoutReward", "second abort deadlocked")
+	expect(Rules.GetMissingRequiredFuelCount(50, 0, 20, 2) == 1, "three corpses must cover startup")
+	expect(Rules.GetMissingRequiredFuelCount(50, 20, 20, 1) == 1, "lost unconsumed corpse not replaced")
+	expect(Rules.GetMissingRequiredFuelCount(50, 40, 20, 1) == 0, "consumed identities were duplicated")
+	expect(Rules.GetMissingRequiredFuelCount(50, 60, 20, 0) == 0, "fully consumed fuel was replaced")
+	expect(
+		Rules.GetRefuelingDrainSeconds(100.8, 100.5, 0.5) > 0.29
+			and Rules.GetRefuelingDrainSeconds(100.8, 100.5, 0.5) < 0.31,
+		"reveal grace overcharged drain"
+	)
+	expect(Rules.GetRefuelingDrainSeconds(100.4, 100.5, 0.5) == 0, "oxygen drained before reveal")
+	expect(GameConfig.RUN_OPENING.BLACKOUT_SECONDS == 1, "blackout timing changed")
+	expect(GameConfig.RUN_OPENING.PICKAXES.COLLECTION_SECONDS == 30, "collection deadline changed")
+	expect(GameConfig.RUN_OPENING.REFUELING.STARTING_OXYGEN == 20, "post combat oxygen seed changed")
+	expect(GameConfig.RUN_OPENING.REFUELING.DRAIN_PER_SECOND == 1, "refueling drain changed")
+	expect(GameConfig.OXYGEN.SUFFOCATION_DAMAGE_PER_SECOND == 5, "suffocation must be globally 5 HP/s")
+	print(`[RunOpeningRulesTests] Passed {checks} cases`)
+	return { casesTested = checks }
 end
-
-function RunOpeningRulesTests.Run(): TestReport
-	local allowedTransitions = {
-		{ "Blackout", "RestoreGenerator" },
-		{ "Blackout", "Preparation" },
-		{ "RestoreGenerator", "Preparation" },
-		{ "Preparation", "FirstContact" },
-		{ "FirstContact", "NormalRun" },
-	}
-	for _, transition in allowedTransitions do
-		expect(
-			RunOpeningRules.IsTransitionAllowed(
-				transition[1] :: RunOpeningRules.Phase,
-				transition[2] :: RunOpeningRules.Phase
-			),
-			`legal transition {transition[1]} -> {transition[2]} was rejected`
-		)
-	end
-	local rejectedTransitions = {
-		{ "RestoreGenerator", "Blackout" },
-		{ "Preparation", "RestoreGenerator" },
-		{ "FirstContact", "Preparation" },
-		{ "NormalRun", "Blackout" },
-		{ "Preparation", "NormalRun" },
-	}
-	for _, transition in rejectedTransitions do
-		expect(
-			not RunOpeningRules.IsTransitionAllowed(
-				transition[1] :: RunOpeningRules.Phase,
-				transition[2] :: RunOpeningRules.Phase
-			),
-			`illegal transition {transition[1]} -> {transition[2]} passed`
-		)
-	end
-	expect(RunOpeningRules.ResolveAfterBlackout(false) == "RestoreGenerator", "unpowered Blackout skipped Restore")
-	expect(RunOpeningRules.ResolveAfterBlackout(true) == "Preparation", "pre-powered Blackout did not catch up")
-
-	for _, phase in { "Blackout", "RestoreGenerator", "Preparation" } do
-		expect(RunOpeningRules.ShouldProtectVitals(phase :: RunOpeningRules.Phase), `{phase} did not protect vitals`)
-	end
-	for _, phase in { "FirstContact", "NormalRun" } do
-		expect(not RunOpeningRules.ShouldProtectVitals(phase :: RunOpeningRules.Phase), `{phase} protected vitals`)
-	end
-	for _, phase in { "Blackout", "RestoreGenerator" } do
-		expect(
-			RunOpeningRules.ShouldConfineToStartupCamp(phase :: RunOpeningRules.Phase),
-			`{phase} did not confine players to the startup camp`
-		)
-	end
-	for _, phase in { "Preparation", "FirstContact", "NormalRun" } do
-		expect(
-			not RunOpeningRules.ShouldConfineToStartupCamp(phase :: RunOpeningRules.Phase),
-			`{phase} retained the startup camp barrier`
-		)
-	end
-	for _, phase in { "Blackout", "RestoreGenerator" } do
-		expect(
-			not RunOpeningRules.ShouldShowDayAndStatus(phase :: RunOpeningRules.Phase),
-			`{phase} showed Day/Status too early`
-		)
-	end
-	for _, phase in { "Preparation", "FirstContact", "NormalRun" } do
-		expect(RunOpeningRules.ShouldShowDayAndStatus(phase :: RunOpeningRules.Phase), `{phase} hid Day/Status`)
-	end
-
-	local fallbackAt, warningAt, hostilesNotBefore = RunOpeningRules.GetPreparationTimeline(100, 40, 10, 10, 2)
-	expect(fallbackAt == 130, "fallback did not occur at T-10")
-	expect(warningAt == 140, "Preparation did not end at the warning start")
-	expect(hostilesNotBefore == 152, "hostile boundary skipped warning/drop time")
-	local clampedFallbackAt = RunOpeningRules.GetPreparationTimeline(100, 3, 10, 0.5, 0.25)
-	expect(clampedFallbackAt == 100, "short Preparation fallback was not clamped")
-	local opening = GameConfig.RUN_OPENING
-	expect(opening.PREPARATION_SECONDS == 60, "beta Preparation must allow 60 usable seconds")
-	local configuredFallbackAt, configuredWarningAt, configuredHostilesNotBefore =
-		RunOpeningRules.GetPreparationTimeline(
-			100,
-			opening.PREPARATION_SECONDS,
-			opening.FALLBACK_REMAINING_SECONDS,
-			GameConfig.RAIDS.WARNING_SECONDS,
-			GameConfig.RAIDS.DROP_LEAD_SECONDS
-		)
-	expect(configuredFallbackAt == 150, "fallback must leave 50 seconds for voluntary preparation")
-	expect(configuredWarningAt == 160, "configured Preparation did not end after 60 seconds")
-	expect(configuredHostilesNotBefore == 170.25, "configured warning/drop hostile boundary changed")
-
-	expect(not RunOpeningRules.ShouldDrainGeneratorFuel("Preparation"), "preparation consumed combat fuel")
-	expect(RunOpeningRules.ShouldDrainGeneratorFuel("FirstContact"), "first fight stopped normal fuel drain")
-	expect(RunOpeningRules.ShouldDrainGeneratorFuel("NormalRun"), "normal survival fuel drain was disabled")
-	expect(RunOpeningRules.ShouldDrainGeneratorFuel(nil), "missing opening state disabled normal fuel drain")
-	expect(RunOpeningRules.CanActivateOxygenReserve("FirstContact", true, false, false), "first collapse lost reserve")
-	expect(
-		not RunOpeningRules.CanActivateOxygenReserve("FirstContact", true, false, true),
-		"repeat collapse refilled reserve"
-	)
-	expect(
-		not RunOpeningRules.CanActivateOxygenReserve("FirstContact", false, false, false),
-		"initial blackout spent reserve"
-	)
-	expect(
-		not RunOpeningRules.CanActivateOxygenReserve("FirstContact", true, true, false),
-		"powered shield spent reserve"
-	)
-	expect(
-		not RunOpeningRules.CanActivateOxygenReserve("NormalRun", true, false, false),
-		"later raid received opening reserve"
-	)
-
-	expect(RunOpeningRules.ResolveRaidOutcome("Cleared", 0, 1) == "AdvanceWithReward", "clear lost reward")
-	expect(RunOpeningRules.ResolveRaidOutcome("Aborted", 1, 1) == "Retry", "first abort did not retry")
-	expect(
-		RunOpeningRules.ResolveRaidOutcome("Aborted", 2, 1) == "AdvanceWithoutReward",
-		"second abort did not fail open"
-	)
-	expect(RunOpeningRules.ResolveRaidOutcome("Cancelled", 0, 1) == "Ignore", "cancelled raid advanced opening")
-
-	expect(RunOpeningRules.GetMissingEmergencyCellCount(4, 0, 4) == 0, "full emergency capacity respawned")
-	expect(RunOpeningRules.GetMissingEmergencyCellCount(4, 1, 2) == 1, "lost emergency cell was not replaced")
-	expect(RunOpeningRules.GetMissingEmergencyCellCount(4, 3, 1) == 0, "consumed cells were replaced")
-	expect(RunOpeningRules.GetMissingEmergencyCellCount(4, 0, 0) == 4, "empty opening did not seed four cells")
-	local emergencyFuel = opening.EMERGENCY_FUEL
-	expect(
-		type(emergencyFuel.HIGHLIGHT_NAME) == "string"
-			and emergencyFuel.HIGHLIGHT_NAME ~= ""
-			and typeof(emergencyFuel.HIGHLIGHT_COLOR) == "Color3"
-			and emergencyFuel.HIGHLIGHT_FILL_TRANSPARENCY == 1
-			and emergencyFuel.HIGHLIGHT_OUTLINE_TRANSPARENCY == 0,
-		"emergency fuel no longer starts with an outline-only highlight"
-	)
-
-	local report: TestReport = table.freeze({
-		transitionCasesTested = #allowedTransitions + #rejectedTransitions + 2,
-		presentationCasesTested = 15,
-		timelineCasesTested = 8,
-		raidCasesTested = 4,
-		fuelCasesTested = 5,
-		survivalCasesTested = 9,
-	})
-	print(
-		`[RunOpeningRulesTests] Passed {report.transitionCasesTested} transition cases, {report.presentationCasesTested} presentation cases, {report.timelineCasesTested} timeline cases, {report.raidCasesTested} raid cases, {report.fuelCasesTested} fuel cases, and {report.survivalCasesTested} survival cases`
-	)
-	return report
-end
-
-return table.freeze(RunOpeningRulesTests)
+return table.freeze(Tests)

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
 local RescueSystem = require(script.Parent.RescueSystem)
 local RunState = require(script.Parent.RunState)
 
@@ -15,6 +16,7 @@ local DayCycle = {
 local activeSignal = Instance.new("BindableEvent")
 local dayAdvanced = Instance.new("BindableEvent")
 local normalDayStartedAtClock: number? = nil
+local dayOneRevision = 0
 
 local function isStudioFastMode(): boolean
 	return RunService:IsStudio() and workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
@@ -32,6 +34,9 @@ end
 local function resetForOpening()
 	DayCycle.CurrentDay = 1
 	normalDayStartedAtClock = nil
+	workspace:SetAttribute(GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE, 0)
+	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT, 0)
+	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_REVISION, dayOneRevision)
 	local dayLength = getDayLength()
 	workspace:SetAttribute("DayLengthSeconds", dayLength)
 	publish(dayLength)
@@ -49,6 +54,10 @@ local function advanceNormalDay(): boolean
 	local previousDay = DayCycle.CurrentDay
 	local advanceAmount = 1 + RescueSystem.GetDeliveredCount()
 	DayCycle.CurrentDay = math.min(GameConfig.RUN.TOTAL_DAYS_TO_WIN, previousDay + advanceAmount)
+	workspace:SetAttribute(
+		GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE,
+		workspace:GetServerTimeNow() + DayTransitionRules.GetDuration(previousDay, DayCycle.CurrentDay)
+	)
 	workspace:SetAttribute("CurrentDay", DayCycle.CurrentDay)
 	dayAdvanced:Fire(previousDay, DayCycle.CurrentDay)
 	if DayCycle.CurrentDay >= GameConfig.RUN.TOTAL_DAYS_TO_WIN then
@@ -69,18 +78,24 @@ function DayCycle.CompleteOpening(): boolean
 		return false
 	end
 
-	local previousDay = DayCycle.CurrentDay
-	DayCycle.CurrentDay = 2
+	DayCycle.CurrentDay = 1
 	normalDayStartedAtClock = os.clock()
 	local dayLength = getDayLength()
 	workspace:SetAttribute("DayLengthSeconds", dayLength)
 	publish(dayLength)
-	dayAdvanced:Fire(previousDay, DayCycle.CurrentDay)
+	dayOneRevision += 1
+	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT, workspace:GetServerTimeNow())
+	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_REVISION, dayOneRevision)
 	return true
 end
 
 function DayCycle.HasCompletedOpening(): boolean
-	return normalDayStartedAtClock ~= nil and DayCycle.CurrentDay >= 2
+	return normalDayStartedAtClock ~= nil
+end
+
+function DayCycle.GetPresentationEndsAt(): number
+	local value = workspace:GetAttribute(GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE)
+	return if type(value) == "number" and value == value then value else 0
 end
 
 function DayCycle.GetCurrentDay(): number

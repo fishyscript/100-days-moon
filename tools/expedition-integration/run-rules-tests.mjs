@@ -7,14 +7,13 @@ const files = {};
 for (const entry of fs.readdirSync('src/shared/Config')) {
   if (entry.endsWith('.luau')) files[entry.slice(0, -5)] = `src/shared/Config/${entry}`;
 }
-for (const name of ['SeedUtil', 'WorldGeometry', 'POIAllocationRules', 'UpgradeCatalog', 'CraftingCatalog', 'OutcropRules', 'OutcropPlacement', 'POILODRules']) {
-  const file = `src/shared/Modules/${name}.luau`;
-  if (fs.existsSync(file)) files[name] = file;
+for (const directory of ['src/shared/Modules', 'src/server/Tests']) {
+  for (const entry of fs.readdirSync(directory)) {
+    if (entry.endsWith('.luau')) files[entry.slice(0, -5)] = `${directory}/${entry}`;
+  }
 }
-for (const name of ['ExpeditionIntegrationTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'OutcropFoodTests', 'OutcropRewardTests', 'POILODRulesTests']) {
-  const file = `src/server/Tests/${name}.luau`;
-  if (fs.existsSync(file)) files[name] = file;
-}
+files.ResourceAllocator = 'src/server/Modules/ResourceAllocator.luau';
+files.RaidCadenceRules = 'src/server/Modules/RaidCadenceRules.luau';
 files.POIContentValidator = 'src/server/Modules/POIContentValidator.luau';
 files.OutcropRewardTransaction = 'src/server/Modules/OutcropRewardTransaction.luau';
 files.OutcropManifestValidator = 'src/server/Modules/OutcropManifestValidator.luau';
@@ -52,6 +51,8 @@ values.__index=function(a,key)
 end
 local constructor = {new=value,fromRGB=value,fromHSV=value,fromHex=value,fromOffset=value,fromScale=value,Angles=value,identity=value(),zero=value(),one=value(1,1,1)}
 local function color(...) local v=value(...); v.__type="Color3"; return v end
+local function vector2(...) local v=value(...); v.__type="Vector2"; return v end
+local vector2Constructor={new=vector2,zero=vector2()}
 local colorConstructor={new=color,fromRGB=color,fromHSV=color,fromHex=color}
 local randomDouble = {new=function(seed)
   local state = seed % 2147483647
@@ -65,8 +66,8 @@ local function loadModule(ref)
   if cache[name]~=nil then return cache[name] end
   local chunk=assert(loadstring(assert(sources[name],name),name))
   setfenv(chunk,setmetatable({
-    script=node(name),require=loadModule,game={GetService=function(_,service) return node(service) end},
-    Vector2=constructor,Vector3=constructor,CFrame=constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
+    task={wait=function() end},script=node(name),require=loadModule,game={GetService=function(_,service) return node(service) end},
+    Vector2=vector2Constructor,Vector3=constructor,CFrame=constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
     typeof=function(v) return if type(v)=="table" and rawget(v,"__type") then v.__type else host.typeof(v) end,
     NumberSequence=constructor,NumberSequenceKeypoint=constructor,ColorSequence=constructor,ColorSequenceKeypoint=constructor,
     NumberRange=constructor,Rect=constructor,Font=constructor,Enum=node("Enum"),Random=randomDouble,
@@ -83,7 +84,7 @@ fs.mkdirSync('tmp/expedition-integration', { recursive: true });
 const file = path.join(root, 'tmp/expedition-integration/rules-bundle.luau');
 fs.writeFileSync(file, bundle);
 const tests = process.argv.slice(2);
-if (!tests.length) tests.push('ExpeditionIntegrationTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
+if (!tests.length) tests.push('RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
 const result = spawnSync(path.join(root, 'tmp/class-integration/luau-cli/luau.exe'), [file, '-a', ...tests], { encoding: 'utf8' });
 process.stdout.write(result.stdout || ''); process.stderr.write(result.stderr || '');
 process.exitCode = result.status ?? 1;

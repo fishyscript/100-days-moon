@@ -7,9 +7,11 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
+local CampConstructionRules = require(ReplicatedStorage.Shared.Modules.CampConstructionRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
-local CraftingSystem = require(script.Parent.CraftingSystem)
+local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local DayCycle = require(script.Parent.DayCycle)
+local EnemySystem = require(script.Parent.EnemySystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RaidDirector = require(script.Parent.RaidDirector)
@@ -25,41 +27,44 @@ export type RunOpeningSnapshot = {
 	phaseStartedAt: number,
 	phaseEndsAt: number?,
 }
+type FuelIdentity = { item: BasePart?, enemyType: string, rawValue: number, consumed: boolean }
 
-type ToggleableEffect = ParticleEmitter | Beam | Trail | Light
-
-local RunOpeningSystem = {
-	Priority = 102,
-}
-
+local RunOpeningSystem = { Priority = 102 }
+local constructionCinematicToken: number? = nil
 local CONFIG = GameConfig.RUN_OPENING
-local PHASES = CONFIG.PHASES
+local PHASES = {
+	BLACKOUT = CONFIG.PHASES.BLACKOUT :: RunOpeningPhase,
+	COLLECT_PICKAXES = CONFIG.PHASES.COLLECT_PICKAXES :: RunOpeningPhase,
+	FIRST_CONTACT = CONFIG.PHASES.FIRST_CONTACT :: RunOpeningPhase,
+	RESTORE_GENERATOR = CONFIG.PHASES.RESTORE_GENERATOR :: RunOpeningPhase,
+	NORMAL_RUN = CONFIG.PHASES.NORMAL_RUN :: RunOpeningPhase,
+}
 local ATTRIBUTES = CONFIG.ATTRIBUTES
-local FUEL_CONFIG = CONFIG.EMERGENCY_FUEL
-local PRESENTATION_CONFIG = CONFIG.PRESENTATION
-local RECOVERY_CONFIG = CONFIG.RECOVERY
-local NOTICE_CONFIG = CONFIG.NOTICES
-
+local PICKAXES = CONFIG.PICKAXES
+local INITIAL_SPAWN = CONFIG.INITIAL_SPAWN
+local CORPSE_FUEL = CONFIG.CORPSE_FUEL
+local RECOVERY = CONFIG.RECOVERY
+local REFUELING = CONFIG.REFUELING
+local CONSTRUCTION = CONFIG.CONSTRUCTION
 local phaseChanged = Instance.new("BindableEvent")
 local firstContactScheduled = Instance.new("BindableEvent")
-local currentSnapshot: RunOpeningSnapshot = {
-	phase = PHASES.BLACKOUT,
-	revision = 0,
-	phaseStartedAt = 0,
-	phaseEndsAt = nil,
-}
+local currentSnapshot: RunOpeningSnapshot =
+	{ phase = PHASES.BLACKOUT, revision = 0, phaseStartedAt = 0, phaseEndsAt = nil }
 local lifecycleToken = 0
-local generatorReadyLatched = false
 local firstContactHostilesNotBefore: number? = nil
 local firstContactResolved = false
 local raidAbortCount = 0
-local consumedEmergencyCellCount = 0
-local nextEmergencySpawnIndex = 1
-local emergencyItems: { [BasePart]: boolean } = {}
+local nextSpawnIndex = 0
+local nextFuelIdentity = 0
+local starterPickaxes: { [BasePart]: boolean } = {}
+-- This survives removal from the raid's living-enemy list and retains consumed identities.
+local fuelLedger: { [string]: FuelIdentity } = {}
 local recoveryUsedByUserId: { [number]: boolean } = {}
 local recoveringByUserId: { [number]: boolean } = {}
-local fallbackGrantedByUserId: { [number]: boolean } = {}
-local recoveryFuelDeployed = false
+local protectedRecoveryByUserId: { [number]: boolean } = {}
+local oxygenSeededByUserId: { [number]: boolean } = {}
+local initialSpawnPlacedByUserId: { [number]: boolean } = {}
+local nextCharacterSpawnIndex = 0
 
 local function isFinite(value: number): boolean
 	return value == value and value > -math.huge and value < math.huge
@@ -69,218 +74,40 @@ local function isStudioFastMode(): boolean
 	return RunService:IsStudio() and Workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
 end
 
-local function getBlackoutSeconds(): number
-	return if isStudioFastMode() then CONFIG.STUDIO_FAST_MODE.BLACKOUT_SECONDS else CONFIG.BLACKOUT_SECONDS
+local function getTiming(name: string): number
+	return if isStudioFastMode() then CONFIG.STUDIO_FAST_MODE[name] else CONFIG[name]
 end
 
-local function getPreparationSeconds(): number
-	return if isStudioFastMode() then CONFIG.STUDIO_FAST_MODE.PREPARATION_SECONDS else CONFIG.PREPARATION_SECONDS
-end
-
-local function getFallbackRemainingSeconds(): number
-	return if isStudioFastMode()
-		then CONFIG.STUDIO_FAST_MODE.FALLBACK_REMAINING_SECONDS
-		else CONFIG.FALLBACK_REMAINING_SECONDS
-end
-
-local function getSuccessHoldSeconds(): number
-	return if isStudioFastMode() then CONFIG.STUDIO_FAST_MODE.SUCCESS_HOLD_SECONDS else CONFIG.SUCCESS_HOLD_SECONDS
-end
-
-local function getRaidRetryDelaySeconds(): number
-	return if isStudioFastMode()
-		then CONFIG.STUDIO_FAST_MODE.RAID_RETRY_DELAY_SECONDS
-		else CONFIG.RAID_RETRY_DELAY_SECONDS
-end
-
-local function getRaidAbortedHoldSeconds(): number
-	return if isStudioFastMode()
-		then GameConfig.RAIDS.STUDIO_FAST_MODE.ABORTED_MESSAGE_SECONDS
-		else GameConfig.RAIDS.ABORTED_MESSAGE_SECONDS
-end
-
-local function getWarningSeconds(): number
-	return if isStudioFastMode()
-		then GameConfig.RAIDS.STUDIO_FAST_MODE.WARNING_SECONDS
-		else GameConfig.RAIDS.WARNING_SECONDS
-end
-
-local function getDropLeadSeconds(): number
-	return if isStudioFastMode()
-		then GameConfig.RAIDS.STUDIO_FAST_MODE.DROP_LEAD_SECONDS
-		else GameConfig.RAIDS.DROP_LEAD_SECONDS
+local function getRaidTiming(name: string): number
+	return if isStudioFastMode() then GameConfig.RAIDS.STUDIO_FAST_MODE[name] else GameConfig.RAIDS[name]
 end
 
 local function validateConfig()
 	for name, value in
 		{
 			BLACKOUT_SECONDS = CONFIG.BLACKOUT_SECONDS,
-			PREPARATION_SECONDS = CONFIG.PREPARATION_SECONDS,
-			FALLBACK_REMAINING_SECONDS = CONFIG.FALLBACK_REMAINING_SECONDS,
-			SUCCESS_HOLD_SECONDS = CONFIG.SUCCESS_HOLD_SECONDS,
+			COLLECTION_SECONDS = PICKAXES.COLLECTION_SECONDS,
 			SCHEDULE_POLL_SECONDS = CONFIG.SCHEDULE_POLL_SECONDS,
-			RAID_RETRY_DELAY_SECONDS = CONFIG.RAID_RETRY_DELAY_SECONDS,
-			RECOVERY_DELAY_SECONDS = RECOVERY_CONFIG.DELAY_SECONDS,
-			INVULNERABILITY_SECONDS = RECOVERY_CONFIG.INVULNERABILITY_SECONDS,
-			LOST_ITEM_CHECK_SECONDS = FUEL_CONFIG.LOST_ITEM_CHECK_SECONDS,
-			STUDIO_BLACKOUT_SECONDS = CONFIG.STUDIO_FAST_MODE.BLACKOUT_SECONDS,
-			STUDIO_PREPARATION_SECONDS = CONFIG.STUDIO_FAST_MODE.PREPARATION_SECONDS,
-			STUDIO_FALLBACK_REMAINING_SECONDS = CONFIG.STUDIO_FAST_MODE.FALLBACK_REMAINING_SECONDS,
-			STUDIO_SUCCESS_HOLD_SECONDS = CONFIG.STUDIO_FAST_MODE.SUCCESS_HOLD_SECONDS,
-			STUDIO_RAID_RETRY_DELAY_SECONDS = CONFIG.STUDIO_FAST_MODE.RAID_RETRY_DELAY_SECONDS,
-			STUDIO_RECOVERY_DELAY_SECONDS = CONFIG.STUDIO_FAST_MODE.RECOVERY_DELAY_SECONDS,
+			STARTING_OXYGEN = REFUELING.STARTING_OXYGEN,
+			DRAIN_PER_SECOND = REFUELING.DRAIN_PER_SECOND,
+			VITALS_REVEAL_SECONDS = REFUELING.VITALS_REVEAL_SECONDS,
+			LOST_ITEM_CHECK_SECONDS = PICKAXES.LOST_ITEM_CHECK_SECONDS,
 		}
 	do
 		if type(value) ~= "number" or not isFinite(value) or value <= 0 then
-			error(`[RunOpeningSystem] RUN_OPENING.{name} must be positive and finite`, 2)
+			error(`[RunOpeningSystem] {name} must be positive and finite`, 2)
 		end
 	end
-	if CONFIG.FALLBACK_REMAINING_SECONDS > CONFIG.PREPARATION_SECONDS then
-		error("[RunOpeningSystem] Fallback timing cannot exceed Preparation", 2)
+	if GameConfig.ENEMIES[CORPSE_FUEL.ENEMY_TYPE].corpseFuelValue ~= CORPSE_FUEL.EXPECTED_RAW_PER_CORPSE then
+		error("[RunOpeningSystem] Opening corpse recovery must match actual enemy fuel", 2)
 	end
-	if CONFIG.STUDIO_FAST_MODE.FALLBACK_REMAINING_SECONDS > CONFIG.STUDIO_FAST_MODE.PREPARATION_SECONDS then
-		error("[RunOpeningSystem] Studio fallback timing cannot exceed Preparation", 2)
-	end
-	if type(CONFIG.RAID_RETRY_LIMIT) ~= "number" or CONFIG.RAID_RETRY_LIMIT < 0 or CONFIG.RAID_RETRY_LIMIT % 1 ~= 0 then
-		error("[RunOpeningSystem] RAID_RETRY_LIMIT must be a non-negative integer", 2)
-	end
-	if
-		type(FUEL_CONFIG.LOST_ITEM_TOP_MARGIN_STUDS) ~= "number"
-		or not isFinite(FUEL_CONFIG.LOST_ITEM_TOP_MARGIN_STUDS)
-		or FUEL_CONFIG.LOST_ITEM_TOP_MARGIN_STUDS < 0
-	then
-		error("[RunOpeningSystem] LOST_ITEM_TOP_MARGIN_STUDS must be finite and non-negative", 2)
-	end
-	if
-		type(FUEL_CONFIG.SPAWN_COUNT) ~= "number"
-		or FUEL_CONFIG.SPAWN_COUNT < 1
-		or FUEL_CONFIG.SPAWN_COUNT % 1 ~= 0
-		or type(FUEL_CONFIG.FUEL_VALUE) ~= "number"
-		or FUEL_CONFIG.FUEL_VALUE <= 0
-		or #FUEL_CONFIG.FALLBACK_OFFSETS < FUEL_CONFIG.SPAWN_COUNT
-		or (FUEL_CONFIG.SPAWN_COUNT - 1) * FUEL_CONFIG.FUEL_VALUE < GameConfig.GENERATOR.ONBOARDING_FUEL_REQUIREMENT
-		or (FUEL_CONFIG.SPAWN_COUNT - 2) * FUEL_CONFIG.FUEL_VALUE
-			>= GameConfig.GENERATOR.ONBOARDING_FUEL_REQUIREMENT
-	then
-		error("[RunOpeningSystem] Emergency fuel must provide exactly three required cells plus one spare", 2)
-	end
-	if
-		type(FUEL_CONFIG.HIGHLIGHT_NAME) ~= "string"
-		or FUEL_CONFIG.HIGHLIGHT_NAME == ""
-		or typeof(FUEL_CONFIG.HIGHLIGHT_COLOR) ~= "Color3"
-		or type(FUEL_CONFIG.HIGHLIGHT_FILL_TRANSPARENCY) ~= "number"
-		or not isFinite(FUEL_CONFIG.HIGHLIGHT_FILL_TRANSPARENCY)
-		or FUEL_CONFIG.HIGHLIGHT_FILL_TRANSPARENCY < 0
-		or FUEL_CONFIG.HIGHLIGHT_FILL_TRANSPARENCY > 1
-		or type(FUEL_CONFIG.HIGHLIGHT_OUTLINE_TRANSPARENCY) ~= "number"
-		or not isFinite(FUEL_CONFIG.HIGHLIGHT_OUTLINE_TRANSPARENCY)
-		or FUEL_CONFIG.HIGHLIGHT_OUTLINE_TRANSPARENCY < 0
-		or FUEL_CONFIG.HIGHLIGHT_OUTLINE_TRANSPARENCY > 1
-	then
-		error("[RunOpeningSystem] Emergency fuel highlight presentation is invalid", 2)
-	end
-	local emergencyDefinition = GameConfig.WORLD_ITEMS.DEFINITIONS[FUEL_CONFIG.ITEM_TYPE]
-	if emergencyDefinition == nil then
-		error("[RunOpeningSystem] Emergency fuel item type is not configured", 2)
-	end
-	if
-		emergencyDefinition.fuelValue ~= FUEL_CONFIG.FUEL_VALUE
-		or emergencyDefinition.storable ~= false
-		or emergencyDefinition.expires ~= false
-	then
-		error("[RunOpeningSystem] Emergency fuel definition must be non-storable, persistent, and match FUEL_VALUE", 2)
-	end
-end
-
-local function getPhaseEndAttributeValue(phaseEndsAt: number?): number
-	return phaseEndsAt or 0
 end
 
 local function publishSnapshot(snapshot: RunOpeningSnapshot)
 	Workspace:SetAttribute(ATTRIBUTES.PHASE, snapshot.phase)
 	Workspace:SetAttribute(ATTRIBUTES.PHASE_STARTED_AT, snapshot.phaseStartedAt)
-	Workspace:SetAttribute(ATTRIBUTES.PHASE_ENDS_AT, getPhaseEndAttributeValue(snapshot.phaseEndsAt))
+	Workspace:SetAttribute(ATTRIBUTES.PHASE_ENDS_AT, snapshot.phaseEndsAt or 0)
 	Workspace:SetAttribute(ATTRIBUTES.REVISION, snapshot.revision)
-end
-
-local function setToggleableEnabled(effect: ToggleableEffect, enabled: boolean)
-	if effect:IsA("ParticleEmitter") then
-		effect.Enabled = enabled
-		if not enabled then
-			effect:Clear()
-		end
-	else
-		effect.Enabled = enabled
-	end
-end
-
-local function setPresentationGroupEnabled(groupName: string, enabled: boolean)
-	local gameMap = Workspace:FindFirstChild(GameConfig.RAIDS.GAME_MAP_NAME)
-	local presentation = if gameMap then gameMap:FindFirstChild(PRESENTATION_CONFIG.ROOT_NAME) else nil
-	local group = if presentation then presentation:FindFirstChild(groupName) else nil
-	if group == nil then
-		return
-	end
-	for _, descendant in group:GetDescendants() do
-		if
-			descendant:IsA("ParticleEmitter")
-			or descendant:IsA("Beam")
-			or descendant:IsA("Trail")
-			or descendant:IsA("Light")
-		then
-			setToggleableEnabled(descendant, enabled)
-		end
-	end
-end
-
-local function refreshPresentation(phase: RunOpeningPhase)
-	local emergency = phase == PHASES.BLACKOUT or phase == PHASES.RESTORE_GENERATOR
-	setPresentationGroupEnabled(PRESENTATION_CONFIG.EMERGENCY_LIGHTS_NAME, emergency)
-	setPresentationGroupEnabled(PRESENTATION_CONFIG.POWERED_LIGHTS_NAME, not emergency)
-end
-
-local function pulseShieldPresentation()
-	local gameMap = Workspace:FindFirstChild(GameConfig.RAIDS.GAME_MAP_NAME)
-	local presentation = if gameMap then gameMap:FindFirstChild(PRESENTATION_CONFIG.ROOT_NAME) else nil
-	local anchor = if presentation
-		then presentation:FindFirstChild(PRESENTATION_CONFIG.SHIELD_PULSE_ANCHOR_NAME, true)
-		else nil
-	if anchor == nil then
-		return
-	end
-	for _, descendant in anchor:GetDescendants() do
-		if descendant:IsA("ParticleEmitter") then
-			descendant:Emit(PRESENTATION_CONFIG.SHIELD_PULSE_EMIT_COUNT)
-		end
-	end
-end
-
-local function transitionTo(nextPhase: RunOpeningPhase, phaseEndsAt: number?): boolean
-	if not RunOpeningRules.IsTransitionAllowed(currentSnapshot.phase, nextPhase) then
-		return false
-	end
-	local snapshot: RunOpeningSnapshot = {
-		phase = nextPhase,
-		revision = currentSnapshot.revision + 1,
-		phaseStartedAt = Workspace:GetServerTimeNow(),
-		phaseEndsAt = phaseEndsAt,
-	}
-	currentSnapshot = snapshot
-	publishSnapshot(snapshot)
-	refreshPresentation(nextPhase)
-	phaseChanged:Fire(snapshot)
-	return true
-end
-
-local function waitUntil(targetAt: number, token: number, expectedPhase: RunOpeningPhase): boolean
-	while Workspace:GetServerTimeNow() < targetAt do
-		if token ~= lifecycleToken or not RunState.IsActive() or currentSnapshot.phase ~= expectedPhase then
-			return false
-		end
-		local remaining = targetAt - Workspace:GetServerTimeNow()
-		task.wait(math.min(CONFIG.SCHEDULE_POLL_SECONDS, math.max(0, remaining)))
-	end
-	return token == lifecycleToken and RunState.IsActive() and currentSnapshot.phase == expectedPhase
 end
 
 local function getGeneratorMarker(): BasePart?
@@ -289,155 +116,385 @@ local function getGeneratorMarker(): BasePart?
 	return if marker and marker:IsA("BasePart") then marker else nil
 end
 
-local function getEmergencySpawnPositions(): { Vector3 }
-	local positions: { Vector3 } = {}
+local function refreshPresentation(phase: RunOpeningPhase)
 	local gameMap = Workspace:FindFirstChild(GameConfig.RAIDS.GAME_MAP_NAME)
-	local authoredFolder = if gameMap then gameMap:FindFirstChild(FUEL_CONFIG.SPAWN_FOLDER_NAME) else nil
-	if authoredFolder ~= nil then
-		local markers = authoredFolder:GetChildren()
-		table.sort(markers, function(a, b)
-			return a.Name < b.Name
-		end)
-		for _, marker in markers do
-			if marker:IsA("Attachment") then
-				table.insert(positions, marker.WorldPosition)
-			elseif marker:IsA("BasePart") then
-				table.insert(positions, marker.Position)
-			end
-			if #positions >= FUEL_CONFIG.SPAWN_COUNT then
-				break
+	local presentation = if gameMap then gameMap:FindFirstChild(CONFIG.PRESENTATION.ROOT_NAME) else nil
+	if presentation == nil then
+		return
+	end
+	local powered = phase == PHASES.NORMAL_RUN
+	for _, name in { CONFIG.PRESENTATION.EMERGENCY_LIGHTS_NAME, CONFIG.PRESENTATION.POWERED_LIGHTS_NAME } do
+		local group = presentation:FindFirstChild(name)
+		local enabled = if name == CONFIG.PRESENTATION.POWERED_LIGHTS_NAME then powered else not powered
+		if group then
+			for _, descendant in group:GetDescendants() do
+				if descendant:IsA("ParticleEmitter") then
+					descendant.Enabled = enabled
+					if not enabled then
+						descendant:Clear()
+					end
+				elseif descendant:IsA("Beam") or descendant:IsA("Trail") or descendant:IsA("Light") then
+					descendant.Enabled = enabled
+				end
 			end
 		end
 	end
-
-	local generatorMarker = getGeneratorMarker()
-	while #positions < FUEL_CONFIG.SPAWN_COUNT and generatorMarker ~= nil do
-		local offset = FUEL_CONFIG.FALLBACK_OFFSETS[#positions + 1]
-		table.insert(positions, generatorMarker.CFrame:PointToWorldSpace(offset))
-	end
-	return positions
 end
 
-local function countLiveEmergencyItems(): number
+local function transitionTo(nextPhase: RunOpeningPhase, phaseEndsAt: number?): boolean
+	if not RunOpeningRules.IsTransitionAllowed(currentSnapshot.phase, nextPhase) then
+		return false
+	end
+	currentSnapshot = {
+		phase = nextPhase,
+		revision = currentSnapshot.revision + 1,
+		phaseStartedAt = Workspace:GetServerTimeNow(),
+		phaseEndsAt = phaseEndsAt,
+	}
+	publishSnapshot(currentSnapshot)
+	refreshPresentation(nextPhase)
+	phaseChanged:Fire(table.clone(currentSnapshot))
+	return true
+end
+
+local function waitUntil(targetAt: number, token: number, expectedPhase: RunOpeningPhase): boolean
+	while Workspace:GetServerTimeNow() < targetAt do
+		if token ~= lifecycleToken or not RunState.IsActive() or currentSnapshot.phase ~= expectedPhase then
+			return false
+		end
+		task.wait(math.min(CONFIG.SCHEDULE_POLL_SECONDS, math.max(0, targetAt - Workspace:GetServerTimeNow())))
+	end
+	return token == lifecycleToken and RunState.IsActive() and currentSnapshot.phase == expectedPhase
+end
+
+local function getSafeSpawnPosition(initialOffset: Vector3?, character: Model?): Vector3?
+	local marker = getGeneratorMarker()
+	if marker == nil then
+		return nil
+	end
+	local excluded: { Instance } = { WorldItemSystem.GetWorldItemsContainer() }
+	local runtime = Workspace:FindFirstChild("Runtime")
+	if runtime then
+		table.insert(excluded, runtime)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(excluded, player.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = excluded
+	params.IgnoreWater = false
+	params.RespectCanCollide = true
+	for attempt = 1, PICKAXES.GROUND_ATTEMPTS do
+		nextSpawnIndex += 1
+		local angle = 2 * math.pi * (nextSpawnIndex % PICKAXES.GROUND_ATTEMPTS) / PICKAXES.GROUND_ATTEMPTS
+		local radius = if character then INITIAL_SPAWN.RADIUS_STUDS else PICKAXES.SPAWN_RADIUS_STUDS
+		local planar = marker.Position
+			+ (
+				if attempt == 1 and initialOffset
+					then initialOffset
+					else Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius
+			)
+		local hit = Workspace:Raycast(
+			planar + Vector3.yAxis * PICKAXES.GROUND_RAY_HEIGHT_STUDS,
+			-Vector3.yAxis * PICKAXES.GROUND_RAY_DEPTH_STUDS,
+			params
+		)
+		if hit and hit.Normal.Y >= PICKAXES.MIN_GROUND_NORMAL_Y and hit.Material ~= Enum.Material.Water then
+			local clearance = if character
+				then INITIAL_SPAWN.GROUND_CLEARANCE_STUDS
+				else PICKAXES.GROUND_CLEARANCE_STUDS
+			local candidate = hit.Position + Vector3.yAxis * clearance
+			local occupied = false
+			if character then
+				for _, other in Players:GetPlayers() do
+					local otherCharacter = other.Character
+					local root = if otherCharacter and otherCharacter ~= character
+						then otherCharacter:FindFirstChild("HumanoidRootPart")
+						else nil
+					if
+						root
+						and root:IsA("BasePart")
+						and (root.Position - candidate).Magnitude < INITIAL_SPAWN.MIN_SEPARATION_STUDS
+					then
+						occupied = true
+						break
+					end
+				end
+			end
+			local overlap = OverlapParams.new()
+			overlap.FilterType = Enum.RaycastFilterType.Exclude
+			overlap.FilterDescendantsInstances = excluded
+			overlap.RespectCanCollide = true
+			overlap.MaxParts = 1
+			local clearanceSize = if character then INITIAL_SPAWN.CLEARANCE_SIZE else PICKAXES.SPAWN_CLEARANCE_SIZE
+			if not occupied and #Workspace:GetPartBoundsInBox(CFrame.new(candidate), clearanceSize, overlap) == 0 then
+				return candidate
+			end
+		end
+	end
+	return nil
+end
+
+local function placeInitialParticipant(player: Player)
+	if
+		initialSpawnPlacedByUserId[player.UserId]
+		or player:GetAttribute("RejoiningRun") == true
+		or not RunState.IsOriginalParticipant(player)
+		or not RunState.IsPlayerAliveInRun(player)
+		or not ClassState.IsReady(player)
+		or recoveringByUserId[player.UserId]
+	then
+		return
+	end
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	if not character or not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	local slot = nextCharacterSpawnIndex % #INITIAL_SPAWN.OFFSETS + 1
+	local position = getSafeSpawnPosition(INITIAL_SPAWN.OFFSETS[slot], character)
+	if position == nil then
+		return
+	end
+	-- RunSession marks the class ready after its late-arrival loading and spawn work.
+	-- Snapshot returns are excluded, and each original entitlement is placed only once.
+	character:PivotTo(CFrame.new(position))
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	initialSpawnPlacedByUserId[player.UserId] = true
+	nextCharacterSpawnIndex += 1
+	player:SetAttribute(INITIAL_SPAWN.PLACED_ATTRIBUTE_NAME, true)
+end
+
+local function isLostItem(item: BasePart): boolean
+	if item.Parent == nil or WorldItemSystem.GetItemRoot(item) == nil then
+		return true
+	end
+	if item:GetAttribute("State") == "Dragged" or WorldItemSystem.IsWorldItemLocked(item) then
+		return false
+	end
+	local position = item.Position
+	if not isFinite(position.X) or not isFinite(position.Y) or not isFinite(position.Z) then
+		return true
+	end
+	local marker = getGeneratorMarker()
+	local effectiveLevel = math.max(GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL, ShieldGenerator.GetLevel())
+	local playableRadius = WorldGeometry.GetRevealRadius(effectiveLevel)
+	if
+		position.Y < GameConfig.MAP_GENERATION.TERRAIN.BOTTOM_Y
+		or position.Y > GameConfig.MAP_GENERATION.TERRAIN.TOP_Y + PICKAXES.LOST_ITEM_TOP_MARGIN_STUDS
+		or (
+			marker ~= nil
+			and Vector2.new(position.X - marker.Position.X, position.Z - marker.Position.Z).Magnitude
+				> playableRadius
+		)
+	then
+		return true
+	end
+	local excluded: { Instance } = { WorldItemSystem.GetWorldItemsContainer() }
+	local runtime = Workspace:FindFirstChild("Runtime")
+	if runtime then
+		table.insert(excluded, runtime)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(excluded, player.Character)
+		end
+	end
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	ray.FilterDescendantsInstances = excluded
+	ray.RespectCanCollide = true
+	local ground = Workspace:Raycast(
+		position + Vector3.yAxis * PICKAXES.GROUND_RAY_HEIGHT_STUDS,
+		-Vector3.yAxis * PICKAXES.GROUND_RAY_DEPTH_STUDS,
+		ray
+	)
+	local itemCFrame = item.CFrame
+	local verticalSize = math.abs(itemCFrame.RightVector.Y) * item.Size.X
+		+ math.abs(itemCFrame.UpVector.Y) * item.Size.Y
+		+ math.abs(itemCFrame.LookVector.Y) * item.Size.Z
+	if ground and position.Y + verticalSize / 2 < ground.Position.Y - PICKAXES.BURIED_MARGIN_STUDS then
+		return true
+	end
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = excluded
+	overlap.RespectCanCollide = true
+	overlap.MaxParts = 1
+	return #Workspace:GetPartBoundsInBox(itemCFrame, item.Size * PICKAXES.LOST_ITEM_PROBE_SCALE, overlap) > 0
+end
+
+local function missingConnectedClaims(): number
 	local count = 0
-	local generatorMarker = getGeneratorMarker()
-	local playableRadius = WorldGeometry.GetRevealRadius(GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL)
-	local bottomY = GameConfig.MAP_GENERATION.TERRAIN.BOTTOM_Y
-	local topY = GameConfig.MAP_GENERATION.TERRAIN.TOP_Y + FUEL_CONFIG.LOST_ITEM_TOP_MARGIN_STUDS
-	for item in emergencyItems do
-		local position = item.Position
-		local positionIsFinite = isFinite(position.X) and isFinite(position.Y) and isFinite(position.Z)
-		local horizontalDistance = if positionIsFinite and generatorMarker ~= nil
-			then (Vector2.new(item.Position.X, item.Position.Z) - Vector2.new(
-				generatorMarker.Position.X,
-				generatorMarker.Position.Z
-			)).Magnitude
-			else 0
-		local outsidePlayableWorld = not positionIsFinite
-			or position.Y < bottomY
-			or position.Y > topY
-			or horizontalDistance > playableRadius
+	for _, player in Players:GetPlayers() do
 		if
-			item.Parent ~= nil
-			and WorldItemSystem.GetItemType(item) == FUEL_CONFIG.ITEM_TYPE
-			and not outsidePlayableWorld
+			RunState.IsOriginalParticipant(player)
+			and RunState.IsPlayerAliveInRun(player)
+			and LoadoutSystem.CanAcquireStarterPickaxe(player)
 		then
 			count += 1
-		else
-			emergencyItems[item] = nil
-			if item.Parent ~= nil and outsidePlayableWorld then
-				WorldItemSystem.DestroyItem(item)
-			end
 		end
 	end
 	return count
 end
 
-local function spawnEmergencyItem(): boolean
-	local positions = getEmergencySpawnPositions()
-	if #positions == 0 then
-		return false
-	end
-	local spawnIndex = ((nextEmergencySpawnIndex - 1) % #positions) + 1
-	nextEmergencySpawnIndex = spawnIndex + 1
-	local item = WorldItemSystem.SpawnRequiredOpeningItem(FUEL_CONFIG.ITEM_TYPE, positions[spawnIndex])
-	if item == nil then
-		return false
-	end
-	item:SetAttribute("OpeningFuelCell", true)
-	local root = WorldItemSystem.GetItemRoot(item)
-	if root ~= nil then
-		local highlight = Instance.new("Highlight")
-		highlight.Name = FUEL_CONFIG.HIGHLIGHT_NAME
-		highlight.Adornee = root
-		highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-		highlight.FillColor = FUEL_CONFIG.HIGHLIGHT_COLOR
-		highlight.FillTransparency = FUEL_CONFIG.HIGHLIGHT_FILL_TRANSPARENCY
-		highlight.OutlineColor = FUEL_CONFIG.HIGHLIGHT_COLOR
-		highlight.OutlineTransparency = FUEL_CONFIG.HIGHLIGHT_OUTLINE_TRANSPARENCY
-		highlight.Parent = root
-	end
-	emergencyItems[item] = true
-	return true
-end
-
-local function replenishEmergencyItems()
-	local liveCount = countLiveEmergencyItems()
-	local missingCount =
-		RunOpeningRules.GetMissingEmergencyCellCount(FUEL_CONFIG.SPAWN_COUNT, consumedEmergencyCellCount, liveCount)
-	for _ = 1, missingCount do
-		if not spawnEmergencyItem() then
-			warn("[RunOpeningSystem] Could not restore lost emergency fuel capacity; retrying")
-			return
+local function hasConnectedPickaxeClaim(): boolean
+	for _, player in Players:GetPlayers() do
+		if
+			RunState.IsOriginalParticipant(player)
+			and RunState.IsPlayerAliveInRun(player)
+			and player:GetAttribute(PICKAXES.CLAIMED_ATTRIBUTE_NAME) == true
+		then
+			return true
 		end
 	end
+	return false
 end
 
-local function cleanupEmergencyItems()
-	local items: { BasePart } = {}
-	for item in emergencyItems do
-		table.insert(items, item)
-	end
-	table.clear(emergencyItems)
-	for _, item in items do
-		if item.Parent ~= nil then
+local function cleanupPickaxes()
+	for item in starterPickaxes do
+		starterPickaxes[item] = nil
+		if item.Parent then
 			WorldItemSystem.DestroyItem(item)
 		end
 	end
 end
 
-local function equipFallbackPickaxe(player: Player)
-	if
-		not LoadoutSystem.HasWeapon(player)
-		and player:GetAttribute("EquippedSlot") ~= GameConfig.LOADOUT.PICKAXE_SLOT
-	then
-		LoadoutSystem.EquipSlot(player, GameConfig.LOADOUT.PICKAXE_SLOT)
+local function replenishPickaxes()
+	local live = 0
+	for item in starterPickaxes do
+		if isLostItem(item) then
+			starterPickaxes[item] = nil
+			if item.Parent then
+				WorldItemSystem.DestroyItem(item)
+			end
+		else
+			live += 1
+		end
+	end
+	for _ = live + 1, missingConnectedClaims() do
+		local position = getSafeSpawnPosition()
+		if position == nil then
+			return
+		end
+		local item = WorldItemSystem.SpawnRequiredOpeningItem(PICKAXES.ITEM_TYPE, position)
+		if item == nil then
+			return
+		end
+		item:SetAttribute(PICKAXES.ITEM_ATTRIBUTE_NAME, true)
+		starterPickaxes[item] = true
 	end
 end
 
-local function prepareFirstContactLoadouts()
-	for _, player in Players:GetPlayers() do
-		if not RunState.IsPlayerAliveInRun(player) then
-			continue
+local function seedRefuelingOxygen(player: Player)
+	if not RunState.IsOriginalParticipant(player) or not RunState.IsPlayerAliveInRun(player) then
+		return
+	end
+	if not oxygenSeededByUserId[player.UserId] then
+		oxygenSeededByUserId[player.UserId] = true
+		player:SetAttribute("Oxygen", REFUELING.STARTING_OXYGEN)
+	end
+	player:SetAttribute(REFUELING.SEEDED_ATTRIBUTE_NAME, true)
+end
+
+local function registerFuelIdentity(item: BasePart, enemyType: string, rawValue: number)
+	local identity = item:GetAttribute(CORPSE_FUEL.ID_ATTRIBUTE_NAME)
+	if type(identity) ~= "string" or identity == "" then
+		return
+	end
+	local existing = fuelLedger[identity]
+	if existing and existing.consumed then
+		return
+	end
+	fuelLedger[identity] = { item = item, enemyType = enemyType, rawValue = rawValue, consumed = false }
+end
+
+local function replenishRequiredFuel()
+	if ShieldGenerator.GetLevel() >= GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL then
+		return
+	end
+	local available = 0
+	local consumedRaw = 0
+	for identity, record in fuelLedger do
+		local item = record.item
+		if item and item:GetAttribute(CORPSE_FUEL.CONSUMED_ATTRIBUTE_NAME) == true then
+			record.consumed = true
 		end
-		CraftingSystem.TryCollectReadyWeaponOutput(player)
-		if not LoadoutSystem.HasWeapon(player) and not fallbackGrantedByUserId[player.UserId] then
-			if LoadoutSystem.EnsureEmergencyWeapon(player, CONFIG.EMERGENCY_WEAPON_ITEM_TYPE, true) then
-				fallbackGrantedByUserId[player.UserId] = true
-				player:SetAttribute(CONFIG.FALLBACK_GRANTED_ATTRIBUTE_NAME, true)
-				OnboardingAnalyticsSystem.RecordWeaponAcquisition(player, "Fallback", CONFIG.EMERGENCY_WEAPON_ITEM_TYPE)
+		if record.consumed then
+			consumedRaw += record.rawValue
+		else
+			if item == nil or isLostItem(item) then
+				if item and item.Parent then
+					WorldItemSystem.DestroyItem(item)
+				end
+				record.item = nil
+				local position = getSafeSpawnPosition()
+				if position then
+					record.item = EnemySystem.SpawnOpeningFuelCorpse(position, identity, record.enemyType)
+				end
+			end
+			if record.item ~= nil then
+				available += 1
 			end
 		end
-		equipFallbackPickaxe(player)
+	end
+	if currentSnapshot.phase ~= PHASES.RESTORE_GENERATOR then
+		return
+	end
+	local missing = RunOpeningRules.GetMissingRequiredFuelCount(
+		GameConfig.GENERATOR.ONBOARDING_FUEL_REQUIREMENT,
+		consumedRaw,
+		CORPSE_FUEL.EXPECTED_RAW_PER_CORPSE,
+		available
+	)
+	for _ = 1, missing do
+		local position = getSafeSpawnPosition()
+		if position == nil then
+			return
+		end
+		nextFuelIdentity += 1
+		local identity = `OpeningFallback/{lifecycleToken}/{nextFuelIdentity}`
+		local item = EnemySystem.SpawnOpeningFuelCorpse(position, identity, CORPSE_FUEL.ENEMY_TYPE)
+		if item == nil then
+			return
+		end
 	end
 end
 
-local function startOpeningRaid(hostilesNotBefore: number): boolean
-	if currentSnapshot.phase ~= PHASES.FIRST_CONTACT or firstContactResolved then
-		return false
+local function releaseRequiredFuel()
+	for _, record in fuelLedger do
+		local item = record.item
+		if item and item.Parent then
+			item:SetAttribute(CORPSE_FUEL.REQUIRED_ATTRIBUTE_NAME, false)
+			local root = WorldItemSystem.GetItemRoot(item)
+			if root then
+				root:SetAttribute(CORPSE_FUEL.REQUIRED_ATTRIBUTE_NAME, false)
+			end
+		end
 	end
-	firstContactHostilesNotBefore = hostilesNotBefore
-	return RaidDirector.StartOpeningFirstContact(hostilesNotBefore)
+end
+
+local function completePowerUp()
+	if currentSnapshot.phase ~= PHASES.RESTORE_GENERATOR or not RunState.IsActive() then
+		return
+	end
+	releaseRequiredFuel()
+	Workspace:SetAttribute(CONSTRUCTION.MACHINES_STARTED_AT_ATTRIBUTE, Workspace:GetServerTimeNow())
+	if transitionTo(PHASES.NORMAL_RUN, nil) then
+		DayCycle.CompleteOpening()
+		OnboardingAnalyticsSystem.RecordOpeningMilestone("PowerRestored")
+		OnboardingAnalyticsSystem.RecordOpeningMilestone("DayOneStarted")
+		for _, player in Players:GetPlayers() do
+			if RunState.IsParticipant(player) then
+				OnboardingAnalyticsSystem.RecordOnboardingMilestone(player, "RestoredPower")
+			end
+		end
+	end
 end
 
 local function getFirstContactCompletionId(): string
@@ -449,49 +506,13 @@ local function getFirstContactCompletionId(): string
 			end
 		end
 	end
-	local jobId = if game.JobId ~= "" then game.JobId else "Studio"
-	return `{jobId}:{currentSnapshot.revision}`
+	return `{if game.JobId ~= "" then game.JobId else "Studio"}:{lifecycleToken}`
 end
 
-local function getConnectedParticipantUserIds(): { number }
-	local userIds: { number } = {}
-	for _, userId in RunState.GetParticipantUserIds() do
-		if Players:GetPlayerByUserId(userId) ~= nil then
-			table.insert(userIds, userId)
-		end
-	end
-	return userIds
-end
-
-local function commitFirstContactCompletion(userIds: { number })
-	local completionId = getFirstContactCompletionId()
-	for _, userId in userIds do
-		task.spawn(function()
-			TutorialProgressSystem.CompleteFirstContactForUserId(userId, completionId)
-		end)
-	end
-end
-
-local function finishOpening(token: number)
-	if
-		token ~= lifecycleToken
-		or not RunState.IsActive()
-		or currentSnapshot.phase ~= PHASES.FIRST_CONTACT
-		or not firstContactResolved
-	then
-		return
-	end
-	pulseShieldPresentation()
-	if not waitUntil(Workspace:GetServerTimeNow() + getSuccessHoldSeconds(), token, PHASES.FIRST_CONTACT) then
-		return
-	end
-	DayCycle.CompleteOpening()
-	transitionTo(PHASES.NORMAL_RUN, nil)
-	OnboardingAnalyticsSystem.RecordOpeningMilestone("Day2Reached")
-	for _, player in Players:GetPlayers() do
-		if RunState.IsParticipant(player) then
-			OnboardingAnalyticsSystem.RecordOnboardingMilestone(player, "ReachedDay2")
-		end
+local function releaseConstructionCinematic(token: number?)
+	if constructionCinematicToken ~= nil and (token == nil or constructionCinematicToken == token) then
+		constructionCinematicToken = nil
+		RunState.SetCinematicActive(false)
 	end
 end
 
@@ -506,17 +527,67 @@ local function beginOpeningCompletion(grantCompletion: boolean, token: number)
 	end
 	firstContactResolved = true
 	if grantCompletion then
-		local completionUserIds = getConnectedParticipantUserIds()
-		commitFirstContactCompletion(completionUserIds)
-		OnboardingAnalyticsSystem.RecordOpeningMilestone("FirstContactCompleted")
-		for _, userId in completionUserIds do
+		local completionId = getFirstContactCompletionId()
+		for _, userId in RunState.GetParticipantUserIds() do
 			local player = Players:GetPlayerByUserId(userId)
-			if player ~= nil then
+			if player then
+				task.spawn(TutorialProgressSystem.CompleteFirstContactForUserId, userId, completionId)
 				OnboardingAnalyticsSystem.RecordOnboardingMilestone(player, "CompletedFirstContact")
 			end
 		end
+		OnboardingAnalyticsSystem.RecordOpeningMilestone("FirstContactCompleted")
 	end
-	task.spawn(finishOpening, token)
+	task.spawn(function()
+		if
+			not waitUntil(Workspace:GetServerTimeNow() + getTiming("SUCCESS_HOLD_SECONDS"), token, PHASES.FIRST_CONTACT)
+		then
+			return
+		end
+		while RunState.IsCinematicActive() do
+			if token ~= lifecycleToken or not RunState.IsActive() then
+				return
+			end
+			task.wait(CONFIG.SCHEDULE_POLL_SECONDS)
+		end
+		-- Publish one server clock for the camera approach, construction and return.
+		-- FirstContact protection lasts through the entire mandatory presentation.
+		local timeline = CampConstructionRules.GetGeneratorCameraTimeline(Workspace:GetServerTimeNow())
+		Workspace:SetAttribute(CONSTRUCTION.GENERATOR_STARTED_AT_ATTRIBUTE, timeline.buildAt)
+		Workspace:SetAttribute(CONSTRUCTION.CAMERA.ENDS_AT_ATTRIBUTE, timeline.gameplayAt)
+		Workspace:SetAttribute(CONSTRUCTION.CAMERA.STARTED_AT_ATTRIBUTE, timeline.cameraAt)
+		WorldItemSystem.ReleaseParticipantDragsForCinematic()
+		if not RunState.SetCinematicActive(true) then
+			return
+		end
+		constructionCinematicToken = token
+		local completed = waitUntil(timeline.gameplayAt, token, PHASES.FIRST_CONTACT)
+		releaseConstructionCinematic(token)
+		if not completed then
+			return
+		end
+		-- Seed before publishing the phase revision so the status reveal never exposes the old tank.
+		for _, player in Players:GetPlayers() do
+			seedRefuelingOxygen(player)
+		end
+		Workspace:SetAttribute(
+			ATTRIBUTES.VITALS_REVEAL_ENDS_AT,
+			Workspace:GetServerTimeNow() + REFUELING.VITALS_REVEAL_SECONDS
+		)
+		if transitionTo(PHASES.RESTORE_GENERATOR, nil) then
+			replenishRequiredFuel()
+			if ShieldGenerator.GetLevel() >= GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL then
+				completePowerUp()
+			end
+		end
+	end)
+end
+
+local function startOpeningRaid(hostilesNotBefore: number): boolean
+	if currentSnapshot.phase ~= PHASES.FIRST_CONTACT or firstContactResolved then
+		return false
+	end
+	firstContactHostilesNotBefore = hostilesNotBefore
+	return RaidDirector.StartOpeningFirstContact(hostilesNotBefore)
 end
 
 local function handleOpeningRaidOutcome(outcome: string)
@@ -533,133 +604,127 @@ local function handleOpeningRaidOutcome(outcome: string)
 	elseif resolution == "AdvanceWithoutReward" then
 		beginOpeningCompletion(false, token)
 	elseif resolution == "Retry" then
-		local retryDelay =
-			math.max(getRaidRetryDelaySeconds(), getRaidAbortedHoldSeconds() + CONFIG.SCHEDULE_POLL_SECONDS)
+		local retryDelay = math.max(
+			getTiming("RAID_RETRY_DELAY_SECONDS"),
+			getRaidTiming("ABORTED_MESSAGE_SECONDS") + CONFIG.SCHEDULE_POLL_SECONDS
+		)
 		task.delay(retryDelay, function()
-			if token ~= lifecycleToken or currentSnapshot.phase ~= PHASES.FIRST_CONTACT then
+			if token ~= lifecycleToken or not RunState.IsActive() or currentSnapshot.phase ~= PHASES.FIRST_CONTACT then
 				return
 			end
-			local hostilesNotBefore = Workspace:GetServerTimeNow() + getWarningSeconds() + getDropLeadSeconds()
-			if not startOpeningRaid(hostilesNotBefore) then
+			local hostilesAt = Workspace:GetServerTimeNow()
+				+ getRaidTiming("WARNING_SECONDS")
+				+ getRaidTiming("DROP_LEAD_SECONDS")
+			if not startOpeningRaid(hostilesAt) then
 				handleOpeningRaidOutcome("Aborted")
 			end
 		end)
 	end
 end
 
-local function beginFirstContact(warningAt: number, hostilesNotBefore: number, token: number)
-	if not waitUntil(warningAt, token, PHASES.PREPARATION) then
+local function beginFirstContact()
+	if currentSnapshot.phase ~= PHASES.COLLECT_PICKAXES then
 		return
 	end
-	prepareFirstContactLoadouts()
 	if not transitionTo(PHASES.FIRST_CONTACT, nil) then
 		return
 	end
 	RaidDirector.ConsumeOpeningFirstContactSchedule()
+	local warningAt = Workspace:GetServerTimeNow()
+	local hostilesAt = warningAt + getRaidTiming("WARNING_SECONDS") + getRaidTiming("DROP_LEAD_SECONDS")
+	firstContactScheduled:Fire(warningAt, hostilesAt)
 	OnboardingAnalyticsSystem.RecordOpeningMilestone("FirstContactStarted")
 	for _, player in Players:GetPlayers() do
 		if RunState.IsParticipant(player) then
 			OnboardingAnalyticsSystem.RecordOnboardingMilestone(player, "FirstContactStarted")
 		end
 	end
-	if not startOpeningRaid(hostilesNotBefore) then
+	if not startOpeningRaid(hostilesAt) then
 		handleOpeningRaidOutcome("Aborted")
 	end
 end
 
-local function beginPreparation(): boolean
-	if currentSnapshot.phase ~= PHASES.BLACKOUT and currentSnapshot.phase ~= PHASES.RESTORE_GENERATOR then
-		return false
-	end
-	generatorReadyLatched = true
-	cleanupEmergencyItems()
-	local startedAt = Workspace:GetServerTimeNow()
-	local fallbackAt, warningAt, hostilesNotBefore = RunOpeningRules.GetPreparationTimeline(
-		startedAt,
-		getPreparationSeconds(),
-		getFallbackRemainingSeconds(),
-		getWarningSeconds(),
-		getDropLeadSeconds()
-	)
-	if not transitionTo(PHASES.PREPARATION, warningAt) then
-		return false
-	end
-	OnboardingAnalyticsSystem.RecordOpeningMilestone("PowerRestored")
-	for _, player in Players:GetPlayers() do
-		if RunState.IsParticipant(player) then
-			OnboardingAnalyticsSystem.RecordOnboardingMilestone(player, "RestoredPower")
-		end
-	end
-	firstContactHostilesNotBefore = hostilesNotBefore
-	firstContactScheduled:Fire(warningAt, hostilesNotBefore)
-	local token = lifecycleToken
-	task.spawn(function()
-		if waitUntil(fallbackAt, token, PHASES.PREPARATION) then
-			prepareFirstContactLoadouts()
-		end
-	end)
-	task.spawn(beginFirstContact, warningAt, hostilesNotBefore, token)
-	return true
-end
-
 local function beginRunOpening()
+	releaseConstructionCinematic(nil)
 	lifecycleToken += 1
 	local token = lifecycleToken
-	generatorReadyLatched = ShieldGenerator.GetLevel() >= GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL
 	firstContactHostilesNotBefore = nil
 	firstContactResolved = false
 	raidAbortCount = 0
-	consumedEmergencyCellCount = 0
-	nextEmergencySpawnIndex = 1
+	nextFuelIdentity = 0
+	table.clear(fuelLedger)
 	table.clear(recoveryUsedByUserId)
 	table.clear(recoveringByUserId)
-	table.clear(fallbackGrantedByUserId)
-	recoveryFuelDeployed = false
+	table.clear(protectedRecoveryByUserId)
+	table.clear(oxygenSeededByUserId)
+	table.clear(initialSpawnPlacedByUserId)
+	nextCharacterSpawnIndex = 0
+	cleanupPickaxes()
 	for _, player in Players:GetPlayers() do
 		player:SetAttribute("OpeningRecoveryUsed", false)
 		player:SetAttribute("OpeningRecovering", false)
-		player:SetAttribute(CONFIG.FALLBACK_GRANTED_ATTRIBUTE_NAME, false)
-		player:SetAttribute(NOTICE_CONFIG.EMERGENCY_WEAPON_CLEAR_NOTICE_REVISION_ATTRIBUTE_NAME, 0)
+		player:SetAttribute("OpeningProtectedRecovery", false)
+		player:SetAttribute(REFUELING.SEEDED_ATTRIBUTE_NAME, false)
 	end
-	cleanupEmergencyItems()
 	local now = Workspace:GetServerTimeNow()
 	currentSnapshot = {
 		phase = PHASES.BLACKOUT,
 		revision = currentSnapshot.revision + 1,
 		phaseStartedAt = now,
-		phaseEndsAt = now + getBlackoutSeconds(),
+		phaseEndsAt = now + getTiming("BLACKOUT_SECONDS"),
 	}
+	Workspace:SetAttribute(ATTRIBUTES.VITALS_REVEAL_ENDS_AT, 0)
+	Workspace:SetAttribute(CONSTRUCTION.GENERATOR_STARTED_AT_ATTRIBUTE, 0)
+	Workspace:SetAttribute(CONSTRUCTION.MACHINES_STARTED_AT_ATTRIBUTE, 0)
+	Workspace:SetAttribute(CONSTRUCTION.CAMERA.STARTED_AT_ATTRIBUTE, 0)
+	Workspace:SetAttribute(CONSTRUCTION.CAMERA.ENDS_AT_ATTRIBUTE, 0)
 	publishSnapshot(currentSnapshot)
 	refreshPresentation(currentSnapshot.phase)
-	phaseChanged:Fire(currentSnapshot)
+	phaseChanged:Fire(table.clone(currentSnapshot))
 	OnboardingAnalyticsSystem.RecordOpeningMilestone("RunStarted")
 	for _, player in Players:GetPlayers() do
+		placeInitialParticipant(player)
 		if RunState.IsParticipant(player) then
 			OnboardingAnalyticsSystem.RecordOnboardingMilestone(player, "JoinedExpedition")
 		end
 	end
-	replenishEmergencyItems()
-
 	task.spawn(function()
-		while
-			token == lifecycleToken
-			and RunState.IsActive()
-			and (currentSnapshot.phase == PHASES.BLACKOUT or currentSnapshot.phase == PHASES.RESTORE_GENERATOR)
-		do
-			replenishEmergencyItems()
-			task.wait(FUEL_CONFIG.LOST_ITEM_CHECK_SECONDS)
-		end
-	end)
-
-	task.spawn(function()
-		local endsAt = currentSnapshot.phaseEndsAt or now
-		if not waitUntil(endsAt, token, PHASES.BLACKOUT) then
+		if not waitUntil(currentSnapshot.phaseEndsAt or now, token, PHASES.BLACKOUT) then
 			return
 		end
-		if generatorReadyLatched or ShieldGenerator.GetLevel() >= GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL then
-			beginPreparation()
-		else
-			transitionTo(PHASES.RESTORE_GENERATOR, nil)
+		local collectionSeconds = if isStudioFastMode()
+			then CONFIG.STUDIO_FAST_MODE.COLLECTION_SECONDS
+			else PICKAXES.COLLECTION_SECONDS
+		transitionTo(PHASES.COLLECT_PICKAXES, Workspace:GetServerTimeNow() + collectionSeconds)
+		while token == lifecycleToken and RunState.IsActive() do
+			local phase = currentSnapshot.phase
+			for _, player in Players:GetPlayers() do
+				placeInitialParticipant(player)
+			end
+			if phase == PHASES.COLLECT_PICKAXES then
+				replenishPickaxes()
+				if
+					RunOpeningRules.ShouldBeginFirstContact(
+						Workspace:GetServerTimeNow(),
+						currentSnapshot.phaseEndsAt or 0,
+						missingConnectedClaims(),
+						hasConnectedPickaxeClaim()
+					)
+				then
+					beginFirstContact()
+				end
+			elseif phase == PHASES.FIRST_CONTACT or phase == PHASES.RESTORE_GENERATOR or phase == PHASES.NORMAL_RUN then
+				replenishPickaxes()
+				for _, player in Players:GetPlayers() do
+					if firstContactResolved and phase ~= PHASES.FIRST_CONTACT then
+						seedRefuelingOxygen(player)
+					end
+				end
+				if phase ~= PHASES.NORMAL_RUN then
+					replenishRequiredFuel()
+				end
+			end
+			task.wait(PICKAXES.LOST_ITEM_CHECK_SECONDS)
 		end
 	end)
 end
@@ -667,27 +732,21 @@ end
 function RunOpeningSystem.GetSnapshot(): RunOpeningSnapshot
 	return table.clone(currentSnapshot)
 end
-
 function RunOpeningSystem.GetPhase(): RunOpeningPhase
 	return currentSnapshot.phase
 end
-
 function RunOpeningSystem.OnPhaseChanged(callback: (RunOpeningSnapshot) -> ()): RBXScriptConnection
 	return phaseChanged.Event:Connect(callback)
 end
-
 function RunOpeningSystem.OnFirstContactScheduled(callback: (number, number) -> ()): RBXScriptConnection
 	return firstContactScheduled.Event:Connect(callback)
 end
-
 function RunOpeningSystem.GetFirstContactHostilesNotBefore(): number?
 	return firstContactHostilesNotBefore
 end
-
 function RunOpeningSystem.IsOpeningActive(): boolean
 	return RunState.IsActive() and currentSnapshot.phase ~= PHASES.NORMAL_RUN
 end
-
 function RunOpeningSystem.IsVitalsProtected(): boolean
 	return RunState.IsActive() and RunOpeningRules.ShouldProtectVitals(currentSnapshot.phase)
 end
@@ -695,17 +754,24 @@ end
 function RunOpeningSystem.TryBeginRecovery(player: Player): boolean
 	local userId = player.UserId
 	if
-		currentSnapshot.phase ~= PHASES.FIRST_CONTACT
+		not RunState.IsActive()
 		or not RunState.IsParticipant(player)
 		or player.Parent ~= Players
-		or recoveryUsedByUserId[userId]
 		or recoveringByUserId[userId]
 	then
 		return false
 	end
-	recoveryUsedByUserId[userId] = true
+	local protected = RunOpeningRules.ShouldProtectVitals(currentSnapshot.phase)
+	if not protected and (currentSnapshot.phase ~= PHASES.RESTORE_GENERATOR or recoveryUsedByUserId[userId]) then
+		return false
+	end
+	if not protected then
+		recoveryUsedByUserId[userId] = true
+		player:SetAttribute("OpeningRecoveryUsed", true)
+	end
 	recoveringByUserId[userId] = true
-	player:SetAttribute("OpeningRecoveryUsed", true)
+	protectedRecoveryByUserId[userId] = protected
+	player:SetAttribute("OpeningProtectedRecovery", protected)
 	player:SetAttribute("OpeningRecovering", true)
 	return true
 end
@@ -715,72 +781,52 @@ function RunOpeningSystem.ResolveRecovery(player: Player, recovered: boolean)
 	if not recoveringByUserId[userId] then
 		return
 	end
+	local wasProtected = protectedRecoveryByUserId[userId] == true
 	recoveringByUserId[userId] = nil
+	protectedRecoveryByUserId[userId] = nil
 	player:SetAttribute("OpeningRecovering", false)
-	if recovered and player.Parent == Players and currentSnapshot.phase == PHASES.FIRST_CONTACT then
-		equipFallbackPickaxe(player)
+	player:SetAttribute("OpeningProtectedRecovery", false)
+	if recovered and player.Parent == Players then
+		-- An accepted recovery remains valid even if the last corpse powers the generator during respawn.
+		if not wasProtected then
+			oxygenSeededByUserId[userId] = true
+			player:SetAttribute(REFUELING.SEEDED_ATTRIBUTE_NAME, true)
+			player:SetAttribute("Oxygen", REFUELING.STARTING_OXYGEN)
+		elseif firstContactResolved and currentSnapshot.phase ~= PHASES.FIRST_CONTACT then
+			oxygenSeededByUserId[userId] = true
+			player:SetAttribute(REFUELING.SEEDED_ATTRIBUTE_NAME, true)
+			player:SetAttribute("Oxygen", REFUELING.STARTING_OXYGEN)
+		end
 	end
 end
 
 function RunOpeningSystem.IsRecoveringUserId(userId: number): boolean
 	return recoveringByUserId[userId] == true
 end
-
-function RunOpeningSystem.GetRecoveryCFrame(): CFrame?
-	local gameMap = Workspace:FindFirstChild(GameConfig.RAIDS.GAME_MAP_NAME)
-	local presentation = if gameMap then gameMap:FindFirstChild(RECOVERY_CONFIG.PRESENTATION_FOLDER_NAME) else nil
-	local marker = if presentation then presentation:FindFirstChild(RECOVERY_CONFIG.SPAWN_NAME, true) else nil
-	if marker ~= nil then
-		if marker:IsA("Attachment") then
-			return marker.WorldCFrame
-		elseif marker:IsA("BasePart") then
-			return marker.CFrame
-		end
-	end
-	local generatorMarker = getGeneratorMarker()
-	return if generatorMarker then CFrame.new(generatorMarker.Position + Vector3.new(0, 4, 0)) else nil
+function RunOpeningSystem.GetRecoveryCFrame(character: Model?): CFrame?
+	local position = getSafeSpawnPosition(nil, character)
+	return if position then CFrame.new(position) else nil
 end
 
 function RunOpeningSystem.Init()
 	validateConfig()
+	Workspace:SetAttribute(CONSTRUCTION.GENERATOR_STARTED_AT_ATTRIBUTE, 0)
+	Workspace:SetAttribute(CONSTRUCTION.MACHINES_STARTED_AT_ATTRIBUTE, 0)
+	Workspace:SetAttribute(CONSTRUCTION.CAMERA.STARTED_AT_ATTRIBUTE, 0)
+	Workspace:SetAttribute(CONSTRUCTION.CAMERA.ENDS_AT_ATTRIBUTE, 0)
 	publishSnapshot(currentSnapshot)
-	ShieldGenerator.OnPowerChanged(function(active, hasEverActivated)
-		if
-			not RunState.IsActive()
-			or not RunOpeningRules.CanActivateOxygenReserve(
-				currentSnapshot.phase,
-				hasEverActivated,
-				active,
-				recoveryFuelDeployed
-			)
-		then
-			return
-		end
-		recoveryFuelDeployed = true
-		-- These are a single restart allowance, separate from startup replacement.
-		for _ = 1, CONFIG.OXYGEN_RESERVE.RECOVERY_FUEL_CELL_COUNT do
-			if not spawnEmergencyItem() then
-				warn("[RunOpeningSystem] Could not place opening restart fuel")
-			end
-		end
-	end)
+	Workspace:SetAttribute(ATTRIBUTES.VITALS_REVEAL_ENDS_AT, 0)
+	EnemySystem.OnOpeningCorpseRegistered(registerFuelIdentity)
 	ShieldGenerator.OnLevelChanged(function(level)
-		if level < GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL or not RunState.IsActive() then
-			return
-		end
-		generatorReadyLatched = true
-		if currentSnapshot.phase == PHASES.RESTORE_GENERATOR then
-			beginPreparation()
+		if level >= GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL then
+			completePowerUp()
 		end
 	end)
-	ShieldGenerator.OnFuelAccepted(function(_player, itemType, _amount, item)
-		if
-			itemType == FUEL_CONFIG.ITEM_TYPE
-			and emergencyItems[item]
-			and (currentSnapshot.phase == PHASES.BLACKOUT or currentSnapshot.phase == PHASES.RESTORE_GENERATOR)
-		then
-			emergencyItems[item] = nil
-			consumedEmergencyCellCount += 1
+	ShieldGenerator.OnFuelAccepted(function(_player, _itemType, _amount, item)
+		local identity = item:GetAttribute(CORPSE_FUEL.ID_ATTRIBUTE_NAME)
+		local record = if type(identity) == "string" then fuelLedger[identity] else nil
+		if record then
+			record.consumed = true
 		end
 	end)
 	RaidDirector.OnRaidFinished(function(_raidId, raidNumber, outcome)
@@ -790,15 +836,18 @@ function RunOpeningSystem.Init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		recoveringByUserId[player.UserId] = nil
-		player:SetAttribute("OpeningRecovering", false)
+		protectedRecoveryByUserId[player.UserId] = nil
 	end)
 	RunState.OnStateChanged(function(state)
 		if state == "Active" then
 			beginRunOpening()
 		elseif state == "Won" or state == "Lost" then
+			releaseConstructionCinematic(nil)
 			lifecycleToken += 1
-			cleanupEmergencyItems()
+			cleanupPickaxes()
+			releaseRequiredFuel()
 			table.clear(recoveringByUserId)
+			table.clear(protectedRecoveryByUserId)
 		end
 	end)
 end

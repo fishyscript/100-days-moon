@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local OpeningRaidRules = require(ReplicatedStorage.Shared.Modules.OpeningRaidRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local EnemySystem = require(script.Parent.Parent.Systems.EnemySystem)
 local ShieldGenerator = require(script.Parent.Parent.Systems.ShieldGenerator)
@@ -22,6 +23,7 @@ export type DeploymentRequest = {
 	shieldLevel: number,
 	sourceId: string,
 	singleDirection: boolean?,
+	openingRaid: boolean?,
 	onDirectionFirstEnemySpawned: ((number, number, Vector3) -> ())?,
 }
 
@@ -30,6 +32,7 @@ type EnemyGroup = { string }
 local RaidArrival = {}
 
 local CONFIG = GameConfig.RAIDS
+local OPENING_COMBAT = CONFIG.FIRST_CONTACT.COMBAT
 local ATTRIBUTES = CONFIG.ATTRIBUTES
 local initialized = false
 local spawnMarkers: { BasePart } = {}
@@ -37,6 +40,10 @@ local shieldCenter = Vector3.zero
 local dropRevision = 0
 local markerGroundOffsets: { [BasePart]: number } = {}
 local spawnGroupFolder: Folder? = nil
+local playerPositions: { Vector3 } = {}
+local spawnBodyOverlapParams = OverlapParams.new()
+spawnBodyOverlapParams.FilterType = Enum.RaycastFilterType.Exclude
+spawnBodyOverlapParams.RespectCanCollide = true
 local spawnGroundRaycastParams = RaycastParams.new()
 spawnGroundRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
 spawnGroundRaycastParams.IgnoreWater = true
@@ -97,6 +104,7 @@ end
 
 local function refreshSpawnGroundRaycastFilter()
 	local excludedInstances: { Instance } = {}
+	table.clear(playerPositions)
 	if spawnGroupFolder ~= nil then
 		table.insert(excludedInstances, spawnGroupFolder)
 	end
@@ -108,9 +116,14 @@ local function refreshSpawnGroundRaycastFilter()
 		local character = player.Character
 		if character ~= nil then
 			table.insert(excludedInstances, character)
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				table.insert(playerPositions, root.Position)
+			end
 		end
 	end
 	spawnGroundRaycastParams.FilterDescendantsInstances = excludedInstances
+	spawnBodyOverlapParams.FilterDescendantsInstances = excludedInstances
 end
 
 local function raycastGround(position: Vector3): RaycastResult?
@@ -223,13 +236,14 @@ local function selectDirections(directionSeed: number, groupCount: number, singl
 	return directions
 end
 
-local function getSpawnCenter(marker: BasePart, shieldLevel: number): Vector3
+local function getSpawnCenter(marker: BasePart, shieldLevel: number, openingRaid: boolean?): Vector3
 	local markerOffset = marker.Position - shieldCenter
 	local horizontalDirection = Vector3.new(markerOffset.X, 0, markerOffset.Z)
 	if horizontalDirection.Magnitude <= 1e-4 then
 		error(`[RaidArrival] Spawn marker {marker:GetFullName()} does not define a horizontal direction`, 2)
 	end
-	local centerDistance = getSpawnCenterDistanceForLevel(shieldLevel)
+	local centerDistance =
+		OpeningRaidRules.GetSpawnCenterDistance(getSpawnCenterDistanceForLevel(shieldLevel), openingRaid)
 	local projected = shieldCenter + horizontalDirection.Unit * centerDistance
 	return Vector3.new(projected.X, shieldCenter.Y, projected.Z)
 end
@@ -247,12 +261,13 @@ local function getNearestSpawnDistance(position: Vector3, usedPositions: { Vecto
 	return nearestDistance
 end
 
-local function sampleGroundPosition(spawnCenter: Vector3, groundOffset: number, random: Random): Vector3?
-	local angle = random:NextNumber(0, math.pi * 2)
-	local minimumRadiusSquared = CONFIG.SPAWN_OFFSET_MIN_RADIUS_STUDS ^ 2
-	local maximumRadiusSquared = CONFIG.SPAWN_OFFSET_MAX_RADIUS_STUDS ^ 2
-	local radius = math.sqrt(random:NextNumber(minimumRadiusSquared, maximumRadiusSquared))
-	local horizontalOffset = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+local function sampleGroundPosition(
+	spawnCenter: Vector3,
+	groundOffset: number,
+	random: Random,
+	openingRaid: boolean?
+): Vector3?
+	local horizontalOffset = OpeningRaidRules.GetSpawnOffset(random, openingRaid)
 	local samplePosition = spawnCenter + horizontalOffset
 	local groundResult = raycastGround(samplePosition)
 	if groundResult == nil or groundResult.Normal.Y < CONFIG.SPAWN_MIN_GROUND_NORMAL_Y then
@@ -260,6 +275,9 @@ local function sampleGroundPosition(spawnCenter: Vector3, groundOffset: number, 
 	end
 
 	local position = Vector3.new(samplePosition.X, groundResult.Position.Y + groundOffset, samplePosition.Z)
+	if openingRaid then
+		return if OpeningRaidRules.IsPositionAllowed(position, shieldCenter, playerPositions) then position else nil
+	end
 	local minimumSpawnDistance = ShieldGenerator.GetShieldRadius() + CONFIG.SPAWN_MIN_CLEARANCE_FROM_SHIELD_STUDS
 	if (position - shieldCenter).Magnitude < minimumSpawnDistance then
 		return nil
@@ -271,19 +289,33 @@ local function getRandomSpawnCFrame(
 	marker: BasePart,
 	spawnCenter: Vector3,
 	usedPositions: { Vector3 },
-	random: Random
+	random: Random,
+	enemyType: string,
+	openingRaid: boolean?
 ): CFrame?
 	local groundOffset = markerGroundOffsets[marker]
 	if groundOffset == nil then
 		error(`[RaidArrival] Missing ground offset for spawn marker {marker:GetFullName()}`, 2)
 	end
-	for _ = 1, CONFIG.SPAWN_OFFSET_SAMPLE_ATTEMPTS do
-		local candidate = sampleGroundPosition(spawnCenter, groundOffset, random)
+	local attempts = if openingRaid then OPENING_COMBAT.SPAWN_SAMPLE_ATTEMPTS else CONFIG.SPAWN_OFFSET_SAMPLE_ATTEMPTS
+	for _ = 1, attempts do
+		local candidate = sampleGroundPosition(spawnCenter, groundOffset, random, openingRaid)
 		if candidate == nil then
 			continue
 		end
 		local separation = getNearestSpawnDistance(candidate, usedPositions)
 		if separation >= CONFIG.SPAWN_MIN_SEPARATION_STUDS then
+			if openingRaid then
+				local definition = (GameConfig.ENEMIES :: any)[enemyType]
+				local bodySize =
+					Vector3.new(definition.agentRadius * 2, definition.agentHeight, definition.agentRadius * 2)
+				local bodyCenter = candidate
+					+ Vector3.yAxis
+						* (definition.agentHeight / 2 - groundOffset + OPENING_COMBAT.SPAWN_BODY_GROUND_CLEARANCE_STUDS)
+				if #Workspace:GetPartBoundsInBox(CFrame.new(bodyCenter), bodySize, spawnBodyOverlapParams) > 0 then
+					continue
+				end
+			end
 			table.insert(usedPositions, candidate)
 			local flatShieldTarget = Vector3.new(shieldCenter.X, candidate.Y, shieldCenter.Z)
 			return if (flatShieldTarget - candidate).Magnitude > 1e-4
@@ -308,6 +340,7 @@ local function deployGroup(
 	marker: BasePart,
 	requestedShieldLevel: number,
 	sourceId: string,
+	openingRaid: boolean?,
 	usedPositions: { Vector3 },
 	random: Random,
 	isCancelled: () -> boolean,
@@ -319,12 +352,12 @@ local function deployGroup(
 	end
 
 	local effectiveShieldLevel = math.max(requestedShieldLevel, ShieldGenerator.GetLevel())
-	local spawnCenter = getSpawnCenter(marker, effectiveShieldLevel)
+	local spawnCenter = getSpawnCenter(marker, effectiveShieldLevel, openingRaid)
 
 	local function cueStableSpawnCenter(): boolean
 		while true do
 			refreshSpawnGroundRaycastFilter()
-			spawnCenter = getSpawnCenter(marker, effectiveShieldLevel)
+			spawnCenter = getSpawnCenter(marker, effectiveShieldLevel, openingRaid)
 			local centerGround = raycastGround(spawnCenter)
 			local dropPosition = if centerGround ~= nil then centerGround.Position else spawnCenter
 			local dropLeadSeconds = getDropLeadSeconds()
@@ -358,7 +391,7 @@ local function deployGroup(
 		end
 		refreshSpawnGroundRaycastFilter()
 		local model: Model? = nil
-		local spawnCFrame = getRandomSpawnCFrame(marker, spawnCenter, usedPositions, random)
+		local spawnCFrame = getRandomSpawnCFrame(marker, spawnCenter, usedPositions, random, enemyType, openingRaid)
 		if spawnCFrame == nil then
 			warn(`[RaidArrival] Could not find separated navigable ground near {marker:GetFullName()} for {enemyType}`)
 		else
@@ -366,6 +399,7 @@ local function deployGroup(
 				model = EnemySystem.Spawn(enemyType, spawnCFrame, {
 					forceShieldTarget = true,
 					sourceId = sourceId,
+					openingRaid = openingRaid,
 				})
 			end, debug.traceback)
 			if not succeeded then
@@ -412,7 +446,8 @@ function RaidArrival.GetDirectionPlan(
 	directionSeed: number,
 	enemyCount: number,
 	shieldLevel: number,
-	singleDirection: boolean?
+	singleDirection: boolean?,
+	openingRaid: boolean?
 ): { Vector3 }
 	if not initialized then
 		error("[RaidArrival] Init must be called before GetDirectionPlan", 2)
@@ -436,7 +471,7 @@ function RaidArrival.GetDirectionPlan(
 	refreshSpawnGroundRaycastFilter()
 	local plan: { Vector3 } = {}
 	for _, marker in selectDirections(directionSeed, #buildGroupSizes(enemyCount), singleDirection) do
-		local spawnCenter = getSpawnCenter(marker, shieldLevel)
+		local spawnCenter = getSpawnCenter(marker, shieldLevel, openingRaid)
 		local groundResult = raycastGround(spawnCenter)
 		table.insert(plan, if groundResult ~= nil then groundResult.Position else spawnCenter)
 	end
@@ -458,6 +493,9 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 	end
 	if type(request.sourceId) ~= "string" or request.sourceId == "" then
 		error("[RaidArrival] Deployment sourceId must be a non-empty string", 2)
+	end
+	if request.openingRaid ~= nil and type(request.openingRaid) ~= "boolean" then
+		error("[RaidArrival] openingRaid must be a boolean when provided", 2)
 	end
 	if request.onDirectionFirstEnemySpawned ~= nil and type(request.onDirectionFirstEnemySpawned) ~= "function" then
 		error("[RaidArrival] onDirectionFirstEnemySpawned must be a function when provided", 2)
@@ -537,6 +575,7 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 				direction,
 				request.shieldLevel,
 				request.sourceId,
+				request.openingRaid,
 				usedPositions,
 				random,
 				isCancelled,

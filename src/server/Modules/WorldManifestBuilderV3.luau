@@ -5530,6 +5530,12 @@ local function ensureRequiredResourceLevelSockets(
 					safeSocketIds[socket.id]
 					and resourceAllowsHabitat(resourceId, socket.habitat)
 					and socket.targetResourceType == resourceId
+					and (
+						resourceId ~= "Coal"
+						or revealLevel ~= 1
+						or (Vector2.new(socket.x, socket.z) - center).Magnitude
+							<= GameConfig.BRACELET_ONBOARDING.SUPPLY_MAX_RADIUS_STUDS + EPSILON
+					)
 				then
 					count += 1
 				end
@@ -5566,6 +5572,13 @@ local function ensureRequiredResourceLevelSockets(
 			)
 			local point = localToWorldXZ(formation, localPoint)
 			if not isOutsideStarterReservation(point, starterReservation) then
+				continue
+			end
+			if
+				resourceId == "Coal"
+				and revealLevel == 1
+				and (point - center).Magnitude > GameConfig.BRACELET_ONBOARDING.SUPPLY_MAX_RADIUS_STUDS + EPSILON
+			then
 				continue
 			end
 			local candidate: FormationSocket = {
@@ -5655,8 +5668,17 @@ local function ensureRequiredResourceLevelSockets(
 		end
 
 		for _, resourceId in requiredResources do
+			local requiredFloor = accessibility.REQUIRED_LEVEL_SAFE_SOCKET_FLOOR
+			if resourceId == "Coal" and revealLevel == 1 then
+				local opening = GameConfig.BRACELET_ONBOARDING
+				requiredFloor += math.ceil(
+					MAP.RESOURCES.ALLOCATION.MAX_PARTY_SIZE
+						* opening.COAL_COST
+						/ (opening.SUPPLY_PROCESSED_COAL_PER_UNIT * opening.SUPPLY_MAX_DEPOSIT_UNITS)
+				)
+			end
 			local safeCount = countSafeTargetedSockets(resourceId, revealLevel)
-			if safeCount >= accessibility.REQUIRED_LEVEL_SAFE_SOCKET_FLOOR then
+			if safeCount >= requiredFloor then
 				continue
 			end
 
@@ -5709,10 +5731,7 @@ local function ensureRequiredResourceLevelSockets(
 
 			local recoveryOrdinal = safeCount
 			for _, formation in formations do
-				if
-					formation.revealLevel ~= revealLevel
-					or safeCount >= accessibility.REQUIRED_LEVEL_SAFE_SOCKET_FLOOR
-				then
+				if formation.revealLevel ~= revealLevel or safeCount >= requiredFloor then
 					continue
 				end
 				local formationDefinition: FormationDefinition = FORMATIONS.ARCHETYPES[formation.archetype]
@@ -5741,20 +5760,26 @@ local function ensureRequiredResourceLevelSockets(
 				if recoveryHabitat == nil then
 					continue
 				end
-				recoveryOrdinal += 1
-				if
-					appendRecoverySocket(resourceId, revealLevel, formation, recoveryHabitat :: string, recoveryOrdinal)
-				then
-					safeCount += 1
-					if safeCount >= accessibility.REQUIRED_LEVEL_SAFE_SOCKET_FLOOR then
+				while safeCount < requiredFloor do
+					recoveryOrdinal += 1
+					if
+						appendRecoverySocket(
+							resourceId,
+							revealLevel,
+							formation,
+							recoveryHabitat :: string,
+							recoveryOrdinal
+						)
+					then
+						safeCount += 1
+					else
+						recoveryOrdinal -= 1
 						break
 					end
-				else
-					recoveryOrdinal -= 1
 				end
 			end
 
-			if safeCount < accessibility.REQUIRED_LEVEL_SAFE_SOCKET_FLOOR then
+			if safeCount < requiredFloor then
 				infeasible(
 					`[WorldManifestBuilderV3] Resource {resourceId} Level {revealLevel} has only {safeCount} protected recovery sockets after deterministic search`
 				)

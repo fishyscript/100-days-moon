@@ -14,6 +14,7 @@ local CarbonMeteoriteSystem = require(script.Parent.CarbonMeteoriteSystem)
 local OutcropSystem = require(script.Parent.OutcropSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local OreSpawner = require(script.Parent.OreSpawner)
+local OpeningCoalSystem = require(script.Parent.OpeningCoalSystem)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RunState = require(script.Parent.RunState)
 local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
@@ -345,7 +346,7 @@ local function sendAcceptedFeedback(
 	}, player)
 end
 
-local function spawnDrops(result: DamageResult, player: Player): number
+local function spawnDrops(result: DamageResult, player: Player, requiredCoal: boolean): number
 	local rewards = result.rewards
 	local dropPosition = result.dropPosition
 	if rewards == nil or #rewards == 0 then
@@ -368,9 +369,22 @@ local function spawnDrops(result: DamageResult, player: Player): number
 			local angle = (emittedCount - 1) / totalCount * math.pi * 2
 			local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * GameConfig.MINING.DROP_SCATTER_RADIUS
 			local itemPosition = dropPosition + offset + Vector3.yAxis * GameConfig.MINING.DROP_HEIGHT
-			if WorldItemSystem.SpawnItem(reward.itemType, itemPosition, player) == nil then
+			local item = if requiredCoal
+					and result.nodeId
+					and result.hitSize
+				then OpeningCoalSystem.SpawnDrop(
+					result.nodeId,
+					result.hitSize,
+					emittedCount,
+					reward.itemType,
+					itemPosition,
+					player
+				)
+				else WorldItemSystem.SpawnItem(reward.itemType, itemPosition, player)
+			if item == nil then
 				warn(`[MiningSystem] Could not spawn {reward.itemType} reward {rewardIndex} of {reward.count}`)
 			else
+				item:SetAttribute("SourceOreNodeId", result.nodeId)
 				createdCount += 1
 			end
 		end
@@ -413,11 +427,16 @@ local function handleMiningRequest(player: Player, request: MiningRequest)
 		return
 	end
 	local miningDamage = pickaxeStats.damage * ClassState.GetModifier(player, "miningDamageMultiplier")
+	local requiredCoal = validatedTarget.node:GetAttribute("OpeningRequiredCoal") == true
 	local requiredRewardCapacity = getRequiredRewardCapacity(validatedTarget.node, miningDamage)
 	if requiredRewardCapacity == nil then
 		sendRejectedFeedback(player, request.sequence, MiningRejectReason.InvalidTarget)
 		return
-	elseif requiredRewardCapacity > 0 and not WorldItemSystem.HasSpawnCapacity(requiredRewardCapacity) then
+	elseif
+		requiredRewardCapacity > 0
+		and not requiredCoal
+		and not WorldItemSystem.HasSpawnCapacity(requiredRewardCapacity)
+	then
 		sendRejectedFeedback(player, request.sequence, MiningRejectReason.Capacity)
 		return
 	end
@@ -428,7 +447,7 @@ local function handleMiningRequest(player: Player, request: MiningRequest)
 		return
 	end
 
-	local createdDropCount = spawnDrops(result, player)
+	local createdDropCount = spawnDrops(result, player, requiredCoal)
 	if createdDropCount > 0 then
 		OnboardingAnalyticsSystem.RecordMilestone(player, "FirstOreDrop")
 	end

@@ -1,75 +1,63 @@
 --!strict
 
-export type Phase = "Blackout" | "RestoreGenerator" | "Preparation" | "FirstContact" | "NormalRun"
+export type Phase = "Blackout" | "CollectPickaxes" | "FirstContact" | "RestoreGenerator" | "NormalRun"
 export type RaidResolution = "Retry" | "AdvanceWithReward" | "AdvanceWithoutReward" | "Ignore"
+export type Action = "Combat" | "Equip" | "Move" | "StarterPickaxe"
 
 local RunOpeningRules = {}
-
-local PHASE_ORDER: { [Phase]: number } = {
+local PHASE_ORDER: { [string]: number } = {
 	Blackout = 1,
-	RestoreGenerator = 2,
-	Preparation = 3,
-	FirstContact = 4,
+	CollectPickaxes = 2,
+	FirstContact = 3,
+	RestoreGenerator = 4,
 	NormalRun = 5,
 }
 
 function RunOpeningRules.IsPhase(value: any): boolean
-	return type(value) == "string" and (PHASE_ORDER :: { [string]: number })[value] ~= nil
+	return type(value) == "string" and PHASE_ORDER[value] ~= nil
 end
 
 function RunOpeningRules.IsTransitionAllowed(fromPhase: Phase, toPhase: Phase): boolean
-	if fromPhase == "Blackout" then
-		return toPhase == "RestoreGenerator" or toPhase == "Preparation"
-	elseif fromPhase == "RestoreGenerator" then
-		return toPhase == "Preparation"
-	elseif fromPhase == "Preparation" then
-		return toPhase == "FirstContact"
-	elseif fromPhase == "FirstContact" then
-		return toPhase == "NormalRun"
-	end
-	return false
-end
-
-function RunOpeningRules.ResolveAfterBlackout(generatorReady: boolean): Phase
-	return if generatorReady then "Preparation" else "RestoreGenerator"
+	local from = PHASE_ORDER[fromPhase]
+	return from ~= nil and PHASE_ORDER[toPhase] == from + 1
 end
 
 function RunOpeningRules.ShouldProtectVitals(phase: Phase): boolean
-	return phase == "Blackout" or phase == "RestoreGenerator" or phase == "Preparation"
+	return phase == "Blackout" or phase == "CollectPickaxes" or phase == "FirstContact"
+end
+
+function RunOpeningRules.CanPerformAction(phase: any, action: Action?): boolean
+	-- Unspecified actions are world interactions; First Contact keeps only combat essentials.
+	return phase ~= "FirstContact"
+		or action == "Combat"
+		or action == "Equip"
+		or action == "Move"
+		or action == "StarterPickaxe"
+end
+
+function RunOpeningRules.CanAcceptFuel(phase: any): boolean
+	return phase == nil or phase == "RestoreGenerator" or phase == "NormalRun"
 end
 
 function RunOpeningRules.ShouldDrainGeneratorFuel(phase: any): boolean
-	return phase ~= "Preparation"
-end
-
-function RunOpeningRules.CanActivateOxygenReserve(
-	phase: any,
-	hasEverActivated: boolean,
-	shieldActive: boolean,
-	alreadyUsed: boolean
-): boolean
-	return phase == "FirstContact" and hasEverActivated and not shieldActive and not alreadyUsed
+	return phase == nil or phase == "NormalRun"
 end
 
 function RunOpeningRules.ShouldConfineToStartupCamp(phase: Phase): boolean
-	return phase == "Blackout" or phase == "RestoreGenerator"
+	return phase == "Blackout" or phase == "CollectPickaxes"
 end
 
 function RunOpeningRules.ShouldShowDayAndStatus(phase: Phase): boolean
-	return phase == "Preparation" or phase == "FirstContact" or phase == "NormalRun"
+	return phase == "RestoreGenerator" or phase == "NormalRun"
 end
 
-function RunOpeningRules.GetPreparationTimeline(
-	startedAt: number,
-	durationSeconds: number,
-	fallbackRemainingSeconds: number,
-	warningSeconds: number,
-	dropLeadSeconds: number
-): (number, number, number)
-	local warningAt = startedAt + durationSeconds
-	local fallbackAt = warningAt - math.min(durationSeconds, fallbackRemainingSeconds)
-	local hostilesNotBefore = warningAt + warningSeconds + dropLeadSeconds
-	return fallbackAt, warningAt, hostilesNotBefore
+function RunOpeningRules.ShouldBeginFirstContact(
+	now: number,
+	collectionEndsAt: number,
+	missingClaims: number,
+	hasClaimedPickaxe: boolean
+): boolean
+	return hasClaimedPickaxe and (missingClaims <= 0 or now >= collectionEndsAt)
 end
 
 function RunOpeningRules.ResolveRaidOutcome(outcome: string, abortCount: number, retryLimit: number): RaidResolution
@@ -81,12 +69,17 @@ function RunOpeningRules.ResolveRaidOutcome(outcome: string, abortCount: number,
 	return "Ignore"
 end
 
-function RunOpeningRules.GetMissingEmergencyCellCount(
-	spawnCount: number,
-	consumedCount: number,
-	liveCount: number
+function RunOpeningRules.GetMissingRequiredFuelCount(
+	requiredRaw: number,
+	consumedRaw: number,
+	corpseRaw: number,
+	availableCount: number
 ): number
-	return math.max(0, spawnCount - math.max(0, consumedCount) - math.max(0, liveCount))
+	return math.max(0, math.ceil(math.max(0, requiredRaw - consumedRaw) / corpseRaw) - availableCount)
+end
+
+function RunOpeningRules.GetRefuelingDrainSeconds(now: number, revealEndsAt: number, interval: number): number
+	return math.clamp(now - revealEndsAt, 0, interval)
 end
 
 return table.freeze(RunOpeningRules)

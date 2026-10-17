@@ -116,6 +116,7 @@ type RegionRecord = {
 	habitat: string?,
 	sectorId: string?,
 	guaranteed: boolean,
+	openingCoal: boolean?,
 }
 
 type NodeRecord = {
@@ -786,6 +787,7 @@ local function buildDepositRecord(entry: ResourceEntry, seenRegionIds: { [string
 		habitat = entry.habitat,
 		sectorId = entry.sectorId,
 		guaranteed = entry.guaranteed,
+		openingCoal = entry.openingCoal,
 	}
 end
 
@@ -1077,6 +1079,21 @@ local function createRuntimeNodeModel(material: string, size: NodeSize, anchor: 
 	return clone, collider, metadata.targetRadius
 end
 
+local function getRemainingMaterialYield(record: NodeRecord): number
+	local yieldByForm = GameConfig.CRAFTING.GRINDER.YIELD_BY_FORM
+	local remaining = 0
+	local size: NodeSize? = record.currentSize
+	while size ~= nil do
+		local reward = REWARDS[size]
+		remaining += reward.fragmentCount * yieldByForm.Fragment
+		if size == "Small" and reward.chunkCountByInitialSize ~= nil then
+			remaining += reward.chunkCountByInitialSize[record.originalSize] * yieldByForm.Chunk
+		end
+		size = reward.nextSize
+	end
+	return remaining
+end
+
 local function setNodeAttributes(record: NodeRecord)
 	local model = record.model
 	model:SetAttribute("NodeId", record.nodeId)
@@ -1097,6 +1114,8 @@ local function setNodeAttributes(record: NodeRecord)
 	model:SetAttribute("Habitat", record.region.habitat)
 	model:SetAttribute("SectorId", record.region.sectorId)
 	model:SetAttribute("GuaranteedDeposit", record.region.guaranteed)
+	model:SetAttribute(GameConfig.BRACELET_ONBOARDING.REQUIRED_COAL_ATTRIBUTE_NAME, record.region.openingCoal == true)
+	model:SetAttribute("RemainingMaterialYield", getRemainingMaterialYield(record))
 	model:SetAttribute("DepositPlacementMode", record.region.depositPlacementMode)
 	model:SetAttribute("CaveId", record.region.caveId)
 	local fallbackReason = if record.groundingFallbacks then record.groundingFallbacks[record.currentSize] else nil
@@ -1413,6 +1432,7 @@ function OreSpawner.TryDamage(target: Instance?, damage: number, _impactPosition
 	record.health = 0
 	oldModel:SetAttribute("Health", 0)
 	oldModel:SetAttribute("Stage", "Depleted")
+	oldModel:SetAttribute("RemainingMaterialYield", 0)
 	nodesByModel[oldModel] = nil
 	record.region.liveCount -= 1
 	local previousMaterialCount = record.region.liveMaterialCounts[record.material] or 0

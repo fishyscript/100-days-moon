@@ -409,13 +409,6 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 				end
 				previousEmergency = currentEmergency
 			end)
-		local reserveConnection = localPlayer
-			:GetAttributeChangedSignal(GameConfig.RUN_OPENING.OXYGEN_RESERVE.USED_ATTRIBUTE_NAME)
-			:Connect(function()
-				if localPlayer:GetAttribute(GameConfig.RUN_OPENING.OXYGEN_RESERVE.USED_ATTRIBUTE_NAME) == true then
-					enqueue(GameConfig.RUN_OPENING.OXYGEN_RESERVE.NOTICE_TEXT)
-				end
-			end)
 		local recoveryConnection = localPlayer
 			:GetAttributeChangedSignal(noticeConfig.RECOVERING_ATTRIBUTE_NAME)
 			:Connect(function()
@@ -460,6 +453,11 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 				end
 				previousResourceRevision = revision
 			end)
+		local fuelNoticeConnection = localPlayer
+			:GetAttributeChangedSignal(GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_REVISION_ATTRIBUTE)
+			:Connect(function()
+				enqueue(GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_TEXT)
+			end)
 		local revealHintConnection = if gameMap
 			then gameMap:GetAttributeChangedSignal(mapAttributes.REVEAL_HINT_REVISION):Connect(function()
 				local value = gameMap:GetAttribute(mapAttributes.REVEAL_HINT_REVISION)
@@ -477,10 +475,11 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 			else nil
 		return function()
 			emergencyConnection:Disconnect()
-			reserveConnection:Disconnect()
+
 			recoveryConnection:Disconnect()
 			clearNoticeConnection:Disconnect()
 			resourceNoticeConnection:Disconnect()
+			fuelNoticeConnection:Disconnect()
 			if revealHintConnection then
 				revealHintConnection:Disconnect()
 			end
@@ -508,7 +507,10 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 			return noop
 		end
 		local cancelled = false
-		local dismissThread = task.delay(noticeConfig.DISPLAY_SECONDS, function()
+		local displaySeconds = if activeNotice.text == GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_TEXT
+			then GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_SECONDS
+			else noticeConfig.DISPLAY_SECONDS
+		local dismissThread = task.delay(displaySeconds, function()
 			if not cancelled then
 				setActiveNotice({ id = activeNotice.id, text = "" })
 				setQueueRevision(function(current: number): number
@@ -1099,7 +1101,7 @@ local function PendingRunRecap(props: any)
 		onReady = props.onAcknowledge,
 		actionText = "CLAIM",
 		reducedMotion = props.reducedMotion,
-		labels = { "TEAM RESCUES", "HOSTILES DEFEATED", "STAR DUST EARNED", "NEW BALANCE" },
+		labels = { "TEAM RESCUES", "HOSTILES DEFEATED", "COINS EARNED", "NEW BALANCE" },
 		icons = { Moon.ASSETS.Users, Moon.ASSETS.Skull, Moon.ASSETS.Diamond, Moon.ASSETS.Diamond },
 		earnedIndex = 3,
 		values = {
@@ -1199,8 +1201,8 @@ local function CompletionToast(props: any)
 		name = "TrainingReward",
 		title = "TRAINING COMPLETE",
 		detail = if not props.confirmed
-			then "STAR DUST REWARD // SYNCING"
-			elseif props.bonusGranted then `+{TUTORIAL.COMPLETION_REWARD_STAR_DUST} STAR DUST // PROFILE SEALED`
+			then "COINS REWARD // SYNCING"
+			elseif props.bonusGranted then `+{TUTORIAL.COMPLETION_REWARD_STAR_DUST} COINS // PROFILE SEALED`
 			else "RECORD SEALED // REWARD UNCHANGED",
 		asset = Moon.ASSETS.Diamond,
 		position = UDim2.fromScale(0.5, 0.5),
@@ -1460,8 +1462,9 @@ local function FoundationApp(props: FoundationAppProps)
 	local pendingRecapVisible = props.pendingRecap.state ~= FoundationNetwork.PendingRunRecapState.Hidden
 	local openingSnapshotActive = RunOpeningPresentationRules.IsSnapshotActive(openingSnapshot.phase)
 	local openingSharedCuePhase = RunOpeningPresentationRules.IsSharedOpeningCuePhase(openingSnapshot.phase)
-	local preparationActive = openingSnapshot.phase == GameConfig.RUN_OPENING.PHASES.PREPARATION
+	local preparationActive = false
 	local adaptiveTimingActive = openingSnapshot.phase == GameConfig.RUN_OPENING.PHASES.RESTORE_GENERATOR
+		or openingSnapshot.phase == GameConfig.RUN_OPENING.PHASES.COLLECT_PICKAXES
 		or openingSnapshot.phase == GameConfig.RUN_OPENING.PHASES.FIRST_CONTACT
 	local now = useServerTime(
 		recapVisible
@@ -1714,6 +1717,7 @@ local function FoundationApp(props: FoundationAppProps)
 	local showOpeningStrip = displayedPhaseCueText ~= nil
 		and openingSnapshot.phase ~= GameConfig.RUN_OPENING.PHASES.BLACKOUT
 		and openingSnapshot.phase ~= GameConfig.RUN_OPENING.PHASES.RESTORE_GENERATOR
+		and openingSnapshot.phase ~= GameConfig.RUN_OPENING.PHASES.COLLECT_PICKAXES
 		and not transmissionVisible
 		and (not raidInterrupting or raidObjectiveWindow)
 		and not dayInterrupting

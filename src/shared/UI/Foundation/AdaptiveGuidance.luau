@@ -3,6 +3,7 @@
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local PathfindingService = game:GetService("PathfindingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -14,8 +15,9 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local OpeningCueArbiter = require(ReplicatedStorage.Shared.Modules.OpeningCueArbiter)
+local OpeningLessonRules = require(ReplicatedStorage.Shared.Modules.OpeningLessonRules)
+local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
-local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local Components = require(script.Parent.Components)
 local Theme = require(script.Parent.Theme)
 local Moon = require(ReplicatedStorage.Shared.Config.MoonUIConfig)
@@ -37,6 +39,7 @@ type GuidanceTarget = {
 	instance: Instance?,
 	kind: OpeningCueArbiter.TargetKind?,
 	inView: boolean,
+	instances: { Instance }?,
 }
 
 type TelemetryState = {
@@ -121,17 +124,12 @@ local function findEmergencyFuel(): Instance?
 	local target = findNearest(CollectionService:GetTagged("WorldItem"), function(candidate: Instance): boolean
 		return isLooseWorldItem(candidate)
 			and isFuel(candidate)
-			and candidate:GetAttribute("ItemType") == GameConfig.RUN_OPENING.EMERGENCY_FUEL.ITEM_TYPE
+			and candidate:GetAttribute(GameConfig.RUN_OPENING.CORPSE_FUEL.REQUIRED_ATTRIBUTE_NAME) == true
 	end)
 	if target ~= nil then
 		return target
 	end
-	-- Rolling servers may spawn emergency fuel before the V3 item type reaches
-	-- the client. A positive loose fuel value remains a safe fallback target.
-	local fallback = findNearest(CollectionService:GetTagged("WorldItem"), function(candidate: Instance): boolean
-		return isLooseWorldItem(candidate) and isFuel(candidate)
-	end)
-	return fallback
+	return nil
 end
 
 local function findCarriedFuel(): Instance?
@@ -148,6 +146,16 @@ end
 
 local function getGeneratorGuidanceTarget(): Instance?
 	local gameMap = Workspace:FindFirstChild(GameConfig.RAIDS.GAME_MAP_NAME)
+	local intake = if gameMap then gameMap:FindFirstChild(GameConfig.GENERATOR.FUEL_INTAKE.NAME) else nil
+	if intake and intake:IsA("BasePart") then
+		return intake
+	end
+	local runtimeModel = if gameMap ~= nil
+		then gameMap:FindFirstChild(GameConfig.GENERATOR.VISUALS.RUNTIME_MODEL_NAME)
+		else nil
+	if runtimeModel ~= nil and runtimeModel:IsA("Model") then
+		return runtimeModel
+	end
 	local presentation = if gameMap ~= nil
 		then gameMap:FindFirstChild(GameConfig.RUN_OPENING.PRESENTATION.ROOT_NAME)
 		else nil
@@ -166,14 +174,122 @@ local function getCraftStation(name: string): Instance?
 	return if craftArea ~= nil then craftArea:FindFirstChild(name) else nil
 end
 
-local function getGeneratorMarker(): Instance?
-	local gameMap = Workspace:FindFirstChild(GameConfig.RAIDS.GAME_MAP_NAME)
-	return if gameMap ~= nil then gameMap:FindFirstChild("GeneratorMarker") else nil
-end
-
 local function numberAttribute(instance: Instance, name: string): number
 	local value = instance:GetAttribute(name)
 	return if type(value) == "number" and value == value and math.abs(value) < math.huge then math.max(0, value) else 0
+end
+
+local function looseItemsWithAttribute(attribute: string): { Instance }
+	local result: { Instance } = {}
+	for _, item in CollectionService:GetTagged("WorldItem") do
+		if isLooseWorldItem(item) and item:GetAttribute(attribute) == true then
+			table.insert(result, item)
+		end
+	end
+	return result
+end
+
+local function isCoalItem(item: Instance): boolean
+	return item:GetAttribute("ItemType") == GameConfig.MINING.RESOURCES.Coal.pickupItemTypes.Fragment
+		or item:GetAttribute("ItemType") == GameConfig.MINING.RESOURCES.Coal.pickupItemTypes.Chunk
+end
+
+local function findBraceletOutput(): Instance?
+	local target = findNearest(CollectionService:GetTagged("WorldItem"), function(item: Instance): boolean
+		return (
+			isLooseWorldItem(item)
+			or (item:GetAttribute("State") == "Dragged" and item:GetAttribute("DragOwnerUserId") == localPlayer.UserId)
+		)
+			and item:GetAttribute("ItemType") == GameConfig.BRACELET_ONBOARDING.ITEM_TYPE
+			and item:GetAttribute(GameConfig.BRACELET_ONBOARDING.RECEIPT_ATTRIBUTE_NAME) ~= nil
+	end)
+	return target
+end
+
+local function coalDrops(nodeId: any): { Instance }
+	local result: { Instance } = {}
+	if nodeId == nil then
+		return result
+	end
+	for _, item in CollectionService:GetTagged("WorldItem") do
+		if isLooseWorldItem(item) and isCoalItem(item) and item:GetAttribute("SourceOreNodeId") == nodeId then
+			table.insert(result, item)
+		end
+	end
+	return result
+end
+
+type CoalSearchState = { signature: string, nextIndex: number }
+
+local function findCoalNode(nodeId: any, needed: number, search: CoalSearchState): Instance?
+	local rootPosition = getRootPosition()
+	if rootPosition == nil then
+		return nil
+	end
+	local candidates: { Instance } = {}
+	for _, ore in CollectionService:GetTagged("OreNode") do
+		if
+			ore:IsDescendantOf(Workspace)
+			and ore:GetAttribute("OreType") == "Coal"
+			and ore:GetAttribute("WorldBandReady") == true
+			and numberAttribute(ore, "Health") > 0
+			and numberAttribute(ore, "RemainingMaterialYield") >= needed
+		then
+			if nodeId ~= nil and ore:GetAttribute("NodeId") == nodeId then
+				return ore
+			end
+			table.insert(candidates, ore)
+		end
+	end
+	table.sort(candidates, function(a: Instance, b: Instance): boolean
+		return ((getWorldPosition(a) or rootPosition) - rootPosition).Magnitude
+			< ((getWorldPosition(b) or rootPosition) - rootPosition).Magnitude
+	end)
+	local searchKey = {
+		tostring(needed),
+		tostring(math.floor(rootPosition.X / GameConfig.MINING.REACH)),
+		tostring(math.floor(rootPosition.Z / GameConfig.MINING.REACH)),
+	}
+	for _, candidate in candidates do
+		table.insert(
+			searchKey,
+			`{candidate:GetAttribute("NodeId")}:{candidate:GetAttribute("Stage")}:{candidate:GetAttribute(
+				"RemainingMaterialYield"
+			)}`
+		)
+	end
+	local signature = table.concat(searchKey, "/")
+	if search.signature ~= signature then
+		search.signature = signature
+		search.nextIndex = 1
+	end
+	local firstIndex, lastIndex, nextIndex = OpeningLessonRules.GetSearchBatch(
+		search.nextIndex,
+		#candidates,
+		GameConfig.ONBOARDING_PRESENTATION.COAL_PATH_CANDIDATE_LIMIT
+	)
+	search.nextIndex = nextIndex
+	-- Path checks run only when choosing a new node, never in the frame loop.
+	for index = firstIndex, lastIndex do
+		local ore = candidates[index]
+		local position = getWorldPosition(ore)
+		if position ~= nil then
+			local direction = rootPosition - position
+			local destination = if direction.Magnitude > 0
+				then position + direction.Unit * (numberAttribute(ore, "TargetRadius") + GameConfig.MINING.REACH * 0.5)
+				else position
+			local path = PathfindingService:CreatePath()
+			local success = pcall(function()
+				path:ComputeAsync(rootPosition, destination)
+			end)
+			local reachable = success and path.Status == Enum.PathStatus.Success
+			path:Destroy()
+			if reachable then
+				return ore
+			end
+		end
+	end
+	return nil
 end
 
 local function observed(mask: number, actionId: string): boolean
@@ -216,6 +332,18 @@ local function findContextTarget(mask: number, maximumDistance: number): (Instan
 	return selected, selectedKind
 end
 
+local function getHighlightAdornee(target: Instance): Instance
+	local current: Instance? = target
+	while current ~= nil and current ~= Workspace do
+		local reference = current:FindFirstChild("WorldItemHandle")
+		if reference ~= nil and reference:IsA("ObjectValue") and reference.Value == target then
+			return current
+		end
+		current = current.Parent
+	end
+	return target
+end
+
 local function targetIsInView(target: Instance?): boolean
 	local camera = Workspace.CurrentCamera
 	local targetPosition = getWorldPosition(target)
@@ -244,7 +372,8 @@ local function targetIsInView(target: Instance?): boolean
 	if result == nil then
 		return true
 	end
-	return result.Instance == target or result.Instance:IsDescendantOf(target)
+	local root = getHighlightAdornee(target)
+	return result.Instance == root or result.Instance:IsDescendantOf(root)
 end
 
 local function findInteractButton(): GuiButton?
@@ -480,10 +609,8 @@ local function AdaptiveGuidance(props: any)
 	local observedMask, setObservedMask = React.useState(0)
 	local fighterEngaged, setFighterEngaged = React.useState(false)
 	local openingState, setOpeningState = React.useState({} :: any)
-	local openingRecoveryPendingRef = React.useRef(false)
-	local openingRecoveryCompletedRef = React.useRef(false)
-	local sawFirstContactRef = React.useRef(false)
-	local victoryHintStartedAtRef = React.useRef(nil)
+	local selectedCoalNodeRef = React.useRef(nil)
+	local coalSearchRef = React.useRef({ signature = "", nextIndex = 1 } :: CoalSearchState)
 	local telemetryRevisionRef = React.useRef(0)
 	local maximumHintTierRef = React.useRef(0)
 	local guidanceEnabledRef = React.useRef(props.helpRequested == true)
@@ -531,84 +658,110 @@ local function AdaptiveGuidance(props: any)
 			setContextTarget({ instance = nil, kind = nil, inView = false })
 		end
 		local function refresh()
-			local generator = getGeneratorMarker()
-			local shieldActive = generator == nil or generator:GetAttribute("IsActive") ~= false
-			local reserveUsed = localPlayer:GetAttribute(GameConfig.RUN_OPENING.OXYGEN_RESERVE.USED_ATTRIBUTE_NAME)
-				== true
 			local phases = GameConfig.RUN_OPENING.PHASES
-			local elapsed = if type(props.phaseStartedAt) == "number"
-				then math.max(0, Workspace:GetServerTimeNow() - props.phaseStartedAt)
-				else math.huge
-			if props.phase == phases.FIRST_CONTACT then
-				sawFirstContactRef.current = true
-				if not shieldActive then
-					openingRecoveryPendingRef.current = true
-				end
-			elseif props.phase == phases.NORMAL_RUN then
-				if shieldActive then
-					openingRecoveryPendingRef.current = false
-					openingRecoveryCompletedRef.current = true
-					if
-						victoryHintStartedAtRef.current == nil
-						and (
-							sawFirstContactRef.current
-							or elapsed < GameConfig.RUN_OPENING.POST_VICTORY_GUIDANCE_SECONDS
-						)
-					then
-						victoryHintStartedAtRef.current = os.clock()
-					end
-				elseif
-					not openingRecoveryCompletedRef.current
-					and reserveUsed
-					and elapsed < GameConfig.RUN_OPENING.POST_VICTORY_GUIDANCE_SECONDS
-				then
-					openingRecoveryPendingRef.current = true
-				end
-			else
-				openingRecoveryPendingRef.current = false
-				openingRecoveryCompletedRef.current = false
-				sawFirstContactRef.current = false
-				victoryHintStartedAtRef.current = nil
-			end
-			-- Keep only the inexpensive recovery history current while coaching is off.
-			-- No world-item/ore scans or visibility rays run until Guide Me is enabled.
-			if not guidanceEnabled or props.phase == phases.BLACKOUT or props.phase == phases.PREPARATION then
+			if not guidanceEnabled or props.blocked == true or props.phase == phases.BLACKOUT then
 				return
 			end
-			local oxygenTier = numberAttribute(localPlayer, UpgradeCatalog.GetOxygenTierAttributeName())
-			local openingTarget: Instance?
+			local openingTarget: Instance? = nil
 			local targetKind: OpeningCueArbiter.TargetKind? = nil
-			if props.phase == phases.NORMAL_RUN and shieldActive and oxygenTier == 0 then
-				openingTarget = getCraftStation(GameConfig.CRAFTING.FABRICATOR_NAME)
-				targetKind = "Fabricator"
-			elseif
-				props.phase == phases.RESTORE_GENERATOR
-				or (not shieldActive and (props.phase == phases.FIRST_CONTACT or openingRecoveryPendingRef.current))
+			local highlights: { Instance }? = nil
+			local braceletStep: string? = nil
+			local config = GameConfig.BRACELET_ONBOARDING
+			local pickaxeClaimed = localPlayer:GetAttribute(GameConfig.RUN_OPENING.PICKAXES.CLAIMED_ATTRIBUTE_NAME)
+				== true
+			if
+				not pickaxeClaimed
+				and (
+					props.phase == phases.COLLECT_PICKAXES
+					or props.phase == phases.FIRST_CONTACT
+					or props.phase == phases.NORMAL_RUN
+				)
 			then
+				local pickaxes = looseItemsWithAttribute(GameConfig.RUN_OPENING.PICKAXES.ITEM_ATTRIBUTE_NAME)
+				highlights = pickaxes
+				openingTarget = findNearest(pickaxes)
+				targetKind = "Pickaxe"
+			elseif props.phase == phases.RESTORE_GENERATOR then
 				local carryingFuel = findCarriedFuel() ~= nil
 				openingTarget = if carryingFuel then getGeneratorGuidanceTarget() else findEmergencyFuel()
 				targetKind = if carryingFuel then "GeneratorIntake" else "Fuel"
+				if not carryingFuel then
+					highlights = looseItemsWithAttribute(GameConfig.RUN_OPENING.CORPSE_FUEL.REQUIRED_ATTRIBUTE_NAME)
+				end
+			elseif
+				props.phase == phases.NORMAL_RUN
+				and localPlayer:GetAttribute(config.ACQUIRED_ATTRIBUTE_NAME) ~= true
+			then
+				local output = findBraceletOutput()
+				local carriedCoal = findNearest(
+					CollectionService:GetTagged("WorldItem"),
+					function(item: Instance): boolean
+						return isCoalItem(item)
+							and item:GetAttribute("State") == "Dragged"
+							and item:GetAttribute("DragOwnerUserId") == localPlayer.UserId
+					end
+				)
+				local materialAttribute = CraftingCatalog.GetMaterialAttributeName("Coal")
+				local coal = if materialAttribute ~= nil then numberAttribute(localPlayer, materialAttribute) else 0
+				local drops = coalDrops(selectedCoalNodeRef.current)
+				braceletStep = OpeningLessonRules.ResolveStep(
+					false,
+					output ~= nil,
+					carriedCoal ~= nil,
+					coal,
+					config.COAL_COST,
+					#drops > 0,
+					numberAttribute(Workspace, config.UNFUNDED_COUNT_ATTRIBUTE_NAME)
+				)
+				if braceletStep == "EquipBracelet" then
+					openingTarget, targetKind = output, "Bracelet"
+				elseif braceletStep == "WaitForBracelet" then
+					openingTarget, targetKind = nil, nil
+				elseif braceletStep == "GrindCoal" then
+					openingTarget, targetKind = getCraftStation(GameConfig.CRAFTING.GRINDER.MODEL_NAME), "Grinder"
+				elseif braceletStep == "CraftBracelet" then
+					openingTarget, targetKind = getCraftStation(GameConfig.CRAFTING.FABRICATOR_NAME), "Fabricator"
+				elseif braceletStep == "CollectCoal" then
+					openingTarget, targetKind = findNearest(drops), "Coal"
+					highlights = drops
+				else
+					openingTarget = findCoalNode(
+						selectedCoalNodeRef.current,
+						math.max(1, config.COAL_COST - coal),
+						coalSearchRef.current
+					)
+					targetKind = "Ore"
+					if openingTarget ~= nil then
+						selectedCoalNodeRef.current = openingTarget:GetAttribute("NodeId")
+					end
+				end
 			end
+			if cancelled then
+				return
+			end
+			local oxygen = numberAttribute(localPlayer, "Oxygen")
+			local maxOxygen = numberAttribute(localPlayer, "MaxOxygen")
+			local raidState = Workspace:GetAttribute(GameConfig.RAIDS.ATTRIBUTES.STATE)
+			local raidThreat = raidState == GameConfig.RAIDS.STATES.ACTIVE
+				or raidState == GameConfig.RAIDS.STATES.DROPPING
+				or raidState == GameConfig.RAIDS.STATES.INTERMISSION
 			setOpeningState({
-				shieldActive = shieldActive,
-				fuelBlocked = Workspace:GetAttribute(GameConfig.RUN_OPENING.OXYGEN_RESERVE.FUEL_BLOCKED_ATTRIBUTE_NAME)
-					== true,
-				openingReserveUsed = reserveUsed,
-				openingRecoveryPending = openingRecoveryPendingRef.current,
-				oxygenTier = oxygenTier,
-				postVictoryHintElapsed = if victoryHintStartedAtRef.current ~= nil
-					then os.clock() - victoryHintStartedAtRef.current
-					else nil,
+				braceletStep = braceletStep,
+				pickaxeClaimed = pickaxeClaimed,
+				oxygenUrgent = (props.phase == phases.NORMAL_RUN or props.phase == phases.RESTORE_GENERATOR)
+					and maxOxygen > 0
+					and oxygen / maxOxygen <= GameConfig.OXYGEN.LOW_WARNING_RATIO,
+				raidThreat = raidThreat,
 			})
 			setTarget({
 				instance = openingTarget,
 				kind = targetKind,
 				inView = targetIsInView(openingTarget),
+				instances = highlights,
 			})
-
-			local nextContextTarget: Instance?
-			local nextContextKind: OpeningCueArbiter.TargetKind?
-			if props.phase == phases.NORMAL_RUN then
+			local nextContextTarget: Instance? = nil
+			local nextContextKind: OpeningCueArbiter.TargetKind? = nil
+			if props.phase == phases.NORMAL_RUN and pickaxeClaimed and braceletStep == nil then
 				nextContextTarget, nextContextKind = findContextTarget(observedMask, HINTS.CONTEXT_HELP_RADIUS_STUDS)
 			end
 			setContextTarget({
@@ -617,13 +770,10 @@ local function AdaptiveGuidance(props: any)
 				inView = targetIsInView(nextContextTarget),
 			})
 		end
-		refresh()
 		local refreshThread = task.spawn(function()
 			while not cancelled do
+				refresh()
 				task.wait(TUTORIAL.WORLD_TARGET_REFRESH_SECONDS)
-				if not cancelled then
-					refresh()
-				end
 			end
 		end)
 		return function()
@@ -632,7 +782,7 @@ local function AdaptiveGuidance(props: any)
 				task.cancel(refreshThread)
 			end
 		end
-	end, { props.phase, props.phaseStartedAt, props.helpRequested, observedMask })
+	end, { props.phase, props.phaseStartedAt, props.helpRequested, props.blocked, observedMask })
 
 	local phaseElapsed = if type(props.phaseStartedAt) == "number"
 		then math.max(0, props.now - props.phaseStartedAt)
@@ -648,15 +798,12 @@ local function AdaptiveGuidance(props: any)
 		fighterEngaged = fighterEngaged,
 		contextTargetKind = contextTarget.kind,
 		contextTargetInView = contextTarget.inView,
-		shieldActive = openingState.shieldActive,
-		fuelBlocked = openingState.fuelBlocked,
-		openingReserveUsed = openingState.openingReserveUsed,
-		openingRecoveryPending = openingState.openingRecoveryPending,
-		oxygenTier = openingState.oxygenTier,
-		postVictoryHintElapsed = openingState.postVictoryHintElapsed,
+		braceletStep = openingState.braceletStep,
+		pickaxeClaimed = openingState.pickaxeClaimed,
+		oxygenUrgent = openingState.oxygenUrgent,
+		raidThreat = openingState.raidThreat,
 	})
-	local cueTarget = if cue ~= nil
-			and (cue.targetKind == "Fuel" or cue.targetKind == "GeneratorIntake" or cue.id == "PostVictoryOxygen")
+	local cueTarget = if cue ~= nil and string.sub(cue.id, 1, 7) ~= "Context"
 		then target.instance
 		else if cue ~= nil then contextTarget.instance else nil
 	local telemetryCueId = if cue ~= nil then OpeningCueArbiter.GetTelemetryCueId(cue) else nil
@@ -721,25 +868,37 @@ local function AdaptiveGuidance(props: any)
 		if cue == nil or cue.targetPresentation ~= "Highlight" or cueTarget == nil then
 			return noop
 		end
-		local highlight = Instance.new("Highlight")
-		highlight.Name = "AdaptiveGuidanceTargetHighlight"
-		highlight.Adornee = cueTarget
-		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
-		local color = if cue.targetKind == "Fuel" then TUTORIAL.FUEL_HIGHLIGHT_COLOR else Colors.Accent
-		highlight.FillColor = color
-		highlight.FillTransparency = if cue.targetKind == "Fuel"
-			then TUTORIAL.FUEL_HIGHLIGHT_FILL_TRANSPARENCY
-			else TUTORIAL.HIGHLIGHT_FILL_TRANSPARENCY
-		highlight.OutlineColor = color
-		highlight.OutlineTransparency = if cue.targetKind == "Fuel"
-			then TUTORIAL.FUEL_HIGHLIGHT_OUTLINE_TRANSPARENCY
-			else TUTORIAL.HIGHLIGHT_OUTLINE_TRANSPARENCY
-		highlight.Parent = Workspace
-		return function()
-			highlight:Destroy()
+		local highlights: { Highlight } = {}
+		local instances = target.instances or { cueTarget }
+		for _, instance in instances do
+			local highlight = Instance.new("Highlight")
+			highlight.Name = "AdaptiveGuidanceTargetHighlight"
+			highlight.Adornee = getHighlightAdornee(instance)
+			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+			local fuel = cue.targetKind == "Fuel"
+			local color = if fuel then TUTORIAL.FUEL_HIGHLIGHT_COLOR else Colors.Accent
+			highlight.FillColor = color
+			highlight.FillTransparency = if fuel
+				then TUTORIAL.FUEL_HIGHLIGHT_FILL_TRANSPARENCY
+				else TUTORIAL.HIGHLIGHT_FILL_TRANSPARENCY
+			highlight.OutlineColor = color
+			highlight.OutlineTransparency = if fuel
+				then TUTORIAL.FUEL_HIGHLIGHT_OUTLINE_TRANSPARENCY
+				else TUTORIAL.HIGHLIGHT_OUTLINE_TRANSPARENCY
+			highlight.Parent = Workspace
+			table.insert(highlights, highlight)
 		end
-	end, { cueTarget, if cue ~= nil then cue.targetKind else nil, if cue ~= nil then cue.targetPresentation else nil })
-
+		return function()
+			for _, highlight in highlights do
+				highlight:Destroy()
+			end
+		end
+	end, {
+		cueTarget,
+		target.instances,
+		if cue ~= nil then cue.targetKind else nil,
+		if cue ~= nil then cue.targetPresentation else nil,
+	})
 	if props.helpRequested ~= true then
 		return nil
 	end

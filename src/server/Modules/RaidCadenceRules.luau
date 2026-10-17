@@ -14,8 +14,8 @@ function RaidCadenceRules.RecordDayAdvance(
 		return normalCyclesCompleted, false
 	end
 
-	-- First Contact owns the day-1-to-day-2 transition. Recurring cadence begins
-	-- only after a complete normal day, regardless of displayed-day bonuses.
+	-- Recurring cadence starts after the first complete normal day at power-up,
+	-- regardless of the number of displayed days advanced by rescue bonuses.
 	if previousDay < firstNormalDay then
 		return 0, false
 	end

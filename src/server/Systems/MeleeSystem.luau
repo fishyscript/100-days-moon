@@ -226,7 +226,7 @@ local function reject(player: Player, request: MeleeRequest, reason: number)
 end
 
 local function validateActionState(player: Player): number
-	if not RunState.CanPlayerAct(player) then
+	if not RunState.CanPlayerAct(player, "Combat") then
 		return RejectReason.InvalidState
 	end
 	if MeleeWeaponRules.GetProfile(LoadoutSystem.GetEquippedItemType(player), CONFIG) == nil then

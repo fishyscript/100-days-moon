@@ -489,6 +489,18 @@ local function testGeneratorFocusRules(): number
 		"uncommitted enemy received the generator movement objective"
 	)
 	expect(
+		EnemyGeneratorFocusRules.CanMoveDirectlyToGenerator(false, false, false, true),
+		"opening raid enemy did not use the ground approach while the generator was offline"
+	)
+	expect(
+		not EnemyGeneratorFocusRules.CanMoveDirectlyToGenerator(false, true, false, true),
+		"forced raid enemy bypassed an active shield"
+	)
+	expect(
+		not EnemyGeneratorFocusRules.ShouldPrioritizeInitialArrival(false, false),
+		"opening ground approach prevented the raid enemy from acquiring nearby players"
+	)
+	expect(
 		EnemyGeneratorFocusRules.ShouldRetainProvokedTarget(false, true, false),
 		"ordinary damage aggro lost its temporary distance override"
 	)
@@ -562,7 +574,7 @@ local function testGeneratorFocusRules(): number
 		approachOffset.Magnitude > collisionHalfDiagonal,
 		"generator approach point overlapped the generator collision envelope"
 	)
-	return 33
+	return 36
 end
 
 local function testRaidSchedule(): (number, number, number)

@@ -46,9 +46,6 @@ local function trackHealth(player: Player, humanoid: Humanoid, now: number): Hea
 				state.lastDamageAt = os.clock()
 			end
 			state.lastHealth = health
-			if health <= 0 then
-				ClassState.CloseKit(player)
-			end
 		end),
 	}
 	healthByPlayer[player] = state

@@ -40,7 +40,9 @@ end
 
 local function shouldPlayAlarm(): boolean
 	local phase = Workspace:GetAttribute(OPENING.ATTRIBUTES.PHASE)
-	return phase == OPENING.PHASES.BLACKOUT or phase == OPENING.PHASES.RESTORE_GENERATOR
+	return phase == OPENING.PHASES.BLACKOUT
+		or phase == OPENING.PHASES.COLLECT_PICKAXES
+		or phase == OPENING.PHASES.RESTORE_GENERATOR
 end
 
 local function updatePlayback()

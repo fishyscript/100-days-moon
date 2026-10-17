@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
 local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local RegionCatalog = require(ReplicatedStorage.Shared.Config.RegionCatalog)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
@@ -53,12 +54,14 @@ local MAX_LEVEL = #GameConfig.GENERATOR.LEVELS
 local MIN_FUEL_PERCENT = 0
 local MAX_FUEL_PERCENT = GameConfig.GENERATOR.MAX_FUEL_PERCENT
 local ONBOARDING_FUEL_REQUIREMENT = GameConfig.GENERATOR.ONBOARDING_FUEL_REQUIREMENT
+local RESTART_FUEL_REQUIREMENT = GameConfig.GENERATOR.RESTART_FUEL_REQUIREMENT
 local INITIAL_FUEL_PERCENT = GameConfig.GENERATOR.INITIAL_FUEL_PERCENT
 local LEVEL_UP_FUEL_PERCENT = GameConfig.GENERATOR.LEVEL_UP_FUEL_PERCENT
 local RESTART_FUEL_PERCENT = GameConfig.GENERATOR.RESTART_FUEL_PERCENT
 local DRAIN_INTERVAL_SECONDS = GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS
 local INTAKE_SCAN_INTERVAL_SECONDS = GameConfig.GENERATOR.INTAKE_SCAN_INTERVAL_SECONDS
 local VISUAL_CONFIG = GameConfig.GENERATOR.VISUALS
+local CONSTRUCTION_CONFIG = GameConfig.RUN_OPENING.CONSTRUCTION
 local FUEL_INTAKE_CONFIG = GameConfig.GENERATOR.FUEL_INTAKE
 local COLLISION_CONFIG = GameConfig.GENERATOR.COLLISION
 local POWER_REACTIVE_CONFIG = GameConfig.GENERATOR.PRESENTATION.POWER_REACTIVE
@@ -69,6 +72,9 @@ local MAX_LEVEL_REGEN_RAW_UNITS_PER_SECOND = GameConfig.GENERATOR.MAX_LEVEL_REGE
 local POWER_REACTIVE_ATTRIBUTE_NAME = VISUAL_CONFIG.POWER_REACTIVE_ATTRIBUTE_NAME
 local STARTUP_POWER_RESTORED_ATTRIBUTE_NAME = VISUAL_CONFIG.STARTUP_POWER_RESTORED_ATTRIBUTE_NAME
 local Packets = Network.Packets
+local lastRejectedRevisionByItem: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
+local lastFuelRejectionAtByPlayer: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+local warnedFuelRejectionSendFailure = false
 
 local currentLevel = STARTING_LEVEL
 local fuelPercent = INITIAL_FUEL_PERCENT
@@ -516,7 +522,6 @@ local function configureFuelIntake(gameMap: Instance): BasePart
 	intake.CastShadow = false
 	intake.Color = FUEL_INTAKE_CONFIG.IDLE_COLOR
 	intake.Material = Enum.Material.SmoothPlastic
-	intake.Size = FUEL_INTAKE_CONFIG.SIZE
 	intake.Transparency = 1
 	return intake
 end
@@ -524,11 +529,9 @@ end
 local function updateFuelIntakeTransform(visual: Model)
 	local intake = getFuelIntake()
 	local boundingBox, boundingSize = visual:GetBoundingBox()
-	local intakeSize = FUEL_INTAKE_CONFIG.SIZE
-	local frontOffset = boundingSize.Z * 0.5 + intakeSize.Z * 0.5 - FUEL_INTAKE_CONFIG.FRONT_OVERLAP_STUDS
-	intake.Size = intakeSize
+	-- Keep every approach face reachable without pushing fuel through the visual.
+	intake.Size = boundingSize + Vector3.one * (FUEL_INTAKE_CONFIG.BOUNDS_MARGIN_STUDS * 2)
 	intake.CFrame = boundingBox
-		* CFrame.new(0, -boundingSize.Y * 0.5 + FUEL_INTAKE_CONFIG.CENTER_HEIGHT_ABOVE_BASE_STUDS, -frontOffset)
 end
 
 local function applyGeneratorVisualPower(isActive: boolean)
@@ -584,6 +587,10 @@ local function applyGeneratorLevelVisual(level: number)
 	visual.Name = VISUAL_CONFIG.RUNTIME_MODEL_NAME
 	configureRuntimeGeneratorVisual(visual)
 	visual:SetAttribute(VISUAL_CONFIG.LEVEL_ATTRIBUTE_NAME, level)
+	if existing ~= nil and level > activeGeneratorVisualLevel then
+		-- Model-local timing reuses construction without restarting opening readiness or its camera.
+		visual:SetAttribute(CONSTRUCTION_CONFIG.GENERATOR_STARTED_AT_ATTRIBUTE, Workspace:GetServerTimeNow())
+	end
 	visual:PivotTo(generatorVisualPivot)
 	updateFuelIntakeTransform(visual)
 
@@ -604,7 +611,7 @@ local function getShieldCenter(): Vector3
 	return if origin ~= nil then origin.WorldPosition else getGeneratorMarker().Position
 end
 
-local function resizeShieldVisual(visual: Model, targetScale: number, shouldTween: boolean)
+local function resizeShieldVisual(visual: Model, targetScale: number, shouldTween: boolean, fromScale: number?)
 	shieldScaleTweenRevision += 1
 	local revision = shieldScaleTweenRevision
 	visual:PivotTo(CFrame.new(getShieldCenter()) * visual:GetPivot().Rotation)
@@ -614,6 +621,9 @@ local function resizeShieldVisual(visual: Model, targetScale: number, shouldTwee
 		return
 	end
 
+	if fromScale ~= nil then
+		visual:ScaleTo(fromScale)
+	end
 	local startScale = visual:GetScale()
 	local startedAt = os.clock()
 	task.spawn(function()
@@ -639,6 +649,7 @@ local function applyReplicatedState(resizeShield: boolean)
 	local presentationLevel = getPresentationLevel(currentLevel)
 	local shieldRadius = WorldGeometry.GetPhysicalShieldRadius(presentationLevel)
 	local isActive = ShieldFuelRules.IsActive(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL)
+	local firstActivation = isActive and not hasEverActivated
 	if isActive then
 		hasEverActivated = true
 	end
@@ -660,7 +671,12 @@ local function applyReplicatedState(resizeShield: boolean)
 	if resizeShield then
 		local diameter = shieldRadius * 2
 		local targetScale = shieldVisualBaseScale * diameter / shieldVisualBaseDiameter
-		resizeShieldVisual(visual, targetScale, shieldScaleInitialized)
+		resizeShieldVisual(
+			visual,
+			targetScale,
+			shieldScaleInitialized,
+			if firstActivation then targetScale * SHIELD_RESIZE_TWEEN.STARTUP_SCALE_RATIO else nil
+		)
 		shieldScaleInitialized = true
 	end
 	for part, transparency in shieldVisualTransparencies do
@@ -692,6 +708,8 @@ local function validateConfig()
 	if
 		not isFinite(ONBOARDING_FUEL_REQUIREMENT)
 		or ONBOARDING_FUEL_REQUIREMENT <= 0
+		or not isFinite(RESTART_FUEL_REQUIREMENT)
+		or RESTART_FUEL_REQUIREMENT <= 0
 		or not isFinite(INITIAL_FUEL_PERCENT)
 		or INITIAL_FUEL_PERCENT < MIN_FUEL_PERCENT
 		or INITIAL_FUEL_PERCENT > MAX_FUEL_PERCENT
@@ -742,22 +760,12 @@ local function validateConfig()
 	then
 		error("[ShieldGenerator] Generator power-reactive presentation configuration is invalid", 2)
 	end
-	local intakeSize = FUEL_INTAKE_CONFIG.SIZE
+	local intakeMargin = FUEL_INTAKE_CONFIG.BOUNDS_MARGIN_STUDS
 	if
 		type(FUEL_INTAKE_CONFIG.NAME) ~= "string"
 		or FUEL_INTAKE_CONFIG.NAME == ""
-		or typeof(intakeSize) ~= "Vector3"
-		or not isFinite(intakeSize.X)
-		or not isFinite(intakeSize.Y)
-		or not isFinite(intakeSize.Z)
-		or intakeSize.X <= 0
-		or intakeSize.Y <= 0
-		or intakeSize.Z <= 0
-		or not isFinite(FUEL_INTAKE_CONFIG.CENTER_HEIGHT_ABOVE_BASE_STUDS)
-		or FUEL_INTAKE_CONFIG.CENTER_HEIGHT_ABOVE_BASE_STUDS < 0
-		or not isFinite(FUEL_INTAKE_CONFIG.FRONT_OVERLAP_STUDS)
-		or FUEL_INTAKE_CONFIG.FRONT_OVERLAP_STUDS < 0
-		or FUEL_INTAKE_CONFIG.FRONT_OVERLAP_STUDS >= intakeSize.Z
+		or not isFinite(intakeMargin)
+		or intakeMargin <= 0
 		or type(FUEL_INTAKE_CONFIG.ENEMY_BLOCK_RADIUS_STUDS) ~= "number"
 		or not isFinite(FUEL_INTAKE_CONFIG.ENEMY_BLOCK_RADIUS_STUDS)
 		or FUEL_INTAKE_CONFIG.ENEMY_BLOCK_RADIUS_STUDS <= 0
@@ -791,6 +799,9 @@ local function validateConfig()
 		or not isFinite(SHIELD_RESIZE_TWEEN.UPDATE_INTERVAL_SECONDS)
 		or SHIELD_RESIZE_TWEEN.UPDATE_INTERVAL_SECONDS <= 0
 		or SHIELD_RESIZE_TWEEN.UPDATE_INTERVAL_SECONDS > SHIELD_RESIZE_TWEEN.DURATION_SECONDS
+		or not isFinite(SHIELD_RESIZE_TWEEN.STARTUP_SCALE_RATIO)
+		or SHIELD_RESIZE_TWEEN.STARTUP_SCALE_RATIO <= 0
+		or SHIELD_RESIZE_TWEEN.STARTUP_SCALE_RATIO > 1
 	then
 		error("[ShieldGenerator] Shield resize tween timing is invalid", 2)
 	end
@@ -857,11 +868,7 @@ local function isGrinderCapturePosition(position: Vector3, itemType: string): bo
 	if hitbox == nil or not hitbox:IsDescendantOf(Workspace) then
 		return false
 	end
-	local localPosition = hitbox.CFrame:PointToObjectSpace(position)
-	local halfSize = hitbox.Size * 0.5
-	return math.abs(localPosition.X) <= halfSize.X
-		and math.abs(localPosition.Y) <= halfSize.Y
-		and math.abs(localPosition.Z) <= halfSize.Z
+	return GrinderIntakeRules.IsInside(position, hitbox.CFrame, hitbox.Size)
 end
 
 local function hasFuelBlockingEnemy(): boolean
@@ -896,11 +903,43 @@ function ShieldGenerator.IsFuelIntakeBlocked(): boolean
 	return hasFuelBlockingEnemy()
 end
 
+local function notifyRejectedFuelAttempt(item: BasePart)
+	if item:GetAttribute("State") ~= "World" then
+		return
+	end
+	local player = WorldItemSystem.GetLastInteractor(item)
+	local revision = item:GetAttribute("Revision")
+	if player == nil or not RunState.IsPlayerAliveInRun(player) or type(revision) ~= "number" then
+		return
+	end
+	if lastRejectedRevisionByItem[item] == revision then
+		return
+	end
+	-- A suppressed attempt stays suppressed; the intake scan must not replay it later.
+	lastRejectedRevisionByItem[item] = revision
+	local now = os.clock()
+	if
+		now - (lastFuelRejectionAtByPlayer[player] or -math.huge) < FUEL_INTAKE_CONFIG.REJECTION_NOTICE_COOLDOWN_SECONDS
+	then
+		return
+	end
+	lastFuelRejectionAtByPlayer[player] = now
+	local sent, message = pcall(Packets.GeneratorFuelRejected.sendTo, {
+		reason = Network.GeneratorFuelRejectionReason.NearbyAliens,
+	}, player)
+	if not sent and not warnedFuelRejectionSendFailure then
+		warnedFuelRejectionSendFailure = true
+		warn(`[ShieldGenerator] Could not explain rejected fuel: {message}`)
+	end
+end
+
 local function tryConsumeFuelItem(instance: Instance, overlapConfirmed: boolean)
+	if not RunOpeningRules.CanAcceptFuel(Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)) then
+		return
+	end
 	if
 		not RunState.IsActive()
 		or not ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL)
-		or hasFuelBlockingEnemy()
 	then
 		return
 	end
@@ -908,6 +947,14 @@ local function tryConsumeFuelItem(instance: Instance, overlapConfirmed: boolean)
 	local item = WorldItemSystem.ResolveItemHandle(instance)
 	if item == nil then
 		return
+	end
+	if item:GetAttribute(GameConfig.RUN_OPENING.CORPSE_FUEL.REQUIRED_ATTRIBUTE_NAME) == true then
+		local revision = item:GetAttribute("Revision")
+		-- Nearby raid deaths may land inside the all-sides intake. Require a crew
+		-- pickup before those corpses can complete the opening refueling lesson.
+		if type(revision) ~= "number" or revision <= 0 then
+			return
+		end
 	end
 	local fuelValue = WorldItemSystem.GetFuelValue(item)
 	if fuelValue == nil or not isFinite(fuelValue) or fuelValue <= 0 then
@@ -919,6 +966,10 @@ local function tryConsumeFuelItem(instance: Instance, overlapConfirmed: boolean)
 		return
 	end
 	if not overlapConfirmed and not overlapsFuelIntake(item) then
+		return
+	end
+	if hasFuelBlockingEnemy() then
+		notifyRejectedFuelAttempt(item)
 		return
 	end
 	local lastInteractor = WorldItemSystem.GetLastInteractor(item)
@@ -971,6 +1022,9 @@ local function consumeOverlappingFuelItems()
 end
 
 function ShieldGenerator.AddFuel(amount: number): boolean
+	if not RunOpeningRules.CanAcceptFuel(Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)) then
+		return false
+	end
 	if not isFinite(amount) or amount <= 0 or hasFuelBlockingEnemy() then
 		return false
 	end
@@ -985,7 +1039,7 @@ function ShieldGenerator.AddFuel(amount: number): boolean
 		local nextCharge, restoredFuel, restarted = ShieldFuelRules.ResolveRestartAddition(
 			rechargePercent,
 			amount,
-			ONBOARDING_FUEL_REQUIREMENT,
+			RESTART_FUEL_REQUIREMENT,
 			MAX_FUEL_PERCENT,
 			RESTART_FUEL_PERCENT
 		)
@@ -1160,10 +1214,20 @@ function ShieldGenerator.Init()
 	intake.Touched:Connect(function(otherPart)
 		tryConsumeFuelItem(otherPart, true)
 	end)
+	WorldItemSystem.OnItemReleased(function(_player: Player, item: BasePart, _position: Vector3, reason: number)
+		if reason ~= Network.DragReason.None then
+			local revision = item:GetAttribute("Revision")
+			if type(revision) == "number" then
+				lastRejectedRevisionByItem[item] = revision
+			end
+			return
+		end
+		tryConsumeFuelItem(item, false)
+	end)
 	WorldItemSystem.ConnectDragPositionChanged(
-		function(_player: Player, draggedItem: BasePart, _position: Vector3, unobstructedPosition: Vector3)
+		function(_player: Player, draggedItem: BasePart, position: Vector3, _unobstructedPosition: Vector3)
 			local itemType = draggedItem:GetAttribute("ItemType")
-			if type(itemType) == "string" and isGrinderCapturePosition(unobstructedPosition, itemType) then
+			if type(itemType) == "string" and isGrinderCapturePosition(position, itemType) then
 				return
 			end
 			tryConsumeFuelItem(draggedItem, false)

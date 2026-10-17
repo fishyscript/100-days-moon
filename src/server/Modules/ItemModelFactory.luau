@@ -379,6 +379,18 @@ function ItemModelFactory.CreateGroundTool(
 
 	local collider = createGroundToolCollider(model, handle, itemType)
 	model.PrimaryPart = collider
+	local definition = (GameConfig.GROUND_TOOLS :: { [string]: any })[itemType]
+	local groundRotation = if definition then definition.groundRotationDegrees else nil
+	if typeof(groundRotation) == "Vector3" then
+		model:PivotTo(
+			CFrame.new(collider.Position)
+				* CFrame.fromOrientation(
+					math.rad(groundRotation.X),
+					math.rad(groundRotation.Y),
+					math.rad(groundRotation.Z)
+				)
+		)
+	end
 	normalizeRigidModel(model, collider, true, true)
 	return {
 		root = model,

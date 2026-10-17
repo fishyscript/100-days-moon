@@ -257,7 +257,7 @@ local function getHitPlayer(instance: Instance): Player?
 end
 
 local function damageHitPlayer(player: Player?, damage: number, sourcePosition: Vector3)
-	if player == nil or not RunState.IsPlayerAliveInRun(player) then
+	if player == nil or not RunState.CanPlayerTakeDamage(player) then
 		return
 	end
 	local character = player.Character

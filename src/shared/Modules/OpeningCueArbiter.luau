@@ -4,7 +4,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
-export type TargetKind = "Fuel" | "GeneratorIntake" | "EnemyAction" | "Ore" | "Grinder" | "Fabricator"
+export type TargetKind =
+	"Fuel"
+	| "GeneratorIntake"
+	| "EnemyAction"
+	| "Ore"
+	| "Grinder"
+	| "Fabricator"
+	| "Pickaxe"
+	| "Coal"
+	| "Bracelet"
 export type TargetPresentation = "None" | "Highlight" | "EdgeChevron"
 
 export type ResolveInput = {
@@ -24,6 +33,10 @@ export type ResolveInput = {
 	openingRecoveryPending: boolean?,
 	oxygenTier: number?,
 	postVictoryHintElapsed: number?,
+	pickaxeClaimed: boolean?,
+	braceletStep: string?,
+	oxygenUrgent: boolean?,
+	raidThreat: boolean?,
 }
 
 export type Cue = {
@@ -50,6 +63,14 @@ local COPY = table.freeze({
 	UPGRADE_OXYGEN = "UPGRADE OXYGEN TO EXPLORE FARTHER",
 	GUIDE_ME = GameConfig.FOUNDATION.HUD.FIELD_MANUAL.GUIDE_ACTION_LABEL,
 	HIDE_GUIDANCE = GameConfig.FOUNDATION.HUD.FIELD_MANUAL.HIDE_ACTION_LABEL,
+	COLLECT_PICKAXE = "COLLECT A PICKAXE",
+	WAIT_FOR_CREW = "WAIT FOR YOUR CREW",
+	MINE_COAL = "MINE COAL FOR YOUR STORAGE BRACELET",
+	COLLECT_COAL = "COLLECT THE COAL PIECES",
+	GRIND_COAL = "TAKE COAL TO THE MATERIAL GRINDER",
+	CRAFT_BRACELET = "CRAFT A TIER 1 STORAGE BRACELET",
+	EQUIP_BRACELET = "EQUIP YOUR STORAGE BRACELET",
+	WAIT_BRACELET = "WAIT FOR A CREW BRACELET TO BE AVAILABLE",
 })
 
 local TELEMETRY_CUE_IDS = table.freeze({
@@ -61,7 +82,13 @@ local TELEMETRY_CUE_IDS = table.freeze({
 	ContextFabricator = "CraftItem",
 	RecoveryClearAliens = "WeaponPulse",
 	RecoveryRefuel = "InsertFuel",
-	PostVictoryOxygen = "CraftItem",
+	CollectPickaxe = "WeaponPulse",
+	BraceletMineCoal = "MineResource",
+	BraceletCollectCoal = "FuelHighlight",
+	BraceletGrindCoal = "ProcessResource",
+	BraceletCraftBracelet = "CraftItem",
+	BraceletEquipBracelet = "CraftItem",
+	BraceletWaitForBracelet = "CraftItem",
 })
 
 local OpeningCueArbiter = {}
@@ -97,44 +124,61 @@ function OpeningCueArbiter.Resolve(input: ResolveInput): Cue?
 	end
 
 	local elapsed = finiteNonnegative(input.phaseElapsed)
-	local recoveringOpening = input.phase == PHASES.FIRST_CONTACT
-		or (
-			input.phase == PHASES.NORMAL_RUN
-			and input.openingReserveUsed == true
-			and input.openingRecoveryPending == true
-		)
-	if recoveringOpening and input.shieldActive == false then
-		if input.fuelBlocked == true then
+	if
+		(input.oxygenUrgent == true and input.phase == PHASES.NORMAL_RUN)
+		or (input.raidThreat == true and input.phase ~= PHASES.FIRST_CONTACT)
+	then
+		return nil
+	end
+	if
+		input.phase == PHASES.COLLECT_PICKAXES
+		or (input.pickaxeClaimed ~= true and (input.phase == PHASES.FIRST_CONTACT or input.phase == PHASES.NORMAL_RUN))
+	then
+		return {
+			id = "CollectPickaxe",
+			instruction = if input.pickaxeClaimed then COPY.WAIT_FOR_CREW else COPY.COLLECT_PICKAXE,
+			targetKind = if input.pickaxeClaimed then nil else "Pickaxe",
+			targetPresentation = if not input.pickaxeClaimed and input.targetAvailable then "Highlight" else "None",
+			pulseInteract = not input.pickaxeClaimed,
+		}
+	end
+	if input.phase == PHASES.NORMAL_RUN and input.braceletStep ~= nil then
+		local step = input.braceletStep
+		if step == "WaitForBracelet" then
 			return {
-				id = "RecoveryClearAliens",
-				instruction = COPY.CLEAR_ALIENS,
-				targetKind = "EnemyAction",
+				id = "BraceletWaitForBracelet",
+				instruction = COPY.WAIT_BRACELET,
+				targetKind = nil,
 				targetPresentation = "None",
 				pulseInteract = false,
 			}
 		end
-		return {
-			id = "RecoveryRefuel",
-			instruction = COPY.REFUEL_GENERATOR,
-			targetKind = if input.carryingFuel then "GeneratorIntake" else "Fuel",
-			targetPresentation = if input.targetAvailable
-				then targetPresentation(input.targetInView, HINTS.HELP_ASSISTANCE_AGE_SECONDS)
-				else "None",
-			pulseInteract = false,
+		local instructions: { [string]: string } = {
+			MineCoal = COPY.MINE_COAL,
+			CollectCoal = COPY.COLLECT_COAL,
+			GrindCoal = COPY.GRIND_COAL,
+			CraftBracelet = COPY.CRAFT_BRACELET,
+			EquipBracelet = COPY.EQUIP_BRACELET,
 		}
-	end
-	if input.phase == PHASES.NORMAL_RUN and input.shieldActive == true and input.oxygenTier == 0 then
-		local hintAge = input.postVictoryHintElapsed
-		if hintAge ~= nil and hintAge >= 0 and hintAge < GameConfig.RUN_OPENING.POST_VICTORY_GUIDANCE_SECONDS then
-			return {
-				id = "PostVictoryOxygen",
-				instruction = COPY.UPGRADE_OXYGEN,
-				targetKind = "Fabricator",
+		local kinds: { [string]: TargetKind } = {
+			MineCoal = "Ore",
+			CollectCoal = "Coal",
+			GrindCoal = "Grinder",
+			CraftBracelet = "Fabricator",
+			EquipBracelet = "Bracelet",
+		}
+		local kind: TargetKind? = kinds[step]
+		if kind ~= nil then
+			local cue: Cue = {
+				id = `Bracelet{step}`,
+				instruction = instructions[step],
+				targetKind = kind,
 				targetPresentation = if input.targetAvailable
-					then targetPresentation(input.targetInView, HINTS.HELP_ASSISTANCE_AGE_SECONDS)
+					then (if input.targetInView or step == "CollectCoal" then "Highlight" else "EdgeChevron")
 					else "None",
-				pulseInteract = false,
+				pulseInteract = input.targetAvailable and input.targetInView,
 			}
+			return cue
 		end
 	end
 	if input.phase == PHASES.RESTORE_GENERATOR then
@@ -162,7 +206,7 @@ function OpeningCueArbiter.Resolve(input: ResolveInput): Cue?
 			id = "RestoreEmergencyFuel",
 			instruction = if assistanceAge >= HINTS.INTERACT_PULSE_SECONDS then COPY.PICK_UP_FUEL else nil,
 			targetKind = "Fuel",
-			targetPresentation = targetPresentation(input.targetInView, assistanceAge),
+			targetPresentation = "Highlight",
 			pulseInteract = assistanceAge >= HINTS.INTERACT_PULSE_SECONDS,
 		}
 	elseif input.phase == PHASES.FIRST_CONTACT then

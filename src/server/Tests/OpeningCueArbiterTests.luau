@@ -18,6 +18,7 @@ local function input(overrides: { [string]: any }): OpeningCueArbiter.ResolveInp
 		targetAvailable = true,
 		targetInView = true,
 		fighterEngaged = false,
+		pickaxeClaimed = true,
 		contextTargetInView = false,
 	}
 	for key, value in overrides do
@@ -36,30 +37,39 @@ function OpeningCueArbiterTests.Run(): TestReport
 	local scenarios = {
 		{ values = {}, id = "RestoreEmergencyFuel", telemetry = "FuelHighlight" },
 		{ values = { carryingFuel = true }, id = "RestoreGeneratorIntake", telemetry = "InsertFuel" },
-		{ values = { phase = phases.FIRST_CONTACT }, id = "FirstContactAction", telemetry = "WeaponPulse" },
 		{
-			values = { phase = phases.FIRST_CONTACT, shieldActive = false, fuelBlocked = true },
-			id = "RecoveryClearAliens",
+			values = { phase = phases.COLLECT_PICKAXES, pickaxeClaimed = false },
+			id = "CollectPickaxe",
 			telemetry = "WeaponPulse",
 		},
 		{
-			values = { phase = phases.FIRST_CONTACT, shieldActive = false, fuelBlocked = false },
-			id = "RecoveryRefuel",
-			telemetry = "InsertFuel",
+			values = { phase = phases.FIRST_CONTACT, shieldActive = false },
+			id = "FirstContactAction",
+			telemetry = "WeaponPulse",
 		},
 		{
-			values = {
-				phase = phases.NORMAL_RUN,
-				shieldActive = false,
-				openingReserveUsed = true,
-				openingRecoveryPending = true,
-			},
-			id = "RecoveryRefuel",
-			telemetry = "InsertFuel",
+			values = { phase = phases.NORMAL_RUN, braceletStep = "MineCoal" },
+			id = "BraceletMineCoal",
+			telemetry = "MineResource",
 		},
 		{
-			values = { phase = phases.NORMAL_RUN, shieldActive = true, oxygenTier = 0, postVictoryHintElapsed = 1 },
-			id = "PostVictoryOxygen",
+			values = { phase = phases.NORMAL_RUN, braceletStep = "CollectCoal" },
+			id = "BraceletCollectCoal",
+			telemetry = "FuelHighlight",
+		},
+		{
+			values = { phase = phases.NORMAL_RUN, braceletStep = "GrindCoal" },
+			id = "BraceletGrindCoal",
+			telemetry = "ProcessResource",
+		},
+		{
+			values = { phase = phases.NORMAL_RUN, braceletStep = "CraftBracelet" },
+			id = "BraceletCraftBracelet",
+			telemetry = "CraftItem",
+		},
+		{
+			values = { phase = phases.NORMAL_RUN, braceletStep = "EquipBracelet" },
+			id = "BraceletEquipBracelet",
 			telemetry = "CraftItem",
 		},
 		{
@@ -105,7 +115,7 @@ function OpeningCueArbiterTests.Run(): TestReport
 		end
 	end
 	for _, enabled in { true, false } do
-		for _, phase in { phases.BLACKOUT, phases.PREPARATION } do
+		for _, phase in { phases.BLACKOUT, "Preparation" } do
 			check(
 				OpeningCueArbiter.Resolve(input({ phase = phase, helpRequested = enabled, contextTargetKind = "Ore" }))
 					== nil,
@@ -129,10 +139,7 @@ function OpeningCueArbiterTests.Run(): TestReport
 		carryingFuel = true,
 		fighterEngaged = true,
 	}))
-	check(
-		clearAliens ~= nil and clearAliens.instruction == "CLEAR THE ALIENS" and not clearAliens.pulseInteract,
-		"blocked intake prompted the wrong action"
-	)
+	check(clearAliens == nil, "obsolete fuel-recovery task interrupted invincible FirstContact")
 	check(
 		OpeningCueArbiter.Resolve(input({ phase = phases.FIRST_CONTACT, phaseElapsed = 0 })) == nil,
 		"fighter cue appeared before its action window"
@@ -176,6 +183,54 @@ function OpeningCueArbiterTests.Run(): TestReport
 	check(
 		visibleContext ~= nil and visibleContext.targetPresentation == "Highlight",
 		"visible contextual target did not use one highlight"
+	)
+	for _, step in { "MineCoal", "CollectCoal", "GrindCoal", "CraftBracelet", "EquipBracelet" } do
+		check(
+			OpeningCueArbiter.Resolve(input({ phase = phases.NORMAL_RUN, braceletStep = step, oxygenUrgent = true }))
+				== nil,
+			"oxygen did not interrupt bracelet coaching"
+		)
+		check(
+			OpeningCueArbiter.Resolve(input({ phase = phases.NORMAL_RUN, braceletStep = step, raidThreat = true }))
+				== nil,
+			"raid did not interrupt bracelet coaching"
+		)
+	end
+	for _, carryingFuel in { false, true } do
+		local urgentRestore = OpeningCueArbiter.Resolve(input({
+			phase = phases.RESTORE_GENERATOR,
+			carryingFuel = carryingFuel,
+			pickaxeClaimed = false,
+			oxygenUrgent = true,
+		}))
+		check(
+			urgentRestore ~= nil and urgentRestore.targetKind == (if carryingFuel then "GeneratorIntake" else "Fuel"),
+			"urgent oxygen hid the fuel action needed to restore breathable shelter"
+		)
+	end
+	for _, phase in { phases.FIRST_CONTACT, phases.NORMAL_RUN } do
+		local unclaimed = OpeningCueArbiter.Resolve(input({
+			phase = phase,
+			pickaxeClaimed = false,
+			braceletStep = "MineCoal",
+		}))
+		check(
+			unclaimed ~= nil and unclaimed.targetKind == "Pickaxe" and unclaimed.targetPresentation == "Highlight",
+			"an unclaimed starter pickaxe stopped guiding after collection expired"
+		)
+	end
+	local grinder = OpeningCueArbiter.Resolve(
+		input({ phase = phases.NORMAL_RUN, braceletStep = "GrindCoal", targetInView = false })
+	)
+	check(grinder ~= nil and grinder.targetPresentation == "EdgeChevron", "offscreen grinder had no arrow")
+	local drops = OpeningCueArbiter.Resolve(
+		input({ phase = phases.NORMAL_RUN, braceletStep = "CollectCoal", targetInView = false })
+	)
+	check(drops ~= nil and drops.targetPresentation == "Highlight", "individual coal drops lost their highlights")
+	local claimed = OpeningCueArbiter.Resolve(input({ phase = phases.COLLECT_PICKAXES, pickaxeClaimed = true }))
+	check(
+		claimed ~= nil and claimed.targetPresentation == "None" and not claimed.pulseInteract,
+		"claimed pickaxe stayed highlighted"
 	)
 	for _, reason in { "Shown", "Resolved", "Escalated", "HelpRequested" } do
 		check(GameConfig.ONBOARDING_ANALYTICS.CUE_REASONS[reason] == true, `missing telemetry reason {reason}`)

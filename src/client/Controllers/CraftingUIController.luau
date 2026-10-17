@@ -10,6 +10,8 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
+local BraceletOnboardingRules = require(ReplicatedStorage.Shared.Modules.BraceletOnboardingRules)
+local OpeningLessonRules = require(ReplicatedStorage.Shared.Modules.OpeningLessonRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local CraftingFlowController = require(script.Parent.CraftingFlowController)
@@ -18,6 +20,7 @@ type RecipeDefinition = CraftingCatalog.RecipeDefinition
 type MaterialDefinition = CraftingCatalog.MaterialDefinition
 
 type CraftingResultData = {
+	outputId: string,
 	accepted: boolean,
 	reason: number,
 	recipeId: string,
@@ -128,6 +131,12 @@ local CraftingUIController = {
 }
 
 function CraftingUIController._isUpgradePrerequisiteMet(recipe: RecipeDefinition): boolean
+	if recipe.id == GameConfig.BRACELET_ONBOARDING.RECIPE_ID then
+		local unfunded = Workspace:GetAttribute(GameConfig.BRACELET_ONBOARDING.UNFUNDED_COUNT_ATTRIBUTE_NAME)
+		if type(unfunded) == "number" and unfunded > 0 then
+			return true
+		end
+	end
 	if not UpgradeCatalog.IsUpgradeOutput(recipe.outputItemType) then
 		return true
 	end
@@ -521,8 +530,26 @@ local function isRecipeUnlocked(recipe: RecipeDefinition): boolean
 	return getGeneratorLevel() >= recipe.requiredShieldLevel
 end
 
+local function isRecipeVisible(recipe: RecipeDefinition): boolean
+	local config = GameConfig.BRACELET_ONBOARDING
+	return BraceletOnboardingRules.IsRecipeAllowed(
+		LOCAL_PLAYER:GetAttribute(config.ACQUIRED_ATTRIBUTE_NAME) == true,
+		recipe.id,
+		config.RECIPE_ID
+	)
+end
+
 local function isRecipeSelectable(recipe: RecipeDefinition): boolean
-	return isRecipeUnlocked(recipe)
+	return isRecipeVisible(recipe) and isRecipeUnlocked(recipe)
+end
+
+local function openingCount(attribute: string): number
+	local value = Workspace:GetAttribute(attribute)
+	return if type(value) == "number"
+			and value == value
+			and value < math.huge
+		then math.max(0, math.floor(value))
+		else 0
 end
 
 local function getMaterialCount(materialId: string): number
@@ -538,11 +565,53 @@ local function getMaterialCount(materialId: string): number
 end
 
 local function getCraftableCount(recipe: RecipeDefinition): number
+	if not isRecipeVisible(recipe) then
+		return 0
+	end
+	local opening = GameConfig.BRACELET_ONBOARDING
 	local craftableCount = math.huge
 	for materialId, requiredCount in recipe.costs do
-		craftableCount = math.min(craftableCount, math.floor(getMaterialCount(materialId) / requiredCount))
+		craftableCount = math.min(
+			craftableCount,
+			OpeningLessonRules.GetCraftableCount(
+				getMaterialCount(materialId),
+				requiredCount,
+				openingCount(opening.RESERVED_COAL_ATTRIBUTE_NAME),
+				materialId == "Coal",
+				recipe.id == opening.RECIPE_ID,
+				openingCount(opening.UNFUNDED_COUNT_ATTRIBUTE_NAME)
+			)
+		)
 	end
-	return if craftableCount == math.huge then 0 else craftableCount
+	local attributeName = CraftingCatalog.GetStockRemainingAttributeName(recipe.id)
+	local remaining = if attributeName then LOCAL_PLAYER:GetAttribute(attributeName) else nil
+	return if type(remaining) == "number" and craftableCount ~= math.huge
+		then math.min(craftableCount, remaining)
+		else 0
+end
+
+local function isCoalReserved(recipe: RecipeDefinition): boolean
+	local cost = recipe.costs.Coal
+	return recipe.id ~= GameConfig.BRACELET_ONBOARDING.RECIPE_ID
+		and cost ~= nil
+		and getMaterialCount("Coal") >= cost
+		and not BraceletOnboardingRules.CanSpendCoal(
+			getMaterialCount("Coal"),
+			cost,
+			openingCount(GameConfig.BRACELET_ONBOARDING.RESERVED_COAL_ATTRIBUTE_NAME)
+		)
+end
+
+local function getStockRemaining(recipe: RecipeDefinition): number
+	local attributeName = CraftingCatalog.GetStockRemainingAttributeName(recipe.id)
+	local remaining = if attributeName then LOCAL_PLAYER:GetAttribute(attributeName) else nil
+	return if type(remaining) == "number" then remaining else 0
+end
+
+local function getMaterialDisplayName(material: MaterialDefinition): string
+	return if LOCAL_PLAYER:GetAttribute(CONFIG.DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX .. material.id) == true
+		then material.displayName
+		else CONFIG.UNDISCOVERED_MATERIAL_NAME
 end
 
 local function getAvailability(quantity: number): (string, Color3, Color3)
@@ -562,7 +631,8 @@ local function formatQuantity(quantity: number): string
 end
 
 local function matchesSelectedCategory(recipe: RecipeDefinition): boolean
-	return selectedCategoryLevel == 0 or recipe.requiredShieldLevel == selectedCategoryLevel
+	return isRecipeVisible(recipe)
+		and (selectedCategoryLevel == 0 or recipe.requiredShieldLevel == selectedCategoryLevel)
 end
 
 local function clearViewportPreview(viewport: ViewportFrame)
@@ -626,13 +696,11 @@ end
 
 local function getCardStateTemplateName(recipe: RecipeDefinition, quantity: number): string
 	if not isRecipeUnlocked(recipe) then
-		return "UnknownTemplate"
+		return "UnavaliableTemplate"
 	elseif quantity <= 0 then
 		return "UnavaliableTemplate"
-	elseif quantity <= CONFIG.LOW_RESERVE_MAX_UNITS then
-		return "LowReserveTemplate"
 	end
-	return "DefaultTemplate"
+	return "SelectedTemplate"
 end
 
 local function getCardPalette(templateName: string): CardPalette
@@ -763,6 +831,9 @@ end
 
 local function renderCategory(category: CategoryState)
 	local unlocked = category.level == 0 or getGeneratorLevel() >= category.level
+	local acquired = LOCAL_PLAYER:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME) == true
+	category.button.Visible = acquired or category.level <= 1
+	unlocked = unlocked and (acquired or category.level <= 1)
 	local selected = category.level == selectedCategoryLevel
 	local hovered = category.hovered and unlocked
 	local count = countUnlockedRecipes(category.level)
@@ -804,16 +875,25 @@ renderCard = function(card: CardState)
 	local selected = selectedRecipeId == recipe.id
 	local quantity = getCraftableCount(recipe)
 	local prerequisiteMet = CraftingUIController._isUpgradePrerequisiteMet(recipe)
-	local statusText = if prerequisiteMet then getAvailability(quantity) else "PREVIOUS TIER REQUIRED"
+	local statusText = if isCoalReserved(recipe)
+		then GameConfig.ONBOARDING_PRESENTATION.COAL_RESERVED_MESSAGE
+		elseif getStockRemaining(recipe) <= 0 then CONFIG.NOTIFICATION.MESSAGE_OUT_OF_STOCK
+		elseif prerequisiteMet then getAvailability(quantity)
+		else "PREVIOUS TIER REQUIRED"
 	local stateTemplateName = if prerequisiteMet
 		then getCardStateTemplateName(recipe, quantity)
 		else "UnavaliableTemplate"
-	local templateName = if selected and selectable then "SelectedTemplate" else stateTemplateName
+	local templateName = stateTemplateName
 	if card.templateName ~= templateName then
 		replaceCardView(card, templateName)
 	end
 	local view = card.view
 	local palette = getCardPalette(stateTemplateName)
+	local availabilityColor = if unlocked
+			and prerequisiteMet
+			and quantity > 0
+		then UI_CONFIG.SELECTED_COLOR
+		else UI_CONFIG.UNAVAILABLE_COLOR
 	view.button.Visible = matchesSelectedCategory(recipe)
 	view.button.Interactable = selectable
 	view.button.Selectable = selectable
@@ -834,7 +914,7 @@ renderCard = function(card: CardState)
 		view.statusLabel.Text = "EMPTY / UNAVAILABLE"
 	end
 
-	view.unitLabel.Text = "UNITS"
+	view.unitLabel.Text = if unlocked then `{getStockRemaining(recipe)} STOCK LEFT` else "UNITS"
 	view.viewport.Visible = unlocked and view.hasPreview
 	view.glyph.Visible = not view.viewport.Visible
 	if unlocked and not view.hasPreview then
@@ -850,7 +930,7 @@ renderCard = function(card: CardState)
 			else view.baseBackgroundTransparency,
 	})
 	playTween(view.outerStroke, {
-		Color = view.baseOuterColor,
+		Color = availabilityColor,
 		Thickness = view.baseOuterThickness + (if hovered then 0.5 else 0),
 		Transparency = if hovered
 			then math.max(0, view.baseOuterTransparency - strokeTransparencyDelta)
@@ -859,14 +939,16 @@ renderCard = function(card: CardState)
 	playTween(view.codeLabel, { TextColor3 = palette.codeColor })
 	playTween(view.quantityLabel, { TextColor3 = palette.quantityColor })
 	playTween(view.unitLabel, { TextColor3 = palette.unitColor })
-	playTween(view.statusLabel, { TextColor3 = palette.statusColor })
-	playTween(view.statusPip, { BackgroundColor3 = palette.pipColor })
-	playTween(view.statusPipGlow, { Color = palette.pipGlowColor })
-	playTween(view.statusDot, { BackgroundColor3 = palette.dotColor })
-	playTween(view.iconStroke, { Color = palette.iconStrokeColor })
+	playTween(view.statusLabel, { TextColor3 = availabilityColor })
+	playTween(view.statusPip, { BackgroundColor3 = availabilityColor })
+	playTween(view.statusPipGlow, { Color = availabilityColor })
+	playTween(view.statusDot, { BackgroundColor3 = availabilityColor })
+	playTween(view.iconStroke, { Color = availabilityColor })
+	playTween(view.accentRail, { BackgroundColor3 = availabilityColor })
 	local selectionGlow = view.selectionGlow
 	if selectionGlow then
 		playTween(selectionGlow, {
+			Color = availabilityColor,
 			Transparency = if hovered
 				then math.max(0, view.baseSelectionGlowTransparency - 0.14)
 				else view.baseSelectionGlowTransparency,
@@ -1032,7 +1114,7 @@ end
 local function getRecipeCostEntries(recipe: RecipeDefinition): ({ RecipeCostEntry }, boolean)
 	local entries: { RecipeCostEntry } = {}
 	local canAfford = true
-	for _, material in CraftingCatalog.GetOrderedMaterials() do
+	for _, material in CraftingCatalog.GetFabricatorMaterials() do
 		local requiredCount = recipe.costs[material.id]
 		if requiredCount == nil then
 			continue
@@ -1064,7 +1146,7 @@ local function renderRecipeCosts(recipe: RecipeDefinition): boolean
 		end
 
 		slot.root.Size = UDim2.new(1 / entryCount, slotWidthOffset, 1, 0)
-		slot.nameLabel.Text = entry.material.displayName
+		slot.nameLabel.Text = getMaterialDisplayName(entry.material)
 		slot.amountLabel.Text = `{entry.ownedCount} / {entry.requiredCount}`
 		local statusColor = if entry.canAfford then UI_CONFIG.STABLE_COLOR else UI_CONFIG.INSUFFICIENT_COLOR
 		playTween(slot.nameLabel, {
@@ -1114,10 +1196,10 @@ local function renderMaterialInventory()
 	for materialId, view in materialSlotViews do
 		local formattedCount = formatQuantity(getMaterialCount(materialId))
 		if view.nameLabel then
-			view.nameLabel.Text = view.material.displayName
+			view.nameLabel.Text = getMaterialDisplayName(view.material)
 			view.amountLabel.Text = formattedCount
 		else
-			view.amountLabel.Text = `{view.material.displayName}  {formattedCount}`
+			view.amountLabel.Text = `{getMaterialDisplayName(view.material)}  {formattedCount}`
 		end
 	end
 end
@@ -1141,8 +1223,15 @@ local function renderDetail()
 	local quantity = getCraftableCount(recipe)
 	local prerequisiteMet = CraftingUIController._isUpgradePrerequisiteMet(recipe)
 	local statusText, _, detailStatusColor = getAvailability(quantity)
-	if not prerequisiteMet then
+	if getStockRemaining(recipe) <= 0 then
+		statusText = CONFIG.NOTIFICATION.MESSAGE_OUT_OF_STOCK
+		detailStatusColor = UI_CONFIG.INSUFFICIENT_COLOR
+	elseif not prerequisiteMet then
 		statusText = "PREVIOUS TIER REQUIRED"
+		detailStatusColor = UI_CONFIG.INSUFFICIENT_COLOR
+	end
+	if isCoalReserved(recipe) then
+		statusText = GameConfig.ONBOARDING_PRESENTATION.COAL_RESERVED_MESSAGE
 		detailStatusColor = UI_CONFIG.INSUFFICIENT_COLOR
 	end
 	detailName.Text = recipe.displayName
@@ -1150,7 +1239,7 @@ local function renderDetail()
 	detailQuantity.Text = `{formatQuantity(quantity)} UNITS`
 	detailStatus.Text = statusText
 	detailStatus.TextColor3 = detailStatusColor
-	detailDescription.Text = recipe.description
+	detailDescription.Text = `{recipe.description}\nExpedition stock: {getStockRemaining(recipe)} remaining.`
 
 	if detailPreviewAssetName ~= recipe.previewAssetName then
 		detailPreviewAssetName = recipe.previewAssetName
@@ -1168,7 +1257,7 @@ local function renderDetail()
 		Thickness = visibleStrokeThickness(if canAfford then 2 else 1),
 		Transparency = if canAfford then 0.08 else 0.22,
 	})
-	renderCraftButton(canAfford and prerequisiteMet and recipeCardsPopulated)
+	renderCraftButton(canAfford and quantity > 0 and prerequisiteMet and recipeCardsPopulated)
 end
 
 local function reconcileSelectedRecipe()
@@ -1214,6 +1303,12 @@ local function updateCapacityTrack()
 end
 
 renderAll = function()
+	if
+		LOCAL_PLAYER:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME) ~= true
+		and selectedCategoryLevel > 1
+	then
+		selectedCategoryLevel = 0
+	end
 	reconcileSelectedRecipe()
 	renderMaterialInventory()
 	local unlockedCount = countUnlockedRecipes(0)
@@ -1286,6 +1381,12 @@ local function bindCategory(category: CategoryState)
 	end)
 	button.Activated:Connect(function()
 		pulseButton(button)
+		if
+			LOCAL_PLAYER:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME) ~= true
+			and category.level > 1
+		then
+			return
+		end
 		if category.level > 0 and getGeneratorLevel() < category.level then
 			return
 		end
@@ -1326,7 +1427,12 @@ depopulateRecipeCards = function()
 end
 
 populateRecipeCards = function(revision: number, staggerCards: boolean)
-	local orderedRecipes = CraftingCatalog.GetOrderedRecipes()
+	local orderedRecipes: { RecipeDefinition } = {}
+	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
+		if isRecipeVisible(recipe) then
+			table.insert(orderedRecipes, recipe)
+		end
+	end
 	recipeCardPopulationRevision = revision
 	task.spawn(function()
 		for index, recipe in orderedRecipes do
@@ -1378,7 +1484,14 @@ local function bindCraftButton()
 	craftButton.Activated:Connect(function()
 		local recipeId = selectedRecipeId
 		local recipe = if recipeId ~= nil then CraftingCatalog.GetRecipe(recipeId) else nil
-		if not selectedRecipeCraftable or craftRequestPending or recipe == nil or not isRecipeSelectable(recipe) then
+		if
+			not selectedRecipeCraftable
+			or craftRequestPending
+			or recipe == nil
+			or not isRecipeSelectable(recipe)
+			or getCraftableCount(recipe) <= 0
+			or not CraftingUIController._isUpgradePrerequisiteMet(recipe)
+		then
 			return
 		end
 		CraftingFlowController.PlayHologramClick()
@@ -1386,7 +1499,7 @@ local function bindCraftButton()
 		craftRequestPending = true
 		renderAll()
 		Packets.CraftingRequest.send({
-			recipeId = recipeId,
+			recipeId = recipe.id,
 		})
 	end)
 end
@@ -1394,21 +1507,26 @@ end
 local function handleCraftingResult(data: CraftingResultData)
 	craftRequestPending = false
 	if data.accepted then
-		if data.reason == CraftingResultReason.OutputCollected then
+		if data.reason == CraftingResultReason.OutputCollected or data.reason == CraftingResultReason.OutputGrabbed then
+			if not CraftingFlowController.HandleOutputFeedback(data.outputId, data.reason) then
+				return
+			end
+			if data.reason == CraftingResultReason.OutputGrabbed then
+				return
+			end
 			CraftingFlowController.ShowNotification(
 				if data.message ~= "" then data.message else CONFIG.NOTIFICATION.MESSAGE_COLLECTED,
 				true
 			)
-			CraftingFlowController.ReturnToCraftingUI()
 		else
-			CraftingFlowController.FocusFabricator()
+			CraftingFlowController.FocusFabricator(data.outputId)
 		end
 	elseif data.reason == CraftingResultReason.OutputOccupied then
 		CraftingFlowController.ShowNotification(
 			if data.message ~= "" then data.message else CONFIG.NOTIFICATION.MESSAGE_PICKUP_FIRST,
 			false
 		)
-		CraftingFlowController.FocusFabricator()
+		CraftingFlowController.FocusFabricator(data.outputId)
 	elseif data.message ~= "" then
 		CraftingFlowController.ShowNotification(data.message, false)
 	end
@@ -1549,8 +1667,9 @@ local function buildMaterialInventory(materialInventory: Frame)
 	local visibleSlotCount = if UserInputService.TouchEnabled
 		then UI_CONFIG.MATERIAL_VISIBLE_SLOTS_TOUCH
 		else UI_CONFIG.MATERIAL_VISIBLE_SLOTS_DESKTOP
+	visibleSlotCount = math.min(visibleSlotCount, #CraftingCatalog.GetFabricatorMaterials())
 	local materialSlots: { Frame } = {}
-	for layoutOrder, material in CraftingCatalog.GetOrderedMaterials() do
+	for layoutOrder, material in CraftingCatalog.GetFabricatorMaterials() do
 		local slot = template:Clone()
 		slot.Name = material.id
 		slot.Visible = true
@@ -1570,7 +1689,7 @@ local function buildMaterialInventory(materialInventory: Frame)
 		amountLabel.TextScaled = true
 		amountLabel.TextWrapped = false
 		if nameLabel then
-			nameLabel.Text = material.displayName
+			nameLabel.Text = getMaterialDisplayName(material)
 			nameLabel.TextColor3 = accentColor:Lerp(Color3.new(1, 1, 1), UI_CONFIG.MATERIAL_NAME_WHITE_BLEND_ALPHA)
 			nameLabel.TextScaled = true
 			nameLabel.TextWrapped = false
@@ -1948,19 +2067,52 @@ function CraftingUIController.Init()
 	end
 	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
 		makeCard(recipe)
+		local stockAttribute = CraftingCatalog.GetStockRemainingAttributeName(recipe.id)
+		assert(stockAttribute)
+		LOCAL_PLAYER:GetAttributeChangedSignal(stockAttribute):Connect(renderAll)
 	end
 	bindCraftButton()
 	Packets.CraftingResult.listen(handleCraftingResult)
 
-	for _, material in CraftingCatalog.GetOrderedMaterials() do
+	for _, material in CraftingCatalog.GetFabricatorMaterials() do
 		local attributeName = CraftingCatalog.GetMaterialAttributeName(material.id)
 		assert(attributeName ~= nil)
-		LOCAL_PLAYER:GetAttributeChangedSignal(attributeName):Connect(renderAll)
+		local discoveryAttribute = CONFIG.DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX .. material.id
+		local function onMaterialChanged()
+			if getMaterialCount(material.id) > 0 then
+				LOCAL_PLAYER:SetAttribute(discoveryAttribute, true)
+			end
+			renderAll()
+		end
+		LOCAL_PLAYER:GetAttributeChangedSignal(attributeName):Connect(onMaterialChanged)
+		LOCAL_PLAYER:GetAttributeChangedSignal(discoveryAttribute):Connect(renderAll)
+		onMaterialChanged()
 	end
 	for slot = 1, GameConfig.LOADOUT.HOTBAR_SIZE do
 		LOCAL_PLAYER:GetAttributeChangedSignal(`HotbarSlot{slot}ItemType`):Connect(renderAll)
 	end
 	LOCAL_PLAYER:GetAttributeChangedSignal(UpgradeCatalog.GetOxygenTierAttributeName()):Connect(renderAll)
+	LOCAL_PLAYER:GetAttributeChangedSignal(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME):Connect(function()
+		selectedCategoryLevel = 0
+		selectedRecipeId = nil
+		if not openingInProgress then
+			cancelOpeningAnimation(false)
+		end
+		-- Keep the same cached cards and cancellation revision used by the authored hologram reveal.
+		depopulateRecipeCards()
+		renderAll()
+		if resourceGui.Enabled and not openingInProgress then
+			populateRecipeCards(openingRevision, LOCAL_PLAYER:GetAttribute("ReducedHudMotion") ~= true)
+		end
+	end)
+	for _, attribute in
+		{
+			GameConfig.BRACELET_ONBOARDING.RESERVED_COAL_ATTRIBUTE_NAME,
+			GameConfig.BRACELET_ONBOARDING.UNFUNDED_COUNT_ATTRIBUTE_NAME,
+		}
+	do
+		Workspace:GetAttributeChangedSignal(attribute):Connect(renderAll)
+	end
 	LOCAL_PLAYER:GetAttributeChangedSignal(CONFIG.ACTIVE_ATTRIBUTE_NAME):Connect(function()
 		if LOCAL_PLAYER:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) == true then
 			selectedCategoryLevel = 0

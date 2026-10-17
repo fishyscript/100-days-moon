@@ -13,6 +13,7 @@ local RunRouteRules = require(ReplicatedStorage.Shared.Modules.RunRouteRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 local RunSessionRouting = require(ServerScriptService.ServerShared.RunSessionRouting)
+local BraceletOnboardingSystem = require(script.Parent.BraceletOnboardingSystem)
 local CraftingSystem = require(script.Parent.CraftingSystem)
 local HungerSystem = require(script.Parent.HungerSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
@@ -1089,7 +1090,30 @@ function RunSessionSystem.AwardPendingStarDust(amount: number): number
 	return awarded
 end
 
+-- Keep the receipt ledger independent of loadout and crafting dependencies.
+local function bindBraceletOnboarding()
+	local function beginRun()
+		local userIds = RunSessionSystem.GetExpectedParticipantUserIds()
+		if #userIds == 0 then
+			userIds = RunState.GetParticipantUserIds()
+		end
+		BraceletOnboardingSystem.BeginRun(userIds)
+	end
+	RunSessionSystem.OnParticipantDeparted(function(departure)
+		BraceletOnboardingSystem.MarkFinallyDeparted(departure.userId)
+	end)
+	RunState.OnStateChanged(function(state)
+		if state == "Active" then
+			beginRun()
+		end
+	end)
+	if RunState.IsActive() then
+		beginRun()
+	end
+end
+
 function RunSessionSystem.Init()
+	bindBraceletOnboarding()
 	if
 		type(CONFIG.GAME_MAP_NAME) ~= "string"
 		or CONFIG.GAME_MAP_NAME == ""

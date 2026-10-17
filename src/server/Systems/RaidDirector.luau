@@ -562,6 +562,7 @@ local function deployWave(
 			shieldLevel = shieldLevel,
 			sourceId = sourceId,
 			singleDirection = raid.number == 1,
+			openingRaid = raid.number == 1,
 			onDirectionFirstEnemySpawned = function(
 				directionIndex: number,
 				directionCount: number,
@@ -659,9 +660,14 @@ local function executeRaid(raid: RaidDefinition, token: number, partySize: numbe
 		totalEnemiesRemaining += enemyCount
 		maximumEnemyCount = math.max(maximumEnemyCount, enemyCount)
 	end
-	local openingShieldLevel = ShieldGenerator.GetLevel()
-	local carrierPositions =
-		RaidArrival.GetDirectionPlan(directionSeed, maximumEnemyCount, openingShieldLevel, raid.number == 1)
+	local openingShieldLevel = math.max(GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL, ShieldGenerator.GetLevel())
+	local carrierPositions = RaidArrival.GetDirectionPlan(
+		directionSeed,
+		maximumEnemyCount,
+		openingShieldLevel,
+		raid.number == 1,
+		raid.number == 1
+	)
 	-- Crafting owns an anchored character lease, so release it synchronously before
 	-- the cinematic movement lock snapshots the player's authored state.
 	CraftingFlowSystem.CloseActiveSessionForCinematic()
@@ -701,7 +707,7 @@ local function executeRaid(raid: RaidDefinition, token: number, partySize: numbe
 		local enemyCount = scaledEnemyCounts[waveIndex]
 		local presentationEnemyCount = totalEnemiesRemaining
 		totalEnemiesRemaining -= enemyCount
-		local shieldLevel = ShieldGenerator.GetLevel()
+		local shieldLevel = math.max(GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL, ShieldGenerator.GetLevel())
 		local deploymentOutcome = deployWave(
 			raid,
 			waveIndex,
@@ -762,6 +768,20 @@ local function finishRaidTask(token: number)
 	end
 end
 
+local function waitForDayPresentation(token: number): boolean
+	while not isRaidCancelled(token) do
+		if
+			Workspace:GetServerTimeNow()
+				>= DayCycle.GetPresentationEndsAt() + GameConfig.HUD.DAY_TRANSITION_RAID_GRACE_SECONDS
+			and not RunState.IsCinematicActive()
+		then
+			return true
+		end
+		task.wait(CONFIG.STATE_POLL_INTERVAL_SECONDS)
+	end
+	return false
+end
+
 startRaid = function(raid: RaidDefinition)
 	if raidTaskRunning or not RunState.IsActive() then
 		return
@@ -774,6 +794,11 @@ startRaid = function(raid: RaidDefinition)
 
 	task.spawn(function()
 		if isRaidCancelled(token) then
+			return
+		end
+		-- Day changes publish before this task starts. Keep the raid cinematic from
+		-- preempting that day's announcement; opening First Contact has no day change.
+		if raid.number ~= 1 and not waitForDayPresentation(token) then
 			return
 		end
 		local partySize = math.clamp(RunState.GetParticipantCount(), 1, GameConfig.LOBBY_QUEUE.MAX_PARTY_SIZE)
@@ -863,7 +888,7 @@ local function recordDayAdvance(previousDay: number, currentDay: number)
 		previousDay,
 		currentDay,
 		normalCyclesCompleted,
-		raidDefinitions[1].day,
+		GameConfig.RUN_OPENING.NORMAL_START_DAY,
 		CONFIG.RECURRING_CADENCE.CYCLES_PER_RAID,
 		GameConfig.RUN.TOTAL_DAYS_TO_WIN
 	)
@@ -931,7 +956,12 @@ function RaidDirector.GetOpeningApproachPosition(): Vector3?
 	if not initialized then
 		return nil
 	end
-	local plan = RaidArrival.GetDirectionPlan(nextRaidDirectionSeed, 1, ShieldGenerator.GetLevel(), true)
+	local plan = RaidArrival.GetDirectionPlan(
+		nextRaidDirectionSeed,
+		1,
+		math.max(GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL, ShieldGenerator.GetLevel()),
+		true
+	)
 	return plan[1]
 end
 

@@ -9,6 +9,7 @@ local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local ItemModelFactory = require(script.Parent.Parent.Modules.ItemModelFactory)
 local RunState = require(script.Parent.RunState)
 local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
+local BraceletOnboardingSystem = require(script.Parent.BraceletOnboardingSystem)
 
 type LoadoutItemType = string
 export type RejoinSnapshot = {
@@ -56,12 +57,8 @@ local function getHotbarSlotAttributeName(slot: number): string
 	return `HotbarSlot{slot}ItemType`
 end
 
-local function getStartingSlotItemType(slot: number): LoadoutItemType?
-	if slot == GameConfig.LOADOUT.PICKAXE_SLOT then
-		return UpgradeCatalog.GetStartingPickaxeItemType()
-	elseif slot == GameConfig.LOADOUT.STORAGE_SLOT then
-		return UpgradeCatalog.GetStartingStorageItemType()
-	end
+local function getStartingSlotItemType(_slot: number): LoadoutItemType?
+	-- Opening equipment is acquired through authoritative world-item transactions.
 	return nil
 end
 
@@ -544,9 +541,15 @@ local function cleanupPlayer(player: Player)
 	playerLoadouts[player] = nil
 end
 
-function LoadoutSystem.GetEquippedItem(player: Player): (string?, Tool?)
+function LoadoutSystem.GetEquippedItem(player: Player, allowHeldCraftedOutputRead: boolean?): (string?, Tool?)
 	local loadout = playerLoadouts[player]
-	if loadout == nil or not RunState.CanPlayerAct(player) then
+	-- Callers may grant this read only after validating the exact held crafted output.
+	local canReadHeldCraftedOutput = allowHeldCraftedOutputRead == true
+		and player.Parent == Players
+		and player:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true
+		and RunState.IsPlayerAliveInRun(player)
+		and not RunState.IsCinematicActive()
+	if loadout == nil or (not RunState.CanPlayerAct(player, "Equip") and not canReadHeldCraftedOutput) then
 		return nil, nil
 	end
 
@@ -570,8 +573,8 @@ function LoadoutSystem.GetEquippedItem(player: Player): (string?, Tool?)
 	return itemType, tool
 end
 
-function LoadoutSystem.GetEquippedItemType(player: Player): string?
-	local itemType = LoadoutSystem.GetEquippedItem(player)
+function LoadoutSystem.GetEquippedItemType(player: Player, allowHeldCraftedOutputRead: boolean?): string?
+	local itemType = LoadoutSystem.GetEquippedItem(player, allowHeldCraftedOutputRead)
 	return itemType
 end
 
@@ -640,7 +643,7 @@ function LoadoutSystem.OnWeaponAdded(callback: (Player, string) -> ()): RBXScrip
 end
 
 function LoadoutSystem.EquipSlot(player: Player, slot: number): boolean
-	if not isValidSlot(slot) or not RunState.CanPlayerAct(player) then
+	if not isValidSlot(slot) or not RunState.CanPlayerAct(player, "Equip") then
 		return false
 	end
 
@@ -725,6 +728,39 @@ function LoadoutSystem.CanAddItem(player: Player, itemType: string): boolean
 	return findAvailablePickupSlot(loadout, itemType) ~= nil
 end
 
+function LoadoutSystem.CanAcquireStarterPickaxe(player: Player): boolean
+	local loadout = playerLoadouts[player]
+	return RunState.CanPlayerAct(player, "StarterPickaxe")
+		and RunState.IsOriginalParticipant(player)
+		and player:GetAttribute("OpeningPickaxeClaimed") ~= true
+		and loadout ~= nil
+		and getSlotItemType(loadout, GameConfig.LOADOUT.PICKAXE_SLOT) == nil
+		and player:FindFirstChildOfClass("Backpack") ~= nil
+end
+
+function LoadoutSystem.TryAcquireStarterPickaxe(player: Player): boolean
+	if not LoadoutSystem.CanAcquireStarterPickaxe(player) then
+		return false
+	end
+	local loadout = playerLoadouts[player]
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if loadout == nil or backpack == nil then
+		return false
+	end
+	local slot = GameConfig.LOADOUT.PICKAXE_SLOT
+	local itemType = UpgradeCatalog.GetStartingPickaxeItemType()
+	-- Asset construction precedes the non-yielding claim, so a failed template
+	-- cannot consume either the ground item or this player's entitlement.
+	local tool = createLoadoutTool(slot, itemType)
+	loadout.slotItemTypes[slot] = itemType
+	player:SetAttribute("OpeningPickaxeClaimed", true)
+	player:SetAttribute(getHotbarSlotAttributeName(slot), itemType)
+	tool.Parent = backpack
+	trackTool(player, loadout, slot, tool)
+	equipTrackedSlot(player, loadout, slot)
+	return true
+end
+
 function LoadoutSystem.CanReplaceItem(player: Player, replacementItemType: string): boolean
 	if not canReceivePickup(player) then
 		return false
@@ -803,6 +839,9 @@ function LoadoutSystem.TryReplaceItem(player: Player, replacementItemType: strin
 
 	replacementTool.Parent = backpack
 	trackTool(player, loadout, slot, replacementTool)
+	if UpgradeCatalog.IsStorageItem(replacementItemType) then
+		BraceletOnboardingSystem.RecordAcquired(player, replacementItemType)
+	end
 	if wasEquipped and not equipTrackedSlot(player, loadout, slot) then
 		loadout.pendingAutoEquipSlot = slot
 		task.defer(function()
@@ -937,7 +976,7 @@ function LoadoutSystem.RestoreRejoinSnapshot(player: Player, snapshot: RejoinSna
 		restored[slot] = itemType
 		seenItemTypes[itemType] = true
 	end
-	if pickaxeCount ~= 1 or storageCount ~= 1 then
+	if pickaxeCount > 1 or storageCount > 1 then
 		return false
 	end
 
@@ -951,6 +990,13 @@ function LoadoutSystem.RestoreRejoinSnapshot(player: Player, snapshot: RejoinSna
 	loadout.pendingAutoEquipSlot = nil
 	syncSlotAttributes(player, loadout)
 	syncEmergencyWeaponAttributes(player, loadout)
+	if pickaxeCount == 1 then
+		player:SetAttribute("OpeningPickaxeClaimed", true)
+	end
+	local storageItem = restored[GameConfig.LOADOUT.STORAGE_SLOT]
+	if storageItem ~= nil then
+		BraceletOnboardingSystem.RecordAcquired(player, storageItem)
+	end
 	if not reconcileLoadout(player, loadout) then
 		return false
 	end

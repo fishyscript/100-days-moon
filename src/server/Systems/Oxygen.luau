@@ -18,8 +18,8 @@ local Oxygen = {
 
 local activeSignal = Instance.new("BindableEvent")
 local OXYGEN_TIER_ATTRIBUTE_NAME = UpgradeCatalog.GetOxygenTierAttributeName()
-local RESERVE = GameConfig.RUN_OPENING.OXYGEN_RESERVE
-local reserveUsedByUserId: { [number]: boolean } = {}
+local REFUELING = GameConfig.RUN_OPENING.REFUELING
+local lastUpdateAtByPlayer: { [Player]: number } = {}
 
 local function isFiniteNumber(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
@@ -38,6 +38,9 @@ local function validateConfig()
 	end
 	if baseMaximum ~= GameConfig.OXYGEN.MAX then
 		error("[Oxygen] Oxygen capacity tier 0 must match the configured base maximum", 2)
+	end
+	if not isFiniteNumber(GameConfig.OXYGEN.REFILL_SECONDS) or GameConfig.OXYGEN.REFILL_SECONDS <= 0 then
+		error("[Oxygen] Refill duration must be positive and finite", 2)
 	end
 	if GameConfig.OXYGEN.SPRINT_DRAIN_MULTIPLIER < 1 then
 		error("[Oxygen] Sprint drain multiplier must be at least 1", 2)
@@ -123,8 +126,6 @@ function Oxygen.TryApplyCapacityUpgrade(player: Player, itemType: string): boole
 end
 
 local function initializePlayer(player: Player)
-	player:SetAttribute(RESERVE.USED_ATTRIBUTE_NAME, false)
-	player:SetAttribute(RESERVE.ENDS_AT_ATTRIBUTE_NAME, 0)
 	player:SetAttribute("Oxygen", GameConfig.OXYGEN.STARTING)
 	player:SetAttribute(OXYGEN_TIER_ATTRIBUTE_NAME, 0)
 	player:SetAttribute("MaxOxygen", GameConfig.OXYGEN.MAX)
@@ -141,6 +142,9 @@ local function areVitalsProtected(): boolean
 end
 
 local function updatePlayer(player: Player)
+	local now = Workspace:GetServerTimeNow()
+	local elapsed = math.max(0, now - (lastUpdateAtByPlayer[player] or now))
+	lastUpdateAtByPlayer[player] = now
 	if
 		areVitalsProtected()
 		or RunState.IsCinematicActive()
@@ -161,64 +165,56 @@ local function updatePlayer(player: Player)
 
 	local current = player:GetAttribute("Oxygen")
 	local oxygen = if type(current) == "number" then current else GameConfig.OXYGEN.STARTING
-	local reserveEndsAt = player:GetAttribute(RESERVE.ENDS_AT_ATTRIBUTE_NAME)
-	if type(reserveEndsAt) == "number" and Workspace:GetServerTimeNow() < reserveEndsAt then
-		return
+	local maximum = Oxygen.GetMaxOxygen(player)
+	local interval = elapsed
+	local phase = Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)
+	local rate: number
+	if phase == GameConfig.RUN_OPENING.PHASES.RESTORE_GENERATOR then
+		if player:GetAttribute(REFUELING.SEEDED_ATTRIBUTE_NAME) ~= true then
+			return
+		end
+		local revealEndsAt = Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.VITALS_REVEAL_ENDS_AT)
+		interval = RunOpeningRules.GetRefuelingDrainSeconds(
+			Workspace:GetServerTimeNow(),
+			if type(revealEndsAt) == "number" then revealEndsAt else 0,
+			interval
+		)
+		if interval <= 0 then
+			return
+		end
+		rate = -REFUELING.DRAIN_PER_SECOND
+	else
+		local drainMultiplier = if isActivelySprinting(player, root)
+			then GameConfig.OXYGEN.SPRINT_DRAIN_MULTIPLIER
+			else 1
+		if TutorialProgressSystem.IsTutorialActive(player) then
+			drainMultiplier *= GameConfig.OXYGEN.TUTORIAL_DRAIN_MULTIPLIER
+		end
+		rate = if isInsideShield
+			then maximum / GameConfig.OXYGEN.REFILL_SECONDS
+			else -GameConfig.OXYGEN.DRAIN_PER_SECOND * drainMultiplier
 	end
-	local drainMultiplier = if isActivelySprinting(player, root) then GameConfig.OXYGEN.SPRINT_DRAIN_MULTIPLIER else 1
-	if TutorialProgressSystem.IsTutorialActive(player) then
-		drainMultiplier *= GameConfig.OXYGEN.TUTORIAL_DRAIN_MULTIPLIER
-	end
-	local rate = if isInsideShield
-		then GameConfig.OXYGEN.REGEN_PER_SECOND
-		else -GameConfig.OXYGEN.DRAIN_PER_SECOND * drainMultiplier
-	local nextOxygen =
-		math.clamp(oxygen + rate * GameConfig.OXYGEN.UPDATE_INTERVAL_SECONDS, 0, Oxygen.GetMaxOxygen(player))
+	local nextOxygen = math.clamp(oxygen + rate * interval, 0, maximum)
 	player:SetAttribute("Oxygen", nextOxygen)
 
 	if nextOxygen <= 0 then
-		PlayerLifeSystem.ApplyOxygenDamage(player)
+		local suffocationSeconds = if rate < 0 then math.max(0, interval - oxygen / -rate) else 0
+		PlayerLifeSystem.ApplyOxygenDamage(player, suffocationSeconds)
 	end
 end
 
 function Oxygen.Init()
 	validateConfig()
 	Players.PlayerAdded:Connect(initializePlayer)
+	Players.PlayerRemoving:Connect(function(player)
+		lastUpdateAtByPlayer[player] = nil
+	end)
 	for _, player in Players:GetPlayers() do
 		initializePlayer(player)
 	end
-	ShieldGenerator.OnPowerChanged(function(active, hasEverActivated)
-		local phase = Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)
-		if not RunState.IsActive() then
-			return
-		end
-		for _, player in Players:GetPlayers() do
-			if
-				RunState.IsPlayerAliveInRun(player)
-				and RunOpeningRules.CanActivateOxygenReserve(
-					phase,
-					hasEverActivated,
-					active,
-					reserveUsedByUserId[player.UserId] == true
-				)
-			then
-				reserveUsedByUserId[player.UserId] = true
-				player:SetAttribute("Oxygen", Oxygen.GetMaxOxygen(player))
-				player:SetAttribute(RESERVE.USED_ATTRIBUTE_NAME, true)
-				player:SetAttribute(
-					RESERVE.ENDS_AT_ATTRIBUTE_NAME,
-					Workspace:GetServerTimeNow() + RESERVE.DURATION_SECONDS
-				)
-			end
-		end
-	end)
+
 	RunState.OnStateChanged(function(state)
 		if state == "Active" then
-			table.clear(reserveUsedByUserId)
-			for _, player in Players:GetPlayers() do
-				player:SetAttribute(RESERVE.USED_ATTRIBUTE_NAME, false)
-				player:SetAttribute(RESERVE.ENDS_AT_ATTRIBUTE_NAME, 0)
-			end
 			activeSignal:Fire()
 		end
 	end)

@@ -2078,6 +2078,13 @@ local function validateRequiredResourceSocketCoverage(
 	end
 
 	local expectedContinuitySocketCount = 1 -- Crimsonite's independent backup is additional to its Level 5 pair.
+	local opening = GameConfig.BRACELET_ONBOARDING
+	local openingSocketCount = math.ceil(
+		RESOURCES.ALLOCATION.MAX_PARTY_SIZE
+			* opening.COAL_COST
+			/ (opening.SUPPLY_PROCESSED_COAL_PER_UNIT * opening.SUPPLY_MAX_DEPOSIT_UNITS)
+	)
+	expectedContinuitySocketCount += openingSocketCount
 	for revealLevel = 1, MAX_LEVEL do
 		local region = REGIONS.DEFINITIONS[REGIONS.BY_LEVEL[revealLevel]]
 		expectedContinuitySocketCount += #region.newResources + #region.continuingResources
@@ -2188,7 +2195,9 @@ local function validateRequiredResourceSocketCoverage(
 				end
 			end
 			expect(
-				count >= RESOURCES.ACCESSIBILITY.REQUIRED_LEVEL_SAFE_SOCKET_FLOOR,
+				count
+					>= RESOURCES.ACCESSIBILITY.REQUIRED_LEVEL_SAFE_SOCKET_FLOOR
+						+ (if resourceId == "Coal" and revealLevel == 1 then openingSocketCount else 0),
 				`seed {manifest.worldSeed} {resourceId} Level {revealLevel} has only {count} post-filter safe sockets`
 			)
 			coverageChecks += 1

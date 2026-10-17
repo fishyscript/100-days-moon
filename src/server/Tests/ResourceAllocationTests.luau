@@ -86,6 +86,27 @@ end
 
 local function buildSyntheticSockets(): { SocketCandidate }
 	local sockets: { SocketCandidate } = {}
+	-- Independent level-one witnesses include room for the opening supply while
+	-- leaving the ordinary progression introduction untouched.
+	for index = 1, 3 do
+		local angle = math.rad(15 + (index - 1) * 120)
+		table.insert(
+			sockets,
+			table.freeze({
+				id = `OpeningCoal-{index}`,
+				formationId = `OpeningCoalFormation-{index}`,
+				targetResourceType = "Coal",
+				habitat = "DarkRegolithBasin",
+				revealLevel = 1,
+				sectorId = string.format("Sector-%02d", 1 + (index - 1) * 4),
+				x = math.cos(angle) * 110,
+				z = math.sin(angle) * 110,
+				yawRadians = angle,
+				slopeDegrees = 4,
+				standingRadiusStuds = 9,
+			})
+		)
+	end
 	local levelRadius = { 170, 340, 520, 700, 850 }
 	for resourceIndex, resourceType in RESOURCE_ORDER do
 		local definition = DEFINITIONS[resourceType]
@@ -309,8 +330,19 @@ local function validateResourceRules(seed: number, result: AllocationResult)
 	)
 	local materialDepositCountByResource: { [string]: number } = {}
 	local bonusDepositCountByLevel: { [number]: number } = {}
+	local openingCoalYield = 0
 	for _, entry in result.resources do
 		local role = result.resourceRolesById[entry.id]
+		if entry.openingCoal then
+			expect(
+				entry.resourceType == "Coal" and entry.revealLevel == 1 and entry.guaranteed,
+				"opening Coal escaped first reveal"
+			)
+			expect((Vector2.new(entry.x, entry.z) - CENTER).Magnitude <= 128, "opening Coal exceeds camp-near reach")
+			expect(role == "Opening", "opening Coal consumed the ordinary progression budget")
+			local actualYieldByClass = { Small = 3, Standard = 6, Rich = 9 }
+			openingCoalYield += actualYieldByClass[entry.depositClass]
+		end
 		if role == "Material" then
 			materialDepositCountByResource[entry.resourceType] = (
 				materialDepositCountByResource[entry.resourceType] or 0
@@ -319,6 +351,7 @@ local function validateResourceRules(seed: number, result: AllocationResult)
 			bonusDepositCountByLevel[entry.revealLevel] = (bonusDepositCountByLevel[entry.revealLevel] or 0) + 1
 		end
 	end
+	expect(openingCoalYield >= 3 * result.demand.partySize, `seed {seed} has insufficient opening Coal for crew`)
 	for _, resourceType in RESOURCE_ORDER do
 		local target = result.demand.guaranteedYieldByResource[resourceType]
 		local achieved = result.achievedGuarantees.materialReservedYieldByResource[resourceType] or 0
@@ -329,7 +362,7 @@ local function validateResourceRules(seed: number, result: AllocationResult)
 			+ if resourceType == "Crimsonite" then 2 else 0
 		expect(
 			(materialDepositCountByResource[resourceType] or 0) <= target + structuralWitnessAllowance,
-			`seed {seed} {resourceType} material plan kept redundant sockets`
+			`seed {seed} {resourceType} material plan kept {materialDepositCountByResource[resourceType]} sockets for target {target} plus {structuralWitnessAllowance}`
 		)
 		local bonusTarget = result.demand.bonusYieldByResource[resourceType]
 		local bonusAchieved = result.achievedGuarantees.bonusYieldByResource[resourceType] or 0
@@ -481,12 +514,17 @@ local function validateDemandModel()
 	end
 	expect(solo.sharedFuelRawDemand == 1583, `shared raw demand drifted to {solo.sharedFuelRawDemand}`)
 	expect(solo.targetFuelRawYield == 2375, `safe raw target drifted to {solo.targetFuelRawYield}`)
-	expect(solo.perPlayerRecipeDemand.Coal == 10, "per-player Coal recipes no longer total 10")
-	expect(solo.perPlayerRecipeDemand.Iron == 4, "per-player Iron recipes no longer total 4")
-	expect(solo.guaranteedYieldByResource.Coal == 15, "solo Coal recipe budget changed")
-	expect(solo.guaranteedYieldByResource.Iron == 12, "solo Iron content floor changed")
-	expect(fullCrew.guaranteedYieldByResource.Coal == 90, "six-player Coal recipe budget changed")
-	expect(fullCrew.guaranteedYieldByResource.Iron == 36, "six-player Iron recipe budget changed")
+	for materialId, perPlayerCost in { Coal = 16, Iron = 10, Lunacite = 7, Crimsonite = 2 } do
+		expect(solo.perPlayerRecipeDemand[materialId] == perPlayerCost, `{materialId} recipe demand changed`)
+		expect(
+			solo.guaranteedYieldByResource[materialId] >= math.ceil(perPlayerCost * 1.5),
+			`solo {materialId} cannot fund a full upgrade path`
+		)
+		expect(
+			fullCrew.guaranteedYieldByResource[materialId] >= math.ceil(perPlayerCost * 6 * 1.5),
+			`six-player {materialId} cannot fund all upgrade paths`
+		)
+	end
 	expect(fullCrew.sharedFuelRawDemand == solo.sharedFuelRawDemand, "shared fuel demand was multiplied by party")
 	expect(ResourceCatalog.DEPOSIT_CLASSES.Small.nodeSize == "Small", "Small deposit no longer maps to Small node")
 	expect(
@@ -535,7 +573,25 @@ local function validateSoftlockFailure(baseline: AllocationResult, baselineOptio
 	local crimsonValidation = ResourceAllocator.Validate(withoutCrimson, validationOptions)
 	expect(not crimsonValidation.valid, "Crimsonite-depleted allocation unexpectedly validated")
 	expect(not crimsonValidation.softlockFree, "Crimsonite-depleted allocation was marked softlock-free")
-	return 2
+	local withoutOpening: { ResourceEntry } = {}
+	local openingRoles: { [string]: ResourceAllocator.ResourceRole } = {}
+	for _, entry in baseline.resources do
+		if entry.openingCoal ~= true then
+			table.insert(withoutOpening, entry)
+			openingRoles[entry.id] = baseline.resourceRolesById[entry.id]
+		end
+	end
+	validationOptions.resourceRolesById = openingRoles
+	local openingValidation = ResourceAllocator.Validate(withoutOpening, validationOptions)
+	expect(not openingValidation.valid and not openingValidation.softlockFree, "missing opening Coal validated")
+	local foundOpeningShortfall = false
+	for _, issue in openingValidation.issues do
+		if issue.code == "OPENING_COAL_SHORTFALL" then
+			foundOpeningShortfall = true
+		end
+	end
+	expect(foundOpeningShortfall, "missing opening Coal did not report its separate budget shortfall")
+	return 3
 end
 
 local function validateTargetedSocketMismatch()
@@ -588,6 +644,11 @@ end
 local function validateDuplicateDenseSocketPool(sockets: { SocketCandidate }): number
 	local denseSockets, conflicts = buildDuplicateDenseSockets(sockets)
 	local allocationOptions = buildOptions(BASELINE_SEED, 6, denseSockets)
+	-- This collision fixture deliberately removes two levels of Iron sockets.
+	-- Keep its demand bounded; the full socket sweep above tests current recipes.
+	local fixtureConfig = table.clone(GameConfig) :: any
+	fixtureConfig.CRAFTING = { RECIPES = { CollisionFixture = { costs = { Coal = 10, Iron = 4 } } } }
+	allocationOptions.gameConfigLike = fixtureConfig
 	allocationOptions.raidRoutes = nil
 	allocationOptions.pois = nil
 	local result = ResourceAllocator.Allocate(allocationOptions)

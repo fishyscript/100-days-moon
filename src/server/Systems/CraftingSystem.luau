@@ -1,6 +1,7 @@
 --!strict
 
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -8,9 +9,11 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local CraftingOutputRules = require(ReplicatedStorage.Shared.Modules.CraftingOutputRules)
+local BraceletOnboardingRules = require(ReplicatedStorage.Shared.Modules.BraceletOnboardingRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local ItemModelFactory = require(script.Parent.Parent.Modules.ItemModelFactory)
+local BraceletOnboardingSystem = require(script.Parent.BraceletOnboardingSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RunState = require(script.Parent.RunState)
@@ -20,26 +23,32 @@ local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type RecipeDefinition = CraftingCatalog.RecipeDefinition
 type SharedMaterials = { [string]: number }
-type OutputFeedbackCallback = (Player, string, boolean, number) -> ()
+type OutputFeedbackCallback = (Player, string, boolean, number, string) -> ()
 export type RejoinSnapshot = {
 	materials: SharedMaterials,
 	pendingRecipeId: string?,
 }
 
 type PendingOutput = {
+	outputId: string,
+	grabbed: boolean,
 	owner: Player,
 	recipe: RecipeDefinition,
 	item: BasePart,
 	highlight: Highlight,
 	ready: boolean,
+	paidOpeningBracelet: boolean?,
 	destroyingConnection: RBXScriptConnection?,
 	stateConnection: RBXScriptConnection?,
 }
 
 local CONFIG = GameConfig.CRAFTING
 local OUTPUT_CONFIG = CONFIG.OUTPUT
+local BRACELET_CONFIG = GameConfig.BRACELET_ONBOARDING
 local CraftingResultReason = Network.CraftingResultReason
 local sharedMaterials: SharedMaterials = {}
+local stockByRecipe: { [string]: { limit: number, used: number } } = {}
+local activeOutputs: { [BasePart]: PendingOutput } = {}
 local outputFeedbackCallbacks: { OutputFeedbackCallback } = {}
 local pendingOutput: PendingOutput? = nil
 local deferredRejoinOutputByPlayer: { [Player]: string } = {}
@@ -67,6 +76,35 @@ local function syncAllMaterialAttributes(player: Player)
 	end
 end
 
+local function syncStock(player: Player, recipeId: string, stock: { limit: number, used: number })
+	local remainingAttribute = CraftingCatalog.GetStockRemainingAttributeName(recipeId)
+	local limitAttribute = CraftingCatalog.GetStockLimitAttributeName(recipeId)
+	assert(remainingAttribute and limitAttribute)
+	player:SetAttribute(remainingAttribute, stock.limit - stock.used)
+	player:SetAttribute(limitAttribute, stock.limit)
+end
+
+local function initializeStock(): boolean
+	local crewSize = RunState.GetOriginalCrewSize()
+	if crewSize == nil then
+		return false
+	end
+	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
+		if stockByRecipe[recipe.id] == nil then
+			stockByRecipe[recipe.id] = { limit = recipe.stockPerCrewMember * crewSize, used = 0 }
+		end
+	end
+	return true
+end
+
+local function syncAllStock(player: Player)
+	if initializeStock() then
+		for recipeId, stock in stockByRecipe do
+			syncStock(player, recipeId, stock)
+		end
+	end
+end
+
 local function publishMaterialCount(materialId: string, count: number)
 	for _, player in Players:GetPlayers() do
 		syncMaterialAttribute(player, materialId, count)
@@ -75,6 +113,7 @@ end
 
 local function setupPlayer(player: Player)
 	syncAllMaterialAttributes(player)
+	syncAllStock(player)
 	player:GetAttributeChangedSignal("IsAlive"):Connect(function()
 		if player:GetAttribute("IsAlive") ~= true then
 			cleanupPendingForPlayer(player)
@@ -88,10 +127,10 @@ local function cleanupPlayer(player: Player)
 	deferredRejoinOutputByPlayer[player] = nil
 end
 
-local function fireOutputFeedback(player: Player, recipeId: string, accepted: boolean, reason: number)
+local function fireOutputFeedback(player: Player, recipeId: string, accepted: boolean, reason: number, outputId: string)
 	for _, callback in outputFeedbackCallbacks do
 		local succeeded, message = xpcall(function()
-			callback(player, recipeId, accepted, reason)
+			callback(player, recipeId, accepted, reason, outputId)
 		end, debug.traceback)
 		if not succeeded then
 			warn(`[CraftingSystem] Output feedback callback failed:\n{message}`)
@@ -100,10 +139,10 @@ local function fireOutputFeedback(player: Player, recipeId: string, accepted: bo
 end
 
 local function clearPendingOutput(output: PendingOutput)
-	if pendingOutput ~= output then
-		return
+	if pendingOutput == output then
+		pendingOutput = nil
 	end
-	pendingOutput = nil
+	activeOutputs[output.item] = nil
 	local connection = output.destroyingConnection
 	output.destroyingConnection = nil
 	if connection then
@@ -124,14 +163,30 @@ local function destroyPendingOutput(output: PendingOutput)
 end
 
 local function releaseOutputSlot(output: PendingOutput, grabbed: boolean)
-	clearPendingOutput(output)
+	if grabbed then
+		if pendingOutput == output then
+			pendingOutput = nil
+		end
+		output.grabbed = true
+	else
+		clearPendingOutput(output)
+	end
 	if output.item.Parent then
 		output.item:SetAttribute(CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME, false)
 		if grabbed then
 			WorldItemSystem.SetPickupOwner(output.item, nil)
+		else
+			output.item:SetAttribute(CONFIG.OUTPUT_DRAG_AUTHORIZED_ATTRIBUTE_NAME, false)
+			output.item:SetAttribute(CONFIG.OUTPUT_DRAG_AUTHORIZED_USER_ID_ATTRIBUTE_NAME, 0)
 		end
 	end
-	fireOutputFeedback(output.owner, output.recipe.id, true, CraftingResultReason.OutputCollected)
+	fireOutputFeedback(
+		output.owner,
+		output.recipe.id,
+		true,
+		if grabbed then CraftingResultReason.OutputGrabbed else CraftingResultReason.OutputCollected,
+		output.outputId
+	)
 end
 
 local function recordCollectedOutput(player: Player, item: BasePart, itemType: string)
@@ -165,6 +220,31 @@ cleanupPendingForPlayer = function(player: Player)
 	end
 end
 
+local function ensureBuildPlateSupport(fabricator: Instance)
+	local collision = fabricator:FindFirstChild(CONFIG.COLLISION_CONTAINER_NAME)
+	local buildPlate = fabricator:FindFirstChild(CONFIG.BUILD_PLATE_NAME, true)
+	if collision == nil or buildPlate == nil or not buildPlate:IsA("BasePart") then
+		error("[CraftingSystem] Missing authored fabricator collision container or build plate", 2)
+	end
+	local existing = collision:FindFirstChild(CONFIG.BUILD_PLATE_SUPPORT_NAME)
+	if existing and not existing:IsA("BasePart") then
+		error("[CraftingSystem] Fabricator build plate support must be a BasePart", 2)
+	end
+	local support: BasePart = if existing then existing :: BasePart else Instance.new("Part")
+	support.Name = CONFIG.BUILD_PLATE_SUPPORT_NAME
+	local thickness = math.max(buildPlate.Size.Y, CONFIG.BUILD_PLATE_SUPPORT_MIN_THICKNESS_STUDS)
+	-- Keep the authored top/footprint exact while extending support downward;
+	-- the thin decorative mesh should not determine the physics floor thickness.
+	support.Size = Vector3.new(buildPlate.Size.X, thickness, buildPlate.Size.Z)
+	support.CFrame = buildPlate.CFrame * CFrame.new(0, (buildPlate.Size.Y - thickness) / 2, 0)
+	support.Anchored = true
+	support.Transparency = 1
+	support.CanCollide = true
+	support.CanQuery = true
+	support.CanTouch = true
+	support.Parent = collision
+end
+
 local function resolveHoverPart(): BasePart
 	local gameMap = Workspace:FindFirstChild(CONFIG.GAME_MAP_NAME)
 	local craftArea = if gameMap then gameMap:FindFirstChild(CONFIG.CRAFT_AREA_NAME) else nil
@@ -173,6 +253,8 @@ local function resolveHoverPart(): BasePart
 	if marker == nil or not marker:IsA("BasePart") then
 		error("[CraftingSystem] Missing Workspace.GameMap.CraftArea.Fabricator.HoverPart BasePart", 2)
 	end
+	assert(fabricator ~= nil)
+	ensureBuildPlateSupport(fabricator)
 	marker.CanCollide = false
 	marker.CanTouch = false
 	marker.CanQuery = false
@@ -180,6 +262,21 @@ local function resolveHoverPart(): BasePart
 end
 
 local function spendRecipeMaterials(recipe: RecipeDefinition): boolean
+	local coalCost = recipe.costs.Coal or 0
+	if recipe.id == BRACELET_CONFIG.RECIPE_ID then
+		if not BraceletOnboardingSystem.CanFundBracelet() then
+			return false
+		end
+	elseif
+		coalCost > 0
+		and not BraceletOnboardingRules.CanSpendCoal(
+			sharedMaterials.Coal or 0,
+			coalCost,
+			BraceletOnboardingSystem.GetReservedCoal()
+		)
+	then
+		return false
+	end
 	for materialId, requiredCount in recipe.costs do
 		if (sharedMaterials[materialId] or 0) < requiredCount then
 			return false
@@ -235,10 +332,29 @@ local function startOutputReveal(output: PendingOutput)
 			return
 		end
 		output.ready = true
+		if output.paidOpeningBracelet then
+			output.owner:SetAttribute(BRACELET_CONFIG.CRAFTED_ATTRIBUTE_NAME, true)
+			OnboardingAnalyticsSystem.RecordOnboardingMilestone(output.owner, "CraftedBracelet")
+		end
 		if output.highlight.Parent then
 			output.highlight:Destroy()
 		end
 	end)
+end
+
+local function canReceiveRecipeOutput(player: Player, recipe: RecipeDefinition): boolean
+	-- Production creates a physical spare. Personal inventory validation belongs
+	-- to pickup/equip; only permanent upgrade progression constrains production.
+	return recipe.id == BRACELET_CONFIG.RECIPE_ID
+		or not UpgradeCatalog.IsUpgradeOutput(recipe.outputItemType)
+		or WorldItemSystem.CanReceiveLoadoutPickup(player, recipe.outputItemType)
+end
+
+local function spawnRecipeOutput(recipe: RecipeDefinition, position: Vector3): BasePart?
+	if GameConfig.WORLD_ITEMS.DEFINITIONS[recipe.outputItemType] ~= nil then
+		return WorldItemSystem.SpawnItem(recipe.outputItemType, position, nil)
+	end
+	return WorldItemSystem.SpawnLoadoutPickup(recipe.outputItemType, position)
 end
 
 local function createPendingOutput(player: Player, recipe: RecipeDefinition): PendingOutput?
@@ -246,13 +362,13 @@ local function createPendingOutput(player: Player, recipe: RecipeDefinition): Pe
 	if marker == nil or not marker:IsDescendantOf(Workspace) then
 		return nil
 	end
-	local item = WorldItemSystem.SpawnLoadoutPickup(recipe.outputItemType, marker.Position)
+	local item = spawnRecipeOutput(recipe, marker.Position)
 	if item == nil then
 		return nil
 	end
 	if
 		not WorldItemSystem.TryLockWorldItem(item, recipe.outputItemType)
-		or not WorldItemSystem.SetPickupOwner(item, player)
+		or not WorldItemSystem.SetPickupOwner(item, if recipe.id == BRACELET_CONFIG.RECIPE_ID then nil else player)
 		or not WorldItemSystem.SetItemCFrame(item, marker.CFrame)
 	then
 		WorldItemSystem.DestroyItem(item)
@@ -260,6 +376,8 @@ local function createPendingOutput(player: Player, recipe: RecipeDefinition): Pe
 	end
 	configureOutputPhysics(item)
 	item:SetAttribute("CraftedOutput", true)
+	local outputId = HttpService:GenerateGUID(false)
+	item:SetAttribute("CraftedOutputId", outputId)
 	item:SetAttribute("CraftedRecipeId", recipe.id)
 	item:SetAttribute("CraftedByUserId", player.UserId)
 	item:SetAttribute(CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME, true)
@@ -282,6 +400,8 @@ local function createPendingOutput(player: Player, recipe: RecipeDefinition): Pe
 	highlight.Parent = root
 
 	local output: PendingOutput = {
+		outputId = outputId,
+		grabbed = false,
 		owner = player,
 		recipe = recipe,
 		item = item,
@@ -291,13 +411,18 @@ local function createPendingOutput(player: Player, recipe: RecipeDefinition): Pe
 		stateConnection = nil,
 	}
 	output.destroyingConnection = item.Destroying:Connect(function()
-		clearPendingOutput(output)
+		if activeOutputs[item] == output then
+			releaseOutputSlot(output, false)
+		end
 	end)
 	output.stateConnection = item:GetAttributeChangedSignal("State"):Connect(function()
 		if pendingOutput == output and CraftingOutputRules.ShouldFreeSlot(output.ready, item:GetAttribute("State")) then
 			releaseOutputSlot(output, true)
+		elseif activeOutputs[item] == output and output.grabbed and item:GetAttribute("State") ~= "Dragged" then
+			releaseOutputSlot(output, false)
 		end
 	end)
+	activeOutputs[item] = output
 	return output
 end
 
@@ -311,7 +436,7 @@ local function tryRestoreDeferredOutput(player: Player): boolean
 	end
 
 	local recipe = CraftingCatalog.GetRecipe(recipeId)
-	if recipe == nil or not WorldItemSystem.CanReceiveLoadoutPickup(player, recipe.outputItemType) then
+	if recipe == nil or not canReceiveRecipeOutput(player, recipe) then
 		return false
 	end
 	local output = createPendingOutput(player, recipe)
@@ -347,9 +472,25 @@ local function sanitizePreviewPart(sourcePart: BasePart, sourcePivot: CFrame): B
 end
 
 local function createPreviewModel(recipe: RecipeDefinition): Model
-	local sourceTool, usedAuthoredModel = ItemModelFactory.CreateTool(recipe.previewAssetName)
-	if not usedAuthoredModel then
-		warn(`[CraftingSystem] Using a placeholder preview for recipe {recipe.id}`)
+	local sourceRoot: Instance
+	local sourcePivot: CFrame
+	local worldDefinition = GameConfig.WORLD_ITEMS.DEFINITIONS[recipe.outputItemType]
+	if worldDefinition ~= nil then
+		local visual = ItemModelFactory.CreateWorldItem(
+			recipe.previewAssetName,
+			worldDefinition.color,
+			worldDefinition.material,
+			GameConfig.WORLD_ITEMS.ITEM_SIZE
+		)
+		sourceRoot = visual.root
+		sourcePivot = visual.handle.CFrame
+	else
+		local sourceTool, usedAuthoredModel = ItemModelFactory.CreateTool(recipe.previewAssetName)
+		if not usedAuthoredModel then
+			warn(`[CraftingSystem] Using a placeholder preview for recipe {recipe.id}`)
+		end
+		sourceRoot = sourceTool
+		sourcePivot = sourceTool:GetPivot()
 	end
 
 	local previewModel = Instance.new("Model")
@@ -358,14 +499,16 @@ local function createPreviewModel(recipe: RecipeDefinition): Model
 	previewModel:SetAttribute("RecipeId", recipe.id)
 	previewModel:SetAttribute("OutputItemType", recipe.outputItemType)
 
-	local sourcePivot = sourceTool:GetPivot()
-	for _, descendant in sourceTool:GetDescendants() do
+	if sourceRoot:IsA("BasePart") then
+		sanitizePreviewPart(sourceRoot, sourcePivot).Parent = previewModel
+	end
+	for _, descendant in sourceRoot:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			local previewPart = sanitizePreviewPart(descendant, sourcePivot)
 			previewPart.Parent = previewModel
 		end
 	end
-	sourceTool:Destroy()
+	sourceRoot:Destroy()
 	return previewModel
 end
 
@@ -442,7 +585,22 @@ end
 
 function CraftingSystem.CanAfford(player: Player, recipeId: string): boolean
 	local recipe = CraftingCatalog.GetRecipe(recipeId)
-	if player.Parent ~= Players or recipe == nil then
+	if player.Parent ~= Players or recipe == nil or not BraceletOnboardingSystem.IsRecipeAllowed(player, recipeId) then
+		return false
+	end
+	local coalCost = recipe.costs.Coal or 0
+	if recipeId == BRACELET_CONFIG.RECIPE_ID then
+		if not BraceletOnboardingSystem.CanFundBracelet() then
+			return false
+		end
+	elseif
+		coalCost > 0
+		and not BraceletOnboardingRules.CanSpendCoal(
+			sharedMaterials.Coal or 0,
+			coalCost,
+			BraceletOnboardingSystem.GetReservedCoal()
+		)
+	then
 		return false
 	end
 
@@ -454,29 +612,45 @@ function CraftingSystem.CanAfford(player: Player, recipeId: string): boolean
 	return true
 end
 
-function CraftingSystem.TryCraft(player: Player, recipeId: string): (boolean, number)
+function CraftingSystem.GetRemainingStock(recipeId: string): number?
+	if CraftingCatalog.GetRecipe(recipeId) == nil or not initializeStock() then
+		return nil
+	end
+	local stock = stockByRecipe[recipeId]
+	return stock.limit - stock.used
+end
+
+function CraftingSystem.TryCraft(player: Player, recipeId: string): (boolean, number, string?)
 	if
 		player.Parent ~= Players
 		or not RunState.IsPlayerAliveInRun(player)
 		or player:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) ~= true
 		or not ShieldGenerator.IsActive()
+		or Workspace:GetAttribute(GameConfig.RUN_OPENING.CONSTRUCTION.MACHINES_READY_ATTRIBUTE) == false
 	then
 		return false, CraftingResultReason.InvalidSession
 	end
 	local occupiedOutput = pendingOutput
 	if occupiedOutput ~= nil then
 		return false,
-			if occupiedOutput.owner == player then CraftingResultReason.OutputOccupied else CraftingResultReason.Busy
+			if occupiedOutput.owner == player then CraftingResultReason.OutputOccupied else CraftingResultReason.Busy,
+			if occupiedOutput.owner == player then occupiedOutput.outputId else ""
 	end
 
 	local recipe = CraftingCatalog.GetRecipe(recipeId)
 	if recipe == nil then
 		return false, CraftingResultReason.InvalidSession
+	elseif not BraceletOnboardingSystem.IsRecipeAllowed(player, recipeId) then
+		return false, CraftingResultReason.TutorialRestricted
 	elseif ShieldGenerator.GetLevel() < recipe.requiredShieldLevel then
 		return false, CraftingResultReason.LockedRecipe
+	elseif not initializeStock() then
+		return false, CraftingResultReason.InvalidSession
+	elseif (CraftingSystem.GetRemainingStock(recipeId) or 0) <= 0 then
+		return false, CraftingResultReason.OutOfStock
 	elseif not CraftingSystem.CanAfford(player, recipeId) then
 		return false, CraftingResultReason.InsufficientMaterials
-	elseif not WorldItemSystem.CanReceiveLoadoutPickup(player, recipe.outputItemType) then
+	elseif not canReceiveRecipeOutput(player, recipe) then
 		return false,
 			if UpgradeCatalog.IsUpgradeOutput(recipe.outputItemType)
 				then CraftingResultReason.UpgradePrerequisite
@@ -488,9 +662,22 @@ function CraftingSystem.TryCraft(player: Player, recipeId: string): (boolean, nu
 		return false, CraftingResultReason.OutputUnavailable
 	end
 	pendingOutput = output
-	if not spendRecipeMaterials(recipe) then
+	local spent = if recipeId == BRACELET_CONFIG.RECIPE_ID
+		then BraceletOnboardingSystem.TryPurchaseOutput(player, output.item, function()
+			return spendRecipeMaterials(recipe)
+		end)
+		else spendRecipeMaterials(recipe)
+	if not spent then
 		destroyPendingOutput(output)
 		return false, CraftingResultReason.InsufficientMaterials
+	end
+	output.paidOpeningBracelet = recipeId == BRACELET_CONFIG.RECIPE_ID
+	-- No yields occur between validation, output creation, material spend and
+	-- stock consumption, so two requests cannot both buy the final unit.
+	local stock = stockByRecipe[recipeId]
+	stock.used += 1
+	for _, teammate in Players:GetPlayers() do
+		syncStock(teammate, recipeId, stock)
 	end
 	startOutputReveal(output)
 	TutorialProgressSystem.RecordAcceptedAction(player, "CraftItem", {
@@ -498,7 +685,7 @@ function CraftingSystem.TryCraft(player: Player, recipeId: string): (boolean, nu
 		itemType = recipe.outputItemType,
 	})
 	OnboardingAnalyticsSystem.RecordCraft(player, recipe.id)
-	return true, CraftingResultReason.None
+	return true, CraftingResultReason.None, output.outputId
 end
 
 function CraftingSystem.TryCollectReadyWeaponOutput(player: Player): boolean
@@ -537,10 +724,12 @@ function CraftingSystem.TakeRejoinSnapshot(player: Player): RejoinSnapshot?
 	for materialId, count in sharedMaterials do
 		copiedMaterials[materialId] = count
 	end
-	local pendingRecipeId = deferredRejoinOutputByPlayer[player]
+	local pendingRecipeId: string? = deferredRejoinOutputByPlayer[player]
 	local output = pendingOutput
 	if output ~= nil and output.owner == player then
-		pendingRecipeId = output.recipe.id
+		-- Opening bracelets belong to the crew receipt ledger. They must never
+		-- also enter the legacy per-player restoration path.
+		pendingRecipeId = if output.recipe.id == BRACELET_CONFIG.RECIPE_ID then nil else output.recipe.id
 		destroyPendingOutput(output)
 	end
 	deferredRejoinOutputByPlayer[player] = nil
@@ -577,8 +766,9 @@ function CraftingSystem.RestoreRejoinSnapshot(player: Player, snapshot: RejoinSn
 	-- The run-wide pool remains authoritative while a player is disconnected;
 	-- restoring a stale per-player copy would roll back teammates' spending.
 	syncAllMaterialAttributes(player)
+	syncAllStock(player)
 	local pendingRecipeId = snapshot.pendingRecipeId
-	if pendingRecipeId ~= nil then
+	if pendingRecipeId ~= nil and pendingRecipeId ~= BRACELET_CONFIG.RECIPE_ID then
 		if type(pendingRecipeId) ~= "string" or CraftingCatalog.GetRecipe(pendingRecipeId) == nil then
 			return false
 		end
@@ -601,8 +791,55 @@ function CraftingSystem.ReleaseRejoinSnapshot(snapshot: RejoinSnapshot, position
 		return
 	end
 	local recipe = CraftingCatalog.GetRecipe(recipeId)
-	if recipe ~= nil then
-		WorldItemSystem.SpawnLoadoutPickup(recipe.outputItemType, position)
+	if recipe ~= nil and recipe.id ~= BRACELET_CONFIG.RECIPE_ID then
+		spawnRecipeOutput(recipe, position)
+	end
+end
+
+local function restoreMissingBraceletOutput()
+	local marker = hoverPart
+	if
+		marker == nil
+		or not marker:IsDescendantOf(Workspace)
+		or not RunState.IsActive()
+		or RunState.IsCinematicActive()
+	then
+		return
+	end
+	for _, item in BraceletOnboardingSystem.GetLostOutputs(marker.Position) do
+		local output = activeOutputs[item]
+		if output then
+			destroyPendingOutput(output)
+		elseif item.Parent then
+			WorldItemSystem.DestroyItem(item)
+		end
+	end
+	if pendingOutput ~= nil then
+		return
+	end
+	local receiptId = BraceletOnboardingSystem.GetNextMissingReceiptId()
+	if receiptId == nil then
+		return
+	end
+	local recipe = CraftingCatalog.GetRecipe(BRACELET_CONFIG.RECIPE_ID)
+	assert(recipe ~= nil)
+	for _, player in Players:GetPlayers() do
+		if
+			RunState.IsPlayerAliveInRun(player)
+			and player:GetAttribute(BRACELET_CONFIG.ACQUIRED_ATTRIBUTE_NAME) ~= true
+		then
+			local output = createPendingOutput(player, recipe)
+			if output == nil then
+				return
+			end
+			if not BraceletOnboardingSystem.RestoreOutput(receiptId, output.item) then
+				destroyPendingOutput(output)
+				return
+			end
+			pendingOutput = output
+			startOutputReveal(output)
+			return
+		end
 	end
 end
 
@@ -649,7 +886,7 @@ function CraftingSystem.Init()
 	publishPreviewModels()
 	WorldItemSystem.OnLoadoutItemPickedUp(function(player, item, itemType)
 		recordCollectedOutput(player, item, itemType)
-		local output = pendingOutput
+		local output = activeOutputs[item]
 		if output == nil or output.item ~= item or output.owner ~= player or not output.ready then
 			return
 		end
@@ -658,7 +895,11 @@ function CraftingSystem.Init()
 	Players.PlayerAdded:Connect(setupPlayer)
 	Players.PlayerRemoving:Connect(cleanupPlayer)
 	RunState.OnStateChanged(function(nextState)
-		if nextState ~= "Active" then
+		if nextState == "Active" then
+			for _, player in Players:GetPlayers() do
+				syncAllStock(player)
+			end
+		else
 			local output = pendingOutput
 			if output then
 				destroyPendingOutput(output)
@@ -667,6 +908,13 @@ function CraftingSystem.Init()
 	end)
 	for _, player in Players:GetPlayers() do
 		setupPlayer(player)
+	end
+end
+
+function CraftingSystem.Start()
+	while true do
+		task.wait(BRACELET_CONFIG.OUTPUT_RECOVERY_INTERVAL_SECONDS)
+		restoreMissingBraceletOutput()
 	end
 end
 

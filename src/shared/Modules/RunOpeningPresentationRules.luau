@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
-export type Phase = "Blackout" | "RestoreGenerator" | "Preparation" | "FirstContact" | "NormalRun"
+export type Phase = "Blackout" | "CollectPickaxes" | "RestoreGenerator" | "FirstContact" | "NormalRun"
 
 local PHASES = GameConfig.RUN_OPENING.PHASES
 
@@ -18,7 +18,7 @@ function RunOpeningPresentationRules.NormalizePhase(value: any): Phase?
 	if
 		value == PHASES.BLACKOUT
 		or value == PHASES.RESTORE_GENERATOR
-		or value == PHASES.PREPARATION
+		or value == PHASES.COLLECT_PICKAXES
 		or value == PHASES.FIRST_CONTACT
 		or value == PHASES.NORMAL_RUN
 	then
@@ -35,7 +35,7 @@ function RunOpeningPresentationRules.IsSharedOpeningCuePhase(phaseValue: any): b
 	local phase = RunOpeningPresentationRules.NormalizePhase(phaseValue)
 	return phase == PHASES.BLACKOUT
 		or phase == PHASES.RESTORE_GENERATOR
-		or phase == PHASES.PREPARATION
+		or phase == PHASES.COLLECT_PICKAXES
 		or phase == PHASES.FIRST_CONTACT
 end
 
@@ -44,18 +44,40 @@ function RunOpeningPresentationRules.ShouldShowOperationalHud(phaseValue: any, s
 	if phase == nil then
 		return startupPowerRestored
 	end
-	return phase == PHASES.PREPARATION or phase == PHASES.FIRST_CONTACT or phase == PHASES.NORMAL_RUN
+	return phase == PHASES.RESTORE_GENERATOR or phase == PHASES.NORMAL_RUN
+end
+
+function RunOpeningPresentationRules.ShouldShowDayCounter(
+	phaseValue: any,
+	revision: any,
+	completedRevision: any,
+	completedAt: any,
+	now: number,
+	currentDay: number
+): boolean
+	if phaseValue ~= PHASES.NORMAL_RUN then
+		return false
+	end
+	if currentDay > 1 then
+		return true
+	end
+	return isFiniteNumber(revision)
+		and revision > 0
+		and completedRevision == revision
+		and isFiniteNumber(completedAt)
+		and now >= completedAt + GameConfig.ONBOARDING_PRESENTATION.DAY_COUNTER_DELAY_SECONDS
+end
+
+function RunOpeningPresentationRules.ShouldAnimateDayCounter(revision: any, completedRevision: any): boolean
+	return isFiniteNumber(revision) and revision > 0 and completedRevision ~= revision
 end
 
 function RunOpeningPresentationRules.ResolveCueText(phaseValue: any, phaseEndsAtValue: any, now: number): string?
 	local phase = RunOpeningPresentationRules.NormalizePhase(phaseValue)
-	if phase == PHASES.BLACKOUT or phase == PHASES.RESTORE_GENERATOR then
+	if phase == PHASES.RESTORE_GENERATOR then
 		return "RESTORE POWER"
-	elseif phase == PHASES.PREPARATION then
-		local remaining = if isFiniteNumber(phaseEndsAtValue)
-			then math.max(0, math.ceil((phaseEndsAtValue :: number) - now))
-			else 0
-		return `FIRST CONTACT IN {remaining}`
+	elseif phase == PHASES.COLLECT_PICKAXES then
+		return "COLLECT A PICKAXE"
 	elseif phase == PHASES.FIRST_CONTACT then
 		return "DEFEND THE SHIELD"
 	end

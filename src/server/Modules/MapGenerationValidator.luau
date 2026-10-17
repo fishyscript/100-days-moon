@@ -2243,8 +2243,8 @@ end
 
 function MapGenerationValidator.ValidateConfig()
 	expectPositiveInteger(MAP.GENERATION_VERSION, "MAP_GENERATION.GENERATION_VERSION")
-	if MAP.GENERATION_VERSION ~= 11 then
-		error("[MapGenerationValidator] Expedition POIs and buried supplies require generation version 11", 2)
+	if MAP.GENERATION_VERSION < 11 then
+		error("[MapGenerationValidator] Expedition POIs and buried supplies require generation version 11 or later", 2)
 	end
 	expectPositiveInteger(MAP.ASSET_SET_VERSION, "MAP_GENERATION.ASSET_SET_VERSION")
 	for _, key in
@@ -3933,6 +3933,31 @@ local function validateResourceDemand(
 	end
 end
 
+local function validateOpeningCoalSupply(manifest: WorldManifest): number
+	local config = GameConfig.BRACELET_ONBOARDING
+	local openingUnits = 0
+	for _, resource in manifest.resources do
+		if resource.openingCoal ~= true then
+			continue
+		end
+		local radius = (Vector2.new(resource.x, resource.z) - manifest.center).Magnitude
+		if
+			resource.resourceType ~= "Coal"
+			or resource.guaranteed ~= true
+			or resource.revealLevel ~= 1
+			or resource.placementMode ~= "Surface"
+			or radius > config.SUPPLY_MAX_RADIUS_STUDS + EPSILON
+		then
+			error(`[MapGenerationValidator] Opening Coal {resource.id} is not accessible near camp`, 2)
+		end
+		openingUnits += resource.yieldUnits
+	end
+	if openingUnits * config.SUPPLY_PROCESSED_COAL_PER_UNIT < manifest.partySize * config.COAL_COST then
+		error("[MapGenerationValidator] Opening Coal cannot fund the original crew's bracelets", 2)
+	end
+	return openingUnits
+end
+
 local function validateManifestResources(
 	manifest: WorldManifest,
 	formationById: { [string]: FormationEntry },
@@ -3982,6 +4007,9 @@ local function validateManifestResources(
 		end
 		expectPositiveInteger(resource.yieldUnits, `{path}.yieldUnits`)
 		expectBoolean(resource.guaranteed, `{path}.guaranteed`)
+		if resource.openingCoal ~= nil then
+			expectBoolean(resource.openingCoal, `{path}.openingCoal`)
+		end
 		local revealLevel = expectRevealLevel(resource.revealLevel, `{path}.revealLevel`)
 		local levelsEarly = resourceDefinition.firstReliableLevel - revealLevel
 		if levelsEarly > 0 then
@@ -4127,7 +4155,10 @@ local function validateManifestResources(
 		if resource.guaranteed then
 			guaranteedYieldByResource[resourceType] = (guaranteedYieldByResource[resourceType] or 0)
 				+ resource.yieldUnits
-			if distanceFromCenter <= maximumGuaranteedRadiusByLevel[revealLevel] + EPSILON then
+			if
+				resource.openingCoal ~= true
+				and distanceFromCenter <= maximumGuaranteedRadiusByLevel[revealLevel] + EPSILON
+			then
 				reachableGuaranteedYieldByResource[resourceType] = (
 					reachableGuaranteedYieldByResource[resourceType] or 0
 				) + resource.yieldUnits
@@ -4270,7 +4301,12 @@ local function validateManifestResources(
 		error("[MapGenerationValidator] Crimsonite backup site is not sector-independent", 2)
 	end
 
-	validateResourceDemand(manifest, guaranteedYieldByResource, bonusYieldByResource)
+	local openingCoalUnits = validateOpeningCoalSupply(manifest)
+	-- Opening deposits are additional supply; they cannot hide a shortfall in the
+	-- ordinary material and generator budget already allocated for the run.
+	local progressionYieldByResource = table.clone(guaranteedYieldByResource)
+	progressionYieldByResource.Coal = (progressionYieldByResource.Coal or 0) - openingCoalUnits
+	validateResourceDemand(manifest, progressionYieldByResource, bonusYieldByResource)
 	local allocatorValidation: any = ResourceAllocator.Validate(manifest.resources, {
 		worldSeed = manifest.worldSeed,
 		partySize = manifest.partySize,

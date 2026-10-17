@@ -634,7 +634,11 @@ local function ReadMockFlag(): boolean
 	return is_mock
 end
 
-local function WaitForStoreReady(profile_store)
+local function WaitForStoreReady(profile_store, is_mock)
+	-- Explicit mock stores are in-memory and do not depend on the Studio API probe.
+	if is_mock == true then
+		return
+	end
 	while profile_store.is_ready == false do
 		task.wait()
 	end
@@ -1230,9 +1234,9 @@ function ProfileStore.New(store_name, template)
 
 			Name = store_name,
 
-			StartSessionAsync = function(_, profile_key)
+			StartSessionAsync = function(_, profile_key, params)
 				MockFlag = true
-				return self:StartSessionAsync(profile_key)
+				return self:StartSessionAsync(profile_key, params)
 			end,
 			MessageAsync = function(_, profile_key, message)
 				MockFlag = true
@@ -1335,7 +1339,7 @@ function ProfileStore:StartSessionAsync(profile_key, params)
 		return nil
 	end
 
-	WaitForStoreReady(self)
+	WaitForStoreReady(self, is_mock)
 
 	local session_token = SessionToken(self.Name, profile_key, is_mock)
 
@@ -1584,7 +1588,7 @@ function ProfileStore:MessageAsync(profile_key, message)
 		return false
 	end
 
-	WaitForStoreReady(self)
+	WaitForStoreReady(self, is_mock)
 
 	local exp_backoff = 1
 
@@ -1664,7 +1668,7 @@ function ProfileStore:GetAsync(profile_key, version)
 		return nil
 	end
 
-	WaitForStoreReady(self)
+	WaitForStoreReady(self, is_mock)
 
 	if version ~= nil and (is_mock or DataStoreState ~= "Access") then
 		return nil -- No version support in mock mode
@@ -1728,7 +1732,7 @@ function ProfileStore:RemoveAsync(profile_key)
 		return false
 	end
 
-	WaitForStoreReady(self)
+	WaitForStoreReady(self, is_mock)
 
 	local wipe_status = false
 
@@ -1813,7 +1817,7 @@ function ProfileVersionQuery:NextAsync()
 	local is_stacking = VersionQueryNextAsyncStackingFlag == true
 	VersionQueryNextAsyncStackingFlag = false
 
-	WaitForStoreReady(self.profile_store)
+	WaitForStoreReady(self.profile_store, self.is_mock)
 
 	if ProfileStore.IsClosing == true then
 		return nil -- Silently fail :NextAsync() requests

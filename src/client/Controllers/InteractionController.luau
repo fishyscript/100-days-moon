@@ -15,6 +15,7 @@ local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnim
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local WorldItemInfoRules = require(ReplicatedStorage.Shared.Modules.WorldItemInfoRules)
 local WorldItemReleaseRules = require(ReplicatedStorage.Shared.Modules.WorldItemReleaseRules)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
@@ -28,6 +29,7 @@ type DragStateData = {
 	item: Instance?,
 	revision: number,
 	reason: number,
+	position: Vector3?,
 }
 
 type IntakeAppearance = {
@@ -40,6 +42,8 @@ type ScreenDragData = {
 	depth: number,
 	hitOffset: Vector3,
 	rotation: CFrame,
+	initialPosition: Vector3,
+	cameraOffset: Vector3,
 }
 
 type ReleasePresentation = {
@@ -161,6 +165,14 @@ local InteractionController = {
 local interactionRaycastParams = RaycastParams.new()
 interactionRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
 interactionRaycastParams.IgnoreWater = false
+local pickupRaycastParams = RaycastParams.new()
+pickupRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
+pickupRaycastParams.IgnoreWater = false
+local dragRaycastParams = RaycastParams.new()
+dragRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
+dragRaycastParams.IgnoreWater = false
+-- Carry prediction must match server collision, while pickup rays still query decoration.
+dragRaycastParams.RespectCanCollide = true
 local releaseRaycastParams = RaycastParams.new()
 releaseRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
 releaseRaycastParams.IgnoreWater = false
@@ -281,6 +293,17 @@ local primaryToolTap = Instance.new("BindableEvent")
 
 local function isCraftingOutputInteractionActive(): boolean
 	return localPlayer:GetAttribute(GameConfig.CRAFTING.OUTPUT_INTERACTION_ATTRIBUTE_NAME) == true
+end
+
+function InteractionController._canUseWorldActions(item: BasePart?): boolean
+	local starterPickaxe = item ~= nil
+		and item:GetAttribute(GameConfig.RUN_OPENING.PICKAXES.ITEM_ATTRIBUTE_NAME) == true
+		and item:GetAttribute("LoadoutItemType") == UpgradeCatalog.GetStartingPickaxeItemType()
+		and localPlayer:GetAttribute(GameConfig.RUN_OPENING.PICKAXES.CLAIMED_ATTRIBUTE_NAME) ~= true
+	return RunOpeningRules.CanPerformAction(
+		Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE),
+		if starterPickaxe then "StarterPickaxe" else nil
+	)
 end
 
 local function isReservedCraftedOutput(item: BasePart?): boolean
@@ -494,6 +517,48 @@ local function refreshRaycastFilter()
 		table.insert(excluded, getCarryableRoot(activeDraggedItem))
 	end
 	interactionRaycastParams.FilterDescendantsInstances = excluded
+	dragRaycastParams.FilterDescendantsInstances = excluded
+	-- Machine artwork and support colliders must not hide items on their trays.
+	-- Only selection rays skip them; mining and physical carry/release keep walls.
+	local pickupExcluded = table.clone(excluded)
+	local map = Workspace:FindFirstChild(GameConfig.CRAFTING.GAME_MAP_NAME)
+	local area = if map then map:FindFirstChild(GameConfig.CRAFTING.CRAFT_AREA_NAME) else nil
+	if area then
+		for _, name in
+			{
+				GameConfig.CRAFTING.FABRICATOR_NAME,
+				GameConfig.CRAFTING.GRINDER.MODEL_NAME,
+				GameConfig.ORGANIC_PROCESSOR.MODEL_NAME,
+			}
+		do
+			local machine = area:FindFirstChild(name)
+			if machine then
+				table.insert(pickupExcluded, machine)
+			end
+		end
+	end
+	pickupRaycastParams.FilterDescendantsInstances = pickupExcluded
+end
+
+InteractionController._selectionFilterRefreshQueued = false
+function InteractionController._queueSelectionFilterRefresh(instance: Instance)
+	if
+		InteractionController._selectionFilterRefreshQueued
+		or not (
+			instance.Name == GameConfig.CRAFTING.GAME_MAP_NAME
+			or instance.Name == GameConfig.CRAFTING.CRAFT_AREA_NAME
+			or instance.Name == GameConfig.CRAFTING.FABRICATOR_NAME
+			or instance.Name == GameConfig.CRAFTING.GRINDER.MODEL_NAME
+			or instance.Name == GameConfig.ORGANIC_PROCESSOR.MODEL_NAME
+		)
+	then
+		return
+	end
+	InteractionController._selectionFilterRefreshQueued = true
+	task.defer(function()
+		InteractionController._selectionFilterRefreshQueued = false
+		refreshRaycastFilter()
+	end)
 end
 
 local function getViewportPosition(input: InputObject): Vector2
@@ -523,6 +588,7 @@ local PickupAimAssist = {
 function PickupAimAssist.IsAvailable(target: BasePart?, root: BasePart): boolean
 	local pickupOwnerUserId = if target then target:GetAttribute("PickupOwnerUserId") else nil
 	return target ~= nil
+		and InteractionController._canUseWorldActions(target)
 		and target:IsDescendantOf(Workspace)
 		and target:GetAttribute("State") == "World"
 		and target:GetAttribute("DragOwnerUserId") == 0
@@ -551,7 +617,7 @@ function PickupAimAssist.Get(viewportPosition: Vector2, camera: Camera, root: Ba
 					local result = Workspace:Raycast(
 						camera.CFrame.Position,
 						direction.Unit * (direction.Magnitude + clearance),
-						interactionRaycastParams
+						pickupRaycastParams
 					)
 					if result and resolveWorldItemHandle(result.Instance) == candidate then
 						bestTarget = candidate
@@ -576,7 +642,7 @@ local function getDirectWorldItem(viewportPosition: Vector2): (BasePart?, Vector
 	local result = Workspace:Raycast(
 		ray.Origin,
 		ray.Direction * GameConfig.WORLD_ITEMS.SELECTION_RAY_DISTANCE,
-		interactionRaycastParams
+		pickupRaycastParams
 	)
 	local target = if result then resolveWorldItemHandle(result.Instance) else nil
 	if PickupAimAssist.IsAvailable(target, root) then
@@ -590,7 +656,7 @@ local function getDirectWorldItem(viewportPosition: Vector2): (BasePart?, Vector
 end
 
 local function getMiningAimFromResult(result: RaycastResult?): MiningAim?
-	if result == nil then
+	if result == nil or not InteractionController._canUseWorldActions() then
 		return nil
 	end
 	local target = findTaggedAncestor(result.Instance, ORE_NODE_TAG)
@@ -675,6 +741,9 @@ local function getAssistedMiningAim(viewportPosition: Vector2): MiningAim?
 end
 
 local function getMiningAim(viewportPosition: Vector2): MiningAim?
+	if not InteractionController._canUseWorldActions() then
+		return nil
+	end
 	local directAim = getMiningAimFromResult(raycastFromViewport(viewportPosition, GameConfig.MINING.REACH))
 	return directAim or getAssistedMiningAim(viewportPosition)
 end
@@ -764,6 +833,7 @@ end
 
 local function isCinematicActive(): boolean
 	return localPlayer:GetAttribute(CUTSCENE_LOCAL_ACTIVE_ATTRIBUTE_NAME) == true
+		or localPlayer:GetAttribute(GameConfig.RUN_OPENING.CONSTRUCTION.CAMERA.LOCAL_ACTIVE_ATTRIBUTE) == true
 end
 
 local function isMiningActionAvailable(): boolean
@@ -798,7 +868,11 @@ local function nextMiningRequestSequence(): number
 end
 
 local function sendMiningHit(sequence: number, aim: MiningAim)
-	if not aim.target:IsDescendantOf(Workspace) or aim.target:GetAttribute("Stage") == "Depleted" then
+	if
+		not InteractionController._canUseWorldActions()
+		or not aim.target:IsDescendantOf(Workspace)
+		or aim.target:GetAttribute("Stage") == "Depleted"
+	then
 		return
 	end
 	MiningPresentationController.PlayPredictedImpact(sequence, aim.target, aim.position, aim.normal)
@@ -831,6 +905,9 @@ local function startPickaxeSwing(allowMiss: boolean): boolean
 				then GameConfig.MELEE.PICKAXE.SWING_COOLDOWN_SECONDS
 				else InteractionController._getPickaxeSwingCooldownSeconds()
 		)
+	if aim == nil and combatHit == nil then
+		MiningPresentationController.PlaySwing()
+	end
 	swingRevision += 1
 	local revision = swingRevision
 	local requestSequence = nextMiningRequestSequence()
@@ -858,13 +935,14 @@ local function startPickaxeSwing(allowMiss: boolean): boolean
 			local refreshedAim = refreshLockedMiningAim(aim)
 			if refreshedAim then
 				sendMiningHit(requestSequence, refreshedAim)
+				return
 			end
-		elseif combatHit then
+		end
+		if combatHit then
 			combatHit()
 		end
 	end
 
-	MiningPresentationController.PlaySwing()
 	local track = getSwingTrack()
 	if track then
 		markerConnection = track:GetMarkerReachedSignal(GameConfig.MINING.ANIMATION_MARKER):Connect(sendHit)
@@ -995,7 +1073,16 @@ function InteractionController._canUseUpgradeItem(item: BasePart?): boolean
 		return false
 	end
 	local currentItemType = localPlayer:GetAttribute(`HotbarSlot{slot}ItemType`)
-	return type(currentItemType) == "string" and UpgradeCatalog.CanApplyLoadoutUpgrade(currentItemType, itemType)
+	if type(currentItemType) ~= "string" then
+		return false
+	end
+	-- Loadout replicates an empty slot as "", while upgrade predecessors use nil.
+	return UpgradeCatalog.CanApplyLoadoutUpgrade(if currentItemType ~= "" then currentItemType else nil, itemType)
+end
+
+function InteractionController._getUpgradeActionText(item: BasePart?): string
+	local itemType = InteractionController._getUpgradeItemType(item)
+	return if itemType ~= nil and UpgradeCatalog.IsStorageItem(itemType) then "EQUIP" else "USE"
 end
 
 local function isLoadoutPickup(item: BasePart?): boolean
@@ -1190,7 +1277,7 @@ local function getPrimaryInteractPresentation(): (string?, boolean)
 		elseif isRechargeItem(activeDraggedItem) then
 			return "RECHARGE", true
 		elseif InteractionController._canUseUpgradeItem(activeDraggedItem) then
-			return "USE", true
+			return InteractionController._getUpgradeActionText(activeDraggedItem), true
 		elseif isLoadoutPickup(activeDraggedItem) then
 			return "PICK UP", true
 		elseif isConsumable(activeDraggedItem) then
@@ -1201,7 +1288,7 @@ local function getPrimaryInteractPresentation(): (string?, boolean)
 	if hoveredWorldItem ~= nil then
 		if InteractionController._getUpgradeItemType(hoveredWorldItem) ~= nil then
 			if InteractionController._canUseUpgradeItem(hoveredWorldItem) then
-				return "USE", true
+				return InteractionController._getUpgradeActionText(hoveredWorldItem), true
 			end
 			return nil, false
 		end
@@ -1209,6 +1296,9 @@ local function getPrimaryInteractPresentation(): (string?, boolean)
 	end
 	if isMiningActionAvailable() then
 		local combat = primaryToolActions.Melee
+		if not InteractionController._canUseWorldActions() then
+			return GameConfig.MELEE.PICKAXE.MOBILE_BUTTON_TEXT, combat ~= nil and combat.ready
+		end
 		if currentMiningAim == nil and combat and combat.ready then
 			return combat.label, true
 		end
@@ -1234,13 +1324,21 @@ updateMobileControls = function()
 	local sackHasItems = type(sackCountValue) == "number" and sackCountValue > 0
 	local loadoutItemDroppable = InteractionController.IsEquippedLoadoutItemDroppable()
 	if dropButton then
-		dropButton.Visible = false
-		dropButton.Active = false
+		local showDrop = touchDragging
+			and not endingDrag
+			and isCraftingOutputInteractionActive()
+			and isReservedCraftedOutput(activeDraggedItem)
+		VisualSystem.SetMobileActionVisible(dropButton, showDrop)
+		VisualSystem.SetMobileActionState(dropButton, showDrop, true)
+		setButtonText(dropButton, "DROP ITEM")
 	end
 	if storeButton then
 		VisualSystem.SetMobileActionVisible(
 			storeButton,
-			touchDragging and sackEquipped and isStorable(activeDraggedItem)
+			touchDragging
+				and sackEquipped
+				and isStorable(activeDraggedItem)
+				and InteractionController._canUseWorldActions()
 		)
 		VisualSystem.SetMobileActionState(storeButton, true, true)
 	end
@@ -1251,7 +1349,10 @@ updateMobileControls = function()
 	if dropLastButton then
 		VisualSystem.SetMobileActionVisible(
 			dropLastButton,
-			touchEnabled and not dragging and ((sackEquipped and sackHasItems) or loadoutItemDroppable)
+			touchEnabled
+				and not dragging
+				and InteractionController._canUseWorldActions()
+				and ((sackEquipped and sackHasItems) or loadoutItemDroppable)
 		)
 		VisualSystem.SetMobileActionState(dropLastButton, true, true)
 		setButtonText(dropLastButton, if loadoutItemDroppable then "DROP ITEM" else "DROP LAST")
@@ -1478,11 +1579,14 @@ end
 local function updateDesktopStorePrompt()
 	local draggingWithMouse = activeDraggedItem ~= nil and not dragUsesTouch and not endingDrag
 	local target = if draggingWithMouse then activeDraggedItem else hoveredWorldItem
+	local craftingOutputInteraction = draggingWithMouse
+		and isCraftingOutputInteractionActive()
+		and isReservedCraftedOutput(target)
 	local hasTarget = target ~= nil
 	local shouldShow = isDesktopPointerAvailable()
 		and workspace:GetAttribute("RunState") == "Active"
 		and localPlayer:GetAttribute("IsAlive") == true
-		and not isCraftingActive()
+		and (not isCraftingActive() or craftingOutputInteraction)
 		and isSackEquipped()
 		and pendingDraggedItem == nil
 		and hasTarget
@@ -1505,7 +1609,7 @@ local function updateDesktopEatPrompt()
 		and (usableUpgrade or loadoutPickup or isConsumable(target) or rechargeAmount ~= nil)
 	if shouldShow and eatPrompt ~= nil then
 		eatPrompt.Text = if usableUpgrade
-			then `[{CONTEXT_KEY_CODE.Name}]  USE ITEM`
+			then `[{CONTEXT_KEY_CODE.Name}]  {InteractionController._getUpgradeActionText(target)}`
 			else if rechargeAmount ~= nil
 				then `[{CONTEXT_KEY_CODE.Name}]  RECHARGE`
 				else if loadoutPickup and target ~= nil
@@ -1583,6 +1687,8 @@ local function createScreenDragData(item: BasePart, hitPosition: Vector3, center
 		),
 		hitOffset = if centerItem then Vector3.zero else item.CFrame:PointToObjectSpace(hitPosition),
 		rotation = item.CFrame.Rotation,
+		initialPosition = item.Position,
+		cameraOffset = Vector3.zero,
 	}
 end
 
@@ -1592,7 +1698,7 @@ local function clampLocalDragTarget(item: BasePart?, root: BasePart, targetPosit
 		return targetPosition
 	end
 
-	local obstruction = Workspace:Raycast(root.Position, centerOffset, interactionRaycastParams)
+	local obstruction = Workspace:Raycast(root.Position, centerOffset, dragRaycastParams)
 	if obstruction == nil then
 		return targetPosition
 	end
@@ -1620,7 +1726,13 @@ local function getScreenDragPosition(): Vector3?
 		grabbedPoint = root.Position + grabbedOffset.Unit * GameConfig.WORLD_ITEMS.DESKTOP_MAX_DRAG_DISTANCE
 	end
 
-	local targetPosition = grabbedPoint - data.rotation:VectorToWorldSpace(data.hitOffset)
+	local targetPosition = grabbedPoint
+		- data.rotation:VectorToWorldSpace(data.hitOffset)
+		+ camera.CFrame:VectorToWorldSpace(data.cameraOffset)
+	local targetOffset = targetPosition - root.Position
+	if targetOffset.Magnitude > GameConfig.WORLD_ITEMS.MAX_DRAG_DISTANCE then
+		targetPosition = root.Position + targetOffset.Unit * GameConfig.WORLD_ITEMS.MAX_DRAG_DISTANCE
+	end
 	-- Mirror the server obstruction clamp so either input mode predicts the same safe release point.
 	return clampLocalDragTarget(activeDraggedItem, root, targetPosition)
 end
@@ -1830,14 +1942,20 @@ function InteractionController._requestEndDrag()
 end
 
 function InteractionController._requestStoreDraggedItem()
-	if activeDraggedItem and isStorable(activeDraggedItem) and isSackEquipped() then
+	if
+		InteractionController._canUseWorldActions()
+		and activeDraggedItem
+		and isStorable(activeDraggedItem)
+		and isSackEquipped()
+	then
 		Packets.SackRequest.send(storeRequestPayload)
 	end
 end
 
 function InteractionController._requestStoreHoveredItem()
 	if
-		not isDesktopPointerAvailable()
+		not InteractionController._canUseWorldActions()
+		or not isDesktopPointerAvailable()
 		or workspace:GetAttribute("RunState") ~= "Active"
 		or localPlayer:GetAttribute("IsAlive") ~= true
 		or activeDraggedItem
@@ -1860,7 +1978,7 @@ function InteractionController._requestStoreHoveredItem()
 end
 
 function InteractionController._requestEatItem(item: BasePart?)
-	if item == nil or not isConsumable(item) then
+	if not InteractionController._canUseWorldActions() or item == nil or not isConsumable(item) then
 		return
 	end
 	Packets.ConsumableRequest.send({
@@ -1870,7 +1988,7 @@ function InteractionController._requestEatItem(item: BasePart?)
 end
 
 function InteractionController._requestPickupItem(item: BasePart?, revision: number?)
-	if item == nil or not isLoadoutPickup(item) then
+	if not InteractionController._canUseWorldActions(item) or item == nil or not isLoadoutPickup(item) then
 		return
 	end
 	local revisionAttribute = item:GetAttribute("Revision")
@@ -1886,7 +2004,11 @@ function InteractionController._requestPickupItem(item: BasePart?, revision: num
 end
 
 function InteractionController._requestUseUpgradeItem(item: BasePart?, revision: number?)
-	if item == nil or not InteractionController._canUseUpgradeItem(item) then
+	if
+		not InteractionController._canUseWorldActions()
+		or item == nil
+		or not InteractionController._canUseUpgradeItem(item)
+	then
 		return
 	end
 	local revisionAttribute = item:GetAttribute("Revision")
@@ -1902,7 +2024,7 @@ function InteractionController._requestUseUpgradeItem(item: BasePart?, revision:
 end
 
 function InteractionController._requestRechargeItem(item: BasePart?, revision: number?)
-	if item == nil or not isRechargeItem(item) then
+	if not InteractionController._canUseWorldActions() or item == nil or not isRechargeItem(item) then
 		return
 	end
 	local revisionAttribute = item:GetAttribute("Revision")
@@ -1965,13 +2087,23 @@ function InteractionController._requestContextDraggedItem()
 end
 
 function InteractionController._requestDropLastItem()
-	if not activeDraggedItem and not pendingDraggedItem and isSackEquipped() then
+	if
+		InteractionController._canUseWorldActions()
+		and not activeDraggedItem
+		and not pendingDraggedItem
+		and isSackEquipped()
+	then
 		Packets.SackRequest.send(dropLastRequestPayload)
 	end
 end
 
 function InteractionController.RequestHeldItemDrop()
-	if activeDraggedItem or pendingDraggedItem or isCraftingActive() then
+	if
+		not InteractionController._canUseWorldActions()
+		or activeDraggedItem
+		or pendingDraggedItem
+		or isCraftingActive()
+	then
 		return
 	end
 	if isSackEquipped() then
@@ -1982,7 +2114,7 @@ function InteractionController.RequestHeldItemDrop()
 end
 
 function InteractionController._requestBeginDrag(item: BasePart, usesTouch: boolean, hitPosition: Vector3?)
-	if activeDraggedItem or pendingDraggedItem then
+	if not InteractionController._canUseWorldActions(item) or activeDraggedItem or pendingDraggedItem then
 		return
 	end
 	stopMiningHold(true)
@@ -2097,6 +2229,7 @@ function InteractionController._ensureInteractButton(gameHUD: Instance): GuiButt
 	button.Selectable = false
 	VisualSystem.StyleMobileActionButton(button)
 	VisualSystem.BindMobileActionToJump(button, "Right")
+	button:SetAttribute("CraftingOutputAction", true)
 
 	if button:GetAttribute("PrimaryInteractInputBound") ~= true then
 		button:SetAttribute("PrimaryInteractInputBound", true)
@@ -2115,12 +2248,17 @@ function InteractionController._tryBindHudControls(playerGui: PlayerGui): boolea
 	if not dropButton or not dropButton:IsDescendantOf(gameHUD) then
 		dropButton = InteractionController._findGuiButton(gameHUD, DROP_BUTTON_NAMES)
 		if dropButton then
+			dropButton:SetAttribute("CraftingOutputAction", true)
+			dropButton:SetAttribute("LunarSecondary", true)
+			VisualSystem.BindMobileActionToJump(dropButton, "Above")
+			LunarControls.Action(dropButton, "DROP ITEM")
 			dropButton.Activated:Connect(InteractionController._requestEndDrag)
 		end
 	end
 	if not storeButton or not storeButton:IsDescendantOf(gameHUD) then
 		storeButton = InteractionController._findGuiButton(gameHUD, STORE_BUTTON_NAMES)
 		if storeButton then
+			storeButton:SetAttribute("CraftingOutputAction", true)
 			storeButton:SetAttribute("LunarSecondary", true)
 			VisualSystem.BindMobileActionToJump(storeButton, "Secondary")
 			LunarControls.Action(storeButton, "STORE")
@@ -2315,7 +2453,16 @@ function InteractionController._onInputBegan(input: InputObject, gameProcessedEv
 		if not isCraftingOutputInteractionActive() then
 			return
 		end
-		if input.KeyCode == CONTEXT_KEY_CODE then
+		if input.KeyCode == GameConfig.SACK.STORE_KEY_CODE and isReservedCraftedOutput(activeDraggedItem) then
+			InteractionController._requestStoreDraggedItem()
+		elseif
+			(
+				input.KeyCode == GameConfig.LOADOUT.DROP_KEY_CODE
+				or input.KeyCode == GameConfig.LOADOUT.DROP_GAMEPAD_KEY_CODE
+			) and isReservedCraftedOutput(activeDraggedItem)
+		then
+			InteractionController._requestEndDrag()
+		elseif input.KeyCode == CONTEXT_KEY_CODE then
 			InteractionController._requestContextHoveredItem()
 		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
 			primaryMouseHeld = true
@@ -2394,6 +2541,23 @@ end
 function InteractionController._onDragState(data: DragStateData)
 	local item = data.item
 	if data.accepted and item and item:IsA("BasePart") then
+		local acceptedPosition = data.position
+		if
+			acceptedPosition ~= nil
+			and (
+				typeof(acceptedPosition) ~= "Vector3"
+				or not (
+					acceptedPosition.X > -math.huge
+					and acceptedPosition.X < math.huge
+					and acceptedPosition.Y > -math.huge
+					and acceptedPosition.Y < math.huge
+					and acceptedPosition.Z > -math.huge
+					and acceptedPosition.Z < math.huge
+				)
+			)
+		then
+			acceptedPosition = nil
+		end
 		ReleasePresentationController.Clear()
 		local previousItem = activeDraggedItem
 		local previousUsesTouch = dragUsesTouch
@@ -2419,6 +2583,13 @@ function InteractionController._onDragState(data: DragStateData)
 			nextScreenDragData = previousScreenDragData
 		end
 		nextScreenDragData = nextScreenDragData or createScreenDragData(item, item.Position, dragUsesTouch)
+		local camera = Workspace.CurrentCamera
+		if previousItem ~= item and nextScreenDragData and acceptedPosition and camera then
+			-- The server may lift a newly grabbed ragdoll before its physical pose
+			-- replicates. Keep that recovery in the hold frame as the camera turns.
+			nextScreenDragData.cameraOffset =
+				camera.CFrame:VectorToObjectSpace(acceptedPosition - nextScreenDragData.initialPosition)
+		end
 
 		pendingDraggedItem = nil
 		pendingDragUsesTouch = false
@@ -2433,7 +2604,7 @@ function InteractionController._onDragState(data: DragStateData)
 		updateDesktopEatPrompt()
 
 		if nextScreenDragData then
-			local initialPosition = if previousItem == item then previousPresentedPosition else nil
+			local initialPosition = if previousItem == item then previousPresentedPosition else acceptedPosition
 			beginScreenDragPresentation(item, nextScreenDragData, initialPosition)
 		else
 			clearScreenDragPresentation()
@@ -2612,14 +2783,23 @@ function InteractionController.Init()
 		end
 		updateActionAvailability()
 	end)
-	localPlayer:GetAttributeChangedSignal(CUTSCENE_LOCAL_ACTIVE_ATTRIBUTE_NAME):Connect(function()
+	local function onCinematicChanged()
 		if isCinematicActive() then
 			InteractionController.PrepareForCinematic()
 		end
 		updateItemInfoSuppression()
 		updateActionAvailability()
-	end)
+	end
+	localPlayer:GetAttributeChangedSignal(CUTSCENE_LOCAL_ACTIVE_ATTRIBUTE_NAME):Connect(onCinematicChanged)
+	localPlayer
+		:GetAttributeChangedSignal(GameConfig.RUN_OPENING.CONSTRUCTION.CAMERA.LOCAL_ACTIVE_ATTRIBUTE)
+		:Connect(onCinematicChanged)
 	workspace:GetAttributeChangedSignal("RunState"):Connect(updateActionAvailability)
+	Workspace:GetAttributeChangedSignal(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE):Connect(function()
+		resetMiningState()
+		updateWorldItemHover()
+		updateActionAvailability()
+	end)
 	UserInputService:GetPropertyChangedSignal("MouseEnabled"):Connect(updateWorldItemHover)
 	UserInputService:GetPropertyChangedSignal("KeyboardEnabled"):Connect(updateWorldItemHover)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(function()
@@ -2647,12 +2827,14 @@ function InteractionController.Init()
 	end)
 	localPlayer.CharacterRemoving:Connect(resetMiningState)
 	Workspace.DescendantAdded:Connect(function(instance)
+		InteractionController._queueSelectionFilterRefresh(instance)
 		if instance.Name == FUEL_INTAKE_NAME then
 			updateFuelIntakePresentation()
 		elseif instance.Name == GRINDER_VISUAL_HITBOX_NAME then
 			updateGrinderVisualHitboxPresentation()
 		end
 	end)
+	Workspace.DescendantRemoving:Connect(InteractionController._queueSelectionFilterRefresh)
 	RunService.RenderStepped:Connect(function(deltaTime)
 		hoverElapsed += deltaTime
 		if hoverElapsed >= HOVER_UPDATE_INTERVAL then
@@ -2760,6 +2942,10 @@ end
 
 function InteractionController.OnDragStateChanged(callback: () -> ()): RBXScriptConnection
 	return dragStateChanged.Event:Connect(callback)
+end
+
+function InteractionController.GetDraggedWorldItem(): (BasePart?, number?)
+	return activeDraggedItem, if activeDraggedItem then activeRevision else nil
 end
 
 -- Mining owns pickaxe input and animation; melee supplies only the enemy hit attempt.

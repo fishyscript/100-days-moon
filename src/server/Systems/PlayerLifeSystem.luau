@@ -97,7 +97,7 @@ local function applyRecoverySpawnAndProtection(player: Player, character: Model)
 	if not RunOpeningSystem.IsRecoveringUserId(player.UserId) then
 		return
 	end
-	local recoveryCFrame = RunOpeningSystem.GetRecoveryCFrame()
+	local recoveryCFrame = RunOpeningSystem.GetRecoveryCFrame(character)
 	if recoveryCFrame ~= nil then
 		character:PivotTo(recoveryCFrame)
 	end
@@ -121,12 +121,15 @@ local function handleDeath(player: Player, character: Model)
 		return
 	end
 	deathHandled[player] = true
-	ClassState.CloseKit(player)
 	player:SetAttribute("IsAlive", false)
-	OnboardingAnalyticsSystem.RecordDeath(player)
+	local protectedReplacement = RunOpeningSystem.IsVitalsProtected()
+	if not protectedReplacement then
+		OnboardingAnalyticsSystem.RecordDeath(player)
+	end
 	SackSystem.SpillContents(player, getDropPosition(player))
 	local recoveryAccepted = RunOpeningSystem.TryBeginRecovery(player)
 	if not recoveryAccepted then
+		ClassState.CloseKit(player)
 		RunState.ReportDeath(player)
 	end
 	if playDeathAnimation(character) then
@@ -157,6 +160,7 @@ local function handleDeath(player: Player, character: Model)
 			if not loaded then
 				warn(`[PlayerLifeSystem] Failed to recover {player.Name}: {message}`)
 				RunOpeningSystem.ResolveRecovery(player, false)
+				ClassState.CloseKit(player)
 				RunState.ReportDeath(player)
 				return
 			end
@@ -179,6 +183,22 @@ local function handleDeath(player: Player, character: Model)
 			RunOpeningSystem.ResolveRecovery(player, true)
 		end)
 	end
+end
+
+local function handleMissingCharacter(player: Player, character: Model)
+	-- CharacterRemoving and root destruction can precede Humanoid.Died on a void/reset.
+	-- Defer until a normal server replacement or PlayerRemoving has had a chance to publish.
+	task.defer(function()
+		if
+			departingPlayers[player]
+			or player.Parent ~= Players
+			or not RunState.IsPlayerAliveInRun(player)
+			or (player.Character ~= nil and player.Character ~= character)
+		then
+			return
+		end
+		handleDeath(player, character)
+	end)
 end
 
 local function prepareCharacter(player: Player, character: Model)
@@ -211,6 +231,12 @@ local function prepareCharacter(player: Player, character: Model)
 	humanoid.Died:Connect(function()
 		handleDeath(player, character)
 	end)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.Destroying:Connect(function()
+			handleMissingCharacter(player, character)
+		end)
+	end
 end
 
 local function loadWaitingPlayer(player: Player)
@@ -233,6 +259,9 @@ local function onPlayerAdded(player: Player)
 	player.CharacterAdded:Connect(function(character)
 		prepareCharacter(player, character)
 	end)
+	player.CharacterRemoving:Connect(function(character)
+		handleMissingCharacter(player, character)
+	end)
 	task.spawn(loadWaitingPlayer, player)
 end
 
@@ -240,14 +269,17 @@ function PlayerLifeSystem.IsAlive(player: Player): boolean
 	return player:GetAttribute("IsAlive") == true
 end
 
-function PlayerLifeSystem.ApplyOxygenDamage(player: Player)
-	if not PlayerLifeSystem.IsAlive(player) then
+function PlayerLifeSystem.ApplyOxygenDamage(player: Player, elapsedSeconds: number?)
+	if not PlayerLifeSystem.IsAlive(player) or not RunState.CanPlayerTakeDamage(player) then
 		return
 	end
 	local character = player.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if humanoid and humanoid.Health > 0 then
-		humanoid:TakeDamage(GameConfig.OXYGEN.SUFFOCATION_DAMAGE_PER_SECOND * GameConfig.OXYGEN.UPDATE_INTERVAL_SECONDS)
+		humanoid:TakeDamage(
+			GameConfig.OXYGEN.SUFFOCATION_DAMAGE_PER_SECOND
+				* (elapsedSeconds or GameConfig.OXYGEN.UPDATE_INTERVAL_SECONDS)
+		)
 	end
 end
 

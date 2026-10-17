@@ -24,7 +24,6 @@ type PlayerAnalyticsState = {
 	maximumHintTier: number,
 	fallbackUsed: boolean,
 	recoveryUsed: boolean,
-	oxygenReserveUsed: boolean,
 	lastClientEventAt: number,
 	lastCueRevision: number,
 	onboardingAchieved: { [string]: boolean },
@@ -68,7 +67,6 @@ local ONBOARDING_BY_OPENING = table.freeze({
 	PowerRestored = "RestoredPower",
 	FirstContactStarted = "FirstContactStarted",
 	FirstContactCompleted = "CompletedFirstContact",
-	Day2Reached = "ReachedDay2",
 })
 
 local function isFinite(value: number): boolean
@@ -102,7 +100,6 @@ local function ensureState(player: Player): PlayerAnalyticsState
 		maximumHintTier = 0,
 		fallbackUsed = false,
 		recoveryUsed = false,
-		oxygenReserveUsed = false,
 		lastClientEventAt = -math.huge,
 		lastCueRevision = 0,
 		onboardingAchieved = {},
@@ -202,23 +199,12 @@ local function logContextEvent(
 end
 
 local function refreshOutcomeFlags(player: Player, state: PlayerAnalyticsState)
-	state.fallbackUsed = state.fallbackUsed
-		or player:GetAttribute("OpeningEmergencyWeapon") == true
-		or player:GetAttribute(GameConfig.RUN_OPENING.FALLBACK_GRANTED_ATTRIBUTE_NAME) == true
+	state.fallbackUsed = state.fallbackUsed or player:GetAttribute("OpeningPickaxeFallback") == true
 	state.recoveryUsed = state.recoveryUsed or player:GetAttribute("OpeningRecoveryUsed") == true
-	state.oxygenReserveUsed = state.oxygenReserveUsed
-		or player:GetAttribute(GameConfig.RUN_OPENING.OXYGEN_RESERVE.USED_ATTRIBUTE_NAME) == true
 end
 
 local function recoveryContext(state: PlayerAnalyticsState): string
-	if state.recoveryUsed and state.oxygenReserveUsed then
-		return "Both"
-	elseif state.recoveryUsed then
-		return "Death"
-	elseif state.oxygenReserveUsed then
-		return "Oxygen"
-	end
-	return "None"
+	return if state.recoveryUsed then "RefuelingRecovery" else "None"
 end
 
 local function flushOnboardingSteps(player: Player, state: PlayerAnalyticsState)
@@ -408,7 +394,7 @@ local function finishParticipation(player: Player, state: PlayerAnalyticsState, 
 	if summary == nil then
 		return
 	end
-	local fields = {
+	local fields: { [string]: boolean | number | string } = {
 		outcome = outcome,
 		attempt = if summary.attempt == 1 then "Initial" else "Retry",
 		participation = if summary.hits > 0 then "Hit" else "NoHit",

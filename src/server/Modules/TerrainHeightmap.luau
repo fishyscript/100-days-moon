@@ -728,6 +728,9 @@ end
 
 function SamplerMethods.GetMaterial(self: any, x: number, z: number): Enum.Material
 	local point = Vector2.new(x, z)
+	if (point - self.manifest.center).Magnitude <= TERRAIN.CAMP_MATERIAL_RADIUS_STUDS then
+		return TERRAIN.CAMP_MATERIAL
+	end
 	local formations = (self.manifest :: any).formations
 	if type(formations) == "table" then
 		local candidates = if self.useSpatialIndex

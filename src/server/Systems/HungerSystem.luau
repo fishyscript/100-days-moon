@@ -173,7 +173,9 @@ local function updatePlayer(player: Player, state: PlayerHungerState, deltaTime:
 		state.nextStarvationDamageAt = now + GameConfig.HUNGER.STARVATION_DAMAGE_INTERVAL_SECONDS
 	elseif now >= nextDamageAt then
 		state.nextStarvationDamageAt = now + GameConfig.HUNGER.STARVATION_DAMAGE_INTERVAL_SECONDS
-		humanoid:TakeDamage(GameConfig.HUNGER.STARVATION_DAMAGE)
+		if RunState.CanPlayerTakeDamage(player) then
+			humanoid:TakeDamage(GameConfig.HUNGER.STARVATION_DAMAGE)
+		end
 	end
 end
 
@@ -195,7 +197,7 @@ end
 
 function HungerSystem.CanSprint(player: Player): boolean
 	local state = statesByPlayer[player]
-	return state ~= nil and state.hunger > 0 and RunState.CanPlayerAct(player)
+	return state ~= nil and state.hunger > 0 and RunState.CanPlayerAct(player, "Move")
 end
 
 function HungerSystem.RestoreHunger(player: Player, amount: number): number?

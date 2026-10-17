@@ -7,10 +7,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
 local CraftingOutputRules = require(ReplicatedStorage.Shared.Modules.CraftingOutputRules)
 local GameTypes = require(ReplicatedStorage.Shared.Modules.GameTypes)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local WorldItemReleaseRules = require(ReplicatedStorage.Shared.Modules.WorldItemReleaseRules)
 local ItemModelFactory = require(script.Parent.Parent.Modules.ItemModelFactory)
 local WorldItemPlacementRules = require(script.Parent.Parent.Modules.WorldItemPlacementRules)
@@ -18,6 +20,7 @@ local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RunState = require(script.Parent.RunState)
 local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
+local BraceletOnboardingSystem = require(script.Parent.BraceletOnboardingSystem)
 
 type WorldItemState = GameTypes.WorldItemState
 type StoredItem = GameTypes.StoredItem
@@ -65,6 +68,7 @@ type WorldItemRecord = {
 	lastUpdateAt: number,
 	lastActivityAt: number,
 	releaseMotionState: WorldItemReleaseRules.State?,
+	lastClearDragPosition: Vector3?,
 	idleSince: number,
 	idleCleanupScheduled: boolean,
 	expires: boolean,
@@ -162,6 +166,7 @@ local dragPositionChanged = Instance.new("BindableEvent")
 local dragRaycastParams = RaycastParams.new()
 dragRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
 dragRaycastParams.IgnoreWater = false
+dragRaycastParams.RespectCanCollide = true
 local dropRaycastParams = RaycastParams.new()
 dropRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
 dropRaycastParams.IgnoreWater = false
@@ -318,6 +323,12 @@ local function validateDropConfiguration()
 		or type(config.DROP_SURFACE_CLEARANCE_STUDS) ~= "number"
 		or not isFiniteNumber(config.DROP_SURFACE_CLEARANCE_STUDS)
 		or config.DROP_SURFACE_CLEARANCE_STUDS < 0
+		or type(config.DROP_ORIGIN_UP_STUDS) ~= "number"
+		or not isFiniteNumber(config.DROP_ORIGIN_UP_STUDS)
+		or config.DROP_ORIGIN_UP_STUDS < 0
+		or type(config.DROP_SEARCH_STEP_STUDS) ~= "number"
+		or not isFiniteNumber(config.DROP_SEARCH_STEP_STUDS)
+		or config.DROP_SEARCH_STEP_STUDS <= 0
 		or type(config.GROUND_TOOL_COLLIDER_MIN_AXIS_STUDS) ~= "number"
 		or not isFiniteNumber(config.GROUND_TOOL_COLLIDER_MIN_AXIS_STUDS)
 		or config.GROUND_TOOL_COLLIDER_MIN_AXIS_STUDS <= 0
@@ -457,6 +468,119 @@ local function getRootPart(player: Player): BasePart?
 	return nil
 end
 
+function WorldItemSystem.ResolveDropPosition(player: Player, itemSize: Vector3): Vector3?
+	local root = getRootPart(player)
+	if
+		root == nil
+		or not isFiniteVector3(root.Position)
+		or not isFiniteVector3(itemSize)
+		or itemSize.X <= 0
+		or itemSize.Y <= 0
+		or itemSize.Z <= 0
+	then
+		return nil
+	end
+	local config = GameConfig.WORLD_ITEMS
+	local forward = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	if forward.Magnitude <= 1e-5 then
+		return nil
+	end
+	forward = forward.Unit
+	local origin = root.Position + Vector3.new(0, config.DROP_ORIGIN_UP_STUDS, 0)
+	local destination = origin + forward * config.DROP_DISTANCE
+	local filters: { Instance } = { ensureWorldItemsFolder() }
+	if player.Character then
+		table.insert(filters, player.Character)
+	end
+	dropRaycastParams.FilterDescendantsInstances = filters
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = filters
+	overlap.RespectCanCollide = true
+	local function occupied(point: Vector3): boolean
+		return #Workspace:GetPartBoundsInBox(CFrame.new(point), itemSize, overlap) > 0
+	end
+	local function sweep(start: Vector3, size: Vector3, direction: Vector3): number?
+		local hit = Workspace:Blockcast(CFrame.new(start), size, direction, dropRaycastParams)
+		return if hit then hit.Distance else nil
+	end
+	local function support(point: Vector3): Vector3?
+		local up = config.DROP_SURFACE_PROBE_UP_STUDS
+		local surface = Workspace:Raycast(
+			point + Vector3.new(0, up, 0),
+			Vector3.new(0, -(up + config.DROP_SURFACE_PROBE_DOWN_STUDS), 0),
+			dropRaycastParams
+		)
+		if surface == nil then
+			return nil
+		end
+		return WorldItemPlacementRules.ResolveSurfacePosition(
+			surface.Position,
+			surface.Normal,
+			CFrame.new(),
+			itemSize,
+			config.DROP_SURFACE_CLEARANCE_STUDS
+		)
+	end
+	local crafting = GameConfig.CRAFTING
+	local map = Workspace:FindFirstChild(crafting.GAME_MAP_NAME)
+	local area = if map then map:FindFirstChild(crafting.CRAFT_AREA_NAME) else nil
+	local grinderModel = if area then area:FindFirstChild(crafting.GRINDER.MODEL_NAME) else nil
+	local intake = if grinderModel then grinderModel:FindFirstChild(crafting.GRINDER.VISUAL_HITBOX_NAME) else nil
+	if intake and intake:IsA("BasePart") then
+		-- Facing targets the elevated tray even when the character/drop hand is above or below it.
+		-- Clearance still sweeps from the actual server origin, so this projection cannot bypass walls.
+		local intakeOrigin = Vector3.new(origin.X, intake.Position.Y, origin.Z)
+		local crossing = GrinderIntakeRules.IntersectFrontSegment(
+			intakeOrigin,
+			intakeOrigin + forward * config.DROP_DISTANCE,
+			intake.CFrame,
+			intake.Size
+		)
+		if crossing then
+			-- Use the tray floor, not the taller machine body behind it, as support.
+			local localPoint = intake.CFrame:PointToObjectSpace(crossing)
+			local half = intake.Size * 0.5
+			localPoint = Vector3.new(
+				localPoint.X,
+				-half.Y + itemSize.Y * 0.5 + config.DROP_SURFACE_CLEARANCE_STUDS,
+				-half.Z + itemSize.Z * 0.5 + config.DROP_SURFACE_CLEARANCE_STUDS
+			)
+			local candidate = intake.CFrame:PointToWorldSpace(localPoint)
+			local horizontal = Vector3.new(candidate.X - origin.X, 0, candidate.Z - origin.Z).Magnitude
+			if
+				horizontal <= config.DROP_DISTANCE
+				and GrinderIntakeRules.IsInside(candidate, intake.CFrame, intake.Size)
+				and not occupied(origin)
+				and not occupied(candidate)
+				and sweep(origin, itemSize, candidate - origin) == nil
+			then
+				return candidate
+			end
+		end
+	end
+	return WorldItemPlacementRules.ResolveReachableSegment(
+		origin,
+		destination,
+		itemSize,
+		config.DROP_SURFACE_CLEARANCE_STUDS,
+		config.DROP_SEARCH_STEP_STUDS,
+		sweep,
+		occupied,
+		support
+	)
+end
+
+function WorldItemSystem.ResolveModelDropOffset(player: Player, model: Model): Vector3?
+	local boundsCFrame, boundsSize = model:GetBoundingBox()
+	local size = WorldItemPlacementRules.ResolveWorldAlignedSize(boundsCFrame, boundsSize)
+	if size == nil then
+		return nil
+	end
+	local position = WorldItemSystem.ResolveDropPosition(player, size)
+	return if position then position - boundsCFrame.Position else nil
+end
+
 local function setServerNetworkOwner(part: BasePart)
 	local canSetOwnership = part:CanSetNetworkOwnership()
 	if canSetOwnership then
@@ -539,7 +663,21 @@ local function isRecordRootInWorkspace(record: WorldItemRecord): boolean
 		and (record.part == record.root or record.part:IsDescendantOf(record.root))
 end
 
+local function getInteractionAction(record: WorldItemRecord?): RunOpeningRules.Action?
+	if
+		record ~= nil
+		and record.loadoutItemType == UpgradeCatalog.GetStartingPickaxeItemType()
+		and record.part:GetAttribute(GameConfig.RUN_OPENING.PICKAXES.ITEM_ATTRIBUTE_NAME) == true
+	then
+		return "StarterPickaxe"
+	end
+	return nil
+end
+
 local function isReservedCraftingOutputInteraction(player: Player, record: WorldItemRecord): boolean
+	if not RunOpeningRules.CanPerformAction(Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)) then
+		return false
+	end
 	local authorizedUserIdAttribute =
 		record.part:GetAttribute(GameConfig.CRAFTING.OUTPUT_DRAG_AUTHORIZED_USER_ID_ATTRIBUTE_NAME)
 	local authorizedUserId = if type(authorizedUserIdAttribute) == "number" then authorizedUserIdAttribute else 0
@@ -598,6 +736,7 @@ local function sendDragState(player: Player, accepted: boolean, item: BasePart?,
 		item = item,
 		revision = revision,
 		reason = reason,
+		position = if accepted and item and isFiniteVector3(item.Position) then item.Position else nil,
 	}, player)
 end
 
@@ -700,6 +839,17 @@ local function scheduleIdleCleanup(record: WorldItemRecord)
 		if recordsByPart[record.part] ~= record or record.state ~= "World" then
 			return
 		end
+		if
+			record.part:GetAttribute("OpeningRequiredFuel") == true
+			or record.part:GetAttribute("OpeningStarterPickaxe") == true
+			or (
+				record.part:GetAttribute("OpeningRequiredCoal") == true and BraceletOnboardingSystem.HasUnfundedDemand()
+			)
+		then
+			record.idleSince = os.clock()
+			scheduleIdleCleanup(record)
+			return
+		end
 		if os.clock() - record.idleSince >= GameConfig.WORLD_ITEMS.IDLE_LIFETIME_SECONDS then
 			destroyRecord(record, "Consumed")
 		else
@@ -708,10 +858,77 @@ local function scheduleIdleCleanup(record: WorldItemRecord)
 	end)
 end
 
+local function resolveDragClearance(record: WorldItemRecord, owner: Player, destination: Vector3): Vector3?
+	-- Executed only for accepted network drag updates/releases, never per-frame.
+	local filters: { Instance } = { record.root }
+	if owner.Character then
+		table.insert(filters, owner.Character)
+	end
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = filters
+	overlap.RespectCanCollide = true
+	overlap.MaxParts = 1
+	local cast = RaycastParams.new()
+	cast.FilterType = Enum.RaycastFilterType.Exclude
+	cast.FilterDescendantsInstances = filters
+	cast.RespectCanCollide = true
+	local rotation = record.part.CFrame.Rotation
+	local size = record.part.Size
+	local alignedSize = WorldItemPlacementRules.ResolveWorldAlignedSize(record.part.CFrame, size)
+	local terrainCast = RaycastParams.new()
+	terrainCast.FilterType = Enum.RaycastFilterType.Include
+	terrainCast.FilterDescendantsInstances = { Workspace.Terrain }
+	local function occupied(point: Vector3): boolean
+		if #Workspace:GetPartBoundsInBox(CFrame.new(point) * rotation, size, overlap) > 0 then
+			return true
+		end
+		-- Bounds queries exclude Terrain and shapecasts ignore initial overlap. A bounded
+		-- footprint check catches a settling item penetrating the ground before its first drag.
+		if alignedSize then
+			local half = alignedSize / 2
+			local lift = GameConfig.WORLD_ITEMS.DRAG_RECOVERY_LIFT_STUDS
+			local clearance = GameConfig.WORLD_ITEMS.DROP_SURFACE_CLEARANCE_STUDS
+			for x = -1, 1 do
+				for z = -1, 1 do
+					local origin = point + Vector3.new(x * half.X, half.Y + lift, z * half.Z)
+					local hit =
+						Workspace:Raycast(origin, -Vector3.yAxis * (alignedSize.Y + lift + clearance), terrainCast)
+					if hit and hit.Position.Y > point.Y - half.Y - clearance then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+	return WorldItemPlacementRules.ResolveDragPosition(
+		record.lastClearDragPosition,
+		destination,
+		GameConfig.WORLD_ITEMS.DROP_SURFACE_CLEARANCE_STUDS,
+		GameConfig.WORLD_ITEMS.DRAG_RECOVERY_LIFT_STUDS,
+		GameConfig.WORLD_ITEMS.DROP_SEARCH_STEP_STUDS,
+		occupied,
+		function(origin: Vector3, direction: Vector3): number?
+			local hit = Workspace:Blockcast(CFrame.new(origin) * rotation, size, direction, cast)
+			return if hit then hit.Distance else nil
+		end
+	)
+end
+
 local function releaseDrag(record: WorldItemRecord, reason: number, notifyPlayer: boolean)
 	local owner = record.owner
 	if not owner or draggedByPlayer[owner] ~= record then
 		return
+	end
+	local safePosition = resolveDragClearance(record, owner, record.part.Position)
+	if safePosition == nil then
+		local size = WorldItemPlacementRules.ResolveWorldAlignedSize(record.part.CFrame, record.part.Size)
+		safePosition = if size then WorldItemSystem.ResolveDropPosition(owner, size) else nil
+	end
+	if safePosition ~= nil then
+		setRecordPosition(record, safePosition)
+		record.lastClearDragPosition = safePosition
 	end
 	-- Publish the neutral owner before World so client guidance never observes a
 	-- released item as both loose and still owned by the previous dragger.
@@ -752,6 +969,11 @@ local function releaseDrag(record: WorldItemRecord, reason: number, notifyPlayer
 	record.part.CanCollide = record.originalCanCollide
 	record.part.CanTouch = record.originalCanTouch
 	record.part.Anchored = record.originalAnchored
+	if safePosition == nil then
+		-- A completely enclosed item remains queryable and recoverable instead of
+		-- enabling physics inside solid geometry and losing it below the map.
+		record.part.Anchored = true
+	end
 	setServerNetworkOwner(record.part)
 	if not record.rigidCarry and not record.originalAnchored and record.part:IsDescendantOf(Workspace) then
 		record.part.AssemblyLinearVelocity = releaseVelocity
@@ -777,7 +999,10 @@ local function startDragWatchdog(record: WorldItemRecord)
 			local owner = record.owner
 			if not owner then
 				return
-			elseif not RunState.CanPlayerAct(owner) and not isReservedCraftingOutputInteraction(owner, record) then
+			elseif
+				not RunState.CanPlayerAct(owner, getInteractionAction(record))
+				and not isReservedCraftingOutputInteraction(owner, record)
+			then
 				releaseDrag(record, DragReason.NotAlive, true)
 				return
 			elseif os.clock() - record.lastActivityAt >= GameConfig.WORLD_ITEMS.DRAG_TIMEOUT_SECONDS then
@@ -1080,11 +1305,15 @@ function WorldItemSystem.SpawnItem(itemType: string, position: Vector3, sourcePl
 end
 
 function WorldItemSystem.SpawnRequiredOpeningItem(itemType: string, position: Vector3): BasePart?
-	if itemType ~= GameConfig.RUN_OPENING.EMERGENCY_FUEL.ITEM_TYPE then
+	local coalTypes = GameConfig.MINING.RESOURCES.Coal.pickupItemTypes
+	if
+		itemType ~= UpgradeCatalog.GetStartingPickaxeItemType()
+		and itemType ~= coalTypes.Fragment
+		and itemType ~= coalTypes.Chunk
+	then
 		return nil
 	end
-	-- The opening cell pool is separately bounded by RunOpeningSystem. It must
-	-- remain recoverable even if unrestricted mining fills the ordinary item cap.
+	-- Callers bound these pools by original crew supply and stable recovery receipts.
 	return createItem(itemType, position, false, true, nil)
 end
 
@@ -1180,7 +1409,15 @@ function WorldItemSystem.TryBeginDrag(player: Player, item: BasePart): (boolean,
 
 	local record = recordsByPart[item]
 	if
-		not RunState.CanPlayerAct(player) and (record == nil or not isReservedCraftingOutputInteraction(player, record))
+		record ~= nil
+		and item:GetAttribute("OpeningStarterPickaxe") == true
+		and not LoadoutSystem.CanAcquireStarterPickaxe(player)
+	then
+		return false, record.revision, DragReason.Invalid
+	end
+	if
+		not RunState.CanPlayerAct(player, getInteractionAction(record))
+		and (record == nil or not isReservedCraftingOutputInteraction(player, record))
 	then
 		return false, if record then record.revision else 0, DragReason.NotAlive
 	end
@@ -1208,11 +1445,20 @@ function WorldItemSystem.TryBeginDrag(player: Player, item: BasePart): (boolean,
 	record.lastInteractorUserId = player.UserId
 	record.lastUpdateAt = os.clock() - (1 / GameConfig.NETWORK.MAX_DRAG_UPDATES_PER_SECOND)
 	record.lastActivityAt = os.clock()
-	record.releaseMotionState = WorldItemReleaseRules.Begin(item.Position, os.clock())
+	record.releaseMotionState = nil
+	record.lastClearDragPosition = nil
 	if not beginRigidCarry(record) then
 		record.owner = nil
 		return false, record.revision, DragReason.Invalid
 	end
+	local initialClearPosition = resolveDragClearance(record, player, item.Position)
+	if initialClearPosition then
+		-- A fresh ragdoll can rest partly inside Terrain. Start its actual carry at
+		-- the recovered pose so the first update does not snap back to a hidden lift.
+		setRecordPosition(record, initialClearPosition)
+		record.lastClearDragPosition = initialClearPosition
+	end
+	record.releaseMotionState = WorldItemReleaseRules.Begin(item.Position, os.clock())
 	if not transition(record, "World", "Dragged") then
 		record.owner = nil
 		finishRigidCarry(record)
@@ -1261,7 +1507,10 @@ function WorldItemSystem.UpdateDrag(player: Player, revision: number, position: 
 	then
 		return
 	end
-	if not RunState.CanPlayerAct(player) and not isReservedCraftingOutputInteraction(player, record) then
+	if
+		not RunState.CanPlayerAct(player, getInteractionAction(record))
+		and not isReservedCraftingOutputInteraction(player, record)
+	then
 		releaseDrag(record, DragReason.NotAlive, true)
 		return
 	end
@@ -1305,6 +1554,12 @@ function WorldItemSystem.UpdateDrag(player: Player, revision: number, position: 
 		end
 	end
 
+	local safePosition = resolveDragClearance(record, player, clampedPosition)
+	if safePosition == nil then
+		return
+	end
+	clampedPosition = safePosition
+	record.lastClearDragPosition = safePosition
 	record.lastUpdateAt = now
 	record.lastActivityAt = now
 	local releaseMotionState = record.releaseMotionState
@@ -1333,7 +1588,10 @@ function WorldItemSystem.EndDrag(player: Player, revision: number, finalPosition
 		sendDragState(player, true, record.part, record.revision, DragReason.Stale)
 		return
 	end
-	if not RunState.CanPlayerAct(player) and not isReservedCraftingOutputInteraction(player, record) then
+	if
+		not RunState.CanPlayerAct(player, getInteractionAction(record))
+		and not isReservedCraftingOutputInteraction(player, record)
+	then
 		releaseDrag(record, DragReason.NotAlive, true)
 		return
 	end
@@ -1400,6 +1658,13 @@ function WorldItemSystem.GetFuelValue(instance: Instance): number?
 	local handle = WorldItemSystem.ResolveItemHandle(instance)
 	local record = if handle then recordsByPart[handle] else nil
 	if
+		handle
+		and handle:GetAttribute("OpeningRequiredCoal") == true
+		and BraceletOnboardingSystem.HasUnfundedDemand()
+	then
+		return nil
+	end
+	if
 		record == nil
 		or (record.state ~= "World" and record.state ~= "Dragged")
 		or not isRecordRootInWorkspace(record)
@@ -1426,6 +1691,7 @@ function WorldItemSystem.ConsumeFuelItem(instance: Instance): number?
 		return nil
 	end
 
+	handle:SetAttribute("OpeningFuelConsumed", true)
 	destroyRecord(record, "Consumed")
 	return fuelValue
 end
@@ -1466,6 +1732,7 @@ function WorldItemSystem.TryLockWorldItem(item: BasePart, expectedItemType: stri
 	local record = recordsByPart[item]
 	if
 		record == nil
+		or item:GetAttribute("OpeningRequiredFuel") == true
 		or record.state ~= "World"
 		or record.owner ~= nil
 		or (expectedItemType ~= nil and record.itemType ~= expectedItemType)
@@ -1550,6 +1817,12 @@ end
 
 function WorldItemSystem.IsStorableItem(item: BasePart): boolean
 	local record = recordsByPart[item]
+	if
+		item:GetAttribute("OpeningRequiredFuel") == true
+		or (item:GetAttribute("OpeningRequiredCoal") == true and BraceletOnboardingSystem.HasUnfundedDemand())
+	then
+		return false
+	end
 	return record ~= nil and record.storable and (record.state == "World" or record.state == "Dragged")
 end
 
@@ -1558,6 +1831,7 @@ function WorldItemSystem.ConsumeWorldItem(item: BasePart): string?
 	local storedItem = if record then record.storedItem else nil
 	if
 		not record
+		or item:GetAttribute("OpeningRequiredFuel") == true
 		or not record.destroyOnConsume
 		or storedItem == nil
 		or storedItem.kind ~= "WorldItem"
@@ -1594,7 +1868,7 @@ end
 local function takeRecordForStorage(record: WorldItemRecord, player: Player): StoredItem?
 	local storedItem = snapshotStoredItem(record)
 	if
-		not record.storable
+		not WorldItemSystem.IsStorableItem(record.part)
 		or storedItem == nil
 		or recordsByPart[record.part] ~= record
 		or (record.state ~= "World" and record.state ~= "Dragged")
@@ -1649,8 +1923,33 @@ local function takeRecordForStorage(record: WorldItemRecord, player: Player): St
 	return storedItem
 end
 
+function WorldItemSystem.CanUseHeldCraftedOutput(player: Player, item: Instance?, revision: number?): boolean
+	if player.Parent ~= Players or player:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) ~= true then
+		return false
+	end
+	local record = draggedByPlayer[player]
+	if
+		record == nil
+		or record.state ~= "Dragged"
+		or record.owner ~= player
+		or recordsByPart[record.part] ~= record
+		or ((item == nil) ~= (revision == nil))
+		or (item ~= nil and item ~= record.part)
+		or (revision ~= nil and revision ~= record.revision)
+		or record.part:GetAttribute("CraftedOutput") ~= true
+		or not isReservedCraftingOutputInteraction(player, record)
+	then
+		return false
+	end
+	local outputId = record.part:GetAttribute("CraftedOutputId")
+	return type(outputId) == "string" and outputId ~= ""
+end
+
 function WorldItemSystem.TakeDraggedForStorage(player: Player): StoredItem?
-	if player.Parent ~= Players or not RunState.CanPlayerAct(player) then
+	if
+		player.Parent ~= Players
+		or (not RunState.CanPlayerAct(player) and not WorldItemSystem.CanUseHeldCraftedOutput(player, nil, nil))
+	then
 		return nil
 	end
 	local record = draggedByPlayer[player]
@@ -1686,7 +1985,15 @@ function WorldItemSystem.ConsumeNearbyWorldItem(
 	expectedItemType: string?,
 	expectedRevision: number?
 ): string?
-	if player.Parent ~= Players or not RunState.CanPlayerAct(player) then
+	if
+		player.Parent ~= Players
+		or (
+			not RunState.CanPlayerAct(player)
+			and not (
+				expectedRevision ~= nil and WorldItemSystem.CanUseHeldCraftedOutput(player, item, expectedRevision)
+			)
+		)
+	then
 		return nil
 	end
 
@@ -1736,7 +2043,7 @@ local function validateLoadoutItemInteraction(
 
 	local record = recordsByPart[item]
 	local isReservedCraftingPickup = record ~= nil and isReservedCraftingOutputInteraction(player, record)
-	if not RunState.CanPlayerAct(player) and not isReservedCraftingPickup then
+	if not RunState.CanPlayerAct(player, getInteractionAction(record)) and not isReservedCraftingPickup then
 		return nil, DragReason.NotAlive
 	end
 	local draggedRecord = draggedByPlayer[player]
@@ -1778,6 +2085,9 @@ local function validateLoadoutItemInteraction(
 end
 
 function WorldItemSystem.CanReceiveLoadoutPickup(player: Player, itemType: string): boolean
+	if itemType == UpgradeCatalog.GetStartingPickaxeItemType() then
+		return LoadoutSystem.CanAcquireStarterPickaxe(player)
+	end
 	if not UpgradeCatalog.IsUpgradeOutput(itemType) then
 		return LoadoutSystem.CanAddItem(player, itemType)
 	end
@@ -1795,7 +2105,10 @@ function WorldItemSystem.TryPickupLoadoutItem(player: Player, item: BasePart, re
 		return false, DragReason.Invalid
 	end
 
-	if not LoadoutSystem.TryAddItem(player, itemType) then
+	local acquired = if itemType == UpgradeCatalog.GetStartingPickaxeItemType()
+		then item:GetAttribute("OpeningStarterPickaxe") == true and LoadoutSystem.TryAcquireStarterPickaxe(player)
+		else LoadoutSystem.TryAddItem(player, itemType)
+	if not acquired then
 		return false, DragReason.Busy
 	end
 	local weaponDefinition = GameConfig.GROUND_TOOLS[itemType]
@@ -1827,7 +2140,12 @@ function WorldItemSystem.TryUseUpgradeItem(player: Player, item: BasePart, revis
 	if callback == nil or not UpgradeCatalog.IsUpgradeOutput(itemType) then
 		return false, DragReason.Invalid
 	end
-	if not callback(player, itemType) then
+	local applied = if itemType == UpgradeCatalog.GetStartingStorageItemType()
+		then BraceletOnboardingSystem.TryRedeemOutput(player, item, function()
+			return callback(player, itemType)
+		end)
+		else callback(player, itemType)
+	if not applied then
 		return false, DragReason.Busy
 	end
 
@@ -1901,7 +2219,33 @@ function WorldItemSystem.SpawnStoredItem(
 	if definition == nil or not definition.storable then
 		return nil
 	end
-	return createItem(itemType, position, true, bypassGlobalCap, sourcePlayer)
+	local item = createItem(itemType, position, true, bypassGlobalCap, sourcePlayer)
+	if item and sourcePlayer then
+		local record = recordsByPart[item]
+		if record == nil then
+			WorldItemSystem.DestroyItem(item)
+			return nil
+		end
+		local succeeded, resolved = pcall(function(): Vector3?
+			local boundsCFrame, boundsSize = item.CFrame, item.Size
+			if definition.resourcePickup == nil and record.root:IsA("Model") then
+				boundsCFrame, boundsSize = record.root:GetBoundingBox()
+			end
+			local size = WorldItemPlacementRules.ResolveWorldAlignedSize(boundsCFrame, boundsSize)
+			if size == nil then
+				return nil
+			end
+			local target = WorldItemSystem.ResolveDropPosition(sourcePlayer, size)
+			-- The model's bounding-box center need not coincide with its gameplay handle.
+			return if target then target + item.Position - boundsCFrame.Position else nil
+		end)
+		if not succeeded or resolved == nil then
+			WorldItemSystem.DestroyItem(item)
+			return nil
+		end
+		setRecordPosition(record, resolved)
+	end
+	return item
 end
 
 function WorldItemSystem.ConnectDragPositionChanged(

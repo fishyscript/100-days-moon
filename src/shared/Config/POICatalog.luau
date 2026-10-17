@@ -187,7 +187,7 @@ local POICatalog = {
 				{ socketName = "Enemy_01", enemyType = "SwordAlien" },
 			},
 			consumables = {
-				{ socketName = "Consumable_01", itemType = "Food" },
+				{ socketName = "Consumable_01", itemType = "RationBar" },
 			},
 			astronauts = {
 				{ socketName = "Astronaut_01" },
@@ -201,7 +201,7 @@ local POICatalog = {
 				{ socketName = "Enemy_01", enemyType = "SwordAlien" },
 			},
 			consumables = {
-				{ socketName = "Consumable_01", itemType = "Food" },
+				{ socketName = "Consumable_01", itemType = "RationBar" },
 			},
 			astronauts = {
 				{ socketName = "Astronaut_01" },
@@ -216,7 +216,7 @@ local POICatalog = {
 				{ socketName = "Enemy_02", enemyType = "SwordAlien" },
 			},
 			consumables = {
-				{ socketName = "Consumable_01", itemType = "Food" },
+				{ socketName = "Consumable_01", itemType = "RationBar" },
 			},
 			astronauts = {
 				{ socketName = "Astronaut_01" },

@@ -146,6 +146,7 @@ function LunarControls.UpdateSlot(
 	capacity: number
 )
 	local compact = button:GetAttribute("CompactControls") == true
+	local usesPreview = button:GetAttribute("HotbarUsesPreview") == true
 	local old = button:FindFirstChild("ItemName")
 	local detail = if old and old:IsA("TextLabel") then string.match(old.Text, "\n(.+)$") else nil
 	local storage = itemType ~= nil and UpgradeCatalog.IsStorageItem(itemType)
@@ -158,14 +159,22 @@ function LunarControls.UpdateSlot(
 		then UDim2.fromScale(1, 1)
 		else UDim2.fromOffset(if compact then 22 else 32, if compact then 22 else 32)
 	art.ImageColor3 = if button:GetAttribute("Selected") == true then STYLE.CYAN else STYLE.ICE
-	art.Visible = itemType ~= nil
+	art.Visible = itemType ~= nil and not usesPreview
 	local nameLabel = label(button, "ItemName", if storage then "BRACELET" else displayName, 11)
 	nameLabel.Position = UDim2.fromScale(0.04, 0.56)
 	nameLabel.Size = UDim2.fromScale(0.92, 0.18)
-	nameLabel.Visible = not compact and not pickaxe
+	nameLabel.Visible = not usesPreview and not compact and not pickaxe
 	local count = label(button, "LunarCount", if storage then `{used}/{capacity}` else detail or "", 12)
-	count.Position = UDim2.fromScale(0.04, if compact then 0.59 else 0.75)
-	count.Size = UDim2.fromScale(0.92, 0.2)
+	if usesPreview then
+		local presentation = GameConfig.LOADOUT.PRESENTATION
+		count.AnchorPoint = Vector2.new(0, 1)
+		count.Position = UDim2.new(0.04, 0, 1, -presentation.DETAIL_BOTTOM_INSET_PIXELS)
+		count.Size = UDim2.new(0.92, 0, 0, presentation.DETAIL_TEXT_HEIGHT_PIXELS)
+	else
+		count.AnchorPoint = Vector2.zero
+		count.Position = UDim2.fromScale(0.04, if compact then 0.59 else 0.75)
+		count.Size = UDim2.fromScale(0.92, 0.2)
+	end
 	count.Visible = storage or detail ~= nil
 	local fraction = Rules.CapacityFraction(used, capacity)
 	count.TextColor3 = if storage and fraction >= 1 then STYLE.AMBER else STYLE.ICE
@@ -188,7 +197,7 @@ function LunarControls.UpdateSlot(
 		fill.Size = UDim2.fromScale(Rules.SegmentFraction(fraction, i), 1)
 		fill.ZIndex = meter.ZIndex + 1
 	end
-	if button:GetAttribute("Selected") == true and button.Parent and button.Parent:IsA("Frame") then
+	if not usesPreview and button:GetAttribute("Selected") == true and button.Parent and button.Parent:IsA("Frame") then
 		local caption = label(button.Parent, "LunarItemCaption", displayName, 12)
 		caption.AnchorPoint = Vector2.new(0.5, 1)
 		caption.Position = UDim2.new(0.5, 0, 0, -6)
@@ -246,7 +255,10 @@ function LunarControls.Layout(gameHUD: ScreenGui, viewport: Vector2, touch: bool
 		local dock: Frame = node(hotbar, "Frame", "LunarHintDock")
 		dock.BackgroundTransparency = 1
 		dock.Size = UDim2.fromScale(1, 0)
-		dock.Position = UDim2.fromOffset(0, -CONFIG.HINT_GAP - (if compact then 24 else 0))
+		local captionHeight = if hotbar:GetAttribute("HotbarUsesPreview") == true
+			then GameConfig.LOADOUT.PRESENTATION.NAME_HEIGHT + GameConfig.LOADOUT.PRESENTATION.NAME_GAP
+			else if compact then 24 else 0
+		dock.Position = UDim2.fromOffset(0, -CONFIG.HINT_GAP - captionHeight)
 		dock.ZIndex = 84
 	end
 	for i, name in { "SackStorePrompt", "EatPrompt" } do

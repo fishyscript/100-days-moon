@@ -17,7 +17,7 @@ export type SurfaceSample = {
 	accessible: boolean?,
 }
 
-export type ResourceRole = "Material" | "FuelReserve" | "Bonus"
+export type ResourceRole = "Material" | "FuelReserve" | "Bonus" | "Opening"
 
 export type SocketLayoutOptions = {
 	center: Vector2,
@@ -154,6 +154,7 @@ local REGIONS: any = RegionCatalog
 local STREAM_GUARANTEED = "ResourceAllocator:Guaranteed"
 local STREAM_FUEL = "ResourceAllocator:FuelReserve"
 local STREAM_BONUS = "ResourceAllocator:Bonus"
+local STREAM_OPENING = "ResourceAllocator:OpeningCoal"
 local EPSILON = 1e-6
 
 local CONTINUATION_LEVELS_BY_RESOURCE: { [string]: { number } } = {}
@@ -435,6 +436,13 @@ local function withinGuaranteedRadius(socket: RevealPosition, options: Allocatio
 		return true
 	end
 	return (Vector2.new(socket.x, socket.z) - options.center).Magnitude <= maximumRadius + EPSILON
+end
+
+local function openingSupplyConfig(options: AllocationOptions): any?
+	local config = options.gameConfigLike
+	return if type(config) == "table" and type(config.BRACELET_ONBOARDING) == "table"
+		then config.BRACELET_ONBOARDING
+		else nil
 end
 
 local function pointSegmentDistance(point: Vector2, startPoint: Vector2, endPoint: Vector2): number
@@ -1078,7 +1086,8 @@ local function makeEntry(
 	socket: SocketCandidate,
 	units: number,
 	guaranteed: boolean,
-	stream: string
+	stream: string,
+	openingCoal: boolean?
 ): ResourceEntry
 	local digest = SeedUtil.MakeDigest({
 		tostring(SeedUtil.NormalizeSeed(worldSeed)),
@@ -1089,6 +1098,7 @@ local function makeEntry(
 	local prefix = if guaranteed then "G" else "B"
 	local entry: ResourceEntry = {
 		id = `Resource-{prefix}-{digest}`,
+		openingCoal = openingCoal,
 		resourceType = resourceType,
 		depositClass = classForUnits(units),
 		placementMode = "Surface",
@@ -1212,7 +1222,7 @@ function ResourceAllocator.MakeDigest(resources: { ResourceEntry }): string
 		table.insert(
 			parts,
 			string.format(
-				"%s:%s:%s:%s:%s:%s:%.6f:%s:%.6f:%s:%.6f:%s:%s:%d:%s:%s:%d:%d:%.6f:%.6f",
+				"%s:%s:%s:%s:%s:%s:%.6f:%s:%.6f:%s:%.6f:%s:%s:%d:%s:%s:%d:%d:%.6f:%.6f:%s",
 				entry.id,
 				entry.resourceType,
 				entry.depositClass,
@@ -1232,7 +1242,8 @@ function ResourceAllocator.MakeDigest(resources: { ResourceEntry }): string
 				entry.yieldUnits,
 				entry.yieldMultiplier,
 				entry.slopeDegrees,
-				entry.standingRadiusStuds
+				entry.standingRadiusStuds,
+				tostring(entry.openingCoal == true)
 			)
 		)
 	end
@@ -1272,7 +1283,7 @@ function ResourceAllocator.BuildReport(resources: { ResourceEntry }, options: Al
 			local role = if options == nil or options.resourceRolesById == nil
 				then nil
 				else options.resourceRolesById[entry.id]
-			if role == nil or role == "FuelReserve" then
+			if not entry.openingCoal and (role == nil or role == "FuelReserve") then
 				fuelRawYield += (fuelRaw[entry.resourceType] or 0) * entry.yieldUnits
 			end
 		else
@@ -1587,7 +1598,7 @@ function ResourceAllocator.Validate(resources: { ResourceEntry }, options: Alloc
 				revealLevels[entry.revealLevel] = true
 				if entry.guaranteed then
 					local role = if roleMap == nil then nil else roleMap[entry.id]
-					if role == nil or role == "Material" then
+					if not entry.openingCoal and (role == nil or role == "Material") then
 						materialYield += entry.yieldUnits
 						if withinGuaranteedRadius(entry, options) then
 							reachableMaterialYield += entry.yieldUnits
@@ -1746,10 +1757,47 @@ function ResourceAllocator.Validate(resources: { ResourceEntry }, options: Alloc
 		)
 	end
 
+	local openingConfig = openingSupplyConfig(options)
+	if openingConfig ~= nil then
+		local openingYield = 0
+		for _, entry in resources do
+			if entry.openingCoal then
+				if
+					entry.resourceType ~= "Coal"
+					or not entry.guaranteed
+					or entry.revealLevel ~= 1
+					or (Vector2.new(entry.x, entry.z) - options.center).Magnitude
+						> openingConfig.SUPPLY_MAX_RADIUS_STUDS + EPSILON
+				then
+					pushIssue(
+						issues,
+						"OPENING_COAL_INVALID",
+						`Opening Coal {entry.id} is outside its reachable first-level contract`,
+						entry.resourceType,
+						entry.id
+					)
+				else
+					openingYield += entry.yieldUnits * openingConfig.SUPPLY_PROCESSED_COAL_PER_UNIT
+				end
+			end
+		end
+		local requiredYield = options.partySize * openingConfig.COAL_COST
+		if openingYield < requiredYield then
+			pushIssue(
+				issues,
+				"OPENING_COAL_SHORTFALL",
+				`Opening Coal provides {openingYield} processed units; crew requires {requiredYield}`,
+				"Coal",
+				nil
+			)
+		end
+	end
 	local softlockFree = true
 	for _, issue in issues do
 		if
 			issue.code == "DEMAND_SHORTFALL"
+			or issue.code == "OPENING_COAL_SHORTFALL"
+			or issue.code == "OPENING_COAL_INVALID"
 			or issue.code == "FUEL_SHORTFALL"
 			or issue.code == "MATERIAL_OXYGEN_SHORTFALL"
 			or string.sub(issue.code, 1, 8) == "CRIMSON_"
@@ -1815,6 +1863,74 @@ function ResourceAllocator.Allocate(options: AllocationOptions): AllocationResul
 	local soloSectorUnits: { [string]: { [string]: number } } = {}
 	local soloMaterialRevealLevelsByResource: { [string]: { [number]: boolean } } = {}
 	local currentMaterialRevealLevelsByResource: { [string]: { [number]: boolean } } = {}
+	local openingConfig = openingSupplyConfig(options)
+	if openingConfig ~= nil then
+		local candidates: { SocketCandidate } = {}
+		for _, socket in sockets do
+			if
+				socket.revealLevel == 1
+				and socketSupportsResource(socket, "Coal")
+				and withinGuaranteedRadius(socket, options)
+				and (Vector2.new(socket.x, socket.z) - options.center).Magnitude
+					<= openingConfig.SUPPLY_MAX_RADIUS_STUDS + EPSILON
+			then
+				table.insert(candidates, socket)
+			end
+		end
+		table.sort(candidates, function(a, b)
+			local aDistance = (Vector2.new(a.x, a.z) - options.center).Magnitude
+			local bDistance = (Vector2.new(b.x, b.z) - options.center).Magnitude
+			return if math.abs(aDistance - bDistance) <= EPSILON then a.id < b.id else aDistance < bDistance
+		end)
+		local maxUnits = openingConfig.SUPPLY_MAX_DEPOSIT_UNITS
+		local maxRequired = math.ceil(
+			ALLOCATION.MAX_PARTY_SIZE * openingConfig.COAL_COST / openingConfig.SUPPLY_PROCESSED_COAL_PER_UNIT
+		)
+		local remainingUnits =
+			math.ceil(options.partySize * openingConfig.COAL_COST / openingConfig.SUPPLY_PROCESSED_COAL_PER_UNIT)
+		local remainingSoloUnits = math.ceil(openingConfig.COAL_COST / openingConfig.SUPPLY_PROCESSED_COAL_PER_UNIT)
+		local reservedUnits = 0
+		for _, socket in candidates do
+			if reservedUnits >= maxRequired then
+				break
+			elseif tooClose(socket, reservedPositions, minimumSpacing) then
+				continue
+			end
+			-- Reserve the full crew footprint even for solo, keeping every later
+			-- progression/bonus location nested as original crew size increases.
+			local maximumUnits = math.min(maxUnits, maxRequired - reservedUnits)
+			reservedUnits += maximumUnits
+			reservedIds[socket.id] = true
+			table.insert(reservedPositions, Vector2.new(socket.x, socket.z))
+			addSectorUnits(maximumSectorUnits, "Coal", socket.sectorId, maximumUnits)
+			local soloUnits = math.min(maximumUnits, remainingSoloUnits)
+			if soloUnits > 0 then
+				addSectorUnits(soloSectorUnits, "Coal", socket.sectorId, soloUnits)
+				remainingSoloUnits -= soloUnits
+			end
+			local units = math.min(maximumUnits, remainingUnits)
+			if units > 0 then
+				local entry = makeEntry(normalizedWorldSeed, "Coal", socket, units, true, STREAM_OPENING, true)
+				table.insert(resources, entry)
+				roles[entry.id] = "Opening"
+				socketIdsByResourceId[entry.id] = socket.id
+				remainingUnits -= units
+			end
+		end
+		local ordinarySockets: { SocketCandidate } = {}
+		for _, socket in sockets do
+			if not reservedIds[socket.id] and not tooClose(socket, reservedPositions, minimumSpacing) then
+				table.insert(ordinarySockets, socket)
+			end
+		end
+		for _, resourceType in RESOURCE_ORDER do
+			orderedByResource[resourceType] =
+				buildSocketOrder(normalizedWorldSeed, resourceType, ordinarySockets, options, true)
+			unrestrictedOrderedByResource[resourceType] =
+				buildSocketOrder(normalizedWorldSeed, resourceType, ordinarySockets, options, false)
+		end
+		materialAllocationOrder = buildMaterialAllocationOrder(orderedByResource)
+	end
 
 	for _, resourceType in materialAllocationOrder do
 		local maximumTarget = maximumDemand.guaranteedYieldByResource[resourceType] or 0

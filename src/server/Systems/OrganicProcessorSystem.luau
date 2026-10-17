@@ -11,6 +11,7 @@ local OrganicProcessorRules = require(ReplicatedStorage.Shared.Modules.OrganicPr
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
+local BraceletOnboardingSystem = require(script.Parent.BraceletOnboardingSystem)
 
 type InputValues = OrganicProcessorRules.InputValues
 
@@ -383,6 +384,9 @@ local function tryClaimInput(item: BasePart, contactConfirmed: boolean): boolean
 	local inputValue = resolveInputValue(item)
 	if
 		not ShieldGenerator.IsActive()
+		or Workspace:GetAttribute(GameConfig.RUN_OPENING.CONSTRUCTION.MACHINES_READY_ATTRIBUTE) == false
+		or item:GetAttribute("OpeningRequiredFuel") == true
+		or (item:GetAttribute("OpeningRequiredCoal") == true and BraceletOnboardingSystem.HasUnfundedDemand())
 		or inputValue == nil
 		or not OrganicProcessorRules.CanAcceptFuel(currentFuel, CONFIG.CAPACITY, inputValue)
 		or (not contactConfirmed and not overlapsIntake(item))

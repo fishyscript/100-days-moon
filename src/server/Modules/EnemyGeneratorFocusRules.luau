@@ -35,9 +35,11 @@ end
 function EnemyGeneratorFocusRules.CanMoveDirectlyToGenerator(
 	isCommitted: boolean,
 	isShieldActive: boolean,
-	isInsideActiveShield: boolean
+	isInsideActiveShield: boolean,
+	forceShieldTarget: boolean?
 ): boolean
-	return isCommitted and (not isShieldActive or isInsideActiveShield)
+	return (isCommitted and (not isShieldActive or isInsideActiveShield))
+		or (forceShieldTarget == true and not isShieldActive)
 end
 
 function EnemyGeneratorFocusRules.ShouldRetainProvokedTarget(

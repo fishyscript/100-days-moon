@@ -52,12 +52,6 @@
     },
     "ServerStorage": {
       "$ignoreUnknownInstances": true,
-      "LunarTerrainArtSamples": {
-        "$path": "assets/models/lunar-art-sample/LunarTerrainArtSamples.rbxmx"
-      },
-      "LunarTerrainArtSamplesV3": {
-        "$path": "assets/models/lunar-art-sample/bold-v3/LunarTerrainArtSamplesV3.rbxmx"
-      },
       "Assets": {
         "$className": "Folder",
         "$ignoreUnknownInstances": true,
@@ -454,6 +448,36 @@
     "SoundService": {
       "$className": "SoundService",
       "$ignoreUnknownInstances": true,
+      "MiningSFX": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "PickaxeSwing": {
+          "$className": "Sound",
+          "$ignoreUnknownInstances": true,
+          "$properties": {
+            "SoundId": "rbxassetid://90932433700692",
+            "Volume": 0.5
+          }
+        }
+      },
+      "rockHit": {
+        "$className": "Sound",
+        "$ignoreUnknownInstances": true,
+        "$properties": {
+          "SoundId": "rbxassetid://72570149071935"
+        }
+      },
+      "Combat": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "bladeSwing": {
+          "$className": "Sound",
+          "$ignoreUnknownInstances": true,
+          "$properties": {
+            "SoundId": "rbxassetid://120620532986764"
+          }
+        }
+      },
       "RaidAudio": {
         "$path": "src/raid-placeholders/RaidAudio.model.json",
         "$ignoreUnknownInstances": true

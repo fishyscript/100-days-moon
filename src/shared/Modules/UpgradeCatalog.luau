@@ -181,7 +181,7 @@ for itemType, rawDefinition in rawDefinitions do
 		oxygenMaxByTier[rawDefinition.tier] = rawDefinition.maxOxygen :: number
 	end
 
-	if rawDefinition.previousItemType ~= nil or rawDefinition.previousTier ~= nil then
+	if family == "Storage" or rawDefinition.previousItemType ~= nil or rawDefinition.previousTier ~= nil then
 		upgradeOutputsByItemType[itemType] = true
 	end
 end
@@ -281,7 +281,7 @@ function UpgradeCatalog.CanApplyLoadoutUpgrade(currentItemType: string?, upgrade
 	local definition = definitionsByItemType[upgradeItemType]
 	return definition ~= nil
 		and (definition.family == "Storage" or definition.family == "Mining")
-		and definition.previousItemType ~= nil
+		and (definition.previousItemType ~= nil or definition.family == "Storage")
 		and definition.previousItemType == currentItemType
 end
 

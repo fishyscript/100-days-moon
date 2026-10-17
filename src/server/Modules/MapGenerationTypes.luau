@@ -174,6 +174,7 @@ export type POIManifestEntry = {
 
 export type ResourceEntry = {
 	id: string,
+	openingCoal: boolean?,
 	resourceType: string,
 	depositClass: string,
 	placementMode: "Surface" | "Chamber",

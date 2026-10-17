@@ -51,7 +51,6 @@ export type RecoveredFoodItemType =
 	| "ExpeditionMealTray"
 export type ItemType =
 	ResourcePickupItemType
-	| "Food"
 	| "Lunar_MRE"
 	| RecoveredFoodItemType
 	| "CarbonCore"
@@ -61,8 +60,8 @@ export type ItemType =
 	| StorageLoadoutItemType
 	| PickaxeLoadoutItemType
 	| OxygenUpgradeItemType
-export type StorableItemType = ResourcePickupItemType | "Food" | "Lunar_MRE" | "Battery" | RecoveredFoodItemType
-export type ConsumableItemType = "Food" | "Lunar_MRE" | RecoveredFoodItemType
+export type StorableItemType = ResourcePickupItemType | "Lunar_MRE" | "Battery" | RecoveredFoodItemType
+export type ConsumableItemType = "Lunar_MRE" | RecoveredFoodItemType
 export type LoadoutItemType = PickaxeLoadoutItemType | StorageLoadoutItemType | "SpaceKnife" | "EnergyRifle"
 
 export type StoredWorldItem = {

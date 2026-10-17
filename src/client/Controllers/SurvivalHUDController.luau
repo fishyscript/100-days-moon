@@ -7,11 +7,15 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local CampHudRules = require(ReplicatedStorage.Shared.Modules.CampHudRules)
+local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 local LunarHUDPresentation = require(script.Parent.Parent.UI.LunarHUDPresentation)
 local HologramReveal = require(script.Parent.Parent.UI.HologramReveal)
+local OpeningHudReveal = require(script.Parent.Parent.UI.OpeningHudReveal)
+local OPENING_UI = GameConfig.ONBOARDING_PRESENTATION
 
 local localPlayer = Players.LocalPlayer
 
@@ -71,11 +75,27 @@ local lastRenderedDay: number? = nil
 local dayPanelRevealed = false
 local pendingDayTransitionStart: number? = nil
 local pendingDayTransitionTarget: number? = nil
+local openingDayOneRevision = 0
+local openingDayOneRunningRevision = 0
+local dayPanelFade: OpeningHudReveal.Fade
+local dayPanelRevealTween: Tween? = nil
+local dayPanelRevealValue = Instance.new("NumberValue")
+local dayPanelRevealPosition = UDim2.new()
+local updateOpeningPresentation: () -> ()
+
+local function applyDayPanelReveal(alpha: number)
+	dayPanelFade.SetAlpha(alpha)
+	dayPanel.Position = dayPanelRevealPosition + UDim2.fromOffset(0, -(1 - alpha) * OPENING_UI.DAY_COUNTER_SLIDE_PIXELS)
+end
 
 local function updateLayout()
 	local currentCamera = workspace.CurrentCamera
 	local viewportSize = if currentCamera ~= nil then currentCamera.ViewportSize else Vector2.new(1280, 720)
 	VisualSystem.UpdateLayout(gameHUD, viewportSize, UserInputService.TouchEnabled)
+	dayPanelRevealPosition = dayPanel.Position
+	if dayPanelRevealed then
+		applyDayPanelReveal(dayPanelRevealValue.Value)
+	end
 	local mobile = UserInputService.TouchEnabled or ResponsiveUIRules.IsCompactViewport(viewportSize)
 	local nextDesktopScale = if mobile then 1 else ResponsiveUIRules.GetDesktopContentScale(viewportSize)
 	local style = GameConfig.HUD.LUNAR_STYLE
@@ -157,10 +177,29 @@ local function isFinitePositiveNumber(value: any): boolean
 	return type(value) == "number" and value == value and value > 0 and value < math.huge
 end
 
+local function shouldShowGeneratorUI(): boolean
+	local construction = GameConfig.RUN_OPENING.CONSTRUCTION
+	return CampHudRules.ShouldShowGeneratorUI(
+		workspace:GetAttribute(construction.GENERATOR_READY_ATTRIBUTE),
+		workspace:GetAttribute(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME),
+		localPlayer:GetAttribute(construction.CAMERA.LOCAL_ACTIVE_ATTRIBUTE)
+	)
+end
+
 local function createGeneratorSurface(playerGui: PlayerGui, gameMap: Instance, sourcePanel: Frame)
 	local config = GameConfig.HUD.GENERATOR_BILLBOARD
 	if not config.ENABLED then
-		sourcePanel.Visible = true
+		local function refreshPanel()
+			sourcePanel.Visible = shouldShowGeneratorUI()
+		end
+		workspace
+			:GetAttributeChangedSignal(GameConfig.RUN_OPENING.CONSTRUCTION.GENERATOR_READY_ATTRIBUTE)
+			:Connect(refreshPanel)
+		workspace:GetAttributeChangedSignal(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME):Connect(refreshPanel)
+		localPlayer
+			:GetAttributeChangedSignal(GameConfig.RUN_OPENING.CONSTRUCTION.CAMERA.LOCAL_ACTIVE_ATTRIBUTE)
+			:Connect(refreshPanel)
+		refreshPanel()
 		return
 	end
 	if
@@ -247,6 +286,10 @@ local function createGeneratorSurface(playerGui: PlayerGui, gameMap: Instance, s
 
 	local function updateOrbit()
 		if surfaceAnchor.Parent == nil then
+			return
+		end
+		if not shouldShowGeneratorUI() then
+			reveal.SetVisible(false, true)
 			return
 		end
 
@@ -441,6 +484,14 @@ local function createGeneratorSurface(playerGui: PlayerGui, gameMap: Instance, s
 			updateGeometry()
 		end
 	end)
+	local readinessConnection = workspace
+		:GetAttributeChangedSignal(GameConfig.RUN_OPENING.CONSTRUCTION.GENERATOR_READY_ATTRIBUTE)
+		:Connect(updateOrbit)
+	local cinematicConnection =
+		workspace:GetAttributeChangedSignal(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME):Connect(updateOrbit)
+	local constructionCameraConnection = localPlayer
+		:GetAttributeChangedSignal(GameConfig.RUN_OPENING.CONSTRUCTION.CAMERA.LOCAL_ACTIVE_ATTRIBUTE)
+		:Connect(updateOrbit)
 	gameMap.ChildRemoved:Connect(function(child)
 		if child == boundRuntimeModel or child == boundVisualAnchor then
 			updateGeometry()
@@ -460,6 +511,9 @@ local function createGeneratorSurface(playerGui: PlayerGui, gameMap: Instance, s
 		updateOrbit()
 	end)
 	surface.Destroying:Once(function()
+		readinessConnection:Disconnect()
+		cinematicConnection:Disconnect()
+		constructionCameraConnection:Disconnect()
 		reveal.Destroy()
 		disconnectRuntimeConnections()
 		if visualAnchorConnection then
@@ -539,7 +593,8 @@ local function playDayTransitionTween(
 ): Enum.PlaybackState
 	cancelDayTransitionTweens()
 
-	local tweenInfo = TweenInfo.new(duration, easingStyle, easingDirection)
+	local reducedMotion = localPlayer:GetAttribute("ReducedHudMotion") == true
+	local tweenInfo = TweenInfo.new(if reducedMotion then 0 else duration, easingStyle, easingDirection)
 	local valueTween = TweenService:Create(dayTransitionValue, tweenInfo, {
 		TextTransparency = textTransparency,
 		TextColor3 = dayTransitionValueColor,
@@ -597,11 +652,10 @@ local function playDayTransitionTween(
 	return playbackState
 end
 
-local function playDayNumberTween(): Enum.PlaybackState
+local function playDayNumberTween(duration: number): Enum.PlaybackState
 	cancelDayTransitionTweens()
 
-	local tweenInfo =
-		TweenInfo.new(GameConfig.HUD.DAY_TRANSITION_TICK_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	local scaleTween = TweenService:Create(dayTransitionValueScale, tweenInfo, {
 		Scale = 1,
 	})
@@ -634,6 +688,22 @@ local function updateDayTransitionCopy(startDay: number)
 end
 
 local function runDayTransition(startDay: number, generation: number)
+	local openingRevision = openingDayOneRunningRevision
+	local function stageDuration(duration: number, reservedSeconds: number): number
+		local announcedDeadline = workspace:GetAttribute(GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE)
+		local deadline = if openingRevision == 0
+				and type(announcedDeadline) == "number"
+				and announcedDeadline > 0
+			then announcedDeadline
+			else nil
+		return DayTransitionRules.GetStageDuration(deadline, workspace:GetServerTimeNow(), duration, reservedSeconds)
+	end
+	-- A delayed/remounted announcement seeks the shared window. It must never
+	-- replay a full entrance or every number tick over the next raid cinematic.
+	if stageDuration(math.huge, 0) == 0 then
+		cancelDayTransition(dayTransitionTargetDay)
+		return
+	end
 	dayTransitionDisplayedDay = startDay
 	dayTransitionValue.Text = string.format("%03d", startDay)
 	updateDayTransitionCopy(startDay)
@@ -644,7 +714,7 @@ local function runDayTransition(startDay: number, generation: number)
 	dayTransition.Visible = true
 
 	playDayTransitionTween(
-		GameConfig.HUD.DAY_TRANSITION_FADE_IN_SECONDS,
+		stageDuration(GameConfig.HUD.DAY_TRANSITION_FADE_IN_SECONDS, GameConfig.HUD.DAY_TRANSITION_FADE_OUT_SECONDS),
 		Enum.EasingStyle.Back,
 		Enum.EasingDirection.Out,
 		0,
@@ -658,17 +728,30 @@ local function runDayTransition(startDay: number, generation: number)
 		updateDayTransitionCopy(startDay)
 		while dayTransitionDisplayedDay < dayTransitionTargetDay do
 			updateDayTransitionCopy(startDay)
+			local tickDuration = stageDuration(
+				GameConfig.HUD.DAY_TRANSITION_TICK_SECONDS,
+				GameConfig.HUD.DAY_TRANSITION_FADE_OUT_SECONDS
+			)
+			if tickDuration == 0 then
+				dayTransitionDisplayedDay = dayTransitionTargetDay
+				dayTransitionValue.Text = string.format("%03d", dayTransitionDisplayedDay)
+				dayTransitionValueScale.Scale = 1
+				dayTransitionValue.TextColor3 = dayTransitionValueColor
+				break
+			end
 			dayTransitionDisplayedDay += 1
 			dayTransitionValue.Text = string.format("%03d", dayTransitionDisplayedDay)
 			dayTransitionValue.TextColor3 = dayTransitionKicker.TextColor3
 			dayTransitionValueScale.Scale = GameConfig.HUD.DAY_TRANSITION_NUMBER_TICK_SCALE
-			playDayNumberTween()
+			playDayNumberTween(tickDuration)
 			if generation ~= dayTransitionGeneration then
 				return
 			end
 		end
 
-		task.wait(GameConfig.HUD.DAY_TRANSITION_HOLD_SECONDS)
+		task.wait(
+			stageDuration(GameConfig.HUD.DAY_TRANSITION_HOLD_SECONDS, GameConfig.HUD.DAY_TRANSITION_FADE_OUT_SECONDS)
+		)
 		if generation ~= dayTransitionGeneration then
 			return
 		elseif dayTransitionDisplayedDay < dayTransitionTargetDay then
@@ -677,7 +760,7 @@ local function runDayTransition(startDay: number, generation: number)
 
 		dayTransitionFadingOut = true
 		local fadeState = playDayTransitionTween(
-			GameConfig.HUD.DAY_TRANSITION_FADE_OUT_SECONDS,
+			stageDuration(GameConfig.HUD.DAY_TRANSITION_FADE_OUT_SECONDS, 0),
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In,
 			1,
@@ -701,6 +784,12 @@ local function runDayTransition(startDay: number, generation: number)
 			pendingDayTransitionDesktopScale = nil
 		end
 		dayTransitionScale.Scale = dayTransitionDesktopScale
+		if openingRevision > 0 and openingRevision == openingDayOneRevision then
+			openingDayOneRunningRevision = 0
+			localPlayer:SetAttribute(OPENING_UI.DAY_ONE_COMPLETED_AT_ATTRIBUTE_NAME, workspace:GetServerTimeNow())
+			localPlayer:SetAttribute(OPENING_UI.DAY_ONE_COMPLETED_REVISION_ATTRIBUTE_NAME, openingRevision)
+			task.delay(OPENING_UI.DAY_COUNTER_DELAY_SECONDS, updateOpeningPresentation)
+		end
 		return
 	end
 end
@@ -730,6 +819,14 @@ end
 
 local function isFoundationPresentationBlockingDayTransition(): boolean
 	local tutorialConfig = GameConfig.FOUNDATION.TUTORIAL
+	if workspace:GetAttribute(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME) == true then
+		return true
+	end
+	local deadline = workspace:GetAttribute(GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE)
+	if type(deadline) == "number" and workspace:GetServerTimeNow() < deadline then
+		-- The day announcement takes precedence over optional coaching/notices.
+		return false
+	end
 	return localPlayer:GetAttribute(tutorialConfig.CLIENT_COMPLETION_SEQUENCE_ACTIVE_ATTRIBUTE_NAME) == true
 		or localPlayer:GetAttribute(tutorialConfig.CLIENT_PRIMARY_NOTICE_VISIBLE_ATTRIBUTE_NAME) == true
 end
@@ -748,6 +845,7 @@ local function flushPendingDayTransition()
 	if isFoundationPresentationBlockingDayTransition() then
 		return
 	end
+	updateOpeningPresentation()
 	local previousDay = pendingDayTransitionStart
 	local currentDay = pendingDayTransitionTarget
 	if previousDay == nil or currentDay == nil then
@@ -772,18 +870,98 @@ local function reconcileFoundationPresentationBlocker()
 	flushPendingDayTransition()
 end
 
-local function updateOpeningPresentation()
+updateOpeningPresentation = function()
+	if workspace:GetAttribute("RunState") ~= "Active" then
+		dayPanel.Visible = false
+		return
+	end
 	local phase = workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)
 	local startupAttribute = GameConfig.GENERATOR.VISUALS.STARTUP_POWER_RESTORED_ATTRIBUTE_NAME
-	local shouldShow = RunOpeningPresentationRules.ShouldShowOperationalHud(
-		phase,
-		generatorMarker:GetAttribute(startupAttribute) == true
-	)
-	dayPanelRevealed = shouldShow
-	dayPanel.Visible = shouldShow
-	if not shouldShow and dayTransitionRunning then
-		cancelDayTransition(getCurrentDay())
+	if phase ~= GameConfig.RUN_OPENING.PHASES.NORMAL_RUN then
+		local legacyVisible = phase == nil and generatorMarker:GetAttribute(startupAttribute) == true
+		dayPanel.Visible = legacyVisible
+		dayPanelRevealed = legacyVisible
+		dayPanelFade.SetAlpha(if legacyVisible then 1 else 0)
+		if dayPanelRevealTween ~= nil then
+			dayPanelRevealTween:Cancel()
+			dayPanelRevealTween = nil
+		end
+		if dayTransitionRunning then
+			cancelDayTransition(getCurrentDay())
+		end
+		return
 	end
+	local revision = workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_REVISION)
+	if type(revision) ~= "number" or revision <= 0 then
+		return
+	end
+	openingDayOneRevision = revision
+	local completedRevision = localPlayer:GetAttribute(OPENING_UI.DAY_ONE_COMPLETED_REVISION_ATTRIBUTE_NAME)
+	if completedRevision ~= revision and getCurrentDay() == 1 then
+		dayPanel.Visible = false
+		dayPanelRevealed = false
+		if not dayTransitionRunning and not isFoundationPresentationBlockingDayTransition() then
+			openingDayOneRunningRevision = revision
+			dayTransitionTargetDay = 1
+			queueDayTransition(1, 1)
+		end
+		return
+	end
+	local completedAt = localPlayer:GetAttribute(OPENING_UI.DAY_ONE_COMPLETED_AT_ATTRIBUTE_NAME)
+	if
+		not RunOpeningPresentationRules.ShouldShowDayCounter(
+			phase,
+			revision,
+			completedRevision,
+			completedAt,
+			workspace:GetServerTimeNow(),
+			getCurrentDay()
+		)
+	then
+		if type(completedAt) == "number" then
+			local remaining = completedAt + OPENING_UI.DAY_COUNTER_DELAY_SECONDS - workspace:GetServerTimeNow()
+			if remaining > 0 then
+				task.delay(remaining, updateOpeningPresentation)
+			end
+		end
+		return
+	end
+	if dayPanelRevealed or isFoundationPresentationBlockingDayTransition() then
+		return
+	end
+	dayPanelRevealed = true
+	dayPanel.Visible = true
+	dayPanelRevealPosition = dayPanel.Position
+	if
+		not RunOpeningPresentationRules.ShouldAnimateDayCounter(
+			revision,
+			localPlayer:GetAttribute(OPENING_UI.DAY_COUNTER_COMPLETED_REVISION_ATTRIBUTE_NAME)
+		)
+	then
+		dayPanelRevealValue.Value = 1
+		applyDayPanelReveal(1)
+		return
+	end
+	dayPanelRevealValue.Value = 0
+	dayPanelFade.SetAlpha(0)
+	local reducedMotion = localPlayer:GetAttribute("ReducedHudMotion") == true
+	local revealTween = TweenService:Create(
+		dayPanelRevealValue,
+		TweenInfo.new(
+			if reducedMotion then 0 else OPENING_UI.DAY_COUNTER_REVEAL_SECONDS,
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.Out
+		),
+		{ Value = 1 }
+	)
+	dayPanelRevealTween = revealTween
+	revealTween.Completed:Once(function(state: Enum.PlaybackState)
+		if state == Enum.PlaybackState.Completed and dayPanelRevealTween == revealTween then
+			dayPanelRevealTween = nil
+			localPlayer:SetAttribute(OPENING_UI.DAY_COUNTER_COMPLETED_REVISION_ATTRIBUTE_NAME, revision)
+		end
+	end)
+	revealTween:Play()
 end
 
 local function updateDay()
@@ -803,6 +981,7 @@ local function updateDay()
 		end
 	end
 	lastRenderedDay = currentDay
+	updateOpeningPresentation()
 end
 
 local function updateGenerator()
@@ -856,37 +1035,10 @@ local function updateRunState()
 
 	local resultState = if state == "Won" or state == "Lost" then state else nil
 	VisualSystem.ShowResult(resultOverlay, resultLabel, resultState)
+	updateOpeningPresentation()
 end
 
-function SurvivalHUDController.Init()
-	local playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
-	local gameHUDInstance = playerGui:WaitForChild("GameHUD")
-	if not gameHUDInstance:IsA("ScreenGui") then
-		error("[SurvivalHUDController] PlayerGui.GameHUD must be a ScreenGui")
-	end
-	gameHUD = gameHUDInstance
-	applyFullscreenInsets(gameHUD)
-	dayPanel = expectFrame(gameHUD, "DayPanel")
-	dayPanel:SetAttribute(GameConfig.HUD.VISIBILITY_OWNER_ATTRIBUTE_NAME, true)
-	dayPanel.Visible = false
-	LunarHUDPresentation.ApplyDay(dayPanel)
-	dayValue = expectTextLabel(dayPanel, "DayValue")
-	local generatorSourcePanel = expectFrame(gameHUD, "GeneratorPanel")
-	generatorSourcePanel:SetAttribute(GameConfig.HUD.VISIBILITY_OWNER_ATTRIBUTE_NAME, true)
-	LunarHUDPresentation.ApplyGenerator(generatorSourcePanel)
-	table.clear(generatorViews)
-	table.insert(generatorViews, bindGeneratorView(generatorSourcePanel))
-
-	local moonHUD = playerGui:WaitForChild("MoonHUD")
-	if not moonHUD:IsA("ScreenGui") then
-		error("[SurvivalHUDController] PlayerGui.MoonHUD must be a ScreenGui")
-	end
-	applyFullscreenInsets(moonHUD)
-	local legacyHudController = moonHUD:FindFirstChild("MoonHUDV2Controller")
-	if legacyHudController and legacyHudController:IsA("LocalScript") then
-		-- Existing Studio clones can outlive a Rojo project-tree change; stop the retired bindings immediately.
-		legacyHudController.Enabled = false
-	end
+local function bindDayTransitionHud(moonHUD: ScreenGui)
 	local moonRoot = moonHUD:WaitForChild("Root")
 	dayTransition = moonRoot:WaitForChild("DayTransition") :: Frame
 	local transitionArtwork = LunarHUDPresentation.ApplyDayTransition(dayTransition)
@@ -917,6 +1069,41 @@ function SurvivalHUDController.Init()
 	dayTransition.Visible = false
 	applyDayTransitionTransparency(1)
 	dayTransitionScale.Scale = dayTransitionDesktopScale
+end
+
+function SurvivalHUDController.Init()
+	local playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
+	local gameHUDInstance = playerGui:WaitForChild("GameHUD")
+	if not gameHUDInstance:IsA("ScreenGui") then
+		error("[SurvivalHUDController] PlayerGui.GameHUD must be a ScreenGui")
+	end
+	gameHUD = gameHUDInstance
+	applyFullscreenInsets(gameHUD)
+	dayPanel = expectFrame(gameHUD, "DayPanel")
+	dayPanel:SetAttribute(GameConfig.HUD.VISIBILITY_OWNER_ATTRIBUTE_NAME, true)
+	dayPanel.Visible = false
+	LunarHUDPresentation.ApplyDay(dayPanel)
+	dayPanelFade = OpeningHudReveal.Bind(dayPanel)
+	dayPanelFade.SetAlpha(0)
+	dayPanelRevealValue.Changed:Connect(applyDayPanelReveal)
+	dayValue = expectTextLabel(dayPanel, "DayValue")
+	local generatorSourcePanel = expectFrame(gameHUD, "GeneratorPanel")
+	generatorSourcePanel:SetAttribute(GameConfig.HUD.VISIBILITY_OWNER_ATTRIBUTE_NAME, true)
+	LunarHUDPresentation.ApplyGenerator(generatorSourcePanel)
+	table.clear(generatorViews)
+	table.insert(generatorViews, bindGeneratorView(generatorSourcePanel))
+
+	local moonHUD = playerGui:WaitForChild("MoonHUD")
+	if not moonHUD:IsA("ScreenGui") then
+		error("[SurvivalHUDController] PlayerGui.MoonHUD must be a ScreenGui")
+	end
+	applyFullscreenInsets(moonHUD)
+	local legacyHudController = moonHUD:FindFirstChild("MoonHUDV2Controller")
+	if legacyHudController and legacyHudController:IsA("LocalScript") then
+		-- Existing Studio clones can outlive a Rojo project-tree change; stop the retired bindings immediately.
+		legacyHudController.Enabled = false
+	end
+	bindDayTransitionHud(moonHUD)
 
 	resultOverlay = expectFrame(gameHUD, "ResultOverlay")
 	resultLabel = expectTextLabel(resultOverlay, "ResultLabel")
@@ -945,6 +1132,19 @@ function SurvivalHUDController.Init()
 		end)
 	local openingAttributes = GameConfig.RUN_OPENING.ATTRIBUTES
 	workspace:GetAttributeChangedSignal(openingAttributes.REVISION):Connect(updateOpeningPresentation)
+	workspace:GetAttributeChangedSignal(openingAttributes.DAY_ONE_REVISION):Connect(function()
+		task.defer(updateOpeningPresentation)
+	end)
+	workspace
+		:GetAttributeChangedSignal(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME)
+		:Connect(reconcileFoundationPresentationBlocker)
+	localPlayer:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function()
+		if localPlayer:GetAttribute("ReducedHudMotion") == true and dayPanelRevealTween ~= nil then
+			dayPanelRevealTween:Cancel()
+			dayPanelRevealValue.Value = 1
+			localPlayer:SetAttribute(OPENING_UI.DAY_COUNTER_COMPLETED_REVISION_ATTRIBUTE_NAME, openingDayOneRevision)
+		end
+	end)
 	workspace:GetAttributeChangedSignal(openingAttributes.PHASE):Connect(function()
 		-- Revision is the atomic commit marker. Phase-only listening is a compatibility
 		-- fallback for old servers that do not publish revisioned snapshots.
@@ -967,6 +1167,39 @@ function SurvivalHUDController.Init()
 	updateOpeningPresentation()
 	updateGenerator()
 	updateRunState()
+	playerGui.ChildAdded:Connect(function(child: Instance)
+		if not child:IsA("ScreenGui") or (child.Name ~= "GameHUD" and child.Name ~= "MoonHUD") then
+			return
+		end
+		task.spawn(function()
+			if child.Name == "GameHUD" then
+				if dayPanelRevealTween ~= nil then
+					dayPanelRevealTween:Cancel()
+					dayPanelRevealTween = nil
+				end
+				gameHUD = child
+				applyFullscreenInsets(gameHUD)
+				dayPanel = expectFrame(gameHUD, "DayPanel")
+				dayPanel:SetAttribute(GameConfig.HUD.VISIBILITY_OWNER_ATTRIBUTE_NAME, true)
+				dayPanel.Visible = false
+				dayPanelRevealed = false
+				LunarHUDPresentation.ApplyDay(dayPanel)
+				dayPanelFade = OpeningHudReveal.Bind(dayPanel)
+				dayValue = expectTextLabel(dayPanel, "DayValue")
+				resultOverlay = expectFrame(gameHUD, "ResultOverlay")
+				resultLabel = expectTextLabel(resultOverlay, "ResultLabel")
+				updateLayout()
+				updateDay()
+			else
+				cancelDayTransition(getCurrentDay())
+				applyFullscreenInsets(child)
+				bindDayTransitionHud(child)
+			end
+			if child.Parent == playerGui then
+				updateOpeningPresentation()
+			end
+		end)
+	end)
 end
 
 return SurvivalHUDController

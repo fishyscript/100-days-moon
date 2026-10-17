@@ -16,7 +16,7 @@ local function expectEqual<T>(actual: T, expected: T, label: string)
 end
 
 function RaidCadenceRulesTests.Run(): TestReport
-	local firstNormalDay = GameConfig.RAIDS.SCHEDULE[1].day
+	local firstNormalDay = GameConfig.RUN_OPENING.NORMAL_START_DAY
 	local finalDay = GameConfig.RUN.TOTAL_DAYS_TO_WIN
 	local cyclesPerRaid = GameConfig.RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID
 	local completedCycles = 0
@@ -32,14 +32,14 @@ function RaidCadenceRulesTests.Run(): TestReport
 	casesTested += 1
 
 	nextCount, shouldRaid =
-		RaidCadenceRules.RecordDayAdvance(2, 3, completedCycles, firstNormalDay, cyclesPerRaid, finalDay)
+		RaidCadenceRules.RecordDayAdvance(1, 2, completedCycles, firstNormalDay, cyclesPerRaid, finalDay)
 	expectEqual(nextCount, 1, "first normal cycle count")
 	expectEqual(shouldRaid, false, "first normal cycle raid")
 	completedCycles = nextCount
 	casesTested += 1
 
 	nextCount, shouldRaid =
-		RaidCadenceRules.RecordDayAdvance(3, 4, completedCycles, firstNormalDay, cyclesPerRaid, finalDay)
+		RaidCadenceRules.RecordDayAdvance(2, 3, completedCycles, firstNormalDay, cyclesPerRaid, finalDay)
 	expectEqual(nextCount, 2, "second normal cycle count")
 	expectEqual(shouldRaid, true, "second normal cycle raid")
 	completedCycles = nextCount

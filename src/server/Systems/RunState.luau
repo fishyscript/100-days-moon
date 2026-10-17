@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 
 type RunStateName = "Waiting" | "Active" | "Won" | "Lost"
@@ -23,6 +24,8 @@ local currentState: RunStateName = "Waiting"
 local cinematicActive = false
 local participants: { [number]: boolean } = {}
 local expectedParty: ExpectedParty? = nil
+local originalCrewSize: number? = nil
+local originalCrewUserIds: { [number]: boolean } = {}
 local initialJoinDataInspected = false
 local awaitingExternalExpectedParty = false
 local firstPlayerAdded = Instance.new("BindableEvent")
@@ -225,12 +228,32 @@ function RunState.GetState(): RunStateName
 	return currentState
 end
 
+function RunState.GetOriginalCrewSize(): number?
+	return originalCrewSize
+end
+
 function RunState.IsActive(): boolean
 	return currentState == "Active"
 end
 
 function RunState.IsParticipant(player: Player): boolean
 	return participants[player.UserId] ~= nil
+end
+
+function RunState.IsOriginalParticipantUserId(userId: number): boolean
+	return originalCrewUserIds[userId] == true
+end
+
+function RunState.IsOriginalParticipant(player: Player): boolean
+	return originalCrewUserIds[player.UserId] == true and player:GetAttribute("RunSessionAuthorized") ~= false
+end
+
+function RunState.CanPlayerTakeDamage(player: Player): boolean
+	if not RunState.IsPlayerAliveInRun(player) or cinematicActive then
+		return false
+	end
+	local phase = workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)
+	return not (RunOpeningRules.IsPhase(phase) and RunOpeningRules.ShouldProtectVitals(phase))
 end
 
 function RunState.GetParticipantCount(): number
@@ -276,10 +299,11 @@ function RunState.OnCinematicChanged(callback: (boolean) -> ()): RBXScriptConnec
 	return cinematicChanged.Event:Connect(callback)
 end
 
-function RunState.CanPlayerAct(player: Player): boolean
+function RunState.CanPlayerAct(player: Player, action: RunOpeningRules.Action?): boolean
 	return RunState.IsPlayerAliveInRun(player)
 		and not cinematicActive
 		and player:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) ~= true
+		and RunOpeningRules.CanPerformAction(workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE), action)
 end
 
 function RunState.ReportAlive(player: Player)
@@ -446,6 +470,19 @@ function RunState.Start()
 	if next(participants) == nil then
 		warn("[RunState] No ready players remained when the run start window closed")
 		return
+	end
+	-- Freeze the admitted Studio crew, or the configured expedition roster even
+	-- when a roster member arrives late. Rejoins never resize expedition stock.
+	originalCrewSize = if party then party.size else #readyPlayers
+	table.clear(originalCrewUserIds)
+	if party then
+		for userId in party.userIds do
+			originalCrewUserIds[userId] = true
+		end
+	else
+		for _, player in readyPlayers do
+			originalCrewUserIds[player.UserId] = true
+		end
 	end
 	setState("Active")
 	evaluateLoss()

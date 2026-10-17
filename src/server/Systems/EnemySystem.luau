@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GameTypes = require(ReplicatedStorage.Shared.Modules.GameTypes)
+local OpeningRaidRules = require(ReplicatedStorage.Shared.Modules.OpeningRaidRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
 local EnemyCombatRules = require(script.Parent.Parent.Modules.EnemyCombatRules)
@@ -25,6 +26,8 @@ local RunState = require(script.Parent.RunState)
 local SackSystem = require(script.Parent.SackSystem)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
+
+local openingCorpseRegistered = Instance.new("BindableEvent")
 
 type StoredItem = GameTypes.StoredItem
 
@@ -166,6 +169,7 @@ export type SpawnOptions = {
 	forceShieldTarget: boolean?,
 	canTargetShield: boolean?,
 	sourceId: string?,
+	openingRaid: boolean?,
 }
 
 local CONFIG = GameConfig.ENEMIES
@@ -1810,7 +1814,7 @@ local function beginMeleeAttack(record: EnemyRecord, player: Player?, attackShie
 			end
 		elseif player then
 			local targetHumanoid = canHitPlayer(record, player)
-			if targetHumanoid then
+			if targetHumanoid and RunState.CanPlayerTakeDamage(player) then
 				local healthBefore = targetHumanoid.Health
 				targetHumanoid:TakeDamage(record.definition.attackDamage)
 				if targetHumanoid.Health < healthBefore and player.Parent == Players then
@@ -2027,7 +2031,8 @@ local function updateAliveRecord(record: EnemyRecord)
 			return
 		end
 		if
-			isPlayerProtectedByShield(player) and not ShieldGenerator.IsPositionInsideActiveShield(record.root.Position)
+			isPlayerProtectedByShield(player)
+			and not ShieldGenerator.IsPositionInsideActiveShield(record.root.Position)
 		then
 			releaseMeleeInnerSlot(record)
 			local shieldDistance = getShieldSurfaceDistance(record.root.Position)
@@ -2098,12 +2103,14 @@ local function updateAliveRecord(record: EnemyRecord)
 			EnemyGeneratorFocusRules.CanMoveDirectlyToGenerator(
 				record.generatorFocusCommitted,
 				shieldActive,
-				insideActiveShield
+				insideActiveShield,
+				record.forceShieldTarget
 			)
 		then
 			local generatorPosition = ShieldGenerator.GetShieldCenter()
 			if
-				not record.generatorFocusArrived
+				record.generatorFocusCommitted
+				and not record.generatorFocusArrived
 				and EnemyGeneratorFocusRules.IsWithinStopRadius(
 					record.root.Position,
 					generatorPosition,
@@ -2229,8 +2236,8 @@ local registerCorpse: (EnemyRecord, number?) -> boolean
 local function restoreStoredCorpse(
 	item: StoredItem,
 	position: Vector3,
-	_context: SackSystem.RestoreContext,
-	_player: Player?
+	context: SackSystem.RestoreContext,
+	player: Player?
 ): boolean
 	if item.kind ~= "EnemyCorpse" then
 		return false
@@ -2245,11 +2252,25 @@ local function restoreStoredCorpse(
 		return false
 	end
 
-	record.model:TranslateBy(position - record.root.Position)
+	local offset = position - record.root.Position
+	if context == "Drop" then
+		if player == nil then
+			return false
+		end
+		local resolved = WorldItemSystem.ResolveModelDropOffset(player, record.model)
+		if resolved == nil then
+			return false
+		end
+		offset = resolved
+	end
+	record.model:TranslateBy(offset)
 	record.model.Parent = WorldItemSystem.GetWorldItemsContainer()
 	record.corpseState = "World"
 	setCollisionGroup(record.model, CORPSE_COLLISION_GROUP)
 	if registerCorpse(record, item.fuelValue) then
+		if context == "Drop" then
+			WorldItemSystem.SetLastInteractor(record.root, player)
+		end
 		return true
 	end
 
@@ -2263,6 +2284,18 @@ registerCorpse = function(record: EnemyRecord, fuelValueOverride: number?): bool
 		record.model.Parent = WorldItemSystem.GetWorldItemsContainer()
 	end
 	local fuelValue = fuelValueOverride or record.definition.corpseFuelValue
+	local openingPrefix = `Raid/{GameConfig.RAIDS.SCHEDULE[1].id}/`
+	local openingFuel = ShieldGenerator.GetLevel() < GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL
+		and (
+			string.find(record.sourceId, openingPrefix, 1, true) == 1
+			or record.sourceId == GameConfig.RUN_OPENING.CORPSE_FUEL.FALLBACK_SOURCE_ID
+		)
+	if openingFuel then
+		local identity = record.root:GetAttribute(GameConfig.RUN_OPENING.CORPSE_FUEL.ID_ATTRIBUTE_NAME) or record.id
+		record.root:SetAttribute(GameConfig.RUN_OPENING.CORPSE_FUEL.ID_ATTRIBUTE_NAME, identity)
+		record.root:SetAttribute(GameConfig.RUN_OPENING.CORPSE_FUEL.REQUIRED_ATTRIBUTE_NAME, true)
+		record.model:SetAttribute(GameConfig.RUN_OPENING.CORPSE_FUEL.REQUIRED_ATTRIBUTE_NAME, true)
+	end
 	local registered = WorldItemSystem.RegisterExternalItem({
 		root = record.model,
 		handle = record.root,
@@ -2293,6 +2326,9 @@ registerCorpse = function(record: EnemyRecord, fuelValueOverride: number?): bool
 	})
 	if registered then
 		record.corpseState = "World"
+		if openingFuel then
+			openingCorpseRegistered:Fire(record.root, record.enemyType, fuelValue)
+		end
 	end
 	return registered
 end
@@ -2352,7 +2388,12 @@ function EnemySystem.HasLivingCapacity(count: number): boolean
 		and getLivingEnemyCount() + count <= CONFIG.GLOBAL_LIVING_CAP
 end
 
-function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: SpawnOptions?): Model?
+local function spawnEnemy(
+	enemyType: string,
+	spawnCFrame: CFrame?,
+	options: SpawnOptions?,
+	openingRemains: boolean?
+): Model?
 	local definition = getDefinition(enemyType)
 	if definition == nil then
 		warn(`[EnemySystem] Cannot spawn unknown enemy type {enemyType}`)
@@ -2361,6 +2402,7 @@ function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: Spa
 	local forceShieldTarget = false
 	local canTargetShield = true
 	local sourceId = DEFAULT_SOURCE_ID
+	local openingRaid = false
 	if options ~= nil then
 		local rawOptions = options :: any
 		if type(rawOptions) ~= "table" then
@@ -2371,6 +2413,9 @@ function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: Spa
 		end
 		if rawOptions.canTargetShield ~= nil and type(rawOptions.canTargetShield) ~= "boolean" then
 			error("[EnemySystem] canTargetShield must be a boolean when provided", 2)
+		end
+		if rawOptions.openingRaid ~= nil and type(rawOptions.openingRaid) ~= "boolean" then
+			error("[EnemySystem] openingRaid must be a boolean when provided", 2)
 		end
 		if
 			rawOptions.sourceId ~= nil
@@ -2385,12 +2430,13 @@ function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: Spa
 		forceShieldTarget = rawOptions.forceShieldTarget == true
 		canTargetShield = rawOptions.canTargetShield ~= false
 		sourceId = rawOptions.sourceId or DEFAULT_SOURCE_ID
+		openingRaid = rawOptions.openingRaid == true
 	end
 	if forceShieldTarget and not canTargetShield then
 		error("[EnemySystem] forceShieldTarget cannot be true when canTargetShield is false", 2)
 	end
 	validateDefinition(enemyType, definition)
-	if not EnemySystem.HasLivingCapacity(1) then
+	if not openingRemains and not EnemySystem.HasLivingCapacity(1) then
 		return nil
 	end
 	local id = HttpService:GenerateGUID(false)
@@ -2398,6 +2444,11 @@ function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: Spa
 	if rig == nil then
 		return nil
 	end
+	local spawnMaxHealth = OpeningRaidRules.GetMaxHealth(definition.maxHealth, openingRaid)
+	rig.humanoid.MaxHealth = spawnMaxHealth
+	rig.humanoid.Health = spawnMaxHealth
+	rig.model:SetAttribute("MaxHealth", spawnMaxHealth)
+	rig.model:SetAttribute("Health", spawnMaxHealth)
 	rig.model:SetAttribute("EnemySourceId", sourceId)
 	rig.model:SetAttribute("CanTargetShield", canTargetShield)
 	rig.model:SetAttribute("GeneratorFocusCommitted", false)
@@ -2499,6 +2550,30 @@ function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: Spa
 	scheduleNextWander(record)
 	updateLocomotion(record)
 	return rig.model
+end
+
+function EnemySystem.Spawn(enemyType: string, spawnCFrame: CFrame?, options: SpawnOptions?): Model?
+	return spawnEnemy(enemyType, spawnCFrame, options, false)
+end
+
+function EnemySystem.OnOpeningCorpseRegistered(callback: (BasePart, string, number) -> ()): RBXScriptConnection
+	return openingCorpseRegistered.Event:Connect(callback)
+end
+
+function EnemySystem.SpawnOpeningFuelCorpse(position: Vector3, identity: string, enemyType: string?): BasePart?
+	local model = spawnEnemy(enemyType or GameConfig.RUN_OPENING.CORPSE_FUEL.ENEMY_TYPE, CFrame.new(position), {
+		sourceId = GameConfig.RUN_OPENING.CORPSE_FUEL.FALLBACK_SOURCE_ID,
+		canTargetShield = false,
+	}, true)
+	local record = if model then recordsByModel[model] else nil
+	if record == nil then
+		return nil
+	end
+	record.root:SetAttribute(GameConfig.RUN_OPENING.CORPSE_FUEL.ID_ATTRIBUTE_NAME, identity)
+	-- Recovery creates remains without a combat kill, attack, or progression reward.
+	handleDeath(record)
+	record.humanoid.Health = 0
+	return if record.corpseState == "World" then record.root else nil
 end
 
 function EnemySystem.ResolveEnemy(instance: Instance?): Model?

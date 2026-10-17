@@ -137,12 +137,15 @@ function CampPresentationTests.Run(): TestReport
 	expect(GameConfig.GENERATOR.INITIAL_FUEL_PERCENT == 0, "generator does not begin offline")
 	expect(GameConfig.GENERATOR.STARTING_LEVEL == 0, "generator does not begin at onboarding level zero")
 	expect(GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL == 1, "first active generator level changed")
-	expect(GameConfig.GENERATOR.ONBOARDING_FUEL_REQUIREMENT == 50, "onboarding charge requirement changed")
+	expect(
+		GameConfig.GENERATOR.ONBOARDING_FUEL_REQUIREMENT == GameConfig.ENEMIES.SwordAlien.corpseFuelValue,
+		"initial startup must be achievable with one opening corpse"
+	)
 	expect(GameConfig.GENERATOR.LEVEL_UP_FUEL_PERCENT == 50, "generator level-up seed changed")
 	expect(GameConfig.GENERATOR.LEVELS[1].fuelRequirement == 100, "level-one fuel requirement changed")
 	for index, definition in GameConfig.WORLD_ITEMS.STARTING_SPAWNS do
-		expect(definition.itemType == "Battery", `starting spawn {index} is no longer a Battery`)
-		expect(definition.requiredGeneratorLevel == 1, `starting Battery {index} is available before shield startup`)
+		expect(definition.itemType ~= "Battery", `starting spawn {index} still grants a free test battery`)
+		expect(definition.requiredGeneratorLevel >= 1, `starting item {index} is available before shield startup`)
 	end
 
 	local report = table.freeze({

@@ -18,37 +18,70 @@ local function expect(condition: boolean, message: string)
 end
 
 function RunOpeningPresentationRulesTests.Run(): TestReport
+	expect(RunOpeningPresentationRules.ShouldAnimateDayCounter(1, nil), "first mount skipped counter reveal")
+	expect(not RunOpeningPresentationRules.ShouldAnimateDayCounter(1, 1), "remount replayed completed counter reveal")
+	expect(RunOpeningPresentationRules.ShouldAnimateDayCounter(2, 1), "new run inherited old counter completion")
 	local phases = GameConfig.RUN_OPENING.PHASES
 	expect(not RunOpeningPresentationRules.ShouldShowOperationalHud(phases.BLACKOUT, true), "Blackout showed HUD")
 	expect(
-		not RunOpeningPresentationRules.ShouldShowOperationalHud(phases.RESTORE_GENERATOR, true),
-		"Restore showed HUD"
+		RunOpeningPresentationRules.ShouldShowOperationalHud(phases.RESTORE_GENERATOR, false),
+		"Restore hid the post-raid vitals"
 	)
-	expect(RunOpeningPresentationRules.ShouldShowOperationalHud(phases.PREPARATION, false), "Preparation hid HUD")
-	expect(RunOpeningPresentationRules.ShouldShowOperationalHud(phases.FIRST_CONTACT, false), "FirstContact hid HUD")
+	expect(
+		not RunOpeningPresentationRules.ShouldShowOperationalHud(phases.COLLECT_PICKAXES, true),
+		"Pickaxes showed HUD"
+	)
+	expect(
+		not RunOpeningPresentationRules.ShouldShowOperationalHud(phases.FIRST_CONTACT, true),
+		"FirstContact showed HUD"
+	)
 	expect(RunOpeningPresentationRules.ShouldShowOperationalHud(phases.NORMAL_RUN, false), "NormalRun hid HUD")
 	expect(RunOpeningPresentationRules.ShouldShowOperationalHud(nil, true), "compatibility fallback was ignored")
 	expect(not RunOpeningPresentationRules.ShouldShowOperationalHud(nil, false), "invalid phase bypassed fallback")
+	expect(
+		not RunOpeningPresentationRules.ShouldShowDayCounter(phases.NORMAL_RUN, 1, nil, nil, 100, 1),
+		"day counter preceded animation"
+	)
+	expect(
+		not RunOpeningPresentationRules.ShouldShowDayCounter(phases.NORMAL_RUN, 2, 1, 90, 100, 1),
+		"old completion revealed new run"
+	)
+	expect(
+		not RunOpeningPresentationRules.ShouldShowDayCounter(phases.NORMAL_RUN, 1, 1, 100, 100.99, 1),
+		"day counter skipped one-second hold"
+	)
+	expect(
+		RunOpeningPresentationRules.ShouldShowDayCounter(phases.NORMAL_RUN, 1, 1, 100, 101, 1),
+		"completed Day1 did not reveal"
+	)
+	expect(
+		not RunOpeningPresentationRules.ShouldShowDayCounter(phases.RESTORE_GENERATOR, 1, 1, 100, 102, 1),
+		"day counter revealed before power"
+	)
+	expect(
+		RunOpeningPresentationRules.ShouldShowDayCounter(phases.NORMAL_RUN, 1, nil, nil, 200, 2),
+		"late rejoin required obsolete Day1 cue"
+	)
 
 	expect(
 		RunOpeningPresentationRules.ResolveCueText(phases.RESTORE_GENERATOR, nil, 100) == "RESTORE POWER",
 		"Restore cue copy changed"
 	)
 	expect(
-		RunOpeningPresentationRules.ResolveCueText(phases.PREPARATION, 110.01, 100) == "FIRST CONTACT IN 11",
-		"Preparation countdown did not round up"
+		RunOpeningPresentationRules.ResolveCueText(phases.COLLECT_PICKAXES, 110.01, 100) == "COLLECT A PICKAXE",
+		"Pickaxe objective was missing"
 	)
 	expect(
-		RunOpeningPresentationRules.ResolveCueText(phases.PREPARATION, 90, 100) == "FIRST CONTACT IN 0",
-		"Preparation countdown became negative"
+		RunOpeningPresentationRules.ResolveCueText("Preparation", 90, 100) == nil,
+		"Retired preparation phase remained active"
 	)
 	expect(
 		RunOpeningPresentationRules.ResolveCueText(phases.FIRST_CONTACT, nil, 100) == "DEFEND THE SHIELD",
 		"FirstContact cue copy changed"
 	)
 	expect(
-		RunOpeningPresentationRules.ResolveCueText(phases.BLACKOUT, nil, 100) == "RESTORE POWER",
-		"Blackout did not give the immediate shared objective"
+		RunOpeningPresentationRules.ResolveCueText(phases.BLACKOUT, nil, 100) == nil,
+		"Blackout exposed a premature fuel objective"
 	)
 	expect(
 		RunOpeningPresentationRules.ResolveCueText(phases.NORMAL_RUN, nil, 100) == nil,
@@ -97,7 +130,7 @@ function RunOpeningPresentationRulesTests.Run(): TestReport
 	end
 
 	local report: TestReport = table.freeze({
-		casesTested = 23,
+		casesTested = 32,
 	})
 	print(`[RunOpeningPresentationRulesTests] Passed {report.casesTested} presentation cases`)
 	return report

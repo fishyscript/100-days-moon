@@ -849,7 +849,6 @@ end
 
 InteractionController._touchMiningInput = nil :: InputObject?
 InteractionController._touchMiningActivation = nil :: InputObject?
-InteractionController._touchMiningTarget = nil :: Instance?
 InteractionController._touchMiningReleased = false
 InteractionController._touchMiningConnections = {} :: { RBXScriptConnection }
 
@@ -863,7 +862,6 @@ function InteractionController._stopTouchMining(preserveBuffer: boolean?): ()
 		return
 	end
 	InteractionController._touchMiningInput = nil
-	InteractionController._touchMiningTarget = nil
 	InteractionController._touchMiningReleased = false
 	miningHeld = false
 	miningBuffered = false
@@ -876,12 +874,8 @@ function InteractionController._stopTouchMining(preserveBuffer: boolean?): ()
 end
 
 local function setCurrentMiningAim(aim: MiningAim?): ()
-	if
-		InteractionController._touchMiningInput ~= nil
-		and (if aim then aim.target else nil) ~= InteractionController._touchMiningTarget
-	then
-		InteractionController._stopTouchMining()
-	end
+	-- A touch hold, like a desktop hold, survives target changes such as the next ore layer;
+	-- the periodic mining refresh resumes swings whenever an ore is under the crosshair.
 	currentMiningAim = aim
 	MiningPresentationController.SetTarget(if aim then aim.target else nil)
 	updateInteractionTargetIndicator()
@@ -923,11 +917,7 @@ local function startPickaxeSwing(allowMiss: boolean): boolean
 	end
 
 	local aim = getMiningAim(getAimViewportPosition())
-	local touchMining = InteractionController._touchMiningInput ~= nil
 	setCurrentMiningAim(aim)
-	if touchMining and InteractionController._touchMiningInput == nil then
-		return false
-	end
 	local combatHit = if aim == nil and preparePickaxeStrike then preparePickaxeStrike() else nil
 	if aim == nil and combatHit == nil and not allowMiss then
 		return false
@@ -2270,7 +2260,6 @@ function InteractionController._beginTouchMining(button: GuiButton, input: Input
 	refreshCurrentMiningAim()
 	InteractionController._touchMiningInput = input
 	InteractionController._touchMiningActivation = input
-	InteractionController._touchMiningTarget = if currentMiningAim then currentMiningAim.target else nil
 	local connections = InteractionController._touchMiningConnections
 	local function stopIfBlocked(): ()
 		if InteractionController._isTouchMiningUIBlocked(button) then

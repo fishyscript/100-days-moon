@@ -20,6 +20,7 @@ local BOOTSTRAP_DISPLAY_ORDER = 1000000
 local BOOTSTRAP_DEPENDENCY_TIMEOUT_SECONDS = 20
 local BOOTSTRAP_FAILSAFE_SECONDS = 45
 local INPUT_BLOCK_BATCH_SIZE = 64
+local recoveryDeadline: number? = nil
 
 local existing = playerGui:FindFirstChild(BOOTSTRAP_SCREEN_NAME)
 if existing ~= nil then
@@ -155,6 +156,9 @@ task.spawn(function()
 end)
 
 task.delay(BOOTSTRAP_FAILSAFE_SECONDS, function()
+	while not finished and recoveryDeadline ~= nil and os.clock() < recoveryDeadline do
+		task.wait()
+	end
 	if finished then
 		return
 	end
@@ -252,7 +256,23 @@ local function initializeReactScreen()
 
 	task.spawn(function()
 		local startedAt = os.clock()
-		while not finished and os.clock() - startedAt < CONFIG.READINESS_TIMEOUT_SECONDS do
+		local mapConfig = GameConfig.MAP_GENERATION
+		while not finished do
+			local gameMap = Workspace:FindFirstChild("GameMap")
+			local attempt = if gameMap ~= nil then gameMap:GetAttribute(mapConfig.ATTRIBUTES.ATTEMPT) else nil
+			local state = if gameMap ~= nil then gameMap:GetAttribute(mapConfig.ATTRIBUTES.STATE) else nil
+			local preparing = state == mapConfig.STATES.INITIALIZING
+				or state == mapConfig.STATES.MANIFEST_READY
+				or state == mapConfig.STATES.WRITING_PLAYABLE_AREA
+			-- The first attempt can fail after the ordinary timeout. Keep polling
+			-- while generation is pending so its eventual retry remains covered.
+			if preparing or (type(attempt) == "number" and attempt > 1) then
+				recoveryDeadline = startedAt + mapConfig.RECOVERY.LOADING_TIMEOUT_SECONDS
+			end
+			local deadline = recoveryDeadline or (startedAt + CONFIG.READINESS_TIMEOUT_SECONDS)
+			if os.clock() >= deadline then
+				break
+			end
 			local playerScripts = localPlayer:FindFirstChild("PlayerScripts")
 			local clientScript = if playerScripts ~= nil then playerScripts:FindFirstChild("Client") else nil
 			local lifecycleReady = clientScript ~= nil
@@ -280,7 +300,18 @@ local function initializeReactScreen()
 		if finished then
 			return
 		end
-		warn("[LoadingScreen] Client readiness timed out; dismissing the loading screen")
+		local gameMap = Workspace:FindFirstChild("GameMap")
+		local attributes = mapConfig.ATTRIBUTES
+		local function diagnostic(attribute: string): string
+			return tostring(if gameMap ~= nil then gameMap:GetAttribute(attribute) else nil)
+		end
+		warn(
+			`[LoadingScreen] Client readiness timed out; dismissing the loading screen. World state={diagnostic(
+				attributes.STATE
+			)} seed={diagnostic(attributes.SEED)} attempt={diagnostic(attributes.ATTEMPT)} lastFailureStage={diagnostic(
+				attributes.LAST_FAILURE_STAGE
+			)}`
+		)
 		forceDismiss = true
 		render()
 	end)

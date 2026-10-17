@@ -46,8 +46,18 @@ export type LevelReadiness = {
 	seconds: number?,
 }
 
+export type GenerationAttempt = {
+	seed: number,
+	stage: string,
+	seconds: number,
+	succeeded: boolean,
+	failure: string?,
+}
+
 export type GenerationReport = {
 	worldSeed: number?,
+	requestedSeed: number?,
+	attempts: { GenerationAttempt }?,
 	generationVersion: number,
 	assetSetVersion: number,
 	digest: string?,
@@ -102,12 +112,15 @@ local writeStages: { WriteStats } = {}
 local levelReady = Instance.new("BindableEvent")
 local levelContentPublishers: { RegisteredLevelContentPublisher } = {}
 local resolvingRuntimeReportBridge = false
+local generationStage = "Initializing"
+local generationAttempts: { GenerationAttempt } = {}
 
 local function addStageTiming(name: string, seconds: number)
 	stageTimings[name] = (stageTimings[name] or 0) + seconds
 end
 
 local function runTimed(name: string, callback: () -> any): any
+	generationStage = name
 	local startedAt = os.clock()
 	local ok, result = xpcall(callback, debug.traceback)
 	addStageTiming(name, os.clock() - startedAt)
@@ -533,6 +546,8 @@ local function buildLocalGenerationReport(): GenerationReport
 
 	return table.freeze({
 		worldSeed = currentSeed,
+		requestedSeed = getNumberAttribute(gameMap, ATTRIBUTES.REQUESTED_SEED),
+		attempts = deepFreezeClone(generationAttempts),
 		generationVersion = if manifest ~= nil then manifest.generationVersion else MAP.GENERATION_VERSION,
 		assetSetVersion = if manifest ~= nil then manifest.assetSetVersion else MAP.ASSET_SET_VERSION,
 		digest = if manifest ~= nil then manifest.digest else nil,
@@ -783,26 +798,14 @@ function MapGenerationSystem.WaitForLevelReady(revealLevel: number, timeoutSecon
 	return true
 end
 
-function MapGenerationSystem.Init()
-	if initialized then
-		error("[MapGenerationSystem] Init may only be called once", 2)
-	end
-	initialized = true
-	generationStartedAt = os.clock()
+local function initializeAttempt(gameMap: Instance, seed: number): (string?, boolean)
 	stageTimings = {}
 	readinessByLevel = {}
 	rejectedRockPlacementsByLevel = {}
 	writeStages = {}
-	levelContentPublishers = {}
 	currentManifestValidationReport = nil
-
-	local gameMap = Workspace:FindFirstChild("GameMap")
-	if gameMap == nil then
-		error("[MapGenerationSystem] Missing Workspace.GameMap", 2)
-	end
-	currentGameMap = gameMap
-	installRuntimeReportBridge()
-	local seed: number? = nil
+	currentSeed = seed
+	local canRetry = false
 	local context: MapGenerationValidator.WorldContext? = nil
 	local staged: StagedOutput? = nil
 	local transaction: PublishTransaction? = nil
@@ -810,25 +813,26 @@ function MapGenerationSystem.Init()
 	local terrainMutationStarted = false
 	local materialPaletteSnapshot: TerrainWriter.MaterialPaletteSnapshot? = nil
 	local preservedChildren: { [Instance]: string } = {}
-	setGenerationAttributes(gameMap, nil)
+	setGenerationAttributes(gameMap, seed)
 
 	local ok, failure = xpcall(function()
+		generationStage = "ConfigValidation"
 		local validationStartedAt = os.clock()
 		MapGenerationValidator.ValidateConfig()
 		context = MapGenerationValidator.ResolveWorld(gameMap)
 		stageTimings.ConfigValidation = os.clock() - validationStartedAt
 		preservedChildren = capturePreservedChildren(gameMap)
-		seed = chooseWorldSeed(gameMap)
-		currentSeed = seed
-		setGenerationAttributes(gameMap, seed)
 
+		generationStage = "POIAssetValidation"
 		local poiAssetValidationStartedAt = os.clock()
 		local registry = POIAssetRegistry.Build()
 		POIContentValidator.ValidateRegistry(registry)
 		stageTimings.POIAssetValidation = os.clock() - poiAssetValidationStartedAt
+		generationStage = "DecorAssetValidation"
 		local decorAssetValidationStartedAt = os.clock()
 		local industrialDecor = DecorAssetRegistry.BuildForFamilies({ "IndustrialDebris" })
 		stageTimings.DecorAssetValidation = os.clock() - decorAssetValidationStartedAt
+		generationStage = "RockAssetValidation"
 		local rockAssetValidationStartedAt = os.clock()
 		local rocks = RockAssetRegistry.Build()
 		stageTimings.RockAssetValidation = os.clock() - rockAssetValidationStartedAt
@@ -837,14 +841,20 @@ function MapGenerationSystem.Init()
 			rocks = rocks,
 		}
 		local resolvedContext = context :: MapGenerationValidator.WorldContext
+		generationStage = "PartyResolution"
+		local partySize = resolvePartySize()
+		-- Only seed-dependent work can recover. Shared setup errors must remain
+		-- visible, and downstream systems cannot observe a failed manifest.
+		canRetry = true
+		generationStage = "ManifestComputation"
 		local manifestStartedAt = os.clock()
 		local lastComputationYieldAt = manifestStartedAt
 		local manifest = MapManifestBuilder.Build({
-			worldSeed = seed :: number,
+			worldSeed = seed,
 			center = resolvedContext.center,
 			assetsByPOIId = registry.assetsByPOIId,
 			raidDirections = resolvedContext.raidDirections,
-			partySize = resolvePartySize(),
+			partySize = partySize,
 			computationCheckpoint = function()
 				if os.clock() - lastComputationYieldAt >= MAP.PROGRESSIVE.MANIFEST_COMPUTE_SLICE_SECONDS then
 					task.wait()
@@ -860,6 +870,7 @@ function MapGenerationSystem.Init()
 		gameMap:SetAttribute(ATTRIBUTES.DIGEST, manifest.digest)
 		setState(gameMap, STATES.MANIFEST_READY)
 
+		generationStage = "ManifestValidation"
 		local manifestValidationStartedAt = os.clock()
 		POIContentValidator.ValidateManifest(manifest)
 		local baseSampler = TerrainHeightmap.new(manifest, false, nil, false)
@@ -868,6 +879,7 @@ function MapGenerationSystem.Init()
 			MapGenerationValidator.ValidateSampler(manifest, registry, baseSampler, sampler)
 		stageTimings.ManifestValidation = os.clock() - manifestValidationStartedAt
 		task.wait()
+		generationStage = "RockBudgetPreflight"
 		local rockBudgetPreflightStartedAt = os.clock()
 		ImportedRockPublisher.PreflightBudget({
 			worldSeed = manifest.worldSeed,
@@ -934,6 +946,7 @@ function MapGenerationSystem.Init()
 				)}; generation will continue`
 			)
 		end
+		generationStage = "CavePreflight"
 		local plan = TerrainWriter.CreatePlan(manifest)
 		stageTimings.CavePreflight = preflightCaves(manifest, sampler, plan)
 		stageTimings.Validation = (stageTimings.ConfigValidation or 0)
@@ -943,19 +956,24 @@ function MapGenerationSystem.Init()
 			+ (stageTimings.RockBudgetPreflight or 0)
 			+ (stageTimings.ManifestValidation or 0)
 			+ (stageTimings.CavePreflight or 0)
+		generationStage = "CampPreparation"
 		local campSurfaceY = sampler:GetSurfaceHeight(resolvedContext.center.X, resolvedContext.center.Y)
 		if campSurfaceY == nil then
 			error("[MapGenerationSystem] Central camp has no generated Terrain surface", 2)
 		end
+		canRetry = false
 		local activeCampTransaction = CentralCampGrounding.Prepare(gameMap, resolvedContext.center, campSurfaceY)
 		campTransaction = activeCampTransaction
+		canRetry = true
 		staged = runTimed("POIPreparation", function()
 			return POIRuntimePublisher.Prepare(manifest, registry, sampler)
 		end) :: StagedOutput
 		validatePreservedChildren(gameMap, preservedChildren, "preflight")
 
+		generationStage = "CampGrounding"
 		activeCampTransaction:Apply()
 		validatePreservedChildren(gameMap, preservedChildren, "central camp grounding")
+		generationStage = "PlayableTerrain"
 		materialPaletteSnapshot = TerrainWriter.CaptureMaterialPalette()
 		terrainMutationStarted = true
 		TerrainWriter.ApplyMaterialPalette()
@@ -973,12 +991,14 @@ function MapGenerationSystem.Init()
 		stageTimings.POICreation = (stageTimings.POIPreparation or 0) + (stageTimings.POICommit or 0)
 		transaction = activeTransaction
 		staged = nil
+		generationStage = "RaidMarkerAlignment"
 		activeTransaction:AlignRaidMarkers(resolvedContext.raidMarkers)
 		currentManifest = manifest
 		currentManifestValidationReport = manifestValidationReport
 		currentSampler = sampler
 		currentPlan = plan
 		currentAssetLibrary = library
+		generationStage = "PlayableCaves"
 		for revealLevel = 1, MAP.PROGRESSIVE.PLAYABLE_REVEAL_LEVEL do
 			prepareLevelContent(gameMap, manifest, sampler, plan, revealLevel)
 		end
@@ -989,7 +1009,12 @@ function MapGenerationSystem.Init()
 		gameMap:SetAttribute(ATTRIBUTES.ASSET_SET_VERSION, manifest.assetSetVersion)
 		gameMap:SetAttribute(ATTRIBUTES.SLOWEST_CHUNK_SECONDS, playableStats.slowestChunkSeconds)
 		currentStats = playableStats
+		generationStage = "Diagnostics"
 		refreshDiagnostics(true)
+		-- Finalize discards rollback snapshots. Never retry after crossing this
+		-- boundary, or a second camp transform could compound the first one.
+		canRetry = false
+		generationStage = "Finalize"
 		activeTransaction:Finalize()
 		transaction = nil
 		activeCampTransaction:Finalize()
@@ -1010,8 +1035,6 @@ function MapGenerationSystem.Init()
 	end, debug.traceback)
 
 	if not ok then
-		setState(gameMap, STATES.FAILED)
-		gameMap:SetAttribute(ATTRIBUTES.GENERATION_SECONDS, os.clock() - generationStartedAt)
 		local cleanupFailures: { string } = {}
 		local function tryCleanup(label: string, callback: () -> ())
 			local cleanupFailure: string? = nil
@@ -1057,11 +1080,93 @@ function MapGenerationSystem.Init()
 		currentStats = nil
 		currentPlan = nil
 		currentAssetLibrary = nil
-		local seedLabel = if seed ~= nil then tostring(seed) else "unresolved"
 		local cleanupSuffix = if #cleanupFailures > 0
 			then `\nCleanup failures:\n - {table.concat(cleanupFailures, "\n - ")}`
 			else ""
-		error(`[MapGenerationSystem] World generation failed for seed {seedLabel}:\n{failure}{cleanupSuffix}`, 2)
+		return `[MapGenerationSystem] World generation failed for seed {seed} at {generationStage}:\n{failure}{cleanupSuffix}`,
+			canRetry and #cleanupFailures == 0
+	end
+	return nil, false
+end
+
+function MapGenerationSystem.Init()
+	if initialized then
+		error("[MapGenerationSystem] Init may only be called once", 2)
+	end
+	initialized = true
+	generationStartedAt = os.clock()
+	levelContentPublishers = {}
+	generationAttempts = {}
+	local gameMap = Workspace:FindFirstChild("GameMap")
+	if gameMap == nil then
+		error("[MapGenerationSystem] Missing Workspace.GameMap", 2)
+	end
+	currentGameMap = gameMap
+	setGenerationAttributes(gameMap, nil)
+	gameMap:SetAttribute(ATTRIBUTES.REQUESTED_SEED, nil)
+	gameMap:SetAttribute(ATTRIBUTES.ATTEMPT, 0)
+	gameMap:SetAttribute(ATTRIBUTES.FALLBACK_USED, false)
+	gameMap:SetAttribute(ATTRIBUTES.LAST_FAILURE_STAGE, nil)
+	generationStage = "SeedSelection"
+	local ok, failure = xpcall(function()
+		installRuntimeReportBridge()
+		local requestedSeed = chooseWorldSeed(gameMap)
+		gameMap:SetAttribute(ATTRIBUTES.REQUESTED_SEED, requestedSeed)
+		local seeds = { requestedSeed }
+		local fallbackSeeds: { number } = {}
+		local seen = { [requestedSeed] = true }
+		for _, fallbackSeed in MAP.RECOVERY.FALLBACK_SEEDS do
+			local normalized = SeedUtil.NormalizeSeed(fallbackSeed)
+			if not seen[normalized] then
+				seen[normalized] = true
+				table.insert(fallbackSeeds, normalized)
+			end
+		end
+		-- Keep recovery independent of the failed seed so repeated failures do
+		-- not always select the same map. Never mutate the shared seed pool.
+		local recoveryRandom = Random.new()
+		for index = #fallbackSeeds, 2, -1 do
+			local swapIndex = recoveryRandom:NextInteger(1, index)
+			fallbackSeeds[index], fallbackSeeds[swapIndex] = fallbackSeeds[swapIndex], fallbackSeeds[index]
+		end
+		for index = 1, math.min(MAP.RECOVERY.MAX_FALLBACK_ATTEMPTS, #fallbackSeeds) do
+			table.insert(seeds, fallbackSeeds[index])
+		end
+		for attempt, seed in seeds do
+			gameMap:SetAttribute(ATTRIBUTES.ATTEMPT, attempt)
+			gameMap:SetAttribute(ATTRIBUTES.FALLBACK_USED, attempt > 1)
+			local attemptStartedAt = os.clock()
+			local attemptFailure, canRetry = initializeAttempt(gameMap, seed)
+			table.insert(generationAttempts, {
+				seed = seed,
+				stage = generationStage,
+				seconds = os.clock() - attemptStartedAt,
+				succeeded = attemptFailure == nil,
+				failure = attemptFailure,
+			})
+			if attemptFailure == nil then
+				if attempt > 1 then
+					warn(
+						`[MapGenerationSystem] Recovered requested seed {requestedSeed} with fallback seed {seed} on attempt {attempt}/{#seeds}`
+					)
+				end
+				return
+			end
+			gameMap:SetAttribute(ATTRIBUTES.LAST_FAILURE_STAGE, generationStage)
+			if not canRetry or attempt == #seeds then
+				error(attemptFailure, 0)
+			end
+			warn(
+				`{attemptFailure}\n[MapGenerationSystem] Rolled back attempt {attempt}/{#seeds}; retrying fallback seed {seeds[attempt + 1]}`
+			)
+			task.wait()
+		end
+	end, debug.traceback)
+	if not ok then
+		setState(gameMap, STATES.FAILED)
+		gameMap:SetAttribute(ATTRIBUTES.LAST_FAILURE_STAGE, generationStage)
+		gameMap:SetAttribute(ATTRIBUTES.GENERATION_SECONDS, os.clock() - generationStartedAt)
+		error(failure, 2)
 	end
 end
 

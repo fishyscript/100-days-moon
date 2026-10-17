@@ -6,11 +6,21 @@ local RegionCatalog = require(script.Parent:WaitForChild("RegionCatalog"))
 local ResourceCatalog = require(script.Parent:WaitForChild("ResourceCatalog"))
 
 local MapGenerationConfig = {
-	GENERATION_VERSION = 11,
+	GENERATION_VERSION = 14,
 	ASSET_SET_VERSION = 8,
 	SEED_OVERRIDE_ATTRIBUTE = "WorldSeedOverride",
+	RECOVERY = {
+		-- Shuffled per server; pool size does not increase the retry budget.
+		FALLBACK_SEEDS = { 104729, 8675309, 31415926, 151091449, 528065038, 16180339, 2147483629, 2 },
+		MAX_FALLBACK_ATTEMPTS = 3,
+		LOADING_TIMEOUT_SECONDS = 120,
+	},
 	ATTRIBUTES = {
 		SEED = "WorldSeed",
+		REQUESTED_SEED = "WorldRequestedSeed",
+		ATTEMPT = "WorldGenerationAttempt",
+		FALLBACK_USED = "WorldGenerationFallbackUsed",
+		LAST_FAILURE_STAGE = "WorldGenerationLastFailureStage",
 		GENERATION_VERSION = "WorldGenerationVersion",
 		ASSET_SET_VERSION = "WorldAssetSetVersion",
 		STATE = "WorldGenerationState",
@@ -155,6 +165,8 @@ local MapGenerationConfig = {
 		MACRO_AMPLITUDE_STUDS = 9,
 		MACRO_WAVELENGTH_STUDS = 288,
 		POI_PAD_BLEND_STUDS = 10,
+		CAMP_MATERIAL = Enum.Material.Slate,
+		CAMP_MATERIAL_RADIUS_STUDS = 96,
 		PRIMARY_MATERIAL = Enum.Material.Rock,
 		HIGHLAND_MATERIAL = Enum.Material.Slate,
 		DARK_MATERIAL = Enum.Material.Basalt,

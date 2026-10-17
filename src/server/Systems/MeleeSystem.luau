@@ -1,6 +1,7 @@
 --!strict
 
 local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -17,6 +18,16 @@ local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSyste
 local RunState = require(script.Parent.RunState)
 local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
+
+type RequestDiagnostic = {
+	weapon: string,
+	distance: number?,
+	angle: number?,
+	actual: Model?,
+	retargeted: boolean,
+	before: number?,
+	after: number?,
+}
 
 type MeleeRequest = {
 	sequence: number,
@@ -108,7 +119,50 @@ local function getRootPart(player: Player): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
-local function validateTarget(player: Player, target: Instance, claimedHitPosition: Vector3): (ValidatedTarget?, number)
+local function recordSurface(diag: RequestDiagnostic, root: BasePart, surface: Vector3): ()
+	local offset = surface - root.Position
+	local horizontal = Vector3.new(offset.X, 0, offset.Z)
+	local look = root.CFrame.LookVector
+	look = Vector3.new(look.X, 0, look.Z)
+	diag.distance = offset.Magnitude
+	diag.angle = if horizontal.Magnitude > 0 and look.Magnitude > 0
+		then math.deg(math.acos(math.clamp(look.Unit:Dot(horizontal.Unit), -1, 1)))
+		else 0
+end
+
+local function logRequest(diag: RequestDiagnostic, player: Player, request: MeleeRequest, result: string): ()
+	print(string.format(
+		"[MeleeDiag] S event=Request player=%q weapon=%s seq=%d requested=%s result=%s distance=%s angle=%s retargeted=%s actual=%s before=%s after=%s",
+		player.Name,
+		diag.weapon,
+		request.sequence,
+		-- ByteNet delivers nil for an instance the server cannot resolve.
+		if typeof(request.target) == "Instance" then string.format("%q", request.target.Name) else "nil",
+		result,
+		if diag.distance then string.format("%.2f", diag.distance) else "na",
+		if diag.angle then string.format("%.2f", diag.angle) else "na",
+		tostring(diag.retargeted),
+		if diag.actual then string.format("%q", diag.actual.Name) else "nil",
+		if diag.before then string.format("%.2f", diag.before) else "na",
+		if diag.after then string.format("%.2f", diag.after) else "na"
+	))
+end
+
+local function reasonName(reason: number): string
+	for name, code in RejectReason do
+		if code == reason then
+			return name
+		end
+	end
+	return "Unknown"
+end
+
+local function validateTarget(
+	player: Player,
+	target: Instance,
+	claimedHitPosition: Vector3,
+	diag: RequestDiagnostic?
+): (ValidatedTarget?, number)
 	local character = player.Character
 	local root = getRootPart(player)
 	local model = EnemySystem.ResolveEnemy(target)
@@ -143,6 +197,9 @@ local function validateTarget(player: Player, target: Instance, claimedHitPositi
 	)
 	if surface == nil then
 		return nil, RejectReason.Obstructed
+	end
+	if diag then
+		recordSurface(diag, root, surface)
 	end
 	local geometryRejection =
 		MeleeHitRules.GetGeometryRejection(root.Position, root.CFrame.LookVector, surface, reach, coneDegrees)
@@ -221,15 +278,22 @@ local function sendFeedback(
 	}, player)
 end
 
-local function reject(player: Player, request: MeleeRequest, reason: number)
+local function reject(player: Player, request: MeleeRequest, reason: number, diag: RequestDiagnostic?): ()
+	if diag then
+		logRequest(diag, player, request, reasonName(reason))
+	end
 	sendFeedback(player, request.sequence, false, reason, nil, 0, false)
 end
 
-local function validateActionState(player: Player): number
+local function validateActionState(player: Player, diag: RequestDiagnostic?): number
 	if not RunState.CanPlayerAct(player, "Combat") then
 		return RejectReason.InvalidState
 	end
-	if MeleeWeaponRules.GetProfile(LoadoutSystem.GetEquippedItemType(player), CONFIG) == nil then
+	local equipped = LoadoutSystem.GetEquippedItemType(player)
+	if diag then
+		diag.weapon = equipped or "nil"
+	end
+	if MeleeWeaponRules.GetProfile(equipped, CONFIG) == nil then
 		return RejectReason.NotEquipped
 	end
 	if WorldItemSystem.GetDraggedItem(player) ~= nil then
@@ -238,32 +302,60 @@ local function validateActionState(player: Player): number
 	return RejectReason.None
 end
 
-local function handleRequest(player: Player, request: MeleeRequest)
-	if player.Parent ~= Players or not allowRequest(player) then
+local function handleRequest(player: Player, request: MeleeRequest): ()
+	local diag: RequestDiagnostic? = nil
+	if RunService:IsStudio() and Workspace:GetAttribute(CONFIG.DIAGNOSTICS_ATTRIBUTE_NAME) == true then
+		-- Observe the replicated server equipment attribute for pre-validation exits.
+		-- Existing loadout reads below replace it when authoritative validation runs.
+		local equipped = player:GetAttribute("EquippedItemType")
+		diag = { weapon = if type(equipped) == "string" then equipped else "nil", retargeted = false }
+	end
+	if player.Parent ~= Players then
+		if diag then
+			logRequest(diag, player, request, "PlayerLeft")
+		end
 		return
 	end
-	local actionReason = validateActionState(player)
+	if not allowRequest(player) then
+		if diag then
+			logRequest(diag, player, request, "RateLimited")
+		end
+		return
+	end
+	local actionReason = validateActionState(player, diag)
 	if actionReason ~= RejectReason.None then
-		reject(player, request, actionReason)
+		reject(player, request, actionReason, diag)
 		return
 	end
 	local itemType = LoadoutSystem.GetEquippedItemType(player)
 	local profile = MeleeWeaponRules.GetProfile(itemType, CONFIG)
+	if diag then
+		diag.weapon = itemType or "nil"
+	end
 	if profile == nil then
-		reject(player, request, RejectReason.NotEquipped)
+		reject(player, request, RejectReason.NotEquipped, diag)
 		return
 	end
 	if not ToolSwingCooldown.Reserve(player, profile.SWING_COOLDOWN_SECONDS, CONFIG.SERVER_COOLDOWN_GRACE_SECONDS) then
-		reject(player, request, RejectReason.Cooldown)
+		reject(player, request, RejectReason.Cooldown, diag)
 		return
 	end
 
-	local validated, reason = validateTarget(player, request.target, request.hitPosition)
+	local validated, reason = validateTarget(player, request.target, request.hitPosition, diag)
 	if validated == nil then
-		reject(player, request, reason)
+		reject(player, request, reason, diag)
 		return
 	end
+	local requestedModel = validated.model
 	validated = chooseClosestTarget(player, validated)
+	if diag then
+		diag.actual = validated.model
+		diag.retargeted = validated.model ~= requestedModel
+		local root = getRootPart(player)
+		if root then
+			recordSurface(diag, root, validated.position)
+		end
+	end
 	local humanoid = validated.model:FindFirstChildOfClass("Humanoid")
 	local previousHealth = if humanoid then humanoid.Health else 0
 	local result = EnemySystem.Damage(
@@ -271,8 +363,12 @@ local function handleRequest(player: Player, request: MeleeRequest)
 		profile.DAMAGE * ClassState.GetModifier(player, "meleeDamageMultiplier"),
 		player
 	)
+	if diag then
+		diag.before = previousHealth
+		diag.after = if humanoid then humanoid.Health else 0
+	end
 	if not result.applied then
-		reject(player, request, RejectReason.InvalidTarget)
+		reject(player, request, RejectReason.InvalidTarget, diag)
 		return
 	end
 	TutorialProgressSystem.RecordAcceptedAction(player, "HitEnemy", {
@@ -284,6 +380,9 @@ local function handleRequest(player: Player, request: MeleeRequest)
 	OnboardingAnalyticsSystem.RecordCombatAction(player, "Hit", damageApplied, sourceId)
 	if result.killed then
 		OnboardingAnalyticsSystem.RecordCombatAction(player, "Kill", nil, sourceId)
+	end
+	if diag then
+		logRequest(diag, player, request, "Accepted")
 	end
 	sendFeedback(player, request.sequence, true, RejectReason.None, validated.model, result.healthRatio, result.killed)
 end

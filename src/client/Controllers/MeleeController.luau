@@ -21,6 +21,14 @@ local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
 local InteractionController = require(script.Parent.InteractionController)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 
+type AcquisitionDiagnostic = {
+	stage: string,
+	reason: string,
+	distance: number?,
+	angle: number?,
+	assisted: boolean,
+}
+
 type MeleeAim = {
 	target: Model,
 	position: Vector3,
@@ -80,6 +88,79 @@ swingAnimation.AnimationId = assert(
 local MeleeController = {
 	Priority = 31,
 }
+
+local function diagnosticsEnabled(): boolean
+	return RunService:IsStudio() and Workspace:GetAttribute(CONFIG.DIAGNOSTICS_ATTRIBUTE_NAME) == true
+end
+
+local function diagnosticName(instance: Instance?): string
+	return if instance then string.format("%q", instance.Name) else "nil"
+end
+
+local function reasonName(reason: number): string
+	for name, code in Network.MeleeRejectReason do
+		if code == reason then
+			return name
+		end
+	end
+	return "Unknown"
+end
+
+local function newDiagnostic(): AcquisitionDiagnostic?
+	if not diagnosticsEnabled() then
+		return nil
+	end
+	return { stage = "Camera", reason = "NoEnemyHit", assisted = false }
+end
+
+local function recordGeometry(
+	diag: AcquisitionDiagnostic,
+	stage: string,
+	reason: string,
+	root: BasePart,
+	point: Vector3
+): ()
+	local offset = point - root.Position
+	local horizontal = Vector3.new(offset.X, 0, offset.Z)
+	local look = root.CFrame.LookVector
+	look = Vector3.new(look.X, 0, look.Z)
+	diag.stage = stage
+	diag.reason = reason
+	diag.distance = offset.Magnitude
+	diag.angle = if horizontal.Magnitude > 0 and look.Magnitude > 0
+		then math.deg(math.acos(math.clamp(look.Unit:Dot(horizontal.Unit), -1, 1)))
+		else 0
+end
+
+local function logAcquisition(
+	diag: AcquisitionDiagnostic,
+	event: string,
+	weapon: string,
+	sequence: number?,
+	revision: number,
+	aim: MeleeAim?,
+	resolution: string,
+	result: string
+): ()
+	print(
+		string.format(
+			"[MeleeDiag] C event=%s weapon=%s seq=%s rev=%d aim=%s target=%s stage=%s reason=%s distance=%s angle=%s assisted=%s resolution=%s result=%s",
+			event,
+			weapon,
+			if sequence then tostring(sequence) else "pending",
+			revision,
+			tostring(aim ~= nil),
+			diagnosticName(if aim then aim.target else nil),
+			diag.stage,
+			diag.reason,
+			if diag.distance then string.format("%.2f", diag.distance) else "na",
+			if diag.angle then string.format("%.2f", diag.angle) else "na",
+			tostring(diag.assisted),
+			resolution,
+			result
+		)
+	)
+end
 
 local function isFiniteNumber(value: number): boolean
 	return value == value and math.abs(value) < math.huge
@@ -254,7 +335,7 @@ local function getAimConfig()
 	return if type(itemType) == "string" and CONFIG.PICKAXE.ITEM_TYPES[itemType] then CONFIG.PICKAXE else CONFIG
 end
 
-local function aimFromResult(result: RaycastResult?): MeleeAim?
+local function aimFromResult(result: RaycastResult?, diag: AcquisitionDiagnostic?): MeleeAim?
 	if result == nil then
 		return nil
 	end
@@ -274,15 +355,17 @@ local function aimFromResult(result: RaycastResult?): MeleeAim?
 		return nil
 	end
 	local aimConfig = getAimConfig()
-	if
-		MeleeHitRules.GetGeometryRejection(
-			root.Position,
-			root.CFrame.LookVector,
-			result.Position,
-			aimConfig.REACH,
-			aimConfig.HIT_CONE_DEGREES
-		) ~= "None"
-	then
+	local cameraReason = MeleeHitRules.GetGeometryRejection(
+		root.Position,
+		root.CFrame.LookVector,
+		result.Position,
+		aimConfig.REACH,
+		aimConfig.HIT_CONE_DEGREES
+	)
+	if diag then
+		recordGeometry(diag, "CameraSurface", cameraReason, root, result.Position)
+	end
+	if cameraReason ~= "None" then
 		return nil
 	end
 	local character = localPlayer.Character
@@ -300,17 +383,26 @@ local function aimFromResult(result: RaycastResult?): MeleeAim?
 		CONFIG.SERVER_RAYCAST_PADDING_STUDS,
 		raycastParams
 	)
-	if
-		surface == nil
-		or MeleeHitRules.GetGeometryRejection(
-				root.Position,
-				root.CFrame.LookVector,
-				surface,
-				aimConfig.REACH,
-				aimConfig.HIT_CONE_DEGREES
-			)
-			~= "None"
-	then
+	if surface == nil then
+		if diag then
+			diag.stage = "HeadRay"
+			diag.reason = "NoSurface"
+			diag.distance = nil
+			diag.angle = nil
+		end
+		return nil
+	end
+	local headReason = MeleeHitRules.GetGeometryRejection(
+		root.Position,
+		root.CFrame.LookVector,
+		surface,
+		aimConfig.REACH,
+		aimConfig.HIT_CONE_DEGREES
+	)
+	if diag then
+		recordGeometry(diag, "HeadSurface", headReason, root, surface)
+	end
+	if headReason ~= "None" then
 		return nil
 	end
 	return {
@@ -418,14 +510,19 @@ local function getReticleCandidate(viewportPosition: Vector2): Model?
 	return bestCandidate
 end
 
-local function getAimState(): (MeleeAim?, boolean)
+local function getAimState(diag: AcquisitionDiagnostic?): (MeleeAim?, boolean)
 	local viewportPosition = getAimViewportPosition()
-	local aim = aimFromResult(raycastFromViewport(viewportPosition, getAimConfig().REACH))
-		or getAssistedAim(viewportPosition)
+	local aim = aimFromResult(raycastFromViewport(viewportPosition, getAimConfig().REACH), diag)
+	if aim == nil then
+		aim = getAssistedAim(viewportPosition)
+		if diag then
+			diag.assisted = aim ~= nil
+		end
+	end
 	return aim, aim ~= nil or getReticleCandidate(viewportPosition) ~= nil
 end
 
-local function refreshLockedAim(lockedAim: MeleeAim): MeleeAim?
+local function refreshLockedAim(lockedAim: MeleeAim, diag: AcquisitionDiagnostic?): MeleeAim?
 	local camera = Workspace.CurrentCamera
 	if camera == nil or not lockedAim.target:IsDescendantOf(Workspace) then
 		return nil
@@ -439,7 +536,7 @@ local function refreshLockedAim(lockedAim: MeleeAim): MeleeAim?
 		direction.Unit * (direction.Magnitude + CONFIG.SERVER_RAYCAST_PADDING_STUDS),
 		raycastParams
 	)
-	local refreshed = aimFromResult(result)
+	local refreshed = aimFromResult(result, diag)
 	return if refreshed and refreshed.target == lockedAim.target then refreshed else nil
 end
 
@@ -509,25 +606,55 @@ local function preparePickaxeStrike(): (() -> ())?
 	if not isActionAvailable() or type(itemType) ~= "string" or CONFIG.PICKAXE.ITEM_TYPES[itemType] ~= true then
 		return nil
 	end
-	local aim = getAimState()
+	local diag = newDiagnostic()
+	local aim = getAimState(diag)
+	if diag then
+		logAcquisition(diag, "Start", itemType, nil, swingRevision, aim, "Initial", "PREPARE")
+	end
 	if aim == nil then
 		return nil
 	end
 	local revision = swingRevision
 	return function()
+		local impactDiag = newDiagnostic()
 		if
 			revision ~= swingRevision
 			or not isActionAvailable()
 			or localPlayer:GetAttribute("EquippedItemType") ~= itemType
 		then
+			if impactDiag then
+				logAcquisition(impactDiag, "Impact", itemType, nil, revision, nil, "Cancelled", "NOT_SENT")
+			end
 			return
 		end
 		-- Reacquire at impact if the original enemy moved away during the pickaxe windup.
-		local refreshed = refreshLockedAim(aim) or getAimState()
+		local refreshed = refreshLockedAim(aim, impactDiag)
+		local locked = refreshed ~= nil
 		if refreshed == nil then
+			if impactDiag then
+				impactDiag = { stage = "Camera", reason = "NoEnemyHit", assisted = false }
+			end
+			refreshed = getAimState(impactDiag)
+		end
+		if refreshed == nil then
+			if impactDiag then
+				logAcquisition(impactDiag, "Impact", itemType, nil, revision, nil, "Failed", "NOT_SENT")
+			end
 			return
 		end
 		local sequence = nextRequestSequence()
+		if impactDiag then
+			logAcquisition(
+				impactDiag,
+				"Impact",
+				itemType,
+				sequence,
+				revision,
+				refreshed,
+				if locked then "Locked" else "Reacquired",
+				"SENT"
+			)
+		end
 		EnemyHUDController.Focus(refreshed.target)
 		trackPendingFeedback(sequence, nil, revision)
 		Packets.MeleeRequest.send({ sequence = sequence, target = refreshed.target, hitPosition = refreshed.position })
@@ -538,7 +665,8 @@ local function startSwing(allowMiss: boolean): boolean
 	if not isActionAvailable() or localPlayer:GetAttribute("EquippedItemType") ~= "SpaceKnife" then
 		return false
 	end
-	local aim, candidate = getAimState()
+	local diag = newDiagnostic()
+	local aim, candidate = getAimState(diag)
 	setCurrentAim(aim, true, candidate)
 	if aim == nil and not allowMiss then
 		return false
@@ -552,6 +680,9 @@ local function startSwing(allowMiss: boolean): boolean
 	swingRevision += 1
 	local revision = swingRevision
 	local sequence = nextRequestSequence()
+	if diag then
+		logAcquisition(diag, "Start", "SpaceKnife", sequence, revision, aim, "Initial", "START")
+	end
 	if aim then
 		EnemyHUDController.Focus(aim.target)
 	end
@@ -581,9 +712,26 @@ local function startSwing(allowMiss: boolean): boolean
 		end
 		hitSent = true
 		disconnectMarker()
-		local refreshed = if aim then refreshLockedAim(aim) else nil
+		local impactDiag = newDiagnostic()
+		local refreshed = if aim then refreshLockedAim(aim, impactDiag) else nil
+		local locked = refreshed ~= nil
 		if refreshed == nil then
-			refreshed = getAimState()
+			if impactDiag then
+				impactDiag = { stage = "Camera", reason = "NoEnemyHit", assisted = false }
+			end
+			refreshed = getAimState(impactDiag)
+		end
+		if impactDiag then
+			logAcquisition(
+				impactDiag,
+				"Impact",
+				"SpaceKnife",
+				sequence,
+				revision,
+				refreshed,
+				if locked then "Locked" elseif refreshed then "Reacquired" else "Failed",
+				if refreshed then "SENT" else "NOT_SENT"
+			)
 		end
 		if refreshed then
 			EnemyHUDController.Focus(refreshed.target)
@@ -748,7 +896,18 @@ local function playHitHaptic(target: Model)
 	end)
 end
 
-local function onFeedback(data: MeleeFeedbackData)
+local function onFeedback(data: MeleeFeedbackData): ()
+	if diagnosticsEnabled() then
+		print(
+			string.format(
+				"[MeleeDiag] C event=Feedback seq=%d result=%s target=%s healthRatio=%.2f",
+				data.sequence,
+				if data.accepted then "Accepted" else reasonName(data.reason),
+				diagnosticName(data.target),
+				data.healthRatio
+			)
+		)
+	end
 	local pending = pendingFeedback[data.sequence]
 	if pending == nil then
 		return
@@ -766,7 +925,7 @@ local function onFeedback(data: MeleeFeedbackData)
 	)
 	local target = data.target
 	if target and target:IsA("Model") then
-		EnemyHUDController.Focus(target)
+		EnemyHUDController.Focus(target, nil, true)
 		playHitHaptic(target)
 	end
 end

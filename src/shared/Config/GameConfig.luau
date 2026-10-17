@@ -1048,6 +1048,7 @@ local GameConfig = {
 	POI_LOD = POILODConfig,
 
 	MELEE = {
+		DIAGNOSTICS_ATTRIBUTE_NAME = "QA_MeleeDiagnostics",
 		DAMAGE = 25,
 		PICKAXE = {
 			DAMAGE = 15,

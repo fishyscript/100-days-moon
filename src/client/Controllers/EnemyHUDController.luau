@@ -1,6 +1,7 @@
 --!strict
 
 local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Moon = require(ReplicatedStorage.Shared.UI.MoonPresentation)
@@ -263,12 +264,42 @@ function EnemyHUDController.SetAimTarget(target: Model?)
 	aimTarget = if isValidEnemy(target) then target else nil
 end
 
-function EnemyHUDController.Focus(target: Model?, holdSeconds: number?)
-	if not isValidEnemy(target) then
-		return
+local function diagnosticHealth(target: Model?): string
+	local humanoid = if target then target:FindFirstChildOfClass("Humanoid") else nil
+	return if humanoid then string.format("%.2f/%.2f", humanoid.Health, humanoid.MaxHealth) else "na"
+end
+
+local function diagnosticName(target: Model?): string
+	return if target then string.format("%q", target.Name) else "nil"
+end
+
+function EnemyHUDController.Focus(target: Model?, holdSeconds: number?, acceptedMelee: boolean?): ()
+	local valid = isValidEnemy(target)
+	if valid then
+		focusedTarget = target
+		focusedUntil = os.clock() + (holdSeconds or HUD_CONFIG.FOCUS_HOLD_SECONDS)
 	end
-	focusedTarget = target
-	focusedUntil = os.clock() + (holdSeconds or HUD_CONFIG.FOCUS_HOLD_SECONDS)
+	if
+		acceptedMelee
+		and RunService:IsStudio()
+		and Workspace:GetAttribute(GameConfig.MELEE.DIAGNOSTICS_ATTRIBUTE_NAME) == true
+	then
+		local selected = chooseTarget()
+		print(
+			string.format(
+				"[MeleeDiag] H event=Focus aim=%s aimHealth=%s focus=%s focusHealth=%s displayed=%s displayedHealth=%s panelVisible=%s selected=%s selectedHealth=%s",
+				diagnosticName(aimTarget),
+				diagnosticHealth(aimTarget),
+				diagnosticName(target),
+				diagnosticHealth(target),
+				diagnosticName(visibleTarget),
+				diagnosticHealth(visibleTarget),
+				tostring(panel ~= nil and panel.Visible),
+				diagnosticName(selected),
+				diagnosticHealth(selected)
+			)
+		)
+	end
 end
 
 function EnemyHUDController.Init()

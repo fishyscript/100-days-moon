@@ -10,6 +10,8 @@ Owns server-authoritative Space Knife and pickaxe damage against living enemies.
 - [MeleeController.luau](../../src/client/Controllers/MeleeController.luau) handles mouse/right trigger and the touch contextual action, local trails/audio, target readiness, hit-marker timing with a fallback, and confirmed hit/kill feedback. Pickaxe contact is supplied to `InteractionController.SetPickaxeStrikeResolver` so mining and striking share the tool interaction path.
 - [MeleeWeaponRules.luau](../../src/shared/Modules/MeleeWeaponRules.luau) selects Knife/pickaxe profiles; [MeleeHitRules.luau](../../src/shared/Modules/MeleeHitRules.luau) is shared target geometry; [ToolSwingCooldown.luau](../../src/server/Modules/ToolSwingCooldown.luau) supplies the server cooldown reservation. Animation IDs come from [PlayerAnimationConfig](../../src/shared/Config/PlayerAnimationConfig.luau).
 
+- Studio-only diagnostics: with Workspace attribute `QA_MeleeDiagnostics = true` (`GameConfig.MELEE.DIAGNOSTICS_ATTRIBUTE_NAME`) in Studio, the client ([MeleeController](../../src/client/Controllers/MeleeController.luau)), server and [EnemyHUDController](../../src/client/Controllers/EnemyHUDController.luau) print one `[MeleeDiag]` line per swing start, impact, request and accepted focus: acquisition stage and reason, distance/angle, SENT or NOT_SENT, server result and health. Off by default; no extra work when off ([qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md), I17/I18).
+
 ## Remotes and data
 
 - [Network.luau](../../src/shared/Modules/Network.luau) defines `MeleeRequest {sequence, target, hitPosition}` and `MeleeFeedback {sequence, accepted, reason, target?, healthRatio, killed}`. `MeleeSystem.Init()` registers the request listener; there is no melee-owned persistent record.

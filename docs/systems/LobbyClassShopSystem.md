@@ -8,7 +8,7 @@ Own the lobby class specialist flow: inspect classes, unlock/equip a class, and 
 
 - [ClassShopSystem](../../src/lobby/server/Systems/ClassShopSystem.luau): priority 20; links client sessions, validates NPC proximity, refreshes expired stock, and presents confirmed snapshots while a mutation saves.
 - [ClassShopController](../../src/lobby/client/Controllers/ClassShopController.luau): request correlation, sequence ordering, stock expiry, retry sync, and copied presentation snapshots.
-- [ClassMenuController](../../src/lobby/client/Controllers/ClassMenuController.luau): opening/closing lifecycle, NPC camera fitting, mouse-wheel/touch-pinch zoom, movement suppression, and cleanup on camera/character/focus changes.
+- [ClassMenuController](../../src/lobby/client/Controllers/ClassMenuController.luau): opening/closing lifecycle, NPC camera fitting, mouse-wheel/touch-pinch zoom, movement suppression, and cleanup on camera/character/focus changes. On close it restores the cursor through `GetRestoredMouseState`: `Default` unless the snapshot was first-person `LockCenter`, so a right-click camera drag in progress when the shop opened can't leave the cursor locked (QA I12, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
 - [ClassMenuView](../../src/lobby/client/UI/ClassMenuView.luau) binds authored UI; [ClassMenuReveal](../../src/lobby/client/UI/ClassMenuReveal.luau) handles reveal/feedback and reduced motion. [ClassRules](../../src/shared/Modules/ClassRules.luau) and [ClassStockRules](../../src/shared/Modules/ClassStockRules.luau) implement profile mutations and stock rolls through [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau).
 - Test sources: [ClassMenuFlowTests](../../src/lobby/client/Tests/ClassMenuFlowTests.luau) and [ClassShopViewTests](../../src/lobby/client/Tests/ClassShopViewTests.luau).
 
@@ -26,3 +26,4 @@ The [server](../../src/lobby/server/Systems/ClassShopSystem.luau) keeps the prio
 
 - (verify) Authored NPC, camera marker, prompt, and `ClassUI` hierarchy must match the [controller](../../src/lobby/client/Controllers/ClassMenuController.luau) and [view](../../src/lobby/client/UI/ClassMenuView.luau). Verify mobile pinch bounds, closing during save, and midnight rollover in the target lobby.
 - Test files are documented as available coverage, not results from this pass. Older verification documents may predate the current stock/save path.
+- (verify) The class prompt did not appear while zoomed fully into first person in a 2026-10-17 lobby playtest; third person works. Cause not investigated ([qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).

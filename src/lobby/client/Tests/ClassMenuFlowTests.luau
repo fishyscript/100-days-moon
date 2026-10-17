@@ -8,6 +8,29 @@ local Workspace = game:GetService("Workspace")
 
 local Tests = {}
 
+function Tests.TestMouseRestore(controller: {
+	GetRestoredMouseState: (Enum.MouseBehavior, boolean) -> (Enum.MouseBehavior, boolean),
+}): number
+	local cases = 0
+	for _, snapshot in
+		{ Enum.MouseBehavior.LockCurrentPosition, Enum.MouseBehavior.Default, Enum.MouseBehavior.LockCenter }
+	do
+		for _, iconEnabled in { false, true } do
+			local behavior, icon = controller.GetRestoredMouseState(snapshot, iconEnabled)
+			local expected = if snapshot == Enum.MouseBehavior.LockCenter
+				then Enum.MouseBehavior.LockCenter
+				else Enum.MouseBehavior.Default
+			assert(behavior == expected, `Mouse restore retained an unsafe lock for {snapshot}`)
+			assert(
+				icon == (expected == Enum.MouseBehavior.Default or iconEnabled),
+				`Incorrect restored cursor for {snapshot}`
+			)
+			cases += 1
+		end
+	end
+	return cases
+end
+
 function Tests.Run(): { casesTested: number }
 	local player = Players.LocalPlayer
 	local controllerScript = script.Parent.Parent.Controllers:FindFirstChild("ClassMenuController")
@@ -39,7 +62,7 @@ function Tests.Run(): { casesTested: number }
 	local originalMouseIconEnabled = UserInputService.MouseIconEnabled
 	local temporary: { Instance } = {}
 	local stage = "fixture setup"
-	local cases = 0
+	local cases = Tests.TestMouseRestore(controller)
 	local function check(condition: boolean, message: string)
 		assert(condition, message)
 		cases += 1
@@ -110,15 +133,32 @@ function Tests.Run(): { casesTested: number }
 		controller.Close()
 		waitFor("Closed")
 		check(not gui.Enabled, "Closed menu remained visible")
-		check(UserInputService.MouseBehavior == originalMouseBehavior, "Original mouse behavior was not restored")
-		check(
-			UserInputService.MouseIconEnabled == originalMouseIconEnabled,
-			"Original cursor visibility was not restored"
-		)
+		local restoredBehavior, restoredIcon =
+			controller.GetRestoredMouseState(originalMouseBehavior, originalMouseIconEnabled)
+		check(UserInputService.MouseBehavior == restoredBehavior, "Safe mouse behavior was not restored")
+		check(UserInputService.MouseIconEnabled == restoredIcon, "Safe cursor visibility was not restored")
 		check(npc:GetPivot():FuzzyEq(originalPivot, 0.001), "Closing moved the NPC")
 		check(math.abs(npc:GetScale() - originalScale) < 0.001, "Closing resized the NPC")
 		check(camera.CameraType == originalType, "Original camera type was not restored")
 		check(math.abs(camera.FieldOfView - originalFov) < 0.01, "Original field of view was not restored")
+		stage = "mouse snapshot cleanup"
+		for _, snapshot in
+			{ Enum.MouseBehavior.LockCurrentPosition, Enum.MouseBehavior.Default, Enum.MouseBehavior.LockCenter }
+		do
+			UserInputService.MouseBehavior = snapshot
+			UserInputService.MouseIconEnabled = false
+			check(controller.Open(), "Mouse snapshot test could not open")
+			controller.Close(true)
+			local expectedBehavior, expectedIcon = controller.GetRestoredMouseState(snapshot, false)
+			check(
+				UserInputService.MouseBehavior == expectedBehavior,
+				`Cleanup restored an unsafe mouse state for {snapshot}`
+			)
+			check(
+				UserInputService.MouseIconEnabled == expectedIcon,
+				`Cleanup restored incorrect cursor visibility for {snapshot}`
+			)
+		end
 		stage = "cancelled opening cleanup"
 		check(controller.Open(), "Reopen was rejected")
 		controller.Close(true)

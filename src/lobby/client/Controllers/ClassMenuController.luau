@@ -81,6 +81,17 @@ local function cancelTweens()
 	end
 end
 
+function Controller.GetRestoredMouseState(
+	mouseBehavior: Enum.MouseBehavior,
+	mouseIconEnabled: boolean
+): (Enum.MouseBehavior, boolean)
+	-- Camera dragging is transient; only first-person/center lock survives the menu.
+	if mouseBehavior == Enum.MouseBehavior.LockCenter then
+		return mouseBehavior, mouseIconEnabled
+	end
+	return Enum.MouseBehavior.Default, true
+end
+
 local function cleanup()
 	local current = session
 	session = nil
@@ -110,8 +121,10 @@ local function cleanup()
 			camera.CameraType = current.cameraType
 		end
 		current.base:Destroy()
-		UserInputService.MouseBehavior = current.mouseBehavior
-		UserInputService.MouseIconEnabled = current.mouseIconEnabled
+		local mouseBehavior, mouseIconEnabled =
+			Controller.GetRestoredMouseState(current.mouseBehavior, current.mouseIconEnabled)
+		UserInputService.MouseBehavior = mouseBehavior
+		UserInputService.MouseIconEnabled = mouseIconEnabled
 		ProximityPromptService.Enabled = current.promptsEnabled
 		if current.humanoid.Parent then
 			current.humanoid.AutoRotate = current.autoRotate

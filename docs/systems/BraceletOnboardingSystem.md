@@ -9,6 +9,7 @@ Ensure the frozen expedition crew can acquire a first storage bracelet, reserve 
 - [BraceletOnboardingSystem](../../src/server/Systems/BraceletOnboardingSystem.luau): priority 39; freezes the roster once, records acquisition/final departure, publishes demand/reserved coal, binds physical receipt identity, and handles purchase/redeem/lost-output recovery APIs.
 - [BraceletOnboardingRules](../../src/shared/Modules/BraceletOnboardingRules.luau): participant/receipt state, unfunded/outstanding/physical counts, recipe and coal rules, missing/rebind/redeem transitions.
 - [RunSessionSystem](../../src/server/Systems/RunSessionSystem.luau) begins the crew ledger and marks final departures. [CraftingSystem](../../src/server/Systems/CraftingSystem.luau) consumes recipe/receipt APIs; [OpeningCoalSystem](OpeningCoalSystem.md) uses remaining demand. Related crafting reference: [CRAFTING_BALANCE](../CRAFTING_BALANCE.md).
+- Guidance copy: the CollectCoal and GrindCoal cues show progress, `COAL n/3 - PICK UP LOOSE PIECES` and `COAL n/3 - TAKE COAL TO GRINDER`. `n` is the player's refined-Coal attribute and the total is `BRACELET_ONBOARDING.COAL_COST`, both read in [AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau) and formatted in [OpeningCueArbiter](../../src/shared/Modules/OpeningCueArbiter.luau) (QA I03, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
 
 ## Remotes and data
 

@@ -13,6 +13,7 @@ Run the current pickaxe-first opening: `Blackout → CollectPickaxes → FirstCo
 - [RaidDirector](../../src/server/Systems/RaidDirector.luau), [EnemySystem](../../src/server/Systems/EnemySystem.luau), [ShieldGenerator](../../src/server/Systems/ShieldGenerator.luau), [WorldItemSystem](../../src/server/Systems/WorldItemSystem.luau), [LoadoutSystem](../../src/server/Systems/LoadoutSystem.luau), and [DayCycle](../../src/server/Systems/DayCycle.luau) supply encounter/items/fuel/day APIs.
 - [TutorialProgressSystem](TutorialProgressSystem.md) and [OnboardingAnalyticsSystem](OnboardingAnalyticsSystem.md) receive completion/milestones. Shared UI consumes replicated phase state.
 - [OpeningAudioController](../../src/client/Controllers/OpeningAudioController.luau): priority 4; resolves the configured asset ID, finds the opening audio anchor (or generator marker fallback), creates/preloads a classic Sound, and updates playback on opening revision changes.
+- Restore-generator guidance says `CARRY ALIEN BODY TO GENERATOR` instead of `PICK UP FUEL`, because the fuel in that phase is the alien corpse ([OpeningCueArbiter](../../src/shared/Modules/OpeningCueArbiter.luau); QA I02, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
 
 ## Remotes and data
 

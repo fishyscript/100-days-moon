@@ -666,6 +666,7 @@ local function AdaptiveGuidance(props: any)
 			local targetKind: OpeningCueArbiter.TargetKind? = nil
 			local highlights: { Instance }? = nil
 			local braceletStep: string? = nil
+			local braceletCoal: number? = nil
 			local config = GameConfig.BRACELET_ONBOARDING
 			local pickaxeClaimed = localPlayer:GetAttribute(GameConfig.RUN_OPENING.PICKAXES.CLAIMED_ATTRIBUTE_NAME)
 				== true
@@ -703,6 +704,7 @@ local function AdaptiveGuidance(props: any)
 				)
 				local materialAttribute = CraftingCatalog.GetMaterialAttributeName("Coal")
 				local coal = if materialAttribute ~= nil then numberAttribute(localPlayer, materialAttribute) else 0
+				braceletCoal = coal
 				local drops = coalDrops(selectedCoalNodeRef.current)
 				braceletStep = OpeningLessonRules.ResolveStep(
 					false,
@@ -747,6 +749,7 @@ local function AdaptiveGuidance(props: any)
 				or raidState == GameConfig.RAIDS.STATES.INTERMISSION
 			setOpeningState({
 				braceletStep = braceletStep,
+				braceletCoal = braceletCoal,
 				pickaxeClaimed = pickaxeClaimed,
 				oxygenUrgent = (props.phase == phases.NORMAL_RUN or props.phase == phases.RESTORE_GENERATOR)
 					and maxOxygen > 0
@@ -799,6 +802,7 @@ local function AdaptiveGuidance(props: any)
 		contextTargetKind = contextTarget.kind,
 		contextTargetInView = contextTarget.inView,
 		braceletStep = openingState.braceletStep,
+		braceletCoal = openingState.braceletCoal,
 		pickaxeClaimed = openingState.pickaxeClaimed,
 		oxygenUrgent = openingState.oxygenUrgent,
 		raidThreat = openingState.raidThreat,

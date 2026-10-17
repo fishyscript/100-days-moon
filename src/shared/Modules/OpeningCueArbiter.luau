@@ -35,6 +35,7 @@ export type ResolveInput = {
 	postVictoryHintElapsed: number?,
 	pickaxeClaimed: boolean?,
 	braceletStep: string?,
+	braceletCoal: number?,
 	oxygenUrgent: boolean?,
 	raidThreat: boolean?,
 }
@@ -52,7 +53,7 @@ local HINTS = GameConfig.FOUNDATION.TUTORIAL.HINTS
 
 local COPY = table.freeze({
 	RESTORE_POWER = "RESTORE POWER",
-	PICK_UP_FUEL = "PICK UP FUEL",
+	PICK_UP_FUEL = "CARRY ALIEN BODY TO GENERATOR",
 	INSERT_FUEL = "INSERT FUEL",
 	DEFEND_SHIELD = "DEFEND THE SHIELD",
 	MINE_ORE = "MINE ORE",
@@ -66,8 +67,8 @@ local COPY = table.freeze({
 	COLLECT_PICKAXE = "COLLECT A PICKAXE",
 	WAIT_FOR_CREW = "WAIT FOR YOUR CREW",
 	MINE_COAL = "MINE COAL FOR YOUR STORAGE BRACELET",
-	COLLECT_COAL = "COLLECT THE COAL PIECES",
-	GRIND_COAL = "TAKE COAL TO THE MATERIAL GRINDER",
+	COLLECT_COAL = "PICK UP LOOSE PIECES",
+	GRIND_COAL = "TAKE COAL TO GRINDER",
 	CRAFT_BRACELET = "CRAFT A TIER 1 STORAGE BRACELET",
 	EQUIP_BRACELET = "EQUIP YOUR STORAGE BRACELET",
 	WAIT_BRACELET = "WAIT FOR A CREW BRACELET TO BE AVAILABLE",
@@ -169,9 +170,15 @@ function OpeningCueArbiter.Resolve(input: ResolveInput): Cue?
 		}
 		local kind: TargetKind? = kinds[step]
 		if kind ~= nil then
+			local instruction = instructions[step]
+			if step == "CollectCoal" or step == "GrindCoal" then
+				local coalCost = GameConfig.BRACELET_ONBOARDING.COAL_COST
+				local coal = math.min(coalCost, math.floor(finiteNonnegative(input.braceletCoal or 0)))
+				instruction = `COAL {coal}/{coalCost} - {instruction}`
+			end
 			local cue: Cue = {
 				id = `Bracelet{step}`,
-				instruction = instructions[step],
+				instruction = instruction,
 				targetKind = kind,
 				targetPresentation = if input.targetAvailable
 					then (if input.targetInView or step == "CollectCoal" then "Highlight" else "EdgeChevron")

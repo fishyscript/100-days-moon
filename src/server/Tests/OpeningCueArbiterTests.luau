@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local OpeningCueArbiter = require(ReplicatedStorage.Shared.Modules.OpeningCueArbiter)
+local OpeningLessonRules = require(ReplicatedStorage.Shared.Modules.OpeningLessonRules)
 
 export type TestReport = { casesTested: number }
 local OpeningCueArbiterTests = {}
@@ -34,6 +35,44 @@ function OpeningCueArbiterTests.Run(): TestReport
 		assert(condition, `[OpeningCueArbiterTests] {message}`)
 	end
 	local phases = GameConfig.RUN_OPENING.PHASES
+	local fuel = OpeningCueArbiter.Resolve(input({}))
+	check(
+		fuel ~= nil and fuel.instruction == "CARRY ALIEN BODY TO GENERATOR",
+		"fuel cue did not name the alien body and its destination"
+	)
+	local coalCost = GameConfig.BRACELET_ONBOARDING.COAL_COST
+	local previousInstruction: string? = nil
+	for deposited = 0, coalCost - 1 do
+		local step = OpeningLessonRules.ResolveStep(false, false, false, deposited, coalCost, true, 1)
+		local coalInput = input({ phase = phases.NORMAL_RUN, braceletStep = step, braceletCoal = deposited })
+		local coalCue = OpeningCueArbiter.Resolve(coalInput)
+		check(
+			coalCue ~= nil and coalCue.instruction == `COAL {deposited}/{coalCost} - PICK UP LOOSE PIECES`,
+			"loose Coal cue did not reflect the refined balance after a partial deposit"
+		)
+		check(
+			coalCue ~= nil and coalCue.instruction ~= previousInstruction,
+			"accepted Coal deposit repeated the previous count"
+		)
+		previousInstruction = if coalCue ~= nil then coalCue.instruction else nil
+		coalInput.braceletStep = OpeningLessonRules.ResolveStep(false, false, true, deposited, coalCost, true, 1)
+		local grindCue = OpeningCueArbiter.Resolve(coalInput)
+		check(
+			grindCue ~= nil and grindCue.instruction == `COAL {deposited}/{coalCost} - TAKE COAL TO GRINDER`,
+			"carried Coal cue lost progress toward the same lesson requirement"
+		)
+	end
+	local funded = OpeningCueArbiter.Resolve(input({
+		phase = phases.NORMAL_RUN,
+		braceletStep = OpeningLessonRules.ResolveStep(false, false, false, coalCost, coalCost, true, 1),
+		braceletCoal = coalCost,
+	}))
+	check(
+		funded ~= nil
+			and funded.id == "BraceletCraftBracelet"
+			and funded.instruction == "CRAFT A TIER 1 STORAGE BRACELET",
+		"fully funded bracelet did not retain its existing craft cue"
+	)
 	local scenarios = {
 		{ values = {}, id = "RestoreEmergencyFuel", telemetry = "FuelHighlight" },
 		{ values = { carryingFuel = true }, id = "RestoreGeneratorIntake", telemetry = "InsertFuel" },

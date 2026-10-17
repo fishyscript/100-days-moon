@@ -1,0 +1,27 @@
+# SackSystem
+
+## Purpose
+
+Implements the storage bracelet inventory: storing eligible world items, dropping the last stored entry, capacity updates, spill/restore hooks, and class starting-item grants. [SackSystem.luau](../../src/server/Systems/SackSystem.luau)
+
+## Code
+
+- Server: [SackSystem.luau](../../src/server/Systems/SackSystem.luau), [LoadoutSystem.luau](../../src/server/Systems/LoadoutSystem.luau), and [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau).
+- Client: [InteractionController.luau](../../src/client/Controllers/InteractionController.luau) sends store/drop actions; [HotbarController.luau](../../src/client/Controllers/HotbarController.luau) receives sack feedback.
+- Shared: [Network.luau](../../src/shared/Modules/Network.luau), [GameTypes.luau](../../src/shared/Modules/GameTypes.luau), [TutorialRules.luau](../../src/shared/Modules/TutorialRules.luau), [UpgradeCatalog.luau](../../src/shared/Modules/UpgradeCatalog.luau).
+- Related: [equipment design](../DESIGN.md#run-equipment-upgrades), [ClassSystem](ClassSystem.md), [RescueSystem](RescueSystem.md).
+
+## Remotes and data
+
+`SackRequest { action, item? }` supports StoreDragged, StoreWorldItem, and DropLast; `SackResult { action, reason }` reports the outcome. Server checks include request-window limit, action permission, equipped storage, capacity, cooldown, storable item, and competing drags. WorldItemSystem owns nearby/dragged item validation. Failed drop restoration retains the inventory entry. [SackSystem.luau](../../src/server/Systems/SackSystem.luau), [Network.luau](../../src/shared/Modules/Network.luau)
+
+Per-player tables publish capacity/count/top-item/fuel/raw-Iron attributes. Custom stored kinds use registered restorers. Rejoin take/restore/release APIs exist; player removal spills remaining entries. No direct datastore write occurs here. [SackSystem.luau](../../src/server/Systems/SackSystem.luau)
+
+## Config
+
+[GameConfig.luau](../../src/shared/Config/GameConfig.luau): `SACK` top-item/fuel/raw-Iron attribute names and store/drop cooldowns; `LOADOUT.STORAGE_SLOT`; `MINING.RESOURCES`, `RESOURCE_ORDER`, `PICKUP_FORM_ORDER`; `NETWORK.REQUEST_WINDOW_SECONDS`, `MAX_REQUESTS_PER_SECOND`; `WORLD_ITEMS.ITEM_SIZE`, `SPILL_RADIUS`; `CONSUMABLES`, `CLASSES.STARTING_ITEM_TYPES`, and `RUN.STATE_REPLICATION_INTERVAL_SECONDS`. [Server reads](../../src/server/Systems/SackSystem.luau); input bindings use `SACK` in [InteractionController.luau](../../src/client/Controllers/InteractionController.luau).
+
+## Known issues
+
+- Failed spills enter a pending queue and are retried by Start instead of immediately discarding their stored identities. (verify) Exercise recovery after world-item capacity becomes available again. [SackSystem.luau](../../src/server/Systems/SackSystem.luau)
+- (verify) Exercise full-capacity rejection and failed drop placement with touch controls; source preserves the last entry on a failed restore, but no playtest was run here. [SackSystem.luau](../../src/server/Systems/SackSystem.luau)

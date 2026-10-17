@@ -821,3 +821,6 @@ No fabricated asset ID was introduced.
    every POI, both chambers, and representative raid routes. Supported read-only
    capture/extraction is exhausted in the current environment, so this requires
    a human/local viewport or a future targetable capture environment.
+
+
+Related system notes: [MapGenerationSystem](systems/MapGenerationSystem.md), [MapRevealSystem](systems/MapRevealSystem.md), [WorldLightingSystem](systems/WorldLightingSystem.md).

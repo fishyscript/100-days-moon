@@ -34,8 +34,8 @@ Two experiences in one universe:
 - Consumes physical metal Fragments and Chunks; projects a dome ("bubble") over
   the base. Crystal pickups are not fuel.
 - Dome collapses if fuel runs out — air and defense both gone
-- After depletion or destruction, normal fuel must complete a separate restart
-  charge equal to the 50-raw onboarding requirement. Partial charge grants no
+- After depletion or destruction, normal fuel must complete a 50-raw restart
+  charge, separate from the 20-raw opening charge. Partial charge grants no
   air or protection and does not drain. At 100%, power returns at the same
   generator level with 20% fuel. This also applies at level 5: passive
   regeneration cannot revive a broken shield, but resumes after restart.
@@ -43,8 +43,9 @@ Two experiences in one universe:
 - Players regain oxygen inside the dome
 - A new run opens at onboarding level 0 with 0% fuel and no dome. Partial
   onboarding fuel remains stored but cannot activate the shield. Accumulating
-  50 raw fuel completes startup, advances the generator to active level 1, and
-  seeds that level at 50%. Level 1 then uses its normal 100-raw requirement;
+  20 raw fuel (one opening alien corpse) completes startup, advances the generator
+  to active level 1, and seeds that level at 50%. Level 1 then uses its normal
+  100-raw requirement;
   later upgrades retain their configured requirements and also begin at 50%.
 - Each of the five generator levels has its own high-fidelity lunar-industrial
   model. Only the current level is present in the map at runtime.
@@ -53,6 +54,11 @@ Two experiences in one universe:
   initial replication and duplicate state publications do not replay it.
 - The models use their authored cyan/blue energy cores and lights; the retired
   floating-crystal, rotor, and six-bar placeholder presentation is not used.
+- The invisible fuel intake follows the current model's oriented bounds plus
+  a 2-stud margin on every face, allowing delivery from all sides without
+  pushing fuel through the solid generator. Protected opening corpses require
+  a successful crew pickup before intake consumption; untouched nearby raid
+  deaths cannot automatically finish the refueling lesson.
 - Generator level gates workbench tiers (see Crafting)
 
 ### World geography and generator reveals
@@ -91,11 +97,11 @@ the natural silhouette. A fully invisible player-only collider plus periodic
 server correction remains the authoritative hard boundary. Enemy raids, world
 items, projectiles, and pathfinding may cross it.
 
-Before the opening generator charge is complete, a separate invisible,
-player-only ring uses the inactive level-1 shield radius (48 studs). It confines
-the crew only during Blackout and Restore Generator, then disappears as soon as
-Preparation begins; the configured fallback fuel offsets remain reachable while
-generated ore stays outside the startup area.
+During Blackout and Collect Pickaxes, a separate invisible, player-only ring
+uses the inactive level-1 shield radius (48 studs). It disappears when First
+Contact begins and stays removed during corpse refueling. Players can reach
+the raid and its corpses within the normal level-1 exploration boundary while
+the generator remains inactive.
 
 - Terrain reaches a playable 272-stud radius first, then streams outer bands.
   A reveal level is authoritative only after its Terrain, POI state, chamber,
@@ -113,30 +119,31 @@ astronaut rescues and two chambers remain unchanged.
 
 ### Oxygen
 - Each player has a personal O2 tank; depletes at a universal rate outside
-  the dome, regenerates inside it
-- The base tank capacity is 45, and each run or character recovery starts with
-  45 units. Oxygen depletion is 20% slower while that player's tutorial is
-  active.
+  the dome, regenerates inside it. Every tank refills from empty in 3 seconds;
+  partial refills take proportionally less time, with one continuous HUD fill.
+- The base tank capacity is 45. The post-raid refueling lesson seeds 20 oxygen
+  once per participant after the generator construction camera returns control,
+  then drains exactly one unit per second after the 0.65-second Status reveal.
+  Camera approach, construction and return spend none of the refueling budget.
+  Normal drain multipliers resume after startup.
 - Oxygen capacity upgrades are fabricated in exact order during a run:
   45 base, then 90, 165, and 300 maximum oxygen. Using one changes only the
   maximum; current oxygen continues draining or regenerating naturally.
 - Required-content placement reserves round-trip reach for the implemented
   300-unit final capacity.
-- Oxygen and hunger are protected during Blackout, Restore Generator, and the
-  fixed Preparation phase. Normal survival pressure begins with First Contact;
-  the central camp remains low-gravity until the level-0 startup charge is
-  complete.
+- Health damage, oxygen, and hunger are protected during Blackout, Collect
+  Pickaxes, and First Contact, including post-raid generator construction.
+  Survival pressure begins after camera control returns and the Status reveal;
+  camp remains low-gravity until the level-0 startup charge is complete.
 - At 25% oxygen or below, the existing oxygen meter pulses red and shows explicit
   low/depleted text; the authored suit warning loop remains active. Reduced HUD
   motion uses a steady warning. There is no separate oxygen warning frame.
-- The first shield collapse during First Contact gives each living participant
-  one announced emergency reserve: a full tank and 30 seconds without oxygen
-  drain. It cannot refill on repeated collapses or activate in later raids.
-  Three nearby emergency fuel cells provide 60 raw fuel toward the 50-raw
-  restart. Nearby enemies still block intake; guidance changes from clearing
-  aliens to refueling once that restriction clears.
-- At zero oxygen, health drains at 15 damage per second until the player reaches
-  air or dies, giving a full-health player about 6.7 seconds to recover.
+- Opening fuel comes from defeated aliens: the solo encounter yields 60 raw
+  fuel; one 20-raw corpse completes initial startup. Later shield restarts still
+  require 50 raw fuel. One refueling death recovery
+  restores health and 20 oxygen; protected resets do not spend this recovery.
+- At zero oxygen, health drains at 5 damage per second until the player reaches
+  air or dies, giving a full-health player about 20 seconds to recover.
 - Outside an active shield, character gravity remains at the configured lunar
   scale while jump launch is limited to roughly half its former apex. Entering
   the active shield restores that character's exact normal jump settings.
@@ -153,7 +160,7 @@ astronaut rescues and two chambers remain unchanged.
 - Buried-supply outcrops target 50 finite caches across the five regions
   (6/8/10/12/14). Crowded regions report fewer caches instead of blocking the
   required world or weakening terrain/route clearance. Mining removes the intact mound, then uncovers the cache;
-  depletion leaves spent ground dressing. Each cache yields 1�3 sealed foods
+  depletion leaves spent ground dressing. Each cache yields 1�3 sealed foods
   and has a 25% chance of one existing regional material fragment. These do
   not respawn; a full world-item limit preserves the final mining stage.
 - Recovered foods are Ration Bar (25 hunger), Dried Fruit Pouch (18), Protein
@@ -214,25 +221,33 @@ astronaut rescues and two chambers remain unchanged.
   use deterministic region placement and never respawn.
 
 ### Run equipment upgrades
-- Players start each run with the base Pickaxe in hotbar slot 1 and the
-  `LunarBraceletT1` storage tool in slot 2. Bracelet capacities are 5, 10, and
-  15 objects across tiers 1-3.
-- The fabricator unlocks `LunarTechPickaxeT2` and Oxygen T1 at shield level 1;
-  Bracelet T2, Pickaxe T3, and Oxygen T2 at level 2; and Bracelet T3, Pickaxe
-  T4, and Oxygen T3 at level 3. Each temporary release recipe costs one Coal.
-- An upgrade can be used only while its exact previous tier is owned. Duplicate
-  use and tier skipping are rejected on the server. Bracelet and pickaxe tools
-  replace the prior tier in the same slot; oxygen capacity items are consumed.
+- Players start with empty equipment. Acquiring one ground Pickaxe permanently
+  fills slot 1; a server claim prevents a second starter pickup. Slot 2 stays
+  empty with zero storage until a fabricated LunarBraceletT1 is equipped.
+  Bracelet capacities are 5, 10, and 15 objects across tiers 1-3. Class food
+  kits remain pending until storage acquisition and deliver once.
+- Fabricator recipes span all five shield levels. Level 1 offers T1 Bracelet,
+  Space Knife and Oxygen T1; level 2 the Energy Rifle, Pickaxe T2, Bracelet T2,
+  and Rifle Battery; level 3 Pickaxe T3 and Oxygen T2; level 4 Bracelet T3 and
+  Oxygen T3; level 5 Pickaxe T4. See CRAFTING_BALANCE.md for costs.
+- T1 Bracelet costs 3 Coal and equips into empty storage. Hovered or carried
+  bracelets expose EQUIP through the desktop E action and touch contextual
+  button. Coaching calls this a storage bracelet; oxygen-capacity upgrades are
+  separate. The client normalizes the replicated empty-slot string before
+  evaluating upgrade eligibility. Other upgrades require their exact previous
+  tier. Duplicate equipment and tier skipping are rejected on the server.
+  Bracelets and pickaxes replace the prior tier in the same slot.
 
 ### Astronaut rescues
 - Five stranded-astronaut markers are generated from configured POI sockets for
-  each seeded run. Holding an astronaut's Rescue prompt ragdolls them so any
-  teammate can physically transport them or store them in one bracelet slot.
+  each seeded run. Stranded astronauts start ragdolled at their POI sockets;
+  the complete rig is placed before entering Workspace. Holding the Rescue
+  prompt lets teammates transport them or store them in one bracelet slot.
 - Releasing a rescued astronaut inside the active shield restores them. They
   then idle and pathfind around the current shield area, with at most three
   astronauts walking at once.
-- Each delivered astronaut awards every connected run participant 50 pending
-  StarDust and adds +1 to every completed real-day advance. Three delivered
+- Each delivered astronaut awards every connected run participant 25 pending
+  Coins and adds +1 to every completed real-day advance. Three delivered
   astronauts therefore make the day counter advance by four per cycle.
 - First-run training does not require an astronaut rescue and never reveals an
   undiscovered astronaut location. The persistent Field Manual explains the
@@ -244,27 +259,37 @@ astronaut rescues and two chambers remain unchanged.
 
 ### Alien raids
 - Raids are the pressure that forces defense upgrades and progression.
-- Day 1 is the shared run opening, not a normal 120-second day. Once generator
-  startup succeeds, every crew receives the same fixed 60-second Preparation
-  countdown. Player progress never delays it. At ten seconds remaining, every
-  living player without a weapon receives and equips a Space Knife that remains
-  for the run. Ready crafted weapons are collected first, and a weapon received
-  from a teammate also counts. This is checked again when First Contact begins;
-  occupied hotbar slots are never overwritten. Passive generator fuel drain
-  pauses during Preparation, preserving the first fight's fuel budget.
-- First Contact starts at the end of Preparation. Its existing warning and
-  deployment path still provides the configured warning-plus-drop lead before
-  the first hostile model. Clearing it completes the opening and advances the
-  shared clock to day 2; normal 120-second days begin from there.
-- Three server-timed, noncombat beats foreshadow contact: a distant screech ten
-  seconds before warning, motion/radio interference five seconds before, and a
-  client-only primitive silhouette one second before. The silhouette points
-  toward the actual First Contact approach.
-- After First Contact, Raid Director v1 schedules one attack after every second
-  completed normal day cycle. The opening day-1-to-day-2 transition does not
-  count, so the first normal cycle is quiet and the next one triggers a raid.
-  Cadence follows elapsed cycles rather than the displayed day number, so
-  astronaut day bonuses cannot skip or multiply raids.
+- First Contact requires at least one connected, living participant to have
+  picked up their ground pickaxe. Once that is true, it begins when everyone
+  has claimed a pickaxe or the 30-second collection deadline has passed.
+  With no pickups, collection waits indefinitely. Starter pickaxes lie flat
+  on the ground, and unclaimed tools remain available. The actual generator
+  stays at level 0; approach, deployment and UFO presentation use level-1 geometry. Opening
+  Sword Aliens have 45 health, and deployment stays within a validated
+  28-40-stud ring around camp (34-stud preferred center). These values apply
+  only to First Contact; ordinary enemy health and later raid ranges remain.
+- The existing warning and UFO cinematic precede combat. Health and survival
+  drain remain protected while the crew fights. There is no preparation
+  countdown, emergency knife, or fuel-cell reserve.
+- First Contact permits movement, weapon selection and combat, plus claiming
+  an unclaimed tutorial pickaxe. Mining and other item interactions remain
+  disabled until the post-raid refueling phase; the server enforces this too.
+- The generator and all three camp machines are invisible through the fight.
+  After victory and the raid cinematic release, a mandatory camera moves to
+  frame the generator, watches its 2.4-second bottom-to-top construction, and
+  returns control before oxygen pressure starts. Players remain protected
+  throughout this sequence, then fuel it with a corpse. Startup ends the shared
+  opening and starts a full normal 120-second Day 1; the fabricator, Material
+  Grinder and Organic Processor construct over the next 2.4 seconds.
+- Recurring attacks follow every second completed normal day cycle counted
+  from startup Day 1. Startup itself does not count. Cadence follows elapsed
+  cycles, so astronaut day bonuses cannot skip or multiply raids. The server
+  publishes a day-announcement deadline covering fade-in, every increment, hold
+  and fade-out before advancing the replicated day. Recurring raid warnings
+  wait for that deadline plus 0.35 seconds and any active cinematic to finish.
+  Delayed ordinary announcements bound every animation stage to the remaining
+  window and skip an expired presentation. First Contact and the initial Day 1
+  presentation retain their separate opening schedules.
 - Recurring raids use the latest configured difficulty for the displayed day;
   the day-10 definition is the baseline before its marker. First Contact and
   the baseline remain SwordAlien-only,
@@ -364,8 +389,7 @@ astronaut rescues and two chambers remain unchanged.
 - Every pickaxe tier doubles as a permanent fallback melee tool: 15 damage per
   0.9 seconds, using the existing mining swing and shared server melee validation.
   Ore targets retain mining behavior; enemy targets use melee, with a STRIKE
-  action on touch. The opening's emergency Space Knife is also permanent for
-  that run; it is not removed after First Contact.
+  action on touch. The opening teaches combat with the acquired ground pickaxe.
 
 - The Space Knife uses one input for one slash and one damage attempt. Its
   authored `Hit` marker aligns presentation with contact, while the server
@@ -402,13 +426,18 @@ astronaut rescues and two chambers remain unchanged.
 ### Crafting
 - **Material processor:** every Fragment produces one unit of its matching
   crafting material, while every Chunk produces two. The crafting hologram
-  shows all nine team-wide material balances in a touch-friendly horizontal
+  shows Coal, Iron, Lunacite, and Crimsonite balances in a touch-friendly horizontal
   resource strip; every crew member contributes to and crafts atomically from
   the same server-owned pool, and recipes only spend their configured costs.
+  Undiscovered material names display `???` in the strip and recipe costs.
+  A successful mining hit or a positive refined balance reveals that material
+  for the rest of the client session. Other ores still exist in world generation
+  and refining, but are not shown or required by fabricator recipes.
 - **Workbench**: spends refined materials to craft items; tier locked to
   shield generator level and unavailable whenever the shield is unpowered. The
-  shared opening does not lock the catalog or wait for a specific crafted item;
-  the permanent pickaxe protects the fixed combat start. Its output slot becomes free
+  personal catalog initially contains only T1 Bracelet. Equipping one's own
+  bracelet reveals the complete configured catalog, including locked recipes.
+  Teammates may mine, process, and craft for each other. Its output slot becomes free
   as soon as the finished item is successfully grabbed; that exact player keeps
   the drag lease until release, then the dropped output becomes an ordinary
   team pickup. Grab alone does not count as true equipment collection for
@@ -417,57 +446,131 @@ astronaut rescues and two chambers remain unchanged.
   Entering the hologram keeps the authoritative character at the console while only that player's
   client presents their rig at `DELETERIG`, restoring the local presentation
   immediately when the menu closes.
+- The output view stays active while that exact output is held. Successful
+  equip/use/storage, explicit drop, or destruction completes the view; failed
+  equipment pickup keeps it open. Output IDs and exact drag revisions prevent
+  delayed feedback from completing a later output.
+- Every recipe has shared expedition stock based on the original crew size,
+  frozen when the run becomes active. Per crew member, each upgrade permits one
+  successful craft, Space Knife and Energy Rifle permit two each, and Battery
+  permits 24. Successful production spends stock once; consumption, loss,
+  destruction, and teammate departure never restore it. Previously paid output
+  restoration does not spend it again. These are initial balance ceilings.
+- Players may craft spare weapons for teammates even with an occupied weapon
+  slot. Personal equipment limits and upgrade prerequisites still apply when
+  using items. The catalog shows remaining stock separately; available quantity
+  is the lesser of material affordability and stock, with blue craftable cards
+  and gray unavailable cards.
+
+- Rifle batteries are craftable at shield level 2 for 1 Iron and 2 Coal.
+  Each restores 50 rifle charge and uses the normal carry and bracelet-storage
+  interactions. The three camp test spawns are removed; expedition POI battery
+  loot remains available.
 
 ### Shared run opening and adaptive onboarding
 
-- Every expedition uses the same authoritative phase sequence for the whole
-  crew: Blackout -> Restore Generator -> Preparation -> First Contact -> Normal
-  Run. This shared opening is gameplay, so returning players do not skip it.
-- Blackout lasts one second. Restore Generator has no timer and ends only when
-  the shared generator reaches active level 1. Four non-storable
-  `EmergencyFuelCell` items spawn at 20 raw fuel each; any three meet the
-  50-raw startup requirement and the fourth is deliberate loss protection.
-- During Blackout and Restore Generator, the crew is confined inside the
-  inactive 48-stud shield footprint and the Fabricator, Organic Processor, and
-  Material Grinder remain unavailable. Both restrictions release when power is
-  restored and Preparation begins.
-- Day 1 and the operational Status HUD appear when power is restored and the
-  fixed 60-second Preparation begins. First Contact resolution then plays the
-  day-2 transition, advances to day 2, and enters Normal Run.
-- Clearing First Contact records the player's lifetime completion milestone and
-  grants the one-time 50 StarDust reward when still eligible. One aborted raid
-  may retry; a second abort advances the run without granting completion so a
-  presentation or deployment fault cannot deadlock the expedition.
-- Personal guidance is adaptive, observational, and non-blocking. Accepted fuel,
-  mining, processing, crafting, equipment, and combat actions can suppress or
-  redirect help, but they never gate the shared phase sequence or authorize a
-  reward. `GUIDE ME` is an explicit on/off switch, enabled by default. Turning
-  it off clears instructions, coaching highlights, chevrons, and interaction
-  pulses; re-enabling it uses the current situation. The choice survives UI
-  remounts during that client session. The `?` button opens the manual separately.
-- Preparation leaves the crew free to gather, craft, or explore. It does not
-  coach players through crafting the same knife they receive as fallback.
-- Opening recovery guidance can continue after victory until the shield is
-  restored. Once safe, a 20-second hint explains that upgrading oxygen allows
-  farther exploration while guidance is enabled. It stops at oxygen tier 1 or
-  after its display window.
-- At most one guidance cue and one target presentation are active at a time. A
-  target can be highlighted or represented by an edge chevron, never both.
-  Guidance teaches the contextual action and does not instruct or move the
-  camera, joystick, or character movement controls.
-- Opening status and resource discovery use compact, single-line notices.
-  Discovering a resource shows its name without a search paragraph or generic
-  field-update card. An active notice temporarily takes priority over coaching,
-  keeping the mining view clear. Timers, threat status, vitals, and core item
-  interaction controls remain available when guidance is off.
-- V3 has no ordered mission checklist, tutorial recipe lock, skip flow, or
-  replay expedition. Older completion/skip records and command numbers remain
-  migration or rolling-deploy compatibility data only.
-- One analytics system writes chronological opening milestones. Actual crafts
-  and weapon acquisition sources are separate custom events, so a fallback or
-  teammate weapon cannot imply a craft. First-hit timing begins when the first
-  opening enemy spawns, and participation summaries include players with no hits.
-  Timing, counts, and reserve duration are beta test values, not settled balance.
+- Every expedition uses Blackout -> Collect Pickaxes -> First Contact ->
+  Restore Generator -> Normal Run. Returning players repeat this gameplay.
+- Blackout lasts one second. Players spawn beside the inactive generator with
+  empty equipment and hidden health, oxygen, hunger, and day UI. Each original
+  participant can acquire one physical ground pickaxe; acquisition fills slot 1
+  atomically. Grabbing or dragging does not complete the objective. Departures
+  leave readiness; late original arrivals join it without extending the deadline.
+- The 30-second deadline starts once. Raid deployment removes startup confinement
+  before combat, keeps the generator offline, and uses active-level geometry.
+  Fuel intake rejects early attempts without consuming items. Unclaimed pickaxes
+  remain on the ground during later phases, and missing supply is recovered.
+- All health damage and survival drain are disabled through the fight. Protected
+  reset/void recovery preserves both later recovery and pending class food kits.
+- Generator and CraftArea artwork, effects, and world UI stay hidden initially.
+  After confirmed raid clearance and the raid cinematic release, the server
+  publishes one construction-camera timeline: a 0.35-second replication lead,
+  0.65-second camera approach, 2.4-second bottom-to-top build, then a 0.5-second
+  return. Existing cinematic camera/input ownership prevents competing camera
+  writes. Players remain protected through control return; refueling cannot
+  begin during the shot. Generator UI requires authoritative build readiness,
+  no server cinematic, and no local construction camera, including its
+  PlayerGui hologram and fallback panel.
+- Status then slides and fades in over 0.65 seconds with full health/hunger and
+  20/45 oxygen. A server timestamp starts exactly 1 oxygen/second after the
+  reveal. No client ack gates it, and the camera/build sequence uses none of
+  the 20 seconds.
+- Opening corpses are tracked independently of live enemies, cannot expire or be
+  processed/stored before startup, and recover the same unconsumed identity if
+  lost. Carrying valid fuel redirects guidance to the intake. Any valid crew fuel
+  may complete the 20-raw startup requirement; one opening corpse is sufficient.
+  Corpse protections end when the actual shield activates.
+- One technical raid abort retries. A second advances to refueling with sufficient
+  recoverable corpse fuel but no victory credit. Genuine victory retains the
+  existing one-time 50 Coins award. Shared opening completion is shield startup.
+- One refueling death recovery restores full health and 20 oxygen. An approved
+  recovery finishes even if a teammate activates the shield during its delay.
+- Shield activation starts a separate 2.4-second construction of the whole
+  CraftArea: fabricator, Material Grinder, Organic Processor and their adjunct
+  artwork. Fabricator sessions/crafts and processor intake transactions remain
+  server-gated until construction completes. Machine collisions are disabled
+  while absent and restored to their authored states afterward; a player caught
+  inside a restored collider moves to a validated clear opening spawn pose.
+- Clients animate temporary anchored, non-colliding, non-queryable visual parts;
+  original machine transforms, support surfaces, and intake contracts never move.
+  Local effects/UI return after completion, with generator UI also waiting for
+  camera release. Absolute server timestamps let late arrivals seek the current
+  shot without replaying a completed introduction. Camera replacement, character
+  loss and run termination release ownership safely. Reduced motion uses a static
+  construction view/artwork without shortening server protection or readiness.
+- Startup begins a full normal Day 1. The existing day animation runs explicitly
+  even though the internal number was already 1. The counter stays hidden until
+  actual local animation completion, waits one second, then slides/fades in over
+  0.4 seconds. Revision state survives UI remounts; reduced motion is supported.
+- Each unequipped player is coached through Coal -> loose drops -> Material
+  Grinder -> T1 Bracelet fabrication -> equipment acquisition. The nearest
+  reachable sufficient-yield vein and every relevant drop retain stable source
+  IDs across mining stages. Carried Coal targets the grinder, using an edge arrow
+  when offscreen. Teammate contributions redirect useful help without fabricating
+  personal mining/processing evidence. Survival warnings take priority.
+- Only T1 Bracelet (3 Coal, shield level 1) appears or can be requested before
+  personal equipment acquisition. After acquisition, the complete configured
+  catalog appears using existing templates, colors, opening tween, and stagger.
+  An equipped player may craft T1 for an unfinished teammate.
+- Shared refined Coal reserves 3 * max(0, U - P), where U is the original crew
+  still missing bracelets excluding final departures/eliminations, and P is paid
+  unredeemed T1 outputs, including missing outputs awaiting recovery. Other recipes
+  cannot spend that reserve. Paid receipts and physical output IDs are distinct;
+  replacement spends neither stock nor materials and stale copies cannot redeem.
+- Deterministic nearby Coal supplies at least 3 refined units per original crew
+  member in addition to progression demand. Required raw pieces cannot be burned
+  or stored while unfunded demand remains, but can be dragged into the Material
+  Grinder. Lost unprocessed identities recover; processed material never respawns.
+- Guide Me remains optional and affects coaching/highlights only. Recipe gates,
+  shared phases, equipment limits, and material protections remain authoritative.
+  The legacy tutorial component does not own this sequence; AdaptiveGuidance and
+  OpeningCueArbiter do. The shared clock never waits for personal bracelet lessons.
+- Analytics version 4 separates genuine raid victory, startup, actual personal
+  crafts, teammate-provided equipment, and individual bracelet acquisition. New
+  progress is run-local; existing lifetime completion remains reward history.
+- Fabricator support is derived from the authored build plate and created
+  idempotently. Drag release checks collider volume and retains a clear pose.
+  First pickup resolves the actual rigid carry pose before initializing the
+  release-motion cache, so a corpse partly resting in terrain does not snap
+  back to its old pose on the first update. The existing DragState acknowledgement
+  includes the accepted server position; the client preserves its correction in
+  camera space while physical replication catches up. Terrain footprint checks
+  complement part overlap and swept-volume checks, using bounded recovery without
+  weakening wall blocking or valid free-air throws. The HoverPart display
+  contract and decorative query settings stay separate. Item-selection rays
+  ignore descendants of the Fabricator, Material Grinder and Organic Processor
+  so machine artwork cannot hide tray items. Direct pickup and touch aim assist
+  share this filter, which refreshes when machine roots arrive or are replaced.
+  Mining, carry obstruction and release clearance retain physical machine
+  blocking, and unrelated walls still block pickup selection.
+- Occupied hotbar slots use small 3D ViewportFrame item previews and preserve
+  storage/charge details. Empty-slot labels are hidden in viewport mode. Preview,
+  count and capacity-meter regions remain separate at compact, touch and desktop
+  slot sizes. Previews use existing craft art
+  or the starting pickaxe Tool, update on source/viewport changes, and dispose
+  their clones and connections when the HUD is replaced. Selecting a different
+  equipped item shows its name above the hotbar for 1.35 seconds, then fades it
+  over 0.4 seconds; rapid changes cancel the previous caption.
 
 ### Departure and lobby recap
 
@@ -475,7 +578,7 @@ astronaut rescues and two chambers remain unchanged.
   and final. The server freezes that player's earned run values, settles them by
   `runId`, and expires their route; there is no active-run rejoin window.
 - The next lobby session presents an `EXPEDITION ENDED` recap with day reached,
-  rescues, kills, StarDust earned, and the current balance. Party queueing stays
+  rescues, kills, Coins earned, and the current balance. Party queueing stays
   blocked until the player confirms the recap and its acknowledgement is saved.
 - Rejoin records and UI for protocol-2 routes remain only while older published
   servers drain. They are not part of the V3 player contract.
@@ -490,12 +593,23 @@ astronaut rescues and two chambers remain unchanged.
 
 ## Economy (design now, build in Phase 4)
 
-- **StarDust** — soft currency, earned in-game (think coins)
+- **Coins** — visible soft-currency name; internal StarDust keys, balances,
+  pending rewards, receipts, and reward amounts retain their existing identity.
+- The lobby test catalog exposes Recruit (internal Astronaut), free and always
+  owned, and Salvager (internal Prospector), a permanent 100-Coin unlock that
+  auto-equips after confirmed saving. Salvager deals 15% more mining damage and
+  drains hunger 10% faster; Recruit has no bonuses or drawbacks. Hidden legacy
+  ownership and frozen expedition bindings are preserved.
+- Personal stock resets at midnight UTC. Recruit is always available; Salvager
+  availability is 50% after normal rolls and 90% after Lucky rolls. Normal
+  rerolls cost 25 Coins. Lucky is a free Studio simulation labeled TEST;
+  published clients show COMING SOON. Owned classes equip regardless of stock.
+- Rescues still pay 25 Coins per eligible participant; the one-time tutorial
+  reward remains 50. No earning amounts change with the visible rename.
 - **Void Crystals** — hard currency, scarce (think gems): daily rewards,
   quests, surviving 100 days; tiny amounts obtainable in-game
 - **StarDrops shop** — Robux storefront; classes, pets, cosmetics
-- **Classes** — purchasable perks (e.g. lower O2 drain); premium tiers gated
-  by Void Crystals
+- **Classes** — permanent expedition perks; current lobby test values are above.
 - **Game pass** — one strong weapon
 - Status/retention: "coolest class" podium, donation + survival leaderboards,
   daily quests, AFK pit (Void Crystal trickle)
@@ -516,3 +630,6 @@ astronaut rescues and two chambers remain unchanged.
 
 Anything not listed in the current phase is out of scope. When in doubt, ask
 the project lead instead of building.
+
+
+Related system notes: [ShieldGenerator](systems/ShieldGenerator.md), [Oxygen](systems/Oxygen.md), [HungerSystem](systems/HungerSystem.md), [SprintSystem](systems/SprintSystem.md), [DayCycle](systems/DayCycle.md), [RunOpeningSystem](systems/RunOpeningSystem.md), [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md), [TutorialProgressSystem](systems/TutorialProgressSystem.md), [ClassSystem](systems/ClassSystem.md), [MiningSystem](systems/MiningSystem.md), [OreSpawner](systems/OreSpawner.md), [CraftingSystem](systems/CraftingSystem.md), [CraftingFlowSystem](systems/CraftingFlowSystem.md), [GrinderSystem](systems/GrinderSystem.md), [OrganicProcessorSystem](systems/OrganicProcessorSystem.md), [SackSystem](systems/SackSystem.md), [LoadoutSystem](systems/LoadoutSystem.md), [UpgradeSystem](systems/UpgradeSystem.md), [WorldItemSystem](systems/WorldItemSystem.md), [RescueSystem](systems/RescueSystem.md), [EnemySystem](systems/EnemySystem.md), [MeleeSystem](systems/MeleeSystem.md), [RangedWeaponSystem](systems/RangedWeaponSystem.md), [RaidDirector](systems/RaidDirector.md), [CameraMode](systems/CameraMode.md), [HelmetPresentation](systems/HelmetPresentation.md).

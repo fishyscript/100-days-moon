@@ -1,0 +1,130 @@
+# 100 Days on the Moon — Docs Index
+
+Start here. Agents read this first (see `AGENTS.md`), then the `systems/`
+note for the area they are touching.
+
+## Core references
+
+- [DESIGN.md](DESIGN.md) — game design source of truth.
+- [PHASE_1_PLAN.md](PHASE_1_PLAN.md) — Phase 1 scope turned into an implementation plan.
+- [FOUNDATION_GATE.md](FOUNDATION_GATE.md) — release-foundation implementation shared by both places.
+
+## Living notes
+
+- [systems/](systems/README.md) — one note per game system: what it owns, how it works, where the code is.
+- [decisions/](decisions/README.md) — dated decision records with sources.
+- [specs/](specs/README.md) — feature specs, written and approved before coding.
+- [assets/](assets/README.md) — model, rig and animation briefs.
+- [backlog.md](backlog.md) — planned work and ideas.
+- [session-log.md](session-log.md) — every agent appends what it changed.
+
+## World generation and resources
+
+- [MAP_GENERATION.md](MAP_GENERATION.md) — World Generation V3 and POI authoring contract.
+- [WorldGenerationV3.md](WorldGenerationV3.md)
+- [WorldGenerationQA.md](WorldGenerationQA.md)
+- [WorldAssetManifest.md](WorldAssetManifest.md) — playtest assets World Generation V3 can build.
+- [WORLD_GENERATION_V3_RESTART_HANDOFF.md](WORLD_GENERATION_V3_RESTART_HANDOFF.md)
+- [ResourceProgression.md](ResourceProgression.md) — formation-derived deposits.
+- Terrain rework, chunks 0–5: [baseline](terrain-rework-chunk-0-baseline.md), [chunk 1](terrain-rework-chunk-1-review.md), [chunk 2](terrain-rework-chunk-2-review.md), [chunk 3](terrain-rework-chunk-3-review.md), [chunk 4](terrain-rework-chunk-4-review.md), [chunk 5](terrain-rework-chunk-5-review.md), [starter coverage decision](terrain-rework-starter-coverage-decision.md).
+
+## Gameplay systems
+
+- [CLASS_INTEGRATION.md](CLASS_INTEGRATION.md) — expedition classes.
+- [CRAFTING_BALANCE.md](CRAFTING_BALANCE.md)
+- [RANGED_WEAPONS.md](RANGED_WEAPONS.md)
+- [OnboardingCombatQA.md](OnboardingCombatQA.md)
+
+## Assets
+
+- [ITEM_MODELS.md](ITEM_MODELS.md) — item model workflow.
+- [RAID_TEMPORARY_ASSETS.md](RAID_TEMPORARY_ASSETS.md) — temporary raid assets to replace.
+
+## UI
+
+- [UI_REPLACEMENT_INVENTORY_2026-09-15.md](UI_REPLACEMENT_INVENTORY_2026-09-15.md)
+- [UI_BATCH1_IMPLEMENTATION_2026-09-15.md](UI_BATCH1_IMPLEMENTATION_2026-09-15.md)
+- [UI_BATCH2_FIGMA_HANDOFF_2026-09-19.md](UI_BATCH2_FIGMA_HANDOFF_2026-09-19.md)
+- [UI_BATCH2_IMPLEMENTATION_2026-09-19.md](UI_BATCH2_IMPLEMENTATION_2026-09-19.md)
+
+## Verification records
+
+- [CLASS_MENU_FLOW_VERIFICATION.md](CLASS_MENU_FLOW_VERIFICATION.md)
+- [LOBBY_UI_VERIFICATION.md](LOBBY_UI_VERIFICATION.md)
+- [LOBBY_CLASS_UI_VERIFICATION.md](LOBBY_CLASS_UI_VERIFICATION.md)
+- [DISCORD_BUGFIX_VERIFICATION.md](DISCORD_BUGFIX_VERIFICATION.md)
+
+## Older plans and specs
+
+Earlier dated plans and specs live in `superpowers/plans/` and
+`superpowers/specs/`. New specs go in [specs/](specs/README.md).
+
+
+## Systems
+
+- [AmbiencePlaylist](systems/AmbiencePlaylist.md)
+- [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md)
+- [CameraMode](systems/CameraMode.md)
+- [CampConstructionSystem](systems/CampConstructionSystem.md)
+- [CampPresentationSystem](systems/CampPresentationSystem.md)
+- [CarbonMeteoriteSystem](systems/CarbonMeteoriteSystem.md)
+- [ClassSystem](systems/ClassSystem.md)
+- [ConsumableSpawner](systems/ConsumableSpawner.md)
+- [CraftingFlowSystem](systems/CraftingFlowSystem.md)
+- [CraftingSystem](systems/CraftingSystem.md)
+- [DayCycle](systems/DayCycle.md)
+- [EnemyProjectileSystem](systems/EnemyProjectileSystem.md)
+- [EnemySystem](systems/EnemySystem.md)
+- [FirstContactPreludeSystem](systems/FirstContactPreludeSystem.md)
+- [FoundationUIController](systems/FoundationUIController.md)
+- [GrinderSystem](systems/GrinderSystem.md)
+- [GroundToolSpawner](systems/GroundToolSpawner.md)
+- [HelmetPresentation](systems/HelmetPresentation.md)
+- [HungerSystem](systems/HungerSystem.md)
+- [LoadoutSystem](systems/LoadoutSystem.md)
+- [LobbyBestDayTagController](systems/LobbyBestDayTagController.md)
+- [LobbyClassShopSystem](systems/LobbyClassShopSystem.md)
+- [LobbyFoundationUIController](systems/LobbyFoundationUIController.md)
+- [LobbyPartyQueueSystem](systems/LobbyPartyQueueSystem.md)
+- [LobbyPlayerDataSystem](systems/LobbyPlayerDataSystem.md)
+- [LobbyPlayerListController](systems/LobbyPlayerListController.md)
+- [LobbyPlaylistController](systems/LobbyPlaylistController.md)
+- [LobbyRejoinSystem](systems/LobbyRejoinSystem.md)
+- [LobbyRuntime](systems/LobbyRuntime.md)
+- [LobbySprintSystem](systems/LobbySprintSystem.md)
+- [LobbyTutorialStatusSystem](systems/LobbyTutorialStatusSystem.md)
+- [LowGravitySystem](systems/LowGravitySystem.md)
+- [MapGenerationSystem](systems/MapGenerationSystem.md)
+- [MapRevealSystem](systems/MapRevealSystem.md)
+- [MeleeSystem](systems/MeleeSystem.md)
+- [MiningSystem](systems/MiningSystem.md)
+- [OnboardingAnalyticsSystem](systems/OnboardingAnalyticsSystem.md)
+- [OpeningCoalSystem](systems/OpeningCoalSystem.md)
+- [OreSpawner](systems/OreSpawner.md)
+- [OrganicProcessorSystem](systems/OrganicProcessorSystem.md)
+- [OutcropSystem](systems/OutcropSystem.md)
+- [Oxygen](systems/Oxygen.md)
+- [PlayerAnimationController](systems/PlayerAnimationController.md)
+- [PlayerAppearanceSystem](systems/PlayerAppearanceSystem.md)
+- [PlayerDataSystem](systems/PlayerDataSystem.md)
+- [PlayerLifeSystem](systems/PlayerLifeSystem.md)
+- [POIEncounterSystem](systems/POIEncounterSystem.md)
+- [POILootSystem](systems/POILootSystem.md)
+- [RaidDirector](systems/RaidDirector.md)
+- [RaidUFOPresentationSystem](systems/RaidUFOPresentationSystem.md)
+- [RangedWeaponSystem](systems/RangedWeaponSystem.md)
+- [RescueSystem](systems/RescueSystem.md)
+- [RunCurrencySystem](systems/RunCurrencySystem.md)
+- [RunOpeningSystem](systems/RunOpeningSystem.md)
+- [RunReturnSystem](systems/RunReturnSystem.md)
+- [RunSessionSystem](systems/RunSessionSystem.md)
+- [RunSettlementSystem](systems/RunSettlementSystem.md)
+- [RunState](systems/RunState.md)
+- [SackSystem](systems/SackSystem.md)
+- [ShieldGenerator](systems/ShieldGenerator.md)
+- [SprintSystem](systems/SprintSystem.md)
+- [StartingWorldItemSpawner](systems/StartingWorldItemSpawner.md)
+- [TutorialProgressSystem](systems/TutorialProgressSystem.md)
+- [UpgradeSystem](systems/UpgradeSystem.md)
+- [WorldItemSystem](systems/WorldItemSystem.md)
+- [WorldLightingSystem](systems/WorldLightingSystem.md)

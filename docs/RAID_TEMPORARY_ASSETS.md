@@ -267,3 +267,6 @@ Workspace.GameMap.RaidSpawns.Perimeter
   after gameplay resumes reconstructs the HUD without replaying expired UFO or
   drop effects.
 - [ ] Both Rojo projects build and `git diff --check` passes.
+
+
+Related system notes: [RaidDirector](systems/RaidDirector.md), [RaidUFOPresentationSystem](systems/RaidUFOPresentationSystem.md).

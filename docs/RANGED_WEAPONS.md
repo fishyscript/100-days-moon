@@ -115,3 +115,6 @@ weapons that use them; do not infer behavior from an item name.
 Recharge items must be real server-registered world items. A request is accepted
 only when the item is unowned and nearby, or when it is the requesting player's
 currently dragged item. Full weapons reject recharge without consuming it.
+
+
+Related system notes: [RangedWeaponSystem](systems/RangedWeaponSystem.md), [EnemyProjectileSystem](systems/EnemyProjectileSystem.md).

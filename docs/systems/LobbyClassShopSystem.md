@@ -1,0 +1,28 @@
+# Lobby class shop
+
+## Purpose
+
+Own the lobby class specialist flow: inspect classes, unlock/equip a class, and refresh personal stock with server-confirmed saving. [ClassShopSystem](../../src/lobby/server/Systems/ClassShopSystem.luau) owns transactions; [ClassMenuController](../../src/lobby/client/Controllers/ClassMenuController.luau) owns the authored scene and camera. Related references: [CLASS_INTEGRATION](../CLASS_INTEGRATION.md), [LOBBY_CLASS_UI_VERIFICATION](../LOBBY_CLASS_UI_VERIFICATION.md), and [CLASS_MENU_FLOW_VERIFICATION](../CLASS_MENU_FLOW_VERIFICATION.md).
+
+## Code
+
+- [ClassShopSystem](../../src/lobby/server/Systems/ClassShopSystem.luau): priority 20; links client sessions, validates NPC proximity, refreshes expired stock, and presents confirmed snapshots while a mutation saves.
+- [ClassShopController](../../src/lobby/client/Controllers/ClassShopController.luau): request correlation, sequence ordering, stock expiry, retry sync, and copied presentation snapshots.
+- [ClassMenuController](../../src/lobby/client/Controllers/ClassMenuController.luau): opening/closing lifecycle, NPC camera fitting, mouse-wheel/touch-pinch zoom, movement suppression, and cleanup on camera/character/focus changes.
+- [ClassMenuView](../../src/lobby/client/UI/ClassMenuView.luau) binds authored UI; [ClassMenuReveal](../../src/lobby/client/UI/ClassMenuReveal.luau) handles reveal/feedback and reduced motion. [ClassRules](../../src/shared/Modules/ClassRules.luau) and [ClassStockRules](../../src/shared/Modules/ClassStockRules.luau) implement profile mutations and stock rolls through [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau).
+- Test sources: [ClassMenuFlowTests](../../src/lobby/client/Tests/ClassMenuFlowTests.luau) and [ClassShopViewTests](../../src/lobby/client/Tests/ClassShopViewTests.luau).
+
+## Remotes and data
+
+[ClassNetwork](../../src/shared/Modules/ClassNetwork.luau) defines `ClassCommand {action, requestId, classId, expectedRevision, shopOpen}` and `ClassSnapshot` (ownership/equipped class, balance, revision/sequence, stock/reset time, busy/result fields). The [server](../../src/lobby/server/Systems/ClassShopSystem.luau) checks request shapes, uint32 fields, bounded class IDs, cooldowns, profile identity/readiness, queue/travel locks, alive character, and distance to the original enabled NPC prompt; [ClassRules](../../src/shared/Modules/ClassRules.luau) checks revision, ownership, price, stock, and action eligibility. Lucky reroll is Studio-only.
+
+The [server](../../src/lobby/server/Systems/ClassShopSystem.luau) keeps the prior confirmed presentation while `ConfirmClassRevision` retries; [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau) persists `Classes`, `ClassShop`, and StarDust. The [client](../../src/lobby/client/Controllers/ClassShopController.luau) preserves the pending request across timeouts and recovers via Sync. Queueing is blocked by the mutation attribute; see [LobbyPartyQueueSystem](LobbyPartyQueueSystem.md).
+
+## Config
+
+`GameConfig.CLASSES` is [ClassConfig](../../src/shared/Config/ClassConfig.luau): class definitions/order/costs/modifiers, attributes, stock odds/reset interval, reroll cost, command/sync/save/client retry timings. `LOBBY_CLASSES` is [ClassMenuConfig](../../src/shared/Config/ClassMenuConfig.luau): NPC/prompt/UI names, proximity tolerance, camera/zoom/parallax, keys, and animation/layout settings. The [server](../../src/lobby/server/Systems/ClassShopSystem.luau) also reads `LOBBY_QUEUE.ZONE_INDEX_ATTRIBUTE_NAME`; the [menu controller](../../src/lobby/client/Controllers/ClassMenuController.luau) reads queue-selection and foundation-HUD names from [GameConfig](../../src/shared/Config/GameConfig.luau).
+
+## Known issues
+
+- (verify) Authored NPC, camera marker, prompt, and `ClassUI` hierarchy must match the [controller](../../src/lobby/client/Controllers/ClassMenuController.luau) and [view](../../src/lobby/client/UI/ClassMenuView.luau). Verify mobile pinch bounds, closing during save, and midnight rollover in the target lobby.
+- Test files are documented as available coverage, not results from this pass. Older verification documents may predate the current stock/save path.

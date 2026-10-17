@@ -1,0 +1,31 @@
+# RaidDirector
+
+## Purpose
+
+Coordinates the opening first-contact raid and recurring raids, including party scaling, cinematic handoff, wave deployment/clearance and Cleared/Aborted/Cancelled outcomes. [Server](../../src/server/Systems/RaidDirector.luau). Related: [EnemySystem](EnemySystem.md), [first-contact prelude](FirstContactPreludeSystem.md), [UFO/cinematic presentation](RaidUFOPresentationSystem.md), [temporary asset contract](../RAID_TEMPORARY_ASSETS.md), [opening QA](../OnboardingCombatQA.md).
+
+## Code
+
+- [RaidDirector.luau](../../src/server/Systems/RaidDirector.luau) validates schedule/config, subscribes to day/run changes, exposes opening start/consume/approach APIs and `OnRaidFinished`, tracks deployed enemies and publishes raid snapshots. It closes crafting sessions/releases participant drags before setting the server cinematic flag.
+- [RaidCadenceRules.luau](../../src/server/Modules/RaidCadenceRules.luau) counts completed normal day-advance events rather than displayed-day deltas, avoiding extra cadence credit from rescue day jumps. [RaidWaveScaling.luau](../../src/server/Modules/RaidWaveScaling.luau) rounds/apportions whole-wave counts while preserving each configured enemy type within the effective cap.
+- [RaidArrival.luau](../../src/server/Modules/RaidArrival.luau) owns direction/spawn deployment and drop presentation; [RaidWaveFocusRules.luau](../../src/server/Modules/RaidWaveFocusRules.luau) assigns focus audiences. [RaidUFOSystem.luau](../../src/server/Modules/RaidUFOSystem.luau) supplies the cinematic timeline and carrier targets.
+- [RaidPresentationController.luau](../../src/client/Controllers/RaidPresentationController.luau) renders raid status and coordinates warning/theme/drop sounds, local drop effects, interference and lighting cleanup. [RaidGuidanceController.luau](../../src/client/Controllers/RaidGuidanceController.luau) caches a threat/direction target on a throttled loop and projects one point after camera updates; [RaidGuidanceRules.luau](../../src/shared/Modules/RaidGuidanceRules.luau) owns visibility hysteresis and first-contact exceptions.
+
+## Remotes and data
+
+- Workspace raid attributes carry state, ID/number, wave/count, remaining enemies, phase end time, presentation ID/revision and drop payload/revision. Snapshot payload writes precede its revision. These are run-local replicated state, not datastore entries. [Publisher](../../src/server/Systems/RaidDirector.luau), [drop publisher](../../src/server/Modules/RaidArrival.luau), [consumer](../../src/client/Controllers/RaidPresentationController.luau).
+- `RaidWaveFocus {sourceId, focus, target}` is a server-to-client packet. Current deployment calls send `focus=false` so wave audio can play without taking the camera during combat; the opening cutscene owns arrival camera movement. [Call site](../../src/server/Systems/RaidDirector.luau), [schema](../../src/shared/Modules/Network.luau).
+- Wave clearance counts tracked living enemies. Zero-spawn deployment retries are bounded; partial deployments continue with a warning, exhausted retries/failsafe produce Aborted, and cancellation destroys tracked enemies and clears presentation. `OnRaidFinished` emits the outcome for downstream opening/reward logic. [Execution/outcomes](../../src/server/Systems/RaidDirector.luau).
+- Recurring raids wait for the day's presentation to finish. Raid number 1 uses the explicit opening entry point and retry bound, and reports first-contact cohort/outcome analytics. [Scheduling](../../src/server/Systems/RaidDirector.luau).
+
+## Config
+
+- [GameConfig.RAIDS](../../src/shared/Config/GameConfig.luau): `SCHEDULE`, `RECURRING_CADENCE`, `PARTY_MULTIPLIERS`, global living cap, warning/inter-wave/result timings, deployment retry/failsafe limits, state/attribute names, arrival geometry/group/drop timings and Studio-fast timings. Recurring cadence is currently two completed normal cycles per raid. [Director](../../src/server/Systems/RaidDirector.luau), [arrival](../../src/server/Modules/RaidArrival.luau).
+- Dependencies also read `RUN_OPENING.NORMAL_START_DAY`/retry/success timing, `RUN.TOTAL_DAYS_TO_WIN`, `LOBBY_QUEUE.MAX_PARTY_SIZE`, `GENERATOR.FIRST_ACTIVE_LEVEL`, `ENEMIES.GLOBAL_LIVING_CAP`, and `HUD.DAY_TRANSITION_RAID_GRACE_SECONDS`. [Director](../../src/server/Systems/RaidDirector.luau).
+- Client settings are `RAIDS.PRESENTATION` including `GUIDANCE`, raid state/drop attributes, enemy source/tag names and crafting presentation/output-interaction locks. [Presentation](../../src/client/Controllers/RaidPresentationController.luau), [guidance](../../src/client/Controllers/RaidGuidanceController.luau).
+
+## Known issues
+
+- (verify) Test zero/partial spawns, final enemy removal, failsafe, run cancellation, party scaling and queued raids without awarding a technical abort as a genuine clearance. Source branches are documented; no new live raid verification was performed. [Director](../../src/server/Systems/RaidDirector.luau).
+- (verify) Check guidance behind the camera and in compact touch safe areas, including first-contact reduced prominence near visible threats and crafting suppression. [Guidance controller](../../src/client/Controllers/RaidGuidanceController.luau), [rules](../../src/shared/Modules/RaidGuidanceRules.luau).
+- Asset replacement status is maintained separately in [RAID_TEMPORARY_ASSETS.md](../RAID_TEMPORARY_ASSETS.md); optional effects/audio need authored-instance validation against [RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau).

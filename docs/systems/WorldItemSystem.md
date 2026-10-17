@@ -1,0 +1,30 @@
+# WorldItemSystem
+
+## Purpose
+
+Owns physical item registration, spawning, dragging, release/drop placement, consumption, storage transfer, loadout pickups, and upgrade use. [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau)
+
+## Code
+
+- Server: [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau), [ItemModelFactory.luau](../../src/server/Modules/ItemModelFactory.luau), [WorldItemPlacementRules.luau](../../src/server/Modules/WorldItemPlacementRules.luau).
+- Client: [InteractionController.luau](../../src/client/Controllers/InteractionController.luau) handles target selection, drag/context actions and touch controls; [ItemInfoInputController.luau](../../src/client/Controllers/ItemInfoInputController.luau) binds item information input; [ItemInfoOverlay.luau](../../src/client/UI/ItemInfoOverlay.luau) renders it.
+- Shared: [Network.luau](../../src/shared/Modules/Network.luau), [GameTypes.luau](../../src/shared/Modules/GameTypes.luau), [WorldItemReleaseRules.luau](../../src/shared/Modules/WorldItemReleaseRules.luau), [WorldItemInfoRules.luau](../../src/shared/Modules/WorldItemInfoRules.luau), [CraftingOutputRules.luau](../../src/shared/Modules/CraftingOutputRules.luau), and [UpgradeCatalog.luau](../../src/shared/Modules/UpgradeCatalog.luau).
+- Related: [equipment design](../DESIGN.md#run-equipment-upgrades), [item models](../ITEM_MODELS.md), [SackSystem](SackSystem.md), [LoadoutSystem](LoadoutSystem.md).
+
+## Remotes and data
+
+Handles `WorldItemRequest { action, item?, revision, position? }` for BeginDrag/EndDrag/Pickup/Use, unreliable `WorldItemUpdate { revision, position }`, and `LoadoutDropRequest`. Replies with `DragState { accepted, item?, revision, reason, position? }`. Checks request limits, item type/tag/registration, run action permissions, owner/reservation, revision, finite positions, and distance. Drag updates clamp distance, raycast obstructions, and resolve item clearance on the server. [Network.luau](../../src/shared/Modules/Network.luau), [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau)
+
+Records and item attributes track `ItemId`, `ItemType`, `State`, `Revision`, `DragOwnerUserId`, pickup ownership, fuel/food values, and storage/loadout flags. The module owns runtime lifecycle and external-item callbacks; it does not directly save items to a datastore. [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau)
+
+The shared interaction client also routes mining, sack, eating, and ranged recharge packets to their respective systems. [InteractionController.luau](../../src/client/Controllers/InteractionController.luau)
+
+Reserved crafted outputs have a scoped exception to ordinary action locks. Held-output use checks an active crafting session, the current drag owner/record, matching item and revision when provided, authorization, and a nonempty output ID. Pickup selection rays exclude configured fabricator/grinder/processor descendants, while mining and physical carry/release still respect walls. [Server exception](../../src/server/Systems/WorldItemSystem.luau), [selection filters](../../src/client/Controllers/InteractionController.luau)
+
+## Config
+
+[GameConfig.luau](../../src/shared/Config/GameConfig.luau): `WORLD_ITEMS` definitions, cap/lifetime, grab/drag/drop/throw/clearance settings, controls and `INFO`; `NETWORK` rate limits; `MINING` resource/form/category definitions; `CONSUMABLES`; `GROUND_TOOLS`; `CRAFTING` output authorization and machine geometry; `LOADOUT.DROP_COOLDOWN_SECONDS`; ranged charge attributes; opening pickaxe/phase rules. Client additionally reads interaction-related `SACK`, `GENERATOR.FUEL_INTAKE`, `RAIDS.PRESENTATION.UFO.CUTSCENE`, `FOUNDATION.TUTORIAL`, and [PlayerAnimationConfig.luau](../../src/shared/Config/PlayerAnimationConfig.luau). [Server reads](../../src/server/Systems/WorldItemSystem.luau), [client reads](../../src/client/Controllers/InteractionController.luau)
+
+## Known issues
+
+- (verify) Test throws, terrain clearance, carried corpses, and touch pickup/drop on actual authored models. The server and client contain separate release presentation paths; source inspection does not prove their visual alignment. [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau), [InteractionController.luau](../../src/client/Controllers/InteractionController.luau)

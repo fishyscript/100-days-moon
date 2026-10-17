@@ -2,18 +2,20 @@
 
 Implementation date: September 14, 2026. Provisional balance is intentionally conservative and centrally editable in `GameConfig.CLASSES` (`src/shared/Config/ClassConfig.luau`). Final Studio gameplay verification is pending; see the evidence section below.
 
-## Initial balance
+## Current balance (October 8, 2026)
 
 | Class | StarDust | Role benefit | Tradeoff |
 |---|---:|---|---|
 | Astronaut | Free | Standard generalist; always owned | No modifier |
-| Medic | 250 | 1 HP every 2 seconds to nearby living crew, including self, within 10 studs after 10 seconds without damage; multiple Medics do not stack | 10% less mining damage |
-| Prospector | 250 | 15% more mining damage | Hunger drains 10% faster |
-| Engineer | 300 | Deposited fuel credits 15% more generator fuel | 10% less mining damage |
-| Scout | 250 | Walk and sprint 8% faster | 10% less maximum health |
-| Security | 300 | 10% more melee damage | Walk and sprint 8% slower |
+| Medic | 750 | 1 HP every 2 seconds to nearby living crew, including self, within 10 studs after 10 seconds without damage; multiple Medics do not stack | 10% less mining damage |
+| Prospector | 750 | 15% more mining damage | Hunger drains 10% faster |
+| Engineer | 900 | Deposited fuel credits 15% more generator fuel | 10% less mining damage |
+| Scout | 750 | Walk and sprint 8% faster | 10% less maximum health |
+| Security | 900 | 10% more melee damage | Walk and sprint 8% slower |
 
 All classes retain the existing starting pickaxe and bracelet and receive one Food ration per expedition. The kit is not an upgraded tool tier. The five menu bars are relative presentation ratings; the description gives the actual effects. Changing prices or effects requires updating the catalog description alongside the numeric value.
+
+Rescues now award 25 StarDust per eligible participant; the one-time tutorial reward remains 50. Existing balances, pending rewards, owned classes, and abilities are unchanged. The provisional first paid-class target is 2-3 hours, based on the reported playtest earning pace.
 
 ## Ownership and shop
 
@@ -119,3 +121,15 @@ MCP's ordinary runtime inspection works, but direct project-module calls remain 
 After engine QA, review the bounded class changes and authored instance changes, then coordinate compatible lobby/game publication and a real client journey. Source/build tests cannot establish cross-place teleport or persistent reconnect behavior. Publication still requires explicit approval, especially because unrelated dirty work is present. Keep the schema-2 reader in any rollback after schema-2 profiles have been written; reverting to a schema-1-only reader is not a safe rollback.
 
 No additional user art is blocking this implementation. Optional later assets are a Food thumbnail, class-specific outfits and Medic presentation effects. Roster, prices and modifiers remain provisional and can be tuned after playtests.
+
+
+## 2026-10-13 authored class shop integration
+
+Current acceptance evidence is recorded in [LOBBY_CLASS_UI_VERIFICATION.md](LOBBY_CLASS_UI_VERIFICATION.md); earlier six-class/shop and schema-2 acceptance notes above describe historical runs, not the current shop roster or latest proof.
+
+The current lobby exposes Recruit (`Astronaut`) and Salvager (`Prospector`). A confirmed permanent 100-Coin purchase auto-equips Salvager; its next authorized run freezes mining 1.15 / hunger 1.10. Recruit freezes 1 / 1. Internal StarDust keys and hidden legacy ownership remain intact. The composed mock-store fixture now confirms purchase saving, captures `GetEquippedClassId`, reserves/activates the authorized route, and binds the immutable expedition state. A later confirmed Recruit equip leaves the old Salvager route/state unchanged and applies Recruit only to a new run. Schema-2 hidden Medic ownership/equipment remains saved; new lobby selection is Recruit, while historical frozen Medic runs retain their definition through same-run rebind.
+
+These fixtures exercise public data/routing/state APIs, not the actual queue bootstrap or published teleport. Real MiningRequest/MiningFeedback/ore-health and timed HungerSystem consumer observations require the finite opted-in repo QA scripts under `tools/class-shop/`, ordinary Play execution, a ready living authorized participant, and completed opening for hunger. Command Bar module copies do not provide that runtime proof. No build or fixture is publication evidence.
+
+
+Related system notes: [ClassSystem](systems/ClassSystem.md), [LobbyClassShopSystem](systems/LobbyClassShopSystem.md).

@@ -1,0 +1,28 @@
+# MeleeSystem
+
+## Purpose
+
+Owns server-authoritative Space Knife and pickaxe damage against living enemies. The client starts swing presentation and requests contact; the server resolves the actual unobstructed enemy surface and applies damage through [EnemySystem](../../src/server/Systems/MeleeSystem.luau). Related: [enemy lifecycle](EnemySystem.md), [ranged combat](RangedWeaponSystem.md), and [opening combat QA](../OnboardingCombatQA.md).
+
+## Code
+
+- [MeleeSystem.luau](../../src/server/Systems/MeleeSystem.luau) validates requests, reserves the shared tool swing cooldown, selects the closest valid enemy, applies the expedition class melee multiplier, and records accepted tutorial/analytics actions.
+- [MeleeController.luau](../../src/client/Controllers/MeleeController.luau) handles mouse/right trigger and the touch contextual action, local trails/audio, target readiness, hit-marker timing with a fallback, and confirmed hit/kill feedback. Pickaxe contact is supplied to `InteractionController.SetPickaxeStrikeResolver` so mining and striking share the tool interaction path.
+- [MeleeWeaponRules.luau](../../src/shared/Modules/MeleeWeaponRules.luau) selects Knife/pickaxe profiles; [MeleeHitRules.luau](../../src/shared/Modules/MeleeHitRules.luau) is shared target geometry; [ToolSwingCooldown.luau](../../src/server/Modules/ToolSwingCooldown.luau) supplies the server cooldown reservation. Animation IDs come from [PlayerAnimationConfig](../../src/shared/Config/PlayerAnimationConfig.luau).
+
+## Remotes and data
+
+- [Network.luau](../../src/shared/Modules/Network.luau) defines `MeleeRequest {sequence, target, hitPosition}` and `MeleeFeedback {sequence, accepted, reason, target?, healthRatio, killed}`. `MeleeSystem.Init()` registers the request listener; there is no melee-owned persistent record.
+- The handler rate-limits the player, requires `RunState.CanPlayerAct(player, "Combat")`, an equipped supported item, no dragged item, and a cooldown reservation. It independently checks living enemy identity, finite hit coordinates, surface line of sight, body-facing cone and reach; the client point does not extend reach. The server may replace the requested target with a closer valid enemy. [Server validation](../../src/server/Systems/MeleeSystem.luau).
+- Pending sequence entries expire locally. Rejected feedback produces rejection presentation; accepted feedback drives hit stop, visor feedback, camera impact, haptics and enemy focus. Crafting, a raid cutscene, equipment changes, character removal and focus loss cancel or suppress local actions. [Client lifecycle](../../src/client/Controllers/MeleeController.luau).
+
+## Config
+
+- [GameConfig.MELEE](../../src/shared/Config/GameConfig.luau) contains Knife damage/reach/cone/cadence, `PICKAXE` profiles and item types, `SERVER_*` geometry/cooldown tolerances, request limits, target update/aim-assist settings, animation marker/fallback timing, pending timeout, touch labels and `FEEDBACK` presentation settings. The direct consumers are [MeleeSystem](../../src/server/Systems/MeleeSystem.luau) and [MeleeController](../../src/client/Controllers/MeleeController.luau).
+- Current base values are Knife 25 damage / 0.65 seconds / 8 studs and pickaxes 15 damage / 0.9 seconds / 9.5 studs. Server tolerance adds 1 stud and 5 degrees of total cone width; damage can be modified by class. [Definitions](../../src/shared/Config/GameConfig.luau), [damage application](../../src/server/Systems/MeleeSystem.luau).
+- Client presentation also reads `AUDIO.COMBAT`, crafting HUD/lock names and `RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME`; enemy lookup uses `ENEMIES.TAG_NAME`. [Consumer](../../src/client/Controllers/MeleeController.luau).
+
+## Known issues
+
+- (verify) Check authored Knife `Hit` timing, fallback timing and pickaxe windup against moving enemies with touch, mouse and right trigger. The controller has a single-send guard and fallback path, but this note records source inspection only. [Swing implementation](../../src/client/Controllers/MeleeController.luau).
+- (verify) Check server/client target readiness near reach/cone boundaries and walls under latency, including the server's closest-target substitution. [Validation](../../src/server/Systems/MeleeSystem.luau), [geometry rules](../../src/shared/Modules/MeleeHitRules.luau).

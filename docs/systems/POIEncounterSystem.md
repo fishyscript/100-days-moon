@@ -1,0 +1,26 @@
+# POIEncounterSystem
+
+## Purpose
+
+Activates authored POI enemy sockets when an eligible living player approaches. Related client controllers select POI visual LOD and animate the Crimson anomaly vein. See [POI authoring](../MAP_GENERATION.md), [MapGenerationSystem](MapGenerationSystem.md) and the independent [POILootSystem](POILootSystem.md). Source: [POIEncounterSystem](../../src/server/Systems/POIEncounterSystem.luau).
+
+## Code
+
+- [POIEncounterSystem](../../src/server/Systems/POIEncounterSystem.luau) binds generated POI Models at `Init`, validates profile/socket identities and tracks one encounter per `POIInstanceId`. Eligibility requires an active run, minimum day, generator level and level readiness; activation additionally requires an alive run player within the profile radius. Enemy spawns use `canTargetShield = false` and source `POI/<instanceId>`.
+- [POILODController](../../src/client/Controllers/POILODController.luau) and [POILODRules](../../src/shared/Modules/POILODRules.luau) track tagged POIs, switch near visuals versus local `LOD1`/`LOD2` clones by camera distance with hysteresis, and hide unrevealed bands. Missing LOD templates fall back to original near visuals. Local clones have collision/query/touch disabled.
+- [CrimsonPulseController](../../src/client/Controllers/CrimsonPulseController.luau) tracks tagged BaseParts whose nearest ancestor Model has `POIId = CrimsonImpactAnomaly`, creates a local PointLight and pulses color/brightness using server time only while the band is ready, the part is visible and the camera is in range. Removal restores color and destroys the light.
+
+## Remotes and data
+
+No direct remote in these modules. Encounters replicate their `EncounterState` Model attribute (`Dormant`, `Ready`, `Pending`, `Active`, `Cleared`, `Failed`); public server getters expose state and living count. A triggered encounter does not reset. Saturated POI/global enemy capacity retries later; a spawn exception/nil marks that socket failed permanently, and the record eventually becomes `Failed`. Sources: [encounter system](../../src/server/Systems/POIEncounterSystem.luau), [LOD controller](../../src/client/Controllers/POILODController.luau), [pulse controller](../../src/client/Controllers/CrimsonPulseController.luau).
+
+## Config
+
+`MAP_GENERATION.CONTENT` sets encounter minimum day, scan/retry intervals, living cap and default activation radius; `POIS.CONTENT_PROFILES` supplies enemy/socket entries and optional radius overrides. Init checks `RAIDS.GLOBAL_LIVING_ENEMY_CAP + CONTENT.MAX_LIVING_POI_ENEMIES <= ENEMIES.GLOBAL_LIVING_CAP`. Sources: [system](../../src/server/Systems/POIEncounterSystem.luau), [MapGenerationConfig](../../src/shared/Config/MapGenerationConfig.luau), [POICatalog](../../src/shared/Config/POICatalog.luau).
+
+`POI_LOD` uses [POILODConfig](../../src/shared/Config/POILODConfig.luau): tag/library names, 180/420-stud distance thresholds, 24-stud hysteresis and 0.25-second updates. `POI_VISUALS.CRIMSON_PULSE` supplies tag, colors, light range/brightness, distance, period and update interval. Both controllers also consume POI readiness/identity and generator/map names from [GameConfig](../../src/shared/Config/GameConfig.luau). Sources: [LOD](../../src/client/Controllers/POILODController.luau) and [pulse](../../src/client/Controllers/CrimsonPulseController.luau).
+
+## Known issues
+
+- The server binds the generated POI folder once during `Init`; runtime replacement/addition is not watched here. Verify any future dynamic POI feature supplies an explicit lifecycle. Source: [bindRuntimePOIs](../../src/server/Systems/POIEncounterSystem.luau).
+- (verify) LOD transitions, streamed descendants, Crimson vein lighting and cap-pressure encounters need fresh mobile/Studio acceptance; this note establishes source behavior only.

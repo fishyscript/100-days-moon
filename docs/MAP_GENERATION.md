@@ -1181,3 +1181,6 @@ remaining compatibility or visual limitation. The dated 10-part structure lives
 in [WORLD_GENERATION_V3_RESTART_HANDOFF.md](WORLD_GENERATION_V3_RESTART_HANDOFF.md).
 Do not describe primitive geometry as final art, historical evidence as current,
 or a warning target as a measured result.
+
+
+Related system notes: [MapGenerationSystem](systems/MapGenerationSystem.md), [MapRevealSystem](systems/MapRevealSystem.md), [POIEncounterSystem](systems/POIEncounterSystem.md), [POILootSystem](systems/POILootSystem.md), [OreSpawner](systems/OreSpawner.md), [OutcropSystem](systems/OutcropSystem.md), [RescueSystem](systems/RescueSystem.md).

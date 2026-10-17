@@ -25,7 +25,7 @@ ServerStorage
     |   |   `-- EnergyRifle
     |   `-- WorldItems
     |       |-- EmergencyFuelCell
-    |       |-- Food
+    |       |-- RationBar
     |       |-- Battery
     |       `-- Lunar_MRE
     `-- Resources
@@ -85,7 +85,7 @@ and projectile origin can be validated.
 
 ## Generic world-item templates
 
-Non-resource items such as `Food`, `Lunar_MRE`, and `Battery` may be either a single `BasePart`/`MeshPart`
+Non-resource items such as `RationBar`, `Lunar_MRE`, and `Battery` may be either a single `BasePart`/`MeshPart`
 or a `Model` containing exactly one physical part named `Handle`. Multi-part
 models are welded into one rigid object. The runtime owns collision, dragging,
 identity, fuel value, and hunger restoration; template attributes cannot change
@@ -221,3 +221,6 @@ Ground-tool fallback appearance and generator-relative spawn offsets live in
 `GameConfig.GROUND_TOOLS`.
 
 See `docs/RANGED_WEAPONS.md` for the ranged-weapon data and Battery contracts.
+
+
+Related system notes: [WorldItemSystem](systems/WorldItemSystem.md), [LoadoutSystem](systems/LoadoutSystem.md), [UpgradeSystem](systems/UpgradeSystem.md), [CarbonMeteoriteSystem](systems/CarbonMeteoriteSystem.md), [RescueSystem](systems/RescueSystem.md), [PlayerAppearanceSystem](systems/PlayerAppearanceSystem.md).

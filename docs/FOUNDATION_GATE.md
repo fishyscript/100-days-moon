@@ -287,3 +287,6 @@ do not replace service integration tests for real ProfileStore sessions and save
 failures, durable message redelivery, MemoryStore contention/TTL,
 TeleportService behavior, settlement-before-return gating, or published
 analytics.
+
+
+Related system notes: [PlayerDataSystem](systems/PlayerDataSystem.md), [RunState](systems/RunState.md), [RunSessionSystem](systems/RunSessionSystem.md), [RunSettlementSystem](systems/RunSettlementSystem.md), [RunReturnSystem](systems/RunReturnSystem.md), [RunCurrencySystem](systems/RunCurrencySystem.md), [TutorialProgressSystem](systems/TutorialProgressSystem.md), [OnboardingAnalyticsSystem](systems/OnboardingAnalyticsSystem.md), [RunOpeningSystem](systems/RunOpeningSystem.md), [FoundationUIController](systems/FoundationUIController.md), [LobbyFoundationUIController](systems/LobbyFoundationUIController.md), [LobbyRejoinSystem](systems/LobbyRejoinSystem.md), [LobbyTutorialStatusSystem](systems/LobbyTutorialStatusSystem.md), [LobbyPartyQueueSystem](systems/LobbyPartyQueueSystem.md), [LobbyRuntime](systems/LobbyRuntime.md).

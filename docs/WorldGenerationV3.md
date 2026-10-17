@@ -105,6 +105,46 @@ After all systems have completed `Init()`, `MapGenerationSystem.Start()`:
 The state sequence is `Initializing -> ManifestReady -> WritingPlayableArea ->
 Playable -> WritingOuterWorld -> Ready`. Any stage can enter `Failed`.
 
+### Startup seed recovery
+
+Before dependent systems initialize, a failed seed-dependent startup attempt
+rolls back its camp transforms, POI transaction, owned runtime, Terrain, and
+material palette. It then tries up to three distinct fallback seeds from
+`GameConfig.MAP_GENERATION.RECOVERY.FALLBACK_SEEDS`: `104729`, `8675309`,
+`31415926`, `151091449`, `528065038`, `16180339`, `2147483629`, and `2`.
+The original seed gets the first attempt. The server normalizes and deduplicates
+the fallback pool, excludes the original seed, and shuffles a private copy with
+fresh server randomness independent of the failed seed. Repeated failures of the
+same original seed therefore do not force the same fallback order.
+`MAX_FALLBACK_ATTEMPTS = 3` keeps startup bounded to four total attempts even as
+the pool grows. Every attempt runs the same safety and resource validations.
+
+Invalid shared configuration, assets, party routing, or authored camp structure
+remain terminal errors. Cleanup errors and errors after transaction finalization
+also stop retries. Recovery applies to `Init()` only: an active world's seed is
+never replaced, and outer-world failures still retain the already playable area.
+This does not guarantee recovery from engine hangs or failures in later systems.
+
+`WorldRequestedSeed`, `WorldSeed`, `WorldGenerationAttempt`,
+`WorldGenerationFallbackUsed`, and `WorldGenerationLastFailureStage` expose the
+selected outcome. The server generation report includes immutable per-attempt
+seed, stage, elapsed time, outcome, and traceback snapshots. Only terminal
+exhaustion/failure publishes `Failed`; an intermediate failed attempt does not
+release the existing readiness barrier. The loading screen allows up to 120
+seconds from readiness polling start while initial generation/recovery is pending,
+including when the first attempt fails after the ordinary loading timeout. Its
+timeout warning includes the world state, seed, attempt, and last failure stage.
+
+Run `node tools/world-generation/run-recovery-tests.mjs` for injected startup,
+rollback, exhaustion, and loading-deadline regressions against the real source
+with engine dependencies doubled. Set `LUAU_BIN` if the standalone Luau CLI is
+not at the runner's default local path. On 2026-10-04, native Edit-mode preflight
+passed all eight fallback seeds for parties of 1 and 6 against the authored Game
+topology and generation-12 configuration: manifest, sampler, and imported-rock
+budgets passed. These checks do not exercise Terrain writes or the new retry
+lifecycle in Play. Rojo sync and a full Game Play test remain required before
+publication.
+
 ## Formation and traversal system
 
 The base surface combines independently seeded regional, broad, and detail
@@ -649,3 +689,20 @@ PlannedCount/PlacedCount and per-level counts on its runtime folder and warns
 once per shortfall. Required POIs, caves and resource guarantees remain strict.
 ContainmentCrater reuses CollapsedBasin; CrimsonAnomaly remains the sole primary
 anomaly host so its existing cave cannot lose its guaranteed Crimsonite deposit.
+
+
+### October 1 fabricator balance update
+
+Generation version 12 / asset set 8 uses the recipes in
+[CRAFTING_BALANCE.md](CRAFTING_BALANCE.md). Recipe costs feed resource demand,
+so the version advances even though terrain rules and the nine-ore world roster
+are unchanged. The earlier version-11 native seed reports are historical evidence,
+not verification of version 12. After reducing the Iron path to 9 units per
+player, native full-crew manifests passed for seeds 104729, 151091449, and
+9302026, and live Studio Play reached Ready on 104729. See
+[crafting balance evidence](crafting-balance-verification-2026-10-01.json).
+Multiplayer pacing QA remains; source allocation tests use synthetic sockets
+and a substitute RNG.
+
+
+Related system notes: [MapGenerationSystem](systems/MapGenerationSystem.md), [MapRevealSystem](systems/MapRevealSystem.md), [POIEncounterSystem](systems/POIEncounterSystem.md), [POILootSystem](systems/POILootSystem.md), [OreSpawner](systems/OreSpawner.md), [OutcropSystem](systems/OutcropSystem.md), [RescueSystem](systems/RescueSystem.md), [CarbonMeteoriteSystem](systems/CarbonMeteoriteSystem.md).

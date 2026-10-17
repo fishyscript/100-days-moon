@@ -1,0 +1,36 @@
+# Expedition opening
+
+## Purpose
+
+Run the current pickaxe-first opening: `Blackout → CollectPickaxes → FirstContact → RestoreGenerator → NormalRun`. [RunOpeningSystem](../../src/server/Systems/RunOpeningSystem.luau) owns phases, recovery, required pickaxe/corpse-fuel supply, and the transition to normal day one; [RunOpeningRules](../../src/shared/Modules/RunOpeningRules.luau) defines legal transitions/gates. Related QA: [OnboardingCombatQA](../OnboardingCombatQA.md).
+
+[OpeningAudioController](../../src/client/Controllers/OpeningAudioController.luau) supplies a local spatial emergency alarm during Blackout, CollectPickaxes, and RestoreGenerator, stopping it during FirstContact and NormalRun.
+
+## Code
+
+- [RunOpeningSystem](../../src/server/Systems/RunOpeningSystem.luau): priority 102; safe initial/recovery spawn placement, bounded pickaxe replenishment, first-contact scheduling/retry, consumed/live required-fuel ledger, construction timing, and phase publication.
+- [RunOpeningRules](../../src/shared/Modules/RunOpeningRules.luau): pure phase/action/vital/fuel/raid-resolution rules. [CampConstructionRules](../../src/shared/Modules/CampConstructionRules.luau): shared server-clock construction/camera timeline. [WorldGeometry](../../src/shared/Modules/WorldGeometry.luau): reveal-radius support for lost-item checks.
+- [RaidDirector](../../src/server/Systems/RaidDirector.luau), [EnemySystem](../../src/server/Systems/EnemySystem.luau), [ShieldGenerator](../../src/server/Systems/ShieldGenerator.luau), [WorldItemSystem](../../src/server/Systems/WorldItemSystem.luau), [LoadoutSystem](../../src/server/Systems/LoadoutSystem.luau), and [DayCycle](../../src/server/Systems/DayCycle.luau) supply encounter/items/fuel/day APIs.
+- [TutorialProgressSystem](TutorialProgressSystem.md) and [OnboardingAnalyticsSystem](OnboardingAnalyticsSystem.md) receive completion/milestones. Shared UI consumes replicated phase state.
+- [OpeningAudioController](../../src/client/Controllers/OpeningAudioController.luau): priority 4; resolves the configured asset ID, finds the opening audio anchor (or generator marker fallback), creates/preloads a classic Sound, and updates playback on opening revision changes.
+
+## Remotes and data
+
+No direct client request handler in [RunOpeningSystem](../../src/server/Systems/RunOpeningSystem.luau). It publishes Workspace phase/revision/start/end/vitals/construction clocks, emits server phase/contact signals, and tracks pickaxe claims/fuel identities/recovery state in server memory and item/player attributes. Initial phase protection and action limits are consumed through [RunState](RunState.md).
+
+[RunOpeningSystem](../../src/server/Systems/RunOpeningSystem.luau) waits for at least one claimed pickaxe and either all connected claims or the collection deadline before first contact. A cleared raid grants first-contact completion to connected participants; exhausted aborted-raid retries advance without that completion award. After the success hold and mandatory construction cinematic it seeds refueling oxygen and enters RestoreGenerator; reaching the first active generator level starts machine construction/normal day one. Protected phases allow recovery; RestoreGenerator allows one nonprotected recovery per user. Required lost fuel/pickaxes are replenished through item/enemy APIs, not client claims.
+
+[OpeningAudioController](../../src/client/Controllers/OpeningAudioController.luau) has no packets or persistence. It reads Workspace phase/revision attributes and plays a client-local Sound after `ContentProvider.PreloadAsync` succeeds; the audio parent is the configured opening presentation anchor or `GeneratorMarker` fallback.
+
+## Config
+
+[GameConfig](../../src/shared/Config/GameConfig.luau) `RUN_OPENING`: phases/attributes, blackout/success/retry/poll timing, `INITIAL_SPAWN`, `PICKAXES`, `REFUELING`, `CONSTRUCTION`, `CORPSE_FUEL`, `RECOVERY`, `PRESENTATION`, and Studio-fast overrides. The [system](../../src/server/Systems/RunOpeningSystem.luau) also reads generator onboarding requirement/first active level, raid map/warning/drop/abort timings, enemy corpse raw-fuel definition, Studio test flag, and map terrain bounds. Geometry/timeline helpers read their respective config through [WorldGeometry](../../src/shared/Modules/WorldGeometry.luau) and [CampConstructionRules](../../src/shared/Modules/CampConstructionRules.luau).
+
+[OpeningAudioController](../../src/client/Controllers/OpeningAudioController.luau) reads `RUN_OPENING.PHASES`, `ATTRIBUTES.PHASE/REVISION`, `PRESENTATION.ROOT_NAME/AUDIO_ANCHOR_NAME`, and `RAIDS.GAME_MAP_NAME`. Its audio settings are `AUDIO.ONBOARDING_V2.EMERGENCY_ALARM` asset/volume/looped properties, `EMERGENCY_ALARM_RUNTIME_SOUND_NAME`, and rolloff min/max distances in [GameConfig](../../src/shared/Config/GameConfig.luau).
+
+## Known issues
+
+- (verify) [FOUNDATION_GATE](../FOUNDATION_GATE.md) still describes `Blackout → Restore Generator → Preparation → First Contact → Normal Run`. Current [RunOpeningRules](../../src/shared/Modules/RunOpeningRules.luau) and [system](../../src/server/Systems/RunOpeningSystem.luau) use pickaxe collection/first contact before generator restoration; reconcile the older acceptance sequence.
+- (verify) Spawn clearance, lost-item recovery, raid-abort fallback without reward, one-use refueling recovery, and construction/oxygen timing need integrated playtesting. No Studio/live acceptance was performed for these notes.
+- (verify) [OpeningAudioController](../../src/client/Controllers/OpeningAudioController.luau) warns/returns when the asset ID is empty, anchor missing, or preload fails. It does not later rediscover a missing anchor or retry a failed preload; startup ordering/content availability matters.
+- (verify) Asset permission, audibility/range, looping, and stop/start phase transitions need a listening test in the intended experience. Source inspection does not establish audio acceptance.

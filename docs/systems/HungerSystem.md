@@ -1,0 +1,27 @@
+# HungerSystem
+
+## Purpose
+
+Maintains per-player hunger, movement-sensitive sprint depletion, class drain modifiers, eating, and periodic starvation damage. Protected opening phases and cinematics pause depletion. [HungerSystem.luau](../../src/server/Systems/HungerSystem.luau)
+
+## Code
+
+- Server: [HungerSystem.luau](../../src/server/Systems/HungerSystem.luau); [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau) consumes validated physical food.
+- Client: [InteractionController.luau](../../src/client/Controllers/InteractionController.luau) requests eating; [VitalsHUDController.luau](../../src/client/Controllers/VitalsHUDController.luau) renders hunger.
+- Shared/server helpers: [Network.luau](../../src/shared/Modules/Network.luau), [RunOpeningRules.luau](../../src/shared/Modules/RunOpeningRules.luau), and [ExpeditionClassState.luau](../../src/server/Modules/ExpeditionClassState.luau).
+- Related: [Hunger, health, and sprint](../DESIGN.md#hunger-health-and-sprint), [ConsumableSpawner](ConsumableSpawner.md), [OrganicProcessorSystem](OrganicProcessorSystem.md).
+
+## Remotes and data
+
+`ConsumableRequest { action, item? }` accepts the Eat action and a BasePart after request-window limiting. `TryEat` checks run action permission, hunger state, cooldown, and missing hunger; WorldItemSystem checks food registration/tags, ownership/state, finite positions, and range before destruction. [Network.luau](../../src/shared/Modules/Network.luau), [HungerSystem.luau](../../src/server/Systems/HungerSystem.luau), [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau)
+
+Server tables replicate `Hunger` and `MaxHunger` attributes. Character spawn resets hunger; `SetHungerForRejoin` accepts finite values and clamps them. This module does not write a datastore. [HungerSystem.luau](../../src/server/Systems/HungerSystem.luau)
+
+## Config
+
+[GameConfig.luau](../../src/shared/Config/GameConfig.luau): `HUNGER.MAX`, `BASE_DEPLETION_DURATION_SECONDS`, `SPRINT_DEPLETION_MULTIPLIER`, `UPDATE_INTERVAL_SECONDS`, `LOW_WARNING_RATIO`, `STARVATION_DAMAGE`, `STARVATION_DAMAGE_INTERVAL_SECONDS`, `EAT_COOLDOWN_SECONDS`; `SPRINT.MOVEMENT_SPEED_THRESHOLD`, `SPRINT_SPEED_DETECTION_THRESHOLD`; `NETWORK.REQUEST_WINDOW_SECONDS`, `MAX_REQUESTS_PER_SECOND`; `RUN_OPENING.ATTRIBUTES.PHASE`. [Reads](../../src/server/Systems/HungerSystem.luau)
+
+Delegated consumption settings are `WORLD_ITEMS.GRAB_DISTANCE`, `WORLD_ITEMS.MAX_DRAG_DISTANCE`, and `CONSUMABLES[*].hungerRestore`. [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau)
+
+## Known issues
+- (verify) Confirm the touch eating control and hunger meter against the authored GameHUD; their bindings are implemented in [InteractionController.luau](../../src/client/Controllers/InteractionController.luau) and [VitalsHUDController.luau](../../src/client/Controllers/VitalsHUDController.luau), but this documentation pass did not run them.

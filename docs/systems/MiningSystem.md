@@ -1,0 +1,26 @@
+# MiningSystem
+
+## Purpose
+
+Authorizes pickaxe strikes on ordinary ore, carbon meteorites and buried supplies, then sends authoritative impact feedback. Client prediction provides immediate presentation while server validation controls damage/rewards. See [OreSpawner](OreSpawner.md), [CarbonMeteoriteSystem](CarbonMeteoriteSystem.md), [OutcropSystem](OutcropSystem.md) and [Resource Progression](../ResourceProgression.md). Source: [MiningSystem](../../src/server/Systems/MiningSystem.luau).
+
+## Code
+
+- [MiningSystem](../../src/server/Systems/MiningSystem.luau) routes targets to the relevant node system, calculates equipped pickaxe damage with the class multiplier, reserves shared swing cooldown and spawns returned ordinary ore rewards. Opening-required coal drops route through `OpeningCoalSystem`; successful ordinary drop creation records onboarding/tutorial progress.
+- [MiningPresentationController](../../src/client/Controllers/MiningPresentationController.luau) owns local target/impact highlights, pooled particle effects, authored/fallback sounds, haptics, camera/HUD pulses and first-resource discovery attributes. Sequence tracking avoids replaying an already predicted ordinary hit; stronger confirmed breaks may add effects. Observer impacts are distance capped.
+- [ToolSwingCooldown](../../src/server/Modules/ToolSwingCooldown.luau), [UpgradeCatalog](../../src/shared/Modules/UpgradeCatalog.luau), [ExpeditionClassState](../../src/server/Modules/ExpeditionClassState.luau) and [Network](../../src/shared/Modules/Network.luau) are the server cooldown, equipment/class and packet dependencies used by [MiningSystem](../../src/server/Systems/MiningSystem.luau).
+
+## Remotes and data
+
+[Network](../../src/shared/Modules/Network.luau) defines `MiningRequest {sequence:uint16, target:Instance, hitPosition:Vector3}`. The [server handler](../../src/server/Systems/MiningSystem.luau) checks request rate, active/alive action eligibility, equipped pickaxe, absence of dragging, cooldown, finite position, known workspace node, server raycast line of sight, surface reach, forward cone and reward capacity. A center-ray retry handles camera/head parallax while retaining server raycasts.
+
+`MiningFeedback` goes to the striker with sequence, accepted/reason, impact kind, node ID, optional replacement target, position/normal, health ratio and ore type. `MiningImpact` sends the impact fields to everyone except the striker. Damage and ordinary world drops are server-owned; client discovery attributes/effects do not grant rewards. Sources: [Network](../../src/shared/Modules/Network.luau), [server](../../src/server/Systems/MiningSystem.luau), [presentation](../../src/client/Controllers/MiningPresentationController.luau).
+
+## Config
+
+`MINING` supplies validation values (`REQUEST_WINDOW_SECONDS`, `MAX_REQUESTS_PER_SECOND`, `SERVER_COOLDOWN_GRACE_SECONDS`, `REACH`, `HIT_CONE_DEGREES`, ray padding) and drop offsets; actual equipped damage/cooldown come through `UpgradeCatalog`. `MINING.PRESENTATION` supplies pools, visuals, prediction timeout, audio, observer distance and haptics; resources/discovery read `MINING.RESOURCES`, `MAP_GENERATION.RESOURCES.DEFINITIONS/DISCOVERY`, `CRAFTING.DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX` and `AUDIO.COMBAT`. Sources: [MiningConfig](../../src/shared/Config/MiningConfig.luau), [GameConfig](../../src/shared/Config/GameConfig.luau), [server](../../src/server/Systems/MiningSystem.luau), [client](../../src/client/Controllers/MiningPresentationController.luau).
+
+## Known issues
+
+- Ordinary reward creation warns on individual failed spawns after node damage; unlike [OutcropSystem](OutcropSystem.md), this drop loop does not roll the stage back. Verify capacity-pressure behavior if changing world-item limits. Source: `spawnDrops` / `handleMiningRequest` in [MiningSystem](../../src/server/Systems/MiningSystem.luau).
+- (verify) Prediction reconciliation, authored audio permissions and touch targeting require runtime acceptance; none was performed for this note.

@@ -227,3 +227,6 @@ and mandatory Studio QA. Early trace deposits are also a configured future
 policy and are not emitted by the current allocator. These limitations must
 remain visible in [WorldGenerationQA.md](WorldGenerationQA.md) until the
 published-model measurements become reportable.
+
+
+Related system notes: [OreSpawner](systems/OreSpawner.md), [MiningSystem](systems/MiningSystem.md), [OutcropSystem](systems/OutcropSystem.md), [OpeningCoalSystem](systems/OpeningCoalSystem.md).

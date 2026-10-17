@@ -1,0 +1,30 @@
+# RangedWeaponSystem
+
+## Purpose
+
+Owns equipped ranged weapon charge, recharge consumption, and server-simulated direct-hit projectiles. Local muzzle/impact effects provide feedback while damage remains in the server projectile path. [Server](../../src/server/Systems/RangedWeaponSystem.luau), [client](../../src/client/Controllers/RangedWeaponController.luau). Related: [weapon/art contract](../RANGED_WEAPONS.md), [EnemySystem](EnemySystem.md), [MeleeSystem](MeleeSystem.md).
+
+## Code
+
+- [RangedWeaponSystem.luau](../../src/server/Systems/RangedWeaponSystem.luau) manages charge mirrors and projectile caps, validates muzzle/aim, advances bolts in one Heartbeat callback, calls `EnemySystem.Damage` on direct hits, and exposes charge snapshot/restore APIs for rejoin integration.
+- [RangedWeaponCatalog.luau](../../src/shared/Modules/RangedWeaponCatalog.luau) validates and freezes weapon/recharge definitions against ground Tool and world-item definitions.
+- [RangedWeaponController.luau](../../src/client/Controllers/RangedWeaponController.luau) predicts the displayed charge, reconciles server results, supports held mouse/right-trigger fire and contextual touch taps, and applies confirmed hit feedback.
+- [RangedAimAssist.luau](../../src/client/Modules/RangedAimAssist.luau) gives a direct living-enemy ray priority; touch-only fallback candidates must pass screen radius, world range and visibility checks. [RangedShotPresentation.luau](../../src/client/Modules/RangedShotPresentation.luau) supplies the local shot presentation. [RangedExplosionController.luau](../../src/client/Controllers/RangedExplosionController.luau) pools authored particle effects for both player and enemy explosion packets.
+
+## Remotes and data
+
+- [Network.luau](../../src/shared/Modules/Network.luau) defines `RangedFireRequest {sequence, aimPosition}`, `RangedFireResult {sequence, accepted, reason, charge, maxCharge}`, `RangedRechargeRequest {sequence, item, revision}`, and `RangedRechargeResult` with the result fields plus `restored`. `RangedImpact` returns owner-only direct-hit details (`sequence`, position/normal, optional target, killed, healthRatio); unreliable `RangedExplosion {weaponId, position, normal}` broadcasts presentation to observers.
+- Fire validation requires rate allowance, Combat action permission, an equipped catalog Tool, no drag, finite bounded aim, cadence, charge, global/per-player capacity and a valid nearby muzzle. The server spends charge only after creating the projectile. [Fire handler](../../src/server/Systems/RangedWeaponSystem.luau).
+- Recharge requires action permission or the exact held crafted-output exception, an equipped rifle with missing charge, a BasePart battery, compatible drag state and successful `WorldItemSystem.ConsumeNearbyWorldItem` with the supplied revision. Charge lives in server tables and mirrors to catalog-named Player attributes and Tool `Charge`/`MaxCharge` attributes; this system delegates persistence rather than opening a datastore. [Recharge and charge lifecycle](../../src/server/Systems/RangedWeaponSystem.luau).
+- Explosions are visual notifications; direct collision is the damage path. The client drops distant or unknown effects and increments `DroppedCount` when its pool cannot provide a slot. [Server impacts](../../src/server/Systems/RangedWeaponSystem.luau), [effect consumer](../../src/client/Controllers/RangedExplosionController.luau).
+
+## Config
+
+- [GameConfig.RANGED_WEAPONS](../../src/shared/Config/GameConfig.luau): `DEFINITIONS`, `RECHARGE_ITEMS`, charge/muzzle/projectile names, muzzle distance, capacity/aim/request/cooldown limits, pending timeout, mobile labels, `TOUCH_AIM_ASSIST`, `PRESENTATION` and `EXPLOSION_VFX`. [Catalog validation](../../src/shared/Modules/RangedWeaponCatalog.luau), [server consumer](../../src/server/Systems/RangedWeaponSystem.luau), [client consumer](../../src/client/Controllers/RangedWeaponController.luau).
+- Current `EnergyRifle` is 20 damage, 0.45-second cadence, 180 studs/second, 240-stud detonation distance, 100 maximum charge and 10 charge per shot; Battery restores up to 50. These values are definitions, not live verification. [GameConfig](../../src/shared/Config/GameConfig.luau).
+- The server also reads loadout slot configuration and enemy collision groups; the client reads crafting/cutscene lock names and `AUDIO.COMBAT`. [Server](../../src/server/Systems/RangedWeaponSystem.luau), [client](../../src/client/Controllers/RangedWeaponController.luau).
+
+## Known issues
+
+- (verify) Confirm authored `Muzzle`, replicated projectile visibility, charge retention after Tool recreation, and nearby/carried/crafted-output battery revision handling in Studio. [Server contracts](../../src/server/Systems/RangedWeaponSystem.luau).
+- (verify) Inspect effect assets and mobile pool pressure: effect initialization can disable an individual malformed effect, and the unreliable explosion channel can omit presentation without changing damage. [Explosion controller](../../src/client/Controllers/RangedExplosionController.luau), [network definition](../../src/shared/Modules/Network.luau).

@@ -1,0 +1,13 @@
+# Graph covers src/ only.
+/assets/
+/tools/
+/docs/
+/output/
+/tmp/
+/Packages/
+/.agents/
+/.claude/
+/graphify-out/
+/*.md
+/*.json
+/*.rbxlx

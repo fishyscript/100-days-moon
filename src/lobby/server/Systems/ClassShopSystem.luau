@@ -1,45 +1,56 @@
 --!strict
-
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
-
+local RunService = game:GetService("RunService")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ClassNetwork = require(ReplicatedStorage.Shared.Modules.ClassNetwork)
 local ClassRules = require(ReplicatedStorage.Shared.Modules.ClassRules)
+local StockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
-
 local CLASS_CONFIG = GameConfig.CLASSES
 local MENU_CONFIG = GameConfig.LOBBY_CLASSES
 local QUEUE_CONFIG = GameConfig.LOBBY_QUEUE
 local Packets = ClassNetwork.Packets
-
-local ClassShopSystem = {
-	Priority = 20,
+local random = Random.new()
+local function sample(): number
+	return random:NextNumber()
+end
+local ClassShopSystem = { Priority = 20 }
+type Pending = { sessionId: number, revision: number, requestId: number, code: string }
+type State = {
+	profile: {}?,
+	confirmed: ClassNetwork.Snapshot,
+	linked: boolean,
+	open: boolean,
+	busy: boolean,
+	pending: Pending?,
+	wake: thread?,
+	sequence: number,
+	lastCommand: number,
+	lastSync: number,
+	resultRequestId: number,
+	resultCode: string,
 }
-
-type PendingMutation = {
-	sessionId: number,
-	revision: number,
-	requestId: number,
-	successMessage: string,
-}
-
-local busyByPlayer: { [Player]: boolean } = {}
-local mutationByPlayer: { [Player]: PendingMutation } = {}
-local lastCommandAt: { [Player]: number } = {}
-local lastSyncAt: { [Player]: number } = {}
-local linkedPlayers: { [Player]: boolean } = {}
+local states: { [Player]: State } = {}
 local initialized = false
-
-local MESSAGES = table.freeze({
+local MESSAGES: { [string]: string } = {
 	Unlocked = "CLASS UNLOCKED",
 	Equipped = "CLASS EQUIPPED",
+	Rerolled = "STOCK REROLLED",
+	LuckyRerolled = "TEST STOCK REROLLED",
+	StockExpired = "STOCK REFRESHED — PLEASE TRY AGAIN",
+	StockRefreshed = "STOCK REFRESHED",
 	InvalidProfile = "PROFILE NOT READY",
 	InvalidClass = "CLASS UNAVAILABLE",
+	InvalidAction = "INVALID ACTION",
+	InvalidRequest = "INVALID REQUEST",
+	StaleRevision = "SHOP UPDATED — PLEASE TRY AGAIN",
+	NoStock = "OUT OF STOCK",
+	LuckyUnavailable = "COMING SOON",
 	AlreadyOwned = "CLASS ALREADY OWNED",
-	InsufficientFunds = "INSUFFICIENT STARDUST",
+	InsufficientFunds = "INSUFFICIENT COINS",
 	NotOwned = "UNLOCK THIS CLASS FIRST",
 	AlreadyEquipped = "CLASS ALREADY EQUIPPED",
 	Busy = "CLASS CHANGE STILL SAVING",
@@ -47,32 +58,92 @@ local MESSAGES = table.freeze({
 	TravelPending = "EXPEDITION DEPARTURE IN PROGRESS",
 	TooFar = "MOVE CLOSER TO THE CLASS SPECIALIST",
 	Wait = "PLEASE WAIT",
-	SavingUnlock = "SAVING CLASS UNLOCK",
-	SavingEquip = "SAVING EQUIPPED CLASS",
-})
-
-local function mutationMessage(result: string): string
-	return MESSAGES[result] or MESSAGES.InvalidProfile
+}
+local function capture(player: Player): ClassNetwork.Snapshot
+	local profile = PlayerDataService.GetProfileData(player)
+	local overview = PlayerDataService.GetSnapshot(player)
+	local classes = PlayerDataService.GetClassSnapshot(player)
+	local stock = StockRules.Normalize(if profile then profile.ClassShop else nil)
+	local available = {}
+	for _, id in CLASS_CONFIG.SHOP_ORDER do
+		if stock.Available[id] then
+			table.insert(available, id)
+		end
+	end
+	return {
+		requestId = 0,
+		snapshotSequence = 0,
+		revision = classes.revision,
+		ready = overview.ready,
+		starDust = overview.starDust,
+		equippedClassId = classes.equippedClassId,
+		ownedClassIds = table.clone(classes.ownedClassIds),
+		busy = false,
+		message = "",
+		stockReady = stock.Day == StockRules.GetDay(os.time()),
+		stockDay = stock.Day,
+		stockRollSerial = stock.RollSerial,
+		inStockClassIds = available,
+		resetAt = if stock.Day >= 0 then (stock.Day + 1) * CLASS_CONFIG.SHOP.RESET_INTERVAL_SECONDS else 0,
+		luckyAvailable = RunService:IsStudio(),
+		resultRequestId = 0,
+		resultCode = "",
+	}
 end
-
-local function publish(player: Player, requestId: number, message: string)
-	if player.Parent ~= Players or linkedPlayers[player] ~= true then
+local function cancelWake(state: State)
+	if state.wake then
+		task.cancel(state.wake)
+		state.wake = nil
+	end
+end
+local function getState(player: Player): State
+	local profile = PlayerDataService.GetProfileData(player)
+	local state = states[player]
+	if state == nil then
+		state = {
+			profile = profile,
+			confirmed = capture(player),
+			linked = false,
+			open = false,
+			busy = false,
+			pending = nil,
+			wake = nil,
+			sequence = 0,
+			lastCommand = -math.huge,
+			lastSync = -math.huge,
+			resultRequestId = 0,
+			resultCode = "",
+		}
+		states[player] = state
+	elseif state.profile ~= profile then
+		cancelWake(state)
+		state.profile = profile
+		state.pending = nil
+		state.busy = false
+		state.confirmed = capture(player)
+		state.resultRequestId = 0
+		state.resultCode = ""
+	end
+	return state
+end
+local function publish(player: Player, state: State, requestId: number, code: string?)
+	if player.Parent ~= Players or states[player] ~= state or not state.linked then
 		return
 	end
-	local profileSnapshot = PlayerDataService.GetSnapshot(player)
-	local classSnapshot = PlayerDataService.GetClassSnapshot(player)
-	Packets.ClassSnapshot.sendTo({
-		requestId = requestId,
-		revision = classSnapshot.revision,
-		ready = profileSnapshot.ready,
-		starDust = profileSnapshot.starDust,
-		equippedClassId = classSnapshot.equippedClassId,
-		ownedClassIds = classSnapshot.ownedClassIds,
-		busy = busyByPlayer[player] == true,
-		message = message,
-	}, player)
+	local value = table.clone(state.confirmed)
+	value.ownedClassIds = table.clone(value.ownedClassIds)
+	value.inStockClassIds = table.clone(value.inStockClassIds)
+	state.sequence = (state.sequence + 1) % 4294967296
+	value.snapshotSequence = state.sequence
+	value.requestId = requestId
+	value.busy = state.busy or player:GetAttribute(CLASS_CONFIG.ATTRIBUTES.MUTATION_PENDING) == true
+	value.stockReady = value.ready and value.stockDay == StockRules.GetDay(os.time())
+	value.luckyAvailable = RunService:IsStudio()
+	value.resultRequestId = state.resultRequestId
+	value.resultCode = state.resultCode
+	value.message = MESSAGES[code or state.resultCode] or ""
+	Packets.ClassSnapshot.sendTo(value, player)
 end
-
 local function isQueued(player: Player): boolean
 	local zoneIndex = player:GetAttribute(QUEUE_CONFIG.ZONE_INDEX_ATTRIBUTE_NAME)
 	return type(zoneIndex) == "number" and zoneIndex > 0
@@ -102,143 +173,271 @@ local function isNearOriginalNpc(player: Player): boolean
 	then
 		return false
 	end
-	-- The NPC's server transform remains authoritative while each client moves
-	-- its preview copy locally for the class-menu camera.
+	-- Validate proximity against the authored NPC on the server.
 	return (root.Position - promptParent.Position).Magnitude
 		<= prompt.MaxActivationDistance + MENU_CONFIG.PROMPT_DISTANCE_TOLERANCE
 end
 
-local function allowRequest(player: Player, sync: boolean): boolean
-	local now = os.clock()
-	local timestamps = if sync then lastSyncAt else lastCommandAt
-	local cooldown = if sync
-		then CLASS_CONFIG.SHOP.SYNC_COOLDOWN_SECONDS
-		else CLASS_CONFIG.SHOP.COMMAND_COOLDOWN_SECONDS
-	if now - (timestamps[player] or -math.huge) < cooldown then
-		return false
-	end
-	timestamps[player] = now
-	return true
-end
-
-local function confirmMutation(player: Player, pending: PendingMutation)
-	while
-		player.Parent == Players
-		and mutationByPlayer[player] == pending
-		and PlayerDataService.IsClassMutationCurrent(player, pending.sessionId, pending.revision)
-	do
-		if PlayerDataService.ConfirmClassRevision(player, pending.sessionId, pending.revision) then
-			if mutationByPlayer[player] ~= pending then
-				return
-			end
-			mutationByPlayer[player] = nil
-			busyByPlayer[player] = nil
-			publish(player, pending.requestId, pending.successMessage)
-			return
-		end
-		-- An ambiguous timeout does not undo the in-memory purchase/equip. The
-		-- pending attribute remains true and this exact session/revision retries.
-		task.wait(CLASS_CONFIG.SHOP.SAVE_RETRY_SECONDS)
-	end
-
-	if mutationByPlayer[player] == pending then
-		mutationByPlayer[player] = nil
-		busyByPlayer[player] = nil
-	end
-end
-
-local function beginMutation(player: Player, request: any, equip: boolean)
-	if busyByPlayer[player] then
-		publish(player, request.requestId, MESSAGES.Busy)
-		return
+local function invalidSession(player: Player, state: State): string?
+	if
+		player.Parent ~= Players
+		or states[player] ~= state
+		or not PlayerDataService.IsReady(player)
+		or state.profile ~= PlayerDataService.GetProfileData(player)
+	then
+		return "InvalidProfile"
 	end
 	if isQueued(player) then
-		publish(player, request.requestId, MESSAGES.Queued)
-		return
+		return "Queued"
 	end
 	if player:GetAttribute(CLASS_CONFIG.ATTRIBUTES.TRAVEL_PENDING) == true then
-		publish(player, request.requestId, MESSAGES.TravelPending)
-		return
+		return "TravelPending"
 	end
 	if not isNearOriginalNpc(player) then
-		publish(player, request.requestId, MESSAGES.TooFar)
-		return
+		return "TooFar"
 	end
-	if not ClassRules.IsValidClassId(request.classId) then
-		publish(player, request.requestId, MESSAGES.InvalidClass)
-		return
-	end
-
-	busyByPlayer[player] = true
-	local changed: boolean
-	local result: string
-	local revision: number
-	local sessionId: number?
-	if equip then
-		changed, result, revision, sessionId = PlayerDataService.EquipClass(player, request.classId)
-	else
-		changed, result, revision, sessionId = PlayerDataService.PurchaseClass(player, request.classId)
-	end
-	if not changed or sessionId == nil then
-		busyByPlayer[player] = nil
-		publish(player, request.requestId, mutationMessage(result))
-		return
-	end
-
-	local pending: PendingMutation = {
-		sessionId = sessionId,
-		revision = revision,
-		requestId = request.requestId,
-		successMessage = if equip then MESSAGES.Equipped else MESSAGES.Unlocked,
-	}
-	mutationByPlayer[player] = pending
-	publish(player, request.requestId, if equip then MESSAGES.SavingEquip else MESSAGES.SavingUnlock)
-	task.spawn(confirmMutation, player, pending)
+	return nil
 end
-
+local function reject(player: Player, state: State, requestId: number, code: string)
+	state.resultRequestId = requestId
+	state.resultCode = code
+	publish(player, state, requestId, code)
+end
+local refreshIfDue: (Player, State, number?) -> boolean
+local scheduleMidnight: (Player, State) -> ()
+local function beginMutation(
+	player: Player,
+	state: State,
+	action: ClassRules.ShopAction,
+	classId: string,
+	expectedRevision: number,
+	requestId: number,
+	terminalCode: string?
+)
+	-- The data boundary publishes synchronously. Freeze presentation before entering it.
+	state.confirmed = capture(player)
+	state.busy = true
+	cancelWake(state)
+	local changed, code, revision, session = PlayerDataService.MutateClassShop(
+		player,
+		action,
+		classId,
+		expectedRevision,
+		os.time(),
+		RunService:IsStudio(),
+		sample
+	)
+	if not changed or session == nil then
+		state.busy = false
+		if requestId ~= 0 then
+			reject(player, state, requestId, code)
+		else
+			publish(player, state, 0, code)
+		end
+		scheduleMidnight(player, state)
+		return
+	end
+	local pending: Pending =
+		{ sessionId = session, revision = revision, requestId = requestId, code = terminalCode or code }
+	state.pending = pending
+	publish(player, state, requestId, "Busy")
+	task.spawn(function()
+		while
+			states[player] == state
+			and state.pending == pending
+			and PlayerDataService.IsClassMutationCurrent(player, pending.sessionId, pending.revision)
+		do
+			if PlayerDataService.ConfirmClassRevision(player, pending.sessionId, pending.revision) then
+				if states[player] ~= state or state.pending ~= pending then
+					return
+				end
+				state.pending = nil
+				state.busy = false
+				state.confirmed = capture(player)
+				if pending.requestId ~= 0 then
+					state.resultRequestId = pending.requestId
+					state.resultCode = pending.code
+				end
+				-- A save crossing midnight confirms that exact roll before any next draw.
+				if not refreshIfDue(player, state, nil) then
+					publish(player, state, pending.requestId, pending.code)
+					scheduleMidnight(player, state)
+				end
+				return
+			end
+			task.wait(CLASS_CONFIG.SHOP.SAVE_RETRY_SECONDS)
+		end
+		if states[player] == state and state.pending == pending then
+			state.pending = nil
+			state.busy = false
+			getState(player)
+			publish(player, state, 0, "InvalidProfile")
+		end
+	end)
+end
+refreshIfDue = function(player: Player, state: State, requestId: number?): boolean
+	if
+		(not state.open and requestId == nil)
+		or state.busy
+		or player:GetAttribute(CLASS_CONFIG.ATTRIBUTES.MUTATION_PENDING) == true
+		or invalidSession(player, state) ~= nil
+	then
+		return false
+	end
+	local profile = PlayerDataService.GetProfileData(player)
+	if profile == nil or StockRules.IsCurrent(profile.ClassShop, os.time()) then
+		return false
+	end
+	beginMutation(
+		player,
+		state,
+		"Refresh",
+		"",
+		profile.Classes.Revision,
+		requestId or 0,
+		if requestId then "StockExpired" else nil
+	)
+	return true
+end
+scheduleMidnight = function(player: Player, state: State)
+	cancelWake(state)
+	if not state.open or state.busy or invalidSession(player, state) ~= nil then
+		return
+	end
+	state.wake = task.delay(StockRules.GetResetAt(os.time()) - os.time(), function()
+		state.wake = nil
+		if states[player] ~= state then
+			return
+		end
+		if not refreshIfDue(player, state, nil) then
+			scheduleMidnight(player, state)
+		end
+	end)
+end
+local function uint32(value: any): boolean
+	return type(value) == "number" and value == value and value >= 0 and value <= 4294967295 and value % 1 == 0
+end
+local actions: { [number]: ClassRules.ShopAction } = {
+	[ClassNetwork.Action.Unlock] = "Unlock",
+	[ClassNetwork.Action.Equip] = "Equip",
+	[ClassNetwork.Action.Reroll] = "Reroll",
+	[ClassNetwork.Action.LuckyReroll] = "LuckyReroll",
+}
 local function handleCommand(request: any, player: Player?)
 	if player == nil or player.Parent ~= Players or type(request) ~= "table" then
 		return
 	end
-	local action = request.action
-	local isSync = action == ClassNetwork.Action.Sync
-	if isSync then
-		-- Receiving Sync proves the client finished registering its ByteNet reader.
-		-- Profile-ready pushes before this point would race namespace startup.
-		linkedPlayers[player] = true
-	end
-	if not allowRequest(player, isSync) then
-		publish(player, request.requestId, MESSAGES.Wait)
+	if not uint32(request.requestId) or request.requestId == 0 then
 		return
 	end
-	if isSync then
-		publish(player, request.requestId, "")
-	elseif action == ClassNetwork.Action.Unlock then
-		beginMutation(player, request, false)
-	elseif action == ClassNetwork.Action.Equip then
-		beginMutation(player, request, true)
-	else
-		publish(player, request.requestId, MESSAGES.InvalidClass)
+	local state = getState(player)
+	if
+		not uint32(request.action)
+		or not uint32(request.expectedRevision)
+		or type(request.classId) ~= "string"
+		or #request.classId > 64
+		or type(request.shopOpen) ~= "boolean"
+	then
+		reject(player, state, request.requestId, "InvalidRequest")
+		return
 	end
+	local sync = request.action == ClassNetwork.Action.Sync
+	if sync then
+		state.linked = true
+	end
+	if not state.linked then
+		return
+	end
+	-- Process close even when a Sync is throttled so it cancels its midnight wake.
+	state.open = request.shopOpen
+	if not state.open then
+		cancelWake(state)
+	end
+	if not sync and (state.busy or player:GetAttribute(CLASS_CONFIG.ATTRIBUTES.MUTATION_PENDING) == true) then
+		-- Only the active transaction is still pending. A different request is
+		-- discarded, so retain its rejection for recovery through a later Sync.
+		local pending = state.pending
+		if pending and pending.requestId == request.requestId then
+			publish(player, state, request.requestId, "Busy")
+		else
+			reject(player, state, request.requestId, "Busy")
+		end
+		return
+	end
+	local last = if sync then state.lastSync else state.lastCommand
+	local cooldown = if sync
+		then CLASS_CONFIG.SHOP.SYNC_COOLDOWN_SECONDS
+		else CLASS_CONFIG.SHOP.COMMAND_COOLDOWN_SECONDS
+	if os.clock() - last < cooldown then
+		if sync then
+			scheduleMidnight(player, state)
+		end
+		if sync or state.busy then
+			publish(player, state, request.requestId, "Wait")
+		else
+			reject(player, state, request.requestId, "Wait")
+		end
+		return
+	end
+	if sync then
+		state.lastSync = os.clock()
+	else
+		state.lastCommand = os.clock()
+	end
+	if not state.busy and player:GetAttribute(CLASS_CONFIG.ATTRIBUTES.MUTATION_PENDING) ~= true then
+		state.confirmed = capture(player)
+	end
+	if sync then
+		if not refreshIfDue(player, state, nil) then
+			publish(player, state, request.requestId, nil)
+			scheduleMidnight(player, state)
+		end
+		return
+	end
+	local invalid = invalidSession(player, state)
+	if invalid then
+		reject(player, state, request.requestId, invalid)
+		return
+	end
+	local action: ClassRules.ShopAction? = actions[request.action]
+	if action == nil then
+		reject(player, state, request.requestId, "InvalidAction")
+		return
+	end
+	if (action == "Unlock" or action == "Equip") and not ClassRules.IsShopClassId(request.classId) then
+		reject(player, state, request.requestId, "InvalidClass")
+		return
+	end
+	if (action == "Reroll" or action == "LuckyReroll") and request.classId ~= "" then
+		reject(player, state, request.requestId, "InvalidClass")
+		return
+	end
+	if refreshIfDue(player, state, request.requestId) then
+		return
+	end
+	beginMutation(player, state, action, request.classId, request.expectedRevision, request.requestId, nil)
 end
-
 function ClassShopSystem.Init()
 	if initialized then
 		return
 	end
 	initialized = true
-
 	Packets.ClassCommand.listen(handleCommand)
 	PlayerDataService.OnSnapshotChanged(function(player)
-		publish(player, 0, "")
+		local state = getState(player)
+		if not state.busy and player:GetAttribute(CLASS_CONFIG.ATTRIBUTES.MUTATION_PENDING) ~= true then
+			state.confirmed = capture(player)
+		end
+		if not refreshIfDue(player, state, nil) then
+			publish(player, state, 0, nil)
+		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		busyByPlayer[player] = nil
-		mutationByPlayer[player] = nil
-		lastCommandAt[player] = nil
-		lastSyncAt[player] = nil
-		linkedPlayers[player] = nil
+		local state = states[player]
+		if state then
+			cancelWake(state)
+		end
+		states[player] = nil
 	end)
 end
-
 return ClassShopSystem

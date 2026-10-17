@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ClassStockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
 local ClassRules = require(ReplicatedStorage.Shared.Modules.ClassRules)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local RunSettlementRules = require(ReplicatedStorage.Shared.Modules.RunSettlementRules)
@@ -109,6 +110,10 @@ local function migrateData(data: { [any]: any }): boolean
 			-- Class state is reconciled after migration; unrelated Unlocks remain intact.
 			version = 2
 			data.SchemaVersion = version
+		elseif version == 2 then
+			-- Personal stock starts uninitialized; ownership and currency remain intact.
+			version = 3
+			data.SchemaVersion = version
 		else
 			return false
 		end
@@ -146,6 +151,7 @@ local function normalizeData(data: any): PlayerProfileData?
 		data.Tutorial = template.Tutorial
 	end
 	data.Classes = ClassRules.NormalizeProfileClasses(data.Classes)
+	data.ClassShop = ClassStockRules.Normalize(data.ClassShop)
 	if type(data.Unlocks) ~= "table" then
 		data.Unlocks = {}
 	end
@@ -362,36 +368,31 @@ function PlayerDataService.GetEquippedClassId(player: Player): string
 	return ClassRules.GetEquippedClassId(if data then data.Classes else nil)
 end
 
-local function mutateClass(player: Player, classId: string, equip: boolean): (boolean, string, number, number?)
+function PlayerDataService.MutateClassShop(
+	player: Player,
+	action: ClassRules.ShopAction,
+	classId: string,
+	expectedRevision: number,
+	now: number,
+	luckyAllowed: boolean,
+	sample: () -> number
+): (boolean, string, number, number?)
 	local profile = profiles[player]
 	local sessionId = profileSessionIds[player]
 	if player.Parent ~= Players or profile == nil or sessionId == nil or not profile:IsActive() then
 		return false, ClassRules.MutationResult.InvalidProfile, 0, nil
 	end
-	if player:GetAttribute(GameConfig.CLASSES.ATTRIBUTES.MUTATION_PENDING) == true then
-		return false, ClassRules.MutationResult.Busy, 0, sessionId
-	end
 	local data = profile.Data :: PlayerProfileData
-	local changed: boolean
-	local result: string
-	if equip then
-		changed, result = ClassRules.TryEquip(data, classId)
-	else
-		changed, result = ClassRules.TryPurchase(data, classId)
+	if player:GetAttribute(GameConfig.CLASSES.ATTRIBUTES.MUTATION_PENDING) == true then
+		return false, ClassRules.MutationResult.Busy, data.Classes.Revision, sessionId
 	end
+	local changed, result =
+		ClassRules.TryShopMutation(data, action, classId, expectedRevision, now, luckyAllowed, sample)
 	if changed then
 		player:SetAttribute(GameConfig.CLASSES.ATTRIBUTES.MUTATION_PENDING, true)
 		PlayerDataService.PublishSnapshot(player)
 	end
 	return changed, result, data.Classes.Revision, sessionId
-end
-
-function PlayerDataService.PurchaseClass(player: Player, classId: string): (boolean, string, number, number?)
-	return mutateClass(player, classId, false)
-end
-
-function PlayerDataService.EquipClass(player: Player, classId: string): (boolean, string, number, number?)
-	return mutateClass(player, classId, true)
 end
 
 function PlayerDataService.IsClassMutationCurrent(player: Player, sessionId: number, classRevision: number): boolean
@@ -771,7 +772,8 @@ local function loadPlayer(player: Player)
 			local receipt = message :: SettlementReceipt
 			local applied = applyReceiptToData(profile.Data :: PlayerProfileData, receipt)
 			if
-				not applied and not ProfileMutationRules.HasSettlement(profile.Data :: PlayerProfileData, receipt.runId)
+				not applied
+				and not ProfileMutationRules.HasSettlement(profile.Data :: PlayerProfileData, receipt.runId)
 			then
 				return
 			end

@@ -16,6 +16,8 @@ export type ClassModifiers = {
 export type ClassDefinition = {
 	displayName: string,
 	role: string,
+	benefits: { string }?,
+	drawbacks: { string }?,
 	tagline: string,
 	description: string,
 	icon: string,
@@ -67,9 +69,9 @@ end
 
 local function foodKit(fallbackClassIcon: string)
 	return table.freeze({
-		name = "FOOD RATION",
-		description = "Standard pickaxe and bracelet, plus one Food ration.\nFood does not replenish after revival.",
-		-- Food has no dedicated uploaded icon yet; the class icon is an honest fallback.
+		name = "RATION BAR",
+		description = "Standard pickaxe and bracelet, plus one Ration Bar.\nFood does not replenish after revival.",
+		-- Ration Bar has no dedicated uploaded icon yet; the class icon is an honest fallback.
 		icon = fallbackClassIcon,
 	})
 end
@@ -81,14 +83,16 @@ end
 local ORDER = table.freeze({ "Astronaut", "Medic", "Prospector", "Engineer", "Scout", "Security" })
 local DEFINITIONS: { [string]: ClassDefinition } = {
 	Astronaut = definition({
-		displayName = "ASTRONAUT",
+		displayName = "RECRUIT",
+		benefits = table.freeze({ "Free and always available." }),
+		drawbacks = table.freeze({ "No class bonuses." }),
 		role = "GENERAL OPERATIONS",
 		tagline = "READY FOR ANY MISSION.",
 		description = "A balanced expedition generalist with no bonuses or drawbacks.",
 		icon = "rbxassetid://125816420876080",
 		cost = 0,
 		attributes = stats(5, 5, 5, 5, 5),
-		startingItems = table.freeze({ "Food" }),
+		startingItems = table.freeze({ "RationBar" }),
 		startingItem = foodKit("rbxassetid://125816420876080"),
 		modifiers = modifiers(),
 	}),
@@ -98,9 +102,9 @@ local DEFINITIONS: { [string]: ClassDefinition } = {
 		tagline = "KEEP THE CREW STANDING.",
 		description = "Heals nearby living teammates, including you, for 1 HP every 2 seconds within 10 studs after 10 seconds without damage. Mining damage is 10% lower. Multiple Medics do not stack.",
 		icon = "rbxassetid://71862569603413",
-		cost = 250,
+		cost = 750,
 		attributes = stats(7, 5, 4, 9, 4),
-		startingItems = table.freeze({ "Food" }),
+		startingItems = table.freeze({ "RationBar" }),
 		startingItem = foodKit("rbxassetid://71862569603413"),
 		modifiers = modifiers({
 			miningDamageMultiplier = 0.9,
@@ -111,14 +115,16 @@ local DEFINITIONS: { [string]: ClassDefinition } = {
 		}),
 	}),
 	Prospector = definition({
-		displayName = "PROSPECTOR",
+		displayName = "SALVAGER",
+		benefits = table.freeze({ "15% more mining damage" }),
+		drawbacks = table.freeze({ "Hunger drains 10% faster" }),
 		role = "RESOURCE SPECIALIST",
 		tagline = "BREAK GROUND. FEED THE MISSION.",
 		description = "Deals 15% more mining damage, but hunger drains 10% faster.",
 		icon = "rbxassetid://71585335072653",
-		cost = 250,
+		cost = 100,
 		attributes = stats(5, 5, 4, 5, 9),
-		startingItems = table.freeze({ "Food" }),
+		startingItems = table.freeze({ "RationBar" }),
 		startingItem = foodKit("rbxassetid://71585335072653"),
 		modifiers = modifiers({ miningDamageMultiplier = 1.15, hungerDrainMultiplier = 1.1 }),
 	}),
@@ -128,9 +134,9 @@ local DEFINITIONS: { [string]: ClassDefinition } = {
 		tagline = "MAKE EVERY FUEL CELL COUNT.",
 		description = "Fuel you deposit credits 15% more generator fuel. Mining damage is 10% lower.",
 		icon = "rbxassetid://109029590135144",
-		cost = 300,
+		cost = 900,
 		attributes = stats(5, 5, 4, 8, 7),
-		startingItems = table.freeze({ "Food" }),
+		startingItems = table.freeze({ "RationBar" }),
 		startingItem = foodKit("rbxassetid://109029590135144"),
 		modifiers = modifiers({ generatorFuelCreditMultiplier = 1.15, miningDamageMultiplier = 0.9 }),
 	}),
@@ -140,9 +146,9 @@ local DEFINITIONS: { [string]: ClassDefinition } = {
 		tagline = "MOVE FAST. FIND THE WAY.",
 		description = "Walks and sprints 8% faster, but has 10% less maximum health.",
 		icon = "rbxassetid://88027720770870",
-		cost = 250,
+		cost = 750,
 		attributes = stats(4, 8, 5, 7, 5),
-		startingItems = table.freeze({ "Food" }),
+		startingItems = table.freeze({ "RationBar" }),
 		startingItem = foodKit("rbxassetid://88027720770870"),
 		modifiers = modifiers({ movementSpeedMultiplier = 1.08, maxHealthMultiplier = 0.9 }),
 	}),
@@ -152,9 +158,9 @@ local DEFINITIONS: { [string]: ClassDefinition } = {
 		tagline = "HOLD THE LINE.",
 		description = "Deals 10% more melee damage, but moves 8% slower while walking or sprinting.",
 		icon = "rbxassetid://94172988287886",
-		cost = 300,
+		cost = 900,
 		attributes = stats(6, 4, 8, 5, 5),
-		startingItems = table.freeze({ "Food" }),
+		startingItems = table.freeze({ "RationBar" }),
 		startingItem = foodKit("rbxassetid://94172988287886"),
 		modifiers = modifiers({ meleeDamageMultiplier = 1.1, movementSpeedMultiplier = 0.92 }),
 	}),
@@ -164,6 +170,7 @@ table.freeze(DEFINITIONS)
 return table.freeze({
 	DEFAULT_CLASS_ID = "Astronaut",
 	ORDER = ORDER,
+	SHOP_ORDER = table.freeze({ "Astronaut", "Prospector" }),
 	DEFINITIONS = DEFINITIONS,
 	MODIFIER_DEFAULTS = table.freeze(DEFAULT_MODIFIERS),
 	ATTRIBUTES = table.freeze({
@@ -173,8 +180,14 @@ return table.freeze({
 		EXPEDITION_CLASS_ID = "ExpeditionClassId",
 	}),
 	RUNTIME = table.freeze({ UPDATE_INTERVAL_SECONDS = 2 }),
-	STARTING_ITEM_TYPES = table.freeze({ Food = true }),
+	STARTING_ITEM_TYPES = table.freeze({ RationBar = true }),
 	SHOP = table.freeze({
+		RESET_INTERVAL_SECONDS = 86_400,
+		REROLL_COST = 25,
+		STOCK_ODDS = table.freeze({
+			Astronaut = table.freeze({ normal = 1, lucky = 1 }),
+			Prospector = table.freeze({ normal = 0.5, lucky = 0.9 }),
+		}),
 		COMMAND_COOLDOWN_SECONDS = 0.35,
 		SYNC_COOLDOWN_SECONDS = 0.2,
 		SAVE_RETRY_SECONDS = 2,

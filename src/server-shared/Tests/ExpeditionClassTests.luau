@@ -2,6 +2,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Rules = require(ReplicatedStorage.Shared.Modules.ExpeditionClassRules)
+local ClassRules = require(ReplicatedStorage.Shared.Modules.ClassRules)
 local Tests = {}
 
 function Tests.Run(): { casesTested: number }
@@ -10,6 +11,8 @@ function Tests.Run(): { casesTested: number }
 		assert(ok, message)
 		cases += 1
 	end
+	check(not ClassRules.IsShopClassId("Scout"), "Frozen legacy class leaked into shop")
+	check(ClassRules.GetModifier("Scout", "movementSpeedMultiplier") == 1.08, "Legacy modifier lost")
 	local records = {}
 	local first = Rules.Bind(records, "run-a", 41, "Scout")
 	check(first.classId == "Scout", "Validated selection was lost")
@@ -22,13 +25,13 @@ function Tests.Run(): { casesTested: number }
 		table.insert(delivered, item)
 		return true
 	end
-	check(Rules.DeliverKit(first, { "Food" }, grant), "Initial kit rejected")
-	check(Rules.DeliverKit(first, { "Food" }, grant) and #delivered == 1, "Kit replayed")
+	check(Rules.DeliverKit(first, { "RationBar" }, grant), "Initial kit rejected")
+	check(Rules.DeliverKit(first, { "RationBar" }, grant) and #delivered == 1, "Kit replayed")
 	local rebound = Rules.Bind(records, "run-a", 41, "Medic")
-	check(Rules.DeliverKit(rebound, { "Food" }, grant) and #delivered == 1, "Rejoin replenished kit")
+	check(Rules.DeliverKit(rebound, { "RationBar" }, grant) and #delivered == 1, "Rejoin replenished kit")
 	local partial = Rules.Bind(records, "run-a", 43, "Medic")
 	local attempts = 0
-	check(not Rules.DeliverKit(partial, { "Food", "Food" }, function(item)
+	check(not Rules.DeliverKit(partial, { "RationBar", "RationBar" }, function(item)
 		attempts += 1
 		if attempts == 2 then
 			return false
@@ -38,13 +41,13 @@ function Tests.Run(): { casesTested: number }
 	check(partial.nextKitItem == 2, "Successful first grant receipt missing")
 	local before = #delivered
 	check(
-		Rules.DeliverKit(partial, { "Food", "Food" }, grant) and #delivered == before + 1,
+		Rules.DeliverKit(partial, { "RationBar", "RationBar" }, grant) and #delivered == before + 1,
 		"Partial retry duplicated first grant"
 	)
 	local died = Rules.Bind(records, "run-a", 44, "Medic")
 	Rules.CloseKit(died)
 	check(
-		not Rules.DeliverKit(died, { "Food" }, grant) and #delivered == before + 1,
+		not Rules.DeliverKit(died, { "RationBar" }, grant) and #delivered == before + 1,
 		"Death allowed later kit delivery"
 	)
 	local sources = { { eligible = true, distance = 5, amount = 1, radius = 10, cooldown = 10, interval = 2 } }

@@ -2,6 +2,8 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Tests = {}
@@ -12,19 +14,31 @@ function Tests.Run(): { casesTested: number }
 	assert(controllerScript and controllerScript:IsA("ModuleScript"), "Class menu flow is not installed")
 	local controller = require(controllerScript)
 	local config = require(ReplicatedStorage.Shared.Config.GameConfig).LOBBY_CLASSES
-	local gui = player.PlayerGui:WaitForChild(config.GUI_NAME) :: SurfaceGui
+	local guiInstance = player.PlayerGui:WaitForChild(config.GUI_NAME, config.INSTANCE_WAIT_SECONDS)
+	assert(guiInstance and guiInstance:IsA("ScreenGui"), "Flow fixture timed out waiting for authored ClassUI")
+	local gui = guiInstance
 	local npc = Workspace:WaitForChild(config.NPC_NAME) :: Model
-	local light = (Workspace:WaitForChild(config.DISPLAY_PLANE_NAME)):WaitForChild(config.LIGHT_NAME) :: PointLight
+	local torso = npc:WaitForChild(config.PROMPT_PARENT_NAME) :: BasePart
+	local prompt = torso:WaitForChild(config.PROMPT_NAME) :: ProximityPrompt
+	local character = player.Character
+	assert(character, "Flow fixture requires a spawned character")
+	local characterPivot = character:GetPivot()
+	local characterRoot = character:FindFirstChild("HumanoidRootPart") :: BasePart
+	local linearVelocity, angularVelocity = characterRoot.AssemblyLinearVelocity, characterRoot.AssemblyAngularVelocity
 	local marker = Workspace.GameMap.Cams.ClassesCam :: BasePart
+	local originalMarker = marker.CFrame
 	local camera = Workspace.CurrentCamera :: Camera
-	local guiRoot = gui:WaitForChild("Root")
-	local className = guiRoot:WaitForChild("ClassDetails"):WaitForChild("Classname") :: TextLabel
-	local previewPosition = npc:GetAttribute(config.PREVIEW_POSITION_ATTRIBUTE)
-	assert(typeof(previewPosition) == "Vector3")
+	local className = gui:WaitForChild("TopInfoH"):WaitForChild("ClassH"):WaitForChild("ClassT") :: TextLabel
 	local originalPivot = npc:GetPivot()
+	local originalScale = npc:GetScale()
 	local originalMotion = player:GetAttribute("ReducedHudMotion")
+	local originalCameraParent = camera.Parent
 	local originalFov = camera.FieldOfView
 	local originalType = camera.CameraType
+	local originalMouseBehavior = UserInputService.MouseBehavior
+	local originalMouseIconEnabled = UserInputService.MouseIconEnabled
+	local temporary: { Instance } = {}
+	local stage = "fixture setup"
 	local cases = 0
 	local function check(condition: boolean, message: string)
 		assert(condition, message)
@@ -35,43 +49,225 @@ function Tests.Run(): { casesTested: number }
 		repeat
 			task.wait()
 		until controller.GetState() == state or os.clock() >= deadline
-		check(controller.GetState() == state, `Expected {state}, got {controller.GetState()}`)
+		check(controller.GetState() == state, `{stage}: expected {state}, got {controller.GetState()}`)
 	end
 	local ok, err = pcall(function()
+		-- Arrange within the same production prompt range used by an ordinary interaction.
+		local fixturePosition = torso.Position + torso.CFrame.LookVector * (prompt.MaxActivationDistance * 0.5)
+		character:PivotTo(CFrame.new(fixturePosition) * characterPivot.Rotation)
+		characterRoot.AssemblyLinearVelocity = Vector3.zero
+		characterRoot.AssemblyAngularVelocity = Vector3.zero
 		player:SetAttribute("ReducedHudMotion", true)
+		stage = "reduced open"
 		check(controller.Open(), "First open was rejected")
-		check((npc:GetPivot().Position - previewPosition).Magnitude < 0.01, "NPC was not pivoted before Open returned")
-		check(not light.Enabled, "Light enabled before the reveal completed")
+		check(npc:GetPivot():FuzzyEq(originalPivot, 0.001), "Opening teleported the NPC")
+		check(math.abs(npc:GetScale() - originalScale) < 0.001, "Opening resized the NPC")
 		check(not controller.Open(), "Duplicate open started another transition")
 		waitFor("Open")
-		check(gui.Enabled and light.Enabled, "Open did not reveal GUI then light")
-		check((camera.CFrame.Position - marker.Position).Magnitude < 0.02, "Camera missed the authored marker")
-		check(controller.SelectClass("Medic"), "Existing class could not be previewed")
-		check(className.Text == "MEDIC", "Selected class details did not update")
+		check(gui.Enabled, "Open did not reveal GUI then light")
+		check(player.PlayerGui:FindFirstChild("ClassMenuTouchExit") == nil, "Duplicate mobile exit overlay remains")
+		for _, mouseLock in { Enum.MouseBehavior.LockCenter, Enum.MouseBehavior.LockCurrentPosition } do
+			UserInputService.MouseBehavior = mouseLock
+			UserInputService.MouseIconEnabled = false
+			RunService.RenderStepped:Wait()
+			RunService.RenderStepped:Wait()
+			check(UserInputService.MouseBehavior == Enum.MouseBehavior.Default, "Open menu retained a mouse lock")
+			check(UserInputService.MouseIconEnabled, "Open menu hid the cursor")
+		end
+		local bounds, boundsSize = npc:GetBoundingBox()
+		check(marker.CFrame == originalMarker, "Preview fit moved the authored camera marker")
+		local authoredDirection = (marker.Position - bounds.Position).Unit
+		check(
+			(camera.CFrame.Position - bounds.Position).Unit:Dot(authoredDirection) > 0.999,
+			"Preview fit left the authored camera approach"
+		)
+		for _, x in { -1, 1 } do
+			for _, y in { -1, 1 } do
+				for _, z in { -1, 1 } do
+					local corner = bounds:PointToWorldSpace(boundsSize * Vector3.new(x, y, z) * 0.5)
+					local projected, visible = camera:WorldToViewportPoint(corner)
+					local relative =
+						Vector2.new(projected.X / camera.ViewportSize.X, projected.Y / camera.ViewportSize.Y)
+					check(
+						visible
+							and relative.X >= config.UI.PREVIEW_MIN.X
+							and relative.X <= config.UI.PREVIEW_MAX.X
+							and relative.Y >= config.UI.PREVIEW_MIN.Y
+							and relative.Y <= config.UI.PREVIEW_MAX.Y,
+						"Full astronaut bounds escaped the safe preview"
+					)
+				end
+			end
+		end
+		check(
+			math.abs(camera.FieldOfView - config.CAMERA_FIELD_OF_VIEW) < 0.01,
+			"Class shop changed zoom for this device"
+		)
+		check(controller.SelectClass("Prospector"), "Salvager could not be previewed")
+		check(className.Text == config.DEFINITIONS.Prospector.displayName, "Selected class details did not update")
 		check(not controller.SelectClass("InvalidClass"), "Unknown class was accepted")
+		stage = "reduced close"
 		controller.Close()
-		check(not light.Enabled, "Light was not disabled at start of close")
 		waitFor("Closed")
-		check(not gui.Enabled and not light.Enabled, "Closed menu remained visible")
-		check(npc:GetPivot():FuzzyEq(originalPivot, 0.001), "NPC original pivot was not restored")
+		check(not gui.Enabled, "Closed menu remained visible")
+		check(UserInputService.MouseBehavior == originalMouseBehavior, "Original mouse behavior was not restored")
+		check(
+			UserInputService.MouseIconEnabled == originalMouseIconEnabled,
+			"Original cursor visibility was not restored"
+		)
+		check(npc:GetPivot():FuzzyEq(originalPivot, 0.001), "Closing moved the NPC")
+		check(math.abs(npc:GetScale() - originalScale) < 0.001, "Closing resized the NPC")
 		check(camera.CameraType == originalType, "Original camera type was not restored")
 		check(math.abs(camera.FieldOfView - originalFov) < 0.01, "Original field of view was not restored")
+		stage = "cancelled opening cleanup"
 		check(controller.Open(), "Reopen was rejected")
 		controller.Close(true)
 		waitFor("Closed")
 		task.wait(config.CAMERA_ENTER_SECONDS + 0.2)
-		check(not gui.Enabled and not light.Enabled, "Cancelled open completed after cleanup")
-		check(npc:GetPivot():FuzzyEq(originalPivot, 0.001), "Cancellation left NPC at preview position")
+		check(not gui.Enabled, "Cancelled open completed after cleanup")
+		check(npc:GetPivot():FuzzyEq(originalPivot, 0.001), "Cancelling moved the NPC")
 		player:SetAttribute("ReducedHudMotion", false)
+		stage = "ordinary open and settle"
 		check(controller.Open(), "Animated opening was rejected")
 		waitFor("Open")
-		local openingScale = guiRoot:WaitForChild("ClassMenuOpeningScale") :: UIScale
-		check(openingScale.Scale == 1, "Glitch reveal did not settle at authored scale")
+		task.wait(config.UI.HOVER_SECONDS + 0.05)
+		for _, item in gui:GetDescendants() do
+			if item:IsA("UIScale") and item.Name == "ClassMenuMotionScale" then
+				check(
+					math.abs(item.Scale - 1) < 0.0001 or math.abs(item.Scale - config.UI.SELECTION_SCALE) < 0.0001,
+					`Motion baseline mismatch at {item:GetFullName()}: {item.Scale}, expected 1 or {config.UI.SELECTION_SCALE}`
+				)
+			end
+		end
 		controller.Close()
+		stage = "immediate reopen during closing"
+		check(controller.Open(), "Immediate reopen during close was rejected")
+		waitFor("Open")
+		task.wait(config.CAMERA_EXIT_SECONDS + 0.2)
+		check(
+			gui.Enabled and camera.CameraType == Enum.CameraType.Scriptable,
+			"Old close callback reset reopened session"
+		)
+		controller.Close(true)
 		waitFor("Closed")
-		check(openingScale.Scale == 1, "Close did not restore reusable root geometry")
+		local clone = gui:Clone()
+		clone.Name = "ClassUIRevealQAClone"
+		clone.Parent = player.PlayerGui
+		local motion = require(script.Parent.Parent.UI.ClassMenuReveal).new(clone, config)
+		local baseline = {}
+		for _, name in { "ClassesF", "PerksF", "BottomButtons", "TopInfoH", "CurrencyH" } do
+			local group = clone:FindFirstChild(name) :: GuiObject
+			baseline[group] = group.Position
+		end
+		local current = true
+		task.spawn(function()
+			motion:Open(function()
+				return current
+			end, false)
+		end)
+		task.wait(0.05)
+		current = false
+		motion:Cancel()
+		for group, position in baseline do
+			check(group.Position == position, "Cancelled opening retained displacement")
+		end
+		current = true
+		task.spawn(function()
+			motion:Close(function()
+				return current
+			end, false)
+		end)
+		task.wait(0.03)
+		check(
+			motion:Open(function()
+				return current
+			end, true),
+			"Reopen could not cancel old close"
+		)
+		task.wait(config.UI.CLOSE_SECONDS + 0.05)
+		for group, position in baseline do
+			check(group.Position == position, "Stale close changed reopened geometry")
+		end
+		task.spawn(function()
+			motion:Open(function()
+				return true
+			end, false)
+		end)
+		task.wait(0.05)
+		motion:SetReducedMotion(true)
+		for group, position in baseline do
+			check(group.Position == position, "Reduced motion toggle retained entry displacement")
+		end
+		motion:Destroy()
+		clone:Destroy()
+		stage = "camera replacement open"
+		check(controller.Open(), "Camera replacement test could not open")
+		waitFor("Open")
+		-- CurrentCamera swaps destroy other direct Workspace cameras; preserve both below a Folder.
+		local cameraFolder = Instance.new("Folder")
+		cameraFolder.Name = "ClassUIFlowCameras"
+		cameraFolder.Parent = Workspace
+		table.insert(temporary, cameraFolder)
+		camera.Parent = cameraFolder
+		local replacement = Instance.new("Camera")
+		-- Isolate replacement state from the default PlayerModule camera writer.
+		replacement.CameraType = Enum.CameraType.Scriptable
+		replacement.CFrame = CFrame.new(10, 20, 30)
+		replacement.FieldOfView = 55
+		replacement.Parent = cameraFolder
+		table.insert(temporary, replacement)
+		stage = "camera replacement cleanup"
+		Workspace.CurrentCamera = replacement
+		waitFor("Closed")
+		check(
+			replacement.CFrame == CFrame.new(10, 20, 30) and replacement.FieldOfView == 55,
+			"Cleanup reset replacement camera"
+		)
+		Workspace.CurrentCamera = camera
+		camera.Parent = originalCameraParent
+		check(
+			Workspace.CurrentCamera == camera and camera.Parent == originalCameraParent,
+			"Protected original camera identity was not restored"
+		)
+		camera.CameraType = originalType
+		camera.FieldOfView = originalFov
+		stage = "original GUI open before replacement"
+		check(controller.Open(), "GUI replacement test could not open")
+		waitFor("Open")
+		stage = "removed GUI cleanup"
+		gui.Parent = nil
+		waitFor("Closed")
+		local replacementGui = game:GetService("StarterGui"):FindFirstChild(config.GUI_NAME):Clone() :: ScreenGui
+		table.insert(temporary, replacementGui)
+		replacementGui.Parent = player.PlayerGui
+		stage = "replacement GUI open"
+		check(controller.Open(), "Replacement GUI could not open")
+		waitFor("Open")
+		task.wait(config.CAMERA_EXIT_SECONDS + 0.1)
+		check(replacementGui.Enabled, "Old GUI completion hid replacement GUI")
+		controller.Close(true)
+		replacementGui:Destroy()
+		gui.Parent = player.PlayerGui
+		stage = "normal reopen after destroyed replacement"
+		check(controller.Open(), "Destroyed replacement view prevented normal reopen")
+		waitFor("Open")
+		check(gui.Enabled, "Normal original GUI was not reopened")
+		controller.Close(true)
 	end)
 	controller.Close(true)
+	if gui.Parent == nil then
+		gui.Parent = player.PlayerGui
+	end
+	Workspace.CurrentCamera = camera
+	camera.Parent = originalCameraParent
+	for _, instance in temporary do
+		instance:Destroy()
+	end
+	if character.Parent then
+		character:PivotTo(characterPivot)
+		characterRoot.AssemblyLinearVelocity = linearVelocity
+		characterRoot.AssemblyAngularVelocity = angularVelocity
+	end
 	player:SetAttribute("ReducedHudMotion", originalMotion)
 	if not ok then
 		error(err)

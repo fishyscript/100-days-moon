@@ -57,7 +57,10 @@ function ClassRulesTests.Run(): TestReport
 		expect(ClassRules.IsValidClassId(classId), `{classId} was rejected`)
 		local definition = ClassConfig.DEFINITIONS[classId]
 		expect(definition ~= nil, `{classId} definition is missing`)
-		expect(definition ~= nil and definition.startingItems[1] == "Food", `{classId} does not start with Food`)
+		expect(
+			definition ~= nil and definition.startingItems[1] == "RationBar",
+			`{classId} does not start with RationBar`
+		)
 		expect(definition ~= nil and #definition.startingItems == 1, `{classId} has an unexpected class kit item`)
 		classesTested += 1
 	end
@@ -72,16 +75,16 @@ function ClassRulesTests.Run(): TestReport
 	expect(invalid.Classes.Revision == 0, "invalid purchase changed revision")
 	casesTested += 3
 
-	local poor = profile(249)
+	local poor = profile(749)
 	changed, reason = ClassRules.TryPurchase(poor, "Medic")
 	expect(not changed and reason == ClassRules.MutationResult.InsufficientFunds, "unaffordable purchase was accepted")
-	expect(poor.Currencies.StarDust == 249 and poor.Classes.Owned.Medic == nil, "failed purchase partially mutated")
+	expect(poor.Currencies.StarDust == 749 and poor.Classes.Owned.Medic == nil, "failed purchase partially mutated")
 	casesTested += 2
 
-	local buyer = profile(500)
+	local buyer = profile(1_500)
 	changed, reason = ClassRules.TryPurchase(buyer, "Medic")
 	expect(changed and reason == ClassRules.MutationResult.Unlocked, "valid purchase was rejected")
-	expect(buyer.Currencies.StarDust == 250, "purchase debited the wrong amount")
+	expect(buyer.Currencies.StarDust == 750, "purchase debited the wrong amount")
 	expect(buyer.Classes.Owned.Medic == true and buyer.Classes.Revision == 1, "purchase did not atomically unlock")
 	local afterPurchaseBalance = buyer.Currencies.StarDust
 	changed, reason = ClassRules.TryPurchase(buyer, "Medic")
@@ -97,12 +100,13 @@ function ClassRulesTests.Run(): TestReport
 	expect(not changed and reason == ClassRules.MutationResult.NotOwned, "unowned class equipped")
 	expect(equipper.Classes.Equipped == "Astronaut" and equipper.Classes.Revision == 0, "failed equip mutated")
 	ClassRules.TryPurchase(equipper, "Security")
+	ClassRules.TryEquip(equipper, "Astronaut")
 	changed, reason = ClassRules.TryEquip(equipper, "Security")
 	expect(changed and reason == ClassRules.MutationResult.Equipped, "owned class did not equip")
-	expect(equipper.Classes.Equipped == "Security" and equipper.Classes.Revision == 2, "equip state is incorrect")
+	expect(equipper.Classes.Equipped == "Security" and equipper.Classes.Revision == 3, "equip state is incorrect")
 	changed, reason = ClassRules.TryEquip(equipper, "Security")
 	expect(not changed and reason == ClassRules.MutationResult.AlreadyEquipped, "duplicate equip advanced state")
-	expect(equipper.Classes.Revision == 2, "duplicate equip changed revision")
+	expect(equipper.Classes.Revision == 3, "duplicate equip changed revision")
 	casesTested += 6
 
 	expect(ClassRules.GetModifier("Prospector", "miningDamageMultiplier") == 1.15, "Prospector mining modifier drifted")

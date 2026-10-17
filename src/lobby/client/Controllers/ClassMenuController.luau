@@ -11,7 +11,6 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local ClassMenuCameraFit = require(script.Parent.Parent.Modules.ClassMenuCameraFit)
 local ClassMenuView = require(script.Parent.Parent.UI.ClassMenuView)
 local ClassMenuReveal = require(script.Parent.Parent.UI.ClassMenuReveal)
 local ClassShopController = require(script.Parent.ClassShopController)
@@ -21,17 +20,12 @@ local RENDER_NAME = "LobbyClassMenuCamera"
 local MOVEMENT_ACTION = "LobbyClassMenuMovement"
 local EXIT_ACTION = "LobbyClassMenuExit"
 
-type ProjectionBounds = ClassMenuCameraFit.ProjectionBounds
-
 type Session = {
-	npc: Model,
-	pivot: CFrame,
-	scale: number,
 	marker: BasePart,
-	plane: BasePart,
-	light: PointLight,
-	lightEnabled: boolean,
-	gui: SurfaceGui,
+	previewTarget: Vector3,
+	previewDirection: Vector3,
+	previewHalfSize: Vector3,
+	gui: ScreenGui,
 	camera: Camera,
 	cameraType: Enum.CameraType,
 	cameraSubject: (BasePart | Humanoid)?,
@@ -39,6 +33,8 @@ type Session = {
 	cameraFocus: CFrame,
 	fov: number,
 	base: CFrameValue,
+	zoomDistance: number,
+	zoomTargetDistance: number,
 	mouseBehavior: Enum.MouseBehavior,
 	mouseIconEnabled: boolean,
 	promptsEnabled: boolean,
@@ -57,28 +53,18 @@ local initialized = false
 local session: Session? = nil
 local view: ClassMenuView.View? = nil
 local reveal: ClassMenuReveal.Reveal? = nil
-local boundGui: SurfaceGui? = nil
+local boundGui: ScreenGui? = nil
 local cameraTween: Tween? = nil
 local fovTween: Tween? = nil
-local touchExit: ScreenGui? = nil
 
 local function reducedMotion(): boolean
 	return PLAYER:GetAttribute("ReducedHudMotion") == true
-end
-
-local function updateTouchExit()
-	if touchExit then
-		touchExit.Enabled = state ~= "Closed"
-			and state ~= "Returning"
-			and UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	end
 end
 
 local function setState(nextState: string)
 	state = nextState
 	PLAYER:SetAttribute(CONFIG.STATE_ATTRIBUTE, nextState)
 	PLAYER:SetAttribute(CONFIG.ACTIVE_ATTRIBUTE, nextState ~= "Closed")
-	updateTouchExit()
 end
 
 local function cancelTweens()
@@ -113,13 +99,6 @@ local function cleanup()
 		if reveal then
 			reveal:Restore()
 		end
-		if current.npc:IsDescendantOf(Workspace) then
-			current.npc:ScaleTo(current.scale)
-			current.npc:PivotTo(current.pivot)
-		end
-		if current.light.Parent then
-			current.light.Enabled = current.lightEnabled
-		end
 		local camera = current.camera
 		if camera == Workspace.CurrentCamera then
 			camera.CFrame = current.cameraCFrame
@@ -146,6 +125,7 @@ local function cleanup()
 			end
 		end
 	end
+	ClassShopController.SetMenuOpen(false)
 	setState("Closed")
 end
 
@@ -181,70 +161,19 @@ local function tweenCamera(
 	return isCurrent() and result == Enum.PlaybackState.Completed
 end
 
-local function viewportRaySlopes(camera: Camera, x: number, y: number): (number, number)
-	local direction = camera.CFrame:VectorToObjectSpace(camera:ViewportPointToRay(x, y).Direction)
-	return direction.X / -direction.Z, direction.Y / -direction.Z
-end
-
 local function cameraFraming(current: Session): (CFrame, number)
 	local viewport = current.camera.ViewportSize
-	local aspect = viewport.X / math.max(viewport.Y, 1)
-	local target = current.marker.CFrame
-	local padding = CONFIG.CAMERA_FRAME_PADDING
-	local safeBounds: ProjectionBounds? = nil
-	if
-		ClassMenuCameraFit.ShouldApplyGuiInsets(
-			aspect,
-			UserInputService.PreferredInput == Enum.PreferredInput.Touch,
-			CONFIG.PORTRAIT_FOCUS_ASPECT_RATIO
-		)
-	then
-		local topLeftInset, bottomRightInset = GuiService:GetGuiInset()
-		local centerX = viewport.X * 0.5
-		local centerY = viewport.Y * 0.5
-		local leftSlope = viewportRaySlopes(current.camera, topLeftInset.X, centerY)
-		local rightSlope = viewportRaySlopes(current.camera, viewport.X - bottomRightInset.X, centerY)
-		local _, topSlope = viewportRaySlopes(current.camera, centerX, topLeftInset.Y)
-		local _, bottomSlope = viewportRaySlopes(current.camera, centerX, viewport.Y - bottomRightInset.Y)
-		safeBounds = ClassMenuCameraFit.GetSafeProjectionBounds(
-			math.tan(math.rad(current.camera.FieldOfView / 2)),
-			leftSlope,
-			rightSlope,
-			topSlope,
-			bottomSlope
-		)
-	end
-	local tangent = math.tan(math.rad(CONFIG.CAMERA_FIELD_OF_VIEW / 2))
-	local halfSize = current.plane.Size / 2
-	-- Every device uses the authored ClassesCam pose. Only the lens fits the panel to its viewport.
-	for x = -1, 1, 2 do
-		for y = -1, 1, 2 do
-			for z = -1, 1, 2 do
-				local corner =
-					current.plane.CFrame:PointToWorldSpace(Vector3.new(x * halfSize.X, y * halfSize.Y, z * halfSize.Z))
-				local relative = target:PointToObjectSpace(corner)
-				if relative.Z < 0 then
-					if safeBounds then
-						tangent = ClassMenuCameraFit.IncludeProjectedPoint(
-							tangent,
-							relative.X / -relative.Z,
-							relative.Y / -relative.Z,
-							safeBounds,
-							padding
-						)
-					else
-						tangent = math.max(
-							tangent,
-							math.abs(relative.Y / relative.Z) * padding,
-							math.abs(relative.X / relative.Z) / aspect * padding
-						)
-					end
-				end
-			end
-		end
-	end
-	return target,
-		math.clamp(math.deg(2 * math.atan(tangent)), CONFIG.CAMERA_FIELD_OF_VIEW, CONFIG.CAMERA_MAX_FIELD_OF_VIEW)
+	local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 1
+	local safeSize = CONFIG.UI.PREVIEW_MAX - CONFIG.UI.PREVIEW_MIN
+	local tangent = math.tan(math.rad(CONFIG.CAMERA_FIELD_OF_VIEW) * 0.5)
+	local half = current.previewHalfSize
+	local fitDistance = half.Z
+		+ math.max(half.Y / (tangent * safeSize.Y), half.X / (tangent * aspect * safeSize.X))
+			* CONFIG.CAMERA_FIT_PADDING
+	-- Cached bounds keep per-frame framing to bounded math; zoom offsets never crop the full-body fit.
+	local distance = fitDistance + current.zoomDistance - CONFIG.CAMERA_ZOOM_MIN_DISTANCE
+	local position = current.previewTarget + current.previewDirection * distance
+	return CFrame.lookAt(position, current.previewTarget, Vector3.yAxis), CONFIG.CAMERA_FIELD_OF_VIEW
 end
 
 local function refreshCameraFraming(current: Session)
@@ -256,9 +185,91 @@ local function refreshCameraFraming(current: Session)
 	current.camera.FieldOfView = fov
 end
 
+local function bindZoom(current: Session)
+	local pinchStartDistance: number? = nil
+	local pinchStartScale = 1
+	local function canZoom(): boolean
+		return session == current
+			and state == "Open"
+			and not GuiService.MenuIsOpen
+			and view ~= nil
+			and not view:IsOddsOpen()
+	end
+	local function setDistance(distance: number)
+		if distance ~= distance or math.abs(distance) == math.huge then
+			return
+		end
+		current.zoomTargetDistance =
+			math.clamp(distance, CONFIG.CAMERA_ZOOM_MIN_DISTANCE, CONFIG.CAMERA_ZOOM_MAX_DISTANCE)
+	end
+	table.insert(
+		current.connections,
+		UserInputService.InputChanged:Connect(function(input: InputObject, processed: boolean)
+			if
+				not processed
+				and canZoom()
+				and input.UserInputType == Enum.UserInputType.MouseWheel
+				and view
+				and view:IsPreviewPoint(UserInputService:GetMouseLocation())
+			then
+				setDistance(current.zoomTargetDistance - input.Position.Z * CONFIG.CAMERA_ZOOM_WHEEL_STEP)
+			end
+		end)
+	)
+	table.insert(
+		current.connections,
+		UserInputService.TouchPinch:Connect(
+			function(points: { Vector2 }, scale: number, _, inputState: Enum.UserInputState, processed: boolean)
+				if
+					processed
+					or not canZoom()
+					or inputState == Enum.UserInputState.End
+					or inputState == Enum.UserInputState.Cancel
+				then
+					pinchStartDistance = nil
+					return
+				end
+				if scale ~= scale or scale <= 0 or scale == math.huge then
+					return
+				end
+				-- Every finger must belong to the exposed preview throughout the gesture.
+				if not view or #points < 2 then
+					pinchStartDistance = nil
+					return
+				end
+				for _, point in points do
+					if not view:IsPreviewPoint(point) then
+						pinchStartDistance = nil
+						return
+					end
+				end
+				if inputState == Enum.UserInputState.Begin then
+					pinchStartDistance = current.zoomDistance
+					pinchStartScale = scale
+				elseif inputState == Enum.UserInputState.Change and pinchStartDistance then
+					setDistance(pinchStartDistance * pinchStartScale / scale)
+				end
+			end
+		)
+	)
+	table.insert(
+		current.connections,
+		UserInputService.WindowFocusReleased:Connect(function()
+			pinchStartDistance = nil
+		end)
+	)
+end
+
 local function bindCamera(current: Session)
 	local pointerX, pointerY = 0, 0
 	RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 4, function(dt: number)
+		-- Keep the cursor free after camera/input updates, including while Equip changes button state.
+		if UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end
+		if not UserInputService.MouseIconEnabled then
+			UserInputService.MouseIconEnabled = true
+		end
 		local targetX, targetY = 0, 0
 		if state == "Open" and not reducedMotion() and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
 			local viewport = current.camera.ViewportSize
@@ -268,8 +279,13 @@ local function bindCamera(current: Session)
 			targetY = math.clamp(pointer.Y / math.max(viewport.Y, 1) * 2 - 1, -1, 1)
 		end
 		local alpha = 1 - math.exp(-CONFIG.PARALLAX_RESPONSE * dt)
-		pointerX += (targetX - pointerX) * alpha
-		pointerY += (targetY - pointerY) * alpha
+		pointerX = if reducedMotion() then 0 else pointerX + (targetX - pointerX) * alpha
+		pointerY = if reducedMotion() then 0 else pointerY + (targetY - pointerY) * alpha
+		if state == "Open" then
+			local zoomAlpha = if reducedMotion() then 1 else 1 - math.exp(-CONFIG.CAMERA_ZOOM_RESPONSE * dt)
+			current.zoomDistance += (current.zoomTargetDistance - current.zoomDistance) * zoomAlpha
+			current.base.Value = cameraFraming(current)
+		end
 		-- Bounded CFrame math is necessary for responsive parallax; no instance scans or tables per frame.
 		current.camera.CFrame = current.base.Value
 			* CFrame.new(pointerX * CONFIG.PARALLAX_HORIZONTAL, -pointerY * CONFIG.PARALLAX_VERTICAL, 0)
@@ -278,7 +294,7 @@ local function bindCamera(current: Session)
 	end)
 end
 
-local function bindView(gui: SurfaceGui)
+local function bindView(gui: ScreenGui)
 	if boundGui == gui then
 		return
 	end
@@ -293,14 +309,13 @@ local function bindView(gui: SurfaceGui)
 		Controller.Close()
 	end, function(classId)
 		ClassShopController.RequestAction(classId)
+	end, function(lucky)
+		ClassShopController.RequestReroll(lucky)
 	end)
 	view = newView
 	local shopSnapshot = ClassShopController.GetSnapshot()
 	newView:SetShopSnapshot(shopSnapshot)
-	if shopSnapshot.ready then
-		newView:SetClass(shopSnapshot.equippedClassId)
-	end
-	reveal = ClassMenuReveal.new(gui, CONFIG, GameConfig.CRAFTING.UI)
+	reveal = newView:GetReveal()
 	gui:SetAttribute("ControllerWired", true)
 	gui:SetAttribute("ParallaxWired", true)
 end
@@ -329,7 +344,6 @@ function Controller.Close(immediate: boolean?)
 		cleanup()
 		return
 	end
-	current.light.Enabled = false
 	if view then
 		view:SetInteractive(false)
 	end
@@ -343,22 +357,15 @@ function Controller.Close(immediate: boolean?)
 	end
 	runTransition(token, function()
 		local currentReveal = reveal
-		if current.gui.Enabled and currentReveal then
-			if not currentReveal:Close(isCurrent, reducedMotion()) then
-				if isCurrent() then
-					Controller.Close(true)
-				end
-				return
+		-- UI exit and camera return share the same session token and overlap.
+		task.spawn(function()
+			if current.gui.Enabled and currentReveal then
+				currentReveal:Close(isCurrent, reducedMotion())
 			end
-		end
-		if not isCurrent() then
-			return
-		end
-		current.gui.Enabled = false
-		if currentReveal then
-			currentReveal:Restore()
-		end
-		setState("Returning")
+			if isCurrent() then
+				current.gui.Enabled = false
+			end
+		end)
 		if tweenCamera(current, current.cameraCFrame, current.fov, CONFIG.CAMERA_EXIT_SECONDS, isCurrent) then
 			cleanup()
 		end
@@ -366,6 +373,9 @@ function Controller.Close(immediate: boolean?)
 end
 
 function Controller.Open(): boolean
+	if state == "Closing" or state == "Returning" then
+		Controller.Close(true)
+	end
 	if state ~= "Closed" or PLAYER:GetAttribute(GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME) == true then
 		return false
 	end
@@ -375,8 +385,6 @@ function Controller.Open(): boolean
 	local map = Workspace:FindFirstChild(CONFIG.MAP_NAME)
 	local cams = map and map:FindFirstChild(CONFIG.CAMERAS_FOLDER_NAME)
 	local marker = cams and cams:FindFirstChild(CONFIG.CAMERA_NAME)
-	local plane = Workspace:FindFirstChild(CONFIG.DISPLAY_PLANE_NAME)
-	local light = plane and plane:FindFirstChild(CONFIG.LIGHT_NAME)
 	local playerGui = PLAYER:FindFirstChildOfClass("PlayerGui")
 	local gui = playerGui and playerGui:FindFirstChild(CONFIG.GUI_NAME)
 	local character = PLAYER.Character
@@ -393,12 +401,8 @@ function Controller.Open(): boolean
 			and prompt:IsA("ProximityPrompt")
 			and marker
 			and marker:IsA("BasePart")
-			and plane
-			and plane:IsA("BasePart")
-			and light
-			and light:IsA("PointLight")
 			and gui
-			and gui:IsA("SurfaceGui")
+			and gui:IsA("ScreenGui")
 			and playerGui
 			and camera
 			and humanoid
@@ -408,11 +412,6 @@ function Controller.Open(): boolean
 		)
 	then
 		warn("[ClassMenuController] Class scene or player is not ready")
-		return false
-	end
-	local previewPosition = npc:GetAttribute(CONFIG.PREVIEW_POSITION_ATTRIBUTE)
-	if typeof(previewPosition) ~= "Vector3" then
-		warn(`[ClassMenuController] {CONFIG.NPC_NAME}.{CONFIG.PREVIEW_POSITION_ATTRIBUTE} must be a Vector3`)
 		return false
 	end
 	if
@@ -432,14 +431,27 @@ function Controller.Open(): boolean
 	end
 	local base = Instance.new("CFrameValue")
 	base.Value = camera.CFrame
+	local zoomDistance = math.clamp(
+		(marker.Position - torso.Position).Magnitude,
+		CONFIG.CAMERA_ZOOM_MIN_DISTANCE,
+		CONFIG.CAMERA_ZOOM_MAX_DISTANCE
+	)
+	local bounds, size = npc:GetBoundingBox()
+	-- Keep the artist's room-safe approach; fitting from NPC front can leave the authored set.
+	local direction = (marker.Position - bounds.Position).Unit
+	local basis = CFrame.lookAt(Vector3.zero, -direction, Vector3.yAxis)
+	local half = size * 0.5
+	local function extent(axis: Vector3): number
+		return math.abs(axis:Dot(bounds.RightVector)) * half.X
+			+ math.abs(axis:Dot(bounds.UpVector)) * half.Y
+			+ math.abs(axis:Dot(bounds.LookVector)) * half.Z
+	end
+	local previewHalfSize = Vector3.new(extent(basis.RightVector), extent(basis.UpVector), extent(basis.LookVector))
 	local current: Session = {
-		npc = npc,
-		pivot = npc:GetPivot(),
-		scale = npc:GetScale(),
 		marker = marker,
-		plane = plane,
-		light = light,
-		lightEnabled = light.Enabled,
+		previewTarget = bounds.Position,
+		previewDirection = direction,
+		previewHalfSize = previewHalfSize,
 		gui = gui,
 		camera = camera,
 		cameraType = camera.CameraType,
@@ -448,6 +460,8 @@ function Controller.Open(): boolean
 		cameraFocus = camera.Focus,
 		fov = camera.FieldOfView,
 		base = base,
+		zoomDistance = zoomDistance,
+		zoomTargetDistance = zoomDistance,
 		mouseBehavior = UserInputService.MouseBehavior,
 		mouseIconEnabled = UserInputService.MouseIconEnabled,
 		promptsEnabled = ProximityPromptService.Enabled,
@@ -467,11 +481,6 @@ function Controller.Open(): boolean
 	setState("Entering")
 	local ok, message = xpcall(function()
 		gui.Enabled = false
-		gui.Adornee = plane
-		light.Enabled = false
-		-- Move the whole rig on this client before creating/playing any camera tween.
-		npc:ScaleTo(current.scale * CONFIG.PREVIEW_SCALE_MULTIPLIER)
-		npc:PivotTo(CFrame.new(previewPosition) * current.pivot.Rotation)
 		ProximityPromptService.Enabled = false
 		humanoid.AutoRotate = false
 		if controls then
@@ -501,11 +510,7 @@ function Controller.Open(): boolean
 		for _, child in playerGui:GetChildren() do
 			if
 				child:IsA("ScreenGui")
-				and (
-					child.Name == GameConfig.FOUNDATION.HUD.SCREEN_GUI_NAME
-					or child.Name == "LobbyPlayerListUI"
-					or child.Name == "TouchGui"
-				)
+				and (child.Name == GameConfig.FOUNDATION.HUD.SCREEN_GUI_NAME or child.Name == "TouchGui")
 			then
 				current.screens[child] = child.Enabled
 				child.Enabled = false
@@ -513,11 +518,12 @@ function Controller.Open(): boolean
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
 		bindCamera(current)
-		for _, instance in { npc, marker, plane, gui } do
+		bindZoom(current)
+		for _, instance in { npc, marker, gui } do
 			table.insert(
 				current.connections,
 				instance.AncestryChanged:Connect(function()
-					if not instance:IsDescendantOf(game) then
+					if session == current and not instance:IsDescendantOf(game) then
 						Controller.Close(true)
 					end
 				end)
@@ -526,7 +532,9 @@ function Controller.Open(): boolean
 		table.insert(
 			current.connections,
 			humanoid.Died:Connect(function()
-				Controller.Close(true)
+				if session == current then
+					Controller.Close(true)
+				end
 			end)
 		)
 		table.insert(
@@ -542,28 +550,38 @@ function Controller.Open(): boolean
 		warn(`[ClassMenuController] Could not open: {message}`)
 		return false
 	end
+	ClassShopController.SetMenuOpen(true)
 	runTransition(token, function()
-		local target, fov = cameraFraming(current)
-		if not tweenCamera(current, target, fov, CONFIG.CAMERA_ENTER_SECONDS, isCurrent) then
-			return
-		end
 		local currentReveal = reveal
 		if not currentReveal then
 			Controller.Close(true)
 			return
 		end
-		setState("Opening")
-		gui.Enabled = true
-		if not currentReveal:Open(isCurrent, reducedMotion()) or not isCurrent() then
-			if isCurrent() then
-				Controller.Close(true)
-			end
+		local target, fov = cameraFraming(current)
+		local cameraComplete, revealComplete = false, false
+		task.spawn(function()
+			cameraComplete = tweenCamera(current, target, fov, CONFIG.CAMERA_ENTER_SECONDS, isCurrent)
+		end)
+		task.wait(math.max(0, CONFIG.CAMERA_ENTER_SECONDS - CONFIG.UI.OPEN_SECONDS))
+		if not isCurrent() then
 			return
 		end
-		local settledTarget, settledFov = cameraFraming(current)
-		current.base.Value = settledTarget
-		camera.FieldOfView = settledFov
-		light.Enabled = true
+		setState("Opening")
+		gui.Enabled = true
+		repeat
+			revealComplete = currentReveal:Open(isCurrent, reducedMotion())
+		until revealComplete or not isCurrent()
+		if not isCurrent() then
+			return
+		end
+		while not cameraComplete and isCurrent() do
+			task.wait()
+		end
+		if not isCurrent() then
+			return
+		end
+		current.base.Value = cameraFraming(current)
+		camera.FieldOfView = CONFIG.CAMERA_FIELD_OF_VIEW
 		setState("Open")
 		if view then
 			view:SetInteractive(true)
@@ -590,52 +608,24 @@ function Controller.Init()
 			Controller.Open()
 		end
 	end)
+	UserInputService.WindowFocusReleased:Connect(function()
+		Controller.Close(true)
+	end)
 	PLAYER.CharacterRemoving:Connect(function()
 		Controller.Close(true)
 	end)
 	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-		Controller.Close(true)
+		local current = session
+		-- Deferred notifications for a restored camera must not close a new session using it.
+		if current and current.camera ~= Workspace.CurrentCamera then
+			Controller.Close(true)
+		end
 	end)
 	PLAYER:GetAttributeChangedSignal(GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME):Connect(function()
 		if PLAYER:GetAttribute(GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME) == true then
 			Controller.Close(true)
 		end
 	end)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
-		updateTouchExit()
-		local current = session
-		if current then
-			refreshCameraFraming(current)
-		end
-	end)
-end
-
-function Controller.Start()
-	local playerGui = PLAYER:WaitForChild("PlayerGui")
-	local overlay = Instance.new("ScreenGui")
-	overlay.Name = "ClassMenuTouchExit"
-	overlay.ResetOnSpawn = false
-	overlay.DisplayOrder = CONFIG.UI.TOUCH_EXIT_DISPLAY_ORDER
-	overlay.Enabled = false
-	local button = Instance.new("TextButton")
-	button.Name = "CloseButton"
-	button.AnchorPoint = Vector2.one
-	button.Position = CONFIG.UI.TOUCH_EXIT_POSITION
-	button.Size = UDim2.fromOffset(CONFIG.UI.TOUCH_EXIT_SIZE.X, CONFIG.UI.TOUCH_EXIT_SIZE.Y)
-	button.BackgroundColor3 = CONFIG.UI.TOUCH_EXIT_BACKGROUND
-	button.BorderColor3 = CONFIG.UI.TOUCH_EXIT_COLOR
-	button.BorderSizePixel = CONFIG.UI.TOUCH_EXIT_BORDER
-	button.Font = Enum.Font.RobotoMono
-	button.Text = "CLOSE"
-	button.TextSize = CONFIG.UI.TOUCH_EXIT_TEXT_SIZE
-	button.TextColor3 = CONFIG.UI.TOUCH_EXIT_COLOR
-	button.Activated:Connect(function()
-		Controller.Close()
-	end)
-	button.Parent = overlay
-	overlay.Parent = playerGui
-	touchExit = overlay
-	updateTouchExit()
 end
 
 return Controller

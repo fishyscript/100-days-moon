@@ -1,5 +1,8 @@
 --!strict
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ClassStockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
+
 export type PendingRunRecap = {
 	runId: string,
 	result: "Won" | "Lost" | "Departed",
@@ -38,6 +41,7 @@ export type PlayerProfileData = {
 		Equipped: string,
 		Revision: number,
 	},
+	ClassShop: ClassStockRules.StockState,
 	Unlocks: { [string]: boolean },
 	RecentSettledRunIds: { string },
 	RecentAcknowledgedRunRecapIds: { string },
@@ -46,7 +50,7 @@ export type PlayerProfileData = {
 
 local function create(): PlayerProfileData
 	return {
-		SchemaVersion = 2,
+		SchemaVersion = 3,
 		Currencies = {
 			StarDust = 0,
 		},
@@ -75,6 +79,7 @@ local function create(): PlayerProfileData
 			Equipped = "Astronaut",
 			Revision = 0,
 		},
+		ClassShop = { Day = -1, RollSerial = 0, Available = {} },
 		Unlocks = {},
 		RecentSettledRunIds = {},
 		RecentAcknowledgedRunRecapIds = {},

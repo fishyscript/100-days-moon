@@ -347,7 +347,7 @@ function Views.Recap(props: any)
 		}),
 	}
 	local labels = props.labels
-		or { "MISSION TIME", "TEAM RESCUES", "HOSTILES DEFEATED", "STAR DUST EARNED", "NEW BALANCE", "CREW READY" }
+		or { "MISSION TIME", "TEAM RESCUES", "HOSTILES DEFEATED", "COINS EARNED", "NEW BALANCE", "CREW READY" }
 	local icons = props.icons
 		or { C.ASSETS.Timer, C.ASSETS.Users, C.ASSETS.Skull, C.ASSETS.Diamond, C.ASSETS.Diamond, C.ASSETS.Check }
 	for index, name in labels do

@@ -42,7 +42,7 @@ end
 function FoundationDataTests.Run(): TestReport
 	local data = ProfileTemplate.Create()
 	local limit = GameConfig.FOUNDATION.PROFILE.SETTLEMENT_LEDGER_LIMIT
-	expect(data.SchemaVersion == 2, "new profiles do not use schema 2")
+	expect(data.SchemaVersion == 3, "new profiles do not use schema 3")
 	expect(data.Classes.Owned.Astronaut == true, "new profiles do not own Astronaut")
 	expect(data.Classes.Equipped == "Astronaut", "new profiles do not equip Astronaut")
 	expect(data.Classes.Revision == 0, "new class state does not start at revision zero")

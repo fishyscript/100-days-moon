@@ -3,6 +3,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ClassConfig = require(ReplicatedStorage.Shared.Config.ClassConfig)
+local StockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
+export type ShopAction = "Refresh" | "Unlock" | "Equip" | "Reroll" | "LuckyReroll"
 
 export type ClassProfile = {
 	Owned: { [string]: boolean },
@@ -29,6 +31,15 @@ local MutationResult = table.freeze({
 	NotOwned = "NotOwned",
 	AlreadyEquipped = "AlreadyEquipped",
 	Busy = "Busy",
+	StockRefreshed = "StockRefreshed",
+	Rerolled = "Rerolled",
+	LuckyRerolled = "LuckyRerolled",
+	NoStock = "NoStock",
+	StockExpired = "StockExpired",
+	StaleRevision = "StaleRevision",
+	LuckyUnavailable = "LuckyUnavailable",
+	InvalidAction = "InvalidAction",
+	StockCurrent = "StockCurrent",
 })
 
 local ClassRules = { MutationResult = MutationResult }
@@ -46,6 +57,10 @@ end
 
 function ClassRules.IsValidClassId(classId: any): boolean
 	return type(classId) == "string" and ClassConfig.DEFINITIONS[classId] ~= nil
+end
+
+function ClassRules.IsShopClassId(classId: any): boolean
+	return type(classId) == "string" and table.find(ClassConfig.SHOP_ORDER, classId) ~= nil
 end
 
 function ClassRules.NormalizeProfileClasses(value: any): ClassProfile
@@ -68,16 +83,32 @@ function ClassRules.NormalizeProfileClasses(value: any): ClassProfile
 	return { Owned = owned, Equipped = equipped, Revision = revision }
 end
 
+local function validInteger(value: any, maximum: number): boolean
+	return type(value) == "number" and value == value and value >= 0 and value <= maximum and value % 1 == 0
+end
+
 local function validMutableProfile(data: any): boolean
-	return type(data) == "table"
-		and type(data.Currencies) == "table"
-		and type(data.Currencies.StarDust) == "number"
-		and data.Currencies.StarDust == data.Currencies.StarDust
-		and data.Currencies.StarDust >= 0
-		and type(data.Classes) == "table"
-		and type(data.Classes.Owned) == "table"
-		and type(data.Classes.Equipped) == "string"
-		and type(data.Classes.Revision) == "number"
+	if
+		not (
+			type(data) == "table"
+			and type(data.Currencies) == "table"
+			and validInteger(data.Currencies.StarDust, 9_000_000_000_000)
+			and type(data.Classes) == "table"
+			and type(data.Classes.Owned) == "table"
+			and validInteger(data.Classes.Revision, UINT32_MAX)
+			and ClassRules.IsValidClassId(data.Classes.Equipped)
+			and data.Classes.Owned[data.Classes.Equipped] == true
+			and data.Classes.Owned[DEFAULT_CLASS_ID] == true
+		)
+	then
+		return false
+	end
+	for id, owned in data.Classes.Owned do
+		if not safePersistedId(id) or type(owned) ~= "boolean" then
+			return false
+		end
+	end
+	return true
 end
 
 local function advanceRevision(classes: ClassProfile)
@@ -105,6 +136,7 @@ function ClassRules.TryPurchase(data: any, classId: any): (boolean, string)
 	-- Currency, ownership, and revision are one non-yielding profile mutation.
 	data.Currencies.StarDust = balance - definition.cost
 	classes.Owned[classId] = true
+	classes.Equipped = classId
 	advanceRevision(classes)
 	return true, MutationResult.Unlocked
 end
@@ -129,10 +161,77 @@ function ClassRules.TryEquip(data: any, classId: any): (boolean, string)
 	return true, MutationResult.Equipped
 end
 
+-- All checks precede writes; refresh and paid commands are separate mutations.
+function ClassRules.TryShopMutation(
+	data: any,
+	action: ShopAction,
+	classId: string,
+	expectedRevision: number,
+	now: number,
+	luckyAllowed: boolean,
+	sample: () -> number
+): (boolean, string)
+	if not validMutableProfile(data) or type(now) ~= "number" or now ~= now or now < 0 or now == math.huge then
+		return false, MutationResult.InvalidProfile
+	end
+	if not validInteger(expectedRevision, UINT32_MAX) or expectedRevision ~= data.Classes.Revision then
+		return false, MutationResult.StaleRevision
+	end
+	if
+		action ~= "Refresh"
+		and action ~= "Unlock"
+		and action ~= "Equip"
+		and action ~= "Reroll"
+		and action ~= "LuckyReroll"
+	then
+		return false, MutationResult.InvalidAction
+	end
+	if (action == "Unlock" or action == "Equip") and not ClassRules.IsShopClassId(classId) then
+		return false, MutationResult.InvalidClass
+	end
+	if action == "LuckyReroll" and not luckyAllowed then
+		return false, MutationResult.LuckyUnavailable
+	end
+	local classes = data.Classes :: ClassProfile
+	if action == "Equip" then
+		return ClassRules.TryEquip(data, classId)
+	end
+	local stock = StockRules.Normalize(data.ClassShop)
+	if action == "Refresh" then
+		if StockRules.IsCurrent(stock, now) then
+			return false, MutationResult.StockCurrent
+		end
+		data.ClassShop = StockRules.Roll(now, stock.RollSerial + 1, false, sample)
+		advanceRevision(classes)
+		return true, MutationResult.StockRefreshed
+	end
+	if not StockRules.IsCurrent(stock, now) then
+		return false, MutationResult.StockExpired
+	end
+	if action == "Unlock" then
+		if classes.Owned[classId] == true then
+			return false, MutationResult.AlreadyOwned
+		end
+		if stock.Available[classId] ~= true then
+			return false, MutationResult.NoStock
+		end
+		return ClassRules.TryPurchase(data, classId)
+	end
+	local cost = if action == "LuckyReroll" then 0 else ClassConfig.SHOP.REROLL_COST
+	if data.Currencies.StarDust < cost then
+		return false, MutationResult.InsufficientFunds
+	end
+	local rolled = StockRules.Roll(now, stock.RollSerial + 1, action == "LuckyReroll", sample)
+	data.Currencies.StarDust -= cost
+	data.ClassShop = rolled
+	advanceRevision(classes)
+	return true, if action == "LuckyReroll" then MutationResult.LuckyRerolled else MutationResult.Rerolled
+end
+
 function ClassRules.GetEquippedClassId(classes: any): string
 	if
 		type(classes) == "table"
-		and ClassRules.IsValidClassId(classes.Equipped)
+		and ClassRules.IsShopClassId(classes.Equipped)
 		and type(classes.Owned) == "table"
 		and classes.Owned[classes.Equipped] == true
 	then

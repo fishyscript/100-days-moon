@@ -1,651 +1,674 @@
 --!strict
-
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local ClassMenuReveal = require(script.Parent.ClassMenuReveal)
 
 type Config = typeof(require(ReplicatedStorage.Shared.Config.ClassMenuConfig))
-type ShopSnapshot = {
-	ready: boolean,
-	starDust: number,
-	equippedClassId: string,
-	ownedClassIds: { string },
-	busy: boolean,
-	message: string,
-}
-
-type ClassDefinition = {
-	displayName: string,
-	role: string,
-	tagline: string,
-	description: string,
-	icon: string,
-	cost: number,
-	attributes: { [string]: number },
-	startingItem: {
-		name: string,
-		description: string,
-		icon: string,
-	},
-}
-
-type RowView = {
-	button: ImageButton,
-	selected: Frame,
-	unselected: Frame,
-	selectedIcon: ImageLabel,
-	unselectedIcon: ImageLabel,
-}
-
+type ShopSnapshot = typeof(require(script.Parent.Parent.Controllers.ClassShopController).GetSnapshot())
 export type View = {
+	GetReveal: (self: View) -> ClassMenuReveal.Reveal,
 	SetInteractive: (self: View, enabled: boolean) -> (),
 	SetClass: (self: View, id: string) -> boolean,
 	SetShopSnapshot: (self: View, snapshot: ShopSnapshot) -> (),
+	IsOddsOpen: (self: View) -> boolean,
+	CloseOdds: (self: View) -> boolean,
+	IsPreviewPoint: (self: View, point: Vector2) -> boolean,
 	Destroy: (self: View) -> (),
 }
-
 local ClassMenuView = {}
-
-local function fail(message: string): never
-	error(`[ClassMenuView] {message}`, 3)
-end
-
-local function expectFrame(parent: Instance, name: string): Frame
+local function node(parent: Instance, name: string): any
 	local child = parent:FindFirstChild(name)
-	if child == nil or not child:IsA("Frame") then
-		return fail(`{parent:GetFullName()}.{name} must be a Frame`)
-	end
+	assert(child, `[ClassMenuView] Missing authored node {parent:GetFullName()}.{name}`)
 	return child
 end
-
-local function expectImageButton(parent: Instance, name: string): ImageButton
-	local child = parent:FindFirstChild(name)
-	if child == nil or not child:IsA("ImageButton") then
-		return fail(`{parent:GetFullName()}.{name} must be an ImageButton`)
-	end
-	return child
-end
-
-local function expectTextButton(parent: Instance, name: string): TextButton
-	local child = parent:FindFirstChild(name)
-	if child == nil or not child:IsA("TextButton") then
-		return fail(`{parent:GetFullName()}.{name} must be a TextButton`)
-	end
-	return child
-end
-
-local function expectTextLabel(parent: Instance, name: string): TextLabel
-	local child = parent:FindFirstChild(name)
-	if child == nil or not child:IsA("TextLabel") then
-		return fail(`{parent:GetFullName()}.{name} must be a TextLabel`)
-	end
-	return child
-end
-
-local function expectImageLabel(parent: Instance, name: string): ImageLabel
-	local child = parent:FindFirstChild(name)
-	if child == nil or not child:IsA("ImageLabel") then
-		return fail(`{parent:GetFullName()}.{name} must be an ImageLabel`)
-	end
-	return child
-end
-
-local function expectScrollingFrame(parent: Instance, name: string): ScrollingFrame
-	local child = parent:FindFirstChild(name)
-	if child == nil or not child:IsA("ScrollingFrame") then
-		return fail(`{parent:GetFullName()}.{name} must be a ScrollingFrame`)
-	end
-	return child
-end
-
-local function getRowView(row: ImageButton): RowView
-	local variants = expectFrame(row, "Variants")
-	local selected = expectFrame(variants, "Selected")
-	local unselected = expectFrame(variants, "Unselected")
-	return {
-		button = row,
-		selected = selected,
-		unselected = unselected,
-		selectedIcon = expectImageLabel(selected, "Icon"),
-		unselectedIcon = expectImageLabel(unselected, "Icon"),
-	}
-end
-
-local function configureRowVariant(variant: Frame, definition: ClassDefinition, index: number)
-	expectImageLabel(variant, "Icon").Image = definition.icon
-	expectTextLabel(variant, "ClassName").Text = definition.displayName
-	expectTextLabel(variant, "Role").Text = definition.role
-	expectTextLabel(variant, "Index").Text = string.format("%02d", index)
-end
-
-local function setRowSelected(row: RowView, selected: boolean)
-	row.selected.Visible = selected
-	row.unselected.Visible = not selected
-	row.button:SetAttribute("VisualState", if selected then "Selected" else "Unselected")
-end
-
-local function statDisplayName(statId: string): string
-	local displayName = string.gsub(statId, "(%l)(%u)", "%1 %2")
-	return string.upper(displayName)
-end
-
-function ClassMenuView.new(gui: SurfaceGui, config: Config, onClose: () -> (), onAction: ((string) -> ())?): View
-	if config.STAT_MAXIMUM <= 0 then
-		return fail("STAT_MAXIMUM must be positive")
-	end
-	if config.UI.STAT_TWEEN_SECONDS < 0 then
-		return fail("UI.STAT_TWEEN_SECONDS cannot be negative")
-	end
-	if #config.ORDER == 0 then
-		return fail("ORDER must contain at least one class")
-	end
-
-	local root = expectFrame(gui, "Root")
-	local header = expectFrame(root, "Header")
-	local closeButton = expectTextButton(header, "CloseButton")
-	local balanceValue = expectTextLabel(header, "Balancevalue")
-	local currencyName = expectTextLabel(header, "Currencyname")
-
-	local listSection = expectFrame(root, "ClassListSection")
-	local classCount = expectTextLabel(listSection, "Classcount")
-	local listViewport = expectFrame(listSection, "ListViewport")
-	local classList = expectScrollingFrame(listViewport, "ClassList")
-
-	local details = expectFrame(root, "ClassDetails")
-	local className = expectTextLabel(details, "Classname")
-	local classRole = expectTextLabel(details, "Classrole")
-	local classQuote = expectTextLabel(details, "Classquote")
-	local description = expectTextLabel(details, "Description")
-	local heroIcon = expectImageLabel(expectFrame(details, "HeroIconTile"), "ClassIcon")
-
-	local startingItem = expectFrame(details, "StartingItem")
-	local startingItemName = expectTextLabel(startingItem, "Startingitemname")
-	local startingItemDescription = expectTextLabel(startingItem, "Startingitemdescription")
-	local startingItemIcon = expectImageLabel(startingItem, "ItemIcon")
-
-	local classStatus = expectFrame(details, "ClassStatus")
-	local classPrice = expectTextLabel(classStatus, "Classprice")
-	local statusCurrency = expectTextLabel(classStatus, "Currency")
-	local status = expectTextLabel(classStatus, "Status")
-	local attributes = expectFrame(details, "Attributes")
-
-	local action = expectImageButton(expectFrame(root, "ActionSlot"), "PrimaryAction")
-	local actionVariants = expectFrame(action, "Variants")
-	local affordableAction = expectFrame(actionVariants, "Affordable")
-	local unaffordableAction = expectFrame(actionVariants, "Unaffordable")
-	local affordableLabel = expectTextLabel(affordableAction, "Label")
-	local affordablePrice = expectTextLabel(affordableAction, "Price")
-	local unaffordableLabel = expectTextLabel(unaffordableAction, "Label")
-	local unaffordablePrice = expectTextLabel(unaffordableAction, "Price")
-
-	local statRows: { [string]: Frame } = {}
-	local statFillClips: { [string]: Frame } = {}
-	for _, statId in config.STAT_ORDER do
-		local existingStatRow: Frame? = statRows[statId]
-		if existingStatRow ~= nil then
-			return fail(`STAT_ORDER contains duplicate id {statId}`)
-		end
-		local statRow = expectFrame(attributes, statId)
-		local track = expectFrame(statRow, "Track")
-		statRows[statId] = statRow
-		statFillClips[statId] = expectFrame(track, "FillClip")
-		expectTextLabel(statRow, "Label")
-		expectTextLabel(statRow, "ValueLabel")
-	end
-
-	local template: ImageButton? = nil
-	local authoredRows: { [string]: ImageButton } = {}
-	for _, child in classList:GetChildren() do
-		if child:IsA("ImageButton") then
-			template = template or child
-			local classIdAttribute = child:GetAttribute("ClassId")
-			local classId = if typeof(classIdAttribute) == "string" and classIdAttribute ~= ""
-				then classIdAttribute
-				else child.Name
-			local existingAuthoredRow: ImageButton? = authoredRows[classId]
-			if existingAuthoredRow ~= nil then
-				return fail(`ClassList contains duplicate ClassId {classId}`)
-			end
-			authoredRows[classId] = child
-		end
-	end
-	if template == nil then
-		return fail("ClassList must contain an authored ImageButton row")
-	end
-
-	local rows: { [string]: RowView } = {}
-	local usedButtons: { [ImageButton]: boolean } = {}
-	local clonedRows: { ImageButton } = {}
-	local seenClassIds: { [string]: boolean } = {}
-	for index, classId in config.ORDER do
-		if seenClassIds[classId] then
-			return fail(`ORDER contains duplicate class id {classId}`)
-		end
-		seenClassIds[classId] = true
-
-		local definition = config.DEFINITIONS[classId]
-		if definition == nil then
-			return fail(`DEFINITIONS is missing class id {classId}`)
-		end
-
-		local existingRow: ImageButton? = authoredRows[classId]
-		local row: ImageButton
-		if existingRow == nil then
-			row = template:Clone()
-			row.Name = classId
-			row.Parent = classList
-			table.insert(clonedRows, row)
-		else
-			row = existingRow
-		end
-		row.Name = classId
-		row.LayoutOrder = index
-		row.Visible = true
-		row:SetAttribute("ClassId", classId)
-		local rowView = getRowView(row)
-		configureRowVariant(rowView.selected, definition, index)
-		configureRowVariant(rowView.unselected, definition, index)
-		setRowSelected(rowView, false)
-		rows[classId] = rowView
-		usedButtons[row] = true
-	end
-
-	for _, child in classList:GetChildren() do
-		if child:IsA("ImageButton") and not usedButtons[child] then
+local function firstTemplate(parent: Instance, name: string): GuiObject
+	local first: GuiObject? = nil
+	for _, child in parent:GetChildren() do
+		if child.Name == name and child:IsA("GuiObject") then
+			first = first or child
 			child.Visible = false
-			child.Active = false
-			child.Interactable = false
-			child.Selectable = false
 		end
 	end
-
-	classCount.Text = string.format("%02d", #config.ORDER)
-	balanceValue.Text = "—"
-	action.Active = false
-	action.Interactable = false
-	action.Selectable = false
-	closeButton.Active = true
-	closeButton.Interactable = true
-	closeButton.Selectable = true
-
-	local connections: { RBXScriptConnection } = {}
-	local labelDefaults: { [TextLabel]: { size: UDim2, position: UDim2, textSize: number, wrapped: boolean, scaled: boolean } } =
-		{}
-	local function mobileLabel(label: TextLabel, textSize: number, size: UDim2, position: UDim2?)
-		local original = labelDefaults[label]
-		if not original then
-			original = {
-				size = label.Size,
-				position = label.Position,
-				textSize = label.TextSize,
-				wrapped = label.TextWrapped,
-				scaled = label.TextScaled,
-			}
-			labelDefaults[label] = original
-		end
-		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-		label.Size = if touch then size else original.size
-		label.Position = if touch and position then position else original.position
-		label.TextSize = if touch then textSize else original.textSize
-		label.TextScaled = if touch then false else original.scaled
-		label.TextWrapped = if touch then true else original.wrapped
+	assert(first, `[ClassMenuView] Missing authored template {name}`)
+	return first
+end
+local function textClone(source: TextLabel, name: string, parent: Instance): TextLabel
+	local copy = source:Clone()
+	copy.Name = name
+	-- A cloned label must not bring another owner's constraints or decorative children.
+	for _, child in copy:GetChildren() do
+		child:Destroy()
 	end
-	local function updateTouchTypography()
-		for _, row in rows do
-			for _, variant in { row.selected, row.unselected } do
-				mobileLabel(
-					expectTextLabel(variant, "ClassName"),
-					config.UI.TOUCH_ROW_NAME_SIZE,
-					UDim2.fromOffset(258, 40),
-					UDim2.fromOffset(96, 12)
-				)
-				mobileLabel(
-					expectTextLabel(variant, "Role"),
-					config.UI.TOUCH_ROW_ROLE_SIZE,
-					UDim2.fromOffset(258, 32),
-					UDim2.fromOffset(96, 54)
-				)
-			end
+	copy.BackgroundTransparency = 1
+	copy.Parent = parent
+	return copy
+end
+local function contains(values: { string }, id: string): boolean
+	return table.find(values, id) ~= nil
+end
+local function visible(instance: GuiObject): boolean
+	local ancestor: Instance? = instance
+	while ancestor do
+		if ancestor:IsA("GuiObject") and not ancestor.Visible then
+			return false
 		end
-		mobileLabel(className, config.UI.TOUCH_DETAIL_NAME_SIZE, UDim2.fromOffset(570, 51))
-		mobileLabel(classRole, config.UI.TOUCH_DETAIL_ROLE_SIZE, UDim2.fromOffset(570, 31))
-		mobileLabel(classQuote, classQuote.TextSize, UDim2.fromOffset(570, 24), UDim2.fromOffset(118, 144))
-		mobileLabel(description, config.UI.TOUCH_DESCRIPTION_SIZE, UDim2.fromOffset(694, 112))
-		for _, statId in config.STAT_ORDER do
-			local label = expectTextLabel(statRows[statId], "Label")
-			mobileLabel(label, config.UI.TOUCH_STAT_SIZE, UDim2.fromOffset(240, 32), UDim2.fromOffset(43, 0))
-			if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
-				label.TextScaled = true
-				local constraint = label:FindFirstChildWhichIsA("UITextSizeConstraint")
-				if not constraint then
-					local created = Instance.new("UITextSizeConstraint")
-					created.Parent = label
-					constraint = created
-				end
-				(constraint :: UITextSizeConstraint).MaxTextSize = config.UI.TOUCH_STAT_SIZE
-			end
+		if ancestor:IsA("ScreenGui") then
+			return ancestor.Enabled
 		end
+		ancestor = ancestor.Parent
 	end
-	updateTouchTypography()
-	table.insert(
-		connections,
-		UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateTouchTypography)
+	return false
+end
+local function over(instance: GuiObject, point: Vector2): boolean
+	local origin, size = instance.AbsolutePosition, instance.AbsoluteSize
+	return visible(instance)
+		and point.X >= origin.X
+		and point.Y >= origin.Y
+		and point.X <= origin.X + size.X
+		and point.Y <= origin.Y + size.Y
+end
+function ClassMenuView.new(
+	gui: ScreenGui,
+	config: Config,
+	onClose: () -> (),
+	onAction: (string) -> (),
+	onReroll: (boolean) -> ()
+): View
+	assert(gui:IsA("ScreenGui"), "[ClassMenuView] ClassUI must be a ScreenGui")
+	assert(
+		gui.Parent == Players.LocalPlayer:FindFirstChild("PlayerGui"),
+		"[ClassMenuView] Bind only the PlayerGui copy"
 	)
-	local activeStatTweens: { [Frame]: Tween } = {}
-	local statTweenConnections: { [Frame]: RBXScriptConnection } = {}
-	local statTargets: { [Frame]: UDim2 } = {}
-	local interactive = false
-	local destroyed = false
-	local selectedId = config.DEFAULT_CLASS_ID
-	local hasExplicitSelection = false
-	local receivedReadySnapshot = false
-	local shop: ShopSnapshot = {
-		ready = false,
-		starDust = 0,
-		equippedClassId = "",
-		ownedClassIds = {},
-		busy = false,
-		message = "",
-	}
-	local canAct = false
-	local pressTween: Tween? = nil
-	local pressRevision = 0
-	local clickScale = action:FindFirstChild("ClickScale") :: UIScale
-	assert(clickScale and clickScale:IsA("UIScale"), "PrimaryAction.ClickScale must be a UIScale")
-
-	local function renderShop()
-		for classId, row in rows do
-			local ownershipState = if shop.ready and shop.equippedClassId == classId
-				then "Equipped"
-				elseif shop.ready and table.find(shop.ownedClassIds, classId) ~= nil then "Owned"
-				else "Locked"
-			local color = config.UI.CLASS_ICON_COLORS[ownershipState]
-			row.selectedIcon.ImageColor3 = color
-			row.unselectedIcon.ImageColor3 = color
-			row.button:SetAttribute("OwnershipState", ownershipState)
-			if classId == selectedId then
-				heroIcon.ImageColor3 = color
-			end
-		end
-		local definition = config.DEFINITIONS[selectedId]
-		local owned = table.find(shop.ownedClassIds, selectedId) ~= nil
-		local equipped = shop.equippedClassId == selectedId
-		local canAfford = shop.starDust >= definition.cost
-		local label = if not shop.ready
-			then "LOADING"
-			elseif shop.busy then "SAVING"
-			elseif equipped then "EQUIPPED"
-			elseif owned then "EQUIP CLASS"
-			elseif canAfford then "UNLOCK CLASS"
-			else "NOT ENOUGH STARDUST"
-		canAct = shop.ready and not shop.busy and not equipped and (owned or canAfford) and onAction ~= nil
-		action.Active = interactive and canAct
-		action.Interactable = interactive and canAct
-		action.Selectable = interactive and canAct
-		local blue = shop.ready and not shop.busy and (owned or canAfford)
-		affordableAction.Visible = blue
-		unaffordableAction.Visible = not blue
-		affordableLabel.Text = label
-		unaffordableLabel.Text = label
-		local showPrice = shop.ready and not owned and not shop.busy
-		for _, variant in { affordableAction, unaffordableAction } do
-			for _, name in { "Price", "CurrencyIcon", "PriceDivider" } do
-				local ornament = variant:FindFirstChild(name)
-				if ornament and ornament:IsA("GuiObject") then
-					ornament.Visible = showPrice
-				end
-			end
-		end
-		affordablePrice.Text = tostring(definition.cost)
-		unaffordablePrice.Text = tostring(definition.cost)
-		balanceValue.Text = if shop.ready then tostring(shop.starDust) else "—"
-		classPrice.Text = if owned then "OWNED" else tostring(definition.cost)
-		statusCurrency.Text = if owned then "" else currencyName.Text
-		status.Text = if shop.message ~= ""
-			then shop.message
-			elseif equipped then "EQUIPPED FOR NEXT RUN"
-			elseif owned then "READY TO EQUIP"
-			else "PERMANENT UNLOCK"
-		action:SetAttribute("ClassId", selectedId)
-		action:SetAttribute("DisplayedCost", definition.cost)
-		action:SetAttribute("VisualState", if blue then "Affordable" else "Unaffordable")
-		action:SetAttribute("ActionState", label)
-		gui:SetAttribute("EquippedClassId", shop.equippedClassId)
+	local classes = node(gui, "ClassesF")
+	local perks = node(gui, "PerksF")
+	local odds = node(gui, "OddsF")
+	local currency = node(gui, "CurrencyH")
+	local bottom = node(gui, "BottomButtons")
+	local info = node(gui, "TopInfoH")
+	local motion = ClassMenuReveal.new(gui, config)
+	motion:SetReducedMotion(Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true)
+	local classHolder = node(classes, "Holder")
+	local list = node(node(classHolder, "ItemsHolder"), "ScrollingFrame")
+	local perkList = node(node(node(perks, "Holder"), "ItemsHolder"), "ScrollingFrame")
+	local oddsHolder = node(odds, "Holder")
+	local oddsList = node(oddsHolder, "ScrollingFrame")
+	local classTemplate = firstTemplate(list, "ClassTemp")
+	local oddsTemplate = firstTemplate(oddsList, "ChanceH")
+	local plusTemplate = firstTemplate(perkList, "PlusH")
+	local minusTemplate = firstTemplate(perkList, "MinH")
+	local buy: ImageButton = node(bottom, "BuyB")
+	local back: ImageButton = node(bottom, "BackB")
+	local rollButtons = node(classHolder, "RollButtons")
+	local normal: ImageButton = node(rollButtons, "RerollB")
+	local lucky: ImageButton = node(rollButtons, "LuckyRerollB")
+	local oddsButton: ImageButton = node(classHolder, "OddsB")
+	local icon: ImageButton = node(node(currency, "Holder"), "IconB")
+	local balance: TextLabel = node(node(currency, "Holder"), "CoinsValueT")
+	local description: TextLabel = node(node(node(perks, "Holder"), "Top"), "T2")
+	local countdown = textClone(node(oddsButton, "T"), "StockCountdown", gui)
+	countdown.AnchorPoint = Vector2.new(0.5, 0)
+	countdown.Size = config.UI.COUNTDOWN_SIZE
+	local status = textClone(node(buy, "T"), "ActionStatus", gui)
+	status.AnchorPoint = Vector2.new(0.5, 0)
+	status.Size = config.UI.STATUS_SIZE
+	status.Text = ""
+	local created: { Instance } = { countdown, status }
+	local connections: { RBXScriptConnection } = {}
+	local classRows: { [string]: any } = {}
+	local perkRows: { GuiObject } = {}
+	local selected = config.DEFAULT_CLASS_ID
+	local interactive, destroyed, explicit, receivedReady = false, false, false, false
+	local shop: ShopSnapshot? = nil
+	local lastResult = 0
+	local hasSnapshot = false
+	local oddsOpen = false
+	type Gesture = { origin: Vector2, moved: boolean, ownedOdds: boolean, consumed: boolean, ended: boolean }
+	local gestures: { [any]: Gesture } = {}
+	setmetatable(gestures, { __mode = "k" })
+	local active: { [any]: boolean } = {}
+	local pointerCount = 0
+	local view: any = {}
+	local function available(): boolean
+		return interactive
+			and shop ~= nil
+			and shop.ready
+			and shop.stockReady
+			and not shop.busy
+			and shop.resetAt > Workspace:GetServerTimeNow()
 	end
-
-	local function animatePress()
-		pressRevision += 1
-		local token = pressRevision
-		if pressTween then
-			pressTween:Cancel()
+	local function ownership(id: string): string
+		if shop and shop.ready then
+			if shop.equippedClassId == id then
+				return "Equipped"
+			end
+			if contains(shop.ownedClassIds, id) then
+				return "Owned"
+			end
 		end
-		if Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true then
-			clickScale.Scale = 1
-			return
+		return "Not Owned"
+	end
+	local function feedback()
+		local count = gui:GetAttribute("BalanceFeedbackCount")
+		gui:SetAttribute("BalanceFeedbackCount", (if type(count) == "number" then count else 0) + 1)
+		status.Text = "Not enough Coins"
+		motion:Feedback(balance)
+	end
+	local function updateClock()
+		local text = "Stock loading..."
+		if shop and shop.stockReady then
+			local remaining = math.max(0, math.ceil(shop.resetAt - Workspace:GetServerTimeNow()))
+			text = if remaining == 0
+				then "Refreshing stock..."
+				else string.format(
+					"Resets in %02d:%02d:%02d",
+					math.floor(remaining / 3600),
+					math.floor(remaining / 60) % 60,
+					remaining % 60
+				)
 		end
-		local pressInTween = TweenService:Create(
-			clickScale,
-			TweenInfo.new(config.UI.PRESS_IN_SECONDS),
-			{ Scale = config.UI.PRESS_SCALE }
+		if countdown.Text ~= text then
+			countdown.Text = text
+		end
+		-- Follow the artist's actual constrained panel and its protruding Odds tab.
+		local panelBottom = classes.AbsolutePosition.Y + classes.AbsoluteSize.Y
+		local tabBottom = oddsButton.AbsolutePosition.Y + oddsButton.AbsoluteSize.Y
+		local position = Vector2.new(
+			classes.AbsolutePosition.X + classes.AbsoluteSize.X * 0.5,
+			math.max(panelBottom, tabBottom) + config.UI.COUNTDOWN_GAP_PIXELS
 		)
-		pressTween = pressInTween
-		pressInTween:Play()
-		task.delay(config.UI.PRESS_IN_SECONDS, function()
-			if destroyed or token ~= pressRevision then
-				return
-			end
-			local pressOutTween =
-				TweenService:Create(clickScale, TweenInfo.new(config.UI.PRESS_OUT_SECONDS), { Scale = 1 })
-			pressTween = pressOutTween
-			pressOutTween:Play()
-		end)
-	end
-
-	local function stopStatTween(fillClip: Frame)
-		local completionConnection: RBXScriptConnection? = statTweenConnections[fillClip]
-		if completionConnection ~= nil then
-			statTweenConnections[fillClip] = nil
-			completionConnection:Disconnect()
-		end
-		local tween: Tween? = activeStatTweens[fillClip]
-		if tween ~= nil then
-			activeStatTweens[fillClip] = nil
-			tween:Cancel()
-		end
-	end
-
-	local function setStatFill(fillClip: Frame, target: UDim2)
-		stopStatTween(fillClip)
-		statTargets[fillClip] = target
-		if Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true or config.UI.STAT_TWEEN_SECONDS == 0 then
-			fillClip.Size = target
-			statTargets[fillClip] = nil
-			return
-		end
-
-		local tween = TweenService:Create(
-			fillClip,
-			TweenInfo.new(config.UI.STAT_TWEEN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Size = target }
+		countdown.Position = UDim2.fromOffset(position.X - gui.AbsolutePosition.X, position.Y - gui.AbsolutePosition.Y)
+		status.Position = UDim2.fromOffset(
+			bottom.AbsolutePosition.X + bottom.AbsoluteSize.X * 0.5 - gui.AbsolutePosition.X,
+			bottom.AbsolutePosition.Y + bottom.AbsoluteSize.Y - gui.AbsolutePosition.Y + config.UI.STATUS_GAP_PIXELS
 		)
-		activeStatTweens[fillClip] = tween
-		statTweenConnections[fillClip] = tween.Completed:Connect(function()
-			if activeStatTweens[fillClip] ~= tween then
-				return
-			end
-			activeStatTweens[fillClip] = nil
-			statTargets[fillClip] = nil
-			local completionConnection: RBXScriptConnection? = statTweenConnections[fillClip]
-			statTweenConnections[fillClip] = nil
-			if completionConnection ~= nil then
-				completionConnection:Disconnect()
-			end
-		end)
-		tween:Play()
 	end
-
-	local function setClass(id: string, explicit: boolean): boolean
+	local function render()
 		if destroyed then
-			return false
+			return
 		end
-
-		local definition = config.DEFINITIONS[id]
-		local selectedRow = rows[id]
-		if definition == nil or selectedRow == nil then
-			return false
+		local definition = config.DEFINITIONS[selected]
+		node(node(info, "ClassH"), "ClassT").Text = definition.displayName
+		node(info, "OwnedT").Text = ownership(selected)
+		if not shop or not shop.ready then
+			balance.Text = "..."
 		end
-
-		for classId, row in rows do
-			setRowSelected(row, classId == id)
+		gui:SetAttribute("EquippedClassId", if shop then shop.equippedClassId else "")
+		gui:SetAttribute("SelectedClassId", selected)
+		for id, row in classRows do
+			local holder = row.Holder
+			holder.Image = node(holder, if id == selected then "Active" else "Default").Value
+			motion:Select(holder, id == selected)
+			node(holder, "OwnedT").Text = ownership(id)
+			local stock = node(holder, "StockButton")
+			local stocked = shop ~= nil and shop.stockReady and contains(shop.inStockClassIds, id)
+			stock.Image = node(stock, if stocked then "GreenID" else "RedID").Value
+			node(stock, "StockT").Text = if shop == nil or not shop.stockReady
+				then "Loading"
+				elseif stocked then "In Stock"
+				else "No Stock"
+			node(row, "SelectHit").Interactable = interactive
+			stock.Interactable = interactive
 		end
-
-		className.Text = definition.displayName
-		classRole.Text = definition.role
-		classQuote.Text = definition.tagline
-		description.Text = definition.description
-		heroIcon.Image = definition.icon
-		startingItemName.Text = definition.startingItem.name
-		startingItemDescription.Text = definition.startingItem.description
-		startingItemIcon.Image = definition.startingItem.icon
-
-		selectedId = id
-		if explicit then
-			hasExplicitSelection = true
-		end
-		renderShop()
-
-		for _, statId in config.STAT_ORDER do
-			local value = definition.attributes[statId]
-			if value == nil then
-				return fail(`Class {id} is missing attribute {statId}`)
+		local action = "LOADING"
+		if shop and shop.busy then
+			action = "SAVING"
+		elseif shop and shop.ready and shop.stockReady and shop.resetAt > Workspace:GetServerTimeNow() then
+			if shop.equippedClassId == selected then
+				action = "EQUIPPED"
+			elseif contains(shop.ownedClassIds, selected) then
+				action = "EQUIP"
+			elseif contains(shop.inStockClassIds, selected) then
+				action = "BUY"
+			else
+				action = "NO STOCK"
 			end
-			local statRow = statRows[statId]
-			local fillClip = statFillClips[statId]
-			expectTextLabel(statRow, "Label").Text = statDisplayName(statId)
-			expectTextLabel(statRow, "ValueLabel").Text = tostring(value)
-			statRow:SetAttribute("Value", value)
-			statRow:SetAttribute("Maximum", config.STAT_MAXIMUM)
-			setStatFill(fillClip, UDim2.fromScale(math.clamp(value / config.STAT_MAXIMUM, 0, 1), 1))
 		end
-
-		gui:SetAttribute("SelectedClassId", id)
+		node(buy, "T").Text = action
+		buy:SetAttribute("ActionState", action)
+		buy.Interactable = available() and (action == "BUY" or action == "EQUIP")
+		normal.Interactable = available()
+		lucky.Interactable = available() and shop ~= nil and shop.luckyAvailable
+		back.Interactable = interactive
+		oddsButton.Interactable = interactive
+		icon.Interactable = interactive
+		node(node(normal, "PriceH"), "PriceT").Text = `{config.SHOP.REROLL_COST}`
+		node(node(lucky, "PriceH"), "PriceT").Text = if shop and shop.luckyAvailable then "TEST" else "COMING SOON"
+		updateClock()
+	end
+	local function details()
+		for _, row in perkRows do
+			motion:Forget(row)
+			row:Destroy()
+		end
+		table.clear(perkRows)
+		local definition = config.DEFINITIONS[selected]
+		description.Text = definition.description
+		local function add(template: GuiObject, values: { string }?, kind: string)
+			if values == nil or selected == config.DEFAULT_CLASS_ID then
+				return
+			end
+			for _, text in values do
+				local row = template:Clone()
+				row.Name = kind .. tostring(#perkRows + 1)
+				row:SetAttribute("PerkKind", kind)
+				row.LayoutOrder = #perkRows + 1
+				node(row, "T").Text = text
+				row.Visible = true
+				row.Parent = perkList
+				table.insert(perkRows, row)
+			end
+		end
+		add(plusTemplate, definition.benefits, "Positive")
+		add(minusTemplate, definition.drawbacks, "Negative")
+	end
+	function view:SetClass(id: string): boolean
+		if destroyed or classRows[id] == nil then
+			return false
+		end
+		selected, explicit = id, true
+		details()
+		render()
+		local visuals: { GuiObject } = { description }
+		for _, row in perkRows do
+			table.insert(visuals, row)
+		end
+		motion:Details(visuals)
 		return true
 	end
-
-	local view: View
-	view = {
-		SetInteractive = function(_self: View, enabled: boolean)
-			if destroyed then
-				return
-			end
-			interactive = enabled
-			renderShop()
-			classList.ScrollingEnabled = enabled
-			classList.Active = enabled
-			for _, row in rows do
-				row.button.Active = enabled
-				row.button.Interactable = enabled
-				row.button.Selectable = enabled
-			end
-		end,
-		SetShopSnapshot = function(_self: View, snapshot: ShopSnapshot)
-			if destroyed then
-				return
-			end
-			shop = snapshot
-			local selectSavedClass = snapshot.ready and not receivedReadySnapshot and not hasExplicitSelection
-			if snapshot.ready then
-				receivedReadySnapshot = true
-			end
-			if selectSavedClass and setClass(snapshot.equippedClassId, false) then
-				return
-			end
-			renderShop()
-		end,
-		SetClass = function(_self: View, id: string): boolean
-			return setClass(id, true)
-		end,
-		Destroy = function(self: View)
-			if destroyed then
-				return
-			end
-			self:SetInteractive(false)
-			destroyed = true
-			pressRevision += 1
-			if pressTween then
-				pressTween:Cancel()
-			end
-			clickScale.Scale = 1
-			closeButton.Active = false
-			closeButton.Interactable = false
-			closeButton.Selectable = false
-			for fillClip in activeStatTweens do
-				stopStatTween(fillClip)
-			end
-			for fillClip, completionConnection in statTweenConnections do
-				statTweenConnections[fillClip] = nil
-				completionConnection:Disconnect()
-			end
-			table.clear(statTargets)
-			for _, connection in connections do
-				connection:Disconnect()
-			end
-			table.clear(connections)
-			for _, row in clonedRows do
-				row:Destroy()
-			end
-			table.clear(clonedRows)
-		end,
-	}
-	table.insert(
-		connections,
-		action.Activated:Connect(function()
-			if interactive and canAct and not destroyed and onAction then
-				animatePress()
-				onAction(selectedId)
-			end
+	function view:IsOddsOpen(): boolean
+		return not destroyed and oddsOpen
+	end
+	function view:CloseOdds(): boolean
+		if destroyed or not oddsOpen then
+			return false
+		end
+		oddsOpen = false
+		gui:SetAttribute("OddsOpen", false)
+		motion:Odds(odds, false, function()
+			odds.Visible = false
 		end)
-	)
-
-	for classId, row in rows do
+		return true
+	end
+	function view:_BeginPointer(pointer: any, point: Vector2)
+		if destroyed or not interactive then
+			return
+		end
+		if not active[pointer] then
+			pointerCount += 1
+		end
+		active[pointer] = true
+		gestures[pointer] = { origin = point, moved = false, ownedOdds = oddsOpen, consumed = false, ended = false }
+		if pointerCount > 1 then
+			for _, gesture in pairs(gestures) do
+				if not gesture.ended then
+					gesture.moved = true
+				end
+			end
+		end
+	end
+	function view:_MovePointer(pointer: any, point: Vector2)
+		local gesture = gestures[pointer]
+		if gesture and (point - gesture.origin).Magnitude > config.UI.TAP_MOVEMENT_PIXELS then
+			gesture.moved = true
+		end
+	end
+	function view:_EndPointer(pointer: any, point: Vector2)
+		view:_MovePointer(pointer, point)
+		local gesture = gestures[pointer]
+		if active[pointer] then
+			active[pointer] = nil
+			pointerCount -= 1
+		end
+		if not gesture then
+			return
+		end
+		gesture.ended = true
+		if gesture.ownedOdds then
+			gesture.consumed = true
+			if not gesture.moved then
+				view:CloseOdds()
+			end
+		elseif gesture.moved then
+			gesture.consumed = true
+		end
+	end
+	function view:_Activate(intent: string, pointer: any, id: string?)
+		if destroyed or not interactive then
+			return
+		end
+		local gesture = if pointer ~= nil then gestures[pointer] else nil
+		if gesture and (gesture.consumed or gesture.moved or gesture.ownedOdds) then
+			return
+		end
+		if oddsOpen then
+			-- A pointer which opened Odds is already complete, and cannot activate a second control.
+			if gesture then
+				gesture.consumed = true
+			end
+			view:CloseOdds()
+			return
+		end
+		if intent == "Odds" then
+			oddsOpen = true
+			odds.Visible = true
+			gui:SetAttribute("OddsOpen", true)
+			motion:Odds(odds, true, function() end)
+			if gesture then
+				gesture.consumed = true
+			end
+		elseif intent == "Back" then
+			onClose()
+		elseif intent == "Select" and id then
+			view:SetClass(id)
+		elseif intent == "Buy" and available() and buy.Interactable and shop then
+			if buy:GetAttribute("ActionState") == "BUY" and shop.starDust < config.DEFINITIONS[selected].cost then
+				feedback()
+				return
+			end
+			onAction(selected)
+		elseif intent == "Reroll" and available() and normal.Interactable and shop then
+			if shop.starDust < config.SHOP.REROLL_COST then
+				feedback()
+				return
+			end
+			onReroll(false)
+		elseif intent == "Lucky" and available() and lucky.Interactable then
+			onReroll(true)
+		end
+	end
+	local function bind(button: GuiButton, intent: string, id: string?, visual: GuiObject?)
+		motion:BindButton(button, visual)
 		table.insert(
 			connections,
-			row.button.Activated:Connect(function()
-				if interactive and not destroyed then
-					view:SetClass(classId)
-				end
+			button.Activated:Connect(function(input: InputObject)
+				view:_Activate(intent, input, id)
 			end)
 		)
 	end
+	for index, id in config.ORDER do
+		local definition = config.DEFINITIONS[id]
+		local row: any = classTemplate:Clone()
+		row.Name = id
+		row.LayoutOrder = index
+		row:SetAttribute("ClassId", id)
+		row.Visible = true
+		row.Parent = list
+		table.insert(created, row)
+		classRows[id] = row
+		local holder = node(row, "Holder")
+		node(holder, "ClassNameT").Text = definition.displayName
+		node(holder, "PlayerIcon").Image = definition.icon
+		node(node(holder, "PriceH"), "CoinValueT").Text = if definition.cost == 0 then "FREE" else `{definition.cost}`
+		local hit = Instance.new("TextButton")
+		hit.Name = "SelectHit"
+		hit.Text = ""
+		hit.BackgroundTransparency = 1
+		hit.Size = UDim2.fromScale(1, 1)
+		hit.ZIndex = holder.ZIndex + 1
+		hit.Parent = row
+		bind(hit, "Select", id, holder)
+		bind(node(holder, "StockButton"), "Select", id, holder)
+		local chance: any = oddsTemplate:Clone()
+		chance.Name = id
+		chance.LayoutOrder = index
+		chance:SetAttribute("ClassId", id)
+		chance.Visible = true
+		chance.Parent = oddsList
+		table.insert(created, chance)
+		local title = node(chance, "ClassNameT")
+		title.Text = definition.displayName
+		title.Size = config.UI.ODDS_NAME_SIZE
+		title.Position = config.UI.ODDS_NAME_POSITION
+		local normalText: TextLabel = node(chance, "ChanceT")
+		normalText.Text = `{math.round(config.SHOP.STOCK_ODDS[id].normal * 100)}%`
+		normalText.TextColor3 = config.UI.ODDS_NORMAL_COLOR
+		normalText.Size = config.UI.ODDS_VALUE_SIZE
+		normalText.Position = config.UI.ODDS_NORMAL_POSITION
+		normalText.TextXAlignment = Enum.TextXAlignment.Center
+		local luckyText = textClone(normalText, "LuckyChanceT", chance)
+		luckyText.Text = `{math.round(config.SHOP.STOCK_ODDS[id].lucky * 100)}%`
+		luckyText.Position = config.UI.ODDS_LUCKY_POSITION
+		luckyText.TextColor3 = config.UI.ODDS_LUCKY_COLOR
+		local divider = Instance.new("Frame")
+		divider.Name = "ColumnDivider"
+		divider.BorderSizePixel = 0
+		divider.BackgroundColor3 = config.UI.ODDS_NORMAL_COLOR
+		divider.AnchorPoint = Vector2.new(0.5, 0.5)
+		divider.Size = config.UI.ODDS_DIVIDER_SIZE
+		divider.Position = config.UI.ODDS_DIVIDER_POSITION
+		divider.Parent = chance
+	end
+	local headers: { { name: string, position: UDim2, color: Color3 } } = {
+		{ name = "Normal", position = config.UI.ODDS_NORMAL_POSITION, color = config.UI.ODDS_NORMAL_COLOR },
+		{ name = "Lucky", position = config.UI.ODDS_LUCKY_POSITION, color = config.UI.ODDS_LUCKY_COLOR },
+	}
+	for _, item in headers do
+		local label = textClone(node(oddsTemplate, "ChanceT"), item.name .. "Header", oddsHolder)
+		label.Text = item.name
+		label.TextColor3 = item.color
+		label.Size = config.UI.ODDS_HEADER_SIZE
+		label.Position = UDim2.fromScale(item.position.X.Scale, config.UI.ODDS_HEADER_Y)
+		table.insert(created, label)
+	end
+	bind(buy, "Buy", nil)
+	bind(back, "Back", nil)
+	bind(normal, "Reroll", nil)
+	bind(lucky, "Lucky", nil)
+	bind(oddsButton, "Odds", nil)
+	bind(icon, "Icon", nil)
+	local function pointerInput(input: InputObject): boolean
+		return input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
+	end
+	local mousePointer: InputObject? = nil
 	table.insert(
 		connections,
-		closeButton.Activated:Connect(function()
-			if not destroyed then
-				onClose()
+		UserInputService.InputBegan:Connect(function(input)
+			if pointerInput(input) then
+				if input.UserInputType == Enum.UserInputType.MouseButton1 then
+					mousePointer = input
+				end
+				view:_BeginPointer(input, Vector2.new(input.Position.X, input.Position.Y))
+			elseif input.UserInputType == Enum.UserInputType.MouseWheel then
+				for _, gesture in pairs(gestures) do
+					if not gesture.ended then
+						gesture.moved = true
+					end
+				end
 			end
 		end)
 	)
+	table.insert(
+		connections,
+		UserInputService.InputChanged:Connect(function(input)
+			local pointer = if input.UserInputType == Enum.UserInputType.MouseMovement then mousePointer else input
+			if pointer then
+				view:_MovePointer(pointer, Vector2.new(input.Position.X, input.Position.Y))
+			end
+			if input.UserInputType == Enum.UserInputType.MouseWheel then
+				for _, gesture in pairs(gestures) do
+					if not gesture.ended then
+						gesture.moved = true
+					end
+				end
+			end
+		end)
+	)
+	table.insert(
+		connections,
+		UserInputService.InputEnded:Connect(function(input)
+			if pointerInput(input) then
+				view:_EndPointer(input, Vector2.new(input.Position.X, input.Position.Y))
+			end
+			if input == mousePointer then
+				mousePointer = nil
+			end
+		end)
+	)
+	local function cancelPointers()
+		for _, gesture in pairs(gestures) do
+			gesture.moved = true
+			gesture.consumed = true
+		end
+		table.clear(active)
+		pointerCount = 0
+		mousePointer = nil
+	end
+	table.insert(connections, UserInputService.WindowFocusReleased:Connect(cancelPointers))
+	function view:SetInteractive(enabled: boolean)
+		if destroyed then
+			return
+		end
+		interactive = enabled
+		if not enabled then
+			view:CloseOdds()
+			cancelPointers()
+			motion:Cancel()
+			odds.Visible = false
+		end
+		for _, scrolling in { list, perkList, oddsList } do
+			scrolling.ScrollingEnabled = enabled
+			scrolling.Active = enabled
+		end
+		render()
+	end
+	function view:SetShopSnapshot(snapshot: ShopSnapshot)
+		if destroyed then
+			return
+		end
+		local firstReady = snapshot.ready and not receivedReady
+		local previousDay = if shop then shop.stockDay else -1
+		local copy = table.clone(snapshot)
+		copy.ownedClassIds = table.clone(snapshot.ownedClassIds)
+		copy.inStockClassIds = table.clone(snapshot.inStockClassIds)
+		shop = copy
+		if snapshot.ready then
+			motion:Balance(balance, snapshot.starDust, firstReady)
+		end
+		if snapshot.ready and not receivedReady then
+			receivedReady = true
+			if not explicit and classRows[snapshot.equippedClassId] then
+				selected = snapshot.equippedClassId
+				details()
+			end
+		end
+		status.Text = snapshot.message
+		if snapshot.resultRequestId ~= 0 and snapshot.resultRequestId ~= lastResult and snapshot.resultCode ~= "" then
+			lastResult = snapshot.resultRequestId
+			gui:SetAttribute("ConfirmedResultRequestId", lastResult)
+			gui:SetAttribute("ConfirmedResultCode", snapshot.resultCode)
+			if hasSnapshot then
+				if snapshot.resultCode == "InsufficientFunds" then
+					feedback()
+				elseif snapshot.resultCode == "Unlocked" or snapshot.resultCode == "Equipped" then
+					motion:Pulse(buy, config.UI.SUCCESS_COLOR, config.UI.FEEDBACK_SECONDS)
+				elseif snapshot.resultCode == "Rerolled" or snapshot.resultCode == "LuckyRerolled" then
+					local badges = {}
+					for _, id in config.ORDER do
+						table.insert(badges, node(classRows[id].Holder, "StockButton"))
+					end
+					motion:Stock(badges, snapshot.resultCode == "LuckyRerolled")
+				end
+			end
+		end
+		if hasSnapshot and snapshot.stockReady and snapshot.stockDay ~= previousDay then
+			local badges = {}
+			for _, id in config.ORDER do
+				table.insert(badges, node(classRows[id].Holder, "StockButton"))
+			end
+			motion:Stock(badges, false)
+		end
+		hasSnapshot = hasSnapshot or snapshot.ready
+		render()
+	end
+	function view:IsPreviewPoint(point: Vector2): boolean
+		if destroyed or not interactive or not gui.Enabled or odds.Visible then
+			return false
+		end
+		for _, panel in { classes, perks, currency, bottom, info, countdown, status } do
+			if over(panel, point) then
+				return false
+			end
+			for _, child in panel:GetDescendants() do
+				if child:IsA("GuiObject") and over(child, point) then
+					return false
+				end
+			end
+		end
+		local origin, size = gui.AbsolutePosition, gui.AbsoluteSize
+		if size.X <= 0 or size.Y <= 0 then
+			return false
+		end
+		local relative = Vector2.new((point.X - origin.X) / size.X, (point.Y - origin.Y) / size.Y)
+		return relative.X >= config.UI.PREVIEW_MIN.X
+			and relative.Y >= config.UI.PREVIEW_MIN.Y
+			and relative.X <= config.UI.PREVIEW_MAX.X
+			and relative.Y <= config.UI.PREVIEW_MAX.Y
+	end
+	local expiredBoundary: number? = nil
+	local clockThread = task.spawn(function()
+		while not destroyed do
+			task.wait(config.UI.COUNTDOWN_UPDATE_SECONDS)
+			if not destroyed then
+				if
+					shop
+					and shop.resetAt > 0
+					and shop.resetAt <= Workspace:GetServerTimeNow()
+					and expiredBoundary ~= shop.resetAt
+				then
+					expiredBoundary = shop.resetAt
+					render()
+				else
+					updateClock()
+				end
+			end
+		end
+	end)
+	function view:Destroy()
+		if destroyed then
+			return
+		end
+		destroyed = true
+		interactive = false
+		oddsOpen = false
+		cancelPointers()
+		motion:Destroy()
+		task.cancel(clockThread)
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		for _, row in perkRows do
+			motion:Forget(row)
+			row:Destroy()
+		end
+		for _, instance in created do
+			instance:Destroy()
+		end
+		for key in pairs(gestures) do
+			gestures[key] = nil
+		end
+	end
+	table.insert(
+		connections,
+		gui.Destroying:Connect(function()
+			view:Destroy()
+		end)
+	)
+	function view:GetReveal(): ClassMenuReveal.Reveal
+		return motion
+	end
 	table.insert(
 		connections,
 		Players.LocalPlayer:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function()
-			if destroyed or Players.LocalPlayer:GetAttribute("ReducedHudMotion") ~= true then
-				return
-			end
-			for fillClip, target in statTargets do
-				stopStatTween(fillClip)
-				fillClip.Size = target
-				statTargets[fillClip] = nil
-			end
+			motion:SetReducedMotion(Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true)
+			odds.Visible = oddsOpen
 		end)
 	)
-
-	view:SetInteractive(false)
-	if not setClass(config.DEFAULT_CLASS_ID, false) then
-		view:Destroy()
-		return fail(`DEFAULT_CLASS_ID {config.DEFAULT_CLASS_ID} is not configured`)
-	end
-	return view
+	odds.Visible = false
+	gui:SetAttribute("OddsOpen", false)
+	details()
+	render()
+	return view :: View
 end
-
 return ClassMenuView

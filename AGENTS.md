@@ -5,10 +5,12 @@ this whole file at the start of each session.
 
 ## Read first
 
-1. [docs/00-index.md](docs/00-index.md) — map of all project docs.
-2. The `docs/systems/` note for the system you are touching.
-3. [docs/DESIGN.md](docs/DESIGN.md) before any gameplay work.
-4. For "where is X" or "what calls Y", run `graphify query "<question>"`
+1. The last few entries of [docs/session-log.md](docs/session-log.md) —
+   where the previous session stopped and what's next.
+2. [docs/00-index.md](docs/00-index.md) — map of all project docs.
+3. The `docs/systems/` note for the system you are touching.
+4. [docs/DESIGN.md](docs/DESIGN.md) before any gameplay work.
+5. For "where is X" or "what calls Y", run `graphify query "<question>"`
    before grepping. The graph covers `src/` only.
 
 ## The game
@@ -94,6 +96,17 @@ use either to edit script source.
 5. **Close out.** Update the `docs/systems/` note for what changed, append
    to [docs/session-log.md](docs/session-log.md) (date, agent, what changed,
    open issues), run `stylua src`, then commit.
+
+## Wrapping up a session
+
+When the human says "wrap up" (or runs `/wrap-up`), even mid-task:
+
+1. Update the `docs/systems/` note for every system touched this session.
+2. Append a session-log entry: date, agent, what changed, **status**
+   (done, or exactly where unfinished work stands), **next steps**, and
+   open questions. Write it so a fresh session can continue from it alone.
+3. Run `stylua src` if any Luau changed.
+4. Commit. Unfinished work gets a `WIP:` prefix in the commit message.
 
 ## UI
 

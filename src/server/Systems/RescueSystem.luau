@@ -749,7 +749,11 @@ local function completeDelivery(record: AstronautRecord)
 	playAnimation(record, GameConfig.RESCUE.IDLE_ANIMATION_ID, true, Enum.AnimationPriority.Idle)
 	RunCurrencySystem.AwardParty(GameConfig.RESCUE.REWARD_STARDUST)
 	task.defer(showFeedbackEffects, record, GameConfig.RESCUE.DELIVERY_SOUND_ID, GameConfig.RESCUE.SPEECH_TEXT)
-	task.defer(sendPartyFeedback, RescueFeedbackCode.Delivered, GameConfig.RESCUE.MESSAGE_DELIVERED)
+	task.defer(
+		sendPartyFeedback,
+		RescueFeedbackCode.Delivered,
+		string.format(GameConfig.RESCUE.MESSAGE_DELIVERED, GameConfig.RESCUE.REWARD_STARDUST)
+	)
 end
 
 local function beginDelivery(record: AstronautRecord): boolean

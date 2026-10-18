@@ -15,8 +15,8 @@ crafting menu and the end of a run. Spec:
   `GetRoot`, `GetStage`, `IsGroupVisible`, `RegisterPiece(group, piece)` and
   a `Changed` event for the view modules added in later build steps. A
   piece stays hidden until a view registers it, so the artist's placeholder
-  content never shows. The 4 decorative `Main.Line` images and the hotbar
-  are wired (build steps 1 and 2).
+  content never shows. The 4 decorative `Main.Line` images, hotbar and
+  vitals are wired (build steps 1–3).
 - [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau): started by
   `HUDController.Init`, with the controller passed in to avoid a circular
   require. Binds the artist's `Main.HotBar` slots, hides `ItemIcon`, and
@@ -92,10 +92,42 @@ Source: [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau),
   helper labels, restores captured artist properties, and invalidates
   delayed work. `HUDHotbar.Start` also returns a cleanup function.
 
+## Vitals (step 3)
+
+Source: [HUDVitals](../../src/client/UI/HUD/HUDVitals.luau),
+[HUDConfig.VITALS](../../src/shared/Config/HUDConfig.luau), and
+[VitalsHUDController](../../src/client/Controllers/VitalsHUDController.luau).
+
+- `HUDController.Init` starts `HUDVitals` with the controller passed in.
+  It registers `Main.Bars` as `vitals`, using the existing RestorePower /
+  Full and spectating gates.
+- Local Humanoid `Health / MaxHealth` drives `HealthH.Fill`; player
+  `Hunger / MaxHunger` drives `HungerH.Fill`. Only authored Y size scales.
+  `Oxygen / MaxOxygen` drives `OxygenH.Fill` X size; its position preserves
+  the authored left edge and anchor. `OxygenH.SlotNumberT` displays the
+  floored raw oxygen value, including larger tanks.
+- Ratios clamp to 0–1. Missing or invalid values fall back to full;
+  missing attribute maxima use `GameConfig` defaults. A missing Humanoid
+  or nonpositive maximum also uses a full-safe ratio.
+- Strictly below the configured thresholds (health 0.25, hunger 0.2,
+  oxygen 0.25), the fill uses a steady `LOW_COLOR` tint at
+  `LOW_TINT_ALPHA`. Each fill publishes `HUDVitalIsLow` for the step-11
+  pulse. Recovery restores its captured color. There are no new tweens
+  or frame loops.
+- Character and Humanoid replacement, root replacement and relevant
+  `Bars` structure changes rebind through events. Unbind restores captured
+  fill properties, the oxygen label and the low-state attribute, disconnects
+  bindings and invalidates queued work. `Start` returns cleanup.
+- Offline coverage: [run-vitals-tests.mjs](../../tools/hud/run-vitals-tests.mjs).
+  Checked in Studio Play at desktop size (2026-10-18). With client-side
+  test values in the Restore Power stage: hunger filled from the bottom,
+  oxygen drained toward the left with a red low tint and the raw number
+  "18", and the old dials were hidden. Phone and tablet fit is (verify).
+
 ## Old HUD flags
 
 `HUDConfig.LEGACY_ENABLED` gates each old piece at its owner. As of build
-step 2, these are off:
+step 3, these are off:
 - `HOTBAR`: the five legacy slot buttons and `LunarItemCaption` stay
   hidden even if `VisualSystem` restyles them. `GameHUD.Hotbar` and its
   `LunarHintDock` remain for the existing React drop hint and Helmet
@@ -106,8 +138,14 @@ step 2, these are off:
 - `DAMAGE_FLASH`: `DamageOverlayGui` is disabled and the flash call is
   gated in `VitalsHUDController`. The CombatDamage overlay is left out of
   the Foundation mount.
+- `VITALS`: `GameHUD.Status` stays in the tree and hidden, including the
+  old oxygen warning caption. Oxygen warning audio, Humanoid health
+  binding, the gated damage hook, and `OxygenUpgradeHintText` /
+  `OxygenUpgradeHintRevision` publication continue in `VitalsHUDController`.
+- `HUNGER_BANNER`: suppresses the `MoonWarning` presentation while keeping
+  hunger threshold crossing, arming and expiry logic.
 
-The rest are turned off as their replacements land (spec build steps 3–7).
+The rest are turned off as their replacements land (spec build steps 4–7).
 
 ## Studio state
 

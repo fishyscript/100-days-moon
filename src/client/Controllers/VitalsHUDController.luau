@@ -494,7 +494,7 @@ local function updateOxygenUpgradeHint(): ()
 	localPlayer:SetAttribute(OXYGEN_UPGRADE_HINT_CONFIG.REVISION_ATTRIBUTE_NAME, currentRevision + 1)
 end
 
-local function updateOxygen(animate: boolean?)
+local function updateOxygen(animate: boolean?): ()
 	updateOxygenUpgradeHint()
 	local maximum = math.max(numberAttribute("MaxOxygen", GameConfig.OXYGEN.MAX), 1)
 	local value = math.clamp(numberAttribute("Oxygen", maximum), 0, maximum)
@@ -514,8 +514,8 @@ local function updateOxygen(animate: boolean?)
 		and localPlayer:GetAttribute("RunParticipant") == true
 		and localPlayer:GetAttribute("IsAlive") == true
 		and value / maximum <= GameConfig.OXYGEN.LOW_WARNING_RATIO
-	oxygenWarningActive = shouldWarn
-	if shouldWarn then
+	oxygenWarningActive = shouldWarn and HUDConfig.LEGACY_ENABLED.VITALS
+	if oxygenWarningActive then
 		oxygenCaption.Text = if value <= 0 then OXYGEN_WARNING_CONFIG.DEPLETED_TEXT else OXYGEN_WARNING_CONFIG.LOW_TEXT
 		oxygenCaption.TextColor3 = LUNAR_STYLE.WARNING
 		updateOxygenPulse(0)
@@ -578,9 +578,9 @@ local function updateHunger(animate: boolean?): ()
 
 	hungerWarningRevision += 1
 	local revision = hungerWarningRevision
-	hungerWarningVisible = true
+	hungerWarningVisible = HUDConfig.LEGACY_ENABLED.HUNGER_BANNER
 	hungerWarningStarving = hunger <= 0
-	VisualSystem.SetHungerWarning(hungerWarning, true, hungerWarningStarving)
+	VisualSystem.SetHungerWarning(hungerWarning, hungerWarningVisible, hungerWarningStarving)
 	task.delay(GameConfig.HUNGER.WARNING_DURATION_SECONDS, function(): ()
 		if revision == hungerWarningRevision then
 			dismissHungerWarning()
@@ -588,7 +588,7 @@ local function updateHunger(animate: boolean?): ()
 	end)
 end
 
-local function updateOpeningPresentation()
+local function updateOpeningPresentation(): ()
 	if workspace:GetAttribute(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME) == true then
 		updateOxygen(false)
 		status.Visible = false
@@ -600,14 +600,14 @@ local function updateOpeningPresentation()
 		phase,
 		generatorMarker:GetAttribute(startupAttribute) == true
 	)
-	status.Visible = visible
+	status.Visible = HUDConfig.LEGACY_ENABLED.VITALS and visible
 	if not visible then
 		openingRevealActive = false
 		openingRevealed = false
 		openingFade.SetAlpha(0)
 		return
 	end
-	if not openingRevealed then
+	if HUDConfig.LEGACY_ENABLED.VITALS and not openingRevealed then
 		openingRevealed = true
 		local endsAt = workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.VITALS_REVEAL_ENDS_AT)
 		openingRevealEndsAt = if type(endsAt) == "number" then endsAt else 0

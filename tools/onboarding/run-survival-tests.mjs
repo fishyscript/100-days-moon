@@ -7,7 +7,11 @@ const config=read('src/shared/Config/GameConfig.luau');
 function block(name){const start=config.indexOf(`\t${name} = {`);const tail=config.slice(start);return tail.slice(tail.indexOf('{'),tail.search(/^\t\},/m)+2);}
 let out='local extracted={}\n';
 const vitalsPath='src/client/Controllers/VitalsHUDController.luau';
-out+=`extracted.oxygenHud=[====[${fn(vitalsPath,'updateOxygen')}]====]\n`;
+const hudConfig=read('src/shared/Config/HUDConfig.luau');
+const legacyFlags=hudConfig.match(/\tLEGACY_ENABLED = table\.freeze\((\{[\s\S]*?\n\t\})\),/);
+if(!legacyFlags)throw Error('HUDConfig.LEGACY_ENABLED');
+// updateOxygen owns the legacy visual gate; execute it with the real flags.
+out+=`extracted.oxygenHud=[====[local HUDConfig={LEGACY_ENABLED=${legacyFlags[1]}}\n${fn(vitalsPath,'updateOxygen')}]====]\n`;
 out+=`extracted.oxygenHint=[====[${read(vitalsPath).includes('function updateOxygenUpgradeHint(') ? fn(vitalsPath,'updateOxygenUpgradeHint') : ''}]====]\n`;
 out+=`extracted.operationalHud=[====[${fn('src/shared/Modules/RunOpeningPresentationRules.luau','RunOpeningPresentationRules.ShouldShowOperationalHud')}]====]\n`;
 out+=`extracted.normalizeOpeningPhase=[====[${fn('src/shared/Modules/RunOpeningPresentationRules.luau','RunOpeningPresentationRules.NormalizePhase')}]====]\n`;

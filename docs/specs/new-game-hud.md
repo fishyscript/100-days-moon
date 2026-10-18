@@ -575,19 +575,49 @@ which use tweens.
 10. **Crewmates:** plus the server health mirror.
 11. **Motion pass:** from the tween discussion.
 
-## Motion (to be planned in the tween discussion)
+## Motion (agreed in the tween discussion, 2026-10-18)
 
-Requested so far:
-- The 4 lines slide in with the rest of the Full stage when power is
-  restored.
-- Vital bars arrive at Restore Power.
-- Day counter combination-lock roll.
-- Notification typing, fade in and fade out.
-- Low-vital pulse.
-- `?` attention pulse.
-- Panel open / close.
+The feel is **snappy**: 0.15–0.3 s moves with a small overshoot (`Back`
+`Out`) for arrivals, and quick `Quad` / `Quart` exits. The one bigger
+moment is the power-restored reveal. The rules:
+- Nothing blocks input.
+- Every value lives in `HUDConfig.MOTION`.
+- Tweens are created on events, never per frame.
+- Reduced motion (`ReducedHudMotion`) jumps every tween to its end state,
+  and also settles tweens already running when it's turned on.
+- Pixel distances are scaled by the HUD's absolute size, so the motion
+  looks alike on phone and desktop.
 
-All values go in `HUDConfig.MOTION`. Reduced motion settles instantly.
+| Moment | Motion |
+|---|---|
+| Spawn (Opening stage) | Hotbar rises 24 px + fades in, `Back` `Out` 0.3 s |
+| Restore Power | Health, hunger, oxygen rise 20 px + fade, `Back` `Out` 0.3 s, 0.06 s apart |
+| Power restored | **Lines slide in from their own screen edge** (left lines from the left, right from the right), `Quart` `Out` 0.45 s, top pair first, bottom pair +0.08 s. Then: day counter drops 12 px + fades (`Back` `Out` 0.3 s); ?/⚙ pop from scale 0 (`Back` `Out` 0.25 s, 0.05 s apart); crewmate rows slide in from the right (0.05 s apart); key hints slide in from the left (0.04 s apart). About 1 s in total |
+| New day (padlock) | **Only the digits that change roll.** The old digit slides up and out while the new one rises from below into place, `Back` `Out` 0.35 s ("click"). Changed digits go right to left, 0.06 s apart. "DAY" does a 1.06× bump when the roll lands. The number is split into 3 digit labels at runtime inside a clipping frame sized to `DaysT`, with `DaysT`'s font and color; the art isn't changed |
+| Notification in | Pill fades in + slides down 8 px, `Quad` `Out` 0.2 s; dot pops 0 → 1.2 → 1 (0.2 s); then the text types at `TYPE_CHARS_PER_SECOND` (40) |
+| Notification (Problem) | Red dot blinks twice (0.12 s each) |
+| Notification update | Text swaps without retyping; the label bumps 1.1× (0.15 s) |
+| Notification out | Fade + slide up 8 px, `Quad` `In` 0.25 s, then removed |
+| Vital value change | Fill glides to the new size, `Quad` `Out` 0.25 s |
+| Health drop | Health square flashes white 0.1 s |
+| Low vital | Fill tints toward red and back, plus icon 1 → 1.1×, `Sine` `InOut`, 0.8 s cycle, while low. Reduced motion: steady red tint |
+| Hotbar select | New slot 1 → 1.08× (`Back` `Out` 0.15 s); old slot back to 1 (0.12 s); light/dark look crossfades 0.12 s |
+| Hotbar press | 0.94× for 0.08 s, release `Back` `Out` |
+| Item added to a slot | Preview pops 0.8 → 1 (`Back` `Out` 0.2 s) |
+| Bracelet `x/x` | Fades in 0.15 s under the slot; bumps 1.1× when the count changes |
+| Item name | Fades in + rises 6 px (0.18 s), holds `NAME_HOLD_SECONDS` 1.35, fades out `NAME_FADE_SECONDS` 0.4 |
+| Drop hint / key hints show/hide | Fade 0.15 s; drop hint also rises 6 px |
+| ?/⚙ buttons | Mouse hover 1.08×, press 0.92×, release `Back` `Out` 0.15 s. `?` attention pulse as today (3 × 1.15×, 0.18 s, `Sine` `InOut`) |
+| Panel open | **Pop with a bounce**: `UIScale` 0.85 → 1, `Back` `Out` 0.25 s; then rows (guide sections / settings rows) slide 12 px from the left + appear, 0.03 s apart |
+| Panel close | `UIScale` → 0.85, `Quad` `In` 0.15 s, then hidden |
+| Settings toggle press | 0.92× squish, then the images swap |
+| Slider | Knob follows the finger or mouse directly; tapping the line jumps the knob over 0.1 s |
+| Crewmate join / death / leave | Row slides in from the right 0.25 s / fades to gray 0.3 s / slides out right + fades 0.2 s, then removed |
+
+The runtime helpers (`UIScale`s, the digit clip frame, the bracelet-count
+and item-name labels) are added by code at runtime. The Studio-authored
+hierarchy and its properties stay as the artist made them, apart from the
+Studio fixes listed in build step 1.
 
 ## Existing tests to keep green
 

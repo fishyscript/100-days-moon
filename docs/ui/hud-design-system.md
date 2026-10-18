@@ -31,7 +31,7 @@ human, 2026-10-18).
 | HUD text on the world | Heavy | `#FFFFFF` | Day number, notification text, key hints, slot numbers |
 | Text on paper panels | Heavy / Regular | `#2D2D2C` | Panel titles and subtitles, row labels, guide titles/bodies |
 | Small headers | SemiBold | `#2D2D2C` | Panel subtitles |
-| Text on toggle buttons | Heavy | `#000000` / `#FFFFFF` | OFF / ON |
+| Text on toggle buttons | Heavy | `#FFFFFF` | OFF / ON (white in every state; Studio check 2026-10-18) |
 
 - No `UIStroke` or `TextStroke` on any label (all `TextStrokeTransparency`
   values are 1).

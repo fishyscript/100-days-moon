@@ -20,13 +20,19 @@ quickly.
   [assets/ui/icons](../../assets/ui/icons).
 - [x] Figma connector authorized (human, 2026-10-18).
 - [x] Questions answered (human, 2026-10-18; see "Decisions").
-- [ ] Figma file created and the design-system page built.
+- [x] Design-system draft built (2026-10-18), waiting for the human's review:
+  section `Design System (artist HUD)` on page `02 / Components and exports`
+  (<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=112-90>).
+- [ ] Remaining components: Row, Slider, Crewmate row; then the HUD
+  reference rebuilt at the three frame sizes.
 
 ## The Figma file
 
 Use the project's existing file,
-<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU>, adding new pages
-for the artist's style.
+<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU>. The Figma account is
+on the Starter plan, which blocks new pages (the file already has 16). So
+the artist-style work lives in **sections** on `02 / Components and exports`,
+not new pages, until the plan changes.
 
 The September batch-2 pages (`06 / Game HUD - Batch 2`, page `45:104`)
 are in the older Mission Control style: Roboto Condensed, radial dials
@@ -35,11 +41,11 @@ and cyan accents
 The artist's HUD has replaced that style. Keep those pages for history
 only; their sizing rules are still useful (see touch buttons below).
 
-| New page | Contents |
+| Section | Contents |
 |---|---|
-| `10 / Design System (artist HUD)` | Color and text styles from [hud-design-system.md](hud-design-system.md), plus components: Pill (notification/hint), Slot, Panel (paper + header + close bar), Row, Toggle (on/off/states), Slider, Corner button, Meter (Back/Fill/Icon), Crewmate row, and the icon set |
-| `11 / HUD (reference)` | The artist's HUD rebuilt from the components, at all three frame sizes. It's the reference for spacing and scale |
-| `12+` | One page per new screen, with every state the screen shows (e.g. empty / normal / warning) |
+| `Design System (artist HUD)` | Color and text styles from [hud-design-system.md](hud-design-system.md), plus components: Pill (notification/hint), Slot, Panel (paper + header + close bar), Row, Toggle (on/off/states), Slider, Corner button, Meter (Back/Fill/Icon), Crewmate row, and the icon set |
+| `HUD (reference)` | The artist's HUD rebuilt from the components, at all three frame sizes. It's the reference for spacing and scale |
+| One per screen | One section per new screen, with every state the screen shows (e.g. empty / normal / warning) |
 
 Carried forward from batch 2 for the touch buttons: 96 px primary
 action, 64 px secondary actions, 12 px gaps, one contextual primary
@@ -120,3 +126,25 @@ Suggested order:
 - **Reviews go to the human.** Claude checks in with the human on each
   Figma draft before building it in Studio. There's no separate artist
   pass.
+
+## What's in the design-system draft (2026-10-18)
+
+- **Art:** all 27 art pieces from [hud-design-system.md](hud-design-system.md)
+  are `Art/<name>` components. Each image is the Roblox thumbnail of the
+  exact asset; the asset id is in each component's description.
+- **Color:** variable collection `HUD / Artist`. The translucent tokens
+  carry their Roblox transparency as alpha.
+- **Type:** text styles `HUD / …` in Inter.
+- **Components:**
+  - Pill (Good / Problem)
+  - Slot (Selected / Idle)
+  - Corner Button (Guide / Settings)
+  - Toggle (On / Off / Unselected)
+  - Meter (Health / Hunger / Oxygen)
+  - Panel
+- **Tinting:** white art is tinted the way Roblox's `ImageColor3` does it,
+  as the art's alpha mask under a variable-bound color.
+- **Checked against Studio:**
+  - Toggle text is white in every state.
+  - The vital Fill is white at transparency 0.3, sized 0.81.
+  - The vital Icon is black at transparency 0.6.

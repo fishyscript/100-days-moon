@@ -172,12 +172,13 @@ artist's scale-only layout puts these below a readable size:
 
 | Text | Size on phone |
 |---|---|
-| Key hints | 7–8 px |
 | Notification text | 8 px |
 | Crewmate stats | 8 px |
 | Settings / Guide panel text | 7–10 px |
 
-The Settings and Guide panels are also only 158×180 on a phone. The
+The key hints and `[Q] Drop Item` don't count here: the game shows them
+only for keyboard input (`HUDHints`), so the phone frames hide them. The
+Settings and Guide panels are also only 158×180 on a phone. The
 human chose to keep mobile the same for now
 ([specs/new-game-hud.md](../specs/new-game-hud.md), Q19). This is the
 first thing to revisit when mobile layout work starts.

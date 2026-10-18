@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local CampHudRules = require(ReplicatedStorage.Shared.Modules.CampHudRules)
 local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
@@ -687,8 +688,25 @@ local function updateDayTransitionCopy(startDay: number)
 		else "SURFACE OPERATIONS"
 end
 
-local function runDayTransition(startDay: number, generation: number)
+local function completeOpeningDayTransition(openingRevision: number): ()
+	if openingRevision > 0 and openingRevision == openingDayOneRevision then
+		openingDayOneRunningRevision = 0
+		localPlayer:SetAttribute(OPENING_UI.DAY_ONE_COMPLETED_AT_ATTRIBUTE_NAME, workspace:GetServerTimeNow())
+		localPlayer:SetAttribute(OPENING_UI.DAY_ONE_COMPLETED_REVISION_ATTRIBUTE_NAME, openingRevision)
+		task.delay(OPENING_UI.DAY_COUNTER_DELAY_SECONDS, updateOpeningPresentation)
+	end
+end
+
+local function runDayTransition(startDay: number, generation: number): ()
+	if generation ~= dayTransitionGeneration then
+		return
+	end
 	local openingRevision = openingDayOneRunningRevision
+	if not HUDConfig.LEGACY_ENABLED.DAY_TRANSITION then
+		cancelDayTransition(dayTransitionTargetDay)
+		completeOpeningDayTransition(openingRevision)
+		return
+	end
 	local function stageDuration(duration: number, reservedSeconds: number): number
 		local announcedDeadline = workspace:GetAttribute(GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE)
 		local deadline = if openingRevision == 0
@@ -784,12 +802,7 @@ local function runDayTransition(startDay: number, generation: number)
 			pendingDayTransitionDesktopScale = nil
 		end
 		dayTransitionScale.Scale = dayTransitionDesktopScale
-		if openingRevision > 0 and openingRevision == openingDayOneRevision then
-			openingDayOneRunningRevision = 0
-			localPlayer:SetAttribute(OPENING_UI.DAY_ONE_COMPLETED_AT_ATTRIBUTE_NAME, workspace:GetServerTimeNow())
-			localPlayer:SetAttribute(OPENING_UI.DAY_ONE_COMPLETED_REVISION_ATTRIBUTE_NAME, openingRevision)
-			task.delay(OPENING_UI.DAY_COUNTER_DELAY_SECONDS, updateOpeningPresentation)
-		end
+		completeOpeningDayTransition(openingRevision)
 		return
 	end
 end
@@ -818,6 +831,9 @@ local function getCurrentDay(): number
 end
 
 local function isFoundationPresentationBlockingDayTransition(): boolean
+	if not HUDConfig.LEGACY_ENABLED.DAY_TRANSITION then
+		return false
+	end
 	local tutorialConfig = GameConfig.FOUNDATION.TUTORIAL
 	if workspace:GetAttribute(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME) == true then
 		return true
@@ -870,7 +886,7 @@ local function reconcileFoundationPresentationBlocker()
 	flushPendingDayTransition()
 end
 
-updateOpeningPresentation = function()
+updateOpeningPresentation = function(): ()
 	if workspace:GetAttribute("RunState") ~= "Active" then
 		dayPanel.Visible = false
 		return
@@ -879,7 +895,7 @@ updateOpeningPresentation = function()
 	local startupAttribute = GameConfig.GENERATOR.VISUALS.STARTUP_POWER_RESTORED_ATTRIBUTE_NAME
 	if phase ~= GameConfig.RUN_OPENING.PHASES.NORMAL_RUN then
 		local legacyVisible = phase == nil and generatorMarker:GetAttribute(startupAttribute) == true
-		dayPanel.Visible = legacyVisible
+		dayPanel.Visible = legacyVisible and HUDConfig.LEGACY_ENABLED.DAY_PANEL
 		dayPanelRevealed = legacyVisible
 		dayPanelFade.SetAlpha(if legacyVisible then 1 else 0)
 		if dayPanelRevealTween ~= nil then
@@ -930,8 +946,14 @@ updateOpeningPresentation = function()
 		return
 	end
 	dayPanelRevealed = true
-	dayPanel.Visible = true
+	dayPanel.Visible = HUDConfig.LEGACY_ENABLED.DAY_PANEL
 	dayPanelRevealPosition = dayPanel.Position
+	if not HUDConfig.LEGACY_ENABLED.DAY_PANEL then
+		dayPanelRevealValue.Value = 1
+		applyDayPanelReveal(1)
+		localPlayer:SetAttribute(OPENING_UI.DAY_COUNTER_COMPLETED_REVISION_ATTRIBUTE_NAME, revision)
+		return
+	end
 	if
 		not RunOpeningPresentationRules.ShouldAnimateDayCounter(
 			revision,
@@ -1038,9 +1060,10 @@ local function updateRunState()
 	updateOpeningPresentation()
 end
 
-local function bindDayTransitionHud(moonHUD: ScreenGui)
+local function bindDayTransitionHud(moonHUD: ScreenGui): ()
 	local moonRoot = moonHUD:WaitForChild("Root")
 	dayTransition = moonRoot:WaitForChild("DayTransition") :: Frame
+	dayTransition.Visible = false
 	local transitionArtwork = LunarHUDPresentation.ApplyDayTransition(dayTransition)
 	dayTransitionDecorations = { { instance = transitionArtwork, baseTransparency = 0 } }
 	dayTransitionKicker = dayTransition:WaitForChild("Kicker") :: TextLabel

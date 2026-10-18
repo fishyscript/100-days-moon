@@ -16,7 +16,7 @@ crafting menu and the end of a run. Spec:
   a `Changed` event for the view modules added in later build steps. A
   piece stays hidden until a view registers it, so the artist's placeholder
   content never shows. The 4 decorative `Main.Line` images, hotbar and
-  vitals are wired (build steps 1–3).
+  vitals and day counter are wired (build steps 1–4).
 - [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau): started by
   `HUDController.Init`, with the controller passed in to avoid a circular
   require. Binds the artist's `Main.HotBar` slots, hides `ItemIcon`, and
@@ -124,10 +124,49 @@ Source: [HUDVitals](../../src/client/UI/HUD/HUDVitals.luau),
   oxygen drained toward the left with a red low tint and the raw number
   "18", and the old dials were hidden. Phone and tablet fit is (verify).
 
+## Day counter (step 4)
+
+Source: [HUDDay](../../src/client/UI/HUD/HUDDay.luau),
+[HUDConfig.DAY](../../src/shared/Config/HUDConfig.luau),
+[RunOpeningPresentationRules](../../src/shared/Modules/RunOpeningPresentationRules.luau),
+and [SurvivalHUDController](../../src/client/Controllers/SurvivalHUDController.luau).
+
+- `HUDController.Init` starts `HUDDay` with the controller passed in.
+  `Main.DaysHolder.DaysT` displays `Workspace.CurrentDay` with the configured
+  `%03d` format, using Survival's floor/clamp and missing-day fallback.
+  The artist's `T`, layout and styling stay intact. `renderNumber` is the
+  boundary for the step-11 digit roll; no motion is added in step 4.
+- `DaysHolder` registers as `day` only while `ShouldShowDayCounter` passes.
+  Its exact inputs are Workspace `RUN_OPENING.ATTRIBUTES.PHASE` and
+  `DAY_ONE_REVISION`, local-player `ONBOARDING_PRESENTATION` completion
+  revision/time attributes, `Workspace:GetServerTimeNow()`, and the normalized
+  current day. Day one requires `NormalRun`, a positive matching revision
+  and the configured delay after completion; later days require `NormalRun`.
+  The controller still applies Full-stage and whole-HUD visibility rules.
+- Attribute changes refresh the gate. A cancellable, revision-guarded
+  `task.delay` rechecks the remaining completion delay once, including a
+  bind partway through the delay. Root/artist-part replacement and cleanup
+  disconnect listeners, invalidate queued work, unregister the group and
+  restore captured `DaysT.Text`. Unrelated descendants do not rebuild it.
+- With the legacy transition disabled, Survival immediately records the
+  local day-one completion time/revision without waiting for animation or
+  Foundation notice blockers. The disabled old counter acknowledges its
+  reveal revision when the day-one gate passes. Both named old instances
+  remain hidden in the tree; server day/raid timing is unchanged.
+- Offline coverage: [run-day-tests.mjs](../../tools/hud/run-day-tests.mjs),
+  including the existing day-order harness's disabled-transition checks.
+  Checked in Studio Play at desktop size (2026-10-18). With client-side
+  `CurrentDay` 12 and NormalRun, "DAY 012" showed between the top lines,
+  and the old day panel and `DayTransition` stayed hidden. Phone and tablet
+  fit is (verify).
+- The old transition's "RESCUE BONUS" line showed `+1 DAY` / `+N DAYS`
+  when the day jumped by more than one while `RescuedAstronautCount` was
+  positive. That copy is handled in step 5 (notifications).
+
 ## Old HUD flags
 
 `HUDConfig.LEGACY_ENABLED` gates each old piece at its owner. As of build
-step 3, these are off:
+step 4, these are off:
 - `HOTBAR`: the five legacy slot buttons and `LunarItemCaption` stay
   hidden even if `VisualSystem` restyles them. `GameHUD.Hotbar` and its
   `LunarHintDock` remain for the existing React drop hint and Helmet
@@ -144,8 +183,14 @@ step 3, these are off:
   `OxygenUpgradeHintRevision` publication continue in `VitalsHUDController`.
 - `HUNGER_BANNER`: suppresses the `MoonWarning` presentation while keeping
   hunger threshold crossing, arming and expiry logic.
+- `DAY_PANEL`: keeps `GameHUD.DayPanel` hidden and present for Helmet's
+  name-based lookup; its reveal completion revision is acknowledged without
+  a hidden tween (`SurvivalHUDController`).
+- `DAY_TRANSITION`: keeps `MoonHUD.Root.DayTransition.Visible` false, so
+  Foundation does not treat it as a notice blocker. Day-one completion
+  bookkeeping is immediate (`SurvivalHUDController`).
 
-The rest are turned off as their replacements land (spec build steps 4–7).
+The rest are turned off as their replacements land (spec build steps 5–7).
 
 ## Studio state
 

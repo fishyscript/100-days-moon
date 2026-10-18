@@ -143,4 +143,8 @@ Format: `## YYYY-MM-DD · <agent>` followed by what changed and open issues.
 - Next: human playtest (hold-to-mine re-check, close-range melee with
   diagnostics, wave 2 at phone size); implement the I19 spec once
   approved; then pickup fixes (I14/I16) from `tools/qa/pickup-findings.md`.
+- I19 option A implemented after approval (`0f757db`): level-1 enemy
+  shield damage x0.35. Spec acceptance checks corrected (an untouched
+  generator still runs dry at ~250 s; documented as a known limit).
+  Measurement waits for the next human playtest.
 

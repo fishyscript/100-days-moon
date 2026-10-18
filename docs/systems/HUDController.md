@@ -93,6 +93,32 @@ Source: [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau),
   helper labels, restores captured artist properties, and invalidates
   delayed work. `HUDHotbar.Start` also returns a cleanup function.
 
+## Item icons (2026-10-18)
+
+- Hotbar slots show flat white item icons in the artist's `ItemIcon`
+  (`HUDConfig.HOTBAR.ITEM_ICONS`, keyed by loadout item type). The 3D
+  `HotbarItemPreview` is now only a fallback for item types without an
+  icon. This followed human feedback that the 3D renders looked bad. The
+  preview-pop motion targets whichever of the two is showing.
+- The icons are drawn by [item_icons.py](../../tools/ui/item_icons.py)
+  (standard-library Python). Sources and a contact sheet are in
+  [assets/ui/icons](../../assets/ui/icons). The style follows the artist's
+  heart, apple, gear and guide icons: solid white silhouettes with
+  cut-out details. A soft dark outline keeps them readable on the white
+  selected-slot squiggle. Tiers are shown as pips (T2–T4 pickaxes, T1–T3
+  bracelets).
+- Covers all 9 `LoadoutItemType`s (`src/shared/Modules/GameTypes.luau:65`):
+  Pickaxe, LunarTechPickaxeT2–T4, LunarBraceletT1–T3, SpaceKnife,
+  EnergyRifle. Uploaded through Studio's `upload_image`. The first,
+  outline-less upload (9 assets) is unused.
+- The under-slot count/charge label registers with `arrivalOwnedByView`.
+  Without it, the step-11 controller arrival slid it to the screen's
+  top-left corner.
+- Checked in Studio Play at desktop size (2026-10-18). All 5 slots showed
+  their icons, the selected bracelet read on the white slot, and "2/5"
+  sat under slot 2. Still (verify): phone and tablet size. The count
+  label overlaps the bracelet's tier pips slightly.
+
 ## Vitals (step 3)
 
 Source: [HUDVitals](../../src/client/UI/HUD/HUDVitals.luau),

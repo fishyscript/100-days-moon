@@ -226,6 +226,19 @@ return table.freeze({
 		SLOT_ATTRIBUTE_FORMAT = "HotbarSlot%dItemType",
 		BUTTON_NAME = "SlotButton",
 		ICON_NAME = "ItemIcon",
+		-- Flat white item icons in the HUD style, drawn by tools/ui/item_icons.py
+		-- (sources in assets/ui/icons/). Items missing here fall back to a 3D preview.
+		ITEM_ICONS = table.freeze({
+			Pickaxe = "rbxassetid://105480575011379",
+			LunarTechPickaxeT2 = "rbxassetid://139396077065060",
+			LunarTechPickaxeT3 = "rbxassetid://133793170017462",
+			LunarTechPickaxeT4 = "rbxassetid://72620905261647",
+			LunarBraceletT1 = "rbxassetid://109536019482850",
+			LunarBraceletT2 = "rbxassetid://84517003771875",
+			LunarBraceletT3 = "rbxassetid://104340079521872",
+			SpaceKnife = "rbxassetid://104822160103732",
+			EnergyRifle = "rbxassetid://77418672623454",
+		}),
 		NUMBER_NAME = "SlotNumberT",
 		DROP_HOLDER_NAME = "BottomDropH",
 		DROP_NAME = "Drop",

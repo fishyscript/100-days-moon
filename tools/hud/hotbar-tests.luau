@@ -665,7 +665,13 @@ refreshGroups()
 expect(not caption.Visible and not detail.Visible, "HUD visibility refresh revived inactive labels")
 for slot = 1, 5 do
 	local slotButton = button(first, slot)
-	expect(not slotButton:FindFirstChild("ItemIcon").Visible, "Placeholder art must be hidden")
+	-- ItemIcon now shows configured flat item icons; the artist's placeholder art never shows.
+	local itemIcon = slotButton:FindFirstChild("ItemIcon")
+	local configuredIcon = false
+	for _, image in HUDConfig.HOTBAR.ITEM_ICONS do
+		configuredIcon = configuredIcon or itemIcon.Image == image
+	end
+	expect(not itemIcon.Visible or configuredIcon, "Placeholder art must never show")
 	expect(
 		slotButton:FindFirstChild("SlotNumberT").ZIndex > previews[slot].viewport.ZIndex,
 		"Slot number must remain above preview"
@@ -809,10 +815,25 @@ expect(
 )
 slots[3] = "EnergyRifle"
 HotbarController.Changed:Fire()
-local previewScale = previews[8].viewport:FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
+-- Items with a configured icon pop the artist's ItemIcon instead of the 3D preview.
+local rifleIcon = button(replacement, 3):FindFirstChild("ItemIcon")
+expect(
+	rifleIcon.Visible and rifleIcon.Image == HUDConfig.HOTBAR.ITEM_ICONS.EnergyRifle,
+	"Configured item must show its flat icon"
+)
+local previewScale = rifleIcon:FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
 expect(previewScale.Scale == HUDConfig.MOTION.PREVIEW_POP.FROM_SCALE, "Added item must begin at the preview pop scale")
 advance(HUDConfig.MOTION.PREVIEW_POP.DURATION)
 expect(previewScale.Scale == 1, "Preview pop must finish at one")
+-- An item type without a configured icon falls back to the 3D preview.
+slots[3] = "UnmappedTestItem"
+HotbarController.Changed:Fire()
+expect(not rifleIcon.Visible, "Items without an icon must hide ItemIcon")
+expect(previews[8].itemType == "UnmappedTestItem", "Items without an icon must use the 3D preview")
+slots[3] = "EnergyRifle"
+HotbarController.Changed:Fire()
+expect(rifleIcon.Visible and previews[8].itemType == nil, "Icon items must clear the fallback preview")
+advance(HUDConfig.MOTION.PREVIEW_POP.DURATION)
 equip(2)
 advance(HUDConfig.MOTION.ITEM_NAME_IN.DURATION)
 expect(

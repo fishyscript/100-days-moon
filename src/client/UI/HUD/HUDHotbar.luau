@@ -25,6 +25,7 @@ type Slot = {
 	color: Color3,
 	transparency: number,
 	iconVisible: boolean,
+	iconImage: string,
 	numberZIndex: number,
 	autoButtonColor: boolean,
 	active: boolean,
@@ -36,6 +37,7 @@ type Slot = {
 type Style = { color: Color3, transparency: number }
 
 local CONFIG = HUDConfig.HOTBAR
+local ITEM_ICONS: { [string]: string } = CONFIG.ITEM_ICONS
 local MOTION = HUDConfig.MOTION
 local localPlayer = Players.LocalPlayer
 local HUDHotbar = {}
@@ -273,10 +275,15 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 			local acceptsInput = contents ~= nil and controller.IsGroupVisible("hotbar")
 			slot.button.Active = acceptsInput
 			slot.button.Selectable = acceptsInput
-			HotbarItemPreview.Update(slot.preview, contents, false)
+			-- The artist's ItemIcon shows a flat icon when one exists; the 3D preview is
+			-- only a fallback for item types that don't have an icon yet.
+			local iconImage = if contents then ITEM_ICONS[contents] else nil
+			slot.icon.Image = iconImage or slot.iconImage
+			slot.icon.Visible = iconImage ~= nil
+			HotbarItemPreview.Update(slot.preview, if iconImage then nil else contents, false)
 			if contents ~= slot.itemType then
 				slot.itemType = contents
-				local scale = animator:scale(slot.preview.viewport)
+				local scale = animator:scale(if iconImage then slot.icon else slot.preview.viewport)
 				animator:cancel(scale)
 				scale.Scale = if contents ~= nil and not animator:isReduced() then MOTION.PREVIEW_POP.FROM_SCALE else 1
 				if contents ~= nil then
@@ -293,7 +300,9 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 		if text then
 			label.Text = text
 			if unregisterDetail == nil then
-				unregisterDetail = controller.RegisterPiece("hotbar", label)
+				-- This view positions and fades the label itself; a controller arrival would
+				-- slide it back to the spot it had before positionLabels placed it.
+				unregisterDetail = controller.RegisterPiece("hotbar", label, true)
 			end
 			if detailText ~= text then
 				if detailFade then
@@ -360,6 +369,7 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 			slot.button.Active = slot.active
 			slot.button.Selectable = slot.selectable
 			slot.icon.Visible = slot.iconVisible
+			slot.icon.Image = slot.iconImage
 			slot.number.ZIndex = slot.numberZIndex
 		end
 		table.clear(slots)
@@ -434,6 +444,7 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 				color = button.ImageColor3,
 				transparency = button.ImageTransparency,
 				iconVisible = icon.Visible,
+				iconImage = icon.Image,
 				numberZIndex = number.ZIndex,
 				autoButtonColor = button.AutoButtonColor,
 				active = button.Active,

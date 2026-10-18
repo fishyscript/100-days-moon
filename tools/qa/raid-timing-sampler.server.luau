@@ -46,6 +46,11 @@ task.spawn(function()
 			r.edge = k ~= probe.last
 			probe.last = k
 			table.insert(probe.rows, r)
+			-- Print state changes, and every second once raid enemies are live, so the
+			-- data survives Stop (execute_luau's _G is lost with the play session).
+			if r.edge or (r.live > 0 and r.d1 > 0) then
+				print(string.format("[I19] d1=%.1f ph=%s day=%s lvl=%s fuel=%s on=%s cin=%s raid=%s w=%s live=%d blk=%s o2=%s hp=%s", r.d1, r.ph, tostring(r.day), tostring(r.lvl), tostring(r.fuel), tostring(r.on), tostring(r.cin), r.raid, tostring(r.wave), r.live, tostring(r.blk), tostring(r.o2 and math.floor(r.o2)), tostring(r.hp)))
+			end
 		else
 			probe.err = tostring(r)
 			break

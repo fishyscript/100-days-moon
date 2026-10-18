@@ -163,3 +163,65 @@ Format: `## YYYY-MM-DD · <agent>` followed by what changed and open issues.
   `tools/qa/pickup-findings.md`; re-measure the first raid with the
   printing sampler).
 
+## 2026-10-18 · Claude Code (overnight QA run, morning report)
+
+Unattended `/loop` run from 22:40 to about 00:20, managing Codex. Queue and
+log: [qa/overnight-2026-10-17.md](qa/overnight-2026-10-17.md). Nothing
+pushed or published. Every commit passed its tests; the game place loads
+with no new errors after all of them (last checked about 00:15).
+
+**Committed fixes**
+- `358a219` Rescue message says `+25 COINS` (amount from config).
+- `06f8dcf` I18: health bar shows the enemy you actually hit.
+- `cd38439` Melee close-range fallback no longer ignores walls inside the
+  enemy's box (Codex review finding on yesterday's fix).
+- `33ccb87` I14/I16: refused pickups/stores say why (BRACELET FULL,
+  EQUIP A BRACELET FIRST, MOVE CLOSER…); new carries say CARRYING <item>.
+- `55232b8` Touch: enemy taps keep their buffered pickaxe swing (review
+  finding on hold-to-mine).
+- `1d70c7d` I16: labels match the server: ALREADY CLAIMED, CARRY TO
+  GRINDER, REQUIRES <family> TIER n.
+- `594e61e` + `9e0aa42` I16: pickup aim looks past items you can't take,
+  including claimed starter pickaxes (second review finding).
+- `f807666` I05/I21: refined-material notices with totals, totals on the
+  fabricator prompt, one-per-run oxygen upgrade hint, tank size in the
+  upgrade's inspect text.
+
+**Specs written** (`a0da853`; need your OK unless noted)
+- [consistent-pickup-controls](specs/consistent-pickup-controls.md): E/Q
+  controls, quick-click latch, touch drop button. **Needs your decision.**
+- [pile-targeting](specs/pile-targeting.md): phase 1 done; phase 2
+  (cycling UI) needs the artist.
+- [materials-and-oxygen-discovery](specs/materials-and-oxygen-discovery.md):
+  implemented under your blanket approval.
+- [raid-pacing-measurement](specs/raid-pacing-measurement.md): a
+  measurement plan for solo/2/4-player runs. **Needs a decision on when.**
+
+**Reviews:** [review-2026-10-17](../tools/qa/review-2026-10-17.md) (2
+medium, fixed) and [review-2026-10-17-overnight](../tools/qa/review-2026-10-17-overnight.md)
+(1 medium, fixed).
+
+**Needs you in Studio (none of this was played by a person overnight)**
+1. Phone emulator: pickup refusal/carry notices, ALREADY CLAIMED / CARRY
+   TO GRINDER labels, refined-material notice and fabricator totals, the
+   oxygen hint at low oxygen, all fitting on screen. Notices now also show
+   while holding crafted output (gate moved from the crafting session to
+   the crafting menu); check they don't cover the output view.
+2. Health bar after hitting one of two close aliens (I18).
+3. Class shop feel at phone and tablet sizes (`b48c020`).
+4. Re-measure the first raid (sampler now prints `[I19]` lines to the
+   console).
+
+**Status:** overnight queue done. **Next:** your Studio pass above, the
+controls spec decision, then the raid pacing measurement.
+
+**Gotchas from the night**
+- The Codex forwarding agent sometimes returns before Codex finishes, and
+  one job was orphaned with no edits for 40 minutes. Passing `--background`
+  in the brief makes it a detached job that reports when done. Two dead
+  entries (`task-mvcya2o3-m1cqdw`, `task-mvd804c8-eqc399`) stay in
+  `codex-companion status`; `cancel` errors on them.
+- Test fixtures that extract source regions (drag acceptance, crafting
+  action, pickup selection) need stubs when a new helper is called inside
+  an extracted function.
+

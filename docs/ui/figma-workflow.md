@@ -1,0 +1,124 @@
+# Figma UI workflow
+
+How Claude makes the remaining game UI so it matches the artist's HUD.
+Requested by the human on 2026-10-18, after the new HUD was wired up
+([specs/new-game-hud.md](../specs/new-game-hud.md)). Style rules:
+[hud-design-system.md](hud-design-system.md).
+
+The artist still owns the look. Claude's screens are proposals in Figma.
+The human or the artist approves them (or restyles them) before they're
+built in Studio. This keeps to the AGENTS.md UI rule (agents don't
+redesign the artist's screens) while letting new screens be drafted
+quickly.
+
+## Status (2026-10-18)
+
+- [x] Design-system reference from the artist's HUD:
+  [hud-design-system.md](hud-design-system.md).
+- [x] Item icons in the HUD style, with a reproducible generator:
+  [tools/ui/item_icons.py](../../tools/ui/item_icons.py),
+  [assets/ui/icons](../../assets/ui/icons).
+- [ ] **Figma connector authorized.** The Figma MCP (`plugin:design:figma`)
+  needs the human to sign in through `/mcp` in a `claude` terminal or the
+  claude.ai connector settings. Until then Claude can't create or edit
+  Figma files.
+- [ ] Artist source art and font name. Needed to set up the Figma design
+  system (see "Open questions").
+- [ ] Figma file created and the design-system page built.
+
+## The Figma file
+
+Use the project's existing file,
+<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU>, adding new pages
+for the artist's style.
+
+The September batch-2 pages (`06 / Game HUD - Batch 2`, page `45:104`)
+are in the older Mission Control style: Roboto Condensed, radial dials
+and cyan accents
+([UI_BATCH2_FIGMA_HANDOFF](../UI_BATCH2_FIGMA_HANDOFF_2026-09-19.md)).
+The artist's HUD has replaced that style. Keep those pages for history
+only; their sizing rules are still useful (see touch buttons below).
+
+| New page | Contents |
+|---|---|
+| `10 / Design System (artist HUD)` | Color and text styles from [hud-design-system.md](hud-design-system.md), plus components: Pill (notification/hint), Slot, Panel (paper + header + close bar), Row, Toggle (on/off/states), Slider, Corner button, Meter (Back/Fill/Icon), Crewmate row, and the icon set |
+| `11 / HUD (reference)` | The artist's HUD rebuilt from the components, at all three frame sizes. It's the reference for spacing and scale |
+| `12+` | One page per new screen, with every state the screen shows (e.g. empty / normal / warning) |
+
+Carried forward from batch 2 for the touch buttons: 96 px primary
+action, 64 px secondary actions, 12 px gaps, one contextual primary
+action at a time, and room left for the movement and jump areas, on the
+844×390 phone frame.
+
+- **Frames:** each screen gets Desktop 1920×1080, Phone landscape 844×390
+  and Tablet 1024×768 frames. Mobile is the main platform, so the phone
+  frame is designed first and the others adapt.
+- **Layer names:** these must equal the Studio instance names the Luau
+  views bind to (suffixes `F`, `H`, `B`, `T`, `V`; see the design system).
+  The Figma layer tree becomes the Studio tree.
+
+## Per-screen pipeline
+
+1. **Spec.** Write `docs/specs/<screen>.md` with what the screen shows,
+   its states, the data and attributes it reads, inputs (touch first) and
+   acceptance checks. This is the normal spec gate in AGENTS.md.
+2. **Draft in Figma.** Claude builds the phone frame from the
+   design-system components, then the tablet and desktop frames, and
+   shares the link.
+3. **Review.** The human or artist comments in Figma. Claude revises until
+   approved.
+4. **Export art.** Only new art is exported (shapes the existing assets
+   don't cover), as PNG at 2×. Reused art keeps its existing Roblox asset
+   IDs.
+5. **Upload.** Use Studio's `upload_image`, which accepts Figma MCP asset
+   URLs as well as `http://localhost` files, and returns
+   `rbxassetid://` IDs. Record new IDs in the screen's config table.
+6. **Build in Studio.** Build the tree from the approved frame with the
+   `robloxstudio` MCP. It's the allowed tool for UI trees; script source
+   is never edited in Studio. Use scale sizes,
+   `UIAspectRatioConstraint`, `UIListLayout` and hidden templates, as in
+   the HUD. Save a history copy to `assets/ui/<Screen>.rbxm`.
+7. **Wire it.** Add a Luau view in `src/client/UI/HUD/` following the
+   existing views (bind/unbind on root changes, register pieces with
+   `HUDController`). Put names, numbers and copy in `HUDConfig`, and
+   motion in `HUDConfig.MOTION`. Add an offline harness in `tools/hud/`.
+8. **Check and commit.** Take Studio Play screenshots at phone, tablet
+   and desktop, check the console, update `docs/systems/`, then make one
+   commit per screen.
+
+## Remaining UI to make
+
+From the HUD spec's "kept, to be replaced later" and "turned off" lists,
+plus the follow-ups noted on 2026-10-18.
+
+| Screen | Why | Today |
+|---|---|---|
+| Touch action buttons (mine/attack, eat, store, drop, drop last, sprint) | Phones can't play without them | Old style, `GameHUD.DragControls`, `GameHUD.SprintButton` |
+| Crosshair / interaction indicator | Aiming and target feedback | Old style, `CrosshairOverlay` |
+| End-of-run results and recap (Ready for Lobby, countdown, StarDust) | Required to leave a run | Old style, `GameHUD.ResultOverlay`, Foundation `RunRecap` |
+| Spectate arrows | Switching which teammate you watch | Old style, `GameHUD.SpectateControls` |
+| Item info card (C) | Teaches materials and upgrades | Old style, `ItemInfoOverlay` |
+| Enemy health bar | Turned off; no replacement yet | `GameHUD.EnemyTargetPanel` (flag `ENEMY_TARGET`) |
+| Damage feedback (flash + hit direction) | Turned off; no replacement yet | Flag `DAMAGE_FLASH` |
+| Generator status on screen | Turned off on screen (the world screen stays) | — |
+| Warning icon over low vitals | Requested 2026-10-18 | Pulse only |
+| Day-change animation | Requested as a Figma experiment | Padlock roll in code |
+| Gamepad button hints | Hints hide on gamepad for now | — |
+| Sprint icon, grinder/processor labels, pile cycling | Older QA items I35, I06 and [pile-targeting](../specs/pile-targeting.md) phase 2 | — |
+
+Suggested order:
+1. Touch buttons, because mobile is the main platform.
+2. End-of-run results.
+3. Crosshair.
+4. Enemy health bar and damage feedback.
+5. Spectate and the item info card.
+6. The rest.
+
+## Open questions
+
+- Does the artist already have a Figma (or Photoshop) source for the HUD?
+  If so, it should seed the design-system page instead of rebuilding the
+  art from the Roblox images.
+- What is the font behind `rbxassetid://12187365364`? (verify)
+- Should Claude-drafted screens go to the artist for a polish pass before
+  they're built, or straight to Studio once the human approves?

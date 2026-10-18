@@ -42,6 +42,8 @@ note for the area they are touching.
 
 ## UI
 
+- [ui/hud-design-system.md](ui/hud-design-system.md) — the artist's HUD style: type, colors, art assets, layout and naming rules.
+- [ui/figma-workflow.md](ui/figma-workflow.md) — how new UI goes from spec to Figma to Studio, plus the remaining screens to make.
 - [UI_REPLACEMENT_INVENTORY_2026-09-15.md](UI_REPLACEMENT_INVENTORY_2026-09-15.md)
 - [UI_BATCH1_IMPLEMENTATION_2026-09-15.md](UI_BATCH1_IMPLEMENTATION_2026-09-15.md)
 - [UI_BATCH2_FIGMA_HANDOFF_2026-09-19.md](UI_BATCH2_FIGMA_HANDOFF_2026-09-19.md)

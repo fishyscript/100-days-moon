@@ -598,3 +598,98 @@ On 2026-10-18 the following changes were made in the Game place:
 - The `tools/onboarding/run-oxygen-refill-tests.mjs` harness also fails on
   unchanged `HEAD` (a missing test stub), as reported in the Codex step-1
   run. It isn't related to the HUD.
+
+## Motion (step 11)
+
+Sources: [approved motion table](../specs/new-game-hud.md#motion-agreed-in-the-tween-discussion-2026-10-18),
+[HUDConfig.MOTION](../../src/shared/Config/HUDConfig.luau),
+[HUDMotion](../../src/client/UI/HUD/HUDMotion.luau), and
+[HUDController](../../src/client/Controllers/HUDController.luau).
+This section supersedes the earlier notes that defer motion to step 11.
+
+- `HUDMotion.new(root, player)` owns event-created TweenService work. Its
+  handles support cancellation, immediate finish and completion callbacks.
+  Overlapping property animations supersede one another across view scopes;
+  separate properties, such as a vital's size and tint, can animate together.
+  Group fades preserve the authored Frame/Image/Text/UIStroke transparencies,
+  including existing strokes and partially transparent artwork. Shared scopes
+  retain the original property baseline and lease the named runtime UIScale;
+  final cleanup restores properties and removes only code-created scales.
+  Superseding one child fade invalidates the aggregate completion without
+  stopping unaffected descendants. Sources: [HUDMotion](../../src/client/UI/HUD/HUDMotion.luau).
+- All timings, easing, stagger, scale and pixel distances are in `MOTION`.
+  Pixel offsets use the root's AbsoluteSize relative to the configured
+  reference size. `ReducedHudMotion` finishes active and delayed motion,
+  and new motion applies its final state without creating a tween. Finite
+  reversible feedback returns to its starting state; low-vital loops use
+  TweenInfo repeats/reverses, with a steady red tint under reduced motion.
+  No HUD motion uses a RunService/frame loop. Sources: [HUDConfig](../../src/shared/Config/HUDConfig.luau),
+  [HUDMotion](../../src/client/UI/HUD/HUDMotion.luau),
+  [HUDVitals](../../src/client/UI/HUD/HUDVitals.luau).
+- Registration makes eligible pieces visible and interactive immediately.
+  Hide transitions disable input immediately and finish their visual exit
+  before hiding. Opening raises the hotbar; Restore Power staggers the vital
+  arrivals; Full stage brings each line from its own screen edge, followed
+  by the day, buttons, crewmates and keyboard hints. Root replacement cancels
+  previous work and restores captured input/geometry. Sources:
+  [HUDController](../../src/client/Controllers/HUDController.luau).
+- The day view creates a clipped runtime digit display inside `DaysT` and
+  copies its font, color, text scaling and strokes. `DaysT` retains the
+  formatted value but its own text/strokes are hidden while the digits show.
+  Only changed digits roll, from right to left with the configured stagger;
+  outgoing digits leave above, incoming digits start below, and `DAY` bumps
+  when the last digit lands. Interruptions settle the previous target before
+  starting the next roll. Cleanup removes runtime digits and explicitly
+  restores `DaysT` text and opacity, including when another motion scope
+  still references it. Source: [HUDDay](../../src/client/UI/HUD/HUDDay.luau).
+- Notification pills use runtime layout wrappers so the list layout controls
+  each wrapper while its cloned artwork slides. Entrance/dot pop completes
+  before typing; Problem dots blink with finite reversible tweens; Update
+  swaps text and bumps without retyping. Clear and capacity eviction stop
+  typing, animate out, and destroy only at the exit deadline. A returning key
+  cancels its old exit and reuses the row. Motion deadlines are independent
+  of individual opacity tween completion, so a wider HUD fade cannot stall
+  typing or row removal. Source: [HUDNotificationView](../../src/client/UI/HUD/HUDNotificationView.luau).
+- Exiting notification rows count toward the three-pill cap. New rows wait
+  for a free slot; admission uses the latest unexpired snapshot and stays
+  paused while the group is hidden. Sources:
+  [HUDNotificationView](../../src/client/UI/HUD/HUDNotificationView.luau),
+  [notification tests](../../tools/hud/notification-tests.luau).
+- Hotbar selection/style, pointer press/release, item preview arrival,
+  bracelet/charge detail changes and item-name lifetime use the shared
+  helper. The item-name reading hold remains a content timer under reduced
+  motion. Vital fills glide, health drops flash, and the low-state attribute
+  drives reversible tint/icon pulses. Sources:
+  [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau),
+  [HUDVitals](../../src/client/UI/HUD/HUDVitals.luau).
+- Guide/Settings retain their input and cursor contracts while adding
+  mouse-only hover, press/release, panel scale transitions, staggered row
+  presentation, toggle squish and animated track taps. Slider dragging
+  still follows input directly. Temporary presentation copies keep the
+  original artist controls as the input targets; cleanup removes the copies
+  and restores their originals. Button pop-ins scale only these inert visual
+  copies: the original buttons keep their full hit area during the stagger,
+  and pressing a button cancels its presentation copy immediately. Crewmates slide in, animate dead-state
+  styling, and finish a leaving row's exit before removal. Sources:
+  [HUDPanels](../../src/client/UI/HUD/HUDPanels.luau),
+  [HUDMotionProxy](../../src/client/UI/HUD/HUDMotionProxy.luau),
+  [HUDCrewmates](../../src/client/UI/HUD/HUDCrewmates.luau).
+- Offline verification uses the production helper/controller with a
+  deterministic tween clock in [run-motion-tests.mjs](../../tools/hud/run-motion-tests.mjs),
+  alongside the existing view runners. The day and notification suites
+  additionally cover changed-digit order, cleanup restoration, eviction
+  exits, returning keys, reduced-motion settlement and cancelled callbacks.
+  Sources: [motion tests](../../tools/hud/motion-tests.luau),
+  [day tests](../../tools/hud/day-tests.luau),
+  [notification tests](../../tools/hud/notification-tests.luau).
+- The digit strip is sized to `DaysT.TextBounds` × `DAY_ROLL.CLIP_PADDING`
+  and centered, and refits when the bounds change. Giving each digit a
+  third of the label's full width spread "0 0 2" apart (human feedback,
+  2026-10-18).
+- Checked in Studio Play at desktop size (2026-10-18). The power-restored
+  reveal landed every piece at its authored position. "DAY 002" spacing
+  matched the artist's label. 009 → 010 rolled right to left, with the
+  ones digit rising last. An earlier stalled playtest was Studio not
+  rendering (tweens and screenshots stalled, asset downloads timed out),
+  not the motion code. Still (verify): phone/tablet motion and touch
+  feel.

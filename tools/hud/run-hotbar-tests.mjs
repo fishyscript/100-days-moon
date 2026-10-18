@@ -6,6 +6,7 @@ import { settingsConfigFixture } from './settings-config-fixture.mjs';
 // Runs the complete production view, not extracted render/source-regex copies.
 const sourceFiles = {
   HUDHotbar: 'src/client/UI/HUD/HUDHotbar.luau',
+  HUDMotion: 'src/client/UI/HUD/HUDMotion.luau',
   HUDConfig: 'src/shared/Config/HUDConfig.luau',
   ProductionHotbarController: 'src/client/Controllers/HotbarController.luau',
   TitleCase: 'src/shared/Modules/TitleCase.luau',

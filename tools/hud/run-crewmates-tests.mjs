@@ -5,6 +5,8 @@ import { settingsConfigFixture } from './settings-config-fixture.mjs';
 
 // Execute the complete view and controller against the existing HUD engine doubles.
 const files = {
+  HUDMotion: 'src/client/UI/HUD/HUDMotion.luau',
+  HUDMotionProxy: 'src/client/UI/HUD/HUDMotionProxy.luau',
   HUDCrewmates: 'src/client/UI/HUD/HUDCrewmates.luau',
   HUDController: 'src/client/Controllers/HUDController.luau',
   HUDConfig: 'src/shared/Config/HUDConfig.luau',

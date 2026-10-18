@@ -6,6 +6,7 @@ local TextService = game:GetService("TextService")
 
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
+local HUDMotion = require(script.Parent.HUDMotion)
 
 type Controller = {
 	GetRoot: () -> Frame?,
@@ -14,6 +15,7 @@ type Controller = {
 	Changed: RBXScriptSignal,
 }
 type Row = {
+	wrapper: Frame,
 	clone: ImageLabel,
 	label: TextLabel,
 	mark: Frame,
@@ -27,6 +29,11 @@ type Row = {
 	graphemes: number,
 	typeRevision: number,
 	typeThread: thread?,
+	motionRevision: number,
+	entering: boolean,
+	exiting: boolean,
+	kind: string?,
+	handles: { HUDMotion.Handle },
 }
 
 local CONFIG = HUDConfig.NOTIFICATIONS
@@ -34,6 +41,7 @@ local PROBLEM_COLOR = Color3.fromRGB(CONFIG.PROBLEM_COLOR.R, CONFIG.PROBLEM_COLO
 local NAMES = HUDConfig.NAMES
 local localPlayer = Players.LocalPlayer
 local HUDNotificationView = {}
+local MOTION = HUDConfig.MOTION
 
 local function disconnectAll(connections: { RBXScriptConnection }): ()
 	for _, connection in connections do
@@ -69,6 +77,9 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 	local layout: UIListLayout? = nil
 	local originalSortOrder: Enum.SortOrder? = nil
 	local rows: { [string]: Row } = {}
+	local physicalRows = 0
+	local latestNotices: { HUDNotifications.Notice } = {}
+	local admissionThread: thread? = nil
 	local connections: { RBXScriptConnection } = {}
 	local rootConnections: { RBXScriptConnection } = {}
 	local unregister: (() -> ())? = nil
@@ -77,10 +88,30 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 	local generation = 0
 	local bindQueued = false
 	local reconcile: () -> ()
+	local motion: HUDMotion.Scope? = nil
+	local render: ({ HUDNotifications.Notice }) -> ()
+
+	local function queueAdmission(): ()
+		if admissionThread ~= nil or not alive then
+			return
+		end
+		local rootGeneration = generation
+		admissionThread = task.defer(function(): ()
+			if not alive or generation ~= rootGeneration then
+				return
+			end
+			admissionThread = nil
+			if controller.IsGroupVisible("notifications") then
+				render(latestNotices)
+			end
+		end)
+	end
 
 	local function resumeTyping(row: Row): ()
 		if
 			row.typeThread ~= nil
+			or row.entering
+			or row.exiting
 			or row.label.MaxVisibleGraphemes == -1
 			or not controller.IsGroupVisible("notifications")
 		then
@@ -109,6 +140,100 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 		row.typeThread = task.delay(1 / CONFIG.TYPE_CHARS_PER_SECOND, step)
 	end
 
+	local function cancelRowMotion(row: Row): ()
+		row.motionRevision += 1
+		for _, handle in row.handles do
+			handle:Cancel()
+		end
+		table.clear(row.handles)
+	end
+
+	local function destroyRow(row: Row): ()
+		cancelRowMotion(row)
+		stopTyping(row)
+		row.fitRevision += 1
+		if motion then
+			motion:forget(row.wrapper)
+		end
+		row.wrapper:Destroy()
+		physicalRows -= 1
+	end
+
+	local function enterRow(row: Row): ()
+		local scope = motion
+		if scope == nil then
+			return
+		end
+		cancelRowMotion(row)
+		row.entering = true
+		row.exiting = false
+		local revision, rootGeneration = row.motionRevision, generation
+		scope:captureGroup(row.clone)
+		scope:capture(row.clone, { "Position" })
+		row.clone.Position = scope:offset(UDim2.fromScale(0, 0), 0, -MOTION.NOTIFICATION_IN.OFFSET)
+		scope:setFade(row.clone, 1)
+		table.insert(row.handles, scope:play(row.clone, { Position = UDim2.fromScale(0, 0) }, "NOTIFICATION_IN"))
+		table.insert(row.handles, scope:fade(row.clone, 0, "NOTIFICATION_IN"))
+		-- Typing has its own deadline: a whole-HUD fade can supersede an individual
+		-- transparency tween without leaving this row permanently marked entering.
+		table.insert(
+			row.handles,
+			scope:after(MOTION.NOTIFICATION_IN.DURATION, function(): ()
+				if not alive or generation ~= rootGeneration or row.motionRevision ~= revision then
+					return
+				end
+				row.entering = false
+				resumeTyping(row)
+			end)
+		)
+		local scale = scope:scale(row.icon)
+		scope:cancel(scale)
+		scale.Scale = 0
+		table.insert(
+			row.handles,
+			scope:play(scale, { Scale = MOTION.NOTIFICATION_DOT.PEAK }, "NOTIFICATION_DOT"):OnComplete(function(): ()
+				if alive and generation == rootGeneration and row.motionRevision == revision then
+					table.insert(row.handles, scope:play(scale, { Scale = 1 }, "NOTIFICATION_DOT"))
+				end
+			end)
+		)
+	end
+
+	local function exitRow(key: string, row: Row): ()
+		if row.exiting then
+			return
+		end
+		cancelRowMotion(row)
+		stopTyping(row)
+		row.entering = false
+		row.exiting = true
+		local scope = motion
+		if scope == nil then
+			destroyRow(row)
+			rows[key] = nil
+			queueAdmission()
+			return
+		end
+		local revision, rootGeneration = row.motionRevision, generation
+		table.insert(
+			row.handles,
+			scope:play(row.clone, {
+				Position = scope:offset(UDim2.fromScale(0, 0), 0, -MOTION.NOTIFICATION_OUT.OFFSET),
+			}, "NOTIFICATION_OUT")
+		)
+		table.insert(row.handles, scope:fade(row.clone, 1, "NOTIFICATION_OUT"))
+		table.insert(
+			row.handles,
+			scope:after(MOTION.NOTIFICATION_OUT.DURATION, function(): ()
+				if alive and generation == rootGeneration and row.motionRevision == revision and rows[key] == row then
+					rows[key] = nil
+					destroyRow(row)
+					queueAdmission()
+				end
+			end)
+		)
+	end
+
 	-- The artist's pill is sized for short tips. Widen the pill and its text area to fit the
 	-- message at the label's full height, keeping the dot's absolute size unchanged.
 	local function fitRow(row: Row): ()
@@ -127,7 +252,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 		params.Width = CONFIG.FIT.MEASURE_WIDTH_PIXELS
 		task.defer(function(): ()
 			local ok, bounds = pcall(TextService.GetTextBoundsAsync, TextService, params)
-			if not ok or not alive or revision ~= row.fitRevision or row.clone.Parent ~= parent then
+			if not ok or not alive or revision ~= row.fitRevision or row.wrapper.Parent ~= parent then
 				return
 			end
 			local baseWidth = parent.AbsoluteSize.X * row.cloneSize.X.Scale
@@ -139,7 +264,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			local maxFactor = math.max(1, root.AbsoluteSize.X * CONFIG.FIT.MAX_WIDTH_SCALE / baseWidth)
 			local factor = math.clamp(1 + math.max(0, needed - labelBase) / baseWidth, 1, maxFactor)
 			local cloneSize, labelSize, markSize = row.cloneSize, row.labelSize, row.markSize
-			row.clone.Size =
+			row.wrapper.Size =
 				UDim2.new(cloneSize.X.Scale * factor, cloneSize.X.Offset, cloneSize.Y.Scale, cloneSize.Y.Offset)
 			row.label.Size = UDim2.new(
 				(labelSize.X.Scale + factor - 1) / factor,
@@ -151,32 +276,54 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 		end)
 	end
 
-	local function render(notices: { HUDNotifications.Notice }): ()
+	render = function(notices: { HUDNotifications.Notice }): ()
 		local parent, source = holder, template
 		if not alive or parent == nil or source == nil then
 			return
 		end
+		latestNotices = notices
+		local now = os.clock()
 		local retained: { [string]: boolean } = {}
 		for _, notice in notices do
-			retained[notice.key] = true
+			if notice.expiresAt == nil or notice.expiresAt > now then
+				retained[notice.key] = true
+			end
 		end
 		for key, row in rows do
 			if not retained[key] then
-				stopTyping(row)
-				row.clone:Destroy()
-				rows[key] = nil
+				exitRow(key, row)
 			end
 		end
 		for _, notice in notices do
+			if not retained[notice.key] then
+				continue
+			end
 			local row = rows[notice.key]
+			local isNew = row == nil
 			if row == nil then
+				-- Exiting pills still occupy a visible slot until their animation lands.
+				-- Admit only the newest current snapshot once an exit frees a slot.
+				if physicalRows >= CONFIG.MAX_VISIBLE then
+					continue
+				end
 				local clone = source:Clone()
 				local label = clone:FindFirstChild(CONFIG.TEXT_NAME) :: TextLabel
 				local mark = clone:FindFirstChild(CONFIG.MARK_NAME) :: Frame
 				local icon = mark:FindFirstChild(CONFIG.ICON_NAME) :: ImageLabel
 				clone.Name = notice.key
 				clone.Visible = true
+				-- The runtime wrapper participates in UIListLayout; the cloned artwork can
+				-- then slide without the layout overwriting its animated Position.
+				local wrapper = Instance.new("Frame")
+				wrapper.Name = notice.key
+				wrapper.BackgroundTransparency = 1
+				wrapper.BorderSizePixel = 0
+				wrapper.Size = clone.Size
+				wrapper.Position = clone.Position
+				wrapper.AnchorPoint = clone.AnchorPoint
+				wrapper.ZIndex = clone.ZIndex
 				row = {
+					wrapper = wrapper,
 					clone = clone,
 					label = label,
 					mark = mark,
@@ -190,12 +337,24 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 					graphemes = 0,
 					typeRevision = 0,
 					typeThread = nil,
+					motionRevision = 0,
+					entering = true,
+					exiting = false,
+					kind = nil,
+					handles = {},
 				}
 				rows[notice.key] = row
-				clone.Parent = parent
+				physicalRows += 1
+				clone.AnchorPoint = Vector2.zero
+				clone.Position = UDim2.fromScale(0, 0)
+				clone.Size = UDim2.fromScale(1, 1)
+				clone.Parent = wrapper
+				wrapper.Parent = parent
 			end
 			row.clone.LayoutOrder = -notice.order
+			row.wrapper.LayoutOrder = -notice.order
 			row.icon.ImageColor3 = if notice.kind == "Problem" then PROBLEM_COLOR else row.artistColor
+			local previousRevision = row.textRevision
 			if row.textRevision ~= notice.textRevision then
 				stopTyping(row)
 				row.textRevision = notice.textRevision
@@ -208,6 +367,47 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 					else 0
 				fitRow(row)
 			end
+			if isNew or row.exiting then
+				enterRow(row)
+			end
+			local scope = motion
+			if scope then
+				if notice.kind == "Problem" and row.kind ~= "Problem" and not scope:isReduced() then
+					local revision = row.motionRevision
+					table.insert(
+						row.handles,
+						scope:after(if row.entering then MOTION.NOTIFICATION_IN.DURATION else 0, function(): ()
+							if alive and row.motionRevision == revision and row.kind == "Problem" then
+								table.insert(
+									row.handles,
+									scope:play(row.icon, { ImageTransparency = 1 }, "NOTIFICATION_BLINK", {
+										repeatCount = MOTION.NOTIFICATION_BLINK.REPEATS,
+										reverses = true,
+									})
+								)
+							end
+						end)
+					)
+				elseif notice.kind ~= "Problem" and row.kind == "Problem" then
+					scope:cancel(row.icon)
+					scope:restoreGroup(row.icon)
+				end
+				if notice.instant and previousRevision ~= 0 and previousRevision ~= notice.textRevision then
+					local scale = scope:scale(row.label)
+					scope:cancel(scale)
+					scale.Scale = 1
+					table.insert(
+						row.handles,
+						scope:play(
+							scale,
+							{ Scale = MOTION.NOTIFICATION_UPDATE.SCALE },
+							"NOTIFICATION_UPDATE",
+							{ reverses = true }
+						)
+					)
+				end
+			end
+			row.kind = notice.kind
 			resumeTyping(row)
 		end
 	end
@@ -215,6 +415,11 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 	local function unbind(): ()
 		generation += 1
 		bindQueued = false
+		if admissionThread then
+			task.cancel(admissionThread)
+			admissionThread = nil
+		end
+		latestNotices = {}
 		if unsubscribe then
 			unsubscribe()
 			unsubscribe = nil
@@ -228,10 +433,13 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			sizeConnection = nil
 		end
 		for _, row in rows do
-			stopTyping(row)
-			row.clone:Destroy()
+			destroyRow(row)
 		end
 		table.clear(rows)
+		if motion then
+			motion:destroy()
+			motion = nil
+		end
 		if layout and originalSortOrder then
 			layout.SortOrder = originalSortOrder
 		end
@@ -264,6 +472,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			return
 		end
 		holder, template, templateLabel, templateMark, templateIcon = candidate, source, label, mark, icon
+		motion = HUDMotion.new(root, localPlayer)
 		local list = candidate:FindFirstChildOfClass("UIListLayout")
 		if list then
 			layout = list

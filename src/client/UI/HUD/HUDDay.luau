@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
+local HUDMotion = require(script.Parent.HUDMotion)
 
 type Controller = {
 	GetRoot: () -> Frame?,
@@ -19,6 +20,18 @@ local OPENING = GameConfig.RUN_OPENING
 local PRESENTATION = GameConfig.ONBOARDING_PRESENTATION
 local localPlayer = Players.LocalPlayer
 local HUDDay = {}
+local MOTION = HUDConfig.MOTION
+
+type DigitRoll = {
+	clip: Frame,
+	digits: { TextLabel },
+	outgoing: { TextLabel },
+	handles: { HUDMotion.Handle },
+	motion: HUDMotion.Scope,
+	title: TextLabel?,
+	text: string?,
+	revision: number,
+}
 
 local function disconnectAll(connections: { RBXScriptConnection }): ()
 	for _, connection in connections do
@@ -34,9 +47,92 @@ local function getCurrentDay(): number
 		else CONFIG.FIRST_DAY
 end
 
-local function renderNumber(label: TextLabel, day: number): ()
-	-- Step 11 can roll changed digits here using DaysT as the authored style/geometry source.
-	label.Text = string.format(CONFIG.TEXT_FORMAT, day)
+local function settleRoll(roll: DigitRoll): ()
+	roll.revision += 1
+	for _, handle in roll.handles do
+		handle:Cancel()
+	end
+	table.clear(roll.handles)
+	for _, digit in roll.outgoing do
+		roll.motion:forget(digit)
+		digit:Destroy()
+	end
+	table.clear(roll.outgoing)
+	if roll.title then
+		local scale = roll.motion:scale(roll.title)
+		roll.motion:cancel(scale)
+		scale.Scale = 1
+	end
+	for index, digit in roll.digits do
+		roll.motion:cancel(digit)
+		digit.Position = UDim2.fromScale((index - 1) / MOTION.DAY_ROLL.DIGIT_COUNT, 0)
+		if roll.text then
+			digit.Text = string.sub(roll.text, index, index)
+		end
+	end
+end
+
+local function renderNumber(label: TextLabel, day: number, roll: DigitRoll): ()
+	local text = string.format(CONFIG.TEXT_FORMAT, day)
+	label.Text = text
+	if roll.text == text then
+		return
+	end
+	settleRoll(roll)
+	local oldText = roll.text
+	roll.text = text
+	local revision = roll.revision
+	local count = MOTION.DAY_ROLL.DIGIT_COUNT
+	local changed = 0
+	for index = count, 1, -1 do
+		local digit = roll.digits[index]
+		local nextDigit = string.sub(text, index, index)
+		if oldText == nil or roll.motion:isReduced() then
+			digit.Text = nextDigit
+		elseif string.sub(oldText, index, index) ~= nextDigit then
+			local oldDigit = digit:Clone()
+			oldDigit.Name = digit.Name .. "Previous"
+			oldDigit.Parent = roll.clip
+			table.insert(roll.outgoing, oldDigit)
+			local resting = digit.Position
+			roll.motion:capture(digit, { "Position" })
+			digit.Text = nextDigit
+			digit.Position = UDim2.new(resting.X.Scale, resting.X.Offset, 1, 0)
+			local delay = changed * MOTION.DAY_ROLL.STAGGER
+			table.insert(
+				roll.handles,
+				roll.motion
+					:play(oldDigit, {
+						Position = UDim2.new(resting.X.Scale, resting.X.Offset, -1, 0),
+					}, "DAY_ROLL", { delay = delay })
+					:OnComplete(function(): ()
+						if roll.revision == revision then
+							local outgoingIndex = table.find(roll.outgoing, oldDigit)
+							if outgoingIndex then
+								table.remove(roll.outgoing, outgoingIndex)
+							end
+							roll.motion:forget(oldDigit)
+							oldDigit:Destroy()
+						end
+					end)
+			)
+			table.insert(roll.handles, roll.motion:play(digit, { Position = resting }, "DAY_ROLL", { delay = delay }))
+			changed += 1
+		end
+	end
+	if changed > 0 and roll.title then
+		local title = roll.title
+		table.insert(
+			roll.handles,
+			roll.motion:after(MOTION.DAY_ROLL.DURATION + (changed - 1) * MOTION.DAY_ROLL.STAGGER, function(): ()
+				if roll.revision ~= revision then
+					return
+				end
+				local scale = roll.motion:scale(title)
+				roll.motion:play(scale, { Scale = MOTION.DAY_BUMP.SCALE }, "DAY_BUMP", { reverses = true })
+			end)
+		)
+	end
 end
 
 function HUDDay.Start(controller: Controller): () -> ()
@@ -45,6 +141,10 @@ function HUDDay.Start(controller: Controller): () -> ()
 	local holder: Frame? = nil
 	local numberLabel: TextLabel? = nil
 	local originalText: string? = nil
+	local originalTextTransparency = 0
+	local originalTextStrokeTransparency = 1
+	local originalStrokes: { [UIStroke]: number } = {}
+	local roll: DigitRoll? = nil
 	local unregister: (() -> ())? = nil
 	local generation = 0
 	local delayRevision = 0
@@ -67,12 +167,12 @@ function HUDDay.Start(controller: Controller): () -> ()
 
 	render = function(scheduleDelay: boolean): ()
 		local currentHolder, label = holder, numberLabel
-		if not alive or currentHolder == nil or label == nil then
+		if not alive or currentHolder == nil or label == nil or roll == nil then
 			return
 		end
 		cancelDelay()
 		local day = getCurrentDay()
-		renderNumber(label, day)
+		renderNumber(label, day, roll)
 		local phase = Workspace:GetAttribute(OPENING.ATTRIBUTES.PHASE)
 		local revision = Workspace:GetAttribute(OPENING.ATTRIBUTES.DAY_ONE_REVISION)
 		local completedRevision = localPlayer:GetAttribute(PRESENTATION.DAY_ONE_COMPLETED_REVISION_ATTRIBUTE_NAME)
@@ -146,6 +246,18 @@ function HUDDay.Start(controller: Controller): () -> ()
 		end
 		if numberLabel and originalText then
 			numberLabel.Text = originalText
+			numberLabel.TextTransparency = originalTextTransparency
+			numberLabel.TextStrokeTransparency = originalTextStrokeTransparency
+		end
+		for stroke, transparency in originalStrokes do
+			stroke.Transparency = transparency
+		end
+		table.clear(originalStrokes)
+		if roll then
+			settleRoll(roll)
+			roll.motion:destroy()
+			roll.clip:Destroy()
+			roll = nil
 		end
 		holder, numberLabel, originalText = nil, nil, nil
 	end
@@ -161,6 +273,65 @@ function HUDDay.Start(controller: Controller): () -> ()
 			return
 		end
 		holder, numberLabel, originalText = candidate, label, label.Text
+		originalTextTransparency, originalTextStrokeTransparency = label.TextTransparency, label.TextStrokeTransparency
+		local motion = HUDMotion.new(root, localPlayer)
+		local clip = Instance.new("Frame")
+		clip.Name = MOTION.DAY_ROLL.CLIP_NAME
+		clip.BackgroundTransparency = 1
+		clip.BorderSizePixel = 0
+		clip.AnchorPoint = Vector2.new(0.5, 0.5)
+		clip.Position = UDim2.fromScale(0.5, 0.5)
+		clip.Size = UDim2.fromScale(1, 1)
+		clip.ClipsDescendants = true
+		clip.ZIndex = label.ZIndex
+		-- Size the digit strip to the artist label's rendered number, so the three digits
+		-- keep the label's own spacing instead of spreading across its full width.
+		local function fitClip(): ()
+			local bounds: Vector2? = label.TextBounds
+			if bounds and bounds.X > 0 and bounds.Y > 0 then
+				local pad = MOTION.DAY_ROLL.CLIP_PADDING
+				clip.Size = UDim2.fromOffset(math.ceil(bounds.X * pad), math.ceil(bounds.Y * pad))
+			end
+		end
+		table.insert(bindingConnections, label:GetPropertyChangedSignal("TextBounds"):Connect(fitClip))
+		fitClip()
+		local digits: { TextLabel } = {}
+		for index = 1, MOTION.DAY_ROLL.DIGIT_COUNT do
+			local digit = label:Clone()
+			digit.Name = MOTION.DAY_ROLL.DIGIT_NAME_PREFIX .. tostring(index)
+			digit.AnchorPoint = Vector2.zero
+			digit.Position = UDim2.fromScale((index - 1) / MOTION.DAY_ROLL.DIGIT_COUNT, 0)
+			digit.Size = UDim2.fromScale(1 / MOTION.DAY_ROLL.DIGIT_COUNT, 1)
+			digit.BackgroundTransparency = 1
+			digit.BorderSizePixel = 0
+			digit.TextXAlignment = Enum.TextXAlignment.Center
+			digit.Visible = true
+			digit.Parent = clip
+			table.insert(digits, digit)
+		end
+		clip.Parent = label
+		motion:capture(label, { "TextTransparency", "TextStrokeTransparency" })
+		label.TextTransparency = 1
+		label.TextStrokeTransparency = 1
+		-- UIStroke is independent from TextStrokeTransparency; the digit clones retain it.
+		for _, child in label:GetChildren() do
+			if child:IsA("UIStroke") then
+				originalStrokes[child] = child.Transparency
+				motion:capture(child, { "Transparency" })
+				child.Transparency = 1
+			end
+		end
+		local title = candidate:FindFirstChild(MOTION.DAY_ROLL.TITLE_NAME)
+		roll = {
+			clip = clip,
+			digits = digits,
+			outgoing = {},
+			handles = {},
+			motion = motion,
+			title = if title and title:IsA("TextLabel") then title else nil,
+			text = nil,
+			revision = 0,
+		}
 		for _, attribute in
 			{ OPENING.ATTRIBUTES.PHASE, OPENING.ATTRIBUTES.DAY_ONE_REVISION, CONFIG.CURRENT_DAY_ATTRIBUTE }
 		do

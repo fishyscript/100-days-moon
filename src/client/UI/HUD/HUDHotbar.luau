@@ -2,12 +2,14 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local TitleCase = require(ReplicatedStorage.Shared.Modules.TitleCase)
 local HotbarController = require(script.Parent.Parent.Parent.Controllers.HotbarController)
 local HotbarItemPreview = require(script.Parent.Parent.HotbarItemPreview)
+local HUDMotion = require(script.Parent.HUDMotion)
 
 type Controller = {
 	GetRoot: () -> Frame?,
@@ -27,10 +29,14 @@ type Slot = {
 	autoButtonColor: boolean,
 	active: boolean,
 	selectable: boolean,
+	selected: boolean?,
+	itemType: string?,
+	pressed: InputObject?,
 }
 type Style = { color: Color3, transparency: number }
 
 local CONFIG = HUDConfig.HOTBAR
+local MOTION = HUDConfig.MOTION
 local localPlayer = Players.LocalPlayer
 local HUDHotbar = {}
 
@@ -62,6 +68,7 @@ local function makeLabel(name: string, source: TextLabel, main: Frame): TextLabe
 	label.AnchorPoint = Vector2.new(0.5, 0)
 	label.FontFace = source.FontFace
 	label.TextColor3 = source.TextColor3
+	label.TextTransparency = source.TextTransparency
 	label.TextStrokeColor3 = source.TextStrokeColor3
 	label.TextStrokeTransparency = source.TextStrokeTransparency
 	label.TextScaled = source.TextScaled
@@ -83,6 +90,7 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 	local alive = true
 	local main: Frame? = nil
 	local hotbar: Frame? = nil
+	local motion: HUDMotion.Motion? = nil
 	local dropHolder: GuiObject? = nil
 	local slots: { Slot } = {}
 	local selectedStyle: Style? = nil
@@ -95,6 +103,12 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 	local captionKey = CONFIG.EMPTY_ITEM_TYPE
 	local captionRevision = 0
 	local captionDelay: thread? = nil
+	local captionFade: HUDMotion.Handle? = nil
+	local captionMove: HUDMotion.Handle? = nil
+	local captionPhase: HUDMotion.Handle? = nil
+	local captionPosition: UDim2? = nil
+	local detailText: string? = nil
+	local detailFade: HUDMotion.Handle? = nil
 	local generation = 0
 	local renderQueued = false
 	local bindQueued = false
@@ -106,6 +120,18 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 
 	local function hideCaption(): ()
 		captionRevision += 1
+		if captionPhase then
+			captionPhase:Cancel()
+			captionPhase = nil
+		end
+		if captionFade then
+			captionFade:Cancel()
+			captionFade = nil
+		end
+		if captionMove then
+			captionMove:Cancel()
+			captionMove = nil
+		end
 		if captionDelay then
 			task.cancel(captionDelay)
 			captionDelay = nil
@@ -148,15 +174,29 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 		end
 		nameLabel.AnchorPoint = Vector2.new(0.5, 1)
 		nameLabel.Size = UDim2.fromScale(CONFIG.ITEM_NAME.WIDTH_SCALE, CONFIG.ITEM_NAME.HEIGHT_SCALE)
-		nameLabel.Position = UDim2.fromScale(
+		local nextCaptionPosition = UDim2.fromScale(
 			(drop.AbsolutePosition.X + drop.AbsoluteSize.X * 0.5 - origin.X) / size.X,
 			(drop.AbsolutePosition.Y - CONFIG.ITEM_NAME.GAP_PIXELS - origin.Y) / size.Y
 		)
+		local previous = captionPosition
+		if
+			previous == nil
+			or previous.X.Scale ~= nextCaptionPosition.X.Scale
+			or previous.Y.Scale ~= nextCaptionPosition.Y.Scale
+		then
+			if captionMove then
+				captionMove:Cancel()
+				captionMove = nil
+			end
+			nameLabel.Position = nextCaptionPosition
+		end
+		captionPosition = nextCaptionPosition
 	end
 
 	local function updateCaption(slot: number?, itemType: string?): ()
 		local label = itemName
-		if label == nil then
+		local animator = motion
+		if label == nil or animator == nil then
 			return
 		end
 		local key = if slot and itemType then `{slot}:{itemType}` else CONFIG.EMPTY_ITEM_TYPE
@@ -173,12 +213,31 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 		end
 		unregisterName = controller.RegisterPiece("itemName", label)
 		local revision = captionRevision
-		captionDelay = task.delay(CONFIG.ITEM_NAME.HOLD_SECONDS, function(): ()
+		local position = captionPosition or label.Position
+		animator:capture(label, { "Position" })
+		animator:setFade(label, 1)
+		label.Position = animator:offset(position, 0, MOTION.ITEM_NAME_IN.OFFSET)
+		captionMove = animator:play(label, { Position = position }, "ITEM_NAME_IN")
+		captionFade = animator:fade(label, 0, "ITEM_NAME_IN")
+		-- Lifetime cannot depend on a fade's completion: a HUD visibility fade can
+		-- supersede those transparency channels while this caption is entering.
+		captionPhase = animator:after(MOTION.ITEM_NAME_IN.DURATION, function(): ()
 			if not alive or revision ~= captionRevision then
 				return
 			end
-			captionDelay = nil
-			hideCaption()
+			-- The reading hold is content lifetime, so reduced motion retains it.
+			captionDelay = task.delay(MOTION.ITEM_NAME_HOLD_SECONDS, function(): ()
+				if not alive or revision ~= captionRevision then
+					return
+				end
+				captionDelay = nil
+				captionFade = animator:fade(label, 1, "ITEM_NAME_OUT")
+				captionPhase = animator:after(MOTION.ITEM_NAME_OUT.DURATION, function(): ()
+					if alive and revision == captionRevision then
+						hideCaption()
+					end
+				end)
+			end)
 		end)
 	end
 
@@ -186,7 +245,8 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 		local selected = selectedStyle
 		local unselected = unselectedStyle
 		local label = detail
-		if not alive or hotbar == nil or selected == nil or unselected == nil or label == nil then
+		local animator = motion
+		if not alive or hotbar == nil or selected == nil or unselected == nil or label == nil or animator == nil then
 			return
 		end
 		local equippedValue = localPlayer:GetAttribute(CONFIG.EQUIPPED_SLOT_ATTRIBUTE)
@@ -195,12 +255,34 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 		local itemType = if type(itemValue) == "string" and itemValue ~= CONFIG.EMPTY_ITEM_TYPE then itemValue else nil
 		for index, slot in slots do
 			local contents = HotbarController.GetSlotItemType(index)
-			local style = if equipped == index then selected else unselected
-			slot.button.ImageColor3 = style.color
-			slot.button.ImageTransparency = style.transparency
-			slot.button.Active = contents ~= nil
-			slot.button.Selectable = contents ~= nil
+			local isSelected = equipped == index
+			local style = if isSelected then selected else unselected
+			if slot.selected ~= isSelected then
+				slot.selected = isSelected
+				-- Group fades may supersede opacity without interrupting the selected color.
+				animator:play(slot.button, { ImageColor3 = style.color }, "SLOT_STYLE")
+				animator:play(slot.button, { ImageTransparency = style.transparency }, "SLOT_STYLE")
+				if slot.pressed == nil then
+					animator:play(
+						animator:scale(slot.button),
+						{ Scale = if isSelected then MOTION.SLOT_SELECT.SCALE else MOTION.SLOT_DESELECT.SCALE },
+						if isSelected then "SLOT_SELECT" else "SLOT_DESELECT"
+					)
+				end
+			end
+			local acceptsInput = contents ~= nil and controller.IsGroupVisible("hotbar")
+			slot.button.Active = acceptsInput
+			slot.button.Selectable = acceptsInput
 			HotbarItemPreview.Update(slot.preview, contents, false)
+			if contents ~= slot.itemType then
+				slot.itemType = contents
+				local scale = animator:scale(slot.preview.viewport)
+				animator:cancel(scale)
+				scale.Scale = if contents ~= nil and not animator:isReduced() then MOTION.PREVIEW_POP.FROM_SCALE else 1
+				if contents ~= nil then
+					animator:play(scale, { Scale = 1 }, "PREVIEW_POP")
+				end
+			end
 		end
 		-- Equipped attributes can replicate separately; wait for a matching occupied slot.
 		local valid = equipped ~= nil
@@ -213,10 +295,22 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 			if unregisterDetail == nil then
 				unregisterDetail = controller.RegisterPiece("hotbar", label)
 			end
+			if detailText ~= text then
+				if detailFade then
+					detailFade:Cancel()
+				end
+				animator:setFade(label, 1)
+				detailFade = animator:fade(label, 0, "DETAIL_FADE")
+				local scale = animator:scale(label)
+				animator:cancel(scale)
+				scale.Scale = 1
+				animator:play(scale, { Scale = MOTION.DETAIL_BUMP.SCALE }, "DETAIL_BUMP")
+			end
 		elseif unregisterDetail then
 			unregisterDetail()
 			unregisterDetail = nil
 		end
+		detailText = text
 		positionLabels()
 		updateCaption(if valid then equipped else nil, if valid then itemType else nil)
 	end
@@ -251,6 +345,13 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 			unregisterHotbar()
 			unregisterHotbar = nil
 		end
+		if motion then
+			motion:destroy()
+			motion = nil
+		end
+		detailText = nil
+		detailFade = nil
+		captionPosition = nil
 		for _, slot in slots do
 			HotbarItemPreview.Destroy(slot.preview)
 			slot.button.ImageColor3 = slot.color
@@ -319,6 +420,8 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 		unselectedStyle = { color = unselected.ImageColor3, transparency = unselected.ImageTransparency }
 		hotbar = bar
 		dropHolder = drop
+		local animator = HUDMotion.new(root, localPlayer)
+		motion = animator
 		for index, button in buttons do
 			local icon = icons[index]
 			local number = numbers[index]
@@ -335,10 +438,30 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 				autoButtonColor = button.AutoButtonColor,
 				active = button.Active,
 				selectable = button.Selectable,
+				selected = nil,
+				itemType = nil,
+				pressed = nil,
 			}
+			local slot = slots[index]
 			icon.Visible = false
 			number.ZIndex = math.max(number.ZIndex, preview.viewport.ZIndex + CONFIG.CONTENT_ZINDEX_GAP)
 			button.AutoButtonColor = false
+			table.insert(
+				bindingConnections,
+				button.InputBegan:Connect(function(input: InputObject): ()
+					if
+						(
+							input.UserInputType == Enum.UserInputType.MouseButton1
+							or input.UserInputType == Enum.UserInputType.Touch
+						)
+						and button.Active
+						and controller.IsGroupVisible("hotbar")
+					then
+						slot.pressed = input
+						animator:play(animator:scale(button), { Scale = MOTION.SLOT_PRESS.SCALE }, "SLOT_PRESS")
+					end
+				end)
+			)
 			table.insert(
 				bindingConnections,
 				button.Activated:Connect(function(): ()
@@ -353,6 +476,21 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 			)
 			table.insert(bindingConnections, button:GetPropertyChangedSignal("AbsoluteSize"):Connect(positionLabels))
 		end
+		table.insert(
+			bindingConnections,
+			UserInputService.InputEnded:Connect(function(input: InputObject): ()
+				for _, slot in slots do
+					if slot.pressed == input then
+						slot.pressed = nil
+						animator:play(
+							animator:scale(slot.button),
+							{ Scale = if slot.selected then MOTION.SLOT_SELECT.SCALE else MOTION.SLOT_DESELECT.SCALE },
+							"SLOT_RELEASE"
+						)
+					end
+				end
+			end)
+		)
 		detail = makeLabel(CONFIG.DETAIL.NAME, numbers[CONFIG.FIRST_SLOT], root)
 		itemName = makeLabel(CONFIG.ITEM_NAME.NAME, source, root)
 		local positionSources: { GuiObject } = { root, drop }

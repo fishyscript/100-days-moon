@@ -4,6 +4,8 @@ import { spawnSync } from 'node:child_process';
 
 // Execute production modules; only Roblox services/instances are doubled.
 const sources = Object.fromEntries(Object.entries({
+  HUDMotion: 'src/client/UI/HUD/HUDMotion.luau',
+  HUDMotionProxy: 'src/client/UI/HUD/HUDMotionProxy.luau',
   HUDPanels: 'src/client/UI/HUD/HUDPanels.luau',
   HUDController: 'src/client/Controllers/HUDController.luau',
   HUDConfig: 'src/shared/Config/HUDConfig.luau',

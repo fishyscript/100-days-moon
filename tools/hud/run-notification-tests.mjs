@@ -6,6 +6,8 @@ import { settingsConfigFixture } from './settings-config-fixture.mjs';
 const sources = Object.fromEntries(Object.entries({
   HUDNotifications: 'src/shared/UI/HUDNotifications.luau',
   HUDNotificationView: 'src/client/UI/HUD/HUDNotificationView.luau',
+  HUDMotion: 'src/client/UI/HUD/HUDMotion.luau',
+  HUDMotionProxy: 'src/client/UI/HUD/HUDMotionProxy.luau',
   HUDController: 'src/client/Controllers/HUDController.luau',
   HUDConfig: 'src/shared/Config/HUDConfig.luau',
   RunOpeningPresentationRules: 'src/shared/Modules/RunOpeningPresentationRules.luau',

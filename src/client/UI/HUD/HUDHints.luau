@@ -104,9 +104,6 @@ function HUDHints.Start(controller: Controller): () -> ()
 				unregisterHints()
 				unregisterHints = nil
 			end
-			if holder then
-				holder.Visible = false
-			end
 		end
 		local drop, label = dropHolder, dropLabel
 		local kind = dropKind()
@@ -122,9 +119,6 @@ function HUDHints.Start(controller: Controller): () -> ()
 			if unregisterDrop then
 				unregisterDrop()
 				unregisterDrop = nil
-			end
-			if drop then
-				drop.Visible = false
 			end
 		end
 	end

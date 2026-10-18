@@ -1,6 +1,7 @@
 --!strict
 -- Appended to the shared HUD engine doubles by run-hints-tests.mjs.
 local localPlayer = Instance.new("Player")
+localPlayer:SetAttribute("ReducedHudMotion", true)
 local workspace = Instance.new("Workspace")
 local UserInputService = Instance.new("UserInputService")
 UserInputService.PreferredInput = Enum.PreferredInput.KeyboardAndMouse
@@ -45,6 +46,7 @@ local environment: any = setmetatable({
 	Vector3 = Vector3,
 	UDim2 = UDim2,
 	Color3 = Color3,
+	TweenInfo = TweenInfo,
 	task = task,
 	script = moduleToken("script"),
 	game = {
@@ -53,6 +55,8 @@ local environment: any = setmetatable({
 				return { LocalPlayer = localPlayer }
 			elseif name == "Workspace" then
 				return workspace
+			elseif name == "TweenService" then
+				return TweenService
 			elseif name == "UserInputService" then
 				return UserInputService
 			elseif name == "ReplicatedStorage" then

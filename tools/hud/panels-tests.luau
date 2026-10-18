@@ -20,6 +20,7 @@ end
 local originalIsA = methods.IsA
 function methods:IsA(class: string): boolean
 	return (self.ClassName == "Part" and class == "BasePart")
+		or (class == "LuaSourceContainer" and (self.ClassName == "LocalScript" or self.ClassName == "Script" or self.ClassName == "ModuleScript"))
 		or (self.ClassName == "ScrollingFrame" and class == "GuiObject")
 		or originalIsA(self, class)
 end
@@ -35,11 +36,15 @@ local UserInputService = Instance.new("UserInputService")
 UserInputService.WindowFocusReleased = makeSignal()
 local focusedTextBox: any = nil
 local mousePosition = Vector2.new(0, 0)
+local lastInputType = Enum.UserInputType.MouseMovement
 function UserInputService:GetFocusedTextBox(): any
 	return focusedTextBox
 end
 function UserInputService:GetMouseLocation(): any
 	return mousePosition
+end
+function UserInputService:GetLastInputType(): any
+	return lastInputType
 end
 local actions: { [string]: any } = {}
 local ContextActionService: any = {}
@@ -50,42 +55,7 @@ end
 function ContextActionService:UnbindAction(name: string): ()
 	actions[name] = nil
 end
-local tweens: { any } = {}
-local TweenInfo: any = {}
-function TweenInfo.new(seconds: number, style: any, direction: any, repeats: number?, reverses: boolean?): any
-	return {
-		Time = seconds,
-		EasingStyle = style,
-		EasingDirection = direction,
-		RepeatCount = repeats or 0,
-		Reverses = reverses == true,
-	}
-end
-local TweenService: any = {}
-function TweenService:Create(target: any, info: any, goals: any): any
-	local tween: any =
-		{ target = target, info = info, goals = goals, Completed = makeSignal(), playing = false, cancelled = false }
-	function tween:Play(): ()
-		self.playing = true
-	end
-	function tween:Cancel(): ()
-		self.cancelled = true
-		self.playing = false
-		self.Completed:Fire(Enum.PlaybackState.Cancelled)
-	end
-	function tween:Finish(): ()
-		if not self.playing then
-			return
-		end
-		self.playing = false
-		for property, value in self.goals do
-			self.target[property] = value
-		end
-		self.Completed:Fire(Enum.PlaybackState.Completed)
-	end
-	table.insert(tweens, tween)
-	return tween
-end
+local tweens = TweenService.created
 local cursorPreference = false
 local panelCursorOpen = false
 local CameraModeController: any = { CursorStateChanged = makeSignal() }
@@ -385,7 +355,7 @@ expectClosed(first, "Hidden group ignores G")
 visibility(true)
 expect(registered[first:FindFirstChild("ButtonsH")] == "buttons", "Buttons registered")
 expect(#tweens >= 1, "First visible Guide starts attention")
-local scale = button(first, "GuideB"):FindFirstChild(CONFIG.GUIDE_SCALE_NAME)
+local scale = button(first, "GuideB"):FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
 expect(scale ~= nil and scale:IsA("UIScale"), "Attention owns a runtime UIScale")
 local pulseStart = #tweens
 local totalPulses = 0
@@ -397,17 +367,17 @@ while tweenIndex <= #tweens do
 		tween.info.EasingStyle == Enum.EasingStyle.Sine and tween.info.EasingDirection == Enum.EasingDirection.InOut,
 		"Pulse uses Sine InOut"
 	)
-	if tween.goals.Scale == PULSE.ATTENTION_PULSE_SCALE then
+	if tween.props.Scale == PULSE.ATTENTION_PULSE_SCALE then
 		totalPulses += tween.info.RepeatCount + 1
 	end
-	tween:Finish()
-	advance(0)
+	advance(tween.info.Time * (tween.info.RepeatCount + 1) * (if tween.info.Reverses then 2 else 1))
 	tweenIndex += 1
 	expect(tweenIndex < 30, "Attention is bounded")
 end
 expect(totalPulses == PULSE.ATTENTION_PULSE_COUNT, "Attention performs configured pulse count")
 near(scale.Scale, 1, "Completed attention resets scale")
 local completedPulseCount = #tweens
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
 visibility(false)
 visibility(true)
 expect(#tweens == completedPulseCount, "Attention does not repeat on visibility changes")
@@ -703,12 +673,12 @@ expect(#tweens == beforeReduced, "Reduced-motion first appearance consumes sessi
 reducedStop()
 local pressedRoot, pressedStop = newSession(false)
 local playing = tweens[#tweens]
-expect(playing.playing, "Fresh session starts attention")
+expect(not playing.cancelled and playing.job ~= nil, "Fresh session starts attention")
 button(pressedRoot, "GuideB").InputBegan:Fire(input(Enum.UserInputType.Touch, 0))
 expect(playing.cancelled and not panel(pressedRoot, "GuideF").Visible, "Touch press stops attention before activation")
 press(button(pressedRoot, "GuideB"))
 expect(playing.cancelled, "Pressing Guide stops attention")
-near(button(pressedRoot, "GuideB"):FindFirstChild(CONFIG.GUIDE_SCALE_NAME).Scale, 1, "Press resets pulse scale")
+near(button(pressedRoot, "GuideB"):FindFirstChild(HUDConfig.MOTION.SCALE_NAME).Scale, 1, "Press resets pulse scale")
 pressedStop()
 local keyRoot, keyStop = newSession(false)
 local keyPulse = tweens[#tweens]
@@ -720,7 +690,7 @@ local motionPulse = tweens[#tweens]
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
 expect(motionPulse.cancelled, "Enabling reduced motion stops an active attention pulse")
 near(
-	button(motionRoot, "GuideB"):FindFirstChild(CONFIG.GUIDE_SCALE_NAME).Scale,
+	button(motionRoot, "GuideB"):FindFirstChild(HUDConfig.MOTION.SCALE_NAME).Scale,
 	1,
 	"Reduced motion resets attention scale"
 )
@@ -729,9 +699,216 @@ local cleanupRoot, cleanupStop = newSession(false)
 local cleanupPulse = tweens[#tweens]
 cleanupStop()
 expect(
-	cleanupPulse.cancelled and button(cleanupRoot, "GuideB"):FindFirstChild(CONFIG.GUIDE_SCALE_NAME) == nil,
+	cleanupPulse.cancelled and button(cleanupRoot, "GuideB"):FindFirstChild(HUDConfig.MOTION.SCALE_NAME) == nil,
 	"Cleanup cancels live pulse and destroys its scale"
 )
+
+-- Motion changes presentation only: all logical input/cursor changes happen on the event.
+local animatedRoot, animatedStop = newSession(false)
+local animatedGuide = panel(animatedRoot, "GuideF")
+local animatedSettings = panel(animatedRoot, "SettingsF")
+local animatedHelp = button(animatedRoot, "GuideB")
+animatedHelp.Activated:Fire()
+local guideScale = animatedGuide:FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
+expect(
+	animatedGuide.Visible and closeOf(animatedGuide).Modal and panelCursorOpen,
+	"Open exposes panel and cursor before tween completion"
+)
+near(guideScale.Scale, HUDConfig.MOTION.PANEL_OPEN.FROM_SCALE, "Panel starts at configured scale")
+local animatedRows = guideRows(animatedRoot)
+expect(animatedRows[1]:FindFirstChild("T").TextTransparency == 1, "Rows start faded during panel bounce")
+local firstProxy = animatedRows[1]:FindFirstChild(HUDConfig.MOTION.PROXY_NAME)
+expect(
+	firstProxy ~= nil and not firstProxy.Interactable and not firstProxy.Active,
+	"Whole-row presentation clone is inert"
+)
+advance(HUDConfig.MOTION.PANEL_OPEN.DURATION)
+near(guideScale.Scale, 1, "Panel lands after configured bounce")
+expect(firstProxy.Position.X.Offset < 0, "Entire row background and content start left of authored position")
+advance(HUDConfig.MOTION.PANEL_ROW.DURATION)
+expect(animatedRows[1]:FindFirstChild("T").TextTransparency == 0, "First row restores authored transparency")
+expect(animatedRows[2]:FindFirstChild("T").TextTransparency == 1, "Next row retains configured stagger")
+advance(1)
+closeOf(animatedGuide).Activated:Fire()
+expect(
+	animatedGuide.Visible
+		and not closeOf(animatedGuide).Modal
+		and not closeOf(animatedGuide).Interactable
+		and not panelCursorOpen,
+	"Closing disables input and releases cursor immediately while art exits"
+)
+advance(HUDConfig.MOTION.PANEL_CLOSE.DURATION / 2)
+animatedHelp.Activated:Fire()
+expect(
+	animatedGuide.Visible and closeOf(animatedGuide).Interactable,
+	"Reopening interrupts close and enables input immediately"
+)
+advance(1)
+expect(animatedGuide.Visible and guideScale.Scale == 1, "Stale close completion cannot hide reopened panel")
+
+local buttonScale = animatedHelp:FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
+lastInputType = Enum.UserInputType.MouseMovement
+animatedHelp.MouseEnter:Fire()
+advance(HUDConfig.MOTION.BUTTON_HOVER.DURATION)
+near(buttonScale.Scale, HUDConfig.MOTION.BUTTON_HOVER.SCALE, "Mouse hover scales help button")
+animatedHelp.MouseLeave:Fire()
+advance(HUDConfig.MOTION.BUTTON_RELEASE.DURATION)
+lastInputType = Enum.UserInputType.Touch
+animatedHelp.MouseEnter:Fire()
+advance(1)
+near(buttonScale.Scale, 1, "Touch never triggers mouse hover enlargement")
+local touchPress = input(Enum.UserInputType.Touch, 0)
+animatedHelp.InputBegan:Fire(touchPress)
+advance(HUDConfig.MOTION.BUTTON_PRESS.DURATION)
+near(buttonScale.Scale, HUDConfig.MOTION.BUTTON_PRESS.SCALE, "Touch press squishes immediately available button")
+animatedHelp.InputEnded:Fire(touchPress)
+advance(HUDConfig.MOTION.BUTTON_RELEASE.DURATION)
+near(buttonScale.Scale, 1, "Touch release restores button")
+lastInputType = Enum.UserInputType.MouseMovement
+
+button(animatedRoot, "SettingsB").Activated:Fire()
+local animatedScroll = scrollOf(animatedSettings)
+local animatedTrack = animatedScroll:FindFirstChild("MusicH"):FindFirstChild("Line")
+local animatedKnob = animatedTrack:FindFirstChild("NavigatorB")
+Settings.Set("MusicVolume", 0)
+local tap = input(Enum.UserInputType.Touch, 200)
+animatedTrack.InputBegan:Fire(tap)
+near(Settings.Get("MusicVolume"), 0.5, "Track tap changes local value before animation")
+near(animatedKnob.Position.X.Scale, 0, "Track tap starts from current knob position")
+advance(HUDConfig.MOTION.SLIDER_TAP.DURATION)
+near(animatedKnob.Position.X.Scale, 0.5, "Track tap arrives over configured duration")
+move(tap, 245)
+near(animatedKnob.Position.X.Scale, 0.75, "Dragging follows pointer without tween lag")
+release(tap)
+local toggleButtons = animatedScroll:FindFirstChild("PerformanceH"):FindFirstChild("Buttons")
+local toggleOn, toggleOff = toggleButtons:FindFirstChild("OnB"), toggleButtons:FindFirstChild("OffB")
+Settings.Set("PerformanceMode", false)
+toggleOn.Activated:Fire()
+expect(
+	Settings.Get("PerformanceMode") == true and toggleOn.Image == toggleOn:FindFirstChild("GreyV").Value,
+	"Toggle intent commits immediately while old art squishes"
+)
+advance(HUDConfig.MOTION.TOGGLE_PRESS.DURATION)
+expect(toggleOn.Image == toggleOn:FindFirstChild("GreenV").Value, "Toggle image swaps after squish")
+toggleOff.Activated:Fire()
+toggleOn.Activated:Fire()
+advance(1)
+expect(
+	toggleOn.Image == toggleOn:FindFirstChild("GreenV").Value
+		and toggleOff:FindFirstChild(HUDConfig.MOTION.SCALE_NAME).Scale == 1,
+	"Rapid toggle presses restore superseded scale and latest art"
+)
+closeOf(animatedSettings).Activated:Fire()
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
+expect(not animatedSettings.Visible, "Reduced motion settles an in-flight panel close")
+animatedHelp.Activated:Fire()
+expect(animatedGuide.Visible and guideScale.Scale == 1, "Reduced motion opens and reveals rows synchronously")
+for _, row in guideRows(animatedRoot) do
+	expect(row:FindFirstChild("T").TextTransparency == 0, "Reduced motion settles every staggered panel row")
+end
+animatedStop()
+expect(
+	animatedGuide:FindFirstChild(HUDConfig.MOTION.SCALE_NAME) == nil and guideScale._destroyed,
+	"Panel cleanup removes runtime scale"
+)
+
+local proxyMotion = environment.require("HUDMotion").new(animatedRoot, localPlayer)
+local proxyScope = environment.require("HUDMotionProxy").new(proxyMotion)
+local sourceRow = child(animatedRoot, "ImageLabel", "ProxyFixture")
+sourceRow.ImageTransparency, sourceRow.ClipsDescendants = 0.25, true
+local sourceButton = child(sourceRow, "ImageButton", "OriginalButton")
+sourceButton.Active, sourceButton.Interactable = true, true
+child(sourceRow, "LocalScript", "InertScript")
+local sourceLabel = child(sourceRow, "TextLabel", "OriginalLabel")
+sourceLabel.Text, sourceLabel.TextTransparency = "before", 0.3
+local proxyToken = assert(proxyScope:prepare(sourceRow))
+expect(
+	sourceButton.Active and sourceButton.Interactable and sourceButton.Parent == sourceRow,
+	"Proxy preserves original input target and hierarchy"
+)
+expect(proxyToken.visual:FindFirstChild("InertScript") == nil, "Presentation copy excludes scripts")
+expect(not proxyToken.visual:FindFirstChild("OriginalButton").Interactable, "Copied controls cannot intercept input")
+sourceLabel.Text = "after"
+sourceButton.Position = UDim2.fromScale(0.75, 0.5)
+sourceLabel.TextTransparency = 0.45
+expect(proxyToken.visual:FindFirstChild("OriginalLabel").Text == "after", "Proxy mirrors event-driven label changes")
+expect(
+	proxyToken.visual:FindFirstChild("OriginalButton").Position.X.Scale == 0.75,
+	"Proxy mirrors immediate knob/input positions"
+)
+expect(sourceLabel.TextTransparency == 1, "Proxy keeps source hidden when underlying opacity changes")
+proxyScope:cancel(sourceRow)
+expect(
+	sourceRow.ImageTransparency == 0.25 and sourceLabel.TextTransparency == 0.45 and sourceRow.ClipsDescendants,
+	"Proxy cancellation restores captured and newly requested authored opacity plus clipping"
+)
+expect(
+	proxyToken.visual._destroyed and sourceLabel:GetPropertyChangedSignal("Text"):Count() == 0,
+	"Proxy cancellation removes clone and property mirrors"
+)
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, false)
+local popButton = child(animatedRoot, "ImageButton", "PopInputFixture")
+popButton.Active, popButton.Interactable, popButton.ImageTransparency, popButton.Rotation = true, true, 0.2, 12
+local authoredScale = child(popButton, "UIScale", HUDConfig.MOTION.SCALE_NAME)
+authoredScale.Scale = 1
+local fullHitbox = popButton.AbsoluteSize
+local popToken = assert(proxyScope:prepare(popButton))
+expect(
+	popToken.visual.Rotation == 0 and popToken.visual:FindFirstChild(HUDConfig.MOTION.SCALE_NAME) == nil,
+	"Proxy inherits source rotation and scale once without duplicating root transforms"
+)
+proxyScope:pop(popToken, "BUTTON_IN", 0, 1, HUDConfig.MOTION.REVEAL.BUTTONS)
+local presentationScale = popToken.visual:FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
+expect(
+	popButton.Active and popButton.Interactable and authoredScale.Scale == 1 and popButton.AbsoluteSize == fullHitbox,
+	"Button arrival preserves full source input geometry throughout staged delay"
+)
+expect(presentationScale.Scale == 0 and not popToken.visual.Interactable, "Only inert presentation scales from zero")
+popButton.InputBegan:Fire(input(Enum.UserInputType.Touch, 0))
+expect(
+	popToken.visual._destroyed and popButton.ImageTransparency == 0.2 and authoredScale.Scale == 1,
+	"Touch press cancels presentation immediately and reveals full-size source"
+)
+advance(1)
+expect(popButton.ImageTransparency == 0.2, "Cancelled pop completion cannot hide original button")
+local activatedToken = assert(proxyScope:prepare(popButton))
+proxyScope:pop(activatedToken, "BUTTON_IN", 0, 1, HUDConfig.MOTION.REVEAL.BUTTONS)
+popButton.Activated:Fire()
+expect(
+	activatedToken.visual._destroyed and popButton.ImageTransparency == 0.2,
+	"Activation also interrupts staged arrival"
+)
+local reducedToken = assert(proxyScope:prepare(popButton))
+proxyScope:pop(reducedToken, "BUTTON_IN", 0, 1, HUDConfig.MOTION.REVEAL.BUTTONS)
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
+expect(
+	reducedToken.visual._destroyed and popButton.ImageTransparency == 0.2,
+	"Reduced motion settles staged visual pop and restores original"
+)
+popButton:Destroy()
+proxyScope:destroy()
+proxyMotion:destroy()
+sourceRow:Destroy()
+
+Controller.GetRevealDelay = function(_group: string): number
+	return HUDConfig.MOTION.BUTTON_IN.DURATION
+end
+local beforeDelayedPulse = #tweens
+local delayedRoot, delayedStop = newSession(false)
+expect(#tweens == beforeDelayedPulse, "Attention waits for staged button pop without consuming the pulse")
+advance(HUDConfig.MOTION.BUTTON_IN.DURATION)
+expect(
+	#tweens == beforeDelayedPulse + 1 and tweens[#tweens].props.Scale == HUDConfig.MOTION.ATTENTION.SCALE,
+	"Attention begins once button arrival lands"
+)
+delayedStop()
+local cancelledRoot, cancelledStop = newSession(false)
+button(cancelledRoot, "GuideB").InputBegan:Fire(input(Enum.UserInputType.Touch, 0))
+local afterEarlyPress = #tweens
+advance(1)
+expect(#tweens == afterEarlyPress, "Immediate press cancels a scheduled attention pulse")
+cancelledStop()
+Controller.GetRevealDelay = nil
 
 -- The production Foundation composition must omit all old manual controls.
 expect(HUDConfig.LEGACY_ENABLED.FIELD_MANUAL == false, "Legacy Field Manual disabled")
@@ -756,6 +933,7 @@ expect(
 )
 
 -- Exercise the real controller: routine refresh must preserve an open panel.
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
 local integratedStop: (() -> ())? = nil
 modules.HUDPanels = {
 	Start = function(controller: any): () -> ()

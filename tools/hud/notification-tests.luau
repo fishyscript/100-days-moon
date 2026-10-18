@@ -51,6 +51,8 @@ local game: any = {
 			return { LocalPlayer = localPlayer }
 		elseif name == "Workspace" then
 			return workspace
+		elseif name == "TweenService" then
+			return TweenService
 		elseif name == "ReplicatedStorage" then
 			return {
 				Shared = {
@@ -75,6 +77,9 @@ local environment: any = setmetatable({
 	task = task,
 	Color3 = Color3,
 	Enum = Enum,
+	TweenInfo = TweenInfo,
+	UDim2 = UDim2,
+	Vector2 = Vector2,
 	utf8 = fixtureUtf8,
 	os = {
 		clock = function(): number
@@ -270,7 +275,8 @@ local function holderOf(main: any): any
 	return main:FindFirstChild("Notifications")
 end
 local function rowOf(key: string): any
-	return holderOf(root):FindFirstChild(key)
+	local wrapper = holderOf(root):FindFirstChild(key)
+	return if wrapper then wrapper:FindFirstChild(key) else nil
 end
 local function labelOf(key: string): any
 	return assert(rowOf(key), "Missing row " .. key):FindFirstChild("TaskT")
@@ -300,6 +306,8 @@ expect(
 	label.Text == "Pick Up Fuel!" and label.MaxVisibleGraphemes == 0,
 	"Typing must assign full text once and start at zero"
 )
+advance(HUDConfig.MOTION.NOTIFICATION_IN.DURATION)
+expect(label.MaxVisibleGraphemes == 0, "Typing must wait for entrance to finish")
 advance(1 / CONFIG.TYPE_CHARS_PER_SECOND)
 expect(label.MaxVisibleGraphemes == 1, "Typing did not advance exactly one grapheme")
 API.Show("objective", "Pick Up Fuel!", "Tip")
@@ -338,6 +346,9 @@ expect(rowOf("reduced").LayoutOrder < rowOf("objective").LayoutOrder, "Newest ro
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, false)
 API.Clear("reduced")
 API.Show("unicode", "e\u{301}x", "Good", 1)
+expect(rowOf("unicode") == nil, "New row must wait while an exiting pill occupies the third slot")
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
+advance(HUDConfig.MOTION.NOTIFICATION_IN.DURATION)
 advance(1 / CONFIG.TYPE_CHARS_PER_SECOND)
 expect(labelOf("unicode").MaxVisibleGraphemes == 1, "Combining glyph did not count as one grapheme")
 advance(1 / CONFIG.TYPE_CHARS_PER_SECOND)
@@ -345,6 +356,7 @@ expect(labelOf("unicode").MaxVisibleGraphemes == -1, "Grapheme completion bounda
 setVisible(false)
 advance(4)
 setVisible(true)
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
 expect(
 	rowOf("queued") == nil and rowOf("unicode") == nil and rowOf("objective") ~= nil,
 	"Hidden expiry did not reconcile rows"
@@ -398,6 +410,146 @@ advance(1)
 expect(holderOf(second):FindFirstChild("objective") == nil, "Stale callbacks revived cleaned view")
 reset()
 
+-- Eviction/clear retain each visual row until its exit completes, and a returning
+-- key supersedes that exit without destroying its reused row or restarting the queue.
+root = makeRoot()
+visible = true
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, false)
+local stopMotion = View.Start(Controller)
+API.Show("changing", "Changed Kind", "Problem")
+API.Show("changing", "Changed Kind", "Good")
+advance(HUDConfig.MOTION.NOTIFICATION_IN.DURATION + 1 / CONFIG.TYPE_CHARS_PER_SECOND + 0.000001)
+expect(labelOf("changing").MaxVisibleGraphemes == 1, "Superseding dot fade during arrival must not stall typing")
+API.Clear("changing")
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
+API.Show("leaving", "First", "Good", 20)
+local leaving = rowOf("leaving")
+advance(HUDConfig.MOTION.NOTIFICATION_IN.DURATION)
+API.Show("second", "Second", "Good", 20)
+API.Show("third", "Third", "Good", 20)
+API.Show("fourth", "Fourth", "Good", 20)
+expect(not leaving._destroyed and rowOf("leaving") == leaving, "Eviction must animate out before destroy")
+expect(rowOf("fourth") == nil, "Fourth physical pill must wait for the eviction exit")
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION - 0.001)
+expect(not leaving._destroyed, "Evicted pill destroyed before configured exit duration")
+advance(0.001)
+expect(leaving._destroyed and rowOf("leaving") == nil, "Evicted pill must be removed on exit completion")
+expect(
+	rowOf("fourth") ~= nil and labelOf("fourth").MaxVisibleGraphemes == 0,
+	"Freed slot must admit newest row before starting its entrance and typing"
+)
+API.Clear("second")
+local returning = rowOf("third")
+API.Clear("third")
+API.Show("third", "Returned", "Tip")
+expect(rowOf("third") == returning and not returning._destroyed, "Returning key must reuse and cancel its exiting row")
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
+expect(rowOf("third") == returning and not returning._destroyed, "Stale exit callback destroyed the returned pill")
+API.Update("third", "Updated")
+local updateTween = TweenService.created[#TweenService.created]
+expect(
+	updateTween.props.Scale == HUDConfig.MOTION.NOTIFICATION_UPDATE.SCALE and updateTween.info.Reverses,
+	"Persistent Update must bump once without retyping"
+)
+expect(labelOf("third").MaxVisibleGraphemes == -1, "Motion update must keep full text visible")
+API.Show("problem", "Problem", "Problem")
+advance(HUDConfig.MOTION.NOTIFICATION_IN.DURATION)
+local blink = TweenService.created[#TweenService.created]
+expect(
+	blink.instance.Name == "Icon" and blink.info.Reverses and blink.info.RepeatCount == 1,
+	"Problem dot must blink exactly twice using reversible tween repeats"
+)
+expect(blink.info.Time * 2 == 0.12, "Each Problem blink must take 0.12 seconds")
+API.Clear("third")
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
+expect(returning._destroyed and rowOf("third") == nil, "Reduced motion must settle an in-flight exit immediately")
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, false)
+API.Show("cleanup", "Do Not Type Later", "Tip")
+local cleanupRow = rowOf("cleanup")
+local interruptedJobs = table.clone(scheduled)
+stopMotion()
+for _, job in interruptedJobs do
+	if job.cancelled then
+		job.callback()
+	end
+end
+expect(
+	cleanupRow._destroyed and rowOf("cleanup") == nil,
+	"Cleanup during arrival must cancel motion/typing and remove helpers"
+)
+reset()
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
+
+-- Capacity includes exiting rows even during a burst. Deferred admission always
+-- consults the newest published snapshot and never revives an expired notice.
+root = makeRoot()
+visible = true
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, false)
+local stopBurst = View.Start(Controller)
+local observedRows: { [string]: boolean } = {}
+local function physicalCount(): number
+	local count = 0
+	for _, instance in holderOf(root):GetChildren() do
+		if instance:IsA("Frame") and instance:FindFirstChild(instance.Name) then
+			count += 1
+		end
+	end
+	return count
+end
+local addedConnection = holderOf(root).ChildAdded:Connect(function(instance: any): ()
+	if instance:IsA("Frame") then
+		observedRows[instance.Name] = true
+		expect(physicalCount() <= CONFIG.MAX_VISIBLE, "Notification burst exceeded the physical three-pill limit")
+	end
+end)
+for index = 1, 8 do
+	API.Show("burst" .. tostring(index), "Burst " .. tostring(index), "Good", 20)
+	expect(physicalCount() <= CONFIG.MAX_VISIBLE, "Show admitted more than three physical pills")
+end
+expect(physicalCount() == 3 and rowOf("burst8") == nil, "Burst arrivals must wait behind still-visible exits")
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
+expect(
+	rowOf("burst8") ~= nil and rowOf("burst7") ~= nil and rowOf("burst6") ~= nil,
+	"Only latest snapshot rows should enter after burst exits"
+)
+expect(not observedRows.burst4 and not observedRows.burst5, "Superseded deferred notices must never be admitted")
+API.Show("expiresWaiting", "Too Brief", "Good", 0.1)
+expect(rowOf("expiresWaiting") == nil, "Short transient must wait for capacity")
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
+expect(
+	not observedRows.expiresWaiting and rowOf("expiresWaiting") == nil,
+	"Expired deferred notice resurfaced after an exit"
+)
+API.Show("fill", "Fill Slot", "Good", 20)
+API.Show("expiresHidden", "Hidden Expiry", "Good", 0.1)
+expect(rowOf("expiresHidden") == nil, "Hidden-expiry fixture must initially wait for capacity")
+setVisible(false)
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
+expect(not observedRows.expiresHidden, "Exit completion must not admit stale snapshots while hidden")
+setVisible(true)
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
+expect(not observedRows.expiresHidden, "Returning visibility must not revive expired deferred notices")
+local reused = rowOf("burst8")
+API.Clear("burst8")
+API.Show("burst8", "Returned Again", "Tip")
+expect(
+	rowOf("burst8") == reused and physicalCount() <= CONFIG.MAX_VISIBLE,
+	"Returning existing key must reuse its slot during exit"
+)
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
+for index = 9, 14 do
+	API.Show("burst" .. tostring(index), "Instant " .. tostring(index), "Good", 20)
+	expect(physicalCount() <= CONFIG.MAX_VISIBLE, "Reduced motion synchronous exits must preserve capacity")
+end
+advance(0)
+expect(
+	rowOf("burst14") ~= nil and rowOf("burst13") ~= nil and rowOf("burst8") ~= nil,
+	"Reduced admission must use the latest snapshot without recursion"
+)
+addedConnection:Disconnect()
+stopBurst()
+reset()
+
 -- The real controller owns cinematic/crafting gates while retaining spectating/output notifications.
 local integrationStop: (() -> ())? = nil
 modules.HUDNotificationView = {
@@ -434,5 +586,6 @@ expect(holderOf(integratedRoot).Visible, "Notifications did not return after cin
 local cleanupIntegrated = integrationStop :: () -> ()
 cleanupIntegrated()
 reset()
+advance(0) -- Controller releases detached row snapshots in a deferred ancestry check.
 expect(pendingJobs() == 0, "Cleanup retained scheduled notification work")
 print("PASS " .. tostring(assertions) .. " HUD notification queue/view checks")

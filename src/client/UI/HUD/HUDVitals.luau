@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local HUDMotion = require(script.Parent.HUDMotion)
 
 type Controller = {
 	GetRoot: () -> Frame?,
@@ -19,10 +20,26 @@ type Vital = {
 	color: Color3,
 	originalIsLow: boolean?,
 	isLow: boolean,
+	fraction: number?,
+	icon: GuiObject?,
+	back: ImageLabel?,
+	backColor: Color3?,
+	pulse: HUDMotion.Handle?,
+	iconPulse: HUDMotion.Handle?,
+	flash: HUDMotion.Handle?,
+	backFlash: HUDMotion.Handle?,
+	reduced: boolean?,
 }
 
 local CONFIG = HUDConfig.VITALS
-local LOW_COLOR = Color3.fromRGB(CONFIG.LOW_COLOR.R, CONFIG.LOW_COLOR.G, CONFIG.LOW_COLOR.B)
+local LOW_COLOR = Color3.fromRGB(
+	HUDConfig.MOTION.VITAL_LOW.COLOR.R,
+	HUDConfig.MOTION.VITAL_LOW.COLOR.G,
+	HUDConfig.MOTION.VITAL_LOW.COLOR.B
+)
+local MOTION = HUDConfig.MOTION
+local FLASH_COLOR =
+	Color3.fromRGB(MOTION.HEALTH_FLASH.COLOR.R, MOTION.HEALTH_FLASH.COLOR.G, MOTION.HEALTH_FLASH.COLOR.B)
 local localPlayer = Players.LocalPlayer
 local HUDVitals = {}
 local partNames: { [string]: boolean } = {
@@ -31,6 +48,8 @@ local partNames: { [string]: boolean } = {
 	[CONFIG.OXYGEN_NAME] = true,
 	[CONFIG.FILL_NAME] = true,
 	[CONFIG.NUMBER_NAME] = true,
+	[CONFIG.ICON_NAME] = true,
+	[CONFIG.BACK_NAME] = true,
 }
 
 local function disconnectAll(connections: { RBXScriptConnection }): ()
@@ -61,6 +80,10 @@ local function findFill(bar: Frame, name: string): Frame?
 end
 
 local function capture(fill: Frame): Vital
+	local holder = fill.Parent
+	local icon = if holder then holder:FindFirstChild(CONFIG.ICON_NAME) else nil
+	local back = if holder then holder:FindFirstChild(CONFIG.BACK_NAME) else nil
+	local backImage = if back and back:IsA("ImageLabel") then back else nil
 	return {
 		fill = fill,
 		size = fill.Size,
@@ -69,37 +92,124 @@ local function capture(fill: Frame): Vital
 		color = fill.BackgroundColor3,
 		originalIsLow = fill:GetAttribute(CONFIG.IS_LOW_ATTRIBUTE) :: boolean?,
 		isLow = false,
+		fraction = nil,
+		icon = if icon and icon:IsA("GuiObject") then icon else nil,
+		back = backImage,
+		backColor = if backImage then backImage.ImageColor3 else nil,
+		pulse = nil,
+		iconPulse = nil,
+		flash = nil,
+		backFlash = nil,
+		reduced = nil,
 	}
 end
 
-local function renderVital(vital: Vital, fraction: number, lowRatio: number, horizontal: boolean): ()
+local function stopPulse(vital: Vital): ()
+	if vital.pulse then
+		vital.pulse:Cancel()
+		vital.pulse = nil
+	end
+	if vital.iconPulse then
+		vital.iconPulse:Cancel()
+		vital.iconPulse = nil
+	end
+end
+
+local function renderPulse(motion: HUDMotion.Motion, vital: Vital): ()
+	stopPulse(vital)
+	local tint = vital.color:Lerp(LOW_COLOR, MOTION.VITAL_LOW.TINT_ALPHA)
+	motion:capture(vital.fill, { "BackgroundColor3" })
+	vital.fill.BackgroundColor3 = if vital.isLow and motion:isReduced() then tint else vital.color
+	if vital.icon then
+		motion:scale(vital.icon).Scale = 1
+	end
+	if not vital.isLow or motion:isReduced() then
+		return
+	end
+	vital.pulse = motion:play(vital.fill, { BackgroundColor3 = tint }, "VITAL_LOW")
+	if vital.icon then
+		vital.iconPulse = motion:play(motion:scale(vital.icon), { Scale = MOTION.VITAL_LOW.SCALE }, "VITAL_LOW")
+	end
+end
+
+local function renderVital(
+	motion: HUDMotion.Motion,
+	vital: Vital,
+	fraction: number,
+	lowRatio: number,
+	horizontal: boolean,
+	flashOnDrop: boolean
+): ()
 	local size = vital.size
 	local position = vital.position
+	local nextSize: UDim2
+	local nextPosition = position
 	if horizontal then
 		local xScale = size.X.Scale * fraction
 		local xOffset = size.X.Offset * fraction
-		vital.fill.Size = UDim2.new(xScale, xOffset, size.Y.Scale, size.Y.Offset)
+		nextSize = UDim2.new(xScale, xOffset, size.Y.Scale, size.Y.Offset)
 		-- Preserve both scale and offset components of the authored left edge.
-		vital.fill.Position = UDim2.new(
+		nextPosition = UDim2.new(
 			position.X.Scale + (xScale - size.X.Scale) * vital.anchor.X,
 			position.X.Offset + (xOffset - size.X.Offset) * vital.anchor.X,
 			position.Y.Scale,
 			position.Y.Offset
 		)
 	else
-		vital.fill.Size = UDim2.new(size.X.Scale, size.X.Offset, size.Y.Scale * fraction, size.Y.Offset * fraction)
+		nextSize = UDim2.new(size.X.Scale, size.X.Offset, size.Y.Scale * fraction, size.Y.Offset * fraction)
 	end
+	local previousFraction = vital.fraction
+	if previousFraction ~= fraction then
+		motion:play(vital.fill, { Size = nextSize, Position = nextPosition }, "VITAL_FILL")
+		vital.fraction = fraction
+	end
+	local wasLow = vital.isLow
 	vital.isLow = fraction < lowRatio
 	vital.fill:SetAttribute(CONFIG.IS_LOW_ATTRIBUTE, vital.isLow)
-	vital.fill.BackgroundColor3 = if vital.isLow
-		then vital.color:Lerp(LOW_COLOR, CONFIG.LOW_TINT_ALPHA)
-		else vital.color
+	local reduced = motion:isReduced()
+	if wasLow ~= vital.isLow or vital.reduced ~= reduced then
+		vital.reduced = reduced
+		if vital.flash then
+			vital.flash:Cancel()
+			vital.flash = nil
+		end
+		renderPulse(motion, vital)
+	end
+	if flashOnDrop and previousFraction ~= nil and fraction < previousFraction and not reduced then
+		stopPulse(vital)
+		if vital.flash then
+			vital.flash:Cancel()
+		end
+		vital.fill.BackgroundColor3 = FLASH_COLOR
+		local target = if vital.isLow then vital.color:Lerp(LOW_COLOR, MOTION.VITAL_LOW.TINT_ALPHA) else vital.color
+		local flash = motion:play(vital.fill, { BackgroundColor3 = target }, "HEALTH_FLASH")
+		vital.flash = flash
+		flash:OnComplete(function(): ()
+			vital.flash = nil
+			renderPulse(motion, vital)
+		end)
+		-- The authored Back covers the full square even when the remaining fill is tiny.
+		local back, backColor = vital.back, vital.backColor
+		if back and backColor then
+			if vital.backFlash then
+				vital.backFlash:Cancel()
+			end
+			motion:capture(back, { "ImageColor3" })
+			back.ImageColor3 = FLASH_COLOR
+			local backFlash = motion:play(back, { ImageColor3 = backColor }, "HEALTH_FLASH")
+			vital.backFlash = backFlash
+			backFlash:OnComplete(function(): ()
+				vital.backFlash = nil
+			end)
+		end
+	end
 end
 
 function HUDVitals.Start(controller: Controller): () -> ()
 	local alive = true
 	local main: Frame? = nil
 	local bars: Frame? = nil
+	local motion: HUDMotion.Motion? = nil
 	local health: Vital? = nil
 	local hunger: Vital? = nil
 	local oxygen: Vital? = nil
@@ -122,7 +232,15 @@ function HUDVitals.Start(controller: Controller): () -> ()
 	local function render(): ()
 		local healthVital, hungerVital, oxygenVital = health, hunger, oxygen
 		local numberLabel = oxygenNumber
-		if not alive or healthVital == nil or hungerVital == nil or oxygenVital == nil or numberLabel == nil then
+		local animator = motion
+		if
+			not alive
+			or healthVital == nil
+			or hungerVital == nil
+			or oxygenVital == nil
+			or numberLabel == nil
+			or animator == nil
+		then
 			return
 		end
 		local healthRatio = 1
@@ -135,9 +253,9 @@ function HUDVitals.Start(controller: Controller): () -> ()
 			attributeVital(CONFIG.HUNGER_ATTRIBUTE, CONFIG.MAX_HUNGER_ATTRIBUTE, GameConfig.HUNGER.MAX)
 		local oxygenValue, oxygenRatio =
 			attributeVital(CONFIG.OXYGEN_ATTRIBUTE, CONFIG.MAX_OXYGEN_ATTRIBUTE, GameConfig.OXYGEN.MAX)
-		renderVital(healthVital, healthRatio, CONFIG.HEALTH_LOW_RATIO, false)
-		renderVital(hungerVital, hungerRatio, GameConfig.HUNGER.LOW_WARNING_RATIO, false)
-		renderVital(oxygenVital, oxygenRatio, GameConfig.OXYGEN.LOW_WARNING_RATIO, true)
+		renderVital(animator, healthVital, healthRatio, CONFIG.HEALTH_LOW_RATIO, false, true)
+		renderVital(animator, hungerVital, hungerRatio, GameConfig.HUNGER.LOW_WARNING_RATIO, false, false)
+		renderVital(animator, oxygenVital, oxygenRatio, GameConfig.OXYGEN.LOW_WARNING_RATIO, true, false)
 		numberLabel.Text = tostring(math.floor(oxygenValue))
 	end
 
@@ -200,16 +318,22 @@ function HUDVitals.Start(controller: Controller): () -> ()
 		table.clear(boundParts)
 		character = nil
 		humanoid = nil
+		if motion then
+			motion:destroy()
+			motion = nil
+		end
 		if unregister then
 			unregister()
 			unregister = nil
 		end
 		for _, vital in { health, hunger, oxygen } do
-			vital.fill.Size = vital.size
-			vital.fill.Position = vital.position
-			vital.fill.AnchorPoint = vital.anchor
-			vital.fill.BackgroundColor3 = vital.color
-			vital.fill:SetAttribute(CONFIG.IS_LOW_ATTRIBUTE, vital.originalIsLow)
+			if vital then
+				vital.fill.Size = vital.size
+				vital.fill.Position = vital.position
+				vital.fill.AnchorPoint = vital.anchor
+				vital.fill.BackgroundColor3 = vital.color
+				vital.fill:SetAttribute(CONFIG.IS_LOW_ATTRIBUTE, vital.originalIsLow)
+			end
 		end
 		if oxygenNumber and oxygenText then
 			oxygenNumber.Text = oxygenText
@@ -240,6 +364,7 @@ function HUDVitals.Start(controller: Controller): () -> ()
 			return
 		end
 		bars = bar
+		motion = HUDMotion.new(root, localPlayer)
 		health, hunger, oxygen = capture(healthFill), capture(hungerFill), capture(oxygenFill)
 		boundParts[bar] = true
 		boundParts[numberLabel] = true
@@ -262,6 +387,10 @@ function HUDVitals.Start(controller: Controller): () -> ()
 		do
 			table.insert(bindingConnections, localPlayer:GetAttributeChangedSignal(attribute):Connect(queueRender))
 		end
+		table.insert(
+			bindingConnections,
+			localPlayer:GetAttributeChangedSignal(MOTION.REDUCED_MOTION_ATTRIBUTE):Connect(render)
+		)
 		table.insert(bindingConnections, localPlayer.CharacterAdded:Connect(bindCharacter))
 		table.insert(
 			bindingConnections,

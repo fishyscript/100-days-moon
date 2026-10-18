@@ -6,6 +6,8 @@ import { settingsConfigFixture } from './settings-config-fixture.mjs';
 // Exercise complete production modules against the HUD harness's engine doubles.
 const sources = Object.fromEntries(Object.entries({
   HUDDay: 'src/client/UI/HUD/HUDDay.luau',
+  HUDMotion: 'src/client/UI/HUD/HUDMotion.luau',
+  HUDMotionProxy: 'src/client/UI/HUD/HUDMotionProxy.luau',
   HUDController: 'src/client/Controllers/HUDController.luau',
   HUDConfig: 'src/shared/Config/HUDConfig.luau',
   RunOpeningPresentationRules: 'src/shared/Modules/RunOpeningPresentationRules.luau',

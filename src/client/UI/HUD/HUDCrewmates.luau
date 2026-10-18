@@ -4,10 +4,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local HUDMotion = require(script.Parent.HUDMotion)
 
 type Controller = {
 	GetRoot: () -> Frame?,
-	RegisterPiece: (HUDConfig.Group, GuiObject) -> () -> (),
+	IsGroupVisible: ((HUDConfig.Group) -> boolean)?,
+	RegisterPiece: (HUDConfig.Group, GuiObject, boolean?) -> () -> (),
 	Changed: RBXScriptSignal,
 }
 type RowParts = {
@@ -24,6 +26,9 @@ type Row = {
 	parts: RowParts,
 	images: { ImageStyle },
 	texts: { TextStyle },
+	visual: ImageLabel,
+	position: UDim2,
+	isAlive: boolean?,
 }
 type Member = { player: Player, order: number, connections: { RBXScriptConnection }, row: Row? }
 type Thumbnail = { image: string? }
@@ -32,6 +37,7 @@ local CONFIG = HUDConfig.CREWMATES
 local DEAD_TINT = Color3.fromRGB(CONFIG.DEAD_TINT.R, CONFIG.DEAD_TINT.G, CONFIG.DEAD_TINT.B)
 local NAMES = HUDConfig.NAMES
 local ATTRIBUTES = HUDConfig.ATTRIBUTES
+local MOTION = HUDConfig.MOTION
 local localPlayer = Players.LocalPlayer
 local HUDCrewmates = {}
 
@@ -86,8 +92,11 @@ function HUDCrewmates.Start(controller: Controller): () -> ()
 	local list: Frame? = nil
 	local template: Frame? = nil
 	local unregister: (() -> ())? = nil
+	local motion: HUDMotion.Motion? = nil
+	local exiting: { [Row]: boolean } = {}
 	local generation, nextOrder, rowCount = 0, 0, 0
 	local bindQueued, changingTree = false, false
+	local populating = false
 	local members: { [Player]: Member } = {}
 	local owned: { [Instance]: boolean } = {}
 	-- An entry also records an in-flight or failed lookup, so neither can start another request.
@@ -99,7 +108,7 @@ function HUDCrewmates.Start(controller: Controller): () -> ()
 	local function updateRegistration(): ()
 		if holder and rowCount > 0 then
 			if unregister == nil then
-				unregister = controller.RegisterPiece(CONFIG.GROUP_NAME, holder)
+				unregister = controller.RegisterPiece(CONFIG.GROUP_NAME, holder, true)
 			end
 		else
 			if unregister then
@@ -123,17 +132,35 @@ function HUDCrewmates.Start(controller: Controller): () -> ()
 		row.parts.health.Text = statText(player, CONFIG.HEALTH_ATTRIBUTE, alive)
 		row.parts.hunger.Text = statText(player, HUDConfig.VITALS.HUNGER_ATTRIBUTE, alive)
 		row.parts.oxygen.Text = statText(player, HUDConfig.VITALS.OXYGEN_ATTRIBUTE, alive)
+		if row.isAlive == alive then
+			return
+		end
+		local animate = row.isAlive ~= nil
+		row.isAlive = alive
 		for _, style in row.images do
-			style.instance.ImageColor3 = if alive then style.color else DEAD_TINT
-			style.instance.ImageTransparency = if alive
+			local color = if alive then style.color else DEAD_TINT
+			local transparency = if alive
 				then style.transparency
 				else math.max(style.transparency, CONFIG.DEAD_IMAGE_TRANSPARENCY)
+			if motion and animate then
+				-- Visibility fades may replace alpha without interrupting the death color transition.
+				motion:play(style.instance, { ImageColor3 = color }, "CREW_DEATH")
+				motion:play(style.instance, { ImageTransparency = transparency }, "CREW_DEATH")
+			else
+				style.instance.ImageColor3, style.instance.ImageTransparency = color, transparency
+			end
 		end
 		for _, style in row.texts do
-			style.instance.TextColor3 = if alive then style.color else DEAD_TINT
-			style.instance.TextTransparency = if alive
+			local color = if alive then style.color else DEAD_TINT
+			local transparency = if alive
 				then style.transparency
 				else math.max(style.transparency, CONFIG.DEAD_TEXT_TRANSPARENCY)
+			if motion and animate then
+				motion:play(style.instance, { TextColor3 = color }, "CREW_DEATH")
+				motion:play(style.instance, { TextTransparency = transparency }, "CREW_DEATH")
+			else
+				style.instance.TextColor3, style.instance.TextTransparency = color, transparency
+			end
 		end
 	end
 
@@ -168,13 +195,42 @@ function HUDCrewmates.Start(controller: Controller): () -> ()
 		end)
 	end
 
-	local function removeRow(member: Member): ()
+	local function destroyRow(row: Row): ()
+		if owned[row.frame] == nil then
+			return
+		end
+		exiting[row] = nil
+		rowCount -= 1
+		if motion then
+			motion:forget(row.frame)
+		end
+		row.frame:Destroy()
+		owned[row.frame] = nil
+	end
+
+	local function removeRow(member: Member, immediate: boolean?): ()
 		local row = member.row
 		if row then
 			member.row = nil
-			rowCount -= 1
-			row.frame:Destroy()
-			owned[row.frame] = nil
+			local current = motion
+			if not immediate and current and holder and holder.Visible then
+				exiting[row] = true
+				current:play(
+					row.visual,
+					{ Position = current:offset(row.position, MOTION.CREW_LEAVE.OFFSET, 0) },
+					"CREW_LEAVE"
+				)
+				current:fade(row.frame, 1, "CREW_LEAVE")
+				-- A simultaneous whole-HUD fade may supersede row transparency; removal still owns its deadline.
+				current:after(MOTION.CREW_LEAVE.DURATION, function(): ()
+					if exiting[row] then
+						destroyRow(row)
+						updateRegistration()
+					end
+				end)
+			else
+				destroyRow(row)
+			end
 		end
 	end
 
@@ -209,12 +265,30 @@ function HUDCrewmates.Start(controller: Controller): () -> ()
 						})
 					end
 				end
-				member.row = { frame = frame, parts = parts, images = images, texts = texts }
+				local visual = frame:FindFirstChild(CONFIG.ROW_IMAGE_NAME) :: ImageLabel
+				local position = visual.Position
+				member.row = {
+					frame = frame,
+					parts = parts,
+					images = images,
+					texts = texts,
+					visual = visual,
+					position = position,
+					isAlive = nil,
+				}
 				rowCount += 1
 				owned[frame] = true
 				render(member)
 				frame.Visible = true
 				frame.Parent = parent
+				local canJoin = if controller.IsGroupVisible
+					then controller.IsGroupVisible(CONFIG.GROUP_NAME)
+					else holder ~= nil and holder.Visible
+				if motion and canJoin and not populating then
+					motion:capture(visual, { "Position" })
+					visual.Position = motion:offset(position, MOTION.CREW_JOIN.OFFSET, 0)
+					motion:play(visual, { Position = position }, "CREW_JOIN")
+				end
 				requestHeadshot(member)
 			else
 				render(member)
@@ -278,7 +352,14 @@ function HUDCrewmates.Start(controller: Controller): () -> ()
 			unregister = nil
 		end
 		for _, member in members do
-			removeRow(member)
+			removeRow(member, true)
+		end
+		for row in exiting do
+			destroyRow(row)
+		end
+		if motion then
+			motion:destroy()
+			motion = nil
 		end
 		if holder then
 			holder.Visible = false
@@ -288,6 +369,9 @@ function HUDCrewmates.Start(controller: Controller): () -> ()
 	end
 
 	local function bind(root: Frame): ()
+		if motion == nil then
+			motion = HUDMotion.new(root, localPlayer)
+		end
 		local candidate = root:FindFirstChild(NAMES.CREWMATES_HOLDER)
 		if candidate == nil or not candidate:IsA("Frame") then
 			return
@@ -309,9 +393,11 @@ function HUDCrewmates.Start(controller: Controller): () -> ()
 			return
 		end
 		list, template = rows, source
+		populating = true
 		for _, member in members do
 			refreshMember(member)
 		end
+		populating = false
 		updateRegistration()
 	end
 

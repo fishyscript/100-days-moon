@@ -7,6 +7,7 @@ import { settingsConfigFixture } from './settings-config-fixture.mjs';
 // hotbar harness. Keep this fixture here so step 3 needs only one new test file.
 const sources = Object.fromEntries(Object.entries({
   HUDVitals: 'src/client/UI/HUD/HUDVitals.luau',
+  HUDMotion: 'src/client/UI/HUD/HUDMotion.luau',
   HUDConfig: 'src/shared/Config/HUDConfig.luau',
 }).map(([name, file]) => [name, fs.readFileSync(file, 'utf8')]));
 const gameConfig = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8');
@@ -46,9 +47,11 @@ local Color3 = {
   end,
 }
 local localPlayer = Instance.new("Player")
+localPlayer:SetAttribute("ReducedHudMotion", true)
 localPlayer.CharacterAdded = makeSignal()
 localPlayer.CharacterRemoving = makeSignal()
 local environment: any = setmetatable({
+  TweenInfo = TweenInfo,
   Instance = Instance,
   Vector2 = Vector2,
   UDim = UDim,
@@ -58,6 +61,7 @@ local environment: any = setmetatable({
   task = task,
   game = {
     GetService = function(_self: any, name: string): any
+      if name == "TweenService" then return TweenService end
       if name == "Players" then
         return { LocalPlayer = localPlayer }
       end
@@ -130,7 +134,7 @@ local function makeBars(parent: any): any
   child(bars, "UIListLayout", "UIListLayout")
   for _, name in { "HealthH", "HungerH", "OxygenH" } do
     local holder = child(bars, "Frame", name)
-    child(holder, "ImageLabel", "Back")
+    child(holder, "ImageLabel", "Back").ImageColor3 = Color3.fromRGB(42, 52, 62)
     fill(holder, if name == "OxygenH" then 0.951 else 0.81, if name == "OxygenH" then 20 else 8)
     child(holder, "ImageLabel", "Icon")
     if name == "OxygenH" then
@@ -513,6 +517,41 @@ local secondHunger = getFill(second, "Hunger")
 local secondOxygen = getFill(second, "Oxygen")
 local secondNumber = getNumber(second)
 local secondBars = second:FindFirstChild("Bars")
+-- Pulse loops are native repeating tweens, and fill/flash use independent channels.
+setValue("ReducedHudMotion", false)
+local function activePulse(instance: any): any
+  for index = #TweenService.created, 1, -1 do
+    local tween = TweenService.created[index]
+    if tween.instance == instance and not tween.cancelled and tween.info.RepeatCount == -1 then return tween end
+  end
+  return nil
+end
+local hungerPulse = activePulse(secondHunger)
+expect(hungerPulse ~= nil and hungerPulse.info.Reverses, "Low tint requires a reversing repeating tween")
+expect(hungerPulse.info.Time * 2 == HUDConfig.MOTION.VITAL_LOW.CYCLE_SECONDS, "Low pulse must retain the configured full cycle")
+expect(hungerPulse.info.EasingStyle == Enum.EasingStyle.Sine and hungerPulse.info.EasingDirection == Enum.EasingDirection.InOut, "Low pulse easing mismatch")
+setValue("Hunger", 15)
+expectRatio(second, "Hunger", 0.1)
+expect(activePulse(secondHunger) == hungerPulse, "Fill changes must not restart or cancel a disjoint tint pulse")
+setHealth(replacementHumanoid, 5)
+sameColor(secondHealth.BackgroundColor3, Color3.fromRGB(255, 255, 255), "Damage starts the white health flash")
+local healthBack = secondHealth.Parent:FindFirstChild(CONFIG.BACK_NAME)
+sameColor(healthBack.ImageColor3, Color3.fromRGB(255, 255, 255), "Even a tiny low-health fill must flash the entire Back square white")
+advance(HUDConfig.MOTION.HEALTH_FLASH.DURATION)
+sameColor(healthBack.ImageColor3, Color3.fromRGB(42, 52, 62), "Health square flash must restore exact authored Back color")
+expect(activePulse(secondHealth) ~= nil, "Health flash must resume the low pulse")
+advance(HUDConfig.MOTION.VITAL_FILL.DURATION)
+expectRatio(second, "Hunger", 0.15)
+expectRatio(second, "Health", 0.05)
+setValue("Hunger", 17)
+localPlayer:SetAttribute("ReducedHudMotion", true)
+expectRatio(second, "Hunger", 0.17)
+expectLow(second, "Hunger", true)
+local hungerIcon = secondHunger.Parent:FindFirstChild(CONFIG.ICON_NAME)
+expect(hungerIcon:FindFirstChild(HUDConfig.MOTION.SCALE_NAME).Scale == 1, "Reduced motion must settle low icon scale at one")
+expect(activePulse(secondHunger) == nil, "Reduced motion must stop an in-flight repeating pulse")
+setValue("ReducedHudMotion", false)
+expect(activePulse(secondHunger) ~= nil, "Turning motion back on must resume the low pulse")
 local beforeCleanup = registrationCount
 secondNumber.Parent = nil
 localPlayer:SetAttribute("Oxygen", 4)
@@ -521,6 +560,8 @@ advance(0)
 expectRestored(secondHealth)
 expectRestored(secondHunger)
 expectRestored(secondOxygen)
+expect(hungerIcon:FindFirstChild(HUDConfig.MOTION.SCALE_NAME) == nil, "Cleanup leaked low icon runtime scale")
+expect(activePulse(secondHunger) == nil, "Cleanup leaked a repeating pulse")
 expect(secondNumber.Text == "100", "Cleanup must restore authored oxygen text")
 expect(registered[secondBars] == nil and not secondBars.Visible, "Cleanup left Bars registered or visible")
 expect(registrationCount == beforeCleanup, "Queued work rebound after cleanup")

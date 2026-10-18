@@ -29,6 +29,7 @@ function methods:Fire(...: any): ()
 	self.Event:Fire(...)
 end
 local localPlayer = Instance.new("Player")
+localPlayer:SetAttribute("ReducedHudMotion", true)
 localPlayer.UserId, localPlayer.DisplayName = 1, "Local astronaut"
 local playerList: { any } = { localPlayer }
 local players: any = { LocalPlayer = localPlayer, PlayerAdded = makeSignal(), PlayerRemoving = makeSignal() }
@@ -66,6 +67,8 @@ local environment: any = setmetatable({
 	Instance = Instance,
 	Color3 = Color3,
 	Enum = Enum,
+	UDim2 = UDim2,
+	TweenInfo = TweenInfo,
 	task = task,
 	script = moduleToken("script"),
 	game = {
@@ -74,6 +77,8 @@ local environment: any = setmetatable({
 				return players
 			elseif name == "Workspace" then
 				return workspace
+			elseif name == "TweenService" then
+				return TweenService
 			elseif name == "ReplicatedStorage" then
 				return {
 					Shared = {
@@ -200,6 +205,9 @@ local registered: { [any]: string } = {}
 local Controller: any = { Changed = makeSignal() }
 function Controller.GetRoot(): any
 	return root
+end
+function Controller.IsGroupVisible(group: string): boolean
+	return group == "crewmates"
 end
 function Controller.RegisterPiece(group: string, piece: any): () -> ()
 	expect(group == "crewmates", "Register only crewmates group")
@@ -418,15 +426,87 @@ join(makePlayer(9, true, true))
 attribute(afterStop, "Hunger", 30)
 expect(#rows(partial) == 0, "Events after cleanup do not recreate rows")
 
+-- Exercise asynchronous lifecycle motion with production TweenService scheduling.
+playerList = { localPlayer }
+localPlayer:SetAttribute("ReducedHudMotion", false)
+local animatedRoot = makeRoot()
+changeRoot(animatedRoot)
+local animatedStop = View.Start(Controller)
+local newcomer = makePlayer(90, true, true)
+join(newcomer)
+local entering = rows(animatedRoot)[1]
+local enteringImage = entering:FindFirstChild("Template")
+local authoredPosition = listOf(animatedRoot):FindFirstChild("Template1"):FindFirstChild("Template").Position
+expect(
+	entering.Visible and enteringImage.Position.X.Offset > authoredPosition.X.Offset,
+	"First crew join starts to the right while holder becomes visible"
+)
+advance(HUDConfig.MOTION.CREW_JOIN.DURATION)
+expect(enteringImage.Position == authoredPosition, "Crew join lands at authored position")
+attribute(newcomer, "IsAlive", false)
+stats(entering, "0", "0", "0")
+expect(enteringImage.ImageColor3 == authoredColor, "Death stats update immediately while color starts transition")
+local competingFade = environment.require("HUDMotion").new(animatedRoot, localPlayer)
+competingFade:fade(entering, 1, "GROUP_OUT")
+advance(HUDConfig.MOTION.CREW_DEATH.DURATION)
+expect(isDeadTint(enteringImage.ImageColor3), "Competing whole-group fade cannot cancel death gray transition")
+competingFade:restoreGroup(entering)
+competingFade:destroy()
+attribute(newcomer, "IsAlive", true)
+attribute(newcomer, "IsAlive", false)
+localPlayer:SetAttribute("ReducedHudMotion", true)
+expect(isDeadTint(enteringImage.ImageColor3), "Reduced motion settles interrupted death/recovery to newest state")
+localPlayer:SetAttribute("ReducedHudMotion", false)
+leave(newcomer)
+expect(not entering._destroyed and holderOf(animatedRoot).Visible, "Leaving row and holder remain for exit animation")
+expect(playerConnections(newcomer) == 0, "Leaving disconnects player immediately")
+advance(HUDConfig.MOTION.CREW_LEAVE.DURATION / 2)
+expect(not entering._destroyed, "Leaving row survives until exit duration")
+advance(HUDConfig.MOTION.CREW_LEAVE.DURATION / 2)
+expect(
+	entering._destroyed and #rows(animatedRoot) == 0 and not holderOf(animatedRoot).Visible,
+	"Exit completes before last row destruction and unregistration"
+)
+join(newcomer)
+local superseded = rows(animatedRoot)[1]
+attribute(newcomer, "RunParticipant", false)
+attribute(newcomer, "RunParticipant", true)
+expect(#rows(animatedRoot) == 2 and not superseded._destroyed, "Readmission creates current row while old row exits")
+advance(HUDConfig.MOTION.CREW_LEAVE.DURATION)
+expect(superseded._destroyed and #rows(animatedRoot) == 1, "Old exit cannot remove readmitted current row")
+local currentRow = rows(animatedRoot)[1]
+leave(newcomer)
+local replacementRoot = makeRoot()
+changeRoot(replacementRoot)
+expect(currentRow._destroyed and #rows(animatedRoot) == 0, "Root replacement clears rows during exit")
+advance(1)
+expect(#rows(replacementRoot) == 0, "Stale exit completion cannot change replacement root")
+local cleanupMember = makePlayer(91, true, true)
+join(cleanupMember)
+local cleanupRow = rows(replacementRoot)[1]
+animatedStop()
+advance(1)
+expect(cleanupRow._destroyed and playerConnections(cleanupMember) == 0, "Cleanup cancels entering rows and listeners")
+localPlayer:SetAttribute("ReducedHudMotion", true)
+
 -- Real HUDController keeps populated crews Full-only, including spectating.
 playerList = { localPlayer, makePlayer(10, true, true) }
 local gui = child(localPlayer, "PlayerGui", "PlayerGui")
 local hud = child(gui, "ScreenGui", "HUD")
 local fullRoot = makeRoot()
 fullRoot.Parent = hud
-workspace:SetAttribute(ATTRIBUTES.PHASE, "CollectPickaxes")
+workspace:SetAttribute(ATTRIBUTES.PHASE, "NormalRun")
+localPlayer:SetAttribute("ReducedHudMotion", false)
+local beforeInitialFull = #TweenService.created
 local controller = environment.require("HUDController")
 controller.Init()
+advance(0)
+expect(
+	holderOf(fullRoot).Visible and #TweenService.created == beforeInitialFull,
+	"Joining existing Full run binds existing crew immediately without replaying intro/join motion"
+)
+localPlayer:SetAttribute("ReducedHudMotion", true)
+workspace:SetAttribute(ATTRIBUTES.PHASE, "CollectPickaxes")
 advance(0)
 expect(#rows(fullRoot) == 1 and not holderOf(fullRoot).Visible, "Opening keeps populated crew hidden")
 workspace:SetAttribute(ATTRIBUTES.PHASE, "RestoreGenerator")
@@ -435,6 +515,24 @@ expect(not holderOf(fullRoot).Visible, "RestorePower keeps crew hidden")
 workspace:SetAttribute(ATTRIBUTES.PHASE, "NormalRun")
 advance(0)
 expect(holderOf(fullRoot).Visible, "Full stage shows crew")
+localPlayer:SetAttribute("ReducedHudMotion", false)
+leave(playerList[2])
+advance(HUDConfig.MOTION.CREW_LEAVE.DURATION)
+local arrivingFull = makePlayer(11, true, true)
+join(arrivingFull)
+local fullArrivalRow = rows(fullRoot)[1]
+local fullArrival = fullArrivalRow:FindFirstChild("Template")
+local fullAuthored = listOf(fullRoot):FindFirstChild("Template1"):FindFirstChild("Template").Position
+expect(fullArrival.Position.X.Offset > fullAuthored.X.Offset, "First new Full crew member begins its own join slide")
+advance(HUDConfig.MOTION.CREW_JOIN.DURATION / 2)
+attribute(localPlayer, ATTRIBUTES.CRAFTING_ACTIVE, true)
+attribute(localPlayer, ATTRIBUTES.CRAFTING_ACTIVE, false)
+advance(HUDConfig.MOTION.CREW_JOIN.DURATION)
+expect(
+	fullArrival.Position == fullAuthored,
+	"Hiding and reopening during first Full join must resolve the shared authored position, not its in-flight offset"
+)
+localPlayer:SetAttribute("ReducedHudMotion", true)
 attribute(localPlayer, "IsAlive", false)
 expect(holderOf(fullRoot).Visible, "Spectating retains crew panel")
 workspace:SetAttribute(ATTRIBUTES.CINEMATIC_ACTIVE, true)

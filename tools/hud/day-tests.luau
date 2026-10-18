@@ -25,6 +25,9 @@ end
 local environment: any = setmetatable({
 	Instance = Instance,
 	Enum = Enum,
+	TweenInfo = TweenInfo,
+	UDim2 = UDim2,
+	Vector2 = Vector2,
 	task = task,
 	script = moduleToken("script"),
 	game = {
@@ -33,6 +36,8 @@ local environment: any = setmetatable({
 				return { LocalPlayer = localPlayer }
 			elseif name == "Workspace" then
 				return workspace
+			elseif name == "TweenService" then
+				return TweenService
 			elseif name == "ReplicatedStorage" then
 				return {
 					Shared = {
@@ -68,6 +73,7 @@ environment.require = function(token: any): any
 end
 local HUDConfig = environment.require("HUDConfig")
 local HUDDay = environment.require("HUDDay")
+localPlayer:SetAttribute(HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE, true)
 local CONFIG = HUDConfig.DAY
 local OPENING = GameConfig.RUN_OPENING
 local PRESENTATION = GameConfig.ONBOARDING_PRESENTATION
@@ -210,7 +216,8 @@ end
 worldValue(CONFIG.CURRENT_DAY_ATTRIBUTE, nil)
 expect(numberOf(first).Text == "001", "Removed CurrentDay must display 001")
 expect(holderOf(first):FindFirstChild("T").Text == "DAY", "Artist DAY caption changed")
-expect(#holderOf(first):GetChildren() == 3, "Step four must not add digit animation helpers")
+expect(numberOf(first).TextTransparency == 1, "Runtime digits must hide DaysT's own text")
+expect(numberOf(first):FindFirstChild(HUDConfig.MOTION.DAY_ROLL.CLIP_NAME) ~= nil, "Day digit clipping helper missing")
 
 -- Every gate input is event-driven, including withdrawing a completion.
 for _, phase in
@@ -412,6 +419,103 @@ advance(DELAY * 2)
 expectRestored(finalNumber, "Stale callbacks rewrote cleaned-up label")
 expect(registered[holderOf(third)] == nil, "Stale callbacks registered cleaned-up holder")
 stop()
+
+-- Execute the padlock motion against event-driven TweenService doubles.
+local motionRoot = makeRoot("ORIGINAL NUMBER")
+local motionNumber = numberOf(motionRoot)
+motionNumber.TextTransparency = 0.2
+motionNumber.TextStrokeTransparency = 0.35
+motionNumber.FontFace = "ArtistFont"
+motionNumber.TextColor3 = { R = 1, G = 2, B = 3 }
+motionNumber.TextScaled = true
+local authoredStroke = child(motionNumber, "UIStroke", "ArtistStroke")
+authoredStroke.Transparency = 0.4
+root = motionRoot
+workspace:SetAttribute(PHASE, OPENING.PHASES.NORMAL_RUN)
+workspace:SetAttribute(CONFIG.CURRENT_DAY_ATTRIBUTE, 9)
+localPlayer:SetAttribute(HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE, false)
+local stopMotion = HUDDay.Start(Controller)
+local clip = motionNumber:FindFirstChild(HUDConfig.MOTION.DAY_ROLL.CLIP_NAME)
+expect(clip ~= nil and clip.ClipsDescendants and #clip:GetChildren() == 3, "Padlock must create three clipped digits")
+expect(motionNumber.TextTransparency == 1 and authoredStroke.Transparency == 1, "Original number text/stroke must hide")
+local digit3 = clip:FindFirstChild("Digit3")
+expect(
+	digit3.FontFace == "ArtistFont" and digit3.TextColor3 == motionNumber.TextColor3 and digit3.TextScaled,
+	"Digit style must copy authored text"
+)
+expect(digit3:FindFirstChild("ArtistStroke").Transparency == 0.4, "Digit must preserve authored stroke")
+local tweenStart = #TweenService.created
+worldValue(CONFIG.CURRENT_DAY_ATTRIBUTE, 10)
+local rolls = {}
+for index = tweenStart + 1, #TweenService.created do
+	local tween = TweenService.created[index]
+	if tween.props.Position and tween.instance.Parent == clip then
+		table.insert(rolls, tween)
+	end
+end
+expect(#rolls == 4, "009 -> 010 must roll only two changed digits, old and new")
+expect(
+	rolls[1].instance.Name == "Digit3Previous" and rolls[2].instance.Name == "Digit3",
+	"Rightmost changed digit must roll first"
+)
+expect(
+	rolls[3].instance.Name == "Digit2Previous" and rolls[4].instance.Name == "Digit2",
+	"Next changed digit must move right to left"
+)
+expect(
+	rolls[2].info.DelayTime == 0 and rolls[4].info.DelayTime == HUDConfig.MOTION.DAY_ROLL.STAGGER,
+	"Changed digit stagger must be config driven"
+)
+expect(
+	rolls[1].props.Position.Y.Scale == -1 and digit3.Position.Y.Scale == 1,
+	"Old digit must leave up while new starts below"
+)
+expect(
+	rolls[2].info.Time == HUDConfig.MOTION.DAY_ROLL.DURATION and rolls[2].info.EasingStyle == Enum.EasingStyle.Back,
+	"Padlock landing must use configured Back duration"
+)
+advance(HUDConfig.MOTION.DAY_ROLL.DURATION + HUDConfig.MOTION.DAY_ROLL.STAGGER)
+expect(#clip:GetChildren() == 3 and digit3.Position.Y.Scale == 0, "Landing must remove old digits and align new digits")
+local titleScale = holderOf(motionRoot):FindFirstChild("T"):FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
+local bump = TweenService.created[#TweenService.created]
+expect(
+	bump.instance == titleScale and bump.props.Scale == HUDConfig.MOTION.DAY_BUMP.SCALE,
+	"DAY must bump when the last roll lands"
+)
+advance(HUDConfig.MOTION.DAY_BUMP.DURATION * 2)
+expect(titleScale.Scale == 1, "DAY bump must settle at authored scale")
+tweenStart = #TweenService.created
+worldValue(CONFIG.CURRENT_DAY_ATTRIBUTE, 11)
+local changedCount = 0
+for index = tweenStart + 1, #TweenService.created do
+	if TweenService.created[index].props.Position then
+		changedCount += 1
+	end
+end
+expect(changedCount == 2, "010 -> 011 must animate just one old/new digit pair")
+worldValue(CONFIG.CURRENT_DAY_ATTRIBUTE, 99)
+localPlayer:SetAttribute(HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE, true)
+expect(
+	#clip:GetChildren() == 3 and digit3.Text == "9" and digit3.Position.Y.Scale == 0,
+	"Reduced motion must settle an interrupted roll"
+)
+local queuedMotion = table.clone(scheduled)
+local observer = environment.require("HUDMotion").new(motionRoot, localPlayer)
+observer:captureGroup(motionNumber)
+stopMotion()
+expect(clip._destroyed and motionNumber.Text == "ORIGINAL NUMBER", "Cleanup must remove digits and restore DaysT text")
+expect(
+	motionNumber.TextTransparency == 0.2
+		and motionNumber.TextStrokeTransparency == 0.35
+		and authoredStroke.Transparency == 0.4,
+	"Cleanup must restore authored transparency"
+)
+expect(titleScale._destroyed, "Cleanup must remove runtime title scale")
+observer:destroy()
+for _, job in queuedMotion do
+	job.callback()
+end
+expect(motionNumber.Text == "ORIGINAL NUMBER", "Cancelled roll callbacks must not rewrite DaysT")
 
 -- Integrate the actual controller gates and its Init -> HUDDay.Start wiring.
 local integrationStop: (() -> ())? = nil

@@ -3,28 +3,29 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local CameraModeController = require(script.Parent.Parent.Parent.Controllers.CameraModeController)
+local HUDMotion = require(script.Parent.HUDMotion)
+local HUDMotionProxy = require(script.Parent.HUDMotionProxy)
 
 type Controller = {
 	GetRoot: () -> Frame?,
+	GetRevealDelay: ((HUDConfig.Group) -> number)?,
 	IsGroupVisible: (HUDConfig.Group) -> boolean,
 	RegisterPiece: (HUDConfig.Group, GuiObject) -> () -> (),
 	Changed: RBXScriptSignal,
 }
-type Panel = { frame: Frame, close: GuiButton }
+type Panel = { frame: Frame, close: GuiButton, revision: number }
 type Slider = { name: PlayerSettingsClient.Name, track: ImageLabel, knob: ImageButton, y: UDim }
 type Drag = { slider: Slider, input: InputObject, offset: number, scrolling: boolean }
 
 local CONFIG = HUDConfig.PANELS
 local NAMES = HUDConfig.NAMES
 local SETTINGS = HUDConfig.SETTINGS
-local ATTENTION = GameConfig.FOUNDATION.HUD.FIELD_MANUAL
+local MOTION = HUDConfig.MOTION
 local localPlayer = Players.LocalPlayer
 local attentionConsumed = false
 local HUDPanels = {}
@@ -56,7 +57,12 @@ function HUDPanels.Start(controller: Controller): () -> ()
 	local settingsScroll: ScrollingFrame? = nil
 	local drag: Drag? = nil
 	local scale: UIScale? = nil
-	local pulse: Tween? = nil
+	local pulse: HUDMotion.Handle? = nil
+	local motion: HUDMotion.Motion? = nil
+	local proxies: HUDMotionProxy.Scope? = nil
+	local attentionTimer: HUDMotion.Handle? = nil
+	local tapSlider: Slider? = nil
+	local panelInput: { [GuiObject]: { active: boolean, interactable: boolean } } = {}
 	local unregister: (() -> ())? = nil
 	local connections: { RBXScriptConnection } = {}
 	local rootConnections: { RBXScriptConnection } = {}
@@ -90,6 +96,10 @@ function HUDPanels.Start(controller: Controller): () -> ()
 	end
 
 	local function stopPulse(): ()
+		if attentionTimer then
+			attentionTimer:Cancel()
+			attentionTimer = nil
+		end
 		local tween = pulse
 		pulse = nil
 		if tween then
@@ -115,19 +125,122 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		end
 	end
 
+	local function setPanelInput(panel: Panel, enabled: boolean): ()
+		local objects: { Instance } = panel.frame:GetDescendants()
+		table.insert(objects, panel.frame)
+		for _, object in objects do
+			local cursor: Instance? = object
+			local presentation = false
+			while cursor and cursor ~= panel.frame do
+				if cursor.Name == MOTION.PROXY_NAME then
+					presentation = true
+					break
+				end
+				cursor = cursor.Parent
+			end
+			if not presentation and object:IsA("GuiObject") then
+				local original = panelInput[object]
+				if original == nil then
+					original = { active = object.Active, interactable = object.Interactable }
+					panelInput[object] = original
+				end
+				object.Active = enabled and original.active
+				object.Interactable = enabled and original.interactable
+			end
+		end
+		panel.close.Modal = enabled
+	end
+
+	local function panelRows(panel: Panel): { GuiObject }
+		local holder = panel.frame:FindFirstChild(CONFIG.HOLDER_NAME)
+		local scroll = if holder then holder:FindFirstChild(CONFIG.SCROLLING_NAME) else nil
+		local rows: { GuiObject } = {}
+		if scroll then
+			for _, row in scroll:GetChildren() do
+				if row:IsA("GuiObject") and row.Visible then
+					table.insert(rows, row)
+				end
+			end
+		end
+		table.sort(rows, function(a: GuiObject, b: GuiObject): boolean
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		return rows
+	end
+
+	local function animatePanel(panel: Panel, opening: boolean): ()
+		panel.revision += 1
+		local revision = panel.revision
+		setPanelInput(panel, opening)
+		local current = motion
+		if current == nil or changingTree then
+			panel.frame.Visible = opening
+			return
+		end
+		local panelScale = current:scale(panel.frame)
+		if not opening then
+			if proxies then
+				for _, row in panelRows(panel) do
+					proxies:cancel(row)
+				end
+			end
+			if not panel.frame.Visible then
+				return
+			end
+			current:play(panelScale, { Scale = MOTION.PANEL_CLOSE.SCALE }, "PANEL_CLOSE"):OnComplete(function(): ()
+				if panel.revision == revision then
+					panel.frame.Visible = false
+				end
+			end)
+			return
+		end
+		panel.frame.Visible = true
+		current:cancel(panelScale)
+		panelScale.Scale = MOTION.PANEL_OPEN.FROM_SCALE
+		local presentations: { HUDMotionProxy.Token } = {}
+		local proxy = proxies
+		if proxy then
+			for _, row in panelRows(panel) do
+				local token = proxy:prepare(row)
+				if token then
+					table.insert(presentations, token)
+				end
+			end
+		end
+		current:play(panelScale, { Scale = 1 }, "PANEL_OPEN"):OnComplete(function(): ()
+			if panel.revision ~= revision or openPanel ~= panel then
+				return
+			end
+			if proxy then
+				for index, token in presentations do
+					proxy:reveal(
+						token,
+						"PANEL_ROW",
+						-MOTION.PANEL_ROW.OFFSET,
+						0,
+						(index - 1) * MOTION.PANEL_ROW.STAGGER
+					)
+				end
+			end
+		end)
+	end
+
 	local function setOpen(nextPanel: Panel?): ()
 		if nextPanel and not available() then
 			return
 		end
 		endDrag(false)
+		local previous = openPanel
 		openPanel = nextPanel
 		if guide then
-			guide.close.Modal = guide == nextPanel
-			guide.frame.Visible = guide == nextPanel
+			if guide == nextPanel or guide == previous or changingTree then
+				animatePanel(guide, guide == nextPanel)
+			end
 		end
 		if settings then
-			settings.close.Modal = settings == nextPanel
-			settings.frame.Visible = settings == nextPanel
+			if settings == nextPanel or settings == previous or changingTree then
+				animatePanel(settings, settings == nextPanel)
+			end
 		end
 		CameraModeController.SetHudPanelOpen(nextPanel ~= nil)
 		if nextPanel == guide and nextPanel ~= nil then
@@ -152,32 +265,34 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			stopPulse()
 			return
 		end
-		if attentionConsumed then
+		if attentionConsumed or attentionTimer then
 			return
 		end
-		attentionConsumed = true
-		local tween = TweenService:Create(
-			attentionScale,
-			TweenInfo.new(
-				ATTENTION.ATTENTION_PULSE_SECONDS,
-				Enum.EasingStyle.Sine,
-				Enum.EasingDirection.InOut,
-				ATTENTION.ATTENTION_PULSE_COUNT - 1,
-				true
-			),
-			{ Scale = ATTENTION.ATTENTION_PULSE_SCALE }
-		)
-		pulse = tween
-		table.insert(
-			bindingConnections,
-			tween.Completed:Connect(function(): ()
+		local current = motion
+		if current == nil then
+			return
+		end
+		local delay = if controller.GetRevealDelay then controller.GetRevealDelay(CONFIG.GROUP_NAME) else 0
+		local function beginPulse(): ()
+			attentionTimer = nil
+			if not alive or not available() or attentionConsumed then
+				return
+			end
+			attentionConsumed = true
+			local tween = current:play(attentionScale, { Scale = MOTION.ATTENTION.SCALE }, "ATTENTION")
+			pulse = tween
+			tween:OnComplete(function(): ()
 				if pulse == tween then
 					pulse = nil
 					attentionScale.Scale = 1
 				end
 			end)
-		)
-		tween:Play()
+		end
+		if delay > 0 then
+			attentionTimer = current:after(delay, beginPulse)
+		else
+			beginPulse()
+		end
 	end
 
 	local function renderSettings(): ()
@@ -185,12 +300,22 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			local value = PlayerSettingsClient.Get(slider.name)
 			if type(value) == "number" then
 				local knob = slider.knob
-				knob.Position = UDim2.new(
+				local position = UDim2.new(
 					value,
 					(knob.AnchorPoint.X - value) * knob.AbsoluteSize.X,
 					slider.y.Scale,
 					slider.y.Offset
 				)
+				if motion then
+					if tapSlider == slider then
+						motion:play(knob, { Position = position }, "SLIDER_TAP")
+					else
+						motion:cancel(knob)
+						knob.Position = position
+					end
+				else
+					knob.Position = position
+				end
 			end
 		end
 		for _, render in toggleRenders do
@@ -244,7 +369,9 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			}
 			PlayerSettingsClient.BeginPreview(name)
 			scroll.ScrollingEnabled = false
+			tapSlider = if onKnob then nil else slider
 			moveDrag(input)
+			tapSlider = nil
 		end
 		table.insert(
 			bindingConnections,
@@ -291,10 +418,20 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			return
 		end
 		local onImage, offImage = on.Image, off.Image
+		local current = motion
+		if current then
+			current:scale(on)
+			current:scale(off)
+		end
 		table.insert(restores, function(): ()
 			on.Image, off.Image = onImage, offImage
 		end)
+		local swapPending = false
+		local toggleRevision = 0
 		local function render(): ()
+			if swapPending then
+				return
+			end
 			local enabled = PlayerSettingsClient.Get(name) == true
 			on.Image = if enabled then green.Value else onGrey.Value
 			off.Image = if enabled then offGrey.Value else red.Value
@@ -305,8 +442,30 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		end
 		local function choose(enabled: boolean): ()
 			if openPanel == settings and available() then
+				toggleRevision += 1
+				local revision = toggleRevision
+				local current = motion
+				swapPending = current ~= nil
 				PlayerSettingsClient.Set(name, enabled)
 				PlayerSettingsClient.Commit(name)
+				if current then
+					for _, button in { on, off } do
+						local buttonScale = current:scale(button)
+						current:cancel(buttonScale)
+						buttonScale.Scale = 1
+					end
+					local toggleScale = current:scale(if enabled then on else off)
+					current
+						:play(toggleScale, { Scale = MOTION.TOGGLE_PRESS.SCALE }, "TOGGLE_PRESS")
+						:OnComplete(function(): ()
+							if revision ~= toggleRevision then
+								return
+							end
+							swapPending = false
+							render()
+							current:play(toggleScale, { Scale = 1 }, "BUTTON_RELEASE")
+						end)
+				end
 			end
 		end
 		table.insert(
@@ -399,11 +558,22 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		if not (frame and frame:IsA("Frame")) then
 			return nil
 		end
+		local originalVisible = frame.Visible
+		table.insert(restores, function(): ()
+			frame.Visible = originalVisible
+		end)
 		frame.Visible = false
+		if motion then
+			motion:scale(frame)
+		end
 		local close = find(find(find(frame, CONFIG.HOLDER_NAME), CONFIG.BOTTOM_NAME), CONFIG.CLOSE_NAME)
 		if not (close and close:IsA("GuiButton")) then
 			return nil
 		end
+		local originalModal = close.Modal
+		table.insert(restores, function(): ()
+			close.Modal = originalModal
+		end)
 		close.Modal = false
 		table.insert(
 			bindingConnections,
@@ -411,7 +581,67 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				setOpen(nil)
 			end)
 		)
-		return { frame = frame, close = close }
+		return { frame = frame, close = close, revision = 0 }
+	end
+
+	local function bindButtonMotion(button: GuiButton, isGuide: boolean): UIScale?
+		local current = motion
+		if current == nil then
+			return nil
+		end
+		local buttonScale = current:scale(button)
+		local hovering, pressed = false, false
+		table.insert(
+			bindingConnections,
+			button.MouseEnter:Connect(function(): ()
+				local input = UserInputService:GetLastInputType()
+				if input ~= Enum.UserInputType.MouseMovement and input ~= Enum.UserInputType.MouseButton1 then
+					return
+				end
+				hovering = true
+				if available() and not pressed then
+					if isGuide then
+						stopPulse()
+					end
+					current:play(buttonScale, { Scale = MOTION.BUTTON_HOVER.SCALE }, "BUTTON_HOVER")
+				end
+			end)
+		)
+		table.insert(
+			bindingConnections,
+			button.MouseLeave:Connect(function(): ()
+				hovering = false
+				if not pressed then
+					current:play(buttonScale, { Scale = 1 }, "BUTTON_RELEASE")
+				end
+			end)
+		)
+		table.insert(
+			bindingConnections,
+			button.InputBegan:Connect(function(input: InputObject): ()
+				if pointerInput(input) and available() then
+					pressed = true
+					if isGuide then
+						attentionConsumed = true
+						stopPulse()
+					end
+					current:play(buttonScale, { Scale = MOTION.BUTTON_PRESS.SCALE }, "BUTTON_PRESS")
+				end
+			end)
+		)
+		local function release(input: InputObject): ()
+			if pressed and pointerInput(input) then
+				pressed = false
+				current:play(
+					buttonScale,
+					{ Scale = if hovering then MOTION.BUTTON_HOVER.SCALE else 1 },
+					"BUTTON_RELEASE"
+				)
+			end
+		end
+		table.insert(bindingConnections, button.InputEnded:Connect(release))
+		table.insert(bindingConnections, UserInputService.InputEnded:Connect(release))
+		return buttonScale
 	end
 
 	local function unbind(): ()
@@ -422,6 +652,14 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		ContextActionService:UnbindAction(CONFIG.GUIDE_ACTION_NAME)
 		setOpen(nil)
 		stopPulse()
+		if proxies then
+			proxies:destroy()
+			proxies = nil
+		end
+		if motion then
+			motion:destroy()
+			motion = nil
+		end
 		if unregister then
 			unregister()
 			unregister = nil
@@ -437,6 +675,10 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		table.clear(boundParts)
 		table.clear(sliders)
 		table.clear(toggleRenders)
+		for object, original in panelInput do
+			object.Active, object.Interactable = original.active, original.interactable
+		end
+		table.clear(panelInput)
 		buttons, guideButton, scale = nil, nil, nil
 		guide, settings, settingsScroll = nil, nil, nil
 		bound = false
@@ -445,6 +687,8 @@ function HUDPanels.Start(controller: Controller): () -> ()
 
 	local function bind(root: Frame): ()
 		bound, changingTree = true, true
+		motion = HUDMotion.new(root, localPlayer)
+		proxies = HUDMotionProxy.new(motion :: HUDMotion.Motion)
 		guide, settings = bindPanel(NAMES.GUIDE), bindPanel(NAMES.SETTINGS)
 		if guide then
 			bindGuide(guide)
@@ -456,6 +700,10 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				for _, row in scroll:GetChildren() do
 					if row.Name == NAMES.SETTINGS_TEMPLATE and row:IsA("GuiObject") then
 						track(row)
+						local originalVisible = row.Visible
+						table.insert(restores, function(): ()
+							row.Visible = originalVisible
+						end)
 						row.Visible = false
 					end
 				end
@@ -471,21 +719,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			local help, options = find(holder, CONFIG.GUIDE_BUTTON_NAME), find(holder, CONFIG.SETTINGS_BUTTON_NAME)
 			if help and help:IsA("GuiButton") then
 				guideButton = help
-				local attentionScale = Instance.new("UIScale")
-				attentionScale.Name = CONFIG.GUIDE_SCALE_NAME
-				attentionScale.Scale = 1
-				owned[attentionScale] = true
-				attentionScale.Parent = help
-				scale = attentionScale
-				table.insert(
-					bindingConnections,
-					help.InputBegan:Connect(function(input: InputObject): ()
-						if pointerInput(input) then
-							attentionConsumed = true
-							stopPulse()
-						end
-					end)
-				)
+				scale = bindButtonMotion(help, true)
 				table.insert(
 					bindingConnections,
 					help.Activated:Connect(function(): ()
@@ -497,6 +731,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				table.insert(bindingConnections, help:GetPropertyChangedSignal("Visible"):Connect(refreshAvailability))
 			end
 			if options and options:IsA("GuiButton") then
+				bindButtonMotion(options, false)
 				table.insert(
 					bindingConnections,
 					options.Activated:Connect(function(): ()
@@ -535,7 +770,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		end
 		local cursor: Instance? = instance
 		while cursor do
-			if owned[cursor] then
+			if owned[cursor] or cursor.Name == MOTION.PROXY_NAME then
 				return
 			end
 			cursor = cursor.Parent

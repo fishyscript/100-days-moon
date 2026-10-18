@@ -117,13 +117,22 @@ local function advance(seconds: number): ()
 end
 
 local methods: any = {}
-local guiClasses = { Frame = true, ImageButton = true, ImageLabel = true, TextLabel = true, ViewportFrame = true }
+local guiClasses = {
+	Frame = true,
+	ScrollingFrame = true,
+	ImageButton = true,
+	TextButton = true,
+	ImageLabel = true,
+	TextLabel = true,
+	TextBox = true,
+	ViewportFrame = true,
+}
 local allInstances: { any } = {}
 function methods:IsA(class: string): boolean
 	return self.ClassName == class
 		or class == "Instance"
 		or (class == "GuiObject" and guiClasses[self.ClassName] == true)
-		or (class == "GuiButton" and self.ClassName == "ImageButton")
+		or (class == "GuiButton" and (self.ClassName == "ImageButton" or self.ClassName == "TextButton"))
 end
 function methods:GetChildren(): { any }
 	return table.clone(self._children)
@@ -281,6 +290,15 @@ function Instance.new(class: string): any
 			Visible = true,
 			ZIndex = 1,
 			Text = "",
+			Scale = 1,
+			LayoutOrder = 0,
+			Active = false,
+			Interactable = true,
+			BackgroundTransparency = 0,
+			ImageTransparency = 0,
+			TextTransparency = 0,
+			TextStrokeTransparency = 1,
+			Transparency = 0,
 			AbsolutePosition = vector2(0, 0),
 			AbsoluteSize = vector2(60, 60),
 			Position = UDim2.fromOffset(0, 0),
@@ -293,6 +311,10 @@ function Instance.new(class: string): any
 			AncestryChanged = makeSignal(),
 			Destroying = makeSignal(),
 			Activated = makeSignal(),
+			InputBegan = makeSignal(),
+			InputEnded = makeSignal(),
+			MouseEnter = makeSignal(),
+			MouseLeave = makeSignal(),
 			AttributeChanged = makeSignal(),
 		},
 		_children = {},
@@ -313,6 +335,63 @@ local function child(parent: any, class: string, name: string): any
 	instance.Name = name
 	instance.Parent = parent
 	return instance
+end
+
+-- Time-controlled tweens; repeats remain active until explicitly cancelled.
+local TweenInfo = {
+	new = function(
+		duration: number,
+		style: any,
+		direction: any,
+		repeats: number?,
+		reverses: boolean?,
+		delay: number?
+	): any
+		return {
+			Time = duration,
+			EasingStyle = style,
+			EasingDirection = direction,
+			RepeatCount = repeats or 0,
+			Reverses = reverses == true,
+			DelayTime = delay or 0,
+		}
+	end,
+}
+local TweenService: any = { created = {} }
+function TweenService:Create(instance: any, info: any, props: any): any
+	local initial = {}
+	for property in props do
+		initial[property] = instance[property]
+	end
+	local tween: any =
+		{ instance = instance, info = info, props = props, Completed = makeSignal(), cancelled = false, job = nil }
+	function tween:Cancel(): ()
+		self.cancelled = true
+		if self.job then
+			task.cancel(self.job)
+			self.job = nil
+		end
+	end
+	function tween:Play(): ()
+		if info.RepeatCount == -1 then
+			return
+		end
+		self.job = task.delay(
+			info.DelayTime + info.Time * (info.RepeatCount + 1) * (if info.Reverses then 2 else 1),
+			function(): ()
+				self.job = nil
+				if self.cancelled then
+					return
+				end
+				for property, value in (if info.Reverses then initial else props) do
+					instance[property] = value
+				end
+				self.Completed:Fire(Enum.PlaybackState.Completed)
+			end
+		)
+	end
+	table.insert(self.created, tween)
+	return tween
 end
 
 local GameConfig: any = {
@@ -344,6 +423,8 @@ local GameConfig: any = {
 -- LOAD_PRODUCTION_LOADOUT
 
 local localPlayer = Instance.new("Player")
+localPlayer:SetAttribute("ReducedHudMotion", true)
+local UserInputService = { InputEnded = makeSignal() }
 local slots: { [number]: string } =
 	{ [1] = "Pickaxe", [2] = "LunarBraceletT1", [3] = "EnergyRifle", [4] = "SpaceKnife" }
 local details: { [number]: string } = { [2] = "3/8", [3] = "75%" }
@@ -391,6 +472,7 @@ function HotbarItemPreview.Destroy(preview: any): ()
 end
 
 local environment: any = setmetatable({
+	TweenInfo = TweenInfo,
 	Instance = Instance,
 	Vector2 = Vector2,
 	UDim = UDim,
@@ -404,6 +486,12 @@ local environment: any = setmetatable({
 	},
 	game = {
 		GetService = function(_self: any, name: string): any
+			if name == "TweenService" then
+				return TweenService
+			end
+			if name == "UserInputService" then
+				return UserInputService
+			end
 			if name == "Players" then
 				return { LocalPlayer = localPlayer }
 			end
@@ -694,6 +782,83 @@ HotbarController.Changed:Fire()
 advance(0)
 expect(previews[8].itemType == nil and not previews[8].viewport.Visible, "Removing item left stale preview content")
 
+-- Real production motion runs against a deterministic TweenService clock.
+localPlayer:SetAttribute("ReducedHudMotion", false)
+equip(1)
+expect(button(replacement, 1).Active, "Selection animation must not delay input")
+advance(HUDConfig.MOTION.SLOT_SELECT.DURATION)
+local selectedScale = button(replacement, 1):FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
+expect(selectedScale.Scale == HUDConfig.MOTION.SLOT_SELECT.SCALE, "Selection must reach the configured scale")
+local touch = { UserInputType = Enum.UserInputType.Touch }
+button(replacement, 1).InputBegan:Fire(touch)
+advance(HUDConfig.MOTION.SLOT_PRESS.DURATION)
+expect(selectedScale.Scale == HUDConfig.MOTION.SLOT_PRESS.SCALE, "Touch press must squish the slot")
+UserInputService.InputEnded:Fire(touch)
+advance(HUDConfig.MOTION.SLOT_RELEASE.DURATION)
+expect(
+	selectedScale.Scale == HUDConfig.MOTION.SLOT_SELECT.SCALE,
+	"Release outside the button must restore selected scale"
+)
+equip(4)
+equip(1)
+advance(HUDConfig.MOTION.SLOT_SELECT.DURATION)
+expect(selectedScale.Scale == HUDConfig.MOTION.SLOT_SELECT.SCALE, "Slot spam left a stale selection tween")
+expect(
+	button(replacement, 4):FindFirstChild(HUDConfig.MOTION.SCALE_NAME).Scale == 1,
+	"Previous slot must return to one"
+)
+slots[3] = "EnergyRifle"
+HotbarController.Changed:Fire()
+local previewScale = previews[8].viewport:FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
+expect(previewScale.Scale == HUDConfig.MOTION.PREVIEW_POP.FROM_SCALE, "Added item must begin at the preview pop scale")
+advance(HUDConfig.MOTION.PREVIEW_POP.DURATION)
+expect(previewScale.Scale == 1, "Preview pop must finish at one")
+equip(2)
+advance(HUDConfig.MOTION.ITEM_NAME_IN.DURATION)
+expect(
+	caption.TextTransparency == 0 and caption.TextStrokeTransparency == 0.15,
+	"Caption arrival must restore authored transparency"
+)
+details[2] = "4/8"
+HotbarController.Changed:Fire()
+details[2] = "5/8"
+HotbarController.Changed:Fire()
+advance(HUDConfig.MOTION.DETAIL_FADE.DURATION)
+expect(detail.Text == "5/8" and detail.TextTransparency == 0, "Rapid count updates must settle to the latest detail")
+expect(detail:FindFirstChild(HUDConfig.MOTION.SCALE_NAME).Scale == 1, "Count bump must return to one")
+advance(HUDConfig.MOTION.ITEM_NAME_HOLD_SECONDS)
+expect(caption.Visible, "Caption must remain until its exit completes")
+localPlayer:SetAttribute("ReducedHudMotion", true)
+expect(not caption.Visible, "Reduced motion must finish the running caption exit and unregister it")
+localPlayer:SetAttribute("ReducedHudMotion", false)
+equip(3)
+local visibilityMotion = environment.require("HUDMotion").new(replacement, localPlayer)
+visibilityMotion:fade(replacement:FindFirstChild("HotBar"), 1, "GROUP_OUT")
+advance(HUDConfig.MOTION.SLOT_STYLE.DURATION)
+expect(
+	button(replacement, 3).ImageColor3 == "replacement-selected",
+	"Whole-hotbar fade must not cancel the selected-slot color transition"
+)
+expect(
+	button(replacement, 2).ImageColor3 == "authored-unselected",
+	"Whole-hotbar fade must not cancel the previous-slot color transition"
+)
+visibilityMotion:restoreGroup(replacement:FindFirstChild("HotBar"))
+visibilityMotion:fade(caption, 1, "GROUP_OUT")
+advance(
+	HUDConfig.MOTION.ITEM_NAME_IN.DURATION
+		+ HUDConfig.MOTION.ITEM_NAME_HOLD_SECONDS
+		+ HUDConfig.MOTION.ITEM_NAME_OUT.DURATION
+)
+expect(not caption.Visible and registered[caption] == nil, "Superseding caption arrival must not strand its lifetime")
+equip(4)
+advance(HUDConfig.MOTION.ITEM_NAME_IN.DURATION + HUDConfig.MOTION.ITEM_NAME_HOLD_SECONDS)
+visibilityMotion:fade(caption, 0, "HINT_SHOW")
+advance(HUDConfig.MOTION.ITEM_NAME_OUT.DURATION)
+expect(not caption.Visible and registered[caption] == nil, "Superseding caption exit must still unregister on time")
+visibilityMotion:destroy()
+equip(1)
+
 stop()
 advance(hold * 2)
 expect(caption._destroyed and detail._destroyed, "Stop leaked runtime labels")
@@ -706,7 +871,12 @@ for _, preview in previews do
 end
 for slot = 1, 5 do
 	expect(button(replacement, slot).Activated:Count() == 0, "Stop retained activation subscription")
+	expect(
+		button(replacement, slot):FindFirstChild(HUDConfig.MOTION.SCALE_NAME) == nil,
+		"Stop leaked a runtime slot scale"
+	)
 end
+expect(UserInputService.InputEnded:Count() == 0, "Stop retained global press release listener")
 changeRoot(makeRoot())
 HotbarController.Changed:Fire()
 advance(0)

@@ -241,6 +241,19 @@ def shoe():
     return rotate(ops, -6)
 
 
+def dashed_ring(dashes=18, fill_fraction=0.55, radius=118, width=7):
+    """Dashed circle for the touch Jump button (UIStroke can't draw dashes)."""
+    ops = []
+    step = 2 * math.pi / dashes
+    for i in range(dashes):
+        a0 = i * step - math.pi / 2
+        a1 = a0 + step * fill_fraction
+        outer = [(128 + (radius + width / 2) * math.cos(a0 + (a1 - a0) * k / 12), 128 + (radius + width / 2) * math.sin(a0 + (a1 - a0) * k / 12)) for k in range(13)]
+        inner = [(128 + (radius - width / 2) * math.cos(a1 - (a1 - a0) * k / 12), 128 + (radius - width / 2) * math.sin(a1 - (a1 - a0) * k / 12)) for k in range(13)]
+        ops.append((outer + inner, ADD))
+    return ops
+
+
 # action -> draw function
 ACTIONS = {
     "PickUp": hand,
@@ -415,6 +428,9 @@ def main():
         action_alphas[action] = rgba
         write_png(os.path.join(actions_out, f"{action}.png"), SIZE, SIZE, rgba)
     contact_sheet(action_alphas, os.path.join(actions_out, "contact-sheet.png"))
+    # The Jump ring is drawn plain white without the outline; the button tints its transparency.
+    ring = render(dashed_ring())
+    write_png(os.path.join(actions_out, "JumpRing.png"), SIZE, SIZE, bytes(b for a in ring for b in (255, 255, 255, a)))
     print(f"wrote {len(ITEMS)} item icons to {out} and {len(ACTIONS)} action icons to {actions_out}")
 
 

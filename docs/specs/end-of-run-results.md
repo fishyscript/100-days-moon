@@ -1,6 +1,6 @@
 # End-of-run results (artist style)
 
-Status: **draft, waiting for the human's review** (2026-10-18). This is the
+Status: **approved** (human, 2026-10-18), now being built. This is the
 second screen from the "Remaining UI" list in
 [ui/figma-workflow.md](../ui/figma-workflow.md). Players need it to leave a
 run, and today it's still in the old Mission Control style.
@@ -110,8 +110,18 @@ pieces (see [hud-design-system.md](../ui/hud-design-system.md)):
   [figma-workflow.md](../ui/figma-workflow.md), so every word stays
   readable.
 
-The old `GameHUD.ResultOverlay` big-text banner and the React `RunRecap` are
-removed once the new panel works. The panel's title replaces the banner.
+**Banner first (human, 2026-10-18).** When `RunState` becomes `Won` or
+`Lost`, the dim fades in and a banner (`HUD.ResultBannerF`) shows for 2 s
+(`HUDConfig.RESULTS.BANNER_SECONDS`):
+- big white Inter Black text, "DAY 100 SURVIVED!" or "RUN LOST"
+- between two of the artist's brush lines
+
+Then the banner fades out and the panel pops in. If the recap snapshot
+arrives before the 2 s are up, the panel waits for the banner. The world
+stays visible behind the dim; the camera doesn't change.
+
+The old `GameHUD.ResultOverlay` reveal and the React `RunRecap` are removed
+once the new screen works.
 
 ## Server / client split
 
@@ -122,10 +132,15 @@ as they are. The client keeps validating snapshot revisions the way
 
 ## How it gets built (after approval)
 
-1. **Studio:** build `HUD.ResultsF` (hidden) from the approved frame, with
-   `Holder`, `Top`, `StatsH` with the row template `StatH`, `CrewT`, and
-   `BottomH.ReturnB`. Use scale sizing and `UIAspectRatioConstraint`, as in
-   the artist's panels.
+1. **Studio:** build these hidden templates from the approved frames, using
+   scale sizing and `UIAspectRatioConstraint` as in the artist's panels:
+   - `HUD.ResultsDimF`
+   - `HUD.ResultBannerF` (`T`, `LineTop`, `LineBottom`)
+   - `HUD.ResultsF`, containing:
+     - `Holder` with `Top` (`T`, `SubT`, `Arrows`)
+     - `StatsH` with the row template `StatH` (`T`, `ValueT`, `MarkH`)
+     - `CrewT`, and `StatusT` with its own `MarkH`
+     - `BottomH.ReturnB` (`Arrow`, `T`)
 2. **View:** add `src/client/UI/HUD/HUDResults.luau`, following the other
    views:
    - it binds to `ResultsF` and listens to the recap snapshot. Expose it
@@ -156,10 +171,9 @@ as they are. The client keeps validating snapshot revisions the way
 - **Lost run:** the title is "RUN LOST" and the stats still show.
 - **Console:** no new warnings or errors.
 
-## Open questions for the human
+## Decisions (human, 2026-10-18)
 
-1. Keep a short full-screen "DAY 100 SURVIVED!" / "RUN LOST" banner (about
-   2 s) before the panel, or go straight to the panel? The banner has
-   room for the full words.
-2. Should the world stay visible behind the dim, or should the camera slowly
-   pull back over the base while results show?
+- Approved as drafted.
+- Show a short 2 s "DAY 100 SURVIVED!" / "RUN LOST" banner before the
+  panel.
+- Keep the world visible behind the dim (no camera move).

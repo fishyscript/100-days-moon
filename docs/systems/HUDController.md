@@ -539,63 +539,55 @@ Sources: [approved Crewmates spec](../specs/new-game-hud.md#crewmates),
   (rows, headshots, far-away updates, dead gray, leave removal) and
   phone/tablet fit.
 
-## Old HUD flags
+## Old HUD removed (2026-10-18)
 
-`HUDConfig.LEGACY_ENABLED` gates each old piece at its owner. As of build
-step 7, these are off:
-- `HOTBAR`: the five legacy slot buttons and `LunarItemCaption` stay
-  hidden even if `VisualSystem` restyles them. `GameHUD.Hotbar` and its
-  `LunarHintDock` remain for the suppressed React drop hint and Helmet
-  dependency. Number keys, equip sounds and SackResult refusal publishing
-  continue in `HotbarController`.
-- `ENEMY_TARGET`: `EnemyHUDController` render/show is gated. Targeting
-  logic and its API stay.
-- `DAMAGE_FLASH`: `DamageOverlayGui` is disabled and the flash call is
-  gated in `VitalsHUDController`. The CombatDamage overlay is left out of
-  the Foundation mount.
-- `VITALS`: `GameHUD.Status` stays in the tree and hidden, including the
-  old oxygen warning caption. Oxygen warning audio, Humanoid health
-  binding, the gated damage hook, and `OxygenUpgradeHintText` /
-  `OxygenUpgradeHintRevision` publication continue in `VitalsHUDController`.
-- `HUNGER_BANNER`: suppresses the `MoonWarning` presentation while keeping
-  hunger threshold crossing, arming and expiry logic.
-- `DAY_PANEL`: keeps `GameHUD.DayPanel` hidden and present for Helmet's
-  name-based lookup; its reveal completion revision is acknowledged without
-  a hidden tween (`SurvivalHUDController`).
-- `DAY_TRANSITION`: keeps `MoonHUD.Root.DayTransition.Visible` false, so
-  Foundation does not treat it as a notice blocker. Day-one completion
-  bookkeeping is immediate (`SurvivalHUDController`).
-- `NOTICES`: gates Foundation's opening strip, personal toast and completion
-  toast at their visual owners; their hooks and timers still drain
-  `FoundationPrimaryNoticeVisible` and completion bookkeeping. Also gates
-  Astronaut's `ActionFeedback`, AdaptiveGuidance's `InstructionPill` text
-  and RevealBoundary's panel, retaining world cues and character tracking.
-  Sources: [FoundationApp](../../src/shared/UI/Foundation/FoundationApp.luau),
-  [AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau),
-  [AstronautController](../../src/client/Controllers/AstronautController.luau),
-  [RevealBoundaryController](../../src/client/Controllers/RevealBoundaryController.luau).
+The old HUD was deleted rather than flagged; `HUDConfig.LEGACY_ENABLED` no
+longer exists. Source: this session's cleanup commit (see
+[session-log](../session-log.md)).
 
-- `CURSOR_BUTTON`: [CameraModeController](../../src/client/Controllers/CameraModeController.luau)
-  keeps a visible, fully transparent, non-interactive `CursorLockButton`
-  for its `Modal` duty. Unlocking still sets `Modal = true`; V and
-  middle-mouse input remain bound. The old text, background and decoration
-  are suppressed.
-- `DESKTOP_PROMPTS`: [InteractionController](../../src/client/Controllers/InteractionController.luau)
-  keeps `GameHUD.SackStorePrompt` and `EatPrompt` hidden on their show paths.
-  Both objects remain for binding/fallback lookups; actions, remotes and
-  `GameHUD.DragControls` touch controls are unchanged.
-- `DROP_HINT`: [FoundationApp](../../src/shared/UI/Foundation/FoundationApp.luau)
-  passes `visible = false` to the old `DropActionHint` portal through its
-  flag. Its shared drop-state hook continues running.
-
-- `FIELD_MANUAL`: [FoundationApp](../../src/shared/UI/Foundation/FoundationApp.luau)
-  omits both legacy FieldManualButton and FieldManualPanel children, hiding
-  the Field Manual, GUIDE ME toggle and attention pulse. `GuidanceEnabled`
-  still defaults to true/on: missing attributes initialize to true and
-  the initial state checks `~= false`. Network enums are untouched.
-  [run-presentation-tests.mjs](../../tools/onboarding/run-presentation-tests.mjs)
-  keeps the isolated legacy Help pulse checks and additionally asserts the
-  disabled composition gates.
+- **Studio (Game place):** deleted `GameHUD.Hotbar`, `Status`, `DayPanel`,
+  `HungerWarning`, `ActionFeedback`, `SackStorePrompt`, `EatPrompt`,
+  `EnemyTargetPanel`, `RaidAlert`, `Click`, plus the whole `MoonHUD` and
+  `DamageOverlayGui`. `GameHUD` keeps `DragControls`, `SprintButton`,
+  `SpectateControls`, `ResultOverlay` and a hidden `GeneratorPanel`. That
+  panel is the template for the generator's in-world screen. `GameHUD`
+  stays enabled.
+- **Rojo:** the `RaidAlert`, `Click` (ClickEffect) and `MoonHUD`
+  (MoonHUDV2Controller) mappings and their files are gone.
+- **What each owner keeps:**
+  - `HotbarController`: number keys, equip requests, equip and store sounds,
+    bracelet refusal notices, slot helpers, and `Changed`.
+  - `VitalsHUDController`: oxygen warning audio and the oxygen upgrade hint.
+  - `SurvivalHUDController`: the generator world screen, the result overlay,
+    the rescue bonus notice, and day-one bookkeeping.
+  - `EnemyHUDController`: target choice (`Focus`, `SetAimTarget`). A new
+    target panel can read `chooseTarget`. (verify) It needs a design.
+  - `AstronautController`: rescue notices only go through
+    `HUDNotificationSources`.
+  - `RaidPresentationController`: sounds, lighting and drop effects (no
+    alert panel).
+  - `RevealBoundaryController`: the world edge and the boundary
+    notification.
+  - `CameraModeController`: an invisible `CursorLockButton`, kept only for
+    `Modal`.
+  - `InteractionController`: desktop E/F prompts removed; keys and touch
+    buttons are unchanged.
+- **React Foundation layer:**
+  - Deleted: the field manual, objective strip, personal and completion
+    toasts, emergency transmission, raid callout and drop hint, plus
+    AdaptiveGuidance's instruction pill.
+  - Deleted modules: `DropActionHint`, `CombatDamageOverlay`,
+    `CombatDamageStore`, `CombatDamageController` and `HUDControlRules`.
+  - Notice hooks and timers still publish `FoundationPrimaryNoticeVisible`
+    and the completion attributes.
+- **Damage direction:** the server still sends `CombatDamageFeedback`.
+  Nothing on the client listens until a new damage indicator is designed.
+- **Fixed during the playtest:**
+  - HUDPanels rebuilt itself in a loop, because its own `HUDMotionScale`
+    counted as a structure change.
+  - It now only reacts to `GuiObject` changes, like the other views.
+  - That loop caused a startup burst of "Maximum event re-entrancy depth"
+    warnings.
 
 ## Studio state
 
@@ -605,6 +597,8 @@ On 2026-10-18 the following changes were made in the Game place:
 - One Settings `Template` row was deleted and the other hidden.
 - `StarterGui.GameHUD.Enabled` was set back to true. It had been off, which
   hid the touch buttons, sprint, spectate and results.
+- The deprecated GameHUD children, `MoonHUD` and `DamageOverlayGui` were
+  deleted (see above). The human needs to save the place.
 
 ## Known issues
 
@@ -621,9 +615,9 @@ On 2026-10-18 the following changes were made in the Game place:
   [hotbar-tests.luau](../../tools/hud/hotbar-tests.luau). Engine doubles
   cover lifecycle, label registration/timing, layout math and input; they
   do not establish native rendering or touch behavior.
-- The `tools/onboarding/run-oxygen-refill-tests.mjs` harness also fails on
-  unchanged `HEAD` (a missing test stub), as reported in the Codex step-1
-  run. It isn't related to the HUD.
+- `run-oxygen-refill-tests.mjs` tested the old oxygen dial and was deleted.
+- `run-placement-tests.mjs` and `run-generator-upgrade-tests.mjs` fail the
+  same way on the code before this cleanup. Neither is related to the HUD.
 
 ## Motion (step 11)
 

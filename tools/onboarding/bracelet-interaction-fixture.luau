@@ -108,10 +108,6 @@ local env = {
 		return target
 	end,
 	setHoveredWorldItem = function() end,
-	setEatPromptVisible = function(value)
-		shown = value
-	end,
-	eatPrompt = {},
 	CONTEXT_KEY_CODE = { Name = "E" },
 }
 local actions = load(clientSource, env)
@@ -140,8 +136,6 @@ expect(controller._canUseUpgradeItem(item("LunarTechPickaxeT2")), "pickaxe upgra
 expect(not controller._canUseUpgradeItem(item("Pickaxe")), "starter pickaxe uses upgrade path")
 
 env.hoveredWorldItem = t1
-actions.desktop()
-expect(shown and env.eatPrompt.Text == "[E]  EQUIP", "desktop has no explicit bracelet equip action")
 local label, ready = actions.primary()
 expect(label == "EQUIP" and ready, "touch hover has no equip action")
 controller._requestContextHoveredItem()

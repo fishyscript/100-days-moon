@@ -12,7 +12,6 @@ local Workspace = game:GetService("Workspace")
 local React = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("React")) :: any
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
@@ -21,10 +20,8 @@ local OpeningCueArbiter = require(ReplicatedStorage.Shared.Modules.OpeningCueArb
 local OpeningLessonRules = require(ReplicatedStorage.Shared.Modules.OpeningLessonRules)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
-local Components = require(script.Parent.Components)
 local Theme = require(script.Parent.Theme)
 local Moon = require(ReplicatedStorage.Shared.Config.MoonUIConfig)
-local MoonViews = require(script.Parent.MoonViews)
 
 local e = React.createElement
 local Colors = table.clone(Theme.Colors)
@@ -386,12 +383,6 @@ local function findInteractButton(): GuiButton?
 	return if button ~= nil and button:IsA("GuiButton") then button else nil
 end
 
-local function cueMaxWidth(viewportWidth: number): number
-	return if viewportWidth <= HINTS.SMALL_CUE_VIEWPORT_WIDTH_PIXELS
-		then HINTS.SMALL_CUE_MAX_WIDTH_PIXELS
-		else HINTS.LANDSCAPE_CUE_MAX_WIDTH_PIXELS
-end
-
 local function getInputClass(): string
 	local inputType = UserInputService:GetLastInputType()
 	if inputType == Enum.UserInputType.Touch then
@@ -572,37 +563,6 @@ local function InteractPulse(props: any)
 		end
 	end, { props.visible, props.reducedMotion })
 	return nil
-end
-
-local function InstructionPill(props: any)
-	local maximumWidth = math.min(cueMaxWidth(props.viewportSize.X), math.max(1, props.viewportSize.X - 20))
-	local width = if props.subtask then maximumWidth * HINTS.SUBTASK_CUE_WIDTH_SCALE else maximumWidth
-	return e(Components.MotionPanel, {
-		lunar = true,
-		anchorPoint = Vector2.new(0.5, 0),
-		position = UDim2.new(0.5, 0, 0, props.topOffset),
-		reducedMotion = props.reducedMotion,
-		scale = props.desktopScale,
-		size = UDim2.fromOffset(width, 40),
-		visible = props.visible and HUDConfig.LEGACY_ENABLED.NOTICES,
-		zIndex = 90,
-		children = {
-			Icon = e(MoonViews.Icon, {
-				asset = Moon.ASSETS.Target,
-				position = UDim2.fromOffset(12, 8),
-				size = UDim2.fromOffset(24, 24),
-				zIndex = 92,
-			}),
-			Text = e(MoonViews.Text, {
-				text = props.text,
-				heading = true,
-				textSize = 16,
-				position = UDim2.fromOffset(44, 0),
-				size = UDim2.new(1, -56, 1, 0),
-				zIndex = 92,
-			}),
-		},
-	})
 end
 
 local function AdaptiveGuidance(props: any)
@@ -952,16 +912,6 @@ local function AdaptiveGuidance(props: any)
 		Interact = e(InteractPulse, {
 			reducedMotion = props.reducedMotion,
 			visible = cue ~= nil and cue.pulseInteract,
-		}),
-		Instruction = e(InstructionPill, {
-			compact = props.compact,
-			desktopScale = props.desktopScale,
-			reducedMotion = props.reducedMotion,
-			subtask = cue ~= nil and cue.id == "RestoreEmergencyFuel",
-			text = if cue ~= nil then cue.instruction or "" else "",
-			topOffset = props.instructionTopOffset,
-			viewportSize = props.viewportSize,
-			visible = cue ~= nil and cue.instruction ~= nil,
 		}),
 	})
 end

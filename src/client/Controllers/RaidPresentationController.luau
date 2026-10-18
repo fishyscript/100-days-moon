@@ -43,12 +43,7 @@ type RaidStates = {
 
 type PresentationConfig = {
 	ASSETS_FOLDER_NAME: string,
-	GAME_HUD_NAME: string,
 	DROP_FX_NAME: string,
-	HUD_NAME: string,
-	TITLE_LABEL_NAME: string,
-	STATUS_LABEL_NAME: string,
-	TIMER_LABEL_NAME: string,
 	AUDIO_FOLDER_NAME: string,
 	WARNING_SOUND_NAME: string,
 	DROP_SOUND_NAME: string,
@@ -101,12 +96,6 @@ type RaidSnapshot = {
 	presentationId: string,
 }
 
-type LabelBaseline = {
-	text: string,
-	color: Color3,
-	visible: boolean,
-}
-
 type GradeBaseline = {
 	instance: ColorCorrectionEffect,
 	enabled: boolean,
@@ -134,14 +123,6 @@ local RaidPresentationController = {
 	Priority = 74,
 }
 
-local hudRoot: Instance? = nil
-local hudCanvasGroupTransparency = 0
-local titleLabel: TextLabel? = nil
-local statusLabel: TextLabel? = nil
-local timerLabel: TextLabel? = nil
-local titleBaseline: LabelBaseline? = nil
-local statusBaseline: LabelBaseline? = nil
-local timerBaseline: LabelBaseline? = nil
 local gradeBaseline: GradeBaseline? = nil
 local bloomBaseline: BloomBaseline? = nil
 local lightingTweens: { Tween } = {}
@@ -234,109 +215,6 @@ local function readSnapshot(): RaidSnapshot
 		phaseEndsAt = readNumberAttribute(ATTRIBUTES.PHASE_ENDS_AT, 0),
 		presentationId = readStringAttribute(ATTRIBUTES.PRESENTATION_ID, RAID_CONFIG.DEFAULT_PRESENTATION_ID),
 	}
-end
-
-local function captureLabel(label: TextLabel): LabelBaseline
-	return {
-		text = label.Text,
-		color = label.TextColor3,
-		visible = label.Visible,
-	}
-end
-
-local function findTextLabel(root: Instance, name: string): TextLabel?
-	local instance = root:FindFirstChild(name, true)
-	return if instance and instance:IsA("TextLabel") then instance else nil
-end
-
-local function setHudVisible(visible: boolean)
-	local root = hudRoot
-	if root == nil or root.Parent == nil then
-		return
-	end
-	if root:IsA("ScreenGui") then
-		root.Enabled = visible
-	elseif root:IsA("GuiObject") then
-		root.Visible = visible
-		if root:IsA("CanvasGroup") then
-			root.GroupTransparency = if visible then 0 else hudCanvasGroupTransparency
-		end
-	end
-end
-
-local function restoreLabel(label: TextLabel?, baseline: LabelBaseline?)
-	if label and label.Parent and baseline then
-		label.Text = baseline.text
-		label.TextColor3 = baseline.color
-		label.Visible = baseline.visible
-	end
-end
-
-local function clearHud()
-	setHudVisible(false)
-	restoreLabel(titleLabel, titleBaseline)
-	restoreLabel(statusLabel, statusBaseline)
-	restoreLabel(timerLabel, timerBaseline)
-end
-
-local function bindHud()
-	if hudRoot and hudRoot.Parent then
-		return
-	end
-	hudRoot = nil
-	titleLabel = nil
-	statusLabel = nil
-	timerLabel = nil
-	titleBaseline = nil
-	statusBaseline = nil
-	timerBaseline = nil
-
-	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
-	local gameHud = if playerGui then playerGui:FindFirstChild(PRESENTATION.GAME_HUD_NAME) else nil
-	local root = if gameHud then gameHud:FindFirstChild(PRESENTATION.HUD_NAME, true) else nil
-	if root == nil and playerGui then
-		root = playerGui:FindFirstChild(PRESENTATION.HUD_NAME, true)
-	end
-	if root == nil or (not root:IsA("GuiObject") and not root:IsA("ScreenGui")) then
-		warnOnce(
-			"Hud",
-			`Optional PlayerGui.{PRESENTATION.GAME_HUD_NAME}.{PRESENTATION.HUD_NAME} is missing; raid HUD is disabled`
-		)
-		return
-	end
-
-	hudRoot = root
-	if root:IsA("CanvasGroup") then
-		hudCanvasGroupTransparency = root.GroupTransparency
-	end
-	titleLabel = findTextLabel(root, PRESENTATION.TITLE_LABEL_NAME)
-	statusLabel = findTextLabel(root, PRESENTATION.STATUS_LABEL_NAME)
-	timerLabel = findTextLabel(root, PRESENTATION.TIMER_LABEL_NAME)
-	if titleLabel then
-		titleBaseline = captureLabel(titleLabel)
-	end
-	if statusLabel then
-		statusBaseline = captureLabel(statusLabel)
-	end
-	if timerLabel then
-		timerBaseline = captureLabel(timerLabel)
-	end
-	if titleLabel == nil then
-		warnOnce("TitleLabel", `Optional raid HUD label {PRESENTATION.TITLE_LABEL_NAME} is missing`)
-	end
-	if statusLabel == nil then
-		warnOnce("StatusLabel", `Optional raid HUD label {PRESENTATION.STATUS_LABEL_NAME} is missing`)
-	end
-	if timerLabel == nil then
-		warnOnce("TimerLabel", `Optional raid HUD label {PRESENTATION.TIMER_LABEL_NAME} is missing`)
-	end
-	setHudVisible(false)
-end
-
-local function renderHud(_snapshot: RaidSnapshot)
-	-- Raid state remains server-authoritative, but the oversized legacy RaidAlert
-	-- has been retired. FoundationApp renders the compact objective and clear cue.
-	clearHud()
 end
 
 local function findSound(name: string): Sound?
@@ -962,7 +840,6 @@ local function reconcilePresentation()
 	local transitioned = snapshot.state ~= lastState
 		or snapshot.id ~= lastRaidId
 		or ((snapshot.state == STATES.DROPPING or snapshot.state == STATES.ACTIVE) and snapshot.wave ~= lastWave)
-	renderHud(snapshot)
 	if transitioned then
 		handleTransition(snapshot)
 	end
@@ -1018,7 +895,6 @@ end
 function RaidPresentationController.Init()
 	validateConfig()
 	previousRunState = Workspace:GetAttribute("RunState")
-	bindHud()
 	bindLighting()
 	local assets = findAssetsFolder()
 	if assets then
@@ -1042,18 +918,6 @@ function RaidPresentationController.Init()
 	Workspace:GetAttributeChangedSignal(ATTRIBUTES.DROP_REVISION):Connect(reconcileDrop)
 	Workspace:GetAttributeChangedSignal("RunState"):Connect(handleRunStateChanged)
 	Network.Packets.RaidWaveFocus.listen(handleWaveFocus)
-end
-
-function RaidPresentationController.Start()
-	while true do
-		task.wait(RAID_CONFIG.STATE_POLL_INTERVAL_SECONDS)
-		local snapshot = currentSnapshot
-		if snapshot then
-			renderHud(snapshot)
-		elseif hudRoot == nil or hudRoot.Parent == nil then
-			bindHud()
-		end
-	end
 end
 
 return RaidPresentationController

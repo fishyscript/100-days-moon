@@ -597,8 +597,4 @@ stopIntegrated()
 expect(not holderOf(integratedRoot).Visible, "Integrated cleanup did not unregister")
 expect(numberOf(integratedRoot).Text == "001", "Integrated cleanup did not restore authored text")
 
-expect(
-	not HUDConfig.LEGACY_ENABLED.DAY_PANEL and not HUDConfig.LEGACY_ENABLED.DAY_TRANSITION,
-	"Legacy day visuals must be disabled"
-)
 print("PASS " .. tostring(assertions) .. " HUD day checks")

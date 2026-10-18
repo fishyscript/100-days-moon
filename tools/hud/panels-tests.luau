@@ -910,28 +910,6 @@ expect(#tweens == afterEarlyPress, "Immediate press cancels a scheduled attentio
 cancelledStop()
 Controller.GetRevealDelay = nil
 
--- The production Foundation composition must omit all old manual controls.
-expect(HUDConfig.LEGACY_ENABLED.FIELD_MANUAL == false, "Legacy Field Manual disabled")
-local manualChunk, manualError = loadstring(sources.FoundationManualChildren, "@FoundationManualChildren")
-assert(manualChunk, manualError)
-local renderedLegacy = 0
-setfenv(
-	manualChunk,
-	setmetatable({
-		HUDConfig = HUDConfig,
-		props = { placeKind = "Game", loadingComplete = true, profile = { reducedHudMotion = false } },
-		e = function(_component: any, _props: any): any
-			renderedLegacy += 1
-			return {}
-		end,
-	}, { __index = environment })
-)
-local legacyChildren = manualChunk()
-expect(
-	legacyChildren.FieldManualButton == nil and legacyChildren.FieldManual == nil and renderedLegacy == 0,
-	"Foundation omits manual button, GUIDE ME and panel, so old pulse cannot mount"
-)
-
 -- Exercise the real controller: routine refresh must preserve an open panel.
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
 local integratedStop: (() -> ())? = nil

@@ -765,7 +765,9 @@ function HUDPanels.Start(controller: Controller): () -> ()
 	end
 
 	local function structureChanged(instance: Instance): ()
-		if changingTree or not alive or bindQueued then
+		-- Bind adds UIScales and text caps under bound parts; only artist GuiObjects
+		-- change the panel's shape, so ignore the rest or each bind re-triggers itself.
+		if changingTree or not alive or bindQueued or not instance:IsA("GuiObject") then
 			return
 		end
 		local cursor: Instance? = instance

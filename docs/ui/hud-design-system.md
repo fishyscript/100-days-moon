@@ -23,8 +23,8 @@ so it matches the HUD without redesigning it.
 
 ## Type
 
-All labels use one font family, `rbxassetid://12187365364`. The family
-name is (verify): we need it from the artist to set up Figma text styles.
+All labels use one font family, **Inter** (`rbxassetid://12187365364`;
+human, 2026-10-18).
 
 | Use | Weight | Color | Examples |
 |---|---|---|---|

@@ -509,16 +509,6 @@
           "IgnoreGuiInset": true,
           "SafeAreaCompatibility": "None",
           "ScreenInsets": "None"
-        },
-        "RaidAlert": {
-          "$path": "src/raid-placeholders/RaidAlert.model.json"
-        },
-        "Click": {
-          "$className": "ImageLabel",
-          "$ignoreUnknownInstances": true,
-          "LocalScript": {
-            "$path": "src/studio-ui/ClickEffect.client.luau"
-          }
         }
       },
       "HelmetVisorFX": {
@@ -545,22 +535,6 @@
           "ResetOnSpawn": false,
           "SafeAreaCompatibility": "None",
           "ScreenInsets": "None"
-        }
-      },
-      "MoonHUD": {
-        "$className": "ScreenGui",
-        "$ignoreUnknownInstances": true,
-        "$properties": {
-          "ClipToDeviceSafeArea": false,
-          "IgnoreGuiInset": true,
-          "SafeAreaCompatibility": "None",
-          "ScreenInsets": "None"
-        },
-        "MoonHUDV2Controller": {
-          "$path": "src/studio-ui/MoonHUDV2Controller.client.luau",
-          "$properties": {
-            "Enabled": false
-          }
         }
       }
     },

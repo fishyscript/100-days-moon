@@ -33,10 +33,6 @@ function region(source, first, last) {
   return source.slice(start, end);
 }
 const quote = (value) => `[====[${value}]====]`;
-const foundation = fs.readFileSync('src/shared/UI/Foundation/FoundationApp.luau', 'utf8');
-sources.FoundationDropHook = region(foundation, 'local function getDropHintInput(', 'local function useServerTime(')
-  + '\nreturn useDropActionHint';
-sources.FoundationDropProps = 'return ({' + region(foundation, '\t\tDropHint = e(DropActionHint, {', '\t\tAdaptiveGuidance =') + '}).DropHint';
 const shared = fs.readFileSync('tools/hud/hotbar-tests.luau', 'utf8');
 const prefixEnd = shared.indexOf('local localPlayer = Instance.new("Player")');
 if (prefixEnd < 0) throw new Error('Missing shared HUD engine-double boundary');
@@ -70,15 +66,13 @@ prefix = prefix
 const output = path.resolve('tmp/hud/hints-tests.luau');
 fs.mkdirSync(path.dirname(output), { recursive: true });
 const camera = fs.readFileSync('src/client/Controllers/CameraModeController.luau', 'utf8');
-const interaction = fs.readFileSync('src/client/Controllers/InteractionController.luau', 'utf8');
 const legacy = fs.readFileSync('tools/hud/hints-legacy-tests.luau', 'utf8')
   .replace('-- LOAD_CAMERA_POINTER', region(camera, 'local function isPointerPreferred(', 'local function prepareFirstPersonCamera('))
   .replace('-- LOAD_CAMERA_UPDATE', region(camera, 'local function updateButton(', 'local function updateToggleLayout('))
   .replace('-- LOAD_CAMERA_TOGGLE', region(camera, 'local function toggleCursorLock(', 'local function unbindCharacter('))
   .replace('-- LOAD_CAMERA_CREATE', region(camera, 'local function createTemporaryToggle(', 'function CameraModeController.SetCursorUnlocked('))
   .replace('-- LOAD_CAMERA_API', region(camera, 'function CameraModeController.SetCursorUnlocked(', 'function CameraModeController.SetCustomCursorVisible('))
-  .replace('-- LOAD_CAMERA_BIND', region(camera, '\tContextActionService:BindAction(', '\n\tlocalPlayer.CharacterAdded'))
-  .replace('-- LOAD_INTERACTION_PROMPTS', region(interaction, 'local function updateDesktopStorePrompt(', 'local function setHoveredWorldItem('));
+  .replace('-- LOAD_CAMERA_BIND', region(camera, '\tContextActionService:BindAction(', '\n\tlocalPlayer.CharacterAdded'));
 const fixture = fs.readFileSync('tools/hud/hints-tests.luau', 'utf8').replace('-- LOAD_LEGACY_TESTS', legacy);
 fs.writeFileSync(output, prefix + fixture);
 const result = spawnSync(path.resolve('tmp/class-integration/luau-cli/luau.exe'), [output], { encoding: 'utf8' });

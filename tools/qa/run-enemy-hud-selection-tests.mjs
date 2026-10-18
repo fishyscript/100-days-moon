@@ -189,9 +189,9 @@ expect(
 	"H diagnostic reports actual chosen hit"
 )
 expect(
-	string.find(logs[#logs], "displayed=nil", 1, true) ~= nil,
+	string.find(logs[#logs], "displayed=", 1, true) == nil,
 	true,
-	"H diagnostic does not claim a rendered panel before render"
+	"H diagnostic no longer reports a panel"
 )
 local count = #logs
 studio = false

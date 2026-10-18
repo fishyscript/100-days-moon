@@ -8,10 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
-local Moon = require(ReplicatedStorage.Shared.UI.MoonPresentation)
-local MoonConfig = require(ReplicatedStorage.Shared.Config.MoonUIConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 
 type RescueConfig = {
@@ -23,10 +20,8 @@ type RescueConfig = {
 	HEAD_TRACK_SWITCH_HYSTERESIS: number,
 	HEAD_TRACK_TWEEN_TIME: number,
 	HEAD_TRACK_RETURN_TIME: number,
-	FEEDBACK_DURATION_SECONDS: number,
 	FEEDBACK_ERROR_COLOR: Color3,
 	FEEDBACK_SUCCESS_COLOR: Color3,
-	FEEDBACK_TWEEN_SECONDS: number,
 	MESSAGE_SACK_FULL: string,
 }
 
@@ -59,17 +54,6 @@ type AstronautTracker = {
 	connections: { RBXScriptConnection },
 }
 
-type FeedbackSnapshot = {
-	container: GuiObject,
-	label: TextLabel,
-	visible: boolean,
-	backgroundTransparency: number,
-	text: string,
-	textColor: Color3,
-	textTransparency: number,
-	textStrokeTransparency: number,
-}
-
 local RESCUED_ASTRONAUT_TAG = "RescuedAstronaut"
 local DELIVERED_STATE = "Delivered"
 local IDLE_ACTIVITY = "Idle"
@@ -77,15 +61,12 @@ local VECTOR_EPSILON = 1e-4
 
 local RESCUE_CONFIG = (GameConfig :: any).RESCUE :: RescueConfig
 local Packets = Network.Packets
-local RescueFeedbackCode = Network.RescueFeedbackCode
 local localPlayer = Players.LocalPlayer
 
 local TRACK_TWEEN_INFO =
 	TweenInfo.new(RESCUE_CONFIG.HEAD_TRACK_TWEEN_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local RETURN_TWEEN_INFO =
 	TweenInfo.new(RESCUE_CONFIG.HEAD_TRACK_RETURN_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local FEEDBACK_TWEEN_INFO =
-	TweenInfo.new(RESCUE_CONFIG.FEEDBACK_TWEEN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local MAX_YAW_RADIANS = math.rad(RESCUE_CONFIG.HEAD_TRACK_MAX_YAW_DEGREES)
 local MAX_PITCH_RADIANS = math.rad(RESCUE_CONFIG.HEAD_TRACK_MAX_PITCH_DEGREES)
@@ -96,11 +77,6 @@ local AstronautController = {
 }
 
 local trackedAstronauts: { [Model]: AstronautTracker } = {}
-local playerGui: PlayerGui? = nil
-
-local feedbackRevision = 0
-local feedbackSnapshot: FeedbackSnapshot? = nil
-local feedbackTweens: { Tween } = {}
 
 local function validateConfig()
 	if
@@ -115,8 +91,6 @@ local function validateConfig()
 		or RESCUE_CONFIG.HEAD_TRACK_SWITCH_HYSTERESIS < 0
 		or RESCUE_CONFIG.HEAD_TRACK_TWEEN_TIME < 0
 		or RESCUE_CONFIG.HEAD_TRACK_RETURN_TIME < 0
-		or RESCUE_CONFIG.FEEDBACK_DURATION_SECONDS < 0
-		or RESCUE_CONFIG.FEEDBACK_TWEEN_SECONDS < 0
 	then
 		error("[AstronautController] Rescue presentation configuration is invalid", 2)
 	end
@@ -508,159 +482,12 @@ local function applyAnimationConstraintLayers(_deltaTime: number)
 	end
 end
 
-local function cancelFeedbackTweens()
-	for _, tween in feedbackTweens do
-		tween:Cancel()
-	end
-	table.clear(feedbackTweens)
-end
-
-local function restoreFeedback()
-	local snapshot = feedbackSnapshot
-	feedbackSnapshot = nil
-	cancelFeedbackTweens()
-	if not snapshot or snapshot.container.Parent == nil or snapshot.label.Parent == nil then
-		return
-	end
-
-	snapshot.container.Visible = snapshot.visible
-	snapshot.container.BackgroundTransparency = snapshot.backgroundTransparency
-	snapshot.label.Text = snapshot.text
-	snapshot.label.TextColor3 = snapshot.textColor
-	snapshot.label.TextTransparency = snapshot.textTransparency
-	snapshot.label.TextStrokeTransparency = snapshot.textStrokeTransparency
-end
-
-local function findFeedbackLabel(container: GuiObject): TextLabel?
-	if container:IsA("TextLabel") then
-		return container
-	end
-	local namedLabel = container:FindFirstChild("Message", true)
-	if namedLabel and namedLabel:IsA("TextLabel") then
-		return namedLabel
-	end
-	local label = container:FindFirstChildWhichIsA("TextLabel", true)
-	return if label and label:IsA("TextLabel") then label else nil
-end
-
-local function findFeedbackTarget(): (GuiObject?, TextLabel?)
-	local currentPlayerGui = playerGui
-	local gameHUD = if currentPlayerGui then currentPlayerGui:FindFirstChild("GameHUD") else nil
-	if not gameHUD then
-		return nil, nil
-	end
-
-	local actionFeedback = gameHUD:FindFirstChild("ActionFeedback")
-	if actionFeedback and actionFeedback:IsA("GuiObject") then
-		local label = findFeedbackLabel(actionFeedback)
-		if label then
-			return actionFeedback, label
-		end
-	end
-
-	for _, promptName in { "SackStorePrompt", "EatPrompt" } do
-		local prompt = gameHUD:FindFirstChild(promptName, true)
-		if prompt and prompt:IsA("TextLabel") then
-			return prompt, prompt
-		end
-	end
-	return nil, nil
-end
-
-local function showFeedback(message: string, success: boolean): ()
-	if not HUDConfig.LEGACY_ENABLED.NOTICES then
-		return
-	end
-	local container, label = findFeedbackTarget()
-	if not container or not label then
-		return
-	end
-
-	local currentSnapshot = feedbackSnapshot
-	if currentSnapshot and (currentSnapshot.container ~= container or currentSnapshot.label ~= label) then
-		restoreFeedback()
-		currentSnapshot = nil
-	end
-	if not currentSnapshot then
-		currentSnapshot = {
-			container = container,
-			label = label,
-			visible = container.Visible,
-			backgroundTransparency = container.BackgroundTransparency,
-			text = label.Text,
-			textColor = label.TextColor3,
-			textTransparency = label.TextTransparency,
-			textStrokeTransparency = label.TextStrokeTransparency,
-		}
-		feedbackSnapshot = currentSnapshot
-	end
-
-	feedbackRevision += 1
-	local revision = feedbackRevision
-	cancelFeedbackTweens()
-	container.Visible = true
-	label.Text = message
-	label.TextColor3 = if success then MoonConfig.ICE else MoonConfig.WARNING
-	Moon.Shell(container, if success then nil else "warning")
-	label.TextTransparency = 1
-
-	local fadeIn = TweenService:Create(label, FEEDBACK_TWEEN_INFO, { TextTransparency = 0 })
-	table.insert(feedbackTweens, fadeIn)
-	fadeIn:Play()
-
-	task.delay(RESCUE_CONFIG.FEEDBACK_DURATION_SECONDS, function()
-		if revision ~= feedbackRevision or feedbackSnapshot == nil or label.Parent == nil then
-			return
-		end
-		cancelFeedbackTweens()
-		local fadeOut = TweenService:Create(label, FEEDBACK_TWEEN_INFO, { TextTransparency = 1 })
-		table.insert(feedbackTweens, fadeOut)
-		fadeOut:Play()
-		fadeOut.Completed:Wait()
-		if revision == feedbackRevision then
-			restoreFeedback()
-		end
-	end)
-end
-
 local function onRescueFeedback(data: RescueFeedbackData): ()
 	HUDNotificationSources.Publish(HUDNotificationSources.Rescue(data.code))
-	local success = data.code == RescueFeedbackCode.Rescued
-		or data.code == RescueFeedbackCode.Stored
-		or data.code == RescueFeedbackCode.Delivered
-	showFeedback(data.message, success)
 end
 
 function AstronautController.Init()
 	validateConfig()
-	playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
-	local gameHUD = (playerGui :: PlayerGui):WaitForChild("GameHUD")
-	local feedback: Frame = Moon.Node(gameHUD, "Frame", "ActionFeedback")
-	feedback.AnchorPoint = Vector2.new(0.5, 0)
-	feedback.Position = UDim2.new(0.5, 0, 0, 154)
-	feedback.Size = UDim2.fromOffset(MoonConfig.NOTICE_WIDTH, MoonConfig.NOTICE_HEIGHT)
-	feedback.ZIndex = 96
-	feedback.Visible = false
-	Moon.Shell(feedback)
-	Moon.Icon(feedback, "FeedbackGlyph", MoonConfig.ASSETS.Users, UDim2.fromOffset(16, 20), UDim2.fromOffset(32, 32))
-	local heading: TextLabel = Moon.Node(feedback, "TextLabel", "Heading")
-	heading.BackgroundTransparency = 1
-	heading.Position = UDim2.fromOffset(60, 9)
-	heading.Size = UDim2.new(1, -76, 0, 26)
-	heading.Text = "CREW UPDATE"
-	heading.ZIndex = 99
-	heading.TextXAlignment = Enum.TextXAlignment.Left
-	Moon.Text(heading, 22, true)
-	heading.TextColor3 = MoonConfig.CYAN
-	local message: TextLabel = Moon.Node(feedback, "TextLabel", "Message")
-	message.BackgroundTransparency = 1
-	message.Position = UDim2.fromOffset(60, 35)
-	message.Size = UDim2.new(1, -76, 0, 30)
-	message.TextWrapped = true
-	message.TextXAlignment = Enum.TextXAlignment.Left
-	message.ZIndex = 99
-	Moon.Text(message, 12)
-
 	for _, instance in CollectionService:GetTagged(RESCUED_ASTRONAUT_TAG) do
 		addTracker(instance)
 	end

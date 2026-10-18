@@ -303,3 +303,35 @@ controls spec decision, then the raid pacing measurement.
     mistake that for a code bug.
   - `upload_image` takes `http://localhost` URLs, so serve files with
     `python -m http.server`.
+
+## 2026-10-18 — Claude (Opus 5.5): deleted the old HUD
+
+- **What changed:** the human asked to delete all deprecated UI ("Yes, you
+  do it all").
+  - The old GameHUD pieces, `MoonHUD` and `DamageOverlayGui` are deleted in
+    Studio.
+  - Their Rojo mappings and scripts are removed.
+  - Every code path that only drove them is deleted, including
+    `HUDConfig.LEGACY_ENABLED`. About 3,000 lines are gone across 20+
+    files.
+  - Details: [systems/HUDController.md](systems/HUDController.md#old-hud-removed-2026-10-18).
+- **Bug fixed:** HUDPanels re-bound itself in a loop at startup, which
+  caused a burst of re-entrancy warnings.
+- **Docs:** the Figma decisions (Inter font, no artist source, reviews go to
+  the human) are recorded in [ui/figma-workflow.md](ui/figma-workflow.md).
+- **Status:** committed, not pushed.
+  - 44 of 46 suites pass. Placement and generator-upgrade also fail on the
+    code before this cleanup.
+  - Playtest: no errors and no re-entrancy warnings.
+  - The human needs to save the place so the Studio deletions stick.
+- **Next steps:**
+  1. Start the Figma design-system page (Inter) and check in with the
+     human.
+  2. A new enemy target panel and damage indicator need designs.
+  3. Phone and tablet checks are still (verify).
+- **Open questions:** none.
+- **Follow-up candidates:**
+  - FoundationApp still has the retired `TutorialChecklist` component.
+  - The unused field-manual and opening-strip keys in `FoundationConfig`.
+  - The server still delays raids by the old day-transition duration
+    (`DayTransitionRules`); the new HUD's digit roll is shorter.

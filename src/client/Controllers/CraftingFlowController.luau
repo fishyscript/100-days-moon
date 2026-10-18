@@ -382,10 +382,7 @@ local function rememberAndSuppressLayer(gui: GuiLayer): ()
 end
 
 local function isOutputHudControl(gui: GuiObject): boolean
-	return gui.Name == CONFIG.OUTPUT_CONTROLS_CONTAINER_NAME
-		or gui.Name == CONFIG.OUTPUT_CONTEXT_PROMPT_NAME
-		or gui.Name == CONFIG.OUTPUT_STORE_PROMPT_NAME
-		or gui:GetAttribute("CraftingOutputAction") == true
+	return gui.Name == CONFIG.OUTPUT_CONTROLS_CONTAINER_NAME or gui:GetAttribute("CraftingOutputAction") == true
 end
 
 local function setOutputHudLayerActive(active: boolean)

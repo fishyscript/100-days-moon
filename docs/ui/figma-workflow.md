@@ -18,12 +18,8 @@ quickly.
 - [x] Item icons in the HUD style, with a reproducible generator:
   [tools/ui/item_icons.py](../../tools/ui/item_icons.py),
   [assets/ui/icons](../../assets/ui/icons).
-- [ ] **Figma connector authorized.** The Figma MCP (`plugin:design:figma`)
-  needs the human to sign in through `/mcp` in a `claude` terminal or the
-  claude.ai connector settings. Until then Claude can't create or edit
-  Figma files.
-- [ ] Artist source art and font name. Needed to set up the Figma design
-  system (see "Open questions").
+- [x] Figma connector authorized (human, 2026-10-18).
+- [x] Questions answered (human, 2026-10-18; see "Decisions").
 - [ ] Figma file created and the design-system page built.
 
 ## The Figma file
@@ -65,8 +61,8 @@ action at a time, and room left for the movement and jump areas, on the
 2. **Draft in Figma.** Claude builds the phone frame from the
    design-system components, then the tablet and desktop frames, and
    shares the link.
-3. **Review.** The human or artist comments in Figma. Claude revises until
-   approved.
+3. **Review.** Claude checks in with the human, who comments in Figma or
+   chat. Claude revises until approved.
 4. **Export art.** Only new art is exported (shapes the existing assets
    don't cover), as PNG at 2×. Reused art keeps its existing Roblox asset
    IDs.
@@ -114,11 +110,13 @@ Suggested order:
 5. Spectate and the item info card.
 6. The rest.
 
-## Open questions
+## Decisions (human, 2026-10-18)
 
-- Does the artist already have a Figma (or Photoshop) source for the HUD?
-  If so, it should seed the design-system page instead of rebuilding the
-  art from the Roblox images.
-- What is the font behind `rbxassetid://12187365364`? (verify)
-- Should Claude-drafted screens go to the artist for a polish pass before
-  they're built, or straight to Studio once the human approves?
+- **No artist source file.** The design-system page is rebuilt from the
+  Roblox art: the exact asset images listed in
+  [hud-design-system.md](hud-design-system.md).
+- **Font: Inter.** It's the family behind `rbxassetid://12187365364`, in
+  Regular, SemiBold and Heavy. Use Inter Black for Roblox's Heavy weight.
+- **Reviews go to the human.** Claude checks in with the human on each
+  Figma draft before building it in Studio. There's no separate artist
+  pass.

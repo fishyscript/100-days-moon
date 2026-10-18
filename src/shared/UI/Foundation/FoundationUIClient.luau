@@ -14,8 +14,6 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
-local CombatDamageOverlay = require(script.Parent.CombatDamageOverlay)
-local CombatDamageStore = require(script.Parent.CombatDamageStore)
 local FoundationApp = require(script.Parent.FoundationApp)
 local RaidCutsceneOverlay = require(script.Parent.RaidCutsceneOverlay)
 local RaidCutsceneStore = require(script.Parent.RaidCutsceneStore)
@@ -274,9 +272,6 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 			placeKind == "Game" and recap.state ~= FoundationNetwork.RunRecapState.Hidden
 		)
 		root:render(e(React.Fragment, nil, {
-			CombatDamage = if placeKind == "Game" and HUDConfig.LEGACY_ENABLED.DAMAGE_FLASH
-				then e(CombatDamageOverlay)
-				else nil,
 			Foundation = e(FoundationApp, {
 				onPendingRecapCommand = function(action: number)
 					Packets.PendingRunRecapCommand.send({
@@ -514,7 +509,6 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 			cutsceneScreenGui:Destroy()
 		end
 		RaidCutsceneStore.Reset()
-		CombatDamageStore.Reset()
 	end
 
 	destroyConnection = ownerScript.Destroying:Connect(cleanup)

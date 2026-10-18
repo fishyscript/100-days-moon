@@ -32,7 +32,8 @@ function region(source, first, last) {
   return source.slice(start, end);
 }
 const foundation = fs.readFileSync('src/shared/UI/Foundation/FoundationApp.luau', 'utf8');
-sources.FoundationManualChildren = 'return ({' + region(foundation, '\t\tFieldManualButton =', '\t\tDropHint =') + '})';
+// The old Field Manual was deleted; the guide panel replaces it.
+if (foundation.includes('FieldManual')) throw new Error('Old Field Manual returned to FoundationApp');
 const quote = (value) => `[====[${value}]====]`;
 const shared = fs.readFileSync('tools/hud/hotbar-tests.luau', 'utf8');
 const prefixEnd = shared.indexOf('local localPlayer = Instance.new("Player")');

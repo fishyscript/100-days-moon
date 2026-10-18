@@ -233,49 +233,6 @@ expect(
 	operations[#operations][1] == "Clear" and operations[#operations][2] == "objective",
 	"No objective must clear its key"
 )
-local legacyEnvironment: any = setmetatable({
-	HUDConfig = HUDConfig,
-	UDim2 = UDim2,
-	Vector2 = Vector2,
-	MoonViews = { Notice = "Notice", CompactNotice = "CompactNotice", Icon = "Icon", Text = "Text" },
-	Moon = { ASSETS = { Diamond = "Diamond", Timer = "Timer", Target = "Target", Check = "Check" } },
-	Components = { MotionPanel = "MotionPanel" },
-	TUTORIAL = {
-		COMPLETION_REWARD_STAR_DUST = 50,
-		HINTS = { OPENING_STRIP_HEIGHT_PIXELS = 40, PERSONAL_NOTICE_HEIGHT_PIXELS = 40 },
-	},
-	HINTS = { SUBTASK_CUE_WIDTH_SCALE = 1 },
-	e = function(_kind: any, properties: any, _children: any): any
-		return properties
-	end,
-	openingStripTop = function(): number
-		return 0
-	end,
-	personalNoticeTop = function(): number
-		return 0
-	end,
-	cueMaxWidth = function(): number
-		return 300
-	end,
-}, { __index = getfenv() })
-local loadLegacy = assert(loadstring(legacyComponentSource, "Legacy notification components"))
-setfenv(loadLegacy, legacyEnvironment)
-local legacyComponents = loadLegacy()
-for _, renderComponent in legacyComponents do
-	local rendered = renderComponent({
-		visible = true,
-		confirmed = true,
-		bonusGranted = true,
-		viewportSize = Vector2.new(800, 600),
-		desktopScale = 1,
-		topOffset = 0,
-		text = "LEGACY NOTICE",
-	})
-	expect(
-		rendered.visible == false,
-		"Legacy notification component must hide its child despite active parent bookkeeping"
-	)
-end
 local timerThread: thread? = nil
 local completionVisible, completionPending = true, true
 local timerEnvironment: any = setmetatable({

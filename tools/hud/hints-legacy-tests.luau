@@ -24,21 +24,8 @@ do
 	local hudPanelOpen = false
 	local appliedFirstPerson, externalCameraActive = true, false
 	local customCursorVisible, savedMouseIconEnabled = false, true
-	local toggleButton, toggleStroke, modeGui: any = nil, nil, nil
-	local toggleContentScale, toggleTextConstraint: any = nil, nil
+	local toggleButton, modeGui: any = nil, nil
 	local CURSOR_TOGGLE_CONFIG = GameConfig.CAMERA.CURSOR_TOGGLE
-	local CURSOR_LOCKED_COLOR, CURSOR_UNLOCKED_COLOR = {}, {}
-	local ACCENT_COLOR, INACTIVE_STROKE_COLOR = {}, {}
-	local VisualSystem = {
-		ApplyFoundationPanelStyle = function(): ()
-			error("Disabled cursor must not create Foundation artwork")
-		end,
-	}
-	local LunarControls = {
-		Cursor = function(): ()
-			error("Disabled cursor must not create Lunar artwork")
-		end,
-	}
 	local function isSpectating(): boolean
 		return false
 	end
@@ -216,106 +203,4 @@ do
 		"Roblox menu still frees mouse"
 	)
 	playerGui:Destroy()
-end
-
-do
-	local HUDConfig = { LEGACY_ENABLED = table.clone(HUDConfig.LEGACY_ENABLED) }
-	local localPlayer = Instance.new("Player")
-	local workspace = Instance.new("Workspace")
-	localPlayer:SetAttribute("IsAlive", true)
-	workspace:SetAttribute("RunState", "Active")
-	local gameHud = Instance.new("ScreenGui")
-	local sackStorePrompt = child(gameHud, "TextLabel", "SackStorePrompt")
-	local eatPrompt = child(gameHud, "TextLabel", "EatPrompt")
-	local dragControls = child(gameHud, "Frame", "DragControls")
-	local touchButton = child(dragControls, "TextButton", "StoreButton")
-	touchButton.Active = true
-	local target = Instance.new("Part")
-	local activeDraggedItem, hoveredWorldItem = nil, target
-	local pendingDraggedItem = nil
-	local dragUsesTouch, endingDrag = false, false
-	local CONTEXT_KEY_CODE = GameConfig.WORLD_ITEMS.CONTEXT_KEY_CODE
-	local function isDesktopPointerAvailable(): boolean
-		return true
-	end
-	local function isCraftingOutputInteractionActive(): boolean
-		return false
-	end
-	local function isReservedCraftedOutput(_item: any): boolean
-		return false
-	end
-	local function isCraftingActive(): boolean
-		return false
-	end
-	local function isSackEquipped(): boolean
-		return true
-	end
-	local function isStorable(_item: any): boolean
-		return true
-	end
-	local function isLoadoutPickup(_item: any): boolean
-		return false
-	end
-	local function isConsumable(_item: any): boolean
-		return true
-	end
-	local function getRechargeAmount(_item: any): number?
-		return nil
-	end
-	local InteractionController = {
-		_getStoreActionText = function(_item: any): (string, boolean)
-			return "STORE", true
-		end,
-		_canUseUpgradeItem = function(_item: any): boolean
-			return false
-		end,
-		_getPickupBlockedText = function(_item: any): string?
-			return nil
-		end,
-		_getUpgradeRequirementText = function(_item: any): string?
-			return nil
-		end,
-		_getUpgradeActionText = function(_item: any): string
-			return "USE"
-		end,
-	}
-	local function setSackStorePromptVisible(visible: boolean): ()
-		sackStorePrompt.Visible = visible
-	end
-	local function setEatPromptVisible(visible: boolean): ()
-		eatPrompt.Visible = visible
-	end
-	-- LOAD_INTERACTION_PROMPTS
-	updateDesktopStorePrompt()
-	updateDesktopEatPrompt()
-	expect(not sackStorePrompt.Visible and not eatPrompt.Visible, "Real desktop updaters hide both legacy prompts")
-	expect(
-		gameHud:FindFirstChild("SackStorePrompt") == sackStorePrompt
-			and gameHud:FindFirstChild("EatPrompt") == eatPrompt,
-		"Prompt objects remain for dependent controllers"
-	)
-	expect(
-		dragControls.Visible and touchButton.Visible and touchButton.Active,
-		"Desktop gate leaves retained touch controls untouched"
-	)
-	HUDConfig.LEGACY_ENABLED.DESKTOP_PROMPTS = true
-	updateDesktopStorePrompt()
-	updateDesktopEatPrompt()
-	expect(sackStorePrompt.Visible and eatPrompt.Visible, "Production predicates otherwise allow both prompt fixtures")
-	expect(
-		string.find(sackStorePrompt.Text, GameConfig.SACK.STORE_KEY_CODE.Name, 1, true) ~= nil,
-		"Existing store action still uses configured key"
-	)
-	expect(
-		string.find(eatPrompt.Text, CONTEXT_KEY_CODE.Name, 1, true) ~= nil,
-		"Existing eat action still uses context key"
-	)
-	HUDConfig.LEGACY_ENABLED.DESKTOP_PROMPTS = false
-	updateDesktopStorePrompt()
-	updateDesktopEatPrompt()
-	expect(
-		not sackStorePrompt.Visible and not eatPrompt.Visible,
-		"Disabled flag suppresses eligible existing prompts again"
-	)
-	gameHud:Destroy()
 end

@@ -65,7 +65,7 @@ local activeRevision=0
 local primaryMouseHeld=true
 local noOp=function()end
 local updateInteractionTargetIndicator,refreshRaycastFilter,updateFuelIntakePresentation=noOp,noOp,noOp
-local updateGrinderVisualHitboxPresentation,updateMobileControls,updateDesktopStorePrompt,updateDesktopEatPrompt=noOp,noOp,noOp,noOp
+local updateGrinderVisualHitboxPresentation,updateMobileControls=noOp,noOp
 local setItemHighlight,setPresentedCFrame=noOp,noOp
 local clearScreenDragPresentation=function()activeScreenDragData=nil;screenPresentedPosition=nil end
 local clearDragState=function()activeDraggedItem=nil;clearScreenDragPresentation()end
@@ -368,7 +368,7 @@ cleanupNoticeSubscriptions()
 InteractionController._showPickupFeedback(DragReason.TooFar)
 expect(#queuedNotices==2,'unmounted notice hook retained pickup subscription')
 local function noticesBlocked(state)
- local recapVisible,abandonConfirmOpen,dayInterrupting=state.recap,state.abandon,state.day
+ local recapVisible,abandonConfirmOpen=state.recap,state.abandon
  local craftingOpen,craftingMenuOpen=state.output or state.menu,state.menu
  local raidInterrupting,raidObjectiveWindow=state.raid,state.raidObjective
  ${region(foundation, 'local personalNoticeBlocked =', '\tlocal personalNoticeText, primaryNoticeBusy =')}
@@ -376,7 +376,7 @@ local function noticesBlocked(state)
 end
 expect(not noticesBlocked({output=true}),'crafted-output interaction hid refusal feedback')
 expect(noticesBlocked({menu=true}),'crafting menu stopped deferring personal notices')
-for _,state in {{recap=true},{abandon=true},{day=true},{raid=true}} do
+for _,state in {{recap=true},{abandon=true},{raid=true}} do
  expect(noticesBlocked(state),'modal or cinematic stopped deferring personal notices')
 end
 expect(not noticesBlocked({raid=true,raidObjective=true}),'raid objective window stopped allowing personal notices')
@@ -427,7 +427,7 @@ do
   end
  end
  local noop=function()end
- local HUDConfig={NAMES=HUDConfig.NAMES,NOTIFICATIONS=HUDConfig.NOTIFICATIONS,LEGACY_ENABLED=${tableLiteral(hudConfig, 'LEGACY_ENABLED = table.freeze({')}}
+ local HUDConfig={NAMES=HUDConfig.NAMES,NOTIFICATIONS=HUDConfig.NOTIFICATIONS}
  local TUTORIAL={CLIENT_PRIMARY_NOTICE_VISIBLE_ATTRIBUTE_NAME='FoundationPrimaryNoticeVisible'}
  GameConfig.RUN_OPENING.NOTICES=${tableLiteral(config, '\t\tNOTICES = {')}
  GameConfig.MAP_GENERATION={DISCOVERY=discoveryConfig,ATTRIBUTES=mapAttributes}
@@ -454,7 +454,6 @@ do
   end
   render()
  end
- expect(HUDConfig.LEGACY_ENABLED.NOTICES==false,'fixture must exercise visually disabled notices')
  render()
  expect(not lastBusy and feedbackAttributes.FoundationPrimaryNoticeVisible==false,'empty notice queue began busy')
  InteractionController._showPickupFeedback(DragReason.TooFar)

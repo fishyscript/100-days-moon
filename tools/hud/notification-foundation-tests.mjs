@@ -24,13 +24,6 @@ const subscriptions = region(hook, '\tReact.useEffect(function()', '\tend, { pla
 const effects = region(foundation, '\tlocal completionSequenceActive =', '\n\tReact.useEffect(function()\n\t\tif not completionActuallyVisible then');
 const notificationEffects = effects.slice(effects.indexOf('\tReact.useEffect(function(): () -> ()'));
 const objectiveEffects = region(adaptive, '\tlocal objective = HUDNotificationSources.Objective(', '\n\tReact.useEffect(function()\n\t\tif not helpRequested then');
-const component = (source, name) => {
-  const found = source.match(new RegExp(`local function ${name}\\(props: any\\)[\\s\\S]*?^end`, 'm'));
-  if (!found) throw new Error(`Missing legacy component ${name}`);
-  return found[0];
-};
-const componentSources = ['CompletionToast', 'OpeningPhaseStrip', 'PersonalNoticeToast'].map(name => component(foundation, name)).join('\n')
-  + '\n' + component(adaptive, 'InstructionPill') + '\nreturn { CompletionToast, OpeningPhaseStrip, PersonalNoticeToast, InstructionPill }';
 const completionStart = '\tReact.useEffect(function()\n\t\tif not completionActuallyVisible then';
 const completionTimer = region(foundation, completionStart, '\tend, { completionActuallyVisible })') + '\tend, { completionActuallyVisible })';
 const completionSeconds = fs.readFileSync('src/shared/Config/FoundationConfig.luau', 'utf8').match(/\bCOMPLETION_TOAST_SECONDS = ([\d.]+)/)?.[1];
@@ -44,7 +37,6 @@ fs.writeFileSync(output, mappingFixture.slice(0, prefixEnd) + `
 local subscriptionSource = ${quote(subscriptions)}
 local notificationEffectsSource = ${quote(notificationEffects)}
 local objectiveEffectsSource = ${quote(objectiveEffects)}
-local legacyComponentSource = ${quote(componentSources)}
 local completionTimerSource = ${quote(completionTimer)}
 local completionSeconds = ${completionSeconds}
 ` + fs.readFileSync('tools/hud/notification-foundation-tests.luau', 'utf8'));

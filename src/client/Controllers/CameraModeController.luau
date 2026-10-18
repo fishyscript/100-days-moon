@@ -10,11 +10,8 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
-local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
-local LunarControls = require(script.Parent.Parent.UI.LunarControls)
 local MOTION_CONFIG = GameConfig.CAMERA.MOTION
 local NECK_COVER_CONFIG = GameConfig.CAMERA.NECK_COVER
 local BODY_CLEARANCE_CONFIG = GameConfig.CAMERA.FIRST_PERSON_BODY_CLEARANCE
@@ -41,10 +38,6 @@ local MINING_SHAKE_PITCH_RADIANS = math.rad(MINING_PRESENTATION.CAMERA_SHAKE_PIT
 local MINING_SHAKE_YAW_RADIANS = math.rad(MINING_PRESENTATION.CAMERA_SHAKE_YAW_DEGREES)
 local MINING_SHAKE_ROLL_RADIANS = math.rad(MINING_PRESENTATION.CAMERA_SHAKE_ROLL_DEGREES)
 local MINING_SHAKE_PHASE_STEP = math.pi * (3 - math.sqrt(5))
-local CURSOR_UNLOCKED_COLOR = GameConfig.FOUNDATION.HUD.BACKGROUND_SECONDARY_COLOR
-local CURSOR_LOCKED_COLOR = GameConfig.FOUNDATION.HUD.BACKGROUND_COLOR
-local ACCENT_COLOR = GameConfig.FOUNDATION.HUD.ACCENT_COLOR
-local INACTIVE_STROKE_COLOR = GameConfig.FOUNDATION.HUD.ACCENT_COLOR
 
 local localPlayer = Players.LocalPlayer
 local cursorStateChanged = Instance.new("BindableEvent")
@@ -76,9 +69,6 @@ local savedCameraOffset: Vector3? = nil
 local fieldOfViewCamera: Camera? = nil
 local savedFieldOfView: number? = nil
 local toggleButton: TextButton? = nil
-local toggleContentScale: UIScale? = nil
-local toggleStroke: UIStroke? = nil
-local toggleTextConstraint: UITextSizeConstraint? = nil
 local modeGui: ScreenGui? = nil
 local motionCamera: Camera? = nil
 local previousBaseCameraCFrame: CFrame? = nil
@@ -806,36 +796,9 @@ local function updateButton(): ()
 		return
 	end
 
-	local hasPointer = isPointerPreferred()
-	local inputHint = if UserInputService.KeyboardEnabled
-		then `{GameConfig.CAMERA.CURSOR_TOGGLE_KEY_CODE.Name}/MMB`
-		else "MMB"
-	local guidanceEnabled = localPlayer:GetAttribute(
-		GameConfig.FOUNDATION.TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME
-	) ~= false
-	local legacyEnabled = HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON
-	-- A visible GuiButton must retain Modal even when its old presentation is off.
-	-- Modal only matters for a mouse, so the invisible stand-in only exists with a pointer.
-	button.Visible = if legacyEnabled
-		then hasPointer and not isSpectating() and not externalCameraActive and (guidanceEnabled or unlocked)
-		else hasPointer
-	button.Active = legacyEnabled
-	button.Selectable = legacyEnabled
-	button.Interactable = legacyEnabled
-	if legacyEnabled then
-		button.Text = if unlocked then `LOCK CURSOR  [{inputHint}]` else `{inputHint}  •  UNLOCK CURSOR`
-		button.BackgroundColor3 = if unlocked then CURSOR_UNLOCKED_COLOR else CURSOR_LOCKED_COLOR
-		if toggleStroke then
-			toggleStroke.Color = if unlocked then ACCENT_COLOR else INACTIVE_STROKE_COLOR
-			toggleStroke.Transparency = if unlocked then 0.08 else 0.32
-		end
-		LunarControls.Cursor(button, unlocked, inputHint)
-	else
-		button.BackgroundTransparency = 1
-		button.TextTransparency = 1
-		button.TextStrokeTransparency = 1
-		button.Text = ""
-	end
+	-- The button is an invisible stand-in: Modal on a visible GuiButton is what frees the
+	-- mouse while unlocked. Modal only matters for a mouse, so it shows only with a pointer.
+	button.Visible = isPointerPreferred()
 	button:SetAttribute("CursorUnlocked", unlocked)
 	if modeGui then
 		modeGui:SetAttribute(
@@ -850,9 +813,7 @@ end
 local function updateToggleLayout()
 	local button = toggleButton
 	local gui = modeGui
-	local textConstraint = toggleTextConstraint
-	local contentScale = toggleContentScale
-	if button == nil or gui == nil or textConstraint == nil or contentScale == nil then
+	if button == nil or gui == nil then
 		return
 	end
 	local safeSize = gui.AbsoluteSize
@@ -864,10 +825,6 @@ local function updateToggleLayout()
 			else CURSOR_TOGGLE_CONFIG.COMPACT_POINTER_POSITION
 		else CURSOR_TOGGLE_CONFIG.POSITION
 	button.Size = UDim2.fromOffset(GameConfig.HUD.CONTROLS.CURSOR_SIZE.X, GameConfig.HUD.CONTROLS.CURSOR_SIZE.Y)
-	contentScale.Scale = if compact then 0.8 else 1
-	textConstraint.MinTextSize = if compact
-		then CURSOR_TOGGLE_CONFIG.COMPACT_TEXT_MIN_SIZE
-		else CURSOR_TOGGLE_CONFIG.TEXT_MIN_SIZE
 	gui:SetAttribute("CompactLayout", compact)
 end
 
@@ -1046,52 +1003,18 @@ local function createTemporaryToggle(): ()
 	button.AnchorPoint = CURSOR_TOGGLE_CONFIG.ANCHOR_POINT
 	button.Position = CURSOR_TOGGLE_CONFIG.POSITION
 	button.Size = CURSOR_TOGGLE_CONFIG.SIZE
-	button.BackgroundColor3 = CURSOR_LOCKED_COLOR
-	button.BackgroundTransparency = if HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON then 0.06 else 1
+	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
 	button.AutoButtonColor = false
-	button.Active = HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON
-	button.Selectable = HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON
-	button.Interactable = HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON
+	button.Active = false
+	button.Selectable = false
+	button.Interactable = false
 	button.Text = ""
-	button.TextTransparency = if HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON then 0 else 1
+	button.TextTransparency = 1
 	button.TextStrokeTransparency = 1
-	button.Font = Enum.Font.GothamMedium
-	button.TextColor3 = GameConfig.FOUNDATION.HUD.PRIMARY_TEXT_COLOR
-	button.TextScaled = true
-	button.TextSize = CURSOR_TOGGLE_CONFIG.TEXT_MAX_SIZE
 	button.ZIndex = 10
 	button.Parent = screenGui
 	toggleButton = button
-	local contentScale = Instance.new("UIScale")
-	contentScale.Name = "DesktopContentScale"
-	contentScale.Parent = button
-	toggleContentScale = contentScale
-
-	local textConstraint = Instance.new("UITextSizeConstraint")
-	textConstraint.MinTextSize = CURSOR_TOGGLE_CONFIG.TEXT_MIN_SIZE
-	textConstraint.MaxTextSize = CURSOR_TOGGLE_CONFIG.TEXT_MAX_SIZE
-	textConstraint.Parent = button
-	toggleTextConstraint = textConstraint
-
-	if HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON then
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 7)
-		corner.Parent = button
-
-		local stroke = Instance.new("UIStroke")
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Color = INACTIVE_STROKE_COLOR
-		stroke.Thickness = 1.5
-		stroke.Transparency = 0.32
-		stroke.Parent = button
-		toggleStroke = stroke
-		VisualSystem.ApplyFoundationPanelStyle(button)
-
-		button.Activated:Connect(function()
-			toggleCursorLock()
-		end)
-	end
 	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateToggleLayout)
 	updateToggleLayout()
 	updateButton()

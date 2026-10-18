@@ -107,8 +107,6 @@ local GRINDER_VISUAL_HITBOX_NAME = GameConfig.CRAFTING.GRINDER.VISUAL_HITBOX_NAM
 local CUTSCENE_LOCAL_ACTIVE_ATTRIBUTE_NAME = GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME
 local CONTEXT_KEY_CODE = GameConfig.WORLD_ITEMS.CONTEXT_KEY_CODE
 local ITEM_INFO_CONFIG = GameConfig.WORLD_ITEMS.INFO
-local SACK_STORE_PROMPT_NAME = "SackStorePrompt"
-local EAT_PROMPT_NAME = GameConfig.CRAFTING.OUTPUT_CONTEXT_PROMPT_NAME
 -- Preserve the authored MineButton instance as the single contextual mobile action slot.
 local INTERACT_BUTTON_NAME = "MineButton"
 local VECTOR_EPSILON = 1e-4
@@ -246,19 +244,6 @@ local dropLastButton: GuiButton? = nil
 local eatButton: GuiButton? = nil
 local mineButton: GuiButton? = nil
 local primaryToolActions: { [string]: PrimaryToolAction } = {}
-local sackStorePrompt: TextLabel? = nil
-local sackStorePromptScale: UIScale? = nil
-local sackStorePromptTween: Tween? = nil
-local sackStorePromptScaleTween: Tween? = nil
-local sackStorePromptShown = false
-local sackStorePromptRevision = 0
-local eatPrompt: TextLabel? = nil
-local eatPromptDefaultText: string? = nil
-local eatPromptScale: UIScale? = nil
-local eatPromptTween: Tween? = nil
-local eatPromptScaleTween: Tween? = nil
-local eatPromptShown = false
-local eatPromptRevision = 0
 local intakeAppearance: IntakeAppearance? = nil
 local grinderVisualHitboxAppearance: IntakeAppearance? = nil
 local updateMobileControls: () -> ()
@@ -1582,220 +1567,10 @@ local function setItemHighlight(item: BasePart?, mode: ItemHighlightMode?)
 	itemHighlight.Enabled = true
 end
 
-local function setSackStorePromptVisible(visible: boolean)
-	local prompt = sackStorePrompt
-	if not prompt or sackStorePromptShown == visible then
-		return
-	end
-
-	sackStorePromptShown = visible
-	sackStorePromptRevision += 1
-	local revision = sackStorePromptRevision
-	if sackStorePromptTween then
-		sackStorePromptTween:Cancel()
-	end
-	if sackStorePromptScaleTween then
-		sackStorePromptScaleTween:Cancel()
-	end
-
-	local scale = sackStorePromptScale
-	if visible then
-		prompt.Visible = true
-		prompt.TextTransparency = 1
-		prompt.TextStrokeTransparency = 1
-		prompt.BackgroundTransparency = 1
-		if scale then
-			scale.Scale = 0.96
-		end
-
-		local promptTween = TweenService:Create(
-			prompt,
-			TweenInfo.new(GameConfig.HUD.STORE_PROMPT_SHOW_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{
-				BackgroundTransparency = GameConfig.FOUNDATION.HUD.PANEL_TRANSPARENCY,
-				TextTransparency = 0,
-				TextStrokeTransparency = 0.72,
-			}
-		)
-		sackStorePromptTween = promptTween
-		promptTween:Play()
-		if scale then
-			local scaleTween = TweenService:Create(
-				scale,
-				TweenInfo.new(GameConfig.HUD.STORE_PROMPT_SHOW_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-				{ Scale = 1 }
-			)
-			sackStorePromptScaleTween = scaleTween
-			scaleTween:Play()
-		end
-		return
-	end
-
-	local promptTween = TweenService:Create(
-		prompt,
-		TweenInfo.new(GameConfig.HUD.STORE_PROMPT_HIDE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{
-			BackgroundTransparency = 1,
-			TextTransparency = 1,
-			TextStrokeTransparency = 1,
-		}
-	)
-	sackStorePromptTween = promptTween
-	promptTween:Play()
-	if scale then
-		local scaleTween = TweenService:Create(
-			scale,
-			TweenInfo.new(GameConfig.HUD.STORE_PROMPT_HIDE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ Scale = 0.98 }
-		)
-		sackStorePromptScaleTween = scaleTween
-		scaleTween:Play()
-	end
-	task.spawn(function()
-		promptTween.Completed:Wait()
-		if sackStorePromptRevision == revision and not sackStorePromptShown then
-			prompt.Visible = false
-		end
-	end)
-end
-
-local function setEatPromptVisible(visible: boolean)
-	local prompt = eatPrompt
-	if not prompt or eatPromptShown == visible then
-		return
-	end
-
-	eatPromptShown = visible
-	eatPromptRevision += 1
-	local revision = eatPromptRevision
-	if eatPromptTween then
-		eatPromptTween:Cancel()
-	end
-	if eatPromptScaleTween then
-		eatPromptScaleTween:Cancel()
-	end
-
-	local scale = eatPromptScale
-	if visible then
-		prompt.Visible = true
-		prompt.TextTransparency = 1
-		prompt.TextStrokeTransparency = 1
-		prompt.BackgroundTransparency = 1
-		if scale then
-			scale.Scale = 0.96
-		end
-
-		local promptTween = TweenService:Create(
-			prompt,
-			TweenInfo.new(GameConfig.HUD.STORE_PROMPT_SHOW_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{
-				BackgroundTransparency = GameConfig.FOUNDATION.HUD.PANEL_TRANSPARENCY,
-				TextTransparency = 0,
-				TextStrokeTransparency = 0.72,
-			}
-		)
-		eatPromptTween = promptTween
-		promptTween:Play()
-		if scale then
-			local scaleTween = TweenService:Create(
-				scale,
-				TweenInfo.new(GameConfig.HUD.STORE_PROMPT_SHOW_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-				{ Scale = 1 }
-			)
-			eatPromptScaleTween = scaleTween
-			scaleTween:Play()
-		end
-		return
-	end
-
-	local promptTween = TweenService:Create(
-		prompt,
-		TweenInfo.new(GameConfig.HUD.STORE_PROMPT_HIDE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{
-			BackgroundTransparency = 1,
-			TextTransparency = 1,
-			TextStrokeTransparency = 1,
-		}
-	)
-	eatPromptTween = promptTween
-	promptTween:Play()
-	if scale then
-		local scaleTween = TweenService:Create(
-			scale,
-			TweenInfo.new(GameConfig.HUD.STORE_PROMPT_HIDE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ Scale = 0.98 }
-		)
-		eatPromptScaleTween = scaleTween
-		scaleTween:Play()
-	end
-	task.spawn(function()
-		promptTween.Completed:Wait()
-		if eatPromptRevision == revision and not eatPromptShown then
-			prompt.Visible = false
-		end
-	end)
-end
-
-local function updateDesktopStorePrompt(): ()
-	local draggingWithMouse = activeDraggedItem ~= nil and not dragUsesTouch and not endingDrag
-	local target = if draggingWithMouse then activeDraggedItem else hoveredWorldItem
-	local craftingOutputInteraction = draggingWithMouse
-		and isCraftingOutputInteractionActive()
-		and isReservedCraftedOutput(target)
-	local hasTarget = target ~= nil
-	local shouldShow = HUDConfig.LEGACY_ENABLED.DESKTOP_PROMPTS
-		and isDesktopPointerAvailable()
-		and workspace:GetAttribute("RunState") == "Active"
-		and localPlayer:GetAttribute("IsAlive") == true
-		and (not isCraftingActive() or craftingOutputInteraction)
-		and isSackEquipped()
-		and pendingDraggedItem == nil
-		and hasTarget
-		and isStorable(target)
-	if shouldShow and sackStorePrompt ~= nil then
-		local label, ready = InteractionController._getStoreActionText(target)
-		sackStorePrompt.Text = if ready then `[{GameConfig.SACK.STORE_KEY_CODE.Name}]  {label}` else label
-	end
-	setSackStorePromptVisible(shouldShow)
-end
-
-local function updateDesktopEatPrompt(): ()
-	local draggingWithMouse = activeDraggedItem ~= nil and not dragUsesTouch and not endingDrag
-	local target = if draggingWithMouse then activeDraggedItem else hoveredWorldItem
-	local loadoutPickup = isLoadoutPickup(target)
-	local usableUpgrade = InteractionController._canUseUpgradeItem(target)
-	local blockedText = InteractionController._getPickupBlockedText(target)
-		or InteractionController._getUpgradeRequirementText(target)
-	local rechargeAmount = getRechargeAmount(target)
-	local craftingOutputInteraction = isCraftingOutputInteractionActive()
-	local shouldShow = HUDConfig.LEGACY_ENABLED.DESKTOP_PROMPTS
-		and isDesktopPointerAvailable()
-		and workspace:GetAttribute("RunState") == "Active"
-		and localPlayer:GetAttribute("IsAlive") == true
-		and (not isCraftingActive() or (craftingOutputInteraction and isReservedCraftedOutput(target)))
-		and pendingDraggedItem == nil
-		and (blockedText ~= nil or usableUpgrade or loadoutPickup or isConsumable(target) or rechargeAmount ~= nil)
-	if shouldShow and eatPrompt ~= nil then
-		eatPrompt.Text = if blockedText ~= nil
-			then blockedText
-			elseif usableUpgrade then `[{CONTEXT_KEY_CODE.Name}]  {InteractionController._getUpgradeActionText(
-				target
-			)}`
-			else if rechargeAmount ~= nil
-				then `[{CONTEXT_KEY_CODE.Name}]  RECHARGE`
-				else if loadoutPickup and target ~= nil
-					then `[{CONTEXT_KEY_CODE.Name}]  PICK UP`
-					else `[{CONTEXT_KEY_CODE.Name}]  EAT`
-	end
-	setEatPromptVisible(shouldShow)
-end
-
 local function setHoveredWorldItem(item: BasePart?)
 	if hoveredWorldItem == item then
 		InteractionController._updateItemInfoPresentation()
 		updateMobileControls()
-		updateDesktopStorePrompt()
-		updateDesktopEatPrompt()
 		return
 	end
 	hoveredWorldItem = item
@@ -1805,8 +1580,6 @@ local function setHoveredWorldItem(item: BasePart?)
 	end
 	updateInteractionTargetIndicator()
 	updateMobileControls()
-	updateDesktopStorePrompt()
-	updateDesktopEatPrompt()
 end
 
 function InteractionController._isWorldItemTargetingAvailable(): boolean
@@ -2076,8 +1849,6 @@ local function clearDragState(preserveReleasePresentation: boolean?)
 	updateFuelIntakePresentation()
 	updateGrinderVisualHitboxPresentation()
 	updateMobileControls()
-	updateDesktopStorePrompt()
-	updateDesktopEatPrompt()
 	updateWorldItemHover()
 	dragStateChanged:Fire()
 end
@@ -2108,8 +1879,6 @@ function InteractionController._requestEndDrag()
 	clearScreenDragPresentation()
 	ReleasePresentationController.Begin(item, releasePosition, releaseRotation, releaseVelocity)
 	updateMobileControls()
-	updateDesktopStorePrompt()
-	updateDesktopEatPrompt()
 end
 
 function InteractionController._requestStoreDraggedItem()
@@ -2301,8 +2070,6 @@ function InteractionController._requestBeginDrag(item: BasePart, usesTouch: bool
 	setHoveredWorldItem(nil)
 	updateInteractionTargetIndicator()
 	setItemHighlight(item, "Drag")
-	updateDesktopStorePrompt()
-	updateDesktopEatPrompt()
 	Packets.WorldItemRequest.send({
 		action = WorldItemAction.BeginDrag,
 		item = item,
@@ -2544,41 +2311,8 @@ function InteractionController._tryBindHudControls(playerGui: PlayerGui): boolea
 			end)
 		end
 	end
-	if not sackStorePrompt or not sackStorePrompt:IsDescendantOf(gameHUD) then
-		local prompt = gameHUD:FindFirstChild(SACK_STORE_PROMPT_NAME)
-		if prompt and prompt:IsA("TextLabel") then
-			VisualSystem.ApplyFoundationPanelStyle(prompt)
-			prompt.Text = `[{GameConfig.SACK.STORE_KEY_CODE.Name}]  STORE`
-			sackStorePrompt = prompt
-			local scale = prompt:FindFirstChild("MissionControlScale")
-			sackStorePromptScale = if scale and scale:IsA("UIScale") then scale else nil
-			sackStorePromptShown = false
-			prompt.Visible = false
-		end
-	end
-	if not eatPrompt or not eatPrompt:IsDescendantOf(gameHUD) then
-		local prompt = gameHUD:FindFirstChild(EAT_PROMPT_NAME)
-		if prompt and prompt:IsA("TextLabel") then
-			VisualSystem.ApplyFoundationPanelStyle(prompt)
-			eatPrompt = prompt
-			eatPromptDefaultText = prompt.Text
-			local scale = prompt:FindFirstChild("MissionControlScale")
-			eatPromptScale = if scale and scale:IsA("UIScale") then scale else nil
-			eatPromptShown = false
-			prompt.Visible = false
-		end
-	end
-
 	updateMobileControls()
-	updateDesktopStorePrompt()
-	updateDesktopEatPrompt()
-	return dropButton ~= nil
-		and storeButton ~= nil
-		and dropLastButton ~= nil
-		and eatButton ~= nil
-		and sackStorePrompt ~= nil
-		and eatPrompt ~= nil
-		and mineButton ~= nil
+	return dropButton ~= nil and storeButton ~= nil and dropLastButton ~= nil and eatButton ~= nil and mineButton ~= nil
 end
 
 function InteractionController._watchHudControls(playerGui: PlayerGui)
@@ -2594,8 +2328,6 @@ function InteractionController._watchHudControls(playerGui: PlayerGui)
 			or instance.Name == EAT_BUTTON_NAMES[1]
 			or instance.Name == EAT_BUTTON_NAMES[2]
 			or instance.Name == INTERACT_BUTTON_NAME
-			or instance.Name == SACK_STORE_PROMPT_NAME
-			or instance.Name == EAT_PROMPT_NAME
 		then
 			task.defer(InteractionController._tryBindHudControls, playerGui)
 		end
@@ -2902,8 +2634,6 @@ function InteractionController._onDragState(data: DragStateData): ()
 		updateFuelIntakePresentation()
 		updateGrinderVisualHitboxPresentation()
 		updateMobileControls()
-		updateDesktopStorePrompt()
-		updateDesktopEatPrompt()
 
 		if nextScreenDragData then
 			local initialPosition = if previousItem == item then previousPresentedPosition else acceptedPosition
@@ -2965,22 +2695,12 @@ function InteractionController.Init()
 	end, HelmetVisorHUDController.GetCrosshairAbsoluteCenter, HelmetVisorHUDController.SetInteractionTargetSuppressed)
 	itemInfoOverlay = mountedItemInfoOverlay
 	mountedItemInfoOverlay.SetInputKind(InteractionController._getItemInfoInputKind())
-	local moonHud = playerGui:FindFirstChild("MoonHUD")
-	local moonRoot = if moonHud ~= nil then moonHud:FindFirstChild("Root") else nil
-	local dayTransitionCandidate = if moonRoot ~= nil then moonRoot:FindFirstChild("DayTransition") else nil
-	local itemInfoDayTransition = if dayTransitionCandidate ~= nil and dayTransitionCandidate:IsA("GuiObject")
-		then dayTransitionCandidate
-		else nil
 	local tutorialConfig = GameConfig.FOUNDATION.TUTORIAL
 	local function updateItemInfoSuppression()
 		mountedItemInfoOverlay.SetSuppressed(
 			isCinematicActive()
 				or localPlayer:GetAttribute(tutorialConfig.CLIENT_COMPLETION_SEQUENCE_ACTIVE_ATTRIBUTE_NAME) == true
-				or (itemInfoDayTransition ~= nil and itemInfoDayTransition.Visible)
 		)
-	end
-	if itemInfoDayTransition ~= nil then
-		itemInfoDayTransition:GetPropertyChangedSignal("Visible"):Connect(updateItemInfoSuppression)
 	end
 	updateItemInfoSuppression()
 	refreshRaycastFilter()
@@ -3005,8 +2725,6 @@ function InteractionController.Init()
 		updateFuelIntakePresentation()
 		updateGrinderVisualHitboxPresentation()
 		updateMobileControls()
-		updateDesktopStorePrompt()
-		updateDesktopEatPrompt()
 	end
 	local function updateActionAvailability()
 		if isMiningActionAvailable() then

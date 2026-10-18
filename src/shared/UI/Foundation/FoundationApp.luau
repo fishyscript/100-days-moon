@@ -13,7 +13,6 @@ local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
-local DropHintRules = require(ReplicatedStorage.Shared.Modules.DropHintRules)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
 local Components = require(script.Parent.Components)
@@ -26,7 +25,6 @@ local e = React.createElement
 local Colors = Theme.Colors
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 local OBJECTIVES = TUTORIAL.OBJECTIVES
-local EMERGENCY_TRANSMISSION = TUTORIAL.EMERGENCY_TRANSMISSION
 local TEXT_LIMITS = GameConfig.FOUNDATION.HUD.TEXT_LIMITS
 
 local localPlayer = Players.LocalPlayer
@@ -65,8 +63,6 @@ type FoundationAppProps = {
 	onRejoinCommand: (number) -> (),
 }
 
-type DropHintKind = DropHintRules.Kind
-type DropHintInput = DropHintRules.InputKind
 type RunOpeningSnapshot = {
 	phase: any,
 	revision: number,
@@ -756,9 +752,8 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 	return activeNotice.text, activeNotice.text ~= "" or #pending > 0
 end
 
-local function usePresentationInterruption(placeKind: string): (boolean, boolean, boolean, boolean)
+local function usePresentationInterruption(placeKind: string): (boolean, boolean, boolean)
 	local raidInterrupting, setRaidInterrupting = React.useState(false)
-	local dayInterrupting, setDayInterrupting = React.useState(false)
 	local craftingOpen, setCraftingOpen = React.useState(false)
 	local craftingMenuOpen, setCraftingMenuOpen = React.useState(false)
 
@@ -768,7 +763,6 @@ local function usePresentationInterruption(placeKind: string): (boolean, boolean
 		end
 		local raidAttribute = GameConfig.RAIDS.ATTRIBUTES.STATE
 		local states = GameConfig.RAIDS.STATES
-		local dayConnection: RBXScriptConnection? = nil
 		local function updateRaid()
 			local state = Workspace:GetAttribute(raidAttribute)
 			setRaidInterrupting(
@@ -785,27 +779,8 @@ local function usePresentationInterruption(placeKind: string): (boolean, boolean
 			setCraftingOpen(presentationOpen)
 			setCraftingMenuOpen(presentationOpen and not outputOpen)
 		end
-		local function bindDayTransition()
-			if dayConnection ~= nil then
-				dayConnection:Disconnect()
-				dayConnection = nil
-			end
-			local moonHud = playerGui:FindFirstChild("MoonHUD")
-			local root = if moonHud ~= nil then moonHud:FindFirstChild("Root") else nil
-			local transition = if root ~= nil then root:FindFirstChild("DayTransition") else nil
-			if transition == nil or not transition:IsA("GuiObject") then
-				setDayInterrupting(false)
-				return
-			end
-			local function updateDay()
-				setDayInterrupting(transition.Visible)
-			end
-			updateDay()
-			dayConnection = transition:GetPropertyChangedSignal("Visible"):Connect(updateDay)
-		end
 		updateRaid()
 		updateCrafting()
-		bindDayTransition()
 		local raidConnection = Workspace:GetAttributeChangedSignal(raidAttribute):Connect(updateRaid)
 		local craftingConnection = localPlayer
 			:GetAttributeChangedSignal(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME)
@@ -813,82 +788,14 @@ local function usePresentationInterruption(placeKind: string): (boolean, boolean
 		local craftingOutputConnection = localPlayer
 			:GetAttributeChangedSignal(GameConfig.CRAFTING.OUTPUT_INTERACTION_ATTRIBUTE_NAME)
 			:Connect(updateCrafting)
-		local descendantConnection = playerGui.DescendantAdded:Connect(function(descendant: Instance)
-			if descendant.Name == "DayTransition" then
-				bindDayTransition()
-			end
-		end)
 		return function()
 			raidConnection:Disconnect()
 			craftingConnection:Disconnect()
 			craftingOutputConnection:Disconnect()
-			descendantConnection:Disconnect()
-			if dayConnection ~= nil then
-				dayConnection:Disconnect()
-			end
 		end
 	end, { placeKind })
 
-	return raidInterrupting, dayInterrupting, craftingOpen, craftingMenuOpen
-end
-
-local function getDropHintInput(): DropHintInput
-	return DropHintRules.ResolveInput(UserInputService.PreferredInput.Name, UserInputService:GetLastInputType().Name)
-end
-
-local function useDropActionHint(placeKind: string): (DropHintKind?, DropHintInput)
-	local hintKind, setHintKind = React.useState(nil :: DropHintKind?)
-	local inputKind, setInputKind = React.useState(getDropHintInput())
-
-	React.useEffect(function()
-		if placeKind ~= "Game" then
-			setHintKind(nil)
-			return noop
-		end
-
-		local function update(): ()
-			setHintKind(DropHintRules.GetDropKind({
-				runState = Workspace:GetAttribute(HUDConfig.ATTRIBUTES.RUN_STATE),
-				runParticipant = localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.RUN_PARTICIPANT),
-				isAlive = localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.IS_ALIVE),
-				craftingActive = localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.CRAFTING_ACTIVE),
-				craftingPresentation = localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.CRAFTING_PRESENTATION_ACTIVE),
-				equippedItemType = localPlayer:GetAttribute(HUDConfig.HINTS.ATTRIBUTES.EQUIPPED_ITEM),
-				sackCount = localPlayer:GetAttribute(HUDConfig.HINTS.ATTRIBUTES.SACK_COUNT),
-			}))
-		end
-
-		local connections = {
-			Workspace:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.RUN_STATE):Connect(update),
-			localPlayer:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.RUN_PARTICIPANT):Connect(update),
-			localPlayer:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.IS_ALIVE):Connect(update),
-			localPlayer:GetAttributeChangedSignal(HUDConfig.HINTS.ATTRIBUTES.EQUIPPED_ITEM):Connect(update),
-			localPlayer:GetAttributeChangedSignal(HUDConfig.HINTS.ATTRIBUTES.SACK_COUNT):Connect(update),
-			localPlayer:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.CRAFTING_ACTIVE):Connect(update),
-			localPlayer:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.CRAFTING_PRESENTATION_ACTIVE):Connect(update),
-		}
-		update()
-		return function()
-			for _, connection in connections do
-				connection:Disconnect()
-			end
-		end
-	end, { placeKind })
-
-	React.useEffect(function()
-		local function updateInput(): ()
-			setInputKind(getDropHintInput())
-		end
-		local connection = UserInputService.LastInputTypeChanged:Connect(updateInput)
-		local preferredConnection = UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateInput)
-		updateInput()
-		return function()
-			connection:Disconnect()
-			preferredConnection:Disconnect()
-		end
-	end, {})
-
-	return hintKind, inputKind
+	return raidInterrupting, craftingOpen, craftingMenuOpen
 end
 
 local function useServerTime(enabled: boolean): number
@@ -914,37 +821,6 @@ local function useServerTime(enabled: boolean): number
 	end, { enabled })
 	return now
 end
-
-local function FieldManualButton(props: any)
-	return e(MoonViews.Help, props)
-end
-
-local function FieldManualPanel(props: any)
-	React.useEffect(function()
-		if not props.visible then
-			return noop
-		end
-		-- The manual is informational, not a modal navigation surface. Clearing any
-		-- prior selection keeps keyboard movement bound to the character.
-		GuiService.SelectedObject = nil
-		local connection = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-			if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB then
-				props.onClose()
-				return
-			end
-			if processed then
-				return
-			end
-		end)
-		return function()
-			connection:Disconnect()
-		end
-	end, { props.visible })
-
-	return e(MoonViews.Manual, props)
-end
-
-local DropActionHint = require(script.Parent.DropActionHint)
 
 local function TutorialChecklist(props: any)
 	local tutorial = props.tutorial
@@ -1364,262 +1240,6 @@ local function RunRecap(props: any)
 	})
 end
 
-local function RaidTrainingCallout(props: any)
-	local insideShield, setInsideShield = React.useState(localPlayer:GetAttribute("IsInsideShield") == true)
-	React.useEffect(function()
-		local connection = localPlayer:GetAttributeChangedSignal("IsInsideShield"):Connect(function()
-			setInsideShield(localPlayer:GetAttribute("IsInsideShield") == true)
-		end)
-		return function()
-			connection:Disconnect()
-		end
-	end, {})
-
-	return e(Components.MotionPanel, {
-		lunar = true,
-		anchorPoint = Vector2.new(0.5, 1),
-		emphasized = true,
-		position = if insideShield
-			then UDim2.new(0.5, 0, GameConfig.VISOR.HUD.HOTBAR_VISOR_Y_SCALE, 0)
-			else UDim2.new(0.5, 0, 1, -28),
-		reducedMotion = props.reducedMotion,
-		scale = props.desktopScale,
-		size = UDim2.fromOffset(420, 58),
-		visible = props.visible,
-		zIndex = 90,
-		children = {
-			Text = e("TextLabel", {
-				BackgroundTransparency = 1,
-				FontFace = Moon.TITLE_FONT,
-				Size = UDim2.fromScale(1, 1),
-				Text = "STAY ALIVE — DEFEND THE SHIELD",
-				TextColor3 = Colors.Warning,
-				TextScaled = true,
-				TextSize = 15,
-				ZIndex = 92,
-			}, {
-				TextConstraint = textConstraint(TEXT_LIMITS.ACTION_MIN_SIZE, 15),
-			}),
-		},
-	})
-end
-
-local function CompletionToast(props: any)
-	return e(MoonViews.Notice, {
-		name = "TrainingReward",
-		title = "TRAINING COMPLETE",
-		detail = if not props.confirmed
-			then "COINS REWARD // SYNCING"
-			elseif props.bonusGranted then `+{TUTORIAL.COMPLETION_REWARD_STAR_DUST} COINS // PROFILE SEALED`
-			else "RECORD SEALED // REWARD UNCHANGED",
-		asset = Moon.ASSETS.Diamond,
-		position = UDim2.fromScale(0.5, 0.5),
-		anchorPoint = Vector2.new(0.5, 0.5),
-		size = UDim2.fromOffset(340, 88),
-		visible = props.visible and HUDConfig.LEGACY_ENABLED.NOTICES,
-		reducedMotion = props.reducedMotion,
-		desktopScale = props.desktopScale,
-		zIndex = 120,
-	})
-end
-
-local function StepCompletionToast(props: any)
-	return e(MoonViews.Notice, {
-		name = "StepComplete",
-		title = "MISSION CONFIRMED",
-		detail = props.detail,
-		asset = Moon.ASSETS.Check,
-		position = if props.compact then UDim2.fromOffset(10, 66) else UDim2.new(0.5, 0, 0, 44),
-		anchorPoint = if props.compact then Vector2.new(0, 0) else Vector2.new(0.5, 0),
-		visible = props.visible,
-		reducedMotion = props.reducedMotion,
-		desktopScale = props.desktopScale,
-		zIndex = 118,
-	})
-end
-
-local function TutorialSaveToast(props: any)
-	return e(MoonViews.Notice, {
-		name = "TrainingSync",
-		title = "SYNCING TRAINING",
-		detail = "RECORD LINK IN PROGRESS",
-		asset = Moon.ASSETS.Timer,
-		position = UDim2.new(0.5, 0, 0, 72),
-		visible = props.visible,
-		reducedMotion = props.reducedMotion,
-		desktopScale = props.desktopScale,
-		zIndex = 119,
-	})
-end
-
-local function openingStripTop(compact: boolean, viewportSize: Vector2): number
-	local controls = GameConfig.FOUNDATION.HUD.FIELD_MANUAL
-	if viewportSize.X < controls.NARROW_VIEWPORT_WIDTH_PIXELS then
-		local inset = GuiService:GetGuiInset()
-		return inset.Y
-			+ controls.NARROW_CONTROLS_TOP_PIXELS
-			+ Moon.TOUCH_TARGET * ResponsiveUIRules.GetDesktopContentScale(viewportSize)
-			+ TUTORIAL.HINTS.CUE_STACK_GAP_PIXELS
-	end
-	return if compact
-		then TUTORIAL.HINTS.OPENING_STRIP_COMPACT_TOP_PIXELS
-		else TUTORIAL.HINTS.OPENING_STRIP_DESKTOP_TOP_PIXELS
-end
-
-local function personalNoticeTop(
-	compact: boolean,
-	openingStripVisible: boolean,
-	desktopScale: number,
-	viewportSize: Vector2
-): number
-	return openingStripTop(compact, viewportSize)
-		+ (
-			if openingStripVisible
-				then TUTORIAL.HINTS.OPENING_STRIP_HEIGHT_PIXELS * desktopScale + TUTORIAL.HINTS.CUE_STACK_GAP_PIXELS
-				else 0
-		)
-end
-
-local function OpeningPhaseStrip(props: any)
-	local width = math.min(300, math.max(1, props.viewportSize.X / (props.desktopScale or 1) - 24))
-	local title, detail = string.match(props.text or "", "^(.-)%s*//%s*(.*)$")
-	local text = detail or title or props.text or ""
-	return e(MoonViews.CompactNotice, {
-		name = "OpeningPhase",
-		text = text,
-		asset = if string.find(text, "CONTACT", 1, true) then Moon.ASSETS.Timer else Moon.ASSETS.Target,
-		size = UDim2.fromOffset(width, TUTORIAL.HINTS.OPENING_STRIP_HEIGHT_PIXELS),
-		position = UDim2.new(0.5, 0, 0, openingStripTop(props.compact, props.viewportSize)),
-		visible = props.visible and HUDConfig.LEGACY_ENABLED.NOTICES,
-		reducedMotion = props.reducedMotion,
-		desktopScale = props.desktopScale,
-		zIndex = 88,
-	})
-end
-
-local function PersonalNoticeToast(props: any)
-	local width = math.min(340, math.max(1, props.viewportSize.X / (props.desktopScale or 1) - 24))
-	local firstLine = string.match(props.text or "", "^[^\r\n]+") or ""
-	local title, detail = string.match(firstLine, "^(.-)%s*//%s*(.*)$")
-	local text = if title == "DISCOVERED" then `{detail} DISCOVERED` else title or firstLine
-	return e(MoonViews.CompactNotice, {
-		name = "PersonalNotice",
-		text = text,
-		asset = if title == "DISCOVERED" then Moon.ASSETS.Diamond else Moon.ASSETS.Check,
-		size = UDim2.fromOffset(width, TUTORIAL.HINTS.PERSONAL_NOTICE_HEIGHT_PIXELS),
-		position = UDim2.new(
-			0.5,
-			0,
-			0,
-			personalNoticeTop(props.compact, props.openingStripVisible, props.desktopScale or 1, props.viewportSize)
-		),
-		visible = props.visible and HUDConfig.LEGACY_ENABLED.NOTICES,
-		reducedMotion = props.reducedMotion,
-		desktopScale = props.desktopScale,
-		zIndex = 94,
-	})
-end
-
-local function EmergencyTransmission(props: any)
-	local maxWidth = if props.compact
-		then EMERGENCY_TRANSMISSION.COMPACT_PANEL_WIDTH_PIXELS
-		else EMERGENCY_TRANSMISSION.PANEL_WIDTH_PIXELS
-	local availableWidth = math.max(1, props.viewportSize.X - EMERGENCY_TRANSMISSION.HORIZONTAL_MARGIN_PIXELS * 2)
-	local width = math.min(maxWidth, availableWidth)
-	local lines = EMERGENCY_TRANSMISSION.LINES
-	return e(Components.MotionPanel, {
-		lunar = true,
-		anchorPoint = Vector2.new(0.5, 0),
-		emphasized = true,
-		position = UDim2.new(0.5, 0, 0, EMERGENCY_TRANSMISSION.TOP_INSET_PIXELS),
-		reducedMotion = props.reducedMotion,
-		scale = props.desktopScale,
-		size = UDim2.fromOffset(width, EMERGENCY_TRANSMISSION.PANEL_HEIGHT_PIXELS),
-		visible = props.visible,
-		zIndex = 126,
-		children = {
-			Icon = e(Components.TelemetryIcon, {
-				atlasIndex = 14,
-				color = Colors.Warning,
-				position = UDim2.fromOffset(14, 15),
-				size = UDim2.fromOffset(28, 28),
-				text = "!!",
-				zIndex = 129,
-			}),
-			Kicker = e(Components.SectionLabel, {
-				color = Colors.Warning,
-				position = UDim2.fromOffset(52, 11),
-				size = UDim2.new(1, -66, 0, 18),
-				text = "EMERGENCY TRANSMISSION // LUNAR CAMP",
-				textMaxSize = 10,
-				textMinSize = TEXT_LIMITS.METADATA_MIN_SIZE,
-				textSize = 9,
-				zIndex = 129,
-			}),
-			Lines = e("Frame", {
-				BackgroundTransparency = 1,
-				Position = UDim2.fromOffset(52, 32),
-				Size = UDim2.new(1, -66, 0, 66),
-				ZIndex = 128,
-			}, {
-				Layout = e("UIListLayout", {
-					FillDirection = Enum.FillDirection.Vertical,
-					Padding = UDim.new(0, 2),
-					SortOrder = Enum.SortOrder.LayoutOrder,
-				}),
-				Line1 = e("TextLabel", {
-					BackgroundTransparency = 1,
-					FontFace = Moon.TITLE_FONT,
-					LayoutOrder = 1,
-					Size = UDim2.new(1, 0, 0, 19),
-					Text = lines[1],
-					TextColor3 = Colors.PrimaryText,
-					TextScaled = true,
-					TextSize = 11,
-					TextWrapped = true,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					Visible = props.lineCount >= 1,
-					ZIndex = 129,
-				}, {
-					TextConstraint = textConstraint(TEXT_LIMITS.BODY_MIN_SIZE, 11),
-				}),
-				Line2 = e("TextLabel", {
-					BackgroundTransparency = 1,
-					FontFace = Moon.TITLE_FONT,
-					LayoutOrder = 2,
-					Size = UDim2.new(1, 0, 0, 19),
-					Text = lines[2],
-					TextColor3 = Colors.MutedText,
-					TextScaled = true,
-					TextSize = 10,
-					TextWrapped = true,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					Visible = props.lineCount >= 2,
-					ZIndex = 129,
-				}, {
-					TextConstraint = textConstraint(TEXT_LIMITS.METADATA_MIN_SIZE, 10),
-				}),
-				Line3 = e("TextLabel", {
-					BackgroundTransparency = 1,
-					FontFace = Moon.TITLE_FONT,
-					LayoutOrder = 3,
-					Size = UDim2.new(1, 0, 0, 19),
-					Text = lines[3],
-					TextColor3 = Colors.Warning,
-					TextScaled = true,
-					TextSize = 10,
-					TextWrapped = true,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					Visible = props.lineCount >= 3,
-					ZIndex = 129,
-				}, {
-					TextConstraint = textConstraint(TEXT_LIMITS.METADATA_MIN_SIZE, 10),
-				}),
-			}),
-		},
-	})
-end
-
 local function FoundationApp(props: FoundationAppProps)
 	React.useEffect(function(): () -> ()
 		HUDNotifications.SetPlaceKind(props.placeKind)
@@ -1630,10 +1250,7 @@ local function FoundationApp(props: FoundationAppProps)
 	local notificationScale = ResponsiveUIRules.GetNotificationScale(viewportSize, UserInputService.TouchEnabled)
 	local openingSnapshot = useRunOpeningSnapshot(props.placeKind)
 	local raidSnapshot = useRaidPresentationSnapshot(props.placeKind)
-	local raidInterrupting, dayInterrupting, craftingOpen, craftingMenuOpen =
-		usePresentationInterruption(props.placeKind)
-	local dropHintKind, dropHintInput = useDropActionHint(props.placeKind)
-	local fieldManualOpen, setFieldManualOpen = React.useState(false)
+	local raidInterrupting, craftingOpen, craftingMenuOpen = usePresentationInterruption(props.placeKind)
 	local guidanceEnabled, setGuidanceEnabled =
 		React.useState(localPlayer:GetAttribute(TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) ~= false)
 	React.useEffect(function()
@@ -1656,10 +1273,7 @@ local function FoundationApp(props: FoundationAppProps)
 	local completionToastVisible, setCompletionToastVisible = React.useState(false)
 	local completionPresentationPending, setCompletionPresentationPending = React.useState(false)
 	local completionReceiptConfirmed, setCompletionReceiptConfirmed = React.useState(true)
-	local stepToastVisible, setStepToastVisible = React.useState(false)
 	local completionRowStep, setCompletionRowStep = React.useState(0)
-	local transmissionVisible, setTransmissionVisible = React.useState(false)
-	local transmissionLineCount, setTransmissionLineCount = React.useState(0)
 	local previousCompletionEventRef = React.useRef(props.tutorial.completionEvent)
 	local completionAlreadyPresentedRef = React.useRef(false)
 	local openingRaidCompletionExpectedRef = React.useRef(false)
@@ -1667,11 +1281,6 @@ local function FoundationApp(props: FoundationAppProps)
 	local previousStepEventRef = React.useRef(props.tutorial.stepEvent)
 	local raidNotificationActiveRef = React.useRef(false)
 	local previousRaidStateRef = React.useRef(raidSnapshot.state)
-	-- The V3 blackout is intentionally immediate and interactive. The legacy
-	-- multi-line transmission remains defined for rolling compatibility but is
-	-- never presented by the adaptive opening.
-	local transmissionPlayedRef = React.useRef(true)
-	local fieldManualButtonRef = React.useRef(nil)
 	local displayedTutorialStep, setDisplayedTutorialStep = React.useState(props.tutorial.activeStep)
 	local recapVisible = props.recap.state ~= FoundationNetwork.RunRecapState.Hidden
 	local pendingRecapVisible = props.pendingRecap.state ~= FoundationNetwork.PendingRunRecapState.Hidden
@@ -1691,94 +1300,8 @@ local function FoundationApp(props: FoundationAppProps)
 		RunOpeningPresentationRules.ResolveCueText(openingSnapshot.phase, openingSnapshot.endsAt, now)
 
 	React.useEffect(function()
-		if
-			transmissionPlayedRef.current
-			or props.placeKind ~= "Game"
-			or props.tutorial.entryMode ~= FoundationNetwork.TutorialEntryMode.Automatic
-			or props.tutorial.status ~= FoundationNetwork.TutorialStatus.Active
-			or props.tutorial.replaying == true
-			or (
-				RunOpeningPresentationRules.IsSnapshotActive(
-					Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)
-				)
-				and Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)
-					~= GameConfig.RUN_OPENING.PHASES.BLACKOUT
-			)
-		then
-			return noop
-		end
-		transmissionPlayedRef.current = true
-		setTransmissionLineCount(if props.profile.reducedHudMotion == true then 3 else 1)
-		setTransmissionVisible(true)
-		return noop
-	end, {
-		props.placeKind,
-		props.tutorial.entryMode,
-		props.tutorial.status,
-		props.tutorial.replaying,
-	})
-
-	React.useEffect(function()
-		if openingSnapshotActive and openingSnapshot.phase ~= GameConfig.RUN_OPENING.PHASES.BLACKOUT then
-			setTransmissionVisible(false)
-		end
-		return noop
-	end, { openingSnapshotActive, openingSnapshot.phase })
-
-	React.useEffect(function()
-		if not transmissionVisible then
-			return noop
-		end
-		if props.profile.reducedHudMotion == true then
-			setTransmissionLineCount(3)
-		end
-		local cancelled = false
-		local inputDismissArmed = false
-		local inputConnection = UserInputService.InputBegan:Connect(function()
-			if not cancelled and inputDismissArmed then
-				setTransmissionVisible(false)
-			end
-		end)
-		local inputArmThread = task.delay(EMERGENCY_TRANSMISSION.INPUT_DISMISS_ARM_SECONDS, function()
-			if not cancelled then
-				inputDismissArmed = true
-			end
-		end)
-		local secondLineThread = task.delay(EMERGENCY_TRANSMISSION.SECOND_LINE_AT_SECONDS, function()
-			if not cancelled then
-				setTransmissionLineCount(function(current: number): number
-					return math.max(current, 2)
-				end)
-			end
-		end)
-		local thirdLineThread = task.delay(EMERGENCY_TRANSMISSION.THIRD_LINE_AT_SECONDS, function()
-			if not cancelled then
-				setTransmissionLineCount(function(current: number): number
-					return math.max(current, 3)
-				end)
-			end
-		end)
-		local dismissThread = task.delay(EMERGENCY_TRANSMISSION.DISMISS_AT_SECONDS, function()
-			if not cancelled then
-				setTransmissionVisible(false)
-			end
-		end)
-		return function()
-			cancelled = true
-			inputConnection:Disconnect()
-			for _, threadToCancel in { inputArmThread, secondLineThread, thirdLineThread, dismissThread } do
-				if coroutine.status(threadToCancel) ~= "dead" and coroutine.running() ~= threadToCancel then
-					task.cancel(threadToCancel)
-				end
-			end
-		end
-	end, { transmissionVisible, props.profile.reducedHudMotion })
-
-	React.useEffect(function()
 		if recapVisible then
 			setChecklistExpanded(false)
-			setFieldManualOpen(false)
-			setTransmissionVisible(false)
 		end
 		return noop
 	end, { recapVisible })
@@ -1864,25 +1387,12 @@ local function FoundationApp(props: FoundationAppProps)
 		previousStepEventRef.current = props.tutorial.stepEvent
 		if previousEvent ~= props.tutorial.stepEvent and props.tutorial.completedStep > 0 then
 			setCompletionRowStep(props.tutorial.completedStep)
-			setStepToastVisible(true)
-			local cancelled = false
-			local dismissThread = task.delay(TUTORIAL.STEP_TOAST_SECONDS, function()
-				if not cancelled then
-					setStepToastVisible(false)
-				end
-			end)
-			return function()
-				cancelled = true
-				if coroutine.status(dismissThread) ~= "dead" and coroutine.running() ~= dismissThread then
-					task.cancel(dismissThread)
-				end
-			end
 		end
 		return noop
 	end, { props.tutorial.stepEvent, props.tutorial.completedStep })
 
 	React.useEffect(function()
-		if completionRowStep <= 0 or raidInterrupting or dayInterrupting then
+		if completionRowStep <= 0 or raidInterrupting then
 			return noop
 		end
 		local cancelled = false
@@ -1897,15 +1407,10 @@ local function FoundationApp(props: FoundationAppProps)
 				task.cancel(clearThread)
 			end
 		end
-	end, { completionRowStep, raidInterrupting, dayInterrupting })
+	end, { completionRowStep, raidInterrupting })
 
-	-- V3 retires the ordered checklist, row completion toast, raid training
-	-- card, and mission-gated world guidance. The shared phase strip and the
-	-- adaptive arbiter are the only onboarding presentation paths.
-	local helpButtonVisible = props.placeKind == "Game"
-		and not recapVisible
-		and not abandonConfirmOpen
-		and not craftingOpen
+	-- Onboarding text reaches players through the new HUD notifications
+	-- (HUDNotificationSources); AdaptiveGuidance adds world highlights and chevrons.
 	local raidState = raidSnapshot.state
 	local raidCueText = RunOpeningPresentationRules.ResolveRaidCueText(
 		raidState,
@@ -1922,20 +1427,16 @@ local function FoundationApp(props: FoundationAppProps)
 		or raidState == GameConfig.RAIDS.STATES.DROPPING
 		or raidState == GameConfig.RAIDS.STATES.INTERMISSION
 	local adaptiveBlocked = not guidanceEnabled
-		or fieldManualOpen
 		or recapVisible
 		or abandonConfirmOpen
 		or completionToastVisible
-		or dayInterrupting
 		or craftingOpen
 		or (raidInterrupting and not raidActionWindow)
 	local showOpeningStrip = displayedPhaseCueText ~= nil
 		and openingSnapshot.phase ~= GameConfig.RUN_OPENING.PHASES.BLACKOUT
 		and openingSnapshot.phase ~= GameConfig.RUN_OPENING.PHASES.RESTORE_GENERATOR
 		and openingSnapshot.phase ~= GameConfig.RUN_OPENING.PHASES.COLLECT_PICKAXES
-		and not transmissionVisible
 		and (not raidInterrupting or raidObjectiveWindow)
-		and not dayInterrupting
 		and not craftingOpen
 		and not recapVisible
 		and not abandonConfirmOpen
@@ -1944,37 +1445,15 @@ local function FoundationApp(props: FoundationAppProps)
 		and openingRaidCompletionExpectedRef.current
 	local personalNoticeBlocked = recapVisible
 		or abandonConfirmOpen
-		or dayInterrupting
 		or craftingMenuOpen
 		or (raidInterrupting and not raidObjectiveWindow)
 	local personalNoticeText, primaryNoticeBusy = usePersonalOpeningNotice(props.placeKind, personalNoticeBlocked)
 	local personalNoticeVisible = personalNoticeText ~= "" and not personalNoticeBlocked
-	local instructionTopOffset = if compact
-		then TUTORIAL.HINTS.INSTRUCTION_COMPACT_TOP_PIXELS
-		else TUTORIAL.HINTS.INSTRUCTION_DESKTOP_TOP_PIXELS
-	instructionTopOffset = math.max(instructionTopOffset, openingStripTop(compact, viewportSize))
-	if showOpeningStrip then
-		instructionTopOffset = math.max(
-			instructionTopOffset,
-			openingStripTop(compact, viewportSize)
-				+ TUTORIAL.HINTS.OPENING_STRIP_HEIGHT_PIXELS * notificationScale
-				+ TUTORIAL.HINTS.CUE_STACK_GAP_PIXELS
-		)
-	end
-	if personalNoticeVisible then
-		instructionTopOffset = math.max(
-			instructionTopOffset,
-			personalNoticeTop(compact, showOpeningStrip, notificationScale, viewportSize)
-				+ TUTORIAL.HINTS.PERSONAL_NOTICE_HEIGHT_PIXELS * notificationScale
-				+ TUTORIAL.HINTS.CUE_STACK_GAP_PIXELS
-		)
-	end
 	local completionActuallyVisible = completionToastVisible
 		and not recapVisible
 		and not abandonConfirmOpen
 		and not showOpeningStrip
 		and not primaryNoticeBusy
-		and not dayInterrupting
 		and not craftingOpen
 	local completionSequenceActive = completionPresentationPending
 		or openingCompletionExpectedNow
@@ -2056,82 +1535,17 @@ local function FoundationApp(props: FoundationAppProps)
 			localPlayer:SetAttribute(TUTORIAL.CLIENT_PRIMARY_NOTICE_VISIBLE_ATTRIBUTE_NAME, false)
 		end
 	end, {})
-	local safeTopLeft, safeBottomRight = GuiService:GetGuiInset()
 
 	return e("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
 	}, {
-		OpeningPhase = e(OpeningPhaseStrip, {
-			compact = compact,
-			desktopScale = notificationScale,
-			reducedMotion = props.profile.reducedHudMotion == true,
-			text = displayedPhaseCueText,
-			viewportSize = viewportSize,
-			visible = showOpeningStrip,
-		}),
-		PersonalNotice = e(PersonalNoticeToast, {
-			compact = compact,
-			desktopScale = notificationScale,
-			openingStripVisible = showOpeningStrip,
-			reducedMotion = props.profile.reducedHudMotion == true,
-			text = personalNoticeText,
-			viewportSize = viewportSize,
-			visible = personalNoticeVisible,
-		}),
-		FieldManualButton = if HUDConfig.LEGACY_ENABLED.FIELD_MANUAL and props.placeKind == "Game"
-			then e(FieldManualButton, {
-				buttonRef = fieldManualButtonRef,
-				manualOpen = fieldManualOpen,
-				attentionReady = props.loadingComplete == true,
-				reducedMotion = props.profile.reducedHudMotion == true,
-				desktopScale = desktopScale,
-				onActivated = function()
-					local nextEnabled = not guidanceEnabled
-					setGuidanceEnabled(nextEnabled)
-					localPlayer:SetAttribute(TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME, nextEnabled)
-				end,
-				onHelpActivated = function()
-					setFieldManualOpen(not fieldManualOpen)
-				end,
-				guidanceEnabled = guidanceEnabled,
-				viewportSize = viewportSize,
-				safeRight = safeBottomRight.X,
-				safeTop = safeTopLeft.Y,
-				visible = helpButtonVisible,
-			})
-			else nil,
-		FieldManual = if HUDConfig.LEGACY_ENABLED.FIELD_MANUAL and props.placeKind == "Game"
-			then e(FieldManualPanel, {
-				viewportSize = viewportSize,
-				compact = compact,
-				desktopScale = desktopScale,
-				onClose = function()
-					setFieldManualOpen(false)
-				end,
-				reducedMotion = props.profile.reducedHudMotion == true,
-				visible = fieldManualOpen and helpButtonVisible,
-			})
-			else nil,
-		DropHint = e(DropActionHint, {
-			desktopScale = desktopScale,
-			inputKind = dropHintInput,
-			kind = dropHintKind,
-			viewportSize = viewportSize,
-			visible = HUDConfig.LEGACY_ENABLED.DROP_HINT
-				and guidanceEnabled
-				and not recapVisible
-				and not transmissionVisible
-				and not openingSharedCuePhase
-				and not abandonConfirmOpen,
-		}),
 		AdaptiveGuidance = if props.placeKind == "Game"
 			then e(AdaptiveGuidance, {
 				blocked = adaptiveBlocked or personalNoticeVisible,
 				compact = compact,
 				desktopScale = notificationScale,
 				helpRequested = guidanceEnabled,
-				instructionTopOffset = instructionTopOffset,
 				now = now,
 				phase = openingSnapshot.phase,
 				phaseStartedAt = openingSnapshot.startedAt,
@@ -2140,19 +1554,6 @@ local function FoundationApp(props: FoundationAppProps)
 				visible = guidanceEnabled and not recapVisible,
 			})
 			else nil,
-		RaidCoaching = e(RaidTrainingCallout, {
-			desktopScale = desktopScale,
-			reducedMotion = props.profile.reducedHudMotion == true,
-			visible = false,
-		}),
-		Transmission = e(EmergencyTransmission, {
-			compact = compact,
-			desktopScale = notificationScale,
-			lineCount = transmissionLineCount,
-			reducedMotion = props.profile.reducedHudMotion == true,
-			viewportSize = viewportSize,
-			visible = false,
-		}),
 		Rejoin = if props.placeKind == "Lobby" and not pendingRecapVisible
 			then e(RejoinCard, {
 				desktopScale = desktopScale,
@@ -2189,27 +1590,6 @@ local function FoundationApp(props: FoundationAppProps)
 				viewportSize = viewportSize,
 			})
 			else nil,
-		Completion = e(CompletionToast, {
-			bonusGranted = props.tutorial.bonusGranted,
-			compact = compact,
-			confirmed = completionReceiptConfirmed,
-			desktopScale = notificationScale,
-			reducedMotion = props.profile.reducedHudMotion == true,
-			visible = completionActuallyVisible,
-		}),
-		StepCompletion = e(StepCompletionToast, {
-			compact = compact,
-			desktopScale = desktopScale,
-			detail = props.tutorial.stepDetail,
-			reducedMotion = props.profile.reducedHudMotion == true,
-			step = props.tutorial.completedStep,
-			visible = false,
-		}),
-		TutorialSaving = e(TutorialSaveToast, {
-			desktopScale = desktopScale,
-			reducedMotion = props.profile.reducedHudMotion == true,
-			visible = false,
-		}),
 		AbandonConfirm = e(ConfirmSheet, {
 			body = "You will surrender your active expedition slot. This does not end the run for the remaining crew, and the route cannot be restored after you leave.",
 			confirmText = "LEAVE RUN",

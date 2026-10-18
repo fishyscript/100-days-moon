@@ -223,8 +223,6 @@ local storeRequestPayload={action=1,item=nil}
 local Packets={WorldItemRequest={send=function(packet) sent=packet end},SackRequest={send=function(packet) storeSent=packet end}}
 local clearScreenDragPresentation=function() end
 local ReleasePresentationController={Begin=function() end}
-local updateDesktopStorePrompt=function() end
-local updateDesktopEatPrompt=function() end
 ${region(client,'function InteractionController._requestEndDrag()', '\nfunction InteractionController._requestStoreDraggedItem')}
 ${region(client,'function InteractionController._requestStoreDraggedItem()', '\nfunction InteractionController._requestStoreHoveredItem')}
 ${client.slice(bindFrom,bindTo)}
@@ -278,17 +276,6 @@ sent=nil; endingDrag=false; InteractionController._onInputBegan({KeyCode="Q"},fa
 assert(sent and sent.action==2 and sent.revision==42,"crafting branch swallowed explicit Drop key")
 UserInputService.TouchEnabled=false; endingDrag=false; updateMobileControls()
 assert(not dropButton.Visible,"touch Drop appeared on desktop")
-dragUsesTouch=false
-local isDesktopPointerAvailable=function() return true end
-local workspace={GetAttribute=function() return "Active" end}
-local hoveredWorldItem=nil
-local storePromptVisible=false
-local setSackStorePromptVisible=function(visible) storePromptVisible=visible end
-${region(client,'local function updateDesktopStorePrompt()', '\nlocal function updateDesktopEatPrompt')}
-updateDesktopStorePrompt()
-assert(storePromptVisible,"held crafted battery missing desktop Store guidance")
-activeDraggedItem=nil; hoveredWorldItem=held; updateDesktopStorePrompt()
-assert(not storePromptVisible,"crafting view offered arbitrary nearby storage")
 print("Crafting touch actions PASS: real spare pickup/recharge, Drop/Store bindings, exact EndDrag and PC Store/Drop keys")
 `;
   const touchFile = 'tmp/bug-reports/crafting-touch-fixture.luau';

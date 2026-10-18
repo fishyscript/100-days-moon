@@ -79,7 +79,8 @@ local crosshairOverlayRoot: Frame? = nil
 local crosshairProxy: Frame? = nil
 local crosshairProxyStroke: UIStroke? = nil
 local crosshairProxyTargetLabel: TextLabel? = nil
-local hotbar: Frame
+-- The old GameHUD hotbar is gone; the visor presentation no longer moves a hotbar.
+local hotbar: Frame? = nil
 
 local visorSections: { AnimatedWidget } = {}
 local visorWidgetsByObject: { [GuiObject]: AnimatedWidget } = {}
@@ -139,7 +140,6 @@ local SIDE_MARGIN = 0.0375
 local CENTER_GAP = 0.018
 local RETICLE_MAX_HEIGHT = 0.444444444
 local CROSSHAIR_RENDER_STEP_NAME = "HelmetVisorHUDCustomCursor"
-local HOTBAR_POSITION_OWNER_ATTRIBUTE = "HelmetVisorOwnsPosition"
 local CENTER_ANCHOR_POINT = Vector2.new(0.5, 0.5)
 
 local VISOR_SECTION_NAMES = {
@@ -1025,14 +1025,18 @@ local function setHotbarPresentation(visorVisible: boolean, animate: boolean)
 		hotbarTween = nil
 	end
 
-	local targetPosition = UDim2.new(hotbar.Position.X.Scale, hotbar.Position.X.Offset, targetY, 0)
+	local target = hotbar
+	if target == nil then
+		return
+	end
+	local targetPosition = UDim2.new(target.Position.X.Scale, target.Position.X.Offset, targetY, 0)
 	if not animate then
-		hotbar.Position = targetPosition
+		target.Position = targetPosition
 		return
 	end
 
 	local tween = TweenService:Create(
-		hotbar,
+		target,
 		TweenInfo.new(VISOR_HUD.HOTBAR_TWEEN_SECONDS, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 		{ Position = targetPosition }
 	)
@@ -1279,31 +1283,6 @@ local function createWidget(object: GuiObject): AnimatedWidget
 		shownSize = object.Size,
 		tween = nil,
 		targetVisible = false,
-	}
-end
-
-local function createLegacyWidget(object: GuiObject): LegacyWidget
-	local existingScale = object:FindFirstChild("HelmetVisorTransitionScale")
-	local scale: UIScale
-	if existingScale then
-		if not existingScale:IsA("UIScale") then
-			error(
-				`[HelmetVisorHUDController] Expected {existingScale:GetFullName()} to be a UIScale, got {existingScale.ClassName}`,
-				2
-			)
-		end
-		scale = existingScale
-	else
-		scale = Instance.new("UIScale")
-		scale.Name = "HelmetVisorTransitionScale"
-		scale.Parent = object
-	end
-	scale.Scale = 1
-	return {
-		object = object,
-		scale = scale,
-		tween = nil,
-		targetVisible = true,
 	}
 end
 
@@ -1594,27 +1573,6 @@ function HelmetVisorHUDController.Init()
 		sealStatus = captureResponsiveGeometry(sealPanel),
 		reticleRange = captureResponsiveGeometry(reticleRange),
 	}
-
-	local gameHUD = expectScreenGui(playerGui, "GameHUD")
-	local hotbarObject = expectDirectGuiObject(gameHUD, "Hotbar")
-	if not hotbarObject:IsA("Frame") then
-		error(`[HelmetVisorHUDController] Expected {hotbarObject:GetFullName()} to be a Frame`, 2)
-	end
-	hotbar = hotbarObject
-	if VISOR_HUD.PRESENTATION_ENABLED then
-		hotbar:SetAttribute(HOTBAR_POSITION_OWNER_ATTRIBUTE, true)
-	else
-		hotbar:SetAttribute(HOTBAR_POSITION_OWNER_ATTRIBUTE, nil)
-	end
-	local moonHUD = expectScreenGui(playerGui, "MoonHUD")
-	local moonRoot = moonHUD:WaitForChild("Root")
-	expectDirectGuiObject(moonRoot, "VitalStack").Visible = false
-	for _, panelName in { "DayPanel", "GeneratorPanel" } do
-		local panel = expectDirectGuiObject(gameHUD, panelName)
-		if panel:GetAttribute(GameConfig.HUD.VISIBILITY_OWNER_ATTRIBUTE_NAME) ~= true then
-			table.insert(legacyWidgets, createLegacyWidget(panel))
-		end
-	end
 
 	local gameMap = Workspace:WaitForChild("GameMap")
 	local marker = gameMap:WaitForChild("GeneratorMarker")

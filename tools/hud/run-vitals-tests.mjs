@@ -588,8 +588,8 @@ for _, object in allInstances do
 end
 expect(liveConnections == 0, "Cleanup leaked " .. tostring(liveConnections) .. " event connections")
 `;
-// The existing survival harness extracts these owners too. Exercise their real
-// bodies with the disabled production flags to preserve legacy integration.
+// The survival harness extracts these owners too. Exercise the real low-oxygen
+// alert functions that survived the old vitals HUD deletion.
 const legacySource = fs.readFileSync('src/client/Controllers/VitalsHUDController.luau', 'utf8');
 function legacyFunction(name) {
   const start = legacySource.indexOf(`local function ${name}(`);
@@ -654,26 +654,7 @@ do
     OxygenHint = function(hasBracelet: boolean): boolean return hasBracelet end,
     Publish = function(hasBracelet: boolean): () table.insert(replacementHints, hasBracelet) end,
   }
-  local status = { Visible = true }
-  local openingFade = { SetAlpha = function(_alpha: number): () end }
-  local openingRevealActive, openingRevealed, openingRevealEndsAt = false, false, 0
-  local oxygenCaption: any = { Text = "OXYGEN" }
-  local oxygenMeter: any = { leftFill = {}, rightFill = {} }
-  local oxygenIcon: any, oxygenTrack: any = {}, {}
-  local LUNAR_STYLE = { WARNING = "warning", ICE = "ice", CYAN = "cyan", TRACK = "track" }
-  local OXYGEN_WARNING_CONFIG = { DEPLETED_TEXT = "OXYGEN DEPLETED", LOW_TEXT = "LOW OXYGEN" }
-  local oxygenWarningActive, oxygenPulseElapsed = false, 0
   local audioPlaying = false
-  local meterUpdates, pulses = 0, 0
-  local function updateOxygenMeter(...: any): ()
-    meterUpdates += 1
-  end
-  local function shouldAnimateMeters(): boolean
-    return true
-  end
-  local function updateOxygenPulse(_dt: number): ()
-    pulses += 1
-  end
   local function setOxygenWarningSoundPlaying(playing: boolean): ()
     audioPlaying = playing
   end
@@ -681,101 +662,42 @@ do
     local value = attrs[name]
     return if type(value) == "number" and value == value then value else fallback
   end
-  local hungerWarning = { Visible = false }
-  local hungerWarningLevel, hungerWarningRevision = 0, 0
-  local hungerWarningVisible, hungerWarningStarving = false, false
-  local hungerMeter: any, hungerValue: any = {}, {}
-  local function setMeterRatio(...: any): () end
-  local showCalls = 0
-  local VisualSystem = {
-    SetHungerWarning = function(warning: any, visible: boolean, _starving: boolean): ()
-      warning.Visible = visible
-      if visible then
-        showCalls += 1
-      end
-    end,
-  }
-  local timers: { () -> () } = {}
-  local task = {
-    delay = function(_seconds: number, callback: () -> ()): ()
-      table.insert(timers, callback)
-    end,
-  }
-  local function cancelStatusPositionTween(): () end
-  local function updateStatusPosition(...: any): () end
-  local VisorController = { IsLocalVisorClosed = function(): boolean return false end }
 -- LOAD_LEGACY_FUNCTIONS
-  expect(not HUDConfig.LEGACY_ENABLED.VITALS and not HUDConfig.LEGACY_ENABLED.HUNGER_BANNER,
-    "Production flags must disable old vitals and hunger banner")
-  updateOxygen(false)
+  -- The old dials, hunger banner and damage flash were deleted; the controller now
+  -- only drives the low-oxygen sound and the once-per-run upgrade hint.
+  updateOxygen()
   expect(attrs[OXYGEN_UPGRADE_HINT_CONFIG.REVISION_ATTRIBUTE_NAME] == nil, "Initial oxygen snapshot published a hint")
   attrs.Oxygen = 0
-  updateOxygen(false)
-  expect(audioPlaying, "Depleted oxygen sound must remain enabled")
+  updateOxygen()
+  expect(audioPlaying, "Depleted oxygen must play the warning sound")
   expect(attrs[OXYGEN_UPGRADE_HINT_CONFIG.REVISION_ATTRIBUTE_NAME] == 1, "Downward crossing must publish oxygen hint revision")
   expect(attrs[OXYGEN_UPGRADE_HINT_CONFIG.TEXT_ATTRIBUTE_NAME] == OXYGEN_UPGRADE_HINT_CONFIG.BRACELET_FIRST_TEXT,
     "Oxygen hint must still publish storage-bracelet-first copy")
   expect(#replacementHints == 1 and replacementHints[1] == false, "Bracelet-first hint must reach notifications once")
-  expect(not oxygenWarningActive and pulses == 0, "Disabled legacy warning must not start its pulse")
-  expect(oxygenCaption.Text == "OXYGEN", "Disabled legacy caption must not show depleted copy")
   attrs.Oxygen = 100
-  updateOxygen(false)
+  updateOxygen()
   expect(not audioPlaying, "Recovered oxygen must stop warning audio")
-  expect(meterUpdates == 3, "Legacy meter bindings remain operational")
   attrs.ActiveRunId = "next-fixture-run"
   attrs[STORAGE_ITEM_ATTRIBUTE_NAME] = "LunarBraceletT1"
-  updateOxygen(false)
+  updateOxygen()
   attrs.Oxygen = 24
-  updateOxygen(false)
-  expect(audioPlaying and oxygenCaption.Text == "OXYGEN", "Low oxygen keeps audio without legacy caption")
+  updateOxygen()
+  expect(audioPlaying, "Low oxygen must play the warning sound")
   expect(attrs[OXYGEN_UPGRADE_HINT_CONFIG.REVISION_ATTRIBUTE_NAME] == 2, "New run must publish its hint revision")
   expect(attrs[OXYGEN_UPGRADE_HINT_CONFIG.TEXT_ATTRIBUTE_NAME] == OXYGEN_UPGRADE_HINT_CONFIG.UPGRADE_TEXT,
     "Bracelet owner must still receive tank-upgrade hint")
   expect(#replacementHints == 2 and replacementHints[2] == true, "New run's tank upgrade hint must reach notifications once")
-  for _, phase in { "Blackout", "CollectPickaxes", "FirstContact", "RestoreGenerator", "NormalRun" } do
-    world[GameConfig.RUN_OPENING.ATTRIBUTES.PHASE] = phase
-    status.Visible = true
-    updateOpeningPresentation()
-    expect(not status.Visible, "Legacy Status was shown at " .. phase)
-  end
-  expect(not openingRevealActive and not openingRevealed, "Disabled Status must not start reveal")
-  world[GameConfig.RUN_OPENING.ATTRIBUTES.PHASE] = nil
-  status.Visible = true
-  updateOpeningPresentation()
-  expect(not status.Visible, "Powered fallback must not show legacy Status")
   world[GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME] = true
-  status.Visible = true
-  updateOpeningPresentation()
-  expect(not status.Visible, "Cinematic must keep legacy Status hidden")
+  updateOxygen()
+  expect(not audioPlaying, "Cinematics must silence the warning sound")
   world[GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME] = false
   world[GameConfig.RUN_OPENING.ATTRIBUTES.PHASE] = "Blackout"
-  attrs.Hunger = 10
-  updateHunger(false)
-  expect(hungerWarningLevel == 0 and hungerWarningRevision == 0, "Hidden phase must not consume hunger crossing")
-  world[GameConfig.RUN_OPENING.ATTRIBUTES.PHASE] = "RestoreGenerator"
-  updateOpeningPresentation()
-  expect(hungerWarningLevel == 1 and hungerWarningRevision == 1, "RestoreGenerator must still arm hunger crossing")
-  expect(not hungerWarning.Visible and not hungerWarningVisible and showCalls == 0, "Hunger crossing must not show banner")
-  updateHunger(false)
-  expect(hungerWarningRevision == 1, "Same hunger level must not retrigger")
-  attrs.Hunger = 0
-  updateHunger(false)
-  expect(hungerWarningLevel == 2 and hungerWarningStarving and hungerWarningRevision == 2, "Starving crossing must stay tracked")
-  attrs.Hunger = 100
-  updateHunger(false)
-  expect(hungerWarningLevel == 0, "Recovery must rearm hunger warning")
-  attrs.Hunger = 10
-  updateHunger(false)
-  expect(hungerWarningLevel == 1 and hungerWarningRevision == 3, "Rearmed crossing must still be tracked")
-  expect(showCalls == 0 and not hungerWarning.Visible, "Disabled hunger banner must remain hidden throughout")
-  for _, callback in timers do
-    callback()
-  end
-  expect(not hungerWarningVisible and not hungerWarning.Visible, "Warning timers must not re-show banner")
+  updateOxygen()
+  expect(not audioPlaying, "Opening phases before Restore Power must not warn")
 end
 print("PASS " .. tostring(assertions) .. " HUD vitals checks")
 `.replace('-- LOAD_LEGACY_FUNCTIONS', [
-  'updateOxygenUpgradeHint', 'updateOxygen', 'dismissHungerWarning', 'updateHunger', 'updateOpeningPresentation',
+  'updateOxygenUpgradeHint', 'updateOxygen',
 ].map(legacyFunction).join('\n'));
 const output = path.resolve('tmp/hud/vitals-tests.luau');
 fs.mkdirSync(path.dirname(output), { recursive: true });

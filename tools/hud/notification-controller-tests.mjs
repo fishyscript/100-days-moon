@@ -45,7 +45,7 @@ local function loadSource(source,env)
  setfenv(chunk,setmetatable(env or {},{__index=getfenv()}))
  return chunk()
 end
-local HUDConfig={NOTIFICATIONS=${tableLiteral(hudConfig, 'NOTIFICATIONS = table.freeze({')},LEGACY_ENABLED=${tableLiteral(hudConfig, 'LEGACY_ENABLED = table.freeze({')}}
+local HUDConfig={NOTIFICATIONS=${tableLiteral(hudConfig, 'NOTIFICATIONS = table.freeze({')}}
 local GameConfig={RESCUE=${tableLiteral(config, '\tRESCUE = {')}}
 local Network={SackReason=${tableLiteral(network, 'local SackReason =')},DragReason=${tableLiteral(network, 'local DragReason =')},RescueFeedbackCode=${tableLiteral(network, 'local RescueFeedbackCode =')}}
 local calls,updates,active={},{},{}
@@ -66,12 +66,8 @@ local HUDNotificationSources=loadSource(${quote(read('src/shared/UI/HUDNotificat
  game={GetService=function()return {Shared={Config={GameConfig='GameConfig',HUDConfig='HUDConfig'},Modules={Network='Network',TitleCase='TitleCase'}}}end},
  script={Parent={HUDNotifications='HUDNotifications'}},require=function(name)return assert(modules[name],name)end,
 })
-expect(HUDConfig.LEGACY_ENABLED.NOTICES==false,'controller tests require disabled legacy notices')
 do
- local oldFeedbackCalls=0
- local findFeedbackTarget=function()oldFeedbackCalls+=1;return nil,nil end
- local RescueFeedbackCode=Network.RescueFeedbackCode
- ${region(astronaut, 'local function showFeedback(', 'function AstronautController.Init(')}
+ ${region(astronaut, 'local function onRescueFeedback(', 'function AstronautController.Init(')}
  for _,case in {{1,'Astronaut Ready for Transport','Good'},{2,'Astronaut Stored','Good'},{3,'Astronaut Rescued! +25 Coins','Good'},{4,'Shield Offline — Restore Power to Revive','Problem'}} do
   local before=#calls
   onRescueFeedback({code=case[1],message='UNTRUSTED LEGACY COPY'})
@@ -80,23 +76,16 @@ do
  end
  onRescueFeedback({code=255,message='UNKNOWN'})
  expect(#calls==4,'unknown rescue code invented a notification')
- expect(oldFeedbackCalls==0,'disabled legacy rescue feedback reached its renderer')
  expect(not string.find(${quote(astronaut)},'Packets.SackResult.listen',1,true),'Astronaut retained duplicate bracelet-full owner')
 end
 do
  local currentDay=1
- local attrs={RunState='Active',RescuedAstronautCount=1}
+ local attrs={RunState='Active',Phase='NormalRun',RescuedAstronautCount=1}
  local workspace={GetAttribute=function(_,name)return attrs[name]end}
  local lastRenderedDay=nil
- local dayPanelRevealed=true
- local dayValue={Text=''}
  local getCurrentDay=function()return currentDay end
- local blocked=false
- local isFoundationPresentationBlockingDayTransition=function()return blocked end
- local queueCount,deferCount=0,0
- local queueDayTransition=function()queueCount+=1 end
- local deferDayTransition=function()deferCount+=1 end
- local clearPendingDayTransition,cancelDayTransition,updateOpeningPresentation=noop,noop,noop
+ local OPENING_ATTRIBUTES={PHASE='Phase'}
+ local GameConfig={RESCUE=GameConfig.RESCUE,RUN_OPENING={PHASES={NORMAL_RUN='NormalRun'}}}
  ${region(survival, 'local function updateDay(', 'local function updateGenerator(')}
  local before=#calls
  updateDay()
@@ -108,15 +97,16 @@ do
  expect(calls[#calls].key=='rescue-bonus' and calls[#calls].kind=='Good','rescue bonus key/kind changed')
  updateDay()
  expect(#calls==before+1,'same day refresh duplicated rescue bonus')
- attrs.RescuedAstronautCount=3;currentDay=8;blocked=true;updateDay()
- expect(calls[#calls].text=='Rescue Bonus! +3 Days' and deferCount==1,'queued day transition lost plural rescue bonus')
+ attrs.RescuedAstronautCount=3;currentDay=8;updateDay()
+ expect(calls[#calls].text=='Rescue Bonus! +3 Days','plural rescue bonus copy changed')
  attrs.RescuedAstronautCount=0;currentDay=10;updateDay()
  expect(#calls==before+2,'zero rescued astronauts announced rescue bonus')
  attrs.RescuedAstronautCount=0/0;currentDay=12;updateDay()
  expect(#calls==before+2,'invalid rescue count announced bonus')
  attrs.RunState='Lost';attrs.RescuedAstronautCount=1;currentDay=14;updateDay()
  expect(#calls==before+2,'ended run announced rescue bonus')
- expect(queueCount==2 and dayValue.Text=='014','notification routing changed day transition or day formatting')
+ attrs.RunState='Active';attrs.Phase='CollectPickaxes';currentDay=16;updateDay()
+ expect(#calls==before+2,'opening phase announced rescue bonus')
 end
 do
  local attributes={}
@@ -131,8 +121,7 @@ do
 end
 do
  local Rules=loadSource(${quote(read('src/shared/Modules/RevealBoundaryRules.luau'))})
- local CONFIG={WARNING_DISTANCE_STUDS=10,WARNING_HYSTERESIS_STUDS=2,CONTACT_DISTANCE_STUDS=1,VIEW_DISTANCE_STUDS=200,WARNING_VIEWPORT_MARGIN=10,WARNING_WIDTH=300,
-  STARTUP_TEXT='STARTUP',CONTACT_TEXT='CONTACT',WARNING_TEXT='WARNING',STARTUP_DETAIL='STARTUP DETAIL',MAX_LEVEL_DETAIL='MAX',WARNING_DETAIL='DETAIL',
+ local CONFIG={WARNING_DISTANCE_STUDS=10,WARNING_HYSTERESIS_STUDS=2,CONTACT_DISTANCE_STUDS=1,VIEW_DISTANCE_STUDS=200,
   EDGE_INSET_STUDS=0,SAMPLE_SPACING_STUDS=5,SURFACE_QUERY_INTERVAL_SECONDS=1,SURFACE_REFRESH_SECONDS=1,REACTIVE_DISTANCE_STUDS=10,
   EDGE_FAR_TRANSPARENCY=.8,EDGE_NEAR_TRANSPARENCY=.2,SHIMMER_PERIOD_SECONDS=2,SHIMMER_TRANSPARENCY=.1,EDGE_WIDTH_STUDS=1,REACTIVE_WIDTH_STUDS=1}
  local ATTRIBUTES={LEVEL_READY_PREFIX='Ready'}
@@ -151,7 +140,6 @@ do
  local pool={count=3,positions={}}
  local folderAttrs={}
  local folder={SetAttribute=function(_,name,value)folderAttrs[name]=value end}
- local panel,title,detail,uiScale={Visible=false},{Text=''},{Text=''},{Scale=1}
  local warningVisible=false
  local notificationText=nil
  local observedMarker,committedRadius,lastRadius,lastCenter,lastStartAngle=nil,nil,nil,nil,nil
@@ -162,12 +150,12 @@ do
  local Surface={Hide=function()worldHides+=1 end,HasTerrainAbove=function()return false end,Sample=function()return 3 end,Render=function()worldRenders+=1 end}
  local clearDust=noop
  local expanded={Fire=noop}
- ${region(boundary, 'local function hide(', 'local function createWarning(')}
+ ${region(boundary, 'local function hide(', 'local function createDust(')}
  ${region(boundary, 'local function update(', 'function Controller.Init(')}
  local before=#calls
  update()
  expect(active.boundary and active.boundary.text=='Exploration Limit — Upgrade the Generator to Explore Farther' and active.boundary.seconds==nil,'near edge did not show persistent exploration notice')
- expect(not panel.Visible and worldRenders==1 and folderAttrs.Visible==true,'hidden legacy boundary panel disabled world boundary presentation')
+ expect(worldRenders==1 and folderAttrs.Visible==true,'boundary notice disabled world boundary presentation')
  update()
  expect(#calls==before+1,'unchanged boundary repeatedly restarted notification')
  root.Position=vector.new(99.5,0,0);update()
@@ -180,7 +168,7 @@ do
  expect(active.boundary==nil and folderAttrs.Startup==true,'startup boundary duplicate objective was not dropped')
  phase='NormalRun';root.Position=vector.new(99,0,0);update()
  playerAttrs.Guidance=false;update()
- expect(active.boundary==nil and not panel.Visible,'disabled guidance retained boundary text')
+ expect(active.boundary==nil,'disabled guidance retained boundary text')
  playerAttrs.Guidance=true;update();playerAttrs.IsAlive=false;update()
  expect(active.boundary==nil and worldHides>0,'character invalidation failed to clear boundary notice/world presentation')
 end

@@ -251,3 +251,55 @@ controls spec decision, then the raid pacing measurement.
   `CraftingWorldChecks.luau` (asserts 9 Iron; current recipes need 10)
   (verify); whether any overnight copy should change.
 
+
+## 2026-10-18 · Claude Code (new game HUD, item icons, Figma workflow)
+
+- **Spec:** [specs/new-game-hud.md](specs/new-game-hud.md), approved with
+  Title Case notification copy, plus the agreed motion plan (`102759a`,
+  `86c0653`, `a616ca5`). The artist's HUD is the Studio-authored
+  `StarterGui.HUD`, not `GameHUD`; a history copy is in
+  `assets/ui/HUD.rbxm`.
+- **Built**, in 11 steps, mostly by Codex, with Claude reviewing,
+  fixing and playtesting each:
+  - root `6ec69ab`, hotbar `01177c8`, vitals `f208f4a`, day counter `7c0c511`
+  - notifications `b74175c`, hints `49ee18a`, panels `00171a5`
+  - settings saved to the profile `4bc5c00`, settings applied `528c4a5`
+  - crewmates and server health mirror `ef13448`, motion `21a418d`
+
+  Old HUD pieces are turned off by `HUDConfig.LEGACY_ENABLED` flags, not
+  deleted. Full detail is in
+  [systems/HUDController.md](systems/HUDController.md).
+- **After human feedback:**
+  - The day digits were too far apart; they now fit the label's rendered
+    width.
+  - The hotbar shows flat item icons in the artist's style instead of 3D
+    renders (`ab54c98`, generator `tools/ui/item_icons.py`).
+- **Docs:** design system and Figma workflow in [ui/](ui/hud-design-system.md)
+  (`f685063`).
+- **Status:** all committed, nothing pushed.
+  - Every `tools/hud` runner and the onboarding, crafting and profile
+    suites pass.
+  - Desktop-size Studio checks were done step by step.
+  - `StarterGui.GameHUD.Enabled` was found off again and turned back on
+    (it holds the touch buttons, sprint, spectate and results). The human
+    needs to save the place.
+- **Next steps:**
+  1. The human authorizes the Figma connector and answers the open
+     questions in [ui/figma-workflow.md](ui/figma-workflow.md): artist
+     source files, the font name, and the review path.
+  2. Then draft the touch action buttons first.
+- **Still (verify):**
+  - phone and tablet sizes for everything
+  - a 2–3 player crewmates test
+  - settings persistence on real servers (Studio uses a mock store)
+  - the drop hint with a real held item
+  - Camera Shake feel and audio balance
+- **Release note:** publish the game and lobby together, because the
+  settings packet layout changed.
+- **Gotchas:**
+  - The Codex forwarder failed three times on shell quoting. Telling it to
+    write the brief to a file fixed it.
+  - A stalled Studio viewport freezes tweens and screenshots, so don't
+    mistake that for a code bug.
+  - `upload_image` takes `http://localhost` URLs, so serve files with
+    `python -m http.server`.

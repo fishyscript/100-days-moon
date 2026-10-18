@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { settingsConfigFixture } from './settings-config-fixture.mjs';
 
 // Execute the whole production view/rules with the HUD harness engine doubles.
 const sources = Object.fromEntries(Object.entries({
@@ -59,8 +60,11 @@ local Color3 = { fromRGB = function(r: number, g: number, b: number): any return
 ` + shared.slice(enumEnd, prefixEnd);
 prefix = prefix
   .replace('-- LOAD_PRODUCTION_SOURCES', Object.entries(sources).map(([name, source]) => `sources.${name} = ${quote(source)}`).join('\n'))
-  .replace('-- LOAD_PRODUCTION_LOADOUT', ['CAMERA', 'LOADOUT', 'SACK', 'WORLD_ITEMS', 'GROUND_TOOLS', 'UPGRADES', 'OXYGEN']
-    .map((name) => `GameConfig.${name} = ${configTable(name)}`).join('\n'));
+  .replace('-- LOAD_PRODUCTION_LOADOUT', [
+    ...['CAMERA', 'LOADOUT', 'SACK', 'WORLD_ITEMS', 'GROUND_TOOLS', 'UPGRADES', 'OXYGEN']
+      .map((name) => `GameConfig.${name} = ${configTable(name)}`),
+    settingsConfigFixture(),
+  ].join('\n'));
 const output = path.resolve('tmp/hud/hints-tests.luau');
 fs.mkdirSync(path.dirname(output), { recursive: true });
 const camera = fs.readFileSync('src/client/Controllers/CameraModeController.luau', 'utf8');

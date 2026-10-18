@@ -1,7 +1,16 @@
 --!strict
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ClassStockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
+
+export type PlayerSettings = {
+	ReducedHudMotion: boolean,
+	MusicVolume: number,
+	SoundEffectsVolume: number,
+	PerformanceMode: boolean,
+	CameraShake: boolean,
+}
 
 export type PendingRunRecap = {
 	runId: string,
@@ -25,9 +34,7 @@ export type PlayerProfileData = {
 		TotalAstronautsReturned: number,
 		TotalEnemyKills: number,
 	},
-	Settings: {
-		ReducedHudMotion: boolean,
-	},
+	Settings: PlayerSettings,
 	Tutorial: {
 		Version: number,
 		Status: string,
@@ -61,9 +68,7 @@ local function create(): PlayerProfileData
 			TotalAstronautsReturned = 0,
 			TotalEnemyKills = 0,
 		},
-		Settings = {
-			ReducedHudMotion = false,
-		},
+		Settings = table.clone(GameConfig.FOUNDATION.SETTINGS.DEFAULTS),
 		Tutorial = {
 			Version = 3,
 			Status = "NotStarted",

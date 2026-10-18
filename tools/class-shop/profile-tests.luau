@@ -199,6 +199,7 @@ local packetTable = setmetatable({}, {
 	end,
 })
 local persisted, activeProfiles, saveMode, saveDelay = {}, {}, "success", 0
+local savedSettingsOverrides = nil
 local template, store = nil, {}
 local loadDelay = 0
 function store:StartSessionAsync(key, options)
@@ -244,6 +245,11 @@ function store:StartSessionAsync(key, options)
 		if saveMode == "wrongRevision" then
 			data.Classes.Revision -= 1
 		end
+		if savedSettingsOverrides then
+			for key, value in savedSettingsOverrides do
+				data.Settings[key] = value
+			end
+		end
 		local function finish()
 			if not self.active then
 				return
@@ -271,11 +277,23 @@ function profileStore.New(_, initial)
 end
 local loaded = {
 	ProfileStore = profileStore,
-	FoundationNetwork = { Packets = packetTable, SettingsAction = { Sync = 1, SetReducedHudMotion = 2 } },
+	FoundationNetwork = {
+		Packets = packetTable,
+		SettingsAction = {
+			Sync = 1,
+			SetReducedHudMotion = 2,
+			SetMusicVolume = 3,
+			SetSoundEffectsVolume = 4,
+			SetPerformanceMode = 5,
+			SetCameraShake = 6,
+		},
+	},
 
 	ByteNet = {
 		uint8 = "uint8",
+		uint16 = "uint16",
 		uint32 = "uint32",
+		float32 = "float32",
 		float64 = "float64",
 		bool = "bool",
 		string = "string",
@@ -583,8 +601,349 @@ if suite == "controller" then
 	print("ClassShopController PASS", checks, "network reconciliation cases")
 	return
 end
+if suite == "settings" then
+	loaded.FoundationNetwork = nil
+end
 local data = loadModule("PlayerDataService")
 data.Init()
+if suite == "settings" then
+	local config = loadModule("FoundationConfig")
+	local defaults = config.SETTINGS.DEFAULTS
+	local action = loadModule("FoundationNetwork").SettingsAction
+	local profileTemplate = loadModule("ProfileTemplate")
+	local nextPlayerId = 3000
+	local function newPlayer(settings)
+		nextPlayerId += 1
+		local seed = profileTemplate.Create()
+		seed.Settings = settings
+		persisted[config.PROFILE.KEY_PREFIX .. nextPlayerId] = seed
+		return addPlayer(nextPlayerId)
+	end
+	local function assertSettings(actual, expected, context)
+		for name in defaults do
+			check(actual[name] == expected[name], context .. ": " .. name)
+		end
+	end
+	local function send(p, request)
+		packet("SettingsRequest").callback(request, p)
+	end
+	local function commit(p, command, value)
+		send(p, { action = command, revision = 0, enabled = value, value = value })
+	end
+	local function current(p)
+		return activeProfiles[config.PROFILE.KEY_PREFIX .. p.UserId]
+	end
+	local function snapshot(p)
+		local sent = packet("ProfileSnapshot").sent
+		for i = #sent, 1, -1 do
+			if sent[i].player == p then
+				return sent[i].data
+			end
+		end
+		error("missing profile snapshot")
+	end
+	local function assertPublished(p, expected)
+		local actual = snapshot(p)
+		local fields = {
+			ReducedHudMotion = "reducedHudMotion",
+			MusicVolume = "musicVolume",
+			SoundEffectsVolume = "soundEffectsVolume",
+			PerformanceMode = "performanceMode",
+			CameraShake = "cameraShake",
+		}
+		for name, field in fields do
+			check(p:GetAttribute(name) == expected[name], "attribute " .. name)
+			check(actual[field] == expected[name], "snapshot " .. field)
+		end
+	end
+	check(config.PROFILE.SCHEMA_VERSION == 3 and profileTemplate.Create().SchemaVersion == 3, "settings bumped schema")
+	assertSettings(profileTemplate.Create().Settings, defaults, "template defaults")
+	for _, settings in { {}, { ReducedHudMotion = true }, "bad settings" } do
+		local p = newPlayer(settings)
+		local expected = copy(defaults)
+		if type(settings) == "table" and settings.ReducedHudMotion then
+			expected.ReducedHudMotion = true
+		end
+		assertSettings(data.GetProfileData(p).Settings, expected, "legacy normalization")
+		assertPublished(p, expected)
+		removePlayer(p)
+	end
+	for _, case in
+		{
+			{ value = nil, expected = 1 },
+			{ value = 0 / 0, expected = 1 },
+			{ value = math.huge, expected = 1 },
+			{ value = -math.huge, expected = 1 },
+			{ value = "0.4", expected = 1 },
+			{ value = false, expected = 1 },
+			{ value = {}, expected = 1 },
+			{ value = -0.2, expected = 0 },
+			{ value = 2, expected = 1 },
+			{ value = 0.375, expected = 0.375 },
+		}
+	do
+		local p = newPlayer({ MusicVolume = case.value, SoundEffectsVolume = case.value })
+		local settings = data.GetProfileData(p).Settings
+		check(
+			settings.MusicVolume == case.expected and settings.SoundEffectsVolume == case.expected,
+			"volume normalization"
+		)
+		removePlayer(p)
+	end
+	for _, value in { true, false, "false", 0, 1, {} } do
+		local p = newPlayer({ ReducedHudMotion = value, PerformanceMode = value, CameraShake = value })
+		local settings = data.GetProfileData(p).Settings
+		check(settings.ReducedHudMotion == (value == true), "reduced motion normalization")
+		check(settings.PerformanceMode == (value == true), "performance normalization")
+		check(settings.CameraShake == (value ~= false), "camera normalization")
+		removePlayer(p)
+	end
+	loadDelay = 1
+	local notReady = newPlayer({ MusicVolume = 0.4, CameraShake = false })
+	send(notReady, { action = action.Sync })
+	check(not snapshot(notReady).ready, "not-ready Sync claims ready")
+	assertPublished(notReady, defaults)
+	advance(0.21)
+	commit(notReady, action.SetMusicVolume, 0.8)
+	advance(1)
+	loadDelay = 0
+	check(data.GetProfileData(notReady).Settings.MusicVolume == 0.4, "request changed an unloaded profile")
+	removePlayer(notReady)
+
+	local commands = {
+		{ action = action.SetReducedHudMotion, name = "ReducedHudMotion", value = true },
+		{ action = action.SetMusicVolume, name = "MusicVolume", value = 0.375 },
+		{ action = action.SetSoundEffectsVolume, name = "SoundEffectsVolume", value = 0.625 },
+		{ action = action.SetPerformanceMode, name = "PerformanceMode", value = true },
+		{ action = action.SetCameraShake, name = "CameraShake", value = false },
+	}
+	for _, command in commands do
+		local p = newPlayer({})
+		local profile = current(p)
+		local expected = copy(defaults)
+		local before = #packet("ProfileSnapshot").sent
+		commit(p, command.action, command.value)
+		expected[command.name] = command.value
+		assertSettings(profile.Data.Settings, expected, "accepted mutation")
+		assertPublished(p, expected)
+		check(#packet("ProfileSnapshot").sent == before + 1, "accepted mutation did not publish once")
+		commit(p, command.action, defaults[command.name])
+		assertSettings(profile.Data.Settings, expected, "cooldown")
+		advance(0.21)
+		commit(p, command.action, command.value)
+		check(#packet("ProfileSnapshot").sent == before + 1 and profile.saves == 0, "unchanged request was not a no-op")
+		advance(config.PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS)
+		check(profile.saves == 1, "debounced mutation did not save exactly once")
+		assertSettings(profile.LastSavedData.Settings, expected, "persisted settings")
+		advance(0.21)
+		commit(p, command.action, command.value)
+		advance(config.PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS)
+		check(profile.saves == 1, "unchanged request scheduled another save")
+		removePlayer(p)
+	end
+	for _, command in { action.SetMusicVolume, action.SetSoundEffectsVolume } do
+		local boundaryPlayer = newPlayer({})
+		local before = #packet("ProfileSnapshot").sent
+		commit(boundaryPlayer, command, config.SETTINGS.MIN_VOLUME)
+		local name = if command == action.SetMusicVolume then "MusicVolume" else "SoundEffectsVolume"
+		check(
+			data.GetProfileData(boundaryPlayer).Settings[name] == config.SETTINGS.MIN_VOLUME,
+			"minimum volume was rejected"
+		)
+		advance(0.21)
+		commit(boundaryPlayer, command, config.SETTINGS.MAX_VOLUME)
+		assertSettings(data.GetProfileData(boundaryPlayer).Settings, defaults, "volume endpoints accepted")
+		check(#packet("ProfileSnapshot").sent == before + 2, "volume endpoints did not publish")
+		removePlayer(boundaryPlayer)
+	end
+	local firstPlayer, secondPlayer = newPlayer({}), newPlayer({})
+	commit(firstPlayer, action.SetMusicVolume, 0.2)
+	commit(secondPlayer, action.SetMusicVolume, 0.3)
+	check(
+		data.GetProfileData(firstPlayer).Settings.MusicVolume == 0.2
+			and data.GetProfileData(secondPlayer).Settings.MusicVolume == 0.3,
+		"cooldown was shared between players"
+	)
+	removePlayer(firstPlayer)
+	removePlayer(secondPlayer)
+	local p = newPlayer({})
+	local profile = current(p)
+	local sentBeforeInvalid = #packet("ProfileSnapshot").sent
+	for _, command in commands do
+		local malformed = if type(command.value) == "number"
+			then { 0 / 0, math.huge, -math.huge, -0.1, 5, "0.5", true, {} }
+			else { 0 / 0, math.huge, 5, "true", {} }
+		for _, value in malformed do
+			commit(p, command.action, value)
+			advance(0.21)
+		end
+		send(p, { action = command.action })
+		advance(0.21)
+	end
+	for _, badAction in { 0 / 0, math.huge, -1, 0, 3.5, 7, 255, "3", {}, false } do
+		send(p, { action = badAction, value = 0.5, enabled = true })
+		advance(0.21)
+	end
+	for _, badRequest in { "request", false, 5 } do
+		send(p, badRequest)
+	end
+	send(p, nil)
+	send(nil, { action = action.SetMusicVolume, value = 0.5 })
+	send({ Parent = nil }, { action = action.SetMusicVolume, value = 0.5 })
+	assertSettings(profile.Data.Settings, defaults, "invalid mutation")
+	check(
+		profile.saves == 0 and #packet("ProfileSnapshot").sent == sentBeforeInvalid,
+		"invalid request published or saved"
+	)
+	removePlayer(p)
+
+	-- Different controls changed inside the debounce must produce one whole-state save.
+	p = newPlayer({})
+	profile = current(p)
+	local expected = copy(defaults)
+	for _, command in commands do
+		commit(p, command.action, command.value)
+		expected[command.name] = command.value
+		advance(0.21)
+	end
+	advance(config.PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS)
+	check(profile.saves == 1, "mixed changes did not coalesce")
+	assertSettings(profile.LastSavedData.Settings, expected, "mixed changes persisted")
+	local userId = p.UserId
+	removePlayer(p)
+	p = addPlayer(userId)
+	assertSettings(data.GetProfileData(p).Settings, expected, "settings restored on a later session")
+	assertPublished(p, expected)
+	removePlayer(p)
+
+	-- An older save completing during a newer worker cannot satisfy the new marker.
+	p = newPlayer({})
+	profile = current(p)
+	local markers = {}
+	local originalConfirm = data.SaveAndConfirm
+	data.SaveAndConfirm = function(player, marker, timeout)
+		table.insert(markers, marker)
+		return originalConfirm(player, marker, timeout)
+	end
+	saveDelay = 3
+	commit(p, action.SetMusicVolume, 0.2)
+	advance(config.PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS + 0.1)
+	commit(p, action.SetCameraShake, false)
+	advance(config.PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS + 1.1)
+	check(
+		#markers == 2 and markers[1].settings.CameraShake == true and markers[2].settings.CameraShake == false,
+		"debounced save markers alias mutable Settings"
+	)
+	check(profile.LastSavedData.Settings.CameraShake == true, "older save fixture did not complete first")
+	advance(2)
+	check(
+		profile.saves == 2
+			and profile.LastSavedData.Settings.MusicVolume == 0.2
+			and profile.LastSavedData.Settings.CameraShake == false,
+		"in-flight mixed changes did not confirm latest state"
+	)
+	data.SaveAndConfirm = originalConfirm
+	saveDelay = 0
+	removePlayer(p)
+
+	-- An OnAfterSave event with any stale setting must fail whole-table confirmation.
+	p = newPlayer(expected)
+	profile = current(p)
+	for name, default in defaults do
+		savedSettingsOverrides = { [name] = default }
+		local confirmed = nil
+		taskFixture.spawn(function()
+			confirmed = data.SaveAndConfirm(p, { settings = copy(expected) }, 0.1)
+		end)
+		advance(0.2)
+		check(confirmed == false, "stale " .. name .. " incorrectly confirmed whole Settings")
+	end
+	savedSettingsOverrides = nil
+	local confirmed = nil
+	taskFixture.spawn(function()
+		confirmed = data.SaveAndConfirm(p, { settings = copy(expected) }, 0.1)
+	end)
+	advance(0.2)
+	check(confirmed == true, "complete Settings snapshot did not confirm")
+	removePlayer(p)
+
+	-- Retried saves retain telemetry, name every pending setting, and stop once durable.
+	local events = {}
+	services.AnalyticsService.LogCustomEvent = function(_, _, name, _, fields)
+		table.insert(events, { name = name, fields = copy(fields) })
+	end
+	studio = false
+	p = newPlayer({})
+	saveMode = "drop"
+	commit(p, action.SetMusicVolume, 0.2)
+	advance(config.PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS + 0.1)
+	commit(p, action.SetCameraShake, false)
+	advance(config.PROFILE.SAVE_CONFIRM_TIMEOUT_SECONDS + 0.1)
+	for _, event in events do
+		check(event.name ~= "ProfileSettingsSaveRetry", "superseded worker logged a stale retry")
+	end
+	removePlayer(p)
+	table.clear(events)
+	p = newPlayer({})
+	profile = current(p)
+	saveMode = "drop"
+	commit(p, action.SetMusicVolume, 0.2)
+	advance(0.21)
+	commit(p, action.SetCameraShake, false)
+	advance(config.PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS + config.PROFILE.SAVE_CONFIRM_TIMEOUT_SECONDS + 0.1)
+	local retries = {}
+	for _, event in events do
+		if event.name == "ProfileSettingsSaveRetry" then
+			table.insert(retries, event)
+		end
+	end
+	check(#retries == 1, "retry health event not logged once")
+	check(
+		string.find(retries[1].fields.setting, "MusicVolume", 1, true) ~= nil
+			and string.find(retries[1].fields.setting, "CameraShake", 1, true) ~= nil,
+		"retry log omitted mixed setting names"
+	)
+	saveMode = "success"
+	advance(config.PROFILE.SAVE_RETRY_SECONDS + 0.1)
+	check(
+		profile.saves == 2
+			and profile.LastSavedData.Settings.MusicVolume == 0.2
+			and profile.LastSavedData.Settings.CameraShake == false,
+		"retry did not persist mixed state"
+	)
+	advance(config.PROFILE.SAVE_RETRY_SECONDS + 0.1)
+	check(profile.saves == 2, "successful retry kept saving")
+	removePlayer(p)
+	studio = true
+
+	check(
+		action.Sync == 1
+			and action.SetReducedHudMotion == 2
+			and action.SetMusicVolume == 3
+			and action.SetSoundEffectsVolume == 4
+			and action.SetPerformanceMode == 5
+			and action.SetCameraShake == 6,
+		"settings action IDs drifted"
+	)
+	local requestSchema = packet("SettingsRequest").schema
+	check(
+		requestSchema.action == "uint8"
+			and requestSchema.revision == "uint16"
+			and requestSchema.enabled == "bool"
+			and requestSchema.value == "float32",
+		"settings packet layout"
+	)
+	local snapshotSchema = packet("ProfileSnapshot").schema
+	check(
+		snapshotSchema.musicVolume == "float32"
+			and snapshotSchema.soundEffectsVolume == "float32"
+			and snapshotSchema.performanceMode == "bool"
+			and snapshotSchema.cameraShake == "bool",
+		"profile settings packet layout"
+	)
+	print("Settings PASS", checks, "normalization, hostile requests, publication, debounce, and durable-save cases")
+	return
+end
 if suite == "shop" then
 	local network = loadModule("ClassNetwork")
 	loadModule("ClassShopSystem").Init()

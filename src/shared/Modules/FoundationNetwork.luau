@@ -18,6 +18,10 @@ end
 local SettingsAction = table.freeze({
 	Sync = 1,
 	SetReducedHudMotion = 2,
+	SetMusicVolume = 3,
+	SetSoundEffectsVolume = 4,
+	SetPerformanceMode = 5,
+	SetCameraShake = 6,
 })
 
 local TutorialStatus = table.freeze({
@@ -104,6 +108,10 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				totalRescues = ByteNet.uint32,
 				totalEnemyKills = ByteNet.uint32,
 				reducedHudMotion = ByteNet.bool,
+				musicVolume = ByteNet.float32,
+				soundEffectsVolume = ByteNet.float32,
+				performanceMode = ByteNet.bool,
+				cameraShake = ByteNet.bool,
 			}),
 		}),
 		SettingsRequest = ByteNet.definePacket({
@@ -111,6 +119,7 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				action = ByteNet.uint8,
 				revision = ByteNet.uint16,
 				enabled = ByteNet.bool,
+				value = ByteNet.float32,
 			}),
 		}),
 		TutorialSnapshot = ByteNet.definePacket({

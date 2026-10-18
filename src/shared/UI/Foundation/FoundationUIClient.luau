@@ -13,6 +13,7 @@ local ReactRoblox = require(Packages:WaitForChild("ReactRoblox")) :: any
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
+local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local CombatDamageOverlay = require(script.Parent.CombatDamageOverlay)
 local CombatDamageStore = require(script.Parent.CombatDamageStore)
 local FoundationApp = require(script.Parent.FoundationApp)
@@ -189,6 +190,7 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 	local loadingGateOpen = placeKind ~= "Game"
 	local tutorialSyncScheduled = false
 	local tutorialHydrated = false
+	local settingsBinding = PlayerSettingsClient.Start(localPlayer)
 
 	local profile = {
 		revision = 0,
@@ -200,6 +202,10 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		totalRescues = 0,
 		totalEnemyKills = 0,
 		reducedHudMotion = localPlayer:GetAttribute("ReducedHudMotion") == true,
+		musicVolume = PlayerSettingsClient.Get("MusicVolume") :: number,
+		soundEffectsVolume = PlayerSettingsClient.Get("SoundEffectsVolume") :: number,
+		performanceMode = PlayerSettingsClient.Get("PerformanceMode") :: boolean,
+		cameraShake = PlayerSettingsClient.Get("CameraShake") :: boolean,
 	}
 	local tutorial = {
 		revision = 0,
@@ -283,11 +289,7 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 					Packets.RunRecapReady.send(true)
 				end,
 				onReducedMotionChanged = function(enabled: boolean)
-					Packets.SettingsRequest.send({
-						action = FoundationNetwork.SettingsAction.SetReducedHudMotion,
-						revision = profile.revision,
-						enabled = enabled,
-					})
+					settingsBinding.SetReducedHudMotion(enabled)
 				end,
 				onRejoinCommand = function(action: number)
 					Packets.RejoinCommand.send({
@@ -325,6 +327,7 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 			return
 		end
 		profile = data
+		settingsBinding.ApplySnapshot(data)
 		render()
 	end)
 
@@ -400,11 +403,7 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 
 	render()
 
-	Packets.SettingsRequest.send({
-		action = FoundationNetwork.SettingsAction.Sync,
-		revision = 0,
-		enabled = false,
-	})
+	settingsBinding.RequestSync()
 	if placeKind == "Lobby" then
 		Packets.PendingRunRecapCommand.send({
 			action = FoundationNetwork.PendingRunRecapCommandAction.Sync,
@@ -477,6 +476,7 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 			return
 		end
 		cleanedUp = true
+		settingsBinding.Destroy()
 		mounted = false
 		if placeKind == "Game" then
 			localPlayer:SetAttribute(HUDConfig.ATTRIBUTES.RECAP_VISIBLE, false)

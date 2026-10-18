@@ -12,8 +12,20 @@ local FoundationConfig = {
 		SAVE_CONFIRM_POLL_SECONDS = 0.05,
 		SAVE_RETRY_SECONDS = 2,
 		SETTINGS_REQUEST_COOLDOWN_SECONDS = 0.2,
+		SETTINGS_RESPONSE_TIMEOUT_SECONDS = 2,
 		SETTINGS_SAVE_DEBOUNCE_SECONDS = 2,
 	},
+	SETTINGS = table.freeze({
+		DEFAULTS = table.freeze({
+			ReducedHudMotion = false,
+			MusicVolume = 1,
+			SoundEffectsVolume = 1,
+			PerformanceMode = false,
+			CameraShake = true,
+		}),
+		MIN_VOLUME = 0,
+		MAX_VOLUME = 1,
+	}),
 	TUTORIAL = {
 		VERSION = 3,
 		V2_VERSION = 2,

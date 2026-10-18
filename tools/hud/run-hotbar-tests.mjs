@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { settingsConfigFixture } from './settings-config-fixture.mjs';
 
 // Runs the complete production view, not extracted render/source-regex copies.
 const sourceFiles = {
@@ -25,7 +26,7 @@ const quote = (value) => `[====[${value}]====]`;
 const fixture = fs.readFileSync('tools/hud/hotbar-tests.luau', 'utf8');
 const code = fixture
   .replace('-- LOAD_PRODUCTION_SOURCES', Object.entries(sources).map(([name, source]) => `sources.${name} = ${quote(source)}`).join('\n'))
-  .replace('-- LOAD_PRODUCTION_LOADOUT', `GameConfig.LOADOUT = ${gameConfig.slice(open, close + 1)}`);
+  .replace('-- LOAD_PRODUCTION_LOADOUT', `GameConfig.LOADOUT = ${gameConfig.slice(open, close + 1)}\n${settingsConfigFixture()}`);
 const output = path.resolve('tmp/hud/hotbar-tests.luau');
 fs.mkdirSync(path.dirname(output), { recursive: true });
 fs.writeFileSync(output, code);

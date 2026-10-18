@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { settingsConfigFixture } from './settings-config-fixture.mjs';
 
 const sources = Object.fromEntries(Object.entries({
   HUDNotifications: 'src/shared/UI/HUDNotifications.luau',
@@ -30,6 +31,7 @@ const prefix = hotbarFixture.slice(0, prefixEnd)
   .replace('-- LOAD_PRODUCTION_LOADOUT', [
     ...['PLACE_IDS', 'LOADOUT', 'RUN', 'ONBOARDING_PRESENTATION'].map((name) => `GameConfig.${name} = ${configTable(name)}`),
     `GameConfig.RUN_OPENING.ATTRIBUTES = ${configTable('RUN_OPENING').match(/ATTRIBUTES\s*=\s*(\{[^}]*\})/)?.[1] ?? (() => { throw new Error('Missing opening attributes'); })()}`,
+    settingsConfigFixture(),
   ].join('\n'));
 const fixture = fs.readFileSync('tools/hud/notification-tests.luau', 'utf8');
 const output = path.resolve('tmp/hud/notification-tests.luau');

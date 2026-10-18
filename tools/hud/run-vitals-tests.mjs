@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { settingsConfigFixture } from './settings-config-fixture.mjs';
 
 // Execute the complete production view using the same engine doubles as the
 // hotbar harness. Keep this fixture here so step 3 needs only one new test file.
@@ -26,7 +27,10 @@ const prefixEnd = hotbarFixture.indexOf('local localPlayer = Instance.new("Playe
 if (prefixEnd < 0) throw new Error('Missing hotbar engine-double fixture boundary');
 const prefix = hotbarFixture.slice(0, prefixEnd)
   .replace('-- LOAD_PRODUCTION_SOURCES', Object.entries(sources).map(([name, source]) => `sources.${name} = ${quote(source)}`).join('\n'))
-  .replace('-- LOAD_PRODUCTION_LOADOUT', ['LOADOUT', 'HUNGER', 'OXYGEN'].map((name) => `GameConfig.${name} = ${configTable(name)}`).join('\n'));
+  .replace('-- LOAD_PRODUCTION_LOADOUT', [
+    ...['LOADOUT', 'HUNGER', 'OXYGEN'].map((name) => `GameConfig.${name} = ${configTable(name)}`),
+    settingsConfigFixture(),
+  ].join('\n'));
 const fixture = String.raw`
 local colors: any = {}
 local function color3(r: number, g: number, b: number): any

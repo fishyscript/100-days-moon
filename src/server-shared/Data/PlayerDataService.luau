@@ -17,6 +17,10 @@ local ProfileMutationRules = require(script.Parent.ProfileMutationRules)
 local ProfileTemplate = require(script.Parent.ProfileTemplate)
 
 type PlayerProfileData = ProfileTemplate.PlayerProfileData
+type PlayerSettings = ProfileTemplate.PlayerSettings
+type SettingName = "ReducedHudMotion" | "MusicVolume" | "SoundEffectsVolume" | "PerformanceMode" | "CameraShake"
+export type SettingsSaveMarker = { settings: PlayerSettings }
+type SaveMarker = string | SettingsSaveMarker
 
 export type ProfileSnapshot = {
 	revision: number,
@@ -28,6 +32,10 @@ export type ProfileSnapshot = {
 	totalRescues: number,
 	totalEnemyKills: number,
 	reducedHudMotion: boolean,
+	musicVolume: number,
+	soundEffectsVolume: number,
+	performanceMode: boolean,
+	cameraShake: boolean,
 }
 
 export type ClassSnapshot = ClassRules.ClassSnapshot
@@ -42,9 +50,16 @@ export type FirstContactCompletionReceipt = {
 }
 
 local PROFILE = GameConfig.FOUNDATION.PROFILE
+local SETTINGS = GameConfig.FOUNDATION.SETTINGS
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 local Packets = FoundationNetwork.Packets
-local REDUCED_MOTION_SAVE_MARKER_PREFIX = "Setting:ReducedHudMotion:"
+local SETTINGS_BY_ACTION: { [number]: SettingName } = {
+	[FoundationNetwork.SettingsAction.SetReducedHudMotion] = "ReducedHudMotion",
+	[FoundationNetwork.SettingsAction.SetMusicVolume] = "MusicVolume",
+	[FoundationNetwork.SettingsAction.SetSoundEffectsVolume] = "SoundEffectsVolume",
+	[FoundationNetwork.SettingsAction.SetPerformanceMode] = "PerformanceMode",
+	[FoundationNetwork.SettingsAction.SetCameraShake] = "CameraShake",
+}
 local PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX = "PendingRunRecapCleared:"
 local PENDING_RECAP_SAVE_MARKER_PREFIX = "PendingRunRecap:"
 local CLASS_REVISION_SAVE_MARKER_PREFIX = "ClassRevision:"
@@ -61,6 +76,7 @@ local revisions: { [Player]: number } = {}
 local loadStartedAt: { [Player]: number } = {}
 local lastSettingsRequestAt: { [Player]: number } = {}
 local settingsSaveTokens: { [Player]: number } = {}
+local pendingSettingsNames: { [Player]: { [SettingName]: boolean } } = {}
 local confirmingSettlementMessageRunIds: { [Player]: { [string]: boolean } } = {}
 local confirmingFirstContactMessage: { [Player]: boolean } = {}
 local readySignal = Instance.new("BindableEvent")
@@ -94,6 +110,16 @@ local function finiteInteger(value: any, minimum: number, maximum: number): numb
 		return minimum
 	end
 	return math.clamp(math.floor(value), minimum, maximum)
+end
+
+local function isFiniteNumber(value: any): boolean
+	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+local function normalizeVolume(value: any, default: number): number
+	return if isFiniteNumber(value)
+		then math.clamp(value :: number, SETTINGS.MIN_VOLUME, SETTINGS.MAX_VOLUME)
+		else default
 end
 
 local function migrateData(data: { [any]: any }): boolean
@@ -170,6 +196,11 @@ local function normalizeData(data: any): PlayerProfileData?
 	data.Stats.TotalAstronautsReturned = finiteInteger(data.Stats.TotalAstronautsReturned, 0, 4_000_000_000)
 	data.Stats.TotalEnemyKills = finiteInteger(data.Stats.TotalEnemyKills, 0, 4_000_000_000)
 	data.Settings.ReducedHudMotion = data.Settings.ReducedHudMotion == true
+	data.Settings.MusicVolume = normalizeVolume(data.Settings.MusicVolume, SETTINGS.DEFAULTS.MusicVolume)
+	data.Settings.SoundEffectsVolume =
+		normalizeVolume(data.Settings.SoundEffectsVolume, SETTINGS.DEFAULTS.SoundEffectsVolume)
+	data.Settings.PerformanceMode = data.Settings.PerformanceMode == true
+	data.Settings.CameraShake = data.Settings.CameraShake ~= false
 	data.Tutorial.Status = if VALID_TUTORIAL_STATUS[data.Tutorial.Status] then data.Tutorial.Status else "NotStarted"
 	local tutorialVersion = finiteInteger(data.Tutorial.Version, 1, 255)
 	local migratedTutorial = TutorialRules.MigratePersistedRecord(
@@ -275,7 +306,12 @@ local function setSafeAttributes(player: Player, data: PlayerProfileData?)
 	player:SetAttribute("BestDay", if data then data.Stats.BestDay else 0)
 	player:SetAttribute("TotalAstronautsReturned", if data then data.Stats.TotalAstronautsReturned else 0)
 	player:SetAttribute("TotalEnemyKills", if data then data.Stats.TotalEnemyKills else 0)
-	player:SetAttribute("ReducedHudMotion", if data then data.Settings.ReducedHudMotion else false)
+	local settings = if data then data.Settings else SETTINGS.DEFAULTS
+	player:SetAttribute("ReducedHudMotion", settings.ReducedHudMotion)
+	player:SetAttribute("MusicVolume", settings.MusicVolume)
+	player:SetAttribute("SoundEffectsVolume", settings.SoundEffectsVolume)
+	player:SetAttribute("PerformanceMode", settings.PerformanceMode)
+	player:SetAttribute("CameraShake", settings.CameraShake)
 	player:SetAttribute(
 		GameConfig.CLASSES.ATTRIBUTES.EQUIPPED_CLASS_ID,
 		if data then ClassRules.GetEquippedClassId(data.Classes) else GameConfig.CLASSES.DEFAULT_CLASS_ID
@@ -303,7 +339,11 @@ function PlayerDataService.GetSnapshot(player: Player): ProfileSnapshot
 			bestDay = 0,
 			totalRescues = 0,
 			totalEnemyKills = 0,
-			reducedHudMotion = false,
+			reducedHudMotion = SETTINGS.DEFAULTS.ReducedHudMotion,
+			musicVolume = SETTINGS.DEFAULTS.MusicVolume,
+			soundEffectsVolume = SETTINGS.DEFAULTS.SoundEffectsVolume,
+			performanceMode = SETTINGS.DEFAULTS.PerformanceMode,
+			cameraShake = SETTINGS.DEFAULTS.CameraShake,
 		}
 	end
 
@@ -318,6 +358,10 @@ function PlayerDataService.GetSnapshot(player: Player): ProfileSnapshot
 		totalRescues = data.Stats.TotalAstronautsReturned,
 		totalEnemyKills = data.Stats.TotalEnemyKills,
 		reducedHudMotion = data.Settings.ReducedHudMotion,
+		musicVolume = data.Settings.MusicVolume,
+		soundEffectsVolume = data.Settings.SoundEffectsVolume,
+		performanceMode = data.Settings.PerformanceMode,
+		cameraShake = data.Settings.CameraShake,
 	}
 end
 
@@ -431,14 +475,35 @@ function PlayerDataService.UpdateTutorial(player: Player, mutator: (any) -> bool
 	return changed
 end
 
-function PlayerDataService.SetReducedHudMotion(player: Player, enabled: boolean): boolean
-	local data = PlayerDataService.GetProfileData(player)
-	if data == nil or type(enabled) ~= "boolean" or data.Settings.ReducedHudMotion == enabled then
+local function setSetting(player: Player, setting: SettingName, value: any): boolean
+	if setting == "MusicVolume" or setting == "SoundEffectsVolume" then
+		if not isFiniteNumber(value) or value < SETTINGS.MIN_VOLUME or value > SETTINGS.MAX_VOLUME then
+			return false
+		end
+	elseif type(value) ~= "boolean" then
 		return false
 	end
-	data.Settings.ReducedHudMotion = enabled
+	local data = PlayerDataService.GetProfileData(player)
+	if data == nil or data.Settings[setting] == value then
+		return false
+	end
+	if setting == "ReducedHudMotion" then
+		data.Settings.ReducedHudMotion = value :: boolean
+	elseif setting == "MusicVolume" then
+		data.Settings.MusicVolume = value :: number
+	elseif setting == "SoundEffectsVolume" then
+		data.Settings.SoundEffectsVolume = value :: number
+	elseif setting == "PerformanceMode" then
+		data.Settings.PerformanceMode = value :: boolean
+	elseif setting == "CameraShake" then
+		data.Settings.CameraShake = value :: boolean
+	end
 	PlayerDataService.PublishSnapshot(player)
 	return true
+end
+
+function PlayerDataService.SetReducedHudMotion(player: Player, enabled: boolean): boolean
+	return setSetting(player, "ReducedHudMotion", enabled)
 end
 
 function PlayerDataService.GrantStarDustOnce(player: Player, grantId: string, amount: number): boolean
@@ -487,12 +552,22 @@ function PlayerDataService.ApplySettlementReceipt(player: Player, receipt: Settl
 	return true
 end
 
-local function savedDataHasMarker(lastSavedData: any, marker: string?): boolean
+local function savedDataHasMarker(lastSavedData: any, marker: SaveMarker?): boolean
 	if marker == nil then
 		return type(lastSavedData) == "table"
 	end
 	if type(lastSavedData) ~= "table" then
 		return false
+	end
+	if type(marker) == "table" then
+		local savedSettings = lastSavedData.Settings
+		local expected = marker.settings
+		return type(savedSettings) == "table"
+			and savedSettings.ReducedHudMotion == expected.ReducedHudMotion
+			and savedSettings.MusicVolume == expected.MusicVolume
+			and savedSettings.SoundEffectsVolume == expected.SoundEffectsVolume
+			and savedSettings.PerformanceMode == expected.PerformanceMode
+			and savedSettings.CameraShake == expected.CameraShake
 	end
 	if string.sub(marker, 1, 6) == "Grant:" then
 		return type(lastSavedData.Unlocks) == "table" and lastSavedData.Unlocks[marker] == true
@@ -519,14 +594,6 @@ local function savedDataHasMarker(lastSavedData: any, marker: string?): boolean
 			and lastSavedData.Tutorial.Status == "Completed"
 			and lastSavedData.Tutorial.FirstContactComplete == true
 			and TutorialRules.IsTerminalRewardState(lastSavedData.Tutorial.RewardState)
-	end
-	if string.sub(marker, 1, #REDUCED_MOTION_SAVE_MARKER_PREFIX) == REDUCED_MOTION_SAVE_MARKER_PREFIX then
-		local expectedText = string.sub(marker, #REDUCED_MOTION_SAVE_MARKER_PREFIX + 1)
-		if expectedText ~= "true" and expectedText ~= "false" then
-			return false
-		end
-		return type(lastSavedData.Settings) == "table"
-			and lastSavedData.Settings.ReducedHudMotion == (expectedText == "true")
 	end
 	if string.sub(marker, 1, #PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX) == PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX then
 		local runId = string.sub(marker, #PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX + 1)
@@ -570,7 +637,7 @@ function PlayerDataService.ConfirmClassRevision(player: Player, sessionId: numbe
 	return true
 end
 
-function PlayerDataService.SaveAndConfirm(player: Player, marker: string?, timeoutSeconds: number?): boolean
+function PlayerDataService.SaveAndConfirm(player: Player, marker: SaveMarker?, timeoutSeconds: number?): boolean
 	local profile = profiles[player]
 	if profile == nil or not profile:IsActive() then
 		return false
@@ -818,6 +885,7 @@ local function releasePlayer(player: Player)
 	loadStartedAt[player] = nil
 	lastSettingsRequestAt[player] = nil
 	settingsSaveTokens[player] = nil
+	pendingSettingsNames[player] = nil
 	confirmingSettlementMessageRunIds[player] = nil
 	confirmingFirstContactMessage[player] = nil
 	if profile ~= nil and profile:IsActive() then
@@ -860,51 +928,75 @@ function PlayerDataService.Init()
 		if player == nil or player.Parent ~= Players or type(request) ~= "table" then
 			return
 		end
+		local action = request.action
+		if not isFiniteNumber(action) then
+			return
+		end
+		local setting: SettingName? = SETTINGS_BY_ACTION[action]
+		if action ~= FoundationNetwork.SettingsAction.Sync and setting == nil then
+			return
+		end
 		local now = os.clock()
 		if now - (lastSettingsRequestAt[player] or -math.huge) < PROFILE.SETTINGS_REQUEST_COOLDOWN_SECONDS then
 			return
 		end
 		lastSettingsRequestAt[player] = now
-		if request.action == FoundationNetwork.SettingsAction.Sync then
+		if action == FoundationNetwork.SettingsAction.Sync then
 			PlayerDataService.PublishSnapshot(player)
-		elseif
-			request.action == FoundationNetwork.SettingsAction.SetReducedHudMotion
-			and type(request.enabled) == "boolean"
-		then
-			if PlayerDataService.SetReducedHudMotion(player, request.enabled) then
-				local expectedEnabled = request.enabled :: boolean
-				local saveToken = (settingsSaveTokens[player] or 0) + 1
-				settingsSaveTokens[player] = saveToken
-				task.delay(PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS, function()
-					if
-						player.Parent == Players
-						and settingsSaveTokens[player] == saveToken
-						and PlayerDataService.IsReady(player)
-					then
-						local failureLogged = false
-						while
-							player.Parent == Players
-							and settingsSaveTokens[player] == saveToken
-							and PlayerDataService.IsReady(player)
-						do
-							if
-								PlayerDataService.SaveAndConfirm(
-									player,
-									`{REDUCED_MOTION_SAVE_MARKER_PREFIX}{if expectedEnabled then "true" else "false"}`
-								)
-							then
-								return
-							end
-							if not failureLogged then
-								failureLogged = true
-								logSaveHealth(player, "ProfileSettingsSaveRetry", { setting = "ReducedHudMotion" })
-							end
-							task.wait(PROFILE.SAVE_RETRY_SECONDS)
-						end
-					end
-				end)
-			end
+			return
 		end
+		if setting == nil then
+			return
+		end
+		local value = if setting == "MusicVolume" or setting == "SoundEffectsVolume"
+			then request.value
+			else request.enabled
+		if not setSetting(player, setting, value) then
+			return
+		end
+		local data = PlayerDataService.GetProfileData(player)
+		if data == nil then
+			return
+		end
+		-- Keep a detached whole-state marker: a mixed-settings save cannot confirm
+		-- against an older payload that happens to match only the latest control.
+		local marker: SettingsSaveMarker = { settings = table.freeze(table.clone(data.Settings)) }
+		local pending: { [SettingName]: boolean } = pendingSettingsNames[player] or {}
+		pending[setting] = true
+		pendingSettingsNames[player] = pending
+		local settingNames: { string } = {}
+		for name in pending do
+			table.insert(settingNames, name)
+		end
+		table.sort(settingNames)
+		local saveToken = (settingsSaveTokens[player] or 0) + 1
+		settingsSaveTokens[player] = saveToken
+		task.delay(PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS, function()
+			local failureLogged = false
+			while
+				player.Parent == Players
+				and settingsSaveTokens[player] == saveToken
+				and PlayerDataService.IsReady(player)
+			do
+				local confirmed = PlayerDataService.SaveAndConfirm(player, marker)
+				if
+					settingsSaveTokens[player] ~= saveToken
+					or player.Parent ~= Players
+					or not PlayerDataService.IsReady(player)
+				then
+					return
+				end
+				if confirmed then
+					pendingSettingsNames[player] = nil
+					return
+				end
+				if not failureLogged then
+					failureLogged = true
+					logSaveHealth(player, "ProfileSettingsSaveRetry", { setting = table.concat(settingNames, ",") })
+				end
+				task.wait(PROFILE.SAVE_RETRY_SECONDS)
+			end
+		end)
 	end)
 
 	Players.PlayerAdded:Connect(function(player)

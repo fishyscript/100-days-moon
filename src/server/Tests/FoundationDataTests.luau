@@ -43,6 +43,21 @@ function FoundationDataTests.Run(): TestReport
 	local data = ProfileTemplate.Create()
 	local limit = GameConfig.FOUNDATION.PROFILE.SETTLEMENT_LEDGER_LIMIT
 	expect(data.SchemaVersion == 3, "new profiles do not use schema 3")
+	local settingsDefaults = GameConfig.FOUNDATION.SETTINGS.DEFAULTS
+	expect(
+		data.Settings.ReducedHudMotion == settingsDefaults.ReducedHudMotion,
+		"new reduced-motion default is incorrect"
+	)
+	expect(data.Settings.MusicVolume == settingsDefaults.MusicVolume, "new music-volume default is incorrect")
+	expect(
+		data.Settings.SoundEffectsVolume == settingsDefaults.SoundEffectsVolume,
+		"new SFX-volume default is incorrect"
+	)
+	expect(
+		data.Settings.PerformanceMode == settingsDefaults.PerformanceMode,
+		"new performance-mode default is incorrect"
+	)
+	expect(data.Settings.CameraShake == settingsDefaults.CameraShake, "new camera-shake default is incorrect")
 	expect(data.Classes.Owned.Astronaut == true, "new profiles do not own Astronaut")
 	expect(data.Classes.Equipped == "Astronaut", "new profiles do not equip Astronaut")
 	expect(data.Classes.Revision == 0, "new class state does not start at revision zero")

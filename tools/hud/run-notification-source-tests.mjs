@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { settingsConfigFixture } from './settings-config-fixture.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 const quote = (source) => `[====[${source}]====]`;
@@ -33,6 +34,7 @@ GameConfig.RESCUE = { REWARD_STARDUST = ${number(gameConfig, 'REWARD_STARDUST')}
 GameConfig.BRACELET_ONBOARDING = { COAL_COST = ${number(gameConfig.slice(gameConfig.indexOf('\tBRACELET_ONBOARDING = {')), 'COAL_COST')} }
 GameConfig.FOUNDATION = { TUTORIAL = { COMPLETION_REWARD_STAR_DUST = ${number(foundationConfig, 'COMPLETION_REWARD_STAR_DUST')} } }
 GameConfig.LOADOUT = { PRESENTATION = { NAME_HOLD_SECONDS = 1.35 } }
+${settingsConfigFixture()}
 local Network = { ${enums} }
 `);
 const output = path.resolve('tmp/hud/notification-source-tests.luau');

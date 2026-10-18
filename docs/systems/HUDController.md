@@ -311,15 +311,16 @@ Sources: [approved spec](../specs/new-game-hud.md#guide-and-settings-panels),
   agreement. It does not change the manual cursor preference; closing
   restores that preference. V/MMB cannot relock an open panel. No movement
   actions are captured.
-- `PlayerSettingsClient.Get`/`Set` expose local session values and `Changed`;
-  `Commit` emits the separate `Committed` event for the later save layer.
+- Step 7 introduced `PlayerSettingsClient.Get`/`Set` for local values and
+  `Changed`; `Commit` emits the separate `Committed` event. Step 8 connects
+  this API to the shared server profile as described below.
   Defaults are MusicVolume 1, SoundEffectsVolume 1, PerformanceMode false,
   CameraShake true. Sliders clamp to 0–1, preserve the knob anchor and Y,
   and keep the knob within the track. Mouse/touch input events drive drag
   and track taps; only release commits a slider. The owning scroll view
   pauses scrolling during a drag and restores it on release/cancel. Toggle
   images come from the buttons' GreenV/RedV/GreyV StringValues; Template
-  rows stay hidden. No packet, profile or settings effects are added.
+  rows stay hidden. Step 7 added no packet, profile or settings effects.
 - A runtime GuideB UIScale plays the existing Field Manual attention pulse
   once per client session on first visibility (three reversible 1.15×
   pulses, 0.18 seconds, Sine InOut). ReducedHudMotion skips/stops it;
@@ -343,6 +344,67 @@ Sources: [approved spec](../specs/new-game-hud.md#guide-and-settings-panels),
     center moved the knob to 0.50.
 - Still (verify): phone/tablet fit and touch scrolling/dragging on a real
   device.
+
+## Settings saved (step 8)
+
+Sources: [approved saved-data spec](../specs/new-game-hud.md#settings-saved-data-datastore-change),
+[PlayerDataSystem](PlayerDataSystem.md),
+[PlayerSettingsClient](../../src/shared/Modules/PlayerSettingsClient.luau),
+[FoundationUIClient](../../src/shared/UI/Foundation/FoundationUIClient.luau),
+[FoundationNetwork](../../src/shared/Modules/FoundationNetwork.luau), and
+[FoundationConfig](../../src/shared/Config/FoundationConfig.luau).
+
+- `FoundationConfig.SETTINGS` owns the defaults and volume limits;
+  `HUDConfig.SETTINGS` references them. The schema remains 3, with additive
+  `MusicVolume` (1), `SoundEffectsVolume` (1), `PerformanceMode` (false), and
+  `CameraShake` (true) fields alongside unchanged `ReducedHudMotion`.
+  [ProfileTemplate](../../src/server-shared/Data/ProfileTemplate.luau) and
+  [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau)
+  reconcile/normalize old profiles and publish all five settings through
+  player attributes and `ProfileSnapshot`, using defaults before readiness.
+- `FoundationUIClient.Mount` starts the shared settings binding in both
+  Game and Lobby and destroys it on cleanup. `PlayerSettingsClient` reads
+  the four attributes immediately and subscribes to changes. `Set` remains
+  an optimistic local update; `Committed` queues the matching server action.
+  [HUDPanels](../../src/client/UI/HUD/HUDPanels.luau) commits sliders on
+  release and toggles on press. An active slider preview survives older
+  snapshots and attribute updates; cancelling restores the latest
+  authoritative value without committing. No lobby settings UI is added.
+- The client queue coalesces pending changes to the same setting and keeps
+  one mutation in flight until a ready `ProfileSnapshot` confirms its
+  boolean or float32-canonical numeric value. Receipt of a snapshot starts
+  the existing cooldown before the next mutation. Sync probes and timed
+  retries recover missing responses and cooldown rejections; the response
+  timeout is configured in `FoundationConfig.PROFILE`. Initial Sync and
+  legacy reduced-motion requests carry `value = 0`. Committed intent stays
+  separate from display state: outside an active drag, attributes win,
+  including when they arrive after the snapshot.
+- The server rejects malformed/unknown actions, non-boolean toggles, and
+  non-finite or out-of-range volumes. Accepted changes publish immediately
+  and schedule the existing debounced save. The save marker captures a
+  frozen copy of all five expected settings; a partial or older saved table
+  cannot confirm the current mixed change. Retry logging names all pending
+  settings. See [PlayerDataSystem](PlayerDataSystem.md#settings-saved-step-8)
+  for the complete packet and persistence contract.
+- Step 8 stores and synchronizes preferences only. Audio routing,
+  Performance Mode and Camera Shake effects remain step 9 work under the
+  [approved spec](../specs/new-game-hud.md#settings-what-they-do-client-both-places).
+- Offline coverage uses the production modules with engine doubles:
+  [profile tests](../../tools/class-shop/run-profile-tests.mjs) and
+  [settings client tests](../../tools/hud/run-settings-client-tests.mjs),
+  alongside [panel tests](../../tools/hud/run-panels-tests.mjs). The other HUD runners
+  import the canonical settings through the
+  [config fixture](../../tools/hud/settings-config-fixture.mjs).
+- Checked in Studio Play (2026-10-18). Defaults loaded as 1/1/false/true.
+  Clicking the music track's center and Camera Shake OFF changed the
+  server-written attributes to `MusicVolume` 0.502 and `CameraShake`
+  false, so the client → packet → validation → attribute round trip
+  works. Still (verify): real datastore saves and persistence across
+  game/lobby rejoin (Studio uses the mock store), and phone/tablet input.
+- Rollout: both places must ship together. The ByteNet packet layouts
+  changed, so a client and server from different builds can't talk
+  settings. The profile schema stays 3, so either place loads profiles
+  saved by the other.
 
 ## Old HUD flags
 

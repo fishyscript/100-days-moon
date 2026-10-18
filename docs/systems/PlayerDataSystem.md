@@ -13,13 +13,113 @@ Own each player's session-locked persistent mission profile across both places, 
 
 ## Remotes and data
 
-[FoundationNetwork](../../src/shared/Modules/FoundationNetwork.luau) defines `ProfileSnapshot` and `SettingsRequest {action, revision, enabled}`. The [service](../../src/server-shared/Data/PlayerDataService.luau) checks player presence/table shape, throttles requests, and supports Sync or boolean reduced-motion changes; settings revisions are not used as mutation preconditions. Settings saves are debounced/retried. Profile snapshots and safe attributes expose readiness, currency/stats, and reduced motion, with class attributes handled separately.
+[FoundationNetwork](../../src/shared/Modules/FoundationNetwork.luau) defines `ProfileSnapshot` and `SettingsRequest {action, revision, enabled, value}`. The [service](../../src/server-shared/Data/PlayerDataService.luau) validates and throttles settings requests; settings revisions are not used as mutation preconditions. Settings saves are debounced/retried. Profile snapshots and safe attributes expose readiness, currency/stats, and all five settings, with class attributes handled separately. The complete settings contract is below.
 
 [ProfileTemplate](../../src/server-shared/Data/ProfileTemplate.luau) includes `Currencies`, `Stats`, `Settings`, `Tutorial`, `Classes`, `ClassShop`, `Unlocks`, recent settlement/acknowledgement ledgers, and `PendingRunRecap`. [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau) refuses newer schemas, kicks on failed loading/session loss, and uses a mock store in Studio. `SaveAndConfirm` subscribes to `OnAfterSave`, requests Save, and checks the marker against saved data. Durable settlement/first-contact messages are validated and processed through the same profile service; [ProfileMutationRules](../../src/server-shared/Data/ProfileMutationRules.luau) prevents repeated grants/settlements while entries remain in their ledgers.
 
 ## Config
 
-`FOUNDATION.PROFILE` in [FoundationConfig](../../src/shared/Config/FoundationConfig.luau): store/key/schema, ledger cap, load/readiness/save confirmation/retry timing, settings cooldown/debounce. `FOUNDATION.TUTORIAL` supplies tutorial versions/masks/grant ID/reward/receipt constants; class attributes/defaults come from [ClassConfig](../../src/shared/Config/ClassConfig.luau) through [GameConfig](../../src/shared/Config/GameConfig.luau). These are read by the [service](../../src/server-shared/Data/PlayerDataService.luau) and shared rule modules above.
+`FOUNDATION.PROFILE` in [FoundationConfig](../../src/shared/Config/FoundationConfig.luau): store/key/schema, ledger cap, load/readiness/save confirmation/retry timing, settings cooldown/debounce. `FOUNDATION.SETTINGS` is the single source for settings defaults and volume limits, also referenced by [HUDConfig.SETTINGS](../../src/shared/Config/HUDConfig.luau). `FOUNDATION.TUTORIAL` supplies tutorial versions/masks/grant ID/reward/receipt constants; class attributes/defaults come from [ClassConfig](../../src/shared/Config/ClassConfig.luau) through [GameConfig](../../src/shared/Config/GameConfig.luau). These are read by the [service](../../src/server-shared/Data/PlayerDataService.luau) and shared rule modules above.
+
+## Settings saved (step 8)
+
+The [approved spec](../specs/new-game-hud.md#settings-saved-data-datastore-change)
+adds four fields without a schema bump. [ProfileTemplate](../../src/server-shared/Data/ProfileTemplate.luau)
+stays at schema 3 and clones `FoundationConfig.SETTINGS.DEFAULTS` for each
+profile. Reconciliation and [normalization](../../src/server-shared/Data/PlayerDataService.luau)
+fill missing fields and repair stored data:
+
+| Settings field | Default | Stored-data normalization |
+|---|---|---|
+| `ReducedHudMotion` | `false` | `== true`, unchanged |
+| `MusicVolume` | `1` | Finite number clamped to 0..1; otherwise default |
+| `SoundEffectsVolume` | `1` | Finite number clamped to 0..1; otherwise default |
+| `PerformanceMode` | `false` | `== true` |
+| `CameraShake` | `true` | `~= false` |
+
+Volumes remain fractional; the integer normalizer is not used for them.
+The [service](../../src/server-shared/Data/PlayerDataService.luau) writes
+matching player attributes, including default values before profile
+readiness. Both [game](../../src/server/Systems/PlayerDataSystem.luau) and
+[lobby](../../src/lobby/server/Systems/PlayerDataSystem.luau) use this service.
+
+These are the complete [ByteNet packet fields](../../src/shared/Modules/FoundationNetwork.luau):
+
+```text
+SettingsRequest {
+  action: uint8, revision: uint16, enabled: bool, value: float32
+}
+ProfileSnapshot {
+  revision: uint16, ready: bool, starDust: float64,
+  runsPlayed: uint32, wins: uint32, bestDay: uint16,
+  totalRescues: uint32, totalEnemyKills: uint32,
+  reducedHudMotion: bool, musicVolume: float32,
+  soundEffectsVolume: float32, performanceMode: bool, cameraShake: bool
+}
+SettingsAction {
+  Sync = 1, SetReducedHudMotion = 2, SetMusicVolume = 3,
+  SetSoundEffectsVolume = 4, SetPerformanceMode = 5, SetCameraShake = 6
+}
+```
+
+The [request listener](../../src/server-shared/Data/PlayerDataService.luau)
+requires a present sender parented to Players, a table request, and a finite
+known numeric action. It enforces the existing 0.2-second per-player
+cooldown. Toggle actions read a boolean `enabled`; volume actions read a
+finite numeric `value` within 0..1 and reject NaN, infinities, wrong types,
+missing values and out-of-range values without clamping. Mutations require
+a loaded profile; unchanged values do not publish or schedule a save. Sync
+can return the default not-ready snapshot. Accepted mutations publish
+immediately; `revision` remains a client snapshot-ordering value rather than
+a mutation precondition. Timing and limits come from
+[FoundationConfig](../../src/shared/Config/FoundationConfig.luau).
+
+The [save worker](../../src/server-shared/Data/PlayerDataService.luau)
+captures `{ settings = table.freeze(table.clone(data.Settings)) }` after an
+accepted mutation. `SaveAndConfirm` accepts this typed marker alongside
+the existing string markers for other data domains. Confirmation compares
+all five settings exactly, both in `OnAfterSave` and in the final
+`LastSavedData` check, so matching only the most recent control cannot
+confirm a stale mixed-settings save. The detached table retains fractional
+values without string conversion. Each accepted mutation advances the
+per-player save token; the configured two-second debounce and retry loop
+continue only while that token, player presence and profile readiness are
+current. The worker rechecks these after awaiting confirmation. Pending
+setting names accumulate across superseded workers and are cleared only
+after the current save confirms; `ProfileSettingsSaveRetry` logs their
+sorted names once per worker through the existing `logSaveHealth` path.
+
+[FoundationUIClient](../../src/shared/UI/Foundation/FoundationUIClient.luau)
+starts [PlayerSettingsClient](../../src/shared/Modules/PlayerSettingsClient.luau)
+in both places. Attribute changes and accepted profile snapshots reconcile
+the local store. Committed changes, legacy reduced motion and Sync share a
+queue that retains one mutation until a ready snapshot confirms its
+float32-canonical volume or boolean value. Pending changes to the same
+setting coalesce. Sync probes and retries using
+`PROFILE.SETTINGS_RESPONSE_TIMEOUT_SECONDS` recover missing/no-op responses
+and cooldown rejections; snapshot receipt starts the cooldown before the
+next mutation. Sync/toggles carry `value = 0`. Active slider previews are
+protected until release or cancellation; otherwise attribute values remain
+authoritative even if packet and attribute delivery arrive in different
+orders. The lobby loads the same
+preferences without adding settings UI. Effects are deferred to step 9;
+see [HUDController](HUDController.md#settings-saved-step-8).
+
+Offline regression entry points are
+[run-profile-tests.mjs](../../tools/class-shop/run-profile-tests.mjs),
+[FoundationDataTests](../../src/server/Tests/FoundationDataTests.luau), and
+[run-settings-client-tests.mjs](../../tools/hud/run-settings-client-tests.mjs),
+alongside [run-panels-tests.mjs](../../tools/hud/run-panels-tests.mjs). Engine doubles
+do not establish real datastore durability or cross-place replication.
+
+The additive schema avoids newer-schema rejection on older servers, as
+required by the [spec](../specs/new-game-hud.md#settings-saved-data-datastore-change).
+The expanded [ByteNet layouts](../../src/shared/Modules/FoundationNetwork.luau)
+still require matching client/server packet definitions within each place
+build; schema compatibility does not provide wire compatibility. Update
+both place builds for consistent settings support, and avoid mixing old
+and new packet modules within a running session. (verify) Published-server
+handoff between old/new builds and rejoin durability remain untested.
 
 ## Known issues
 

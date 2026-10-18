@@ -11,6 +11,7 @@ const files = {
   ClassConfig: 'src/shared/Config/ClassConfig.luau',
   ClassMenuConfig: 'src/shared/Config/ClassMenuConfig.luau',
   FoundationConfig: 'src/shared/Config/FoundationConfig.luau',
+  FoundationNetwork: 'src/shared/Modules/FoundationNetwork.luau',
   ClassStockRules: 'src/shared/Modules/ClassStockRules.luau',
   FoundationDataTests: 'src/server/Tests/FoundationDataTests.luau',
   RunSettlementRulesTests: 'src/server/Tests/RunSettlementRulesTests.luau',
@@ -23,14 +24,14 @@ const files = {
 };
 const suite = process.argv[2] ?? 'data';
 if (suite === 'all') {
-  for (const mode of ['data', 'shop', 'controller']) {
+  for (const mode of ['data', 'shop', 'controller', 'settings']) {
     const result = spawnSync(process.execPath, [process.argv[1], mode], { stdio: 'inherit', env: process.env });
     if (result.error) throw result.error;
     if (result.status !== 0) process.exit(result.status ?? 1);
   }
   process.exit(0);
 }
-if (!['data', 'shop', 'controller'].includes(suite)) throw new Error('Unknown suite');
+if (!['data', 'shop', 'controller', 'settings'].includes(suite)) throw new Error('Unknown suite');
 files.ClassShopSystem = 'src/lobby/server/Systems/ClassShopSystem.luau';
 files.ClassShopController = 'src/lobby/client/Controllers/ClassShopController.luau';
 files.ClassNetwork = 'src/shared/Modules/ClassNetwork.luau';

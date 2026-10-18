@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { settingsConfigFixture } from './settings-config-fixture.mjs';
 
 // Exercise complete production modules against the HUD harness's engine doubles.
 const sources = Object.fromEntries(Object.entries({
@@ -30,6 +31,7 @@ const prefix = hotbarFixture.slice(0, prefixEnd)
   .replace('-- LOAD_PRODUCTION_LOADOUT', [
     ...['LOADOUT', 'RUN', 'ONBOARDING_PRESENTATION'].map((name) => `GameConfig.${name} = ${configTable(name)}`),
     `GameConfig.RUN_OPENING.ATTRIBUTES = ${configTable('RUN_OPENING').match(/ATTRIBUTES\s*=\s*(\{[^}]*\})/)?.[1] ?? (() => { throw new Error('Missing opening attributes'); })()}`,
+    settingsConfigFixture(),
   ].join('\n'));
 const fixture = fs.readFileSync('tools/hud/day-tests.luau', 'utf8');
 const output = path.resolve('tmp/hud/day-tests.luau');

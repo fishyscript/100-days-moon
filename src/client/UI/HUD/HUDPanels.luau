@@ -109,6 +109,8 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			end
 			if commit then
 				PlayerSettingsClient.Commit(active.slider.name)
+			else
+				PlayerSettingsClient.CancelPreview(active.slider.name)
 			end
 		end
 	end
@@ -240,6 +242,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				scrolling = scroll.ScrollingEnabled,
 				offset = if onKnob then input.Position.X - knob.AbsolutePosition.X - knob.AbsoluteSize.X / 2 else 0,
 			}
+			PlayerSettingsClient.BeginPreview(name)
 			scroll.ScrollingEnabled = false
 			moveDrag(input)
 		end

@@ -148,3 +148,18 @@ Format: `## YYYY-MM-DD · <agent>` followed by what changed and open issues.
   generator still runs dry at ~250 s; documented as a known limit).
   Measurement waits for the next human playtest.
 
+## 2026-10-17 · Claude Code (class shop camera and motion)
+
+- Second QA playtest: I15 hold-to-mine and I17 melee confirmed by the
+  human and logs; raid numbers lost when Play stopped, so the sampler now
+  prints to the console (`5c4e2a8`).
+- Lobby class shop: spec [specs/class-shop-camera-and-motion.md](specs/class-shop-camera-and-motion.md)
+  approved and built (`b48c020`). Front, waist-up NPC framing; local
+  character and best-day tag hidden while open; staggered Back-overshoot
+  reveal and per-action feedback, all in `ClassMenuConfig.MOTION`.
+  Verified at desktop size in lobby Play.
+- Next: human checks the shop's feel at phone and tablet sizes and says
+  what to tune; then back to QA (pickup I14/I16 fixes from
+  `tools/qa/pickup-findings.md`; re-measure the first raid with the
+  printing sampler).
+

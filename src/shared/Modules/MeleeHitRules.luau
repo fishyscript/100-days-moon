@@ -2,6 +2,14 @@
 
 export type Rejection = "None" | "InvalidTarget" | "TooFar" | "OutsideCone"
 
+export type SurfaceDiagnostic = {
+	target: Model,
+	claimHit: Instance?,
+	pivotHit: Instance?,
+	originInsideBox: boolean?,
+	boxFallback: boolean?,
+}
+
 local Rules = {}
 
 local function isFiniteVector(value: Vector3): boolean
@@ -37,6 +45,37 @@ function Rules.GetGeometryRejection(
 	return "None"
 end
 
+local function getTargetBox(target: Model, origin: Vector3, padding: number): (CFrame, Vector3, boolean)
+	local boxCFrame, boxSize = target:GetBoundingBox()
+	local halfSize = boxSize / 2
+	local localOrigin = boxCFrame:PointToObjectSpace(origin)
+	local inside = math.abs(localOrigin.X) <= halfSize.X + padding
+		and math.abs(localOrigin.Y) <= halfSize.Y + padding
+		and math.abs(localOrigin.Z) <= halfSize.Z + padding
+	return boxCFrame, halfSize, inside
+end
+
+local function nearestBoxSurface(boxCFrame: CFrame, halfSize: Vector3, rootPosition: Vector3): Vector3
+	local root = boxCFrame:PointToObjectSpace(rootPosition)
+	local x = math.clamp(root.X, -halfSize.X, halfSize.X)
+	local y = math.clamp(root.Y, -halfSize.Y, halfSize.Y)
+	local z = math.clamp(root.Z, -halfSize.Z, halfSize.Z)
+	if math.abs(root.X) < halfSize.X and math.abs(root.Y) < halfSize.Y and math.abs(root.Z) < halfSize.Z then
+		-- Clamping an interior root leaves it inside the volume; project to its nearest face.
+		local dx = halfSize.X - math.abs(root.X)
+		local dy = halfSize.Y - math.abs(root.Y)
+		local dz = halfSize.Z - math.abs(root.Z)
+		if dx <= dy and dx <= dz then
+			x = if root.X < 0 then -halfSize.X else halfSize.X
+		elseif dy <= dz then
+			y = if root.Y < 0 then -halfSize.Y else halfSize.Y
+		else
+			z = if root.Z < 0 then -halfSize.Z else halfSize.Z
+		end
+	end
+	return boxCFrame:PointToWorldSpace(Vector3.new(x, y, z))
+end
+
 function Rules.ResolveTargetSurface(
 	world: WorldRoot,
 	target: Model,
@@ -45,21 +84,36 @@ function Rules.ResolveTargetSurface(
 	claimedPosition: Vector3,
 	reach: number,
 	padding: number,
-	params: RaycastParams
+	params: RaycastParams,
+	boxPadding: number?,
+	diagnostic: SurfaceDiagnostic?
 ): Vector3?
 	if not isFiniteVector(claimedPosition) then
 		return nil
 	end
 	local direction = claimedPosition - origin
 	if direction.Magnitude <= 0 then
+		if diagnostic then
+			local _, _, inside = getTargetBox(target, origin, boxPadding or 0)
+			diagnostic.originInsideBox = inside
+			diagnostic.boxFallback = false
+		end
 		return nil
 	end
 	local maximumRayDistance = reach + padding + (origin - rootPosition).Magnitude
 	local result =
 		world:Raycast(origin, direction.Unit * math.min(direction.Magnitude + padding, maximumRayDistance), params)
+	if diagnostic then
+		diagnostic.claimHit = if result then result.Instance else nil
+	end
 	if result == nil or not result.Instance:IsDescendantOf(target) then
 		local centerDirection = target:GetPivot().Position - origin
 		if centerDirection.Magnitude <= 0 then
+			if diagnostic then
+				local _, _, inside = getTargetBox(target, origin, boxPadding or 0)
+				diagnostic.originInsideBox = inside
+				diagnostic.boxFallback = false
+			end
 			return nil
 		end
 		result = world:Raycast(
@@ -67,7 +121,20 @@ function Rules.ResolveTargetSurface(
 			centerDirection.Unit * math.min(centerDirection.Magnitude + padding, maximumRayDistance),
 			params
 		)
+		if diagnostic then
+			diagnostic.pivotHit = if result then result.Instance else nil
+		end
 		if result == nil or not result.Instance:IsDescendantOf(target) then
+			-- Check bounds only after both capped rays fail; a head inside query geometry can miss both exits.
+			local boxCFrame, halfSize, inside = getTargetBox(target, origin, boxPadding or 0)
+			if diagnostic then
+				diagnostic.originInsideBox = inside
+				diagnostic.boxFallback = inside
+			end
+			if inside then
+				-- Padding admits containment only; callers still check reach/cone on the unpadded surface.
+				return nearestBoxSurface(boxCFrame, halfSize, rootPosition)
+			end
 			return nil
 		end
 	end

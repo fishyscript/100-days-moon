@@ -27,6 +27,7 @@ type AcquisitionDiagnostic = {
 	distance: number?,
 	angle: number?,
 	assisted: boolean,
+	headRay: MeleeHitRules.SurfaceDiagnostic?,
 }
 
 type MeleeAim = {
@@ -97,6 +98,17 @@ local function diagnosticName(instance: Instance?): string
 	return if instance then string.format("%q", instance.Name) else "nil"
 end
 
+local function diagnosticOtherEnemy(hit: Instance?, target: Model): boolean
+	local current = hit
+	while current do
+		if current:IsA("Model") and CollectionService:HasTag(current, ENEMY_TAG) then
+			return current ~= target
+		end
+		current = current.Parent
+	end
+	return false
+end
+
 local function reasonName(reason: number): string
 	for name, code in Network.MeleeRejectReason do
 		if code == reason then
@@ -142,9 +154,10 @@ local function logAcquisition(
 	resolution: string,
 	result: string
 ): ()
+	local headRay = diag.headRay
 	print(
 		string.format(
-			"[MeleeDiag] C event=%s weapon=%s seq=%s rev=%d aim=%s target=%s stage=%s reason=%s distance=%s angle=%s assisted=%s resolution=%s result=%s",
+			"[MeleeDiag] C event=%s weapon=%s seq=%s rev=%d aim=%s target=%s stage=%s reason=%s distance=%s angle=%s assisted=%s resolution=%s result=%s headTarget=%s headClaimHit=%s headClaimOtherEnemy=%s headPivotHit=%s headPivotOtherEnemy=%s headOriginInsideBox=%s headBoxFallback=%s",
 			event,
 			weapon,
 			if sequence then tostring(sequence) else "pending",
@@ -157,7 +170,14 @@ local function logAcquisition(
 			if diag.angle then string.format("%.2f", diag.angle) else "na",
 			tostring(diag.assisted),
 			resolution,
-			result
+			result,
+			if headRay then diagnosticName(headRay.target) else "na",
+			if headRay then diagnosticName(headRay.claimHit) else "na",
+			if headRay then tostring(diagnosticOtherEnemy(headRay.claimHit, headRay.target)) else "na",
+			if headRay then diagnosticName(headRay.pivotHit) else "na",
+			if headRay then tostring(diagnosticOtherEnemy(headRay.pivotHit, headRay.target)) else "na",
+			if headRay and headRay.originInsideBox ~= nil then tostring(headRay.originInsideBox) else "na",
+			if headRay and headRay.boxFallback ~= nil then tostring(headRay.boxFallback) else "na"
 		)
 	)
 end
@@ -363,6 +383,7 @@ local function aimFromResult(result: RaycastResult?, diag: AcquisitionDiagnostic
 		aimConfig.HIT_CONE_DEGREES
 	)
 	if diag then
+		diag.headRay = nil
 		recordGeometry(diag, "CameraSurface", cameraReason, root, result.Position)
 	end
 	if cameraReason ~= "None" then
@@ -373,6 +394,11 @@ local function aimFromResult(result: RaycastResult?, diag: AcquisitionDiagnostic
 	local origin = if head and head:IsA("BasePart") then head.Position else root.Position
 	-- Camera visibility alone can see around cover. Match the server's head-origin
 	-- ray after the cheap geometry check; these extra rays run only for in-reach candidates.
+	local headRay: MeleeHitRules.SurfaceDiagnostic? = nil
+	if diag then
+		headRay = { target = target }
+		diag.headRay = headRay
+	end
 	local surface = MeleeHitRules.ResolveTargetSurface(
 		Workspace,
 		target,
@@ -381,7 +407,9 @@ local function aimFromResult(result: RaycastResult?, diag: AcquisitionDiagnostic
 		result.Position,
 		aimConfig.REACH,
 		CONFIG.SERVER_RAYCAST_PADDING_STUDS,
-		raycastParams
+		raycastParams,
+		CONFIG.INSIDE_TARGET_BOX_PADDING_STUDS,
+		headRay
 	)
 	if surface == nil then
 		if diag then

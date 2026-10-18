@@ -12,6 +12,8 @@ Owns server-authoritative Space Knife and pickaxe damage against living enemies.
 
 - Studio-only diagnostics: with Workspace attribute `QA_MeleeDiagnostics = true` (`GameConfig.MELEE.DIAGNOSTICS_ATTRIBUTE_NAME`) in Studio, the client ([MeleeController](../../src/client/Controllers/MeleeController.luau)), server and [EnemyHUDController](../../src/client/Controllers/EnemyHUDController.luau) print one `[MeleeDiag]` line per swing start, impact, request and accepted focus: acquisition stage and reason, distance/angle, SENT or NOT_SENT, server result and health. Off by default; no extra work when off ([qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md), I17/I18).
 
+- Close-range fallback: [MeleeHitRules.ResolveTargetSurface](../../src/shared/Modules/MeleeHitRules.luau) normally needs a head-origin ray to hit the target. If both rays miss and the head is inside the target's bounding box (padded by `MELEE.INSIDE_TARGET_BOX_PADDING_STUDS`), it returns the box face nearest the root, and reach/cone checks still apply. Client and server share the rule, so walls still block when the head is outside the box (QA I17).
+
 ## Remotes and data
 
 - [Network.luau](../../src/shared/Modules/Network.luau) defines `MeleeRequest {sequence, target, hitPosition}` and `MeleeFeedback {sequence, accepted, reason, target?, healthRatio, killed}`. `MeleeSystem.Init()` registers the request listener; there is no melee-owned persistent record.

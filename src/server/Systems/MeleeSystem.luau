@@ -27,6 +27,7 @@ type RequestDiagnostic = {
 	retargeted: boolean,
 	before: number?,
 	after: number?,
+	headRay: MeleeHitRules.SurfaceDiagnostic?,
 }
 
 type MeleeRequest = {
@@ -84,6 +85,7 @@ local function validateConfig()
 		HIT_CONE_DEGREES = CONFIG.HIT_CONE_DEGREES,
 		SWING_COOLDOWN_SECONDS = CONFIG.SWING_COOLDOWN_SECONDS,
 		SERVER_RAYCAST_PADDING_STUDS = CONFIG.SERVER_RAYCAST_PADDING_STUDS,
+		INSIDE_TARGET_BOX_PADDING_STUDS = CONFIG.INSIDE_TARGET_BOX_PADDING_STUDS,
 		REQUEST_WINDOW_SECONDS = CONFIG.REQUEST_WINDOW_SECONDS,
 		MAX_REQUESTS_PER_SECOND = CONFIG.MAX_REQUESTS_PER_SECOND,
 	}
@@ -130,9 +132,25 @@ local function recordSurface(diag: RequestDiagnostic, root: BasePart, surface: V
 		else 0
 end
 
+local function diagnosticName(instance: Instance?): string
+	return if instance then string.format("%q", instance.Name) else "nil"
+end
+
+local function diagnosticOtherEnemy(hit: Instance?, target: Model): boolean
+	local current = hit
+	while current do
+		if current:IsA("Model") and CollectionService:HasTag(current, ENEMY_TAG) then
+			return current ~= target
+		end
+		current = current.Parent
+	end
+	return false
+end
+
 local function logRequest(diag: RequestDiagnostic, player: Player, request: MeleeRequest, result: string): ()
+	local headRay = diag.headRay
 	print(string.format(
-		"[MeleeDiag] S event=Request player=%q weapon=%s seq=%d requested=%s result=%s distance=%s angle=%s retargeted=%s actual=%s before=%s after=%s",
+		"[MeleeDiag] S event=Request player=%q weapon=%s seq=%d requested=%s result=%s distance=%s angle=%s retargeted=%s actual=%s before=%s after=%s headTarget=%s headClaimHit=%s headClaimOtherEnemy=%s headPivotHit=%s headPivotOtherEnemy=%s headOriginInsideBox=%s headBoxFallback=%s",
 		player.Name,
 		diag.weapon,
 		request.sequence,
@@ -144,7 +162,14 @@ local function logRequest(diag: RequestDiagnostic, player: Player, request: Mele
 		tostring(diag.retargeted),
 		if diag.actual then string.format("%q", diag.actual.Name) else "nil",
 		if diag.before then string.format("%.2f", diag.before) else "na",
-		if diag.after then string.format("%.2f", diag.after) else "na"
+		if diag.after then string.format("%.2f", diag.after) else "na",
+		if headRay then diagnosticName(headRay.target) else "na",
+		if headRay then diagnosticName(headRay.claimHit) else "na",
+		if headRay then tostring(diagnosticOtherEnemy(headRay.claimHit, headRay.target)) else "na",
+		if headRay then diagnosticName(headRay.pivotHit) else "na",
+		if headRay then tostring(diagnosticOtherEnemy(headRay.pivotHit, headRay.target)) else "na",
+		if headRay and headRay.originInsideBox ~= nil then tostring(headRay.originInsideBox) else "na",
+		if headRay and headRay.boxFallback ~= nil then tostring(headRay.boxFallback) else "na"
 	))
 end
 
@@ -181,10 +206,15 @@ local function validateTarget(
 	local itemType = LoadoutSystem.GetEquippedItemType(player)
 	local aimConfig = if itemType ~= nil and CONFIG.PICKAXE.ITEM_TYPES[itemType] then CONFIG.PICKAXE else CONFIG
 	-- Only the server gets this fixed allowance for movement between impact and arrival.
-	-- It still resolves a real, unobstructed enemy surface; the claimed point grants no reach.
+	-- Resolve the enemy surface (or bounds when the head overlaps); the claimed point grants no reach.
 	local reach = aimConfig.REACH + CONFIG.SERVER_REACH_TOLERANCE_STUDS
 	local coneDegrees = math.min(360, aimConfig.HIT_CONE_DEGREES + CONFIG.SERVER_CONE_TOLERANCE_DEGREES)
 	lineOfSightParams.FilterDescendantsInstances = { character }
+	local headRay: MeleeHitRules.SurfaceDiagnostic? = nil
+	if diag then
+		headRay = { target = model }
+		diag.headRay = headRay
+	end
 	local surface = MeleeHitRules.ResolveTargetSurface(
 		Workspace,
 		model,
@@ -193,7 +223,9 @@ local function validateTarget(
 		claimedHitPosition,
 		reach,
 		CONFIG.SERVER_RAYCAST_PADDING_STUDS,
-		lineOfSightParams
+		lineOfSightParams,
+		CONFIG.INSIDE_TARGET_BOX_PADDING_STUDS,
+		headRay
 	)
 	if surface == nil then
 		return nil, RejectReason.Obstructed

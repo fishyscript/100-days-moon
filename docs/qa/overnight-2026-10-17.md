@@ -25,7 +25,7 @@ the next job, update this file. Source backlog:
 
 | # | Item | Kind | Status |
 |---|---|---|---|
-| Q1 | I18: enemy HUD shows the enemy you actually hit (accepted-hit focus beats aim for the hold window) | Codex, easier | running |
+| Q1 | I18: enemy HUD shows the enemy you actually hit (accepted-hit focus beats aim for the hold window) | Codex, easier | **done** |
 | Q2 | I14/I16: short personal refusal reasons for existing pickup/store refusals, plus a carry acknowledgement, on the existing personal notice surface (pickup-findings fix 1, low-risk part only: no new reason codes or network contract) | Codex, larger | running |
 | Q3 | I16: eligibility labels match the server: claimed starter says already claimed, reserved Coal says carry to grinder (pickup-findings fix 4); after Q2, same files | Codex, easier | queued |
 | Q4 | Rescue message says `+25 STARDUST`; visible currency is Coins per the approved Oct 13 class-shop spec | Claude | **done** (now formatted from `REWARD_STARDUST`) |
@@ -52,3 +52,4 @@ the next job, update this file. Source backlog:
 
 - 22:40 queue written.
 - 22:45 Q1, Q2, Q5 started in Codex. Specs S1–S4 written (proposed).
+- Q1 committed (EnemyHUDController accepted-hit priority).

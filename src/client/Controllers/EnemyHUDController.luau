@@ -21,6 +21,8 @@ local enemies: { [Model]: boolean } = {}
 local aimTarget: Model? = nil
 local focusedTarget: Model? = nil
 local focusedUntil = -math.huge
+local acceptedMeleeTarget: Model? = nil
+local acceptedMeleeUntil = -math.huge
 local panel: CanvasGroup? = nil
 local nameLabel: TextLabel? = nil
 local healthFill: Frame? = nil
@@ -85,6 +87,9 @@ local function chooseThreatTarget(): Model?
 end
 
 local function chooseTarget(): Model?
+	if os.clock() <= acceptedMeleeUntil and isValidEnemy(acceptedMeleeTarget) then
+		return acceptedMeleeTarget
+	end
 	if isValidEnemy(aimTarget) then
 		return aimTarget
 	end
@@ -278,6 +283,10 @@ function EnemyHUDController.Focus(target: Model?, holdSeconds: number?, accepted
 	if valid then
 		focusedTarget = target
 		focusedUntil = os.clock() + (holdSeconds or HUD_CONFIG.FOCUS_HOLD_SECONDS)
+		if acceptedMelee then
+			acceptedMeleeTarget = target
+			acceptedMeleeUntil = focusedUntil
+		end
 	end
 	if
 		acceptedMelee

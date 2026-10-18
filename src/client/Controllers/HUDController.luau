@@ -11,6 +11,7 @@ local HUDVitals = require(script.Parent.Parent.UI.HUD.HUDVitals)
 local HUDDay = require(script.Parent.Parent.UI.HUD.HUDDay)
 local HUDNotificationView = require(script.Parent.Parent.UI.HUD.HUDNotificationView)
 local HUDHints = require(script.Parent.Parent.UI.HUD.HUDHints)
+local HUDPanels = require(script.Parent.Parent.UI.HUD.HUDPanels)
 
 export type Stage = HUDConfig.Stage
 export type Group = HUDConfig.Group
@@ -85,8 +86,11 @@ local function applyVisibility(): ()
 	if gui == nil then
 		return
 	end
-	hide(gui:FindFirstChild(NAMES.SETTINGS))
-	hide(gui:FindFirstChild(NAMES.GUIDE))
+	-- Panels own their open state; the controller only enforces whole-HUD hiding.
+	if not wholeVisible or main == nil then
+		hide(gui:FindFirstChild(NAMES.SETTINGS))
+		hide(gui:FindFirstChild(NAMES.GUIDE))
+	end
 	if main == nil then
 		gui.Enabled = false
 		return
@@ -323,6 +327,7 @@ function HUDController.Init(): ()
 	HUDDay.Start(HUDController)
 	HUDNotificationView.Start(HUDController)
 	HUDHints.Start(HUDController)
+	HUDPanels.Start(HUDController)
 end
 
 return HUDController

@@ -3,6 +3,8 @@
 local GameConfig = require(script.Parent.GameConfig)
 
 export type Stage = "Opening" | "RestorePower" | "Full"
+export type SettingName = "MusicVolume" | "SoundEffectsVolume" | "PerformanceMode" | "CameraShake"
+export type SettingValue = number | boolean
 export type Group =
 	"hotbar"
 	| "vitals"
@@ -67,6 +69,88 @@ local runEndedStates: { [string]: boolean } = { Won = true, Lost = true }
 return table.freeze({
 	PRIORITY = 34,
 	GUIDE_KEY_CODE = Enum.KeyCode.G,
+	PANELS = table.freeze({
+		GROUP_NAME = "buttons" :: Group,
+		BUTTONS_NAME = "ButtonsH",
+		GUIDE_BUTTON_NAME = "GuideB",
+		SETTINGS_BUTTON_NAME = "SettingsB",
+		HOLDER_NAME = "Holder",
+		SCROLLING_NAME = "ScrollingFrame",
+		BOTTOM_NAME = "BottomH",
+		CLOSE_NAME = "CloseB",
+		GUIDE_ROW_NAME = "H1",
+		GUIDE_TITLE_NAME = "MainName",
+		GUIDE_BODY_NAME = "T",
+		GUIDE_ROW_NAME_FORMAT = "GuideSection%d",
+		GUIDE_BODY_CAP_NAME = "GuideBodyTextCap",
+		-- Max body text size as a share of the row height, so short bodies match long ones.
+		GUIDE_BODY_MAX_TEXT_RATIO = 0.25,
+		GUIDE_ACTION_NAME = "HUDToggleGuide",
+		GUIDE_SCALE_NAME = "HUDGuideAttentionScale",
+		REDUCED_MOTION_ATTRIBUTE = "ReducedHudMotion",
+		MUSIC_ROW_NAME = "MusicH",
+		SOUNDS_ROW_NAME = "SoundsH",
+		PERFORMANCE_ROW_NAME = "PerformanceH",
+		CAMERA_SHAKE_ROW_NAME = "CameraShakeH",
+		TRACK_NAME = "Line",
+		KNOB_NAME = "NavigatorB",
+		TOGGLE_BUTTONS_NAME = "Buttons",
+		ON_NAME = "OnB",
+		OFF_NAME = "OffB",
+		GREEN_IMAGE_NAME = "GreenV",
+		GREY_IMAGE_NAME = "GreyV",
+		RED_IMAGE_NAME = "RedV",
+	}),
+	GUIDE = table.freeze({
+		SECTIONS = table.freeze({
+			table.freeze({
+				title = "1/ KEEP THE SHIELD ON",
+				body = "Mine rocks with your pickaxe. Bring the pieces to the shield machine. If it runs out, the shield turns off!",
+			}),
+			table.freeze({
+				title = "2/ WATCH YOUR AIR",
+				body = "The O₂ bar is your air. It goes down outside the shield. Go back inside to fill it up.",
+			}),
+			table.freeze({
+				title = "3/ EAT FOOD",
+				body = "When your food square gets low, eat food you find.",
+			}),
+			table.freeze({
+				title = "4/ SAVE ASTRONAUTS",
+				body = "Find lost astronauts on the Moon. Bring them back inside the shield.",
+			}),
+			table.freeze({
+				title = "5/ MAKE BETTER GEAR",
+				body = "Put rocks in the grinder. Then build tools and weapons at the fabricator.",
+			}),
+			table.freeze({
+				title = "6/ STOP THE ALIENS",
+				body = "Aliens will attack the shield. Fight them with your pickaxe or weapons. Stick with your crew!",
+			}),
+			table.freeze({
+				title = "7/ REACH DAY 100",
+				body = "Stay alive for 100 days to win!",
+			}),
+		}),
+	}),
+	SETTINGS = table.freeze({
+		KEYS = table.freeze({
+			MUSIC = "MusicVolume" :: SettingName,
+			SOUNDS = "SoundEffectsVolume" :: SettingName,
+			PERFORMANCE = "PerformanceMode" :: SettingName,
+			CAMERA_SHAKE = "CameraShake" :: SettingName,
+		}),
+		DEFAULTS = table.freeze({
+			MusicVolume = 1,
+			SoundEffectsVolume = 1,
+			PerformanceMode = false,
+			CameraShake = true,
+		} :: { [SettingName]: SettingValue }),
+		MIN_VOLUME = 0,
+		MAX_VOLUME = 1,
+		CHANGED_EVENT_NAME = "PlayerSettingsChanged",
+		COMMITTED_EVENT_NAME = "PlayerSettingsCommitted",
+	}),
 	NAMES = table.freeze({
 		SCREEN_GUI = "HUD",
 		MAIN = "Main",
@@ -262,7 +346,7 @@ return table.freeze({
 		CURSOR_BUTTON = false,
 		DESKTOP_PROMPTS = false,
 		DROP_HINT = false,
-		FIELD_MANUAL = true,
+		FIELD_MANUAL = false,
 		NOTICES = false,
 		ENEMY_TARGET = false,
 		DAMAGE_FLASH = false,

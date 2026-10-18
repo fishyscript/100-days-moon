@@ -152,6 +152,16 @@ print("PASS Field Manual attention pulse lifecycle checks")
 `;
 const directory = path.join(root, "tmp/onboarding-overhaul-20261009");
 const foundation = fs.readFileSync("src/shared/UI/Foundation/FoundationApp.luau", "utf8");
+const hudConfig = fs.readFileSync("src/shared/Config/HUDConfig.luau", "utf8");
+// Keep the isolated legacy pulse contract above, but the replacement HUD now owns
+// the live cue. Neither legacy child may mount with FIELD_MANUAL disabled.
+if (!/FIELD_MANUAL = false/.test(hudConfig)) throw new Error("Legacy Field Manual must stay disabled");
+for (const child of ["FieldManualButton", "FieldManual"]) {
+  if (!foundation.includes(`${child} = if HUDConfig.LEGACY_ENABLED.FIELD_MANUAL and props.placeKind == "Game"`)) {
+    throw new Error(`${child} must gate its legacy controls, panel and pulse before mounting`);
+  }
+}
+console.log("PASS legacy Field Manual controls, panel and pulse are omitted by the HUD flag");
 const materialBinding = foundation.match(/local function bindRefinedMaterialNotices\([\s\S]*?^end\r?$/m);
 if (!materialBinding) throw new Error("Missing refined material notice binding");
 const materialNoticeConfig = config.match(/\t\tMATERIAL_NOTICE = (\{[\s\S]*?\n\t\t\}),/)[1];

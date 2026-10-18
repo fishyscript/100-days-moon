@@ -55,6 +55,7 @@ local CameraModeController = {
 
 local appliedFirstPerson = false
 local cursorUnlocked = false
+local hudPanelOpen = false
 local publishedCursorUnlocked = false
 local modeRevision = 0
 local characterBindRevision = 0
@@ -492,9 +493,13 @@ local function isPointerPreferred(): boolean
 	return UserInputService.MouseEnabled and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 end
 
+local function isCursorUnlocked(): boolean
+	return cursorUnlocked or hudPanelOpen
+end
+
 local function isGameplayCursorReleased(): boolean
-	return (appliedFirstPerson or externalCameraActive)
-		and cursorUnlocked
+	return (appliedFirstPerson or externalCameraActive or hudPanelOpen)
+		and isCursorUnlocked()
 		and isPointerPreferred()
 		and not GuiService.MenuIsOpen
 end
@@ -502,10 +507,10 @@ end
 local function applyCursorState(): ()
 	local menuOpen = GuiService.MenuIsOpen
 	local gameplayCursorReleased = isGameplayCursorReleased()
-	local cameraInteractionActive = appliedFirstPerson or externalCameraActive
+	local cameraInteractionActive = appliedFirstPerson or externalCameraActive or hudPanelOpen
 	local shouldUnlock = cameraInteractionActive
 		and UserInputService.MouseEnabled
-		and (menuOpen or gameplayCursorReleased)
+		and (menuOpen or hudPanelOpen or gameplayCursorReleased)
 	if cameraInteractionActive and UserInputService.MouseEnabled then
 		UserInputService.MouseBehavior = if shouldUnlock
 			then Enum.MouseBehavior.Default
@@ -789,9 +794,10 @@ local function restoreFieldOfView()
 end
 
 local function updateButton(): ()
-	if publishedCursorUnlocked ~= cursorUnlocked then
-		publishedCursorUnlocked = cursorUnlocked
-		cursorStateChanged:Fire(cursorUnlocked)
+	local unlocked = isCursorUnlocked()
+	if publishedCursorUnlocked ~= unlocked then
+		publishedCursorUnlocked = unlocked
+		cursorStateChanged:Fire(unlocked)
 	end
 
 	local button = toggleButton
@@ -810,32 +816,32 @@ local function updateButton(): ()
 	-- A visible GuiButton must retain Modal even when its old presentation is off.
 	-- Modal only matters for a mouse, so the invisible stand-in only exists with a pointer.
 	button.Visible = if legacyEnabled
-		then hasPointer and not isSpectating() and not externalCameraActive and (guidanceEnabled or cursorUnlocked)
+		then hasPointer and not isSpectating() and not externalCameraActive and (guidanceEnabled or unlocked)
 		else hasPointer
 	button.Active = legacyEnabled
 	button.Selectable = legacyEnabled
 	button.Interactable = legacyEnabled
 	if legacyEnabled then
-		button.Text = if cursorUnlocked then `LOCK CURSOR  [{inputHint}]` else `{inputHint}  •  UNLOCK CURSOR`
-		button.BackgroundColor3 = if cursorUnlocked then CURSOR_UNLOCKED_COLOR else CURSOR_LOCKED_COLOR
+		button.Text = if unlocked then `LOCK CURSOR  [{inputHint}]` else `{inputHint}  •  UNLOCK CURSOR`
+		button.BackgroundColor3 = if unlocked then CURSOR_UNLOCKED_COLOR else CURSOR_LOCKED_COLOR
 		if toggleStroke then
-			toggleStroke.Color = if cursorUnlocked then ACCENT_COLOR else INACTIVE_STROKE_COLOR
-			toggleStroke.Transparency = if cursorUnlocked then 0.08 else 0.32
+			toggleStroke.Color = if unlocked then ACCENT_COLOR else INACTIVE_STROKE_COLOR
+			toggleStroke.Transparency = if unlocked then 0.08 else 0.32
 		end
-		LunarControls.Cursor(button, cursorUnlocked, inputHint)
+		LunarControls.Cursor(button, unlocked, inputHint)
 	else
 		button.BackgroundTransparency = 1
 		button.TextTransparency = 1
 		button.TextStrokeTransparency = 1
 		button.Text = ""
 	end
-	button:SetAttribute("CursorUnlocked", cursorUnlocked)
+	button:SetAttribute("CursorUnlocked", unlocked)
 	if modeGui then
 		modeGui:SetAttribute(
 			"AppliedMode",
 			if externalCameraActive then "External" else if appliedFirstPerson then "FirstPerson" else "Spectating"
 		)
-		modeGui:SetAttribute("CursorUnlocked", cursorUnlocked)
+		modeGui:SetAttribute("CursorUnlocked", unlocked)
 	end
 	applyCursorState()
 end
@@ -934,7 +940,7 @@ local function applyCameraMode()
 end
 
 local function toggleCursorLock(): ()
-	if not appliedFirstPerson or not UserInputService.MouseEnabled then
+	if hudPanelOpen or not appliedFirstPerson or not UserInputService.MouseEnabled then
 		return
 	end
 	cursorUnlocked = not cursorUnlocked
@@ -1095,8 +1101,14 @@ function CameraModeController.SetCursorUnlocked(enabled: boolean): ()
 	updateButton()
 end
 
+function CameraModeController.SetHudPanelOpen(open: boolean): ()
+	-- Panel ownership temporarily frees the cursor without changing the player's toggle preference.
+	hudPanelOpen = open
+	updateButton()
+end
+
 function CameraModeController.IsCursorUnlocked(): boolean
-	return cursorUnlocked
+	return isCursorUnlocked()
 end
 
 function CameraModeController.IsGameplayCursorReleased(): boolean

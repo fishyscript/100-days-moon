@@ -2079,7 +2079,7 @@ local function FoundationApp(props: FoundationAppProps)
 			viewportSize = viewportSize,
 			visible = personalNoticeVisible,
 		}),
-		FieldManualButton = if props.placeKind == "Game"
+		FieldManualButton = if HUDConfig.LEGACY_ENABLED.FIELD_MANUAL and props.placeKind == "Game"
 			then e(FieldManualButton, {
 				buttonRef = fieldManualButtonRef,
 				manualOpen = fieldManualOpen,
@@ -2101,7 +2101,7 @@ local function FoundationApp(props: FoundationAppProps)
 				visible = helpButtonVisible,
 			})
 			else nil,
-		FieldManual = if props.placeKind == "Game"
+		FieldManual = if HUDConfig.LEGACY_ENABLED.FIELD_MANUAL and props.placeKind == "Game"
 			then e(FieldManualPanel, {
 				viewportSize = viewportSize,
 				compact = compact,

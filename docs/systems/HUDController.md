@@ -16,7 +16,7 @@ crafting menu and the end of a run. Spec:
   a `Changed` event for the view modules added in later build steps. A
   piece stays hidden until a view registers it, so the artist's placeholder
   content never shows. The 4 decorative `Main.Line` images, hotbar and
-  vitals, day counter, notifications and hints are wired (build steps 1–6).
+  vitals, day counter, notifications, hints and panels are wired (build steps 1–7).
 - [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau): started by
   `HUDController.Init`, with the controller passed in to avoid a circular
   require. Binds the artist's `Main.HotBar` slots, hides `ItemIcon`, and
@@ -255,7 +255,7 @@ Sources: [approved spec](../specs/new-game-hud.md#key-hints-and-drop-hint),
 - Shortcut and drop text use config key names and Title Case labels.
   Cursor toggling and its hint share `GameConfig.CAMERA.CURSOR_TOGGLE_KEY_CODE`;
   store/eat/drop use their existing gameplay keys. `HUDConfig.GUIDE_KEY_CODE`
-  supplies the Guide hint only; the panel and binding remain step 7.
+  supplies the Guide hint and the step-7 panel binding.
   `CameraModeController.IsCursorUnlocked()` and `CursorStateChanged` drive
   the Lock Cursor / Unlock Cursor copy.
 - `DropHintRules` is the shared pure rule used by the new view and
@@ -282,10 +282,72 @@ Sources: [approved spec](../specs/new-game-hud.md#key-hints-and-drop-hint),
   hidden. Still (verify): phone/tablet hiding on a real touch device, and
   the drop hint with a real held item.
 
+## Panels (step 7)
+
+Sources: [approved spec](../specs/new-game-hud.md#guide-and-settings-panels),
+[HUDPanels](../../src/client/UI/HUD/HUDPanels.luau),
+[HUDController](../../src/client/Controllers/HUDController.luau),
+[HUDConfig](../../src/shared/Config/HUDConfig.luau),
+[PlayerSettingsClient](../../src/shared/Modules/PlayerSettingsClient.luau), and
+[CameraModeController](../../src/client/Controllers/CameraModeController.luau).
+
+- `HUDController.Init` starts `HUDPanels`, which registers `Main.ButtonsH`
+  as `buttons`. The view owns the exclusive Guide/Settings open state;
+  the controller only hides panels when the whole HUD is hidden. Button
+  eligibility, root removal, and external `HUD.Enabled`/`Main.Visible`
+  hiding close them without reopening on return. Spectators retain access.
+- Guide uses seven clones of one authored `H1`, with exact titles and body
+  copy from `HUDConfig.GUIDE.SECTIONS`. All authored `H1` rows are hidden
+  while bound; text styles remain intact. The existing list sorts clones
+  by `LayoutOrder`. The canvas height follows the list layout's
+  `AbsoluteContentSize`, because `AutomaticCanvasSize` doesn't grow for
+  the artist's scale-sized rows. Touch scrolling exposes every row. Each
+  body has a `UITextSizeConstraint` at `GUIDE_BODY_MAX_TEXT_RATIO` of the
+  row height, so a short body doesn't scale up larger than the others. `G` uses `HUDConfig.GUIDE_KEY_CODE`, ignores a focused
+  TextBox, and acts only while the buttons group is visible.
+- Each open panel's `CloseB.Modal` is true. `SetHudPanelOpen` separately
+  requests cursor release from CameraModeController, keeping its transparent
+  stand-in Modal button, mouse behavior, custom cursor and hint state in
+  agreement. It does not change the manual cursor preference; closing
+  restores that preference. V/MMB cannot relock an open panel. No movement
+  actions are captured.
+- `PlayerSettingsClient.Get`/`Set` expose local session values and `Changed`;
+  `Commit` emits the separate `Committed` event for the later save layer.
+  Defaults are MusicVolume 1, SoundEffectsVolume 1, PerformanceMode false,
+  CameraShake true. Sliders clamp to 0–1, preserve the knob anchor and Y,
+  and keep the knob within the track. Mouse/touch input events drive drag
+  and track taps; only release commits a slider. The owning scroll view
+  pauses scrolling during a drag and restores it on release/cancel. Toggle
+  images come from the buttons' GreenV/RedV/GreyV StringValues; Template
+  rows stay hidden. No packet, profile or settings effects are added.
+- A runtime GuideB UIScale plays the existing Field Manual attention pulse
+  once per client session on first visibility (three reversible 1.15×
+  pulses, 0.18 seconds, Sine InOut). ReducedHudMotion skips/stops it;
+  pressing Guide or opening it stops it. Other panel/button motion is step 11.
+- Unbind/root replacement closes panels, releases the cursor request,
+  cancels dragging/tweens/deferred binds, removes cloned rows/UIScale,
+  restores captured presentation properties and disconnects listeners.
+  `Start` returns cleanup. Local settings and consumed attention survive
+  root replacement.
+- Offline coverage: [run-panels-tests.mjs](../../tools/hud/run-panels-tests.mjs)
+  executes the production view/settings/controller with engine doubles;
+  [run-hints-tests.mjs](../../tools/hud/run-hints-tests.mjs) covers camera
+  modal cooperation.
+- Checked in Studio Play at desktop size (2026-10-18):
+  - `G` opened the Guide with all 7 sections. The canvas grew to 507 px
+    and scrolled to sections 5–7, and the body sizes matched.
+  - `CloseB.Modal` was on and the mouse was free.
+  - Clicking the gear opened Settings and closed the Guide. Defaults
+    showed as 100% volumes, Performance OFF and Camera Shake ON.
+  - Clicking Performance ON swapped the images. Clicking the music track's
+    center moved the knob to 0.50.
+- Still (verify): phone/tablet fit and touch scrolling/dragging on a real
+  device.
+
 ## Old HUD flags
 
 `HUDConfig.LEGACY_ENABLED` gates each old piece at its owner. As of build
-step 6, these are off:
+step 7, these are off:
 - `HOTBAR`: the five legacy slot buttons and `LunarItemCaption` stay
   hidden even if `VisualSystem` restyles them. `GameHUD.Hotbar` and its
   `LunarHintDock` remain for the suppressed React drop hint and Helmet
@@ -331,7 +393,14 @@ step 6, these are off:
   passes `visible = false` to the old `DropActionHint` portal through its
   flag. Its shared drop-state hook continues running.
 
-`FIELD_MANUAL` is turned off when its replacement lands (spec build step 7).
+- `FIELD_MANUAL`: [FoundationApp](../../src/shared/UI/Foundation/FoundationApp.luau)
+  omits both legacy FieldManualButton and FieldManualPanel children, hiding
+  the Field Manual, GUIDE ME toggle and attention pulse. `GuidanceEnabled`
+  still defaults to true/on: missing attributes initialize to true and
+  the initial state checks `~= false`. Network enums are untouched.
+  [run-presentation-tests.mjs](../../tools/onboarding/run-presentation-tests.mjs)
+  keeps the isolated legacy Help pulse checks and additionally asserts the
+  disabled composition gates.
 
 ## Studio state
 

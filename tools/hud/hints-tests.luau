@@ -69,6 +69,7 @@ local modules: any = {
 	HUDVitals = { Start = function(_controller: any): () end },
 	HUDDay = { Start = function(_controller: any): () end },
 	HUDNotificationView = { Start = function(_controller: any): () end },
+	HUDPanels = { Start = function(_controller: any): () end },
 }
 environment.require = function(token: any): any
 	local name = if type(token) == "string" then token else token._path
@@ -192,19 +193,24 @@ local validSnapshot: any = {
 	sackCount = 0,
 }
 expect(DropHintRules.GetDropKind(validSnapshot) == "Loadout", "Droppable weapon rule")
-for _, case in {
-	{ field = "runState", value = "Waiting" },
-	{ field = "runParticipant", value = false },
-	{ field = "isAlive", value = false },
-	{ field = "craftingActive", value = true },
-	{ field = "craftingPresentation", value = true },
-	{ field = "equippedItemType", value = "Pickaxe" },
-	{ field = "equippedItemType", value = "UnknownItem" },
-	{ field = "equippedItemType", value = 12 },
-} do
+for _, case in
+	{
+		{ field = "runState", value = "Waiting" },
+		{ field = "runParticipant", value = false },
+		{ field = "isAlive", value = false },
+		{ field = "craftingActive", value = true },
+		{ field = "craftingPresentation", value = true },
+		{ field = "equippedItemType", value = "Pickaxe" },
+		{ field = "equippedItemType", value = "UnknownItem" },
+		{ field = "equippedItemType", value = 12 },
+	}
+do
 	local snapshot = table.clone(validSnapshot)
 	snapshot[case.field] = case.value
-	expect(DropHintRules.GetDropKind(snapshot) == nil, "Drop rule must reject " .. case.field .. "=" .. tostring(case.value))
+	expect(
+		DropHintRules.GetDropKind(snapshot) == nil,
+		"Drop rule must reject " .. case.field .. "=" .. tostring(case.value)
+	)
 end
 for _, item in { "LunarBraceletT1", "LunarBraceletT2", "LunarBraceletT3" } do
 	local snapshot = table.clone(validSnapshot)
@@ -216,14 +222,16 @@ for _, item in { "LunarBraceletT1", "LunarBraceletT2", "LunarBraceletT3" } do
 		expect(DropHintRules.GetDropKind(snapshot) == nil, "Invalid/empty bracelet count must hide drop")
 	end
 end
-for _, case in {
-	{ preferred = "Touch", last = "Keyboard", result = "Touch" },
-	{ preferred = "Gamepad", last = "MouseMovement", result = "Gamepad" },
-	{ preferred = "KeyboardAndMouse", last = "Touch", result = "Keyboard" },
-	{ preferred = "Unknown", last = "Gamepad2", result = "Gamepad" },
-	{ preferred = "Unknown", last = "Touch", result = "Touch" },
-	{ preferred = "Unknown", last = "MouseMovement", result = "Keyboard" },
-} do
+for _, case in
+	{
+		{ preferred = "Touch", last = "Keyboard", result = "Touch" },
+		{ preferred = "Gamepad", last = "MouseMovement", result = "Gamepad" },
+		{ preferred = "KeyboardAndMouse", last = "Touch", result = "Keyboard" },
+		{ preferred = "Unknown", last = "Gamepad2", result = "Gamepad" },
+		{ preferred = "Unknown", last = "Touch", result = "Touch" },
+		{ preferred = "Unknown", last = "MouseMovement", result = "Keyboard" },
+	}
+do
 	expect(DropHintRules.ResolveInput(case.preferred, case.last) == case.result, "Preferred/last input precedence")
 end
 
@@ -310,8 +318,10 @@ shortcutsOf(first).Visible = true
 dropOf(first).Visible = true
 Controller.Changed:Fire()
 advance(0)
-expect(itemName.Parent == first and itemName.Text == "Space Knife" and itemName.Position == itemNamePosition,
-	"Hints must preserve the step-2 item-name label above the drop hint")
+expect(
+	itemName.Parent == first and itemName.Text == "Space Knife" and itemName.Position == itemNamePosition,
+	"Hints must preserve the step-2 item-name label above the drop hint"
+)
 expect(dropOf(first).Position == bottomPosition, "Hints must preserve artist drop holder placement")
 
 local beforeUnrelated = registrations
@@ -402,7 +412,10 @@ expectRestored(second, "Cleanup")
 expect(pending.Text == authored[pending], "Cleanup restores detached pending label")
 expect(registered[shortcutsOf(second)] == nil and registered[dropOf(second)] == nil, "Cleanup unregisters groups")
 expect(not shortcutsOf(second).Visible and not dropOf(second).Visible, "Cleanup leaves groups hidden")
-expect(Controller.Changed:Count() == 0 and CameraModeController.CursorStateChanged:Count() == 0, "Cleanup leaks controller signals")
+expect(
+	Controller.Changed:Count() == 0 and CameraModeController.CursorStateChanged:Count() == 0,
+	"Cleanup leaks controller signals"
+)
 expect(UserInputService.LastInputTypeChanged:Count() == 0, "Cleanup leaks last-input signal")
 for _, object in { localPlayer, workspace, UserInputService, second } do
 	for property, signal in object._propertySignals do
@@ -467,11 +480,13 @@ modules.HUDHints = HUDHints
 
 -- Integrate the real controller's startup and visibility rules.
 local integratedStop: (() -> ())? = nil
-modules.HUDHints = { Start = function(controller: any): () -> ()
-	local cleanup = HUDHints.Start(controller)
-	integratedStop = cleanup
-	return cleanup
-end }
+modules.HUDHints = {
+	Start = function(controller: any): () -> ()
+		local cleanup = HUDHints.Start(controller)
+		integratedStop = cleanup
+		return cleanup
+	end,
+}
 local playerGui = child(localPlayer, "PlayerGui", "PlayerGui")
 local screenGui = child(playerGui, "ScreenGui", "HUD")
 local integratedRoot = makeRoot()
@@ -495,14 +510,23 @@ playerValue(ATTRIBUTES.IS_ALIVE, true)
 playerValue(ATTRIBUTES.CRAFTING_PRESENTATION_ACTIVE, true)
 expect(not shortcutsOf(integratedRoot).Visible and not dropOf(integratedRoot).Visible, "Crafting hides both")
 playerValue(ATTRIBUTES.CRAFTING_OUTPUT_ACTIVE, true)
-expect(shortcutsOf(integratedRoot).Visible and not dropOf(integratedRoot).Visible, "Output preview restores shortcuts only")
+expect(
+	shortcutsOf(integratedRoot).Visible and not dropOf(integratedRoot).Visible,
+	"Output preview restores shortcuts only"
+)
 playerValue(ATTRIBUTES.CRAFTING_PRESENTATION_ACTIVE, false)
 playerValue(ATTRIBUTES.CRAFTING_OUTPUT_ACTIVE, false)
 input(Enum.PreferredInput.Touch, Enum.UserInputType.Touch)
-expect(not shortcutsOf(integratedRoot).Visible and not dropOf(integratedRoot).Visible, "Input gate survives real controller updates")
+expect(
+	not shortcutsOf(integratedRoot).Visible and not dropOf(integratedRoot).Visible,
+	"Input gate survives real controller updates"
+)
 worldValue(ATTRIBUTES.PHASE, GameConfig.RUN_OPENING.PHASES.BLACKOUT)
 worldValue(ATTRIBUTES.PHASE, GameConfig.RUN_OPENING.PHASES.NORMAL_RUN)
-expect(not shortcutsOf(integratedRoot).Visible and not dropOf(integratedRoot).Visible, "Controller refresh cannot revive touch hints")
+expect(
+	not shortcutsOf(integratedRoot).Visible and not dropOf(integratedRoot).Visible,
+	"Controller refresh cannot revive touch hints"
+)
 assert(integratedStop)()
 
 expect(HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON == false, "Old cursor art must be disabled")
@@ -579,8 +603,10 @@ do
 	for _, cleanup in effectCleanups do
 		cleanup()
 	end
-	expect(UserInputService:GetPropertyChangedSignal("PreferredInput"):Count() == beforePreferred,
-		"Foundation cleanup disconnects preferred input")
+	expect(
+		UserInputService:GetPropertyChangedSignal("PreferredInput"):Count() == beforePreferred,
+		"Foundation cleanup disconnects preferred input"
+	)
 	expect(UserInputService.LastInputTypeChanged:Count() == beforeLast, "Foundation cleanup disconnects last input")
 	playerValue(CONFIG.ATTRIBUTES.EQUIPPED_ITEM, "Pickaxe")
 	expect(state[1] == "Loadout", "Foundation cleanup disconnects drop snapshot")
@@ -597,7 +623,9 @@ do
 	local propsEnvironment: any = setmetatable({
 		HUDConfig = HUDConfig,
 		DropActionHint = {},
-		e = function(_component: any, props: any): any return props end,
+		e = function(_component: any, props: any): any
+			return props
+		end,
 		desktopScale = 1,
 		dropHintInput = "Keyboard",
 		dropHintKind = "Loadout",
@@ -610,7 +638,10 @@ do
 	}, { __index = environment })
 	setfenv(propsChunk, propsEnvironment)
 	local props = propsChunk()
-	expect(props.visible == false and props.kind == "Loadout", "Legacy Foundation hint is hidden while its hook remains live")
+	expect(
+		props.visible == false and props.kind == "Loadout",
+		"Legacy Foundation hint is hidden while its hook remains live"
+	)
 	local enabledConfig = table.clone(HUDConfig)
 	enabledConfig.LEGACY_ENABLED = table.clone(HUDConfig.LEGACY_ENABLED)
 	enabledConfig.LEGACY_ENABLED.DROP_HINT = true

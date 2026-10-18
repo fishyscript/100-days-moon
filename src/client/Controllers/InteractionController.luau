@@ -608,6 +608,8 @@ function PickupAimAssist.Raycast(origin: Vector3, direction: Vector3, root: Base
 	local baseCount = #excluded
 	local selectedTarget: BasePart? = nil
 	local hitPosition: Vector3? = nil
+	local blockedTarget: BasePart? = nil
+	local blockedHitPosition: Vector3? = nil
 	-- Capped selection reuses the filter; only unavailable item roots are added.
 	for skipped = 0, GameConfig.WORLD_ITEMS.PILE_MAX_SKIPS do
 		local result = Workspace:Raycast(origin, direction, pickupRaycastParams)
@@ -616,15 +618,27 @@ function PickupAimAssist.Raycast(origin: Vector3, direction: Vector3, root: Base
 			break
 		end
 		if PickupAimAssist.IsAvailable(target, root) then
-			selectedTarget = target
-			hitPosition = result.Position
-			break
+			-- The server refuses even carrying a claimed starter pickaxe, so look past it;
+			-- keep it as a fallback so its ALREADY CLAIMED label shows when nothing is behind.
+			if InteractionController._getPickupBlockedText(target) == nil then
+				selectedTarget = target
+				hitPosition = result.Position
+				break
+			end
+			if blockedTarget == nil then
+				blockedTarget = target
+				blockedHitPosition = result.Position
+			end
 		end
 		if skipped == GameConfig.WORLD_ITEMS.PILE_MAX_SKIPS then
 			break
 		end
 		table.insert(excluded, getCarryableRoot(target))
 		pickupRaycastParams.FilterDescendantsInstances = excluded
+	end
+	if selectedTarget == nil and blockedTarget ~= nil then
+		selectedTarget = blockedTarget
+		hitPosition = blockedHitPosition
 	end
 	-- Every direct ray and touch candidate starts with the same base exclusions.
 	if #excluded > baseCount then

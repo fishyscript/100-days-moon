@@ -23,7 +23,7 @@ local RaycastParams={new=function()
  })
 end}
 local Enum={RaycastFilterType={Exclude=1},PreferredInput={Touch='Touch',KeyboardAndMouse='Mouse'}}
-local GameConfig={CRAFTING={GAME_MAP_NAME='GameMap',CRAFT_AREA_NAME='CraftArea',FABRICATOR_NAME='Fabricator',GRINDER={MODEL_NAME='Grinder'}},ORGANIC_PROCESSOR={MODEL_NAME='Organic_Processor'},RESCUE={INTERACTION_ROOT_NAME='InteractionRoot'},RUN_OPENING={ATTRIBUTES={PHASE='RunOpeningPhase'},PICKAXES={ITEM_ATTRIBUTE_NAME='OpeningStarterPickaxe',CLAIMED_ATTRIBUTE_NAME='OpeningPickaxeClaimed'}},WORLD_ITEMS={GRAB_DISTANCE=16,SELECTION_RAY_DISTANCE=100,PILE_MAX_SKIPS=${pileMaxSkips},PICKUP_AIM_ASSIST_TOUCH_RADIUS_PIXELS=30,PICKUP_AIM_ASSIST_DESKTOP_RADIUS_PIXELS=10}}
+local GameConfig={CRAFTING={GAME_MAP_NAME='GameMap',CRAFT_AREA_NAME='CraftArea',FABRICATOR_NAME='Fabricator',GRINDER={MODEL_NAME='Grinder'}},ORGANIC_PROCESSOR={MODEL_NAME='Organic_Processor'},RESCUE={INTERACTION_ROOT_NAME='InteractionRoot'},RUN_OPENING={ATTRIBUTES={PHASE='RunOpeningPhase'},PICKAXES={ITEM_ATTRIBUTE_NAME='OpeningStarterPickaxe',CLAIMED_ATTRIBUTE_NAME='OpeningPickaxeClaimed'}},WORLD_ITEMS={GRAB_DISTANCE=16,SELECTION_RAY_DISTANCE=100,PILE_MAX_SKIPS=${pileMaxSkips},PICKUP_AIM_ASSIST_TOUCH_RADIUS_PIXELS=30,PICKUP_AIM_ASSIST_DESKTOP_RADIUS_PIXELS=10,ACTION_LABELS={ALREADY_CLAIMED='ALREADY CLAIMED'}}}
 local UpgradeCatalog={GetStartingPickaxeItemType=function()return 'Pickaxe'end}
 local RunOpeningRules={}
 ${region('function RunOpeningRules.CanPerformAction(', 'function RunOpeningRules.CanAcceptFuel(',openingSource)}
@@ -88,6 +88,7 @@ local isCraftingOutputInteractionActive=function()return craftingOutputActive en
 local isReservedCraftedOutput=function(item)return item.attrs.CraftingAuthorized==true end
 local VECTOR_EPSILON=1e-5
 local InteractionController={_pickupRaycastFilter={}}
+${region('function InteractionController._getPickupBlockedText(', 'function InteractionController._getUpgradeRequirementText(')}
 ${region('function InteractionController._canUseWorldActions(', 'local function isReservedCraftedOutput(')}
 local deferred={}
 local task={defer=function(callback)table.insert(deferred,callback)end}
@@ -177,11 +178,13 @@ for _,touch in {false,true} do
  expect(selectScene({frontArtwork,output},touch)==nil,mode..' selected a rear item outside player grab range')
  output.Position=vector.new(5,0,0)
 end
--- A claimed starter remains selectable outside FirstContact, so its refusal label
--- must not become a new selection ban. During FirstContact all its actions are gated.
+-- The server refuses even carrying a claimed starter, so selection looks past it to a
+-- usable rear item, but falls back to it (for its ALREADY CLAIMED label) when nothing is
+-- behind. During FirstContact all its actions are gated.
 resetFront();front.attrs.OpeningStarterPickaxe=true;front.attrs.LoadoutItemType='Pickaxe'
 localPlayer.attrs.OpeningPickaxeClaimed=true
-expect(selectScene({frontArtwork,output},false)==front,'claimed starter refusal changed NormalRun selection eligibility')
+expect(selectScene({frontArtwork,output},false)==output,'claimed starter blocked a usable rear item')
+expect(selectScene({frontArtwork},false)==front,'claimed starter alone lost its refusal-label fallback')
 directMiss=true;UserInputService.PreferredInput='Touch';PickupAimAssist.targets={[front]=true}
 expect(getDirectWorldItem(Vector2.new(0,0))==front,'claimed starter refusal changed NormalRun touch selection eligibility')
 Workspace.attrs.RunOpeningPhase='FirstContact'

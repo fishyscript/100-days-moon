@@ -25,15 +25,15 @@ the next job, update this file. Source backlog:
 
 | # | Item | Kind | Status |
 |---|---|---|---|
-| Q1 | I18: enemy HUD shows the enemy you actually hit (accepted-hit focus beats aim for the hold window) | Codex, easier | queued |
-| Q2 | I14/I16: short personal refusal reasons for existing pickup/store refusals, plus a carry acknowledgement, on the existing personal notice surface (pickup-findings fix 1, low-risk part only: no new reason codes or network contract) | Codex, larger | queued |
+| Q1 | I18: enemy HUD shows the enemy you actually hit (accepted-hit focus beats aim for the hold window) | Codex, easier | running |
+| Q2 | I14/I16: short personal refusal reasons for existing pickup/store refusals, plus a carry acknowledgement, on the existing personal notice surface (pickup-findings fix 1, low-risk part only: no new reason codes or network contract) | Codex, larger | running |
 | Q3 | I16: eligibility labels match the server: claimed starter says already claimed, reserved Coal says carry to grinder (pickup-findings fix 4); after Q2, same files | Codex, easier | queued |
 | Q4 | Rescue message says `+25 STARDUST`; visible currency is Coins per the approved Oct 13 class-shop spec | Claude | **done** (now formatted from `REWARD_STARDUST`) |
-| Q5 | Codex review of this session's gameplay commits (`35bf8f7` excluded: the six checkpoint commits are old work); Claude triages and fixes small confirmed findings | Codex, larger | queued |
-| S1 | Spec: consistent controls: E interact for loose items, Q drop taught, dependable touch release (pickup-findings fix 3) | Claude spec | queued |
-| S2 | Spec: pile target cycling with a visible selection (pickup-findings fix 2; touch affordance needs the artist) | Claude spec | queued |
-| S3 | Spec: discovering materials and oxygen upgrades (I05, I21) | Claude spec | queued |
-| S4 | Spec: measurement plan for raid pacing and party scaling (I20, I22) | Claude spec | queued |
+| Q5 | Codex review of this session's gameplay commits (`35bf8f7` excluded: the six checkpoint commits are old work); Claude triages and fixes small confirmed findings | Codex, larger | running |
+| S1 | Spec: consistent controls: E interact for loose items, Q drop taught, dependable touch release (pickup-findings fix 3) | Claude spec | **written**: [consistent-pickup-controls](../specs/consistent-pickup-controls.md) |
+| S2 | Spec: pile target cycling with a visible selection (pickup-findings fix 2; touch affordance needs the artist) | Claude spec | **written**: [pile-targeting](../specs/pile-targeting.md) |
+| S3 | Spec: discovering materials and oxygen upgrades (I05, I21) | Claude spec | **written**: [materials-and-oxygen-discovery](../specs/materials-and-oxygen-discovery.md) |
+| S4 | Spec: measurement plan for raid pacing and party scaling (I20, I22) | Claude spec | **written**: [raid-pacing-measurement](../specs/raid-pacing-measurement.md) |
 
 ## Waiting for the human (not touched overnight)
 
@@ -51,3 +51,4 @@ the next job, update this file. Source backlog:
 ## Log
 
 - 22:40 queue written.
+- 22:45 Q1, Q2, Q5 started in Codex. Specs S1–S4 written (proposed).

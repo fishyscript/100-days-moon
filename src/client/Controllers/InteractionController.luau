@@ -161,6 +161,7 @@ local localPlayerGui: PlayerGui? = nil
 local InteractionController = {
 	Priority = 30,
 	_nextCarryNoticeAt = -math.huge,
+	_pickupRaycastFilter = {} :: { Instance },
 }
 
 local interactionRaycastParams = RaycastParams.new()
@@ -508,7 +509,7 @@ local function updateInteractionTargetIndicator()
 	end
 end
 
-local function refreshRaycastFilter()
+local function refreshRaycastFilter(): ()
 	local excluded: { Instance } = {}
 	local character = localPlayer.Character
 	if character then
@@ -521,7 +522,11 @@ local function refreshRaycastFilter()
 	dragRaycastParams.FilterDescendantsInstances = excluded
 	-- Machine artwork and support colliders must not hide items on their trays.
 	-- Only selection rays skip them; mining and physical carry/release keep walls.
-	local pickupExcluded = table.clone(excluded)
+	local pickupExcluded = InteractionController._pickupRaycastFilter
+	table.clear(pickupExcluded)
+	for _, instance in excluded do
+		table.insert(pickupExcluded, instance)
+	end
 	local map = Workspace:FindFirstChild(GameConfig.CRAFTING.GAME_MAP_NAME)
 	local area = if map then map:FindFirstChild(GameConfig.CRAFTING.CRAFT_AREA_NAME) else nil
 	if area then
@@ -598,6 +603,39 @@ function PickupAimAssist.IsAvailable(target: BasePart?, root: BasePart): boolean
 		and (target.Position - root.Position).Magnitude <= GameConfig.WORLD_ITEMS.GRAB_DISTANCE
 end
 
+function PickupAimAssist.Raycast(origin: Vector3, direction: Vector3, root: BasePart): (BasePart?, Vector3?)
+	local excluded = InteractionController._pickupRaycastFilter
+	local baseCount = #excluded
+	local selectedTarget: BasePart? = nil
+	local hitPosition: Vector3? = nil
+	-- Capped selection reuses the filter; only unavailable item roots are added.
+	for skipped = 0, GameConfig.WORLD_ITEMS.PILE_MAX_SKIPS do
+		local result = Workspace:Raycast(origin, direction, pickupRaycastParams)
+		local target = if result then resolveWorldItemHandle(result.Instance) else nil
+		if target == nil or result == nil then
+			break
+		end
+		if PickupAimAssist.IsAvailable(target, root) then
+			selectedTarget = target
+			hitPosition = result.Position
+			break
+		end
+		if skipped == GameConfig.WORLD_ITEMS.PILE_MAX_SKIPS then
+			break
+		end
+		table.insert(excluded, getCarryableRoot(target))
+		pickupRaycastParams.FilterDescendantsInstances = excluded
+	end
+	-- Every direct ray and touch candidate starts with the same base exclusions.
+	if #excluded > baseCount then
+		for index = #excluded, baseCount + 1, -1 do
+			excluded[index] = nil
+		end
+		pickupRaycastParams.FilterDescendantsInstances = excluded
+	end
+	return selectedTarget, hitPosition
+end
+
 function PickupAimAssist.Get(viewportPosition: Vector2, camera: Camera, root: BasePart): (BasePart?, Vector3?)
 	local bestTarget: BasePart? = nil
 	local bestHitPosition: Vector3? = nil
@@ -615,14 +653,14 @@ function PickupAimAssist.Get(viewportPosition: Vector2, camera: Camera, root: Ba
 					local clearance = if type(clearanceAttribute) == "number" and clearanceAttribute > 0
 						then clearanceAttribute
 						else math.max(candidate.Size.X, candidate.Size.Y, candidate.Size.Z) / 2
-					local result = Workspace:Raycast(
+					local target, hitPosition = PickupAimAssist.Raycast(
 						camera.CFrame.Position,
 						direction.Unit * (direction.Magnitude + clearance),
-						pickupRaycastParams
+						root
 					)
-					if result and resolveWorldItemHandle(result.Instance) == candidate then
+					if target == candidate then
 						bestTarget = candidate
-						bestHitPosition = result.Position
+						bestHitPosition = hitPosition
 						bestScreenDistance = screenDistance
 					end
 				end
@@ -640,15 +678,10 @@ local function getDirectWorldItem(viewportPosition: Vector2): (BasePart?, Vector
 	end
 
 	local ray = camera:ViewportPointToRay(viewportPosition.X, viewportPosition.Y)
-	local result = Workspace:Raycast(
-		ray.Origin,
-		ray.Direction * GameConfig.WORLD_ITEMS.SELECTION_RAY_DISTANCE,
-		pickupRaycastParams
-	)
-	local target = if result then resolveWorldItemHandle(result.Instance) else nil
-	if PickupAimAssist.IsAvailable(target, root) then
-		assert(result ~= nil)
-		return target, result.Position
+	local target, hitPosition =
+		PickupAimAssist.Raycast(ray.Origin, ray.Direction * GameConfig.WORLD_ITEMS.SELECTION_RAY_DISTANCE, root)
+	if target then
+		return target, hitPosition
 	end
 	if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
 		return nil, nil

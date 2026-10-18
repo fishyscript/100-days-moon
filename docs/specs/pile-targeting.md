@@ -1,6 +1,6 @@
 # Picking items out of piles
 
-Status: **proposed** (overnight 2026-10-17). QA issue I16 in
+Status: **phase 1 implemented** overnight 2026-10-17 under the human's blanket approval; phase 2 proposed. QA issue I16 in
 [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md). Source analysis:
 [tools/qa/pickup-findings.md](../../tools/qa/pickup-findings.md) section 2.
 

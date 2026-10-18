@@ -35,7 +35,7 @@ the next job, update this file. Source backlog:
 | S3 | Spec: discovering materials and oxygen upgrades (I05, I21) | Claude spec | **written**: [materials-and-oxygen-discovery](../specs/materials-and-oxygen-discovery.md) |
 | S4 | Spec: measurement plan for raid pacing and party scaling (I20, I22) | Claude spec | **written**: [raid-pacing-measurement](../specs/raid-pacing-measurement.md) |
 
-| Q6 | I16 pile targeting phase 1: look past unusable world items (spec [pile-targeting](../specs/pile-targeting.md); a selection fix, covered by the human's blanket approval) | Codex, larger | queued |
+| Q6 | I16 pile targeting phase 1: look past unusable world items (spec [pile-targeting](../specs/pile-targeting.md); a selection fix, covered by the human's blanket approval) | Codex, larger | **done** |
 
 ## Waiting for the human (not touched overnight)
 
@@ -59,3 +59,4 @@ the next job, update this file. Source backlog:
 - Q2 first run stalled (orphaned Codex job); retried as a detached background job and committed. Personal notices now also show while holding crafted output (`craftingMenuOpen` gate): check visually in the morning.
 - Review finding 2 fixed by Claude: touch hold starts only when ore is targeted, so enemy taps keep their buffered one-shot swing.
 - Q3 committed (eligibility labels); Claude stubbed the new label helpers in the crafting-action fixture. Q6 added.
+- Q6 committed (pile phase 1). Note: a claimed starter pickaxe still counts as carryable, so it is not skipped; the player can move it.

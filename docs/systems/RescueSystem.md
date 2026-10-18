@@ -26,3 +26,5 @@ States include `Stranded`, `Ragdolled`, `Stored`, `Recovering` and `Delivered`. 
 
 - Init errors if the tagged marker count differs from `RESCUE.SPAWN_COUNT`; marker/profile changes must stay aligned. Source: [registerAstronautSpawns](../../src/server/Systems/RescueSystem.luau).
 - (verify) Touch hold prompts, storage/release, shield power loss during recovery, pathfinding and head layering need a fresh Play pass. This note does not establish live asset, animation or physics correctness.
+- The delivery message is `RESCUE.MESSAGE_DELIVERED` formatted with `RESCUE.REWARD_STARDUST` and reads `ASTRONAUT RESCUED! +25 COINS`; Coins is the visible currency name, save fields keep StarDust ([RescueSystem](../../src/server/Systems/RescueSystem.luau), commit `358a219`).
+

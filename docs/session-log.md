@@ -225,3 +225,29 @@ controls spec decision, then the raid pacing measurement.
   action, pickup selection) need stubs when a new helper is called inside
   an extracted function.
 
+## 2026-10-18 · Claude Code (wrap-up)
+
+- Changed: see the two entries above (QA fixes Oct 17, class shop, and the
+  overnight run). This wrap-up only adds system-note lines for the
+  overnight changes (`docs/systems/MeleeSystem.md`, `WorldItemSystem.md`,
+  `RescueSystem.md`) and tidies `docs/qa/overnight-2026-10-17.md`.
+- Status: all work is committed; nothing is unfinished in the tree. No
+  Codex jobs are running. Two dead entries, `task-mvcya2o3-m1cqdw` and
+  `task-mvd804c8-eqc399`, still show as running in `codex-companion status`
+  and can't be cancelled; ignore them. Held, untracked on purpose: empty
+  `docs/Start.md` and the stale probe `src/server/Tests/CraftingWorldChecks.luau`.
+- Next:
+  1. Human Studio pass from the morning report above: phone-size check of
+     the new notices, labels and fabricator totals (and whether notices
+     cover the crafted-output view), the I18 health bar, class shop at
+     phone/tablet sizes, and a first-raid re-measure with the printing
+     sampler (`tools/qa/raid-timing-sampler.server.luau`).
+  2. Decide on [consistent-pickup-controls](specs/consistent-pickup-controls.md)
+     and when to run [raid-pacing-measurement](specs/raid-pacing-measurement.md).
+  3. Remaining QA backlog in [qa/2026-10-17-qa-test.md](qa/2026-10-17-qa-test.md):
+     artist items (I06 grinder/processor labels, I35 sprint icon, I09, I10,
+     I01), I13 third-person experiment, parked items.
+- Open questions: whether to delete `docs/Start.md` and fix or archive
+  `CraftingWorldChecks.luau` (asserts 9 Iron; current recipes need 10)
+  (verify); whether any overnight copy should change.
+

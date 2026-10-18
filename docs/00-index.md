@@ -84,6 +84,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [GrinderSystem](systems/GrinderSystem.md)
 - [GroundToolSpawner](systems/GroundToolSpawner.md)
 - [HelmetPresentation](systems/HelmetPresentation.md)
+- [HUDController](systems/HUDController.md)
 - [HungerSystem](systems/HungerSystem.md)
 - [LoadoutSystem](systems/LoadoutSystem.md)
 - [LobbyBestDayTagController](systems/LobbyBestDayTagController.md)

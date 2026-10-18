@@ -13,6 +13,7 @@ type GuiLayer=any
 type LayerState=any
 type ButtonState=any
 local GameConfig={CRAFTING={ACTIVE_ATTRIBUTE_NAME="CraftingActive",OUTPUT_INTERACTION_ATTRIBUTE_NAME="OutputActive"},HUD={CROSSHAIR_OVERLAY={SCREEN_GUI_NAME="Crosshair"}},FOUNDATION={HUD={SCREEN_GUI_NAME="Foundation"}}}
+local HUDConfig={NAMES={SCREEN_GUI="HUD"}}
 local CONFIG={}
 local SCREEN_EFFECT={SCREEN_GUI_NAME="Effect"}
 local ITEM_INFO={SCREEN_GUI_NAME="Info"}
@@ -30,10 +31,25 @@ local signal={Connect=function() return {Disconnect=function() end} end}
 local touchGui={Name="TouchGui",Parent=playerGui,Enabled=true,IsA=function(_,name) return name=="ScreenGui" end,GetPropertyChangedSignal=function() return signal end}
 local touchFrame={Parent=touchGui,Visible=true,IsA=function(_,name) return name=="GuiObject" end}
 local jump={Parent=touchFrame,Visible=true,IsA=touchFrame.IsA}
-${extract(flow,'local function isAllowedLayer(', '\nlocal function isOutputHudControl')}
+${extract(flow,'local function isManagedHudLayer(', '\nlocal function isOutputHudControl')}
 ${extract(flow,'local function isOutputHudControl(', '\nlocal function suppressPlayerGui')}
+${extract(flow,'local function restorePlayerGui(', '\nlocal function suppressCoreGui')}
 ${extract(mobile,'local function isEffectivelyVisible(', '\nlocal function findJumpButton')}
 ${extract(mobile,'local function syncVisibility(', '\nlocal function placeButton')}
+-- HUDController owns the replacement HUD through every stage. Crafting must
+-- neither force it on nor remember an earlier value for restoration.
+local managedHud={Name=HUDConfig.NAMES.SCREEN_GUI,Parent=playerGui,Enabled=false,IsA=touchGui.IsA,GetPropertyChangedSignal=function() error("crafting subscribed to managed HUD Enabled") end}
+for _,stage in {"UI","Output"} do
+  presentationStage=stage
+  for _,enabled in {false,true} do
+    managedHud.Enabled=enabled
+    local count=#layerStates
+    rememberAndSuppressLayer(managedHud)
+    assert(managedHud.Enabled==enabled,"crafting changed managed HUD visibility in "..stage)
+    assert(#layerStates==count,"crafting snapshotted managed HUD in "..stage)
+  end
+end
+presentationStage="UI"
 rememberAndSuppressLayer(touchGui)
 assert(not touchGui.Enabled and layerStates[1].enabled,"recipes did not preserve original TouchGui suppression state")
 presentationStage="Output"
@@ -64,6 +80,20 @@ assert(not ordinary.Visible,"ordinary action inherited crafting output exception
 touchGui.Enabled=layerStates[1].enabled
 syncVisibility({button=ordinary,requestedVisible=true,jumpButton=jump,playerGui=playerGui})
 assert(ordinary.Visible,"normal touch action visibility failed after original layer restoration")
+-- DescendantAdded calls this same policy for a HUD arriving mid-presentation.
+local lateHud={Name=HUDConfig.NAMES.SCREEN_GUI,Parent=playerGui,Enabled=false,IsA=touchGui.IsA,GetPropertyChangedSignal=managedHud.GetPropertyChangedSignal}
+rememberAndSuppressLayer(lateHud)
+assert(not lateHud.Enabled,"late HUD was forced visible during output")
+managedHud.Enabled=false -- HUDController hides for a cinematic before closing.
+restorePlayerGui()
+assert(not managedHud.Enabled and not lateHud.Enabled,"close restored stale HUD state over cinematic hiding")
+assert(touchGui.Enabled,"close failed to restore ordinary layers")
+-- A HUD first seen while hidden must also be free to become visible before close.
+layerStates={}
+rememberAndSuppressLayer(managedHud)
+managedHud.Enabled=true
+restorePlayerGui()
+assert(managedHud.Enabled,"close restored an old hidden HUD value over its owner")
 -- Exercise the actual presentation lock, including CharacterJump, independently
 -- of the visibility exception; no movement action is unlocked by output stage.
 local localPlayer={SetAttribute=function() end}
@@ -76,7 +106,7 @@ local ContextActionService={BindActionAtPriority=function(_,_,_,_,_,...) blocked
 ${extract(flow,'local function setPresentationLock(', '\nlocal function setOutputInteractionActive')}
 setPresentationLock(true)
 assert(#blocked==5 and blocked[5]=="Jump","output presentation unlocked movement/jump")
-print("Crafting touch layers PASS: real TouchGui/GameHUD suppression, real mobile visibility, primary/Store/Drop, restricted exception and movement lock")
+print("Crafting touch layers PASS: real TouchGui/GameHUD suppression, managed HUD menu/output/close/cinematic/late binding, real mobile visibility, primary/Store/Drop, restricted exception and movement lock")
 `;
 fs.mkdirSync('tmp/bug-reports',{recursive:true});
 const file='tmp/bug-reports/crafting-touch-layer-fixture.luau';

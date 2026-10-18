@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 
 local CONFIG = GameConfig.ENEMIES
@@ -99,9 +100,9 @@ local function chooseTarget(): Model?
 	return chooseThreatTarget()
 end
 
-local function showPanel()
+local function showPanel(): ()
 	local targetPanel = panel
-	if targetPanel == nil then
+	if targetPanel == nil or not HUDConfig.LEGACY_ENABLED.ENEMY_TARGET then
 		return
 	end
 	panelRevision += 1
@@ -138,8 +139,14 @@ local function hidePanel()
 	end)
 end
 
-local function renderTarget(target: Model?)
+local function renderTarget(target: Model?): ()
 	local targetPanel = panel
+	if not HUDConfig.LEGACY_ENABLED.ENEMY_TARGET then
+		if targetPanel ~= nil then
+			targetPanel.Visible = false
+		end
+		return
+	end
 	local targetName = nameLabel
 	local fill = healthFill
 	local value = healthValue

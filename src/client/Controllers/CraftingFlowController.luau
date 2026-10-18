@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CraftingOutputRules = require(ReplicatedStorage.Shared.Modules.CraftingOutputRules)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
@@ -334,8 +335,13 @@ local function captureResourceScreenTargets(gui: GuiLayer): { GuiPositionState }
 	return targets
 end
 
+local function isManagedHudLayer(gui: GuiLayer): boolean
+	return gui:IsA("ScreenGui") and gui.Parent == playerGui and gui.Name == HUDConfig.NAMES.SCREEN_GUI
+end
+
 local function isAllowedLayer(gui: GuiLayer): boolean
 	return gui == flowGui
+		or isManagedHudLayer(gui)
 		or gui == helmetHudGui
 		or (resourceGui ~= nil and gui == resourceGui)
 		or (presentationStage == "Output" and gameHudGui ~= nil and gui == gameHudGui)
@@ -345,7 +351,12 @@ local function isAllowedLayer(gui: GuiLayer): boolean
 		or (gui:IsA("ScreenGui") and gui.Parent == playerGui and gui.Name == ITEM_INFO.SCREEN_GUI_NAME)
 end
 
-local function rememberAndSuppressLayer(gui: GuiLayer)
+local function rememberAndSuppressLayer(gui: GuiLayer): ()
+	-- HUDController owns Enabled through crafting, cinematics and run end.
+	-- Exclude its root from both suppression and stale-state restoration.
+	if isManagedHudLayer(gui) then
+		return
+	end
 	local states = layerStates
 	if states == nil then
 		return

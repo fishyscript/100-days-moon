@@ -11,6 +11,7 @@ local React = require(Packages:WaitForChild("React")) :: any
 local ReactRoblox = require(Packages:WaitForChild("ReactRoblox")) :: any
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local CombatDamageOverlay = require(script.Parent.CombatDamageOverlay)
 local CombatDamageStore = require(script.Parent.CombatDamageStore)
@@ -258,12 +259,18 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		message = "",
 	}
 
-	local function render()
+	local function render(): ()
 		if cleanedUp then
 			return
 		end
+		localPlayer:SetAttribute(
+			HUDConfig.ATTRIBUTES.RECAP_VISIBLE,
+			placeKind == "Game" and recap.state ~= FoundationNetwork.RunRecapState.Hidden
+		)
 		root:render(e(React.Fragment, nil, {
-			CombatDamage = if placeKind == "Game" then e(CombatDamageOverlay) else nil,
+			CombatDamage = if placeKind == "Game" and HUDConfig.LEGACY_ENABLED.DAMAGE_FLASH
+				then e(CombatDamageOverlay)
+				else nil,
 			Foundation = e(FoundationApp, {
 				onPendingRecapCommand = function(action: number)
 					Packets.PendingRunRecapCommand.send({
@@ -465,12 +472,15 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 	end)
 
 	local cleanup: () -> ()
-	cleanup = function()
+	cleanup = function(): ()
 		if cleanedUp then
 			return
 		end
 		cleanedUp = true
 		mounted = false
+		if placeKind == "Game" then
+			localPlayer:SetAttribute(HUDConfig.ATTRIBUTES.RECAP_VISIBLE, false)
+		end
 		if destroyConnection ~= nil then
 			destroyConnection:Disconnect()
 		end

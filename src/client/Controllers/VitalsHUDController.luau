@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local VisorController = require(script.Parent.VisorController)
@@ -622,7 +623,7 @@ local function updateOpeningPresentation()
 	updateHunger(false)
 end
 
-local function bindCharacter(character: Model)
+local function bindCharacter(character: Model): ()
 	characterGeneration += 1
 	local generation = characterGeneration
 	disconnectHumanoid()
@@ -654,7 +655,7 @@ local function bindCharacter(character: Model)
 			if humanoid.MaxHealth > 0 then health / humanoid.MaxHealth else 0,
 			shouldAnimateMeters()
 		)
-		if previousHealth ~= nil and health < previousHealth then
+		if HUDConfig.LEGACY_ENABLED.DAMAGE_FLASH and previousHealth ~= nil and health < previousHealth then
 			VisualSystem.FlashDamage(damageFlash)
 		end
 	end)
@@ -701,7 +702,7 @@ local function bindStatusHud(screenGui: ScreenGui)
 	status:SetAttribute("RadialVitalsBound", true)
 end
 
-function VitalsHUDController.Init()
+function VitalsHUDController.Init(): ()
 	if VISOR_HUD.VITALS_METER_TWEEN_SECONDS <= 0 then
 		error("[VitalsHUDController] Radial meter configuration is invalid")
 	end
@@ -772,6 +773,9 @@ function VitalsHUDController.Init()
 	local damageOverlay = playerGui:WaitForChild("DamageOverlayGui")
 	if not damageOverlay:IsA("ScreenGui") then
 		error("[VitalsHUDController] PlayerGui.DamageOverlayGui must be a ScreenGui")
+	end
+	if not HUDConfig.LEGACY_ENABLED.DAMAGE_FLASH then
+		damageOverlay.Enabled = false
 	end
 	damageFlash = damageOverlay:WaitForChild("DamageFlash") :: CanvasGroup
 	damageFlash.Visible = true

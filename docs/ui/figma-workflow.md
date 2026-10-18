@@ -23,8 +23,11 @@ quickly.
 - [x] Design-system draft built (2026-10-18), waiting for the human's review:
   section `Design System (artist HUD)` on page `02 / Components and exports`
   (<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=112-90>).
-- [ ] Remaining components: Row, Slider, Crewmate row; then the HUD
-  reference rebuilt at the three frame sizes.
+- [x] Remaining components (Settings Row, Slider Row, Crewmate Row, Guide
+  Row) and the HUD reference at desktop, tablet and phone sizes, each
+  with Settings-open and Guide-open copies. They're in section
+  `HUD (reference)` (<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=117-90>).
+  Approved by the human on 2026-10-18.
 
 ## The Figma file
 
@@ -148,3 +151,33 @@ Suggested order:
   - Toggle text is white in every state.
   - The vital Fill is white at transparency 0.3, sized 0.81.
   - The vital Icon is black at transparency 0.6.
+
+## How the HUD reference was made (2026-10-18)
+
+The reference frames are measured, not eyeballed:
+- In Studio, the artist's `StarterGui.HUD` children were cloned into a
+  fixed-size frame in `CoreGui` at 1920×1080, 1024×768 and 844×390.
+  `CoreGui` keeps them out of the place.
+- Each element's absolute rectangle, art, tint, transparency and text
+  was read back.
+- The size a `TextScaled` label really renders at was found by binary
+  search with `TextService:GetTextBoundsAsync`.
+- Figma rebuilds that tree with the Studio names, the `Art/*`
+  components, and color variables on the text.
+- Figma's Inter runs slightly wider than Roblox's, so labels are shrunk
+  to fit their boxes, the way `TextScaled` does.
+
+**Finding: phone text is too small.** On the 844×390 phone frame, the
+artist's scale-only layout puts these below a readable size:
+
+| Text | Size on phone |
+|---|---|
+| Key hints | 7–8 px |
+| Notification text | 8 px |
+| Crewmate stats | 8 px |
+| Settings / Guide panel text | 7–10 px |
+
+The Settings and Guide panels are also only 158×180 on a phone. The
+human chose to keep mobile the same for now
+([specs/new-game-hud.md](../specs/new-game-hud.md), Q19). This is the
+first thing to revisit when mobile layout work starts.

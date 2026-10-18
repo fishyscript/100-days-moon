@@ -27,7 +27,7 @@ quickly.
   Row) and the HUD reference at desktop, tablet and phone sizes, each
   with Settings-open and Guide-open copies. They're in section
   `HUD (reference)` (<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=117-90>).
-  Approved by the human on 2026-10-18.
+  Waiting for the human's review.
 
 ## The Figma file
 

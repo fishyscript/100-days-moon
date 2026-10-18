@@ -27,13 +27,15 @@ the next job, update this file. Source backlog:
 |---|---|---|---|
 | Q1 | I18: enemy HUD shows the enemy you actually hit (accepted-hit focus beats aim for the hold window) | Codex, easier | **done** |
 | Q2 | I14/I16: short personal refusal reasons for existing pickup/store refusals, plus a carry acknowledgement, on the existing personal notice surface (pickup-findings fix 1, low-risk part only: no new reason codes or network contract) | Codex, larger | **done** |
-| Q3 | I16: eligibility labels match the server: claimed starter says already claimed, reserved Coal says carry to grinder (pickup-findings fix 4); after Q2, same files | Codex, easier | queued |
+| Q3 | I16: eligibility labels match the server: claimed starter says already claimed, reserved Coal says carry to grinder (pickup-findings fix 4); after Q2, same files | Codex, easier | **done** |
 | Q4 | Rescue message says `+25 STARDUST`; visible currency is Coins per the approved Oct 13 class-shop spec | Claude | **done** (now formatted from `REWARD_STARDUST`) |
 | Q5 | Codex review of this session's gameplay commits (`35bf8f7` excluded: the six checkpoint commits are old work); Claude triages and fixes small confirmed findings | Codex, larger | running |
 | S1 | Spec: consistent controls: E interact for loose items, Q drop taught, dependable touch release (pickup-findings fix 3) | Claude spec | **written**: [consistent-pickup-controls](../specs/consistent-pickup-controls.md) |
 | S2 | Spec: pile target cycling with a visible selection (pickup-findings fix 2; touch affordance needs the artist) | Claude spec | **written**: [pile-targeting](../specs/pile-targeting.md) |
 | S3 | Spec: discovering materials and oxygen upgrades (I05, I21) | Claude spec | **written**: [materials-and-oxygen-discovery](../specs/materials-and-oxygen-discovery.md) |
 | S4 | Spec: measurement plan for raid pacing and party scaling (I20, I22) | Claude spec | **written**: [raid-pacing-measurement](../specs/raid-pacing-measurement.md) |
+
+| Q6 | I16 pile targeting phase 1: look past unusable world items (spec [pile-targeting](../specs/pile-targeting.md); a selection fix, covered by the human's blanket approval) | Codex, larger | queued |
 
 ## Waiting for the human (not touched overnight)
 
@@ -56,3 +58,4 @@ the next job, update this file. Source backlog:
 - Q5 review done ([review-2026-10-17](../../tools/qa/review-2026-10-17.md)): 2 medium findings. Finding 1 (melee fallback could ignore a wall inside the enemy box) fixed by Claude; finding 2 (touch hold cancels buffered combat taps) waits for Q2 to free InteractionController.
 - Q2 first run stalled (orphaned Codex job); retried as a detached background job and committed. Personal notices now also show while holding crafted output (`craftingMenuOpen` gate): check visually in the morning.
 - Review finding 2 fixed by Claude: touch hold starts only when ore is targeted, so enemy taps keep their buffered one-shot swing.
+- Q3 committed (eligibility labels); Claude stubbed the new label helpers in the crafting-action fixture. Q6 added.

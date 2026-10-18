@@ -1816,6 +1816,16 @@ local GameConfig = {
 	},
 
 	WORLD_ITEMS = {
+		ACTION_LABELS = {
+			ALREADY_CLAIMED = "ALREADY CLAIMED",
+			CARRY_TO_GRINDER = "CARRY TO GRINDER",
+			STORE = "STORE",
+			REQUIREMENTS = {
+				Mining = "REQUIRES PICKAXE TIER %d",
+				Storage = "REQUIRES STORAGE BRACELET TIER %d",
+				Oxygen = "REQUIRES OXYGEN TIER %d",
+			},
+		},
 		PICKUP_FEEDBACK = {
 			TEXT_ATTRIBUTE_NAME = "PickupFeedbackText",
 			REVISION_ATTRIBUTE_NAME = "PickupFeedbackRevision",

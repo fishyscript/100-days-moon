@@ -200,6 +200,10 @@ local storeControl={Visible=false,Active=false,IsDescendantOf=function() return 
 local button={Visible=false,Active=false,IsDescendantOf=function() return true end,SetAttribute=function(_,name,value) dropAttributes[name]=value end,Activated={Connect=function(_,callback) bound=callback end}}
 local InteractionController={IsEquippedLoadoutItemDroppable=function() return true end,_findGuiButton=function(_,names) return if names==STORE_BUTTON_NAMES then storeControl else button end}
 InteractionController._canUseWorldActions=function() return true end
+-- Eligibility labels are covered by the bracelet interaction runner; keep crafting bindings isolated.
+InteractionController._getPickupBlockedText=function() return nil end
+InteractionController._getUpgradeRequirementText=function() return nil end
+InteractionController._getStoreActionText=function() return "STORE",true end
 local setButtonText=function(button,label) button.label=label end
 local isCinematicActive=function() return false end
 local isCraftingActive=function() return true end

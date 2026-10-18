@@ -1118,6 +1118,73 @@ function InteractionController._getUpgradeActionText(item: BasePart?): string
 	return if itemType ~= nil and UpgradeCatalog.IsStorageItem(itemType) then "EQUIP" else "USE"
 end
 
+function InteractionController._getPickupBlockedText(item: BasePart?): string?
+	if
+		item ~= nil
+		and item:GetAttribute(GameConfig.RUN_OPENING.PICKAXES.ITEM_ATTRIBUTE_NAME) == true
+		and localPlayer:GetAttribute(GameConfig.RUN_OPENING.PICKAXES.CLAIMED_ATTRIBUTE_NAME) == true
+	then
+		return GameConfig.WORLD_ITEMS.ACTION_LABELS.ALREADY_CLAIMED
+	end
+	return nil
+end
+
+function InteractionController._getUpgradeRequirementText(item: BasePart?): string?
+	local itemType = InteractionController._getUpgradeItemType(item)
+	if item == nil or itemType == nil or InteractionController._canUseUpgradeItem(item) then
+		return nil
+	end
+	local state = item:GetAttribute("State")
+	local owner = item:GetAttribute("PickupOwnerUserId")
+	if
+		(state ~= "World" and state ~= "Dragged")
+		or (type(owner) == "number" and owner ~= 0 and owner ~= localPlayer.UserId)
+	then
+		return nil
+	end
+	local definition = UpgradeCatalog.Get(itemType)
+	if definition == nil then
+		return nil
+	end
+	local format = GameConfig.WORLD_ITEMS.ACTION_LABELS.REQUIREMENTS[definition.family]
+	if definition.family == "Oxygen" then
+		local currentTier = localPlayer:GetAttribute(UpgradeCatalog.GetOxygenTierAttributeName())
+		local previousTier = definition.previousTier
+		if type(currentTier) == "number" and type(previousTier) == "number" and currentTier < previousTier then
+			return string.format(format, previousTier)
+		end
+	elseif type(definition.hotbarSlot) == "number" and type(definition.previousItemType) == "string" then
+		local currentItemType = localPlayer:GetAttribute(`HotbarSlot{definition.hotbarSlot}ItemType`)
+		if type(currentItemType) ~= "string" then
+			return nil
+		end
+		local current = UpgradeCatalog.Get(currentItemType)
+		local previous = UpgradeCatalog.Get(definition.previousItemType)
+		-- Equal/higher equipment is not a missing prerequisite. Unknown replicated
+		-- state and server-only refusal reasons retain their existing presentation.
+		if
+			previous ~= nil
+			and not (current and current.family == definition.family and current.tier >= definition.tier)
+		then
+			return string.format(format, previous.tier)
+		end
+	end
+	return nil
+end
+
+function InteractionController._getStoreActionText(item: BasePart?): (string, boolean)
+	local unfundedCount = Workspace:GetAttribute(GameConfig.BRACELET_ONBOARDING.UNFUNDED_COUNT_ATTRIBUTE_NAME)
+	if
+		item ~= nil
+		and item:GetAttribute(GameConfig.BRACELET_ONBOARDING.REQUIRED_COAL_ATTRIBUTE_NAME) == true
+		and type(unfundedCount) == "number"
+		and unfundedCount > 0
+	then
+		return GameConfig.WORLD_ITEMS.ACTION_LABELS.CARRY_TO_GRINDER, false
+	end
+	return GameConfig.WORLD_ITEMS.ACTION_LABELS.STORE, true
+end
+
 local function isLoadoutPickup(item: BasePart?): boolean
 	if item == nil or item:GetAttribute("PickupToHotbar") ~= true then
 		return false
@@ -1312,6 +1379,10 @@ local function getPrimaryInteractPresentation(): (string?, boolean)
 		elseif InteractionController._canUseUpgradeItem(activeDraggedItem) then
 			return InteractionController._getUpgradeActionText(activeDraggedItem), true
 		elseif isLoadoutPickup(activeDraggedItem) then
+			local blockedText = InteractionController._getPickupBlockedText(activeDraggedItem)
+			if blockedText ~= nil then
+				return blockedText, false
+			end
 			return "PICK UP", true
 		elseif isConsumable(activeDraggedItem) then
 			return "EAT", true
@@ -1319,11 +1390,17 @@ local function getPrimaryInteractPresentation(): (string?, boolean)
 		return "DROP", true
 	end
 	if hoveredWorldItem ~= nil then
+		local blockedText = InteractionController._getPickupBlockedText(hoveredWorldItem)
+		if blockedText ~= nil then
+			return blockedText, false
+		end
 		if InteractionController._getUpgradeItemType(hoveredWorldItem) ~= nil then
 			if InteractionController._canUseUpgradeItem(hoveredWorldItem) then
 				return InteractionController._getUpgradeActionText(hoveredWorldItem), true
 			end
-			return nil, false
+			local requirement = InteractionController._getUpgradeRequirementText(hoveredWorldItem)
+			-- The primary touch dispatcher can still begin carrying this upgrade.
+			return requirement, requirement ~= nil
 		end
 		return "PICK UP", true
 	end
@@ -1366,6 +1443,7 @@ updateMobileControls = function()
 		setButtonText(dropButton, "DROP ITEM")
 	end
 	if storeButton then
+		local label, ready = InteractionController._getStoreActionText(activeDraggedItem)
 		VisualSystem.SetMobileActionVisible(
 			storeButton,
 			touchDragging
@@ -1373,7 +1451,8 @@ updateMobileControls = function()
 				and isStorable(activeDraggedItem)
 				and InteractionController._canUseWorldActions()
 		)
-		VisualSystem.SetMobileActionState(storeButton, true, true)
+		VisualSystem.SetMobileActionState(storeButton, true, ready)
+		setButtonText(storeButton, label)
 	end
 	if eatButton then
 		eatButton.Visible = false
@@ -1624,6 +1703,10 @@ local function updateDesktopStorePrompt()
 		and pendingDraggedItem == nil
 		and hasTarget
 		and isStorable(target)
+	if shouldShow and sackStorePrompt ~= nil then
+		local label, ready = InteractionController._getStoreActionText(target)
+		sackStorePrompt.Text = if ready then `[{GameConfig.SACK.STORE_KEY_CODE.Name}]  {label}` else label
+	end
 	setSackStorePromptVisible(shouldShow)
 end
 
@@ -1632,6 +1715,8 @@ local function updateDesktopEatPrompt()
 	local target = if draggingWithMouse then activeDraggedItem else hoveredWorldItem
 	local loadoutPickup = isLoadoutPickup(target)
 	local usableUpgrade = InteractionController._canUseUpgradeItem(target)
+	local blockedText = InteractionController._getPickupBlockedText(target)
+		or InteractionController._getUpgradeRequirementText(target)
 	local rechargeAmount = getRechargeAmount(target)
 	local craftingOutputInteraction = isCraftingOutputInteractionActive()
 	local shouldShow = isDesktopPointerAvailable()
@@ -1639,10 +1724,13 @@ local function updateDesktopEatPrompt()
 		and localPlayer:GetAttribute("IsAlive") == true
 		and (not isCraftingActive() or (craftingOutputInteraction and isReservedCraftedOutput(target)))
 		and pendingDraggedItem == nil
-		and (usableUpgrade or loadoutPickup or isConsumable(target) or rechargeAmount ~= nil)
+		and (blockedText ~= nil or usableUpgrade or loadoutPickup or isConsumable(target) or rechargeAmount ~= nil)
 	if shouldShow and eatPrompt ~= nil then
-		eatPrompt.Text = if usableUpgrade
-			then `[{CONTEXT_KEY_CODE.Name}]  {InteractionController._getUpgradeActionText(target)}`
+		eatPrompt.Text = if blockedText ~= nil
+			then blockedText
+			elseif usableUpgrade then `[{CONTEXT_KEY_CODE.Name}]  {InteractionController._getUpgradeActionText(
+				target
+			)}`
 			else if rechargeAmount ~= nil
 				then `[{CONTEXT_KEY_CODE.Name}]  RECHARGE`
 				else if loadoutPickup and target ~= nil
@@ -2902,6 +2990,11 @@ function InteractionController.Init()
 		:Connect(updateInteractionPresentation)
 	localPlayer:GetAttributeChangedSignal("SackCount"):Connect(updateInteractionPresentation)
 	localPlayer:GetAttributeChangedSignal("SackCapacity"):Connect(updateInteractionPresentation)
+	localPlayer
+		:GetAttributeChangedSignal(GameConfig.RUN_OPENING.PICKAXES.CLAIMED_ATTRIBUTE_NAME)
+		:Connect(updateInteractionPresentation)
+	Workspace:GetAttributeChangedSignal(GameConfig.BRACELET_ONBOARDING.UNFUNDED_COUNT_ATTRIBUTE_NAME)
+		:Connect(updateInteractionPresentation)
 	Workspace:GetAttributeChangedSignal(GameConfig.RUN_OPENING.OXYGEN_RESERVE.FUEL_BLOCKED_ATTRIBUTE_NAME)
 		:Connect(updateInteractionPresentation)
 	for _, definition in RangedWeaponCatalog.GetOrdered() do

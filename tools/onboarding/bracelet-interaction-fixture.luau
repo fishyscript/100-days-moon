@@ -35,6 +35,35 @@ local catalog = load(catalogSource, {
 		return config
 	end,
 })
+local hudConfig = load(hudConfigSource, { Color3 = constructor })
+local titleCase = load(titleCaseSource, {})
+local notices = {}
+local imports = {
+	GameConfig = config,
+	HUDConfig = hudConfig,
+	TitleCase = titleCase,
+	Network = {},
+	HUDNotifications = {
+		Show = function(key, text, kind, seconds)
+			table.insert(notices, { key = key, text = text, kind = kind, seconds = seconds })
+		end,
+	},
+}
+local function loadUi(source)
+	return load(source, {
+		game = {
+			GetService = function()
+				return node("ReplicatedStorage")
+			end,
+		},
+		script = node("script"),
+		require = function(module)
+			return assert(imports[module.Name], "missing import " .. module.Name)
+		end,
+	})
+end
+local touchPresentation = loadUi(touchPresentationSource)
+local notificationSources = loadUi(notificationSourcesSource)
 local attributes = { HotbarSlot2ItemType = "", HotbarSlot1ItemType = "Pickaxe", OxygenCapacityTier = 0, IsAlive = true }
 local player = {
 	UserId = 101,
@@ -57,7 +86,14 @@ local packets = {}
 local shown = false
 local target = t1
 local env = {
-	InteractionController = { _canUseWorldActions = function() return true end },
+	HUDConfig = hudConfig,
+	TouchActionPresentation = touchPresentation,
+	HUDNotificationSources = notificationSources,
+	InteractionController = {
+		_canUseWorldActions = function()
+			return true
+		end,
+	},
 	UpgradeCatalog = catalog,
 	localPlayer = player,
 	Packets = { WorldItemRequest = {
@@ -136,8 +172,9 @@ expect(controller._canUseUpgradeItem(item("LunarTechPickaxeT2")), "pickaxe upgra
 expect(not controller._canUseUpgradeItem(item("Pickaxe")), "starter pickaxe uses upgrade path")
 
 env.hoveredWorldItem = t1
-local label, ready = actions.primary()
-expect(label == "EQUIP" and ready, "touch hover has no equip action")
+local presentation = actions.primary()
+expect(type(presentation) == "table", "touch primary must return a structured presentation")
+expect(presentation.label == "Equip" and presentation.state == "Ready", "touch hover has no equip action")
 controller._requestContextHoveredItem()
 expect(
 	#packets == 1 and packets[1].action == 6 and packets[1].item == t1 and packets[1].revision == 7,
@@ -153,8 +190,8 @@ env.activeDraggedItem = t1
 env.activeRevision = 8
 env.dragUsesTouch = true
 t1.attributes.State = "Dragged"
-label, ready = actions.primary()
-expect(label == "EQUIP" and ready, "touch carried bracelet has no equip action")
+presentation = actions.primary()
+expect(presentation.label == "Equip" and presentation.state == "Ready", "touch carried bracelet has no equip action")
 controller._activatePrimaryInteract()
 expect(
 	#packets == 3 and packets[3].action == 6 and packets[3].revision == 8,
@@ -168,6 +205,9 @@ controller._requestUseUpgradeItem(t1, 8)
 expect(#packets == 4, "duplicate bracelet sent another equip request")
 env.activeDraggedItem = nil
 env.hoveredWorldItem = item("OxygenCapacityUpgradeT1")
-label, ready = actions.primary()
-expect(label == "USE" and ready, "oxygen consumable is mislabeled as storage equipment")
+presentation = actions.primary()
+expect(
+	presentation.label == "Use" and presentation.state == "Ready",
+	"oxygen consumable is mislabeled as storage equipment"
+)
 print(`PASS {checks} bracelet client acquisition, action presentation and packet checks`)

@@ -24,7 +24,7 @@ local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
 local MiningPresentationController = require(script.Parent.MiningPresentationController)
 local ItemInfoOverlay = require(script.Parent.Parent.UI.ItemInfoOverlay)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
-local LunarControls = require(script.Parent.Parent.UI.LunarControls)
+local TouchActionPresentation = require(ReplicatedStorage.Shared.UI.TouchActionPresentation)
 
 type DragStateData = {
 	accepted: boolean,
@@ -1148,7 +1148,9 @@ end
 
 function InteractionController._getUpgradeActionText(item: BasePart?): string
 	local itemType = InteractionController._getUpgradeItemType(item)
-	return if itemType ~= nil and UpgradeCatalog.IsStorageItem(itemType) then "EQUIP" else "USE"
+	return if itemType ~= nil and UpgradeCatalog.IsStorageItem(itemType)
+		then HUDConfig.TOUCH_BUTTONS.LABELS.EQUIP
+		else HUDConfig.TOUCH_BUTTONS.LABELS.USE
 end
 
 function InteractionController._getPickupBlockedText(item: BasePart?): string?
@@ -1205,7 +1207,7 @@ function InteractionController._getUpgradeRequirementText(item: BasePart?): stri
 	return nil
 end
 
-function InteractionController._getStoreActionText(item: BasePart?): (string, boolean)
+function InteractionController._getStoreActionText(item: BasePart?): TouchActionPresentation.Presentation
 	local unfundedCount = Workspace:GetAttribute(GameConfig.BRACELET_ONBOARDING.UNFUNDED_COUNT_ATTRIBUTE_NAME)
 	if
 		item ~= nil
@@ -1213,9 +1215,22 @@ function InteractionController._getStoreActionText(item: BasePart?): (string, bo
 		and type(unfundedCount) == "number"
 		and unfundedCount > 0
 	then
-		return GameConfig.WORLD_ITEMS.ACTION_LABELS.CARRY_TO_GRINDER, false
+		return TouchActionPresentation.Resolve(
+			HUDConfig.TOUCH_BUTTONS.LABELS.STORE,
+			false,
+			GameConfig.WORLD_ITEMS.ACTION_LABELS.CARRY_TO_GRINDER
+		)
 	end
-	return GameConfig.WORLD_ITEMS.ACTION_LABELS.STORE, true
+	local count = localPlayer:GetAttribute("SackCount")
+	local capacity = localPlayer:GetAttribute("SackCapacity")
+	if type(count) == "number" and type(capacity) == "number" and capacity > 0 and count >= capacity then
+		return TouchActionPresentation.Resolve(
+			HUDConfig.TOUCH_BUTTONS.LABELS.STORE,
+			false,
+			HUDConfig.TOUCH_BUTTONS.LABELS.BRACELET_FULL
+		)
+	end
+	return TouchActionPresentation.Resolve(HUDConfig.TOUCH_BUTTONS.LABELS.STORE, true)
 end
 
 local function isLoadoutPickup(item: BasePart?): boolean
@@ -1258,19 +1273,8 @@ local function isStorable(item: BasePart?): boolean
 	return item ~= nil and item:GetAttribute("Storable") == true
 end
 
-local function setButtonText(button: GuiButton, text: string)
-	if button:GetAttribute("RepoMobileActionButton") == true then
-		LunarControls.Action(button, text)
-		return
-	end
-	if button:IsA("TextButton") then
-		button.Text = text
-		return
-	end
-	local label = button:FindFirstChildWhichIsA("TextLabel", true)
-	if label then
-		label.Text = text
-	end
+local function setButtonText(button: GuiButton, text: string): ()
+	VisualSystem.SetActionButtonLabel(button, text)
 end
 
 local function findFuelIntake(): BasePart?
@@ -1393,69 +1397,85 @@ local function updateGrinderVisualHitboxPresentation()
 	hitbox.Transparency = if shouldShow then GameConfig.CRAFTING.GRINDER.ACTIVE_TRANSPARENCY else 1
 end
 
-local function getPrimaryInteractPresentation(): (string?, boolean)
+local function getPrimaryInteractPresentation(): TouchActionPresentation.Presentation?
 	if pendingDraggedItem ~= nil then
-		return if pendingReleaseRequested then "RELEASING" else "GRABBING", false
+		return TouchActionPresentation.Resolve(
+			if pendingReleaseRequested
+				then HUDConfig.TOUCH_BUTTONS.LABELS.RELEASING
+				else HUDConfig.TOUCH_BUTTONS.LABELS.GRABBING,
+			false
+		)
 	end
 	if activeDraggedItem ~= nil and dragUsesTouch then
 		if endingDrag then
-			return "RELEASING", false
+			return TouchActionPresentation.Resolve(HUDConfig.TOUCH_BUTTONS.LABELS.RELEASING, false)
 		end
 		if draggedFuelAtIntake then
-			return if Workspace:GetAttribute(GameConfig.RUN_OPENING.OXYGEN_RESERVE.FUEL_BLOCKED_ATTRIBUTE_NAME)
-					== true
-				then FUEL_INTAKE_CONFIG.BLOCKED_ACTION_TEXT
-				else "INSERT",
-				true
+			local blocked = Workspace:GetAttribute(GameConfig.RUN_OPENING.OXYGEN_RESERVE.FUEL_BLOCKED_ATTRIBUTE_NAME)
+				== true
+			return TouchActionPresentation.Resolve(
+				HUDConfig.TOUCH_BUTTONS.LABELS.INSERT,
+				not blocked,
+				if blocked then FUEL_INTAKE_CONFIG.BLOCKED_ACTION_TEXT else nil
+			)
 		elseif isRechargeItem(activeDraggedItem) then
-			return "RECHARGE", true
+			return TouchActionPresentation.Resolve(HUDConfig.TOUCH_BUTTONS.LABELS.RECHARGE, true)
 		elseif InteractionController._canUseUpgradeItem(activeDraggedItem) then
-			return InteractionController._getUpgradeActionText(activeDraggedItem), true
+			return TouchActionPresentation.Resolve(InteractionController._getUpgradeActionText(activeDraggedItem), true)
 		elseif isLoadoutPickup(activeDraggedItem) then
 			local blockedText = InteractionController._getPickupBlockedText(activeDraggedItem)
-			if blockedText ~= nil then
-				return blockedText, false
-			end
-			return "PICK UP", true
+			return TouchActionPresentation.Resolve(
+				HUDConfig.TOUCH_BUTTONS.LABELS.PICK_UP,
+				blockedText == nil,
+				blockedText
+			)
 		elseif isConsumable(activeDraggedItem) then
-			return "EAT", true
+			return TouchActionPresentation.Resolve(HUDConfig.TOUCH_BUTTONS.LABELS.EAT, true)
 		end
-		return "DROP", true
+		return TouchActionPresentation.Resolve(HUDConfig.TOUCH_BUTTONS.LABELS.DROP, true)
 	end
 	if hoveredWorldItem ~= nil then
 		local blockedText = InteractionController._getPickupBlockedText(hoveredWorldItem)
 		if blockedText ~= nil then
-			return blockedText, false
+			return TouchActionPresentation.Resolve(HUDConfig.TOUCH_BUTTONS.LABELS.PICK_UP, false, blockedText)
 		end
 		if InteractionController._getUpgradeItemType(hoveredWorldItem) ~= nil then
 			if InteractionController._canUseUpgradeItem(hoveredWorldItem) then
-				return InteractionController._getUpgradeActionText(hoveredWorldItem), true
+				return TouchActionPresentation.Resolve(
+					InteractionController._getUpgradeActionText(hoveredWorldItem),
+					true
+				)
 			end
 			local requirement = InteractionController._getUpgradeRequirementText(hoveredWorldItem)
 			-- The primary touch dispatcher can still begin carrying this upgrade.
-			return requirement, requirement ~= nil
+			return if requirement ~= nil
+				then TouchActionPresentation.Resolve(HUDConfig.TOUCH_BUTTONS.LABELS.PICK_UP, true, requirement)
+				else nil
 		end
-		return "PICK UP", true
+		return TouchActionPresentation.Resolve(HUDConfig.TOUCH_BUTTONS.LABELS.PICK_UP, true)
 	end
 	if isMiningActionAvailable() then
 		local combat = primaryToolActions.Melee
 		if not InteractionController._canUseWorldActions() then
-			return GameConfig.MELEE.PICKAXE.MOBILE_BUTTON_TEXT, combat ~= nil and combat.ready
+			return TouchActionPresentation.Resolve(
+				GameConfig.MELEE.PICKAXE.MOBILE_BUTTON_TEXT,
+				combat ~= nil and combat.ready
+			)
 		end
 		if currentMiningAim == nil and combat and combat.ready then
-			return combat.label, true
+			return TouchActionPresentation.Resolve(combat.label, true)
 		end
-		return "MINE", currentMiningAim ~= nil
+		return TouchActionPresentation.Resolve(HUDConfig.TOUCH_BUTTONS.LABELS.MINE, currentMiningAim ~= nil)
 	end
 
 	local fallback: PrimaryToolAction? = nil
 	for _, action in primaryToolActions do
 		if action.ready then
-			return action.label, true
+			return TouchActionPresentation.Resolve(action.label, true)
 		end
 		fallback = action
 	end
-	return if fallback ~= nil then fallback.label else nil, false
+	return if fallback ~= nil then TouchActionPresentation.Resolve(fallback.label, false) else nil
 end
 
 updateMobileControls = function()
@@ -1473,19 +1493,20 @@ updateMobileControls = function()
 			and isReservedCraftedOutput(activeDraggedItem)
 		VisualSystem.SetMobileActionVisible(dropButton, showDrop)
 		VisualSystem.SetMobileActionState(dropButton, showDrop, true)
-		setButtonText(dropButton, "DROP ITEM")
+		setButtonText(dropButton, HUDConfig.TOUCH_BUTTONS.LABELS.DROP_ITEM)
 	end
 	if storeButton then
-		local label, ready = InteractionController._getStoreActionText(activeDraggedItem)
-		VisualSystem.SetMobileActionVisible(
-			storeButton,
-			touchDragging
-				and sackEquipped
-				and isStorable(activeDraggedItem)
-				and InteractionController._canUseWorldActions()
-		)
-		VisualSystem.SetMobileActionState(storeButton, true, ready)
-		setButtonText(storeButton, label)
+		local presentation = InteractionController._getStoreActionText(activeDraggedItem)
+		local shouldShow = touchDragging
+			and sackEquipped
+			and isStorable(activeDraggedItem)
+			and InteractionController._canUseWorldActions()
+		VisualSystem.SetMobileActionVisible(storeButton, shouldShow)
+		setButtonText(storeButton, presentation.actionLabel)
+		VisualSystem.SetMobileActionState(storeButton, true, presentation.state == "Ready", presentation.state)
+		HUDNotificationSources.Publish(HUDNotificationSources.TouchAction("store", presentation.reason, shouldShow))
+	else
+		HUDNotificationSources.TouchAction("store", nil, false)
 	end
 	if eatButton then
 		eatButton.Visible = false
@@ -1500,16 +1521,34 @@ updateMobileControls = function()
 				and ((sackEquipped and sackHasItems) or loadoutItemDroppable)
 		)
 		VisualSystem.SetMobileActionState(dropLastButton, true, true)
-		setButtonText(dropLastButton, if loadoutItemDroppable then "DROP ITEM" else "DROP LAST")
+		setButtonText(
+			dropLastButton,
+			if loadoutItemDroppable
+				then HUDConfig.TOUCH_BUTTONS.LABELS.DROP_ITEM
+				else HUDConfig.TOUCH_BUTTONS.LABELS.DROP_LAST
+		)
 	end
 	if mineButton then
-		local label, ready = getPrimaryInteractPresentation()
-		local shouldShow = touchEnabled and label ~= nil
+		local presentation = getPrimaryInteractPresentation()
+		local shouldShow = touchEnabled and presentation ~= nil
 		VisualSystem.SetMobileActionVisible(mineButton, shouldShow)
+		setButtonText(
+			mineButton,
+			if presentation then presentation.actionLabel else HUDConfig.TOUCH_BUTTONS.LABELS.INTERACT
+		)
 		-- The one contextual dispatcher remains authoritative for pickup, mining,
 		-- melee, and ranged use; readiness changes presentation only.
-		VisualSystem.SetMobileActionState(mineButton, shouldShow, ready)
-		setButtonText(mineButton, label or "INTERACT")
+		VisualSystem.SetMobileActionState(
+			mineButton,
+			shouldShow,
+			presentation ~= nil and presentation.state == "Ready",
+			if presentation then presentation.state else "NotReady"
+		)
+		HUDNotificationSources.Publish(
+			HUDNotificationSources.TouchAction("primary", if presentation then presentation.reason else nil, shouldShow)
+		)
+	else
+		HUDNotificationSources.TouchAction("primary", nil, false)
 	end
 end
 
@@ -2234,17 +2273,10 @@ function InteractionController._ensureInteractButton(gameHUD: Instance): GuiButt
 	button.Parent = gameHUD
 	button.Visible = false
 
-	if button:IsA("TextButton") then
-		button.Text = "INTERACT"
-	else
-		local label = button:FindFirstChildWhichIsA("TextLabel", true)
-		if label then
-			label.Text = "INTERACT"
-		end
-	end
 	button.Selectable = false
 	VisualSystem.StyleMobileActionButton(button)
 	VisualSystem.BindMobileActionToJump(button, "Right")
+	setButtonText(button, HUDConfig.TOUCH_BUTTONS.LABELS.INTERACT)
 	button:SetAttribute("CraftingOutputAction", true)
 
 	if button:GetAttribute("PrimaryInteractInputBound") ~= true then
@@ -2267,7 +2299,7 @@ function InteractionController._tryBindHudControls(playerGui: PlayerGui): boolea
 			dropButton:SetAttribute("CraftingOutputAction", true)
 			dropButton:SetAttribute("LunarSecondary", true)
 			VisualSystem.BindMobileActionToJump(dropButton, "Above")
-			LunarControls.Action(dropButton, "DROP ITEM")
+			setButtonText(dropButton, HUDConfig.TOUCH_BUTTONS.LABELS.DROP_ITEM)
 			dropButton.Activated:Connect(InteractionController._requestEndDrag)
 		end
 	end
@@ -2277,7 +2309,7 @@ function InteractionController._tryBindHudControls(playerGui: PlayerGui): boolea
 			storeButton:SetAttribute("CraftingOutputAction", true)
 			storeButton:SetAttribute("LunarSecondary", true)
 			VisualSystem.BindMobileActionToJump(storeButton, "Secondary")
-			LunarControls.Action(storeButton, "STORE")
+			setButtonText(storeButton, HUDConfig.TOUCH_BUTTONS.LABELS.STORE)
 			storeButton.Activated:Connect(InteractionController._requestStoreDraggedItem)
 		end
 	end

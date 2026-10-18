@@ -1,7 +1,8 @@
 # Touch action buttons (artist style)
 
-Status: **look approved** (human, 2026-10-18). The final icons and the
-tablet frames are drafted; nothing is built in Studio yet. This is
+Status: **built** (2026-10-18). The look was approved by the human. The
+code is by Codex, reviewed and playtested by Claude; see
+[the QA report](../qa/touch-action-buttons-2026-10-18.md). This is
 the first screen from the "Remaining UI" list in
 [ui/figma-workflow.md](../ui/figma-workflow.md). Phones can't play without
 these buttons, and today they're still in the old Mission Control style.

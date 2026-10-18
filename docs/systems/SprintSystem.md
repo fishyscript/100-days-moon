@@ -1,5 +1,18 @@
 # SprintSystem
 
+## Touch presentation (2026-10-18)
+
+The Game Sprint button now uses the artist's shared touch template with a Sprint
+icon and label. Available is Ready, active sprint is green On, and zero hunger is
+NotReady. Visibility, touch toggle, Shift handling and `SprintRequest` remain in
+the existing controller. Lobby Sprint retains its original asset/config.
+Sources: [SprintController](../../src/client/Controllers/SprintController.luau),
+[VisualSystem](../../src/client/UI/VisualSystem.luau),
+[HUDConfig](../../src/shared/Config/HUDConfig.luau),
+[approved spec](../specs/touch-action-buttons.md).
+Offline state/packet checks are in [the touch report](../qa/touch-action-buttons-2026-10-18.md);
+phone/tablet appearance and tap feel remain (verify).
+
 ## Purpose
 
 Owns server sprint intent, authoritative WalkSpeed and the replicated `IsSprinting` state. The client requests intent with Shift or a touch toggle; hunger and the server's character checks decide whether it activates. [Server](../../src/server/Systems/SprintSystem.luau), [client](../../src/client/Controllers/SprintController.luau). Related: [player animation](PlayerAnimationController.md), [raid cinematic locks](RaidUFOPresentationSystem.md).

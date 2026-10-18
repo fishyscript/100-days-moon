@@ -335,3 +335,65 @@ controls spec decision, then the raid pacing measurement.
   - The unused field-manual and opening-strip keys in `FoundationConfig`.
   - The server still delays raids by the old day-transition duration
     (`DayTransitionRules`); the new HUD's digit roll is shorter.
+
+## 2026-10-18 — Codex: touch action buttons
+
+- **Changed:** implemented the approved [touch action spec](specs/touch-action-buttons.md):
+  artist template action controls, config-driven state/icon/Title Case labels,
+  short Blocked labels with deduplicated touch notices, Sprint states, and a
+  Game-only custom Jump controller. Existing action dispatch/packets, placement
+  and action visibility remain intact. Sources and per-file reasons are in the
+  [implementation report](qa/touch-action-buttons-2026-10-18.md).
+- **Review adjustment:** Jump retains Heartbeat repetition and also asserts held
+  intent before physics so Roblox's render-time control update cannot clear it.
+  Both callbacks exist only while held. Only Roblox's own menu stops a hold;
+  see Claude's review below for the Guide/Settings change. Sources: [controller](../src/client/Controllers/TouchJumpController.luau),
+  [lifecycle/order tests](../tools/hud/touch-jump-tests.luau).
+- **Status:** source implementation and offline verification complete; no commit,
+  push or Studio work, as explicitly required by
+  `tmp/codex-briefs/touch-action-buttons.md`. Required suite results and all PASS
+  lines are in the [report](qa/touch-action-buttons-2026-10-18.md): 42/44 suites
+  pass; placement and generator-upgrade reproduce the two known baseline
+  failures and remain untouched. Changed production Luau compiles at O0/O1;
+  formatting and whitespace checks pass. Unrelated untracked `docs/Start.md` and
+  `src/server/Tests/CraftingWorldChecks.luau` remain untouched.
+- **Next:** when Studio work is authorized, run the spec's phone/tablet acceptance
+  states, native touch/hold input, seated/dead/crafting visibility and shield
+  low-gravity checks. These remain **(verify)**; offline fakes do not establish
+  rendered or physical behavior. Save the authored templates in the intended
+  dev place before testing (verify).
+- **Open questions:** none for this implementation. Tablet rescaling and unrelated
+  HUD text sizing remain outside this brief, as recorded in the approved spec.
+
+## 2026-10-18 — Claude (Opus 5.5): touch buttons review and playtest
+
+- **Before the build, in Studio and assets:**
+  - Uploaded the six action icons and the dashed Jump ring
+    (`tools/ui/item_icons.py`) to Roblox.
+  - Built the hidden templates `HUD.TouchButtonTemplate` and
+    `HUD.JumpButtonTemplate` in the artist's `StarterGui.HUD`. They're
+    Studio-only, so the human needs to save the place.
+- **Review fix:**
+  - Codex's Jump refused to jump while the Guide or Settings panel was open.
+  - That conflicts with "players can move with a panel open"
+    ([new-game-hud spec](specs/new-game-hud.md), Q17), so Claude removed the
+    check. Only Roblox's own menu stops a held jump.
+  - Test updated: `tools/hud/touch-jump-tests.luau`.
+- **Tests:** 45 of 47 suites pass. Placement and generator-upgrade fail the
+  same way on the old code.
+- **Playtest:** done with the Studio Device Simulator.
+  - **iPhone 17 Pro (749×381):** touch is on. Roblox's jump button is
+    invisible and non-interactable, but still anchors the layout. Ours sits
+    exactly on it at (654, 233) at 70 px. Sprint sits left of it at
+    (572, 236). The icons rendered once Roblox finished processing the new
+    uploads.
+  - **iPad 6th Generation (1023×767):** the default and our Jump are both
+    at (853, 499) at 120 px. Sprint is at (771, 527).
+  - No new console errors or warnings.
+- **Not checked:**
+  - The primary button in real play: the simulated drag didn't turn the
+    first-person camera onto an item. Its states and labels are covered by
+    `tools/hud/run-touch-buttons-tests.mjs`.
+  - Holding Jump on a real touch device, and low gravity outside the shield.
+- **Next:** the next screen from [ui/figma-workflow.md](ui/figma-workflow.md),
+  end-of-run results.

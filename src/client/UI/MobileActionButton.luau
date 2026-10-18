@@ -6,10 +6,14 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local LunarControls = require(script.Parent.LunarControls)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local TouchActionPresentation = require(ReplicatedStorage.Shared.UI.TouchActionPresentation)
 local CONTROLS = GameConfig.HUD.CONTROLS
+local CONFIG = GameConfig.MOBILE_ACTION_BUTTONS
+local TOUCH = HUDConfig.TOUCH_BUTTONS
 
 export type Placement = "Above" | "Right" | "Secondary"
+export type ActionState = TouchActionPresentation.State
 
 type ButtonState = {
 	button: GuiButton,
@@ -21,28 +25,42 @@ type ButtonState = {
 	requestedVisible: boolean,
 	enabled: boolean?,
 	highlighted: boolean?,
+	actionState: ActionState?,
 	pressed: boolean,
 	activeInput: InputObject?,
-	colorTween: Tween?,
+	colorTweens: { Tween },
 	scaleTween: Tween?,
 	placementRevision: number,
 	destroyed: boolean,
 }
 
-local CONFIG = GameConfig.MOBILE_ACTION_BUTTONS
+type ButtonArtwork = {
+	back: ImageLabel?,
+	fill: Frame?,
+	icon: ImageLabel?,
+	label: TextLabel,
+	fromTemplate: boolean,
+	actionState: ActionState,
+}
+
 local STYLE_ATTRIBUTE = "RepoMobileActionButton"
+local LABEL_ATTRIBUTE = "TouchActionLabel"
 local SCALE_NAME = "MissionControlScale"
-local STROKE_NAME = "MissionControlStroke"
-local CORNER_NAME = "MobileActionCorner"
 
 local MobileActionButton = {}
-local buttonStates: { [GuiButton]: ButtonState } = setmetatable({}, { __mode = "k" }) :: any
+local buttonStates = setmetatable({} :: { [GuiButton]: ButtonState }, { __mode = "k" })
+local buttonArtwork = setmetatable({} :: { [GuiButton]: ButtonArtwork }, { __mode = "k" })
+local warnedMissingTemplate = false
 
-local function disconnectAll(connections: { RBXScriptConnection })
+local function disconnectAll(connections: { RBXScriptConnection }): ()
 	for _, connection in connections do
 		connection:Disconnect()
 	end
 	table.clear(connections)
+end
+
+local function color(value: TouchActionPresentation.Color): Color3
+	return Color3.fromRGB(value.R, value.G, value.B)
 end
 
 local function findScale(button: GuiButton): UIScale
@@ -56,166 +74,249 @@ local function findScale(button: GuiButton): UIScale
 	end
 	local scale = Instance.new("UIScale")
 	scale.Name = SCALE_NAME
-	scale.Scale = CONFIG.IDLE_SCALE
+	scale.Scale = TOUCH.STATES.Ready.scale
 	scale.Parent = button
 	return scale
 end
 
-local function findStroke(button: GuiButton): UIStroke
-	local existing = button:FindFirstChild(STROKE_NAME)
-	if existing ~= nil and not existing:IsA("UIStroke") then
-		existing:Destroy()
-		existing = nil
+local function syncArtworkLayout(button: GuiButton, primary: boolean?): ()
+	local artwork = buttonArtwork[button]
+	if artwork == nil then
+		return
 	end
-	local stroke: UIStroke
-	if existing and existing:IsA("UIStroke") then
-		stroke = existing
-	else
-		stroke = Instance.new("UIStroke")
-		stroke.Name = STROKE_NAME
-		stroke.Parent = button
+	local state = buttonStates[button]
+	local isPrimary = if primary ~= nil
+		then primary
+		else if state ~= nil
+			then state.placement == "Right"
+			else button:GetAttribute("LunarSecondary") ~= true and button.Name ~= "SprintButton"
+	local constraint = artwork.label:FindFirstChildWhichIsA("UITextSizeConstraint")
+	if constraint == nil then
+		constraint = Instance.new("UITextSizeConstraint")
+		constraint.Parent = artwork.label
 	end
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = CONFIG.STROKE_COLOR
-	stroke.LineJoinMode = Enum.LineJoinMode.Round
-	stroke.Thickness = CONFIG.STROKE_THICKNESS_PIXELS
-	stroke.Transparency = CONFIG.ACTIVE_STROKE_TRANSPARENCY
-	stroke.Enabled = false
-	return stroke
+	constraint.MinTextSize = TOUCH.TEXT_MIN_SIZE
+	constraint.MaxTextSize = if isPrimary then TOUCH.PRIMARY_TEXT_MAX_SIZE else TOUCH.SECONDARY_TEXT_MAX_SIZE
+	local offsets: { [string]: number } = TOUCH.LAYER_OFFSETS
+	for _, child in button:GetChildren() do
+		local offset = offsets[child.Name]
+		if child:IsA("GuiObject") and offset ~= nil then
+			child.ZIndex = button.ZIndex + offset
+		end
+	end
 end
 
-local function findCorner(button: GuiButton): UICorner
-	local existing = button:FindFirstChild(CORNER_NAME) or button:FindFirstChildWhichIsA("UICorner")
-	if existing and existing:IsA("UICorner") then
-		existing.Name = CORNER_NAME
-		existing.CornerRadius = UDim.new(1, 0)
-		return existing
+local function setLabel(button: GuiButton, rawLabel: string): ()
+	button:SetAttribute(LABEL_ATTRIBUTE, rawLabel)
+	local artwork = buttonArtwork[button]
+	if artwork == nil then
+		return
 	end
-	local corner = Instance.new("UICorner")
-	corner.Name = CORNER_NAME
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = button
-	return corner
+	artwork.label.Text = if artwork.actionState == "Blocked"
+		then TOUCH.BLOCKED_LABEL
+		else TouchActionPresentation.Label(rawLabel)
+	if artwork.icon ~= nil then
+		artwork.icon.Image = TouchActionPresentation.Icon(rawLabel)
+	end
 end
 
-local function applyStyle(button: GuiButton)
+local function createArtwork(button: GuiButton): ButtonArtwork
+	local playerGui = button:FindFirstAncestorWhichIsA("PlayerGui")
+	local hud = if playerGui ~= nil then playerGui:FindFirstChild("HUD") else nil
+	local template = if hud ~= nil then hud:FindFirstChild(TOUCH.TEMPLATE_NAME) else nil
+	local back = if template ~= nil then template:FindFirstChild("Back") else nil
+	local fill = if template ~= nil then template:FindFirstChild("Fill") else nil
+	local icon = if template ~= nil then template:FindFirstChild("Icon") else nil
+	local label = if template ~= nil then template:FindFirstChild("T") else nil
+	if
+		back ~= nil
+		and back:IsA("ImageLabel")
+		and fill ~= nil
+		and fill:IsA("Frame")
+		and icon ~= nil
+		and icon:IsA("ImageLabel")
+		and label ~= nil
+		and label:IsA("TextLabel")
+	then
+		local backCopy = back:Clone()
+		local fillCopy = fill:Clone()
+		local iconCopy = icon:Clone()
+		local labelCopy = label:Clone()
+		for _, child in { backCopy, fillCopy, iconCopy, labelCopy } do
+			child.Active = false
+			child.Visible = true
+			child.Parent = button
+		end
+		return {
+			back = backCopy,
+			fill = fillCopy,
+			icon = iconCopy,
+			label = labelCopy,
+			fromTemplate = true,
+			actionState = "NotReady",
+		}
+	end
+	if not warnedMissingTemplate then
+		warnedMissingTemplate = true
+		warn(TOUCH.FALLBACK_WARNING)
+	end
+	local fallback = Instance.new("TextLabel")
+	fallback.Name = "T"
+	fallback.BackgroundTransparency = 1
+	fallback.Size = UDim2.fromScale(1, 1)
+	fallback.FontFace = Font.new(TOUCH.FALLBACK_FONT, Enum.FontWeight.Heavy)
+	fallback.TextScaled = true
+	fallback.TextWrapped = true
+	fallback.TextStrokeTransparency = 1
+	fallback.Active = false
+	fallback.Parent = button
+	return { back = nil, fill = nil, icon = nil, label = fallback, fromTemplate = false, actionState = "NotReady" }
+end
+
+local function applyStyle(button: GuiButton): ()
+	local currentLabel = button:GetAttribute(LABEL_ATTRIBUTE) or button:GetAttribute("LunarAction")
+	local rawLabel = if type(currentLabel) == "string"
+		then currentLabel
+		else if button.Name == "SprintButton"
+			then TOUCH.LABELS.SPRINT
+			else if button:IsA("TextButton") and button.Text ~= "" then button.Text else TOUCH.DEFAULT_LABEL
 	button:SetAttribute(STYLE_ATTRIBUTE, true)
 	button.Active = false
 	button.AnchorPoint = Vector2.zero
 	button.AutoButtonColor = false
+	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
 	button.ClipsDescendants = false
 	button.Modal = false
 	button.Rotation = 0
 	button.Selectable = false
-
 	findScale(button)
-	findStroke(button)
-	findCorner(button)
 
-	if button:IsA("ImageButton") then
-		button.BackgroundColor3 = CONFIG.IMAGE_BACKGROUND_COLOR
-		button.BackgroundTransparency = CONFIG.IMAGE_BACKGROUND_TRANSPARENCY
-		button.ImageColor3 = CONFIG.IDLE_COLOR
-		button.ImageRectOffset = Vector2.zero
-		button.ImageRectSize = Vector2.zero
-		button.ImageTransparency = 0
-		button.ScaleType = Enum.ScaleType.Fit
-	elseif button:IsA("TextButton") then
-		button.BackgroundColor3 = CONFIG.ACTION_BACKGROUND_COLOR
-		button.BackgroundTransparency = CONFIG.ACTION_BACKGROUND_TRANSPARENCY
-		button.Font = Enum.Font.GothamBold
-		button.TextColor3 = CONFIG.IDLE_COLOR
-		button.TextScaled = true
-		button.TextWrapped = true
-		local constraint = button:FindFirstChildWhichIsA("UITextSizeConstraint")
-		if constraint == nil then
-			constraint = Instance.new("UITextSizeConstraint")
-			constraint.Name = "MobileActionTextConstraint"
-			constraint.Parent = button
+	for _, child in button:GetChildren() do
+		if
+			child:IsA("UIStroke")
+			or child:IsA("UICorner")
+			or child:IsA("UIGradient")
+			or child.Name == "LunarActionIcon"
+			or child.Name == "LunarActionCopy"
+		then
+			child:Destroy()
 		end
-		constraint.MinTextSize = CONFIG.TEXT_MIN_SIZE
-		constraint.MaxTextSize = CONFIG.TEXT_MAX_SIZE
 	end
-	LunarControls.Action(
-		button,
-		if button.Name == "SprintButton" then "SPRINT" else tostring(button:GetAttribute("LunarAction") or "INTERACT")
-	)
+	if button:IsA("ImageButton") then
+		button.ImageTransparency = 1
+	elseif button:IsA("TextButton") then
+		button.TextTransparency = 1
+		button.TextStrokeTransparency = 1
+	end
+	local existing = buttonArtwork[button]
+	if existing == nil or not existing.fromTemplate then
+		for _, name in { "Back", "Fill", "Icon", "T" } do
+			local child = button:FindFirstChild(name)
+			if child ~= nil then
+				child:Destroy()
+			end
+		end
+		buttonArtwork[button] = createArtwork(button)
+	end
+	syncArtworkLayout(button)
+	setLabel(button, rawLabel)
 end
 
 local function isPrimaryPress(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
 end
 
-local function applyVisualState(state: ButtonState, animate: boolean)
-	local button = state.button
-	if state.destroyed or button.Parent == nil then
+local function applyLook(button: GuiButton, visualState: TouchActionPresentation.VisualState, state: ButtonState?): ()
+	local artwork = buttonArtwork[button]
+	if artwork == nil then
 		return
 	end
-
-	local enabled = state.enabled == true
-	local highlighted = enabled and state.highlighted == true
-	local color = if not enabled
-		then CONFIG.DISABLED_COLOR
-		else if state.pressed and highlighted
-			then CONFIG.PRESSED_ACTIVE_COLOR
-			else if highlighted then CONFIG.ACTIVE_COLOR else CONFIG.IDLE_COLOR
-	local scale = if state.pressed
-		then CONFIG.PRESSED_SCALE
-		else if highlighted then CONFIG.ACTIVE_SCALE else CONFIG.IDLE_SCALE
-
-	local stroke = findStroke(button)
-	if button:IsA("ImageButton") then
-		stroke.Enabled = true
-		stroke.Color = if highlighted then CONFIG.STROKE_COLOR else CONFIG.IMAGE_BORDER_COLOR
-		stroke.Transparency = if highlighted
-			then CONFIG.ACTIVE_STROKE_TRANSPARENCY
-			else CONFIG.IMAGE_BORDER_TRANSPARENCY
-	else
-		stroke.Enabled = highlighted
-		stroke.Color = CONFIG.STROKE_COLOR
-		stroke.Transparency = if highlighted then CONFIG.ACTIVE_STROKE_TRANSPARENCY else 1
-	end
-
-	LunarControls.ActionState(button, color, enabled)
-	stroke.Enabled = true
-	stroke.Color = if highlighted then GameConfig.HUD.LUNAR_STYLE.CYAN else GameConfig.HUD.LUNAR_STYLE.TRACK
-	stroke.Transparency = if enabled then 0 else 0.5
-	if state.colorTween then
-		state.colorTween:Cancel()
-		state.colorTween = nil
-	end
-	if state.scaleTween then
-		state.scaleTween:Cancel()
-		state.scaleTween = nil
-	end
-
-	local colorGoal = if button:IsA("ImageButton") then { ImageColor3 = color } else { TextColor3 = color }
+	local look = TouchActionPresentation.Look(visualState)
+	local fill, icon, label = artwork.fill, artwork.icon, artwork.label
 	local scaleObject = findScale(button)
-	if not animate then
-		if button:IsA("ImageButton") then
-			button.ImageColor3 = color
-		elseif button:IsA("TextButton") then
-			button.TextColor3 = color
+	if state == nil then
+		if fill ~= nil then
+			fill.BackgroundColor3 = color(look.fillColor)
+			fill.BackgroundTransparency = look.fillTransparency
 		end
-		scaleObject.Scale = scale
+		if icon ~= nil then
+			icon.ImageColor3 = color(look.iconColor)
+			icon.ImageTransparency = look.iconTransparency
+		end
+		label.TextColor3 = color(look.labelColor)
+		label.TextTransparency = look.labelTransparency
+		scaleObject.Scale = look.scale
 		return
 	end
-
-	local colorTween = TweenService:Create(
-		button,
-		TweenInfo.new(CONFIG.COLOR_TWEEN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		colorGoal
+	for _, tween in state.colorTweens do
+		tween:Cancel()
+	end
+	table.clear(state.colorTweens)
+	if state.scaleTween ~= nil then
+		state.scaleTween:Cancel()
+	end
+	local colorMotion = HUDConfig.MOTION.TOUCH_BUTTON_COLOR
+	local colorInfo = TweenInfo.new(
+		colorMotion.DURATION,
+		Enum.EasingStyle[colorMotion.STYLE],
+		Enum.EasingDirection[colorMotion.DIRECTION]
 	)
+	if fill ~= nil then
+		table.insert(
+			state.colorTweens,
+			TweenService:Create(
+				fill,
+				colorInfo,
+				{ BackgroundColor3 = color(look.fillColor), BackgroundTransparency = look.fillTransparency }
+			)
+		)
+	end
+	if icon ~= nil then
+		table.insert(
+			state.colorTweens,
+			TweenService:Create(
+				icon,
+				colorInfo,
+				{ ImageColor3 = color(look.iconColor), ImageTransparency = look.iconTransparency }
+			)
+		)
+	end
+	table.insert(
+		state.colorTweens,
+		TweenService:Create(
+			label,
+			colorInfo,
+			{ TextColor3 = color(look.labelColor), TextTransparency = look.labelTransparency }
+		)
+	)
+	local scaleMotion = HUDConfig.MOTION.TOUCH_BUTTON_SCALE
 	local scaleTween = TweenService:Create(
 		scaleObject,
-		TweenInfo.new(CONFIG.SCALE_TWEEN_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-		{ Scale = scale }
+		TweenInfo.new(
+			scaleMotion.DURATION,
+			Enum.EasingStyle[scaleMotion.STYLE],
+			Enum.EasingDirection[scaleMotion.DIRECTION]
+		),
+		{ Scale = look.scale }
 	)
-	state.colorTween = colorTween
 	state.scaleTween = scaleTween
-	colorTween:Play()
+	for _, tween in state.colorTweens do
+		tween:Play()
+	end
 	scaleTween:Play()
+end
+
+local function applyVisualState(state: ButtonState, animate: boolean): ()
+	if state.destroyed or state.button.Parent == nil then
+		return
+	end
+	local actionState = state.actionState
+		or (if state.enabled == true and state.highlighted == true then "Ready" else "NotReady")
+	local visualState: TouchActionPresentation.VisualState = if state.pressed then "Pressed" else actionState
+	local rawLabel = state.button:GetAttribute(LABEL_ATTRIBUTE)
+	setLabel(state.button, if type(rawLabel) == "string" then rawLabel else TOUCH.DEFAULT_LABEL)
+	applyLook(state.button, visualState, if animate then state else nil)
 end
 
 local function isEffectivelyVisible(candidate: GuiObject, playerGui: PlayerGui, allowHiddenTouchGui: boolean?): boolean
@@ -244,7 +345,7 @@ local function findJumpButton(playerGui: PlayerGui): GuiObject?
 	return if candidate and candidate:IsA("GuiObject") then candidate else nil
 end
 
-local function syncVisibility(state: ButtonState)
+local function syncVisibility(state: ButtonState): ()
 	local jumpButton = state.jumpButton
 	local player = state.playerGui.Parent
 	-- Crafting suppresses TouchGui while blocking movement and jump. Its authored
@@ -260,7 +361,7 @@ local function syncVisibility(state: ButtonState)
 		and isEffectivelyVisible(jumpButton, state.playerGui, allowHiddenTouchGui)
 end
 
-local function placeButton(state: ButtonState)
+local function placeButton(state: ButtonState): ()
 	local button = state.button
 	local jumpButton = state.jumpButton
 	if
@@ -281,11 +382,7 @@ local function placeButton(state: ButtonState)
 	button.AnchorPoint = Vector2.zero
 	button.Size = UDim2.fromOffset(diameter, diameter)
 	button.ZIndex = math.max(jumpButton.ZIndex + CONFIG.Z_INDEX_ABOVE_JUMP, CONFIG.MIN_Z_INDEX)
-	for _, child in button:GetChildren() do
-		if child:IsA("GuiObject") and string.sub(child.Name, 1, 5) == "Lunar" then
-			child.ZIndex = button.ZIndex + 2
-		end
-	end
+	syncArtworkLayout(button, primary)
 	local jumpPosition = jumpButton.AbsolutePosition
 	local gap = CONTROLS.ACTION_GAP
 	local primaryX = jumpPosition.X + jumpButton.AbsoluteSize.X - CONTROLS.PRIMARY_DIAMETER
@@ -325,7 +422,7 @@ end
 
 local schedulePlacement: (ButtonState) -> ()
 
-local function bindJumpButton(state: ButtonState, jumpButton: GuiObject?)
+local function bindJumpButton(state: ButtonState, jumpButton: GuiObject?): ()
 	if state.jumpButton == jumpButton then
 		return
 	end
@@ -374,7 +471,7 @@ local function bindJumpButton(state: ButtonState, jumpButton: GuiObject?)
 	end
 end
 
-schedulePlacement = function(state: ButtonState)
+schedulePlacement = function(state: ButtonState): ()
 	if state.destroyed then
 		return
 	end
@@ -392,14 +489,14 @@ schedulePlacement = function(state: ButtonState)
 	end)
 end
 
-local function unbind(button: GuiButton)
+local function unbind(button: GuiButton): ()
 	local state = buttonStates[button]
 	if state == nil or state.destroyed then
 		return
 	end
 	state.destroyed = true
-	if state.colorTween then
-		state.colorTween:Cancel()
+	for _, tween in state.colorTweens do
+		tween:Cancel()
 	end
 	if state.scaleTween then
 		state.scaleTween:Cancel()
@@ -418,11 +515,11 @@ function MobileActionButton.CreateImage(parent: Instance, name: string, image: s
 	return button
 end
 
-function MobileActionButton.Style(button: GuiButton)
+function MobileActionButton.Style(button: GuiButton): ()
 	applyStyle(button)
 end
 
-function MobileActionButton.BindToJump(button: GuiButton, placement: Placement)
+function MobileActionButton.BindToJump(button: GuiButton, placement: Placement): ()
 	unbind(button)
 	applyStyle(button)
 	local playerGuiCandidate = button:FindFirstAncestorWhichIsA("PlayerGui")
@@ -441,7 +538,8 @@ function MobileActionButton.BindToJump(button: GuiButton, placement: Placement)
 		highlighted = nil,
 		pressed = false,
 		activeInput = nil,
-		colorTween = nil,
+		colorTweens = {},
+		actionState = nil,
 		scaleTween = nil,
 		placementRevision = 0,
 		destroyed = false,
@@ -531,7 +629,7 @@ function MobileActionButton.BindToJump(button: GuiButton, placement: Placement)
 	schedulePlacement(state)
 end
 
-function MobileActionButton.SetVisible(button: GuiButton, visible: boolean)
+function MobileActionButton.SetVisible(button: GuiButton, visible: boolean): ()
 	local state = buttonStates[button]
 	if state == nil then
 		button.Visible = visible
@@ -541,19 +639,39 @@ function MobileActionButton.SetVisible(button: GuiButton, visible: boolean)
 	schedulePlacement(state)
 end
 
-function MobileActionButton.SetState(button: GuiButton, enabled: boolean, highlighted: boolean)
-	local state = buttonStates[button]
-	if state == nil then
-		button.Active = enabled
-		return
+function MobileActionButton.SetLabel(button: GuiButton, rawLabel: string): ()
+	if buttonArtwork[button] == nil then
+		applyStyle(button)
 	end
+	setLabel(button, rawLabel)
+end
+
+function MobileActionButton.SetState(
+	button: GuiButton,
+	enabled: boolean,
+	highlighted: boolean,
+	explicitState: ActionState?
+): ()
+	local state = buttonStates[button]
 	button.Active = enabled
 	button.Selectable = false
-	if state.enabled == enabled and state.highlighted == highlighted then
+	local actionState: ActionState = explicitState or (if enabled and highlighted then "Ready" else "NotReady")
+	local artwork = buttonArtwork[button]
+	if artwork ~= nil then
+		artwork.actionState = actionState
+	end
+	if state == nil then
+		applyLook(button, actionState, nil)
+		local rawLabel = button:GetAttribute(LABEL_ATTRIBUTE)
+		setLabel(button, if type(rawLabel) == "string" then rawLabel else TOUCH.DEFAULT_LABEL)
+		return
+	end
+	if state.enabled == enabled and state.highlighted == highlighted and state.actionState == actionState then
 		return
 	end
 	state.enabled = enabled
 	state.highlighted = highlighted
+	state.actionState = actionState
 	if not enabled then
 		state.activeInput = nil
 		state.pressed = false
@@ -561,7 +679,19 @@ function MobileActionButton.SetState(button: GuiButton, enabled: boolean, highli
 	applyVisualState(state, true)
 end
 
-function MobileActionButton.Destroy(button: GuiButton)
+function MobileActionButton.FindJumpButton(playerGui: PlayerGui): GuiObject?
+	return findJumpButton(playerGui)
+end
+
+function MobileActionButton.IsEffectivelyVisible(
+	candidate: GuiObject,
+	playerGui: PlayerGui,
+	allowHiddenTouchGui: boolean?
+): boolean
+	return isEffectivelyVisible(candidate, playerGui, allowHiddenTouchGui)
+end
+
+function MobileActionButton.Destroy(button: GuiButton): ()
 	unbind(button)
 	button:Destroy()
 end

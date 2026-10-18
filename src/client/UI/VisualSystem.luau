@@ -394,10 +394,6 @@ function VisualSystem.ApplyFoundationPanelStyle(panel: GuiObject): ()
 	)
 end
 
-function VisualSystem.SetSprintButtonState(button: GuiButton, available: boolean, sprinting: boolean): ()
-	MobileActionButton.SetState(button, available, sprinting)
-end
-
 function VisualSystem.CreateMobileImageActionButton(parent: Instance, name: string, image: string): ImageButton
 	return MobileActionButton.CreateImage(parent, name, image)
 end
@@ -414,8 +410,26 @@ function VisualSystem.SetMobileActionVisible(button: GuiButton, visible: boolean
 	MobileActionButton.SetVisible(button, visible)
 end
 
-function VisualSystem.SetMobileActionState(button: GuiButton, enabled: boolean, highlighted: boolean): ()
-	MobileActionButton.SetState(button, enabled, highlighted)
+function VisualSystem.SetMobileActionState(
+	button: GuiButton,
+	enabled: boolean,
+	highlighted: boolean,
+	state: MobileActionButton.ActionState?
+): ()
+	MobileActionButton.SetState(button, enabled, highlighted, state)
+end
+
+function VisualSystem.SetActionButtonState(
+	button: GuiButton,
+	enabled: boolean,
+	highlighted: boolean,
+	state: MobileActionButton.ActionState?
+): ()
+	MobileActionButton.SetState(button, enabled, highlighted, state)
+end
+
+function VisualSystem.SetActionButtonLabel(button: GuiButton, rawLabel: string): ()
+	MobileActionButton.SetLabel(button, rawLabel)
 end
 
 function VisualSystem.ShowResult(resultOverlay: Frame, resultLabel: TextLabel, state: string?): ()

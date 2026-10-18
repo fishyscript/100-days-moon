@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { touchPresentationFixture } from './touch-presentation-fixture.mjs';
 
 const read = p => fs.readFileSync(p, 'utf8').replaceAll('\r\n', '\n');
 function fn(file, name) {
@@ -42,6 +43,7 @@ local function compile(source, env)
  return chunk()
 end
 local Rules=compile([====[${read('src/shared/Modules/RunOpeningRules.luau')}]====],{})
+${touchPresentationFixture()}
 local checks=0
 local function expect(ok,message) checks+=1; assert(ok,message) end
 local phase='FirstContact'
@@ -121,6 +123,7 @@ expect(not accepted and dragReason==8,'Starter pickaxe passes the phase gate but
 
 local client={}
 local clientEnv={InteractionController=client,RunOpeningRules=Rules,Workspace=workspace,GameConfig=config,localPlayer=player,
+ TouchActionPresentation=TouchActionPresentation,HUDConfig=HUDConfig,
  UpgradeCatalog=env.UpgradeCatalog,isMiningActionAvailable=function() return true end,primaryToolActions={Melee={label='HIT',ready=true}}}
 client._canUseWorldActions=compile(sources.clientAllowed,clientEnv)
 expect(not client._canUseWorldActions(),'Client world input must be suppressed during the raid')
@@ -139,8 +142,8 @@ for _,name in {${requests.map(x=>`'${x}'`).join(',')}} do
  expect(pcall(request,item,false,nil),'Blocked client request attempted work: '..name)
 end
 local mobile=compile(sources.mobile,clientEnv)
-local label,ready=mobile()
-expect(label=='HIT' and ready,'Touch action must show combat instead of mining')
+local presentation=mobile()
+expect(presentation.label=='Hit' and presentation.state=='Ready','Touch action must show combat instead of mining')
 phase='RestoreGenerator'
 expect(run.CanPlayerAct(player) and client._canUseWorldActions(),'World actions must unlock for corpse refueling')
 result=nil; mine(player,{sequence=4})

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 
@@ -43,7 +44,7 @@ local function isSprinting(): boolean
 	return localPlayer:GetAttribute("IsSprinting") == true
 end
 
-local function requestSprint(enabled: boolean)
+local function requestSprint(enabled: boolean): ()
 	if enabled and not canSprint() then
 		return
 	end
@@ -52,7 +53,7 @@ local function requestSprint(enabled: boolean)
 	})
 end
 
-updateButton = function()
+updateButton = function(): ()
 	local aliveInRun = isAliveInRun()
 	local craftingActive = isCraftingLocked()
 	local available = aliveInRun and not craftingActive and getHunger() > 0
@@ -60,7 +61,8 @@ updateButton = function()
 		sprintButton,
 		UserInputService.TouchEnabled and aliveInRun and not craftingActive
 	)
-	VisualSystem.SetSprintButtonState(sprintButton, available, available and isSprinting())
+	local state = if not available then "NotReady" elseif isSprinting() then "On" else "Ready"
+	VisualSystem.SetActionButtonState(sprintButton, available, available and isSprinting(), state)
 end
 
 local function handleSprintAction(
@@ -76,7 +78,7 @@ local function handleSprintAction(
 	return Enum.ContextActionResult.Sink
 end
 
-function SprintController.Init()
+function SprintController.Init(): ()
 	local resolvedPlayerGui = localPlayer:WaitForChild("PlayerGui")
 	if not resolvedPlayerGui:IsA("PlayerGui") then
 		error("[SprintController] LocalPlayer.PlayerGui must be a PlayerGui")
@@ -92,13 +94,11 @@ function SprintController.Init()
 	if previousButton then
 		previousButton:Destroy()
 	end
-	sprintButton = VisualSystem.CreateMobileImageActionButton(
-		gameHUD,
-		"SprintButton",
-		GameConfig.MOBILE_ACTION_BUTTONS.SPRINT_IMAGE
-	)
+	sprintButton =
+		VisualSystem.CreateMobileImageActionButton(gameHUD, "SprintButton", HUDConfig.TOUCH_BUTTONS.ICONS.Sprint)
+	VisualSystem.SetActionButtonLabel(sprintButton, HUDConfig.TOUCH_BUTTONS.LABELS.SPRINT)
 	VisualSystem.BindMobileActionToJump(sprintButton, "Above")
-	sprintButton.Activated:Connect(function()
+	sprintButton.Activated:Connect(function(): ()
 		requestSprint(not isSprinting())
 	end)
 
@@ -109,10 +109,10 @@ function SprintController.Init()
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME):Connect(updateButton)
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME):Connect(updateButton)
 	workspace:GetAttributeChangedSignal("RunState"):Connect(updateButton)
-	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(function()
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(function(): ()
 		updateButton()
 	end)
-	UserInputService.WindowFocusReleased:Connect(function()
+	UserInputService.WindowFocusReleased:Connect(function(): ()
 		requestSprint(false)
 	end)
 	updateButton()

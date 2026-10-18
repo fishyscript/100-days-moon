@@ -34,6 +34,7 @@ local objectiveCopy: { [string]: string } = {
 }
 
 local Sources = {}
+local touchActionReasons: { [string]: string } = {}
 
 local function message(key: string, text: string, kind: "Tip" | "Good" | "Problem", seconds: number?): Message
 	return { key = key, text = text, kind = kind, seconds = seconds }
@@ -43,6 +44,16 @@ function Sources.Publish(value: Message?): ()
 	if value ~= nil then
 		HUDNotifications.Show(value.key, value.text, value.kind, value.seconds)
 	end
+end
+
+function Sources.TouchAction(source: string, reason: string?, touchEnabled: boolean): Message?
+	local text = if touchEnabled and reason ~= nil and reason ~= "" then TitleCase.Convert(reason) else nil
+	if touchActionReasons[source] == text then
+		return nil
+	end
+	touchActionReasons[source] = text
+	local config = HUDConfig.TOUCH_BUTTONS.NOTIFICATION
+	return if text ~= nil then message(config.KEY_PREFIX .. source, text, "Problem", config.LIFETIME_SECONDS) else nil
 end
 
 function Sources.Objective(cueId: string?, phase: string?, pickaxeClaimed: boolean, coal: number): Message?

@@ -1,5 +1,19 @@
 # WorldItemSystem
 
+## Touch action presentation (2026-10-18)
+
+Primary and Store presentation now return structured action/display labels,
+state and optional reason. Refusals show Blocked with a separate touch-only
+Problem notice once per changed reason; advisory upgrade requirements leave
+Pick Up ready and keep carrying allowed. In-progress Grabbing/Releasing and
+ordinary not-ready actions retain their own labels. Existing activation handlers,
+packet payloads and visibility predicates remain in place. Sources:
+[InteractionController](../../src/client/Controllers/InteractionController.luau),
+[TouchActionPresentation](../../src/shared/UI/TouchActionPresentation.luau),
+[HUDNotificationSources](../../src/shared/UI/HUDNotificationSources.luau),
+[approved spec](../specs/touch-action-buttons.md).
+See [verification and remaining touch acceptance](../qa/touch-action-buttons-2026-10-18.md).
+
 ## Purpose
 
 Owns physical item registration, spawning, dragging, release/drop placement, consumption, storage transfer, loadout pickups, and upgrade use. [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau)

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { touchPresentationFixture } from '../onboarding/touch-presentation-fixture.mjs';
 const source = name => fs.readFileSync(`src/${name}.luau`, 'utf8');
 const world = source('server/Systems/WorldItemSystem');
 const ranged = source('server/Systems/RangedWeaponSystem');
@@ -182,11 +183,11 @@ local draggedFuelAtIntake=false
 local UserInputService={TouchEnabled=true,GetFocusedTextBox=function() return nil end}
 local localPlayer={UserId=101,GetAttribute=function(_,name) return if name=="IsAlive" then true else 0 end}
 local GameConfig={CRAFTING={OUTPUT_DRAG_AUTHORIZED_ATTRIBUTE_NAME="Authorized",OUTPUT_DRAG_AUTHORIZED_USER_ID_ATTRIBUTE_NAME="Owner"},WORLD_ITEMS={RELEASE_PREDICTION_HANDOFF_SECONDS=0.1},SACK={STORE_KEY_CODE="F"},LOADOUT={DROP_KEY_CODE="Q",DROP_GAMEPAD_KEY_CODE="Y"}}
+${touchPresentationFixture()}
 local isSackEquipped=function() return true end
 local isStorable=function() return true end
-local getPrimaryInteractPresentation=function() return "USE",true end
+local getPrimaryInteractPresentation=function() return TouchActionPresentation.Resolve('USE',true) end
 local VisualSystem={SetMobileActionVisible=function(button,visible) button.Visible=visible end,SetMobileActionState=function(button,enabled) button.Active=enabled end,BindMobileActionToJump=function(button,placement) button.placement=placement end}
-local LunarControls={Action=function(button,label) button.label=label end}
 local storeButton,eatButton,dropLastButton,mineButton=nil,nil,nil,nil
 local dropButton=nil
 local bound=nil
@@ -203,7 +204,7 @@ InteractionController._canUseWorldActions=function() return true end
 -- Eligibility labels are covered by the bracelet interaction runner; keep crafting bindings isolated.
 InteractionController._getPickupBlockedText=function() return nil end
 InteractionController._getUpgradeRequirementText=function() return nil end
-InteractionController._getStoreActionText=function() return "STORE",true end
+InteractionController._getStoreActionText=function() return TouchActionPresentation.Resolve('STORE',true) end
 local setButtonText=function(button,label) button.label=label end
 local isCinematicActive=function() return false end
 local isCraftingActive=function() return true end
@@ -231,6 +232,7 @@ local held={Position={},CFrame={Rotation={}},GetAttribute=function(_,name) retur
 activeDraggedItem=held
 updateMobileControls()
 assert(dropButton.Visible and dropButton.Active,"mobile crafted spare has no explicit Drop action")
+assert(dropButton.label=='Drop Item',"crafted output drop lost its Title Case action label")
 assert(bound~=nil,"Drop control did not bind authoritative release dispatcher")
 assert(dropAttributes.CraftingOutputAction and storeAttributes.CraftingOutputAction,"Drop/Store binding omitted real visibility markers")
 local contextRequests=0
@@ -265,6 +267,7 @@ ${region(client,'function InteractionController._ensureInteractButton(', '\nfunc
 assert(InteractionController._ensureInteractButton(gameHUD)==primaryControl and primaryAttributes.CraftingOutputAction,"real primary control omitted output visibility marker")
 endingDrag=false; sent=nil; storeSent=nil; actionType="Battery"; updateMobileControls()
 assert(storeButton.Visible and storeBound,"held battery missing mobile Store action")
+assert(storeButton.label=='Store',"crafted output Store lost its action label")
 storeBound()
 assert(storeSent==storeRequestPayload and sent==nil,"touch Store dispatched drop instead of storage")
 local Enum={KeyCode={ButtonR2="R2"},UserInputType={MouseButton1="Mouse1"}}

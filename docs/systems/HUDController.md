@@ -1,5 +1,33 @@
 # HUD (new game HUD)
 
+## Touch action templates (2026-10-18)
+
+- Game touch actions clone `HUD.TouchButtonTemplate` children into their existing
+  buttons. `Back`, `Fill`, `Icon`, and `T` retain the artist's layout; labels use
+  Title Case with 15/11 primary/secondary caps. Ready, NotReady, Blocked, Pressed
+  and Sprint On use `HUDConfig.TOUCH_BUTTONS`; timing uses
+  `MOTION.TOUCH_BUTTON_COLOR` and `MOTION.TOUCH_BUTTON_SCALE`. Sources:
+  [approved spec](../specs/touch-action-buttons.md),
+  [button view](../../src/client/UI/MobileActionButton.luau),
+  [config](../../src/shared/Config/HUDConfig.luau).
+- `TouchActionPresentation` returns action label, display label, state and
+  optional reason. `HUDNotificationSources.TouchAction` emits touch-only Problem
+  notices once per source/reason change. Upgrade advisories keep Pick Up ready;
+  refusals display Blocked while preserving the original action handler. Sources:
+  [presentation](../../src/shared/UI/TouchActionPresentation.luau),
+  [notification source](../../src/shared/UI/HUDNotificationSources.luau),
+  [interaction controller](../../src/client/Controllers/InteractionController.luau).
+- Game-only `TouchJumpController` clones `HUD.JumpButtonTemplate` into GameHUD,
+  follows the native jump rectangle/visibility, and suppresses native image and
+  input without changing native `Visible`. Missing action templates fall back to
+  text; missing Jump templates leave native Jump usable. Sources:
+  [Jump controller](../../src/client/Controllers/TouchJumpController.luau),
+  [button view](../../src/client/UI/MobileActionButton.luau).
+- Offline coverage and the manual phone/tablet acceptance boundary are recorded
+  in [the touch implementation report](../qa/touch-action-buttons-2026-10-18.md).
+  Native touch layout, input interception and jump feel remain (verify); Studio
+  was excluded by the implementation brief.
+
 ## Purpose
 
 Owns the artist's Studio-authored `StarterGui.HUD` at runtime

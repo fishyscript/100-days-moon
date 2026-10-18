@@ -15,8 +15,15 @@ crafting menu and the end of a run. Spec:
   `GetRoot`, `GetStage`, `IsGroupVisible`, `RegisterPiece(group, piece)` and
   a `Changed` event for the view modules added in later build steps. A
   piece stays hidden until a view registers it, so the artist's placeholder
-  content never shows. Only the 4 decorative `Main.Line` images are wired
-  (build step 1).
+  content never shows. The 4 decorative `Main.Line` images and the hotbar
+  are wired (build steps 1 and 2).
+- [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau): started by
+  `HUDController.Init`, with the controller passed in to avoid a circular
+  require. Binds the artist's `Main.HotBar` slots, hides `ItemIcon`, and
+  hosts existing `HotbarItemPreview` views on each `SlotButton`. Reads the
+  selected/unselected colors and transparencies from Slot1/Slot2 before
+  rendering. `SlotNumberT` stays above the preview. Runtime helper labels
+  are siblings under `Main`, outside the hotbar's `UIListLayout`.
 - [HUDConfig](../../src/shared/Config/HUDConfig.luau): names, attributes,
   stage → visible groups, spectating and crafting-output group lists, and
   `LEGACY_ENABLED` flags for the old HUD pieces.
@@ -49,17 +56,58 @@ On top of that:
 `CraftingFlowController` leaves `HUD` out of its layer suppression and
 restore; HUDController owns `HUD.Enabled` (`isManagedHudLayer`).
 
+## Hotbar data and lifecycle (step 2)
+
+Source: [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau),
+[HotbarController](../../src/client/Controllers/HotbarController.luau), and
+[HUDConfig.HOTBAR](../../src/shared/Config/HUDConfig.luau).
+
+- `HotbarSlot{n}ItemType` supplies each preview; empty slots have none.
+  `EquippedSlot` selects the authored style. Detail/caption wait until
+  `EquippedItemType` matches the occupied slot, avoiding partial-replication
+  captions. Touch/click `Activated` uses `HotbarController.RequestEquip`;
+  number keys remain in the old controller, with its existing locks.
+- The selected storage slot shows `SackCount/SackCapacity`, validated using
+  `UpgradeCatalog` and `GameConfig.LOADOUT.STORAGE_SLOT`. A selected ranged
+  weapon uses the same label for rounded charge/max-charge percent, with
+  the existing catalog fallback. Geometry updates on size/position signals;
+  when there is insufficient room below, the detail overlaps the slot's
+  bottom edge using `HUDConfig.HOTBAR.DETAIL` values.
+- The item-name label copies the drop hint's text style and sits above
+  `Main.BottomDropH`. It uses the shared display-name rules, including the
+  emergency knife name, shown in Title Case through
+  [TitleCase](../../src/shared/Modules/TitleCase.luau) ("Energy Rifle"),
+  and hides after `GameConfig.LOADOUT.PRESENTATION.NAME_HOLD_SECONDS`. No
+  tweens yet.
+- The view only rebinds when the hotbar's or drop hint's own artist pieces
+  are added or removed under `Main`, so other views cloning rows that
+  reuse names like `T` or `Drop` don't rebuild the previews.
+- `HotbarController` exposes `RequestEquip`, `IsInputLocked`,
+  `GetSlotItemType`, `GetItemDisplayName`, `GetSlotDetail`, and `Changed`.
+  The event reuses its attribute and preview-source subscriptions, so late
+  tool/preview replication refreshes the new view too.
+- Optional labels register only while needed; unregistering prevents a
+  later root visibility refresh from resurrecting an expired caption.
+  Root/structure replacement disconnects bindings, destroys previews and
+  helper labels, restores captured artist properties, and invalidates
+  delayed work. `HUDHotbar.Start` also returns a cleanup function.
+
 ## Old HUD flags
 
 `HUDConfig.LEGACY_ENABLED` gates each old piece at its owner. As of build
-step 1, only these are off:
+step 2, these are off:
+- `HOTBAR`: the five legacy slot buttons and `LunarItemCaption` stay
+  hidden even if `VisualSystem` restyles them. `GameHUD.Hotbar` and its
+  `LunarHintDock` remain for the existing React drop hint and Helmet
+  dependency. Number keys, equip sounds and SackResult refusal publishing
+  continue in `HotbarController`.
 - `ENEMY_TARGET`: `EnemyHUDController` render/show is gated. Targeting
   logic and its API stay.
 - `DAMAGE_FLASH`: `DamageOverlayGui` is disabled and the flash call is
   gated in `VitalsHUDController`. The CombatDamage overlay is left out of
   the Foundation mount.
 
-The rest are turned off as their replacements land (spec build steps 2–7).
+The rest are turned off as their replacements land (spec build steps 3–7).
 
 ## Studio state
 
@@ -72,8 +120,19 @@ On 2026-10-18 the following changes were made in the Game place:
 
 ## Known issues
 
-- (verify) Not yet checked at phone and tablet sizes. Nothing visible
-  changes in step 1 apart from the lines in the Full stage.
+- Step 2 checked in Studio Play at desktop size (2026-10-18), using
+  client-side loadout attributes. The checks covered previews for every
+  item, the selected style, the bracelet `3/5` and rifle `72%` detail, the
+  Title Case item name above the drop hint, the old slots hidden, and no
+  new console errors.
+- (verify) Still to check: phone and tablet fit (especially the detail
+  label under the hotbar), real touch equip, and the old React drop hint
+  that still renders in `GameHUD.Hotbar.LunarHintDock` until step 6.
+- Offline regression coverage is in
+  [run-hotbar-tests.mjs](../../tools/hud/run-hotbar-tests.mjs) and
+  [hotbar-tests.luau](../../tools/hud/hotbar-tests.luau). Engine doubles
+  cover lifecycle, label registration/timing, layout math and input; they
+  do not establish native rendering or touch behavior.
 - The `tools/onboarding/run-oxygen-refill-tests.mjs` harness also fails on
   unchanged `HEAD` (a missing test stub), as reported in the Codex step-1
   run. It isn't related to the HUD.

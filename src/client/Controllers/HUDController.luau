@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
+local HUDHotbar = require(script.Parent.Parent.UI.HUD.HUDHotbar)
 
 export type Stage = HUDConfig.Stage
 export type Group = HUDConfig.Group
@@ -313,6 +314,7 @@ function HUDController.Init(): ()
 	end)
 	bindMap()
 	findHud()
+	HUDHotbar.Start(HUDController)
 end
 
 return HUDController

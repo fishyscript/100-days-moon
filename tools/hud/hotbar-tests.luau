@@ -1,0 +1,841 @@
+--!strict
+-- Offline engine doubles. The runner injects and executes the complete production module.
+local sources: { [string]: string } = {}
+-- LOAD_PRODUCTION_SOURCES
+
+local assertions = 0
+local function expect(condition: boolean, message: string): ()
+	assert(condition, message)
+	assertions += 1
+end
+
+local function makeSignal(): any
+	local signal: any = { connections = {} }
+	function signal:Connect(callback: (...any) -> ()): any
+		local connection: any = { Connected = true, callback = callback }
+		function connection:Disconnect(): ()
+			self.Connected = false
+		end
+		table.insert(self.connections, connection)
+		return connection
+	end
+	function signal:Fire(...: any): ()
+		for _, connection in table.clone(self.connections) do
+			if connection.Connected then
+				connection.callback(...)
+			end
+		end
+	end
+	function signal:Count(): number
+		local count = 0
+		for _, connection in self.connections do
+			if connection.Connected then
+				count += 1
+			end
+		end
+		return count
+	end
+	return signal
+end
+
+local vectorMeta: any = {}
+local function vector2(x: number, y: number): any
+	return setmetatable({ X = x, Y = y }, vectorMeta)
+end
+vectorMeta.__add = function(a: any, b: any): any
+	return vector2(a.X + b.X, a.Y + b.Y)
+end
+vectorMeta.__sub = function(a: any, b: any): any
+	return vector2(a.X - b.X, a.Y - b.Y)
+end
+vectorMeta.__mul = function(a: any, b: number): any
+	return vector2(a.X * b, a.Y * b)
+end
+local Vector2 = { new = vector2, zero = vector2(0, 0) }
+local UDim = {
+	new = function(scale: number, offset: number): any
+		return { Scale = scale, Offset = offset }
+	end,
+}
+local UDim2: any = {}
+function UDim2.new(xs: number, xo: number, ys: number, yo: number): any
+	return { X = UDim.new(xs, xo), Y = UDim.new(ys, yo) }
+end
+function UDim2.fromOffset(x: number, y: number): any
+	return UDim2.new(0, x, 0, y)
+end
+function UDim2.fromScale(x: number, y: number): any
+	return UDim2.new(x, 0, y, 0)
+end
+local Enum: any = setmetatable({}, {
+	__index = function(self: any, name: string): any
+		local category = setmetatable({}, {
+			__index = function(_category: any, item: string): string
+				return name .. "." .. item
+			end,
+		})
+		rawset(self, name, category)
+		return category
+	end,
+})
+local clockNow = 0
+local scheduled: { any } = {}
+local task: any = {}
+function task.delay(seconds: number, callback: () -> ()): any
+	local job = { due = clockNow + seconds, callback = callback, cancelled = false }
+	table.insert(scheduled, job)
+	return job
+end
+function task.defer(callback: () -> ()): any
+	return task.delay(0, callback)
+end
+function task.cancel(job: any): ()
+	job.cancelled = true
+end
+local function advance(seconds: number): ()
+	local target = clockNow + seconds
+	local steps = 0
+	while true do
+		local nextIndex, nextDue = nil, math.huge
+		for index, job in scheduled do
+			if job.due <= target and job.due < nextDue then
+				nextIndex, nextDue = index, job.due
+			end
+		end
+		if nextIndex == nil then
+			break
+		end
+		local job = table.remove(scheduled, nextIndex)
+		clockNow = nextDue
+		if not job.cancelled then
+			job.callback()
+		end
+		steps += 1
+		assert(steps < 1000, "Unbounded deferred render/rebind loop")
+	end
+	clockNow = target
+end
+
+local methods: any = {}
+local guiClasses = { Frame = true, ImageButton = true, ImageLabel = true, TextLabel = true, ViewportFrame = true }
+local allInstances: { any } = {}
+function methods:IsA(class: string): boolean
+	return self.ClassName == class
+		or class == "Instance"
+		or (class == "GuiObject" and guiClasses[self.ClassName] == true)
+		or (class == "GuiButton" and self.ClassName == "ImageButton")
+end
+function methods:GetChildren(): { any }
+	return table.clone(self._children)
+end
+function methods:GetDescendants(): { any }
+	local descendants = {}
+	for _, child in self._children do
+		table.insert(descendants, child)
+		for _, descendant in child:GetDescendants() do
+			table.insert(descendants, descendant)
+		end
+	end
+	return descendants
+end
+function methods:FindFirstChild(name: string, recursive: boolean?): any
+	for _, child in self._children do
+		if child.Name == name then
+			return child
+		end
+	end
+	if recursive then
+		for _, child in self._children do
+			local found = child:FindFirstChild(name, true)
+			if found then
+				return found
+			end
+		end
+	end
+	return nil
+end
+function methods:FindFirstChildOfClass(class: string): any
+	for _, child in self._children do
+		if child.ClassName == class then
+			return child
+		end
+	end
+	return nil
+end
+function methods:IsDescendantOf(parent: any): boolean
+	local cursor = self.Parent
+	while cursor do
+		if cursor == parent then
+			return true
+		end
+		cursor = cursor.Parent
+	end
+	return false
+end
+function methods:GetPropertyChangedSignal(property: string): any
+	if not self._propertySignals[property] then
+		self._propertySignals[property] = makeSignal()
+	end
+	return self._propertySignals[property]
+end
+function methods:GetAttributeChangedSignal(attribute: string): any
+	if not self._attributeSignals[attribute] then
+		self._attributeSignals[attribute] = makeSignal()
+	end
+	return self._attributeSignals[attribute]
+end
+function methods:GetAttribute(attribute: string): any
+	return self._attributes[attribute]
+end
+function methods:SetAttribute(attribute: string, value: any): ()
+	if self._attributes[attribute] ~= value then
+		self._attributes[attribute] = value
+		self:GetAttributeChangedSignal(attribute):Fire()
+		self.AttributeChanged:Fire(attribute)
+	end
+end
+function methods:Clone(): any
+	local clone = self._cloneFactory(self.ClassName)
+	for property, value in self._props do
+		if property ~= "Parent" and not (type(value) == "table" and value.connections) then
+			clone[property] = value
+		end
+	end
+	for _, descendant in self:GetChildren() do
+		descendant:Clone().Parent = clone
+	end
+	return clone
+end
+function methods:Destroy(): ()
+	if self._destroyed then
+		return
+	end
+	self.Destroying:Fire()
+	for _, child in self:GetChildren() do
+		child:Destroy()
+	end
+	self.Parent = nil
+	self._destroyed = true
+	for _, value in self._props do
+		if type(value) == "table" and value.connections then
+			local signal: any = value
+			for _, connection in signal.connections do
+				connection:Disconnect()
+			end
+		end
+	end
+	for _, signal in self._propertySignals do
+		for _, connection in signal.connections do
+			connection:Disconnect()
+		end
+	end
+end
+local function notifyAncestors(parent: any, signal: string, child: any): ()
+	local cursor = parent
+	while cursor do
+		cursor[signal]:Fire(child)
+		cursor = cursor.Parent
+	end
+end
+local instanceMeta: any = {}
+instanceMeta.__index = function(self: any, key: string): any
+	return methods[key] or self._props[key]
+end
+instanceMeta.__newindex = function(self: any, key: string, value: any): ()
+	if string.sub(key, 1, 1) == "_" then
+		rawset(self, key, value)
+		return
+	end
+	local previous = self._props[key]
+	if previous == value then
+		return
+	end
+	if key == "Parent" then
+		if previous then
+			notifyAncestors(previous, "DescendantRemoving", self)
+			table.remove(previous._children, table.find(previous._children, self))
+		end
+		self._props.Parent = value
+		if previous then
+			previous.ChildRemoved:Fire(self)
+		end
+		if value then
+			table.insert(value._children, self)
+			value.ChildAdded:Fire(self)
+			notifyAncestors(value, "DescendantAdded", self)
+		end
+		self.AncestryChanged:Fire(self, value)
+	else
+		self._props[key] = value
+	end
+	if self._propertySignals[key] then
+		self._propertySignals[key]:Fire()
+	end
+end
+local Instance: any = {}
+function Instance.new(class: string): any
+	local instance = setmetatable({
+		_props = {
+			ClassName = class,
+			Name = class,
+			Visible = true,
+			ZIndex = 1,
+			Text = "",
+			AbsolutePosition = vector2(0, 0),
+			AbsoluteSize = vector2(60, 60),
+			Position = UDim2.fromOffset(0, 0),
+			Size = UDim2.fromOffset(60, 60),
+			AnchorPoint = vector2(0, 0),
+			ChildAdded = makeSignal(),
+			ChildRemoved = makeSignal(),
+			DescendantAdded = makeSignal(),
+			DescendantRemoving = makeSignal(),
+			AncestryChanged = makeSignal(),
+			Destroying = makeSignal(),
+			Activated = makeSignal(),
+			AttributeChanged = makeSignal(),
+		},
+		_children = {},
+		_propertySignals = {},
+		_attributes = {},
+		_attributeSignals = {},
+		_destroyed = false,
+	}, instanceMeta)
+	instance._cloneFactory = Instance.new
+	if class == "BindableEvent" then
+		instance.Event = makeSignal()
+	end
+	table.insert(allInstances, instance)
+	return instance
+end
+local function child(parent: any, class: string, name: string): any
+	local instance = Instance.new(class)
+	instance.Name = name
+	instance.Parent = parent
+	return instance
+end
+
+local GameConfig: any = {
+	RUN_OPENING = {
+		EMERGENCY_WEAPON_ITEM_TYPE = "SpaceKnife",
+		NOTICES = {
+			EMERGENCY_WEAPON_ATTRIBUTE_NAME = "OpeningEmergencyWeapon",
+			EMERGENCY_WEAPON_SLOT_ATTRIBUTE_NAME = "OpeningEmergencyWeaponSlot",
+		},
+		PHASES = {
+			BLACKOUT = "Blackout",
+			COLLECT_PICKAXES = "CollectPickaxes",
+			FIRST_CONTACT = "FirstContact",
+			RESTORE_GENERATOR = "RestoreGenerator",
+			NORMAL_RUN = "NormalRun",
+		},
+		ATTRIBUTES = { PHASE = "RunOpeningPhase" },
+		CONSTRUCTION = { CAMERA = { LOCAL_ACTIVE_ATTRIBUTE = "GeneratorConstructionCameraActive" } },
+	},
+	GENERATOR = { VISUALS = { STARTUP_POWER_RESTORED_ATTRIBUTE_NAME = "StartupPowerRestored" } },
+	RUN = { CINEMATIC_ACTIVE_ATTRIBUTE_NAME = "RaidCinematicActive" },
+	RAIDS = { PRESENTATION = { UFO = { CUTSCENE = { LOCAL_ACTIVE_ATTRIBUTE_NAME = "RaidCutsceneActive" } } } },
+	CRAFTING = {
+		ACTIVE_ATTRIBUTE_NAME = "CraftingActive",
+		PRESENTATION_ATTRIBUTE_NAME = "CraftingPresentationActive",
+		OUTPUT_INTERACTION_ATTRIBUTE_NAME = "CraftingOutputInteractionActive",
+	},
+}
+-- LOAD_PRODUCTION_LOADOUT
+
+local localPlayer = Instance.new("Player")
+local slots: { [number]: string } =
+	{ [1] = "Pickaxe", [2] = "LunarBraceletT1", [3] = "EnergyRifle", [4] = "SpaceKnife" }
+local details: { [number]: string } = { [2] = "3/8", [3] = "75%" }
+local equipRequests: { number } = {}
+local locked = false
+local HotbarController: any = { Changed = makeSignal() }
+function HotbarController.GetSlotItemType(slot: number): string?
+	return slots[slot]
+end
+function HotbarController.GetSlotDetail(slot: number): string?
+	return details[slot]
+end
+function HotbarController.GetItemDisplayName(itemType: string, slot: number): string
+	return if itemType == "SpaceKnife" then "EMERGENCY SPACE KNIFE" else string.upper(itemType) .. " " .. tostring(slot)
+end
+function HotbarController.IsInputLocked(): boolean
+	return locked
+end
+function HotbarController.RequestEquip(slot: number): ()
+	if not locked then
+		table.insert(equipRequests, slot)
+	end
+end
+local previews: { any } = {}
+local HotbarItemPreview: any = {}
+function HotbarItemPreview.Create(button: any, onSourceChanged: () -> ()): any
+	expect(button:IsA("GuiButton"), "Preview host must be a GuiButton")
+	local viewport = child(button, "ViewportFrame", "HotbarItemPreview")
+	viewport.ZIndex = button.ZIndex + 1
+	local preview = { viewport = viewport, destroyed = false, updates = 0, onSourceChanged = onSourceChanged }
+	table.insert(previews, preview)
+	return preview
+end
+function HotbarItemPreview.Update(preview: any, itemType: string?, hasDetail: boolean): ()
+	expect(not preview.destroyed, "Stale callback updated a destroyed preview")
+	expect(hasDetail == false, "Artist slots must retain their full preview area")
+	preview.itemType = itemType
+	preview.updates += 1
+	preview.viewport.Visible = itemType ~= nil
+end
+function HotbarItemPreview.Destroy(preview: any): ()
+	expect(not preview.destroyed, "Preview was destroyed twice")
+	preview.destroyed = true
+	preview.viewport:Destroy()
+end
+
+local environment: any = setmetatable({
+	Instance = Instance,
+	Vector2 = Vector2,
+	UDim = UDim,
+	UDim2 = UDim2,
+	Enum = Enum,
+	task = task,
+	os = {
+		clock = function(): number
+			return clockNow
+		end,
+	},
+	game = {
+		GetService = function(_self: any, name: string): any
+			if name == "Players" then
+				return { LocalPlayer = localPlayer }
+			end
+			if name == "ReplicatedStorage" then
+				return {
+					Shared = {
+						Config = { HUDConfig = "HUDConfig", GameConfig = "GameConfig" },
+						Modules = {
+							Network = "Network",
+							UpgradeCatalog = "UpgradeCatalog",
+							RangedWeaponCatalog = "RangedWeaponCatalog",
+							TitleCase = "TitleCase",
+						},
+					},
+				}
+			end
+			return Instance.new(name)
+		end,
+	},
+}, { __index = getfenv() })
+local modules: any =
+	{ GameConfig = GameConfig, HotbarController = HotbarController, HotbarItemPreview = HotbarItemPreview }
+local function moduleToken(path: string): any
+	return setmetatable({ _path = path }, {
+		__index = function(_self: any, key: string): any
+			return moduleToken(key)
+		end,
+	})
+end
+environment.script = moduleToken("script")
+environment.require = function(token: any): any
+	local name = if type(token) == "string" then token else token._path
+	if modules[name] then
+		return modules[name]
+	end
+	local loaded, message = loadstring(sources[name], "@" .. name)
+	assert(loaded, message)
+	setfenv(loaded, environment)
+	local result = loaded()
+	modules[name] = result
+	return result
+end
+local HUDConfig = environment.require("HUDConfig")
+local HUDHotbar = environment.require("HUDHotbar")
+
+local function makeRoot(selectedColor: string?, selectedTransparency: number?): any
+	local main = Instance.new("Frame")
+	main.Name = "Main"
+	main.AbsoluteSize = vector2(1000, 800)
+	local hotbar = child(main, "Frame", "HotBar")
+	hotbar.AbsolutePosition = vector2(350, 740)
+	hotbar.AbsoluteSize = vector2(300, 60)
+	for slot = 1, 5 do
+		local holder = child(hotbar, "Frame", "Slot" .. tostring(slot))
+		holder.AbsolutePosition = vector2(350 + (slot - 1) * 60, 740)
+		local button = child(holder, "ImageButton", "SlotButton")
+		button.AbsolutePosition = holder.AbsolutePosition
+		button.ImageColor3 = if slot == 1 then selectedColor or "authored-selected" else "authored-unselected"
+		button.ImageTransparency = if slot == 1 then selectedTransparency or 0.3 else 0.7
+		local icon = child(button, "ImageLabel", "ItemIcon")
+		icon.ZIndex = 2
+		local number = child(button, "TextLabel", "SlotNumberT")
+		number.Text = tostring(slot)
+		number.ZIndex = 3
+		number.FontFace = "authored-slot-font"
+		number.TextColor3 = "authored-slot-color"
+		number.TextStrokeColor3 = "authored-slot-stroke"
+		number.TextStrokeTransparency = 0.25
+		number.TextScaled = true
+		local stroke = child(number, "UIStroke", "ArtistStroke")
+		stroke.Thickness = 2
+	end
+	local drop = child(main, "Frame", "BottomDropH")
+	drop.AbsolutePosition = vector2(400, 648)
+	drop.AbsoluteSize = vector2(200, 32)
+	local dropImage = child(drop, "ImageLabel", "Drop")
+	local dropText = child(dropImage, "TextLabel", "T")
+	dropText.FontFace = "authored-drop-font"
+	dropText.TextColor3 = "authored-drop-color"
+	dropText.TextStrokeColor3 = "authored-drop-stroke"
+	dropText.TextStrokeTransparency = 0.15
+	dropText.TextScaled = true
+	return main
+end
+
+local root: any = nil
+local groups: { [string]: boolean } = { hotbar = true, itemName = true }
+local registered: { [any]: string } = {}
+local Controller: any = { Changed = makeSignal() }
+function Controller.GetRoot(): any
+	return root
+end
+function Controller.IsGroupVisible(group: string): boolean
+	return groups[group] == true
+end
+local function applyVisibility(): ()
+	if not root then
+		return
+	end
+	local active: { [string]: boolean } = {}
+	for piece, group in registered do
+		if piece:IsDescendantOf(root) then
+			active[group] = true
+			piece.Visible = Controller.IsGroupVisible(group)
+		end
+	end
+	for _, piece in root:GetChildren() do
+		local group = HUDConfig.GROUP_NAMES[piece.Name] or registered[piece]
+		if piece:IsA("GuiObject") then
+			piece.Visible = group ~= nil and active[group] == true and Controller.IsGroupVisible(group)
+		end
+	end
+end
+function Controller.RegisterPiece(group: string, piece: any): () -> ()
+	expect(root ~= nil and piece:IsDescendantOf(root), "View registered a piece from the previous root")
+	registered[piece] = group
+	applyVisibility()
+	return function(): ()
+		registered[piece] = nil
+		piece.Visible = false
+		applyVisibility()
+	end
+end
+local function changeRoot(nextRoot: any): ()
+	root = nextRoot
+	table.clear(registered)
+	applyVisibility()
+	Controller.Changed:Fire()
+	advance(0)
+end
+local function refreshGroups(): ()
+	applyVisibility()
+	Controller.Changed:Fire()
+	advance(0)
+end
+local function equip(slot: number): ()
+	localPlayer:SetAttribute("EquippedSlot", slot)
+	localPlayer:SetAttribute("EquippedItemType", slots[slot])
+	HotbarController.Changed:Fire()
+	advance(0)
+end
+local function button(main: any, slot: number): any
+	return main:FindFirstChild("HotBar"):FindFirstChild("Slot" .. tostring(slot)):FindFirstChild("SlotButton")
+end
+local function runtimeLabel(main: any, style: string): any
+	local matches = {}
+	for _, descendant in main:GetDescendants() do
+		if
+			descendant:IsA("TextLabel")
+			and descendant.Name ~= "T"
+			and descendant.Name ~= "SlotNumberT"
+			and descendant.FontFace == style
+		then
+			table.insert(matches, descendant)
+		end
+	end
+	expect(#matches == 1, "Expected exactly one runtime label styled from " .. style)
+	return matches[1]
+end
+
+local stop = HUDHotbar.Start(Controller)
+expect(#previews == 0, "Missing root must not create previews")
+local first = makeRoot()
+changeRoot(first)
+expect(#previews == 5, "Late root did not create exactly five previews")
+local caption = runtimeLabel(first, "authored-drop-font")
+local detail = runtimeLabel(first, "authored-slot-font")
+expect(not caption.Visible and not detail.Visible, "Unequipped labels must start hidden")
+refreshGroups()
+expect(not caption.Visible and not detail.Visible, "HUD visibility refresh revived inactive labels")
+for slot = 1, 5 do
+	local slotButton = button(first, slot)
+	expect(not slotButton:FindFirstChild("ItemIcon").Visible, "Placeholder art must be hidden")
+	expect(
+		slotButton:FindFirstChild("SlotNumberT").ZIndex > previews[slot].viewport.ZIndex,
+		"Slot number must remain above preview"
+	)
+end
+expect(previews[5].itemType == nil and not previews[5].viewport.Visible, "Empty slot must not display a preview")
+equip(2)
+expect(
+	button(first, 2).ImageColor3 == "authored-selected" and button(first, 2).ImageTransparency == 0.3,
+	"Equipped slot did not use Slot1's captured authored style"
+)
+expect(
+	button(first, 1).ImageColor3 == "authored-unselected" and button(first, 1).ImageTransparency == 0.7,
+	"Unequipped slot did not use Slot2's captured authored style"
+)
+expect(detail.Visible and detail.Text == "3/8", "Equipped bracelet count missing")
+expect(
+	detail.TextColor3 == "authored-slot-color" and detail.TextStrokeTransparency == 0.25,
+	"Bracelet label did not retain artist text treatment"
+)
+expect(detail:FindFirstChild("ArtistStroke").Thickness == 2, "Runtime detail must preserve the artist's UIStroke")
+expect(caption.Visible and caption.Text == "Lunarbracelett1 2", "Equipped caption must use shared display-name API")
+expect(caption.TextColor3 == "authored-drop-color", "Caption did not retain drop-hint color")
+expect(registered[caption] == "itemName", "Active caption must be registered in itemName")
+local detailTop = detail.Position.Y.Scale * first.AbsoluteSize.Y
+local detailHeight = detail.Size.Y.Scale * first.AbsoluteSize.Y
+expect(
+	detailTop < 800 and detailTop + detailHeight <= 800,
+	"Detail must overlap slot bottom when there is no space beneath it"
+)
+expect(
+	math.abs(detail.Position.X.Scale * first.AbsoluteSize.X - 440) < 0.001,
+	"Detail must follow the equipped slot's center"
+)
+expect(
+	caption.AnchorPoint.Y == 1 and caption.Position.Y.Scale * first.AbsoluteSize.Y < 648,
+	"Caption must sit just above BottomDropH"
+)
+first.AbsoluteSize = vector2(1000, 1000)
+expect(detail.Position.Y.Scale * first.AbsoluteSize.Y > 800, "Detail must sit below the slot when room exists")
+first.AbsoluteSize = vector2(1000, 800)
+local previousExpiry = scheduled[#scheduled].callback
+
+local hold = GameConfig.LOADOUT.PRESENTATION.NAME_HOLD_SECONDS
+advance(hold * 0.6)
+equip(3)
+expect(detail.Visible and detail.Text == "75%", "Equipped ranged charge missing")
+previousExpiry()
+expect(
+	caption.Visible and caption.Text == "Energyrifle 3",
+	"A stale timer callback bypassed the caption revision guard"
+)
+advance(hold * 0.5)
+expect(caption.Visible and caption.Text == "Energyrifle 3", "Previous equip timer hid a newer caption")
+details[3] = "40%"
+HotbarController.Changed:Fire()
+advance(0)
+expect(detail.Text == "40%", "Charge changes did not update the active detail")
+advance(hold * 0.6)
+expect(not caption.Visible, "Non-equip refresh incorrectly restarted caption duration")
+refreshGroups()
+expect(not caption.Visible and registered[caption] == nil, "Expired caption resurrected after root visibility pass")
+equip(4)
+expect(caption.Text == "Emergency Space Knife", "Caption did not preserve shared emergency-weapon copy in Title Case")
+expect(not detail.Visible, "Non-storage, non-ranged equipment must hide detail")
+refreshGroups()
+expect(not detail.Visible, "Root visibility pass revived inactive detail")
+button(first, 3).Activated:Fire()
+expect(#equipRequests == 1 and equipRequests[1] == 3, "Activated did not use shared equip request")
+locked = true
+button(first, 1).Activated:Fire()
+expect(#equipRequests == 1, "Input lock allowed a touch/click equip")
+locked = false
+groups.hotbar, groups.itemName = false, false
+refreshGroups()
+expect(
+	not first:FindFirstChild("HotBar").Visible and not caption.Visible and not detail.Visible,
+	"Group hide did not conceal hotbar pieces"
+)
+groups.hotbar, groups.itemName = true, true
+refreshGroups()
+
+local previousPreviews = table.clone(previews)
+local previousCaption = caption
+local replacement = makeRoot("replacement-selected", 0.22)
+-- Queue both model invalidation and a structure change, then replace the root
+-- before either deferred callback runs. Neither may rebind the new root again.
+previousPreviews[1].onSourceChanged()
+local removedSlot = first:FindFirstChild("HotBar"):FindFirstChild("Slot5")
+removedSlot.Parent = nil
+changeRoot(replacement)
+expect(#previews == 10, "Old root's queued structure callback rebound the replacement")
+for _, preview in previousPreviews do
+	expect(preview.destroyed, "Root replacement leaked old preview")
+	local before = preview.updates
+	preview.onSourceChanged()
+	advance(0)
+	expect(preview.updates == before, "Queued source callback touched a previous root")
+end
+expect(previousCaption._destroyed and detail._destroyed, "Root replacement leaked runtime labels")
+expect(button(first, 3).Activated:Count() == 0, "Root replacement retained old button activation")
+expect(
+	button(replacement, 4).ImageColor3 == "replacement-selected" and button(replacement, 4).ImageTransparency == 0.22,
+	"Replacement did not capture its own authored style"
+)
+caption = runtimeLabel(replacement, "authored-drop-font")
+detail = runtimeLabel(replacement, "authored-slot-font")
+equip(2)
+advance(hold * 0.5)
+expect(caption.Visible, "Previous root's expiry hid replacement caption")
+local replacementPreviewCount = #previews
+slots[3] = nil
+HotbarController.Changed:Fire()
+advance(0)
+expect(previews[8].itemType == nil and not previews[8].viewport.Visible, "Removing item left stale preview content")
+
+stop()
+advance(hold * 2)
+expect(caption._destroyed and detail._destroyed, "Stop leaked runtime labels")
+expect(
+	Controller.Changed:Count() == 0 and HotbarController.Changed:Count() == 0,
+	"Stop retained controller subscriptions"
+)
+for _, preview in previews do
+	expect(preview.destroyed, "Stop leaked preview")
+end
+for slot = 1, 5 do
+	expect(button(replacement, slot).Activated:Count() == 0, "Stop retained activation subscription")
+end
+changeRoot(makeRoot())
+HotbarController.Changed:Fire()
+advance(0)
+expect(#previews == replacementPreviewCount, "Stopped view rebound to a later root")
+
+-- A root can arrive before the artist children finish cloning into PlayerGui.
+local partial = makeRoot()
+local lateSlot = partial:FindFirstChild("HotBar"):FindFirstChild("Slot5")
+lateSlot.Parent = nil
+root = partial
+table.clear(registered)
+local beforeLateBind = #previews
+local stopLate = HUDHotbar.Start(Controller)
+expect(#previews == beforeLateBind, "Incomplete artist tree must not create partial previews")
+lateSlot.Parent = partial:FindFirstChild("HotBar")
+advance(0)
+expect(#previews == beforeLateBind + 5, "Late artist slot did not complete binding")
+stopLate()
+expect(
+	Controller.Changed:Count() == 0 and HotbarController.Changed:Count() == 0,
+	"Late-bound view retained controller connections"
+)
+
+-- Load the complete real controller separately; Init is intentionally not run.
+-- Only catalog/network dependencies are doubled, so these checks execute the
+-- shared attribute/display/input helpers that both hotbar presentations use.
+local packets: { any } = {}
+modules.Network = {
+	SackAction = {},
+	SackReason = {},
+	Packets = { LoadoutRequest = {
+		send = function(packet: any): ()
+			table.insert(packets, packet)
+		end,
+	} },
+}
+modules.UpgradeCatalog = {
+	IsStorageItem = function(itemType: string): boolean
+		return itemType == "LunarBraceletT1"
+	end,
+}
+local rifle = { id = "EnergyRifle", maxCharge = 100 }
+modules.RangedWeaponCatalog = {
+	Get = function(itemType: string): any
+		return if itemType == rifle.id then rifle else nil
+	end,
+	GetChargeAttributeName = function(itemType: string): string
+		return itemType .. "Charge"
+	end,
+	GetMaxChargeAttributeName = function(itemType: string): string
+		return itemType .. "MaxCharge"
+	end,
+}
+modules.VisualSystem = {}
+modules.LunarControls = {}
+local shared = environment.require("ProductionHotbarController")
+table.clear(localPlayer._attributes)
+localPlayer:SetAttribute("HotbarSlot1ItemType", "Pickaxe")
+expect(shared.GetSlotItemType(1) == "Pickaxe", "Shared item lookup did not read slot attribute")
+localPlayer:SetAttribute("HotbarSlot1ItemType", "")
+expect(shared.GetSlotItemType(1) == nil, "Empty item attribute must resolve to no item")
+localPlayer:SetAttribute("HotbarSlot1ItemType", 9)
+expect(shared.GetSlotItemType(1) == nil, "Non-string item attribute must resolve to no item")
+localPlayer:SetAttribute("HotbarSlot1ItemType", "Pickaxe")
+expect(shared.GetSlotDetail(1) == nil, "Ordinary item must have no storage/charge detail")
+localPlayer:SetAttribute("HotbarSlot2ItemType", "LunarBraceletT1")
+localPlayer:SetAttribute("SackCount", 3)
+localPlayer:SetAttribute("SackCapacity", 8)
+expect(shared.GetSlotDetail(2) == "3/8", "Storage detail did not read count and capacity")
+localPlayer:SetAttribute("SackCapacity", 0)
+expect(shared.GetSlotDetail(2) == "0/0", "Zero storage capacity must clear stale count")
+localPlayer:SetAttribute("SackCapacity", "unknown")
+expect(shared.GetSlotDetail(2) == "0/0", "Non-number storage capacity must clear stale count")
+localPlayer:SetAttribute("SackCapacity", 8)
+localPlayer:SetAttribute("SackCount", nil)
+expect(shared.GetSlotDetail(2) == "0/8", "Missing storage count must default to zero")
+localPlayer:SetAttribute("HotbarSlot2ItemType", "Pickaxe")
+expect(shared.GetSlotDetail(2) == nil, "Non-storage item in storage slot must not display stale sack counts")
+localPlayer:SetAttribute("HotbarSlot4ItemType", "LunarBraceletT1")
+expect(shared.GetSlotDetail(4) == nil, "Bracelet outside configured storage slot must not display sack counts")
+localPlayer:SetAttribute("HotbarSlot2ItemType", "")
+expect(shared.GetSlotDetail(2) == nil, "Empty storage slot must not display sack counts")
+localPlayer:SetAttribute("HotbarSlot3ItemType", "EnergyRifle")
+expect(shared.GetSlotDetail(3) == "100%", "Missing charge must retain old hotbar default")
+localPlayer:SetAttribute("EnergyRifleCharge", 50.5)
+expect(shared.GetSlotDetail(3) == "51%", "Charge percent must round to nearest whole percent using catalog maximum")
+localPlayer:SetAttribute("EnergyRifleMaxCharge", 200)
+expect(shared.GetSlotDetail(3) == "25%", "Replicated maximum charge did not override catalog maximum")
+localPlayer:SetAttribute("EnergyRifleMaxCharge", 0)
+expect(shared.GetSlotDetail(3) == "51%", "Zero replicated maximum must use catalog fallback")
+localPlayer:SetAttribute("EnergyRifleMaxCharge", "unknown")
+expect(shared.GetSlotDetail(3) == "51%", "Non-number replicated maximum must use catalog fallback")
+localPlayer:SetAttribute("EnergyRifleCharge", 0)
+expect(shared.GetSlotDetail(3) == "0%", "Zero charge must remain visible as zero percent")
+localPlayer:SetAttribute("EnergyRifleCharge", "unknown")
+expect(shared.GetSlotDetail(3) == "100%", "Non-number charge must retain old hotbar default")
+expect(
+	shared.GetItemDisplayName("LunarBraceletT1", 2) == "LUNAR BRACELET T1",
+	"Normal display name must preserve camel-case word separation"
+)
+expect(shared.GetItemDisplayName("SpaceKnife", 4) == "SPACE KNIFE", "Ordinary knife must not use emergency copy")
+localPlayer:SetAttribute("OpeningEmergencyWeapon", true)
+localPlayer:SetAttribute("OpeningEmergencyWeaponSlot", 4)
+expect(shared.GetItemDisplayName("SpaceKnife", 4) == "EMERGENCY SPACE KNIFE", "Emergency knife display copy changed")
+expect(shared.GetItemDisplayName("SpaceKnife", 3) == "SPACE KNIFE", "Emergency copy must match the equipped slot")
+expect(shared.GetItemDisplayName("EnergyRifle", 4) == "ENERGY RIFLE", "Emergency flag must not rename a different item")
+expect(not shared.IsInputLocked(), "Idle hotbar should accept input")
+for _, attribute in { "CraftingActive", "CraftingPresentationActive", "RaidCutsceneActive" } do
+	localPlayer:SetAttribute(attribute, true)
+	expect(shared.IsInputLocked(), "Input lock missing for " .. attribute)
+	shared.RequestEquip(3)
+	expect(#packets == 0, "Equip request escaped " .. attribute)
+	localPlayer:SetAttribute(attribute, false)
+end
+shared.RequestEquip(0)
+shared.RequestEquip(6)
+expect(#packets == 0, "Out-of-range slots must not send equip requests")
+shared.RequestEquip(1)
+shared.RequestEquip(5)
+expect(
+	#packets == 2 and packets[1].slot == 1 and packets[2].slot == 5,
+	"Shared equip request did not preserve slot packet shape"
+)
+local fields = 0
+for _ in packets[1] do
+	fields += 1
+end
+expect(fields == 1, "LoadoutRequest must contain only the slot field")
+print(
+	"PASS "
+		.. tostring(assertions)
+		.. " offline HUD hotbar lifecycle, geometry, preview, shared attribute, display, and input assertions"
+)

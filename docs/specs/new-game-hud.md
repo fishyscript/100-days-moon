@@ -191,6 +191,9 @@ survives respawns and the controllers keep their references.
     (`LOADOUT.STORAGE_SLOT`) while that slot is selected.
   - The hotbar sits 2.5 % from the bottom edge, so phone fit gets checked.
     If it clips, the label overlaps the bottom of the slot instead.
+- Rifle charge: the old slots showed it, and the new art has no place for
+  it. The same under-slot label shows the equipped ranged weapon's charge
+  as a percent (Claude, 2026-10-18).
 - Item name:
   - Shown above the drop hint for `LOADOUT.PRESENTATION.NAME_HOLD_SECONDS`
     when an item is equipped.

@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
@@ -32,8 +33,9 @@ type SlotView = {
 	preview: HotbarItemPreview.View,
 }
 
-local FIRST_HOTBAR_SLOT = 1
-local EMPTY_ITEM_TYPE = ""
+local HOTBAR_CONFIG = HUDConfig.HOTBAR
+local FIRST_HOTBAR_SLOT = HOTBAR_CONFIG.FIRST_SLOT
+local EMPTY_ITEM_TYPE = HOTBAR_CONFIG.EMPTY_ITEM_TYPE
 local HOTBAR_ACTION_NAME = "EquipHotbarSlot"
 local LOCAL_PLAYER = Players.LocalPlayer
 local SackAction = Network.SackAction
@@ -62,24 +64,26 @@ local sourceConnections: { [Instance]: { RBXScriptConnection } } = {}
 local sourceRefreshQueued = false
 local queueSourceRefresh: () -> ()
 
+local changed = Instance.new("BindableEvent")
 local HotbarController = {
 	Priority = 20,
+	Changed = changed.Event,
 }
 
-local function playEquipSound()
+local function playEquipSound(): ()
 	local audio = GameConfig.AUDIO.GENERAL
 	local folder = SoundService:FindFirstChild(audio.FOLDER_NAME)
 	local sound = if folder then folder:FindFirstChild(audio.EQUIP_SOUND_NAME) else nil
 	if sound and sound:IsA("Sound") then
-		pcall(function()
+		pcall(function(): ()
 			sound.TimePosition = 0
 			sound:Play()
 		end)
 	end
 end
 
-local function handleEquippedItemTypeChanged()
-	local value = LOCAL_PLAYER:GetAttribute("EquippedItemType")
+local function handleEquippedItemTypeChanged(): ()
+	local value = LOCAL_PLAYER:GetAttribute(HOTBAR_CONFIG.EQUIPPED_ITEM_ATTRIBUTE)
 	local current = if type(value) == "string" then value else EMPTY_ITEM_TYPE
 	if not equippedAudioHydrated then
 		equippedAudioHydrated = true
@@ -102,7 +106,7 @@ local function handleSackResult(data: SackResultData): ()
 		local feedback = GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK
 		local copy: { [string]: string } = feedback.SACK_REASONS
 		for name, code in SackReason do
-			if data.reason == code then
+			if data.reason == code and type(name) == "string" then
 				local text = copy[name]
 				if text then
 					local revision = LOCAL_PLAYER:GetAttribute(feedback.REVISION_ATTRIBUTE_NAME)
@@ -119,7 +123,7 @@ local function handleSackResult(data: SackResultData): ()
 end
 
 local function getHotbarSlotAttributeName(slot: number): string
-	return `HotbarSlot{slot}ItemType`
+	return string.format(HOTBAR_CONFIG.SLOT_ATTRIBUTE_FORMAT, slot)
 end
 
 local function getSlotItemType(slot: number): LoadoutItemType?
@@ -143,12 +147,12 @@ local function getItemDisplayName(itemType: LoadoutItemType, slot: number): stri
 		and LOCAL_PLAYER:GetAttribute(noticeConfig.EMERGENCY_WEAPON_ATTRIBUTE_NAME) == true
 		and LOCAL_PLAYER:GetAttribute(noticeConfig.EMERGENCY_WEAPON_SLOT_ATTRIBUTE_NAME) == slot
 	then
-		return "EMERGENCY SPACE KNIFE"
+		return HOTBAR_CONFIG.EMERGENCY_WEAPON_NAME
 	end
 	return string.upper((string.gsub(itemType, "(%l)(%u)", "%1 %2")))
 end
 
-local function cancelCaption()
+local function cancelCaption(): ()
 	captionRevision += 1
 	if captionDelay then
 		task.cancel(captionDelay)
@@ -163,7 +167,11 @@ local function cancelCaption()
 	end
 end
 
-local function updateCaption(slot: number?, itemType: string)
+local function updateCaption(slot: number?, itemType: string): ()
+	if not HUDConfig.LEGACY_ENABLED.HOTBAR then
+		cancelCaption()
+		return
+	end
 	local caption = itemCaption
 	if caption == nil then
 		return
@@ -184,7 +192,7 @@ local function updateCaption(slot: number?, itemType: string)
 	caption.TextTransparency = 0
 	caption.Visible = true
 	local revision = captionRevision
-	captionDelay = task.delay(PRESENTATION.NAME_HOLD_SECONDS, function()
+	captionDelay = task.delay(PRESENTATION.NAME_HOLD_SECONDS, function(): ()
 		captionDelay = nil
 		if revision ~= captionRevision or caption.Parent == nil then
 			return
@@ -193,7 +201,7 @@ local function updateCaption(slot: number?, itemType: string)
 			TextTransparency = 1,
 		})
 		captionTween = tween
-		tween.Completed:Once(function()
+		tween.Completed:Once(function(): ()
 			if revision == captionRevision then
 				caption.Visible = false
 				captionTween = nil
@@ -203,14 +211,14 @@ local function updateCaption(slot: number?, itemType: string)
 	end)
 end
 
-local function createCaption(hotbar: Instance)
+local function createCaption(hotbar: Instance): ()
 	hotbar:SetAttribute("HotbarUsesPreview", true)
-	local existing = hotbar:FindFirstChild("LunarItemCaption")
+	local existing = hotbar:FindFirstChild(HOTBAR_CONFIG.LEGACY_CAPTION_NAME)
 	if existing then
 		existing:Destroy()
 	end
 	local caption = Instance.new("TextLabel")
-	caption.Name = "LunarItemCaption"
+	caption.Name = HOTBAR_CONFIG.LEGACY_CAPTION_NAME
 	caption.BackgroundTransparency = 1
 	caption.BorderSizePixel = 0
 	caption.FontFace = GameConfig.HUD.LUNAR_STYLE.BODY_FONT
@@ -226,13 +234,14 @@ local function createCaption(hotbar: Instance)
 	itemCaption = caption
 end
 
-local function disableDefaultBackpack()
+local function disableDefaultBackpack(): ()
 	if backpackDisabled then
 		return
 	end
 
-	local success, message = pcall(function()
+	local success, message = pcall(function(): nil
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+		return nil
 	end)
 	backpackDisabled = success
 	if not success then
@@ -240,7 +249,7 @@ local function disableDefaultBackpack()
 	end
 end
 
-local function requestEquip(slot: number)
+local function requestEquip(slot: number): ()
 	if isCraftingLocked() or slot < FIRST_HOTBAR_SLOT or slot > GameConfig.LOADOUT.HOTBAR_SIZE then
 		return
 	end
@@ -248,6 +257,50 @@ local function requestEquip(slot: number)
 	Network.Packets.LoadoutRequest.send({
 		slot = slot,
 	})
+end
+
+function HotbarController.RequestEquip(slot: number): ()
+	requestEquip(slot)
+end
+
+function HotbarController.IsInputLocked(): boolean
+	return isCraftingLocked()
+end
+
+function HotbarController.GetSlotItemType(slot: number): string?
+	return getSlotItemType(slot)
+end
+
+function HotbarController.GetItemDisplayName(itemType: string, slot: number): string
+	return getItemDisplayName(itemType, slot)
+end
+
+local function getStorageCounts(): (number, number)
+	local count = LOCAL_PLAYER:GetAttribute(HOTBAR_CONFIG.SACK_COUNT_ATTRIBUTE)
+	local capacity = LOCAL_PLAYER:GetAttribute(HOTBAR_CONFIG.SACK_CAPACITY_ATTRIBUTE)
+	local hasStorage = UpgradeCatalog.IsStorageItem(getSlotItemType(GameConfig.LOADOUT.STORAGE_SLOT) or EMPTY_ITEM_TYPE)
+	local validCapacity = if hasStorage and type(capacity) == "number" then capacity else 0
+	return if validCapacity > 0 and type(count) == "number" then count else 0, validCapacity
+end
+
+function HotbarController.GetSlotDetail(slot: number): string?
+	local itemType = getSlotItemType(slot)
+	if slot == GameConfig.LOADOUT.STORAGE_SLOT and itemType and UpgradeCatalog.IsStorageItem(itemType) then
+		local count, capacity = getStorageCounts()
+		return string.format(HOTBAR_CONFIG.DETAIL.COUNT_FORMAT, count, capacity)
+	end
+	local definition = if itemType then RangedWeaponCatalog.Get(itemType) else nil
+	if definition == nil then
+		return nil
+	end
+	local charge = LOCAL_PLAYER:GetAttribute(RangedWeaponCatalog.GetChargeAttributeName(definition.id))
+	local maximum = LOCAL_PLAYER:GetAttribute(RangedWeaponCatalog.GetMaxChargeAttributeName(definition.id))
+	local percentage = if type(charge) == "number"
+		then math.floor(
+			charge / (if type(maximum) == "number" and maximum > 0 then maximum else definition.maxCharge) * 100 + 0.5
+		)
+		else 100
+	return string.format(HOTBAR_CONFIG.DETAIL.CHARGE_FORMAT, percentage)
 end
 
 local function findIndicator(button: GuiButton, names: { string }): Instance?
@@ -260,7 +313,7 @@ local function findIndicator(button: GuiButton, names: { string }): Instance?
 	return nil
 end
 
-local function setIndicatorEnabled(indicator: Instance?, enabled: boolean)
+local function setIndicatorEnabled(indicator: Instance?, enabled: boolean): ()
 	if indicator == nil then
 		return
 	end
@@ -281,41 +334,14 @@ local function findItemLabel(button: GuiButton): ItemLabel?
 	return nil
 end
 
-local function setItemLabel(
-	label: ItemLabel?,
-	itemType: LoadoutItemType?,
-	slot: number,
-	sackCount: number,
-	sackCapacity: number
-)
+local function setItemLabel(label: ItemLabel?, itemType: LoadoutItemType?, slot: number): ()
 	if label == nil then
 		return
 	end
 
-	local rangedDefinition = if itemType then RangedWeaponCatalog.Get(itemType) else nil
-	local charge = if rangedDefinition
-		then LOCAL_PLAYER:GetAttribute(RangedWeaponCatalog.GetChargeAttributeName(rangedDefinition.id))
-		else nil
-	local maximumCharge = if rangedDefinition
-		then LOCAL_PLAYER:GetAttribute(RangedWeaponCatalog.GetMaxChargeAttributeName(rangedDefinition.id))
-		else nil
-	local chargePercentage = if rangedDefinition and type(charge) == "number"
-		then math.floor(
-			(
-				charge
-				/ if type(maximumCharge) == "number" and maximumCharge > 0
-					then maximumCharge
-					else rangedDefinition.maxCharge
-			)
-					* 100
-				+ 0.5
-		)
-		else 100
-	local text = if itemType ~= nil and UpgradeCatalog.IsStorageItem(itemType)
-		then `{getItemDisplayName(itemType, slot)}\n{sackCount}/{sackCapacity}`
-		else if rangedDefinition
-			then `{getItemDisplayName(rangedDefinition.id, slot)}\n{chargePercentage}%`
-			else if itemType then getItemDisplayName(itemType, slot) else EMPTY_ITEM_TYPE
+	local detail = HotbarController.GetSlotDetail(slot)
+	local name = if itemType then getItemDisplayName(itemType, slot) else EMPTY_ITEM_TYPE
+	local text = if detail then `{name}\n{detail}` else name
 	if label:IsA("TextLabel") then
 		label.Text = text
 	elseif label:IsA("TextButton") then
@@ -341,22 +367,22 @@ local function createSlotView(button: GuiButton, slot: number): SlotView
 		occupiedIndicator = findIndicator(button, { "Occupied" }),
 		emptyIndicator = findIndicator(button, { "Empty" }),
 		itemLabel = findItemLabel(button),
-		preview = HotbarItemPreview.Create(button, function()
+		preview = HotbarItemPreview.Create(button, function(): ()
 			queueSourceRefresh()
 		end),
 	}
 end
 
-local function render()
-	local equippedSlotValue = LOCAL_PLAYER:GetAttribute("EquippedSlot")
-	local equippedItemTypeValue = LOCAL_PLAYER:GetAttribute("EquippedItemType")
+local function render(): ()
+	changed:Fire()
+	if not HUDConfig.LEGACY_ENABLED.HOTBAR then
+		return
+	end
+	local equippedSlotValue = LOCAL_PLAYER:GetAttribute(HOTBAR_CONFIG.EQUIPPED_SLOT_ATTRIBUTE)
+	local equippedItemTypeValue = LOCAL_PLAYER:GetAttribute(HOTBAR_CONFIG.EQUIPPED_ITEM_ATTRIBUTE)
 	local equippedSlot = if type(equippedSlotValue) == "number" then equippedSlotValue else nil
 	local equippedItemType = if type(equippedItemTypeValue) == "string" then equippedItemTypeValue else EMPTY_ITEM_TYPE
-	local sackCountValue = LOCAL_PLAYER:GetAttribute("SackCount")
-	local sackCapacityValue = LOCAL_PLAYER:GetAttribute("SackCapacity")
-	local hasStorage = UpgradeCatalog.IsStorageItem(getSlotItemType(GameConfig.LOADOUT.STORAGE_SLOT) or "")
-	local sackCapacity = if hasStorage and type(sackCapacityValue) == "number" then sackCapacityValue else 0
-	local sackCount = if sackCapacity > 0 and type(sackCountValue) == "number" then sackCountValue else 0
+	local sackCount, sackCapacity = getStorageCounts()
 
 	for slot, view in slotViews do
 		if view == nil then
@@ -372,7 +398,7 @@ local function render()
 		setIndicatorEnabled(view.selectedIndicator, selected)
 		setIndicatorEnabled(view.occupiedIndicator, occupied)
 		setIndicatorEnabled(view.emptyIndicator, not occupied)
-		setItemLabel(view.itemLabel, view.itemType, slot, sackCount, sackCapacity)
+		setItemLabel(view.itemLabel, view.itemType, slot)
 		VisualSystem.SetHotbarSlotState(view.button, occupied, selected)
 		LunarControls.UpdateSlot(
 			view.button,
@@ -388,25 +414,25 @@ local function render()
 	updateCaption(equippedSlot, equippedItemType)
 end
 
-queueSourceRefresh = function()
+queueSourceRefresh = function(): ()
 	if sourceRefreshQueued then
 		return
 	end
 	sourceRefreshQueued = true
-	task.defer(function()
+	task.defer(function(): ()
 		sourceRefreshQueued = false
 		render()
 	end)
 end
 
-local function watchSourceContainer(container: Instance)
+local function watchSourceContainer(container: Instance): ()
 	if sourceConnections[container] then
 		return
 	end
 	sourceConnections[container] = {
 		container.DescendantAdded:Connect(queueSourceRefresh),
 		container.DescendantRemoving:Connect(queueSourceRefresh),
-		container.Destroying:Connect(function()
+		container.Destroying:Connect(function(): ()
 			local connections = sourceConnections[container]
 			if connections then
 				for _, connection in connections do
@@ -420,7 +446,7 @@ local function watchSourceContainer(container: Instance)
 	queueSourceRefresh()
 end
 
-local function disconnectButtons()
+local function disconnectButtons(): ()
 	for _, connection in buttonConnections do
 		connection:Disconnect()
 	end
@@ -439,7 +465,7 @@ local function disconnectButtons()
 	end
 end
 
-local function bindGameHUD(gameHUD: Instance)
+local function bindGameHUD(gameHUD: Instance): ()
 	if boundGameHUD == gameHUD then
 		return
 	end
@@ -452,6 +478,17 @@ local function bindGameHUD(gameHUD: Instance)
 		return
 	end
 	createCaption(hotbar)
+	if not HUDConfig.LEGACY_ENABLED.HOTBAR and itemCaption then
+		local caption = itemCaption
+		table.insert(
+			buttonConnections,
+			caption:GetPropertyChangedSignal("Visible"):Connect(function(): ()
+				if caption.Visible then
+					caption.Visible = false
+				end
+			end)
+		)
+	end
 
 	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
 		local slotInstance = hotbar:WaitForChild(`Slot{slot}`)
@@ -463,10 +500,23 @@ local function bindGameHUD(gameHUD: Instance)
 		end
 
 		local slotIndex = slot
+		if not HUDConfig.LEGACY_ENABLED.HOTBAR then
+			slotInstance.Visible = false
+			-- VisualSystem/LunarControls can restyle these; the hint dock needs the parent alive.
+			table.insert(
+				buttonConnections,
+				slotInstance:GetPropertyChangedSignal("Visible"):Connect(function(): ()
+					if slotInstance.Visible then
+						slotInstance.Visible = false
+					end
+				end)
+			)
+			continue
+		end
 		slotViews[slotIndex] = createSlotView(slotInstance, slotIndex)
 		table.insert(
 			buttonConnections,
-			slotInstance.Activated:Connect(function()
+			slotInstance.Activated:Connect(function(): ()
 				requestEquip(slotIndex)
 			end)
 		)
@@ -490,7 +540,8 @@ local function handleHotbarAction(
 	if isCraftingLocked() then
 		return Enum.ContextActionResult.Sink
 	end
-	if inputState ~= Enum.UserInputState.Begin or UserInputService:GetFocusedTextBox() ~= nil then
+	local focusedTextBox: TextBox? = UserInputService:GetFocusedTextBox()
+	if inputState ~= Enum.UserInputState.Begin or focusedTextBox ~= nil then
 		return Enum.ContextActionResult.Pass
 	end
 
@@ -503,12 +554,12 @@ local function handleHotbarAction(
 	return Enum.ContextActionResult.Sink
 end
 
-function HotbarController.Init()
+function HotbarController.Init(): ()
 	disableDefaultBackpack()
 	ContextActionService:BindAction(HOTBAR_ACTION_NAME, handleHotbarAction, false, table.unpack(HOTBAR_KEYS))
 end
 
-function HotbarController.Start()
+function HotbarController.Start(): ()
 	disableDefaultBackpack()
 	handleEquippedItemTypeChanged()
 	Network.Packets.SackResult.listen(handleSackResult)
@@ -516,7 +567,7 @@ function HotbarController.Start()
 	if LOCAL_PLAYER.Character then
 		watchSourceContainer(LOCAL_PLAYER.Character)
 	end
-	LOCAL_PLAYER.ChildAdded:Connect(function(child)
+	LOCAL_PLAYER.ChildAdded:Connect(function(child: Instance): ()
 		if child:IsA("Backpack") then
 			watchSourceContainer(child)
 		end
@@ -525,12 +576,12 @@ function HotbarController.Start()
 	if backpack then
 		watchSourceContainer(backpack)
 	end
-	ReplicatedStorage.ChildAdded:Connect(function(child)
+	ReplicatedStorage.ChildAdded:Connect(function(child: Instance): ()
 		if child.Name == GameConfig.CRAFTING.PREVIEW_FOLDER_NAME then
 			watchSourceContainer(child)
 		end
 	end)
-	ReplicatedStorage.ChildRemoved:Connect(function(child)
+	ReplicatedStorage.ChildRemoved:Connect(function(child: Instance): ()
 		if child.Name == GameConfig.CRAFTING.PREVIEW_FOLDER_NAME then
 			queueSourceRefresh()
 		end
@@ -540,13 +591,13 @@ function HotbarController.Start()
 		watchSourceContainer(previews)
 	end
 
-	LOCAL_PLAYER:GetAttributeChangedSignal("EquippedSlot"):Connect(render)
-	LOCAL_PLAYER:GetAttributeChangedSignal("EquippedItemType"):Connect(function()
+	LOCAL_PLAYER:GetAttributeChangedSignal(HOTBAR_CONFIG.EQUIPPED_SLOT_ATTRIBUTE):Connect(render)
+	LOCAL_PLAYER:GetAttributeChangedSignal(HOTBAR_CONFIG.EQUIPPED_ITEM_ATTRIBUTE):Connect(function(): ()
 		handleEquippedItemTypeChanged()
 		render()
 	end)
-	LOCAL_PLAYER:GetAttributeChangedSignal("SackCount"):Connect(render)
-	LOCAL_PLAYER:GetAttributeChangedSignal("SackCapacity"):Connect(render)
+	LOCAL_PLAYER:GetAttributeChangedSignal(HOTBAR_CONFIG.SACK_COUNT_ATTRIBUTE):Connect(render)
+	LOCAL_PLAYER:GetAttributeChangedSignal(HOTBAR_CONFIG.SACK_CAPACITY_ATTRIBUTE):Connect(render)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(render)
 	LOCAL_PLAYER:GetAttributeChangedSignal(GameConfig.RUN_OPENING.NOTICES.EMERGENCY_WEAPON_ATTRIBUTE_NAME)
 		:Connect(render)
@@ -563,12 +614,12 @@ function HotbarController.Start()
 	end
 
 	local playerGui = LOCAL_PLAYER:WaitForChild("PlayerGui")
-	playerGui.ChildAdded:Connect(function(child)
+	playerGui.ChildAdded:Connect(function(child: Instance): ()
 		if child.Name == "GameHUD" then
 			task.spawn(bindGameHUD, child)
 		end
 	end)
-	playerGui.ChildRemoved:Connect(function(child)
+	playerGui.ChildRemoved:Connect(function(child: Instance): ()
 		if child == boundGameHUD then
 			boundGameHUD = nil
 			disconnectButtons()

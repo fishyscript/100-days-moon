@@ -555,25 +555,37 @@ which use tweens.
 
 ## Build steps (one reviewed commit each)
 
+Each step turns off the old piece in the same commit that brings in its
+replacement, so the game stays playable between commits. Pieces of the
+new HUD that aren't wired yet stay hidden, so the artist's placeholder
+content (bomb icons, "ZetkoDev" rows) never shows.
+
 1. **HUD root.**
-   - Studio property fixes: `ResetOnSpawn`, crewmate `LayoutOrder`,
-     Template rows.
-   - `HUDConfig`, the controller and its stages.
-   - All `HUD.LEGACY` flags, with the old pieces turned off.
-   - Pieces simply appear (no motion yet).
+   - Studio fixes: `ResetOnSpawn` off, crewmate `LayoutOrder`, Template
+     rows.
+   - `HUDConfig`, `HUDController` and its stages and hide conditions
+     (spectating, cinematics, crafting, run end). Templates are hidden at
+     runtime.
+   - The 4 lines.
+   - Turned off: `ENEMY_TARGET`, `DAMAGE_FLASH`.
    - Save `assets/ui/HUD.rbxm`.
-2. **Hotbar:** previews, selection, bracelet count, item name.
-3. **Vitals:** fills, oxygen number, low state.
-4. **Day counter.**
-5. **Notifications:** API, typing, rerouting, CARRYING removed.
-6. **Hints:** key hints, drop hint, `G`.
-7. **Panels:** Guide content and Settings controls, local only.
+2. **Hotbar:** previews, selection, bracelet count, item name. Off:
+   `HOTBAR`.
+3. **Vitals:** fills, oxygen number, low state. Off: `VITALS`,
+   `HUNGER_BANNER`.
+4. **Day counter.** Off: `DAY_PANEL`, `DAY_TRANSITION`.
+5. **Notifications:** API, typing, rerouting, CARRYING removed. Off:
+   `NOTICES`.
+6. **Hints:** key hints, drop hint, `G`. Off: `CURSOR_BUTTON`,
+   `DESKTOP_PROMPTS`, `DROP_HINT`.
+7. **Panels:** Guide content and Settings controls, local only. Off:
+   `FIELD_MANUAL`.
 8. **Settings saved:** profile, packets, validation, attributes
    (datastore change).
 9. **Settings applied:** audio groups (both places), Performance Mode,
    Camera Shake.
 10. **Crewmates:** plus the server health mirror.
-11. **Motion pass:** from the tween discussion.
+11. **Motion pass:** the table below.
 
 ## Motion (agreed in the tween discussion, 2026-10-18)
 

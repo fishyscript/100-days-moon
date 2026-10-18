@@ -1,12 +1,13 @@
 # Touch action buttons (artist style)
 
-Status: **draft, waiting for the human's review** (2026-10-18). This is
+Status: **look approved** (human, 2026-10-18). The final icons and the
+tablet frames are drafted; nothing is built in Studio yet. This is
 the first screen from the "Remaining UI" list in
 [ui/figma-workflow.md](../ui/figma-workflow.md). Phones can't play without
 these buttons, and today they're still in the old Mission Control style.
 
 Sources:
-- the human's go-ahead on 2026-10-18 (Claude Code session)
+- the human's go-ahead and review answers on 2026-10-18 (Claude Code session)
 - [MobileActionButton.luau](../../src/client/UI/MobileActionButton.luau) (placement, states)
 - [InteractionController.luau](../../src/client/Controllers/InteractionController.luau) (`getPrimaryInteractPresentation`, `updateMobileControls`)
 - [SprintController.luau](../../src/client/Controllers/SprintController.luau)
@@ -14,10 +15,13 @@ Sources:
 
 Figma draft (section `Touch buttons (draft)` on `02 / Components and exports`):
 <https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=123-90>.
-It has the `Touch Button` component (Size × State, with `Label` and
-`Icon` properties), the action icons, and six phone frames: mining,
-carrying, Drop Last with sprint on, rifle, blocked and hungry, and
-pressed.
+It has:
+- the `Touch Button` component (Size × State, with `Label` and `Icon`
+  properties) and the `Jump Button` component
+- the action icons
+- six game states, each at phone 844×390 and tablet 1024×768: mining,
+  carrying, Drop Last with sprint on, rifle, blocked and hungry, and
+  pressed
 
 ## Goal
 
@@ -56,6 +60,11 @@ More facts from the code:
   - primary: (723, 186)
   - secondary: (641, 202)
   - left of jump: (667, 303)
+- **Tablet 1024×768 positions**, from the 120 px jump button at
+  `(1, -170, 1, -210)` → x 854, y 558. (verify) on a device:
+  - primary: (878, 444)
+  - secondary: (796, 460)
+  - left of jump: (772, 586)
 
 ## The new look
 
@@ -75,9 +84,12 @@ The four states map to the artist's color meanings:
 | State | Look |
 |---|---|
 | Ready | Black fill at transparency 0.55 (a pill backing), white icon and label |
-| Not ready / blocked | No fill, icon and label at 50% opacity. The label shows the blocked reason ("Bracelet Full") |
+| Not ready | No fill, icon and label at 50% opacity |
+| Blocked | Like Not ready, but the label is the short word "Blocked" and the full reason ("Already Claimed", "Bracelet Full") shows as a notification pill (`HUDNotificationSources`), once per change of reason |
 | Pressed | Scale 0.91 and a white fill at transparency 0.3. The icon turns dark (black at 0.6), like a filled vital |
 | On (Sprint only) | Green `accent-good` fill at transparency 0.35 while sprinting |
+
+Labels sit inside the button, under the icon (human, 2026-10-18).
 
 The motion keeps today's timings (`COLOR_TWEEN_SECONDS` 0.13,
 `SCALE_TWEEN_SECONDS` 0.16, Back Out). They move to `HUDConfig.MOTION`
@@ -92,16 +104,44 @@ Reused:
 - Store: `LunarBraceletT1` (all from `HUDConfig.HOTBAR.ITEM_ICONS`)
 - Eat: the artist's apple (`108384149559811`)
 
-New icons are drawn with [tools/ui/item_icons.py](../../tools/ui/item_icons.py)
-in the same style:
-- Pick Up / Grab: a hand
-- Drop, Drop Item, Drop Last: a down arrow
-- Insert: an arrow into a slot
-- Recharge: a battery
-- Equip / Use: an up arrow
-- Sprint: a running shoe
+New icons are drawn by [tools/ui/item_icons.py](../../tools/ui/item_icons.py)
+in the same style, written to `assets/ui/icons/actions/` (2026-10-18):
+- `PickUp`: a hand (Pick Up, Grab)
+- `Drop`: a down arrow onto the ground (Drop, Drop Item, Drop Last)
+- `Insert`: an arrow into a slot
+- `Recharge`: a battery with a bolt
+- `Equip`: an up arrow (Equip, Use)
+- `Sprint`: a sneaker with speed lines
 
-The Figma draft uses simple stand-ins for these.
+They aren't uploaded to Roblox yet. That happens in build step 3, and
+the ids go in `HUDConfig.TOUCH_BUTTONS`.
+
+### Our own Jump button (human, 2026-10-18)
+
+On touch, the game shows its own Jump button in the HUD style: a round
+white dashed ring with a "Jump" label, sized and placed exactly where
+Roblox's jump button is (70 px on phones, 120 px on tablets). Roblox's
+default jump button is hidden on mobile, but it isn't removed:
+
+- **Why it stays in the tree:** every touch button is placed from the
+  default jump button's rect (`MobileActionButton.placeButton`). They also
+  show only while it's visible (`syncVisibility`). That's how they hide
+  when jumping is unavailable (seated, dead, jump power 0) or when crafting
+  hides `TouchGui`.
+- **How it's hidden:** set the default button's `ImageTransparency` to 1
+  and `Interactable` to false, and re-apply when `TouchGui` or the button
+  is recreated. `Visible` keeps belonging to Roblox. Our Jump button copies
+  that visibility, so it disappears when Roblox would hide jump.
+- **Jumping:** pressing our button sets `Humanoid.Jump = true`. Holding it
+  repeats the jump like Roblox's button does. It re-asserts `Jump` each
+  Heartbeat while held, with a comment saying why (AGENTS.md rule 7).
+  Jump height still comes from the server's low-gravity rules
+  (`PlayerMovementRules`). The jump isn't a gameplay remote, so no server
+  change is needed.
+- **Scope:** the Game place only. The lobby keeps Roblox's jump button
+  (`LobbySprintController` anchors to it).
+- **Looks:** Idle is the dashed ring with the label. Pressed fills it white
+  at transparency 0.3 with a dark label, like the other buttons.
 
 ## Server / client split
 
@@ -147,16 +187,31 @@ melee and ranged packets).
 - **Behavior:** every tap still does exactly what it does today. Mining
   hold, Store, Drop Last, Fire and Sprint toggle were checked on a touch
   device or the Studio emulator.
+- **Jump:** our Jump button sits exactly over the hidden default one.
+  - Tap jumps; holding keeps jumping.
+  - It hides when sitting, when dead, and during crafting.
+  - The default button never shows and never takes touches.
+  - Jumping outside the shield still uses the low-gravity limits.
+- **Blocked:** the button says "Blocked", and the reason shows once
+  as a notification pill.
 - **Desktop:** no touch buttons show.
 - **Console:** no new warnings or errors.
 
+## Decisions (human, 2026-10-18)
+
+- Labels go inside the button.
+- Sprint is green while it's on.
+- Blocked actions say "Blocked" on the button, and the reason goes to a
+  notification pill.
+- Use our own Jump button and hide Roblox's default one on mobile.
+- Drop the thumbstick ("Move") marker from the drafts.
+
 ## Open questions for the human
 
-1. Label inside the button (as drafted) or under it?
-2. Should Sprint use green for "on", or stay white?
-3. Long blocked reasons ("Already Claimed", "Requires Pickaxe Tier 2")
-   shrink to about 6 px in the 96 px button. Should the button say a short
-   word ("Blocked") and show the full reason in a notification pill?
-4. The hotbar and vitals text on phone is 8–12 px (see
+1. On tablets, Roblox's jump button is 120 px, but our buttons stay at 96
+   and 64 px (`GameConfig.HUD.CONTROLS`), so the primary looks small next
+   to Jump. Should tablets scale the buttons by the same ratio (1.7×) or
+   keep them as drafted?
+2. The hotbar and vitals text on phone is 8–12 px (see
    [figma-workflow.md](../ui/figma-workflow.md), "Finding: phone text is
    too small"). Fix that in this change or separately?

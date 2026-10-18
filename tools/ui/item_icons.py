@@ -183,6 +183,75 @@ def energy_rifle():
     return rotate(ops, -24)
 
 
+# --- touch actions -------------------------------------------------------------
+# Icons for the touch action buttons (docs/specs/touch-action-buttons.md).
+
+
+def hand():
+    ops = [(rrect(130, 172, 128, 112, 36), ADD)]
+    for x, top, width in ((94, 62, 30), (126, 40, 30), (158, 48, 30), (188, 78, 26)):
+        ops.append((capsule(x, top, x, 160, width), ADD))
+    ops.append((capsule(84, 182, 38, 126, 32), ADD))
+    ops.append((rrect(130, 206, 64, 8, 4), CUT))
+    return rotate(ops, -6)
+
+
+def arrow(direction):
+    shaft_y, tip, base_y = (84, 226, 136) if direction == "down" else (172, 30, 120)
+    ops = [
+        (rrect(128, shaft_y, 58, 110, 12), ADD),
+        ([(46, base_y), (210, base_y), (128, tip)], ADD),
+    ]
+    floor_y = 250 if direction == "down" else 238
+    ops.append((rrect(128, floor_y, 190, 18, 9), ADD))
+    return ops
+
+
+def battery():
+    return [
+        (rrect(116, 128, 196, 116, 22), ADD),
+        (rrect(116, 128, 164, 84, 12), CUT),
+        (rrect(228, 128, 24, 50, 7), ADD),
+        ([(132, 80), (90, 138), (120, 138), (104, 180), (152, 114), (122, 114), (140, 80)], ADD),
+    ]
+
+
+def insert():
+    return [
+        (rrect(78, 128, 112, 46, 10), ADD),
+        ([(126, 64), (204, 128), (126, 192)], ADD),
+        (rrect(236, 128, 22, 196, 9), ADD),
+    ]
+
+
+def shoe():
+    # Sneaker facing right, with speed lines behind the heel.
+    body = [(46, 196), (42, 124), (58, 104), (92, 100), (112, 70), (134, 72), (152, 100), (192, 122), (234, 140), (252, 168), (248, 196)]
+    ops = [
+        (body, ADD),
+        (rrect(148, 206, 218, 26, 13), ADD),
+        (ellipse(78, 110, 22, 8), CUT),
+        (rrect(136, 100, 18, 7, 3.5), CUT),
+        (rrect(158, 112, 18, 7, 3.5), CUT),
+        (rrect(180, 124, 18, 7, 3.5), CUT),
+        (capsule(-44, 124, 12, 124, 13), ADD),
+        (capsule(-56, 154, 6, 154, 13), ADD),
+        (capsule(-40, 184, 14, 184, 13), ADD),
+    ]
+    return rotate(ops, -6)
+
+
+# action -> draw function
+ACTIONS = {
+    "PickUp": hand,
+    "Drop": lambda: arrow("down"),
+    "Equip": lambda: arrow("up"),
+    "Recharge": battery,
+    "Insert": insert,
+    "Sprint": shoe,
+}
+
+
 # itemType -> (draw function, tier pips)
 ITEMS = {
     "Pickaxe": (pickaxe_basic, 0),
@@ -298,6 +367,12 @@ def icon(item_type):
     return alpha, compose(alpha)
 
 
+def action_icon(action):
+    ops = fit(ACTIONS[action](), (FIT_MARGIN, FIT_MARGIN, SIZE - FIT_MARGIN, SIZE - FIT_MARGIN))
+    alpha = render(ops)
+    return alpha, compose(alpha)
+
+
 def contact_sheet(alphas, path):
     """Dark sheet with each icon at 128 px and 48 px (hotbar size) for review."""
     cell, small = 140, 48
@@ -332,7 +407,15 @@ def main():
         alphas[item_type] = rgba
         write_png(os.path.join(out, f"{item_type}.png"), SIZE, SIZE, rgba)
     contact_sheet(alphas, os.path.join(out, "contact-sheet.png"))
-    print(f"wrote {len(ITEMS)} icons to {out}")
+    actions_out = os.path.join(out, "actions")
+    os.makedirs(actions_out, exist_ok=True)
+    action_alphas = {}
+    for action in ACTIONS:
+        _, rgba = action_icon(action)
+        action_alphas[action] = rgba
+        write_png(os.path.join(actions_out, f"{action}.png"), SIZE, SIZE, rgba)
+    contact_sheet(action_alphas, os.path.join(actions_out, "contact-sheet.png"))
+    print(f"wrote {len(ITEMS)} item icons to {out} and {len(ACTIONS)} action icons to {actions_out}")
 
 
 if __name__ == "__main__":

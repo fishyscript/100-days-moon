@@ -2,6 +2,17 @@
 
 local ShieldFuelRules = {}
 
+function ShieldFuelRules.ResolveEnemyShieldDamage(
+	amount: number,
+	levelConfig: { enemyShieldDamageMultiplier: number? }
+): number
+	local multiplier = levelConfig.enemyShieldDamageMultiplier
+	if multiplier == nil or multiplier ~= multiplier or multiplier < 0 or multiplier == math.huge then
+		return amount
+	end
+	return amount * multiplier
+end
+
 function ShieldFuelRules.IsRestartRequired(
 	currentLevel: number,
 	currentFuelPercent: number,

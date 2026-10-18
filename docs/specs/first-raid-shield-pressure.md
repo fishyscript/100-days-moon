@@ -1,6 +1,7 @@
 # First recurring raid: level-1 shield pressure
 
-Status: **proposed, awaiting approval** (2026-10-17). QA issue I19 in
+Status: **option A approved and implemented** (2026-10-17); playtest
+measurement pending. QA issue I19 in
 [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md).
 
 ## Problem
@@ -85,20 +86,28 @@ None. Run-only state.
 Use the sampler `tools/qa/raid-timing-sampler.server.luau`. Run normal
 speed and solo, with both the phone emulator and desktop.
 
-1. **Untouched level 1** (startup body only, 50 %): when wave 1 lands, the
-   shield stays up for at least 15 s of contact. Today it would be down
-   already: fuel is about 0 at arrival.
-2. **Typical refuel** (about 40 % at arrival): a player fighting at the
-   generator with the pickaxe clears wave 1 before the shield drops. The
-   shield still loses at least 10 % during the fight.
+1. **Measured baseline repeated:** deliver all three First Contact bodies
+   (about 90 % at Day 1, about 39 % when wave 1 lands, as in the
+   2026-10-17 run). The shield stays up for at least 15 s of wave-1
+   contact. It lasted 8 s before this change.
+2. **Fighting at the generator:** in that run, a player using the pickaxe
+   at the generator clears wave 1 before the shield drops. The shield
+   still loses at least 10 % during the fight.
 3. **No change at level 2+:** with a level-2 generator, the fuel lost per
    SwordAlien hit is still 1 %.
 4. **Touch:** on the phone emulator, fighting wave 1 at the generator is
    survivable with hold-to-mine and the pickaxe.
 5. Fix every console error or warning the change causes.
 
+**Known limit (correction, 2026-10-17):** an untouched generator, with
+only the startup body, still drains to empty from passive drain at about
+250 s, right when the raid lands (see the Problem section). Option A
+can't help there. An earlier draft listed this as check 1; it was
+removed because no shield-damage change can pass it. If playtests show
+players often arrive near empty, the next lever is startup fuel or raid
+timing.
+
 ## Out of scope
 
 Raid frequency (I20), solo vs party scaling (I22), oxygen trip length
-(I21), and the 250 s startup-fuel timing. Revisit timing only if check 1
-still fails after this change.
+(I21), and the 250 s startup-fuel timing (see Known limit).

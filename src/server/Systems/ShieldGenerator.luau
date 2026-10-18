@@ -23,6 +23,7 @@ local WorldItemSystem = require(script.Parent.WorldItemSystem)
 type GeneratorLevelConfig = {
 	fuelRequirement: number,
 	drainPercentPerSecond: number,
+	enemyShieldDamageMultiplier: number?,
 }
 
 type ToggleableEffect = ParticleEmitter | Beam | Trail | Light
@@ -1092,7 +1093,8 @@ function ShieldGenerator.DamageShield(amount: number): number
 
 	local rawCapacity = getShieldRawCapacity(currentLevel)
 	local availableRawUnits = fuelPercent / MAX_FUEL_PERCENT * rawCapacity
-	local removedRawUnits = math.min(amount, availableRawUnits)
+	local damageRawUnits = ShieldFuelRules.ResolveEnemyShieldDamage(amount, getLevelConfig(currentLevel))
+	local removedRawUnits = math.min(damageRawUnits, availableRawUnits)
 	fuelPercent = if removedRawUnits >= availableRawUnits
 		then MIN_FUEL_PERCENT
 		else math.max(MIN_FUEL_PERCENT, fuelPercent - removedRawUnits / rawCapacity * MAX_FUEL_PERCENT)

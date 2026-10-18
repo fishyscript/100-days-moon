@@ -16,6 +16,47 @@ function ShieldRestartRulesTests.Run(): { casesTested: number }
 		return math.abs(actual - expected) < 0.000001
 	end
 	local generator = GameConfig.GENERATOR
+	expect(type(ShieldFuelRules.ResolveEnemyShieldDamage) == "function", "enemy shield damage must use a pure rule")
+	local swordDamage = GameConfig.ENEMIES.SwordAlien.shieldDamageRawUnits
+	local levelOneDamage = ShieldFuelRules.ResolveEnemyShieldDamage(swordDamage, generator.LEVELS[1])
+	expect(near(levelOneDamage, 1.05), "level 1 SwordAlien strike consumes 1.05 raw fuel")
+	expect(
+		near(levelOneDamage / generator.LEVELS[1].fuelRequirement * generator.MAX_FUEL_PERCENT, 1.05),
+		"level 1 SwordAlien strike consumes 1.05 percent of 100 raw capacity"
+	)
+	local levelTwoDamage = ShieldFuelRules.ResolveEnemyShieldDamage(swordDamage, generator.LEVELS[2])
+	expect(near(levelTwoDamage, 3), "level 2 SwordAlien strike still consumes 3 raw fuel")
+	expect(
+		near(levelTwoDamage / generator.LEVELS[2].fuelRequirement * generator.MAX_FUEL_PERCENT, 1),
+		"level 2 SwordAlien strike still consumes 1 percent of 300 raw capacity"
+	)
+	for level = 3, 5 do
+		expect(
+			ShieldFuelRules.ResolveEnemyShieldDamage(swordDamage, generator.LEVELS[level]) == 3,
+			`level {level}: SwordAlien shield damage is unchanged`
+		)
+	end
+	expect(ShieldFuelRules.ResolveEnemyShieldDamage(swordDamage, {}) == 3, "missing multiplier preserves raw damage")
+	for _, multiplier in { -1, math.huge, -math.huge, 0 / 0 } do
+		expect(
+			ShieldFuelRules.ResolveEnemyShieldDamage(swordDamage, { enemyShieldDamageMultiplier = multiplier }) == 3,
+			"invalid multiplier falls back to unchanged raw damage"
+		)
+	end
+	expect(
+		ShieldFuelRules.ResolveEnemyShieldDamage(swordDamage, { enemyShieldDamageMultiplier = 0 }) == 0,
+		"zero multiplier is valid"
+	)
+	expect(
+		near(
+			ShieldFuelRules.ResolveEnemyShieldDamage(
+				GameConfig.ENEMIES.RifleAlien.shieldDamageRawUnits,
+				generator.LEVELS[1]
+			),
+			0.7
+		),
+		"level 1 RifleAlien shield hit consumes 0.7 raw fuel"
+	)
 	expect(generator.RESTART_FUEL_REQUIREMENT == 50, "normal restart must retain its separate 50-raw requirement")
 	expect(generator.ONBOARDING_FUEL_REQUIREMENT == 20, "opening startup must require only one corpse")
 	for level = 1, 5 do

@@ -4,10 +4,12 @@ import {spawnSync} from 'node:child_process';
 const source=fs.readFileSync('src/server/Systems/ShieldGenerator.luau','utf8').replaceAll('\r\n','\n');
 const enemyRules=fs.readFileSync('src/server/Modules/EnemyGeneratorFocusRules.luau','utf8');
 const fuelRules=fs.readFileSync('src/shared/Modules/ShieldFuelRules.luau','utf8');
-const gameConfig=fs.readFileSync('src/shared/Config/GameConfig.luau','utf8');
+const gameConfig=fs.readFileSync('src/shared/Config/GameConfig.luau','utf8').replaceAll('\r\n','\n');
+const generatorLevels=gameConfig.slice(gameConfig.indexOf('\tGENERATOR = {')).match(/\bLEVELS = (\{[\s\S]*?\n\t\t\}),/)?.[1];
+if(!generatorLevels)throw Error('Missing generator level configuration');
 const requiredCorpseAttribute=gameConfig.match(/CORPSE_FUEL = \{[\s\S]*?REQUIRED_ATTRIBUTE_NAME = "([^"]+)"/)?.[1];
 if(!requiredCorpseAttribute)throw Error('Missing required opening corpse attribute');
-const generatorSettings=['FIRST_ACTIVE_LEVEL','ONBOARDING_FUEL_REQUIREMENT','RESTART_FUEL_REQUIREMENT','MAX_FUEL_PERCENT','RESTART_FUEL_PERCENT','LEVEL_UP_FUEL_PERCENT'];
+const generatorSettings=['FIRST_ACTIVE_LEVEL','ONBOARDING_FUEL_REQUIREMENT','RESTART_FUEL_REQUIREMENT','MAX_FUEL_PERCENT','RESTART_FUEL_PERCENT','LEVEL_UP_FUEL_PERCENT','MAX_LEVEL_SHIELD_RAW_CAPACITY'];
 const generatorConstants=generatorSettings.map(name=>{
  const configured=gameConfig.match(new RegExp(`\\b${name} = ([0-9.]+),`));
  if(!configured)throw Error(`Missing generator balance ${name}`);
@@ -238,6 +240,50 @@ do
  end
  assert(publications==16,'fuel transaction publication count changed')
  print('Fuel transaction PASS: 17 actual AddFuel startup-versus-restart assertions')
+end
+do
+ local ShieldFuelRules=(function() ${fuelRules} end)()
+ ${generatorConstants}
+ local LEVEL_CONFIGS=${generatorLevels}
+ local MAX_LEVEL,MIN_FUEL_PERCENT=#LEVEL_CONFIGS,0
+ local currentLevel,fuelPercent,lastShieldDamageAt=1,40,0
+ local ShieldGenerator={}
+ local publications,checks=0,0
+ local function applyReplicatedState(): () publications+=1 end
+ local function expect(condition: boolean,message: string): ()
+  checks+=1
+  assert(condition,'Shield damage: '..message)
+ end
+ local function near(actual: number,expected: number): boolean return math.abs(actual-expected)<0.000001 end
+ ${extract('local function getLevelConfig(', '\nlocal function getFuelRequirement(')}
+ ${extract('local function isFinite(', '\nlocal function publishRevealWaitHint(')}
+ ${extract('local function getShieldRawCapacity(', '\nfunction ShieldGenerator.GetLevel(')}
+ expect(near(ShieldGenerator.DamageShield(3),1.05),'level 1 consumes 1.05 raw per SwordAlien hit')
+ expect(near(fuelPercent,38.95),'level 1 loses 1.05 percentage points')
+ currentLevel,fuelPercent=2,40
+ expect(near(ShieldGenerator.DamageShield(3),3),'next hit uses the current level after upgrade')
+ expect(near(fuelPercent,39),'level 2 loses one percentage point')
+ for level=3,5 do
+  currentLevel,fuelPercent=level,40
+  expect(near(ShieldGenerator.DamageShield(3),3),'later levels retain 3 raw damage')
+  expect(near(fuelPercent,if level==3 then 39.6 else 39.8),'later level raw capacity is preserved, including max level')
+ end
+ currentLevel,fuelPercent=1,0.5
+ expect(near(ShieldGenerator.DamageShield(3),0.5),'scaled damage is capped by available raw fuel')
+ expect(fuelPercent==0,'lethal shield damage depletes fuel exactly')
+ expect(ShieldGenerator.DamageShield(3)==0,'empty shield ignores further damage')
+ currentLevel,fuelPercent,lastShieldDamageAt=1,40,0
+ local beforePublications=publications
+ for _,amount in {0,-1,math.huge,-math.huge,0/0} do
+  expect(ShieldGenerator.DamageShield(amount)==0,'invalid raw damage is rejected')
+ end
+ active=false
+ expect(ShieldGenerator.DamageShield(3)==0,'inactive run rejects shield damage')
+ active=true
+ currentLevel=0
+ expect(ShieldGenerator.DamageShield(3)==0,'onboarding generator rejects shield damage')
+ expect(fuelPercent==40 and lastShieldDamageAt==0 and publications==beforePublications,'rejected hits do not mutate shield state')
+ print('Shield damage PASS: '..checks..' actual DamageShield consumption assertions')
 end
 `;
 fs.mkdirSync('tmp/discord-bugfixes',{recursive:true});

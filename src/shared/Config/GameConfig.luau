@@ -2864,11 +2864,11 @@ local GameConfig = {
 			},
 		},
 		LEVELS = {
-			[1] = { fuelRequirement = 100, drainPercentPerSecond = 0.2 },
-			[2] = { fuelRequirement = 300, drainPercentPerSecond = 0.15 },
-			[3] = { fuelRequirement = 750, drainPercentPerSecond = 0.1 },
-			[4] = { fuelRequirement = 1500, drainPercentPerSecond = 0.05 },
-			[5] = { fuelRequirement = 0, drainPercentPerSecond = 0 },
+			[1] = { fuelRequirement = 100, drainPercentPerSecond = 0.2, enemyShieldDamageMultiplier = 0.35 },
+			[2] = { fuelRequirement = 300, drainPercentPerSecond = 0.15, enemyShieldDamageMultiplier = 1 },
+			[3] = { fuelRequirement = 750, drainPercentPerSecond = 0.1, enemyShieldDamageMultiplier = 1 },
+			[4] = { fuelRequirement = 1500, drainPercentPerSecond = 0.05, enemyShieldDamageMultiplier = 1 },
+			[5] = { fuelRequirement = 0, drainPercentPerSecond = 0, enemyShieldDamageMultiplier = 1 },
 		},
 	},
 

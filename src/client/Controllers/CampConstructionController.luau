@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local Rules = require(ReplicatedStorage.Shared.Modules.CampConstructionRules)
 
 type Kind = "Generator" | "Machines"
@@ -15,12 +16,7 @@ type PartState = {
 	clone: BasePart?,
 	tween: Tween?,
 }
-type EffectState = {
-	instance: Instance,
-	enabled: boolean,
-	applied: boolean,
-	connection: RBXScriptConnection?,
-}
+type EffectState = { instance: Instance }
 type RootState = {
 	instance: Instance,
 	kind: Kind,
@@ -67,37 +63,11 @@ local function getStage(instance: Instance, kind: Kind): Rules.Stage
 	return stage :: Rules.Stage
 end
 
-local function readEnabled(instance: Instance): boolean?
-	if instance:IsA("ParticleEmitter") or instance:IsA("Beam") or instance:IsA("Trail") then
-		return instance.Enabled
-	elseif instance:IsA("Light") then
-		return instance.Enabled
-	elseif instance:IsA("LayerCollector") then
-		return instance.Enabled
-	elseif instance:IsA("Highlight") then
-		return instance.Enabled
-	end
-	return nil
-end
-
-local function writeEnabled(state: EffectState, enabled: boolean)
-	state.applied = enabled
-	local instance = state.instance
-	if instance:IsA("ParticleEmitter") then
-		instance.Enabled = enabled
-		if not enabled then
-			instance:Clear()
-		end
-	elseif instance:IsA("Beam") then
-		instance.Enabled = enabled
-	elseif instance:IsA("Trail") then
-		instance.Enabled = enabled
-	elseif instance:IsA("Light") then
-		instance.Enabled = enabled
-	elseif instance:IsA("LayerCollector") then
-		instance.Enabled = enabled
-	elseif instance:IsA("Highlight") then
-		instance.Enabled = enabled
+local function setEffectHidden(state: EffectState, hidden: boolean): ()
+	-- Construction and Performance Mode are independent masks over the owner's intent.
+	GraphicsQuality.SetConstructionHidden(state.instance, hidden)
+	if hidden and state.instance:IsA("ParticleEmitter") then
+		state.instance:Clear()
 	end
 end
 
@@ -190,29 +160,10 @@ local function observeDescendant(root: RootState, instance: Instance)
 			instance.LocalTransparencyModifier = 1
 		end
 	end
-	local enabled = readEnabled(instance)
-	if enabled ~= nil and root.effects[instance] == nil then
-		local effect: EffectState = { instance = instance, enabled = enabled, applied = enabled, connection = nil }
+	if GraphicsQuality.GetEnabled(instance) ~= nil and root.effects[instance] == nil then
+		local effect: EffectState = { instance = instance }
 		root.effects[instance] = effect
-		effect.connection = instance.Changed:Connect(function(property)
-			if property ~= "Enabled" then
-				return
-			end
-			local nextEnabled = readEnabled(instance) == true
-			-- Comparing the applied value also handles deferred property signals;
-			-- our own suppression must not replace the authored enabled state.
-			if nextEnabled == effect.applied then
-				return
-			end
-			effect.enabled = nextEnabled
-			effect.applied = nextEnabled
-			if root.stage ~= "Visible" then
-				writeEnabled(effect, false)
-			end
-		end)
-		if root.stage ~= "Visible" then
-			writeEnabled(effect, false)
-		end
+		setEffectHidden(effect, root.stage ~= "Visible")
 	end
 end
 
@@ -222,7 +173,7 @@ reconcileRoot = function(root: RootState)
 	local stage = getStage(root.instance, root.kind)
 	root.stage = stage :: Rules.Stage
 	for _, effect in root.effects do
-		writeEnabled(effect, stage == "Visible" and effect.enabled)
+		setEffectHidden(effect, stage ~= "Visible")
 	end
 	local minimumY, maximumY = math.huge, -math.huge
 	if stage == "Building" then
@@ -318,10 +269,7 @@ local function unbindRoot(root: RootState)
 		connection:Disconnect()
 	end
 	for _, effect in root.effects do
-		if effect.connection then
-			effect.connection:Disconnect()
-		end
-		writeEnabled(effect, effect.enabled)
+		setEffectHidden(effect, false)
 	end
 	for _, state in root.parts do
 		revealPart(state)
@@ -372,10 +320,7 @@ local function bindRoot(instance: Instance, kind: Kind)
 			end
 			local effect = root.effects[descendant]
 			if effect then
-				if effect.connection then
-					effect.connection:Disconnect()
-				end
-				writeEnabled(effect, effect.enabled)
+				setEffectHidden(effect, false)
 				root.effects[descendant] = nil
 			end
 		end)

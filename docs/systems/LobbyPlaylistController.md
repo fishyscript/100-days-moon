@@ -20,4 +20,9 @@ The [adapter](../../src/lobby/client/Controllers/LobbyPlaylistController.luau) p
 
 ## Known issues
 
+- Settings step 9: the [lobby bootstrap](../../src/lobby/client/init.client.luau)
+  starts [AudioMixer](../../src/shared/Modules/AudioMixer.luau), routing the
+  playlist to MusicVolume through its local Music SoundGroup. Track volumes,
+  fades and playback order remain authored. See [HUD settings](HUDController.md#settings-applied-step-9).
+
 - (verify) Target-place folder contents, track audibility, permissions, and end-to-next-track behavior require a listening test. Source inspection of [OrderedSoundPlaylistController](../../src/shared/Modules/OrderedSoundPlaylistController.luau) cannot confirm uploaded audio access.

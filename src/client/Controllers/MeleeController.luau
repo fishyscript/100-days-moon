@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local MeleeWeaponRules = require(ReplicatedStorage.Shared.Modules.MeleeWeaponRules)
@@ -273,13 +274,36 @@ local function getEquippedTool(): Tool?
 	return nil
 end
 
-local function setToolTrail(tool: Tool?, enabled: boolean)
+local trailConnection: RBXScriptConnection? = nil
+
+local function observeToolTrail(instance: Instance): ()
+	if not instance:IsA("Trail") or instance.Name ~= FEEDBACK.TRAIL_NAME then
+		return
+	end
+	local tool = instance:FindFirstAncestorOfClass("Tool")
+	if tool and MeleeWeaponRules.GetProfile(tool:GetAttribute("ItemType") :: string?, CONFIG) ~= nil then
+		GraphicsQuality.SuppressInPerformanceMode(instance)
+	end
+end
+
+local function observeCharacterTrails(character: Model): ()
+	if trailConnection then
+		trailConnection:Disconnect()
+	end
+	trailConnection = character.DescendantAdded:Connect(observeToolTrail)
+	for _, instance in character:GetDescendants() do
+		observeToolTrail(instance)
+	end
+end
+
+local function setToolTrail(tool: Tool?, enabled: boolean): ()
 	if tool == nil then
 		return
 	end
 	local trail = tool:FindFirstChild(FEEDBACK.TRAIL_NAME, true)
 	if trail and trail:IsA("Trail") then
-		trail.Enabled = enabled
+		GraphicsQuality.SuppressInPerformanceMode(trail)
+		GraphicsQuality.SetEnabled(trail, enabled)
 	end
 end
 
@@ -1016,7 +1040,8 @@ function MeleeController.Init()
 	Workspace:GetAttributeChangedSignal("RunState"):Connect(updateAvailability)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(updateAvailability)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateAvailability)
-	localPlayer.CharacterAdded:Connect(function()
+	localPlayer.CharacterAdded:Connect(function(character: Model): ()
+		observeCharacterTrails(character)
 		resetState()
 		cachedAnimator = nil
 		cachedTrack = nil
@@ -1025,7 +1050,16 @@ function MeleeController.Init()
 			updateAvailability()
 		end)
 	end)
-	localPlayer.CharacterRemoving:Connect(resetState)
+	localPlayer.CharacterRemoving:Connect(function(): ()
+		resetState()
+		if trailConnection then
+			trailConnection:Disconnect()
+			trailConnection = nil
+		end
+	end)
+	if localPlayer.Character then
+		observeCharacterTrails(localPlayer.Character)
+	end
 	task.defer(updateAvailability)
 end
 

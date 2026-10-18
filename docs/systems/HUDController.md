@@ -387,7 +387,7 @@ Sources: [approved saved-data spec](../specs/new-game-hud.md#settings-saved-data
   settings. See [PlayerDataSystem](PlayerDataSystem.md#settings-saved-step-8)
   for the complete packet and persistence contract.
 - Step 8 stores and synchronizes preferences only. Audio routing,
-  Performance Mode and Camera Shake effects remain step 9 work under the
+  Performance Mode and Camera Shake are applied by step 9 below under the
   [approved spec](../specs/new-game-hud.md#settings-what-they-do-client-both-places).
 - Offline coverage uses the production modules with engine doubles:
   [profile tests](../../tools/class-shop/run-profile-tests.mjs) and
@@ -405,6 +405,66 @@ Sources: [approved saved-data spec](../specs/new-game-hud.md#settings-saved-data
   changed, so a client and server from different builds can't talk
   settings. The profile schema stays 3, so either place loads profiles
   saved by the other.
+
+## Settings applied (step 9)
+
+Sources: [approved settings spec](../specs/new-game-hud.md#settings-what-they-do-client-both-places),
+[HUDConfig](../../src/shared/Config/HUDConfig.luau),
+[AudioMixer](../../src/shared/Modules/AudioMixer.luau),
+[GraphicsQuality](../../src/shared/Modules/GraphicsQuality.luau), and
+[PlayerSettingsClient](../../src/shared/Modules/PlayerSettingsClient.luau).
+
+- The [game bootstrap](../../src/client/init.client.luau) and
+  [lobby bootstrap](../../src/lobby/client/init.client.luau) each call
+  `AudioMixer.Start()` and `GraphicsQuality.Start()` once before loading
+  controllers. Both consume `PlayerSettingsClient.Get/Changed`; Foundation
+  still owns the step 8 attribute/network binding. These are local effects,
+  with no new remotes, server changes or profile fields.
+- Audio creates local `Music`/`SFX` groups whose volumes follow the two
+  sliders. Configured `Ambience`/`LobbyPlaylist` folder descendants and
+  `RaidAudio.theme` use Music; other ungrouped Sounds in Workspace,
+  SoundService and PlayerGui use SFX, including late replicated Sounds.
+  Existing custom groups remain owned by their authors. `Footsteps` nests
+  under SFX with its effects intact; `LocalFootstepSourceMute` and its
+  members remain untouched. Sound volumes and fades stay with their owners.
+- Graphics scales positive burst counts by `PERFORMANCE.PARTICLE_SCALE`
+  (0.4), rounds to the nearest integer and retains at least one particle:
+  [mining](../../src/client/Controllers/MiningPresentationController.luau),
+  [fuel](../../src/client/Controllers/GeneratorFuelVfxController.luau),
+  [rifle explosions](../../src/client/Controllers/RangedExplosionController.luau),
+  [raid drops](../../src/client/Controllers/RaidPresentationController.luau), and
+  [reveal dust](../../src/client/Controllers/GeneratorRevealPresentationController.luau).
+- Performance Mode suppresses [boundary dust](../../src/client/Controllers/RevealBoundaryController.luau),
+  [shooting stars](../../src/client/NightSkyGFX.client.luau),
+  [crimson pulses](../../src/client/Controllers/CrimsonPulseController.luau),
+  [melee trails](../../src/client/Controllers/MeleeController.luau), and
+  [muzzle lights](../../src/client/Modules/RangedShotPresentation.luau).
+  Desired Enabled state and construction visibility are separate masks, so
+  switching quality cannot resurrect a hidden effect. Lighting shadows and
+  Bloom use local property observers; raid numeric Bloom tweens keep their
+  own values while Enabled is suppressed. See [construction](CampConstructionSystem.md)
+  and [lighting](WorldLightingSystem.md).
+- [POI LOD](../../src/client/Controllers/POILODController.luau) uses the
+  configured 120-stud near threshold in Performance Mode (normally 180),
+  retaining hysteresis, the far threshold, missing-variant fallback and
+  collision/reveal behavior. [Selection rules](../../src/shared/Modules/POILODRules.luau).
+- [CameraModeController](../../src/client/Controllers/CameraModeController.luau)
+  rejects impact requests when CameraShake is false and immediately clears
+  the active envelope on that setting change. The six existing mining,
+  melee, rifle and raid-drop trigger paths share this gate. Reduced motion
+  still disables impacts; bob, landing, breathing and cinematic paths are unchanged.
+- Offline verification: [settings effects runner](../../tools/hud/run-settings-effects-tests.mjs)
+  exercises production audio/graphics modules and camera code with engine
+  doubles, plus emit/owner/bootstrap integration checks.
+- Checked in Studio Play (2026-10-18):
+  - `SoundService.Music` and `SoundService.SFX` exist. `Ambience` and
+    `RaidAudio.theme` route to Music, 89 other sounds route to SFX, and
+    `Footsteps` is nested under SFX.
+  - Setting MusicVolume 0.25 set the Music group volume to 0.25.
+  - Performance Mode on turned local `GlobalShadows` off, and off
+    restored it.
+- Still (verify): real audibility and loudness balance, Camera Shake felt
+  in play, lobby music, and particle counts in a raid on a phone.
 
 ## Old HUD flags
 

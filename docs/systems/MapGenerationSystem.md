@@ -24,5 +24,12 @@ Startup tries the requested seed followed by a shuffled, deduplicated, bounded f
 
 ## Known issues
 
+- Settings step 9: client [POILODController](../../src/client/Controllers/POILODController.luau)
+  passes a 120-stud near threshold while Performance Mode is on, instead of
+  the normal 180. [POILODRules](../../src/shared/Modules/POILODRules.luau)
+  retains the far threshold/hysteresis, and the controller retains
+  missing-variant fallback, reveal and collision behavior. The server
+  generator is unchanged. See [HUD settings](HUDController.md#settings-applied-step-9).
+
 - (verify) Current-source timings, seed recovery and mobile visual acceptance require fresh Studio/runtime evidence; this note records code inspection only. Older [QA results](../WorldGenerationQA.md) identify their own generation versions.
 - (verify) Exercise a content-publisher failure after playable startup and confirm joining players observe the intended playable-area fallback; the failure path exists in [Start](../../src/server/Systems/MapGenerationSystem.luau), but was not run for this note.

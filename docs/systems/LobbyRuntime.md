@@ -20,5 +20,11 @@ The bootstraps read module `Priority`, rather than `GameConfig`. [lobby.project.
 
 ## Known issues
 
+- Settings step 9: [client bootstrap](../../src/lobby/client/init.client.luau)
+  starts shared AudioMixer and GraphicsQuality once after network registration
+  and before controllers load. The lobby applies saved volume and local
+  lighting settings through the same modules as the game, without a new
+  settings screen. See [settings contract](HUDController.md#settings-applied-step-9).
+
 - (verify) Authored `ClassUI`, `PartySizeSelection`, `LobbyPlayerList`, queue zones, and templates must exist in the target lobby; the project mapping preserves authored descendants but does not supply every instance. Check the [mapping](../../lobby.project.json) and each consumer's assertions.
 - Static source documentation only; lifecycle timing and packet arrival have not been exercised in Studio in this documentation pass.

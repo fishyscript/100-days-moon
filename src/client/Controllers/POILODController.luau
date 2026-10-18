@@ -3,7 +3,9 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local Rules = require(ReplicatedStorage.Shared.Modules.POILODRules)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Config = GameConfig.POI_LOD
 
 type Record = {
@@ -72,7 +74,12 @@ local function update(record: Record, cameraPosition: Vector3, level: number)
 		and type(required) == "number"
 		and required <= level
 	local selected = if root and root:IsA("BasePart")
-		then Rules.Select((root.Position - cameraPosition).Magnitude, record.selected, revealed)
+		then Rules.Select(
+			(root.Position - cameraPosition).Magnitude,
+			record.selected,
+			revealed,
+			if GraphicsQuality.IsOn() then HUDConfig.PERFORMANCE.POI_LOD_NEAR_STUDS else nil
+		)
 		else nil
 	if selected ~= nil and selected > 0 and not record.clones[selected] then
 		local id = model:GetAttribute("POIId")

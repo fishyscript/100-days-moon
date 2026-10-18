@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CameraModeController = require(script.Parent.CameraModeController)
@@ -349,13 +350,14 @@ local function emitBurst(
 	slot.sparks.Color = colorSequence
 	local dustCount = if strong then PRESENTATION.BREAK_DUST_COUNT else PRESENTATION.DUST_COUNT
 	local chipCount = if strong then PRESENTATION.BREAK_CHIP_COUNT else PRESENTATION.CHIP_COUNT
-	slot.dust:Emit(math.max(0, math.floor(dustCount * impactProfile.DUST_COUNT_MULTIPLIER + 0.5)))
-	slot.chips:Emit(math.max(0, math.floor(chipCount * impactProfile.CHIP_COUNT_MULTIPLIER + 0.5)))
-	slot.sparks:Emit(impactProfile.SPARK_COUNT * if strong then 2 else 1)
+	slot.dust:Emit(GraphicsQuality.ScaleParticleCount(dustCount * impactProfile.DUST_COUNT_MULTIPLIER))
+	slot.chips:Emit(GraphicsQuality.ScaleParticleCount(chipCount * impactProfile.CHIP_COUNT_MULTIPLIER))
+	slot.sparks:Emit(GraphicsQuality.ScaleParticleCount(impactProfile.SPARK_COUNT * if strong then 2 else 1))
 	if emitAuthoredHitVfx then
 		for _, authoredEmitter in slot.authoredEmitters do
-			local emitCount =
-				math.max(0, math.floor(authoredEmitter.emitCount * impactProfile.AUTHORED_EMITTER_MULTIPLIER + 0.5))
+			local emitCount = GraphicsQuality.ScaleParticleCount(
+				authoredEmitter.emitCount * impactProfile.AUTHORED_EMITTER_MULTIPLIER
+			)
 			if emitCount > 0 then
 				authoredEmitter.emitter:Emit(emitCount)
 			end

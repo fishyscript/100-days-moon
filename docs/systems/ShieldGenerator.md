@@ -25,4 +25,10 @@ Sends `GeneratorFuelBurst { position }` to clients and `GeneratorFuelRejected { 
 
 ## Known issues
 
+- Settings step 9: [GeneratorFuelVfxController](../../src/client/Controllers/GeneratorFuelVfxController.luau)
+  scales each fuel burst at emission using the current local Performance Mode.
+  Audio stays in the SFX mix; fuel acceptance and server visuals are unchanged.
+  Sources: [GraphicsQuality](../../src/shared/Modules/GraphicsQuality.luau),
+  [AudioMixer](../../src/shared/Modules/AudioMixer.luau), [HUD settings](HUDController.md#settings-applied-step-9).
+
 - (verify) Confirm authored generator templates, intake geometry, fuel particles, and sound sources. Client effects warn/disable when required assets are missing or invalid; successful server fuel consumption does not imply presentation succeeded. [GeneratorFuelVfxController.luau](../../src/client/Controllers/GeneratorFuelVfxController.luau), [GeneratorAmbienceController.luau](../../src/client/Controllers/GeneratorAmbienceController.luau)

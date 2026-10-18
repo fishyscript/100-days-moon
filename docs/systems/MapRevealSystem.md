@@ -21,5 +21,11 @@ No request remote is registered by these modules. Server state comes from genera
 
 ## Known issues
 
+- Settings step 9: [boundary presentation](../../src/client/Controllers/RevealBoundaryController.luau)
+  suppresses and clears decorative boundary dust in Performance Mode while
+  retaining warnings and boundary lines. [Generator reveal presentation](../../src/client/Controllers/GeneratorRevealPresentationController.luau)
+  scales its dust burst at emission. Both restore normal behavior on the next
+  eligible effect after switching off. See [HUD settings](HUDController.md#settings-applied-step-9).
+
 - (verify) Touch warning fit, cave transitions, high-speed boundary correction and overlapping opening/upgrade transitions need Play testing. Code inspection does not establish their visual acceptance.
 - Expansion audio plays only when the configured hook resolves to an archivable Sound with a nonempty asset ID; verify the authored sound and permissions in the target place. Source: [createAudioAndDust](../../src/client/Controllers/GeneratorRevealPresentationController.luau).

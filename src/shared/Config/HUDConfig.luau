@@ -68,6 +68,20 @@ local runEndedStates: { [string]: boolean } = { Won = true, Lost = true }
 
 return table.freeze({
 	PRIORITY = 34,
+	AUDIO = table.freeze({
+		MUSIC_GROUP_NAME = "Music",
+		SFX_GROUP_NAME = "SFX",
+		PLAYLIST_FOLDER_NAMES = table.freeze({ "Ambience", "LobbyPlaylist" }),
+		RAID_FOLDER_NAME = "RaidAudio",
+		RAID_THEME_NAME = "theme",
+		FOOTSTEPS_GROUP_NAME = "Footsteps",
+		SOURCE_MUTE_GROUP_NAME = "LocalFootstepSourceMute",
+	}),
+	PERFORMANCE = table.freeze({
+		CHANGED_EVENT_NAME = "GraphicsQualityChanged",
+		PARTICLE_SCALE = 0.4,
+		POI_LOD_NEAR_STUDS = 120,
+	}),
 	GUIDE_KEY_CODE = Enum.KeyCode.G,
 	PANELS = table.freeze({
 		GROUP_NAME = "buttons" :: Group,

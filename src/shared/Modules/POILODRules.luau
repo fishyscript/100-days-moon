@@ -3,11 +3,13 @@
 local Config = require(script.Parent.Parent.Config.POILODConfig)
 local Rules = {}
 
-function Rules.Select(distance: number, previous: number?, revealed: boolean): number?
+function Rules.Select(distance: number, previous: number?, revealed: boolean, nearOverride: number?): number?
 	if not revealed or distance ~= distance or distance < 0 or distance == math.huge then
 		return nil
 	end
-	local near = Config.NEAR_DISTANCE_STUDS
+	local near = if nearOverride ~= nil
+		then math.min(nearOverride, Config.NEAR_DISTANCE_STUDS)
+		else Config.NEAR_DISTANCE_STUDS
 	local far = Config.FAR_DISTANCE_STUDS
 	local margin = Config.HYSTERESIS_STUDS
 	if previous == 0 and distance <= near + margin then

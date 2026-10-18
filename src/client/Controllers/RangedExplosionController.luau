@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
 
@@ -269,7 +270,7 @@ local function emitGroup(slot: EffectSlot, group: EmissionGroup, revision: numbe
 		return
 	end
 	for _, emission in group.emissions do
-		emission.emitter:Emit(emission.emitCount)
+		emission.emitter:Emit(GraphicsQuality.ScaleParticleCount(emission.emitCount))
 	end
 end
 

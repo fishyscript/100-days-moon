@@ -18,5 +18,10 @@ No remote or persistence. The helper consumes authored `Sound` instances and num
 
 ## Known issues
 
+- Settings step 9: [AudioMixer](../../src/shared/Modules/AudioMixer.luau)
+  routes playlist Sounds to local Music and applies MusicVolume without
+  changing their authored volumes or this controller's playback order.
+  It starts in [both client bootstraps](HUDController.md#settings-applied-step-9).
+
 - (verify) Check SoundService.Ambience contents, permissions, loudness and audible wraparound in the target place. This note documents source logic only.
 - The helper advances on `Ended`; no load timeout or failed-track skip is implemented. Verify how unavailable audio behaves before relying on unattended playlist progress. Source: [playTrack](../../src/shared/Modules/OrderedSoundPlaylistController.luau).

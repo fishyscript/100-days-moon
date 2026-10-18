@@ -23,5 +23,11 @@ Authorizes pickaxe strikes on ordinary ore, carbon meteorites and buried supplie
 
 ## Known issues
 
+- Settings step 9: [MiningPresentationController](../../src/client/Controllers/MiningPresentationController.luau)
+  scales authored bursts and procedural dust/chips/sparks at emission through
+  [GraphicsQuality](../../src/shared/Modules/GraphicsQuality.luau). Damage and
+  hit acknowledgement are unchanged; CameraShake uses the shared camera gate.
+  See [HUD settings](HUDController.md#settings-applied-step-9).
+
 - Ordinary reward creation warns on individual failed spawns after node damage; unlike [OutcropSystem](OutcropSystem.md), this drop loop does not roll the stage back. Verify capacity-pressure behavior if changing world-item limits. Source: `spawnDrops` / `handleMiningRequest` in [MiningSystem](../../src/server/Systems/MiningSystem.luau).
 - (verify) Prediction reconciliation, authored audio permissions and touch targeting require runtime acceptance; none was performed for this note.

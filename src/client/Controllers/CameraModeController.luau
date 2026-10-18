@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 local LunarControls = require(script.Parent.Parent.UI.LunarControls)
@@ -1362,11 +1363,12 @@ function CameraModeController.IsFirstPersonEnabled(): boolean
 	return appliedFirstPerson
 end
 
-local function addCameraImpact(strength: number, touchMultiplier: number)
+local function addCameraImpact(strength: number, touchMultiplier: number): ()
 	if
 		not appliedFirstPerson
 		or externalCameraActive
 		or localPlayer:GetAttribute("ReducedHudMotion") == true
+		or PlayerSettingsClient.Get("CameraShake") == false
 		or strength ~= strength
 		or strength <= 0
 	then
@@ -1437,6 +1439,14 @@ function CameraModeController.Init()
 			miningImpactStrength = 0
 		end
 	end)
+	PlayerSettingsClient.Changed:Connect(
+		function(name: PlayerSettingsClient.Name, value: PlayerSettingsClient.Value): ()
+			if name == "CameraShake" and value == false then
+				miningImpactElapsed = MINING_PRESENTATION.CAMERA_KICK_DURATION_SECONDS
+				miningImpactStrength = 0
+			end
+		end
+	)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		updatePlayerMotionInputs()
 		updateButton()

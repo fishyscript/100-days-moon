@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local CONFIG = GameConfig.WORLD_LIGHTING.STARS
 local SHOOTING_CONFIG = CONFIG.SHOOTING_STARS
 
@@ -45,7 +46,10 @@ local function hasClearViewOfSky(cameraPosition: Vector3, direction: Vector3, di
 	return Workspace:Raycast(cameraPosition, direction * distance, raycastParams) == nil
 end
 
-local function spawnShootingStar()
+local function spawnShootingStar(): ()
+	if GraphicsQuality.IsOn() then
+		return
+	end
 	local camera = Workspace.CurrentCamera
 	if camera == nil then
 		return
@@ -180,7 +184,14 @@ local function spawnShootingStarEvent()
 	end
 end
 
+local qualityConnection = GraphicsQuality.Changed:Connect(function(enabled: boolean): ()
+	if enabled then
+		shootingStarFolder:ClearAllChildren()
+	end
+end)
+
 script.Destroying:Connect(function()
+	qualityConnection:Disconnect()
 	if shootingStarFolder.Parent then
 		shootingStarFolder:Destroy()
 	end
@@ -188,7 +199,7 @@ end)
 
 task.spawn(function()
 	while script.Parent and shootingStarFolder.Parent do
-		if not SHOOTING_CONFIG.ENABLED then
+		if not SHOOTING_CONFIG.ENABLED or GraphicsQuality.IsOn() then
 			task.wait(SHOOTING_CONFIG.RETRY_SECONDS)
 			continue
 		end

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local CONFIG = GameConfig.POI_VISUALS.CRIMSON_PULSE
 
 type Vein = { part: BasePart, model: Model, light: PointLight, originalColor: Color3 }
@@ -36,6 +37,7 @@ local function add(instance: Instance)
 	light.Range = CONFIG.LIGHT_RANGE_STUDS
 	light.Shadows = false
 	light.Enabled = false
+	GraphicsQuality.SuppressInPerformanceMode(light)
 	light.Parent = instance
 	veins[instance] = { part = instance, model = model, light = light, originalColor = instance.Color }
 end
@@ -45,6 +47,13 @@ function CrimsonPulseController.Start()
 		return
 	end
 	started = true
+	GraphicsQuality.Changed:Connect(function(enabled: boolean): ()
+		if enabled then
+			for _, vein in veins do
+				vein.part.Color = vein.originalColor
+			end
+		end
+	end)
 	CollectionService:GetInstanceAddedSignal(CONFIG.TAG):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(CONFIG.TAG):Connect(remove)
 	for _, instance in CollectionService:GetTagged(CONFIG.TAG) do
@@ -60,11 +69,12 @@ function CrimsonPulseController.Start()
 					remove(instance)
 					continue
 				end
-				local visible = camera ~= nil
+				local visible = not GraphicsQuality.IsOn()
+					and camera ~= nil
 					and vein.model:GetAttribute("WorldBandReady") == true
 					and vein.part.Transparency < 1
 					and (camera.CFrame.Position - vein.part.Position).Magnitude <= CONFIG.MAX_DISTANCE_STUDS
-				vein.light.Enabled = visible
+				GraphicsQuality.SetEnabled(vein.light, visible)
 				if visible then
 					vein.part.Color = CONFIG.DIM_COLOR:Lerp(CONFIG.BRIGHT_COLOR, alpha)
 					vein.light.Brightness = CONFIG.MIN_BRIGHTNESS

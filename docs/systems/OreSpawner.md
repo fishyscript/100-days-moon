@@ -22,5 +22,10 @@ Node attributes include identity/material, stage/health, required level, readine
 
 ## Known issues
 
+- Settings step 9: [CrimsonPulseController](../../src/client/Controllers/CrimsonPulseController.luau)
+  suppresses vein pulse lights in Performance Mode and skips their pulse work
+  in its existing update callback; new tagged veins follow the same policy.
+  Source ore/gameplay state is unchanged. See [HUD settings](HUDController.md#settings-applied-step-9).
+
 - Placement failure schedules a retry rather than fabricating a node; verify actual deposit coverage and final capacity in Studio, especially on chamber surfaces. Source: `publishLevelResources` / placement retry in [OreSpawner](../../src/server/Systems/OreSpawner.luau).
 - (verify) Streaming re-entry, mineral blending and Lunacite glow require target-place visual checks; this note is static source documentation.

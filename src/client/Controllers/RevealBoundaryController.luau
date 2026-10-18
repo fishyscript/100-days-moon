@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
@@ -46,7 +47,7 @@ end
 
 local function clearDust()
 	for _, emitter in dustEmitters do
-		emitter.Enabled = false
+		GraphicsQuality.SetEnabled(emitter, false)
 		emitter:Clear()
 	end
 end
@@ -139,6 +140,7 @@ local function createDust(parent: Folder)
 			NumberSequenceKeypoint.new(0.25, CONFIG.DUST_TRANSPARENCY),
 			NumberSequenceKeypoint.new(1, 1),
 		})
+		GraphicsQuality.SuppressInPerformanceMode(emitter)
 		emitter.Parent = anchor
 		anchor.Parent = parent
 		table.insert(dustAnchors, anchor)
@@ -272,9 +274,10 @@ local function update(): ()
 			if point then
 				anchor.Position = point + Vector3.yAxis * CONFIG.DUST_HEIGHT_STUDS
 			end
-			dustEmitters[index].Enabled = point ~= nil
-				and CONFIG.DUST_ENABLED
-				and cameraDistance <= CONFIG.DUST_VIEW_DISTANCE_STUDS
+			GraphicsQuality.SetEnabled(
+				dustEmitters[index],
+				point ~= nil and CONFIG.DUST_ENABLED and cameraDistance <= CONFIG.DUST_VIEW_DISTANCE_STUDS
+			)
 		end
 	end
 	local reaction = math.clamp(1 - math.abs(playerDistance) / CONFIG.REACTIVE_DISTANCE_STUDS, 0, 1)

@@ -6,6 +6,7 @@ local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local Surface = require(script.Parent.Parent.Modules.RevealBoundarySurface)
 local Boundary = require(script.Parent.RevealBoundaryController)
 
@@ -55,7 +56,7 @@ local function createAudioAndDust(parent: Folder, center: Vector3)
 	})
 	dust.Parent = anchor
 	if FRONTIER.DUST_ENABLED then
-		dust:Emit(CONFIG.DUST_EMIT_COUNT)
+		dust:Emit(GraphicsQuality.ScaleParticleCount(CONFIG.DUST_EMIT_COUNT))
 	end
 	local source = SoundService:FindFirstChild(CONFIG.AUDIO_HOOK, true)
 	if source and source:IsA("Sound") and source.Archivable and source.SoundId ~= "" then

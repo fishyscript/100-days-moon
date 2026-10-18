@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CameraModeController = require(script.Parent.CameraModeController)
 local HelmetPostProcessingController = require(script.Parent.HelmetPostProcessingController)
@@ -542,7 +543,7 @@ local function bindLighting()
 		if bloomBaseline == nil or bloomBaseline.instance ~= bloom then
 			bloomBaseline = {
 				instance = bloom,
-				enabled = bloom.Enabled,
+				enabled = GraphicsQuality.GetEnabled(bloom) == true,
 				intensity = bloom.Intensity,
 				size = bloom.Size,
 				threshold = bloom.Threshold,
@@ -572,7 +573,7 @@ local function restoreLighting()
 	end
 	local bloom = bloomBaseline
 	if bloom and bloom.instance.Parent then
-		bloom.instance.Enabled = bloom.enabled
+		GraphicsQuality.SetEnabled(bloom.instance, bloom.enabled)
 		bloom.instance.Intensity = bloom.intensity
 		bloom.instance.Size = bloom.size
 		bloom.instance.Threshold = bloom.threshold
@@ -603,7 +604,7 @@ local function sweepLighting()
 	end
 	local bloom = bloomBaseline
 	if bloom and bloom.instance.Parent then
-		bloom.instance.Enabled = true
+		GraphicsQuality.SetEnabled(bloom.instance, true)
 		local tween = TweenService:Create(bloom.instance, tweenInfo, {
 			Intensity = PRESENTATION.RAID_BLOOM_INTENSITY,
 			Size = PRESENTATION.RAID_BLOOM_SIZE,
@@ -771,7 +772,7 @@ local function configureLocalFx(root: Instance)
 				else PRESENTATION.DROP_PARTICLE_DEFAULT_EMIT_COUNT
 			local boundedCount = math.min(requestedCount, PRESENTATION.DROP_PARTICLE_EMIT_LIMIT)
 			if boundedCount > 0 then
-				instance:Emit(boundedCount)
+				instance:Emit(GraphicsQuality.ScaleParticleCount(boundedCount))
 			end
 		elseif instance:IsA("Sound") then
 			instance:Play()

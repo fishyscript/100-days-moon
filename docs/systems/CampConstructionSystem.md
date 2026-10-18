@@ -21,5 +21,12 @@ No custom remote/save write. Workspace start attributes drive server readiness a
 
 ## Known issues
 
+- Settings step 9: [construction presentation](../../src/client/Controllers/CampConstructionController.luau)
+  uses [GraphicsQuality](../../src/shared/Modules/GraphicsQuality.luau) desired
+  Enabled state and an independent construction-hidden mask. Completing a
+  build cannot resurrect an effect suppressed by Performance Mode, and
+  switching Performance Mode off cannot expose a still-hidden construction
+  effect. Streamed descendants use the same path. See [HUD settings](HUDController.md#settings-applied-step-9).
+
 - (verify) Late join/streamed-part construction, reduced motion, portrait camera framing and cleanup after death/camera replacement need runtime acceptance.
 - Overlap relocation is conditional on `GetRecoveryCFrame` returning a pose; verify occupied construction completion against the actual authored camp. Source: [clearPlayersFromNewColliders](../../src/server/Systems/CampConstructionSystem.luau). No Play pass was performed for this note.

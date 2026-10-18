@@ -26,5 +26,12 @@ Owns equipped ranged weapon charge, recharge consumption, and server-simulated d
 
 ## Known issues
 
+- Settings step 9: [explosion presentation](../../src/client/Controllers/RangedExplosionController.luau)
+  scales immediate/delayed particle bursts when emitted, and
+  [shot presentation](../../src/client/Modules/RangedShotPresentation.luau)
+  suppresses the muzzle light in Performance Mode. Shot/tracer feedback and
+  server combat remain unchanged; rifle fire/hit impacts use the CameraShake
+  gate. See [HUD settings](HUDController.md#settings-applied-step-9).
+
 - (verify) Confirm authored `Muzzle`, replicated projectile visibility, charge retention after Tool recreation, and nearby/carried/crafted-output battery revision handling in Studio. [Server contracts](../../src/server/Systems/RangedWeaponSystem.luau).
 - (verify) Inspect effect assets and mobile pool pressure: effect initialization can disable an individual malformed effect, and the unreliable explosion channel can omit presentation without changing damage. [Explosion controller](../../src/client/Controllers/RangedExplosionController.luau), [network definition](../../src/shared/Modules/Network.luau).

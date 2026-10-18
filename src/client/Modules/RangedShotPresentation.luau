@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
 
 type WeaponDefinition = RangedWeaponCatalog.WeaponDefinition
@@ -114,6 +115,7 @@ local function createSlot(parent: Folder, index: number): EffectSlot
 	light.Brightness = CONFIG.MUZZLE_LIGHT_BRIGHTNESS
 	light.Range = CONFIG.MUZZLE_LIGHT_RANGE_STUDS
 	light.Enabled = false
+	GraphicsQuality.SuppressInPerformanceMode(light)
 	light.Parent = flash
 
 	local tracer = Instance.new("Part")
@@ -184,7 +186,7 @@ local function hideSlot(slot: EffectSlot, revision: number)
 	end
 	slot.flash.Transparency = 1
 	slot.flash.CFrame = HIDDEN_CFRAME
-	slot.light.Enabled = false
+	GraphicsQuality.SetEnabled(slot.light, false)
 	slot.tracer.Transparency = 1
 	slot.tracer.CFrame = HIDDEN_CFRAME
 end
@@ -217,7 +219,7 @@ function RangedShotPresentation.PlayShot(tool: Tool?, definition: WeaponDefiniti
 	slot.flash.CFrame = CFrame.new(muzzlePosition)
 	slot.flash.Transparency = 0
 	slot.light.Color = definition.projectileColor
-	slot.light.Enabled = true
+	GraphicsQuality.SetEnabled(slot.light, true)
 	slot.tracer.Color = definition.projectileColor
 	slot.tracer.Size = Vector3.new(CONFIG.TRACER_THICKNESS_STUDS, CONFIG.TRACER_THICKNESS_STUDS, tracerLength)
 	local tracerCenter = muzzlePosition + direction * (tracerLength / 2)

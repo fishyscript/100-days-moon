@@ -23,4 +23,12 @@ Additional direct config reads are `OXYGEN.MAX`, `OXYGEN.LOW_WARNING_RATIO`, `HU
 
 ## Known issues
 
+- Settings step 9: `PlayerSettingsClient.Get("CameraShake") == false` blocks
+  the shared impact gate and its Changed event clears an active impact.
+  Reduced motion keeps its existing gate/cleanup; walking bob, landing,
+  breathing and cinematic ownership are unchanged. Sources:
+  [controller](../../src/client/Controllers/CameraModeController.luau),
+  [offline impact tests](../../tools/hud/settings-camera-tests.mjs),
+  [HUD settings](HUDController.md#settings-applied-step-9).
+
 - (verify) Check camera restoration across crafting, generator construction, raid cinematics, and spectating on touch and mouse. Token ownership is implemented, but cross-flow visual acceptance requires running those consumers. [CameraModeController.luau](../../src/client/Controllers/CameraModeController.luau)

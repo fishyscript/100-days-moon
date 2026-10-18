@@ -19,6 +19,12 @@ require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 require(ReplicatedStorage.Shared.Modules.Network)
 require(ReplicatedStorage.Shared.Modules.ClassNetwork)
 
+-- The lobby shares saved settings even though its settings screen is game-only.
+local AudioMixer = require(ReplicatedStorage.Shared.Modules.AudioMixer)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
+AudioMixer.Start()
+GraphicsQuality.Start()
+
 local controllersFolder = script:WaitForChild("Controllers")
 local controllers: { LoadedModule } = {}
 

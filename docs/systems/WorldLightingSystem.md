@@ -20,6 +20,24 @@ No custom remote or persistent write. Server diagnostic authorization requires S
 
 ## Known issues
 
+- Settings step 9 adds a client-only [GraphicsQuality](../../src/shared/Modules/GraphicsQuality.luau)
+  overlay for GlobalShadows and Bloom in both places. Property observers
+  reapply suppression after external writes while cached desired states
+  survive quality toggles; raid numeric Bloom tweens retain their values.
+  Existing authorized map diagnostics attributes also mask Bloom in
+  NoPostProcessing/NeutralTerrain, covering server false writes that equal
+  an already suppressed value and therefore produce no property change.
+  [NightSkyGFX](../../src/client/NightSkyGFX.client.luau) cancels existing
+  shooting stars and skips new ones in Performance Mode, resuming its existing
+  scheduler when off. The server lighting system is unchanged. See
+  [HUD settings](HUDController.md#settings-applied-step-9).
+
+- (verify) Third-party equal-value writes cannot be distinguished from an
+  unchanged property through property signals alone. The known construction,
+  raid and diagnostics writers have explicit composition paths; confirm any
+  additional Studio-authored lighting/effect writers during Play acceptance.
+  Source: [GraphicsQuality](../../src/shared/Modules/GraphicsQuality.luau).
+
 - (verify) Current graphics tiers, touch-device visibility and flashlight framing need visual/runtime acceptance. Profile application in source does not prove the final scene appearance.
 - The diagnostics share map attribute names with world generation; verify tooling chooses the intended mode for both systems. Source: [WorldLightingConfig](../../src/shared/Config/WorldLightingConfig.luau).
 - (verify) Is retaining locked brightness during `RestoreAuthored()` intentional? `restoreScene` calls `applyLightingProfile`, which writes `CONFIG.LOCKED_BRIGHTNESS` rather than the snapshot's brightness. Source: [WorldLightingSystem](../../src/server/Systems/WorldLightingSystem.luau).

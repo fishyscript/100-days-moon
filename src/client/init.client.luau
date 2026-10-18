@@ -21,6 +21,12 @@ local loadingConfig = GameConfig.HUD.LOADING_SCREEN
 require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 require(ReplicatedStorage.Shared.Modules.Network)
 
+-- Install local settings overlays before controllers create or play effects.
+local AudioMixer = require(ReplicatedStorage.Shared.Modules.AudioMixer)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
+AudioMixer.Start()
+GraphicsQuality.Start()
+
 script:SetAttribute(loadingConfig.CLIENT_LIFECYCLE_READY_ATTRIBUTE, false)
 
 local controllersFolder = script:WaitForChild("Controllers")

@@ -9,6 +9,7 @@ local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local ParticleBurstRules = require(ReplicatedStorage.Shared.Modules.ParticleBurstRules)
 
@@ -228,7 +229,7 @@ local function emitBurst(data: FuelBurstData)
 				return
 			end
 			for _, emission in emissions do
-				emission.emitter:Emit(emission.count)
+				emission.emitter:Emit(GraphicsQuality.ScaleParticleCount(emission.count))
 			end
 			if fuelSound ~= nil then
 				fuelSound:Play()

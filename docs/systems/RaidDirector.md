@@ -26,6 +26,12 @@ Coordinates the opening first-contact raid and recurring raids, including party 
 
 ## Known issues
 
+- Settings step 9: [RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau)
+  scales drop particles at emission and gives GraphicsQuality ownership of
+  Bloom's desired Enabled state; its intensity/size/threshold tweens continue
+  normally. RaidAudio.theme uses MusicVolume, other raid Sounds use SFX, and
+  drop impacts use the CameraShake gate. See [HUD settings](HUDController.md#settings-applied-step-9).
+
 - (verify) Test zero/partial spawns, final enemy removal, failsafe, run cancellation, party scaling and queued raids without awarding a technical abort as a genuine clearance. Source branches are documented; no new live raid verification was performed. [Director](../../src/server/Systems/RaidDirector.luau).
 - (verify) Check guidance behind the camera and in compact touch safe areas, including first-contact reduced prominence near visible threats and crafting suppression. [Guidance controller](../../src/client/Controllers/RaidGuidanceController.luau), [rules](../../src/shared/Modules/RaidGuidanceRules.luau).
 - Asset replacement status is maintained separately in [RAID_TEMPORARY_ASSETS.md](../RAID_TEMPORARY_ASSETS.md); optional effects/audio need authored-instance validation against [RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau).

@@ -158,7 +158,7 @@ const materialNoticeConfig = config.match(/\t\tMATERIAL_NOTICE = (\{[\s\S]*?\n\t
 bundle += `
 -- Attribute signals and delayed tasks drive the real notice binding, without a UI or Studio.
 local function materialNoticeFixture(initial, participating)
- local clock, tasks, signals, notices = 0, {}, {}, {}
+ local clock, tasks, signals, notices, refined = 0, {}, {}, {}, {}
  local attributes = table.clone(initial)
  attributes.RunParticipant = participating
  local function signal(name)
@@ -194,7 +194,10 @@ return bindRefinedMaterialNotices]====]))
    MATERIAL_NOTICE=${materialNoticeConfig},
   }}}, {__index=host}))
  local bind = chunk()
- local cleanup = bind(function(text) table.insert(notices, text) end)
+ local function publishRefined(name, gain, total)
+  table.insert(refined, {name=name, gain=gain, total=total})
+ end
+ local cleanup = bind(function(text) table.insert(notices, text) end, publishRefined)
  local function change(name, value)
   attributes[name] = value
   signal(name).Fire()
@@ -213,9 +216,9 @@ return bindRefinedMaterialNotices]====]))
   end
   clock=target
  end
- return {notices=notices, change=change, advance=advance,
+ return {notices=notices, refined=refined, change=change, advance=advance,
   cleanup=function() cleanup() end,
-  remount=function() cleanup(); cleanup=bind(function(text) table.insert(notices,text) end) end}
+  remount=function() cleanup(); cleanup=bind(function(text) table.insert(notices,text) end, publishRefined) end}
 end
 local f=materialNoticeFixture({CraftingMaterial_Coal=2, CraftingMaterial_Iron=0}, true)
 f.advance(10)
@@ -226,6 +229,8 @@ f.change("CraftingMaterial_Coal",4); f.change("CraftingMaterial_Coal",6)
 f.advance(3.9); assert(#f.notices==1, "rapid gains must be rate limited")
 f.advance(0.1)
 assert(f.notices[2]=="+3 COAL REFINED (6 TOTAL)", "rapid gains coalesce with latest total")
+assert(#f.refined==2 and f.refined[2].name=="COAL" and f.refined[2].gain==3 and f.refined[2].total==6,
+ "new HUD receives the same coalesced material event without a second subscription or timer")
 f.change("CraftingMaterial_Coal",3); f.advance(4)
 assert(#f.notices==2, "spending must never announce a gain")
 f.change("CraftingMaterial_Coal",4); f.advance(0)
@@ -259,6 +264,8 @@ fair.advance(2)
 assert(fair.notices[2]=="+1 IRON REFINED (1 TOTAL)", "continued Coal gains must not starve earlier Iron notice")
 fair.change("CraftingMaterial_Coal",3); fair.advance(4)
 assert(fair.notices[3]=="+2 COAL REFINED (3 TOTAL)", "FIFO still coalesces later gains")
+assert(#fair.refined==#fair.notices and fair.refined[2].name=="IRON" and fair.refined[3].gain==2,
+ "new HUD and legacy busy queue share the same four-second spacing and FIFO ordering")
 print("PASS refined material notices: snapshot, coalescing, shared throttle, spending, rejoin, cleanup")
 `;
 fs.mkdirSync(directory, {recursive:true});

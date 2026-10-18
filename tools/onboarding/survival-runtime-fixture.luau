@@ -367,6 +367,15 @@ local function newOxygenHintFixture(
 	end
 	local hintEnv = {
 		GameConfig = GameConfig,
+		HUDNotificationSources = {
+			OxygenHint = function(hasBracelet: boolean): boolean
+				return hasBracelet
+			end,
+			Publish = function(hasBracelet: boolean): ()
+				hintAttrs.NotificationCount = (hintAttrs.NotificationCount or 0) + 1
+				hintAttrs.NotificationHasBracelet = hasBracelet
+			end,
+		},
 		OXYGEN_UPGRADE_HINT_CONFIG = oxygenConfig.UPGRADE_HINT,
 		OXYGEN_TIER_ATTRIBUTE_NAME = "OxygenCapacityTier",
 		STORAGE_ITEM_ATTRIBUTE_NAME = "HotbarSlot2ItemType",
@@ -422,9 +431,14 @@ sampleHint(false)
 hintAttrs.Oxygen = boundary
 sampleHint()
 expect(hintRevision(hintAttrs) == 0, "oxygen hint fired at threshold instead of below")
+expect(hintAttrs.NotificationCount == nil, "replacement hint fired at threshold instead of below")
 hintAttrs.Oxygen = boundary - 1
 sampleHint()
 expect(hintRevision(hintAttrs) == 1, "first real low oxygen crossing did not publish discovery hint")
+expect(
+	hintAttrs.NotificationCount == 1 and hintAttrs.NotificationHasBracelet == true,
+	"low oxygen crossing did not publish the owned-bracelet replacement hint"
+)
 expect(
 	hintAttrs[hintConfig.TEXT_ATTRIBUTE_NAME] == hintConfig.UPGRADE_TEXT,
 	"owned bracelet received wrong oxygen hint"
@@ -434,6 +448,7 @@ sampleHint()
 hintAttrs.Oxygen = boundary - 1
 sampleHint()
 expect(hintRevision(hintAttrs) == 1, "refill and redrop duplicated oxygen hint")
+expect(hintAttrs.NotificationCount == 1, "refill and redrop duplicated replacement oxygen hint")
 hintAttrs.IsAlive = false
 sampleHint()
 hintAttrs.Oxygen = base
@@ -450,6 +465,7 @@ sampleHint()
 hintAttrs.Oxygen = boundary - 1
 sampleHint()
 expect(hintRevision(hintAttrs) == 2, "new run failed to rearm oxygen hint")
+expect(hintAttrs.NotificationCount == 2, "new run failed to rearm replacement oxygen hint")
 
 for _, storageItem in { "", "Pickaxe", "LunarBraceletT2" } do
 	local a, _, sample = newOxygenHintFixture(base, 0)
@@ -461,6 +477,10 @@ for _, storageItem in { "", "Pickaxe", "LunarBraceletT2" } do
 		a[hintConfig.TEXT_ATTRIBUTE_NAME]
 			== (if storageItem == "LunarBraceletT2" then hintConfig.UPGRADE_TEXT else hintConfig.BRACELET_FIRST_TEXT),
 		"bracelet prerequisite hint variant incorrect"
+	)
+	expect(
+		a.NotificationCount == 1 and a.NotificationHasBracelet == (storageItem == "LunarBraceletT2"),
+		"replacement oxygen hint used the wrong bracelet prerequisite"
 	)
 end
 for _, tier in { 1, 2, -1, 0.5, math.huge } do

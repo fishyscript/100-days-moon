@@ -5,6 +5,8 @@ import { spawnSync } from 'node:child_process';
 const client = fs.readFileSync('src/client/Controllers/InteractionController.luau', 'utf8');
 const hotbar = fs.readFileSync('src/client/Controllers/HotbarController.luau', 'utf8');
 const config = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8');
+const hudConfig = fs.readFileSync('src/shared/Config/HUDConfig.luau', 'utf8');
+const notificationSources = fs.readFileSync('src/shared/UI/HUDNotificationSources.luau', 'utf8');
 const foundation = fs.readFileSync('src/shared/UI/Foundation/FoundationApp.luau', 'utf8');
 const server = fs.readFileSync('src/server/Systems/WorldItemSystem.luau', 'utf8');
 const network = fs.readFileSync('src/shared/Modules/Network.luau', 'utf8');
@@ -28,6 +30,10 @@ const engine = fs.readFileSync('tools/bug-reports/grinder-tests.luau', 'utf8').s
 const schema = region(network, '\t\tDragState = ByteNet.definePacket(', '\t\tSackRequest =');
 const noticeHook = region(foundation, 'local function usePersonalOpeningNotice(', 'local function usePresentationInterruption(');
 const noticeSubscriptions = region(noticeHook, '\tReact.useEffect(function()', '\tend, { placeKind })') + '\tend, { placeKind })';
+const busyAttribute = foundation.indexOf('localPlayer:SetAttribute(TUTORIAL.CLIENT_PRIMARY_NOTICE_VISIBLE_ATTRIBUTE_NAME, primaryNoticeBusy)');
+if (busyAttribute < 0) throw Error('Missing Foundation busy attribute publication');
+const busyEffectStart = foundation.lastIndexOf('\tReact.useEffect(function()', busyAttribute);
+const busyEffect = foundation.slice(busyEffectStart, foundation.indexOf('\tReact.useEffect(function()', busyAttribute));
 const code = `${engine}
 local Vector3=vector
 local function typeof(value)
@@ -69,6 +75,17 @@ local RunService={RenderStepped={Connect=function(_,callback)return {Disconnect=
 ${region(network, 'local SackAction =', 'local RescueFeedbackCode =')}
 ${region(network, 'local DragReason =', 'local GeneratorFuelRejectionReason =')}
 local Network={DragReason=DragReason,SackReason=SackReason,SackAction=SackAction}
+local newNotices={}
+local HUDNotificationSources=(function()
+ local Color3={fromRGB=function()return {} end}
+ local CONFIG=${tableLiteral(hudConfig, 'NOTIFICATIONS = table.freeze({')}
+ local COPY=CONFIG.COPY
+ local Sources={}
+ local HUDNotifications={Show=function(key,text,kind,seconds)table.insert(newNotices,{key=key,text=text,kind=kind,seconds=seconds})end}
+ ${region(notificationSources, 'local function message(', 'function Sources.Objective(')}
+ ${region(notificationSources, 'function Sources.SackRefusal(', 'function Sources.GeneratorRefusal(')}
+ return Sources
+end)()
 local feedbackAttributes,feedbackWrites,attributeListeners={},{},{}
 local LOCAL_PLAYER={
  GetAttribute=function(_,name)return feedbackAttributes[name]end,
@@ -92,7 +109,6 @@ local localPlayer=LOCAL_PLAYER
 local dragStateChanged={Fire=noOp}
 local InteractionController={
  _requestEndDrag=function()error('unexpected release')end,
- _nextCarryNoticeAt=-math.huge,
  _getWorldItemTargetPresentation=function(item)return item.presentationName end,
 }
 ${region(client, 'local function createScreenDragData(', 'local function setPresentedCFrame(')}
@@ -126,7 +142,7 @@ local corpse=makeItem(vector.new(10,0,0))
 local pending=request(corpse,corpse.Position,false)
 local originalDepth,originalHit=pending.depth,pending.hitOffset
 acknowledge(corpse,vector.new(10,1,0))
-expect(feedbackAttributes.PickupFeedbackText=='CARRYING ITEM','accepted carry did not publish pickup feedback')
+expect(feedbackAttributes.PickupFeedbackText==nil and #newNotices==0,'accepted carry still published removed feedback')
 expect(close(getScreenDragPosition(),vector.new(10,1,0)),'accepted server lift lost before physical position replicated')
 expect(corpse.Position.Y==0,'test no longer models delayed physical replication')
 expect(close(screenPresentedPosition,vector.new(10,1,0)),'initial presentation did not start at accepted position')
@@ -217,41 +233,52 @@ expect(close(offcenterFarData.hitOffset,vector.new(-2,0,0)) and close(offcenterF
 expect(close(getScreenDragPosition(),vector.new(18,0,0)),'corrected off-center prediction exceeded authoritative drag range')
 -- Execute feedback handlers with the real reason enums/config. Only Roblox
 -- player attributes, item display presentation, and the clock are doubled.
-local function expectNotice(action,text)
+local newCopyForLegacy={
+ ['CANNOT DO THAT RIGHT NOW']="Can't Do That Right Now",
+ ['MOVE CLOSER TO THE ITEM']='Move Closer to the Item',
+ ['ITEM CHANGED - TRY AGAIN']='Item Changed — Try Again',
+ ['BRACELET FULL']='Bracelet Full',
+ ['WAIT A MOMENT - TRY AGAIN']='Wait a Moment, Then Try Again',
+ ['EQUIP A BRACELET FIRST']='Equip a Bracelet First',
+}
+local function expectNotice(action,text,key)
  local before=#feedbackWrites
+ local newBefore=#newNotices
  local revision=feedbackAttributes.PickupFeedbackRevision
  action()
  expect(#feedbackWrites==before+2,'feedback did not publish exactly one text/revision pair: '..text)
  local textWrite,revisionWrite=feedbackWrites[before+1],feedbackWrites[before+2]
  expect(textWrite.name=='PickupFeedbackText' and textWrite.value==text,'feedback selected incorrect copy: '..text)
  expect(revisionWrite.name=='PickupFeedbackRevision' and revisionWrite.value==(if type(revision)=='number' then revision+1 else 1),'feedback revision did not follow the text write')
+ expect(#newNotices==newBefore+1,'refusal did not publish exactly one replacement notification')
+ local shown=newNotices[#newNotices]
+ expect(shown.text==newCopyForLegacy[text] and shown.kind=='Problem' and shown.seconds==3.5,'new refusal copy/kind/lifetime changed')
+ expect(shown.key==(key or 'pickup-refusal'),'refusal used incorrect stable key')
 end
 local function expectSilent(action,message)
- local before=#feedbackWrites
+ local before,newBefore=#feedbackWrites,#newNotices
  action()
- expect(#feedbackWrites==before,message)
+ expect(#feedbackWrites==before and #newNotices==newBefore,message)
 end
 clockNow=100
 local firstCarry=makeItem(vector.new(10,0,0));firstCarry.presentationName='COAL CHUNK'
 request(firstCarry,firstCarry.Position,false)
-expectNotice(function()acknowledge(firstCarry,firstCarry.Position)end,'CARRYING COAL CHUNK')
+expectSilent(function()acknowledge(firstCarry,firstCarry.Position)end,'first accepted pickup published removed carrying notice')
 clockNow=103.999
 local secondCarry=makeItem(vector.new(9,0,0));secondCarry.presentationName='ASTRONAUT'
 request(secondCarry,secondCarry.Position,true)
-expectSilent(function()acknowledge(secondCarry,secondCarry.Position)end,'switching items bypassed carry feedback cooldown')
-expect(activeDraggedItem==secondCarry and dragUsesTouch,'carry feedback cooldown blocked touch pickup')
-local cooldownDeadline=InteractionController._nextCarryNoticeAt
+expectSilent(function()acknowledge(secondCarry,secondCarry.Position)end,'switching items published removed carrying notice')
+expect(activeDraggedItem==secondCarry and dragUsesTouch,'silent accepted pickup blocked touch carry')
 expectNotice(function()
  InteractionController._onDragState({accepted=true,item=secondCarry,revision=2,reason=DragReason.Busy})
 end,'CANNOT DO THAT RIGHT NOW')
 expect(activeDraggedItem==secondCarry and activeRevision==2,'accepted=true refusal dropped the existing carry')
-expect(InteractionController._nextCarryNoticeAt==cooldownDeadline,'refusal consumed or reset the carry cooldown')
 clockNow=104
 local thirdCarry=makeItem(vector.new(8,0,0));thirdCarry.presentationName='IRON CHUNK'
 request(thirdCarry,thirdCarry.Position,false)
-expectNotice(function()acknowledge(thirdCarry,thirdCarry.Position)end,'CARRYING IRON CHUNK')
+expectSilent(function()acknowledge(thirdCarry,thirdCarry.Position)end,'later accepted pickup published removed carrying notice')
 clockNow=108
-expectSilent(function()acknowledge(thirdCarry,thirdCarry.Position,3)end,'same-item re-ack repeated success after cooldown elapsed')
+expectSilent(function()acknowledge(thirdCarry,thirdCarry.Position,3)end,'same-item re-ack published removed carrying notice')
 expect(activeDraggedItem==thirdCarry,'same-item re-ack changed active carry')
 expectSilent(function()
  InteractionController._onDragState({accepted=false,item=nil,revision=4,reason=DragReason.None})
@@ -259,22 +286,20 @@ end,'ordinary release emitted a false success or refusal')
 expect(activeDraggedItem==nil,'ordinary release stopped clearing the carry')
 local emptyNameCarry=makeItem(vector.new(10,0,0));emptyNameCarry.presentationName=''
 request(emptyNameCarry,emptyNameCarry.Position,false)
-expectNotice(function()acknowledge(emptyNameCarry,emptyNameCarry.Position)end,'CARRYING ITEM')
--- Immediate releases must remain silent, with no success cooldown consumed.
+expectSilent(function()acknowledge(emptyNameCarry,emptyNameCarry.Position)end,'empty item name published removed carrying fallback')
+-- Immediate releases must remain silent and keep their existing release behavior.
 clockNow=120
 local releaseRequests=0
 InteractionController._requestEndDrag=function()releaseRequests+=1 end
 request(firstCarry,firstCarry.Position,false);pendingReleaseRequested=true
-cooldownDeadline=InteractionController._nextCarryNoticeAt
 expectSilent(function()acknowledge(firstCarry,firstCarry.Position)end,'pending release announced a carry')
-expect(releaseRequests==1 and InteractionController._nextCarryNoticeAt==cooldownDeadline,'pending release handling changed or consumed feedback cooldown')
+expect(releaseRequests==1,'pending release handling changed')
 request(secondCarry,secondCarry.Position,false);primaryMouseHeld=false
 expectSilent(function()acknowledge(secondCarry,secondCarry.Position)end,'released desktop button announced a carry')
 expect(releaseRequests==2,'desktop acknowledgement stopped releasing an unheld pickup')
 primaryMouseHeld=true
 -- Refusal copy must cover every known enum, including generic overloaded
--- codes, and remain visible during the carry-notice cooldown.
-InteractionController._nextCarryNoticeAt=math.huge
+-- codes, and remain visible while an item is carried.
 local dragExpected={Invalid='CANNOT DO THAT RIGHT NOW',TooFar='MOVE CLOSER TO THE ITEM',Busy='CANNOT DO THAT RIGHT NOW',NotAlive='CANNOT DO THAT RIGHT NOW',Stale='ITEM CHANGED - TRY AGAIN'}
 for name,reason in DragReason do
  if name~='None' then
@@ -284,10 +309,10 @@ for name,reason in DragReason do
   end,dragExpected[name])
  end
 end
-expectNotice(function()InteractionController._showPickupFeedback(DragReason.Busy,nil)end,'CANNOT DO THAT RIGHT NOW')
-expectNotice(function()InteractionController._showPickupFeedback(DragReason.Busy,nil)end,'CANNOT DO THAT RIGHT NOW')
-expectSilent(function()InteractionController._showPickupFeedback(DragReason.None,nil)end,'None without an item produced feedback')
-expectSilent(function()InteractionController._showPickupFeedback(255,firstCarry)end,'unknown drag reason produced invented feedback')
+expectNotice(function()InteractionController._showPickupFeedback(DragReason.Busy)end,'CANNOT DO THAT RIGHT NOW')
+expectNotice(function()InteractionController._showPickupFeedback(DragReason.Busy)end,'CANNOT DO THAT RIGHT NOW')
+expectSilent(function()InteractionController._showPickupFeedback(DragReason.None)end,'None without an item produced feedback')
+expectSilent(function()InteractionController._showPickupFeedback(255)end,'unknown drag reason produced invented feedback')
 expectSilent(function()
  InteractionController._onDragState({accepted=true,item={IsA=function()return false end},revision=6,reason=DragReason.None})
 end,'invalid accepted instance produced carry feedback')
@@ -296,7 +321,7 @@ for _,action in SackAction do
  for name,reason in SackReason do
   if name~='None' then
    expect(type(sackExpected[name])=='string','new SackReason needs explicit feedback coverage: '..name)
-   expectNotice(function()handleSackResult({action=action,reason=reason})end,sackExpected[name])
+   expectNotice(function()handleSackResult({action=action,reason=reason})end,sackExpected[name],'bracelet-refusal')
   end
  end
 end
@@ -309,8 +334,8 @@ expectSilent(function()handleSackResult({action=SackAction.DropLast,reason=SackR
 expectSilent(function()handleSackResult({action=SackAction.StoreDragged,reason=255})end,'unknown sack reason produced invented feedback')
 expect(equipSounds==2,'drop or unknown bracelet result played a storage sound')
 feedbackAttributes.PickupFeedbackRevision='invalid'
-expectNotice(function()handleSackResult({action=SackAction.StoreDragged,reason=SackReason.Full})end,'BRACELET FULL')
-expectNotice(function()InteractionController._showPickupFeedback(DragReason.TooFar,nil)end,'MOVE CLOSER TO THE ITEM')
+expectNotice(function()handleSackResult({action=SackAction.StoreDragged,reason=SackReason.Full})end,'BRACELET FULL','bracelet-refusal')
+expectNotice(function()InteractionController._showPickupFeedback(DragReason.TooFar)end,'MOVE CLOSER TO THE ITEM')
 -- Execute the real Foundation subscription effect. Unrelated opening/map
 -- attributes are fixtures; pickup producers and their config remain real.
 GameConfig.RUN_OPENING={FALLBACK_GRANTED_ATTRIBUTE_NAME='Emergency'}
@@ -322,6 +347,9 @@ local noticeConfig={RECOVERING_ATTRIBUTE_NAME='Recovering',EMERGENCY_WEAPON_CLEA
 local discoveryConfig={PLAYER_NOTICE_REVISION_ATTRIBUTE='ResourceRevision'}
 local mapAttributes={REVEAL_HINT_REVISION='RevealRevision'}
 Workspace.FindFirstChild=function()return nil end
+Workspace.ChildAdded={Connect=function()return {Disconnect=function()end}end}
+Workspace.ChildRemoved={Connect=function()return {Disconnect=function()end}end}
+local HUDConfig={NAMES={GAME_MAP='GameMap',GENERATOR_MARKER='GeneratorMarker'},NOTIFICATIONS={GENERATOR_LEVEL_ATTRIBUTE='Level'}}
 local placeKind='Game'
 local queuedNotices={}
 local enqueueRef={current=function(text)table.insert(queuedNotices,text)end}
@@ -329,7 +357,7 @@ local cleanupNoticeSubscriptions=nil
 local React={useEffect=function(effect)cleanupNoticeSubscriptions=effect()end}
 ${noticeSubscriptions}
 expect(#queuedNotices==0,'mount replayed stale pickup feedback')
-InteractionController._showPickupFeedback(DragReason.TooFar,nil)
+InteractionController._showPickupFeedback(DragReason.TooFar)
 expect(#queuedNotices==1 and queuedNotices[1]=='MOVE CLOSER TO THE ITEM','drag refusal did not reach the existing notice queue')
 handleSackResult({action=SackAction.StoreWorldItem,reason=SackReason.Full})
 expect(#queuedNotices==2 and queuedNotices[2]=='BRACELET FULL','bracelet refusal did not reach the existing notice queue')
@@ -337,7 +365,7 @@ LOCAL_PLAYER:SetAttribute('PickupFeedbackText',42)
 LOCAL_PLAYER:SetAttribute('PickupFeedbackRevision',feedbackAttributes.PickupFeedbackRevision+1)
 expect(#queuedNotices==2,'non-text pickup attribute reached the notice queue')
 cleanupNoticeSubscriptions()
-InteractionController._showPickupFeedback(DragReason.TooFar,nil)
+InteractionController._showPickupFeedback(DragReason.TooFar)
 expect(#queuedNotices==2,'unmounted notice hook retained pickup subscription')
 local function noticesBlocked(state)
  local recapVisible,abandonConfirmOpen,dayInterrupting=state.recap,state.abandon,state.day
@@ -346,12 +374,99 @@ local function noticesBlocked(state)
  ${region(foundation, 'local personalNoticeBlocked =', '\tlocal personalNoticeText, primaryNoticeBusy =')}
  return personalNoticeBlocked==true
 end
-expect(not noticesBlocked({output=true}),'crafted-output interaction hid carry or equip-refusal feedback')
+expect(not noticesBlocked({output=true}),'crafted-output interaction hid refusal feedback')
 expect(noticesBlocked({menu=true}),'crafting menu stopped deferring personal notices')
 for _,state in {{recap=true},{abandon=true},{day=true},{raid=true}} do
  expect(noticesBlocked(state),'modal or cinematic stopped deferring personal notices')
 end
 expect(not noticesBlocked({raid=true,raidObjective=true}),'raid objective window stopped allowing personal notices')
+-- Execute the complete old hook with its real busy publisher: visually hidden
+-- notices must still dequeue, finish their timers, and release day/completion gates.
+do
+ local stateCells,refCells,effectCells={},{},{}
+ local stateIndex,refIndex,effectIndex=0,0,0
+ local effectsToRun={}
+ local dirty=false
+ local now=0
+ local timers={}
+ local task={}
+ function task.delay(seconds,callback)
+  local timer={at=now+seconds,thread=coroutine.create(callback)}
+  table.insert(timers,timer)
+  return timer.thread
+ end
+ function task.cancel(thread)coroutine.close(thread)end
+ function task.defer(callback)return task.delay(0,callback)end
+ local React={}
+ function React.useState(initial)
+  stateIndex+=1
+  local index=stateIndex
+  if stateCells[index]==nil then stateCells[index]={value=initial}end
+  return stateCells[index].value,function(nextValue)
+   local value=if type(nextValue)=='function' then nextValue(stateCells[index].value) else nextValue
+   if value~=stateCells[index].value then stateCells[index].value=value;dirty=true end
+  end
+ end
+ function React.useRef(initial)
+  refIndex+=1
+  if refCells[refIndex]==nil then refCells[refIndex]={current=initial}end
+  return refCells[refIndex]
+ end
+ function React.useEffect(callback,dependencies)
+  effectIndex+=1
+  local index=effectIndex
+  local previous=effectCells[index]
+  local changed=previous==nil or #previous.dependencies~=#dependencies
+  if not changed then
+   for key,value in dependencies do if previous.dependencies[key]~=value then changed=true;break end end
+  end
+  if changed then
+   if previous and previous.cleanup then previous.cleanup()end
+   effectCells[index]={dependencies=table.clone(dependencies)}
+   table.insert(effectsToRun,function()effectCells[index].cleanup=callback()end)
+  end
+ end
+ local noop=function()end
+ local HUDConfig={NAMES=HUDConfig.NAMES,NOTIFICATIONS=HUDConfig.NOTIFICATIONS,LEGACY_ENABLED=${tableLiteral(hudConfig, 'LEGACY_ENABLED = table.freeze({')}}
+ local TUTORIAL={CLIENT_PRIMARY_NOTICE_VISIBLE_ATTRIBUTE_NAME='FoundationPrimaryNoticeVisible'}
+ GameConfig.RUN_OPENING.NOTICES=${tableLiteral(config, '\t\tNOTICES = {')}
+ GameConfig.MAP_GENERATION={DISCOVERY=discoveryConfig,ATTRIBUTES=mapAttributes}
+ GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_TEXT='GENERATOR REFUSAL'
+ GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_SECONDS=2
+ ${noticeHook}
+ local lastText,lastBusy='',false
+ local function render()
+  repeat
+   dirty=false;stateIndex=0;refIndex=0;effectIndex=0;effectsToRun={}
+   local primaryNoticeBusy
+   lastText,primaryNoticeBusy=usePersonalOpeningNotice('Game',false)
+   lastBusy=primaryNoticeBusy
+   ${busyEffect}
+   for _,effect in effectsToRun do effect()end
+  until not dirty
+ end
+ local function advance(seconds)
+  now+=seconds
+  for _,timer in timers do
+   if timer.at<=now and coroutine.status(timer.thread)=='suspended' then
+    local ok,err=coroutine.resume(timer.thread);assert(ok,err)
+   end
+  end
+  render()
+ end
+ expect(HUDConfig.LEGACY_ENABLED.NOTICES==false,'fixture must exercise visually disabled notices')
+ render()
+ expect(not lastBusy and feedbackAttributes.FoundationPrimaryNoticeVisible==false,'empty notice queue began busy')
+ InteractionController._showPickupFeedback(DragReason.TooFar)
+ handleSackResult({action=SackAction.StoreWorldItem,reason=SackReason.Full})
+ render()
+ expect(lastText=='MOVE CLOSER TO THE ITEM' and feedbackAttributes.FoundationPrimaryNoticeVisible==true,'hidden notice hook failed to start queued timer')
+ advance(GameConfig.RUN_OPENING.NOTICES.DISPLAY_SECONDS)
+ expect(lastText=='BRACELET FULL' and lastBusy,'first hidden notice failed to hand off to next queued refusal')
+ advance(GameConfig.RUN_OPENING.NOTICES.DISPLAY_SECONDS)
+ expect(lastText=='' and not lastBusy and feedbackAttributes.FoundationPrimaryNoticeVisible==false,'hidden notice timers left FoundationPrimaryNoticeVisible stuck')
+ for _,effect in effectCells do if effect.cleanup then effect.cleanup()end end
+end
 -- The actual server packet must include the already-resolved accepted pose.
 local Players={}
 local player={Parent=Players}

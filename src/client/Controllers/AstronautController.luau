@@ -8,6 +8,8 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local Moon = require(ReplicatedStorage.Shared.UI.MoonPresentation)
 local MoonConfig = require(ReplicatedStorage.Shared.Config.MoonUIConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
@@ -31,11 +33,6 @@ type RescueConfig = {
 type RescueFeedbackData = {
 	code: number,
 	message: string,
-}
-
-type SackResultData = {
-	action: number,
-	reason: number,
 }
 
 type PlayerCandidate = {
@@ -81,7 +78,6 @@ local VECTOR_EPSILON = 1e-4
 local RESCUE_CONFIG = (GameConfig :: any).RESCUE :: RescueConfig
 local Packets = Network.Packets
 local RescueFeedbackCode = Network.RescueFeedbackCode
-local SackReason = Network.SackReason
 local localPlayer = Players.LocalPlayer
 
 local TRACK_TWEEN_INFO =
@@ -571,7 +567,10 @@ local function findFeedbackTarget(): (GuiObject?, TextLabel?)
 	return nil, nil
 end
 
-local function showFeedback(message: string, success: boolean)
+local function showFeedback(message: string, success: boolean): ()
+	if not HUDConfig.LEGACY_ENABLED.NOTICES then
+		return
+	end
 	local container, label = findFeedbackTarget()
 	if not container or not label then
 		return
@@ -624,17 +623,12 @@ local function showFeedback(message: string, success: boolean)
 	end)
 end
 
-local function onRescueFeedback(data: RescueFeedbackData)
+local function onRescueFeedback(data: RescueFeedbackData): ()
+	HUDNotificationSources.Publish(HUDNotificationSources.Rescue(data.code))
 	local success = data.code == RescueFeedbackCode.Rescued
 		or data.code == RescueFeedbackCode.Stored
 		or data.code == RescueFeedbackCode.Delivered
 	showFeedback(data.message, success)
-end
-
-local function onSackResult(data: SackResultData)
-	if data.reason == SackReason.Full then
-		showFeedback(RESCUE_CONFIG.MESSAGE_SACK_FULL, false)
-	end
 end
 
 function AstronautController.Init()
@@ -681,7 +675,6 @@ function AstronautController.Init()
 	RunService.PreSimulation:Connect(applyAnimationConstraintLayers)
 
 	Packets.RescueFeedback.listen(onRescueFeedback)
-	Packets.SackResult.listen(onSackResult)
 end
 
 function AstronautController.Start()

@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
@@ -160,7 +161,6 @@ local localPlayerGui: PlayerGui? = nil
 
 local InteractionController = {
 	Priority = 30,
-	_nextCarryNoticeAt = -math.huge,
 	_pickupRaycastFilter = {} :: { Instance },
 }
 
@@ -2809,7 +2809,8 @@ function InteractionController._onInputEnded(input: InputObject): ()
 	end
 end
 
-function InteractionController._showPickupFeedback(reason: number, item: BasePart?): ()
+function InteractionController._showPickupFeedback(reason: number): ()
+	HUDNotificationSources.Publish(HUDNotificationSources.DragRefusal(reason))
 	local feedback = GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK
 	local text: string? = nil
 	if reason ~= Network.DragReason.None then
@@ -2820,16 +2821,6 @@ function InteractionController._showPickupFeedback(reason: number, item: BasePar
 				break
 			end
 		end
-	elseif item then
-		local now = os.clock()
-		if now < InteractionController._nextCarryNoticeAt then
-			return
-		end
-		InteractionController._nextCarryNoticeAt = now + feedback.CARRY_COOLDOWN_SECONDS
-		local displayName = InteractionController._getWorldItemTargetPresentation(item)
-		text = if displayName and displayName ~= ""
-			then string.format(feedback.CARRY_FORMAT, displayName)
-			else feedback.CARRY_FALLBACK
 	end
 	if text then
 		-- Client-local presentation only; the result handler supplies the server's decision.
@@ -2845,7 +2836,7 @@ end
 function InteractionController._onDragState(data: DragStateData): ()
 	-- An equip/use refusal can still acknowledge the item we are carrying.
 	if data.reason ~= Network.DragReason.None then
-		InteractionController._showPickupFeedback(data.reason, nil)
+		InteractionController._showPickupFeedback(data.reason)
 	end
 	local item = data.item
 	if data.accepted and item and item:IsA("BasePart") then
@@ -2923,8 +2914,6 @@ function InteractionController._onDragState(data: DragStateData): ()
 			InteractionController._requestEndDrag()
 		elseif not dragUsesTouch and not primaryMouseHeld then
 			InteractionController._requestEndDrag()
-		elseif previousItem ~= item and data.reason == Network.DragReason.None then
-			InteractionController._showPickupFeedback(data.reason, item)
 		end
 		dragStateChanged:Fire()
 		return

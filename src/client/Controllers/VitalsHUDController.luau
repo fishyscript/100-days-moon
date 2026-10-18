@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local VisorController = require(script.Parent.VisorController)
@@ -480,6 +481,7 @@ local function updateOxygenUpgradeHint(): ()
 
 	local storageItem = localPlayer:GetAttribute(STORAGE_ITEM_ATTRIBUTE_NAME)
 	local ownsBracelet = type(storageItem) == "string" and UpgradeCatalog.IsStorageItem(storageItem)
+	HUDNotificationSources.Publish(HUDNotificationSources.OxygenHint(ownsBracelet))
 	local revision = localPlayer:GetAttribute(OXYGEN_UPGRADE_HINT_CONFIG.REVISION_ATTRIBUTE_NAME)
 	local currentRevision = if type(revision) == "number"
 			and revision == revision

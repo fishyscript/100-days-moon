@@ -12,6 +12,9 @@ local Workspace = game:GetService("Workspace")
 local React = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("React")) :: any
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
+local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local OpeningCueArbiter = require(ReplicatedStorage.Shared.Modules.OpeningCueArbiter)
@@ -581,7 +584,7 @@ local function InstructionPill(props: any)
 		reducedMotion = props.reducedMotion,
 		scale = props.desktopScale,
 		size = UDim2.fromOffset(width, 40),
-		visible = props.visible,
+		visible = props.visible and HUDConfig.LEGACY_ENABLED.NOTICES,
 		zIndex = 90,
 		children = {
 			Icon = e(MoonViews.Icon, {
@@ -620,6 +623,7 @@ local function AdaptiveGuidance(props: any)
 		hintTier = 0,
 		signature = "",
 	} :: TelemetryState)
+	local objectiveTextRef = React.useRef(nil :: string?)
 
 	React.useEffect(function()
 		local maskAttribute = TUTORIAL.CLIENT_OBSERVED_MASK_ATTRIBUTE_NAME
@@ -816,6 +820,38 @@ local function AdaptiveGuidance(props: any)
 	local telemetrySignature = if telemetryCueId ~= nil and cue ~= nil
 		then `{telemetryCueId}:{hintTier}:{cue.targetPresentation}:{if helpRequested then "Help" else "Automatic"}`
 		else ""
+	local objective = HUDNotificationSources.Objective(
+		if cue ~= nil and cue.instruction ~= nil then cue.id else nil,
+		props.phase,
+		openingState.pickaxeClaimed == true,
+		openingState.braceletCoal or 0
+	)
+	local objectiveText = if objective ~= nil then objective.text else nil
+	local objectiveDependencies: { string | boolean } = {
+		objectiveText or "",
+		props.visible == true,
+		helpRequested,
+		props.blocked == true,
+	}
+	React.useEffect(function(): () -> ()
+		if props.visible ~= true or not helpRequested then
+			HUDNotifications.Clear("objective")
+			objectiveTextRef.current = nil
+		elseif props.blocked ~= true and objectiveText ~= objectiveTextRef.current then
+			if objective ~= nil then
+				HUDNotificationSources.Publish(objective)
+			else
+				HUDNotifications.Clear("objective")
+			end
+			objectiveTextRef.current = objectiveText
+		end
+		return noop
+	end, objectiveDependencies)
+	React.useEffect(function(): () -> ()
+		return function(): ()
+			HUDNotifications.Clear("objective")
+		end
+	end, {})
 
 	React.useEffect(function()
 		if not helpRequested then

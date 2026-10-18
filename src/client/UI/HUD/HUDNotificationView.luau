@@ -1,0 +1,373 @@
+--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
+
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
+
+type Controller = {
+	GetRoot: () -> Frame?,
+	IsGroupVisible: (HUDConfig.Group) -> boolean,
+	RegisterPiece: (HUDConfig.Group, GuiObject) -> () -> (),
+	Changed: RBXScriptSignal,
+}
+type Row = {
+	clone: ImageLabel,
+	label: TextLabel,
+	mark: Frame,
+	icon: ImageLabel,
+	cloneSize: UDim2,
+	labelSize: UDim2,
+	markSize: UDim2,
+	fitRevision: number,
+	artistColor: Color3,
+	textRevision: number,
+	graphemes: number,
+	typeRevision: number,
+	typeThread: thread?,
+}
+
+local CONFIG = HUDConfig.NOTIFICATIONS
+local PROBLEM_COLOR = Color3.fromRGB(CONFIG.PROBLEM_COLOR.R, CONFIG.PROBLEM_COLOR.G, CONFIG.PROBLEM_COLOR.B)
+local NAMES = HUDConfig.NAMES
+local localPlayer = Players.LocalPlayer
+local HUDNotificationView = {}
+
+local function disconnectAll(connections: { RBXScriptConnection }): ()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+end
+
+local function stopTyping(row: Row): ()
+	row.typeRevision += 1
+	if row.typeThread then
+		task.cancel(row.typeThread)
+		row.typeThread = nil
+	end
+end
+
+local function graphemeCount(text: string): number
+	local count = 0
+	for _first, _last in utf8.graphemes(text) do
+		count += 1
+	end
+	return count
+end
+
+function HUDNotificationView.Start(controller: Controller): () -> ()
+	local alive = true
+	local main: Frame? = nil
+	local holder: Frame? = nil
+	local template: ImageLabel? = nil
+	local templateLabel: TextLabel? = nil
+	local templateMark: Frame? = nil
+	local templateIcon: ImageLabel? = nil
+	local layout: UIListLayout? = nil
+	local originalSortOrder: Enum.SortOrder? = nil
+	local rows: { [string]: Row } = {}
+	local connections: { RBXScriptConnection } = {}
+	local rootConnections: { RBXScriptConnection } = {}
+	local unregister: (() -> ())? = nil
+	local unsubscribe: (() -> ())? = nil
+	local sizeConnection: RBXScriptConnection? = nil
+	local generation = 0
+	local bindQueued = false
+	local reconcile: () -> ()
+
+	local function resumeTyping(row: Row): ()
+		if
+			row.typeThread ~= nil
+			or row.label.MaxVisibleGraphemes == -1
+			or not controller.IsGroupVisible("notifications")
+		then
+			return
+		end
+		if localPlayer:GetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE) == true then
+			stopTyping(row)
+			row.label.MaxVisibleGraphemes = -1
+			return
+		end
+		local revision, rootGeneration = row.typeRevision, generation
+		local function step(): ()
+			if not alive or rootGeneration ~= generation or revision ~= row.typeRevision then
+				return
+			end
+			row.typeThread = nil
+			if not controller.IsGroupVisible("notifications") then
+				return
+			end
+			local nextCount = row.label.MaxVisibleGraphemes + 1
+			row.label.MaxVisibleGraphemes = if nextCount >= row.graphemes then -1 else nextCount
+			if row.label.MaxVisibleGraphemes ~= -1 then
+				row.typeThread = task.delay(1 / CONFIG.TYPE_CHARS_PER_SECOND, step)
+			end
+		end
+		row.typeThread = task.delay(1 / CONFIG.TYPE_CHARS_PER_SECOND, step)
+	end
+
+	-- The artist's pill is sized for short tips. Widen the pill and its text area to fit the
+	-- message at the label's full height, keeping the dot's absolute size unchanged.
+	local function fitRow(row: Row): ()
+		local parent = holder
+		local root = main
+		if parent == nil or root == nil then
+			return
+		end
+		row.fitRevision += 1
+		local revision = row.fitRevision
+		local text = row.label.Text
+		local params = Instance.new("GetTextBoundsParams")
+		params.Text = text
+		params.Font = row.label.FontFace
+		params.Size = math.max(1, math.floor(row.label.AbsoluteSize.Y * CONFIG.FIT.TEXT_HEIGHT_RATIO))
+		params.Width = CONFIG.FIT.MEASURE_WIDTH_PIXELS
+		task.defer(function(): ()
+			local ok, bounds = pcall(TextService.GetTextBoundsAsync, TextService, params)
+			if not ok or not alive or revision ~= row.fitRevision or row.clone.Parent ~= parent then
+				return
+			end
+			local baseWidth = parent.AbsoluteSize.X * row.cloneSize.X.Scale
+			if baseWidth <= 0 then
+				return
+			end
+			local labelBase = baseWidth * row.labelSize.X.Scale
+			local needed = (bounds :: Vector2).X * (1 + CONFIG.FIT.PADDING_RATIO)
+			local maxFactor = math.max(1, root.AbsoluteSize.X * CONFIG.FIT.MAX_WIDTH_SCALE / baseWidth)
+			local factor = math.clamp(1 + math.max(0, needed - labelBase) / baseWidth, 1, maxFactor)
+			local cloneSize, labelSize, markSize = row.cloneSize, row.labelSize, row.markSize
+			row.clone.Size =
+				UDim2.new(cloneSize.X.Scale * factor, cloneSize.X.Offset, cloneSize.Y.Scale, cloneSize.Y.Offset)
+			row.label.Size = UDim2.new(
+				(labelSize.X.Scale + factor - 1) / factor,
+				labelSize.X.Offset,
+				labelSize.Y.Scale,
+				labelSize.Y.Offset
+			)
+			row.mark.Size = UDim2.new(markSize.X.Scale / factor, markSize.X.Offset, markSize.Y.Scale, markSize.Y.Offset)
+		end)
+	end
+
+	local function render(notices: { HUDNotifications.Notice }): ()
+		local parent, source = holder, template
+		if not alive or parent == nil or source == nil then
+			return
+		end
+		local retained: { [string]: boolean } = {}
+		for _, notice in notices do
+			retained[notice.key] = true
+		end
+		for key, row in rows do
+			if not retained[key] then
+				stopTyping(row)
+				row.clone:Destroy()
+				rows[key] = nil
+			end
+		end
+		for _, notice in notices do
+			local row = rows[notice.key]
+			if row == nil then
+				local clone = source:Clone()
+				local label = clone:FindFirstChild(CONFIG.TEXT_NAME) :: TextLabel
+				local mark = clone:FindFirstChild(CONFIG.MARK_NAME) :: Frame
+				local icon = mark:FindFirstChild(CONFIG.ICON_NAME) :: ImageLabel
+				clone.Name = notice.key
+				clone.Visible = true
+				row = {
+					clone = clone,
+					label = label,
+					mark = mark,
+					icon = icon,
+					cloneSize = clone.Size,
+					labelSize = label.Size,
+					markSize = mark.Size,
+					fitRevision = 0,
+					artistColor = icon.ImageColor3,
+					textRevision = 0,
+					graphemes = 0,
+					typeRevision = 0,
+					typeThread = nil,
+				}
+				rows[notice.key] = row
+				clone.Parent = parent
+			end
+			row.clone.LayoutOrder = -notice.order
+			row.icon.ImageColor3 = if notice.kind == "Problem" then PROBLEM_COLOR else row.artistColor
+			if row.textRevision ~= notice.textRevision then
+				stopTyping(row)
+				row.textRevision = notice.textRevision
+				row.label.Text = notice.text
+				row.graphemes = graphemeCount(notice.text)
+				row.label.MaxVisibleGraphemes = if notice.instant
+						or localPlayer:GetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE) == true
+						or row.graphemes == 0
+					then -1
+					else 0
+				fitRow(row)
+			end
+			resumeTyping(row)
+		end
+	end
+
+	local function unbind(): ()
+		generation += 1
+		bindQueued = false
+		if unsubscribe then
+			unsubscribe()
+			unsubscribe = nil
+		end
+		if unregister then
+			unregister()
+			unregister = nil
+		end
+		if sizeConnection then
+			sizeConnection:Disconnect()
+			sizeConnection = nil
+		end
+		for _, row in rows do
+			stopTyping(row)
+			row.clone:Destroy()
+		end
+		table.clear(rows)
+		if layout and originalSortOrder then
+			layout.SortOrder = originalSortOrder
+		end
+		layout, originalSortOrder = nil, nil
+		holder, template, templateLabel, templateMark, templateIcon = nil, nil, nil, nil, nil
+	end
+
+	local function bind(root: Frame): ()
+		local candidate = root:FindFirstChild(NAMES.NOTIFICATIONS)
+		if candidate == nil or not candidate:IsA("Frame") then
+			return
+		end
+		candidate.Visible = false
+		local source = candidate:FindFirstChild(NAMES.NOTIFICATION_TEMPLATE)
+		if source == nil or not source:IsA("ImageLabel") then
+			return
+		end
+		source.Visible = false
+		local label = source:FindFirstChild(CONFIG.TEXT_NAME)
+		local mark = source:FindFirstChild(CONFIG.MARK_NAME)
+		local icon = if mark then mark:FindFirstChild(CONFIG.ICON_NAME) else nil
+		if
+			label == nil
+			or not label:IsA("TextLabel")
+			or mark == nil
+			or not mark:IsA("Frame")
+			or icon == nil
+			or not icon:IsA("ImageLabel")
+		then
+			return
+		end
+		holder, template, templateLabel, templateMark, templateIcon = candidate, source, label, mark, icon
+		local list = candidate:FindFirstChildOfClass("UIListLayout")
+		if list then
+			layout = list
+			originalSortOrder = list.SortOrder
+			list.SortOrder = Enum.SortOrder.LayoutOrder
+		end
+		-- Pixel widths change with the screen (rotation, window resize); refit every row.
+		sizeConnection = candidate:GetPropertyChangedSignal("AbsoluteSize"):Connect(function(): ()
+			for _, row in rows do
+				fitRow(row)
+			end
+		end)
+		unregister = controller.RegisterPiece("notifications", candidate)
+		unsubscribe = HUDNotifications.Bind(render, controller.IsGroupVisible("notifications"))
+	end
+
+	local function structureChanged(instance: Instance): ()
+		if not alive or bindQueued then
+			return
+		end
+		local parent = instance.Parent
+		local relevant = instance == holder
+			or instance == layout
+			or instance == template
+			or instance == templateLabel
+			or instance == templateMark
+			or instance == templateIcon
+			or (parent == main and instance.Name == NAMES.NOTIFICATIONS)
+			or (parent ~= nil and parent.Parent == main and parent.Name == NAMES.NOTIFICATIONS and instance:IsA(
+				"UIListLayout"
+			))
+			or (parent ~= nil and parent.Parent == main and parent.Name == NAMES.NOTIFICATIONS and instance.Name == NAMES.NOTIFICATION_TEMPLATE)
+			or (template ~= nil and instance:IsDescendantOf(template))
+			or (parent ~= nil and parent.Name == NAMES.NOTIFICATION_TEMPLATE and parent.Parent ~= nil and parent.Parent.Parent == main)
+			or (
+				parent ~= nil
+				and parent.Name == CONFIG.MARK_NAME
+				and parent.Parent ~= nil
+				and parent.Parent.Name == NAMES.NOTIFICATION_TEMPLATE
+				and parent.Parent.Parent ~= nil
+				and parent.Parent.Parent.Parent == main
+			)
+		if not relevant then
+			return
+		end
+		bindQueued = true
+		local expected = generation
+		task.defer(function(): ()
+			if not alive or generation ~= expected then
+				return
+			end
+			unbind()
+			reconcile()
+		end)
+	end
+
+	reconcile = function(): ()
+		if not alive then
+			return
+		end
+		local root = controller.GetRoot()
+		if root ~= main then
+			disconnectAll(rootConnections)
+			unbind()
+			main = root
+			if root then
+				table.insert(rootConnections, root.DescendantAdded:Connect(structureChanged))
+				table.insert(rootConnections, root.DescendantRemoving:Connect(structureChanged))
+			end
+		end
+		if holder == nil and root then
+			bind(root)
+		else
+			HUDNotifications.SetVisible(holder ~= nil and controller.IsGroupVisible("notifications"))
+			for _, row in rows do
+				if controller.IsGroupVisible("notifications") then
+					resumeTyping(row)
+				else
+					stopTyping(row)
+				end
+			end
+		end
+	end
+
+	table.insert(connections, controller.Changed:Connect(reconcile))
+	table.insert(
+		connections,
+		localPlayer:GetAttributeChangedSignal(CONFIG.REDUCED_MOTION_ATTRIBUTE):Connect(function(): ()
+			if localPlayer:GetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE) == true then
+				for _, row in rows do
+					stopTyping(row)
+					row.label.MaxVisibleGraphemes = -1
+				end
+			end
+		end)
+	)
+	reconcile()
+	return function(): ()
+		alive = false
+		disconnectAll(connections)
+		disconnectAll(rootConnections)
+		unbind()
+		main = nil
+	end
+end
+
+return HUDNotificationView

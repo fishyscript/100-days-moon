@@ -603,6 +603,12 @@ do
   local oxygenHintRunId: string? = nil
   local oxygenHintPreviousValue: number? = nil
   local oxygenHintPreviousMaximum: number? = nil
+  -- The source-mapping suite checks copy/kind/lifetime; this owner suite checks delivery.
+  local replacementHints: { boolean } = {}
+  local HUDNotificationSources = {
+    OxygenHint = function(hasBracelet: boolean): boolean return hasBracelet end,
+    Publish = function(hasBracelet: boolean): () table.insert(replacementHints, hasBracelet) end,
+  }
   local status = { Visible = true }
   local openingFade = { SetAlpha = function(_alpha: number): () end }
   local openingRevealActive, openingRevealed, openingRevealEndsAt = false, false, 0
@@ -664,6 +670,7 @@ do
   expect(attrs[OXYGEN_UPGRADE_HINT_CONFIG.REVISION_ATTRIBUTE_NAME] == 1, "Downward crossing must publish oxygen hint revision")
   expect(attrs[OXYGEN_UPGRADE_HINT_CONFIG.TEXT_ATTRIBUTE_NAME] == OXYGEN_UPGRADE_HINT_CONFIG.BRACELET_FIRST_TEXT,
     "Oxygen hint must still publish storage-bracelet-first copy")
+  expect(#replacementHints == 1 and replacementHints[1] == false, "Bracelet-first hint must reach notifications once")
   expect(not oxygenWarningActive and pulses == 0, "Disabled legacy warning must not start its pulse")
   expect(oxygenCaption.Text == "OXYGEN", "Disabled legacy caption must not show depleted copy")
   attrs.Oxygen = 100
@@ -679,6 +686,7 @@ do
   expect(attrs[OXYGEN_UPGRADE_HINT_CONFIG.REVISION_ATTRIBUTE_NAME] == 2, "New run must publish its hint revision")
   expect(attrs[OXYGEN_UPGRADE_HINT_CONFIG.TEXT_ATTRIBUTE_NAME] == OXYGEN_UPGRADE_HINT_CONFIG.UPGRADE_TEXT,
     "Bracelet owner must still receive tank-upgrade hint")
+  expect(#replacementHints == 2 and replacementHints[2] == true, "New run's tank upgrade hint must reach notifications once")
   for _, phase in { "Blackout", "CollectPickaxes", "FirstContact", "RestoreGenerator", "NormalRun" } do
     world[GameConfig.RUN_OPENING.ATTRIBUTES.PHASE] = phase
     status.Visible = true

@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local CampHudRules = require(ReplicatedStorage.Shared.Modules.CampHudRules)
 local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
@@ -986,12 +987,21 @@ updateOpeningPresentation = function(): ()
 	revealTween:Play()
 end
 
-local function updateDay()
+local function updateDay(): ()
 	local currentDay = getCurrentDay()
 	local previousDay = lastRenderedDay
 	dayValue.Text = string.format("%03d", currentDay)
 	if previousDay ~= nil and currentDay ~= previousDay then
 		if dayPanelRevealed and currentDay > previousDay and workspace:GetAttribute("RunState") == "Active" then
+			if currentDay - previousDay > 1 then
+				local rescuedCount = workspace:GetAttribute("RescuedAstronautCount")
+				local bonusDays = if type(rescuedCount) == "number" and rescuedCount == rescuedCount
+					then math.clamp(math.floor(rescuedCount), 0, GameConfig.RESCUE.MAX_DELIVERED)
+					else 0
+				if bonusDays > 0 then
+					HUDNotificationSources.Publish(HUDNotificationSources.RescueBonus(bonusDays))
+				end
+			end
 			if isFoundationPresentationBlockingDayTransition() then
 				deferDayTransition(previousDay, currentDay)
 			else

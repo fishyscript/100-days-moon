@@ -48,6 +48,7 @@ local modules: any = {
 	GameConfig = GameConfig,
 	HUDHotbar = { Start = function(_controller: any): () end },
 	HUDVitals = { Start = function(_controller: any): () end },
+	HUDNotificationView = { Start = function(_controller: any): () end },
 }
 environment.require = function(token: any): any
 	local name = if type(token) == "string" then token else token._path

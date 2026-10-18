@@ -9,6 +9,7 @@ local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.Run
 local HUDHotbar = require(script.Parent.Parent.UI.HUD.HUDHotbar)
 local HUDVitals = require(script.Parent.Parent.UI.HUD.HUDVitals)
 local HUDDay = require(script.Parent.Parent.UI.HUD.HUDDay)
+local HUDNotificationView = require(script.Parent.Parent.UI.HUD.HUDNotificationView)
 
 export type Stage = HUDConfig.Stage
 export type Group = HUDConfig.Group
@@ -319,6 +320,7 @@ function HUDController.Init(): ()
 	HUDHotbar.Start(HUDController)
 	HUDVitals.Start(HUDController)
 	HUDDay.Start(HUDController)
+	HUDNotificationView.Start(HUDController)
 end
 
 return HUDController

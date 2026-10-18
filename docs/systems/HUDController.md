@@ -16,7 +16,7 @@ crafting menu and the end of a run. Spec:
   a `Changed` event for the view modules added in later build steps. A
   piece stays hidden until a view registers it, so the artist's placeholder
   content never shows. The 4 decorative `Main.Line` images, hotbar and
-  vitals and day counter are wired (build steps 1–4).
+  vitals, day counter and notifications are wired (build steps 1–5).
 - [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau): started by
   `HUDController.Init`, with the controller passed in to avoid a circular
   require. Binds the artist's `Main.HotBar` slots, hides `ItemIcon`, and
@@ -163,10 +163,85 @@ and [SurvivalHUDController](../../src/client/Controllers/SurvivalHUDController.l
   when the day jumped by more than one while `RescuedAstronautCount` was
   positive. That copy is handled in step 5 (notifications).
 
+## Notifications (step 5)
+
+Sources: [approved spec](../specs/new-game-hud.md#notifications),
+[HUDNotifications](../../src/shared/UI/HUDNotifications.luau),
+[HUDNotificationView](../../src/client/UI/HUD/HUDNotificationView.luau),
+[HUDNotificationSources](../../src/shared/UI/HUDNotificationSources.luau), and
+[HUDConfig.NOTIFICATIONS](../../src/shared/Config/HUDConfig.luau).
+
+- `HUDController.Init` starts the view, which registers `Main.Notifications`
+  as `notifications` and clones the artist's hidden `Bck` template. Newest
+  rows use the lowest `LayoutOrder`; the existing layout's sort order is
+  captured and restored on unbind. `TaskT` receives the full string once,
+  then scheduled tasks advance `MaxVisibleGraphemes` at 40 characters/second.
+  `ReducedHudMotion` reveals all text immediately. Tip/Good preserve the
+  captured dot color; Problem uses the configured RGB 255/75/75. Fade,
+  slide, blink and bump motion remain step 11.
+- `Show(key, text, kind, seconds?)` refreshes/replaces a key; equal text
+  refreshes its timer without restarting typing. Omitting seconds makes it
+  persistent. `Update(key, text)` swaps persistent text without typing;
+  `Clear(key)` removes it. Hidden/unbound arrivals wait, and elapsed
+  transients expire even while hidden. Three rows show at most, with the
+  oldest transient removed first on arrival. Extra persistent records wait
+  behind newer rows and return when space opens. Lobby calls are no-ops.
+- Root/template/layout replacement disconnects the old binding, cancels
+  typing, destroys clones and restores captured layout properties. The
+  logical queue survives root replacement. Existing controller rules keep
+  notifications allowed while spectating and holding crafted output.
+- [AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau)
+  publishes the `objective` key from cue IDs, with the opening-phase copy
+  as fallback; absent objectives clear it. World Highlight, EdgeChevron and
+  InteractPulse remain. [FoundationApp](../../src/shared/UI/Foundation/FoundationApp.luau)
+  owns the persistent `raid` count (`Update` after first show), raid-clear,
+  training completion variants, opening knife/recovery, generator rejection
+  and refined-material delivery. Its existing refined-material binder feeds
+  both consumers from the same merged deltas and four-second spacing.
+- Controller sources map existing codes/attributes through
+  `HUDNotificationSources`: [Astronaut](../../src/client/Controllers/AstronautController.luau)
+  rescue codes, [Hotbar](../../src/client/Controllers/HotbarController.luau)
+  bracelet reasons, [Interaction](../../src/client/Controllers/InteractionController.luau)
+  drag reasons, [MiningPresentation](../../src/client/Controllers/MiningPresentationController.luau)
+  accepted-hit discovery, [Vitals](../../src/client/Controllers/VitalsHUDController.luau)
+  oxygen hints, [RevealBoundary](../../src/client/Controllers/RevealBoundaryController.luau)
+  edge state and [Survival](../../src/client/Controllers/SurvivalHUDController.luau)
+  rescue day bonuses. The startup boundary pickaxe variant and astronaut's
+  duplicate bracelet-full feedback are dropped. Accepted carries no longer
+  publish `CARRYING` notices; refusal attribute publication remains.
+- All new copy lives in `HUDConfig.NOTIFICATIONS.COPY`; dynamic material
+  names use [TitleCase](../../src/shared/Modules/TitleCase.luau). Good/Problem
+  default to 3.5 seconds, oxygen hints to 6 seconds, generator refusals to
+  2 seconds. Bracelet progress uses the existing configured coal cost (3),
+  rather than the spec's illustrative `3/5`. Old `GameConfig` and
+  `FoundationConfig` strings remain unchanged.
+- Map expansion uses a finite increase in the replicated generator
+  `ExplorationRadius`, with initial/replacement baselines silent; preparation
+  hints do not announce expansion. `FoundationApp` keeps the old hint
+  subscription for its queue and rebinds map/marker replacements. The
+  existing publication is in
+  [MapRevealSystem](../../src/server/Systems/MapRevealSystem.luau); no server
+  change is required.
+- Offline coverage: [run-notification-tests.mjs](../../tools/hud/run-notification-tests.mjs),
+  plus the existing onboarding and HUD suites. The new tests execute the
+  production queue/view and source mappings with engine doubles; owner
+  tests cover old visual gates and draining busy/completion timers.
+- Pill width: the artist's `Bck` is sized for short tips, so each clone is
+  widened to fit its message. The text is measured with
+  `TextService:GetTextBoundsAsync` at the label's height. The pill and
+  `TaskT` grow, while `MarkH`'s share shrinks so the dot keeps its size.
+  Width is capped at `NOTIFICATIONS.FIT.MAX_WIDTH_SCALE` of the HUD, and
+  rows are refit when the screen size changes.
+- Checked in Studio Play at desktop size (2026-10-18). The objective tip
+  "Collect a Pickaxe!" showed with the green dot and the old strip was
+  hidden with its busy flag clear. A generator refusal showed red, typed
+  out, and fit on one line at full size (`TextFits`). Phone and tablet fit,
+  and live gameplay timing for each source, are (verify).
+
 ## Old HUD flags
 
 `HUDConfig.LEGACY_ENABLED` gates each old piece at its owner. As of build
-step 4, these are off:
+step 5, these are off:
 - `HOTBAR`: the five legacy slot buttons and `LunarItemCaption` stay
   hidden even if `VisualSystem` restyles them. `GameHUD.Hotbar` and its
   `LunarHintDock` remain for the existing React drop hint and Helmet
@@ -189,8 +264,17 @@ step 4, these are off:
 - `DAY_TRANSITION`: keeps `MoonHUD.Root.DayTransition.Visible` false, so
   Foundation does not treat it as a notice blocker. Day-one completion
   bookkeeping is immediate (`SurvivalHUDController`).
+- `NOTICES`: gates Foundation's opening strip, personal toast and completion
+  toast at their visual owners; their hooks and timers still drain
+  `FoundationPrimaryNoticeVisible` and completion bookkeeping. Also gates
+  Astronaut's `ActionFeedback`, AdaptiveGuidance's `InstructionPill` text
+  and RevealBoundary's panel, retaining world cues and character tracking.
+  Sources: [FoundationApp](../../src/shared/UI/Foundation/FoundationApp.luau),
+  [AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau),
+  [AstronautController](../../src/client/Controllers/AstronautController.luau),
+  [RevealBoundaryController](../../src/client/Controllers/RevealBoundaryController.luau).
 
-The rest are turned off as their replacements land (spec build steps 5–7).
+The rest are turned off as their replacements land (spec build steps 6–7).
 
 ## Studio state
 

@@ -9,6 +9,9 @@ local Workspace = game:GetService("Workspace")
 local React = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("React")) :: any
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
+local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
@@ -339,7 +342,10 @@ local function useRaidPresentationSnapshot(placeKind: string): RaidPresentationS
 	return snapshot
 end
 
-local function bindRefinedMaterialNotices(enqueue: (string) -> ()): () -> ()
+local function bindRefinedMaterialNotices(
+	enqueue: (string) -> (),
+	onRefined: ((string, number, number) -> ())?
+): () -> ()
 	local config = GameConfig.CRAFTING
 	local noticeConfig = config.MATERIAL_NOTICE
 	local previous: { [string]: number } = {}
@@ -383,12 +389,18 @@ local function bindRefinedMaterialNotices(enqueue: (string) -> ()): () -> ()
 		end
 		while #pendingOrder > 0 do
 			local materialId = table.remove(pendingOrder, 1)
+			if materialId == nil then
+				break
+			end
 			local gain = pending[materialId]
 			if gain ~= nil then
 				pending[materialId] = nil
 				local total = readCount(materialId)
 				if total ~= nil then
 					enqueue(string.format(noticeConfig.FORMAT, gain, config.MATERIALS[materialId].displayName, total))
+					if onRefined ~= nil then
+						onRefined(config.MATERIALS[materialId].displayName, gain, total)
+					end
 					nextNoticeAt = os.clock() + noticeConfig.COOLDOWN_SECONDS
 					break
 				end
@@ -489,12 +501,7 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 				and resourceRevisionValue == resourceRevisionValue
 			then math.max(0, math.floor(resourceRevisionValue))
 			else 0
-		local gameMap = Workspace:FindFirstChild("GameMap")
-		local revealRevisionValue = if gameMap then gameMap:GetAttribute(mapAttributes.REVEAL_HINT_REVISION) else nil
-		local previousRevealRevision = if type(revealRevisionValue) == "number"
-				and revealRevisionValue == revealRevisionValue
-			then math.max(0, math.floor(revealRevisionValue))
-			else 0
+		local disposed = false
 		local function enqueue(text: string)
 			local callback = enqueueRef.current
 			if callback ~= nil then
@@ -513,6 +520,7 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 					and localPlayer:GetAttribute(noticeConfig.RECOVERY_USED_ATTRIBUTE_NAME) ~= true
 				then
 					enqueue(noticeConfig.EMERGENCY_WEAPON_GRANTED)
+					HUDNotificationSources.Publish(HUDNotificationSources.EmergencyKnife(false))
 				end
 				previousEmergency = currentEmergency
 			end)
@@ -523,10 +531,12 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 				if previousRecovering and not currentRecovering then
 					task.defer(function()
 						if
-							localPlayer:GetAttribute(noticeConfig.RECOVERY_USED_ATTRIBUTE_NAME) == true
+							not disposed
+							and localPlayer:GetAttribute(noticeConfig.RECOVERY_USED_ATTRIBUTE_NAME) == true
 							and localPlayer:GetAttribute("IsAlive") == true
 						then
 							enqueue(noticeConfig.RECOVERY_COMPLETE)
+							HUDNotificationSources.Publish(HUDNotificationSources.Revived())
 						end
 					end)
 				end
@@ -542,6 +552,7 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 					else 0
 				if revision ~= previousClearNoticeRevision and revision > 0 then
 					enqueue(noticeConfig.EMERGENCY_WEAPON_EXPIRING)
+					HUDNotificationSources.Publish(HUDNotificationSources.EmergencyKnife(true))
 				end
 				previousClearNoticeRevision = revision
 			end)
@@ -564,9 +575,15 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 			:GetAttributeChangedSignal(GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_REVISION_ATTRIBUTE)
 			:Connect(function()
 				enqueue(GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_TEXT)
+				HUDNotificationSources.Publish(HUDNotificationSources.GeneratorRefusal())
 			end)
 		local pickupFeedback = GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK
-		local disconnectMaterialNotices = bindRefinedMaterialNotices(enqueue)
+		local disconnectMaterialNotices = bindRefinedMaterialNotices(
+			enqueue,
+			function(name: string, gain: number, total: number): ()
+				HUDNotificationSources.Publish(HUDNotificationSources.Refined(name, gain, total))
+			end
+		)
 		local oxygenHint = GameConfig.OXYGEN.UPGRADE_HINT
 		local oxygenHintConnection = localPlayer
 			:GetAttributeChangedSignal(oxygenHint.REVISION_ATTRIBUTE_NAME)
@@ -584,22 +601,103 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 					enqueue(text)
 				end
 			end)
-		local revealHintConnection = if gameMap
-			then gameMap:GetAttributeChangedSignal(mapAttributes.REVEAL_HINT_REVISION):Connect(function()
-				local value = gameMap:GetAttribute(mapAttributes.REVEAL_HINT_REVISION)
-				local revision = if type(value) == "number" and value == value
-					then math.max(0, math.floor(value))
-					else 0
-				if revision ~= previousRevealRevision and revision > 0 then
-					local text = gameMap:GetAttribute(mapAttributes.REVEAL_HINT)
-					if type(text) == "string" then
-						enqueue(text)
-					end
+		local boundMap: Instance? = nil
+		local revealHintConnection: RBXScriptConnection? = nil
+		local radiusConnection: RBXScriptConnection? = nil
+		local mapChildConnections: { RBXScriptConnection } = {}
+		local function disconnectMap(): ()
+			if revealHintConnection ~= nil then
+				revealHintConnection:Disconnect()
+				revealHintConnection = nil
+			end
+			if radiusConnection ~= nil then
+				radiusConnection:Disconnect()
+				radiusConnection = nil
+			end
+			for _, connection in mapChildConnections do
+				connection:Disconnect()
+			end
+			table.clear(mapChildConnections)
+		end
+		local function bindRevealHints(): ()
+			local gameMap = Workspace:FindFirstChild(HUDConfig.NAMES.GAME_MAP)
+			if gameMap == boundMap then
+				return
+			end
+			disconnectMap()
+			boundMap = gameMap
+			if gameMap == nil then
+				return
+			end
+			local boundMarker: Instance? = nil
+			local function bindRadius(): ()
+				if radiusConnection ~= nil then
+					radiusConnection:Disconnect()
+					radiusConnection = nil
 				end
-				previousRevealRevision = revision
-			end)
-			else nil
+				boundMarker = gameMap:FindFirstChild(HUDConfig.NAMES.GENERATOR_MARKER)
+				local marker = boundMarker
+				if marker == nil then
+					return
+				end
+				local attribute = HUDConfig.NOTIFICATIONS.EXPLORATION_RADIUS_ATTRIBUTE
+				local previousRadius = marker:GetAttribute(attribute)
+				radiusConnection = marker:GetAttributeChangedSignal(attribute):Connect(function(): ()
+					local radius = marker:GetAttribute(attribute)
+					-- A hint can say "preparing" before the generator changes level. Actual
+					-- boundary growth is the replicated confirmation that the map expanded.
+					if type(radius) == "number" and radius == radius and radius < math.huge then
+						if type(previousRadius) == "number" and radius > previousRadius then
+							HUDNotificationSources.Publish(HUDNotificationSources.MapExpanded())
+						end
+						previousRadius = radius
+					end
+				end)
+			end
+			bindRadius()
+			table.insert(
+				mapChildConnections,
+				gameMap.ChildAdded:Connect(function(child: Instance): ()
+					if child.Name == HUDConfig.NAMES.GENERATOR_MARKER then
+						bindRadius()
+					end
+				end)
+			)
+			table.insert(
+				mapChildConnections,
+				gameMap.ChildRemoved:Connect(function(child: Instance): ()
+					if child == boundMarker then
+						bindRadius()
+					end
+				end)
+			)
+			local previousRevealRevision = gameMap:GetAttribute(mapAttributes.REVEAL_HINT_REVISION)
+			revealHintConnection = gameMap
+				:GetAttributeChangedSignal(mapAttributes.REVEAL_HINT_REVISION)
+				:Connect(function(): ()
+					local revision = gameMap:GetAttribute(mapAttributes.REVEAL_HINT_REVISION)
+					if type(revision) == "number" and revision > 0 and revision ~= previousRevealRevision then
+						local text = gameMap:GetAttribute(mapAttributes.REVEAL_HINT)
+						if type(text) == "string" then
+							enqueue(text)
+						end
+					end
+					previousRevealRevision = revision
+				end)
+		end
+		bindRevealHints()
+		local mapAddedConnection = Workspace.ChildAdded:Connect(function(child: Instance): ()
+			if child.Name == HUDConfig.NAMES.GAME_MAP then
+				bindRevealHints()
+			end
+		end)
+		local mapRemovedConnection = Workspace.ChildRemoved:Connect(function(child: Instance): ()
+			if child == boundMap then
+				bindRevealHints()
+			end
+		end)
 		return function()
+			disposed = true
 			emergencyConnection:Disconnect()
 
 			recoveryConnection:Disconnect()
@@ -609,9 +707,9 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 			pickupNoticeConnection:Disconnect()
 			disconnectMaterialNotices()
 			oxygenHintConnection:Disconnect()
-			if revealHintConnection then
-				revealHintConnection:Disconnect()
-			end
+			mapAddedConnection:Disconnect()
+			mapRemovedConnection:Disconnect()
+			disconnectMap()
 		end
 	end, { placeKind })
 
@@ -1337,7 +1435,7 @@ local function CompletionToast(props: any)
 		position = UDim2.fromScale(0.5, 0.5),
 		anchorPoint = Vector2.new(0.5, 0.5),
 		size = UDim2.fromOffset(340, 88),
-		visible = props.visible,
+		visible = props.visible and HUDConfig.LEGACY_ENABLED.NOTICES,
 		reducedMotion = props.reducedMotion,
 		desktopScale = props.desktopScale,
 		zIndex = 120,
@@ -1411,7 +1509,7 @@ local function OpeningPhaseStrip(props: any)
 		asset = if string.find(text, "CONTACT", 1, true) then Moon.ASSETS.Timer else Moon.ASSETS.Target,
 		size = UDim2.fromOffset(width, TUTORIAL.HINTS.OPENING_STRIP_HEIGHT_PIXELS),
 		position = UDim2.new(0.5, 0, 0, openingStripTop(props.compact, props.viewportSize)),
-		visible = props.visible,
+		visible = props.visible and HUDConfig.LEGACY_ENABLED.NOTICES,
 		reducedMotion = props.reducedMotion,
 		desktopScale = props.desktopScale,
 		zIndex = 88,
@@ -1434,7 +1532,7 @@ local function PersonalNoticeToast(props: any)
 			0,
 			personalNoticeTop(props.compact, props.openingStripVisible, props.desktopScale or 1, props.viewportSize)
 		),
-		visible = props.visible,
+		visible = props.visible and HUDConfig.LEGACY_ENABLED.NOTICES,
 		reducedMotion = props.reducedMotion,
 		desktopScale = props.desktopScale,
 		zIndex = 94,
@@ -1542,12 +1640,17 @@ local function EmergencyTransmission(props: any)
 end
 
 local function FoundationApp(props: FoundationAppProps)
+	React.useEffect(function(): () -> ()
+		HUDNotifications.SetPlaceKind(props.placeKind)
+		return noop
+	end, { props.placeKind })
 	local compact, viewportSize = useViewportCompact()
 	local desktopScale = ResponsiveUIRules.GetDesktopContentScale(viewportSize)
 	local notificationScale = ResponsiveUIRules.GetNotificationScale(viewportSize, UserInputService.TouchEnabled)
 	local openingSnapshot = useRunOpeningSnapshot(props.placeKind)
 	local raidSnapshot = useRaidPresentationSnapshot(props.placeKind)
-	local raidInterrupting, dayInterrupting, craftingOpen = usePresentationInterruption(props.placeKind)
+	local raidInterrupting, dayInterrupting, craftingOpen, craftingMenuOpen =
+		usePresentationInterruption(props.placeKind)
 	local dropHintKind, dropHintInput = useDropActionHint(props.placeKind)
 	local fieldManualOpen, setFieldManualOpen = React.useState(false)
 	local guidanceEnabled, setGuidanceEnabled =
@@ -1581,6 +1684,8 @@ local function FoundationApp(props: FoundationAppProps)
 	local openingRaidCompletionExpectedRef = React.useRef(false)
 	local openingRaidCohortCapturedRef = React.useRef(false)
 	local previousStepEventRef = React.useRef(props.tutorial.stepEvent)
+	local raidNotificationActiveRef = React.useRef(false)
+	local previousRaidStateRef = React.useRef(raidSnapshot.state)
 	-- The V3 blackout is intentionally immediate and interactive. The legacy
 	-- multi-line transmission remains defined for rolling compatibility but is
 	-- never presented by the adaptive opening.
@@ -1893,6 +1998,49 @@ local function FoundationApp(props: FoundationAppProps)
 	local completionSequenceActive = completionPresentationPending
 		or openingCompletionExpectedNow
 		or completionToastVisible
+	local raidNotificationDependencies: { string | number } = {
+		props.placeKind,
+		tostring(raidState),
+		raidSnapshot.enemiesRemaining,
+	}
+
+	React.useEffect(function(): () -> ()
+		if props.placeKind ~= "Game" then
+			return noop
+		end
+		if raidObjectiveWindow then
+			local notice = HUDNotificationSources.Raid(raidSnapshot.enemiesRemaining)
+			if raidNotificationActiveRef.current then
+				HUDNotifications.Update(notice.key, notice.text)
+			else
+				HUDNotificationSources.Publish(notice)
+				raidNotificationActiveRef.current = true
+			end
+		else
+			HUDNotifications.Clear("raid")
+			raidNotificationActiveRef.current = false
+			if raidState == GameConfig.RAIDS.STATES.CLEARED and previousRaidStateRef.current ~= raidState then
+				HUDNotificationSources.Publish(HUDNotificationSources.RaidSurvived())
+			end
+		end
+		previousRaidStateRef.current = raidState
+		return noop
+	end, raidNotificationDependencies)
+
+	React.useEffect(function(): () -> ()
+		if props.placeKind == "Game" and completionToastVisible then
+			HUDNotificationSources.Publish(
+				HUDNotificationSources.Training(completionReceiptConfirmed, props.tutorial.bonusGranted == true)
+			)
+		end
+		return noop
+	end, { props.placeKind, completionToastVisible, completionReceiptConfirmed, props.tutorial.bonusGranted })
+
+	React.useEffect(function(): () -> ()
+		return function(): ()
+			HUDNotifications.Clear("raid")
+		end
+	end, {})
 
 	React.useEffect(function()
 		if not completionActuallyVisible then

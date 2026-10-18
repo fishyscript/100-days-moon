@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CameraModeController = require(script.Parent.CameraModeController)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
@@ -539,7 +540,7 @@ local function getObserverPosition(): Vector3?
 	return if camera then camera.CFrame.Position else nil
 end
 
-local function publishResourceDiscovery(oreType: string)
+local function publishResourceDiscovery(oreType: string): ()
 	if oreType == "" or discoveredResourceTypes[oreType] then
 		return
 	end
@@ -548,6 +549,7 @@ local function publishResourceDiscovery(oreType: string)
 		return
 	end
 	discoveredResourceTypes[oreType] = true
+	HUDNotificationSources.Publish(HUDNotificationSources.Discovery(oreType))
 	localPlayer:SetAttribute(GameConfig.CRAFTING.DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX .. oreType, true)
 	local discovery = GameConfig.MAP_GENERATION.DISCOVERY
 	localPlayer:SetAttribute(discovery.PLAYER_NOTICE_ATTRIBUTE, `{discovery.TITLE_PREFIX}{string.upper(oreType)}`)

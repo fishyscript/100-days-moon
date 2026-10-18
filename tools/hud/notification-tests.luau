@@ -1,0 +1,435 @@
+--!strict
+-- Appended to the shared HUD engine doubles; executes complete production modules.
+local localPlayer = Instance.new("Player")
+local workspace = Instance.new("Workspace")
+function workspace:GetServerTimeNow(): number
+	return clockNow
+end
+function methods:WaitForChild(name: string): any
+	return assert(self:FindFirstChild(name), "Missing fixture child: " .. name)
+end
+function methods:Fire(...: any): ()
+	self.Event:Fire(...)
+end
+local originalIsA = methods.IsA
+function methods:IsA(class: string): boolean
+	return (self.ClassName == "Part" and class == "BasePart") or originalIsA(self, class)
+end
+local function moduleToken(name: string): any
+	return setmetatable({ _path = name }, {
+		__index = function(_self: any, key: string): any
+			return moduleToken(key)
+		end,
+	})
+end
+local Color3 = {
+	fromRGB = function(r: number, g: number, b: number): any
+		return { R = r, G = g, B = b }
+	end,
+}
+-- The standalone Luau CLI lacks Roblox's graphemes iterator. The strings below
+-- use ASCII, except one combining-mark fixture modeled as a single grapheme.
+local fixtureUtf8 = table.clone(utf8)
+fixtureUtf8.graphemes = function(value: string): any
+	local offsets = {}
+	for offset, codepoint in utf8.codes(value) do
+		if codepoint ~= 0x301 then
+			table.insert(offsets, offset)
+		end
+	end
+	local index = 0
+	return function(): (number?, number?)
+		index += 1
+		local offset = offsets[index]
+		return offset, if offset then (offsets[index + 1] or #value + 1) - 1 else nil
+	end
+end
+local game: any = {
+	PlaceId = GameConfig.PLACE_IDS.GAME,
+	GetService = function(_self: any, name: string): any
+		if name == "Players" then
+			return { LocalPlayer = localPlayer }
+		elseif name == "Workspace" then
+			return workspace
+		elseif name == "ReplicatedStorage" then
+			return {
+				Shared = {
+					Config = { HUDConfig = "HUDConfig", GameConfig = "GameConfig" },
+					Modules = { RunOpeningPresentationRules = "RunOpeningPresentationRules" },
+					UI = { HUDNotifications = "HUDNotifications" },
+				},
+			}
+		elseif name == "TextService" then
+			-- Pill fitting measures text; a width proportional to length is enough here.
+			return {
+				GetTextBoundsAsync = function(_service: any, params: any): any
+					return { X = #params.Text * params.Size * 0.5, Y = params.Size }
+				end,
+			}
+		end
+		error("Unexpected service in event-driven notifications: " .. name)
+	end,
+}
+local environment: any = setmetatable({
+	Instance = Instance,
+	task = task,
+	Color3 = Color3,
+	Enum = Enum,
+	utf8 = fixtureUtf8,
+	os = {
+		clock = function(): number
+			return clockNow
+		end,
+	},
+	script = moduleToken("script"),
+	game = game,
+}, { __index = getfenv() })
+local modules: any = {
+	GameConfig = GameConfig,
+	HUDHotbar = { Start = function(_controller: any): () end },
+	HUDVitals = { Start = function(_controller: any): () end },
+	HUDDay = { Start = function(_controller: any): () end },
+}
+environment.require = function(token: any): any
+	local name = if type(token) == "string" then token else token._path
+	if modules[name] then
+		return modules[name]
+	end
+	local loaded, message = loadstring(assert(sources[name], "Missing production source: " .. name), "@" .. name)
+	assert(loaded, message)
+	setfenv(loaded, environment)
+	local result = loaded()
+	modules[name] = result
+	return result
+end
+local HUDConfig = environment.require("HUDConfig")
+local API = environment.require("HUDNotifications")
+local View = environment.require("HUDNotificationView")
+local CONFIG = HUDConfig.NOTIFICATIONS
+local latest: { any } = {}
+local calls = 0
+local function delivered(notices: { any }): ()
+	latest = notices
+	calls += 1
+end
+local function notice(key: string): any
+	for _, entry in latest do
+		if entry.key == key then
+			return entry
+		end
+	end
+	return nil
+end
+local function reset(): ()
+	API.SetPlaceKind("Lobby")
+	API.SetPlaceKind("Game")
+	latest = {}
+end
+local function pendingJobs(): number
+	local count = 0
+	for _, job in scheduled do
+		if not job.cancelled then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- Queues before binding and expires while hidden; persistent entries have no timer.
+API.Show("objective", "Collect a Pickaxe!", "Tip")
+API.Show("expired", "Old", "Good", 1)
+advance(1)
+local detach = API.Bind(delivered, false)
+expect(calls == 0, "Hidden binding delivered messages")
+API.SetVisible(true)
+expect(#latest == 1 and notice("objective") ~= nil, "Unbound queue lost persistent or retained expired transient")
+expect(pendingJobs() == 0, "Persistent notice scheduled an expiry")
+local revision = notice("objective").textRevision
+API.Show("objective", "Collect a Pickaxe!", "Tip")
+expect(#latest == 1 and notice("objective").textRevision == revision, "Same text refresh retyped or duplicated")
+API.Show("objective", "Mine Ore!", "Tip")
+expect(
+	notice("objective").textRevision ~= revision and not notice("objective").instant,
+	"Replacement must type changed text"
+)
+API.Update("objective", "Refine Ore!")
+expect(
+	notice("objective").text == "Refine Ore!" and notice("objective").instant,
+	"Persistent Update must swap without retyping"
+)
+API.Update("missing", "Nothing")
+expect(#latest == 1, "Update created a missing key")
+
+API.Show("toast", "Toast", "Good", 2)
+revision = notice("toast").textRevision
+advance(1)
+API.Show("toast", "Toast", "Good", 2)
+expect(notice("toast").textRevision == revision, "Same-key transient refresh retyped")
+API.Update("toast", "Changed")
+expect(notice("toast").text == "Toast", "Update changed a transient")
+advance(1.1)
+expect(notice("toast") ~= nil, "Refreshed timer expired at old deadline")
+advance(0.9)
+expect(notice("toast") == nil and notice("objective") ~= nil, "Refreshed deadline or persistent lifetime wrong")
+
+API.Show("first", "First", "Good", 9)
+API.Show("second", "Second", "Good", 9)
+API.Show("third", "Third", "Good", 9)
+expect(
+	#latest == CONFIG.MAX_VISIBLE and notice("first") == nil and notice("objective") ~= nil,
+	"Capacity must evict oldest transient first"
+)
+API.Clear("second")
+expect(notice("second") == nil, "Clear did not remove key")
+API.Clear("missing")
+API.SetVisible(false)
+local hiddenCalls = calls
+API.Show("hidden", "Hidden", "Problem", 1)
+advance(2)
+expect(calls == hiddenCalls, "Hidden queue published a visual update")
+API.SetVisible(true)
+expect(notice("hidden") == nil, "Hidden transient survived expiry")
+reset()
+for _, key in { "one", "two", "three", "four" } do
+	API.Show(key, key, "Tip")
+end
+expect(#latest == 3 and notice("one") == nil, "All-persistent visible capacity failed")
+API.Clear("four")
+expect(#latest == 3 and notice("one") ~= nil, "Capacity discarded an uncleared persistent record")
+API.Show("transient", "Temporary", "Good", 1)
+expect(
+	#latest == 3 and notice("transient") ~= nil and notice("one") == nil,
+	"Transient did not temporarily displace oldest persistent"
+)
+advance(1)
+expect(
+	#latest == 3 and notice("one") ~= nil and notice("transient") == nil,
+	"Persistent did not return after transient expiry"
+)
+reset()
+detach()
+local freshDetach = API.Bind(delivered, true)
+detach()
+API.Show("newbind", "New", "Tip")
+expect(notice("newbind") ~= nil, "Stale binding cleanup removed the replacement listener")
+freshDetach()
+reset()
+API.SetPlaceKind("Lobby")
+API.Show("lobby", "Ignored", "Good", 5)
+expect(pendingJobs() == 0, "Lobby calls scheduled work")
+API.SetPlaceKind("Game")
+detach = API.Bind(delivered, true)
+expect(#latest == 0, "Lobby retained notification state")
+detach()
+
+local artistColor = Color3.fromRGB(93, 255, 5)
+local function makeRoot(): any
+	local main = Instance.new("Frame")
+	main.Name = "Main"
+	local holder = child(main, "Frame", "Notifications")
+	child(holder, "UIListLayout", "UIListLayout").SortOrder = Enum.SortOrder.Name
+	local template = child(holder, "ImageLabel", "Bck")
+	local label = child(template, "TextLabel", "TaskT")
+	label.Text = "Pick Up Fuel!"
+	label.MaxVisibleGraphemes = -1
+	child(template, "UIListLayout", "UIListLayout")
+	child(child(template, "Frame", "MarkH"), "ImageLabel", "Icon").ImageColor3 = artistColor
+	return main
+end
+local root: any = nil
+local visible = true
+local registrations = 0
+local registered: { [any]: boolean } = {}
+local Controller: any = { Changed = makeSignal() }
+function Controller.GetRoot(): any
+	return root
+end
+function Controller.IsGroupVisible(group: string): boolean
+	expect(group == "notifications", "Incorrect visibility group")
+	return visible
+end
+function Controller.RegisterPiece(group: string, piece: any): () -> ()
+	expect(group == "notifications" and piece.Parent == root, "Incorrect registered group/root")
+	registrations += 1
+	registered[piece] = true
+	piece.Visible = visible
+	return function(): ()
+		registered[piece] = nil
+		piece.Visible = false
+	end
+end
+local function changeRoot(nextRoot: any): ()
+	root = nextRoot
+	Controller.Changed:Fire()
+	advance(0)
+end
+local function holderOf(main: any): any
+	return main:FindFirstChild("Notifications")
+end
+local function rowOf(key: string): any
+	return holderOf(root):FindFirstChild(key)
+end
+local function labelOf(key: string): any
+	return assert(rowOf(key), "Missing row " .. key):FindFirstChild("TaskT")
+end
+local function setVisible(nextVisible: boolean): ()
+	visible = nextVisible
+	if root then
+		holderOf(root).Visible = nextVisible
+	end
+	Controller.Changed:Fire()
+	advance(0)
+end
+
+API.Show("objective", "Pick Up Fuel!", "Tip")
+local stop = View.Start(Controller)
+expect(registrations == 0, "Missing root registered a view")
+local first = makeRoot()
+changeRoot(first)
+local template = holderOf(first):FindFirstChild("Bck")
+expect(
+	holderOf(first):FindFirstChildOfClass("UIListLayout").SortOrder == Enum.SortOrder.LayoutOrder,
+	"Notification layout must respect newest-first LayoutOrder"
+)
+expect(not template.Visible and template:FindFirstChild("TaskT").Text == "Pick Up Fuel!", "Artist template changed")
+local label = labelOf("objective")
+expect(
+	label.Text == "Pick Up Fuel!" and label.MaxVisibleGraphemes == 0,
+	"Typing must assign full text once and start at zero"
+)
+advance(1 / CONFIG.TYPE_CHARS_PER_SECOND)
+expect(label.MaxVisibleGraphemes == 1, "Typing did not advance exactly one grapheme")
+API.Show("objective", "Pick Up Fuel!", "Tip")
+expect(label.MaxVisibleGraphemes == 1, "Same-key refresh reset typing")
+advance(2 / CONFIG.TYPE_CHARS_PER_SECOND + 0.000001)
+expect(label.MaxVisibleGraphemes == 3 and label.Text == "Pick Up Fuel!", "Typing rebuilt text or skipped steps")
+setVisible(false)
+advance(1)
+expect(label.MaxVisibleGraphemes == 3, "Hidden typing did not pause")
+API.Show("queued", "Waited", "Good", 3)
+expect(rowOf("queued") == nil, "Hidden arrival created a row")
+setVisible(true)
+expect(labelOf("queued").MaxVisibleGraphemes == 0, "Queued message did not begin when visible")
+API.Update("objective", "Mine Ore!")
+expect(label.Text == "Mine Ore!" and label.MaxVisibleGraphemes == -1, "Update retyped instead of swapping")
+API.Show("objective", "New Goal", "Problem")
+expect(label.MaxVisibleGraphemes == 0, "Changed Show must retype")
+local color = rowOf("objective"):FindFirstChild("MarkH"):FindFirstChild("Icon").ImageColor3
+expect(
+	color.R == CONFIG.PROBLEM_COLOR.R and color.G == CONFIG.PROBLEM_COLOR.G and color.B == CONFIG.PROBLEM_COLOR.B,
+	"Problem color incorrect"
+)
+API.Show("objective", "New Goal", "Good")
+expect(
+	rowOf("objective"):FindFirstChild("MarkH"):FindFirstChild("Icon").ImageColor3 == artistColor,
+	"Good did not restore captured artist green"
+)
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
+expect(
+	label.MaxVisibleGraphemes == -1 and labelOf("queued").MaxVisibleGraphemes == -1,
+	"Reduced motion did not finish existing rows"
+)
+API.Show("reduced", "Instant", "Good", 3)
+expect(labelOf("reduced").MaxVisibleGraphemes == -1, "Reduced motion typed new text")
+expect(rowOf("reduced").LayoutOrder < rowOf("objective").LayoutOrder, "Newest row is not above older rows")
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, false)
+API.Clear("reduced")
+API.Show("unicode", "e\u{301}x", "Good", 1)
+advance(1 / CONFIG.TYPE_CHARS_PER_SECOND)
+expect(labelOf("unicode").MaxVisibleGraphemes == 1, "Combining glyph did not count as one grapheme")
+advance(1 / CONFIG.TYPE_CHARS_PER_SECOND)
+expect(labelOf("unicode").MaxVisibleGraphemes == -1, "Grapheme completion boundary incorrect")
+setVisible(false)
+advance(4)
+setVisible(true)
+expect(
+	rowOf("queued") == nil and rowOf("unicode") == nil and rowOf("objective") ~= nil,
+	"Hidden expiry did not reconcile rows"
+)
+local oldRow = rowOf("objective")
+local oldScheduled = table.clone(scheduled)
+local second = makeRoot()
+changeRoot(second)
+expect(oldRow._destroyed and registered[holderOf(first)] == nil, "Root replacement leaked old clones or registration")
+expect(
+	holderOf(first):FindFirstChildOfClass("UIListLayout").SortOrder == Enum.SortOrder.Name,
+	"Root replacement did not restore artist layout sort"
+)
+expect(first.DescendantAdded:Count() == 0 and first.DescendantRemoving:Count() == 0, "Old root subscriptions leaked")
+expect(
+	rowOf("objective") ~= nil and not holderOf(second):FindFirstChild("Bck").Visible,
+	"Root replacement did not restore persistent messages"
+)
+for _, job in oldScheduled do
+	job.callback()
+end
+local beforeUnrelated = registrations
+child(second, "Frame", "Decoration")
+advance(0)
+expect(registrations == beforeUnrelated, "Unrelated descendant rebound notifications")
+local icon = holderOf(second):FindFirstChild("Bck"):FindFirstChild("MarkH"):FindFirstChild("Icon")
+icon.Parent = nil
+advance(0)
+expect(not holderOf(second).Visible, "Incomplete artist template remained registered")
+icon.Parent = holderOf(second):FindFirstChild("Bck"):FindFirstChild("MarkH")
+advance(0)
+expect(holderOf(second).Visible and rowOf("objective") ~= nil, "Late template icon did not rebind")
+local finalRow = rowOf("objective")
+local capturedJobs = table.clone(scheduled)
+stop()
+stop()
+expect(finalRow._destroyed and not holderOf(second).Visible, "Cleanup leaked clones/visibility")
+expect(
+	holderOf(second):FindFirstChildOfClass("UIListLayout").SortOrder == Enum.SortOrder.Name,
+	"Cleanup did not restore artist layout sort"
+)
+expect(
+	Controller.Changed:Count() == 0
+		and localPlayer:GetAttributeChangedSignal(CONFIG.REDUCED_MOTION_ATTRIBUTE):Count() == 0,
+	"Cleanup leaked subscriptions"
+)
+for _, job in capturedJobs do
+	job.callback()
+end
+advance(1)
+expect(holderOf(second):FindFirstChild("objective") == nil, "Stale callbacks revived cleaned view")
+reset()
+
+-- The real controller owns cinematic/crafting gates while retaining spectating/output notifications.
+local integrationStop: (() -> ())? = nil
+modules.HUDNotificationView = {
+	Start = function(controller: any): () -> ()
+		local cleanup = View.Start(controller)
+		integrationStop = cleanup
+		return cleanup
+	end,
+}
+local playerGui = child(localPlayer, "PlayerGui", "PlayerGui")
+local screenGui = child(playerGui, "ScreenGui", "HUD")
+local integratedRoot = makeRoot()
+integratedRoot.Parent = screenGui
+workspace:SetAttribute(HUDConfig.ATTRIBUTES.PHASE, GameConfig.RUN_OPENING.PHASES.NORMAL_RUN)
+API.Show("integration", "Shown", "Tip")
+local actualController = environment.require("HUDController")
+actualController.Init()
+advance(0)
+expect(
+	integrationStop ~= nil and holderOf(integratedRoot).Visible,
+	"HUDController.Init did not start/register notification view"
+)
+localPlayer:SetAttribute(HUDConfig.ATTRIBUTES.RUN_PARTICIPANT, true)
+localPlayer:SetAttribute(HUDConfig.ATTRIBUTES.IS_ALIVE, false)
+expect(holderOf(integratedRoot).Visible, "Spectating hid notifications")
+localPlayer:SetAttribute(HUDConfig.ATTRIBUTES.CRAFTING_ACTIVE, true)
+expect(not holderOf(integratedRoot).Visible, "Crafting did not hide notifications")
+localPlayer:SetAttribute(HUDConfig.ATTRIBUTES.CRAFTING_OUTPUT_ACTIVE, true)
+expect(holderOf(integratedRoot).Visible, "Crafting output did not allow notifications")
+workspace:SetAttribute(HUDConfig.ATTRIBUTES.CINEMATIC_ACTIVE, true)
+expect(not holderOf(integratedRoot).Visible, "Cinematic did not hide notifications")
+workspace:SetAttribute(HUDConfig.ATTRIBUTES.CINEMATIC_ACTIVE, false)
+expect(holderOf(integratedRoot).Visible, "Notifications did not return after cinematic")
+local cleanupIntegrated = integrationStop :: () -> ()
+cleanupIntegrated()
+reset()
+expect(pendingJobs() == 0, "Cleanup retained scheduled notification work")
+print("PASS " .. tostring(assertions) .. " HUD notification queue/view checks")

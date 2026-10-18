@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
@@ -103,6 +104,7 @@ local function handleSackResult(data: SackResultData): ()
 	then
 		playEquipSound()
 	elseif data.reason ~= SackReason.None then
+		HUDNotificationSources.Publish(HUDNotificationSources.SackRefusal(data.reason))
 		local feedback = GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK
 		local copy: { [string]: string } = feedback.SACK_REASONS
 		for name, code in SackReason do

@@ -5,6 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
+local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local Rules = require(ReplicatedStorage.Shared.Modules.RevealBoundaryRules)
 local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
@@ -27,6 +30,7 @@ local title: TextLabel? = nil
 local detail: TextLabel? = nil
 local uiScale: UIScale? = nil
 local warningVisible = false
+local notificationText: string? = nil
 local started = false
 local lastSampleAt = -math.huge
 local lastStartAngle: number? = nil
@@ -47,7 +51,9 @@ local function clearDust()
 	end
 end
 
-local function hide()
+local function hide(): ()
+	HUDNotifications.Clear("boundary")
+	notificationText = nil
 	if lastRadius ~= nil then
 		if pool then
 			Surface.Hide(pool)
@@ -140,7 +146,7 @@ local function createDust(parent: Folder)
 	end
 end
 
-local function update()
+local function update(): ()
 	local map = Workspace:FindFirstChild(GameConfig.RAIDS.GAME_MAP_NAME)
 	local marker = if map then map:FindFirstChild("GeneratorMarker") else nil
 	if marker == nil or not marker:IsA("BasePart") or pool == nil or folder == nil then
@@ -202,10 +208,25 @@ local function update()
 		CONFIG.WARNING_DISTANCE_STUDS,
 		CONFIG.WARNING_HYSTERESIS_STUDS
 	)
+	local showWarning = warningVisible
+		and player:GetAttribute("RunParticipant") == true
+		and player:GetAttribute(GameConfig.FOUNDATION.TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) ~= false
+	if showWarning and not startup then
+		local notification = HUDNotificationSources.Boundary(playerDistance <= CONFIG.CONTACT_DISTANCE_STUDS)
+		if notification.text ~= notificationText then
+			if notificationText == nil then
+				HUDNotificationSources.Publish(notification)
+			else
+				HUDNotifications.Update("boundary", notification.text)
+			end
+			notificationText = notification.text
+		end
+	elseif notificationText ~= nil then
+		notificationText = nil
+		HUDNotifications.Clear("boundary")
+	end
 	if panel and title and detail and uiScale then
-		panel.Visible = warningVisible
-			and player:GetAttribute("RunParticipant") == true
-			and player:GetAttribute(GameConfig.FOUNDATION.TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) ~= false
+		panel.Visible = HUDConfig.LEGACY_ENABLED.NOTICES and showWarning
 		title.Text = if startup
 			then CONFIG.STARTUP_TEXT
 			elseif playerDistance <= CONFIG.CONTACT_DISTANCE_STUDS then CONFIG.CONTACT_TEXT
@@ -295,6 +316,8 @@ function Controller.Init()
 		:GetAttributeChangedSignal(GameConfig.FOUNDATION.TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME)
 		:Connect(function()
 			if player:GetAttribute(GameConfig.FOUNDATION.TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) == false then
+				HUDNotifications.Clear("boundary")
+				notificationText = nil
 				local currentPanel = panel
 				if currentPanel then
 					currentPanel.Visible = false

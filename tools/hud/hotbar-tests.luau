@@ -417,6 +417,7 @@ local environment: any = setmetatable({
 							RangedWeaponCatalog = "RangedWeaponCatalog",
 							TitleCase = "TitleCase",
 						},
+						UI = { HUDNotificationSources = "HUDNotificationSources" },
 					},
 				}
 			end
@@ -761,6 +762,8 @@ modules.RangedWeaponCatalog = {
 }
 modules.VisualSystem = {}
 modules.LunarControls = {}
+-- The notification harness owns refusal delivery; this suite exercises shared hotbar helpers.
+modules.HUDNotificationSources = {}
 local shared = environment.require("ProductionHotbarController")
 table.clear(localPlayer._attributes)
 localPlayer:SetAttribute("HotbarSlot1ItemType", "Pickaxe")

@@ -122,3 +122,25 @@ Format: `## YYYY-MM-DD · <agent>` followed by what changed and open issues.
 - Next: I19 spec (shield-hit fuel cost vs first recurring raid), a fix
   for the head-ray no-send (I17), Batch 1 wave 2 (I06, I37, I38).
 
+## 2026-10-17 · Claude Code (melee fix, first-raid spec, Batch 1 wave 2)
+
+- I15: touch hold-to-mine stopped after each ore layer in the human's
+  playtest; fixed so a touch hold survives target changes (`3b64300`).
+  Human to re-check next playtest.
+- I17: shared `MeleeHitRules` falls back to the target's box face when
+  both head rays miss and the head is inside the target box; reach/cone
+  still apply (`51f51f6`). Unit-tested; Studio re-check pending.
+- I19: proposed spec [specs/first-raid-shield-pressure.md](specs/first-raid-shield-pressure.md)
+  (`30df536`), recommending a level-1 enemy shield-damage multiplier of
+  0.35. **Awaiting approval.**
+- I37 food restore text (`dc7c278`); I06 fabricator prompt and
+  Coal/Carbon Core inspect text (`399543b`); I38 Field Manual button pulse
+  after loading (`8bdba76`). All checked in Play. A Codex I38 version
+  that replaced the manual's copy with the loading lines was rejected
+  (kept in `tmp/qa-rejected/`).
+- Needs people: grinder and Organic Processor have no prompt, so a
+  visible station label needs the UI artist (I06). Sprint icon art (I35).
+- Next: human playtest (hold-to-mine re-check, close-range melee with
+  diagnostics, wave 2 at phone size); implement the I19 spec once
+  approved; then pickup fixes (I14/I16) from `tools/qa/pickup-findings.md`.
+

@@ -16,7 +16,8 @@ crafting menu and the end of a run. Spec:
   a `Changed` event for the view modules added in later build steps. A
   piece stays hidden until a view registers it, so the artist's placeholder
   content never shows. The 4 decorative `Main.Line` images, hotbar and
-  vitals, day counter, notifications, hints and panels are wired (build steps 1–7).
+  vitals, day counter, notifications, hints and panels are wired (build steps 1–7),
+  along with the crewmates view (step 10).
 - [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau): started by
   `HUDController.Init`, with the controller passed in to avoid a circular
   require. Binds the artist's `Main.HotBar` slots, hides `ItemIcon`, and
@@ -465,6 +466,52 @@ Sources: [approved settings spec](../specs/new-game-hud.md#settings-what-they-do
     restored it.
 - Still (verify): real audibility and loudness balance, Camera Shake felt
   in play, lobby music, and particle counts in a raid on a phone.
+
+## Crewmates (step 10)
+
+Sources: [approved Crewmates spec](../specs/new-game-hud.md#crewmates),
+[HUDCrewmates](../../src/client/UI/HUD/HUDCrewmates.luau),
+[HUDController](../../src/client/Controllers/HUDController.luau), and
+[HUDConfig.CREWMATES](../../src/shared/Config/HUDConfig.luau).
+
+- `HUDController.Init` starts the view. It clones the hidden
+  `Main.CrewmatesH.Crewmates.Template1` for each connected other player whose
+  `RunParticipant` is true, including dead participants. A counter records
+  observed player arrival order, retained through participant changes and
+  root replacement. Only the cloned row's `LayoutOrder` changes; the artist's
+  `InfoH` children retain their authored 1–6 ordering and hierarchy.
+- Rows show `DisplayName` and floored `CrewHealth`, `Hunger`, and `Oxygen`.
+  Player attribute signals update the stats without character lookups or
+  per-frame work. `IsAlive ~= true` makes every row image and text gray with
+  configured transparency and zeros the stats; recovery restores the captured
+  artist colors/transparencies and current values. Health attributes are
+  server-owned; see [PlayerLifeSystem](PlayerLifeSystem.md).
+- Headshots request `HeadShot` / `Size48x48` inside `pcall`. The view caches
+  success, failure and pending requests by UserId for its lifetime. Failed or
+  unready requests keep the artist placeholder; there are no retry loops.
+  Results arriving after a row/root replacement apply only to current rows,
+  and results arriving after cleanup are ignored.
+- `PlayerRemoving` removes the row and disconnects that player's listeners.
+  `RunParticipant` becoming false removes the row while retaining the
+  membership listener for later admission. The view registers `CrewmatesH`
+  as `crewmates` only while rows exist, so solo/no connected teammate stays
+  hidden. Existing controller rules allow it only in Full stage, retain it
+  while spectating, and enforce the whole-HUD hide conditions.
+- Root or authored subtree replacement rebuilds rows without leaking old
+  instances or subscriptions. Incomplete artist trees wait for descendant
+  events. `Start` returns cleanup that removes rows, unregisters the group,
+  disconnects all player/root/service listeners and invalidates queued work.
+- Offline verification executes production modules with engine doubles:
+  [crewmates runner](../../tools/hud/run-crewmates-tests.mjs) covers filtering,
+  order, headshot caching/failure, stats, death/recovery, removal, visibility,
+  late hierarchy, root replacement and cleanup;
+  [health mirror runner](../../tools/hud/run-crew-health-tests.mjs) covers
+  server bind/update/death/respawn/rejoin/disconnect.
+- Checked in Studio Play, solo (2026-10-18). The server wrote
+  `CrewHealth`/`CrewMaxHealth` 100/100, and 83 after 17 damage. The
+  crewmates panel stayed hidden. Still (verify): a 2–3 player Studio test
+  (rows, headshots, far-away updates, dead gray, leave removal) and
+  phone/tablet fit.
 
 ## Old HUD flags
 

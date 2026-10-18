@@ -12,6 +12,7 @@ local HUDDay = require(script.Parent.Parent.UI.HUD.HUDDay)
 local HUDNotificationView = require(script.Parent.Parent.UI.HUD.HUDNotificationView)
 local HUDHints = require(script.Parent.Parent.UI.HUD.HUDHints)
 local HUDPanels = require(script.Parent.Parent.UI.HUD.HUDPanels)
+local HUDCrewmates = require(script.Parent.Parent.UI.HUD.HUDCrewmates)
 
 export type Stage = HUDConfig.Stage
 export type Group = HUDConfig.Group
@@ -328,6 +329,7 @@ function HUDController.Init(): ()
 	HUDNotificationView.Start(HUDController)
 	HUDHints.Start(HUDController)
 	HUDPanels.Start(HUDController)
+	HUDCrewmates.Start(HUDController)
 end
 
 return HUDController

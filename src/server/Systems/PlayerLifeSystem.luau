@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local CrewConfig = require(ReplicatedStorage.Shared.Config.HUDConfig).CREWMATES
 local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
 local RagdollUtility = require(script.Parent.Parent.Modules.RagdollUtility)
@@ -18,6 +19,37 @@ local PlayerLifeSystem = {
 
 local deathHandled: { [Player]: boolean } = {}
 local departingPlayers: { [Player]: boolean } = {}
+type CharacterBinding = {
+	character: Model,
+	connections: { RBXScriptConnection },
+}
+local characterBindings: { [Player]: CharacterBinding } = {}
+local playerConnections: { [Player]: { RBXScriptConnection } } = {}
+
+local function disconnectCharacter(player: Player, character: Model?): boolean
+	local binding = characterBindings[player]
+	if binding == nil or (character ~= nil and binding.character ~= character) then
+		return false
+	end
+	characterBindings[player] = nil
+	for _, connection in binding.connections do
+		connection:Disconnect()
+	end
+	return true
+end
+
+local function bindHealthMirror(player: Player, humanoid: Humanoid, binding: CharacterBinding): ()
+	local function publish(): ()
+		if characterBindings[player] ~= binding or departingPlayers[player] == true then
+			return
+		end
+		player:SetAttribute(CrewConfig.MAX_HEALTH_ATTRIBUTE, humanoid.MaxHealth)
+		player:SetAttribute(CrewConfig.HEALTH_ATTRIBUTE, if deathHandled[player] then 0 else humanoid.Health)
+	end
+	table.insert(binding.connections, humanoid.HealthChanged:Connect(publish))
+	table.insert(binding.connections, humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(publish))
+	publish()
+end
 
 local function isStudioFastMode(): boolean
 	return game:GetService("RunService"):IsStudio()
@@ -116,11 +148,12 @@ local function applyRecoverySpawnAndProtection(player: Player, character: Model)
 	end)
 end
 
-local function handleDeath(player: Player, character: Model)
+local function handleDeath(player: Player, character: Model): ()
 	if deathHandled[player] then
 		return
 	end
 	deathHandled[player] = true
+	player:SetAttribute(CrewConfig.HEALTH_ATTRIBUTE, 0)
 	player:SetAttribute("IsAlive", false)
 	local protectedReplacement = RunOpeningSystem.IsVitalsProtected()
 	if not protectedReplacement then
@@ -201,19 +234,29 @@ local function handleMissingCharacter(player: Player, character: Model)
 	end)
 end
 
-local function prepareCharacter(player: Player, character: Model)
+local function prepareCharacter(player: Player, character: Model): ()
+	if departingPlayers[player] == true or player.Parent ~= Players or player.Character ~= character then
+		return
+	end
+	disconnectCharacter(player)
+	local binding: CharacterBinding = { character = character, connections = {} }
+	characterBindings[player] = binding
+	player:SetAttribute(CrewConfig.HEALTH_ATTRIBUTE, 0)
 	deathHandled[player] = false
 	local recoveringCharacter = RunOpeningSystem.IsRecoveringUserId(player.UserId)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	if
 		departingPlayers[player] == true
 		or player.Parent ~= Players
+		or characterBindings[player] ~= binding
+		or player.Character ~= character
 		or (RunState.GetState() ~= "Waiting" and not RunState.IsActive())
 		or (recoveringCharacter and not RunOpeningSystem.IsRecoveringUserId(player.UserId))
 	then
 		return
 	end
 	ClassState.ApplyHumanoid(player, humanoid)
+	bindHealthMirror(player, humanoid, binding)
 	ensureAnimator(humanoid)
 	humanoid.BreakJointsOnDeath = false
 	humanoid.RequiresNeck = false
@@ -221,6 +264,8 @@ local function prepareCharacter(player: Player, character: Model)
 	if
 		departingPlayers[player] == true
 		or player.Parent ~= Players
+		or characterBindings[player] ~= binding
+		or player.Character ~= character
 		or (RunState.GetState() ~= "Waiting" and not RunState.IsActive())
 		or (recoveringCharacter and not RunOpeningSystem.IsRecoveringUserId(player.UserId))
 	then
@@ -228,14 +273,22 @@ local function prepareCharacter(player: Player, character: Model)
 	end
 	player:SetAttribute("IsAlive", true)
 	RunState.ReportAlive(player)
-	humanoid.Died:Connect(function()
-		handleDeath(player, character)
-	end)
+	table.insert(
+		binding.connections,
+		humanoid.Died:Connect(function(): ()
+			if characterBindings[player] == binding then
+				handleDeath(player, character)
+			end
+		end)
+	)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if root then
-		root.Destroying:Connect(function()
-			handleMissingCharacter(player, character)
-		end)
+		table.insert(
+			binding.connections,
+			root.Destroying:Connect(function(): ()
+				handleMissingCharacter(player, character)
+			end)
+		)
 	end
 end
 
@@ -254,14 +307,21 @@ local function loadWaitingPlayer(player: Player)
 	end
 end
 
-local function onPlayerAdded(player: Player)
+local function onPlayerAdded(player: Player): ()
 	departingPlayers[player] = nil
-	player.CharacterAdded:Connect(function(character)
-		prepareCharacter(player, character)
-	end)
-	player.CharacterRemoving:Connect(function(character)
-		handleMissingCharacter(player, character)
-	end)
+	player:SetAttribute(CrewConfig.HEALTH_ATTRIBUTE, 0)
+	player:SetAttribute(CrewConfig.MAX_HEALTH_ATTRIBUTE, 0)
+	playerConnections[player] = {
+		player.CharacterAdded:Connect(function(character: Model): ()
+			prepareCharacter(player, character)
+		end),
+		player.CharacterRemoving:Connect(function(character: Model): ()
+			if disconnectCharacter(player, character) then
+				player:SetAttribute(CrewConfig.HEALTH_ATTRIBUTE, 0)
+			end
+			handleMissingCharacter(player, character)
+		end),
+	}
 	task.spawn(loadWaitingPlayer, player)
 end
 
@@ -293,11 +353,19 @@ function PlayerLifeSystem.GetAlivePlayers(): { Player }
 	return alive
 end
 
-function PlayerLifeSystem.Init()
+function PlayerLifeSystem.Init(): ()
 	Players.CharacterAutoLoads = false
 	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(function(player)
+	Players.PlayerRemoving:Connect(function(player: Player): ()
 		departingPlayers[player] = true
+		disconnectCharacter(player)
+		local connections = playerConnections[player]
+		playerConnections[player] = nil
+		if connections then
+			for _, connection in connections do
+				connection:Disconnect()
+			end
+		end
 		SackSystem.SpillContents(player, getDropPosition(player))
 		RunOpeningSystem.ResolveRecovery(player, false)
 		deathHandled[player] = nil

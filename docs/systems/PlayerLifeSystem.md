@@ -13,7 +13,7 @@ Owns manual character loading, alive/dead transitions, death presentation and ap
 
 ## Remotes and data
 
-- This system registers no direct life/death request remote or datastore. It publishes `IsAlive` and uses RunState participant/alive APIs. Waiting-player loading initializes `RunParticipant=false`; character preparation reports alive only after checking run/player/recovery state. [Server lifecycle](../../src/server/Systems/PlayerLifeSystem.luau).
+- This system registers no direct life/death request remote or datastore. It publishes `IsAlive`, `CrewHealth` and `CrewMaxHealth` and uses RunState participant/alive APIs. Waiting-player loading initializes `RunParticipant=false`; character preparation reports alive only after checking run/player/recovery state. [Server lifecycle](../../src/server/Systems/PlayerLifeSystem.luau).
 - Accepted recovery remains pending through the configured delay, then uses `LoadCharacterAsync`, reapplies class health and resolves the recovery. Departure, ended runs, lost recovery eligibility or load failure terminate that path. Recovered characters receive an invisible temporary ForceField. [Recovery](../../src/server/Systems/PlayerLifeSystem.luau).
 - `ApplyOxygenDamage(player, elapsedSeconds?)` first requires local alive state and `RunState.CanPlayerTakeDamage`, then applies elapsed-time suffocation damage. [API](../../src/server/Systems/PlayerLifeSystem.luau).
 - Spectating reads replicated `RunParticipant` and `IsAlive`, requires a teammate character/Humanoid, and presents `No teammate alive` when no valid subject exists. Its authored UI contract is `PlayerGui.GameHUD.SpectateControls` with `TargetLabel`, `PrevButton` and `NextButton`. [Client](../../src/client/Controllers/SpectateController.luau).
@@ -21,6 +21,13 @@ Owns manual character loading, alive/dead transitions, death presentation and ap
 ## Config
 
 Direct reads include `RUN_OPENING.RECOVERY` delay/ForceField/invulnerability settings, Studio fast recovery delay gated by `STUDIO_TEST.ATTRIBUTE_NAME`, `PLAYER_ANIMATIONS.ACTION_FADE_SECONDS` / `DEATH_RAGDOLL_DELAY_SECONDS`, and `OXYGEN.SUFFOCATION_DAMAGE_PER_SECOND` / `UPDATE_INTERVAL_SECONDS`. [Consumer](../../src/server/Systems/PlayerLifeSystem.luau), [GameConfig](../../src/shared/Config/GameConfig.luau). SpectateController has no direct GameConfig read. [Client](../../src/client/Controllers/SpectateController.luau).
+
+## Crew health mirror (HUD step 10)
+
+- The server initializes both mirror attributes to zero when binding a player. Each `CharacterAdded` replaces the previous character binding, applies class Humanoid stats, then publishes raw `Health` and `MaxHealth`. Attribute names come from `HUDConfig.CREWMATES.HEALTH_ATTRIBUTE` and `MAX_HEALTH_ATTRIBUTE`; no client request or new remote is involved. [Server](../../src/server/Systems/PlayerLifeSystem.luau), [config](../../src/shared/Config/HUDConfig.luau), [approved spec](../specs/new-game-hud.md#crewmates).
+- `HealthChanged` and the `MaxHealth` property signal publish subsequent changes, including the existing `RunSessionSystem.restoreAliveSnapshot` health assignment. Death forces `CrewHealth=0`, and later changes from that dead Humanoid cannot restore a positive mirror. A new character restores its own health and maximum. [Mirror/death lifecycle](../../src/server/Systems/PlayerLifeSystem.luau), [rejoin writer](../../src/server/Systems/RunSessionSystem.luau).
+- Character removal clears current health and disconnects that character's health, maximum-health, death and root-destruction subscriptions. Respawn disconnects the old binding before attaching the replacement; stale character preparation is rejected after `WaitForChild`. Player departure also disconnects both player lifecycle subscriptions. `CrewMaxHealth` retains the last known maximum until the next character is prepared. [Connection ownership](../../src/server/Systems/PlayerLifeSystem.luau).
+- `node tools/hud/run-crew-health-tests.mjs` runs the production PlayerLifeSystem and the production rejoin restoration function against offline engine doubles. It covers class-adjusted initialization, damage, maximum changes, death, respawn, stale preparation, character removal, rejoin restoration and player departure. Multi-client replication and real character streaming remain **(verify)**; this harness is offline evidence. [Runner](../../tools/hud/run-crew-health-tests.mjs), [cases](../../tools/hud/crew-health-tests.luau).
 
 ## Known issues
 

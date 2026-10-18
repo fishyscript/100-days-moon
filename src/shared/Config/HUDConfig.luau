@@ -68,6 +68,22 @@ local runEndedStates: { [string]: boolean } = { Won = true, Lost = true }
 
 return table.freeze({
 	PRIORITY = 34,
+	CREWMATES = table.freeze({
+		GROUP_NAME = "crewmates" :: Group,
+		HEALTH_ATTRIBUTE = "CrewHealth",
+		MAX_HEALTH_ATTRIBUTE = "CrewMaxHealth",
+		ROW_NAME_PREFIX = "Crewmate_",
+		ROW_IMAGE_NAME = "Template",
+		ICON_NAME = "PlayerIcon",
+		NAME_LABEL_NAME = "PlrNameT",
+		INFO_NAME = "InfoH",
+		HEALTH_LABEL_NAME = "HealthT",
+		HUNGER_LABEL_NAME = "HungerT",
+		OXYGEN_LABEL_NAME = "OxygenT",
+		DEAD_TINT = table.freeze({ R = 150, G = 150, B = 150 }),
+		DEAD_IMAGE_TRANSPARENCY = 0.45,
+		DEAD_TEXT_TRANSPARENCY = 0.35,
+	}),
 	AUDIO = table.freeze({
 		MUSIC_GROUP_NAME = "Music",
 		SFX_GROUP_NAME = "SFX",

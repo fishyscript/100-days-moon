@@ -1,6 +1,6 @@
 # Discovering materials and oxygen upgrades
 
-Status: **proposed** (overnight 2026-10-17). QA issues I05 and I21 in
+Status: **implemented** overnight 2026-10-17 under the human's blanket approval; copy is easy to change in `GameConfig`. QA issues I05 and I21 in
 [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md).
 
 ## Problem

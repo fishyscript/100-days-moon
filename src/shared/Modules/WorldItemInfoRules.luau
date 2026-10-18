@@ -14,6 +14,15 @@ local INFO = GameConfig.WORLD_ITEMS.INFO
 local descriptions: { [string]: string } = INFO.DESCRIPTIONS :: any
 local resourceDescriptions: { [string]: string } = {}
 local foodDescriptions: { [string]: string } = {}
+local upgradeDefinitions: { [string]: { family: string, maxOxygen: number? } } = GameConfig.UPGRADES.DEFINITIONS :: any
+
+local function resolveOxygenDescription(itemType: string): string?
+	local definition = upgradeDefinitions[itemType]
+	if definition ~= nil and definition.family == "Oxygen" and definition.maxOxygen ~= nil then
+		return string.format(INFO.OXYGEN_CAPACITY_DESCRIPTION, definition.maxOxygen)
+	end
+	return nil
+end
 
 for itemType, definition in GameConfig.CONSUMABLES do
 	foodDescriptions[itemType] = string.format(
@@ -42,7 +51,10 @@ function WorldItemInfoRules.ResolveDescription(query: Query): string
 
 	local itemType = query.itemType
 	if itemType ~= nil and itemType ~= "" then
-		local description = foodDescriptions[itemType] or descriptions[itemType] or resourceDescriptions[itemType]
+		local description = resolveOxygenDescription(itemType)
+			or foodDescriptions[itemType]
+			or descriptions[itemType]
+			or resourceDescriptions[itemType]
 		if description ~= nil and description ~= "" then
 			return description
 		end
@@ -50,7 +62,9 @@ function WorldItemInfoRules.ResolveDescription(query: Query): string
 
 	local loadoutItemType = query.loadoutItemType
 	if loadoutItemType ~= nil and loadoutItemType ~= "" then
-		local description = foodDescriptions[loadoutItemType] or descriptions[loadoutItemType]
+		local description = resolveOxygenDescription(loadoutItemType)
+			or foodDescriptions[loadoutItemType]
+			or descriptions[loadoutItemType]
 		if description ~= nil and description ~= "" then
 			return description
 		end

@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local VisorController = require(script.Parent.VisorController)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 local LunarHUDPresentation = require(script.Parent.Parent.UI.LunarHUDPresentation)
@@ -17,6 +18,9 @@ local LUNAR_STYLE = GameConfig.HUD.LUNAR_STYLE
 local VISOR = GameConfig.VISOR
 local VISOR_HUD = VISOR.HUD
 local OXYGEN_WARNING_CONFIG = GameConfig.HUD.OXYGEN_WARNING
+local OXYGEN_UPGRADE_HINT_CONFIG = GameConfig.OXYGEN.UPGRADE_HINT
+local OXYGEN_TIER_ATTRIBUTE_NAME = UpgradeCatalog.GetOxygenTierAttributeName()
+local STORAGE_ITEM_ATTRIBUTE_NAME = `HotbarSlot{GameConfig.LOADOUT.STORAGE_SLOT}ItemType`
 local GENERAL_AUDIO_CONFIG = GameConfig.AUDIO.GENERAL
 
 local localPlayer = Players.LocalPlayer
@@ -68,6 +72,9 @@ local oxygenValue: TextLabel
 local oxygenRecoveryMaximum: number? = nil
 local oxygenDisplayedValue: number? = nil
 local oxygenDisplayedMaximum: number? = nil
+local oxygenHintRunId: string? = nil
+local oxygenHintPreviousValue: number? = nil
+local oxygenHintPreviousMaximum: number? = nil
 local healthValue: TextLabel
 local hungerValue: TextLabel
 local oxygenCaption: TextLabel
@@ -417,7 +424,77 @@ local function updateOxygenMeter(value: number, maximum: number, recovering: boo
 	end
 end
 
+local function updateOxygenUpgradeHint(): ()
+	local activeRunId = localPlayer:GetAttribute("ActiveRunId")
+	local runId = if type(activeRunId) == "string" and activeRunId ~= ""
+		then activeRunId
+		else if game.JobId ~= "" then game.JobId else "Studio"
+	if oxygenHintRunId ~= runId then
+		oxygenHintRunId = runId
+		oxygenHintPreviousValue = nil
+		oxygenHintPreviousMaximum = nil
+	end
+
+	local value = localPlayer:GetAttribute("Oxygen")
+	local maximum = localPlayer:GetAttribute("MaxOxygen")
+	if
+		workspace:GetAttribute("RunState") ~= "Active"
+		or localPlayer:GetAttribute("RunParticipant") ~= true
+		or localPlayer:GetAttribute("IsAlive") ~= true
+		or localPlayer:GetAttribute(OXYGEN_TIER_ATTRIBUTE_NAME) ~= 0
+		or workspace:GetAttribute(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME) == true
+		or not RunOpeningPresentationRules.ShouldShowOperationalHud(
+			workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE),
+			false
+		)
+		or type(value) ~= "number"
+		or value ~= value
+		or value < 0
+		or value == math.huge
+		or type(maximum) ~= "number"
+		or maximum ~= maximum
+		or maximum <= 0
+		or maximum == math.huge
+	then
+		oxygenHintPreviousValue = nil
+		oxygenHintPreviousMaximum = nil
+		return
+	end
+
+	local previousValue = oxygenHintPreviousValue
+	local previousMaximum = oxygenHintPreviousMaximum
+	oxygenHintPreviousValue = value
+	oxygenHintPreviousMaximum = maximum
+	-- Initial/restore snapshots and capacity changes are not oxygen threshold crossings.
+	if
+		previousValue == nil
+		or previousMaximum ~= maximum
+		or value >= previousValue
+		or previousValue / maximum < GameConfig.OXYGEN.LOW_WARNING_RATIO
+		or value / maximum >= GameConfig.OXYGEN.LOW_WARNING_RATIO
+		or localPlayer:GetAttribute(OXYGEN_UPGRADE_HINT_CONFIG.SHOWN_RUN_ATTRIBUTE_NAME) == runId
+	then
+		return
+	end
+
+	local storageItem = localPlayer:GetAttribute(STORAGE_ITEM_ATTRIBUTE_NAME)
+	local ownsBracelet = type(storageItem) == "string" and UpgradeCatalog.IsStorageItem(storageItem)
+	local revision = localPlayer:GetAttribute(OXYGEN_UPGRADE_HINT_CONFIG.REVISION_ATTRIBUTE_NAME)
+	local currentRevision = if type(revision) == "number"
+			and revision == revision
+			and math.abs(revision) < math.huge
+		then revision
+		else 0
+	localPlayer:SetAttribute(OXYGEN_UPGRADE_HINT_CONFIG.SHOWN_RUN_ATTRIBUTE_NAME, runId)
+	localPlayer:SetAttribute(
+		OXYGEN_UPGRADE_HINT_CONFIG.TEXT_ATTRIBUTE_NAME,
+		if ownsBracelet then OXYGEN_UPGRADE_HINT_CONFIG.UPGRADE_TEXT else OXYGEN_UPGRADE_HINT_CONFIG.BRACELET_FIRST_TEXT
+	)
+	localPlayer:SetAttribute(OXYGEN_UPGRADE_HINT_CONFIG.REVISION_ATTRIBUTE_NAME, currentRevision + 1)
+end
+
 local function updateOxygen(animate: boolean?)
+	updateOxygenUpgradeHint()
 	local maximum = math.max(numberAttribute("MaxOxygen", GameConfig.OXYGEN.MAX), 1)
 	local value = math.clamp(numberAttribute("Oxygen", maximum), 0, maximum)
 	local recovering = localPlayer:GetAttribute("IsInsideShield") == true
@@ -704,6 +781,8 @@ function VitalsHUDController.Init()
 	localPlayer:GetAttributeChangedSignal("IsInsideShield"):Connect(updateOxygen)
 	localPlayer:GetAttributeChangedSignal("MaxOxygen"):Connect(updateOxygen)
 	localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(updateOxygen)
+	localPlayer:GetAttributeChangedSignal("ActiveRunId"):Connect(updateOxygen)
+	localPlayer:GetAttributeChangedSignal(OXYGEN_TIER_ATTRIBUTE_NAME):Connect(updateOxygen)
 	localPlayer:GetAttributeChangedSignal("Hunger"):Connect(updateHunger)
 	localPlayer:GetAttributeChangedSignal("MaxHunger"):Connect(updateHunger)
 	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(function()

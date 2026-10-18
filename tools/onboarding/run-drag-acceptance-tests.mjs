@@ -315,6 +315,9 @@ expectNotice(function()InteractionController._showPickupFeedback(DragReason.TooF
 -- attributes are fixtures; pickup producers and their config remain real.
 GameConfig.RUN_OPENING={FALLBACK_GRANTED_ATTRIBUTE_NAME='Emergency'}
 GameConfig.GENERATOR={FUEL_INTAKE={REJECTION_NOTICE_REVISION_ATTRIBUTE='FuelRevision'}}
+-- Discovery notices (materials, oxygen hint) have their own runners; stub them here.
+GameConfig.OXYGEN={UPGRADE_HINT={REVISION_ATTRIBUTE_NAME='OxygenHintRevision',TEXT_ATTRIBUTE_NAME='OxygenHintText'}}
+local bindRefinedMaterialNotices=function(_enqueue) return function() end end
 local noticeConfig={RECOVERING_ATTRIBUTE_NAME='Recovering',EMERGENCY_WEAPON_CLEAR_NOTICE_REVISION_ATTRIBUTE_NAME='ClearRevision'}
 local discoveryConfig={PLAYER_NOTICE_REVISION_ATTRIBUTE='ResourceRevision'}
 local mapAttributes={REVEAL_HINT_REVISION='RevealRevision'}

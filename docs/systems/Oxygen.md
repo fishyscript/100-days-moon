@@ -24,3 +24,4 @@ The HUD observes attributes; breathing additionally requires an active run, a li
 ## Known issues
 
 - (verify) The configured breathing Sound must exist in SoundService; the controller warns and disables breathing if missing. Confirm playback and mobile warning presentation in Studio. [BreathingAudioController.luau](../../src/client/Controllers/BreathingAudioController.luau)
+- Discovery hint: the first time per run oxygen drops below 25% at capacity tier 0, the client shows one notice to craft Oxygen Capacity (or a bracelet first), via `GameConfig.OXYGEN.UPGRADE_HINT` and VitalsHUDController (QA I21, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).

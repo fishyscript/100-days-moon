@@ -151,6 +151,116 @@ assert(toggled.tweens[1].cancelled, "enabling reduced motion stops active pulse"
 print("PASS Field Manual attention pulse lifecycle checks")
 `;
 const directory = path.join(root, "tmp/onboarding-overhaul-20261009");
+const foundation = fs.readFileSync("src/shared/UI/Foundation/FoundationApp.luau", "utf8");
+const materialBinding = foundation.match(/local function bindRefinedMaterialNotices\([\s\S]*?^end\r?$/m);
+if (!materialBinding) throw new Error("Missing refined material notice binding");
+const materialNoticeConfig = config.match(/\t\tMATERIAL_NOTICE = (\{[\s\S]*?\n\t\t\}),/)[1];
+bundle += `
+-- Attribute signals and delayed tasks drive the real notice binding, without a UI or Studio.
+local function materialNoticeFixture(initial, participating)
+ local clock, tasks, signals, notices = 0, {}, {}, {}
+ local attributes = table.clone(initial)
+ attributes.RunParticipant = participating
+ local function signal(name)
+  if not signals[name] then
+   local listeners = {}
+   signals[name] = {Connect=function(_, callback)
+    local connection = {Connected=true}
+    connection.Disconnect=function() connection.Connected=false end
+    table.insert(listeners, {connection=connection, callback=callback})
+    return connection
+   end, Fire=function()
+    for _, listener in listeners do if listener.connection.Connected then listener.callback() end end
+   end}
+  end
+  return signals[name]
+ end
+ local player = {GetAttribute=function(_, name) return attributes[name] end,
+  GetAttributeChangedSignal=function(_, name) return signal(name) end}
+ local workspace = {GetAttribute=function(_, name) return attributes[name] end,
+  GetAttributeChangedSignal=function(_, name) return signal(name) end}
+ attributes.RunState = "Active"
+ local taskStub = {delay=function(seconds, callback)
+  local thread = coroutine.create(callback)
+  table.insert(tasks, {at=clock+seconds, thread=thread})
+  return thread
+ end, cancel=function(thread) coroutine.close(thread) end}
+ local chunk = assert(loadstring([====[${materialBinding[0]}
+return bindRefinedMaterialNotices]====]))
+ setfenv(chunk, setmetatable({localPlayer=player, Workspace=workspace, task=taskStub,
+  os={clock=function() return clock end}, GameConfig={CRAFTING={
+   MATERIAL_ATTRIBUTE_PREFIX="CraftingMaterial_", MATERIAL_ORDER={"Coal","Iron"},
+   MATERIALS={Coal={displayName="COAL"}, Iron={displayName="IRON"}},
+   MATERIAL_NOTICE=${materialNoticeConfig},
+  }}}, {__index=host}))
+ local bind = chunk()
+ local cleanup = bind(function(text) table.insert(notices, text) end)
+ local function change(name, value)
+  attributes[name] = value
+  signal(name).Fire()
+ end
+ local function advance(seconds)
+  local target = clock+seconds
+  while true do
+   local first
+   for index, item in tasks do
+    if item.at <= target and (first == nil or item.at < tasks[first].at) then first=index end
+   end
+   if first == nil then break end
+   local item=table.remove(tasks, first)
+   clock=item.at
+   if coroutine.status(item.thread) ~= "dead" then assert(coroutine.resume(item.thread)) end
+  end
+  clock=target
+ end
+ return {notices=notices, change=change, advance=advance,
+  cleanup=function() cleanup() end,
+  remount=function() cleanup(); cleanup=bind(function(text) table.insert(notices,text) end) end}
+end
+local f=materialNoticeFixture({CraftingMaterial_Coal=2, CraftingMaterial_Iron=0}, true)
+f.advance(10)
+assert(#f.notices==0, "initial replicated balances must not announce gains")
+f.change("CraftingMaterial_Coal",3); f.advance(0)
+assert(f.notices[1]=="+1 COAL REFINED (3 TOTAL)", "first real increase announces delta and total")
+f.change("CraftingMaterial_Coal",4); f.change("CraftingMaterial_Coal",6)
+f.advance(3.9); assert(#f.notices==1, "rapid gains must be rate limited")
+f.advance(0.1)
+assert(f.notices[2]=="+3 COAL REFINED (6 TOTAL)", "rapid gains coalesce with latest total")
+f.change("CraftingMaterial_Coal",3); f.advance(4)
+assert(#f.notices==2, "spending must never announce a gain")
+f.change("CraftingMaterial_Coal",4); f.advance(0)
+assert(f.notices[3]=="+1 COAL REFINED (4 TOTAL)", "spending still updates the next baseline")
+f.change("CraftingMaterial_Iron",1); f.advance(3.9)
+assert(#f.notices==3, "different materials share the rate limit")
+f.advance(0.1); assert(f.notices[4]=="+1 IRON REFINED (1 TOTAL)", "pending second material eventually announces")
+f.remount(); f.advance(8); assert(#f.notices==4, "remount must baseline current balances")
+local late=materialNoticeFixture({}, true)
+late.change("CraftingMaterial_Coal",8); late.advance(8)
+assert(#late.notices==0, "first late-replicated value is an initial snapshot")
+late.change("CraftingMaterial_Coal",9); late.advance(0)
+assert(late.notices[1]=="+1 COAL REFINED (9 TOTAL)", "post-hydration gain announces normally")
+local rejoin=materialNoticeFixture({CraftingMaterial_Coal=0}, false)
+rejoin.change("CraftingMaterial_Coal",12); rejoin.change("RunParticipant",true); rejoin.advance(8)
+assert(#rejoin.notices==0, "rejoin restoration before participation must be silent")
+rejoin.change("CraftingMaterial_Coal",13); rejoin.advance(0)
+assert(rejoin.notices[1]=="+1 COAL REFINED (13 TOTAL)", "post-rejoin gains use restored baseline")
+rejoin.change("CraftingMaterial_Coal",14); rejoin.cleanup(); rejoin.advance(8)
+rejoin.change("CraftingMaterial_Coal",15); rejoin.advance(8)
+assert(#rejoin.notices==1, "cleanup cancels delayed notices and disconnects attributes")
+local ended=materialNoticeFixture({CraftingMaterial_Coal=0}, true)
+ended.change("CraftingMaterial_Coal",1); ended.advance(0)
+ended.change("CraftingMaterial_Coal",2); ended.change("RunState","Lost"); ended.advance(8)
+assert(#ended.notices==1, "terminal run cancels pending material announcements")
+local fair=materialNoticeFixture({CraftingMaterial_Coal=0, CraftingMaterial_Iron=0}, true)
+fair.change("CraftingMaterial_Coal",1)
+fair.advance(1); fair.change("CraftingMaterial_Iron",1)
+fair.advance(1); fair.change("CraftingMaterial_Coal",2)
+fair.advance(2)
+assert(fair.notices[2]=="+1 IRON REFINED (1 TOTAL)", "continued Coal gains must not starve earlier Iron notice")
+fair.change("CraftingMaterial_Coal",3); fair.advance(4)
+assert(fair.notices[3]=="+2 COAL REFINED (3 TOTAL)", "FIFO still coalesces later gains")
+print("PASS refined material notices: snapshot, coalescing, shared throttle, spending, rejoin, cleanup")
+`;
 fs.mkdirSync(directory, {recursive:true});
 const output = path.join(directory, "presentation-tests.luau");
 fs.writeFileSync(output, bundle);

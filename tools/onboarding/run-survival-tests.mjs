@@ -6,6 +6,11 @@ function fn(path,name){const src=read(path);const a=src.indexOf(`function ${name
 const config=read('src/shared/Config/GameConfig.luau');
 function block(name){const start=config.indexOf(`\t${name} = {`);const tail=config.slice(start);return tail.slice(tail.indexOf('{'),tail.search(/^\t\},/m)+2);}
 let out='local extracted={}\n';
+const vitalsPath='src/client/Controllers/VitalsHUDController.luau';
+out+=`extracted.oxygenHud=[====[${fn(vitalsPath,'updateOxygen')}]====]\n`;
+out+=`extracted.oxygenHint=[====[${read(vitalsPath).includes('function updateOxygenUpgradeHint(') ? fn(vitalsPath,'updateOxygenUpgradeHint') : ''}]====]\n`;
+out+=`extracted.operationalHud=[====[${fn('src/shared/Modules/RunOpeningPresentationRules.luau','RunOpeningPresentationRules.ShouldShowOperationalHud')}]====]\n`;
+out+=`extracted.normalizeOpeningPhase=[====[${fn('src/shared/Modules/RunOpeningPresentationRules.luau','RunOpeningPresentationRules.NormalizePhase')}]====]\n`;
 for(const [name,path,fname] of [
  ['missing','src/server/Systems/PlayerLifeSystem.luau','handleMissingCharacter'],
  ['death','src/server/Systems/PlayerLifeSystem.luau','handleDeath'],

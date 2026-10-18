@@ -25,3 +25,4 @@ Handles `CraftingSessionRequest` only for Exit and `CraftingRequest` after reque
 
 - (verify) Confirm the authored console prompt and both camera targets resolve, and touch Exit/output controls restore normal input after a cinematic or power loss. [CraftingFlowSystem.luau](../../src/server/Systems/CraftingFlowSystem.luau), [CraftingFlowController.luau](../../src/client/Controllers/CraftingFlowController.luau)
 - The fabricator prompt reads `FABRICATOR` / `CRAFT GEAR` (`PROMPT_OBJECT_TEXT` / `PROMPT_ACTION_TEXT` in its GameConfig section) (QA I06, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
+- The fabricator prompt's object text lists non-zero shared refined totals (`FABRICATOR · COAL 3 · IRON 1`), observing one player's mirrored `CraftingMaterial_*` attributes and reading the authoritative counts (QA I05, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).

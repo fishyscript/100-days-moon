@@ -54,6 +54,38 @@ function WorldItemInfoRulesTests.Run(): TestReport
 	)
 	casesTested += 6
 
+	for _, itemType in { "OxygenCapacityUpgradeT1", "OxygenCapacityUpgradeT2", "OxygenCapacityUpgradeT3" } do
+		local definition = GameConfig.UPGRADES.DEFINITIONS[itemType]
+		local expected = string.format("RAISES OXYGEN TANK TO %g", definition.maxOxygen)
+		expectEqual(
+			WorldItemInfoRules.ResolveDescription({ itemType = itemType }),
+			expected,
+			`{itemType} did not show its configured tank capacity`
+		)
+		expectEqual(
+			WorldItemInfoRules.ResolveDescription({ loadoutItemType = itemType }),
+			expected,
+			`{itemType} loadout fallback did not show its configured tank capacity`
+		)
+		casesTested += 2
+	end
+
+	local oxygenDefinition = GameConfig.UPGRADES.DEFINITIONS.OxygenCapacityUpgradeT1
+	local originalCapacity = oxygenDefinition.maxOxygen
+	oxygenDefinition.maxOxygen = originalCapacity + 1
+	local capacityOk, capacityError = pcall(function(): ()
+		expectEqual(
+			WorldItemInfoRules.ResolveDescription({ itemType = "OxygenCapacityUpgradeT1" }),
+			string.format("RAISES OXYGEN TANK TO %g", oxygenDefinition.maxOxygen),
+			"oxygen inspect copy did not follow a changed capacity configuration"
+		)
+	end)
+	oxygenDefinition.maxOxygen = originalCapacity
+	if not capacityOk then
+		error(capacityError)
+	end
+	casesTested += 1
+
 	for itemType, definition in GameConfig.CONSUMABLES do
 		local expected = string.format(
 			"%s\nRESTORES %g%% HUNGER",

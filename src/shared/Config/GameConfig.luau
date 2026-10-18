@@ -766,6 +766,13 @@ local GameConfig = {
 		-- Empty-to-full duration at every tank capacity.
 		REFILL_SECONDS = 3,
 		LOW_WARNING_RATIO = 0.25,
+		UPGRADE_HINT = {
+			TEXT_ATTRIBUTE_NAME = "OxygenUpgradeHintText",
+			REVISION_ATTRIBUTE_NAME = "OxygenUpgradeHintRevision",
+			SHOWN_RUN_ATTRIBUTE_NAME = "OxygenUpgradeHintShownRun",
+			UPGRADE_TEXT = "CRAFT OXYGEN CAPACITY AT THE FABRICATOR TO DOUBLE YOUR TANK",
+			BRACELET_FIRST_TEXT = "CRAFT A STORAGE BRACELET FIRST, THEN OXYGEN CAPACITY",
+		},
 		-- A full-health player has roughly 6.7 seconds to recover after depletion.
 		SUFFOCATION_DAMAGE_PER_SECOND = 5,
 		UPDATE_INTERVAL_SECONDS = 0.25,
@@ -1902,6 +1909,7 @@ local GameConfig = {
 		GROUND_TOOL_COLLIDER_MAX_AXIS_STUDS = 8,
 		CONTEXT_KEY_CODE = Enum.KeyCode.E,
 		INFO = {
+			OXYGEN_CAPACITY_DESCRIPTION = "RAISES OXYGEN TANK TO %g",
 			SCREEN_GUI_NAME = "ItemInfoOverlay",
 			DISPLAY_ORDER = 999998,
 			ACTION_NAME = "ToggleWorldItemInfo",
@@ -2353,6 +2361,10 @@ local GameConfig = {
 		OUTPUT_DRAG_AUTHORIZED_ATTRIBUTE_NAME = "CraftingOutputDragAuthorized",
 		OUTPUT_DRAG_AUTHORIZED_USER_ID_ATTRIBUTE_NAME = "CraftingOutputDragAuthorizedUserId",
 		MATERIAL_ATTRIBUTE_PREFIX = "CraftingMaterial_",
+		MATERIAL_NOTICE = {
+			FORMAT = "+%d %s REFINED (%d TOTAL)",
+			COOLDOWN_SECONDS = 4,
+		},
 		STOCK_REMAINING_ATTRIBUTE_PREFIX = "CraftingStockRemaining_",
 		STOCK_LIMIT_ATTRIBUTE_PREFIX = "CraftingStockLimit_",
 		PREVIEW_FOLDER_NAME = "CraftingPreviewAssets",
@@ -2360,6 +2372,8 @@ local GameConfig = {
 		CRAFT_AREA_NAME = "CraftArea",
 		FABRICATOR_NAME = "Fabricator",
 		PROMPT_OBJECT_TEXT = "FABRICATOR",
+		PROMPT_MATERIAL_FORMAT = "%s %d",
+		PROMPT_MATERIAL_SEPARATOR = " · ",
 		PROMPT_ACTION_TEXT = "CRAFT GEAR",
 		COLLISION_CONTAINER_NAME = "Collision",
 		BUILD_PLATE_NAME = "Runtime_FAB_BuildPlate_LunarSilver",

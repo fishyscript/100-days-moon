@@ -332,3 +332,221 @@ departures[removedPlayer] = true
 missing(removedPlayer, deathCharacter)
 expect(removedCalls == 1, "departure accidentally scheduled recovery")
 print("Actual-source character removal checks PASS", 3)
+
+type HintAttributes = { [string]: any }
+type HintSample = (boolean?) -> ()
+
+local hintPresentation = {}
+loadSource(
+	extracted.normalizeOpeningPhase .. "\n" .. extracted.operationalHud,
+	{ RunOpeningPresentationRules = hintPresentation, PHASES = opening.PHASES }
+)
+local function newOxygenHintFixture(
+	initialOxygen: number?,
+	initialTier: number?
+): (HintAttributes, HintAttributes, HintSample)
+	local hintAttrs: HintAttributes = {
+		Oxygen = initialOxygen,
+		MaxOxygen = 45,
+		OxygenCapacityTier = initialTier,
+		RunParticipant = true,
+		IsAlive = true,
+		ActiveRunId = "run-a",
+		HotbarSlot2ItemType = "LunarBraceletT1",
+	}
+	local worldAttrs: HintAttributes = {
+		RunState = "Active",
+		[opening.ATTRIBUTES.PHASE] = opening.PHASES.NORMAL_RUN,
+	}
+	local hintPlayer = {}
+	function hintPlayer:GetAttribute(name: string): any
+		return hintAttrs[name]
+	end
+	function hintPlayer:SetAttribute(name: string, value: any): ()
+		hintAttrs[name] = value
+	end
+	local hintEnv = {
+		GameConfig = GameConfig,
+		OXYGEN_UPGRADE_HINT_CONFIG = oxygenConfig.UPGRADE_HINT,
+		OXYGEN_TIER_ATTRIBUTE_NAME = "OxygenCapacityTier",
+		STORAGE_ITEM_ATTRIBUTE_NAME = "HotbarSlot2ItemType",
+		localPlayer = hintPlayer,
+		game = { JobId = "fixture-job" },
+		workspace = {
+			GetAttribute = function(_self: any, name: string): any
+				return worldAttrs[name]
+			end,
+		},
+		UpgradeCatalog = {
+			IsStorageItem = function(itemType: string): boolean
+				return itemType == "LunarBraceletT1" or itemType == "LunarBraceletT2"
+			end,
+		},
+		RunOpeningPresentationRules = hintPresentation,
+		updateOxygenMeter = function(_value: number, _maximum: number, _recovering: boolean, _animate: boolean): () end,
+		shouldAnimateMeters = function(): boolean
+			return false
+		end,
+		numberAttribute = function(name: string, fallback: number): number
+			local value = hintAttrs[name]
+			return if type(value) == "number" then value else fallback
+		end,
+		oxygenCaption = {},
+		oxygenMeter = { leftFill = {}, rightFill = {} },
+		oxygenIcon = {},
+		oxygenTrack = {},
+		LUNAR_STYLE = {},
+		Color3 = {
+			new = function(_red: number, _green: number, _blue: number): HintAttributes
+				return {}
+			end,
+		},
+		OXYGEN_WARNING_CONFIG = {},
+		updateOxygenPulse = function(_deltaTime: number): () end,
+		setOxygenWarningSoundPlaying = function(_playing: boolean): () end,
+	}
+	hintEnv.GameConfig =
+		{ OXYGEN = oxygenConfig, RUN_OPENING = opening, RUN = { CINEMATIC_ACTIVE_ATTRIBUTE_NAME = "CinematicActive" } }
+	local sample = loadSource(extracted.oxygenHint .. "\n" .. extracted.oxygenHud .. "\nreturn updateOxygen", hintEnv)
+	return hintAttrs, worldAttrs, sample
+end
+
+local hintConfig = oxygenConfig.UPGRADE_HINT
+local function hintRevision(hintAttrs: HintAttributes): number
+	return hintAttrs[hintConfig.REVISION_ATTRIBUTE_NAME] or 0
+end
+local base = oxygenConfig.MAX
+local boundary = base * oxygenConfig.LOW_WARNING_RATIO
+local hintAttrs, hintWorld, sampleHint = newOxygenHintFixture(base, 0)
+sampleHint(false)
+hintAttrs.Oxygen = boundary
+sampleHint()
+expect(hintRevision(hintAttrs) == 0, "oxygen hint fired at threshold instead of below")
+hintAttrs.Oxygen = boundary - 1
+sampleHint()
+expect(hintRevision(hintAttrs) == 1, "first real low oxygen crossing did not publish discovery hint")
+expect(
+	hintAttrs[hintConfig.TEXT_ATTRIBUTE_NAME] == hintConfig.UPGRADE_TEXT,
+	"owned bracelet received wrong oxygen hint"
+)
+hintAttrs.Oxygen = base
+sampleHint()
+hintAttrs.Oxygen = boundary - 1
+sampleHint()
+expect(hintRevision(hintAttrs) == 1, "refill and redrop duplicated oxygen hint")
+hintAttrs.IsAlive = false
+sampleHint()
+hintAttrs.Oxygen = base
+hintAttrs.IsAlive = true
+sampleHint(false)
+hintAttrs.Oxygen = boundary - 1
+sampleHint()
+expect(hintRevision(hintAttrs) == 1, "respawn or recovery reset shown oxygen hint")
+hintAttrs.ActiveRunId = "run-b"
+sampleHint()
+expect(hintRevision(hintAttrs) == 1, "run identity update emitted initial low snapshot")
+hintAttrs.Oxygen = base
+sampleHint()
+hintAttrs.Oxygen = boundary - 1
+sampleHint()
+expect(hintRevision(hintAttrs) == 2, "new run failed to rearm oxygen hint")
+
+for _, storageItem in { "", "Pickaxe", "LunarBraceletT2" } do
+	local a, _, sample = newOxygenHintFixture(base, 0)
+	a.HotbarSlot2ItemType = storageItem
+	sample(false)
+	a.Oxygen = boundary - 1
+	sample()
+	expect(
+		a[hintConfig.TEXT_ATTRIBUTE_NAME]
+			== (if storageItem == "LunarBraceletT2" then hintConfig.UPGRADE_TEXT else hintConfig.BRACELET_FIRST_TEXT),
+		"bracelet prerequisite hint variant incorrect"
+	)
+end
+for _, tier in { 1, 2, -1, 0.5, math.huge } do
+	local a, _, sample = newOxygenHintFixture(base, tier)
+	sample(false)
+	a.Oxygen = boundary - 1
+	sample()
+	expect(hintRevision(a) == 0, "nonzero or invalid oxygen tier showed upgrade hint")
+end
+for _, initial in { boundary - 1, 0 } do
+	local a, _, sample = newOxygenHintFixture(initial, 0)
+	sample(false)
+	a.Oxygen = math.max(0, initial - 1)
+	sample()
+	expect(hintRevision(a) == 0, "initial or restored low snapshot showed oxygen hint")
+end
+for _, blockedAttribute in { "IsAlive", "RunParticipant" } do
+	local a, _, sample = newOxygenHintFixture(base, 0)
+	sample(false)
+	a[blockedAttribute] = false
+	a.Oxygen = boundary - 1
+	sample()
+	a[blockedAttribute] = true
+	sample()
+	expect(hintRevision(a) == 0, "inactive participant crossing replayed on becoming eligible")
+end
+local a, w, sample = newOxygenHintFixture(base, 0)
+sample(false)
+w.RunState = "Waiting"
+a.Oxygen = boundary - 1
+sample()
+w.RunState = "Active"
+sample()
+expect(hintRevision(a) == 0, "waiting snapshot triggered oxygen hint on activation")
+a.Oxygen = base
+sample()
+a.MaxOxygen = base * 10
+sample()
+expect(hintRevision(a) == 0, "capacity increase counted as actual oxygen drop")
+for _, blocked in { "CinematicActive", "OpeningPhase" } do
+	local b, world, sample = newOxygenHintFixture(base, 0)
+	sample(false)
+	if blocked == "OpeningPhase" then
+		world[opening.ATTRIBUTES.PHASE] = opening.PHASES.FIRST_CONTACT
+	else
+		world[blocked] = true
+	end
+	b.Oxygen = boundary - 1
+	sample()
+	world.CinematicActive = false
+	world[opening.ATTRIBUTES.PHASE] = opening.PHASES.NORMAL_RUN
+	sample()
+	expect(hintRevision(b) == 0, "hidden opening/cinematic crossing replayed after eligibility")
+end
+for _, missingAttribute in { "Oxygen", "MaxOxygen", "OxygenCapacityTier" } do
+	local b, _, sample = newOxygenHintFixture(base, 0)
+	b[missingAttribute] = nil
+	sample(false)
+	b.Oxygen = boundary - 1
+	b.MaxOxygen = base
+	b.OxygenCapacityTier = 0
+	sample()
+	expect(hintRevision(b) == 0, "unready attributes created fake initial threshold crossing")
+end
+local b, _, sample = newOxygenHintFixture(base, 0)
+b[hintConfig.SHOWN_RUN_ATTRIBUTE_NAME] = "run-a"
+b[hintConfig.REVISION_ATTRIBUTE_NAME] = 1
+sample(false)
+b.Oxygen = boundary - 1
+sample()
+expect(hintRevision(b) == 1, "controller recreation ignored existing per-run shown marker")
+local b, _, sample = newOxygenHintFixture(base, 0)
+b.ActiveRunId = nil
+sample(false)
+b.Oxygen = boundary - 1
+sample()
+expect(
+	hintRevision(b) == 1 and b[hintConfig.SHOWN_RUN_ATTRIBUTE_NAME] == "fixture-job",
+	"Studio session fallback did not track run"
+)
+local b, _, sample = newOxygenHintFixture(boundary - 1, 0)
+b.RejoiningRun = true
+sample(false)
+b.Oxygen = base
+sample()
+b.Oxygen = boundary - 1
+sample()
+expect(hintRevision(b) == 1, "legacy rejoin failed to allow a later genuine oxygen crossing")
+print("Actual-source oxygen discovery hint fixture PASS", checks - 44)

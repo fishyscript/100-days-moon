@@ -339,6 +339,112 @@ local function useRaidPresentationSnapshot(placeKind: string): RaidPresentationS
 	return snapshot
 end
 
+local function bindRefinedMaterialNotices(enqueue: (string) -> ()): () -> ()
+	local config = GameConfig.CRAFTING
+	local noticeConfig = config.MATERIAL_NOTICE
+	local previous: { [string]: number } = {}
+	local pending: { [string]: number } = {}
+	local pendingOrder: { string } = {}
+	local connections: { RBXScriptConnection } = {}
+	local scheduled: thread? = nil
+	local nextNoticeAt = 0
+	local disposed = false
+
+	local function readCount(materialId: string): number?
+		local value = localPlayer:GetAttribute(config.MATERIAL_ATTRIBUTE_PREFIX .. materialId)
+		return if type(value) == "number"
+				and value == value
+				and value >= 0
+				and value < math.huge
+			then math.floor(value)
+			else nil
+	end
+
+	local function isParticipating(): boolean
+		return localPlayer:GetAttribute("RunParticipant") == true and Workspace:GetAttribute("RunState") == "Active"
+	end
+
+	local function cancelPending(): ()
+		table.clear(pending)
+		table.clear(pendingOrder)
+		if scheduled ~= nil then
+			task.cancel(scheduled)
+			scheduled = nil
+		end
+	end
+
+	local flush: () -> ()
+	flush = function(): ()
+		scheduled = nil
+		if disposed or not isParticipating() then
+			table.clear(pending)
+			table.clear(pendingOrder)
+			return
+		end
+		while #pendingOrder > 0 do
+			local materialId = table.remove(pendingOrder, 1)
+			local gain = pending[materialId]
+			if gain ~= nil then
+				pending[materialId] = nil
+				local total = readCount(materialId)
+				if total ~= nil then
+					enqueue(string.format(noticeConfig.FORMAT, gain, config.MATERIALS[materialId].displayName, total))
+					nextNoticeAt = os.clock() + noticeConfig.COOLDOWN_SECONDS
+					break
+				end
+			end
+		end
+		if next(pending) ~= nil then
+			scheduled = task.delay(math.max(0, nextNoticeAt - os.clock()), flush)
+		end
+	end
+
+	local function baseline(): ()
+		cancelPending()
+		for _, materialId in config.MATERIAL_ORDER do
+			previous[materialId] = readCount(materialId)
+		end
+	end
+
+	for _, materialId in config.MATERIAL_ORDER do
+		previous[materialId] = readCount(materialId)
+		table.insert(
+			connections,
+			localPlayer:GetAttributeChangedSignal(config.MATERIAL_ATTRIBUTE_PREFIX .. materialId):Connect(function(): ()
+				local count = readCount(materialId)
+				local oldCount = previous[materialId]
+				previous[materialId] = count
+				-- Missing attributes and pre-participation restores are snapshots, not refining gains.
+				if not isParticipating() or count == nil or oldCount == nil or count <= oldCount then
+					return
+				end
+				if pending[materialId] == nil then
+					table.insert(pendingOrder, materialId)
+				end
+				pending[materialId] = (pending[materialId] or 0) + count - oldCount
+				if scheduled == nil then
+					if os.clock() >= nextNoticeAt then
+						flush()
+					else
+						scheduled = task.delay(nextNoticeAt - os.clock(), flush)
+					end
+				end
+			end)
+		)
+	end
+	for _, attribute in { "RunParticipant", "ActiveRunId" } do
+		table.insert(connections, localPlayer:GetAttributeChangedSignal(attribute):Connect(baseline))
+	end
+	table.insert(connections, Workspace:GetAttributeChangedSignal("RunState"):Connect(baseline))
+	return function(): ()
+		disposed = true
+		cancelPending()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+	end
+end
+
 local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (string, boolean)
 	local noticeConfig = GameConfig.RUN_OPENING.NOTICES
 	local discoveryConfig = GameConfig.MAP_GENERATION.DISCOVERY
@@ -460,6 +566,16 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 				enqueue(GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_TEXT)
 			end)
 		local pickupFeedback = GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK
+		local disconnectMaterialNotices = bindRefinedMaterialNotices(enqueue)
+		local oxygenHint = GameConfig.OXYGEN.UPGRADE_HINT
+		local oxygenHintConnection = localPlayer
+			:GetAttributeChangedSignal(oxygenHint.REVISION_ATTRIBUTE_NAME)
+			:Connect(function(): ()
+				local text = localPlayer:GetAttribute(oxygenHint.TEXT_ATTRIBUTE_NAME)
+				if type(text) == "string" then
+					enqueue(text)
+				end
+			end)
 		local pickupNoticeConnection = localPlayer
 			:GetAttributeChangedSignal(pickupFeedback.REVISION_ATTRIBUTE_NAME)
 			:Connect(function(): ()
@@ -491,6 +607,8 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 			resourceNoticeConnection:Disconnect()
 			fuelNoticeConnection:Disconnect()
 			pickupNoticeConnection:Disconnect()
+			disconnectMaterialNotices()
+			oxygenHintConnection:Disconnect()
 			if revealHintConnection then
 				revealHintConnection:Disconnect()
 			end

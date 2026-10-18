@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CraftingSystem = require(script.Parent.CraftingSystem)
 local RunState = require(script.Parent.RunState)
@@ -47,6 +48,48 @@ local craftingPromptAuthoredEnabled = false
 local consoleInstance: Instance? = nil
 local cameraMarker: BasePart? = nil
 local playerMarker: BasePart? = nil
+local materialObserver: Player? = nil
+local materialConnections: { RBXScriptConnection } = {}
+
+local function updatePromptMaterials(): ()
+	local prompt = craftingPrompt
+	if prompt == nil or prompt.Parent == nil then
+		return
+	end
+	local parts = { CONFIG.PROMPT_OBJECT_TEXT }
+	local observer = materialObserver
+	if observer and observer.Parent == Players then
+		for _, material in CraftingCatalog.GetOrderedMaterials() do
+			local count = CraftingSystem.GetMaterialCount(observer, material.id)
+			if count and count > 0 then
+				table.insert(parts, string.format(CONFIG.PROMPT_MATERIAL_FORMAT, material.displayName, count))
+			end
+		end
+	end
+	prompt.ObjectText = table.concat(parts, CONFIG.PROMPT_MATERIAL_SEPARATOR)
+end
+
+local function observeMaterialPlayer(player: Player?): ()
+	for _, connection in materialConnections do
+		connection:Disconnect()
+	end
+	table.clear(materialConnections)
+	materialObserver = player
+	if player then
+		-- Every player mirrors the same pool; observe one mirror and read the
+		-- authoritative getter so teammate joins never multiply the balance.
+		for _, material in CraftingCatalog.GetOrderedMaterials() do
+			local attributeName = CraftingCatalog.GetMaterialAttributeName(material.id)
+			if attributeName then
+				table.insert(
+					materialConnections,
+					player:GetAttributeChangedSignal(attributeName):Connect(updatePromptMaterials)
+				)
+			end
+		end
+	end
+	updatePromptMaterials()
+end
 
 local function getCraftingMessage(reason: number): string
 	local notification = CONFIG.NOTIFICATION
@@ -301,7 +344,7 @@ local function resolveAuthoredInstances(): boolean
 	craftingPrompt = prompt
 	craftingPromptAuthoredEnabled = prompt.Enabled
 	prompt.KeyboardKeyCode = CONFIG.ENTRY_KEY_CODE
-	prompt.ObjectText = CONFIG.PROMPT_OBJECT_TEXT
+	updatePromptMaterials()
 	prompt.ActionText = CONFIG.PROMPT_ACTION_TEXT
 	cameraMarker = authoredCameraMarker
 	playerMarker = marker
@@ -312,6 +355,9 @@ local function resolveAuthoredInstances(): boolean
 end
 
 local function setupPlayer(player: Player)
+	if materialObserver == nil then
+		observeMaterialPlayer(player)
+	end
 	player:SetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME, false)
 	player.CharacterRemoving:Connect(function(character)
 		local session = sessions[player]
@@ -328,6 +374,16 @@ function CraftingFlowSystem.Init()
 	end
 	Players.PlayerAdded:Connect(setupPlayer)
 	Players.PlayerRemoving:Connect(function(player)
+		if materialObserver == player then
+			local replacement: Player? = nil
+			for _, candidate in Players:GetPlayers() do
+				if candidate ~= player then
+					replacement = candidate
+					break
+				end
+			end
+			observeMaterialPlayer(replacement)
+		end
 		finishSession(player, false)
 		lastSessionEndedAt[player] = nil
 		lastCraftRequestAt[player] = nil

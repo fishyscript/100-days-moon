@@ -187,6 +187,21 @@ function Tests.Run(): { casesTested: number }
 		insideDiagnostic.originInsideBox == true and insideDiagnostic.boxFallback == true,
 		"diagnostics identify an inside-box surface fallback"
 	)
+	local innerWall = makeHit(nil, Vector3.new(0, 2, -2.5))
+	expect(
+		resolve(makeWorld({ [1] = innerWall, [2] = innerWall }), insideOrigin) == nil,
+		"a wall hit inside the target box blocks the fallback even when the head is inside"
+	)
+	expect(
+		resolve(makeWorld({ [3] = makeHit(nil, Vector3.new(0, 1, -1.5)) }), insideOrigin) == nil,
+		"a wall between the head and the fallback surface blocks the fallback"
+	)
+	local beyondWall = makeHit(nil, Vector3.new(0, 2, -7))
+	expectSurface(
+		resolve(makeWorld({ [1] = beyondWall, [2] = beyondWall }), insideOrigin),
+		Vector3.new(0, 0, -1),
+		"a wall beyond the target box doesn't block an inside-box fallback"
+	)
 	expectSurface(
 		resolve(makeWorld({}), Vector3.new(0, 2, -0.95)),
 		Vector3.new(0, 0, -1),

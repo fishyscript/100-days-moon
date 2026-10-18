@@ -53,3 +53,4 @@ the next job, update this file. Source backlog:
 - 22:40 queue written.
 - 22:45 Q1, Q2, Q5 started in Codex. Specs S1–S4 written (proposed).
 - Q1 committed (EnemyHUDController accepted-hit priority).
+- Q5 review done ([review-2026-10-17](../../tools/qa/review-2026-10-17.md)): 2 medium findings. Finding 1 (melee fallback could ignore a wall inside the enemy box) fixed by Claude; finding 2 (touch hold cancels buffered combat taps) waits for Q2 to free InteractionController.

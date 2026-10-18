@@ -55,6 +55,13 @@ local function getTargetBox(target: Model, origin: Vector3, padding: number): (C
 	return boxCFrame, halfSize, inside
 end
 
+local function isPointInsideBox(boxCFrame: CFrame, halfSize: Vector3, point: Vector3): boolean
+	local localPoint = boxCFrame:PointToObjectSpace(point)
+	return math.abs(localPoint.X) <= halfSize.X
+		and math.abs(localPoint.Y) <= halfSize.Y
+		and math.abs(localPoint.Z) <= halfSize.Z
+end
+
 local function nearestBoxSurface(boxCFrame: CFrame, halfSize: Vector3, rootPosition: Vector3): Vector3
 	local root = boxCFrame:PointToObjectSpace(rootPosition)
 	local x = math.clamp(root.X, -halfSize.X, halfSize.X)
@@ -103,6 +110,7 @@ function Rules.ResolveTargetSurface(
 	local maximumRayDistance = reach + padding + (origin - rootPosition).Magnitude
 	local result =
 		world:Raycast(origin, direction.Unit * math.min(direction.Magnitude + padding, maximumRayDistance), params)
+	local claimResult = result
 	if diagnostic then
 		diagnostic.claimHit = if result then result.Instance else nil
 	end
@@ -129,13 +137,35 @@ function Rules.ResolveTargetSurface(
 			local boxCFrame, halfSize, inside = getTargetBox(target, origin, boxPadding or 0)
 			if diagnostic then
 				diagnostic.originInsideBox = inside
-				diagnostic.boxFallback = inside
+				diagnostic.boxFallback = false
 			end
-			if inside then
-				-- Padding admits containment only; callers still check reach/cone on the unpadded surface.
-				return nearestBoxSurface(boxCFrame, halfSize, rootPosition)
+			if not inside then
+				return nil
 			end
-			return nil
+			-- A non-target hit inside the target's box means a wall or prop cuts through the
+			-- enemy's volume, so the miss may be an obstruction rather than an overlap.
+			for _, blocker in { claimResult, result } do
+				if
+					blocker ~= nil
+					and not blocker.Instance:IsDescendantOf(target)
+					and isPointInsideBox(boxCFrame, halfSize, blocker.Position)
+				then
+					return nil
+				end
+			end
+			-- Padding admits containment only; callers still check reach/cone on the unpadded surface.
+			local surface = nearestBoxSurface(boxCFrame, halfSize, rootPosition)
+			local toSurface = surface - origin
+			if toSurface.Magnitude > 0 then
+				local segment = world:Raycast(origin, toSurface, params)
+				if segment ~= nil and not segment.Instance:IsDescendantOf(target) then
+					return nil
+				end
+			end
+			if diagnostic then
+				diagnostic.boxFallback = true
+			end
+			return surface
 		end
 	end
 	return result.Position

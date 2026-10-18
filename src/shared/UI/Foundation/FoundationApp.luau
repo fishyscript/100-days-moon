@@ -50,6 +50,7 @@ end
 
 type FoundationAppProps = {
 	placeKind: "Game" | "Lobby",
+	loadingComplete: boolean?,
 	profile: any,
 	tutorial: any,
 	recap: any,
@@ -1824,6 +1825,9 @@ local function FoundationApp(props: FoundationAppProps)
 		FieldManualButton = if props.placeKind == "Game"
 			then e(FieldManualButton, {
 				buttonRef = fieldManualButtonRef,
+				manualOpen = fieldManualOpen,
+				attentionReady = props.loadingComplete == true,
+				reducedMotion = props.profile.reducedHudMotion == true,
 				desktopScale = desktopScale,
 				onActivated = function()
 					local nextEnabled = not guidanceEnabled

@@ -197,9 +197,62 @@ function Views.Manual(props: any)
 	})
 end
 
-function Views.Help(props: any)
+-- Module lifetime keeps the cue consumed across HUD remounts in this client session.
+local helpAttentionConsumed = false
+
+function Views.Help(props: any): any
 	local config = GameConfig.FOUNDATION.HUD.FIELD_MANUAL
 	local narrow = props.viewportSize ~= nil and props.viewportSize.X < config.NARROW_VIEWPORT_WIDTH_PIXELS
+	local stopPulseRef = React.useRef(nil)
+	React.useEffect(function(): () -> ()
+		local function noop(): () end
+		-- Wait for the loading screen to exit so the cue isn't spent behind it.
+		if not props.visible or not props.attentionReady or helpAttentionConsumed then
+			return noop
+		end
+		helpAttentionConsumed = true
+		if props.reducedMotion or props.manualOpen then
+			return noop
+		end
+		local button: GuiButton? = props.buttonRef.current
+		if button == nil then
+			return noop
+		end
+		local originalSize = button.Size
+		local scale = config.ATTENTION_PULSE_SCALE
+		local tween = game:GetService("TweenService"):Create(
+			button,
+			TweenInfo.new(
+				config.ATTENTION_PULSE_SECONDS,
+				config.ATTENTION_PULSE_EASING_STYLE,
+				config.ATTENTION_PULSE_EASING_DIRECTION,
+				config.ATTENTION_PULSE_COUNT - 1,
+				true
+			),
+			{
+				Size = UDim2.new(
+					originalSize.X.Scale * scale,
+					originalSize.X.Offset * scale,
+					originalSize.Y.Scale * scale,
+					originalSize.Y.Offset * scale
+				),
+			}
+		)
+		local completion: RBXScriptConnection? = nil
+		local function stopPulse(): ()
+			if completion then
+				completion:Disconnect()
+				completion = nil
+			end
+			tween:Cancel()
+			button.Size = originalSize
+			stopPulseRef.current = nil
+		end
+		stopPulseRef.current = stopPulse
+		completion = tween.Completed:Connect(stopPulse)
+		tween:Play()
+		return stopPulse
+	end, { props.visible, props.attentionReady, props.manualOpen, props.reducedMotion })
 	return e("Frame", {
 		Name = "FieldManualControls",
 		BackgroundTransparency = 1,
@@ -229,7 +282,12 @@ function Views.Help(props: any)
 			asset = C.ASSETS.Help,
 			position = UDim2.fromOffset(152, 0),
 			size = UDim2.fromOffset(44, 44),
-			onActivated = props.onHelpActivated,
+			onActivated = function(): ()
+				if stopPulseRef.current then
+					stopPulseRef.current()
+				end
+				props.onHelpActivated()
+			end,
 			buttonRef = props.buttonRef,
 			zIndex = 101,
 		}),

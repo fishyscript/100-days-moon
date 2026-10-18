@@ -294,6 +294,7 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 						revision = tutorial.revision,
 					})
 				end,
+				loadingComplete = loadingGateOpen,
 				placeKind = placeKind,
 				pendingRecap = pendingRecap,
 				profile = profile,
@@ -457,6 +458,8 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		if cleanedUp then
 			return
 		end
+		-- Re-render so loading-gated presentation (the Field Manual cue) can start.
+		render()
 		sendTutorialSync()
 		scheduleEligibleTutorialSync()
 	end)

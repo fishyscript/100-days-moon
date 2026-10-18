@@ -8,6 +8,42 @@ local Workspace = game:GetService("Workspace")
 
 local Tests = {}
 
+function Tests.TestCameraRules(controller: any): number
+	local cases = 0
+	local function check(condition: boolean, message: string): ()
+		assert(condition, message)
+		cases += 1
+	end
+	local direction = controller.GetPreviewDirection(Vector3.new(1, 4, 0), Vector3.zAxis, 8, 0)
+	check(direction:Dot(Vector3.xAxis) > 0.99, "Front camera did not follow +X NPC facing")
+	check(math.abs(direction.Y - math.sin(math.rad(8))) < 0.00001, "Facing was not flattened before elevation")
+	local yaw = controller.GetPreviewDirection(Vector3.xAxis, Vector3.zAxis, 0, 90)
+	check(yaw:Dot(-Vector3.zAxis) > 0.999, "Yaw did not rotate the front camera")
+	local fallback = controller.GetPreviewDirection(nil, Vector3.new(0, 7, 1), 0, 0)
+	check(fallback:Dot(Vector3.zAxis) > 0.999, "Missing NPC root did not use marker direction")
+	local degenerate = controller.GetPreviewDirection(Vector3.yAxis, Vector3.yAxis, 0, 0)
+	check(degenerate:Dot(-Vector3.zAxis) > 0.999, "Degenerate facing did not use a finite direction")
+	local target = controller.GetPreviewTarget(CFrame.new(3, 10, 5), Vector3.new(4, 10, 2), 0.62)
+	check((target - Vector3.new(3, 11.2, 5)).Magnitude < 0.00001, "Camera target is not 62% up the bounds")
+	check(not controller.IsVisibleCameraBlocker(1), "Invisible barrier blocked camera")
+	check(not controller.IsVisibleCameraBlocker(0.95), "Transparency threshold blocked camera")
+	check(controller.IsVisibleCameraBlocker(0.94), "Visible obstacle was ignored")
+	local candidates = {}
+	for _ = 1, 17 do
+		table.insert(candidates, { Transparency = 1 })
+	end
+	local visible = { Transparency = 0.94 }
+	table.insert(candidates, visible)
+	local excluded = {}
+	controller.AppendTransparentCameraParts(excluded, candidates)
+	check(#excluded == 17, "Transparent candidate filtering stopped at a fixed skip budget")
+	check(table.find(excluded, visible) == nil, "Visible blocker entered the transparent exclusion filter")
+	check(controller.GetVisibleCameraDistance(10, nil, 0.25, 0.1) == 10, "Clear shot changed distance")
+	check(controller.GetVisibleCameraDistance(10, 3.4, 0.25, 0.1) == 3.15, "Obstruction padding was not applied")
+	check(controller.GetVisibleCameraDistance(10, 0.05, 0.25, 0.1) == 0.1, "Obstruction crossed the target")
+	return cases
+end
+
 function Tests.TestMouseRestore(controller: {
 	GetRestoredMouseState: (Enum.MouseBehavior, boolean) -> (Enum.MouseBehavior, boolean),
 }): number
@@ -62,7 +98,7 @@ function Tests.Run(): { casesTested: number }
 	local originalMouseIconEnabled = UserInputService.MouseIconEnabled
 	local temporary: { Instance } = {}
 	local stage = "fixture setup"
-	local cases = Tests.TestMouseRestore(controller)
+	local cases = Tests.TestMouseRestore(controller) + Tests.TestCameraRules(controller)
 	local function check(condition: boolean, message: string)
 		assert(condition, message)
 		cases += 1
@@ -99,10 +135,17 @@ function Tests.Run(): { casesTested: number }
 		end
 		local bounds, boundsSize = npc:GetBoundingBox()
 		check(marker.CFrame == originalMarker, "Preview fit moved the authored camera marker")
-		local authoredDirection = (marker.Position - bounds.Position).Unit
+		local npcRoot = npc:FindFirstChild("HumanoidRootPart") :: BasePart
+		local previewTarget = controller.GetPreviewTarget(bounds, boundsSize, config.CAMERA_TARGET_HEIGHT_RATIO)
+		local frontDirection = controller.GetPreviewDirection(
+			npcRoot.CFrame.LookVector,
+			marker.Position - bounds.Position,
+			config.CAMERA_ELEVATION_DEGREES,
+			config.CAMERA_YAW_DEGREES
+		)
 		check(
-			(camera.CFrame.Position - bounds.Position).Unit:Dot(authoredDirection) > 0.999,
-			"Preview fit left the authored camera approach"
+			(camera.CFrame.Position - previewTarget).Unit:Dot(frontDirection) > 0.999,
+			"Preview camera did not face the front of the NPC"
 		)
 		for _, x in { -1, 1 } do
 			for _, y in { -1, 1 } do
@@ -169,6 +212,8 @@ function Tests.Run(): { casesTested: number }
 		player:SetAttribute("ReducedHudMotion", false)
 		stage = "ordinary open and settle"
 		check(controller.Open(), "Animated opening was rejected")
+		task.wait(0.44)
+		check(controller.SelectClass("Prospector"), "Class cards were not interactive within 0.45 seconds")
 		waitFor("Open")
 		task.wait(config.UI.HOVER_SECONDS + 0.05)
 		for _, item in gui:GetDescendants() do

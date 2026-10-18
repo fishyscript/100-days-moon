@@ -124,6 +124,10 @@ function ClassMenuView.new(
 	local lastResult = 0
 	local hasSnapshot = false
 	local oddsOpen = false
+	local detailsPending = false
+	local pendingStock: { [string]: boolean } = {}
+	local lastActionButton: GuiButton? = nil
+	local lastActionClass: string? = nil
 	type Gesture = { origin: Vector2, moved: boolean, ownedOdds: boolean, consumed: boolean, ended: boolean }
 	local gestures: { [any]: Gesture } = {}
 	setmetatable(gestures, { __mode = "k" })
@@ -149,11 +153,11 @@ function ClassMenuView.new(
 		end
 		return "Not Owned"
 	end
-	local function feedback()
+	local function feedback(button: GuiButton, message: string): ()
 		local count = gui:GetAttribute("BalanceFeedbackCount")
 		gui:SetAttribute("BalanceFeedbackCount", (if type(count) == "number" then count else 0) + 1)
-		status.Text = "Not enough Coins"
-		motion:Feedback(balance)
+		status.Text = message
+		motion:Feedback(status, button)
 	end
 	local function updateClock()
 		local text = "Stock loading..."
@@ -184,13 +188,24 @@ function ClassMenuView.new(
 			bottom.AbsolutePosition.Y + bottom.AbsoluteSize.Y - gui.AbsolutePosition.Y + config.UI.STATUS_GAP_PIXELS
 		)
 	end
+	local function renderStock(id: string): ()
+		local stock = node(classRows[id].Holder, "StockButton")
+		local stocked = shop ~= nil and shop.stockReady and contains(shop.inStockClassIds, id)
+		stock.Image = node(stock, if stocked then "GreenID" else "RedID").Value
+		node(stock, "StockT").Text = if shop == nil or not shop.stockReady
+			then "Loading"
+			elseif stocked then "In Stock"
+			else "No Stock"
+	end
 	local function render()
 		if destroyed then
 			return
 		end
 		local definition = config.DEFINITIONS[selected]
-		node(node(info, "ClassH"), "ClassT").Text = definition.displayName
-		node(info, "OwnedT").Text = ownership(selected)
+		if not detailsPending then
+			node(node(info, "ClassH"), "ClassT").Text = definition.displayName
+			node(info, "OwnedT").Text = ownership(selected)
+		end
 		if not shop or not shop.ready then
 			balance.Text = "..."
 		end
@@ -202,12 +217,9 @@ function ClassMenuView.new(
 			motion:Select(holder, id == selected)
 			node(holder, "OwnedT").Text = ownership(id)
 			local stock = node(holder, "StockButton")
-			local stocked = shop ~= nil and shop.stockReady and contains(shop.inStockClassIds, id)
-			stock.Image = node(stock, if stocked then "GreenID" else "RedID").Value
-			node(stock, "StockT").Text = if shop == nil or not shop.stockReady
-				then "Loading"
-				elseif stocked then "In Stock"
-				else "No Stock"
+			if not pendingStock[id] then
+				renderStock(id)
+			end
 			node(row, "SelectHit").Interactable = interactive
 			stock.Interactable = interactive
 		end
@@ -267,14 +279,18 @@ function ClassMenuView.new(
 		if destroyed or classRows[id] == nil then
 			return false
 		end
-		selected, explicit = id, true
-		details()
-		render()
-		local visuals: { GuiObject } = { description }
-		for _, row in perkRows do
-			table.insert(visuals, row)
+		if selected == id then
+			explicit = true
+			return true
 		end
-		motion:Details(visuals)
+		selected, explicit = id, true
+		detailsPending = true
+		render()
+		motion:Details({ info, description, perkList }, function()
+			detailsPending = false
+			details()
+			render()
+		end)
 		return true
 	end
 	function view:IsOddsOpen(): boolean
@@ -354,7 +370,7 @@ function ClassMenuView.new(
 			oddsOpen = true
 			odds.Visible = true
 			gui:SetAttribute("OddsOpen", true)
-			motion:Odds(odds, true, function() end)
+			motion:Odds(odds, true, function() end, oddsButton)
 			if gesture then
 				gesture.consumed = true
 			end
@@ -364,17 +380,20 @@ function ClassMenuView.new(
 			view:SetClass(id)
 		elseif intent == "Buy" and available() and buy.Interactable and shop then
 			if buy:GetAttribute("ActionState") == "BUY" and shop.starDust < config.DEFINITIONS[selected].cost then
-				feedback()
+				feedback(buy, "Not enough Coins")
 				return
 			end
+			lastActionButton, lastActionClass = buy, selected
 			onAction(selected)
 		elseif intent == "Reroll" and available() and normal.Interactable and shop then
 			if shop.starDust < config.SHOP.REROLL_COST then
-				feedback()
+				feedback(normal, "Not enough Coins")
 				return
 			end
+			lastActionButton, lastActionClass = normal, nil
 			onReroll(false)
 		elseif intent == "Lucky" and available() and lucky.Interactable then
+			lastActionButton, lastActionClass = lucky, nil
 			onReroll(true)
 		end
 	end
@@ -525,6 +544,11 @@ function ClassMenuView.new(
 			view:CloseOdds()
 			cancelPointers()
 			motion:Cancel()
+			table.clear(pendingStock)
+			if detailsPending then
+				detailsPending = false
+				details()
+			end
 			odds.Visible = false
 		end
 		for _, scrolling in { list, perkList, oddsList } do
@@ -554,30 +578,40 @@ function ClassMenuView.new(
 			end
 		end
 		status.Text = snapshot.message
+		local flipIds: { string } = {}
+		local luckyFlip = false
 		if snapshot.resultRequestId ~= 0 and snapshot.resultRequestId ~= lastResult and snapshot.resultCode ~= "" then
 			lastResult = snapshot.resultRequestId
 			gui:SetAttribute("ConfirmedResultRequestId", lastResult)
 			gui:SetAttribute("ConfirmedResultCode", snapshot.resultCode)
-			if hasSnapshot then
+			if hasSnapshot and interactive then
 				if snapshot.resultCode == "InsufficientFunds" then
-					feedback()
+					feedback(lastActionButton or buy, "Not enough Coins")
 				elseif snapshot.resultCode == "Unlocked" or snapshot.resultCode == "Equipped" then
-					motion:Pulse(buy, config.UI.SUCCESS_COLOR, config.UI.FEEDBACK_SECONDS)
+					motion:Success(buy)
+					table.insert(flipIds, lastActionClass or selected)
 				elseif snapshot.resultCode == "Rerolled" or snapshot.resultCode == "LuckyRerolled" then
-					local badges = {}
-					for _, id in config.ORDER do
-						table.insert(badges, node(classRows[id].Holder, "StockButton"))
-					end
-					motion:Stock(badges, snapshot.resultCode == "LuckyRerolled")
+					flipIds = table.clone(config.ORDER)
+					luckyFlip = snapshot.resultCode == "LuckyRerolled"
+				elseif lastActionButton then
+					feedback(lastActionButton, snapshot.message)
 				end
 			end
 		end
-		if hasSnapshot and snapshot.stockReady and snapshot.stockDay ~= previousDay then
-			local badges = {}
-			for _, id in config.ORDER do
+		if hasSnapshot and interactive and snapshot.stockReady and snapshot.stockDay ~= previousDay then
+			flipIds = table.clone(config.ORDER)
+		end
+		if #flipIds > 0 then
+			local badges: { GuiObject } = {}
+			for _, id in flipIds do
+				pendingStock[id] = true
 				table.insert(badges, node(classRows[id].Holder, "StockButton"))
 			end
-			motion:Stock(badges, false)
+			motion:Stock(badges, luckyFlip, function(_badge: GuiObject, index: number)
+				local id = flipIds[index]
+				pendingStock[id] = nil
+				renderStock(id)
+			end)
 		end
 		hasSnapshot = hasSnapshot or snapshot.ready
 		render()
@@ -661,7 +695,16 @@ function ClassMenuView.new(
 	table.insert(
 		connections,
 		Players.LocalPlayer:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function()
-			motion:SetReducedMotion(Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true)
+			local reduced = Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true
+			motion:SetReducedMotion(reduced)
+			if reduced then
+				table.clear(pendingStock)
+				if detailsPending then
+					detailsPending = false
+					details()
+				end
+				render()
+			end
 			odds.Visible = oddsOpen
 		end)
 	)

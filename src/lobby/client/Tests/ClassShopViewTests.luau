@@ -193,6 +193,29 @@ function Tests.Run(): { casesTested: number }
 		view:SetClass("Prospector")
 		check(gui:GetAttribute("EquippedClassId") == "Astronaut", "Preview mutated equipped identity")
 		check(buy.T.Text == "BUY" and buy.Interactable, "Unaffordable eligible BUY not tappable")
+		check(
+			at(gui, "TopInfoH.ClassH.ClassT").Text == CONFIG.DEFINITIONS.Astronaut.displayName,
+			"Details swapped before fade midpoint"
+		)
+		task.wait(CONFIG.MOTION.DETAILS_OUT_SECONDS + 0.01)
+		check(
+			at(gui, "TopInfoH.ClassH.ClassT").Text == CONFIG.DEFINITIONS.Prospector.displayName,
+			"Details did not swap at fade midpoint"
+		)
+		local sourcePerks = at(source, "PerksF.Holder.ItemsHolder.ScrollingFrame")
+		check(
+			at(perks, "PlusH.T").TextTransparency == at(sourcePerks, "PlusH.T").TextTransparency
+				and at(perks, "MinH.T").TextTransparency == at(sourcePerks, "MinH.T").TextTransparency,
+			"Details animation changed hidden perk templates"
+		)
+		task.wait(CONFIG.MOTION.DETAILS_IN_SECONDS + 0.02)
+		for _, perk in rows(perks, "PerkKind") do
+			local templateName = if perk:GetAttribute("PerkKind") == "Positive" then "PlusH.T" else "MinH.T"
+			check(
+				perk.T.TextTransparency == at(sourcePerks, templateName).TextTransparency,
+				"Visible perk text stayed transparent after details settled"
+			)
+		end
 		view:_Activate("Buy", nil)
 		check(
 			actions() == 0 and gui:GetAttribute("BalanceFeedbackCount") == 1,
@@ -302,7 +325,7 @@ function Tests.Run(): { casesTested: number }
 		local selectedScale = salvager.Holder:FindFirstChildOfClass("UIScale")
 		check(
 			math.abs(selectedScale.Scale - CONFIG.UI.SELECTION_SCALE) < 0.0001,
-			"Selected visual did not settle to shared scale"
+			`Selected visual did not settle to shared scale: {selectedScale.Scale}, expected {CONFIG.UI.SELECTION_SCALE}`
 		)
 		motion:Select(salvager.Holder, false)
 		task.wait(CONFIG.UI.HOVER_SECONDS + 0.05)
@@ -310,15 +333,23 @@ function Tests.Run(): { casesTested: number }
 		local confirmed = snapshot()
 		confirmed.resultRequestId, confirmed.resultCode = 42, "Unlocked"
 		view:SetShopSnapshot(confirmed)
-		check(buy.ImageColor3 == CONFIG.UI.SUCCESS_COLOR, "Confirmed buy omitted green pulse")
-		task.wait(CONFIG.UI.FEEDBACK_SECONDS + 0.1)
-		local settledColor = buy.ImageColor3
+		local successScale = buy:FindFirstChildOfClass("UIScale")
+		local successColor = buy.ImageColor3
+		check(
+			successScale ~= nil and successScale.Scale == CONFIG.MOTION.SUCCESS_SCALE,
+			"Confirmed buy omitted scale pop"
+		)
+		task.wait(CONFIG.MOTION.SUCCESS_SECONDS + 0.1)
+		check(
+			successScale.Scale == 1 and buy.ImageColor3 == successColor,
+			"Success failed to settle or changed authored color"
+		)
 		view:SetShopSnapshot(confirmed)
-		check(buy.ImageColor3 == settledColor, "Sync replayed confirmed success")
+		check(successScale.Scale == 1 and buy.ImageColor3 == successColor, "Sync replayed confirmed success")
 		local initialResult, initialGui = fixture()
 		initialResult:SetShopSnapshot(confirmed)
 		check(
-			at(initialGui, "BottomButtons.BuyB").ImageColor3 ~= CONFIG.UI.SUCCESS_COLOR,
+			at(initialGui, "BottomButtons.BuyB"):FindFirstChildOfClass("UIScale").Scale == 1,
 			"View creation replayed retained success"
 		)
 		view:_Activate("Odds", nil)
@@ -353,6 +384,292 @@ function Tests.Run(): { casesTested: number }
 		view:_EndPointer(cardPointer, Vector2.new(20, 20))
 		view:_Activate("Select", cardPointer, "Prospector")
 		check(gui:GetAttribute("SelectedClassId") == "Astronaut", "Odds tap clicked through card")
+		local raceView, raceGui = fixture()
+		raceView:SetInteractive(true)
+		local raceState = snapshot()
+		raceState.starDust = 1000
+		raceView:SetShopSnapshot(raceState)
+		local raceMotion = raceView:GetReveal()
+		raceMotion:SetReducedMotion(false)
+		local raceName = at(raceGui, "TopInfoH.ClassH.ClassT")
+		local raceBuy = at(raceGui, "BottomButtons.BuyB")
+		local raceBadge = at(raceGui, "ClassesF.Holder.ItemsHolder.ScrollingFrame.Prospector.Holder.StockButton")
+		local originalName = raceName.Text
+		raceView:SetClass("Prospector")
+		check(raceBuy.T.Text == "BUY" and raceBuy.Interactable, "Details animation delayed action state")
+		check(raceName.Text == originalName, "Details content changed before fading out")
+		task.wait(CONFIG.MOTION.DETAILS_OUT_SECONDS * 0.4)
+		raceView:SetClass("Astronaut")
+		task.wait(CONFIG.MOTION.DETAILS_OUT_SECONDS + CONFIG.MOTION.DETAILS_IN_SECONDS + 0.02)
+		check(
+			raceName.Text == originalName and raceBuy.T.Text == "EQUIPPED",
+			"Superseded details callback rendered obsolete class"
+		)
+		local badgeText = raceBadge.StockT.Text
+		raceState.inStockClassIds = { "Astronaut" }
+		raceState.stockDay += 1
+		raceView:SetShopSnapshot(raceState)
+		check(raceBadge.StockT.Text == badgeText, "Stock changed before flip midpoint")
+		task.wait(CONFIG.MOTION.STOCK_STAGGER_SECONDS + CONFIG.MOTION.STOCK_SECONDS * 0.5 - 0.02)
+		check(raceBadge.StockT.Text == badgeText, "Stock changed during flip first half")
+		task.wait(0.03)
+		check(raceBadge.StockT.Text == "No Stock", "Stock did not change at flip midpoint")
+		raceState.inStockClassIds = { "Astronaut", "Prospector" }
+		raceState.stockDay += 1
+		raceView:SetShopSnapshot(raceState)
+		raceView:SetClass("Prospector")
+		Players.LocalPlayer:SetAttribute("ReducedHudMotion", true)
+		check(
+			raceBadge.StockT.Text == "In Stock" and raceName.Text == CONFIG.DEFINITIONS.Prospector.displayName,
+			"Reduced preference stranded pending details or stock"
+		)
+		local reducedPosition = at(raceGui, "TopInfoH").Position
+		raceView:SetClass("Astronaut")
+		task.wait(CONFIG.REDUCED_REVEAL_SECONDS + 0.02)
+		check(at(raceGui, "TopInfoH").Position == reducedPosition, "Reduced details moved the panel")
+		Players.LocalPlayer:SetAttribute("ReducedHudMotion", false)
+		local colors: { [Instance]: { Color3 } } = {}
+		for _, object in raceGui:GetDescendants() do
+			if object:IsA("GuiObject") then
+				local target: any = object
+				colors[object] = {
+					target.BackgroundColor3,
+					if object:IsA("ImageLabel") or object:IsA("ImageButton")
+						then target.ImageColor3
+						else target.BackgroundColor3,
+					if object:IsA("TextLabel") or object:IsA("TextButton")
+						then target.TextColor3
+						else target.BackgroundColor3,
+				}
+			end
+		end
+		raceMotion:Success(raceBuy)
+		raceMotion:Feedback(at(raceGui, "ActionStatus"), raceBuy)
+		raceMotion:Pulse(raceBadge, CONFIG.UI.ODDS_LUCKY_COLOR)
+		task.wait(CONFIG.MOTION.SUCCESS_SECONDS + CONFIG.MOTION.SHAKE_SECONDS + 0.02)
+		for object, before in colors do
+			local target: any = object
+			check(
+				target.BackgroundColor3 == before[1]
+					and (not (object:IsA("ImageLabel") or object:IsA("ImageButton")) or target.ImageColor3 == before[2])
+					and (not (object:IsA("TextLabel") or object:IsA("TextButton")) or target.TextColor3 == before[3]),
+				`Feedback changed authored color at {object:GetFullName()}`
+			)
+		end
+		local swaps = 0
+		raceMotion:Details({ at(raceGui, "TopInfoH") }, function()
+			swaps += 1
+		end)
+		raceMotion:Stock({ raceBadge }, false, function()
+			swaps += 1
+		end)
+		raceMotion:Restore()
+		task.wait(CONFIG.MOTION.STOCK_SECONDS + CONFIG.MOTION.DETAILS_IN_SECONDS + 0.02)
+		check(
+			swaps == 0 and raceBuy.Position == at(source, "BottomButtons.BuyB").Position,
+			"Restore retained delayed callbacks or displacement"
+		)
+		local sequenceView, sequenceGui = fixture()
+		local sequenceMotion = sequenceView:GetReveal()
+		sequenceMotion:SetReducedMotion(false)
+		local expectedPanels: { [string]: { any } } = {
+			TopInfoH = { 0.20, 0.28, Vector2.new(0, -12) },
+			ClassesF = { 0.26, 0.34, Vector2.new(-40, 0) },
+			PerksF = { 0.32, 0.34, Vector2.new(40, 0) },
+			BottomButtons = { 0.40, 0.30, Vector2.new(0, 24) },
+			CurrencyH = { 0.44, 0.25, Vector2.new(24, 0) },
+		}
+		local panelPositions: { [GuiObject]: UDim2 } = {}
+		for _, panel in CONFIG.MOTION.PANELS do
+			local object = at(sequenceGui, panel.NAME)
+			panelPositions[object] = object.Position
+			local expected = expectedPanels[panel.NAME]
+			check(
+				expected ~= nil
+					and panel.DELAY == expected[1]
+					and panel.SECONDS == expected[2]
+					and panel.OFFSET == expected[3],
+				`Panel timing/offset changed from approved choreography: {panel.NAME}`
+			)
+		end
+		check(
+			CONFIG.MOTION.CARDS_DELAY == 0.34
+				and CONFIG.MOTION.CARDS_STAGGER_SECONDS == 0.05
+				and CONFIG.MOTION.CARDS_SECONDS == 0.22,
+			"Card choreography changed from approved .34/.05/.22 seconds"
+		)
+		check(
+			CONFIG.MOTION.CLOSE_SECONDS == 0.18 and CONFIG.MOTION.CLOSE_DISTANCE_FACTOR == 0.5,
+			"Close changed from approved simultaneous .18 seconds / half distance"
+		)
+		local topPanel, classesPanel = at(sequenceGui, "TopInfoH"), at(sequenceGui, "ClassesF")
+		local topText = at(sequenceGui, "TopInfoH.ClassH.ClassT")
+		local firstCard = at(sequenceGui, "ClassesF.Holder.ItemsHolder.ScrollingFrame.Astronaut.Holder")
+		local secondCard = at(sequenceGui, "ClassesF.Holder.ItemsHolder.ScrollingFrame.Prospector.Holder")
+		local firstBadge, secondBadge = firstCard.StockButton, secondCard.StockButton
+		local obsoleteSwaps, unrelatedSwaps, replacementSwaps = 0, 0, 0
+		sequenceMotion:Stock({ firstBadge, secondBadge }, false, function(_badge: GuiObject, index: number)
+			if index == 1 then
+				obsoleteSwaps += 1
+			else
+				unrelatedSwaps += 1
+			end
+		end)
+		task.wait(0.03)
+		sequenceMotion:Stock({ firstBadge }, false, function()
+			replacementSwaps += 1
+		end)
+		task.wait(0.4)
+		check(
+			obsoleteSwaps == 0 and replacementSwaps == 1 and unrelatedSwaps == 1,
+			"Stock replacement cancelled unrelated badge or retained obsolete callback"
+		)
+		sequenceMotion:Restore()
+		local cardsVisible = 0
+		local sequenceCurrent = true
+		task.spawn(function()
+			sequenceMotion:Open(
+				function()
+					return sequenceCurrent
+				end,
+				false,
+				function()
+					cardsVisible += 1
+				end
+			)
+		end)
+		local displacedTop, displacedClasses = topPanel.Position, classesPanel.Position
+		task.wait(0.15)
+		check(topPanel.Position == displacedTop and topText.TextTransparency == 1, "TopInfo started before .20 seconds")
+		task.wait(0.07)
+		check(
+			topPanel.Position ~= displacedTop and topText.TextTransparency < 1,
+			"TopInfo did not start at .20 seconds"
+		)
+		check(
+			classesPanel.Position == displacedClasses and firstCard.ImageTransparency == 1,
+			"Classes/cards started before .26/.34 seconds"
+		)
+		task.wait(0.08)
+		check(
+			classesPanel.Position ~= displacedClasses and firstCard.ImageTransparency == 1 and cardsVisible == 0,
+			"Classes .26 reveal did not keep cards hidden until .34"
+		)
+		task.wait(0.06)
+		check(cardsVisible == 1, "Cards waited for the final panel before enabling input")
+		check(
+			firstCard.ImageTransparency < 1 and secondCard.ImageTransparency == 1,
+			"First card .34 start or second card .39 stagger failed"
+		)
+		sequenceView:SetClass("Prospector")
+		task.wait(0.05)
+		check(secondCard.ImageTransparency < 1, "Second card did not start at .39 seconds")
+		task.wait(0.30)
+		for object, position in panelPositions do
+			check(object.Position == position, "Opening panel did not settle by .71 seconds")
+		end
+		check(
+			firstCard.ImageTransparency == 0 and secondCard.ImageTransparency == 0,
+			"Cards did not settle before .75 seconds"
+		)
+		local sequencePerks = at(sequenceGui, "PerksF.Holder.ItemsHolder.ScrollingFrame")
+		local function checkPerkOpacity(message: string)
+			check(
+				at(sequencePerks, "PlusH.T").TextTransparency == at(sourcePerks, "PlusH.T").TextTransparency
+					and at(sequencePerks, "MinH.T").TextTransparency == at(sourcePerks, "MinH.T").TextTransparency,
+				message .. ": hidden template changed"
+			)
+			check(#rows(sequencePerks, "PerkKind") == 2, message .. ": visible perk rows missing")
+			for _, perk in rows(sequencePerks, "PerkKind") do
+				local templateName = if perk:GetAttribute("PerkKind") == "Positive" then "PlusH.T" else "MinH.T"
+				check(
+					perk.T.TextTransparency == at(sourcePerks, templateName).TextTransparency,
+					message .. ": visible text stayed transparent"
+				)
+			end
+		end
+		checkPerkOpacity("Selection during opening")
+		sequenceView:SetClass("Astronaut")
+		task.wait(0.26)
+		sequenceView:SetClass("Prospector")
+		task.wait(0.26)
+		checkPerkOpacity("Repeated selection after opening settled")
+		local closeFinished = false
+		task.spawn(function()
+			closeFinished = sequenceMotion:Close(function()
+				return true
+			end, false)
+		end)
+		task.wait(0.09)
+		check(
+			topText.TextTransparency > 0
+				and topText.TextTransparency < 1
+				and firstCard.ImageTransparency > 0
+				and firstCard.ImageTransparency < 1,
+			"Close did not fade groups simultaneously"
+		)
+		for object, position in panelPositions do
+			check(object.Position ~= position, "Close did not move every panel together")
+		end
+		task.wait(0.11)
+		check(
+			closeFinished and topText.TextTransparency == 1 and firstCard.ImageTransparency == 1,
+			"Close did not finish after .18 seconds"
+		)
+		sequenceCurrent = false
+		sequenceMotion:Restore()
+		task.wait(0.8)
+		for object, position in panelPositions do
+			check(object.Position == position, "Cancelled panel tween displaced restored baseline")
+		end
+		sequenceCurrent = true
+		task.spawn(function()
+			sequenceMotion:Open(
+				function()
+					return sequenceCurrent
+				end,
+				false,
+				function()
+					cardsVisible += 1
+				end
+			)
+		end)
+		task.wait(0.03)
+		task.spawn(function()
+			sequenceMotion:Close(function()
+				return true
+			end, false)
+		end)
+		task.wait(0.8)
+		check(cardsVisible == 1, "Cancelled opening delivered stale input callback")
+		check(
+			topText.TextTransparency == 1 and firstCard.ImageTransparency == 1,
+			"Old opening callbacks resurrected closed panels"
+		)
+		sequenceMotion:Restore()
+		sequenceMotion:SetReducedMotion(true)
+		task.spawn(function()
+			sequenceMotion:Open(function()
+				return true
+			end, true)
+		end)
+		task.wait(CONFIG.REDUCED_REVEAL_SECONDS + 0.02)
+		for object, position in panelPositions do
+			check(object.Position == position, "Reduced opening moved an authored panel")
+		end
+		-- This new target has not been bound by this motion owner yet.
+		local authoredTarget = at(sequenceGui, "TopInfoH.ClassH")
+		local authoredChildren = #authoredTarget:GetChildren()
+		local authoredScale = Instance.new("UIScale")
+		authoredScale.Scale = 0.8
+		authoredScale.Parent = authoredTarget
+		sequenceMotion:SetReducedMotion(false)
+		sequenceMotion:Success(authoredTarget)
+		task.wait(CONFIG.MOTION.SUCCESS_SECONDS + 0.02)
+		check(
+			authoredScale.Scale == 0.8 and #authoredTarget:GetChildren() == authoredChildren + 1,
+			"Motion modified or duplicated an authored UIScale"
+		)
 		Players.LocalPlayer:SetAttribute("ReducedHudMotion", reduced)
 		local explicit, explicitGui = fixture()
 		check(explicit:SetClass("Prospector"), "Explicit pre-ready preview rejected")

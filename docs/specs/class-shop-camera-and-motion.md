@@ -1,6 +1,6 @@
 # Lobby class shop: front camera and satisfying motion
 
-Status: **proposed, awaiting approval** (2026-10-17). Requested by the human:
+Status: **approved and implemented** (2026-10-17); phone and tablet screenshots pending. Requested by the human:
 the camera should zoom in on the astronaut NPC from the front, and the
 shop's tweens should feel more satisfying.
 
@@ -48,6 +48,12 @@ Layout, art, colors and fonts stay exactly as the artist made them.
    `CAMERA_FIELD_OF_VIEW` in the same tween.
 5. **Exit**: 0.45 s, `Quart` `InOut`, back to the exact saved camera.
    Unchanged rule: cursor and controls are restored as today.
+6. **Added during the playtest:** the front camera sits behind the player,
+   so the local character and its best-day tag are hidden for this client
+   only (`LocalTransparencyModifier`, `BillboardGui.Enabled`) while the
+   shop is open, and restored on close. The camera fits only
+   `CAMERA_FRAME_HEIGHT_FRACTION` (0.66) of the NPC's height around a
+   target at 0.68, so the shot is waist-up (the counter hides the legs).
 
 ## Panel choreography (open)
 

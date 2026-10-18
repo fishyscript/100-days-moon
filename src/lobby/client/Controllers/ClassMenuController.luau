@@ -21,10 +21,17 @@ local MOVEMENT_ACTION = "LobbyClassMenuMovement"
 local EXIT_ACTION = "LobbyClassMenuExit"
 
 type Session = {
-	marker: BasePart,
+	marker: BasePart?,
+	npc: Model,
 	previewTarget: Vector3,
 	previewDirection: Vector3,
 	previewHalfSize: Vector3,
+	visibilityDistance: number,
+	visibilityParams: RaycastParams,
+	visibilityOverlapParams: OverlapParams,
+	visibilityExcluded: { Instance },
+	interactive: boolean,
+	cameraSettled: boolean,
 	gui: ScreenGui,
 	camera: Camera,
 	cameraType: Enum.CameraType,
@@ -44,6 +51,8 @@ type Session = {
 	controlsWereEnabled: boolean,
 	connections: { RBXScriptConnection },
 	screens: { [ScreenGui]: boolean },
+	hiddenParts: { [BasePart | Decal]: number },
+	hiddenBillboards: { [BillboardGui]: boolean },
 }
 
 local Controller = { Priority = 90 }
@@ -92,6 +101,78 @@ function Controller.GetRestoredMouseState(
 	return Enum.MouseBehavior.Default, true
 end
 
+function Controller.GetPreviewDirection(facing: Vector3?, fallback: Vector3, elevation: number, yaw: number): Vector3
+	local source = facing or fallback
+	local flat = Vector3.new(source.X, 0, source.Z)
+	if flat.Magnitude < 0.0001 then
+		flat = Vector3.new(fallback.X, 0, fallback.Z)
+	end
+	if flat.Magnitude < 0.0001 then
+		flat = -Vector3.zAxis
+	end
+	local turned = CFrame.Angles(0, math.rad(yaw), 0):VectorToWorldSpace(flat.Unit)
+	local radians = math.rad(elevation)
+	return turned * math.cos(radians) + Vector3.yAxis * math.sin(radians)
+end
+
+function Controller.GetPreviewTarget(bounds: CFrame, size: Vector3, ratio: number): Vector3
+	return bounds:PointToWorldSpace(Vector3.new(0, size.Y * (ratio - 0.5), 0))
+end
+
+function Controller.IsVisibleCameraBlocker(transparency: number): boolean
+	return transparency < CONFIG.CAMERA_VISIBILITY_TRANSPARENCY_THRESHOLD
+end
+
+function Controller.AppendTransparentCameraParts(excluded: { Instance }, candidates: { BasePart }): ()
+	for _, part in candidates do
+		if not Controller.IsVisibleCameraBlocker(part.Transparency) then
+			table.insert(excluded, part)
+		end
+	end
+end
+
+function Controller.GetVisibleCameraDistance(
+	distance: number,
+	hitDistance: number?,
+	padding: number,
+	minimum: number
+): number
+	return if hitDistance then math.min(distance, math.max(minimum, hitDistance - padding)) else distance
+end
+
+-- The front camera sits behind the player, so hide the local character (and the
+-- best-day tag on its root) for this client only while the shop is open.
+local function hideLocalCharacter(current: Session): ()
+	local character = PLAYER.Character
+	if character == nil then
+		return
+	end
+	for _, descendant in character:GetDescendants() do
+		if descendant:IsA("BasePart") or descendant:IsA("Decal") then
+			current.hiddenParts[descendant] = descendant.LocalTransparencyModifier
+			descendant.LocalTransparencyModifier = 1
+		elseif descendant:IsA("BillboardGui") then
+			current.hiddenBillboards[descendant] = descendant.Enabled
+			descendant.Enabled = false
+		end
+	end
+end
+
+local function restoreLocalCharacter(current: Session): ()
+	for part, modifier in current.hiddenParts do
+		if part.Parent then
+			part.LocalTransparencyModifier = modifier
+		end
+	end
+	for billboard, enabled in current.hiddenBillboards do
+		if billboard.Parent then
+			billboard.Enabled = enabled
+		end
+	end
+	table.clear(current.hiddenParts)
+	table.clear(current.hiddenBillboards)
+end
+
 local function cleanup()
 	local current = session
 	session = nil
@@ -137,6 +218,7 @@ local function cleanup()
 				screen.Enabled = enabled
 			end
 		end
+		restoreLocalCharacter(current)
 	end
 	ClassShopController.SetMenuOpen(false)
 	setState("Closed")
@@ -161,9 +243,11 @@ local function tweenCamera(
 	target: CFrame,
 	fov: number,
 	duration: number,
+	easingStyle: Enum.EasingStyle,
+	easingDirection: Enum.EasingDirection,
 	isCurrent: () -> boolean
 ): boolean
-	local info = TweenInfo.new(duration, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
+	local info = TweenInfo.new(duration, easingStyle, easingDirection)
 	local movement = TweenService:Create(current.base, info, { Value = target })
 	local lens = TweenService:Create(current.camera, info, { FieldOfView = fov })
 	cameraTween = movement
@@ -174,23 +258,64 @@ local function tweenCamera(
 	return isCurrent() and result == Enum.PlaybackState.Completed
 end
 
-local function cameraFraming(current: Session): (CFrame, number)
+local function fitCameraDistance(current: Session): number
 	local viewport = current.camera.ViewportSize
 	local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 1
 	local safeSize = CONFIG.UI.PREVIEW_MAX - CONFIG.UI.PREVIEW_MIN
 	local tangent = math.tan(math.rad(CONFIG.CAMERA_FIELD_OF_VIEW) * 0.5)
 	local half = current.previewHalfSize
-	local fitDistance = half.Z
-		+ math.max(half.Y / (tangent * safeSize.Y), half.X / (tangent * aspect * safeSize.X))
+	-- Frame the upper body; the counter in front of the NPC hides its legs anyway.
+	local halfHeight = half.Y * CONFIG.CAMERA_FRAME_HEIGHT_FRACTION
+	return half.Z
+		+ math.max(halfHeight / (tangent * safeSize.Y), half.X / (tangent * aspect * safeSize.X))
 			* CONFIG.CAMERA_FIT_PADDING
-	-- Cached bounds keep per-frame framing to bounded math; zoom offsets never crop the full-body fit.
-	local distance = fitDistance + current.zoomDistance - CONFIG.CAMERA_ZOOM_MIN_DISTANCE
+end
+
+local function refreshVisibility(current: Session): ()
+	local distance = fitCameraDistance(current) + CONFIG.CAMERA_ZOOM_MAX_DISTANCE - CONFIG.CAMERA_ZOOM_MIN_DISTANCE
+	local excluded = current.visibilityExcluded
+	table.clear(excluded)
+	table.insert(excluded, current.npc)
+	if PLAYER.Character then
+		table.insert(excluded, PLAYER.Character :: Model)
+	end
+	-- Broadphase every part intersecting the ray corridor, so any number of invisible barriers
+	-- can be filtered before one raycast. Queries and their result allocation stay outside render.
+	current.visibilityOverlapParams.FilterDescendantsInstances = excluded
+	local corridor =
+		CFrame.lookAt(current.previewTarget + current.previewDirection * distance * 0.5, current.previewTarget)
+	local candidates = Workspace:GetPartBoundsInBox(
+		corridor,
+		Vector3.new(CONFIG.CAMERA_VISIBILITY_QUERY_WIDTH, CONFIG.CAMERA_VISIBILITY_QUERY_WIDTH, distance),
+		current.visibilityOverlapParams
+	)
+	Controller.AppendTransparentCameraParts(excluded, candidates)
+	current.visibilityParams.FilterDescendantsInstances = excluded
+	local hit = Workspace:Raycast(current.previewTarget, current.previewDirection * distance, current.visibilityParams)
+	current.visibilityDistance = Controller.GetVisibleCameraDistance(
+		distance,
+		if hit then hit.Distance else nil,
+		CONFIG.CAMERA_VISIBILITY_PADDING,
+		CONFIG.CAMERA_VISIBILITY_MIN_DISTANCE
+	)
+end
+
+local function cameraFraming(current: Session): (CFrame, number)
+	-- Cached bounds and visibility keep per-frame framing to bounded math.
+	local distance = math.min(
+		fitCameraDistance(current) + current.zoomDistance - CONFIG.CAMERA_ZOOM_MIN_DISTANCE,
+		current.visibilityDistance
+	)
 	local position = current.previewTarget + current.previewDirection * distance
 	return CFrame.lookAt(position, current.previewTarget, Vector3.yAxis), CONFIG.CAMERA_FIELD_OF_VIEW
 end
 
 local function refreshCameraFraming(current: Session)
-	if state ~= "Open" or session ~= current then
+	if session ~= current then
+		return
+	end
+	refreshVisibility(current)
+	if not current.cameraSettled then
 		return
 	end
 	local target, fov = cameraFraming(current)
@@ -294,7 +419,7 @@ local function bindCamera(current: Session)
 		local alpha = 1 - math.exp(-CONFIG.PARALLAX_RESPONSE * dt)
 		pointerX = if reducedMotion() then 0 else pointerX + (targetX - pointerX) * alpha
 		pointerY = if reducedMotion() then 0 else pointerY + (targetY - pointerY) * alpha
-		if state == "Open" then
+		if current.cameraSettled and state ~= "Closing" and state ~= "Returning" then
 			local zoomAlpha = if reducedMotion() then 1 else 1 - math.exp(-CONFIG.CAMERA_ZOOM_RESPONSE * dt)
 			current.zoomDistance += (current.zoomTargetDistance - current.zoomDistance) * zoomAlpha
 			current.base.Value = cameraFraming(current)
@@ -339,7 +464,7 @@ end
 
 function Controller.SelectClass(id: string): boolean
 	local currentView = view
-	return state == "Open" and currentView ~= nil and currentView:SetClass(id)
+	return session ~= nil and session.interactive and currentView ~= nil and currentView:SetClass(id)
 end
 
 function Controller.Close(immediate: boolean?)
@@ -360,6 +485,8 @@ function Controller.Close(immediate: boolean?)
 	if view then
 		view:SetInteractive(false)
 	end
+	current.interactive = false
+	current.cameraSettled = false
 	if immediate then
 		cleanup()
 		return
@@ -370,16 +497,27 @@ function Controller.Close(immediate: boolean?)
 	end
 	runTransition(token, function()
 		local currentReveal = reveal
-		-- UI exit and camera return share the same session token and overlap.
-		task.spawn(function()
-			if current.gui.Enabled and currentReveal then
-				currentReveal:Close(isCurrent, reducedMotion())
-			end
-			if isCurrent() then
-				current.gui.Enabled = false
-			end
-		end)
-		if tweenCamera(current, current.cameraCFrame, current.fov, CONFIG.CAMERA_EXIT_SECONDS, isCurrent) then
+		if current.gui.Enabled and currentReveal then
+			currentReveal:Close(isCurrent, reducedMotion())
+		end
+		if not isCurrent() then
+			return
+		end
+		current.gui.Enabled = false
+		setState("Returning")
+		if reducedMotion() then
+			cleanup()
+		elseif
+			tweenCamera(
+				current,
+				current.cameraCFrame,
+				current.fov,
+				CONFIG.CAMERA_EXIT_SECONDS,
+				CONFIG.CAMERA_EXIT_EASING_STYLE,
+				CONFIG.CAMERA_EXIT_EASING_DIRECTION,
+				isCurrent
+			)
+		then
 			cleanup()
 		end
 	end)
@@ -398,6 +536,9 @@ function Controller.Open(): boolean
 	local map = Workspace:FindFirstChild(CONFIG.MAP_NAME)
 	local cams = map and map:FindFirstChild(CONFIG.CAMERAS_FOLDER_NAME)
 	local marker = cams and cams:FindFirstChild(CONFIG.CAMERA_NAME)
+	local npcRoot = npc and npc:FindFirstChild("HumanoidRootPart")
+	local validMarker = if marker and marker:IsA("BasePart") then marker else nil
+	local validNpcRoot = if npcRoot and npcRoot:IsA("BasePart") then npcRoot else nil
 	local playerGui = PLAYER:FindFirstChildOfClass("PlayerGui")
 	local gui = playerGui and playerGui:FindFirstChild(CONFIG.GUI_NAME)
 	local character = PLAYER.Character
@@ -412,8 +553,7 @@ function Controller.Open(): boolean
 			and torso:IsA("BasePart")
 			and prompt
 			and prompt:IsA("ProximityPrompt")
-			and marker
-			and marker:IsA("BasePart")
+			and (validNpcRoot or validMarker)
 			and gui
 			and gui:IsA("ScreenGui")
 			and playerGui
@@ -445,13 +585,18 @@ function Controller.Open(): boolean
 	local base = Instance.new("CFrameValue")
 	base.Value = camera.CFrame
 	local zoomDistance = math.clamp(
-		(marker.Position - torso.Position).Magnitude,
+		if validMarker then (validMarker.Position - torso.Position).Magnitude else CONFIG.CAMERA_ZOOM_MIN_DISTANCE,
 		CONFIG.CAMERA_ZOOM_MIN_DISTANCE,
 		CONFIG.CAMERA_ZOOM_MAX_DISTANCE
 	)
 	local bounds, size = npc:GetBoundingBox()
-	-- Keep the artist's room-safe approach; fitting from NPC front can leave the authored set.
-	local direction = (marker.Position - bounds.Position).Unit
+	local target = Controller.GetPreviewTarget(bounds, size, CONFIG.CAMERA_TARGET_HEIGHT_RATIO)
+	local direction = Controller.GetPreviewDirection(
+		if validNpcRoot then validNpcRoot.CFrame.LookVector else nil,
+		if validMarker then validMarker.Position - target else -Vector3.zAxis,
+		CONFIG.CAMERA_ELEVATION_DEGREES,
+		CONFIG.CAMERA_YAW_DEGREES
+	)
 	local basis = CFrame.lookAt(Vector3.zero, -direction, Vector3.yAxis)
 	local half = size * 0.5
 	local function extent(axis: Vector3): number
@@ -459,12 +604,28 @@ function Controller.Open(): boolean
 			+ math.abs(axis:Dot(bounds.UpVector)) * half.Y
 			+ math.abs(axis:Dot(bounds.LookVector)) * half.Z
 	end
-	local previewHalfSize = Vector3.new(extent(basis.RightVector), extent(basis.UpVector), extent(basis.LookVector))
+	local targetOffset = bounds.Position - target
+	local previewHalfSize = Vector3.new(
+		extent(basis.RightVector) + math.abs(targetOffset:Dot(basis.RightVector)),
+		extent(basis.UpVector) + math.abs(targetOffset:Dot(basis.UpVector)),
+		extent(basis.LookVector) + math.abs(targetOffset:Dot(basis.LookVector))
+	)
+	local visibilityParams = RaycastParams.new()
+	visibilityParams.FilterType = Enum.RaycastFilterType.Exclude
+	local visibilityOverlapParams = OverlapParams.new()
+	visibilityOverlapParams.FilterType = Enum.RaycastFilterType.Exclude
 	local current: Session = {
-		marker = marker,
-		previewTarget = bounds.Position,
+		marker = validMarker,
+		npc = npc,
+		previewTarget = target,
 		previewDirection = direction,
 		previewHalfSize = previewHalfSize,
+		visibilityDistance = math.huge,
+		visibilityParams = visibilityParams,
+		visibilityOverlapParams = visibilityOverlapParams,
+		visibilityExcluded = {},
+		interactive = false,
+		cameraSettled = false,
 		gui = gui,
 		camera = camera,
 		cameraType = camera.CameraType,
@@ -484,10 +645,13 @@ function Controller.Open(): boolean
 		controlsWereEnabled = controls ~= nil and controls.controlsEnabled ~= false,
 		connections = {},
 		screens = {},
+		hiddenParts = {},
+		hiddenBillboards = {},
 	}
 	session = current
 	revision += 1
 	local token = revision
+	local cameraReady: (() -> ())? = nil
 	local function isCurrent(): boolean
 		return revision == token and session == current
 	end
@@ -529,10 +693,16 @@ function Controller.Open(): boolean
 				child.Enabled = false
 			end
 		end
+		hideLocalCharacter(current)
 		camera.CameraType = Enum.CameraType.Scriptable
+		refreshVisibility(current)
 		bindCamera(current)
 		bindZoom(current)
-		for _, instance in { npc, marker, gui } do
+		local watchedInstances: { Instance } = { npc, gui }
+		if validMarker then
+			table.insert(watchedInstances, validMarker)
+		end
+		for _, instance in watchedInstances do
 			table.insert(
 				current.connections,
 				instance.AncestryChanged:Connect(function()
@@ -552,6 +722,31 @@ function Controller.Open(): boolean
 		)
 		table.insert(
 			current.connections,
+			PLAYER:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function()
+				if session ~= current or not reducedMotion() then
+					return
+				end
+				if state == "Closing" or state == "Returning" then
+					Controller.Close(true)
+					return
+				end
+				if cameraTween then
+					cameraTween:Cancel()
+					cameraTween = nil
+				end
+				if fovTween then
+					fovTween:Cancel()
+					fovTween = nil
+				end
+				current.cameraSettled = true
+				refreshCameraFraming(current)
+				if cameraReady then
+					cameraReady()
+				end
+			end)
+		)
+		table.insert(
+			current.connections,
 			camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 				refreshCameraFraming(current)
 			end)
@@ -565,40 +760,65 @@ function Controller.Open(): boolean
 	end
 	ClassShopController.SetMenuOpen(true)
 	runTransition(token, function()
+		while isCurrent() do
+			task.wait(CONFIG.CAMERA_VISIBILITY_REFRESH_SECONDS)
+			if isCurrent() and state ~= "Closing" and state ~= "Returning" then
+				refreshVisibility(current)
+			end
+		end
+	end)
+	runTransition(token, function()
 		local currentReveal = reveal
 		if not currentReveal then
 			Controller.Close(true)
 			return
 		end
 		local target, fov = cameraFraming(current)
-		local cameraComplete, revealComplete = false, false
-		task.spawn(function()
-			cameraComplete = tweenCamera(current, target, fov, CONFIG.CAMERA_ENTER_SECONDS, isCurrent)
-		end)
-		task.wait(math.max(0, CONFIG.CAMERA_ENTER_SECONDS - CONFIG.UI.OPEN_SECONDS))
-		if not isCurrent() then
-			return
+		local revealComplete = false
+		local function onCardsVisible(): ()
+			if isCurrent() and view then
+				current.interactive = true
+				view:SetInteractive(true)
+			end
+		end
+		local function finishOpening(): ()
+			if not isCurrent() or not current.cameraSettled or not revealComplete then
+				return
+			end
+			current.base.Value = cameraFraming(current)
+			camera.FieldOfView = CONFIG.CAMERA_FIELD_OF_VIEW
+			setState("Open")
+			onCardsVisible()
+		end
+		cameraReady = finishOpening
+		if reducedMotion() then
+			-- Existing panels supply the permitted short fade; the scene camera cuts without movement.
+			current.base.Value = target
+			camera.FieldOfView = fov
+			current.cameraSettled = true
+		else
+			runTransition(token, function()
+				if
+					tweenCamera(
+						current,
+						target,
+						fov,
+						CONFIG.CAMERA_ENTER_SECONDS,
+						CONFIG.CAMERA_ENTER_EASING_STYLE,
+						CONFIG.CAMERA_ENTER_EASING_DIRECTION,
+						isCurrent
+					)
+				then
+					current.cameraSettled = true
+					finishOpening()
+				end
+			end)
 		end
 		setState("Opening")
 		gui.Enabled = true
-		repeat
-			revealComplete = currentReveal:Open(isCurrent, reducedMotion())
-		until revealComplete or not isCurrent()
-		if not isCurrent() then
-			return
-		end
-		while not cameraComplete and isCurrent() do
-			task.wait()
-		end
-		if not isCurrent() then
-			return
-		end
-		current.base.Value = cameraFraming(current)
-		camera.FieldOfView = CONFIG.CAMERA_FIELD_OF_VIEW
-		setState("Open")
-		if view then
-			view:SetInteractive(true)
-		end
+		currentReveal:Open(isCurrent, reducedMotion(), onCardsVisible)
+		revealComplete = true
+		finishOpening()
 	end)
 	return true
 end

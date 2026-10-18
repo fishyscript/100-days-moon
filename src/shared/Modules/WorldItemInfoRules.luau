@@ -13,6 +13,15 @@ export type Query = {
 local INFO = GameConfig.WORLD_ITEMS.INFO
 local descriptions: { [string]: string } = INFO.DESCRIPTIONS :: any
 local resourceDescriptions: { [string]: string } = {}
+local foodDescriptions: { [string]: string } = {}
+
+for itemType, definition in GameConfig.CONSUMABLES do
+	foodDescriptions[itemType] = string.format(
+		"%s\nRESTORES %g%% HUNGER",
+		descriptions[itemType] or INFO.DEFAULT_DESCRIPTION,
+		definition.hungerRestore / GameConfig.HUNGER.MAX * 100
+	)
+end
 
 for materialName, definition in GameConfig.MINING.RESOURCES do
 	local pickupItemTypes = definition.pickupItemTypes
@@ -33,7 +42,7 @@ function WorldItemInfoRules.ResolveDescription(query: Query): string
 
 	local itemType = query.itemType
 	if itemType ~= nil and itemType ~= "" then
-		local description = descriptions[itemType] or resourceDescriptions[itemType]
+		local description = foodDescriptions[itemType] or descriptions[itemType] or resourceDescriptions[itemType]
 		if description ~= nil and description ~= "" then
 			return description
 		end
@@ -41,7 +50,7 @@ function WorldItemInfoRules.ResolveDescription(query: Query): string
 
 	local loadoutItemType = query.loadoutItemType
 	if loadoutItemType ~= nil and loadoutItemType ~= "" then
-		local description = descriptions[loadoutItemType]
+		local description = foodDescriptions[loadoutItemType] or descriptions[loadoutItemType]
 		if description ~= nil and description ~= "" then
 			return description
 		end

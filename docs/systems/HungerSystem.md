@@ -7,6 +7,7 @@ Maintains per-player hunger, movement-sensitive sprint depletion, class drain mo
 ## Code
 
 - Server: [HungerSystem.luau](../../src/server/Systems/HungerSystem.luau); [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau) consumes validated physical food.
+- Food inspect text ends with `RESTORES n% HUNGER`, computed from each `CONSUMABLES[...].hungerRestore` and `HUNGER.MAX` in [WorldItemInfoRules](../../src/shared/Modules/WorldItemInfoRules.luau) (QA I37).
 - Client: [InteractionController.luau](../../src/client/Controllers/InteractionController.luau) requests eating; [VitalsHUDController.luau](../../src/client/Controllers/VitalsHUDController.luau) renders hunger. The low/starving warning shows when hunger crosses into low and again at zero, hides after `HUNGER.WARNING_DURATION_SECONDS` (6 s) or on tap/click, and re-arms only after hunger recovers (QA I08, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
 - Shared/server helpers: [Network.luau](../../src/shared/Modules/Network.luau), [RunOpeningRules.luau](../../src/shared/Modules/RunOpeningRules.luau), and [ExpeditionClassState.luau](../../src/server/Modules/ExpeditionClassState.luau).
 - Related: [Hunger, health, and sprint](../DESIGN.md#hunger-health-and-sprint), [ConsumableSpawner](ConsumableSpawner.md), [OrganicProcessorSystem](OrganicProcessorSystem.md).

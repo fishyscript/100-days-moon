@@ -11,7 +11,7 @@ export type TestReport = {
 
 local WorldItemInfoRulesTests = {}
 
-local function expectEqual(actual: string, expected: string, message: string)
+local function expectEqual(actual: string, expected: string, message: string): ()
 	if actual ~= expected then
 		error(`[WorldItemInfoRulesTests] {message}: expected "{expected}", got "{actual}"`, 3)
 	end
@@ -19,6 +19,7 @@ end
 
 function WorldItemInfoRulesTests.Run(): TestReport
 	local info = GameConfig.WORLD_ITEMS.INFO
+	local descriptions: { [string]: string } = info.DESCRIPTIONS :: any
 	local casesTested = 0
 
 	expectEqual(
@@ -52,6 +53,32 @@ function WorldItemInfoRulesTests.Run(): TestReport
 		"unknown item did not receive a safe fallback"
 	)
 	casesTested += 6
+
+	for itemType, definition in GameConfig.CONSUMABLES do
+		local expected = string.format(
+			"%s\nRESTORES %g%% HUNGER",
+			descriptions[itemType],
+			definition.hungerRestore / GameConfig.HUNGER.MAX * 100
+		)
+		expectEqual(
+			WorldItemInfoRules.ResolveDescription({ itemType = itemType }),
+			expected,
+			`{itemType} did not show its configured hunger percentage`
+		)
+		expectEqual(
+			WorldItemInfoRules.ResolveDescription({ loadoutItemType = itemType }),
+			expected,
+			`{itemType} loadout fallback did not show its configured hunger percentage`
+		)
+		casesTested += 2
+	end
+
+	expectEqual(
+		WorldItemInfoRules.ResolveDescription({ storedKind = "EnemyCorpse", itemType = "RationBar" }),
+		info.ENEMY_CORPSE_DESCRIPTION,
+		"corpse semantics did not override food information"
+	)
+	casesTested += 1
 
 	local report: TestReport = table.freeze({ casesTested = casesTested })
 	print(`[WorldItemInfoRulesTests] Passed {report.casesTested} item-info cases`)

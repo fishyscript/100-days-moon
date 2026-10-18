@@ -22,3 +22,4 @@ No grinder packet listener: input arrives through touch, overlap scans, and Worl
 ## Known issues
 
 - (verify) Check the authored tray/collision geometry and shared generator/grinder intake boundary in Studio; source contains geometry-dependent claiming and release paths. [GrinderSystem.luau](../../src/server/Systems/GrinderSystem.luau), [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau)
+- The grinder takes dropped items and has no ProximityPrompt, so players see no station name. The configured `PROMPT_OBJECT_TEXT` / `PROMPT_ACTION_TEXT` only apply if an authored prompt is added. A visible label needs the UI artist (QA I06, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).

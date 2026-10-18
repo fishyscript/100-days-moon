@@ -301,6 +301,8 @@ local function resolveAuthoredInstances(): boolean
 	craftingPrompt = prompt
 	craftingPromptAuthoredEnabled = prompt.Enabled
 	prompt.KeyboardKeyCode = CONFIG.ENTRY_KEY_CODE
+	prompt.ObjectText = CONFIG.PROMPT_OBJECT_TEXT
+	prompt.ActionText = CONFIG.PROMPT_ACTION_TEXT
 	cameraMarker = authoredCameraMarker
 	playerMarker = marker
 	if not marker.Anchored or marker.Transparency < 1 or marker.CanCollide or marker.CanTouch or marker.CanQuery then

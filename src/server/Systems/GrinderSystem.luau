@@ -195,6 +195,12 @@ local function resolveAuthoredInstances()
 	end
 
 	grinder = authoredGrinder
+	for _, descendant in grinder:GetDescendants() do
+		if descendant:IsA("ProximityPrompt") then
+			descendant.ObjectText = CONFIG.PROMPT_OBJECT_TEXT
+			descendant.ActionText = CONFIG.PROMPT_ACTION_TEXT
+		end
+	end
 	visualHitbox = authoredVisualHitbox
 	collisionContainer = authoredCollisionContainer
 	grinderSoundTemplate = authoredSound

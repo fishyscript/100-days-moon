@@ -24,3 +24,4 @@ Handles `CraftingSessionRequest` only for Exit and `CraftingRequest` after reque
 ## Known issues
 
 - (verify) Confirm the authored console prompt and both camera targets resolve, and touch Exit/output controls restore normal input after a cinematic or power loss. [CraftingFlowSystem.luau](../../src/server/Systems/CraftingFlowSystem.luau), [CraftingFlowController.luau](../../src/client/Controllers/CraftingFlowController.luau)
+- The fabricator prompt reads `FABRICATOR` / `CRAFT GEAR` (`PROMPT_OBJECT_TEXT` / `PROMPT_ACTION_TEXT` in its GameConfig section) (QA I06, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).

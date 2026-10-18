@@ -149,6 +149,12 @@ local function resolveAuthoredInstances()
 	end
 
 	processor = authoredProcessor
+	for _, descendant in processor:GetDescendants() do
+		if descendant:IsA("ProximityPrompt") then
+			descendant.ObjectText = CONFIG.PROMPT_OBJECT_TEXT
+			descendant.ActionText = CONFIG.PROMPT_ACTION_TEXT
+		end
+	end
 	hitbox = authoredHitbox
 	outputAttachment = authoredOutputAttachment
 	fuelBar = authoredFuelBar

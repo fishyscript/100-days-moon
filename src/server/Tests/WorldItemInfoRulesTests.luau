@@ -80,6 +80,20 @@ function WorldItemInfoRulesTests.Run(): TestReport
 	)
 	casesTested += 1
 
+	local coalDescriptions: { [string]: string } = {
+		Coal_Fragment = "A small piece of Coal ore. Drop it into the Material Grinder for crafting stock, the shield generator for fuel, or the Organic Processor for food.",
+		Coal_Chunk = "A large chunk of Coal ore. Drop it into the Material Grinder for crafting stock, the shield generator for fuel, or the Organic Processor for food.",
+		CarbonCore = "A Carbon Core mined from a carbon meteorite. Drag it into the Organic Processor to produce Lunar MREs. It cannot be stored in a bracelet.",
+	}
+	for itemType, expected in coalDescriptions do
+		expectEqual(
+			WorldItemInfoRules.ResolveDescription({ itemType = itemType }),
+			expected,
+			`{itemType} must explain its identity and destination instead of using generic item or ore copy`
+		)
+		casesTested += 1
+	end
+
 	local report: TestReport = table.freeze({ casesTested = casesTested })
 	print(`[WorldItemInfoRulesTests] Passed {report.casesTested} item-info cases`)
 	return report

@@ -24,3 +24,4 @@ Fuel, capacity, status, and output count are replicated on the processor using c
 ## Known issues
 
 - (verify) Check authored `Organic_Processor`, `Hitbox`, `MRE1Att`, fuel bar, and output stacking. Studio production timing differs from live timing by design. [Instance resolution/producer](../../src/server/Systems/OrganicProcessorSystem.luau), [configured names/timing](../../src/shared/Config/GameConfig.luau)
+- Same as the grinder: no prompt, so no visible station name until the UI artist adds a label (QA I06, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).

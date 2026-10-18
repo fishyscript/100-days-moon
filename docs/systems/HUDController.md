@@ -16,7 +16,7 @@ crafting menu and the end of a run. Spec:
   a `Changed` event for the view modules added in later build steps. A
   piece stays hidden until a view registers it, so the artist's placeholder
   content never shows. The 4 decorative `Main.Line` images, hotbar and
-  vitals, day counter and notifications are wired (build steps 1–5).
+  vitals, day counter, notifications and hints are wired (build steps 1–6).
 - [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau): started by
   `HUDController.Init`, with the controller passed in to avoid a circular
   require. Binds the artist's `Main.HotBar` slots, hides `ItemIcon`, and
@@ -238,13 +238,57 @@ Sources: [approved spec](../specs/new-game-hud.md#notifications),
   out, and fit on one line at full size (`TextFits`). Phone and tablet fit,
   and live gameplay timing for each source, are (verify).
 
+## Hints (step 6)
+
+Sources: [approved spec](../specs/new-game-hud.md#key-hints-and-drop-hint),
+[HUDHints](../../src/client/UI/HUD/HUDHints.luau),
+[HUDConfig.HINTS](../../src/shared/Config/HUDConfig.luau),
+[DropHintRules](../../src/shared/Modules/DropHintRules.luau), and
+[CameraModeController](../../src/client/Controllers/CameraModeController.luau).
+
+- `HUDController.Init` starts `HUDHints`. It binds the four authored
+  `Main.Shortcuts.Bck.T` rows in layout order and `Main.BottomDropH.Drop.T`,
+  registering their holders as `hints` and `drop` only when eligible.
+  The controller retains its stage, spectating, cinematic and crafting
+  gates. The view changes text and holder visibility only; the step-2
+  item-name label and drop-holder geometry stay intact.
+- Shortcut and drop text use config key names and Title Case labels.
+  Cursor toggling and its hint share `GameConfig.CAMERA.CURSOR_TOGGLE_KEY_CODE`;
+  store/eat/drop use their existing gameplay keys. `HUDConfig.GUIDE_KEY_CODE`
+  supplies the Guide hint only; the panel and binding remain step 7.
+  `CameraModeController.IsCursorUnlocked()` and `CursorStateChanged` drive
+  the Lock Cursor / Unlock Cursor copy.
+- `DropHintRules` is the shared pure rule used by the new view and
+  [FoundationApp](../../src/shared/UI/Foundation/FoundationApp.luau): an
+  active, alive participant outside crafting gets Drop Last for a selected
+  storage bracelet with contents, otherwise Drop Item for an equipped
+  droppable ground-tool definition. Empty/non-droppable states hide it.
+  Preferred input, with last-input fallback, classifies keyboard/mouse,
+  touch and gamepad identically for both consumers. New hints show only for
+  keyboard/mouse; input, cursor and attribute events refresh them without
+  a frame loop.
+- Root/artist-part replacement restores captured text and removes old
+  registrations/listeners. `Start` returns cleanup and invalidates deferred
+  work so a stale root cannot become visible again.
+- Offline coverage: [run-hints-tests.mjs](../../tools/hud/run-hints-tests.mjs).
+- The invisible stand-in cursor button is visible only when a pointer is
+  the preferred input, so it never sits over touch controls.
+- Checked in Studio Play at desktop size (2026-10-18). The four rows read
+  `[V] Unlock Cursor`, `[F] Store`, `[E] Eat`, `[G] Guide`. Pressing V
+  flipped the first row to `[V] Lock Cursor`, set `MouseBehavior.Default`
+  and turned on the stand-in button's `Modal`. The system mouse icon stays
+  off by design, because the game draws its own cursor
+  (`customCursorVisible`). The old cursor button and desktop prompts were
+  hidden. Still (verify): phone/tablet hiding on a real touch device, and
+  the drop hint with a real held item.
+
 ## Old HUD flags
 
 `HUDConfig.LEGACY_ENABLED` gates each old piece at its owner. As of build
-step 5, these are off:
+step 6, these are off:
 - `HOTBAR`: the five legacy slot buttons and `LunarItemCaption` stay
   hidden even if `VisualSystem` restyles them. `GameHUD.Hotbar` and its
-  `LunarHintDock` remain for the existing React drop hint and Helmet
+  `LunarHintDock` remain for the suppressed React drop hint and Helmet
   dependency. Number keys, equip sounds and SackResult refusal publishing
   continue in `HotbarController`.
 - `ENEMY_TARGET`: `EnemyHUDController` render/show is gated. Targeting
@@ -274,7 +318,20 @@ step 5, these are off:
   [AstronautController](../../src/client/Controllers/AstronautController.luau),
   [RevealBoundaryController](../../src/client/Controllers/RevealBoundaryController.luau).
 
-The rest are turned off as their replacements land (spec build steps 6–7).
+- `CURSOR_BUTTON`: [CameraModeController](../../src/client/Controllers/CameraModeController.luau)
+  keeps a visible, fully transparent, non-interactive `CursorLockButton`
+  for its `Modal` duty. Unlocking still sets `Modal = true`; V and
+  middle-mouse input remain bound. The old text, background and decoration
+  are suppressed.
+- `DESKTOP_PROMPTS`: [InteractionController](../../src/client/Controllers/InteractionController.luau)
+  keeps `GameHUD.SackStorePrompt` and `EatPrompt` hidden on their show paths.
+  Both objects remain for binding/fallback lookups; actions, remotes and
+  `GameHUD.DragControls` touch controls are unchanged.
+- `DROP_HINT`: [FoundationApp](../../src/shared/UI/Foundation/FoundationApp.luau)
+  passes `visible = false` to the old `DropActionHint` portal through its
+  flag. Its shared drop-state hook continues running.
+
+`FIELD_MANUAL` is turned off when its replacement lands (spec build step 7).
 
 ## Studio state
 
@@ -293,8 +350,8 @@ On 2026-10-18 the following changes were made in the Game place:
   Title Case item name above the drop hint, the old slots hidden, and no
   new console errors.
 - (verify) Still to check: phone and tablet fit (especially the detail
-  label under the hotbar), real touch equip, and the old React drop hint
-  that still renders in `GameHUD.Hotbar.LunarHintDock` until step 6.
+  label under the hotbar), real touch equip, and native rendering/input
+  for the new step-6 hints.
 - Offline regression coverage is in
   [run-hotbar-tests.mjs](../../tools/hud/run-hotbar-tests.mjs) and
   [hotbar-tests.luau](../../tools/hud/hotbar-tests.luau). Engine doubles

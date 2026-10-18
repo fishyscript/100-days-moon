@@ -13,9 +13,9 @@ local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
+local DropHintRules = require(ReplicatedStorage.Shared.Modules.DropHintRules)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
-local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local Components = require(script.Parent.Components)
 local MoonViews = require(script.Parent.MoonViews)
 local Moon = require(ReplicatedStorage.Shared.Config.MoonUIConfig)
@@ -28,7 +28,6 @@ local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 local OBJECTIVES = TUTORIAL.OBJECTIVES
 local EMERGENCY_TRANSMISSION = TUTORIAL.EMERGENCY_TRANSMISSION
 local TEXT_LIMITS = GameConfig.FOUNDATION.HUD.TEXT_LIMITS
-local GROUND_TOOL_DEFINITIONS: { [string]: any } = GameConfig.GROUND_TOOLS :: any
 
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
@@ -66,8 +65,8 @@ type FoundationAppProps = {
 	onRejoinCommand: (number) -> (),
 }
 
-type DropHintKind = "Sack" | "Loadout"
-type DropHintInput = "Keyboard" | "Gamepad" | "Touch"
+type DropHintKind = DropHintRules.Kind
+type DropHintInput = DropHintRules.InputKind
 type RunOpeningSnapshot = {
 	phase: any,
 	revision: number,
@@ -833,18 +832,13 @@ local function usePresentationInterruption(placeKind: string): (boolean, boolean
 	return raidInterrupting, dayInterrupting, craftingOpen, craftingMenuOpen
 end
 
-local function classifyDropHintInput(inputType: Enum.UserInputType): DropHintInput
-	if inputType == Enum.UserInputType.Touch then
-		return "Touch"
-	elseif string.find(inputType.Name, "Gamepad") ~= nil then
-		return "Gamepad"
-	end
-	return "Keyboard"
+local function getDropHintInput(): DropHintInput
+	return DropHintRules.ResolveInput(UserInputService.PreferredInput.Name, UserInputService:GetLastInputType().Name)
 end
 
 local function useDropActionHint(placeKind: string): (DropHintKind?, DropHintInput)
 	local hintKind, setHintKind = React.useState(nil :: DropHintKind?)
-	local inputKind, setInputKind = React.useState(classifyDropHintInput(UserInputService:GetLastInputType()))
+	local inputKind, setInputKind = React.useState(getDropHintInput())
 
 	React.useEffect(function()
 		if placeKind ~= "Game" then
@@ -852,43 +846,26 @@ local function useDropActionHint(placeKind: string): (DropHintKind?, DropHintInp
 			return noop
 		end
 
-		local function update()
-			if
-				Workspace:GetAttribute("RunState") ~= "Active"
-				or localPlayer:GetAttribute("RunParticipant") ~= true
-				or localPlayer:GetAttribute("IsAlive") ~= true
-				or localPlayer:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true
-				or localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) == true
-			then
-				setHintKind(nil)
-				return
-			end
-
-			local equippedItemType = localPlayer:GetAttribute("EquippedItemType")
-			local sackCount = localPlayer:GetAttribute("SackCount")
-			if
-				type(equippedItemType) == "string"
-				and UpgradeCatalog.IsStorageItem(equippedItemType)
-				and type(sackCount) == "number"
-				and sackCount > 0
-			then
-				setHintKind("Sack")
-				return
-			end
-			local definition = if type(equippedItemType) == "string"
-				then GROUND_TOOL_DEFINITIONS[equippedItemType]
-				else nil
-			setHintKind(if definition ~= nil and definition.droppable == true then "Loadout" else nil)
+		local function update(): ()
+			setHintKind(DropHintRules.GetDropKind({
+				runState = Workspace:GetAttribute(HUDConfig.ATTRIBUTES.RUN_STATE),
+				runParticipant = localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.RUN_PARTICIPANT),
+				isAlive = localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.IS_ALIVE),
+				craftingActive = localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.CRAFTING_ACTIVE),
+				craftingPresentation = localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.CRAFTING_PRESENTATION_ACTIVE),
+				equippedItemType = localPlayer:GetAttribute(HUDConfig.HINTS.ATTRIBUTES.EQUIPPED_ITEM),
+				sackCount = localPlayer:GetAttribute(HUDConfig.HINTS.ATTRIBUTES.SACK_COUNT),
+			}))
 		end
 
 		local connections = {
-			Workspace:GetAttributeChangedSignal("RunState"):Connect(update),
-			localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(update),
-			localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(update),
-			localPlayer:GetAttributeChangedSignal("EquippedItemType"):Connect(update),
-			localPlayer:GetAttributeChangedSignal("SackCount"):Connect(update),
-			localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME):Connect(update),
-			localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME):Connect(update),
+			Workspace:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.RUN_STATE):Connect(update),
+			localPlayer:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.RUN_PARTICIPANT):Connect(update),
+			localPlayer:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.IS_ALIVE):Connect(update),
+			localPlayer:GetAttributeChangedSignal(HUDConfig.HINTS.ATTRIBUTES.EQUIPPED_ITEM):Connect(update),
+			localPlayer:GetAttributeChangedSignal(HUDConfig.HINTS.ATTRIBUTES.SACK_COUNT):Connect(update),
+			localPlayer:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.CRAFTING_ACTIVE):Connect(update),
+			localPlayer:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.CRAFTING_PRESENTATION_ACTIVE):Connect(update),
 		}
 		update()
 		return function()
@@ -899,11 +876,15 @@ local function useDropActionHint(placeKind: string): (DropHintKind?, DropHintInp
 	end, { placeKind })
 
 	React.useEffect(function()
-		local connection = UserInputService.LastInputTypeChanged:Connect(function(inputType: Enum.UserInputType)
-			setInputKind(classifyDropHintInput(inputType))
-		end)
+		local function updateInput(): ()
+			setInputKind(getDropHintInput())
+		end
+		local connection = UserInputService.LastInputTypeChanged:Connect(updateInput)
+		local preferredConnection = UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateInput)
+		updateInput()
 		return function()
 			connection:Disconnect()
+			preferredConnection:Disconnect()
 		end
 	end, {})
 
@@ -2137,7 +2118,8 @@ local function FoundationApp(props: FoundationAppProps)
 			inputKind = dropHintInput,
 			kind = dropHintKind,
 			viewportSize = viewportSize,
-			visible = guidanceEnabled
+			visible = HUDConfig.LEGACY_ENABLED.DROP_HINT
+				and guidanceEnabled
 				and not recapVisible
 				and not transmissionVisible
 				and not openingSharedCuePhase

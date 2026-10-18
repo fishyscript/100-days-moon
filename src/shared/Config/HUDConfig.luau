@@ -66,6 +66,7 @@ local runEndedStates: { [string]: boolean } = { Won = true, Lost = true }
 
 return table.freeze({
 	PRIORITY = 34,
+	GUIDE_KEY_CODE = Enum.KeyCode.G,
 	NAMES = table.freeze({
 		SCREEN_GUI = "HUD",
 		MAIN = "Main",
@@ -164,6 +165,26 @@ return table.freeze({
 		CURRENT_DAY_ATTRIBUTE = "CurrentDay",
 		FIRST_DAY = 1,
 	}),
+	HINTS = table.freeze({
+		SHORTCUTS_NAME = "Shortcuts",
+		ROW_NAME = "Bck",
+		TEXT_NAME = "T",
+		TEXT_FORMAT = "[%s] %s",
+		RUN_ACTIVE_STATE = "Active",
+		ATTRIBUTES = table.freeze({
+			EQUIPPED_ITEM = "EquippedItemType",
+			SACK_COUNT = "SackCount",
+		}),
+		LABELS = table.freeze({
+			CURSOR_UNLOCK = "Unlock Cursor",
+			CURSOR_LOCK = "Lock Cursor",
+			STORE = "Store",
+			EAT = "Eat",
+			GUIDE = "Guide",
+			DROP_ITEM = "Drop Item",
+			DROP_LAST = "Drop Last",
+		}),
+	}),
 	NOTIFICATIONS = table.freeze({
 		TEXT_NAME = "TaskT",
 		MARK_NAME = "MarkH",
@@ -238,9 +259,9 @@ return table.freeze({
 		HUNGER_BANNER = false,
 		DAY_PANEL = false,
 		DAY_TRANSITION = false,
-		CURSOR_BUTTON = true,
-		DESKTOP_PROMPTS = true,
-		DROP_HINT = true,
+		CURSOR_BUTTON = false,
+		DESKTOP_PROMPTS = false,
+		DROP_HINT = false,
 		FIELD_MANUAL = true,
 		NOTICES = false,
 		ENEMY_TARGET = false,

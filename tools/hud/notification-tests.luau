@@ -89,6 +89,7 @@ local modules: any = {
 	HUDHotbar = { Start = function(_controller: any): () end },
 	HUDVitals = { Start = function(_controller: any): () end },
 	HUDDay = { Start = function(_controller: any): () end },
+	HUDHints = { Start = function(_controller: any): () end },
 }
 environment.require = function(token: any): any
 	local name = if type(token) == "string" then token else token._path

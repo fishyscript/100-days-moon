@@ -9,6 +9,7 @@ local function moduleToken(name: string): any
 	})
 end
 local environment: any = setmetatable({
+	Enum = Enum,
 	script = moduleToken("script"),
 	game = {
 		GetService = function(_self: any, name: string): any

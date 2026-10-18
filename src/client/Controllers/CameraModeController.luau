@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 local LunarControls = require(script.Parent.Parent.UI.LunarControls)
@@ -45,13 +46,16 @@ local ACCENT_COLOR = GameConfig.FOUNDATION.HUD.ACCENT_COLOR
 local INACTIVE_STROKE_COLOR = GameConfig.FOUNDATION.HUD.ACCENT_COLOR
 
 local localPlayer = Players.LocalPlayer
+local cursorStateChanged = Instance.new("BindableEvent")
 
 local CameraModeController = {
 	Priority = 65,
+	CursorStateChanged = cursorStateChanged.Event,
 }
 
 local appliedFirstPerson = false
 local cursorUnlocked = false
+local publishedCursorUnlocked = false
 local modeRevision = 0
 local characterBindRevision = 0
 local currentCharacter: Model? = nil
@@ -495,7 +499,7 @@ local function isGameplayCursorReleased(): boolean
 		and not GuiService.MenuIsOpen
 end
 
-local function applyCursorState()
+local function applyCursorState(): ()
 	local menuOpen = GuiService.MenuIsOpen
 	local gameplayCursorReleased = isGameplayCursorReleased()
 	local cameraInteractionActive = appliedFirstPerson or externalCameraActive
@@ -784,24 +788,47 @@ local function restoreFieldOfView()
 	savedFieldOfView = nil
 end
 
-local function updateButton()
+local function updateButton(): ()
+	if publishedCursorUnlocked ~= cursorUnlocked then
+		publishedCursorUnlocked = cursorUnlocked
+		cursorStateChanged:Fire(cursorUnlocked)
+	end
+
 	local button = toggleButton
 	if not button then
 		return
 	end
 
 	local hasPointer = isPointerPreferred()
-	local inputHint = if UserInputService.KeyboardEnabled then "V/MMB" else "MMB"
+	local inputHint = if UserInputService.KeyboardEnabled
+		then `{GameConfig.CAMERA.CURSOR_TOGGLE_KEY_CODE.Name}/MMB`
+		else "MMB"
 	local guidanceEnabled = localPlayer:GetAttribute(
 		GameConfig.FOUNDATION.TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME
 	) ~= false
-	-- The visible unlocked control also supplies the Modal surface for cursor release.
-	button.Visible = hasPointer
-		and not isSpectating()
-		and not externalCameraActive
-		and (guidanceEnabled or cursorUnlocked)
-	button.Text = if cursorUnlocked then `LOCK CURSOR  [{inputHint}]` else `{inputHint}  •  UNLOCK CURSOR`
-	button.BackgroundColor3 = if cursorUnlocked then CURSOR_UNLOCKED_COLOR else CURSOR_LOCKED_COLOR
+	local legacyEnabled = HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON
+	-- A visible GuiButton must retain Modal even when its old presentation is off.
+	-- Modal only matters for a mouse, so the invisible stand-in only exists with a pointer.
+	button.Visible = if legacyEnabled
+		then hasPointer and not isSpectating() and not externalCameraActive and (guidanceEnabled or cursorUnlocked)
+		else hasPointer
+	button.Active = legacyEnabled
+	button.Selectable = legacyEnabled
+	button.Interactable = legacyEnabled
+	if legacyEnabled then
+		button.Text = if cursorUnlocked then `LOCK CURSOR  [{inputHint}]` else `{inputHint}  •  UNLOCK CURSOR`
+		button.BackgroundColor3 = if cursorUnlocked then CURSOR_UNLOCKED_COLOR else CURSOR_LOCKED_COLOR
+		if toggleStroke then
+			toggleStroke.Color = if cursorUnlocked then ACCENT_COLOR else INACTIVE_STROKE_COLOR
+			toggleStroke.Transparency = if cursorUnlocked then 0.08 else 0.32
+		end
+		LunarControls.Cursor(button, cursorUnlocked, inputHint)
+	else
+		button.BackgroundTransparency = 1
+		button.TextTransparency = 1
+		button.TextStrokeTransparency = 1
+		button.Text = ""
+	end
 	button:SetAttribute("CursorUnlocked", cursorUnlocked)
 	if modeGui then
 		modeGui:SetAttribute(
@@ -810,11 +837,6 @@ local function updateButton()
 		)
 		modeGui:SetAttribute("CursorUnlocked", cursorUnlocked)
 	end
-	if toggleStroke then
-		toggleStroke.Color = if cursorUnlocked then ACCENT_COLOR else INACTIVE_STROKE_COLOR
-		toggleStroke.Transparency = if cursorUnlocked then 0.08 else 0.32
-	end
-	LunarControls.Cursor(button, cursorUnlocked, inputHint)
 	applyCursorState()
 end
 
@@ -911,7 +933,7 @@ local function applyCameraMode()
 	updateButton()
 end
 
-local function toggleCursorLock()
+local function toggleCursorLock(): ()
 	if not appliedFirstPerson or not UserInputService.MouseEnabled then
 		return
 	end
@@ -992,7 +1014,7 @@ local function bindCharacter(character: Model)
 	applyCameraMode()
 end
 
-local function createTemporaryToggle()
+local function createTemporaryToggle(): ()
 	local playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
 	for _, existingName in { "CameraModeGui", "CursorLockGui" } do
 		local existing = playerGui:FindFirstChild(existingName)
@@ -1018,11 +1040,15 @@ local function createTemporaryToggle()
 	button.Position = CURSOR_TOGGLE_CONFIG.POSITION
 	button.Size = CURSOR_TOGGLE_CONFIG.SIZE
 	button.BackgroundColor3 = CURSOR_LOCKED_COLOR
-	button.BackgroundTransparency = 0.06
+	button.BackgroundTransparency = if HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON then 0.06 else 1
 	button.BorderSizePixel = 0
 	button.AutoButtonColor = false
-	button.Active = true
-	button.Selectable = true
+	button.Active = HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON
+	button.Selectable = HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON
+	button.Interactable = HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON
+	button.Text = ""
+	button.TextTransparency = if HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON then 0 else 1
+	button.TextStrokeTransparency = 1
 	button.Font = Enum.Font.GothamMedium
 	button.TextColor3 = GameConfig.FOUNDATION.HUD.PRIMARY_TEXT_COLOR
 	button.TextScaled = true
@@ -1041,28 +1067,30 @@ local function createTemporaryToggle()
 	textConstraint.Parent = button
 	toggleTextConstraint = textConstraint
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 7)
-	corner.Parent = button
+	if HUDConfig.LEGACY_ENABLED.CURSOR_BUTTON then
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 7)
+		corner.Parent = button
 
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = INACTIVE_STROKE_COLOR
-	stroke.Thickness = 1.5
-	stroke.Transparency = 0.32
-	stroke.Parent = button
-	toggleStroke = stroke
-	VisualSystem.ApplyFoundationPanelStyle(button)
+		local stroke = Instance.new("UIStroke")
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Color = INACTIVE_STROKE_COLOR
+		stroke.Thickness = 1.5
+		stroke.Transparency = 0.32
+		stroke.Parent = button
+		toggleStroke = stroke
+		VisualSystem.ApplyFoundationPanelStyle(button)
 
-	button.Activated:Connect(function()
-		toggleCursorLock()
-	end)
+		button.Activated:Connect(function()
+			toggleCursorLock()
+		end)
+	end
 	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateToggleLayout)
 	updateToggleLayout()
 	updateButton()
 end
 
-function CameraModeController.SetCursorUnlocked(enabled: boolean)
+function CameraModeController.SetCursorUnlocked(enabled: boolean): ()
 	cursorUnlocked = enabled and UserInputService.MouseEnabled and (appliedFirstPerson or externalCameraActive)
 	updateButton()
 end
@@ -1361,7 +1389,7 @@ function CameraModeController.Init()
 		TOGGLE_ACTION_NAME,
 		handleToggleAction,
 		false,
-		Enum.KeyCode.V,
+		GameConfig.CAMERA.CURSOR_TOGGLE_KEY_CODE,
 		Enum.UserInputType.MouseButton3
 	)
 

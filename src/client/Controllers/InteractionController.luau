@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
@@ -1735,14 +1736,15 @@ local function setEatPromptVisible(visible: boolean)
 	end)
 end
 
-local function updateDesktopStorePrompt()
+local function updateDesktopStorePrompt(): ()
 	local draggingWithMouse = activeDraggedItem ~= nil and not dragUsesTouch and not endingDrag
 	local target = if draggingWithMouse then activeDraggedItem else hoveredWorldItem
 	local craftingOutputInteraction = draggingWithMouse
 		and isCraftingOutputInteractionActive()
 		and isReservedCraftedOutput(target)
 	local hasTarget = target ~= nil
-	local shouldShow = isDesktopPointerAvailable()
+	local shouldShow = HUDConfig.LEGACY_ENABLED.DESKTOP_PROMPTS
+		and isDesktopPointerAvailable()
 		and workspace:GetAttribute("RunState") == "Active"
 		and localPlayer:GetAttribute("IsAlive") == true
 		and (not isCraftingActive() or craftingOutputInteraction)
@@ -1757,7 +1759,7 @@ local function updateDesktopStorePrompt()
 	setSackStorePromptVisible(shouldShow)
 end
 
-local function updateDesktopEatPrompt()
+local function updateDesktopEatPrompt(): ()
 	local draggingWithMouse = activeDraggedItem ~= nil and not dragUsesTouch and not endingDrag
 	local target = if draggingWithMouse then activeDraggedItem else hoveredWorldItem
 	local loadoutPickup = isLoadoutPickup(target)
@@ -1766,7 +1768,8 @@ local function updateDesktopEatPrompt()
 		or InteractionController._getUpgradeRequirementText(target)
 	local rechargeAmount = getRechargeAmount(target)
 	local craftingOutputInteraction = isCraftingOutputInteractionActive()
-	local shouldShow = isDesktopPointerAvailable()
+	local shouldShow = HUDConfig.LEGACY_ENABLED.DESKTOP_PROMPTS
+		and isDesktopPointerAvailable()
 		and workspace:GetAttribute("RunState") == "Active"
 		and localPlayer:GetAttribute("IsAlive") == true
 		and (not isCraftingActive() or (craftingOutputInteraction and isReservedCraftedOutput(target)))

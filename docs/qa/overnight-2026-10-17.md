@@ -26,7 +26,7 @@ the next job, update this file. Source backlog:
 | # | Item | Kind | Status |
 |---|---|---|---|
 | Q1 | I18: enemy HUD shows the enemy you actually hit (accepted-hit focus beats aim for the hold window) | Codex, easier | **done** |
-| Q2 | I14/I16: short personal refusal reasons for existing pickup/store refusals, plus a carry acknowledgement, on the existing personal notice surface (pickup-findings fix 1, low-risk part only: no new reason codes or network contract) | Codex, larger | running |
+| Q2 | I14/I16: short personal refusal reasons for existing pickup/store refusals, plus a carry acknowledgement, on the existing personal notice surface (pickup-findings fix 1, low-risk part only: no new reason codes or network contract) | Codex, larger | **done** |
 | Q3 | I16: eligibility labels match the server: claimed starter says already claimed, reserved Coal says carry to grinder (pickup-findings fix 4); after Q2, same files | Codex, easier | queued |
 | Q4 | Rescue message says `+25 STARDUST`; visible currency is Coins per the approved Oct 13 class-shop spec | Claude | **done** (now formatted from `REWARD_STARDUST`) |
 | Q5 | Codex review of this session's gameplay commits (`35bf8f7` excluded: the six checkpoint commits are old work); Claude triages and fixes small confirmed findings | Codex, larger | running |
@@ -54,3 +54,4 @@ the next job, update this file. Source backlog:
 - 22:45 Q1, Q2, Q5 started in Codex. Specs S1–S4 written (proposed).
 - Q1 committed (EnemyHUDController accepted-hit priority).
 - Q5 review done ([review-2026-10-17](../../tools/qa/review-2026-10-17.md)): 2 medium findings. Finding 1 (melee fallback could ignore a wall inside the enemy box) fixed by Claude; finding 2 (touch hold cancels buffered combat taps) waits for Q2 to free InteractionController.
+- Q2 first run stalled (orphaned Codex job); retried as a detached background job and committed. Personal notices now also show while holding crafted output (`craftingMenuOpen` gate): check visually in the morning.

@@ -3,6 +3,9 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const client = fs.readFileSync('src/client/Controllers/InteractionController.luau', 'utf8');
+const hotbar = fs.readFileSync('src/client/Controllers/HotbarController.luau', 'utf8');
+const config = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8');
+const foundation = fs.readFileSync('src/shared/UI/Foundation/FoundationApp.luau', 'utf8');
 const server = fs.readFileSync('src/server/Systems/WorldItemSystem.luau', 'utf8');
 const network = fs.readFileSync('src/shared/Modules/Network.luau', 'utf8');
 function region(source, start, end) {
@@ -10,8 +13,21 @@ function region(source, start, end) {
   if (a < 0 || b < 0) throw Error(`Missing production region ${start}`);
   return source.slice(a, b);
 }
+function tableLiteral(source, marker) {
+  const markerIndex = source.indexOf(marker);
+  if (markerIndex < 0) throw Error(`Missing production table ${marker}`);
+  const start = source.indexOf('{', markerIndex);
+  let depth = 0;
+  for (let i = start; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw Error(`Unclosed production table ${marker}`);
+}
 const engine = fs.readFileSync('tools/bug-reports/grinder-tests.luau', 'utf8').split('local rules = load("Intake")')[0];
 const schema = region(network, '\t\tDragState = ByteNet.definePacket(', '\t\tSackRequest =');
+const noticeHook = region(foundation, 'local function usePersonalOpeningNotice(', 'local function usePresentationInterruption(');
+const noticeSubscriptions = region(noticeHook, '\tReact.useEffect(function()', '\tend, { placeKind })') + '\tend, { placeKind })';
 const code = `${engine}
 local Vector3=vector
 local function typeof(value)
@@ -30,6 +46,9 @@ local root={Position=vector.zero}
 local getRootPart=function()return root end
 local getAimViewportPosition=function()return {X=0,Y=0}end
 local GameConfig={WORLD_ITEMS={DESKTOP_MIN_DRAG_DEPTH=1,DESKTOP_DRAG_DEPTH_BIAS=0,DESKTOP_MAX_DRAG_DISTANCE=14,MAX_DRAG_DISTANCE=18,ITEM_SIZE=2}}
+GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK=${tableLiteral(config, 'PICKUP_FEEDBACK = {')}
+local clockNow=0
+local os={clock=function()return clockNow end}
 local VECTOR_EPSILON=1e-5
 local dragRaycastParams={}
 local activeScreenDragData,pendingScreenDragData=nil,nil
@@ -47,12 +66,42 @@ local clearDragState=function()activeDraggedItem=nil;clearScreenDragPresentation
 local ReleasePresentationController={Clear=noOp}
 local WorldItemReleaseRules={Begin=function(position)return {position=position}end}
 local RunService={RenderStepped={Connect=function(_,callback)return {Disconnect=noOp,callback=callback}end}}
-local Network={DragReason={None=0}}
+${region(network, 'local SackAction =', 'local RescueFeedbackCode =')}
+${region(network, 'local DragReason =', 'local GeneratorFuelRejectionReason =')}
+local Network={DragReason=DragReason,SackReason=SackReason,SackAction=SackAction}
+local feedbackAttributes,feedbackWrites,attributeListeners={},{},{}
+local LOCAL_PLAYER={
+ GetAttribute=function(_,name)return feedbackAttributes[name]end,
+ SetAttribute=function(_,name,value)
+  feedbackAttributes[name]=value
+  table.insert(feedbackWrites,{name=name,value=value})
+  for _,listener in attributeListeners[name] or {} do
+   if listener.active then listener.callback()end
+  end
+ end,
+ GetAttributeChangedSignal=function(_,name)
+  return {Connect=function(_,callback)
+   local listener={callback=callback,active=true}
+   attributeListeners[name]=attributeListeners[name] or {}
+   table.insert(attributeListeners[name],listener)
+   return {Disconnect=function()listener.active=false end}
+  end}
+ end,
+}
+local localPlayer=LOCAL_PLAYER
 local dragStateChanged={Fire=noOp}
-local InteractionController={_requestEndDrag=function()error('unexpected release')end}
+local InteractionController={
+ _requestEndDrag=function()error('unexpected release')end,
+ _nextCarryNoticeAt=-math.huge,
+ _getWorldItemTargetPresentation=function(item)return item.presentationName end,
+}
 ${region(client, 'local function createScreenDragData(', 'local function setPresentedCFrame(')}
 ${region(client, 'local function beginScreenDragPresentation(', 'local function clearDragState(')}
+${region(client, 'function InteractionController._showPickupFeedback(', 'function InteractionController._onDragState(')}
 ${region(client, 'function InteractionController._onDragState(', 'function InteractionController.Init(')}
+local equipSounds=0
+local playEquipSound=function()equipSounds+=1 end
+${region(hotbar, 'local function handleSackResult(', 'local function getHotbarSlotAttributeName(')}
 local count=0
 local function expect(value,message)count+=1;assert(value,message)end
 local function close(a,b)return math.abs(a.X-b.X)<1e-5 and math.abs(a.Y-b.Y)<1e-5 and math.abs(a.Z-b.Z)<1e-5 end
@@ -77,6 +126,7 @@ local corpse=makeItem(vector.new(10,0,0))
 local pending=request(corpse,corpse.Position,false)
 local originalDepth,originalHit=pending.depth,pending.hitOffset
 acknowledge(corpse,vector.new(10,1,0))
+expect(feedbackAttributes.PickupFeedbackText=='CARRYING ITEM','accepted carry did not publish pickup feedback')
 expect(close(getScreenDragPosition(),vector.new(10,1,0)),'accepted server lift lost before physical position replicated')
 expect(corpse.Position.Y==0,'test no longer models delayed physical replication')
 expect(close(screenPresentedPosition,vector.new(10,1,0)),'initial presentation did not start at accepted position')
@@ -165,6 +215,140 @@ local offcenterFarData=request(offcenterFar,vector.new(58,0,0),false)
 acknowledge(offcenterFar,vector.new(63,0,0))
 expect(close(offcenterFarData.hitOffset,vector.new(-2,0,0)) and close(offcenterFarData.cameraOffset,vector.new(3,0,0)),'far acceptance fixture lost the off-center grip or correction')
 expect(close(getScreenDragPosition(),vector.new(18,0,0)),'corrected off-center prediction exceeded authoritative drag range')
+-- Execute feedback handlers with the real reason enums/config. Only Roblox
+-- player attributes, item display presentation, and the clock are doubled.
+local function expectNotice(action,text)
+ local before=#feedbackWrites
+ local revision=feedbackAttributes.PickupFeedbackRevision
+ action()
+ expect(#feedbackWrites==before+2,'feedback did not publish exactly one text/revision pair: '..text)
+ local textWrite,revisionWrite=feedbackWrites[before+1],feedbackWrites[before+2]
+ expect(textWrite.name=='PickupFeedbackText' and textWrite.value==text,'feedback selected incorrect copy: '..text)
+ expect(revisionWrite.name=='PickupFeedbackRevision' and revisionWrite.value==(if type(revision)=='number' then revision+1 else 1),'feedback revision did not follow the text write')
+end
+local function expectSilent(action,message)
+ local before=#feedbackWrites
+ action()
+ expect(#feedbackWrites==before,message)
+end
+clockNow=100
+local firstCarry=makeItem(vector.new(10,0,0));firstCarry.presentationName='COAL CHUNK'
+request(firstCarry,firstCarry.Position,false)
+expectNotice(function()acknowledge(firstCarry,firstCarry.Position)end,'CARRYING COAL CHUNK')
+clockNow=103.999
+local secondCarry=makeItem(vector.new(9,0,0));secondCarry.presentationName='ASTRONAUT'
+request(secondCarry,secondCarry.Position,true)
+expectSilent(function()acknowledge(secondCarry,secondCarry.Position)end,'switching items bypassed carry feedback cooldown')
+expect(activeDraggedItem==secondCarry and dragUsesTouch,'carry feedback cooldown blocked touch pickup')
+local cooldownDeadline=InteractionController._nextCarryNoticeAt
+expectNotice(function()
+ InteractionController._onDragState({accepted=true,item=secondCarry,revision=2,reason=DragReason.Busy})
+end,'CANNOT DO THAT RIGHT NOW')
+expect(activeDraggedItem==secondCarry and activeRevision==2,'accepted=true refusal dropped the existing carry')
+expect(InteractionController._nextCarryNoticeAt==cooldownDeadline,'refusal consumed or reset the carry cooldown')
+clockNow=104
+local thirdCarry=makeItem(vector.new(8,0,0));thirdCarry.presentationName='IRON CHUNK'
+request(thirdCarry,thirdCarry.Position,false)
+expectNotice(function()acknowledge(thirdCarry,thirdCarry.Position)end,'CARRYING IRON CHUNK')
+clockNow=108
+expectSilent(function()acknowledge(thirdCarry,thirdCarry.Position,3)end,'same-item re-ack repeated success after cooldown elapsed')
+expect(activeDraggedItem==thirdCarry,'same-item re-ack changed active carry')
+expectSilent(function()
+ InteractionController._onDragState({accepted=false,item=nil,revision=4,reason=DragReason.None})
+end,'ordinary release emitted a false success or refusal')
+expect(activeDraggedItem==nil,'ordinary release stopped clearing the carry')
+local emptyNameCarry=makeItem(vector.new(10,0,0));emptyNameCarry.presentationName=''
+request(emptyNameCarry,emptyNameCarry.Position,false)
+expectNotice(function()acknowledge(emptyNameCarry,emptyNameCarry.Position)end,'CARRYING ITEM')
+-- Immediate releases must remain silent, with no success cooldown consumed.
+clockNow=120
+local releaseRequests=0
+InteractionController._requestEndDrag=function()releaseRequests+=1 end
+request(firstCarry,firstCarry.Position,false);pendingReleaseRequested=true
+cooldownDeadline=InteractionController._nextCarryNoticeAt
+expectSilent(function()acknowledge(firstCarry,firstCarry.Position)end,'pending release announced a carry')
+expect(releaseRequests==1 and InteractionController._nextCarryNoticeAt==cooldownDeadline,'pending release handling changed or consumed feedback cooldown')
+request(secondCarry,secondCarry.Position,false);primaryMouseHeld=false
+expectSilent(function()acknowledge(secondCarry,secondCarry.Position)end,'released desktop button announced a carry')
+expect(releaseRequests==2,'desktop acknowledgement stopped releasing an unheld pickup')
+primaryMouseHeld=true
+-- Refusal copy must cover every known enum, including generic overloaded
+-- codes, and remain visible during the carry-notice cooldown.
+InteractionController._nextCarryNoticeAt=math.huge
+local dragExpected={Invalid='CANNOT DO THAT RIGHT NOW',TooFar='MOVE CLOSER TO THE ITEM',Busy='CANNOT DO THAT RIGHT NOW',NotAlive='CANNOT DO THAT RIGHT NOW',Stale='ITEM CHANGED - TRY AGAIN'}
+for name,reason in DragReason do
+ if name~='None' then
+  expect(type(dragExpected[name])=='string','new DragReason needs explicit feedback coverage: '..name)
+  expectNotice(function()
+   InteractionController._onDragState({accepted=false,item=nil,revision=5,reason=reason})
+  end,dragExpected[name])
+ end
+end
+expectNotice(function()InteractionController._showPickupFeedback(DragReason.Busy,nil)end,'CANNOT DO THAT RIGHT NOW')
+expectNotice(function()InteractionController._showPickupFeedback(DragReason.Busy,nil)end,'CANNOT DO THAT RIGHT NOW')
+expectSilent(function()InteractionController._showPickupFeedback(DragReason.None,nil)end,'None without an item produced feedback')
+expectSilent(function()InteractionController._showPickupFeedback(255,firstCarry)end,'unknown drag reason produced invented feedback')
+expectSilent(function()
+ InteractionController._onDragState({accepted=true,item={IsA=function()return false end},revision=6,reason=DragReason.None})
+end,'invalid accepted instance produced carry feedback')
+local sackExpected={Invalid='CANNOT DO THAT RIGHT NOW',Full='BRACELET FULL',Cooldown='WAIT A MOMENT - TRY AGAIN',NotAlive='CANNOT DO THAT RIGHT NOW',NotEquipped='EQUIP A BRACELET FIRST',Busy='CANNOT DO THAT RIGHT NOW'}
+for _,action in SackAction do
+ for name,reason in SackReason do
+  if name~='None' then
+   expect(type(sackExpected[name])=='string','new SackReason needs explicit feedback coverage: '..name)
+   expectNotice(function()handleSackResult({action=action,reason=reason})end,sackExpected[name])
+  end
+ end
+end
+expect(equipSounds==0,'bracelet refusals played a success sound')
+for _,action in {SackAction.StoreDragged,SackAction.StoreWorldItem} do
+ expectSilent(function()handleSackResult({action=action,reason=SackReason.None})end,'successful storage added an unrequested toast')
+end
+expect(equipSounds==2,'successful storage lost its equip sound')
+expectSilent(function()handleSackResult({action=SackAction.DropLast,reason=SackReason.None})end,'successful bracelet drop emitted refusal feedback')
+expectSilent(function()handleSackResult({action=SackAction.StoreDragged,reason=255})end,'unknown sack reason produced invented feedback')
+expect(equipSounds==2,'drop or unknown bracelet result played a storage sound')
+feedbackAttributes.PickupFeedbackRevision='invalid'
+expectNotice(function()handleSackResult({action=SackAction.StoreDragged,reason=SackReason.Full})end,'BRACELET FULL')
+expectNotice(function()InteractionController._showPickupFeedback(DragReason.TooFar,nil)end,'MOVE CLOSER TO THE ITEM')
+-- Execute the real Foundation subscription effect. Unrelated opening/map
+-- attributes are fixtures; pickup producers and their config remain real.
+GameConfig.RUN_OPENING={FALLBACK_GRANTED_ATTRIBUTE_NAME='Emergency'}
+GameConfig.GENERATOR={FUEL_INTAKE={REJECTION_NOTICE_REVISION_ATTRIBUTE='FuelRevision'}}
+local noticeConfig={RECOVERING_ATTRIBUTE_NAME='Recovering',EMERGENCY_WEAPON_CLEAR_NOTICE_REVISION_ATTRIBUTE_NAME='ClearRevision'}
+local discoveryConfig={PLAYER_NOTICE_REVISION_ATTRIBUTE='ResourceRevision'}
+local mapAttributes={REVEAL_HINT_REVISION='RevealRevision'}
+Workspace.FindFirstChild=function()return nil end
+local placeKind='Game'
+local queuedNotices={}
+local enqueueRef={current=function(text)table.insert(queuedNotices,text)end}
+local cleanupNoticeSubscriptions=nil
+local React={useEffect=function(effect)cleanupNoticeSubscriptions=effect()end}
+${noticeSubscriptions}
+expect(#queuedNotices==0,'mount replayed stale pickup feedback')
+InteractionController._showPickupFeedback(DragReason.TooFar,nil)
+expect(#queuedNotices==1 and queuedNotices[1]=='MOVE CLOSER TO THE ITEM','drag refusal did not reach the existing notice queue')
+handleSackResult({action=SackAction.StoreWorldItem,reason=SackReason.Full})
+expect(#queuedNotices==2 and queuedNotices[2]=='BRACELET FULL','bracelet refusal did not reach the existing notice queue')
+LOCAL_PLAYER:SetAttribute('PickupFeedbackText',42)
+LOCAL_PLAYER:SetAttribute('PickupFeedbackRevision',feedbackAttributes.PickupFeedbackRevision+1)
+expect(#queuedNotices==2,'non-text pickup attribute reached the notice queue')
+cleanupNoticeSubscriptions()
+InteractionController._showPickupFeedback(DragReason.TooFar,nil)
+expect(#queuedNotices==2,'unmounted notice hook retained pickup subscription')
+local function noticesBlocked(state)
+ local recapVisible,abandonConfirmOpen,dayInterrupting=state.recap,state.abandon,state.day
+ local craftingOpen,craftingMenuOpen=state.output or state.menu,state.menu
+ local raidInterrupting,raidObjectiveWindow=state.raid,state.raidObjective
+ ${region(foundation, 'local personalNoticeBlocked =', '\tlocal personalNoticeText, primaryNoticeBusy =')}
+ return personalNoticeBlocked==true
+end
+expect(not noticesBlocked({output=true}),'crafted-output interaction hid carry or equip-refusal feedback')
+expect(noticesBlocked({menu=true}),'crafting menu stopped deferring personal notices')
+for _,state in {{recap=true},{abandon=true},{day=true},{raid=true}} do
+ expect(noticesBlocked(state),'modal or cinematic stopped deferring personal notices')
+end
+expect(not noticesBlocked({raid=true,raidObjective=true}),'raid objective window stopped allowing personal notices')
 -- The actual server packet must include the already-resolved accepted pose.
 local Players={}
 local player={Parent=Players}
@@ -189,7 +373,7 @@ local previous=sent;player.Parent=nil;sendDragState(player,true,authoritative,10
 expect(sent==previous,'server acknowledged a departed player')
 local schema=[====[${schema}]====]
 expect(string.match(schema,'position%s*=%s*ByteNet%.optional%(%s*ByteNet%.vec3%s*%)')~=nil,'DragState schema does not transmit optional accepted position')
-print('PASS '..count..' accepted drag pose, input, and packet assertions')
+print('PASS '..count..' accepted drag pose, input, packet, and pickup feedback assertions')
 `;
 const file = path.resolve('tmp/onboarding-overhaul-20261009/drag-acceptance-tests.luau');
 fs.mkdirSync(path.dirname(file), { recursive: true });

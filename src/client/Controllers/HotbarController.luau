@@ -92,12 +92,29 @@ local function handleEquippedItemTypeChanged()
 	end
 end
 
-local function handleSackResult(data: SackResultData)
+local function handleSackResult(data: SackResultData): ()
 	if
 		data.reason == SackReason.None
 		and (data.action == SackAction.StoreDragged or data.action == SackAction.StoreWorldItem)
 	then
 		playEquipSound()
+	elseif data.reason ~= SackReason.None then
+		local feedback = GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK
+		local copy: { [string]: string } = feedback.SACK_REASONS
+		for name, code in SackReason do
+			if data.reason == code then
+				local text = copy[name]
+				if text then
+					local revision = LOCAL_PLAYER:GetAttribute(feedback.REVISION_ATTRIBUTE_NAME)
+					LOCAL_PLAYER:SetAttribute(feedback.TEXT_ATTRIBUTE_NAME, text)
+					LOCAL_PLAYER:SetAttribute(
+						feedback.REVISION_ATTRIBUTE_NAME,
+						if type(revision) == "number" then revision + 1 else 1
+					)
+				end
+				break
+			end
+		end
 	end
 end
 

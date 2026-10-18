@@ -160,6 +160,7 @@ local localPlayerGui: PlayerGui? = nil
 
 local InteractionController = {
 	Priority = 30,
+	_nextCarryNoticeAt = -math.huge,
 }
 
 local interactionRaycastParams = RaycastParams.new()
@@ -2671,7 +2672,44 @@ function InteractionController._onInputEnded(input: InputObject): ()
 	end
 end
 
-function InteractionController._onDragState(data: DragStateData)
+function InteractionController._showPickupFeedback(reason: number, item: BasePart?): ()
+	local feedback = GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK
+	local text: string? = nil
+	if reason ~= Network.DragReason.None then
+		local copy: { [string]: string } = feedback.DRAG_REASONS
+		for name, code in Network.DragReason do
+			if reason == code then
+				text = copy[name]
+				break
+			end
+		end
+	elseif item then
+		local now = os.clock()
+		if now < InteractionController._nextCarryNoticeAt then
+			return
+		end
+		InteractionController._nextCarryNoticeAt = now + feedback.CARRY_COOLDOWN_SECONDS
+		local displayName = InteractionController._getWorldItemTargetPresentation(item)
+		text = if displayName and displayName ~= ""
+			then string.format(feedback.CARRY_FORMAT, displayName)
+			else feedback.CARRY_FALLBACK
+	end
+	if text then
+		-- Client-local presentation only; the result handler supplies the server's decision.
+		local revision = localPlayer:GetAttribute(feedback.REVISION_ATTRIBUTE_NAME)
+		localPlayer:SetAttribute(feedback.TEXT_ATTRIBUTE_NAME, text)
+		localPlayer:SetAttribute(
+			feedback.REVISION_ATTRIBUTE_NAME,
+			if type(revision) == "number" then revision + 1 else 1
+		)
+	end
+end
+
+function InteractionController._onDragState(data: DragStateData): ()
+	-- An equip/use refusal can still acknowledge the item we are carrying.
+	if data.reason ~= Network.DragReason.None then
+		InteractionController._showPickupFeedback(data.reason, nil)
+	end
 	local item = data.item
 	if data.accepted and item and item:IsA("BasePart") then
 		local acceptedPosition = data.position
@@ -2748,6 +2786,8 @@ function InteractionController._onDragState(data: DragStateData)
 			InteractionController._requestEndDrag()
 		elseif not dragUsesTouch and not primaryMouseHeld then
 			InteractionController._requestEndDrag()
+		elseif previousItem ~= item and data.reason == Network.DragReason.None then
+			InteractionController._showPickupFeedback(data.reason, item)
 		end
 		dragStateChanged:Fire()
 		return

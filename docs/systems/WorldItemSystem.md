@@ -28,3 +28,4 @@ Reserved crafted outputs have a scoped exception to ordinary action locks. Held-
 ## Known issues
 
 - (verify) Test throws, terrain clearance, carried corpses, and touch pickup/drop on actual authored models. The server and client contain separate release presentation paths; source inspection does not prove their visual alignment. [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau), [InteractionController.luau](../../src/client/Controllers/InteractionController.luau)
+- Pickup feedback (client only): refused drag/storage results show a short reason, and a new carry shows `CARRYING <item>` (4 s cooldown), through the personal notice in FoundationApp. Copy in `GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK`; the client relays it via local player attributes `PickupFeedbackText`/`PickupFeedbackRevision` (QA I14/I16, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).

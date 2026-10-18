@@ -459,6 +459,15 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 			:Connect(function()
 				enqueue(GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_TEXT)
 			end)
+		local pickupFeedback = GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK
+		local pickupNoticeConnection = localPlayer
+			:GetAttributeChangedSignal(pickupFeedback.REVISION_ATTRIBUTE_NAME)
+			:Connect(function(): ()
+				local text = localPlayer:GetAttribute(pickupFeedback.TEXT_ATTRIBUTE_NAME)
+				if type(text) == "string" then
+					enqueue(text)
+				end
+			end)
 		local revealHintConnection = if gameMap
 			then gameMap:GetAttributeChangedSignal(mapAttributes.REVEAL_HINT_REVISION):Connect(function()
 				local value = gameMap:GetAttribute(mapAttributes.REVEAL_HINT_REVISION)
@@ -481,6 +490,7 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 			clearNoticeConnection:Disconnect()
 			resourceNoticeConnection:Disconnect()
 			fuelNoticeConnection:Disconnect()
+			pickupNoticeConnection:Disconnect()
 			if revealHintConnection then
 				revealHintConnection:Disconnect()
 			end
@@ -1731,7 +1741,7 @@ local function FoundationApp(props: FoundationAppProps)
 	local personalNoticeBlocked = recapVisible
 		or abandonConfirmOpen
 		or dayInterrupting
-		or craftingOpen
+		or craftingMenuOpen
 		or (raidInterrupting and not raidObjectiveWindow)
 	local personalNoticeText, primaryNoticeBusy = usePersonalOpeningNotice(props.placeKind, personalNoticeBlocked)
 	local personalNoticeVisible = personalNoticeText ~= "" and not personalNoticeBlocked

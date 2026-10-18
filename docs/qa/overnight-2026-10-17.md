@@ -55,3 +55,4 @@ the next job, update this file. Source backlog:
 - Q1 committed (EnemyHUDController accepted-hit priority).
 - Q5 review done ([review-2026-10-17](../../tools/qa/review-2026-10-17.md)): 2 medium findings. Finding 1 (melee fallback could ignore a wall inside the enemy box) fixed by Claude; finding 2 (touch hold cancels buffered combat taps) waits for Q2 to free InteractionController.
 - Q2 first run stalled (orphaned Codex job); retried as a detached background job and committed. Personal notices now also show while holding crafted output (`craftingMenuOpen` gate): check visually in the morning.
+- Review finding 2 fixed by Claude: touch hold starts only when ore is targeted, so enemy taps keep their buffered one-shot swing.

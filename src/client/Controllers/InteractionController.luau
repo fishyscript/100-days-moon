@@ -2259,6 +2259,11 @@ function InteractionController._beginTouchMining(button: GuiButton, input: Input
 		return
 	end
 	refreshCurrentMiningAim()
+	-- Only ore starts a hold; an enemy-targeted tap keeps the one-shot path on Activated,
+	-- so its buffered combat swing isn't discarded by hold cleanup.
+	if currentMiningAim == nil then
+		return
+	end
 	InteractionController._touchMiningInput = input
 	InteractionController._touchMiningActivation = input
 	local connections = InteractionController._touchMiningConnections
@@ -2297,9 +2302,6 @@ function InteractionController._beginTouchMining(button: GuiButton, input: Input
 	)
 	miningHeld = true
 	requestMiningSwing(true)
-	if currentMiningAim == nil then
-		InteractionController._stopTouchMining()
-	end
 end
 
 function InteractionController._findGuiButton(gameHUD: Instance, names: { string }): GuiButton?

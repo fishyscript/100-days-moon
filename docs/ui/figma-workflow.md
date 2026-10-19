@@ -109,7 +109,7 @@ plus the follow-ups noted on 2026-10-18.
 | Warning icon over low vitals | Requested 2026-10-18 | Pulse only |
 | Day-change animation | Requested as a Figma experiment | Padlock roll in code |
 | Gamepad button hints | Hints hide on gamepad for now | — |
-| Sprint icon, grinder/processor labels, pile cycling | Older QA items I35, I06 and [pile-targeting](../specs/pile-targeting.md) phase 2 | — |
+| Sprint icon, grinder labels, pile cycling | Older QA items I35, I06 and [pile-targeting](../specs/pile-targeting.md) phase 2 | — |
 
 Suggested order:
 1. Touch buttons, because mobile is the main platform.

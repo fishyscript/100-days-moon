@@ -166,16 +166,12 @@ astronaut rescues and two chambers remain unchanged.
 - Recovered foods are Ration Bar (25 hunger), Dried Fruit Pouch (18), Protein
   Tin (30), Nutrient Paste Tube (20), Cracker Pack (22), and Expedition Meal
   Tray (45). All use the existing consumption and bracelet-storage paths.
-- The renewable food loop is the camp's Organic Processor. It accepts finite
-  Carbon Cores, enemy corpses, and Coal as carbon feedstock, then spends ten
-  stored fuel every 30 seconds to produce a `Lunar_MRE`. Up to six unclaimed
-  MREs stack vertically at the authored output attachment; production pauses
-  when the rack is full or fuel is insufficient.
-- The processor is server-authoritative. Its authored `Visible` column mirrors
-  stored fuel from zero to its 120-fuel capacity, and MREs use the standard
-  world-item, bracelet-storage, and hunger contracts. `Lunar_MRE` restores 35 hunger.
-- The Organic Processor cannot accept fuel or produce MREs while the shield is
-  unpowered. Existing finished outputs remain ordinary world items.
+- Removed 2026-10-19: the Organic Processor/carbon food path, pending new food
+  POIs. No replacement food source was added. Existing recovered foods, buried
+  supplies, POI loot and class food kits remain; `Lunar_MRE` remains a consumable
+  restoring 35 hunger. Sources: [GameConfig](../src/shared/Config/GameConfig.luau),
+  [food sources](systems/HungerSystem.md#code), and the user removal request
+  dated 2026-10-19.
 - All drain, movement, restoration, warning, and damage values live in
   `GameConfig`; the server owns the authoritative state.
 
@@ -215,10 +211,9 @@ astronaut rescues and two chambers remain unchanged.
   into two units. Shield-fuel values remain separate from crafting yield, and
   the grinder cannot accept or finish processing items while the shield is down.
 - All mining balance and authored asset mappings live under `GameConfig.MINING`.
-- Carbon meteorites are a separate finite organic-resource family. Their five
-  authored shell sections each take one normal Pickaxe hit; the fifth releases
-  one large draggable `CarbonCore` for the Organic Processor. Carbon meteorites
-  use deterministic region placement and never respawn.
+- Removed 2026-10-19: carbon meteorites and their core item as part of the
+  retired food path above. Mining retains ordinary ore and buried supplies.
+  Source: [MiningSystem](../src/server/Systems/MiningSystem.luau).
 
 ### Run equipment upgrades
 - Players start with empty equipment. Acquiring one ground Pickaxe permanently
@@ -279,8 +274,8 @@ astronaut rescues and two chambers remain unchanged.
   frame the generator, watches its 2.4-second bottom-to-top construction, and
   returns control before oxygen pressure starts. Players remain protected
   throughout this sequence, then fuel it with a corpse. Startup ends the shared
-  opening and starts a full normal 120-second Day 1; the fabricator, Material
-  Grinder and Organic Processor construct over the next 2.4 seconds.
+  opening and starts a full normal 120-second Day 1; the fabricator and Material
+  Grinder construct over the next 2.4 seconds.
 - Recurring attacks follow every second completed normal day cycle counted
   from startup Day 1. Startup itself does not count. Cadence follows elapsed
   cycles, so astronaut day bonuses cannot skip or multiply raids. The server
@@ -506,8 +501,8 @@ astronaut rescues and two chambers remain unchanged.
 - One refueling death recovery restores full health and 20 oxygen. An approved
   recovery finishes even if a teammate activates the shield during its delay.
 - Shield activation starts a separate 2.4-second construction of the whole
-  CraftArea: fabricator, Material Grinder, Organic Processor and their adjunct
-  artwork. Fabricator sessions/crafts and processor intake transactions remain
+  CraftArea: fabricator, Material Grinder and their adjunct artwork.
+  Fabricator sessions/crafts and grinder intake transactions remain
   server-gated until construction completes. Machine collisions are disabled
   while absent and restored to their authored states afterward; a player caught
   inside a restored collider moves to a validated clear opening spawn pose.
@@ -558,7 +553,7 @@ astronaut rescues and two chambers remain unchanged.
   complement part overlap and swept-volume checks, using bounded recovery without
   weakening wall blocking or valid free-air throws. The HoverPart display
   contract and decorative query settings stay separate. Item-selection rays
-  ignore descendants of the Fabricator, Material Grinder and Organic Processor
+  ignore descendants of the Fabricator and Material Grinder
   so machine artwork cannot hide tray items. Direct pickup and touch aim assist
   share this filter, which refreshes when machine roots arrive or are replaced.
   Mining, carry obstruction and release clearance retain physical machine
@@ -632,4 +627,4 @@ Anything not listed in the current phase is out of scope. When in doubt, ask
 the project lead instead of building.
 
 
-Related system notes: [ShieldGenerator](systems/ShieldGenerator.md), [Oxygen](systems/Oxygen.md), [HungerSystem](systems/HungerSystem.md), [SprintSystem](systems/SprintSystem.md), [DayCycle](systems/DayCycle.md), [RunOpeningSystem](systems/RunOpeningSystem.md), [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md), [TutorialProgressSystem](systems/TutorialProgressSystem.md), [ClassSystem](systems/ClassSystem.md), [MiningSystem](systems/MiningSystem.md), [OreSpawner](systems/OreSpawner.md), [CraftingSystem](systems/CraftingSystem.md), [CraftingFlowSystem](systems/CraftingFlowSystem.md), [GrinderSystem](systems/GrinderSystem.md), [OrganicProcessorSystem](systems/OrganicProcessorSystem.md), [SackSystem](systems/SackSystem.md), [LoadoutSystem](systems/LoadoutSystem.md), [UpgradeSystem](systems/UpgradeSystem.md), [WorldItemSystem](systems/WorldItemSystem.md), [RescueSystem](systems/RescueSystem.md), [EnemySystem](systems/EnemySystem.md), [MeleeSystem](systems/MeleeSystem.md), [RangedWeaponSystem](systems/RangedWeaponSystem.md), [RaidDirector](systems/RaidDirector.md), [CameraMode](systems/CameraMode.md), [HelmetPresentation](systems/HelmetPresentation.md).
+Related system notes: [ShieldGenerator](systems/ShieldGenerator.md), [Oxygen](systems/Oxygen.md), [HungerSystem](systems/HungerSystem.md), [SprintSystem](systems/SprintSystem.md), [DayCycle](systems/DayCycle.md), [RunOpeningSystem](systems/RunOpeningSystem.md), [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md), [TutorialProgressSystem](systems/TutorialProgressSystem.md), [ClassSystem](systems/ClassSystem.md), [MiningSystem](systems/MiningSystem.md), [OreSpawner](systems/OreSpawner.md), [CraftingSystem](systems/CraftingSystem.md), [CraftingFlowSystem](systems/CraftingFlowSystem.md), [GrinderSystem](systems/GrinderSystem.md), [SackSystem](systems/SackSystem.md), [LoadoutSystem](systems/LoadoutSystem.md), [UpgradeSystem](systems/UpgradeSystem.md), [WorldItemSystem](systems/WorldItemSystem.md), [RescueSystem](systems/RescueSystem.md), [EnemySystem](systems/EnemySystem.md), [MeleeSystem](systems/MeleeSystem.md), [RangedWeaponSystem](systems/RangedWeaponSystem.md), [RaidDirector](systems/RaidDirector.md), [CameraMode](systems/CameraMode.md), [HelmetPresentation](systems/HelmetPresentation.md).

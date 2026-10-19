@@ -4,7 +4,6 @@ import { spawnSync } from 'node:child_process';
 const read = file => fs.readFileSync(file, 'utf8');
 const world = read('src/server/Systems/WorldItemSystem.luau');
 const sack = read('src/server/Systems/SackSystem.luau');
-const organic = read('src/server/Systems/OrganicProcessorSystem.luau');
 const region = (source, start, end) => {
   const a = source.indexOf(start), b = source.indexOf(end, a + start.length);
   if (a < 0 || b < 0) throw Error(`Missing ${start}`);
@@ -30,8 +29,7 @@ vectorMethods.__unm=function(a) return vector(-a.X,-a.Y,-a.Z) end
 vectorMethods.__index=function(a,key) if key=='Magnitude' then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z) end end
 local Vector3={new=vector,yAxis=vector(0,1,0)}
 local Players={GetPlayers=function() return {} end}
-local machinesReady=true
-local workspace={Raycast=function() return {Position=vector(0,0,0),Normal=vector(0,1,0)} end,GetAttribute=function(_,key) return if key=='OpeningMachinesReady' then machinesReady else nil end}
+local workspace={Raycast=function() return {Position=vector(0,0,0),Normal=vector(0,1,0)} end}
 local Workspace=workspace
 local player={Parent=Players,GetAttribute=function(_,key) return if key=='RunSessionAuthorized' then true else nil end}
 local unfunded=true
@@ -108,7 +106,7 @@ coal.RecoverRequiredDrops()
 expect(created==before and item.Parent~=nil,'carried material was replaced')
 item:SetAttribute('State','Locked')
 coal.RecoverRequiredDrops()
-expect(created==before,'processor-owned material was replaced')
+expect(created==before,'locked material was replaced')
 item:SetAttribute('State','World'); coal.RecoverRequiredDrops()
 expect(created==before+1 and item.Parent==nil,'lost material was not atomically retired and restored')
 local replacement=nil
@@ -124,31 +122,10 @@ chunk:Destroy(); before=created; coal.RecoverRequiredDrops()
 expect(created==before,'fully funded demand still restored excess raw Coal')
 local corpse=createItem('Corpse',vector(0,2,0),false,true); corpse:SetAttribute('OpeningRequiredFuel',true)
 expect(not WorldItemSystem.IsStorableItem(corpse),'required corpse entered storage')
-expect(not WorldItemSystem.TryLockWorldItem(corpse,'Corpse'),'required corpse accepted by unrelated processor')
+expect(not WorldItemSystem.TryLockWorldItem(corpse,'Corpse'),'required corpse accepted an unrelated item lock')
 expect(WorldItemSystem.GetFuelValue(corpse)==3,'required corpse cannot refuel shield')
 corpse:SetAttribute('OpeningRequiredFuel',false)
 expect(WorldItemSystem.TryLockWorldItem(corpse,'Corpse'),'startup completion did not release corpse restrictions')
-do
- local ShieldGenerator={IsActive=function() return true end}
- local OrganicProcessorRules={CanAcceptFuel=function() return true end}
- local currentFuel=0
- local CONFIG={CAPACITY=120}
- local function resolveInputValue() return 3 end
- local function overlapsIntake() return true end
- local function updateReplicatedState() end
- local function updateFuelBar() end
- local function startProducer() end
- WorldItemSystem.GetItemType=function(item) return recordsByPart[item].itemType end
- ${region(organic,'local function tryClaimInput','local function onItemReleased')}
- local protected=createItem('Coal_Chunk',vector(0,2,0),false,true)
- protected:SetAttribute('OpeningRequiredCoal',true); unfunded=true
- expect(not tryClaimInput(protected,true) and protected.Parent~=nil and currentFuel==0,'Organic Processor burned bracelet lesson material')
- unfunded=false
- machinesReady=false
- expect(not tryClaimInput(protected,true) and protected.Parent~=nil and currentFuel==0 and recordsByPart[protected].state=='World','unfinished Organic Processor consumed or locked a valid input')
- machinesReady=true
- expect(tryClaimInput(protected,true) and currentFuel==3,'funded surplus Coal stayed blocked from ordinary processing')
-end
 print('PASS '..checks..' production item protection and Coal recovery checks')
 `;
 const file=path.resolve('tmp/onboarding-overhaul-20261009/item-protection-tests.luau');

@@ -592,7 +592,7 @@ the measured baseline BasePart count excluding the transparent placement root;
 | RegolithBoulders | A 5.8 x 4.2 x 5.1; B 6.8 x 3.8 x 4.7; C 5.1 x 5.5 x 4.8 | Slate body with Rock face; dark gray 91/94/101 and pale face 119/122/129 | Dark basin, meteorite scatter, highland pocket, or general terrain; 3-7 pieces in a 12-30-stud cluster; spacing >=5; slope <=24 degrees; sink 0.5-2.2; scale 0.55-1.65 | 3 / 3 | Medium |
 | BasaltShards | A 2.55 x 5.65 x 2.7; B 2.8 x 6.8 x 2.7; C 3.05 x 7.95 x 2.7 | Basalt with Rock edge; near-black 42/47/54 and edge 67/72/80 | Basalt ridge/fracture, dark rille, or trench wall; 3-8 in 10-24 studs; spacing >=3.5; slope <=34; sink 0.25-1.4; scale 0.5-1.45 | 2 / 3 | Medium |
 | EjectaSlabs | A 7 x 1.1 x 5.7; B 8 x 1.3 x 4.2; C 9 x 1.5 x 5.7 | Rock and Slate; pale gray 157/158/156 and highlight 190/189/181 | Pale ejecta, shallow scatter, or broken rim; 3-7 in 14-34 studs; spacing >=5; slope <=28; sink 0.35-1.25; scale 0.65-1.6 | 2 / 3 | Medium |
-| MetallicMeteoriteFragments | A 4.6 x 3.55 x 4.3; B 5.4 x 4 x 3.5; C 6.2 x 4.45 x 4.3 | Slate shell with Metal face; 45/53/61 and 150/165/171 | Carbon field, metallic boulder, or meteorite scatter; 3-6 in 10-25 studs; spacing >=4; slope <=25; sink 0.3-1.35; scale 0.55-1.4 | 2 / 3 | Medium |
+| MetallicMeteoriteFragments | A 4.6 x 3.55 x 4.3; B 5.4 x 4 x 3.5; C 6.2 x 4.45 x 4.3 | Slate shell with Metal face; 45/53/61 and 150/165/171 | CarbonaceousMeteoriteField, metallic boulder, or meteorite scatter; 3-6 in 10-25 studs; spacing >=4; slope <=25; sink 0.3-1.35; scale 0.55-1.4 | 2 / 3 | Medium |
 | RidgeOutcrops | A 14 x 8 x 5; B 14 x 10 x 5; both use an 11.2 x 2.5 x 7 buried base | Basalt main/broken exposure in near-black and dark-edge colors; Rock buried base | Exposed ridge/highland faces; 1-3 in 16-34 studs; spacing >=10; slope <=30; sink 1.4-4; scale 0.8-1.5 | 4 / 6 | High |
 | FractureOutcrops | A 10 x 8 x 5; B 10 x 10 x 5; both use an 8 x 2.5 x 7 base | Basalt main/broken exposure in the dark-edge color; Rock buried base | Rille/fracture pockets; 2-4 in 10-24 studs; spacing >=6; slope <=38; sink 0.8-2.8; scale 0.7-1.35 | 4 / 6 | High |
 | CraterRimOutcrops | A 10 x 8 x 5; B 10 x 10 x 5; both use an 8 x 2.5 x 7 base | Basalt-material pale main exposure, dark basalt broken edge, and Rock-material pale buried base | Crater walls and broken rims; 2-4 in 12-28 studs; spacing >=7; slope <=32; sink 0.9-3; scale 0.75-1.45 | 4 / 6 | High |
@@ -653,7 +653,7 @@ models are not a silent replacement for missing authored mining assets.
 
 | Resource family | Category / authored name | Required silhouette and material read | Impact data | Status; current implementation; type | Authored dimensions / part or triangle budget |
 |---|---|---|---|---|---|
-| Coal | Metal / `Coal` | Matte rounded carbonaceous nodules in dark meteorite rock with restrained warm flecks | Rock | Existing authored runtime Models; primitive preview available but startup-disabled; final texture polish optional | **TBD - measure every Large/Medium/Small authored Model in Studio** |
+| Coal | Metal / `Coal` | Matte rounded coal nodules in dark meteorite rock with restrained warm flecks | Rock | Existing authored runtime Models; primitive preview available but startup-disabled; final texture polish optional | **TBD - measure every Large/Medium/Small authored Model in Studio** |
 | Iron | Metal / `Iron` | Broad blunt gunmetal plates with a secondary oxidized undertone | Metal | Existing authored runtime Models; primitive preview available but startup-disabled; final mesh/texture recommended | **TBD - measure every Large/Medium/Small authored Model in Studio** |
 | Silver | Metal / `Silver` | Pale reflective blade-like seams and clean linear glints | Metal | Existing authored runtime Models; primitive preview available but startup-disabled; final mesh/texture recommended | **TBD - measure every Large/Medium/Small authored Model in Studio** |
 | Bismuth | Metal / `Bismuth` | Stepped geometric terraces with restrained magenta/teal/violet iridescence | Metal | Existing authored runtime Models; primitive preview available but startup-disabled; final mesh/material recommended | **TBD - measure every Large/Medium/Small authored Model in Studio** |
@@ -711,7 +711,7 @@ records collision-aware evidence.
 
 | Resource | Primitive material / color | Audio-impact family | Rare ambience | Icon and replacement brief | Priority |
 |---|---|---|---|---|---|
-| Coal | Slate nodules; RGB 49/52/57 | Rock | No | Keep a blunt dark carbon cluster readable against regolith; existing icon remains authoritative, with final texture optional | Low |
+| Coal | Slate nodules; RGB 49/52/57 | Rock | No | Keep a blunt dark coal cluster readable against regolith; existing icon remains authoritative, with final texture optional | Low |
 | Iron | Metal nodules; RGB 180/94/47 | Metal | No | Broad oxidized gunmetal plates, not a generic gray rock; retain existing icon until a matching render is approved | Medium |
 | Silver | Metal nodules; RGB 205/223/230 | Metal | No | Pale blade-like seams with one clean highlight; avoid relying on brightness alone | Medium |
 | Bismuth | Metal nodules; RGB 156/92/204 | Metal | No | Stepped terraces with restrained magenta/teal/violet read; final material study required | Medium |

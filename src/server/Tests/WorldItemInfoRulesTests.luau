@@ -113,9 +113,8 @@ function WorldItemInfoRulesTests.Run(): TestReport
 	casesTested += 1
 
 	local coalDescriptions: { [string]: string } = {
-		Coal_Fragment = "A small piece of Coal ore. Drop it into the Material Grinder for crafting stock, the shield generator for fuel, or the Organic Processor for food.",
-		Coal_Chunk = "A large chunk of Coal ore. Drop it into the Material Grinder for crafting stock, the shield generator for fuel, or the Organic Processor for food.",
-		CarbonCore = "A Carbon Core mined from a carbon meteorite. Drag it into the Organic Processor to produce Lunar MREs. It cannot be stored in a bracelet.",
+		Coal_Fragment = "A small piece of Coal ore. Drop it into the Material Grinder for crafting stock or the shield generator for fuel.",
+		Coal_Chunk = "A large chunk of Coal ore. Drop it into the Material Grinder for crafting stock or the shield generator for fuel.",
 	}
 	for itemType, expected in coalDescriptions do
 		expectEqual(

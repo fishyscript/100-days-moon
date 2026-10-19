@@ -23,7 +23,7 @@ local RaycastParams={new=function()
  })
 end}
 local Enum={RaycastFilterType={Exclude=1},PreferredInput={Touch='Touch',KeyboardAndMouse='Mouse'}}
-local GameConfig={CRAFTING={GAME_MAP_NAME='GameMap',CRAFT_AREA_NAME='CraftArea',FABRICATOR_NAME='Fabricator',GRINDER={MODEL_NAME='Grinder'}},ORGANIC_PROCESSOR={MODEL_NAME='Organic_Processor'},RESCUE={INTERACTION_ROOT_NAME='InteractionRoot'},RUN_OPENING={ATTRIBUTES={PHASE='RunOpeningPhase'},PICKAXES={ITEM_ATTRIBUTE_NAME='OpeningStarterPickaxe',CLAIMED_ATTRIBUTE_NAME='OpeningPickaxeClaimed'}},WORLD_ITEMS={GRAB_DISTANCE=16,SELECTION_RAY_DISTANCE=100,PILE_MAX_SKIPS=${pileMaxSkips},PICKUP_AIM_ASSIST_TOUCH_RADIUS_PIXELS=30,PICKUP_AIM_ASSIST_DESKTOP_RADIUS_PIXELS=10,ACTION_LABELS={ALREADY_CLAIMED='ALREADY CLAIMED'}}}
+local GameConfig={CRAFTING={GAME_MAP_NAME='GameMap',CRAFT_AREA_NAME='CraftArea',FABRICATOR_NAME='Fabricator',GRINDER={MODEL_NAME='Grinder'}},RESCUE={INTERACTION_ROOT_NAME='InteractionRoot'},RUN_OPENING={ATTRIBUTES={PHASE='RunOpeningPhase'},PICKAXES={ITEM_ATTRIBUTE_NAME='OpeningStarterPickaxe',CLAIMED_ATTRIBUTE_NAME='OpeningPickaxeClaimed'}},WORLD_ITEMS={GRAB_DISTANCE=16,SELECTION_RAY_DISTANCE=100,PILE_MAX_SKIPS=${pileMaxSkips},PICKUP_AIM_ASSIST_TOUCH_RADIUS_PIXELS=30,PICKUP_AIM_ASSIST_DESKTOP_RADIUS_PIXELS=10,ACTION_LABELS={ALREADY_CLAIMED='ALREADY CLAIMED'}}}
 local UpgradeCatalog={GetStartingPickaxeItemType=function()return 'Pickaxe'end}
 local RunOpeningRules={}
 ${region('function RunOpeningRules.CanPerformAction(', 'function RunOpeningRules.CanAcceptFuel(',openingSource)}
@@ -46,7 +46,6 @@ local map=node('GameMap',Workspace)
 local area=node('CraftArea',map)
 local fab=node('Fabricator',area)
 local grinder=node('Grinder',area)
-local food=node('Organic_Processor',area)
 local worldItems=node('WorldItems',Workspace,'Folder')
 local function worldItem(name)
  local itemRoot=node(name,worldItems,'Model');itemRoot.tags[WORLD_ITEM_ROOT_TAG]=true
@@ -99,7 +98,7 @@ local count=0
 local function expect(value,message)count+=1;assert(value,message)end
 refreshRaycastFilter()
 local function first(params)return Workspace:Raycast(vector.zero,vector.new(100,0,0),params)end
-for _,machine in {fab,grinder,food} do
+for _,machine in {fab,grinder} do
  local plate=node('SolidSupport',machine)
  local gantry=node('QueryableGantry',node('Art',machine))
  scene={gantry,plate,output}

@@ -2655,8 +2655,8 @@ function MapGenerationValidator.ValidateConfig()
 	validateGuaranteedResourceHabitats()
 	validateProgressiveConfig()
 	validatePOICatalogConfig()
-	-- V2 ore regions remain validated only because the carbon-meteorite and
-	-- legacy runtime publishers still consume their compatibility projection.
+	-- V2 ore regions remain validated because legacy runtime publishers
+	-- still consume their compatibility projection.
 	validateOreRegionConfig()
 	expectPositiveInteger(MAP.CONTENT.ASTRONAUT_COUNT, "MAP_GENERATION.CONTENT.ASTRONAUT_COUNT")
 	expectPositiveInteger(MAP.CONTENT.CONSUMABLE_COUNT, "MAP_GENERATION.CONTENT.CONSUMABLE_COUNT")

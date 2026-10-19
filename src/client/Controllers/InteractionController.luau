@@ -524,7 +524,6 @@ local function refreshRaycastFilter(): ()
 			{
 				GameConfig.CRAFTING.FABRICATOR_NAME,
 				GameConfig.CRAFTING.GRINDER.MODEL_NAME,
-				GameConfig.ORGANIC_PROCESSOR.MODEL_NAME,
 			}
 		do
 			local machine = area:FindFirstChild(name)
@@ -545,7 +544,6 @@ function InteractionController._queueSelectionFilterRefresh(instance: Instance)
 			or instance.Name == GameConfig.CRAFTING.CRAFT_AREA_NAME
 			or instance.Name == GameConfig.CRAFTING.FABRICATOR_NAME
 			or instance.Name == GameConfig.CRAFTING.GRINDER.MODEL_NAME
-			or instance.Name == GameConfig.ORGANIC_PROCESSOR.MODEL_NAME
 		)
 	then
 		return

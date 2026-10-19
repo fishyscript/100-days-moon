@@ -217,7 +217,6 @@ function WorldGenerationReportTests.Run(): TestReport
 		"ResourcePlacement",
 		"LevelContentPublication.ResourcePlacement",
 		"LevelContentPublication.RescuePlacement",
-		"LevelContentPublication.CarbonMeteoritePlacement",
 		"DecorationCreation",
 	}
 	for stageName, seconds in report.stageTimings do

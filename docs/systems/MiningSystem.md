@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Authorizes pickaxe strikes on ordinary ore, carbon meteorites and buried supplies, then sends authoritative impact feedback. Client prediction provides immediate presentation while server validation controls damage/rewards. See [OreSpawner](OreSpawner.md), [CarbonMeteoriteSystem](CarbonMeteoriteSystem.md), [OutcropSystem](OutcropSystem.md) and [Resource Progression](../ResourceProgression.md). Source: [MiningSystem](../../src/server/Systems/MiningSystem.luau).
+Authorizes pickaxe strikes on ordinary ore and buried supplies, then sends authoritative impact feedback. Client prediction provides immediate presentation while server validation controls damage/rewards. See [OreSpawner](OreSpawner.md), [OutcropSystem](OutcropSystem.md) and [Resource Progression](../ResourceProgression.md). Source: [MiningSystem](../../src/server/Systems/MiningSystem.luau).
 
 ## Code
 

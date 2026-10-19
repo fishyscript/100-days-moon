@@ -676,3 +676,48 @@ controls spec decision, then the raid pacing measurement.
 - **Next:** use it on real notes and tighten whatever it gets wrong.
 - **Open questions:** the prompts can tell a small job to skip `DESIGN.md`
   and the index, which overrides AGENTS.md's read-first list. Is that OK?
+
+## 2026-10-19 — Claude (Codex implemented): remove the Organic Processor and carbon
+
+- **Changed:** removed the resource processor and carbon from the game, at
+  the human's request (playtest notes, prompt 5). No food replacement was
+  added; better food sources come later with POIs.
+  - Deleted `OrganicProcessorSystem`, `CarbonMeteoriteSystem`,
+    `OrganicProcessorRules`, `OrganicProcessorTests`, and the two system
+    notes.
+  - Removed `GameConfig.ORGANIC_PROCESSOR`, including `CARBON_METEORITES`,
+    the `CarbonCore` item text, and `CarbonCore` from `GameTypes`.
+  - Reworded the Coal and `Lunar_MRE` info text.
+  - Removed the carbon branches from `MiningSystem` and the processor
+    filter from `InteractionController`.
+  - Updated the tests and onboarding fixtures, plus `DESIGN.md`,
+    `HungerSystem.md`, the index and other notes that linked to the
+    removed systems.
+  - Kept `Lunar_MRE`: the class food kit still grants it. Also kept the
+    V2 ore-region validation, which the legacy runtime publishers still
+    use, and the `CarbonaceousMeteoriteField` terrain habitat names.
+  - Studio, Game place 114300851838412, edit mode, with undo recorded:
+    removed `Workspace.GameMap.CraftArea.Organic_Processor` and
+    `ServerStorage.Assets.Resources.Organics`, which held only
+    `Carbon_Meteorite`.
+- **Saved data:** nothing depended on either. `CarbonCore` couldn't be
+  stored in a bracelet, and processor state lasted only for the run
+  (removed source). Hunger still gets food from recovered foods, buried
+  supplies, POI loot and the class food kit.
+- **Status:** code done and committed.
+  - The rules tests and the onboarding item-protection (23) and
+    pickup-selection (106) tests pass. The search for leftovers finds only
+    historical docs and the habitat names.
+  - In Play, every system initialized with 0 errors, and the CraftArea
+    holds only the Grinder and Fabricator.
+  - **Not verified:** a full day. The opening (pickaxes, first contact,
+    generator restore) needs real player input, and `execute_luau` gets
+    its own module copy, so it can't drive `DayCycle`.
+- **Next:**
+  - **The human must save the Game place in Studio** so the two
+    instance removals persist.
+  - Play through Day 1 to day 2 and watch the console.
+  - The fabricator-menu build was waiting on this removal and can start
+    now.
+- **Open questions:** should `Lunar_MRE` stay, given it now comes only
+  from the class food kit?

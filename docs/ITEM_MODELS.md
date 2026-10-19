@@ -29,8 +29,6 @@ ServerStorage
     |       |-- Battery
     |       `-- Lunar_MRE
     `-- Resources
-        |-- Organics
-        |   `-- Carbon_Meteorite
         |-- Metals
         |   |-- Coal
         |   |-- Iron
@@ -117,39 +115,11 @@ are sorted by name and the first four positions are used. Missing positions fall
 back to the configured offsets around `Workspace.GameMap.GeneratorMarker`, so
 the opening remains playable without authored markers.
 
-`Lunar_MRE` currently uses a Model with exactly one physical part named
-`Handle`. The Organic Processor creates it at
-`Workspace.GameMap.CraftArea.Organic_Processor.MRE1Att`; each occupied output
-slot adds 0.5 studs along the attachment's local Y axis.
-
-## Organic Processor and Carbon meteorite
-
-The processor is a Studio-authored Model at
-`Workspace.GameMap.CraftArea.Organic_Processor` with direct children named
-`Hitbox`, `MRE1Att`, and `Visible`. `Hitbox` is the server-owned intake volume,
-`MRE1Att` is the first output position, and `Visible` is authored at its maximum
-height so runtime can scale it upward from zero while holding its bottom fixed.
-
-The finite Carbon source belongs at this exact Game-place path:
-
-```text
-ServerStorage.Assets.Resources.Organics.Carbon_Meteorite
-|-- COL_CARB_Meteorite_Simple
-|-- Runtime_CARB_Graphite_Nodules
-|-- Runtime_CARB_Unified_Core
-`-- Shells
-    |-- Runtime_CARB_Shell_01_LeftFront
-    |-- Runtime_CARB_Shell_02_RightFront
-    |-- Runtime_CARB_Shell_03_Crown
-    |-- Runtime_CARB_Shell_04_LeftRear
-    `-- Runtime_CARB_Shell_05_RightRear
-```
-
-The template must be Archivable and script-free. Every shell child is a Model
-containing at least one BasePart. If this asset is missing or invalid, the
-server warns once and disables only Carbon spawning; the rest of the run still
-starts. Depleted Carbon nodes never respawn, and their released core is a large
-draggable item that cannot enter bracelet storage.
+`Lunar_MRE` remains a supported world-item consumable with 35 hunger restoration
+and bracelet storage. It uses the standard item-model and consumption paths.
+Sources: [GameConfig](../src/shared/Config/GameConfig.luau),
+[ItemModelFactory](../src/server/Modules/ItemModelFactory.luau),
+[WorldItemSystem](../src/server/Systems/WorldItemSystem.luau).
 
 ## Resource template contract
 
@@ -223,4 +193,4 @@ Ground-tool fallback appearance and generator-relative spawn offsets live in
 See `docs/RANGED_WEAPONS.md` for the ranged-weapon data and Battery contracts.
 
 
-Related system notes: [WorldItemSystem](systems/WorldItemSystem.md), [LoadoutSystem](systems/LoadoutSystem.md), [UpgradeSystem](systems/UpgradeSystem.md), [CarbonMeteoriteSystem](systems/CarbonMeteoriteSystem.md), [RescueSystem](systems/RescueSystem.md), [PlayerAppearanceSystem](systems/PlayerAppearanceSystem.md).
+Related system notes: [WorldItemSystem](systems/WorldItemSystem.md), [LoadoutSystem](systems/LoadoutSystem.md), [UpgradeSystem](systems/UpgradeSystem.md), [RescueSystem](systems/RescueSystem.md), [PlayerAppearanceSystem](systems/PlayerAppearanceSystem.md).

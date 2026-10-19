@@ -31,8 +31,7 @@ local function run()
 	ordinary.FilterDescendantsInstances = { assert(player.Character) }
 	local filtered = RaycastParams.new()
 	filtered.FilterType = Enum.RaycastFilterType.Exclude
-	filtered.FilterDescendantsInstances =
-		{ assert(player.Character), area.Fabricator, area.Grinder, area.Organic_Processor }
+	filtered.FilterDescendantsInstances = { assert(player.Character), area.Fabricator, area.Grinder }
 	local camera = assert(workspace.CurrentCamera)
 	local originalFrame, originalType = camera.CFrame, camera.CameraType
 	local frame: CFrame? = nil

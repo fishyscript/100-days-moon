@@ -48,11 +48,6 @@ function Tests.Run(): { casesTested: number }
 		OreSpawner.ApplyRevealTag(legacy)
 		expect(not CollectionService:HasTag(legacy, tag), "legacy node remains untagged")
 
-		local carbon = node("CarbonMeteorite", true)
-		carbon:SetAttribute("OreType", "CarbonMeteorite")
-		OreSpawner.ApplyRevealTag(carbon)
-		expect(not CollectionService:HasTag(carbon, tag), "carbon meteorite is excluded even if marked")
-
 		local pickup = node("OrePickup", true)
 		pickup:SetAttribute("NodeId", nil)
 		OreSpawner.ApplyRevealTag(pickup)

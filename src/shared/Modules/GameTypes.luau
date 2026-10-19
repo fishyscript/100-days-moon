@@ -53,7 +53,6 @@ export type ItemType =
 	ResourcePickupItemType
 	| "Lunar_MRE"
 	| RecoveredFoodItemType
-	| "CarbonCore"
 	| "Battery"
 	| "SpaceKnife"
 	| "EnergyRifle"

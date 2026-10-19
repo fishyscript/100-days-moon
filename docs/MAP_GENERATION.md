@@ -382,9 +382,13 @@ decoration creation; diagnostics; and named level-content publication. The
 per-publisher timing keys are
 `LevelContentPublication.ResourcePlacement`,
 `LevelContentPublication.RescuePlacement`, and
-`LevelContentPublication.CarbonMeteoritePlacement`; their aggregate is
+`LevelContentPublication.BuriedSupplies`; their aggregate is
 `LevelContentPublication`. The top-level `ResourcePlacement` key aliases its
-named publisher total.
+named publisher total. Sources:
+[MapGenerationSystem](../src/server/Systems/MapGenerationSystem.luau),
+[OreSpawner](../src/server/Systems/OreSpawner.luau),
+[RescueSystem](../src/server/Systems/RescueSystem.luau),
+[OutcropSystem](../src/server/Systems/OutcropSystem.luau).
 
 `MapGenerationSystem.GetGenerationReport()` returns a new deeply frozen
 snapshot with seed/version/digest/party, current state, total/Playable/Ready and

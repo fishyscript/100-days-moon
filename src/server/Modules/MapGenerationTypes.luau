@@ -253,7 +253,7 @@ export type CaveManifestEntry = {
 	navigationValidated: boolean,
 }
 
--- V2 compatibility data retained for the carbon-meteorite publisher during
+-- V2 compatibility data retained for legacy runtime publishers during
 -- migration. Mining deposits are driven by ResourceEntry, not these regions.
 export type OreRegionManifestEntry = {
 	id: string,

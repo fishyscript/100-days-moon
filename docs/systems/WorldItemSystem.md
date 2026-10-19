@@ -33,7 +33,7 @@ Records and item attributes track `ItemId`, `ItemType`, `State`, `Revision`, `Dr
 
 The shared interaction client also routes mining, sack, eating, and ranged recharge packets to their respective systems. [InteractionController.luau](../../src/client/Controllers/InteractionController.luau)
 
-Reserved crafted outputs have a scoped exception to ordinary action locks. Held-output use checks an active crafting session, the current drag owner/record, matching item and revision when provided, authorization, and a nonempty output ID. Pickup selection rays exclude configured fabricator/grinder/processor descendants, while mining and physical carry/release still respect walls. [Server exception](../../src/server/Systems/WorldItemSystem.luau), [selection filters](../../src/client/Controllers/InteractionController.luau)
+Reserved crafted outputs have a scoped exception to ordinary action locks. Held-output use checks an active crafting session, the current drag owner/record, matching item and revision when provided, authorization, and a nonempty output ID. Pickup selection rays exclude configured fabricator and grinder descendants, while mining and physical carry/release still respect walls. [Server exception](../../src/server/Systems/WorldItemSystem.luau), [selection filters](../../src/client/Controllers/InteractionController.luau)
 
 ## Config
 

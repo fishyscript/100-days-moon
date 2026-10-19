@@ -26,8 +26,9 @@ for (const [name, relative] of Object.entries(files)) {
 }
 const foundationSource = fs.readFileSync('src/shared/Config/FoundationConfig.luau', 'utf8');
 const routeConfig = foundationSource.match(/\tRUN_SESSION = (\{[\s\S]*?\n\t\}),/)[1];
+const settingsConfig = foundationSource.match(/\tSETTINGS = (table\.freeze\(\{[\s\S]*?\n\t\}\)),/)[1];
 const maxPartySize = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8').match(/MAX_PARTY_SIZE = (\d+)/)[1];
-bundle += `sources.GameConfig = [====[return { CLASSES=require("ClassConfig"), LOBBY_QUEUE={MAX_PARTY_SIZE=${maxPartySize}}, FOUNDATION={RUN_SESSION=${routeConfig}} }]====]\n`;
+bundle += `sources.GameConfig = [====[return { CLASSES=require("ClassConfig"), LOBBY_QUEUE={MAX_PARTY_SIZE=${maxPartySize}}, FOUNDATION={RUN_SESSION=${routeConfig}, SETTINGS=${settingsConfig}} }]====]\n`;
 bundle += `
 local replicated = {Shared={Config={ClassConfig="ClassConfig",GameConfig="GameConfig"},Modules={ClassStockRules="ClassStockRules",ClassRules="ClassRules",RunRouteRules="RunRouteRules",ExpeditionClassRules="ExpeditionClassRules"}}}
 local guidSequence = 0

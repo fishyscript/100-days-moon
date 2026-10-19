@@ -49,6 +49,8 @@ local CameraModeController = {
 
 local appliedFirstPerson = false
 local cursorUnlocked = false
+local panelOpen = false
+local resultsOpen = false
 local hudPanelOpen = false
 local publishedCursorUnlocked = false
 local modeRevision = 0
@@ -1027,7 +1029,19 @@ end
 
 function CameraModeController.SetHudPanelOpen(open: boolean): ()
 	-- Panel ownership temporarily frees the cursor without changing the player's toggle preference.
-	hudPanelOpen = open
+	panelOpen = open
+	hudPanelOpen = panelOpen or resultsOpen
+	updateButton()
+end
+
+-- Results hold their own claim: HUDPanels closes its panels when results hide Main,
+-- and that must not re-lock the cursor under the Return to Lobby button.
+function CameraModeController.SetResultsOpen(open: boolean): ()
+	if resultsOpen == open then
+		return
+	end
+	resultsOpen = open
+	hudPanelOpen = panelOpen or resultsOpen
 	updateButton()
 end
 

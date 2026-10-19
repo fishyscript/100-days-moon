@@ -31,4 +31,10 @@ Additional direct config reads are `OXYGEN.MAX`, `OXYGEN.LOW_WARNING_RATIO`, `HU
   [offline impact tests](../../tools/hud/settings-camera-tests.mjs),
   [HUD settings](HUDController.md#settings-applied-step-9).
 
+- End-of-run results hold their own cursor claim
+  (`SetResultsOpen`) next to `SetHudPanelOpen`. Either claim frees the
+  cursor; HUDPanels closing a panel can't re-lock it under the results.
+  Sources: [controller](../../src/client/Controllers/CameraModeController.luau),
+  [HUD results](HUDController.md#end-of-run-results-2026-10-18).
+
 - (verify) Check camera restoration across crafting, generator construction, raid cinematics, and spectating on touch and mouse. Token ownership is implemented, but cross-flow visual acceptance requires running those consumers. [CameraModeController.luau](../../src/client/Controllers/CameraModeController.luau)

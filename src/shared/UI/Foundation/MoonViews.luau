@@ -92,7 +92,7 @@ function Views.Action(props: any)
 	})
 end
 
-function Views.Recap(props: any)
+function Views.PendingRecap(props: any)
 	local revealValues = { tostring(props.snapshot.dayReached) }
 	for _, value in props.values do
 		table.insert(revealValues, value)

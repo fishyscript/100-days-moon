@@ -110,6 +110,7 @@ local modules: any = {
 	HUDVitals = { Start = function(_controller: any): () end },
 	HUDDay = { Start = function(_controller: any): () end },
 	HUDHints = { Start = function(_controller: any): () end },
+	HUDResults = { Start = function(_controller: any): () end },
 	HUDCrewmates = { Start = function(_controller: any): () end },
 	HUDNotificationView = { Start = function(_controller: any): () end },
 }

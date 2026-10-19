@@ -1,6 +1,6 @@
 --!strict
 
--- The generator's in-world status screen, the end-of-run result overlay, the rescue
+-- The generator's in-world status screen, the rescue
 -- day-bonus notice, and the day-one bookkeeping the new HUD day counter reads
 -- (src/client/UI/HUD/HUDDay.luau). The old day panel and full-screen day transition
 -- were deleted with the old HUD.
@@ -39,8 +39,6 @@ type GeneratorView = {
 local generatorViews: { GeneratorView } = {}
 local generatorSurface: SurfaceGui? = nil
 local generatorSurfaceAnchor: BasePart? = nil
-local resultOverlay: Frame
-local resultLabel: TextLabel
 local generatorMarker: BasePart
 local gameHUD: ScreenGui
 local viewportConnection: RBXScriptConnection? = nil
@@ -551,26 +549,14 @@ local function updateGenerator(): ()
 	end
 end
 
-local function updateRunState(): ()
-	local state = workspace:GetAttribute("RunState")
-	if state == "Won" then
-		resultLabel.Text = "DAY 100 SURVIVED"
-		resultLabel.TextColor3 = Color3.fromRGB(116, 236, 168)
-	elseif state == "Lost" then
-		resultLabel.Text = "RUN LOST"
-		resultLabel.TextColor3 = Color3.fromRGB(242, 112, 112)
-	end
-
-	local resultState = if state == "Won" or state == "Lost" then state else nil
-	VisualSystem.ShowResult(resultOverlay, resultLabel, resultState)
-	acknowledgeDayOne()
-end
-
 local function bindGameHUD(screenGui: ScreenGui): ()
 	gameHUD = screenGui
 	applyFullscreenInsets(gameHUD)
-	resultOverlay = expectFrame(gameHUD, "ResultOverlay")
-	resultLabel = expectTextLabel(resultOverlay, "ResultLabel")
+	-- The artist results view owns the reveal; tolerate the retired Studio instance.
+	local retired = gameHUD:FindFirstChild("ResultOverlay")
+	if retired and retired:IsA("GuiObject") then
+		retired.Visible, retired.Active = false, false
+	end
 end
 
 function SurvivalHUDController.Init(): ()
@@ -597,7 +583,7 @@ function SurvivalHUDController.Init(): ()
 	createGeneratorSurface(playerGui, gameMap, generatorSourcePanel)
 
 	workspace:GetAttributeChangedSignal("CurrentDay"):Connect(updateDay)
-	workspace:GetAttributeChangedSignal("RunState"):Connect(updateRunState)
+	workspace:GetAttributeChangedSignal("RunState"):Connect(acknowledgeDayOne)
 	for _, attribute in { OPENING_ATTRIBUTES.PHASE, OPENING_ATTRIBUTES.DAY_ONE_REVISION } do
 		workspace:GetAttributeChangedSignal(attribute):Connect(function(): ()
 			task.defer(acknowledgeDayOne)
@@ -609,13 +595,13 @@ function SurvivalHUDController.Init(): ()
 
 	updateDay()
 	updateGenerator()
-	updateRunState()
+	acknowledgeDayOne()
 	playerGui.ChildAdded:Connect(function(child: Instance): ()
 		if child:IsA("ScreenGui") and child.Name == "GameHUD" then
 			task.spawn(function(): ()
 				bindGameHUD(child)
 				updateLayout()
-				updateRunState()
+				acknowledgeDayOne()
 			end)
 		end
 	end)

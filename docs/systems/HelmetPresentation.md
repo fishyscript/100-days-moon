@@ -23,4 +23,10 @@ The HUD exposes local target/combat/mining feedback methods and aim-position API
 
 ## Known issues
 
+- Once `RunState` is Won or Lost, the permanent reticle is off. The
+  end-of-run results cover the screen, and a centered reticle would sit on
+  the stats. On desktop the system pointer returns for the results button.
+  Sources: [HelmetVisorHUDController.luau](../../src/client/Controllers/HelmetVisorHUDController.luau),
+  [HUD results](HUDController.md#end-of-run-results-2026-10-18).
+
 - (verify) Confirm authored visor joints/poses and required GUI descendants. The visor warns about a missing rig; HelmetVisorHUDController errors on missing or wrongly typed UI instances. [VisorController.luau](../../src/client/Controllers/VisorController.luau), [HelmetVisorHUDController.luau](../../src/client/Controllers/HelmetVisorHUDController.luau)

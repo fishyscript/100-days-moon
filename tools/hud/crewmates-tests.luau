@@ -60,7 +60,7 @@ local function moduleToken(name: string): any
 	})
 end
 local modules: any = { GameConfig = GameConfig }
-for _, name in { "HUDHotbar", "HUDVitals", "HUDDay", "HUDNotificationView", "HUDHints", "HUDPanels" } do
+for _, name in { "HUDHotbar", "HUDVitals", "HUDDay", "HUDNotificationView", "HUDHints", "HUDPanels", "HUDResults" } do
 	modules[name] = { Start = function(_controller: any): () end }
 end
 local environment: any = setmetatable({

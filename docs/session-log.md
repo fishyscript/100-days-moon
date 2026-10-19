@@ -397,3 +397,65 @@ controls spec decision, then the raid pacing measurement.
   - Holding Jump on a real touch device, and low gravity outside the shield.
 - **Next:** the next screen from [ui/figma-workflow.md](ui/figma-workflow.md),
   end-of-run results.
+
+## 2026-10-18 — Codex: end-of-run results
+
+- **Changed:** implemented the approved artist results templates with a two-second
+  Won/Lost banner, five recap stats, save/retry/ready/waiting states, party readiness,
+  server-time countdown, phone sizing and reduced motion. Foundation keeps packet
+  revision ownership; a small store owns the single ready send. HUDController
+  keeps Main hidden while enabling the results siblings. Removed the old game
+  React recap/result reveal; preserved the lobby PendingRunRecap behavior.
+  Sources: [approved spec](specs/end-of-run-results.md),
+  [system note](systems/HUDController.md#end-of-run-results-2026-10-18),
+  [per-file QA report](qa/end-of-run-results-2026-10-18.md).
+- **Status:** source/offline implementation complete. Separate-model read-only
+  review found no actionable issues; formatting is clean. New results tests pass
+  131 assertions plus source/revision contracts. Required suite run: 46/48 passing, with only the brief's known
+  placement and generator-upgrade failures. No Studio, commit or push, per
+  Claude's implementation brief.
+  The spec and server/packet sources remain unchanged; pre-existing untracked
+  `docs/Start.md` and `src/server/Tests/CraftingWorldChecks.luau` are untouched.
+- **Next:** when Studio work is authorized, verify all result states at desktop,
+  tablet and phone sizes; native tap/click, text/dot fitting, layer order, reduced
+  motion and solo/party return. Save the authored templates and delete the retired
+  GameHUD.ResultOverlay instance. These checks and live teleport/console acceptance
+  remain **(verify)**. Source: [QA boundaries](qa/end-of-run-results-2026-10-18.md#decisions-and-boundaries).
+- **Open questions:** none for the scoped source implementation. The brief's exact
+  height formula is used (tablet 422.4 px), and its simple countdown option replaces
+  digit rolling. Sources: [spec](specs/end-of-run-results.md),
+  [QA decisions](qa/end-of-run-results-2026-10-18.md#decisions-and-boundaries).
+
+## 2026-10-18 — Claude: results review and Studio playtest
+
+- **Changed:**
+  - Reviewed Codex's results build and playtested it in Studio on desktop,
+    iPad 6th gen and iPhone 17 Pro.
+  - Fixed the cursor. In a won run the mouse stayed locked at the center under
+    the panel; the fix is a new `CameraModeController.SetResultsOpen` claim.
+  - The visor reticle now hides once `RunState` is Won or Lost. It had sat on
+    the stats.
+  - All stat rows share one text size (`HUDConfig.RESULTS.ROW_TEXT_SCALE` =
+    0.049).
+  - Panel height is measured from the HUD ScreenGui.
+  - Removed the retired `GameHUD.ResultOverlay` in Studio.
+  - Tests updated: the results harness now has 165 assertions, plus a check in
+    the hints fixture.
+
+  Sources: [QA report](qa/end-of-run-results-2026-10-18.md#studio-playtest-claude),
+  [system note](systems/HUDController.md#end-of-run-results-2026-10-18).
+- **Status:** done and committed. Codex (extra high) reviewed these fixes
+  read-only and found nothing actionable. Verified in Studio:
+  - Lost and Won
+  - Saving, Retrying, Ready (party) and Waiting
+  - one ready packet per press
+  - phone text at 12 px or more
+
+  The artist art loads; an earlier "never loads" reading came from a stale
+  Studio session. No asset ids changed.
+- **Next:**
+  - Save the place, so the `ResultOverlay` removal sticks. After that the
+    tolerance code in `SurvivalHUDController.bindGameHUD` can go.
+  - Check a real phone tap and the live return and teleport in a real run end.
+  - Move to the next screen in [ui/figma-workflow.md](ui/figma-workflow.md).
+- **Open questions:** none.

@@ -21,6 +21,7 @@ do
 	local cursorStateChanged = Instance.new("BindableEvent")
 	local CameraModeController: any = { CursorStateChanged = cursorStateChanged.Event }
 	local cursorUnlocked, publishedCursorUnlocked = false, false
+	local panelOpen, resultsOpen = false, false
 	local hudPanelOpen = false
 	local appliedFirstPerson, externalCameraActive = true, false
 	local customCursorVisible, savedMouseIconEnabled = false, true
@@ -165,6 +166,17 @@ do
 	)
 	expect(#changes == unlockedChanges, "Panel round trip with manual unlock does not misreport cursor changes")
 	CameraModeController.SetCursorUnlocked(false)
+	CameraModeController.SetResultsOpen(true)
+	CameraModeController.SetHudPanelOpen(false)
+	expect(
+		CameraModeController.IsCursorUnlocked() and UserInputService.MouseBehavior == Enum.MouseBehavior.Default,
+		"Results keep the cursor free when HUDPanels closes its panels"
+	)
+	CameraModeController.SetResultsOpen(false)
+	expect(
+		not CameraModeController.IsCursorUnlocked() and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter,
+		"Closing results returns the cursor to first-person lock"
+	)
 	focusedTextBox = {}
 	expect(
 		binding.callback(TOGGLE_ACTION_NAME, Enum.UserInputState.Begin, keyboard) == Enum.ContextActionResult.Pass,

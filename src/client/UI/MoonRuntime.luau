@@ -44,27 +44,4 @@ function Runtime.Spectate(panel: Frame)
 	end
 end
 
-function Runtime.Result(overlay: Frame, label: TextLabel)
-	overlay.BackgroundColor3 = C.NAVY
-	Moon.Text(label, 36, true)
-	label.TextColor3 = C.ICE
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(0.5, 0.5)
-	label.Size = UDim2.new(0.9, 0, 0, 50)
-	local kicker = text(overlay, "MoonResultKicker", 12)
-	kicker.Text = "LUNAR OPERATIONS // EXPEDITION LOG"
-	kicker.TextColor3 = C.CYAN
-	kicker.AnchorPoint = Vector2.new(0.5, 1)
-	kicker.Position = UDim2.new(0.5, 0, 0.5, -34)
-	kicker.Size = UDim2.new(0.9, 0, 0, 24)
-	kicker.TextXAlignment = Enum.TextXAlignment.Center
-	local detail = text(overlay, "MoonResultDetail", 12)
-	detail.Text = "SEALING CREW TELEMETRY"
-	detail.TextColor3 = C.MUTED
-	detail.AnchorPoint = Vector2.new(0.5, 0)
-	detail.Position = UDim2.new(0.5, 0, 0.5, 38)
-	detail.Size = UDim2.new(0.9, 0, 0, 24)
-	detail.TextXAlignment = Enum.TextXAlignment.Center
-end
-
 return Runtime

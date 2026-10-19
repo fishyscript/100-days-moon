@@ -15,10 +15,6 @@ type TweenBucket = { [string]: Tween }
 
 local VisualSystem = {}
 
-local AMBER = Color3.fromRGB(255, 200, 87)
-local RED = Color3.fromRGB(226, 80, 80)
-local GREEN = Color3.fromRGB(116, 236, 168)
-
 local FOUNDATION_HUD = GameConfig.FOUNDATION.HUD
 local FOUNDATION_PANEL_FRAME_SLICE_CENTER = Rect.new(96, 96, 928, 928)
 local FOUNDATION_PANEL_FRAME_SLICE_SCALE = 0.18
@@ -34,7 +30,6 @@ local DESKTOP_HOTBAR_SIZE_SCALE = 1.5277274
 local TABLET_COMPONENT_SCALE = 1.05
 
 local PROGRESS_TWEEN_INFO = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local RESULT_TWEEN_INFO = TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local PRESS_IN_TWEEN_INFO = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local PRESS_OUT_TWEEN_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
@@ -432,57 +427,6 @@ function VisualSystem.SetActionButtonLabel(button: GuiButton, rawLabel: string):
 	MobileActionButton.SetLabel(button, rawLabel)
 end
 
-function VisualSystem.ShowResult(resultOverlay: Frame, resultLabel: TextLabel, state: string?): ()
-	if state == nil or state == "" then
-		local resultScale = findDirectScale(resultLabel)
-		stopTween(resultOverlay, "ResultReveal")
-		stopTween(resultLabel, "ResultReveal")
-		if resultScale then
-			stopTween(resultScale, "ResultReveal")
-			resultScale.Scale = 1
-		end
-		resultOverlay.Visible = false
-		resultOverlay.Active = false
-		resultOverlay.BackgroundTransparency = 1
-		resultLabel.TextTransparency = 0
-		return
-	end
-
-	local normalizedState = string.lower(state)
-	if normalizedState == "won" or normalizedState == "victory" then
-		resultLabel.Text = "DAY 100 SURVIVED"
-		resultLabel.TextColor3 = GREEN
-	elseif normalizedState == "lost" or normalizedState == "defeat" then
-		resultLabel.Text = "RUN LOST"
-		resultLabel.TextColor3 = RED
-	else
-		resultLabel.Text = string.upper(state)
-		resultLabel.TextColor3 = AMBER
-	end
-
-	MoonRuntime.Result(resultOverlay, resultLabel)
-	resultOverlay.Visible = true
-	resultOverlay.Active = true
-	resultOverlay.BackgroundTransparency = 1
-	resultLabel.TextTransparency = 1
-	local resultScale = findDirectScale(resultLabel)
-	if resultScale then
-		resultScale.Scale = 0.92
-	end
-
-	playTween(resultOverlay, "ResultReveal", RESULT_TWEEN_INFO, {
-		BackgroundTransparency = 0.08,
-	})
-	playTween(resultLabel, "ResultReveal", RESULT_TWEEN_INFO, {
-		TextTransparency = 0,
-	})
-	if resultScale then
-		playTween(resultScale, "ResultReveal", RESULT_TWEEN_INFO, {
-			Scale = 1,
-		})
-	end
-end
-
 function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, touchEnabled: boolean): ()
 	local tier = getLayoutTier(viewportSize, touchEnabled)
 	gameHUD:SetAttribute("MissionControlLayout", tier)
@@ -494,7 +438,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 	local actionHeight = 52
 	local actionGap = 4
 	local actionRight = 24
-	local resultTextSize = 40
 	local generatorPanelSize = Vector2.new(248, 86)
 	local referenceSize = GameConfig.HUD.DESKTOP_UI_REFERENCE_SIZE
 
@@ -506,7 +449,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		actionWidth = 96
 		actionHeight = 44
 		actionRight = 16
-		resultTextSize = 26
 		generatorPanelSize = Vector2.new(200, 68)
 	elseif tier == "PhoneTouch" then
 		referenceSize = Vector2.new(844, 390)
@@ -516,7 +458,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		actionWidth = 96
 		actionHeight = 44
 		actionRight = 20
-		resultTextSize = 30
 		generatorPanelSize = Vector2.new(220, 76)
 	elseif tier == "TabletTouch" then
 		referenceSize = Vector2.new(1024, 768)
@@ -526,7 +467,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		actionWidth = 136
 		actionHeight = 64
 		actionRight = 28
-		resultTextSize = 38
 	end
 
 	local spectateButtonSize = if touchEnabled then slotSize else 48
@@ -686,24 +626,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 				UDim2.fromScale((spectateWidth - spectateButtonSize * 2 - spectateGap * 2) / spectateWidth, 1)
 			targetLabel.TextSize = textSize(if tier == "CompactTouch" then 12 else 14, 11)
 			ensureScaledText(targetLabel, 10, textSize(if tier == "CompactTouch" then 12 else 14, 11))
-		end
-	end
-
-	local resultOverlay = findDirectFrame(gameHUD, "ResultOverlay")
-	if resultOverlay then
-		resultOverlay.AnchorPoint = Vector2.zero
-		resultOverlay.Position = UDim2.fromScale(0, 0)
-		resultOverlay.Size = UDim2.fromScale(1, 1)
-
-		local resultLabel = findDirectTextLabel(resultOverlay, "ResultLabel")
-		if resultLabel then
-			resultLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-			resultLabel.Position = UDim2.fromScale(0.5, 0.5)
-			resultLabel.Size =
-				UDim2.fromScale(if touchEnabled then 0.84 else 0.68, screenY(if touchEnabled then 96 else 120))
-			resultLabel.TextSize = textSize(resultTextSize, if touchEnabled then 24 else 28)
-			ensureScaledText(resultLabel, if touchEnabled then 20 else 24, textSize(resultTextSize, 28))
-			MoonRuntime.Result(resultOverlay, resultLabel)
 		end
 	end
 

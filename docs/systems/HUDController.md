@@ -1,5 +1,86 @@
 # HUD (new game HUD)
 
+## End-of-run results (2026-10-18)
+
+- `HUDController.Init` starts `HUDResults`. The controller keeps ownership of
+  `Main.Visible` and `HUD.Enabled`: `SetResultsVisible` allows the results siblings
+  to render while Main and its groups stay hidden. Hiding results restores normal
+  stage/cinematic/crafting gates. Sources:
+  [controller](../../src/client/Controllers/HUDController.luau),
+  [view](../../src/client/UI/HUD/HUDResults.luau).
+- `FoundationUIClient` remains the only `RunRecapSnapshot` listener and retains
+  uint16 revision validation. Accepted game snapshots feed `RunRecapStore`;
+  `RequestReady` is the only ready sender and latches before sending. Snapshot
+  revisions, view rebinds and repeated activation cannot send a second ready.
+  Hidden, owner cleanup and a terminal-to-new-run transition reset the store;
+  `recapVisible` blockers and `HUDRunRecapVisible` remain. Sources:
+  [owner](../../src/shared/UI/Foundation/FoundationUIClient.luau),
+  [store](../../src/shared/UI/Foundation/RunRecapStore.luau),
+  [FoundationApp](../../src/shared/UI/Foundation/FoundationApp.luau).
+- The view binds the artist's `ResultsDimF`, `ResultBannerF`, and `ResultsF`
+  siblings. Won/Lost starts the two-second banner; early snapshots wait for
+  RunState. The panel then displays five template-cloned stats, save/retry/ready/
+  waiting labels, party-only ready counts, and inline retry status. Its button
+  uses `Activated` and sends through the store. Countdown uses server time with
+  a one-second timer, rounded up and clamped to zero. Source:
+  [view](../../src/client/UI/HUD/HUDResults.luau).
+- Once the panel shows, the view calls `CameraModeController.SetResultsOpen(true)`
+  to free the mouse; it releases on hide and cleanup. A won run is still in
+  first person, and Studio Play showed `MouseBehavior.LockCenter` under the
+  panel before this (Claude, 2026-10-18). The claim is separate from
+  `SetHudPanelOpen`, because HUDPanels closes its panels when results hide Main,
+  and that call must not re-lock the cursor. Sources:
+  [view](../../src/client/UI/HUD/HUDResults.luau),
+  [camera](../../src/client/Controllers/CameraModeController.luau),
+  [cursor test](../../tools/hud/hints-legacy-tests.luau).
+- `HUDConfig.RESULTS` contains names, copy, colors, sizes, marks and countdown/
+  banner timing. `MOTION.RESULTS_DIM`, `RESULTS_BANNER_OUT`, `RESULTS_PANEL`, and
+  `RESULTS_ROW` drive the dim fade, banner exit, Back Out panel and staggered rows.
+  Reduced motion settles animations immediately; the banner reading hold remains
+  two seconds. Height is `max(0.55*vh, min(340, 0.9*vh))`: 594/422.4/340 px at
+  desktop/tablet/phone reference sizes. `vh` is the HUD ScreenGui's height, the
+  same box the size is written against. The camera viewport can read 1×1 at
+  startup. Text constraints have an 11 px minimum. Every stat row is capped at
+  `RESULTS.ROW_TEXT_SCALE` (0.049) × panel height, so all rows match. With
+  TextScaled alone, only "Astronauts Rescued" shrank. The longest label fits up
+  to about 0.052 × panel height (measured on the iPhone 17 Pro simulator).
+  Sources: [config](../../src/shared/Config/HUDConfig.luau),
+  [view](../../src/client/UI/HUD/HUDResults.luau),
+  [approved spec](../specs/end-of-run-results.md).
+- The game React recap, old `VisualSystem.ShowResult`, `MoonRuntime.Result`,
+  result layout and unused Foundation recap sizing are removed. Survival's
+  binding tolerates and hides the retired `GameHUD.ResultOverlay`. Claude
+  removed that Studio instance on 2026-10-18; it's gone for good once the
+  place is saved. The shared lobby renderer is named
+  `MoonViews.PendingRecap`; its reveal helper and behavior are retained. Sources:
+  [SurvivalHUDController](../../src/client/Controllers/SurvivalHUDController.luau),
+  [VisualSystem](../../src/client/UI/VisualSystem.luau),
+  [MoonRuntime](../../src/client/UI/MoonRuntime.luau),
+  [FoundationConfig](../../src/shared/Config/FoundationConfig.luau),
+  [MoonViews](../../src/shared/UI/Foundation/MoonViews.luau).
+- Offline results and the required regression suites are recorded in the
+  [QA report](../qa/end-of-run-results-2026-10-18.md).
+- The visor reticle hides once `RunState` is Won or Lost. In a won run it sat
+  at screen center over the stats; hiding it also gives desktop players the
+  system pointer for Return to Lobby. Source:
+  [HelmetVisorHUDController](../../src/client/Controllers/HelmetVisorHUDController.luau).
+- Claude's Studio playtest checked desktop, iPad 6th gen and iPhone 17 Pro.
+  Covered:
+  - Lost and Won, banner then panel, with Main hidden
+  - Saving, Retrying, Ready (party) and Waiting
+  - two clicks send one `RunRecapReady`
+  - row text the same size on every row
+  - smallest phone text 12 px
+
+  Not covered in Studio:
+  - a real touch tap (the simulator ignores MCP mouse events; nothing Active
+    covers the button)
+  - live return and teleport
+
+  The artist's arrows, row and close bar art load. An earlier "never loads"
+  reading came from a stale Studio session, and a restart cleared it. Source:
+  [QA report](../qa/end-of-run-results-2026-10-18.md#studio-playtest-claude).
+
 ## Touch action templates (2026-10-18)
 
 - Game touch actions clone `HUD.TouchButtonTemplate` children into their existing
@@ -32,8 +113,9 @@
 
 Owns the artist's Studio-authored `StarterGui.HUD` at runtime
 (`PlayerGui.HUD`). It decides which pieces of the new HUD may show, based on
-the run's opening stage, and hides the whole HUD during cinematics, the
-crafting menu and the end of a run. Spec:
+the run's opening stage, and hides gameplay HUD content during cinematics, the
+crafting menu and the end of a run. The results siblings have a separate
+visibility allowance described above. Spec:
 [specs/new-game-hud.md](../specs/new-game-hud.md).
 
 ## Code
@@ -72,7 +154,8 @@ crafting menu and the end of a run. Spec:
 On top of that:
 - **Spectating:** `RunParticipant == true` and `IsAlive ~= true`. Hides
   the hotbar, vitals, hints, drop and itemName groups.
-- **Whole HUD hidden** while any of these hold:
+- **Gameplay Main hidden** while any of these hold (the results siblings can
+  keep the ScreenGui enabled through `SetResultsVisible`):
   - a cinematic is active: `Workspace.RaidCinematicActive`, or player
     `RaidCutsceneActive` / `GeneratorConstructionCameraActive`;
   - the crafting menu is open: `CraftingActive` or

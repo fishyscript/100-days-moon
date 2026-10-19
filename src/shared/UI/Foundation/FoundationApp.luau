@@ -58,7 +58,6 @@ type FoundationAppProps = {
 	rejoin: any,
 	onReducedMotionChanged: (boolean) -> (),
 	onTutorialCommand: (number) -> (),
-	onRecapReady: () -> (),
 	onPendingRecapCommand: (number) -> (),
 	onRejoinCommand: (number) -> (),
 }
@@ -1169,7 +1168,7 @@ local function PendingRunRecap(props: any)
 	if not visible then
 		return nil
 	end
-	return e(MoonViews.Recap, {
+	return e(MoonViews.PendingRecap, {
 		snapshot = snapshot,
 		ready = ready,
 		resultText = if snapshot.result == FoundationNetwork.RunResult.Won
@@ -1193,49 +1192,6 @@ local function PendingRunRecap(props: any)
 			formatInteger(snapshot.enemiesDefeated),
 			"+" .. formatInteger(snapshot.starDustEarned),
 			formatInteger(snapshot.starDustBalance),
-		},
-	})
-end
-
-local function RunRecap(props: any)
-	local snapshot = props.snapshot
-	local visible = snapshot.state ~= FoundationNetwork.RunRecapState.Hidden
-	local ready = snapshot.state == FoundationNetwork.RunRecapState.Ready
-	local blockerRef = React.useRef(nil)
-	local readyRef = React.useRef(nil)
-	useModalSelection(visible, if ready then readyRef else blockerRef, ready)
-	if not visible then
-		return nil
-	end
-	local failed = snapshot.state == FoundationNetwork.RunRecapState.Failed
-	local remaining = if ready then math.max(0, math.ceil(snapshot.returnAt - props.now)) else 0
-	local resultText = if snapshot.result == FoundationNetwork.RunResult.Won
-		then "EXPEDITION COMPLETE"
-		else "EXPEDITION ENDED"
-	local statusText = if ready
-		then `RETURN WINDOW // {remaining}s`
-		elseif failed then "RETRYING DATA LINK"
-		else "SYNCING RUN DATA"
-	return e(MoonViews.Recap, {
-		snapshot = snapshot,
-		ready = ready,
-		failed = failed,
-		resultText = resultText,
-		statusText = statusText,
-		viewportSize = props.viewportSize,
-		desktopScale = props.desktopScale,
-		readyRef = readyRef,
-		blockerRef = blockerRef,
-		onReady = props.onReady,
-		actionText = "RETURN TO LOBBY",
-		reducedMotion = props.reducedMotion,
-		values = {
-			formatDuration(snapshot.elapsedSeconds),
-			tostring(snapshot.astronautsRescued),
-			formatInteger(snapshot.enemiesDefeated),
-			`+{formatInteger(snapshot.starDustEarned)}`,
-			formatInteger(snapshot.starDustBalance),
-			`{snapshot.readyCount}/{snapshot.partySize}`,
 		},
 	})
 end
@@ -1291,10 +1247,7 @@ local function FoundationApp(props: FoundationAppProps)
 		or openingSnapshot.phase == GameConfig.RUN_OPENING.PHASES.COLLECT_PICKAXES
 		or openingSnapshot.phase == GameConfig.RUN_OPENING.PHASES.FIRST_CONTACT
 	local now = useServerTime(
-		recapVisible
-			or props.rejoin.state ~= FoundationNetwork.RejoinState.None
-			or preparationActive
-			or adaptiveTimingActive
+		props.rejoin.state ~= FoundationNetwork.RejoinState.None or preparationActive or adaptiveTimingActive
 	)
 	local openingCueText =
 		RunOpeningPresentationRules.ResolveCueText(openingSnapshot.phase, openingSnapshot.endsAt, now)
@@ -1576,17 +1529,6 @@ local function FoundationApp(props: FoundationAppProps)
 					props.onPendingRecapCommand(FoundationNetwork.PendingRunRecapCommandAction.Acknowledge)
 				end,
 				snapshot = props.pendingRecap,
-				viewportSize = viewportSize,
-			})
-			else nil,
-		Recap = if props.placeKind == "Game"
-			then e(RunRecap, {
-				reducedMotion = props.profile.reducedHudMotion == true,
-				compact = compact,
-				desktopScale = desktopScale,
-				now = now,
-				onReady = props.onRecapReady,
-				snapshot = props.recap,
 				viewportSize = viewportSize,
 			})
 			else nil,

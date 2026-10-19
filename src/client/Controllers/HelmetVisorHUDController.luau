@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local GeneratorLink = require(ReplicatedStorage.Shared.Modules.GeneratorLink)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local CameraModeController = require(script.Parent.CameraModeController)
@@ -1162,13 +1163,20 @@ local function isLocalFirstPersonActive(): boolean
 		and character.Parent ~= nil
 end
 
+local function isRunEnded(): boolean
+	local state = Workspace:GetAttribute(HUDConfig.ATTRIBUTES.RUN_STATE)
+	return type(state) == "string" and HUDConfig.RUN_ENDED_STATES[state] == true
+end
+
 local function updatePresentation(animate: boolean)
 	animate = animate and localPlayer:GetAttribute("ReducedHudMotion") ~= true
 	if crosshairOnlyActive then
 		applyCrosshairOnlyPresentation()
 		return
 	end
-	local firstPersonActive = isLocalFirstPersonActive()
+	-- Results cover the screen once the run ends; a centered reticle would sit on the stats,
+	-- and dropping it hands desktop players the system pointer for the return button.
+	local firstPersonActive = isLocalFirstPersonActive() and not isRunEnded()
 	local visorClosed = VisorController.IsLocalVisorClosed()
 	local visorVisible = firstPersonActive and VISOR_HUD.PRESENTATION_ENABLED and visorClosed
 	local legacyVisible = firstPersonActive and (not VISOR_HUD.PRESENTATION_ENABLED or not visorClosed)
@@ -1588,6 +1596,9 @@ function HelmetVisorHUDController.Init()
 		updatePresentation(true)
 	end)
 	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(function()
+		updatePresentation(true)
+	end)
+	Workspace:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.RUN_STATE):Connect(function()
 		updatePresentation(true)
 	end)
 	localPlayer:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function()

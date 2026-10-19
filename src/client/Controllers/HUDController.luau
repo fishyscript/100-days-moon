@@ -13,6 +13,7 @@ local HUDNotificationView = require(script.Parent.Parent.UI.HUD.HUDNotificationV
 local HUDHints = require(script.Parent.Parent.UI.HUD.HUDHints)
 local HUDPanels = require(script.Parent.Parent.UI.HUD.HUDPanels)
 local HUDCrewmates = require(script.Parent.Parent.UI.HUD.HUDCrewmates)
+local HUDResults = require(script.Parent.Parent.UI.HUD.HUDResults)
 local HUDMotion = require(script.Parent.Parent.UI.HUD.HUDMotion)
 local HUDMotionProxy = require(script.Parent.Parent.UI.HUD.HUDMotionProxy)
 
@@ -32,6 +33,7 @@ local gameMap: Instance? = nil
 local generatorMarker: BasePart? = nil
 local stage: Stage = HUDConfig.STAGES.OPENING
 local wholeVisible = false
+local resultsVisible = false
 local spectating = false
 local craftingOutput = false
 local warnedMissing = false
@@ -449,7 +451,7 @@ local function applyVisibility(arrivalOwnedByView: GuiObject?): ()
 		end
 	end
 	main.Visible = wholeVisible
-	gui.Enabled = wholeVisible
+	gui.Enabled = wholeVisible or resultsVisible
 end
 
 local function refresh(forceChanged: boolean?): ()
@@ -506,7 +508,11 @@ local function refresh(forceChanged: boolean?): ()
 	local runState = Workspace:GetAttribute(ATTRIBUTES.RUN_STATE)
 	local ended = (type(runState) == "string" and HUDConfig.RUN_ENDED_STATES[runState] == true)
 		or localPlayer:GetAttribute(ATTRIBUTES.RECAP_VISIBLE) == true
-	local nextVisible = nextRoot ~= nil and not cinematic and not ended and (not crafting or nextOutput)
+	local nextVisible = nextRoot ~= nil
+		and not cinematic
+		and not ended
+		and not resultsVisible
+		and (not crafting or nextOutput)
 	local stateChanged = rootChanged
 		or nextStage ~= stage
 		or nextSpectating ~= spectating
@@ -520,6 +526,15 @@ local function refresh(forceChanged: boolean?): ()
 	if stateChanged or forceChanged then
 		changed:Fire()
 	end
+end
+
+-- Results are siblings of Main. Keep the ScreenGui alive without exposing gameplay HUD pieces.
+function HUDController.SetResultsVisible(visible: boolean): ()
+	if resultsVisible == visible then
+		return
+	end
+	resultsVisible = visible
+	refresh()
 end
 
 -- Views re-register on Changed when GetRoot() changes. Unregistering hides their piece.
@@ -569,7 +584,7 @@ local function bindHud(gui: ScreenGui?): ()
 		table.insert(
 			guiConnections,
 			gui:GetPropertyChangedSignal("Enabled"):Connect(function(): ()
-				if not wholeVisible and gui.Enabled then
+				if not wholeVisible and not resultsVisible and gui.Enabled then
 					gui.Enabled = false
 				end
 			end)
@@ -679,6 +694,7 @@ function HUDController.Init(): ()
 	HUDHints.Start(HUDController)
 	HUDPanels.Start(HUDController)
 	HUDCrewmates.Start(HUDController)
+	HUDResults.Start(HUDController)
 end
 
 return HUDController

@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Packages = ReplicatedStorage:WaitForChild("Packages")
 local React = require(Packages:WaitForChild("React")) :: any
@@ -17,6 +18,7 @@ local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSett
 local FoundationApp = require(script.Parent.FoundationApp)
 local RaidCutsceneOverlay = require(script.Parent.RaidCutsceneOverlay)
 local RaidCutsceneStore = require(script.Parent.RaidCutsceneStore)
+local RunRecapStore = require(script.Parent.RunRecapStore)
 
 local e = React.createElement
 local localPlayer = Players.LocalPlayer
@@ -280,9 +282,6 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 						runId = pendingRecap.runId,
 					})
 				end,
-				onRecapReady = function()
-					Packets.RunRecapReady.send(true)
-				end,
 				onReducedMotionChanged = function(enabled: boolean)
 					settingsBinding.SetReducedHudMotion(enabled)
 				end,
@@ -374,6 +373,9 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		local becameReady = recap.state ~= FoundationNetwork.RunRecapState.Ready
 			and data.state == FoundationNetwork.RunRecapState.Ready
 		recap = data
+		if placeKind == "Game" then
+			RunRecapStore.Update(data)
+		end
 		if becameReady then
 			playConfiguredSound(GameConfig.FOUNDATION.HUD.ASSETS.RUN_DATA_SEALED_SOUND)
 		end
@@ -439,6 +441,21 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 	end
 
 	if placeKind == "Game" then
+		local previousRunState = Workspace:GetAttribute(HUDConfig.ATTRIBUTES.RUN_STATE)
+		table.insert(
+			participantConnections,
+			Workspace:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.RUN_STATE):Connect(function(): ()
+				local state = Workspace:GetAttribute(HUDConfig.ATTRIBUTES.RUN_STATE)
+				if HUDConfig.RUN_ENDED_STATES[previousRunState] and not HUDConfig.RUN_ENDED_STATES[state] then
+					-- Edit-mode run restarts have no new server recap yet. Keep the revision watermark.
+					recap = table.clone(recap)
+					recap.state = FoundationNetwork.RunRecapState.Hidden
+					RunRecapStore.Reset()
+					render()
+				end
+				previousRunState = state
+			end)
+		)
 		table.insert(
 			participantConnections,
 			localPlayer:GetAttributeChangedSignal("RunSessionAuthorized"):Connect(scheduleEligibleTutorialSync)
@@ -475,6 +492,7 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		mounted = false
 		if placeKind == "Game" then
 			localPlayer:SetAttribute(HUDConfig.ATTRIBUTES.RECAP_VISIBLE, false)
+			RunRecapStore.Reset()
 		end
 		if destroyConnection ~= nil then
 			destroyConnection:Disconnect()

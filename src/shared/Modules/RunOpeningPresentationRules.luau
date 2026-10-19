@@ -79,7 +79,7 @@ function RunOpeningPresentationRules.ResolveCueText(phaseValue: any, phaseEndsAt
 	elseif phase == PHASES.COLLECT_PICKAXES then
 		return "COLLECT A PICKAXE"
 	elseif phase == PHASES.FIRST_CONTACT then
-		return "DEFEND THE SHIELD"
+		return GameConfig.RAIDS.PRESENTATION.FIRST_CONTACT_OBJECTIVE_TEXT
 	end
 	return nil
 end
@@ -103,7 +103,10 @@ function RunOpeningPresentationRules.ResolveRaidCueText(
 		local suffix = if enemiesRemaining == 1
 			then presentation.ENEMY_LEFT_SINGULAR_TEXT
 			else presentation.ENEMY_LEFT_PLURAL_TEXT
-		return `{presentation.DEFEND_OBJECTIVE_TEXT} // {enemiesRemaining} {suffix}`
+		local objective = if RunOpeningPresentationRules.NormalizePhase(openingPhaseValue) == PHASES.FIRST_CONTACT
+			then presentation.FIRST_CONTACT_OBJECTIVE_TEXT
+			else presentation.DEFEND_OBJECTIVE_TEXT
+		return `{objective} // {enemiesRemaining} {suffix}`
 	elseif
 		raidStateValue == states.CLEARED
 		and isFiniteNumber(raidNumberValue)

@@ -1514,6 +1514,8 @@ local GameConfig = {
 			THEME_SOUND_NAME = "theme",
 			THEME_FADE_OUT_SECONDS = 2,
 			DEFEND_OBJECTIVE_TEXT = "DEFEND THE SHIELD",
+			-- The first-contact raid lands before the generator is restored, so there is no shield yet.
+			FIRST_CONTACT_OBJECTIVE_TEXT = "FIGHT OFF THE ALIENS",
 			ENEMY_LEFT_SINGULAR_TEXT = "ENEMY LEFT",
 			ENEMY_LEFT_PLURAL_TEXT = "ENEMIES LEFT",
 			RAID_SURVIVED_TEXT = "RAID SURVIVED",

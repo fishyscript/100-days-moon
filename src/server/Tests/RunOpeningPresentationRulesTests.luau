@@ -76,7 +76,7 @@ function RunOpeningPresentationRulesTests.Run(): TestReport
 		"Retired preparation phase remained active"
 	)
 	expect(
-		RunOpeningPresentationRules.ResolveCueText(phases.FIRST_CONTACT, nil, 100) == "DEFEND THE SHIELD",
+		RunOpeningPresentationRules.ResolveCueText(phases.FIRST_CONTACT, nil, 100) == "FIGHT OFF THE ALIENS",
 		"FirstContact cue copy changed"
 	)
 	expect(
@@ -90,7 +90,7 @@ function RunOpeningPresentationRulesTests.Run(): TestReport
 	local raidStates = GameConfig.RAIDS.STATES
 	expect(
 		RunOpeningPresentationRules.ResolveRaidCueText(raidStates.ACTIVE, 1, 1, phases.FIRST_CONTACT)
-			== "DEFEND THE SHIELD // 1 ENEMY LEFT",
+			== "FIGHT OFF THE ALIENS // 1 ENEMY LEFT",
 		"singular raid count copy drifted"
 	)
 	expect(
@@ -100,7 +100,7 @@ function RunOpeningPresentationRulesTests.Run(): TestReport
 	)
 	expect(
 		RunOpeningPresentationRules.ResolveRaidCueText(raidStates.DROPPING, 1, 3, phases.FIRST_CONTACT)
-			== "DEFEND THE SHIELD // 3 ENEMIES LEFT",
+			== "FIGHT OFF THE ALIENS // 3 ENEMIES LEFT",
 		"wave deployment dropped the compact raid objective"
 	)
 	expect(

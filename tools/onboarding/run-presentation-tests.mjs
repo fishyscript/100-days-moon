@@ -14,7 +14,7 @@ const field = (source, name) => {
 const phases = opening.match(/^\t\tPHASES = (\{[\s\S]*?\n\t\t\}),/m)[1];
 const states = raids.match(/^\t\tSTATES = (\{[\s\S]*?\n\t\t\}),/m)[1];
 const notices = ["EMERGENCY_WEAPON_GRANTED", "EMERGENCY_WEAPON_EXPIRING", "RECOVERY_COMPLETE"].map(name => field(opening, name)).join(",");
-const raidCopy = ["ENEMY_LEFT_SINGULAR_TEXT", "ENEMY_LEFT_PLURAL_TEXT", "DEFEND_OBJECTIVE_TEXT", "RAID_SURVIVED_TEXT"].map(name => field(raids, name)).join(",");
+const raidCopy = ["ENEMY_LEFT_SINGULAR_TEXT", "ENEMY_LEFT_PLURAL_TEXT", "DEFEND_OBJECTIVE_TEXT", "FIRST_CONTACT_OBJECTIVE_TEXT", "RAID_SURVIVED_TEXT"].map(name => field(raids, name)).join(",");
 const files = {
   RunOpeningPresentationRules: "src/shared/Modules/RunOpeningPresentationRules.luau",
   RunOpeningPresentationRulesTests: "src/server/Tests/RunOpeningPresentationRulesTests.luau",

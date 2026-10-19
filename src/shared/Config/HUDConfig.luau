@@ -632,7 +632,8 @@ return table.freeze({
 			OBJECTIVE_EQUIP_BRACELET = "Equip Your Storage Bracelet!",
 			OBJECTIVE_WAIT_BRACELET = "Wait for a Crew Bracelet to Be Available",
 			OBJECTIVE_RESTORE_POWER = "Restore Power!",
-			OBJECTIVE_DEFEND_SHIELD = "Defend the Shield!",
+			-- First contact comes before the generator is restored, so there is no shield to defend yet.
+			OBJECTIVE_FIGHT_ALIENS = "Fight Off the Aliens!",
 			OBJECTIVE_COAL_PROGRESS = "Coal %d/%d - %s",
 			RAID_ENEMIES = "%d Enemies Left",
 			RAID_ENEMY = "1 Enemy Left",

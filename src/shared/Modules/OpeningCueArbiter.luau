@@ -55,7 +55,7 @@ local COPY = table.freeze({
 	RESTORE_POWER = "RESTORE POWER",
 	PICK_UP_FUEL = "CARRY ALIEN BODY TO GENERATOR",
 	INSERT_FUEL = "INSERT FUEL",
-	DEFEND_SHIELD = "DEFEND THE SHIELD",
+	FIGHT_ALIENS = "FIGHT OFF THE ALIENS",
 	MINE_ORE = "MINE ORE",
 	REFINE_ORE = "REFINE ORE",
 	CRAFT_EQUIPMENT = "CRAFT EQUIPMENT",
@@ -222,7 +222,7 @@ function OpeningCueArbiter.Resolve(input: ResolveInput): Cue?
 		end
 		return {
 			id = "FirstContactAction",
-			instruction = COPY.DEFEND_SHIELD,
+			instruction = COPY.FIGHT_ALIENS,
 			targetKind = "EnemyAction",
 			targetPresentation = "None",
 			pulseInteract = true,

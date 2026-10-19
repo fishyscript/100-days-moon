@@ -55,7 +55,7 @@ for id, text in
 		CollectPickaxe = "Collect a Pickaxe!",
 		RestoreEmergencyFuel = "Carry the Alien Body to the Generator!",
 		RestoreGeneratorIntake = "Insert Fuel!",
-		FirstContactAction = "Defend the Shield!",
+		FirstContactAction = "Fight Off the Aliens!",
 		ContextOre = "Mine Ore!",
 		ContextGrinder = "Refine Ore!",
 		ContextFabricator = "Craft Equipment!",
@@ -78,7 +78,7 @@ check(
 )
 check(Sources.Objective(nil, PHASES.RESTORE_GENERATOR, false, 0), "objective", "Tip", "Restore Power!", nil)
 check(Sources.Objective(nil, PHASES.COLLECT_PICKAXES, false, 0), "objective", "Tip", "Collect a Pickaxe!", nil)
-check(Sources.Objective(nil, PHASES.FIRST_CONTACT, false, 0), "objective", "Tip", "Defend the Shield!", nil)
+check(Sources.Objective(nil, PHASES.FIRST_CONTACT, false, 0), "objective", "Tip", "Fight Off the Aliens!", nil)
 expect(Sources.Objective(nil, PHASES.NORMAL_RUN, true, 0) == nil, "No objective must clear its persistent key")
 check(Sources.Raid(7), "raid", "Problem", "7 Enemies Left", nil)
 check(Sources.Raid(1), "raid", "Problem", "1 Enemy Left", nil)

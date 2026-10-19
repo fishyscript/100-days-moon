@@ -279,7 +279,7 @@ are shown in Title Case too (`IRON` → `Iron`).
 
 | Source (today) | New messages | Kind | Lifetime |
 |---|---|---|---|
-| Objective: adaptive-guidance pill (`OpeningCueArbiter`, `AdaptiveGuidance`) with the opening phase strip (`ResolveCueText`) as fallback | `Collect a Pickaxe!`, `Carry the Alien Body to the Generator!`, `Insert Fuel!`, `Mine Ore!`, `Refine Ore!`, `Craft Equipment!`, `Wait for Your Crew`, the bracelet steps (e.g. `Mine Coal for Your Storage Bracelet!`, `Coal 3/5 - Take Coal to the Grinder!`), `Restore Power!`, `Defend the Shield!` | Tip | Persistent, key `objective`; replaced when the objective changes |
+| Objective: adaptive-guidance pill (`OpeningCueArbiter`, `AdaptiveGuidance`) with the opening phase strip (`ResolveCueText`) as fallback | `Collect a Pickaxe!`, `Carry the Alien Body to the Generator!`, `Insert Fuel!`, `Mine Ore!`, `Refine Ore!`, `Craft Equipment!`, `Wait for Your Crew`, the bracelet steps (e.g. `Mine Coal for Your Storage Bracelet!`, `Coal 3/5 - Take Coal to the Grinder!`), `Restore Power!`, `Fight Off the Aliens!` (first contact; was `Defend the Shield!` until 2026-10-19, see [RunOpeningSystem](../systems/RunOpeningSystem.md)) | Tip | Persistent, key `objective`; replaced when the objective changes |
 | Raid status (`ResolveRaidCueText`) | `<n> Enemies Left` / `1 Enemy Left` | Problem | Persistent, key `raid`, updates without retyping |
 | Raid cleared | `Raid Survived!` | Good | Transient |
 | Reveal boundary panel (`RevealBoundaryController`) | `Field Boundary — Turn Back`, `Exploration Limit — Upgrade the Generator to Explore Farther` | Problem | Persistent while at the edge, key `boundary` (the startup "collect your pickaxe" variant is dropped; the objective already says it) |

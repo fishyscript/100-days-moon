@@ -21,7 +21,7 @@ local objectiveCopy: { [string]: string } = {
 	CollectPickaxe = COPY.OBJECTIVE_COLLECT_PICKAXE,
 	RestoreEmergencyFuel = COPY.OBJECTIVE_CARRY_ALIEN_BODY,
 	RestoreGeneratorIntake = COPY.OBJECTIVE_INSERT_FUEL,
-	FirstContactAction = COPY.OBJECTIVE_DEFEND_SHIELD,
+	FirstContactAction = COPY.OBJECTIVE_FIGHT_ALIENS,
 	ContextOre = COPY.OBJECTIVE_MINE_ORE,
 	ContextGrinder = COPY.OBJECTIVE_REFINE_ORE,
 	ContextFabricator = COPY.OBJECTIVE_CRAFT_EQUIPMENT,
@@ -72,7 +72,7 @@ function Sources.Objective(cueId: string?, phase: string?, pickaxeClaimed: boole
 		elseif phase == phases.COLLECT_PICKAXES then
 			text = if pickaxeClaimed then COPY.OBJECTIVE_WAIT_FOR_CREW else COPY.OBJECTIVE_COLLECT_PICKAXE
 		elseif phase == phases.FIRST_CONTACT then
-			text = COPY.OBJECTIVE_DEFEND_SHIELD
+			text = COPY.OBJECTIVE_FIGHT_ALIENS
 		end
 	end
 	return if text ~= nil then message("objective", text, "Tip", nil) else nil

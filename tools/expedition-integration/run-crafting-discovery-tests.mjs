@@ -25,6 +25,11 @@ local GameConfig = {CRAFTING=CONFIG, MAP_GENERATION={
   DISCOVERY={PLAYER_NOTICE_ATTRIBUTE="Notice",PLAYER_NOTICE_REVISION_ATTRIBUTE="NoticeRevision",TITLE_PREFIX="FOUND "},
 }}
 local discoveredResourceTypes = {}
+local published: {string} = {}
+local HUDNotificationSources = {
+  Discovery = function(oreType: string) return {key="discovery:" .. oreType} end,
+  Publish = function(message: {key: string}?) if message ~= nil then table.insert(published, message.key) end end,
+}
 local material = {id="Lunacite", displayName="LUNACITE"}
 local discoveryAttribute = CONFIG.DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX .. material.id
 local materialCount = 0
@@ -49,11 +54,16 @@ assert(getMaterialDisplayName(rare) == "???", "another material's discovery leak
 publishResourceDiscovery("Crimsonite")
 assert(getMaterialDisplayName(rare) == "CRIMSONITE", "mining did not reveal material")
 assert(attributes.NoticeRevision == 1, "mining discovery notice missing")
+assert(#published == 1 and published[1] == "discovery:Crimsonite", "mining discovery toast missing")
 publishResourceDiscovery("Crimsonite")
 assert(attributes.NoticeRevision == 1, "repeat discovery duplicated notice")
+assert(#published == 1, "repeat discovery duplicated toast")
 publishResourceDiscovery("Unknown")
 assert(attributes.CraftingDiscovered_Unknown == nil, "invalid ore marked discovered")
-print("Crafting discovery: 10 behavioral checks passed")
+assert(#published == 1, "invalid ore published a toast")
+publishResourceDiscovery("Iron")
+assert(#published == 2 and published[2] == "discovery:Iron", "second ore type did not toast")
+print("Crafting discovery: 14 behavioral checks passed")
 `;
 fs.mkdirSync('tmp/expedition-integration', { recursive: true });
 const file = 'tmp/expedition-integration/crafting-discovery-fixture.luau';

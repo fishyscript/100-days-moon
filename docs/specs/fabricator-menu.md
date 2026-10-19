@@ -1,6 +1,7 @@
 # Fabricator menu
 
-Status: **draft, waiting for approval** (2026-10-19). Requested by the human
+Status: **approved as written** (2026-10-19), including every recommended
+answer under Open questions; not built yet. Requested by the human
 after a playtest: replace the fabricator hologram menu with a simple screen in
 the lobby class shop's style, with the camera staying on the fabricator.
 

@@ -576,3 +576,24 @@ controls spec decision, then the raid pacing measurement.
   - Check melee and ranged hit marks and the mining ready tint in play.
   - Tune hunger by feel.
 - **Open questions:** whether the hunger rate and marker sizes feel right.
+
+## 2026-10-19 — Claude: smaller ring, smoother pulse, bigger notifications
+
+- **Changed** (human request):
+  - The aim ring is smaller: 36 px (was 44).
+  - The breathing is smoother: 1.4 s each way up to 1.06x (was 0.85 s and
+    1.1x).
+  - Mining and hit kicks ease out and back over 0.27 s instead of snapping
+    (`HUDConfig.RETICLE.MOTION.PULSE`).
+  - Top notifications are 1.5x their size from the readability pass: 2.1x the
+    artist's size, 33 px minimum.
+
+  Sources: [marker](systems/HelmetPresentation.md#aim-marker-item-tag-and-info-card-2026-10-19),
+  [notifications](systems/HUDController.md#readability-pass-2026-10-19).
+- **Status:** done and committed. Checked in Studio:
+  - desktop 1364×768: ring 36 px, notification pill 33 px with 30 px text
+  - iPhone 17 Pro: pill 33 px with 33 px text, clear of the marker
+
+  Tests: aim marker 47 assertions; notification suites pass.
+- **Next:** see the readability pass entry above (a real first raid, combat
+  hit marks, hunger by feel).

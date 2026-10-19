@@ -7,8 +7,10 @@ first raid), bigger left hints on PC, a pickup prompt, a new-style center
 marker, item name display and info card, and slower hunger.
 
 - **Notifications.**
-  - Pills draw at `NOTIFICATIONS.SIZE.SCALE` (1.4x) and never under
-    `MIN_HEIGHT_PIXELS` (22). A phone's pill went from about 8 px to 22 px.
+  - Pills draw at `NOTIFICATIONS.SIZE.SCALE` (2.1x the artist's size) and
+    never under `MIN_HEIGHT_PIXELS` (33). That started at 1.4x and 22 px; the
+    human asked for 1.5x that on 2026-10-19. A phone's pill went from about
+    8 px to 33 px; a 1364×768 desktop pill is 33 px with 30 px text.
   - Long messages may widen to `FIT.MAX_WIDTH_SCALE` (0.8) of the screen.
   - The queue rules are in "Notifications (step 5)" below.
 

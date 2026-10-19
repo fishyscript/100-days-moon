@@ -719,7 +719,7 @@ local function pulseMiningReticle(kind: HUDAimMarker.PulseKind, scaleValue: numb
 	local revision = miningFeedbackRevision
 	local reducedMotion = localPlayer:GetAttribute("ReducedHudMotion") == true
 	if aimMarker then
-		aimMarker.Pulse(kind, scaleValue, MINING_PRESENTATION.RETICLE_PULSE_SECONDS)
+		aimMarker.Pulse(kind, scaleValue)
 	end
 
 	task.delay(MINING_PRESENTATION.RETICLE_PULSE_SECONDS, function()

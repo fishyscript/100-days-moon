@@ -21,7 +21,7 @@ export type TargetState = "None" | "Item" | "Ready" | "Blocked"
 export type PulseKind = "Impact" | "Confirm" | "Reject" | "Hit" | "Kill" | "Blocked"
 export type Handle = {
 	SetTarget: (TargetState, boolean) -> (),
-	Pulse: (PulseKind, number, number) -> (),
+	Pulse: (PulseKind, number) -> (),
 	SetTag: (string?, string?) -> (),
 	SetTagSuppressed: (boolean) -> (),
 	SetTagPlacement: (number, boolean) -> (),
@@ -65,6 +65,7 @@ function HUDAimMarker.Mount(parent: GuiObject, baseZIndex: number): Handle
 	local tintGoal = NEUTRAL
 	local ringRevision = 0
 	local markRevision = 0
+	local pulseRevision = 0
 	local tagRevision = 0
 	local tagName: string? = nil
 	local tagKeys: string? = nil
@@ -364,9 +365,9 @@ function HUDAimMarker.Mount(parent: GuiObject, baseZIndex: number): Handle
 				closeRing(motion)
 			end
 		end,
-		-- A short feedback beat: the marker kicks out from `fromScale`, flashes a tint and, for
-		-- hits and refusals, a brush mark. The caller restores the target tint afterwards.
-		Pulse = function(kind: PulseKind, fromScale: number, seconds: number): ()
+		-- A short feedback beat: the marker eases out to `peakScale` and back, flashes a tint and,
+		-- for hits and refusals, a brush mark. The caller restores the target tint afterwards.
+		Pulse = function(kind: PulseKind, peakScale: number): ()
 			if not alive then
 				return
 			end
@@ -382,17 +383,14 @@ function HUDAimMarker.Mount(parent: GuiObject, baseZIndex: number): Handle
 			local animate = not reduced()
 			tint(color, animate)
 			if animate then
-				pulseScale.Scale = fromScale
-				play(
-					"pulse",
-					pulseScale,
-					TweenInfo.new(
-						seconds,
-						(Enum.EasingStyle :: any)[MOTION.PULSE.STYLE],
-						(Enum.EasingDirection :: any)[MOTION.PULSE.DIRECTION]
-					),
-					{ Scale = 1 }
-				)
+				pulseRevision += 1
+				local revision = pulseRevision
+				local rise = play("pulse", pulseScale, tweenInfo(MOTION.PULSE.RISE), { Scale = peakScale })
+				rise.Completed:Once(function(state: Enum.PlaybackState): ()
+					if alive and state == Enum.PlaybackState.Completed and revision == pulseRevision then
+						play("pulse", pulseScale, tweenInfo(MOTION.PULSE.SETTLE), { Scale = 1 })
+					end
+				end)
 			end
 			if markAsset ~= nil then
 				markRevision += 1

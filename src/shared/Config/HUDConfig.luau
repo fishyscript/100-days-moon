@@ -509,8 +509,8 @@ return table.freeze({
 			MARK_BLOCKED = "rbxassetid://130716381858469",
 		}),
 		DOT_PIXELS = 14,
-		RING_PIXELS = 44,
-		MARK_PIXELS = 44,
+		RING_PIXELS = 36,
+		MARK_PIXELS = 36,
 		Z_OFFSETS = table.freeze({ RING = 1, DOT = 2, MARK = 3, TAG_BACKING = 4, TAG_TEXT = 5 }),
 		TINT = table.freeze({
 			NEUTRAL = table.freeze({ R = 255, G = 255, B = 255 }),
@@ -522,9 +522,13 @@ return table.freeze({
 			RING_IN = table.freeze({ DURATION = 0.2, STYLE = "Back", DIRECTION = "Out", FROM_SCALE = 0.5 }),
 			RING_OUT = table.freeze({ DURATION = 0.12, STYLE = "Quad", DIRECTION = "In" }),
 			-- While aimed at something the ring breathes slowly so the eye finds it.
-			BREATH = table.freeze({ DURATION = 0.85, STYLE = "Sine", DIRECTION = "InOut", SCALE = 1.1 }),
+			BREATH = table.freeze({ DURATION = 1.4, STYLE = "Sine", DIRECTION = "InOut", SCALE = 1.06 }),
 			DOT_ON_TARGET_SCALE = 0.75,
-			PULSE = table.freeze({ STYLE = "Quint", DIRECTION = "Out" }),
+			-- Hits and mining strikes ease the marker up and back rather than snapping it.
+			PULSE = table.freeze({
+				RISE = table.freeze({ DURATION = 0.05, STYLE = "Sine", DIRECTION = "Out" }),
+				SETTLE = table.freeze({ DURATION = 0.22, STYLE = "Sine", DIRECTION = "InOut" }),
+			}),
 			MARK_FADE = table.freeze({ DURATION = 0.3, STYLE = "Quad", DIRECTION = "In" }),
 			TAG_IN = table.freeze({ DURATION = 0.18, STYLE = "Back", DIRECTION = "Out", FROM_SCALE = 0.85 }),
 			TAG_OUT = table.freeze({ DURATION = 0.1, STYLE = "Quad", DIRECTION = "In" }),
@@ -604,7 +608,7 @@ return table.freeze({
 		-- A timed notice stays at least long enough to type in and be read.
 		READ = table.freeze({ CHARS_PER_SECOND = 15, BASE_SECONDS = 1 }),
 		-- Pills are drawn SCALE times the artist's size, and never under MIN_HEIGHT_PIXELS tall.
-		SIZE = table.freeze({ SCALE = 1.4, MIN_HEIGHT_PIXELS = 22 }),
+		SIZE = table.freeze({ SCALE = 2.1, MIN_HEIGHT_PIXELS = 33 }),
 		PROBLEM_COLOR = table.freeze({ R = 255, G = 75, B = 75 }),
 		-- Widening a pill to fit its message. MAX_WIDTH_SCALE is a share of the HUD width.
 		FIT = table.freeze({

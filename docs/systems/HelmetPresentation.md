@@ -47,11 +47,15 @@ display and a new item info card.
   crosshair overlay proxy. That proxy follows the aim point: the screen
   center, or the mouse while the cursor is free.
   - At rest: a small brush dot.
-  - Over anything usable: a brush ring opens (Back Out), the dot tucks in,
-    and the ring breathes on an engine-repeated tween until the target is
-    lost.
+  - Over anything usable: a brush ring (36 px) opens (Back Out), the dot
+    tucks in, and the ring breathes on an engine-repeated tween until the
+    target is lost: 1.4 s each way, up to 1.06x.
+  - The ring was 44 px with a 0.85 s, 1.1x breath. The human asked for a
+    smaller ring and a smoother pulse (2026-10-19).
   - Tints: green when ready (mining or melee in reach), red when blocked.
-  - Hits and refusals kick the marker and flash a brush mark.
+  - Hits and mining strikes ease the marker out to its peak (0.05 s) and
+    back (0.22 s, Sine) instead of snapping. Hits and refusals also flash a
+    brush mark.
   - Reduced motion makes every change instant, with no breathing.
 
   HelmetVisorHUDController keeps the state logic (hover, mining, combat,
@@ -84,7 +88,7 @@ display and a new item info card.
 
   The art comes from [reticles.py](../../tools/ui/reticles.py).
 - **Tests:** [run-aim-marker-tests.mjs](../../tools/hud/run-aim-marker-tests.mjs)
-  (44 assertions).
+  (47 assertions).
 - **Studio (Claude, 2026-10-19)** on desktop and iPhone 17 Pro. The pickaxe
   showed the tag ("Pickaxe" / "[E] Pick Up   [C] Info"), the ring and the
   info card; the idle view showed just the dot. On touch, the tag is the

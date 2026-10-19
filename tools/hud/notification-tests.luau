@@ -377,8 +377,11 @@ setVisible(true)
 expect(labelOf("queued").MaxVisibleGraphemes == 0, "Queued message did not begin when visible")
 API.Update("objective", "Mine Ore!")
 expect(label.Text == "Mine Ore!" and label.MaxVisibleGraphemes == -1, "Update retyped instead of swapping")
+local objectiveDot = rowOf("objective"):FindFirstChild("MarkH"):FindFirstChild("Icon"):FindFirstChildOfClass("UIScale")
+expect(objectiveDot.Scale == 0 and TweenService.created[#TweenService.created].instance == objectiveDot, "A finished Update reveals the dot")
 API.Show("objective", "New Goal", "Problem")
 expect(label.MaxVisibleGraphemes == 0, "Changed Show must retype")
+expect(objectiveDot.Scale == 0, "Retyping hides the dot until the new text is typed")
 local color = rowOf("objective"):FindFirstChild("MarkH"):FindFirstChild("Icon").ImageColor3
 expect(
 	color.R == CONFIG.PROBLEM_COLOR.R and color.G == CONFIG.PROBLEM_COLOR.G and color.B == CONFIG.PROBLEM_COLOR.B,
@@ -396,6 +399,10 @@ expect(
 )
 API.Show("reduced", "Instant", "Good", 3)
 expect(labelOf("reduced").MaxVisibleGraphemes == -1, "Reduced motion typed new text")
+expect(
+	rowOf("reduced"):FindFirstChild("MarkH"):FindFirstChild("Icon"):FindFirstChildOfClass("UIScale").Scale == 1,
+	"Reduced motion shows the dot at once"
+)
 expect(rowOf("reduced").LayoutOrder < rowOf("objective").LayoutOrder, "Newest row is not above older rows")
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, false)
 API.Clear("reduced")
@@ -503,15 +510,44 @@ API.Show("third", "Returned", "Tip")
 expect(rowOf("third") == returning and not returning._destroyed, "Returning key must reuse and cancel its exiting row")
 advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
 expect(rowOf("third") == returning and not returning._destroyed, "Stale exit callback destroyed the returned pill")
+local tweensBeforeUpdate = #TweenService.created
 API.Update("third", "Updated")
-local updateTween = TweenService.created[#TweenService.created]
+local updateTweens = {}
+for index = tweensBeforeUpdate + 1, #TweenService.created do
+	local tween = TweenService.created[index]
+	if tween.props.Scale == HUDConfig.MOTION.NOTIFICATION_UPDATE.SCALE then
+		table.insert(updateTweens, tween)
+	end
+end
 expect(
-	updateTween.props.Scale == HUDConfig.MOTION.NOTIFICATION_UPDATE.SCALE and updateTween.info.Reverses,
+	#updateTweens == 1 and updateTweens[1].info.Reverses,
 	"Persistent Update must bump once without retyping"
 )
 expect(labelOf("third").MaxVisibleGraphemes == -1, "Motion update must keep full text visible")
+
+-- The dot stays hidden until the message has typed out, then bounces in from its center.
 API.Show("problem", "Problem", "Problem")
-advance(HUDConfig.MOTION.NOTIFICATION_IN.DURATION)
+local problemIcon = rowOf("problem"):FindFirstChild("MarkH"):FindFirstChild("Icon")
+local problemDot = problemIcon:FindFirstChildOfClass("UIScale")
+expect(problemDot ~= nil and problemDot.Scale == 0, "A new pill's dot starts hidden")
+advance(HUDConfig.MOTION.NOTIFICATION_IN.DURATION + 6 / CONFIG.TYPE_CHARS_PER_SECOND + 0.000001)
+expect(
+	labelOf("problem").MaxVisibleGraphemes == 6 and problemDot.Scale == 0,
+	"The dot must wait for the last character"
+)
+advance(1 / CONFIG.TYPE_CHARS_PER_SECOND)
+local pop = TweenService.created[#TweenService.created]
+expect(
+	labelOf("problem").MaxVisibleGraphemes == -1
+		and pop.instance == problemDot
+		and pop.props.Scale == 1
+		and pop.info.EasingStyle == Enum.EasingStyle.Bounce
+		and pop.info.EasingDirection == Enum.EasingDirection.Out,
+	"Once the text is typed, the dot bounces in"
+)
+expect(problemDot.Scale == 0, "The bounce grows the dot from nothing")
+advance(HUDConfig.MOTION.NOTIFICATION_DOT.DURATION)
+expect(problemDot.Scale == 1, "The bounce settles the dot at full size")
 local blink = TweenService.created[#TweenService.created]
 expect(
 	blink.instance.Name == "Icon" and blink.info.Reverses and blink.info.RepeatCount == 1,

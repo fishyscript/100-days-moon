@@ -7,10 +7,21 @@ first raid), bigger left hints on PC, a pickup prompt, a new-style center
 marker, item name display and info card, and slower hunger.
 
 - **Notifications.**
-  - Pills draw at `NOTIFICATIONS.SIZE.SCALE` (2.1x the artist's size) and
-    never under `MIN_HEIGHT_PIXELS` (33). That started at 1.4x and 22 px; the
-    human asked for 1.5x that on 2026-10-19. A phone's pill went from about
-    8 px to 33 px; a 1364×768 desktop pill is 33 px with 30 px text.
+  - Pills draw at `NOTIFICATIONS.SIZE.SCALE` (1.75x the artist's size) and
+    never under `MIN_HEIGHT_PIXELS` (27). Size history, all on 2026-10-19:
+    - the readability pass set 1.4x and 22 px (a phone pill had been about
+      8 px)
+    - the human asked for 1.5x that, so 2.1x and 33 px
+    - then said "now the notifications are too big", so it settled halfway
+      at 1.75x and 27 px
+
+    A 1202×641 desktop pill is 27 px tall.
+  - The dot waits for the message to finish typing, then bounces in from its
+    center: a UIScale tween, 0.4 s Bounce Out (`MOTION.NOTIFICATION_DOT`).
+    The human asked for this because the dot used to pop in before the text
+    finished. A retyped message hides the dot until it is typed again. An
+    instant Update or reduced motion shows the dot right away. A Problem
+    dot's blink waits for the pop to land.
   - Long messages may widen to `FIT.MAX_WIDTH_SCALE` (0.8) of the screen.
   - The queue rules are in "Notifications (step 5)" below.
 
@@ -809,9 +820,10 @@ This section supersedes the earlier notes that defer motion to step 11.
   restores `DaysT` text and opacity, including when another motion scope
   still references it. Source: [HUDDay](../../src/client/UI/HUD/HUDDay.luau).
 - Notification pills use runtime layout wrappers so the list layout controls
-  each wrapper while its cloned artwork slides. Entrance/dot pop completes
-  before typing; Problem dots blink with finite reversible tweens; Update
-  swaps text and bumps without retyping. Clear and capacity eviction stop
+  each wrapper while its cloned artwork slides. The entrance completes
+  before typing; the dot bounces in only after the text is typed, and a
+  Problem dot then blinks with finite reversible tweens; Update swaps text
+  and bumps without retyping. Clear and capacity eviction stop
   typing, animate out, and destroy only at the exit deadline. A returning key
   cancels its old exit and reuses the row. Motion deadlines are independent
   of individual opacity tween completion, so a wider HUD fade cannot stall

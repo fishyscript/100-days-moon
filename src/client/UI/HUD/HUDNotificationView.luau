@@ -33,6 +33,9 @@ type Row = {
 	motionRevision: number,
 	entering: boolean,
 	exiting: boolean,
+	dotShown: boolean,
+	dotPopping: boolean,
+	blinkPending: boolean,
 	kind: string?,
 	handles: { HUDMotion.Handle },
 }
@@ -108,19 +111,73 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 		end)
 	end
 
+	-- A Problem dot blinks once it is on screen; a blink asked for earlier waits for the pop.
+	local function blinkDot(row: Row): ()
+		local scope = motion
+		if scope == nil or not row.blinkPending or not row.dotShown or row.dotPopping then
+			return
+		end
+		row.blinkPending = false
+		if row.kind ~= "Problem" or scope:isReduced() then
+			return
+		end
+		table.insert(
+			row.handles,
+			scope:play(row.icon, { ImageTransparency = 1 }, "NOTIFICATION_BLINK", {
+				repeatCount = MOTION.NOTIFICATION_BLINK.REPEATS,
+				reverses = true,
+			})
+		)
+	end
+
+	local function hideDot(row: Row): ()
+		local scope = motion
+		if scope == nil then
+			return
+		end
+		row.dotShown = false
+		row.dotPopping = false
+		local scale = scope:scale(row.icon)
+		scope:cancel(scale)
+		scale.Scale = 0
+	end
+
+	-- The dot waits for its message to finish typing, then bounces in from its center (the
+	-- artist's icon is center-anchored, so its UIScale grows outward from there).
+	local function showDot(row: Row): ()
+		local scope = motion
+		if scope == nil or row.dotShown then
+			return
+		end
+		row.dotShown = true
+		row.dotPopping = true
+		local revision, rootGeneration = row.motionRevision, generation
+		local scale = scope:scale(row.icon)
+		scope:cancel(scale)
+		scale.Scale = 0
+		table.insert(
+			row.handles,
+			scope:play(scale, { Scale = 1 }, "NOTIFICATION_DOT"):OnComplete(function(): ()
+				if alive and generation == rootGeneration and row.motionRevision == revision then
+					row.dotPopping = false
+					blinkDot(row)
+				end
+			end)
+		)
+	end
+
 	local function resumeTyping(row: Row): ()
-		if
-			row.typeThread ~= nil
-			or row.entering
-			or row.exiting
-			or row.label.MaxVisibleGraphemes == -1
-			or not controller.IsGroupVisible("notifications")
-		then
+		if row.typeThread ~= nil or row.entering or row.exiting or not controller.IsGroupVisible("notifications") then
+			return
+		end
+		if row.label.MaxVisibleGraphemes == -1 then
+			showDot(row)
 			return
 		end
 		if localPlayer:GetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE) == true then
 			stopTyping(row)
 			row.label.MaxVisibleGraphemes = -1
+			showDot(row)
 			return
 		end
 		local revision, rootGeneration = row.typeRevision, generation
@@ -136,6 +193,8 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			row.label.MaxVisibleGraphemes = if nextCount >= row.graphemes then -1 else nextCount
 			if row.label.MaxVisibleGraphemes ~= -1 then
 				row.typeThread = task.delay(1 / CONFIG.TYPE_CHARS_PER_SECOND, step)
+			else
+				showDot(row)
 			end
 		end
 		row.typeThread = task.delay(1 / CONFIG.TYPE_CHARS_PER_SECOND, step)
@@ -187,17 +246,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 				resumeTyping(row)
 			end)
 		)
-		local scale = scope:scale(row.icon)
-		scope:cancel(scale)
-		scale.Scale = 0
-		table.insert(
-			row.handles,
-			scope:play(scale, { Scale = MOTION.NOTIFICATION_DOT.PEAK }, "NOTIFICATION_DOT"):OnComplete(function(): ()
-				if alive and generation == rootGeneration and row.motionRevision == revision then
-					table.insert(row.handles, scope:play(scale, { Scale = 1 }, "NOTIFICATION_DOT"))
-				end
-			end)
-		)
+		hideDot(row)
 	end
 
 	local function exitRow(key: string, row: Row): ()
@@ -362,6 +411,9 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 					motionRevision = 0,
 					entering = true,
 					exiting = false,
+					dotShown = false,
+					dotPopping = false,
+					blinkPending = false,
 					kind = nil,
 					handles = {},
 				}
@@ -387,6 +439,9 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 						or row.graphemes == 0
 					then -1
 					else 0
+				if row.label.MaxVisibleGraphemes == 0 then
+					hideDot(row)
+				end
 				fitRow(row)
 			end
 			if isNew or row.exiting then
@@ -395,22 +450,9 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			local scope = motion
 			if scope then
 				if notice.kind == "Problem" and row.kind ~= "Problem" and not scope:isReduced() then
-					local revision = row.motionRevision
-					table.insert(
-						row.handles,
-						scope:after(if row.entering then MOTION.NOTIFICATION_IN.DURATION else 0, function(): ()
-							if alive and row.motionRevision == revision and row.kind == "Problem" then
-								table.insert(
-									row.handles,
-									scope:play(row.icon, { ImageTransparency = 1 }, "NOTIFICATION_BLINK", {
-										repeatCount = MOTION.NOTIFICATION_BLINK.REPEATS,
-										reverses = true,
-									})
-								)
-							end
-						end)
-					)
+					row.blinkPending = true
 				elseif notice.kind ~= "Problem" and row.kind == "Problem" then
+					row.blinkPending = false
 					scope:cancel(row.icon)
 					scope:restoreGroup(row.icon)
 				end
@@ -431,6 +473,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			end
 			row.kind = notice.kind
 			resumeTyping(row)
+			blinkDot(row)
 		end
 	end
 
@@ -587,6 +630,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 				for _, row in rows do
 					stopTyping(row)
 					row.label.MaxVisibleGraphemes = -1
+					resumeTyping(row)
 				end
 			end
 		end)

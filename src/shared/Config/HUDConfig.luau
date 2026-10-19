@@ -608,7 +608,7 @@ return table.freeze({
 		-- A timed notice stays at least long enough to type in and be read.
 		READ = table.freeze({ CHARS_PER_SECOND = 15, BASE_SECONDS = 1 }),
 		-- Pills are drawn SCALE times the artist's size, and never under MIN_HEIGHT_PIXELS tall.
-		SIZE = table.freeze({ SCALE = 2.1, MIN_HEIGHT_PIXELS = 33 }),
+		SIZE = table.freeze({ SCALE = 1.75, MIN_HEIGHT_PIXELS = 27 }),
 		PROBLEM_COLOR = table.freeze({ R = 255, G = 75, B = 75 }),
 		-- Widening a pill to fit its message. MAX_WIDTH_SCALE is a share of the HUD width.
 		FIT = table.freeze({
@@ -702,7 +702,8 @@ return table.freeze({
 		DAY_BUMP = table.freeze({ DURATION = 0.075, STYLE = "Back", DIRECTION = "Out", SCALE = 1.06, REVERSES = true }),
 		NOTIFICATION_IN = table.freeze({ DURATION = 0.2, STYLE = "Quad", DIRECTION = "Out", OFFSET = 8 }),
 		NOTIFICATION_OUT = table.freeze({ DURATION = 0.25, STYLE = "Quad", DIRECTION = "In", OFFSET = 8 }),
-		NOTIFICATION_DOT = table.freeze({ DURATION = 0.1, STYLE = "Back", DIRECTION = "Out", PEAK = 1.2 }),
+		-- The dot bounces in from its center once the message has finished typing.
+		NOTIFICATION_DOT = table.freeze({ DURATION = 0.4, STYLE = "Bounce", DIRECTION = "Out" }),
 		NOTIFICATION_BLINK = table.freeze({
 			DURATION = 0.06,
 			STYLE = "Sine",

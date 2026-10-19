@@ -1,0 +1,95 @@
+# Loading screen (game place)
+
+## Purpose
+
+Covers the game place's arrival until the run is ready. It is the **Brush
+Title** screen, concept A of three Figma references, which the human chose on
+2026-10-19 (Figma file `8qCmbehUiwvtTiMoKdqDqU`, page 3:34). It replaced the
+old "Mission Control" typed-line screen, which the human called "AI and
+awful" and said didn't fit the HUD style (chat, 2026-10-19).
+
+## Code
+
+- [init.client.luau](../../src/loading/init.client.luau) is the bootstrap
+  (ReplicatedFirst) and is unchanged. It mounts the screen, blocks input,
+  polls readiness and runs the failsafe.
+- [LoadingScreen.luau](../../src/loading/LoadingScreen.luau) is a thin React
+  wrapper that keeps the bootstrap contract:
+  - in: `ready` and `forceDismiss`
+  - out: `onMounted` and `onFinished`
+
+  Its `Modal` button still blocks input.
+- [LoadingView.luau](../../src/loading/LoadingView.luau) builds and animates
+  the screen imperatively, with engine tweens only (no frame hooks):
+  - **Sky:** a dark sky, a ground band, and seeded stars. Every 4th star
+    twinkles on a repeating tween.
+  - **Title:** two brush lines draw out from their centers, then
+    "100 DAYS" / "ON THE MOON" rise and fade in, staggered.
+  - **Tip:** looks like a HUD notification, with Heavy text and a green dot
+    but no backing. The squiggle backing looked like a smudge on the dark sky.
+    Each tip types at 40 cps, then the dot bounces in (Bounce Out). The tip
+    holds, fades, and the next one starts.
+  - **Progress:** a brush-line track with a clipped fill and the status
+    "Landing the Shuttle… N%", then "Ready!".
+  - **Exit:** the details fade out, then the whole screen fades. Under
+    reduced motion every step is instant.
+- [LoadingTimeline.luau](../../src/loading/LoadingTimeline.luau) holds the
+  pure rules:
+  - layout scale (designed at 1920×1080, 0.5–1.4x, narrowed so the title fits
+    portrait)
+  - text size floor
+  - seeded stars
+  - tip order
+  - minimum-sequence timing (shortened once ready)
+  - percent and status text
+  - hair-space letter tracking
+
+## Remotes and data
+
+None. Client only; it saves nothing.
+
+## Config
+
+`GameConfig.HUD.LOADING_SCREEN` in
+[GameConfig](../../src/shared/Config/GameConfig.luau):
+
+- Bootstrap keys, unchanged: GUI names, the lifecycle attribute, display
+  order, input block, readiness timeout and poll.
+- Layout: reference viewport, scale limits, fit width.
+- `STARS`.
+- Title copy, sizes and line art.
+- Tip sizes, dot art, `TIPS` and their timing.
+- Progress art and status copy.
+- Sequence timing.
+- `MOTION`: the duration and easing for every animation.
+
+## Tests
+
+[run-loading-screen-tests.mjs](../../tools/onboarding/run-loading-screen-tests.mjs)
+runs the timeline rules in Luau (layout scales for desktop, phone landscape
+and portrait, and 4K; stars; tips; timing; status). It also checks the
+source:
+
+- the wrapper keeps all four bootstrap props, and the bootstrap passes them
+- input stays blocked
+- motion uses no frame hooks
+- the tip dot uses Bounce
+- the old look's markers are gone
+
+The old `run-loading-typing-tests.mjs` tested the retired typed-line effect
+and was removed.
+
+## Known issues
+
+- Studio check (Claude, 2026-10-19):
+  - Desktop 1202×641: the lines drew, the title rose, the tip typed, the
+    status counted up, and the screen handed off to the game.
+  - iPhone 17 Pro landscape (749×381): the title, tip and progress fit.
+
+  The console was clean for the loading modules.
+- The old screen played `AUDIO.GENERAL.TYPE_SOUND_NAME` ("typeSound") as
+  each line typed. The new screen is silent, like the HUD notifications, so
+  that config key is now unused (verify with the human whether they want a
+  sound back).
+- (verify) Tablet sizes and a slow real-device load. Studio loads quickly,
+  so the tip rotation past the first two tips hasn't been seen in play.

@@ -661,3 +661,18 @@ controls spec decision, then the raid pacing measurement.
   - The old loading screen played "typeSound" while typing. The new one is
     silent, like the HUD. Does the human want a sound back?
   - Do 1.75x notifications feel right?
+
+## 2026-10-19 — Claude: /clean-prompt skill
+
+- **Changed:** added `.claude/skills/clean-prompt/SKILL.md`. It turns
+  jumbled notes into short, paste-ready Claude Code prompts: one per
+  task, with a reading limit, Codex job size, cheapest check and stop
+  point. It doesn't restate AGENTS.md or CLAUDE.md.
+- **Status:** done. One dry run on sample notes (sprint bug, raid tuning,
+  rescue-helper feature) gave three prompts. Its review found these gaps,
+  now fixed: raid work was sized as an easier Codex job, the
+  spec-first wording contradicted the no-restating rule, and nothing said
+  how to mark parallel prompts. The fixed version has not been re-run.
+- **Next:** use it on real notes and tighten whatever it gets wrong.
+- **Open questions:** the prompts can tell a small job to skip `DESIGN.md`
+  and the index, which overrides AGENTS.md's read-first list. Is that OK?

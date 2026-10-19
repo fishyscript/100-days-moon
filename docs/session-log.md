@@ -597,3 +597,67 @@ controls spec decision, then the raid pacing measurement.
   Tests: aim marker 47 assertions; notification suites pass.
 - **Next:** see the readability pass entry above (a real first raid, combat
   hit marks, hunger by feel).
+
+## 2026-10-19 — Claude: Brush Title loading screen, first-contact copy, notification dot, ring clearance
+
+- **Changed** (human request: Claude does it, no Codex):
+  - **Loading screen:** the old "Mission Control" typed-line screen is gone.
+    The new one is the **Brush Title** (concept A of three Figma references;
+    the human picked A). Two brush lines draw out, then "100 DAYS / ON THE
+    MOON" rises over a starfield. A tip is styled like a HUD notification: it
+    types, then its green dot bounces in. A brush progress line reads
+    "Landing the Shuttle… N%". The exit fades. All motion is engine tweens,
+    and reduced motion makes it instant. The bootstrap is unchanged.
+  - **First contact copy:** the tutorial said "Defend the Shield!" before any
+    shield exists. First contact now says "Fight Off the Aliens!" everywhere
+    it showed (HUD objective, cue instruction, opening strip, raid count).
+    Later raids still say Defend the Shield.
+  - **Notifications:** smaller, 1.75x the artist's size with a 27 px minimum
+    (was 2.1x and 33 px). The dot now waits until the text has typed, then
+    grows from its center with a Bounce Out tween. A retype hides it again,
+    and a Problem blink waits for the pop.
+  - **Aim ring:** while a hit mark shows, the ring opens about 1.43x, just
+    past the ticks, and closes as the mark fades. The two no longer overlap.
+    The scale is derived from where the strokes sit in the art
+    (`RETICLE.ART_RADII`).
+
+  Sources:
+  [LoadingScreen](systems/LoadingScreen.md),
+  [RunOpeningSystem](systems/RunOpeningSystem.md#code),
+  [notifications](systems/HUDController.md#readability-pass-2026-10-19),
+  [aim marker](systems/HelmetPresentation.md#aim-marker-item-tag-and-info-card-2026-10-19).
+- **Status:** done and committed. Studio checks:
+  - **Loading screen**, on desktop 1202×641 and iPhone 17 Pro landscape
+    749×381: it fits and hands off to the game.
+  - **Notification dot**, traced live on a fresh notice: scale 0 through
+    all 22 typed characters, then a bounce that lands at 1.0 about 0.4 s
+    later.
+  - **Ring clearance**: before/after side by side in a live client.
+
+  The console was clean for these modules.
+
+  Tests:
+  - new loading screen suite: 209 assertions plus source checks
+  - notification view: 317 checks
+  - aim marker: 54 assertions
+  - presentation and notification source suites pass
+
+  Full suite: 51 of 55 runners pass. Of the 4 failures:
+  - `run-generator-upgrade-tests` and `run-placement-tests` are already
+    known.
+  - `class-shop/run-rules-tests` fails because its fixture lacks
+    `FOUNDATION.SETTINGS` for ProfileTemplate.
+  - `expedition-integration/run-crafting-discovery-tests` fails because its
+    fixture lacks a `HUDNotificationSources` stub.
+
+  The last two also fail at 0f73403, from before this session, so they are
+  not from this work.
+- **Next:**
+  - Play a real first contact to see the new copy, and a melee or ranged
+    hit to see the ring open in combat.
+  - See a slow device load to watch the tips rotate.
+  - Fix the two stale test fixtures above.
+- **Open questions:**
+  - The old loading screen played "typeSound" while typing. The new one is
+    silent, like the HUD. Does the human want a sound back?
+  - Do 1.75x notifications feel right?

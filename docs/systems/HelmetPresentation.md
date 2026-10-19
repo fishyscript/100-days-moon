@@ -56,6 +56,19 @@ display and a new item info card.
   - Hits and mining strikes ease the marker out to its peak (0.05 s) and
     back (0.22 s, Sine) instead of snapping. Hits and refusals also flash a
     brush mark.
+  - A hit mark's ticks are drawn at the ring's size and would cross its band.
+    So while a hit mark shows, the ring opens just past the ticks (about 1.43x;
+    `MOTION.RING_CLEAR`, 0.06 s Sine Out) and closes as the mark fades (0.3 s
+    Quart In). The human asked for this on 2026-10-19 ("make the circular
+    reticle grow in proportion with the hit reticle or else the two overlap").
+    - The open scale comes from `RETICLE.ART_RADII`: where the white strokes
+      sit in each 128 px image, measured from `assets/ui/icons/reticle`. The
+      ring band's inside edge is at 0.625 of its half-width; the hit ticks
+      reach 0.785 of theirs.
+    - The ring sits in a `RingClear` holder with its own UIScale, so this
+      composes with the ring's open and breathing scale.
+    - Refusal and blocked marks leave the ring alone. Under reduced motion,
+      the ring opens and closes instantly with the mark.
   - Reduced motion makes every change instant, with no breathing.
 
   HelmetVisorHUDController keeps the state logic (hover, mining, combat,
@@ -88,10 +101,13 @@ display and a new item info card.
 
   The art comes from [reticles.py](../../tools/ui/reticles.py).
 - **Tests:** [run-aim-marker-tests.mjs](../../tools/hud/run-aim-marker-tests.mjs)
-  (47 assertions).
+  (54 assertions).
 - **Studio (Claude, 2026-10-19)** on desktop and iPhone 17 Pro. The pickaxe
   showed the tag ("Pickaxe" / "[E] Pick Up   [C] Info"), the ring and the
   info card; the idle view showed just the dot. On touch, the tag is the
   name alone and the Tap for Info button sits below the marker.
+- Ring clearance check (Claude, 2026-10-19): two markers were drawn side by
+  side at desktop scale in a live client. At rest the ticks crossed the ring;
+  opened to 1.434x, they sat clear inside it.
 - (verify) Melee and ranged hit marks and the mining ready tint in a real
   fight and mining session.

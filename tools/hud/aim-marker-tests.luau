@@ -89,7 +89,8 @@ local Z = 100
 local marker = AimMarker.Mount(parent, Z)
 local markerFrame = parent:FindFirstChild("AimMarker")
 local tag = parent:FindFirstChild("ItemTag")
-local dot, ring, mark = markerFrame:FindFirstChild("Dot"), markerFrame:FindFirstChild("Ring"), markerFrame:FindFirstChild("Mark")
+local dot, ring, mark = markerFrame:FindFirstChild("Dot"), markerFrame:FindFirstChild("Ring", true), markerFrame:FindFirstChild("Mark")
+local clearScale = markerFrame:FindFirstChild("RingClear"):FindFirstChildOfClass("UIScale")
 local ringScale = ring:FindFirstChildOfClass("UIScale")
 local dotScale = dot:FindFirstChildOfClass("UIScale")
 local pulseScale = markerFrame:FindFirstChildOfClass("UIScale")
@@ -168,6 +169,25 @@ expect(mark.Image == Config.ASSETS.MARK_REJECTED and sameColor(mark.ImageColor3,
 marker.Pulse("Blocked", 1.12)
 expect(mark.Image == Config.ASSETS.MARK_BLOCKED, "Blocked mark")
 advance(1)
+
+-- Hit ticks would cross the ring, so the ring opens just past them and closes as they fade.
+local art = Config.ART_RADII
+local function ringClearsTicks(): boolean
+	local ringInside = art.RING_INNER * Config.RING_PIXELS / 2 * clearScale.Scale
+	return ringInside >= art.HIT_OUTER * Config.MARK_PIXELS / 2 + MOTION.RING_CLEAR.CLEARANCE_PIXELS - 1e-6
+end
+expect(clearScale.Scale == 1 and not ringClearsTicks(), "At rest the ring and the hit ticks share space")
+marker.Pulse("Hit", 1.12)
+advance(MOTION.RING_CLEAR.OPEN.DURATION)
+expect(ringClearsTicks(), "A hit opens the ring past the ticks")
+expect(lastTween(clearScale, "Scale").info.EasingStyle == "EasingStyle.Quart", "The ring then closes as the mark fades")
+advance(MOTION.RING_CLEAR.CLOSE.DURATION)
+expect(clearScale.Scale == 1, "The ring closes back once the mark is gone")
+marker.Pulse("Reject", 1.12)
+marker.Pulse("Blocked", 1.12)
+advance(MOTION.RING_CLEAR.OPEN.DURATION)
+expect(clearScale.Scale == 1, "Refusal marks leave the ring where it is")
+advance(1)
 marker.Pulse("Impact", 1.12)
 expect(mark.ImageTransparency == 1, "Mining impacts don't flash a mark")
 advance(1)
@@ -220,11 +240,13 @@ marker.SetTag("Battery", "[E] Recharge")
 marker.Pulse("Hit", 1.12)
 expect(ring.ImageTransparency == 0 and ringScale.Scale == 1 and tag.Visible and tagScale.Scale == 1, "Reduced motion is instant")
 expect(pulseScale.Scale == 1, "Reduced motion skips the kick")
+expect(ringClearsTicks(), "Reduced motion still keeps the ring off the hit ticks")
 for index = before + 1, #TweenService.created do
 	expect(TweenService.created[index].info.RepeatCount ~= -1, "Reduced motion never breathes")
 end
 advance(MOTION.MARK_FADE.DURATION)
 expect(mark.ImageTransparency == 1, "Reduced motion still clears the mark")
+expect(clearScale.Scale == 1, "Reduced motion closes the ring with the mark")
 
 marker.Destroy()
 expect(markerFrame._destroyed and tag._destroyed, "Destroy removes the marker and tag")

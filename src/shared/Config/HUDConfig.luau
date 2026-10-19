@@ -511,6 +511,10 @@ return table.freeze({
 		DOT_PIXELS = 14,
 		RING_PIXELS = 36,
 		MARK_PIXELS = 36,
+		-- Where the white strokes sit in each 128 px image, as a share of its half-width
+		-- (measured from assets/ui/icons/reticle): the inside of the ring's band and the outer
+		-- ends of the hit ticks.
+		ART_RADII = table.freeze({ RING_INNER = 0.625, HIT_OUTER = 0.785 }),
 		Z_OFFSETS = table.freeze({ RING = 1, DOT = 2, MARK = 3, TAG_BACKING = 4, TAG_TEXT = 5 }),
 		TINT = table.freeze({
 			NEUTRAL = table.freeze({ R = 255, G = 255, B = 255 }),
@@ -530,6 +534,13 @@ return table.freeze({
 				SETTLE = table.freeze({ DURATION = 0.22, STYLE = "Sine", DIRECTION = "InOut" }),
 			}),
 			MARK_FADE = table.freeze({ DURATION = 0.3, STYLE = "Quad", DIRECTION = "In" }),
+			-- Hit ticks would cross the ring, so the ring opens just past them (by CLEARANCE_PIXELS
+			-- at base size) while the mark shows, and closes back as it fades.
+			RING_CLEAR = table.freeze({
+				CLEARANCE_PIXELS = 2,
+				OPEN = table.freeze({ DURATION = 0.06, STYLE = "Sine", DIRECTION = "Out" }),
+				CLOSE = table.freeze({ DURATION = 0.3, STYLE = "Quart", DIRECTION = "In" }),
+			}),
 			TAG_IN = table.freeze({ DURATION = 0.18, STYLE = "Back", DIRECTION = "Out", FROM_SCALE = 0.85 }),
 			TAG_OUT = table.freeze({ DURATION = 0.1, STYLE = "Quad", DIRECTION = "In" }),
 			TAG_BUMP = table.freeze({ DURATION = 0.12, STYLE = "Quad", DIRECTION = "Out", FROM_SCALE = 0.94 }),

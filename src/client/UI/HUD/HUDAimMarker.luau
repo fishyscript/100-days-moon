@@ -16,6 +16,13 @@ local MOTION = CONFIG.MOTION
 local TAG = CONFIG.TAG
 local Z = CONFIG.Z_OFFSETS
 local REDUCED_MOTION_ATTRIBUTE = HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE
+-- How far the ring opens so its band clears the hit ticks. The ring and the mark scale
+-- together, so one ratio holds at every marker size.
+local RING_CLEAR_SCALE = math.max(
+	1,
+	(CONFIG.ART_RADII.HIT_OUTER * CONFIG.MARK_PIXELS / 2 + MOTION.RING_CLEAR.CLEARANCE_PIXELS)
+		/ (CONFIG.ART_RADII.RING_INNER * CONFIG.RING_PIXELS / 2)
+)
 
 export type TargetState = "None" | "Item" | "Ready" | "Blocked"
 export type PulseKind = "Impact" | "Confirm" | "Reject" | "Hit" | "Kill" | "Blocked"
@@ -65,6 +72,7 @@ function HUDAimMarker.Mount(parent: GuiObject, baseZIndex: number): Handle
 	local tintGoal = NEUTRAL
 	local ringRevision = 0
 	local markRevision = 0
+	local clearRevision = 0
 	local pulseRevision = 0
 	local tagRevision = 0
 	local tagName: string? = nil
@@ -127,7 +135,22 @@ function HUDAimMarker.Mount(parent: GuiObject, baseZIndex: number): Handle
 	pulseScale.Name = "PulseScale"
 	pulseScale.Parent = marker
 
-	local ring = image("Ring", CONFIG.ASSETS.RING, Z.RING, marker)
+	-- The ring sits in its own holder so opening past a hit mark composes with the ring's
+	-- open and breathing scale instead of fighting it.
+	local ringClear = Instance.new("Frame")
+	ringClear.Name = "RingClear"
+	ringClear.AnchorPoint = Vector2.new(0.5, 0.5)
+	ringClear.Position = UDim2.fromScale(0.5, 0.5)
+	ringClear.Size = UDim2.fromScale(1, 1)
+	ringClear.BackgroundTransparency = 1
+	ringClear.BorderSizePixel = 0
+	ringClear.Active = false
+	ringClear.Selectable = false
+	ringClear.ZIndex = baseZIndex + Z.RING
+	ringClear.Parent = marker
+	local clearScale = Instance.new("UIScale")
+	clearScale.Parent = ringClear
+	local ring = image("Ring", CONFIG.ASSETS.RING, Z.RING, ringClear)
 	ring.ImageTransparency = 1
 	local ringScale = Instance.new("UIScale")
 	ringScale.Scale = MOTION.RING_IN.FROM_SCALE
@@ -332,6 +355,27 @@ function HUDAimMarker.Mount(parent: GuiObject, baseZIndex: number): Handle
 		play("dotScale", dotScale, tweenInfo(MOTION.RING_OUT), { Scale = 1 })
 	end
 
+	local function clearRing(animate: boolean): ()
+		clearRevision += 1
+		local revision = clearRevision
+		if not animate then
+			stop("ringClear")
+			clearScale.Scale = RING_CLEAR_SCALE
+			task.delay(MOTION.MARK_FADE.DURATION, function(): ()
+				if alive and revision == clearRevision then
+					clearScale.Scale = 1
+				end
+			end)
+			return
+		end
+		local open = play("ringClear", clearScale, tweenInfo(MOTION.RING_CLEAR.OPEN), { Scale = RING_CLEAR_SCALE })
+		open.Completed:Once(function(state: Enum.PlaybackState): ()
+			if alive and state == Enum.PlaybackState.Completed and revision == clearRevision then
+				play("ringClear", clearScale, tweenInfo(MOTION.RING_CLEAR.CLOSE), { Scale = 1 })
+			end
+		end)
+	end
+
 	local function applyScale(): ()
 		marker.Size = UDim2.fromOffset(CONFIG.RING_PIXELS * scale, CONFIG.RING_PIXELS * scale)
 		ring.Size = UDim2.fromOffset(CONFIG.RING_PIXELS * scale, CONFIG.RING_PIXELS * scale)
@@ -398,6 +442,9 @@ function HUDAimMarker.Mount(parent: GuiObject, baseZIndex: number): Handle
 				mark.Image = markAsset
 				mark.ImageColor3 = color
 				mark.ImageTransparency = 0
+				if markAsset == CONFIG.ASSETS.MARK_HIT then
+					clearRing(animate)
+				end
 				if animate then
 					play("mark", mark, tweenInfo(MOTION.MARK_FADE), { ImageTransparency = 1 })
 				else

@@ -20,6 +20,10 @@ Server tables replicate `Hunger` and `MaxHunger` attributes. Character spawn res
 
 ## Config
 
+Rates (2026-10-19, human request "reduce the rate of hunger consumption"):
+- full to empty takes 900 s walking, which is 7.5 in-game days (was 600 s)
+- sprinting doubles the drain (was 3x), so 450 s (was 200 s)
+
 [GameConfig.luau](../../src/shared/Config/GameConfig.luau): `HUNGER.MAX`, `BASE_DEPLETION_DURATION_SECONDS`, `SPRINT_DEPLETION_MULTIPLIER`, `UPDATE_INTERVAL_SECONDS`, `LOW_WARNING_RATIO`, `STARVATION_DAMAGE`, `STARVATION_DAMAGE_INTERVAL_SECONDS`, `EAT_COOLDOWN_SECONDS`; `SPRINT.MOVEMENT_SPEED_THRESHOLD`, `SPRINT_SPEED_DETECTION_THRESHOLD`; `NETWORK.REQUEST_WINDOW_SECONDS`, `MAX_REQUESTS_PER_SECOND`; `RUN_OPENING.ATTRIBUTES.PHASE`. [Reads](../../src/server/Systems/HungerSystem.luau)
 
 Delegated consumption settings are `WORLD_ITEMS.GRAB_DISTANCE`, `WORLD_ITEMS.MAX_DRAG_DISTANCE`, and `CONSUMABLES[*].hungerRestore`. [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau)

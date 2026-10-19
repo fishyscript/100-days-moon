@@ -23,6 +23,11 @@ The HUD exposes local target/combat/mining feedback methods and aim-position API
 
 ## Known issues
 
+- The old visor's teal bracket art around the reticle
+  (`Reticle / Rangefinder.Frame`) is hidden once the reticle moves behind
+  its overlay proxy. Source:
+  [HelmetVisorHUDController.luau](../../src/client/Controllers/HelmetVisorHUDController.luau).
+
 - Once `RunState` is Won or Lost, the permanent reticle is off. The
   end-of-run results cover the screen, and a centered reticle would sit on
   the stats. On desktop the system pointer returns for the results button.
@@ -30,3 +35,59 @@ The HUD exposes local target/combat/mining feedback methods and aim-position API
   [HUD results](HUDController.md#end-of-run-results-2026-10-18).
 
 - (verify) Confirm authored visor joints/poses and required GUI descendants. The visor warns about a missing rig; HelmetVisorHUDController errors on missing or wrongly typed UI instances. [VisorController.luau](../../src/client/Controllers/VisorController.luau), [HelmetVisorHUDController.luau](../../src/client/Controllers/HelmetVisorHUDController.luau)
+
+## Aim marker, item tag and info card (2026-10-19)
+
+Human request: the center "cursor" should be an animated aid for finding the
+screen center and aiming at items, not a crosshair, plus a new item name
+display and a new item info card.
+
+- **Marker.**
+  [HUDAimMarker](../../src/client/UI/HUD/HUDAimMarker.luau) draws on the
+  crosshair overlay proxy. That proxy follows the aim point: the screen
+  center, or the mouse while the cursor is free.
+  - At rest: a small brush dot.
+  - Over anything usable: a brush ring opens (Back Out), the dot tucks in,
+    and the ring breathes on an engine-repeated tween until the target is
+    lost.
+  - Tints: green when ready (mining or melee in reach), red when blocked.
+  - Hits and refusals kick the marker and flash a brush mark.
+  - Reduced motion makes every change instant, with no breathing.
+
+  HelmetVisorHUDController keeps the state logic (hover, mining, combat,
+  pulses, docking) and calls the marker. The old glyph, its UIStroke ring
+  and the per-frame label mirroring are gone.
+- **Item tag.** A dark rounded card above the marker that pops in with the
+  item name in Title Case. For keyboard players it adds a key line from
+  `InteractionController._getDesktopActionPrompt`, such as "[E] Pick Up
+  [C] Info".
+  - The key line follows what E does: Pick Up, Eat, Recharge, the upgrade
+    action or its requirement, or "[Click] Carry" for plain carryables.
+  - The tag docks below or to one side near screen edges.
+  - It hides while the info card is open.
+- **Info card.** [ItemInfoOverlay](../../src/client/UI/ItemInfoOverlay.luau)
+  keeps its API, so InteractionController's wiring is unchanged. It's
+  redrawn as a dark card under the marker with:
+  - the Title Case name
+  - a brush divider
+  - the description
+  - "[C] Close" or "Tap to Close"
+
+  It pops open and fades closed, clamps inside the screen and flips above
+  when there's no room below. Touch players get a "Tap for Info" button
+  (44 px tall). Gamepad players see a "[Y] Info" pill. The old teal arms
+  and the "FIELD DATA" card are gone, along with their `WORLD_ITEMS.INFO`
+  layout keys.
+- **Config:**
+  - `HUDConfig.RETICLE` (art ids, sizes, tints, motion, tag, prompt copy)
+  - `HUDConfig.ITEM_INFO`
+
+  The art comes from [reticles.py](../../tools/ui/reticles.py).
+- **Tests:** [run-aim-marker-tests.mjs](../../tools/hud/run-aim-marker-tests.mjs)
+  (44 assertions).
+- **Studio (Claude, 2026-10-19)** on desktop and iPhone 17 Pro. The pickaxe
+  showed the tag ("Pickaxe" / "[E] Pick Up   [C] Info"), the ring and the
+  info card; the idle view showed just the dot. On touch, the tag is the
+  name alone and the Tap for Info button sits below the marker.
+- (verify) Melee and ranged hit marks and the mining ready tint in a real
+  fight and mining session.

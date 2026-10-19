@@ -459,3 +459,120 @@ controls spec decision, then the raid pacing measurement.
   - Check a real phone tap and the live return and teleport in a real run end.
   - Move to the next screen in [ui/figma-workflow.md](ui/figma-workflow.md).
 - **Open questions:** none.
+
+## 2026-10-18 — Claude: Stranded Excavator 05 POI model (live Blender)
+
+- **Changed:**
+  - Connected the new MCP for Blender workflow: Blender 4.4.3, add-on
+    protocol 13, port 9876. The Poly Haven, Sketchfab and Poly Pizza
+    libraries and all `generate_3d` providers are switched off.
+  - Built the one late-game POI concept that had no model, the Stranded
+    Excavator, live in Blender. Each stage was checked with solid, material
+    and EEVEE views before the next began. It uses the Frontier Utility
+    palette and 1 unit = 1 stud.
+  - Added the brief [assets/stranded-excavator-05.md](assets/stranded-excavator-05.md)
+    and the model folder `assets/models/stranded-excavator-05/`: editable
+    .blend, build and export scripts, near, dressing and collision exports,
+    four renders and `mesh-report.json`.
+  - Restyled it after the user asked for "less like it was made up of parts in
+    studio" and "a bit more cartoony". v2 keeps the layout and palette:
+    - Live Bevel modifiers with harden normals round every edge.
+    - The bay, windows, door and vents are rounded boolean cuts.
+    - Stripes are painted onto faces instead of glued-on plates.
+    - The boom is curved, and the treads, railings and pins are chunky.
+
+    The export now applies modifiers, keeps custom normals and maps each face
+    into its own palette tile. v1's render is kept as `preview-v1-blocky.png`.
+  - The user said v2 "doesn't really look right". The rounding sat on a
+    realistic design, with thin realistic details, a boom smoothed into an
+    arch and a muted palette.
+  - Built a v3 sample of the cab, arm and bucket in a stylized chunky
+    hard-surface direction, keeping the palette: `sample_v3.py`, collection
+    `Sample_v3` in the .blend. It has one-segment chamfers, a kinked boom with
+    inset two-tone panels, fat hydraulics, a bigger cab with octagonal windows,
+    and a faceted bucket. The A/B renders against v2 are
+    `compare-v2-vs-v3-front.png` and `compare-v2-vs-v3-side.png`.
+
+  Sources: `assets/models/stranded-excavator-05/README.md`,
+  `assets/models/stranded-excavator-05/mesh-report.json`.
+  - The user rejected v3 ("ew no") and asked for "a bit more realistic".
+    Built a realistic sample of the cab, arm and bucket: `sample_real.py`,
+    collection `Sample_Real`. It has:
+    - a boom welded from convex sections with flanges, pin bosses and a
+      forked tip;
+    - side link and H-link, and cylinders with pipes and rod eyes;
+    - hose runs with clamps;
+    - a bucket with adapters, tips, side cutters, ribs and runners;
+    - a guarded cab with inset glass;
+    - flat-shaded plate with small bevels.
+
+    It also has a weathered Cycles preview (`set_weathered`). Renders:
+    `real-flat-vs-weathered-front.png` and `real-flat-vs-weathered-close.png`.
+- **Status:** the exports in the folder are still v2: 32,926 near triangles,
+  verified. The realistic sample waits on the user's verdict. It costs about
+  33.5k triangles for the cab, arm and bucket alone. The weathered preview is
+  only a weak first pass.
+
+  Sample_Real is visible in the saved .blend; v2 and Sample_v3 are excluded,
+  and you toggle them in the outliner. The kit gained `Mesh(flat=True)` and
+  `use_self` on boolean cuts. No Studio, script or world-generation changes.
+- **Next:**
+  - If the realistic direction is approved:
+    - Cut the triangle cost: fewer cylinder sides, drop washers, simpler
+      hoses, or bake small details into normal maps.
+    - Decide on textures: flat palette, Roblox materials, or baked
+      SurfaceAppearance maps.
+    - Rebuild the whole excavator in `build_excavator.py`, then re-export and
+      update the README and brief.
+  - Get the user's art approval.
+  - Make LOD1 and LOD2. They matter more now that the near model is 33k.
+  - Import into Studio. Check the scale against the 12.0 × 7.4 bay door, and
+    check that Roblox keeps the custom normals. Then
+    add the POI contract from [WorldAssetManifest.md](WorldAssetManifest.md):
+    `PlacementRoot`, sockets and collision.
+- **Open questions:**
+  - The bay holds no loot or astronaut yet. What should be salvaged there?
+  - Which shield level, 4 or 5? The concept set proposes both.
+  - Known risk: the first `look` capture after launching Blender crashed it
+    once, inside the NVIDIA driver (`nvoglv64.dll`, RTX 4060). Later captures
+    worked. Save before the first capture.
+
+## 2026-10-19 — Claude: HUD readability, aim marker, item tag and info card
+
+- **Changed** (human request: Claude does it, no Codex):
+  - **Hunger:** drains slower. Full to empty is 900 s walking (was 600 s),
+    and sprinting doubles the drain instead of tripling it.
+  - **Notifications:** bigger (1.4x, 22 px minimum; a phone pill was about
+    8 px). Timed notices now queue instead of evicting each other, so the
+    post-raid burst reads one by one. Clocks start when a notice shows and
+    pause while the HUD is hidden, each notice gets enough time to read it,
+    and problems go first.
+  - **Left key hints:** 1.5x on PC.
+  - **Center marker:** not a crosshair any more. A brush dot, and a ring that
+    opens and breathes over usable things, tinted green when ready and red
+    when blocked. Hit and refusal marks flash. The old teal visor brackets
+    are hidden.
+  - **Item tag:** pops in above the marker with the item name. Keyboard
+    players also get the keys ("[E] Pick Up   [C] Info"), which fixes the
+    missing pickup hint for the starting pickaxe and crafted items.
+  - **Info card:** redone in the new style. Touch players get "Tap for Info";
+    gamepad players a "[Y] Info" pill.
+  - Removed the dead old reticle, info and target-label config.
+
+  Sources: [HUD readability pass](systems/HUDController.md#readability-pass-2026-10-19),
+  [marker, tag and card](systems/HelmetPresentation.md#aim-marker-item-tag-and-info-card-2026-10-19),
+  [hunger](systems/HungerSystem.md#config).
+- **Status:** done and committed. Studio check on desktop and iPhone 17 Pro:
+  - the pickaxe tag, prompt, ring and info card
+  - the idle dot
+  - notification and hint sizes
+  - a clean console
+
+  Tests: the notification store and view tests were rewritten for the queue,
+  the new aim marker suite passes 44 assertions, and the full suite is 46/48
+  (the two known failures). Per the request, no Codex: Claude reviewed its own diff.
+- **Next:**
+  - Play through a real first raid to feel the queued notification burst.
+  - Check melee and ranged hit marks and the mining ready tint in play.
+  - Tune hunger by feel.
+- **Open questions:** whether the hunger rate and marker sizes feel right.

@@ -23,6 +23,7 @@ type Row = {
 	cloneSize: UDim2,
 	labelSize: UDim2,
 	markSize: UDim2,
+	widthFactor: number,
 	fitRevision: number,
 	artistColor: Color3,
 	textRevision: number,
@@ -234,6 +235,24 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 		)
 	end
 
+	-- The artist's pill reads small on PC and tiny on phones, so every pill is scaled up
+	-- uniformly, and further when that still leaves it under the minimum on-screen height.
+	local function sizeScale(): number
+		local parent, source = holder, template
+		if parent == nil or source == nil then
+			return CONFIG.SIZE.SCALE
+		end
+		local base = parent.AbsoluteSize.Y * source.Size.Y.Scale + source.Size.Y.Offset
+		if base <= 0 then
+			return CONFIG.SIZE.SCALE
+		end
+		return math.max(CONFIG.SIZE.SCALE, CONFIG.SIZE.MIN_HEIGHT_PIXELS / base)
+	end
+
+	local function scaledSize(size: UDim2, widthFactor: number, scale: number): UDim2
+		return UDim2.new(size.X.Scale * widthFactor * scale, size.X.Offset, size.Y.Scale * scale, size.Y.Offset)
+	end
+
 	-- The artist's pill is sized for short tips. Widen the pill and its text area to fit the
 	-- message at the label's full height, keeping the dot's absolute size unchanged.
 	local function fitRow(row: Row): ()
@@ -244,6 +263,8 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 		end
 		row.fitRevision += 1
 		local revision = row.fitRevision
+		local scale = sizeScale()
+		row.wrapper.Size = scaledSize(row.cloneSize, row.widthFactor, scale)
 		local text = row.label.Text
 		local params = Instance.new("GetTextBoundsParams")
 		params.Text = text
@@ -255,7 +276,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			if not ok or not alive or revision ~= row.fitRevision or row.wrapper.Parent ~= parent then
 				return
 			end
-			local baseWidth = parent.AbsoluteSize.X * row.cloneSize.X.Scale
+			local baseWidth = parent.AbsoluteSize.X * row.cloneSize.X.Scale * scale
 			if baseWidth <= 0 then
 				return
 			end
@@ -264,8 +285,8 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			local maxFactor = math.max(1, root.AbsoluteSize.X * CONFIG.FIT.MAX_WIDTH_SCALE / baseWidth)
 			local factor = math.clamp(1 + math.max(0, needed - labelBase) / baseWidth, 1, maxFactor)
 			local cloneSize, labelSize, markSize = row.cloneSize, row.labelSize, row.markSize
-			row.wrapper.Size =
-				UDim2.new(cloneSize.X.Scale * factor, cloneSize.X.Offset, cloneSize.Y.Scale, cloneSize.Y.Offset)
+			row.widthFactor = factor
+			row.wrapper.Size = scaledSize(cloneSize, factor, scale)
 			row.label.Size = UDim2.new(
 				(labelSize.X.Scale + factor - 1) / factor,
 				labelSize.X.Offset,
@@ -318,7 +339,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 				wrapper.Name = notice.key
 				wrapper.BackgroundTransparency = 1
 				wrapper.BorderSizePixel = 0
-				wrapper.Size = clone.Size
+				wrapper.Size = scaledSize(clone.Size, 1, sizeScale())
 				wrapper.Position = clone.Position
 				wrapper.AnchorPoint = clone.AnchorPoint
 				wrapper.ZIndex = clone.ZIndex
@@ -331,6 +352,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 					cloneSize = clone.Size,
 					labelSize = label.Size,
 					markSize = mark.Size,
+					widthFactor = 1,
 					fitRevision = 0,
 					artistColor = icon.ImageColor3,
 					textRevision = 0,

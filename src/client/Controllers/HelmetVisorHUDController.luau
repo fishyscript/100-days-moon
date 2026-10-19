@@ -3,7 +3,6 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Moon = require(ReplicatedStorage.Shared.Config.MoonUIConfig)
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
@@ -16,6 +15,8 @@ local GeneratorLink = require(ReplicatedStorage.Shared.Modules.GeneratorLink)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local CameraModeController = require(script.Parent.CameraModeController)
 local VisorController = require(script.Parent.VisorController)
+local TitleCase = require(ReplicatedStorage.Shared.Modules.TitleCase)
+local HUDAimMarker = require(script.Parent.Parent.UI.HUD.HUDAimMarker)
 
 type TextObject = TextLabel | TextButton | TextBox
 
@@ -78,8 +79,7 @@ local crosshair: Frame
 local crosshairOverlay: ScreenGui? = nil
 local crosshairOverlayRoot: Frame? = nil
 local crosshairProxy: Frame? = nil
-local crosshairProxyStroke: UIStroke? = nil
-local crosshairProxyTargetLabel: TextLabel? = nil
+local aimMarker: HUDAimMarker.Handle? = nil
 -- The old GameHUD hotbar is gone; the visor presentation no longer moves a hotbar.
 local hotbar: Frame? = nil
 
@@ -118,15 +118,8 @@ local combatTargetCandidate = false
 local combatTargetReady = false
 local miningFeedbackRevision = 0
 local miningFeedbackActive = false
-local moonReticle: ImageLabel? = nil
-local moonProxyReticle: ImageLabel? = nil
-local miningReticleStroke: UIStroke? = nil
-local miningReticleScale: UIScale? = nil
-local miningReticleStrokeTween: Tween? = nil
-local miningReticleScaleTween: Tween? = nil
-local interactionTargetLabel: TextLabel? = nil
 local interactionTargetText: string? = nil
-local interactionTargetColor = TARGET_INDICATOR.FALLBACK_COLOR
+local interactionActionText: string? = nil
 local interactionTargetAnchorX = 0.5
 local interactionTargetAbove = true
 local interactionTargetDesktopScale = 1
@@ -205,9 +198,6 @@ local function validateConfig()
 		or TARGET_INDICATOR.HEIGHT_PIXELS <= 0
 		or TARGET_INDICATOR.OFFSET_Y_PIXELS < 0
 		or TARGET_INDICATOR.VIEWPORT_EDGE_PADDING_PIXELS < 0
-		or TARGET_INDICATOR.TEXT_SIZE <= 0
-		or TARGET_INDICATOR.TEXT_STROKE_TRANSPARENCY < 0
-		or TARGET_INDICATOR.TEXT_STROKE_TRANSPARENCY > 1
 		or CROSSHAIR_OVERLAY.SCREEN_GUI_NAME == ""
 		or CROSSHAIR_OVERLAY.DISPLAY_ORDER < 1
 		or CROSSHAIR_OVERLAY.Z_INDEX < 1
@@ -458,24 +448,14 @@ local function configureCrosshairProxy(playerGui: PlayerGui)
 	proxyInstance.ZIndex = CROSSHAIR_OVERLAY.Z_INDEX
 	proxyInstance.Parent = root
 	crosshairProxy = proxyInstance
-	local glyph = proxyInstance:FindFirstChild("MoonReticle")
-	if glyph and glyph:IsA("ImageLabel") then
-		moonProxyReticle = glyph
+	-- The marker and item tag live only on the visible proxy; the source stays a hidden anchor.
+	if aimMarker then
+		aimMarker.Destroy()
 	end
-
-	local proxyScale = proxyInstance:FindFirstChild("MiningImpactScale")
-	if proxyScale and proxyScale:IsA("UIScale") then
-		-- Proxy geometry follows the source's absolute bounds, which already include this scale.
-		proxyScale.Scale = 1
-	end
-	local proxyStroke = proxyInstance:FindFirstChild("MiningReadyStroke", true)
-	if proxyStroke and proxyStroke:IsA("UIStroke") then
-		crosshairProxyStroke = proxyStroke
-	end
-	local proxyTargetLabel = proxyInstance:FindFirstChild("InteractionTargetIndicator")
-	if proxyTargetLabel and proxyTargetLabel:IsA("TextLabel") then
-		crosshairProxyTargetLabel = proxyTargetLabel
-	end
+	local marker = HUDAimMarker.Mount(proxyInstance, CROSSHAIR_OVERLAY.Z_INDEX)
+	marker.SetScale(interactionTargetDesktopScale)
+	marker.SetTagPlacement(interactionTargetAnchorX, interactionTargetAbove)
+	aimMarker = marker
 end
 
 local function hideSourceCrosshairBehindProxy()
@@ -491,6 +471,12 @@ local function hideSourceCrosshairBehindProxy()
 	sourceHost.ZIndex = crosshair.ZIndex
 	sourceHost.Parent = rangefinder
 	crosshair.Parent = sourceHost
+	-- The old visor's bracket art framed the previous reticle; the brush reticle stands alone.
+	for _, child in rangefinder:GetChildren() do
+		if child ~= sourceHost and child:IsA("GuiObject") then
+			child.Visible = false
+		end
+	end
 end
 
 local function getCanonicalAimFullscreenPosition(): Vector2?
@@ -564,27 +550,6 @@ local function syncCrosshairProxy()
 	proxy.Position = UDim2.fromOffset(aimFullscreenPosition.X, aimFullscreenPosition.Y)
 	proxy.Size = UDim2.fromOffset(absoluteSize.X, absoluteSize.Y)
 	proxy.Rotation = crosshair.Rotation
-
-	local sourceStroke = miningReticleStroke
-	local proxyStroke = crosshairProxyStroke
-	if sourceStroke and proxyStroke then
-		proxyStroke.Color = sourceStroke.Color
-		proxyStroke.Enabled = sourceStroke.Enabled
-		proxyStroke.Thickness = sourceStroke.Thickness
-		proxyStroke.Transparency = sourceStroke.Transparency
-	end
-
-	local sourceLabel = interactionTargetLabel
-	local proxyLabel = crosshairProxyTargetLabel
-	if sourceLabel and proxyLabel then
-		proxyLabel.AnchorPoint = sourceLabel.AnchorPoint
-		proxyLabel.Position = sourceLabel.Position
-		proxyLabel.Size = sourceLabel.Size
-		proxyLabel.Text = sourceLabel.Text
-		proxyLabel.TextColor3 = sourceLabel.TextColor3
-		proxyLabel.TextSize = sourceLabel.TextSize
-		proxyLabel.Visible = sourceLabel.Visible
-	end
 end
 
 local function returnCrosshairToCenter(animate: boolean)
@@ -609,10 +574,11 @@ local function returnCrosshairToCenter(animate: boolean)
 	tween:Play()
 end
 
+-- The item tag sits above the marker, and moves below it or to one side near screen edges.
 local function updateInteractionTargetDock(screenPosition: Vector2)
-	local label = interactionTargetLabel
+	local marker = aimMarker
 	local camera = Workspace.CurrentCamera
-	if label == nil or camera == nil then
+	if marker == nil or camera == nil then
 		return
 	end
 
@@ -646,25 +612,13 @@ local function updateInteractionTargetDock(screenPosition: Vector2)
 
 	interactionTargetAnchorX = anchorX
 	interactionTargetAbove = showAbove
-	label.AnchorPoint = Vector2.new(anchorX, if showAbove then 1 else 0)
-	label.Position = if showAbove
-		then UDim2.new(0.5, 0, 0, -TARGET_INDICATOR.OFFSET_Y_PIXELS * scale)
-		else UDim2.new(0.5, 0, 1, TARGET_INDICATOR.OFFSET_Y_PIXELS * scale)
+	marker.SetTagPlacement(anchorX, showAbove)
 end
 
 local function applyInteractionTargetDesktopScale(scale: number)
 	interactionTargetDesktopScale = scale
-	local size = UDim2.fromOffset(TARGET_INDICATOR.WIDTH_PIXELS * scale, TARGET_INDICATOR.HEIGHT_PIXELS * scale)
-	local textSize = math.floor(TARGET_INDICATOR.TEXT_SIZE * scale + 0.5)
-	for _, label in { interactionTargetLabel, crosshairProxyTargetLabel } do
-		if label ~= nil then
-			label.AnchorPoint = Vector2.new(interactionTargetAnchorX, if interactionTargetAbove then 1 else 0)
-			label.Position = if interactionTargetAbove
-				then UDim2.new(0.5, 0, 0, -TARGET_INDICATOR.OFFSET_Y_PIXELS * scale)
-				else UDim2.new(0.5, 0, 1, TARGET_INDICATOR.OFFSET_Y_PIXELS * scale)
-			label.Size = size
-			label.TextSize = textSize
-		end
+	if aimMarker then
+		aimMarker.SetScale(scale)
 	end
 	if interactionTargetText ~= nil then
 		local aimFullscreenPosition = getCanonicalAimFullscreenPosition()
@@ -743,109 +697,29 @@ local function setPermanentReticle(active: boolean, animate: boolean)
 	syncCrosshairProxy()
 end
 
-local function tweenMiningReticleStroke(color: Color3, transparency: number, animate: boolean)
-	local stroke = miningReticleStroke
-	if stroke == nil then
-		return
-	end
-	if miningReticleStrokeTween then
-		miningReticleStrokeTween:Cancel()
-		miningReticleStrokeTween = nil
-	end
-	if not animate then
-		stroke.Color = color
-		stroke.Transparency = transparency
-		return
-	end
-	local tween = TweenService:Create(
-		stroke,
-		TweenInfo.new(MINING_PRESENTATION.RETICLE_TWEEN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{
-			Color = color,
-			Transparency = transparency,
-		}
-	)
-	miningReticleStrokeTween = tween
-	tween:Play()
-end
-
-local function setMoonReticle(asset: string)
-	if moonReticle then
-		moonReticle.Image = asset
-	end
-	if moonProxyReticle then
-		moonProxyReticle.Image = asset
-	end
-end
-
 local function applyReticleTargetState(animate: boolean)
-	setMoonReticle(
-		if combatTargetActive and combatTargetReady
-			then Moon.ASSETS.ReticleTarget
-			elseif combatTargetActive and combatTargetCandidate then Moon.ASSETS.ReticleBlocked
-			elseif miningTargetReady then Moon.ASSETS.ReticleMiningReady
-			elseif interactionTargetText ~= nil then Moon.ASSETS.ReticleTarget
-			else Moon.ASSETS.ReticleIdle
-	)
-	if combatTargetActive then
-		if combatTargetReady then
-			tweenMiningReticleStroke(
-				MELEE_FEEDBACK.RETICLE_READY_COLOR,
-				MELEE_FEEDBACK.RETICLE_READY_TRANSPARENCY,
-				animate
-			)
-		elseif combatTargetCandidate then
-			tweenMiningReticleStroke(
-				MELEE_FEEDBACK.RETICLE_BLOCKED_COLOR,
-				MELEE_FEEDBACK.RETICLE_BLOCKED_TRANSPARENCY,
-				animate
-			)
-		else
-			tweenMiningReticleStroke(
-				MELEE_FEEDBACK.RETICLE_READY_COLOR,
-				MINING_PRESENTATION.RETICLE_HIDDEN_TRANSPARENCY,
-				animate
-			)
-		end
+	local marker = aimMarker
+	if marker == nil then
 		return
 	end
-	tweenMiningReticleStroke(
-		MINING_PRESENTATION.TARGET_COLOR,
-		if miningTargetReady
-			then MINING_PRESENTATION.RETICLE_READY_TRANSPARENCY
-			else MINING_PRESENTATION.RETICLE_HIDDEN_TRANSPARENCY,
+	marker.SetTarget(
+		if combatTargetActive and combatTargetReady
+			then "Ready"
+			elseif combatTargetActive and combatTargetCandidate then "Blocked"
+			elseif not combatTargetActive and miningTargetReady then "Ready"
+			elseif combatTargetActive or interactionTargetText ~= nil then "Item"
+			else "None",
 		animate
 	)
 end
 
-local function pulseMiningReticle(color: Color3, scaleValue: number, asset: string?)
-	setMoonReticle(asset or Moon.ASSETS.ReticleMiningImpact)
+local function pulseMiningReticle(kind: HUDAimMarker.PulseKind, scaleValue: number)
 	miningFeedbackRevision += 1
 	miningFeedbackActive = true
 	local revision = miningFeedbackRevision
 	local reducedMotion = localPlayer:GetAttribute("ReducedHudMotion") == true
-	tweenMiningReticleStroke(color, MINING_PRESENTATION.RETICLE_FEEDBACK_TRANSPARENCY, not reducedMotion)
-
-	local scale = miningReticleScale
-	if scale then
-		if miningReticleScaleTween then
-			miningReticleScaleTween:Cancel()
-			miningReticleScaleTween = nil
-		end
-		scale.Scale = if reducedMotion then 1 else scaleValue
-		if not reducedMotion then
-			local tween = TweenService:Create(
-				scale,
-				TweenInfo.new(
-					MINING_PRESENTATION.RETICLE_PULSE_SECONDS,
-					Enum.EasingStyle.Quint,
-					Enum.EasingDirection.Out
-				),
-				{ Scale = 1 }
-			)
-			miningReticleScaleTween = tween
-			tween:Play()
-		end
+	if aimMarker then
+		aimMarker.Pulse(kind, scaleValue, MINING_PRESENTATION.RETICLE_PULSE_SECONDS)
 	end
 
 	task.delay(MINING_PRESENTATION.RETICLE_PULSE_SECONDS, function()
@@ -857,54 +731,23 @@ local function pulseMiningReticle(color: Color3, scaleValue: number, asset: stri
 end
 
 local function applyInteractionTargetIndicator()
-	local label = interactionTargetLabel
-	if label == nil then
+	local marker = aimMarker
+	if marker == nil then
 		return
 	end
-
-	local text = interactionTargetText
 	if not miningFeedbackActive then
-		applyReticleTargetState(false)
+		applyReticleTargetState(localPlayer:GetAttribute("ReducedHudMotion") ~= true)
 	end
-	label.Text = text or ""
-	label.Visible = not HelmetVisorHUDController._interactionTargetSuppressed and text ~= nil and text ~= ""
-	if label.Visible then
-		label.TextColor3 = interactionTargetColor
+	local text, action = interactionTargetText, interactionActionText
+	-- Item names arrive in capitals from the world-item presentation; the HUD uses Title Case.
+	marker.SetTag(
+		if text ~= nil then TitleCase.Convert(text) else nil,
+		if text ~= nil and action ~= nil then TitleCase.Convert(action) else nil
+	)
+	marker.SetTagSuppressed(HelmetVisorHUDController._interactionTargetSuppressed == true)
+	if text ~= nil then
 		updateInteractionTargetDock(crosshair.AbsolutePosition + crosshair.AbsoluteSize / 2)
 	end
-end
-
-local function setupInteractionTargetIndicator()
-	local existing = crosshair:FindFirstChild("InteractionTargetIndicator")
-	if existing then
-		existing:Destroy()
-	end
-
-	local label = Instance.new("TextLabel")
-	label.Name = "InteractionTargetIndicator"
-	label.AnchorPoint = Vector2.new(0.5, 1)
-	label.Position = UDim2.new(0.5, 0, 0, -TARGET_INDICATOR.OFFSET_Y_PIXELS * interactionTargetDesktopScale)
-	label.Size = UDim2.fromOffset(
-		TARGET_INDICATOR.WIDTH_PIXELS * interactionTargetDesktopScale,
-		TARGET_INDICATOR.HEIGHT_PIXELS * interactionTargetDesktopScale
-	)
-	label.BackgroundTransparency = 1
-	label.BorderSizePixel = 0
-	label.FontFace = Moon.BODY_FONT
-	label.Text = ""
-	label.TextColor3 = interactionTargetColor
-	label.TextScaled = false
-	label.TextSize = math.floor(TARGET_INDICATOR.TEXT_SIZE * interactionTargetDesktopScale + 0.5)
-	label.TextStrokeColor3 = TARGET_INDICATOR.TEXT_STROKE_COLOR
-	label.TextStrokeTransparency = TARGET_INDICATOR.TEXT_STROKE_TRANSPARENCY
-	label.TextWrapped = false
-	label.Active = false
-	label.Selectable = false
-	label.Visible = false
-	label.ZIndex = crosshair.ZIndex + 2
-	label.Parent = crosshair
-	interactionTargetLabel = label
-	applyInteractionTargetIndicator()
 end
 
 local function setupMiningReticle()
@@ -920,62 +763,6 @@ local function setupMiningReticle()
 			child.Enabled = false
 		end
 	end
-	local glyph = Instance.new("ImageLabel")
-	glyph.Name = "MoonReticle"
-	glyph.AnchorPoint = Vector2.new(0.5, 0.5)
-	glyph.Position = UDim2.fromScale(0.5, 0.5)
-	glyph.Size = UDim2.fromOffset(Moon.RETICLE_SIZE, Moon.RETICLE_SIZE)
-	glyph.BackgroundTransparency = 1
-	glyph.Image = Moon.ASSETS.ReticleIdle
-	glyph.ZIndex = crosshair.ZIndex + 1
-	glyph.Parent = crosshair
-	moonReticle = glyph
-
-	local existingScale = crosshair:FindFirstChild("MiningImpactScale")
-	local scale: UIScale
-	if existingScale and existingScale:IsA("UIScale") then
-		scale = existingScale
-	else
-		if existingScale then
-			existingScale:Destroy()
-		end
-		scale = Instance.new("UIScale")
-		scale.Name = "MiningImpactScale"
-		scale.Parent = crosshair
-	end
-	scale.Scale = 1
-	miningReticleScale = scale
-
-	local existingRing = crosshair:FindFirstChild("MiningReadyRing")
-	if existingRing then
-		existingRing:Destroy()
-	end
-	local ring = Instance.new("Frame")
-	ring.Name = "MiningReadyRing"
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.fromScale(0.5, 0.5)
-	ring.Size =
-		UDim2.fromScale(MINING_PRESENTATION.RETICLE_RING_SIZE_SCALE, MINING_PRESENTATION.RETICLE_RING_SIZE_SCALE)
-	ring.BackgroundTransparency = 1
-	ring.Active = false
-	ring.Selectable = false
-	ring.ZIndex = crosshair.ZIndex + 1
-	ring.Parent = crosshair
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = ring
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Name = "MiningReadyStroke"
-	stroke.Enabled = false
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = MINING_PRESENTATION.TARGET_COLOR
-	stroke.Thickness = MINING_PRESENTATION.RETICLE_RING_THICKNESS
-	stroke.Transparency = MINING_PRESENTATION.RETICLE_HIDDEN_TRANSPARENCY
-	stroke.Parent = ring
-	miningReticleStroke = stroke
-	setupInteractionTargetIndicator()
-	applyReticleTargetState(false)
 end
 
 local function setReticleRangePresentation(visible: boolean, animate: boolean)
@@ -1608,9 +1395,6 @@ function HelmetVisorHUDController.Init()
 		reticleRangeVisible = nil
 		miningFeedbackRevision += 1
 		miningFeedbackActive = false
-		if miningReticleScale then
-			miningReticleScale.Scale = 1
-		end
 		applyReticleTargetState(false)
 		updatePresentation(false)
 	end)
@@ -1651,14 +1435,23 @@ function HelmetVisorHUDController.Start()
 	end
 end
 
-function HelmetVisorHUDController.SetInteractionTarget(text: string?, color: Color3?)
+-- Names are drawn white in the HUD style; the reticle tint carries ready/blocked meaning.
+function HelmetVisorHUDController.SetInteractionTarget(text: string?, _color: Color3?)
 	local nextText = if text ~= nil and text ~= "" then text else nil
-	local nextColor = color or TARGET_INDICATOR.FALLBACK_COLOR
-	if interactionTargetText == nextText and interactionTargetColor == nextColor then
+	if interactionTargetText == nextText then
 		return
 	end
 	interactionTargetText = nextText
-	interactionTargetColor = nextColor
+	applyInteractionTargetIndicator()
+end
+
+-- The keyboard prompt under the reticle, such as "[E] Pick Up"; nil hides it.
+function HelmetVisorHUDController.SetInteractionAction(text: string?)
+	local nextText = if text ~= nil and text ~= "" then text else nil
+	if interactionActionText == nextText then
+		return
+	end
+	interactionActionText = nextText
 	applyInteractionTargetIndicator()
 end
 
@@ -1734,38 +1527,29 @@ function HelmetVisorHUDController.SetCrosshairOnly(active: boolean)
 end
 
 function HelmetVisorHUDController.PulseMiningPredicted()
-	pulseMiningReticle(MINING_PRESENTATION.TARGET_COLOR, MINING_PRESENTATION.RETICLE_IMPACT_SCALE)
+	pulseMiningReticle("Impact", MINING_PRESENTATION.RETICLE_IMPACT_SCALE)
 end
 
 function HelmetVisorHUDController.PulseMiningConfirmed(strong: boolean)
 	pulseMiningReticle(
-		MINING_PRESENTATION.RETICLE_CONFIRM_COLOR,
+		"Confirm",
 		if strong then MINING_PRESENTATION.RETICLE_BREAK_SCALE else MINING_PRESENTATION.RETICLE_IMPACT_SCALE
 	)
 end
 
 function HelmetVisorHUDController.PulseMiningRejected()
-	pulseMiningReticle(
-		MINING_PRESENTATION.RETICLE_REJECT_COLOR,
-		MINING_PRESENTATION.RETICLE_IMPACT_SCALE,
-		Moon.ASSETS.ReticleMiningRejected
-	)
+	pulseMiningReticle("Reject", MINING_PRESENTATION.RETICLE_IMPACT_SCALE)
 end
 
 function HelmetVisorHUDController.PulseCombatConfirmed(killed: boolean)
 	pulseMiningReticle(
-		if killed then MELEE_FEEDBACK.RETICLE_KILL_COLOR else MELEE_FEEDBACK.RETICLE_HIT_COLOR,
-		if killed then MELEE_FEEDBACK.RETICLE_KILL_SCALE else MELEE_FEEDBACK.RETICLE_HIT_SCALE,
-		Moon.ASSETS.ReticleHit
+		if killed then "Kill" else "Hit",
+		if killed then MELEE_FEEDBACK.RETICLE_KILL_SCALE else MELEE_FEEDBACK.RETICLE_HIT_SCALE
 	)
 end
 
 function HelmetVisorHUDController.PulseCombatRejected()
-	pulseMiningReticle(
-		MELEE_FEEDBACK.RETICLE_BLOCKED_COLOR,
-		MELEE_FEEDBACK.RETICLE_HIT_SCALE,
-		Moon.ASSETS.ReticleBlocked
-	)
+	pulseMiningReticle("Blocked", MELEE_FEEDBACK.RETICLE_HIT_SCALE)
 end
 
 function HelmetVisorHUDController.GetCrosshairAbsoluteCenter(): Vector2?

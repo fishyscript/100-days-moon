@@ -480,6 +480,8 @@ return table.freeze({
 		ROW_NAME = "Bck",
 		TEXT_NAME = "T",
 		TEXT_FORMAT = "[%s] %s",
+		-- The left key hints only show for keyboard players and read small on PC screens.
+		ROW_SCALE = 1.5,
 		RUN_ACTIVE_STATE = "Active",
 		ATTRIBUTES = table.freeze({
 			EQUIPPED_ITEM = "EquippedItemType",
@@ -495,6 +497,95 @@ return table.freeze({
 			DROP_LAST = "Drop Last",
 		}),
 	}),
+	-- Center aim marker (also the cursor while it is released): not a crosshair, a brush dot at
+	-- the screen center with a ring that opens over anything usable. tools/ui/reticles.py draws
+	-- the art white; the tints carry meaning.
+	RETICLE = table.freeze({
+		ASSETS = table.freeze({
+			DOT = "rbxassetid://128060028755172",
+			RING = "rbxassetid://82978727776207",
+			MARK_HIT = "rbxassetid://138621914483613",
+			MARK_REJECTED = "rbxassetid://73088475826329",
+			MARK_BLOCKED = "rbxassetid://130716381858469",
+		}),
+		DOT_PIXELS = 14,
+		RING_PIXELS = 44,
+		MARK_PIXELS = 44,
+		Z_OFFSETS = table.freeze({ RING = 1, DOT = 2, MARK = 3, TAG_BACKING = 4, TAG_TEXT = 5 }),
+		TINT = table.freeze({
+			NEUTRAL = table.freeze({ R = 255, G = 255, B = 255 }),
+			GOOD = table.freeze({ R = 93, G = 255, B = 5 }),
+			PROBLEM = table.freeze({ R = 255, G = 75, B = 75 }),
+		}),
+		MOTION = table.freeze({
+			TINT = table.freeze({ DURATION = 0.1, STYLE = "Quad", DIRECTION = "Out" }),
+			RING_IN = table.freeze({ DURATION = 0.2, STYLE = "Back", DIRECTION = "Out", FROM_SCALE = 0.5 }),
+			RING_OUT = table.freeze({ DURATION = 0.12, STYLE = "Quad", DIRECTION = "In" }),
+			-- While aimed at something the ring breathes slowly so the eye finds it.
+			BREATH = table.freeze({ DURATION = 0.85, STYLE = "Sine", DIRECTION = "InOut", SCALE = 1.1 }),
+			DOT_ON_TARGET_SCALE = 0.75,
+			PULSE = table.freeze({ STYLE = "Quint", DIRECTION = "Out" }),
+			MARK_FADE = table.freeze({ DURATION = 0.3, STYLE = "Quad", DIRECTION = "In" }),
+			TAG_IN = table.freeze({ DURATION = 0.18, STYLE = "Back", DIRECTION = "Out", FROM_SCALE = 0.85 }),
+			TAG_OUT = table.freeze({ DURATION = 0.1, STYLE = "Quad", DIRECTION = "In" }),
+			TAG_BUMP = table.freeze({ DURATION = 0.12, STYLE = "Quad", DIRECTION = "Out", FROM_SCALE = 0.94 }),
+		}),
+		-- The item tag over the marker: the name, and for keyboard players the keys below it.
+		TAG = table.freeze({
+			FONT_ASSET = "rbxassetid://12187365364",
+			NAME_TEXT_SIZE = 19,
+			KEYS_TEXT_SIZE = 14,
+			KEYS_TRANSPARENCY = 0.15,
+			PADDING_X_PIXELS = 16,
+			PADDING_Y_PIXELS = 6,
+			LINE_GAP_PIXELS = 1,
+			OFFSET_PIXELS = 8,
+			-- Darker than the hint pills (0.79) so the name reads over bright item highlights;
+			-- matches ITEM_INFO's card.
+			BACKING_TRANSPARENCY = 0.4,
+			CORNER_PIXELS = 8,
+		}),
+		PROMPT = table.freeze({
+			FORMAT = "[%s] %s",
+			CARRY_KEY = "Click",
+			CARRY_LABEL = "Carry",
+			INFO_LABEL = "Info",
+			SEPARATOR = "   ",
+		}),
+	}),
+	-- The item info card (C on keyboard, Y on gamepad, the Info button on touch).
+	ITEM_INFO = table.freeze({
+		FONT_ASSET = "rbxassetid://12187365364",
+		CARD_WIDTH_PIXELS = 300,
+		COMPACT_CARD_WIDTH_PIXELS = 250,
+		COMPACT_VIEWPORT_WIDTH_PIXELS = 700,
+		OFFSET_PIXELS = 30,
+		MARGIN_PIXELS = 12,
+		PADDING_PIXELS = 12,
+		LINE_GAP_PIXELS = 6,
+		TITLE_TEXT_SIZE = 20,
+		BODY_TEXT_SIZE = 15,
+		HINT_TEXT_SIZE = 13,
+		BODY_TRANSPARENCY = 0.08,
+		HINT_TRANSPARENCY = 0.35,
+		BACKGROUND_TRANSPARENCY = 0.35,
+		CORNER_PIXELS = 10,
+		DIVIDER_IMAGE = "rbxassetid://81067042279771",
+		DIVIDER_HEIGHT_PIXELS = 6,
+		DIVIDER_TRANSPARENCY = 0.4,
+		BUTTON = table.freeze({ WIDTH_PIXELS = 150, HEIGHT_PIXELS = 44, TEXT_SIZE = 16, OFFSET_PIXELS = 30 }),
+		COPY = table.freeze({
+			KEY_FORMAT = "[%s] %s",
+			INFO = "Info",
+			CLOSE = "Close",
+			TOUCH_OPEN = "Tap for Info",
+			TOUCH_CLOSE = "Tap to Close",
+		}),
+		MOTION = table.freeze({
+			OPEN = table.freeze({ DURATION = 0.2, STYLE = "Back", DIRECTION = "Out", FROM_SCALE = 0.9 }),
+			CLOSE = table.freeze({ DURATION = 0.1, STYLE = "Quad", DIRECTION = "In" }),
+		}),
+	}),
 	NOTIFICATIONS = table.freeze({
 		TEXT_NAME = "TaskT",
 		MARK_NAME = "MarkH",
@@ -502,17 +593,24 @@ return table.freeze({
 		REDUCED_MOTION_ATTRIBUTE = "ReducedHudMotion",
 		EXPLORATION_RADIUS_ATTRIBUTE = "ExplorationRadius",
 		MAX_VISIBLE = 3,
+		-- Timed notices beyond the screen wait their turn; past this many, the oldest waiting
+		-- tip is dropped.
+		MAX_WAITING = 8,
 		TYPE_CHARS_PER_SECOND = 40,
 		GOOD_SECONDS = 3.5,
 		PROBLEM_SECONDS = 3.5,
 		HINT_SECONDS = 6,
 		GENERATOR_REFUSAL_SECONDS = 2,
+		-- A timed notice stays at least long enough to type in and be read.
+		READ = table.freeze({ CHARS_PER_SECOND = 15, BASE_SECONDS = 1 }),
+		-- Pills are drawn SCALE times the artist's size, and never under MIN_HEIGHT_PIXELS tall.
+		SIZE = table.freeze({ SCALE = 1.4, MIN_HEIGHT_PIXELS = 22 }),
 		PROBLEM_COLOR = table.freeze({ R = 255, G = 75, B = 75 }),
 		-- Widening a pill to fit its message. MAX_WIDTH_SCALE is a share of the HUD width.
 		FIT = table.freeze({
 			TEXT_HEIGHT_RATIO = 0.9,
 			PADDING_RATIO = 0.08,
-			MAX_WIDTH_SCALE = 0.6,
+			MAX_WIDTH_SCALE = 0.8,
 			MEASURE_WIDTH_PIXELS = 100000,
 		}),
 		COPY = table.freeze({

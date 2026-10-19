@@ -144,14 +144,29 @@ local function pendingJobs(): number
 	return count
 end
 
--- Queues before binding and expires while hidden; persistent entries have no timer.
+local function life(text: string, seconds: number): number
+	local characters = #text
+	return math.max(
+		seconds,
+		characters / CONFIG.TYPE_CHARS_PER_SECOND + characters / CONFIG.READ.CHARS_PER_SECOND + CONFIG.READ.BASE_SECONDS
+	)
+end
+
+-- Queues before binding. A timed notice's clock only starts once it is on screen.
 API.Show("objective", "Collect a Pickaxe!", "Tip")
-API.Show("expired", "Old", "Good", 1)
-advance(1)
+API.Show("unseen", "Old", "Good", 1)
+advance(30)
 local detach = API.Bind(delivered, false)
 expect(calls == 0, "Hidden binding delivered messages")
 API.SetVisible(true)
-expect(#latest == 1 and notice("objective") ~= nil, "Unbound queue lost persistent or retained expired transient")
+expect(
+	#latest == 2 and notice("objective") ~= nil and notice("unseen") ~= nil,
+	"A timed notice expired before it was ever shown"
+)
+advance(life("Old", 1) - 0.05)
+expect(notice("unseen") ~= nil, "A short notice left before its reading time")
+advance(0.1)
+expect(notice("unseen") == nil and #latest == 1, "A timed notice outlived its reading time")
 expect(pendingJobs() == 0, "Persistent notice scheduled an expiry")
 local revision = notice("objective").textRevision
 API.Show("objective", "Collect a Pickaxe!", "Tip")
@@ -181,12 +196,29 @@ expect(notice("toast") ~= nil, "Refreshed timer expired at old deadline")
 advance(0.9)
 expect(notice("toast") == nil and notice("objective") ~= nil, "Refreshed deadline or persistent lifetime wrong")
 
+-- A burst queues instead of deleting the notices already on screen.
 API.Show("first", "First", "Good", 9)
 API.Show("second", "Second", "Good", 9)
 API.Show("third", "Third", "Good", 9)
 expect(
-	#latest == CONFIG.MAX_VISIBLE and notice("first") == nil and notice("objective") ~= nil,
-	"Capacity must evict oldest transient first"
+	#latest == CONFIG.MAX_VISIBLE
+		and notice("first") ~= nil
+		and notice("second") ~= nil
+		and notice("third") == nil
+		and notice("objective") ~= nil,
+	"Capacity must queue the newest timed notice behind the shown ones"
+)
+API.Show("oops", "Too Far", "Problem", 3)
+expect(
+	notice("oops") ~= nil and notice("first") ~= nil and notice("second") == nil and notice("third") == nil,
+	"A problem must go ahead of waiting and newer good news"
+)
+API.Clear("oops")
+expect(notice("second") ~= nil and notice("third") == nil, "A displaced notice must come back before waiting ones")
+advance(9)
+expect(
+	notice("first") == nil and notice("second") == nil and notice("third") ~= nil,
+	"A waiting notice must show once a slot frees"
 )
 API.Clear("second")
 expect(notice("second") == nil, "Clear did not remove key")
@@ -194,10 +226,31 @@ API.Clear("missing")
 API.SetVisible(false)
 local hiddenCalls = calls
 API.Show("hidden", "Hidden", "Problem", 1)
-advance(2)
+advance(20)
 expect(calls == hiddenCalls, "Hidden queue published a visual update")
 API.SetVisible(true)
-expect(notice("hidden") == nil, "Hidden transient survived expiry")
+expect(notice("hidden") ~= nil and notice("third") ~= nil, "Hidden time must not use up a notice's reading time")
+for index = 1, CONFIG.MAX_WAITING + 3 do
+	API.Show("wait" .. index, "Wait", "Good", 9)
+end
+local seenWaiting: { [string]: boolean } = {}
+for _ = 1, CONFIG.MAX_WAITING + 3 do
+	advance(9)
+	for _, entry in latest do
+		if string.sub(entry.key, 1, 4) == "wait" then
+			seenWaiting[entry.key] = true
+		end
+	end
+end
+expect(
+	seenWaiting.wait1 == nil and seenWaiting.wait3 == nil,
+	"The oldest waiting tips must be dropped past the waiting cap"
+)
+expect(
+	seenWaiting.wait4 == true and seenWaiting["wait" .. (CONFIG.MAX_WAITING + 3)] == true,
+	"Every waiting tip within the cap must reach the screen"
+)
+expect(notice("wait1") == nil and notice("wait11") == nil, "Waiting notices must all expire")
 reset()
 for _, key in { "one", "two", "three", "four" } do
 	API.Show(key, key, "Tip")
@@ -210,7 +263,7 @@ expect(
 	#latest == 3 and notice("transient") ~= nil and notice("one") == nil,
 	"Transient did not temporarily displace oldest persistent"
 )
-advance(1)
+advance(life("Temporary", 1))
 expect(
 	#latest == 3 and notice("one") ~= nil and notice("transient") == nil,
 	"Persistent did not return after transient expiry"
@@ -357,10 +410,12 @@ expect(labelOf("unicode").MaxVisibleGraphemes == -1, "Grapheme completion bounda
 setVisible(false)
 advance(4)
 setVisible(true)
+expect(rowOf("unicode") ~= nil, "Hidden time used up a shown notice's reading time")
+advance(3)
 advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
 expect(
 	rowOf("queued") == nil and rowOf("unicode") == nil and rowOf("objective") ~= nil,
-	"Hidden expiry did not reconcile rows"
+	"Expiry after the HUD returned did not reconcile rows"
 )
 local oldRow = rowOf("objective")
 local oldScheduled = table.clone(scheduled)
@@ -411,7 +466,7 @@ advance(1)
 expect(holderOf(second):FindFirstChild("objective") == nil, "Stale callbacks revived cleaned view")
 reset()
 
--- Eviction/clear retain each visual row until its exit completes, and a returning
+-- A cleared row stays until its exit completes, and a returning
 -- key supersedes that exit without destroying its reused row or restarting the queue.
 root = makeRoot()
 visible = true
@@ -429,12 +484,14 @@ advance(HUDConfig.MOTION.NOTIFICATION_IN.DURATION)
 API.Show("second", "Second", "Good", 20)
 API.Show("third", "Third", "Good", 20)
 API.Show("fourth", "Fourth", "Good", 20)
-expect(not leaving._destroyed and rowOf("leaving") == leaving, "Eviction must animate out before destroy")
-expect(rowOf("fourth") == nil, "Fourth physical pill must wait for the eviction exit")
+expect(rowOf("fourth") == nil and rowOf("leaving") == leaving, "A fourth timed notice must queue, not evict")
+API.Clear("leaving")
+expect(not leaving._destroyed and rowOf("leaving") == leaving, "A cleared pill must animate out before destroy")
+expect(rowOf("fourth") == nil, "Fourth physical pill must wait for the exit")
 advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION - 0.001)
-expect(not leaving._destroyed, "Evicted pill destroyed before configured exit duration")
+expect(not leaving._destroyed, "Cleared pill destroyed before configured exit duration")
 advance(0.001)
-expect(leaving._destroyed and rowOf("leaving") == nil, "Evicted pill must be removed on exit completion")
+expect(leaving._destroyed and rowOf("leaving") == nil, "Cleared pill must be removed on exit completion")
 expect(
 	rowOf("fourth") ~= nil and labelOf("fourth").MaxVisibleGraphemes == 0,
 	"Freed slot must admit newest row before starting its entrance and typing"
@@ -505,6 +562,9 @@ local addedConnection = holderOf(root).ChildAdded:Connect(function(instance: any
 end)
 for index = 1, 8 do
 	API.Show("burst" .. tostring(index), "Burst " .. tostring(index), "Good", 20)
+	if index > CONFIG.MAX_VISIBLE then
+		API.Clear("burst" .. tostring(index - CONFIG.MAX_VISIBLE))
+	end
 	expect(physicalCount() <= CONFIG.MAX_VISIBLE, "Show admitted more than three physical pills")
 end
 expect(physicalCount() == 3 and rowOf("burst8") == nil, "Burst arrivals must wait behind still-visible exits")
@@ -514,22 +574,19 @@ expect(
 	"Only latest snapshot rows should enter after burst exits"
 )
 expect(not observedRows.burst4 and not observedRows.burst5, "Superseded deferred notices must never be admitted")
-API.Show("expiresWaiting", "Too Brief", "Good", 0.1)
-expect(rowOf("expiresWaiting") == nil, "Short transient must wait for capacity")
+API.Show("waitsTurn", "Waits Its Turn", "Good", 0.1)
+expect(rowOf("waitsTurn") == nil, "A fourth timed notice must wait for a free slot")
 advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
-expect(
-	not observedRows.expiresWaiting and rowOf("expiresWaiting") == nil,
-	"Expired deferred notice resurfaced after an exit"
-)
-API.Show("fill", "Fill Slot", "Good", 20)
-API.Show("expiresHidden", "Hidden Expiry", "Good", 0.1)
-expect(rowOf("expiresHidden") == nil, "Hidden-expiry fixture must initially wait for capacity")
+expect(not observedRows.waitsTurn, "A waiting notice must not push out a shown one")
+API.Clear("burst6")
+expect(rowOf("waitsTurn") == nil, "A waiting notice must still wait for the exit")
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
+expect(rowOf("waitsTurn") ~= nil, "A waiting notice must enter once a slot frees")
 setVisible(false)
-advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
-expect(not observedRows.expiresHidden, "Exit completion must not admit stale snapshots while hidden")
+advance(5)
 setVisible(true)
-advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
-expect(not observedRows.expiresHidden, "Returning visibility must not revive expired deferred notices")
+advance(0)
+expect(rowOf("waitsTurn") ~= nil, "Hidden time must not use up a shown notice's reading time")
 local reused = rowOf("burst8")
 API.Clear("burst8")
 API.Show("burst8", "Returned Again", "Tip")
@@ -540,6 +597,7 @@ expect(
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
 for index = 9, 14 do
 	API.Show("burst" .. tostring(index), "Instant " .. tostring(index), "Good", 20)
+	API.Clear(if index == 9 then "burst7" elseif index == 10 then "waitsTurn" else "burst" .. tostring(index - 2))
 	expect(physicalCount() <= CONFIG.MAX_VISIBLE, "Reduced motion synchronous exits must preserve capacity")
 end
 advance(0)

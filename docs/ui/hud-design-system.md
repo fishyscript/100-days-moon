@@ -74,6 +74,7 @@ Reuse these rather than redrawing them.
 | Crewmate row | `82946944666621` | |
 | Icons | heart `72036593641780`, apple `108384149559811`, O₂ `134499697955505`, gear `100275133551047`, guide `107669528838056`, dot `101128459493541` | |
 | Item icons (ours) | `HUDConfig.HOTBAR.ITEM_ICONS` | Drawn by [item_icons.py](../../tools/ui/item_icons.py) in the same style, with a soft dark outline |
+| Aim marker (ours) | dot `128060028755172`, ring `82978727776207`, marks hit `138621914483613` / rejected `73088475826329` / blocked `130716381858469` | Drawn white by [reticles.py](../../tools/ui/reticles.py) and tinted in game; see `HUDConfig.RETICLE` |
 
 ## Layout rules
 
@@ -110,3 +111,19 @@ Motion is defined in code, not in the art: `HUDConfig.MOTION`
 It's snappy, with `Back Out` arrivals at 0.15–0.3 s and quick exits, and
 reduced motion jumps straight to the end. New screens reuse the same
 keys, or add their own to that table.
+
+## Item tag and info card (ours, 2026-10-19)
+
+- Both use a dark rounded card instead of the brush hint pill:
+  - black at 0.4 transparency (tag) or 0.35 (card)
+  - corner radius 8 or 10 px
+
+  They hold two or more lines of text over bright item highlights, where the
+  hint pill (0.79, a wavy squiggle) didn't read.
+- Text is white Inter: Heavy for names and keys, SemiBold for the key line
+  and descriptions.
+- A brush divider (`81067042279771`) separates the card's title from its
+  body.
+- Sources: [HUDAimMarker](../../src/client/UI/HUD/HUDAimMarker.luau),
+  [ItemInfoOverlay](../../src/client/UI/ItemInfoOverlay.luau),
+  `HUDConfig.RETICLE.TAG` and `HUDConfig.ITEM_INFO`.

@@ -68,6 +68,7 @@ function HUDHints.Start(controller: Controller): () -> ()
 	local dropLabel: TextLabel? = nil
 	local shortcutLabels: { TextLabel } = {}
 	local originalTexts: { [TextLabel]: string } = {}
+	local originalSizes: { [GuiObject]: UDim2 } = {}
 	local boundParts: { [Instance]: boolean } = {}
 	local unregisterHints: (() -> ())? = nil
 	local unregisterDrop: (() -> ())? = nil
@@ -160,6 +161,10 @@ function HUDHints.Start(controller: Controller): () -> ()
 			label.Text = text
 		end
 		table.clear(originalTexts)
+		for row, size in originalSizes do
+			row.Size = size
+		end
+		table.clear(originalSizes)
 		table.clear(shortcutLabels)
 		table.clear(boundParts)
 		shortcuts, dropHolder, dropLabel = nil, nil, nil
@@ -193,6 +198,16 @@ function HUDHints.Start(controller: Controller): () -> ()
 			for _, row in rows do
 				local image = row.image
 				boundParts[image] = true
+				-- The artist sized these for a phone-height screen; they only show for keyboard
+				-- players, so draw them larger. Text is TextScaled and grows with the row.
+				local size = image.Size
+				originalSizes[image] = size
+				image.Size = UDim2.new(
+					size.X.Scale * CONFIG.ROW_SCALE,
+					size.X.Offset,
+					size.Y.Scale * CONFIG.ROW_SCALE,
+					size.Y.Offset
+				)
 				table.insert(bindingConnections, image:GetPropertyChangedSignal("LayoutOrder"):Connect(queueBind))
 				local label = image:FindFirstChild(CONFIG.TEXT_NAME)
 				if label and label:IsA("TextLabel") then

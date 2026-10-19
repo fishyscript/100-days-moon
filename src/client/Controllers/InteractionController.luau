@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local DropHintRules = require(ReplicatedStorage.Shared.Modules.DropHintRules)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
@@ -461,7 +462,10 @@ local function getOreTargetPresentation(target: Instance): (string?, Color3?)
 	return InteractionController._humanizeIdentifier(oreTypeAttribute), GameConfig.MINING.PRESENTATION.TARGET_COLOR
 end
 
+local refreshInteractionAction: () -> ()
+
 local function updateInteractionTargetIndicator()
+	refreshInteractionAction()
 	-- A directly hovered or dragged item should not be mislabeled by ore aim assist behind it.
 	local item = activeDraggedItem or pendingDraggedItem or hoveredWorldItem
 	if item and item:IsDescendantOf(Workspace) then
@@ -1966,6 +1970,57 @@ function InteractionController._requestEatItem(item: BasePart?)
 	})
 end
 
+-- Keyboard players get the key for the hovered item in the item tag over the aim marker
+-- ("[E] Pick Up"), matching what E does in _requestContextItem. Touch players have the
+-- action button instead.
+function InteractionController._getDesktopActionPrompt(): string?
+	local prompt = HUDConfig.RETICLE.PROMPT
+	local labels = HUDConfig.TOUCH_BUTTONS.LABELS
+	local item = hoveredWorldItem
+	if
+		item == nil
+		or activeDraggedItem ~= nil
+		or pendingDraggedItem ~= nil
+		or not isDesktopPointerAvailable()
+		or DropHintRules.ResolveInput(UserInputService.PreferredInput.Name, UserInputService:GetLastInputType().Name) ~= "Keyboard"
+		or not item:IsDescendantOf(Workspace)
+		or not InteractionController._canUseWorldActions(item)
+	then
+		return nil
+	end
+	local key = CONTEXT_KEY_CODE.Name
+	local action = InteractionController._getPickupBlockedText(item)
+	if action ~= nil then
+		-- The blocked reason replaces the key.
+	elseif
+		InteractionController._getUpgradeItemType(item) ~= nil and InteractionController._canUseUpgradeItem(item)
+	then
+		action = string.format(prompt.FORMAT, key, InteractionController._getUpgradeActionText(item))
+	elseif InteractionController._getUpgradeItemType(item) ~= nil then
+		action = InteractionController._getUpgradeRequirementText(item)
+	elseif isRechargeItem(item) then
+		action = string.format(prompt.FORMAT, key, labels.RECHARGE)
+	elseif isLoadoutPickup(item) then
+		action = string.format(prompt.FORMAT, key, labels.PICK_UP)
+	elseif isConsumable(item) then
+		action = string.format(prompt.FORMAT, key, labels.EAT)
+	end
+	local text = action or string.format(prompt.FORMAT, prompt.CARRY_KEY, prompt.CARRY_LABEL)
+	-- The item info card's key joins the same line (the card shows no key prompt for keyboards).
+	if InteractionController._getWorldItemTargetPresentation(item) ~= nil then
+		text ..= prompt.SEPARATOR .. string.format(
+			prompt.FORMAT,
+			GameConfig.WORLD_ITEMS.INFO.KEY_CODE.Name,
+			prompt.INFO_LABEL
+		)
+	end
+	return text
+end
+
+refreshInteractionAction = function(): ()
+	HelmetVisorHUDController.SetInteractionAction(InteractionController._getDesktopActionPrompt())
+end
+
 function InteractionController._requestPickupItem(item: BasePart?, revision: number?)
 	if not InteractionController._canUseWorldActions(item) or item == nil or not isLoadoutPickup(item) then
 		return
@@ -2873,6 +2928,7 @@ function InteractionController.Init()
 		end
 		refreshCurrentMiningAim()
 		updateWorldItemHover()
+		refreshInteractionAction()
 	end)
 	localPlayer.CharacterAdded:Connect(function()
 		resetMiningState()

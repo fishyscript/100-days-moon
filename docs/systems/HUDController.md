@@ -1,5 +1,31 @@
 # HUD (new game HUD)
 
+## Readability pass (2026-10-19)
+
+Human request: bigger notifications that don't vanish in a burst (after the
+first raid), bigger left hints on PC, a pickup prompt, a new-style center
+marker, item name display and info card, and slower hunger.
+
+- **Notifications.**
+  - Pills draw at `NOTIFICATIONS.SIZE.SCALE` (1.4x) and never under
+    `MIN_HEIGHT_PIXELS` (22). A phone's pill went from about 8 px to 22 px.
+  - Long messages may widen to `FIT.MAX_WIDTH_SCALE` (0.8) of the screen.
+  - The queue rules are in "Notifications (step 5)" below.
+
+  Sources: [view](../../src/client/UI/HUD/HUDNotificationView.luau),
+  [store](../../src/shared/UI/HUDNotifications.luau).
+- **Left hints.** 1.5x on PC; see "Hints (step 6)".
+- **Center marker, item tag and info card.** These are in
+  [HelmetPresentation](HelmetPresentation.md#aim-marker-item-tag-and-info-card-2026-10-19).
+- **Studio check (Claude, 2026-10-19):** desktop 1202×641 and iPhone 17 Pro
+  750×382. Covered:
+  - the pickaxe tag and prompt
+  - the info card
+  - the idle dot
+  - notification and hint sizes
+
+  No console errors from these modules.
+
 ## End-of-run results (2026-10-18)
 
 - `HUDController.Init` starts `HUDResults`. The controller keeps ownership of
@@ -320,10 +346,14 @@ Sources: [approved spec](../specs/new-game-hud.md#notifications),
 - `Show(key, text, kind, seconds?)` refreshes/replaces a key; equal text
   refreshes its timer without restarting typing. Omitting seconds makes it
   persistent. `Update(key, text)` swaps persistent text without typing;
-  `Clear(key)` removes it. Hidden/unbound arrivals wait, and elapsed
-  transients expire even while hidden. Three rows show at most, with the
-  oldest transient removed first on arrival. Extra persistent records wait
-  behind newer rows and return when space opens. Lobby calls are no-ops.
+  `Clear(key)` removes it. Three rows show at most. Persistent records fill
+  newest first, but leave one row for timed notices whenever any are waiting.
+  Timed notices queue instead of evicting each other (2026-10-19). A timed
+  notice's clock starts when it first shows and pauses while the HUD is
+  hidden. It stays at least as long as it takes to type in and read
+  (`NOTIFICATIONS.READ`). Problems go ahead of waiting tips and good news.
+  Past `MAX_WAITING` waiting tips, the oldest is dropped. Lobby calls are
+  no-ops.
 - Root/template/layout replacement disconnects the old binding, cancels
   typing, destroys clones and restores captured layout properties. The
   logical queue survives root replacement. Existing controller rules keep
@@ -390,6 +420,9 @@ Sources: [approved spec](../specs/new-game-hud.md#key-hints-and-drop-hint),
   The controller retains its stage, spectating, cinematic and crafting
   gates. The view changes text and holder visibility only; the step-2
   item-name label and drop-holder geometry stay intact.
+- The four shortcut rows draw at `HINTS.ROW_SCALE` (1.5x) the artist's
+  size, since they only show for keyboard players and read small on PC
+  (2026-10-19). The rows' sizes are restored on unbind.
 - Shortcut and drop text use config key names and Title Case labels.
   Cursor toggling and its hint share `GameConfig.CAMERA.CURSOR_TOGGLE_KEY_CODE`;
   store/eat/drop use their existing gameplay keys. `HUDConfig.GUIDE_KEY_CODE`

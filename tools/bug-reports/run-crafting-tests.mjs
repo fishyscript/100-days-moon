@@ -12,6 +12,7 @@ run(process.execPath, ['tools/expedition-integration/run-crafting-output-tests.m
 run(process.execPath, ['tools/expedition-integration/run-crafting-lifecycle-tests.mjs']);
 run(process.execPath, ['tools/bug-reports/run-crafting-action-tests.mjs']);
 run(process.execPath, ['tools/bug-reports/run-crafting-touch-layer-tests.mjs']);
+run(process.execPath, ['tools/fabricator-menu/run-tests.mjs']);
 
 const config = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8').replaceAll('\r\n', '\n');
 const recipeSection = config.slice(config.indexOf('\t\tRECIPES = {'));

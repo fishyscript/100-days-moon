@@ -1,0 +1,725 @@
+--!strict
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+type Config = typeof(require(ReplicatedStorage.Shared.Config.GameConfig).CRAFTING.MENU)
+-- TODO(config): CRAFTING.MENU.MOTION.REDUCED_SECONDS = 0.12.
+local REDUCED_SECONDS = 0.12
+type Baseline = { [string]: any }
+type Visual = {
+	scale: UIScale,
+	baseline: number,
+	enabled: boolean,
+	selected: boolean,
+	hovered: boolean,
+	pressed: boolean,
+	held: boolean,
+}
+local Reveal = {}
+Reveal.__index = Reveal
+export type Reveal = typeof(setmetatable({
+	_gui = nil :: any,
+	_config = nil :: any,
+	_baselines = {} :: { [Instance]: Baseline },
+	_tweens = {} :: { [Instance]: { [string]: Tween } },
+	_visuals = {} :: { [GuiObject]: Visual },
+	_owned = {} :: { Instance },
+	_connections = {} :: { RBXScriptConnection },
+	_generation = 0,
+	_channels = {} :: { [string]: number },
+	_epochs = {} :: { [Instance]: number },
+	_reduced = false,
+	_destroyed = false,
+	_feedbackObject = nil :: GuiObject?,
+	_readyCallback = nil :: (() -> ())?,
+}, Reveal))
+
+local function remember(self: Reveal, object: Instance, properties: { string }): Baseline
+	local baseline = self._baselines[object]
+	if not baseline then
+		baseline = {}
+		self._baselines[object] = baseline
+	end
+	for _, property in properties do
+		if baseline[property] == nil then
+			baseline[property] = (object :: any)[property]
+		end
+	end
+	return baseline
+end
+
+local function stopProperty(self: Reveal, object: Instance, property: string): ()
+	local properties = self._tweens[object]
+	if properties and properties[property] then
+		properties[property]:Cancel()
+		properties[property] = nil
+	end
+end
+
+local function tween(
+	self: Reveal,
+	object: Instance,
+	goals: { [string]: any },
+	seconds: number,
+	style: Enum.EasingStyle,
+	direction: Enum.EasingDirection
+): ()
+	local properties = self._tweens[object]
+	if not properties then
+		properties = {}
+		self._tweens[object] = properties
+	end
+	-- Track actual properties so unrelated effects cannot race an alpha/position channel.
+	for property, value in goals do
+		stopProperty(self, object, property)
+		local animation = TweenService:Create(object, TweenInfo.new(seconds, style, direction), { [property] = value })
+		properties[property] = animation
+		animation:Play()
+	end
+end
+
+local function later(self: Reveal, channel: string, seconds: number, callback: () -> (), root: Instance?): ()
+	local generation, token = self._generation, self._channels[channel]
+	local epoch = if root then self._epochs[root] else nil
+	task.delay(seconds, function()
+		if self._destroyed or self._generation ~= generation or self._channels[channel] ~= token then
+			return
+		end
+		if root and (not root.Parent or self._epochs[root] ~= epoch) then
+			return
+		end
+		callback()
+	end)
+end
+
+local function begin(self: Reveal, channel: string): ()
+	self._channels[channel] = (self._channels[channel] or 0) + 1
+end
+
+local function alphaProperties(object: Instance): { string }
+	if object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox") then
+		return { "BackgroundTransparency", "TextTransparency", "TextStrokeTransparency" }
+	elseif object:IsA("ImageLabel") or object:IsA("ImageButton") then
+		return { "BackgroundTransparency", "ImageTransparency" }
+	elseif object:IsA("GuiObject") then
+		return { "BackgroundTransparency" }
+	elseif object:IsA("UIStroke") then
+		return { "Transparency" }
+	end
+	return {}
+end
+
+local function visitAlpha(
+	self: Reveal,
+	root: Instance,
+	excluded: { [Instance]: boolean }?,
+	callback: (Instance, Baseline, { string }) -> ()
+): ()
+	local function visit(object: Instance): ()
+		if excluded and excluded[object] then
+			return
+		end
+		-- Hidden templates must keep their authored alpha so clones made during a
+		-- content swap do not inherit an animation's transparent state.
+		if object:IsA("GuiObject") and not object.Visible then
+			return
+		end
+		local properties = alphaProperties(object)
+		if #properties > 0 then
+			callback(object, remember(self, object, properties), properties)
+		end
+		for _, child in object:GetChildren() do
+			visit(child)
+		end
+	end
+	visit(root)
+end
+
+local function setHidden(self: Reveal, root: Instance, excluded: { [Instance]: boolean }?): ()
+	visitAlpha(self, root, excluded, function(object: Instance, _baseline: Baseline, properties: { string })
+		for _, property in properties do
+			stopProperty(self, object, property)
+			local target: any = object
+			target[property] = 1
+		end
+	end)
+end
+
+local function fade(
+	self: Reveal,
+	root: Instance,
+	hidden: boolean,
+	seconds: number,
+	style: Enum.EasingStyle,
+	direction: Enum.EasingDirection,
+	excluded: { [Instance]: boolean }?
+): ()
+	visitAlpha(self, root, excluded, function(object: Instance, baseline: Baseline, properties: { string })
+		local goals: { [string]: any } = {}
+		for _, property in properties do
+			goals[property] = if hidden then 1 else baseline[property]
+		end
+		tween(self, object, goals, seconds, style, direction)
+	end)
+end
+
+local function scaleFor(self: Reveal, object: GuiObject): Visual
+	local existing = self._visuals[object]
+	if existing then
+		return existing
+	end
+	-- Multiple UIScales do not reliably compose. Preserve an authored scale and
+	-- use transparency feedback alone for that node instead of adding another.
+	local authored = object:FindFirstChildOfClass("UIScale")
+	local scale = authored or Instance.new("UIScale")
+	if not authored then
+		scale.Name = "FabricatorMenuMotionScale"
+		scale.Parent = object
+		table.insert(self._owned, scale)
+		remember(self, scale, { "Scale" })
+	end
+	local visual = {
+		scale = scale,
+		baseline = scale.Scale,
+		enabled = authored == nil,
+		selected = false,
+		hovered = false,
+		pressed = false,
+		held = false,
+	}
+	self._visuals[object] = visual
+	return visual
+end
+
+local function offsetFor(self: Reveal, object: GuiObject, pixels: Vector2): UDim2
+	local ancestor: Instance? = object.Parent
+	while ancestor and ancestor ~= self._gui.Parent do
+		if ancestor:FindFirstChildOfClass("UIScale") then
+			return UDim2.fromOffset(pixels.X, pixels.Y)
+		end
+		ancestor = ancestor.Parent
+	end
+	local root = object
+	while root.Parent and root.Parent:IsA("GuiObject") do
+		root = root.Parent
+	end
+	local factor = 1
+	local camera = Workspace.CurrentCamera
+	if camera and (root.Size.X.Scale ~= 0 or root.Size.Y.Scale ~= 0) then
+		local reference = self._config.MOTION.REFERENCE_VIEWPORT
+		factor = math.min(camera.ViewportSize.X / reference.X, camera.ViewportSize.Y / reference.Y)
+	end
+	return UDim2.fromOffset(pixels.X * factor, pixels.Y * factor)
+end
+
+local function retarget(self: Reveal, object: GuiObject, releasing: boolean?): ()
+	local visual, motion = scaleFor(self, object), self._config.MOTION
+	if not visual.enabled then
+		return
+	end
+	stopProperty(self, visual.scale, "Scale")
+	if self._reduced then
+		visual.scale.Scale = visual.baseline
+		return
+	end
+	local factor = if visual.pressed or visual.held
+		then motion.PRESS_SCALE
+		elseif visual.hovered then motion.HOVER_SCALE
+		elseif visual.selected then motion.SELECTION_SCALE
+		else 1
+	local seconds = if visual.pressed or visual.held
+		then motion.PRESS_IN_SECONDS
+		elseif releasing then motion.PRESS_OUT_SECONDS
+		else motion.HOVER_SECONDS
+	tween(
+		self,
+		visual.scale,
+		{ Scale = visual.baseline * factor },
+		seconds,
+		if releasing then motion.SPRING_EASING_STYLE else motion.INTERACTION_EASING_STYLE,
+		if releasing then motion.SPRING_EASING_DIRECTION else motion.INTERACTION_EASING_DIRECTION
+	)
+end
+
+function Reveal.new(gui: ScreenGui, config: Config): Reveal
+	local self: Reveal = setmetatable({
+		_gui = gui,
+		_config = config,
+		_baselines = {},
+		_tweens = {},
+		_visuals = {},
+		_owned = {},
+		_connections = {},
+		_generation = 0,
+		_channels = {},
+		_epochs = setmetatable({}, { __mode = "k" }),
+		_reduced = false,
+		_destroyed = false,
+		_feedbackObject = nil,
+		_readyCallback = nil,
+	}, Reveal) :: any
+	for _, panel in config.MOTION.PANELS do
+		local group = gui:FindFirstChild(panel.NAME)
+		assert(group and group:IsA("GuiObject"), `[FabricatorMenuReveal] Missing {panel.NAME}`)
+		remember(self, group, { "Position" })
+	end
+	return self
+end
+
+function Reveal.BindButton(self: Reveal, button: GuiButton, visualObject: GuiObject?): ()
+	local object = visualObject or button
+	scaleFor(self, object)
+	local function update(hovered: boolean?, pressed: boolean?): ()
+		if self._destroyed then
+			return
+		end
+		local visual = scaleFor(self, object)
+		if (hovered == nil or visual.hovered == hovered) and (pressed == nil or visual.pressed == pressed) then
+			return
+		end
+		local releasing = visual.pressed and pressed == false
+		if hovered ~= nil then
+			visual.hovered = hovered
+		end
+		if pressed ~= nil then
+			visual.pressed = pressed
+		end
+		retarget(self, object, releasing)
+	end
+	table.insert(
+		self._connections,
+		button.MouseEnter:Connect(function()
+			local inputType = UserInputService:GetLastInputType()
+			if
+				button.Interactable
+				and (
+					inputType == Enum.UserInputType.MouseMovement
+					or inputType == Enum.UserInputType.MouseButton1
+					or inputType == Enum.UserInputType.MouseButton2
+				)
+			then
+				update(true, nil)
+			end
+		end)
+	)
+	table.insert(
+		self._connections,
+		button.MouseLeave:Connect(function()
+			update(false, false)
+		end)
+	)
+	local function isPress(input: InputObject): boolean
+		return input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.KeyCode == Enum.KeyCode.ButtonA
+			or input.KeyCode == Enum.KeyCode.Return
+			or input.KeyCode == Enum.KeyCode.Space
+	end
+	table.insert(
+		self._connections,
+		button.InputBegan:Connect(function(input: InputObject)
+			if button.Interactable and isPress(input) then
+				update(nil, true)
+			end
+		end)
+	)
+	table.insert(
+		self._connections,
+		button.InputEnded:Connect(function(input: InputObject)
+			if isPress(input) then
+				update(nil, false)
+			end
+		end)
+	)
+end
+
+function Reveal.Select(self: Reveal, object: GuiObject, selected: boolean): ()
+	if self._destroyed then
+		return
+	end
+	local visual = scaleFor(self, object)
+	if visual.selected == selected then
+		return
+	end
+	visual.selected = selected
+	retarget(self, object)
+end
+
+function Reveal.Details(self: Reveal, objects: { GuiObject }, swap: (() -> ())?): ()
+	if self._destroyed then
+		return
+	end
+	begin(self, "details")
+	local motion = self._config.MOTION
+	local outSeconds = if self._reduced then REDUCED_SECONDS / 2 else motion.DETAILS_OUT_SECONDS
+	local inSeconds = if self._reduced then REDUCED_SECONDS / 2 else motion.DETAILS_IN_SECONDS
+	for _, object in objects do
+		fade(self, object, true, outSeconds, motion.DETAILS_EASING_STYLE, motion.DETAILS_EASING_DIRECTION)
+	end
+	later(self, "details", outSeconds, function()
+		if swap then
+			swap()
+		end
+		for _, object in objects do
+			if not object.Parent then
+				continue
+			end
+			setHidden(self, object)
+			-- Only the fixed heading drops. Responsive description/stock and
+			-- layout-controlled material rows crossfade without caching positions.
+			if not self._reduced and object.Name == "TopInfoH" then
+				local baseline = remember(self, object, { "Position" })
+				stopProperty(self, object, "Position")
+				object.Position = baseline.Position
+					+ offsetFor(self, object, Vector2.new(0, -motion.DETAILS_DROP_PIXELS))
+				tween(
+					self,
+					object,
+					{ Position = baseline.Position },
+					inSeconds,
+					motion.DETAILS_EASING_STYLE,
+					motion.DETAILS_EASING_DIRECTION
+				)
+			end
+			fade(self, object, false, inSeconds, motion.DETAILS_EASING_STYLE, motion.DETAILS_EASING_DIRECTION)
+		end
+	end)
+end
+
+function Reveal.Pulse(self: Reveal, object: GuiObject, _color: Color3?, seconds: number?): ()
+	if self._destroyed then
+		return
+	end
+	local motion = self._config.MOTION
+	local duration = if self._reduced
+		then math.min(seconds or motion.PULSE_SECONDS, REDUCED_SECONDS)
+		else seconds or motion.PULSE_SECONDS
+	-- Alpha feedback preserves the artist's colors; color is a legacy API argument.
+	visitAlpha(self, object, nil, function(target: Instance, baseline: Baseline, properties: { string })
+		local goals: { [string]: any } = {}
+		for _, property in properties do
+			stopProperty(self, target, property)
+			local alphaTarget: any = target
+			alphaTarget[property] = baseline[property] + (1 - baseline[property]) * motion.PULSE_ALPHA
+			goals[property] = baseline[property]
+		end
+		tween(self, target, goals, duration, motion.INTERACTION_EASING_STYLE, motion.INTERACTION_EASING_DIRECTION)
+	end)
+end
+
+function Reveal.Success(self: Reveal, button: GuiObject): ()
+	if self._destroyed then
+		return
+	end
+	local visual, motion = scaleFor(self, button), self._config.MOTION
+	self:Pulse(button, nil, motion.SUCCESS_SECONDS)
+	if self._reduced or not visual.enabled then
+		return
+	end
+	stopProperty(self, visual.scale, "Scale")
+	visual.scale.Scale = visual.baseline * motion.SUCCESS_SCALE
+	tween(
+		self,
+		visual.scale,
+		{ Scale = visual.baseline },
+		motion.SUCCESS_SECONDS,
+		motion.SPRING_EASING_STYLE,
+		motion.SPRING_EASING_DIRECTION
+	)
+end
+
+function Reveal.Feedback(self: Reveal, label: TextLabel, button: GuiObject?): ()
+	if self._destroyed then
+		return
+	end
+	begin(self, "feedback")
+	local previous = self._feedbackObject
+	if previous then
+		stopProperty(self, previous, "Position")
+		local previousBaseline = self._baselines[previous]
+		if previous.Parent and previousBaseline then
+			previous.Position = previousBaseline.Position
+		end
+	end
+	self._feedbackObject = nil
+	local motion = self._config.MOTION
+	setHidden(self, label)
+	fade(
+		self,
+		label,
+		false,
+		math.min(motion.FEEDBACK_SECONDS, REDUCED_SECONDS),
+		motion.INTERACTION_EASING_STYLE,
+		motion.INTERACTION_EASING_DIRECTION
+	)
+	if button then
+		self:Pulse(button, nil, motion.FEEDBACK_SECONDS)
+	end
+	if self._reduced then
+		return
+	end
+	local object = button or label
+	self._feedbackObject = object
+	local baseline = remember(self, object, { "Position" })
+	local steps = motion.SHAKE_CYCLES * 2 + 1
+	local stepSeconds = motion.SHAKE_SECONDS / steps
+	for index = 1, steps do
+		later(self, "feedback", (index - 1) * stepSeconds, function()
+			local pixels = if index == steps
+				then 0
+				elseif index % 2 == 0 then -motion.SHAKE_PIXELS
+				else motion.SHAKE_PIXELS
+			tween(
+				self,
+				object,
+				{ Position = baseline.Position + offsetFor(self, object, Vector2.new(pixels, 0)) },
+				stepSeconds,
+				motion.SHAKE_EASING_STYLE,
+				motion.SHAKE_EASING_DIRECTION
+			)
+		end, object)
+	end
+end
+
+function Reveal.Forget(self: Reveal, root: Instance): ()
+	local objects = root:GetDescendants()
+	table.insert(objects, root)
+	for _, object in objects do
+		self._epochs[object] = (self._epochs[object] or 0) + 1
+		local properties = self._tweens[object]
+		if properties then
+			for _, animation in properties do
+				animation:Cancel()
+			end
+		end
+		self._tweens[object], self._baselines[object] = nil, nil
+		if object:IsA("GuiObject") then
+			self._visuals[object] = nil
+		end
+	end
+end
+
+function Reveal.SetReducedMotion(self: Reveal, reduced: boolean): ()
+	if self._destroyed or self._reduced == reduced then
+		return
+	end
+	self._reduced = reduced
+	if reduced then
+		local ready = self._readyCallback
+		self:Cancel()
+		if ready then
+			ready()
+		end
+	else
+		for object, visual in self._visuals do
+			if object.Parent and visual.selected then
+				retarget(self, object)
+			end
+		end
+	end
+end
+
+function Reveal.Cancel(self: Reveal): ()
+	if self._destroyed then
+		return
+	end
+	self._generation += 1
+	self._feedbackObject = nil
+	self._readyCallback = nil
+	for _, properties in self._tweens do
+		for _, animation in properties do
+			animation:Cancel()
+		end
+	end
+	table.clear(self._tweens)
+	for object, baseline in self._baselines do
+		if object.Parent then
+			local target: any = object
+			for property, value in baseline do
+				target[property] = value
+			end
+		end
+	end
+	for _, visual in self._visuals do
+		visual.selected, visual.hovered, visual.pressed, visual.held = false, false, false, false
+	end
+end
+
+function Reveal.Restore(self: Reveal): ()
+	self:Cancel()
+end
+
+local function cardsFor(self: Reveal): { GuiObject }
+	local result: { GuiObject } = {}
+	local classes = self._gui:FindFirstChild("ClassesF")
+	if classes then
+		local rows: { GuiObject } = {}
+		for _, row in classes:GetDescendants() do
+			if row:IsA("GuiObject") and row.Visible and row:GetAttribute("RecipeId") ~= nil then
+				table.insert(rows, row)
+			end
+		end
+		table.sort(rows, function(a: GuiObject, b: GuiObject): boolean
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		for _, row in rows do
+			local holder = row:FindFirstChild("Holder")
+			if holder and holder:IsA("GuiObject") then
+				table.insert(result, holder)
+			end
+		end
+	end
+	return result
+end
+
+local function transition(
+	self: Reveal,
+	opening: boolean,
+	isCurrent: () -> boolean,
+	reduced: boolean,
+	onCardsVisible: (() -> ())?
+): boolean
+	self:Cancel()
+	if self._destroyed or not isCurrent() then
+		return false
+	end
+	self._reduced = reduced
+	self._readyCallback = if opening then onCardsVisible else nil
+	begin(self, "transition")
+	local generation, motion = self._generation, self._config.MOTION
+	local cards = cardsFor(self)
+	local excluded: { [Instance]: boolean } = {}
+	for _, card in cards do
+		excluded[card] = true
+	end
+	local total = if reduced then REDUCED_SECONDS elseif opening then 0 else motion.CLOSE_SECONDS
+	for _, panel in motion.PANELS do
+		local object = self._gui:FindFirstChild(panel.NAME) :: GuiObject
+		local baseline = remember(self, object, { "Position" })
+		local seconds = if reduced then REDUCED_SECONDS elseif opening then panel.SECONDS else motion.CLOSE_SECONDS
+		local delaySeconds = if reduced or not opening then 0 else panel.DELAY
+		local style = if reduced
+			then motion.INTERACTION_EASING_STYLE
+			elseif opening then panel.EASING_STYLE
+			else motion.CLOSE_EASING_STYLE
+		local direction = if reduced
+			then motion.INTERACTION_EASING_DIRECTION
+			elseif opening then panel.EASING_DIRECTION
+			else motion.CLOSE_EASING_DIRECTION
+		local exclusions = if opening and panel.NAME == "ClassesF" then excluded else nil
+		total = math.max(total, delaySeconds + seconds)
+		if opening then
+			setHidden(self, object, exclusions)
+			if not reduced then
+				object.Position = baseline.Position + offsetFor(self, object, panel.OFFSET)
+			end
+		end
+		later(self, "transition", delaySeconds, function()
+			if not isCurrent() then
+				return
+			end
+			if not self._reduced then
+				tween(self, object, {
+					Position = if opening
+						then baseline.Position
+						else baseline.Position + offsetFor(
+							self,
+							object,
+							panel.OFFSET * motion.CLOSE_DISTANCE_FACTOR
+						),
+				}, seconds, style, direction)
+			end
+			fade(self, object, not opening, seconds, style, direction, exclusions)
+		end, object)
+	end
+	if opening then
+		for index, card in cards do
+			local baseline = remember(self, card, { "Position" })
+			setHidden(self, card)
+			if not reduced then
+				card.Position = baseline.Position + offsetFor(self, card, Vector2.new(-motion.CARDS_OFFSET_PIXELS, 0))
+			end
+			local delaySeconds = if reduced then 0 else motion.CARDS_DELAY + (index - 1) * motion.CARDS_STAGGER_SECONDS
+			local seconds = if reduced then REDUCED_SECONDS else motion.CARDS_SECONDS
+			total = math.max(total, delaySeconds + seconds)
+			later(self, "transition", delaySeconds, function()
+				if not isCurrent() then
+					return
+				end
+				if not self._reduced then
+					tween(
+						self,
+						card,
+						{ Position = baseline.Position },
+						seconds,
+						motion.CARDS_EASING_STYLE,
+						motion.CARDS_EASING_DIRECTION
+					)
+				end
+				fade(self, card, false, seconds, motion.CARDS_EASING_STYLE, motion.CARDS_EASING_DIRECTION)
+			end, card)
+		end
+		if onCardsVisible then
+			later(self, "transition", if reduced then REDUCED_SECONDS else motion.CARDS_DELAY, function()
+				if isCurrent() then
+					self._readyCallback = nil
+					onCardsVisible()
+				end
+			end)
+		end
+	end
+	task.wait(total)
+	return not self._destroyed and isCurrent() and self._generation == generation
+end
+
+function Reveal.Open(self: Reveal, isCurrent: () -> boolean, reduced: boolean, onCardsVisible: (() -> ())?): boolean
+	return transition(self, true, isCurrent, reduced, onCardsVisible)
+end
+
+function Reveal.Close(self: Reveal, isCurrent: () -> boolean, reduced: boolean): boolean
+	return transition(self, false, isCurrent, reduced, nil)
+end
+
+function Reveal.CraftState(self: Reveal, button: ImageButton, label: TextLabel, ready: boolean, held: boolean): ()
+	local baseline = remember(self, label, { "TextColor3" })
+	remember(self, button, { "ImageColor3" })
+	local motion, colors = self._config.MOTION, self._config.COLORS
+	tween(
+		self,
+		button,
+		{ ImageColor3 = if ready then colors.CRAFT_READY else colors.CRAFT_BLOCKED },
+		motion.HOVER_SECONDS,
+		motion.INTERACTION_EASING_STYLE,
+		motion.INTERACTION_EASING_DIRECTION
+	)
+	tween(
+		self,
+		label,
+		{ TextColor3 = if ready then baseline.TextColor3 else colors.CRAFT_BLOCKED_TEXT },
+		motion.HOVER_SECONDS,
+		motion.INTERACTION_EASING_STYLE,
+		motion.INTERACTION_EASING_DIRECTION
+	)
+	local visual = scaleFor(self, button)
+	visual.held = held
+	retarget(self, button)
+end
+
+function Reveal.Destroy(self: Reveal): ()
+	if self._destroyed then
+		return
+	end
+	self:Cancel()
+	self._destroyed = true
+	for _, connection in self._connections do
+		connection:Disconnect()
+	end
+	for _, object in self._owned do
+		object:Destroy()
+	end
+	table.clear(self._baselines)
+end
+
+return Reveal

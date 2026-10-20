@@ -1,6 +1,7 @@
 --!strict
 
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
 local SoundService = game:GetService("SoundService")
@@ -15,6 +16,8 @@ local OpeningLessonRules = require(ReplicatedStorage.Shared.Modules.OpeningLesso
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local CraftingFlowController = require(script.Parent.CraftingFlowController)
+local FabricatorMenuRules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
+local FabricatorMenuView = require(script.Parent.Parent.UI.FabricatorMenuView)
 
 type RecipeDefinition = CraftingCatalog.RecipeDefinition
 type MaterialDefinition = CraftingCatalog.MaterialDefinition
@@ -199,6 +202,10 @@ local selectedCategoryLevel = 0
 local selectedRecipeId: string? = nil
 local selectedRecipeCraftable = false
 local craftRequestPending = false
+local nextCraftRequestAt = -math.huge
+local menuView: FabricatorMenuView.View? = nil
+local legacyReady = false
+local renderMenu: () -> ()
 local detailPreviewAssetName: string? = nil
 local detailHasPreview = false
 local craftButtonHovered = false
@@ -1303,6 +1310,13 @@ local function updateCapacityTrack()
 end
 
 renderAll = function()
+	if menuView then
+		renderMenu()
+		return
+	end
+	if not legacyReady then
+		return
+	end
 	if
 		LOCAL_PLAYER:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME) ~= true
 		and selectedCategoryLevel > 1
@@ -1487,6 +1501,7 @@ local function bindCraftButton()
 		if
 			not selectedRecipeCraftable
 			or craftRequestPending
+			or os.clock() < nextCraftRequestAt
 			or recipe == nil
 			or not isRecipeSelectable(recipe)
 			or getCraftableCount(recipe) <= 0
@@ -1497,6 +1512,7 @@ local function bindCraftButton()
 		CraftingFlowController.PlayHologramClick()
 		pulseButton(craftButton)
 		craftRequestPending = true
+		nextCraftRequestAt = os.clock() + CONFIG.CRAFT_REQUEST_COOLDOWN_SECONDS
 		renderAll()
 		Packets.CraftingRequest.send({
 			recipeId = recipe.id,
@@ -1505,7 +1521,13 @@ local function bindCraftButton()
 end
 
 local function handleCraftingResult(data: CraftingResultData)
-	craftRequestPending = false
+	-- Output lifecycle feedback may arrive while a later craft is in flight.
+	if data.reason ~= CraftingResultReason.OutputCollected and data.reason ~= CraftingResultReason.OutputGrabbed then
+		craftRequestPending = false
+	end
+	if menuView and not data.accepted then
+		menuView:Reject()
+	end
 	if data.accepted then
 		if data.reason == CraftingResultReason.OutputCollected or data.reason == CraftingResultReason.OutputGrabbed then
 			if not CraftingFlowController.HandleOutputFeedback(data.outputId, data.reason) then
@@ -2011,7 +2033,7 @@ local function applyTouchLayout()
 	end
 end
 
-function CraftingUIController.Init()
+local function initHologram()
 	validateConfig()
 	local playerGui = LOCAL_PLAYER:WaitForChild("PlayerGui")
 	if not playerGui:IsA("PlayerGui") then
@@ -2032,6 +2054,7 @@ function CraftingUIController.Init()
 	generatorMarker = marker
 
 	resolveUI(playerGui)
+	legacyReady = true
 	applyTouchLayout()
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(applyTouchLayout)
 	local sound = SoundService:FindFirstChild(UI_CONFIG.OPEN_SOUND_NAME)
@@ -2145,6 +2168,277 @@ function CraftingUIController.Init()
 	if resourceGui.Enabled then
 		task.defer(playOpeningAnimation)
 	end
+end
+
+local function outputSlotOccupied(): boolean
+	for _, item in CollectionService:GetTagged("WorldItem") do
+		if item:IsDescendantOf(Workspace) and item:GetAttribute(CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME) == true then
+			return true
+		end
+	end
+	return false
+end
+
+local function menuState(recipe: RecipeDefinition, materials: { [string]: number }): FabricatorMenuRules.CraftState
+	return FabricatorMenuRules.GetCraftState({
+		recipe = recipe,
+		materials = materials,
+		shieldLevel = getGeneratorLevel(),
+		remainingStock = getStockRemaining(recipe),
+		prerequisiteMet = CraftingUIController._isUpgradePrerequisiteMet(recipe),
+		coalReserved = isCoalReserved(recipe),
+		requestInFlight = craftRequestPending,
+		outputSlotOccupied = outputSlotOccupied(),
+	})
+end
+
+local function menuMaterials(): ({ [string]: number }, { [string]: boolean })
+	local materials, discovered = {}, {}
+	for _, material in CraftingCatalog.GetFabricatorMaterials() do
+		materials[material.id] = getMaterialCount(material.id)
+		discovered[material.id] = LOCAL_PLAYER:GetAttribute(CONFIG.DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX .. material.id)
+			== true
+	end
+	return materials, discovered
+end
+
+local function menuSessionVisible(): boolean
+	return LOCAL_PLAYER:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) == true
+		and LOCAL_PLAYER:GetAttribute(CONFIG.PRESENTATION_ATTRIBUTE_NAME) == true
+		and LOCAL_PLAYER:GetAttribute(CONFIG.OUTPUT_INTERACTION_ATTRIBUTE_NAME) ~= true
+end
+
+renderMenu = function(): ()
+	local view = menuView
+	if view == nil then
+		return
+	end
+	local materials, discovered = menuMaterials()
+	local groups, errors = FabricatorMenuRules.BuildList(
+		CraftingCatalog.GetOrderedRecipes(),
+		CONFIG.MENU.CATEGORIES,
+		function(recipe: RecipeDefinition): FabricatorMenuRules.CraftState
+			-- In-flight / occupied apply to the action, not the persistent list
+			-- order and marks, which still describe the individual recipe.
+			local state = FabricatorMenuRules.GetCraftState({
+				recipe = recipe,
+				materials = materials,
+				shieldLevel = getGeneratorLevel(),
+				remainingStock = getStockRemaining(recipe),
+				prerequisiteMet = CraftingUIController._isUpgradePrerequisiteMet(recipe),
+				coalReserved = isCoalReserved(recipe),
+				requestInFlight = false,
+				outputSlotOccupied = false,
+			})
+			return state
+		end,
+		{ braceletAcquired = LOCAL_PLAYER:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME) == true }
+	)
+	assert(#errors == 0, table.concat(errors, "\n"))
+	local recipe = if selectedRecipeId then CraftingCatalog.GetRecipe(selectedRecipeId) else nil
+	if recipe == nil or not isRecipeVisible(recipe) then
+		local first = groups[1]
+		recipe = if first and first.rows[1] then first.rows[1].recipe else nil
+		selectedRecipeId = if recipe then recipe.id else nil
+	end
+	view:Render({
+		groups = groups,
+		selectedRecipeId = selectedRecipeId,
+		craftState = if recipe then menuState(recipe, materials) else nil,
+		materials = if recipe then FabricatorMenuRules.BuildMaterialRows(recipe, materials, discovered) else {},
+	})
+	if recipe and menuSessionVisible() then
+		CraftingFlowController.SetSelectedRecipe(recipe.id, not isRecipeUnlocked(recipe))
+	else
+		CraftingFlowController.ClearPreview()
+	end
+end
+
+local function requestMenuCraft(): ()
+	if not menuSessionVisible() or craftRequestPending or os.clock() < nextCraftRequestAt then
+		return
+	end
+	local recipe = if selectedRecipeId then CraftingCatalog.GetRecipe(selectedRecipeId) else nil
+	if recipe == nil or not isRecipeVisible(recipe) then
+		return
+	end
+	local materials = menuMaterials()
+	local state = menuState(recipe, materials)
+	if state.state ~= "Ready" then
+		if menuView then
+			menuView:Reject()
+		end
+		if state.notification then
+			CraftingFlowController.ShowNotification(state.notification, false)
+		end
+		renderAll()
+		return
+	end
+	CraftingFlowController.PlayHologramClick()
+	craftRequestPending = true
+	nextCraftRequestAt = os.clock() + CONFIG.CRAFT_REQUEST_COOLDOWN_SECONDS
+	renderAll()
+	Packets.CraftingRequest.send({ recipeId = recipe.id })
+end
+
+local function initMenu(gui: ScreenGui): ()
+	local gameMap = Workspace:WaitForChild(CONFIG.GAME_MAP_NAME)
+	generatorMarker = gameMap:WaitForChild("GeneratorMarker") :: BasePart
+	assert(generatorMarker:IsA("BasePart"), "GameMap.GeneratorMarker must be a BasePart")
+	local exiting, wasVisible = false, false
+	local view = FabricatorMenuView.new(gui, {
+		selectRecipe = function(id: string): ()
+			if not menuSessionVisible() or exiting then
+				return
+			end
+			if selectedRecipeId ~= id then
+				CraftingFlowController.PlayHologramClick()
+			end
+			selectedRecipeId = id
+			renderAll()
+		end,
+		craft = requestMenuCraft,
+		back = function(): ()
+			if exiting or not menuSessionVisible() then
+				return
+			end
+			exiting = true
+			CraftingFlowController.PlayHologramClick()
+			CraftingFlowController.ClearPreview()
+			if menuView then
+				menuView:SetVisible(false)
+			end
+			Packets.CraftingSessionRequest.send({ action = Network.CraftingAction.Exit })
+		end,
+		reject = function(message: string): ()
+			CraftingFlowController.PlayHologramClick()
+			CraftingFlowController.ShowNotification(message, false)
+		end,
+	})
+	menuView = view
+	gui.Enabled = false
+	local function syncSession(): ()
+		local active = LOCAL_PLAYER:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) == true
+		if not active then
+			craftRequestPending = false
+			exiting = false
+		end
+		local visible = menuSessionVisible() and not exiting
+		if visible and not wasVisible then
+			local sound = SoundService:FindFirstChild(UI_CONFIG.OPEN_SOUND_NAME)
+			if sound and sound:IsA("Sound") then
+				sound:Play()
+			end
+		end
+		wasVisible = visible
+		renderAll()
+		view:SetVisible(visible)
+	end
+	for _, attribute in
+		{ CONFIG.ACTIVE_ATTRIBUTE_NAME, CONFIG.PRESENTATION_ATTRIBUTE_NAME, CONFIG.OUTPUT_INTERACTION_ATTRIBUTE_NAME }
+	do
+		LOCAL_PLAYER:GetAttributeChangedSignal(attribute):Connect(function()
+			task.defer(syncSession)
+		end)
+	end
+	Packets.CraftingResult.listen(handleCraftingResult)
+	for _, recipe in CraftingCatalog.GetOrderedRecipes() do
+		local stockAttribute = assert(CraftingCatalog.GetStockRemainingAttributeName(recipe.id))
+		LOCAL_PLAYER:GetAttributeChangedSignal(stockAttribute):Connect(renderAll)
+	end
+	for _, material in CraftingCatalog.GetFabricatorMaterials() do
+		local attributeName = assert(CraftingCatalog.GetMaterialAttributeName(material.id))
+		local discoveryAttribute = CONFIG.DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX .. material.id
+		local function onMaterialChanged(): ()
+			if getMaterialCount(material.id) > 0 then
+				LOCAL_PLAYER:SetAttribute(discoveryAttribute, true)
+			end
+			renderAll()
+		end
+		LOCAL_PLAYER:GetAttributeChangedSignal(attributeName):Connect(onMaterialChanged)
+		LOCAL_PLAYER:GetAttributeChangedSignal(discoveryAttribute):Connect(renderAll)
+		onMaterialChanged()
+	end
+	for slot = 1, GameConfig.LOADOUT.HOTBAR_SIZE do
+		LOCAL_PLAYER:GetAttributeChangedSignal(`HotbarSlot{slot}ItemType`):Connect(renderAll)
+	end
+	LOCAL_PLAYER:GetAttributeChangedSignal(UpgradeCatalog.GetOxygenTierAttributeName()):Connect(renderAll)
+	LOCAL_PLAYER:GetAttributeChangedSignal(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME):Connect(renderAll)
+	for _, attribute in
+		{
+			GameConfig.BRACELET_ONBOARDING.RESERVED_COAL_ATTRIBUTE_NAME,
+			GameConfig.BRACELET_ONBOARDING.UNFUNDED_COUNT_ATTRIBUTE_NAME,
+		}
+	do
+		Workspace:GetAttributeChangedSignal(attribute):Connect(renderAll)
+	end
+	generatorMarker:GetAttributeChangedSignal("Level"):Connect(renderAll)
+	local outputConnections: { [Instance]: { RBXScriptConnection } } = {}
+	local function unwatch(item: Instance): ()
+		local connections = outputConnections[item]
+		if connections then
+			for _, connection in connections do
+				connection:Disconnect()
+			end
+			outputConnections[item] = nil
+		end
+		renderAll()
+	end
+	local function watch(item: Instance): ()
+		if outputConnections[item] then
+			return
+		end
+		outputConnections[item] = {
+			item:GetAttributeChangedSignal(CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME):Connect(renderAll),
+			item.AncestryChanged:Connect(function()
+				if not item:IsDescendantOf(Workspace) then
+					unwatch(item)
+				else
+					renderAll()
+				end
+			end),
+		}
+		renderAll()
+	end
+	CollectionService:GetInstanceAddedSignal("WorldItem"):Connect(watch)
+	CollectionService:GetInstanceRemovedSignal("WorldItem"):Connect(unwatch)
+	for _, item in CollectionService:GetTagged("WorldItem") do
+		watch(item)
+	end
+	gui.Destroying:Connect(function()
+		view:Destroy()
+		menuView = nil
+		CraftingFlowController.ClearPreview()
+		if LOCAL_PLAYER:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) == true then
+			Packets.CraftingSessionRequest.send({ action = Network.CraftingAction.Exit })
+		end
+	end)
+	syncSession()
+end
+
+-- The authored ScreenGui is installed separately. Keep the legacy UI until
+-- step 5, and release the server session if neither surface is available.
+function CraftingUIController.Init(): ()
+	local playerGui = LOCAL_PLAYER:WaitForChild("PlayerGui") :: PlayerGui
+	local gui = playerGui:FindFirstChild(CONFIG.MENU.SCREEN_GUI_NAME)
+	if gui and gui:IsA("ScreenGui") then
+		initMenu(gui)
+		return
+	end
+	warn(`[CraftingUIController] {CONFIG.MENU.SCREEN_GUI_NAME} missing; using hologram fallback when available`)
+	local hologram = playerGui:FindFirstChild(CONFIG.RESOURCE_UI_NAME, true)
+	if hologram and hologram:IsA("SurfaceGui") then
+		initHologram()
+		return
+	end
+	local function closeMissingSession(): ()
+		if LOCAL_PLAYER:GetAttribute(CONFIG.ACTIVE_ATTRIBUTE_NAME) == true then
+			CraftingFlowController.ClearPreview()
+			Packets.CraftingSessionRequest.send({ action = Network.CraftingAction.Exit })
+		end
+	end
+	LOCAL_PLAYER:GetAttributeChangedSignal(CONFIG.ACTIVE_ATTRIBUTE_NAME):Connect(closeMissingSession)
+	closeMissingSession()
 end
 
 return CraftingUIController

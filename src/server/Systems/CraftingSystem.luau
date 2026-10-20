@@ -680,6 +680,12 @@ function CraftingSystem.TryCraft(player: Player, recipeId: string): (boolean, nu
 		syncStock(teammate, recipeId, stock)
 	end
 	startOutputReveal(output)
+	local fabricator = if hoverPart then hoverPart.Parent else nil
+	if fabricator and fabricator:IsA("Model") then
+		local animationConfig = CONFIG.ARM_ANIMATION
+		fabricator:SetAttribute(animationConfig.SECONDS_ATTRIBUTE, OUTPUT_CONFIG.REVEAL_SECONDS)
+		fabricator:SetAttribute(animationConfig.STARTED_AT_ATTRIBUTE, Workspace:GetServerTimeNow())
+	end
 	TutorialProgressSystem.RecordAcceptedAction(player, "CraftItem", {
 		recipeId = recipe.id,
 		itemType = recipe.outputItemType,

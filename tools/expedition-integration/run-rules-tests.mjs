@@ -18,6 +18,9 @@ files.POIContentValidator = 'src/server/Modules/POIContentValidator.luau';
 files.OutcropRewardTransaction = 'src/server/Modules/OutcropRewardTransaction.luau';
 files.OutcropManifestValidator = 'src/server/Modules/OutcropManifestValidator.luau';
 files.OutcropManifestBuilder = 'src/server/Modules/OutcropManifestBuilder.luau';
+// Loaded only inside the arm tests' isolated client/server lifecycle fixtures.
+files.FabricatorArmController = 'src/client/Controllers/FabricatorArmController.luau';
+files.CraftingSystem = 'src/server/Systems/CraftingSystem.luau';
 // Loaded only by the Studio hook's offline scheduler fixture, never the generic service doubles.
 for (const name of ['DayCycle', 'RaidDirector', 'StudioDebugHook']) {
   files[name] = `src/server/Systems/${name}.luau`;
@@ -58,6 +61,67 @@ local function color(...) local v=value(...); v.__type="Color3"; return v end
 local function vector2(...) local v=value(...); v.__type="Vector2"; return v end
 local vector2Constructor={new=vector2,zero=vector2()}
 local colorConstructor={new=color,fromRGB=color,fromHSV=color,fromHex=color}
+local armVector=setmetatable({new=function(...)
+  local v=value(...); v.__type="Vector3"; return v
+end},{__index=constructor})
+-- Rigid-transform double for arm rules only. The generic presentation stub above
+-- deliberately cannot prove joint composition; these tests need real matrix math.
+local frameMethods = {}
+local frameMeta = {__index=frameMethods}
+local function frame(px,py,pz,r00,r01,r02,r10,r11,r12,r20,r21,r22)
+  return setmetatable({
+    p=value(px,py,pz), r={r00 or 1,r01 or 0,r02 or 0,r10 or 0,r11 or 1,r12 or 0,r20 or 0,r21 or 0,r22 or 1},
+    __type="CFrame",
+  },frameMeta)
+end
+function frameMethods:VectorToWorldSpace(v)
+  local r=self.r
+  return value(r[1]*v.X+r[2]*v.Y+r[3]*v.Z,r[4]*v.X+r[5]*v.Y+r[6]*v.Z,r[7]*v.X+r[8]*v.Y+r[9]*v.Z)
+end
+function frameMethods:Inverse()
+  local r=self.r
+  local inverse=frame(0,0,0,r[1],r[4],r[7],r[2],r[5],r[8],r[3],r[6],r[9])
+  inverse.p=inverse:VectorToWorldSpace(self.p)*-1
+  return inverse
+end
+function frameMethods:ToObjectSpace(other) return self:Inverse()*other end
+function frameMethods:GetComponents() return self.p.X,self.p.Y,self.p.Z,table.unpack(self.r) end
+frameMeta.__index=function(self,key)
+  if key=="Position" then return self.p end
+  if key=="RightVector" then return value(self.r[1],self.r[4],self.r[7]) end
+  if key=="UpVector" then return value(self.r[2],self.r[5],self.r[8]) end
+  if key=="LookVector" then return value(-self.r[3],-self.r[6],-self.r[9]) end
+  return frameMethods[key]
+end
+frameMeta.__eq=function(a,b)
+  if a.p.X~=b.p.X or a.p.Y~=b.p.Y or a.p.Z~=b.p.Z then return false end
+  for i=1,9 do if a.r[i]~=b.r[i] then return false end end
+  return true
+end
+frameMeta.__mul=function(a,b)
+  if getmetatable(b)~=frameMeta then return a.p+a:VectorToWorldSpace(b) end
+  local p=a.p+a:VectorToWorldSpace(b.p)
+  local r={}
+  for row=0,2 do for col=1,3 do
+    r[row*3+col]=a.r[row*3+1]*b.r[col]+a.r[row*3+2]*b.r[col+3]+a.r[row*3+3]*b.r[col+6]
+  end end
+  return frame(p.X,p.Y,p.Z,table.unpack(r))
+end
+local rigidFrame={}
+function rigidFrame.new(x,y,z,...)
+  if type(x)=="table" then return frame(x.X,x.Y,x.Z) end
+  return frame(x or 0,y or 0,z or 0,...)
+end
+function rigidFrame.fromAxisAngle(axis,angle)
+  local x,y,z=axis.X,axis.Y,axis.Z
+  local c,s=math.cos(angle),math.sin(angle)
+  local t=1-c
+  return frame(0,0,0,t*x*x+c,t*x*y-s*z,t*x*z+s*y,t*x*y+s*z,t*y*y+c,t*y*z-s*x,t*x*z-s*y,t*y*z+s*x,t*z*z+c)
+end
+function rigidFrame.Angles(x,y,z)
+  return rigidFrame.fromAxisAngle(value(1,0,0),x)*rigidFrame.fromAxisAngle(value(0,1,0),y)*rigidFrame.fromAxisAngle(value(0,0,1),z)
+end
+rigidFrame.identity=rigidFrame.new()
 local randomDouble = {new=function(seed)
   local state = seed % 2147483647
   local function nextUnit() state = (state * 48271) % 2147483647; return state / 2147483647 end
@@ -71,7 +135,7 @@ local function loadModule(ref)
   local chunk=assert(loadstring(assert(sources[name],name),name))
   setfenv(chunk,setmetatable({
     task={wait=function() end},script=node(name),require=loadModule,game={GetService=function(_,service) return node(service) end},
-    Vector2=vector2Constructor,Vector3=constructor,CFrame=constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
+    Vector2=vector2Constructor,Vector3=if name=="FabricatorArmRig" or name=="FabricatorArmRigTests" then armVector else constructor,CFrame=if name=="FabricatorArmRig" or name=="FabricatorArmRigTests" then rigidFrame else constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
     typeof=function(v) return if type(v)=="table" and rawget(v,"__type") then v.__type else host.typeof(v) end,
     NumberSequence=constructor,NumberSequenceKeypoint=constructor,ColorSequence=constructor,ColorSequenceKeypoint=constructor,
     NumberRange=constructor,Rect=constructor,Font=constructor,Enum=node("Enum"),Random=randomDouble,
@@ -86,13 +150,19 @@ for _, name in requested do
     local runtimeReport=loadModule(name).RunRuntime(sources)
     print("StudioDebugHook offline runtime PASS",runtimeReport.casesTested)
   end
+  if name == "FabricatorArmRigTests" then
+    local runtimeReport=loadModule(name).RunRuntime(sources)
+    print("FabricatorArmController offline runtime PASS",runtimeReport.casesTested)
+    local serverReport=loadModule(name).RunServer(sources.CraftingSystem)
+    print("FabricatorArm server acceptance PASS",serverReport.casesTested)
+  end
 end
 `;
 fs.mkdirSync('tmp/expedition-integration', { recursive: true });
 const file = path.join(root, 'tmp/expedition-integration/rules-bundle.luau');
 fs.writeFileSync(file, bundle);
 const tests = process.argv.slice(2);
-if (!tests.length) tests.push('StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
+if (!tests.length) tests.push('FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
 const result = spawnSync(path.join(root, 'tmp/class-integration/luau-cli/luau.exe'), [file, '-a', ...tests], { encoding: 'utf8' });
 process.stdout.write(result.stdout || ''); process.stderr.write(result.stderr || '');
 process.exitCode = result.status ?? 1;

@@ -23,6 +23,23 @@ Production permits physical spare non-upgrade weapons even when personal weapon 
 
 [GameConfig.luau](../../src/shared/Config/GameConfig.luau): `CRAFTING` includes `MATERIAL_ORDER`, `MATERIALS`, `RECIPES`, `MAX_MATERIAL_COUNT`, material/stock attribute prefixes, `OUTPUT`, preview/layout settings, and authored instance names; other reads include `BRACELET_ONBOARDING`, `GROUND_TOOLS`, `WORLD_ITEMS.DEFINITIONS`, `WORLD_ITEMS.ITEM_SIZE`, `RUN_OPENING.CONSTRUCTION.MACHINES_READY_ATTRIBUTE`, and `FOUNDATION.RUN_SESSION.RESTORE_RETRY_SECONDS`. UI also reads `GENERATOR.STARTING_LEVEL`, `LOADOUT.HOTBAR_SIZE`, and `ONBOARDING_PRESENTATION.COAL_RESERVED_MESSAGE`. [Server](../../src/server/Systems/CraftingSystem.luau), [catalog](../../src/shared/Modules/CraftingCatalog.luau), [client](../../src/client/Controllers/CraftingUIController.luau)
 
+## Arm animation
+
+After output creation, material spending and stock consumption succeed,
+`TryCraft` writes `CraftAnimSeconds` (number, `CRAFTING.OUTPUT.REVEAL_SECONDS`)
+then `CraftAnimStartedAt` (number, `Workspace:GetServerTimeNow()`) onto the
+resolved fabricator Model. Rejected crafts and paid-output restoration do not
+start a clip. No remote or saved data is added.
+[Acceptance path](../../src/server/Systems/CraftingSystem.luau),
+[config](../../src/shared/Config/GameConfig.luau),
+[offline acceptance tests](../../src/server/Tests/FabricatorArmRigTests.luau).
+
+The client enters during the reveal, works until its end, then exits for
+`ARM_ANIMATION.EXIT_SECONDS` (0.5 s). Native multi-client timing, arm clearance
+and phone/tablet/desktop appearance remain (verify).
+[Controller](../../src/client/Controllers/FabricatorArmController.luau),
+[approved spec](../specs/fabricator-arm-animation.md).
+
 ## Known issues
 
 - (verify) Confirm authored fabrication plate, output placement, recipe holograms, and mobile selection in Studio. Their presence/layout and visual acceptance are not established by this source review. [CraftingSystem.luau](../../src/server/Systems/CraftingSystem.luau), [CraftingUIController.luau](../../src/client/Controllers/CraftingUIController.luau)

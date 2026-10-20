@@ -21,6 +21,35 @@ Handles `CraftingSessionRequest` only for Exit and `CraftingRequest` after reque
 
 [GameConfig.luau](../../src/shared/Config/GameConfig.luau): `CRAFTING` authored paths, active/presentation/output attributes, `ENTRY_DISTANCE_TOLERANCE_STUDS`, `ENTRY_KEY_CODE`, `REENTRY_COOLDOWN_SECONDS`, `CRAFT_REQUEST_COOLDOWN_SECONDS`, `NOTIFICATION`, camera/exit/parallax/touch settings. Other client reads include `HUD.SCREEN_EFFECT`, `HUD.CROSSHAIR_OVERLAY.SCREEN_GUI_NAME`, `WORLD_ITEMS.INFO`, and `FOUNDATION.HUD.SCREEN_GUI_NAME`; server readiness uses `RUN_OPENING.CONSTRUCTION.MACHINES_READY_ATTRIBUTE`. [Server reads](../../src/server/Systems/CraftingFlowSystem.luau), [client reads](../../src/client/Controllers/CraftingFlowController.luau)
 
+## Arm animation
+
+The auto-discovered `FabricatorArmController` independently observes
+`GameMap.CraftArea.Fabricator`; incomplete/unrigged models stay silent.
+Each anchored animated MeshPart needs `AnimGroup`, `AnimParent`, `AnimKind`
+(strings), `AnimAxis` (unit Vector3 in the attachment's local axes),
+`AnimCraftValue`, `AnimMin`, `AnimMax` (finite numbers), and a direct child
+`AnimPivot` Attachment. Its `WorldCFrame` at rest defines the joint; no
+`AnimRestPivot` or `AnimCraftAngle` attribute is consumed. Roots use `AnimParent=""`.
+All material pieces in a group must describe the same joint and world pivot.
+Limits must include zero; angles are degrees, slides studs, and pulses are
+0–1 added transparency (zero is authored opacity). Hinge/yaw group names
+containing `finger` (case-insensitive) use the finger-close amplitude.
+[Rig](../../src/shared/Modules/FabricatorArmRig.luau),
+[attribute reader](../../src/client/Controllers/FabricatorArmController.luau).
+
+Server timestamps determine every pose, including late arrivals and return
+inside the 120-stud camera range. One RenderStepped connection exists only
+during a clip; hierarchy changes rebuild cached joints/part offsets outside it.
+Completion/removal restores exact rest CFrames and pulse transparency; pulse
+groups inherit parent motion but add no motion or resizing of their own.
+Camera/UI ownership and reduced-HUD-motion settings are unchanged.
+[Controller](../../src/client/Controllers/FabricatorArmController.luau),
+[timings/easing/attribute constants](../../src/shared/Config/GameConfig.luau),
+[offline math/lifecycle tests](../../src/server/Tests/FabricatorArmRigTests.luau).
+Real streaming, MicroProfiler idle cost, two-client playback and
+phone/tablet/desktop visuals remain (verify), including acceptance of world
+motion with reduced HUD motion enabled. [Spec](../specs/fabricator-arm-animation.md).
+
 ## Known issues
 
 - (verify) Confirm the authored console prompt and both camera targets resolve, and touch Exit/output controls restore normal input after a cinematic or power loss. [CraftingFlowSystem.luau](../../src/server/Systems/CraftingFlowSystem.luau), [CraftingFlowController.luau](../../src/client/Controllers/CraftingFlowController.luau)

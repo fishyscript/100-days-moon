@@ -2511,6 +2511,8 @@ local GameConfig = {
 				-- About FabricatorMarker's 10.2 studs: the whole machine shows between the panels.
 				MIN_DISTANCE_STUDS = 11,
 				MAX_DISTANCE_STUDS = 14,
+				-- Narrower screens step back by REFERENCE_ASPECT / aspect so the machine still fits.
+				REFERENCE_ASPECT = 16 / 9,
 				REFRAME_SECONDS = 0.35,
 				REFRAME_EASING_STYLE = Enum.EasingStyle.Quart,
 				REFRAME_EASING_DIRECTION = Enum.EasingDirection.Out,

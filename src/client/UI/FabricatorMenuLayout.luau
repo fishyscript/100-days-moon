@@ -54,14 +54,18 @@ local Layout = {}
 function Layout.GetMetrics(size: Vector2, config: UIConfig): Metrics
 	local phone: Metrics = config.PHONE :: Metrics
 	local desktop: Metrics = config.DESKTOP :: Metrics
-	local t = math.clamp((size.Y - phone.HEIGHT) / (desktop.HEIGHT - phone.HEIGHT), 0, 1)
+	-- Scale by the tighter dimension: on 4:3 tablets width limits, so the panels
+	-- shrink with it and the machine stays visible between them. Panel height
+	-- still follows the screen height, so tall screens get longer lists.
+	local heightT = math.clamp((size.Y - phone.HEIGHT) / (desktop.HEIGHT - phone.HEIGHT), 0, 1)
+	local t = math.min(heightT, math.clamp((size.X - phone.WIDTH) / (desktop.WIDTH - phone.WIDTH), 0, 1))
 	local result: Metrics = {}
 	for key, value in phone do
 		result[key] = value + (desktop[key] - value) * t
 	end
 	result.PANEL_WIDTH = math.min(result.PANEL_WIDTH, (size.X - result.SIDE_MARGIN * 2 - config.MIN_CENTRE_PIXELS) / 2)
 	result.PANEL_HEIGHT = math.min(
-		result.PANEL_HEIGHT,
+		phone.PANEL_HEIGHT + (desktop.PANEL_HEIGHT - phone.PANEL_HEIGHT) * heightT,
 		size.Y - result.PANEL_Y - result.BUTTON_BOTTOM - result.BUTTON_HEIGHT - config.PANEL_BUTTON_GAP
 	)
 	result.ROW_HEIGHT = math.max(config.MIN_TARGET_PIXELS, result.ROW_HEIGHT)

@@ -1034,15 +1034,18 @@ local function getMenuCameraTarget(): CFrame?
 		MENU_CAMERA.ELEVATION_DEGREES,
 		MENU_CAMERA.YAW_DEGREES
 	)
+	local viewport = camera.ViewportSize
+	local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else MENU_CAMERA.REFERENCE_ASPECT
+	local reach = math.max(1, MENU_CAMERA.REFERENCE_ASPECT / aspect)
 	local distance = FabricatorMenuCamera.GetFitDistance(
 		size,
 		direction,
 		CONFIG.CAMERA_FIELD_OF_VIEW,
-		camera.ViewportSize,
+		viewport,
 		MENU_CAMERA.PREVIEW_MIN,
 		MENU_CAMERA.PREVIEW_MAX,
-		MENU_CAMERA.MIN_DISTANCE_STUDS,
-		MENU_CAMERA.MAX_DISTANCE_STUDS
+		MENU_CAMERA.MIN_DISTANCE_STUDS * reach,
+		MENU_CAMERA.MAX_DISTANCE_STUDS * reach
 	)
 	-- Queries and exclusion allocations are event-driven, never in the render step.
 	local excluded: { Instance } = { marker }

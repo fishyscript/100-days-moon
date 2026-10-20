@@ -107,4 +107,12 @@ the bracelet, and the arms animate and return to rest. Two fixes came out of it:
 `MIN/MAX_DISTANCE_STUDS` 11/14 (was 5.5/12, which framed only the item) and desktop
 `BODY_BOTTOM` 32 (was 62, which clipped `HintT`). Commit `911f155`.
 
+Device check (Claude, 2026-10-20, Studio device emulator): phone (749×381) matched the
+approved phone frame; the material dot was moved next to its value (`cb4b373`). Tablet
+(1374×1031, 4:3) hid the machine behind 481 px panels, because metrics scaled by height
+only. `GetMetrics` now interpolates by the tighter of width and height, while panel height
+still follows the screen height; the camera's distance bounds grow by
+`MENU.CAMERA.REFERENCE_ASPECT / aspect` (16:9 reference) on narrower screens. Tablet result:
+368×723 panels, camera 14.7 studs, whole machine in view. Desktop and phone are unchanged.
+
 Studio-only acceptance (verify): compare phone/tablet/desktop screenshots with the approved PNGs; confirm Inter glyph widths, truncation, asset permissions/appearance, safe insets, real scrolling, touch chips/buttons, gamepad navigation and Q/B/E; verify reveal timing, reduced motion and sounds; verify the real fabricator/preview camera framing, build/pickup/reopen cycle, respawn/streaming, cleanup and idle profiler behavior. No native or published claim is made. Sources: approved images above, [original acceptance spec](../specs/fabricator-menu.md), and the offline test boundaries above.

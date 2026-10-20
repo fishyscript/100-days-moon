@@ -109,6 +109,11 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 		check(m.PANEL_Y + m.PANEL_HEIGHT <= size.Y, "Panels fit height")
 		check(m.ROW_HEIGHT >= 44 and m.ROW_TEXT >= 11 and m.HEADER_TEXT >= 11, "Touch and text floors")
 	end
+	-- 4:3 tablets (Studio's emulator and a 1024x768 iPad) keep the machine in view.
+	for _, size in { Vector2.new(1374, 1031), Vector2.new(1024, 768) } do
+		local m = Layout.GetMetrics(size, Config.CRAFTING.MENU.UI)
+		check(size.X - (m.PANEL_WIDTH + m.SIDE_MARGIN) * 2 >= size.X * 0.4, "Tablet keeps 40% of the width clear")
+	end
 	for _, path in
 		{
 			"Main.TopInfoH.StatusH.Bck",

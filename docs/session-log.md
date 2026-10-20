@@ -1207,8 +1207,12 @@ controls spec decision, then the raid pacing measurement.
   (1202×608), fast mode + `SkipOpening` + `DeliverCoal:2`: the menu builds and
   opens, the camera sits on the marker side (dot 0.998), Craft makes the T1
   bracelet, the arms animate and return to rest, and there are no crafting,
-  menu or arm errors. **Not checked:** phone and tablet sizes (the MCP can't
-  set Studio's device emulator), touch, gamepad, reduced motion, sounds.
+  menu or arm errors. Then, with the human switching Studio's device
+  emulator: phone matched the approved frame after moving the material dot
+  next to its value (`cb4b373`); tablet (4:3) hid the machine behind the
+  panels, fixed by scaling metrics by the tighter dimension and stepping the
+  camera back on narrower screens (see [FabricatorMenu](systems/FabricatorMenu.md)).
+  **Not checked:** real touch input, gamepad, reduced motion, sounds.
   Tests: rules, fabricator-menu, crafting and discovery runners pass;
   24 arm-controller runtime checks, 30 camera checks.
 - **Studio-side changes:** saved by the human after the camp install. Since
@@ -1217,9 +1221,9 @@ controls spec decision, then the raid pacing measurement.
   each `execute_luau` makes the MCP reset the camera to Custom, which can
   close the menu.
 - **Next:**
-  1. Phone (844×390) and tablet screenshots through the device emulator.
-  2. Spec step 5: retire the hologram fallback once those pass.
-  3. A real Rifle Battery icon and a lock glyph that renders in Inter.
+  1. Spec step 5: retire the hologram fallback.
+  2. A real Rifle Battery icon and a lock glyph that renders in Inter.
+  3. A touch playtest on a real phone.
 - **Open questions:**
   - About 84 MB of untracked image-generation attempts sit in
     `assets/concepts/fabricator-2026-10-19/`, `grinder-2026-10-19/` and the

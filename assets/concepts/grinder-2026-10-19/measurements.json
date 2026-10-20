@@ -1,0 +1,79 @@
+﻿{
+    "method":  "Unwarped pixel silhouette bounds: max(R,G,B)\u003c125 OR max-min\u003e50; approximate shadow and blue-gray background exclusion. Includes feet, roof bolts and motor. This is a raster proportion check, not proof of 3D identity.",
+    "views":  [
+                  {
+                      "file":  "view-three-quarter.png",
+                      "image_width":  1536,
+                      "image_height":  1024,
+                      "x":  57,
+                      "y":  31,
+                      "width":  1443,
+                      "height":  956,
+                      "ratio":  1.509414
+                  },
+                  {
+                      "file":  "view-front.png",
+                      "image_width":  1254,
+                      "image_height":  1254,
+                      "x":  31,
+                      "y":  198,
+                      "width":  1192,
+                      "height":  867,
+                      "ratio":  1.374856
+                  },
+                  {
+                      "file":  "view-back.png",
+                      "image_width":  1254,
+                      "image_height":  1254,
+                      "x":  21,
+                      "y":  151,
+                      "width":  1210,
+                      "height":  941,
+                      "ratio":  1.285866
+                  },
+                  {
+                      "file":  "view-left.png",
+                      "image_width":  1298,
+                      "image_height":  1212,
+                      "x":  47,
+                      "y":  42,
+                      "width":  1205,
+                      "height":  1077,
+                      "ratio":  1.118849
+                  },
+                  {
+                      "file":  "view-right.png",
+                      "image_width":  1254,
+                      "image_height":  1254,
+                      "x":  37,
+                      "y":  117,
+                      "width":  1180,
+                      "height":  1024,
+                      "ratio":  1.152344
+                  },
+                  {
+                      "file":  "view-top.png",
+                      "image_width":  1254,
+                      "image_height":  1254,
+                      "x":  56,
+                      "y":  124,
+                      "width":  1158,
+                      "height":  952,
+                      "ratio":  1.216387
+                  }
+              ],
+    "checks":  {
+                   "front_W_H":  1.374856,
+                   "left_D_H":  1.118849,
+                   "right_D_H":  1.152344,
+                   "top_W_D":  1.216387,
+                   "left_implied_W_D":  1.228813,
+                   "right_implied_W_D":  1.193095,
+                   "left_top_disagreement_percent":  1.022,
+                   "right_top_disagreement_percent":  1.915,
+                   "side_disagreement_percent":  2.907,
+                   "nominal_W_H":  1.2857142857142858,
+                   "nominal_D_H":  1.0714285714285714,
+                   "nominal_W_D":  1.2
+               }
+}

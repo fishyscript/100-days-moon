@@ -1,0 +1,4404 @@
+{
+  "object_count": 43,
+  "triangles": 11950,
+  "bounds_min": [
+    -4.5,
+    -2.8,
+    0.0
+  ],
+  "bounds_max": [
+    4.5,
+    2.8,
+    5.07
+  ],
+  "dimensions": [
+    9.0,
+    5.6,
+    5.07
+  ],
+  "objects": [
+    {
+      "name": "GRN_Anim_FrontStrip_Neon",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -2.63,
+        -2.7085,
+        1.6575
+      ],
+      "bounds_max": [
+        1.41,
+        -2.6735,
+        1.7625
+      ],
+      "origin": [
+        -0.6100000143051147,
+        -2.690999984741211,
+        1.7100000381469727
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.6100000143051147
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.690999984741211
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.7100000381469727
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Anim_MotorCap_Charcoal",
+      "triangles": 92,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        3.94,
+        0.316637,
+        2.296637
+      ],
+      "bounds_max": [
+        4.2,
+        1.543363,
+        3.523363
+      ],
+      "origin": [
+        4.070000171661377,
+        0.9300000071525574,
+        2.9100000858306885
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          4.070000171661377
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.9300000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          2.9100000858306885
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Anim_Roller_Bottom_Charcoal",
+      "triangles": 480,
+      "vertices": 248,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -3.235,
+        -0.6,
+        2.33
+      ],
+      "bounds_max": [
+        2.315,
+        0.2,
+        3.13
+      ],
+      "origin": [
+        -0.6100000143051147,
+        -0.20000000298023224,
+        2.7300000190734863
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.6100000143051147
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.20000000298023224
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          2.7300000190734863
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Anim_Roller_Bottom_Steel",
+      "triangles": 1580,
+      "vertices": 800,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -2.045,
+        -0.708011,
+        2.221989
+      ],
+      "bounds_max": [
+        0.825,
+        0.308011,
+        3.238011
+      ],
+      "origin": [
+        -0.6100000143051147,
+        -0.20000000298023224,
+        2.7300000190734863
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.6100000143051147
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.20000000298023224
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          2.7300000190734863
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Anim_Roller_Top_Charcoal",
+      "triangles": 480,
+      "vertices": 248,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -3.235,
+        -0.6,
+        3.43
+      ],
+      "bounds_max": [
+        2.315,
+        0.2,
+        4.23
+      ],
+      "origin": [
+        -0.6100000143051147,
+        -0.20000000298023224,
+        3.8299999237060547
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.6100000143051147
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.20000000298023224
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          3.8299999237060547
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Anim_Roller_Top_Steel",
+      "triangles": 1580,
+      "vertices": 800,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -2.045,
+        -0.701699,
+        3.328301
+      ],
+      "bounds_max": [
+        0.825,
+        0.301699,
+        4.331699
+      ],
+      "origin": [
+        -0.6100000143051147,
+        -0.20000000298023224,
+        3.8299999237060547
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.6100000143051147
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.20000000298023224
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          3.8299999237060547
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Bearings_Charcoal",
+      "triangles": 496,
+      "vertices": 256,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -3.2265,
+        -0.57,
+        2.36
+      ],
+      "bounds_max": [
+        2.72,
+        0.17,
+        4.2
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Body_Sage",
+      "triangles": 468,
+      "vertices": 248,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -4.018695,
+        -2.575,
+        0.5
+      ],
+      "bounds_max": [
+        4.018696,
+        2.359161,
+        2.199162
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_DriveCover_Sand",
+      "triangles": 276,
+      "vertices": 140,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        2.35,
+        -0.63,
+        2.187474
+      ],
+      "bounds_max": [
+        2.62,
+        1.005669,
+        4.264709
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Fasteners_Metal",
+      "triangles": 800,
+      "vertices": 450,
+      "materials": [
+        "Metal_PanelFasteners"
+      ],
+      "bounds_min": [
+        -4.069161,
+        -1.165,
+        0.839638
+      ],
+      "bounds_max": [
+        4.083126,
+        2.436921,
+        5.07
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Feet_Charcoal",
+      "triangles": 672,
+      "vertices": 352,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -4.5,
+        -2.8,
+        0.0
+      ],
+      "bounds_max": [
+        4.5,
+        2.8,
+        0.885
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_FootBolts_Yellow",
+      "triangles": 176,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -4.018015,
+        -2.318015,
+        0.605
+      ],
+      "bounds_max": [
+        4.018015,
+        2.318015,
+        0.775
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_GaugeFace_Sand",
+      "triangles": 124,
+      "vertices": 64,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        0.804,
+        -2.6625,
+        0.764
+      ],
+      "bounds_max": [
+        1.496,
+        -2.6275,
+        1.456
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_GaugeNeedle_Charcoal",
+      "triangles": 56,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        0.955,
+        -2.6925,
+        1.055
+      ],
+      "bounds_max": [
+        1.195398,
+        -2.56,
+        1.35
+      ],
+      "origin": [
+        1.149999976158142,
+        -2.559999942779541,
+        1.1100000143051147
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          1.149999976158142
+        ],
+        [
+          0.0,
+          -4.371138828673793e-08,
+          -1.0,
+          -2.559999942779541
+        ],
+        [
+          0.0,
+          1.0,
+          -4.371138828673793e-08,
+          1.1100000143051147
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_GaugeRim_Charcoal",
+      "triangles": 384,
+      "vertices": 192,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        0.7,
+        -2.69,
+        0.66
+      ],
+      "bounds_max": [
+        1.6,
+        -2.56,
+        1.56
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_GaugeTicks_Charcoal",
+      "triangles": 96,
+      "vertices": 64,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        0.821,
+        -2.679,
+        0.781
+      ],
+      "bounds_max": [
+        1.479,
+        -2.663,
+        1.439
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Hardware_Metal",
+      "triangles": 592,
+      "vertices": 320,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -3.3415,
+        -2.6545,
+        0.708
+      ],
+      "bounds_max": [
+        3.94,
+        1.53,
+        4.065001
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_HazardLip_Charcoal",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -2.63,
+        -2.685,
+        1.8
+      ],
+      "bounds_max": [
+        1.41,
+        -2.465,
+        2.04
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_HazardPaint_Yellow",
+      "triangles": 34,
+      "vertices": 68,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -2.63,
+        -2.69,
+        1.8
+      ],
+      "bounds_max": [
+        1.41,
+        -2.465,
+        2.046
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_HopperRearStop_Charcoal",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -2.63,
+        -0.765,
+        2.04
+      ],
+      "bounds_max": [
+        1.41,
+        -0.645,
+        2.14
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_HopperWalls_Sand",
+      "triangles": 328,
+      "vertices": 168,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -2.97,
+        -2.615,
+        1.959088
+      ],
+      "bounds_max": [
+        1.75,
+        -0.610396,
+        2.998534
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_HoseCollars_Metal",
+      "triangles": 184,
+      "vertices": 96,
+      "materials": [
+        "Metal_Collars"
+      ],
+      "bounds_min": [
+        2.44,
+        -0.062163,
+        3.66
+      ],
+      "bounds_max": [
+        3.596992,
+        1.056993,
+        4.602163
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_HoseSockets_Charcoal",
+      "triangles": 184,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        1.55,
+        -0.096799,
+        3.54
+      ],
+      "bounds_max": [
+        3.66,
+        1.105,
+        4.636799
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Hose_Charcoal",
+      "triangles": 308,
+      "vertices": 156,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        2.477837,
+        -0.0246,
+        3.622777
+      ],
+      "bounds_max": [
+        3.554998,
+        1.014197,
+        4.566073
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_HousingBack_Sand",
+      "triangles": 108,
+      "vertices": 56,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -2.385,
+        1.495,
+        2.155
+      ],
+      "bounds_max": [
+        1.165,
+        1.725,
+        4.905
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_HousingCheeks_Sand",
+      "triangles": 384,
+      "vertices": 196,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -3.094393,
+        -0.84,
+        2.14
+      ],
+      "bounds_max": [
+        1.874393,
+        1.755028,
+        4.95
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_HousingRoof_Sand",
+      "triangles": 108,
+      "vertices": 56,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -2.38,
+        -0.39,
+        4.45
+      ],
+      "bounds_max": [
+        1.16,
+        1.53,
+        4.95
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_IndicatorPanel_Charcoal",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -0.275,
+        -2.612,
+        0.66
+      ],
+      "bounds_max": [
+        0.515,
+        -2.537,
+        1.54
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Indicator_Full_Neon",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -0.05,
+        -2.6445,
+        1.26
+      ],
+      "bounds_max": [
+        0.29,
+        -2.6095,
+        1.36
+      ],
+      "origin": [
+        0.11999999731779099,
+        -2.626999855041504,
+        1.309999942779541
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.11999999731779099
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.626999855041504
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.309999942779541
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Indicator_Low_Neon",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -0.05,
+        -2.6445,
+        0.84
+      ],
+      "bounds_max": [
+        0.29,
+        -2.6095,
+        0.94
+      ],
+      "origin": [
+        0.11999999731779099,
+        -2.626999855041504,
+        0.8899999260902405
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.11999999731779099
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.626999855041504
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.8899999260902405
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Indicator_Medium_Neon",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -0.05,
+        -2.6445,
+        1.05
+      ],
+      "bounds_max": [
+        0.29,
+        -2.6095,
+        1.15
+      ],
+      "origin": [
+        0.11999999731779099,
+        -2.626999855041504,
+        1.0999999046325684
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.11999999731779099
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.626999855041504
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.0999999046325684
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_IntakeStripSeat_Charcoal",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -2.67,
+        -2.675,
+        1.615
+      ],
+      "bounds_max": [
+        1.45,
+        -2.515,
+        1.805
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_MotorClamp_Yellow",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        3.09,
+        0.14,
+        2.29
+      ],
+      "bounds_max": [
+        3.55,
+        0.42,
+        2.53
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_MotorMounts_Charcoal",
+      "triangles": 224,
+      "vertices": 120,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        2.15,
+        -0.22,
+        2.155
+      ],
+      "bounds_max": [
+        4.02,
+        1.58,
+        3.228755
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_MotorVents_Recess",
+      "triangles": 132,
+      "vertices": 72,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        2.925,
+        0.3005,
+        2.375
+      ],
+      "bounds_max": [
+        3.715,
+        0.3255,
+        3.175
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Motor_Sage",
+      "triangles": 384,
+      "vertices": 200,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        2.69,
+        0.28283,
+        2.26283
+      ],
+      "bounds_max": [
+        3.95,
+        1.57717,
+        3.61
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_PanelSeams_Charcoal",
+      "triangles": 204,
+      "vertices": 112,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -4.031891,
+        -0.491893,
+        0.558388
+      ],
+      "bounds_max": [
+        4.031891,
+        2.343651,
+        2.131612
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Plinth_Charcoal",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -4.2,
+        -2.6,
+        0.0
+      ],
+      "bounds_max": [
+        4.2,
+        2.6,
+        0.51
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_RollerOpening_Recess",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -2.605,
+        0.67,
+        2.13
+      ],
+      "bounds_max": [
+        1.385,
+        0.79,
+        4.53
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_ServicePanels_Sage",
+      "triangles": 180,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -4.019491,
+        -0.14,
+        0.79013
+      ],
+      "bounds_max": [
+        4.019491,
+        2.384137,
+        1.94144
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_Stripe_Orange",
+      "triangles": 156,
+      "vertices": 284,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -4.004511,
+        -2.524566,
+        0.66
+      ],
+      "bounds_max": [
+        4.004512,
+        2.352987,
+        0.932021
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "GRN_VentSlots_Recess",
+      "triangles": 168,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -4.013986,
+        0.11,
+        0.982285
+      ],
+      "bounds_max": [
+        4.013986,
+        1.47,
+        1.757605
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "Runtime_RSP_Hopper_DarkRubber",
+      "triangles": 12,
+      "vertices": 8,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -2.63,
+        -2.575,
+        1.93
+      ],
+      "bounds_max": [
+        1.41,
+        -0.725,
+        2.05
+      ],
+      "origin": [
+        -0.6100000143051147,
+        -1.649999976158142,
+        1.9900000095367432
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.6100000143051147
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.649999976158142
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.9900000095367432
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "MODEL_SCALE": 1.0,
+  "build_parameters": {
+    "resolution": 640,
+    "samples": 24,
+    "mask_samples": 4,
+    "denoising": false,
+    "threads": 2
+  },
+  "source_sha256": {
+    "build_grinder.py": "3bfbbdacc98c3135282212dbdd2b3374f0a1c6bc1e85aec2cc70ac3f4cc92ae5",
+    "kit_grinder.py": "8a4ad6a5e7cfedcfc90d50c25817b210f8971db63750dd0be697f5dd6cda02a3",
+    "run_grinder.py": "8ae03859690a8ca078588e08e105b66eb156b43315334c7c55815f1af74266c9",
+    "gen_kit.py": "4adfc0f4e36a9d826fdfe291e3ea2630b3f8b0c0a71f06f83bda39e5df96a422",
+    "palette.json": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1"
+  },
+  "family_materials": {
+    "Sage": {
+      "material_name": "SmoothPlastic_Sage",
+      "srgb_hex": "#737A65",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Sand": {
+      "material_name": "SmoothPlastic_Sand",
+      "srgb_hex": "#B4A186",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Charcoal": {
+      "material_name": "SmoothPlastic_Charcoal",
+      "srgb_hex": "#3B3F42",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Yellow": {
+      "material_name": "SmoothPlastic_Yellow",
+      "srgb_hex": "#D2992D",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Orange": {
+      "material_name": "SmoothPlastic_Orange",
+      "srgb_hex": "#BC6E3F",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Bolts": {
+      "material_name": "Metal_Bolts",
+      "srgb_hex": "#787776",
+      "RobloxMaterial": "Metal"
+    },
+    "PanelFasteners": {
+      "material_name": "Metal_PanelFasteners",
+      "srgb_hex": "#4D4F50",
+      "RobloxMaterial": "Metal"
+    },
+    "Collars": {
+      "material_name": "Metal_Collars",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Steel": {
+      "material_name": "Metal_Steel",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Cyan": {
+      "material_name": "Neon_Cyan",
+      "srgb_hex": "#5BF2FA",
+      "RobloxMaterial": "Neon"
+    },
+    "Recess": {
+      "material_name": "SmoothPlastic_Recess",
+      "srgb_hex": "#090908",
+      "RobloxMaterial": "SmoothPlastic"
+    }
+  },
+  "hopper_floor": {
+    "name": "Runtime_RSP_Hopper_DarkRubber",
+    "size_studs": [
+      4.04,
+      1.85,
+      0.12
+    ],
+    "center_studs": [
+      -0.61,
+      -1.65,
+      1.99
+    ],
+    "top_z_studs": 2.05,
+    "rotation_euler": [
+      0,
+      0,
+      0
+    ],
+    "clean_box": true
+  },
+  "proportions": {
+    "plinth_height": 0.51,
+    "body_shoulder_top": 2.2,
+    "body_height_above_plinth": 1.7,
+    "housing_bottom": 2.14,
+    "housing_top": 4.95,
+    "housing_height": 2.81,
+    "housing_depth": 2.6,
+    "mouth_width": 4.04,
+    "mouth_depth": 1.85,
+    "roof_to_teeth_clearance": 0.105,
+    "floor_to_teeth_clearance": 0.165
+  },
+  "export_roundtrips": {
+    "fbx": {
+      "checks": {
+        "object_count": true,
+        "names": true,
+        "total_triangles": true,
+        "per_object_triangles": true,
+        "bounds": true,
+        "origins": true,
+        "world_matrices_and_local_axes": true,
+        "runtime_floor_unit_scale": true,
+        "runtime_floor_identity_rotation": true,
+        "single_material": true,
+        "material_names": true,
+        "no_actions": true
+      },
+      "object_count": 43,
+      "triangles": 11950,
+      "dimensions": [
+        9.0,
+        5.6,
+        5.07
+      ],
+      "objects": [
+        {
+          "name": "GRN_Anim_FrontStrip_Neon",
+          "triangles": 44,
+          "vertices": 24,
+          "materials": [
+            "Neon_Cyan"
+          ],
+          "bounds_min": [
+            -2.63,
+            -2.7085,
+            1.6575
+          ],
+          "bounds_max": [
+            1.41,
+            -2.6735,
+            1.7625
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -2.690999984741211,
+            1.709999918937683
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Anim_MotorCap_Charcoal",
+          "triangles": 92,
+          "vertices": 48,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            3.94,
+            0.316637,
+            2.296637
+          ],
+          "bounds_max": [
+            4.2,
+            1.543363,
+            3.523363
+          ],
+          "origin": [
+            4.070000171661377,
+            0.9300000071525574,
+            2.9099998474121094
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Anim_Roller_Bottom_Charcoal",
+          "triangles": 480,
+          "vertices": 248,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -3.235,
+            -0.6,
+            2.33
+          ],
+          "bounds_max": [
+            2.315,
+            0.2,
+            3.13
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -0.19999998807907104,
+            2.7300000190734863
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Anim_Roller_Bottom_Steel",
+          "triangles": 1580,
+          "vertices": 800,
+          "materials": [
+            "Metal_Steel"
+          ],
+          "bounds_min": [
+            -2.045,
+            -0.708011,
+            2.221989
+          ],
+          "bounds_max": [
+            0.825,
+            0.308011,
+            3.238011
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -0.19999998807907104,
+            2.7300000190734863
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Anim_Roller_Top_Charcoal",
+          "triangles": 480,
+          "vertices": 248,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -3.235,
+            -0.6,
+            3.43
+          ],
+          "bounds_max": [
+            2.315,
+            0.2,
+            4.23
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -0.19999998807907104,
+            3.8299999237060547
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Anim_Roller_Top_Steel",
+          "triangles": 1580,
+          "vertices": 800,
+          "materials": [
+            "Metal_Steel"
+          ],
+          "bounds_min": [
+            -2.045,
+            -0.701699,
+            3.328301
+          ],
+          "bounds_max": [
+            0.825,
+            0.301699,
+            4.331699
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -0.19999998807907104,
+            3.8299999237060547
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Bearings_Charcoal",
+          "triangles": 496,
+          "vertices": 256,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -3.2265,
+            -0.57,
+            2.36
+          ],
+          "bounds_max": [
+            2.72,
+            0.17,
+            4.2
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Body_Sage",
+          "triangles": 468,
+          "vertices": 248,
+          "materials": [
+            "SmoothPlastic_Sage"
+          ],
+          "bounds_min": [
+            -4.018695,
+            -2.575,
+            0.5
+          ],
+          "bounds_max": [
+            4.018696,
+            2.359161,
+            2.199162
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_DriveCover_Sand",
+          "triangles": 276,
+          "vertices": 140,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            2.35,
+            -0.63,
+            2.187474
+          ],
+          "bounds_max": [
+            2.62,
+            1.005669,
+            4.264709
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Fasteners_Metal",
+          "triangles": 800,
+          "vertices": 450,
+          "materials": [
+            "Metal_PanelFasteners"
+          ],
+          "bounds_min": [
+            -4.069161,
+            -1.165,
+            0.839638
+          ],
+          "bounds_max": [
+            4.083126,
+            2.436921,
+            5.07
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Feet_Charcoal",
+          "triangles": 672,
+          "vertices": 352,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -4.5,
+            -2.8,
+            0.0
+          ],
+          "bounds_max": [
+            4.5,
+            2.8,
+            0.885
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_FootBolts_Yellow",
+          "triangles": 176,
+          "vertices": 96,
+          "materials": [
+            "SmoothPlastic_Yellow"
+          ],
+          "bounds_min": [
+            -4.018015,
+            -2.318015,
+            0.605
+          ],
+          "bounds_max": [
+            4.018015,
+            2.318015,
+            0.775
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_GaugeFace_Sand",
+          "triangles": 124,
+          "vertices": 64,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            0.804,
+            -2.6625,
+            0.764
+          ],
+          "bounds_max": [
+            1.496,
+            -2.6275,
+            1.456
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_GaugeNeedle_Charcoal",
+          "triangles": 56,
+          "vertices": 32,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            0.955,
+            -2.6925,
+            1.055
+          ],
+          "bounds_max": [
+            1.195398,
+            -2.56,
+            1.35
+          ],
+          "origin": [
+            1.149999976158142,
+            -2.559999942779541,
+            1.1100000143051147
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_GaugeRim_Charcoal",
+          "triangles": 384,
+          "vertices": 192,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            0.7,
+            -2.69,
+            0.66
+          ],
+          "bounds_max": [
+            1.6,
+            -2.56,
+            1.56
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_GaugeTicks_Charcoal",
+          "triangles": 96,
+          "vertices": 64,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            0.821,
+            -2.679,
+            0.781
+          ],
+          "bounds_max": [
+            1.479,
+            -2.663,
+            1.439
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Hardware_Metal",
+          "triangles": 592,
+          "vertices": 320,
+          "materials": [
+            "Metal_Steel"
+          ],
+          "bounds_min": [
+            -3.3415,
+            -2.6545,
+            0.708
+          ],
+          "bounds_max": [
+            3.94,
+            1.53,
+            4.065001
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HazardLip_Charcoal",
+          "triangles": 44,
+          "vertices": 24,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -2.63,
+            -2.685,
+            1.8
+          ],
+          "bounds_max": [
+            1.41,
+            -2.465,
+            2.04
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HazardPaint_Yellow",
+          "triangles": 34,
+          "vertices": 68,
+          "materials": [
+            "SmoothPlastic_Yellow"
+          ],
+          "bounds_min": [
+            -2.63,
+            -2.69,
+            1.8
+          ],
+          "bounds_max": [
+            1.41,
+            -2.465,
+            2.046
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HopperRearStop_Charcoal",
+          "triangles": 44,
+          "vertices": 24,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -2.63,
+            -0.765,
+            2.04
+          ],
+          "bounds_max": [
+            1.41,
+            -0.645,
+            2.14
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HopperWalls_Sand",
+          "triangles": 328,
+          "vertices": 168,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            -2.97,
+            -2.615,
+            1.959088
+          ],
+          "bounds_max": [
+            1.75,
+            -0.610395,
+            2.998534
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HoseCollars_Metal",
+          "triangles": 184,
+          "vertices": 96,
+          "materials": [
+            "Metal_Collars"
+          ],
+          "bounds_min": [
+            2.44,
+            -0.062163,
+            3.66
+          ],
+          "bounds_max": [
+            3.596992,
+            1.056993,
+            4.602163
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HoseSockets_Charcoal",
+          "triangles": 184,
+          "vertices": 96,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            1.55,
+            -0.096799,
+            3.54
+          ],
+          "bounds_max": [
+            3.66,
+            1.105,
+            4.636799
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Hose_Charcoal",
+          "triangles": 308,
+          "vertices": 156,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            2.477837,
+            -0.0246,
+            3.622777
+          ],
+          "bounds_max": [
+            3.554998,
+            1.014197,
+            4.566073
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HousingBack_Sand",
+          "triangles": 108,
+          "vertices": 56,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            -2.385,
+            1.495,
+            2.155
+          ],
+          "bounds_max": [
+            1.165,
+            1.725,
+            4.905
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HousingCheeks_Sand",
+          "triangles": 384,
+          "vertices": 196,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            -3.094393,
+            -0.84,
+            2.14
+          ],
+          "bounds_max": [
+            1.874393,
+            1.755028,
+            4.95
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HousingRoof_Sand",
+          "triangles": 108,
+          "vertices": 56,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            -2.38,
+            -0.39,
+            4.45
+          ],
+          "bounds_max": [
+            1.16,
+            1.53,
+            4.95
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_IndicatorPanel_Charcoal",
+          "triangles": 60,
+          "vertices": 32,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -0.275,
+            -2.612,
+            0.66
+          ],
+          "bounds_max": [
+            0.515,
+            -2.537,
+            1.54
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Indicator_Full_Neon",
+          "triangles": 44,
+          "vertices": 24,
+          "materials": [
+            "Neon_Cyan"
+          ],
+          "bounds_min": [
+            -0.05,
+            -2.6445,
+            1.26
+          ],
+          "bounds_max": [
+            0.29,
+            -2.6095,
+            1.36
+          ],
+          "origin": [
+            0.11999999731779099,
+            -2.626999855041504,
+            1.309999942779541
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Indicator_Low_Neon",
+          "triangles": 44,
+          "vertices": 24,
+          "materials": [
+            "Neon_Cyan"
+          ],
+          "bounds_min": [
+            -0.05,
+            -2.6445,
+            0.84
+          ],
+          "bounds_max": [
+            0.29,
+            -2.6095,
+            0.94
+          ],
+          "origin": [
+            0.11999999731779099,
+            -2.626999855041504,
+            0.8899999260902405
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Indicator_Medium_Neon",
+          "triangles": 44,
+          "vertices": 24,
+          "materials": [
+            "Neon_Cyan"
+          ],
+          "bounds_min": [
+            -0.05,
+            -2.6445,
+            1.05
+          ],
+          "bounds_max": [
+            0.29,
+            -2.6095,
+            1.15
+          ],
+          "origin": [
+            0.11999999731779099,
+            -2.626999855041504,
+            1.0999999046325684
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_IntakeStripSeat_Charcoal",
+          "triangles": 44,
+          "vertices": 24,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -2.67,
+            -2.675,
+            1.615
+          ],
+          "bounds_max": [
+            1.45,
+            -2.515,
+            1.805
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_MotorClamp_Yellow",
+          "triangles": 44,
+          "vertices": 24,
+          "materials": [
+            "SmoothPlastic_Yellow"
+          ],
+          "bounds_min": [
+            3.09,
+            0.14,
+            2.29
+          ],
+          "bounds_max": [
+            3.55,
+            0.42,
+            2.53
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_MotorMounts_Charcoal",
+          "triangles": 224,
+          "vertices": 120,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            2.15,
+            -0.22,
+            2.155
+          ],
+          "bounds_max": [
+            4.02,
+            1.58,
+            3.228755
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_MotorVents_Recess",
+          "triangles": 132,
+          "vertices": 72,
+          "materials": [
+            "SmoothPlastic_Recess"
+          ],
+          "bounds_min": [
+            2.925,
+            0.3005,
+            2.375
+          ],
+          "bounds_max": [
+            3.715,
+            0.3255,
+            3.175
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Motor_Sage",
+          "triangles": 384,
+          "vertices": 200,
+          "materials": [
+            "SmoothPlastic_Sage"
+          ],
+          "bounds_min": [
+            2.69,
+            0.28283,
+            2.26283
+          ],
+          "bounds_max": [
+            3.95,
+            1.577171,
+            3.61
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_PanelSeams_Charcoal",
+          "triangles": 204,
+          "vertices": 112,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -4.031891,
+            -0.491893,
+            0.558388
+          ],
+          "bounds_max": [
+            4.031891,
+            2.343651,
+            2.131612
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Plinth_Charcoal",
+          "triangles": 44,
+          "vertices": 24,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -4.2,
+            -2.6,
+            0.0
+          ],
+          "bounds_max": [
+            4.2,
+            2.6,
+            0.51
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_RollerOpening_Recess",
+          "triangles": 44,
+          "vertices": 24,
+          "materials": [
+            "SmoothPlastic_Recess"
+          ],
+          "bounds_min": [
+            -2.605,
+            0.67,
+            2.13
+          ],
+          "bounds_max": [
+            1.385,
+            0.79,
+            4.53
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_ServicePanels_Sage",
+          "triangles": 180,
+          "vertices": 96,
+          "materials": [
+            "SmoothPlastic_Sage"
+          ],
+          "bounds_min": [
+            -4.019491,
+            -0.14,
+            0.79013
+          ],
+          "bounds_max": [
+            4.019491,
+            2.384137,
+            1.94144
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Stripe_Orange",
+          "triangles": 156,
+          "vertices": 284,
+          "materials": [
+            "SmoothPlastic_Orange"
+          ],
+          "bounds_min": [
+            -4.004511,
+            -2.524566,
+            0.66
+          ],
+          "bounds_max": [
+            4.004512,
+            2.352987,
+            0.932021
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_VentSlots_Recess",
+          "triangles": 168,
+          "vertices": 96,
+          "materials": [
+            "SmoothPlastic_Recess"
+          ],
+          "bounds_min": [
+            -4.013986,
+            0.11,
+            0.982285
+          ],
+          "bounds_max": [
+            4.013986,
+            1.47,
+            1.757605
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "Runtime_RSP_Hopper_DarkRubber",
+          "triangles": 12,
+          "vertices": 8,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -2.63,
+            -2.575,
+            1.93
+          ],
+          "bounds_max": [
+            1.41,
+            -0.725,
+            2.05
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -1.649999976158142,
+            1.9900000095367432
+          ],
+          "zero_area_triangles": 0
+        }
+      ]
+    },
+    "glb": {
+      "checks": {
+        "object_count": true,
+        "names": true,
+        "total_triangles": true,
+        "per_object_triangles": true,
+        "bounds": true,
+        "origins": true,
+        "world_matrices_and_local_axes": true,
+        "runtime_floor_unit_scale": true,
+        "runtime_floor_identity_rotation": true,
+        "single_material": true,
+        "material_names": true,
+        "no_actions": true
+      },
+      "object_count": 43,
+      "triangles": 11950,
+      "dimensions": [
+        9.0,
+        5.6,
+        5.07
+      ],
+      "objects": [
+        {
+          "name": "GRN_Anim_FrontStrip_Neon",
+          "triangles": 44,
+          "vertices": 96,
+          "materials": [
+            "Neon_Cyan"
+          ],
+          "bounds_min": [
+            -2.63,
+            -2.7085,
+            1.6575
+          ],
+          "bounds_max": [
+            1.41,
+            -2.6735,
+            1.7625
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -2.690999984741211,
+            1.7100000381469727
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Anim_MotorCap_Charcoal",
+          "triangles": 92,
+          "vertices": 168,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            3.94,
+            0.316637,
+            2.296637
+          ],
+          "bounds_max": [
+            4.2,
+            1.543363,
+            3.523363
+          ],
+          "origin": [
+            4.070000171661377,
+            0.9300000071525574,
+            2.9100000858306885
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Anim_Roller_Bottom_Charcoal",
+          "triangles": 480,
+          "vertices": 272,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -3.235,
+            -0.6,
+            2.33
+          ],
+          "bounds_max": [
+            2.315,
+            0.2,
+            3.13
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -0.20000000298023224,
+            2.7300000190734863
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Anim_Roller_Bottom_Steel",
+          "triangles": 1580,
+          "vertices": 2240,
+          "materials": [
+            "Metal_Steel"
+          ],
+          "bounds_min": [
+            -2.045,
+            -0.708011,
+            2.221989
+          ],
+          "bounds_max": [
+            0.825,
+            0.308011,
+            3.238011
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -0.20000000298023224,
+            2.7300000190734863
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Anim_Roller_Top_Charcoal",
+          "triangles": 480,
+          "vertices": 272,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -3.235,
+            -0.6,
+            3.43
+          ],
+          "bounds_max": [
+            2.315,
+            0.2,
+            4.23
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -0.20000000298023224,
+            3.8299999237060547
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Anim_Roller_Top_Steel",
+          "triangles": 1580,
+          "vertices": 2240,
+          "materials": [
+            "Metal_Steel"
+          ],
+          "bounds_min": [
+            -2.045,
+            -0.701699,
+            3.328301
+          ],
+          "bounds_max": [
+            0.825,
+            0.301699,
+            4.331699
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -0.20000000298023224,
+            3.8299999237060547
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Bearings_Charcoal",
+          "triangles": 496,
+          "vertices": 896,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -3.2265,
+            -0.57,
+            2.36
+          ],
+          "bounds_max": [
+            2.72,
+            0.17,
+            4.2
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Body_Sage",
+          "triangles": 468,
+          "vertices": 563,
+          "materials": [
+            "SmoothPlastic_Sage"
+          ],
+          "bounds_min": [
+            -4.018695,
+            -2.575,
+            0.5
+          ],
+          "bounds_max": [
+            4.018696,
+            2.359161,
+            2.199162
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_DriveCover_Sand",
+          "triangles": 276,
+          "vertices": 326,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            2.35,
+            -0.63,
+            2.187474
+          ],
+          "bounds_max": [
+            2.62,
+            1.005669,
+            4.264709
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Fasteners_Metal",
+          "triangles": 800,
+          "vertices": 1500,
+          "materials": [
+            "Metal_PanelFasteners"
+          ],
+          "bounds_min": [
+            -4.069161,
+            -1.165,
+            0.839638
+          ],
+          "bounds_max": [
+            4.083126,
+            2.436921,
+            5.07
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Feet_Charcoal",
+          "triangles": 672,
+          "vertices": 1120,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -4.5,
+            -2.8,
+            0.0
+          ],
+          "bounds_max": [
+            4.5,
+            2.8,
+            0.885
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_FootBolts_Yellow",
+          "triangles": 176,
+          "vertices": 336,
+          "materials": [
+            "SmoothPlastic_Yellow"
+          ],
+          "bounds_min": [
+            -4.018015,
+            -2.318015,
+            0.605
+          ],
+          "bounds_max": [
+            4.018015,
+            2.318015,
+            0.775
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_GaugeFace_Sand",
+          "triangles": 124,
+          "vertices": 128,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            0.804,
+            -2.6625,
+            0.764
+          ],
+          "bounds_max": [
+            1.496,
+            -2.6275,
+            1.456
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_GaugeNeedle_Charcoal",
+          "triangles": 56,
+          "vertices": 96,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            0.955,
+            -2.6925,
+            1.055
+          ],
+          "bounds_max": [
+            1.195398,
+            -2.56,
+            1.35
+          ],
+          "origin": [
+            1.149999976158142,
+            -2.559999942779541,
+            1.1100000143051147
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_GaugeRim_Charcoal",
+          "triangles": 384,
+          "vertices": 384,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            0.7,
+            -2.69,
+            0.66
+          ],
+          "bounds_max": [
+            1.6,
+            -2.56,
+            1.56
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_GaugeTicks_Charcoal",
+          "triangles": 96,
+          "vertices": 192,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            0.821,
+            -2.679,
+            0.781
+          ],
+          "bounds_max": [
+            1.479,
+            -2.663,
+            1.439
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Hardware_Metal",
+          "triangles": 592,
+          "vertices": 1088,
+          "materials": [
+            "Metal_Steel"
+          ],
+          "bounds_min": [
+            -3.3415,
+            -2.6545,
+            0.708
+          ],
+          "bounds_max": [
+            3.94,
+            1.53,
+            4.065001
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HazardLip_Charcoal",
+          "triangles": 44,
+          "vertices": 96,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -2.63,
+            -2.685,
+            1.8
+          ],
+          "bounds_max": [
+            1.41,
+            -2.465,
+            2.04
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HazardPaint_Yellow",
+          "triangles": 34,
+          "vertices": 68,
+          "materials": [
+            "SmoothPlastic_Yellow"
+          ],
+          "bounds_min": [
+            -2.63,
+            -2.69,
+            1.8
+          ],
+          "bounds_max": [
+            1.41,
+            -2.465,
+            2.046
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HopperRearStop_Charcoal",
+          "triangles": 44,
+          "vertices": 96,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -2.63,
+            -0.765,
+            2.04
+          ],
+          "bounds_max": [
+            1.41,
+            -0.645,
+            2.14
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HopperWalls_Sand",
+          "triangles": 328,
+          "vertices": 516,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            -2.97,
+            -2.615,
+            1.959088
+          ],
+          "bounds_max": [
+            1.75,
+            -0.610396,
+            2.998534
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HoseCollars_Metal",
+          "triangles": 184,
+          "vertices": 336,
+          "materials": [
+            "Metal_Collars"
+          ],
+          "bounds_min": [
+            2.44,
+            -0.062163,
+            3.66
+          ],
+          "bounds_max": [
+            3.596992,
+            1.056993,
+            4.602163
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HoseSockets_Charcoal",
+          "triangles": 184,
+          "vertices": 356,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            1.55,
+            -0.096799,
+            3.54
+          ],
+          "bounds_max": [
+            3.66,
+            1.105,
+            4.636799
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Hose_Charcoal",
+          "triangles": 308,
+          "vertices": 180,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            2.477837,
+            -0.0246,
+            3.622777
+          ],
+          "bounds_max": [
+            3.554998,
+            1.014197,
+            4.566073
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HousingBack_Sand",
+          "triangles": 108,
+          "vertices": 216,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            -2.385,
+            1.495,
+            2.155
+          ],
+          "bounds_max": [
+            1.165,
+            1.725,
+            4.905
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HousingCheeks_Sand",
+          "triangles": 384,
+          "vertices": 544,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            -3.094393,
+            -0.84,
+            2.14
+          ],
+          "bounds_max": [
+            1.874393,
+            1.755028,
+            4.95
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_HousingRoof_Sand",
+          "triangles": 108,
+          "vertices": 216,
+          "materials": [
+            "SmoothPlastic_Sand"
+          ],
+          "bounds_min": [
+            -2.38,
+            -0.39,
+            4.45
+          ],
+          "bounds_max": [
+            1.16,
+            1.53,
+            4.95
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_IndicatorPanel_Charcoal",
+          "triangles": 60,
+          "vertices": 112,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -0.275,
+            -2.612,
+            0.66
+          ],
+          "bounds_max": [
+            0.515,
+            -2.537,
+            1.54
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Indicator_Full_Neon",
+          "triangles": 44,
+          "vertices": 96,
+          "materials": [
+            "Neon_Cyan"
+          ],
+          "bounds_min": [
+            -0.05,
+            -2.6445,
+            1.26
+          ],
+          "bounds_max": [
+            0.29,
+            -2.6095,
+            1.36
+          ],
+          "origin": [
+            0.11999999731779099,
+            -2.626999855041504,
+            1.309999942779541
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Indicator_Low_Neon",
+          "triangles": 44,
+          "vertices": 96,
+          "materials": [
+            "Neon_Cyan"
+          ],
+          "bounds_min": [
+            -0.05,
+            -2.6445,
+            0.84
+          ],
+          "bounds_max": [
+            0.29,
+            -2.6095,
+            0.94
+          ],
+          "origin": [
+            0.11999999731779099,
+            -2.626999855041504,
+            0.8899999260902405
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Indicator_Medium_Neon",
+          "triangles": 44,
+          "vertices": 96,
+          "materials": [
+            "Neon_Cyan"
+          ],
+          "bounds_min": [
+            -0.05,
+            -2.6445,
+            1.05
+          ],
+          "bounds_max": [
+            0.29,
+            -2.6095,
+            1.15
+          ],
+          "origin": [
+            0.11999999731779099,
+            -2.626999855041504,
+            1.0999999046325684
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_IntakeStripSeat_Charcoal",
+          "triangles": 44,
+          "vertices": 96,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -2.67,
+            -2.675,
+            1.615
+          ],
+          "bounds_max": [
+            1.45,
+            -2.515,
+            1.805
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_MotorClamp_Yellow",
+          "triangles": 44,
+          "vertices": 96,
+          "materials": [
+            "SmoothPlastic_Yellow"
+          ],
+          "bounds_min": [
+            3.09,
+            0.14,
+            2.29
+          ],
+          "bounds_max": [
+            3.55,
+            0.42,
+            2.53
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_MotorMounts_Charcoal",
+          "triangles": 224,
+          "vertices": 456,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            2.15,
+            -0.22,
+            2.155
+          ],
+          "bounds_max": [
+            4.02,
+            1.58,
+            3.228755
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_MotorVents_Recess",
+          "triangles": 132,
+          "vertices": 288,
+          "materials": [
+            "SmoothPlastic_Recess"
+          ],
+          "bounds_min": [
+            2.925,
+            0.3005,
+            2.375
+          ],
+          "bounds_max": [
+            3.715,
+            0.3255,
+            3.175
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Motor_Sage",
+          "triangles": 384,
+          "vertices": 720,
+          "materials": [
+            "SmoothPlastic_Sage"
+          ],
+          "bounds_min": [
+            2.69,
+            0.28283,
+            2.26283
+          ],
+          "bounds_max": [
+            3.95,
+            1.57717,
+            3.61
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_PanelSeams_Charcoal",
+          "triangles": 204,
+          "vertices": 384,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -4.031891,
+            -0.491893,
+            0.558388
+          ],
+          "bounds_max": [
+            4.031891,
+            2.343651,
+            2.131612
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Plinth_Charcoal",
+          "triangles": 44,
+          "vertices": 80,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -4.2,
+            -2.6,
+            0.0
+          ],
+          "bounds_max": [
+            4.2,
+            2.6,
+            0.51
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_RollerOpening_Recess",
+          "triangles": 44,
+          "vertices": 96,
+          "materials": [
+            "SmoothPlastic_Recess"
+          ],
+          "bounds_min": [
+            -2.605,
+            0.67,
+            2.13
+          ],
+          "bounds_max": [
+            1.385,
+            0.79,
+            4.53
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_ServicePanels_Sage",
+          "triangles": 180,
+          "vertices": 336,
+          "materials": [
+            "SmoothPlastic_Sage"
+          ],
+          "bounds_min": [
+            -4.019491,
+            -0.14,
+            0.79013
+          ],
+          "bounds_max": [
+            4.019491,
+            2.384137,
+            1.94144
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_Stripe_Orange",
+          "triangles": 156,
+          "vertices": 284,
+          "materials": [
+            "SmoothPlastic_Orange"
+          ],
+          "bounds_min": [
+            -4.004511,
+            -2.524566,
+            0.66
+          ],
+          "bounds_max": [
+            4.004512,
+            2.352987,
+            0.932021
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "GRN_VentSlots_Recess",
+          "triangles": 168,
+          "vertices": 288,
+          "materials": [
+            "SmoothPlastic_Recess"
+          ],
+          "bounds_min": [
+            -4.013986,
+            0.11,
+            0.982285
+          ],
+          "bounds_max": [
+            4.013986,
+            1.47,
+            1.757605
+          ],
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "zero_area_triangles": 0
+        },
+        {
+          "name": "Runtime_RSP_Hopper_DarkRubber",
+          "triangles": 12,
+          "vertices": 24,
+          "materials": [
+            "SmoothPlastic_Charcoal"
+          ],
+          "bounds_min": [
+            -2.63,
+            -2.575,
+            1.93
+          ],
+          "bounds_max": [
+            1.41,
+            -0.725,
+            2.05
+          ],
+          "origin": [
+            -0.6100000143051147,
+            -1.649999976158142,
+            1.9900000095367432
+          ],
+          "zero_area_triangles": 0
+        }
+      ]
+    }
+  },
+  "export_axis_conventions": {
+    "fbx": "Z up, -Y forward, unit scaling disabled.",
+    "glb": "Standard glTF Y up. Blender importer restores Z up. Roblox installation not tested."
+  },
+  "rest_pose_checks": {
+    "no_actions": true,
+    "no_object_animation": true,
+    "no_material_animation": true,
+    "no_modifiers": true,
+    "rest_matrices_match_pivots": true
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "technical_contract_pass": true,
+  "exact_reference_match": false,
+  "all_views_pass_0_92": false,
+  "unmodified_MK1_all_views_pass_0_92": false,
+  "checks": {
+    "required_files_present": true,
+    "triangle_budget": true,
+    "width_9": true,
+    "nothing_below_ground": true,
+    "object_count": true,
+    "prefix_contract": true,
+    "one_material_per_object": true,
+    "no_zero_area_triangles": true,
+    "runtime_floor_clean_box": true,
+    "runtime_floor_dimensions": true,
+    "runtime_floor_origin": true,
+    "runtime_floor_axis_aligned": true,
+    "hitbox_bottom_at_floor_top": true,
+    "collision_boxes_leave_intake_open": true,
+    "root_ground_center": true,
+    "no_new_palette_colours": true,
+    "all_rest_pose_checks": true,
+    "fbx_roundtrip": true,
+    "glb_roundtrip": true,
+    "four_rendered_demo_frames": true,
+    "demo_stationary_pivots": true,
+    "compare_source_matches_mesh_source": true,
+    "no_cropped_comparison_renders": true,
+    "source_hash_build_grinder.py": true,
+    "source_hash_kit_grinder.py": true,
+    "source_hash_run_grinder.py": true,
+    "source_hash_gen_kit.py": true,
+    "source_hash_palette.json": true,
+    "Top_shared_pivot": true,
+    "Top_local_X_axle": true,
+    "Bottom_shared_pivot": true,
+    "Bottom_local_X_axle": true,
+    "rollers_counter_rotate": true,
+    "frame_1_Top_pivot": true,
+    "frame_1_Top_group_angle": true,
+    "frame_1_Bottom_pivot": true,
+    "frame_1_Bottom_group_angle": true,
+    "frame_9_Top_pivot": true,
+    "frame_9_Top_group_angle": true,
+    "frame_9_Bottom_pivot": true,
+    "frame_9_Bottom_group_angle": true,
+    "frame_17_Top_pivot": true,
+    "frame_17_Top_group_angle": true,
+    "frame_17_Bottom_pivot": true,
+    "frame_17_Bottom_group_angle": true,
+    "frame_25_Top_pivot": true,
+    "frame_25_Top_group_angle": true,
+    "frame_25_Bottom_pivot": true,
+    "frame_25_Bottom_group_angle": true,
+    "valid_png_grinder-three-quarter.png": true,
+    "valid_png_grinder-sheet.png": true,
+    "valid_png_anim-check.png": true,
+    "valid_png_compare-front.png": true,
+    "valid_png_compare-back.png": true,
+    "valid_png_compare-left.png": true,
+    "valid_png_compare-right.png": true,
+    "valid_png_compare-top.png": true,
+    "valid_png_compare-three-quarter.png": true
+  },
+  "silhouette_iou": {
+    "front": 0.708128,
+    "back": 0.691847,
+    "left": 0.814465,
+    "right": 0.786195,
+    "top": 0.719409,
+    "three-quarter": 0.859923
+  },
+  "raw_MK1_iou": {
+    "front": 0.708049,
+    "back": 0.691809,
+    "left": 0.657378,
+    "right": 0.626365,
+    "top": 0.731331,
+    "three-quarter": 0.629545
+  },
+  "images": {
+    "grinder-three-quarter.png": [
+      640,
+      640
+    ],
+    "grinder-sheet.png": [
+      1350,
+      1000
+    ],
+    "anim-check.png": [
+      1600,
+      425
+    ],
+    "compare-front.png": [
+      1952,
+      720
+    ],
+    "compare-back.png": [
+      1952,
+      720
+    ],
+    "compare-left.png": [
+      1952,
+      720
+    ],
+    "compare-right.png": [
+      1952,
+      720
+    ],
+    "compare-top.png": [
+      1952,
+      720
+    ],
+    "compare-three-quarter.png": [
+      1952,
+      720
+    ]
+  },
+  "artifact_sha256": {
+    "build_grinder.py": "3bfbbdacc98c3135282212dbdd2b3374f0a1c6bc1e85aec2cc70ac3f4cc92ae5",
+    "run_grinder.py": "8ae03859690a8ca078588e08e105b66eb156b43315334c7c55815f1af74266c9",
+    "kit_grinder.py": "8a4ad6a5e7cfedcfc90d50c25817b210f8971db63750dd0be697f5dd6cda02a3",
+    "Grinder.blend": "defa0f2ee2e45ca8988a622334d4b592072b92c020beb6d7aa52b75b293b97cb",
+    "Grinder.fbx": "1ba3958e26a2faefcdf4f74fb92607ec1f60bddf8bef45942d7358d157fdd8b4",
+    "Grinder.glb": "119af26629eb2bd61e090d87078f1362f5641b8f0d51fd735dbd2179d70e5bad",
+    "grinder-three-quarter.png": "5327571fca7bfed0c4dc4d76fba8150a7b84adee2cf42ca7a34b93135bbf6446",
+    "grinder-sheet.png": "512620655f048c7fbad811883b28d33f1be8bdbe16a9c1dfd851c981085ea903",
+    "compare.json": "9a922cbf347beb5bca2a2f796287bfd2e6f535a9b3b0093d7be2b199c0cab17b",
+    "anim-check.png": "339bb4d5d2732a29efff32e1078896e794054699fc10ed21db384cfe63f146e9",
+    "palette.json": "9ff9c8518b644a1b16c1900c9e392ee3d7f3063879f29ccd01f54cbd03d80bff",
+    "pivots.json": "5aa20cccdb8a693b89f15bd1be2326ef46e8ba43eaff04669eef33383cd182bb",
+    "markers.json": "04a236da60c3b7372ff7aa04952051505404e85140d94c542baa4aa11f47f81c",
+    "mesh-report.json": "7689829dfdf55068f2a2a54dcbf3bfb90f3e979b2ab8d166e7b43dbacac2e690",
+    "reference-parts.md": "11f6d0d3a035c21fb73a8c167e4296105a4fd41ea9eda8b6163c36dc21547bab",
+    "README.md": "7b2436ef7ab56c62a6f5c02623e00cb294be466d3c0c562c4f15c6b1e9d824b9",
+    "compare-front.png": "9893f290a597d9a183d7d31def154d657ac677b22bc44b3cfc65a49807c6746c",
+    "compare-back.png": "a64f1946ddf03475c1417e9aa30099ece2b6188044a8028e53a5aa2829595d68",
+    "compare-left.png": "385d62a3f1bd051b0660f03d4f2b96e9a9b87733c49037fd4b36e50fb18df2f0",
+    "compare-right.png": "279405fd96ed99e5d5b4bf683c17c1248ea482837a48345e700dd954b710d59e",
+    "compare-top.png": "a3e1e9993a9415cb1fa8ffbd62e39abfd350a6df32bb5ae559030b670ba6448f",
+    "compare-three-quarter.png": "98f4173b4f355caf24f3b8400ee225ce030f74251b57c701f98fc595993b2b73"
+  },
+  "reference_sha256_at_audit": {
+    "view-front.png": "e0c160c45e3760791c03bf0d1830b6020e574f1f7dcfb0227632502cec02855d",
+    "view-back.png": "73f3c089eb75bd3f82b2e630772bf34b9c9e0a8bbf20b6cdf23a0a1449d0e318",
+    "view-left.png": "56b149ccd91bfee72922b02f6ab6bdabf73a22de0ee65cb5d8901d6ea9ea59ed",
+    "view-right.png": "bf598a7c7e6dfed48c32e4450fa1d0032c3c99db9db951998ee3ef01d90c5c93",
+    "view-top.png": "dadfd21d8ac8559b5f78ca18000b7189d7574ed1e0d5657f325e0fe7620f95c7",
+    "view-three-quarter.png": "5331b1f3e602c6da8c83deca0031b222d1d5d0bfe6c4a4ff8be68ff9c6272ebe"
+  }
+}

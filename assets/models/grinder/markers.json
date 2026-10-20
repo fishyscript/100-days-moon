@@ -1,0 +1,108 @@
+{
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "Roblox_install_note": "Coordinates here are Blender coordinates. Installer must align the imported model so Blender front -Y becomes Roblox front -Z, and +Z becomes Roblox +Y. Resolve positions from the actual imported root basis; this JSON does not assume an unverified importer transform.",
+  "created_by": "Installer; metadata only, not exported geometry.",
+  "VisualHitbox": {
+    "name": "VisualHitbox",
+    "shape": "box",
+    "center_studs": [
+      -0.61,
+      -1.65,
+      2.6
+    ],
+    "size_studs": [
+      4.04,
+      1.85,
+      1.1
+    ],
+    "rotation_euler_radians": [
+      0,
+      0,
+      0
+    ],
+    "purpose": "Open hopper intake from floor Z=2.05; CanCollide=false."
+  },
+  "Collision": [
+    {
+      "name": "Collision_Base",
+      "shape": "box",
+      "center_studs": [
+        0.0,
+        0.0,
+        0.95
+      ],
+      "size_studs": [
+        7.7,
+        4.7,
+        1.9
+      ],
+      "rotation_euler_radians": [
+        0,
+        0,
+        0
+      ],
+      "purpose": "Below intake floor; does not block intake."
+    },
+    {
+      "name": "Collision_RollerHousing",
+      "shape": "box",
+      "center_studs": [
+        -0.61,
+        0.53,
+        3.51
+      ],
+      "size_studs": [
+        5.1,
+        2.5,
+        2.82
+      ],
+      "rotation_euler_radians": [
+        0,
+        0,
+        0
+      ],
+      "purpose": "Behind hopper rear; encloses roller housing."
+    },
+    {
+      "name": "Collision_Motor",
+      "shape": "box",
+      "center_studs": [
+        3.32,
+        0.93,
+        2.91
+      ],
+      "size_studs": [
+        1.76,
+        1.35,
+        1.35
+      ],
+      "rotation_euler_radians": [
+        0,
+        0,
+        0
+      ],
+      "purpose": "Right-rear motor only."
+    }
+  ],
+  "Root": {
+    "name": "Root",
+    "shape": "point",
+    "position_studs": [
+      0,
+      0,
+      0
+    ],
+    "purpose": "PrimaryPart origin; non-colliding; do not lower model below ground."
+  },
+  "Prompt": {
+    "name": "Prompt",
+    "optional": true,
+    "shape": "point",
+    "position_studs": [
+      -0.61,
+      -2.7750000000000004,
+      1.6
+    ],
+    "purpose": "Optional front label; no game logic authored."
+  }
+}

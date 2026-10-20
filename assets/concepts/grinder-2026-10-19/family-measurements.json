@@ -1,0 +1,23 @@
+﻿[
+    {
+        "name":  "ORE GRINDER / 7.00 STUDS",
+        "nominal_studs":  7,
+        "pixel_height":  770,
+        "pixel_width":  1162.2489539748954,
+        "baseline":  1210
+    },
+    {
+        "name":  "FABRICATOR / 8.50 STUDS",
+        "nominal_studs":  8.5,
+        "pixel_height":  935,
+        "pixel_width":  1451.7891373801917,
+        "baseline":  1210
+    },
+    {
+        "name":  "SHIELD GENERATOR MK1 / 8.85 STUDS",
+        "nominal_studs":  8.85,
+        "pixel_height":  973.5,
+        "pixel_width":  1044.1572580645161,
+        "baseline":  1210
+    }
+]

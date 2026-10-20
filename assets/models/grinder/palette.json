@@ -1,0 +1,6 @@
+{
+  "inherits": "../shield-generator/palette.json",
+  "inherits_sha256": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1",
+  "materials": {},
+  "note": "No new colours. Exact inherited material names and sRGB values."
+}

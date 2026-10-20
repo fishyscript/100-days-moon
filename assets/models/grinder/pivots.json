@@ -1,0 +1,937 @@
+{
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "rest_pose": "All animation removed before blend/export; transforms are Blender local-to-world.",
+  "objects": [
+    {
+      "name": "GRN_Anim_FrontStrip_Neon",
+      "pivot_studs": [
+        -0.61,
+        -2.691,
+        1.71
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "Pulse emission; optional local X scale 1.0 to 1.015.",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.610000014
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -2.690999985
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            1.710000038
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -0.6100000143051147,
+          -2.690999984741211,
+          1.7100000381469727
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "GRN_Anim_Roller_Top_Charcoal",
+      "pivot_studs": [
+        -0.61,
+        -0.2,
+        3.83
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "Continuous spin about local X; sign 1; shared axle pivot.",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.610000014
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.200000003
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            3.829999924
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -0.6100000143051147,
+          -0.20000000298023224,
+          3.8299999237060547
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "GRN_Anim_Roller_Top_Steel",
+      "pivot_studs": [
+        -0.61,
+        -0.2,
+        3.83
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "Continuous spin about local X; sign 1; shared axle pivot.",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.610000014
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.200000003
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            3.829999924
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -0.6100000143051147,
+          -0.20000000298023224,
+          3.8299999237060547
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "GRN_Anim_Roller_Bottom_Charcoal",
+      "pivot_studs": [
+        -0.61,
+        -0.2,
+        2.73
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "Continuous spin about local X; sign -1; shared axle pivot.",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.610000014
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.200000003
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            2.730000019
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -0.6100000143051147,
+          -0.20000000298023224,
+          2.7300000190734863
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "GRN_Anim_Roller_Bottom_Steel",
+      "pivot_studs": [
+        -0.61,
+        -0.2,
+        2.73
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "Continuous spin about local X; sign -1; shared axle pivot.",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.610000014
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.200000003
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            2.730000019
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -0.6100000143051147,
+          -0.20000000298023224,
+          2.7300000190734863
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "GRN_Anim_MotorCap_Charcoal",
+      "pivot_studs": [
+        4.07,
+        0.93,
+        2.91
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "Optional local X rotation if the installer treats this cap as a fan; reference face is plain.",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            4.070000172
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.930000007
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            2.910000086
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          4.070000171661377,
+          0.9300000071525574,
+          2.9100000858306885
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "GRN_Indicator_Low_Neon",
+      "pivot_studs": [
+        0.12,
+        -2.627,
+        0.89
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "Sequential emission: Low, Medium, Full.",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.119999997
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -2.626999855
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.889999926
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.11999999731779099,
+          -2.626999855041504,
+          0.8899999260902405
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "GRN_Indicator_Medium_Neon",
+      "pivot_studs": [
+        0.12,
+        -2.627,
+        1.1
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "Sequential emission: Low, Medium, Full.",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.119999997
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -2.626999855
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            1.099999905
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.11999999731779099,
+          -2.626999855041504,
+          1.0999999046325684
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "GRN_Indicator_Full_Neon",
+      "pivot_studs": [
+        0.12,
+        -2.627,
+        1.31
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "Sequential emission: Low, Medium, Full.",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.119999997
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -2.626999855
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            1.309999943
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.11999999731779099,
+          -2.626999855041504,
+          1.309999942779541
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "GRN_GaugeNeedle_Charcoal",
+      "pivot_studs": [
+        1.15,
+        -2.56,
+        1.11
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          -4.4e-08,
+          1.0
+        ],
+        "Z": [
+          0.0,
+          -1.0,
+          -4.4e-08
+        ]
+      },
+      "suggested_motion": "Optional needle rotation about local Z; rest points upper-left as master.",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.149999976
+          ],
+          [
+            0.0,
+            -4.4e-08,
+            -1.0,
+            -2.559999943
+          ],
+          [
+            0.0,
+            1.0,
+            -4.4e-08,
+            1.110000014
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          1.149999976158142,
+          -2.559999942779541,
+          1.1100000143051147
+        ],
+        "rotation_euler_radians": [
+          1.5707963705062866,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    }
+  ],
+  "animation_groups": {
+    "Top": {
+      "objects": [
+        "GRN_Anim_Roller_Top_Charcoal",
+        "GRN_Anim_Roller_Top_Steel"
+      ],
+      "pivot_studs": [
+        -0.61,
+        -0.2,
+        3.83
+      ],
+      "rotation_axis_local": "X",
+      "direction": 1,
+      "teeth_per_band": 8,
+      "bands_per_roller": 5,
+      "band_spacing_studs": 0.65,
+      "band_width_studs": 0.27
+    },
+    "Bottom": {
+      "objects": [
+        "GRN_Anim_Roller_Bottom_Charcoal",
+        "GRN_Anim_Roller_Bottom_Steel"
+      ],
+      "pivot_studs": [
+        -0.61,
+        -0.2,
+        2.73
+      ],
+      "rotation_axis_local": "X",
+      "direction": -1,
+      "teeth_per_band": 8,
+      "bands_per_roller": 5,
+      "band_spacing_studs": 0.65,
+      "band_width_studs": 0.27
+    }
+  },
+  "followers": {},
+  "Roblox_import_note": "FBX and GLB origins verified by Blender reimport. pivots.json is authoritative; Studio intentionally excluded.",
+  "rendered_animation_demo": [
+    {
+      "frame": 1,
+      "rollers": {
+        "Top": [
+          {
+            "name": "GRN_Anim_Roller_Top_Charcoal",
+            "angle_degrees": 0.0,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              3.8299999237060547
+            ]
+          },
+          {
+            "name": "GRN_Anim_Roller_Top_Steel",
+            "angle_degrees": 0.0,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              3.8299999237060547
+            ]
+          }
+        ],
+        "Bottom": [
+          {
+            "name": "GRN_Anim_Roller_Bottom_Charcoal",
+            "angle_degrees": -0.0,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              2.7300000190734863
+            ]
+          },
+          {
+            "name": "GRN_Anim_Roller_Bottom_Steel",
+            "angle_degrees": -0.0,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              2.7300000190734863
+            ]
+          }
+        ]
+      },
+      "bar_emission": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "frame": 9,
+      "rollers": {
+        "Top": [
+          {
+            "name": "GRN_Anim_Roller_Top_Charcoal",
+            "angle_degrees": 16.999999334703237,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              3.8299999237060547
+            ]
+          },
+          {
+            "name": "GRN_Anim_Roller_Top_Steel",
+            "angle_degrees": 16.999999334703237,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              3.8299999237060547
+            ]
+          }
+        ],
+        "Bottom": [
+          {
+            "name": "GRN_Anim_Roller_Bottom_Charcoal",
+            "angle_degrees": -16.999999334703237,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              2.7300000190734863
+            ]
+          },
+          {
+            "name": "GRN_Anim_Roller_Bottom_Steel",
+            "angle_degrees": -16.999999334703237,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              2.7300000190734863
+            ]
+          }
+        ]
+      },
+      "bar_emission": [
+        0.75,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "frame": 17,
+      "rollers": {
+        "Top": [
+          {
+            "name": "GRN_Anim_Roller_Top_Charcoal",
+            "angle_degrees": 33.99999866940647,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              3.8299999237060547
+            ]
+          },
+          {
+            "name": "GRN_Anim_Roller_Top_Steel",
+            "angle_degrees": 33.99999866940647,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              3.8299999237060547
+            ]
+          }
+        ],
+        "Bottom": [
+          {
+            "name": "GRN_Anim_Roller_Bottom_Charcoal",
+            "angle_degrees": -33.99999866940647,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              2.7300000190734863
+            ]
+          },
+          {
+            "name": "GRN_Anim_Roller_Bottom_Steel",
+            "angle_degrees": -33.99999866940647,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              2.7300000190734863
+            ]
+          }
+        ]
+      },
+      "bar_emission": [
+        0.75,
+        0.75,
+        0.0
+      ]
+    },
+    {
+      "frame": 25,
+      "rollers": {
+        "Top": [
+          {
+            "name": "GRN_Anim_Roller_Top_Charcoal",
+            "angle_degrees": 51.000001419204295,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              3.8299999237060547
+            ]
+          },
+          {
+            "name": "GRN_Anim_Roller_Top_Steel",
+            "angle_degrees": 51.000001419204295,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              3.8299999237060547
+            ]
+          }
+        ],
+        "Bottom": [
+          {
+            "name": "GRN_Anim_Roller_Bottom_Charcoal",
+            "angle_degrees": -51.000001419204295,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              2.7300000190734863
+            ]
+          },
+          {
+            "name": "GRN_Anim_Roller_Bottom_Steel",
+            "angle_degrees": -51.000001419204295,
+            "pivot": [
+              -0.6100000143051147,
+              -0.20000000298023224,
+              2.7300000190734863
+            ]
+          }
+        ]
+      },
+      "bar_emission": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    }
+  ],
+  "demo_pivots_stationary": true
+}

@@ -14,6 +14,7 @@ local HUDHints = require(script.Parent.Parent.UI.HUD.HUDHints)
 local HUDPanels = require(script.Parent.Parent.UI.HUD.HUDPanels)
 local HUDCrewmates = require(script.Parent.Parent.UI.HUD.HUDCrewmates)
 local HUDResults = require(script.Parent.Parent.UI.HUD.HUDResults)
+local HUDBanner = require(script.Parent.Parent.UI.HUD.HUDBanner)
 local HUDMotion = require(script.Parent.Parent.UI.HUD.HUDMotion)
 local HUDMotionProxy = require(script.Parent.Parent.UI.HUD.HUDMotionProxy)
 
@@ -695,6 +696,7 @@ function HUDController.Init(): ()
 	HUDPanels.Start(HUDController)
 	HUDCrewmates.Start(HUDController)
 	HUDResults.Start(HUDController)
+	HUDBanner.Start(container, HUDController.GetRoot, HUDController.Changed)
 end
 
 return HUDController

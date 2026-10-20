@@ -1,5 +1,7 @@
 # HUD (new game HUD)
 
+Generator world-panel presentation is documented in [ShieldGenerator: Status panel restyle (2026-10-19)](ShieldGenerator.md#status-panel-restyle-2026-10-19); its code-built view and style config are owned by [GeneratorStatusPanel](../../src/client/UI/GeneratorStatusPanel.luau) and `GameConfig.HUD.GENERATOR_BILLBOARD.STYLE`.
+
 ## Readability pass (2026-10-19)
 
 Human request: bigger notifications that don't vanish in a burst (after the
@@ -871,3 +873,58 @@ This section supersedes the earlier notes that defer motion to step 11.
   rendering (tweens and screenshots stalled, asset downloads timed out),
   not the motion code. Still (verify): phone/tablet motion and touch
   feel.
+
+
+## Banners (2026-10-19)
+
+[HUDBanner](../../src/client/UI/HUD/HUDBanner.luau) is started by
+[HUDController.Init](../../src/client/Controllers/HUDController.luau), with
+its root getter and Changed signal passed in to avoid a controller require.
+It owns an inert `PlayerGui.HUDBanner` ScreenGui, one display order above the
+artist HUD, marked `RaidCutsceneOverlay = true` for
+[CinematicVisibilityLease](../../src/client/Modules/CinematicVisibilityLease.luau).
+The title, shadow, center-drawing brush line and dotted subtitle share one
+component. No input handlers, remotes, server writes or saved data are added.
+
+- Days: [HUDBannerRules](../../src/shared/Modules/HUDBannerRules.luau) baselines
+  the current day/revision on startup and run identity changes (`ActiveRunId`).
+  A missing initial CurrentDay waits for a baseline. Only observed increases
+  during Active/NormalRun announce, with rescue jumps showing the latest day.
+  Day 1 instead requires a new `DAY_ONE_REVISION` and positive
+  `DAY_ONE_STARTED_AT`, waiting for NormalRun and consuming only a complete
+  start snapshot. Existing Day 1 on join/rejoin is not replayed. Source:
+  [DayCycle](../../src/server/Systems/DayCycle.luau).
+- Raids: [RaidCutsceneController](../../src/client/Controllers/RaidCutsceneController.luau)
+  sets local `HUDBannerRaidShotId` on entering `Shots`, after the opening black
+  fade, and clears it at `FinalFadeOut`, later return phases, cancellation and
+  cleanup. A shown shot ending starts the banner exit, including coalesced
+  teardown and skipped phases. The banner otherwise has a four-second cap.
+  Camera paths, timings and UFO motion are unchanged.
+- First contact also takes the mandatory cutscene in
+  [RaidDirector](../../src/server/Systems/RaidDirector.luau). `RaidNumber == 1`
+  or RunOpeningPhase FirstContact selects "Fight Off the Aliens!"; later raids
+  use "Defend the Shield!". If this client never receives a shot, RaidState
+  Active with no local cutscene provides the fallback, once per RaidId.
+- A raid replaces a day and prevents a new day from replacing it. RunState
+  other than Active and `HUDRunRecapVisible` hide immediately and consume
+  suppressed events. Cinematic HUD Main visibility does not gate this layer.
+  Sources: [rules](../../src/shared/Modules/HUDBannerRules.luau),
+  [view](../../src/client/UI/HUD/HUDBanner.luau).
+- [HUDConfig.BANNER](../../src/shared/Config/HUDConfig.luau) owns copy, artist
+  font/brush/dot assets, day green and raid red, viewport ratios, phone floors,
+  4K caps, hold limits and all motion durations/easing. Center is at 30% screen
+  height; width is capped at 90%. Engine text sizing supplies immediate layout
+  while asynchronous custom-font measurement refines it without delaying display.
+  TweenService owns motion; ReducedHudMotion settles instantly while retaining
+  content holds. Replacement uses a short exit, with token-guarded callbacks
+  and cleanup disconnecting all listeners.
+- Offline coverage: [banner runner](../../tools/hud/run-banner-tests.mjs),
+  [rule tests](../../tools/hud/banner-tests.luau), and
+  [view tests](../../tools/hud/banner-view-tests.luau) exercise production code,
+  copy, join baselines, replication order, Day 1, raid priority/de-duplication,
+  return teardown, reduced motion, viewport sizing, replacement and cleanup.
+  The notification, day, motion and expedition rules runners also pass.
+  Studio dev Game Play rendered day and first-contact raid banners at
+  1202 x 641 after synthetic client attribute changes, with HUD Main hidden
+  for the raid; this proves native rendering, not natural Day 1 or raid progression. (verify) Phone/tablet native screenshots and
+  natural first-contact/later-raid camera synchronization remain acceptance checks.

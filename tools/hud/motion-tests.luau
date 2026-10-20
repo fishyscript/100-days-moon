@@ -192,7 +192,19 @@ environment.os = {
 		return clockNow
 	end,
 }
-for _, name in { "HUDHotbar", "HUDVitals", "HUDDay", "HUDNotificationView", "HUDHints", "HUDPanels", "HUDCrewmates", "HUDResults" } do
+for _, name in
+	{
+		"HUDBanner",
+		"HUDHotbar",
+		"HUDVitals",
+		"HUDDay",
+		"HUDNotificationView",
+		"HUDHints",
+		"HUDPanels",
+		"HUDCrewmates",
+		"HUDResults",
+	}
+do
 	modules[name] = { Start = function(_controller: any): () end }
 end
 local gui = child(child(player, "PlayerGui", "PlayerGui"), "ScreenGui", "HUD")

@@ -77,7 +77,9 @@ local CameraModeController = {
 }
 local modules: any =
 	{ GameConfig = GameConfig, FoundationNetwork = FoundationNetwork, CameraModeController = CameraModeController }
-for _, name in { "HUDHotbar", "HUDVitals", "HUDDay", "HUDNotificationView", "HUDHints", "HUDPanels", "HUDCrewmates" } do
+for _, name in
+	{ "HUDBanner", "HUDHotbar", "HUDVitals", "HUDDay", "HUDNotificationView", "HUDHints", "HUDPanels", "HUDCrewmates" }
+do
 	modules[name] = { Start = function(_controller: any): () end }
 end
 environment.require = function(module: any): any
@@ -369,15 +371,13 @@ expect(
 	"Late snapshot still gets a disabled saving panel after banner"
 )
 expect(stat(1):FindFirstChild("ValueT").Text == "—", "Absent stats use a placeholder")
-update(
-	snapshot({
-		result = Results.Lost,
-		state = States.Ready,
-		elapsedSeconds = 0,
-		starDustEarned = 0,
-		starDustBalance = 1000000,
-	})
-)
+update(snapshot({
+	result = Results.Lost,
+	state = States.Ready,
+	elapsedSeconds = 0,
+	starDustEarned = 0,
+	starDustBalance = 1000000,
+}))
 expect(
 	stat(1):FindFirstChild("ValueT").Text == "0:00" and stat(4):FindFirstChild("ValueT").Text == "+0",
 	"Zero values format correctly"

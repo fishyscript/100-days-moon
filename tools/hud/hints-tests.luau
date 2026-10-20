@@ -74,6 +74,7 @@ local modules: any = {
 	HUDDay = { Start = function(_controller: any): () end },
 	HUDNotificationView = { Start = function(_controller: any): () end },
 	HUDPanels = { Start = function(_controller: any): () end },
+	HUDBanner = { Start = function(...: any): () end },
 	HUDResults = { Start = function(_controller: any): () end },
 	HUDCrewmates = { Start = function(_controller: any): () end },
 }

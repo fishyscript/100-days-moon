@@ -55,6 +55,7 @@ local modules: any = {
 	HUDHotbar = { Start = function(_controller: any): () end },
 	HUDVitals = { Start = function(_controller: any): () end },
 	HUDNotificationView = { Start = function(_controller: any): () end },
+	HUDBanner = { Start = function(...: any): () end },
 	HUDHints = { Start = function(_controller: any): () end },
 	HUDPanels = { Start = function(_controller: any): () end },
 	HUDResults = { Start = function(_controller: any): () end },

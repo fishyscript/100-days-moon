@@ -1,0 +1,372 @@
+--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local TextService = game:GetService("TextService")
+local Workspace = game:GetService("Workspace")
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local Rules = require(ReplicatedStorage.Shared.Modules.HUDBannerRules)
+local CONFIG = HUDConfig.BANNER
+local MOTION = CONFIG.MOTION
+local OPENING = GameConfig.RUN_OPENING
+local RAID = GameConfig.RAIDS
+local HUDBanner = {}
+
+local function inert(object: GuiObject, parent: Instance): ()
+	object.Active, object.Interactable, object.Selectable = false, false, false
+	object.BackgroundTransparency = 1
+	object.Parent = parent
+end
+
+function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: RBXScriptSignal): () -> ()
+	local player = Players.LocalPlayer
+	local connections: { RBXScriptConnection } = {}
+	local tweens: { Tween } = {}
+	local alive = true
+	local serial = 0
+	local current: Rules.Request? = nil
+	local showing = false
+	local shownShotId = ""
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "HUDBanner"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui:SetAttribute("RaidCutsceneOverlay", true)
+	gui.Parent = playerGui
+	local group = Instance.new("CanvasGroup")
+	group.Name = "Banner"
+	group.AnchorPoint = Vector2.new(0.5, 0.5)
+	group.Position = UDim2.fromScale(0.5, CONFIG.CENTER_Y)
+	group.Visible = false
+	inert(group, gui)
+	local titleGroup = Instance.new("CanvasGroup")
+	titleGroup.Name = "Title"
+	inert(titleGroup, group)
+	local title = Instance.new("TextLabel")
+	title.Name = "Text"
+	title.FontFace = Font.new(CONFIG.FONT_ASSET, Enum.FontWeight.Heavy)
+	title.TextColor3 = Color3.new(1, 1, 1)
+	title.TextWrapped = true
+	title.Size = UDim2.fromScale(1, 1)
+	inert(title, titleGroup)
+	local shadow = title:Clone()
+	shadow.Name = "Shadow"
+	shadow.TextColor3 = Color3.new(0, 0, 0)
+	shadow.TextTransparency = CONFIG.SHADOW_TRANSPARENCY
+	shadow.Position = UDim2.fromOffset(CONFIG.SHADOW_OFFSET, CONFIG.SHADOW_OFFSET)
+	shadow.ZIndex = 1
+	inert(shadow, titleGroup)
+	title.ZIndex = 2
+	local lineHolder = Instance.new("Frame")
+	lineHolder.Name = "BrushLine"
+	lineHolder.AnchorPoint = Vector2.new(0.5, 0)
+	inert(lineHolder, group)
+	local clip = Instance.new("Frame")
+	clip.Name = "CenterClip"
+	clip.ClipsDescendants = true
+	clip.AnchorPoint = Vector2.new(0.5, 0.5)
+	clip.Position = UDim2.fromScale(0.5, 0.5)
+	inert(clip, lineHolder)
+	local line = Instance.new("ImageLabel")
+	line.Name = "Brush"
+	line.Image = CONFIG.LINE_IMAGE
+	line.AnchorPoint = Vector2.new(0.5, 0.5)
+	line.Position = UDim2.fromScale(0.5, 0.5)
+	inert(line, clip)
+	local subtitleGroup = Instance.new("CanvasGroup")
+	subtitleGroup.Name = "Subtitle"
+	subtitleGroup.AnchorPoint = Vector2.new(0.5, 0)
+	inert(subtitleGroup, group)
+	local subtitle = Instance.new("TextLabel")
+	subtitle.Name = "Text"
+	subtitle.FontFace = Font.new(CONFIG.FONT_ASSET, Enum.FontWeight.Bold)
+	subtitle.TextColor3 = Color3.new(1, 1, 1)
+	subtitle.TextWrapped = true
+	-- Left-aligned so the text hugs the dot even when the measured width runs wide.
+	subtitle.TextXAlignment = Enum.TextXAlignment.Left
+	inert(subtitle, subtitleGroup)
+	local dot = Instance.new("ImageLabel")
+	dot.Name = "Dot"
+	dot.Image = CONFIG.DOT_IMAGE
+	dot.AnchorPoint = Vector2.new(0, 0.5)
+	inert(dot, subtitleGroup)
+	local dotScale = Instance.new("UIScale")
+	dotScale.Parent = dot
+	local subtitleY = 0
+	local layoutRevision = 0
+
+	local function reduced(): boolean
+		return player:GetAttribute("ReducedHudMotion") == true
+	end
+	local function cancelTweens(): ()
+		for _, tween in tweens do
+			tween:Cancel()
+		end
+		table.clear(tweens)
+	end
+	local function tween(object: Instance, seconds: number, style: Enum.EasingStyle, goals: { [string]: any }): ()
+		local animation =
+			TweenService:Create(object, TweenInfo.new(seconds, style, Enum.EasingDirection[MOTION.DIRECTION]), goals)
+		table.insert(tweens, animation)
+		animation:Play()
+	end
+	local function settle(): ()
+		group.GroupTransparency = 0
+		titleGroup.GroupTransparency = 0
+		titleGroup.Position = UDim2.fromOffset(0, 0)
+		subtitleGroup.GroupTransparency = 0
+		clip.Size = UDim2.fromScale(1, 1)
+		dotScale.Scale = 1
+	end
+	local function layout(): ()
+		layoutRevision += 1
+		local revision = layoutRevision
+		local root = getRoot()
+		local hud = if root then root:FindFirstAncestorWhichIsA("ScreenGui") else nil
+		gui.DisplayOrder = (if hud then hud.DisplayOrder else 0) + CONFIG.DISPLAY_ORDER_OFFSET
+		local viewport = gui.AbsoluteSize
+		local width = math.max(1, viewport.X * CONFIG.MAX_WIDTH_SCALE)
+		local titleSize = math.clamp(viewport.Y * CONFIG.TITLE_HEIGHT_SCALE, CONFIG.TITLE_MIN, CONFIG.TITLE_MAX)
+		local subSize = math.clamp(viewport.Y * CONFIG.SUBTITLE_HEIGHT_SCALE, CONFIG.SUBTITLE_MIN, CONFIG.SUBTITLE_MAX)
+		local gap = subSize * CONFIG.GAP_RATIO
+		local dotSize = subSize * CONFIG.DOT_RATIO
+		local titleText, subText = title.Text, subtitle.Text
+		local function applyBounds(titleBounds: Vector2, subBounds: Vector2): ()
+			local titleHeight = math.max(titleBounds.Y, titleSize * CONFIG.TEXT_HEIGHT_RATIO)
+			local subHeight = math.max(subBounds.Y, subSize * CONFIG.TEXT_HEIGHT_RATIO)
+			local fitWidth = math.min(width, math.max(titleBounds.X, subBounds.X + dotSize + gap))
+			local lineHeight = titleSize * CONFIG.LINE_HEIGHT_RATIO
+			subtitleY = titleHeight + lineHeight + gap * 2
+			group.Size = UDim2.fromOffset(fitWidth, subtitleY + subHeight)
+			titleGroup.Size = UDim2.fromOffset(fitWidth, titleHeight)
+			title.TextSize, shadow.TextSize, subtitle.TextSize = titleSize, titleSize, subSize
+			-- Short titles ("Day 2") still get a full brush stroke under them.
+			local lineWidth = math.min(width, math.max(fitWidth, titleSize * CONFIG.LINE_MIN_WIDTH_TITLE_RATIO))
+			lineHolder.Size = UDim2.fromOffset(lineWidth * CONFIG.LINE_WIDTH_RATIO, lineHeight)
+			lineHolder.Position = UDim2.new(0.5, 0, 0, titleHeight + gap)
+			line.Size = lineHolder.Size
+			local subWidth = math.min(fitWidth, subBounds.X + dotSize + gap)
+			subtitleGroup.Size = UDim2.fromOffset(subWidth, subHeight)
+			subtitleGroup.Position = UDim2.new(0.5, 0, 0, subtitleY)
+			subtitle.Position = UDim2.fromOffset(dotSize + gap, 0)
+			subtitle.Size = UDim2.fromOffset(math.max(1, subWidth - dotSize - gap), subHeight)
+			dot.Size = UDim2.fromOffset(dotSize, dotSize)
+			dot.Position = UDim2.fromScale(0, 0.5)
+		end
+		-- Font downloads can yield indefinitely. Size immediately with an engine fallback,
+		-- then refine with the artist font without holding the announcement hostage.
+		local subWidth = math.max(1, width - dotSize - gap)
+		applyBounds(
+			TextService:GetTextSize(titleText, titleSize, Enum.Font.GothamBold, Vector2.new(width, math.huge)),
+			TextService:GetTextSize(subText, subSize, Enum.Font.GothamBold, Vector2.new(subWidth, math.huge))
+		)
+		task.spawn(function(): ()
+			local function bounds(text: string, font: Font, size: number, maxWidth: number): Vector2
+				local params = Instance.new("GetTextBoundsParams")
+				params.Text, params.Font, params.Size, params.Width = text, font, size, maxWidth
+				local ok, result = pcall(function(): Vector2
+					return TextService:GetTextBoundsAsync(params)
+				end)
+				params:Destroy()
+				return if ok then result else Vector2.new(maxWidth, size * CONFIG.TEXT_HEIGHT_RATIO)
+			end
+			local titleBounds = bounds(titleText, title.FontFace, titleSize, width)
+			local subBounds = bounds(subText, subtitle.FontFace, subSize, math.max(1, width - dotSize - gap))
+			if alive and revision == layoutRevision then
+				applyBounds(titleBounds, subBounds)
+			end
+		end)
+	end
+	local function hide(instant: boolean): ()
+		serial += 1
+		local token = serial
+		showing = false
+		current = nil
+		cancelTweens()
+		if instant or reduced() then
+			group.Visible = false
+		else
+			tween(group, MOTION.FADE_SECONDS, Enum.EasingStyle[MOTION.FADE_STYLE], { GroupTransparency = 1 })
+			task.delay(MOTION.FADE_SECONDS, function(): ()
+				if alive and serial == token then
+					group.Visible = false
+				end
+			end)
+		end
+	end
+	local function show(request: Rules.Request): ()
+		if request.kind == "day" and current and current.kind == "raid" then
+			return
+		end
+		serial += 1
+		local token = serial
+		local replacing = group.Visible and not reduced()
+		current, showing = request, true
+		cancelTweens()
+		if replacing then
+			tween(group, MOTION.REPLACE_SECONDS, Enum.EasingStyle[MOTION.FADE_STYLE], { GroupTransparency = 1 })
+		end
+		local function enter(): ()
+			if not alive or serial ~= token then
+				return
+			end
+			cancelTweens()
+			title.Text, subtitle.Text = Rules.Copy(request, CONFIG.COPY)
+			shadow.Text = title.Text
+			local accent = if request.kind == "day" then CONFIG.DAY_COLOR else CONFIG.RAID_COLOR
+			line.ImageColor3 = Color3.fromRGB(accent.R, accent.G, accent.B)
+			dot.ImageColor3 = line.ImageColor3
+			layout()
+			settle()
+			group.Visible = true
+			if not reduced() then
+				titleGroup.Position = UDim2.fromOffset(0, MOTION.RISE_PIXELS)
+				titleGroup.GroupTransparency, subtitleGroup.GroupTransparency = 1, 1
+				clip.Size = UDim2.fromScale(0, 1)
+				dotScale.Scale = MOTION.DOT_START_SCALE
+				tween(titleGroup, MOTION.TITLE_SECONDS, Enum.EasingStyle[MOTION.TITLE_STYLE], {
+					Position = UDim2.fromOffset(0, 0),
+					GroupTransparency = 0,
+				})
+				tween(clip, MOTION.LINE_SECONDS, Enum.EasingStyle[MOTION.LINE_STYLE], { Size = UDim2.fromScale(1, 1) })
+				task.delay(MOTION.SUBTITLE_DELAY, function(): ()
+					if alive and serial == token and not reduced() then
+						tween(
+							subtitleGroup,
+							MOTION.TITLE_SECONDS,
+							Enum.EasingStyle[MOTION.TITLE_STYLE],
+							{ GroupTransparency = 0 }
+						)
+						tween(dotScale, MOTION.DOT_SECONDS, Enum.EasingStyle[MOTION.DOT_STYLE], { Scale = 1 })
+					end
+				end)
+			end
+			local hold = if request.kind == "day" then CONFIG.DAY_HOLD_SECONDS else CONFIG.RAID_MAX_SECONDS
+			local entrance = if reduced() then 0 else MOTION.SUBTITLE_DELAY + MOTION.DOT_SECONDS
+			task.delay(hold + (if request.kind == "day" then entrance else 0), function(): ()
+				if alive and serial == token then
+					hide(false)
+				end
+			end)
+		end
+		if replacing then
+			task.delay(MOTION.REPLACE_SECONDS, enter)
+		else
+			enter()
+		end
+	end
+	local function numberAttribute(instance: Instance, name: string): number
+		local value = instance:GetAttribute(name)
+		return if type(value) == "number" and value == value and math.abs(value) < math.huge then value else 0
+	end
+	local function stringAttribute(instance: Instance, name: string): string
+		local value = instance:GetAttribute(name)
+		return if type(value) == "string" then value else ""
+	end
+	local function snapshot(): Rules.Snapshot
+		local phase = Workspace:GetAttribute(OPENING.ATTRIBUTES.PHASE)
+		return {
+			runId = stringAttribute(player, "ActiveRunId"),
+			active = Workspace:GetAttribute("RunState") == "Active",
+			normal = phase == OPENING.PHASES.NORMAL_RUN,
+			firstContact = phase == OPENING.PHASES.FIRST_CONTACT,
+			recap = player:GetAttribute(HUDConfig.ATTRIBUTES.RECAP_VISIBLE) == true,
+			day = numberAttribute(Workspace, "CurrentDay"),
+			revision = numberAttribute(Workspace, OPENING.ATTRIBUTES.DAY_ONE_REVISION),
+			startedAt = numberAttribute(Workspace, OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT),
+			raidId = stringAttribute(Workspace, RAID.ATTRIBUTES.ID),
+			raidNumber = numberAttribute(Workspace, RAID.ATTRIBUTES.NUMBER),
+			raidActive = Workspace:GetAttribute(RAID.ATTRIBUTES.STATE) == RAID.STATES.ACTIVE,
+			shotId = stringAttribute(player, CONFIG.SHOT_ATTRIBUTE),
+			cutscene = player:GetAttribute(HUDConfig.ATTRIBUTES.RAID_CUTSCENE_ACTIVE) == true,
+		}
+	end
+	local state = Rules.New(snapshot())
+	local function refresh(): ()
+		if not alive then
+			return
+		end
+		local s = snapshot()
+		local endedShot = shownShotId ~= "" and s.shotId ~= shownShotId
+		shownShotId = s.shotId
+		local previousRun = state.runId
+		local request = Rules.Step(state, s)
+		if not s.active or s.recap or s.runId ~= previousRun then
+			hide(true)
+			return
+		end
+		if current and current.kind == "raid" and endedShot then
+			hide(false)
+		end
+		if request then
+			show(request)
+		end
+	end
+	local queued = false
+	local function queueRefresh(): ()
+		if queued then
+			return
+		end
+		queued = true
+		task.defer(function(): ()
+			queued = false
+			refresh()
+		end)
+	end
+	for _, name in
+		{
+			"CurrentDay",
+			"RunState",
+			OPENING.ATTRIBUTES.PHASE,
+			OPENING.ATTRIBUTES.DAY_ONE_REVISION,
+			OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT,
+			RAID.ATTRIBUTES.ID,
+			RAID.ATTRIBUTES.NUMBER,
+			RAID.ATTRIBUTES.STATE,
+		}
+	do
+		table.insert(connections, Workspace:GetAttributeChangedSignal(name):Connect(queueRefresh))
+	end
+	for _, name in
+		{
+			"ActiveRunId",
+			HUDConfig.ATTRIBUTES.RECAP_VISIBLE,
+			CONFIG.SHOT_ATTRIBUTE,
+			HUDConfig.ATTRIBUTES.RAID_CUTSCENE_ACTIVE,
+		}
+	do
+		table.insert(connections, player:GetAttributeChangedSignal(name):Connect(queueRefresh))
+	end
+	table.insert(
+		connections,
+		player:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function(): ()
+			if reduced() then
+				cancelTweens()
+				if showing then
+					settle()
+				else
+					group.Visible = false
+				end
+			end
+		end)
+	)
+	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout))
+	table.insert(connections, changed:Connect(layout))
+	layout()
+	refresh()
+	return function(): ()
+		alive = false
+		serial += 1
+		cancelTweens()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		gui:Destroy()
+	end
+end
+
+return HUDBanner

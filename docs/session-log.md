@@ -795,3 +795,59 @@ controls spec decision, then the raid pacing measurement.
 - **Studio-side changes to keep:** none.
 - **Next:** watch a real slow load on a phone.
 - **Open questions:** speed and pause length are guesses; tune by eye.
+
+## 2026-10-19 — Claude (Codex implemented): New Day and raid-intro banners (night prompt B)
+
+- **Changed** (playtest notes, prompt B; run unattended overnight): one
+  banner component, [HUDBanner](../src/client/UI/HUD/HUDBanner.luau), in
+  the new HUD style: a Heavy white title with a soft shadow, a brush line
+  that draws out under it, and a subtitle led by the notification dot.
+  - **New Day:** "Day N" / "A New Day Begins" with a green accent, at each
+    day start and at normal Day 1. It never replays on join; skipped days
+    (rescue bonus) show only the latest.
+  - **Raid intro:** "The Aliens Are Attacking!" with a red accent. The
+    subtitle is "Defend the Shield!", or "Fight Off the Aliens!" for first
+    contact (matches a6d68d2). It shows when the raid cutscene reaches its
+    first UFO shot (`RaidCutsceneController` now sets
+    `HUDBannerRaidShotId`), or when the raid goes Active if this client gets
+    no cutscene. A raid banner replaces a day banner.
+  - Its own ScreenGui, marked `RaidCutsceneOverlay` so it shows during the
+    cinematic; nothing in it takes input. Reduced motion shows it
+    instantly. Pure rules in `HUDBannerRules`; config `HUDConfig.BANNER`.
+  - Claude's polish after review: the subtitle hugs its dot, and short
+    titles get a full-width brush line.
+
+  Sources: [HUDController § Banners](systems/HUDController.md),
+  [DayCycle](systems/DayCycle.md), [RaidUFOPresentationSystem](systems/RaidUFOPresentationSystem.md).
+- **Calls made without the human:** the copy ("A New Day Begins", "The
+  Aliens Are Attacking!"), green/red accents, position at 30% of screen
+  height, hold times (day 2.6 s; raid until the camera returns, 4 s max),
+  showing Day 1, and the raid-beats-day rule.
+- **Status:** committed. Tests: banner rules 25 and view 29 checks;
+  notification, day, motion, results, panels, hints, crewmates and the
+  rules suites pass.
+  - Studio, Game place Play, desktop 1202×641: the day banner and the later
+    raid banner showed with the right copy, driven by setting the
+    replicated `CurrentDay` / `RaidState` attributes locally on the client
+    (`docs/qa/2026-10-19-night/B-*.jpg`). In a real run, the first-contact
+    banner fired with "Fight Off the Aliens!" (its labels were present
+    after first contact). No console errors from the banner.
+  - **Not verified:** the real raid cutscene timing (no raid after first
+    contact was reached), and phone and tablet screenshots. By the config,
+    a 749×381 phone gets the 30 px title and 16 px subtitle floors.
+  - **Day 1→2 check left over from dce1705: still not done.** The run
+    could not reach Normal Run: carrying the alien body needs a held click
+    and walking at the same time, which the Studio MCP can't do. Then the
+    character ran out of oxygen and the run was lost. No errors appeared
+    up to RestoreGenerator.
+  - The Codex job started and stopped Play in Studio itself without taking
+    `.git/studio-lock`.
+- **Studio-side changes to keep:** none. (`StudioFastMode` was set on
+  Workspace in edit for the test and removed again.)
+- **Pre-existing:** "Maximum re-entrancy depth (80) exceeded calling
+  task.defer" from `HUDController` (line 201/202) and `TouchJumpController`
+  at startup. It was there before this change.
+- **Next:** play through a day boundary into a real raid on a phone. Check
+  that the raid banner lands on the first UFO shot, and play the day 1→2
+  check.
+- **Open questions:** should Day 1 get the banner, or only later days?

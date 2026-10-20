@@ -6,6 +6,8 @@ Starts normal Day 1 only when `CompleteOpening` succeeds, advances days by one p
 
 ## Code
 
+- Day announcements: [Banners (2026-10-19)](HUDController.md#banners-2026-10-19), implemented by [HUDBanner](../../src/client/UI/HUD/HUDBanner.luau) from the DayCycle attributes.
+
 - Server: [DayCycle.luau](../../src/server/Systems/DayCycle.luau), with [RescueSystem.luau](../../src/server/Systems/RescueSystem.luau) providing the delivered count and [RunState.luau](../../src/server/Systems/RunState.luau) receiving the win.
 - Client: [SurvivalHUDController.luau](../../src/client/Controllers/SurvivalHUDController.luau) renders day transitions and generator status.
 - Shared: [DayTransitionRules.luau](../../src/shared/Modules/DayTransitionRules.luau) calculates transition duration. The HUD also imports [CampHudRules.luau](../../src/shared/Modules/CampHudRules.luau), [ResponsiveUIRules.luau](../../src/shared/Modules/ResponsiveUIRules.luau), and [RunOpeningPresentationRules.luau](../../src/shared/Modules/RunOpeningPresentationRules.luau).

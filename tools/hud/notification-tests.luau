@@ -94,6 +94,7 @@ local modules: any = {
 	HUDHotbar = { Start = function(_controller: any): () end },
 	HUDVitals = { Start = function(_controller: any): () end },
 	HUDDay = { Start = function(_controller: any): () end },
+	HUDBanner = { Start = function(...: any): () end },
 	HUDHints = { Start = function(_controller: any): () end },
 	HUDPanels = { Start = function(_controller: any): () end },
 	HUDResults = { Start = function(_controller: any): () end },
@@ -378,7 +379,10 @@ expect(labelOf("queued").MaxVisibleGraphemes == 0, "Queued message did not begin
 API.Update("objective", "Mine Ore!")
 expect(label.Text == "Mine Ore!" and label.MaxVisibleGraphemes == -1, "Update retyped instead of swapping")
 local objectiveDot = rowOf("objective"):FindFirstChild("MarkH"):FindFirstChild("Icon"):FindFirstChildOfClass("UIScale")
-expect(objectiveDot.Scale == 0 and TweenService.created[#TweenService.created].instance == objectiveDot, "A finished Update reveals the dot")
+expect(
+	objectiveDot.Scale == 0 and TweenService.created[#TweenService.created].instance == objectiveDot,
+	"A finished Update reveals the dot"
+)
 API.Show("objective", "New Goal", "Problem")
 expect(label.MaxVisibleGraphemes == 0, "Changed Show must retype")
 expect(objectiveDot.Scale == 0, "Retyping hides the dot until the new text is typed")
@@ -519,10 +523,7 @@ for index = tweensBeforeUpdate + 1, #TweenService.created do
 		table.insert(updateTweens, tween)
 	end
 end
-expect(
-	#updateTweens == 1 and updateTweens[1].info.Reverses,
-	"Persistent Update must bump once without retyping"
-)
+expect(#updateTweens == 1 and updateTweens[1].info.Reverses, "Persistent Update must bump once without retyping")
 expect(labelOf("third").MaxVisibleGraphemes == -1, "Motion update must keep full text visible")
 
 -- The dot stays hidden until the message has typed out, then bounces in from its center.

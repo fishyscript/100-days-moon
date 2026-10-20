@@ -6,6 +6,8 @@ Publishes the shared raid carrier/cutscene timeline and presents synchronized lo
 
 ## Code
 
+- Raid intro banner and first-shot hook: [Banners (2026-10-19)](HUDController.md#banners-2026-10-19), implemented by [HUDBanner](../../src/client/UI/HUD/HUDBanner.luau) and [RaidCutsceneController](../../src/client/Controllers/RaidCutsceneController.luau).
+
 - [RaidUFOPresentationSystem.luau](../../src/server/Systems/RaidUFOPresentationSystem.luau) is an early bootstrap wrapper for `RaidUFOSystem.Init()`. The substantive [RaidUFOSystem.luau](../../src/server/Modules/RaidUFOSystem.luau) validates/publishes an owned runtime template, creates carrier state, starts/completes cutscenes, schedules exit and clears state.
 - [RaidCutsceneTimeline.luau](../../src/shared/Modules/RaidCutsceneTimeline.luau) builds absolute server timestamps for fades, carrier shots and gameplay return. [RaidUFOMotion.luau](../../src/shared/Modules/RaidUFOMotion.luau) is the client pose/beam evaluation used by [RaidUFOPresentationController.luau](../../src/client/Controllers/RaidUFOPresentationController.luau), which clones carriers and plays synchronized spatial enter/hover/exit audio.
 - [RaidCutsceneController.luau](../../src/client/Controllers/RaidCutsceneController.luau) validates replicated plans, seeks the current server-time phase for late arrivals, owns the cinematic camera/input overlay and suspends conflicting crafting, interaction, spectate and helmet presentation. [CinematicVisibilityLease.luau](../../src/client/Modules/CinematicVisibilityLease.luau) suppresses gameplay UI while preserving marked cutscene overlays.

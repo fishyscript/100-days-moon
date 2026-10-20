@@ -55,7 +55,7 @@ local Enum: any = setmetatable({}, {
   end,
 })
 local Vector3 = { new = function(x: number, y: number, z: number): any return { X = x, Y = y, Z = z } end, zero = {} }
-local Color3 = { fromRGB = function(r: number, g: number, b: number): any return { R = r / 255, G = g / 255, B = b / 255 } end }
+local Color3 = { new = function(r: number, g: number, b: number): any return { R = r, G = g, B = b } end, fromRGB = function(r: number, g: number, b: number): any return { R = r / 255, G = g / 255, B = b / 255 } end }
 ` + shared.slice(enumEnd, prefixEnd);
 prefix = prefix
   .replace('-- LOAD_PRODUCTION_SOURCES', Object.entries(sources).map(([name, source]) => `sources.${name} = ${quote(source)}`).join('\n'))

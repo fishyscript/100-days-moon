@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local RaidCutsceneStore = require(ReplicatedStorage.Shared.UI.Foundation.RaidCutsceneStore)
 local CinematicVisibilityLease = require(script.Parent.Parent.Modules.CinematicVisibilityLease)
 local CameraModeController = require(script.Parent.CameraModeController)
@@ -305,6 +306,7 @@ local function setOverlay(blackAlpha: number, vignetteAlpha: number, transitionS
 end
 
 local function cleanupPresentation()
+	localPlayer:SetAttribute(HUDConfig.BANNER.SHOT_ATTRIBUTE, nil)
 	presentationGeneration += 1
 	if renderStepBound then
 		renderStepBound = false
@@ -327,6 +329,7 @@ local function cleanupPresentation()
 end
 
 local function cancelPresentation()
+	localPlayer:SetAttribute(HUDConfig.BANNER.SHOT_ATTRIBUTE, nil)
 	if currentPlan == nil or stagedTeardownPending then
 		return
 	end
@@ -489,15 +492,20 @@ local function applyPhase(plan: CutscenePlan, phase: PresentationPhase, now: num
 			else 0
 		lateJoinReveal = false
 		setOverlay(0, vignetteAlpha, revealSeconds, true)
+		-- Presentation-only hook; camera and UFO timing remain owned here.
+		localPlayer:SetAttribute(HUDConfig.BANNER.SHOT_ATTRIBUTE, plan.raidId)
 	elseif phase == "FinalFadeOut" then
+		localPlayer:SetAttribute(HUDConfig.BANNER.SHOT_ATTRIBUTE, nil)
 		if not ensureSceneSetup(plan) then
 			return false
 		end
 		setOverlay(1, vignetteAlpha, math.max(0, plan.restoreAt - now), true)
 	elseif phase == "RestoreBlack" then
+		localPlayer:SetAttribute(HUDConfig.BANNER.SHOT_ATTRIBUTE, nil)
 		setOverlay(1, 0, 0, true)
 		restoreScene()
 	elseif phase == "FinalFadeIn" then
+		localPlayer:SetAttribute(HUDConfig.BANNER.SHOT_ATTRIBUTE, nil)
 		restoreScene()
 		setOverlay(0, 0, math.max(0, plan.gameplayAt - now), true)
 	end

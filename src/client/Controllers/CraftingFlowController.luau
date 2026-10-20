@@ -17,6 +17,8 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CraftingOutputRules = require(ReplicatedStorage.Shared.Modules.CraftingOutputRules)
+local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
+local FabricatorMenuCamera = require(ReplicatedStorage.Shared.Modules.FabricatorMenuCamera)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local CameraModeController = require(script.Parent.CameraModeController)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
@@ -58,6 +60,8 @@ type RigPresentationSnapshot = {
 type PresentationStage = "UI" | "Output"
 
 local CONFIG = GameConfig.CRAFTING
+local MENU_CAMERA = CONFIG.MENU.CAMERA
+local MENU_PREVIEW = CONFIG.MENU.PREVIEW
 local SCREEN_EFFECT = GameConfig.HUD.SCREEN_EFFECT
 local ITEM_INFO = GameConfig.WORLD_ITEMS.INFO
 local Packets = Network.Packets
@@ -69,6 +73,11 @@ local BLOCK_MOVEMENT_ACTION_NAME = "BlockMovementDuringCraftingFlow"
 local CAMERA_RENDER_STEP_NAME = "CraftingFlowCameraParallax"
 local WORLD_ITEM_TAG = "WorldItem"
 local WORLD_ITEM_ROOT_TAG = "WorldItemRoot"
+-- TODO(config): add these under CRAFTING.MENU.CAMERA when config ownership is available.
+local VISIBILITY_TRANSPARENCY_THRESHOLD = 0.95
+local VISIBILITY_PADDING_STUDS = 0.25
+local VISIBILITY_MIN_DISTANCE_STUDS = 0.1
+local REDUCED_FADE_SECONDS = 0.12
 
 local CraftingFlowController = {
 	Priority = 90,
@@ -101,6 +110,9 @@ local lastHologramClickAt = -math.huge
 local cameraBaseCFrame = Instance.new("CFrameValue")
 local cameraTween: Tween? = nil
 local fieldOfViewTween: Tween? = nil
+local cameraFadeGui: ScreenGui? = nil
+local cameraFade: Frame? = nil
+local cameraFadeTween: Tween? = nil
 local presentationActive = false
 local authoritativeActive = false
 local presentationStage: PresentationStage = "UI"
@@ -117,11 +129,29 @@ local craftedOutputItem: BasePart? = nil
 local craftedOutputRoot: Instance? = nil
 local craftedOutputBasePivot: CFrame? = nil
 local craftedOutputHoverStartedAt = 0
+local craftedOutputFrameTarget: Vector3? = nil
+local craftedOutputFrameSize: Vector3? = nil
 local craftedOutputResolveRevision = 0
 local activeOutputId: string? = nil
 local activeOutputDragItem: BasePart? = nil
 local activeOutputDragRevision: number? = nil
 local cinematicSuspended = false
+local selectedRecipeId: string? = nil
+local selectedRecipeLocked = false
+local previewFolder: Folder? = nil
+local previewModel: Model? = nil
+local previewBasePivot: CFrame? = nil
+local previewStartedAt = 0
+local frameTarget: Vector3? = nil
+local frameSize: Vector3? = nil
+local cameraTargetCFrame: CFrame? = nil
+local cameraEnterDeadline = 0
+local presentationConnections: { RBXScriptConnection } = {}
+local hiddenRigParts: { [BasePart]: number } = {}
+local hiddenRigDecals: { [Decal]: number } = {}
+local hiddenRigBillboards: { [BillboardGui]: boolean } = {}
+local rigVisibilityConnection: RBXScriptConnection? = nil
+local rigDeathConnection: RBXScriptConnection? = nil
 
 local function blockMovementAction(
 	_actionName: string,
@@ -211,6 +241,10 @@ local function restoreResourceGuiAlwaysOnTop()
 end
 
 local function setResourceGuiPresentationVisible(gui: GuiLayer, visible: boolean)
+	if gui.Name == CONFIG.MENU.SCREEN_GUI_NAME then
+		-- The menu view owns panel choreography via OUTPUT_INTERACTION_ATTRIBUTE_NAME.
+		return
+	end
 	if gui:IsA("SurfaceGui") then
 		if resourceGuiAuthoredAlwaysOnTop == nil then
 			resourceGuiAuthoredAlwaysOnTop = gui.AlwaysOnTop
@@ -241,6 +275,54 @@ local function zeroCharacterVelocity(character: Model)
 	end
 end
 
+local function hideRigDescendant(descendant: Instance): ()
+	if descendant:IsA("BasePart") then
+		if hiddenRigParts[descendant] == nil then
+			hiddenRigParts[descendant] = descendant.LocalTransparencyModifier
+		end
+		descendant.LocalTransparencyModifier = 1
+	elseif descendant:IsA("Decal") then
+		if hiddenRigDecals[descendant] == nil then
+			hiddenRigDecals[descendant] = descendant.LocalTransparencyModifier
+		end
+		descendant.LocalTransparencyModifier = 1
+	elseif descendant:IsA("BillboardGui") then
+		if hiddenRigBillboards[descendant] == nil then
+			hiddenRigBillboards[descendant] = descendant.Enabled
+		end
+		descendant.Enabled = false
+	end
+end
+
+local function restoreRigVisibility(): ()
+	if rigVisibilityConnection then
+		rigVisibilityConnection:Disconnect()
+		rigVisibilityConnection = nil
+	end
+	if rigDeathConnection then
+		rigDeathConnection:Disconnect()
+		rigDeathConnection = nil
+	end
+	for part, modifier in hiddenRigParts do
+		if part.Parent then
+			part.LocalTransparencyModifier = modifier
+		end
+	end
+	for billboard, enabled in hiddenRigBillboards do
+		if billboard.Parent then
+			billboard.Enabled = enabled
+		end
+	end
+	for decal, modifier in hiddenRigDecals do
+		if decal.Parent then
+			decal.LocalTransparencyModifier = modifier
+		end
+	end
+	table.clear(hiddenRigParts)
+	table.clear(hiddenRigDecals)
+	table.clear(hiddenRigBillboards)
+end
+
 local function beginRigPresentation(marker: BasePart): boolean
 	local existing = rigPresentationSnapshot
 	if existing ~= nil then
@@ -267,10 +349,15 @@ local function beginRigPresentation(marker: BasePart): boolean
 	}
 	character:PivotTo(marker.CFrame)
 	zeroCharacterVelocity(character)
+	for _, descendant in character:GetDescendants() do
+		hideRigDescendant(descendant)
+	end
+	rigVisibilityConnection = character.DescendantAdded:Connect(hideRigDescendant)
 	return true
 end
 
 local function finishRigPresentation(restorePosition: boolean)
+	restoreRigVisibility()
 	local snapshot = rigPresentationSnapshot
 	rigPresentationSnapshot = nil
 	if
@@ -291,7 +378,8 @@ local function finishRigPresentation(restorePosition: boolean)
 end
 
 local function findResourceGui(): GuiLayer?
-	return asGuiLayer(playerGui:FindFirstChild(CONFIG.RESOURCE_UI_NAME, true))
+	return asGuiLayer(playerGui:FindFirstChild(CONFIG.MENU.SCREEN_GUI_NAME))
+		or asGuiLayer(playerGui:FindFirstChild(CONFIG.RESOURCE_UI_NAME, true))
 end
 
 local function findGameHudGui(): GuiLayer?
@@ -300,7 +388,7 @@ end
 
 local function captureResourceScreenTargets(gui: GuiLayer): { GuiPositionState }
 	local targets: { GuiPositionState } = {}
-	if not gui:IsA("ScreenGui") then
+	if not gui:IsA("ScreenGui") or gui.Name == CONFIG.MENU.SCREEN_GUI_NAME then
 		return targets
 	end
 	local namedRoot = gui:FindFirstChild(CONFIG.RESOURCE_UI_ROOT_NAME, true)
@@ -341,6 +429,7 @@ end
 
 local function isAllowedLayer(gui: GuiLayer): boolean
 	return gui == flowGui
+		or gui == cameraFadeGui
 		or isManagedHudLayer(gui)
 		or gui == helmetHudGui
 		or (resourceGui ~= nil and gui == resourceGui)
@@ -777,6 +866,335 @@ local function cancelCameraTweens()
 		fieldOfViewTween:Cancel()
 		fieldOfViewTween = nil
 	end
+	if cameraFadeTween then
+		cameraFadeTween:Cancel()
+		cameraFadeTween = nil
+	end
+	if cameraFadeGui then
+		cameraFadeGui.Enabled = false
+	end
+end
+
+local function fadeCameraCut(): ()
+	local gui = cameraFadeGui
+	local fade = cameraFade
+	if gui == nil or fade == nil then
+		local newGui = Instance.new("ScreenGui")
+		newGui.Name = "FabricatorCameraFade"
+		newGui.ResetOnSpawn = false
+		newGui.IgnoreGuiInset = true
+		newGui.ScreenInsets = Enum.ScreenInsets.None
+		newGui.DisplayOrder = CONFIG.EXIT_DISPLAY_ORDER
+		local newFade = Instance.new("Frame")
+		newFade.Size = UDim2.fromScale(1, 1)
+		newFade.BackgroundColor3 = Color3.new(0, 0, 0)
+		newFade.BorderSizePixel = 0
+		newFade.Parent = newGui
+		cameraFadeGui = newGui
+		cameraFade = newFade
+		newGui.Parent = playerGui
+		gui, fade = newGui, newFade
+	end
+	assert(gui ~= nil and fade ~= nil)
+	gui.Enabled = true
+	fade.BackgroundTransparency = 0
+	local tween = TweenService:Create(fade, TweenInfo.new(REDUCED_FADE_SECONDS), { BackgroundTransparency = 1 })
+	cameraFadeTween = tween
+	tween:Play()
+end
+
+local function tweenCameraBase(
+	targetCFrame: CFrame,
+	targetFieldOfView: number,
+	duration: number,
+	easingStyle: Enum.EasingStyle?,
+	easingDirection: Enum.EasingDirection?
+): Tween
+	cancelCameraTweens()
+	cameraTargetCFrame = targetCFrame
+	local reducedMotion = localPlayer:GetAttribute("ReducedHudMotion") == true
+	local camera = Workspace.CurrentCamera
+	if reducedMotion then
+		-- Cut under a short fade; the completion tween holds the already-set
+		-- target so the normal exit cleanup still runs after the fade.
+		cameraBaseCFrame.Value = targetCFrame
+		if camera then
+			camera.CFrame = targetCFrame
+			camera.FieldOfView = targetFieldOfView
+		end
+		fadeCameraCut()
+	end
+	local tweenInfo = TweenInfo.new(
+		if reducedMotion then REDUCED_FADE_SECONDS else duration,
+		easingStyle or Enum.EasingStyle.Quint,
+		easingDirection or Enum.EasingDirection.Out
+	)
+	local baseTween = TweenService:Create(cameraBaseCFrame, tweenInfo, { Value = targetCFrame })
+	cameraTween = baseTween
+	if camera then
+		local fovTween = TweenService:Create(camera, tweenInfo, { FieldOfView = targetFieldOfView })
+		fieldOfViewTween = fovTween
+		fovTween:Play()
+	end
+	baseTween:Play()
+	return baseTween
+end
+
+local function clearPreview(): ()
+	local folder = previewFolder
+	previewFolder = nil
+	previewModel = nil
+	previewBasePivot = nil
+	if folder then
+		folder:Destroy()
+	end
+end
+
+local function findPreviewSpot(): CFrame?
+	local gameMap = Workspace:FindFirstChild(CONFIG.GAME_MAP_NAME)
+	local craftArea = if gameMap then gameMap:FindFirstChild(CONFIG.CRAFT_AREA_NAME) else nil
+	local fabricator = if craftArea then craftArea:FindFirstChild(CONFIG.FABRICATOR_NAME) else nil
+	if fabricator == nil then
+		return nil
+	end
+	local hoverPart = fabricator:FindFirstChild(CONFIG.OUTPUT.HOVER_PART_NAME)
+	if hoverPart and hoverPart:IsA("BasePart") then
+		return hoverPart.CFrame
+	end
+	local plate = fabricator:FindFirstChild(CONFIG.BUILD_PLATE_NAME, true)
+	return if plate and plate:IsA("BasePart")
+		then plate.CFrame * CFrame.new(0, plate.Size.Y * 0.5 + MENU_PREVIEW.HEIGHT_STUDS, 0)
+		else nil
+end
+
+local function isOutputSlotOccupied(): boolean
+	for _, candidate in CollectionService:GetTagged(WORLD_ITEM_TAG) do
+		if
+			candidate:IsDescendantOf(Workspace)
+			and candidate:GetAttribute(CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME) == true
+		then
+			return true
+		end
+	end
+	return false
+end
+
+local function cacheItemFraming(root: Model | BasePart, pivot: CFrame): ()
+	local bounds: CFrame
+	local size: Vector3
+	if root:IsA("Model") then
+		bounds, size = root:GetBoundingBox()
+	else
+		bounds, size = root.CFrame, root.Size
+	end
+	local radius = 0
+	local minY, maxY = math.huge, -math.huge
+	-- Cache the complete spin/hover envelope once. A long off-center handle
+	-- cannot rotate into the panels between selection changes.
+	for x = -1, 1, 2 do
+		for y = -1, 1, 2 do
+			for z = -1, 1, 2 do
+				local corner = pivot:PointToObjectSpace(
+					bounds:PointToWorldSpace(Vector3.new(size.X * x, size.Y * y, size.Z * z) * 0.5)
+				)
+				radius = math.max(radius, math.sqrt(corner.X * corner.X + corner.Z * corner.Z))
+				minY = math.min(minY, corner.Y)
+				maxY = math.max(maxY, corner.Y)
+			end
+		end
+	end
+	maxY += CONFIG.OUTPUT.HOVER_TRAVEL_STUDS
+	local orbitSize = Vector3.new(radius * 2, maxY - minY, radius * 2)
+	local right, up, look = pivot.RightVector, pivot.UpVector, pivot.LookVector
+	frameSize = Vector3.new(
+		math.abs(right.X) * orbitSize.X + math.abs(up.X) * orbitSize.Y + math.abs(look.X) * orbitSize.Z,
+		math.abs(right.Y) * orbitSize.X + math.abs(up.Y) * orbitSize.Y + math.abs(look.Y) * orbitSize.Z,
+		math.abs(right.Z) * orbitSize.X + math.abs(up.Z) * orbitSize.Y + math.abs(look.Z) * orbitSize.Z
+	)
+	frameTarget = pivot:PointToWorldSpace(Vector3.new(0, (minY + maxY) * 0.5, 0))
+end
+
+local function getMenuCameraTarget(): CFrame?
+	local marker = findCameraMarker(CONFIG.FABRICATOR_CAMERA_MARKER_NAME)
+	local camera = Workspace.CurrentCamera
+	local target = frameTarget
+	local size = frameSize
+	if target == nil or size == nil then
+		local spot = findPreviewSpot()
+		target = if spot then spot.Position else nil
+		size = Vector3.zero
+	end
+	if marker == nil or camera == nil or target == nil or size == nil then
+		return nil
+	end
+	local direction = FabricatorMenuCamera.GetDirection(
+		marker.CFrame.LookVector,
+		MENU_CAMERA.ELEVATION_DEGREES,
+		MENU_CAMERA.YAW_DEGREES
+	)
+	local distance = FabricatorMenuCamera.GetFitDistance(
+		size,
+		direction,
+		CONFIG.CAMERA_FIELD_OF_VIEW,
+		camera.ViewportSize,
+		MENU_CAMERA.PREVIEW_MIN,
+		MENU_CAMERA.PREVIEW_MAX,
+		MENU_CAMERA.MIN_DISTANCE_STUDS,
+		MENU_CAMERA.MAX_DISTANCE_STUDS
+	)
+	-- Queries and exclusion allocations are event-driven, never in the render step.
+	local excluded: { Instance } = { marker }
+	if previewFolder then
+		table.insert(excluded, previewFolder)
+	end
+	if craftedOutputRoot then
+		table.insert(excluded, craftedOutputRoot)
+	end
+	if localPlayer.Character then
+		table.insert(excluded, localPlayer.Character :: Model)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = excluded
+	local hit = Workspace:Raycast(target, direction * distance, params)
+	while hit and hit.Instance:IsA("BasePart") and hit.Instance.Transparency >= VISIBILITY_TRANSPARENCY_THRESHOLD do
+		table.insert(excluded, hit.Instance)
+		params.FilterDescendantsInstances = excluded
+		hit = Workspace:Raycast(target, direction * distance, params)
+	end
+	if hit then
+		-- Visibility takes precedence over the normal fit minimum at a nearby wall.
+		distance = math.min(distance, math.max(VISIBILITY_MIN_DISTANCE_STUDS, hit.Distance - VISIBILITY_PADDING_STUDS))
+	end
+	return CFrame.lookAt(target + direction * distance, target)
+end
+
+local function reframeMenuCamera(): ()
+	if not presentationActive or not authoritativeActive or exitRequestPending then
+		return
+	end
+	local target = getMenuCameraTarget()
+	if target == nil then
+		return
+	end
+	local previous = cameraTargetCFrame
+	if
+		previous
+		and (previous.Position - target.Position).Magnitude < 0.0001
+		and previous.LookVector:Dot(target.LookVector) > 0.999999
+	then
+		return
+	end
+	local enterRemaining = cameraEnterDeadline - os.clock()
+	tweenCameraBase(
+		target,
+		CONFIG.CAMERA_FIELD_OF_VIEW,
+		if enterRemaining > 0 then enterRemaining else MENU_CAMERA.REFRAME_SECONDS,
+		if enterRemaining > 0 then Enum.EasingStyle.Quint else MENU_CAMERA.REFRAME_EASING_STYLE,
+		if enterRemaining > 0 then Enum.EasingDirection.Out else MENU_CAMERA.REFRAME_EASING_DIRECTION
+	)
+end
+
+local function refreshPreview(shouldReframe: boolean): ()
+	if
+		not presentationActive
+		or not authoritativeActive
+		or exitRequestPending
+		or presentationStage ~= "UI"
+		or isOutputSlotOccupied()
+	then
+		clearPreview()
+		return
+	end
+	if previewModel and previewModel.Parent then
+		return
+	end
+	local recipeId = selectedRecipeId
+	local recipe = if recipeId then CraftingCatalog.GetRecipe(recipeId) else nil
+	local assets = ReplicatedStorage:FindFirstChild(CONFIG.PREVIEW_FOLDER_NAME)
+	local template = if assets and recipe then assets:FindFirstChild(recipe.previewAssetName) else nil
+	local spot = findPreviewSpot()
+	if
+		template == nil
+		or not template:IsA("Model")
+		or template:FindFirstChildWhichIsA("BasePart", true) == nil
+		or spot == nil
+	then
+		return
+	end
+	clearPreview()
+	local folder = Instance.new("Folder")
+	folder.Name = "FabricatorMenuPreview"
+	local clone = template:Clone()
+	clone.PrimaryPart = nil
+	clone.WorldPivot = CFrame.identity
+	if recipe and GameConfig.WORLD_ITEMS.DEFINITIONS[recipe.outputItemType] == nil then
+		-- CreateGroundTool centers its collider on bounds aligned to the visual
+		-- Handle. Reproduce that pivot from the same published art.
+		local handle = clone:FindFirstChild("Handle")
+		if handle and handle:IsA("BasePart") then
+			clone.PrimaryPart = handle
+			local bounds = clone:GetBoundingBox()
+			clone.PrimaryPart = nil
+			clone.WorldPivot = bounds
+		end
+	end
+	for _, descendant in clone:GetDescendants() do
+		for _, tag in CollectionService:GetTags(descendant) do
+			CollectionService:RemoveTag(descendant, tag)
+		end
+		if descendant:IsA("BasePart") then
+			descendant.Anchored = true
+			descendant.CanCollide = false
+			descendant.CanQuery = false
+			descendant.CanTouch = false
+			if selectedRecipeLocked then
+				descendant.Color = MENU_PREVIEW.LOCKED_FILL_COLOR
+				descendant.Transparency = math.max(descendant.Transparency, MENU_PREVIEW.LOCKED_FILL_TRANSPARENCY)
+			end
+		elseif descendant:IsA("LuaSourceContainer") or descendant:IsA("Highlight") then
+			descendant:Destroy()
+		end
+	end
+	for _, tag in CollectionService:GetTags(clone) do
+		CollectionService:RemoveTag(clone, tag)
+	end
+	if selectedRecipeLocked then
+		local highlight = Instance.new("Highlight")
+		highlight.Name = "LockedRecipe"
+		highlight.Adornee = clone
+		highlight.FillColor = MENU_PREVIEW.LOCKED_FILL_COLOR
+		highlight.FillTransparency = MENU_PREVIEW.LOCKED_FILL_TRANSPARENCY
+		highlight.OutlineTransparency = 1
+		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+		highlight.Parent = clone
+	end
+	clone:PivotTo(spot)
+	clone.Parent = folder
+	previewFolder = folder
+	previewModel = clone
+	previewBasePivot = spot
+	previewStartedAt = os.clock()
+	folder.Parent = Workspace
+	cacheItemFraming(clone, spot)
+	if shouldReframe then
+		reframeMenuCamera()
+	end
+end
+
+local function updatePreview(): ()
+	local model = previewModel
+	local pivot = previewBasePivot
+	if model == nil or pivot == nil or model.Parent == nil then
+		return
+	end
+	local elapsed = os.clock() - previewStartedAt
+	local offset = (1 - math.cos(elapsed * math.pi * 2 * CONFIG.OUTPUT.HOVER_FREQUENCY_HZ))
+		* 0.5
+		* CONFIG.OUTPUT.HOVER_TRAVEL_STUDS
+	local yaw = math.rad(elapsed * CONFIG.OUTPUT.SPIN_SPEED_DEGREES_PER_SECOND)
+	-- Only bounded transform math in the existing camera callback; no scans or connections.
+	model:PivotTo(pivot * CFrame.new(0, offset, 0) * CFrame.Angles(0, yaw, 0))
 end
 
 local function getPointerTarget(camera: Camera): (number, number)
@@ -784,9 +1202,13 @@ local function getPointerTarget(camera: Camera): (number, number)
 		UserInputService.PreferredInput == Enum.PreferredInput.Touch
 		or localPlayer:GetAttribute("ReducedHudMotion") == true
 		or not authoritativeActive
-		or presentationStage ~= "UI"
 	then
 		return 0, 0
+	end
+	if presentationStage == "Output" then
+		-- Hold the displayed pose while taking an item; easing back to zero here
+		-- would move the camera on acceptance even when the bounds are identical.
+		return parallaxX, parallaxY
 	end
 	local viewportSize = camera.ViewportSize
 	if viewportSize.X <= 0 or viewportSize.Y <= 0 then
@@ -824,6 +1246,8 @@ local function clearCraftedOutputPresentation(restorePivot: boolean)
 	craftedOutputRoot = nil
 	craftedOutputBasePivot = nil
 	craftedOutputHoverStartedAt = 0
+	craftedOutputFrameTarget = nil
+	craftedOutputFrameSize = nil
 end
 
 local function captureCraftedOutput(): boolean
@@ -834,7 +1258,9 @@ local function captureCraftedOutput(): boolean
 			and candidate:GetAttribute("CraftedOutput") == true
 			and (activeOutputId == nil or candidate:GetAttribute("CraftedOutputId") == activeOutputId)
 			and candidate:GetAttribute(CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME) == true
-			and candidate:GetAttribute("PickupOwnerUserId") == localPlayer.UserId
+			and (candidate:GetAttribute("PickupOwnerUserId") == localPlayer.UserId or candidate:GetAttribute(
+				"CraftedByUserId"
+			) == localPlayer.UserId or candidate:GetAttribute("CraftedOutputId") == activeOutputId)
 			and (itemState == "Locked" or itemState == "World")
 		then
 			local root = getWorldItemPresentationRoot(candidate)
@@ -844,10 +1270,21 @@ local function captureCraftedOutput(): boolean
 					activeOutputId = outputId
 				end
 			end
-			craftedOutputItem = candidate
-			craftedOutputRoot = root
-			craftedOutputBasePivot = if root:IsA("Model") then root:GetPivot() else (root :: BasePart).CFrame
-			craftedOutputHoverStartedAt = os.clock()
+			if craftedOutputItem ~= candidate or craftedOutputRoot ~= root or craftedOutputBasePivot == nil then
+				craftedOutputItem = candidate
+				craftedOutputRoot = root
+				craftedOutputBasePivot = if root:IsA("Model") then root:GetPivot() else (root :: BasePart).CFrame
+				craftedOutputHoverStartedAt = os.clock()
+				cacheItemFraming(root :: Model | BasePart, craftedOutputBasePivot :: CFrame)
+				craftedOutputFrameTarget = frameTarget
+				craftedOutputFrameSize = frameSize
+			end
+			if presentationActive then
+				clearPreview()
+				frameTarget = craftedOutputFrameTarget
+				frameSize = craftedOutputFrameSize
+				reframeMenuCamera()
+			end
 			return true
 		end
 	end
@@ -905,6 +1342,7 @@ local function updateCraftingCamera(deltaTime: number)
 	if not presentationActive or camera == nil then
 		return
 	end
+	updatePreview()
 	local targetX, targetY = getPointerTarget(camera)
 	local alpha = 1 - math.exp(-CONFIG.PARALLAX_RESPONSE * math.max(deltaTime, 0))
 	parallaxX += (targetX - parallaxX) * alpha
@@ -913,7 +1351,7 @@ local function updateCraftingCamera(deltaTime: number)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local craftingGui = resourceGui
 	local screenTargets = resourceScreenTargets
-	if craftingGui and craftingGui:IsA("ScreenGui") and screenTargets then
+	if craftingGui and craftingGui:IsA("ScreenGui") and screenTargets and #screenTargets > 0 then
 		local cameraCFrame = cameraBaseCFrame.Value
 		camera.CFrame = cameraCFrame
 		camera.Focus = cameraCFrame * CFrame.new(0, 0, -CONFIG.CAMERA_FOCUS_DISTANCE_STUDS)
@@ -961,26 +1399,21 @@ local function unbindCameraRenderStep()
 	RunService:UnbindFromRenderStep(CAMERA_RENDER_STEP_NAME)
 end
 
-local function tweenCameraBase(targetCFrame: CFrame, targetFieldOfView: number, duration: number): Tween
-	cancelCameraTweens()
-	local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-	local baseTween = TweenService:Create(cameraBaseCFrame, tweenInfo, { Value = targetCFrame })
-	cameraTween = baseTween
-	local camera = Workspace.CurrentCamera
-	if camera then
-		local fovTween = TweenService:Create(camera, tweenInfo, { FieldOfView = targetFieldOfView })
-		fieldOfViewTween = fovTween
-		fovTween:Play()
-	end
-	baseTween:Play()
-	return baseTween
-end
-
 local function finalizePresentation(revision: number, restoreCameraSnapshot: boolean)
 	if revision ~= transitionRevision or authoritativeActive then
 		return
 	end
 	cancelCameraTweens()
+	clearPreview()
+	craftedOutputResolveRevision += 1
+	for _, connection in presentationConnections do
+		connection:Disconnect()
+	end
+	table.clear(presentationConnections)
+	frameTarget = nil
+	frameSize = nil
+	cameraTargetCFrame = nil
+	cameraEnterDeadline = 0
 	unbindCameraRenderStep()
 	ContextActionService:UnbindAction(EXIT_ACTION_NAME)
 	finishRigPresentation(true)
@@ -1037,14 +1470,8 @@ local function finalizePresentation(revision: number, restoreCameraSnapshot: boo
 	setPresentationLock(false)
 end
 
-local function focusPresentationMarker(markerName: string, stage: PresentationStage): boolean
+local function setPresentationStage(stage: PresentationStage): boolean
 	if not presentationActive or not authoritativeActive then
-		return false
-	end
-	local marker = findCameraMarker(markerName)
-	local camera = Workspace.CurrentCamera
-	if marker == nil or camera == nil then
-		warn(`[CraftingFlowController] Missing camera marker {markerName} or CurrentCamera`)
 		return false
 	end
 
@@ -1056,6 +1483,7 @@ local function focusPresentationMarker(markerName: string, stage: PresentationSt
 	setOutputInteractionActive(stage == "Output")
 	setOutputHudLayerActive(stage == "Output")
 	if stage == "Output" then
+		clearPreview()
 		local item = craftedOutputItem
 		local root = craftedOutputRoot
 		local itemState = if item then item:GetAttribute("State") else nil
@@ -1070,8 +1498,6 @@ local function focusPresentationMarker(markerName: string, stage: PresentationSt
 			resolveCraftedOutputSoon()
 		end
 	end
-	parallaxX = 0
-	parallaxY = 0
 	local craftingGui = resourceGui
 	if craftingGui then
 		setResourceGuiPresentationVisible(craftingGui, stage == "UI")
@@ -1080,9 +1506,10 @@ local function focusPresentationMarker(markerName: string, stage: PresentationSt
 		GuiService.SelectedObject = nil
 	end
 	setPromptServiceForStage()
-	camera.CameraType = Enum.CameraType.Scriptable
-	bindCameraRenderStep()
-	tweenCameraBase(marker.CFrame, CONFIG.CAMERA_FIELD_OF_VIEW, CONFIG.CAMERA_ENTER_TWEEN_SECONDS)
+	if stage == "UI" then
+		-- Respawning the same selection must not restart a camera transition.
+		refreshPreview(false)
+	end
 	return true
 end
 
@@ -1090,6 +1517,7 @@ local function closePresentation()
 	if not presentationActive then
 		return
 	end
+	clearPreview()
 	-- The server has already restored the authoritative character; restore the
 	-- local presentation before the camera tween so no displaced rig is exposed.
 	finishRigPresentation(true)
@@ -1120,17 +1548,63 @@ local function closePresentation()
 	end)
 end
 
+local function observePresentation(): ()
+	for _, connection in presentationConnections do
+		connection:Disconnect()
+	end
+	table.clear(presentationConnections)
+	local function refresh(): ()
+		refreshPreview(true)
+	end
+	local function watchOutput(candidate: Instance): ()
+		table.insert(
+			presentationConnections,
+			candidate:GetAttributeChangedSignal(CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME):Connect(refresh)
+		)
+		table.insert(presentationConnections, candidate.AncestryChanged:Connect(refresh))
+		refresh()
+	end
+	for _, candidate in CollectionService:GetTagged(WORLD_ITEM_TAG) do
+		watchOutput(candidate)
+	end
+	table.insert(presentationConnections, CollectionService:GetInstanceAddedSignal(WORLD_ITEM_TAG):Connect(watchOutput))
+	table.insert(presentationConnections, CollectionService:GetInstanceRemovedSignal(WORLD_ITEM_TAG):Connect(refresh))
+	local camera = Workspace.CurrentCamera
+	if camera then
+		table.insert(
+			presentationConnections,
+			camera:GetPropertyChangedSignal("ViewportSize"):Connect(reframeMenuCamera)
+		)
+	end
+	local assets = ReplicatedStorage:FindFirstChild(CONFIG.PREVIEW_FOLDER_NAME)
+	if assets then
+		table.insert(presentationConnections, assets.ChildAdded:Connect(refresh))
+	end
+	local character = localPlayer.Character
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	if humanoid then
+		if rigDeathConnection then
+			rigDeathConnection:Disconnect()
+		end
+		rigDeathConnection = humanoid.Died:Connect(function()
+			authoritativeActive = false
+			transitionRevision += 1
+			finalizePresentation(transitionRevision, false)
+		end)
+	end
+end
+
 local function openPresentation()
 	if cinematicSuspended then
 		return
 	end
-	local marker = findCameraMarker(CONFIG.CAMERA_MARKER_NAME)
+	local marker = findCameraMarker(CONFIG.FABRICATOR_CAMERA_MARKER_NAME)
 	local playerMarker = findPlayerMarker()
 	local craftingGui = findResourceGui()
 	local camera = Workspace.CurrentCamera
-	if marker == nil or playerMarker == nil or craftingGui == nil or camera == nil then
+	if marker == nil or playerMarker == nil or craftingGui == nil or camera == nil or findPreviewSpot() == nil then
 		warn(
-			"[CraftingFlowController] Missing CraftingUIMarker, DELETERIG, ResourceMatrixHologramUI, or CurrentCamera; exiting"
+			"[CraftingFlowController] Missing FabricatorMarker, preview spot, DELETERIG, crafting menu, or CurrentCamera; exiting"
 		)
 		Packets.CraftingSessionRequest.send({
 			action = CraftingAction.Exit,
@@ -1138,7 +1612,11 @@ local function openPresentation()
 		return
 	end
 	local capturedScreenTargets = captureResourceScreenTargets(craftingGui)
-	if craftingGui:IsA("ScreenGui") and #capturedScreenTargets == 0 then
+	if
+		craftingGui:IsA("ScreenGui")
+		and craftingGui.Name ~= CONFIG.MENU.SCREEN_GUI_NAME
+		and #capturedScreenTargets == 0
+	then
 		warn("[CraftingFlowController] ResourceMatrixHologramUI needs a Root or at least one top-level GuiObject")
 		Packets.CraftingSessionRequest.send({
 			action = CraftingAction.Exit,
@@ -1152,6 +1630,7 @@ local function openPresentation()
 		})
 		return
 	end
+	cameraEnterDeadline = os.clock() + CONFIG.CAMERA_ENTER_TWEEN_SECONDS
 	if presentationActive then
 		transitionRevision += 1
 		cancelCameraTweens()
@@ -1174,7 +1653,13 @@ local function openPresentation()
 		updateExitButton()
 		camera.CameraType = Enum.CameraType.Scriptable
 		bindCameraRenderStep()
-		tweenCameraBase(marker.CFrame, CONFIG.CAMERA_FIELD_OF_VIEW, CONFIG.CAMERA_ENTER_TWEEN_SECONDS)
+		refreshPreview(false)
+		observePresentation()
+		captureCraftedOutput()
+		local target = getMenuCameraTarget()
+		if target then
+			tweenCameraBase(target, CONFIG.CAMERA_FIELD_OF_VIEW, CONFIG.CAMERA_ENTER_TWEEN_SECONDS)
+		end
 		return
 	end
 
@@ -1190,6 +1675,14 @@ local function openPresentation()
 	exitEnabledAt = os.clock() + CONFIG.EXIT_ARM_DELAY_SECONDS
 	previousCursorUnlocked = CameraModeController.IsCursorUnlocked()
 	cameraOwnershipToken = CameraModeController.AcquireExternalCamera("CraftingFlow")
+	-- Acquiring an external camera restores CameraModeController's managed parts.
+	-- Reapply our hiding without replacing the pre-menu transparency snapshots.
+	local character = localPlayer.Character
+	if character then
+		for _, descendant in character:GetDescendants() do
+			hideRigDescendant(descendant)
+		end
+	end
 	cameraSnapshot = {
 		cameraType = camera.CameraType,
 		cameraSubject = camera.CameraSubject,
@@ -1213,24 +1706,48 @@ local function openPresentation()
 
 	camera.CameraType = Enum.CameraType.Scriptable
 	bindCameraRenderStep()
-	tweenCameraBase(marker.CFrame, CONFIG.CAMERA_FIELD_OF_VIEW, CONFIG.CAMERA_ENTER_TWEEN_SECONDS)
+	refreshPreview(false)
+	observePresentation()
+	captureCraftedOutput()
+	local target = getMenuCameraTarget()
+	if target then
+		tweenCameraBase(target, CONFIG.CAMERA_FIELD_OF_VIEW, CONFIG.CAMERA_ENTER_TWEEN_SECONDS)
+	end
+end
+
+function CraftingFlowController.SetSelectedRecipe(recipeId: string, locked: boolean): boolean
+	if CraftingCatalog.GetRecipe(recipeId) == nil then
+		return false
+	end
+	if selectedRecipeId ~= recipeId or selectedRecipeLocked ~= locked then
+		clearPreview()
+		selectedRecipeId = recipeId
+		selectedRecipeLocked = locked
+	end
+	refreshPreview(true)
+	return true
+end
+
+function CraftingFlowController.ClearPreview(): ()
+	clearPreview()
 end
 
 function CraftingFlowController.FocusFabricator(outputId: string?): boolean
+	clearPreview()
 	if outputId and outputId ~= "" and outputId ~= activeOutputId then
 		activeOutputId = outputId
 		activeOutputDragItem = nil
 		activeOutputDragRevision = nil
 		clearCraftedOutputPresentation(false)
 	end
-	return focusPresentationMarker(CONFIG.FABRICATOR_CAMERA_MARKER_NAME, "Output")
+	return setPresentationStage("Output")
 end
 
 function CraftingFlowController.ReturnToCraftingUI(): boolean
 	activeOutputId = nil
 	activeOutputDragItem = nil
 	activeOutputDragRevision = nil
-	return focusPresentationMarker(CONFIG.CAMERA_MARKER_NAME, "UI")
+	return setPresentationStage("UI")
 end
 
 local function reconcileOutputDrag()
@@ -1362,6 +1879,9 @@ function CraftingFlowController.Init()
 			camera.FieldOfView = if authoritativeActive
 				then CONFIG.CAMERA_FIELD_OF_VIEW
 				else if snapshot then snapshot.fieldOfView else camera.FieldOfView
+			observePresentation()
+			cameraTargetCFrame = nil
+			reframeMenuCamera()
 		end
 	end)
 	task.defer(reconcileAuthoritativeState)

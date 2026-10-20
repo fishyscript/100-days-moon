@@ -20,6 +20,7 @@ files.OutcropManifestValidator = 'src/server/Modules/OutcropManifestValidator.lu
 files.OutcropManifestBuilder = 'src/server/Modules/OutcropManifestBuilder.luau';
 // Loaded only inside the arm tests' isolated client/server lifecycle fixtures.
 files.FabricatorArmController = 'src/client/Controllers/FabricatorArmController.luau';
+files.CraftingFlowController = 'src/client/Controllers/CraftingFlowController.luau';
 files.CraftingSystem = 'src/server/Systems/CraftingSystem.luau';
 // Loaded only by the Studio hook's offline scheduler fixture, never the generic service doubles.
 for (const name of ['DayCycle', 'RaidDirector', 'StudioDebugHook']) {
@@ -146,6 +147,10 @@ local requested = {...}
 for _, name in requested do
   local report=loadModule(name).Run()
   print(name.." PASS",report.casesTested or "")
+  if name == "FabricatorMenuCameraTests" then
+    local runtimeReport=loadModule(name).RunRuntime(sources.CraftingFlowController)
+    print("Fabricator menu camera lifecycle PASS",runtimeReport.casesTested)
+  end
   if name == "StudioDebugCommandRulesTests" then
     local runtimeReport=loadModule(name).RunRuntime(sources)
     print("StudioDebugHook offline runtime PASS",runtimeReport.casesTested)
@@ -162,7 +167,7 @@ fs.mkdirSync('tmp/expedition-integration', { recursive: true });
 const file = path.join(root, 'tmp/expedition-integration/rules-bundle.luau');
 fs.writeFileSync(file, bundle);
 const tests = process.argv.slice(2);
-if (!tests.length) tests.push('FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
+if (!tests.length) tests.push('FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
 const result = spawnSync(path.join(root, 'tmp/class-integration/luau-cli/luau.exe'), [file, '-a', ...tests], { encoding: 'utf8' });
 process.stdout.write(result.stdout || ''); process.stderr.write(result.stderr || '');
 process.exitCode = result.status ?? 1;

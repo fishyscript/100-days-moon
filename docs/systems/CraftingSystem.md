@@ -42,4 +42,4 @@ and phone/tablet/desktop appearance remain (verify).
 
 ## Known issues
 
-- (verify) Confirm authored fabrication plate, output placement, recipe holograms, and mobile selection in Studio. Their presence/layout and visual acceptance are not established by this source review. [CraftingSystem.luau](../../src/server/Systems/CraftingSystem.luau), [CraftingUIController.luau](../../src/client/Controllers/CraftingUIController.luau)
+- (verify) Confirm authored fabrication plate, output placement, the fabricator menu's recipe list ([FabricatorMenu](FabricatorMenu.md); the old recipe hologram was retired 2026-10-20), and mobile selection in Studio. Their presence/layout and visual acceptance are not established by this source review. [CraftingSystem.luau](../../src/server/Systems/CraftingSystem.luau), [CraftingUIController.luau](../../src/client/Controllers/CraftingUIController.luau)

@@ -1231,3 +1231,51 @@ controls spec decision, then the raid pacing measurement.
   - Pre-existing warnings seen in every Play: `GeneratorAmbienceController`
     can't find `GeneratorVisualAnchor`, and HUDController line 202 re-entrancy
     (code-track's HUD work).
+
+## 2026-10-20 — Claude (+ Codex): retire the hologram crafting UI (fabricator menu spec step 5)
+
+- **Changed:**
+  - `CraftingUIController` lost its legacy `ResourceMatrixHologramUI` path
+    and the build-failure fallback to it (2,506 → ~500 lines). If
+    `FabricatorUI` fails to build or bind, it now cleans up, warns once and
+    sends Exit for every session it is put in.
+  - `CraftingFlowController` lost the hologram-only branches (hologram
+    lookup, SurfaceGui `AlwaysOnTop`, ScreenGui parallax); the flow's exit
+    button now shows only in the Output stage.
+  - `CraftingFlowSystem` (server) gates sessions on
+    `GameMap.Cams.FabricatorMarker` instead of `CraftingUIMarker`.
+  - `TutorialGuidance` focus now targets the menu (`CraftB` when the
+    recipe's row is selected, else the row); it had found nothing since the
+    menu rebuild.
+  - Removed unused `GameConfig.CRAFTING` keys; kept the flow/sound keys,
+    `OPEN_GLITCH_KEYFRAMES` (generator billboard) and `PREVIEW` minus
+    `PADDING` (hotbar item viewports).
+  - Camp installer builder/verifier no longer use `CraftingUIMarker`; the
+    recorded `camp-install-spec.json` is unchanged so its `specId` still
+    matches the installed folder.
+  - Tests retargeted (init routing, guidance targeting, exit presenter,
+    discovery naming via `FabricatorMenuRules`). Docs:
+    [FabricatorMenu](systems/FabricatorMenu.md#hologram-retired-2026-10-20),
+    [CraftingFlowSystem](systems/CraftingFlowSystem.md),
+    [CraftingSystem](systems/CraftingSystem.md), DESIGN crafting lines,
+    spec step 5 marked done.
+- **Process:** Codex did the first pass and stalled mid-job (no output for
+  30+ minutes, process gone); Claude finished the config audit, tests and
+  docs.
+- **Status:** done. Rules, fabricator-menu (558/292/47/5), crafting and
+  discovery suites pass; `stylua src` clean; strict `luau-lsp` shows no
+  diagnostics in the two controllers or the server system. Studio playtest
+  (fast mode, `SkipOpening`, `DeliverCoal:2`): the menu opens, crafts the
+  T1 bracelet, shows the Output-stage exit, and Q cleans up. The first
+  playtest caught `HotbarItemPreview` reading the removed `CRAFTING.PREVIEW`
+  (HUDController init failed); restored before commit.
+- **Studio-side, for the human:** delete `StarterGui.ResourceMatrixHologramUI`
+  and `GameMap.Cams.CraftingUIMarker` (dev place, then published);
+  `GameMap.CraftArea.DisplayPlane` is probably the hologram's screen
+  (verify). Agents made no Studio edits.
+- **Next:**
+  1. Human deletes the Studio leftovers above.
+  2. Tutorial guidance focus on the menu was tested offline only; check it
+     in a real tutorial run.
+  3. A real Rifle Battery icon, a lock glyph, and a phone touch playtest
+     (carried over).

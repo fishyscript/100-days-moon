@@ -57,7 +57,7 @@ def read_contract(repo: Path) -> dict[str, Any]:
         "map": "GAME_MAP_NAME", "area": "CRAFT_AREA_NAME", "fabricator": "FABRICATOR_NAME",
         "console": "CONSOLE_NAME", "collision": "COLLISION_CONTAINER_NAME",
         "buildPlate": "BUILD_PLATE_NAME", "cameras": "CAMERAS_FOLDER_NAME",
-        "cameraMarker": "FABRICATOR_CAMERA_MARKER_NAME", "legacyCameraMarker": "CAMERA_MARKER_NAME",
+        "cameraMarker": "FABRICATOR_CAMERA_MARKER_NAME",
         "playerMarker": "PLAYER_MARKER_NAME", "hover": "HOVER_PART_NAME",
     }.items()}
     result["grinder"] = {dest: string_value(grinder, key) for dest, key in {

@@ -288,7 +288,9 @@ Each step is one change:
 5. Retire the hologram. Update the [CraftingFlowSystem](../systems/CraftingFlowSystem.md)
    and [CraftingSystem](../systems/CraftingSystem.md) notes and the crafting
    lines in [DESIGN.md](../DESIGN.md#crafting): the "hologram" wording and the
-   blue/gray cards.
+   blue/gray cards. **Done 2026-10-20** in code and docs; deleting the Studio
+   instances is left to the human
+   ([FabricatorMenu](../systems/FabricatorMenu.md#hologram-retired-2026-10-20)).
 
 ## Acceptance checks (game playtest)
 

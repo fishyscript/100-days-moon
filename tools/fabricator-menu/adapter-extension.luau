@@ -53,6 +53,12 @@ function methods:IsDescendantOf(parent: any): boolean
 	return false
 end
 methods.FindFirstChildWhichIsA = methods.FindFirstChildOfClass
+-- Tutorial guidance walks up to the menu's LayerCollector to read Enabled.
+local layerCollectorKinds = { ScreenGui = true, SurfaceGui = true, BillboardGui = true }
+local baseIsA = methods.IsA
+function methods:IsA(kind: string): boolean
+	return baseIsA(self, kind) or (kind == "LayerCollector" and layerCollectorKinds[self._kind] == true)
+end
 eventNames.ChildAdded, eventNames.ChildRemoved = true, true
 eventNames.SelectionGained, eventNames.SelectionLost = true, true
 for _, item in gui:GetDescendants() do

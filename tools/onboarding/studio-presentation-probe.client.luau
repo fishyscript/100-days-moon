@@ -111,20 +111,21 @@ local function snapshot(): { [string]: any }
 	guiState(state, "dayPanel", if gameHud then gameHud:FindFirstChild("DayPanel") else nil)
 	local moonRoot = if moonHud then moonHud:FindFirstChild("Root") else nil
 	guiState(state, "dayTransition", if moonRoot then moonRoot:FindFirstChild("DayTransition") else nil)
-	local resourceGui = playerGui:FindFirstChild("ResourceMatrixHologramUI", true)
-	local resourceRoot = if resourceGui then resourceGui:FindFirstChild("Root") else nil
-	local grid = if resourceRoot then resourceRoot:FindFirstChild("MaterialGrid") else nil
+	local resourceGui = playerGui:FindFirstChild("FabricatorUI")
+	local main = if resourceGui then resourceGui:FindFirstChild("Main") else nil
+	local list = if main then main:FindFirstChild("ListF") else nil
+	local grid = if list then list:FindFirstChild("ScrollingFrame") else nil
 	local cards: { string } = {}
 	if grid then
 		for _, child in grid:GetChildren() do
-			if child:IsA("TextButton") and child.Visible then
+			if child:IsA("GuiButton") and child.Visible and type(child:GetAttribute("RecipeId")) == "string" then
 				table.insert(cards, child.Name)
 			end
 		end
 	end
 	table.sort(cards)
 	state.recipeCards = table.concat(cards, ",")
-	state.resourceEnabled = if resourceGui and resourceGui:IsA("SurfaceGui") then resourceGui.Enabled else "missing"
+	state.resourceEnabled = if resourceGui and resourceGui:IsA("ScreenGui") then resourceGui.Enabled else "missing"
 	local character = player.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	state.health = if humanoid then rounded(humanoid.Health) else "missing"

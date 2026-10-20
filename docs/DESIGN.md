@@ -420,11 +420,12 @@ astronaut rescues and two chambers remain unchanged.
 
 ### Crafting
 - **Material processor:** every Fragment produces one unit of its matching
-  crafting material, while every Chunk produces two. The crafting hologram
-  shows Coal, Iron, Lunacite, and Crimsonite balances in a touch-friendly horizontal
-  resource strip; every crew member contributes to and crafts atomically from
-  the same server-owned pool, and recipes only spend their configured costs.
-  Undiscovered material names display `???` in the strip and recipe costs.
+  crafting material, while every Chunk produces two. The fabricator menu's
+  Required Materials rows show the selected recipe's Coal, Iron, Lunacite or
+  Crimsonite costs as have / need from the shared pool; every crew member
+  contributes to and crafts atomically from the same server-owned pool, and
+  recipes only spend their configured costs. Undiscovered material names display
+  `???` in those rows.
   A successful mining hit or a positive refined balance reveals that material
   for the rest of the client session. Other ores still exist in world generation
   and refining, but are not shown or required by fabricator recipes.
@@ -436,9 +437,8 @@ astronaut rescues and two chambers remain unchanged.
   as soon as the finished item is successfully grabbed; that exact player keeps
   the drag lease until release, then the dropped output becomes an ordinary
   team pickup. Grab alone does not count as true equipment collection for
-  onboarding analytics. Recipe cards remain absent throughout the hologram's
-  opening tween, then populate in catalog order with a short visual stagger.
-  Entering the hologram keeps the authoritative character at the console while only that player's
+  onboarding analytics. On open, the menu's panels slide in and the recipe rows
+  stagger in. Opening the fabricator keeps the authoritative character at the console while only that player's
   client presents their rig at `DELETERIG`, restoring the local presentation
   immediately when the menu closes.
 - The output view stays active while that exact output is held. Successful
@@ -453,9 +453,10 @@ astronaut rescues and two chambers remain unchanged.
   restoration does not spend it again. These are initial balance ceilings.
 - Players may craft spare weapons for teammates even with an occupied weapon
   slot. Personal equipment limits and upgrade prerequisites still apply when
-  using items. The catalog shows remaining stock separately; available quantity
-  is the lesser of material affordability and stock, with blue craftable cards
-  and gray unavailable cards.
+  using items. The details panel shows remaining expedition stock. Recipes sit
+  in one list grouped into Weapons, Mining and Suit; each row is marked ready,
+  locked (`LV n`) or out of stock, and the Craft button and status line say why
+  a recipe can't be crafted ([FabricatorMenu](systems/FabricatorMenu.md)).
 
 - Rifle batteries are craftable at shield level 2 for 1 Iron and 2 Coal.
   Each restores 50 rifle charge and uses the normal carry and bracelet-storage

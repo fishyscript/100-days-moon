@@ -71,11 +71,16 @@ Built from the approved [fabricator menu spec](../specs/fabricator-menu.md), ste
   no longer used. Details, tree and config: [FabricatorMenu](FabricatorMenu.md).
 - **Camera fix:** the camera now sits on `FabricatorMarker`'s side of the machine
   ([FabricatorMenu](FabricatorMenu.md#camera-fix-2026-10-20)).
-- Spec step 5 (retire the hologram) waits for the Studio playtest. The former
-  `TODO(config)` constants now live in `CRAFTING.MENU.UI` and `CRAFTING.MENU.CAMERA`.
+- The former `TODO(config)` constants now live in `CRAFTING.MENU.UI` and `CRAFTING.MENU.CAMERA`.
+- **Hologram retired (spec step 5, 2026-10-20):** the world-space `ResourceMatrixHologramUI`
+  menu and its client fallback are gone; `FabricatorUI` is the only crafting menu. If it
+  fails to build, the client warns and exits every session it is put in. The server now
+  gates sessions on `GameMap.Cams.FabricatorMarker`; `CraftingUIMarker` is unused. The
+  flow's exit button shows only in the Output stage. Details and Studio leftovers:
+  [FabricatorMenu](FabricatorMenu.md#hologram-retired-2026-10-20).
 
 ## Known issues
 
-- (verify) Confirm the authored console prompt and both camera targets resolve, and touch Exit/output controls restore normal input after a cinematic or power loss. [CraftingFlowSystem.luau](../../src/server/Systems/CraftingFlowSystem.luau), [CraftingFlowController.luau](../../src/client/Controllers/CraftingFlowController.luau)
+- (verify) Confirm the authored console prompt and `FabricatorMarker` resolve, and touch Exit/output controls restore normal input after a cinematic or power loss. [CraftingFlowSystem.luau](../../src/server/Systems/CraftingFlowSystem.luau), [CraftingFlowController.luau](../../src/client/Controllers/CraftingFlowController.luau)
 - The fabricator prompt reads `FABRICATOR` / `CRAFT GEAR` (`PROMPT_OBJECT_TEXT` / `PROMPT_ACTION_TEXT` in its GameConfig section) (QA I06, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
 - The fabricator prompt's object text lists non-zero shared refined totals (`FABRICATOR · COAL 3 · IRON 1`), observing one player's mirrored `CraftingMaterial_*` attributes and reading the authoritative counts (QA I05, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).

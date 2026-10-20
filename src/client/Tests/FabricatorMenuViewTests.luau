@@ -6,7 +6,7 @@ local View = require(script.Parent.Parent.UI.FabricatorMenuView)
 local Tests = {}
 
 function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
-	assert(type(View.new) == "function", "FabricatorMenuView must bind the authored menu")
+	assert(type(View.new) == "function", "FabricatorMenuView must bind the code-built menu")
 	local Config = require(ReplicatedStorage.Shared.Config.GameConfig)
 	local Catalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 	local Rules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
@@ -18,7 +18,7 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	local source = Players.LocalPlayer.PlayerGui:FindFirstChild("FabricatorUI") :: ScreenGui
 	local layout = Layout.new(Players.LocalPlayer.PlayerGui, Config.CRAFTING.MENU)
 	local gui = layout.gui
-	check(source.Parent == nil, "Old class-copy clone is removed")
+	check(source.Parent == nil, "Stale same-name ScreenGui is removed")
 	local selections, crafts, backs, rejections = {}, 0, 0, {}
 	local view = View.new(layout, {
 		filter = function(_id: string): () end,

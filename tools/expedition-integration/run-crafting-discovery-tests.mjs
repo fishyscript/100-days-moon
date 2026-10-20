@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 
 // Exercise the production presentation functions with a player-attribute fixture.
 const ui = fs.readFileSync('src/client/Controllers/CraftingUIController.luau', 'utf8');
+const rules = fs.readFileSync('src/shared/Modules/FabricatorMenuRules.luau', 'utf8');
 const mining = fs.readFileSync('src/client/Controllers/MiningPresentationController.luau', 'utf8');
 function extract(source, start, end) {
   const from = source.indexOf(start);
@@ -19,7 +20,12 @@ local LOCAL_PLAYER = {
   SetAttribute = function(_, name, value) attributes[name] = value end,
 }
 local localPlayer = LOCAL_PLAYER
-local CONFIG = {DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX="CraftingDiscovered_", UNDISCOVERED_MATERIAL_NAME="???"}
+local material = {id="Lunacite", displayName="LUNACITE"}
+local rare = {id="Crimsonite",displayName="CRIMSONITE"}
+local CONFIG = {DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX="CraftingDiscovered_", UNDISCOVERED_MATERIAL_NAME="???",
+  FABRICATOR_MATERIAL_ORDER={"Lunacite","Crimsonite"}, MATERIALS={Lunacite=material,Crimsonite=rare},
+  MENU={TEXT={MATERIAL_NAMES={}}}}
+local TEXT = CONFIG.MENU.TEXT
 local GameConfig = {CRAFTING=CONFIG, MAP_GENERATION={
   RESOURCES={DEFINITIONS={Coal={},Iron={},Lunacite={},Crimsonite={}}},
   DISCOVERY={PLAYER_NOTICE_ATTRIBUTE="Notice",PLAYER_NOTICE_REVISION_ATTRIBUTE="NoticeRevision",TITLE_PREFIX="FOUND "},
@@ -30,15 +36,24 @@ local HUDNotificationSources = {
   Discovery = function(oreType: string) return {key="discovery:" .. oreType} end,
   Publish = function(message: {key: string}?) if message ~= nil then table.insert(published, message.key) end end,
 }
-local material = {id="Lunacite", displayName="LUNACITE"}
 local discoveryAttribute = CONFIG.DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX .. material.id
 local materialCount = 0
 local getMaterialCount = function(_) return materialCount end
 local renders = 0
 local renderAll = function() renders += 1 end
-${extract(ui, 'local function getMaterialDisplayName(', '\nlocal function ')}
+local CraftingCatalog = {GetFabricatorMaterials=function() return {material, rare} end}
+type Recipe = {costs: {[string]: number}}
+type MaterialRow = {id: string, name: string, have: number, need: number, enough: boolean}
+local Rules = {}
+${extract(rules, 'function Rules.BuildMaterialRows(', '\nreturn table.freeze(Rules)')}
+${extract(ui, 'local function menuMaterials(', '\nlocal function ')}
+-- The menu's material row name, as the details panel shows it.
+local function getMaterialDisplayName(m: MaterialDefinition): string
+  local materials, discovered = menuMaterials()
+  return Rules.BuildMaterialRows({costs={[m.id]=1}}, materials, discovered)[1].name
+end
 ${extract(mining, 'local function publishResourceDiscovery(', '\nlocal function onMiningFeedback')}
-${extract(ui, '\t\tlocal function onMaterialChanged()', '\n\t\tLOCAL_PLAYER:GetAttributeChangedSignal(attributeName)')}
+${extract(ui, '\t\tlocal function onMaterialChanged(): ()', '\n\t\tconnect(LOCAL_PLAYER:GetAttributeChangedSignal(attributeName)')}
 assert(getMaterialDisplayName(material) == "???", "undiscovered material leaked its name")
 onMaterialChanged()
 assert(getMaterialDisplayName(material) == "???", "zero balance revealed material")
@@ -49,7 +64,6 @@ materialCount = 0
 onMaterialChanged()
 assert(getMaterialDisplayName(material) == "LUNACITE", "spending forgot discovery")
 assert(renders == 3, "balance changes did not refresh UI")
-local rare = {id="Crimsonite",displayName="CRIMSONITE"}
 assert(getMaterialDisplayName(rare) == "???", "another material's discovery leaked")
 publishResourceDiscovery("Crimsonite")
 assert(getMaterialDisplayName(rare) == "CRIMSONITE", "mining did not reveal material")
@@ -139,7 +153,7 @@ local map=node("Model"); workspace.children.GameMap=map
 local area=node("Model"); map.children.CraftArea=area
 local machine=node("Model"); area.children.Fabricator=machine; machine.children.Console=console
 local cameras=node("Folder"); map.children.Cams=cameras
-cameras.children.Camera=node("BasePart")
+cameras.children.FabricatorMarker=node("BasePart")
 local marker=node("BasePart"); workspace.children.Marker=marker
 marker.Anchored=true; marker.Transparency=1; marker.CanCollide=false; marker.CanTouch=false; marker.CanQuery=false
 local Enum={KeyCode={}}
@@ -149,7 +163,7 @@ local noop=function() end
 local config={ENTRY_DISTANCE_TOLERANCE_STUDS=0,REENTRY_COOLDOWN_SECONDS=0,CRAFT_REQUEST_COOLDOWN_SECONDS=0,
   ACTIVE_ATTRIBUTE_NAME="CraftingActive",PRESENTATION_ATTRIBUTE_NAME="CraftingPresentation",ENTRY_KEY_CODE=key,
   GAME_MAP_NAME="GameMap",CRAFT_AREA_NAME="CraftArea",FABRICATOR_NAME="Fabricator",CONSOLE_NAME="Console",
-  CAMERAS_FOLDER_NAME="Cams",CAMERA_MARKER_NAME="Camera",PLAYER_MARKER_NAME="Marker",
+  CAMERAS_FOLDER_NAME="Cams",FABRICATOR_CAMERA_MARKER_NAME="FabricatorMarker",PLAYER_MARKER_NAME="Marker",
   PROMPT_OBJECT_TEXT="FABRICATOR",PROMPT_ACTION_TEXT="CRAFT GEAR",
   PROMPT_MATERIAL_FORMAT="%s %d",PROMPT_MATERIAL_SEPARATOR=" · ",
 }

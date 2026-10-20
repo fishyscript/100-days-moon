@@ -46,7 +46,7 @@ local activeOperator: Player? = nil
 local craftingPrompt: ProximityPrompt? = nil
 local craftingPromptAuthoredEnabled = false
 local consoleInstance: Instance? = nil
-local cameraMarker: BasePart? = nil
+local fabricatorCameraMarker: BasePart? = nil
 local playerMarker: BasePart? = nil
 local materialObserver: Player? = nil
 local materialConnections: { RBXScriptConnection } = {}
@@ -267,7 +267,7 @@ local function beginSession(player: Player): boolean
 	end
 
 	local prompt = craftingPrompt
-	local craftingCamera = cameraMarker
+	local craftingCamera = fabricatorCameraMarker
 	local marker = playerMarker
 	if
 		prompt == nil
@@ -326,14 +326,14 @@ local function resolveAuthoredInstances(): boolean
 	local console = if fabricator then fabricator:FindFirstChild(CONFIG.CONSOLE_NAME) else nil
 	local prompt = if console then console:FindFirstChildWhichIsA("ProximityPrompt", true) else nil
 	local cameras = if gameMap then gameMap:FindFirstChild(CONFIG.CAMERAS_FOLDER_NAME) else nil
-	local authoredCameraMarker = if cameras then cameras:FindFirstChild(CONFIG.CAMERA_MARKER_NAME) else nil
+	local authoredCameraMarker = if cameras then cameras:FindFirstChild(CONFIG.FABRICATOR_CAMERA_MARKER_NAME) else nil
 	local marker = Workspace:FindFirstChild(CONFIG.PLAYER_MARKER_NAME)
 
 	if console == nil or prompt == nil or not prompt:IsA("ProximityPrompt") then
 		warn("[CraftingFlowSystem] Missing ProximityPrompt under Workspace.GameMap.CraftArea.Fabricator.Console")
 		return false
 	elseif authoredCameraMarker == nil or not authoredCameraMarker:IsA("BasePart") then
-		warn("[CraftingFlowSystem] Missing Workspace.GameMap.Cams.CraftingUIMarker BasePart")
+		warn("[CraftingFlowSystem] Missing Workspace.GameMap.Cams.FabricatorMarker BasePart")
 		return false
 	elseif marker == nil or not marker:IsA("BasePart") then
 		warn("[CraftingFlowSystem] Workspace.DELETERIG must be replaced by a BasePart before crafting can run")
@@ -346,7 +346,7 @@ local function resolveAuthoredInstances(): boolean
 	prompt.KeyboardKeyCode = CONFIG.ENTRY_KEY_CODE
 	updatePromptMaterials()
 	prompt.ActionText = CONFIG.PROMPT_ACTION_TEXT
-	cameraMarker = authoredCameraMarker
+	fabricatorCameraMarker = authoredCameraMarker
 	playerMarker = marker
 	if not marker.Anchored or marker.Transparency < 1 or marker.CanCollide or marker.CanTouch or marker.CanQuery then
 		warn("[CraftingFlowSystem] Workspace.DELETERIG should be anchored, fully transparent, and non-interactive")
@@ -474,7 +474,7 @@ function CraftingFlowSystem.Init()
 			end
 		end
 	end)
-	local craftingCamera = cameraMarker :: BasePart
+	local craftingCamera = fabricatorCameraMarker :: BasePart
 	craftingCamera.AncestryChanged:Connect(function()
 		if not craftingCamera:IsDescendantOf(Workspace) then
 			local operator = activeOperator

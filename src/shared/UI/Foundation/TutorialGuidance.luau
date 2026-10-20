@@ -596,25 +596,23 @@ local function getCraftingControl(recipe: CraftingCatalog.RecipeDefinition): Gui
 	if localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) ~= true then
 		return nil
 	end
-	local gui = playerGui:FindFirstChild(GameConfig.CRAFTING.RESOURCE_UI_NAME, true)
-	local root = if gui ~= nil then gui:FindFirstChild(GameConfig.CRAFTING.RESOURCE_UI_ROOT_NAME) else nil
-	if root == nil or not root:IsA("GuiObject") then
+	local gui = playerGui:FindFirstChild(GameConfig.CRAFTING.MENU.SCREEN_GUI_NAME)
+	local main = if gui then gui:FindFirstChild("Main") else nil
+	local list = if main then main:FindFirstChild("ListF") else nil
+	local scroller = if list then list:FindFirstChild("ScrollingFrame") else nil
+	local row = if scroller then scroller:FindFirstChild(recipe.id) else nil
+	if row == nil or not row:IsA("GuiObject") or row:GetAttribute("RecipeId") ~= recipe.id then
 		return nil
 	end
-	local detail = root:FindFirstChild("SelectedItemDetail")
-	local selectedName = if detail ~= nil then detail:FindFirstChild("Name") else nil
-	if selectedName ~= nil and selectedName:IsA("TextLabel") and selectedName.Text == recipe.displayName then
-		local craftButton = detail:FindFirstChild("CraftButton")
-		if craftButton ~= nil and craftButton:IsA("GuiObject") and isGuidanceControlAvailable(craftButton) then
+	local selected = row:FindFirstChild("Selected")
+	if selected and selected:IsA("GuiObject") and selected.Visible then
+		local buttons = if main then main:FindFirstChild("BottomButtons") else nil
+		local craftButton = if buttons then buttons:FindFirstChild("CraftB") else nil
+		if craftButton and craftButton:IsA("GuiObject") and isGuidanceControlAvailable(craftButton) then
 			return craftButton
 		end
 	end
-	local recipeButton = root:FindFirstChild(`{recipe.id}Button`, true)
-	return if recipeButton ~= nil
-			and recipeButton:IsA("GuiObject")
-			and isGuidanceControlAvailable(recipeButton)
-		then recipeButton
-		else nil
+	return if isGuidanceControlAvailable(row) then row else nil
 end
 
 local function findCraftedOutput(recipeId: string): Instance?
@@ -705,7 +703,7 @@ local function resolveTarget(
 				instance = nil,
 				label = recipe.displayName,
 				detail = if assistanceTier >= 3 and focus ~= nil
-					then if focus.Name == "CraftButton" then "CRAFT SPACE KNIFE" else "SELECT SPACE KNIFE"
+					then if focus.Name == "CraftB" then "CRAFT SPACE KNIFE" else "SELECT SPACE KNIFE"
 					else if missingCount > 0 then `NEED {missingText}` else "READY TO FABRICATE",
 				focus = focus,
 				iconIndex = 5,

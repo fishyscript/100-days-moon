@@ -117,6 +117,54 @@ check(calls.selections[#calls.selections].id == "SpaceKnife", "Filter repairs hi
 press(gui.Main.ListF.FiltersH.AllB)
 check(calls.selections[#calls.selections].id == "SpaceKnife", "All retains valid selection")
 
+do
+	local GameConfig, localPlayer = config, player
+	local inputType = Enum.UserInputType.Keyboard
+	local UserInputService = {
+		GetLastInputType = function(): any
+			return inputType
+		end,
+	}
+	-- GUIDANCE_CONTROLS
+	local recipe = assert(catalog.GetRecipe("SpaceKnife"))
+	local row = classList.SpaceKnife
+	-- GuiButton.Active defaults to true in Roblox and the menu never changes it; the double starts nil.
+	buy.Active, row.Active = true, true
+	check(getCraftingControl(recipe) == buy, "Guidance targets CraftB for the selected recipe")
+	row.Selected.Visible = false
+	check(getCraftingControl(recipe) == row, "Guidance targets an unselected recipe row")
+	row.Selected.Visible = true
+	buy.Interactable = false
+	check(getCraftingControl(recipe) == row, "Unavailable CraftB falls back to the row")
+	buy.Interactable = true
+	inputType = Enum.UserInputType.Gamepad1
+	buy.Selectable = false
+	check(getCraftingControl(recipe) == row, "Gamepad guidance skips an unselectable craft control")
+	row.Selectable = false
+	check(getCraftingControl(recipe) == nil, "Gamepad guidance requires an available selectable control")
+	row.Selectable, buy.Selectable = true, true
+	inputType = Enum.UserInputType.Keyboard
+	row:SetAttribute("RecipeId", "DifferentRecipe")
+	check(getCraftingControl(recipe) == nil, "Guidance checks the recipe row identity")
+	row:SetAttribute("RecipeId", recipe.id)
+	row.Selected.Visible, row.Visible = false, false
+	check(getCraftingControl(recipe) == nil, "Hidden recipe row is not a guidance target")
+	row.Selected.Visible, row.Visible = true, true
+	gui.Enabled = false
+	check(getCraftingControl(recipe) == nil, "Disabled menu has no guidance target")
+	gui.Enabled = true
+	gui.Main.Visible = false
+	check(getCraftingControl(recipe) == nil, "Hidden menu panels have no guidance target")
+	gui.Main.Visible = true
+	player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, false)
+	check(getCraftingControl(recipe) == nil, "Closed presentation has no guidance target")
+	player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, true)
+	local rowParent = row.Parent
+	row.Parent = nil
+	check(getCraftingControl(recipe) == nil, "Missing recipe row has no guidance target")
+	row.Parent = rowParent
+end
+
 for _, size in { Vector2.new(1920, 1080), Vector2.new(1024, 768), Vector2.new(844, 390) } do
 	offlineViewport = size
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
@@ -335,7 +383,7 @@ check(#calls.notices == noticesBefore, "Late bind failure disposes packet callba
 local exitsBefore = #calls.exits
 player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, true)
 task.wait(0.01)
-check(#calls.exits == exitsBefore + 1, "Late bind failure leaves one missing-UI exit path")
+check(#calls.exits == exitsBefore + 1, "Late bind failure leaves one unavailable-menu exit path")
 player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, false)
 cache.FabricatorMenuLayout.new = realBuilder
 print("Fabricator controller PASS", cases, "checks (full controller; packet/flow boundaries doubled)")

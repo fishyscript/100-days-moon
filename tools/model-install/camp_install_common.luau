@@ -26,7 +26,7 @@ type Spec = {
 	schemaVersion: number, placeId: number, specId: string, machines: { MachineSpec },
 	contract: {
 		map: string, area: string, fabricator: string, console: string, collision: string,
-		buildPlate: string, cameras: string, cameraMarker: string, legacyCameraMarker: string,
+		buildPlate: string, cameras: string, cameraMarker: string,
 		playerMarker: string, hover: string, reserveRadius: number,
 		grinder: { model: string, hitbox: string, collision: string, hopper: string, floor: string, sound: string },
 		arm: { [string]: string },

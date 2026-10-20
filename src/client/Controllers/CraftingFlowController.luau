@@ -32,11 +32,6 @@ type LayerState = {
 	connection: RBXScriptConnection?,
 }
 
-type GuiPositionState = {
-	gui: GuiObject,
-	position: UDim2,
-}
-
 type GuiVisibilityState = {
 	gui: GuiObject,
 	visible: boolean,
@@ -92,8 +87,6 @@ local notificationLabel: TextLabel
 local notificationTextConstraint: UITextSizeConstraint
 local notificationStroke: UIStroke
 local resourceGui: GuiLayer? = nil
-local resourceGuiAuthoredAlwaysOnTop: boolean? = nil
-local resourceScreenTargets: { GuiPositionState }? = nil
 local gameHudGui: GuiLayer? = nil
 local outputHudVisibilityStates: { GuiVisibilityState }? = nil
 local outputHudChildAddedConnection: RBXScriptConnection? = nil
@@ -196,8 +189,6 @@ local function validateConfig()
 		or CONFIG.EXIT_ARM_DELAY_SECONDS < 0
 		or CONFIG.EXIT_DISPLAY_ORDER < 0
 		or CONFIG.PARALLAX_RESPONSE <= 0
-		or CONFIG.PARALLAX_MAX_X_SCALE < 0
-		or CONFIG.PARALLAX_MAX_Y_SCALE < 0
 		or CONFIG.PARALLAX_MAX_HORIZONTAL_STUDS < 0
 		or CONFIG.PARALLAX_MAX_VERTICAL_STUDS < 0
 		or CONFIG.PARALLAX_MAX_YAW_DEGREES < 0
@@ -224,33 +215,6 @@ local function asGuiLayer(instance: Instance?): GuiLayer?
 		return instance
 	end
 	return nil
-end
-
-local function setGuiLayerEnabled(gui: GuiLayer, enabled: boolean)
-	gui.Enabled = enabled
-end
-
-local function restoreResourceGuiAlwaysOnTop()
-	local gui = resourceGui
-	local authoredAlwaysOnTop = resourceGuiAuthoredAlwaysOnTop
-	resourceGuiAuthoredAlwaysOnTop = nil
-	if gui ~= nil and gui:IsA("SurfaceGui") and authoredAlwaysOnTop ~= nil and gui.Parent ~= nil then
-		gui.AlwaysOnTop = authoredAlwaysOnTop
-	end
-end
-
-local function setResourceGuiPresentationVisible(gui: GuiLayer, visible: boolean)
-	if gui.Name == CONFIG.MENU.SCREEN_GUI_NAME then
-		-- The menu view owns panel choreography via OUTPUT_INTERACTION_ATTRIBUTE_NAME.
-		return
-	end
-	if gui:IsA("SurfaceGui") then
-		if resourceGuiAuthoredAlwaysOnTop == nil then
-			resourceGuiAuthoredAlwaysOnTop = gui.AlwaysOnTop
-		end
-		gui.AlwaysOnTop = if visible then true else resourceGuiAuthoredAlwaysOnTop == true
-	end
-	setGuiLayerEnabled(gui, visible)
 end
 
 local function findCameraMarker(markerName: string): BasePart?
@@ -378,48 +342,10 @@ end
 
 local function findResourceGui(): GuiLayer?
 	return asGuiLayer(playerGui:FindFirstChild(CONFIG.MENU.SCREEN_GUI_NAME))
-		or asGuiLayer(playerGui:FindFirstChild(CONFIG.RESOURCE_UI_NAME, true))
 end
 
 local function findGameHudGui(): GuiLayer?
 	return asGuiLayer(playerGui:FindFirstChild(CONFIG.GAME_HUD_NAME))
-end
-
-local function captureResourceScreenTargets(gui: GuiLayer): { GuiPositionState }
-	local targets: { GuiPositionState } = {}
-	if not gui:IsA("ScreenGui") or gui.Name == CONFIG.MENU.SCREEN_GUI_NAME then
-		return targets
-	end
-	local namedRoot = gui:FindFirstChild(CONFIG.RESOURCE_UI_ROOT_NAME, true)
-	if namedRoot and namedRoot:IsA("GuiObject") then
-		table.insert(targets, {
-			gui = namedRoot,
-			position = namedRoot.Position,
-		})
-		return targets
-	end
-
-	for _, descendant in gui:GetDescendants() do
-		if not descendant:IsA("GuiObject") then
-			continue
-		end
-		local ancestor = descendant.Parent
-		local hasGuiObjectAncestor = false
-		while ancestor and ancestor ~= gui do
-			if ancestor:IsA("GuiObject") then
-				hasGuiObjectAncestor = true
-				break
-			end
-			ancestor = ancestor.Parent
-		end
-		if not hasGuiObjectAncestor then
-			table.insert(targets, {
-				gui = descendant,
-				position = descendant.Position,
-			})
-		end
-	end
-	return targets
 end
 
 local function isManagedHudLayer(gui: GuiLayer): boolean
@@ -654,10 +580,7 @@ local function updateExitButton()
 	else
 		exitButton.Text = `PRESS [{CONFIG.EXIT_KEY_CODE.Name}] TO EXIT`
 	end
-	local menuOwnsBack = presentationStage == "UI"
-		and resourceGui ~= nil
-		and resourceGui.Name == CONFIG.MENU.SCREEN_GUI_NAME
-	exitButton.Visible = presentationActive and not menuOwnsBack
+	exitButton.Visible = presentationActive and presentationStage == "Output"
 	exitButton.Active = exitButton.Visible
 end
 
@@ -1354,27 +1277,6 @@ local function updateCraftingCamera(deltaTime: number)
 	parallaxY += (targetY - parallaxY) * alpha
 
 	camera.CameraType = Enum.CameraType.Scriptable
-	local craftingGui = resourceGui
-	local screenTargets = resourceScreenTargets
-	if craftingGui and craftingGui:IsA("ScreenGui") and screenTargets and #screenTargets > 0 then
-		local cameraCFrame = cameraBaseCFrame.Value
-		camera.CFrame = cameraCFrame
-		camera.Focus = cameraCFrame * CFrame.new(0, 0, -CONFIG.CAMERA_FOCUS_DISTANCE_STUDS)
-		-- The tiny fixed target list bounds the transient UDim2 work required for pointer-responsive parallax.
-		for _, state in screenTargets do
-			if state.gui.Parent then
-				local position = state.position
-				state.gui.Position = UDim2.new(
-					position.X.Scale + parallaxX * CONFIG.PARALLAX_MAX_X_SCALE,
-					position.X.Offset,
-					position.Y.Scale + parallaxY * CONFIG.PARALLAX_MAX_Y_SCALE,
-					position.Y.Offset
-				)
-			end
-		end
-		return
-	end
-
 	-- This is the sole scriptable-camera update while the modal is active, so transient CFrames stay bounded.
 	local translation =
 		CFrame.new(parallaxX * CONFIG.PARALLAX_MAX_HORIZONTAL_STUDS, -parallaxY * CONFIG.PARALLAX_MAX_VERTICAL_STUDS, 0)
@@ -1444,7 +1346,6 @@ local function finalizePresentation(revision: number, restoreCameraSnapshot: boo
 	end
 
 	setOutputHudLayerActive(false)
-	restoreResourceGuiAlwaysOnTop()
 	presentationActive = false
 	presentationStage = "UI"
 	setOutputInteractionActive(false)
@@ -1459,17 +1360,8 @@ local function finalizePresentation(revision: number, restoreCameraSnapshot: boo
 	restoreCoreGui()
 	HelmetVisorHUDController.SetCrosshairOnly(false)
 	CameraModeController.SetCursorUnlocked(previousCursorUnlocked)
-	local screenTargets = resourceScreenTargets
-	if screenTargets then
-		for _, state in screenTargets do
-			if state.gui.Parent then
-				state.gui.Position = state.position
-			end
-		end
-	end
 	cameraSnapshot = nil
 	resourceGui = nil
-	resourceScreenTargets = nil
 	parallaxX = 0
 	parallaxY = 0
 	setPresentationLock(false)
@@ -1503,10 +1395,6 @@ local function setPresentationStage(stage: PresentationStage): boolean
 			clearCraftedOutputPresentation(false)
 			resolveCraftedOutputSoon()
 		end
-	end
-	local craftingGui = resourceGui
-	if craftingGui then
-		setResourceGuiPresentationVisible(craftingGui, stage == "UI")
 	end
 	if stage == "Output" then
 		GuiService.SelectedObject = nil
@@ -1617,18 +1505,6 @@ local function openPresentation()
 		})
 		return
 	end
-	local capturedScreenTargets = captureResourceScreenTargets(craftingGui)
-	if
-		craftingGui:IsA("ScreenGui")
-		and craftingGui.Name ~= CONFIG.MENU.SCREEN_GUI_NAME
-		and #capturedScreenTargets == 0
-	then
-		warn("[CraftingFlowController] ResourceMatrixHologramUI needs a Root or at least one top-level GuiObject")
-		Packets.CraftingSessionRequest.send({
-			action = CraftingAction.Exit,
-		})
-		return
-	end
 	if not beginRigPresentation(playerMarker) then
 		warn("[CraftingFlowController] A living local character is required to open the fabricator")
 		Packets.CraftingSessionRequest.send({
@@ -1643,16 +1519,8 @@ local function openPresentation()
 		presentationStage = "UI"
 		setOutputInteractionActive(false)
 		setOutputHudLayerActive(false)
-		local resourceGuiChanged = resourceGui ~= craftingGui
-		if resourceGuiChanged then
-			restoreResourceGuiAlwaysOnTop()
-		end
 		resourceGui = craftingGui
-		setResourceGuiPresentationVisible(craftingGui, true)
 		setPromptServiceForStage()
-		if resourceGuiChanged or resourceScreenTargets == nil then
-			resourceScreenTargets = capturedScreenTargets
-		end
 		exitRequestPending = false
 		exitEnabledAt = os.clock() + CONFIG.EXIT_ARM_DELAY_SECONDS
 		bindExitAction()
@@ -1671,7 +1539,6 @@ local function openPresentation()
 
 	transitionRevision += 1
 	resourceGui = craftingGui
-	resourceScreenTargets = capturedScreenTargets
 	gameHudGui = findGameHudGui()
 	presentationStage = "UI"
 	setOutputInteractionActive(false)
@@ -1702,7 +1569,6 @@ local function openPresentation()
 	parallaxY = 0
 
 	suppressPlayerGui()
-	setResourceGuiPresentationVisible(craftingGui, true)
 	suppressCoreGui()
 	setPromptServiceForStage()
 	HelmetVisorHUDController.SetCrosshairOnly(true)

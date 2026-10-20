@@ -48,7 +48,7 @@ const files = {};
 for (const entry of fs.readdirSync('src/shared/Config')) {
   if (entry.endsWith('.luau')) files[entry.slice(0, -5)] = `src/shared/Config/${entry}`;
 }
-for (const name of ['CraftingCatalog', 'FabricatorMenuRules', 'BraceletOnboardingRules', 'OpeningLessonRules', 'UpgradeCatalog']) {
+for (const name of ['CraftingCatalog', 'FabricatorMenuRules', 'BraceletOnboardingRules', 'UpgradeCatalog']) {
   files[name] = `src/shared/Modules/${name}.luau`;
 }
 for (const name of ['FabricatorMenuView', 'FabricatorMenuReveal', 'FabricatorMenuLayout']) files[name] = `src/client/UI/${name}.luau`;
@@ -89,7 +89,12 @@ adapter = adapter.replace('local function run(callback)', `${extra}\nlocal funct
 const output = 'tmp/fabricator-menu';
 fs.mkdirSync(output, { recursive: true });
 const bundle = path.join(output, 'tests.luau');
-const controllerCases = fs.readFileSync('tools/fabricator-menu/controller-cases.luau', 'utf8');
+const guidanceSource = fs.readFileSync('src/shared/UI/Foundation/TutorialGuidance.luau', 'utf8');
+const guidanceStart = guidanceSource.indexOf('local function isGuiEffectivelyVisible(');
+const guidanceEnd = guidanceSource.indexOf('\nlocal function findCraftedOutput(', guidanceStart);
+if (guidanceStart < 0 || guidanceEnd < 0) throw Error('Guidance control markers changed');
+const controllerCases = fs.readFileSync('tools/fabricator-menu/controller-cases.luau', 'utf8')
+  .replace('-- GUIDANCE_CONTROLS', guidanceSource.slice(guidanceStart, guidanceEnd));
 const uiSource = fs.readFileSync(files.CraftingUIController, 'utf8');
 const initStart = uiSource.indexOf('function CraftingUIController.Init(');
 const initEnd = uiSource.indexOf('\nreturn CraftingUIController', initStart);

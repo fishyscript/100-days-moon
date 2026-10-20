@@ -1,0 +1,215 @@
+{
+  "method": {
+    "alignment": "MK1 uniform longest-dimension fit, centred. No nonuniform warp, dilation, silhouette editing or camera cropping.",
+    "reference_mask": "Calibrated saturation>0.16 OR maxRGB<125; same MK1 enclosed-hole fill<=1000 source pixels. Raw .09/112 scores and images retained under raw-mk1-threshold/ because that threshold includes blue-grey reference backgrounds.",
+    "model_mask": "Transparent render alpha>0.5, no floor or glow; real interior air gaps preserved.",
+    "limitations": "IoU evaluates silhouettes, not detail alignment. Generated views are inconsistent."
+  },
+  "views": {
+    "front": {
+      "silhouette_iou": 0.789659,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        21,
+        257,
+        1234,
+        954
+      ],
+      "render_bounds_px": [
+        29,
+        208,
+        771,
+        615
+      ],
+      "reference_alignment_scale": 0.5012366034624897,
+      "render_alignment_scale": 0.8194070080862533,
+      "reference_silhouette_pixels": 496520,
+      "render_silhouette_pixels": 184610,
+      "render_not_clipped": true,
+      "raw_mk1_threshold_iou": 0.785123
+    },
+    "back": {
+      "silhouette_iou": 0.811435,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        9,
+        87,
+        1537,
+        899
+      ],
+      "render_bounds_px": [
+        29,
+        212,
+        771,
+        615
+      ],
+      "reference_alignment_scale": 0.39790575916230364,
+      "render_alignment_scale": 0.8194070080862533,
+      "reference_silhouette_pixels": 764594,
+      "render_silhouette_pixels": 184644,
+      "render_not_clipped": true,
+      "raw_mk1_threshold_iou": 0.811517
+    },
+    "left": {
+      "silhouette_iou": 0.733008,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        51,
+        54,
+        1120,
+        1225
+      ],
+      "render_bounds_px": [
+        98,
+        103,
+        716,
+        739
+      ],
+      "reference_alignment_scale": 0.5192143467122118,
+      "render_alignment_scale": 0.9559748427672956,
+      "reference_silhouette_pixels": 631722,
+      "render_silhouette_pixels": 239940,
+      "render_not_clipped": true,
+      "raw_mk1_threshold_iou": 0.560304
+    },
+    "right": {
+      "silhouette_iou": 0.736277,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        45,
+        54,
+        1123,
+        1246
+      ],
+      "render_bounds_px": [
+        84,
+        102,
+        702,
+        739
+      ],
+      "reference_alignment_scale": 0.5100671140939598,
+      "render_alignment_scale": 0.9544740973312402,
+      "reference_silhouette_pixels": 663709,
+      "render_silhouette_pixels": 240272,
+      "render_not_clipped": true,
+      "raw_mk1_threshold_iou": 0.659314
+    },
+    "top": {
+      "silhouette_iou": 0.940405,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        88,
+        58,
+        1561,
+        868
+      ],
+      "render_bounds_px": [
+        29,
+        206,
+        771,
+        603
+      ],
+      "reference_alignment_scale": 0.41276306856754924,
+      "render_alignment_scale": 0.8194070080862533,
+      "reference_silhouette_pixels": 1074537,
+      "render_silhouette_pixels": 265302,
+      "render_not_clipped": true,
+      "raw_mk1_threshold_iou": 0.939478
+    },
+    "three-quarter": {
+      "silhouette_iou": 0.884459,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        44,
+        45,
+        1502,
+        984
+      ],
+      "render_bounds_px": [
+        137,
+        233,
+        659,
+        573
+      ],
+      "reference_alignment_scale": 0.4170096021947874,
+      "render_alignment_scale": 1.1647509578544062,
+      "reference_silhouette_pixels": 755562,
+      "render_silhouette_pixels": 103765,
+      "render_not_clipped": true,
+      "raw_mk1_threshold_iou": 0.883022
+    }
+  },
+  "camera_parameters": {
+    "front": [
+      0,
+      1.0,
+      14.0
+    ],
+    "back": [
+      180,
+      1.0,
+      14.0
+    ],
+    "left": [
+      -90,
+      1.0,
+      9.0
+    ],
+    "right": [
+      90,
+      1.0,
+      9.0
+    ],
+    "top": [
+      0,
+      90,
+      14.0
+    ],
+    "three-quarter": {
+      "projection": "perspective",
+      "azimuth": 23.24,
+      "elevation": 14,
+      "distance": 47.2,
+      "lens_mm": 77.87999725341797,
+      "target": [
+        0.0,
+        0.0,
+        2.988800048828125
+      ]
+    }
+  },
+  "camera_projection": "Front/back/left/right/top orthographic; master perspective.",
+  "source_sha256": {
+    "fabricator/build_fabricator.py": "13b5bb4ba2725209771319e6fabaee9252b2ae639f5ccb37b6df1ceaeb7ab4a7",
+    "fabricator/run_fabricator.py": "11f512c5a58ef01331ed2f64881879821a22f5e9c0a5fc2fa33091f388167ec7",
+    "fabricator/kit_fab.py": "03a7f33706c208a9dbee8fff1ce63a23b6d95437b27dd4153131a5717b67606a",
+    "shield-generator/gen_kit.py": "4adfc0f4e36a9d826fdfe291e3ea2630b3f8b0c0a71f06f83bda39e5df96a422",
+    "shield-generator/palette.json": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1"
+  },
+  "remaining_visible_differences": [
+    "Exact reference matching is not achieved. The master, front and secondary projections disagree; the master drives the authored proportions and camera.",
+    "The gantry width and print-head position are refitted to the master; the beam slope, post profiles and head details remain approximate.",
+    "The plate is now thick and mounted on a raised sand slab, but the slab corner trajectories, plate position and ellipse remain offset from the master.",
+    "Seven chunky steel clamps follow the master's front-central phase. Their individual positions and widths are approximate; the top reference uses a different phase.",
+    "The console's screen tilt and housing profile, pod front transitions, three-slot vent frame and orange-band trajectory still differ in detail.",
+    "The rigid hinge axes align with the visible bearing axes. Green-link depth, pin proportions and hidden joint details remain inferred from inconsistent projections.",
+    "Both craft arms lift and reach inward at fixed lengths. The right elbow and shoulder retain the largest pose residuals; the source changes the shoulder stem and apparent link lengths.",
+    "Gripper fingers have three separate knuckle pivots; their curl, thickness, spacing and tool-tip orientation remain approximate.",
+    "Hose bows and collars differ from the source, and animation still requires endpoint-following orientation plus local-Z span scaling.",
+    "Foot nests are taller, but their polygonal profiles, the front drawer depth, guard shapes, fastener sizes and panel seams are not exact traces.",
+    "The master cannot establish the hidden back and left surfaces. Those service panels follow the secondary views and remain visibly inconsistent with some orthographic silhouettes.",
+    "The inherited MK1 palette is unchanged. Clean PBR shading, orange/yellow intensity and cyan emission do not reproduce the concept's texture grain, bloom and highlights."
+  ],
+  "exact_reference_match": false,
+  "before_fixpass": {
+    "views": {
+      "front": 0.876507,
+      "back": 0.709028,
+      "left": 0.896088,
+      "right": 0.762331,
+      "top": 0.924885,
+      "three-quarter": 0.86501
+    },
+    "craft_pose_rms_pixels": 46.306571998541685
+  }
+}

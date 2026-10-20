@@ -1,0 +1,461 @@
+{
+  "method": "Actual geometry, 256px workbench alpha, MK1 uniform silhouette alignment with calibrated mask. Diagnostic only; no geometry deformation.",
+  "best": {
+    "azimuth": 28,
+    "elevation": 7,
+    "distance": 32,
+    "iou": 0.8481419970936267
+  },
+  "candidates": [
+    {
+      "azimuth": 28,
+      "elevation": 7,
+      "distance": 32,
+      "iou": 0.8481419970936267
+    },
+    {
+      "azimuth": 28,
+      "elevation": 7,
+      "distance": 26,
+      "iou": 0.843094944512947
+    },
+    {
+      "azimuth": 32,
+      "elevation": 7,
+      "distance": 32,
+      "iou": 0.8415663270556756
+    },
+    {
+      "azimuth": 28,
+      "elevation": 4,
+      "distance": 20,
+      "iou": 0.8375720757825371
+    },
+    {
+      "azimuth": 32,
+      "elevation": 4,
+      "distance": 26,
+      "iou": 0.8327701824608826
+    },
+    {
+      "azimuth": 32,
+      "elevation": 4,
+      "distance": 26,
+      "iou": 0.8327701824608826
+    },
+    {
+      "azimuth": 28,
+      "elevation": 4,
+      "distance": 26,
+      "iou": 0.8310416666666667
+    },
+    {
+      "azimuth": 32,
+      "elevation": 10,
+      "distance": 40,
+      "iou": 0.8306504516324368
+    },
+    {
+      "azimuth": 24,
+      "elevation": 10,
+      "distance": 40,
+      "iou": 0.829606235036422
+    },
+    {
+      "azimuth": 32,
+      "elevation": 4,
+      "distance": 20,
+      "iou": 0.8283176858665313
+    },
+    {
+      "azimuth": 32,
+      "elevation": 7,
+      "distance": 26,
+      "iou": 0.8266094420600858
+    },
+    {
+      "azimuth": 24,
+      "elevation": 4,
+      "distance": 26,
+      "iou": 0.8227577950132736
+    },
+    {
+      "azimuth": 32,
+      "elevation": 4,
+      "distance": 32,
+      "iou": 0.8189127502852993
+    },
+    {
+      "azimuth": 36,
+      "elevation": 4,
+      "distance": 26,
+      "iou": 0.8169215816665815
+    },
+    {
+      "azimuth": 32,
+      "elevation": 4,
+      "distance": 18,
+      "iou": 0.8167444661948502
+    },
+    {
+      "azimuth": 24,
+      "elevation": 4,
+      "distance": 18,
+      "iou": 0.8143237406458741
+    },
+    {
+      "azimuth": 36,
+      "elevation": 7,
+      "distance": 32,
+      "iou": 0.813883147653375
+    },
+    {
+      "azimuth": 32,
+      "elevation": 1,
+      "distance": 20,
+      "iou": 0.8101435802086562
+    },
+    {
+      "azimuth": 16,
+      "elevation": 4,
+      "distance": 18,
+      "iou": 0.8100386503708347
+    },
+    {
+      "azimuth": 36,
+      "elevation": 4,
+      "distance": 32,
+      "iou": 0.8090267116978815
+    },
+    {
+      "azimuth": 28,
+      "elevation": 4,
+      "distance": 32,
+      "iou": 0.8084498259107208
+    },
+    {
+      "azimuth": 36,
+      "elevation": 4,
+      "distance": 20,
+      "iou": 0.8036545508566901
+    },
+    {
+      "azimuth": 32,
+      "elevation": 4,
+      "distance": 40,
+      "iou": 0.8030169050715215
+    },
+    {
+      "azimuth": 24,
+      "elevation": 10,
+      "distance": 26,
+      "iou": 0.8024916289147134
+    },
+    {
+      "azimuth": 28,
+      "elevation": 1,
+      "distance": 20,
+      "iou": 0.8012454325562246
+    },
+    {
+      "azimuth": 28,
+      "elevation": 7,
+      "distance": 20,
+      "iou": 0.7959053729735025
+    },
+    {
+      "azimuth": 36,
+      "elevation": 1,
+      "distance": 20,
+      "iou": 0.7956267480294941
+    },
+    {
+      "azimuth": 36,
+      "elevation": 7,
+      "distance": 26,
+      "iou": 0.7854666210870733
+    },
+    {
+      "azimuth": 24,
+      "elevation": 4,
+      "distance": 40,
+      "iou": 0.7844292803970223
+    },
+    {
+      "azimuth": 24,
+      "elevation": 16,
+      "distance": 40,
+      "iou": 0.7830910482019893
+    },
+    {
+      "azimuth": 16,
+      "elevation": 10,
+      "distance": 18,
+      "iou": 0.778572123334306
+    },
+    {
+      "azimuth": 32,
+      "elevation": 1,
+      "distance": 26,
+      "iou": 0.7756252562525625
+    },
+    {
+      "azimuth": 32,
+      "elevation": 7,
+      "distance": 20,
+      "iou": 0.7748337990172464
+    },
+    {
+      "azimuth": 8,
+      "elevation": 10,
+      "distance": 18,
+      "iou": 0.7741328450818838
+    },
+    {
+      "azimuth": 32,
+      "elevation": 10,
+      "distance": 26,
+      "iou": 0.7719458756681273
+    },
+    {
+      "azimuth": 32,
+      "elevation": 16,
+      "distance": 40,
+      "iou": 0.7714071575791643
+    },
+    {
+      "azimuth": 28,
+      "elevation": 1,
+      "distance": 26,
+      "iou": 0.7685452297547909
+    },
+    {
+      "azimuth": 16,
+      "elevation": 10,
+      "distance": 26,
+      "iou": 0.767118660425614
+    },
+    {
+      "azimuth": 16,
+      "elevation": 10,
+      "distance": 40,
+      "iou": 0.7669912461886496
+    },
+    {
+      "azimuth": 36,
+      "elevation": 1,
+      "distance": 26,
+      "iou": 0.7649823143001516
+    },
+    {
+      "azimuth": 16,
+      "elevation": 4,
+      "distance": 26,
+      "iou": 0.7640738498789347
+    },
+    {
+      "azimuth": 8,
+      "elevation": 10,
+      "distance": 26,
+      "iou": 0.7568437206078907
+    },
+    {
+      "azimuth": 32,
+      "elevation": 1,
+      "distance": 32,
+      "iou": 0.7467671316566541
+    },
+    {
+      "azimuth": 36,
+      "elevation": 7,
+      "distance": 20,
+      "iou": 0.7443093818932746
+    },
+    {
+      "azimuth": 36,
+      "elevation": 1,
+      "distance": 32,
+      "iou": 0.7414290778346078
+    },
+    {
+      "azimuth": 16,
+      "elevation": 4,
+      "distance": 40,
+      "iou": 0.736945564516129
+    },
+    {
+      "azimuth": 28,
+      "elevation": 1,
+      "distance": 32,
+      "iou": 0.7349900697662576
+    },
+    {
+      "azimuth": 8,
+      "elevation": 16,
+      "distance": 18,
+      "iou": 0.7332297698065245
+    },
+    {
+      "azimuth": 24,
+      "elevation": 22,
+      "distance": 40,
+      "iou": 0.7289016305321627
+    },
+    {
+      "azimuth": 24,
+      "elevation": 16,
+      "distance": 26,
+      "iou": 0.7259332911506825
+    },
+    {
+      "azimuth": 32,
+      "elevation": 22,
+      "distance": 40,
+      "iou": 0.7253511764966544
+    },
+    {
+      "azimuth": 24,
+      "elevation": 10,
+      "distance": 18,
+      "iou": 0.7244371375074211
+    },
+    {
+      "azimuth": 16,
+      "elevation": 16,
+      "distance": 40,
+      "iou": 0.720198750968683
+    },
+    {
+      "azimuth": 8,
+      "elevation": 4,
+      "distance": 26,
+      "iou": 0.7197733313274158
+    },
+    {
+      "azimuth": 32,
+      "elevation": 16,
+      "distance": 26,
+      "iou": 0.710146862483311
+    },
+    {
+      "azimuth": 8,
+      "elevation": 4,
+      "distance": 18,
+      "iou": 0.7086062218583709
+    },
+    {
+      "azimuth": 8,
+      "elevation": 16,
+      "distance": 26,
+      "iou": 0.7015473975586514
+    },
+    {
+      "azimuth": 8,
+      "elevation": 10,
+      "distance": 40,
+      "iou": 0.698286356400412
+    },
+    {
+      "azimuth": 16,
+      "elevation": 16,
+      "distance": 26,
+      "iou": 0.6980371305773406
+    },
+    {
+      "azimuth": 16,
+      "elevation": 16,
+      "distance": 18,
+      "iou": 0.6844326487991647
+    },
+    {
+      "azimuth": 24,
+      "elevation": 22,
+      "distance": 26,
+      "iou": 0.682308018667798
+    },
+    {
+      "azimuth": 16,
+      "elevation": 22,
+      "distance": 40,
+      "iou": 0.6803129863392703
+    },
+    {
+      "azimuth": 8,
+      "elevation": 4,
+      "distance": 40,
+      "iou": 0.6801335397716276
+    },
+    {
+      "azimuth": 32,
+      "elevation": 10,
+      "distance": 18,
+      "iou": 0.6733646294915105
+    },
+    {
+      "azimuth": 8,
+      "elevation": 22,
+      "distance": 18,
+      "iou": 0.6639955193658179
+    },
+    {
+      "azimuth": 32,
+      "elevation": 22,
+      "distance": 26,
+      "iou": 0.6597972411500748
+    },
+    {
+      "azimuth": 8,
+      "elevation": 16,
+      "distance": 40,
+      "iou": 0.6530833188983197
+    },
+    {
+      "azimuth": 24,
+      "elevation": 16,
+      "distance": 18,
+      "iou": 0.6529645924994762
+    },
+    {
+      "azimuth": 8,
+      "elevation": 22,
+      "distance": 26,
+      "iou": 0.6483989368434375
+    },
+    {
+      "azimuth": 16,
+      "elevation": 22,
+      "distance": 18,
+      "iou": 0.6371179923092491
+    },
+    {
+      "azimuth": 16,
+      "elevation": 22,
+      "distance": 26,
+      "iou": 0.6365796697668702
+    },
+    {
+      "azimuth": 32,
+      "elevation": 16,
+      "distance": 18,
+      "iou": 0.6140336711211595
+    },
+    {
+      "azimuth": 8,
+      "elevation": 22,
+      "distance": 40,
+      "iou": 0.613670556662465
+    },
+    {
+      "azimuth": 24,
+      "elevation": 22,
+      "distance": 18,
+      "iou": 0.6098227531818536
+    },
+    {
+      "azimuth": 32,
+      "elevation": 22,
+      "distance": 18,
+      "iou": 0.5762454434993924
+    }
+  ]
+}

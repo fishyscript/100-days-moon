@@ -1,0 +1,89 @@
+﻿{
+    "method":  "Pixel silhouette bounds: max(R,G,B)\u003c125 OR max-min\u003e30; shadows excluded approximately; original images unwarped. Bounding boxes reviewed visually.",
+    "views":  [
+                  {
+                      "file":  "view-three-quarter.png",
+                      "image_width":  1536,
+                      "image_height":  1024,
+                      "x":  44,
+                      "y":  45,
+                      "width":  1458,
+                      "height":  939,
+                      "ratio":  1.552716
+                  },
+                  {
+                      "file":  "view-front.png",
+                      "image_width":  1254,
+                      "image_height":  1254,
+                      "x":  21,
+                      "y":  257,
+                      "width":  1213,
+                      "height":  697,
+                      "ratio":  1.740316
+                  },
+                  {
+                      "file":  "view-back.png",
+                      "image_width":  1548,
+                      "image_height":  1016,
+                      "x":  9,
+                      "y":  87,
+                      "width":  1528,
+                      "height":  812,
+                      "ratio":  1.881773
+                  },
+                  {
+                      "file":  "view-left.png",
+                      "image_width":  1176,
+                      "image_height":  1338,
+                      "x":  51,
+                      "y":  54,
+                      "width":  1069,
+                      "height":  1171,
+                      "ratio":  0.912895
+                  },
+                  {
+                      "file":  "view-right.png",
+                      "image_width":  1174,
+                      "image_height":  1340,
+                      "x":  45,
+                      "y":  54,
+                      "width":  1078,
+                      "height":  1192,
+                      "ratio":  0.904362
+                  },
+                  {
+                      "file":  "view-top.png",
+                      "image_width":  1649,
+                      "image_height":  954,
+                      "x":  88,
+                      "y":  58,
+                      "width":  1473,
+                      "height":  810,
+                      "ratio":  1.818519
+                  },
+                  {
+                      "file":  "arms-pose.png",
+                      "image_width":  1536,
+                      "image_height":  1024,
+                      "x":  44,
+                      "y":  46,
+                      "width":  1458,
+                      "height":  938,
+                      "ratio":  1.554371
+                  }
+              ],
+    "checks":  {
+                   "front_W_H":  1.740316,
+                   "left_D_H":  0.912895,
+                   "right_D_H":  0.904362,
+                   "top_W_D":  1.818519,
+                   "left_implied_W_D":  1.90637,
+                   "right_implied_W_D":  1.924358,
+                   "left_top_disagreement_percent":  4.831,
+                   "right_top_disagreement_percent":  5.82,
+                   "side_disagreement_percent":  0.944,
+                   "nominal_W_H":  1.5294117647058822,
+                   "nominal_D_H":  0.88235294117647056,
+                   "nominal_W_D":  1.7333333333333334
+               }
+}

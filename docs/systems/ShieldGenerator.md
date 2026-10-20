@@ -23,11 +23,12 @@ Sends `GeneratorFuelBurst { position }` to clients and `GeneratorFuelRejected { 
 
 [GameConfig.luau](../../src/shared/Config/GameConfig.luau): `GENERATOR.LEVELS`, starting/first-active levels, startup/restart fuel requirements and percentages, maximum fuel, max-level shield capacity/regeneration, intake interval, `VISUALS`, `FUEL_INTAKE`, `COLLISION`, and `PRESENTATION`; `RUN.STATE_REPLICATION_INTERVAL_SECONDS`, `RUN_OPENING` construction/corpse-fuel/phase/oxygen-reserve attributes, `MAP_GENERATION` readiness/reveal attributes, `CRAFTING.GRINDER`, and enemy tag/path-label settings. Audio clients also read `AUDIO.GENERAL` and `AUDIO.GENERATOR_AMBIENCE`. [Server](../../src/server/Systems/ShieldGenerator.luau), [VFX](../../src/client/Controllers/GeneratorFuelVfxController.luau), [ambience](../../src/client/Controllers/GeneratorAmbienceController.luau)
 
-## Models (remake in progress, 2026-10-20)
+## Models (remade, 2026-10-20)
 
-New Blender models for all five levels are built and exported but **not yet in
-Studio**: the templates in `ServerStorage.Assets.HighFidelityPipeline` are still
-the old part-built ones. The template contract is unchanged (direct
+New Blender models for all five levels are installed as the templates in
+`ServerStorage.Assets.HighFidelityPipeline` (old ones backed up in
+`ServerStorage.ModelBackups.ShieldGenerators_Pre2026_10_20`). Playtested to
+level 1; levels 2–5 checked as templates only (verify a real fuel-up). The template contract is unchanged (direct
 `GeneratorRoot` PrimaryPart at the base centre, front −Z, exact five names from
 `GENERATOR.VISUALS`; [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau)).
 The install tool keeps that contract, marks Neon parts `GeneratorPowerReactive`,

@@ -65,7 +65,25 @@ references):
   (`mk5/rejected-fixpass/`).
 - Per-level differences that remain are listed in each level's README.
 
-## Studio import (next)
+## In Studio (2026-10-20)
+
+Installed in the game place (114300851838412). The human imported the five
+FBX files natively. The native importer read the FBX units as centimetres, so
+every import came in exactly 100× too large; the install tool now detects that
+and scales each import down before fitting. Measured on the installed
+templates: orientation fit 0° yaw with a largest error of 0.0019 studs, and
+`ImportScaleCorrection = 100` on each template. The old templates and the old
+camp `Visual` are in `ServerStorage.ModelBackups.ShieldGenerators_Pre2026_10_20`.
+
+Playtest (Claude, Studio fast mode + `SkipOpening`): the server validated all
+five templates at start, the camp showed the new MK1 at level 0, and fuel took
+it to level 1 (48% fuel, shield radius 48, core light on, 5 power-reactive
+Neon parts) with no generator errors. Levels 2–5 were checked only as
+templates placed side by side in Edit mode, not by fuelling up in play
+(a command-bar `require` gets a fresh module copy). Screenshots were taken in
+the session, not saved to the repo.
+
+## Studio import (how it was done)
 
 Meshes can't be imported by script: `AssetImportService` isn't exposed to the
 Studio MCP, and EditableMesh-made MeshParts are not saved with the place

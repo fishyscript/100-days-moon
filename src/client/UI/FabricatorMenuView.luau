@@ -162,8 +162,12 @@ function MenuView.new(gui: ScreenGui, callbacks: Callbacks): View
 		-- Clamp words before appending stock in its own cloned label. The stock
 		-- never gets truncated together with a long localized description.
 		local shown = text
+		-- Labels authored with FontFace report Font = Unknown, which GetTextSize rejects.
+		-- Those rely on TextTruncate.AtEnd (set below) instead of word-level trimming.
+		local measurable = description.Font ~= Enum.Font.Unknown
 		while
-			#shown > 0
+			measurable
+			and #shown > 0
 			and TextService:GetTextSize(shown, textSize, description.Font, Vector2.new(width, math.huge)).Y > height
 		do
 			local trimmed = string.match(string.gsub(shown, "…$", ""), "^(.*)%s+%S+$")

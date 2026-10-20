@@ -1,7 +1,6 @@
 --!strict
 -- Edit this constant in the template, then regenerate. No Script instances are created.
 local MODE: "import" | "standin" = "import"
-local AMBIGUITY_EPSILON = 0.00001
 local MIN_PART_SIZE = 0.001
 local LIGHT_CONFIG = {
 	Color = Color3.fromRGB(91, 242, 250),
@@ -18,73 +17,8 @@ local LIGHT_CONFIG = {
 local spec: Spec = HttpService:JSONDecode(__INSTALL_SPEC__) :: Spec
 checkSpec(spec)
 
-type Fit = { rotation: CFrame, translation: Vector3, yaw: number, rms: number, maximum: number, mirrored: boolean }
 type Staged = { level: LevelSpec, model: Model, old: Model, source: Model? }
 type Move = { item: Instance, parent: Instance?, name: string }
-
-local function fitImport(parts: { [string]: BasePart }, level: LevelSpec): (Fit, Fit)
-	local candidates: { Fit } = {}
-	for _, mirror in { false, true } do
-		for quarter = 0, 3 do
-			local rotation = CFrame.Angles(0, quarter * math.pi * 0.5, 0)
-			local translation = Vector3.zero
-			for _, object in level.objects do
-				local point = parts[object.name].CFrame.Position
-				if mirror then
-					point = Vector3.new(-point.X, point.Y, point.Z)
-				end
-				translation += vec(object.bounds.center) - rotation:VectorToWorldSpace(point)
-			end
-			translation /= #level.objects
-			local squared, maximum = 0, 0
-			for _, object in level.objects do
-				local point = parts[object.name].CFrame.Position
-				if mirror then
-					point = Vector3.new(-point.X, point.Y, point.Z)
-				end
-				local errorMagnitude = (rotation:VectorToWorldSpace(point) + translation - vec(object.bounds.center)).Magnitude
-				squared += errorMagnitude * errorMagnitude
-				maximum = math.max(maximum, errorMagnitude)
-			end
-			table.insert(candidates, {
-				rotation = rotation,
-				translation = translation,
-				yaw = quarter * 90,
-				rms = math.sqrt(squared / #level.objects),
-				maximum = maximum,
-				mirrored = mirror,
-			})
-		end
-	end
-	table.sort(candidates, function(a: Fit, b: Fit): boolean
-		return a.rms < b.rms
-	end)
-	local best = candidates[1]
-	local mirrorBest: Fit? = nil
-	for _, candidate in candidates do
-		if candidate.mirrored then
-			mirrorBest = candidate
-			break
-		end
-	end
-	assert(mirrorBest, "No mirror candidate")
-	print(
-		`MK{level.level}: best yaw={best.yaw}, mirrored={best.mirrored}, RMS={best.rms}, max={best.maximum}; mirror RMS={mirrorBest.rms}`
-	)
-	assert(
-		not best.mirrored,
-		"Mirrored import detected; reimport with correct axes. Mesh reflection cannot be repaired with CFrame."
-	)
-	assert(
-		best.maximum <= FIT_LIMIT,
-		`MK{level.level}: orientation residual {best.maximum} > {FIT_LIMIT} studs; check units/axes/names`
-	)
-	assert(
-		candidates[2].rms - best.rms > AMBIGUITY_EPSILON,
-		"Ambiguous orientation/mirror fit; named centres do not distinguish the candidates"
-	)
-	return best, mirrorBest
-end
 
 local function configurePart(part: BasePart, object: ObjectSpec): ()
 	part.Name = object.name
@@ -133,7 +67,9 @@ local function buildModel(level: LevelSpec, source: Model?, model: Model): ()
 				"Unexpected imported GeneratorRoot"
 			)
 		end
-		local fit, mirror = fitImport(imported, level)
+		local importScale = normalizeImportScale(source, level.bounds.size, level.importModelName)
+		model:SetAttribute("ImportScaleCorrection", importScale)
+		local fit, mirror = fitImport(imported, level.objects, level.importModelName)
 		transform = CFrame.new(fit.translation) * fit.rotation
 		residual, rms, mirrorResidual, yaw = fit.maximum, fit.rms, mirror.rms, fit.yaw
 	end

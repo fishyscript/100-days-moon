@@ -1,9 +1,5 @@
 --!strict
 -- Build-time include. Not a runnable command by itself.
-type Triple = { number }
-type Bounds = { center: Triple, size: Triple, min: Triple, max: Triple }
-type PivotSpec = { position: Triple, right: Triple, up: Triple, look: Triple }
-type ObjectSpec = { name: string, triangles: number, material: string, colorRGB: Triple, bounds: Bounds }
 type GroupSpec = { name: string, members: { { name: string, role: string } }, pivot: PivotSpec, motion: string }
 type LevelSpec = {
 	level: number,
@@ -56,61 +52,10 @@ local BACKUP_NAME = "ShieldGenerators_Pre2026_10_20"
 local OWNER_ATTRIBUTE = "GeneratorInstaller"
 local ROOT_SIZE = 0.1
 local FIT_LIMIT = 0.05
-local AXIS_EPSILON = 0.0001
-
-local function vec(values: Triple): Vector3
-	assert(#values == 3, "Invalid vector")
-	for _, value in values do
-		assert(value == value and math.abs(value) < math.huge, "Non-finite vector")
-	end
-	return Vector3.new(values[1], values[2], values[3])
-end
-
-local function xyz(value: Vector3): Triple
-	return { value.X, value.Y, value.Z }
-end
-
-local function pivotCF(pivot: PivotSpec): CFrame
-	local right, up, back = vec(pivot.right), vec(pivot.up), -vec(pivot.look)
-	assert(
-		math.abs(right.Magnitude - 1) < AXIS_EPSILON and math.abs(up.Magnitude - 1) < AXIS_EPSILON,
-		"Invalid pivot axes"
-	)
-	assert((right:Cross(up) - back).Magnitude < AXIS_EPSILON, "Pivot is not right-handed")
-	return CFrame.fromMatrix(vec(pivot.position), right, up, back)
-end
-
-local function cfClose(a: CFrame, b: CFrame): boolean
-	return (a.Position - b.Position).Magnitude < AXIS_EPSILON
-		and (a.RightVector - b.RightVector).Magnitude < AXIS_EPSILON
-		and (a.UpVector - b.UpVector).Magnitude < AXIS_EPSILON
-end
+-- __MODEL_COMMON__
 
 local function owned(instance: Instance): boolean
 	return instance:GetAttribute(OWNER_ATTRIBUTE) == INSTALLER
-end
-
-local function uniqueChild(parent: Instance, name: string): Instance?
-	local result: Instance? = nil
-	for _, child in parent:GetChildren() do
-		if child.Name == name then
-			assert(result == nil, `Duplicate child {parent:GetFullName()}.{name}`)
-			result = child
-		end
-	end
-	return result
-end
-
-local function requiredModel(parent: Instance, name: string): Model
-	local found = uniqueChild(parent, name)
-	assert(found and found:IsA("Model"), `Expected Model {parent:GetFullName()}.{name}`)
-	return found
-end
-
-local function requiredPart(parent: Instance, name: string): BasePart
-	local found = uniqueChild(parent, name)
-	assert(found and found:IsA("BasePart"), `Expected BasePart {parent:GetFullName()}.{name}`)
-	return found
 end
 
 local function libraryFor(spec: Spec): Folder
@@ -173,28 +118,6 @@ end
 
 -- AABB of the part's oriented Size box in a supplied reference frame.
 -- Uses geometry bounds, never GetPivot() (hinges need not be at the centre).
-local function partBounds(part: BasePart, frame: CFrame): (Vector3, Vector3)
-	local cf = frame:ToObjectSpace(part.CFrame)
-	local half = part.Size * 0.5
-	local r, u, b = cf.RightVector, cf.UpVector, -cf.LookVector
-	local extent = Vector3.new(
-		math.abs(r.X) * half.X + math.abs(u.X) * half.Y + math.abs(b.X) * half.Z,
-		math.abs(r.Y) * half.X + math.abs(u.Y) * half.Y + math.abs(b.Y) * half.Z,
-		math.abs(r.Z) * half.X + math.abs(u.Z) * half.Y + math.abs(b.Z) * half.Z
-	)
-	return cf.Position, extent * 2
-end
-
-local function artBounds(parts: { [string]: BasePart }, frame: CFrame): (Vector3, Vector3)
-	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
-	for _, part in parts do
-		local center, size = partBounds(part, frame)
-		low = low:Min(center - size * 0.5)
-		high = high:Max(center + size * 0.5)
-	end
-	return (low + high) * 0.5, high - low
-end
-
 local function validateTemplate(model: Model, spec: Spec, level: LevelSpec?): LevelReport
 	assert(model.Archivable, `{model.Name}: not Archivable`)
 	local root = requiredPart(model, spec.contract.rootName)

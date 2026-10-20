@@ -9,60 +9,13 @@ import re
 from pathlib import Path
 from typing import Any
 
+from model_install_common import (vector, convert_axis, dot, cross, convert_pivot, convert_bounds,
+                                  read_json, palette_material, luau_string, generate_commands)
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 CHUNK_BYTES = 150_000
 SCRIPTS = ("install_shield_generators", "restore_shield_generators", "verify_shield_generators")
-
-
-def vector(value: Any) -> list[float]:
-    if not isinstance(value, list) or len(value) != 3:
-        raise ValueError(f"Expected XYZ vector: {value!r}")
-    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in value):
-        raise ValueError(f"Non-finite/non-numeric vector: {value!r}")
-    return [float(v) for v in value]
-
-
-def convert_axis(value: Any) -> list[float]:
-    x, y, z = vector(value)
-    return [-x, z, y]
-
-
-def dot(a: list[float], b: list[float]) -> float:
-    return sum(x * y for x, y in zip(a, b))
-
-
-def cross(a: list[float], b: list[float]) -> list[float]:
-    return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
-
-
-def convert_pivot(entry: dict[str, Any]) -> dict[str, list[float]]:
-    axes = entry["local_axes_world"]
-    x, y, z = (convert_axis(axes[k]) for k in ("X", "Y", "Z"))
-    if any(abs(dot(a, a)-1) > 1e-5 for a in (x, y, z)):
-        raise ValueError(f"Non-unit pivot axes: {entry['name']}")
-    if any(abs(dot(a, b)) > 1e-5 for a, b in ((x, y), (x, z), (y, z))):
-        raise ValueError(f"Non-orthogonal pivot: {entry['name']}")
-    if dot(cross(x, y), z) < 1-1e-5:
-        raise ValueError(f"Reflected pivot basis: {entry['name']}")
-    # Preserve Blender's LOCAL X/Y/Z for the authored motion text.
-    # CFrame's third column is back (+Z), while LookVector is -Z.
-    return {"position": convert_axis(entry["pivot_studs"]), "right": x, "up": y,
-            "look": [-v for v in z]}
-
-
-def convert_bounds(low: Any, high: Any) -> dict[str, list[float]]:
-    low, high = vector(low), vector(high)
-    if any(a >= b for a, b in zip(low, high)):
-        raise ValueError("Bounds must have positive extent on every axis")
-    a, b = convert_axis(low), convert_axis(high)
-    lo, hi = [min(x, y) for x, y in zip(a, b)], [max(x, y) for x, y in zip(a, b)]
-    return {"center": [(x+y)/2 for x, y in zip(lo, hi)],
-            "size": [y-x for x, y in zip(lo, hi)], "min": lo, "max": hi}
-
-
-def read_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def read_contract(config: Path) -> dict[str, Any]:
@@ -91,20 +44,6 @@ def read_contract(config: Path) -> dict[str, Any]:
             raise ValueError(f"Missing VISUALS.{constant}")
         result[key] = match[1]
     return result
-
-
-def palette_material(name: str, materials: dict[str, Any]) -> dict[str, Any]:
-    # Reports use e.g. SmoothPlastic_Sage; palette keys use Sage.
-    matches = [entry for key, entry in materials.items()
-               if name == key or name == f"{entry['RobloxMaterial']}_{key}"]
-    if len(matches) != 1:
-        raise ValueError(f"Material has no unique palette match: {name}")
-    entry = matches[0]
-    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", entry["srgb_hex"]):
-        raise ValueError(f"Invalid sRGB hex: {entry}")
-    rgb = [int(entry["srgb_hex"][i:i+2], 16) for i in (1, 3, 5)]
-    return {"material": entry["RobloxMaterial"], "colorRGB": rgb,
-            "color3": [v/255 for v in rgb]}
 
 
 def build_level(level: int, directory: Path, base_palette: dict[str, Any],
@@ -197,109 +136,11 @@ def build_spec(repo: Path = REPO) -> dict[str, Any]:
     return spec
 
 
-def luau_string(value: str) -> str:
-    equals = "="
-    while f"]{equals}]" in value:
-        equals += "="
-    return f"[{equals}[{value}]{equals}]"
-
-
 def generate(spec: dict[str, Any], destination: Path = HERE, chunk_bytes: int = CHUNK_BYTES) -> list[str]:
-    destination.mkdir(parents=True, exist_ok=True)
-    out = destination / "out"
-    out.mkdir(exist_ok=True)
-    # Remove only prior builder-owned output files listed by its own manifest.
-    manifest_path = out / "manifest.json"
-    if manifest_path.exists():
-        for name in read_json(manifest_path)["files"]:
-            if Path(name).name != name:
-                raise ValueError("Unsafe previous output manifest path")
-            (out / name).unlink(missing_ok=True)
-    (destination / "generator-install-spec.json").write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
-    payload = json.dumps(spec, separators=(",", ":"), ensure_ascii=True)
-    common = (HERE / "generator_install_common.luau").read_text(encoding="utf-8")
-    common = common.removeprefix("--!strict\n").rstrip()
-    rendered = {name: (HERE / f"{name}.luau").read_text(encoding="utf-8").replace("-- __INSTALL_COMMON__", common)
-                for name in SCRIPTS}
-    files: list[str] = []
-    sequences: dict[str, list[str]] = {}
-
-    def write(name: str, content: str) -> None:
-        if len(content.encode("utf-8")) > chunk_bytes:
-            raise ValueError(f"{name} exceeds {chunk_bytes} bytes; increase --chunk-bytes for code overhead")
-        (out / name).write_text(content, encoding="utf-8", newline="\n")
-        files.append(name)
-
-    chunked = any(len(text.replace("__INSTALL_SPEC__", luau_string(payload)).encode()) > chunk_bytes
-                  for text in rendered.values())
-    load_files: list[str] = []
-    loader_name = "ShieldGeneratorInstallSpec_" + spec["specId"][:16]
-    if chunked:
-        if chunk_bytes < 12000:
-            raise ValueError("Chunk size must leave space for command code")
-        pieces = [payload[i:i+chunk_bytes-4000] for i in range(0, len(payload), chunk_bytes-4000)]
-        for index, piece in enumerate(pieces, 1):
-            name = f"load_spec_{index:03}.generated.luau"
-            content = f'''--!strict
-assert(game.PlaceId == {spec["placeId"]} and not game:GetService("RunService"):IsRunning(), "Dev Edit mode only")
-local storage = game:GetService("ServerStorage")
-local folder = storage:FindFirstChild("{loader_name}")
-if folder then
-    assert(folder:IsA("Folder") and folder:GetAttribute("SpecId") == "{spec["specId"]}", "Foreign loader folder")
-else
-    local created = Instance.new("Folder")
-    created.Name = "{loader_name}"
-    created:SetAttribute("SpecId", "{spec["specId"]}")
-    created.Parent = storage
-    folder = created
-end
-assert(folder and folder:IsA("Folder"), "Spec loader Folder missing")
-local prior = folder:FindFirstChild("{index:03}")
-local value = {luau_string(piece)}
-if prior then
-    assert(prior:IsA("StringValue") and prior.Value == value, "Conflicting spec chunk")
-else
-    local item = Instance.new("StringValue")
-    item.Name = "{index:03}"
-    item.Value = value
-    item.Parent = folder
-end
-return "Spec chunk {index}/{len(pieces)} loaded"
-'''
-            write(name, content)
-            load_files.append(name)
-        expression = f'''(function(): string
-    local folder = game:GetService("ServerStorage"):FindFirstChild("{loader_name}")
-    assert(folder and folder:GetAttribute("SpecId") == "{spec["specId"]}", "Load spec chunks first")
-    assert(#folder:GetChildren() == {len(pieces)}, "Incomplete spec chunks")
-    local pieces: {{string}} = {{}}
-    for index = 1, {len(pieces)} do
-        local item = folder:FindFirstChild(string.format("%03d", index))
-        assert(item and item:IsA("StringValue"), "Missing spec chunk")
-        table.insert(pieces, item.Value)
-    end
-    return table.concat(pieces)
-end)()'''
-        cleanup = f'''--!strict
-assert(game.PlaceId == {spec["placeId"]} and not game:GetService("RunService"):IsRunning(), "Dev Edit mode only")
-local folder = game:GetService("ServerStorage"):FindFirstChild("{loader_name}")
-if folder then
-    assert(folder:IsA("Folder") and folder:GetAttribute("SpecId") == "{spec["specId"]}", "Foreign loader")
-    folder:Destroy()
-end
-return "Spec loader cleaned"
-'''
-        write("cleanup_spec.generated.luau", cleanup)
-    else:
-        expression = luau_string(payload)
-    for name, text in rendered.items():
-        output_name = f"{name}.generated.luau"
-        write(output_name, text.replace("__INSTALL_SPEC__", expression))
-        sequences[name] = [*load_files, output_name]
-    manifest = {"specId": spec["specId"], "chunked": chunked, "files": files, "commands": sequences,
-                "cleanupAfterAllCommands": ["cleanup_spec.generated.luau"] if chunked else []}
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    return files
+    return generate_commands(spec, destination, chunk_bytes, target="generators", scripts=SCRIPTS,
+                             common_name="generator_install_common.luau",
+                             spec_name="generator-install-spec.json", prefix="",
+                             loader_prefix="ShieldGeneratorInstallSpec_")
 
 
 def main() -> None:

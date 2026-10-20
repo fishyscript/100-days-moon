@@ -258,3 +258,50 @@ all nine passed the same offline type analysis.
 all install/restore/error paths, mesh persistence/permissions, import orientation,
 native visual comparison, power gating, and device playtests remain unexecuted.
 The tools store pivots and motion descriptions; they do not implement animation.
+
+## Camp machines (fabricator and grinder)
+
+The same pipeline installs the remade camp machines into
+`Workspace.GameMap.CraftArea`. Source: `build_camp_install_spec.py` and the
+four `*_camp_*` templates in this folder.
+
+1. Rebuild and test from the repo root:
+
+   ```powershell
+   python -B tools/model-install/build_camp_install_spec.py
+   python -B -m unittest discover -s tools/model-install -p "test_build_*_install_spec.py" -v
+   ```
+
+   The builder reads `assets/models/fabricator/` and `assets/models/grinder/`
+   (`mesh-report.json`, `pivots.json`, `markers.json`, palette) and the
+   `CRAFTING` names in `GameConfig`, then writes `camp-install-spec.json` and
+   the generated commands listed in `out/manifest.json`.
+2. Import `assets/models/fabricator/Fabricator.fbx` and
+   `assets/models/grinder/Grinder.fbx` with native **Import 3D** (same
+   settings as above). The top-level Models must be named `Fabricator` and
+   `Grinder`.
+3. Run `install_camp_machines.generated.luau` in the Edit command bar, then
+   `verify_camp_machines.generated.luau`. `restore_camp_machines.generated.luau`
+   puts the old machines back.
+
+What it changes:
+
+- Each import is scaled with the shared `normalizeImportScale` (the native
+  importer read the FBX as centimetres), fitted to the Blender bounds, and
+  rebuilt with the runtime contract: `Root` PrimaryPart, `Collision`,
+  `HoverPart`, `Console` with the moved ProximityPrompt and the build plate for
+  the fabricator; `VisualHitbox`, `Collision` and `Hopper` for the grinder.
+- Fabricator arm parts get the `Anim*` attributes and `AnimPivot`
+  Attachments that `FabricatorArmRig` reads (20 groups).
+- `GameMap.Cams.FabricatorMarker` moves to the new front, 10.7 studs out and
+  looking at the machine. Its old CFrame is kept in the
+  `CampMachineOriginalCFrame` attribute.
+- The old machines move to `ServerStorage.ModelBackups.CampMachines_Pre2026_10_20`.
+- `MODE = "standin"` in `install_camp_machines.luau` builds Part stand-ins
+  instead of using imports; `preview_camp_standin_animation.luau` then plays
+  the arm clip on the server for 120 s after an accepted craft (Play only).
+
+Installed 2026-10-20 in mode `import` (`CampMachineInstaller =
+CampMachines_2026_10_20_v3`). **(verify)** The meshes failed to load in Studio
+the same afternoon (`HttpError: Timedout` on every asset fetch), so the
+installed machines have not been seen rendered yet.

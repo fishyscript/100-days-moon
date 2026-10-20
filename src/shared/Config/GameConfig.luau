@@ -422,6 +422,17 @@ local GameConfig = {
 		ATTRIBUTE_NAME = "StudioFastMode",
 		RUN_START_DELAY_SECONDS = 0,
 		DAY_LENGTH_SECONDS = 30,
+		DEBUG_HOOK = {
+			COMMAND_ATTRIBUTE = "StudioDebugCommand",
+			STATUS_ATTRIBUTE = "StudioDebugStatus",
+			DETAIL_ATTRIBUTE = "StudioDebugDetail",
+			REVISION_ATTRIBUTE = "StudioDebugRevision",
+			MAX_COMMAND_LENGTH = 48,
+			POLL_SECONDS = 0.25,
+			PHASE_TIMEOUT_SECONDS = 60,
+			HOSTILE_KILL_DAMAGE = 100000,
+			RAID_ID_PREFIX = "StudioRaid_",
+		},
 	},
 
 	ONBOARDING_ANALYTICS = {

@@ -56,6 +56,7 @@ local openingHostilesNotBefore: number? = nil
 local openingRaidAttempts = 0
 local normalCyclesCompleted = 0
 local recurringRaidsScheduled = 0
+local studioRaidsStarted = 0
 local raidFinished = Instance.new("BindableEvent")
 
 local startRaid: (RaidDefinition) -> ()
@@ -906,6 +907,72 @@ local function recordDayAdvance(previousDay: number, currentDay: number)
 		maxAlive = difficulty.maxAlive,
 		waves = difficulty.waves,
 	})
+end
+
+-- Includes the day-presentation wait and result hold, which can look Idle to clients.
+function RaidDirector.IsRaidBusy(): boolean
+	return raidTaskRunning or pendingRaid ~= nil
+end
+
+function RaidDirector.StudioStartRaid(scheduleIndex: number?): (boolean, string)
+	if not isStudioFastMode() then
+		return false, "Gate"
+	end
+	if not initialized or not RunState.IsActive() or not DayCycle.HasCompletedOpening() then
+		return false, "NotNormalRun"
+	end
+	if RaidDirector.IsRaidBusy() then
+		return false, "Busy"
+	end
+	if
+		scheduleIndex ~= nil
+		and (
+			type(scheduleIndex) ~= "number"
+			or not isFinite(scheduleIndex)
+			or scheduleIndex % 1 ~= 0
+			or scheduleIndex < 2
+			or scheduleIndex > #raidDefinitions
+		)
+	then
+		return false, "RaidIndexOutOfRange"
+	end
+	local prefix = GameConfig.STUDIO_TEST.DEBUG_HOOK.RAID_ID_PREFIX
+	if type(prefix) ~= "string" or prefix == "" then
+		return false, "BadRaidPrefix"
+	end
+	local day = DayCycle.GetCurrentDay()
+	local difficulty = if scheduleIndex then raidDefinitions[scheduleIndex] else getRecurringDifficulty(day)
+	studioRaidsStarted += 1
+	local id = `{prefix}{studioRaidsStarted}_{difficulty.id}`
+	startRaid({
+		number = recurringRaidsScheduled + 2,
+		day = day,
+		id = id,
+		presentationId = difficulty.presentationId,
+		maxAlive = difficulty.maxAlive,
+		waves = difficulty.waves,
+	})
+	return raidTaskRunning, id
+end
+
+-- Allowed while a raid runs or waits: the count only feeds later recordDayAdvance calls.
+function RaidDirector.StudioSyncCadence(day: number): boolean
+	if
+		not isStudioFastMode()
+		or not initialized
+		or not RunState.IsActive()
+		or not DayCycle.HasCompletedOpening()
+		or type(day) ~= "number"
+		or not isFinite(day)
+		or day % 1 ~= 0
+		or day < GameConfig.RUN_OPENING.NORMAL_START_DAY
+		or day >= GameConfig.RUN.TOTAL_DAYS_TO_WIN
+		or day ~= DayCycle.GetCurrentDay()
+	then
+		return false
+	end
+	normalCyclesCompleted = math.max(0, day - GameConfig.RUN_OPENING.NORMAL_START_DAY)
+	return true
 end
 
 local function getOpeningRaid(): RaidDefinition?

@@ -23,6 +23,21 @@ No client packet handler. Workspace attributes `CurrentDay`, `DayTimeRemaining`,
 
 The HUD additionally reads `HUD.LUNAR_STYLE`, `HUD.GENERATOR_BILLBOARD`, transition scale settings, `GENERATOR`, `RESCUE.MAX_DELIVERED`, `FOUNDATION.TUTORIAL`, `ONBOARDING_PRESENTATION`, and opening/cinematic visibility attributes. [SurvivalHUDController.luau](../../src/client/Controllers/SurvivalHUDController.luau)
 
+## Studio debug hook
+
+Studio/fast-mode-gated `StudioEndDayNow` requests exactly one elapsed day through
+the existing loop; it uses the same captured day length as CompleteOpening.
+`StudioSetDayBeforeBoundary` changes only the module day, leaving the final
+boundary to publish CurrentDay and fire OnDayAdvanced. The
+[hook](../../src/server/Systems/StudioDebugHook.luau) checks the opening,
+cinematic and banner gates first, subtracts cumulative rescue bonuses from
+JumpToDay's pre-boundary day, synchronizes cadence and requests the boundary
+without yielding. It does not wait for raids: the boundary crosses a running or
+queued raid the way a natural one does. Sources:
+[DayCycle](../../src/server/Systems/DayCycle.luau),
+[usage and corrections](StudioDebugHook.md).
+(verify) One-banner presentation on native phone/tablet/desktop remains pending.
+
 ## Known issues
 
 - (verify) Check skipped-day animation and opening Day 1 reveal in Studio; the controller aligns transitions to the server deadline, but this pass only read that implementation. [SurvivalHUDController.luau](../../src/client/Controllers/SurvivalHUDController.luau)

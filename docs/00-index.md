@@ -130,6 +130,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [ShieldGenerator](systems/ShieldGenerator.md)
 - [SprintSystem](systems/SprintSystem.md)
 - [StartingWorldItemSpawner](systems/StartingWorldItemSpawner.md)
+- [StudioDebugHook](systems/StudioDebugHook.md)
 - [TutorialProgressSystem](systems/TutorialProgressSystem.md)
 - [UpgradeSystem](systems/UpgradeSystem.md)
 - [WorldItemSystem](systems/WorldItemSystem.md)

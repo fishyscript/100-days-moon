@@ -1,0 +1,94 @@
+--!strict
+
+local Rules = {}
+
+export type Command = {
+	verb: string,
+	argument: (number | string)?,
+}
+export type Context = {
+	currentDay: number,
+	totalDays: number,
+	scheduleLength: number,
+	deliveredCount: number,
+}
+
+local function isInteger(value: any): boolean
+	return type(value) == "number" and value == value and math.abs(value) < math.huge and value % 1 == 0
+end
+
+-- No services/config imports: callers supply the command budget and current run ranges.
+function Rules.Parse(raw: any, maxLength: number): (Command?, string?)
+	if type(raw) ~= "string" then
+		return nil, "BadType"
+	end
+	if #raw > maxLength then
+		return nil, "TooLong"
+	end
+	if raw == "" or string.find(raw, "%s") then
+		return nil, "BadSyntax"
+	end
+	local verb, text = string.match(raw, "^([^:]+):([^:]+)$")
+	if verb == nil then
+		if string.find(raw, ":", 1, true) then
+			return nil, "BadSyntax"
+		end
+		verb = raw
+	end
+	local command: Command = { verb = assert(verb) }
+	if verb == "SkipOpening" then
+		if text ~= nil and text ~= "RestoreGenerator" then
+			return nil, "BadArgument"
+		end
+		command.argument = text
+		return command, nil
+	elseif verb == "EndDay" then
+		if text ~= nil then
+			return nil, "BadArgument"
+		end
+		return command, nil
+	elseif verb == "JumpToDay" or verb == "StartRaid" then
+		if text == nil then
+			return if verb == "StartRaid" then command else nil, if verb == "StartRaid" then nil else "MissingArgument"
+		end
+		if not string.match(text, "^%d+$") then
+			return nil, "BadInteger"
+		end
+		local argument = tonumber(text)
+		if not isInteger(argument) then
+			return nil, "BadInteger"
+		end
+		command.argument = argument
+		return command, nil
+	end
+	return nil, "UnknownVerb"
+end
+
+function Rules.Validate(command: Command, context: Context): string?
+	local verb, argument = command.verb, command.argument
+	if verb == "SkipOpening" then
+		return if argument == nil or argument == "RestoreGenerator" then nil else "BadArgument"
+	elseif verb == "EndDay" then
+		return if argument == nil then nil else "BadArgument"
+	elseif verb == "StartRaid" and argument == nil then
+		return nil
+	elseif verb ~= "JumpToDay" and verb ~= "StartRaid" then
+		return "UnknownVerb"
+	end
+	if not isInteger(argument) then
+		return "BadInteger"
+	end
+	local number = argument :: number
+	if verb == "StartRaid" then
+		return if number >= 2 and number <= context.scheduleLength then nil else "RaidIndexOutOfRange"
+	end
+	if number <= context.currentDay or number >= context.totalDays then
+		return "DayOutOfRange"
+	end
+	if number - 1 - context.deliveredCount < context.currentDay then
+		return "RescueOvershoot"
+	end
+	return nil
+end
+
+return table.freeze(Rules)

@@ -1103,6 +1103,10 @@ function ShieldGenerator.DamageShield(amount: number): number
 	return removedRawUnits
 end
 
+function ShieldGenerator.GetFuelIntakeCFrame(): CFrame?
+	return if fuelIntake and fuelIntake.Parent then fuelIntake.CFrame else nil
+end
+
 function ShieldGenerator.GetLevel(): number
 	return currentLevel
 end

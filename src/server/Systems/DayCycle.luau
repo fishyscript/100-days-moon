@@ -16,6 +16,7 @@ local DayCycle = {
 local activeSignal = Instance.new("BindableEvent")
 local dayAdvanced = Instance.new("BindableEvent")
 local normalDayStartedAtClock: number? = nil
+local normalDayLength: number = GameConfig.RUN.DAY_LENGTH_SECONDS
 local dayOneRevision = 0
 
 local function isStudioFastMode(): boolean
@@ -37,9 +38,9 @@ local function resetForOpening()
 	workspace:SetAttribute(GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE, 0)
 	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT, 0)
 	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_REVISION, dayOneRevision)
-	local dayLength = getDayLength()
-	workspace:SetAttribute("DayLengthSeconds", dayLength)
-	publish(dayLength)
+	normalDayLength = getDayLength()
+	workspace:SetAttribute("DayLengthSeconds", normalDayLength)
+	publish(normalDayLength)
 end
 
 local function advanceNormalDay(): boolean
@@ -80,9 +81,9 @@ function DayCycle.CompleteOpening(): boolean
 
 	DayCycle.CurrentDay = 1
 	normalDayStartedAtClock = os.clock()
-	local dayLength = getDayLength()
-	workspace:SetAttribute("DayLengthSeconds", dayLength)
-	publish(dayLength)
+	normalDayLength = getDayLength()
+	workspace:SetAttribute("DayLengthSeconds", normalDayLength)
+	publish(normalDayLength)
 	dayOneRevision += 1
 	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT, workspace:GetServerTimeNow())
 	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_REVISION, dayOneRevision)
@@ -91,6 +92,40 @@ end
 
 function DayCycle.HasCompletedOpening(): boolean
 	return normalDayStartedAtClock ~= nil
+end
+
+local function canUseStudioDayHook(): boolean
+	return isStudioFastMode()
+		and RunState.IsActive()
+		and normalDayStartedAtClock ~= nil
+		and DayCycle.CurrentDay < GameConfig.RUN.TOTAL_DAYS_TO_WIN
+end
+
+function DayCycle.StudioEndDayNow(): boolean
+	if not canUseStudioDayHook() then
+		return false
+	end
+	-- Exactly one elapsed day; the existing loop gives the next day its full length.
+	normalDayStartedAtClock = os.clock() - normalDayLength
+	return true
+end
+
+function DayCycle.StudioSetDayBeforeBoundary(day: number): boolean
+	if
+		not canUseStudioDayHook()
+		or type(day) ~= "number"
+		or day ~= day
+		or math.abs(day) == math.huge
+		or day % 1 ~= 0
+		or day < DayCycle.CurrentDay
+		or day + 1 + RescueSystem.GetDeliveredCount() >= GameConfig.RUN.TOTAL_DAYS_TO_WIN
+	then
+		return false
+	end
+	-- Do not publish the intermediate day: HUDBanner reacts to every attribute increase.
+	-- The caller must sync cadence and request the boundary without yielding.
+	DayCycle.CurrentDay = day
+	return true
 end
 
 function DayCycle.GetPresentationEndsAt(): number
@@ -125,8 +160,8 @@ function DayCycle.Start()
 		task.wait(GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS)
 	end
 
-	local dayLength = getDayLength()
 	while RunState.IsActive() and DayCycle.CurrentDay < GameConfig.RUN.TOTAL_DAYS_TO_WIN do
+		local dayLength = normalDayLength
 		local dayStartedAt = normalDayStartedAtClock
 		if dayStartedAt == nil then
 			task.wait(GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS)

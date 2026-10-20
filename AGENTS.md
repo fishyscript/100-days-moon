@@ -82,6 +82,16 @@ insertion and mesh generation. Use **`robloxstudio`** (community) only for
 work that needs its extra tools, such as building UI trees in Studio. Never
 use either to edit script source.
 
+### Studio debug hook
+
+To get a dev-place Play session past the opening, or to a day or raid, use
+[StudioDebugHook](docs/systems/StudioDebugHook.md). Command-bar module
+copies don't share the running server's state. Set `StudioFastMode=true`
+before Play. Then, from the server context, set `StudioDebugCommand`:
+`SkipOpening`, `SkipOpening:RestoreGenerator`, `EndDay`, `JumpToDay:<n>` or
+`StartRaid[:<index>]`. Poll `StudioDebugRevision`, `StudioDebugStatus` and
+`StudioDebugDetail` for the result.
+
 ## How work flows
 
 1. **Spec.** Any feature bigger than a bug fix starts as

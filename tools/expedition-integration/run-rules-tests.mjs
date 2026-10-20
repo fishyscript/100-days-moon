@@ -18,6 +18,10 @@ files.POIContentValidator = 'src/server/Modules/POIContentValidator.luau';
 files.OutcropRewardTransaction = 'src/server/Modules/OutcropRewardTransaction.luau';
 files.OutcropManifestValidator = 'src/server/Modules/OutcropManifestValidator.luau';
 files.OutcropManifestBuilder = 'src/server/Modules/OutcropManifestBuilder.luau';
+// Loaded only by the Studio hook's offline scheduler fixture, never the generic service doubles.
+for (const name of ['DayCycle', 'RaidDirector', 'StudioDebugHook']) {
+  files[name] = `src/server/Systems/${name}.luau`;
+}
 let bundle = 'local sources = {}\n';
 for (const [name, file] of Object.entries(files)) {
   const source = fs.readFileSync(file, 'utf8');
@@ -78,13 +82,17 @@ local requested = {...}
 for _, name in requested do
   local report=loadModule(name).Run()
   print(name.." PASS",report.casesTested or "")
+  if name == "StudioDebugCommandRulesTests" then
+    local runtimeReport=loadModule(name).RunRuntime(sources)
+    print("StudioDebugHook offline runtime PASS",runtimeReport.casesTested)
+  end
 end
 `;
 fs.mkdirSync('tmp/expedition-integration', { recursive: true });
 const file = path.join(root, 'tmp/expedition-integration/rules-bundle.luau');
 fs.writeFileSync(file, bundle);
 const tests = process.argv.slice(2);
-if (!tests.length) tests.push('RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
+if (!tests.length) tests.push('StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
 const result = spawnSync(path.join(root, 'tmp/class-integration/luau-cli/luau.exe'), [file, '-a', ...tests], { encoding: 'utf8' });
 process.stdout.write(result.stdout || ''); process.stderr.write(result.stderr || '');
 process.exitCode = result.status ?? 1;

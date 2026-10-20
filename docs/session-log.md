@@ -930,3 +930,55 @@ controls spec decision, then the raid pacing measurement.
   2. Tune the timings by eye: shooting stars, banner hold, arrow nudge.
 - **Open questions:** collected in each entry above (Day 1 banner, arrow
   distance label, panel in the world or on the HUD, star speed).
+
+## 2026-10-20 — Claude (workflow: Codex implemented, Claude agents reviewed): Studio debug hook
+
+- **Changed** (human approved the spec in chat and asked for it built
+  tonight, on ultracode): built
+  [StudioDebugHook](systems/StudioDebugHook.md) from the
+  [approved spec](specs/studio-opening-skip.md).
+  - A Studio-only server System, driven by Workspace attributes:
+    `SkipOpening`, `SkipOpening:RestoreGenerator`, `EndDay`,
+    `JumpToDay:<n>`, `StartRaid[:<index>]`.
+  - It goes through the real paths: ground pickaxe pickup, crediting
+    `EnemySystem.Damage` kills, a real drag and release of each fuel corpse
+    onto the intake, and the real DayCycle loop and RaidDirector `startRaid`.
+  - Gated on `IsStudio()` plus `StudioFastMode`, with no remotes.
+  - Small gated helpers on DayCycle and RaidDirector, plus a read-only
+    `ShieldGenerator.GetFuelIntakeCFrame`.
+  - Parser and offline runtime tests are in the default rules runner.
+  - A short "Studio debug hook" section in AGENTS.md.
+- **How it was built:** a workflow.
+  - 5 readers mapped the real code, finding 72 places where the spec didn't
+    match it.
+  - Codex implemented, and corrected the spec where the code disagreed.
+    Real corpse pickup, not a teleport. Fuel only until level 1. Rejections
+    also bump the revision.
+  - 5 reviewers each looked for one kind of problem, and 3 skeptics checked
+    each finding. Two rounds confirmed 4 + 4 findings; all fixed.
+  - Claude trimmed the AGENTS.md section.
+- **Calls made without the human:** the spec's open questions were taken as
+  recommended. That means no `DeliverCoal`, fast-mode raid timings, and
+  ground pickaxes consumed.
+- **Status:** committed. Tests: parser 83, offline runtime 97, all rules
+  suites, and StyLua.
+  - Studio run: see
+    [StudioDebugHook § Studio check](systems/StudioDebugHook.md#studio-check-claude-2026-10-20).
+    SkipOpening, EndDay, JumpToDay:20, StartRaid and the rejections all
+    worked.
+  - Two night-run checks are now closed:
+    - **day 1→2 from `dce1705`:** real boundaries crossed with a clean
+      console
+    - **B's banners:** "Day 2 / A New Day Begins" and the raid-intro banner
+      on a hook-started raid
+  - **Still open:**
+    - A's coal counter per piece. The nearest coal node was about 100
+      studs from the grinder, so it needs a carry the MCP can't do. A
+      `DeliverCoal` verb (spec open question 2) would close it.
+    - Screenshots: Studio screen captures timed out all night.
+    - Which trigger fired the raid banner.
+    - Phone sizes.
+- **Studio-side changes to keep:** none. `StudioFastMode` was removed from
+  Workspace in edit after testing.
+- **Next:** decide on `DeliverCoal`, then use it to close A's repros.
+- **Open questions:** Team Test `IsStudio()` behaviour (verify).

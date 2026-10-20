@@ -30,6 +30,21 @@ No direct client request handler in [RunOpeningSystem](../../src/server/Systems/
 
 [OpeningAudioController](../../src/client/Controllers/OpeningAudioController.luau) reads `RUN_OPENING.PHASES`, `ATTRIBUTES.PHASE/REVISION`, `PRESENTATION.ROOT_NAME/AUDIO_ANCHOR_NAME`, and `RAIDS.GAME_MAP_NAME`. Its audio settings are `AUDIO.ONBOARDING_V2.EMERGENCY_ALARM` asset/volume/looped properties, `EMERGENCY_ALARM_RUNTIME_SOUND_NAME`, and rolloff min/max distances in [GameConfig](../../src/shared/Config/GameConfig.luau).
 
+## Studio debug hook
+
+[StudioDebugHook](StudioDebugHook.md) drives the existing opening in Studio fast
+mode: real ground-pickaxe pickup, credited FirstContact-only damage across waves
+(including the retry after an aborted attempt), confirmed raid clearance, the
+construction cinematic, and a real corpse
+`TryBeginDrag`/`EndDrag` delivery. `SkipOpening:RestoreGenerator` stops before
+fuel delivery. The hook can move a participant to a safe camp carry position,
+feeds only until level 1, and fails rather than bypassing intake validation.
+Sources: [hook](../../src/server/Systems/StudioDebugHook.luau),
+[WorldItemSystem](../../src/server/Systems/WorldItemSystem.luau),
+[ShieldGenerator](../../src/server/Systems/ShieldGenerator.luau).
+(verify) Native carry geometry, client drag presentation, and the resulting
+guidance/screens still need an authorized dev-place Play session.
+
 ## Known issues
 
 - (verify) [FOUNDATION_GATE](../FOUNDATION_GATE.md) still describes `Blackout → Restore Generator → Preparation → First Contact → Normal Run`. Current [RunOpeningRules](../../src/shared/Modules/RunOpeningRules.luau) and [system](../../src/server/Systems/RunOpeningSystem.luau) use pickaxe collection/first contact before generator restoration; reconcile the older acceptance sequence.

@@ -24,6 +24,25 @@ Coordinates the opening first-contact raid and recurring raids, including party 
 - Dependencies also read `RUN_OPENING.NORMAL_START_DAY`/retry/success timing, `RUN.TOTAL_DAYS_TO_WIN`, `LOBBY_QUEUE.MAX_PARTY_SIZE`, `GENERATOR.FIRST_ACTIVE_LEVEL`, `ENEMIES.GLOBAL_LIVING_CAP`, and `HUD.DAY_TRANSITION_RAID_GRACE_SECONDS`. [Director](../../src/server/Systems/RaidDirector.luau).
 - Client settings are `RAIDS.PRESENTATION` including `GUIDANCE`, raid state/drop attributes, enemy source/tag names and crafting presentation/output-interaction locks. [Presentation](../../src/client/Controllers/RaidPresentationController.luau), [guidance](../../src/client/Controllers/RaidGuidanceController.luau).
 
+## Studio debug hook
+
+`StudioStartRaid` uses the validated recurring difficulty/schedule, unique
+`StudioRaid_` IDs and numbers above 1 through `startRaid`; it leaves recurring
+sequence and cadence untouched. `StudioSyncCadence` accepts only the current
+pre-boundary day, and works while a raid runs or waits, since the count only
+feeds later `recordDayAdvance` calls. Both require Studio, fast mode and a
+completed active opening. `IsRaidBusy` includes the queue and day-presentation
+wait; the [hook](../../src/server/Systems/StudioDebugHook.luau) uses it only to
+reject StartRaid. Day commands cross busy raids like natural boundaries:
+`waitForDayPresentation` re-reads the banner deadline and `queueRaid` keeps the
+higher-day raid. StartRaid reports Done once its cinematic/later raid state appears;
+the player or normal failsafe finishes the raid. With no rescues, JumpToDay:20
+needs another EndDay to schedule the day-21 OuterPressure raid. Sources:
+[RaidDirector](../../src/server/Systems/RaidDirector.luau),
+[command details](StudioDebugHook.md).
+(verify) Native UFO/raid-banner timing, repeated raid banners and phone sizes
+remain pending.
+
 ## Known issues
 
 - Settings step 9: [RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau)

@@ -1,0 +1,258 @@
+--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
+local Rules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
+local Tests = {}
+
+function Tests.Run(): { casesTested: number }
+	local cases = 0
+	local function check(condition: boolean, message: string): ()
+		assert(condition, message)
+		cases += 1
+	end
+	local catalogRecipe = CraftingCatalog.GetRecipe("LunarBraceletT2")
+	assert(catalogRecipe ~= nil)
+	local recipe: Rules.Recipe = catalogRecipe
+	local function makeRecipe(id: string, shieldLevel: number, costs: { [string]: number }): Rules.Recipe
+		local result = table.clone(recipe)
+		result.id = id
+		result.outputItemType = id
+		result.requiredShieldLevel = shieldLevel
+		result.costs = costs
+		return result
+	end
+	local function input(): Rules.CraftInput
+		return {
+			recipe = recipe,
+			materials = { Coal = 2, Iron = 1 },
+			shieldLevel = 2,
+			remainingStock = 3,
+			prerequisiteMet = true,
+			coalReserved = false,
+			requestInFlight = false,
+			outputSlotOccupied = false,
+		}
+	end
+	local text = GameConfig.CRAFTING.MENU.TEXT
+	check(text.CRAFTING == "CRAFTING…" and text.ROW_READY == "●", "authored ellipsis and ready dot")
+	local notifications = GameConfig.CRAFTING.NOTIFICATION
+	local expected: { { state: string, labelKey: string, label: string, notificationKey: string?, notification: string? } } =
+		{
+			{ state = "RequestInFlight", labelKey = "CRAFTING", label = text.CRAFTING },
+			{
+				state = "ItemWaiting",
+				labelKey = "TAKE_ITEM_FIRST",
+				label = text.TAKE_ITEM_FIRST,
+				notificationKey = "MESSAGE_PICKUP_FIRST",
+				notification = notifications.MESSAGE_PICKUP_FIRST,
+			},
+			{
+				state = "LockedByShieldLevel",
+				labelKey = "SHIELD_LEVEL",
+				label = "SHIELD LV 2",
+				notificationKey = "MESSAGE_LOCKED",
+				notification = notifications.MESSAGE_LOCKED,
+			},
+			{
+				state = "OutOfStock",
+				labelKey = "OUT_OF_STOCK",
+				label = text.OUT_OF_STOCK,
+				notificationKey = "MESSAGE_OUT_OF_STOCK",
+				notification = notifications.MESSAGE_OUT_OF_STOCK,
+			},
+			{
+				state = "NeedsPreviousTier",
+				labelKey = "NEEDS_TIER",
+				label = "NEEDS T1",
+				notificationKey = "MESSAGE_UPGRADE_PREREQUISITE",
+				notification = notifications.MESSAGE_UPGRADE_PREREQUISITE,
+			},
+			{
+				state = "CoalReserved",
+				labelKey = "RESERVED",
+				label = text.RESERVED,
+				notificationKey = "COAL_RESERVED_MESSAGE",
+				notification = GameConfig.ONBOARDING_PRESENTATION.COAL_RESERVED_MESSAGE,
+			},
+			{
+				state = "ShortOnMaterials",
+				labelKey = "CRAFT",
+				label = text.CRAFT,
+				notificationKey = "MESSAGE_INSUFFICIENT",
+				notification = notifications.MESSAGE_INSUFFICIENT,
+			},
+			{ state = "Ready", labelKey = "CRAFT", label = text.CRAFT },
+		}
+	-- All 128 overlapping blocker combinations: the first active blocker wins.
+	for mask = 0, 127 do
+		local value = input()
+		local blockers = {}
+		for bit = 0, 6 do
+			blockers[bit + 1] = bit32.band(mask, bit32.lshift(1, bit)) ~= 0
+		end
+		value.requestInFlight = blockers[1]
+		value.outputSlotOccupied = blockers[2]
+		value.shieldLevel = if blockers[3] then 1 else 2
+		value.remainingStock = if blockers[4] then 0 else 3
+		value.prerequisiteMet = not blockers[5]
+		value.coalReserved = blockers[6]
+		value.materials.Iron = if blockers[7] then 0 else 1
+		local winner = #expected
+		for index, blocked in blockers do
+			if blocked then
+				winner = index
+				break
+			end
+		end
+		local result = Rules.GetCraftState(value)
+		local want = expected[winner]
+		check(result.state == want.state, `precedence mask {mask}: {result.state}`)
+		check(result.labelKey == want.labelKey and result.label == want.label, `label mask {mask}`)
+		check(
+			result.notificationKey == want.notificationKey and result.notification == want.notification,
+			`notification mask {mask}`
+		)
+	end
+	local value = input()
+	value.materials = { Coal = 2 }
+	check(Rules.GetCraftState(value).state == "ShortOnMaterials", "absent material counts as zero")
+	value.remainingStock = -1
+	check(Rules.GetCraftState(value).state == "OutOfStock", "negative stock is depleted")
+	for _, itemType in { "LunarTechPickaxeT3", "LunarTechPickaxeT4", "OxygenCapacityUpgradeT1" } do
+		local definition = GameConfig.UPGRADES.DEFINITIONS[itemType]
+		value = input()
+		value.recipe = makeRecipe(itemType, 1, {})
+		value.prerequisiteMet = false
+		check(
+			Rules.GetCraftState(value).label
+				== string.format(text.NEEDS_TIER, definition.previousTier or definition.tier - 1),
+			`previous tier for {itemType}`
+		)
+	end
+	value = input()
+	value.recipe = makeRecipe("UnknownUpgrade", 1, {})
+	value.prerequisiteMet = false
+	local fallback = Rules.GetCraftState(value)
+	check(
+		fallback.labelKey == "NEEDS_PREVIOUS_TIER" and fallback.label == text.NEEDS_PREVIOUS_TIER,
+		"unknown prerequisite has matching fallback key"
+	)
+	local recipes = CraftingCatalog.GetOrderedRecipes()
+	local categories = GameConfig.CRAFTING.MENU.CATEGORIES
+	local function ready(r: Rules.Recipe): Rules.CraftState
+		local v = input()
+		v.recipe = r
+		v.shieldLevel = 5
+		v.materials = { Coal = 99, Iron = 99, Lunacite = 99, Crimsonite = 99 }
+		return Rules.GetCraftState(v)
+	end
+	local groups, errors = Rules.BuildList(recipes, categories, ready, { braceletAcquired = true })
+	check(#errors == 0 and #groups == 3, "real catalog belongs to three categories exactly once")
+	local total = 0
+	for index, group in groups do
+		check(group.id == categories[index].id and group.title == categories[index].title, "configured category order")
+		for _, row in group.rows do
+			total += 1
+			check(row.mark.kind == "Ready" and row.mark.text == text.ROW_READY, "ready dot")
+		end
+	end
+	check(total == #recipes, "complete catalog")
+	groups, errors = Rules.BuildList(recipes, categories, ready, { braceletAcquired = false })
+	check(#errors == 0 and #groups == 1 and groups[1].id == "SUIT", "hide empty onboarding groups")
+	check(
+		#groups[1].rows == 1 and groups[1].rows[1].recipe.id == GameConfig.BRACELET_ONBOARDING.RECIPE_ID,
+		"same acquired signal as current client"
+	)
+	local synthetic: { Rules.Recipe } = {}
+	for _, id in { "locked", "blocked", "short", "readyA", "readyB", "waiting", "reserved", "prerequisite" } do
+		table.insert(synthetic, makeRecipe(id, 3, {}))
+	end
+	local grouped: { Rules.Category } = {
+		{
+			id = "TEST",
+			title = "TEST",
+			recipeIds = { "readyB", "readyA", "short", "blocked", "locked", "waiting", "reserved", "prerequisite" },
+		},
+		{ id = "EMPTY", title = "EMPTY", recipeIds = {} },
+	}
+	local function varied(r: Rules.Recipe): Rules.CraftState
+		local v = input()
+		v.recipe = r
+		v.shieldLevel = 3
+		if r.id == "locked" then
+			v.shieldLevel = 1
+		elseif r.id == "blocked" then
+			v.remainingStock = 0
+		elseif r.id == "short" then
+			v.recipe = makeRecipe(r.id, 3, { Iron = 2 })
+		elseif r.id == "waiting" then
+			v.outputSlotOccupied = true
+		elseif r.id == "reserved" then
+			v.coalReserved = true
+		elseif r.id == "prerequisite" then
+			v.prerequisiteMet = false
+		end
+		return Rules.GetCraftState(v)
+	end
+	groups, errors = Rules.BuildList(synthetic, grouped, varied, { braceletAcquired = true })
+	check(#groups == 1 and #errors == 0, "empty category hidden")
+	local order = { "readyA", "readyB", "short", "blocked", "waiting", "reserved", "prerequisite", "locked" }
+	for index, id in order do
+		check(groups[1].rows[index].recipe.id == id, `stable order {index}`)
+	end
+	check(synthetic[1].id == "locked" and grouped[1].recipeIds[1] == "readyB", "inputs not sorted in place")
+	local rows = groups[1].rows
+	check(rows[3].mark.kind == "None" and rows[3].mark.text == "", "short has no mark")
+	check(rows[4].mark.kind == "Stock" and rows[4].mark.text == "0 LEFT", "out of stock mark")
+	check(
+		rows[5].mark.kind == "None" and rows[6].mark.kind == "None" and rows[7].mark.kind == "None",
+		"other blocked rows have no mark"
+	)
+	check(rows[8].mark.kind == "Lock" and rows[8].mark.text == "LV 3", "locked mark")
+	local invalid: { Rules.Category } = { { id = "BAD", title = "BAD", recipeIds = { "readyA", "readyA", "unknown" } } }
+	groups, errors = Rules.BuildList(synthetic, invalid, ready, { braceletAcquired = false })
+	check(#errors == #synthetic + 1, "validation happens before onboarding filter")
+	check(errors[1] == "Recipe readyA appears more than once in MENU.CATEGORIES", "clear duplicate error")
+	check(errors[2] == "Unknown recipe unknown in MENU.CATEGORIES category BAD", "clear unknown error")
+	check(errors[3] == "Recipe locked is missing from MENU.CATEGORIES", "clear missing error in catalog order")
+	local duplicateGroups: { Rules.Category } = {
+		{ id = "FIRST", title = "FIRST", recipeIds = { recipe.id } },
+		{ id = "SECOND", title = "SECOND", recipeIds = { recipe.id } },
+	}
+	groups, errors = Rules.BuildList({ recipe }, duplicateGroups, ready, { braceletAcquired = true })
+	check(
+		#errors == 1 and #groups == 1 and #groups[1].rows == 1,
+		"duplicate across categories is reported and not rendered twice"
+	)
+	groups, errors = Rules.BuildList({ recipe }, {}, ready, { braceletAcquired = true })
+	check(#errors == 1 and errors[1] == `Recipe {recipe.id} is missing from MENU.CATEGORIES`, "missing recipe alone")
+	groups, errors = Rules.BuildList({}, {}, ready, { braceletAcquired = true })
+	check(#groups == 0 and #errors == 0, "empty catalog")
+	local materials = Rules.BuildMaterialRows(recipe, { Coal = 2 }, { Coal = true })
+	check(
+		#materials == 2 and materials[1].id == "Coal" and materials[2].id == "Iron",
+		"material rows follow fabricator material order"
+	)
+	check(
+		materials[1].name == GameConfig.CRAFTING.MATERIALS.Coal.displayName
+			and materials[1].have == 2
+			and materials[1].need == 2
+			and materials[1].enough,
+		"discovered and exactly enough"
+	)
+	check(
+		materials[2].name == "???" and materials[2].have == 0 and materials[2].need == 1 and not materials[2].enough,
+		"undiscovered and absent material"
+	)
+	check(#Rules.BuildMaterialRows(makeRecipe("free", 1, {}), {}, {}) == 0, "no unused materials")
+	check(GameConfig.CRAFTING.MENU.SCREEN_GUI_NAME == "FabricatorUI", "screen name")
+	check(
+		GameConfig.CRAFTING.MENU.CAMERA.PREVIEW_MIN.X == 0.3 and GameConfig.CRAFTING.MENU.CAMERA.PREVIEW_MAX.X == 0.7,
+		"center forty percent"
+	)
+	return { casesTested = cases }
+end
+
+return table.freeze(Tests)

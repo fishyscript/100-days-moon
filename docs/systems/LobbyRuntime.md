@@ -28,3 +28,14 @@ The bootstraps read module `Priority`, rather than `GameConfig`. [lobby.project.
 
 - (verify) Authored `ClassUI`, `PartySizeSelection`, `LobbyPlayerList`, queue zones, and templates must exist in the target lobby; the project mapping preserves authored descendants but does not supply every instance. Check the [mapping](../../lobby.project.json) and each consumer's assertions.
 - Static source documentation only; lifecycle timing and packet arrival have not been exercised in Studio in this documentation pass.
+- **Wrong Rojo sync (2026-10-20).** Connecting the lobby place to the
+  game's Rojo (`default.project.json`, port 34872) copies game-only
+  instances into the lobby and sets `StarterPlayer.LoadCharacterAppearance`
+  to false, which spawns block avatars. It also adds the game's
+  `ReplicatedFirst.LoadingScreen`, which errors in the lobby. The lobby
+  project now sets `LoadCharacterAppearance = true` and clears
+  `ReplicatedFirst`, so reconnecting to the lobby Rojo (port 34873) undoes
+  both. Other game leftovers (`GameHUD`, raid Lighting effects, game
+  sounds, `ServerStorage.Assets`) still need moving by hand. The
+  2026-10-20 cleanup put them in
+  `ServerStorage.GameSyncLeftovers_20261020` (chat, 2026-10-20).

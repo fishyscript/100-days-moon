@@ -3,6 +3,10 @@
   "tree": {
     "$className": "DataModel",
 
+    "ReplicatedFirst": {
+      "$ignoreUnknownInstances": false
+    },
+
     "Workspace": {
       "$className": "Workspace",
       "$ignoreUnknownInstances": true,
@@ -93,6 +97,9 @@
     },
 
     "StarterPlayer": {
+      "$properties": {
+        "LoadCharacterAppearance": true
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/lobby/client"

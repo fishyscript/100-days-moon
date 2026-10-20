@@ -1047,3 +1047,30 @@ controls spec decision, then the raid pacing measurement.
   - Should MK4's rings follow the front view rather than the master?
   - Should concept PNGs move to Git LFS? This commit adds about 50 MB of
     reference views.
+
+## 2026-10-20 — Claude: lobby place recovered from a game Rojo sync
+
+- **Changed:**
+  - The lobby place (92212675925524) had been synced from the game's Rojo
+    (`default.project.json`, port 34872). That gave block avatars
+    (`LoadCharacterAppearance=false`). It also left a stale pre-`22b6436`
+    game `LoadingScreen` in `ReplicatedFirst`, which hit nil at line 78 on
+    the removed loading lines.
+  - In Studio, I moved 21 game-only instances into
+    `ServerStorage.GameSyncLeftovers_20261020` and set
+    `LoadCharacterAppearance` back to true, as one undo step.
+  - [lobby.project.json](../lobby.project.json) now sets
+    `LoadCharacterAppearance = true` and clears `ReplicatedFirst`, so a
+    lobby re-sync fixes both.
+  - Notes are in [LobbyRuntime](systems/LobbyRuntime.md).
+- **Status:** done. A lobby playtest loaded the avatar (2 accessories,
+  2 clothing) with no LoadingScreen error. The remaining asset warnings
+  are the user's fedora texture (128154785) and 203785492, which was in
+  the original log and isn't in the repo.
+- **Next:** the human saves or publishes the lobby place. Delete the
+  quarantine folder once nothing is missing.
+- **Open questions:** the game project's `$ignoreUnknownInstances: false`
+  on ServerScriptService, StarterPlayerScripts and StarterCharacterScripts
+  would have deleted any Studio-only lobby scripts there. The lobby's
+  StarterCharacterScripts is now empty. If it used to hold something,
+  restore it from version history (verify).

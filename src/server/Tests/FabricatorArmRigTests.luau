@@ -390,6 +390,30 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		"exact rest restored"
 	)
 	expect(tip.Transparency == 0.2 and tip.Size == tipSize, "pulse restores authored appearance")
+	-- Map generation lifts the whole camp after the client has bound the rig.
+	local lift = CFrame.new(0, 30, 0)
+	local function move(by: CFrame): ()
+		model.CFrame = by * model.CFrame
+		for _, moved in { turret, upper, material, tip } do
+			moved.CFrame = by * moved.CFrame
+		end
+	end
+	move(lift)
+	model:SetAttribute("CraftAnimStartedAt", now)
+	now += 1
+	runService.RenderStepped:Fire()
+	expect((turret.CFrame.Position - Vector3.new(0, 30, 0)).Magnitude < 0.00001, "clip poses around the moved pivot")
+	expect(
+		math.abs((upper.CFrame.Position - turret.CFrame.Position).Magnitude - 2) < 0.00001,
+		"moved clip keeps the arm rigid"
+	)
+	now += 3
+	runService.RenderStepped:Fire()
+	expect(
+		upper.CFrame == lift * upperRest and material.CFrame == lift * materialRest and tip.CFrame == lift * tipRest,
+		"rest restored at the moved pivot"
+	)
+	move(lift:Inverse())
 	now = 105
 	model:SetAttribute("CraftAnimStartedAt", now)
 	now = 106

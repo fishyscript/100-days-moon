@@ -11,7 +11,8 @@ local CONFIG = CRAFTING.ARM_ANIMATION
 
 type PartState = {
 	part: MeshPart,
-	rest: CFrame,
+	-- Relative to the model pivot: map generation moves the camp after binding.
+	restLocal: CFrame,
 	transparency: number,
 	groupIndex: number,
 	offset: CFrame,
@@ -47,8 +48,10 @@ local function restore(state: RootState): ()
 	if not state.posed then
 		return
 	end
+	local frame = state.model:GetPivot()
+	state.frame = frame
 	for _, saved in state.parts do
-		saved.part.CFrame = saved.rest
+		saved.part.CFrame = frame * saved.restLocal
 		if saved.pulse then
 			saved.part.Transparency = saved.transparency
 		end
@@ -101,6 +104,7 @@ local function synchronize(state: RootState): ()
 	if state.rig == nil or state.rebuildQueued then
 		return
 	end
+	state.frame = state.model:GetPivot()
 	local startedAt = state.model:GetAttribute(CONFIG.STARTED_AT_ATTRIBUTE)
 	local seconds = state.model:GetAttribute(CONFIG.SECONDS_ATTRIBUTE)
 	if not finite(startedAt) or not finite(seconds) or (seconds :: number) <= 0 then
@@ -266,7 +270,7 @@ rebuild = function(state: RootState): ()
 		if saved == nil then
 			saved = {
 				part = part,
-				rest = part.CFrame,
+				restLocal = state.frame:ToObjectSpace(part.CFrame),
 				transparency = part.Transparency,
 				groupIndex = index,
 				offset = CFrame.identity,
@@ -275,7 +279,7 @@ rebuild = function(state: RootState): ()
 			state.saved[part] = saved
 		end
 		saved.groupIndex = index
-		saved.offset = (state.frame * joint.pivot):ToObjectSpace(saved.rest)
+		saved.offset = joint.pivot:ToObjectSpace(saved.restLocal)
 		saved.pulse = joint.kind == "pulse"
 		table.insert(state.parts, saved)
 	end

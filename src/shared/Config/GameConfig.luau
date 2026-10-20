@@ -2372,7 +2372,7 @@ local GameConfig = {
 					UNDERLINE_HEIGHT = 8,
 					SCROLLBAR = 5,
 					BODY_Y = 120,
-					BODY_BOTTOM = 62,
+					BODY_BOTTOM = 32, -- = FOOTER_BOTTOM, so HintT stays inside the scroll area
 					BODY_TEXT = 24,
 					DESCRIPTION_HEIGHT = 64,
 					BODY_GAP = 12,
@@ -2506,8 +2506,9 @@ local GameConfig = {
 				YAW_DEGREES = 0,
 				PREVIEW_MIN = Vector2.new(0.3, 0.18),
 				PREVIEW_MAX = Vector2.new(0.7, 0.82),
-				MIN_DISTANCE_STUDS = 5.5,
-				MAX_DISTANCE_STUDS = 12,
+				-- About FabricatorMarker's 10.2 studs: the whole machine shows between the panels.
+				MIN_DISTANCE_STUDS = 11,
+				MAX_DISTANCE_STUDS = 14,
 				REFRAME_SECONDS = 0.35,
 				REFRAME_EASING_STYLE = Enum.EasingStyle.Quart,
 				REFRAME_EASING_DIRECTION = Enum.EasingDirection.Out,

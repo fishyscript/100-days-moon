@@ -77,6 +77,13 @@ type RaidPresentationSnapshot = {
 type PersonalNotice = {
 	id: number,
 	text: string,
+	-- Refined-material notices are mirrored to the HUD notification queue and must not
+	-- freeze adaptive guidance (the coal counter lagged behind each refine, 2026-10-20).
+	blocksGuidance: boolean,
+}
+type PendingNotice = {
+	text: string,
+	blocksGuidance: boolean,
 }
 
 local function noop() end
@@ -451,27 +458,28 @@ local function bindRefinedMaterialNotices(
 	end
 end
 
-local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (string, boolean)
+local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (string, boolean, boolean)
 	local noticeConfig = GameConfig.RUN_OPENING.NOTICES
 	local discoveryConfig = GameConfig.MAP_GENERATION.DISCOVERY
 	local mapAttributes = GameConfig.MAP_GENERATION.ATTRIBUTES
-	local activeNotice, setActiveNotice = React.useState({ id = 0, text = "" } :: PersonalNotice)
+	local activeNotice, setActiveNotice = React.useState({ id = 0, text = "", blocksGuidance = true } :: PersonalNotice)
 	local activeNoticeRef = React.useRef(activeNotice)
 	activeNoticeRef.current = activeNotice
-	local pendingRef = React.useRef({} :: { string })
+	local pendingRef = React.useRef({} :: { PendingNotice })
 	local queueRevision, setQueueRevision = React.useState(0)
 	local nextNoticeIdRef = React.useRef(0)
 	local enqueueRef = React.useRef(nil)
 
-	enqueueRef.current = function(text: string)
+	enqueueRef.current = function(text: string, blocksGuidance: boolean)
 		if text == "" or activeNoticeRef.current.text == text then
 			return
 		end
-		local pending = pendingRef.current :: { string }
-		if pending[#pending] == text then
+		local pending = pendingRef.current :: { PendingNotice }
+		local last = pending[#pending]
+		if last ~= nil and last.text == text then
 			return
 		end
-		table.insert(pending, text)
+		table.insert(pending, { text = text, blocksGuidance = blocksGuidance })
 		setQueueRevision(function(current: number): number
 			return current + 1
 		end)
@@ -496,10 +504,10 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 			then math.max(0, math.floor(resourceRevisionValue))
 			else 0
 		local disposed = false
-		local function enqueue(text: string)
+		local function enqueue(text: string, blocksGuidance: boolean?)
 			local callback = enqueueRef.current
 			if callback ~= nil then
-				(callback :: (string) -> ())(text)
+				(callback :: (string, boolean) -> ())(text, blocksGuidance ~= false)
 			end
 		end
 		local emergencyConnection = localPlayer
@@ -572,12 +580,11 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 				HUDNotificationSources.Publish(HUDNotificationSources.GeneratorRefusal())
 			end)
 		local pickupFeedback = GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK
-		local disconnectMaterialNotices = bindRefinedMaterialNotices(
-			enqueue,
-			function(name: string, gain: number, total: number): ()
-				HUDNotificationSources.Publish(HUDNotificationSources.Refined(name, gain, total))
-			end
-		)
+		local disconnectMaterialNotices = bindRefinedMaterialNotices(function(text: string): ()
+			enqueue(text, false)
+		end, function(name: string, gain: number, total: number): ()
+			HUDNotificationSources.Publish(HUDNotificationSources.Refined(name, gain, total))
+		end)
 		local oxygenHint = GameConfig.OXYGEN.UPGRADE_HINT
 		local oxygenHintConnection = localPlayer
 			:GetAttributeChangedSignal(oxygenHint.REVISION_ATTRIBUTE_NAME)
@@ -708,14 +715,16 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 	end, { placeKind })
 
 	React.useEffect(function()
-		local pending = pendingRef.current :: { string }
+		local pending = pendingRef.current :: { PendingNotice }
 		if blocked or activeNotice.text ~= "" or #pending == 0 then
 			return noop
 		end
 		nextNoticeIdRef.current += 1
+		local nextNotice = table.remove(pending, 1) :: PendingNotice
 		setActiveNotice({
 			id = nextNoticeIdRef.current,
-			text = table.remove(pending, 1),
+			text = nextNotice.text,
+			blocksGuidance = nextNotice.blocksGuidance,
 		})
 		setQueueRevision(function(current: number): number
 			return current + 1
@@ -733,7 +742,7 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 			else noticeConfig.DISPLAY_SECONDS
 		local dismissThread = task.delay(displaySeconds, function()
 			if not cancelled then
-				setActiveNotice({ id = activeNotice.id, text = "" })
+				setActiveNotice({ id = activeNotice.id, text = "", blocksGuidance = true })
 				setQueueRevision(function(current: number): number
 					return current + 1
 				end)
@@ -747,8 +756,8 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 		end
 	end, { blocked, activeNotice.id, activeNotice.text })
 
-	local pending = pendingRef.current :: { string }
-	return activeNotice.text, activeNotice.text ~= "" or #pending > 0
+	local pending = pendingRef.current :: { PendingNotice }
+	return activeNotice.text, activeNotice.text ~= "" or #pending > 0, activeNotice.blocksGuidance
 end
 
 local function usePresentationInterruption(placeKind: string): (boolean, boolean, boolean)
@@ -1400,7 +1409,8 @@ local function FoundationApp(props: FoundationAppProps)
 		or abandonConfirmOpen
 		or craftingMenuOpen
 		or (raidInterrupting and not raidObjectiveWindow)
-	local personalNoticeText, primaryNoticeBusy = usePersonalOpeningNotice(props.placeKind, personalNoticeBlocked)
+	local personalNoticeText, primaryNoticeBusy, personalNoticeBlocksGuidance =
+		usePersonalOpeningNotice(props.placeKind, personalNoticeBlocked)
 	local personalNoticeVisible = personalNoticeText ~= "" and not personalNoticeBlocked
 	local completionActuallyVisible = completionToastVisible
 		and not recapVisible
@@ -1495,7 +1505,7 @@ local function FoundationApp(props: FoundationAppProps)
 	}, {
 		AdaptiveGuidance = if props.placeKind == "Game"
 			then e(AdaptiveGuidance, {
-				blocked = adaptiveBlocked or personalNoticeVisible,
+				blocked = adaptiveBlocked or (personalNoticeVisible and personalNoticeBlocksGuidance),
 				compact = compact,
 				desktopScale = notificationScale,
 				helpRequested = guidanceEnabled,

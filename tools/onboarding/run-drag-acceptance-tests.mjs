@@ -342,7 +342,8 @@ GameConfig.RUN_OPENING={FALLBACK_GRANTED_ATTRIBUTE_NAME='Emergency'}
 GameConfig.GENERATOR={FUEL_INTAKE={REJECTION_NOTICE_REVISION_ATTRIBUTE='FuelRevision'}}
 -- Discovery notices (materials, oxygen hint) have their own runners; stub them here.
 GameConfig.OXYGEN={UPGRADE_HINT={REVISION_ATTRIBUTE_NAME='OxygenHintRevision',TEXT_ATTRIBUTE_NAME='OxygenHintText'}}
-local bindRefinedMaterialNotices=function(_enqueue) return function() end end
+local refinedEnqueue=nil
+local bindRefinedMaterialNotices=function(enqueue) refinedEnqueue=enqueue return function() end end
 local noticeConfig={RECOVERING_ATTRIBUTE_NAME='Recovering',EMERGENCY_WEAPON_CLEAR_NOTICE_REVISION_ATTRIBUTE_NAME='ClearRevision'}
 local discoveryConfig={PLAYER_NOTICE_REVISION_ATTRIBUTE='ResourceRevision'}
 local mapAttributes={REVEAL_HINT_REVISION='RevealRevision'}
@@ -371,7 +372,7 @@ local function noticesBlocked(state)
  local recapVisible,abandonConfirmOpen=state.recap,state.abandon
  local craftingOpen,craftingMenuOpen=state.output or state.menu,state.menu
  local raidInterrupting,raidObjectiveWindow=state.raid,state.raidObjective
- ${region(foundation, 'local personalNoticeBlocked =', '\tlocal personalNoticeText, primaryNoticeBusy =')}
+ ${region(foundation, 'local personalNoticeBlocked =', '\tlocal personalNoticeText, primaryNoticeBusy, personalNoticeBlocksGuidance =')}
  return personalNoticeBlocked==true
 end
 expect(not noticesBlocked({output=true}),'crafted-output interaction hid refusal feedback')
@@ -380,6 +381,14 @@ for _,state in {{recap=true},{abandon=true},{raid=true}} do
  expect(noticesBlocked(state),'modal or cinematic stopped deferring personal notices')
 end
 expect(not noticesBlocked({raid=true,raidObjective=true}),'raid objective window stopped allowing personal notices')
+-- The production AdaptiveGuidance blocked expression: only notices that block guidance freeze it (2026-10-20).
+local function guidanceBlocked(adaptiveBlocked, personalNoticeVisible, personalNoticeBlocksGuidance)
+ return ${(() => { const m = foundation.match(/^\t+blocked = (adaptiveBlocked[^\n]*?),\r?$/m); if (!m) throw Error('Missing AdaptiveGuidance blocked expression'); return m[1]; })()}
+end
+expect(not guidanceBlocked(false,true,false),'refined-material notice froze adaptive guidance (production expression)')
+expect(guidanceBlocked(false,true,true),'blocking personal notice no longer froze adaptive guidance')
+expect(guidanceBlocked(true,true,false) and guidanceBlocked(true,false,true),'adaptive blockers stopped freezing guidance')
+expect(not guidanceBlocked(false,false,true),'hidden notice froze adaptive guidance')
 -- Execute the complete old hook with its real busy publisher: visually hidden
 -- notices must still dequeue, finish their timers, and release day/completion gates.
 do
@@ -434,12 +443,12 @@ do
  GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_TEXT='GENERATOR REFUSAL'
  GameConfig.GENERATOR.FUEL_INTAKE.REJECTION_NOTICE_SECONDS=2
  ${noticeHook}
- local lastText,lastBusy='',false
+ local lastText,lastBusy,lastBlocksGuidance='',false,true
  local function render()
   repeat
    dirty=false;stateIndex=0;refIndex=0;effectIndex=0;effectsToRun={}
    local primaryNoticeBusy
-   lastText,primaryNoticeBusy=usePersonalOpeningNotice('Game',false)
+   lastText,primaryNoticeBusy,lastBlocksGuidance=usePersonalOpeningNotice('Game',false)
    lastBusy=primaryNoticeBusy
    ${busyEffect}
    for _,effect in effectsToRun do effect()end
@@ -460,10 +469,22 @@ do
  handleSackResult({action=SackAction.StoreWorldItem,reason=SackReason.Full})
  render()
  expect(lastText=='MOVE CLOSER TO THE ITEM' and feedbackAttributes.FoundationPrimaryNoticeVisible==true,'hidden notice hook failed to start queued timer')
+ expect(lastBlocksGuidance==true,'refusal notice stopped blocking adaptive guidance')
  advance(GameConfig.RUN_OPENING.NOTICES.DISPLAY_SECONDS)
  expect(lastText=='BRACELET FULL' and lastBusy,'first hidden notice failed to hand off to next queued refusal')
  advance(GameConfig.RUN_OPENING.NOTICES.DISPLAY_SECONDS)
  expect(lastText=='' and not lastBusy and feedbackAttributes.FoundationPrimaryNoticeVisible==false,'hidden notice timers left FoundationPrimaryNoticeVisible stuck')
+ -- Refined-material notices keep their queue slot and busy flag but must not freeze guidance (2026-10-20).
+ assert(refinedEnqueue~=nil,'refined material binder was not given an enqueue callback')
+ refinedEnqueue('+1 Coal Refined (1 Total)')
+ render()
+ expect(lastText=='+1 Coal Refined (1 Total)' and lastBusy and feedbackAttributes.FoundationPrimaryNoticeVisible==true,'refined notice left the personal queue')
+ expect(lastBlocksGuidance==false,'refined-material notice froze adaptive guidance')
+ InteractionController._showPickupFeedback(DragReason.TooFar)
+ advance(GameConfig.RUN_OPENING.NOTICES.DISPLAY_SECONDS)
+ expect(lastText=='MOVE CLOSER TO THE ITEM' and lastBlocksGuidance==true,'refusal after a refined notice did not block guidance')
+ advance(GameConfig.RUN_OPENING.NOTICES.DISPLAY_SECONDS)
+ expect(lastText=='' and lastBlocksGuidance==true,'empty notice slot reported non-blocking')
  for _,effect in effectCells do if effect.cleanup then effect.cleanup()end end
 end
 -- The actual server packet must include the already-resolved accepted pose.

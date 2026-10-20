@@ -1129,3 +1129,43 @@ controls spec decision, then the raid pacing measurement.
   menu work, `859a700`).
 - **Next:** decide on the guidance-block fix for the coal counter. Fix
   the FabricatorMenuView font error (fabricator menu session).
+
+## 2026-10-20 — Claude: tutorial guidance no longer freezes during "+N Coal Refined" notices
+
+- **Changed** (human: "keep the tutorial guidance updating while a
+  refined-material notice is showing, then retest the coal counter with
+  DeliverCoal"):
+  - [FoundationApp](../src/shared/UI/Foundation/FoundationApp.luau)
+    paused AdaptiveGuidance whenever a personal opening notice was active
+    (`blocked = adaptiveBlocked or personalNoticeVisible`). That pause is
+    left over from the old HUD; the notice text is no longer drawn
+    anywhere.
+  - Refined-material notices now enter that queue with
+    `blocksGuidance = false`. Queue order, display time,
+    `primaryNoticeBusy` and `FoundationPrimaryNoticeVisible` are
+    unchanged, and every other personal notice still pauses guidance.
+  - Source: [BraceletOnboardingSystem note](systems/BraceletOnboardingSystem.md).
+- **Status:** committed.
+  - Tests: `run-drag-acceptance-tests` 286 (new checks: the hook's flag,
+    and the production `blocked` expression), plus notification-foundation,
+    presentation, notification and guidance-target runners. Both
+    mutations (the old expression, and refined notices blocking) are
+    caught. Codex reviewed it: production change clean; its one test gap
+    is fixed.
+  - Studio, Game place, `SkipOpening` then `DeliverCoal:3` on day 1 with
+    no raid: coal 1→3. The objective became "Craft a Tier 1 Storage
+    Bracelet!" while "+2 Coal Refined (3 Total)" was still showing, about
+    1.3 s after coal reached 3 (the HUD row swap). Before this, it stayed
+    on "Mine Coal…" until the notice cleared.
+  - An earlier attempt was confounded: fast mode had reached day 4, with
+    a raid active, and raids pause guidance by design. `DeliverCoal`
+    also returns `MachinesNotReady` for about 2 s right after
+    `SkipOpening`.
+- **Not verified:** the "Coal n/3" text. It only shows while loose
+  pieces lie on the ground or one is carried, and `DeliverCoal` leaves
+  none. That needs a hand playtest: mine a node that drops several
+  pieces, then carry them in one by one.
+- **Studio-side changes to keep:** none new. The
+  `ServerStorage.ImportLeftovers_20261020` quarantine from the
+  DeliverCoal entry still needs a save to persist.
+- **Next:** a phone playtest of the coal steps with several loose pieces.

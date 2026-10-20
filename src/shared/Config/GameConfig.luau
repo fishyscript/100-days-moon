@@ -2111,6 +2111,16 @@ local GameConfig = {
 			TITLE_TOP_SCALE = 0.27,
 			TITLE_GAP_PIXELS = 10,
 			TITLE_BOTTOM_OVERLAP_PIXELS = 18,
+			SHOOTING_STARS = {
+				STREAK_WIDTH_SCALE = 0.35,
+				SPAN_MIN_SCALE = 0.15,
+				SPAN_MAX_SCALE = 0.85,
+				DRIFT_PIXELS = 4,
+				PAUSE_SECONDS = 2.7,
+				BOTTOM_CYCLE_OFFSET = 0.5,
+				TAIL_MIDPOINT = 0.55,
+				TAIL_MID_TRANSPARENCY = 0.65,
+			},
 
 			-- Tip, styled like a HUD notification (text and green dot, no backing on the dark sky).
 			PILL_GAP_PIXELS = 46,
@@ -2155,6 +2165,10 @@ local GameConfig = {
 			-- Motion (all eased; reduced motion jumps to the end).
 			MOTION = {
 				LINE_DRAW = { DURATION = 0.6, STYLE = "Quart", DIRECTION = "Out", STAGGER = 0.12 },
+				SHOOTING_STAR_TRAVEL = { DURATION = 0.9, STYLE = "Quad", DIRECTION = "Out" },
+				SHOOTING_STAR_FADE_IN = { DURATION = 0.12, STYLE = "Sine", DIRECTION = "Out" },
+				SHOOTING_STAR_FADE_OUT = { DURATION = 0.3, STYLE = "Sine", DIRECTION = "In" },
+				SHOOTING_STAR_SHRINK = { DURATION = 0.18, STYLE = "Quad", DIRECTION = "Out" },
 				TITLE_RISE = { DURATION = 0.7, STYLE = "Quint", DIRECTION = "Out", OFFSET = 22, STAGGER = 0.1 },
 				PILL_IN = { DURATION = 0.45, STYLE = "Quint", DIRECTION = "Out", OFFSET = 14, DELAY = 0.45 },
 				TIP_SWAP = { DURATION = 0.22, STYLE = "Quad", DIRECTION = "InOut" },

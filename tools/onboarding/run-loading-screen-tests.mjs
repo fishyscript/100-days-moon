@@ -34,6 +34,15 @@ assert(screen.includes("Modal = true"), "The loading screen must keep blocking i
 assert(!/RenderStepped|Heartbeat|BindToRenderStep/.test(view), "Loading motion must use tweens, not frame hooks");
 assert(view.includes('"Bounce"') || loadingConfig.includes('STYLE = "Bounce"'), "The tip dot pops with Bounce easing");
 assert(!/SURFACE OPERATIONS|RobotoMono|BACKGROUND_IMAGE/.test(view + screen + loadingConfig), "Old Mission Control loading look must stay gone");
+assert(view.includes('Instance.new("UIGradient")') && view.includes("gradient.Transparency = NumberSequence.new"), "Streaks keep a gradient tail");
+assert(view.includes("gradient.Rotation = if index == 1 then 0 else 180"), "The bright head follows each travel direction");
+assert.match(view, /local function startShootingStars\(\): \(\)\s+if reduced\(\) then\s+return/, "Reduced motion never starts star loops");
+assert.match(view, /exiting = true\s+stopShootingStars\(\)/, "Exit stops star motion before fading details");
+assert.match(view, /alive = false\s+stopShootingStars\(\)/, "Destroy stops star work before destroying instances");
+assert(view.includes("root.Destroying:Connect(handle.Destroy)"), "External view destruction also cleans up");
+assert.match(view, /task.cancel\(thread\)[\s\S]*?clearStarTweens\(star\)/, "Star waiters are cancelled before tweens");
+assert(view.includes("table.clear(star.tweens)"), "Loop tween retention is bounded per cycle");
+assert(view.includes('GetAttributeChangedSignal("ReducedHudMotion")') && view.includes("star.drawTween:Cancel()"), "Reduced motion can restore static lines even during their intro draw");
 
 const body = `--!strict
 local checks = 0
@@ -75,6 +84,24 @@ end
 expect(twinkles == math.floor(CONFIG.STARS.COUNT / CONFIG.STARS.TWINKLE_EVERY), "Twinkling stars")
 
 -- Tips cycle through the list.
+expect(type(Timeline.ShootingStarPath) == "function", "Shooting-star path rules exist")
+local shooting = CONFIG.SHOOTING_STARS
+for _, viewport in { Vector2.new(1920, 1080), Vector2.new(844, 390), Vector2.new(390, 844), Vector2.new(3840, 2160) } do
+	local scale = Timeline.LayoutScale(CONFIG, viewport)
+	local forward = Timeline.ShootingStarPath(CONFIG, viewport.X, scale, 1)
+	local backward = Timeline.ShootingStarPath(CONFIG, viewport.X, scale, -1)
+	expect(forward.startX < forward.endX, "Top star travels left to right")
+	expect(near(forward.startX, backward.endX) and near(forward.endX, backward.startX), "Bottom star reverses the same span")
+	expect(near(forward.width, CONFIG.TITLE_LINE_WIDTH_PIXELS * scale * shooting.STREAK_WIDTH_SCALE), "Streak width follows layout scale")
+	expect(near(forward.driftY * forward.height, shooting.DRIFT_PIXELS * scale), "Downward drift follows layout scale")
+	expect(forward.startX * viewport.X >= forward.width / 2, "Start keeps the streak inside the viewport")
+	expect(forward.endX * viewport.X <= viewport.X - forward.width / 2, "End keeps the streak inside the viewport")
+end
+local cycle = CONFIG.MOTION.SHOOTING_STAR_TRAVEL.DURATION + shooting.PAUSE_SECONDS
+expect(Timeline.ShootingStarOffset(CONFIG, 1) == 0, "Top star has no cycle offset")
+expect(near(Timeline.ShootingStarOffset(CONFIG, 2), cycle * shooting.BOTTOM_CYCLE_OFFSET), "Bottom star starts half a cycle later")
+expect(shooting.BOTTOM_CYCLE_OFFSET == 0.5, "Stars alternate evenly")
+expect(CONFIG.MOTION.SHOOTING_STAR_FADE_IN.DURATION + CONFIG.MOTION.SHOOTING_STAR_FADE_OUT.DURATION < CONFIG.MOTION.SHOOTING_STAR_TRAVEL.DURATION, "Fade phases fit inside travel")
 expect(Timeline.NextTip(CONFIG, 1) == 2 and Timeline.NextTip(CONFIG, #CONFIG.TIPS) == 1, "Tips wrap around")
 
 -- Minimum sequence: full length when loading, shortened once ready, done at the weight.
@@ -87,7 +114,7 @@ expect(Timeline.StatusText(CONFIG, 0) == string.format(CONFIG.STATUS_FORMAT, CON
 expect(Timeline.StatusText(CONFIG, 0.625) == string.format(CONFIG.STATUS_FORMAT, CONFIG.STATUS_LOADING_TEXT, 62), "Percent rounds down")
 expect(Timeline.StatusText(CONFIG, 1) == string.format(CONFIG.STATUS_FORMAT, CONFIG.STATUS_READY_TEXT, 100), "Ready status at 100%")
 expect(Timeline.Tracked("AB", 2) == "A" .. utf8.char(0x200A) .. utf8.char(0x200A) .. "B", "Hair-space tracking")
-print(string.format("PASS loading screen timeline, layout, stars, tips and status (%d assertions)", checks))
+print(string.format("PASS loading screen timeline, layout, stars, shooting stars, tips and status (%d assertions)", checks))
 `;
 const output = path.resolve("tmp/onboarding/loading-screen-tests.luau");
 fs.mkdirSync(path.dirname(output), { recursive: true });
@@ -97,4 +124,4 @@ process.stdout.write(result.stdout || "");
 process.stderr.write(result.stderr || "");
 if (result.error) throw result.error;
 assert.equal(result.status, 0, "Loading screen timeline tests failed");
-console.log("PASS loading screen contracts: bootstrap props, input blocking, tween-only motion, old look retired");
+console.log("PASS loading screen contracts: bootstrap props, input blocking, tween-only motion, shooting-star gradients/cleanup/reduced motion, old look retired");

@@ -24,7 +24,16 @@ awful" and said didn't fit the HUD style (chat, 2026-10-19).
   - **Sky:** a dark sky, a ground band, and seeded stars. Every 4th star
     twinkles on a repeating tween.
   - **Title:** two brush lines draw out from their centers, then
-    "100 DAYS" / "ON THE MOON" rise and fade in, staggered.
+    "100 DAYS" / "ON THE MOON" rise and fade in, staggered. After that intro,
+    the lines shrink into shooting stars: top travels left to right, bottom
+    right to left, with a downward drift, a gradient tail and entry/exit fades.
+    Travel takes 0.9 s with a 2.7 s pause; the bottom starts half a cycle later.
+    Reduced motion keeps the static lines. Resizing scales the streaks while
+    preserving the other elements' positions. Exit and destruction cancel the
+    star threads and tweens before the existing exit fade/cleanup
+    ([LoadingView](../../src/loading/LoadingView.luau),
+    [LoadingTimeline](../../src/loading/LoadingTimeline.luau),
+    [GameConfig](../../src/shared/Config/GameConfig.luau)).
   - **Tip:** looks like a HUD notification, with Heavy text and a green dot
     but no backing. The squiggle backing looked like a smudge on the dark sky.
     Each tip types at 40 cps, then the dot bounces in (Bounce Out). The tip
@@ -58,6 +67,10 @@ None. Client only; it saves nothing.
 - Layout: reference viewport, scale limits, fit width.
 - `STARS`.
 - Title copy, sizes and line art.
+- `SHOOTING_STARS`: streak width ratio, horizontal span, downward drift,
+  pause, bottom cycle offset and gradient tail. `MOTION.SHOOTING_STAR_*`
+  supplies travel, shrink and fade durations/easing
+  ([GameConfig](../../src/shared/Config/GameConfig.luau)).
 - Tip sizes, dot art, `TIPS` and their timing.
 - Progress art and status copy.
 - Sequence timing.
@@ -67,7 +80,8 @@ None. Client only; it saves nothing.
 
 [run-loading-screen-tests.mjs](../../tools/onboarding/run-loading-screen-tests.mjs)
 runs the timeline rules in Luau (layout scales for desktop, phone landscape
-and portrait, and 4K; stars; tips; timing; status). It also checks the
+and portrait, and 4K; stars; shooting-star direction, scaled size/drift,
+viewport bounds and cycle offsets; tips; timing; status). It also checks the
 source:
 
 - the wrapper keeps all four bootstrap props, and the bootstrap passes them
@@ -93,3 +107,6 @@ and was removed.
   sound back).
 - (verify) Tablet sizes and a slow real-device load. Studio loads quickly,
   so the tip rotation past the first two tips hasn't been seen in play.
+- (verify) Shooting-star appearance, resize during travel and exit hand-off
+  in Studio on phone, tablet and desktop; offline rules and source contracts
+  are covered by the runner cited above.

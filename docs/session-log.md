@@ -768,3 +768,30 @@ controls spec decision, then the raid pacing measurement.
 - **Next:** play the coal steps on a phone: look at the grinder while
   carrying coal (arrow hides), drop three pieces (3/3 at the third).
 - **Open questions:** should the arrow say how far the target is?
+
+## 2026-10-19 — Claude (Codex implemented): loading-screen shooting stars (night prompt D)
+
+- **Changed** (playtest notes, prompt D; run unattended overnight): the two
+  brush lines above and below the loading title still draw out from their
+  centers, then turn into shooting stars. Each shrinks to a streak with a
+  fading tail (UIGradient) and crosses the title band in 0.9 s with a
+  slight drop, then pauses 2.7 s and goes again. The top one flies left to
+  right, the bottom one right to left, half a cycle later. Reduced motion
+  keeps the old still lines. The loops stop on exit and on destroy. Config:
+  `HUD.LOADING_SCREEN.SHOOTING_STARS` and `MOTION.SHOOTING_STAR_*`. Source:
+  [LoadingScreen](systems/LoadingScreen.md#code).
+- **Calls made without the human:** streak length (35% of the line),
+  timings, opposite directions, and keeping the intro draw before the loop.
+- **Status:** committed. `run-loading-screen-tests.mjs` passes (238
+  assertions plus source checks). Studio, Game place Play:
+  - A real launch played the new screen and handed off to the game (the
+    loading GUI was gone and the run reached CollectPickaxes).
+  - A second copy of the view, mounted with slowed timings so a screenshot
+    could catch a streak, showed the streaks on desktop 1202×641 and in a
+    749×381 phone-size frame
+    (`docs/qa/2026-10-19-night/D-loading-*.jpg`; "before" is the old
+    still lines). The real timings were traced live: streaks cross about
+    250→940 px on desktop.
+- **Studio-side changes to keep:** none.
+- **Next:** watch a real slow load on a phone.
+- **Open questions:** speed and pause length are guesses; tune by eye.

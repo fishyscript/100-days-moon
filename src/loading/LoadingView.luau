@@ -3,7 +3,7 @@
 -- Builds and animates the Brush Title loading screen (approved concept A) inside the React host:
 -- a starfield, "100 DAYS / ON THE MOON" between two of the artist's brush lines, a rotating tip
 -- pill like the HUD notifications, and a brush-line progress bar. Motion is eased engine tweens;
--- the only script work while it runs is the tip typing loop and the progress fill updates.
+-- script work is limited to tip typing, progress updates and shooting-star cycle boundaries.
 
 local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
@@ -24,6 +24,17 @@ type Motion = {
 	STAGGER: number?,
 	OFFSET: number?,
 	LINGER: number?,
+}
+type ShootingStar = {
+	slot: Frame,
+	clip: Frame,
+	art: ImageLabel,
+	gradient: UIGradient,
+	direction: number,
+	active: boolean,
+	drawTween: Tween?,
+	thread: thread?,
+	tweens: { Tween },
 }
 
 local LoadingView = {}
@@ -197,6 +208,63 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 	local bottomSlot, bottomText =
 		titleText("TitleBottom", LoadingTimeline.Tracked(config.TITLE_BOTTOM_TEXT, config.TITLE_TRACKING_HAIR_SPACES))
 	local lineBottomSlot, lineBottomClip, lineBottomArt = brushLine("LineBottom", config.TITLE_LINE_BOTTOM_IMAGE)
+	local shootingStars: { ShootingStar } = {}
+	for index, parts in { { lineTopSlot, lineTopClip, lineTopArt }, { lineBottomSlot, lineBottomClip, lineBottomArt } } do
+		local gradient = Instance.new("UIGradient")
+		gradient.Enabled = false
+		gradient.Rotation = if index == 1 then 0 else 180
+		gradient.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(
+				config.SHOOTING_STARS.TAIL_MIDPOINT,
+				config.SHOOTING_STARS.TAIL_MID_TRANSPARENCY
+			),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		gradient.Parent = parts[3]
+		table.insert(shootingStars, {
+			slot = parts[1] :: Frame,
+			clip = parts[2] :: Frame,
+			art = parts[3] :: ImageLabel,
+			gradient = gradient,
+			direction = if index == 1 then 1 else -1,
+			active = false,
+			drawTween = nil,
+			thread = nil,
+			tweens = {},
+		})
+	end
+
+	local function clearStarTweens(star: ShootingStar): ()
+		for _, tween in star.tweens do
+			tween:Cancel()
+			tween:Destroy()
+		end
+		table.clear(star.tweens)
+	end
+
+	local function stopShootingStars(): ()
+		for _, star in shootingStars do
+			if star.drawTween then
+				star.drawTween:Cancel()
+				star.drawTween = nil
+			end
+			local thread = star.thread
+			star.thread = nil
+			-- Stop waiters first: cancelling a tween can fire Completed.
+			if thread and coroutine.status(thread) ~= "dead" and coroutine.running() ~= thread then
+				task.cancel(thread)
+			end
+			clearStarTweens(star)
+		end
+	end
+
+	local function playStar(star: ShootingStar, instance: Instance, motion: Motion, goals: { [string]: any }): Tween
+		local tween = TweenService:Create(instance, tweenInfo(motion), goals)
+		table.insert(star.tweens, tween)
+		tween:Play()
+		return tween
+	end
 
 	-- Tip, like a HUD notification without its backing (on this dark sky the brush backing
 	-- only read as a smudge): typed text, then a green dot.
@@ -330,6 +398,14 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 		y += bottomHeight + config.TITLE_GAP_PIXELS * scale
 		lineBottomSlot.Position = UDim2.new(0.5, 0, 0, y)
 		y += lineHeight + config.PILL_GAP_PIXELS * scale
+		for _, star in shootingStars do
+			if star.active then
+				local path = LoadingTimeline.ShootingStarPath(config, viewport.X, scale, star.direction)
+				star.slot.Size = UDim2.new(1, 0, 0, path.height)
+				star.clip.Size = UDim2.fromOffset(path.width, path.height)
+				star.art.Size = UDim2.fromScale(1, 1)
+			end
+		end
 
 		pillSlot.Position = UDim2.new(0.5, 0, 0, y)
 		tipText.TextSize = textSize(config.PILL_TEXT_SIZE)
@@ -452,8 +528,12 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 			TweenInfo.new(config.ENTRY_FADE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ GroupTransparency = 0 }
 		)
-		play(lineTopClip, tweenInfo(MOTION.LINE_DRAW), { Size = UDim2.fromScale(1, 1) })
-		play(lineBottomClip, tweenInfo(MOTION.LINE_DRAW, MOTION.LINE_DRAW.STAGGER), { Size = UDim2.fromScale(1, 1) })
+		shootingStars[1].drawTween = play(lineTopClip, tweenInfo(MOTION.LINE_DRAW), { Size = UDim2.fromScale(1, 1) })
+		shootingStars[2].drawTween = play(
+			lineBottomClip,
+			tweenInfo(MOTION.LINE_DRAW, MOTION.LINE_DRAW.STAGGER),
+			{ Size = UDim2.fromScale(1, 1) }
+		)
 		for index, text in { topText, bottomText } do
 			text.Position = UDim2.fromOffset(0, MOTION.TITLE_RISE.OFFSET * scale)
 			play(
@@ -471,10 +551,85 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 		play(progressGroup, tweenInfo(MOTION.PROGRESS_IN, MOTION.PROGRESS_IN.DELAY), { GroupTransparency = 0 })
 	end
 
+	local function startShootingStars(): ()
+		if reduced() then
+			return
+		end
+		-- Let both center draws and the staggered title rise finish before changing the lines.
+		local introSeconds = math.max(
+			MOTION.LINE_DRAW.DURATION + MOTION.LINE_DRAW.STAGGER,
+			MOTION.TITLE_RISE.DURATION + MOTION.TITLE_RISE.STAGGER * 2
+		)
+		for index, star in shootingStars do
+			star.thread = task.delay(introSeconds, function(): ()
+				if not alive or exiting or reduced() then
+					return
+				end
+				star.art.Size = UDim2.fromScale(1, 1)
+				playStar(star, star.clip, MOTION.SHOOTING_STAR_SHRINK, {
+					Size = UDim2.fromScale(config.SHOOTING_STARS.STREAK_WIDTH_SCALE, 1),
+				})
+				local shrink = playStar(star, star.art, MOTION.SHOOTING_STAR_SHRINK, { ImageTransparency = 1 })
+				shrink.Completed:Wait()
+				if not alive or exiting or reduced() then
+					return
+				end
+				clearStarTweens(star)
+				star.active = true
+				star.gradient.Enabled = true
+				layout()
+				local offset = LoadingTimeline.ShootingStarOffset(config, index)
+				if offset > 0 then
+					task.wait(offset)
+				end
+				while alive and not exiting and not reduced() do
+					local path = LoadingTimeline.ShootingStarPath(config, root.AbsoluteSize.X, scale, star.direction)
+					star.clip.Position = UDim2.fromScale(path.startX, 0.5)
+					star.art.ImageTransparency = 1
+					playStar(star, star.clip, MOTION.SHOOTING_STAR_TRAVEL, {
+						Position = UDim2.fromScale(path.endX, 0.5 + path.driftY),
+					})
+					playStar(star, star.art, MOTION.SHOOTING_STAR_FADE_IN, { ImageTransparency = 0 })
+					task.wait(MOTION.SHOOTING_STAR_TRAVEL.DURATION - MOTION.SHOOTING_STAR_FADE_OUT.DURATION)
+					if not alive or exiting or reduced() then
+						return
+					end
+					local fade = playStar(star, star.art, MOTION.SHOOTING_STAR_FADE_OUT, { ImageTransparency = 1 })
+					fade.Completed:Wait()
+					if not alive or exiting or reduced() then
+						return
+					end
+					clearStarTweens(star)
+					task.wait(config.SHOOTING_STARS.PAUSE_SECONDS)
+				end
+			end)
+		end
+	end
+
+	table.insert(
+		connections,
+		player:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function(): ()
+			if not alive or exiting then
+				return
+			end
+			stopShootingStars()
+			for _, star in shootingStars do
+				star.active = false
+				star.gradient.Enabled = false
+				star.clip.Size = UDim2.fromScale(1, 1)
+				star.clip.Position = UDim2.fromScale(0.5, 0.5)
+				star.art.ImageTransparency = 0
+			end
+			layout()
+			startShootingStars()
+		end)
+	)
+
 	layout()
 	tipText.Text = config.TIPS[tipIndex]
 	placeTip(tipText.Text, false)
 	playEntry()
+	startShootingStars()
 	runSequence(config.SEQUENCE_SECONDS, Enum.EasingDirection.InOut)
 	spawnThread(runTips)
 
@@ -503,6 +658,7 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 				return
 			end
 			exiting = true
+			stopShootingStars()
 			spawnThread(function(): ()
 				local fill = fillTween
 				if ready and fill ~= nil and fill.PlaybackState == Enum.PlaybackState.Playing then
@@ -545,6 +701,7 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 				return
 			end
 			alive = false
+			stopShootingStars()
 			for _, tween in tweens do
 				tween:Cancel()
 			end
@@ -560,6 +717,7 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 			root:Destroy()
 		end,
 	}
+	table.insert(connections, root.Destroying:Connect(handle.Destroy))
 	return handle
 end
 

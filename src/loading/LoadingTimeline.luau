@@ -13,6 +13,42 @@ export type Star = {
 
 local LoadingTimeline = {}
 
+export type ShootingStarPath = {
+	startX: number,
+	endX: number,
+	width: number,
+	height: number,
+	driftY: number,
+}
+
+-- X and drift are slot-relative so an active engine tween follows viewport resizes.
+function LoadingTimeline.ShootingStarPath(
+	config: any,
+	viewportWidth: number,
+	scale: number,
+	direction: number
+): ShootingStarPath
+	local shooting = config.SHOOTING_STARS
+	local lineWidth = config.TITLE_LINE_WIDTH_PIXELS * scale
+	local width = lineWidth * shooting.STREAK_WIDTH_SCALE
+	local height = lineWidth / config.TITLE_LINE_ASPECT
+	local halfWidth = width / (2 * math.max(1, viewportWidth))
+	local left = math.max(shooting.SPAN_MIN_SCALE, halfWidth)
+	local right = math.min(shooting.SPAN_MAX_SCALE, 1 - halfWidth)
+	return {
+		startX = if direction > 0 then left else right,
+		endX = if direction > 0 then right else left,
+		width = width,
+		height = height,
+		driftY = shooting.DRIFT_PIXELS * scale / height,
+	}
+end
+
+function LoadingTimeline.ShootingStarOffset(config: any, index: number): number
+	local cycle = config.MOTION.SHOOTING_STAR_TRAVEL.DURATION + config.SHOOTING_STARS.PAUSE_SECONDS
+	return if index == 1 then 0 else cycle * config.SHOOTING_STARS.BOTTOM_CYCLE_OFFSET
+end
+
 -- Designed at the reference size, floored for phones, and shrunk further on narrow portrait
 -- screens so the title never runs off the sides.
 function LoadingTimeline.LayoutScale(config: any, viewport: Vector2): number

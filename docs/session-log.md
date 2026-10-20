@@ -851,3 +851,53 @@ controls spec decision, then the raid pacing measurement.
   that the raid banner lands on the first UFO shot, and play the day 1→2
   check.
 - **Open questions:** should Day 1 get the banner, or only later days?
+
+## 2026-10-19 — Claude (Codex implemented): generator status panel restyle (night prompt C)
+
+- **Changed** (playtest notes, prompt C; run unattended overnight): the
+  shield generator's in-world status panel is rebuilt in code in the new
+  HUD style. The old one was the Studio `GameHUD.GeneratorPanel` dressed
+  by `LunarHUDPresentation`.
+  - Same information, same rounding: level, mode (Fuel / Startup /
+    Recharge), percent, a progress bar, and the shield status.
+  - Look: a dark plate edged top and bottom by the HUD's brush line, Heavy
+    white text in Title Case ("Generator", "Lv 02", "Shield Online"), a
+    rounded bar (green when online, white while charging, red when
+    offline), and the notification dot in green or red before the status.
+  - The bar eases 0.25 s and the level pops on change (instant under
+    reduced motion). The orbit, anchor and HologramReveal behaviour are
+    unchanged.
+  - Removed `LunarHUDPresentation.luau` (nothing else used it) and its
+    generator art references. `GameHUD.GeneratorPanel` is no longer read
+    and may be missing.
+  - New: `src/client/UI/GeneratorStatusPanel.luau`,
+    `src/shared/Modules/GeneratorPanelRules.luau`, config
+    `GameConfig.HUD.GENERATOR_BILLBOARD.STYLE`.
+
+  Source: [ShieldGenerator § Status panel restyle](systems/ShieldGenerator.md).
+- **Calls made without the human:**
+  - The design. Claude replaced Codex's first version, a stretched
+    squiggle backing that read as a blob, plus a hairline bar that didn't
+    show.
+  - Deleting `LunarHUDPresentation`.
+  - Title Case copy instead of the old ALL CAPS.
+- **Status:** committed. Tests: 57 rules and 27 view/motion checks, plus
+  the HUD and rules suites. Studio, Game place Play:
+  - setting the marker attributes locally updated the live panel's labels
+    ("Lv 02", "72%", "Shield Online")
+  - before/after shots of the panel content
+    (`docs/qa/2026-10-19-night/C-generator-*.jpg`)
+- **Not verified:** the panel on the real generator in the world, at phone,
+  tablet and desktop sizes. Studio screen captures in Play don't show the
+  3D view, and the run never reached a powered generator. Because it is a
+  SurfaceGui in the world, screen size changes only how far away it reads,
+  not its layout. After the last shot, the caption was nudged to stop
+  "Recharge" touching the bar; that nudge hasn't been seen.
+- **Model swap:** the panel orbits the runtime generator's bounds, so the
+  generator-model session's MK1–MK5 swap doesn't affect it.
+- **Studio-side changes to keep:** none. `StarterGui.GameHUD.GeneratorPanel`
+  can be deleted by the UI artist later; the code no longer needs it.
+- **Next:** look at it on the real generator, close up and from the edge of
+  the dome, on a phone.
+- **Open questions:** should the panel stay in the world, or move to the
+  HUD?

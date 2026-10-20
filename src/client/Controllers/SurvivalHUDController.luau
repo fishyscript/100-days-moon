@@ -14,7 +14,8 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local CampHudRules = require(ReplicatedStorage.Shared.Modules.CampHudRules)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
-local LunarHUDPresentation = require(script.Parent.Parent.UI.LunarHUDPresentation)
+local GeneratorStatusPanel = require(script.Parent.Parent.UI.GeneratorStatusPanel)
+local GeneratorPanelRules = require(ReplicatedStorage.Shared.Modules.GeneratorPanelRules)
 local HologramReveal = require(script.Parent.Parent.UI.HologramReveal)
 local OPENING_UI = GameConfig.ONBOARDING_PRESENTATION
 local OPENING_ATTRIBUTES = GameConfig.RUN_OPENING.ATTRIBUTES
@@ -25,18 +26,7 @@ local SurvivalHUDController = {
 	Priority = 70,
 }
 
-type GeneratorView = {
-	panel: Frame,
-	levelValue: TextLabel,
-	upgradeFill: Frame,
-	upgradePercentValue: TextLabel,
-	upgradeFillColor: Color3,
-	shieldStatus: TextLabel,
-	shieldPip: Frame,
-	fuelLabel: TextLabel,
-}
-
-local generatorViews: { GeneratorView } = {}
+local generatorPanel: GeneratorStatusPanel.Panel? = nil
 local generatorSurface: SurfaceGui? = nil
 local generatorSurfaceAnchor: BasePart? = nil
 local generatorMarker: BasePart
@@ -75,37 +65,6 @@ local function applyFullscreenInsets(screenGui: ScreenGui): ()
 	screenGui.ClipToDeviceSafeArea = false
 end
 
-local function expectFrame(parent: Instance, name: string): Frame
-	local child = parent:WaitForChild(name)
-	if not child:IsA("Frame") then
-		error(`[SurvivalHUDController] Expected {child:GetFullName()} to be a Frame, got {child.ClassName}`, 2)
-	end
-	return child
-end
-
-local function expectTextLabel(parent: Instance, name: string): TextLabel
-	local child = parent:WaitForChild(name)
-	if not child:IsA("TextLabel") then
-		error(`[SurvivalHUDController] Expected {child:GetFullName()} to be a TextLabel, got {child.ClassName}`, 2)
-	end
-	return child
-end
-
-local function bindGeneratorView(panel: Frame): GeneratorView
-	local upgradeTrack = expectFrame(panel, "UpgradeTrack")
-	local upgradeFill = expectFrame(upgradeTrack, "UpgradeFill")
-	return {
-		panel = panel,
-		levelValue = expectTextLabel(panel, "LevelValue"),
-		upgradeFill = upgradeFill,
-		upgradePercentValue = expectTextLabel(panel, "UpgradePercentValue"),
-		upgradeFillColor = upgradeFill.BackgroundColor3,
-		shieldStatus = expectTextLabel(panel, "ShieldStatus"),
-		shieldPip = expectFrame(panel, "ShieldStatusPip"),
-		fuelLabel = expectTextLabel(panel, "FuelLabel"),
-	}
-end
-
 local function isFinitePositiveNumber(value: any): boolean
 	return type(value) == "number" and value == value and value > 0 and value < math.huge
 end
@@ -119,20 +78,10 @@ local function shouldShowGeneratorUI(): boolean
 	)
 end
 
-local function createGeneratorSurface(playerGui: PlayerGui, gameMap: Instance, sourcePanel: Frame)
+local function createGeneratorSurface(playerGui: PlayerGui, gameMap: Instance): ()
 	local config = GameConfig.HUD.GENERATOR_BILLBOARD
 	if not config.ENABLED then
-		local function refreshPanel()
-			sourcePanel.Visible = shouldShowGeneratorUI()
-		end
-		workspace
-			:GetAttributeChangedSignal(GameConfig.RUN_OPENING.CONSTRUCTION.GENERATOR_READY_ATTRIBUTE)
-			:Connect(refreshPanel)
-		workspace:GetAttributeChangedSignal(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME):Connect(refreshPanel)
-		localPlayer
-			:GetAttributeChangedSignal(GameConfig.RUN_OPENING.CONSTRUCTION.CAMERA.LOCAL_ACTIVE_ATTRIBUTE)
-			:Connect(refreshPanel)
-		refreshPanel()
+		-- Disabled means hidden; the retired screen panel is never used as a fallback.
 		return
 	end
 	if
@@ -184,20 +133,9 @@ local function createGeneratorSurface(playerGui: PlayerGui, gameMap: Instance, s
 	surface.Parent = playerGui
 	generatorSurface = surface
 
-	local clonedPanel = sourcePanel:Clone()
-	for _, descendant in clonedPanel:GetDescendants() do
-		if descendant:IsA("LuaSourceContainer") then
-			descendant:Destroy()
-		end
-	end
-	clonedPanel.AnchorPoint = Vector2.new(0.5, 0.5)
-	clonedPanel.Position = UDim2.fromScale(0.5, 0.5)
-	clonedPanel.Size = UDim2.fromScale(1, 1)
-	clonedPanel.Visible = true
-	clonedPanel.Parent = surface
-	local reveal = HologramReveal.new(surface, clonedPanel)
-	table.insert(generatorViews, bindGeneratorView(clonedPanel))
-	sourcePanel.Visible = false
+	local panel = GeneratorStatusPanel.new(surface)
+	generatorPanel = panel
+	local reveal = HologramReveal.new(surface, panel.Root)
 
 	local visualAnchorName = GameConfig.GENERATOR.VISUALS.VISUAL_ANCHOR_NAME
 	local runtimeModelName = GameConfig.GENERATOR.VISUALS.RUNTIME_MODEL_NAME
@@ -448,6 +386,10 @@ local function createGeneratorSurface(playerGui: PlayerGui, gameMap: Instance, s
 		cinematicConnection:Disconnect()
 		constructionCameraConnection:Disconnect()
 		reveal.Destroy()
+		panel:Destroy()
+		if generatorPanel == panel then
+			generatorPanel = nil
+		end
 		disconnectRuntimeConnections()
 		if visualAnchorConnection then
 			visualAnchorConnection:Disconnect()
@@ -515,43 +457,30 @@ local function updateDay(): ()
 end
 
 local function updateGenerator(): ()
-	local level = generatorMarker:GetAttribute("Level")
-	local restarting = generatorMarker:GetAttribute("RestartRequired") == true
-	local fuel = generatorMarker:GetAttribute(if restarting then "RechargePercent" else "FuelPercent")
-	local active = generatorMarker:GetAttribute("IsActive") == true
-	local currentLevel = if type(level) == "number" and level == level
-		then math.clamp(math.floor(level), 0, 99)
-		else GameConfig.GENERATOR.STARTING_LEVEL
-	local fuelPercent = if type(fuel) == "number" and fuel == fuel
-		then math.clamp(fuel, 0, GameConfig.GENERATOR.MAX_FUEL_PERCENT)
-		else 0
-	local fuelRatio = fuelPercent / GameConfig.GENERATOR.MAX_FUEL_PERCENT
-	local charging = restarting or currentLevel < GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL
-	local roundedFuelPercent = if charging then math.min(99, math.floor(fuelPercent)) else math.floor(fuelPercent + 0.5)
-
-	for _, view in generatorViews do
-		view.levelValue.Text = string.format("%02d", currentLevel)
-		view.upgradePercentValue.Text = string.format("%d%%", roundedFuelPercent)
-		view.panel:SetAttribute("MissionControlGeneratorActive", active)
-		view.fuelLabel.Text = if restarting then "RECHARGE" elseif charging then "STARTUP" else "FUEL"
-		view.shieldStatus.Text = if restarting
-			then "RECHARGE TO 100%"
-			elseif charging then "CHARGE TO 100%"
-			elseif active then "SHIELD ONLINE"
-			else "SHIELD OFFLINE"
-		view.shieldStatus.TextColor3 = if active
-			then GameConfig.HUD.LUNAR_STYLE.ICE
-			else GameConfig.HUD.LUNAR_STYLE.WARNING
-		view.shieldPip.BackgroundColor3 = if active
-			then GameConfig.HUD.LUNAR_STYLE.CYAN
-			else GameConfig.HUD.LUNAR_STYLE.WARNING
-		VisualSystem.UpdateProgress(view.upgradeFill, fuelRatio, view.upgradeFillColor)
+	local panel = generatorPanel
+	if panel == nil then
+		return
 	end
+	panel:Update(
+		GeneratorPanelRules.Resolve(
+			generatorMarker:GetAttribute("Level"),
+			generatorMarker:GetAttribute("RestartRequired") == true,
+			generatorMarker:GetAttribute("FuelPercent"),
+			generatorMarker:GetAttribute("RechargePercent"),
+			generatorMarker:GetAttribute("IsActive") == true,
+			GameConfig.GENERATOR
+		)
+	)
 end
 
 local function bindGameHUD(screenGui: ScreenGui): ()
 	gameHUD = screenGui
 	applyFullscreenInsets(gameHUD)
+	local retiredGenerator = gameHUD:FindFirstChild("GeneratorPanel")
+	if retiredGenerator and retiredGenerator:IsA("GuiObject") then
+		retiredGenerator:SetAttribute(GameConfig.HUD.VISIBILITY_OWNER_ATTRIBUTE_NAME, true)
+		retiredGenerator.Visible = false
+	end
 	-- The artist results view owns the reveal; tolerate the retired Studio instance.
 	local retired = gameHUD:FindFirstChild("ResultOverlay")
 	if retired and retired:IsA("GuiObject") then
@@ -566,12 +495,6 @@ function SurvivalHUDController.Init(): ()
 		error("[SurvivalHUDController] PlayerGui.GameHUD must be a ScreenGui")
 	end
 	bindGameHUD(gameHUDInstance)
-	-- GeneratorPanel is the template for the generator's in-world screen; it never shows on screen.
-	local generatorSourcePanel = expectFrame(gameHUD, "GeneratorPanel")
-	generatorSourcePanel:SetAttribute(GameConfig.HUD.VISIBILITY_OWNER_ATTRIBUTE_NAME, true)
-	LunarHUDPresentation.ApplyGenerator(generatorSourcePanel)
-	table.clear(generatorViews)
-	table.insert(generatorViews, bindGeneratorView(generatorSourcePanel))
 
 	local gameMap = workspace:WaitForChild("GameMap")
 	generatorMarker = gameMap:WaitForChild("GeneratorMarker") :: BasePart
@@ -580,7 +503,7 @@ function SurvivalHUDController.Init(): ()
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCurrentCamera)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(updateLayout)
 	bindCurrentCamera()
-	createGeneratorSurface(playerGui, gameMap, generatorSourcePanel)
+	createGeneratorSurface(playerGui, gameMap)
 
 	workspace:GetAttributeChangedSignal("CurrentDay"):Connect(updateDay)
 	workspace:GetAttributeChangedSignal("RunState"):Connect(acknowledgeDayOne)

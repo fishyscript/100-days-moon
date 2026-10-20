@@ -32,3 +32,36 @@ Sends `GeneratorFuelBurst { position }` to clients and `GeneratorFuelRejected { 
   [AudioMixer](../../src/shared/Modules/AudioMixer.luau), [HUD settings](HUDController.md#settings-applied-step-9).
 
 - (verify) Confirm authored generator templates, intake geometry, fuel particles, and sound sources. Client effects warn/disable when required assets are missing or invalid; successful server fuel consumption does not imply presentation succeeded. [GeneratorFuelVfxController.luau](../../src/client/Controllers/GeneratorFuelVfxController.luau), [GeneratorAmbienceController.luau](../../src/client/Controllers/GeneratorAmbienceController.luau)
+
+## Status panel restyle (2026-10-19)
+
+- The client builds its world SurfaceGui content in code with
+  [GeneratorStatusPanel](../../src/client/UI/GeneratorStatusPanel.luau): white HUD
+  type, black brush-pill backing, brush-line fuel track/fill, and a green/red
+  notification dot. The 900 x 312.5 canvas remains 9 x 3.125 studs at 100 pixels
+  per stud. Every style asset, color, layout, text size and animation setting is in
+  `HUD.GENERATOR_BILLBOARD.STYLE` in [GameConfig](../../src/shared/Config/GameConfig.luau).
+- [SurvivalHUDController](../../src/client/Controllers/SurvivalHUDController.luau)
+  retains the orbit, bounds/anchor placement, shield-footprint visibility and
+  HologramReveal. The optional Studio `GameHUD.GeneratorPanel` stays hidden and is
+  no longer a template; `GENERATOR_BILLBOARD.ENABLED=false` hides the panel entirely.
+  The unused LunarHUDPresentation module and its generator-only art references
+  were removed. Generator server logic and tuning are unchanged.
+- [GeneratorPanelRules](../../src/shared/Modules/GeneratorPanelRules.luau) reads
+  `Level`, `RestartRequired`, `FuelPercent`, `RechargePercent` and `IsActive` via
+  the controller. Recharge takes precedence over startup, then online/offline.
+  Startup/recharge percentages floor and cap at 99; ordinary fuel rounds to the
+  nearest integer. The bar uses the unrounded ratio. Only the copy changes to
+  Title Case, including `Lv 03`.
+- Fill width uses a 0.25 s Quad Out tween over a clip containing full-width brush
+  art in logical canvas pixels. A bar-only CanvasGroup preserves the clip during
+  hologram rotation; a level change pops its UIScale 1 -> 1.15 -> 1 over 0.25 s. Initial rendering
+  settles immediately. `ReducedHudMotion=true` skips and settles value animations;
+  destruction cancels tweens and disconnects listeners. Source:
+  [GeneratorStatusPanel](../../src/client/UI/GeneratorStatusPanel.luau).
+- Offline validation: [run-generator-panel-tests.mjs](../../tools/hud/run-generator-panel-tests.mjs)
+  exercises production rules and panel code with engine doubles, including rounding,
+  mode colors, clipping, motion cancellation, reduced motion, cleanup, missing
+  templates and the disabled fallback. (verify) Native phone/tablet/desktop visual
+  acceptance, asset permissions, orbit and reveal in a fresh dev-place Play session
+  remain pending; offline checks do not establish those results.

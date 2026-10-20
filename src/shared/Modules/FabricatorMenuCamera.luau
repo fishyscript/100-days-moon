@@ -15,6 +15,16 @@ function FabricatorMenuCamera.GetDirection(look: Vector3, elevationDegrees: numb
 	)
 end
 
+-- FabricatorMarker is a camera pose that looks at the machine, so the
+-- direction from the item back toward the camera is its reversed LookVector.
+function FabricatorMenuCamera.GetMarkerDirection(
+	markerLook: Vector3,
+	elevationDegrees: number,
+	yawDegrees: number
+): Vector3
+	return FabricatorMenuCamera.GetDirection(markerLook * -1, elevationDegrees, yawDegrees)
+end
+
 -- Size is a world-axis box centered on the look-at target. Test all eight
 -- corners, including their depth, instead of approximating with a sphere.
 -- The look-at target stays at screen center; an asymmetric region uses its

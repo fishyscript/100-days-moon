@@ -36,6 +36,10 @@ function Tests.Run(): { casesTested: number }
 		}
 	end
 	local text = GameConfig.CRAFTING.MENU.TEXT
+	local short = input()
+	short.materials = {}
+	check(Rules.GetCraftState(short).statusText == "Need 2 More Coal", "First shortage follows material order")
+	check(Rules.GetCraftState(short).label == "NEED 2 COAL", "Shortage is actionable on craft button")
 	check(text.CRAFTING == "CRAFTING…" and text.ROW_READY == "●", "authored ellipsis and ready dot")
 	local notifications = GameConfig.CRAFTING.NOTIFICATION
 	local expected: { { state: string, labelKey: string, label: string, notificationKey: string?, notification: string? } } =
@@ -78,13 +82,23 @@ function Tests.Run(): { casesTested: number }
 			},
 			{
 				state = "ShortOnMaterials",
-				labelKey = "CRAFT",
-				label = text.CRAFT,
+				labelKey = "NEED_MATERIAL",
+				label = "NEED 1 IRON",
 				notificationKey = "MESSAGE_INSUFFICIENT",
 				notification = notifications.MESSAGE_INSUFFICIENT,
 			},
 			{ state = "Ready", labelKey = "CRAFT", label = text.CRAFT },
 		}
+	local statuses = {
+		RequestInFlight = "Crafting\u{2026}",
+		ItemWaiting = "Take Your Item First",
+		LockedByShieldLevel = "Unlocks at Shield Lv 2",
+		OutOfStock = "Out of Stock",
+		NeedsPreviousTier = "Craft T1 First",
+		CoalReserved = "Coal Reserved for the Shield",
+		ShortOnMaterials = "Need 1 More Iron",
+		Ready = "Ready to Craft",
+	}
 	-- All 128 overlapping blocker combinations: the first active blocker wins.
 	for mask = 0, 127 do
 		local value = input()
@@ -108,6 +122,7 @@ function Tests.Run(): { casesTested: number }
 		end
 		local result = Rules.GetCraftState(value)
 		local want = expected[winner]
+		check(result.statusText == statuses[want.state], `status mask {mask}`)
 		check(result.state == want.state, `precedence mask {mask}: {result.state}`)
 		check(result.labelKey == want.labelKey and result.label == want.label, `label mask {mask}`)
 		check(
@@ -149,6 +164,16 @@ function Tests.Run(): { casesTested: number }
 		return Rules.GetCraftState(v)
 	end
 	local groups, errors = Rules.BuildList(recipes, categories, ready, { braceletAcquired = true })
+	for _, category in categories do
+		local filtered, filterErrors =
+			Rules.BuildList(recipes, categories, ready, { braceletAcquired = true }, category.id)
+		check(#filterErrors == 0 and #filtered == 1 and filtered[1].id == category.id, "Only selected category remains")
+		check(
+			Rules.ResolveSelection(filtered, "missing") == filtered[1].rows[1].recipe.id,
+			"Hidden selection moves to first visible row"
+		)
+	end
+	check(Rules.ResolveSelection({}, "SpaceKnife") == nil, "Empty filter clears preview selection")
 	check(#errors == 0 and #groups == 3, "real catalog belongs to three categories exactly once")
 	local total = 0
 	for index, group in groups do
@@ -236,10 +261,7 @@ function Tests.Run(): { casesTested: number }
 		"material rows follow fabricator material order"
 	)
 	check(
-		materials[1].name == GameConfig.CRAFTING.MATERIALS.Coal.displayName
-			and materials[1].have == 2
-			and materials[1].need == 2
-			and materials[1].enough,
+		materials[1].name == "Coal" and materials[1].have == 2 and materials[1].need == 2 and materials[1].enough,
 		"discovered and exactly enough"
 	)
 	check(

@@ -9,164 +9,333 @@ local calls = { requests = {}, exits = {}, selections = {}, clears = 0, focus = 
 local listeners = {}
 local reasons = { OutputCollected = 1, OutputGrabbed = 2, OutputOccupied = 3, Crafted = 4, Rejected = 5 }
 cache.Network = {
-	CraftingResultReason = reasons, CraftingAction = { Exit = 1 },
+	CraftingResultReason = reasons,
+	CraftingAction = { Exit = 1 },
 	Packets = {
-		CraftingRequest = { send = function(packet) table.insert(calls.requests, packet) end },
-		CraftingSessionRequest = { send = function(packet) table.insert(calls.exits, packet) end },
-		CraftingResult = { listen = function(callback) table.insert(listeners, callback) end },
+		CraftingRequest = {
+			send = function(packet)
+				table.insert(calls.requests, packet)
+			end,
+		},
+		CraftingSessionRequest = {
+			send = function(packet)
+				table.insert(calls.exits, packet)
+			end,
+		},
+		CraftingResult = {
+			listen = function(callback)
+				table.insert(listeners, callback)
+			end,
+		},
 	},
 }
 cache.CraftingFlowController = {
-	SetSelectedRecipe = function(id, locked) table.insert(calls.selections, {id=id,locked=locked}); return true end,
-	ClearPreview = function() calls.clears += 1 end,
-	PlayHologramClick = function() calls.clicks += 1 end,
-	ShowNotification = function(message, success) table.insert(calls.notices, {message=message,success=success}) end,
+	SetSelectedRecipe = function(id, locked)
+		table.insert(calls.selections, { id = id, locked = locked })
+		return true
+	end,
+	ClearPreview = function()
+		calls.clears += 1
+	end,
+	PlayHologramClick = function()
+		calls.clicks += 1
+	end,
+	ShowNotification = function(message, success)
+		table.insert(calls.notices, { message = message, success = success })
+	end,
 	FocusFabricator = function(id)
-		table.insert(calls.focus,id)
-		player:SetAttribute(crafting.OUTPUT_INTERACTION_ATTRIBUTE_NAME,true)
+		table.insert(calls.focus, id)
+		player:SetAttribute(crafting.OUTPUT_INTERACTION_ATTRIBUTE_NAME, true)
 	end,
 	HandleOutputFeedback = function(id, reason)
-		if id == "previous-output" then return false end
-		if reason == reasons.OutputCollected then player:SetAttribute(crafting.OUTPUT_INTERACTION_ATTRIBUTE_NAME,false) end
+		if id == "previous-output" then
+			return false
+		end
+		if reason == reasons.OutputCollected then
+			player:SetAttribute(crafting.OUTPUT_INTERACTION_ATTRIBUTE_NAME, false)
+		end
 		return true
 	end,
 }
 local tags, tagAdded, tagRemoved = {}, signal(), signal()
 services.CollectionService = {
-	GetTagged = function() return table.clone(tags) end,
-	GetInstanceAddedSignal = function() return tagAdded end,
-	GetInstanceRemovedSignal = function() return tagRemoved end,
+	GetTagged = function()
+		return table.clone(tags)
+	end,
+	GetInstanceAddedSignal = function()
+		return tagAdded
+	end,
+	GetInstanceRemovedSignal = function()
+		return tagRemoved
+	end,
 }
-local map=add(services.Workspace,"Model",crafting.GAME_MAP_NAME)
-local marker=add(map,"BasePart","GeneratorMarker"); marker:SetAttribute("Level",5)
-for _,material in catalog.GetFabricatorMaterials() do
-	player:SetAttribute(catalog.GetMaterialAttributeName(material.id),999)
+local map = add(services.Workspace, "Model", crafting.GAME_MAP_NAME)
+local marker = add(map, "BasePart", "GeneratorMarker")
+marker:SetAttribute("Level", 5)
+for _, material in catalog.GetFabricatorMaterials() do
+	player:SetAttribute(catalog.GetMaterialAttributeName(material.id), 999)
 end
-for _,recipe in recipes do
-	player:SetAttribute(catalog.GetStockRemainingAttributeName(recipe.id),2)
+for _, recipe in recipes do
+	player:SetAttribute(catalog.GetStockRemainingAttributeName(recipe.id), 2)
 end
-player:SetAttribute(config.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME,true)
-local controller=loadModule("CraftingUIController")
+player:SetAttribute(config.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME, true)
+local controller = loadModule("CraftingUIController")
 controller.Init()
-local cases=0
-local function check(value, message) assert(value,message); cases+=1 end
-local function result(accepted, reason, message, outputId)
-	for _,listener in listeners do listener({accepted=accepted,reason=reason,message=message or "",outputId=outputId or "output-1",recipeId="SpaceKnife"}) end
+gui = playerGui:FindFirstChild("FabricatorUI")
+local cases = 0
+local function check(value, message)
+	assert(value, message)
+	cases += 1
 end
-local function press(button) button.Activated:Fire(nil) end
-local buy=gui.BottomButtons.BuyB
-local classList=gui.ClassesF.Holder.ItemsHolder.ScrollingFrame
-check(not gui.Enabled,"Menu stays hidden outside session")
-player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME,true)
-player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME,true)
+local function result(accepted, reason, message, outputId)
+	for _, listener in listeners do
+		listener({
+			accepted = accepted,
+			reason = reason,
+			message = message or "",
+			outputId = outputId or "output-1",
+			recipeId = "SpaceKnife",
+		})
+	end
+end
+local function press(button)
+	button.Activated:Fire(nil)
+end
+local buy = gui.Main.BottomButtons.CraftB
+local classList = gui.Main.ListF.ScrollingFrame
+check(not gui.Enabled, "Menu stays hidden outside session")
+player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, true)
+player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, true)
 task.wait(2)
-check(gui.Enabled,"Active session opens FabricatorUI")
-check(calls.selections[#calls.selections].id=="SpaceKnife","Initial selection reaches step 4")
-local lastInput=Enum.UserInputType.Touch
-services.UserInputService.GetLastInputType=function() return lastInput end
+check(gui.Enabled, "Active session opens FabricatorUI")
+check(calls.selections[#calls.selections].id == "SpaceKnife", "Initial selection reaches step 4")
+press(gui.Main.ListF.FiltersH.MiningB)
+check(calls.selections[#calls.selections].id == "LunarTechPickaxeT2", "Filter selects first visible mining recipe")
+check(not classList.SpaceKnife.Visible and classList.LunarTechPickaxeT2.Visible, "Filter hides other categories")
+press(gui.Main.ListF.FiltersH.WeaponsB)
+check(calls.selections[#calls.selections].id == "SpaceKnife", "Filter repairs hidden selection")
+press(gui.Main.ListF.FiltersH.AllB)
+check(calls.selections[#calls.selections].id == "SpaceKnife", "All retains valid selection")
+
+for _, size in { Vector2.new(1920, 1080), Vector2.new(1024, 768), Vector2.new(844, 390) } do
+	offlineViewport = size
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+	for _, panel in { gui.Main.ListF, gui.Main.DetailsF, gui.Main.BottomButtons.BackB, gui.Main.BottomButtons.CraftB } do
+		local pos, extent = panel.AbsolutePosition, panel.AbsoluteSize
+		check(
+			pos.X >= 0 and pos.Y >= 0 and pos.X + extent.X <= size.X + 0.01 and pos.Y + extent.Y <= size.Y + 0.01,
+			"Interactive bounds at " .. size.X
+		)
+	end
+	for _, item in gui:GetDescendants() do
+		if item:IsA("TextLabel") then
+			check(item.TextSize >= 11, "Text floor " .. item:GetFullName())
+		end
+		if item:GetAttribute("RecipeId") then
+			check(item.AbsoluteSize.Y >= 44, "Row target floor")
+		end
+	end
+	local left, right = gui.Main.ListF, gui.Main.DetailsF
+	check(left.AbsolutePosition.X + left.AbsoluteSize.X < right.AbsolutePosition.X, "World preview remains clear")
+	if size.Y == 390 then
+		check(
+			left.AbsoluteSize.X == 240 and left.AbsoluteSize.Y == 250 and left.AbsolutePosition.Y == 70,
+			"Phone panel anchors"
+		)
+		local body = right.BodyH
+		check(not body.UnlockH.Visible, "Compact details match approved phone")
+		check(
+			body.MaterialsH.Position.Y.Offset + body.MaterialsH.Size.Y.Offset <= body.Size.Y.Offset,
+			"Both material bars fit phone without scroll"
+		)
+	elseif size.Y == 1080 then
+		check(
+			left.AbsoluteSize.X == 500 and left.AbsoluteSize.Y == 760 and left.AbsolutePosition.Y == 196,
+			"Desktop panel anchors"
+		)
+	end
+	local dot = gui.Main.TopInfoH.StatusH.Dot
+	local stable = dot.Position
+	player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 998)
+	check(dot.Position == stable, "Same status repaint keeps dot centered")
+	player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 999)
+end
+offlineViewport = Vector2.new(1200, 800)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+for _, preference in { Enum.PreferredInput.Touch, Enum.PreferredInput.Gamepad, Enum.PreferredInput.KeyboardAndMouse } do
+	services.UserInputService.PreferredInput = preference
+	services.UserInputService:GetPropertyChangedSignal("PreferredInput"):Fire()
+	local want = preference == Enum.PreferredInput.KeyboardAndMouse
+	check(
+		gui.Main.BottomButtons.BackHintT.Visible == want and gui.Main.BottomButtons.CraftHintT.Visible == want,
+		"Hints follow preferred input"
+	)
+end
+local lastInput = Enum.UserInputType.Touch
+services.UserInputService.GetLastInputType = function()
+	return lastInput
+end
 buy.MouseLeave:Fire()
 buy.MouseEnter:Fire()
 task.wait(0.3)
-check(buy.FabricatorMenuMotionScale.Scale==1,"Touch never starts hover scaling")
-lastInput=Enum.UserInputType.MouseMovement
+check(buy.FabricatorMenuMotionScale.Scale == 1, "Touch never starts hover scaling")
+lastInput = Enum.UserInputType.MouseMovement
 buy.MouseEnter:Fire()
 task.wait(0.3)
-check(buy.FabricatorMenuMotionScale.Scale==crafting.MENU.MOTION.HOVER_SCALE,"Mouse hover uses configured scale")
+check(buy.FabricatorMenuMotionScale.Scale == crafting.MENU.MOTION.HOVER_SCALE, "Mouse hover uses configured scale")
 buy.MouseLeave:Fire()
 task.wait(0.3)
-press(classList.LunarTechPickaxeT4.SelectHit)
+press(classList.LunarTechPickaxeT4)
 task.wait(0.4)
-marker:SetAttribute("Level",1)
-check(calls.selections[#calls.selections].locked,"Locked selection passes locked=true to step 4")
+marker:SetAttribute("Level", 1)
+check(calls.selections[#calls.selections].locked, "Locked selection passes locked=true to step 4")
 press(buy)
-check(#calls.requests==0 and #calls.notices>0,"Locked press never sends")
-marker:SetAttribute("Level",5)
-press(classList.SpaceKnife.SelectHit)
+check(#calls.requests == 0 and #calls.notices > 0, "Locked press never sends")
+marker:SetAttribute("Level", 5)
+press(classList.SpaceKnife)
 task.wait(0.4)
-for _=1,20 do press(buy) end
-check(#calls.requests==1,"In-flight spam sends only once")
-check(buy.T.Text==crafting.MENU.TEXT.CRAFTING,"In-flight label")
-buy.InputEnded:Fire({UserInputType=Enum.UserInputType.MouseButton1,KeyCode=Enum.KeyCode.Unknown})
+for _ = 1, 20 do
+	press(buy)
+end
+check(#calls.requests == 1, "In-flight spam sends only once")
+check(buy.T.Text == crafting.MENU.TEXT.CRAFTING, "In-flight label")
+buy.InputEnded:Fire({ UserInputType = Enum.UserInputType.MouseButton1, KeyCode = Enum.KeyCode.Unknown })
 task.wait(0.08)
-check(buy.FabricatorMenuMotionScale.Scale==crafting.MENU.MOTION.PRESS_SCALE,"In-flight stays held after pointer release")
-result(false,reasons.Rejected,"SERVER REJECT")
-check(calls.notices[#calls.notices].message=="SERVER REJECT","Server rejection remains visible")
-for _=1,20 do press(buy) end
-check(#calls.requests==1,"Fast rejection does not bypass cooldown")
+check(
+	buy.FabricatorMenuMotionScale.Scale == crafting.MENU.MOTION.PRESS_SCALE,
+	"In-flight stays held after pointer release"
+)
+result(false, reasons.Rejected, "SERVER REJECT")
+check(calls.notices[#calls.notices].message == "SERVER REJECT", "Server rejection remains visible")
+check(buy.T.TextTransparency > 0, "Server rejection feedback survives state repaint")
+for _ = 1, 20 do
+	press(buy)
+end
+check(#calls.requests == 1, "Fast rejection does not bypass cooldown")
 task.wait(crafting.CRAFT_REQUEST_COOLDOWN_SECONDS)
 press(buy)
-check(#calls.requests==2,"Cooldown expiry permits next request")
+check(#calls.requests == 2, "Cooldown expiry permits next request")
 local beforeStale = calls.clears
-result(true,reasons.OutputGrabbed,"","previous-output")
-check(calls.clears==beforeStale,"Stale output feedback must not delete current preview")
+result(true, reasons.OutputGrabbed, "", "previous-output")
+check(calls.clears == beforeStale, "Stale output feedback must not delete current preview")
 press(buy)
-check(#calls.requests==2 and buy.T.Text==crafting.MENU.TEXT.CRAFTING,"Old output feedback must not release pending request")
-result(true,reasons.Crafted)
+check(
+	#calls.requests == 2 and buy.T.Text == crafting.MENU.TEXT.CRAFTING,
+	"Old output feedback must not release pending request"
+)
+result(true, reasons.Crafted)
 task.wait(0.3)
-check(not gui.Enabled and #calls.focus==1,"Accepted craft closes panels and focuses output")
-check(calls.clears>0,"Accepted craft clears preview")
-result(true,reasons.OutputCollected)
+check(not gui.Enabled and #calls.focus == 1, "Accepted craft closes panels and focuses output")
+check(calls.clears > 0, "Accepted craft clears preview")
+result(true, reasons.OutputCollected)
 task.wait(2)
-check(gui.Enabled,"Output collection returns menu")
-local title=gui.TopInfoH.ClassH.ClassT
-local beforeSwipe=title.Text
-local swipe={UserInputType=Enum.UserInputType.Touch,Position=Vector3.new(20,20,0)}
-classList.EnergyRifle.SelectHit.InputBegan:Fire(swipe)
-swipe.Position=Vector3.new(20,80,0)
+check(gui.Enabled, "Output collection returns menu")
+local title = gui.Main.TopInfoH.ItemT
+local beforeSwipe = title.Text
+local swipe = { UserInputType = Enum.UserInputType.Touch, Position = Vector3.new(20, 20, 0) }
+classList.EnergyRifle.InputBegan:Fire(swipe)
+swipe.Position = Vector3.new(20, 80, 0)
 services.UserInputService.InputChanged:Fire(swipe)
-classList.EnergyRifle.SelectHit.Activated:Fire(swipe)
+classList.EnergyRifle.Activated:Fire(swipe)
 task.wait(0.3)
-check(title.Text==beforeSwipe,"Scrolling gesture does not select a recipe")
-offlineViewport=Vector2.new(844,380)
+check(title.Text == beforeSwipe, "Scrolling gesture does not select a recipe")
+offlineViewport = Vector2.new(844, 380)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
-local description=gui.PerksF.Holder.Top.T2
-local stockLine=gui.PerksF.Holder.Top.ExpeditionStock
-check(description.Size.Y.Offset<=description.TextSize*3,"Short-screen description clamps to three lines")
-check(stockLine.Visible and stockLine.Text=="Expedition stock: 2 left","Short-screen stock remains visible")
-local stableDescription=description.Position
+local description = gui.Main.DetailsF.BodyH.DescriptionT
+local stockLine = gui.Main.DetailsF.BodyH.StockH
+check(description.Size.Y.Offset <= description.TextSize * 3, "Short-screen description clamps to three lines")
+check(stockLine.Visible and stockLine.ValueT.Text == "2 Left", "Short-screen stock remains visible")
+local stableDescription = description.Position
 gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
-check(description.Position==stableDescription,"Repeated resize does not drift description")
-check(stockLine.AbsolutePosition.Y+0.001>=description.AbsolutePosition.Y+description.AbsoluteSize.Y,
-	`Stock overlap: {stockLine.AbsolutePosition.Y} vs {description.AbsolutePosition.Y+description.AbsoluteSize.Y}; top {description.Parent.AbsoluteSize.Y}; offset {description.Position.Y.Offset}`)
-press(classList.EnergyRifle.SelectHit)
+check(description.Position == stableDescription, "Repeated resize does not drift description")
+check(
+	stockLine.AbsolutePosition.Y + 0.001 >= description.AbsolutePosition.Y + description.AbsoluteSize.Y,
+	`Stock overlap: {stockLine.AbsolutePosition.Y} vs {description.AbsolutePosition.Y + description.AbsoluteSize.Y}; top {description.Parent.AbsoluteSize.Y}; offset {description.Position.Y.Offset}`
+)
+press(classList.EnergyRifle)
 task.wait(0.4)
-check(description.Position==stableDescription,"Selection after resizing must preserve responsive text position")
-press(classList.SpaceKnife.SelectHit)
+check(description.Position == stableDescription, "Selection after resizing must preserve responsive text position")
+press(classList.SpaceKnife)
 task.wait(0.4)
-offlineViewport=Vector2.new(1200,800)
+offlineViewport = Vector2.new(1200, 800)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
-local output=add(services.Workspace,"Model","Output")
-output:SetAttribute(crafting.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME,true)
-table.insert(tags,output); tagAdded:Fire(output)
-check(buy.T.Text==crafting.MENU.TEXT.TAKE_ITEM_FIRST,"Replicated occupied slot blocks action")
+local output = add(services.Workspace, "Model", "Output")
+output:SetAttribute(crafting.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME, true)
+table.insert(tags, output)
+tagAdded:Fire(output)
+check(buy.T.Text == crafting.MENU.TEXT.TAKE_ITEM_FIRST, "Replicated occupied slot blocks action")
 press(buy)
-check(#calls.requests==2,"Occupied slot sends nothing")
-output:SetAttribute(crafting.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME,false)
-check(buy:GetAttribute("CraftState")=="Ready","Slot attribute refreshes live")
+check(#calls.requests == 2, "Occupied slot sends nothing")
+output:SetAttribute(crafting.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME, false)
+check(buy:GetAttribute("CraftState") == "Ready", "Slot attribute refreshes live")
 local spentMaterial = next(catalog.GetRecipe("SpaceKnife").costs)
-player:SetAttribute(catalog.GetMaterialAttributeName(spentMaterial),0)
-check(buy:GetAttribute("CraftState")=="ShortOnMaterials","Shared material spend refreshes live")
-player:SetAttribute(catalog.GetMaterialAttributeName(spentMaterial),999)
-player:SetAttribute(catalog.GetStockRemainingAttributeName("SpaceKnife"),0)
-check(buy:GetAttribute("CraftState")=="OutOfStock","Stock refreshes live")
-player:SetAttribute(catalog.GetStockRemainingAttributeName("SpaceKnife"),2)
-press(gui.BottomButtons.BackB)
+player:SetAttribute(catalog.GetMaterialAttributeName(spentMaterial), 0)
+check(buy:GetAttribute("CraftState") == "ShortOnMaterials", "Shared material spend refreshes live")
+player:SetAttribute(catalog.GetMaterialAttributeName(spentMaterial), 999)
+player:SetAttribute(catalog.GetStockRemainingAttributeName("SpaceKnife"), 0)
+check(buy:GetAttribute("CraftState") == "OutOfStock", "Stock refreshes live")
+player:SetAttribute(catalog.GetStockRemainingAttributeName("SpaceKnife"), 2)
+press(gui.Main.BottomButtons.BackB)
 task.wait(0.3)
-check(#calls.exits==1 and calls.exits[1].action==cache.Network.CraftingAction.Exit,"Back sends existing Exit packet")
-press(gui.BottomButtons.BackB)
-check(#calls.exits==1,"Back spam cannot duplicate exits")
-player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME,false)
-player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME,false)
+check(
+	#calls.exits == 1 and calls.exits[1].action == cache.Network.CraftingAction.Exit,
+	"Back sends existing Exit packet"
+)
+press(gui.Main.BottomButtons.BackB)
+check(#calls.exits == 1, "Back spam cannot duplicate exits")
+player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, false)
+player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, false)
 task.wait(0.4)
-check(not gui.Enabled,"Session exit keeps menu closed")
-for _,why in {"death","power loss","cinematic"} do
-	player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME,true)
-	player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME,true)
+check(not gui.Enabled, "Session exit keeps menu closed")
+for _, why in { "death", "power loss", "cinematic" } do
+	player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, true)
+	player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, true)
 	task.wait(0.5)
-	local before=calls.clears
-	player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME,false)
-	player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME,false)
+	local before = calls.clears
+	player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, false)
+	player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, false)
 	task.wait(0.4)
-	check(not gui.Enabled and calls.clears>before,why.." closes and clears")
+	check(not gui.Enabled and calls.clears > before, why .. " closes and clears")
 end
-print("Fabricator controller PASS",cases,"checks (full controller; packet/flow boundaries doubled)")
+player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, true)
+player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, true)
+task.wait(0.01)
+player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 0)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+check(
+	gui.Main.DetailsF.BodyH.MaterialsH.Material_Iron.ValueH.ValueT.Text == "0 / 1",
+	"Resize flushes pending material details"
+)
+check(gui.Main.TopInfoH.StatusH.T.Text == "Need 1 More Iron", "Resize flushes pending status")
+task.wait(crafting.MENU.MOTION.CARDS_DELAY)
+check(gui.Main.TopInfoH.StatusH.T.Text == "Need 1 More Iron", "Pre-ready buffered state is flushed before input")
+player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 999)
+press(classList.EnergyRifle)
+check(
+	gui.Main.TopInfoH.ItemT.Text == "ENERGY RIFLE" and classList.EnergyRifle.Selected.Visible,
+	"Early selection paints details and selected row together"
+)
+player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, false)
+player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, false)
+task.wait(0.3)
+gui:Destroy()
+local realBuilder = cache.FabricatorMenuLayout.new
+cache.FabricatorMenuLayout.new = function(...)
+	local built = realBuilder(...)
+	built.NewItem = function()
+		error("Injected late binding failure")
+	end
+	return built
+end
+cache.CraftingUIController = nil
+loadModule("CraftingUIController").Init()
+local noticesBefore = #calls.notices
+result(false, reasons.Rejected, "Must not be handled by disposed listeners")
+check(#calls.notices == noticesBefore, "Late bind failure disposes packet callbacks")
+local exitsBefore = #calls.exits
+player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, true)
+task.wait(0.01)
+check(#calls.exits == exitsBefore + 1, "Late bind failure leaves one missing-UI exit path")
+player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, false)
+cache.FabricatorMenuLayout.new = realBuilder
+print("Fabricator controller PASS", cases, "checks (full controller; packet/flow boundaries doubled)")

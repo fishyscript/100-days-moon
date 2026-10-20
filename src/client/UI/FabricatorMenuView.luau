@@ -2,33 +2,23 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
-local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config.GameConfig).CRAFTING.MENU
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Rules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
+local Layout = require(script.Parent.FabricatorMenuLayout)
 local Reveal = require(script.Parent.FabricatorMenuReveal)
-
--- TODO(config): move these to CRAFTING.MENU.UI when GameConfig is free.
-local MIN_TARGET_PIXELS = 44
-local HEADER_HEIGHT_PIXELS = 24
-local SHORT_SCREEN_PIXELS = 380
-local DESCRIPTION_LINES = 3
-local BODY_TEXT_PIXELS = 14
-local TAP_MOVEMENT_PIXELS = 12
-local STOCK_FORMAT = "Expedition stock: %d left"
-local LOCK_PREFIX = "🔒 "
-local LIST_TITLE = "FABRICATOR"
-local LIST_SUBTITLE = "SELECT ITEM"
-local DETAILS_TITLE = "MATERIALS"
 
 export type Snapshot = {
 	groups: { Rules.Group },
 	selectedRecipeId: string?,
 	craftState: Rules.CraftState?,
 	materials: { Rules.MaterialRow },
+	filter: string?,
 }
 export type Callbacks = {
 	selectRecipe: (string) -> (),
+	filter: (string) -> (),
 	craft: () -> (),
 	back: () -> (),
 	reject: (string) -> (),
@@ -40,218 +30,48 @@ export type View = {
 	Reject: (self: View) -> (),
 	Destroy: (self: View) -> (),
 }
-type RecipeRow = { root: GuiObject, holder: ImageLabel, hit: TextButton, mark: TextLabel, markColor: Color3 }
 local MenuView = {}
 
-local function node(parent: Instance, name: string, class: string): Instance
-	local child = parent:FindFirstChild(name)
-	assert(child and child:IsA(class), `[FabricatorMenuView] Missing {class} {parent:GetFullName()}.{name}`)
-	return child
-end
-
-local function firstTemplate(parent: Instance, name: string): GuiObject
-	local first: GuiObject? = nil
-	for _, child in parent:GetChildren() do
-		if child.Name == name and child:IsA("GuiObject") then
-			first = first or child
-			child.Visible = false
-		end
-	end
-	return assert(first, `[FabricatorMenuView] Missing template {name}`)
-end
-
-local function label(parent: Instance, name: string): TextLabel
-	return node(parent, name, "TextLabel") :: TextLabel
-end
-
-function MenuView.new(gui: ScreenGui, callbacks: Callbacks): View
-	assert(gui.Parent == Players.LocalPlayer:FindFirstChild("PlayerGui"), "Bind the PlayerGui copy only")
-	local classes = node(gui, "ClassesF", "GuiObject") :: GuiObject
-	local perks = node(gui, "PerksF", "GuiObject") :: GuiObject
-	local info = node(gui, "TopInfoH", "GuiObject") :: GuiObject
-	local bottom = node(gui, "BottomButtons", "GuiObject") :: GuiObject
-	local list = node(
-		node(node(classes, "Holder", "GuiObject"), "ItemsHolder", "GuiObject"),
-		"ScrollingFrame",
-		"ScrollingFrame"
-	) :: ScrollingFrame
-	local perkHolder = node(perks, "Holder", "GuiObject")
-	local top = node(perkHolder, "Top", "GuiObject") :: GuiObject
-	local materialList =
-		node(node(perkHolder, "ItemsHolder", "GuiObject"), "ScrollingFrame", "ScrollingFrame") :: ScrollingFrame
-	local template = firstTemplate(list, "ClassTemp")
-	local plus = firstTemplate(materialList, "PlusH")
-	local minus = firstTemplate(materialList, "MinH")
-	local buy = node(bottom, "BuyB", "ImageButton") :: ImageButton
-	local back = node(bottom, "BackB", "ImageButton") :: ImageButton
-	local buyText = label(buy, "T")
-	local description = label(top, "T2")
-	local title = label(node(info, "ClassH", "GuiObject"), "ClassT")
-	local kind = label(info, "OwnedT")
-	local stock = description:Clone()
-	stock.Name = "ExpeditionStock"
-	stock.Text = ""
-	stock.Parent = top
-	label(back, "T").Text = Config.TEXT.BACK
-	local listTop = node(node(classes, "Holder", "GuiObject"), "Top", "GuiObject")
-	label(listTop, "Classes").Text = LIST_TITLE
-	label(listTop, "T2").Text = LIST_SUBTITLE
-	label(top, "Classes").Text = DETAILS_TITLE
+function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
+	local gui = layout.gui
+	assert(gui.Parent == Players.LocalPlayer:FindFirstChild("PlayerGui"), "Bind the PlayerGui runtime layout only")
+	local colors, art = Config.UI.COLORS, Config.UI.ASSETS
 	local motion = Reveal.new(gui, Config)
 	local connections: { RBXScriptConnection } = {}
-	local created: { Instance } = { stock }
-	local rows: { [string]: RecipeRow } = {}
-	local headers: { [string]: TextLabel } = {}
-	local materialRows: { GuiObject } = {}
+	local rows: { [string]: Layout.Item } = {}
+	local headers: { [string]: Layout.Header } = {}
+	local materials: { [string]: Layout.Material } = {}
 	local current: Snapshot? = nil
-	local selected: string? = nil
-	local visible, interactive, destroyed, pendingDetails = false, false, false, false
+	local visible, interactive, destroyed, opening = false, false, false, false
+	local pendingRender = false
 	local revision = 0
-	local descriptionPosition, descriptionSize = description.Position, description.Size
-	local descriptionAnchor = description.AnchorPoint
-	local descriptionTextSize = description.TextSize
-	local listRowSize = template.Size
-	local authoredButtons: { [GuiButton]: UDim2 } = { [buy] = buy.Size, [back] = back.Size }
-	local targetConstraints: { [GuiObject]: UISizeConstraint } = {}
 	local pointers: { [InputObject]: Vector2 } = setmetatable({}, { __mode = "k" }) :: any
 	local moved: { [InputObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 	local view: View
-
-	local function minimumHeight(object: GuiObject, size: UDim2): ()
-		local parent = object.Parent
-		if parent and parent:IsA("GuiObject") then
-			local height = parent.AbsoluteSize.Y * size.Y.Scale + size.Y.Offset
-			object.Size = UDim2.new(
-				size.X.Scale,
-				size.X.Offset,
-				size.Y.Scale,
-				size.Y.Offset + math.max(0, MIN_TARGET_PIXELS - height)
-			)
-		end
-		local constraint: UISizeConstraint? = targetConstraints[object]
-		if not constraint then
-			local authored = object:FindFirstChildOfClass("UISizeConstraint")
-			if authored then
-				constraint = authored
-			else
-				local minimum = Instance.new("UISizeConstraint")
-				minimum.Name = "FabricatorTouchMinimum"
-				minimum.Parent = object
-				table.insert(created, minimum)
-				constraint = minimum
-			end
-			targetConstraints[object] = constraint
-		end
-		assert(constraint)
-		-- A Size edit alone can be overridden by the authored aspect/layout.
-		constraint.MaxSize = Vector2.new(constraint.MaxSize.X, math.max(MIN_TARGET_PIXELS, constraint.MaxSize.Y))
-		constraint.MinSize = Vector2.new(constraint.MinSize.X, math.max(MIN_TARGET_PIXELS, constraint.MinSize.Y))
+	local function hints(): ()
+		local keyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		layout.backHint.Visible, layout.craftHint.Visible = keyboard, keyboard
 	end
-
-	local function layoutDescription(text: string): ()
-		local short = gui.AbsoluteSize.Y <= SHORT_SCREEN_PIXELS
-		local textSize = if short then BODY_TEXT_PIXELS else math.max(BODY_TEXT_PIXELS, descriptionTextSize)
-		local width = math.max(1, top.AbsoluteSize.X * descriptionSize.X.Scale + descriptionSize.X.Offset)
-		local topY = top.AbsoluteSize.Y * descriptionPosition.Y.Scale
-			+ descriptionPosition.Y.Offset
-			- (top.AbsoluteSize.Y * descriptionSize.Y.Scale + descriptionSize.Y.Offset) * descriptionAnchor.Y
-		local stockHeight = textSize
-		local available = math.max(textSize, top.AbsoluteSize.Y - topY - stockHeight)
-		local lines = if short then DESCRIPTION_LINES else math.max(1, math.floor(available / textSize))
-		local height = math.min(available, lines * textSize)
-		-- Clamp words before appending stock in its own cloned label. The stock
-		-- never gets truncated together with a long localized description.
-		local shown = text
-		-- Labels authored with FontFace report Font = Unknown, which GetTextSize rejects.
-		-- Those rely on TextTruncate.AtEnd (set below) instead of word-level trimming.
-		local measurable = description.Font ~= Enum.Font.Unknown
-		while
-			measurable
-			and #shown > 0
-			and TextService:GetTextSize(shown, textSize, description.Font, Vector2.new(width, math.huge)).Y > height
-		do
-			local trimmed = string.match(string.gsub(shown, "…$", ""), "^(.*)%s+%S+$")
-			if trimmed == nil then
-				shown = "…"
-				break
-			end
-			shown = trimmed .. "…"
-		end
-		description.AnchorPoint = Vector2.new(description.AnchorPoint.X, 0)
-		description.Position = UDim2.new(descriptionPosition.X.Scale, descriptionPosition.X.Offset, 0, topY)
-		description.Size = UDim2.new(descriptionSize.X.Scale, descriptionSize.X.Offset, 0, height)
-		description.TextScaled = false
-		description.TextWrapped = true
-		description.TextSize = textSize
-		description.TextTruncate = Enum.TextTruncate.AtEnd
-		description.Text = shown
-		stock.AnchorPoint = Vector2.new(description.AnchorPoint.X, 1)
-		stock.Position = UDim2.new(descriptionPosition.X.Scale, descriptionPosition.X.Offset, 1, 0)
-		stock.Size = UDim2.new(descriptionSize.X.Scale, descriptionSize.X.Offset, 0, stockHeight)
-		stock.TextScaled = true
-		stock.TextWrapped = false
-	end
-
-	local function selectedRow(snapshot: Snapshot): Rules.Row?
-		for _, group in snapshot.groups do
-			for _, row in group.rows do
-				if row.recipe.id == snapshot.selectedRecipeId then
-					return row
-				end
-			end
-		end
-		return nil
-	end
-
-	local function renderDetails(): ()
-		local snapshot = current
-		if snapshot == nil then
-			return
-		end
-		local row = selectedRow(snapshot)
-		title.Text = if row then row.recipe.displayName else ""
-		kind.Text = if row then row.recipe.displayType else ""
-		layoutDescription(if row then row.recipe.description else "")
-		stock.Text = if snapshot.craftState then string.format(STOCK_FORMAT, snapshot.craftState.remainingStock) else ""
-		for _, item in materialRows do
-			motion:Forget(item)
-			item:Destroy()
-		end
-		table.clear(materialRows)
-		for index, material in snapshot.materials do
-			local item = (if material.enough then plus else minus):Clone()
-			item.Name = "Material_" .. material.id
-			item:SetAttribute("MaterialId", material.id)
-			item:SetAttribute("Enough", material.enough)
-			item.LayoutOrder = index
-			label(item, "T").Text = `{material.name}  {material.have} / {material.need}`
-			item.Visible = true
-			item.Parent = materialList
-			table.insert(materialRows, item)
-		end
-		materialList.CanvasPosition = Vector2.zero
-	end
-
 	local function paintButton(): ()
 		local state = if current then current.craftState else nil
-		buyText.Text = if state then state.label else Config.TEXT.CRAFT
-		buy:SetAttribute("CraftState", if state then state.state else "")
-		-- Gray controls stay interactive so their rejection explains the block.
-		buy.Interactable = interactive and state ~= nil
-		back.Interactable = interactive
+		layout.craftText.Text = if state then state.label else Config.TEXT.CRAFT
+		layout.craft:SetAttribute("CraftState", if state then state.state else "")
+		layout.craft.Interactable, layout.back.Interactable = interactive and state ~= nil, interactive
 		motion:CraftState(
-			buy,
-			buyText,
+			layout.craft,
+			layout.craftText,
 			state ~= nil and state.state == "Ready",
 			state ~= nil and state.state == "RequestInFlight"
 		)
+		for _, button in layout.filters do
+			button.Interactable = interactive
+		end
+		for _, row in rows do
+			row.root.Interactable = interactive
+		end
 	end
-
-	local function bind(button: GuiButton, intent: string, id: string?, visual: GuiObject?): ()
-		button.AutoButtonColor = false
-		button.Active = true
-		button.Selectable = true
-		motion:BindButton(button, visual)
+	local function bind(button: GuiButton, intent: string, id: string?): ()
+		motion:BindButton(button)
 		table.insert(
 			connections,
 			button.InputBegan:Connect(function(input: InputObject)
@@ -259,8 +79,7 @@ function MenuView.new(gui: ScreenGui, callbacks: Callbacks): View
 					input.UserInputType == Enum.UserInputType.Touch
 					or input.UserInputType == Enum.UserInputType.MouseButton1
 				then
-					pointers[input] = Vector2.new(input.Position.X, input.Position.Y)
-					moved[input] = false
+					pointers[input], moved[input] = Vector2.new(input.Position.X, input.Position.Y), false
 				end
 			end)
 		)
@@ -274,92 +93,146 @@ function MenuView.new(gui: ScreenGui, callbacks: Callbacks): View
 			end)
 		)
 	end
-
 	local function renderRows(snapshot: Snapshot): ()
 		for _, row in rows do
 			row.root.Visible = false
 		end
 		for _, header in headers do
-			header.Visible = false
+			header.root.Visible = false
 		end
 		local order = 0
 		for _, group in snapshot.groups do
 			order += 1
-			local header: TextLabel? = headers[group.id]
-			if header == nil then
-				local copy = label(node(template, "Holder", "ImageLabel"), "ClassNameT"):Clone() :: TextLabel
-				copy.Name = "Category_" .. group.id
-				copy.Size = UDim2.new(listRowSize.X.Scale, listRowSize.X.Offset, 0, HEADER_HEIGHT_PIXELS)
-				copy.Parent = list
-				headers[group.id] = copy
-				table.insert(created, copy)
-				header = copy
+			local header = headers[group.id]
+			if not header then
+				header = layout.NewHeader("Category_" .. group.id)
+				headers[group.id] = header
 			end
-			assert(header)
-			header.Text, header.Visible, header.LayoutOrder = group.title, true, order
-			header:SetAttribute("CategoryId", group.id)
+			header.root.Visible, header.root.LayoutOrder, header.text.Text =
+				true, order, string.gsub(group.title, ".", "%0" .. Config.TEXT.HEADER_SPACING)
+			header.root:SetAttribute("CategoryId", group.id)
 			for _, item in group.rows do
 				order += 1
 				local id = item.recipe.id
 				local row = rows[id]
-				if row == nil then
-					local root = template:Clone()
-					root.Name = id
-					root:SetAttribute("RecipeId", id)
-					local holder = node(root, "Holder", "ImageLabel") :: ImageLabel
-					for _, name in { "PriceH", "StockButton", "PlayerIcon" } do
-						local decoration = holder:FindFirstChild(name)
-						if decoration and decoration:IsA("GuiObject") then
-							decoration.Visible = false
-						end
-					end
-					label(holder, "ClassNameT").Text = item.recipe.displayName
-					local hit = Instance.new("TextButton")
-					hit.Name, hit.Text, hit.BackgroundTransparency = "SelectHit", "", 1
-					hit.Size, hit.ZIndex = UDim2.fromScale(1, 1), holder.ZIndex + 1
-					hit.Parent = root
-					local mark = label(holder, "OwnedT")
-					row = { root = root, holder = holder, hit = hit, mark = mark, markColor = mark.TextColor3 }
-					rows[id] = row
-					root.Parent = list
-					table.insert(created, root)
-					bind(hit, "Select", id, holder)
+				if not row then
+					local created = layout.NewItem(id)
+					rows[id] = created
+					created.root:SetAttribute("RecipeId", id)
+					bind(created.root, "Select", id)
+					row = created
 				end
 				row.root.Visible, row.root.LayoutOrder = true, order
-				minimumHeight(row.root, listRowSize)
-				row.hit.Interactable = interactive
-				local active = id == snapshot.selectedRecipeId
-				row.holder.Image = (
-					node(row.holder, if active then "Active" else "Default", "StringValue") :: StringValue
-				).Value
-				row.mark.Text = (if item.mark.kind == "Lock" then LOCK_PREFIX else "") .. item.mark.text
-				row.mark.TextColor3 = if item.mark.kind == "Ready" then Config.COLORS.CRAFT_READY else row.markColor
 				row.root:SetAttribute("MarkKind", item.mark.kind)
-				motion:Select(row.holder, active)
+				local active = id == snapshot.selectedRecipeId
+				row.selected.Visible, row.back.Visible = active, not active
+				row.name.Text = Config.TEXT.RECIPE_NAMES[id] or item.recipe.displayName
+				row.name.TextColor3, row.icon.ImageColor3 =
+					if active then colors.WHITE else colors.DARK, if active then colors.WHITE else colors.DARK
+				-- Recharge artwork has not been visually verified offline: use the approved bracelet fallback.
+				row.icon.Image = if string.find(item.recipe.outputItemType, "OxygenCapacity", 1, true)
+					then art.OXYGEN
+					else HUDConfig.HOTBAR.ITEM_ICONS[item.recipe.outputItemType]
+						or HUDConfig.HOTBAR.ITEM_ICONS.LunarBraceletT1
+				local dim = if item.mark.kind == "Lock" or item.mark.kind == "Stock"
+					then Config.UI.ALPHA.DISABLED
+					else 0
+				row.name.TextTransparency, row.icon.ImageTransparency, row.back.ImageTransparency = dim, dim, dim
+				row.selected.BackgroundTransparency = dim
+				row.dot.Visible = item.mark.kind == "Ready"
+				row.markText.Text = if item.mark.kind == "Ready"
+					then ""
+					else (if item.mark.kind == "Lock" then Config.TEXT.LOCK_PREFIX else "") .. item.mark.text
+				row.markText.TextTransparency = dim
+				row.markText.TextColor3 = if item.mark.kind == "Stock"
+					then colors.RED
+					elseif active then colors.WHITE
+					else colors.DARK
 			end
 		end
+		for id, button in layout.filters do
+			button.Image = if id == (snapshot.filter or "ALL") then art.GREEN else art.GREY
+		end
 	end
-
+	local function renderDetails(snapshot: Snapshot): ()
+		local selected: Rules.Row? = nil
+		for _, group in snapshot.groups do
+			for _, row in group.rows do
+				if row.recipe.id == snapshot.selectedRecipeId then
+					selected = row
+				end
+			end
+		end
+		layout.title.Text = if selected then string.upper(selected.recipe.displayName) else ""
+		layout.kind.Text = if selected then string.upper(selected.recipe.displayType) else ""
+		layout.description.Text = if selected then selected.recipe.description else ""
+		layout.stock.value.Text = if snapshot.craftState
+			then string.format(Config.TEXT.STOCK_VALUE, math.max(0, snapshot.craftState.remainingStock))
+			else ""
+		layout.unlock.value.Text = if selected
+			then string.format(Config.TEXT.UNLOCK_VALUE, selected.recipe.requiredShieldLevel)
+			else ""
+		layout.status.Text = if snapshot.craftState then snapshot.craftState.statusText else ""
+		layout.statusDot.ImageColor3 = if snapshot.craftState and snapshot.craftState.state == "Ready"
+			then colors.GREEN
+			else colors.RED
+		layout.statusDot.Visible = snapshot.craftState ~= nil
+		for _, row in materials do
+			row.root.Visible = false
+		end
+		for index, material in snapshot.materials do
+			local row = materials[material.id]
+			if not row then
+				row = layout.NewMaterial("Material_" .. material.id)
+				materials[material.id] = row
+			end
+			row.root.Visible, row.root.LayoutOrder = true, index
+			row.root:SetAttribute("Enough", material.enough)
+			row.name.Text = material.name
+			row.value.Text = string.format(Config.TEXT.MATERIAL_VALUE, material.have, material.need)
+			local color = if material.enough then colors.GREEN else colors.RED
+			row.dot.ImageColor3, row.fill.BackgroundColor3 = color, color
+			local discovered = material.name ~= "???"
+			row.dot.Visible = discovered
+			row.fill.Size = UDim2.fromScale(
+				if discovered and material.need > 0 then math.clamp(material.have / material.need, 0, 1) else 0,
+				1
+			)
+		end
+	end
+	local function repaint(): ()
+		if current then
+			renderRows(current)
+			renderDetails(current)
+		end
+		layout.Resize()
+		motion:Rebase()
+		paintButton()
+		hints()
+	end
 	view = {
 		Render = function(_self: View, snapshot: Snapshot): ()
 			if destroyed then
 				return
 			end
-			local changed = selected ~= snapshot.selectedRecipeId
-			selected, current = snapshot.selectedRecipeId, snapshot
-			renderRows(snapshot)
-			paintButton()
-			if changed and visible then
-				pendingDetails = true
-				motion:Details({ info, description, stock, materialList }, function()
-					pendingDetails = false
-					renderDetails()
-				end)
-			elseif not pendingDetails then
-				renderDetails()
+			local changed = current ~= nil and current.selectedRecipeId ~= snapshot.selectedRecipeId
+			current = snapshot
+			if opening and not interactive then
+				pendingRender = true
+				return
+			end
+			opening = false
+			motion:Cancel()
+			interactive = visible
+			repaint()
+			if changed then
+				layout.body.CanvasPosition = Vector2.zero
+				if visible then
+					motion:Details({ layout.top, layout.body }, nil)
+				end
 			end
 		end,
-		Activate = function(self: View, intent: string, recipeId: string?): ()
+		Activate = function(self: View, intent: string, id: string?): ()
 			if destroyed or not interactive then
 				return
 			end
@@ -367,14 +240,17 @@ function MenuView.new(gui: ScreenGui, callbacks: Callbacks): View
 				interactive = false
 				paintButton()
 				callbacks.back()
-			elseif intent == "Select" and recipeId then
-				local row = rows[recipeId]
+			elseif intent == "Filter" and id and layout.filters[id] then
+				layout.list.CanvasPosition = Vector2.zero
+				callbacks.filter(id)
+			elseif intent == "Select" and id then
+				local row = rows[id]
 				if row and row.root.Visible then
-					callbacks.selectRecipe(recipeId)
+					callbacks.selectRecipe(id)
 				end
 			elseif intent == "Craft" then
 				local state = if current then current.craftState else nil
-				if state == nil or state.state == "RequestInFlight" then
+				if not state or state.state == "RequestInFlight" then
 					return
 				end
 				if state.state == "Ready" then
@@ -391,31 +267,36 @@ function MenuView.new(gui: ScreenGui, callbacks: Callbacks): View
 			if destroyed or visible == enabled then
 				return
 			end
-			visible = enabled
-			interactive = false
+			visible, interactive, opening = enabled, false, enabled
+			pendingRender = false
 			revision += 1
 			local token = revision
-			pendingDetails = false
 			motion:Cancel()
-			renderDetails()
-			paintButton()
+			repaint()
 			local function isCurrent(): boolean
-				return not destroyed and token == revision
+				return not destroyed and revision == token
 			end
 			if enabled then
 				gui.Enabled = true
-				list.CanvasPosition = Vector2.zero
+				layout.list.CanvasPosition = Vector2.zero
 				task.spawn(function()
 					motion:Open(isCurrent, Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true, function()
-						interactive = true
-						if current then
-							renderRows(current)
+						if pendingRender then
+							pendingRender, opening = false, false
+							motion:Cancel()
+							repaint()
 						end
+						interactive = true
 						paintButton()
 						if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-							GuiService.SelectedObject = back
+							GuiService.SelectedObject = layout.back
 						end
 					end)
+					if isCurrent() and opening then
+						opening = false
+						motion:Cancel()
+						repaint()
+					end
 				end)
 			else
 				if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
@@ -432,7 +313,7 @@ function MenuView.new(gui: ScreenGui, callbacks: Callbacks): View
 		end,
 		Reject = function(_self: View): ()
 			if not destroyed then
-				motion:Feedback(buyText, buy)
+				motion:Feedback(layout.craftText, layout.craft)
 			end
 		end,
 		Destroy = function(_self: View): ()
@@ -445,31 +326,22 @@ function MenuView.new(gui: ScreenGui, callbacks: Callbacks): View
 				connection:Disconnect()
 			end
 			motion:Destroy()
-			for _, item in materialRows do
-				item:Destroy()
-			end
-			for _, item in created do
-				item:Destroy()
-			end
+			layout.Destroy()
 		end,
 	}
-	for _, scrolling in { list, materialList } do
-		scrolling.AutomaticCanvasSize = Enum.AutomaticSize.Y
-		scrolling.ScrollingDirection = Enum.ScrollingDirection.Y
-		scrolling.ScrollingEnabled = true
-		local layout = scrolling:FindFirstChildOfClass("UIListLayout")
-		assert(layout, "Authored scrolling lists need UIListLayout")
-		layout.SortOrder = Enum.SortOrder.LayoutOrder
+	bind(layout.craft, "Craft", nil)
+	bind(layout.back, "Back", nil)
+	for id, button in layout.filters do
+		bind(button, "Filter", id)
 	end
-	bind(buy, "Craft", nil, nil)
-	bind(back, "Back", nil, nil)
 	table.insert(
 		connections,
 		UserInputService.InputChanged:Connect(function(input: InputObject)
 			local origin = pointers[input]
 			if
 				origin
-				and (Vector2.new(input.Position.X, input.Position.Y) - origin).Magnitude > TAP_MOVEMENT_PIXELS
+				and (Vector2.new(input.Position.X, input.Position.Y) - origin).Magnitude
+					> Config.UI.TAP_MOVEMENT_PIXELS
 			then
 				moved[input] = true
 			end
@@ -477,48 +349,49 @@ function MenuView.new(gui: ScreenGui, callbacks: Callbacks): View
 	)
 	table.insert(
 		connections,
+		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+			-- Q / gamepad B remain owned by CraftingFlowController's exit action.
+			if not processed and input.KeyCode == Config.CRAFT_KEY_CODE then
+				view:Activate("Craft")
+			end
+		end)
+	)
+	local function settle(): ()
+		if destroyed then
+			return
+		end
+		motion:Cancel()
+		opening = false
+		interactive, gui.Enabled = visible, visible
+		repaint()
+	end
+	table.insert(
+		connections,
 		UserInputService.WindowFocusReleased:Connect(function()
 			for input in pointers do
 				moved[input] = true
 			end
-			motion:Cancel()
-			pendingDetails = false
-			interactive = visible
-			gui.Enabled = visible
-			if current then
-				renderRows(current)
-			end
-			renderDetails()
-			paintButton()
+			settle()
 		end)
 	)
 	table.insert(
 		connections,
 		Players.LocalPlayer:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function()
-			pendingDetails = false
 			motion:SetReducedMotion(Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true)
-			interactive = visible
-			gui.Enabled = visible
-			if current then
-				renderRows(current)
-			end
-			renderDetails()
-			paintButton()
+			settle()
 		end)
 	)
-	local function resize(): ()
-		for button, size in authoredButtons do
-			minimumHeight(button, size)
-		end
-		for _, row in rows do
-			minimumHeight(row.root, listRowSize)
-		end
-		renderDetails()
+	table.insert(connections, UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(hints))
+	layout.beforeResize = function(): ()
+		opening = false
+		motion:Cancel()
 	end
-	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize))
-	resize()
-	gui.ResetOnSpawn = false
+	layout.afterResize = function(): ()
+		pendingRender = false
+		interactive, gui.Enabled = visible, visible
+		repaint()
+	end
+	hints()
 	return view
 end
-
 return MenuView

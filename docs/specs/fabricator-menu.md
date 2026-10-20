@@ -133,8 +133,12 @@ slot-occupied flags, and returns one state. The function is unit-tested.
      accepted, when the menu closes, and on death, cinematic or power loss
      (everywhere `finalizePresentation` runs).
 3. **Direction.** The fabricator's front: the flattened `LookVector` of
-   `FabricatorMarker`, raised by `MENU.CAMERA.ELEVATION_DEGREES` (start at 10)
-   and turned by `YAW_DEGREES` (start at 0). The remake re-places the marker.
+   `FabricatorMarker`, reversed, raised by `MENU.CAMERA.ELEVATION_DEGREES`
+   (start at 10) and turned by `YAW_DEGREES` (start at 0). The marker is a
+   camera pose that looks *at* the machine, so the camera sits on the marker's
+   side. Using the LookVector unreversed put the camera behind the machine,
+   and the visibility guard then pulled it into the body (the human's
+   screenshot, and the marker measured in Studio, 2026-10-20). The remake re-places the marker.
    `CraftingUIMarker` is no longer used.
 4. **Fit.** The camera stands back just far enough for the item's bounding box
    to fill the center region, between the two panels

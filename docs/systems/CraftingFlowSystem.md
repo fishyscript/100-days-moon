@@ -50,6 +50,27 @@ Real streaming, MicroProfiler idle cost, two-client playback and
 phone/tablet/desktop visuals remain (verify), including acceptance of world
 motion with reduced HUD motion enabled. [Spec](../specs/fabricator-arm-animation.md).
 
+## Fabricator menu (2026-10-20)
+
+Built from the approved [fabricator menu spec](../specs/fabricator-menu.md), steps 1, 3 and 4:
+
+- Rules: [FabricatorMenuRules.luau](../../src/shared/Modules/FabricatorMenuRules.luau)
+  (craft-button state, grouped list, material rows; commit 3e8dfa9).
+- View and motion: [FabricatorMenuView.luau](../../src/client/UI/FabricatorMenuView.luau),
+  [FabricatorMenuReveal.luau](../../src/client/UI/FabricatorMenuReveal.luau), driven by
+  [CraftingUIController.luau](../../src/client/Controllers/CraftingUIController.luau) (commit 859a700).
+- Camera and preview: [CraftingFlowController.luau](../../src/client/Controllers/CraftingFlowController.luau)
+  frames the fabricator front from `GameMap.Cams.FabricatorMarker`, spins a client-only
+  preview on the build plate and no longer moves the camera between stages; API
+  `SetSelectedRecipe(recipeId, locked)` / `ClearPreview()` (commit a709506).
+- **Menu UI (step 3, rebuilt):** the approved design is built in code by
+  [FabricatorMenuLayout.luau](../../src/client/UI/FabricatorMenuLayout.luau); the ClassUI copy is
+  no longer used. Details, tree and config: [FabricatorMenu](FabricatorMenu.md).
+- **Camera fix:** the camera now sits on `FabricatorMarker`'s side of the machine
+  ([FabricatorMenu](FabricatorMenu.md#camera-fix-2026-10-20)).
+- Spec step 5 (retire the hologram) waits for the Studio playtest. The former
+  `TODO(config)` constants now live in `CRAFTING.MENU.UI` and `CRAFTING.MENU.CAMERA`.
+
 ## Known issues
 
 - (verify) Confirm the authored console prompt and both camera targets resolve, and touch Exit/output controls restore normal input after a cinematic or power loss. [CraftingFlowSystem.luau](../../src/server/Systems/CraftingFlowSystem.luau), [CraftingFlowController.luau](../../src/client/Controllers/CraftingFlowController.luau)

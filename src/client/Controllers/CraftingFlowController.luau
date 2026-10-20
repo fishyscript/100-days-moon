@@ -73,11 +73,10 @@ local BLOCK_MOVEMENT_ACTION_NAME = "BlockMovementDuringCraftingFlow"
 local CAMERA_RENDER_STEP_NAME = "CraftingFlowCameraParallax"
 local WORLD_ITEM_TAG = "WorldItem"
 local WORLD_ITEM_ROOT_TAG = "WorldItemRoot"
--- TODO(config): add these under CRAFTING.MENU.CAMERA when config ownership is available.
-local VISIBILITY_TRANSPARENCY_THRESHOLD = 0.95
-local VISIBILITY_PADDING_STUDS = 0.25
-local VISIBILITY_MIN_DISTANCE_STUDS = 0.1
-local REDUCED_FADE_SECONDS = 0.12
+local VISIBILITY_TRANSPARENCY_THRESHOLD = MENU_CAMERA.VISIBILITY_TRANSPARENCY_THRESHOLD
+local VISIBILITY_PADDING_STUDS = MENU_CAMERA.VISIBILITY_PADDING_STUDS
+local VISIBILITY_MIN_DISTANCE_STUDS = MENU_CAMERA.VISIBILITY_MIN_DISTANCE_STUDS
+local REDUCED_FADE_SECONDS = MENU_CAMERA.REDUCED_FADE_SECONDS
 
 local CraftingFlowController = {
 	Priority = 90,
@@ -655,8 +654,11 @@ local function updateExitButton()
 	else
 		exitButton.Text = `PRESS [{CONFIG.EXIT_KEY_CODE.Name}] TO EXIT`
 	end
-	exitButton.Visible = presentationActive
-	exitButton.Active = presentationActive
+	local menuOwnsBack = presentationStage == "UI"
+		and resourceGui ~= nil
+		and resourceGui.Name == CONFIG.MENU.SCREEN_GUI_NAME
+	exitButton.Visible = presentationActive and not menuOwnsBack
+	exitButton.Active = exitButton.Visible
 end
 
 local function playHologramClick()
@@ -1027,7 +1029,7 @@ local function getMenuCameraTarget(): CFrame?
 	if marker == nil or camera == nil or target == nil or size == nil then
 		return nil
 	end
-	local direction = FabricatorMenuCamera.GetDirection(
+	local direction = FabricatorMenuCamera.GetMarkerDirection(
 		marker.CFrame.LookVector,
 		MENU_CAMERA.ELEVATION_DEGREES,
 		MENU_CAMERA.YAW_DEGREES
@@ -1480,6 +1482,7 @@ local function setPresentationStage(stage: PresentationStage): boolean
 		gameHudGui = findGameHudGui()
 	end
 	presentationStage = stage
+	updateExitButton()
 	setOutputInteractionActive(stage == "Output")
 	setOutputHudLayerActive(stage == "Output")
 	if stage == "Output" then

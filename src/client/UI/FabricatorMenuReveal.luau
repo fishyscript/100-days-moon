@@ -5,8 +5,6 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 type Config = typeof(require(ReplicatedStorage.Shared.Config.GameConfig).CRAFTING.MENU)
--- TODO(config): CRAFTING.MENU.MOTION.REDUCED_SECONDS = 0.12.
-local REDUCED_SECONDS = 0.12
 type Baseline = { [string]: any }
 type Visual = {
 	scale: UIScale,
@@ -261,7 +259,7 @@ function Reveal.new(gui: ScreenGui, config: Config): Reveal
 		_readyCallback = nil,
 	}, Reveal) :: any
 	for _, panel in config.MOTION.PANELS do
-		local group = gui:FindFirstChild(panel.NAME)
+		local group = gui:FindFirstChild(panel.NAME, true)
 		assert(group and group:IsA("GuiObject"), `[FabricatorMenuReveal] Missing {panel.NAME}`)
 		remember(self, group, { "Position" })
 	end
@@ -353,8 +351,8 @@ function Reveal.Details(self: Reveal, objects: { GuiObject }, swap: (() -> ())?)
 	end
 	begin(self, "details")
 	local motion = self._config.MOTION
-	local outSeconds = if self._reduced then REDUCED_SECONDS / 2 else motion.DETAILS_OUT_SECONDS
-	local inSeconds = if self._reduced then REDUCED_SECONDS / 2 else motion.DETAILS_IN_SECONDS
+	local outSeconds = if self._reduced then self._config.MOTION.REDUCED_SECONDS / 2 else motion.DETAILS_OUT_SECONDS
+	local inSeconds = if self._reduced then self._config.MOTION.REDUCED_SECONDS / 2 else motion.DETAILS_IN_SECONDS
 	for _, object in objects do
 		fade(self, object, true, outSeconds, motion.DETAILS_EASING_STYLE, motion.DETAILS_EASING_DIRECTION)
 	end
@@ -394,7 +392,7 @@ function Reveal.Pulse(self: Reveal, object: GuiObject, _color: Color3?, seconds:
 	end
 	local motion = self._config.MOTION
 	local duration = if self._reduced
-		then math.min(seconds or motion.PULSE_SECONDS, REDUCED_SECONDS)
+		then math.min(seconds or motion.PULSE_SECONDS, self._config.MOTION.REDUCED_SECONDS)
 		else seconds or motion.PULSE_SECONDS
 	-- Alpha feedback preserves the artist's colors; color is a legacy API argument.
 	visitAlpha(self, object, nil, function(target: Instance, baseline: Baseline, properties: { string })
@@ -450,7 +448,7 @@ function Reveal.Feedback(self: Reveal, label: TextLabel, button: GuiObject?): ()
 		self,
 		label,
 		false,
-		math.min(motion.FEEDBACK_SECONDS, REDUCED_SECONDS),
+		math.min(motion.FEEDBACK_SECONDS, self._config.MOTION.REDUCED_SECONDS),
 		motion.INTERACTION_EASING_STYLE,
 		motion.INTERACTION_EASING_DIRECTION
 	)
@@ -547,13 +545,25 @@ function Reveal.Cancel(self: Reveal): ()
 	end
 end
 
+-- Call after cancel + responsive layout/state paint, so the next transition
+-- restores current geometry and opacity rather than a stale viewport/state.
+function Reveal.Rebase(self: Reveal): ()
+	for object, baseline in self._baselines do
+		if object.Parent then
+			for property in baseline do
+				baseline[property] = (object :: any)[property]
+			end
+		end
+	end
+end
+
 function Reveal.Restore(self: Reveal): ()
 	self:Cancel()
 end
 
 local function cardsFor(self: Reveal): { GuiObject }
 	local result: { GuiObject } = {}
-	local classes = self._gui:FindFirstChild("ClassesF")
+	local classes = self._gui:FindFirstChild("ListF", true)
 	if classes then
 		local rows: { GuiObject } = {}
 		for _, row in classes:GetDescendants() do
@@ -565,10 +575,7 @@ local function cardsFor(self: Reveal): { GuiObject }
 			return a.LayoutOrder < b.LayoutOrder
 		end)
 		for _, row in rows do
-			local holder = row:FindFirstChild("Holder")
-			if holder and holder:IsA("GuiObject") then
-				table.insert(result, holder)
-			end
+			table.insert(result, row)
 		end
 	end
 	return result
@@ -594,11 +601,14 @@ local function transition(
 	for _, card in cards do
 		excluded[card] = true
 	end
-	local total = if reduced then REDUCED_SECONDS elseif opening then 0 else motion.CLOSE_SECONDS
+	local total = if reduced then self._config.MOTION.REDUCED_SECONDS elseif opening then 0 else motion.CLOSE_SECONDS
 	for _, panel in motion.PANELS do
-		local object = self._gui:FindFirstChild(panel.NAME) :: GuiObject
+		local object = self._gui:FindFirstChild(panel.NAME, true) :: GuiObject
 		local baseline = remember(self, object, { "Position" })
-		local seconds = if reduced then REDUCED_SECONDS elseif opening then panel.SECONDS else motion.CLOSE_SECONDS
+		local seconds = if reduced
+			then self._config.MOTION.REDUCED_SECONDS
+			elseif opening then panel.SECONDS
+			else motion.CLOSE_SECONDS
 		local delaySeconds = if reduced or not opening then 0 else panel.DELAY
 		local style = if reduced
 			then motion.INTERACTION_EASING_STYLE
@@ -608,7 +618,7 @@ local function transition(
 			then motion.INTERACTION_EASING_DIRECTION
 			elseif opening then panel.EASING_DIRECTION
 			else motion.CLOSE_EASING_DIRECTION
-		local exclusions = if opening and panel.NAME == "ClassesF" then excluded else nil
+		local exclusions = if opening and panel.NAME == "ListF" then excluded else nil
 		total = math.max(total, delaySeconds + seconds)
 		if opening then
 			setHidden(self, object, exclusions)
@@ -638,17 +648,17 @@ local function transition(
 		for index, card in cards do
 			local baseline = remember(self, card, { "Position" })
 			setHidden(self, card)
-			if not reduced then
+			if not reduced and card:GetAttribute("RecipeId") == nil then
 				card.Position = baseline.Position + offsetFor(self, card, Vector2.new(-motion.CARDS_OFFSET_PIXELS, 0))
 			end
 			local delaySeconds = if reduced then 0 else motion.CARDS_DELAY + (index - 1) * motion.CARDS_STAGGER_SECONDS
-			local seconds = if reduced then REDUCED_SECONDS else motion.CARDS_SECONDS
+			local seconds = if reduced then self._config.MOTION.REDUCED_SECONDS else motion.CARDS_SECONDS
 			total = math.max(total, delaySeconds + seconds)
 			later(self, "transition", delaySeconds, function()
 				if not isCurrent() then
 					return
 				end
-				if not self._reduced then
+				if not self._reduced and card:GetAttribute("RecipeId") == nil then
 					tween(
 						self,
 						card,
@@ -662,12 +672,17 @@ local function transition(
 			end, card)
 		end
 		if onCardsVisible then
-			later(self, "transition", if reduced then REDUCED_SECONDS else motion.CARDS_DELAY, function()
-				if isCurrent() then
-					self._readyCallback = nil
-					onCardsVisible()
+			later(
+				self,
+				"transition",
+				if reduced then self._config.MOTION.REDUCED_SECONDS else motion.CARDS_DELAY,
+				function()
+					if isCurrent() then
+						self._readyCallback = nil
+						onCardsVisible()
+					end
 				end
-			end)
+			)
 		end
 	end
 	task.wait(total)
@@ -683,25 +698,9 @@ function Reveal.Close(self: Reveal, isCurrent: () -> boolean, reduced: boolean):
 end
 
 function Reveal.CraftState(self: Reveal, button: ImageButton, label: TextLabel, ready: boolean, held: boolean): ()
-	local baseline = remember(self, label, { "TextColor3" })
-	remember(self, button, { "ImageColor3" })
-	local motion, colors = self._config.MOTION, self._config.COLORS
-	tween(
-		self,
-		button,
-		{ ImageColor3 = if ready then colors.CRAFT_READY else colors.CRAFT_BLOCKED },
-		motion.HOVER_SECONDS,
-		motion.INTERACTION_EASING_STYLE,
-		motion.INTERACTION_EASING_DIRECTION
-	)
-	tween(
-		self,
-		label,
-		{ TextColor3 = if ready then baseline.TextColor3 else colors.CRAFT_BLOCKED_TEXT },
-		motion.HOVER_SECONDS,
-		motion.INTERACTION_EASING_STYLE,
-		motion.INTERACTION_EASING_DIRECTION
-	)
+	button.Image = if ready then self._config.UI.ASSETS.GREEN else self._config.UI.ASSETS.GREY
+	button.ImageColor3 = self._config.UI.COLORS.WHITE
+	label.TextColor3 = self._config.UI.COLORS.WHITE
 	local visual = scaleFor(self, button)
 	visual.held = held
 	retarget(self, button)

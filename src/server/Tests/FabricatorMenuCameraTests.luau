@@ -65,6 +65,18 @@ function Tests.Run(): { casesTested: number }
 	near(reversed.X, -1, "opposite yaw")
 	near(reversed.Y, 0, "authored marker tilt ignored")
 
+	-- The installed marker and HoverPart, measured in the dev place (2026-10-20).
+	-- The marker looks at the item; the camera must stay on the marker's side,
+	-- not behind the machine.
+	local hover = Vector3.new(0.059, 6.516, 17.225)
+	local markerPosition = Vector3.new(-8.601, 8.28, 12.225)
+	local markerSide = Camera.GetMarkerDirection((hover - markerPosition).Unit, 10, 0)
+	local toMarker = Vector3.new(markerPosition.X - hover.X, 0, markerPosition.Z - hover.Z).Unit
+	assert(markerSide:Dot(toMarker) > 0.98, "Camera must sit on the marker's side of the item")
+	cases += 1
+	near(markerSide.Y, math.sin(math.rad(10)), "marker side keeps elevation")
+	near(markerSide.Magnitude, 1, "marker side unit direction")
+
 	-- Project every corner independently; catches rotated/elevated fit mistakes
 	-- that axis-aligned width/height fixtures alone cannot expose.
 	local orbit = Camera.GetDirection(Vector3.new(0, 0, 1), 25, 35)
@@ -147,6 +159,7 @@ local function clearCraftedOutputPresentation() end
 local function resolveCraftedOutputSoon() end
 local function setResourceGuiPresentationVisible() end
 local function setPromptServiceForStage() end
+local function updateExitButton() end
 local previewRestored = false
 local function refreshPreview(reframe) assert(not reframe, "stage switch moved camera"); previewRestored = true end
 local function tweenCameraBase() error("stage switch moved camera") end

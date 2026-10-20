@@ -51,7 +51,7 @@ for (const entry of fs.readdirSync('src/shared/Config')) {
 for (const name of ['CraftingCatalog', 'FabricatorMenuRules', 'BraceletOnboardingRules', 'OpeningLessonRules', 'UpgradeCatalog']) {
   files[name] = `src/shared/Modules/${name}.luau`;
 }
-for (const name of ['FabricatorMenuView', 'FabricatorMenuReveal']) files[name] = `src/client/UI/${name}.luau`;
+for (const name of ['FabricatorMenuView', 'FabricatorMenuReveal', 'FabricatorMenuLayout']) files[name] = `src/client/UI/${name}.luau`;
 files.CraftingUIController = 'src/client/Controllers/CraftingUIController.luau';
 files.FabricatorMenuViewTests = 'src/client/Tests/FabricatorMenuViewTests.luau';
 let sources = 'local sources = {}\n';
@@ -96,6 +96,12 @@ const initEnd = uiSource.indexOf('\nreturn CraftingUIController', initStart);
 if (initStart < 0 || initEnd < 0) throw Error('Crafting controller Init markers changed');
 const fallbackCases = fs.readFileSync('tools/fabricator-menu/fallback-cases.luau', 'utf8')
   .replace('-- INIT_ROUTER', uiSource.slice(initStart, initEnd));
+const flowSource = fs.readFileSync('src/client/Controllers/CraftingFlowController.luau', 'utf8');
+const exitStart = flowSource.indexOf('local function updateExitButton()');
+const exitEnd = flowSource.indexOf('\nlocal function playHologramClick()', exitStart);
+if (exitStart < 0 || exitEnd < 0) throw Error('Flow exit presenter markers changed');
+const exitCases = fs.readFileSync('tools/fabricator-menu/flow-exit-cases.luau', 'utf8')
+  .replace('-- EXIT_PRESENTER', flowSource.slice(exitStart, exitEnd));
 fs.writeFileSync(bundle, `${sources}\n${adapter}
 run(function()
  local report=loadModule("FabricatorMenuViewTests").Run(function() services.UserInputService.WindowFocusReleased:Fire() end)
@@ -106,6 +112,9 @@ ${controllerCases}
 end)
 run(function()
 ${fallbackCases}
+end)
+run(function()
+${exitCases}
 end)
 `);
 const result = spawnSync(process.env.LUAU_BIN || path.resolve('tmp/class-integration/luau-cli/luau.exe'), [bundle], { encoding: 'utf8' });

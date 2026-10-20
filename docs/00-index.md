@@ -76,6 +76,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [ClassSystem](systems/ClassSystem.md)
 - [ConsumableSpawner](systems/ConsumableSpawner.md)
 - [CraftingFlowSystem](systems/CraftingFlowSystem.md)
+- [FabricatorMenu](systems/FabricatorMenu.md)
 - [CraftingSystem](systems/CraftingSystem.md)
 - [DayCycle](systems/DayCycle.md)
 - [EnemyProjectileSystem](systems/EnemyProjectileSystem.md)

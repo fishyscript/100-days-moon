@@ -40,7 +40,10 @@ containing `finger` (case-insensitive) use the finger-close amplitude.
 Server timestamps determine every pose, including late arrivals and return
 inside the 120-stud camera range. One RenderStepped connection exists only
 during a clip; hierarchy changes rebuild cached joints/part offsets outside it.
-Completion/removal restores exact rest CFrames and pulse transparency; pulse
+Completion/removal restores rest poses and pulse transparency. Rest poses are
+stored relative to the model pivot, which is re-read when a clip starts and on
+restore: map generation lifts the camp after the client binds, and absolute
+rests left the arms ~29.5 studs underground (playtest 2026-10-20, `911f155`). Pulse
 groups inherit parent motion but add no motion or resizing of their own.
 Camera/UI ownership and reduced-HUD-motion settings are unchanged.
 [Controller](../../src/client/Controllers/FabricatorArmController.luau),

@@ -100,4 +100,11 @@ The camera lifecycle fixture got the `updateExitButton` stub (Claude), so the fu
 
 Strict LSP checks with a fresh Rojo sourcemap report no errors in the new layout, view, reveal, rules, flow controller or changed tests. Whole dependency analysis is not clean: existing DecorCatalog/other dependency errors and seven existing legacy CraftingUIController errors remain; its newly changed code has no diagnostics. Local output: `tmp/fabricator-menu/layout-types.txt`; prior legacy diagnostics: `tmp/fabricator-menu/baseline-types.txt`. [Controller](../../src/client/Controllers/CraftingUIController.luau).
 
+Studio playtest (Claude, 2026-10-20, dev place, fast mode + `SkipOpening` + `DeliverCoal:2`,
+1202×608 viewport): the menu builds and opens with the Lunar Bracelet T1 ready, the camera
+sits on the marker side 11 studs out with the whole machine between the panels, Craft makes
+the bracelet, and the arms animate and return to rest. Two fixes came out of it: camera
+`MIN/MAX_DISTANCE_STUDS` 11/14 (was 5.5/12, which framed only the item) and desktop
+`BODY_BOTTOM` 32 (was 62, which clipped `HintT`). Commit `911f155`.
+
 Studio-only acceptance (verify): compare phone/tablet/desktop screenshots with the approved PNGs; confirm Inter glyph widths, truncation, asset permissions/appearance, safe insets, real scrolling, touch chips/buttons, gamepad navigation and Q/B/E; verify reveal timing, reduced motion and sounds; verify the real fabricator/preview camera framing, build/pickup/reopen cycle, respawn/streaming, cleanup and idle profiler behavior. No native or published claim is made. Sources: approved images above, [original acceptance spec](../specs/fabricator-menu.md), and the offline test boundaries above.

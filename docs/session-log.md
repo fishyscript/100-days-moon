@@ -1169,3 +1169,61 @@ controls spec decision, then the raid pacing measurement.
   `ServerStorage.ImportLeftovers_20261020` quarantine from the
   DeliverCoal entry still needs a save to persist.
 - **Next:** a phone playtest of the coal steps with several loose pieces.
+
+## 2026-10-20 — Claude (+ Codex): fabricator, grinder, arm animation and fabricator menu (night steps 2–4)
+
+- **Changed:**
+  - Remade fabricator (arm rig, 20 animated groups) and ore grinder models,
+    from reference images in the generator's style (`bcdd150`, `1574e6a`;
+    briefs [fabricator](assets/fabricator.md), [grinder](assets/grinder.md)).
+  - Craft arm animation: `FabricatorArmRig` + `FabricatorArmController`; the
+    server stamps `CraftAnimStartedAt` / `CraftAnimSeconds` (`cb42a3b`,
+    [spec](specs/fabricator-arm-animation.md)).
+  - Camp machine installer in `tools/model-install/` and the 100× native
+    import scale fix (`3272071`). The human imported both FBX files and ran it.
+  - Fabricator menu: rules (`3e8dfa9`), camera and item preview (`a709506`),
+    view and motion (`859a700`), FontFace crash fix (`f6daced`). The human
+    rejected three Codex reference directions ("they all look really bland"),
+    so Claude designed the screen in Figma; the human approved it ("Approved.
+    Build this menu in the game and fix the camera and UI loading.").
+    Codex built it in code as `FabricatorMenuLayout` with filters and a status
+    pill (`29d99a2`). Notes: [FabricatorMenu](systems/FabricatorMenu.md).
+  - Camera bug ("the camera is inside the crafting part"): `FabricatorMarker`
+    looks at the machine, but the code treated its LookVector as the machine's
+    front, so the camera went behind it and the visibility guard pulled it into
+    the body. `GetMarkerDirection` reverses it (`29d99a2`).
+  - Playtest fixes (`911f155`): the arm controller cached absolute rest poses
+    before map generation lifts the camp ~29.5 studs, so a craft left the arms
+    underground; rests are now pivot-relative. Menu camera distance 11–14
+    studs so the whole machine shows like the design; desktop details body
+    ends at the footer so the shared-materials hint isn't clipped.
+- **Calls made without the human:** accepted the fabricator and grinder
+  reference sets and their fix passes; Rifle Battery uses the bracelet icon
+  and locks show plain `LV n` (Codex; neither Recharge icon nor 🔒 glyph was
+  checked); camera distance 11–14 (the design shows the whole machine, the
+  approved spec said fit the item); moved the hand-copied
+  `StarterGui.FabricatorUI` to `ServerStorage.ModelBackups.FabricatorUI_ClassUICopy_2026_10_20`.
+- **Status:** done and playtested on the desktop-size Studio viewport
+  (1202×608), fast mode + `SkipOpening` + `DeliverCoal:2`: the menu builds and
+  opens, the camera sits on the marker side (dot 0.998), Craft makes the T1
+  bracelet, the arms animate and return to rest, and there are no crafting,
+  menu or arm errors. **Not checked:** phone and tablet sizes (the MCP can't
+  set Studio's device emulator), touch, gamepad, reduced motion, sounds.
+  Tests: rules, fabricator-menu, crafting and discovery runners pass;
+  24 arm-controller runtime checks, 30 camera checks.
+- **Studio-side changes:** saved by the human after the camp install. Since
+  then only `Workspace.StudioFastMode = true` (Studio-only flag) was set in
+  Edit. Opening the prompt in tests needs the camera turned toward the console;
+  each `execute_luau` makes the MCP reset the camera to Custom, which can
+  close the menu.
+- **Next:**
+  1. Phone (844×390) and tablet screenshots through the device emulator.
+  2. Spec step 5: retire the hologram fallback once those pass.
+  3. A real Rifle Battery icon and a lock glyph that renders in Inter.
+- **Open questions:**
+  - About 84 MB of untracked image-generation attempts sit in
+    `assets/concepts/fabricator-2026-10-19/`, `grinder-2026-10-19/` and the
+    rejected A/B/C menu mockups. Keep them out of git, or delete them?
+  - Pre-existing warnings seen in every Play: `GeneratorAmbienceController`
+    can't find `GeneratorVisualAnchor`, and HUDController line 202 re-entrancy
+    (code-track's HUD work).

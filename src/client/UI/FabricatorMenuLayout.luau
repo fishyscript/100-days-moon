@@ -256,10 +256,15 @@ local function build(gui: ScreenGui, playerGui: PlayerGui, config: Config): Layo
 		local label = text(root, "NameT", "", ui)
 		label.TextXAlignment = Enum.TextXAlignment.Left
 		local valueH = frame(root, "ValueH")
+		-- Right-aligned row: the dot sits just left of the value at any text width.
+		local valueLayout = listLayout(valueH)
+		valueLayout.FillDirection, valueLayout.HorizontalAlignment, valueLayout.VerticalAlignment =
+			Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center
 		local dot = image(valueH, "Dot", art.DOT)
-		dot.ScaleType = Enum.ScaleType.Fit
+		dot.ScaleType, dot.LayoutOrder = Enum.ScaleType.Fit, 1
 		local value = text(valueH, "ValueT", "", ui)
-		value.TextXAlignment = Enum.TextXAlignment.Right
+		value.TextXAlignment, value.LayoutOrder = Enum.TextXAlignment.Right, 2
+		value.AutomaticSize, value.TextTruncate = Enum.AutomaticSize.X, Enum.TextTruncate.None
 		local track = image(root, "Track", art.TRACK)
 		track.ImageColor3, track.ImageTransparency = colors.DARK, ui.ALPHA.TRACK
 		local fill = frame(track, "Fill")
@@ -376,7 +381,10 @@ local function build(gui: ScreenGui, playerGui: PlayerGui, config: Config): Layo
 			box(row.name, m.MATERIAL_PAD, 0, contentWidth / 2 - m.MATERIAL_PAD, m.MATERIAL_LABEL_HEIGHT)
 			local valueH = row.value.Parent :: Frame
 			box(valueH, contentWidth / 2, 0, contentWidth / 2 - m.MATERIAL_PAD, m.MATERIAL_LABEL_HEIGHT)
-			box(row.dot, 0, (m.MATERIAL_LABEL_HEIGHT - m.DOT) / 2, m.DOT, m.DOT)
+			local valueLayout = valueH:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+			valueLayout.Padding = UDim.new(0, m.VALUE_GAP)
+			row.dot.Size = UDim2.fromOffset(m.DOT, m.DOT)
+			row.value.Size = UDim2.fromOffset(0, m.MATERIAL_LABEL_HEIGHT)
 			row.name.TextSize, row.value.TextSize = m.MATERIAL_TEXT, m.MATERIAL_TEXT
 			box(
 				row.track,

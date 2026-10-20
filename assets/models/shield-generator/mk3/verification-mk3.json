@@ -1,0 +1,239 @@
+{
+  "technical_checks": {
+    "glb_header": true,
+    "budget": true,
+    "height": true,
+    "ground": true,
+    "no_degenerate_triangles": true,
+    "single_material_meshes": true,
+    "names": true,
+    "object_count": true,
+    "triangles": true,
+    "no_textures": true,
+    "no_animation": true,
+    "fbx_binary": true,
+    "source_hashes": true,
+    "comparison_source": true,
+    "full_resolution": true,
+    "roundtrips": true,
+    "saved_rest": true,
+    "independent_component_counts": true,
+    "mask_iou_recomputed": true,
+    "all_six_views": true,
+    "all_cameras_unclipped": true,
+    "four_demo_frames": true,
+    "sampled_ring_flap_clearance": true,
+    "hose_endpoints": true,
+    "indicator_sequence": true,
+    "exact_mk1_palette": true,
+    "required_files": true,
+    "hero_size": true
+  },
+  "all_technical_checks_pass": true,
+  "independent_mesh_component_counts": {
+    "GEN_FootBolts_Yellow": {
+      "expected": 4,
+      "actual": 4
+    },
+    "GEN_Guards_Yellow": {
+      "expected": 2,
+      "actual": 2
+    },
+    "GEN_VentSlots_Recess": {
+      "expected": 6,
+      "actual": 6
+    },
+    "GEN_ServicePanels_Sage": {
+      "expected": 2,
+      "actual": 2
+    },
+    "GEN_Anim_Ring_1_Metal": {
+      "expected": 4,
+      "actual": 4
+    },
+    "GEN_HoseCollars_Metal": {
+      "expected": 2,
+      "actual": 2
+    },
+    "GEN_Anim_Core_Neon": {
+      "expected": 1,
+      "actual": 1
+    },
+    "GEN_IndicatorPanel_Charcoal": {
+      "expected": 1,
+      "actual": 1
+    },
+    "GEN_Anim_Clamp_1_Yellow": {
+      "expected": 1,
+      "actual": 1
+    },
+    "GEN_Anim_Clamp_2_Yellow": {
+      "expected": 1,
+      "actual": 1
+    },
+    "GEN_Anim_Clamp_3_Yellow": {
+      "expected": 1,
+      "actual": 1
+    },
+    "GEN_Anim_Clamp_4_Yellow": {
+      "expected": 1,
+      "actual": 1
+    },
+    "GEN_Anim_Clamp_1_Metal": {
+      "expected": 2,
+      "actual": 2
+    },
+    "GEN_Anim_Clamp_2_Metal": {
+      "expected": 2,
+      "actual": 2
+    },
+    "GEN_Anim_Clamp_3_Metal": {
+      "expected": 2,
+      "actual": 2
+    },
+    "GEN_Anim_Clamp_4_Metal": {
+      "expected": 2,
+      "actual": 2
+    },
+    "GEN_Anim_Hose_1_Charcoal": {
+      "expected": 1,
+      "actual": 1
+    },
+    "GEN_Anim_Hose_2_Charcoal": {
+      "expected": 1,
+      "actual": 1
+    },
+    "GEN_Anim_Clamp_3_Collars": {
+      "expected": 1,
+      "actual": 1
+    },
+    "GEN_Anim_Clamp_4_Collars": {
+      "expected": 1,
+      "actual": 1
+    }
+  },
+  "all_iou_gates_pass": false,
+  "exact_reference_match": false,
+  "iou_by_view": {
+    "front": 0.929623,
+    "back": 0.910503,
+    "left": 0.925938,
+    "right": 0.923666,
+    "top": 0.890701,
+    "three-quarter": 0.85471
+  },
+  "artifacts": {
+    "build_mk3.py": {
+      "bytes": 19765,
+      "sha256": "28fbc3ff4407d54858d80aca46fff07e21761007032f5c39dbe2b111cfb936f2"
+    },
+    "run_mk3.py": {
+      "bytes": 1900,
+      "sha256": "d91a13e93a8f3a7635e5d5787796897d6fa278ba6f475b9bcc890bd5e85c7ec9"
+    },
+    "kit_mk3.py": {
+      "bytes": 22832,
+      "sha256": "c161214191d61a6932dab09ae5295c1ea5f49c91cf3d6e27e0c19669fabbb219"
+    },
+    "Shield_Generator_MK3.blend": {
+      "bytes": 1649100,
+      "sha256": "eb18f45383028e0cdfbc44efe7080b1775e9cc488af8483ef0b2a5456e186477"
+    },
+    "Shield_Generator_MK3.fbx": {
+      "bytes": 470476,
+      "sha256": "c1463fcafb7cb0053bcc9d06b2aeead70abdcc3f3399fdd4baeec49475561b97"
+    },
+    "Shield_Generator_MK3.glb": {
+      "bytes": 568872,
+      "sha256": "47e49e48c8e8ebbcd0201de4a637c89da27a8ab30215326cabb608f0496d4db4"
+    },
+    "mk3-three-quarter.png": {
+      "bytes": 777932,
+      "sha256": "667480dbf2cbd0e79329d114eb191c292ba07eeabbfce76aa5bb25aded3a57f6",
+      "dimensions": [
+        1000,
+        1000
+      ]
+    },
+    "mk3-sheet.png": {
+      "bytes": 1766045,
+      "sha256": "3edff67b6c601d9f90271c467ba84bcaac5a4f38dcd32f4d71404c136e66b448",
+      "dimensions": [
+        1800,
+        1310
+      ]
+    },
+    "anim-check.png": {
+      "bytes": 601102,
+      "sha256": "e37a037fa5783b58a572a6491bc59d9b2a8f18d23a0234f4602b516f295e6816",
+      "dimensions": [
+        2000,
+        565
+      ]
+    },
+    "pivots.json": {
+      "bytes": 108180,
+      "sha256": "73e58d54ae3001c6367abd4680a68b53fc4e220ded5883d0117e9f3ed8862c53"
+    },
+    "mesh-report.json": {
+      "bytes": 25323,
+      "sha256": "05c788de9d42fb2187581f72ce8773da066c9708ce974c7aee74f0f1fe4659f9"
+    },
+    "compare.json": {
+      "bytes": 9233,
+      "sha256": "3f8c65cc8adc17af301586f730520d4a316a7822649b833c6c12cbb2919a69ad"
+    },
+    "README.md": {
+      "bytes": 8523,
+      "sha256": "2d865eec360b481d040d87edd1f55e829b7c4a8289dded94ea0d98dedd120df5"
+    },
+    "compare-front.png": {
+      "bytes": 1076748,
+      "sha256": "80b623f3534f9c9d1ea7e31cb94732d7f3306ec6d34eb0ae58b4a2ca88f59786",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "compare-back.png": {
+      "bytes": 1051131,
+      "sha256": "d59a3f353348e5a8c4e9c7b485b48638d4cb6c12c73472a5c24c2eb452a42419",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "compare-left.png": {
+      "bytes": 1191840,
+      "sha256": "578e8521bd04a82a41e2a409378c96f12da291c274049a54f8a48f933c6fd0bf",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "compare-right.png": {
+      "bytes": 1191733,
+      "sha256": "1c084d1900932a2793b496ee545c34fa231022ba8ad53ee802ca6656b84d099e",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "compare-top.png": {
+      "bytes": 1694314,
+      "sha256": "95b7369bb926597103b32dfe7ce4423e2d5f29007df1d583b615e837035b8aea",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "compare-three-quarter.png": {
+      "bytes": 1376900,
+      "sha256": "36a9a673a813de4740831ad8523c6611ba19987f29faa8bdb17b192bf661ed15",
+      "dimensions": [
+        1952,
+        720
+      ]
+    }
+  }
+}

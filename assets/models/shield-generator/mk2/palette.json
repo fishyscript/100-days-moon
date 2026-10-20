@@ -1,0 +1,21 @@
+{
+  "inherits": "../palette.json",
+  "source": "../../../concepts/shield-generator-2026-10-19/mk2/view-three-quarter.png",
+  "sampling": "Median sRGB of window side patch, top-left pixel coordinates.",
+  "materials": {
+    "WindowCyan": {
+      "srgb_hex": "#05B4C3",
+      "RobloxMaterial": "Glass",
+      "material_name": "Glass_WindowCyan",
+      "sample_rect_px": [
+        472,
+        328,
+        482,
+        405
+      ],
+      "alpha": 0.045,
+      "transmission": 0.0,
+      "ior": 1.1
+    }
+  }
+}

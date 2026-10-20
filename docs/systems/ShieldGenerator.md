@@ -23,6 +23,19 @@ Sends `GeneratorFuelBurst { position }` to clients and `GeneratorFuelRejected { 
 
 [GameConfig.luau](../../src/shared/Config/GameConfig.luau): `GENERATOR.LEVELS`, starting/first-active levels, startup/restart fuel requirements and percentages, maximum fuel, max-level shield capacity/regeneration, intake interval, `VISUALS`, `FUEL_INTAKE`, `COLLISION`, and `PRESENTATION`; `RUN.STATE_REPLICATION_INTERVAL_SECONDS`, `RUN_OPENING` construction/corpse-fuel/phase/oxygen-reserve attributes, `MAP_GENERATION` readiness/reveal attributes, `CRAFTING.GRINDER`, and enemy tag/path-label settings. Audio clients also read `AUDIO.GENERAL` and `AUDIO.GENERATOR_AMBIENCE`. [Server](../../src/server/Systems/ShieldGenerator.luau), [VFX](../../src/client/Controllers/GeneratorFuelVfxController.luau), [ambience](../../src/client/Controllers/GeneratorAmbienceController.luau)
 
+## Models (remake in progress, 2026-10-20)
+
+New Blender models for all five levels are built and exported but **not yet in
+Studio**: the templates in `ServerStorage.Assets.HighFidelityPipeline` are still
+the old part-built ones. The template contract is unchanged (direct
+`GeneratorRoot` PrimaryPart at the base centre, front −Z, exact five names from
+`GENERATOR.VISUALS`; [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau)).
+The install tool keeps that contract, marks Neon parts `GeneratorPowerReactive`,
+adds one core PointLight per level (the old templates only had lights), and
+swaps only `Workspace.GameMap.Generator.Visual`; the legacy `Root` still drives
+`GeneratorVisualAnchor` and `ShieldOrigin`. Brief: [shield-generator](../assets/shield-generator.md);
+tool: `tools/model-install/README.md`.
+
 ## Known issues
 
 - Settings step 9: [GeneratorFuelVfxController](../../src/client/Controllers/GeneratorFuelVfxController.luau)

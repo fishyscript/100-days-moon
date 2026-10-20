@@ -1,0 +1,336 @@
+{
+  "technical_checks": {
+    "budget": true,
+    "part_count": true,
+    "part_names_preserved": true,
+    "object_prefixes": true,
+    "no_degenerate_triangles": true,
+    "rear_shell_planarity": true,
+    "reported_triangles_sum": true,
+    "single_material_meshes": true,
+    "ground_bound": true,
+    "revised_dimensions": true,
+    "resolution_1_override": true,
+    "pass1_scores_preserved": true,
+    "source_hashes": true,
+    "comparisons_match_final_source": true,
+    "final_comparison_resolution": true,
+    "fixed_camera_control": true,
+    "fbx_roundtrip": true,
+    "glb_roundtrip": true,
+    "saved_blend_rest": true,
+    "rest_matrices": true,
+    "pulse_centres": true,
+    "exported_pivot_axes_and_scale": true,
+    "flap_clears_plinth": true,
+    "four_demo_frames": true,
+    "flap_hinge_demo": true,
+    "core_pulse_demo": true,
+    "bars_sequence": true,
+    "unclipped_cameras": true,
+    "persisted_mask_scores": true,
+    "glb_actual_names": true,
+    "glb_actual_count": true,
+    "glb_one_primitive_per_mesh": true,
+    "glb_no_textures": true,
+    "glb_no_animation": true,
+    "glb_actual_triangle_count": true,
+    "glb_actual_bezel_follower": true,
+    "fbx_binary_header": true,
+    "required_artifacts_present": true,
+    "final_hero_resolution": true
+  },
+  "all_technical_checks_pass": true,
+  "exact_reference_match": false,
+  "all_orthographic_iou_gates_pass": false,
+  "io_us": {
+    "front": 0.926079,
+    "back": 0.926156,
+    "left": 0.94707,
+    "right": 0.940971,
+    "top": 0.70933,
+    "three-quarter": 0.907656
+  },
+  "artifacts": {
+    "Shield_Generator_MK1.blend": {
+      "bytes": 1350591,
+      "sha256": "ddf188bb7dc34472d94f8fbbae586dc42c2220795391c9c6c91c676a8f3f92da"
+    },
+    "Shield_Generator_MK1.fbx": {
+      "bytes": 306940,
+      "sha256": "7a409b561ec5766d35a67d7fd1be274b25b9cf4736f0031c6be12b728cbb9ab7"
+    },
+    "Shield_Generator_MK1.glb": {
+      "bytes": 366600,
+      "sha256": "f51cf7b80e0451e63b297ffabc835bfcab0ce972007bbdb4dc113757936cc383"
+    },
+    "mk1-three-quarter.png": {
+      "bytes": 1074529,
+      "sha256": "bcc72359799620fb388ac60a517c7a91188ca07a4686d43bf6d49dbd05878b8c",
+      "dimensions": [
+        1000,
+        1000
+      ]
+    },
+    "mk1-sheet.png": {
+      "bytes": 2228142,
+      "sha256": "e13927b1786fe8b09dc9e94da51f053bfb5d9d9a29ab0a9bedc03bc29dc1afee",
+      "dimensions": [
+        1800,
+        1310
+      ]
+    },
+    "anim-check.png": {
+      "bytes": 678920,
+      "sha256": "d5bfbb105c1562c2698626d0d90498c0784b11cd7a7a9c527a19ae6048c112c3",
+      "dimensions": [
+        2000,
+        565
+      ]
+    },
+    "palette.json": {
+      "bytes": 2237,
+      "sha256": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1"
+    },
+    "pivots.json": {
+      "bytes": 11391,
+      "sha256": "c569558edcb0adaefa15cd9460738558dfc0ee3adc74fbf660440c89290dca9a"
+    },
+    "mesh-report.json": {
+      "bytes": 17734,
+      "sha256": "4d8d05f1d763570e35826c6ad34033d1ddd91c5d63bf22535cab5b29a27ad26a"
+    },
+    "compare.json": {
+      "bytes": 7441,
+      "sha256": "f386de378d881bfb34e1c386961ca995185e5734aff99013b53f5fb5589fb0cd"
+    },
+    "README.md": {
+      "bytes": 11888,
+      "sha256": "663f99cecac504af999c1a93d701638693a08ed72c7f32a80bd5b9b0af611b9d"
+    },
+    "gen_kit.py": {
+      "bytes": 18983,
+      "sha256": "4adfc0f4e36a9d826fdfe291e3ea2630b3f8b0c0a71f06f83bda39e5df96a422"
+    },
+    "build_mk1.py": {
+      "bytes": 54156,
+      "sha256": "d0fc7019c865d955a5246e9007698b9a168240186d428a764d9cdaefafed4c69"
+    },
+    "run_mk1.py": {
+      "bytes": 1300,
+      "sha256": "3935e008741ae8e3306ff26167e70fa025a1a9cb1a5e8ba645e520ce5e180c82"
+    },
+    "pivot-export-check.json": {
+      "bytes": 2938,
+      "sha256": "ec83c1bcdc1065ffd36bd433f1b6f94354bac9d1745c41d83087134476b2d24b"
+    },
+    "verify_export_pivots.py": {
+      "bytes": 3046,
+      "sha256": "b93809e1b831db203da93b37cdcac8f8a6e23e38fa4d27af72441eac20f2620a"
+    },
+    "verify_mk1.py": {
+      "bytes": 8496,
+      "sha256": "44458eb2dda0a8d3069fcdd81e408198a10fd4d6f5e74560d64dc106c8bd9fca"
+    },
+    "pass2-measurements.json": {
+      "bytes": 5028,
+      "sha256": "8ddbfa3d58b3d547d6ddca4d46df98b8761892eebb27054bd565d955b1ba57f1"
+    },
+    "pass2-fixed-camera.json": {
+      "bytes": 7068,
+      "sha256": "4a624dfac0b4f2e11371d5aeba1a410afb7deafbb1b656e39ed8a11b535e6e35"
+    },
+    "compare-front.png": {
+      "bytes": 1419018,
+      "sha256": "9d65c80e6e9a749b8ae33a686edddf45bd91081c9a79ed2ea33924897ebdabdb",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "compare-back.png": {
+      "bytes": 1175791,
+      "sha256": "358960bc3b5af0200ac03a96d915d40ac5995a4c53eb23df92f5763858b88c35",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "compare-left.png": {
+      "bytes": 1113480,
+      "sha256": "6b1f0d25d26cfb13f35050427d4af52cde144b215e1d12012307855783aa1dfd",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "compare-right.png": {
+      "bytes": 1109657,
+      "sha256": "558633b97db9fb5895e178958b4ea9870dacfa06dfd91980b7ab2fc303e2c3e1",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "compare-top.png": {
+      "bytes": 1557535,
+      "sha256": "60bfe8375b8d8cf2cbc27a0d1951a1d9cfd00bf722cd08cdde25e68b39a13ab6",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "compare-three-quarter.png": {
+      "bytes": 1651120,
+      "sha256": "5529d8b8d4aa41efade964fdd3959bdf5df22a8255d829c2478d6f59d70eee47",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "pass2-fixed-camera/compare-front.png": {
+      "bytes": 1300735,
+      "sha256": "82d9075e32ae2918943fee9828655e116b3267886e2ad2e8ffa7469a0b0e0c9c",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "pass2-fixed-camera/compare-back.png": {
+      "bytes": 1056981,
+      "sha256": "5af4316980e89fd9e8a4279bdaa2a3df148a1ca084132cd4d928839721614fe7",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "pass2-fixed-camera/compare-left.png": {
+      "bytes": 1011005,
+      "sha256": "65f7eada714443c6288071d969f9b833298e732241deaf022938fa9a84613f80",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "pass2-fixed-camera/compare-right.png": {
+      "bytes": 1000212,
+      "sha256": "abb1eab9250613c22633fe69a4d3c0b1c7262642d23312ac173875ea79dacf02",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "pass2-fixed-camera/compare-top.png": {
+      "bytes": 1484589,
+      "sha256": "cecd640b0355840e47e0adb0dbabc70dc37bf96542a1822b5577f0452c9f7c56",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "pass2-fixed-camera/compare-three-quarter.png": {
+      "bytes": 1400224,
+      "sha256": "c5fcaa8a4b6e2a73548cdf53b94821b176d9cc92b4f0fcbce4672672cbe1a034",
+      "dimensions": [
+        1952,
+        720
+      ]
+    },
+    "mask-front.png": {
+      "bytes": 11894,
+      "sha256": "cba75cb245d0886ba9fadb73e6143e76ed30a27a8a1ba4e33d88d1cbb5c614b6",
+      "dimensions": [
+        1280,
+        640
+      ]
+    },
+    "mask-back.png": {
+      "bytes": 11601,
+      "sha256": "cf8a6dfd8ab7a28135d7aeac76fe35af84c04d129bd6d1a55d66651d14032e1e",
+      "dimensions": [
+        1280,
+        640
+      ]
+    },
+    "mask-left.png": {
+      "bytes": 11622,
+      "sha256": "499ec7b6fb0267d51ebce132bdd53b9f4854b0dad463a7ab8c5d4eeeedf5fbc7",
+      "dimensions": [
+        1280,
+        640
+      ]
+    },
+    "mask-right.png": {
+      "bytes": 11634,
+      "sha256": "26f8a47b68af0147a071daca4fa002fbac89c9e38313cc464aedb1fd3d01095c",
+      "dimensions": [
+        1280,
+        640
+      ]
+    },
+    "mask-top.png": {
+      "bytes": 9852,
+      "sha256": "e2564dd09cf0f55da0556760a1a4f6cd3c28f6863c0296a38ba42ff4297ef634",
+      "dimensions": [
+        1280,
+        640
+      ]
+    },
+    "mask-three-quarter.png": {
+      "bytes": 10847,
+      "sha256": "4b014962726b9552ead1a6292e7ea62d98368d904adff3965def507d5c0fc9b6",
+      "dimensions": [
+        1280,
+        640
+      ]
+    },
+    "pass2-fixed-camera/mask-front.png": {
+      "bytes": 11920,
+      "sha256": "31a0d1f87246b80df48f73508bc03247b0d14b3b653c9bbe41af69f92727aab4",
+      "dimensions": [
+        1280,
+        640
+      ]
+    },
+    "pass2-fixed-camera/mask-back.png": {
+      "bytes": 11554,
+      "sha256": "cb8e51ee14704157f4c624bbff1319cb7d8ef54b3aeb3a8f5bb560b4590c2b89",
+      "dimensions": [
+        1280,
+        640
+      ]
+    },
+    "pass2-fixed-camera/mask-left.png": {
+      "bytes": 11622,
+      "sha256": "499ec7b6fb0267d51ebce132bdd53b9f4854b0dad463a7ab8c5d4eeeedf5fbc7",
+      "dimensions": [
+        1280,
+        640
+      ]
+    },
+    "pass2-fixed-camera/mask-right.png": {
+      "bytes": 11634,
+      "sha256": "26f8a47b68af0147a071daca4fa002fbac89c9e38313cc464aedb1fd3d01095c",
+      "dimensions": [
+        1280,
+        640
+      ]
+    },
+    "pass2-fixed-camera/mask-top.png": {
+      "bytes": 9852,
+      "sha256": "e2564dd09cf0f55da0556760a1a4f6cd3c28f6863c0296a38ba42ff4297ef634",
+      "dimensions": [
+        1280,
+        640
+      ]
+    },
+    "pass2-fixed-camera/mask-three-quarter.png": {
+      "bytes": 10366,
+      "sha256": "9fc6dbaae46ad6dea09c833d2c8db6b294167b8a4c3e599b999b4d497fce77b1",
+      "dimensions": [
+        1280,
+        640
+      ]
+    }
+  }
+}

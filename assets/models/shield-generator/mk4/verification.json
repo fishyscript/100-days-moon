@@ -1,0 +1,222 @@
+{
+  "scope": "Offline Blender/export/file checks only. No Studio or runtime claims.",
+  "checks": {
+    "triangle_budget": true,
+    "height_and_ground": true,
+    "single_material_meshes": true,
+    "fresh_source_hashes": true,
+    "comparisons_from_same_source": true,
+    "final_render_quality": true,
+    "fbx_reimport": true,
+    "glb_reimport": true,
+    "saved_rest_pose": true,
+    "demo_four_frames": true,
+    "all_twenty_moving_objects_in_demo": true,
+    "ring_pair_demo_samples_clear": true,
+    "ring_fork_demo_samples_clear": true,
+    "ring_static_demo_samples_clear": true,
+    "core_static_continuous_clearance": true,
+    "core_fork_sampled_clearance": true,
+    "intake_flap_samples_clear": true,
+    "ring_core_continuous_clearance": true,
+    "original_animation_groups_preserved": true,
+    "original_object_names_preserved": true,
+    "baseline_comparison_preserved": true,
+    "shared_files_unchanged_this_fix_pass": true,
+    "ring_sample_angles_and_counts": true,
+    "fork_sample_angles_and_counts": true,
+    "flap_sample_angles_and_counts": true,
+    "sample_clearance_recomputed": true,
+    "glb_file_mesh_names": true,
+    "glb_file_triangle_count": true,
+    "glb_file_no_animation": true,
+    "glb_file_one_material_per_mesh": true,
+    "all_required_files_exist": true,
+    "all_final_source_renders_1000px": true,
+    "shared_kit_and_palette_unchanged_since_iteration_02": true
+  },
+  "technical_checks_pass": true,
+  "exact_reference_gate_pass": false,
+  "exact_reference_match": false,
+  "silhouette_iou": {
+    "front": 0.744381,
+    "back": 0.72074,
+    "left": 0.740889,
+    "right": 0.752872,
+    "top": 0.776995,
+    "three-quarter": 0.824858
+  },
+  "silhouette_iou_before_after": {
+    "front": [
+      0.802912,
+      0.744381
+    ],
+    "back": [
+      0.773237,
+      0.72074
+    ],
+    "left": [
+      0.81887,
+      0.740889
+    ],
+    "right": [
+      0.819501,
+      0.752872
+    ],
+    "top": [
+      0.928623,
+      0.776995
+    ],
+    "three-quarter": [
+      0.694128,
+      0.824858
+    ]
+  },
+  "bounds_min": [
+    -4.58708,
+    -3.540857,
+    0.0
+  ],
+  "bounds_max": [
+    4.58708,
+    3.085565,
+    12.15
+  ],
+  "dimensions": [
+    9.17416,
+    6.626422,
+    12.15
+  ],
+  "triangles": 11284,
+  "image_sizes": {
+    "mk4-three-quarter.png": [
+      1000,
+      1000
+    ],
+    "mk4-sheet.png": [
+      1800,
+      1310
+    ],
+    "anim-check.png": [
+      2000,
+      565
+    ],
+    "compare-front.png": [
+      1952,
+      720
+    ],
+    "compare-back.png": [
+      1952,
+      720
+    ],
+    "compare-left.png": [
+      1952,
+      720
+    ],
+    "compare-right.png": [
+      1952,
+      720
+    ],
+    "compare-top.png": [
+      1952,
+      720
+    ],
+    "compare-three-quarter.png": [
+      1952,
+      720
+    ],
+    "mask-front.png": [
+      1280,
+      640
+    ],
+    "mask-back.png": [
+      1280,
+      640
+    ],
+    "mask-left.png": [
+      1280,
+      640
+    ],
+    "mask-right.png": [
+      1280,
+      640
+    ],
+    "mask-top.png": [
+      1280,
+      640
+    ],
+    "mask-three-quarter.png": [
+      1280,
+      640
+    ],
+    "render-front.png": [
+      1000,
+      1000
+    ],
+    "render-back.png": [
+      1000,
+      1000
+    ],
+    "render-left.png": [
+      1000,
+      1000
+    ],
+    "render-right.png": [
+      1000,
+      1000
+    ],
+    "render-top.png": [
+      1000,
+      1000
+    ],
+    "render-three-quarter.png": [
+      1000,
+      1000
+    ]
+  },
+  "sha256": {
+    "build_mk4.py": "4b51af7d4d6db197ba44d237432754cba9bf648a9c5ddf32f48561c23aedba85",
+    "run_mk4.py": "9bf08bbc7ed4869a5a8108a550f12c9a9fdf3719a6544acc3acdbcb1b8e45c36",
+    "kit_mk4.py": "eaae357e903fe04bcd1bb1220ba49ed5268e9646a3fdd3cc466d17e2dbd165c3",
+    "verify_mk4.py": "5c10bb654ad23ee2a5cfa69aa10b6555e24d440711c7cdaea249d0259e5e72e6",
+    "Shield_Generator_MK4.blend": "d6ea1087f369ac2a3b791a1b1e08a79e2838d842ea85a1b2dc257eadce6acb75",
+    "Shield_Generator_MK4.fbx": "0685c4ca49f60ecf2f6bf4a8c760d803217cb1a0252f8aa81d3b0e92a90f2e91",
+    "Shield_Generator_MK4.glb": "bbdd7d0ef8d0fa54906f600ec90a3257f5d1f74afac9fb01ecb8afc4dffd3eb5",
+    "mk4-three-quarter.png": "06b9df6c88b16b0462c66e6ea71436bdca968f9d62f326d28f7d4198489956c7",
+    "mk4-sheet.png": "18e2991865992fe13505939ad153cb7a52f9c8ba943215073b78127cf9f5f95a",
+    "compare.json": "9ac78aaace69168058dcf4e7f06fb98844ce0928da9f50fd1e27e1e715f028d2",
+    "pivots.json": "61dfda1d71941d5802b6b9984add2988bd0694bb4d8d82391ede433e817581f1",
+    "mesh-report.json": "70b945ef4357cea3df61c96bd89c935b72494a4f0cfb9243bd6fa8539c785d21",
+    "README.md": "ec03be9fb46f4195089016f19d71046bafc04d6fefdb9c378b6a741b5b0a95d7",
+    "anim-check.png": "670597d042757363e52925a8756c428a7355e6d6efa8ef2954664f1a468a11d9",
+    "fix-pass-measurements.json": "376a8d904e3bb21891666b8ed6750c74d75420cb93390330365009164cb7fba0",
+    "fix-pass-protected-hashes.json": "ac6f06d0a89472cf28961720fbc369494de5175277bc637be1908da8a3a0b76b",
+    "compare-front.png": "0875585cf7eb3b8281237bbdba0b55873b2620befd1485d9348e6b91fa68865e",
+    "compare-back.png": "538e9c5330d8de102816a694d4abbcfbd6b83037ac38b3387f36fc6c9ac9c824",
+    "compare-left.png": "069a0f5bc573539fe831978a0fdc9e31ff6be2916abcb9a0ac81ca70422ddd4a",
+    "compare-right.png": "90cdff565e7405d038f0fcb5d5e1df65ad7380438575b2c4418f0fef161888e5",
+    "compare-top.png": "502fa493fe1fe98282e3b0e0f0de43332ba971af714a300acb6c2db238c4ef5b",
+    "compare-three-quarter.png": "82769ed95c028fb0cb34d464b4846a4b5f75d331cee031361c96e2c888fc37d2",
+    "mask-front.png": "07f74202177c884af6bfbce902a832218af2dd50a7d811f2bffb2a9f83cd8986",
+    "mask-back.png": "270926cd0e9a3234a9c4f6105155260fa2a06f42a12ced3985e36752daeae551",
+    "mask-left.png": "63d7ddbb6bcba9225d8f76213fc52b912765ab9eba7b62f2b30423b1ea8506fd",
+    "mask-right.png": "de0fe837ed68d785aa63cbe621483b760062a46a6e60c8124d10f837821398a7",
+    "mask-top.png": "3b59f325f64038603239af29025c4dae531deedd5d12d66f9f93c5faaa1f87fa",
+    "mask-three-quarter.png": "2900e957d7327b29fa99c724f554e6de2183aa60d62723f89ed13efac2c1fb2d",
+    "render-front.png": "a36f1b11b26224477b21fac258adebab5b475a43e0ded1d0d150b4befdb70f18",
+    "render-back.png": "141003ebac1df4037fe87560ce7985dab9e0eeda4fb659792c62be1013006c20",
+    "render-left.png": "ad04a630a6ad7a5db71fd8e606be970ae4911c228e8c9e84c6bee2518f695808",
+    "render-right.png": "4171bee149eaac74759b906424db2eb8ed820620693b1df1fcf0739fe39a402f",
+    "render-top.png": "dab88d99659947d322745dd8ef28c1e4ebf987626222633b0681fe8f08d1fee8",
+    "render-three-quarter.png": "b5a7ef784e96d2e5dec9ac8d04db43965bdecc3be0159c85fb070cfea4a8c892"
+  },
+  "limitations": [
+    "The asset does not meet the required all-view 0.92 silhouette gate.",
+    "Offset rings use synchronized bounded counter-twist, not unrestricted spin.",
+    "Ring/ring, ring/fork, ring/static, core/fork and flap motion clearances are sampled checks.",
+    "The adjusted reference classifier differs from the raw MK1 threshold; both results are retained.",
+    "The master camera changed from perspective azimuth15/elevation12 to orthographic azimuth24/elevation20. Before/after scores include camera alignment, not geometry alone.",
+    "Group members and pivot roles are preserved; coordinates and ring axes were updated for the new geometry.",
+    "No new verified MK3 physical brightness comparison or Roblox Neon test."
+  ]
+}

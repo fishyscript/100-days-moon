@@ -1,0 +1,250 @@
+{
+  "method": {
+    "alignment": "Unmodified gen_kit.compare: uniform longest-bounds fit and centering, no anisotropic warp or mask dilation.",
+    "reference_mask": "Saturation > .09 OR max RGB < 112; fill only enclosed highlight holes <=1000 source pixels.",
+    "model_mask": "Transparent model alpha > .5; floor and shadows excluded.",
+    "limits": "Silhouette IoU does not measure internal details or prove an exact match.",
+    "comparison_background": "Saved model mask composites model background to neutral RGB 196; object pixels, reference pixels and IoU masks unchanged."
+  },
+  "views": {
+    "front": {
+      "silhouette_iou": 0.929623,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        21,
+        67,
+        1233,
+        1149
+      ],
+      "render_bounds_px": [
+        39,
+        87,
+        961,
+        910
+      ],
+      "reference_alignment_scale": 0.5016501650165016,
+      "render_alignment_scale": 0.6594360086767896,
+      "reference_silhouette_pixels": 734811,
+      "render_silhouette_pixels": 410164,
+      "render_not_clipped": true
+    },
+    "back": {
+      "silhouette_iou": 0.910503,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        43,
+        51,
+        1271,
+        1148
+      ],
+      "render_bounds_px": [
+        39,
+        88,
+        961,
+        939
+      ],
+      "reference_alignment_scale": 0.495114006514658,
+      "render_alignment_scale": 0.6594360086767896,
+      "reference_silhouette_pixels": 779604,
+      "render_silhouette_pixels": 446603,
+      "render_not_clipped": true
+    },
+    "left": {
+      "silhouette_iou": 0.925938,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        67,
+        50,
+        1175,
+        1139
+      ],
+      "render_bounds_px": [
+        82,
+        88,
+        918,
+        942
+      ],
+      "reference_alignment_scale": 0.5487364620938628,
+      "render_alignment_scale": 0.711943793911007,
+      "reference_silhouette_pixels": 675002,
+      "render_silhouette_pixels": 410982,
+      "render_not_clipped": true
+    },
+    "right": {
+      "silhouette_iou": 0.923666,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        77,
+        50,
+        1181,
+        1138
+      ],
+      "render_bounds_px": [
+        82,
+        88,
+        918,
+        942
+      ],
+      "reference_alignment_scale": 0.5507246376811594,
+      "render_alignment_scale": 0.711943793911007,
+      "reference_silhouette_pixels": 667920,
+      "render_silhouette_pixels": 411507,
+      "render_not_clipped": true
+    },
+    "top": {
+      "silhouette_iou": 0.890701,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        64,
+        67,
+        1192,
+        1163
+      ],
+      "render_bounds_px": [
+        39,
+        82,
+        961,
+        918
+      ],
+      "reference_alignment_scale": 0.5390070921985816,
+      "render_alignment_scale": 0.6594360086767896,
+      "reference_silhouette_pixels": 1101870,
+      "render_silhouette_pixels": 677121,
+      "render_not_clipped": true
+    },
+    "three-quarter": {
+      "silhouette_iou": 0.85471,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        30,
+        52,
+        1219,
+        1196
+      ],
+      "render_bounds_px": [
+        88,
+        154,
+        912,
+        888
+      ],
+      "reference_alignment_scale": 0.511354079058032,
+      "render_alignment_scale": 0.7378640776699029,
+      "reference_silhouette_pixels": 741000,
+      "render_silhouette_pixels": 344095,
+      "render_not_clipped": true
+    }
+  },
+  "camera_parameters": {
+    "front": [
+      0,
+      0,
+      [
+        0,
+        0,
+        5.5
+      ],
+      13.4
+    ],
+    "back": [
+      180,
+      4,
+      [
+        0,
+        0,
+        5.5
+      ],
+      13.4
+    ],
+    "left": [
+      -90,
+      4,
+      [
+        0,
+        0,
+        5.5
+      ],
+      13.4
+    ],
+    "right": [
+      90,
+      4,
+      [
+        0,
+        0,
+        5.5
+      ],
+      13.4
+    ],
+    "top": [
+      0,
+      90,
+      [
+        0,
+        0,
+        0
+      ],
+      13.4
+    ],
+    "three-quarter": [
+      8,
+      12,
+      [
+        0,
+        0,
+        5.2
+      ],
+      16.5
+    ]
+  },
+  "camera_projection": {
+    "front": "orthographic",
+    "back": "orthographic",
+    "left": "orthographic",
+    "right": "orthographic",
+    "top": "orthographic",
+    "three-quarter": "orthographic"
+  },
+  "source_sha256": {
+    "build_mk3.py": "28fbc3ff4407d54858d80aca46fff07e21761007032f5c39dbe2b111cfb936f2",
+    "kit_mk3.py": "c161214191d61a6932dab09ae5295c1ea5f49c91cf3d6e27e0c19669fabbb219",
+    "run_mk3.py": "d91a13e93a8f3a7635e5d5787796897d6fa278ba6f475b9bcc890bd5e85c7ec9",
+    "..\\gen_kit.py": "4adfc0f4e36a9d826fdfe291e3ea2630b3f8b0c0a71f06f83bda39e5df96a422",
+    "..\\palette.json": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1"
+  },
+  "build_parameters": {
+    "resolution": 1000,
+    "samples": 48,
+    "denoising": true,
+    "threads": 4
+  },
+  "exact_reference_match": false,
+  "remaining_visible_differences": [
+    "References are not mutually exact projections: front/side footprint W/D is 1.1009-1.1049; top W/D is 1.0292 (6.97-7.36% disagreement). The model follows front and sides.",
+    "Reference elevations show rear pads above front pads and visible foot/deck tops despite dead-level prompts; four identical-height physical clamps cannot reproduce those occlusions exactly.",
+    "The top reference crystal and ring occupy a different fraction of the footprint from master/front; master/front proportions govern the model.",
+    "The top intake is only about 4% of footprint left of centre versus about 7% in the front; the model uses the front offset.",
+    "Ring centre inferred from front is Z 7.64 studs; back/side imply about 7.86 (0.22 higher). The authored ring is Z 7.66. Side base/rim top is about 0.35 studs higher in the images than front.",
+    "Front crystal width is about 3.19 studs; side width is about 3.04. A regular hexagon matching the front gives only 2.77 in side view. The six-sided model uses a 1.10 Y cross-section factor, retaining master/front width; its overhead hexagon therefore differs from the top image.",
+    "Hose base positions conflict: top places them around the side midpoints; side elevations place them about 3.3 studs toward the rear. Authored bases are Y +1.10, joining the rear clamps. Side hose silhouette and top bend locations remain different.",
+    "Master projection remains approximate: lower-body perspective, ring ellipse, crystal framing and foot-lug positions do not all register under one physical camera. Raw IoU is reported without image warping.",
+    "The model ring/connector assembly and crystal occupy less overhead area than the top reference. The reference top uses a larger relative emitter assembly than front/master.",
+    "The front indicator is partly visible from directly above because its supporting wall is sloped; the generated top reference hides it despite showing the sloped front edge.",
+    "Rim panel segmentation, hidden bolt schedule, foot pocket outlines, clamp marks, hose bends, canopy corners and small bevel highlights are inferred approximations.",
+    "MK1 palette is reproduced exactly; reference illumination, crystal colour gradients, glow, specular highlights and shadowing are not identical to flat material renders."
+  ],
+  "all_iou_gates_pass": false,
+  "final_visual_review": [
+    "The master render remains wider and shorter in projection, with different near-foot positions, ring ellipse and crystal framing.",
+    "The crystal is paler and flatter than the reference: top facets have weaker contrast, the lower point is darker, and the six overhead triangular facets are largely washed out.",
+    "The ring's luminous band/top strip, connector silhouettes and bolt profiles do not exactly match the reference thicknesses.",
+    "Clamp beams and feet are broader/simpler; yellow hooks read as flatter top bars rather than the reference's thicker angled caps. Rear-arm overlap and shallow marks differ.",
+    "The central seat has a simpler profile and fewer visible interior facet details.",
+    "Hose bases, bend shapes and coupling orientations differ, especially in the side and top views.",
+    "Foot-lug pocket outlines, slopes, bevels and anchor seating differ.",
+    "Intake opening proportions, canopy corners, sill/lip profile and guard thickness differ; the guards read narrower.",
+    "Indicator placement, fastener appearance and bar highlights differ. Part of the indicator remains visible overhead.",
+    "Vent plate angles/placement, rim segmentation, panel seams and small fastener positions do not register exactly.",
+    "The orange stripe reads lower/darker in some views; the overall lighting, neon saturation, gloss, bevel highlights and shadows differ.",
+    "Overhead, the ring/core assembly occupies less area relative to the base; the model footprint and stretched six-sided crystal differ from the top reference."
+  ]
+}

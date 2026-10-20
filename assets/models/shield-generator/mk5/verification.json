@@ -1,0 +1,460 @@
+{
+  "scope": "Saved Blender asset and headless demo/export evidence; no Studio or Roblox runtime test.",
+  "structural_checks": {
+    "mesh_names_unique": true,
+    "single_material_each": true,
+    "meshpart_name_prefix": true,
+    "no_modifiers": true,
+    "no_saved_keys": true,
+    "triangles_within_budget": true,
+    "object_count_matches_report": true,
+    "ground_zero": true,
+    "rest_height_18_08": true,
+    "reported_bounds_match_saved_asset": true,
+    "rest_width_19_4": true,
+    "measured_triangle_count_matches_report": true,
+    "sixteen_lower_plates_plus_deck": true,
+    "thirty_two_step_plates_plus_two_vent_mounts": true,
+    "nine_separate_vent_slots": true,
+    "exact_MK1_palette_and_materials": true,
+    "every_animation_object_documented": true,
+    "default_final_render_quality": true,
+    "crystal_centered_pivot": true,
+    "crystal_minimum_static_gap_0_30": true,
+    "ring_1_shared_matrix": true,
+    "ring_1_on_spire_axis": true,
+    "ring_1_local_normal": true,
+    "ring_2_shared_matrix": true,
+    "ring_2_on_spire_axis": true,
+    "ring_2_local_normal": true,
+    "ring_3_shared_matrix": true,
+    "ring_3_on_spire_axis": true,
+    "ring_3_local_normal": true,
+    "flap_above_plinth_full_demo_range": true,
+    "hose_mounts_supported": true,
+    "four_pylon_bases_supported_at_every_bottom_vertex": true,
+    "four_grounded_corner_seats": true,
+    "every_animatable_part_demonstrated": true,
+    "demo_reaches_maximum_bob": true,
+    "both_exports_verified": true,
+    "all_six_comparisons_present": true,
+    "comparison_status_honest": true,
+    "all_comparison_cameras_orthographic": true,
+    "source_hashes_match_build": true,
+    "required_files_present": true
+  },
+  "all_structural_checks_pass": true,
+  "exact_reference_gate_pass": false,
+  "final_sheet_visual_observations": [
+    "The housing is segmented into a vertical lower belt and two closed stepped armor layers; terrace widths and slopes remain approximate.",
+    "The restored width improves elevations but the unchanged master camera exposes an overall proportion mismatch; compare.json records any score regression.",
+    "Spire yaw, ring ellipse/height/phase, pylon proportions, vent mounting and foot mapping still differ from references.",
+    "The 0.30-stud crystal clearance, palette and emission shading differ from the master's near-contact bright cyan appearance.",
+    "Structural checks do not certify exact reference matching or Roblox runtime behavior."
+  ],
+  "crystal_static_clearance_studs": 0.3000001907348633,
+  "maximum_demonstrated_bob_studs": 0.18000030517578125,
+  "flap_clearance_samples": [
+    {
+      "angle_degrees": 0,
+      "minimum_z": 2.555000066757202,
+      "above_plinth": 0.9850000667572021
+    },
+    {
+      "angle_degrees": 5,
+      "minimum_z": 2.4625027179718018,
+      "above_plinth": 0.8925027179718017
+    },
+    {
+      "angle_degrees": 10,
+      "minimum_z": 2.3713560104370117,
+      "above_plinth": 0.8013560104370117
+    },
+    {
+      "angle_degrees": 15,
+      "minimum_z": 2.282254219055176,
+      "above_plinth": 0.7122542190551757
+    },
+    {
+      "angle_degrees": 20,
+      "minimum_z": 2.1958749294281006,
+      "above_plinth": 0.6258749294281005
+    },
+    {
+      "angle_degrees": 25,
+      "minimum_z": 2.111039400100708,
+      "above_plinth": 0.541039400100708
+    }
+  ],
+  "hose_mount_samples": [
+    {
+      "socket_center_xy": [
+        -4.372389793395996,
+        -1.5914194583892822
+      ],
+      "socket_bottom_z": 6.109999656677246,
+      "pedestal_top_z": 6.119999885559082,
+      "housing_roof_z": 4.520001411437988,
+      "pedestal_bottom_z": 4.400000095367432
+    },
+    {
+      "socket_center_xy": [
+        4.372389793395996,
+        1.5914194583892822
+      ],
+      "socket_bottom_z": 6.109999656677246,
+      "pedestal_top_z": 6.119999885559082,
+      "housing_roof_z": 4.520001411437988,
+      "pedestal_bottom_z": 4.400000095367432
+    }
+  ],
+  "pylon_base_support_samples": [
+    {
+      "base_vertex": [
+        -8.793,
+        -8.43,
+        1.0
+      ],
+      "support_roof_z": 1.0100021362304688
+    },
+    {
+      "base_vertex": [
+        -8.793,
+        -6.67,
+        1.0
+      ],
+      "support_roof_z": 1.0099983215332031
+    },
+    {
+      "base_vertex": [
+        -8.43,
+        -8.793,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    },
+    {
+      "base_vertex": [
+        -8.43,
+        -6.307,
+        1.0
+      ],
+      "support_roof_z": 1.0100021362304688
+    },
+    {
+      "base_vertex": [
+        -6.67,
+        -8.793,
+        1.0
+      ],
+      "support_roof_z": 1.0100021362304688
+    },
+    {
+      "base_vertex": [
+        -6.67,
+        -6.307,
+        1.0
+      ],
+      "support_roof_z": 1.5699996948242188
+    },
+    {
+      "base_vertex": [
+        -6.307,
+        -8.43,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    },
+    {
+      "base_vertex": [
+        -6.307,
+        -6.67,
+        1.0
+      ],
+      "support_roof_z": 1.569997787475586
+    },
+    {
+      "base_vertex": [
+        6.307,
+        -8.43,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    },
+    {
+      "base_vertex": [
+        6.307,
+        -6.67,
+        1.0
+      ],
+      "support_roof_z": 1.5699996948242188
+    },
+    {
+      "base_vertex": [
+        6.67,
+        -8.793,
+        1.0
+      ],
+      "support_roof_z": 1.0099983215332031
+    },
+    {
+      "base_vertex": [
+        6.67,
+        -6.307,
+        1.0
+      ],
+      "support_roof_z": 1.569997787475586
+    },
+    {
+      "base_vertex": [
+        8.43,
+        -8.793,
+        1.0
+      ],
+      "support_roof_z": 1.0100021362304688
+    },
+    {
+      "base_vertex": [
+        8.43,
+        -6.307,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    },
+    {
+      "base_vertex": [
+        8.793,
+        -8.43,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    },
+    {
+      "base_vertex": [
+        8.793,
+        -6.67,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    },
+    {
+      "base_vertex": [
+        6.307,
+        6.67,
+        1.0
+      ],
+      "support_roof_z": 1.569997787475586
+    },
+    {
+      "base_vertex": [
+        6.307,
+        8.43,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    },
+    {
+      "base_vertex": [
+        6.67,
+        6.307,
+        1.0
+      ],
+      "support_roof_z": 1.5699996948242188
+    },
+    {
+      "base_vertex": [
+        6.67,
+        8.793,
+        1.0
+      ],
+      "support_roof_z": 1.0100021362304688
+    },
+    {
+      "base_vertex": [
+        8.43,
+        6.307,
+        1.0
+      ],
+      "support_roof_z": 1.0100021362304688
+    },
+    {
+      "base_vertex": [
+        8.43,
+        8.793,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    },
+    {
+      "base_vertex": [
+        8.793,
+        6.67,
+        1.0
+      ],
+      "support_roof_z": 1.0099983215332031
+    },
+    {
+      "base_vertex": [
+        8.793,
+        8.43,
+        1.0
+      ],
+      "support_roof_z": 1.0100021362304688
+    },
+    {
+      "base_vertex": [
+        -8.793,
+        6.67,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    },
+    {
+      "base_vertex": [
+        -8.793,
+        8.43,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    },
+    {
+      "base_vertex": [
+        -8.43,
+        6.307,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    },
+    {
+      "base_vertex": [
+        -8.43,
+        8.793,
+        1.0
+      ],
+      "support_roof_z": 1.0100021362304688
+    },
+    {
+      "base_vertex": [
+        -6.67,
+        6.307,
+        1.0
+      ],
+      "support_roof_z": 1.569997787475586
+    },
+    {
+      "base_vertex": [
+        -6.67,
+        8.793,
+        1.0
+      ],
+      "support_roof_z": 1.0099983215332031
+    },
+    {
+      "base_vertex": [
+        -6.307,
+        6.67,
+        1.0
+      ],
+      "support_roof_z": 1.5699996948242188
+    },
+    {
+      "base_vertex": [
+        -6.307,
+        8.43,
+        1.0
+      ],
+      "support_roof_z": 1.010000228881836
+    }
+  ],
+  "motion_checks": {
+    "GEN_Anim_PylonLight_1_Neon": {
+      "transform_changed": false,
+      "emission_changed": true
+    },
+    "GEN_Anim_PylonLight_2_Neon": {
+      "transform_changed": false,
+      "emission_changed": true
+    },
+    "GEN_Anim_PylonLight_3_Neon": {
+      "transform_changed": false,
+      "emission_changed": true
+    },
+    "GEN_Anim_PylonLight_4_Neon": {
+      "transform_changed": false,
+      "emission_changed": true
+    },
+    "GEN_Anim_SpireStrip_Neon": {
+      "transform_changed": false,
+      "emission_changed": true
+    },
+    "GEN_Anim_IntakeFlap_Charcoal": {
+      "transform_changed": true,
+      "emission_changed": false
+    },
+    "GEN_Indicator_Low_Neon": {
+      "transform_changed": false,
+      "emission_changed": true
+    },
+    "GEN_Indicator_Medium_Neon": {
+      "transform_changed": false,
+      "emission_changed": true
+    },
+    "GEN_Indicator_Full_Neon": {
+      "transform_changed": false,
+      "emission_changed": true
+    },
+    "GEN_Anim_EmitterStrip_Neon": {
+      "transform_changed": false,
+      "emission_changed": true
+    },
+    "GEN_Anim_Core_Neon": {
+      "transform_changed": true,
+      "emission_changed": true
+    },
+    "GEN_Anim_Ring_1_Charcoal": {
+      "transform_changed": true,
+      "emission_changed": false
+    },
+    "GEN_Anim_Ring_1_Neon": {
+      "transform_changed": true,
+      "emission_changed": true
+    },
+    "GEN_Anim_Ring_2_Charcoal": {
+      "transform_changed": true,
+      "emission_changed": false
+    },
+    "GEN_Anim_Ring_2_Neon": {
+      "transform_changed": true,
+      "emission_changed": true
+    },
+    "GEN_Anim_Ring_3_Charcoal": {
+      "transform_changed": true,
+      "emission_changed": false
+    },
+    "GEN_Anim_Ring_3_Neon": {
+      "transform_changed": true,
+      "emission_changed": true
+    }
+  },
+  "artifact_sha256": {
+    "build_mk5.py": "64691e5684612331ea5c5d576c87063aae71c75c3b67288760481b588fe275cc",
+    "run_mk5.py": "aaebf624246e1ee8c2304730db63e2861170f892f21ea3f4aad30028105ba82e",
+    "verify_mk5.py": "00c8b70fe5bf08c5887c624250c497fcff2ca954959c8a047bc7ec1dbc677a07",
+    "Shield_Generator_MK5.blend": "b32d79334ec1b5e0f630cf6f710496ab4c9340539d2903ca2f963881558329f4",
+    "Shield_Generator_MK5.fbx": "09981dda924cd10bc6a6fc5d0b4341280727be6363b7d4d4c18ea267b63cbd50",
+    "Shield_Generator_MK5.glb": "79af7e8b822830661a937d5921a6712665dca3d59c522455228eda665ed45cdd",
+    "mk5-three-quarter.png": "af97b9a749cca3d0e9f75fb39a01cb35217d2dc6f93ce64db143c650e431486e",
+    "mk5-sheet.png": "ec6286c356c1666c28c0eb5dd34ee07927b6533fe4e561fef9bdb72bf648b3e5",
+    "anim-check.png": "15c4feb0a5addd5b515cf4e9b812b16a02f14ada3b99d712b77aea805b1880bc",
+    "compare.json": "a564cb910ccbaca0995be715977ffbdff5dec8b9656f3d69f4de738dc912d7ee",
+    "pivots.json": "87d105b1f505987c096c37f3a4cbc8cddc50fde0100e5a521ff13678d14540d2",
+    "mesh-report.json": "2d7b9e105e14808e44e68ef2da813a1034fdd3146fc31f177014a2c0d1af8ad4",
+    "README.md": "01b097d6645671734f3b03e41f9d657440fbcd93eb2f03250a9615f9bc5b4ca4",
+    "compare-front.png": "220ad9b71f47f4b1fa7b5cb401ba220c0e0bf81f15b46151072f273d70f87aa6",
+    "compare-back.png": "a5f5c31664452959fb1cfdff875632f063d42b36737c103fdebe53ecd5d4fdc4",
+    "compare-left.png": "42a2fea777ff7cf4bbb345bb2a19b33857b621e4f9c2df1faa9e7622d84a75ad",
+    "compare-right.png": "af12358c273cec3583eed41f213ca4fdcb065337ee8986e27f3f32748ef3e98f",
+    "compare-top.png": "b3ac15ca31fae0977bbd3964d853ee3e4680bbad3a4152e20248876d36ffed70",
+    "compare-three-quarter.png": "78fd0618a7483a48633abbdaaaf80f56c7726f11e8c5ea9784461e7b0c4d13eb"
+  }
+}

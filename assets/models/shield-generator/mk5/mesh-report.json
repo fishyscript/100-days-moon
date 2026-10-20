@@ -1,0 +1,1393 @@
+{
+  "object_count": 53,
+  "triangles": 18638,
+  "bounds_min": [
+    -7.566,
+    -7.566,
+    0.0
+  ],
+  "bounds_max": [
+    7.566,
+    7.566,
+    18.08
+  ],
+  "dimensions": [
+    15.132,
+    15.132,
+    18.08
+  ],
+  "objects": [
+    {
+      "name": "GEN_Anim_Core_Neon",
+      "triangles": 12,
+      "vertices": 8,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -1.24,
+        -1.073871,
+        13.08
+      ],
+      "bounds_max": [
+        1.24,
+        1.073871,
+        18.08
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        15.579999923706055
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_EmitterStrip_Neon",
+      "triangles": 480,
+      "vertices": 256,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -1.100985,
+        -1.100985,
+        12.126516
+      ],
+      "bounds_max": [
+        1.100985,
+        1.100985,
+        12.320955
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        12.220000267028809
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_IntakeFlap_Charcoal",
+      "triangles": 108,
+      "vertices": 56,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -1.455,
+        -7.195,
+        2.555
+      ],
+      "bounds_max": [
+        1.455,
+        -6.075,
+        2.725
+      ],
+      "origin": [
+        0.0,
+        -6.074999809265137,
+        2.640000104904175
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_PylonLight_1_Neon",
+      "triangles": 16,
+      "vertices": 16,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -6.589,
+        -6.589,
+        3.99
+      ],
+      "bounds_max": [
+        -5.189,
+        -5.189,
+        4.23
+      ],
+      "origin": [
+        -5.888999938964844,
+        -5.888999938964844,
+        4.119999885559082
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_PylonLight_2_Neon",
+      "triangles": 16,
+      "vertices": 16,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        5.189,
+        -6.589,
+        3.99
+      ],
+      "bounds_max": [
+        6.589,
+        -5.189,
+        4.23
+      ],
+      "origin": [
+        5.888999938964844,
+        -5.888999938964844,
+        4.119999885559082
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_PylonLight_3_Neon",
+      "triangles": 16,
+      "vertices": 16,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        5.189,
+        5.189,
+        3.99
+      ],
+      "bounds_max": [
+        6.589,
+        6.589,
+        4.23
+      ],
+      "origin": [
+        5.888999938964844,
+        5.888999938964844,
+        4.119999885559082
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_PylonLight_4_Neon",
+      "triangles": 16,
+      "vertices": 16,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -6.589,
+        5.189,
+        3.99
+      ],
+      "bounds_max": [
+        -5.189,
+        6.589,
+        4.23
+      ],
+      "origin": [
+        -5.888999938964844,
+        5.888999938964844,
+        4.119999885559082
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_1_Charcoal",
+      "triangles": 2880,
+      "vertices": 1472,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -3.83,
+        -3.83,
+        12.139999
+      ],
+      "bounds_max": [
+        3.83,
+        3.83,
+        12.58
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        12.359999656677246
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_1_Neon",
+      "triangles": 384,
+      "vertices": 192,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -3.735,
+        -3.735,
+        12.259999
+      ],
+      "bounds_max": [
+        3.735,
+        3.735,
+        12.46
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        12.359999656677246
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_2_Charcoal",
+      "triangles": 2448,
+      "vertices": 1248,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -2.714622,
+        -2.755857,
+        13.99697
+      ],
+      "bounds_max": [
+        2.714622,
+        2.755857,
+        15.76303
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        14.880000114440918
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_2_Neon",
+      "triangles": 384,
+      "vertices": 192,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -2.600268,
+        -2.655508,
+        14.11628
+      ],
+      "bounds_max": [
+        2.600268,
+        2.655508,
+        15.643721
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        14.880000114440918
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_3_Charcoal",
+      "triangles": 2232,
+      "vertices": 1136,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -2.150095,
+        -2.103851,
+        16.10848
+      ],
+      "bounds_max": [
+        2.150095,
+        2.103851,
+        17.291521
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        16.700000762939453
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_3_Neon",
+      "triangles": 384,
+      "vertices": 192,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -2.041121,
+        -2.057417,
+        16.229553
+      ],
+      "bounds_max": [
+        2.041121,
+        2.057417,
+        17.170448
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        16.700000762939453
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_SpireStrip_Neon",
+      "triangles": 720,
+      "vertices": 384,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -3.222759,
+        -3.222759,
+        6.976722
+      ],
+      "bounds_max": [
+        3.222759,
+        3.222759,
+        12.077363
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        9.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Body_Sage",
+      "triangles": 278,
+      "vertices": 152,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -6.310521,
+        -6.292262,
+        1.56
+      ],
+      "bounds_max": [
+        6.310521,
+        6.292262,
+        6.038811
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_CenterShoulders_Sage",
+      "triangles": 56,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -2.915222,
+        -4.564798,
+        4.54
+      ],
+      "bounds_max": [
+        2.915222,
+        4.564798,
+        5.78
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_ChannelFrames_Charcoal",
+      "triangles": 688,
+      "vertices": 368,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -4.707645,
+        -5.26577,
+        4.531913
+      ],
+      "bounds_max": [
+        4.707645,
+        5.26577,
+        12.174867
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_ChannelRails_Sage",
+      "triangles": 112,
+      "vertices": 64,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -3.393953,
+        -3.393953,
+        6.688673
+      ],
+      "bounds_max": [
+        3.393953,
+        3.393953,
+        9.094013
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_ChannelRecesses_Charcoal",
+      "triangles": 168,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -3.247361,
+        -3.247361,
+        6.880872
+      ],
+      "bounds_max": [
+        3.247361,
+        3.247361,
+        11.292983
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_FastenerSeats_Charcoal",
+      "triangles": 176,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -7.191958,
+        -7.191958,
+        0.775
+      ],
+      "bounds_max": [
+        7.191958,
+        7.191958,
+        0.865
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Feet_Charcoal",
+      "triangles": 608,
+      "vertices": 320,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -7.566,
+        -7.566,
+        0.0
+      ],
+      "bounds_max": [
+        7.566,
+        7.566,
+        0.79
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_FootBolts_Yellow",
+      "triangles": 176,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -7.165588,
+        -7.165588,
+        0.85
+      ],
+      "bounds_max": [
+        7.165588,
+        7.165588,
+        1.09
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_FrameBolts_Metal",
+      "triangles": 128,
+      "vertices": 72,
+      "materials": [
+        "Metal_Bolts"
+      ],
+      "bounds_min": [
+        -1.848847,
+        5.381875,
+        1.829019
+      ],
+      "bounds_max": [
+        1.848847,
+        6.188717,
+        4.169342
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Guards_Yellow",
+      "triangles": 216,
+      "vertices": 112,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -2.185,
+        -6.955,
+        2.035
+      ],
+      "bounds_max": [
+        2.185,
+        -6.255,
+        4.205
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_HoseCollars_Metal",
+      "triangles": 368,
+      "vertices": 192,
+      "materials": [
+        "Metal_Collars"
+      ],
+      "bounds_min": [
+        -4.313606,
+        -1.785451,
+        6.365
+      ],
+      "bounds_max": [
+        4.313606,
+        1.785451,
+        8.744828
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_HoseSockets_Charcoal",
+      "triangles": 368,
+      "vertices": 192,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -4.488414,
+        -1.942329,
+        6.11
+      ],
+      "bounds_max": [
+        4.488414,
+        1.942329,
+        8.940376
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Hoses_Charcoal",
+      "triangles": 712,
+      "vertices": 360,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -4.260138,
+        -1.732264,
+        6.354074
+      ],
+      "bounds_max": [
+        4.260138,
+        1.732264,
+        8.809105
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_IndicatorPanel_Charcoal",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        2.38,
+        -5.78671,
+        2.872885
+      ],
+      "bounds_max": [
+        3.4,
+        -5.083491,
+        4.08548
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Indicator_Full_Neon",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        2.63,
+        -5.392788,
+        3.721675
+      ],
+      "bounds_max": [
+        3.15,
+        -5.306447,
+        3.849802
+      ],
+      "origin": [
+        2.890000104904175,
+        -5.3496174812316895,
+        3.785738706588745
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Indicator_Low_Neon",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        2.63,
+        -5.690115,
+        3.177619
+      ],
+      "bounds_max": [
+        3.15,
+        -5.603774,
+        3.305746
+      ],
+      "origin": [
+        2.890000104904175,
+        -5.646944522857666,
+        3.241682767868042
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Indicator_Medium_Neon",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        2.63,
+        -5.541452,
+        3.449647
+      ],
+      "bounds_max": [
+        3.15,
+        -5.45511,
+        3.577774
+      ],
+      "origin": [
+        2.890000104904175,
+        -5.498281002044678,
+        3.5137107372283936
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_IntakeBolts_Metal",
+      "triangles": 240,
+      "vertices": 132,
+      "materials": [
+        "Metal_PanelFasteners"
+      ],
+      "bounds_min": [
+        -2.011081,
+        -7.0275,
+        2.967415
+      ],
+      "bounds_max": [
+        3.319873,
+        -5.17419,
+        4.050415
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_IntakeHood_Sand",
+      "triangles": 196,
+      "vertices": 104,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -1.558905,
+        -6.925,
+        2.54
+      ],
+      "bounds_max": [
+        1.558905,
+        -5.825,
+        4.464634
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_IntakeMount_Sage",
+      "triangles": 108,
+      "vertices": 56,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -2.05,
+        -6.275,
+        2.3
+      ],
+      "bounds_max": [
+        2.05,
+        -4.275,
+        4.4
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Intake_Recess",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -1.4,
+        -6.460001,
+        2.575
+      ],
+      "bounds_max": [
+        1.4,
+        -6.41,
+        3.925
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_LowerArmor_Sand",
+      "triangles": 112,
+      "vertices": 64,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -4.615333,
+        -5.415302,
+        4.636872
+      ],
+      "bounds_max": [
+        4.615333,
+        5.415302,
+        6.701524
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_OuterBraces_Sand",
+      "triangles": 56,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -3.462021,
+        -3.462021,
+        4.906209
+      ],
+      "bounds_max": [
+        4.210758,
+        0.426535,
+        10.062932
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_PanelBolts_Metal",
+      "triangles": 768,
+      "vertices": 432,
+      "materials": [
+        "Metal_PanelFasteners"
+      ],
+      "bounds_min": [
+        -6.847459,
+        -6.847459,
+        3.219393
+      ],
+      "bounds_max": [
+        6.847459,
+        6.847459,
+        5.683317
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Plinth_Charcoal",
+      "triangles": 104,
+      "vertices": 56,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -7.059,
+        -7.059,
+        0.0
+      ],
+      "bounds_max": [
+        7.059,
+        7.059,
+        1.57
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_PylonArmor_Sage",
+      "triangles": 448,
+      "vertices": 256,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -6.982396,
+        -6.982396,
+        2.058435
+      ],
+      "bounds_max": [
+        6.982396,
+        6.982396,
+        3.625062
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_PylonBands_Orange",
+      "triangles": 112,
+      "vertices": 64,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -7.008,
+        -7.008,
+        1.57
+      ],
+      "bounds_max": [
+        7.008,
+        7.008,
+        2.09
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_PylonFrames_Charcoal",
+      "triangles": 440,
+      "vertices": 224,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -7.019,
+        -7.019,
+        1.0
+      ],
+      "bounds_max": [
+        7.019,
+        7.019,
+        4.48
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_RailBacking_Sand",
+      "triangles": 240,
+      "vertices": 128,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -3.225044,
+        -3.225044,
+        6.219024
+      ],
+      "bounds_max": [
+        3.225044,
+        3.225044,
+        9.29713
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_ServicePanel_Sage",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -2.01875,
+        5.242531,
+        1.680272
+      ],
+      "bounds_max": [
+        2.01875,
+        6.1515,
+        4.25805
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Shoulders_Sage",
+      "triangles": 56,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -4.780652,
+        -2.252496,
+        4.9
+      ],
+      "bounds_max": [
+        4.780652,
+        2.252496,
+        6.12
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_SpireBolts_Metal",
+      "triangles": 320,
+      "vertices": 180,
+      "materials": [
+        "Metal_PanelFasteners"
+      ],
+      "bounds_min": [
+        -4.177043,
+        -5.389499,
+        4.820912
+      ],
+      "bounds_max": [
+        4.183313,
+        5.383402,
+        9.83664
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_SpireMainBolts_Metal",
+      "triangles": 64,
+      "vertices": 36,
+      "materials": [
+        "Metal_Bolts"
+      ],
+      "bounds_min": [
+        -1.270692,
+        -3.040244,
+        6.631714
+      ],
+      "bounds_max": [
+        1.282568,
+        3.028507,
+        7.068993
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Spire_Charcoal",
+      "triangles": 220,
+      "vertices": 112,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -3.89377,
+        -3.89377,
+        4.52
+      ],
+      "bounds_max": [
+        3.89377,
+        3.89377,
+        12.15
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Stripe_Orange",
+      "triangles": 44,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -6.196578,
+        -6.090123,
+        2.10388
+      ],
+      "bounds_max": [
+        6.196578,
+        6.090123,
+        2.65
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_TipCollar_Charcoal",
+      "triangles": 52,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -1.179072,
+        -1.179072,
+        11.95
+      ],
+      "bounds_max": [
+        1.179072,
+        1.179072,
+        12.78
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_VentPanelGaps_Charcoal",
+      "triangles": 180,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -5.334602,
+        -5.334602,
+        3.616668
+      ],
+      "bounds_max": [
+        5.732512,
+        -0.08075,
+        5.884889
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_VentPanels_Sage",
+      "triangles": 180,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -5.333713,
+        -5.333713,
+        3.675141
+      ],
+      "bounds_max": [
+        5.773651,
+        -0.11875,
+        5.863554
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_VentSlots_Recess",
+      "triangles": 252,
+      "vertices": 144,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -4.992223,
+        -4.992223,
+        4.124626
+      ],
+      "bounds_max": [
+        5.647896,
+        -0.409687,
+        5.537025
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    }
+  ],
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "MODEL_SCALE": 1.0,
+  "collection": "MK5",
+  "palette_source": "../palette.json",
+  "new_colors": false,
+  "build_parameters": {
+    "resolution": 1000,
+    "samples": 48,
+    "denoising": true
+  },
+  "source_sha256": {
+    "build_mk5.py": "01127d027985f3b40c08b1465ae0de1d5a23138feeff4a66a4b44f0054c0b065",
+    "kit_mk5.py": "08e4fed180dabf7526efcd6c596227edc754783721843a8aa0dcba8a5aaa3761",
+    "run_mk5.py": "9e9bcf2bb9c34bb468a6572df09e747abaec5db9a4f0025744c396a7c253819d",
+    "gen_kit.py": "4adfc0f4e36a9d826fdfe291e3ea2630b3f8b0c0a71f06f83bda39e5df96a422",
+    "palette.json": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1"
+  },
+  "crystal_clearance_studs": 0.3000000000000007,
+  "reference_decisions": {
+    "footprint_factor": 0.78,
+    "body_footprint_factor": 0.95,
+    "spire_yaw_degrees": 20,
+    "front_reference_implied_width_studs": 19.411042944785272,
+    "side_reference_implied_depth_studs": 19.353460869565218,
+    "reference_geometry_consistent": false
+  },
+  "part_counts": {
+    "platform_tiers": 2,
+    "pylons": 4,
+    "pylon_caps": 4,
+    "pylon_emitter_bands": 4,
+    "anchor_feet": 4,
+    "yellow_anchor_bolts": 4,
+    "hoses": 2,
+    "hose_ferrules": 4,
+    "rings": 3,
+    "floating_crystals": 1,
+    "intakes": 1,
+    "guards": 2,
+    "indicator_bars": 3,
+    "vent_panels": 3,
+    "vent_slots": [
+      3,
+      4,
+      2
+    ],
+    "rear_vents": 0,
+    "crystal_cages": 0
+  },
+  "export_roundtrips": {
+    "fbx": {
+      "checks": {
+        "object_count": true,
+        "names": true,
+        "total_triangles": true,
+        "per_object_triangles": true,
+        "bounds": true,
+        "origins": true,
+        "single_material": true,
+        "material_names": true,
+        "animation_matrices": true,
+        "no_actions": true
+      },
+      "object_count": 53,
+      "triangles": 18638,
+      "dimensions": [
+        15.132,
+        15.132,
+        18.08
+      ]
+    },
+    "glb": {
+      "checks": {
+        "object_count": true,
+        "names": true,
+        "total_triangles": true,
+        "per_object_triangles": true,
+        "bounds": true,
+        "origins": true,
+        "single_material": true,
+        "material_names": true,
+        "animation_matrices": true,
+        "no_actions": true
+      },
+      "object_count": 53,
+      "triangles": 18638,
+      "dimensions": [
+        15.132,
+        15.132,
+        18.08
+      ]
+    }
+  },
+  "rest_pose_checks": {
+    "actions": 0,
+    "objects_with_animation": 0,
+    "animated_materials": 0,
+    "unapplied_modifiers": 0,
+    "matrices_match": true
+  }
+}

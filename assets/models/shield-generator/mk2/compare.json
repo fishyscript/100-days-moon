@@ -1,0 +1,240 @@
+{
+  "method": {
+    "alignment": "MK1 gen_kit.compare: uniform longest-dimension bounding-box fit, centered; no anisotropic warp.",
+    "reference_mask": "MK1 saturation >0.09 OR max RGB <112; fill enclosed highlight holes <=1000 px; preserve hose holes.",
+    "model_mask": "Geometric coverage render alpha >0.5; glass temporarily opaque for coverage only; no floor/shadow. Beauty glass alpha0.045. Same MK1 threshold and alignment.",
+    "limits": "IoU is silhouette overlap, not exact detail correspondence."
+  },
+  "camera_parameters": {
+    "front": [
+      0,
+      1.7,
+      [
+        0,
+        0,
+        4.75
+      ],
+      11.65
+    ],
+    "back": [
+      180,
+      1.7,
+      [
+        0,
+        0,
+        4.75
+      ],
+      11.65
+    ],
+    "left": [
+      -90,
+      1.0,
+      [
+        0,
+        0,
+        4.8
+      ],
+      10.7
+    ],
+    "right": [
+      90,
+      1.0,
+      [
+        0,
+        0,
+        4.8
+      ],
+      10.7
+    ],
+    "top": [
+      0,
+      90,
+      [
+        0,
+        0,
+        0
+      ],
+      11.65
+    ],
+    "three-quarter": [
+      26,
+      20,
+      [
+        0,
+        0,
+        4.7
+      ],
+      13.0
+    ]
+  },
+  "camera_projection": {
+    "front": "orthographic",
+    "back": "orthographic",
+    "left": "orthographic",
+    "right": "orthographic",
+    "top": "orthographic",
+    "three-quarter": "perspective 118.25mm distance 55"
+  },
+  "source_sha256": {
+    "build_mk2.py": "4436a4c41daeb2ac893f3094bd7906f85fe25febf402f3bad37e9660961bf83a",
+    "kit_mk2.py": "0c69ebe87ccdcad7d37b90d4b35646573990d8b47812c22928b19e94e82704ed",
+    "run_mk2.py": "6ad82f96494ce4e887d07a3e9449e0106ebdfcacbcbe5f276ed62a4cfb3f7e58",
+    "gen_kit.py": "4adfc0f4e36a9d826fdfe291e3ea2630b3f8b0c0a71f06f83bda39e5df96a422",
+    "palette.json": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1"
+  },
+  "build_parameters": {
+    "resolution": 1000,
+    "samples": 48,
+    "denoising": true
+  },
+  "reference_sha256": {
+    "front": "fb12afa0c1b466e5256f2ee8be0c2401c697001949fccbfa3cc466f4a2019703",
+    "back": "9e565333020b8591cd47ba55bd84ff6b21bcef2618ca87bad86a5c38e9917f5e",
+    "left": "73bd29e344883708ba26d9b2bd3a4a1b35cfa05ab125099e59a41118eea99b5a",
+    "right": "302726ea3f7b27298fdd168d2cd5753410af03418114eb709551680e1f021766",
+    "top": "d52de6a5ab538082e7a796cb958741aa1631ebe9c953abdc4c7042976a508c56",
+    "three-quarter": "53a2f2e731f0ab983447ee93d03c3ab37029e31de9145e60eea3647d1ef1fe0b"
+  },
+  "views": {
+    "front": {
+      "silhouette_iou": 0.950198,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        18,
+        67,
+        1235,
+        1149
+      ],
+      "render_bounds_px": [
+        33,
+        75,
+        967,
+        916
+      ],
+      "reference_alignment_scale": 0.49958915365653245,
+      "render_alignment_scale": 0.6509635974304069,
+      "reference_silhouette_pixels": 930116,
+      "render_silhouette_pixels": 563152,
+      "render_not_clipped": true
+    },
+    "back": {
+      "silhouette_iou": 0.964443,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        19,
+        75,
+        1234,
+        1162
+      ],
+      "render_bounds_px": [
+        33,
+        74,
+        967,
+        917
+      ],
+      "reference_alignment_scale": 0.5004115226337449,
+      "render_alignment_scale": 0.6509635974304069,
+      "reference_silhouette_pixels": 934920,
+      "render_silhouette_pixels": 562426,
+      "render_not_clipped": true
+    },
+    "left": {
+      "silhouette_iou": 0.933639,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        174,
+        23,
+        1022,
+        1176
+      ],
+      "render_bounds_px": [
+        168,
+        42,
+        832,
+        957
+      ],
+      "reference_alignment_scale": 0.5273200346921075,
+      "render_alignment_scale": 0.6644808743169399,
+      "reference_silhouette_pixels": 599104,
+      "render_silhouette_pixels": 390503,
+      "render_not_clipped": true
+    },
+    "right": {
+      "silhouette_iou": 0.930695,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        229,
+        23,
+        1075,
+        1175
+      ],
+      "render_bounds_px": [
+        168,
+        42,
+        832,
+        957
+      ],
+      "reference_alignment_scale": 0.5277777777777778,
+      "render_alignment_scale": 0.6644808743169399,
+      "reference_silhouette_pixels": 603481,
+      "render_silhouette_pixels": 390577,
+      "render_not_clipped": true
+    },
+    "top": {
+      "silhouette_iou": 0.94279,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        43,
+        223,
+        1212,
+        990
+      ],
+      "render_bounds_px": [
+        33,
+        195,
+        967,
+        805
+      ],
+      "reference_alignment_scale": 0.5201026518391788,
+      "render_alignment_scale": 0.6509635974304069,
+      "reference_silhouette_pixels": 792224,
+      "render_silhouette_pixels": 507773,
+      "render_not_clipped": true
+    },
+    "three-quarter": {
+      "silhouette_iou": 0.927287,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        33,
+        43,
+        1226,
+        1183
+      ],
+      "render_bounds_px": [
+        137,
+        184,
+        865,
+        893
+      ],
+      "reference_alignment_scale": 0.509639564124057,
+      "render_alignment_scale": 0.8351648351648352,
+      "reference_silhouette_pixels": 855569,
+      "render_silhouette_pixels": 319630,
+      "render_not_clipped": true
+    }
+  },
+  "exact_reference_match": false,
+  "remaining_visible_differences": [
+    "Rear rail conflict: model follows master/side glass-boundary rails at Y=-0.26. Back-view rear-face rails would require moving them about 1.5 studs rearward and rotating their bolt faces 90 degrees; the back render therefore lacks that view's two rear-facing yellow strips.",
+    "Master has one large cap bolt on its visible side; generated sides show two. Model follows master: one per side.",
+    "Top reference exposes vertical rail faces, indicator and an oversized rear sand ledge despite nominal overhead projection; true orthographic top render cannot reproduce those exposures.",
+    "Intake hood top is Z=3.39 from front reference; the side reference implies approximately 3.82, a 0.43-stud conflict. Front/master priority keeps the lower hood; side hood silhouette is consequently lower.",
+    "Master camera remains approximate: roof/top exposure, foot perspective and cabinet-to-base registration do not coincide exactly, despite passing silhouette IoU.",
+    "Cabinet/window borders, cap lower-edge notches and sand corner transitions are simpler than the master. Side window reads flatter; core and collar highlights differ.",
+    "Shoulder slopes and five-fin bank profiles differ; the far hose is more occluded in the model master view. Hose curvature/ferrule offsets are approximate.",
+    "Front three-slot panel is squarer and smaller in projection; side grilles, panel seams, indicator tilt and bolt offsets are not pixel-aligned.",
+    "Foot pocket rims/anchor heights, plinth facet breaks, intake jamb/lip profiles and local stripe foreshortening differ from the references.",
+    "Exact inherited MK1 colours render less saturated than MK2's yellow/cyan reference appearance. Transparent glass, core emission, highlights and shadows differ; no textures or generated grain are reproduced."
+  ],
+  "all_silhouettes_pass_0_92": true
+}

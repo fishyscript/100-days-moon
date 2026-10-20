@@ -1,0 +1,384 @@
+{
+  "method": {
+    "alignment": "MK1 gen_kit.compare: uniform longest-dimension bounding-box fit, centered; no warp.",
+    "reference_mask": "MK5 reference notes: RGB chroma >35 OR sum <384. Boundary-padded flood fill, enclosed holes <=1000px filled.",
+    "raw_mk1_mask": "Unmodified gen_kit reference_mask and compare are also saved under raw-mk1-mask and raw_mk1_mask_scores. Its top-left flood seed fails on the MK5 left PNG background; this result is preserved, not silently substituted.",
+    "model_mask": "Alpha >0.5, no ground/shadow/glow.",
+    "limits": "IoU is silhouette agreement, not proof of internal detail accuracy."
+  },
+  "views": {
+    "front": {
+      "silhouette_iou": 0.857343,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        14,
+        27,
+        1239,
+        1169
+      ],
+      "render_bounds_px": [
+        38,
+        70,
+        962,
+        933
+      ],
+      "reference_alignment_scale": 0.4963265306122449,
+      "render_alignment_scale": 0.658008658008658,
+      "reference_silhouette_pixels": 590208,
+      "render_silhouette_pixels": 355128,
+      "render_not_clipped": true
+    },
+    "back": {
+      "silhouette_iou": 0.813751,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        29,
+        24,
+        1225,
+        1180
+      ],
+      "render_bounds_px": [
+        38,
+        70,
+        962,
+        933
+      ],
+      "reference_alignment_scale": 0.5083612040133779,
+      "render_alignment_scale": 0.658008658008658,
+      "reference_silhouette_pixels": 581920,
+      "render_silhouette_pixels": 354688,
+      "render_not_clipped": true
+    },
+    "left": {
+      "silhouette_iou": 0.772476,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        11,
+        27,
+        1242,
+        1178
+      ],
+      "render_bounds_px": [
+        69,
+        70,
+        962,
+        933
+      ],
+      "reference_alignment_scale": 0.4939073923639318,
+      "render_alignment_scale": 0.6808510638297872,
+      "reference_silhouette_pixels": 537739,
+      "render_silhouette_pixels": 341694,
+      "render_not_clipped": true
+    },
+    "right": {
+      "silhouette_iou": 0.751017,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        10,
+        27,
+        1243,
+        1178
+      ],
+      "render_bounds_px": [
+        38,
+        70,
+        931,
+        933
+      ],
+      "reference_alignment_scale": 0.4931062449310625,
+      "render_alignment_scale": 0.6808510638297872,
+      "reference_silhouette_pixels": 526250,
+      "render_silhouette_pixels": 341629,
+      "render_not_clipped": true
+    },
+    "top": {
+      "silhouette_iou": 0.920154,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        57,
+        81,
+        1197,
+        1160
+      ],
+      "render_bounds_px": [
+        45,
+        75,
+        955,
+        955
+      ],
+      "reference_alignment_scale": 0.5333333333333333,
+      "render_alignment_scale": 0.6681318681318681,
+      "reference_silhouette_pixels": 1126758,
+      "render_silhouette_pixels": 729501,
+      "render_not_clipped": true
+    },
+    "three-quarter": {
+      "silhouette_iou": 0.733254,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        36,
+        31,
+        1229,
+        1217
+      ],
+      "render_bounds_px": [
+        53,
+        144,
+        947,
+        917
+      ],
+      "reference_alignment_scale": 0.509639564124057,
+      "render_alignment_scale": 0.680089485458613,
+      "reference_silhouette_pixels": 588699,
+      "render_silhouette_pixels": 311679,
+      "render_not_clipped": true
+    }
+  },
+  "raw_mk1_mask_scores": {
+    "front": {
+      "silhouette_iou": 0.764201,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        0,
+        15,
+        1253,
+        1231
+      ],
+      "render_bounds_px": [
+        38,
+        70,
+        962,
+        933
+      ],
+      "reference_alignment_scale": 0.4852354349561053,
+      "render_alignment_scale": 0.658008658008658,
+      "reference_silhouette_pixels": 588386,
+      "render_silhouette_pixels": 355128,
+      "render_not_clipped": true
+    },
+    "back": {
+      "silhouette_iou": 0.826541,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        29,
+        15,
+        1225,
+        1180
+      ],
+      "render_bounds_px": [
+        38,
+        70,
+        962,
+        933
+      ],
+      "reference_alignment_scale": 0.5083612040133779,
+      "render_alignment_scale": 0.658008658008658,
+      "reference_silhouette_pixels": 586497,
+      "render_silhouette_pixels": 354688,
+      "render_not_clipped": true
+    },
+    "left": {
+      "silhouette_iou": 0.423719,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        0,
+        0,
+        1254,
+        1178
+      ],
+      "render_bounds_px": [
+        69,
+        70,
+        962,
+        933
+      ],
+      "reference_alignment_scale": 0.48484848484848486,
+      "render_alignment_scale": 0.6808510638297872,
+      "reference_silhouette_pixels": 1462106,
+      "render_silhouette_pixels": 341694,
+      "render_not_clipped": true
+    },
+    "right": {
+      "silhouette_iou": 0.769498,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        10,
+        25,
+        1243,
+        1178
+      ],
+      "render_bounds_px": [
+        38,
+        70,
+        931,
+        933
+      ],
+      "reference_alignment_scale": 0.4931062449310625,
+      "render_alignment_scale": 0.6808510638297872,
+      "reference_silhouette_pixels": 538866,
+      "render_silhouette_pixels": 341629,
+      "render_not_clipped": true
+    },
+    "top": {
+      "silhouette_iou": 0.920442,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        58,
+        81,
+        1196,
+        1159
+      ],
+      "render_bounds_px": [
+        45,
+        75,
+        955,
+        955
+      ],
+      "reference_alignment_scale": 0.5342706502636204,
+      "render_alignment_scale": 0.6681318681318681,
+      "reference_silhouette_pixels": 1127086,
+      "render_silhouette_pixels": 729501,
+      "render_not_clipped": true
+    },
+    "three-quarter": {
+      "silhouette_iou": 0.729465,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        37,
+        30,
+        1229,
+        1217
+      ],
+      "render_bounds_px": [
+        53,
+        144,
+        947,
+        917
+      ],
+      "reference_alignment_scale": 0.5100671140939598,
+      "render_alignment_scale": 0.680089485458613,
+      "reference_silhouette_pixels": 583002,
+      "render_silhouette_pixels": 311679,
+      "render_not_clipped": true
+    }
+  },
+  "camera_parameters": {
+    "front": [
+      0,
+      0.3,
+      [
+        0,
+        0,
+        9.04
+      ],
+      21
+    ],
+    "back": [
+      180,
+      0.3,
+      [
+        0,
+        0,
+        9.04
+      ],
+      21
+    ],
+    "left": [
+      -90,
+      0.3,
+      [
+        0,
+        0,
+        9.04
+      ],
+      21
+    ],
+    "right": [
+      90,
+      0.3,
+      [
+        0,
+        0,
+        9.04
+      ],
+      21
+    ],
+    "top": [
+      0,
+      90,
+      [
+        0,
+        0,
+        0
+      ],
+      21.3
+    ],
+    "three-quarter": [
+      30,
+      17,
+      [
+        0,
+        0,
+        8.0
+      ],
+      27
+    ]
+  },
+  "camera_projection": {
+    "front": "orthographic",
+    "back": "orthographic",
+    "left": "orthographic",
+    "right": "orthographic",
+    "top": "orthographic",
+    "three-quarter": "orthographic"
+  },
+  "remaining_visible_differences": [
+    "This fix pass remains an unapproved reference-matching draft. The all-view 0.92 gate and exact visual match are not achieved.",
+    "Rest width is now 19.4 studs versus 15.132 before. The square platform tiers remain square; asymmetric master-led feet give an overall depth of 18.75. This wider physical footprint improves elevation proportions but reduces master-view silhouette agreement at the unchanged orthographic camera.",
+    "The mesh has not resolved the proportions indicated by the master and front views. Camera projection and physical proportions remain uncertain; all comparison cameras and mask/alignment rules are unchanged from before-fix.",
+    "The lower housing now has a near-vertical segmented belt, two separate inward shoulder steps, 48 closed armor panels and recessed seams. Shoulder slopes, terrace widths and the transition around the proud sand plates still differ from the master.",
+    "The two charcoal tiers, chamfers, orange housing belt and pylon bands are rebuilt/exposed. Four stepped corner seats now support the pylons down to ground. Platform overhang, corner-seat contours and four anchor-foot positions remain approximate.",
+    "Spire yaw remains 20 degrees to expose the master's central channel. Front/back elevations therefore show asymmetric brace/channel presentation. The cyan channel and both center vent slots remain exposed after removing an unsuccessful nonlinear taper experiment.",
+    "Rings have bolder stepped frames, continuous cyan inner/outer bands and 12/10/8 joiners. Their radii are 4.10/2.96/2.28 studs and centers are at Z 12.60/14.88/16.70. Exact projected ellipse, segment phase, thickness and heights still differ from the master; hidden joiner counts are inferred.",
+    "The four clipped-square pylon caps now have broad top-facing cyan rims. Pylon height, front/side armor proportions and cap bevels remain approximate, especially the master's different near/far apparent sizes.",
+    "Hoses have grounded supports and four ferrules, but curvature, end angles and thickness remain approximate. Vent counts are 3/4/2; side vent exposure and backing shapes still differ from the master/front references.",
+    "Sand braces and short plates stand proud; brace widths/taper, rail lengths, seven visible main-bolt placement and occlusion still require visual refinement.",
+    "Intake guards and three-bar indicator are larger and the display is upright. Hood bevel, sill projection and side-wall depth differ; the aperture is backed by a recessed dark surface rather than a boolean cavity.",
+    "Crystal-to-highest-static-tip clearance remains exactly 0.30 stud, with +0.18-stud demonstrated bob. Master appears near-contact. Crystal width/faceting, glow and tip window/tab shapes remain approximate.",
+    "The shared MK1 palette is unchanged. Material shading and cyan saturation differ from the master, and hidden/rear plate details remain interpretations rather than established master geometry."
+  ],
+  "exact_reference_match": false,
+  "all_views_pass_0_92": false,
+  "before_after": {
+    "front": {
+      "before": 0.771279,
+      "after": 0.857343,
+      "delta": 0.086064
+    },
+    "back": {
+      "before": 0.789567,
+      "after": 0.813751,
+      "delta": 0.024184
+    },
+    "left": {
+      "before": 0.733051,
+      "after": 0.772476,
+      "delta": 0.039425
+    },
+    "right": {
+      "before": 0.717911,
+      "after": 0.751017,
+      "delta": 0.033106
+    },
+    "top": {
+      "before": 0.934163,
+      "after": 0.920154,
+      "delta": -0.014009
+    },
+    "three-quarter": {
+      "before": 0.823673,
+      "after": 0.733254,
+      "delta": -0.090419
+    }
+  }
+}

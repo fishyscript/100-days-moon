@@ -1,0 +1,12 @@
+[
+    {
+        "Algorithm":  "SHA256",
+        "Hash":  "4ADFC0F4E36A9D826FDFE291E3EA2630B3F8B0C0A71F06F83BDA39E5DF96A422",
+        "Path":  "C:\\Users\\sreek\\100-days-moon\\assets\\models\\shield-generator\\gen_kit.py"
+    },
+    {
+        "Algorithm":  "SHA256",
+        "Hash":  "359DAFA376D0E8ACFD43A01F634F87575E5898778094EC679BDF39B56343D8B1",
+        "Path":  "C:\\Users\\sreek\\100-days-moon\\assets\\models\\shield-generator\\palette.json"
+    }
+]

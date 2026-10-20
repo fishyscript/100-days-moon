@@ -1,0 +1,255 @@
+{
+  "method": {
+    "alignment": "Uniform bounding-box longest-dimension fit, centered; no anisotropic warp. Comparisons do not change mesh.",
+    "reference_mask": "Saturation > 0.09 OR max RGB < 112/255; fill only enclosed highlight holes <=1000 source pixels. Preserve larger hose air gaps. Soft neutral ground shadows excluded.",
+    "model_mask": "Rendered alpha > 0.5; no floor, shadows or glow in silhouette mask.",
+    "limits": "IoU measures silhouette only, not panel/detail/palette accuracy. References are generated, inconsistent projections."
+  },
+  "views": {
+    "front": {
+      "silhouette_iou": 0.926079,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        12,
+        54,
+        1240,
+        1140
+      ],
+      "render_bounds_px": [
+        24,
+        80,
+        976,
+        941
+      ],
+      "reference_alignment_scale": 0.495114006514658,
+      "render_alignment_scale": 0.6386554621848739,
+      "reference_silhouette_pixels": 947047,
+      "render_silhouette_pixels": 605131,
+      "render_not_clipped": true
+    },
+    "back": {
+      "silhouette_iou": 0.926156,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        12,
+        48,
+        1242,
+        1144
+      ],
+      "render_bounds_px": [
+        24,
+        69,
+        976,
+        941
+      ],
+      "reference_alignment_scale": 0.4943089430894309,
+      "render_alignment_scale": 0.6386554621848739,
+      "reference_silhouette_pixels": 961078,
+      "render_silhouette_pixels": 610371,
+      "render_not_clipped": true
+    },
+    "left": {
+      "silhouette_iou": 0.94707,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        95,
+        36,
+        1032,
+        1189
+      ],
+      "render_bounds_px": [
+        158,
+        89,
+        842,
+        953
+      ],
+      "reference_alignment_scale": 0.5273200346921075,
+      "render_alignment_scale": 0.7037037037037037,
+      "reference_silhouette_pixels": 661348,
+      "render_silhouette_pixels": 375640,
+      "render_not_clipped": true,
+      "side_reference_depth": {
+        "reference_depth_at_front_scale_studs": 7.1869,
+        "authored_depth_studs": 7.19,
+        "difference_studs": 0.0031
+      }
+    },
+    "right": {
+      "silhouette_iou": 0.940971,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        198,
+        39,
+        1122,
+        1189
+      ],
+      "render_bounds_px": [
+        158,
+        89,
+        842,
+        953
+      ],
+      "reference_alignment_scale": 0.528695652173913,
+      "render_alignment_scale": 0.7037037037037037,
+      "reference_silhouette_pixels": 645756,
+      "render_silhouette_pixels": 375670,
+      "render_not_clipped": true,
+      "side_reference_depth": {
+        "reference_depth_at_front_scale_studs": 7.1057,
+        "authored_depth_studs": 7.19,
+        "difference_studs": 0.0843
+      }
+    },
+    "top": {
+      "silhouette_iou": 0.70933,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        120,
+        89,
+        1134,
+        1113
+      ],
+      "render_bounds_px": [
+        41,
+        170,
+        959,
+        830
+      ],
+      "reference_alignment_scale": 0.59375,
+      "render_alignment_scale": 0.6623093681917211,
+      "reference_silhouette_pixels": 915274,
+      "render_silhouette_pixels": 563602,
+      "render_not_clipped": true
+    },
+    "three-quarter": {
+      "silhouette_iou": 0.907656,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        30,
+        51,
+        1226,
+        1166
+      ],
+      "render_bounds_px": [
+        128,
+        195,
+        853,
+        929
+      ],
+      "reference_alignment_scale": 0.5083612040133779,
+      "render_alignment_scale": 0.8283378746594006,
+      "reference_silhouette_pixels": 851667,
+      "render_silhouette_pixels": 339527,
+      "render_not_clipped": true
+    }
+  },
+  "camera_parameters": {
+    "front": [
+      0,
+      3.5,
+      [
+        0,
+        0,
+        4.42
+      ],
+      10.5
+    ],
+    "back": [
+      180,
+      3.5,
+      [
+        0,
+        0,
+        4.42
+      ],
+      10.5
+    ],
+    "left": [
+      -90,
+      2.0,
+      [
+        0,
+        0,
+        4.58
+      ],
+      10.5
+    ],
+    "right": [
+      90,
+      2.0,
+      [
+        0,
+        0,
+        4.58
+      ],
+      10.5
+    ],
+    "top": [
+      0,
+      90,
+      [
+        0,
+        0,
+        0
+      ],
+      10.9
+    ],
+    "three-quarter": [
+      25,
+      20.5,
+      [
+        0,
+        -0.1,
+        4.2
+      ],
+      15.0
+    ]
+  },
+  "source_sha256": {
+    "build_mk1.py": "d0fc7019c865d955a5246e9007698b9a168240186d428a764d9cdaefafed4c69",
+    "gen_kit.py": "4adfc0f4e36a9d826fdfe291e3ea2630b3f8b0c0a71f06f83bda39e5df96a422",
+    "run_mk1.py": "3935e008741ae8e3306ff26167e70fa025a1a9cb1a5e8ba645e520ce5e180c82"
+  },
+  "build_parameters": {
+    "resolution": 1000,
+    "samples": 128,
+    "denoising": false,
+    "legacy_cameras": false,
+    "flap_open_degrees": 30
+  },
+  "pass1_before": {
+    "front": 0.937621,
+    "back": 0.941378,
+    "left": 0.678873,
+    "right": 0.667071,
+    "top": 0.920243,
+    "three-quarter": 0.840354
+  },
+  "pass2_changes": {
+    "resolution_1": "Reviewer override: overall depth 7.19, using averaged mirrored side landmarks; square top view no longer governs depth.",
+    "projection": "Front/back remain orthographic, elevation1.5->3.5deg to show measured roof/foot tops; left/right/top keep pass-1 angles. Master changed from orthographic 21deg/20.5deg to perspective azimuth25deg/elevation20.5deg, distance25, lens58mm to match converging edges and different roof/foot apparent elevations.",
+    "metric_caution": "Front/back/three-quarter changes include camera correction as well as geometry; fixed-camera control retained separately; raw pass-1 and pass-2 scores are both retained. No mask dilation or nonuniform image warp.",
+    "depth_studs": 7.19,
+    "width_studs": 10.0,
+    "height_studs": 8.85
+  },
+  "camera_projection": {
+    "front": "orthographic",
+    "back": "orthographic",
+    "left": "orthographic",
+    "right": "orthographic",
+    "top": "orthographic",
+    "three-quarter": "perspective, 58mm, distance25"
+  },
+  "legacy_camera_control": false,
+  "exact_reference_match": false,
+  "remaining_visible_differences": [
+    "Top reference retains a square footprint; the approved 7.19-stud depth deliberately produces a shallower overhead silhouette.",
+    "Three-quarter housing, shoulder and plinth projections do not register exactly; the rendered body reads slightly taller and the reference camera is only approximated.",
+    "Housing chamfer bands and the stepped shoulder contour remain approximate; generated highlights do not all describe consistent planar geometry.",
+    "Foot nest wall shapes, intake hood corner profiles and tray thickness differ in small details.",
+    "Panel seam trajectories, screw offsets, grille proportions and some collar facets remain approximate.",
+    "The single Neon core has a physical shallow dome and metal inner lip; its cyan falloff and specular highlight differ from the reference.",
+    "Flat materials and soft render lighting do not reproduce reference grain, fine edge highlights or every shadow."
+  ]
+}

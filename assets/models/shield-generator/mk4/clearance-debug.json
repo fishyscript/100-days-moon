@@ -1,0 +1,3266 @@
+{
+  "object_count": 44,
+  "triangles": 11284,
+  "bounds_min": [
+    -4.58708,
+    -3.540857,
+    0.0
+  ],
+  "bounds_max": [
+    4.58708,
+    3.085565,
+    12.15
+  ],
+  "dimensions": [
+    9.17416,
+    6.626422,
+    12.15
+  ],
+  "objects": [
+    {
+      "name": "GEN_Anim_Core_Neon",
+      "triangles": 116,
+      "vertices": 60,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -2.242745,
+        -2.851497,
+        5.862783
+      ],
+      "bounds_max": [
+        3.042745,
+        2.411497,
+        11.200821
+      ],
+      "origin": [
+        0.4000000059604645,
+        -0.2199999988079071,
+        8.5318021774292
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_EmitterStrip_L_Neon",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -3.727296,
+        -0.552,
+        5.548175
+      ],
+      "bounds_max": [
+        -3.226703,
+        -0.525,
+        6.967626
+      ],
+      "origin": [
+        -2.7074999809265137,
+        0.0,
+        3.049999952316284
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_EmitterStrip_R_Neon",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        3.226703,
+        -0.552,
+        5.548175
+      ],
+      "bounds_max": [
+        3.727296,
+        -0.525,
+        6.967626
+      ],
+      "origin": [
+        2.7074999809265137,
+        0.0,
+        3.049999952316284
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Fork_L_Charcoal",
+      "triangles": 460,
+      "vertices": 238,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -4.399261,
+        -0.47,
+        3.074354
+      ],
+      "bounds_max": [
+        -1.876322,
+        0.47,
+        7.046783
+      ],
+      "origin": [
+        -2.7074999809265137,
+        0.0,
+        3.049999952316284
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Fork_L_Metal",
+      "triangles": 128,
+      "vertices": 72,
+      "materials": [
+        "Metal_PanelFasteners"
+      ],
+      "bounds_min": [
+        -4.24479,
+        -0.6525,
+        3.190654
+      ],
+      "bounds_max": [
+        -2.582001,
+        -0.5825,
+        6.147671
+      ],
+      "origin": [
+        -2.7074999809265137,
+        0.0,
+        3.049999952316284
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Fork_L_Sand",
+      "triangles": 120,
+      "vertices": 64,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -4.440379,
+        -0.595,
+        3.0806
+      ],
+      "bounds_max": [
+        -2.39875,
+        -0.49,
+        6.273516
+      ],
+      "origin": [
+        -2.7074999809265137,
+        0.0,
+        3.049999952316284
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Fork_R_Charcoal",
+      "triangles": 460,
+      "vertices": 238,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        1.876322,
+        -0.47,
+        3.074354
+      ],
+      "bounds_max": [
+        4.399261,
+        0.47,
+        7.046783
+      ],
+      "origin": [
+        2.7074999809265137,
+        0.0,
+        3.049999952316284
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Fork_R_Metal",
+      "triangles": 128,
+      "vertices": 72,
+      "materials": [
+        "Metal_PanelFasteners"
+      ],
+      "bounds_min": [
+        2.582001,
+        -0.6525,
+        3.190654
+      ],
+      "bounds_max": [
+        4.24479,
+        -0.5825,
+        6.147671
+      ],
+      "origin": [
+        2.7074999809265137,
+        0.0,
+        3.049999952316284
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Fork_R_Sand",
+      "triangles": 120,
+      "vertices": 64,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        2.39875,
+        -0.595,
+        3.0806
+      ],
+      "bounds_max": [
+        4.440379,
+        -0.49,
+        6.273516
+      ],
+      "origin": [
+        2.7074999809265137,
+        0.0,
+        3.049999952316284
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_IntakeFlap_Charcoal",
+      "triangles": 108,
+      "vertices": 56,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -0.9102,
+        -2.5852,
+        0.999
+      ],
+      "bounds_max": [
+        0.9102,
+        -1.978,
+        1.143
+      ],
+      "origin": [
+        0.0,
+        -1.9780000448226929,
+        1.0709999799728394
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_MastStrip_Neon",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -0.06,
+        -0.616696,
+        4.077888
+      ],
+      "bounds_max": [
+        0.06,
+        -0.473656,
+        5.123322
+      ],
+      "origin": [
+        0.0,
+        -0.5451759696006775,
+        4.6006059646606445
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_1_Charcoal",
+      "triangles": 1212,
+      "vertices": 608,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -2.998903,
+        -3.49543,
+        4.926409
+      ],
+      "bounds_max": [
+        -0.414553,
+        3.069274,
+        12.15
+      ],
+      "origin": [
+        0.4000000059604645,
+        -0.2199999988079071,
+        8.5318021774292
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_1_Metal",
+      "triangles": 252,
+      "vertices": 128,
+      "materials": [
+        "Metal_Bolts"
+      ],
+      "bounds_min": [
+        -2.333036,
+        -3.540857,
+        8.875878
+      ],
+      "bounds_max": [
+        -1.450147,
+        -2.789799,
+        9.89429
+      ],
+      "origin": [
+        0.4000000059604645,
+        -0.2199999988079071,
+        8.5318021774292
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_1_Neon",
+      "triangles": 512,
+      "vertices": 256,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -2.88766,
+        -2.892344,
+        5.207897
+      ],
+      "bounds_max": [
+        -0.525797,
+        2.820974,
+        11.868512
+      ],
+      "origin": [
+        0.4000000059604645,
+        -0.2199999988079071,
+        8.5318021774292
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_2_Charcoal",
+      "triangles": 1212,
+      "vertices": 608,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -2.113656,
+        -2.308068,
+        4.999903
+      ],
+      "bounds_max": [
+        3.852855,
+        3.085565,
+        10.32544
+      ],
+      "origin": [
+        0.4000000059604645,
+        -0.2199999988079071,
+        8.5318021774292
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_2_Metal",
+      "triangles": 252,
+      "vertices": 128,
+      "materials": [
+        "Metal_Bolts"
+      ],
+      "bounds_min": [
+        3.568711,
+        -1.391865,
+        7.735283
+      ],
+      "bounds_max": [
+        3.981182,
+        -0.369677,
+        8.760752
+      ],
+      "origin": [
+        0.4000000059604645,
+        -0.2199999988079071,
+        8.5318021774292
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Anim_Ring_2_Neon",
+      "triangles": 512,
+      "vertices": 256,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -1.872431,
+        -2.096074,
+        5.208368
+      ],
+      "bounds_max": [
+        3.524931,
+        2.873572,
+        10.116976
+      ],
+      "origin": [
+        0.4000000059604645,
+        -0.2199999988079071,
+        8.5318021774292
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Body_Sage",
+      "triangles": 380,
+      "vertices": 192,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -4.078249,
+        -2.242085,
+        0.63
+      ],
+      "bounds_max": [
+        4.078249,
+        2.242085,
+        2.862
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_CoreSocket_Charcoal",
+      "triangles": 168,
+      "vertices": 88,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -0.355568,
+        -0.355568,
+        5.45
+      ],
+      "bounds_max": [
+        0.355568,
+        0.355568,
+        5.726
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_FastenerSeats_Charcoal",
+      "triangles": 176,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -4.249252,
+        -2.233773,
+        0.60775
+      ],
+      "bounds_max": [
+        4.249252,
+        2.233773,
+        0.66825
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Feet_Charcoal",
+      "triangles": 496,
+      "vertices": 256,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -4.58708,
+        -2.6128,
+        0.0
+      ],
+      "bounds_max": [
+        4.58708,
+        2.6128,
+        0.8635
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_FootBolts_Yellow",
+      "triangles": 176,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -4.229451,
+        -2.211557,
+        0.66
+      ],
+      "bounds_max": [
+        4.229451,
+        2.211557,
+        0.836
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Guards_Yellow",
+      "triangles": 216,
+      "vertices": 112,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -1.4227,
+        -2.576,
+        0.6705
+      ],
+      "bounds_max": [
+        1.4227,
+        -2.024,
+        2.0475
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_HoseCollars_Metal",
+      "triangles": 368,
+      "vertices": 192,
+      "materials": [
+        "Metal_Collars"
+      ],
+      "bounds_min": [
+        -2.120119,
+        -1.100118,
+        3.1108
+      ],
+      "bounds_max": [
+        2.120119,
+        -0.274789,
+        4.473797
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_HoseSockets_Charcoal",
+      "triangles": 120,
+      "vertices": 64,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -2.26,
+        -1.24,
+        2.9036
+      ],
+      "bounds_max": [
+        2.26,
+        -0.4,
+        3.1724
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Hoses_Charcoal",
+      "triangles": 616,
+      "vertices": 312,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -2.069061,
+        -1.049964,
+        3.093145
+      ],
+      "bounds_max": [
+        2.069061,
+        -0.247298,
+        4.521515
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_IndicatorPanel_Charcoal",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        1.5375,
+        -2.250278,
+        1.119136
+      ],
+      "bounds_max": [
+        2.1361,
+        -1.970093,
+        2.029352
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Indicator_Full_Neon",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        1.6892,
+        -2.141885,
+        1.740378
+      ],
+      "bounds_max": [
+        1.9844,
+        -2.088992,
+        1.835664
+      ],
+      "origin": [
+        1.8367999792099,
+        -2.11543869972229,
+        1.7880210876464844
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Indicator_Low_Neon",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        1.6892,
+        -2.238798,
+        1.337556
+      ],
+      "bounds_max": [
+        1.9844,
+        -2.185905,
+        1.432842
+      ],
+      "origin": [
+        1.8367999792099,
+        -2.2123515605926514,
+        1.385198950767517
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Indicator_Medium_Neon",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        1.6892,
+        -2.190342,
+        1.538967
+      ],
+      "bounds_max": [
+        1.9844,
+        -2.137448,
+        1.634253
+      ],
+      "origin": [
+        1.8367999792099,
+        -2.1638951301574707,
+        1.586609959602356
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_IntakeHood_Sand",
+      "triangles": 196,
+      "vertices": 104,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -1.055133,
+        -2.576,
+        1.1115
+      ],
+      "bounds_max": [
+        1.055133,
+        -1.8124,
+        2.259037
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Intake_Recess",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -1.0004,
+        -1.8262,
+        0.882
+      ],
+      "bounds_max": [
+        1.0004,
+        -1.7894,
+        2.025
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_MastArmorBolts_Metal",
+      "triangles": 64,
+      "vertices": 36,
+      "materials": [
+        "Metal_PanelFasteners"
+      ],
+      "bounds_min": [
+        -0.091763,
+        -1.0275,
+        2.968825
+      ],
+      "bounds_max": [
+        0.091763,
+        -0.9625,
+        3.823975
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_MastArmor_Sand",
+      "triangles": 28,
+      "vertices": 16,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -0.48,
+        -0.97,
+        2.87
+      ],
+      "bounds_max": [
+        0.48,
+        -0.86,
+        3.9004
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_MastCollar_Sand",
+      "triangles": 76,
+      "vertices": 40,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -0.483967,
+        -0.483967,
+        5.3956
+      ],
+      "bounds_max": [
+        0.483967,
+        0.483967,
+        5.586
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_MastShoulderBolts_Metal",
+      "triangles": 64,
+      "vertices": 36,
+      "materials": [
+        "Metal_Bolts"
+      ],
+      "bounds_min": [
+        -0.53,
+        -0.391422,
+        5.097207
+      ],
+      "bounds_max": [
+        0.53,
+        -0.188578,
+        5.324393
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Mast_Charcoal",
+      "triangles": 440,
+      "vertices": 224,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -1.218419,
+        -0.838419,
+        2.87
+      ],
+      "bounds_max": [
+        1.218419,
+        0.838419,
+        5.4572
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_PanelBolts_Metal",
+      "triangles": 688,
+      "vertices": 384,
+      "materials": [
+        "Metal_PanelFasteners"
+      ],
+      "bounds_min": [
+        -3.916666,
+        -2.6128,
+        1.049553
+      ],
+      "bounds_max": [
+        3.920252,
+        2.256639,
+        2.482705
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_PanelGaps_Charcoal",
+      "triangles": 284,
+      "vertices": 160,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -3.96285,
+        -2.45732,
+        0.018
+      ],
+      "bounds_max": [
+        3.96285,
+        2.270129,
+        2.824121
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Plinth_Charcoal",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -4.2476,
+        -2.438,
+        0.0
+      ],
+      "bounds_max": [
+        4.2476,
+        2.438,
+        0.648
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_ServicePanels_Sage",
+      "triangles": 240,
+      "vertices": 128,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -3.968372,
+        -2.208899,
+        0.929112
+      ],
+      "bounds_max": [
+        3.968372,
+        2.231799,
+        2.804239
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Shoulders_Sage",
+      "triangles": 56,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -3.157,
+        -0.6348,
+        2.835
+      ],
+      "bounds_max": [
+        3.157,
+        0.6348,
+        3.078
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_Stripe_Orange",
+      "triangles": 108,
+      "vertices": 162,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -4.022036,
+        -2.188539,
+        0.972
+      ],
+      "bounds_max": [
+        4.022036,
+        2.188539,
+        1.244484
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    },
+    {
+      "name": "GEN_VentSlots_Recess",
+      "triangles": 256,
+      "vertices": 144,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -3.752206,
+        -1.992119,
+        1.498538
+      ],
+      "bounds_max": [
+        3.775155,
+        -0.434984,
+        5.213864
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0
+    }
+  ],
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "MODEL_SCALE": 1.0,
+  "build_parameters": {
+    "resolution": 1000,
+    "samples": 48,
+    "denoising": true,
+    "threads": 4
+  },
+  "source_sha256": {
+    "build_mk4.py": "4b51af7d4d6db197ba44d237432754cba9bf648a9c5ddf32f48561c23aedba85",
+    "run_mk4.py": "9bf08bbc7ed4869a5a8108a550f12c9a9fdf3719a6544acc3acdbcb1b8e45c36",
+    "kit_mk4.py": "eaae357e903fe04bcd1bb1220ba49ed5268e9646a3fdd3cc466d17e2dbd165c3",
+    "verify_mk4.py": "5c10bb654ad23ee2a5cfa69aa10b6555e24d440711c7cdaea249d0259e5e72e6",
+    "gen_kit.py": "4adfc0f4e36a9d826fdfe291e3ea2630b3f8b0c0a71f06f83bda39e5df96a422",
+    "palette.json": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1"
+  },
+  "inventory": {
+    "cores": 1,
+    "rings": 2,
+    "ring_cyan_strips": 2,
+    "axle_caps": 2,
+    "forks": [
+      {
+        "group": "Fork_L",
+        "arms": 1,
+        "plates": 2,
+        "plate_bolts": 4,
+        "emitter_strips": 1
+      },
+      {
+        "group": "Fork_R",
+        "arms": 1,
+        "plates": 2,
+        "plate_bolts": 4,
+        "emitter_strips": 1
+      }
+    ],
+    "vents": [
+      {
+        "side": "left",
+        "slots": 3,
+        "screws": 4
+      },
+      {
+        "side": "right",
+        "slots": 4,
+        "screws": 4
+      }
+    ],
+    "hoses": 2,
+    "ferrules": 4,
+    "deck_sockets": 2,
+    "feet": 4,
+    "yellow_anchors": 4,
+    "intake": 1,
+    "guards": 2,
+    "indicator_bars": 3,
+    "mast_front_plates": 1,
+    "mast_plate_bolts": 2,
+    "silver_shoulder_bolts": 2
+  },
+  "family_palette": "../palette.json, unchanged; no new colours.",
+  "height_adjustment_studs": -0.21819744110107386,
+  "ring_to_core_clearance": {
+    "Ring_1": {
+      "minimum_surface_radius_studs": 3.155022621154785,
+      "maximum_vertex_radius_studs": 4.825366506838196,
+      "maximum_pulsed_core_radius_studs": 2.7675,
+      "minimum_clearance_studs": 0.3875226211547851,
+      "proof": "Rotation about the shared core pivot preserves every surface radius; bounds the entire spin/pulse, not only four samples."
+    },
+    "Ring_2": {
+      "minimum_surface_radius_studs": 2.8093810081481934,
+      "maximum_vertex_radius_studs": 3.791023619936689,
+      "maximum_pulsed_core_radius_studs": 2.7675,
+      "minimum_clearance_studs": 0.04188100814819329,
+      "proof": "Rotation about the shared core pivot preserves every surface radius; bounds the entire spin/pulse, not only four samples."
+    }
+  },
+  "core_to_static_clearance": {
+    "minimum_clearance_studs": 0.04117958068847649,
+    "clearance_by_object": {
+      "GEN_Plinth_Charcoal": 5.11630241394043,
+      "GEN_Feet_Charcoal": 5.735095901489258,
+      "GEN_FootBolts_Yellow": 5.901362342834473,
+      "GEN_FastenerSeats_Charcoal": 6.032269401550293,
+      "GEN_Body_Sage": 2.902302188873291,
+      "GEN_Shoulders_Sage": 2.874483985900879,
+      "GEN_PanelGaps_Charcoal": 3.1445216369628906,
+      "GEN_ServicePanels_Sage": 3.172728462219238,
+      "GEN_VentSlots_Recess": 0.5719601345062255,
+      "GEN_PanelBolts_Metal": 3.7317809295654296,
+      "GEN_Mast_Charcoal": 0.30710260391235344,
+      "GEN_CoreSocket_Charcoal": 0.04117958068847649,
+      "GEN_MastCollar_Sand": 0.17830221176147454,
+      "GEN_MastArmor_Sand": 1.9122099113464355,
+      "GEN_MastArmorBolts_Metal": 2.0173949432373046,
+      "GEN_MastShoulderBolts_Metal": 0.4417704772949218,
+      "GEN_Anim_MastStrip_Neon": 0.6710440349578857,
+      "GEN_Hoses_Charcoal": 1.2626618576049804,
+      "GEN_HoseSockets_Charcoal": 2.7245339584350585,
+      "GEN_HoseCollars_Metal": 1.3459929656982421,
+      "GEN_IntakeHood_Sand": 3.730856819152832,
+      "GEN_Intake_Recess": 3.929140968322754,
+      "GEN_Guards_Yellow": 4.037034912109375,
+      "GEN_IndicatorPanel_Charcoal": 4.080049438476562,
+      "GEN_Indicator_Low_Neon": 4.71760217666626,
+      "GEN_Indicator_Medium_Neon": 4.513804836273193,
+      "GEN_Indicator_Full_Neon": 4.310202522277832,
+      "GEN_Stripe_Orange": 4.71443883895874
+    },
+    "proof": "Distance to every static surface exceeds the full pulsed core bounding sphere; covers all core spin orientations."
+  },
+  "ring_to_static_sampled_clearance": {
+    "samples": [
+      {
+        "ring_degrees": 0.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 0.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 0.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 0.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 1.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 1.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 1.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 1.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 2.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 2.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 2.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 2.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 3.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 3.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 3.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 3.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 4.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 4.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 4.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 4.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 5.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 5.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 5.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 5.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 6.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 6.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 6.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 6.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 7.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 7.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 7.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 7.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 8.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 8.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 8.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 8.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 9.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 9.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 9.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 9.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 10.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 10.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 10.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 10.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 11.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 11.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 11.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 11.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 12.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 12.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 12.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 12.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 13.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 13.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 13.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 13.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 14.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 14.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 14.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 14.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 15.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 15.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 15.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 15.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 16.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 16.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 16.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 16.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 17.0,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 17.25,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 17.5,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 17.75,
+        "nonzero_triangle_overlap_counts": {}
+      },
+      {
+        "ring_degrees": 18.0,
+        "nonzero_triangle_overlap_counts": {}
+      }
+    ],
+    "all_samples_clear": true,
+    "limitation": "73 synchronized ring poses against every fixed mesh, including mast, socket and hoses; sampled surface intersections only."
+  },
+  "core_to_fork_sampled_clearance": {
+    "samples": [
+      {
+        "fork_degrees": 0.0,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.086919469833374,
+          "Fork_R": 0.3648058605194091
+        }
+      },
+      {
+        "fork_degrees": 0.1388888888888889,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.0962542724609374,
+          "Fork_R": 0.3738249969482421
+        }
+      },
+      {
+        "fork_degrees": 0.2777777777777778,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.105598611831665,
+          "Fork_R": 0.3828582000732421
+        }
+      },
+      {
+        "fork_degrees": 0.41666666666666663,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.114951057434082,
+          "Fork_R": 0.3919035625457763
+        }
+      },
+      {
+        "fork_degrees": 0.5555555555555556,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.1243111324310302,
+          "Fork_R": 0.40096132278442376
+        }
+      },
+      {
+        "fork_degrees": 0.6944444444444444,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.133679313659668,
+          "Fork_R": 0.4100312423706054
+        }
+      },
+      {
+        "fork_degrees": 0.8333333333333333,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.1430565547943115,
+          "Fork_R": 0.4191147518157958
+        }
+      },
+      {
+        "fork_degrees": 0.9722222222222222,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.1524411869049072,
+          "Fork_R": 0.42820946693420403
+        }
+      },
+      {
+        "fork_degrees": 1.1111111111111112,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.161832971572876,
+          "Fork_R": 0.4373158645629882
+        }
+      },
+      {
+        "fork_degrees": 1.25,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.1712340545654296,
+          "Fork_R": 0.4464358520507812
+        }
+      },
+      {
+        "fork_degrees": 1.3888888888888888,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.18064133644104,
+          "Fork_R": 0.4555658531188964
+        }
+      },
+      {
+        "fork_degrees": 1.527777777777778,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.1900564861297607,
+          "Fork_R": 0.4647080135345458
+        }
+      },
+      {
+        "fork_degrees": 1.6666666666666665,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.1994785499572753,
+          "Fork_R": 0.4738609027862548
+        }
+      },
+      {
+        "fork_degrees": 1.8055555555555556,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.2089091968536376,
+          "Fork_R": 0.4830261898040771
+        }
+      },
+      {
+        "fork_degrees": 1.9444444444444444,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.2183460426330566,
+          "Fork_R": 0.4922017288208007
+        }
+      },
+      {
+        "fork_degrees": 2.0833333333333335,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.2277898025512695,
+          "Fork_R": 0.5013887119293212
+        }
+      },
+      {
+        "fork_degrees": 2.2222222222222223,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.2372407150268554,
+          "Fork_R": 0.5105859470367431
+        }
+      },
+      {
+        "fork_degrees": 2.361111111111111,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.2466992568969726,
+          "Fork_R": 0.51979510307312
+        }
+      },
+      {
+        "fork_degrees": 2.5,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.2561639976501464,
+          "Fork_R": 0.5290137958526611
+        }
+      },
+      {
+        "fork_degrees": 2.638888888888889,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.2656349372863769,
+          "Fork_R": 0.5382425022125243
+        }
+      },
+      {
+        "fork_degrees": 2.7777777777777777,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.2751139831542968,
+          "Fork_R": 0.5474828910827636
+        }
+      },
+      {
+        "fork_degrees": 2.916666666666667,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.2845977973937988,
+          "Fork_R": 0.5567323398590087
+        }
+      },
+      {
+        "fork_degrees": 3.055555555555556,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.2940882873535156,
+          "Fork_R": 0.565991563796997
+        }
+      },
+      {
+        "fork_degrees": 3.194444444444444,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.303584976196289,
+          "Fork_R": 0.5752608013153075
+        }
+      },
+      {
+        "fork_degrees": 3.333333333333333,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.3130888175964355,
+          "Fork_R": 0.5845402908325195
+        }
+      },
+      {
+        "fork_degrees": 3.4722222222222223,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.322597427368164,
+          "Fork_R": 0.5938286018371581
+        }
+      },
+      {
+        "fork_degrees": 3.611111111111111,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.3321127128601074,
+          "Fork_R": 0.60312668800354
+        }
+      },
+      {
+        "fork_degrees": 3.75,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.3416341972351074,
+          "Fork_R": 0.6124347877502441
+        }
+      },
+      {
+        "fork_degrees": 3.888888888888889,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.3511609268188476,
+          "Fork_R": 0.6217509937286376
+        }
+      },
+      {
+        "fork_degrees": 4.027777777777778,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.360692901611328,
+          "Fork_R": 0.631076259613037
+        }
+      },
+      {
+        "fork_degrees": 4.166666666666667,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.370230598449707,
+          "Fork_R": 0.6404105854034423
+        }
+      },
+      {
+        "fork_degrees": 4.305555555555555,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.3797744941711425,
+          "Fork_R": 0.6497544479370116
+        }
+      },
+      {
+        "fork_degrees": 4.444444444444445,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.38932315826416,
+          "Fork_R": 0.6591061782836913
+        }
+      },
+      {
+        "fork_degrees": 4.583333333333333,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.398877067565918,
+          "Fork_R": 0.6684662532806396
+        }
+      },
+      {
+        "fork_degrees": 4.722222222222222,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.408436222076416,
+          "Fork_R": 0.6778351497650146
+        }
+      },
+      {
+        "fork_degrees": 4.861111111111111,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.4180010986328124,
+          "Fork_R": 0.6872123908996581
+        }
+      },
+      {
+        "fork_degrees": 5.0,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.4275702667236327,
+          "Fork_R": 0.6965972614288329
+        }
+      },
+      {
+        "fork_degrees": 5.138888888888888,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.437144203186035,
+          "Fork_R": 0.7059907150268554
+        }
+      },
+      {
+        "fork_degrees": 5.277777777777778,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.446724338531494,
+          "Fork_R": 0.7153927516937255
+        }
+      },
+      {
+        "fork_degrees": 5.416666666666666,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.4563078117370605,
+          "Fork_R": 0.7248014640808105
+        }
+      },
+      {
+        "fork_degrees": 5.555555555555555,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.4658965301513671,
+          "Fork_R": 0.7342178058624267
+        }
+      },
+      {
+        "fork_degrees": 5.694444444444445,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.4754890632629394,
+          "Fork_R": 0.743641538619995
+        }
+      },
+      {
+        "fork_degrees": 5.833333333333334,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.4850877952575683,
+          "Fork_R": 0.7530740928649902
+        }
+      },
+      {
+        "fork_degrees": 5.972222222222222,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.4946889114379882,
+          "Fork_R": 0.7625128459930419
+        }
+      },
+      {
+        "fork_degrees": 6.111111111111112,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.5042952728271484,
+          "Fork_R": 0.7719587516784667
+        }
+      },
+      {
+        "fork_degrees": 6.25,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.5139064025878906,
+          "Fork_R": 0.781412763595581
+        }
+      },
+      {
+        "fork_degrees": 6.388888888888888,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.5235208702087402,
+          "Fork_R": 0.7908727359771728
+        }
+      },
+      {
+        "fork_degrees": 6.527777777777778,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.5331386756896972,
+          "Fork_R": 0.8003398609161376
+        }
+      },
+      {
+        "fork_degrees": 6.666666666666666,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.5427617263793945,
+          "Fork_R": 0.8098136615753173
+        }
+      },
+      {
+        "fork_degrees": 6.805555555555555,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.5523890686035156,
+          "Fork_R": 0.8192948532104491
+        }
+      },
+      {
+        "fork_degrees": 6.944444444444445,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.5620192718505859,
+          "Fork_R": 0.8287820053100585
+        }
+      },
+      {
+        "fork_degrees": 7.083333333333334,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.5716528129577636,
+          "Fork_R": 0.8382751178741454
+        }
+      },
+      {
+        "fork_degrees": 7.222222222222222,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.5812911224365234,
+          "Fork_R": 0.8477758598327636
+        }
+      },
+      {
+        "fork_degrees": 7.361111111111112,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.5909322929382324,
+          "Fork_R": 0.857281847000122
+        }
+      },
+      {
+        "fork_degrees": 7.5,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.600577278137207,
+          "Fork_R": 0.866794033050537
+        }
+      },
+      {
+        "fork_degrees": 7.638888888888888,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.6102246475219726,
+          "Fork_R": 0.8763119411468505
+        }
+      },
+      {
+        "fork_degrees": 7.777777777777778,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.6198772621154784,
+          "Fork_R": 0.8858372402191161
+        }
+      },
+      {
+        "fork_degrees": 7.916666666666666,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.6295317840576171,
+          "Fork_R": 0.8953668308258056
+        }
+      },
+      {
+        "fork_degrees": 8.055555555555555,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.639189167022705,
+          "Fork_R": 0.9049023818969726
+        }
+      },
+      {
+        "fork_degrees": 8.194444444444445,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.6488498878479003,
+          "Fork_R": 0.914443655014038
+        }
+      },
+      {
+        "fork_degrees": 8.333333333333334,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.6585149002075195,
+          "Fork_R": 0.9239911270141601
+        }
+      },
+      {
+        "fork_degrees": 8.472222222222221,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.6681818199157714,
+          "Fork_R": 0.9335433673858642
+        }
+      },
+      {
+        "fork_degrees": 8.61111111111111,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.6778511238098144,
+          "Fork_R": 0.9431008529663085
+        }
+      },
+      {
+        "fork_degrees": 8.75,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.6875247192382812,
+          "Fork_R": 0.9526647758483886
+        }
+      },
+      {
+        "fork_degrees": 8.88888888888889,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.6971997451782226,
+          "Fork_R": 0.9622322750091552
+        }
+      },
+      {
+        "fork_degrees": 9.027777777777779,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.706877155303955,
+          "Fork_R": 0.9718052577972411
+        }
+      },
+      {
+        "fork_degrees": 9.166666666666666,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.7165579032897949,
+          "Fork_R": 0.9813832473754882
+        }
+      },
+      {
+        "fork_degrees": 9.305555555555555,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.7262410354614257,
+          "Fork_R": 0.9909667205810546
+        }
+      },
+      {
+        "fork_degrees": 9.444444444444445,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.7359265518188476,
+          "Fork_R": 1.0005540084838866
+        }
+      },
+      {
+        "fork_degrees": 9.583333333333334,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.7456139755249023,
+          "Fork_R": 1.0101460647583007
+        }
+      },
+      {
+        "fork_degrees": 9.722222222222221,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.7553052139282226,
+          "Fork_R": 1.0197438430786132
+        }
+      },
+      {
+        "fork_degrees": 9.86111111111111,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.764996929168701,
+          "Fork_R": 1.0293449592590331
+        }
+      },
+      {
+        "fork_degrees": 10.0,
+        "minimum_clearance_studs": {
+          "Fork_L": 1.7746910285949706,
+          "Fork_R": 1.0389501285552978
+        }
+      }
+    ],
+    "minimum_clearance_studs": 0.3648058605194091,
+    "limitation": "Pulsed core bounding sphere against the moving forks at 73 synchronized poses."
+  },
+  "ring_to_ring_clearance": {
+    "samples": [
+      {
+        "ring_degrees": 0.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 0.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 0.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 0.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 1.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 1.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 1.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 1.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 2.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 2.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 2.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 2.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 3.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 3.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 3.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 3.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 4.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 4.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 4.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 4.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 5.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 5.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 5.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 5.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 6.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 6.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 6.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 6.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 7.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 7.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 7.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 7.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 8.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 8.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 8.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 8.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 9.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 9.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 9.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 9.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 10.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 10.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 10.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 10.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 11.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 11.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 11.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 11.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 12.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 12.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 12.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 12.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 13.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 13.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 13.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 13.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 14.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 14.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 14.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 14.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 15.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 15.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 15.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 15.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 16.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 16.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 16.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 16.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 17.0,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 17.25,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 17.5,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 17.75,
+        "triangle_overlap_count": 0
+      },
+      {
+        "ring_degrees": 18.0,
+        "triangle_overlap_count": 0
+      }
+    ],
+    "all_samples_clear": true,
+    "limitation": "73 synchronized counter-twist poses in 0.25-degree increments: Ring_1 0..+18, Ring_2 0..-18 degrees. This is sampled evidence, not full-spin or independent-angle clearance."
+  },
+  "ring_to_fork_sampled_clearance": {
+    "samples": [
+      {
+        "ring_degrees": 0.0,
+        "fork_degrees": 0.0,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 0.25,
+        "fork_degrees": 0.1388888888888889,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 0.5,
+        "fork_degrees": 0.2777777777777778,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 0.75,
+        "fork_degrees": 0.41666666666666663,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 1.0,
+        "fork_degrees": 0.5555555555555556,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 1.25,
+        "fork_degrees": 0.6944444444444444,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 1.5,
+        "fork_degrees": 0.8333333333333333,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 1.75,
+        "fork_degrees": 0.9722222222222222,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 2.0,
+        "fork_degrees": 1.1111111111111112,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 2.25,
+        "fork_degrees": 1.25,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 2.5,
+        "fork_degrees": 1.3888888888888888,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 2.75,
+        "fork_degrees": 1.527777777777778,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 3.0,
+        "fork_degrees": 1.6666666666666665,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 3.25,
+        "fork_degrees": 1.8055555555555556,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 3.5,
+        "fork_degrees": 1.9444444444444444,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 3.75,
+        "fork_degrees": 2.0833333333333335,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 4.0,
+        "fork_degrees": 2.2222222222222223,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 4.25,
+        "fork_degrees": 2.361111111111111,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 4.5,
+        "fork_degrees": 2.5,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 4.75,
+        "fork_degrees": 2.638888888888889,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 5.0,
+        "fork_degrees": 2.7777777777777777,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 5.25,
+        "fork_degrees": 2.916666666666667,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 5.5,
+        "fork_degrees": 3.055555555555556,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 5.75,
+        "fork_degrees": 3.194444444444444,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 6.0,
+        "fork_degrees": 3.333333333333333,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 6.25,
+        "fork_degrees": 3.4722222222222223,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 6.5,
+        "fork_degrees": 3.611111111111111,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 6.75,
+        "fork_degrees": 3.75,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 7.0,
+        "fork_degrees": 3.888888888888889,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 7.25,
+        "fork_degrees": 4.027777777777778,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 7.5,
+        "fork_degrees": 4.166666666666667,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 7.75,
+        "fork_degrees": 4.305555555555555,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 8.0,
+        "fork_degrees": 4.444444444444445,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 8.25,
+        "fork_degrees": 4.583333333333333,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 8.5,
+        "fork_degrees": 4.722222222222222,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 8.75,
+        "fork_degrees": 4.861111111111111,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 9.0,
+        "fork_degrees": 5.0,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 9.25,
+        "fork_degrees": 5.138888888888888,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 9.5,
+        "fork_degrees": 5.277777777777778,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 9.75,
+        "fork_degrees": 5.416666666666666,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 10.0,
+        "fork_degrees": 5.555555555555555,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 10.25,
+        "fork_degrees": 5.694444444444445,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 10.5,
+        "fork_degrees": 5.833333333333334,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 10.75,
+        "fork_degrees": 5.972222222222222,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 11.0,
+        "fork_degrees": 6.111111111111112,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 11.25,
+        "fork_degrees": 6.25,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 11.5,
+        "fork_degrees": 6.388888888888888,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 11.75,
+        "fork_degrees": 6.527777777777778,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 12.0,
+        "fork_degrees": 6.666666666666666,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 12.25,
+        "fork_degrees": 6.805555555555555,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 12.5,
+        "fork_degrees": 6.944444444444445,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 12.75,
+        "fork_degrees": 7.083333333333334,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 13.0,
+        "fork_degrees": 7.222222222222222,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 13.25,
+        "fork_degrees": 7.361111111111112,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 13.5,
+        "fork_degrees": 7.5,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 13.75,
+        "fork_degrees": 7.638888888888888,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 14.0,
+        "fork_degrees": 7.777777777777778,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 14.25,
+        "fork_degrees": 7.916666666666666,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 14.5,
+        "fork_degrees": 8.055555555555555,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 14.75,
+        "fork_degrees": 8.194444444444445,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 15.0,
+        "fork_degrees": 8.333333333333334,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 15.25,
+        "fork_degrees": 8.472222222222221,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 15.5,
+        "fork_degrees": 8.61111111111111,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 15.75,
+        "fork_degrees": 8.75,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 16.0,
+        "fork_degrees": 8.88888888888889,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 16.25,
+        "fork_degrees": 9.027777777777779,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 16.5,
+        "fork_degrees": 9.166666666666666,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 16.75,
+        "fork_degrees": 9.305555555555555,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 17.0,
+        "fork_degrees": 9.444444444444445,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 17.25,
+        "fork_degrees": 9.583333333333334,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 17.5,
+        "fork_degrees": 9.722222222222221,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 17.75,
+        "fork_degrees": 9.86111111111111,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      },
+      {
+        "ring_degrees": 18.0,
+        "fork_degrees": 10.0,
+        "triangle_overlap_counts": {
+          "Ring_1/Fork_L": 0,
+          "Ring_1/Fork_R": 0,
+          "Ring_2/Fork_L": 0,
+          "Ring_2/Fork_R": 0
+        }
+      }
+    ],
+    "all_samples_clear": true,
+    "limitation": "73 samples of the 0..18 degree counter-rotation with forks opening 0..10 degrees; sampled transition only."
+  },
+  "full_spin_open_fork_clearance": {
+    "required_outward_angle_degrees": 10,
+    "minimum_fork_surface_radius_studs": {
+      "Fork_L": 4.542191028594971,
+      "Fork_R": 3.806450128555298
+    },
+    "maximum_ring_vertex_radius_studs": 4.825366506838196,
+    "minimum_clearance_studs": -1.0189163782828983,
+    "radial_envelopes_separated": false,
+    "limitation": "Diagnostic for open forks only. Ring-to-ring clearance still limits the pair to synchronized 18-degree counter-twist; this does not authorize full revolutions."
+  },
+  "intake_flap_clearance": {
+    "samples": [
+      {
+        "degrees": 0,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 1,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 2,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 3,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 4,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 5,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 6,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 7,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 8,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 9,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 10,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 11,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 12,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 13,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 14,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 15,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 16,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 17,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 18,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 19,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      },
+      {
+        "degrees": 20,
+        "triangle_overlap_counts": {
+          "GEN_Body_Sage": 0,
+          "GEN_Plinth_Charcoal": 0,
+          "GEN_IntakeHood_Sand": 0,
+          "GEN_Guards_Yellow": 0,
+          "GEN_Intake_Recess": 0
+        }
+      }
+    ],
+    "all_samples_clear": true,
+    "limitation": "Actual surface-intersection tests at each integer angle from 0 through 20 degrees; sampled proof."
+  }
+}

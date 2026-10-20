@@ -1,0 +1,356 @@
+{
+  "method": {
+    "alignment": "MK1 gen_kit.compare: uniform longest-dimension bounding-box fit, centered. No anisotropic warps or mask dilation.",
+    "reference_mask": "MK1 reference_mask with saturation .21 (blue-gray background calibrated), dark 112 and <=1000px highlight-hole fill unchanged. Raw .09 results retained separately.",
+    "model_mask": "Transparent rendered alpha > .5; no ground or glow in the mask.",
+    "limits": "Silhouette IoU does not establish matching details. References conflict."
+  },
+  "views": {
+    "front": {
+      "silhouette_iou": 0.784075,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        93,
+        30,
+        1161,
+        1186
+      ],
+      "render_bounds_px": [
+        56,
+        33,
+        584,
+        612
+      ],
+      "reference_alignment_scale": 0.5259515570934256,
+      "render_alignment_scale": 1.0500863557858378,
+      "reference_silhouette_pixels": 658406,
+      "render_silhouette_pixels": 155512,
+      "render_not_clipped": true
+    },
+    "back": {
+      "silhouette_iou": 0.764886,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        91,
+        41,
+        1162,
+        1181
+      ],
+      "render_bounds_px": [
+        56,
+        33,
+        584,
+        612
+      ],
+      "reference_alignment_scale": 0.5333333333333333,
+      "render_alignment_scale": 1.0500863557858378,
+      "reference_silhouette_pixels": 659514,
+      "render_silhouette_pixels": 155410,
+      "render_not_clipped": true
+    },
+    "left": {
+      "silhouette_iou": 0.753713,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        339,
+        27,
+        887,
+        1197
+      ],
+      "render_bounds_px": [
+        179,
+        33,
+        478,
+        607
+      ],
+      "reference_alignment_scale": 0.5196581196581197,
+      "render_alignment_scale": 1.0592334494773519,
+      "reference_silhouette_pixels": 375524,
+      "render_silhouette_pixels": 103191,
+      "render_not_clipped": true
+    },
+    "right": {
+      "silhouette_iou": 0.751075,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        355,
+        28,
+        900,
+        1197
+      ],
+      "render_bounds_px": [
+        162,
+        33,
+        461,
+        607
+      ],
+      "reference_alignment_scale": 0.5201026518391788,
+      "render_alignment_scale": 1.0592334494773519,
+      "reference_silhouette_pixels": 375233,
+      "render_silhouette_pixels": 103179,
+      "render_not_clipped": true
+    },
+    "top": {
+      "silhouette_iou": 0.845492,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        108,
+        44,
+        1656,
+        822
+      ],
+      "render_bounds_px": [
+        35,
+        168,
+        605,
+        491
+      ],
+      "reference_alignment_scale": 0.39276485788113696,
+      "render_alignment_scale": 1.0666666666666667,
+      "reference_silhouette_pixels": 1063438,
+      "render_silhouette_pixels": 153336,
+      "render_not_clipped": true
+    },
+    "three-quarter": {
+      "silhouette_iou": 0.594123,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        173,
+        23,
+        1069,
+        1210
+      ],
+      "render_bounds_px": [
+        130,
+        114,
+        506,
+        583
+      ],
+      "reference_alignment_scale": 0.5122156697556866,
+      "render_alignment_scale": 1.2963752665245203,
+      "reference_silhouette_pixels": 590280,
+      "render_silhouette_pixels": 87778,
+      "render_not_clipped": true
+    }
+  },
+  "camera_parameters": {
+    "front": [
+      0,
+      2,
+      [
+        0,
+        0,
+        6.075
+      ],
+      13.55
+    ],
+    "back": [
+      180,
+      2,
+      [
+        0,
+        0,
+        6.075
+      ],
+      13.55
+    ],
+    "left": [
+      -90,
+      0,
+      [
+        0,
+        0,
+        6.075
+      ],
+      13.55
+    ],
+    "right": [
+      90,
+      0,
+      [
+        0,
+        0,
+        6.075
+      ],
+      13.55
+    ],
+    "top": [
+      0,
+      90,
+      [
+        0,
+        0,
+        0
+      ],
+      12.55
+    ],
+    "three-quarter": [
+      22,
+      20,
+      [
+        0,
+        0,
+        6.075
+      ],
+      16.0
+    ]
+  },
+  "camera_projection": {
+    "front": "orthographic",
+    "back": "orthographic",
+    "left": "orthographic",
+    "right": "orthographic",
+    "top": "orthographic",
+    "three-quarter": "perspective, 48mm, distance26; master has perspective unlike the five elevation/plan cameras"
+  },
+  "build_parameters": {
+    "resolution": 640,
+    "samples": 16,
+    "denoising": false,
+    "threads": 4
+  },
+  "exact_reference_match": false,
+  "remaining_visible_differences": [
+    "A single physical pair of circular ring planes cannot reproduce the changing ring projections/occlusion order in all six generated images.",
+    "Reference top core/base width is about 0.35 versus about 0.40 in front; the model preserves the larger front/master core.",
+    "Two physical vents follow the master front-corner placement. Back reference repeats both vents on rear corners; adding rear vents would violate the specified two-panel count.",
+    "Reference fork tip and mast landmarks, foot-pocket shape, panel seams, hose bends and small fastener positions are not camera-consistent; these are reconstructed from the master then front.",
+    "One 32-face truncated-icosahedron core replaces view-dependent reference facets; highlights and glow differ from generated lighting."
+  ],
+  "source_sha256": {
+    "build_mk4.py": "f1fb4dc07f5dfa9bbdbf0298c2d6ccae89ff771e6226cf9d8c613a16711fe8fc",
+    "run_mk4.py": "3141eb5636583abbb2b1f8d83644f8efb5d47370f2af5b3500b3ea82efdad307",
+    "kit_mk4.py": "b71624094b9dfba464d333d42d6bb00335aa5c9fbbc43afc6cb4bb5dc8330b10",
+    "gen_kit.py": "4adfc0f4e36a9d826fdfe291e3ea2630b3f8b0c0a71f06f83bda39e5df96a422",
+    "palette.json": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1"
+  },
+  "raw_mk1_threshold_views": {
+    "front": {
+      "silhouette_iou": 0.80924,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        92,
+        30,
+        1163,
+        1189
+      ],
+      "render_bounds_px": [
+        56,
+        33,
+        584,
+        612
+      ],
+      "reference_alignment_scale": 0.5245901639344263,
+      "render_alignment_scale": 1.0500863557858378,
+      "reference_silhouette_pixels": 692458,
+      "render_silhouette_pixels": 155512,
+      "render_not_clipped": true
+    },
+    "back": {
+      "silhouette_iou": 0.463114,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        0,
+        0,
+        1254,
+        1181
+      ],
+      "render_bounds_px": [
+        56,
+        33,
+        584,
+        612
+      ],
+      "reference_alignment_scale": 0.48484848484848486,
+      "render_alignment_scale": 1.0500863557858378,
+      "reference_silhouette_pixels": 1256681,
+      "render_silhouette_pixels": 155410,
+      "render_not_clipped": true
+    },
+    "left": {
+      "silhouette_iou": 0.305293,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "render_bounds_px": [
+        179,
+        33,
+        478,
+        607
+      ],
+      "reference_alignment_scale": 0.48484848484848486,
+      "render_alignment_scale": 1.0592334494773519,
+      "reference_silhouette_pixels": 1559102,
+      "render_silhouette_pixels": 103191,
+      "render_not_clipped": true
+    },
+    "right": {
+      "silhouette_iou": 0.30281,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "render_bounds_px": [
+        162,
+        33,
+        461,
+        607
+      ],
+      "reference_alignment_scale": 0.48484848484848486,
+      "render_alignment_scale": 1.0592334494773519,
+      "reference_silhouette_pixels": 1554171,
+      "render_silhouette_pixels": 103179,
+      "render_not_clipped": true
+    },
+    "top": {
+      "silhouette_iou": 0.869503,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        0,
+        0,
+        1764,
+        891
+      ],
+      "render_bounds_px": [
+        35,
+        168,
+        605,
+        491
+      ],
+      "reference_alignment_scale": 0.34467120181405897,
+      "render_alignment_scale": 1.0666666666666667,
+      "reference_silhouette_pixels": 1490787,
+      "render_silhouette_pixels": 153336,
+      "render_not_clipped": true
+    },
+    "three-quarter": {
+      "silhouette_iou": 0.600219,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        173,
+        23,
+        1186,
+        1210
+      ],
+      "render_bounds_px": [
+        130,
+        114,
+        506,
+        583
+      ],
+      "reference_alignment_scale": 0.5122156697556866,
+      "render_alignment_scale": 1.2963752665245203,
+      "reference_silhouette_pixels": 625501,
+      "render_silhouette_pixels": 87778,
+      "render_not_clipped": true
+    }
+  },
+  "all_views_pass_0_92": false
+}

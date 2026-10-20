@@ -1,0 +1,45 @@
+{
+  "status": "PASS",
+  "saved_blend": "C:\\Users\\sreek\\100-days-moon\\assets\\models\\shield-generator\\Shield_Generator.blend",
+  "triangles": 7948,
+  "bounds_min": [
+    -5.0,
+    -5.349999904632568,
+    0.0
+  ],
+  "bounds_max": [
+    5.0,
+    5.349999904632568,
+    11.800000190734863
+  ],
+  "images": {
+    "sample-mk1-hero.png": {
+      "dimensions": [
+        1600,
+        1200
+      ],
+      "sha256": "083b74cd70b1de7db102ae01e964e99ce27d6c00d20419fa04d5c4e17891cfac"
+    },
+    "sample-mk1-turn.png": {
+      "dimensions": [
+        2400,
+        720
+      ],
+      "sha256": "d9f0dc5c85c2bb441b2d1ca1b7530a7c1433871fb0af8c290298fb3ac7450ea8"
+    }
+  },
+  "reference_hashes_unchanged": true,
+  "checks": [
+    "14 named objects",
+    "9 assemblies and 5 emissive meshes",
+    "baked triangle counts match report and README",
+    "finite nondegenerate geometry",
+    "all model geometry at/above ground",
+    "all mesh origins at zero",
+    "PaletteUVs and packed palette",
+    "emission links",
+    "5.5-stud scale box",
+    "PNG signatures and dimensions",
+    "excavator references unchanged"
+  ]
+}

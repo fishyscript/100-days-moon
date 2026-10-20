@@ -1,0 +1,116 @@
+{
+  "source": "../../concepts/shield-generator-2026-10-19/view-three-quarter.png",
+  "sampling": "Median sRGB of a lit mid-tone patch; no textures. Coordinates top-left pixels.",
+  "materials": {
+    "Sage": {
+      "srgb_hex": "#737A65",
+      "RobloxMaterial": "SmoothPlastic",
+      "sample_rect_px": [
+        233,
+        720,
+        256,
+        740
+      ]
+    },
+    "Sand": {
+      "srgb_hex": "#B4A186",
+      "RobloxMaterial": "SmoothPlastic",
+      "sample_rect_px": [
+        456,
+        154,
+        520,
+        187
+      ]
+    },
+    "Charcoal": {
+      "srgb_hex": "#3B3F42",
+      "RobloxMaterial": "SmoothPlastic",
+      "sample_rect_px": [
+        593,
+        237,
+        624,
+        268
+      ]
+    },
+    "Yellow": {
+      "srgb_hex": "#D2992D",
+      "RobloxMaterial": "SmoothPlastic",
+      "sample_rect_px": [
+        300,
+        830,
+        310,
+        870
+      ]
+    },
+    "Orange": {
+      "srgb_hex": "#BC6E3F",
+      "RobloxMaterial": "SmoothPlastic",
+      "sample_rect_px": [
+        169,
+        803,
+        189,
+        813
+      ]
+    },
+    "Bolts": {
+      "srgb_hex": "#787776",
+      "RobloxMaterial": "Metal",
+      "sample_rect_px": [
+        547,
+        232,
+        562,
+        249
+      ]
+    },
+    "PanelFasteners": {
+      "srgb_hex": "#4D4F50",
+      "RobloxMaterial": "Metal",
+      "sample_rect_px": [
+        404,
+        157,
+        413,
+        169
+      ]
+    },
+    "Collars": {
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal",
+      "sample_rect_px": [
+        932,
+        451,
+        949,
+        466
+      ]
+    },
+    "Steel": {
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal",
+      "sample_rect_px": [
+        932,
+        451,
+        949,
+        466
+      ]
+    },
+    "Cyan": {
+      "srgb_hex": "#5BF2FA",
+      "RobloxMaterial": "Neon",
+      "sample_rect_px": [
+        539,
+        365,
+        584,
+        449
+      ]
+    },
+    "Recess": {
+      "srgb_hex": "#090908",
+      "RobloxMaterial": "SmoothPlastic",
+      "sample_rect_px": [
+        424,
+        793,
+        456,
+        823
+      ]
+    }
+  }
+}

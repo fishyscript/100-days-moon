@@ -1,0 +1,95 @@
+{
+  "fbx": {
+    "objects": [
+      {
+        "name": "GEN_Anim_Core_Neon",
+        "max_rest_matrix_error": 3.6458716964893334e-07,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Anim_EmitterStrip_Neon",
+        "max_rest_matrix_error": 8.742277657347586e-08,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Anim_IntakeFlap_Charcoal",
+        "max_rest_matrix_error": 8.742277657347586e-08,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Anim_Bezel_Charcoal",
+        "max_rest_matrix_error": 4.763962406784117e-07,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Indicator_Low_Neon",
+        "max_rest_matrix_error": 2.3824401873540069e-07,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Indicator_Medium_Neon",
+        "max_rest_matrix_error": 2.3812463378902748e-07,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Indicator_Full_Neon",
+        "max_rest_matrix_error": 2.3812463378902748e-07,
+        "position_axes_and_scale_match": true
+      }
+    ],
+    "passes": true
+  },
+  "glb": {
+    "objects": [
+      {
+        "name": "GEN_Anim_Core_Neon",
+        "max_rest_matrix_error": 1.2616859054737084e-07,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Anim_EmitterStrip_Neon",
+        "max_rest_matrix_error": 2.507933860584899e-10,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Anim_IntakeFlap_Charcoal",
+        "max_rest_matrix_error": 4.409179688025233e-10,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Anim_Bezel_Charcoal",
+        "max_rest_matrix_error": 1.2616859054737084e-07,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Indicator_Low_Neon",
+        "max_rest_matrix_error": 1.1881866457397194e-07,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Indicator_Medium_Neon",
+        "max_rest_matrix_error": 1.1881866457397194e-07,
+        "position_axes_and_scale_match": true
+      },
+      {
+        "name": "GEN_Indicator_Full_Neon",
+        "max_rest_matrix_error": 1.1881866457397194e-07,
+        "position_axes_and_scale_match": true
+      }
+    ],
+    "passes": true
+  },
+  "flap_plinth_clearance": {
+    "passes": true,
+    "range_degrees": [
+      0,
+      30
+    ],
+    "samples_per_angle": 650,
+    "ray_hits": 11829,
+    "penetrations": 0,
+    "minimum_sampled_clearance_studs": 0.08655059337615967,
+    "worst_angle_degrees": 30,
+    "method": "Saved-mesh downward raycast at vertices, edge quarters and triangle centres at every integer degree. Sampled clearance, not a continuous collision proof."
+  }
+}

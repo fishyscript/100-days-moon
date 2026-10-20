@@ -1,0 +1,100 @@
+{
+  "source": "Manual visible-envelope landmarks in the supplied 1254px master/front PNGs; master takes precedence.",
+  "uncertainty": "Approximately +/-6 pixels. Green housing includes its roof, excludes feet/plinth. Core is the visible faceted envelope. Perspective and occlusion prevent direct equality with world-space ratios.",
+  "reference_landmarks": {
+    "three-quarter": {
+      "body_bbox_px": [
+        228,
+        827,
+        1014,
+        1110
+      ],
+      "core_bbox_px": [
+        434,
+        126,
+        874,
+        583
+      ],
+      "fork_x_extents_px": [
+        249,
+        1024
+      ],
+      "body_width_to_height": 2.777385159010601,
+      "body_width_to_core_width": 1.7863636363636364,
+      "body_width_to_fork_span": 1.0141935483870967
+    },
+    "front": {
+      "body_bbox_px": [
+        164,
+        849,
+        1085,
+        1115
+      ],
+      "core_bbox_px": [
+        430,
+        116,
+        857,
+        575
+      ],
+      "fork_x_extents_px": [
+        206,
+        1048
+      ],
+      "body_width_to_height": 3.462406015037594,
+      "body_width_to_core_width": 2.1569086651053864,
+      "body_width_to_fork_span": 1.0938242280285035
+    }
+  },
+  "model_before": {
+    "body_dimensions": [
+      9.94695,
+      4.874098,
+      2.4800000000000004
+    ],
+    "core_dimensions": [
+      4.946726,
+      4.953498,
+      4.9132229999999995
+    ],
+    "fork_span": 8.760998,
+    "body_width_to_height": 4.01086693548387,
+    "body_width_to_core_width": 2.010814829849076,
+    "body_width_to_fork_span": 1.1353672264278565
+  },
+  "model_after": {
+    "body_dimensions": [
+      8.156498,
+      4.48417,
+      2.232
+    ],
+    "core_dimensions": [
+      5.28549,
+      5.262994,
+      5.338037999999999
+    ],
+    "fork_span": 8.880758,
+    "body_width_to_height": 3.6543449820788525,
+    "body_width_to_core_width": 1.543186724409657,
+    "body_width_to_fork_span": 0.9184461506551579
+  },
+  "core_circumdiameter_before": 4.96,
+  "core_circumdiameter_after": 5.4,
+  "reference_sha256": {
+    "view-front.png": "db1b84da2bdb5b5f2d0ada7184f1a0cb6be96bc619cef5029a358d44994c13c6",
+    "view-three-quarter.png": "2aae066c6ac691b8b0d09149571504af1c6c77e4d0061a48b054d4ed7223f5da"
+  },
+  "projected_vertex_envelopes": {
+    "front": {
+      "note": "Camera-plane extents include occluded vertices; approximate comparison to manually traced reference envelopes.",
+      "body_width_to_height": 3.3212313750777014,
+      "body_width_to_core_width": 1.5431867054428192,
+      "body_width_to_fork_span": 0.9184461160956385
+    },
+    "three-quarter": {
+      "note": "Camera-plane extents include occluded vertices; approximate comparison to manually traced reference envelopes.",
+      "body_width_to_height": 2.063542291229836,
+      "body_width_to_core_width": 1.575842347452436,
+      "body_width_to_fork_span": 0.9889065369157197
+    }
+  }
+}

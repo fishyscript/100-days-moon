@@ -1,0 +1,416 @@
+{
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "rest_pose": "All animation removed before blend/export. Blender local-to-world rest transforms.",
+  "objects": [
+    {
+      "name": "GEN_Anim_Core_Neon",
+      "pivot_studs": [
+        0.0,
+        -0.76,
+        6.76
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "pulse brightness and uniform scale 1.0 to 1.035; local Z up",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.75999999
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            6.760000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.0,
+          -0.7599999904632568,
+          6.760000228881836
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Core"
+    },
+    {
+      "name": "GEN_Anim_IntakeFlap_Charcoal",
+      "pivot_studs": [
+        0.0,
+        -2.605,
+        1.53
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge local X from 0 to +25 degrees; positive lowers front lip",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -2.605000019
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            1.529999971
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.0,
+          -2.6050000190734863,
+          1.5299999713897705
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "IntakeFlap"
+    },
+    {
+      "name": "GEN_Indicator_Low_Neon",
+      "pivot_studs": [
+        2.817986,
+        -2.391794,
+        2.048754
+      ],
+      "local_axes_world": {
+        "X": [
+          0.913137853,
+          0.407650858,
+          0.0
+        ],
+        "Y": [
+          -0.081773274,
+          0.183172122,
+          0.979673982
+        ],
+        "Z": [
+          0.399364948,
+          -0.894577444,
+          0.200596347
+        ]
+      },
+      "suggested_motion": "brightness enable bottom to top with power level",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.913137853,
+            -0.081773274,
+            0.399364948,
+            2.817986488
+          ],
+          [
+            0.407650858,
+            0.183172122,
+            -0.894577444,
+            -2.391793728
+          ],
+          [
+            0.0,
+            0.979673982,
+            0.200596347,
+            2.048754454
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.817986488342285,
+          -2.391793727874756,
+          2.0487544536590576
+        ],
+        "rotation_euler_radians": [
+          1.3688297271728516,
+          -0.0,
+          0.4198799729347229
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Indicator_Low"
+    },
+    {
+      "name": "GEN_Indicator_Medium_Neon",
+      "pivot_studs": [
+        2.796726,
+        -2.344169,
+        2.30347
+      ],
+      "local_axes_world": {
+        "X": [
+          0.913137853,
+          0.407650858,
+          0.0
+        ],
+        "Y": [
+          -0.081773274,
+          0.183172122,
+          0.979673982
+        ],
+        "Z": [
+          0.399364948,
+          -0.894577444,
+          0.200596347
+        ]
+      },
+      "suggested_motion": "brightness enable bottom to top with power level",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.913137853,
+            -0.081773274,
+            0.399364948,
+            2.796725512
+          ],
+          [
+            0.407650858,
+            0.183172122,
+            -0.894577444,
+            -2.344168901
+          ],
+          [
+            0.0,
+            0.979673982,
+            0.200596347,
+            2.303469658
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.7967255115509033,
+          -2.3441689014434814,
+          2.303469657897949
+        ],
+        "rotation_euler_radians": [
+          1.3688297271728516,
+          -0.0,
+          0.4198799729347229
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Indicator_Medium"
+    },
+    {
+      "name": "GEN_Indicator_Full_Neon",
+      "pivot_studs": [
+        2.775465,
+        -2.296544,
+        2.558185
+      ],
+      "local_axes_world": {
+        "X": [
+          0.913137853,
+          0.407650858,
+          0.0
+        ],
+        "Y": [
+          -0.081773274,
+          0.183172122,
+          0.979673982
+        ],
+        "Z": [
+          0.399364948,
+          -0.894577444,
+          0.200596347
+        ]
+      },
+      "suggested_motion": "brightness enable bottom to top with power level",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.913137853,
+            -0.081773274,
+            0.399364948,
+            2.775464535
+          ],
+          [
+            0.407650858,
+            0.183172122,
+            -0.894577444,
+            -2.296544075
+          ],
+          [
+            0.0,
+            0.979673982,
+            0.200596347,
+            2.558184862
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.7754645347595215,
+          -2.296544075012207,
+          2.558184862136841
+        ],
+        "rotation_euler_radians": [
+          1.3688297271728516,
+          -0.0,
+          0.4198799729347229
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Indicator_Full"
+    }
+  ],
+  "followers": {},
+  "Roblox_import_note": "FBX/GLB node origins roundtrip checked. No Studio work; pivots.json is authoritative.",
+  "rendered_animation_demo": [
+    {
+      "frame": 1,
+      "flap_angle_degrees": 0.0,
+      "flap_pivot_world": [
+        0.0,
+        -2.6050000190734863,
+        1.5299999713897705
+      ],
+      "core_scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "frame": 9,
+      "flap_angle_degrees": 8.333333660093198,
+      "flap_pivot_world": [
+        0.0,
+        -2.6050000190734863,
+        1.5299999713897705
+      ],
+      "core_scale": [
+        1.0116666555404663,
+        1.0116666555404663,
+        1.0116666555404663
+      ]
+    },
+    {
+      "frame": 17,
+      "flap_angle_degrees": 16.666667320186395,
+      "flap_pivot_world": [
+        0.0,
+        -2.6050000190734863,
+        1.5299999713897705
+      ],
+      "core_scale": [
+        1.0233333110809326,
+        1.0233333110809326,
+        1.0233333110809326
+      ]
+    },
+    {
+      "frame": 25,
+      "flap_angle_degrees": 25.00000012650595,
+      "flap_pivot_world": [
+        0.0,
+        -2.6050000190734863,
+        1.5299999713897705
+      ],
+      "core_scale": [
+        1.034999966621399,
+        1.034999966621399,
+        1.034999966621399
+      ]
+    }
+  ]
+}

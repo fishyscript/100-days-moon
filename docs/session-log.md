@@ -982,3 +982,68 @@ controls spec decision, then the raid pacing measurement.
   Workspace in edit after testing.
 - **Next:** decide on `DeliverCoal`, then use it to close A's repros.
 - **Open questions:** Team Test `IsStudio()` behaviour (verify).
+
+## 2026-10-20 — Claude (+ Codex): shield generator remake, MK1–MK5 (night step 1)
+
+- **Changed:**
+  - New shield generator models for all five levels, built in headless
+    Blender by Codex from generated reference images. Each level has its
+    own folder, build script, FBX/GLB/blend export, `pivots.json`
+    (animatable parts) and comparison against its references.
+    Brief: [shield-generator](assets/shield-generator.md).
+  - How the look was chosen (human, 2026-10-19): the human turned down a
+    first Blender sample, then asked for six-view reference images that
+    "could look like in Studio and not super AI". They approved MK1's
+    views, then a five-level lineup after asking for "more dramatic"
+    steps, and asked that MK4's core be as big and bright as MK3's.
+  - `tools/model-install/`: an install tool (Codex) that turns the
+    human's native FBX imports into the five templates. It keeps the
+    `GeneratorRoot` contract, backs up the old templates, swaps
+    `GameMap.Generator.Visual`, and writes animation pivots. It can
+    restore and verify.
+  - [ShieldGenerator](systems/ShieldGenerator.md#models-remake-in-progress-2026-10-20)
+    now has a Models section.
+- **Calls made without the human** (the overnight plan delegated approval
+  stops; each one can be reverted on its own):
+  - MK1 depth follows the master and side views, not the square top view.
+    That overrides the human's earlier "square footprint" pick, which I
+    had recommended. Side IoU went from 0.67 to 0.94.
+  - Sizes: MK1 is 10 studs wide and 8.85 tall; the old one was 11.8 tall.
+    MK2–MK5 heights keep the lineup's ratios: 9.67, 11.03, 12.15 and
+    18.08 studs. Each build script has one `MODEL_SCALE`.
+  - Accepted MK2 and MK3 as built.
+  - MK4: ran one fix pass and accepted it, because the master view
+    improved from 0.69 to 0.82. Its front and side views got worse: the
+    references disagree on how its rings sit.
+  - MK5: rejected its fix pass (the master view went from 0.82 to 0.73)
+    and rebuilt the earlier version (`mk5/rejected-fixpass/`).
+  - Fixed one bug in the install-spec builder myself: grouped parts may
+    each describe their own motion.
+  - Committed only the curated files. These stay on disk, untracked:
+    intermediate passes, masks, render and beauty frames, and the
+    image-generation attempts.
+- **Status:** models done; **not in Studio**.
+  - Script import isn't possible. `AssetImportService` isn't exposed to
+    the MCP. Meshes made from an EditableMesh have no MeshId, so they
+    aren't saved with the place (checked in Studio).
+  - The install tool's stand-in mode was not run in Studio. Its command is
+    43–125 KB and has to be pasted whole. A temporary synced module in
+    `src/` was blocked.
+  - Charging/upgrading with the new art and the in-game screenshot are
+    still to do.
+- **Studio-side changes to keep:** none. A temporary preview folder
+  (`Workspace._TmpGenPreview_Claude`) was created and deleted in edit.
+- **Next:**
+  1. **Human:** native File → Import 3D of the five FBX files, with the
+     settings in `tools/model-install/README.md`.
+  2. **Agent:** run `python -B tools/model-install/build_generator_install_spec.py`,
+     then the generated install command. Playtest fuel and upgrades
+     (`StudioDebugHook` can skip the opening), and take an in-game
+     screenshot.
+  3. Export the templates as `.rbxm` into the repo, like the other native
+     assets.
+- **Open questions:**
+  - Is MK1 at 8.85 studs tall too short next to the old 11.8?
+  - Should MK4's rings follow the front view rather than the master?
+  - Should concept PNGs move to Git LFS? This commit adds about 50 MB of
+    reference views.

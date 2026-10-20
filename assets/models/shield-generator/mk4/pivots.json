@@ -1,0 +1,4120 @@
+{
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "rest_pose": "All animation removed before blend/export. Matrices are Blender local-to-world.",
+  "objects": [
+    {
+      "name": "GEN_Anim_MastStrip_Neon",
+      "pivot_studs": [
+        0.0,
+        -0.545176,
+        4.600606
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          0.127971381,
+          0.991777837
+        ],
+        "Z": [
+          0.0,
+          -0.991777837,
+          0.127971381
+        ]
+      },
+      "suggested_motion": "pulse brightness",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.127971381,
+            -0.991777837,
+            -0.54517597
+          ],
+          [
+            0.0,
+            0.991777837,
+            0.127971381,
+            4.600605965
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.0,
+          -0.5451759696006775,
+          4.6006059646606445
+        ],
+        "rotation_euler_radians": [
+          1.44247305393219,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "MastStrip"
+    },
+    {
+      "name": "GEN_Anim_Fork_L_Charcoal",
+      "pivot_studs": [
+        -2.7075,
+        0.0,
+        3.05
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge outward about local Y, 0 to -10 degrees; all Fork_L materials follow",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -2.707499981
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            3.049999952
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.7074999809265137,
+          0.0,
+          3.049999952316284
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Fork_L"
+    },
+    {
+      "name": "GEN_Anim_Fork_L_Sand",
+      "pivot_studs": [
+        -2.7075,
+        0.0,
+        3.05
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge outward about local Y, 0 to -10 degrees; all Fork_L materials follow",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -2.707499981
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            3.049999952
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.7074999809265137,
+          0.0,
+          3.049999952316284
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Fork_L"
+    },
+    {
+      "name": "GEN_Anim_Fork_L_Metal",
+      "pivot_studs": [
+        -2.7075,
+        0.0,
+        3.05
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge outward about local Y, 0 to -10 degrees; all Fork_L materials follow",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -2.707499981
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            3.049999952
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.7074999809265137,
+          0.0,
+          3.049999952316284
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Fork_L"
+    },
+    {
+      "name": "GEN_Anim_EmitterStrip_L_Neon",
+      "pivot_studs": [
+        -2.7075,
+        0.0,
+        3.05
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge outward about local Y, 0 to -10 degrees; all Fork_L materials follow; independent brightness pulse",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -2.707499981
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            3.049999952
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.7074999809265137,
+          0.0,
+          3.049999952316284
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Fork_L"
+    },
+    {
+      "name": "GEN_Anim_Fork_R_Charcoal",
+      "pivot_studs": [
+        2.7075,
+        0.0,
+        3.05
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge outward about local Y, 0 to +10 degrees; all Fork_R materials follow",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            2.707499981
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            3.049999952
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.7074999809265137,
+          0.0,
+          3.049999952316284
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Fork_R"
+    },
+    {
+      "name": "GEN_Anim_Fork_R_Sand",
+      "pivot_studs": [
+        2.7075,
+        0.0,
+        3.05
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge outward about local Y, 0 to +10 degrees; all Fork_R materials follow",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            2.707499981
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            3.049999952
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.7074999809265137,
+          0.0,
+          3.049999952316284
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Fork_R"
+    },
+    {
+      "name": "GEN_Anim_Fork_R_Metal",
+      "pivot_studs": [
+        2.7075,
+        0.0,
+        3.05
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge outward about local Y, 0 to +10 degrees; all Fork_R materials follow",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            2.707499981
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            3.049999952
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.7074999809265137,
+          0.0,
+          3.049999952316284
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Fork_R"
+    },
+    {
+      "name": "GEN_Anim_EmitterStrip_R_Neon",
+      "pivot_studs": [
+        2.7075,
+        0.0,
+        3.05
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge outward about local Y, 0 to +10 degrees; all Fork_R materials follow; independent brightness pulse",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            2.707499981
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            3.049999952
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.7074999809265137,
+          0.0,
+          3.049999952316284
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Fork_R"
+    },
+    {
+      "name": "GEN_Anim_Core_Neon",
+      "pivot_studs": [
+        0.4,
+        -0.22,
+        8.531802
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "slow spin about local Z; pulse uniform scale 1.00 to 1.025",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.400000006
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -0.219999999
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            8.531802177
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.4000000059604645,
+          -0.2199999988079071,
+          8.5318021774292
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Core"
+    },
+    {
+      "name": "GEN_Anim_Ring_1_Charcoal",
+      "pivot_studs": [
+        0.4,
+        -0.22,
+        8.531802
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.598621905,
+          -0.769394517,
+          0.222898871
+        ],
+        "Y": [
+          0.136875689,
+          0.175923139,
+          0.974841595
+        ],
+        "Z": [
+          -0.789250851,
+          0.614070952,
+          -4.3e-08
+        ]
+      },
+      "suggested_motion": "synchronized counter-twist about local X through the axle boss: Ring_1 0 to +18 degrees, Ring_2 0 to -18 degrees; then reverse. Full revolutions are not cleared",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.598621905,
+            0.136875689,
+            -0.789250851,
+            0.400000006
+          ],
+          [
+            -0.769394517,
+            0.175923139,
+            0.614070952,
+            -0.219999999
+          ],
+          [
+            0.222898871,
+            0.974841595,
+            -4.3e-08,
+            8.531802177
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.4000000059604645,
+          -0.2199999988079071,
+          8.5318021774292
+        ],
+        "rotation_euler_radians": [
+          1.5707963705062866,
+          -0.2247871458530426,
+          -2.2320046424865723
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Ring_1"
+    },
+    {
+      "name": "GEN_Anim_Ring_1_Neon",
+      "pivot_studs": [
+        0.4,
+        -0.22,
+        8.531802
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.598621905,
+          -0.769394517,
+          0.222898871
+        ],
+        "Y": [
+          0.136875689,
+          0.175923139,
+          0.974841595
+        ],
+        "Z": [
+          -0.789250851,
+          0.614070952,
+          -4.3e-08
+        ]
+      },
+      "suggested_motion": "synchronized counter-twist about local X through the axle boss: Ring_1 0 to +18 degrees, Ring_2 0 to -18 degrees; then reverse. Full revolutions are not cleared",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.598621905,
+            0.136875689,
+            -0.789250851,
+            0.400000006
+          ],
+          [
+            -0.769394517,
+            0.175923139,
+            0.614070952,
+            -0.219999999
+          ],
+          [
+            0.222898871,
+            0.974841595,
+            -4.3e-08,
+            8.531802177
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.4000000059604645,
+          -0.2199999988079071,
+          8.5318021774292
+        ],
+        "rotation_euler_radians": [
+          1.5707963705062866,
+          -0.2247871458530426,
+          -2.2320046424865723
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Ring_1"
+    },
+    {
+      "name": "GEN_Anim_Ring_1_Metal",
+      "pivot_studs": [
+        0.4,
+        -0.22,
+        8.531802
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.598621905,
+          -0.769394517,
+          0.222898871
+        ],
+        "Y": [
+          0.136875689,
+          0.175923139,
+          0.974841595
+        ],
+        "Z": [
+          -0.789250851,
+          0.614070952,
+          -4.3e-08
+        ]
+      },
+      "suggested_motion": "synchronized counter-twist about local X through the axle boss: Ring_1 0 to +18 degrees, Ring_2 0 to -18 degrees; then reverse. Full revolutions are not cleared",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.598621905,
+            0.136875689,
+            -0.789250851,
+            0.400000006
+          ],
+          [
+            -0.769394517,
+            0.175923139,
+            0.614070952,
+            -0.219999999
+          ],
+          [
+            0.222898871,
+            0.974841595,
+            -4.3e-08,
+            8.531802177
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.4000000059604645,
+          -0.2199999988079071,
+          8.5318021774292
+        ],
+        "rotation_euler_radians": [
+          1.5707963705062866,
+          -0.2247871458530426,
+          -2.2320046424865723
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Ring_1"
+    },
+    {
+      "name": "GEN_Anim_Ring_2_Charcoal",
+      "pivot_studs": [
+        0.4,
+        -0.22,
+        8.531802
+      ],
+      "local_axes_world": {
+        "X": [
+          0.978043377,
+          -0.19148837,
+          -0.082239486
+        ],
+        "Y": [
+          0.080707163,
+          -0.015801474,
+          0.996612608
+        ],
+        "Z": [
+          -0.192139223,
+          -0.981367648,
+          -4.4e-08
+        ]
+      },
+      "suggested_motion": "synchronized counter-twist about local X through the axle boss: Ring_1 0 to +18 degrees, Ring_2 0 to -18 degrees; then reverse. Full revolutions are not cleared",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.978043377,
+            0.080707163,
+            -0.192139223,
+            0.400000006
+          ],
+          [
+            -0.19148837,
+            -0.015801474,
+            -0.981367648,
+            -0.219999999
+          ],
+          [
+            -0.082239486,
+            0.996612608,
+            -4.4e-08,
+            8.531802177
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.4000000059604645,
+          -0.2199999988079071,
+          8.5318021774292
+        ],
+        "rotation_euler_radians": [
+          1.5707963705062866,
+          0.08233246952295303,
+          -0.19334152340888977
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Ring_2"
+    },
+    {
+      "name": "GEN_Anim_Ring_2_Neon",
+      "pivot_studs": [
+        0.4,
+        -0.22,
+        8.531802
+      ],
+      "local_axes_world": {
+        "X": [
+          0.978043377,
+          -0.19148837,
+          -0.082239486
+        ],
+        "Y": [
+          0.080707163,
+          -0.015801474,
+          0.996612608
+        ],
+        "Z": [
+          -0.192139223,
+          -0.981367648,
+          -4.4e-08
+        ]
+      },
+      "suggested_motion": "synchronized counter-twist about local X through the axle boss: Ring_1 0 to +18 degrees, Ring_2 0 to -18 degrees; then reverse. Full revolutions are not cleared",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.978043377,
+            0.080707163,
+            -0.192139223,
+            0.400000006
+          ],
+          [
+            -0.19148837,
+            -0.015801474,
+            -0.981367648,
+            -0.219999999
+          ],
+          [
+            -0.082239486,
+            0.996612608,
+            -4.4e-08,
+            8.531802177
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.4000000059604645,
+          -0.2199999988079071,
+          8.5318021774292
+        ],
+        "rotation_euler_radians": [
+          1.5707963705062866,
+          0.08233246952295303,
+          -0.19334152340888977
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Ring_2"
+    },
+    {
+      "name": "GEN_Anim_Ring_2_Metal",
+      "pivot_studs": [
+        0.4,
+        -0.22,
+        8.531802
+      ],
+      "local_axes_world": {
+        "X": [
+          0.978043377,
+          -0.19148837,
+          -0.082239486
+        ],
+        "Y": [
+          0.080707163,
+          -0.015801474,
+          0.996612608
+        ],
+        "Z": [
+          -0.192139223,
+          -0.981367648,
+          -4.4e-08
+        ]
+      },
+      "suggested_motion": "synchronized counter-twist about local X through the axle boss: Ring_1 0 to +18 degrees, Ring_2 0 to -18 degrees; then reverse. Full revolutions are not cleared",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.978043377,
+            0.080707163,
+            -0.192139223,
+            0.400000006
+          ],
+          [
+            -0.19148837,
+            -0.015801474,
+            -0.981367648,
+            -0.219999999
+          ],
+          [
+            -0.082239486,
+            0.996612608,
+            -4.4e-08,
+            8.531802177
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.4000000059604645,
+          -0.2199999988079071,
+          8.5318021774292
+        ],
+        "rotation_euler_radians": [
+          1.5707963705062866,
+          0.08233246952295303,
+          -0.19334152340888977
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Ring_2"
+    },
+    {
+      "name": "GEN_Anim_IntakeFlap_Charcoal",
+      "pivot_studs": [
+        0.0,
+        -1.978,
+        1.071
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge 0 to +20 degrees about local X; lowers the front edge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -1.978000045
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            1.07099998
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.0,
+          -1.9780000448226929,
+          1.0709999799728394
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "IntakeFlap"
+    },
+    {
+      "name": "GEN_Indicator_Low_Neon",
+      "pivot_studs": [
+        1.8368,
+        -2.212352,
+        1.385199
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          0.229095101,
+          0.97340405
+        ],
+        "Z": [
+          0.0,
+          -0.97340405,
+          0.229095101
+        ]
+      },
+      "suggested_motion": "brightness enable bottom to top with power level",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.836799979
+          ],
+          [
+            0.0,
+            0.229095101,
+            -0.97340405,
+            -2.212351561
+          ],
+          [
+            0.0,
+            0.97340405,
+            0.229095101,
+            1.385198951
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          1.8367999792099,
+          -2.2123515605926514,
+          1.385198950767517
+        ],
+        "rotation_euler_radians": [
+          1.3396483659744263,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Indicator_Low"
+    },
+    {
+      "name": "GEN_Indicator_Medium_Neon",
+      "pivot_studs": [
+        1.8368,
+        -2.163895,
+        1.58661
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          0.229095101,
+          0.97340405
+        ],
+        "Z": [
+          0.0,
+          -0.97340405,
+          0.229095101
+        ]
+      },
+      "suggested_motion": "brightness enable bottom to top with power level",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.836799979
+          ],
+          [
+            0.0,
+            0.229095101,
+            -0.97340405,
+            -2.16389513
+          ],
+          [
+            0.0,
+            0.97340405,
+            0.229095101,
+            1.58660996
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          1.8367999792099,
+          -2.1638951301574707,
+          1.586609959602356
+        ],
+        "rotation_euler_radians": [
+          1.3396483659744263,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Indicator_Medium"
+    },
+    {
+      "name": "GEN_Indicator_Full_Neon",
+      "pivot_studs": [
+        1.8368,
+        -2.115439,
+        1.788021
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          0.229095101,
+          0.97340405
+        ],
+        "Z": [
+          0.0,
+          -0.97340405,
+          0.229095101
+        ]
+      },
+      "suggested_motion": "brightness enable bottom to top with power level",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.836799979
+          ],
+          [
+            0.0,
+            0.229095101,
+            -0.97340405,
+            -2.1154387
+          ],
+          [
+            0.0,
+            0.97340405,
+            0.229095101,
+            1.788021088
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          1.8367999792099,
+          -2.11543869972229,
+          1.7880210876464844
+        ],
+        "rotation_euler_radians": [
+          1.3396483659744263,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Indicator_Full"
+    }
+  ],
+  "groups": {
+    "Core": [
+      "GEN_Anim_Core_Neon"
+    ],
+    "Fork_L": [
+      "GEN_Anim_Fork_L_Charcoal",
+      "GEN_Anim_Fork_L_Sand",
+      "GEN_Anim_Fork_L_Metal",
+      "GEN_Anim_EmitterStrip_L_Neon"
+    ],
+    "Fork_R": [
+      "GEN_Anim_Fork_R_Charcoal",
+      "GEN_Anim_Fork_R_Sand",
+      "GEN_Anim_Fork_R_Metal",
+      "GEN_Anim_EmitterStrip_R_Neon"
+    ],
+    "Indicator_Full": [
+      "GEN_Indicator_Full_Neon"
+    ],
+    "Indicator_Low": [
+      "GEN_Indicator_Low_Neon"
+    ],
+    "Indicator_Medium": [
+      "GEN_Indicator_Medium_Neon"
+    ],
+    "IntakeFlap": [
+      "GEN_Anim_IntakeFlap_Charcoal"
+    ],
+    "MastStrip": [
+      "GEN_Anim_MastStrip_Neon"
+    ],
+    "Ring_1": [
+      "GEN_Anim_Ring_1_Charcoal",
+      "GEN_Anim_Ring_1_Neon",
+      "GEN_Anim_Ring_1_Metal"
+    ],
+    "Ring_2": [
+      "GEN_Anim_Ring_2_Charcoal",
+      "GEN_Anim_Ring_2_Neon",
+      "GEN_Anim_Ring_2_Metal"
+    ]
+  },
+  "ring_motion_contract": {
+    "shared_angle_degrees": [
+      0,
+      18
+    ],
+    "Ring_1": "positive shared angle about local X",
+    "Ring_2": "negative shared angle about local X",
+    "rule": "Use one shared time/easing parameter; reverse together at endpoints. Independent angles and full revolutions can intersect."
+  },
+  "Roblox_import_note": "Move all members of each group using the same pivot delta. No Studio import performed.",
+  "rendered_animation_demo": [
+    {
+      "frame": 1,
+      "objects": {
+        "GEN_Anim_MastStrip_Neon": {
+          "pivot_world": [
+            0.0,
+            -0.5451759696006775,
+            4.6006059646606445
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.12797138094902039,
+              -0.9917778372764587,
+              -0.5451759696006775
+            ],
+            [
+              0.0,
+              0.9917778372764587,
+              0.12797138094902039,
+              4.6006059646606445
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Charcoal": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Sand": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Metal": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_EmitterStrip_L_Neon": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Charcoal": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Sand": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Metal": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_EmitterStrip_R_Neon": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Core_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.4000000059604645
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              -0.2199999988079071
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Charcoal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              0.1368756890296936,
+              -0.7892508506774902,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.17592313885688782,
+              0.6140709519386292,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.9748415946960449,
+              -4.261168129460202e-08,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              0.1368756890296936,
+              -0.7892508506774902,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.17592313885688782,
+              0.6140709519386292,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.9748415946960449,
+              -4.261168129460202e-08,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Metal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              0.1368756890296936,
+              -0.7892508506774902,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.17592313885688782,
+              0.6140709519386292,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.9748415946960449,
+              -4.261168129460202e-08,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Charcoal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.08070716261863708,
+              -0.19213922321796417,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              -0.015801474452018738,
+              -0.9813676476478577,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9966126084327698,
+              -4.356332183874656e-08,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.08070716261863708,
+              -0.19213922321796417,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              -0.015801474452018738,
+              -0.9813676476478577,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9966126084327698,
+              -4.356332183874656e-08,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Metal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.08070716261863708,
+              -0.19213922321796417,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              -0.015801474452018738,
+              -0.9813676476478577,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9966126084327698,
+              -4.356332183874656e-08,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_IntakeFlap_Charcoal": {
+          "pivot_world": [
+            0.0,
+            -1.9780000448226929,
+            1.0709999799728394
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              -1.9780000448226929
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              1.0709999799728394
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Low_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.2123515605926514,
+            1.385198950767517
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.2123515605926514
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.385198950767517
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Medium_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.1638951301574707,
+            1.586609959602356
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.1638951301574707
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.586609959602356
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Full_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.11543869972229,
+            1.7880210876464844
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.11543869972229
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.7880210876464844
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "frame": 9,
+      "objects": {
+        "GEN_Anim_MastStrip_Neon": {
+          "pivot_world": [
+            0.0,
+            -0.5451759696006775,
+            4.6006059646606445
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.12797138094902039,
+              -0.9917778372764587,
+              -0.5451759696006775
+            ],
+            [
+              0.0,
+              0.9917778372764587,
+              0.12797138094902039,
+              4.6006059646606445
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Charcoal": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9983081817626953,
+              0.0,
+              -0.05814483016729355,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.05814483016729355,
+              0.0,
+              0.9983081817626953,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Sand": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9983081817626953,
+              0.0,
+              -0.05814483016729355,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.05814483016729355,
+              0.0,
+              0.9983081817626953,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Metal": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9983081817626953,
+              0.0,
+              -0.05814483016729355,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.05814483016729355,
+              0.0,
+              0.9983081817626953,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_EmitterStrip_L_Neon": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9983081817626953,
+              0.0,
+              -0.05814483016729355,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.05814483016729355,
+              0.0,
+              0.9983081817626953,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Charcoal": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9983081817626953,
+              0.0,
+              0.05814483016729355,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.05814483016729355,
+              0.0,
+              0.9983081817626953,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Sand": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9983081817626953,
+              0.0,
+              0.05814483016729355,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.05814483016729355,
+              0.0,
+              0.9983081817626953,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Metal": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9983081817626953,
+              0.0,
+              0.05814483016729355,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.05814483016729355,
+              0.0,
+              0.9983081817626953,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_EmitterStrip_R_Neon": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9983081817626953,
+              0.0,
+              0.05814483016729355,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.05814483016729355,
+              0.0,
+              0.9983081817626953,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Core_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              1.0117080211639404,
+              -0.14218629896640778,
+              0.0,
+              0.4000000059604645
+            ],
+            [
+              0.14218629896640778,
+              1.0117080211639404,
+              0.0,
+              -0.2199999988079071
+            ],
+            [
+              0.0,
+              0.0,
+              1.0216506719589233,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Charcoal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              0.05362659692764282,
+              -0.7992346286773682,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.2391473799943924,
+              0.5923179984092712,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.969501256942749,
+              -0.10189884901046753,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              0.05362659692764282,
+              -0.7992346286773682,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.2391473799943924,
+              0.5923179984092712,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.969501256942749,
+              -0.10189884901046753,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Metal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              0.05362659692764282,
+              -0.7992346286773682,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.2391473799943924,
+              0.5923179984092712,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.969501256942749,
+              -0.10189884901046753,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Charcoal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.10034908354282379,
+              -0.18265046179294586,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              0.08686606585979462,
+              -0.9776433110237122,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9911530613899231,
+              0.10417445749044418,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.10034908354282379,
+              -0.18265046179294586,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              0.08686606585979462,
+              -0.9776433110237122,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9911530613899231,
+              0.10417445749044418,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Metal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.10034908354282379,
+              -0.18265046179294586,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              0.08686606585979462,
+              -0.9776433110237122,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9911530613899231,
+              0.10417445749044418,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_IntakeFlap_Charcoal": {
+          "pivot_world": [
+            0.0,
+            -1.9780000448226929,
+            1.0709999799728394
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.9932383298873901,
+              -0.11609291285276413,
+              -1.9780000448226929
+            ],
+            [
+              0.0,
+              0.11609291285276413,
+              0.9932383298873901,
+              1.0709999799728394
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Low_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.2123515605926514,
+            1.385198950767517
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.2123515605926514
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.385198950767517
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Medium_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.1638951301574707,
+            1.586609959602356
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.1638951301574707
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.586609959602356
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Full_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.11543869972229,
+            1.7880210876464844
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.11543869972229
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.7880210876464844
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "frame": 17,
+      "objects": {
+        "GEN_Anim_MastStrip_Neon": {
+          "pivot_world": [
+            0.0,
+            -0.5451759696006775,
+            4.6006059646606445
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.12797138094902039,
+              -0.9917778372764587,
+              -0.5451759696006775
+            ],
+            [
+              0.0,
+              0.9917778372764587,
+              0.12797138094902039,
+              4.6006059646606445
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Charcoal": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9932383298873901,
+              0.0,
+              -0.11609291285276413,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.11609291285276413,
+              0.0,
+              0.9932383298873901,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Sand": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9932383298873901,
+              0.0,
+              -0.11609291285276413,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.11609291285276413,
+              0.0,
+              0.9932383298873901,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Metal": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9932383298873901,
+              0.0,
+              -0.11609291285276413,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.11609291285276413,
+              0.0,
+              0.9932383298873901,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_EmitterStrip_L_Neon": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9932383298873901,
+              0.0,
+              -0.11609291285276413,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.11609291285276413,
+              0.0,
+              0.9932383298873901,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Charcoal": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9932383298873901,
+              0.0,
+              0.11609291285276413,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.11609291285276413,
+              0.0,
+              0.9932383298873901,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Sand": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9932383298873901,
+              0.0,
+              0.11609291285276413,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.11609291285276413,
+              0.0,
+              0.9932383298873901,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Metal": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9932383298873901,
+              0.0,
+              0.11609291285276413,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.11609291285276413,
+              0.0,
+              0.9932383298873901,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_EmitterStrip_R_Neon": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9932383298873901,
+              0.0,
+              0.11609291285276413,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.11609291285276413,
+              0.0,
+              0.9932383298873901,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Core_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9820736646652222,
+              -0.2816050946712494,
+              0.0,
+              0.4000000059604645
+            ],
+            [
+              0.2816050946712494,
+              0.9820736646652222,
+              0.0,
+              -0.2199999988079071
+            ],
+            [
+              0.0,
+              0.0,
+              1.0216506719589233,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Charcoal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              -0.030209850519895554,
+              -0.8004618287086487,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.299751341342926,
+              0.5640755295753479,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.9535389542579651,
+              -0.20268100500106812,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              -0.030209850519895554,
+              -0.8004618287086487,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.299751341342926,
+              0.5640755295753479,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.9535389542579651,
+              -0.20268100500106812,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Metal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              -0.030209850519895554,
+              -0.8004618287086487,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.299751341342926,
+              0.5640755295753479,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.9535389542579651,
+              -0.20268100500106812,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Charcoal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.11889150738716125,
+              -0.17116056382656097,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              0.188581645488739,
+              -0.9632077217102051,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9748342037200928,
+              0.20720736682415009,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.11889150738716125,
+              -0.17116056382656097,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              0.188581645488739,
+              -0.9632077217102051,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9748342037200928,
+              0.20720736682415009,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Metal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.11889150738716125,
+              -0.17116056382656097,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              0.188581645488739,
+              -0.9632077217102051,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9748342037200928,
+              0.20720736682415009,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_IntakeFlap_Charcoal": {
+          "pivot_world": [
+            0.0,
+            -1.9780000448226929,
+            1.0709999799728394
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.9730448722839355,
+              -0.23061586916446686,
+              -1.9780000448226929
+            ],
+            [
+              0.0,
+              0.23061586916446686,
+              0.9730448722839355,
+              1.0709999799728394
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Low_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.2123515605926514,
+            1.385198950767517
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.2123515605926514
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.385198950767517
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Medium_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.1638951301574707,
+            1.586609959602356
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.1638951301574707
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.586609959602356
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Full_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.11543869972229,
+            1.7880210876464844
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.11543869972229
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.7880210876464844
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "frame": 25,
+      "objects": {
+        "GEN_Anim_MastStrip_Neon": {
+          "pivot_world": [
+            0.0,
+            -0.5451759696006775,
+            4.6006059646606445
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.12797138094902039,
+              -0.9917778372764587,
+              -0.5451759696006775
+            ],
+            [
+              0.0,
+              0.9917778372764587,
+              0.12797138094902039,
+              4.6006059646606445
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Charcoal": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9848077297210693,
+              0.0,
+              -0.1736481785774231,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.1736481785774231,
+              0.0,
+              0.9848077297210693,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Sand": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9848077297210693,
+              0.0,
+              -0.1736481785774231,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.1736481785774231,
+              0.0,
+              0.9848077297210693,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_L_Metal": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9848077297210693,
+              0.0,
+              -0.1736481785774231,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.1736481785774231,
+              0.0,
+              0.9848077297210693,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_EmitterStrip_L_Neon": {
+          "pivot_world": [
+            -2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9848077297210693,
+              0.0,
+              -0.1736481785774231,
+              -2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.1736481785774231,
+              0.0,
+              0.9848077297210693,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Charcoal": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9848077297210693,
+              0.0,
+              0.1736481785774231,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.1736481785774231,
+              0.0,
+              0.9848077297210693,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Sand": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9848077297210693,
+              0.0,
+              0.1736481785774231,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.1736481785774231,
+              0.0,
+              0.9848077297210693,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Fork_R_Metal": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9848077297210693,
+              0.0,
+              0.1736481785774231,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.1736481785774231,
+              0.0,
+              0.9848077297210693,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_EmitterStrip_R_Neon": {
+          "pivot_world": [
+            2.7074999809265137,
+            0.0,
+            3.049999952316284
+          ],
+          "matrix_world": [
+            [
+              0.9848077297210693,
+              0.0,
+              0.1736481785774231,
+              2.7074999809265137
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              -0.1736481785774231,
+              0.0,
+              0.9848077297210693,
+              3.049999952316284
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Core_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9135454297065735,
+              -0.4067366421222687,
+              0.0,
+              0.4000000059604645
+            ],
+            [
+              0.4067366421222687,
+              0.9135454297065735,
+              0.0,
+              -0.2199999988079071
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Charcoal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              -0.11371531337499619,
+              -0.7929190397262573,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.3570711612701416,
+              0.529653012752533,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.9271294474601746,
+              -0.30124256014823914,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              -0.11371531337499619,
+              -0.7929190397262573,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.3570711612701416,
+              0.529653012752533,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.9271294474601746,
+              -0.30124256014823914,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_1_Metal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              -0.5986219048500061,
+              -0.11371531337499619,
+              -0.7929190397262573,
+              0.4000000059604645
+            ],
+            [
+              -0.7693945169448853,
+              0.3570711612701416,
+              0.529653012752533,
+              -0.2199999988079071
+            ],
+            [
+              0.22289887070655823,
+              0.9271294474601746,
+              -0.30124256014823914,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Charcoal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.13613134622573853,
+              -0.15779539942741394,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              0.28823110461235046,
+              -0.9382190704345703,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9478349685668945,
+              0.3079700767993927,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Neon": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.13613134622573853,
+              -0.15779539942741394,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              0.28823110461235046,
+              -0.9382190704345703,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9478349685668945,
+              0.3079700767993927,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_Ring_2_Metal": {
+          "pivot_world": [
+            0.4000000059604645,
+            -0.2199999988079071,
+            8.5318021774292
+          ],
+          "matrix_world": [
+            [
+              0.9780433773994446,
+              0.13613134622573853,
+              -0.15779539942741394,
+              0.4000000059604645
+            ],
+            [
+              -0.1914883702993393,
+              0.28823110461235046,
+              -0.9382190704345703,
+              -0.2199999988079071
+            ],
+            [
+              -0.08223948627710342,
+              0.9478349685668945,
+              0.3079700767993927,
+              8.5318021774292
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Anim_IntakeFlap_Charcoal": {
+          "pivot_world": [
+            0.0,
+            -1.9780000448226929,
+            1.0709999799728394
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.9396926164627075,
+              -0.3420201241970062,
+              -1.9780000448226929
+            ],
+            [
+              0.0,
+              0.3420201241970062,
+              0.9396926164627075,
+              1.0709999799728394
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Low_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.2123515605926514,
+            1.385198950767517
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.2123515605926514
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.385198950767517
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Medium_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.1638951301574707,
+            1.586609959602356
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.1638951301574707
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.586609959602356
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "GEN_Indicator_Full_Neon": {
+          "pivot_world": [
+            1.8367999792099,
+            -2.11543869972229,
+            1.7880210876464844
+          ],
+          "matrix_world": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              1.8367999792099
+            ],
+            [
+              0.0,
+              0.22909510135650635,
+              -0.973404049873352,
+              -2.11543869972229
+            ],
+            [
+              0.0,
+              0.973404049873352,
+              0.22909510135650635,
+              1.7880210876464844
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

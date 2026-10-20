@@ -1,0 +1,5085 @@
+{
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "rest_pose": "All keyframes removed before saving and exporting. Blender local-to-world transforms.",
+  "objects": [
+    {
+      "name": "GEN_Anim_Core_Neon",
+      "pivot_studs": [
+        0.0,
+        0.0,
+        7.585
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hover bob +Z 0 to 0.16 studs; slow spin about local Z",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.585000038
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.0,
+          0.0,
+          7.585000038146973
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Core"
+    },
+    {
+      "name": "GEN_Anim_Ring_1_Charcoal",
+      "pivot_studs": [
+        0.0,
+        0.0,
+        7.66
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "spin about local Z",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.0,
+          0.0,
+          7.659999847412109
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Ring_1"
+    },
+    {
+      "name": "GEN_Anim_Ring_1_Neon",
+      "pivot_studs": [
+        0.0,
+        0.0,
+        7.66
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow Ring_1; pulse brightness",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.0,
+          0.0,
+          7.659999847412109
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Ring_1"
+    },
+    {
+      "name": "GEN_Anim_Ring_1_Metal",
+      "pivot_studs": [
+        0.0,
+        0.0,
+        7.66
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow Ring_1",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          0.0,
+          0.0,
+          7.659999847412109
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Ring_1"
+    },
+    {
+      "name": "GEN_Anim_Clamp_1_Charcoal",
+      "pivot_studs": [
+        -2.43,
+        -2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Y": [
+          0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge 0 to +12 degrees about local X, opening radially outward",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.707106769,
+            0.707106769,
+            0.0,
+            -2.430000067
+          ],
+          [
+            -0.707106769,
+            0.707106769,
+            0.0,
+            -2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.430000066757202,
+          -2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          -0.7853981852531433
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_1"
+    },
+    {
+      "name": "GEN_Anim_Clamp_1_Yellow",
+      "pivot_studs": [
+        -2.43,
+        -2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Y": [
+          0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.707106769,
+            0.707106769,
+            0.0,
+            -2.430000067
+          ],
+          [
+            -0.707106769,
+            0.707106769,
+            0.0,
+            -2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.430000066757202,
+          -2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          -0.7853981852531433
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_1"
+    },
+    {
+      "name": "GEN_Anim_Clamp_1_Metal",
+      "pivot_studs": [
+        -2.43,
+        -2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Y": [
+          0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.707106769,
+            0.707106769,
+            0.0,
+            -2.430000067
+          ],
+          [
+            -0.707106769,
+            0.707106769,
+            0.0,
+            -2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.430000066757202,
+          -2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          -0.7853981852531433
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_1"
+    },
+    {
+      "name": "GEN_Anim_Clamp_1_PanelFasteners",
+      "pivot_studs": [
+        -2.43,
+        -2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Y": [
+          0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.707106769,
+            0.707106769,
+            0.0,
+            -2.430000067
+          ],
+          [
+            -0.707106769,
+            0.707106769,
+            0.0,
+            -2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.430000066757202,
+          -2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          -0.7853981852531433
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_1"
+    },
+    {
+      "name": "GEN_Anim_Clamp_2_Charcoal",
+      "pivot_studs": [
+        2.43,
+        -2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Y": [
+          -0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge 0 to +12 degrees about local X, opening radially outward",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.707106769,
+            -0.707106769,
+            0.0,
+            2.430000067
+          ],
+          [
+            0.707106769,
+            0.707106769,
+            0.0,
+            -2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.430000066757202,
+          -2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          0.7853981852531433
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_2"
+    },
+    {
+      "name": "GEN_Anim_Clamp_2_Yellow",
+      "pivot_studs": [
+        2.43,
+        -2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Y": [
+          -0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.707106769,
+            -0.707106769,
+            0.0,
+            2.430000067
+          ],
+          [
+            0.707106769,
+            0.707106769,
+            0.0,
+            -2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.430000066757202,
+          -2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          0.7853981852531433
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_2"
+    },
+    {
+      "name": "GEN_Anim_Clamp_2_Metal",
+      "pivot_studs": [
+        2.43,
+        -2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Y": [
+          -0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.707106769,
+            -0.707106769,
+            0.0,
+            2.430000067
+          ],
+          [
+            0.707106769,
+            0.707106769,
+            0.0,
+            -2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.430000066757202,
+          -2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          0.7853981852531433
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_2"
+    },
+    {
+      "name": "GEN_Anim_Clamp_2_PanelFasteners",
+      "pivot_studs": [
+        2.43,
+        -2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Y": [
+          -0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            0.707106769,
+            -0.707106769,
+            0.0,
+            2.430000067
+          ],
+          [
+            0.707106769,
+            0.707106769,
+            0.0,
+            -2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.430000066757202,
+          -2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          0.7853981852531433
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_2"
+    },
+    {
+      "name": "GEN_Anim_Clamp_3_Charcoal",
+      "pivot_studs": [
+        2.43,
+        2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Y": [
+          -0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge 0 to +12 degrees about local X, opening radially outward",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.707106769,
+            -0.707106769,
+            0.0,
+            2.430000067
+          ],
+          [
+            0.707106769,
+            -0.707106769,
+            0.0,
+            2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.430000066757202,
+          2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          2.356194496154785
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_3"
+    },
+    {
+      "name": "GEN_Anim_Clamp_3_Yellow",
+      "pivot_studs": [
+        2.43,
+        2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Y": [
+          -0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.707106769,
+            -0.707106769,
+            0.0,
+            2.430000067
+          ],
+          [
+            0.707106769,
+            -0.707106769,
+            0.0,
+            2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.430000066757202,
+          2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          2.356194496154785
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_3"
+    },
+    {
+      "name": "GEN_Anim_Clamp_3_Metal",
+      "pivot_studs": [
+        2.43,
+        2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Y": [
+          -0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.707106769,
+            -0.707106769,
+            0.0,
+            2.430000067
+          ],
+          [
+            0.707106769,
+            -0.707106769,
+            0.0,
+            2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.430000066757202,
+          2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          2.356194496154785
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_3"
+    },
+    {
+      "name": "GEN_Anim_Clamp_3_PanelFasteners",
+      "pivot_studs": [
+        2.43,
+        2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Y": [
+          -0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.707106769,
+            -0.707106769,
+            0.0,
+            2.430000067
+          ],
+          [
+            0.707106769,
+            -0.707106769,
+            0.0,
+            2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.430000066757202,
+          2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          2.356194496154785
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_3"
+    },
+    {
+      "name": "GEN_Anim_Clamp_4_Charcoal",
+      "pivot_studs": [
+        -2.43,
+        2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Y": [
+          0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge 0 to +12 degrees about local X, opening radially outward",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.707106769,
+            0.707106769,
+            0.0,
+            -2.430000067
+          ],
+          [
+            -0.707106769,
+            -0.707106769,
+            0.0,
+            2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.430000066757202,
+          2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          -2.356194496154785
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_4"
+    },
+    {
+      "name": "GEN_Anim_Clamp_4_Yellow",
+      "pivot_studs": [
+        -2.43,
+        2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Y": [
+          0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.707106769,
+            0.707106769,
+            0.0,
+            -2.430000067
+          ],
+          [
+            -0.707106769,
+            -0.707106769,
+            0.0,
+            2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.430000066757202,
+          2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          -2.356194496154785
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_4"
+    },
+    {
+      "name": "GEN_Anim_Clamp_4_Metal",
+      "pivot_studs": [
+        -2.43,
+        2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Y": [
+          0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.707106769,
+            0.707106769,
+            0.0,
+            -2.430000067
+          ],
+          [
+            -0.707106769,
+            -0.707106769,
+            0.0,
+            2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.430000066757202,
+          2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          -2.356194496154785
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_4"
+    },
+    {
+      "name": "GEN_Anim_Clamp_4_PanelFasteners",
+      "pivot_studs": [
+        -2.43,
+        2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Y": [
+          0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow clamp base hinge",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.707106769,
+            0.707106769,
+            0.0,
+            -2.430000067
+          ],
+          [
+            -0.707106769,
+            -0.707106769,
+            0.0,
+            2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.430000066757202,
+          2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          -2.356194496154785
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_4"
+    },
+    {
+      "name": "GEN_Anim_Hose_1_Charcoal",
+      "pivot_studs": [
+        -4.25,
+        1.1,
+        4.06
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.34481743,
+          0.938669801,
+          0.0
+        ],
+        "Y": [
+          -0.637729764,
+          -0.234268054,
+          0.733770549
+        ],
+        "Z": [
+          0.688768268,
+          0.253016889,
+          0.679397404
+        ]
+      },
+      "suggested_motion": "keep lower endpoint fixed; orient local Z to moving upper endpoint and scale local Z by chord length ratio",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.34481743,
+            -0.637729764,
+            0.688768208,
+            -4.25
+          ],
+          [
+            0.938669801,
+            -0.234268054,
+            0.253016859,
+            1.100000024
+          ],
+          [
+            0.0,
+            0.733770549,
+            0.679397345,
+            4.059999943
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -4.25,
+          1.100000023841858,
+          4.059999942779541
+        ],
+        "rotation_euler_radians": [
+          0.8238552808761597,
+          -0.0,
+          1.9228405952453613
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Hose_1"
+    },
+    {
+      "name": "GEN_Anim_Clamp_4_Collars",
+      "pivot_studs": [
+        -2.43,
+        2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Y": [
+          0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow rear clamp hinge; upper flexible-hose coupling",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.707106769,
+            0.707106769,
+            0.0,
+            -2.430000067
+          ],
+          [
+            -0.707106769,
+            -0.707106769,
+            0.0,
+            2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -2.430000066757202,
+          2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          -2.356194496154785
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_4"
+    },
+    {
+      "name": "GEN_Anim_Hose_2_Charcoal",
+      "pivot_studs": [
+        4.25,
+        1.1,
+        4.06
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.34481743,
+          -0.938669801,
+          0.0
+        ],
+        "Y": [
+          0.637729764,
+          -0.234268054,
+          0.733770549
+        ],
+        "Z": [
+          -0.688768268,
+          0.253016889,
+          0.679397404
+        ]
+      },
+      "suggested_motion": "keep lower endpoint fixed; orient local Z to moving upper endpoint and scale local Z by chord length ratio",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.34481743,
+            0.637729764,
+            -0.688768208,
+            4.25
+          ],
+          [
+            -0.938669801,
+            -0.234268054,
+            0.253016859,
+            1.100000024
+          ],
+          [
+            0.0,
+            0.733770549,
+            0.679397345,
+            4.059999943
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          4.25,
+          1.100000023841858,
+          4.059999942779541
+        ],
+        "rotation_euler_radians": [
+          0.8238552808761597,
+          -0.0,
+          -1.9228405952453613
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Hose_2"
+    },
+    {
+      "name": "GEN_Anim_Clamp_3_Collars",
+      "pivot_studs": [
+        2.43,
+        2.28,
+        4.01
+      ],
+      "local_axes_world": {
+        "X": [
+          -0.707106769,
+          0.707106769,
+          0.0
+        ],
+        "Y": [
+          -0.707106769,
+          -0.707106769,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "follow rear clamp hinge; upper flexible-hose coupling",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            -0.707106769,
+            -0.707106769,
+            0.0,
+            2.430000067
+          ],
+          [
+            0.707106769,
+            -0.707106769,
+            0.0,
+            2.279999971
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000229
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          2.430000066757202,
+          2.2799999713897705,
+          4.010000228881836
+        ],
+        "rotation_euler_radians": [
+          -0.0,
+          -0.0,
+          2.356194496154785
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Clamp_3"
+    },
+    {
+      "name": "GEN_Anim_IntakeFlap_Charcoal",
+      "pivot_studs": [
+        -0.8,
+        -4.5,
+        1.47
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "Z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "suggested_motion": "hinge local X 0 to +22 degrees; positive lowers front lip",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.800000012
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -4.5
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            1.470000029
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          -0.800000011920929,
+          -4.5,
+          1.4700000286102295
+        ],
+        "rotation_euler_radians": [
+          0.0,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "IntakeFlap"
+    },
+    {
+      "name": "GEN_Indicator_Low_Neon",
+      "pivot_studs": [
+        1.98,
+        -4.994758,
+        1.997718
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          0.196844056,
+          0.980434835
+        ],
+        "Z": [
+          0.0,
+          -0.980434835,
+          0.196844056
+        ]
+      },
+      "suggested_motion": "brightness enable bottom to top with power level",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.980000019
+          ],
+          [
+            0.0,
+            0.196844056,
+            -0.980434835,
+            -4.994757652
+          ],
+          [
+            0.0,
+            0.980434835,
+            0.196844056,
+            1.997717977
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          1.9800000190734863,
+          -4.994757652282715,
+          1.9977179765701294
+        ],
+        "rotation_euler_radians": [
+          1.372658371925354,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Indicator_Low"
+    },
+    {
+      "name": "GEN_Indicator_Medium_Neon",
+      "pivot_studs": [
+        1.98,
+        -4.933736,
+        2.301653
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          0.196844056,
+          0.980434835
+        ],
+        "Z": [
+          0.0,
+          -0.980434835,
+          0.196844056
+        ]
+      },
+      "suggested_motion": "brightness enable bottom to top with power level",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.980000019
+          ],
+          [
+            0.0,
+            0.196844056,
+            -0.980434835,
+            -4.933735847
+          ],
+          [
+            0.0,
+            0.980434835,
+            0.196844056,
+            2.301652908
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          1.9800000190734863,
+          -4.9337358474731445,
+          2.3016529083251953
+        ],
+        "rotation_euler_radians": [
+          1.372658371925354,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Indicator_Medium"
+    },
+    {
+      "name": "GEN_Indicator_Full_Neon",
+      "pivot_studs": [
+        1.98,
+        -4.872714,
+        2.605588
+      ],
+      "local_axes_world": {
+        "X": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "Y": [
+          0.0,
+          0.196844056,
+          0.980434835
+        ],
+        "Z": [
+          0.0,
+          -0.980434835,
+          0.196844056
+        ]
+      },
+      "suggested_motion": "brightness enable bottom to top with power level",
+      "rest_transform": {
+        "matrix_world": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.980000019
+          ],
+          [
+            0.0,
+            0.196844056,
+            -0.980434835,
+            -4.872714043
+          ],
+          [
+            0.0,
+            0.980434835,
+            0.196844056,
+            2.605587721
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "location": [
+          1.9800000190734863,
+          -4.872714042663574,
+          2.6055877208709717
+        ],
+        "rotation_euler_radians": [
+          1.372658371925354,
+          -0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "group": "Indicator_Full"
+    }
+  ],
+  "groups": {
+    "Core": [
+      "GEN_Anim_Core_Neon"
+    ],
+    "Ring_1": [
+      "GEN_Anim_Ring_1_Charcoal",
+      "GEN_Anim_Ring_1_Neon",
+      "GEN_Anim_Ring_1_Metal"
+    ],
+    "Clamp_1": [
+      "GEN_Anim_Clamp_1_Charcoal",
+      "GEN_Anim_Clamp_1_Yellow",
+      "GEN_Anim_Clamp_1_Metal",
+      "GEN_Anim_Clamp_1_PanelFasteners"
+    ],
+    "Clamp_2": [
+      "GEN_Anim_Clamp_2_Charcoal",
+      "GEN_Anim_Clamp_2_Yellow",
+      "GEN_Anim_Clamp_2_Metal",
+      "GEN_Anim_Clamp_2_PanelFasteners"
+    ],
+    "Clamp_3": [
+      "GEN_Anim_Clamp_3_Charcoal",
+      "GEN_Anim_Clamp_3_Yellow",
+      "GEN_Anim_Clamp_3_Metal",
+      "GEN_Anim_Clamp_3_PanelFasteners",
+      "GEN_Anim_Clamp_3_Collars"
+    ],
+    "Clamp_4": [
+      "GEN_Anim_Clamp_4_Charcoal",
+      "GEN_Anim_Clamp_4_Yellow",
+      "GEN_Anim_Clamp_4_Metal",
+      "GEN_Anim_Clamp_4_PanelFasteners",
+      "GEN_Anim_Clamp_4_Collars"
+    ],
+    "Hose_1": [
+      "GEN_Anim_Hose_1_Charcoal"
+    ],
+    "Hose_2": [
+      "GEN_Anim_Hose_2_Charcoal"
+    ],
+    "IntakeFlap": [
+      "GEN_Anim_IntakeFlap_Charcoal"
+    ],
+    "Indicator_Low": [
+      "GEN_Indicator_Low_Neon"
+    ],
+    "Indicator_Medium": [
+      "GEN_Indicator_Medium_Neon"
+    ],
+    "Indicator_Full": [
+      "GEN_Indicator_Full_Neon"
+    ]
+  },
+  "Roblox_import_note": "FBX and GLB preserve origins and axes on Blender reimport; pivots.json is authoritative. No Studio import performed.",
+  "hose_endpoint_follow": [
+    {
+      "name": "GEN_Anim_Hose_1_Charcoal",
+      "clamp": "GEN_Anim_Clamp_4_Charcoal",
+      "lower_endpoint": [
+        -4.25,
+        1.1,
+        4.06
+      ],
+      "upper_endpoint": [
+        -2.78,
+        1.64,
+        5.51
+      ],
+      "rest_chord_length": 2.1342448291208758,
+      "upper_in_clamp_local": [
+        0.7000356912612915,
+        0.2050609588623047,
+        1.4999995231628418
+      ]
+    },
+    {
+      "name": "GEN_Anim_Hose_2_Charcoal",
+      "clamp": "GEN_Anim_Clamp_3_Charcoal",
+      "lower_endpoint": [
+        4.25,
+        1.1,
+        4.06
+      ],
+      "upper_endpoint": [
+        2.78,
+        1.64,
+        5.51
+      ],
+      "rest_chord_length": 2.1342448291208758,
+      "upper_in_clamp_local": [
+        -0.7000356912612915,
+        0.2050609588623047,
+        1.4999995231628418
+      ]
+    }
+  ],
+  "rendered_animation_demo": [
+    {
+      "frame": 1,
+      "sampled_clearances_studs": {
+        "ring_core_radial": 0.9541490818079432,
+        "ring_clamps_vertical": 1.0599994659423828,
+        "flap_above_plinth_max_z": 0.5049999952316284
+      },
+      "hose_endpoint_errors": [
+        {
+          "hose": "GEN_Anim_Hose_1_Charcoal",
+          "upper_endpoint_error_studs": 1.1920928955078125e-07,
+          "lower_endpoint_error_studs": 0.0
+        },
+        {
+          "hose": "GEN_Anim_Hose_2_Charcoal",
+          "upper_endpoint_error_studs": 1.1920928955078125e-07,
+          "lower_endpoint_error_studs": 0.0
+        }
+      ],
+      "all_moving_matrices": {
+        "GEN_Anim_Core_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.585000038146973
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Charcoal": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Metal": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Charcoal": [
+          [
+            0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Yellow": [
+          [
+            0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Metal": [
+          [
+            0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_PanelFasteners": [
+          [
+            0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Charcoal": [
+          [
+            0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Yellow": [
+          [
+            0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Metal": [
+          [
+            0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_PanelFasteners": [
+          [
+            0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Charcoal": [
+          [
+            -0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Yellow": [
+          [
+            -0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Metal": [
+          [
+            -0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_PanelFasteners": [
+          [
+            -0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Charcoal": [
+          [
+            -0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Yellow": [
+          [
+            -0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Metal": [
+          [
+            -0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_PanelFasteners": [
+          [
+            -0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Hose_1_Charcoal": [
+          [
+            -0.3448174297809601,
+            -0.6377296447753906,
+            0.688768208026886,
+            -4.25
+          ],
+          [
+            0.9386698007583618,
+            -0.23426800966262817,
+            0.2530168294906616,
+            1.100000023841858
+          ],
+          [
+            5.780002254596184e-09,
+            0.7337706685066223,
+            0.6793971061706543,
+            4.059999942779541
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Collars": [
+          [
+            -0.7071067690849304,
+            0.7071067690849304,
+            0.0,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Hose_2_Charcoal": [
+          [
+            -0.3448174297809601,
+            0.6377296447753906,
+            -0.688768208026886,
+            4.25
+          ],
+          [
+            -0.9386698007583618,
+            -0.23426800966262817,
+            0.2530168294906616,
+            1.100000023841858
+          ],
+          [
+            -5.780002254596184e-09,
+            0.7337706685066223,
+            0.6793971061706543,
+            4.059999942779541
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Collars": [
+          [
+            -0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.7071067690849304,
+            0.0,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_IntakeFlap_Charcoal": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.800000011920929
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            -4.5
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            1.4700000286102295
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Low_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.994757652282715
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            1.9977179765701294
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Medium_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.9337358474731445
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            2.3016529083251953
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Full_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.872714042663574
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            2.6055877208709717
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "bar_emission": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "frame": 9,
+      "sampled_clearances_studs": {
+        "ring_core_radial": 0.9541488259803796,
+        "ring_clamps_vertical": 0.9983677864074707,
+        "flap_above_plinth_max_z": 0.3799682855606079
+      },
+      "hose_endpoint_errors": [
+        {
+          "hose": "GEN_Anim_Hose_1_Charcoal",
+          "upper_endpoint_error_studs": 1.1920928955078125e-07,
+          "lower_endpoint_error_studs": 0.0
+        },
+        {
+          "hose": "GEN_Anim_Hose_2_Charcoal",
+          "upper_endpoint_error_studs": 1.1920928955078125e-07,
+          "lower_endpoint_error_studs": 0.0
+        }
+      ],
+      "all_moving_matrices": {
+        "GEN_Anim_Core_Neon": [
+          [
+            0.9781476259231567,
+            -0.20791170001029968,
+            0.0,
+            0.0
+          ],
+          [
+            0.20791170001029968,
+            0.9781476259231567,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.723564147949219
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Charcoal": [
+          [
+            0.9848077297210693,
+            -0.1736481785774231,
+            0.0,
+            0.0
+          ],
+          [
+            0.1736481785774231,
+            0.9848077297210693,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Neon": [
+          [
+            0.9848077297210693,
+            -0.1736481785774231,
+            0.0,
+            0.0
+          ],
+          [
+            0.1736481785774231,
+            0.9848077297210693,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Metal": [
+          [
+            0.9848077297210693,
+            -0.1736481785774231,
+            0.0,
+            0.0
+          ],
+          [
+            0.1736481785774231,
+            0.9848077297210693,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Charcoal": [
+          [
+            0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533949613571,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533577084541,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Yellow": [
+          [
+            0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533949613571,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533577084541,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Metal": [
+          [
+            0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533949613571,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533577084541,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_PanelFasteners": [
+          [
+            0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533949613571,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533577084541,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Charcoal": [
+          [
+            0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533577084541,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Yellow": [
+          [
+            0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533577084541,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Metal": [
+          [
+            0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533577084541,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_PanelFasteners": [
+          [
+            0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533577084541,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Charcoal": [
+          [
+            -0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Yellow": [
+          [
+            -0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Metal": [
+          [
+            -0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_PanelFasteners": [
+          [
+            -0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Charcoal": [
+          [
+            -0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533949613571,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Yellow": [
+          [
+            -0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533949613571,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Metal": [
+          [
+            -0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533949613571,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_PanelFasteners": [
+          [
+            -0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533949613571,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Hose_1_Charcoal": [
+          [
+            -0.37533044815063477,
+            -0.6498204469680786,
+            0.6539356112480164,
+            -4.25
+          ],
+          [
+            0.9263726472854614,
+            -0.23914077877998352,
+            0.28784945607185364,
+            1.100000023841858
+          ],
+          [
+            -0.03099694289267063,
+            0.7214880585670471,
+            0.6843872666358948,
+            4.059999942779541
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Collars": [
+          [
+            -0.7071067690849304,
+            0.7053843140602112,
+            -0.04932533949613571,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Hose_2_Charcoal": [
+          [
+            -0.37533044815063477,
+            0.6498204469680786,
+            -0.6539356112480164,
+            4.25
+          ],
+          [
+            -0.9263726472854614,
+            -0.23914077877998352,
+            0.28784945607185364,
+            1.100000023841858
+          ],
+          [
+            0.03099694289267063,
+            0.7214880585670471,
+            0.6843872666358948,
+            4.059999942779541
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Collars": [
+          [
+            -0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.7053843140602112,
+            0.04932533949613571,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.06975656002759933,
+            0.9975640177726746,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_IntakeFlap_Charcoal": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.800000011920929
+          ],
+          [
+            0.0,
+            0.9918203353881836,
+            -0.12764164805412292,
+            -4.5
+          ],
+          [
+            0.0,
+            0.12764164805412292,
+            0.9918203353881836,
+            1.4700000286102295
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Low_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.994757652282715
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            1.9977179765701294
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Medium_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.9337358474731445
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            2.3016529083251953
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Full_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.872714042663574
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            2.6055877208709717
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "bar_emission": [
+        1.2000000476837158,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "frame": 17,
+      "sampled_clearances_studs": {
+        "ring_core_radial": 0.9541491204903416,
+        "ring_clamps_vertical": 0.9477062225341797,
+        "flap_above_plinth_max_z": 0.25837242603302
+      },
+      "hose_endpoint_errors": [
+        {
+          "hose": "GEN_Anim_Hose_1_Charcoal",
+          "upper_endpoint_error_studs": 2.384185791015625e-07,
+          "lower_endpoint_error_studs": 0.0
+        },
+        {
+          "hose": "GEN_Anim_Hose_2_Charcoal",
+          "upper_endpoint_error_studs": 2.384185791015625e-07,
+          "lower_endpoint_error_studs": 0.0
+        }
+      ],
+      "all_moving_matrices": {
+        "GEN_Anim_Core_Neon": [
+          [
+            0.9135454297065735,
+            -0.4067366421222687,
+            0.0,
+            0.0
+          ],
+          [
+            0.4067366421222687,
+            0.9135454297065735,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.723564147949219
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Charcoal": [
+          [
+            0.9396926164627075,
+            -0.3420201241970062,
+            0.0,
+            0.0
+          ],
+          [
+            0.3420201241970062,
+            0.9396926164627075,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Neon": [
+          [
+            0.9396926164627075,
+            -0.3420201241970062,
+            0.0,
+            0.0
+          ],
+          [
+            0.3420201241970062,
+            0.9396926164627075,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Metal": [
+          [
+            0.9396926164627075,
+            -0.3420201241970062,
+            0.0,
+            0.0
+          ],
+          [
+            0.3420201241970062,
+            0.9396926164627075,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Charcoal": [
+          [
+            0.7071067690849304,
+            0.700225293636322,
+            -0.09841018915176392,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7002252340316772,
+            -0.09841018915176392,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Yellow": [
+          [
+            0.7071067690849304,
+            0.700225293636322,
+            -0.09841018915176392,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7002252340316772,
+            -0.09841018915176392,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Metal": [
+          [
+            0.7071067690849304,
+            0.700225293636322,
+            -0.09841018915176392,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7002252340316772,
+            -0.09841018915176392,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_PanelFasteners": [
+          [
+            0.7071067690849304,
+            0.700225293636322,
+            -0.09841018915176392,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.7002252340316772,
+            -0.09841018915176392,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Charcoal": [
+          [
+            0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7002252340316772,
+            -0.09841018915176392,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Yellow": [
+          [
+            0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7002252340316772,
+            -0.09841018915176392,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Metal": [
+          [
+            0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7002252340316772,
+            -0.09841018915176392,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_PanelFasteners": [
+          [
+            0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.7002252340316772,
+            -0.09841018915176392,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Charcoal": [
+          [
+            -0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Yellow": [
+          [
+            -0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Metal": [
+          [
+            -0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_PanelFasteners": [
+          [
+            -0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Charcoal": [
+          [
+            -0.7071067690849304,
+            0.700225293636322,
+            -0.09841018915176392,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Yellow": [
+          [
+            -0.7071067690849304,
+            0.700225293636322,
+            -0.09841018915176392,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Metal": [
+          [
+            -0.7071067690849304,
+            0.700225293636322,
+            -0.09841018915176392,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_PanelFasteners": [
+          [
+            -0.7071067690849304,
+            0.700225293636322,
+            -0.09841018915176392,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Hose_1_Charcoal": [
+          [
+            -0.40545517206192017,
+            -0.6600340008735657,
+            0.6189420223236084,
+            -4.25
+          ],
+          [
+            0.9119172096252441,
+            -0.24410836398601532,
+            0.32284316420555115,
+            1.100000023841858
+          ],
+          [
+            -0.06334911286830902,
+            0.7104690074920654,
+            0.6859292387962341,
+            4.059999942779541
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Collars": [
+          [
+            -0.7071067690849304,
+            0.700225293636322,
+            -0.09841018915176392,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Hose_2_Charcoal": [
+          [
+            -0.40545517206192017,
+            0.6600340008735657,
+            -0.6189420223236084,
+            4.25
+          ],
+          [
+            -0.9119172096252441,
+            -0.24410836398601532,
+            0.32284316420555115,
+            1.100000023841858
+          ],
+          [
+            0.06334911286830902,
+            0.7104690074920654,
+            0.6859292387962341,
+            4.059999942779541
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Collars": [
+          [
+            -0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.700225293636322,
+            0.09841018915176392,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.13917303085327148,
+            0.9902680516242981,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_IntakeFlap_Charcoal": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.800000011920929
+          ],
+          [
+            0.0,
+            0.9674152135848999,
+            -0.2531951665878296,
+            -4.5
+          ],
+          [
+            0.0,
+            0.2531951665878296,
+            0.9674152135848999,
+            1.4700000286102295
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Low_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.994757652282715
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            1.9977179765701294
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Medium_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.9337358474731445
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            2.3016529083251953
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Full_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.872714042663574
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            2.6055877208709717
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "bar_emission": [
+        1.2000000476837158,
+        1.2000000476837158,
+        0.0
+      ]
+    },
+    {
+      "frame": 25,
+      "sampled_clearances_studs": {
+        "ring_core_radial": 0.9541488521199923,
+        "ring_clamps_vertical": 0.9082608222961426,
+        "flap_above_plinth_max_z": 0.14220178127288818
+      },
+      "hose_endpoint_errors": [
+        {
+          "hose": "GEN_Anim_Hose_1_Charcoal",
+          "upper_endpoint_error_studs": 2.6656007498500226e-07,
+          "lower_endpoint_error_studs": 0.0
+        },
+        {
+          "hose": "GEN_Anim_Hose_2_Charcoal",
+          "upper_endpoint_error_studs": 2.6656007498500226e-07,
+          "lower_endpoint_error_studs": 0.0
+        }
+      ],
+      "all_moving_matrices": {
+        "GEN_Anim_Core_Neon": [
+          [
+            0.80901700258255,
+            -0.5877852439880371,
+            0.0,
+            0.0
+          ],
+          [
+            0.5877852439880371,
+            0.80901700258255,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.585000038146973
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Charcoal": [
+          [
+            0.8660253882408142,
+            -0.5,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.8660253882408142,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Neon": [
+          [
+            0.8660253882408142,
+            -0.5,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.8660253882408142,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Ring_1_Metal": [
+          [
+            0.8660253882408142,
+            -0.5,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.8660253882408142,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            7.659999847412109
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Charcoal": [
+          [
+            0.7071067690849304,
+            0.6916548013687134,
+            -0.147015780210495,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Yellow": [
+          [
+            0.7071067690849304,
+            0.6916548013687134,
+            -0.147015780210495,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_Metal": [
+          [
+            0.7071067690849304,
+            0.6916548013687134,
+            -0.147015780210495,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_1_PanelFasteners": [
+          [
+            0.7071067690849304,
+            0.6916548013687134,
+            -0.147015780210495,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Charcoal": [
+          [
+            0.7071067690849304,
+            -0.6916548013687134,
+            0.147015780210495,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Yellow": [
+          [
+            0.7071067690849304,
+            -0.6916548013687134,
+            0.147015780210495,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_Metal": [
+          [
+            0.7071067690849304,
+            -0.6916548013687134,
+            0.147015780210495,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_2_PanelFasteners": [
+          [
+            0.7071067690849304,
+            -0.6916548013687134,
+            0.147015780210495,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Charcoal": [
+          [
+            -0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Yellow": [
+          [
+            -0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Metal": [
+          [
+            -0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_PanelFasteners": [
+          [
+            -0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Charcoal": [
+          [
+            -0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Yellow": [
+          [
+            -0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Metal": [
+          [
+            -0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_PanelFasteners": [
+          [
+            -0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Hose_1_Charcoal": [
+          [
+            -0.4350903630256653,
+            -0.6683806777000427,
+            0.5839573740959167,
+            -4.25
+          ],
+          [
+            0.8951638340950012,
+            -0.2490399032831192,
+            0.3578278422355652,
+            1.100000023841858
+          ],
+          [
+            -0.09684044867753983,
+            0.7008897066116333,
+            0.6840152144432068,
+            4.059999942779541
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_4_Collars": [
+          [
+            -0.7071067690849304,
+            0.6916548013687134,
+            -0.1470157653093338,
+            -2.430000066757202
+          ],
+          [
+            -0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Hose_2_Charcoal": [
+          [
+            -0.4350903630256653,
+            0.6683806777000427,
+            -0.5839573740959167,
+            4.25
+          ],
+          [
+            -0.8951638340950012,
+            -0.2490399032831192,
+            0.3578278422355652,
+            1.100000023841858
+          ],
+          [
+            0.09684044867753983,
+            0.7008897066116333,
+            0.6840152144432068,
+            4.059999942779541
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_Clamp_3_Collars": [
+          [
+            -0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.430000066757202
+          ],
+          [
+            0.7071067690849304,
+            -0.6916548013687134,
+            0.1470157653093338,
+            2.2799999713897705
+          ],
+          [
+            0.0,
+            0.20791170001029968,
+            0.9781476259231567,
+            4.010000228881836
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Anim_IntakeFlap_Charcoal": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.800000011920929
+          ],
+          [
+            0.0,
+            0.9271838665008545,
+            -0.37460657954216003,
+            -4.5
+          ],
+          [
+            0.0,
+            0.37460657954216003,
+            0.9271838665008545,
+            1.4700000286102295
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Low_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.994757652282715
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            1.9977179765701294
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Medium_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.9337358474731445
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            2.3016529083251953
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "GEN_Indicator_Full_Neon": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.9800000190734863
+          ],
+          [
+            0.0,
+            0.19684405624866486,
+            -0.9804348349571228,
+            -4.872714042663574
+          ],
+          [
+            0.0,
+            0.9804348349571228,
+            0.19684405624866486,
+            2.6055877208709717
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "bar_emission": [
+        1.2000000476837158,
+        1.2000000476837158,
+        1.2000000476837158
+      ]
+    }
+  ]
+}

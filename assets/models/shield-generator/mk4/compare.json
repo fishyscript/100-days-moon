@@ -1,0 +1,492 @@
+{
+  "method": {
+    "alignment": "MK1 gen_kit.compare: uniform longest-dimension bounding-box fit, centered. No anisotropic warps or mask dilation.",
+    "reference_mask": "MK1 colour/darkness plus blue-gray background exclusion and neutral-metal inclusion; <=1000px highlight-hole fill unchanged. Explicit RGB predicates in kit_mk4.py. Raw unmodified .09 results retained separately.",
+    "model_mask": "Transparent rendered alpha > .5; no ground or glow in the mask.",
+    "limits": "Silhouette IoU does not establish matching details. References conflict."
+  },
+  "views": {
+    "front": {
+      "silhouette_iou": 0.744381,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        93,
+        27,
+        1161,
+        1186
+      ],
+      "render_bounds_px": [
+        161,
+        53,
+        839,
+        959
+      ],
+      "reference_alignment_scale": 0.5245901639344263,
+      "render_alignment_scale": 0.6710816777041942,
+      "reference_silhouette_pixels": 707899,
+      "render_silhouette_pixels": 379080,
+      "render_not_clipped": true
+    },
+    "back": {
+      "silhouette_iou": 0.72074,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        91,
+        41,
+        1162,
+        1182
+      ],
+      "render_bounds_px": [
+        161,
+        52,
+        839,
+        959
+      ],
+      "reference_alignment_scale": 0.5328659070990359,
+      "render_alignment_scale": 0.6703417861080485,
+      "reference_silhouette_pixels": 695431,
+      "render_silhouette_pixels": 381586,
+      "render_not_clipped": true
+    },
+    "left": {
+      "silhouette_iou": 0.740889,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        339,
+        27,
+        887,
+        1197
+      ],
+      "render_bounds_px": [
+        272,
+        52,
+        761,
+        948
+      ],
+      "reference_alignment_scale": 0.5196581196581197,
+      "render_alignment_scale": 0.6785714285714286,
+      "reference_silhouette_pixels": 397706,
+      "render_silhouette_pixels": 267804,
+      "render_not_clipped": true
+    },
+    "right": {
+      "silhouette_iou": 0.752872,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        355,
+        27,
+        900,
+        1197
+      ],
+      "render_bounds_px": [
+        239,
+        52,
+        728,
+        948
+      ],
+      "reference_alignment_scale": 0.5196581196581197,
+      "render_alignment_scale": 0.6785714285714286,
+      "reference_silhouette_pixels": 403483,
+      "render_silhouette_pixels": 267801,
+      "render_not_clipped": true
+    },
+    "top": {
+      "silhouette_iou": 0.776995,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        108,
+        44,
+        1656,
+        822
+      ],
+      "render_bounds_px": [
+        134,
+        254,
+        866,
+        782
+      ],
+      "reference_alignment_scale": 0.39276485788113696,
+      "render_alignment_scale": 0.8306010928961749,
+      "reference_silhouette_pixels": 1101222,
+      "render_silhouette_pixels": 302995,
+      "render_not_clipped": true
+    },
+    "three-quarter": {
+      "silhouette_iou": 0.824858,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        173,
+        20,
+        1069,
+        1210
+      ],
+      "render_bounds_px": [
+        150,
+        76,
+        850,
+        959
+      ],
+      "reference_alignment_scale": 0.5109243697478991,
+      "render_alignment_scale": 0.6885617214043035,
+      "reference_silhouette_pixels": 630233,
+      "render_silhouette_pixels": 350152,
+      "render_not_clipped": true
+    }
+  },
+  "camera_parameters": {
+    "front": [
+      0,
+      3.5,
+      [
+        0,
+        0,
+        6.075
+      ],
+      13.55
+    ],
+    "back": [
+      180,
+      3.5,
+      [
+        0,
+        0,
+        6.075
+      ],
+      13.55
+    ],
+    "left": [
+      -90,
+      0,
+      [
+        0,
+        0,
+        6.075
+      ],
+      13.55
+    ],
+    "right": [
+      90,
+      0,
+      [
+        0,
+        0,
+        6.075
+      ],
+      13.55
+    ],
+    "top": [
+      0,
+      90,
+      [
+        0,
+        0,
+        0
+      ],
+      12.55
+    ],
+    "three-quarter": [
+      24,
+      20,
+      [
+        0,
+        0,
+        5.7
+      ],
+      14.8
+    ]
+  },
+  "camera_projection": {
+    "front": "orthographic",
+    "back": "orthographic",
+    "left": "orthographic",
+    "right": "orthographic",
+    "top": "orthographic",
+    "three-quarter": "orthographic approximation, azimuth24 elevation20, scale14.8; reference is not camera-calibrated"
+  },
+  "build_parameters": {
+    "resolution": 1000,
+    "samples": 48,
+    "denoising": true,
+    "threads": 4
+  },
+  "exact_reference_match": false,
+  "remaining_visible_differences": [
+    "The master silhouette is closer, but it is still not an exact match. The lower housing is narrower than the front/back concepts; those comparisons regress because the master's compact body takes precedence.",
+    "The left hoop retains too much visible air below/left of the core, and the right hoop's lower crossing differs. The clearance-safe ovals, axle orientation, rear arcs and depth do not reproduce the side/top concepts. No claim of a 0.92 all-view match.",
+    "The core is larger relative to the housing, but facet topology/orientation, highlight placement, saturated cyan shading and soft bloom differ. Blender lighting is not Roblox Neon evidence, and there is no new verified physical MK3 brightness comparison.",
+    "Fork elbows, segment seams, upper-plate proportions and tip-to-core spacing remain approximations. The four original animation material members per fork are retained.",
+    "Mast taper, socket/collar profile, hose curvature and ferrule angles differ. The core and rings are slightly offset from the mast as seen in the master; the hidden attachment is not mechanically specified by the concept.",
+    "Intake/hood/guards, indicator, panel seams, vent proportions and small screws are reconstructed, not pixel-identical. Two vents remain on front chamfers; the rear concept's repeated vents are not added.",
+    "Plinth bevels, corner-foot pockets, anchor sizes and the flat common ground plane differ from the concepts. The hidden rear details are inferred."
+  ],
+  "source_sha256": {
+    "build_mk4.py": "4b51af7d4d6db197ba44d237432754cba9bf648a9c5ddf32f48561c23aedba85",
+    "run_mk4.py": "9bf08bbc7ed4869a5a8108a550f12c9a9fdf3719a6544acc3acdbcb1b8e45c36",
+    "kit_mk4.py": "eaae357e903fe04bcd1bb1220ba49ed5268e9646a3fdd3cc466d17e2dbd165c3",
+    "verify_mk4.py": "5c10bb654ad23ee2a5cfa69aa10b6555e24d440711c7cdaea249d0259e5e72e6",
+    "gen_kit.py": "4adfc0f4e36a9d826fdfe291e3ea2630b3f8b0c0a71f06f83bda39e5df96a422",
+    "palette.json": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1"
+  },
+  "baseline_views": {
+    "front": {
+      "silhouette_iou": 0.802912,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        93,
+        27,
+        1161,
+        1186
+      ],
+      "render_bounds_px": [
+        87,
+        50,
+        913,
+        960
+      ],
+      "reference_alignment_scale": 0.5245901639344263,
+      "render_alignment_scale": 0.6681318681318681,
+      "reference_silhouette_pixels": 707899,
+      "render_silhouette_pixels": 392416,
+      "render_not_clipped": true
+    },
+    "back": {
+      "silhouette_iou": 0.773237,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        91,
+        41,
+        1162,
+        1182
+      ],
+      "render_bounds_px": [
+        87,
+        55,
+        913,
+        960
+      ],
+      "reference_alignment_scale": 0.5328659070990359,
+      "render_alignment_scale": 0.6718232044198895,
+      "reference_silhouette_pixels": 695431,
+      "render_silhouette_pixels": 391036,
+      "render_not_clipped": true
+    },
+    "left": {
+      "silhouette_iou": 0.81887,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        339,
+        27,
+        887,
+        1197
+      ],
+      "render_bounds_px": [
+        291,
+        52,
+        710,
+        948
+      ],
+      "reference_alignment_scale": 0.5196581196581197,
+      "render_alignment_scale": 0.6785714285714286,
+      "reference_silhouette_pixels": 397706,
+      "render_silhouette_pixels": 238104,
+      "render_not_clipped": true
+    },
+    "right": {
+      "silhouette_iou": 0.819501,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        355,
+        27,
+        900,
+        1197
+      ],
+      "render_bounds_px": [
+        290,
+        52,
+        709,
+        948
+      ],
+      "reference_alignment_scale": 0.5196581196581197,
+      "render_alignment_scale": 0.6785714285714286,
+      "reference_silhouette_pixels": 403483,
+      "render_silhouette_pixels": 238105,
+      "render_not_clipped": true
+    },
+    "top": {
+      "silhouette_iou": 0.928623,
+      "passes_0_92": true,
+      "reference_bounds_px": [
+        108,
+        44,
+        1656,
+        822
+      ],
+      "render_bounds_px": [
+        54,
+        274,
+        946,
+        726
+      ],
+      "reference_alignment_scale": 0.39276485788113696,
+      "render_alignment_scale": 0.6816143497757847,
+      "reference_silhouette_pixels": 1101222,
+      "render_silhouette_pixels": 368000,
+      "render_not_clipped": true
+    },
+    "three-quarter": {
+      "silhouette_iou": 0.694128,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        173,
+        20,
+        1069,
+        1210
+      ],
+      "render_bounds_px": [
+        190,
+        181,
+        786,
+        891
+      ],
+      "reference_alignment_scale": 0.5109243697478991,
+      "render_alignment_scale": 0.856338028169014,
+      "reference_silhouette_pixels": 630233,
+      "render_silhouette_pixels": 221543,
+      "render_not_clipped": true
+    }
+  },
+  "reference_priority": [
+    "view-three-quarter.png",
+    "view-front.png",
+    "other views"
+  ],
+  "raw_mk1_threshold_views": {
+    "front": {
+      "silhouette_iou": 0.742951,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        92,
+        30,
+        1163,
+        1189
+      ],
+      "render_bounds_px": [
+        161,
+        53,
+        839,
+        959
+      ],
+      "reference_alignment_scale": 0.5245901639344263,
+      "render_alignment_scale": 0.6710816777041942,
+      "reference_silhouette_pixels": 692458,
+      "render_silhouette_pixels": 379080,
+      "render_not_clipped": true
+    },
+    "back": {
+      "silhouette_iou": 0.462371,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        0,
+        0,
+        1254,
+        1181
+      ],
+      "render_bounds_px": [
+        161,
+        52,
+        839,
+        959
+      ],
+      "reference_alignment_scale": 0.48484848484848486,
+      "render_alignment_scale": 0.6703417861080485,
+      "reference_silhouette_pixels": 1256681,
+      "render_silhouette_pixels": 381586,
+      "render_not_clipped": true
+    },
+    "left": {
+      "silhouette_iou": 0.326101,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "render_bounds_px": [
+        272,
+        52,
+        761,
+        948
+      ],
+      "reference_alignment_scale": 0.48484848484848486,
+      "render_alignment_scale": 0.6785714285714286,
+      "reference_silhouette_pixels": 1559102,
+      "render_silhouette_pixels": 267804,
+      "render_not_clipped": true
+    },
+    "right": {
+      "silhouette_iou": 0.323443,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "render_bounds_px": [
+        239,
+        52,
+        728,
+        948
+      ],
+      "reference_alignment_scale": 0.48484848484848486,
+      "render_alignment_scale": 0.6785714285714286,
+      "reference_silhouette_pixels": 1554171,
+      "render_silhouette_pixels": 267801,
+      "render_not_clipped": true
+    },
+    "top": {
+      "silhouette_iou": 0.768613,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        0,
+        0,
+        1764,
+        891
+      ],
+      "render_bounds_px": [
+        134,
+        254,
+        866,
+        782
+      ],
+      "reference_alignment_scale": 0.34467120181405897,
+      "render_alignment_scale": 0.8306010928961749,
+      "reference_silhouette_pixels": 1490787,
+      "render_silhouette_pixels": 302995,
+      "render_not_clipped": true
+    },
+    "three-quarter": {
+      "silhouette_iou": 0.725474,
+      "passes_0_92": false,
+      "reference_bounds_px": [
+        173,
+        23,
+        1186,
+        1210
+      ],
+      "render_bounds_px": [
+        150,
+        76,
+        850,
+        959
+      ],
+      "reference_alignment_scale": 0.5122156697556866,
+      "render_alignment_scale": 0.6885617214043035,
+      "reference_silhouette_pixels": 625501,
+      "render_silhouette_pixels": 350152,
+      "render_not_clipped": true
+    }
+  },
+  "all_views_pass_0_92": false
+}

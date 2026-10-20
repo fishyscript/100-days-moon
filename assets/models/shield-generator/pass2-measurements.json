@@ -1,0 +1,161 @@
+{
+  "method": "Manual pixel landmarks in the supplied references, normalized separately to depth 7.19 and height 8.85 and averaged after mirroring left/right. Approximate precision 0.05 studs; these generated images are not consistent CAD projections.",
+  "sources": [
+    "../../concepts/shield-generator-2026-10-19/view-front.png",
+    "../../concepts/shield-generator-2026-10-19/view-left.png",
+    "../../concepts/shield-generator-2026-10-19/view-right.png",
+    "../../concepts/shield-generator-2026-10-19/view-three-quarter.png"
+  ],
+  "resolution_1_override": "Pass 2 user/reviewer instruction: 10 wide by 7.19 deep; side profiles and master supersede square top reference. Preserve front-derived height 8.85.",
+  "side_landmarks_yz_studs": {
+    "housing_front_top": [
+      -1.878,
+      8.162
+    ],
+    "housing_rear_top": [
+      0.584,
+      8.162
+    ],
+    "housing_front_bottom": [
+      -2.318,
+      3.812
+    ],
+    "housing_visible_rear_bottom": [
+      1.329,
+      5.295
+    ],
+    "sage_front_bottom": [
+      -2.672,
+      1.091
+    ],
+    "sage_rear_bottom": [
+      2.645,
+      1.091
+    ],
+    "shoulder_front_upper": [
+      -1.658,
+      5.134
+    ],
+    "shoulder_rear_upper": [
+      1.499,
+      5.134
+    ],
+    "shoulder_front_lower_break": [
+      -1.77,
+      4.75
+    ],
+    "shoulder_rear_lower_break": [
+      1.665,
+      4.75
+    ],
+    "hose_upper_socket": [
+      -0.685,
+      7.371
+    ],
+    "hose_lower_socket": [
+      -0.701,
+      5.372
+    ],
+    "side_grille_center": [
+      0.226,
+      3.574
+    ]
+  },
+  "front_measurements": {
+    "pixel_scale_per_stud": 122.8,
+    "bezel_outer_diameter_px": 444,
+    "bezel_inner_opening_diameter_px": 306,
+    "core_diameter_px": 265,
+    "derived_radii_studs": {
+      "bezel_outer": 1.808,
+      "opening": 1.246,
+      "core": 1.079
+    },
+    "hose_diameter_studs_estimate": [
+      0.56,
+      0.6
+    ],
+    "orange_stripe_height_studs_estimate": 0.41,
+    "orange_stripe_center_z_estimate": 1.65,
+    "chamfer_band_width_estimates_studs": {
+      "housing": [
+        0.25,
+        0.32
+      ],
+      "sage_outer": [
+        0.2,
+        0.25
+      ],
+      "shoulder": [
+        0.16,
+        0.22
+      ],
+      "hood": [
+        0.12,
+        0.16
+      ],
+      "guards": [
+        0.1,
+        0.14
+      ]
+    },
+    "chamfer_caution": "Bands estimated across the front and master include illumination and foreshortening. Not every band width can be treated as an exact bevel offset. Master was checked for consistent light-band placement, not scaled uniformly as a front orthographic measurement."
+  },
+  "other_side_measurements": {
+    "emitter_y_span": [
+      -1.808,
+      -0.044
+    ],
+    "foot_centers_y": [
+      -2.761,
+      2.823
+    ],
+    "slab_top_z": 0.96,
+    "raised_foot_nest_top_z": 1.1,
+    "foot_bolt_top_z": 0.86
+  },
+  "resume_audit": {
+    "date": "2026-10-20",
+    "interrupted_run": {
+      "saved_log": "pass2-resume-baseline/mk1-build.log",
+      "last_event": "first render sample 1/16",
+      "python_exception_present": false,
+      "identical_command_reproduced_successfully": true,
+      "cause": "Exact original termination reason unavailable; consistent with interrupted execution, not a reproducible Python failure."
+    },
+    "bevel_bug": {
+      "evidence": "Blender 4.4.3 bmesh.ops.bevel.__doc__ queried headlessly",
+      "default_profile": 0.0,
+      "corrected_profile": 0.5,
+      "affected_helpers": [
+        "Mesh.box",
+        "Mesh.bevel_edges"
+      ],
+      "segments": 2
+    },
+    "remaining_finish_changes": [
+      "Continuous mitred foot pockets",
+      "Excluded saddle upper edges from shell corner bevel to remove folded shoulder facets",
+      "Darker panel fasteners",
+      "48-sided bezel and smooth single-piece dome",
+      "Emitter rear and side lower-edge reliefs",
+      "Removed orange sliver under intake",
+      "Independent saved-mesh flap clearance audit"
+    ],
+    "chamfer_estimates_note": "Earlier manual pixel-band estimates above retained; these are ranges, not claims of exact CAD edge measurements. Final Blender widths are recorded in mesh-report.json/pass2_construction.",
+    "flap_travel_degrees": [
+      0,
+      30
+    ],
+    "flap_travel_reason": "35 degrees clips the revised thick plinth; final verification measures sampled clearance against saved mesh.",
+    "comparison_control": "pass2-fixed-camera.json and pass2-fixed-camera/ use original pass-1 camera parameters; both control and final compare carry final source hashes.",
+    "render_memory_recovery": {
+      "host_memory_load_percent": 98,
+      "free_MiB": 296,
+      "observed_failure": "OpenImageDenoise error: out of memory",
+      "failure_log": "pass2-denoiser-failure.log",
+      "final_mode": "--low-memory: 1000px,128 samples,no denoiser,4 threads",
+      "geometry_reduction": false
+    }
+  }
+}

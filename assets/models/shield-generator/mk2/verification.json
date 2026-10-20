@@ -1,0 +1,65 @@
+{
+  "checks": {
+    "height_9_67": true,
+    "ground_zero": true,
+    "mesh_budget": true,
+    "report_matches_mesh": true,
+    "single_material": true,
+    "GEN_names": true,
+    "component_counts": true,
+    "rear_deck_closed": true,
+    "core_axis_up": true,
+    "pulse_origins_centered": true,
+    "flap_pivot_back_edge": true,
+    "flap_clear_of_plinth_0_to_25": true,
+    "palette_inherited_exactly": true,
+    "no_actions": true,
+    "no_animation": true,
+    "no_material_animation": true,
+    "no_modifiers": true,
+    "rest_matrices": true,
+    "six_views_pass": true,
+    "comparison_sources_match_export": true,
+    "default_final_render": true,
+    "roundtrips_pass": true,
+    "no_textures": true
+  },
+  "components": {
+    "GEN_SafetyRails_Yellow": 4,
+    "GEN_CoreCollars_Metal": 4,
+    "GEN_Hoses_Charcoal": 2,
+    "GEN_HoseCollars_Metal": 4,
+    "GEN_FootBolts_Yellow": 4,
+    "GEN_VentSlots_Recess": 11,
+    "GEN_Anim_Core_Neon": 1,
+    "GEN_Anim_IntakeFlap_Charcoal": 1
+  },
+  "neon_centering_error_studs": {
+    "GEN_Anim_Core_Neon": 4.76837158203125e-07,
+    "GEN_Indicator_Low_Neon": 1.1548399925231934e-07,
+    "GEN_Indicator_Medium_Neon": 0.0,
+    "GEN_Indicator_Full_Neon": 0.0
+  },
+  "minimum_flap_clearance_above_plinth_studs": 0.15288442373275757,
+  "dimensions": [
+    10.88,
+    7.11,
+    9.67
+  ],
+  "triangles": 9998,
+  "object_count": 32,
+  "palette": {
+    "SmoothPlastic_Sage": true,
+    "SmoothPlastic_Sand": true,
+    "SmoothPlastic_Charcoal": true,
+    "SmoothPlastic_Yellow": true,
+    "SmoothPlastic_Orange": true,
+    "Metal_Bolts": true,
+    "Metal_PanelFasteners": true,
+    "Metal_Collars": true,
+    "Metal_Steel": true,
+    "Neon_Cyan": true,
+    "SmoothPlastic_Recess": true
+  },
+  "limitations": "Offline Blender verification; no Roblox Studio import or runtime test."
+}

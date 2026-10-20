@@ -1,0 +1,68 @@
+﻿{
+    "InputHashesUnchanged":  true,
+    "Exports":  [
+                    {
+                        "File":  "A-desktop.png",
+                        "Width":  1920,
+                        "Height":  1080,
+                        "Source":  "generated/A-desktop-v2.png"
+                    },
+                    {
+                        "File":  "B-desktop.png",
+                        "Width":  1920,
+                        "Height":  1080,
+                        "Source":  "generated/B-desktop.png"
+                    },
+                    {
+                        "File":  "C-desktop.png",
+                        "Width":  1920,
+                        "Height":  1080,
+                        "Source":  "generated/C-desktop.png"
+                    },
+                    {
+                        "File":  "A-phone.png",
+                        "Width":  2340,
+                        "Height":  1080,
+                        "Source":  "generated/A-phone-v4.png"
+                    },
+                    {
+                        "File":  "B-phone.png",
+                        "Width":  2340,
+                        "Height":  1080,
+                        "Source":  "generated/B-phone-v4.png"
+                    },
+                    {
+                        "File":  "C-phone.png",
+                        "Width":  2340,
+                        "Height":  1080,
+                        "Source":  "generated/C-phone-v3.png"
+                    },
+                    {
+                        "File":  "A-states.png",
+                        "Width":  2560,
+                        "Height":  1100,
+                        "Source":  "generated/A-states.png"
+                    },
+                    {
+                        "File":  "B-states.png",
+                        "Width":  2560,
+                        "Height":  1100,
+                        "Source":  "generated/B-states-v2.png"
+                    },
+                    {
+                        "File":  "C-states.png",
+                        "Width":  2560,
+                        "Height":  1100,
+                        "Source":  "generated/C-states.png"
+                    }
+                ],
+    "Sheet":  {
+                  "DesktopOriginY":  96,
+                  "Width":  5760,
+                  "Redrawn":  false,
+                  "Height":  1176,
+                  "DesktopWidth":  1920,
+                  "File":  "sheet.png"
+              },
+    "ExportOperation":  "Dimension normalization only; no text overlays, retouching, or composited UI."
+}

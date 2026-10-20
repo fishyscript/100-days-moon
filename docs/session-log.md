@@ -901,3 +901,32 @@ controls spec decision, then the raid pacing measurement.
   the dome, on a phone.
 - **Open questions:** should the panel stay in the world, or move to the
   HUD?
+
+## 2026-10-19 — Claude: night code track wrap-up (prompts A–D)
+
+- **Done and committed, one commit each:**
+  - A `d8a50ce`: tutorial arrow fix, coal counter, arrow restyle
+  - D `4fcb527`: loading-screen shooting stars
+  - B `4e645e7`: New Day and raid-intro banners
+  - C `7db4121`: generator panel restyle
+
+  Each one's entry above lists the calls made without the human.
+- **Status, by what still needs a human playtest:**
+  - A: the two repros in play (arrow hides at the grinder; counter goes
+    1/2/3 per piece) and the phone size.
+  - B: the raid banner landing on the real first UFO shot, phone and tablet
+    sizes, and the day 1→2 check from dce1705.
+  - C: the panel on the real generator in the world.
+  - D: a real slow load on a phone.
+- **Blocker for unattended playtests:** past RestoreGenerator, the opening
+  needs carrying an item, which takes a held click while walking. The Studio
+  MCP runs input calls one after another, so it can't do both. Pickup
+  (aim, then E) and first contact (aliens killed by a server script) work.
+  A small Studio-only debug hook to finish the opening would unblock
+  future night runs (needs the human's OK).
+- **Next steps:**
+  1. Play one run on a phone through the coal steps, a day boundary and a
+     raid. That covers every "not verified" item above.
+  2. Tune the timings by eye: shooting stars, banner hold, arrow nudge.
+- **Open questions:** collected in each entry above (Day 1 banner, arrow
+  distance label, panel in the world or on the HUD, star speed).

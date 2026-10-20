@@ -4,7 +4,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Rules = require(ReplicatedStorage.Shared.Modules.OpeningLessonRules)
 local Tests = {}
 
-function Tests.Run()
+function Tests.Run(): { casesTested: number }
+	assert(
+		Rules.ResolveStep(false, false, true, 3, 3, true, 1) == "CraftBracelet",
+		"funded coal takes priority over carrying more"
+	)
+	assert(Rules.GetPendingCoalYield("Coal", 1, 42, 42, true, false) == 1)
+	assert(Rules.GetPendingCoalYield("Coal", 2, 42, 42, true, false) == 2)
+	assert(Rules.GetPendingCoalYield("Iron", 2, 42, 42, true, false) == 0)
+	assert(Rules.GetPendingCoalYield("Coal", 1, 43, 42, true, false) == 0)
+	assert(Rules.GetPendingCoalYield("Coal", 1, nil, 42, true, false) == 0)
+	assert(Rules.GetPendingCoalYield("Coal", 1, 42, 42, false, false) == 0)
+	assert(Rules.GetPendingCoalYield("Coal", 1, 42, 42, true, true) == 0)
+	local pending = Rules.GetPendingCoalYield("Coal", 2, 42, 42, true, false)
+	assert(Rules.ResolveStep(false, false, false, 1 + pending, 3, true, 1) == "CraftBracelet")
+	assert(Rules.ResolveStep(false, false, false, pending, 3, true, 1) == "CollectCoal")
 	local first, last, nextIndex = Rules.GetSearchBatch(1, 13, 6)
 	assert(first == 1 and last == 6 and nextIndex == 7)
 	first, last, nextIndex = Rules.GetSearchBatch(nextIndex, 13, 6)
@@ -28,8 +42,8 @@ function Tests.Run()
 	assert(Rules.GetCraftableCount(9, 3, 6, true, true, 2) == 2)
 	assert(Rules.GetCraftableCount(9, 3, 0, true, true, 0) == 0)
 	assert(Rules.GetCraftableCount(2, 3, 3, true, true, 1) == 0)
-	print("[OpeningLessonRulesTests] Passed 19 lesson/card cases")
-	return { casesTested = 19 }
+	print("[OpeningLessonRulesTests] Passed 29 lesson/card cases")
+	return { casesTested = 29 }
 end
 
 return table.freeze(Tests)

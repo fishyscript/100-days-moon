@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local PathfindingService = game:GetService("PathfindingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -32,6 +33,7 @@ Colors.Background = Moon.NAVY
 Colors.Warning = Moon.WARNING
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 local HINTS = TUTORIAL.HINTS
+local CHEVRON_STYLE = HINTS.EDGE_CHEVRON_STYLE
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
 
@@ -80,7 +82,10 @@ local function getRootPosition(): Vector3?
 end
 
 local function isLooseWorldItem(instance: Instance): boolean
-	if not instance:IsDescendantOf(Workspace) then
+	if
+		not instance:IsDescendantOf(Workspace)
+		or instance:GetAttribute(GameConfig.CRAFTING.GRINDER.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME) ~= nil
+	then
 		return false
 	end
 	return TutorialRules.IsLooseWorldItemState(instance:GetAttribute("State"), instance:GetAttribute("DragOwnerUserId"))
@@ -344,12 +349,22 @@ local function getHighlightAdornee(target: Instance): Instance
 	return target
 end
 
-local function targetIsInView(target: Instance?): boolean
-	local camera = Workspace.CurrentCamera
-	local targetPosition = getWorldPosition(target)
-	if camera == nil or target == nil or targetPosition == nil then
-		return false
+local occlusionParams = RaycastParams.new()
+occlusionParams.FilterType = Enum.RaycastFilterType.Exclude
+occlusionParams.IgnoreWater = true
+
+local function refreshOcclusionFilter(): ()
+	local excluded: { Instance } = {}
+	if localPlayer.Character ~= nil then
+		table.insert(excluded, localPlayer.Character)
 	end
+	for _, item in CollectionService:GetTagged("WorldItem") do
+		table.insert(excluded, getHighlightAdornee(item))
+	end
+	occlusionParams.FilterDescendantsInstances = excluded
+end
+
+local function targetPointIsInView(camera: Camera, target: Instance, targetPosition: Vector3): boolean
 	local projected, onScreen = camera:WorldToViewportPoint(targetPosition)
 	local viewport = camera.ViewportSize
 	if
@@ -363,17 +378,43 @@ local function targetIsInView(target: Instance?): boolean
 		return false
 	end
 
-	local ray = targetPosition - camera.CFrame.Position
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = if localPlayer.Character ~= nil then { localPlayer.Character } else {}
-	params.IgnoreWater = true
-	local result = Workspace:Raycast(camera.CFrame.Position, ray, params)
-	if result == nil then
-		return true
-	end
 	local root = getHighlightAdornee(target)
-	return result.Instance == root or result.Instance:IsDescendantOf(root)
+	local origin = camera.CFrame.Position
+	for pass = 0, HINTS.OCCLUSION_MAX_PASSES do
+		local ray = targetPosition - origin
+		if ray.Magnitude <= HINTS.OCCLUSION_RAY_ADVANCE_STUDS then
+			return true
+		end
+		local result = Workspace:Raycast(origin, ray, occlusionParams)
+		if result == nil or result.Instance == root or result.Instance:IsDescendantOf(root) then
+			return true
+		end
+		if result.Instance.Transparency < HINTS.OCCLUSION_IGNORE_TRANSPARENCY or pass == HINTS.OCCLUSION_MAX_PASSES then
+			return false
+		end
+		local advance = result.Distance + HINTS.OCCLUSION_RAY_ADVANCE_STUDS
+		if advance >= ray.Magnitude then
+			return true
+		end
+		-- Start inside/past this transparent part so the next cast can test geometry behind it.
+		origin += ray.Unit * advance
+	end
+	return false
+end
+
+local function targetIsInView(target: Instance?): boolean
+	local camera = Workspace.CurrentCamera
+	local targetPosition = getWorldPosition(target)
+	if camera == nil or target == nil or targetPosition == nil then
+		return false
+	end
+	if target:IsA("Model") then
+		local bounds = target:GetBoundingBox()
+		if targetPointIsInView(camera, target, bounds.Position) then
+			return true
+		end
+	end
+	return targetPointIsInView(camera, target, targetPosition)
 end
 
 local function findInteractButton(): GuiButton?
@@ -405,7 +446,7 @@ local function EdgeChevron(props: any)
 	local arrowRef = React.useRef(nil)
 	React.useEffect(function()
 		local root = rootRef.current :: Frame?
-		local arrow = arrowRef.current :: ImageLabel?
+		local arrow = arrowRef.current :: Frame?
 		if root == nil or arrow == nil or not props.visible or props.target == nil then
 			if root ~= nil then
 				root.Visible = false
@@ -474,12 +515,55 @@ local function EdgeChevron(props: any)
 		end
 	end, { props.target, props.visible, props.desktopScale })
 
+	-- Nudge the chevron toward its target. A looping engine tween, so no per-frame work.
+	local nudgeRef = React.useRef(nil)
+	React.useEffect(function()
+		local nudge = nudgeRef.current :: Frame?
+		if nudge == nil or not props.visible or props.reducedMotion == true then
+			return noop
+		end
+		nudge.Position = UDim2.fromOffset(0, 0)
+		local tween = TweenService:Create(
+			nudge,
+			TweenInfo.new(CHEVRON_STYLE.NUDGE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Position = UDim2.fromOffset(CHEVRON_STYLE.NUDGE_PIXELS, 0) }
+		)
+		tween:Play()
+		return function()
+			tween:Cancel()
+			nudge.Position = UDim2.fromOffset(0, 0)
+		end
+	end, { props.visible, props.reducedMotion })
+
+	-- Two rounded arms meeting at the tip; each arm's center sits half an arm back from the tip.
+	local function arm(rotation: number, color: Color3, transparency: number, offset: Vector2, zIndex: number)
+		local radians = math.rad(rotation)
+		local direction = Vector2.new(math.cos(radians), math.sin(radians))
+		local center = CHEVRON_STYLE.TIP_PIXELS
+			- direction * (CHEVRON_STYLE.ARM_LENGTH_PIXELS - CHEVRON_STYLE.ARM_THICKNESS_PIXELS) * 0.5
+			+ offset
+		return e("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = color,
+			BackgroundTransparency = transparency,
+			BorderSizePixel = 0,
+			Position = UDim2.fromOffset(center.X, center.Y),
+			Rotation = rotation,
+			Size = UDim2.fromOffset(CHEVRON_STYLE.ARM_LENGTH_PIXELS, CHEVRON_STYLE.ARM_THICKNESS_PIXELS),
+			ZIndex = zIndex,
+		}, {
+			Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		})
+	end
+	local angle = CHEVRON_STYLE.ARM_ANGLE_DEGREES
+	local shadowOffset = CHEVRON_STYLE.SHADOW_OFFSET_PIXELS
+
 	return e("Frame", {
 		Active = false,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundColor3 = Colors.Background,
-		BackgroundTransparency = 0.12,
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
+		Interactable = false,
 		Name = "AdaptiveGuidanceChevron",
 		Selectable = false,
 		Size = UDim2.fromOffset(HINTS.EDGE_CHEVRON_SIZE_PIXELS, HINTS.EDGE_CHEVRON_SIZE_PIXELS),
@@ -490,16 +574,46 @@ local function EdgeChevron(props: any)
 		DesktopContentScale = if props.desktopScale ~= nil and props.desktopScale ~= 1
 			then e("UIScale", { Scale = props.desktopScale })
 			else nil,
-		Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
-		Stroke = e("UIStroke", { Color = Colors.Accent, Thickness = 1.5, Transparency = 0.04 }),
-		Arrow = e("ImageLabel", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
+		-- Rotated to point at the target; the art inside is drawn pointing right.
+		Arrow = e("Frame", {
 			BackgroundTransparency = 1,
-			Image = Moon.ASSETS.Right,
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(28, 28),
-			ZIndex = 94,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 92,
 			ref = arrowRef,
+		}, {
+			Nudge = e("Frame", {
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 92,
+				ref = nudgeRef,
+			}, {
+				ShadowUpper = arm(
+					angle,
+					CHEVRON_STYLE.SHADOW_COLOR,
+					CHEVRON_STYLE.SHADOW_TRANSPARENCY,
+					shadowOffset,
+					92
+				),
+				ShadowLower = arm(
+					-angle,
+					CHEVRON_STYLE.SHADOW_COLOR,
+					CHEVRON_STYLE.SHADOW_TRANSPARENCY,
+					shadowOffset,
+					92
+				),
+				Upper = arm(angle, CHEVRON_STYLE.COLOR, 0, Vector2.zero, 93),
+				Lower = arm(-angle, CHEVRON_STYLE.COLOR, 0, Vector2.zero, 93),
+				Dot = e("ImageLabel", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					BackgroundTransparency = 1,
+					Image = CHEVRON_STYLE.DOT_IMAGE,
+					ImageColor3 = CHEVRON_STYLE.DOT_COLOR,
+					Position = UDim2.fromOffset(CHEVRON_STYLE.DOT_CENTER_PIXELS.X, CHEVRON_STYLE.DOT_CENTER_PIXELS.Y),
+					ScaleType = Enum.ScaleType.Fit,
+					Size = UDim2.fromOffset(CHEVRON_STYLE.DOT_PIXELS, CHEVRON_STYLE.DOT_PIXELS),
+					ZIndex = 93,
+				}),
+			}),
 		}),
 	})
 end
@@ -626,6 +740,7 @@ local function AdaptiveGuidance(props: any)
 			if not guidanceEnabled or props.blocked == true or props.phase == phases.BLACKOUT then
 				return
 			end
+			refreshOcclusionFilter()
 			local openingTarget: Instance? = nil
 			local targetKind: OpeningCueArbiter.TargetKind? = nil
 			local highlights: { Instance }? = nil
@@ -662,19 +777,38 @@ local function AdaptiveGuidance(props: any)
 					CollectionService:GetTagged("WorldItem"),
 					function(item: Instance): boolean
 						return isCoalItem(item)
+							and item:IsDescendantOf(Workspace)
+							and item:GetAttribute(GameConfig.CRAFTING.GRINDER.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME) == nil
 							and item:GetAttribute("State") == "Dragged"
 							and item:GetAttribute("DragOwnerUserId") == localPlayer.UserId
 					end
 				)
 				local materialAttribute = CraftingCatalog.GetMaterialAttributeName("Coal")
 				local coal = if materialAttribute ~= nil then numberAttribute(localPlayer, materialAttribute) else 0
-				braceletCoal = coal
+				local pendingCoal = 0
+				local grinderConfig = GameConfig.CRAFTING.GRINDER
+				for _, item in CollectionService:GetTagged("WorldItem") do
+					local itemType = item:GetAttribute("ItemType")
+					local definition = if type(itemType) == "string" then grinderConfig.ITEMS[itemType] else nil
+					if definition ~= nil then
+						pendingCoal += OpeningLessonRules.GetPendingCoalYield(
+							definition.materialId,
+							definition.yieldCount,
+							item:GetAttribute(grinderConfig.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME),
+							localPlayer.UserId,
+							item:IsDescendantOf(Workspace),
+							item:GetAttribute("OpeningCoalProcessed") == true
+						)
+					end
+				end
+				local sharedCoal = coal + pendingCoal
+				braceletCoal = sharedCoal
 				local drops = coalDrops(selectedCoalNodeRef.current)
 				braceletStep = OpeningLessonRules.ResolveStep(
 					false,
 					output ~= nil,
 					carriedCoal ~= nil,
-					coal,
+					sharedCoal,
 					config.COAL_COST,
 					#drops > 0,
 					numberAttribute(Workspace, config.UNFUNDED_COUNT_ATTRIBUTE_NAME)
@@ -693,7 +827,7 @@ local function AdaptiveGuidance(props: any)
 				else
 					openingTarget = findCoalNode(
 						selectedCoalNodeRef.current,
-						math.max(1, config.COAL_COST - coal),
+						math.max(1, config.COAL_COST - sharedCoal),
 						coalSearchRef.current
 					)
 					targetKind = "Ore"
@@ -906,6 +1040,7 @@ local function AdaptiveGuidance(props: any)
 	return e(React.Fragment, nil, {
 		Chevron = e(EdgeChevron, {
 			desktopScale = props.desktopScale,
+			reducedMotion = props.reducedMotion,
 			target = cueTarget,
 			visible = cue ~= nil and cue.targetPresentation == "EdgeChevron",
 		}),

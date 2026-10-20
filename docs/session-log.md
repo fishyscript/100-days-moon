@@ -721,3 +721,50 @@ controls spec decision, then the raid pacing measurement.
     now.
 - **Open questions:** should `Lunar_MRE` stay, given it now comes only
   from the class food kit?
+
+## 2026-10-19 — Claude (Codex implemented the bugs): tutorial arrow and coal counter (night prompt A)
+
+- **Changed** (playtest notes, prompt A; run unattended overnight):
+  - **Arrow stayed up at the grinder.** The guidance arrow's occlusion ray
+    stopped on loose WorldItems (most likely the coal the player carries)
+    and aimed at the grinder's low pivot. It now excludes WorldItems, skips
+    nearly transparent parts and also tests the model's bounding-box center
+    (`AdaptiveGuidance.targetIsInView`, `FoundationConfig HINTS.OCCLUSION_*`).
+  - **Coal counter lagged the grinder.** "COAL n/3" counted only refined
+    coal, credited 2 s per piece after processing. It now adds coal the
+    grinder has claimed for this player (`GrinderContributorUserId`, not yet
+    `OpeningCoalProcessed`), so each piece counts as it goes in and the
+    third moves the step on to the fabricator
+    (`OpeningLessonRules.GetPendingCoalYield`; `ResolveStep` checks the coal
+    total before "carrying"). Pieces in the grinder no longer count as loose
+    drops.
+  - **Arrow restyle** (Claude): the cyan ring with a thin chevron is now a
+    heavy white chevron with a soft shadow and the notification's green dot
+    at its tail. It nudges toward the target on a looping tween (off under
+    reduced motion). Config: `HINTS.EDGE_CHEVRON_STYLE`.
+
+  Sources: [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md#code),
+  `src/shared/UI/Foundation/AdaptiveGuidance.luau`.
+- **Calls made without the human** (each can be reverted alone):
+  - Occlusion fix: transparent-part skip and bounding-box test, both in
+    `targetIsInView`.
+  - Counting pending grinder coal, and moving to the fabricator before
+    processing finishes (crafting may fail for a few seconds while the
+    grinder works).
+  - The arrow design (white chevron, shadow, green dot, nudge).
+- **Status:** committed. Tests: rules suites (11) pass, guidance visibility
+  17 checks, pending-coal 6 checks, OpeningLessonRules 29, cue tests 396,
+  notification-foundation source test.
+  - Studio (Game place, Play): the new arrow renders on desktop 1202×641;
+    before/after shots in `docs/qa/2026-10-19-night/A-arrow-*.jpg`. Those
+    were taken by placing the live chevron by hand, since no cue showed it
+    in the opening.
+  - **Not verified in play:** the two repros (arrow at the grinder, counter
+    per piece) and the phone size. The coal steps need dragging items, and
+    MCP mouse clicks start and end the drag at once, so the run couldn't get
+    past "Carry the Alien Body to the Generator". The pickaxe and first
+    contact (aliens killed by a server script) were passed.
+- **Studio-side changes to keep:** none.
+- **Next:** play the coal steps on a phone: look at the grinder while
+  carrying coal (arrow hides), drop three pieces (3/3 at the third).
+- **Open questions:** should the arrow say how far the target is?

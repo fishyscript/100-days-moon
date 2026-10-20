@@ -10,6 +10,22 @@ end
 
 export type Step = "MineCoal" | "CollectCoal" | "GrindCoal" | "CraftBracelet" | "EquipBracelet" | "WaitForBracelet"
 
+function OpeningLessonRules.GetPendingCoalYield(
+	materialId: string,
+	yieldCount: number,
+	contributorUserId: unknown,
+	localUserId: number,
+	inWorkspace: boolean,
+	processed: boolean
+): number
+	return if materialId == "Coal"
+			and contributorUserId == localUserId
+			and inWorkspace
+			and not processed
+		then yieldCount
+		else 0
+end
+
 function OpeningLessonRules.ResolveStep(
 	acquired: boolean,
 	outputAvailable: boolean,
@@ -25,10 +41,10 @@ function OpeningLessonRules.ResolveStep(
 		return "EquipBracelet"
 	elseif unfundedCount ~= nil and unfundedCount <= 0 then
 		return "WaitForBracelet"
-	elseif carryingCoal then
-		return "GrindCoal"
 	elseif sharedCoal >= coalCost then
 		return "CraftBracelet"
+	elseif carryingCoal then
+		return "GrindCoal"
 	elseif dropsAvailable then
 		return "CollectCoal"
 	end

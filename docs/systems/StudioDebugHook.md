@@ -3,8 +3,8 @@
 ## Purpose
 
 A Studio-only server System. It lets an agent driving Studio through the Studio
-MCP get past the run opening, end a day, jump to a day or start a raid, through
-the same server paths a player would trigger. It implements the
+MCP get past the run opening, deliver coal, end a day, jump to a day or start a
+raid, through the same server paths a player would trigger. It implements the
 [approved opening-skip spec](../specs/studio-opening-skip.md). It adds no
 remotes, datastore schema or client code. Every control needs both
 `RunService:IsStudio()` and the server Workspace `StudioFastMode` attribute.
@@ -25,11 +25,17 @@ Sources: [hook](../../src/server/Systems/StudioDebugHook.luau),
   `DayCycle.StudioEndDayNow` and `StudioSetDayBeforeBoundary`
   ([DayCycle note](DayCycle.md#studio-debug-hook)), and
   `RaidDirector.StudioStartRaid` and `StudioSyncCadence`
-  ([RaidDirector note](RaidDirector.md#studio-debug-hook)). The hook also uses
-  two ungated read-only helpers that run on live servers too:
+  ([RaidDirector note](RaidDirector.md#studio-debug-hook)), plus
+  `MiningSystem.StudioMineNode`, which shares mining's swing and accepted-hit helpers
+  ([MiningSystem](../../src/server/Systems/MiningSystem.luau)). The hook uses
+  ungated read-only helpers that run on live servers too:
   `RaidDirector.IsRaidBusy` ([RaidDirector](../../src/server/Systems/RaidDirector.luau))
   and `ShieldGenerator.GetFuelIntakeCFrame`
-  ([ShieldGenerator](../../src/server/Systems/ShieldGenerator.luau)).
+  ([ShieldGenerator](../../src/server/Systems/ShieldGenerator.luau)), plus
+  `GrinderSystem.GetCaptureCFrame`
+  ([GrinderSystem](../../src/server/Systems/GrinderSystem.luau)). Coal also
+  uses the pure `GrinderIntakeRules.IntersectFrontSegment`
+  ([GrinderIntakeRules](../../src/shared/Modules/GrinderIntakeRules.luau)).
 - Tests: [StudioDebugCommandRulesTests.luau](../../src/server/Tests/StudioDebugCommandRulesTests.luau)
   has parser and range cases, plus an offline runtime that runs the real hook
   and DayCycle source with a deterministic scheduler and server doubles, and
@@ -45,6 +51,7 @@ Sources: [hook](../../src/server/Systems/StudioDebugHook.luau),
 | --- | --- | --- |
 | `SkipOpening` | run active, phase is not NormalRun | Waits through Blackout. Moves available ground pickaxes within pickup reach and calls `WorldItemSystem.TryPickupLoadoutItem`, which calls `LoadoutSystem.TryAcquireStarterPickaxe` and consumes the ground item. Damages only living `Raid/FirstContact/` enemies across all waves with `EnemySystem.Damage`, credited to a living participant, plus the accepted-hit tutorial and combat analytics calls melee makes. An `Aborted` raid-1 attempt does not end the command: it keeps clearing the opening's retry (detail `WaitingForFirstContactRetry`). It needs an observed `OnRaidFinished` Cleared outcome, waits through the real construction cinematic, then delivers one required corpse at a time until level 1 and NormalRun. |
 | `SkipOpening:RestoreGenerator` | same | Same opening path, but stops on entering RestoreGenerator without touching fuel. |
+| `DeliverCoal` / `DeliverCoal:n` | completed opening in NormalRun, active run, no cinematic, powered grinder, machines readiness not false | Delivers one piece by default, or 1 through `MAX_COAL_PIECES`. Finds loose coal or mines through `MiningSystem.StudioMineNode`, carries from in front of the tray's open face through `TryBeginDrag`, `UpdateDrag` over the capture and `EndDrag` at its center (`GrinderSystem.GetCaptureCFrame`), waits for that piece's contributor/lock claim and successful processing, then a configured gap. Running detail includes `Delivered=k/n:StartingCoal=x`; Done is `Delivered=n`. Day banners and ordinary raid activity do not block it. |
 | `EndDay` | NormalRun, no cinematic, no day banner | Calls `DayCycle.StudioEndDayNow`. The existing Start loop then runs `advanceNormalDay`, publishes `CurrentDay`, fires `OnDayAdvanced` and applies the rescue bonus and raid cadence. Allowed while a raid runs, waits or is queued, like a natural boundary. Done on the first published day above the starting day, with Detail `Day=<n>` for the day actually reached: a rescue delivered before the loop's next tick (up to `STATE_REPLICATION_INTERVAL_SECONDS`) adds its bonus to that one boundary. A winning boundary still ends the run, so the command reports Failed/RunEnded. |
 | `JumpToDay:n` | same, and `CurrentDay < n < TOTAL_DAYS_TO_WIN` | With `k` delivered rescues, silently sets the module day to `n - 1 - k`, syncs cadence for that day and requests EndDay in the same resumption. Rejects if the pre-boundary day would move backwards. Only the final day is published. Done only on day `n` exactly; passing it fails `DayOvershoot:Expected=n:Actual=m`, with `RescueDuringBoundary:` after `DayOvershoot:` when the delivered count changed after the command was accepted. |
 | `StartRaid` / `StartRaid:index` | same, and no raid running, waiting or queued (`RaidBusy`) | Calls `RaidDirector.StudioStartRaid`, which validates the index (2 through `#GameConfig.RAIDS.SCHEDULE`) and uses the real `startRaid` path. Uses a unique `StudioRaid_` counter id and a raid number above 1, without consuming the recurring-raid sequence. Done means its cinematic or a later raid state was published, not that the raid finished. |
@@ -55,7 +62,99 @@ Sources: [hook](../../src/server/Systems/StudioDebugHook.luau),
 [MeleeSystem](../../src/server/Systems/MeleeSystem.luau),
 [RunOpeningSystem](../../src/server/Systems/RunOpeningSystem.luau),
 [DayCycle](../../src/server/Systems/DayCycle.luau),
-[RaidDirector](../../src/server/Systems/RaidDirector.luau).
+[RaidDirector](../../src/server/Systems/RaidDirector.luau),
+[MiningSystem](../../src/server/Systems/MiningSystem.luau),
+[GrinderSystem](../../src/server/Systems/GrinderSystem.luau).
+
+### Coal delivery
+
+The command rechecks its gates every poll. It chooses an alive participant who
+can act and has nothing dragged. It reads that participant's replicated
+`CraftingMaterial_Coal` shared pool before the first input and includes it in
+Running details. Loose pieces must be in Workspace, World-state, unowned,
+unlocked and without a grinder contributor. Required opening drops take
+priority, then fragments within each group (fragments yield one, chunks two).
+Required-drop recovery is re-resolved by `OpeningCoalDropId` before a retry.
+Sources: [hook](../../src/server/Systems/StudioDebugHook.luau),
+[OpeningCoalSystem](../../src/server/Systems/OpeningCoalSystem.luau),
+[GameConfig](../../src/shared/Config/GameConfig.luau).
+
+When no loose coal exists, the hook selects a ready Coal OreNode in a live
+Large/Medium/Small stage, preferring opening nodes, then distance to the
+capture point. After a hit it re-resolves the stable `NodeId`, since stage
+breaks replace the Model. It equips the pickaxe slot only when a pickaxe is
+not already held; a failed equip fails the command. `StudioMineNode` shares
+`reserveMiningSwing` and `applyAcceptedHit` with `handleMiningRequest`. It keeps
+action eligibility, any held pickaxe tier, no dragging, shared swing cooldown,
+node/radius eligibility, reward capacity, class damage, `TryDamage`,
+`spawnDrops`, tutorial/analytics and accepted feedback (sequence zero).
+Only the request-rate and client aim/LOS/reach/cone checks are skipped.
+Cooldown retries on the next poll; other rejections fail. No eligible node
+fails with `NoLooseCoal:NoEligibleCoalNode`. Sources:
+[hook](../../src/server/Systems/StudioDebugHook.luau),
+[MiningSystem](../../src/server/Systems/MiningSystem.luau),
+[OreSpawner](../../src/server/Systems/OreSpawner.luau).
+
+The tray captures only through its open local -Z face; the side and rear
+walls and the Collision body block every other approach. So the carry needs a
+**front approach**: the root is within `WORLD_ITEMS.MAX_DRAG_DISTANCE` of the
+capture center, and the straight root-to-center line (the drag's obstruction
+ray) crosses the open face above the lip and between the side walls
+(`GrinderIntakeRules.IntersectFrontSegment`). Sources:
+[hook](../../src/server/Systems/StudioDebugHook.luau),
+[GrinderIntakeRules](../../src/shared/Modules/GrinderIntakeRules.luau),
+[GrinderSystem](../../src/server/Systems/GrinderSystem.luau).
+
+There is at most one character `PivotTo` per piece: when the root has no front
+approach, or after the first unclaimed attempt. The stand point is
+`COAL_CARRY_STANDOFF_STUDS` in front of the open face. A downward ray grounds it
+(excluding world items, `Workspace.Runtime` and characters, with the opening's
+ground depth and minimum normal). It must pass the opening spawn clearance box
+and still be a front approach. Otherwise the hook tries up to
+`PICKAXES.GROUND_ATTEMPTS` `RunOpeningSystem.GetRecoveryCFrame` ring points and
+keeps the first front approach. The character faces the tray at its own
+height. If no point qualifies, the poll reports
+`CoalBlocked:NoFrontStandPoint` as a Running detail and retries on the next
+poll; the phase timeout bounds this. Sources:
+[hook](../../src/server/Systems/StudioDebugHook.luau),
+[RunOpeningSystem](../../src/server/Systems/RunOpeningSystem.luau),
+[GameConfig](../../src/shared/Config/GameConfig.luau).
+
+The carry then calls `SetItemCFrame(item, root.CFrame)` and `TryBeginDrag`. It
+makes two drag legs without yielding, both on the real drag path:
+`UpdateDrag` (rate-limit bypass, as the release does) to just over the capture
+top, then `EndDrag` at the capture center, so the clearance sweep descends
+through the open top the way a player lifts coal over the lip. If the
+grinder's drag callback claims the piece during the lift, the hook skips
+`EndDrag`, which would only be stale. The normal clamp, root raycast and
+clearance sweep still decide where the item lands. Exceptions release only
+the matching hook-owned drag before `CoalDragError`. Sources:
+[hook](../../src/server/Systems/StudioDebugHook.luau),
+[WorldItemSystem](../../src/server/Systems/WorldItemSystem.luau),
+[GrinderSystem](../../src/server/Systems/GrinderSystem.luau).
+
+The grinder's `onItemReleased` / `onDragPositionChanged`, touch and overlap
+scan paths call its private `tryClaimItem`; the hook never calls it directly.
+A matching `GrinderContributorUserId` plus `IsWorldItemLocked` increments
+Delivered once and resets the timeout. The hook then waits for that same
+piece to leave Workspace with `OpeningCoalProcessed=true`, and for
+`COAL_PIECE_GAP_SECONDS` before another carry (including completion of the
+last piece). This keeps a processing piece from blocking the next release.
+Claim loss fails with `ClaimLost`; unclaimed pieces time out with
+`NotClaimed:ObstructedOrOutsideCapture` in the detail. Pickup/move refusal,
+power loss and machine readiness have separate reasons. Each next piece
+gets a fresh timeout. No hook call credits material directly; the grinder's
+`finishProcess` owns the material transaction. Sources:
+[hook](../../src/server/Systems/StudioDebugHook.luau),
+[GrinderSystem](../../src/server/Systems/GrinderSystem.luau).
+
+Acceptance with zero starting coal and three fragments: **0/3, 1/3, 2/3, then
+"CRAFT A TIER 1 STORAGE BRACELET"**. The HUD switches to CraftBracelet at three;
+there is no visible 3/3. Pending yield starts at claim, and the instant hook
+drag does not present a prolonged GrindCoal cue. A chunk or pre-existing
+shared coal changes that sequence. Sources:
+[AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau),
+[OpeningLessonRules](../../src/shared/Modules/OpeningLessonRules.luau).
 
 ### Fuel delivery (correction to the spec)
 
@@ -172,7 +271,9 @@ hook reads:
 - `STUDIO_TEST.ATTRIBUTE_NAME`, and `STUDIO_TEST.DEBUG_HOOK`
   (`COMMAND_ATTRIBUTE`, `STATUS_ATTRIBUTE`, `DETAIL_ATTRIBUTE`,
   `REVISION_ATTRIBUTE`, `MAX_COMMAND_LENGTH`, `POLL_SECONDS`,
-  `PHASE_TIMEOUT_SECONDS`, `HOSTILE_KILL_DAMAGE`)
+  `PHASE_TIMEOUT_SECONDS`, `HOSTILE_KILL_DAMAGE`,
+  `MAX_COAL_PIECES = 10`, `COAL_PIECE_GAP_SECONDS = 1`,
+  `COAL_CARRY_STANDOFF_STUDS = 6`)
 - `RUN.TOTAL_DAYS_TO_WIN`
 - `RUN_OPENING.PHASES`, `RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT`,
   `RUN_OPENING.PICKAXES.ITEM_ATTRIBUTE_NAME` and
@@ -183,6 +284,12 @@ hook reads:
 - `ENEMIES.TAG_NAME`, `GENERATOR.FIRST_ACTIVE_LEVEL`,
   `MAP_GENERATION.ATTRIBUTES.LEVEL_READY_PREFIX` and
   `WORLD_ITEMS.MAX_DRAG_DISTANCE`
+- Coal delivery also reads `RUN_OPENING.CONSTRUCTION.MACHINES_READY_ATTRIBUTE`,
+  `CRAFTING.MATERIAL_ATTRIBUTE_PREFIX`,
+  `CRAFTING.GRINDER.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME` and `LOADOUT.PICKAXE_SLOT`,
+  plus, for the stand point, `RUN_OPENING.INITIAL_SPAWN.GROUND_CLEARANCE_STUDS`
+  and `CLEARANCE_SIZE`, and `RUN_OPENING.PICKAXES.GROUND_RAY_DEPTH_STUDS`,
+  `MIN_GROUND_NORMAL_Y` and `GROUND_ATTEMPTS`.
 
 Source: [hook](../../src/server/Systems/StudioDebugHook.luau).
 
@@ -196,6 +303,43 @@ length. Sources:
 
 ## Known issues
 
+- (verify) DeliverCoal is covered offline only; no Studio tools were used for
+  this addition. Check real coal-node eligibility and a normal mining swing's
+  accept, TooFar, OutsideCone, Cooldown, Busy and NotEquipped results after the
+  shared-helper extraction. The first-raid action runner executes the shared
+  helpers with controlled dependency doubles, not real raycasts. Sources:
+  [runtime tests](../../src/server/Tests/StudioDebugCommandRulesTests.luau),
+  [mining checks](../../tools/onboarding/run-first-raid-actions-tests.mjs).
+- (verify) The front stand point and two-leg carry are checked offline only,
+  against a yaw-only transform double and the real `GrinderIntakeRules`.
+  Confirm in Studio:
+  - the camp floor in front of the tray grounds the stand point and passes the
+    clearance box
+  - the standoff of 6 lets the root-to-center ray clear the tray lip at the real
+    HRP height
+  - nothing in the Collision body sits over the tray, where the lift leg goes
+  - coal bounds clear the floor and walls
+  - the grinder claims the piece on the first attempt
+
+  The `isFrontApproach` ray test has no thickness, and the hook does not
+  bypass collision. Also check server carry packets and HUD progression on
+  phone/tablet/desktop. Sources:
+  [hook](../../src/server/Systems/StudioDebugHook.luau),
+  [WorldItemSystem](../../src/server/Systems/WorldItemSystem.luau),
+  [GrinderSystem](../../src/server/Systems/GrinderSystem.luau),
+  [GameConfig](../../src/shared/Config/GameConfig.luau).
+- (verify) Grinder front-segment assistance appears ineffective because
+  `UpdateDrag` moves the item before notifying `onDragPositionChanged`,
+  making its item-position-to-position segment zero length. DeliverCoal
+  relies on actual capture overlap instead; this separate issue is unchanged.
+  Sources: [WorldItemSystem](../../src/server/Systems/WorldItemSystem.luau),
+  [GrinderSystem](../../src/server/Systems/GrinderSystem.luau).
+- DeliverCoal deliberately permits day banners, including right after
+  SkipOpening. Human confirmation of that behavior is still needed (verify).
+  Run it promptly after power-up: fast-mode generator drain can interrupt it
+  with `GrinderUnpowered`. Sources:
+  [hook](../../src/server/Systems/StudioDebugHook.luau),
+  [prior Studio check below](#studio-check-claude-2026-10-20).
 - Set fast mode before Play so the opening's captured timers are short too.
   Send commands only once RunState is Active; requests during map generation or
   Waiting are Rejected/RunNotActive. The day-one timestamp is
@@ -261,3 +405,33 @@ Source: night session log, 2026-10-20.
   generator drains, the shield drops and an idle player suffocates. Send
   follow-up commands quickly, or turn fast mode off after `SkipOpening` if
   you don't need more commands.
+
+## DeliverCoal Studio check (Claude, 2026-10-20)
+
+Game place 114300851838412, Play, `StudioFastMode` on (removed afterwards).
+Source: session log, 2026-10-20.
+
+- `SkipOpening` reached NormalRun Day 1 in 8.4 s with coal 0.
+- `DeliverCoal` mined a piece through `MiningSystem.StudioMineNode` (Detail
+  showed `Mining:Cooldown`, then `Mining:None`). It then carried the piece,
+  the grinder claimed it (`WaitingForProcessing`), and it processed:
+  Done `Delivered=1`, coal 0→1, "+1 Coal Refined (1 Total)".
+- `DeliverCoal:2`: a chunk (yield 2) took coal 1→3, then a fragment took it
+  to 4. Done `Delivered=2`, and the objective became "Craft a Tier 1
+  Storage Bracelet!".
+- **Finding, not caused by the hook:** with coal at 3, and the second
+  piece claimed (`WaitingForProcessing`), the objective still read "Mine
+  Coal for Your Storage Bracelet!" for about 2.7 s.
+  [FoundationApp](../../src/shared/UI/Foundation/FoundationApp.luau) blocks
+  AdaptiveGuidance while a personal notice shows
+  (`blocked = adaptiveBlocked or personalNoticeVisible`), and the
+  "+N Coal Refined" message is one of those notices. So the step can't
+  update until the notice clears.
+- **Not seen:** the "Coal n/3" text. It only shows in the CollectCoal and
+  GrindCoal steps, and `DeliverCoal` mines exactly the pieces it carries,
+  so no loose pieces stay on the ground.
+- **Needed first:** Play was failing in `RaidDirector.Init`. Raw imported
+  models were sitting at the Workspace root (Fabricator, Grinder,
+  Shield_Generator_MK1–MK5, each hundreds of studs across), and the
+  spawn-marker ground rays hit them. Claude moved them to
+  `ServerStorage.ImportLeftovers_20261020` (one undo step) (verify).

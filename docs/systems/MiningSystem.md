@@ -13,6 +13,15 @@ Authorizes pickaxe strikes on ordinary ore and buried supplies, then sends autho
 
 ## Remotes and data
 
+`StudioMineNode(player, node)` is gated on `RunService:IsStudio()` and
+`StudioFastMode`. It shares `reserveMiningSwing`, `resolveTargetNode` and
+`applyAcceptedHit` with normal requests, preserving action/tool/drag/cooldown,
+node eligibility, capacity, class damage, drops and observations. It bypasses
+the client request-rate and aim/LOS/reach/cone checks and returns the replacement
+stage model. Normal requests still reserve before aim validation. See
+[StudioDebugHook](StudioDebugHook.md) for coal delivery and pending Studio
+regression checks. Source: [MiningSystem](../../src/server/Systems/MiningSystem.luau).
+
 [Network](../../src/shared/Modules/Network.luau) defines `MiningRequest {sequence:uint16, target:Instance, hitPosition:Vector3}`. The [server handler](../../src/server/Systems/MiningSystem.luau) checks request rate, active/alive action eligibility, equipped pickaxe, absence of dragging, cooldown, finite position, known workspace node, server raycast line of sight, surface reach, forward cone and reward capacity. A center-ray retry handles camera/head parallax while retaining server raycasts.
 
 `MiningFeedback` goes to the striker with sequence, accepted/reason, impact kind, node ID, optional replacement target, position/normal, health ratio and ore type. `MiningImpact` sends the impact fields to everyone except the striker. Damage and ordinary world drops are server-owned; client discovery attributes/effects do not grant rewards. Sources: [Network](../../src/shared/Modules/Network.luau), [server](../../src/server/Systems/MiningSystem.luau), [presentation](../../src/client/Controllers/MiningPresentationController.luau).

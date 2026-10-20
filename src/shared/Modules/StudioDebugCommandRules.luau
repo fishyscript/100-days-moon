@@ -11,6 +11,7 @@ export type Context = {
 	totalDays: number,
 	scheduleLength: number,
 	deliveredCount: number,
+	maxCoalPieces: number,
 }
 
 local function isInteger(value: any): boolean
@@ -47,9 +48,10 @@ function Rules.Parse(raw: any, maxLength: number): (Command?, string?)
 			return nil, "BadArgument"
 		end
 		return command, nil
-	elseif verb == "JumpToDay" or verb == "StartRaid" then
+	elseif verb == "JumpToDay" or verb == "StartRaid" or verb == "DeliverCoal" then
 		if text == nil then
-			return if verb == "StartRaid" then command else nil, if verb == "StartRaid" then nil else "MissingArgument"
+			local optional = verb == "StartRaid" or verb == "DeliverCoal"
+			return if optional then command else nil, if optional then nil else "MissingArgument"
 		end
 		if not string.match(text, "^%d+$") then
 			return nil, "BadInteger"
@@ -70,15 +72,18 @@ function Rules.Validate(command: Command, context: Context): string?
 		return if argument == nil or argument == "RestoreGenerator" then nil else "BadArgument"
 	elseif verb == "EndDay" then
 		return if argument == nil then nil else "BadArgument"
-	elseif verb == "StartRaid" and argument == nil then
+	elseif (verb == "StartRaid" or verb == "DeliverCoal") and argument == nil then
 		return nil
-	elseif verb ~= "JumpToDay" and verb ~= "StartRaid" then
+	elseif verb ~= "JumpToDay" and verb ~= "StartRaid" and verb ~= "DeliverCoal" then
 		return "UnknownVerb"
 	end
 	if not isInteger(argument) then
 		return "BadInteger"
 	end
 	local number = argument :: number
+	if verb == "DeliverCoal" then
+		return if number >= 1 and number <= context.maxCoalPieces then nil else "CoalCountOutOfRange"
+	end
 	if verb == "StartRaid" then
 		return if number >= 2 and number <= context.scheduleLength then nil else "RaidIndexOutOfRange"
 	end

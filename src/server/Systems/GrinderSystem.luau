@@ -606,6 +606,14 @@ local function scanTouchingWorldItems()
 	end
 end
 
+-- Read-only capture box. Its local -Z face is the tray's open front (GrinderIntakeRules).
+function GrinderSystem.GetCaptureCFrame(): (CFrame?, Vector3?)
+	if visualHitbox and visualHitbox.Parent then
+		return visualHitbox.CFrame, visualHitbox.Size
+	end
+	return nil, nil
+end
+
 function GrinderSystem.Init()
 	validateConfig()
 	configureCollisionGroups()

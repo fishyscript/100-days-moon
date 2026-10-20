@@ -16,6 +16,11 @@ const worldFile = 'src/server/Systems/WorldItemSystem.luau';
 const functions = {
   canAct: fn('src/server/Systems/RunState.luau', 'RunState.CanPlayerAct'),
   mining: fn('src/server/Systems/MiningSystem.luau', 'handleMiningRequest'),
+  miningSwing: fn('src/server/Systems/MiningSystem.luau', 'reserveMiningSwing'),
+  miningHit: fn('src/server/Systems/MiningSystem.luau', 'applyAcceptedHit'),
+  miningNode: fn('src/server/Systems/MiningSystem.luau', 'resolveTargetNode'),
+  miningStudio: fn('src/server/Systems/MiningSystem.luau', 'MiningSystem.StudioMineNode'),
+  miningReason: fn('src/server/Systems/MiningSystem.luau', 'rejectReasonName'),
   melee: fn('src/server/Systems/MeleeSystem.luau', 'validateActionState'),
   fire: fn('src/server/Systems/RangedWeaponSystem.luau', 'handleFireRequest'),
   recharge: fn('src/server/Systems/RangedWeaponSystem.luau', 'handleRechargeRequest'),
@@ -80,6 +85,7 @@ local env={Players=players,RunState=run,GameConfig=config,RunOpeningRules=Rules,
  sendRejectedFeedback=function(_,_,reason) result=reason end,
  sendFireResult=function(_,_,_,reason) result=reason end,
  sendRechargeResult=function(_,_,_,reason) result=reason end}
+env.reserveMiningSwing=compile(sources.miningSwing,env)
 local mine=compile(sources.mining,env)
 mine(player,{sequence=1})
 expect(result==reject.InvalidState,'Actual mining handler must reject forged mining requests before damage/rewards')
@@ -150,6 +156,97 @@ result=nil; mine(player,{sequence=4})
 expect(result==reject.NotEquipped,'Mining must pass its state gate after the raid')
 phase='NormalRun'
 expect(run.CanPlayerAct(player) and client._canUseWorldActions(),'Later raids must preserve normal actions')
+-- Exercise the actual shared mining extraction and gated entry point. Node physics,
+-- aim/raycast and ToolSwingCooldown timing remain engine/dependency doubles here.
+do
+ local studio,fast,dragged,equipped,reserved=true,true,false,true,false
+ local reserveCalls,damageCalls,drops,feedback,observations=0,0,0,0,0
+ local valid,capacity,required,targetReason=true,true,false,0
+ local vectorMeta={}
+ vectorMeta.__sub=function(a,b) return setmetatable({X=a.X-b.X,Y=a.Y-b.Y,Z=a.Z-b.Z,Magnitude=1,Unit=a},vectorMeta) end
+ local function v(x,y,z) return setmetatable({X=x,Y=y,Z=z,Magnitude=1,Unit={X=x,Y=y,Z=z}},vectorMeta) end
+ local position=v(10,0,0)
+ local ore={IsDescendantOf=function() return valid end,GetAttribute=function() return required end}
+ local replacement={}
+ local miningReasons={None=0,InvalidState=1,NotEquipped=2,Busy=3,Cooldown=4,InvalidTarget=5,Capacity=6,TooFar=7,OutsideCone=8}
+ local miningEnv={MiningSystem={},Players=players,Workspace={GetAttribute=function() return fast end},
+  RunService={IsStudio=function() return studio end},GameConfig={STUDIO_TEST={ATTRIBUTE_NAME='StudioFastMode'},MINING={SERVER_COOLDOWN_GRACE_SECONDS=0.14}},
+  RunState=run,MiningRejectReason=miningReasons,Vector3={new=v,yAxis=v(0,1,0)},
+  LoadoutSystem={GetEquippedItemType=function() return if equipped then 'PickaxeT2' else nil end},
+  UpgradeCatalog={GetPickaxeStats=function() return {damage=38,swingCooldownSeconds=0.7} end},
+  WorldItemSystem={GetDraggedItem=function() return if dragged then {} else nil end,HasSpawnCapacity=function() return capacity end},
+  ToolSwingCooldown={Reserve=function(_,cooldown,grace)
+   reserveCalls+=1
+   expect(cooldown==0.7 and grace==0.14,'held pickaxe cooldown and server grace retained')
+   if reserved then return false end
+   reserved=true; return true
+  end},
+  ClassState={GetModifier=function(_,key) expect(key=='miningDamageMultiplier','class damage modifier retained'); return 0.9 end},
+  resolveNode=function() return ore end,isNodeTarget=function() return valid end,getTargetRadius=function() return 5 end,
+  isFiniteNumber=function(n) return n==n and math.abs(n)<math.huge end,isFiniteVector3=function() return true end,
+  getRootPart=function() return {Position=v(0,0,0)} end,getTargetPosition=function() return position end,
+  getRequiredRewardCapacity=function() return if valid then 1 else nil end,
+  tryDamage=function(node,damage,impact,miner)
+   damageCalls+=1
+   expect(node==ore and math.abs(damage-34.2)<0.001 and impact==position and miner==player,'accepted damage and attribution preserved')
+   return {applied=true,stageBroken=true,replacementTarget=replacement,currentSize='Medium',hitSize='Large',nodeId='coal'}
+  end,
+  spawnDrops=function(_,miner,isRequired) expect(miner==player and isRequired==required,'real drop dispatch receives required-coal flag and miner'); drops+=1; return 1 end,
+  OnboardingAnalyticsSystem={RecordMilestone=function(_,name) expect(name=='FirstOreDrop','drop analytics retained'); observations+=1 end},
+  TutorialProgressSystem={RecordAction=function(_,name) expect(name=='BreakOreStage','stage tutorial action retained'); observations+=1 end},
+  sendAcceptedFeedback=function(_,sequence) feedback+=1; expect(sequence==0 or sequence==23,'feedback sequence retained') end,
+  sendRejectedFeedback=function(_,_,reason) result=reason end,
+  allowRequest=function() return true end,
+  validateRequestedTarget=function()
+   expect(reserved,'swing reserved BEFORE aim validation')
+   return if targetReason==0 then {node=ore,position=position,normal=position} else nil,targetReason
+  end,
+ }
+ for _,pair in {{'reserveMiningSwing','miningSwing'},{'applyAcceptedHit','miningHit'},{'resolveTargetNode','miningNode'},{'rejectReasonName','miningReason'}} do
+  miningEnv[pair[1]]=compile(sources[pair[2]],miningEnv)
+ end
+ local studioMine=compile(sources.miningStudio,miningEnv)
+ local normalMine=compile(sources.mining,miningEnv)
+ studio=false
+ expect(not studioMine(player,ore) and reserveCalls==0,'live StudioMineNode inert')
+ studio=true; fast=false
+ expect(not studioMine(player,ore) and reserveCalls==0,'disabled StudioMineNode inert')
+ fast=true
+ expect(not studioMine({Parent={}},ore) and reserveCalls==0,'disconnected caller rejected')
+ equipped=false
+ local ok,reason=studioMine(player,ore)
+ expect(not ok and reason=='NotEquipped','studio mining requires held pickaxe')
+ equipped=true; dragged=true
+ ok,reason=studioMine(player,ore)
+ expect(not ok and reason=='Busy' and reserveCalls==0,'dragging blocks studio mining before swing')
+ dragged=false; phase='FirstContact'
+ ok,reason=studioMine(player,ore)
+ expect(not ok and reason=='InvalidState','studio mining preserves action gate')
+ phase='NormalRun'; capacity=false
+ ok,reason=studioMine(player,ore)
+ expect(not ok and reason=='Capacity' and damageCalls==0,'ordinary drops keep capacity gate')
+ reserved=false; required=true
+ local nextNode
+ ok,reason,nextNode=studioMine(player,ore)
+ expect(ok and reason=='None' and nextNode==replacement and damageCalls==1 and drops==1 and feedback==1 and observations==2,'studio hit shares damage drops observations feedback and stage replacement')
+ ok,reason=studioMine(player,ore)
+ expect(not ok and reason=='Cooldown' and damageCalls==1,'studio mining preserves shared swing cooldown')
+ reserved=false; valid=false
+ ok,reason=studioMine(player,ore)
+ expect(not ok and reason=='InvalidTarget' and damageCalls==1,'studio mining preserves node eligibility')
+ valid=true; capacity=true; required=false
+ for _,aimReason in {miningReasons.TooFar,miningReasons.OutsideCone} do
+  reserved=false; targetReason=aimReason; result=nil
+  normalMine(player,{sequence=23})
+  expect(result==aimReason and damageCalls==1,'normal handler retains target rejection without damage')
+  result=nil
+  normalMine(player,{sequence=23})
+  expect(result==miningReasons.Cooldown,'rejected aim still burns shared swing')
+ end
+ reserved=false; targetReason=0
+ normalMine(player,{sequence=23})
+ expect(damageCalls==2 and drops==2 and feedback==2 and observations==4,'normal handler shares accepted-hit effects')
+end
 print('PASS',checks,'first tutorial raid action checks')
 `;
 fs.mkdirSync('tmp/first-raid-actions', { recursive: true });

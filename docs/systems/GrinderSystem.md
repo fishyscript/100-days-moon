@@ -13,6 +13,15 @@ Claims grindable world items at the camp grinder, queues processing, and credits
 
 ## Remotes and data
 
+`GetCaptureCFrame(): (CFrame?, Vector3?)` reads the current visual capture box
+(`VisualHitbox` CFrame and Size), returning nil before initialization or after
+removal. Its local -Z face is the tray's open front. It changes no state and is
+ungated, like the generator intake getter. [StudioDebugHook](StudioDebugHook.md)
+uses it to stand a carrier in front of that face and as an ordinary carry
+target; all claims and processing remain inside the grinder. Sources:
+[GrinderSystem](../../src/server/Systems/GrinderSystem.luau),
+[GrinderIntakeRules](../../src/shared/Modules/GrinderIntakeRules.luau).
+
 No grinder packet listener: input arrives through touch, overlap scans, and WorldItemSystem release/drag callbacks. Claims check power, machine readiness, item definition, capture geometry, contributor resolution, and an exclusive world-item lock. `GrinderContributorUserId` is configured on the claimed input. Processing credits materials through `CraftingSystem.AddMaterial`; failure restores/unlocks the item. Successful inputs receive `OpeningCoalProcessed` before destruction. Queue state is local to the server. [GrinderSystem.luau](../../src/server/Systems/GrinderSystem.luau)
 
 ## Config

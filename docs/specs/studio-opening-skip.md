@@ -249,3 +249,86 @@ line 68), so nothing reaches a live DataStore.
 3. **Leftover ground pickaxes.** The hook gives pickaxes straight to the
    loadout, so the spawned ground pickaxes stay on the ground until the
    opening cleanup. **Recommended:** leave them; only Studio runs see them.
+
+## Addendum: `DeliverCoal` (approved in chat, 2026-10-20)
+
+The human approved adding open question 2 ("Yes, add a DeliverCoal command
+to the debug hook ... and use it to test the coal counter", chat
+2026-10-20). Why: the night check of the tutorial coal counter
+(`d8a50ce`) stalled. The nearest coal node was about 100 studs from the
+grinder, and carrying coal takes the same held click while walking.
+
+| Command | Allowed when | What it does |
+|---|---|---|
+| `DeliverCoal` | NormalRun, run active, no cinematic, grinder powered and machines ready | delivers one coal piece into the grinder |
+| `DeliverCoal:<n>` | same, `1 <= n <= MAX_COAL_PIECES` | delivers `n` pieces one at a time |
+
+Per piece:
+
+1. Find a loose coal world item (Coal fragment or chunk item type, `State`
+   World, not dragged, not already claimed by the grinder). Prefer
+   `OpeningRequiredCoal` drops.
+2. If there is none, mine one out of the nearest coal ore node. Use the same
+   server function an accepted `MiningRequest` hit runs, credited to the
+   participant, so the node's stages and `OpeningCoalSystem.SpawnDrop` run
+   as for a player. That needs a small gated `MiningSystem.StudioMineNode`
+   helper if the hit path is local; it must skip only the client-input
+   checks (aim and reach), never the node's own rules. If this can't be
+   done without copying mining rules, the command fails with
+   `NoLooseCoal` instead, and the agent mines by hand.
+3. Carry it the way fuel is carried:
+   - if the participant is farther than the drag distance from the grinder,
+     move them once to a safe spot near camp
+   - move the piece to the participant
+   - `WorldItemSystem.TryBeginDrag`
+   - `EndDrag` at the grinder's capture point (a new read-only
+     `GrinderSystem.GetCapturePosition()` if needed)
+4. Wait until the grinder claims that piece (`GrinderContributorUserId`
+   set), then pause `COAL_PIECE_GAP_SECONDS`, so a watching agent can read
+   the HUD counter after each piece.
+5. Detail reports progress as `Delivered=<k>/<n>`; Done reads
+   `Delivered=<n>`.
+6. It fails (`Failed`, with the reason) if a piece is refused, or isn't
+   claimed within the phase timeout. It never credits material directly
+   (no `CraftingSystem.AddMaterial`).
+
+New config, in `STUDIO_TEST.DEBUG_HOOK`: `MAX_COAL_PIECES`,
+`COAL_PIECE_GAP_SECONDS`.
+
+Acceptance: with a starting shared coal pool of zero, after `SkipOpening`,
+`DeliverCoal` three times (or `DeliverCoal:3`) using fragments shows 0/3,
+1/3, 2/3, then the fabricator cue "CRAFT A TIER 1 STORAGE BRACELET".
+The HUD switches steps at three coal and does not show 3/3. Chunks yield two,
+and a nonzero starting pool can skip intermediate counts; read `StartingCoal`
+in the command's Running detail before judging the sequence. Sources:
+[AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau),
+[OpeningLessonRules](../../src/shared/Modules/OpeningLessonRules.luau),
+[hook](../../src/server/Systems/StudioDebugHook.luau).
+
+**Carry correction (review, 2026-10-20).** Step 3 as written stood the carrier
+on the opening's ring around the generator, at an arbitrary bearing. The tray
+only captures through its open front (local -Z), so a side or rear bearing, or
+one out of drag reach, failed the job. The hook now stands the carrier in front
+of that face (`COAL_CARRY_STANDOFF_STUDS`, read through
+`GrinderSystem.GetCaptureCFrame()`, which replaces `GetCapturePosition`). It
+falls back to ring points that also approach the face, and carries in two drag
+legs: over the capture, then down to its center. No front approach is a Running
+detail, retried until the timeout. Details:
+[StudioDebugHook note](../systems/StudioDebugHook.md#coal-delivery).
+
+**Node choice and processing wait (review, 2026-10-20).** Two more places
+where the hook differs from the steps above:
+
+1. Node choice (step 2). Among ready Coal ore nodes in a live
+   Large/Medium/Small stage, the hook prefers `OpeningRequiredCoal` nodes, even
+   farther ones, then the node nearest the grinder's capture point. It
+   re-resolves the node's stable `NodeId` before each hit, since a stage break
+   replaces the Model.
+2. Processing wait (step 4). A claim (`GrinderContributorUserId` set, with the
+   world-item lock) counts the piece as delivered. The hook then waits for that
+   piece to leave Workspace with `OpeningCoalProcessed=true`, and only then
+   starts the `COAL_PIECE_GAP_SECONDS` pause, after the last piece too. So a
+   piece still processing can't block the next release.
+
+Sources: [hook](../../src/server/Systems/StudioDebugHook.luau) (`findCoalNode`,
+`deliverCoal`), [StudioDebugHook note](../systems/StudioDebugHook.md#coal-delivery).

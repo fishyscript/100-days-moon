@@ -88,9 +88,9 @@ To get a dev-place Play session past the opening, or to a day or raid, use
 [StudioDebugHook](docs/systems/StudioDebugHook.md). Command-bar module
 copies don't share the running server's state. Set `StudioFastMode=true`
 before Play. Then, from the server context, set `StudioDebugCommand`:
-`SkipOpening`, `SkipOpening:RestoreGenerator`, `EndDay`, `JumpToDay:<n>` or
-`StartRaid[:<index>]`. Poll `StudioDebugRevision`, `StudioDebugStatus` and
-`StudioDebugDetail` for the result.
+`SkipOpening`, `SkipOpening:RestoreGenerator`, `EndDay`, `JumpToDay:<n>`,
+`StartRaid[:<index>]` or `DeliverCoal[:<n>]`. Poll `StudioDebugRevision`,
+`StudioDebugStatus` and `StudioDebugDetail` for the result.
 
 ## How work flows
 

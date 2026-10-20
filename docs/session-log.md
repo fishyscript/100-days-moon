@@ -1074,3 +1074,58 @@ controls spec decision, then the raid pacing measurement.
   would have deleted any Studio-only lobby scripts there. The lobby's
   StarterCharacterScripts is now empty. If it used to hold something,
   restore it from version history (verify).
+
+## 2026-10-20 — Claude (workflow: Codex implemented, Claude agents reviewed): DeliverCoal on the Studio debug hook
+
+- **Changed** (human approved in chat: "Yes, add a DeliverCoal command to
+  the debug hook ... and use it to test the coal counter"):
+  - `DeliverCoal` and `DeliverCoal:<n>` (1–10 pieces) on
+    [StudioDebugHook](systems/StudioDebugHook.md). For each piece it takes a
+    loose coal piece, or mines one through a new gated
+    `MiningSystem.StudioMineNode`. That uses the same accepted-hit code as a
+    `MiningRequest`, skipping only the aim and reach checks.
+  - It carries the piece through the real `TryBeginDrag`/`EndDrag` to the
+    grinder's open front, using a new read-only
+    `GrinderSystem.GetCaptureCFrame`. It then waits for the grinder's own
+    claim and processing, and pauses 1 s.
+  - `MiningSystem`'s request handler was split into
+    `reserveMiningSwing`/`resolveTargetNode`/`applyAcceptedHit`, keeping
+    the same check order and reject reasons.
+  - Spec addendum: [studio-opening-skip.md](specs/studio-opening-skip.md).
+  - Built by a workflow: 3 code readers, a Codex build, two review rounds
+    (4 reviewers, 3 skeptics per finding), 3 + 4 confirmed findings fixed.
+    The fixes were the carry stand point at the tray's open front, plus
+    test gaps found by mutation checks.
+- **Calls made without the human:**
+  - piece cap 10, gap 1 s, carry standoff 6 studs
+  - mining one piece per delivered piece, rather than leaving loose
+    pieces on the ground
+- **Status:** committed. Tests: rules runner (parser 103, hook runtime
+  546), grinder 293, first-raid actions 88, opening-coal yield 48,
+  bracelet onboarding 61, guidance targets 23, all passing; StyLua clean.
+  - Studio: coal 0→1→3→4 through three real mine-carry-grind cycles, and
+    the step moved to Craft Bracelet. See
+    [StudioDebugHook § DeliverCoal Studio check](systems/StudioDebugHook.md#delivercoal-studio-check-claude-2026-10-20).
+- **Finding (A's coal counter, not fixed):** the guidance step lags
+  2–3 s after each refine. `FoundationApp` blocks AdaptiveGuidance while a
+  personal notice shows, and "+N Coal Refined" is one. So even with
+  pending coal counted (`d8a50ce`), the objective can stay on the old step
+  until the notice clears. This most likely explains the human's "still
+  says pick up loose pieces after the third". Proposed fix: keep guidance
+  updating during refined-material notices. Waiting on the human.
+- **Studio-side changes to keep (human must save the Game place):**
+  - Play failed in `RaidDirector.Init`: "Spawn_04 must be above
+    sufficiently flat navigable ground". Raw imported models at the
+    Workspace root (Fabricator 1300 studs wide, Grinder,
+    Shield_Generator_MK1–MK5, all with `RBX_ReimportId`), left by the
+    model session, sat over the raid spawn markers.
+  - Claude moved them to `ServerStorage.ImportLeftovers_20261020` (one
+    undo step). Save to keep that, or delete the folder once the model
+    session confirms nothing needs them.
+  - `StudioFastMode` was removed after testing.
+- **Other errors seen, not this change:** the client's
+  `FabricatorMenuView:167` raises "Enum.Font.Unknown can't be passed to
+  TextService:GetTextSize()" during CraftingUIController init (fabricator
+  menu work, `859a700`).
+- **Next:** decide on the guidance-block fix for the coal counter. Fix
+  the FabricatorMenuView font error (fabricator menu session).

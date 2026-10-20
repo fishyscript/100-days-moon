@@ -3,6 +3,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -171,6 +172,18 @@ local function isInSwingCone(root: BasePart, targetPosition: Vector3): boolean
 	return horizontalLook.Unit:Dot(horizontalOffset.Unit) >= math.cos(halfAngle)
 end
 
+local function resolveTargetNode(target: Instance?): (Model?, number?)
+	local node = resolveNode(target)
+	if node == nil or not node:IsDescendantOf(Workspace) or not isNodeTarget(node) then
+		return nil, nil
+	end
+	local targetRadius = getTargetRadius(node)
+	if targetRadius == nil or not isFiniteNumber(targetRadius) or targetRadius <= 0 then
+		return nil, nil
+	end
+	return node, targetRadius
+end
+
 local function validateRequestedTarget(
 	player: Player,
 	target: Instance?,
@@ -182,12 +195,8 @@ local function validateRequestedTarget(
 		return nil, MiningRejectReason.InvalidTarget
 	end
 
-	local node = resolveNode(target)
-	if node == nil or not node:IsDescendantOf(Workspace) or not isNodeTarget(node) then
-		return nil, MiningRejectReason.InvalidTarget
-	end
-	local targetRadius = getTargetRadius(node)
-	if targetRadius == nil or not isFiniteNumber(targetRadius) or targetRadius <= 0 then
+	local node, targetRadius = resolveTargetNode(target)
+	if node == nil or targetRadius == nil then
 		return nil, MiningRejectReason.InvalidTarget
 	end
 
@@ -379,23 +388,17 @@ local function spawnDrops(result: DamageResult, player: Player, requiredCoal: bo
 	return createdCount
 end
 
-local function handleMiningRequest(player: Player, request: MiningRequest)
-	if player.Parent ~= Players or not allowRequest(player) then
-		return
-	end
+local function reserveMiningSwing(player: Player): (UpgradeCatalog.PickaxeStats?, number)
 	if not RunState.CanPlayerAct(player) then
-		sendRejectedFeedback(player, request.sequence, MiningRejectReason.InvalidState)
-		return
+		return nil, MiningRejectReason.InvalidState
 	end
 	local equippedItemType = LoadoutSystem.GetEquippedItemType(player)
 	local pickaxeStats = if equippedItemType ~= nil then UpgradeCatalog.GetPickaxeStats(equippedItemType) else nil
 	if pickaxeStats == nil then
-		sendRejectedFeedback(player, request.sequence, MiningRejectReason.NotEquipped)
-		return
+		return nil, MiningRejectReason.NotEquipped
 	end
 	if WorldItemSystem.GetDraggedItem(player) ~= nil then
-		sendRejectedFeedback(player, request.sequence, MiningRejectReason.Busy)
-		return
+		return nil, MiningRejectReason.Busy
 	end
 	if
 		not ToolSwingCooldown.Reserve(
@@ -404,34 +407,33 @@ local function handleMiningRequest(player: Player, request: MiningRequest)
 			GameConfig.MINING.SERVER_COOLDOWN_GRACE_SECONDS
 		)
 	then
-		sendRejectedFeedback(player, request.sequence, MiningRejectReason.Cooldown)
-		return
+		return nil, MiningRejectReason.Cooldown
 	end
+	return pickaxeStats, MiningRejectReason.None
+end
 
-	local validatedTarget, rejectReason = validateRequestedTarget(player, request.target, request.hitPosition)
-	if validatedTarget == nil then
-		sendRejectedFeedback(player, request.sequence, rejectReason)
-		return
-	end
+local function applyAcceptedHit(
+	player: Player,
+	sequence: number,
+	validatedTarget: ValidatedTarget,
+	pickaxeStats: UpgradeCatalog.PickaxeStats
+): (DamageResult?, number)
 	local miningDamage = pickaxeStats.damage * ClassState.GetModifier(player, "miningDamageMultiplier")
 	local requiredCoal = validatedTarget.node:GetAttribute("OpeningRequiredCoal") == true
 	local requiredRewardCapacity = getRequiredRewardCapacity(validatedTarget.node, miningDamage)
 	if requiredRewardCapacity == nil then
-		sendRejectedFeedback(player, request.sequence, MiningRejectReason.InvalidTarget)
-		return
+		return nil, MiningRejectReason.InvalidTarget
 	elseif
 		requiredRewardCapacity > 0
 		and not requiredCoal
 		and not WorldItemSystem.HasSpawnCapacity(requiredRewardCapacity)
 	then
-		sendRejectedFeedback(player, request.sequence, MiningRejectReason.Capacity)
-		return
+		return nil, MiningRejectReason.Capacity
 	end
 
 	local result = tryDamage(validatedTarget.node, miningDamage, validatedTarget.position, player)
 	if not result.applied then
-		sendRejectedFeedback(player, request.sequence, MiningRejectReason.InvalidTarget)
-		return
+		return nil, MiningRejectReason.InvalidTarget
 	end
 
 	local createdDropCount = spawnDrops(result, player, requiredCoal)
@@ -447,7 +449,65 @@ local function handleMiningRequest(player: Player, request: MiningRequest)
 			stageBroken = true,
 		})
 	end
-	sendAcceptedFeedback(player, request.sequence, validatedTarget, result)
+	sendAcceptedFeedback(player, sequence, validatedTarget, result)
+	return result, MiningRejectReason.None
+end
+
+local function handleMiningRequest(player: Player, request: MiningRequest): ()
+	if player.Parent ~= Players or not allowRequest(player) then
+		return
+	end
+	local pickaxeStats, swingReason = reserveMiningSwing(player)
+	if pickaxeStats == nil then
+		sendRejectedFeedback(player, request.sequence, swingReason)
+		return
+	end
+	-- Reserve before validating aim: rejected targets still consume the shared swing.
+	local validatedTarget, rejectReason = validateRequestedTarget(player, request.target, request.hitPosition)
+	if validatedTarget == nil then
+		sendRejectedFeedback(player, request.sequence, rejectReason)
+		return
+	end
+	local result, hitReason = applyAcceptedHit(player, request.sequence, validatedTarget, pickaxeStats)
+	if result == nil then
+		sendRejectedFeedback(player, request.sequence, hitReason)
+	end
+end
+
+local function rejectReasonName(reason: number): string
+	for name, value in MiningRejectReason do
+		if value == reason and type(name) == "string" then
+			return name
+		end
+	end
+	return tostring(reason)
+end
+
+function MiningSystem.StudioMineNode(player: Player, target: Instance): (boolean, string, Model?)
+	if not RunService:IsStudio() or Workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) ~= true then
+		return false, "Gate:StudioFastModeOff", nil
+	end
+	if player.Parent ~= Players then
+		return false, "InvalidState", nil
+	end
+	local pickaxeStats, swingReason = reserveMiningSwing(player)
+	if pickaxeStats == nil then
+		return false, rejectReasonName(swingReason), nil
+	end
+	local node = resolveTargetNode(target)
+	local root = getRootPart(player)
+	local position = if node then getTargetPosition(node) else nil
+	if node == nil or root == nil or position == nil or not isFiniteVector3(position) then
+		return false, "InvalidTarget", nil
+	end
+	local offset = root.Position - position
+	local horizontal = Vector3.new(offset.X, 0, offset.Z)
+	local result, hitReason = applyAcceptedHit(player, 0, {
+		node = node,
+		position = position,
+		normal = if horizontal.Magnitude > 0 then horizontal.Unit else Vector3.yAxis,
+	}, pickaxeStats)
+	return result ~= nil, rejectReasonName(hitReason), if result then result.replacementTarget else nil
 end
 
 function MiningSystem.Init()

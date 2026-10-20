@@ -9,10 +9,13 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CommandRules = require(ReplicatedStorage.Shared.Modules.StudioDebugCommandRules)
 local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
+local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local DayCycle = require(script.Parent.DayCycle)
 local EnemySystem = require(script.Parent.EnemySystem)
+local GrinderSystem = require(script.Parent.GrinderSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
+local MiningSystem = require(script.Parent.MiningSystem)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RaidDirector = require(script.Parent.RaidDirector)
 local RescueSystem = require(script.Parent.RescueSystem)
@@ -34,6 +37,9 @@ local PHASE_ORDER: { [string]: number } = {
 	[PHASES.NORMAL_RUN] = 5,
 }
 local RAID = GameConfig.RAIDS
+-- The coal stand point reuses the opening's character spawn grounding and clearance.
+local STAND = OPENING.INITIAL_SPAWN
+local GROUND = OPENING.PICKAXES
 local initialized = false
 local running = false
 local revision = 0
@@ -53,6 +59,15 @@ type Job = {
 	startDay: number?,
 	deliveredCount: number?,
 	repositioned: boolean,
+	coalTarget: number?,
+	coalDelivered: number,
+	coalStarting: number?,
+	coalPiece: BasePart?,
+	coalPlayer: Player?,
+	coalDropId: string?,
+	coalClaimed: boolean,
+	coalNextAt: number?,
+	coalNodeId: string?,
 }
 
 local function isStudioFastMode(): boolean
@@ -282,6 +297,326 @@ local function deliverFuel(job: Job): string
 	return detail
 end
 
+local function coalRejection(): string?
+	if RunOpeningSystem.GetPhase() ~= PHASES.NORMAL_RUN or not DayCycle.HasCompletedOpening() then
+		return "NotNormalRun"
+	elseif not RunState.IsActive() then
+		return "RunNotActive"
+	elseif RunState.IsCinematicActive() then
+		return "Cinematic"
+	elseif not ShieldGenerator.IsActive() then
+		return "GrinderUnpowered"
+	elseif Workspace:GetAttribute(OPENING.CONSTRUCTION.MACHINES_READY_ATTRIBUTE) == false then
+		return "MachinesNotReady"
+	end
+	return nil
+end
+
+local function findLooseCoal(dropId: string?): BasePart?
+	local best: BasePart? = nil
+	for _, instance in WorldItemSystem.GetWorldItemsContainer():GetChildren() do
+		local item = WorldItemSystem.ResolveItemHandle(instance)
+		if item == nil or not item:IsDescendantOf(Workspace) then
+			continue
+		end
+		local itemType = item:GetAttribute("ItemType")
+		if
+			(itemType ~= "Coal_Fragment" and itemType ~= "Coal_Chunk")
+			or item:GetAttribute("State") ~= "World"
+			or item:GetAttribute("DragOwnerUserId") ~= 0
+			or item:GetAttribute(GameConfig.CRAFTING.GRINDER.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME) ~= nil
+			or WorldItemSystem.IsWorldItemLocked(item)
+			or (dropId ~= nil and item:GetAttribute("OpeningCoalDropId") ~= dropId)
+		then
+			continue
+		end
+		local required = item:GetAttribute("OpeningRequiredCoal") == true
+		local bestRequired = best ~= nil and best:GetAttribute("OpeningRequiredCoal") == true
+		if
+			best == nil
+			or (required and not bestRequired)
+			or (
+				required == bestRequired
+				and itemType == "Coal_Fragment"
+				and best:GetAttribute("ItemType") ~= "Coal_Fragment"
+			)
+		then
+			best = item
+		end
+	end
+	return best
+end
+
+local function findCoalNode(position: Vector3, nodeId: string?): Model?
+	local best: Model? = nil
+	local bestDistance = math.huge
+	local bestRequired = false
+	for _, instance in CollectionService:GetTagged("OreNode") do
+		local stage = instance:GetAttribute("Stage")
+		if
+			not instance:IsA("Model")
+			or not instance:IsDescendantOf(Workspace)
+			or instance:GetAttribute("OreType") ~= "Coal"
+			or instance:GetAttribute("WorldBandReady") ~= true
+			or (stage ~= "Large" and stage ~= "Medium" and stage ~= "Small")
+		then
+			continue
+		end
+		-- Stages replace the Model. Resolve the stable identity again before every hit.
+		if nodeId ~= nil and instance:GetAttribute("NodeId") == nodeId then
+			return instance
+		end
+		local required = instance:GetAttribute("OpeningRequiredCoal") == true
+		local distance = (instance:GetPivot().Position - position).Magnitude
+		if best == nil or (required and not bestRequired) or (required == bestRequired and distance < bestDistance) then
+			best, bestDistance, bestRequired = instance, distance, required
+		end
+	end
+	return best
+end
+
+-- The drag ray runs from the root to the capture center. The tray only captures through its
+-- open local -Z face, so a root qualifies only if that ray enters through the face: above the
+-- lip, between the side walls, and within drag reach.
+local function isFrontApproach(position: Vector3, capture: CFrame, size: Vector3): boolean
+	return (position - capture.Position).Magnitude <= GameConfig.WORLD_ITEMS.MAX_DRAG_DISTANCE
+		and GrinderIntakeRules.IntersectFrontSegment(position, capture.Position, capture, size) ~= nil
+end
+
+local function faceCapture(position: Vector3, center: Vector3): CFrame
+	return CFrame.lookAt(position, Vector3.new(center.X, position.Y, center.Z))
+end
+
+-- A grounded, clear stand point in front of the open face, else the first opening recovery
+-- point that also approaches through the face. nil when neither exists this poll.
+local function findCoalStand(character: Model, capture: CFrame, size: Vector3): CFrame?
+	local excluded: { Instance } = { WorldItemSystem.GetWorldItemsContainer() }
+	local runtime = Workspace:FindFirstChild("Runtime")
+	if runtime then
+		table.insert(excluded, runtime)
+	end
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(excluded, other.Character)
+		end
+	end
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	ray.FilterDescendantsInstances = excluded
+	ray.IgnoreWater = false
+	ray.RespectCanCollide = true
+	local front = (capture * CFrame.new(0, 0, -(size.Z / 2 + CONFIG.COAL_CARRY_STANDOFF_STUDS))).Position
+	-- Cast down from above the tray top (one capture height over its center) to the floor in front.
+	local hit =
+		Workspace:Raycast(front + Vector3.yAxis * size.Y, Vector3.new(0, -GROUND.GROUND_RAY_DEPTH_STUDS, 0), ray)
+	if hit and hit.Normal.Y >= GROUND.MIN_GROUND_NORMAL_Y and hit.Material ~= Enum.Material.Water then
+		local stand = hit.Position + Vector3.yAxis * STAND.GROUND_CLEARANCE_STUDS
+		local overlap = OverlapParams.new()
+		overlap.FilterType = Enum.RaycastFilterType.Exclude
+		overlap.FilterDescendantsInstances = excluded
+		overlap.RespectCanCollide = true
+		overlap.MaxParts = 1
+		if
+			#Workspace:GetPartBoundsInBox(CFrame.new(stand), STAND.CLEARANCE_SIZE, overlap) == 0
+			and isFrontApproach(stand, capture, size)
+		then
+			return faceCapture(stand, capture.Position)
+		end
+	end
+	-- Each call advances the opening's ring bearing, so later calls try other candidates.
+	for _ = 1, GROUND.GROUND_ATTEMPTS do
+		local recovery = RunOpeningSystem.GetRecoveryCFrame(character)
+		if recovery == nil then
+			break
+		end
+		if isFrontApproach(recovery.Position, capture, size) then
+			return faceCapture(recovery.Position, capture.Position)
+		end
+	end
+	return nil
+end
+
+-- Returns a Running detail instead of carrying when no front approach exists yet; the job
+-- retries on the next poll until its timeout.
+local function carryCoal(
+	job: Job,
+	item: BasePart,
+	player: Player,
+	root: BasePart,
+	capture: CFrame,
+	size: Vector3,
+	retry: boolean
+): string?
+	local character = player.Character
+	if character == nil then
+		error("CoalBlocked:NoCharacter", 0)
+	end
+	-- At most one move per piece: when the root can't approach the open face, or after an
+	-- unclaimed attempt.
+	if not job.repositioned and (retry or not isFrontApproach(root.Position, capture, size)) then
+		local stand = findCoalStand(character, capture, size)
+		if stand == nil then
+			return "CoalBlocked:NoFrontStandPoint"
+		end
+		character:PivotTo(stand)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		job.repositioned = true
+	end
+	if not isFrontApproach(root.Position, capture, size) then
+		return "CoalBlocked:NoFrontApproach"
+	end
+	checkJob(job)
+	if not WorldItemSystem.SetItemCFrame(item, root.CFrame) then
+		error("CoalMoveRefused", 0)
+	end
+	local center = capture.Position
+	local ok, detail = pcall(function(): string?
+		local acquired, dragRevision, reason = WorldItemSystem.TryBeginDrag(player, item)
+		if not acquired then
+			return `PickupRefused:{reason}`
+		end
+		-- Two legs on the ordinary drag path (clamp, root raycast, clearance sweep): lift to just
+		-- over the capture, then descend through the open top, as a player lifts coal over the
+		-- lip. Pickup and release never yield.
+		local lift = center + Vector3.yAxis * (size.Y / 2 + item.Size.Y / 2)
+		WorldItemSystem.UpdateDrag(player, dragRevision, lift, true)
+		-- The grinder's drag callback may already have claimed and released it over the capture.
+		if WorldItemSystem.GetDraggedItem(player) == item then
+			WorldItemSystem.EndDrag(player, dragRevision, center)
+		end
+		return nil
+	end)
+	if not ok then
+		if WorldItemSystem.GetDraggedItem(player) == item then
+			local itemRevision = item:GetAttribute("Revision")
+			if type(itemRevision) == "number" then
+				pcall(WorldItemSystem.EndDrag, player, itemRevision, nil)
+			end
+		end
+		error(`CoalDragError:{detail}`, 0)
+	elseif detail then
+		error(detail, 0)
+	end
+	job.coalPiece, job.coalPlayer = item, player
+	local dropId = item:GetAttribute("OpeningCoalDropId")
+	job.coalDropId = if type(dropId) == "string" then dropId else nil
+	return nil
+end
+
+local function observeCoalClaim(job: Job): boolean
+	local item, player = job.coalPiece, job.coalPlayer
+	if
+		item
+		and player
+		and item:GetAttribute(GameConfig.CRAFTING.GRINDER.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME) == player.UserId
+		and WorldItemSystem.IsWorldItemLocked(item)
+	then
+		job.coalClaimed = true
+		job.coalDelivered += 1
+		job.phaseStartedAt = os.clock()
+		return true
+	end
+	return false
+end
+
+local function deliverCoal(job: Job): (boolean, string)
+	local rejection = coalRejection()
+	if rejection then
+		error(rejection, 0)
+	end
+	local progress = `Delivered={job.coalDelivered}/{job.coalTarget}:StartingCoal={job.coalStarting or "Unknown"}`
+	local item = job.coalPiece
+	if item then
+		if job.coalClaimed then
+			if not item:IsDescendantOf(Workspace) and item:GetAttribute("OpeningCoalProcessed") == true then
+				job.coalPiece, job.coalPlayer, job.coalDropId = nil, nil, nil
+				job.coalClaimed = false
+				job.coalNextAt = os.clock() + CONFIG.COAL_PIECE_GAP_SECONDS
+			elseif
+				not item:IsDescendantOf(Workspace)
+				or not WorldItemSystem.IsWorldItemLocked(item)
+				or item:GetAttribute(GameConfig.CRAFTING.GRINDER.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME)
+					~= assert(job.coalPlayer).UserId
+			then
+				error("ClaimLost", 0)
+			end
+			return false, `{progress}:WaitingForProcessing`
+		elseif observeCoalClaim(job) then
+			return false, `Delivered={job.coalDelivered}/{job.coalTarget}:StartingCoal={job.coalStarting}`
+		end
+		-- Required-drop recovery may replace the handle while we wait for an unclaimed piece.
+		local replacement = if job.coalDropId then findLooseCoal(job.coalDropId) else nil
+		if replacement and replacement ~= item then
+			item = replacement
+		elseif
+			job.repositioned
+			or not item:IsDescendantOf(Workspace)
+			or WorldItemSystem.IsWorldItemLocked(item)
+			or item:GetAttribute("State") ~= "World"
+			or item:GetAttribute("DragOwnerUserId") ~= 0
+			or item:GetAttribute(GameConfig.CRAFTING.GRINDER.CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME) ~= nil
+		then
+			return false, `{progress}:NotClaimed:ObstructedOrOutsideCapture`
+		end
+	elseif job.coalNextAt then
+		if os.clock() < job.coalNextAt then
+			return false, `{progress}:Gap`
+		end
+		if job.coalDelivered == job.coalTarget then
+			return true, `Delivered={job.coalDelivered}`
+		end
+		job.coalNextAt = nil
+		job.repositioned = false
+		job.phaseStartedAt = os.clock()
+	end
+
+	local player, root = getParticipant(true)
+	if player == nil or root == nil then
+		return false, `{progress}:CoalBlocked:NoEligibleParticipant`
+	end
+	if job.coalStarting == nil then
+		local starting = player:GetAttribute(`{GameConfig.CRAFTING.MATERIAL_ATTRIBUTE_PREFIX}Coal`)
+		job.coalStarting = if type(starting) == "number" then starting else 0
+	end
+	local capture, captureSize = GrinderSystem.GetCaptureCFrame()
+	if capture == nil or captureSize == nil then
+		return false, `{progress}:WaitingForGrinderCapture`
+	end
+	local retry = item ~= nil
+	item = item or findLooseCoal(nil)
+	if item == nil then
+		local equipped = LoadoutSystem.GetEquippedItemType(player)
+		if equipped == nil or UpgradeCatalog.GetPickaxeStats(equipped) == nil then
+			LoadoutSystem.EquipSlot(player, GameConfig.LOADOUT.PICKAXE_SLOT)
+			equipped = LoadoutSystem.GetEquippedItemType(player)
+			if equipped == nil or UpgradeCatalog.GetPickaxeStats(equipped) == nil then
+				error("MiningRefused:NotEquipped", 0)
+			end
+		end
+		local node = findCoalNode(capture.Position, job.coalNodeId)
+		if node == nil then
+			error("NoLooseCoal:NoEligibleCoalNode", 0)
+		end
+		local nodeId = node:GetAttribute("NodeId")
+		job.coalNodeId = if type(nodeId) == "string" then nodeId else nil
+		local accepted, reason = MiningSystem.StudioMineNode(player, node)
+		if not accepted and reason ~= "Cooldown" then
+			error(`MiningRefused:{reason}`, 0)
+		end
+		return false, `{progress}:Mining:{reason}`
+	end
+	local blocked = carryCoal(job, item, player, root, capture, captureSize, retry)
+	if blocked then
+		return false, `{progress}:{blocked}`
+	end
+	observeCoalClaim(job)
+	return false,
+		`Delivered={job.coalDelivered}/{job.coalTarget}:StartingCoal={job.coalStarting}:{if job.coalClaimed
+			then "WaitingForProcessing"
+			else "NotClaimed:ObstructedOrOutsideCapture"}`
+end
+
 -- Only StartRaid needs an idle director. Day boundaries cross running raids naturally:
 -- a waiting raid re-reads the banner deadline and the queue keeps the higher-day raid.
 local function normalRunRejection(checkRaid: boolean): string?
@@ -307,7 +642,9 @@ end
 
 local function runCommand(command: CommandRules.Command, job: Job): string
 	checkJob(job)
-	if command.verb == "EndDay" or command.verb == "JumpToDay" then
+	if command.verb == "DeliverCoal" then
+		job.coalTarget = (command.argument :: number?) or 1
+	elseif command.verb == "EndDay" or command.verb == "JumpToDay" then
 		local rejected = normalRunRejection(false)
 		if rejected then
 			error(rejected, 0)
@@ -336,7 +673,13 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 	end
 	while true do
 		checkJob(job)
-		if command.verb == "SkipOpening" then
+		if command.verb == "DeliverCoal" then
+			local done, detail = deliverCoal(job)
+			if done then
+				return detail
+			end
+			job.detail = detail
+		elseif command.verb == "SkipOpening" then
 			if
 				(job.phase == PHASES.RESTORE_GENERATOR or job.phase == PHASES.NORMAL_RUN)
 				and firstContactOutcome ~= "Cleared"
@@ -415,11 +758,14 @@ local function readCommand(): boolean
 			totalDays = GameConfig.RUN.TOTAL_DAYS_TO_WIN,
 			scheduleLength = #RAID.SCHEDULE,
 			deliveredCount = RescueSystem.GetDeliveredCount(),
+			maxCoalPieces = CONFIG.MAX_COAL_PIECES,
 		})
 		if not reason and not RunState.IsActive() then
 			reason = "RunNotActive"
 		elseif not reason and command.verb == "SkipOpening" then
 			reason = if RunOpeningSystem.GetPhase() == PHASES.NORMAL_RUN then "AlreadyNormalRun" else nil
+		elseif not reason and command.verb == "DeliverCoal" then
+			reason = coalRejection()
 		elseif not reason then
 			reason = normalRunRejection(command.verb == "StartRaid")
 		end
@@ -437,6 +783,8 @@ local function readCommand(): boolean
 		phaseStartedAt = os.clock(),
 		detail = command.verb,
 		repositioned = false,
+		coalDelivered = 0,
+		coalClaimed = false,
 	}
 	running = true
 	publish("Running", command.verb, job.revision)

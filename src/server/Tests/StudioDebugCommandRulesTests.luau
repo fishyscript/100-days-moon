@@ -18,6 +18,7 @@ function Tests.Run(): TestReport
 		totalDays = GameConfig.RUN.TOTAL_DAYS_TO_WIN,
 		scheduleLength = #GameConfig.RAIDS.SCHEDULE,
 		deliveredCount = 0,
+		maxCoalPieces = 3,
 	}
 	local limit = GameConfig.STUDIO_TEST.DEBUG_HOOK.MAX_COMMAND_LENGTH
 	for _, raw in
@@ -29,6 +30,9 @@ function Tests.Run(): TestReport
 			"StartRaid",
 			"StartRaid:2",
 			"StartRaid:8",
+			"DeliverCoal",
+			"DeliverCoal:1",
+			"DeliverCoal:3",
 		}
 	do
 		local command, reason = Rules.Parse(raw, limit)
@@ -75,6 +79,11 @@ function Tests.Run(): TestReport
 		"JumpToDay:2\n",
 		"StartRaid:2.0",
 		"StartRaid:-2",
+		"DeliverCoal:",
+		"DeliverCoal:-1",
+		"DeliverCoal:1.5",
+		"DeliverCoal:2:3",
+		"DeliverCoal:nan",
 		string.rep("x", limit + 1),
 	}
 	for _, raw in invalidInputs do
@@ -86,13 +95,23 @@ function Tests.Run(): TestReport
 	expect(Rules.Parse("EndDay", #"EndDay") ~= nil, "length limit inclusive")
 	expect(Rules.Parse("EndDay", #"EndDay" - 1) == nil, "length limit enforced")
 	for _, raw in
-		{ "JumpToDay:0", "JumpToDay:1", "JumpToDay:100", "JumpToDay:999", "StartRaid:0", "StartRaid:1", "StartRaid:9" }
+		{
+			"JumpToDay:0",
+			"JumpToDay:1",
+			"JumpToDay:100",
+			"JumpToDay:999",
+			"StartRaid:0",
+			"StartRaid:1",
+			"StartRaid:9",
+			"DeliverCoal:0",
+			"DeliverCoal:4",
+		}
 	do
 		local parsed = Rules.Parse(raw, limit)
 		expect(parsed ~= nil and Rules.Validate(parsed, context) ~= nil, `range {raw}`)
 	end
 	local invalidArguments: { any } = { 0 / 0, math.huge, -math.huge, 1.5, -2, "20", true }
-	for _, verb in { "JumpToDay", "StartRaid" } do
+	for _, verb in { "JumpToDay", "StartRaid", "DeliverCoal" } do
 		for _, argument in invalidArguments do
 			expect(
 				Rules.Validate({ verb = verb, argument = argument } :: any, context) ~= nil,
@@ -127,6 +146,41 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			end,
 		})
 	end
+	local function near(a: any, b: any): boolean
+		return a ~= nil and b ~= nil and (a - b).Magnitude < 1e-6
+	end
+	-- Yaw-only rigid transform double: enough for the hook's stand-point math and the real
+	-- GrinderIntakeRules front-face test, including a capture turned away from world axes.
+	local frameMeta: any = {}
+	local function rotate(yaw: number, v: Vector3): Vector3
+		local c, s = math.cos(yaw), math.sin(yaw)
+		return Vector3.new(v.X * c + v.Z * s, v.Y, -v.X * s + v.Z * c)
+	end
+	local function frame(position: Vector3, yaw: number?, lookAt: Vector3?): any
+		return setmetatable({ Position = position, yaw = yaw or 0, lookAt = lookAt }, frameMeta)
+	end
+	frameMeta.__index = {
+		PointToWorldSpace = function(self: any, v: Vector3): Vector3
+			return self.Position + rotate(self.yaw, v)
+		end,
+		PointToObjectSpace = function(self: any, v: Vector3): Vector3
+			return rotate(-self.yaw, v - self.Position)
+		end,
+	}
+	frameMeta.__mul = function(a: any, b: any): any
+		if getmetatable(b) == frameMeta then
+			return frame(a:PointToWorldSpace(b.Position), a.yaw + b.yaw)
+		end
+		return a:PointToWorldSpace(b)
+	end
+	local frameConstructor = {
+		new = function(x: any, y: number?, z: number?): any
+			return frame(if type(x) == "number" then Vector3.new(x, y, z) else x)
+		end,
+		lookAt = function(at: Vector3, target: Vector3): any
+			return frame(at, 0, target)
+		end,
+	}
 	local function fixture(): any
 		local f: any = {
 			now = 10,
@@ -147,6 +201,17 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			players = {},
 			publishedDays = {},
 			connections = 0,
+			powered = true,
+			nodes = {},
+			details = {},
+			-- In front of the default root's open-face approach, and distinct from the root.
+			capture = frame(Vector3.new(0, 2, 4)),
+			captureSize = Vector3.new(2, 2, 2),
+		}
+		f.container = {
+			GetChildren = function(): any
+				return f.items
+			end,
 		}
 		local function signal(): any
 			local callbacks: { any } = {}
@@ -170,6 +235,9 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			SetAttribute = function(_self: any, key: string, value: any): ()
 				local old = f.attrs[key]
 				f.attrs[key] = value
+				if key == "StudioDebugDetail" then
+					table.insert(f.details, value)
+				end
 				if key == "CurrentDay" and old ~= value then
 					table.insert(f.publishedDays, value)
 				end
@@ -185,6 +253,31 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			end,
 			GetServerTimeNow = function(): number
 				return f.now
+			end,
+			-- Flat ground under every stand ray unless a test removes, tilts or moves it.
+			Raycast = function(_self: any, origin: Vector3, direction: Vector3, params: any): any
+				f.rayParams = params
+				if f.groundMiss then
+					return nil
+				end
+				local groundY = f.groundY or -GameConfig.RUN_OPENING.INITIAL_SPAWN.GROUND_CLEARANCE_STUDS
+				expect(
+					direction.X == 0 and direction.Z == 0 and origin.Y > groundY and origin.Y + direction.Y < groundY,
+					"stand ray points down through the ground"
+				)
+				return {
+					Position = Vector3.new(origin.X, groundY, origin.Z),
+					Normal = Vector3.new(0, f.groundNormalY or 1, 0),
+					Material = "Ground",
+				}
+			end,
+			GetPartBoundsInBox = function(_self: any, cf: any, size: Vector3, _params: any): any
+				expect(
+					size == GameConfig.RUN_OPENING.INITIAL_SPAWN.CLEARANCE_SIZE,
+					"stand uses the spawn clearance box"
+				)
+				f.standBox = cf.Position
+				return if f.standOccupied then { true } else {}
 			end,
 			FindFirstChild = function(): any
 				return {
@@ -202,6 +295,9 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.modules.StudioDebugCommandRules = Rules
 		f.modules.DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
 		f.modules.UpgradeCatalog = {
+			GetPickaxeStats = function(itemType: string): any
+				return if itemType == "Pickaxe" or itemType == "PickaxeT2" then {} else nil
+			end,
 			GetStartingPickaxeItemType = function(): string
 				return "Pickaxe"
 			end,
@@ -243,7 +339,15 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				return f.phaseSignal:Connect(callback)
 			end,
 			GetRecoveryCFrame = function(): any
-				return CFrame.new()
+				-- Successive calls walk the ring like the real global bearing counter.
+				f.recoveryCalls = (f.recoveryCalls or 0) + 1
+				if f.noRecovery then
+					return nil
+				end
+				local list = f.recoveryPositions
+				return frame(
+					if list then list[(f.recoveryCalls - 1) % #list + 1] else f.recoveryPosition or Vector3.zero
+				)
 			end,
 		}
 		f.modules.RaidDirector = {
@@ -265,6 +369,9 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			end,
 		}
 		f.modules.ShieldGenerator = {
+			IsActive = function(): boolean
+				return f.powered
+			end,
 			GetLevel = function(): number
 				return f.level
 			end,
@@ -275,13 +382,27 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				return f.fuelBlocked == true
 			end,
 		}
+		f.modules.GrinderSystem = {
+			GetCaptureCFrame = function(): (any, any)
+				if f.noCapture then
+					return nil, nil
+				end
+				return f.capture, f.captureSize
+			end,
+		}
+		f.modules.GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
+		f.modules.MiningSystem = {
+			StudioMineNode = function(player: any, ore: any): (boolean, string, any)
+				f.mineCalls = (f.mineCalls or 0) + 1
+				if f.onMine then
+					return f.onMine(player, ore)
+				end
+				return false, "InvalidTarget", nil
+			end,
+		}
 		f.modules.WorldItemSystem = {
 			GetWorldItemsContainer = function(): any
-				return {
-					GetChildren = function(): any
-						return f.items
-					end,
-				}
+				return f.container
 			end,
 			ResolveItemHandle = function(item: any): any
 				return item
@@ -289,27 +410,61 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			GetDraggedItem = function(_player: any): any
 				return f.dragged
 			end,
-			SetItemCFrame = function(item: any, _cf: any): boolean
+			IsWorldItemLocked = function(item: any): boolean
+				return item.locked == true
+			end,
+			SetItemCFrame = function(item: any, cf: any): boolean
 				f.moved = item
-				return true
+				item.Position = cf.Position
+				return not f.moveRefused
 			end,
 			TryBeginDrag = function(player: any, item: any): (boolean, number, number)
-				expect(player.alive and item.attributes.Revision == 0, "real pickup starts with revision zero")
+				expect(
+					player.alive and item.attributes.State == "World",
+					"pickup needs living participant and loose item"
+				)
+				if f.pickupRefused then
+					return false, item.attributes.Revision, 7
+				end
 				f.dragged = item
-				item.attributes.Revision = 1
+				item.attributes.Revision += 1
+				item.attributes.State = "Dragged"
 				f.pickupTime = f.now
 				f.pickups = (f.pickups or 0) + 1
 				if f.pickupThrows then
 					error("PickupObservationError")
 				end
-				return true, 1, 0
+				return true, item.attributes.Revision, 0
 			end,
-			EndDrag = function(_player: any, itemRevision: number, _position: any): ()
+			UpdateDrag = function(player: any, itemRevision: number, position: any, bypassRateLimit: boolean?): ()
 				expect(
-					f.dragged ~= nil and itemRevision == 1 and f.pickupTime == f.now,
+					f.dragged ~= nil
+						and itemRevision == f.dragged.attributes.Revision
+						and f.pickupTime == f.now
+						and bypassRateLimit == true,
+					"lift leg has real pickup revision, no yield and the release's rate-limit bypass"
+				)
+				f.lift = position
+				if f.onLift then
+					f.onLift(player, f.dragged, position)
+				end
+			end,
+			EndDrag = function(player: any, itemRevision: number, position: any): ()
+				expect(
+					f.dragged ~= nil and itemRevision == f.dragged.attributes.Revision and f.pickupTime == f.now,
 					"release has real pickup revision and no yield"
 				)
+				f.releases = (f.releases or 0) + 1
+				if f.releaseThrows and position ~= nil then
+					error("ReleaseObservationError")
+				end
+				local item = f.dragged
 				f.dragged = nil
+				item.attributes.State = "World"
+				if f.onRelease then
+					f.onRelease(player, item, position)
+					return
+				end
 				f.level = 1
 				f.phase = "NormalRun"
 				f.phaseRevision += 1
@@ -324,6 +479,16 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			end,
 		}
 		f.modules.LoadoutSystem = {
+			GetEquippedItemType = function(player: any): string?
+				return player.equipped
+			end,
+			EquipSlot = function(player: any, slot: number): ()
+				expect(slot == GameConfig.LOADOUT.PICKAXE_SLOT, "equip configured pickaxe slot")
+				f.equips = (f.equips or 0) + 1
+				if not f.equipRefused then
+					player.equipped = if player.equipped == "Pickaxe" then nil else "Pickaxe"
+				end
+			end,
 			CanAcquireStarterPickaxe = function(): boolean
 				return true
 			end,
@@ -369,8 +534,8 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				end,
 			},
 			CollectionService = {
-				GetTagged = function(): any
-					return f.enemies
+				GetTagged = function(_self: any, tag: string): any
+					return if tag == "OreNode" then f.nodes else f.enemies
 				end,
 			},
 		}
@@ -385,6 +550,18 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			require = function(ref: any): any
 				return assert(f.modules[ref.Name], ref.Name)
 			end,
+			Vector3 = setmetatable({ yAxis = Vector3.new(0, 1, 0) }, { __index = Vector3 }),
+			CFrame = frameConstructor,
+			RaycastParams = {
+				new = function(): any
+					return {}
+				end,
+			},
+			OverlapParams = {
+				new = function(): any
+					return {}
+				end,
+			},
 			Instance = {
 				new = function(_class: string): any
 					local event = signal()
@@ -449,28 +626,48 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.participant = function(): any
 			local root = {
 				Position = Vector3.zero,
-				CFrame = CFrame.new(),
+				CFrame = { Position = Vector3.zero },
 				IsA = function(_self: any, class: string): boolean
 					return class == "BasePart"
 				end,
 			}
 			local player = {
 				alive = true,
+				UserId = #f.players + 1,
+				equipped = "Pickaxe",
+				GetAttribute = function(_self: any, name: string): any
+					return if name == "CraftingMaterial_Coal" then f.startingCoal or 0 else nil
+				end,
 				Character = {
 					FindFirstChild = function(): any
 						return root
 					end,
-					PivotTo = function(): () end,
+					PivotTo = function(_self: any, cf: any): ()
+						f.repositions = (f.repositions or 0) + 1
+						f.pivot = cf
+						root.Position = cf.Position
+						root.CFrame = cf
+					end,
 				},
 			}
 			table.insert(f.players, player)
 			return player
 		end
 		f.item = function(attribute: string): any
-			local item: any =
-				{ attributes = { [attribute] = true, State = "World", DragOwnerUserId = 0, Revision = 0 } }
+			local item: any = {
+				attributes = { [attribute] = true, State = "World", DragOwnerUserId = 0, Revision = 0 },
+				Parent = world,
+				Position = Vector3.zero,
+				Size = Vector3.new(1, 1, 1),
+			}
 			item.GetAttribute = function(_self: any, name: string): any
 				return item.attributes[name]
+			end
+			item.SetAttribute = function(_self: any, name: string, value: any): ()
+				item.attributes[name] = value
+			end
+			item.IsDescendantOf = function(): boolean
+				return item.Parent ~= nil
 			end
 			table.insert(f.items, item)
 			return item
@@ -482,6 +679,736 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		table.clear(f.publishedDays)
 		f.hook = f.load("StudioDebugHook")
 		return f
+	end
+	local function coalFixture(count: number): any
+		local f = fixture()
+		f.participant()
+		f.coal = function(itemType: string?, required: boolean?): any
+			local item = f.item("OpeningRequiredCoal")
+			item.attributes.OpeningRequiredCoal = required ~= false
+			item.attributes.ItemType = itemType or "Coal_Fragment"
+			return item
+		end
+		for _ = 1, count do
+			f.coal()
+		end
+		-- Stands in for the grinder's claim and processing; the hook never calls it directly.
+		f.claim = function(player: any, item: any): ()
+			expect(not f.processing, "previous hook piece must finish before the next delivery")
+			f.processing = item
+			item.attributes.GrinderContributorUserId = player.UserId
+			item.locked = true
+			f.env.task.spawn(function(): ()
+				f.env.task.wait(f.processSeconds or GameConfig.CRAFTING.GRINDER.PROCESS_SECONDS)
+				item.attributes.OpeningCoalProcessed = true
+				item.Parent = nil
+				item.locked = false
+				table.remove(f.items, assert(table.find(f.items, item)))
+				f.processing = nil
+			end)
+		end
+		f.onRelease = function(player: any, item: any, position: any): ()
+			if position == nil then
+				return
+			end
+			-- The capture center differs from the root and the item, so a release at either fails.
+			local center = f.capture.Position
+			expect(near(position, center), "release targets the grinder capture center")
+			expect(
+				near(f.lift, center + Vector3.new(0, f.captureSize.Y / 2 + item.Size.Y / 2, 0)),
+				"carry first lifts the piece to just over the capture top"
+			)
+			f.lift = nil
+			if f.noClaim then
+				return
+			end
+			f.claim(player, item)
+		end
+		f.ore = function(id: string, position: Vector3, required: boolean): any
+			local ore: any = {
+				attributes = {
+					NodeId = id,
+					OreType = "Coal",
+					Stage = "Large",
+					WorldBandReady = true,
+					OpeningRequiredCoal = required,
+				},
+				Parent = f.world,
+			}
+			ore.GetAttribute = function(_self: any, key: string): any
+				return ore.attributes[key]
+			end
+			ore.IsA = function(_self: any, class: string): boolean
+				return class == "Model"
+			end
+			ore.IsDescendantOf = function(): boolean
+				return ore.Parent ~= nil
+			end
+			ore.GetPivot = function(): any
+				return { Position = position }
+			end
+			table.insert(f.nodes, ore)
+			return ore
+		end
+		f.hook.Init()
+		return f
+	end
+	do
+		local f = coalFixture(3)
+		f.startingCoal = 2
+		f.attrs.OpeningDayOneStartedAt = f.now -- Coal is allowed during banners.
+		f.command("DeliverCoal:3")
+		f.step(0)
+		expect(
+			string.find(f.attrs.StudioDebugDetail, "Delivered=1/3", 1, true) ~= nil,
+			"first claim reports 1/3 immediately"
+		)
+		expect(
+			string.find(f.attrs.StudioDebugDetail, "StartingCoal=2", 1, true) ~= nil,
+			"starting shared pool reported"
+		)
+		f.step(20)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "Delivered=3",
+			"three pieces processed"
+		)
+		local progress = table.concat(f.details, "|")
+		expect(string.find(progress, "Delivered=2/3", 1, true) ~= nil, "second claim publishes 2/3")
+		expect(string.find(progress, "Delivered=3/3", 1, true) ~= nil, "third claim publishes 3/3")
+		expect(f.pickups == 3 and #f.items == 0, "one real carry for each piece")
+	end
+	do
+		local f = coalFixture(0)
+		f.coal("Coal_Chunk")
+		local fragment = f.coal("Coal_Fragment")
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(f.moved == fragment, "fragment preferred to chunk for one-unit HUD progression")
+		f.step(10)
+		expect(f.attrs.StudioDebugDetail == "Delivered=1", "default is one piece")
+	end
+	do
+		local f = coalFixture(0)
+		f.players[1].equipped = nil
+		f.ore("ordinary", Vector3.zero, false)
+		local original = f.ore("opening", Vector3.new(100, 0, 0), true)
+		local replacement: any = nil
+		f.onMine = function(_player: any, ore: any): (boolean, string, any)
+			if f.mineCalls == 1 then
+				expect(ore == original, "opening coal preferred even when farther away")
+				return false, "Cooldown", nil
+			elseif f.mineCalls == 2 then
+				original.Parent = nil
+				replacement = f.ore("opening", Vector3.new(100, 0, 0), true)
+				replacement.attributes.Stage = "Medium"
+				return true, "None", replacement
+			end
+			expect(ore == replacement, "mining re-resolves replacement stage")
+			f.coal()
+			return true, "None", replacement
+		end
+		f.command("DeliverCoal")
+		f.step(10)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.mineCalls == 3,
+			"mining fallback retries cooldown and finds drop"
+		)
+		expect(f.equips == 1, "pickaxe equip toggle used once")
+	end
+	for _, failure in { "pickupRefused", "moveRefused", "pickupThrows", "releaseThrows" } do
+		local f = coalFixture(1)
+		f[failure] = true
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(f.attrs.StudioDebugStatus == "Failed" and f.dragged == nil, `coal refusal/cleanup {failure}`)
+	end
+	do
+		local f = coalFixture(1)
+		f.noClaim = true
+		f.command("DeliverCoal")
+		f.step(GameConfig.STUDIO_TEST.DEBUG_HOOK.PHASE_TIMEOUT_SECONDS + 1)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and string.find(f.attrs.StudioDebugDetail, "Timeout", 1, true) ~= nil,
+			"unclaimed coal times out"
+		)
+		expect(
+			string.find(f.attrs.StudioDebugDetail, "NotClaimed:ObstructedOrOutsideCapture", 1, true) ~= nil,
+			"timeout names capture obstruction"
+		)
+		expect(f.repositions == 1 and f.pickups == 2, "obstruction gets exactly one recovery retry")
+	end
+	do
+		local f = coalFixture(1)
+		f.noClaim = true
+		local item = f.items[1]
+		f.command("DeliverCoal")
+		f.step(0)
+		item.attributes.State = "Dragged"
+		item.attributes.DragOwnerUserId = 99
+		f.moved = nil
+		f.step(0.25)
+		expect(f.moved == nil and f.pickups == 1, "pending retry must not move another player's dragged coal")
+	end
+	do
+		local f = coalFixture(1)
+		local original = f.items[1]
+		original.attributes.OpeningCoalDropId = "coal/Large/1"
+		f.noClaim = true
+		f.command("DeliverCoal")
+		f.step(0)
+		original.Parent = nil
+		table.clear(f.items)
+		local replacement = f.coal()
+		replacement.attributes.OpeningCoalDropId = "coal/Large/1"
+		f.noClaim = false
+		f.step(10)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.moved == replacement,
+			"recovered required drop is re-resolved by identity"
+		)
+	end
+	do
+		local f = coalFixture(1)
+		f.onRelease = function(): () end
+		f.command("DeliverCoal")
+		f.step(0)
+		local item = f.items[1]
+		item.attributes.GrinderContributorUserId = f.players[1].UserId
+		item.locked = true
+		f.step(0.25)
+		expect(
+			string.find(f.attrs.StudioDebugDetail, "Delivered=1/1", 1, true) ~= nil,
+			"delayed scan claim is observed"
+		)
+		item.Parent = nil
+		item.locked = false
+		f.step(0.25)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and f.attrs.StudioDebugDetail == "ClaimLost",
+			"destroyed without processed marker is not success"
+		)
+	end
+	for _, raw in
+		{
+			"DeliverCoal:0",
+			"DeliverCoal:-1",
+			"DeliverCoal:1.5",
+			"DeliverCoal:2:3",
+			`DeliverCoal:{GameConfig.STUDIO_TEST.DEBUG_HOOK.MAX_COAL_PIECES + 1}`,
+		}
+	do
+		local f = coalFixture(1)
+		f.command(raw)
+		expect(f.attrs.StudioDebugStatus == "Rejected" and f.pickups == nil, `coal runtime argument rejection {raw}`)
+	end
+	do
+		local f = coalFixture(0)
+		f.players[1].equipped = nil
+		f.equipRefused = true
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and f.attrs.StudioDebugDetail == "MiningRefused:NotEquipped",
+			"missing pickaxe fails without mining"
+		)
+	end
+	do
+		local f = coalFixture(1)
+		f.command("DeliverCoal")
+		f.step(0)
+		f.powered = false
+		f.step(0.25)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and f.attrs.StudioDebugDetail == "GrinderUnpowered",
+			"power loss fails mid-job"
+		)
+	end
+	do
+		local f = coalFixture(1)
+		f.command("DeliverCoal")
+		f.step(0)
+		f.processing.attributes.GrinderContributorUserId = nil
+		f.processing.locked = false
+		f.step(0.25)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and f.attrs.StudioDebugDetail == "ClaimLost",
+			"released claim is not delivery success"
+		)
+	end
+	do
+		local f = coalFixture(1)
+		f.command("DeliverCoal")
+		f.step(0)
+		f.command("EndDay")
+		expect(
+			f.attrs.StudioDebugStatus == "Rejected" and f.attrs.StudioDebugDetail == "Busy",
+			"coal job uses existing Busy gate"
+		)
+		f.step(10)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "Job1:Delivered=1",
+			"superseded coal job publishes terminal revision"
+		)
+	end
+	do
+		local f = coalFixture(3)
+		f.processSeconds = GameConfig.STUDIO_TEST.DEBUG_HOOK.PHASE_TIMEOUT_SECONDS / 2
+		f.command("DeliverCoal:3")
+		f.step(f.processSeconds * 3 + 15)
+		expect(f.attrs.StudioDebugStatus == "Done", "timeout resets per piece across a job longer than one timeout")
+	end
+	do
+		local f = coalFixture(2)
+		f.command("DeliverCoal:2")
+		f.step(GameConfig.CRAFTING.GRINDER.PROCESS_SECONDS)
+		f.step(GameConfig.STUDIO_TEST.DEBUG_HOOK.COAL_PIECE_GAP_SECONDS / 2)
+		expect(f.pickups == 1, "processing completion still waits the configured gap")
+		f.step(GameConfig.STUDIO_TEST.DEBUG_HOOK.COAL_PIECE_GAP_SECONDS)
+		expect(f.pickups == 2, "next carry starts after the processing gap")
+	end
+	do
+		local f = coalFixture(1)
+		f.processSeconds = GameConfig.STUDIO_TEST.DEBUG_HOOK.PHASE_TIMEOUT_SECONDS + 1
+		f.command("DeliverCoal")
+		f.step(GameConfig.STUDIO_TEST.DEBUG_HOOK.PHASE_TIMEOUT_SECONDS)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and string.find(f.attrs.StudioDebugDetail, "Timeout", 1, true) ~= nil,
+			"a claim without processing completion remains bounded"
+		)
+	end
+	do
+		local f = coalFixture(1)
+		f.modules.DayCycle.HasCompletedOpening = function(): boolean
+			return false
+		end
+		f.command("DeliverCoal")
+		expect(
+			f.attrs.StudioDebugStatus == "Rejected" and f.attrs.StudioDebugDetail == "NotNormalRun",
+			"NormalRun still requires completed opening"
+		)
+	end
+	for _, gate in
+		{
+			"NotNormalRun",
+			"RunNotActive",
+			"Cinematic",
+			"GrinderUnpowered",
+			"MachinesNotReady",
+			"Gate:StudioFastModeOff",
+		}
+	do
+		local f = coalFixture(1)
+		if gate == "NotNormalRun" then
+			f.phase = "RestoreGenerator"
+		elseif gate == "RunNotActive" then
+			f.active = false
+		elseif gate == "Cinematic" then
+			f.cinematic = true
+		elseif gate == "GrinderUnpowered" then
+			f.powered = false
+		elseif gate == "MachinesNotReady" then
+			f.attrs.OpeningMachinesReady = false
+		else
+			f.attrs.StudioFastMode = false
+		end
+		f.command("DeliverCoal")
+		expect(
+			f.attrs.StudioDebugStatus == "Rejected" and f.attrs.StudioDebugDetail == gate and f.pickups == nil,
+			`coal gate {gate}`
+		)
+	end
+	for _, cancel in { "fast", "run", "opening", "cinematic", "machines" } do
+		local f = coalFixture(2)
+		f.command("DeliverCoal:2")
+		f.step(0)
+		if cancel == "fast" then
+			f.world:SetAttribute("StudioFastMode", false)
+			f.world:SetAttribute("StudioFastMode", true)
+		elseif cancel == "run" then
+			f.active = false
+			f.stateSignal:Fire("Lost")
+			f.active = true
+			f.stateSignal:Fire("Active")
+		elseif cancel == "opening" then
+			f.phaseRevision += 1
+		elseif cancel == "cinematic" then
+			f.cinematic = true
+		else
+			f.attrs.OpeningMachinesReady = false
+		end
+		f.step(0.25)
+		expect(f.attrs.StudioDebugStatus == "Failed" and f.pickups == 1, `coal cancellation {cancel}`)
+	end
+	local standoff = GameConfig.STUDIO_TEST.DEBUG_HOOK.COAL_CARRY_STANDOFF_STUDS
+	local timeout = GameConfig.STUDIO_TEST.DEBUG_HOOK.PHASE_TIMEOUT_SECONDS
+	-- Default capture: center (0, 2, 4), size 2, open face toward world -Z; flat ground puts
+	-- a grounded root at Y = 0.
+	local frontStand = Vector3.new(0, 0, 4 - (1 + standoff))
+	do
+		local f = coalFixture(1)
+		local player = f.players[1]
+		local root = player.Character:FindFirstChild()
+		root.Position = Vector3.new(100, 0, 0)
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(
+			f.repositions == 1 and near(root.Position, frontStand),
+			"out-of-reach carrier moves once, in front of the open face"
+		)
+		expect(near(f.pivot.lookAt, Vector3.new(0, frontStand.Y, 4)), "carrier faces the tray at its own height")
+		expect(near(f.standBox, frontStand), "stand point passes the spawn clearance box")
+		local filter = f.rayParams.FilterDescendantsInstances
+		expect(
+			f.rayParams.FilterType.Name == "Exclude"
+				and table.find(filter, f.container) ~= nil
+				and table.find(filter, player.Character) ~= nil,
+			"stand ground ray ignores characters and world items"
+		)
+		expect(f.recoveryCalls == nil, "a valid front stand point needs no ring recovery")
+		f.step(10)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.pickups == 1,
+			"delivery from the front stand point succeeds first time"
+		)
+	end
+	for _, case in { { name = "side", start = Vector3.new(5, 0, 4) }, { name = "rear", start = Vector3.new(0, 0, 10) } } do
+		-- In drag reach, but the side or rear wall would block the straight carry.
+		local f = coalFixture(1)
+		local root = f.players[1].Character:FindFirstChild()
+		root.Position = case.start
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(
+			f.repositions == 1 and near(root.Position, frontStand),
+			`{case.name} carrier in reach still moves to the open face first`
+		)
+		f.step(10)
+		expect(f.attrs.StudioDebugStatus == "Done" and f.pickups == 1, `{case.name} carrier delivers from the front`)
+	end
+	do
+		-- The open face is the capture's own -Z, not world -Z.
+		local f = coalFixture(1)
+		f.capture = frame(Vector3.new(0, 2, 0), math.pi)
+		local root = f.players[1].Character:FindFirstChild()
+		root.Position = Vector3.new(100, 0, 0)
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(
+			f.repositions == 1 and near(root.Position, Vector3.new(0, 0, 1 + standoff)),
+			"stand point follows a rotated capture's open face"
+		)
+		f.step(10)
+		expect(f.attrs.StudioDebugStatus == "Done", "rotated capture delivery succeeds")
+	end
+	for _, blocked in { "groundMiss", "standOccupied", "steepGround", "lowGround" } do
+		local f = coalFixture(1)
+		local root = f.players[1].Character:FindFirstChild()
+		root.Position = Vector3.new(100, 0, 0)
+		if blocked == "steepGround" then
+			f.groundNormalY = GameConfig.RUN_OPENING.PICKAXES.MIN_GROUND_NORMAL_Y / 2
+		elseif blocked == "lowGround" then
+			f.groundY = -10 -- In drag reach, but the carry ray would pass under the tray lip.
+		else
+			f[blocked] = true
+		end
+		-- Behind the tray; in front and in reach but outside the face (side wall); then a front approach.
+		f.recoveryPositions = { Vector3.new(0, 0, 10), Vector3.new(12, 0, -3), Vector3.new(0.5, 0, -3) }
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(
+			f.recoveryCalls == 3 and f.repositions == 1 and near(root.Position, Vector3.new(0.5, 0, -3)),
+			`{blocked}: ring fallback takes the first bearing that reaches the open face`
+		)
+		expect(near(f.pivot.lookAt, Vector3.new(0, 0, 4)), `{blocked}: fallback carrier faces the tray`)
+		f.step(10)
+		expect(f.attrs.StudioDebugStatus == "Done" and f.pickups == 1, `{blocked}: fallback delivery succeeds`)
+	end
+	for _, outcome in { "recovers", "timesOut" } do
+		local f = coalFixture(1)
+		local root = f.players[1].Character:FindFirstChild()
+		root.Position = Vector3.new(100, 0, 0)
+		f.groundMiss = true
+		f.recoveryPosition = Vector3.new(100, 0, 0)
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Running"
+				and string.find(f.attrs.StudioDebugDetail, "CoalBlocked:NoFrontStandPoint", 1, true) ~= nil
+				and f.recoveryCalls == GameConfig.RUN_OPENING.PICKAXES.GROUND_ATTEMPTS
+				and f.pickups == nil
+				and f.repositions == nil,
+			"no front approach on any bearing is a Running detail, not a failure"
+		)
+		if outcome == "recovers" then
+			f.recoveryPosition = Vector3.new(0.5, 0, -3)
+			f.step(10)
+			expect(
+				f.attrs.StudioDebugStatus == "Done" and f.repositions == 1 and f.pickups == 1,
+				"a later poll retries the ring and delivers"
+			)
+		else
+			f.step(timeout + 1)
+			expect(
+				f.attrs.StudioDebugStatus == "Failed"
+					and string.find(f.attrs.StudioDebugDetail, "Timeout", 1, true) ~= nil
+					and string.find(f.attrs.StudioDebugDetail, "CoalBlocked:NoFrontStandPoint", 1, true) ~= nil
+					and f.pickups == nil,
+				"no front approach stays bounded by the timeout"
+			)
+		end
+	end
+	do
+		-- The grinder's drag callback can claim and release the piece during the lift leg.
+		local f = coalFixture(1)
+		f.onLift = function(player: any, item: any, _position: any): ()
+			f.dragged = nil
+			item.attributes.State = "World"
+			f.claim(player, item)
+		end
+		f.command("DeliverCoal")
+		f.step(10)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.releases == nil,
+			"no stale release after a claim during the lift"
+		)
+	end
+	do
+		local f = coalFixture(0)
+		f.coal("Coal_Fragment", false)
+		local required = f.coal("Coal_Chunk", true)
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(f.moved == required, "required opening coal preferred over an ordinary fragment")
+	end
+	do
+		local f = coalFixture(0)
+		f.coal("Iron_Fragment")
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(
+			f.moved == nil and f.attrs.StudioDebugDetail == "NoLooseCoal:NoEligibleCoalNode",
+			"non-coal pickups are never carried"
+		)
+	end
+	do
+		-- Ineligible pieces outrank the eligible one, so only the filters keep them out.
+		local f = coalFixture(0)
+		local contributed = f.coal("Coal_Fragment", true)
+		contributed.attributes.GrinderContributorUserId = 99
+		local locked = f.coal("Coal_Fragment", true)
+		locked.locked = true
+		local eligible = f.coal("Coal_Chunk", false)
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(f.moved == eligible, "coal with a grinder contributor or a lock is skipped")
+	end
+	do
+		-- A contributor without the exclusive world-item lock is not a claim.
+		local f = coalFixture(1)
+		f.onRelease = function(player: any, item: any, position: any): ()
+			if position ~= nil then
+				item.attributes.GrinderContributorUserId = player.UserId
+			end
+		end
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(
+			string.find(f.attrs.StudioDebugDetail, "Delivered=0/1", 1, true) ~= nil
+				and string.find(f.attrs.StudioDebugDetail, "NotClaimed", 1, true) ~= nil,
+			"unlocked contributor is not counted as delivered"
+		)
+		f.step(timeout + 1)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed"
+				and string.find(f.attrs.StudioDebugDetail, "Timeout", 1, true) ~= nil
+				and string.find(f.attrs.StudioDebugDetail, "NotClaimed", 1, true) ~= nil,
+			"unlocked contributor times out as unclaimed"
+		)
+	end
+	do
+		-- A claim late in the window restarts the timeout, so processing can finish.
+		local f = coalFixture(1)
+		f.onRelease = function(): () end
+		f.command("DeliverCoal")
+		f.step(timeout - 10)
+		f.processSeconds = 15
+		f.claim(f.players[1], f.items[1])
+		f.step(0.25)
+		expect(string.find(f.attrs.StudioDebugDetail, "Delivered=1/1", 1, true) ~= nil, "late scan claim is observed")
+		f.step(20)
+		expect(f.attrs.StudioDebugStatus == "Done", "claim resets the timeout for processing")
+	end
+	do
+		local f = coalFixture(0)
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and f.attrs.StudioDebugDetail == "NoLooseCoal:NoEligibleCoalNode",
+			"no coal or eligible node fails clearly"
+		)
+	end
+	for _, case in
+		{
+			{ name = "dragged", label = "another player's dragged coal is never selected" },
+			{ name = "draggedState", label = "coal outside the World state is never selected" },
+			{ name = "ownedInWorld", label = "coal with a drag owner is never selected" },
+			{ name = "outsideWorkspace", label = "unowned coal outside Workspace is never selected" },
+		}
+	do
+		-- The only piece fails one first-selection filter, so selecting it means that filter broke.
+		local f = coalFixture(0)
+		local held = f.coal()
+		if case.name == "dragged" then
+			held.attributes.State = "Dragged"
+			held.attributes.DragOwnerUserId = 99
+		elseif case.name == "draggedState" then
+			held.attributes.State = "Dragged"
+		elseif case.name == "ownedInWorld" then
+			held.attributes.DragOwnerUserId = 99
+		else
+			held.Parent = nil
+		end
+		f.command("DeliverCoal")
+		f.step(0)
+		expect(f.moved == nil and f.attrs.StudioDebugDetail == "NoLooseCoal:NoEligibleCoalNode", case.label)
+	end
+	-- Records each mined node and drops one coal piece, as an accepted hit's SpawnDrop would.
+	local function recordMining(f: any): { any }
+		local mined: { any } = {}
+		f.onMine = function(_player: any, ore: any): (boolean, string, any)
+			table.insert(mined, ore)
+			f.coal()
+			return true, "None", ore
+		end
+		return mined
+	end
+	do
+		-- Each ineligible node sits nearer the capture than the eligible one, so only the filters keep it out.
+		local f = coalFixture(0)
+		local center = f.capture.Position
+		local eligible = f.ore("eligible", center + Vector3.new(40, 0, 0), false)
+		local iron = f.ore("iron", center + Vector3.new(1, 0, 0), false)
+		iron.attributes.OreType = "Iron"
+		local unready = f.ore("unready", center + Vector3.new(2, 0, 0), false)
+		unready.attributes.WorldBandReady = false
+		local depleted = f.ore("depleted", center + Vector3.new(3, 0, 0), false)
+		depleted.attributes.Stage = "Depleted"
+		local mined = recordMining(f)
+		f.command("DeliverCoal")
+		f.step(10)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and #mined == 1 and mined[1] == eligible,
+			"iron, unready and depleted nodes are never mined"
+		)
+	end
+	for _, nearerFirst in { true, false } do
+		-- Capture (0, 2, 4), carrier at the origin: one node is nearer the capture, the other
+		-- nearer the carrier, so the choice shows distance is measured from the capture.
+		local f = coalFixture(0)
+		local nearer: any
+		if nearerFirst then
+			nearer = f.ore("nearCapture", Vector3.new(0, 2, 24), false)
+			f.ore("nearCarrier", Vector3.new(0, 2, -18), false)
+		else
+			f.ore("nearCarrier", Vector3.new(0, 2, -18), false)
+			nearer = f.ore("nearCapture", Vector3.new(0, 2, 24), false)
+		end
+		local mined = recordMining(f)
+		f.command("DeliverCoal")
+		f.step(10)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and #mined == 1 and mined[1] == nearer,
+			`ordinary node nearest the capture is mined (listed {if nearerFirst then "first" else "second"})`
+		)
+	end
+	do
+		-- After a Cooldown on A, A's stage break puts its replacement farther than B. Both are
+		-- opening nodes, so only the NodeId lookup keeps the hook on A.
+		local f = coalFixture(0)
+		local center = f.capture.Position
+		local a = f.ore("A", center + Vector3.new(10, 0, 0), true)
+		f.ore("B", center + Vector3.new(20, 0, 0), true)
+		local mined: { any } = {}
+		f.onMine = function(_player: any, ore: any): (boolean, string, any)
+			table.insert(mined, ore)
+			if #mined == 1 then
+				return false, "Cooldown", nil
+			end
+			f.coal()
+			return true, "None", ore
+		end
+		f.command("DeliverCoal")
+		f.step(0)
+		a.Parent = nil
+		local replacement = f.ore("A", center + Vector3.new(30, 0, 0), true)
+		replacement.attributes.Stage = "Medium"
+		f.step(10)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and #mined == 2 and mined[1] == a and mined[2] == replacement,
+			"mining follows the NodeId to a replacement farther than another opening node"
+		)
+	end
+	local gap = GameConfig.STUDIO_TEST.DEBUG_HOOK.COAL_PIECE_GAP_SECONDS
+	do
+		local f = coalFixture(1)
+		f.command("DeliverCoal")
+		f.step(GameConfig.CRAFTING.GRINDER.PROCESS_SECONDS)
+		expect(#f.items == 0 and f.processing == nil, "the only piece has finished processing")
+		f.step(gap / 2)
+		expect(
+			f.attrs.StudioDebugStatus == "Running" and string.find(f.attrs.StudioDebugDetail, ":Gap", 1, true) ~= nil,
+			"the last piece still waits the configured gap"
+		)
+		f.step(gap)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "Delivered=1",
+			"Done follows the last piece's gap"
+		)
+	end
+	do
+		local max = GameConfig.STUDIO_TEST.DEBUG_HOOK.MAX_COAL_PIECES
+		local f = coalFixture(max)
+		f.command(`DeliverCoal:{max}`)
+		expect(f.attrs.StudioDebugStatus == "Running", "the configured piece cap itself is accepted")
+		f.step(max * (GameConfig.CRAFTING.GRINDER.PROCESS_SECONDS + gap + 1))
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == `Delivered={max}` and f.pickups == max,
+			"a job at the cap delivers every piece"
+		)
+	end
+	do
+		local f = coalFixture(1)
+		f.noCapture = true
+		f.command("DeliverCoal")
+		f.step(1)
+		expect(
+			f.attrs.StudioDebugStatus == "Running"
+				and string.find(f.attrs.StudioDebugDetail, "WaitingForGrinderCapture", 1, true) ~= nil
+				and f.pickups == nil,
+			"a missing grinder capture is a Running wait"
+		)
+		f.noCapture = false
+		f.step(10)
+		expect(f.attrs.StudioDebugStatus == "Done" and f.pickups == 1, "delivery resumes once the capture exists")
+	end
+	do
+		local f = coalFixture(1)
+		f.players[1].alive = false
+		f.command("DeliverCoal")
+		f.step(timeout - 1)
+		expect(
+			f.attrs.StudioDebugStatus == "Running"
+				and string.find(f.attrs.StudioDebugDetail, "CoalBlocked:NoEligibleParticipant", 1, true) ~= nil
+				and f.pickups == nil,
+			"no eligible participant is a Running wait"
+		)
+		f.step(2)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed"
+				and string.find(f.attrs.StudioDebugDetail, "Timeout", 1, true) ~= nil
+				and string.find(f.attrs.StudioDebugDetail, "NoEligibleParticipant", 1, true) ~= nil,
+			"no eligible participant fails after the phase timeout"
+		)
 	end
 	do
 		local f = fixture()

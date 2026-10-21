@@ -12,6 +12,7 @@ export type Context = {
 	scheduleLength: number,
 	deliveredCount: number,
 	maxCoalPieces: number,
+	maxFuelUnits: number,
 }
 
 local function isInteger(value: any): boolean
@@ -43,12 +44,12 @@ function Rules.Parse(raw: any, maxLength: number): (Command?, string?)
 		end
 		command.argument = text
 		return command, nil
-	elseif verb == "EndDay" then
+	elseif verb == "EndDay" or verb == "OpenCache" then
 		if text ~= nil then
 			return nil, "BadArgument"
 		end
 		return command, nil
-	elseif verb == "JumpToDay" or verb == "StartRaid" or verb == "DeliverCoal" then
+	elseif verb == "JumpToDay" or verb == "StartRaid" or verb == "DeliverCoal" or verb == "AddFuel" then
 		if text == nil then
 			local optional = verb == "StartRaid" or verb == "DeliverCoal"
 			return if optional then command else nil, if optional then nil else "MissingArgument"
@@ -70,11 +71,11 @@ function Rules.Validate(command: Command, context: Context): string?
 	local verb, argument = command.verb, command.argument
 	if verb == "SkipOpening" then
 		return if argument == nil or argument == "RestoreGenerator" then nil else "BadArgument"
-	elseif verb == "EndDay" then
+	elseif verb == "EndDay" or verb == "OpenCache" then
 		return if argument == nil then nil else "BadArgument"
 	elseif (verb == "StartRaid" or verb == "DeliverCoal") and argument == nil then
 		return nil
-	elseif verb ~= "JumpToDay" and verb ~= "StartRaid" and verb ~= "DeliverCoal" then
+	elseif verb ~= "JumpToDay" and verb ~= "StartRaid" and verb ~= "DeliverCoal" and verb ~= "AddFuel" then
 		return "UnknownVerb"
 	end
 	if not isInteger(argument) then
@@ -86,6 +87,9 @@ function Rules.Validate(command: Command, context: Context): string?
 	end
 	if verb == "StartRaid" then
 		return if number >= 2 and number <= context.scheduleLength then nil else "RaidIndexOutOfRange"
+	end
+	if verb == "AddFuel" then
+		return if number >= 1 and number <= context.maxFuelUnits then nil else "FuelOutOfRange"
 	end
 	if number <= context.currentDay or number >= context.totalDays then
 		return "DayOutOfRange"

@@ -437,6 +437,7 @@ local GameConfig = {
 			HOSTILE_KILL_DAMAGE = 100000,
 			RAID_ID_PREFIX = "StudioRaid_",
 			MAX_COAL_PIECES = 10,
+			MAX_FUEL_UNITS = 5000,
 			COAL_PIECE_GAP_SECONDS = 1,
 			-- Studs between the grinder tray's open front face and the coal carrier's root.
 			-- Far enough that the root-to-capture drag ray clears the tray lip (verify in Studio).

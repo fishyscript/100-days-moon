@@ -12,6 +12,7 @@ local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitio
 local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local DayCycle = require(script.Parent.DayCycle)
+local LootCacheSystem = require(script.Parent.LootCacheSystem)
 local EnemySystem = require(script.Parent.EnemySystem)
 local GrinderSystem = require(script.Parent.GrinderSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
@@ -664,6 +665,30 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 			job.startDay = DayCycle.GetCurrentDay()
 		end
 		assert(DayCycle.StudioEndDayNow(), "DayBoundaryRefused")
+	elseif command.verb == "OpenCache" then
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		local opener: Player? = nil
+		for _, player in Players:GetPlayers() do
+			if RunState.IsPlayerAliveInRun(player) then
+				opener = player
+				break
+			end
+		end
+		assert(opener, "NoLivingParticipant")
+		local opened, detail = LootCacheSystem.StudioOpenNearest(opener :: Player)
+		assert(opened, `CacheRefused:{detail}`)
+		return `Opened={detail}`
+	elseif command.verb == "AddFuel" then
+		-- Raw fuel through the real intake path: refused by the same enemy, phase and capacity gates as a corpse.
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		assert(ShieldGenerator.AddFuel(command.argument :: number), "FuelRefused")
+		return `Level={ShieldGenerator.GetLevel()}:Fuel={math.floor(ShieldGenerator.GetFuelPercent() + 0.5)}`
 	elseif command.verb == "StartRaid" then
 		local started, idOrReason = RaidDirector.StudioStartRaid(command.argument :: number?)
 		if not started then
@@ -759,6 +784,7 @@ local function readCommand(): boolean
 			scheduleLength = #RAID.SCHEDULE,
 			deliveredCount = RescueSystem.GetDeliveredCount(),
 			maxCoalPieces = CONFIG.MAX_COAL_PIECES,
+			maxFuelUnits = CONFIG.MAX_FUEL_UNITS,
 		})
 		if not reason and not RunState.IsActive() then
 			reason = "RunNotActive"

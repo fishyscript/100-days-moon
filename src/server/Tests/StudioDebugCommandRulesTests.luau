@@ -19,6 +19,7 @@ function Tests.Run(): TestReport
 		scheduleLength = #GameConfig.RAIDS.SCHEDULE,
 		deliveredCount = 0,
 		maxCoalPieces = 3,
+		maxFuelUnits = 5000,
 	}
 	local limit = GameConfig.STUDIO_TEST.DEBUG_HOOK.MAX_COMMAND_LENGTH
 	for _, raw in
@@ -33,6 +34,10 @@ function Tests.Run(): TestReport
 			"DeliverCoal",
 			"DeliverCoal:1",
 			"DeliverCoal:3",
+			"AddFuel:1",
+			"AddFuel:300",
+			"AddFuel:5000",
+			"OpenCache",
 		}
 	do
 		local command, reason = Rules.Parse(raw, limit)
@@ -84,6 +89,13 @@ function Tests.Run(): TestReport
 		"DeliverCoal:1.5",
 		"DeliverCoal:2:3",
 		"DeliverCoal:nan",
+		"AddFuel",
+		"AddFuel:",
+		"AddFuel:-1",
+		"AddFuel:1.5",
+		"AddFuel:1:2",
+		"OpenCache:",
+		"OpenCache:1",
 		string.rep("x", limit + 1),
 	}
 	for _, raw in invalidInputs do
@@ -105,13 +117,15 @@ function Tests.Run(): TestReport
 			"StartRaid:9",
 			"DeliverCoal:0",
 			"DeliverCoal:4",
+			"AddFuel:0",
+			"AddFuel:5001",
 		}
 	do
 		local parsed = Rules.Parse(raw, limit)
 		expect(parsed ~= nil and Rules.Validate(parsed, context) ~= nil, `range {raw}`)
 	end
 	local invalidArguments: { any } = { 0 / 0, math.huge, -math.huge, 1.5, -2, "20", true }
-	for _, verb in { "JumpToDay", "StartRaid", "DeliverCoal" } do
+	for _, verb in { "JumpToDay", "StartRaid", "DeliverCoal", "AddFuel" } do
 		for _, argument in invalidArguments do
 			expect(
 				Rules.Validate({ verb = verb, argument = argument } :: any, context) ~= nil,
@@ -391,6 +405,12 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			end,
 		}
 		f.modules.GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
+		f.modules.LootCacheSystem = {
+			StudioOpenNearest = function(_player: any): (boolean, string)
+				f.cacheOpenCalls = (f.cacheOpenCalls or 0) + 1
+				return false, "NoSealedCache"
+			end,
+		}
 		f.modules.MiningSystem = {
 			StudioMineNode = function(player: any, ore: any): (boolean, string, any)
 				f.mineCalls = (f.mineCalls or 0) + 1

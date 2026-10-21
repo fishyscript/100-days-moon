@@ -50,6 +50,7 @@ values.__add=function(a,b) return value(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
 values.__sub=function(a,b) return value(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end
 values.__mul=function(a,b) return if type(b)=="number" then value(a.X*b,a.Y*b,a.Z*b) else value() end
 values.__div=function(a,b) return value(a.X/b,a.Y/b,a.Z/b) end
+values.__eq=function(a,b) return a.X==b.X and a.Y==b.Y and a.Z==b.Z end
 values.__index=function(a,key)
   if key=="Magnitude" then return math.sqrt(a.X^2+a.Y^2+a.Z^2) end
   if key=="Unit" then return a / a.Magnitude end
@@ -58,13 +59,19 @@ values.__index=function(a,key)
   return value
 end
 local constructor = {new=value,fromRGB=value,fromHSV=value,fromHex=value,fromOffset=value,fromScale=value,Angles=value,identity=value(),zero=value(),one=value(1,1,1)}
-local function color(...) local v=value(...); v.__type="Color3"; return v end
+local function color(...) local v=value(...); v.__type="Color3"; v.R=v.X; v.G=v.Y; v.B=v.Z; return v end
+local function rgb(r,g,b) local v=color(r,g,b); v.R=r/255; v.G=g/255; v.B=b/255; return v end
 local function vector2(...) local v=value(...); v.__type="Vector2"; return v end
 local vector2Constructor={new=vector2,zero=vector2()}
-local colorConstructor={new=color,fromRGB=color,fromHSV=color,fromHex=color}
+local colorConstructor={new=color,fromRGB=rgb,fromHSV=color,fromHex=color}
 local armVector=setmetatable({new=function(...)
   local v=value(...); v.__type="Vector3"; return v
 end},{__index=constructor})
+armVector.zero=armVector.new()
+armVector.one=armVector.new(1,1,1)
+armVector.xAxis=armVector.new(1,0,0)
+armVector.yAxis=armVector.new(0,1,0)
+armVector.zAxis=armVector.new(0,0,1)
 -- Rigid-transform double for arm rules only. The generic presentation stub above
 -- deliberately cannot prove joint composition; these tests need real matrix math.
 local frameMethods = {}
@@ -136,7 +143,7 @@ local function loadModule(ref)
   local chunk=assert(loadstring(assert(sources[name],name),name))
   setfenv(chunk,setmetatable({
     task={wait=function() end},script=node(name),require=loadModule,game={GetService=function(_,service) return node(service) end},
-    Vector2=vector2Constructor,Vector3=if name=="FabricatorArmRig" or name=="FabricatorArmRigTests" then armVector else constructor,CFrame=if name=="FabricatorArmRig" or name=="FabricatorArmRigTests" then rigidFrame else constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
+    Vector2=vector2Constructor,Vector3=armVector,CFrame=if name=="FabricatorArmRig" or name=="FabricatorArmRigTests" then rigidFrame else constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
     typeof=function(v) return if type(v)=="table" and rawget(v,"__type") then v.__type else host.typeof(v) end,
     NumberSequence=constructor,NumberSequenceKeypoint=constructor,ColorSequence=constructor,ColorSequenceKeypoint=constructor,
     NumberRange=constructor,Rect=constructor,Font=constructor,Enum=node("Enum"),Random=randomDouble,

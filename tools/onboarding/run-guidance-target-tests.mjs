@@ -151,3 +151,10 @@ process.stdout.write(result.stdout ?? "");
 process.stderr.write(result.stderr ?? "");
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;
+if (process.exitCode === 0 && !process.argv.includes("--baseline")) {
+  const arrows = spawnSync(process.execPath, ["tools/onboarding/run-target-arrow-tests.mjs"], { encoding: "utf8" });
+  process.stdout.write(arrows.stdout ?? "");
+  process.stderr.write(arrows.stderr ?? "");
+  if (arrows.error) throw arrows.error;
+  process.exitCode = arrows.status ?? 1;
+}

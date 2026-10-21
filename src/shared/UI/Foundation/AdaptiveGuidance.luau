@@ -21,19 +21,11 @@ local OpeningCueArbiter = require(ReplicatedStorage.Shared.Modules.OpeningCueArb
 local OpeningLessonRules = require(ReplicatedStorage.Shared.Modules.OpeningLessonRules)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
-local Theme = require(script.Parent.Theme)
-local Moon = require(ReplicatedStorage.Shared.Config.MoonUIConfig)
-
 local e = React.createElement
-local Colors = table.clone(Theme.Colors)
-Colors.Accent = Moon.CYAN
-Colors.PrimaryText = Moon.ICE
-Colors.MutedText = Moon.MUTED
-Colors.Background = Moon.NAVY
-Colors.Warning = Moon.WARNING
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 local HINTS = TUTORIAL.HINTS
 local CHEVRON_STYLE = HINTS.EDGE_CHEVRON_STYLE
+local TARGET_ARROWS = HINTS.TARGET_ARROWS
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
 
@@ -441,20 +433,152 @@ local function clampAxis(value: number, minimum: number, maximum: number, fallba
 	return math.clamp(value, minimum, maximum)
 end
 
-local function EdgeChevron(props: any)
+type ChevronProps = {
+	name: string?,
+	size: number?,
+	rotation: number?,
+	rootRef: { current: Frame? },
+	arrowRef: { current: Frame? }?,
+	desktopScale: number?,
+	reducedMotion: boolean?,
+	visible: boolean,
+}
+
+local function Chevron(props: ChevronProps): any
+	-- Nudge the chevron toward its target. A looping engine tween, so no per-frame work.
+	local nudgeRef = React.useRef(nil)
+	React.useEffect(function(): () -> ()
+		local nudge = nudgeRef.current :: Frame?
+		if nudge == nil or not props.visible or props.reducedMotion == true then
+			return noop
+		end
+		nudge.Position = UDim2.fromOffset(0, 0)
+		local tween = TweenService:Create(
+			nudge,
+			TweenInfo.new(CHEVRON_STYLE.NUDGE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Position = UDim2.fromOffset(CHEVRON_STYLE.NUDGE_PIXELS, 0) }
+		)
+		tween:Play()
+		return function(): ()
+			tween:Cancel()
+			nudge.Position = UDim2.fromOffset(0, 0)
+		end
+	end, { props.visible, props.reducedMotion == true })
+
+	-- Two rounded arms meeting at the tip; each arm's center sits half an arm back from the tip.
+	local function arm(rotation: number, color: Color3, transparency: number, offset: Vector2, zIndex: number): any
+		local radians = math.rad(rotation)
+		local direction = Vector2.new(math.cos(radians), math.sin(radians))
+		local center = CHEVRON_STYLE.TIP_PIXELS
+			- direction * (CHEVRON_STYLE.ARM_LENGTH_PIXELS - CHEVRON_STYLE.ARM_THICKNESS_PIXELS) * 0.5
+			+ offset
+		return e("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = color,
+			BackgroundTransparency = transparency,
+			BorderSizePixel = 0,
+			Position = UDim2.fromOffset(center.X, center.Y),
+			Rotation = rotation,
+			Size = UDim2.fromOffset(CHEVRON_STYLE.ARM_LENGTH_PIXELS, CHEVRON_STYLE.ARM_THICKNESS_PIXELS),
+			ZIndex = zIndex,
+		}, {
+			Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		})
+	end
+	local angle = CHEVRON_STYLE.ARM_ANGLE_DEGREES
+	local shadowOffset = CHEVRON_STYLE.SHADOW_OFFSET_PIXELS
+
+	return e("Frame", {
+		Active = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Interactable = false,
+		Name = props.name or "AdaptiveGuidanceChevron",
+		Selectable = false,
+		Size = UDim2.fromOffset(HINTS.EDGE_CHEVRON_SIZE_PIXELS, HINTS.EDGE_CHEVRON_SIZE_PIXELS),
+		Visible = false,
+		ZIndex = 92,
+		ref = props.rootRef,
+	}, {
+		ContentScale = e("UIScale", {
+			Scale = (props.desktopScale or 1)
+				* (props.size or HINTS.EDGE_CHEVRON_SIZE_PIXELS)
+				/ HINTS.EDGE_CHEVRON_SIZE_PIXELS,
+		}),
+		-- Rotated to point at the target; the art inside is drawn pointing right.
+		Arrow = e("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 92,
+			ref = props.arrowRef,
+			Rotation = props.rotation or 0,
+		}, {
+			Nudge = e("Frame", {
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 92,
+				ref = nudgeRef,
+			}, {
+				ShadowUpper = arm(
+					angle,
+					CHEVRON_STYLE.SHADOW_COLOR,
+					CHEVRON_STYLE.SHADOW_TRANSPARENCY,
+					shadowOffset,
+					92
+				),
+				ShadowLower = arm(
+					-angle,
+					CHEVRON_STYLE.SHADOW_COLOR,
+					CHEVRON_STYLE.SHADOW_TRANSPARENCY,
+					shadowOffset,
+					92
+				),
+				Upper = arm(angle, CHEVRON_STYLE.COLOR, 0, Vector2.zero, 93),
+				Lower = arm(-angle, CHEVRON_STYLE.COLOR, 0, Vector2.zero, 93),
+				Dot = e("ImageLabel", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					BackgroundTransparency = 1,
+					Image = CHEVRON_STYLE.DOT_IMAGE,
+					ImageColor3 = CHEVRON_STYLE.DOT_COLOR,
+					Position = UDim2.fromOffset(CHEVRON_STYLE.DOT_CENTER_PIXELS.X, CHEVRON_STYLE.DOT_CENTER_PIXELS.Y),
+					ScaleType = Enum.ScaleType.Fit,
+					Size = UDim2.fromOffset(CHEVRON_STYLE.DOT_PIXELS, CHEVRON_STYLE.DOT_PIXELS),
+					ZIndex = 93,
+				}),
+			}),
+		}),
+	})
+end
+
+type ChevronUpdateRef = { current: ((Instance?) -> ())? }
+type EdgeChevronProps = {
+	target: Instance?,
+	visible: boolean,
+	desktopScale: number?,
+	reducedMotion: boolean?,
+	updateRef: ChevronUpdateRef?,
+}
+
+local function EdgeChevron(props: EdgeChevronProps): any
 	local rootRef = React.useRef(nil)
 	local arrowRef = React.useRef(nil)
-	React.useEffect(function()
+	local dependencies: { Instance | boolean | number | ChevronUpdateRef } = {
+		props.target or false,
+		props.visible,
+		props.desktopScale or 1,
+		props.updateRef or false,
+	}
+	React.useEffect(function(): () -> ()
 		local root = rootRef.current :: Frame?
 		local arrow = arrowRef.current :: Frame?
-		if root == nil or arrow == nil or not props.visible or props.target == nil then
+		if root == nil or arrow == nil or not props.visible then
 			if root ~= nil then
 				root.Visible = false
 			end
 			return noop
 		end
-		local target = props.target :: Instance
-		local function update()
+		local function update(target: Instance?): ()
 			local camera = Workspace.CurrentCamera
 			local targetPosition = getWorldPosition(target)
 			if camera == nil or targetPosition == nil then
@@ -508,114 +632,195 @@ local function EdgeChevron(props: any)
 			arrow.Rotation = math.deg(math.atan2(direction.Y, direction.X))
 			root.Visible = true
 		end
-		update()
-		local connection = RunService.RenderStepped:Connect(update)
-		return function()
+		local updateRef = props.updateRef
+		if updateRef ~= nil then
+			-- The target-arrow layer drives this same edge projection in its single render callback.
+			updateRef.current = update
+			return function(): ()
+				updateRef.current = nil
+			end
+		end
+		local function updateTarget(): ()
+			update(props.target)
+		end
+		updateTarget()
+		-- Camera movement changes screen direction every frame; target discovery stays on the refresh loop.
+		local connection = RunService.RenderStepped:Connect(updateTarget)
+		return function(): ()
 			connection:Disconnect()
 		end
-	end, { props.target, props.visible, props.desktopScale })
+	end, dependencies)
 
-	-- Nudge the chevron toward its target. A looping engine tween, so no per-frame work.
-	local nudgeRef = React.useRef(nil)
-	React.useEffect(function()
-		local nudge = nudgeRef.current :: Frame?
-		if nudge == nil or not props.visible or props.reducedMotion == true then
+	return e(Chevron, {
+		rootRef = rootRef,
+		arrowRef = arrowRef,
+		desktopScale = props.desktopScale,
+		reducedMotion = props.reducedMotion,
+		visible = props.visible,
+	})
+end
+
+type ArrowTarget = {
+	instance: Instance,
+	adornee: Model | BasePart,
+	boundsOffset: CFrame,
+	size: Vector3,
+	rootRef: { current: Frame? },
+}
+
+local function collectArrowTargets(instances: { Instance }): { ArrowTarget }
+	local origin = getRootPosition()
+	if origin == nil then
+		return {}
+	end
+	local candidates: { { instance: Instance, distance: number } } = {}
+	for _, instance in instances do
+		local position = getWorldPosition(instance)
+		if position ~= nil and isLooseWorldItem(instance) then
+			table.insert(candidates, { instance = instance, distance = (position - origin).Magnitude })
+		end
+	end
+	table.sort(candidates, function(a: { distance: number }, b: { distance: number }): boolean
+		return a.distance < b.distance
+	end)
+	local targets: { ArrowTarget } = {}
+	for _, candidate in candidates do
+		local adornee = getHighlightAdornee(candidate.instance)
+		local boundsOffset = CFrame.identity
+		local size: Vector3
+		if adornee:IsA("Model") then
+			local bounds, boundsSize = adornee:GetBoundingBox()
+			boundsOffset = adornee:GetPivot():ToObjectSpace(bounds)
+			size = boundsSize
+		elseif adornee:IsA("BasePart") then
+			size = adornee.Size
+		else
+			continue
+		end
+		table.insert(targets, {
+			instance = candidate.instance,
+			adornee = adornee :: Model | BasePart,
+			boundsOffset = boundsOffset,
+			size = size,
+			rootRef = { current = nil },
+		})
+		if #targets >= TARGET_ARROWS.MAX_TARGETS then
+			break
+		end
+	end
+	return targets
+end
+
+local function getArrowTop(target: ArrowTarget): Vector3
+	local adornee = target.adornee
+	local bounds = if adornee:IsA("Model") then adornee:GetPivot() * target.boundsOffset else adornee.CFrame
+	local size = target.size
+	local halfHeight = (
+		math.abs(bounds.RightVector.Y) * size.X
+		+ math.abs(bounds.UpVector.Y) * size.Y
+		+ math.abs(bounds.LookVector.Y) * size.Z
+	) * 0.5
+	return bounds.Position + Vector3.yAxis * (halfHeight + TARGET_ARROWS.LIFT_STUDS)
+end
+
+type TargetArrowsProps = {
+	instances: { Instance },
+	desktopScale: number?,
+	reducedMotion: boolean?,
+}
+
+local function TargetArrows(props: TargetArrowsProps): any
+	local hostRef = React.useRef(nil)
+	local edgeUpdateRef = React.useRef(nil) :: ChevronUpdateRef
+	local targets: { ArrowTarget } = React.useMemo(function(): { ArrowTarget }
+		return collectArrowTargets(props.instances)
+	end, { props.instances })
+	local dependencies: { { ArrowTarget } | number } = { targets, props.desktopScale or 1 }
+	React.useEffect(function(): () -> ()
+		local host = hostRef.current :: Frame?
+		if host == nil then
 			return noop
 		end
-		nudge.Position = UDim2.fromOffset(0, 0)
-		local tween = TweenService:Create(
-			nudge,
-			TweenInfo.new(CHEVRON_STYLE.NUDGE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Position = UDim2.fromOffset(CHEVRON_STYLE.NUDGE_PIXELS, 0) }
-		)
-		tween:Play()
-		return function()
-			tween:Cancel()
-			nudge.Position = UDim2.fromOffset(0, 0)
+		local scale = (props.desktopScale or 1) * TARGET_ARROWS.SIZE_PIXELS / HINTS.EDGE_CHEVRON_SIZE_PIXELS
+		local tipOffset = (
+			CHEVRON_STYLE.TIP_PIXELS.X
+			- HINTS.EDGE_CHEVRON_SIZE_PIXELS * 0.5
+			+ CHEVRON_STYLE.NUDGE_PIXELS
+			+ TARGET_ARROWS.GAP_PIXELS
+		) * scale
+		-- Loose pieces and the camera move independently: project the cached bounds and recheck
+		-- ownership every frame. Bounds discovery/sorting and all tables/Instances stay outside this callback.
+		local function update(): ()
+			local camera = Workspace.CurrentCamera
+			local anyOnScreen = false
+			local nearest: Instance? = nil
+			for _, target in targets do
+				local root = target.rootRef.current
+				if root == nil then
+					continue
+				end
+				root.Visible = false
+				if not isLooseWorldItem(target.instance) or not target.adornee:IsDescendantOf(Workspace) then
+					continue
+				end
+				nearest = nearest or target.instance
+				if camera == nil then
+					continue
+				end
+				local projected, inViewport = camera:WorldToScreenPoint(getArrowTop(target))
+				local position = Vector2.new(projected.X, projected.Y) - host.AbsolutePosition
+				local viewport = host.AbsoluteSize
+				if
+					not inViewport
+					or projected.Z <= 0
+					or position.X < 0
+					or position.X > viewport.X
+					or position.Y < 0
+					or position.Y > viewport.Y
+					or viewport.X <= 0
+					or viewport.Y <= 0
+				then
+					continue
+				end
+				root.Position = UDim2.fromOffset(math.floor(position.X + 0.5), math.floor(position.Y - tipOffset + 0.5))
+				root.Visible = true
+				anyOnScreen = true
+			end
+			local updateEdge = edgeUpdateRef.current
+			if updateEdge ~= nil then
+				updateEdge(if anyOnScreen then nil else nearest)
+			end
 		end
-	end, { props.visible, props.reducedMotion })
-
-	-- Two rounded arms meeting at the tip; each arm's center sits half an arm back from the tip.
-	local function arm(rotation: number, color: Color3, transparency: number, offset: Vector2, zIndex: number)
-		local radians = math.rad(rotation)
-		local direction = Vector2.new(math.cos(radians), math.sin(radians))
-		local center = CHEVRON_STYLE.TIP_PIXELS
-			- direction * (CHEVRON_STYLE.ARM_LENGTH_PIXELS - CHEVRON_STYLE.ARM_THICKNESS_PIXELS) * 0.5
-			+ offset
-		return e("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundColor3 = color,
-			BackgroundTransparency = transparency,
-			BorderSizePixel = 0,
-			Position = UDim2.fromOffset(center.X, center.Y),
-			Rotation = rotation,
-			Size = UDim2.fromOffset(CHEVRON_STYLE.ARM_LENGTH_PIXELS, CHEVRON_STYLE.ARM_THICKNESS_PIXELS),
-			ZIndex = zIndex,
-		}, {
-			Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		update()
+		local connection = RunService.RenderStepped:Connect(update)
+		return function(): ()
+			connection:Disconnect()
+		end
+	end, dependencies)
+	local children: { [string]: any } = {}
+	for index, target in targets do
+		children[`Target{index}`] = e(Chevron, {
+			name = "AdaptiveGuidanceTargetArrow",
+			rootRef = target.rootRef,
+			rotation = 90,
+			size = TARGET_ARROWS.SIZE_PIXELS,
+			desktopScale = props.desktopScale,
+			reducedMotion = props.reducedMotion,
+			visible = true,
 		})
 	end
-	local angle = CHEVRON_STYLE.ARM_ANGLE_DEGREES
-	local shadowOffset = CHEVRON_STYLE.SHADOW_OFFSET_PIXELS
-
-	return e("Frame", {
-		Active = false,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Interactable = false,
-		Name = "AdaptiveGuidanceChevron",
-		Selectable = false,
-		Size = UDim2.fromOffset(HINTS.EDGE_CHEVRON_SIZE_PIXELS, HINTS.EDGE_CHEVRON_SIZE_PIXELS),
-		Visible = false,
-		ZIndex = 92,
-		ref = rootRef,
-	}, {
-		DesktopContentScale = if props.desktopScale ~= nil and props.desktopScale ~= 1
-			then e("UIScale", { Scale = props.desktopScale })
-			else nil,
-		-- Rotated to point at the target; the art inside is drawn pointing right.
-		Arrow = e("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			ZIndex = 92,
-			ref = arrowRef,
-		}, {
-			Nudge = e("Frame", {
-				BackgroundTransparency = 1,
-				Size = UDim2.fromScale(1, 1),
-				ZIndex = 92,
-				ref = nudgeRef,
-			}, {
-				ShadowUpper = arm(
-					angle,
-					CHEVRON_STYLE.SHADOW_COLOR,
-					CHEVRON_STYLE.SHADOW_TRANSPARENCY,
-					shadowOffset,
-					92
-				),
-				ShadowLower = arm(
-					-angle,
-					CHEVRON_STYLE.SHADOW_COLOR,
-					CHEVRON_STYLE.SHADOW_TRANSPARENCY,
-					shadowOffset,
-					92
-				),
-				Upper = arm(angle, CHEVRON_STYLE.COLOR, 0, Vector2.zero, 93),
-				Lower = arm(-angle, CHEVRON_STYLE.COLOR, 0, Vector2.zero, 93),
-				Dot = e("ImageLabel", {
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					BackgroundTransparency = 1,
-					Image = CHEVRON_STYLE.DOT_IMAGE,
-					ImageColor3 = CHEVRON_STYLE.DOT_COLOR,
-					Position = UDim2.fromOffset(CHEVRON_STYLE.DOT_CENTER_PIXELS.X, CHEVRON_STYLE.DOT_CENTER_PIXELS.Y),
-					ScaleType = Enum.ScaleType.Fit,
-					Size = UDim2.fromOffset(CHEVRON_STYLE.DOT_PIXELS, CHEVRON_STYLE.DOT_PIXELS),
-					ZIndex = 93,
-				}),
-			}),
-		}),
+	children.Fallback = e(EdgeChevron, {
+		visible = true,
+		updateRef = edgeUpdateRef,
+		desktopScale = props.desktopScale,
+		reducedMotion = props.reducedMotion,
 	})
+	return e("Frame", {
+		Name = "AdaptiveGuidanceTargetArrows",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		ref = hostRef,
+	}, children)
 end
 
 local function InteractPulse(props: any)
@@ -636,7 +841,7 @@ local function InteractPulse(props: any)
 				stroke = currentStroke
 				currentStroke.Name = "AdaptiveGuidanceInteractPulse"
 				currentStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				currentStroke.Color = Colors.Accent
+				currentStroke.Color = GameConfig.INTERACTION_HIGHLIGHT.COLOR
 				currentStroke.Thickness = 3
 				currentStroke.Transparency = 0.02
 				currentStroke.Parent = button
@@ -1010,7 +1215,7 @@ local function AdaptiveGuidance(props: any)
 			highlight.Adornee = getHighlightAdornee(instance)
 			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
 			local fuel = cue.targetKind == "Fuel"
-			local color = if fuel then TUTORIAL.FUEL_HIGHLIGHT_COLOR else Colors.Accent
+			local color = if fuel then TUTORIAL.FUEL_HIGHLIGHT_COLOR else GameConfig.INTERACTION_HIGHLIGHT.COLOR
 			highlight.FillColor = color
 			highlight.FillTransparency = if fuel
 				then TUTORIAL.FUEL_HIGHLIGHT_FILL_TRANSPARENCY
@@ -1037,12 +1242,21 @@ local function AdaptiveGuidance(props: any)
 		return nil
 	end
 
+	local targetArrowsEnabled = cue ~= nil and TARGET_ARROWS.CUE_IDS[cue.id] == true and target.instances ~= nil
 	return e(React.Fragment, nil, {
+		TargetArrows = if targetArrowsEnabled and cue ~= nil
+			then e(TargetArrows, {
+				key = cue.id,
+				instances = target.instances,
+				desktopScale = props.desktopScale,
+				reducedMotion = props.reducedMotion,
+			})
+			else nil,
 		Chevron = e(EdgeChevron, {
 			desktopScale = props.desktopScale,
 			reducedMotion = props.reducedMotion,
 			target = cueTarget,
-			visible = cue ~= nil and cue.targetPresentation == "EdgeChevron",
+			visible = not targetArrowsEnabled and cue ~= nil and cue.targetPresentation == "EdgeChevron",
 		}),
 		Interact = e(InteractPulse, {
 			reducedMotion = props.reducedMotion,

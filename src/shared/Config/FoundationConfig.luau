@@ -106,6 +106,13 @@ local FoundationConfig = {
 			LANDSCAPE_CUE_MAX_WIDTH_PIXELS = 340,
 			SUBTASK_CUE_WIDTH_SCALE = 0.72,
 			EDGE_CHEVRON_SIZE_PIXELS = 44,
+			TARGET_ARROWS = {
+				CUE_IDS = { BraceletCollectCoal = true },
+				MAX_TARGETS = 6,
+				LIFT_STUDS = 0.35,
+				GAP_PIXELS = 8,
+				SIZE_PIXELS = 44,
+			},
 			EDGE_CHEVRON_GUTTER_PIXELS = 6,
 			-- New-HUD arrow (2026-10-19): a heavy white chevron with a soft drop shadow and the
 			-- HUD notification's green dot at its tail, nudging toward the target.

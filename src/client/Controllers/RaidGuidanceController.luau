@@ -35,12 +35,8 @@ local marker: Frame? = nil
 local arrowLabel: TextLabel? = nil
 local areaGlyph: TextLabel? = nil
 local distanceLabel: TextLabel? = nil
-local titleLabel: TextLabel? = nil
-local markerScale: UIScale? = nil
 local guidanceVisible = false
 local cachedTargetPosition: Vector3? = nil
-local visibilityRaycastParams = RaycastParams.new()
-visibilityRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local function isFiniteNumber(value: any): boolean
 	return type(value) == "number" and value == value and math.abs(value) < math.huge
@@ -67,7 +63,6 @@ local function validateConfig()
 			CONFIG.TEXT_STROKE_TRANSPARENCY,
 			CONFIG.LABEL_TEXT_SIZE,
 			CONFIG.DISTANCE_TEXT_SIZE,
-			CONFIG.FIRST_CONTACT_VISIBLE_SCALE,
 		}
 	do
 		if not isFiniteNumber(value) or value < 0 then
@@ -82,14 +77,10 @@ local function validateConfig()
 		or CONFIG.ICON_SIZE_PIXELS <= 0
 		or CONFIG.BACKGROUND_TRANSPARENCY > 1
 		or CONFIG.TEXT_STROKE_TRANSPARENCY > 1
-		or CONFIG.FIRST_CONTACT_VISIBLE_SCALE <= 0
-		or CONFIG.FIRST_CONTACT_VISIBLE_SCALE > 1
 		or type(CONFIG.SCREEN_GUI_NAME) ~= "string"
 		or CONFIG.SCREEN_GUI_NAME == ""
 		or type(CONFIG.LABEL_TEXT) ~= "string"
 		or CONFIG.LABEL_TEXT == ""
-		or type(CONFIG.FIRST_CONTACT_LABEL_TEXT) ~= "string"
-		or CONFIG.FIRST_CONTACT_LABEL_TEXT == ""
 		or type(CONFIG.DISTANCE_SUFFIX) ~= "string"
 		or typeof(CONFIG.ACCENT_COLOR) ~= "Color3"
 	then
@@ -158,8 +149,6 @@ local function buildGui()
 	root.Visible = false
 	root.ZIndex = 1
 	root.Parent = canvas
-	local scale = Instance.new("UIScale")
-	scale.Parent = root
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, CONFIG.CORNER_RADIUS_PIXELS)
@@ -239,8 +228,6 @@ local function buildGui()
 	arrowLabel = arrow
 	areaGlyph = glyph
 	distanceLabel = distance
-	titleLabel = title
-	markerScale = scale
 end
 
 local function getCharacterRoot(): BasePart?
@@ -253,7 +240,7 @@ local function getCharacterRoot(): BasePart?
 	return root
 end
 
-local function appendLivingRaidEnemyPositions(candidates: { Vector3 }, enemiesByPosition: { [Vector3]: Model })
+local function appendLivingRaidEnemyPositions(candidates: { Vector3 }): ()
 	for enemy in trackedEnemies do
 		if not enemy:IsDescendantOf(Workspace) or enemy:GetAttribute("EnemyDead") == true then
 			continue
@@ -265,7 +252,6 @@ local function appendLivingRaidEnemyPositions(candidates: { Vector3 }, enemiesBy
 		then
 			local position = enemy:GetPivot().Position
 			table.insert(candidates, position)
-			enemiesByPosition[position] = enemy
 		end
 	end
 end
@@ -291,13 +277,12 @@ local function appendCarrierPositions(candidates: { Vector3 })
 	end
 end
 
-local function getGuidanceTarget(origin: Vector3): (Vector3?, number, Model?)
+local function getGuidanceTarget(origin: Vector3): (Vector3?, number)
 	local enemyPositions: { Vector3 } = {}
-	local enemiesByPosition: { [Vector3]: Model } = {}
-	appendLivingRaidEnemyPositions(enemyPositions, enemiesByPosition)
+	appendLivingRaidEnemyPositions(enemyPositions)
 	local target, distance = RaidGuidanceRules.SelectNearest(origin, enemyPositions)
 	if target ~= nil then
-		return target, distance, enemiesByPosition[target]
+		return target, distance
 	end
 
 	local fallbackPositions: { Vector3 } = {}
@@ -307,40 +292,7 @@ local function getGuidanceTarget(origin: Vector3): (Vector3?, number, Model?)
 		table.insert(fallbackPositions, dropPosition)
 	end
 	local fallback, fallbackDistance = RaidGuidanceRules.SelectNearest(origin, fallbackPositions)
-	return fallback, fallbackDistance, nil
-end
-
-local function isThreatVisible(target: Vector3, enemy: Model?): boolean
-	local camera = Workspace.CurrentCamera
-	if camera == nil or enemy == nil then
-		return false
-	end
-	local projected, onScreen = camera:WorldToViewportPoint(target)
-	if not onScreen or projected.Z <= 0 then
-		return false
-	end
-	local filter: { Instance } = { enemy }
-	local character = localPlayer.Character
-	if character ~= nil then
-		table.insert(filter, character)
-	end
-	visibilityRaycastParams.FilterDescendantsInstances = filter
-	return Workspace:Raycast(camera.CFrame.Position, target - camera.CFrame.Position, visibilityRaycastParams) == nil
-end
-
-local function updateMarkerProminence(reduced: boolean, firstContact: boolean)
-	local currentMarker = marker :: Frame
-	local scale = markerScale :: UIScale
-	local distance = distanceLabel :: TextLabel
-	local compactSize = CONFIG.ICON_SIZE_PIXELS + CONFIG.ICON_INSET_PIXELS * 2
-	currentMarker.Size = if reduced
-		then UDim2.fromOffset(compactSize, compactSize)
-		else UDim2.fromOffset(CONFIG.MARKER_WIDTH_PIXELS, CONFIG.MARKER_HEIGHT_PIXELS)
-	scale.Scale = if reduced then CONFIG.FIRST_CONTACT_VISIBLE_SCALE else 1
-	local title = titleLabel :: TextLabel
-	title.Text = if firstContact then CONFIG.FIRST_CONTACT_LABEL_TEXT else CONFIG.LABEL_TEXT
-	title.Visible = not reduced
-	distance.Visible = not reduced
+	return fallback, fallbackDistance
 end
 
 local function clampAxis(value: number, minimum: number, maximum: number, fallback: number): number
@@ -424,7 +376,7 @@ local function hideGuidance()
 	end
 end
 
-local function refreshGuidanceTarget()
+local function refreshGuidanceTarget(): ()
 	local currentScreenGui = screenGui
 	local currentMarker = marker
 	local currentDistanceLabel = distanceLabel
@@ -448,20 +400,13 @@ local function refreshGuidanceTarget()
 		return
 	end
 
-	local target, distance, enemy = getGuidanceTarget(characterRoot.Position)
+	local target, distance = getGuidanceTarget(characterRoot.Position)
 	if target == nil then
 		hideGuidance()
 		return
 	end
-	local reduced: boolean
-	guidanceVisible, reduced = RaidGuidanceRules.ShouldShow(
-		guidanceVisible,
-		distance,
-		CONFIG.SHOW_DISTANCE_STUDS,
-		CONFIG.HIDE_DISTANCE_STUDS,
-		firstContact,
-		firstContact and isThreatVisible(target, enemy)
-	)
+	guidanceVisible =
+		RaidGuidanceRules.ShouldShow(guidanceVisible, distance, CONFIG.SHOW_DISTANCE_STUDS, CONFIG.HIDE_DISTANCE_STUDS)
 	if not guidanceVisible then
 		cachedTargetPosition = nil
 		currentScreenGui.Enabled = false
@@ -470,7 +415,6 @@ local function refreshGuidanceTarget()
 	end
 
 	cachedTargetPosition = target
-	updateMarkerProminence(reduced, firstContact)
 	currentDistanceLabel.Text = `{math.floor(distance + 0.5)}{CONFIG.DISTANCE_SUFFIX}`
 	currentScreenGui.Enabled = true
 end

@@ -49,37 +49,20 @@ function RaidGuidanceRulesTests.Run(): TestReport
 	assert(not RaidGuidanceRules.ShouldShow(true, 200, 90, 120), "invalid distance thresholds were accepted")
 	casesTested += 1
 
-	local firstContactCases = {
-		{ distance = 75, targetVisible = false, reduced = false },
-		{ distance = 75, targetVisible = true, reduced = true },
-		{ distance = 90, targetVisible = true, reduced = true },
-		{ distance = 105, targetVisible = true, reduced = false },
-		{ distance = 160, targetVisible = true, reduced = false },
-	}
-	for _, testCase in firstContactCases do
-		local visible, reduced =
-			RaidGuidanceRules.ShouldShow(false, testCase.distance, 120, 90, true, testCase.targetVisible)
-		assert(visible, "First Contact lost its direction inside the ordinary guidance distance")
-		assert(
-			reduced == testCase.reduced,
-			"First Contact did not distinguish a nearby visible threat from an obscured approach"
-		)
-		casesTested += 1
-	end
 	assert(
-		not RaidGuidanceRules.ShouldShow(false, 75, 120, 90, false, false),
+		not RaidGuidanceRules.ShouldShow(false, 75, 120, 90),
 		"later raids inherited the First Contact close-range exception"
 	)
 	casesTested += 1
-	assert(
-		not RaidGuidanceRules.ShouldShow(false, math.huge, 120, 90, true, false),
-		"First Contact accepted an invalid target distance"
-	)
+	assert(not RaidGuidanceRules.ShouldShow(false, math.huge, 120, 90), "guidance accepted an invalid target distance")
 	casesTested += 1
 
 	local states = GameConfig.RAIDS.STATES
+	for _, state in states do
+		assert(not RaidGuidanceRules.IsGuidanceState(state, true, states), `First Contact retained guidance in {state}`)
+		casesTested += 1
+	end
 	for _, state in { states.WARNING, states.CINEMATIC } do
-		assert(RaidGuidanceRules.IsGuidanceState(state, true, states), "First Contact warning lost its approach marker")
 		assert(not RaidGuidanceRules.IsGuidanceState(state, false, states), "later raid warning behavior changed")
 		casesTested += 1
 	end
@@ -88,7 +71,7 @@ function RaidGuidanceRulesTests.Run(): TestReport
 		casesTested += 1
 	end
 	for _, state in { states.IDLE, states.CLEARED, states.ABORTED } do
-		assert(not RaidGuidanceRules.IsGuidanceState(state, true, states), "finished First Contact retained guidance")
+		assert(not RaidGuidanceRules.IsGuidanceState(state, false, states), "finished later raid retained guidance")
 		casesTested += 1
 	end
 

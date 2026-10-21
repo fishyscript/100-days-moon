@@ -836,7 +836,7 @@ local function FocusRingVisual(props: any)
 		ref = ringRef,
 	}, {
 		Corner = e("UICorner", { CornerRadius = UDim.new(0, 7) }),
-		Stroke = e("UIStroke", { Color = Colors.Accent, Thickness = 2, Transparency = 0.05 }),
+		Stroke = e("UIStroke", { Color = GameConfig.INTERACTION_HIGHLIGHT.COLOR, Thickness = 2, Transparency = 0.05 }),
 		Glyph = e("TextLabel", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			BackgroundColor3 = Colors.Accent,
@@ -1471,9 +1471,9 @@ local function TutorialGuidance(props: any)
 		highlight.Name = "TutorialTargetHighlight"
 		highlight.Adornee = adornee
 		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
-		highlight.FillColor = Colors.Accent
+		highlight.FillColor = GameConfig.INTERACTION_HIGHLIGHT.COLOR
 		highlight.FillTransparency = GameConfig.FOUNDATION.TUTORIAL.HIGHLIGHT_FILL_TRANSPARENCY
-		highlight.OutlineColor = Colors.Accent
+		highlight.OutlineColor = GameConfig.INTERACTION_HIGHLIGHT.COLOR
 		highlight.OutlineTransparency = GameConfig.FOUNDATION.TUTORIAL.HIGHLIGHT_OUTLINE_TRANSPARENCY
 		highlight.Parent = Workspace
 		return function()

@@ -35,10 +35,8 @@ function RaidGuidanceRules.ShouldShow(
 	currentlyVisible: boolean,
 	distanceStuds: number,
 	showDistanceStuds: number,
-	hideDistanceStuds: number,
-	firstContact: boolean?,
-	targetVisible: boolean?
-): (boolean, boolean)
+	hideDistanceStuds: number
+): boolean
 	if
 		type(currentlyVisible) ~= "boolean"
 		or not isFiniteNumber(distanceStuds)
@@ -48,21 +46,14 @@ function RaidGuidanceRules.ShouldShow(
 		or hideDistanceStuds < 0
 		or showDistanceStuds <= hideDistanceStuds
 	then
-		return false, false
+		return false
 	end
 
-	if firstContact == true then
-		return true, targetVisible == true and distanceStuds <= hideDistanceStuds
-	end
-	local visible = if currentlyVisible then distanceStuds > hideDistanceStuds else distanceStuds >= showDistanceStuds
-	return visible, false
+	return if currentlyVisible then distanceStuds > hideDistanceStuds else distanceStuds >= showDistanceStuds
 end
 
 function RaidGuidanceRules.IsGuidanceState(state: any, firstContact: boolean, states: { [string]: string }): boolean
-	return state == states.DROPPING
-		or state == states.ACTIVE
-		or state == states.INTERMISSION
-		or (firstContact and (state == states.WARNING or state == states.CINEMATIC))
+	return not firstContact and (state == states.DROPPING or state == states.ACTIVE or state == states.INTERMISSION)
 end
 
 return table.freeze(RaidGuidanceRules)

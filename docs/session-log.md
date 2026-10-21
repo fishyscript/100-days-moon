@@ -1363,3 +1363,117 @@ controls spec decision, then the raid pacing measurement.
 - **Next:** nothing for these harnesses. Text-slicing runners still break when
   a sliced function's neighbour is renamed; ending a slice at the next
   function, as the generator-upgrade helper does, avoids that.
+
+## 2026-10-21 - Codex - POI supply caches
+
+- **Changed:** implemented the [approved supply-cache spec](specs/poi-supply-caches.md):
+  shared catalog and pure roll/arc rules, server-owned prompts/opening/party
+  rewards/capacity retries/cleanup, and tagged client lid/status presentation.
+  All eight POI types now select one cache at Loot_01. Enemy, consumable and
+  astronaut tables were preserved; GameConfig gained only the CacheCatalog
+  require and CACHES export. Sources:
+  [LootCacheSystem](systems/LootCacheSystem.md),
+  [POILootSystem](systems/POILootSystem.md).
+- **Status:** source implementation complete, uncommitted as requested. No
+  Studio actions. The named rules command passes CacheLootRulesTests 863,
+  ExpeditionLootTests 33 and POIExpansionTests 1860; the full default
+  [rules runner](../tools/expedition-integration/run-rules-tests.mjs) also
+  passes, including the updated battery guarantee check. Temporary offline
+  [lifecycle tests](../tmp/supply-caches/run-runtime-tests.mjs) pass 41 checks
+  against production server/client source. StyLua passes all touched Luau;
+  the shared catalogs were checked without reformatting. New server/client
+  files and shared rules have no diagnostics with a fresh sourcemap; 92
+  unique dependency diagnostics match an isolated HEAD baseline. Evidence:
+  [typecheck output](../tmp/supply-caches/typecheck-fresh.txt),
+  [baseline](../tmp/supply-caches/typecheck-baseline.txt).
+  Independent read-only review found no actionable defects.
+- **Next:** (verify) install/confirm the Studio-owned SupplyCache template,
+  then run the [native acceptance checks](specs/poi-supply-caches.md#playtest-acceptance-checks),
+  including touch, grounding/hinges, two-player opening, late joins and real
+  capacity recovery. The authored asset and native behavior remain unverified.
+- **Decisions:** unspecified weights default to 1 per pool item; cyan/sand
+  colors and pulse brightness live in [CacheCatalog](../src/shared/Config/CacheCatalog.luau).
+  The existing [RifleBatteryCraftingTests](../src/server/Tests/RifleBatteryCraftingTests.luau)
+  assertion now follows the guaranteed battery inside ExpeditionCache.
+
+## 2026-10-21 - Claude - Overnight: V4 POI art, supply caches, three alien types
+
+- **Changed (one-shot delegation, the human asleep):** three specs written and
+  approved by the agent ([poi-remodel](specs/poi-remodel.md),
+  [poi-supply-caches](specs/poi-supply-caches.md),
+  [alien-rigs](specs/alien-rigs.md)), then implemented.
+  - **POI art V4:** a Blender kit (`assets/models/poi-kit/poi_kit.py`,
+    `build_common.py`) and eight site builds in `assets/models/poi-v4/`
+    in the camp-machine style; every V3 socket kept
+    (`socket-baseline-2026-10-21.json`); FBX/GLB exported with round-trip
+    checks. Numbers per site in the [poi-v4 brief](assets/poi-v4.md).
+    Claude built the cargo lander; Codex built the other seven from brief
+    files. Installer: `tools/model-install/build_poi_install_spec.py`,
+    `install/verify/restore_pois.luau` (Codex, reviewed); Rojo no longer
+    maps the POI or `ExpeditionPOILODs` RBXMs
+    ([WorldAssetManifest](WorldAssetManifest.md#superseded-by-v4-art-2026-10-21)).
+  - **Supply caches:** [LootCacheSystem](systems/LootCacheSystem.md),
+    `CacheCatalog`, `CacheLootRules`, `LootCacheController`, cache spawn
+    kind in [POILootSystem](systems/POILootSystem.md), the chest model
+    (`assets/models/supply-cache/`, [brief](assets/supply-cache.md)) and its
+    installer. Codex implemented the systems; Claude reviewed and fixed the
+    client tween target.
+  - **Aliens:** Scythe/Brute/Lancer rigs (`assets/models/aliens/`,
+    [brief](assets/aliens.md)), `BruteAlien` type and raid schedule in
+    `GameConfig`, `AuthoredPart` equipment with a `Muzzle` for the rifle in
+    `EnemyFactory`, Brute sockets in `POICatalog`, the rig installer, and
+    notes in [EnemySystem](systems/EnemySystem.md) and
+    [RaidDirector](systems/RaidDirector.md).
+  - **Studio hook:** `AddFuel:<n>` and `OpenCache` commands
+    ([StudioDebugHook](systems/StudioDebugHook.md)).
+  - Docs: [DESIGN.md](DESIGN.md) (POI/cache paragraph, Brute, raid table,
+    rig note), [MAP_GENERATION](MAP_GENERATION.md#poi-prefab-contract),
+    [POIEncounterSystem](systems/POIEncounterSystem.md) (no LOD tiers),
+    installer README sections for enemies, cache and POIs, index.
+- **Status:** committed in six focused commits; **nothing is in Studio
+  yet**. Offline: all 20 rules suites pass (`run-rules-tests.mjs`, incl.
+  CacheLootRulesTests 863, StudioDebugCommandRulesTests 127, hook runtime
+  546, ExpeditionIntegrationTests 72); POI builder tests 9/9; `stylua`
+  clean; `luau-lsp` shows no diagnostics in touched files (the two in
+  `RifleBatteryCraftingTests` lines 16/20 predate this work). Studio fast
+  mode with **stand-in** rigs and cache (dev place, unsaved): no
+  EnemyFactory/EnemySystem/LootCacheSystem warnings at init; Sword and
+  Rifle aliens animate on the new rigs, the Lancer fires from the cannon
+  muzzle, a Brute deploys in Escalation wave 3 and attacks the shield;
+  `AddFuel:150` reaches generator level 2; three caches spawn Sealed;
+  `OpenCache` opens one (state Open, prompt removed, 15 StarDust pending,
+  RationBar + Battery + Coal_Chunk on the arc, light off, strip sand).
+  POI installer dry runs in Edit mode: cargo lander inline spec and the
+  chunked two-site spec (Crimson anomaly, mass driver) all install,
+  verify PASS and restore cleanly; the original V3 templates are back in
+  place and the loader folder is removed. The dev place still holds the
+  unsaved enemy and cache stand-ins
+  (`EnemyRigInstaller = Enemies_2026_10_21_v1`,
+  `SupplyCacheInstaller = SupplyCache_2026_10_21_v1`; originals in
+  `ServerStorage.ModelBackups.Enemies_Pre2026_10_21`).
+- **Next (human, morning):** 1. In the dev place, File → Import 3D each FBX
+  with separate named MeshParts, no merging, studs, no rig:
+  `assets/models/aliens/Alien_Scythe.fbx`, `Alien_Brute.fbx`,
+  `Alien_Lancer.fbx` (top-level Models `Alien_Scythe`, `Alien_Brute`,
+  `Alien_Lancer`), `assets/models/supply-cache/SupplyCache.fbx`
+  (`SupplyCache`), and `assets/models/poi-v4/<slug>/<POIId>.fbx` (Models
+  named `<POIId>`). 2. Set `MODE = "import"` in `install_enemies.luau` and
+  `install_cache.luau`, rebuild all three specs, then run the commands in
+  `tools/model-install/out/manifest.json` order (enemies, cache, then the
+  POI loader, install, verify, cleanup). 3. Save the place; the stand-ins
+  are replaced by the installs. 4. Playtest the spec acceptance checks:
+  touch prompt on a cache, lid tween, Brute melee on a player, walk every
+  POI entrance/ramp, Crimson pulse, phone/tablet/desktop views.
+- **Open (verify):** lid tween and sounds (client tweens do not step in a
+  headless session); Brute damage on players and corpse carry; Brute
+  pathing at 3-stud agent radius; phone frame time with near-only POI art;
+  retained Studio LOD children; raid balance with Brutes; the imported mesh
+  fits (0.05-stud gate) and the Rifle's authored muzzle aim; whether the
+  reused Sword clips read well on the Brute.
+- **Decisions:** V4 keeps variant `V3` and every socket so generation code
+  is untouched; caches replace the loose expedition loot profiles
+  (`ExpeditionMeals/Protein/Battery`) and the Battery guarantee moves into
+  `ExpeditionCache`; Brutes replace one Sword per late wave so totals are
+  unchanged; renders committed are `sheet.png` and `beauty-three-quarter.png`
+  only; `tools/model-install/out/` stays untracked. Codex jobs ran from
+  brief files in `tmp/codex-briefs/` (not committed).

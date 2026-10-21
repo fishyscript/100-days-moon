@@ -113,9 +113,21 @@ the generator remains inactive.
 
 Four additional expedition sites spawn once each: Buried Research Habitat and
 Broken Ridge Relay in level 4, Broken Mass Driver and Crimson Containment Site
-in level 5. They use existing Sword/Rifle Alien encounters, finite food/battery
-loot, independent collision and three visual detail levels. Existing ten
-astronaut rescues and two chambers remain unchanged.
+in level 5. They use Sword/Rifle Alien encounters (the mass driver and the
+containment site each add one Brute), finite food/battery loot and
+independent collision. Existing ten astronaut rescues and two chambers remain
+unchanged.
+
+All eight POI types were remodeled in the camp-machine art style on
+2026-10-21 ([poi-remodel spec](specs/poi-remodel.md),
+[poi-v4 brief](assets/poi-v4.md)); the V4 art keeps every V3 socket and
+ships a single near detail level instead of the earlier three. Every POI also
+holds one sealed supply cache at its `Loot_01` socket
+([poi-supply-caches spec](specs/poi-supply-caches.md)): a player holds the
+prompt for 0.6 seconds, the lid opens, a guaranteed item plus two pool draws
+land in an arc in front of the chest, and the whole party is paid 15, 30 or
+50 StarDust (field, expedition and Crimson caches). Caches require generator
+level 2 like the rest of POI loot and are one-shot per run.
 
 ### Oxygen
 - Each player has a personal O2 tank; depletes at a universal rate outside
@@ -287,19 +299,22 @@ astronaut rescues and two chambers remain unchanged.
   presentation retain their separate opening schedules.
 - Recurring raids use the latest configured difficulty for the displayed day;
   the day-10 definition is the baseline before its marker. First Contact and
-  the baseline remain SwordAlien-only,
-  and recurring raids from the day-20 difficulty onward mix both types.
+  the baseline remain SwordAlien-only, recurring raids from the day-20
+  difficulty onward mix Sword and Rifle, and from day 35 the last wave of
+  each raid (waves 2 and 3 at day 95) brings one Brute in place of a Sword,
+  so wave totals are unchanged (2026-10-21,
+  [alien-rigs spec](specs/alien-rigs.md)).
 
-| Difficulty marker | Wave compositions (Sword / Rifle) |
+| Difficulty marker | Wave compositions (Sword / Rifle / Brute) |
 | ---: | --- |
 | First Contact | 1 / 0, 2 / 0 |
 | Baseline / day 10 | 3 / 0, 3 / 0 |
 | 20 | 2 / 1, 3 / 1 |
-| 35 | 2 / 1, 3 / 1, 3 / 1 |
-| 50 | 3 / 1, 3 / 1, 4 / 1 |
-| 70 | 3 / 1, 4 / 1, 4 / 2 |
-| 85 | 4 / 1, 4 / 2, 5 / 2 |
-| 95 | 4 / 2, 5 / 2, 5 / 3 |
+| 35 | 2 / 1, 3 / 1, 2 / 1 / 1 |
+| 50 | 3 / 1, 3 / 1, 3 / 1 / 1 |
+| 70 | 3 / 1, 4 / 1, 3 / 2 / 1 |
+| 85 | 4 / 1, 4 / 2, 4 / 2 / 1 |
+| 95 | 4 / 2, 4 / 2 / 1, 4 / 3 / 1 |
 
 - The server owns the schedule, party-size scaling, cinematic timeline,
   deployment, wave completion, and cleanup. Clients only render replicated
@@ -353,6 +368,12 @@ astronaut rescues and two chambers remain unchanged.
   additional enemy types, and cinematic arrivals can replace that presentation
   without changing the raid lifecycle.
 - SwordAliens remove three raw shield units per successful shield strike.
+- BruteAliens (day 35 and later, plus late expedition POIs) are the slow,
+  heavy melee type: 150 health, walk speed 9, a 5.5-stud reach, 35 damage per
+  hit after a 0.8-second windup, five raw shield units per shield strike and
+  a 35-fuel corpse. They share the Sword coordination rules and animation
+  clips until their own swing is authored (2026-10-21,
+  [alien-rigs spec](specs/alien-rigs.md)).
 - RifleAliens keep their distance and fire straight, server-authoritative
   Energy Rifle bolts at 150 studs per second. The active shield intercepts an
   incoming bolt before it can hit a protected player and loses two raw units.
@@ -375,9 +396,12 @@ astronaut rescues and two chambers remain unchanged.
   committed alien remains outside, it pressures the shield normally instead of
   walking through it; generator focus resumes once the alien is inside or the
   shield falls again. POI-bound enemies remain excluded.
-- The current RifleAlien is a temporary R6 body using the default R6 movement
-  and tool-hold animations. Custom art and firing animations may replace that
-  presentation later without changing the ranged-combat contract.
+- All three aliens use authored R6-topology rigs since 2026-10-21 (the
+  Scythe, Brute and Lancer bodies in the [aliens brief](assets/aliens.md)):
+  one chitin family with crimson cores, a bone blade, a bone club and an arm
+  cannon whose muzzle is the Lancer's shot origin. Movement and tool-hold
+  clips are still the default R6 animations; firing and heavy-swing clips may
+  replace that presentation later without changing the combat contract.
 
 ### Combat V2 baseline
 

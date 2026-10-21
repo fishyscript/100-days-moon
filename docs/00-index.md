@@ -39,6 +39,15 @@ note for the area they are touching.
 
 - [ITEM_MODELS.md](ITEM_MODELS.md) — item model workflow.
 - [RAID_TEMPORARY_ASSETS.md](RAID_TEMPORARY_ASSETS.md) — temporary raid assets to replace.
+- [assets/poi-v4.md](assets/poi-v4.md) — the eight V4 POI site models (2026-10-21).
+- [assets/aliens.md](assets/aliens.md) — Scythe, Brute and Lancer enemy rigs.
+- [assets/supply-cache.md](assets/supply-cache.md) — the POI loot chest.
+
+## Specs (October 2026)
+
+- [specs/poi-remodel.md](specs/poi-remodel.md) — POI art remodel in the camp-machine style.
+- [specs/poi-supply-caches.md](specs/poi-supply-caches.md) — sealed loot caches at every POI.
+- [specs/alien-rigs.md](specs/alien-rigs.md) — three alien types on authored rigs.
 
 ## UI
 
@@ -101,6 +110,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [LobbyRuntime](systems/LobbyRuntime.md)
 - [LobbySprintSystem](systems/LobbySprintSystem.md)
 - [LobbyTutorialStatusSystem](systems/LobbyTutorialStatusSystem.md)
+- [LootCacheSystem](systems/LootCacheSystem.md)
 - [LowGravitySystem](systems/LowGravitySystem.md)
 - [MapGenerationSystem](systems/MapGenerationSystem.md)
 - [MapRevealSystem](systems/MapRevealSystem.md)

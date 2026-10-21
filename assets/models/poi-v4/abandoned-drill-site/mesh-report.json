@@ -1,0 +1,1739 @@
+{
+  "object_count": 32,
+  "triangles": 12752,
+  "bounds_min": [
+    -34.75,
+    -31.682074,
+    -0.202196
+  ],
+  "bounds_max": [
+    35.808006,
+    21.001297,
+    40.0
+  ],
+  "dimensions": [
+    70.558006,
+    52.683371,
+    40.202196
+  ],
+  "objects": [
+    {
+      "name": "DRL_CavePortal_Charcoal",
+      "triangles": 220,
+      "vertices": 120,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -34.75,
+        -6.85,
+        0.1
+      ],
+      "bounds_max": [
+        -33.25,
+        6.85,
+        12.950001
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_CavePortal_Cyan",
+      "triangles": 12,
+      "vertices": 8,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -33.125,
+        -1.9,
+        12.0
+      ],
+      "bounds_max": [
+        -33.055,
+        1.9,
+        12.200001
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_CavePortal_Orange",
+      "triangles": 220,
+      "vertices": 120,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -34.25,
+        -5.16,
+        1.257
+      ],
+      "bounds_max": [
+        -33.75,
+        5.16,
+        11.260001
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Crates_Charcoal",
+      "triangles": 1320,
+      "vertices": 720,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -31.332615,
+        -14.093544,
+        0.0
+      ],
+      "bounds_max": [
+        4.275548,
+        21.001297,
+        2.78
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Crates_Orange",
+      "triangles": 72,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -31.056696,
+        -13.990952,
+        0.674
+      ],
+      "bounds_max": [
+        3.990773,
+        20.915356,
+        0.894
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Crates_Sand",
+      "triangles": 324,
+      "vertices": 168,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -31.264244,
+        -14.025175,
+        0.0
+      ],
+      "bounds_max": [
+        4.21229,
+        20.93804,
+        2.8
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Crates_Yellow",
+      "triangles": 264,
+      "vertices": 144,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -29.680717,
+        -13.928981,
+        1.19
+      ],
+      "bounds_max": [
+        2.808435,
+        17.920225,
+        1.89
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Dressing_Basalt",
+      "triangles": 112,
+      "vertices": 64,
+      "materials": [
+        "Slate_Basalt"
+      ],
+      "bounds_min": [
+        25.024151,
+        -24.914968,
+        0.042471
+      ],
+      "bounds_max": [
+        33.978622,
+        -19.907337,
+        1.749735
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Dressing_Charcoal",
+      "triangles": 640,
+      "vertices": 342,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -34.698498,
+        -31.682074,
+        -0.202196
+      ],
+      "bounds_max": [
+        35.760452,
+        18.711636,
+        16.243938
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Dressing_Cyan",
+      "triangles": 144,
+      "vertices": 80,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -29.548534,
+        -24.644171,
+        4.315
+      ],
+      "bounds_max": [
+        31.455437,
+        17.064816,
+        15.993878
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Dressing_Orange",
+      "triangles": 1620,
+      "vertices": 856,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -33.895023,
+        -30.739685,
+        0.5
+      ],
+      "bounds_max": [
+        34.761047,
+        -15.310734,
+        7.277606
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Dressing_Recess",
+      "triangles": 48,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -33.159889,
+        -24.508688,
+        2.29
+      ],
+      "bounds_max": [
+        -29.600689,
+        -23.80477,
+        4.31
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Dressing_Sage",
+      "triangles": 152,
+      "vertices": 80,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -34.11927,
+        -24.551456,
+        0.5
+      ],
+      "bounds_max": [
+        35.766983,
+        -11.712399,
+        7.047511
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Dressing_Sand",
+      "triangles": 208,
+      "vertices": 112,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -34.087395,
+        -24.519581,
+        -0.202196
+      ],
+      "bounds_max": [
+        35.808006,
+        17.296307,
+        15.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Dressing_Steel",
+      "triangles": 760,
+      "vertices": 400,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        2.923274,
+        -30.690302,
+        0.5
+      ],
+      "bounds_max": [
+        15.076726,
+        -24.309698,
+        3.3
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Dressing_Yellow",
+      "triangles": 264,
+      "vertices": 144,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -33.987984,
+        -31.455019,
+        0.575
+      ],
+      "bounds_max": [
+        15.82604,
+        -23.591408,
+        2.95
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Drill_Charcoal",
+      "triangles": 1332,
+      "vertices": 696,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        3.067524,
+        -5.229949,
+        0.0
+      ],
+      "bounds_max": [
+        28.004955,
+        17.592436,
+        39.955002
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Drill_Orange",
+      "triangles": 552,
+      "vertices": 312,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        7.721469,
+        -1.548193,
+        6.724193
+      ],
+      "bounds_max": [
+        23.589718,
+        12.888257,
+        37.309998
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Drill_PanelFasteners",
+      "triangles": 384,
+      "vertices": 216,
+      "materials": [
+        "Metal_PanelFasteners"
+      ],
+      "bounds_min": [
+        13.25,
+        1.25,
+        14.355111
+      ],
+      "bounds_max": [
+        18.75,
+        6.75,
+        39.344891
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Drill_Sage",
+      "triangles": 924,
+      "vertices": 504,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        7.380965,
+        -1.74307,
+        5.756596
+      ],
+      "bounds_max": [
+        23.881382,
+        13.294232,
+        39.200001
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Drill_Sand",
+      "triangles": 504,
+      "vertices": 264,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        4.321087,
+        -4.074809,
+        1.175
+      ],
+      "bounds_max": [
+        26.776142,
+        16.403233,
+        40.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Drill_Steel",
+      "triangles": 852,
+      "vertices": 436,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        13.200001,
+        1.2,
+        0.925
+      ],
+      "bounds_max": [
+        20.685198,
+        6.8,
+        36.5
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Drill_Yellow",
+      "triangles": 264,
+      "vertices": 144,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        4.365037,
+        -3.459184,
+        0.93
+      ],
+      "bounds_max": [
+        26.541159,
+        16.763042,
+        1.17
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_ShelterKeys_Yellow",
+      "triangles": 144,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -18.739998,
+        -13.585531,
+        3.549507
+      ],
+      "bounds_max": [
+        -11.259999,
+        -13.392199,
+        3.718283
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_ShelterScreen_Cyan",
+      "triangles": 36,
+      "vertices": 24,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -18.849998,
+        -14.407141,
+        3.724036
+      ],
+      "bounds_max": [
+        -11.15,
+        -13.635489,
+        4.289404
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Shelter_Charcoal",
+      "triangles": 740,
+      "vertices": 392,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -24.075001,
+        -26.632431,
+        -0.090591
+      ],
+      "bounds_max": [
+        -5.925,
+        -11.0,
+        9.8
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Shelter_Cyan",
+      "triangles": 12,
+      "vertices": 8,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -17.5,
+        -23.410002,
+        9.299999
+      ],
+      "bounds_max": [
+        -12.5,
+        -23.35,
+        9.5
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Shelter_Orange",
+      "triangles": 24,
+      "vertices": 16,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -24.049999,
+        -22.35,
+        2.7
+      ],
+      "bounds_max": [
+        -5.95,
+        -11.65,
+        3.3
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Shelter_Recess",
+      "triangles": 88,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -24.080002,
+        -20.0,
+        5.1
+      ],
+      "bounds_max": [
+        -5.92,
+        -16.0,
+        6.9
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Shelter_Sage",
+      "triangles": 68,
+      "vertices": 40,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -24.050001,
+        -22.35,
+        0.6
+      ],
+      "bounds_max": [
+        -5.949999,
+        -11.65,
+        2.425
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Shelter_Sand",
+      "triangles": 400,
+      "vertices": 196,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -24.4,
+        -23.4,
+        0.6
+      ],
+      "bounds_max": [
+        -5.6,
+        -10.6,
+        10.299999
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "DRL_Shelter_Yellow",
+      "triangles": 48,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -22.9,
+        -26.645771,
+        0.060498
+      ],
+      "bounds_max": [
+        -7.1,
+        -17.5,
+        0.81
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "MODEL_SCALE": 1.0,
+  "units": "studs",
+  "family_materials": {
+    "Sage": {
+      "material_name": "SmoothPlastic_Sage",
+      "srgb_hex": "#737A65",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Sand": {
+      "material_name": "SmoothPlastic_Sand",
+      "srgb_hex": "#B4A186",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Charcoal": {
+      "material_name": "SmoothPlastic_Charcoal",
+      "srgb_hex": "#3B3F42",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Yellow": {
+      "material_name": "SmoothPlastic_Yellow",
+      "srgb_hex": "#D2992D",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Orange": {
+      "material_name": "SmoothPlastic_Orange",
+      "srgb_hex": "#BC6E3F",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Bolts": {
+      "material_name": "Metal_Bolts",
+      "srgb_hex": "#787776",
+      "RobloxMaterial": "Metal"
+    },
+    "PanelFasteners": {
+      "material_name": "Metal_PanelFasteners",
+      "srgb_hex": "#4D4F50",
+      "RobloxMaterial": "Metal"
+    },
+    "Collars": {
+      "material_name": "Metal_Collars",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Steel": {
+      "material_name": "Metal_Steel",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Cyan": {
+      "material_name": "Neon_Cyan",
+      "srgb_hex": "#5BF2FA",
+      "RobloxMaterial": "Neon"
+    },
+    "Recess": {
+      "material_name": "SmoothPlastic_Recess",
+      "srgb_hex": "#090908",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Crimson": {
+      "material_name": "Neon_Crimson",
+      "srgb_hex": "#FF2A34",
+      "RobloxMaterial": "Neon"
+    },
+    "CrimsonDark": {
+      "material_name": "SmoothPlastic_CrimsonDark",
+      "srgb_hex": "#5A0C14",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Rubber": {
+      "material_name": "Rubber_Rubber",
+      "srgb_hex": "#1E1F20",
+      "RobloxMaterial": "Rubber"
+    },
+    "Basalt": {
+      "material_name": "Slate_Basalt",
+      "srgb_hex": "#4A4B4E",
+      "RobloxMaterial": "Slate"
+    },
+    "Solar": {
+      "material_name": "Glass_Solar",
+      "srgb_hex": "#1F2B48",
+      "RobloxMaterial": "Glass"
+    },
+    "Glass": {
+      "material_name": "Glass_Glass",
+      "srgb_hex": "#1B2A30",
+      "RobloxMaterial": "Glass"
+    },
+    "Bone": {
+      "material_name": "SmoothPlastic_Bone",
+      "srgb_hex": "#C9BBA6",
+      "RobloxMaterial": "SmoothPlastic"
+    }
+  },
+  "optionalCaveObjects": [
+    "DRL_CavePortal_Charcoal",
+    "DRL_CavePortal_Cyan",
+    "DRL_CavePortal_Orange"
+  ],
+  "neon_objects": [
+    "DRL_Shelter_Cyan",
+    "DRL_Dressing_Cyan",
+    "DRL_ShelterScreen_Cyan",
+    "DRL_CavePortal_Cyan"
+  ],
+  "source_sha256": {
+    "build.py": "8ad466566365e72bc6d1a30797b343152b25394067d7846ead51ead4c9175e5c",
+    "poi_kit.py": "90dc5f924a2690311aa001d8cb100c4f6f9712ceccbb6c4060b197aeee8b3261",
+    "build_common.py": "6b5c58e9d5886c675f791b613db5c95bc0168e81ccfd8d1c2c8f54e76aaaf391",
+    "palette.json": "8aec5acc1be07274b5ce54ba01fb6bdced454f8cc3b4e495f2e617b25b09d7ee"
+  },
+  "export_roundtrip_fbx": {
+    "object_count": true,
+    "names": true,
+    "triangles": true,
+    "single_material": true
+  }
+}

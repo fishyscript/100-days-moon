@@ -1,0 +1,37 @@
+{
+  "scope": "Offline exports and sampled collision geometry; not Studio, terrain, touch or gameplay proof",
+  "poiId": "AbandonedDrillSite",
+  "checks": [
+    "Every non-loot baseline socket preserved exactly",
+    "All protected sockets have 1.5 studs of true yaw/pitch OBB clearance",
+    "Source digest, all exports, FBX roundtrip, budgets and six 800px renders pass",
+    "Cache footprint and four-stud front approach clear in pitched collision geometry",
+    "Five-stud wide cave approach and shelter entrance remain open through seven-stud height"
+  ],
+  "colliders": 35,
+  "minimum_socket_clearance": {
+    "AstronautSpawns": 5.0,
+    "EnemySpawns": 13.011,
+    "ConsumableSpawns": 8.0,
+    "LootSpawns": 6.0
+  },
+  "mesh_report": {
+    "object_count": 32,
+    "triangles": 12752,
+    "dimensions": [
+      70.558006,
+      52.683371,
+      40.202196
+    ],
+    "bounds_min": [
+      -34.75,
+      -31.682074,
+      -0.202196
+    ],
+    "bounds_max": [
+      35.808006,
+      21.001297,
+      40.0
+    ]
+  }
+}

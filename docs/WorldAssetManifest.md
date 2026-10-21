@@ -873,3 +873,17 @@ Native server food/mining checks, three representative manifest/sampler seeds,
 client LOD fixtures and actual Terrain skirt probes pass; see the integration
 checkpoint for exact scope. Full combat, touch input, network streaming stress,
 device performance and live publication are not established by these checks.
+
+### Superseded by V4 art (2026-10-21)
+
+All eight POI templates are being replaced by the V4 builds in
+`assets/models/poi-v4/` ([brief](assets/poi-v4.md),
+[spec](specs/poi-remodel.md)), installed into `ServerStorage.Assets.POIs` by
+`tools/model-install/install_pois.luau` rather than by Rojo.
+`default.project.json` no longer maps the eight POI RBXMs or the four
+`ReplicatedStorage.ExpeditionPOILODs` libraries; both folders keep
+`$ignoreUnknownInstances` so Studio-owned templates survive syncs. The files
+under `assets/models/expedition-runtime/native/` stay in the repo as the
+pre-V4 record. V4 keeps every V3 socket position
+(`assets/models/poi-v4/socket-baseline-2026-10-21.json`) and ships no LOD
+tiers (verify phone performance once the meshes are in Studio).

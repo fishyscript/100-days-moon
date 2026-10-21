@@ -1,0 +1,2133 @@
+{
+  "object_count": 40,
+  "triangles": 17344,
+  "bounds_min": [
+    -38.954338,
+    -38.161358,
+    -0.295978
+  ],
+  "bounds_max": [
+    36.088284,
+    32.342358,
+    52.243778
+  ],
+  "dimensions": [
+    75.042622,
+    70.503716,
+    52.539756
+  ],
+  "objects": [
+    {
+      "name": "RLY_CablesCollars_Metal",
+      "triangles": 368,
+      "vertices": 192,
+      "materials": [
+        "Metal_Collars"
+      ],
+      "bounds_min": [
+        -16.020649,
+        -23.02219,
+        1.230146
+      ],
+      "bounds_max": [
+        26.306313,
+        12.631894,
+        3.165168
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Cables_Charcoal",
+      "triangles": 192,
+      "vertices": 100,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -16.067694,
+        -23.067638,
+        0.09284
+      ],
+      "bounds_max": [
+        30.159348,
+        12.579556,
+        3.152487
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_ConsoleKeys_Yellow",
+      "triangles": 48,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -8.940001,
+        -5.085532,
+        4.929508
+      ],
+      "bounds_max": [
+        -7.06,
+        -4.892198,
+        5.098283
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_ConsoleScreen_Cyan",
+      "triangles": 12,
+      "vertices": 8,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -9.05,
+        -5.907139,
+        5.104036
+      ],
+      "bounds_max": [
+        -6.95,
+        -5.135488,
+        5.669404
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Console_Charcoal",
+      "triangles": 152,
+      "vertices": 80,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -9.3,
+        -6.282386,
+        2.1
+      ],
+      "bounds_max": [
+        -6.7,
+        -4.2,
+        5.671877
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Crates_Charcoal",
+      "triangles": 440,
+      "vertices": 240,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        15.178274,
+        -6.497262,
+        0.0
+      ],
+      "bounds_max": [
+        18.821726,
+        -3.502738,
+        2.18
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Crates_Orange",
+      "triangles": 24,
+      "vertices": 16,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        15.43236,
+        -6.444345,
+        0.506
+      ],
+      "bounds_max": [
+        18.56764,
+        -3.555656,
+        0.726
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Crates_Sand",
+      "triangles": 108,
+      "vertices": 56,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        15.233294,
+        -6.442242,
+        0.0
+      ],
+      "bounds_max": [
+        18.766705,
+        -3.557758,
+        2.2
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Crates_Yellow",
+      "triangles": 88,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        15.690269,
+        -6.467095,
+        0.86
+      ],
+      "bounds_max": [
+        17.879084,
+        -5.975228,
+        1.56
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_DeckEdge_Yellow",
+      "triangles": 216,
+      "vertices": 144,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -38.816971,
+        -37.706291,
+        0.190498
+      ],
+      "bounds_max": [
+        4.39,
+        10.7,
+        2.41
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_DeckFrame_Charcoal",
+      "triangles": 636,
+      "vertices": 374,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -38.954338,
+        -37.980919,
+        -0.099208
+      ],
+      "bounds_max": [
+        4.5,
+        11.0,
+        2.3
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_DeckPlate_Steel",
+      "triangles": 108,
+      "vertices": 72,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -38.684566,
+        -37.754513,
+        0.173914
+      ],
+      "bounds_max": [
+        4.25,
+        10.75,
+        2.4
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_DeckSlots_Recess",
+      "triangles": 1524,
+      "vertices": 1016,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -38.360653,
+        -37.553478,
+        0.30038
+      ],
+      "bounds_max": [
+        3.95,
+        10.545,
+        2.416
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_DishBaseBolts_Yellow",
+      "triangles": 176,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -1.50813,
+        13.49187,
+        7.105
+      ],
+      "bounds_max": [
+        11.50813,
+        26.508131,
+        7.275
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_DishBase_Charcoal",
+      "triangles": 396,
+      "vertices": 216,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -2.5,
+        12.5,
+        0.0
+      ],
+      "bounds_max": [
+        12.5,
+        27.5,
+        7.125
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Dish_Charcoal",
+      "triangles": 2772,
+      "vertices": 1452,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -18.199186,
+        1.332901,
+        6.880694
+      ],
+      "bounds_max": [
+        28.203245,
+        25.146475,
+        52.243778
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Dish_Sand",
+      "triangles": 572,
+      "vertices": 360,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -17.696323,
+        1.341366,
+        1.3
+      ],
+      "bounds_max": [
+        27.696323,
+        27.620001,
+        50.225029
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Dish_Steel",
+      "triangles": 1192,
+      "vertices": 640,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -18.056414,
+        1.63771,
+        8.883274
+      ],
+      "bounds_max": [
+        28.056414,
+        24.728428,
+        51.96484
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_FallenMastLegs_Charcoal",
+      "triangles": 256,
+      "vertices": 144,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        29.63986,
+        3.445006,
+        -0.070808
+      ],
+      "bounds_max": [
+        34.904015,
+        23.448055,
+        5.196037
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_FallenMastRungs_Sand",
+      "triangles": 384,
+      "vertices": 240,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        30.598597,
+        3.426648,
+        0.884133
+      ],
+      "bounds_max": [
+        34.842091,
+        20.143469,
+        5.134221
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Fasteners_Metal",
+      "triangles": 672,
+      "vertices": 378,
+      "materials": [
+        "Metal_PanelFasteners"
+      ],
+      "bounds_min": [
+        -15.527404,
+        -18.890001,
+        1.584089
+      ],
+      "bounds_max": [
+        25.527405,
+        27.710001,
+        41.618435
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Hardware_Yellow",
+      "triangles": 1600,
+      "vertices": 856,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -13.05,
+        -18.9,
+        0.85
+      ],
+      "bounds_max": [
+        35.847012,
+        27.750002,
+        35.650883
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Lights_Cyan",
+      "triangles": 60,
+      "vertices": 40,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -2.6,
+        -19.01,
+        5.24
+      ],
+      "bounds_max": [
+        10.490001,
+        -0.99,
+        11.59
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_RailsPosts_Yellow",
+      "triangles": 1440,
+      "vertices": 777,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -38.925301,
+        -38.161358,
+        0.263677
+      ],
+      "bounds_max": [
+        4.44,
+        10.59,
+        4.8
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_RailsRails_Charcoal",
+      "triangles": 280,
+      "vertices": 168,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -38.894489,
+        -38.083847,
+        1.514281
+      ],
+      "bounds_max": [
+        4.417696,
+        10.567615,
+        4.867615
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Ridge_Basalt",
+      "triangles": 112,
+      "vertices": 64,
+      "materials": [
+        "Slate_Basalt"
+      ],
+      "bounds_min": [
+        -11.202622,
+        -7.825787,
+        -0.295978
+      ],
+      "bounds_max": [
+        36.088284,
+        32.342358,
+        2.700047
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_ShelterBaseBolts_Yellow",
+      "triangles": 176,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -12.080118,
+        -18.080118,
+        1.905
+      ],
+      "bounds_max": [
+        12.080118,
+        -1.919881,
+        2.075
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_ShelterBase_Charcoal",
+      "triangles": 396,
+      "vertices": 216,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -13.0,
+        -19.0,
+        0.0
+      ],
+      "bounds_max": [
+        13.0,
+        -1.0,
+        1.925
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Shelter_Charcoal",
+      "triangles": 648,
+      "vertices": 368,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -13.1,
+        -19.4,
+        1.9
+      ],
+      "bounds_max": [
+        13.1,
+        -0.6,
+        13.395
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Shelter_Orange",
+      "triangles": 252,
+      "vertices": 168,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -16.172413,
+        -18.852501,
+        4.475
+      ],
+      "bounds_max": [
+        26.172413,
+        27.654999,
+        48.653641
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Shelter_Sage",
+      "triangles": 348,
+      "vertices": 184,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -12.825,
+        -18.5,
+        1.8
+      ],
+      "bounds_max": [
+        12.825,
+        -1.5,
+        13.349999
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Shelter_Sand",
+      "triangles": 540,
+      "vertices": 280,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -12.9,
+        -19.200001,
+        2.1
+      ],
+      "bounds_max": [
+        12.9,
+        -0.8,
+        13.075001
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_SolarCells_Solar",
+      "triangles": 228,
+      "vertices": 152,
+      "materials": [
+        "Glass_Solar"
+      ],
+      "bounds_min": [
+        18.033064,
+        -30.302422,
+        0.07
+      ],
+      "bounds_max": [
+        34.914745,
+        -17.810081,
+        5.455225
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_SolarFrame_Charcoal",
+      "triangles": 88,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        17.716034,
+        -28.878572,
+        1.927264
+      ],
+      "bounds_max": [
+        34.283966,
+        -17.121428,
+        5.472735
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_SolarPosts_Sand",
+      "triangles": 176,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        20.920853,
+        -24.801464,
+        0.0
+      ],
+      "bounds_max": [
+        31.079147,
+        -21.198536,
+        3.7
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_UtilitiesBase_Charcoal",
+      "triangles": 264,
+      "vertices": 144,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -18.15,
+        -1.65,
+        0.0
+      ],
+      "bounds_max": [
+        23.549999,
+        10.65,
+        8.06
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_UtilitiesHandle_Yellow",
+      "triangles": 88,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -14.91,
+        -1.7,
+        2.9
+      ],
+      "bounds_max": [
+        22.550001,
+        7.5,
+        4.42
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_UtilitiesStripe_Orange",
+      "triangles": 24,
+      "vertices": 16,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -17.700001,
+        -1.524,
+        2.27
+      ],
+      "bounds_max": [
+        23.040001,
+        7.5,
+        2.746
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_UtilitiesVents_Recess",
+      "triangles": 72,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -17.0,
+        -1.525,
+        4.33
+      ],
+      "bounds_max": [
+        22.200001,
+        7.505,
+        6.406
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RLY_Utilities_Sage",
+      "triangles": 216,
+      "vertices": 112,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -18.0,
+        -1.5,
+        1.1
+      ],
+      "bounds_max": [
+        23.4,
+        10.5,
+        7.9
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "MODEL_SCALE": 1.0,
+  "units": "studs",
+  "family_materials": {
+    "Sage": {
+      "material_name": "SmoothPlastic_Sage",
+      "srgb_hex": "#737A65",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Sand": {
+      "material_name": "SmoothPlastic_Sand",
+      "srgb_hex": "#B4A186",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Charcoal": {
+      "material_name": "SmoothPlastic_Charcoal",
+      "srgb_hex": "#3B3F42",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Yellow": {
+      "material_name": "SmoothPlastic_Yellow",
+      "srgb_hex": "#D2992D",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Orange": {
+      "material_name": "SmoothPlastic_Orange",
+      "srgb_hex": "#BC6E3F",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Bolts": {
+      "material_name": "Metal_Bolts",
+      "srgb_hex": "#787776",
+      "RobloxMaterial": "Metal"
+    },
+    "PanelFasteners": {
+      "material_name": "Metal_PanelFasteners",
+      "srgb_hex": "#4D4F50",
+      "RobloxMaterial": "Metal"
+    },
+    "Collars": {
+      "material_name": "Metal_Collars",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Steel": {
+      "material_name": "Metal_Steel",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Cyan": {
+      "material_name": "Neon_Cyan",
+      "srgb_hex": "#5BF2FA",
+      "RobloxMaterial": "Neon"
+    },
+    "Recess": {
+      "material_name": "SmoothPlastic_Recess",
+      "srgb_hex": "#090908",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Crimson": {
+      "material_name": "Neon_Crimson",
+      "srgb_hex": "#FF2A34",
+      "RobloxMaterial": "Neon"
+    },
+    "CrimsonDark": {
+      "material_name": "SmoothPlastic_CrimsonDark",
+      "srgb_hex": "#5A0C14",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Rubber": {
+      "material_name": "Rubber_Rubber",
+      "srgb_hex": "#1E1F20",
+      "RobloxMaterial": "Rubber"
+    },
+    "Basalt": {
+      "material_name": "Slate_Basalt",
+      "srgb_hex": "#4A4B4E",
+      "RobloxMaterial": "Slate"
+    },
+    "Solar": {
+      "material_name": "Glass_Solar",
+      "srgb_hex": "#1F2B48",
+      "RobloxMaterial": "Glass"
+    },
+    "Glass": {
+      "material_name": "Glass_Glass",
+      "srgb_hex": "#1B2A30",
+      "RobloxMaterial": "Glass"
+    },
+    "Bone": {
+      "material_name": "SmoothPlastic_Bone",
+      "srgb_hex": "#C9BBA6",
+      "RobloxMaterial": "SmoothPlastic"
+    }
+  },
+  "optionalCaveObjects": [],
+  "neon_objects": [
+    "RLY_Lights_Cyan",
+    "RLY_ConsoleScreen_Cyan"
+  ],
+  "source_sha256": {
+    "build.py": "142b407114266bc4a7ecca413fb85c9089a9b888eea1d20c658310bff36df3f6",
+    "poi_kit.py": "5c95227464dc090d4b7a0a73a323881f40ee8a3b6639a31233c1e648555f706f",
+    "build_common.py": "6b5c58e9d5886c675f791b613db5c95bc0168e81ccfd8d1c2c8f54e76aaaf391",
+    "palette.json": "8aec5acc1be07274b5ce54ba01fb6bdced454f8cc3b4e495f2e617b25b09d7ee"
+  },
+  "export_roundtrip_fbx": {
+    "object_count": true,
+    "names": true,
+    "triangles": true,
+    "single_material": true
+  }
+}

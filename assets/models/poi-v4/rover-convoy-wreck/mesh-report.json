@@ -1,0 +1,1634 @@
+{
+  "object_count": 30,
+  "triangles": 15241,
+  "bounds_min": [
+    -35.053425,
+    -32.596741,
+    -0.278188
+  ],
+  "bounds_max": [
+    44.661484,
+    24.720829,
+    23.110968
+  ],
+  "dimensions": [
+    79.714909,
+    57.31757,
+    23.389156
+  ],
+  "objects": [
+    {
+      "name": "RVR_Interior_Charcoal",
+      "triangles": 308,
+      "vertices": 168,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -18.0,
+        -12.0,
+        7.8
+      ],
+      "bounds_max": [
+        16.0,
+        2.0,
+        13.45
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Interior_Cyan",
+      "triangles": 132,
+      "vertices": 72,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        13.232181,
+        -9.7,
+        10.591254
+      ],
+      "bounds_max": [
+        13.711211,
+        -0.3,
+        11.705749
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Interior_Orange",
+      "triangles": 132,
+      "vertices": 72,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -14.55,
+        -9.85,
+        9.875
+      ],
+      "bounds_max": [
+        11.55,
+        0.975,
+        10.65
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Interior_Sage",
+      "triangles": 12,
+      "vertices": 8,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -17.65,
+        -11.6,
+        8.34
+      ],
+      "bounds_max": [
+        15.65,
+        1.6,
+        8.4
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Interior_Sand",
+      "triangles": 88,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        8.75,
+        -9.8,
+        10.65
+      ],
+      "bounds_max": [
+        9.15,
+        -0.2,
+        13.35
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_RouteMarkerLight_Cyan",
+      "triangles": 76,
+      "vertices": 40,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        42.723446,
+        9.723447,
+        7.0
+      ],
+      "bounds_max": [
+        43.276554,
+        10.276553,
+        7.5
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_RouteMarkerPole_Charcoal",
+      "triangles": 104,
+      "vertices": 56,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        42.461807,
+        9.461805,
+        0.0
+      ],
+      "bounds_max": [
+        43.538193,
+        10.538195,
+        7.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Rover_Charcoal",
+      "triangles": 1205,
+      "vertices": 663,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -18.75,
+        -32.596741,
+        -0.278188
+      ],
+      "bounds_max": [
+        44.661484,
+        10.618503,
+        19.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Rover_Cyan",
+      "triangles": 100,
+      "vertices": 56,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        2.1,
+        -12.61,
+        9.95
+      ],
+      "bounds_max": [
+        22.300001,
+        1.35,
+        17.33
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Rover_Glass",
+      "triangles": 132,
+      "vertices": 72,
+      "materials": [
+        "Glass_Glass"
+      ],
+      "bounds_min": [
+        8.5,
+        -12.12,
+        11.908684
+      ],
+      "bounds_max": [
+        21.234686,
+        2.12,
+        16.461317
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Rover_Orange",
+      "triangles": 504,
+      "vertices": 272,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -17.9,
+        -12.972858,
+        4.65
+      ],
+      "bounds_max": [
+        21.809999,
+        2.972859,
+        11.76
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Rover_PanelFasteners",
+      "triangles": 288,
+      "vertices": 162,
+      "materials": [
+        "Metal_PanelFasteners"
+      ],
+      "bounds_min": [
+        -14.989911,
+        -12.17,
+        16.384089
+      ],
+      "bounds_max": [
+        14.689912,
+        2.17,
+        16.615911
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Rover_Recess",
+      "triangles": 204,
+      "vertices": 136,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -15.45,
+        -12.27,
+        8.825
+      ],
+      "bounds_max": [
+        14.614,
+        2.27,
+        15.12
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Rover_Sage",
+      "triangles": 880,
+      "vertices": 464,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -19.4,
+        -32.517601,
+        0.178098
+      ],
+      "bounds_max": [
+        21.75,
+        5.25,
+        19.299999
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Rover_Sand",
+      "triangles": 732,
+      "vertices": 386,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -18.6,
+        -16.515333,
+        8.4
+      ],
+      "bounds_max": [
+        22.0,
+        2.4,
+        18.779043
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Rover_Steel",
+      "triangles": 1816,
+      "vertices": 984,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -18.08536,
+        -30.897186,
+        0.889477
+      ],
+      "bounds_max": [
+        14.64717,
+        4.25,
+        23.110968
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Rover_Yellow",
+      "triangles": 204,
+      "vertices": 120,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -9.0,
+        -32.543823,
+        0.224457
+      ],
+      "bounds_max": [
+        44.286041,
+        10.140526,
+        15.2
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_SkidMarks_Recess",
+      "triangles": 144,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -35.053425,
+        -16.260868,
+        0.0
+      ],
+      "bounds_max": [
+        -14.946575,
+        6.260867,
+        0.03
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_SpilledCrates_Charcoal",
+      "triangles": 1320,
+      "vertices": 720,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        22.257257,
+        3.600069,
+        0.0
+      ],
+      "bounds_max": [
+        41.906452,
+        17.699715,
+        3.48
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_SpilledCrates_Orange",
+      "triangles": 72,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        22.595861,
+        3.701448,
+        0.87
+      ],
+      "bounds_max": [
+        41.602787,
+        17.539112,
+        1.09
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_SpilledCrates_Sand",
+      "triangles": 324,
+      "vertices": 168,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        22.320515,
+        3.663327,
+        0.0
+      ],
+      "bounds_max": [
+        41.836216,
+        17.629478,
+        3.5
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_SpilledCrates_Yellow",
+      "triangles": 264,
+      "vertices": 144,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        24.058933,
+        3.768967,
+        1.575
+      ],
+      "bounds_max": [
+        41.200569,
+        14.117537,
+        2.275
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Trailer_Charcoal",
+      "triangles": 592,
+      "vertices": 320,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        16.078646,
+        11.404688,
+        0.9
+      ],
+      "bounds_max": [
+        38.580093,
+        22.266521,
+        14.1
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Trailer_Orange",
+      "triangles": 24,
+      "vertices": 16,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        16.573418,
+        14.99966,
+        2.390001
+      ],
+      "bounds_max": [
+        33.347466,
+        19.218864,
+        12.61
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Trailer_Sage",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        15.325466,
+        14.789082,
+        2.5
+      ],
+      "bounds_max": [
+        17.159824,
+        21.090809,
+        12.5
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Trailer_Sand",
+      "triangles": 132,
+      "vertices": 72,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        14.98737,
+        10.679274,
+        2.25
+      ],
+      "bounds_max": [
+        34.179592,
+        21.090811,
+        12.75
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_Trailer_Yellow",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        37.601963,
+        16.835251,
+        6.850039
+      ],
+      "bounds_max": [
+        38.998226,
+        17.846455,
+        8.149961
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_WheelsBolts_Steel",
+      "triangles": 1628,
+      "vertices": 968,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -16.591911,
+        -24.003759,
+        0.038
+      ],
+      "bounds_max": [
+        32.221806,
+        22.995407,
+        14.962
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_WheelsHub_Charcoal",
+      "triangles": 1012,
+      "vertices": 528,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -17.217766,
+        -24.567091,
+        0.137
+      ],
+      "bounds_max": [
+        32.634495,
+        23.435402,
+        14.863
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "RVR_WheelsTire_Rubber",
+      "triangles": 2708,
+      "vertices": 1600,
+      "materials": [
+        "Rubber_Rubber"
+      ],
+      "bounds_min": [
+        -19.15,
+        -26.298052,
+        0.0
+      ],
+      "bounds_max": [
+        33.919922,
+        24.720829,
+        14.799999
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "MODEL_SCALE": 1.0,
+  "units": "studs",
+  "family_materials": {
+    "Sage": {
+      "material_name": "SmoothPlastic_Sage",
+      "srgb_hex": "#737A65",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Sand": {
+      "material_name": "SmoothPlastic_Sand",
+      "srgb_hex": "#B4A186",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Charcoal": {
+      "material_name": "SmoothPlastic_Charcoal",
+      "srgb_hex": "#3B3F42",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Yellow": {
+      "material_name": "SmoothPlastic_Yellow",
+      "srgb_hex": "#D2992D",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Orange": {
+      "material_name": "SmoothPlastic_Orange",
+      "srgb_hex": "#BC6E3F",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Bolts": {
+      "material_name": "Metal_Bolts",
+      "srgb_hex": "#787776",
+      "RobloxMaterial": "Metal"
+    },
+    "PanelFasteners": {
+      "material_name": "Metal_PanelFasteners",
+      "srgb_hex": "#4D4F50",
+      "RobloxMaterial": "Metal"
+    },
+    "Collars": {
+      "material_name": "Metal_Collars",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Steel": {
+      "material_name": "Metal_Steel",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Cyan": {
+      "material_name": "Neon_Cyan",
+      "srgb_hex": "#5BF2FA",
+      "RobloxMaterial": "Neon"
+    },
+    "Recess": {
+      "material_name": "SmoothPlastic_Recess",
+      "srgb_hex": "#090908",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Crimson": {
+      "material_name": "Neon_Crimson",
+      "srgb_hex": "#FF2A34",
+      "RobloxMaterial": "Neon"
+    },
+    "CrimsonDark": {
+      "material_name": "SmoothPlastic_CrimsonDark",
+      "srgb_hex": "#5A0C14",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Rubber": {
+      "material_name": "Rubber_Rubber",
+      "srgb_hex": "#1E1F20",
+      "RobloxMaterial": "Rubber"
+    },
+    "Basalt": {
+      "material_name": "Slate_Basalt",
+      "srgb_hex": "#4A4B4E",
+      "RobloxMaterial": "Slate"
+    },
+    "Solar": {
+      "material_name": "Glass_Solar",
+      "srgb_hex": "#1F2B48",
+      "RobloxMaterial": "Glass"
+    },
+    "Glass": {
+      "material_name": "Glass_Glass",
+      "srgb_hex": "#1B2A30",
+      "RobloxMaterial": "Glass"
+    },
+    "Bone": {
+      "material_name": "SmoothPlastic_Bone",
+      "srgb_hex": "#C9BBA6",
+      "RobloxMaterial": "SmoothPlastic"
+    }
+  },
+  "optionalCaveObjects": [],
+  "neon_objects": [
+    "RVR_Rover_Cyan",
+    "RVR_Interior_Cyan",
+    "RVR_RouteMarkerLight_Cyan"
+  ],
+  "source_sha256": {
+    "build.py": "43c1a81a05695c5e2b6359f58841f4a8d7dfb8c2404dda34a4734350ac36e8d5",
+    "poi_kit.py": "90dc5f924a2690311aa001d8cb100c4f6f9712ceccbb6c4060b197aeee8b3261",
+    "build_common.py": "6b5c58e9d5886c675f791b613db5c95bc0168e81ccfd8d1c2c8f54e76aaaf391",
+    "palette.json": "8aec5acc1be07274b5ce54ba01fb6bdced454f8cc3b4e495f2e617b25b09d7ee"
+  },
+  "export_roundtrip_fbx": {
+    "object_count": true,
+    "names": true,
+    "triangles": true,
+    "single_material": true
+  }
+}

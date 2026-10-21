@@ -305,3 +305,186 @@ Installed 2026-10-20 in mode `import` (`CampMachineInstaller =
 CampMachines_2026_10_20_v3`). **(verify)** The meshes failed to load in Studio
 the same afternoon (`HttpError: Timedout` on every asset fetch), so the
 installed machines have not been seen rendered yet.
+
+## Enemy rigs (aliens)
+
+`build_enemy_install_spec.py` turns the three rig descriptions in
+`assets/models/aliens/rig-<Name>.json` (schema `alien-rig-1`, written by
+`alien_kit.py`) into `enemy-install-spec.json` and the
+`*_enemies.generated.luau` commands (templates `install_enemies.luau`,
+`verify_enemies.luau`, `restore_enemies.luau`, shared
+`enemy_install_common.luau`). Target:
+`ServerStorage.Assets.Enemies.{SwordAlien,RifleAlien,BruteAlien}`; originals
+move to `ServerStorage.ModelBackups.Enemies_Pre2026_10_21`; owner attribute
+`EnemyRigInstaller = "Enemies_2026_10_21_v1"`. Brief:
+[docs/assets/aliens.md](../../docs/assets/aliens.md).
+
+1. `python -B tools/model-install/build_enemy_install_spec.py`
+2. Import `assets/models/aliens/Alien_Scythe.fbx`, `Alien_Brute.fbx` and
+   `Alien_Lancer.fbx` with Import 3D (top-level Models `Alien_Scythe`,
+   `Alien_Brute`, `Alien_Lancer`; separate named MeshParts, no merging, no
+   rig, studs).
+3. Set `MODE = "import"` in `install_enemies.luau`, rebuild, run
+   `install_enemies.generated.luau` in the Edit command bar, then
+   `verify_enemies.generated.luau`. `restore_enemies.generated.luau` puts the
+   old rigs back.
+
+What it builds per rig: `HumanoidRootPart` from the root box, the six R6
+parts from each leader mesh with the detail meshes welded on (`DetailWeld`
+WeldConstraints), Motor6Ds `RootJoint`, `Neck`, `Left Shoulder`,
+`Right Shoulder`, `Left Hip`, `Right Hip` with the standard R6 rotation
+frames and `C0`/`C1` from the authored joint positions, the `AuthoredPart`
+handle (`SwordHandle`, `ClubHandle`, `CannonHandle`) welded to the right arm
+(`EquipmentWeld`), the Lancer's single `Muzzle` Attachment, and an R6
+Humanoid. `MODE = "standin"` (the template default) builds Part bodies from
+the rig boxes instead; that is what the dev place holds right now (unsaved),
+used for the 2026-10-21 playtests.
+
+## Supply cache
+
+`build_cache_install_spec.py` reads `assets/models/supply-cache/markers.json`
+(schema `cache-markers-1`) and `mesh-report.json` and writes
+`cache-install-spec.json` plus the `*_cache.generated.luau` commands
+(templates `install_cache.luau`, `verify_cache.luau`, `restore_cache.luau`,
+shared `cache_install_common.luau`). Target:
+`ServerStorage.Assets.Caches.SupplyCache`; owner attribute
+`SupplyCacheInstaller = "SupplyCache_2026_10_21_v1"`. Brief:
+[docs/assets/supply-cache.md](../../docs/assets/supply-cache.md).
+
+1. `python -B tools/model-install/build_cache_install_spec.py`
+2. Import `assets/models/supply-cache/SupplyCache.fbx` with Import 3D
+   (top-level Model `SupplyCache`, same settings as above).
+3. Set `MODE = "import"` in `install_cache.luau`, rebuild, run
+   `install_cache.generated.luau`, then `verify_cache.generated.luau`.
+   `restore_cache.generated.luau` removes the install.
+
+What it builds: `Root` PrimaryPart, a `Collision` folder with one invisible
+box, the `PromptAnchor` Attachment on the front face, `StatusStrip` with its
+`StatusLight` PointLight, and the lid parts carrying `AnimGroup = "Lid"`
+plus the `AnimPivot` Attachment on the rear hinge that `LootCacheController`
+rotates 105°. The stand-in (template default) is installed in the dev place
+now (unsaved).
+
+## POI sites (V4)
+
+The POI installer replaces the eight `ServerStorage.Assets.POIs.<POIId>_V3`
+templates with V4 art while keeping the runtime `V3` variant and socket
+contract. Sources: [POI remodel spec](../../docs/specs/poi-remodel.md),
+`build_poi_install_spec.py`, `poi_install_common.luau`, and
+`src/server/Modules/POIAssetRegistry.luau`.
+
+1. Rebuild and test from the repo root:
+
+   ```powershell
+   python -B tools/model-install/build_poi_install_spec.py
+   python -B -m unittest discover -s tools/model-install -p "test_build_poi_install_spec.py" -v
+   ```
+
+   The builder reads `markers.json` (`poi-markers-1`), `mesh-report.json`
+   and `README.md` from every site in its `SITES` table, merges the shield
+   generator and POI palettes, and reads the Crimson tag from
+   `GameConfig.POI_VISUALS.CRIMSON_PULSE.TAG`. Each available site reports
+   objects, triangles, colliders, sockets and FBX availability. Incomplete
+   folders print **MISSING** and are skipped; invalid complete metadata
+   fails the build. A missing FBX is reported separately and does not
+   prevent generating metadata/stand-in commands. Rebuild after asset work
+   finishes: `poi-install-spec.json` includes source hashes and per-site
+   spec IDs, and generated commands are snapshots.
+2. In dev place **114300851838412**, stop Play and save a local pre-install
+   place copy. Use **File > Import 3D** for each available
+   `assets/models/poi-v4/<slug>/<POIId>.fbx`, with the same importer settings
+   as the morning procedure above: separate named MeshParts, no merging,
+   scene position/origin, studs, no rig, and durable uploaded meshes owned
+   by the experience's creator. The top-level Workspace Model must be
+   named exactly `<POIId>`:
+
+   | Slug | POIId / import Model |
+   |---|---|
+   | `crashed-cargo-lander` | `CrashedCargoLander` |
+   | `abandoned-drill-site` | `AbandonedDrillSite` |
+   | `rover-convoy-wreck` | `RoverConvoyWreck` |
+   | `crimson-impact-anomaly` | `CrimsonImpactAnomaly` |
+   | `buried-research-habitat` | `BuriedResearchHabitat` |
+   | `broken-ridge-relay` | `BrokenRidgeRelay` |
+   | `broken-mass-driver` | `BrokenMassDriver` |
+   | `crimson-containment-site` | `CrimsonContainmentSite` |
+
+3. Follow `out/manifest.json` → `commands.install_pois`, then
+   `commands.verify_pois`, in listed order in the Edit command bar. Run
+   generated copies, not the templates. The default is `MODE = "import"`.
+   Missing native imports are skipped without replacing their current
+   templates. If chunking is needed, the manifest lists
+   `load_poi_spec_*.generated.luau` before each operation; these loaders
+   create `ServerStorage.POIInstallSpec_<hash>`. Run the POI cleanup in
+   `targets.pois.cleanupAfterAllCommands` after all commands and before
+   saving. The verifier itself is read-only and prints **PASS/FAIL for
+   every site**; incomplete source metadata, missing installations and
+   stale per-site spec IDs are failures, so a partial install cannot be
+   mistaken for eight-site acceptance.
+4. `commands.restore_pois` restores the first originals from
+   `ServerStorage.ModelBackups.POIs_Pre2026_10_21` and deletes only this
+   tool's owned installs (`POIInstaller = "POIs_2026_10_21_v1"`). It checks
+   all eight slots even when source metadata is now missing; slots that
+   had no original are removed. Foreign current models block a conflicting
+   restore. Consumed imports are not recreated; reimport for another install.
+
+What changes in the place:
+
+- A detached clone of each import is normalized to Blender scale and fitted
+  with the shared rigid yaw fitter. The **0.05-stud** maximum residual gate,
+  mirrored-fit rejection and ambiguity check remain in force. Originals and
+  native imports remain intact on a failed preflight or commit. Moves are
+  journaled and rolled back on failure; imports and previous owned installs
+  are discarded only after every replacement passes validation.
+- Each prefab has origin `PlacementRoot` as PrimaryPart, a centered
+  `Footprint` at `(0, -0.25, 0)` sized `(width, 0.5, depth)`, `Visuals`,
+  `Collision`, and the six required socket folders plus `NarrativeProps`
+  and `GameplaySockets`. Optional cave art/boxes live in the respective
+  `OptionalCave` subfolders. Colliders apply yaw about Y, then box-local X
+  pitch; socket yaw keeps its authored sign under `(-Bx, Bz, By)`.
+- Art is anchored, non-colliding/non-queryable/non-touching, palette colored,
+  shadow casting, and texture-free. MeshParts use Automatic render fidelity
+  and Box collision fidelity. Colliders are invisible, collidable/queryable
+  and shadowless; markers are invisible and noninteractive. Object names
+  ending in `CenterVein_Crimson` receive the configured Crimson pulse tag.
+  No scripts, prompts or click detectors are inserted.
+- `validatePOI` checks hierarchy, flags, palette, tags, attributes, part
+  counts, all geometry corners against the footprint plus 10-stud apron,
+  socket/geometry placement radii, Archivable and reserved runtime state,
+  both before and after replacement. First backups are preserved on reruns.
+- `MODE = "standin"` in `install_pois.luau`, followed by rebuilding, creates
+  bounds-only Parts with `StandIn = true`. This is for contract checks only:
+  run restore afterward; do not leave stand-ins in the place.
+
+`default.project.json` no longer maps the eight POI RBXMs or the four
+`ReplicatedStorage.ExpeditionPOILODs` RBXMs. Both folders retain
+`$className: "Folder"` and `$ignoreUnknownInstances: true`, so future Rojo
+syncs leave Studio-owned templates alone. The old asset files remain in
+the repo. This installer does not delete existing Studio LOD children;
+confirm their state during the transition. Missing LOD variants fall back
+to near visuals in `src/client/Controllers/POILODController.luau`.
+
+Dry run 2026-10-21 (Claude, dev place, Edit mode): with a single-site spec
+(`python -B tools/model-install/build_poi_install_spec.py --only
+crashed-cargo-lander`; `--only` takes a comma-separated slug list) and
+`MODE = "standin"`, `install_pois` built the cargo lander as 83 parts (38
+stand-in objects, 35 colliders, 8 sockets) and moved the original to
+`ModelBackups.POIs_Pre2026_10_21`; `verify_pois` printed PASS for it and
+FAIL "Metadata MISSING" for the seven sites absent from that spec, as
+designed; `restore_pois` put the original back and removed the empty backup
+folder. A second dry run with `--only crimson-impact-anomaly,broken-mass-driver
+--chunk-bytes 30000` exercised the chunked path: two `load_poi_spec_*`
+commands, stand-in install (Crimson anomaly 60 parts with its `OptionalCave`
+pieces and the `CrimsonCenterVein` tag, mass driver 78 parts with pitched
+ramps), verify PASS for both, restore, and the loader cleanup, leaving no
+staging or spec folders behind. The full eight-site spec is one 146 KB chunk
+at the default `--chunk-bytes 150000`.
+
+**(verify)** Run all eight native imports/install/verify/restore paths,
+including reruns and rollback, and save/reopen to confirm mesh persistence
+and permissions. Check registry startup without warnings and generation
+reaching `Ready` with seed `104729`; walk paths/entrances, collision ramps,
+cave variants, astronaut/cache access and Crimson pulse. Compare phone,
+tablet and desktop views at all three LOD distances, including any retained
+legacy LOD children. Offline builder tests and type analysis do not prove
+these Studio behaviors or visual acceptance.

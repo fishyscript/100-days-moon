@@ -1,0 +1,753 @@
+{
+  "schema": "poi-markers-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "poiId": "CrimsonContainmentSite",
+  "variantId": "V3",
+  "footprint": [
+    108.0,
+    100.0
+  ],
+  "collision": [
+    {
+      "name": "RingDeck_01",
+      "center": [
+        22.1246,
+        4.4009,
+        0.09
+      ],
+      "size": [
+        20.8,
+        8.9,
+        0.18
+      ],
+      "yaw_degrees": 101.25,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RingDeck_02",
+      "center": [
+        12.5326,
+        18.7563,
+        0.09
+      ],
+      "size": [
+        20.8,
+        8.9,
+        0.18
+      ],
+      "yaw_degrees": 146.25,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RingDeck_03",
+      "center": [
+        -4.4009,
+        22.1246,
+        0.09
+      ],
+      "size": [
+        20.8,
+        8.9,
+        0.18
+      ],
+      "yaw_degrees": -168.75,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RingDeck_04",
+      "center": [
+        -18.7563,
+        12.5326,
+        0.09
+      ],
+      "size": [
+        20.8,
+        8.9,
+        0.18
+      ],
+      "yaw_degrees": -123.75,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RingDeck_05",
+      "center": [
+        -22.1246,
+        -4.4009,
+        0.09
+      ],
+      "size": [
+        20.8,
+        8.9,
+        0.18
+      ],
+      "yaw_degrees": -78.75,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RingDeck_06",
+      "center": [
+        -12.5326,
+        -18.7563,
+        0.09
+      ],
+      "size": [
+        20.8,
+        8.9,
+        0.18
+      ],
+      "yaw_degrees": -33.75,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RingDeck_07",
+      "center": [
+        4.4009,
+        -22.1246,
+        0.09
+      ],
+      "size": [
+        20.8,
+        8.9,
+        0.18
+      ],
+      "yaw_degrees": 11.25,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RingDeck_08",
+      "center": [
+        18.7563,
+        -12.5326,
+        0.09
+      ],
+      "size": [
+        20.8,
+        8.9,
+        0.18
+      ],
+      "yaw_degrees": 56.25,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Shield_01",
+      "center": [
+        31.0,
+        0.0,
+        10.25
+      ],
+      "size": [
+        15.1,
+        2.2,
+        20.0
+      ],
+      "yaw_degrees": 90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Shield_02",
+      "center": [
+        16.2655,
+        28.1726,
+        11.1429
+      ],
+      "size": [
+        15.1,
+        2.2,
+        22.0
+      ],
+      "yaw_degrees": 150.0,
+      "pitch_degrees": 8.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Shield_03",
+      "center": [
+        -10.2066,
+        28.0425,
+        9.6792
+      ],
+      "size": [
+        15.1,
+        2.2,
+        19.0
+      ],
+      "yaw_degrees": -160.0,
+      "pitch_degrees": -7.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Shield_04",
+      "center": [
+        -31.0,
+        0.0,
+        10.75
+      ],
+      "size": [
+        15.1,
+        2.2,
+        21.0
+      ],
+      "yaw_degrees": -90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Shield_05",
+      "center": [
+        -16.4356,
+        -28.4673,
+        9.0533
+      ],
+      "size": [
+        15.1,
+        2.2,
+        18.0
+      ],
+      "yaw_degrees": -30.0,
+      "pitch_degrees": 12.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Shield_06",
+      "center": [
+        10.6026,
+        -29.1305,
+        10.25
+      ],
+      "size": [
+        15.1,
+        2.2,
+        20.0
+      ],
+      "yaw_degrees": 20.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ObservationFloor",
+      "center": [
+        -38.0,
+        36.0,
+        0.09
+      ],
+      "size": [
+        16.6,
+        11.6,
+        0.18
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ObservationWallL",
+      "center": [
+        -43.4801,
+        30.5199,
+        4.8
+      ],
+      "size": [
+        0.75,
+        11.6,
+        9.6
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ObservationWallR",
+      "center": [
+        -32.5199,
+        41.4801,
+        4.8
+      ],
+      "size": [
+        0.75,
+        11.6,
+        9.6
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ObservationBackWall",
+      "center": [
+        -41.7123,
+        39.7123,
+        4.8
+      ],
+      "size": [
+        16.0,
+        0.7,
+        9.6
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ObservationRoof",
+      "center": [
+        -38.0,
+        36.0,
+        9.7
+      ],
+      "size": [
+        17.0,
+        12.0,
+        0.8
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ObservationConsole",
+      "center": [
+        -42.5255,
+        35.4343,
+        1.95
+      ],
+      "size": [
+        2.7,
+        2.6,
+        3.34
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ObservationBench",
+      "center": [
+        -38.2828,
+        40.3841,
+        1.96
+      ],
+      "size": [
+        4.8,
+        1.8,
+        3.36
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SamplingFloor",
+      "center": [
+        37.0,
+        -34.0,
+        0.09
+      ],
+      "size": [
+        16.6,
+        11.6,
+        0.18
+      ],
+      "yaw_degrees": -135.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SamplingWallL",
+      "center": [
+        42.4801,
+        -28.5199,
+        4.8
+      ],
+      "size": [
+        0.75,
+        11.6,
+        9.6
+      ],
+      "yaw_degrees": -135.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SamplingWallR",
+      "center": [
+        31.5199,
+        -39.4801,
+        4.8
+      ],
+      "size": [
+        0.75,
+        11.6,
+        9.6
+      ],
+      "yaw_degrees": -135.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SamplingBackWall",
+      "center": [
+        40.7123,
+        -37.7123,
+        4.8
+      ],
+      "size": [
+        16.0,
+        0.7,
+        9.6
+      ],
+      "yaw_degrees": -135.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SamplingRoof",
+      "center": [
+        37.0,
+        -34.0,
+        9.7
+      ],
+      "size": [
+        17.0,
+        12.0,
+        0.8
+      ],
+      "yaw_degrees": -135.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SamplingConsole",
+      "center": [
+        41.5255,
+        -33.4343,
+        1.95
+      ],
+      "size": [
+        2.7,
+        2.6,
+        3.34
+      ],
+      "yaw_degrees": -135.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SamplingBench",
+      "center": [
+        37.2828,
+        -38.3841,
+        1.96
+      ],
+      "size": [
+        4.8,
+        1.8,
+        3.36
+      ],
+      "yaw_degrees": -135.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ObservationPower",
+      "center": [
+        -26.0,
+        36.0,
+        3.15
+      ],
+      "size": [
+        4.5,
+        2.9,
+        6.3
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SamplingPower",
+      "center": [
+        25.0,
+        -35.0,
+        3.15
+      ],
+      "size": [
+        4.5,
+        2.9,
+        6.3
+      ],
+      "yaw_degrees": 180.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Case_01",
+      "center": [
+        -43.0,
+        24.0,
+        1.1
+      ],
+      "size": [
+        4.4,
+        2.9,
+        2.2
+      ],
+      "yaw_degrees": 12.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Case_02",
+      "center": [
+        45.0,
+        -18.0,
+        1.1
+      ],
+      "size": [
+        4.4,
+        2.9,
+        2.2
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Approach_01",
+      "center": [
+        -27.25,
+        18.14,
+        0.09
+      ],
+      "size": [
+        6.3,
+        11.4102,
+        0.18
+      ],
+      "yaw_degrees": -123.634,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Approach_02",
+      "center": [
+        27.8,
+        -21.01,
+        0.09
+      ],
+      "size": [
+        6.3,
+        15.5481,
+        0.18
+      ],
+      "yaw_degrees": 52.894,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ExposureRock_01",
+      "center": [
+        -7.0,
+        10.0,
+        3.01
+      ],
+      "size": [
+        5.4,
+        4.5,
+        5.72
+      ],
+      "yaw_degrees": -15.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ExposureRock_02",
+      "center": [
+        0.0,
+        12.0,
+        3.67
+      ],
+      "size": [
+        6.3,
+        4.5,
+        7.04
+      ],
+      "yaw_degrees": 20.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ExposureRock_03",
+      "center": [
+        8.0,
+        8.0,
+        4.11
+      ],
+      "size": [
+        5.4,
+        5.4,
+        7.92
+      ],
+      "yaw_degrees": -20.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ExposureRock_04",
+      "center": [
+        12.0,
+        0.0,
+        3.01
+      ],
+      "size": [
+        4.5,
+        6.3,
+        5.72
+      ],
+      "yaw_degrees": 12.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ExposureRock_05",
+      "center": [
+        8.0,
+        -11.0,
+        3.23
+      ],
+      "size": [
+        5.4,
+        4.5,
+        6.16
+      ],
+      "yaw_degrees": -15.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "FallenSampler",
+      "center": [
+        -7.2284,
+        -0.1017,
+        2.35
+      ],
+      "size": [
+        9.5,
+        4.6,
+        4.5
+      ],
+      "yaw_degrees": 24.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    }
+  ],
+  "sockets": {
+    "Entrances": [
+      {
+        "name": "Entrance_01",
+        "position": [
+          -32.0,
+          21.3,
+          1.8
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Entrance_02",
+        "position": [
+          34.0,
+          -25.7,
+          1.8
+        ],
+        "yaw_degrees": -180.0
+      }
+    ],
+    "EnemySpawns": [
+      {
+        "name": "Enemy_01",
+        "position": [
+          -20.0,
+          -7.0,
+          1.8
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Enemy_02",
+        "position": [
+          21.0,
+          10.0,
+          1.8
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Enemy_03",
+        "position": [
+          -30.0,
+          26.0,
+          1.9
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Enemy_04",
+        "position": [
+          34.0,
+          -22.0,
+          1.8
+        ],
+        "yaw_degrees": -180.0
+      }
+    ],
+    "LootSpawns": [
+      {
+        "name": "Loot_01",
+        "position": [
+          -26.4,
+          25.2,
+          3.8
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Loot_02",
+        "position": [
+          39.6,
+          -21.8,
+          3.8
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Loot_03",
+        "position": [
+          2.0,
+          -5.0,
+          1.5
+        ],
+        "yaw_degrees": -180.0
+      }
+    ],
+    "ConsumableSpawns": [],
+    "AstronautSpawns": [],
+    "OreRegions": [],
+    "NarrativeProps": [],
+    "GameplaySockets": []
+  },
+  "optionalCaveObjects": [],
+  "neon": [
+    "CCS_ShelterScreen_Cyan",
+    "CCS_Exposure_Crimson",
+    "CenterVein_Crimson"
+  ],
+  "_run": "assets/models/poi-v4/crimson-containment-site/run.py"
+}

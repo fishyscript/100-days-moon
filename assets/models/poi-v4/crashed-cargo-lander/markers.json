@@ -1,0 +1,668 @@
+{
+  "schema": "poi-markers-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "poiId": "CrashedCargoLander",
+  "variantId": "V3",
+  "footprint": [
+    82.0,
+    62.0
+  ],
+  "collision": [
+    {
+      "name": "AftFloor",
+      "center": [
+        -22.0,
+        -18.0,
+        0.5
+      ],
+      "size": [
+        27.0,
+        10.4,
+        0.4
+      ],
+      "yaw_degrees": -7.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "AftWallP",
+      "center": [
+        -22.6398,
+        -23.2109,
+        5.0
+      ],
+      "size": [
+        27.0,
+        0.7,
+        8.6
+      ],
+      "yaw_degrees": -7.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "AftWallS",
+      "center": [
+        -21.3602,
+        -12.7891,
+        5.0
+      ],
+      "size": [
+        27.0,
+        0.7,
+        8.6
+      ],
+      "yaw_degrees": -7.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "AftRoof",
+      "center": [
+        -22.0,
+        -18.0,
+        9.1
+      ],
+      "size": [
+        27.0,
+        11.0,
+        0.6
+      ],
+      "yaw_degrees": -7.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "AftBulkhead",
+      "center": [
+        -35.8956,
+        -16.2938,
+        5.0
+      ],
+      "size": [
+        0.8,
+        11.0,
+        8.6
+      ],
+      "yaw_degrees": -7.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RearRamp",
+      "center": [
+        -3.5021,
+        -20.2713,
+        -0.1322
+      ],
+      "size": [
+        10.6,
+        9.4,
+        0.4
+      ],
+      "yaw_degrees": -7.0,
+      "pitch_degrees": -7.0,
+      "optionalCave": false
+    },
+    {
+      "name": "EnginePodP",
+      "center": [
+        -28.9059,
+        -25.0106,
+        4.9
+      ],
+      "size": [
+        9.0,
+        4.6,
+        4.6
+      ],
+      "yaw_degrees": -7.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "EnginePodS",
+      "center": [
+        -27.0047,
+        -9.5269,
+        4.9
+      ],
+      "size": [
+        9.0,
+        4.6,
+        4.6
+      ],
+      "yaw_degrees": -7.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "AftKeel",
+      "center": [
+        -22.0,
+        -18.0,
+        0.1
+      ],
+      "size": [
+        26.0,
+        7.7,
+        1.2
+      ],
+      "yaw_degrees": -7.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "GapBulkhead",
+      "center": [
+        -7.5996,
+        -17.9843,
+        5.5
+      ],
+      "size": [
+        1.2,
+        11.0,
+        8.6
+      ],
+      "yaw_degrees": -3.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "HatchStep",
+      "center": [
+        0.2531,
+        -10.9567,
+        0.3
+      ],
+      "size": [
+        5.6,
+        2.6,
+        0.6
+      ],
+      "yaw_degrees": 2.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ForeFloor",
+      "center": [
+        2.4997,
+        -17.9825,
+        1.0
+      ],
+      "size": [
+        17.0,
+        10.4,
+        0.4
+      ],
+      "yaw_degrees": 2.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ForeWallP",
+      "center": [
+        2.6829,
+        -23.2294,
+        5.5
+      ],
+      "size": [
+        17.0,
+        0.7,
+        8.6
+      ],
+      "yaw_degrees": 2.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ForeWallS_A",
+      "center": [
+        7.4134,
+        -12.5578,
+        5.5
+      ],
+      "size": [
+        6.8,
+        0.7,
+        8.6
+      ],
+      "yaw_degrees": 2.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ForeWallS_B",
+      "center": [
+        -4.1796,
+        -12.9626,
+        5.5
+      ],
+      "size": [
+        3.9,
+        0.7,
+        8.6
+      ],
+      "yaw_degrees": 2.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ForeLintel",
+      "center": [
+        0.3177,
+        -12.8055,
+        8.5
+      ],
+      "size": [
+        4.6,
+        0.7,
+        2.6
+      ],
+      "yaw_degrees": 2.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ForeRoof",
+      "center": [
+        2.4997,
+        -17.9825,
+        9.6
+      ],
+      "size": [
+        17.0,
+        11.0,
+        0.6
+      ],
+      "yaw_degrees": 2.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ForeKeel",
+      "center": [
+        2.0,
+        -18.0,
+        0.6
+      ],
+      "size": [
+        17.0,
+        7.7,
+        1.2
+      ],
+      "yaw_degrees": 2.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Nose",
+      "center": [
+        15.7916,
+        -17.5184,
+        5.5
+      ],
+      "size": [
+        10.0,
+        8.8,
+        6.88
+      ],
+      "yaw_degrees": 2.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ForeBulkhead",
+      "center": [
+        10.9945,
+        -17.6859,
+        5.5
+      ],
+      "size": [
+        0.8,
+        11.0,
+        8.6
+      ],
+      "yaw_degrees": 2.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LegP",
+      "center": [
+        -30.0,
+        -25.5,
+        0.3
+      ],
+      "size": [
+        2.4,
+        2.4,
+        0.6
+      ],
+      "yaw_degrees": -7.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LegS",
+      "center": [
+        -30.0,
+        -10.5,
+        0.3
+      ],
+      "size": [
+        2.4,
+        2.4,
+        0.6
+      ],
+      "yaw_degrees": -7.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "BrokenLeg",
+      "center": [
+        19.2981,
+        -27.0716,
+        0.5
+      ],
+      "size": [
+        7.5,
+        2.6,
+        1.0
+      ],
+      "yaw_degrees": 40.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CrateA",
+      "center": [
+        14.0,
+        11.5,
+        1.1
+      ],
+      "size": [
+        3.4,
+        2.6,
+        2.2
+      ],
+      "yaw_degrees": 12.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CrateB",
+      "center": [
+        18.5,
+        7.5,
+        1.0
+      ],
+      "size": [
+        2.8,
+        2.4,
+        2.0
+      ],
+      "yaw_degrees": -30.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CrateC",
+      "center": [
+        -1.0,
+        15.0,
+        1.0
+      ],
+      "size": [
+        3.6,
+        2.6,
+        2.0
+      ],
+      "yaw_degrees": 70.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "FuelTank",
+      "center": [
+        -6.0,
+        13.0,
+        1.9
+      ],
+      "size": [
+        3.0,
+        5.4,
+        3.8
+      ],
+      "yaw_degrees": 90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "PipeRack",
+      "center": [
+        -12.0,
+        13.5,
+        0.9
+      ],
+      "size": [
+        2.0,
+        3.2,
+        1.8
+      ],
+      "yaw_degrees": 90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CommsMastBase",
+      "center": [
+        -24.0,
+        4.0,
+        0.4
+      ],
+      "size": [
+        2.4,
+        2.4,
+        0.8
+      ],
+      "yaw_degrees": 25.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "FloodBase",
+      "center": [
+        -8.0,
+        20.0,
+        0.2
+      ],
+      "size": [
+        1.4,
+        1.4,
+        0.4
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Plate0",
+      "center": [
+        26.0,
+        -13.0,
+        0.18
+      ],
+      "size": [
+        4.4,
+        3.2,
+        0.4
+      ],
+      "yaw_degrees": 20.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Plate1",
+      "center": [
+        31.0,
+        -20.0,
+        0.18
+      ],
+      "size": [
+        4.4,
+        3.2,
+        0.4
+      ],
+      "yaw_degrees": -35.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Plate2",
+      "center": [
+        36.0,
+        -9.0,
+        0.18
+      ],
+      "size": [
+        4.4,
+        3.2,
+        0.4
+      ],
+      "yaw_degrees": 60.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Plate3",
+      "center": [
+        22.0,
+        -26.0,
+        0.18
+      ],
+      "size": [
+        4.4,
+        3.2,
+        0.4
+      ],
+      "yaw_degrees": 110.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Plate4",
+      "center": [
+        33.0,
+        -27.0,
+        0.18
+      ],
+      "size": [
+        4.4,
+        3.2,
+        0.4
+      ],
+      "yaw_degrees": 15.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    }
+  ],
+  "sockets": {
+    "Entrances": [
+      {
+        "name": "Entrance_01",
+        "position": [
+          29.0,
+          0.0,
+          1.0
+        ],
+        "yaw_degrees": -90.0
+      }
+    ],
+    "EnemySpawns": [
+      {
+        "name": "Enemy_01",
+        "position": [
+          -23.0,
+          18.0,
+          3.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "LootSpawns": [
+      {
+        "name": "Loot_01",
+        "position": [
+          8.0,
+          10.0,
+          2.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "ConsumableSpawns": [
+      {
+        "name": "Consumable_01",
+        "position": [
+          17.0,
+          14.0,
+          3.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "AstronautSpawns": [
+      {
+        "name": "Astronaut_01",
+        "position": [
+          4.0,
+          -9.0,
+          3.0
+        ],
+        "yaw_degrees": 165.0
+      },
+      {
+        "name": "Astronaut_02",
+        "position": [
+          -14.0,
+          8.0,
+          3.0
+        ],
+        "yaw_degrees": -75.0
+      }
+    ],
+    "OreRegions": [
+      {
+        "name": "OreRegion_01",
+        "position": [
+          -24.0,
+          -17.0,
+          3.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "NarrativeProps": [
+      {
+        "name": "NarrativeProp_01",
+        "position": [
+          -32.0,
+          0.0,
+          0.5
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "GameplaySockets": []
+  },
+  "optionalCaveObjects": [],
+  "neon": [
+    "CGO_Lights_Cyan",
+    "CGO_SideHatchLamp_Cyan",
+    "CGO_MastLens_Cyan"
+  ],
+  "_run": "assets/models/poi-v4/crashed-cargo-lander/run.py"
+}

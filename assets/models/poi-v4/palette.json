@@ -1,0 +1,13 @@
+{
+  "inherits": "../shield-generator/palette.json",
+  "note": "POI V4 family. Inherits every camp-machine colour unchanged and adds the site-only colours below. Sampling: authored, not measured from images.",
+  "materials": {
+    "Crimson": { "srgb_hex": "#FF2A34", "RobloxMaterial": "Neon" },
+    "CrimsonDark": { "srgb_hex": "#5A0C14", "RobloxMaterial": "SmoothPlastic" },
+    "Rubber": { "srgb_hex": "#1E1F20", "RobloxMaterial": "Rubber" },
+    "Basalt": { "srgb_hex": "#4A4B4E", "RobloxMaterial": "Slate" },
+    "Solar": { "srgb_hex": "#1F2B48", "RobloxMaterial": "Glass" },
+    "Glass": { "srgb_hex": "#1B2A30", "RobloxMaterial": "Glass" },
+    "Bone": { "srgb_hex": "#C9BBA6", "RobloxMaterial": "SmoothPlastic" }
+  }
+}

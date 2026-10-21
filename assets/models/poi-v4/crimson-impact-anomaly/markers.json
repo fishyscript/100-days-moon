@@ -1,0 +1,484 @@
+{
+  "schema": "poi-markers-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "poiId": "CrimsonImpactAnomaly",
+  "variantId": "V3",
+  "footprint": [
+    112.0,
+    92.0
+  ],
+  "collision": [
+    {
+      "name": "MeteorLobe_01",
+      "center": [
+        -5.0,
+        10.0,
+        5.38
+      ],
+      "size": [
+        5.95,
+        5.1,
+        10.32
+      ],
+      "yaw_degrees": -18.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "MeteorLobe_02",
+      "center": [
+        4.0,
+        11.0,
+        6.67
+      ],
+      "size": [
+        5.95,
+        5.95,
+        12.9
+      ],
+      "yaw_degrees": 12.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "MeteorLobe_03",
+      "center": [
+        11.0,
+        4.0,
+        5.595
+      ],
+      "size": [
+        5.95,
+        5.1,
+        10.75
+      ],
+      "yaw_degrees": 72.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "MeteorLobe_04",
+      "center": [
+        10.0,
+        -5.0,
+        4.52
+      ],
+      "size": [
+        5.95,
+        5.1,
+        8.6
+      ],
+      "yaw_degrees": -20.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "MeteorLobe_05",
+      "center": [
+        2.0,
+        -11.0,
+        4.95
+      ],
+      "size": [
+        6.8,
+        5.1,
+        9.46
+      ],
+      "yaw_degrees": 14.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "MeteorLobe_06",
+      "center": [
+        -7.0,
+        -10.0,
+        3.875
+      ],
+      "size": [
+        5.1,
+        5.1,
+        7.31
+      ],
+      "yaw_degrees": -25.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ImpactRidge_01",
+      "center": [
+        36.0,
+        0.0,
+        3.56
+      ],
+      "size": [
+        9.5,
+        5.3,
+        6.72
+      ],
+      "yaw_degrees": 90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ImpactRidge_02",
+      "center": [
+        33.0,
+        13.0,
+        3.14
+      ],
+      "size": [
+        9.5,
+        5.3,
+        5.88
+      ],
+      "yaw_degrees": 115.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ImpactRidge_03",
+      "center": [
+        3.0,
+        32.0,
+        3.56
+      ],
+      "size": [
+        11.4,
+        5.3,
+        6.72
+      ],
+      "yaw_degrees": 175.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ImpactRidge_04",
+      "center": [
+        -11.0,
+        30.0,
+        4.4
+      ],
+      "size": [
+        9.5,
+        5.3,
+        8.4
+      ],
+      "yaw_degrees": -162.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ImpactRidge_05",
+      "center": [
+        -34.0,
+        17.0,
+        3.98
+      ],
+      "size": [
+        8.55,
+        5.3,
+        7.56
+      ],
+      "yaw_degrees": -121.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ImpactRidge_06",
+      "center": [
+        -34.0,
+        -16.0,
+        4.4
+      ],
+      "size": [
+        9.5,
+        5.3,
+        8.4
+      ],
+      "yaw_degrees": -63.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ImpactRidge_07",
+      "center": [
+        -23.0,
+        -27.0,
+        3.56
+      ],
+      "size": [
+        10.45,
+        5.3,
+        6.72
+      ],
+      "yaw_degrees": -38.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ImpactRidge_08",
+      "center": [
+        -8.0,
+        -32.0,
+        3.14
+      ],
+      "size": [
+        11.4,
+        5.3,
+        5.88
+      ],
+      "yaw_degrees": -13.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ImpactRidge_09",
+      "center": [
+        9.0,
+        -31.0,
+        3.35
+      ],
+      "size": [
+        10.45,
+        5.3,
+        6.3
+      ],
+      "yaw_degrees": 11.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ImpactRidge_10",
+      "center": [
+        36.0,
+        -13.0,
+        2.72
+      ],
+      "size": [
+        8.55,
+        5.3,
+        5.04
+      ],
+      "yaw_degrees": 68.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CavePier_-1",
+      "center": [
+        -43.3,
+        -8.5,
+        6.5
+      ],
+      "size": [
+        5.0,
+        8.3,
+        13.0
+      ],
+      "yaw_degrees": 90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": true
+    },
+    {
+      "name": "CavePier_+1",
+      "center": [
+        -43.3,
+        8.5,
+        6.5
+      ],
+      "size": [
+        5.0,
+        8.3,
+        13.0
+      ],
+      "yaw_degrees": 90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": true
+    },
+    {
+      "name": "CaveLintel",
+      "center": [
+        -43.0,
+        0.0,
+        14.0
+      ],
+      "size": [
+        13.0,
+        8.0,
+        3.0
+      ],
+      "yaw_degrees": 90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": true
+    },
+    {
+      "name": "SurveyTripod",
+      "center": [
+        25.0,
+        4.0,
+        3.4
+      ],
+      "size": [
+        4.9,
+        4.9,
+        6.8
+      ],
+      "yaw_degrees": -28.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SampleCase",
+      "center": [
+        27.0,
+        11.0,
+        1.0
+      ],
+      "size": [
+        4.6,
+        2.7,
+        2.0
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "WarningBeacon",
+      "center": [
+        30.0,
+        5.0,
+        4.3
+      ],
+      "size": [
+        1.5,
+        1.5,
+        8.6
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    }
+  ],
+  "sockets": {
+    "Entrances": [
+      {
+        "name": "Entrance_01",
+        "position": [
+          -43.0,
+          0.0,
+          2.0
+        ],
+        "yaw_degrees": 90.0
+      }
+    ],
+    "EnemySpawns": [
+      {
+        "name": "Enemy_01",
+        "position": [
+          22.0,
+          -19.0,
+          3.0
+        ],
+        "yaw_degrees": 30.0
+      },
+      {
+        "name": "Enemy_02",
+        "position": [
+          -24.0,
+          17.0,
+          3.0
+        ],
+        "yaw_degrees": -140.0
+      }
+    ],
+    "LootSpawns": [
+      {
+        "name": "Loot_01",
+        "position": [
+          12.0,
+          24.0,
+          3.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "ConsumableSpawns": [
+      {
+        "name": "Consumable_01",
+        "position": [
+          -18.0,
+          23.0,
+          3.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "AstronautSpawns": [
+      {
+        "name": "Astronaut_01",
+        "position": [
+          20.0,
+          20.0,
+          3.0
+        ],
+        "yaw_degrees": 145.0
+      }
+    ],
+    "OreRegions": [
+      {
+        "name": "OreRegion_01",
+        "position": [
+          0.0,
+          0.0,
+          -2.0
+        ],
+        "yaw_degrees": 0.0
+      },
+      {
+        "name": "OreRegion_02",
+        "position": [
+          30.0,
+          -22.0,
+          1.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "NarrativeProps": [
+      {
+        "name": "NarrativeProp_01",
+        "position": [
+          0.0,
+          0.0,
+          4.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "GameplaySockets": [
+      {
+        "name": "ChamberCenter",
+        "position": [
+          0.0,
+          0.0,
+          -4.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ]
+  },
+  "optionalCaveObjects": [
+    "CRM_CavePortal_Basalt",
+    "CRM_CavePortal_Charcoal"
+  ],
+  "neon": [
+    "CRM_Crown_Crimson",
+    "CenterVein_Crimson",
+    "CRM_RidgeShards_Crimson",
+    "CRM_Survey_Cyan",
+    "CRM_WarningBeaconLight_Crimson"
+  ],
+  "_run": "assets/models/poi-v4/crimson-impact-anomaly/run.py"
+}

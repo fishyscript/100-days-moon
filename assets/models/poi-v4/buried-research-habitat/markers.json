@@ -1,0 +1,726 @@
+{
+  "schema": "poi-markers-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "poiId": "BuriedResearchHabitat",
+  "variantId": "V3",
+  "footprint": [
+    80.0,
+    72.0
+  ],
+  "collision": [
+    {
+      "name": "LivingFloor",
+      "center": [
+        -20.0,
+        -12.0,
+        0.4
+      ],
+      "size": [
+        17.0,
+        17.0,
+        0.8
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingWall1",
+      "center": [
+        -11.5,
+        -20.5,
+        6.1
+      ],
+      "size": [
+        9.8995,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingWall2",
+      "center": [
+        -8.0,
+        -12.0,
+        6.1
+      ],
+      "size": [
+        10.0,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": 90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingWall5",
+      "center": [
+        -28.5,
+        -3.5,
+        6.1
+      ],
+      "size": [
+        9.8995,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": -135.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingWall6",
+      "center": [
+        -30.35,
+        -12.0,
+        6.1
+      ],
+      "size": [
+        10.0,
+        4.0,
+        10.6
+      ],
+      "yaw_degrees": -90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingWall7",
+      "center": [
+        -28.5,
+        -20.5,
+        6.1
+      ],
+      "size": [
+        9.8995,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": -45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingRoof",
+      "center": [
+        -20.0,
+        -12.0,
+        11.95
+      ],
+      "size": [
+        23.5,
+        23.5,
+        0.9
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LabFloor",
+      "center": [
+        0.0,
+        8.0,
+        0.4
+      ],
+      "size": [
+        17.0,
+        17.0,
+        0.8
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LabWall2",
+      "center": [
+        12.0,
+        8.0,
+        6.1
+      ],
+      "size": [
+        10.0,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": 90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LabWall3",
+      "center": [
+        8.5,
+        16.5,
+        6.1
+      ],
+      "size": [
+        9.8995,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": 135.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LabWall4",
+      "center": [
+        0.0,
+        20.0,
+        6.1
+      ],
+      "size": [
+        10.0,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": 180.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LabWall5",
+      "center": [
+        -8.5,
+        16.5,
+        6.1
+      ],
+      "size": [
+        9.8995,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": -135.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LabWall6",
+      "center": [
+        -10.35,
+        8.0,
+        6.1
+      ],
+      "size": [
+        10.0,
+        4.0,
+        10.6
+      ],
+      "yaw_degrees": -90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LabRoof",
+      "center": [
+        0.0,
+        8.0,
+        11.95
+      ],
+      "size": [
+        23.5,
+        23.5,
+        0.9
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "StoresFloor",
+      "center": [
+        20.0,
+        -12.0,
+        0.4
+      ],
+      "size": [
+        17.0,
+        17.0,
+        0.8
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "StoresWall1",
+      "center": [
+        28.5,
+        -20.5,
+        6.1
+      ],
+      "size": [
+        9.8995,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "StoresWall2",
+      "center": [
+        30.35,
+        -12.0,
+        6.1
+      ],
+      "size": [
+        10.0,
+        4.0,
+        10.6
+      ],
+      "yaw_degrees": 90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "StoresWall3",
+      "center": [
+        28.5,
+        -3.5,
+        6.1
+      ],
+      "size": [
+        9.8995,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": 135.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "StoresWall6",
+      "center": [
+        8.0,
+        -12.0,
+        6.1
+      ],
+      "size": [
+        10.0,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": -90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "StoresWall7",
+      "center": [
+        11.5,
+        -20.5,
+        6.1
+      ],
+      "size": [
+        9.8995,
+        0.75,
+        10.6
+      ],
+      "yaw_degrees": -45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "StoresRoof",
+      "center": [
+        20.0,
+        -12.0,
+        11.95
+      ],
+      "size": [
+        23.5,
+        23.5,
+        0.9
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingLootPlatform",
+      "center": [
+        -20.0,
+        -3.75,
+        3.77
+      ],
+      "size": [
+        9.0,
+        11.5,
+        0.36
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingInternalRamp",
+      "center": [
+        -20.0,
+        -12.1904,
+        2.2709
+      ],
+      "size": [
+        5.6,
+        6.3382,
+        0.24
+      ],
+      "yaw_degrees": -0.0,
+      "pitch_degrees": 29.801,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingCourtRamp",
+      "center": [
+        -20.0,
+        5.1888,
+        1.9218
+      ],
+      "size": [
+        6.0,
+        7.5546,
+        0.24
+      ],
+      "yaw_degrees": -0.0,
+      "pitch_degrees": -30.639,
+      "optionalCave": false
+    },
+    {
+      "name": "LabLootPlatform",
+      "center": [
+        3.0,
+        12.0,
+        3.17
+      ],
+      "size": [
+        12.0,
+        8.0,
+        0.36
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LabInternalRamp",
+      "center": [
+        3.0,
+        6.0645,
+        1.9738
+      ],
+      "size": [
+        5.6,
+        4.7437,
+        0.24
+      ],
+      "yaw_degrees": -0.0,
+      "pitch_degrees": 32.518,
+      "optionalCave": false
+    },
+    {
+      "name": "LabCourtRamp",
+      "center": [
+        0.0,
+        -3.2348,
+        0.331
+      ],
+      "size": [
+        8.0,
+        5.5444,
+        0.24
+      ],
+      "yaw_degrees": -0.0,
+      "pitch_degrees": 7.253,
+      "optionalCave": false
+    },
+    {
+      "name": "StoresLootPlatform",
+      "center": [
+        20.0,
+        -4.5,
+        0.82
+      ],
+      "size": [
+        9.0,
+        9.0,
+        0.36
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingLabPassageFloor",
+      "center": [
+        -10.0,
+        -2.0,
+        0.62
+      ],
+      "size": [
+        8.4,
+        4.6426,
+        0.36
+      ],
+      "yaw_degrees": -45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingLabPassageL",
+      "center": [
+        -13.1466,
+        1.1466,
+        5.2
+      ],
+      "size": [
+        0.6,
+        4.6426,
+        8.8
+      ],
+      "yaw_degrees": -45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "LivingLabPassageR",
+      "center": [
+        -6.8534,
+        -5.1466,
+        5.2
+      ],
+      "size": [
+        0.6,
+        4.6426,
+        8.8
+      ],
+      "yaw_degrees": -45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "StoresLabPassageFloor",
+      "center": [
+        10.0,
+        -2.0,
+        0.62
+      ],
+      "size": [
+        8.4,
+        4.6426,
+        0.36
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "StoresLabPassageL",
+      "center": [
+        6.8534,
+        -5.1466,
+        5.2
+      ],
+      "size": [
+        0.6,
+        4.6426,
+        8.8
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "StoresLabPassageR",
+      "center": [
+        13.1466,
+        1.1466,
+        5.2
+      ],
+      "size": [
+        0.6,
+        4.6426,
+        8.8
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "EntranceRamp-20",
+      "center": [
+        -20.0,
+        -25.2437,
+        0.4302
+      ],
+      "size": [
+        8.0,
+        9.5131,
+        0.24
+      ],
+      "yaw_degrees": -0.0,
+      "pitch_degrees": 3.013,
+      "optionalCave": false
+    },
+    {
+      "name": "EntranceRamp20",
+      "center": [
+        20.0,
+        -25.2437,
+        0.4302
+      ],
+      "size": [
+        8.0,
+        9.5131,
+        0.24
+      ],
+      "yaw_degrees": -0.0,
+      "pitch_degrees": 3.013,
+      "optionalCave": false
+    },
+    {
+      "name": "CourtCrateA",
+      "center": [
+        -6.0,
+        -17.0,
+        1.1
+      ],
+      "size": [
+        3.4,
+        2.6,
+        2.2
+      ],
+      "yaw_degrees": 12.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CourtCrateB",
+      "center": [
+        6.0,
+        -15.0,
+        1.0
+      ],
+      "size": [
+        3.0,
+        2.4,
+        2.0
+      ],
+      "yaw_degrees": -18.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CourtCabinet",
+      "center": [
+        0.0,
+        -23.0,
+        2.75
+      ],
+      "size": [
+        3.9,
+        2.6,
+        5.5
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    }
+  ],
+  "sockets": {
+    "Entrances": [
+      {
+        "name": "Entrance_01",
+        "position": [
+          -20.0,
+          -30.0,
+          0.3
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Entrance_02",
+        "position": [
+          20.0,
+          -30.0,
+          0.3
+        ],
+        "yaw_degrees": -180.0
+      }
+    ],
+    "EnemySpawns": [
+      {
+        "name": "Enemy_01",
+        "position": [
+          -20.0,
+          -18.0,
+          0.8
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Enemy_02",
+        "position": [
+          0.0,
+          2.0,
+          0.8
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Enemy_03",
+        "position": [
+          20.0,
+          -15.0,
+          0.8
+        ],
+        "yaw_degrees": -180.0
+      }
+    ],
+    "LootSpawns": [
+      {
+        "name": "Loot_01",
+        "position": [
+          -20.0,
+          -5.0,
+          3.95
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Loot_02",
+        "position": [
+          3.0,
+          10.0,
+          3.35
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Loot_03",
+        "position": [
+          20.0,
+          -5.0,
+          1.0
+        ],
+        "yaw_degrees": -180.0
+      }
+    ],
+    "ConsumableSpawns": [],
+    "AstronautSpawns": [],
+    "OreRegions": [],
+    "NarrativeProps": [],
+    "GameplaySockets": []
+  },
+  "optionalCaveObjects": [],
+  "neon": [
+    "HAB_Lights_Cyan"
+  ],
+  "_run": "assets/models/poi-v4/buried-research-habitat/run.py"
+}

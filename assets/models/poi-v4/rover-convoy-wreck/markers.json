@@ -1,0 +1,668 @@
+{
+  "schema": "poi-markers-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "poiId": "RoverConvoyWreck",
+  "variantId": "V3",
+  "footprint": [
+    108.0,
+    72.0
+  ],
+  "collision": [
+    {
+      "name": "RoverWheel0L",
+      "center": [
+        -15.0,
+        -14.0,
+        4.25
+      ],
+      "size": [
+        8.2,
+        2.8,
+        8.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RoverWheel0R",
+      "center": [
+        -15.0,
+        4.0,
+        4.25
+      ],
+      "size": [
+        8.2,
+        2.8,
+        8.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RoverWheel1L",
+      "center": [
+        -5.0,
+        -14.0,
+        4.25
+      ],
+      "size": [
+        8.2,
+        2.8,
+        8.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RoverWheel1R",
+      "center": [
+        -5.0,
+        4.0,
+        4.25
+      ],
+      "size": [
+        8.2,
+        2.8,
+        8.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RoverWheel2L",
+      "center": [
+        14.0,
+        -14.0,
+        4.25
+      ],
+      "size": [
+        8.2,
+        2.8,
+        8.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RoverWheel2R",
+      "center": [
+        14.0,
+        4.0,
+        4.25
+      ],
+      "size": [
+        8.2,
+        2.8,
+        8.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Chassis",
+      "center": [
+        -1.0,
+        -5.0,
+        6.7
+      ],
+      "size": [
+        35.5,
+        12.4,
+        2.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CabinInteriorFloor",
+      "center": [
+        -1.0,
+        -5.0,
+        8.1
+      ],
+      "size": [
+        34.0,
+        14.0,
+        0.6
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CabinBackSide",
+      "center": [
+        -1.0,
+        1.7,
+        13.0
+      ],
+      "size": [
+        34.0,
+        0.65,
+        9.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CabinSideRear",
+      "center": [
+        -9.0,
+        -11.7,
+        13.0
+      ],
+      "size": [
+        18.0,
+        0.65,
+        9.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CabinSideFore",
+      "center": [
+        12.0,
+        -11.7,
+        13.0
+      ],
+      "size": [
+        8.0,
+        0.65,
+        9.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CabinRear",
+      "center": [
+        -17.7,
+        -5.0,
+        13.0
+      ],
+      "size": [
+        0.65,
+        14.0,
+        9.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CabinRoof",
+      "center": [
+        -1.0,
+        -5.0,
+        18.0
+      ],
+      "size": [
+        35.2,
+        14.8,
+        1.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Nose",
+      "center": [
+        18.7,
+        -5.0,
+        12.9
+      ],
+      "size": [
+        5.2,
+        13.4,
+        9.0
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "HatchLintel",
+      "center": [
+        4.0,
+        -12.12,
+        17.25
+      ],
+      "size": [
+        8.9,
+        0.85,
+        0.7
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "HatchRamp",
+      "center": [
+        4.0,
+        -22.349,
+        4.0293
+      ],
+      "size": [
+        7.2,
+        22.0,
+        0.5
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 22.0,
+      "optionalCave": false
+    },
+    {
+      "name": "OpenHatchUpperLeaf",
+      "center": [
+        4.0,
+        -14.3103,
+        18.153
+      ],
+      "size": [
+        7.6,
+        4.5,
+        0.4
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": -12.0,
+      "optionalCave": false
+    },
+    {
+      "name": "PilotSeatL",
+      "center": [
+        10.0,
+        -8.5,
+        10.9
+      ],
+      "size": [
+        3.0,
+        2.9,
+        5.0
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "PilotSeatR",
+      "center": [
+        10.0,
+        -1.5,
+        10.9
+      ],
+      "size": [
+        3.0,
+        2.9,
+        5.0
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Dashboard",
+      "center": [
+        14.4,
+        -5.0,
+        11.2
+      ],
+      "size": [
+        2.6,
+        11.0,
+        3.1
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RearBench",
+      "center": [
+        -11.0,
+        -0.3,
+        9.25
+      ],
+      "size": [
+        7.4,
+        2.8,
+        1.7
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "DetachedWheel",
+      "center": [
+        28.0,
+        -22.0,
+        2.4718
+      ],
+      "size": [
+        8.2,
+        2.8,
+        8.2
+      ],
+      "yaw_degrees": -20.0,
+      "pitch_degrees": 70.0,
+      "optionalCave": false
+    },
+    {
+      "name": "TrailerFloor",
+      "center": [
+        25.4594,
+        19.4568,
+        7.5
+      ],
+      "size": [
+        18.0,
+        10.0,
+        0.8
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 90.0,
+      "optionalCave": false
+    },
+    {
+      "name": "TrailerSideL",
+      "center": [
+        24.7525,
+        16.1311,
+        2.7
+      ],
+      "size": [
+        18.0,
+        0.5,
+        6.4
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 90.0,
+      "optionalCave": false
+    },
+    {
+      "name": "TrailerSideR",
+      "center": [
+        24.7525,
+        16.1311,
+        12.3
+      ],
+      "size": [
+        18.0,
+        0.5,
+        6.4
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 90.0,
+      "optionalCave": false
+    },
+    {
+      "name": "TrailerRoof",
+      "center": [
+        24.056,
+        12.8543,
+        7.5
+      ],
+      "size": [
+        18.5,
+        10.5,
+        0.6
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 90.0,
+      "optionalCave": false
+    },
+    {
+      "name": "TrailerBack",
+      "center": [
+        16.2426,
+        17.9399,
+        7.5
+      ],
+      "size": [
+        0.6,
+        10.0,
+        6.4
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 90.0,
+      "optionalCave": false
+    },
+    {
+      "name": "TrailerWheel-5.5-1",
+      "center": [
+        20.3603,
+        21.9208,
+        1.1
+      ],
+      "size": [
+        5.6,
+        1.8,
+        5.6
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 90.0,
+      "optionalCave": false
+    },
+    {
+      "name": "TrailerWheel-5.51",
+      "center": [
+        20.3603,
+        21.9208,
+        13.9
+      ],
+      "size": [
+        5.6,
+        1.8,
+        5.6
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 90.0,
+      "optionalCave": false
+    },
+    {
+      "name": "TrailerWheel5.5-1",
+      "center": [
+        31.1199,
+        19.6338,
+        1.1
+      ],
+      "size": [
+        5.6,
+        1.8,
+        5.6
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 90.0,
+      "optionalCave": false
+    },
+    {
+      "name": "TrailerWheel5.51",
+      "center": [
+        31.1199,
+        19.6338,
+        13.9
+      ],
+      "size": [
+        5.6,
+        1.8,
+        5.6
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 90.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SpilledCrate0",
+      "center": [
+        25.0,
+        6.0,
+        1.75
+      ],
+      "size": [
+        4.8,
+        3.8,
+        3.5
+      ],
+      "yaw_degrees": 16.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SpilledCrate1",
+      "center": [
+        33.0,
+        8.0,
+        1.75
+      ],
+      "size": [
+        4.8,
+        3.8,
+        3.5
+      ],
+      "yaw_degrees": -12.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "SpilledCrate2",
+      "center": [
+        39.0,
+        15.0,
+        1.75
+      ],
+      "size": [
+        4.8,
+        3.8,
+        3.5
+      ],
+      "yaw_degrees": 28.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RouteMarker",
+      "center": [
+        43.0,
+        10.0,
+        3.7
+      ],
+      "size": [
+        0.9,
+        0.9,
+        7.4
+      ],
+      "yaw_degrees": -15.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    }
+  ],
+  "sockets": {
+    "Entrances": [
+      {
+        "name": "Entrance_01",
+        "position": [
+          42.0,
+          0.0,
+          2.0
+        ],
+        "yaw_degrees": -90.0
+      }
+    ],
+    "EnemySpawns": [
+      {
+        "name": "Enemy_01",
+        "position": [
+          8.0,
+          20.0,
+          3.0
+        ],
+        "yaw_degrees": 0.0
+      },
+      {
+        "name": "Enemy_02",
+        "position": [
+          -34.0,
+          17.0,
+          3.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "LootSpawns": [
+      {
+        "name": "Loot_01",
+        "position": [
+          -30.0,
+          -8.0,
+          2.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "ConsumableSpawns": [
+      {
+        "name": "Consumable_01",
+        "position": [
+          -15.0,
+          8.0,
+          4.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "AstronautSpawns": [
+      {
+        "name": "Astronaut_01",
+        "position": [
+          0.0,
+          -2.8,
+          10.0
+        ],
+        "yaw_degrees": 150.0
+      }
+    ],
+    "OreRegions": [
+      {
+        "name": "OreRegion_01",
+        "position": [
+          -40.0,
+          18.0,
+          2.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "NarrativeProps": [
+      {
+        "name": "NarrativeProp_01",
+        "position": [
+          48.0,
+          -4.0,
+          0.5
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "GameplaySockets": []
+  },
+  "optionalCaveObjects": [],
+  "neon": [
+    "RVR_Rover_Cyan",
+    "RVR_Interior_Cyan",
+    "RVR_RouteMarkerLight_Cyan"
+  ],
+  "_run": "assets/models/poi-v4/rover-convoy-wreck/run.py"
+}

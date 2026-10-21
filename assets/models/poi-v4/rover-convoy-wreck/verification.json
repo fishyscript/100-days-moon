@@ -1,0 +1,39 @@
+{
+  "scope": "Offline exports and sampled collision geometry; not Studio, terrain, touch or gameplay proof",
+  "poiId": "RoverConvoyWreck",
+  "checks": [
+    "Every non-loot baseline socket preserved exactly",
+    "All protected sockets have 1.5 studs of true yaw/pitch OBB clearance",
+    "Source digest, all exports, FBX roundtrip, budgets and six 800px renders pass",
+    "Cache footprint and four-stud front approach clear in pitched collision geometry",
+    "Six rover wheels, detached wheel, four trailer wheels, three crates; trailer rolled 90 degrees",
+    "Rescue socket has a 4x2.4-stud supporting floor 1.6 studs below it",
+    "22-degree ramp, cabin route and entrance approach have six-stud sampled headroom"
+  ],
+  "colliders": 35,
+  "minimum_socket_clearance": {
+    "AstronautSpawns": 1.6,
+    "EnemySpawns": 8.1908,
+    "ConsumableSpawns": 2.6,
+    "LootSpawns": 11.812
+  },
+  "mesh_report": {
+    "object_count": 30,
+    "triangles": 15241,
+    "dimensions": [
+      79.714909,
+      57.31757,
+      23.389156
+    ],
+    "bounds_min": [
+      -35.053425,
+      -32.596741,
+      -0.278188
+    ],
+    "bounds_max": [
+      44.661484,
+      24.720829,
+      23.110968
+    ]
+  }
+}

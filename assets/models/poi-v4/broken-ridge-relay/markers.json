@@ -1,0 +1,535 @@
+{
+  "schema": "poi-markers-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "poiId": "BrokenRidgeRelay",
+  "variantId": "V3",
+  "footprint": [
+    80.0,
+    82.0
+  ],
+  "collision": [
+    {
+      "name": "ShelterFloor",
+      "center": [
+        0.0,
+        -10.0,
+        1.05
+      ],
+      "size": [
+        25.0,
+        17.0,
+        2.1
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ShelterSide-12.5",
+      "center": [
+        -12.5,
+        -10.0,
+        7.2
+      ],
+      "size": [
+        0.8,
+        17.0,
+        10.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ShelterSide12.5",
+      "center": [
+        12.5,
+        -10.0,
+        7.2
+      ],
+      "size": [
+        0.8,
+        17.0,
+        10.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ShelterCheek-8.5_-8.5",
+      "center": [
+        -8.5,
+        -18.5,
+        7.2
+      ],
+      "size": [
+        7.8,
+        0.8,
+        10.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ShelterCheek8.5_-8.5",
+      "center": [
+        8.5,
+        -18.5,
+        7.2
+      ],
+      "size": [
+        7.8,
+        0.8,
+        10.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ShelterLintel-8.5",
+      "center": [
+        0.0,
+        -18.5,
+        11.6
+      ],
+      "size": [
+        9.3,
+        0.95,
+        1.4
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ShelterCheek-8.5_8.5",
+      "center": [
+        -8.5,
+        -1.5,
+        7.2
+      ],
+      "size": [
+        7.8,
+        0.8,
+        10.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ShelterCheek8.5_8.5",
+      "center": [
+        8.5,
+        -1.5,
+        7.2
+      ],
+      "size": [
+        7.8,
+        0.8,
+        10.2
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ShelterLintel8.5",
+      "center": [
+        0.0,
+        -1.5,
+        11.6
+      ],
+      "size": [
+        9.3,
+        0.95,
+        1.4
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ShelterRoof",
+      "center": [
+        0.0,
+        -10.0,
+        12.7
+      ],
+      "size": [
+        26.2,
+        18.8,
+        0.9
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Console",
+      "center": [
+        -8.0,
+        -5.0,
+        3.9
+      ],
+      "size": [
+        2.9,
+        2.5,
+        3.6
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "CacheLanding",
+      "center": [
+        0.0,
+        -3.0,
+        2.125
+      ],
+      "size": [
+        8.8,
+        10.0,
+        0.35
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RearDoorLanding",
+      "center": [
+        0.0,
+        4.6,
+        2.225
+      ],
+      "size": [
+        9.0,
+        5.2,
+        0.35
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Pedestal",
+      "center": [
+        5.0,
+        20.0,
+        3.5
+      ],
+      "size": [
+        15.0,
+        15.0,
+        7.0
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "GimbalSupport",
+      "center": [
+        5.0,
+        20.0,
+        15.5
+      ],
+      "size": [
+        10.8,
+        9.0,
+        17.0
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "MainApproach",
+      "center": [
+        0.0,
+        -30.4766,
+        1.0766
+      ],
+      "size": [
+        9.0,
+        15.14,
+        0.35
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 7.67,
+      "optionalCave": false
+    },
+    {
+      "name": "DoorLanding",
+      "center": [
+        0.0,
+        -20.75,
+        2.085
+      ],
+      "size": [
+        9.0,
+        4.5,
+        0.35
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "WestApproach",
+      "center": [
+        -33.9968,
+        -22.4762,
+        1.1467
+      ],
+      "size": [
+        8.0,
+        15.28,
+        0.35
+      ],
+      "yaw_degrees": -7.595,
+      "pitch_degrees": 7.9,
+      "optionalCave": false
+    },
+    {
+      "name": "WestServiceWalk",
+      "center": [
+        -33.0,
+        -4.0,
+        2.225
+      ],
+      "size": [
+        8.0,
+        22.0,
+        0.35
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "WestExitLanding",
+      "center": [
+        -33.0,
+        9.0,
+        2.225
+      ],
+      "size": [
+        8.0,
+        4.0,
+        0.35
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "WestConnector",
+      "center": [
+        -22.0,
+        -15.0,
+        2.225
+      ],
+      "size": [
+        8.0,
+        14.0,
+        0.35
+      ],
+      "yaw_degrees": -90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RearServiceLink",
+      "center": [
+        -16.75,
+        7.0,
+        2.225
+      ],
+      "size": [
+        7.0,
+        24.5,
+        0.35
+      ],
+      "yaw_degrees": -90.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "RelayCabinet",
+      "center": [
+        -16.0,
+        0.0,
+        3.75
+      ],
+      "size": [
+        4.3,
+        3.3,
+        7.5
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "PowerConverter",
+      "center": [
+        21.0,
+        9.0,
+        4.15
+      ],
+      "size": [
+        5.1,
+        3.3,
+        8.3
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "BrokenSolar",
+      "center": [
+        26.0,
+        -23.0,
+        3.7
+      ],
+      "size": [
+        15.0,
+        9.0,
+        0.35
+      ],
+      "yaw_degrees": -14.0,
+      "pitch_degrees": -22.0,
+      "optionalCave": false
+    },
+    {
+      "name": "FallenMast",
+      "center": [
+        32.7101,
+        13.3015,
+        2.9865
+      ],
+      "size": [
+        2.0,
+        20.0,
+        2.0
+      ],
+      "yaw_degrees": 190.0,
+      "pitch_degrees": 10.0,
+      "optionalCave": false
+    },
+    {
+      "name": "ServiceCrate",
+      "center": [
+        17.0,
+        -5.0,
+        1.1
+      ],
+      "size": [
+        3.4,
+        2.6,
+        2.2
+      ],
+      "yaw_degrees": -10.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    }
+  ],
+  "sockets": {
+    "Entrances": [
+      {
+        "name": "Entrance_01",
+        "position": [
+          0.0,
+          -37.0,
+          0.5
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Entrance_02",
+        "position": [
+          -35.0,
+          -30.0,
+          0.3
+        ],
+        "yaw_degrees": -180.0
+      }
+    ],
+    "EnemySpawns": [
+      {
+        "name": "Enemy_01",
+        "position": [
+          0.0,
+          -12.0,
+          2.3
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Enemy_02",
+        "position": [
+          -23.0,
+          -15.0,
+          2.4
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Enemy_03",
+        "position": [
+          -20.0,
+          4.0,
+          2.4
+        ],
+        "yaw_degrees": -180.0
+      }
+    ],
+    "LootSpawns": [
+      {
+        "name": "Loot_01",
+        "position": [
+          0.0,
+          -6.0,
+          2.3
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Loot_02",
+        "position": [
+          -20.0,
+          4.0,
+          2.5
+        ],
+        "yaw_degrees": -180.0
+      },
+      {
+        "name": "Loot_03",
+        "position": [
+          -33.0,
+          7.0,
+          2.4
+        ],
+        "yaw_degrees": -180.0
+      }
+    ],
+    "ConsumableSpawns": [],
+    "AstronautSpawns": [],
+    "OreRegions": [],
+    "NarrativeProps": [],
+    "GameplaySockets": []
+  },
+  "optionalCaveObjects": [],
+  "neon": [
+    "RLY_Lights_Cyan",
+    "RLY_ConsoleScreen_Cyan"
+  ],
+  "_run": "assets/models/poi-v4/broken-ridge-relay/run.py"
+}

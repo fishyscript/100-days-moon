@@ -35,19 +35,7 @@
       },
       "ExpeditionPOILODs": {
         "$className": "Folder",
-        "$ignoreUnknownInstances": true,
-        "BuriedResearchHabitat": {
-          "$path": "assets/models/expedition-runtime/native/LOD_BuriedResearchHabitat.rbxm"
-        },
-        "BrokenRidgeRelay": {
-          "$path": "assets/models/expedition-runtime/native/LOD_BrokenRidgeRelay.rbxm"
-        },
-        "BrokenMassDriver": {
-          "$path": "assets/models/expedition-runtime/native/LOD_BrokenMassDriver.rbxm"
-        },
-        "CrimsonContainmentSite": {
-          "$path": "assets/models/expedition-runtime/native/LOD_CrimsonContainmentSite.rbxm"
-        }
+        "$ignoreUnknownInstances": true
       }
     },
     "ServerStorage": {
@@ -57,31 +45,7 @@
         "$ignoreUnknownInstances": true,
         "POIs": {
           "$className": "Folder",
-          "$ignoreUnknownInstances": true,
-          "CrashedCargoLander_V3": {
-            "$path": "assets/models/cargo-lander-12/CrashedCargoLander_V3.rbxm"
-          },
-          "AbandonedDrillSite_V3": {
-            "$path": "assets/models/borealis-drill-03/AbandonedDrillSite_V3.rbxm"
-          },
-          "RoverConvoyWreck_V3": {
-            "$path": "assets/models/wayfarer-convoy-06/RoverConvoyWreck_V3.rbxm"
-          },
-          "CrimsonImpactAnomaly_V3": {
-            "$path": "assets/models/crimson-impact-09-v2/CrimsonImpactAnomaly_V3.rbxm"
-          },
-          "BuriedResearchHabitat_V3": {
-            "$path": "assets/models/expedition-runtime/native/POI_BuriedResearchHabitat.rbxm"
-          },
-          "BrokenRidgeRelay_V3": {
-            "$path": "assets/models/expedition-runtime/native/POI_BrokenRidgeRelay.rbxm"
-          },
-          "BrokenMassDriver_V3": {
-            "$path": "assets/models/expedition-runtime/native/POI_BrokenMassDriver.rbxm"
-          },
-          "CrimsonContainmentSite_V3": {
-            "$path": "assets/models/expedition-runtime/native/POI_CrimsonContainmentSite.rbxm"
-          }
+          "$ignoreUnknownInstances": true
         },
         "MapDecor": {
           "$className": "Folder",

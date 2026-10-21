@@ -783,7 +783,10 @@ sets the world to `Failed`, and requires a fresh server to regenerate.
 
 Every POI variant under `ServerStorage.Assets.POIs` must be an Archivable Model
 named `<POIId>_<VariantId>`, with `PrefabSchemaVersion`, `POIId`, and
-`VariantId` attributes. It must use this direct-child structure:
+`VariantId` attributes. Since 2026-10-21 the templates are Studio-owned V4
+builds installed by `tools/model-install/install_pois.luau` from Blender
+`markers.json` files ([poi-v4 brief](assets/poi-v4.md)); Rojo no longer maps
+them. It must use this direct-child structure:
 
 ```text
 <POIId>_<VariantId> [Model; PrimaryPart = PlacementRoot]

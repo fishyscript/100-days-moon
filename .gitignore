@@ -28,3 +28,6 @@ graphify-out/
 
 # Obsidian vault settings
 docs/.obsidian/
+
+# Blender runtime scratch written next to model sources
+.runtime/

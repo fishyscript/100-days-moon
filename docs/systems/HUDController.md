@@ -928,3 +928,43 @@ component. No input handlers, remotes, server writes or saved data are added.
   1202 x 641 after synthetic client attribute changes, with HUD Main hidden
   for the raid; this proves native rendering, not natural Day 1 or raid progression. (verify) Phone/tablet native screenshots and
   natural first-contact/later-raid camera synchronization remain acceptance checks.
+
+
+### Raid title typing (2026-10-20)
+
+Raid entrances keep the full title assigned for measurement and reveal title and
+shadow together with `MaxVisibleGraphemes`; the first grapheme appears immediately.
+Revision/token-guarded `task.delay` steps draw the fixed-size brush through a
+left-anchored clip. Only after the final grapheme do the existing subtitle fade
+and dot bounce begin. Day entrances retain their rise and center-out brush tween.
+Source: [HUDBanner](../../src/client/UI/HUD/HUDBanner.luau).
+
+`HUDConfig.BANNER.MOTION` adds `TYPE_CHARS_PER_SECOND=30`,
+`TYPE_LINE_STYLE=Enum.EasingStyle.Linear`, and
+`TYPE_LINE_DIRECTION=Enum.EasingDirection.Out`. The current raid copy types in
+about 0.77 seconds; the dot finishes about 1.17 seconds after entrance starts.
+Source: [HUDConfig](../../src/shared/Config/HUDConfig.luau).
+
+Replacement, hide, run change, recap, reduced-motion changes and cleanup invalidate
+queued typing. A banner that fades out keeps the text typed so far (no pop to the
+full title mid-fade); once it is hidden, or on an instant hide, settle or cleanup,
+both labels return to `MaxVisibleGraphemes=-1` and the brush to full width
+(Claude's review change, 2026-10-20).
+Reduced motion shows all artwork immediately. Announcement rules, shot identity,
+de-duplication and hold/cap behavior are unchanged. Sources:
+[view](../../src/client/UI/HUD/HUDBanner.luau),
+[rules](../../src/shared/Modules/HUDBannerRules.luau).
+
+Offline verification: `node tools/hud/run-banner-tests.mjs` passes 25 rules and
+251 view checks, including progressive title/shadow reveal, matching clip progress,
+subtitle/dot sequencing, combining-mark replacement, forced stale callback,
+recap/shot-end/run-change/reduced-motion/cleanup cancellation and day restoration.
+The crewmates, day, hints, motion, notification, panels and results runners pass.
+Touched-file StyLua passes. Fresh Rojo sourcemap plus `luau-lsp analyze --platform
+roblox --definitions @roblox=tmp/class-menu-flow/globalTypes.d.luau` reports no new
+HUDBanner diagnostics compared with HEAD: the same seven existing dynamic enum
+lookup errors remain. Sources: [view tests](../../tools/hud/banner-view-tests.luau),
+[banner runner](../../tools/hud/run-banner-tests.mjs), and the verification setup in
+[FabricatorMenu](FabricatorMenu.md#verification-and-remaining-acceptance).
+Native glyph/brush rendering and timing on phone/tablet/desktop remain (verify).
+No Studio inspection or edits were performed for this change.

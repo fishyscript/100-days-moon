@@ -26,6 +26,8 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 	local tweens: { Tween } = {}
 	local alive = true
 	local serial = 0
+	local typeRevision = 0
+	local typeThread: thread? = nil
 	local current: Rules.Request? = nil
 	local showing = false
 	local shownShotId = ""
@@ -114,7 +116,23 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 		table.insert(tweens, animation)
 		animation:Play()
 	end
+	local function resetReveal(): ()
+		title.MaxVisibleGraphemes, shadow.MaxVisibleGraphemes = -1, -1
+		clip.Size = UDim2.fromScale(1, 1)
+	end
+	-- A banner fading out keeps whatever was typed; the reveal resets once it is hidden.
+	local function stopTyping(reset: boolean): ()
+		typeRevision += 1
+		if typeThread then
+			task.cancel(typeThread)
+			typeThread = nil
+		end
+		if reset then
+			resetReveal()
+		end
+	end
 	local function settle(): ()
+		title.MaxVisibleGraphemes, shadow.MaxVisibleGraphemes = -1, -1
 		group.GroupTransparency = 0
 		titleGroup.GroupTransparency = 0
 		titleGroup.Position = UDim2.fromOffset(0, 0)
@@ -186,14 +204,17 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 		local token = serial
 		showing = false
 		current = nil
+		stopTyping(false)
 		cancelTweens()
 		if instant or reduced() then
 			group.Visible = false
+			resetReveal()
 		else
 			tween(group, MOTION.FADE_SECONDS, Enum.EasingStyle[MOTION.FADE_STYLE], { GroupTransparency = 1 })
 			task.delay(MOTION.FADE_SECONDS, function(): ()
 				if alive and serial == token then
 					group.Visible = false
+					resetReveal()
 				end
 			end)
 		end
@@ -206,6 +227,7 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 		local token = serial
 		local replacing = group.Visible and not reduced()
 		current, showing = request, true
+		stopTyping(false)
 		cancelTweens()
 		if replacing then
 			tween(group, MOTION.REPLACE_SECONDS, Enum.EasingStyle[MOTION.FADE_STYLE], { GroupTransparency = 1 })
@@ -215,6 +237,8 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 				return
 			end
 			cancelTweens()
+			-- Hide glyphs before changing copy; layout always measures the full text.
+			title.MaxVisibleGraphemes, shadow.MaxVisibleGraphemes = 0, 0
 			title.Text, subtitle.Text = Rules.Copy(request, CONFIG.COPY)
 			shadow.Text = title.Text
 			local accent = if request.kind == "day" then CONFIG.DAY_COLOR else CONFIG.RAID_COLOR
@@ -223,27 +247,68 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 			layout()
 			settle()
 			group.Visible = true
+			local raid = request.kind == "raid"
+			clip.AnchorPoint = Vector2.new(if raid then 0 else 0.5, 0.5)
+			clip.Position = UDim2.fromScale(if raid then 0 else 0.5, 0.5)
+			line.AnchorPoint = clip.AnchorPoint
+			line.Position = clip.Position
 			if not reduced() then
-				titleGroup.Position = UDim2.fromOffset(0, MOTION.RISE_PIXELS)
-				titleGroup.GroupTransparency, subtitleGroup.GroupTransparency = 1, 1
+				subtitleGroup.GroupTransparency = 1
 				clip.Size = UDim2.fromScale(0, 1)
 				dotScale.Scale = MOTION.DOT_START_SCALE
-				tween(titleGroup, MOTION.TITLE_SECONDS, Enum.EasingStyle[MOTION.TITLE_STYLE], {
-					Position = UDim2.fromOffset(0, 0),
-					GroupTransparency = 0,
-				})
-				tween(clip, MOTION.LINE_SECONDS, Enum.EasingStyle[MOTION.LINE_STYLE], { Size = UDim2.fromScale(1, 1) })
-				task.delay(MOTION.SUBTITLE_DELAY, function(): ()
-					if alive and serial == token and not reduced() then
-						tween(
-							subtitleGroup,
-							MOTION.TITLE_SECONDS,
-							Enum.EasingStyle[MOTION.TITLE_STYLE],
-							{ GroupTransparency = 0 }
-						)
-						tween(dotScale, MOTION.DOT_SECONDS, Enum.EasingStyle[MOTION.DOT_STYLE], { Scale = 1 })
+				local revision = typeRevision
+				local function showSubtitle(): ()
+					if not alive or serial ~= token or typeRevision ~= revision or reduced() then
+						return
 					end
-				end)
+					tween(
+						subtitleGroup,
+						MOTION.TITLE_SECONDS,
+						Enum.EasingStyle[MOTION.TITLE_STYLE],
+						{ GroupTransparency = 0 }
+					)
+					tween(dotScale, MOTION.DOT_SECONDS, Enum.EasingStyle[MOTION.DOT_STYLE], { Scale = 1 })
+				end
+				if raid then
+					local graphemes = 0
+					for _first, _last in utf8.graphemes(title.Text) do
+						graphemes += 1
+					end
+					local visible = 0
+					local function step(): ()
+						if not alive or serial ~= token or typeRevision ~= revision then
+							return
+						end
+						typeThread = nil
+						visible += 1
+						title.MaxVisibleGraphemes = if visible >= graphemes then -1 else visible
+						shadow.MaxVisibleGraphemes = title.MaxVisibleGraphemes
+						local progress = if graphemes <= 1 then 1 else (visible - 1) / (graphemes - 1)
+						local eased =
+							TweenService:GetValue(progress, MOTION.TYPE_LINE_STYLE, MOTION.TYPE_LINE_DIRECTION)
+						clip.Size = UDim2.fromScale(eased, 1)
+						if visible < graphemes then
+							typeThread = task.delay(1 / MOTION.TYPE_CHARS_PER_SECOND, step)
+						else
+							showSubtitle()
+						end
+					end
+					step()
+				else
+					titleGroup.Position = UDim2.fromOffset(0, MOTION.RISE_PIXELS)
+					titleGroup.GroupTransparency = 1
+					tween(titleGroup, MOTION.TITLE_SECONDS, Enum.EasingStyle[MOTION.TITLE_STYLE], {
+						Position = UDim2.fromOffset(0, 0),
+						GroupTransparency = 0,
+					})
+					tween(
+						clip,
+						MOTION.LINE_SECONDS,
+						Enum.EasingStyle[MOTION.LINE_STYLE],
+						{ Size = UDim2.fromScale(1, 1) }
+					)
+					task.delay(MOTION.SUBTITLE_DELAY, showSubtitle)
+				end
 			end
 			local hold = if request.kind == "day" then CONFIG.DAY_HOLD_SECONDS else CONFIG.RAID_MAX_SECONDS
 			local entrance = if reduced() then 0 else MOTION.SUBTITLE_DELAY + MOTION.DOT_SECONDS
@@ -344,7 +409,8 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 	table.insert(
 		connections,
 		player:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function(): ()
-			if reduced() then
+			if reduced() or (current and current.kind == "raid") then
+				stopTyping(true)
 				cancelTweens()
 				if showing then
 					settle()
@@ -361,6 +427,7 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 	return function(): ()
 		alive = false
 		serial += 1
+		stopTyping(true)
 		cancelTweens()
 		for _, connection in connections do
 			connection:Disconnect()

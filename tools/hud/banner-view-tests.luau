@@ -23,7 +23,30 @@ GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_REVISION = "DayOneRevision"
 GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT = "DayOneStartedAt"
 GameConfig.RAIDS.ATTRIBUTES = { ID = "RaidId", NUMBER = "RaidNumber", STATE = "RaidState" }
 GameConfig.RAIDS.STATES = { ACTIVE = "Active" }
+local fixtureUtf8 = table.clone(utf8)
+fixtureUtf8.graphemes = function(value: string): any
+	local offsets = {}
+	for offset, codepoint in utf8.codes(value) do
+		if codepoint ~= 0x301 then
+			table.insert(offsets, offset)
+		end
+	end
+	local index = 0
+	return function(): (number?, number?)
+		index += 1
+		local offset = offsets[index]
+		return offset, if offset then (offsets[index + 1] or #value + 1) - 1 else nil
+	end
+end
+function TweenService:GetValue(alpha: number, style: any, direction: any): number
+	expect(
+		style == Enum.EasingStyle.Linear and direction == Enum.EasingDirection.Out,
+		"configured raid underline easing"
+	)
+	return alpha
+end
 local environment: any = setmetatable({
+	utf8 = fixtureUtf8,
 	Instance = Instance,
 	Enum = Enum,
 	TweenInfo = TweenInfo,
@@ -153,6 +176,155 @@ advance(0.11)
 expect(title.Text == "Day 9", "fast replacement uses latest request")
 advance(4)
 expect(not group.Visible, "hold then fade completes")
+local shadow = group:FindFirstChild("Title"):FindFirstChild("Shadow")
+local titleGroup = group:FindFirstChild("Title")
+local subtitleGroup = group:FindFirstChild("Subtitle")
+local clip = group:FindFirstChild("BrushLine"):FindFirstChild("CenterClip")
+local brush = clip:FindFirstChild("Brush")
+local dotScale = subtitleGroup:FindFirstChild("Dot"):FindFirstChild("UIScale")
+local function raid(id: string): ()
+	workspace:SetAttribute("RaidId", id)
+	workspace:SetAttribute("RaidNumber", 2)
+	advance(0)
+end
+local function full(): ()
+	expect(title.MaxVisibleGraphemes == -1 and shadow.MaxVisibleGraphemes == -1, "title and shadow fully reset")
+	expect(clip.Size.X.Scale == 1, "full underline")
+end
+local titleConnection = title:GetPropertyChangedSignal("Text"):Connect(function(): ()
+	expect(title.MaxVisibleGraphemes == 0 and shadow.MaxVisibleGraphemes == 0, "new title never flashes before reveal")
+end)
+local shadowConnection = shadow:GetPropertyChangedSignal("Text"):Connect(function(): ()
+	expect(shadow.MaxVisibleGraphemes == 0, "new shadow never flashes before reveal")
+end)
+local copy = modules.HUDBannerRules.Copy
+local replacementTitle = "A\u{301} B"
+modules.HUDBannerRules.Copy = function(request: any, copyConfig: any): (string, string)
+	if request.raidId == "typing3" then
+		return replacementTitle, copyConfig.RAID_SUBTITLE
+	end
+	return copy(request, copyConfig)
+end
+raid("typing1")
+expect(title.MaxVisibleGraphemes == 1 and shadow.MaxVisibleGraphemes == 1, "first raid grapheme immediately visible")
+expect(
+	title.Text == config.BANNER.COPY.RAID_TITLE and shadow.Text == title.Text,
+	"full title assigned for stable layout"
+)
+expect(
+	titleGroup.GroupTransparency == 0 and titleGroup.Position.Y.Offset == 0,
+	"typed title stays crisp and stationary"
+)
+expect(clip.AnchorPoint.X == 0 and clip.Position.X.Scale == 0, "raid clip grows from left edge")
+expect(brush.AnchorPoint.X == 0 and brush.Position.X.Scale == 0, "brush stays fixed at left edge")
+local brushWidth, titleWidth = brush.Size.X.Offset, title.Size.X.Scale
+local period = 1 / config.BANNER.MOTION.TYPE_CHARS_PER_SECOND
+local count = #title.Text
+for n = 2, count do
+	advance(period + 0.000001)
+	expect(title.MaxVisibleGraphemes == (if n == count then -1 else n), "progressive raid reveal")
+	expect(shadow.MaxVisibleGraphemes == title.MaxVisibleGraphemes, "shadow tracks every grapheme")
+	expect(brush.Size.X.Offset == brushWidth and title.Size.X.Scale == titleWidth, "typing preserves full geometry")
+	expect(math.abs(clip.Size.X.Scale - (n - 1) / (count - 1)) < 0.00001, "underline follows typing progress")
+	if n < count then
+		expect(
+			subtitleGroup.GroupTransparency == 1 and dotScale.Scale == config.BANNER.MOTION.DOT_START_SCALE,
+			"subtitle and dot wait for typing"
+		)
+	end
+end
+full()
+advance(config.BANNER.MOTION.DOT_SECONDS)
+expect(subtitleGroup.GroupTransparency == 0 and dotScale.Scale == 1, "subtitle fade and dot bounce after typing")
+raid("typing2")
+advance(config.BANNER.MOTION.REPLACE_SECONDS)
+expect(title.MaxVisibleGraphemes == 1, "back to back raid starts clean")
+advance(period * 3)
+local stale = scheduled[#scheduled].callback
+-- The earliest pending typing callback is deliberately delivered after cancellation.
+for _, job in scheduled do
+	if not job.cancelled and job.due > clockNow and job.due < clockNow + period * 1.1 then
+		stale = job.callback
+		break
+	end
+end
+raid("typing3")
+advance(config.BANNER.MOTION.REPLACE_SECONDS)
+expect(title.MaxVisibleGraphemes == 1, "replacement mid typing starts at first grapheme")
+stale()
+expect(title.MaxVisibleGraphemes == 1 and shadow.MaxVisibleGraphemes == 1, "stale step cannot write newer raid")
+advance(period + 0.000001)
+expect(title.MaxVisibleGraphemes == 2 and shadow.MaxVisibleGraphemes == 2, "combining mark counts as one grapheme")
+advance(period + 0.000001)
+full()
+expect(title.Text == replacementTitle and shadow.Text == replacementTitle, "latest raid keeps correct final text")
+advance(1.3)
+raid("typing4")
+advance(config.BANNER.MOTION.REPLACE_SECONDS + period * 2)
+player:SetAttribute(config.ATTRIBUTES.RECAP_VISIBLE, true)
+advance(0)
+expect(not group.Visible, "recap hides mid typing")
+full()
+advance(1.3)
+full()
+player:SetAttribute(config.ATTRIBUTES.RECAP_VISIBLE, false)
+raid("typing5")
+advance(period * 2)
+player:SetAttribute("ReducedHudMotion", true)
+full()
+expect(subtitleGroup.GroupTransparency == 0 and dotScale.Scale == 1, "reduced motion settles all artwork")
+player:SetAttribute("ReducedHudMotion", false)
+advance(period * 2)
+full()
+player:SetAttribute(config.ATTRIBUTES.RAID_CUTSCENE_ACTIVE, true)
+workspace:SetAttribute("RaidId", "shot-end")
+player:SetAttribute(config.BANNER.SHOT_ATTRIBUTE, "shot-end")
+advance(config.BANNER.MOTION.REPLACE_SECONDS + period * 2)
+player:SetAttribute(config.BANNER.SHOT_ATTRIBUTE, nil)
+player:SetAttribute(config.ATTRIBUTES.RAID_CUTSCENE_ACTIVE, false)
+advance(0)
+local frozen = title.MaxVisibleGraphemes
+expect(frozen > 0 and shadow.MaxVisibleGraphemes == frozen, "fading banner keeps the text typed so far")
+advance(period * 3)
+expect(title.MaxVisibleGraphemes == frozen, "typing stops while the banner fades")
+advance(config.BANNER.MOTION.FADE_SECONDS)
+expect(not group.Visible, "shot ending mid typing fades out cleanly")
+full()
+player:SetAttribute("ReducedHudMotion", nil)
+raid("preference-init")
+advance(config.BANNER.MOTION.REPLACE_SECONDS + period * 2)
+player:SetAttribute("ReducedHudMotion", false)
+full()
+expect(subtitleGroup.GroupTransparency == 0 and dotScale.Scale == 1, "nil to false preference settles raid typing")
+advance(period * 2)
+full()
+raid("run-change")
+advance(config.BANNER.MOTION.REPLACE_SECONDS + period * 2)
+player:SetAttribute("ActiveRunId", "new-run")
+advance(0)
+expect(not group.Visible, "run change hides mid typing")
+full()
+advance(1)
+full()
+workspace:SetAttribute("RunState", "Ended")
+advance(0)
+workspace:SetAttribute("RunState", "Active")
+workspace:SetAttribute("RaidState", "Idle")
+workspace:SetAttribute("CurrentDay", 10)
+advance(0)
+expect(title.MaxVisibleGraphemes == -1 and shadow.MaxVisibleGraphemes == -1, "day is never typed")
+player:SetAttribute("ReducedHudMotion", nil)
+player:SetAttribute("ReducedHudMotion", false)
+advance(config.BANNER.MOTION.SUBTITLE_DELAY + config.BANNER.MOTION.DOT_SECONDS)
+expect(
+	subtitleGroup.GroupTransparency == 0 and dotScale.Scale == 1,
+	"false preference initialization preserves day subtitle"
+)
+expect(
+	title.Text == "Day 10" and clip.AnchorPoint.X == 0.5 and brush.AnchorPoint.X == 0.5,
+	"day restores center draw and full text"
+)
+advance(4)
 gui.AbsoluteSize = vector2(3840, 2160)
 changed:Fire()
 advance(0)
@@ -162,7 +334,19 @@ for _, node in gui:GetDescendants() do
 		expect(node.Active == false and node.Interactable == false and node.Selectable == false, "all artwork is inert")
 	end
 end
+local layers = 0
+for _, layer in playerGui:GetChildren() do
+	if layer.Name == "HUDBanner" then
+		layers += 1
+	end
+end
+expect(layers == 1 and #titleGroup:GetChildren() == 2, "repeats reuse one layer and title pair")
+raid("cleanup")
+advance(period * 2)
+titleConnection:Disconnect()
+shadowConnection:Disconnect()
 stop()
+expect(title.MaxVisibleGraphemes == -1 and shadow.MaxVisibleGraphemes == -1, "cleanup resets partial text")
 advance(10)
 expect(gui.Parent == nil and changed:Count() == 0, "cleanup destroys layer and disconnects")
 print(`PASS {assertions} banner view checks`)

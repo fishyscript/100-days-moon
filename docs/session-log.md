@@ -1279,3 +1279,26 @@ controls spec decision, then the raid pacing measurement.
      in a real tutorial run.
   3. A real Rifle Battery icon, a lock glyph, and a phone touch playtest
      (carried over).
+
+
+## 2026-10-20 - Codex - Raid banner typewriter
+
+- **Changed:** raid-only grapheme reveal on the existing title/shadow pair,
+  synchronized left-to-right brush clipping, followed by subtitle fade/dot bounce;
+  configured at 30 graphemes/second with Linear/Out brush easing. Added cancellation,
+  repeat, Unicode and day-regression coverage. Sources:
+  [HUDBanner](../src/client/UI/HUD/HUDBanner.luau),
+  [HUDConfig](../src/shared/Config/HUDConfig.luau),
+  [view tests](../tools/hud/banner-view-tests.luau),
+  [HUD note](systems/HUDController.md#raid-title-typing-2026-10-20).
+- **Status:** committed after Claude's review. Review change: a banner that fades
+  out mid-typing keeps the text typed so far instead of jumping to the full title.
+  Studio playtest still pending.
+  Banner runner passes 25 rules/251 view checks; crewmates, day, hints, motion,
+  notification, panels and results runners pass. Touched-file StyLua passes.
+  Fresh-sourcemap strict analysis has no new HUDBanner diagnostics; seven existing
+  enum lookup diagnostics remain, confirmed against HEAD with the same setup.
+- **Next:** (verify) native phone/tablet/desktop rendering, crisp glyphs, brush
+  clipping and raid camera synchronization. Announcement rules and the other
+  job's guidance/config/onboarding/server-test files were untouched.
+

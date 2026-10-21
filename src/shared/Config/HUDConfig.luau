@@ -131,6 +131,9 @@ return table.freeze({
 			FIRST_CONTACT_SUBTITLE = "Fight Off the Aliens!",
 		}),
 		MOTION = table.freeze({
+			TYPE_CHARS_PER_SECOND = 30,
+			TYPE_LINE_STYLE = Enum.EasingStyle.Linear,
+			TYPE_LINE_DIRECTION = Enum.EasingDirection.Out,
 			LINE_STYLE = "Quart",
 			TITLE_STYLE = "Quint",
 			DOT_STYLE = "Bounce",

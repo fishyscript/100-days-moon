@@ -379,6 +379,9 @@ loadModule = function(reference)
 			print("WARN", ...)
 		end,
 		Color3 = {
+			new = function(...)
+				return { ... }
+			end,
 			fromRGB = function(...)
 				return { ... }
 			end,

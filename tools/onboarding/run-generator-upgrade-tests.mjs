@@ -7,7 +7,16 @@ const client = read('src/client/Controllers/CampConstructionController.luau');
 const config = read('src/shared/Config/GameConfig.luau');
 const section = (source, start, end) => {
   const a = source.indexOf(start), b = source.indexOf(end, a);
-  if (a < 0 || b < 0) throw Error(`Missing source boundary ${start}`);
+  if (a < 0 || b < 0) throw Error(`Missing source boundary ${a < 0 ? start : end}`);
+  return source.slice(a, b);
+};
+// Slices from `start` through the end of the `last` function. It stops at the next top-level
+// `local function`, so renaming or moving that neighbour can't break the slice.
+const functionsThrough = (source, start, last) => {
+  const a = source.indexOf(start), l = source.indexOf(last, a);
+  if (a < 0 || l < 0) throw Error(`Missing source boundary ${a < 0 ? start : last}`);
+  const b = source.indexOf('\nlocal function ', l + last.length);
+  if (b < 0) throw Error(`No top-level local function follows ${last}`);
   return source.slice(a, b);
 };
 const resizeConfig = section(config, '\t\t\tSHIELD_RESIZE_TWEEN = {', '\n\t\t},');
@@ -57,7 +66,7 @@ local rules=compile([====[${read('src/shared/Modules/CampConstructionRules.luau'
  game={GetService=function() return {Shared={Config={GameConfig={}}}} end},require=function() return {RUN_OPENING={CONSTRUCTION=construction}} end})
 local motion=false
 local clientEnv={Workspace=workspace,CONFIG=construction,completedStarts={},Rules=rules,player={GetAttribute=function() return motion end}}
-local getStart,getStage=compile([====[${section(client, 'local function getStartedAt(', '\nlocal function readEnabled(')}
+local getStart,getStage=compile([====[${functionsThrough(client, 'local function getStartedAt(', 'local function getStage(')}
 return getStartedAt,getStage]====],clientEnv)
 published.GeneratorBuildStartedAt=10
 published.CampMachinesBuildStartedAt=20

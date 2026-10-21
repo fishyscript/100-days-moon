@@ -93,7 +93,7 @@ Audit searches covered client/shared `Highlight`, `SelectionBox`, fill/outline a
 
 ### Offline commands and results
 
-The wider sweep passed 43 of 48 commands. All specifically requested acceptance runners pass. Five supplementary failures reproduce against HEAD when the changed production files are supplied from `git show HEAD:<file>` in memory; no working-tree files were reverted. Four lack `Color3.new` in their pre-existing doubles; the generator-upgrade runner extracts the removed `getStartedAt` function. These harnesses were left unchanged. Evidence: local `tmp/guidance-presentation/regressions.json`, `baseline-regressions.json`; executable test sources are linked above.
+The wider sweep passed 43 of 48 commands. All specifically requested acceptance runners pass. Five supplementary failures reproduce against HEAD when the changed production files are supplied from `git show HEAD:<file>` in memory; no working-tree files were reverted. Four lack `Color3.new` in their pre-existing doubles; the generator-upgrade runner's end boundary, `local function readEnabled(`, no longer exists in CampConstructionController (`getStartedAt` itself is unchanged). These harnesses were left unchanged here; all five were repaired later the same day with harness-only fixes (see the [session log](../session-log.md)). Evidence: local `tmp/guidance-presentation/regressions.json`, `baseline-regressions.json`; executable test sources are linked above.
 
 | Command | Result |
 | --- | --- |
@@ -132,7 +132,7 @@ The wider sweep passed 43 of 48 commands. All specifically requested acceptance 
 | `node tools/onboarding/run-class-shop-zoom-tests.mjs` | PASS |
 | `node tools/onboarding/run-drag-acceptance-tests.mjs` | PASS |
 | `node tools/onboarding/run-fuel-intake-tests.mjs` | PASS |
-| `node tools/onboarding/run-generator-upgrade-tests.mjs` | FAIL, same on HEAD: missing `getStartedAt` extraction boundary |
+| `node tools/onboarding/run-generator-upgrade-tests.mjs` | FAIL, same on HEAD: missing `readEnabled` end boundary (the runner's message named `getStartedAt`) |
 | `node tools/onboarding/run-guidance-target-tests.mjs` | PASS |
 | `node tools/onboarding/run-loading-screen-tests.mjs` | PASS |
 | `node tools/onboarding/run-pickup-selection-tests.mjs` | PASS |

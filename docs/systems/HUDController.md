@@ -777,6 +777,8 @@ On 2026-10-18 the following changes were made in the Game place:
 - `run-oxygen-refill-tests.mjs` tested the old oxygen dial and was deleted.
 - `run-placement-tests.mjs` and `run-generator-upgrade-tests.mjs` fail the
   same way on the code before this cleanup. Neither is related to the HUD.
+  Both were repaired on 2026-10-20 with harness-only fixes (see the
+  [session log](../session-log.md)).
 
 ## Motion (step 11)
 

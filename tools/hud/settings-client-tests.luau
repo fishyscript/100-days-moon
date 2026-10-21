@@ -109,6 +109,9 @@ local replicatedStorage = {
 local modules: { [string]: any } = { FoundationNetwork = network }
 local environment: any = setmetatable({
 	Color3 = {
+		new = function(r: number, g: number, b: number): any
+			return { R = r, G = g, B = b }
+		end,
 		fromRGB = function(r: number, g: number, b: number): any
 			return { R = r / 255, G = g / 255, B = b / 255 }
 		end,

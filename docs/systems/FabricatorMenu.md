@@ -249,9 +249,12 @@ without replacing the working source. Source logs:
 - `run-touch-buttons-tests.mjs`: the existing Color3 double lacks `Color3.new`;
   generated fixture line 2800 fails on the unchanged generator-billboard config.
 - `run-generator-upgrade-tests.mjs`: source extraction still expects
-  `local function getStartedAt(` in CampConstructionController.
+  `local function readEnabled(` in CampConstructionController, which no longer
+  exists.
 - Neither harness was changed: these failures predate this rebuild and lie
-  outside the owned menu/flow scope. All named Done-when commands pass.
+  outside the owned menu/flow scope. All named Done-when commands pass. Both
+  were repaired later the same day with harness-only fixes (see the
+  [session log](../session-log.md)).
 
 | Check | Result |
 |---|---|

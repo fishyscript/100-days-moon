@@ -103,6 +103,7 @@ do
  local item={GetAttribute=function(_,key) return if key=='DragClearanceRadius' then 2 else nil end}
  local activeDraggedItem=item
  local localPlayer={Character=character}
+ local InteractionController={_pickupRaycastFilter={}}
  local getCarryableRoot=function(value) assert(value==item);return corpse end
  local scene={}
  local Workspace={FindFirstChild=function()return nil end,Raycast=function(_,_,direction,params)

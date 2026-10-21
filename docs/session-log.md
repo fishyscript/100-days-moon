@@ -1335,3 +1335,31 @@ controls spec decision, then the raid pacing measurement.
   motion and sounds, a real phone's safe insets; the Lunar Bracelet T3 icon
   draws nothing visible (art). Unrelated touch-buttons and generator-upgrade
   harness failures predate this change.
+
+## 2026-10-20 - Claude - Offline harness repair
+
+- **Changed:** test harnesses only; no product code. Config tables these
+  harnesses load now build colors with `Color3.new` (the GameConfig.HUD
+  generator billboard and the FoundationConfig edge chevron), so the engine
+  doubles in [run-touch-buttons-tests.mjs](../tools/hud/run-touch-buttons-tests.mjs),
+  [settings-client-tests.luau](../tools/hud/settings-client-tests.luau) and
+  [profile-tests.luau](../tools/class-shop/profile-tests.luau) (shared by the
+  class-shop controller runner) gained `Color3.new`.
+  [run-generator-upgrade-tests.mjs](../tools/onboarding/run-generator-upgrade-tests.mjs)
+  slices `getStartedAt` through `getStage` up to whichever function follows,
+  instead of ending at the removed `readEnabled`. Its boundary error now names
+  the marker that is actually missing; it used to blame `getStartedAt`, which
+  misled earlier notes. [run-placement-tests.mjs](../tools/onboarding/run-placement-tests.mjs)
+  gained the `InteractionController._pickupRaycastFilter` table the client
+  raycast filter has read since `594e61e`.
+- **Status:** done. All 58 `tools/**/run-*.mjs` runners pass offline (each run
+  as `node <runner>` from the repo root, after the fixes below): the five
+  that failed on HEAD, plus placement, which
+  [HUDController](systems/HUDController.md) had also recorded as failing. No
+  product bug was exposed; every failure was a stale double or source
+  boundary. Corrected the failure notes in
+  [FoundationUIController](systems/FoundationUIController.md),
+  [FabricatorMenu](systems/FabricatorMenu.md) and HUDController.
+- **Next:** nothing for these harnesses. Text-slicing runners still break when
+  a sliced function's neighbour is renamed; ending a slice at the next
+  function, as the generator-upgrade helper does, avoids that.

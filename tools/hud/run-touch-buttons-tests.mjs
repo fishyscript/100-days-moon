@@ -34,7 +34,10 @@ assert.ok(boundary >= 0, 'Missing shared HUD engine-double boundary');
 const prefix = shared.slice(0, boundary)
   .replace('local clockNow = 0', `
 local Vector3 = { new = function(x: number, y: number, z: number): any return { X = x, Y = y, Z = z } end }
-local Color3 = { fromRGB = function(r: number, g: number, b: number): any return { R = r / 255, G = g / 255, B = b / 255 } end }
+local Color3 = {
+  new = function(r: number, g: number, b: number): any return { R = r, G = g, B = b } end,
+  fromRGB = function(r: number, g: number, b: number): any return { R = r / 255, G = g / 255, B = b / 255 } end,
+}
 local Font = { new = function(...: any): any return {} end }
 local clockNow = 0`)
   .replace('-- LOAD_PRODUCTION_SOURCES', Object.entries(files)

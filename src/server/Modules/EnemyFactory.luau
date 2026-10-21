@@ -80,7 +80,6 @@ local function getDefinition(enemyType: string): EnemyDefinition?
 		or (definition.attackMode ~= "Melee" and definition.attackMode ~= "Projectile")
 		or not hasValidEquipment(definition)
 		or (definition.attackMode == "Melee" and definition.equipment.kind ~= "AuthoredPart")
-		or (definition.attackMode == "Projectile" and definition.equipment.kind ~= "Tool")
 	then
 		return nil
 	end
@@ -146,13 +145,42 @@ local function getRuntimeFolder(): Folder
 	return enemies
 end
 
-local function configureAuthoredPart(model: Model, equipment: AuthoredPartEquipment): (BasePart?, Attachment?, string?)
+local function findSingleMuzzle(handle: BasePart): (Attachment?, string?)
+	local muzzle: Attachment? = nil
+	for _, descendant in handle:GetDescendants() do
+		if descendant:IsA("Attachment") and descendant.Name == MUZZLE_ATTACHMENT_NAME then
+			if muzzle ~= nil then
+				return nil, `{handle.Name} must contain exactly one Attachment named {MUZZLE_ATTACHMENT_NAME}`
+			end
+			muzzle = descendant
+		end
+	end
+	if muzzle == nil then
+		return nil, `{handle.Name} must contain exactly one Attachment named {MUZZLE_ATTACHMENT_NAME}`
+	end
+	return muzzle, nil
+end
+
+local function configureAuthoredPart(
+	model: Model,
+	equipment: AuthoredPartEquipment,
+	needsMuzzle: boolean
+): (BasePart?, Attachment?, string?)
 	local handle = model:FindFirstChild(equipment.handleName, true)
 	local limb = model:FindFirstChild(equipment.limbName)
 	if handle == nil or not handle:IsA("BasePart") then
 		return nil, nil, `must contain a BasePart named {equipment.handleName}`
 	elseif limb == nil or not limb:IsA("BasePart") then
 		return nil, nil, `must contain a direct BasePart named {equipment.limbName}`
+	end
+	local muzzle: Attachment? = nil
+	if needsMuzzle then
+		-- A ranged body grows its cannon from a limb; the bolt leaves this attachment.
+		local found, muzzleError = findSingleMuzzle(handle)
+		if found == nil then
+			return nil, nil, muzzleError
+		end
+		muzzle = found
 	end
 
 	for _, descendant in handle:GetDescendants() do
@@ -175,7 +203,7 @@ local function configureAuthoredPart(model: Model, equipment: AuthoredPartEquipm
 	weld.Part0 = limb
 	weld.Part1 = handle
 	weld.Parent = handle
-	return handle, nil, nil
+	return handle, muzzle, nil
 end
 
 local function findSingleUsableMuzzle(tool: Tool): (Attachment?, string?)
@@ -244,10 +272,11 @@ end
 local function configureEquipment(
 	model: Model,
 	humanoid: Humanoid,
-	equipment: AuthoredPartEquipment | ToolEquipment
+	definition: EnemyDefinition
 ): (Instance?, Attachment?, string?)
+	local equipment = definition.equipment
 	if equipment.kind == "AuthoredPart" then
-		return configureAuthoredPart(model, equipment)
+		return configureAuthoredPart(model, equipment, definition.attackMode == "Projectile")
 	end
 	return configureTool(model, humanoid, equipment)
 end
@@ -315,7 +344,7 @@ function EnemyFactory.Create(enemyType: string, enemyId: string, spawnCFrame: CF
 
 	clone:PivotTo(spawnCFrame or template:GetPivot())
 	clone.Parent = getRuntimeFolder()
-	local equippedWeapon, muzzle, equipmentError = configureEquipment(clone, humanoid, definition.equipment)
+	local equippedWeapon, muzzle, equipmentError = configureEquipment(clone, humanoid, definition)
 	if equippedWeapon == nil then
 		clone:Destroy()
 		warnOnce(enemyType, `{template:GetFullName()} {equipmentError or "has invalid equipment"}`)

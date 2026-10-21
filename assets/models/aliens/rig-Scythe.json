@@ -1,0 +1,322 @@
+{
+  "schema": "alien-rig-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "name": "SwordAlien",
+  "importModelName": "Alien_Scythe",
+  "displayName": "SWORD ALIEN",
+  "height": 6.575,
+  "root": {
+    "center": [
+      0.0,
+      0.0,
+      3.95
+    ],
+    "size": [
+      2.6,
+      1.3,
+      2.6
+    ]
+  },
+  "parts": {
+    "Torso": {
+      "leader": "ALN_Torso_Chitin",
+      "members": [
+        "ALN_Torso_Chitin",
+        "ALN_TorsoUnder_Flesh",
+        "ALN_TorsoPlates_ChitinLight",
+        "ALN_TorsoCore_Crimson",
+        "ALN_TorsoCoreRing_CrimsonDark",
+        "ALN_TorsoSpines_Bone"
+      ],
+      "collide": true,
+      "center": [
+        0.0,
+        -0.2375,
+        3.975
+      ],
+      "size": [
+        2.9,
+        1.925,
+        2.65
+      ]
+    },
+    "Head": {
+      "leader": "ALN_Head_Chitin",
+      "members": [
+        "ALN_Head_Chitin",
+        "ALN_HeadEye_Crimson",
+        "ALN_HeadJaw_Bone"
+      ],
+      "collide": true,
+      "center": [
+        0.0,
+        0.475,
+        5.9625
+      ],
+      "size": [
+        1.5,
+        3.25,
+        1.225
+      ]
+    },
+    "Left Arm": {
+      "leader": "ALN_LeftArm_Chitin",
+      "members": [
+        "ALN_LeftArm_Chitin",
+        "ALN_LeftArmPads_ChitinLight",
+        "ALN_LeftArmClaws_Bone"
+      ],
+      "collide": false,
+      "center": [
+        -1.65,
+        0.00625,
+        3.95
+      ],
+      "size": [
+        0.95,
+        1.4125,
+        3.2
+      ]
+    },
+    "Right Arm": {
+      "leader": "ALN_RightArm_Chitin",
+      "members": [
+        "ALN_RightArm_Chitin",
+        "ALN_RightArmPads_ChitinLight",
+        "ALN_RightArmClaws_Bone"
+      ],
+      "collide": false,
+      "center": [
+        1.65,
+        0.00625,
+        3.95
+      ],
+      "size": [
+        0.95,
+        1.4125,
+        3.2
+      ]
+    },
+    "Left Leg": {
+      "leader": "ALN_LeftLeg_Chitin",
+      "members": [
+        "ALN_LeftLeg_Chitin",
+        "ALN_LeftLegToes_Bone"
+      ],
+      "collide": false,
+      "center": [
+        -0.7,
+        0.08125,
+        1.3
+      ],
+      "size": [
+        0.95,
+        1.8125,
+        2.6
+      ]
+    },
+    "Right Leg": {
+      "leader": "ALN_RightLeg_Chitin",
+      "members": [
+        "ALN_RightLeg_Chitin",
+        "ALN_RightLegToes_Bone"
+      ],
+      "collide": false,
+      "center": [
+        0.7,
+        0.08125,
+        1.3
+      ],
+      "size": [
+        0.95,
+        1.8125,
+        2.6
+      ]
+    }
+  },
+  "joints": {
+    "RootJoint": {
+      "part0": "HumanoidRootPart",
+      "part1": "Torso",
+      "position": [
+        0.0,
+        0.0,
+        3.95
+      ]
+    },
+    "Neck": {
+      "part0": "Torso",
+      "part1": "Head",
+      "position": [
+        0.0,
+        0.0,
+        5.3
+      ]
+    },
+    "Right Shoulder": {
+      "part0": "Torso",
+      "part1": "Right Arm",
+      "position": [
+        1.2,
+        0.0,
+        5.05
+      ]
+    },
+    "Left Shoulder": {
+      "part0": "Torso",
+      "part1": "Left Arm",
+      "position": [
+        -1.2,
+        0.0,
+        5.05
+      ]
+    },
+    "Left Hip": {
+      "part0": "Torso",
+      "part1": "Left Leg",
+      "position": [
+        -0.7,
+        0.0,
+        2.6
+      ]
+    },
+    "Right Hip": {
+      "part0": "Torso",
+      "part1": "Right Leg",
+      "position": [
+        0.7,
+        0.0,
+        2.6
+      ]
+    }
+  },
+  "equipment": {
+    "handleName": "SwordHandle",
+    "limb": "Right Arm",
+    "leader": "ALN_SwordHandle_Bone",
+    "members": [
+      "ALN_SwordHandle_Bone",
+      "ALN_SwordHandleGuard_Chitin",
+      "ALN_SwordHandleVein_Crimson"
+    ],
+    "center": [
+      1.9325,
+      -0.29881,
+      1.92253
+    ]
+  },
+  "attachments": [],
+  "objectCenters": {
+    "ALN_HeadEye_Crimson": [
+      0.0,
+      -1.0,
+      5.93
+    ],
+    "ALN_HeadJaw_Bone": [
+      0.0012,
+      -0.93345,
+      5.36188
+    ],
+    "ALN_Head_Chitin": [
+      0.0,
+      0.475,
+      5.9625
+    ],
+    "ALN_LeftArmClaws_Bone": [
+      -1.64993,
+      -0.67312,
+      2.0966
+    ],
+    "ALN_LeftArmPads_ChitinLight": [
+      -1.9,
+      -0.1,
+      5.05
+    ],
+    "ALN_LeftArm_Chitin": [
+      -1.65,
+      0.00625,
+      3.95
+    ],
+    "ALN_LeftLegToes_Bone": [
+      -0.6988,
+      -0.91309,
+      0.18467
+    ],
+    "ALN_LeftLeg_Chitin": [
+      -0.7,
+      0.08125,
+      1.3
+    ],
+    "ALN_RightArmClaws_Bone": [
+      1.76905,
+      -0.47044,
+      2.22075
+    ],
+    "ALN_RightArmPads_ChitinLight": [
+      1.9,
+      -0.1,
+      5.05
+    ],
+    "ALN_RightArm_Chitin": [
+      1.65,
+      0.00625,
+      3.95
+    ],
+    "ALN_RightLegToes_Bone": [
+      0.7012,
+      -0.91309,
+      0.18467
+    ],
+    "ALN_RightLeg_Chitin": [
+      0.7,
+      0.08125,
+      1.3
+    ],
+    "ALN_SwordHandleGuard_Chitin": [
+      1.95,
+      -0.72338,
+      3.41001
+    ],
+    "ALN_SwordHandleVein_Crimson": [
+      1.95,
+      -0.81877,
+      1.78031
+    ],
+    "ALN_SwordHandle_Bone": [
+      1.9325,
+      -0.29881,
+      1.92253
+    ],
+    "ALN_TorsoCoreRing_CrimsonDark": [
+      0.0,
+      -0.98,
+      4.35
+    ],
+    "ALN_TorsoCore_Crimson": [
+      0.0,
+      -1.0,
+      4.35
+    ],
+    "ALN_TorsoPlates_ChitinLight": [
+      0.0,
+      -0.0125,
+      4.49265
+    ],
+    "ALN_TorsoSpines_Bone": [
+      0.0,
+      1.29883,
+      4.01892
+    ],
+    "ALN_TorsoUnder_Flesh": [
+      0.0,
+      0.0,
+      2.85
+    ],
+    "ALN_Torso_Chitin": [
+      0.0,
+      -0.2375,
+      3.975
+    ]
+  },
+  "r6_rotation_note": "Installer keeps the standard R6 C0/C1 rotation frames and moves only their translations to these joint positions."
+}

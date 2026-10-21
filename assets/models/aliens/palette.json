@@ -1,0 +1,12 @@
+{
+  "inherits": "../shield-generator/palette.json",
+  "note": "Alien family. Dark chitin plates over a maroon under-body, bone blades and claws, crimson glow (the game's alien colour, see POI_VISUALS.CRIMSON_PULSE). Authored, not sampled.",
+  "materials": {
+    "Chitin": { "srgb_hex": "#2B2326", "RobloxMaterial": "SmoothPlastic" },
+    "ChitinLight": { "srgb_hex": "#4A3A40", "RobloxMaterial": "SmoothPlastic" },
+    "Flesh": { "srgb_hex": "#5E2B3A", "RobloxMaterial": "SmoothPlastic" },
+    "Bone": { "srgb_hex": "#C9BBA6", "RobloxMaterial": "SmoothPlastic" },
+    "Crimson": { "srgb_hex": "#FF2A34", "RobloxMaterial": "Neon" },
+    "CrimsonDark": { "srgb_hex": "#5A0C14", "RobloxMaterial": "SmoothPlastic" }
+  }
+}

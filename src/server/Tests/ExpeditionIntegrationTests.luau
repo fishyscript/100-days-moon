@@ -59,8 +59,16 @@ function Tests.Run(): { casesTested: number }
 		expect(definition.rescueSiteCount == 0, "expedition changed rescues")
 		local profile = GameConfig.POIS.CONTENT_PROFILES[definition.contentProfileId]
 		expect(#profile.enemies >= 3, "expedition encounter should exceed early site challenge")
+		local hasBrute = false
 		for _, enemy in profile.enemies do
-			expect(enemy.enemyType == "SwordAlien" or enemy.enemyType == "RifleAlien", "unexpected enemy archetype")
+			expect(
+				enemy.enemyType == "SwordAlien" or enemy.enemyType == "RifleAlien" or enemy.enemyType == "BruteAlien",
+				"unexpected enemy archetype"
+			)
+			hasBrute = hasBrute or enemy.enemyType == "BruteAlien"
+		end
+		if poiId == "BrokenMassDriver" or poiId == "CrimsonContainmentSite" then
+			expect(hasBrute, `{poiId} should field a Brute`)
 		end
 	end
 	for _, itemType in

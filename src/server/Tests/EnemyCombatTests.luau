@@ -65,7 +65,7 @@ local EXPECTED_RAIDS: { [number]: ExpectedRaid } = {
 		waves = {
 			{ SwordAlien = 2, RifleAlien = 1 },
 			{ SwordAlien = 3, RifleAlien = 1 },
-			{ SwordAlien = 3, RifleAlien = 1 },
+			{ SwordAlien = 2, RifleAlien = 1, BruteAlien = 1 },
 		},
 		originalWaveTotals = { 3, 4, 4 },
 	},
@@ -74,7 +74,7 @@ local EXPECTED_RAIDS: { [number]: ExpectedRaid } = {
 		waves = {
 			{ SwordAlien = 3, RifleAlien = 1 },
 			{ SwordAlien = 3, RifleAlien = 1 },
-			{ SwordAlien = 4, RifleAlien = 1 },
+			{ SwordAlien = 3, RifleAlien = 1, BruteAlien = 1 },
 		},
 		originalWaveTotals = { 4, 4, 5 },
 	},
@@ -83,7 +83,7 @@ local EXPECTED_RAIDS: { [number]: ExpectedRaid } = {
 		waves = {
 			{ SwordAlien = 3, RifleAlien = 1 },
 			{ SwordAlien = 4, RifleAlien = 1 },
-			{ SwordAlien = 4, RifleAlien = 2 },
+			{ SwordAlien = 3, RifleAlien = 2, BruteAlien = 1 },
 		},
 		originalWaveTotals = { 4, 5, 6 },
 	},
@@ -92,7 +92,7 @@ local EXPECTED_RAIDS: { [number]: ExpectedRaid } = {
 		waves = {
 			{ SwordAlien = 4, RifleAlien = 1 },
 			{ SwordAlien = 4, RifleAlien = 2 },
-			{ SwordAlien = 5, RifleAlien = 2 },
+			{ SwordAlien = 4, RifleAlien = 2, BruteAlien = 1 },
 		},
 		originalWaveTotals = { 5, 6, 7 },
 	},
@@ -100,8 +100,8 @@ local EXPECTED_RAIDS: { [number]: ExpectedRaid } = {
 		maxAlive = 8,
 		waves = {
 			{ SwordAlien = 4, RifleAlien = 2 },
-			{ SwordAlien = 5, RifleAlien = 2 },
-			{ SwordAlien = 5, RifleAlien = 3 },
+			{ SwordAlien = 4, RifleAlien = 2, BruteAlien = 1 },
+			{ SwordAlien = 4, RifleAlien = 3, BruteAlien = 1 },
 		},
 		originalWaveTotals = { 6, 7, 8 },
 	},
@@ -192,9 +192,24 @@ end
 
 local function testEnemyDefinitions()
 	local enemyTypes = GameConfig.ENEMIES.TYPES
-	expect(#enemyTypes == 2, "registered enemy type count changed")
+	expect(#enemyTypes == 3, "registered enemy type count changed")
 	expect(enemyTypes[1] == "SwordAlien", "SwordAlien must remain the first registered enemy type")
 	expect(enemyTypes[2] == "RifleAlien", "RifleAlien is not registered")
+	expect(enemyTypes[3] == "BruteAlien", "BruteAlien is not registered")
+
+	local brute = GameConfig.ENEMIES.BruteAlien
+	expect(brute.attackMode == "Melee", "BruteAlien must be melee")
+	expect(brute.displayName == "BRUTE ALIEN", "BruteAlien display name changed")
+	expect(brute.templateName == "BruteAlien", "BruteAlien template name changed")
+	expect(brute.equipment.kind == "AuthoredPart", "BruteAlien must carry an authored club")
+	expect(brute.equipment.handleName == "ClubHandle", "BruteAlien club handle changed")
+	expect(brute.maxHealth == 150, "BruteAlien health changed")
+	expect(brute.walkSpeed == 9, "BruteAlien walk speed changed")
+	expect(brute.attackDamage == 35, "BruteAlien damage changed")
+	expect(brute.shieldDamageRawUnits == 5, "BruteAlien shield damage changed")
+	expect(brute.corpseFuelValue == 35, "BruteAlien corpse fuel changed")
+	expect(brute.walkSpeed < GameConfig.ENEMIES.SwordAlien.walkSpeed, "BruteAlien must stay slower than the SwordAlien")
+	expect(brute.attackAnimationMarker == "Strike", "BruteAlien must keep a strike marker")
 	expect(GameConfig.ENEMIES.TEST_ENEMY_TYPE == "SwordAlien", "default test enemy changed")
 
 	local sword = GameConfig.ENEMIES.SwordAlien
@@ -205,8 +220,9 @@ local function testEnemyDefinitions()
 	expect(rifle.attackMode == "Projectile", "RifleAlien must use projectile attacks")
 	expect(rifle.displayName == "RIFLE ALIEN", "RifleAlien display name changed")
 	expect(rifle.templateName == "RifleAlien", "RifleAlien template name changed")
-	expect(rifle.equipment.kind == "Tool", "RifleAlien must equip a tool model")
-	expect(rifle.equipment.itemType == "EnergyRifle", "RifleAlien equipment must reuse EnergyRifle")
+	expect(rifle.equipment.kind == "AuthoredPart", "RifleAlien must grow its cannon from the body")
+	expect(rifle.equipment.handleName == "CannonHandle", "RifleAlien cannon handle changed")
+	expect(rifle.equipment.limbName == "Right Arm", "RifleAlien cannon limb changed")
 	expect(rifle.toolHoldAnimationId == "rbxassetid://182393478", "RifleAlien must use the default R6 tool hold")
 	expect(rifle.attackAnimationId == "", "RifleAlien must not require a temporary firing animation")
 	expect(rifle.maxHealth == 75, "RifleAlien health changed")

@@ -1,0 +1,328 @@
+{
+  "schema": "alien-rig-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "name": "BruteAlien",
+  "importModelName": "Alien_Brute",
+  "displayName": "BRUTE ALIEN",
+  "height": 7.6,
+  "root": {
+    "center": [
+      0.0,
+      0.0,
+      4.6
+    ],
+    "size": [
+      3.0,
+      1.5,
+      4.0
+    ]
+  },
+  "parts": {
+    "Torso": {
+      "leader": "ALN_Torso_Chitin",
+      "members": [
+        "ALN_Torso_Chitin",
+        "ALN_TorsoUnder_Flesh",
+        "ALN_TorsoPlates_ChitinLight",
+        "ALN_TorsoCore_Crimson",
+        "ALN_TorsoCoreRing_CrimsonDark",
+        "ALN_TorsoSpines_Bone",
+        "ALN_TorsoStuds_Bone"
+      ],
+      "collide": true,
+      "center": [
+        0.0,
+        -0.3,
+        4.625
+      ],
+      "size": [
+        4.6,
+        3.0,
+        3.95
+      ]
+    },
+    "Head": {
+      "leader": "ALN_Head_Chitin",
+      "members": [
+        "ALN_Head_Chitin",
+        "ALN_HeadBrow_ChitinLight",
+        "ALN_HeadEyes_Crimson",
+        "ALN_HeadTusks_Bone"
+      ],
+      "collide": true,
+      "center": [
+        0.0,
+        -0.875,
+        6.95
+      ],
+      "size": [
+        1.7,
+        2.55,
+        1.3
+      ]
+    },
+    "Left Arm": {
+      "leader": "ALN_LeftArm_Chitin",
+      "members": [
+        "ALN_LeftArm_Chitin",
+        "ALN_LeftArmClaws_Bone",
+        "ALN_LeftArmPads_ChitinLight"
+      ],
+      "collide": false,
+      "center": [
+        -2.7,
+        0.06875,
+        4.7
+      ],
+      "size": [
+        1.3,
+        1.6875,
+        3.6
+      ]
+    },
+    "Right Arm": {
+      "leader": "ALN_RightArm_Chitin",
+      "members": [
+        "ALN_RightArm_Chitin",
+        "ALN_RightArmPads_ChitinLight"
+      ],
+      "collide": false,
+      "center": [
+        2.74375,
+        0.13125,
+        4.45
+      ],
+      "size": [
+        1.5875,
+        1.9125,
+        4.3
+      ]
+    },
+    "Left Leg": {
+      "leader": "ALN_LeftLeg_Chitin",
+      "members": [
+        "ALN_LeftLeg_Chitin",
+        "ALN_LeftLegToes_Bone"
+      ],
+      "collide": false,
+      "center": [
+        -1.1,
+        0.03125,
+        1.3
+      ],
+      "size": [
+        1.35,
+        1.9625,
+        2.6
+      ]
+    },
+    "Right Leg": {
+      "leader": "ALN_RightLeg_Chitin",
+      "members": [
+        "ALN_RightLeg_Chitin",
+        "ALN_RightLegToes_Bone"
+      ],
+      "collide": false,
+      "center": [
+        1.1,
+        0.03125,
+        1.3
+      ],
+      "size": [
+        1.35,
+        1.9625,
+        2.6
+      ]
+    }
+  },
+  "joints": {
+    "RootJoint": {
+      "part0": "HumanoidRootPart",
+      "part1": "Torso",
+      "position": [
+        0.0,
+        0.0,
+        4.6
+      ]
+    },
+    "Neck": {
+      "part0": "Torso",
+      "part1": "Head",
+      "position": [
+        0.0,
+        -0.4,
+        6.6
+      ]
+    },
+    "Right Shoulder": {
+      "part0": "Torso",
+      "part1": "Right Arm",
+      "position": [
+        2.0,
+        0.0,
+        6.1
+      ]
+    },
+    "Left Shoulder": {
+      "part0": "Torso",
+      "part1": "Left Arm",
+      "position": [
+        -2.0,
+        0.0,
+        6.1
+      ]
+    },
+    "Left Hip": {
+      "part0": "Torso",
+      "part1": "Left Leg",
+      "position": [
+        -1.1,
+        0.0,
+        2.6
+      ]
+    },
+    "Right Hip": {
+      "part0": "Torso",
+      "part1": "Right Leg",
+      "position": [
+        1.1,
+        0.0,
+        2.6
+      ]
+    }
+  },
+  "equipment": {
+    "handleName": "ClubHandle",
+    "limb": "Right Arm",
+    "leader": "ALN_ClubHandle_Bone",
+    "members": [
+      "ALN_ClubHandle_Bone",
+      "ALN_ClubHandleKnuckles_Chitin",
+      "ALN_ClubHandleVeins_Crimson"
+    ],
+    "center": [
+      2.9,
+      -0.3,
+      1.7
+    ]
+  },
+  "attachments": [],
+  "objectCenters": {
+    "ALN_ClubHandleKnuckles_Chitin": [
+      1.79094,
+      -0.30038,
+      2.0893
+    ],
+    "ALN_ClubHandleVeins_Crimson": [
+      2.9,
+      -1.3,
+      1.55
+    ],
+    "ALN_ClubHandle_Bone": [
+      2.9,
+      -0.3,
+      1.7
+    ],
+    "ALN_HeadBrow_ChitinLight": [
+      0.0,
+      -1.6,
+      7.3
+    ],
+    "ALN_HeadEyes_Crimson": [
+      0.0,
+      -2.08,
+      6.9
+    ],
+    "ALN_HeadTusks_Bone": [
+      0.00031,
+      -2.0681,
+      6.60538
+    ],
+    "ALN_Head_Chitin": [
+      0.0,
+      -0.875,
+      6.95
+    ],
+    "ALN_LeftArmClaws_Bone": [
+      -2.69987,
+      -0.72439,
+      2.65595
+    ],
+    "ALN_LeftArmPads_ChitinLight": [
+      -3.05,
+      -0.1,
+      5.8
+    ],
+    "ALN_LeftArm_Chitin": [
+      -2.7,
+      0.06875,
+      4.7
+    ],
+    "ALN_LeftLegToes_Bone": [
+      -1.09888,
+      -1.08067,
+      0.22332
+    ],
+    "ALN_LeftLeg_Chitin": [
+      -1.1,
+      0.03125,
+      1.3
+    ],
+    "ALN_RightArmPads_ChitinLight": [
+      3.05,
+      -0.1,
+      5.8
+    ],
+    "ALN_RightArm_Chitin": [
+      2.74375,
+      0.13125,
+      4.45
+    ],
+    "ALN_RightLegToes_Bone": [
+      1.10112,
+      -1.08067,
+      0.22332
+    ],
+    "ALN_RightLeg_Chitin": [
+      1.1,
+      0.03125,
+      1.3
+    ],
+    "ALN_TorsoCoreRing_CrimsonDark": [
+      0.0,
+      -1.58,
+      5.0
+    ],
+    "ALN_TorsoCore_Crimson": [
+      0.0,
+      -1.62,
+      5.0
+    ],
+    "ALN_TorsoPlates_ChitinLight": [
+      0.0,
+      0.05,
+      5.27257
+    ],
+    "ALN_TorsoSpines_Bone": [
+      0.0,
+      1.98402,
+      4.77518
+    ],
+    "ALN_TorsoStuds_Bone": [
+      0.00158,
+      -1.1133,
+      4.75006
+    ],
+    "ALN_TorsoUnder_Flesh": [
+      0.0,
+      0.0,
+      2.925
+    ],
+    "ALN_Torso_Chitin": [
+      0.0,
+      -0.3,
+      4.625
+    ]
+  },
+  "r6_rotation_note": "Installer keeps the standard R6 C0/C1 rotation frames and moves only their translations to these joint positions."
+}

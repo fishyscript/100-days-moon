@@ -1,0 +1,1228 @@
+{
+  "object_count": 22,
+  "triangles": 1316,
+  "bounds_min": [
+    -2.175,
+    -1.370063,
+    0.0
+  ],
+  "bounds_max": [
+    2.35,
+    2.1,
+    6.575
+  ],
+  "dimensions": [
+    4.525,
+    3.470063,
+    6.575
+  ],
+  "objects": [
+    {
+      "name": "ALN_HeadEye_Crimson",
+      "triangles": 12,
+      "vertices": 8,
+      "materials": [
+        "Neon_Crimson"
+      ],
+      "bounds_min": [
+        -0.475,
+        -1.06,
+        5.86
+      ],
+      "bounds_max": [
+        0.475,
+        -0.94,
+        6.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_HeadJaw_Bone",
+      "triangles": 88,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Bone"
+      ],
+      "bounds_min": [
+        -0.551582,
+        -1.312415,
+        5.172341
+      ],
+      "bounds_max": [
+        0.553975,
+        -0.55448,
+        5.551414
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_Head_Chitin",
+      "triangles": 92,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Chitin"
+      ],
+      "bounds_min": [
+        -0.75,
+        -1.15,
+        5.35
+      ],
+      "bounds_max": [
+        0.75,
+        2.1,
+        6.575
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_LeftArmClaws_Bone",
+      "triangles": 108,
+      "vertices": 60,
+      "materials": [
+        "SmoothPlastic_Bone"
+      ],
+      "bounds_min": [
+        -2.021014,
+        -1.012814,
+        1.736435
+      ],
+      "bounds_max": [
+        -1.278842,
+        -0.333434,
+        2.456762
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_LeftArmPads_ChitinLight",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_ChitinLight"
+      ],
+      "bounds_min": [
+        -2.175,
+        -0.55,
+        4.55
+      ],
+      "bounds_max": [
+        -1.625,
+        0.35,
+        5.55
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_LeftArm_Chitin",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Chitin"
+      ],
+      "bounds_min": [
+        -2.125,
+        -0.7,
+        2.35
+      ],
+      "bounds_max": [
+        -1.175,
+        0.7125,
+        5.55
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_LeftLegToes_Bone",
+      "triangles": 72,
+      "vertices": 40,
+      "materials": [
+        "SmoothPlastic_Bone"
+      ],
+      "bounds_min": [
+        -1.056896,
+        -1.259299,
+        0.024295
+      ],
+      "bounds_max": [
+        -0.340712,
+        -0.566872,
+        0.345048
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_LeftLeg_Chitin",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Chitin"
+      ],
+      "bounds_min": [
+        -1.175,
+        -0.825,
+        0.0
+      ],
+      "bounds_max": [
+        -0.225,
+        0.9875,
+        2.6
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_RightArmClaws_Bone",
+      "triangles": 36,
+      "vertices": 20,
+      "materials": [
+        "SmoothPlastic_Bone"
+      ],
+      "bounds_min": [
+        1.659195,
+        -0.719528,
+        1.931665
+      ],
+      "bounds_max": [
+        1.878905,
+        -0.22136,
+        2.509833
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_RightArmPads_ChitinLight",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_ChitinLight"
+      ],
+      "bounds_min": [
+        1.625,
+        -0.55,
+        4.55
+      ],
+      "bounds_max": [
+        2.175,
+        0.35,
+        5.55
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_RightArm_Chitin",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Chitin"
+      ],
+      "bounds_min": [
+        1.175,
+        -0.7,
+        2.35
+      ],
+      "bounds_max": [
+        2.125,
+        0.7125,
+        5.55
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_RightLegToes_Bone",
+      "triangles": 72,
+      "vertices": 40,
+      "materials": [
+        "SmoothPlastic_Bone"
+      ],
+      "bounds_min": [
+        0.343104,
+        -1.259299,
+        0.024295
+      ],
+      "bounds_max": [
+        1.059288,
+        -0.566872,
+        0.345048
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_RightLeg_Chitin",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Chitin"
+      ],
+      "bounds_min": [
+        0.225,
+        -0.825,
+        0.0
+      ],
+      "bounds_max": [
+        1.175,
+        0.9875,
+        2.6
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_SwordHandleGuard_Chitin",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Chitin"
+      ],
+      "bounds_min": [
+        1.55,
+        -1.370063,
+        2.96605
+      ],
+      "bounds_max": [
+        2.35,
+        -0.076702,
+        3.853964
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_SwordHandleVein_Crimson",
+      "triangles": 12,
+      "vertices": 8,
+      "materials": [
+        "Neon_Crimson"
+      ],
+      "bounds_min": [
+        1.91,
+        -1.110559,
+        1.174307
+      ],
+      "bounds_max": [
+        1.99,
+        -0.526988,
+        2.386321
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_SwordHandle_Bone",
+      "triangles": 76,
+      "vertices": 40,
+      "materials": [
+        "SmoothPlastic_Bone"
+      ],
+      "bounds_min": [
+        1.64,
+        -1.185159,
+        0.384042
+      ],
+      "bounds_max": [
+        2.225,
+        0.587537,
+        3.461011
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_TorsoCoreRing_CrimsonDark",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_CrimsonDark"
+      ],
+      "bounds_min": [
+        -0.5,
+        -1.04,
+        3.75
+      ],
+      "bounds_max": [
+        0.5,
+        -0.92,
+        4.95
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_TorsoCore_Crimson",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Neon_Crimson"
+      ],
+      "bounds_min": [
+        -0.35,
+        -1.07,
+        3.9
+      ],
+      "bounds_max": [
+        0.35,
+        -0.93,
+        4.8
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_TorsoPlates_ChitinLight",
+      "triangles": 132,
+      "vertices": 72,
+      "materials": [
+        "SmoothPlastic_ChitinLight"
+      ],
+      "bounds_min": [
+        -1.699,
+        -1.1,
+        3.4
+      ],
+      "bounds_max": [
+        1.699,
+        1.075,
+        5.585294
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_TorsoSpines_Bone",
+      "triangles": 132,
+      "vertices": 72,
+      "materials": [
+        "SmoothPlastic_Bone"
+      ],
+      "bounds_min": [
+        -0.156397,
+        0.885584,
+        3.061965
+      ],
+      "bounds_max": [
+        0.156397,
+        1.712078,
+        4.975882
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_TorsoUnder_Flesh",
+      "triangles": 28,
+      "vertices": 16,
+      "materials": [
+        "SmoothPlastic_Flesh"
+      ],
+      "bounds_min": [
+        -0.775,
+        -0.525,
+        2.5
+      ],
+      "bounds_max": [
+        0.775,
+        0.525,
+        3.2
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "ALN_Torso_Chitin",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Chitin"
+      ],
+      "bounds_min": [
+        -1.45,
+        -1.2,
+        2.65
+      ],
+      "bounds_max": [
+        1.45,
+        0.725,
+        5.3
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "MODEL_SCALE": 1.0,
+  "units": "studs",
+  "family_materials": {
+    "Sage": {
+      "material_name": "SmoothPlastic_Sage",
+      "srgb_hex": "#737A65",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Sand": {
+      "material_name": "SmoothPlastic_Sand",
+      "srgb_hex": "#B4A186",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Charcoal": {
+      "material_name": "SmoothPlastic_Charcoal",
+      "srgb_hex": "#3B3F42",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Yellow": {
+      "material_name": "SmoothPlastic_Yellow",
+      "srgb_hex": "#D2992D",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Orange": {
+      "material_name": "SmoothPlastic_Orange",
+      "srgb_hex": "#BC6E3F",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Bolts": {
+      "material_name": "Metal_Bolts",
+      "srgb_hex": "#787776",
+      "RobloxMaterial": "Metal"
+    },
+    "PanelFasteners": {
+      "material_name": "Metal_PanelFasteners",
+      "srgb_hex": "#4D4F50",
+      "RobloxMaterial": "Metal"
+    },
+    "Collars": {
+      "material_name": "Metal_Collars",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Steel": {
+      "material_name": "Metal_Steel",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Cyan": {
+      "material_name": "Neon_Cyan",
+      "srgb_hex": "#5BF2FA",
+      "RobloxMaterial": "Neon"
+    },
+    "Recess": {
+      "material_name": "SmoothPlastic_Recess",
+      "srgb_hex": "#090908",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Chitin": {
+      "material_name": "SmoothPlastic_Chitin",
+      "srgb_hex": "#2B2326",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "ChitinLight": {
+      "material_name": "SmoothPlastic_ChitinLight",
+      "srgb_hex": "#4A3A40",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Flesh": {
+      "material_name": "SmoothPlastic_Flesh",
+      "srgb_hex": "#5E2B3A",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Bone": {
+      "material_name": "SmoothPlastic_Bone",
+      "srgb_hex": "#C9BBA6",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Crimson": {
+      "material_name": "Neon_Crimson",
+      "srgb_hex": "#FF2A34",
+      "RobloxMaterial": "Neon"
+    },
+    "CrimsonDark": {
+      "material_name": "SmoothPlastic_CrimsonDark",
+      "srgb_hex": "#5A0C14",
+      "RobloxMaterial": "SmoothPlastic"
+    }
+  },
+  "optionalCaveObjects": [],
+  "neon_objects": [
+    "ALN_TorsoCore_Crimson",
+    "ALN_HeadEye_Crimson",
+    "ALN_SwordHandleVein_Crimson"
+  ],
+  "source_sha256": {
+    "alien_kit.py": "db7f4c1bb0909b6d2531235d6dccc215c9b49fbdf8a2dcadb93acf10b4cb916f",
+    "poi_kit.py": "012407a0b36afaa93c33cfb5357260b7a6294fd9e4759eb6004b628cdcd960c6",
+    "palette.json": "d3a36f9901ecaf2244481bb5e88f5d4360aa77462dfc6b5ffc08f45426373abe"
+  },
+  "export_roundtrip_fbx": {
+    "object_count": true,
+    "names": true,
+    "triangles": true,
+    "single_material": true
+  }
+}

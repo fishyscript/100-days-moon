@@ -6,15 +6,28 @@ Spawns configured POI loot at authored sockets once its generator band is ready.
 
 ## Code
 
-[POILootSystem](../../src/server/Systems/POILootSystem.luau) binds generated POI Models during `Init`, validates unique `POIInstanceId`, content profiles, required levels and nonduplicated `LootSpawns` sockets, then scans active-run records. Each profile selects `WorldItemSystem.SpawnConsumable`, `SpawnLoadoutPickup` or `SpawnItem`. The loop checks generator level and [MapGenerationSystem](MapGenerationSystem.md) readiness before spawning.
+[POILootSystem](../../src/server/Systems/POILootSystem.luau) binds generated POI Models during `Init`, validates unique `POIInstanceId`, content profiles, required levels and nonduplicated `LootSpawns` sockets, then scans active-run records. Consumable, LoadoutPickup and WorldItem profiles select `WorldItemSystem.SpawnConsumable`, `SpawnLoadoutPickup` or `SpawnItem`; Cache profiles call [LootCacheSystem.Spawn](LootCacheSystem.md) with cacheId and POI/socket context, recording the returned Root. The loop checks generator level and [MapGenerationSystem](MapGenerationSystem.md) readiness before spawning.
 
 ## Remotes and data
 
 No direct remote or save write. Model `LootState` is `Empty`, `Dormant`, `Pending`, `Spawned` or `Failed`; `GetState(instanceId)` exposes it server-side. Spawned items receive `POIInstanceId`, `LootProfileId` and `SocketName`. World-item capacity exhaustion schedules a retry; spawn errors/nil results mark that socket failed. A spawned socket is never refilled when its item is collected, and terminal `Spawned`/`Failed` records are skipped. Source: [POILootSystem](../../src/server/Systems/POILootSystem.luau).
 
+Caches bypass the loose-item capacity check. LootCacheSystem owns capacity
+retries for their contents after opening. A disabled cache spawn marks the
+socket Failed without adding a warning per POI; LootCacheSystem has already
+warned once. Sources: [POILootSystem](../../src/server/Systems/POILootSystem.luau),
+[LootCacheSystem](../../src/server/Systems/LootCacheSystem.luau).
+
 ## Config
 
 Reads `GameConfig.MAP_GENERATION.RUNTIME_FOLDER_NAME`, `POI_RUNTIME_FOLDER_NAME`, `ASSETS.SOCKETS_FOLDER_NAME`, `CONTENT.ENCOUNTER_SCAN_INTERVAL_SECONDS/ENCOUNTER_RETRY_SECONDS`, generator level count, and `POIS.CONTENT_PROFILES/LOOT_PROFILES`. Loot profiles define spawn kind, item type and socket names. Sources: [POILootSystem](../../src/server/Systems/POILootSystem.luau), [MapGenerationConfig](../../src/shared/Config/MapGenerationConfig.luau), [POICatalog](../../src/shared/Config/POICatalog.luau), [GameConfig](../../src/shared/Config/GameConfig.luau).
+
+Cache profiles use cacheId instead of itemType and all target Loot_01.
+Cargo lander, drill site and rover convoy use FieldCache; habitat, relay and
+mass driver use ExpeditionCache; both Crimson sites use CrimsonCache. This
+replaces the three loose expedition profiles. Enemy, consumable and astronaut
+profiles retain their separate content. Source:
+[POICatalog](../../src/shared/Config/POICatalog.luau).
 
 ## Known issues
 

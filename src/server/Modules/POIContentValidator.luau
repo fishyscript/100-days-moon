@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local CacheLootRules = require(ReplicatedStorage.Shared.Modules.CacheLootRules)
 local POIAllocationRules = require(ReplicatedStorage.Shared.Modules.POIAllocationRules)
 local Types = require(script.Parent.MapGenerationTypes)
 local POIAssetRegistry = require(script.Parent.POIAssetRegistry)
@@ -97,8 +98,22 @@ local function validateLootProfile(
 		error(`[POIContentValidator] POIS.LOOT_PROFILES.{profileId} must be a table`, 3)
 	end
 	local spawnKind = expectNonemptyString(rawProfile.spawnKind, `POIS.LOOT_PROFILES.{profileId}.spawnKind`)
-	local itemType = expectNonemptyString(rawProfile.itemType, `POIS.LOOT_PROFILES.{profileId}.itemType`)
-	if spawnKind == "Consumable" then
+	local itemType = if spawnKind == "Cache"
+		then ""
+		else expectNonemptyString(rawProfile.itemType, `POIS.LOOT_PROFILES.{profileId}.itemType`)
+	if spawnKind == "Cache" then
+		local cacheId = expectNonemptyString(rawProfile.cacheId, `POIS.LOOT_PROFILES.{profileId}.cacheId`)
+		local definition = GameConfig.CACHES.DEFINITIONS[cacheId]
+		if definition == nil then
+			error(`[POIContentValidator] Loot profile {profileId} references unknown cache {cacheId}`, 3)
+		end
+		CacheLootRules.ValidateDefinition(definition, function(kind: string, name: string): boolean
+			if kind == "Consumable" then
+				return (GameConfig.CONSUMABLES :: any)[name] ~= nil
+			end
+			return (GameConfig.GROUND_TOOLS :: any)[name] == nil and isRegisteredWorldItem(name)
+		end)
+	elseif spawnKind == "Consumable" then
 		if (GameConfig.CONSUMABLES :: any)[itemType] == nil then
 			error(`[POIContentValidator] Loot profile {profileId} references unknown consumable {itemType}`, 3)
 		end

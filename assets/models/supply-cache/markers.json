@@ -1,0 +1,60 @@
+{
+  "schema": "cache-markers-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "name": "SupplyCache",
+  "Root": {
+    "position": [
+      0,
+      0,
+      0
+    ]
+  },
+  "Collision": [
+    {
+      "name": "Body",
+      "center": [
+        0,
+        0,
+        1.4450000047683715
+      ],
+      "size": [
+        6.0,
+        4.5,
+        2.89
+      ]
+    }
+  ],
+  "PromptAnchor": {
+    "position": [
+      0,
+      -2.25,
+      1.23
+    ]
+  },
+  "StatusLight": {
+    "position": [
+      0,
+      -2.55,
+      1.599
+    ],
+    "part": "CACHE_StatusStrip_Cyan"
+  },
+  "StatusStrip": "CACHE_StatusStrip_Cyan",
+  "Lid": {
+    "members": [
+      "CACHE_Lid_Sand",
+      "CACHE_LidTrim_Charcoal",
+      "CACHE_LidHandle_Yellow"
+    ],
+    "pivot": [
+      0.0,
+      1.35,
+      2.05
+    ],
+    "axis_local": "X",
+    "open_degrees": 105
+  },
+  "neon": [
+    "CACHE_StatusStrip_Cyan"
+  ]
+}

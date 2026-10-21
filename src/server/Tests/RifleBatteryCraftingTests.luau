@@ -19,7 +19,14 @@ function Tests.Run(): { casesTested: number }
 	for _, spawn in GameConfig.WORLD_ITEMS.STARTING_SPAWNS do
 		assert(spawn.itemType ~= "Battery", "Free batteries still spawn at camp")
 	end
-	assert(GameConfig.POIS.LOOT_PROFILES.ExpeditionBattery.itemType == "Battery", "POI batteries must remain available")
+	local cacheId = GameConfig.POIS.LOOT_PROFILES.ExpeditionCache.cacheId
+	local hasBattery = false
+	for _, item in GameConfig.CACHES.DEFINITIONS[cacheId].guaranteed do
+		if item.spawnKind == "WorldItem" and item.itemType == "Battery" then
+			hasBattery = true
+		end
+	end
+	assert(hasBattery, "POI batteries must remain guaranteed in expedition caches")
 	return { casesTested = 9 }
 end
 

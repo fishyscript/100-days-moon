@@ -174,7 +174,7 @@ fs.mkdirSync('tmp/expedition-integration', { recursive: true });
 const file = path.join(root, 'tmp/expedition-integration/rules-bundle.luau');
 fs.writeFileSync(file, bundle);
 const tests = process.argv.slice(2);
-if (!tests.length) tests.push('FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
+if (!tests.length) tests.push('FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'CacheLootRulesTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
 const result = spawnSync(path.join(root, 'tmp/class-integration/luau-cli/luau.exe'), [file, '-a', ...tests], { encoding: 'utf8' });
 process.stdout.write(result.stdout || ''); process.stderr.write(result.stderr || '');
 process.exitCode = result.status ?? 1;

@@ -3,6 +3,7 @@
 local MiningConfig = require(script.Parent:WaitForChild("MiningConfig"))
 local MapGenerationConfig = require(script.Parent:WaitForChild("MapGenerationConfig"))
 local POICatalog = require(script.Parent:WaitForChild("POICatalog"))
+local CacheCatalog = require(script.Parent:WaitForChild("CacheCatalog"))
 local FoundationConfig = require(script.Parent:WaitForChild("FoundationConfig"))
 local WorldLightingConfig = require(script.Parent:WaitForChild("WorldLightingConfig"))
 local ClassConfig = require(script.Parent:WaitForChild("ClassConfig"))
@@ -3096,6 +3097,7 @@ local GameConfig = {
 
 	MAP_GENERATION = MapGenerationConfig,
 	POIS = POICatalog,
+	CACHES = CacheCatalog,
 	POI_VISUALS = {
 		CRIMSON_PULSE = {
 			TAG = "CrimsonCenterVein",

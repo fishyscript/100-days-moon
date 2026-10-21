@@ -1,0 +1,637 @@
+{
+  "schemaVersion": 1,
+  "placeId": 114300851838412,
+  "coordinateConversion": "(-Bx, Bz, By)",
+  "contract": {
+    "templateFolder": "Caches",
+    "templateName": "SupplyCache",
+    "groupAttribute": "AnimGroup",
+    "groupName": "Lid",
+    "pivotAttachment": "AnimPivot",
+    "stripName": "StatusStrip",
+    "lightName": "StatusLight",
+    "sealedColorRGB": [
+      90,
+      225,
+      235
+    ]
+  },
+  "cache": {
+    "name": "SupplyCache",
+    "importModelName": "SupplyCache",
+    "sourceFBX": "assets/models/supply-cache/SupplyCache.fbx",
+    "fbxExists": true,
+    "objects": [
+      {
+        "name": "CACHE_Base_Charcoal",
+        "triangles": 396,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          59,
+          63,
+          66
+        ],
+        "color3": [
+          0.23137254901960785,
+          0.24705882352941178,
+          0.25882352941176473
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            0.3125,
+            0.0
+          ],
+          "size": [
+            6.0,
+            0.625,
+            4.5
+          ],
+          "min": [
+            -3.0,
+            0.0,
+            -2.25
+          ],
+          "max": [
+            3.0,
+            0.625,
+            2.25
+          ]
+        }
+      },
+      {
+        "name": "CACHE_Body_Sage",
+        "triangles": 108,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          115,
+          122,
+          101
+        ],
+        "color3": [
+          0.45098039215686275,
+          0.47843137254901963,
+          0.396078431372549
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            1.275,
+            0.0
+          ],
+          "size": [
+            4.1,
+            1.5499999999999998,
+            2.7
+          ],
+          "min": [
+            -2.05,
+            0.5,
+            -1.35
+          ],
+          "max": [
+            2.05,
+            2.05,
+            1.35
+          ]
+        }
+      },
+      {
+        "name": "CACHE_Fasteners_Metal",
+        "triangles": 128,
+        "material": "Metal",
+        "colorRGB": [
+          77,
+          79,
+          80
+        ],
+        "color3": [
+          0.30196078431372547,
+          0.30980392156862746,
+          0.3137254901960784
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            0.7325,
+            0.0
+          ],
+          "size": [
+            3.559912,
+            0.11591200000000002,
+            2.77
+          ],
+          "min": [
+            -1.779956,
+            0.674544,
+            -1.385
+          ],
+          "max": [
+            1.779956,
+            0.790456,
+            1.385
+          ]
+        }
+      },
+      {
+        "name": "CACHE_Feet_Yellow",
+        "triangles": 176,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          210,
+          153,
+          45
+        ],
+        "color3": [
+          0.8235294117647058,
+          0.6,
+          0.17647058823529413
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            0.69,
+            0.0
+          ],
+          "size": [
+            5.228416,
+            0.16000000000000003,
+            3.728414
+          ],
+          "min": [
+            -2.614208,
+            0.61,
+            -1.864207
+          ],
+          "max": [
+            2.614208,
+            0.77,
+            1.864207
+          ]
+        }
+      },
+      {
+        "name": "CACHE_Hinge_Metal",
+        "triangles": 92,
+        "material": "Metal",
+        "colorRGB": [
+          116,
+          115,
+          114
+        ],
+        "color3": [
+          0.4549019607843137,
+          0.45098039215686275,
+          0.4470588235294118
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            2.05,
+            1.35
+          ],
+          "size": [
+            3.08,
+            0.30909600000000004,
+            0.30909600000000004
+          ],
+          "min": [
+            -1.54,
+            1.895452,
+            1.195452
+          ],
+          "max": [
+            1.54,
+            2.204548,
+            1.504548
+          ]
+        }
+      },
+      {
+        "name": "CACHE_IDMark_Charcoal",
+        "triangles": 12,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          59,
+          63,
+          66
+        ],
+        "color3": [
+          0.23137254901960785,
+          0.24705882352941178,
+          0.25882352941176473
+        ],
+        "bounds": {
+          "center": [
+            -2.12,
+            1.3525,
+            0.2
+          ],
+          "size": [
+            0.029999999999999805,
+            0.30000000000000004,
+            0.5
+          ],
+          "min": [
+            -2.135,
+            1.2025,
+            -0.05
+          ],
+          "max": [
+            -2.105,
+            1.5025,
+            0.45
+          ]
+        }
+      },
+      {
+        "name": "CACHE_IDPlate_Sand",
+        "triangles": 12,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          180,
+          161,
+          134
+        ],
+        "color3": [
+          0.7058823529411765,
+          0.6313725490196078,
+          0.5254901960784314
+        ],
+        "bounds": {
+          "center": [
+            -2.08,
+            1.3525,
+            0.35
+          ],
+          "size": [
+            0.06000000000000005,
+            0.6000000000000001,
+            1.1
+          ],
+          "min": [
+            -2.11,
+            1.0525,
+            -0.2
+          ],
+          "max": [
+            -2.05,
+            1.6525,
+            0.9
+          ]
+        }
+      },
+      {
+        "name": "CACHE_Latches_Yellow",
+        "triangles": 88,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          210,
+          153,
+          45
+        ],
+        "color3": [
+          0.8235294117647058,
+          0.6,
+          0.17647058823529413
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            1.9500000000000002,
+            -1.4300000000000002
+          ],
+          "size": [
+            3.14,
+            0.55,
+            0.15999999999999992
+          ],
+          "min": [
+            -1.57,
+            1.675,
+            -1.51
+          ],
+          "max": [
+            1.57,
+            2.225,
+            -1.35
+          ]
+        }
+      },
+      {
+        "name": "CACHE_LidHandle_Yellow",
+        "triangles": 44,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          210,
+          153,
+          45
+        ],
+        "color3": [
+          0.8235294117647058,
+          0.6,
+          0.17647058823529413
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            2.425,
+            -1.5699999999999998
+          ],
+          "size": [
+            1.4,
+            0.30000000000000027,
+            0.19999999999999996
+          ],
+          "min": [
+            -0.7,
+            2.275,
+            -1.67
+          ],
+          "max": [
+            0.7,
+            2.575,
+            -1.47
+          ]
+        }
+      },
+      {
+        "name": "CACHE_LidTrim_Charcoal",
+        "triangles": 88,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          59,
+          63,
+          66
+        ],
+        "color3": [
+          0.23137254901960785,
+          0.24705882352941178,
+          0.25882352941176473
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            2.515,
+            0.0
+          ],
+          "size": [
+            4.35,
+            0.9500000000000002,
+            2.95
+          ],
+          "min": [
+            -2.175,
+            2.04,
+            -1.475
+          ],
+          "max": [
+            2.175,
+            2.99,
+            1.475
+          ]
+        }
+      },
+      {
+        "name": "CACHE_Lid_Sand",
+        "triangles": 108,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          180,
+          161,
+          134
+        ],
+        "color3": [
+          0.7058823529411765,
+          0.6313725490196078,
+          0.5254901960784314
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            2.425,
+            0.0
+          ],
+          "size": [
+            4.3,
+            0.75,
+            2.9
+          ],
+          "min": [
+            -2.15,
+            2.05,
+            -1.45
+          ],
+          "max": [
+            2.15,
+            2.8,
+            1.45
+          ]
+        }
+      },
+      {
+        "name": "CACHE_Seams_Recess",
+        "triangles": 24,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          9,
+          9,
+          8
+        ],
+        "color3": [
+          0.03529411764705882,
+          0.03529411764705882,
+          0.03137254901960784
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            1.275,
+            -1.355
+          ],
+          "size": [
+            2.54,
+            1.085,
+            0.030000000000000027
+          ],
+          "min": [
+            -1.27,
+            0.7325,
+            -1.37
+          ],
+          "max": [
+            1.27,
+            1.8175,
+            -1.34
+          ]
+        }
+      },
+      {
+        "name": "CACHE_StatusStrip_Cyan",
+        "triangles": 12,
+        "material": "Neon",
+        "colorRGB": [
+          91,
+          242,
+          250
+        ],
+        "color3": [
+          0.3568627450980392,
+          0.9490196078431372,
+          0.9803921568627451
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            1.709,
+            -1.37
+          ],
+          "size": [
+            2.2,
+            0.1100000000000001,
+            0.039999999999999813
+          ],
+          "min": [
+            -1.1,
+            1.654,
+            -1.39
+          ],
+          "max": [
+            1.1,
+            1.764,
+            -1.35
+          ]
+        }
+      },
+      {
+        "name": "CACHE_Stripe_Orange",
+        "triangles": 24,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          188,
+          110,
+          63
+        ],
+        "color3": [
+          0.7372549019607844,
+          0.43137254901960786,
+          0.24705882352941178
+        ],
+        "bounds": {
+          "center": [
+            0.0,
+            0.841,
+            0.0
+          ],
+          "size": [
+            2.728,
+            0.26,
+            2.748
+          ],
+          "min": [
+            -1.364,
+            0.711,
+            -1.374
+          ],
+          "max": [
+            1.364,
+            0.971,
+            1.374
+          ]
+        }
+      }
+    ],
+    "bounds": {
+      "center": [
+        0.0,
+        1.495,
+        0.0
+      ],
+      "size": [
+        6.0,
+        2.99,
+        4.5
+      ],
+      "min": [
+        -3.0,
+        0.0,
+        -2.25
+      ],
+      "max": [
+        3.0,
+        2.99,
+        2.25
+      ]
+    },
+    "triangles": 1312,
+    "root": [
+      -0.0,
+      0.0,
+      0.0
+    ],
+    "collisions": [
+      {
+        "name": "Body",
+        "center": [
+          0.0,
+          1.4450000047683715,
+          0.0
+        ],
+        "size": [
+          6.0,
+          2.89,
+          4.5
+        ],
+        "min": [
+          -3.0,
+          4.76837147544984e-09,
+          -2.25
+        ],
+        "max": [
+          3.0,
+          2.8900000047683716,
+          2.25
+        ]
+      }
+    ],
+    "promptAnchor": [
+      -0.0,
+      1.23,
+      -2.25
+    ],
+    "statusLight": {
+      "position": [
+        -0.0,
+        1.599,
+        -2.55
+      ],
+      "part": "CACHE_StatusStrip_Cyan"
+    },
+    "statusStrip": "CACHE_StatusStrip_Cyan",
+    "lid": {
+      "members": [
+        "CACHE_Lid_Sand",
+        "CACHE_LidTrim_Charcoal",
+        "CACHE_LidHandle_Yellow"
+      ],
+      "pivot": [
+        -0.0,
+        2.05,
+        1.35
+      ],
+      "openDegrees": 105.0
+    },
+    "neon": [
+      "CACHE_StatusStrip_Cyan"
+    ],
+    "cacheSpecId": "3f9d12e70c2fb8b53f004789a3c807e83b3492f145fb3e774c9278771e025915"
+  },
+  "sourceHashes": {
+    "assets/models/supply-cache/mesh-report.json": "e0ce96da0f2a0e907f726c5c8eede138a7d8ae7827270cc939db47702b96215e",
+    "assets/models/supply-cache/markers.json": "c0dbc94149c844629b777dc3a3bd4348dab2a75655a6c26646f33c46177b8f2e",
+    "assets/models/shield-generator/palette.json": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1",
+    "assets/models/poi-v4/palette.json": "8aec5acc1be07274b5ce54ba01fb6bdced454f8cc3b4e495f2e617b25b09d7ee",
+    "assets/models/supply-cache/SupplyCache.fbx": "6bc104b770d19f740b58b4b38726f02346a13fe0f6ca4fe52500b8caeeccabb8"
+  },
+  "specId": "e886eb7e298fa080d76a2fa573634c502a415241f6911fb75b5f54dd0b978a5b"
+}

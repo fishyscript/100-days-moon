@@ -8,14 +8,16 @@ local MapGenerationSystem = require(script.Parent.MapGenerationSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
+local LootCacheSystem = require(script.Parent.LootCacheSystem)
 
-type SpawnKind = "Consumable" | "LoadoutPickup" | "WorldItem"
+type SpawnKind = "Consumable" | "LoadoutPickup" | "WorldItem" | "Cache"
 type LootState = "Empty" | "Dormant" | "Pending" | "Spawned" | "Failed"
 
 type LootSocketState = {
 	profileId: string,
 	spawnKind: SpawnKind,
-	itemType: string,
+	itemType: string?,
+	cacheId: string?,
 	socket: BasePart,
 	spawned: boolean,
 	failed: boolean,
@@ -89,13 +91,18 @@ local function refreshState(record: LootRecord)
 	end
 end
 
-local function spawnLoot(socketState: LootSocketState): BasePart?
-	if socketState.spawnKind == "Consumable" then
-		return WorldItemSystem.SpawnConsumable(socketState.itemType, socketState.socket.Position)
+local function spawnLoot(socketState: LootSocketState, poiInstanceId: string): BasePart?
+	if socketState.spawnKind == "Cache" then
+		return LootCacheSystem.Spawn(socketState.cacheId :: string, socketState.socket, {
+			poiInstanceId = poiInstanceId,
+			socketName = socketState.socket.Name,
+		})
+	elseif socketState.spawnKind == "Consumable" then
+		return WorldItemSystem.SpawnConsumable(socketState.itemType :: string, socketState.socket.Position)
 	elseif socketState.spawnKind == "LoadoutPickup" then
-		return WorldItemSystem.SpawnLoadoutPickup(socketState.itemType, socketState.socket.Position)
+		return WorldItemSystem.SpawnLoadoutPickup(socketState.itemType :: string, socketState.socket.Position)
 	else
-		return WorldItemSystem.SpawnItem(socketState.itemType, socketState.socket.Position, nil)
+		return WorldItemSystem.SpawnItem(socketState.itemType :: string, socketState.socket.Position, nil)
 	end
 end
 
@@ -107,7 +114,7 @@ local function spawnMissingLoot(record: LootRecord)
 		if not RunState.IsActive() then
 			return
 		end
-		if not WorldItemSystem.HasSpawnCapacity(1) then
+		if socketState.spawnKind ~= "Cache" and not WorldItemSystem.HasSpawnCapacity(1) then
 			record.nextAttemptAt = os.clock() + CONTENT.ENCOUNTER_RETRY_SECONDS
 			setLootState(record, "Pending")
 			return
@@ -115,14 +122,17 @@ local function spawnMissingLoot(record: LootRecord)
 
 		local item: BasePart? = nil
 		local ok, failure = xpcall(function()
-			item = spawnLoot(socketState)
+			item = spawnLoot(socketState, record.instanceId)
 		end, debug.traceback)
 		if not ok or item == nil then
 			socketState.failed = true
-			local failureMessage = if ok then "WorldItemSystem spawn returned nil" else tostring(failure)
-			warn(
-				`[POILootSystem] Failed to spawn {socketState.itemType} at {socketState.socket:GetFullName()}:\n{failureMessage}`
-			)
+			-- Missing cache templates already produce one warning in LootCacheSystem.
+			if not ok or socketState.spawnKind ~= "Cache" then
+				local failureMessage = if ok then "WorldItemSystem spawn returned nil" else tostring(failure)
+				warn(
+					`[POILootSystem] Failed to spawn {socketState.cacheId or socketState.itemType} at {socketState.socket:GetFullName()}:\n{failureMessage}`
+				)
+			end
 		else
 			socketState.spawned = true
 			socketState.item = item
@@ -169,10 +179,17 @@ local function bindPOI(model: Model)
 		end
 		local spawnKind = lootProfile.spawnKind
 		local itemType = lootProfile.itemType
+		local cacheId = lootProfile.cacheId
+		local validItem = type(itemType) == "string" and itemType ~= ""
+		local validCache = type(cacheId) == "string" and GameConfig.CACHES.DEFINITIONS[cacheId] ~= nil
 		if
-			(spawnKind ~= "Consumable" and spawnKind ~= "LoadoutPickup" and spawnKind ~= "WorldItem")
-			or type(itemType) ~= "string"
-			or itemType == ""
+			(
+				spawnKind ~= "Consumable"
+				and spawnKind ~= "LoadoutPickup"
+				and spawnKind ~= "WorldItem"
+				and spawnKind ~= "Cache"
+			)
+			or (if spawnKind == "Cache" then not validCache else not validItem)
 			or type(lootProfile.socketNames) ~= "table"
 		then
 			error(`[POILootSystem] Invalid loot profile {rawLootProfileId}`, 2)
@@ -185,7 +202,8 @@ local function bindPOI(model: Model)
 			table.insert(socketStates, {
 				profileId = rawLootProfileId,
 				spawnKind = spawnKind,
-				itemType = itemType,
+				itemType = if spawnKind == "Cache" then nil else itemType,
+				cacheId = if spawnKind == "Cache" then cacheId else nil,
 				socket = expectPart(lootSockets, rawSocketName),
 				spawned = false,
 				failed = false,

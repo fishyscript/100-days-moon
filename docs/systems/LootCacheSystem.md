@@ -1,0 +1,96 @@
+# LootCacheSystem
+
+## Purpose
+
+Owns one sealed supply cache per POI instance for the current run. A valid
+player opens it once, receives physical loot through WorldItemSystem, and
+awards the party pending StarDust. Implements the
+[approved supply-cache spec](../specs/poi-supply-caches.md). Sources:
+[server](../../src/server/Systems/LootCacheSystem.luau),
+[POI integration](../../src/server/Systems/POILootSystem.luau).
+
+## Code
+
+- [LootCacheSystem](../../src/server/Systems/LootCacheSystem.luau), priority
+  90, validates each template once, grounds its Root at the socket yaw,
+  creates the engine prompt, owns opening and delayed loot, and destroys
+  caches/cancels pending tasks when the run leaves Active.
+- [CacheLootRules](../../src/shared/Modules/CacheLootRules.luau) validates
+  item definitions, rolls guaranteed items followed by weighted draws
+  without replacement, and computes positions across a forward-facing arc.
+- [LootCacheController](../../src/client/Controllers/LootCacheController.luau)
+  tracks the tagged Root, pulses the optional StatusLight, rotates lid parts
+  around their AnimPivot attachments with a tweened angle and client-only
+  PivotTo, changes the strip color, and plays optional OpenSFX. Initial Open
+  replicas snap without sound. ReducedHudMotion disables the pulse; lid
+  feedback remains. Removal cancels tweens/connections and restores authored
+  poses. Runtime cache models use Atomic streaming.
+- [POIContentValidator](../../src/server/Modules/POIContentValidator.luau)
+  validates cacheId, contents and LootSpawns sockets before runtime spawning.
+
+## Remotes and data
+
+No new remotes or saved cache data. The server validates a connected player,
+active run, CanPlayerAct, no cinematic, Sealed state, a living character,
+finite distance within 8 + 4 studs of PromptAnchor, and a per-player 0.5 s
+cooldown. It claims Open without yielding before scheduling loot and calling
+RunCurrencySystem.AwardParty. Source:
+[LootCacheSystem](../../src/server/Systems/LootCacheSystem.luau).
+
+The tagged Root carries CacheState, CacheId, POIInstanceId and SocketName;
+opening adds CacheOpenedAt and CacheOpenedByUserId. GetState(root) and
+GetOpenedCount() expose server state; the count resets on cleanup. Each loot
+item receives POIInstanceId, CacheId and SocketName. The seed combines
+GameMap.WorldSeed (fallback 0) with a stable POI instance ID hash. Capacity
+failures retry the same owed item every 2 s without rerolling or re-awarding
+currency. Rewards use the existing pending settlement path. Sources:
+[server](../../src/server/Systems/LootCacheSystem.luau),
+[currency](../../src/server/Systems/RunCurrencySystem.luau).
+
+## Config
+
+[CacheCatalog](../../src/shared/Config/CacheCatalog.luau), exposed through
+[GameConfig.CACHES](../../src/shared/Config/GameConfig.luau), owns template,
+tag/folder/attribute names, prompt controls and timing, grounding distances,
+loot arc/stagger/retry values, lid animation and status light/color settings.
+FieldCache guarantees RationBar and awards 15 StarDust; ExpeditionCache and
+CrimsonCache guarantee ExpeditionMealTray plus Battery and award 30/50.
+All make two pool draws. The spec leaves numeric weights, RGB values and
+pulse brightness unspecified; current defaults use equal weights (1), cyan
+(90,225,235), sand (203,191,161), and brightness 0.6–1.8. Sources:
+[catalog](../../src/shared/Config/CacheCatalog.luau),
+[spec](../specs/poi-supply-caches.md#config-keys).
+
+Template contract: ServerStorage.Assets.Caches.SupplyCache must be an
+Archivable Model with Root PrimaryPart, PromptAnchor Attachment, no scripts
+and no authored prompts. StatusLight and Root.OpenSFX are optional. The
+system warns once and disables caches when required template content is
+missing or invalid. Source:
+[template validation](../../src/server/Systems/LootCacheSystem.luau).
+
+## Known issues
+
+- Studio fast mode, 2026-10-21 (Claude): a stand-in `SupplyCache` template
+  built from the Blender markers by `tools/model-install/install_cache.luau`
+  (dev place, unsaved) spawned three Sealed caches with prompts at the cargo
+  landers after `AddFuel` raised the generator to level 2. The `OpenCache`
+  debug command ([StudioDebugHook](StudioDebugHook.md)) opened one through
+  `LootCacheSystem.StudioOpenNearest(player)`, a Studio-and-fast-mode-only
+  helper that runs the prompt's own `open` path: state Open, prompt removed,
+  PendingStarDust 15, RationBar plus Battery and Coal_Chunk on the arc, light
+  off and strip sand on the client, other caches untouched. (verify) The lid
+  tween (client tweens do not step in a headless session), native grounding
+  and hinge alignment of the imported chest ([brief](../assets/supply-cache.md)),
+  sound, touch prompts, simultaneous players, streamed/late-joining clients,
+  pickups and capacity recovery still need the
+  [spec's acceptance checks](../specs/poi-supply-caches.md#playtest-acceptance-checks).
+- Offline rule coverage is in
+  [CacheLootRulesTests](../../src/server/Tests/CacheLootRulesTests.luau) and
+  [ExpeditionLootTests](../../src/server/Tests/ExpeditionLootTests.luau), run by
+  [the rules runner](../../tools/expedition-integration/run-rules-tests.mjs).
+  These pure tests do not prove engine behavior.
+- Missing templates disable caches until a new server starts; install the
+  authored asset before starting a run. POILootSystem binds generated sites
+  once at Init, matching the existing single-run server lifecycle. Sources:
+  [cache init](../../src/server/Systems/LootCacheSystem.luau),
+  [POI init](../../src/server/Systems/POILootSystem.luau).

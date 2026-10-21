@@ -144,7 +144,7 @@ local POICatalog = {
 			},
 			consumables = {},
 			astronauts = {},
-			lootProfileIds = { "ExpeditionMeals", "ExpeditionProtein", "ExpeditionBattery" },
+			lootProfileIds = { "ExpeditionCache" },
 		},
 		BrokenRidgeRelay = {
 			encounterActivationRadiusStuds = 100,
@@ -155,7 +155,7 @@ local POICatalog = {
 			},
 			consumables = {},
 			astronauts = {},
-			lootProfileIds = { "ExpeditionMeals", "ExpeditionProtein", "ExpeditionBattery" },
+			lootProfileIds = { "ExpeditionCache" },
 		},
 		BrokenMassDriver = {
 			encounterActivationRadiusStuds = 100,
@@ -167,7 +167,7 @@ local POICatalog = {
 			},
 			consumables = {},
 			astronauts = {},
-			lootProfileIds = { "ExpeditionMeals", "ExpeditionProtein", "ExpeditionBattery" },
+			lootProfileIds = { "ExpeditionCache" },
 		},
 		CrimsonContainmentSite = {
 			encounterActivationRadiusStuds = 100,
@@ -179,7 +179,7 @@ local POICatalog = {
 			},
 			consumables = {},
 			astronauts = {},
-			lootProfileIds = { "ExpeditionMeals", "ExpeditionProtein", "ExpeditionBattery" },
+			lootProfileIds = { "CrimsonCache" },
 		},
 		CrashedCargoLander = {
 			encounterActivationRadiusStuds = 72,
@@ -193,7 +193,7 @@ local POICatalog = {
 				{ socketName = "Astronaut_01" },
 				{ socketName = "Astronaut_02" },
 			},
-			lootProfileIds = {},
+			lootProfileIds = { "FieldCache" },
 		},
 		AbandonedDrillSite = {
 			encounterActivationRadiusStuds = 72,
@@ -207,7 +207,7 @@ local POICatalog = {
 				{ socketName = "Astronaut_01" },
 				{ socketName = "Astronaut_02" },
 			},
-			lootProfileIds = {},
+			lootProfileIds = { "FieldCache" },
 		},
 		RoverConvoyWreck = {
 			encounterActivationRadiusStuds = 80,
@@ -221,7 +221,7 @@ local POICatalog = {
 			astronauts = {
 				{ socketName = "Astronaut_01" },
 			},
-			lootProfileIds = {},
+			lootProfileIds = { "FieldCache" },
 		},
 		CrimsonImpactAnomaly = {
 			encounterActivationRadiusStuds = 96,
@@ -231,13 +231,13 @@ local POICatalog = {
 			},
 			consumables = {},
 			astronauts = {},
-			lootProfileIds = {},
+			lootProfileIds = { "CrimsonCache" },
 		},
 	},
 	LOOT_PROFILES = {
-		ExpeditionMeals = { spawnKind = "Consumable", itemType = "ExpeditionMealTray", socketNames = { "Loot_01" } },
-		ExpeditionProtein = { spawnKind = "Consumable", itemType = "ProteinTin", socketNames = { "Loot_02" } },
-		ExpeditionBattery = { spawnKind = "WorldItem", itemType = "Battery", socketNames = { "Loot_03" } },
+		FieldCache = { spawnKind = "Cache", cacheId = "FieldCache", socketNames = { "Loot_01" } },
+		ExpeditionCache = { spawnKind = "Cache", cacheId = "ExpeditionCache", socketNames = { "Loot_01" } },
+		CrimsonCache = { spawnKind = "Cache", cacheId = "CrimsonCache", socketNames = { "Loot_01" } },
 	},
 }
 

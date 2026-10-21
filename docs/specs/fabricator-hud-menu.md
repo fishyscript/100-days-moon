@@ -1,7 +1,8 @@
 # Fabricator menu, HUD style
 
-Status: **Figma draft approved** by the human on 2026-10-20 ("I like it, you
-have my approval"); being built. The draft's two open choices weren't answered,
+Status: **built** 2026-10-20 after the human approved the Figma draft ("I like
+it, you have my approval"); see [FabricatorMenu](../systems/FabricatorMenu.md)
+for the implementation and playtest. The draft's two open choices weren't answered,
 so the defaults stand: the HUD's bottom brush lines stay, and the tree is
 built in code. Follows the [Figma workflow](../ui/figma-workflow.md): spec,
 Figma draft at phone/tablet/desktop, review, then build. Draft: section

@@ -72,9 +72,19 @@ local function tween(
 	-- Track actual properties so unrelated effects cannot race an alpha/position channel.
 	for property, value in goals do
 		stopProperty(self, object, property)
-		local animation = TweenService:Create(object, TweenInfo.new(seconds, style, direction), { [property] = value })
-		properties[property] = animation
-		animation:Play()
+		if self._reduced or seconds <= 0 then
+			(object :: any)[property] = value
+		else
+			local animation =
+				TweenService:Create(object, TweenInfo.new(seconds, style, direction), { [property] = value })
+			properties[property] = animation
+			animation.Completed:Once(function()
+				if properties[property] == animation then
+					properties[property] = nil
+				end
+			end)
+			animation:Play()
+		end
 	end
 end
 
@@ -225,7 +235,6 @@ local function retarget(self: Reveal, object: GuiObject, releasing: boolean?): (
 	local factor = if visual.pressed or visual.held
 		then motion.PRESS_SCALE
 		elseif visual.hovered then motion.HOVER_SCALE
-		elseif visual.selected then motion.SELECTION_SCALE
 		else 1
 	local seconds = if visual.pressed or visual.held
 		then motion.PRESS_IN_SECONDS
@@ -342,7 +351,20 @@ function Reveal.Select(self: Reveal, object: GuiObject, selected: boolean): ()
 		return
 	end
 	visual.selected = selected
-	retarget(self, object)
+	if selected and not self._reduced and not visual.pressed and not visual.held then
+		stopProperty(self, visual.scale, "Scale")
+		visual.scale.Scale = visual.baseline * self._config.MOTION.SELECTION_SCALE
+		tween(
+			self,
+			visual.scale,
+			{ Scale = visual.baseline },
+			self._config.MOTION.SELECTION_SECONDS,
+			self._config.MOTION.INTERACTION_EASING_STYLE,
+			self._config.MOTION.INTERACTION_EASING_DIRECTION
+		)
+	else
+		retarget(self, object)
+	end
 end
 
 function Reveal.Details(self: Reveal, objects: { GuiObject }, swap: (() -> ())?): ()
@@ -350,6 +372,12 @@ function Reveal.Details(self: Reveal, objects: { GuiObject }, swap: (() -> ())?)
 		return
 	end
 	begin(self, "details")
+	if self._reduced then
+		if swap then
+			swap()
+		end
+		return
+	end
 	local motion = self._config.MOTION
 	local outSeconds = if self._reduced then self._config.MOTION.REDUCED_SECONDS / 2 else motion.DETAILS_OUT_SECONDS
 	local inSeconds = if self._reduced then self._config.MOTION.REDUCED_SECONDS / 2 else motion.DETAILS_IN_SECONDS
@@ -575,7 +603,10 @@ local function cardsFor(self: Reveal): { GuiObject }
 			return a.LayoutOrder < b.LayoutOrder
 		end)
 		for _, row in rows do
-			table.insert(result, row)
+			local card = row:FindFirstChild("Card")
+			if card and card:IsA("GuiObject") then
+				table.insert(result, card)
+			end
 		end
 	end
 	return result
@@ -593,6 +624,12 @@ local function transition(
 		return false
 	end
 	self._reduced = reduced
+	if reduced then
+		if opening and onCardsVisible then
+			onCardsVisible()
+		end
+		return true
+	end
 	self._readyCallback = if opening then onCardsVisible else nil
 	begin(self, "transition")
 	local generation, motion = self._generation, self._config.MOTION
@@ -649,7 +686,7 @@ local function transition(
 			local baseline = remember(self, card, { "Position" })
 			setHidden(self, card)
 			if not reduced and card:GetAttribute("RecipeId") == nil then
-				card.Position = baseline.Position + offsetFor(self, card, Vector2.new(-motion.CARDS_OFFSET_PIXELS, 0))
+				card.Position = baseline.Position + offsetFor(self, card, Vector2.new(0, motion.CARDS_OFFSET_PIXELS))
 			end
 			local delaySeconds = if reduced then 0 else motion.CARDS_DELAY + (index - 1) * motion.CARDS_STAGGER_SECONDS
 			local seconds = if reduced then self._config.MOTION.REDUCED_SECONDS else motion.CARDS_SECONDS
@@ -698,9 +735,13 @@ function Reveal.Close(self: Reveal, isCurrent: () -> boolean, reduced: boolean):
 end
 
 function Reveal.CraftState(self: Reveal, button: ImageButton, label: TextLabel, ready: boolean, held: boolean): ()
-	button.Image = if ready then self._config.UI.ASSETS.GREEN else self._config.UI.ASSETS.GREY
-	button.ImageColor3 = self._config.UI.COLORS.WHITE
-	label.TextColor3 = self._config.UI.COLORS.WHITE
+	local ui = self._config.UI
+	button.BackgroundColor3 = if ready then ui.COLORS.CRAFT_FILL else ui.COLORS.BLACK
+	button.BackgroundTransparency = if ready then ui.ALPHA.CRAFT_FILL else ui.ALPHA.ROW_IDLE
+	local stroke = button:FindFirstChildOfClass("UIStroke") :: UIStroke
+	stroke.Color = if ready then ui.COLORS.GREEN else ui.COLORS.WHITE
+	stroke.Transparency = if ready then 0 else ui.ALPHA.FRAME_DIM
+	label.TextColor3, label.TextTransparency = ui.COLORS.WHITE, if ready then 0 else ui.ALPHA.TEXT_DIM
 	local visual = scaleFor(self, button)
 	visual.held = held
 	retarget(self, button)

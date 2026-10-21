@@ -1293,7 +1293,10 @@ controls spec decision, then the raid pacing measurement.
   [HUD note](systems/HUDController.md#raid-title-typing-2026-10-20).
 - **Status:** committed after Claude's review. Review change: a banner that fades
   out mid-typing keeps the text typed so far instead of jumping to the full title.
-  Studio playtest still pending.
+  Studio playtest (dev place, fast mode): the first-contact and a later raid
+  banner typed in grapheme by grapheme with the underline drawing left to
+  right; a fast-mode shot that ended mid-typing froze the text while fading;
+  Day banners stayed centre-out.
   Banner runner passes 25 rules/251 view checks; crewmates, day, hints, motion,
   notification, panels and results runners pass. Touched-file StyLua passes.
   Fresh-sourcemap strict analysis has no new HUDBanner diagnostics; seven existing
@@ -1305,6 +1308,30 @@ controls spec decision, then the raid pacing measurement.
 ## 2026-10-20 - Codex - Tutorial arrows and neutral interaction highlights
 
 - **Changed:** first-contact raid guidance removed in every state; later raids keep their existing marker/hysteresis. Added up to six shared-style chevrons over selected-node loose coal, with immediate state invalidation, one render connection, existing edge fallback and reduced-motion cleanup. Interaction/guidance colors specified in the user brief are white; state colors are preserved. Sources and per-file summaries: [Foundation UI verification](systems/FoundationUIController.md#tutorial-presentation-verification-2026-10-20), [raid note](systems/RaidDirector.md#guidance-presentation-2026-10-20).
-- **Status:** implementation and all named offline acceptance runners pass; 25 raid / 29 color / 396 cue cases and 58 production-arrow cases. Touched-file formatting passes and fresh-sourcemap strict analysis has no new diagnostics (one existing AdaptiveGuidance telemetry dependency diagnostic remains). Separate read-only review found no actionable issues; Claude reviewed the diff and re-ran the suites. Committed; Studio playtest still pending.
+- **Status:** implementation and all named offline acceptance runners pass; 25 raid / 29 color / 396 cue cases and 58 production-arrow cases. Touched-file formatting passes and fresh-sourcemap strict analysis has no new diagnostics (one existing AdaptiveGuidance telemetry dependency diagnostic remains). Separate read-only review found no actionable issues; Claude reviewed the diff and re-ran the suites. Committed. Studio playtest: no raid marker in any first-contact state (before, it showed from Cinematic to Cleared); four stand-in coal pieces (client-side WorldItems on the selected node) each got a down chevron and a white highlight; a destroyed or grabbed piece lost its arrow within two frames; carrying one switched the step to the grinder and the arrows unmounted.
 - **Open issues:** wider sweep is 43/48; class-shop controller/profile, HUD settings-client/touch-buttons, and onboarding generator-upgrade harnesses also fail against HEAD. Full commands/reasons are in the linked verification note. Claude then pointed the legacy, unmounted TutorialGuidance target Highlight and focus-ring stroke at the same white token (its caption badges keep the old style). HUDBanner/HUDConfig/banner tests and Fabricator/Crafting-owned files were untouched.
 - **Next:** (verify) native phone/tablet/desktop arrows, moving bounds, pickup/grind cleanup, reduced motion, absence of all first-contact markers, and later-raid clamping. Repair the pre-existing harness doubles/extraction separately. Tutorial steps, objectives, telemetry, notifications and progression remain unchanged.
+
+## 2026-10-20 - Codex - Approved fabricator HUD rebuild
+
+- **Changed:** replaced paper/class-shop art with configured HUD primitives and
+  existing pills/brushes; added phone/tablet/desktop interpolation, safe scroll
+  padding, centered cards and tween ownership, automatic descriptions, bounded
+  names, inline input hints, and matching Output exit/notification surfaces.
+  Preserved rules outputs, controller API/packets, tutorial names, selection,
+  filters and server authority. Sources and verification:
+  [FabricatorMenu](systems/FabricatorMenu.md),
+  [approved spec](specs/fabricator-hud-menu.md).
+- **Status:** committed after Claude's review and a Studio playtest. Review
+  changes: the Output-stage exit moved off the HUD hotbar (bottom-right on
+  desktop/gamepad, above the hotbar on touch), Title Case keeps "of"/"to"
+  lower case, and a selected locked/out-of-stock row stays readable. Studio
+  (1365×768, plus 844×390 and 1024×768 by resizing `FabricatorUI.Main`): menu
+  opens in the approved style, borders whole, filters on one line, E crafts,
+  `[Q] Exit` shows in the Output stage and Q exits; no fabricator errors.
+  Offline: 675 view / 280 controller / 47 init / 41 flow / 934 layout-motion
+  checks plus rules, crafting, discovery and guidance runners.
+- **Next:** (verify) real touch and gamepad input, hover feedback, reduced
+  motion and sounds, a real phone's safe insets; the Lunar Bracelet T3 icon
+  draws nothing visible (art). Unrelated touch-buttons and generator-upgrade
+  harness failures predate this change.

@@ -18,6 +18,13 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	local source = Players.LocalPlayer.PlayerGui:FindFirstChild("FabricatorUI") :: ScreenGui
 	local layout = Layout.new(Players.LocalPlayer.PlayerGui, Config.CRAFTING.MENU)
 	local gui = layout.gui
+	local template = layout.list:FindFirstChild("ItemTemp") :: ImageButton
+	local card = template:FindFirstChild("Card") :: Frame?
+	assert(card and card.AnchorPoint == Vector2.new(0.5, 0.5), "Rows need a fixed input slot with a centered Card")
+	assert(
+		(card:FindFirstChildOfClass("UIStroke") :: UIStroke).BorderStrokePosition == Enum.BorderStrokePosition.Inner,
+		"Card borders stay inside"
+	)
 	check(source.Parent == nil, "Stale same-name ScreenGui is removed")
 	local selections, crafts, backs, rejections = {}, 0, 0, {}
 	local view = View.new(layout, {
@@ -78,7 +85,11 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 			local header = at("Main.ListF.ScrollingFrame.Category_" .. group.id)
 			check(
 				header.Visible
-					and header.T.Text == string.gsub(group.title, ".", "%0" .. Config.CRAFTING.MENU.TEXT.HEADER_SPACING)
+					and header.T.Text == string.gsub(
+						Layout.DisplayCopy(group.title),
+						".",
+						"%0" .. Config.CRAFTING.MENU.TEXT.HEADER_SPACING
+					)
 					and header.LayoutOrder == order,
 				"Group header/order"
 			)
@@ -88,7 +99,9 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 				check(root.Visible and root.LayoutOrder == order, "Catalog/rule row order")
 				check(root:GetAttribute("MarkKind") == row.mark.kind, "Row mark kind")
 				check(
-					if row.mark.kind == "Ready" then root.MarkH.Dot.Visible else root.MarkH.T.Text == row.mark.text,
+					if row.mark.kind == "Ready"
+						then root.Card.MarkH.Dot.Visible
+						else root.Card.MarkH.T.Text == Layout.DisplayCopy(row.mark.text),
 					"Row mark text or image"
 				)
 				check(root.FabricatorTouchMinimum.MinSize.Y >= 44, "Row touch minimum")
@@ -112,30 +125,38 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	-- 4:3 tablets (Studio's emulator and a 1024x768 iPad) keep the machine in view.
 	for _, size in { Vector2.new(1374, 1031), Vector2.new(1024, 768) } do
 		local m = Layout.GetMetrics(size, Config.CRAFTING.MENU.UI)
-		check(size.X - (m.PANEL_WIDTH + m.SIDE_MARGIN) * 2 >= size.X * 0.4, "Tablet keeps 40% of the width clear")
+		check(
+			size.X - (m.PANEL_WIDTH + m.SIDE_MARGIN) * 2 >= Config.CRAFTING.MENU.UI.MIN_CENTRE_PIXELS,
+			"Tablet keeps the configured minimum centre clear"
+		)
 	end
 	for _, path in
 		{
 			"Main.TopInfoH.StatusH.Bck",
 			"Main.TopInfoH.StatusH.Dot",
 			"Main.TopInfoH.StatusH.T",
-			"Main.ListF.FiltersH.WeaponsB.T",
+			"Main.ListF.FiltersH.WeaponsB.Card.T",
 			"Main.ListF.ScrollingFrame.HeaderTemp.Underline",
-			"Main.ListF.ScrollingFrame.ItemTemp.Selected.Notch",
+			"Main.ListF.ScrollingFrame.ItemTemp.Card.OuterEdge",
 			"Main.DetailsF.BodyH.UnlockH.ValueT",
 			"Main.DetailsF.BodyH.MaterialsH.MatTemp.Track.Fill",
-			"Main.BottomButtons.BackHintT",
+			"Main.BottomButtons.BackB.T",
 		}
 	do
 		check(at(path) ~= nil, "Approved tree: " .. path)
 	end
 	check(not gui.Enabled and not gui.ResetOnSpawn and gui.IgnoreGuiInset, "Builder screen contract")
+	check(
+		gui.ScreenInsets == Enum.ScreenInsets.DeviceSafeInsets
+			and gui.SafeAreaCompatibility == Enum.SafeAreaCompatibility.None,
+		"Full-screen main respects device safe bounds without extension"
+	)
 	render()
 	view:SetVisible(true)
 	task.wait(2)
 	check(at("Main.TopInfoH.ItemT").Text == string.upper(recipe.displayName), "Selected name")
 	check(at("Main.TopInfoH.TypeT").Text == string.upper(recipe.displayType), "Selected type")
-	check(at("Main.BottomButtons.CraftB.T").Text == "CRAFT", "Ready label")
+	check(at("Main.BottomButtons.CraftB.T").Text == "[E] Craft", "Ready keyboard label")
 	check(at("Main.BottomButtons.CraftB.FabricatorTouchMinimum").MinSize.Y == 44, "Craft touch minimum")
 	check(at("Main.BottomButtons.BackB.FabricatorTouchMinimum").MinSize.Y == 44, "Back touch minimum")
 	view:Activate("Select", "EnergyRifle")
@@ -161,7 +182,14 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 			scenario.state .. " rendered"
 		)
 		task.wait(0.3)
-		check(at("Main.BottomButtons.CraftB").ImageColor3 == Config.CRAFTING.MENU.UI.COLORS.WHITE, "Gray art")
+		check(
+			at("Main.BottomButtons.CraftB").BackgroundColor3 == Config.CRAFTING.MENU.UI.COLORS.BLACK,
+			"Blocked dark fill"
+		)
+		check(
+			at("Main.ListF.ScrollingFrame." .. recipe.id).Card.NameT.TextTransparency == 0,
+			scenario.state .. ": the selected row stays readable even when unavailable"
+		)
 		check(at("Main.BottomButtons.CraftB.T").TextColor3 == Config.CRAFTING.MENU.UI.COLORS.WHITE, "Gray text")
 		view:Activate("Craft")
 		check(crafts == 1, scenario.state .. " must not send")
@@ -174,6 +202,14 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	task.wait(0.3)
 	view:Activate("Craft")
 	check(crafts == 1, "Closed menu must not send")
+	render()
+	view:SetVisible(true)
+	task.wait(0.02)
+	render() -- A ready snapshot queues while the opening is still noninteractive.
+	task.wait(1)
+	check(layout.craftText.Text == "[E] Craft", "Queued ready snapshot retains the inline keyboard hint")
+	view:SetVisible(false)
+	task.wait(0.3)
 	local failures: { string } = {}
 	local function regression(value: boolean, message: string): ()
 		if not value then

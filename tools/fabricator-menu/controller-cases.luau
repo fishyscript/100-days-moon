@@ -167,7 +167,7 @@ end
 
 for _, size in { Vector2.new(1920, 1080), Vector2.new(1024, 768), Vector2.new(844, 390) } do
 	offlineViewport = size
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+	gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 	for _, panel in { gui.Main.ListF, gui.Main.DetailsF, gui.Main.BottomButtons.BackB, gui.Main.BottomButtons.CraftB } do
 		local pos, extent = panel.AbsolutePosition, panel.AbsoluteSize
 		check(
@@ -187,18 +187,18 @@ for _, size in { Vector2.new(1920, 1080), Vector2.new(1024, 768), Vector2.new(84
 	check(left.AbsolutePosition.X + left.AbsoluteSize.X < right.AbsolutePosition.X, "World preview remains clear")
 	if size.Y == 390 then
 		check(
-			left.AbsoluteSize.X == 240 and left.AbsoluteSize.Y == 250 and left.AbsolutePosition.Y == 70,
+			left.AbsoluteSize.X == 250 and left.AbsoluteSize.Y == 244 and left.AbsolutePosition.Y == 84,
 			"Phone panel anchors"
 		)
 		local body = right.BodyH
-		check(not body.UnlockH.Visible, "Compact details match approved phone")
+		check(body.UnlockH.Visible, "Phone retains the unlock bar")
 		check(
-			body.MaterialsH.Position.Y.Offset + body.MaterialsH.Size.Y.Offset <= body.Size.Y.Offset,
-			"Both material bars fit phone without scroll"
+			body.AutomaticCanvasSize == Enum.AutomaticSize.Y,
+			"Phone details scroll instead of clipping material bars"
 		)
 	elseif size.Y == 1080 then
 		check(
-			left.AbsoluteSize.X == 500 and left.AbsoluteSize.Y == 760 and left.AbsolutePosition.Y == 196,
+			left.AbsoluteSize.X == 456 and left.AbsoluteSize.Y == 736 and left.AbsolutePosition.Y == 222,
 			"Desktop panel anchors"
 		)
 	end
@@ -209,15 +209,16 @@ for _, size in { Vector2.new(1920, 1080), Vector2.new(1024, 768), Vector2.new(84
 	player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 999)
 end
 offlineViewport = Vector2.new(1200, 800)
-gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 for _, preference in { Enum.PreferredInput.Touch, Enum.PreferredInput.Gamepad, Enum.PreferredInput.KeyboardAndMouse } do
 	services.UserInputService.PreferredInput = preference
 	services.UserInputService:GetPropertyChangedSignal("PreferredInput"):Fire()
-	local want = preference == Enum.PreferredInput.KeyboardAndMouse
-	check(
-		gui.Main.BottomButtons.BackHintT.Visible == want and gui.Main.BottomButtons.CraftHintT.Visible == want,
-		"Hints follow preferred input"
-	)
+	local wantBack = if preference == Enum.PreferredInput.KeyboardAndMouse
+		then "[Q] Back"
+		elseif preference == Enum.PreferredInput.Gamepad then "[B] Back"
+		else "Back"
+	local wantCraft = if preference == Enum.PreferredInput.KeyboardAndMouse then "[E] Craft" else "Craft"
+	check(gui.Main.BottomButtons.BackB.T.Text == wantBack and buy.T.Text == wantCraft, "Labels follow preferred input")
 end
 local lastInput = Enum.UserInputType.Touch
 services.UserInputService.GetLastInputType = function()
@@ -246,9 +247,9 @@ for _ = 1, 20 do
 	press(buy)
 end
 check(#calls.requests == 1, "In-flight spam sends only once")
-check(buy.T.Text == crafting.MENU.TEXT.CRAFTING, "In-flight label")
+check(buy.T.Text == loadModule("FabricatorMenuLayout").DisplayCopy(crafting.MENU.TEXT.CRAFTING), "In-flight label")
 buy.InputEnded:Fire({ UserInputType = Enum.UserInputType.MouseButton1, KeyCode = Enum.KeyCode.Unknown })
-task.wait(0.08)
+task.wait(0.11)
 check(
 	buy.FabricatorMenuMotionScale.Scale == crafting.MENU.MOTION.PRESS_SCALE,
 	"In-flight stays held after pointer release"
@@ -268,7 +269,7 @@ result(true, reasons.OutputGrabbed, "", "previous-output")
 check(calls.clears == beforeStale, "Stale output feedback must not delete current preview")
 press(buy)
 check(
-	#calls.requests == 2 and buy.T.Text == crafting.MENU.TEXT.CRAFTING,
+	#calls.requests == 2 and buy.T.Text == loadModule("FabricatorMenuLayout").DisplayCopy(crafting.MENU.TEXT.CRAFTING),
 	"Old output feedback must not release pending request"
 )
 result(true, reasons.Crafted)
@@ -288,13 +289,13 @@ classList.EnergyRifle.Activated:Fire(swipe)
 task.wait(0.3)
 check(title.Text == beforeSwipe, "Scrolling gesture does not select a recipe")
 offlineViewport = Vector2.new(844, 380)
-gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 local description = gui.Main.DetailsF.BodyH.DescriptionT
 local stockLine = gui.Main.DetailsF.BodyH.StockH
-check(description.Size.Y.Offset <= description.TextSize * 3, "Short-screen description clamps to three lines")
+check(description.AutomaticSize == Enum.AutomaticSize.Y, "Short-screen description grows instead of truncating")
 check(stockLine.Visible and stockLine.ValueT.Text == "2 Left", "Short-screen stock remains visible")
 local stableDescription = description.Position
-gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 check(description.Position == stableDescription, "Repeated resize does not drift description")
 check(
 	stockLine.AbsolutePosition.Y + 0.001 >= description.AbsolutePosition.Y + description.AbsoluteSize.Y,
@@ -306,12 +307,15 @@ check(description.Position == stableDescription, "Selection after resizing must 
 press(classList.SpaceKnife)
 task.wait(0.4)
 offlineViewport = Vector2.new(1200, 800)
-gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 local output = add(services.Workspace, "Model", "Output")
 output:SetAttribute(crafting.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME, true)
 table.insert(tags, output)
 tagAdded:Fire(output)
-check(buy.T.Text == crafting.MENU.TEXT.TAKE_ITEM_FIRST, "Replicated occupied slot blocks action")
+check(
+	buy.T.Text == loadModule("FabricatorMenuLayout").DisplayCopy(crafting.MENU.TEXT.TAKE_ITEM_FIRST),
+	"Replicated occupied slot blocks action"
+)
 press(buy)
 check(#calls.requests == 2, "Occupied slot sends nothing")
 output:SetAttribute(crafting.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME, false)
@@ -349,7 +353,7 @@ player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, true)
 player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, true)
 task.wait(0.01)
 player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 0)
-gui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 check(
 	gui.Main.DetailsF.BodyH.MaterialsH.Material_Iron.ValueH.ValueT.Text == "0 / 1",
 	"Resize flushes pending material details"

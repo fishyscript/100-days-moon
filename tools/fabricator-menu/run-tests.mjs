@@ -103,7 +103,7 @@ const fallbackCases = fs.readFileSync('tools/fabricator-menu/fallback-cases.luau
   .replace('-- INIT_ROUTER', uiSource.slice(initStart, initEnd));
 const flowSource = fs.readFileSync('src/client/Controllers/CraftingFlowController.luau', 'utf8');
 const exitStart = flowSource.indexOf('local function updateExitButton()');
-const exitEnd = flowSource.indexOf('\nlocal function playHologramClick()', exitStart);
+const exitEnd = flowSource.indexOf('\nlocal function cancelCameraTweens()', exitStart);
 if (exitStart < 0 || exitEnd < 0) throw Error('Flow exit presenter markers changed');
 const exitCases = fs.readFileSync('tools/fabricator-menu/flow-exit-cases.luau', 'utf8')
   .replace('-- EXIT_PRESENTER', flowSource.slice(exitStart, exitEnd));
@@ -120,6 +120,9 @@ ${fallbackCases}
 end)
 run(function()
 ${exitCases}
+end)
+run(function()
+${fs.readFileSync('tools/fabricator-menu/hud-cases.luau', 'utf8')}
 end)
 `);
 const result = spawnSync(process.env.LUAU_BIN || path.resolve('tmp/class-integration/luau-cli/luau.exe'), [bundle], { encoding: 'utf8' });

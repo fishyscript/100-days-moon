@@ -1,12 +1,14 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 type Config = typeof(require(ReplicatedStorage.Shared.Config.GameConfig).CRAFTING.MENU)
 type UIConfig = typeof(require(ReplicatedStorage.Shared.Config.GameConfig).CRAFTING.MENU.UI)
 export type Metrics = { [string]: number }
 export type Header = { root: Frame, text: TextLabel, underline: ImageLabel }
 export type Item = {
 	root: ImageButton,
-	back: ImageLabel,
+	card: Frame,
+	stroke: UIStroke,
 	selected: Frame,
 	icon: ImageLabel,
 	name: TextLabel,
@@ -14,9 +16,8 @@ export type Item = {
 	dot: ImageLabel,
 	markText: TextLabel,
 }
-export type Material =
-	{ root: Frame, name: TextLabel, value: TextLabel, dot: ImageLabel, track: ImageLabel, fill: Frame }
-export type Info = { root: ImageLabel, name: TextLabel, value: TextLabel }
+export type Material = { root: Frame, name: TextLabel, value: TextLabel, dot: ImageLabel, track: Frame, fill: Frame }
+export type Info = { root: Frame, name: TextLabel, value: TextLabel }
 export type Layout = {
 	gui: ScreenGui,
 	main: Frame,
@@ -37,8 +38,7 @@ export type Layout = {
 	craft: ImageButton,
 	back: ImageButton,
 	craftText: TextLabel,
-	backHint: TextLabel,
-	craftHint: TextLabel,
+	backText: TextLabel,
 	filters: { [string]: ImageButton },
 	metrics: Metrics,
 	beforeResize: (() -> ())?,
@@ -50,200 +50,262 @@ export type Layout = {
 	Destroy: () -> (),
 }
 local Layout = {}
+local FILTERS = { "ALL", "WEAPONS", "MINING", "SUIT" }
 
 function Layout.GetMetrics(size: Vector2, config: UIConfig): Metrics
-	local phone: Metrics = config.PHONE :: Metrics
-	local desktop: Metrics = config.DESKTOP :: Metrics
-	-- Scale by the tighter dimension: on 4:3 tablets width limits, so the panels
-	-- shrink with it and the machine stays visible between them. Panel height
-	-- still follows the screen height, so tall screens get longer lists.
-	local heightT = math.clamp((size.Y - phone.HEIGHT) / (desktop.HEIGHT - phone.HEIGHT), 0, 1)
-	local t = math.min(heightT, math.clamp((size.X - phone.WIDTH) / (desktop.WIDTH - phone.WIDTH), 0, 1))
+	local phone, tablet, desktop = config.PHONE :: Metrics, config.TABLET :: Metrics, config.DESKTOP :: Metrics
+	local factor = math.min(size.X / desktop.WIDTH, size.Y / desktop.HEIGHT)
+	local phoneFactor = math.min(phone.WIDTH / desktop.WIDTH, phone.HEIGHT / desktop.HEIGHT)
+	local tabletFactor = math.min(tablet.WIDTH / desktop.WIDTH, tablet.HEIGHT / desktop.HEIGHT)
+	local low, high =
+		if factor <= tabletFactor then phone else tablet, if factor <= tabletFactor then tablet else desktop
+	local from, to =
+		if factor <= tabletFactor then phoneFactor else tabletFactor, if factor <= tabletFactor then tabletFactor else 1
+	local t = math.clamp((factor - from) / (to - from), 0, 1)
 	local result: Metrics = {}
-	for key, value in phone do
-		result[key] = value + (desktop[key] - value) * t
+	for key, value in low do
+		result[key] = value + (high[key] - value) * t
 	end
-	result.PANEL_WIDTH = math.min(result.PANEL_WIDTH, (size.X - result.SIDE_MARGIN * 2 - config.MIN_CENTRE_PIXELS) / 2)
-	result.PANEL_HEIGHT = math.min(
-		phone.PANEL_HEIGHT + (desktop.PANEL_HEIGHT - phone.PANEL_HEIGHT) * heightT,
-		size.Y - result.PANEL_Y - result.BUTTON_BOTTOM - result.BUTTON_HEIGHT - config.PANEL_BUTTON_GAP
-	)
+	result.PANEL_WIDTH =
+		math.max(0, math.min(result.PANEL_WIDTH, (size.X - result.SIDE_MARGIN * 2 - config.MIN_CENTRE_PIXELS) / 2))
 	result.ROW_HEIGHT = math.max(config.MIN_TARGET_PIXELS, result.ROW_HEIGHT)
+	result.BUTTON_HEIGHT = math.max(config.MIN_TARGET_PIXELS, result.BUTTON_HEIGHT)
+	result.BUTTON_Y = size.Y - result.BUTTON_BOTTOM - result.BUTTON_HEIGHT
+	result.PANEL_HEIGHT = math.max(0, result.BUTTON_Y - config.PANEL_BUTTON_GAP - result.PANEL_Y)
 	return result
 end
 
 local function frame(parent: Instance, name: string): Frame
-	local value = Instance.new("Frame")
-	value.Name, value.BackgroundTransparency, value.BorderSizePixel = name, 1, 0
-	value.Parent = parent
-	return value
+	local object = Instance.new("Frame")
+	object.Name, object.BackgroundTransparency, object.BorderSizePixel = name, 1, 0
+	object.Parent = parent
+	return object
 end
-
 local function image(parent: Instance, name: string, asset: string): ImageLabel
-	local value = Instance.new("ImageLabel")
-	value.Name, value.BackgroundTransparency, value.BorderSizePixel = name, 1, 0
-	value.Image, value.ScaleType = asset, Enum.ScaleType.Stretch
-	value.Size = UDim2.fromScale(1, 1)
-	value.Parent = parent
-	return value
+	local object = Instance.new("ImageLabel")
+	object.Name, object.BackgroundTransparency, object.BorderSizePixel = name, 1, 0
+	object.Image, object.ScaleType, object.Size = asset, Enum.ScaleType.Stretch, UDim2.fromScale(1, 1)
+	object.Parent = parent
+	return object
 end
-
-local function text(parent: Instance, name: string, copy: string, config: UIConfig, weight: Enum.FontWeight?): TextLabel
-	local value = Instance.new("TextLabel")
-	value.Name, value.Text, value.BackgroundTransparency = name, copy, 1
-	value.FontFace = Font.new(config.FONT_ASSET, weight or Enum.FontWeight.Heavy)
-	value.TextColor3, value.TextStrokeTransparency = config.COLORS.DARK, 1
-	value.TextSize, value.TextScaled = config.MIN_TEXT_PIXELS, false
-	value.TextTruncate = Enum.TextTruncate.AtEnd
-	value.Size = UDim2.fromScale(1, 1)
-	value.Parent = parent
-	return value
+local function text(parent: Instance, name: string, copy: string, ui: UIConfig, weight: Enum.FontWeight?): TextLabel
+	local object = Instance.new("TextLabel")
+	object.Name, object.Text, object.BackgroundTransparency = name, copy, 1
+	object.FontFace = Font.new(ui.FONT_ASSET, weight or Enum.FontWeight.Heavy)
+	object.TextColor3, object.TextStrokeTransparency = ui.COLORS.WHITE, 1
+	object.TextSize, object.TextScaled, object.TextTruncate = ui.MIN_TEXT_PIXELS, false, Enum.TextTruncate.AtEnd
+	object.Size, object.Parent = UDim2.fromScale(1, 1), parent
+	return object
 end
-
-local function button(parent: Instance, name: string, asset: string, copy: string, config: UIConfig): ImageButton
-	local value = Instance.new("ImageButton")
-	value.Name, value.Image, value.BackgroundTransparency = name, asset, 1
-	value.ScaleType, value.AutoButtonColor, value.Selectable = Enum.ScaleType.Stretch, false, true
-	value.Parent = parent
-	text(value, "T", copy, config).TextColor3 = config.COLORS.WHITE
-	return value
-end
-
 local function box(object: GuiObject, x: number, y: number, width: number, height: number): ()
 	object.Position, object.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(width, height)
 end
+local function centered(object: GuiObject, x: number, y: number, width: number, height: number): ()
+	object.AnchorPoint = Vector2.new(0.5, 0.5)
+	box(object, x + width / 2, y + height / 2, width, height)
+end
+local function corner(object: GuiObject, radius: UDim): ()
+	local value = Instance.new("UICorner")
+	value.CornerRadius, value.Parent = radius, object
+end
+function Layout.StyleSurface(object: GuiObject, ui: UIConfig, radius: number, thickness: number): UIStroke
+	object.BackgroundColor3, object.BackgroundTransparency, object.BorderSizePixel =
+		ui.COLORS.BLACK, ui.ALPHA.ROW_IDLE, 0
+	corner(object, UDim.new(0, radius))
+	local stroke = Instance.new("UIStroke")
+	stroke.Name, stroke.ApplyStrokeMode = "Border", Enum.ApplyStrokeMode.Border
+	stroke.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+	stroke.Color, stroke.Transparency, stroke.Thickness = ui.COLORS.WHITE, ui.ALPHA.FRAME, thickness
+	stroke.Parent = object
+	local edge = frame(object, "OuterEdge")
+	edge.Size = UDim2.fromScale(1, 1)
+	corner(edge, UDim.new(0, radius))
+	local outline = Instance.new("UIStroke")
+	outline.BorderStrokePosition = Enum.BorderStrokePosition.Outer
+	outline.Color, outline.Transparency, outline.Thickness = ui.COLORS.BLACK, ui.ALPHA.OUTLINE, ui.OUTLINE_STROKE
+	outline.Parent = edge
+	return stroke
+end
+-- Title Case like the HUD's copy ("Out of Stock"): short joining words stay lower case.
+local MINOR_WORDS = { a = true, an = true, ["and"] = true, at = true, ["for"] = true, of = true, the = true, to = true }
+function Layout.DisplayCopy(copy: string): string
+	local first = true
+	return (
+		string.gsub(copy, "%a[%w]*", function(word: string): string
+			local lower = string.lower(word)
+			local keep = not first and MINOR_WORDS[lower] == true
+			first = false
+			return if keep then lower else string.upper(string.sub(word, 1, 1)) .. string.sub(lower, 2)
+		end)
+	)
+end
 
-local function listLayout(parent: Instance): UIListLayout
-	local value = Instance.new("UIListLayout")
-	value.SortOrder = Enum.SortOrder.LayoutOrder
+function Layout.InputLabel(preferred: Enum.PreferredInput, action: string, config: Config): string
+	local copy: { [string]: any } = config.TEXT
+	local prefix = if preferred == Enum.PreferredInput.KeyboardAndMouse
+		then "KEYBOARD_"
+		elseif preferred == Enum.PreferredInput.Gamepad then "GAMEPAD_"
+		else ""
+	return if prefix ~= "" and copy[prefix .. action] then copy[prefix .. action] else Layout.DisplayCopy(copy[action])
+end
+local function padding(parent: Instance, amount: number): UIPadding
+	local value = Instance.new("UIPadding")
+	value.PaddingLeft, value.PaddingRight, value.PaddingTop, value.PaddingBottom =
+		UDim.new(0, amount), UDim.new(0, amount), UDim.new(0, amount), UDim.new(0, amount)
 	value.Parent = parent
 	return value
 end
-
-local function scroll(parent: Instance, name: string, config: UIConfig): ScrollingFrame
+local function listLayout(parent: Instance): UIListLayout
+	local value = Instance.new("UIListLayout")
+	value.SortOrder, value.Parent = Enum.SortOrder.LayoutOrder, parent
+	return value
+end
+local function scroll(parent: Instance, name: string, ui: UIConfig): ScrollingFrame
 	local value = Instance.new("ScrollingFrame")
 	value.Name, value.BackgroundTransparency, value.BorderSizePixel = name, 1, 0
 	value.CanvasSize, value.AutomaticCanvasSize = UDim2.fromScale(0, 0), Enum.AutomaticSize.Y
-	value.ScrollingDirection, value.ScrollBarImageColor3 = Enum.ScrollingDirection.Y, config.COLORS.DARK
-	value.ClipsDescendants = true
-	value.Parent = parent
+	value.ScrollingDirection, value.ScrollBarImageColor3 = Enum.ScrollingDirection.Y, ui.COLORS.WHITE
+	value.VerticalScrollBarInset, value.HorizontalScrollBarInset =
+		Enum.ScrollBarInset.Always, Enum.ScrollBarInset.Always
+	value.ClipsDescendants, value.Parent = true, parent
 	return value
+end
+local function fit(label: TextLabel, maximum: number, ui: UIConfig): ()
+	label.TextSize, label.TextScaled = math.max(ui.MIN_TEXT_PIXELS, maximum), true
+	local constraint = label:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
+	constraint.MinTextSize, constraint.MaxTextSize, constraint.Parent =
+		ui.MIN_TEXT_PIXELS, math.max(ui.MIN_TEXT_PIXELS, maximum), label
 end
 
 local function build(gui: ScreenGui, playerGui: PlayerGui, config: Config): Layout
 	local ui, art, colors = config.UI, config.UI.ASSETS, config.UI.COLORS
 	gui.Name, gui.ResetOnSpawn, gui.Enabled = config.SCREEN_GUI_NAME, false, false
 	gui.IgnoreGuiInset, gui.ScreenInsets = true, Enum.ScreenInsets.DeviceSafeInsets
+	gui.SafeAreaCompatibility, gui.ClipToDeviceSafeArea = Enum.SafeAreaCompatibility.None, true
 	gui.ZIndexBehavior, gui.DisplayOrder = Enum.ZIndexBehavior.Sibling, ui.DISPLAY_ORDER
 	local main = frame(gui, "Main")
 	main.Size = UDim2.fromScale(1, 1)
 	local top = frame(main, "TopInfoH")
 	local topL, topR = image(top, "LineL", art.TOP_LEFT), image(top, "LineR", art.TOP_RIGHT)
-	local kind = text(top, "TypeT", "", ui, Enum.FontWeight.SemiBold)
-	kind.TextColor3, kind.TextTransparency = colors.WHITE, ui.ALPHA.TYPE
-	local title = text(top, "ItemT", "", ui)
-	title.TextColor3 = colors.WHITE
-	local titleConstraint = Instance.new("UITextSizeConstraint")
-	titleConstraint.MinTextSize, titleConstraint.Parent = ui.MIN_TEXT_PIXELS, title
-	title.TextScaled = true
-	local statusH = frame(top, "StatusH")
-	local backing = image(statusH, "Bck", art.PILL)
-	backing.ImageColor3, backing.ImageTransparency = colors.BLACK, ui.ALPHA.PILL
-	local statusDot = image(statusH, "Dot", art.DOT)
-	statusDot.ImageColor3, statusDot.ScaleType = colors.GREEN, Enum.ScaleType.Fit
-	local status = text(statusH, "T", "", ui)
-	status.TextColor3 = colors.WHITE
-	local function panel(name: string, heading: string, subtitle: string): (Frame, ImageLabel, TextLabel, TextLabel)
-		local root = frame(main, name)
-		image(root, "Paper", art.PAPER)
-		local arrows = image(root, "Arrows", art.ARROWS)
-		arrows.ImageColor3 = colors.DARK
-		return root,
-			arrows,
-			text(root, "TitleT", heading, ui),
-			text(root, "SubtitleT", subtitle, ui, Enum.FontWeight.SemiBold)
+	local kind, title = text(top, "TypeT", "", ui, Enum.FontWeight.SemiBold), text(top, "ItemT", "", ui)
+	local function pill(parent: Instance, name: string, copy: string): (Frame, TextLabel)
+		local root = frame(parent, name)
+		local backing = image(root, "Bck", art.PILL)
+		backing.ImageColor3, backing.ImageTransparency = colors.BLACK, ui.ALPHA.PILL
+		return root, text(root, "T", copy, ui)
 	end
-	local left, leftArrows, leftTitle, leftSubtitle = panel("ListF", config.TEXT.LIST_TITLE, config.TEXT.LIST_SUBTITLE)
-	local right, rightArrows, rightTitle, rightSubtitle =
-		panel("DetailsF", config.TEXT.DETAILS_TITLE, config.TEXT.DETAILS_SUBTITLE)
+	local statusH, status = pill(top, "StatusH", "")
+	local statusDot = image(statusH, "Dot", art.DOT)
+	statusDot.ScaleType = Enum.ScaleType.Fit
+	local left, right = frame(main, "ListF"), frame(main, "DetailsF")
+	local leftHeading, leftTitle = pill(left, "HeadingH", config.TEXT.LIST_TITLE)
+	local rightHeading, rightTitle = pill(right, "HeadingH", config.TEXT.DETAILS_TITLE)
 	local filtersH = frame(left, "FiltersH")
+	local function button(parent: Instance, name: string, copy: string, chip: boolean): ImageButton
+		local object = Instance.new("ImageButton")
+		object.Name, object.Image, object.BackgroundTransparency = name, "", 1
+		object.AutoButtonColor, object.Selectable, object.Parent = false, true, parent
+		local constraint = Instance.new("UISizeConstraint")
+		constraint.Name, constraint.MinSize, constraint.Parent =
+			"FabricatorTouchMinimum", Vector2.new(0, ui.MIN_TARGET_PIXELS), object
+		local visual: GuiObject = object
+		if chip then
+			visual = frame(object, "Card")
+			visual.AnchorPoint, visual.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+		end
+		Layout.StyleSurface(
+			visual,
+			ui,
+			if chip then ui.ROW_RADIUS else ui.BUTTON_RADIUS,
+			if chip then ui.ROW_STROKE else ui.BUTTON_STROKE
+		)
+		text(visual, "T", copy, ui)
+		return object
+	end
 	local filters: { [string]: ImageButton } = {}
 	for _, entry in { { "ALL", "AllB" }, { "WEAPONS", "WeaponsB" }, { "MINING", "MiningB" }, { "SUIT", "SuitB" } } do
-		filters[entry[1]] = button(filtersH, entry[2], art.GREY, entry[1], ui)
+		filters[entry[1]] = button(filtersH, entry[2], ui.FILTER_LABELS[entry[1]], true)
 	end
-	local list = scroll(left, "ScrollingFrame", ui)
-	local rowsLayout = listLayout(list)
-	local body = scroll(right, "BodyH", ui)
-	local description = text(body, "DescriptionT", "", ui, Enum.FontWeight.Regular)
-	description.TextWrapped, description.TextXAlignment, description.TextYAlignment =
-		true, Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
-	local function info(name: string, copy: string): Info
-		local root = image(body, name, art.ROW)
+	local list, body = scroll(left, "ScrollingFrame", ui), scroll(right, "BodyH", ui)
+	local listPad, bodyPad = padding(list, 0), padding(body, 0)
+	local rowsLayout, bodyLayout = listLayout(list), listLayout(body)
+	local description = text(body, "DescriptionT", "", ui, Enum.FontWeight.SemiBold)
+	description.AutomaticSize, description.TextWrapped, description.TextTruncate =
+		Enum.AutomaticSize.Y, true, Enum.TextTruncate.None
+	description.TextXAlignment, description.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
+	local descStroke = Layout.StyleSurface(description, ui, ui.CARD_RADIUS, ui.CARD_STROKE)
+	description.BackgroundTransparency, descStroke.Transparency = ui.ALPHA.CARD, ui.ALPHA.CARD_EDGE
+	-- Description has its own subtle inner edge; no outer row/button outline.
+	local descriptionEdge = description:FindFirstChild("OuterEdge") :: Frame
+	descriptionEdge:Destroy()
+	local descPadding = padding(description, 0)
+	description.LayoutOrder = 1
+	local function info(name: string, copy: string, order: number): Info
+		local root = frame(body, name)
+		root.LayoutOrder = order
+		local border = Layout.StyleSurface(root, ui, ui.BAR_RADIUS, ui.BAR_STROKE)
+		root.BackgroundColor3, root.BackgroundTransparency, border.Transparency = colors.WHITE, ui.ALPHA.STATUS_BAR, 0
 		local label, value = text(root, "NameT", copy, ui), text(root, "ValueT", "", ui)
 		label.TextXAlignment, value.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+		label.TextColor3, value.TextColor3 = colors.DARK, colors.DARK
 		return { root = root, name = label, value = value }
 	end
-	local stock, unlock = info("StockH", config.TEXT.STOCK_TITLE), info("UnlockH", config.TEXT.UNLOCK_TITLE)
-	local function header(parent: Instance, name: string): Header
-		local root = frame(parent, name)
-		local label = text(root, "T", "", ui)
-		label.TextXAlignment, label.TextTransparency = Enum.TextXAlignment.Left, ui.ALPHA.HEADER
-		local underline = image(root, "Underline", art.UNDERLINE)
-		underline.ImageColor3, underline.ImageTransparency = colors.DARK, ui.ALPHA.UNDERLINE
-		return { root = root, text = label, underline = underline }
-	end
-	local materialsHeader = header(body, "MaterialsHeader")
-	materialsHeader.text.Text = string.gsub(config.TEXT.MATERIALS_TITLE, ".", "%0" .. config.TEXT.HEADER_SPACING)
+	local stock, unlock = info("StockH", config.TEXT.STOCK_TITLE, 2), info("UnlockH", config.TEXT.UNLOCK_TITLE, 3)
+	local materialsHeader, materialsTitle = pill(body, "MaterialsHeader", config.TEXT.MATERIALS_TITLE)
+	materialsHeader.LayoutOrder = 4
 	local materials = frame(body, "MaterialsH")
+	materials.LayoutOrder, materials.AutomaticSize = 5, Enum.AutomaticSize.Y
 	local materialsLayout = listLayout(materials)
 	local hint = text(body, "HintT", config.TEXT.SHARED_HINT, ui, Enum.FontWeight.SemiBold)
+	hint.LayoutOrder, hint.TextWrapped, hint.AutomaticSize, hint.TextTransparency =
+		6, true, Enum.AutomaticSize.Y, ui.ALPHA.TEXT_DIM
 	local bottom = frame(main, "BottomButtons")
 	local bottomL, bottomR = image(bottom, "LineL", art.BOTTOM_LEFT), image(bottom, "LineR", art.BOTTOM_RIGHT)
 	local back, craft =
-		button(bottom, "BackB", art.GREY, config.TEXT.BACK, ui),
-		button(bottom, "CraftB", art.GREEN, config.TEXT.CRAFT, ui)
-	local backHint, craftHint =
-		text(bottom, "BackHintT", config.TEXT.BACK_HINT, ui), text(bottom, "CraftHintT", config.TEXT.CRAFT_HINT, ui)
-	backHint.TextColor3, craftHint.TextColor3 = colors.WHITE, colors.WHITE
-	local craftConstraint = Instance.new("UITextSizeConstraint")
-	craftConstraint.MinTextSize, craftConstraint.Parent = ui.MIN_TEXT_PIXELS, craft:FindFirstChild("T")
-	local craftLabel = craft:FindFirstChild("T") :: TextLabel
-	craftLabel.TextScaled = true
-	local itemRows: { Item } = {}
-	local headers: { Header } = { materialsHeader }
-	local materialRows: { Material } = {}
+		button(bottom, "BackB", config.TEXT.BACK, false), button(bottom, "CraftB", config.TEXT.CRAFT, false)
+	local itemRows: { Item }, headers: { Header }, materialRows: { Material } = {}, {}, {}
 	local refs: Layout
-	local function minimum(object: GuiObject): ()
-		local constraint = Instance.new("UISizeConstraint")
-		constraint.Name, constraint.MinSize = "FabricatorTouchMinimum", Vector2.new(0, ui.MIN_TARGET_PIXELS)
-		constraint.Parent = object
+	-- Measurement is event-driven, cached per layout, and uses the actual Inter face.
+	-- Fonts can yield on first load; this first measure happens before parenting the GUI.
+	local boundsCache: { [string]: Vector2 } = {}
+	local function measure(copy: string, size: number, width: number): Vector2
+		local key = `{size}:{width}:{copy}`
+		local cached = boundsCache[key]
+		if cached then
+			return cached
+		end
+		local params = Instance.new("GetTextBoundsParams")
+		params.Text, params.Font, params.Size, params.Width = copy, title.FontFace, size, width
+		local ok, bounds = pcall(function(): Vector2
+			return TextService:GetTextBoundsAsync(params)
+		end)
+		params:Destroy()
+		if not ok then
+			error(`[FabricatorMenuLayout] Inter measurement unavailable: {bounds}`)
+		end
+		boundsCache[key] = bounds
+		return bounds
 	end
-	minimum(back)
-	minimum(craft)
+	measure("Fabricator", ui.MIN_TEXT_PIXELS, ui.TEXT_MEASURE_WIDTH)
 	local function newItem(name: string): Item
-		local root = button(list, name, "", "", ui)
-		local unusedText = root:FindFirstChild("T") :: TextLabel
-		unusedText:Destroy()
-		local backArt = image(root, "Back", art.ROW)
+		local root = button(list, name, "", true)
+		local card = root:FindFirstChild("Card") :: Frame
+		(card:FindFirstChild("T") :: TextLabel):Destroy()
+		-- Guidance reads this direct-child flag; it is not a second visible surface.
 		local selected = frame(root, "Selected")
-		selected.Size, selected.BackgroundColor3, selected.BackgroundTransparency =
-			UDim2.fromScale(1, 1), colors.DARK, 0
-		image(selected, "Back", art.ROW).ImageTransparency = ui.ALPHA.SELECTED_ART
-		local notch = frame(selected, "Notch")
-		notch.BackgroundColor3, notch.BackgroundTransparency = colors.WHITE, 0
-		local icon = image(root, "IconI", "")
+		selected.Size, selected.Visible = UDim2.fromScale(0, 0), false
+		local icon, label = image(card, "IconI", ""), text(card, "NameT", "", ui)
 		icon.ScaleType = Enum.ScaleType.Fit
-		local label = text(root, "NameT", "", ui)
-		label.TextXAlignment = Enum.TextXAlignment.Left
-		local mark = frame(root, "MarkH")
-		local dot = image(mark, "Dot", art.DOT)
-		dot.ScaleType, dot.ImageColor3 = Enum.ScaleType.Fit, colors.GREEN
-		local markText = text(mark, "T", "", ui)
-		markText.TextXAlignment = Enum.TextXAlignment.Right
-		minimum(root)
+		label.TextXAlignment, label.TextWrapped = Enum.TextXAlignment.Left, true
+		label.LineHeight = ui.TEXT_LINE_HEIGHT
+		local mark = frame(card, "MarkH")
+		local dot, markText = image(mark, "Dot", art.DOT), text(mark, "T", "", ui)
+		dot.ScaleType, dot.ImageColor3, markText.TextXAlignment =
+			Enum.ScaleType.Fit, colors.GREEN, Enum.TextXAlignment.Right
 		local row: Item = {
 			root = root,
-			back = backArt,
+			card = card,
+			stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke,
 			selected = selected,
 			icon = icon,
 			name = label,
@@ -254,141 +316,201 @@ local function build(gui: ScreenGui, playerGui: PlayerGui, config: Config): Layo
 		table.insert(itemRows, row)
 		return row
 	end
+	local function newHeader(name: string): Header
+		local root = frame(list, name)
+		local label, underline = text(root, "T", "", ui), image(root, "Underline", art.UNDERLINE)
+		label.TextXAlignment, label.TextTransparency, underline.ImageTransparency =
+			Enum.TextXAlignment.Left, ui.ALPHA.HEADER, ui.ALPHA.UNDERLINE
+		local h = { root = root, text = label, underline = underline }
+		table.insert(headers, h)
+		return h
+	end
 	local function newMaterial(name: string): Material
 		local root = frame(materials, name)
-		image(root, "Back", art.ROW)
+		local border = Layout.StyleSurface(root, ui, ui.BAR_RADIUS, ui.BAR_STROKE)
+		root.BackgroundColor3, root.BackgroundTransparency, border.Transparency = colors.WHITE, ui.ALPHA.STATUS_BAR, 0
 		local label = text(root, "NameT", "", ui)
-		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextXAlignment, label.TextColor3 = Enum.TextXAlignment.Left, colors.DARK
 		local valueH = frame(root, "ValueH")
-		-- Right-aligned row: the dot sits just left of the value at any text width.
 		local valueLayout = listLayout(valueH)
 		valueLayout.FillDirection, valueLayout.HorizontalAlignment, valueLayout.VerticalAlignment =
 			Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center
-		local dot = image(valueH, "Dot", art.DOT)
-		dot.ScaleType, dot.LayoutOrder = Enum.ScaleType.Fit, 1
-		local value = text(valueH, "ValueT", "", ui)
-		value.TextXAlignment, value.LayoutOrder = Enum.TextXAlignment.Right, 2
-		value.AutomaticSize, value.TextTruncate = Enum.AutomaticSize.X, Enum.TextTruncate.None
-		local track = image(root, "Track", art.TRACK)
-		track.ImageColor3, track.ImageTransparency = colors.DARK, ui.ALPHA.TRACK
+		local dot, value = image(valueH, "Dot", art.DOT), text(valueH, "ValueT", "", ui)
+		dot.ScaleType, dot.LayoutOrder, value.LayoutOrder = Enum.ScaleType.Fit, 1, 2
+		value.AutomaticSize, value.TextTruncate, value.TextColor3 =
+			Enum.AutomaticSize.X, Enum.TextTruncate.None, colors.DARK
+		local track = frame(root, "Track")
+		track.BackgroundColor3, track.BackgroundTransparency = colors.BLACK, ui.ALPHA.TRACK
+		corner(track, UDim.new(0.5, 0))
 		local fill = frame(track, "Fill")
 		fill.BackgroundTransparency = 0
+		corner(fill, UDim.new(0.5, 0))
 		local row: Material = { root = root, name = label, value = value, dot = dot, track = track, fill = fill }
 		table.insert(materialRows, row)
 		return row
 	end
+	local function setPadding(value: UIPadding, amount: number): ()
+		value.PaddingLeft, value.PaddingRight, value.PaddingTop, value.PaddingBottom =
+			UDim.new(0, amount), UDim.new(0, amount), UDim.new(0, amount), UDim.new(0, amount)
+	end
 	local function resize(size: Vector2?): ()
-		local viewport = size or gui.AbsoluteSize
+		local viewport = size or main.AbsoluteSize
 		local m = Layout.GetMetrics(viewport, ui)
 		refs.metrics = m
-		local pw, contentWidth = m.PANEL_WIDTH, m.PANEL_WIDTH - m.PANEL_PAD * 2
+		local pw = m.PANEL_WIDTH
 		box(top, 0, 0, viewport.X, m.PANEL_Y)
 		box(kind, 0, m.TYPE_Y, viewport.X, m.TYPE_HEIGHT)
 		kind.TextSize = m.TYPE_TEXT
-		box(title, (viewport.X - m.NAME_WIDTH) / 2, m.NAME_Y, m.NAME_WIDTH, m.NAME_HEIGHT)
-		title.TextSize = m.NAME_TEXT
-		titleConstraint.MaxTextSize = m.NAME_TEXT
-		local lineWidth = math.min(m.TOP_LINE_WIDTH, (viewport.X - m.NAME_WIDTH) / 2 - m.LINE_MARGIN)
+		local titleWidth = math.min(m.NAME_WIDTH, viewport.X - m.SIDE_MARGIN * 2)
+		box(title, (viewport.X - titleWidth) / 2, m.NAME_Y, titleWidth, m.NAME_HEIGHT)
+		fit(title, m.NAME_TEXT, ui)
+		local lineWidth = math.max(0, math.min(m.TOP_LINE_WIDTH, viewport.X / 2 - m.LINE_MARGIN))
 		box(topL, m.LINE_MARGIN, m.TOP_LINE_Y, lineWidth, m.TOP_LINE_HEIGHT)
 		box(topR, viewport.X - m.LINE_MARGIN - lineWidth, m.TOP_LINE_Y, lineWidth, m.TOP_LINE_HEIGHT)
 		box(statusH, (viewport.X - m.PILL_WIDTH) / 2, m.PILL_Y, m.PILL_WIDTH, m.PILL_HEIGHT)
+		status.TextSize = m.PILL_TEXT
+		local statusWidth = measure(status.Text, m.PILL_TEXT, ui.TEXT_MEASURE_WIDTH).X
+		box(status, m.PILL_DOT + m.PILL_GAP, 0, m.PILL_WIDTH - m.PILL_DOT - m.PILL_GAP, m.PILL_HEIGHT)
+		fit(status, m.PILL_TEXT, ui)
 		box(
 			statusDot,
-			(m.PILL_WIDTH - status.TextBounds.X) / 2 - m.PILL_GAP - m.PILL_DOT,
+			math.max(m.PILL_GAP, (m.PILL_WIDTH - statusWidth - m.PILL_DOT - m.PILL_GAP) / 2),
 			(m.PILL_HEIGHT - m.PILL_DOT) / 2,
 			m.PILL_DOT,
 			m.PILL_DOT
 		)
-		box(status, 0, 0, m.PILL_WIDTH, m.PILL_HEIGHT)
-		status.AutomaticSize, status.TextSize, status.TextXAlignment =
-			Enum.AutomaticSize.None, m.PILL_TEXT, Enum.TextXAlignment.Center
-		statusDot.Position = UDim2.fromOffset(
-			(m.PILL_WIDTH - status.TextBounds.X) / 2 - m.PILL_GAP - m.PILL_DOT,
-			(m.PILL_HEIGHT - m.PILL_DOT) / 2
-		)
 		box(left, m.SIDE_MARGIN, m.PANEL_Y, pw, m.PANEL_HEIGHT)
 		box(right, viewport.X - m.SIDE_MARGIN - pw, m.PANEL_Y, pw, m.PANEL_HEIGHT)
-		for _, parts in
-			{
-				{ arrows = leftArrows, heading = leftTitle, subtitle = leftSubtitle },
-				{ arrows = rightArrows, heading = rightTitle, subtitle = rightSubtitle },
-			}
-		do
-			box(parts.arrows, m.ARROWS_X, m.ARROWS_Y, pw - m.ARROWS_X * 2, m.ARROWS_HEIGHT)
-			local heading, subtitle = parts.heading, parts.subtitle
-			box(heading, 0, m.TITLE_Y, pw, m.TITLE_HEIGHT)
-			heading.TextSize = m.TITLE_TEXT
-			box(subtitle, 0, m.SUBTITLE_Y, pw, m.SUBTITLE_HEIGHT)
-			subtitle.TextSize = m.SUBTITLE_TEXT
-			subtitle.Visible = viewport.Y >= ui.COMPACT_HEIGHT
+		for _, heading in { leftHeading, rightHeading } do
+			box(heading, 0, 0, math.min(pw, m.HEADING_WIDTH), m.HEADING_HEIGHT)
 		end
-		local chipTotal = m.CHIP_ALL + m.CHIP_WEAPONS + m.CHIP_MINING + m.CHIP_SUIT + m.CHIP_GAP * 3
-		box(filtersH, (pw - chipTotal) / 2, m.FILTER_Y, chipTotal, m.CHIP_HEIGHT)
+		leftTitle.TextSize, rightTitle.TextSize = m.HEADING_TEXT, m.HEADING_TEXT
+		local chipText = math.floor(m.CHIP_TEXT)
+		local function chipTotal(): number
+			local total = m.CHIP_GAP * (#FILTERS - 1)
+			for _, id in FILTERS do
+				total += math.ceil(measure(ui.FILTER_LABELS[id], chipText, ui.TEXT_MEASURE_WIDTH).X) + m.CHIP_PAD * 2
+			end
+			return total
+		end
+		-- Reserve horizontal growth as well as the gap between neighboring visuals.
+		local growth = math.max(config.MOTION.HOVER_SCALE, config.MOTION.SELECTION_SCALE) - 1
+		local filterInset = math.ceil(pw * growth / 2 + ui.OUTLINE_STROKE)
+		while chipText > ui.MIN_TEXT_PIXELS and chipTotal() > pw - filterInset * 2 do
+			chipText -= 1
+		end
+		local hitHeight = math.max(ui.MIN_TARGET_PIXELS, m.CHIP_HEIGHT)
+		box(
+			filtersH,
+			filterInset,
+			m.FILTER_Y - m.PANEL_Y - (hitHeight - m.CHIP_HEIGHT) / 2,
+			pw - filterInset * 2,
+			hitHeight
+		)
 		local chipX = 0
-		for _, id in { "ALL", "WEAPONS", "MINING", "SUIT" } do
-			local width = m["CHIP_" .. id]
-			box(filters[id], chipX, 0, width, m.CHIP_HEIGHT)
-			local label = filters[id]:FindFirstChild("T") :: TextLabel
-			label.TextSize = m.CHIP_TEXT
+		for _, id in FILTERS do
+			local b = filters[id]
+			local visual = b:FindFirstChild("Card") :: Frame
+			local width = math.ceil(measure(ui.FILTER_LABELS[id], chipText, ui.TEXT_MEASURE_WIDTH).X) + m.CHIP_PAD * 2
+			box(b, chipX, 0, width, hitHeight)
+			visual.Size = UDim2.fromOffset(width, m.CHIP_HEIGHT);
+			(visual:FindFirstChild("T") :: TextLabel).TextSize = chipText
 			chipX += width + m.CHIP_GAP
 		end
-		box(list, m.PANEL_PAD, m.LIST_Y, contentWidth, m.PANEL_HEIGHT - m.LIST_Y - m.LIST_BOTTOM)
+		local pad = math.ceil(
+			pw * growth / 2 + math.max(ui.SELECTED_STROKE, ui.BAR_STROKE) + ui.OUTLINE_STROKE + ui.SCROLL_EDGE_PIXELS
+		)
+		local contentWidth = math.max(0, pw - pad * 2 - m.SCROLLBAR)
+		setPadding(listPad, pad)
+		setPadding(bodyPad, pad)
+		box(list, 0, m.LIST_Y - m.PANEL_Y, pw, math.max(0, m.PANEL_HEIGHT - (m.LIST_Y - m.PANEL_Y)))
+		box(body, 0, m.FILTER_Y - m.PANEL_Y, pw, math.max(0, m.PANEL_HEIGHT - (m.FILTER_Y - m.PANEL_Y)))
 		list.ScrollBarThickness, body.ScrollBarThickness = m.SCROLLBAR, m.SCROLLBAR
-		rowsLayout.Padding, materialsLayout.Padding = UDim.new(0, m.ROW_GAP), UDim.new(0, m.ROW_GAP)
+		rowsLayout.Padding, materialsLayout.Padding, bodyLayout.Padding =
+			UDim.new(0, m.ROW_GAP), UDim.new(0, m.ROW_GAP), UDim.new(0, m.BODY_GAP)
 		for _, row in itemRows do
-			row.root.Size = UDim2.fromOffset(contentWidth, m.ROW_HEIGHT)
+			row.root.Size, row.card.Size = UDim2.fromOffset(contentWidth, m.ROW_HEIGHT), UDim2.fromScale(1, 1)
 			local markKind = row.root:GetAttribute("MarkKind")
-			local markWidth = if markKind == "None" then 0 elseif markKind == "Ready" then m.DOT else m.MARK_WIDTH
-			box(row.icon, m.ROW_PAD, (m.ROW_HEIGHT - m.ICON) / 2, m.ICON, m.ICON)
-			local nameX = m.ROW_PAD + m.ICON + m.ICON_GAP
-			box(row.name, nameX, 0, contentWidth - nameX - markWidth - m.ROW_PAD * 2, m.ROW_HEIGHT)
-			row.name.TextSize, row.markText.TextSize = m.ROW_TEXT, m.MARK_TEXT
-			box(row.mark, contentWidth - markWidth - m.ROW_PAD, 0, markWidth, m.ROW_HEIGHT)
+			local markWidth = if markKind == "None"
+				then 0
+				elseif markKind == "Ready" then m.DOT
+				else math.ceil(measure(row.markText.Text, m.MARK_TEXT, ui.TEXT_MEASURE_WIDTH).X)
+			box(row.icon, m.ROW_PAD_LEFT, (m.ROW_HEIGHT - m.ICON) / 2, m.ICON, m.ICON)
+			local nameX = m.ROW_PAD_LEFT + m.ICON + m.ICON_GAP
+			local nameWidth = math.max(0, contentWidth - nameX - markWidth - m.ROW_PAD_RIGHT - m.MARK_GAP)
+			box(row.name, nameX, 0, nameWidth, m.ROW_HEIGHT)
+			row.markText.TextSize = m.MARK_TEXT
+			box(row.mark, contentWidth - markWidth - m.ROW_PAD_RIGHT, 0, markWidth, m.ROW_HEIGHT)
 			box(row.dot, markWidth - m.DOT, (m.ROW_HEIGHT - m.DOT) / 2, m.DOT, m.DOT)
-			box(row.selected:FindFirstChild("Notch") :: Frame, 0, 0, m.NOTCH, m.ROW_HEIGHT)
+			local full = row.root:GetAttribute("DisplayName")
+			local copy = if type(full) == "string" then full else row.name.Text
+			local textSize = math.floor(m.ROW_TEXT)
+			local function fits(value: string): boolean
+				return measure(value, textSize, math.max(1, nameWidth)).Y
+					<= math.min(m.ROW_HEIGHT, textSize * ui.NAME_LINES * ui.TEXT_LINE_HEIGHT)
+			end
+			while textSize > ui.MIN_TEXT_PIXELS and not fits(copy) do
+				textSize -= 1
+			end
+			if not fits(copy) then
+				local ends: { number } = {}
+				for _, last in utf8.graphemes(copy) do
+					table.insert(ends, last)
+				end
+				local low, high = 0, #ends
+				while low < high do
+					local mid = math.ceil((low + high) / 2)
+					if fits(string.sub(copy, 1, ends[mid]) .. "…") then
+						low = mid
+					else
+						high = mid - 1
+					end
+				end
+				copy = (if low > 0 then string.sub(copy, 1, ends[low]) else "") .. "…"
+			end
+			row.name.Text, row.name.TextSize = copy, textSize
 		end
 		for _, h in headers do
 			h.root.Size = UDim2.fromOffset(contentWidth, m.HEADER_HEIGHT)
 			box(h.text, 0, 0, contentWidth, m.HEADER_HEIGHT - m.UNDERLINE_HEIGHT)
 			h.text.TextSize = m.HEADER_TEXT
-			box(h.underline, 0, m.HEADER_HEIGHT - m.UNDERLINE_HEIGHT, m.UNDERLINE_WIDTH, m.UNDERLINE_HEIGHT)
+			box(
+				h.underline,
+				0,
+				m.HEADER_HEIGHT - m.UNDERLINE_HEIGHT,
+				math.min(contentWidth, m.UNDERLINE_WIDTH),
+				m.UNDERLINE_HEIGHT
+			)
 		end
-		box(body, m.PANEL_PAD, m.BODY_Y, contentWidth, m.PANEL_HEIGHT - m.BODY_Y - m.BODY_BOTTOM)
-		local descriptionHeight = if viewport.Y < ui.COMPACT_HEIGHT
-			then math.min(m.DESCRIPTION_HEIGHT, ui.DESCRIPTION_LINES * m.BODY_TEXT)
-			else m.DESCRIPTION_HEIGHT
-		box(description, 0, 0, contentWidth, descriptionHeight)
-		description.TextSize = m.BODY_TEXT
-		local y = descriptionHeight + m.BODY_GAP
-		unlock.root.Visible = viewport.Y >= ui.COMPACT_HEIGHT
+		description.Size, description.TextSize = UDim2.fromOffset(contentWidth, 0), m.BODY_TEXT
+		setPadding(descPadding, m.DESCRIPTION_PAD)
 		for _, infoRow in { stock, unlock } do
-			if not infoRow.root.Visible then
-				continue
-			end
-			box(infoRow.root, 0, y, contentWidth, m.INFO_HEIGHT)
-			box(infoRow.name, m.ROW_PAD, 0, contentWidth / 2, m.INFO_HEIGHT)
-			box(infoRow.value, contentWidth / 2, 0, contentWidth / 2 - m.ROW_PAD, m.INFO_HEIGHT)
-			infoRow.name.TextSize, infoRow.value.TextSize = m.INFO_TEXT, m.INFO_TEXT
-			y += m.INFO_HEIGHT + m.BODY_GAP
+			infoRow.root.Size = UDim2.fromOffset(contentWidth, m.INFO_HEIGHT)
+			local valueWidth =
+				math.min(contentWidth / 2, measure(infoRow.value.Text, m.INFO_TEXT, ui.TEXT_MEASURE_WIDTH).X)
+			box(
+				infoRow.name,
+				m.ROW_PAD_LEFT,
+				0,
+				contentWidth - valueWidth - m.ROW_PAD_LEFT - m.ROW_PAD_RIGHT - m.MARK_GAP,
+				m.INFO_HEIGHT
+			)
+			box(infoRow.value, contentWidth - valueWidth - m.ROW_PAD_RIGHT, 0, valueWidth, m.INFO_HEIGHT)
+			fit(infoRow.name, m.INFO_TEXT, ui)
+			fit(infoRow.value, m.INFO_TEXT, ui)
 		end
-		materialsHeader.root.Position = UDim2.fromOffset(0, y)
-		y += m.HEADER_HEIGHT + m.BODY_GAP
-		local count = 0
+		materialsHeader.Size =
+			UDim2.fromOffset(math.min(contentWidth, m.MATERIAL_HEADING_WIDTH), m.MATERIAL_HEADING_HEIGHT)
+		materialsTitle.TextSize = m.HEADING_TEXT
+		fit(materialsTitle, m.HEADING_TEXT, ui)
+		materials.Size = UDim2.fromOffset(contentWidth, 0)
 		for _, row in materialRows do
-			if not row.root.Parent then
-				continue
-			end
-			if row.root.Visible then
-				count += 1
-			end
 			row.root.Size = UDim2.fromOffset(contentWidth, m.MATERIAL_HEIGHT)
 			box(row.name, m.MATERIAL_PAD, 0, contentWidth / 2 - m.MATERIAL_PAD, m.MATERIAL_LABEL_HEIGHT)
 			local valueH = row.value.Parent :: Frame
-			box(valueH, contentWidth / 2, 0, contentWidth / 2 - m.MATERIAL_PAD, m.MATERIAL_LABEL_HEIGHT)
-			local valueLayout = valueH:FindFirstChildOfClass("UIListLayout") :: UIListLayout
-			valueLayout.Padding = UDim.new(0, m.VALUE_GAP)
-			row.dot.Size = UDim2.fromOffset(m.DOT, m.DOT)
-			row.value.Size = UDim2.fromOffset(0, m.MATERIAL_LABEL_HEIGHT)
+			box(valueH, contentWidth / 2, 0, contentWidth / 2 - m.MATERIAL_PAD, m.MATERIAL_LABEL_HEIGHT);
+			(valueH:FindFirstChildOfClass("UIListLayout") :: UIListLayout).Padding = UDim.new(0, m.VALUE_GAP)
+			row.dot.Size, row.value.Size = UDim2.fromOffset(m.DOT, m.DOT), UDim2.fromOffset(0, m.MATERIAL_LABEL_HEIGHT)
 			row.name.TextSize, row.value.TextSize = m.MATERIAL_TEXT, m.MATERIAL_TEXT
 			box(
 				row.track,
@@ -398,40 +520,26 @@ local function build(gui: ScreenGui, playerGui: PlayerGui, config: Config): Layo
 				m.TRACK_HEIGHT
 			)
 		end
-		local materialHeight = math.max(0, count * (m.MATERIAL_HEIGHT + m.ROW_GAP) - m.ROW_GAP)
-		box(materials, 0, y, contentWidth, materialHeight)
-		box(
-			hint,
-			0,
-			math.max(y + materialHeight + m.BODY_GAP, m.PANEL_HEIGHT - m.BODY_Y - m.FOOTER_BOTTOM - m.FOOTER_HEIGHT),
-			contentWidth,
-			m.FOOTER_HEIGHT
-		)
-		hint.TextSize = m.FOOTER_TEXT
-		box(bottom, 0, viewport.Y - m.BOTTOM_BAND, viewport.X, m.BOTTOM_BAND)
-		craftConstraint.MaxTextSize = m.BUTTON_TEXT
+		hint.Size, hint.TextSize = UDim2.fromOffset(contentWidth, 0), m.HINT_TEXT
+		box(bottom, 0, m.BUTTON_Y, viewport.X, viewport.Y - m.BUTTON_Y)
 		local buttonX = (viewport.X - m.BUTTON_WIDTH * 2 - m.BUTTON_GAP) / 2
-		local buttonY = m.BOTTOM_BAND - m.BUTTON_BOTTOM - m.BUTTON_HEIGHT
-		box(back, buttonX, buttonY, m.BUTTON_WIDTH, m.BUTTON_HEIGHT)
-		box(craft, buttonX + m.BUTTON_WIDTH + m.BUTTON_GAP, buttonY, m.BUTTON_WIDTH, m.BUTTON_HEIGHT)
+		centered(back, buttonX, 0, m.BUTTON_WIDTH, m.BUTTON_HEIGHT)
+		centered(craft, buttonX + m.BUTTON_WIDTH + m.BUTTON_GAP, 0, m.BUTTON_WIDTH, m.BUTTON_HEIGHT)
 		for _, b in { back, craft } do
-			(b:FindFirstChild("T") :: TextLabel).TextSize = m.BUTTON_TEXT
+			fit(b:FindFirstChild("T") :: TextLabel, m.BUTTON_TEXT, ui)
 		end
-		box(backHint, buttonX - m.HINT_WIDTH - m.HINT_GAP, buttonY, m.HINT_WIDTH, m.BUTTON_HEIGHT)
-		box(craftHint, buttonX + m.BUTTON_WIDTH * 2 + m.BUTTON_GAP + m.HINT_GAP, buttonY, m.HINT_WIDTH, m.BUTTON_HEIGHT)
-		backHint.TextSize, craftHint.TextSize = m.HINT_TEXT, m.HINT_TEXT
-		local bottomLineWidth = math.min(m.BOTTOM_LINE_WIDTH, buttonX - m.LINE_MARGIN - ui.BOTTOM_LINE_GAP)
-		box(bottomL, m.LINE_MARGIN, m.BOTTOM_BAND - m.BOTTOM_LINE_BOTTOM, bottomLineWidth, m.BOTTOM_LINE_HEIGHT)
+		local bottomWidth = math.max(0, math.min(m.BOTTOM_LINE_WIDTH, buttonX - m.LINE_MARGIN))
+		bottomL.Visible, bottomR.Visible = m.BOTTOM_LINE_HEIGHT > 0, m.BOTTOM_LINE_HEIGHT > 0
+		box(bottomL, m.LINE_MARGIN, viewport.Y - m.BOTTOM_LINE_BOTTOM - m.BUTTON_Y, bottomWidth, m.BOTTOM_LINE_HEIGHT)
 		box(
 			bottomR,
-			viewport.X - m.LINE_MARGIN - bottomLineWidth,
-			m.BOTTOM_BAND - m.BOTTOM_LINE_BOTTOM,
-			bottomLineWidth,
+			viewport.X - m.LINE_MARGIN - bottomWidth,
+			viewport.Y - m.BOTTOM_LINE_BOTTOM - m.BUTTON_Y,
+			bottomWidth,
 			m.BOTTOM_LINE_HEIGHT
 		)
 	end
 	local connection: RBXScriptConnection? = nil
-	local textConnection: RBXScriptConnection? = nil
 	refs = {
 		gui = gui,
 		main = main,
@@ -452,34 +560,25 @@ local function build(gui: ScreenGui, playerGui: PlayerGui, config: Config): Layo
 		craft = craft,
 		back = back,
 		craftText = craft:FindFirstChild("T") :: TextLabel,
-		backHint = backHint,
-		craftHint = craftHint,
+		backText = back:FindFirstChild("T") :: TextLabel,
 		filters = filters,
 		metrics = {},
 		NewItem = newItem,
+		NewHeader = newHeader,
 		NewMaterial = newMaterial,
-		NewHeader = function(name: string): Header
-			local h = header(list, name)
-			table.insert(headers, h)
-			return h
-		end,
 		Resize = resize,
 		Destroy = function(): ()
 			if connection then
 				connection:Disconnect()
 				connection = nil
 			end
-			if textConnection then
-				textConnection:Disconnect()
-				textConnection = nil
-			end
+			table.clear(boundsCache)
 			gui:Destroy()
 		end,
 	}
 	refs.NewItem("ItemTemp").root.Visible = false
 	refs.NewHeader("HeaderTemp").root.Visible = false
 	refs.NewMaterial("MatTemp").root.Visible = false
-	-- Complete the replacement before removing only the runtime clones.
 	resize(Vector2.new(ui.PHONE.WIDTH, ui.PHONE.HEIGHT))
 	for _, child in playerGui:GetChildren() do
 		if child.Name == config.SCREEN_GUI_NAME and child:IsA("ScreenGui") then
@@ -488,7 +587,7 @@ local function build(gui: ScreenGui, playerGui: PlayerGui, config: Config): Layo
 	end
 	gui.Parent = playerGui
 	resize()
-	connection = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	connection = main:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if refs.beforeResize then
 			refs.beforeResize()
 		end
@@ -497,16 +596,8 @@ local function build(gui: ScreenGui, playerGui: PlayerGui, config: Config): Layo
 			refs.afterResize()
 		end
 	end)
-	textConnection = status:GetPropertyChangedSignal("TextBounds"):Connect(function()
-		local m = refs.metrics
-		statusDot.Position = UDim2.fromOffset(
-			(m.PILL_WIDTH - status.TextBounds.X) / 2 - m.PILL_GAP - m.PILL_DOT,
-			(m.PILL_HEIGHT - m.PILL_DOT) / 2
-		)
-	end)
 	return refs
 end
-
 function Layout.new(playerGui: PlayerGui, config: Config): Layout
 	local gui = Instance.new("ScreenGui")
 	local ok, result = pcall(build, gui, playerGui, config)
@@ -516,5 +607,4 @@ function Layout.new(playerGui: PlayerGui, config: Config): Layout
 	end
 	return result
 end
-
 return Layout

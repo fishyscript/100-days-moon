@@ -49,12 +49,15 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 	local moved: { [InputObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 	local view: View
 	local function hints(): ()
-		local keyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
-		layout.backHint.Visible, layout.craftHint.Visible = keyboard, keyboard
+		layout.backText.Text = Layout.InputLabel(UserInputService.PreferredInput, "BACK", Config)
+		local state = if current then current.craftState else nil
+		layout.craftText.Text = if state and state.state ~= "Ready"
+			then Layout.DisplayCopy(state.label)
+			else Layout.InputLabel(UserInputService.PreferredInput, "CRAFT", Config)
 	end
 	local function paintButton(): ()
 		local state = if current then current.craftState else nil
-		layout.craftText.Text = if state then state.label else Config.TEXT.CRAFT
+		hints()
 		layout.craft:SetAttribute("CraftState", if state then state.state else "")
 		layout.craft.Interactable, layout.back.Interactable = interactive and state ~= nil, interactive
 		motion:CraftState(
@@ -70,8 +73,8 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			row.root.Interactable = interactive
 		end
 	end
-	local function bind(button: GuiButton, intent: string, id: string?): ()
-		motion:BindButton(button)
+	local function bind(button: GuiButton, intent: string, id: string?, visual: GuiObject?): ()
+		motion:BindButton(button, visual)
 		table.insert(
 			connections,
 			button.InputBegan:Connect(function(input: InputObject)
@@ -109,7 +112,7 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 				headers[group.id] = header
 			end
 			header.root.Visible, header.root.LayoutOrder, header.text.Text =
-				true, order, string.gsub(group.title, ".", "%0" .. Config.TEXT.HEADER_SPACING)
+				true, order, string.gsub(Layout.DisplayCopy(group.title), ".", "%0" .. Config.TEXT.HEADER_SPACING)
 			header.root:SetAttribute("CategoryId", group.id)
 			for _, item in group.rows do
 				order += 1
@@ -119,39 +122,60 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 					local created = layout.NewItem(id)
 					rows[id] = created
 					created.root:SetAttribute("RecipeId", id)
-					bind(created.root, "Select", id)
+					bind(created.root, "Select", id, created.card)
 					row = created
 				end
 				row.root.Visible, row.root.LayoutOrder = true, order
 				row.root:SetAttribute("MarkKind", item.mark.kind)
 				local active = id == snapshot.selectedRecipeId
-				row.selected.Visible, row.back.Visible = active, not active
+				row.selected.Visible = active
+				row.card.BackgroundColor3 = if active then colors.WHITE else colors.BLACK
+				row.card.BackgroundTransparency = if active
+					then Config.UI.ALPHA.ROW_SELECTED
+					else Config.UI.ALPHA.ROW_IDLE
+				row.stroke.Thickness = if active then Config.UI.SELECTED_STROKE else Config.UI.ROW_STROKE
 				row.name.Text = Config.TEXT.RECIPE_NAMES[id] or item.recipe.displayName
+				row.root:SetAttribute("DisplayName", row.name.Text)
 				row.name.TextColor3, row.icon.ImageColor3 =
-					if active then colors.WHITE else colors.DARK, if active then colors.WHITE else colors.DARK
+					if active then colors.DARK else colors.WHITE, if active then colors.DARK else colors.WHITE
 				-- Recharge artwork has not been visually verified offline: use the approved bracelet fallback.
 				row.icon.Image = if string.find(item.recipe.outputItemType, "OxygenCapacity", 1, true)
 					then art.OXYGEN
 					else HUDConfig.HOTBAR.ITEM_ICONS[item.recipe.outputItemType]
 						or HUDConfig.HOTBAR.ITEM_ICONS.LunarBraceletT1
-				local dim = if item.mark.kind == "Lock" or item.mark.kind == "Stock"
+				-- The selected row stays fully readable; its mark still says why it is unavailable.
+				local dim = if not active and (item.mark.kind == "Lock" or item.mark.kind == "Stock")
 					then Config.UI.ALPHA.DISABLED
 					else 0
-				row.name.TextTransparency, row.icon.ImageTransparency, row.back.ImageTransparency = dim, dim, dim
-				row.selected.BackgroundTransparency = dim
+				row.name.TextTransparency, row.icon.ImageTransparency = dim, dim
+				row.stroke.Transparency = if active
+					then 0
+					elseif dim > 0 then Config.UI.ALPHA.FRAME_DIM
+					else Config.UI.ALPHA.FRAME
 				row.dot.Visible = item.mark.kind == "Ready"
 				row.markText.Text = if item.mark.kind == "Ready"
 					then ""
-					else (if item.mark.kind == "Lock" then Config.TEXT.LOCK_PREFIX else "") .. item.mark.text
-				row.markText.TextTransparency = dim
+					else (if item.mark.kind == "Lock" then Config.TEXT.LOCK_PREFIX else "") .. Layout.DisplayCopy(
+						item.mark.text
+					)
+				row.markText.TextTransparency = if item.mark.kind == "Lock" and not active
+					then Config.UI.ALPHA.TEXT_SOFT
+					else 0
 				row.markText.TextColor3 = if item.mark.kind == "Stock"
 					then colors.RED
-					elseif active then colors.WHITE
-					else colors.DARK
+					elseif active then colors.DARK
+					else colors.WHITE
 			end
 		end
 		for id, button in layout.filters do
-			button.Image = if id == (snapshot.filter or "ALL") then art.GREEN else art.GREY
+			local active = id == (snapshot.filter or "ALL")
+			local card = button:FindFirstChild("Card") :: Frame
+			card.BackgroundColor3 = if active then colors.WHITE else colors.BLACK
+			card.BackgroundTransparency = if active then Config.UI.ALPHA.ROW_SELECTED else Config.UI.ALPHA.ROW_IDLE;
+			(card:FindFirstChildOfClass("UIStroke") :: UIStroke).Transparency = if active
+				then 0
+				else Config.UI.ALPHA.FRAME;
+			(card:FindFirstChild("T") :: TextLabel).TextColor3 = if active then colors.DARK else colors.WHITE
 		end
 	end
 	local function renderDetails(snapshot: Snapshot): ()
@@ -169,6 +193,9 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 		layout.stock.value.Text = if snapshot.craftState
 			then string.format(Config.TEXT.STOCK_VALUE, math.max(0, snapshot.craftState.remainingStock))
 			else ""
+		layout.stock.value.TextColor3 = if snapshot.craftState and snapshot.craftState.remainingStock <= 0
+			then colors.RED
+			else colors.DARK
 		layout.unlock.value.Text = if selected
 			then string.format(Config.TEXT.UNLOCK_VALUE, selected.recipe.requiredShieldLevel)
 			else ""
@@ -206,9 +233,9 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			renderDetails(current)
 		end
 		layout.Resize()
-		motion:Rebase()
 		paintButton()
 		hints()
+		motion:Rebase()
 	end
 	view = {
 		Render = function(_self: View, snapshot: Snapshot): ()
@@ -226,6 +253,10 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			interactive = visible
 			repaint()
 			if changed then
+				local selected = rows[snapshot.selectedRecipeId or ""]
+				if visible and selected then
+					motion:Select(selected.card, true)
+				end
 				layout.body.CanvasPosition = Vector2.zero
 				if visible then
 					motion:Details({ layout.top, layout.body }, nil)
@@ -329,10 +360,10 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			layout.Destroy()
 		end,
 	}
-	bind(layout.craft, "Craft", nil)
-	bind(layout.back, "Back", nil)
+	bind(layout.craft, "Craft", nil, nil)
+	bind(layout.back, "Back", nil, nil)
 	for id, button in layout.filters do
-		bind(button, "Filter", id)
+		bind(button, "Filter", id, button:FindFirstChild("Card") :: Frame)
 	end
 	table.insert(
 		connections,

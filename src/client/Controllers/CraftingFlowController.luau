@@ -19,7 +19,7 @@ local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CraftingOutputRules = require(ReplicatedStorage.Shared.Modules.CraftingOutputRules)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local FabricatorMenuCamera = require(ReplicatedStorage.Shared.Modules.FabricatorMenuCamera)
-local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
+local FabricatorMenuLayout = require(script.Parent.Parent.UI.FabricatorMenuLayout)
 local CameraModeController = require(script.Parent.CameraModeController)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
 local InteractionController = require(script.Parent.InteractionController)
@@ -85,7 +85,8 @@ local exitTextConstraint: UITextSizeConstraint
 local exitStroke: UIStroke
 local notificationLabel: TextLabel
 local notificationTextConstraint: UITextSizeConstraint
-local notificationStroke: UIStroke
+local notificationPill: ImageLabel
+local notificationDot: ImageLabel
 local resourceGui: GuiLayer? = nil
 local gameHudGui: GuiLayer? = nil
 local outputHudVisibilityStates: { GuiVisibilityState }? = nil
@@ -116,6 +117,7 @@ local previousCursorUnlocked = false
 local parallaxX = 0
 local parallaxY = 0
 local notificationRevision = 0
+local notificationTargetHidden = true
 local notificationTweens: { Tween } = {}
 local craftedOutputItem: BasePart? = nil
 local craftedOutputRoot: Instance? = nil
@@ -560,28 +562,35 @@ local function setPromptServiceForStage()
 	ProximityPromptService.Enabled = false
 end
 
-local function updateExitButton()
-	local preferredInput = UserInputService.PreferredInput
-	local touchPreferred = preferredInput == Enum.PreferredInput.Touch
-	local desktopScale = ResponsiveUIRules.GetDesktopContentScale(flowGui.AbsoluteSize)
-	local maximumTextSize = math.floor(CONFIG.UI.FLOW_TEXT_MAX_SIZE * desktopScale + 0.5)
-	exitTextConstraint.MinTextSize = CONFIG.UI.FLOW_TEXT_MIN_SIZE
-	exitTextConstraint.MaxTextSize = maximumTextSize
-	notificationTextConstraint.MinTextSize = CONFIG.UI.FLOW_TEXT_MIN_SIZE
-	notificationTextConstraint.MaxTextSize = maximumTextSize
-	exitStroke.Thickness = CONFIG.UI.FLOW_STROKE_THICKNESS_PIXELS * desktopScale
-	notificationStroke.Thickness = CONFIG.UI.FLOW_STROKE_THICKNESS_PIXELS * desktopScale
-	exitButton.Position = if touchPreferred then CONFIG.TOUCH_EXIT_POSITION else CONFIG.DESKTOP_EXIT_POSITION
-	exitButton.Size = if touchPreferred then CONFIG.TOUCH_EXIT_SIZE else CONFIG.DESKTOP_EXIT_SIZE
-	if touchPreferred then
-		exitButton.Text = "EXIT FABRICATOR"
-	elseif preferredInput == Enum.PreferredInput.Gamepad then
-		exitButton.Text = "PRESS [B] TO EXIT"
-	else
-		exitButton.Text = `PRESS [{CONFIG.EXIT_KEY_CODE.Name}] TO EXIT`
-	end
+local function updateExitButton(): ()
+	local ui = CONFIG.MENU.UI
+	local viewport = flowGui.AbsoluteSize
+	local m = FabricatorMenuLayout.GetMetrics(viewport, ui)
+	exitTextConstraint.MinTextSize, exitTextConstraint.MaxTextSize = ui.MIN_TEXT_PIXELS, m.BUTTON_TEXT
+	exitStroke.Thickness = ui.BUTTON_STROKE
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local anchor = if touch then CONFIG.TOUCH_EXIT_BOTTOM else CONFIG.DESKTOP_EXIT_CORNER
+	-- Centre-anchored so a press scales from the middle, offset back from the placed edge.
+	exitButton.Position =
+		UDim2.new(anchor.X.Scale, if touch then 0 else -m.BUTTON_WIDTH / 2, anchor.Y.Scale, -m.BUTTON_HEIGHT / 2)
+	exitButton.Size = UDim2.fromOffset(m.BUTTON_WIDTH, m.BUTTON_HEIGHT)
+	local exitTop = anchor.Y.Scale * viewport.Y - m.BUTTON_HEIGHT
+	exitButton.Text = FabricatorMenuLayout.InputLabel(UserInputService.PreferredInput, "EXIT", CONFIG.MENU)
+	exitButton.TextSize = m.BUTTON_TEXT
 	exitButton.Visible = presentationActive and presentationStage == "Output"
 	exitButton.Active = exitButton.Visible
+	notificationTextConstraint.MinTextSize, notificationTextConstraint.MaxTextSize = ui.MIN_TEXT_PIXELS, m.TOAST_TEXT
+	notificationLabel.Position = UDim2.new(0.5, 0, 0, math.min(m.BUTTON_Y, exitTop) - m.TOAST_GAP)
+	notificationLabel.Size =
+		UDim2.fromOffset(math.min(m.TOAST_WIDTH, flowGui.AbsoluteSize.X - m.SIDE_MARGIN * 2), m.TOAST_HEIGHT)
+	notificationLabel.TextSize = m.TOAST_TEXT
+	local pad = notificationLabel:FindFirstChildOfClass("UIPadding") :: UIPadding
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, m.PILL_DOT + m.PILL_GAP * 2), UDim.new(0, m.PILL_GAP)
+	-- UIPadding also insets descendants; expand the backing back to the full pill.
+	notificationPill.Position = UDim2.fromOffset(-pad.PaddingLeft.Offset, 0)
+	notificationPill.Size = UDim2.new(1, pad.PaddingLeft.Offset + pad.PaddingRight.Offset, 1, 0)
+	notificationDot.Size = UDim2.fromOffset(m.PILL_DOT, m.PILL_DOT)
+	notificationDot.Position = UDim2.new(0, -m.PILL_DOT - m.PILL_GAP, 0.5, 0)
 end
 
 local function playHologramClick()
@@ -632,92 +641,126 @@ local function bindExitAction()
 	)
 end
 
-local function createExitGui()
+local function createExitGui(): ()
+	local ui = CONFIG.MENU.UI
 	local gui = Instance.new("ScreenGui")
-	gui.Name = "CraftingFlowGui"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = CONFIG.EXIT_DISPLAY_ORDER
-	gui.IgnoreGuiInset = false
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-	gui.SafeAreaCompatibility = Enum.SafeAreaCompatibility.None
-	gui.ClipToDeviceSafeArea = true
-	gui.Enabled = false
-	gui.Parent = playerGui
+	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "CraftingFlowGui", false, CONFIG.EXIT_DISPLAY_ORDER
+	gui.IgnoreGuiInset, gui.ScreenInsets = true, Enum.ScreenInsets.DeviceSafeInsets
+	gui.SafeAreaCompatibility, gui.ClipToDeviceSafeArea = Enum.SafeAreaCompatibility.None, true
+	gui.Enabled, gui.Parent = false, playerGui
 	flowGui = gui
 
 	local button = Instance.new("TextButton")
-	button.Name = "ExitButton"
-	button.AnchorPoint = Vector2.new(1, 1)
-	button.BackgroundColor3 = Color3.fromRGB(9, 22, 31)
-	button.BackgroundTransparency = 0.08
-	button.BorderSizePixel = 0
-	button.AutoButtonColor = true
-	button.Font = Enum.Font.GothamBold
-	button.TextColor3 = Color3.fromRGB(220, 247, 255)
-	button.TextScaled = true
-	button.TextWrapped = true
-	button.Visible = false
-	button.Parent = gui
+	button.Name, button.AnchorPoint = "ExitButton", Vector2.new(0.5, 0.5)
+	button.AutoButtonColor, button.Selectable = false, true
+	button.FontFace = Font.new(ui.FONT_ASSET, Enum.FontWeight.Heavy)
+	button.TextColor3, button.TextStrokeTransparency = ui.COLORS.WHITE, 1
+	button.TextScaled, button.Visible, button.Parent = true, false, gui
 	exitButton = button
-
-	local textConstraint = Instance.new("UITextSizeConstraint")
-	textConstraint.MinTextSize = CONFIG.UI.FLOW_TEXT_MIN_SIZE
-	textConstraint.MaxTextSize = CONFIG.UI.FLOW_TEXT_MAX_SIZE
-	textConstraint.Parent = button
-	exitTextConstraint = textConstraint
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.18, 0)
-	corner.Parent = button
-
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = Color3.fromRGB(93, 222, 255)
-	stroke.Thickness = CONFIG.UI.FLOW_STROKE_THICKNESS_PIXELS
-	stroke.Transparency = 0.15
-	stroke.Parent = button
-	exitStroke = stroke
-
+	exitStroke = FabricatorMenuLayout.StyleSurface(button, ui, ui.BUTTON_RADIUS, ui.BUTTON_STROKE)
+	exitTextConstraint = Instance.new("UITextSizeConstraint")
+	exitTextConstraint.Parent = button
+	local minimum = Instance.new("UISizeConstraint")
+	minimum.MinSize, minimum.Parent = Vector2.new(0, ui.MIN_TARGET_PIXELS), button
 	button.Activated:Connect(requestExit)
 
+	local scale = Instance.new("UIScale")
+	scale.Parent = button
+	local animation: Tween? = nil
+	local hovered, pressed = false, false
+	local function retarget(): ()
+		if animation then
+			animation:Cancel()
+			animation = nil
+		end
+		if localPlayer:GetAttribute("ReducedHudMotion") == true or not button.Visible then
+			scale.Scale = 1
+			return
+		end
+		local motion = CONFIG.MENU.MOTION
+		animation = TweenService:Create(
+			scale,
+			TweenInfo.new(
+				if pressed then motion.PRESS_IN_SECONDS else motion.HOVER_SECONDS,
+				motion.INTERACTION_EASING_STYLE,
+				motion.INTERACTION_EASING_DIRECTION
+			),
+			{
+				Scale = if pressed then motion.PRESS_SCALE elseif hovered then motion.HOVER_SCALE else 1,
+			}
+		)
+		if animation then
+			animation:Play()
+		end
+	end
+	button.MouseEnter:Connect(function()
+		hovered = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		retarget()
+	end)
+	button.MouseLeave:Connect(function()
+		hovered, pressed = false, false
+		retarget()
+	end)
+	local function isPress(input: InputObject): boolean
+		return input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.KeyCode == Enum.KeyCode.ButtonA
+	end
+	button.InputBegan:Connect(function(input: InputObject)
+		if isPress(input) then
+			pressed = true
+			retarget()
+		end
+	end)
+	button.InputEnded:Connect(function(input: InputObject)
+		if isPress(input) then
+			pressed = false
+			retarget()
+		end
+	end)
+	button:GetPropertyChangedSignal("Visible"):Connect(function()
+		hovered, pressed = false, false
+		retarget()
+	end)
+	localPlayer:GetAttributeChangedSignal("ReducedHudMotion"):Connect(function()
+		retarget()
+		if localPlayer:GetAttribute("ReducedHudMotion") == true and notificationLabel.Visible then
+			for _, tween in notificationTweens do
+				tween:Cancel()
+			end
+			table.clear(notificationTweens)
+			notificationLabel.TextTransparency = if notificationTargetHidden then 1 else 0
+			notificationPill.ImageTransparency = if notificationTargetHidden then 1 else ui.ALPHA.PILL
+			notificationDot.ImageTransparency = if notificationTargetHidden then 1 else 0
+			notificationLabel.Visible = not notificationTargetHidden
+		end
+	end)
+	UserInputService.WindowFocusReleased:Connect(function()
+		hovered, pressed = false, false
+		retarget()
+	end)
+
 	local notification = Instance.new("TextLabel")
-	notification.Name = "Notification"
-	notification.AnchorPoint = Vector2.new(0.5, 0)
-	notification.Position = UDim2.fromScale(0.5, 0.045)
-	notification.Size = UDim2.fromScale(0.52, 0.055)
-	notification.BackgroundColor3 = Color3.fromRGB(9, 22, 31)
-	notification.BackgroundTransparency = 1
-	notification.BorderSizePixel = 0
-	notification.Font = Enum.Font.GothamBold
-	notification.Text = ""
-	notification.TextColor3 = CONFIG.NOTIFICATION.ERROR_COLOR
-	notification.TextScaled = true
-	notification.TextStrokeTransparency = 0.72
-	notification.TextTransparency = 1
-	notification.TextWrapped = true
-	notification.Visible = false
-	notification.ZIndex = 20
-	notification.Parent = gui
-	notificationLabel = notification
-
-	local notificationConstraint = Instance.new("UITextSizeConstraint")
-	notificationConstraint.MinTextSize = CONFIG.UI.FLOW_TEXT_MIN_SIZE
-	notificationConstraint.MaxTextSize = CONFIG.UI.FLOW_TEXT_MAX_SIZE
-	notificationConstraint.Parent = notification
-	notificationTextConstraint = notificationConstraint
-
-	local notificationCorner = Instance.new("UICorner")
-	notificationCorner.CornerRadius = UDim.new(0.2, 0)
-	notificationCorner.Parent = notification
-
-	local toastStroke = Instance.new("UIStroke")
-	toastStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	toastStroke.Color = CONFIG.NOTIFICATION.ERROR_COLOR
-	toastStroke.Thickness = CONFIG.UI.FLOW_STROKE_THICKNESS_PIXELS
-	toastStroke.Transparency = 1
-	toastStroke.Parent = notification
-	notificationStroke = toastStroke
-
+	notification.Name, notification.AnchorPoint = "Notification", Vector2.new(0.5, 1)
+	notification.BackgroundTransparency, notification.BorderSizePixel = 1, 0
+	notification.FontFace = Font.new(ui.FONT_ASSET, Enum.FontWeight.Heavy)
+	notification.Text, notification.TextColor3 = "", ui.COLORS.WHITE
+	notification.TextScaled, notification.TextWrapped, notification.TextStrokeTransparency = true, true, 1
+	notification.TextTransparency, notification.Visible, notification.ZIndex = 1, false, 20
+	notification.Parent, notificationLabel = gui, notification
+	Instance.new("UIPadding").Parent = notification
+	notificationTextConstraint = Instance.new("UITextSizeConstraint")
+	notificationTextConstraint.Parent = notification
+	local pill = Instance.new("ImageLabel")
+	pill.Name, pill.BackgroundTransparency, pill.Image = "Bck", 1, ui.ASSETS.PILL
+	pill.ImageColor3, pill.ImageTransparency = ui.COLORS.BLACK, ui.ALPHA.PILL
+	pill.Size, pill.ZIndex, pill.Parent = UDim2.fromScale(1, 1), notification.ZIndex - 1, notification
+	notificationPill = pill
+	local dot = Instance.new("ImageLabel")
+	dot.Name, dot.BackgroundTransparency, dot.Image = "Dot", 1, ui.ASSETS.DOT
+	dot.ScaleType, dot.AnchorPoint, dot.ZIndex, dot.Parent =
+		Enum.ScaleType.Fit, Vector2.new(0, 0.5), notification.ZIndex, notification
+	notificationDot = dot
 	updateExitButton()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateExitButton)
 end
@@ -729,51 +772,57 @@ local function cancelNotificationTweens()
 	table.clear(notificationTweens)
 end
 
-local function showNotification(message: string, success: boolean)
+local function showNotification(message: string, success: boolean): ()
 	if message == "" or not presentationActive then
 		return
 	end
 	notificationRevision += 1
 	local revision = notificationRevision
 	cancelNotificationTweens()
-
-	local color = if success then CONFIG.NOTIFICATION.SUCCESS_COLOR else CONFIG.NOTIFICATION.ERROR_COLOR
-	notificationLabel.Text = message
-	notificationLabel.TextColor3 = color
-	notificationStroke.Color = color
+	local ui = CONFIG.MENU.UI
+	notificationLabel.Text, notificationLabel.TextColor3 = message, ui.COLORS.WHITE
+	notificationDot.ImageColor3 = if success then ui.COLORS.GREEN else ui.COLORS.RED
 	notificationLabel.Visible = true
-	notificationLabel.BackgroundTransparency = 1
-	notificationLabel.TextTransparency = 1
-	notificationStroke.Transparency = 1
-
-	local tweenInfo = TweenInfo.new(CONFIG.NOTIFICATION.TWEEN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	local labelTween = TweenService:Create(notificationLabel, tweenInfo, {
-		BackgroundTransparency = 0.08,
-		TextTransparency = 0,
-	})
-	local strokeTween = TweenService:Create(notificationStroke, tweenInfo, { Transparency = 0.12 })
-	table.insert(notificationTweens, labelTween)
-	table.insert(notificationTweens, strokeTween)
-	labelTween:Play()
-	strokeTween:Play()
-
+	local function fade(hidden: boolean): ()
+		notificationTargetHidden = hidden
+		cancelNotificationTweens()
+		local seconds = if localPlayer:GetAttribute("ReducedHudMotion") == true
+			then 0
+			else CONFIG.NOTIFICATION.TWEEN_SECONDS
+		local targets: { { object: Instance, property: string, value: number } } = {
+			{ object = notificationLabel, property = "TextTransparency", value = if hidden then 1 else 0 },
+			{
+				object = notificationPill,
+				property = "ImageTransparency",
+				value = if hidden then 1 else ui.ALPHA.PILL,
+			},
+			{ object = notificationDot, property = "ImageTransparency", value = if hidden then 1 else 0 },
+		}
+		for _, entry in targets do
+			if seconds == 0 then
+				(entry.object :: any)[entry.property] = entry.value
+			else
+				local tween = TweenService:Create(
+					entry.object,
+					TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+					{ [entry.property] = entry.value }
+				)
+				table.insert(notificationTweens, tween)
+				tween:Play()
+			end
+		end
+	end
+	notificationLabel.TextTransparency, notificationPill.ImageTransparency, notificationDot.ImageTransparency = 1, 1, 1
+	fade(false)
 	task.delay(CONFIG.NOTIFICATION.DISPLAY_SECONDS, function()
 		if revision ~= notificationRevision or not notificationLabel.Visible then
 			return
 		end
-		cancelNotificationTweens()
-		local fadeInfo =
-			TweenInfo.new(CONFIG.NOTIFICATION.TWEEN_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		local fadeLabel = TweenService:Create(notificationLabel, fadeInfo, {
-			BackgroundTransparency = 1,
-			TextTransparency = 1,
-		})
-		local fadeStroke = TweenService:Create(notificationStroke, fadeInfo, { Transparency = 1 })
-		table.insert(notificationTweens, fadeLabel)
-		table.insert(notificationTweens, fadeStroke)
-		fadeLabel:Play()
-		fadeStroke:Play()
-		fadeLabel.Completed:Once(function()
+		fade(true)
+		local seconds = if localPlayer:GetAttribute("ReducedHudMotion") == true
+			then 0
+			else CONFIG.NOTIFICATION.TWEEN_SECONDS
+		task.delay(seconds, function()
 			if revision == notificationRevision then
 				notificationLabel.Visible = false
 				table.clear(notificationTweens)

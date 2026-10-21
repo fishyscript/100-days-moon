@@ -1,55 +1,303 @@
-# Fabricator menu — approved runtime layout
+# Fabricator menu - HUD style
 
-Implemented by Codex on 2026-10-20 (offline, no Studio or Figma access), reviewed by Claude. The human's approved implementation brief and checked-in [desktop ready](../../assets/concepts/fabricator-menu-2026-10-20/figma-draft/desktop-ready.png), [desktop shortage](../../assets/concepts/fabricator-menu-2026-10-20/figma-draft/desktop-short.png), and [phone ready](../../assets/concepts/fabricator-menu-2026-10-20/figma-draft/phone-ready.png) supersede the ClassUI-copy layout in the earlier [spec](../specs/fabricator-menu.md). Art and font sources: [HUD design system](../ui/hud-design-system.md).
+Built by Codex on 2026-10-20 from the human-approved
+[HUD spec](../specs/fabricator-hud-menu.md) and its six
+[reference frames](../../assets/concepts/fabricator-menu-v2-2026-10-20/), then
+reviewed and playtested by Claude (see [Review and Studio playtest](#review-and-studio-playtest-2026-10-20)).
+The paper/class-shop presentation is replaced. No server, recipe or data changes.
 
 ## Ownership and flow
 
-[FabricatorMenuLayout](../../src/client/UI/FabricatorMenuLayout.luau) creates an initially disabled `FabricatorUI` in PlayerGui, with `ResetOnSpawn=false`, `IgnoreGuiInset=true`, `ScreenInsets=DeviceSafeInsets`. It completes the replacement before removing same-name ScreenGui clones from PlayerGui; it never binds the old ClassUI tree or changes StarterGui. A failed constructor destroys its partial tree. There is no fallback UI: the old world-space `ResourceMatrixHologramUI` was retired on 2026-10-20 (see [Hologram retired](#hologram-retired-2026-10-20)). If the menu fails to build or bind, [CraftingUIController](../../src/client/Controllers/CraftingUIController.luau) cleans up the partial binding and any same-name ScreenGui, warns once that the menu is unavailable this session, and sends `CraftingSessionRequest {action=Exit}` (after `ClearPreview`) whenever a session is or becomes active, so the server never keeps a stuck session.
+[FabricatorMenuLayout](../../src/client/UI/FabricatorMenuLayout.luau) creates a
+code-built, initially disabled `FabricatorUI` in PlayerGui, with
+`ResetOnSpawn=false`, `IgnoreGuiInset=true`, and `DeviceSafeInsets`.
+It finishes construction before replacing stale same-name runtime clones;
+constructor failures destroy the partial tree. Inter is measured/preloaded
+before parenting; a failed font measure uses the existing unavailable-menu
+failure path rather than allowing later repaint work to yield.
+[CraftingUIController](../../src/client/Controllers/CraftingUIController.luau)
+remains unchanged and closes unavailable sessions with the existing Exit packet.
 
-[FabricatorMenuView](../../src/client/UI/FabricatorMenuView.luau) paints typed layout references from [FabricatorMenuRules](../../src/shared/Modules/FabricatorMenuRules.luau). Filters retain category headers; a hidden selection becomes the first visible recipe, or nil for an empty result. The controller sends only the existing `CraftingRequest {recipeId}` and `CraftingSessionRequest {action=Exit}` packets. It retains cooldown, in-flight, shared-material, discovery, stock, onboarding and prerequisite checks. Server authority is unchanged. [Controller](../../src/client/Controllers/CraftingUIController.luau), [rules](../../src/shared/Modules/FabricatorMenuRules.luau).
-
-The centre contains no UI illustration, viewport or background. Selection still calls `CraftingFlowController.SetSelectedRecipe(recipeId, locked)` / `ClearPreview()`. Q/gamepad B remain owned by the flow's exit binding; E activates the craft action. Keyboard hints follow `PreferredInput`. The flow's exit button (`CraftingFlowGui.ExitButton`) shows only in the Output (take-item) stage; while browsing, the menu's Back owns exit. [View](../../src/client/UI/FabricatorMenuView.luau), [flow controller](../../src/client/Controllers/CraftingFlowController.luau).
-
-Opening/closing, staggered rows, hover/press, rejection shake and reduced-motion fades use [FabricatorMenuReveal](../../src/client/UI/FabricatorMenuReveal.luau). A pending snapshot is painted before interaction becomes available, including after focus loss or resizing. Server rejection feedback starts after state repaint. Binding cleanup disconnects engine signals and deactivates packet callbacks; removed WorldItems are removed from the connection registry. [View](../../src/client/UI/FabricatorMenuView.luau), [controller](../../src/client/Controllers/CraftingUIController.luau).
+[FabricatorMenuView](../../src/client/UI/FabricatorMenuView.luau) retains
+`Render`, `SetVisible`, `Activate`, `Reject`, `Destroy` and all callbacks.
+[FabricatorMenuRules](../../src/shared/Modules/FabricatorMenuRules.luau) output is
+unchanged; Title Case is applied only for presentation. Filters still repair a
+hidden selection, touch movement still uses `TAP_MOVEMENT_PIXELS`, gamepad
+selection remains on the actual buttons, and buffered snapshots paint before
+interaction. E crafts; Q/gamepad B remain in the existing flow ContextActionService
+binding. Packets remain only `CraftingRequest {recipeId}` and
+`CraftingSessionRequest {action=Exit}`. Sources: view, unchanged controller,
+[flow controller](../../src/client/Controllers/CraftingFlowController.luau),
+[controller tests](../../tools/fabricator-menu/controller-cases.luau).
 
 ## Instance tree
 
-The following names are created by the [layout builder](../../src/client/UI/FabricatorMenuLayout.luau). Hidden templates remain under their lists; runtime rows have recipe/material IDs and category attributes.
+Built by [Layout](../../src/client/UI/FabricatorMenuLayout.luau). Hidden
+`ItemTemp`, `HeaderTemp`, and `MatTemp` are retained. The transparent direct-child
+`Selected` marker is retained because
+[TutorialGuidance](../../src/shared/UI/Foundation/TutorialGuidance.luau) reads it.
 
 ```text
 FabricatorUI
-└─ Main (transparent)
-   ├─ TopInfoH
-   │  ├─ LineL / LineR / TypeT / ItemT
-   │  └─ StatusH → Bck / Dot / T
-   ├─ ListF
-   │  ├─ Paper / Arrows / TitleT / SubtitleT
-   │  ├─ FiltersH → AllB / WeaponsB / MiningB / SuitB → T
-   │  └─ ScrollingFrame + UIListLayout
-   │     ├─ HeaderTemp / Category_<id> → T / Underline
-   │     └─ ItemTemp / <recipeId>
-   │        ├─ Back / Selected → Back / Notch
-   │        ├─ IconI / NameT
-   │        └─ MarkH → Dot / T
-   ├─ DetailsF
-   │  ├─ Paper / Arrows / TitleT / SubtitleT
-   │  └─ BodyH (scrolling)
-   │     ├─ DescriptionT
-   │     ├─ StockH / UnlockH → NameT / ValueT
-   │     ├─ MaterialsHeader → T / Underline
-   │     ├─ MaterialsH + UIListLayout
-   │     │  └─ MatTemp / Material_<id>
-   │     │     ├─ Back / NameT
-   │     │     ├─ ValueH → Dot / ValueT
-   │     │     └─ Track → Fill
-   │     └─ HintT
-   └─ BottomButtons
-      ├─ LineL / LineR
-      ├─ BackB / CraftB → T
-      └─ BackHintT / CraftHintT
+  Main
+    TopInfoH -> LineL / LineR / TypeT / ItemT / StatusH -> Bck / Dot / T
+    ListF
+      HeadingH -> Bck / T
+      FiltersH -> AllB / WeaponsB / MiningB / SuitB
+        Card (centered visual) -> Border / OuterEdge / T
+      ScrollingFrame + UIPadding + UIListLayout
+        Category_<id> -> T / Underline
+        <recipeId> (transparent input slot, RecipeId attribute)
+          Selected (transparent state marker)
+          Card (centered visual) -> Border / OuterEdge / IconI / NameT / MarkH -> Dot / T
+    DetailsF
+      HeadingH -> Bck / T
+      BodyH (ScrollingFrame + UIPadding + UIListLayout)
+        DescriptionT (AutomaticSize.Y, text padding, inner card edge)
+        StockH / UnlockH -> Border / OuterEdge / NameT / ValueT
+        MaterialsHeader -> Bck / T
+        MaterialsH (AutomaticSize.Y + UIListLayout)
+          Material_<id> -> Border / OuterEdge / NameT / ValueH -> Dot / ValueT
+                          Track -> Fill
+        HintT
+    BottomButtons -> LineL / LineR / BackB / CraftB -> Border / OuterEdge / T
+CraftingFlowGui
+  ExitButton (Output only, centered HUD button)
+  Notification (padded label) -> Bck / Dot
 ```
 
-## Camera fix (2026-10-20)
+## Responsive layout and tokens
+
+`GetMetrics` computes `min(width/1920, height/1080)` from the inset-aware root (`SafeAreaCompatibility.None` disables automatic fullscreen extension),
+then interpolates PHONE to TABLET to DESKTOP at factors `390/1080` (0.361111),
+`1024/1920` (0.533333), and 1. Values clamp outside those knots. Columns are
+250/330/456 px with side margins 14/22/48; width is also capped to preserve
+`MIN_CENTRE_PIXELS=160`. Actual screen height determines the bottom button y
+and remaining panel/list/body heights. Source: [Layout.GetMetrics](../../src/client/UI/FabricatorMenuLayout.luau),
+[GameConfig.CRAFTING.MENU.UI](../../src/shared/Config/GameConfig.luau),
+[approved metric table](../specs/fabricator-hud-menu.md#handoff-exact-values-from-the-approved-figma-draft).
+
+Rows and buttons have at least 44 px targets. Filters keep the specified
+32/40/52 px visual height inside at least 44 px input slots. Label measurements
+plus configured side padding determine each chip width; the label shrinks toward
+11 px if the row does not fit. Row names first wrap at their metric text size,
+then shrink toward 11, then truncate at grapheme boundaries with U+2026.
+Their separate measured mark region cannot be occupied by the name. The item
+title uses a bounded text-size constraint. Descriptions grow with their text
+inside a vertical layout, moving Stock, Unlock and materials down; the body
+scrolls. Sources: [Layout](../../src/client/UI/FabricatorMenuLayout.luau),
+[layout regression tests](../../tools/fabricator-menu/hud-cases.luau).
+
+All primary card/filter/button/bar strokes are `BorderStrokePosition.Inner`.
+A child supplies the thin dark outer edge for rows, filters, buttons and bars;
+the description uses only its subtle card edge. Both scroll frames reserve
+padding of at least half maximum horizontal hover growth plus the largest inner
+stroke, outer edge and one safety pixel, and reserve the scrollbar strip with
+`VerticalScrollBarInset.Always`. Art is limited to the approved HUD pills, dots,
+brush lines and existing item icons; retired paper, arrow, striped-row, toggle
+assets and paper metrics were removed. Source: [Layout](../../src/client/UI/FabricatorMenuLayout.luau),
+[config](../../src/shared/Config/GameConfig.luau).
+
+## Motion and flow surfaces
+
+[FabricatorMenuReveal](../../src/client/UI/FabricatorMenuReveal.luau) keeps the
+existing staggered panel slide/fade and row reveal timings. Each row is a fixed
+layout slot with a centered Card; buttons and filter visuals also scale about
+(0.5, 0.5). Per-object/property tweens cancel and replace older work and clear on
+completion. Hover targets 1.03, press 0.96, and a 0.2 s selection pop settles at
+1; reduced motion applies final states immediately. Repainting rebases opacity
+only after state styles are painted. Tests cover rapid input, focus/resize,
+queued snapshots, reduced motion and cleanup. Sources: reveal,
+[view](../../src/client/UI/FabricatorMenuView.luau),
+[view tests](../../src/client/Tests/FabricatorMenuViewTests.luau),
+[HUD tests](../../tools/fabricator-menu/hud-cases.luau).
+
+The Output-only ExitButton uses the same metrics and surface styling, with
+`[Q] Exit`, `[B] Exit`, or `Exit`. The HUD stays up in the Output stage, so the
+button keeps clear of its centred hotbar: its bottom-right corner sits at
+`CRAFTING.DESKTOP_EXIT_CORNER` on desktop and gamepad, and on touch it is centred
+just above the hotbar at `CRAFTING.TOUCH_EXIT_BOTTOM` (the action buttons own the
+right side). The existing request, arm delay and CAS binding are unchanged.
+Notification uses the black HUD pill at 0.79, white Inter Heavy text and a
+red/green dot, just above the menu buttons and the exit button; its backing
+compensates for label padding. Existing display/fade timing is preserved, and
+turning on reduced motion settles the active toast immediately. Sources:
+[flow controller](../../src/client/Controllers/CraftingFlowController.luau),
+[flow tests](../../tools/fabricator-menu/flow-exit-cases.luau).
+
+## Verification
+
+Tests execute production code with offline Instance/task/Tween/font/layout
+adapters. The adapters approximate word wrapping and auto layout; they do not
+prove native glyphs, rasterization, scrollbar clipping or physical input.
+Source: [runner](../../tools/fabricator-menu/run-tests.mjs),
+[adapter](../../tools/fabricator-menu/adapter-extension.luau).
+
+Final results: all six required test commands pass. The wider sweep is 37/39;
+the two failures reproduce with the unchanged HEAD config. All ten touched Luau
+files pass StyLua. Strict analysis has zero diagnostics in the six touched
+source/test modules. Whole dependency analysis exits 1 with the same 142
+diagnostic entries as the HEAD comparison (including DecorCatalog); it is not a
+clean whole-repository type check. Sources: `tmp/fabricator-menu/final-tests.json`,
+`tmp/fabricator-menu/static-results.json`, `tmp/fabricator-menu/lsp-final.txt`,
+and `tmp/fabricator-menu/lsp-baseline.txt`. Strict analysis uses fresh Rojo mappings and the existing
+Roblox definitions:
+
+```text
+rojo sourcemap default.project.json --output tmp/fabricator-menu/sourcemap.json
+luau-lsp analyze --platform=roblox --definitions=tmp/class-menu-flow/globalTypes.d.luau --sourcemap=tmp/fabricator-menu/sourcemap.json src/client/UI/FabricatorMenuLayout.luau src/client/UI/FabricatorMenuView.luau src/client/UI/FabricatorMenuReveal.luau src/client/Controllers/CraftingFlowController.luau src/shared/Config/GameConfig.luau src/client/Tests/FabricatorMenuViewTests.luau
+stylua --check <the ten touched Luau files listed below>
+```
+
+The installed Rokit shims failed in this shell; the checks use the installed
+StyLua 2.5.2, Rojo 7.7.0 and luau-lsp 1.68.1 binaries by putting their
+`C:/Users/sreek/.rokit/tool-storage/` version directories first in PATH.
+No tool or dependency was installed. Source: local command output in
+`tmp/fabricator-menu/lsp-final.txt` and this session's execution record.
+
+## Review and Studio playtest (2026-10-20)
+
+Claude's review changes, each covered by tests:
+
+- **Exit placement.** Codex put the Output-stage exit bottom-centre, where the
+  Studio playtest showed it covering the HUD hotbar. It now uses the corners
+  above (`DESKTOP_EXIT_CORNER`, `TOUCH_EXIT_BOTTOM`; the unused
+  `*_EXIT_POSITION/SIZE` keys are gone). [Flow tests](../../tools/fabricator-menu/flow-exit-cases.luau).
+- **Title Case.** `Layout.DisplayCopy` keeps joining words lower case
+  ("Out of Stock", not "Out Of Stock"). [HUD tests](../../tools/fabricator-menu/hud-cases.luau).
+- **Selected unavailable row.** A locked or out-of-stock row no longer dims its
+  name and icon while selected (the light fill made dimmed dark text hard to
+  read); its mark still says why. [View tests](../../src/client/Tests/FabricatorMenuViewTests.luau).
+
+Studio playtest (dev place, 1365×768 viewport, fast mode, `SkipOpening`,
+`DeliverCoal:2`): the menu opened in the approved style with Lunar Bracelet T1
+selected, every border visible (including the right edges of Expedition Stock,
+Unlocked At and the material bar), and filters on one line. E crafted the
+bracelet (coal 3 → 0); the Output stage showed the new `[Q] Exit` button, and Q
+restored the Custom camera. The full catalog (bracelet attribute set on the
+client), and phone and tablet sizes (`FabricatorUI.Main.Size` set to 844×390
+and 1024×768 so the layout used those metrics) rendered without overlaps: rows
+44/52 px, two-line long names, wrapped description, red `0 Left`, dimmed
+blocked Craft. No fabricator errors or warnings in the console. Fast-mode
+raids end crafting sessions after about a minute, so sessions were short.
+
+(verify) Not covered: real touch and gamepad input, hover feedback (Studio's
+synthetic mouse didn't trigger MouseEnter), reduced motion and sounds in
+Studio, a real device's safe insets, and the Lunar Bracelet T3 icon, which loads
+but draws nothing visible on the dark row (art issue in
+`HUDConfig.HOTBAR.ITEM_ICONS`, not this change).
+
+## Rebuild verification results (2026-10-20)
+
+Fabricator suites (after Claude's review): **675 view / 280 controller / 47
+initialization / 41 flow / 934 HUD layout-motion** checks. Menu rules: **574**; camera: **30 rules / 19
+lifecycle**. Tests cover the new native-property contracts and retained behavior,
+including tutorial targeting, pending snapshots, reduced motion, long text,
+scrollbar spacing, inner strokes and tween replacement. Sources:
+[runner](../../tools/fabricator-menu/run-tests.mjs),
+[view tests](../../src/client/Tests/FabricatorMenuViewTests.luau),
+`tmp/fabricator-menu/results.txt`.
+
+Each command below was run; passing commands exited 0. The two failures were
+also reproduced using HEAD's GameConfig via a temporary read-only loader,
+without replacing the working source. Source logs:
+`tmp/fabricator-menu/final-tests.json`, `tmp/fabricator-menu/touch-baseline.txt`,
+`tmp/fabricator-menu/generator-baseline.txt`.
+
+| Command | Result |
+|---|---|
+| `node tools/fabricator-menu/run-tests.mjs` | PASS |
+| `node tools/expedition-integration/run-rules-tests.mjs` | PASS |
+| `node tools/expedition-integration/run-rules-tests.mjs FabricatorMenuRulesTests FabricatorMenuCameraTests` | PASS |
+| `node tools/bug-reports/run-crafting-tests.mjs` | PASS |
+| `node tools/expedition-integration/run-crafting-discovery-tests.mjs` | PASS |
+| `node tools/onboarding/run-guidance-target-tests.mjs` | PASS |
+| `node tools/onboarding/run-target-arrow-tests.mjs` | PASS |
+| `node tools/bug-reports/run-camera-tests.mjs` | PASS |
+| `node tools/bug-reports/run-crafting-touch-layer-tests.mjs` | PASS |
+| `node tools/bug-reports/run-fuel-tests.mjs` | PASS |
+| `node tools/bug-reports/run-lobby-queue-tests.mjs` | PASS |
+| `node tools/class-shop/run-rules-tests.mjs` | PASS |
+| `node tools/expedition-integration/run-bracelet-onboarding-tests.mjs` | PASS |
+| `node tools/expedition-integration/run-opening-coal-yield-tests.mjs` | PASS |
+| `node tools/hud/notification-controller-tests.mjs` | PASS |
+| `node tools/hud/run-aim-marker-tests.mjs` | PASS |
+| `node tools/hud/run-banner-tests.mjs` | PASS |
+| `node tools/hud/run-crewmates-tests.mjs` | PASS |
+| `node tools/hud/run-day-tests.mjs` | PASS |
+| `node tools/hud/run-generator-panel-tests.mjs` | PASS |
+| `node tools/hud/run-hints-tests.mjs` | PASS |
+| `node tools/hud/run-hotbar-tests.mjs` | PASS |
+| `node tools/hud/run-motion-tests.mjs` | PASS |
+| `node tools/hud/run-notification-source-tests.mjs` | PASS |
+| `node tools/hud/run-notification-tests.mjs` | PASS |
+| `node tools/hud/run-panels-tests.mjs` | PASS |
+| `node tools/hud/run-results-tests.mjs` | PASS |
+| `node tools/hud/run-touch-buttons-tests.mjs` | Pre-existing failure; see below |
+| `node tools/hud/run-vitals-tests.mjs` | PASS |
+| `node tools/onboarding/run-bracelet-interaction-tests.mjs` | PASS |
+| `node tools/onboarding/run-drag-acceptance-tests.mjs` | PASS |
+| `node tools/onboarding/run-fuel-intake-tests.mjs` | PASS |
+| `node tools/onboarding/run-generator-upgrade-tests.mjs` | Pre-existing failure; see below |
+| `node tools/onboarding/run-loading-screen-tests.mjs` | PASS |
+| `node tools/onboarding/run-pickup-selection-tests.mjs` | PASS |
+| `node tools/onboarding/run-presentation-tests.mjs` | PASS |
+| `node tools/onboarding/run-server-rules-tests.mjs` | PASS |
+| `node tools/onboarding/run-server-runtime-tests.mjs` | PASS |
+| `node tools/onboarding/run-survival-tests.mjs` | PASS |
+
+- `run-touch-buttons-tests.mjs`: the existing Color3 double lacks `Color3.new`;
+  generated fixture line 2800 fails on the unchanged generator-billboard config.
+- `run-generator-upgrade-tests.mjs`: source extraction still expects
+  `local function getStartedAt(` in CampConstructionController.
+- Neither harness was changed: these failures predate this rebuild and lie
+  outside the owned menu/flow scope. All named Done-when commands pass.
+
+| Check | Result |
+|---|---|
+| `stylua --check` on the ten touched Luau files below | PASS |
+| Fresh `rojo sourcemap default.project.json --output tmp/fabricator-menu/sourcemap.json` | PASS |
+| Strict `luau-lsp analyze` command above | Zero touched-file diagnostics; same 142 dependency entries as HEAD |
+| `git diff --check` | PASS |
+| Config block comparison against HEAD | Only `CRAFTING.MENU.UI`, `TEXT`, `MOTION` differ |
+
+Independent read-only review found and verified fixes for padded decoration
+placement, the inline key hint after a queued snapshot, and font preload
+failure. The failing/passing regression run for the key-hint case is saved in
+`tmp/fabricator-menu/key-hint-regression-before.luau`; the main runner passes.
+Source: [view](../../src/client/UI/FabricatorMenuView.luau),
+[flow tests](../../tools/fabricator-menu/flow-exit-cases.luau),
+[HUD tests](../../tools/fabricator-menu/hud-cases.luau).
+
+## Files changed in this rebuild
+
+These ten Luau files were included in the formatting check; strict module
+analysis covers the six under `src/`. The four tool fixtures are composed into
+the offline runner, which supplies their engine/service globals.
+
+| File | Change |
+|---|---|
+| [FabricatorMenuLayout.luau](../../src/client/UI/FabricatorMenuLayout.luau) | HUD primitive builder, three-knot metrics, scroll padding, automatic text/card sizing, shared button styling. |
+| [FabricatorMenuView.luau](../../src/client/UI/FabricatorMenuView.luau) | New card/filter/bar states, presentation-only Title Case, inline input hints and selection pop. |
+| [FabricatorMenuReveal.luau](../../src/client/UI/FabricatorMenuReveal.luau) | Centered card reveals, one tween per property, transient selection scale and instant reduced motion. |
+| [CraftingFlowController.luau](../../src/client/Controllers/CraftingFlowController.luau) | Shared HUD Output exit and bottom notification pill, retaining exit/timing contracts. |
+| [GameConfig.luau](../../src/shared/Config/GameConfig.luau) | Approved HUD tokens/metrics, button copy and interaction motion; retired paper keys removed. |
+| [FabricatorMenuViewTests.luau](../../src/client/Tests/FabricatorMenuViewTests.luau) | Updated hierarchy/state expectations, safe-inset and queued-key-hint regressions. |
+| [adapter-extension.luau](../../tools/fabricator-menu/adapter-extension.luau) | Offline font, layout, padding, Once and Unicode test support. |
+| [controller-cases.luau](../../tools/fabricator-menu/controller-cases.luau) | Updated responsive geometry and inline labels while retaining behavior coverage. |
+| [flow-exit-cases.luau](../../tools/fabricator-menu/flow-exit-cases.luau) | Real exit construction/binding/arm delay and notification geometry/timing tests. |
+| [hud-cases.luau](../../tools/fabricator-menu/hud-cases.luau) | New overflow, inner-border, fixed-slot, filter-fit, automatic-description and rapid-motion regressions. |
+
+Also changed:
+
+- [run-tests.mjs](../../tools/fabricator-menu/run-tests.mjs): includes full exit/toast production functions and the new HUD suite.
+- [FabricatorMenu.md](FabricatorMenu.md): replaces current paper tree/metrics with this implementation and evidence.
+- [session-log.md](../session-log.md): records completion, no-commit/no-Studio boundaries and remaining native checks.
+
+`CraftingUIController`, TutorialGuidance and the onboarding probe required no
+changes. No harness outside `tools/fabricator-menu/` was edited.
+
+## Historical camera fix (2026-10-20)
 
 `GameMap.Cams.FabricatorMarker` is a camera pose that looks at the machine. The
 menu camera used its LookVector as the direction from the item to the camera,
@@ -64,7 +312,7 @@ The hand copy of the lobby `ClassUI` that the human pasted into `StarterGui` as
 `FabricatorUI` was moved to `ServerStorage.ModelBackups.FabricatorUI_ClassUICopy_2026_10_20`
 (Claude, Studio Edit), so no respawned copy can share the code-built GUI's name.
 
-## Hologram retired (2026-10-20)
+## Historical hologram retirement (2026-10-20)
 
 Step 5 of the [spec](../specs/fabricator-menu.md), after the Studio playtest above passed.
 
@@ -75,56 +323,3 @@ Step 5 of the [spec](../specs/fabricator-menu.md), after the Studio playtest abo
 - **Tools:** the camp installer contract no longer reads `CAMERA_MARKER_NAME`; its verifier requires `FabricatorMarker` ([builder](../../tools/model-install/build_camp_install_spec.py), [verifier](../../tools/model-install/verify_camp_machines.luau)). The recorded `camp-install-spec.json` keeps its `legacyCameraMarker` entry so its `specId` still matches the installed folder. The [Studio presentation probe](../../tools/onboarding/studio-presentation-probe.client.luau) reads `FabricatorUI` rows.
 - **Studio leftovers (for the human; agents did not edit Studio):** `StarterGui.ResourceMatrixHologramUI` (SurfaceGui, authored `Enabled=false`, adorned to `GameMap.CraftArea.DisplayPlane`) and `GameMap.Cams.CraftingUIMarker` are unused by code. Delete them in the dev place, and later in the published place. `DisplayPlane` is referenced by no script; it is likely the hologram's screen (verify before deleting).
 - **Playtest (Claude, dev place, 1202×608 viewport):** fast mode + `SkipOpening` + `DeliverCoal:2`, prompt opened with the camera turned to the console. The menu built and opened (Lunar Bracelet T1 ready, camera Scriptable on the machine, flow exit button hidden), E crafted it (coal 3→0, output on the plate) and showed `PRESS [Q] TO EXIT`, and Q restored the camera, prompts and GUI with no preview left. No crafting or menu errors. The first run caught `HotbarItemPreview` reading the removed `CRAFTING.PREVIEW` (HUDController failed to init); the table was restored before commit.
-
-## Responsive and asset choices
-
-One `AbsoluteSize` connection interpolates configured phone/desktop metrics by height, with clamping and width bounds. Desktop panels are 500×760 at y196/margin44; phone panels are 240×250 at y70/margin10. Tests check 1920×1080, 1024×768 and 844×390, panel/button bounds, a clear centre, rows ≥44 px and text ≥11 px. Phone subtitles and UnlockH are hidden to match the approved phone image; the details body scrolls for longer material lists and the shared-material hint. Native glyph wrapping and appearance remain (verify). [Builder](../../src/client/UI/FabricatorMenuLayout.luau), [behavior tests](../../tools/fabricator-menu/controller-cases.luau).
-
-Panels/rows/toggles use Stretch; icons use Fit. The supplied HUD assets and Inter family are reused. Oxygen uses `134499697955505`. Rifle Battery uses the allowed bracelet placeholder because the Recharge image's battery appearance could not be visually verified without native/asset access. Locks use plain `LV n` because the emoji's Inter rendering is unverified. Native art loading, battery replacement and lock glyph choice remain (verify). [Builder](../../src/client/UI/FabricatorMenuLayout.luau), [view](../../src/client/UI/FabricatorMenuView.luau), [HUDConfig](../../src/shared/Config/HUDConfig.luau).
-
-## Configuration
-
-All layout values are in [GameConfig.CRAFTING.MENU](../../src/shared/Config/GameConfig.luau):
-
-- `SCREEN_GUI_NAME = "FabricatorUI"`, `CRAFT_KEY_CODE`, existing `CATEGORIES`.
-- `UI.DESKTOP` / `UI.PHONE`: viewport, panel, header/name/pill, divider, filter, row/icon/mark, details/material and bottom-control metrics.
-- `UI.ASSETS`, `UI.COLORS`, `UI.ALPHA`, `UI.FONT_ASSET`, `UI.DISPLAY_ORDER`, `UI.COMPACT_HEIGHT`, `UI.MIN_CENTRE_PIXELS`, `UI.PANEL_BUTTON_GAP`, `UI.BOTTOM_LINE_GAP`, `UI.MIN_TEXT_PIXELS`.
-- Former view constants retained in `UI`: `MIN_TARGET_PIXELS=44`, `HEADER_HEIGHT_PIXELS=24`, `SHORT_SCREEN_PIXELS=380`, `DESCRIPTION_LINES=3`, `BODY_TEXT_PIXELS=14`, `TAP_MOVEMENT_PIXELS=12`. Approved copy supersedes obsolete panel labels; stock format remains in `TEXT.STOCK_FORMAT`.
-- `TEXT`: `STATUS_READY/SHORT/LOCKED/STOCK/TIER/PREVIOUS/RESERVED/CRAFTING/WAITING`, `NEED_MATERIAL`, panel/row labels, `MATERIAL_NAMES`, `RECIPE_NAMES`, `HEADER_SPACING`, hint strings, and `LOCK_PREFIX`.
-- Former flow constants retained in `CAMERA`: `VISIBILITY_TRANSPARENCY_THRESHOLD=0.95`, `VISIBILITY_PADDING_STUDS=0.25`, `VISIBILITY_MIN_DISTANCE_STUDS=0.1`, `REDUCED_FADE_SECONDS=0.12`.
-- `MOTION.REDUCED_SECONDS=0.12`; panel names changed to `TopInfoH/ListF/DetailsF/BottomButtons`; existing timing remains, including `CLOSE_SECONDS=0.18`.
-
-## Verification and remaining acceptance
-
-Offline commands for this change:
-
-```text
-node tools/expedition-integration/run-rules-tests.mjs
-node tools/fabricator-menu/run-tests.mjs
-node tools/bug-reports/run-crafting-tests.mjs
-node tools/expedition-integration/run-crafting-discovery-tests.mjs
-stylua --check <touched Luau files>
-```
-
-The GUI runner executes the actual builder/view/controller using deterministic Instance/task/Tween doubles: 558 view checks, 292 controller checks (including tutorial guidance targeting), 47 initialization checks and 5 exit-presenter checks (counts as of the 2026-10-20 hologram retirement). The rules suite passes 574 menu checks, including filters, selection repair, deterministic shortages and status copy for all 128 overlapping-blocker combinations. Existing crafting/discovery suites pass and cover server authority, outputs, stock, recovery, discovery and input-layer behavior. Touched-file StyLua and diff whitespace checks pass. These are offline results, not Studio touch or rendering proof. [Tests](../../src/client/Tests/FabricatorMenuViewTests.luau), [rules tests](../../src/server/Tests/FabricatorMenuRulesTests.luau), [runner](../../tools/fabricator-menu/run-tests.mjs).
-
-The camera lifecycle fixture got the `updateExitButton` stub (Claude), so the full rules command passes again. [Camera fixture](../../src/server/Tests/FabricatorMenuCameraTests.luau), [exit tests](../../tools/fabricator-menu/flow-exit-cases.luau).
-
-Strict LSP checks with a fresh Rojo sourcemap report no errors in the new layout, view, reveal, rules, flow controller or changed tests. Whole dependency analysis is not clean: existing DecorCatalog and other dependency errors remain. After the hologram retirement, `luau-lsp analyze` (fresh `rojo sourcemap`, `tmp/class-menu-flow/globalTypes.d.luau`) reports no diagnostics in CraftingUIController, CraftingFlowController or CraftingFlowSystem; the seven legacy CraftingUIController errors went with the hologram code. TutorialGuidance keeps one older diagnostic on an unchanged line (`distanceLabel ~= nil`). [Controller](../../src/client/Controllers/CraftingUIController.luau).
-
-Studio playtest (Claude, 2026-10-20, dev place, fast mode + `SkipOpening` + `DeliverCoal:2`,
-1202×608 viewport): the menu builds and opens with the Lunar Bracelet T1 ready, the camera
-sits on the marker side 11 studs out with the whole machine between the panels, Craft makes
-the bracelet, and the arms animate and return to rest. Two fixes came out of it: camera
-`MIN/MAX_DISTANCE_STUDS` 11/14 (was 5.5/12, which framed only the item) and desktop
-`BODY_BOTTOM` 32 (was 62, which clipped `HintT`). Commit `911f155`.
-
-Device check (Claude, 2026-10-20, Studio device emulator): phone (749×381) matched the
-approved phone frame; the material dot was moved next to its value (`cb4b373`). Tablet
-(1374×1031, 4:3) hid the machine behind 481 px panels, because metrics scaled by height
-only. `GetMetrics` now interpolates by the tighter of width and height, while panel height
-still follows the screen height; the camera's distance bounds grow by
-`MENU.CAMERA.REFERENCE_ASPECT / aspect` (16:9 reference) on narrower screens. Tablet result:
-368×723 panels, camera 14.7 studs, whole machine in view. Desktop and phone are unchanged.
-
-Studio-only acceptance (verify): compare phone/tablet/desktop screenshots with the approved PNGs; confirm Inter glyph widths, truncation, asset permissions/appearance, safe insets, real scrolling, touch chips/buttons, gamepad navigation and Q/B/E; verify reveal timing, reduced motion and sounds; verify the real fabricator/preview camera framing, build/pickup/reopen cycle, respawn/streaming, cleanup and idle profiler behavior. No native or published claim is made. Sources: approved images above, [original acceptance spec](../specs/fabricator-menu.md), and the offline test boundaries above.

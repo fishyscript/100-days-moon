@@ -8,6 +8,9 @@
   },
   "enemies": [
     {
+      "schema": "alien-rig-1",
+      "rigType": "R6",
+      "hipHeight": 0,
       "name": "SwordAlien",
       "stem": "Scythe",
       "importModelName": "Alien_Scythe",
@@ -1000,9 +1003,12 @@
         ]
       },
       "triangles": 1316,
-      "enemySpecId": "c44a42e88dd27d243f9e51037982f32cc82bce79851db240c924e82b283c8a22"
+      "enemySpecId": "31fa1a8949adeb984ce993380138c0e16b9e897851046e4f139f22d11c42dde5"
     },
     {
+      "schema": "alien-rig-1",
+      "rigType": "R6",
+      "hipHeight": 0,
       "name": "BruteAlien",
       "stem": "Brute",
       "importModelName": "Alien_Brute",
@@ -2033,9 +2039,12 @@
         ]
       },
       "triangles": 1880,
-      "enemySpecId": "31b10e87540e09f0ea930f0a6a2195a192b9ba9124458227f75150d3a95e92ab"
+      "enemySpecId": "4f2d59bdbb34669cc9057606f3ed01dbfb4a206c88f3636c737844b10be74c47"
     },
     {
+      "schema": "alien-rig-1",
+      "rigType": "R6",
+      "hipHeight": 0,
       "name": "RifleAlien",
       "stem": "Lancer",
       "importModelName": "Alien_Lancer",
@@ -3043,7 +3052,7 @@
         ]
       },
       "triangles": 1584,
-      "enemySpecId": "e2467bf5a9621a8c1f247c83bf8c948084d719740612c7e3f5c0db4a3252c730"
+      "enemySpecId": "13d2e5f3f017a594e9c7b2446e1118018d0a9534600cf0b86242e7604f921297"
     }
   ],
   "sourceHashes": {
@@ -3059,5 +3068,5 @@
     "assets/models/aliens/mesh-report-Lancer.json": "329f754848782a41b659696af2ccb1acb68984f9fa008a36de8364b0e438cda9",
     "assets/models/aliens/Alien_Lancer.fbx": "f17369667c908c7766bf34581f3d4b12dcdd12ce8b31fe8fe702da6f7fd0b8ce"
   },
-  "specId": "9d9b5a7d86af5ab3374c4412e1d0c60070c7204abde972d2ef7564fc379d74d5"
+  "specId": "df72e87570ce48d27bc01a1acd0d4244eadc9620c17d5b0fddc6ddc6eb65a367"
 }

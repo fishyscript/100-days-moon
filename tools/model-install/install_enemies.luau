@@ -1,4 +1,5 @@
 --!strict
+--!nolint FunctionUnused
 -- Change MODE here, then rebuild. No scripts are inserted into the place.
 local MODE: "import" | "standin" = "import"
 local MIN_PART_SIZE = 0.05
@@ -74,7 +75,7 @@ local function buildRig(enemy: EnemySpec, source: Model?, model: Model): ()
 		part.Parent = model
 		parts[object.name] = part
 	end
-	-- root part (invisible), then body leaders renamed to their R6 names
+	-- Invisible root, then leaders renamed to the schema's body part names.
 	local root = Instance.new("Part")
 	root.Name = "HumanoidRootPart"
 	root.Size = vec(enemy.root.size)
@@ -84,7 +85,7 @@ local function buildRig(enemy: EnemySpec, source: Model?, model: Model): ()
 	root.Parent = model
 	model.PrimaryPart = root
 	local bodies: { [string]: BasePart } = { HumanoidRootPart = root }
-	for _, partName in ROBLOX_PARTS do
+	for _, partName in bodyParts(enemy) do
 		local partSpec = enemy.parts[partName]
 		local leader = parts[partSpec.leader]
 		leader.Name = partName
@@ -125,21 +126,21 @@ local function buildRig(enemy: EnemySpec, source: Model?, model: Model): ()
 		item.CFrame = host.CFrame:ToObjectSpace(world)
 		item.Parent = host
 	end
-	-- joints with standard R6 rotation frames and authored pivot positions
+	-- R6 retains its stock frames; rig 2 uses translation-only C0/C1.
 	for jointName, joint in enemy.joints do
 		local part0, part1 = bodies[joint.part0], bodies[joint.part1]
 		local pivot = vec(joint.position)
-		local rotation = R6_ROTATION[jointName]
+		local rotation = jointRotation(enemy, jointName)
 		local motor = Instance.new("Motor6D")
 		motor.Name = jointName
 		motor.Part0, motor.Part1 = part0, part1
 		motor.C0 = CFrame.new(part0.CFrame:PointToObjectSpace(pivot)) * rotation
 		motor.C1 = CFrame.new(part1.CFrame:PointToObjectSpace(pivot)) * rotation
-		motor.Parent = bodies[JOINT_PARENTS[jointName]]
+		motor.Parent = part0
 	end
 	local humanoid = Instance.new("Humanoid")
-	humanoid.RigType = Enum.HumanoidRigType.R6
-	humanoid.HipHeight = 0
+	humanoid.RigType = if enemy.schema == "alien-rig-2" then Enum.HumanoidRigType.R15 else Enum.HumanoidRigType.R6
+	humanoid.HipHeight = enemy.hipHeight
 	humanoid.RequiresNeck = false
 	humanoid.BreakJointsOnDeath = false
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
@@ -153,13 +154,14 @@ local function buildRig(enemy: EnemySpec, source: Model?, model: Model): ()
 	model:SetAttribute("SourceFBX", enemy.sourceFBX)
 	model:SetAttribute("BlenderSourceOfTruth", true)
 	model:SetAttribute("FrontAxis", "-Z")
-	model:SetAttribute("StudioSetupVersion", 1)
+	model:SetAttribute("StudioSetupVersion", if enemy.schema == "alien-rig-2" then 2 else 1)
+	model:SetAttribute("RigSchema", enemy.schema)
 	model:SetAttribute("InstallMode", MODE)
 	model:SetAttribute("InstalledAt", os.time())
 	model:SetAttribute(OWNER_ATTRIBUTE, INSTALLER)
 end
 
-local built, buildError = pcall(function(): ()
+local built, buildError = pcall(function(): boolean
 	for _, enemy in spec.enemies do
 		local source: Model? = nil
 		if MODE == "import" then
@@ -181,6 +183,7 @@ local built, buildError = pcall(function(): ()
 		validateEnemy(model, spec, enemy)
 		table.insert(staged, { enemy = enemy, model = model, old = old :: Model?, source = source })
 	end
+	return true
 end)
 if not built then
 	staging:Destroy()
@@ -195,7 +198,7 @@ local journal: { Undo } = {}
 local created: { Instance } = {}
 local reports: { EnemyReport } = {}
 local discarded: { Instance } = {}
-local committed, commitError = pcall(function(): ()
+local committed, commitError = pcall(function(): boolean
 	if not backup then
 		local parent = uniqueChild(ServerStorage, "ModelBackups")
 		if not parent then
@@ -230,6 +233,7 @@ local committed, commitError = pcall(function(): ()
 		table.insert(reports, validateEnemy(entry.model, spec, entry.enemy))
 		assert(requiredModel(folder, entry.enemy.name) == entry.model, "Installation identity mismatch")
 	end
+	return true
 end)
 if not committed then
 	rollback(journal)

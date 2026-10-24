@@ -10,5 +10,19 @@
  "BuriedResearchHabitat": "116534689673677",
  "BrokenRidgeRelay": "133188141786968",
  "BrokenMassDriver": "140120328770632",
- "CrimsonContainmentSite": "114104090158525"
+ "CrimsonContainmentSite": "114104090158525",
+ "_sha256": {
+  "Alien_Scythe": "c2ab0db850f5fb00582c64296a6ec39e14ee9a2392141af389d82da41f4e56ab",
+  "Alien_Brute": "fa7df83c1b3d738a2602b8105f1405cec5211ca1f3bacfcc53e519155a6d6283",
+  "Alien_Lancer": "f17369667c908c7766bf34581f3d4b12dcdd12ce8b31fe8fe702da6f7fd0b8ce",
+  "SupplyCache": "6bc104b770d19f740b58b4b38726f02346a13fe0f6ca4fe52500b8caeeccabb8",
+  "CrashedCargoLander": "7aa084d0760cfb50fc90d9265e49671465f0177e7494d3b6a49531d9c9a2cca7",
+  "AbandonedDrillSite": "6e22e243e35626254b03cbbcdd21b15ba92a771c10e2c6303353af913acd497d",
+  "RoverConvoyWreck": "97728621f47c11d59c7c3c9a83724d968fed10d9220366a9b17532334e43b842",
+  "CrimsonImpactAnomaly": "9d7813bb05498b9b8453f05a2115e9f98ab9098e96a97b185b3622bddc2eb11c",
+  "BuriedResearchHabitat": "54036751d14444525d7838fcb4333e6209af9e6a1a2283b1ce27c5d519572210",
+  "BrokenRidgeRelay": "6cd2847fb133e60da0dfe11c3772f94eabff52d032cf885382ad622278196cd4",
+  "BrokenMassDriver": "9ec7d1476abb49e7c815801ea0b7cd639968695fb855b657f0a1f89cdece7cd0",
+  "CrimsonContainmentSite": "cf8a05e3817b02e8c44597a7b63fabe57c28829070e6747365d93425db401425"
+ }
 }

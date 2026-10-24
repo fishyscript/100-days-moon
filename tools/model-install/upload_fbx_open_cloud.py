@@ -1,4 +1,4 @@
-"""Upload the alien, cache and POI FBX files as Model assets through Open Cloud.
+"""Upload alien/cache/POI FBX Models and optional alien animations through Open Cloud.
 
 Studio's AssetService:CreateAssetAsync is gated off ("not available yet",
 2026-10-24), so this is the scripted alternative to File > Import 3D. Each FBX
@@ -9,15 +9,17 @@ and runs the install commands.
 The human runs it with their own key (never pasted into chat or files):
 
     $env:ROBLOX_API_KEY = "<group API key with asset:read and asset:write>"
-    python -B tools/model-install/upload_fbx_open_cloud.py [--only Name,Name] [--dry-run]
+    python -B tools/model-install/upload_fbx_open_cloud.py [--animations] [--only Name,Body/clip] [--dry-run]
 
-Results go to tools/model-install/uploaded-assets.json ({importModelName: assetId}).
-Finished models are skipped on a re-run. Standard library only.
+Results go to tools/model-install/uploaded-assets.json ({importModelName: assetId,
+"animations": {"Scythe/idle": assetId, ...}}). Finished assets are skipped on a
+re-run. Standard library only.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -46,6 +48,28 @@ def targets() -> list[tuple[str, Path]]:
     return found
 
 
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def is_current(asset_id: object, recorded: object, path: Path) -> bool:
+    """An upload counts as done only while its source file is unchanged.
+
+    The remade aliens keep their import names (Alien_Scythe, ...) but come from
+    new FBX files, so a name match alone must not skip them. Entries recorded
+    before hashes existed have no hash and are treated as current.
+    """
+    if not asset_id:
+        return False
+    return recorded is None or (path.is_file() and recorded == sha256(path))
+
+
+def animation_targets() -> list[tuple[str, Path]]:
+    return [(f"{body}/{path.stem}", path) for body in ("Scythe", "Brute", "Lancer")
+            for path in sorted((REPO / "assets/models/aliens-v2" / body.lower() / "anims").glob("*.rbxmx"))
+            if path.is_file()]
+
+
 def request(method: str, url: str, key: str, body: bytes | None = None, content_type: str | None = None) -> dict:
     headers = {"x-api-key": key}
     if content_type:
@@ -59,11 +83,12 @@ def request(method: str, url: str, key: str, body: bytes | None = None, content_
         raise RuntimeError(f"{method} {url} -> HTTP {error.code}: {detail}") from None
 
 
-def upload(name: str, fbx: Path, key: str) -> str:
+def upload(name: str, fbx: Path, key: str, *, asset_type: str = "Model") -> str:
     boundary = uuid.uuid4().hex
+    content_type = "model/x-rbxm" if asset_type == "Animation" else "model/fbx"
     meta = {
-        "assetType": "Model",
-        "displayName": f"Moon {name}"[:50],
+        "assetType": asset_type,
+        "displayName": f"Moon {name.replace('/', ' ')}"[:50],
         "description": f"100 Days on the Moon - {name} ({fbx.relative_to(REPO).as_posix()})",
         "creationContext": {"creator": {"groupId": GROUP_ID}},
     }
@@ -71,7 +96,7 @@ def upload(name: str, fbx: Path, key: str) -> str:
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"request\"\r\n\r\n{json.dumps(meta)}\r\n".encode(),
         (
             f"--{boundary}\r\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"{fbx.name}\"\r\n"
-            "Content-Type: model/fbx\r\n\r\n"
+            f"Content-Type: {content_type}\r\n\r\n"
         ).encode() + fbx.read_bytes() + b"\r\n",
         f"--{boundary}--\r\n".encode(),
     ]
@@ -90,36 +115,56 @@ def upload(name: str, fbx: Path, key: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--only", help="comma-separated import model names")
+    parser.add_argument("--only", help="comma-separated import model names and/or animation keys (e.g. Scythe/idle)")
+    parser.add_argument("--animations", action="store_true", help="also upload aliens-v2/<slug>/anims/*.rbxmx")
     parser.add_argument("--dry-run", action="store_true", help="list what would upload, no network")
     args = parser.parse_args()
-    only = set(args.only.split(",")) if args.only else None
-    done: dict[str, str] = json.loads(RESULTS.read_text(encoding="utf8")) if RESULTS.exists() else {}
-    jobs = [(n, p) for n, p in targets() if (not only or n in only) and n not in done]
-    for name, fbx in jobs:
-        if not fbx.exists() or fbx.stat().st_size < 1024:
+    only = {name.strip() for name in args.only.split(",")} if args.only else None
+    done = json.loads(RESULTS.read_text(encoding="utf8")) if RESULTS.exists() else {}
+    animations = done.get("animations", {})
+    if not isinstance(animations, dict):
+        raise ValueError("uploaded-assets.json animations must be an object")
+    hashes = done.get("_sha256", {})
+    if not isinstance(hashes, dict):
+        raise ValueError("uploaded-assets.json _sha256 must be an object")
+    jobs = [(n, p, "Model") for n, p in targets()
+            if (not only or n in only) and not is_current(done.get(n), hashes.get(n), p)]
+    if args.animations:
+        jobs.extend((n, p, "Animation") for n, p in animation_targets()
+                    if (not only or n in only) and not is_current(animations.get(n), hashes.get(n), p))
+    for name, fbx, asset_type in jobs:
+        minimum_size = 1 if asset_type == "Animation" else 1024
+        if not fbx.is_file() or fbx.stat().st_size < minimum_size:
             print(f"MISSING {name}: {fbx} (run git lfs pull?)")
             return 1
     if args.dry_run:
-        for name, fbx in jobs:
-            print(f"would upload {name}: {fbx.relative_to(REPO)} ({fbx.stat().st_size // 1024} KB)")
+        for name, fbx, asset_type in jobs:
+            print(f"would upload {name} [{asset_type}, Moon {name.replace('/', ' ')}]: "
+                  f"{fbx.relative_to(REPO)} ({fbx.stat().st_size} bytes)")
         return 0
     key = os.environ.get("ROBLOX_API_KEY")
     if not key:
         print("Set ROBLOX_API_KEY to a group API key with asset:read and asset:write first.")
         return 1
     failures = 0
-    for name, fbx in jobs:
+    for name, fbx, asset_type in jobs:
         try:
-            asset_id = upload(name, fbx, key)
+            asset_id = upload(name, fbx, key, asset_type=asset_type)
         except RuntimeError as error:
             failures += 1
             print(f"FAILED {name}: {error}")
             continue
-        done[name] = asset_id
+        if asset_type == "Animation":
+            animations[name] = asset_id
+            done["animations"] = animations
+        else:
+            done[name] = asset_id
+        hashes[name] = sha256(fbx)
+        done["_sha256"] = hashes
         RESULTS.write_text(json.dumps(done, indent=1), encoding="utf8")
         print(f"OK {name}: {asset_id}")
-    print(f"{len(done)} uploaded, {failures} failed; results in {RESULTS.relative_to(REPO)}")
+    total = len([k for k in done if not k.startswith("_") and k != "animations"]) + len(animations)
+    print(f"{total} uploaded, {failures} failed; results in {RESULTS.relative_to(REPO)}")
     return 1 if failures else 0
 
 

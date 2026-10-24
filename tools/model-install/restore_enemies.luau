@@ -1,4 +1,6 @@
 --!strict
+--!nolint FunctionUnused
+--!nolint LocalUnused
 -- Puts the pre-install enemy templates back and deletes the installed rigs.
 -- __INSTALL_COMMON__
 -- stylua: ignore
@@ -20,7 +22,7 @@ for _, enemy in spec.enemies do
 	end
 end
 local journal: { Undo } = {}
-local ok, failure = pcall(function(): ()
+local ok, failure = pcall(function(): boolean
 	for _, pair in pairsToRestore do
 		move(journal, pair.current, nil)
 		if pair.saved then
@@ -28,6 +30,7 @@ local ok, failure = pcall(function(): ()
 			assert(requiredModel(folder, pair.saved.Name) == pair.saved, "Restored model identity mismatch")
 		end
 	end
+	return true
 end)
 if not ok then
 	rollback(journal)
@@ -43,7 +46,7 @@ local result = {
 	status = if #pairsToRestore > 0 then "RESTORED" else "NO CHANGES",
 	restoredModels = #pairsToRestore,
 	warnings = {
-		"Consumed imports are not recreated; reimport before another install. BruteAlien had no original: it is removed.",
+		"Consumed imports are not recreated; reimport before another install. Slots with no original are removed.",
 	},
 }
 print(HttpService:JSONEncode(result))

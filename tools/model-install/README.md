@@ -308,20 +308,33 @@ installed machines have not been seen rendered yet.
 
 ## Enemy rigs (aliens)
 
-`build_enemy_install_spec.py` turns the three rig descriptions in
-`assets/models/aliens/rig-<Name>.json` (schema `alien-rig-1`, written by
-`alien_kit.py`) into `enemy-install-spec.json` and the
+`build_enemy_install_spec.py` reads both `alien-rig-1` and `alien-rig-2`
+metadata into `enemy-install-spec.json` and the
 `*_enemies.generated.luau` commands (templates `install_enemies.luau`,
 `verify_enemies.luau`, `restore_enemies.luau`, shared
 `enemy_install_common.luau`). Target:
 `ServerStorage.Assets.Enemies.{SwordAlien,RifleAlien,BruteAlien}`; originals
 move to `ServerStorage.ModelBackups.Enemies_Pre2026_10_21`; owner attribute
-`EnemyRigInstaller = "Enemies_2026_10_21_v1"`. Brief:
-[docs/assets/aliens.md](../../docs/assets/aliens.md).
+`EnemyRigInstaller = "Enemies_2026_10_24_v2"`. Both this owner and the older
+`Enemies_2026_10_21_v1` are recognized: upgrading a v1 installation preserves
+the first originals in the same backup. Restore accepts either owned install
+and restores the saved instances regardless of their rig schema. Sources:
+[remake spec](../../docs/specs/alien-remake.md), `build_enemy_install_spec.py`,
+`enemy_install_common.luau`, and `restore_enemies.luau`.
 
-1. `python -B tools/model-install/build_enemy_install_spec.py`
-2. Import `assets/models/aliens/Alien_Scythe.fbx`, `Alien_Brute.fbx` and
-   `Alien_Lancer.fbx` with Import 3D (top-level Models `Alien_Scythe`,
+1. `python -B tools/model-install/build_enemy_install_spec.py --rig-version auto`
+   (the default). Per type, this prefers
+   `assets/models/aliens-v2/<slug>/rig-<Name>.json` and the matching
+   `mesh-report-<Name>.json` / `Alien_<Name>.fbx`, where slug/name are
+   `scythe/Scythe`, `brute/Brute`, and `lancer/Lancer`. A missing v2 rig prints
+   a **fallback** notice and reads `assets/models/aliens/rig-<Name>.json`.
+   A present but invalid or incomplete v2 rig fails instead of falling back.
+   `--rig-version 1` forces all legacy rigs; `--rig-version 2` requires all
+   three v2 rigs. Each enemy records its `schema`, `rigType`, `hipHeight`
+   and selected `sourceFBX`. Missing FBXs are reported separately; metadata
+   alone can generate stand-ins.
+2. Import the `sourceFBX` selected for each enemy with Import 3D
+   (top-level Models `Alien_Scythe`,
    `Alien_Brute`, `Alien_Lancer`; separate named MeshParts, no merging, no
    rig, studs).
 3. Set `MODE = "import"` in `install_enemies.luau`, rebuild, run
@@ -329,16 +342,51 @@ move to `ServerStorage.ModelBackups.Enemies_Pre2026_10_21`; owner attribute
    `verify_enemies.generated.luau`. `restore_enemies.generated.luau` puts the
    old rigs back.
 
-What it builds per rig: `HumanoidRootPart` from the root box, the six R6
-parts from each leader mesh with the detail meshes welded on (`DetailWeld`
-WeldConstraints), Motor6Ds `RootJoint`, `Neck`, `Left Shoulder`,
-`Right Shoulder`, `Left Hip`, `Right Hip` with the standard R6 rotation
-frames and `C0`/`C1` from the authored joint positions, the `AuthoredPart`
-handle (`SwordHandle`, `ClubHandle`, `CannonHandle`) welded to the right arm
-(`EquipmentWeld`), the Lancer's single `Muzzle` Attachment, and an R6
-Humanoid. `MODE = "standin"` (the template default) builds Part bodies from
-the rig boxes instead; that is what the dev place holds right now (unsaved),
-used for the 2026-10-21 playtests.
+Both schemas build an invisible, non-colliding `HumanoidRootPart` PrimaryPart,
+leader body meshes, massless non-colliding details attached by `DetailWeld`
+WeldConstraints, and an `EquipmentWeld` from the handle to its limb.
+Legacy rigs retain six parts, six Motor6Ds, standard R6 joint rotation
+frames and an R6 Humanoid with zero HipHeight.
+
+Rig 2 builds exactly 15 body leaders (`LowerTorso`, `UpperTorso`, `Head`,
+and left/right `UpperArm`, `LowerArm`, `Hand`, `UpperLeg`, `LowerLeg`, `Foot`)
+and 15 Motor6Ds (`Root`, `Waist`, `Neck`, and left/right `Shoulder`, `Elbow`,
+`Wrist`, `Hip`, `Knee`, `Ankle`). Its Humanoid is R15 with the authored
+HipHeight checked within 0.01 studs. Joint C0/C1 are translation-only offsets
+to each authored pivot in part0/part1 space. Imported leaders must have baked,
+world-aligned rest axes; a rotated leader is refused, not individually snapped.
+Only torso, head, upper legs and lower legs collide. Scythe's `SwordHandle`
+and Lancer's `CannonHandle` attach to `RightLowerArm`; Brute's `ClubHandle`
+attaches to `RightHand`. Lancer has exactly one `Muzzle`, with its authored
+position and look direction. The verifier checks the schema topology, exact
+Motor6D count/frames, mesh/stand-in types, collision/mass flags, weld endpoints,
+Archivable descendants and script exclusion. Owner and source attributes remain;
+new installs also record `RigSchema`.
+
+`MODE = "import"` remains the default. `MODE = "standin"` builds Parts from
+reported mesh bounds for offline/contract experiments. The shared uniform-scale
+normalization, 0.05-stud rigid fit, dev-place/Edit guards, staged preflight and
+journaled rollback are retained. The fixture at
+`assets/models/aliens-v2/_fixture/` is test-only and is never selected as a live
+enemy source. Source: installer templates and `test_build_enemy_install_spec.py`.
+
+Offline validation:
+
+```powershell
+python -B -m unittest discover -s tools/model-install -p "test_build_*_install_spec.py" -v
+python -B -m unittest discover -s tools/model-install -p "test_upload_fbx_open_cloud.py" -v
+stylua --check tools/model-install/enemy_install_common.luau tools/model-install/install_enemies.luau tools/model-install/verify_enemies.luau tools/model-install/restore_enemies.luau
+luau-lsp analyze --platform=roblox --definitions=tmp/class-menu-flow/globalTypes.d.luau tools/model-install/out/install_enemies.generated.luau tools/model-install/out/verify_enemies.generated.luau tools/model-install/out/restore_enemies.generated.luau
+```
+
+If Rokit launchers fail, existing binaries are under
+`C:/Users/sreek/.rokit/tool-storage/johnnymorganz/stylua/2.5.2/stylua.exe`
+and `.../luau-lsp/1.68.1/luau-lsp.exe`. The enemy tests additionally use the
+existing `tmp/class-integration/luau-cli/luau.exe` when available, with an
+offline Instance/rigid-transform double for installation, verification,
+upgrade, rollback and restore; otherwise that test explicitly skips.
+**(verify)** Real imported mesh orientation, engine animation/physics, upload
+acceptance, save/reopen and mobile gameplay still require native checks.
 
 ## Supply cache
 
@@ -508,7 +556,34 @@ CreateAssetVersionAsync are not available yet", even from a local plugin.
    ```
 
    Asset IDs land in `uploaded-assets.json`; finished models are skipped on
-   a re-run. The group ID is the dev place's `game.CreatorId`.
+   a re-run. Model paths come from the generated specs: rebuild the enemy
+   spec after new v2 art arrives. Existing completed model IDs are skipped even
+   if a spec now selects a different FBX; remove only the model entries you
+   intend to re-upload from the results file first. The uploader does not
+   automatically replace existing assets. The group ID is the dev place's
+   `game.CreatorId`.
+
+   Add `--animations` to also discover every
+   `assets/models/aliens-v2/{scythe,brute,lancer}/anims/*.rbxmx` (JSON clip
+   sources are ignored). They use `assetType: "Animation"`, MIME
+   `model/x-rbxm`, display names such as `Moon Scythe idle`, and the same
+   group owner. Animation IDs are stored separately under
+   `"animations": {"Scythe/idle": "<id>", "Lancer/toolHold": "<id>"}`;
+   completed clips are skipped individually. `--only` accepts a comma-separated
+   mix of exact import names and `Body/clip` animation keys:
+
+   ```powershell
+   python -B tools/model-install/upload_fbx_open_cloud.py --animations --dry-run
+   python -B tools/model-install/upload_fbx_open_cloud.py --animations --only Alien_Scythe,Scythe/idle,Lancer/toolHold
+   ```
+
+   Dry runs need no key, make no network requests and do not write the results
+   file. Key handling remains environment-variable-only. This tool records IDs;
+   it does not update GameConfig or publish a place. Source:
+   `upload_fbx_open_cloud.py` and [Roblox's Assets usage guide](https://create.roblox.com/docs/cloud/guides/usage-assets).
+   **(verify)** Roblox acceptance of externally authored animation files needs
+   a real upload; the guide notes that edited `.rbxm`/`.rbxmx` may not upload
+   or function.
 2. An agent inserts each asset in Edit mode with `InsertService:LoadAsset`,
    renames the inner Model to its import name (`Alien_Scythe`,
    `SupplyCache`, `CrashedCargoLander`, ...) and parents it to Workspace.

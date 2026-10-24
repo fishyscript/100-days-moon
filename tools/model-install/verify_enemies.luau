@@ -1,4 +1,6 @@
 --!strict
+--!nolint FunctionUnused
+--!nolint LocalUnused
 -- Read-only Edit inspection of the installed alien rigs.
 -- __INSTALL_COMMON__
 -- stylua: ignore
@@ -8,7 +10,10 @@ local failures: { string } = {}
 local warnings: { string } = {}
 local reports: { EnemyReport } = {}
 local function check(label: string, action: () -> ()): ()
-	local ok, failure = pcall(action)
+	local ok, failure = pcall(function(): boolean
+		action()
+		return true
+	end)
 	if not ok then
 		table.insert(failures, `{label}: {tostring(failure)}`)
 	end

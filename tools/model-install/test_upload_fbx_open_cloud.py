@@ -1,0 +1,178 @@
+"""Uploader planning, multipart payload and resume tests; network is stubbed."""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import upload_fbx_open_cloud as upload
+
+
+class UploadTests(unittest.TestCase):
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix=".upload-test-", dir=upload.HERE)
+        self.addCleanup(temporary.cleanup)
+        self.repo = Path(temporary.name)
+        self.here = self.repo / "tools/model-install"
+        self.here.mkdir(parents=True)
+        self.results = self.here / "uploaded-assets.json"
+        for key, value in (("REPO", self.repo), ("HERE", self.here), ("RESULTS", self.results)):
+            self.enterContext(patch.object(upload, key, value))
+        self.enterContext(patch.dict("os.environ", {}, clear=True))
+        self.enemy = {"importModelName": "Alien_Scythe",
+                      "sourceFBX": "assets/models/aliens-v2/scythe/Alien_Scythe.fbx"}
+        cache = {"importModelName": "SupplyCache", "sourceFBX": "assets/models/supply-cache/SupplyCache.fbx"}
+        for name, spec in (("enemy", {"enemies": [self.enemy]}), ("cache", {"cache": cache}), ("poi", {"sites": []})):
+            (self.here / f"{name}-install-spec.json").write_text(json.dumps(spec))
+        for item in (self.enemy, cache):
+            path = self.repo / item["sourceFBX"]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"fixture FBX" * 128)
+        for slug, clips in (("scythe", ("idle", "walk")), ("lancer", ("toolHold",))):
+            directory = self.repo / "assets/models/aliens-v2" / slug / "anims"
+            directory.mkdir(parents=True)
+            for clip in clips:
+                (directory / f"{clip}.rbxmx").write_text('<roblox version="4"><Item class="KeyframeSequence"/></roblox>')
+                (directory / f"{clip}.json").write_text("{}")
+
+    def recorded(self) -> dict:
+        """Results without the source-hash bookkeeping."""
+        data = json.loads(self.results.read_text())
+        data.pop("_sha256", None)
+        return data
+
+    def main(self, *args: str) -> tuple[int, str]:
+        output = io.StringIO()
+        with patch("sys.argv", ["upload_fbx_open_cloud.py", *args]), contextlib.redirect_stdout(output):
+            return upload.main(), output.getvalue()
+
+    def test_dry_run_lists_models_and_all_animation_files_without_key_network_or_writes(self) -> None:
+        with patch.object(upload, "request", side_effect=AssertionError("Network forbidden")):
+            code, output = self.main("--animations", "--dry-run")
+        self.assertEqual(code, 0)
+        for name in ("Alien_Scythe", "SupplyCache", "Scythe/idle", "Scythe/walk", "Lancer/toolHold"):
+            self.assertIn(name, output)
+        self.assertIn("Animation", output)
+        self.assertIn("Moon Lancer toolHold", output)
+        self.assertNotIn(".json", output)
+        self.assertFalse(self.results.exists())
+
+    def test_only_matches_model_names_and_animation_keys_and_skips_finished(self) -> None:
+        self.results.write_text(json.dumps({"Alien_Scythe": "100", "animations": {"Scythe/idle": "200"}}))
+        before = self.results.read_bytes()
+        code, output = self.main("--animations", "--dry-run", "--only", " Alien_Scythe, Scythe/idle,Scythe/walk")
+        self.assertEqual(code, 0)
+        self.assertIn("Scythe/walk", output)
+        for name in ("Alien_Scythe", "Scythe/idle", "Lancer/toolHold", "SupplyCache"):
+            self.assertNotIn(name, output)
+        self.assertEqual(self.results.read_bytes(), before)
+
+    def test_without_flag_only_fbx_targets_from_spec_are_considered(self) -> None:
+        self.assertEqual(dict(upload.targets())["Alien_Scythe"], self.repo / self.enemy["sourceFBX"])
+        code, output = self.main("--dry-run", "--only", "Alien_Scythe")
+        self.assertEqual(code, 0)
+        self.assertIn("aliens-v2", output)
+        self.assertNotIn(".rbxmx", output)
+
+    def test_animation_upload_serializes_metadata_records_nested_id_and_resumes(self) -> None:
+        self.results.write_text(json.dumps({"Alien_Scythe": "100", "animations": {"Scythe/idle": "200"}}))
+        calls = []
+
+        def request(method, url, key, body=None, content_type=None):
+            calls.append((method, url, key, body, content_type))
+            return {"path": "operations/test", "done": True, "response": {"assetId": 321}}
+
+        with patch.dict("os.environ", {"ROBLOX_API_KEY": "test-secret-not-real"}), patch.object(upload, "request", request):
+            code, output = self.main("--animations", "--only", "Scythe/walk")
+            self.assertEqual(code, 0)
+            self.assertEqual(len(calls), 1)
+            method, url, key, body, content_type = calls[0]
+            self.assertEqual((method, url, key), ("POST", f"{upload.API}/assets", "test-secret-not-real"))
+            self.assertTrue(content_type.startswith("multipart/form-data; boundary="))
+            meta = json.loads(body.split(b"\r\n\r\n", 1)[1].split(b"\r\n", 1)[0])
+            self.assertEqual(meta["assetType"], "Animation")
+            self.assertEqual(meta["displayName"], "Moon Scythe walk")
+            self.assertEqual(meta["creationContext"], {"creator": {"groupId": upload.GROUP_ID}})
+            self.assertIn(b"Content-Type: model/x-rbxm\r\n", body)
+            self.assertIn(b'filename="walk.rbxmx"', body)
+            self.assertNotIn("test-secret-not-real", output)
+            self.assertEqual(self.recorded(), {
+                "Alien_Scythe": "100", "animations": {"Scythe/idle": "200", "Scythe/walk": "321"}})
+            self.main("--animations", "--only", "Scythe/walk")
+            self.assertEqual(len(calls), 1)
+
+    def test_model_upload_keeps_flat_results_and_fbx_content_type(self) -> None:
+        calls = []
+
+        def request(method, url, key, body=None, content_type=None):
+            calls.append(body)
+            return {"path": "operations/test", "done": True, "response": {"assetId": "99"}}
+
+        with patch.dict("os.environ", {"ROBLOX_API_KEY": "test"}), patch.object(upload, "request", request):
+            code, _ = self.main("--only", "Alien_Scythe")
+        self.assertEqual(code, 0)
+        self.assertIn(b'"assetType": "Model"', calls[0])
+        self.assertIn(b"Content-Type: model/fbx", calls[0])
+        self.assertEqual(self.recorded(), {"Alien_Scythe": "99"})
+
+    def test_failed_animation_is_not_recorded_and_successful_clip_is_preserved(self) -> None:
+        self.results.write_text(json.dumps({"animations": {"Lancer/toolHold": "44"}}))
+
+        def request(method, url, key, body=None, content_type=None):
+            if b'filename="walk.rbxmx"' in body:
+                return {"path": "operations/bad", "done": True, "error": {"message": "rejected"}}
+            return {"path": "operations/good", "done": True, "response": {"assetId": "45"}}
+
+        with patch.dict("os.environ", {"ROBLOX_API_KEY": "test"}), patch.object(upload, "request", request):
+            code, _ = self.main("--animations", "--only", "Scythe/idle,Scythe/walk")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.recorded(), {"animations": {"Lancer/toolHold": "44", "Scythe/idle": "45"}})
+
+    def test_pending_animations_poll_and_failed_clip_can_resume(self) -> None:
+        calls = []
+        responses = iter([
+            {"path": "operations/idle"},
+            {"path": "operations/idle", "done": False},
+            {"path": "operations/idle", "done": True, "response": {"assetId": "71"}},
+            {"path": "operations/walk"},
+            {"path": "operations/walk", "done": True, "error": {"message": "rejected"}},
+            {"path": "operations/retry"},
+            {"path": "operations/retry", "done": True, "response": {"assetId": "72"}},
+        ])
+
+        def request(method, url, key, body=None, content_type=None):
+            calls.append((method, url))
+            return next(responses)
+
+        with patch.dict("os.environ", {"ROBLOX_API_KEY": "test"}), patch.object(upload, "request", request), \
+                patch.object(upload.time, "sleep"):
+            code, _ = self.main("--animations", "--only", "Scythe/idle,Scythe/walk")
+            self.assertEqual(code, 1)
+            self.assertEqual(self.recorded(), {"animations": {"Scythe/idle": "71"}})
+            code, _ = self.main("--animations", "--only", "Scythe/idle,Scythe/walk")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.recorded(), {
+            "animations": {"Scythe/idle": "71", "Scythe/walk": "72"}})
+        self.assertEqual(calls, [(method, f"{upload.API}/{path}") for method, path in (
+            ("POST", "assets"), ("GET", "operations/idle"), ("GET", "operations/idle"),
+            ("POST", "assets"), ("GET", "operations/walk"),
+            ("POST", "assets"), ("GET", "operations/retry"))])
+
+    def test_changed_source_reuploads_and_unchanged_source_skips(self) -> None:
+        source = self.repo / self.enemy["sourceFBX"]
+        self.results.write_text(json.dumps({"Alien_Scythe": "100", "_sha256": {"Alien_Scythe": upload.sha256(source)}}))
+        code, output = self.main("--dry-run", "--only", "Alien_Scythe")
+        self.assertEqual(code, 0)
+        self.assertNotIn("Alien_Scythe", output)
+        source.write_bytes(b"remade FBX" * 128)
+        code, output = self.main("--dry-run", "--only", "Alien_Scythe")
+        self.assertEqual(code, 0)
+        self.assertIn("Alien_Scythe", output)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

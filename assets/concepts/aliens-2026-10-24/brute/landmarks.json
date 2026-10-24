@@ -1,0 +1,551 @@
+{
+  "method": "Manual image annotations transformed by the recorded uniform crop/scale. Approximate joint centres, generally +/- 6-15 final pixels. Occluded centres are inferred and require reconciliation; not 3D measurements.",
+  "front": [
+    {
+      "name": "Highest dorsal spine",
+      "raw": [
+        768,
+        71
+      ],
+      "pixel": [
+        997,
+        72
+      ]
+    },
+    {
+      "name": "Head/crown top",
+      "raw": [
+        768,
+        143
+      ],
+      "pixel": [
+        997,
+        155
+      ]
+    },
+    {
+      "name": "Chin (not tusk tip)",
+      "raw": [
+        768,
+        290
+      ],
+      "pixel": [
+        997,
+        324
+      ]
+    },
+    {
+      "name": "Neck seam",
+      "raw": [
+        768,
+        316
+      ],
+      "pixel": [
+        997,
+        354
+      ]
+    },
+    {
+      "name": "Right shoulder joint",
+      "raw": [
+        620,
+        326
+      ],
+      "pixel": [
+        826,
+        365
+      ]
+    },
+    {
+      "name": "Left shoulder joint",
+      "raw": [
+        916,
+        326
+      ],
+      "pixel": [
+        1167,
+        365
+      ]
+    },
+    {
+      "name": "Right elbow",
+      "raw": [
+        425,
+        338
+      ],
+      "pixel": [
+        602,
+        379
+      ]
+    },
+    {
+      "name": "Left elbow",
+      "raw": [
+        1110,
+        338
+      ],
+      "pixel": [
+        1390,
+        379
+      ]
+    },
+    {
+      "name": "Right wrist (club fist)",
+      "raw": [
+        159,
+        343
+      ],
+      "pixel": [
+        296,
+        385
+      ]
+    },
+    {
+      "name": "Left wrist",
+      "raw": [
+        1369,
+        343
+      ],
+      "pixel": [
+        1688,
+        385
+      ]
+    },
+    {
+      "name": "Right clenched fingertip boundary",
+      "raw": [
+        30,
+        358
+      ],
+      "pixel": [
+        148,
+        402
+      ]
+    },
+    {
+      "name": "Left claw 1 tip",
+      "raw": [
+        1517,
+        333
+      ],
+      "pixel": [
+        1859,
+        373
+      ]
+    },
+    {
+      "name": "Left claw 2 tip",
+      "raw": [
+        1510,
+        367
+      ],
+      "pixel": [
+        1851,
+        413
+      ]
+    },
+    {
+      "name": "Left claw 3 tip",
+      "raw": [
+        1494,
+        393
+      ],
+      "pixel": [
+        1832,
+        443
+      ]
+    },
+    {
+      "name": "Left thumb tip",
+      "raw": [
+        1425,
+        419
+      ],
+      "pixel": [
+        1753,
+        472
+      ]
+    },
+    {
+      "name": "Waist",
+      "raw": [
+        768,
+        551
+      ],
+      "pixel": [
+        997,
+        624
+      ]
+    },
+    {
+      "name": "Right hip",
+      "raw": [
+        665,
+        608
+      ],
+      "pixel": [
+        878,
+        690
+      ]
+    },
+    {
+      "name": "Left hip",
+      "raw": [
+        870,
+        608
+      ],
+      "pixel": [
+        1114,
+        690
+      ]
+    },
+    {
+      "name": "Right knee",
+      "raw": [
+        646,
+        708
+      ],
+      "pixel": [
+        856,
+        805
+      ]
+    },
+    {
+      "name": "Left knee",
+      "raw": [
+        889,
+        708
+      ],
+      "pixel": [
+        1136,
+        805
+      ]
+    },
+    {
+      "name": "Right ankle",
+      "raw": [
+        612,
+        840
+      ],
+      "pixel": [
+        817,
+        957
+      ]
+    },
+    {
+      "name": "Left ankle",
+      "raw": [
+        923,
+        840
+      ],
+      "pixel": [
+        1175,
+        957
+      ]
+    },
+    {
+      "name": "Right sole",
+      "raw": [
+        610,
+        939
+      ],
+      "pixel": [
+        815,
+        1071
+      ]
+    },
+    {
+      "name": "Left sole",
+      "raw": [
+        923,
+        939
+      ],
+      "pixel": [
+        1175,
+        1071
+      ]
+    },
+    {
+      "name": "Club pommel",
+      "raw": [
+        82,
+        254
+      ],
+      "pixel": [
+        207,
+        283
+      ]
+    },
+    {
+      "name": "Club lowest crystal tip",
+      "raw": [
+        95,
+        717
+      ],
+      "pixel": [
+        222,
+        815
+      ]
+    }
+  ],
+  "left": [
+    {
+      "name": "Highest dorsal spine",
+      "raw": [
+        856,
+        30
+      ],
+      "pixel": [
+        1087,
+        72
+      ]
+    },
+    {
+      "name": "Head/crown top",
+      "raw": [
+        689,
+        85
+      ],
+      "pixel": [
+        907,
+        131
+      ]
+    },
+    {
+      "name": "Chin (not tusk tip)",
+      "raw": [
+        584,
+        247
+      ],
+      "pixel": [
+        794,
+        306
+      ]
+    },
+    {
+      "name": "Neck seam",
+      "raw": [
+        657,
+        300
+      ],
+      "pixel": [
+        873,
+        363
+      ]
+    },
+    {
+      "name": "Shoulder projected centre",
+      "raw": [
+        791,
+        315
+      ],
+      "pixel": [
+        1017,
+        379
+      ]
+    },
+    {
+      "name": "Elbow projected centre (occluded)",
+      "raw": [
+        791,
+        315
+      ],
+      "pixel": [
+        1017,
+        379
+      ]
+    },
+    {
+      "name": "Wrist projected centre (foreshortened)",
+      "raw": [
+        791,
+        315
+      ],
+      "pixel": [
+        1017,
+        379
+      ]
+    },
+    {
+      "name": "Near fingertip end cap",
+      "raw": [
+        776,
+        315
+      ],
+      "pixel": [
+        1001,
+        379
+      ]
+    },
+    {
+      "name": "Far club fist (occluded; inferred)",
+      "raw": [
+        930,
+        315
+      ],
+      "pixel": [
+        1167,
+        379
+      ]
+    },
+    {
+      "name": "Waist",
+      "raw": [
+        771,
+        524
+      ],
+      "pixel": [
+        996,
+        604
+      ]
+    },
+    {
+      "name": "Hip",
+      "raw": [
+        791,
+        593
+      ],
+      "pixel": [
+        1017,
+        679
+      ]
+    },
+    {
+      "name": "Knee",
+      "raw": [
+        726,
+        710
+      ],
+      "pixel": [
+        947,
+        805
+      ]
+    },
+    {
+      "name": "Ankle",
+      "raw": [
+        794,
+        857
+      ],
+      "pixel": [
+        1020,
+        963
+      ]
+    },
+    {
+      "name": "Soles",
+      "raw": [
+        752,
+        957
+      ],
+      "pixel": [
+        975,
+        1071
+      ]
+    }
+  ],
+  "left_segment_extents": [
+    {
+      "name": "Head including crown/tusk",
+      "raw_band": [
+        85,
+        286
+      ],
+      "raw_extents": [
+        518,
+        693
+      ],
+      "y_band": [
+        131,
+        348
+      ],
+      "front_x": 723,
+      "back_x": 912
+    },
+    {
+      "name": "Chest + back carapace; shoulder overlaps",
+      "raw_band": [
+        329,
+        480
+      ],
+      "raw_extents": [
+        585,
+        971
+      ],
+      "y_band": [
+        394,
+        557
+      ],
+      "front_x": 795,
+      "back_x": 1211
+    },
+    {
+      "name": "Belly/waist shell",
+      "raw_band": [
+        480,
+        545
+      ],
+      "raw_extents": [
+        615,
+        914
+      ],
+      "y_band": [
+        557,
+        627
+      ],
+      "front_x": 828,
+      "back_x": 1150
+    },
+    {
+      "name": "Thigh shell",
+      "raw_band": [
+        548,
+        696
+      ],
+      "raw_extents": [
+        678,
+        879
+      ],
+      "y_band": [
+        630,
+        790
+      ],
+      "front_x": 895,
+      "back_x": 1112
+    },
+    {
+      "name": "Shin shell",
+      "raw_band": [
+        722,
+        865
+      ],
+      "raw_extents": [
+        737,
+        885
+      ],
+      "y_band": [
+        818,
+        972
+      ],
+      "front_x": 959,
+      "back_x": 1119
+    },
+    {
+      "name": "Foot including bone toes/heel",
+      "raw_band": [
+        873,
+        957
+      ],
+      "raw_extents": [
+        606,
+        874
+      ],
+      "y_band": [
+        980,
+        1071
+      ],
+      "front_x": 818,
+      "back_x": 1107
+    }
+  ]
+}

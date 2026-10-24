@@ -1,0 +1,32 @@
+﻿{
+    "date":  "2026-10-24",
+    "artifact_completeness_pass":  true,
+    "required_individual_views":  17,
+    "selected_views":  17,
+    "prompt_records":  31,
+    "raw_source_hash_matches":  31,
+    "decoded_png_count":  54,
+    "master_unchanged":  true,
+    "master_sha256":  "8F1BD60D219C567E0F54A2A194D30E526F5358EBF13A43F3D17E5DBF1455B951",
+    "sheet_sizes":  {
+                        "poses.png":  [
+                                          2048,
+                                          2240
+                                      ],
+                        "sheet.png":  [
+                                          1536,
+                                          1632
+                                      ]
+                    },
+    "front_back_height_ratio":  1,
+    "left_front_height_ratio":  1,
+    "back_front_width_ratio":  1.0007468259895445,
+    "top_front_width_ratio":  1,
+    "mirrored_front_back_silhouette_iou":  0.83174742656289224,
+    "mirrored_front_back_area_difference_fraction":  0.014198514166765593,
+    "exact_reference_gate_pass":  false,
+    "unresolved":  "Outline, camera, rigid-segment proportions, hidden surfaces and support-finger occlusion; see notes.md.",
+    "errors":  [
+
+               ]
+}

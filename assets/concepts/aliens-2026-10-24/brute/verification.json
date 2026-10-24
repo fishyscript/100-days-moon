@@ -1,0 +1,126 @@
+﻿{
+    "date":  "2026-10-24",
+    "generation_tool":  "image_gen.imagegen",
+    "generation_calls":  25,
+    "selected_single_images":  16,
+    "original_attempt_hash_mismatches":  [
+
+                                         ],
+    "missing_files":  [
+
+                      ],
+    "required_reference_attachment_errors":  [
+
+                                             ],
+    "master_sha256":  "33BF6DA454E81E02B48AC783FAA31C9081420AAFEDA2499F364BE6D3B1EAB467",
+    "master_unchanged":  true,
+    "image_sizes":  [
+                        {
+                            "file":  "tpose-front.png",
+                            "width":  2000,
+                            "height":  1140,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "tpose-back.png",
+                            "width":  2000,
+                            "height":  1140,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "tpose-left.png",
+                            "width":  2000,
+                            "height":  1140,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "tpose-top.png",
+                            "width":  2000,
+                            "height":  1140,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "weapon.png",
+                            "width":  2000,
+                            "height":  1140,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "pose-idle-front.png",
+                            "width":  2000,
+                            "height":  1400,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "pose-idle-left.png",
+                            "width":  2000,
+                            "height":  1400,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "pose-walk-contact-left.png",
+                            "width":  2000,
+                            "height":  1400,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "pose-walk-passing-left.png",
+                            "width":  2000,
+                            "height":  1400,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "pose-walk-front.png",
+                            "width":  2000,
+                            "height":  1400,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "pose-attack-windup-left.png",
+                            "width":  2000,
+                            "height":  1400,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "pose-attack-strike-left.png",
+                            "width":  2000,
+                            "height":  1400,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "pose-attack-follow-left.png",
+                            "width":  2000,
+                            "height":  1400,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "pose-jump-crouch-left.png",
+                            "width":  2000,
+                            "height":  1400,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "pose-jump-air-left.png",
+                            "width":  2000,
+                            "height":  1400,
+                            "expected_size":  true
+                        },
+                        {
+                            "file":  "pose-fall-left.png",
+                            "width":  2000,
+                            "height":  1400,
+                            "expected_size":  true
+                        }
+                    ],
+    "all_elevation_heights_1000":  true,
+    "front_back":  {
+                       "mirrored_iou":  0.9254314907598109,
+                       "symmetric_difference_over_union":  0.0745685092401891,
+                       "back_to_front_foreground_area":  0.98498245286003994,
+                       "symmetric_boundary_distance_mean_px":  6.1325049989619522,
+                       "symmetric_boundary_distance_p95_px":  18.1421356,
+                       "symmetric_boundary_distance_max_px":  124.20815259999972,
+                       "boundary_method":  "Symmetric nearest silhouette-edge distance; 8-neighbor chamfer metric; normalize by 1000px standing height."
+                   },
+    "art_acceptance":  "Unresolved inconsistencies; not exact multiview acceptance. See notes.md."
+}

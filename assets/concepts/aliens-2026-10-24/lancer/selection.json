@@ -1,0 +1,179 @@
+[
+  {
+    "name": "tpose-front",
+    "raw": "tpose-front-attempt-02.png",
+    "head_roi": [
+      500,
+      120,
+      240,
+      155
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "tpose-back",
+    "raw": "tpose-back-attempt-04.png",
+    "head_roi": null,
+    "bottom": 1440
+  },
+  {
+    "name": "tpose-left",
+    "raw": "tpose-left-attempt-03.png",
+    "head_roi": [
+      480,
+      115,
+      300,
+      165
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "tpose-top",
+    "raw": "tpose-top-attempt-03.png",
+    "head_roi": null,
+    "bottom": 1440
+  },
+  {
+    "name": "pose-idle-front",
+    "raw": "pose-idle-front-attempt-02.png",
+    "head_roi": [
+      510,
+      20,
+      220,
+      185
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "pose-idle-left",
+    "raw": "pose-idle-left-attempt-02.png",
+    "head_roi": [
+      460,
+      20,
+      330,
+      185
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "pose-walk-contact-left",
+    "raw": "pose-walk-contact-left-attempt-01.png",
+    "head_roi": [
+      365,
+      35,
+      345,
+      190
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "pose-walk-passing-left",
+    "raw": "pose-walk-passing-left-attempt-03.png",
+    "head_roi": [
+      450,
+      15,
+      300,
+      190
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "pose-walk-front",
+    "raw": "pose-walk-front-attempt-01.png",
+    "head_roi": [
+      505,
+      20,
+      220,
+      185
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "pose-attack-windup-left",
+    "raw": "pose-attack-windup-left-attempt-01.png",
+    "head_roi": [
+      455,
+      15,
+      345,
+      195
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "pose-attack-strike-left",
+    "raw": "pose-attack-strike-left-attempt-01.png",
+    "head_roi": [
+      520,
+      55,
+      355,
+      195
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "pose-attack-follow-left",
+    "raw": "pose-attack-follow-left-attempt-01.png",
+    "head_roi": [
+      640,
+      35,
+      315,
+      190
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "pose-jump-crouch-left",
+    "raw": "pose-jump-crouch-left-attempt-01.png",
+    "head_roi": [
+      250,
+      360,
+      325,
+      175
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "pose-jump-air-left",
+    "raw": "pose-jump-air-left-attempt-02.png",
+    "head_roi": [
+      325,
+      55,
+      350,
+      205
+    ],
+    "bottom": 1210
+  },
+  {
+    "name": "pose-fall-left",
+    "raw": "pose-fall-left-attempt-01.png",
+    "head_roi": [
+      365,
+      15,
+      305,
+      185
+    ],
+    "bottom": 1360
+  },
+  {
+    "name": "pose-aim-front",
+    "raw": "pose-aim-front-attempt-01.png",
+    "head_roi": [
+      515,
+      20,
+      220,
+      175
+    ],
+    "bottom": 1440
+  },
+  {
+    "name": "pose-aim-left",
+    "raw": "pose-aim-left-attempt-01.png",
+    "head_roi": [
+      570,
+      15,
+      345,
+      190
+    ],
+    "bottom": 1440
+  }
+]

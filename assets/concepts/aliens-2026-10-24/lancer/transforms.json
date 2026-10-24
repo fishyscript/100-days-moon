@@ -1,0 +1,400 @@
+﻿[
+    {
+        "file":  "tpose-front.png",
+        "raw":  "tpose-front-attempt-02.png",
+        "raw_bbox":  [
+                         81,
+                         131,
+                         1172,
+                         1174
+                     ],
+        "raw_head_bbox":  [
+                              532,
+                              131,
+                              708,
+                              274
+                          ],
+        "scale":  1.2260536398467432,
+        "method":  "standing height",
+        "projected_width":  1339,
+        "projected_height":  1280,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  null
+    },
+    {
+        "file":  "tpose-back.png",
+        "raw":  "tpose-back-attempt-04.png",
+        "raw_bbox":  [
+                         77,
+                         131,
+                         1170,
+                         1175
+                     ],
+        "raw_head_bbox":  null,
+        "scale":  1.2248803827751196,
+        "method":  "standing height",
+        "projected_width":  1340,
+        "projected_height":  1280,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  null
+    },
+    {
+        "file":  "tpose-left.png",
+        "raw":  "tpose-left-attempt-03.png",
+        "raw_bbox":  [
+                         485,
+                         130,
+                         768,
+                         1175
+                     ],
+        "raw_head_bbox":  [
+                              495,
+                              130,
+                              761,
+                              279
+                          ],
+        "scale":  1.2237093690248566,
+        "method":  "standing height",
+        "projected_width":  348,
+        "projected_height":  1280,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  null
+    },
+    {
+        "file":  "tpose-top.png",
+        "raw":  "tpose-top-attempt-03.png",
+        "raw_bbox":  [
+                         28,
+                         411,
+                         1220,
+                         798
+                     ],
+        "raw_head_bbox":  null,
+        "scale":  1.1223805532271585,
+        "method":  "front arm span",
+        "projected_width":  1339,
+        "projected_height":  435,
+        "bottom":  986,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  null
+    },
+    {
+        "file":  "pose-idle-front.png",
+        "raw":  "pose-idle-front-attempt-02.png",
+        "raw_bbox":  [
+                         247,
+                         29,
+                         1023,
+                         1206
+                     ],
+        "raw_head_bbox":  [
+                              531,
+                              29,
+                              707,
+                              204
+                          ],
+        "scale":  1.069609507640068,
+        "method":  "estimated standing-equivalent pose height; head ratio audited",
+        "projected_width":  831,
+        "projected_height":  1260,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  0.8724
+    },
+    {
+        "file":  "pose-idle-left.png",
+        "raw":  "pose-idle-left-attempt-02.png",
+        "raw_bbox":  [
+                         394,
+                         37,
+                         798,
+                         1212
+                     ],
+        "raw_head_bbox":  [
+                              474,
+                              37,
+                              776,
+                              204
+                          ],
+        "scale":  1.0714285714285714,
+        "method":  "estimated standing-equivalent pose height; head ratio audited",
+        "projected_width":  434,
+        "projected_height":  1260,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  0.99361
+    },
+    {
+        "file":  "pose-walk-contact-left.png",
+        "raw":  "pose-walk-contact-left-attempt-01.png",
+        "raw_bbox":  [
+                         160,
+                         51,
+                         1059,
+                         1184
+                     ],
+        "raw_head_bbox":  [
+                              377,
+                              51,
+                              696,
+                              224
+                          ],
+        "scale":  1.0405643738977073,
+        "method":  "estimated standing-equivalent pose height; head ratio audited",
+        "projected_width":  937,
+        "projected_height":  1180,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  1.01913
+    },
+    {
+        "file":  "pose-walk-passing-left.png",
+        "raw":  "pose-walk-passing-left-attempt-03.png",
+        "raw_bbox":  [
+                         427,
+                         27,
+                         868,
+                         1209
+                     ],
+        "raw_head_bbox":  [
+                              460,
+                              27,
+                              736,
+                              204
+                          ],
+        "scale":  1.0566356720202874,
+        "method":  "estimated standing-equivalent pose height; head ratio audited",
+        "projected_width":  467,
+        "projected_height":  1250,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  0.89581
+    },
+    {
+        "file":  "pose-walk-front.png",
+        "raw":  "pose-walk-front-attempt-01.png",
+        "raw_bbox":  [
+                         289,
+                         30,
+                         932,
+                         1225
+                     ],
+        "raw_head_bbox":  [
+                              519,
+                              30,
+                              714,
+                              204
+                          ],
+        "scale":  0.98662207357859533,
+        "method":  "estimated standing-equivalent pose height; head ratio audited",
+        "projected_width":  635,
+        "projected_height":  1180,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  0.8911
+    },
+    {
+        "file":  "pose-attack-windup-left.png",
+        "raw":  "pose-attack-windup-left-attempt-01.png",
+        "raw_bbox":  [
+                         143,
+                         25,
+                         1079,
+                         1217
+                     ],
+        "raw_head_bbox":  [
+                              465,
+                              25,
+                              785,
+                              209
+                          ],
+        "scale":  1.0226320201173513,
+        "method":  "estimated standing-equivalent pose height; head ratio audited",
+        "projected_width":  958,
+        "projected_height":  1220,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  1.0047
+    },
+    {
+        "file":  "pose-attack-strike-left.png",
+        "raw":  "pose-attack-strike-left-attempt-01.png",
+        "raw_bbox":  [
+                         69,
+                         70,
+                         1144,
+                         1173
+                     ],
+        "raw_head_bbox":  [
+                              525,
+                              70,
+                              864,
+                              249
+                          ],
+        "scale":  1.105072463768116,
+        "method":  "estimated standing-equivalent pose height; head ratio audited",
+        "projected_width":  1189,
+        "projected_height":  1220,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  1.14995
+    },
+    {
+        "file":  "pose-attack-follow-left.png",
+        "raw":  "pose-attack-follow-left-attempt-01.png",
+        "raw_bbox":  [
+                         198,
+                         46,
+                         1021,
+                         1194
+                     ],
+        "raw_head_bbox":  [
+                              652,
+                              46,
+                              939,
+                              224
+                          ],
+        "scale":  1.0443864229765014,
+        "method":  "estimated standing-equivalent pose height; head ratio audited",
+        "projected_width":  861,
+        "projected_height":  1200,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  0.92059
+    },
+    {
+        "file":  "pose-jump-crouch-left.png",
+        "raw":  "pose-jump-crouch-left-attempt-01.png",
+        "raw_bbox":  [
+                         194,
+                         370,
+                         1096,
+                         1154
+                     ],
+        "raw_head_bbox":  [
+                              260,
+                              370,
+                              574,
+                              534
+                          ],
+        "scale":  1.0372393699353546,
+        "method":  "same-view rigid head span",
+        "projected_width":  937,
+        "projected_height":  814,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  1
+    },
+    {
+        "file":  "pose-jump-air-left.png",
+        "raw":  "pose-jump-air-left-attempt-02.png",
+        "raw_bbox":  [
+                         93,
+                         68,
+                         1178,
+                         1054
+                     ],
+        "raw_head_bbox":  [
+                              333,
+                              68,
+                              674,
+                              259
+                          ],
+        "scale":  0.95535205125624767,
+        "method":  "same-view rigid head span",
+        "projected_width":  1038,
+        "projected_height":  943,
+        "bottom":  1210,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  1
+    },
+    {
+        "file":  "pose-fall-left.png",
+        "raw":  "pose-fall-left-attempt-01.png",
+        "raw_bbox":  [
+                         75,
+                         27,
+                         1179,
+                         1217
+                     ],
+        "raw_head_bbox":  [
+                              373,
+                              27,
+                              656,
+                              199
+                          ],
+        "scale":  1.0075566750629723,
+        "method":  "estimated standing-equivalent pose height; head ratio audited",
+        "projected_width":  1113,
+        "projected_height":  1200,
+        "bottom":  1360,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  0.87579
+    },
+    {
+        "file":  "pose-aim-front.png",
+        "raw":  "pose-aim-front-attempt-01.png",
+        "raw_bbox":  [
+                         380,
+                         30,
+                         934,
+                         1212
+                     ],
+        "raw_head_bbox":  [
+                              527,
+                              30,
+                              715,
+                              194
+                          ],
+        "scale":  1.048182586644125,
+        "method":  "estimated standing-equivalent pose height; head ratio audited",
+        "projected_width":  582,
+        "projected_height":  1240,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  0.91288
+    },
+    {
+        "file":  "pose-aim-left.png",
+        "raw":  "pose-aim-left-attempt-01.png",
+        "raw_bbox":  [
+                         84,
+                         25,
+                         1063,
+                         1199
+                     ],
+        "raw_head_bbox":  [
+                              579,
+                              25,
+                              900,
+                              204
+                          ],
+        "scale":  1.0553191489361702,
+        "method":  "estimated standing-equivalent pose height; head ratio audited",
+        "projected_width":  1034,
+        "projected_height":  1240,
+        "bottom":  1440,
+        "head_target_front":  217.01149425287355,
+        "head_target_left":  326.73040152963671,
+        "head_span_ratio":  1.04004
+    }
+]

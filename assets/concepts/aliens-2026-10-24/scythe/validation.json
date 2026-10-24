@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-24",
+  "required_individual_images": 15,
+  "required_images_present": true,
+  "composites_present": true,
+  "record_jsons_parse": true,
+  "required_reference_attachments_verified": true,
+  "master_unchanged_sha256": "BDBBEA710B2E283BE829E85B8987647EC6DA04B4D67E8396F35262D84DF51B9E",
+  "front_back_left_height_px": 900,
+  "front_top_width_px": 1336,
+  "front_back_mirror_iou": 0.880921479558728,
+  "few_percent_silhouette_acceptance": false,
+  "exact_shared_geometry_acceptance": false,
+  "pose_scale_verified": "approximate head-size normalization only",
+  "no_commit": true,
+  "studio_run": false,
+  "generator": "built-in image_gen.imagegen",
+  "tool_calls_recorded_including_inherited_master": 26,
+  "failed_calls": [
+    "pose-attack-windup-left-02"
+  ],
+  "retained_attempts": [
+    "pose-attack-follow-left-attempt-01.png",
+    "pose-attack-windup-left-attempt-01.png",
+    "pose-walk-front-attempt-01.png",
+    "pose-walk-front-attempt-02.png",
+    "pose-walk-passing-left-attempt-01.png",
+    "pose-walk-passing-left-attempt-02.png",
+    "pose-walk-passing-left-attempt-03.png",
+    "tpose-back-attempt-01.png",
+    "tpose-back-attempt-02.png",
+    "tpose-back-attempt-03.png",
+    "tpose-back-attempt-04.png"
+  ]
+}

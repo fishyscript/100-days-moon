@@ -1,0 +1,494 @@
+﻿{
+    "method":  "Foreground if RGB max-min \u003e 13 OR min channel \u003c 170; alpha \u003e 127. Inclusive bbox. Crop, uniform scale, padding only. No creature drawing or warping.",
+    "images":  [
+                   {
+                       "file":  "tpose-front.png",
+                       "source":  "tpose-front-attempt-03.png",
+                       "source_bbox":  [
+                                           20,
+                                           71,
+                                           1520,
+                                           939
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  1.1507479861910241,
+                       "canvas":  [
+                                      2000,
+                                      1140
+                                  ],
+                       "bbox":  [
+                                    136,
+                                    72,
+                                    1862,
+                                    1071
+                                ],
+                       "width":  1727,
+                       "height":  1000,
+                       "foreground_pixels":  556216,
+                       "width_to_front":  1,
+                       "height_to_front":  1
+                   },
+                   {
+                       "file":  "tpose-back.png",
+                       "source":  "tpose-back-attempt-03.png",
+                       "source_bbox":  [
+                                           26,
+                                           66,
+                                           1505,
+                                           938
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  1.1454753722794959,
+                       "canvas":  [
+                                      2000,
+                                      1140
+                                  ],
+                       "bbox":  [
+                                    152,
+                                    72,
+                                    1846,
+                                    1071
+                                ],
+                       "width":  1695,
+                       "height":  1000,
+                       "foreground_pixels":  547863,
+                       "width_to_front":  0.98147075854082222,
+                       "height_to_front":  1
+                   },
+                   {
+                       "file":  "tpose-left.png",
+                       "source":  "tpose-left-attempt-01.png",
+                       "source_bbox":  [
+                                           517,
+                                           30,
+                                           1032,
+                                           957
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  1.0775862068965518,
+                       "canvas":  [
+                                      2000,
+                                      1140
+                                  ],
+                       "bbox":  [
+                                    722,
+                                    72,
+                                    1277,
+                                    1071
+                                ],
+                       "width":  556,
+                       "height":  1000,
+                       "foreground_pixels":  306028,
+                       "width_to_front":  0.32194557035321364,
+                       "height_to_front":  1
+                   },
+                   {
+                       "file":  "tpose-top.png",
+                       "source":  "tpose-top-attempt-02.png",
+                       "source_bbox":  [
+                                           22,
+                                           199,
+                                           1516,
+                                           717
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  1.1551839464882943,
+                       "canvas":  [
+                                      2000,
+                                      1140
+                                  ],
+                       "bbox":  [
+                                    136,
+                                    270,
+                                    1862,
+                                    869
+                                ],
+                       "width":  1727,
+                       "height":  600,
+                       "foreground_pixels":  445924,
+                       "width_to_front":  1,
+                       "height_to_front":  0.6
+                   },
+                   {
+                       "file":  "weapon.png",
+                       "source":  "weapon-attempt-01.png",
+                       "source_bbox":  [
+                                           407,
+                                           64,
+                                           1141,
+                                           895
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  0.64423076923076927,
+                       "canvas":  [
+                                      2000,
+                                      1140
+                                  ],
+                       "bbox":  [
+                                    763,
+                                    302,
+                                    1236,
+                                    837
+                                ],
+                       "width":  474,
+                       "height":  536,
+                       "foreground_pixels":  78131,
+                       "width_to_front":  0.27446438911407062,
+                       "height_to_front":  0.536
+                   },
+                   {
+                       "file":  "pose-idle-front.png",
+                       "source":  "pose-idle-front-attempt-01.png",
+                       "source_bbox":  [
+                                           296,
+                                           41,
+                                           1208,
+                                           945
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  1.104,
+                       "canvas":  [
+                                      2000,
+                                      1400
+                                  ],
+                       "bbox":  [
+                                    496,
+                                    318,
+                                    1502,
+                                    1316
+                                ],
+                       "width":  1007,
+                       "height":  999,
+                       "foreground_pixels":  555522,
+                       "width_to_front":  0.58309206716850026,
+                       "height_to_front":  0.999
+                   },
+                   {
+                       "file":  "pose-idle-left.png",
+                       "source":  "pose-idle-left-attempt-01.png",
+                       "source_bbox":  [
+                                           262,
+                                           30,
+                                           1033,
+                                           956
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  1.055,
+                       "canvas":  [
+                                      2000,
+                                      1400
+                                  ],
+                       "bbox":  [
+                                    593,
+                                    339,
+                                    1406,
+                                    1316
+                                ],
+                       "width":  814,
+                       "height":  978,
+                       "foreground_pixels":  375477,
+                       "width_to_front":  0.4713375796178344,
+                       "height_to_front":  0.978
+                   },
+                   {
+                       "file":  "pose-walk-contact-left.png",
+                       "source":  "pose-walk-contact-left-attempt-01.png",
+                       "source_bbox":  [
+                                           74,
+                                           32,
+                                           1238,
+                                           948
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  0.98,
+                       "canvas":  [
+                                      2000,
+                                      1400
+                                  ],
+                       "bbox":  [
+                                    429,
+                                    418,
+                                    1570,
+                                    1316
+                                ],
+                       "width":  1142,
+                       "height":  899,
+                       "foreground_pixels":  427790,
+                       "width_to_front":  0.66126230457440649,
+                       "height_to_front":  0.899
+                   },
+                   {
+                       "file":  "pose-walk-passing-left.png",
+                       "source":  "pose-walk-passing-left-attempt-02.png",
+                       "source_bbox":  [
+                                           454,
+                                           36,
+                                           1375,
+                                           941
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  1.03,
+                       "canvas":  [
+                                      2000,
+                                      1400
+                                  ],
+                       "bbox":  [
+                                    525,
+                                    384,
+                                    1474,
+                                    1316
+                                ],
+                       "width":  950,
+                       "height":  933,
+                       "foreground_pixels":  381976,
+                       "width_to_front":  0.55008685581933991,
+                       "height_to_front":  0.933
+                   },
+                   {
+                       "file":  "pose-walk-front.png",
+                       "source":  "pose-walk-front-attempt-01.png",
+                       "source_bbox":  [
+                                           326,
+                                           40,
+                                           1249,
+                                           946
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  1.067,
+                       "canvas":  [
+                                      2000,
+                                      1400
+                                  ],
+                       "bbox":  [
+                                    507,
+                                    349,
+                                    1492,
+                                    1316
+                                ],
+                       "width":  986,
+                       "height":  968,
+                       "foreground_pixels":  496632,
+                       "width_to_front":  0.57093225246091484,
+                       "height_to_front":  0.968
+                   },
+                   {
+                       "file":  "pose-attack-windup-left.png",
+                       "source":  "pose-attack-windup-left-attempt-01.png",
+                       "source_bbox":  [
+                                           451,
+                                           18,
+                                           1326,
+                                           976
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  1.18,
+                       "canvas":  [
+                                      2000,
+                                      1400
+                                  ],
+                       "bbox":  [
+                                    483,
+                                    185,
+                                    1516,
+                                    1316
+                                ],
+                       "width":  1034,
+                       "height":  1132,
+                       "foreground_pixels":  458786,
+                       "width_to_front":  0.59872611464968151,
+                       "height_to_front":  1.132
+                   },
+                   {
+                       "file":  "pose-attack-strike-left.png",
+                       "source":  "pose-attack-strike-left-attempt-01.png",
+                       "source_bbox":  [
+                                           87,
+                                           66,
+                                           1284,
+                                           937
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  0.924,
+                       "canvas":  [
+                                      2000,
+                                      1400
+                                  ],
+                       "bbox":  [
+                                    446,
+                                    511,
+                                    1552,
+                                    1316
+                                ],
+                       "width":  1107,
+                       "height":  806,
+                       "foreground_pixels":  387843,
+                       "width_to_front":  0.64099594672843085,
+                       "height_to_front":  0.806
+                   },
+                   {
+                       "file":  "pose-attack-follow-left.png",
+                       "source":  "pose-attack-follow-left-attempt-01.png",
+                       "source_bbox":  [
+                                           93,
+                                           38,
+                                           1217,
+                                           931
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  1.007,
+                       "canvas":  [
+                                      2000,
+                                      1400
+                                  ],
+                       "bbox":  [
+                                    433,
+                                    417,
+                                    1565,
+                                    1316
+                                ],
+                       "width":  1133,
+                       "height":  900,
+                       "foreground_pixels":  437965,
+                       "width_to_front":  0.6560509554140127,
+                       "height_to_front":  0.9
+                   },
+                   {
+                       "file":  "pose-jump-crouch-left.png",
+                       "source":  "pose-jump-crouch-left-attempt-01.png",
+                       "source_bbox":  [
+                                           276,
+                                           123,
+                                           1437,
+                                           894
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  0.884,
+                       "canvas":  [
+                                      2000,
+                                      1400
+                                  ],
+                       "bbox":  [
+                                    486,
+                                    635,
+                                    1512,
+                                    1316
+                                ],
+                       "width":  1027,
+                       "height":  682,
+                       "foreground_pixels":  329055,
+                       "width_to_front":  0.5946728430804864,
+                       "height_to_front":  0.682
+                   },
+                   {
+                       "file":  "pose-jump-air-left.png",
+                       "source":  "pose-jump-air-left-attempt-01.png",
+                       "source_bbox":  [
+                                           167,
+                                           37,
+                                           1415,
+                                           914
+                                       ],
+                       "source_size":  [
+                                           1536,
+                                           1024
+                                       ],
+                       "uniform_scale":  1.107,
+                       "canvas":  [
+                                      2000,
+                                      1400
+                                  ],
+                       "bbox":  [
+                                    308,
+                                    149,
+                                    1690,
+                                    1120
+                                ],
+                       "width":  1383,
+                       "height":  972,
+                       "foreground_pixels":  479843,
+                       "width_to_front":  0.800810654313839,
+                       "height_to_front":  0.972
+                   },
+                   {
+                       "file":  "pose-fall-left.png",
+                       "source":  "pose-fall-left-attempt-02.png",
+                       "source_bbox":  [
+                                           178,
+                                           71,
+                                           861,
+                                           1402
+                                       ],
+                       "source_size":  [
+                                           1024,
+                                           1536
+                                       ],
+                       "uniform_scale":  0.807,
+                       "canvas":  [
+                                      2000,
+                                      1400
+                                  ],
+                       "bbox":  [
+                                    724,
+                                    86,
+                                    1275,
+                                    1160
+                                ],
+                       "width":  552,
+                       "height":  1075,
+                       "foreground_pixels":  313971,
+                       "width_to_front":  0.31962941517081644,
+                       "height_to_front":  1.075
+                   }
+               ],
+    "front_back":  {
+                       "mirrored_iou":  0.9254314907598109,
+                       "symmetric_difference_over_union":  0.0745685092401891,
+                       "back_to_front_foreground_area":  0.98498245286003994,
+                       "symmetric_boundary_distance_mean_px":  6.1325049989619522,
+                       "symmetric_boundary_distance_p95_px":  18.1421356,
+                       "symmetric_boundary_distance_max_px":  124.20815259999972,
+                       "boundary_method":  "Symmetric nearest silhouette-edge distance; 8-neighbor chamfer metric; normalize by 1000px standing height."
+                   }
+}

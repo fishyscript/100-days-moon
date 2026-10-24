@@ -1,0 +1,344 @@
+﻿[
+    {
+        "file":  "master.png",
+        "canvas":  [
+                       1024,
+                       1536
+                   ],
+        "bbox":  [
+                     107,
+                     42,
+                     941,
+                     1427
+                 ],
+        "width":  835,
+        "height":  1386,
+        "width_over_height":  0.60245,
+        "height_over_front":  1.08281,
+        "width_over_canvas":  0.81543,
+        "height_over_canvas":  0.90234
+    },
+    {
+        "file":  "pose-aim-front.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     477,
+                     200,
+                     1058,
+                     1439
+                 ],
+        "width":  582,
+        "height":  1240,
+        "width_over_height":  0.46935,
+        "height_over_front":  0.96875,
+        "width_over_canvas":  0.37891,
+        "height_over_canvas":  0.80729
+    },
+    {
+        "file":  "pose-aim-left.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     251,
+                     200,
+                     1284,
+                     1439
+                 ],
+        "width":  1034,
+        "height":  1240,
+        "width_over_height":  0.83387,
+        "height_over_front":  0.96875,
+        "width_over_canvas":  0.67318,
+        "height_over_canvas":  0.80729
+    },
+    {
+        "file":  "pose-attack-follow-left.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     337,
+                     240,
+                     1197,
+                     1439
+                 ],
+        "width":  861,
+        "height":  1200,
+        "width_over_height":  0.7175,
+        "height_over_front":  0.9375,
+        "width_over_canvas":  0.56055,
+        "height_over_canvas":  0.78125
+    },
+    {
+        "file":  "pose-attack-strike-left.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     173,
+                     220,
+                     1361,
+                     1439
+                 ],
+        "width":  1189,
+        "height":  1220,
+        "width_over_height":  0.97459,
+        "height_over_front":  0.95312,
+        "width_over_canvas":  0.77409,
+        "height_over_canvas":  0.79427
+    },
+    {
+        "file":  "pose-attack-windup-left.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     289,
+                     220,
+                     1246,
+                     1439
+                 ],
+        "width":  958,
+        "height":  1220,
+        "width_over_height":  0.78525,
+        "height_over_front":  0.95312,
+        "width_over_canvas":  0.6237,
+        "height_over_canvas":  0.79427
+    },
+    {
+        "file":  "pose-fall-left.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     211,
+                     160,
+                     1323,
+                     1359
+                 ],
+        "width":  1113,
+        "height":  1200,
+        "width_over_height":  0.9275,
+        "height_over_front":  0.9375,
+        "width_over_canvas":  0.72461,
+        "height_over_canvas":  0.78125
+    },
+    {
+        "file":  "pose-idle-front.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     352,
+                     180,
+                     1182,
+                     1439
+                 ],
+        "width":  831,
+        "height":  1260,
+        "width_over_height":  0.65952,
+        "height_over_front":  0.98438,
+        "width_over_canvas":  0.54102,
+        "height_over_canvas":  0.82031
+    },
+    {
+        "file":  "pose-idle-left.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     551,
+                     180,
+                     984,
+                     1439
+                 ],
+        "width":  434,
+        "height":  1260,
+        "width_over_height":  0.34444,
+        "height_over_front":  0.98438,
+        "width_over_canvas":  0.28255,
+        "height_over_canvas":  0.82031
+    },
+    {
+        "file":  "pose-jump-air-left.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     249,
+                     267,
+                     1286,
+                     1209
+                 ],
+        "width":  1038,
+        "height":  943,
+        "width_over_height":  1.10074,
+        "height_over_front":  0.73672,
+        "width_over_canvas":  0.67578,
+        "height_over_canvas":  0.61393
+    },
+    {
+        "file":  "pose-jump-crouch-left.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     299,
+                     626,
+                     1235,
+                     1439
+                 ],
+        "width":  937,
+        "height":  814,
+        "width_over_height":  1.15111,
+        "height_over_front":  0.63594,
+        "width_over_canvas":  0.61003,
+        "height_over_canvas":  0.52995
+    },
+    {
+        "file":  "pose-walk-contact-left.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     299,
+                     260,
+                     1235,
+                     1439
+                 ],
+        "width":  937,
+        "height":  1180,
+        "width_over_height":  0.79407,
+        "height_over_front":  0.92188,
+        "width_over_canvas":  0.61003,
+        "height_over_canvas":  0.76823
+    },
+    {
+        "file":  "pose-walk-front.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     450,
+                     260,
+                     1084,
+                     1439
+                 ],
+        "width":  635,
+        "height":  1180,
+        "width_over_height":  0.53814,
+        "height_over_front":  0.92188,
+        "width_over_canvas":  0.41341,
+        "height_over_canvas":  0.76823
+    },
+    {
+        "file":  "pose-walk-passing-left.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     534,
+                     190,
+                     1000,
+                     1439
+                 ],
+        "width":  467,
+        "height":  1250,
+        "width_over_height":  0.3736,
+        "height_over_front":  0.97656,
+        "width_over_canvas":  0.30404,
+        "height_over_canvas":  0.8138
+    },
+    {
+        "file":  "tpose-back.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     98,
+                     160,
+                     1437,
+                     1439
+                 ],
+        "width":  1340,
+        "height":  1280,
+        "width_over_height":  1.04688,
+        "height_over_front":  1,
+        "width_over_canvas":  0.8724,
+        "height_over_canvas":  0.83333
+    },
+    {
+        "file":  "tpose-front.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     98,
+                     160,
+                     1436,
+                     1439
+                 ],
+        "width":  1339,
+        "height":  1280,
+        "width_over_height":  1.04609,
+        "height_over_front":  1,
+        "width_over_canvas":  0.87174,
+        "height_over_canvas":  0.83333
+    },
+    {
+        "file":  "tpose-left.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     594,
+                     160,
+                     940,
+                     1439
+                 ],
+        "width":  347,
+        "height":  1280,
+        "width_over_height":  0.27109,
+        "height_over_front":  1,
+        "width_over_canvas":  0.22591,
+        "height_over_canvas":  0.83333
+    },
+    {
+        "file":  "tpose-top.png",
+        "canvas":  [
+                       1536,
+                       1536
+                   ],
+        "bbox":  [
+                     98,
+                     551,
+                     1436,
+                     985
+                 ],
+        "width":  1339,
+        "height":  435,
+        "width_over_height":  3.07816,
+        "height_over_front":  0.33984,
+        "width_over_canvas":  0.87174,
+        "height_over_canvas":  0.2832
+    }
+]

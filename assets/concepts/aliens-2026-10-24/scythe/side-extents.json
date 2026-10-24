@@ -1,0 +1,80 @@
+[
+    {
+        "part":  "head",
+        "sampleWindow":  [
+                             590,
+                             63,
+                             890,
+                             240
+                         ],
+        "frontX":  598,
+        "backX":  890,
+        "topY":  63,
+        "bottomY":  240
+    },
+    {
+        "part":  "chest",
+        "sampleWindow":  [
+                             710,
+                             270,
+                             918,
+                             387
+                         ],
+        "frontX":  715,
+        "backX":  918,
+        "topY":  270,
+        "bottomY":  387
+    },
+    {
+        "part":  "belly",
+        "sampleWindow":  [
+                             720,
+                             388,
+                             886,
+                             449
+                         ],
+        "frontX":  751,
+        "backX":  883,
+        "topY":  388,
+        "bottomY":  449
+    },
+    {
+        "part":  "thighs",
+        "sampleWindow":  [
+                             740,
+                             450,
+                             900,
+                             623
+                         ],
+        "frontX":  756,
+        "backX":  892,
+        "topY":  450,
+        "bottomY":  623
+    },
+    {
+        "part":  "shins",
+        "sampleWindow":  [
+                             775,
+                             656,
+                             932,
+                             754
+                         ],
+        "frontX":  781,
+        "backX":  932,
+        "topY":  656,
+        "bottomY":  754
+    },
+    {
+        "part":  "feet",
+        "sampleWindow":  [
+                             680,
+                             780,
+                             930,
+                             962
+                         ],
+        "frontX":  692,
+        "backX":  923,
+        "topY":  780,
+        "bottomY":  962
+    }
+]

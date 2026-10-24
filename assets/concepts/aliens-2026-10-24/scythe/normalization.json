@@ -1,0 +1,104 @@
+{
+  "method": "foreground bbox crop, uniform scaling, neutral-grey padding only; no creature pixels drawn or locally warped",
+  "canvas": [
+    1536,
+    1024
+  ],
+  "reference_height_px": 900,
+  "nominal_height_studs": 6.6,
+  "nominal_pixels_per_stud": 136.36363636363637,
+  "baseline_px": 962,
+  "warning": "Pose scales are estimated by rigid head size; exact shared 3D geometry and orthographic camera are not verified.",
+  "outputs": [
+    {
+      "file": "tpose-front.png",
+      "height": 900,
+      "bottom": 962,
+      "reason": "standing height anchor"
+    },
+    {
+      "file": "tpose-back.png",
+      "height": 900,
+      "bottom": 962,
+      "reason": "standing height anchor; chosen generation02"
+    },
+    {
+      "file": "tpose-left.png",
+      "height": 900,
+      "bottom": 962,
+      "reason": "standing height anchor"
+    },
+    {
+      "file": "tpose-top.png",
+      "height": 380,
+      "bottom": 701,
+      "reason": "width1336px matches front span; projected depth380px"
+    },
+    {
+      "file": "pose-idle-front.png",
+      "height": 880,
+      "bottom": 962,
+      "reason": "slight knee bend; front head scale"
+    },
+    {
+      "file": "pose-idle-left.png",
+      "height": 880,
+      "bottom": 962,
+      "reason": "side head length approximately280px"
+    },
+    {
+      "file": "pose-walk-contact-left.png",
+      "height": 873,
+      "bottom": 962,
+      "reason": "side head length approximately280px"
+    },
+    {
+      "file": "pose-walk-passing-left.png",
+      "height": 887,
+      "bottom": 962,
+      "reason": "side head length approximately265px in final generation04; residual scaling drift"
+    },
+    {
+      "file": "pose-walk-front.png",
+      "height": 873,
+      "bottom": 962,
+      "reason": "front head size; residual foot contact mismatch"
+    },
+    {
+      "file": "pose-attack-windup-left.png",
+      "height": 837,
+      "bottom": 962,
+      "reason": "side head length approximately280px"
+    },
+    {
+      "file": "pose-attack-strike-left.png",
+      "height": 749,
+      "bottom": 962,
+      "reason": "side head length approximately280px"
+    },
+    {
+      "file": "pose-attack-follow-left.png",
+      "height": 839,
+      "bottom": 962,
+      "reason": "side head length approximately280px"
+    },
+    {
+      "file": "pose-jump-crouch-left.png",
+      "height": 588,
+      "bottom": 962,
+      "reason": "side head length approximately280px; do not expand crouch to standing height"
+    },
+    {
+      "file": "pose-jump-air-left.png",
+      "height": 692,
+      "bottom": 820,
+      "reason": "side head length approximately280px; airborne bottom820"
+    },
+    {
+      "file": "pose-fall-left.png",
+      "height": 840,
+      "bottom": 910,
+      "reason": "slightly reduced head scale to retain margins; airborne bottom910"
+    }
+  ]
+}

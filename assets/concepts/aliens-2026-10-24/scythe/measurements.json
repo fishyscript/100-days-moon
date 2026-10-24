@@ -1,0 +1,290 @@
+﻿[
+    {
+        "file":  "master.png",
+        "bbox":  [
+                     46,
+                     73,
+                     960,
+                     1442
+                 ],
+        "width":  915,
+        "height":  1370,
+        "foregroundPixels":  496441,
+        "canvas":  [
+                       1024,
+                       1536
+                   ],
+        "heightOverFront":  1.522222,
+        "widthOverFrontHeight":  1.016667
+    },
+    {
+        "file":  "pose-attack-follow-left.png",
+        "bbox":  [
+                     346,
+                     124,
+                     1189,
+                     962
+                 ],
+        "width":  844,
+        "height":  839,
+        "foregroundPixels":  208221,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.932222,
+        "widthOverFrontHeight":  0.937778
+    },
+    {
+        "file":  "pose-attack-strike-left.png",
+        "bbox":  [
+                     220,
+                     214,
+                     1315,
+                     962
+                 ],
+        "width":  1096,
+        "height":  749,
+        "foregroundPixels":  229545,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.832222,
+        "widthOverFrontHeight":  1.217778
+    },
+    {
+        "file":  "pose-attack-windup-left.png",
+        "bbox":  [
+                     309,
+                     126,
+                     1226,
+                     962
+                 ],
+        "width":  918,
+        "height":  837,
+        "foregroundPixels":  214932,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.93,
+        "widthOverFrontHeight":  1.02
+    },
+    {
+        "file":  "pose-fall-left.png",
+        "bbox":  [
+                     269,
+                     71,
+                     1266,
+                     910
+                 ],
+        "width":  998,
+        "height":  840,
+        "foregroundPixels":  164513,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.933333,
+        "widthOverFrontHeight":  1.108889
+    },
+    {
+        "file":  "pose-idle-front.png",
+        "bbox":  [
+                     438,
+                     83,
+                     1097,
+                     962
+                 ],
+        "width":  660,
+        "height":  880,
+        "foregroundPixels":  201164,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.977778,
+        "widthOverFrontHeight":  0.733333
+    },
+    {
+        "file":  "pose-idle-left.png",
+        "bbox":  [
+                     593,
+                     83,
+                     942,
+                     962
+                 ],
+        "width":  350,
+        "height":  880,
+        "foregroundPixels":  158693,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.977778,
+        "widthOverFrontHeight":  0.388889
+    },
+    {
+        "file":  "pose-jump-air-left.png",
+        "bbox":  [
+                     300,
+                     129,
+                     1235,
+                     820
+                 ],
+        "width":  936,
+        "height":  692,
+        "foregroundPixels":  186721,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.768889,
+        "widthOverFrontHeight":  1.04
+    },
+    {
+        "file":  "pose-jump-crouch-left.png",
+        "bbox":  [
+                     259,
+                     375,
+                     1276,
+                     962
+                 ],
+        "width":  1018,
+        "height":  588,
+        "foregroundPixels":  198178,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.653333,
+        "widthOverFrontHeight":  1.131111
+    },
+    {
+        "file":  "pose-walk-contact-left.png",
+        "bbox":  [
+                     328,
+                     90,
+                     1206,
+                     962
+                 ],
+        "width":  879,
+        "height":  873,
+        "foregroundPixels":  224408,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.97,
+        "widthOverFrontHeight":  0.976667
+    },
+    {
+        "file":  "pose-walk-front.png",
+        "bbox":  [
+                     468,
+                     90,
+                     1066,
+                     962
+                 ],
+        "width":  599,
+        "height":  873,
+        "foregroundPixels":  195032,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.97,
+        "widthOverFrontHeight":  0.665556
+    },
+    {
+        "file":  "pose-walk-passing-left.png",
+        "bbox":  [
+                     460,
+                     76,
+                     1074,
+                     962
+                 ],
+        "width":  615,
+        "height":  887,
+        "foregroundPixels":  184327,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.985556,
+        "widthOverFrontHeight":  0.683333
+    },
+    {
+        "file":  "tpose-back.png",
+        "bbox":  [
+                     105,
+                     63,
+                     1429,
+                     962
+                 ],
+        "width":  1325,
+        "height":  900,
+        "foregroundPixels":  206023,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  1,
+        "widthOverFrontHeight":  1.472222
+    },
+    {
+        "file":  "tpose-front.png",
+        "bbox":  [
+                     100,
+                     63,
+                     1435,
+                     962
+                 ],
+        "width":  1336,
+        "height":  900,
+        "foregroundPixels":  205564,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  1,
+        "widthOverFrontHeight":  1.484444
+    },
+    {
+        "file":  "tpose-left.png",
+        "bbox":  [
+                     598,
+                     63,
+                     937,
+                     962
+                 ],
+        "width":  340,
+        "height":  900,
+        "foregroundPixels":  116695,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  1,
+        "widthOverFrontHeight":  0.377778
+    },
+    {
+        "file":  "tpose-top.png",
+        "bbox":  [
+                     100,
+                     322,
+                     1435,
+                     701
+                 ],
+        "width":  1336,
+        "height":  380,
+        "foregroundPixels":  129181,
+        "canvas":  [
+                       1536,
+                       1024
+                   ],
+        "heightOverFront":  0.422222,
+        "widthOverFrontHeight":  1.484444
+    }
+]

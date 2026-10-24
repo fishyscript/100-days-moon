@@ -1,0 +1,285 @@
+{
+  "images": [
+    {
+      "file": "tpose-front.png",
+      "source": "tpose-front-attempt-03.png",
+      "target_height": 1000,
+      "canvas": [
+        2000,
+        1140
+      ],
+      "bottom": 1071
+    },
+    {
+      "file": "tpose-back.png",
+      "source": "tpose-back-attempt-03.png",
+      "target_height": 1000,
+      "canvas": [
+        2000,
+        1140
+      ],
+      "bottom": 1071
+    },
+    {
+      "file": "tpose-left.png",
+      "source": "tpose-left-attempt-01.png",
+      "target_height": 1000,
+      "canvas": [
+        2000,
+        1140
+      ],
+      "bottom": 1071
+    },
+    {
+      "file": "tpose-top.png",
+      "source": "tpose-top-attempt-02.png",
+      "target_width": 1727,
+      "canvas": [
+        2000,
+        1140
+      ],
+      "center_vertical": true
+    },
+    {
+      "file": "weapon.png",
+      "source": "weapon-attempt-01.png",
+      "target_height": 536,
+      "canvas": [
+        2000,
+        1140
+      ],
+      "center_vertical": true
+    },
+    {
+      "file": "pose-idle-front.png",
+      "source": "pose-idle-front-attempt-01.png",
+      "scale": 1.104,
+      "canvas": [
+        2000,
+        1400
+      ],
+      "bottom": 1316,
+      "head_axis": [
+        [
+          695,
+          145
+        ],
+        [
+          840,
+          145
+        ]
+      ],
+      "scale_basis": "front crown horizontal span 145px; target 160px"
+    },
+    {
+      "file": "pose-idle-left.png",
+      "source": "pose-idle-left-attempt-01.png",
+      "scale": 1.055,
+      "canvas": [
+        2000,
+        1400
+      ],
+      "bottom": 1316,
+      "head_axis": [
+        [
+          507,
+          182
+        ],
+        [
+          686,
+          85
+        ]
+      ],
+      "scale_basis": "side crown long axis 204px; target 215px"
+    },
+    {
+      "file": "pose-walk-contact-left.png",
+      "source": "pose-walk-contact-left-attempt-01.png",
+      "scale": 0.98,
+      "canvas": [
+        2000,
+        1400
+      ],
+      "bottom": 1316,
+      "head_axis": [
+        [
+          505,
+          183
+        ],
+        [
+          704,
+          90
+        ]
+      ],
+      "scale_basis": "side crown long axis 220px; target 215px"
+    },
+    {
+      "file": "pose-walk-passing-left.png",
+      "source": "pose-walk-passing-left-attempt-02.png",
+      "scale": 1.03,
+      "canvas": [
+        2000,
+        1400
+      ],
+      "bottom": 1316,
+      "head_axis": [
+        [
+          450,
+          186
+        ],
+        [
+          635,
+          89
+        ]
+      ],
+      "scale_basis": "side crown long axis 209px; target 215px"
+    },
+    {
+      "file": "pose-walk-front.png",
+      "source": "pose-walk-front-attempt-01.png",
+      "scale": 1.067,
+      "canvas": [
+        2000,
+        1400
+      ],
+      "bottom": 1316,
+      "head_axis": [
+        [
+          689,
+          145
+        ],
+        [
+          839,
+          145
+        ]
+      ],
+      "scale_basis": "front crown span 150px; target 160px"
+    },
+    {
+      "file": "pose-attack-windup-left.png",
+      "source": "pose-attack-windup-left-attempt-01.png",
+      "scale": 1.18,
+      "canvas": [
+        2000,
+        1400
+      ],
+      "bottom": 1316,
+      "head_axis": [
+        [
+          590,
+          371
+        ],
+        [
+          757,
+          299
+        ]
+      ],
+      "scale_basis": "side crown long axis 182px; target 215px"
+    },
+    {
+      "file": "pose-attack-strike-left.png",
+      "source": "pose-attack-strike-left-attempt-01.png",
+      "scale": 0.924,
+      "canvas": [
+        2000,
+        1400
+      ],
+      "bottom": 1316,
+      "head_axis": [
+        [
+          558,
+          346
+        ],
+        [
+          724,
+          182
+        ]
+      ],
+      "scale_basis": "side crown long axis 233px; target 215px"
+    },
+    {
+      "file": "pose-attack-follow-left.png",
+      "source": "pose-attack-follow-left-attempt-01.png",
+      "scale": 1.007,
+      "canvas": [
+        2000,
+        1400
+      ],
+      "bottom": 1316,
+      "head_axis": [
+        [
+          574,
+          242
+        ],
+        [
+          749,
+          118
+        ]
+      ],
+      "scale_basis": "side crown long axis 214px; target 215px"
+    },
+    {
+      "file": "pose-jump-crouch-left.png",
+      "source": "pose-jump-crouch-left-attempt-01.png",
+      "scale": 0.884,
+      "canvas": [
+        2000,
+        1400
+      ],
+      "bottom": 1316,
+      "head_axis": [
+        [
+          278,
+          360
+        ],
+        [
+          472,
+          214
+        ]
+      ],
+      "scale_basis": "side crown long axis 243px; target 215px"
+    },
+    {
+      "file": "pose-jump-air-left.png",
+      "source": "pose-jump-air-left-attempt-01.png",
+      "scale": 1.107,
+      "canvas": [
+        2000,
+        1400
+      ],
+      "bottom": 1120,
+      "head_axis": [
+        [
+          474,
+          213
+        ],
+        [
+          635,
+          105
+        ]
+      ],
+      "scale_basis": "side crown long axis 194px; target 215px"
+    },
+    {
+      "file": "pose-fall-left.png",
+      "source": "pose-fall-left-attempt-02.png",
+      "scale": 0.807,
+      "canvas": [
+        2000,
+        1400
+      ],
+      "bottom": 1160,
+      "head_axis": [
+        [
+          178,
+          303
+        ],
+        [
+          404,
+          162
+        ]
+      ],
+      "scale_basis": "side crown long axis 266.4px; target 215px"
+    }
+  ]
+}

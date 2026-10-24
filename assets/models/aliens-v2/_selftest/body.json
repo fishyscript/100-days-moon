@@ -1,0 +1,43 @@
+{
+  "name": "SyntheticAlien",
+  "body": "Selftest",
+  "importModelName": "Alien_Selftest",
+  "displayName": "SYNTHETIC MANNEQUIN",
+  "height": 6.5,
+  "root": {
+    "center": [
+      0,
+      0,
+      3.2
+    ],
+    "size": [
+      1,
+      0.7,
+      1
+    ]
+  },
+  "refs": {
+    "front": {
+      "image": "refs/front.png",
+      "center_px": 200
+    },
+    "back": {
+      "image": "refs/back.png",
+      "center_px": 200
+    },
+    "left": {
+      "image": "refs/left.png",
+      "center_px": 200
+    },
+    "top": {
+      "image": "refs/top.png",
+      "center_px": 200,
+      "studs_per_pixel": 0.02,
+      "origin_px": [
+        200,
+        200
+      ]
+    }
+  },
+  "palette": "../../aliens/palette.json"
+}

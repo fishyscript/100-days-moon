@@ -1,0 +1,54 @@
+{
+  "clip": "walk",
+  "duration": 1.0,
+  "xml_validation": {
+    "pass": true,
+    "keyframes": 61,
+    "poses_per_keyframe": 16,
+    "markers": [],
+    "max_cframe_error": 4.968248035197576e-13,
+    "loop": true,
+    "priority": "Movement",
+    "interpolation_validation": {
+      "pass": true,
+      "sample_fps_minimum": 30,
+      "angular_tolerance_degrees": 0.05,
+      "position_tolerance_studs": 0.0005,
+      "max_probed_angular_error_degrees": 1.2074182697257333e-06,
+      "max_probed_position_error_studs": 0.0,
+      "probes_per_interval": 3,
+      "exported_keyframes": 61
+    }
+  },
+  "walk_slide": {
+    "pass": true,
+    "average_studs_per_second": 0.14117647058823854,
+    "max_studs_per_second": 1.2000000000000046,
+    "stance_samples": 34,
+    "sample_fps": 30,
+    "target_studs_per_second": 0.3,
+    "walk_speed": 0.6,
+    "stance_height_tolerance": 0.06,
+    "minimum_foot_z": -6.827871707323831e-17,
+    "feet": {
+      "LeftFoot": {
+        "stance_samples": 17,
+        "average_studs_per_second": 0.14117647058823954
+      },
+      "RightFoot": {
+        "stance_samples": 17,
+        "average_studs_per_second": 0.14117647058823748
+      }
+    }
+  },
+  "pose_references": [],
+  "blender_action_validation": {
+    "pass": true,
+    "action": "walk",
+    "slots": 15,
+    "sample_fps": 30,
+    "sampled_frames": 31,
+    "max_world_vertex_error_studs": 4.7284881343756524e-07
+  },
+  "pass": true
+}

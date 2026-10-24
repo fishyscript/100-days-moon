@@ -1,0 +1,68 @@
+{
+  "clip": "attack",
+  "duration": 1.0,
+  "xml_validation": {
+    "pass": true,
+    "keyframes": 60,
+    "poses_per_keyframe": 16,
+    "markers": [
+      {
+        "name": "Strike",
+        "time": 0.42
+      }
+    ],
+    "max_cframe_error": 4.998779168374767e-13,
+    "loop": false,
+    "priority": "Action",
+    "interpolation_validation": {
+      "pass": true,
+      "sample_fps_minimum": 30,
+      "angular_tolerance_degrees": 0.05,
+      "position_tolerance_studs": 0.0005,
+      "max_probed_angular_error_degrees": 0.04445225947905342,
+      "max_probed_position_error_studs": 7.16556726610259e-05,
+      "probes_per_interval": 3,
+      "exported_keyframes": 60
+    }
+  },
+  "walk_slide": {
+    "skipped": true,
+    "reason": "clip has no walkSpeed"
+  },
+  "pose_references": [
+    {
+      "time": 0.42,
+      "image": "../refs/attack-left.png",
+      "view": "left",
+      "iou": 0.9700451699817735,
+      "intersection_pixels": 12241,
+      "union_pixels": 12619,
+      "reference_pixels": 12467,
+      "build_pixels": 12393,
+      "calibration": {
+        "studs_per_pixel": 0.02,
+        "origin_px": [
+          200.0,
+          370.0
+        ],
+        "bbox": [
+          158,
+          51,
+          231,
+          374
+        ],
+        "implied_horizontal_studs": 1.46,
+        "implied_vertical_studs": 6.46
+      }
+    }
+  ],
+  "blender_action_validation": {
+    "pass": true,
+    "action": "attack",
+    "slots": 15,
+    "sample_fps": 30,
+    "sampled_frames": 31,
+    "max_world_vertex_error_studs": 1.1997418285503159e-06
+  },
+  "pass": true
+}

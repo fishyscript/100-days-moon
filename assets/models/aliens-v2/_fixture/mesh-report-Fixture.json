@@ -1,0 +1,322 @@
+{
+  "object_count": 18,
+  "triangles": 216,
+  "bounds_min": [
+    -3.7,
+    -1.3,
+    0.0
+  ],
+  "bounds_max": [
+    3.7,
+    0.6,
+    6.4
+  ],
+  "objects": [
+    {
+      "name": "ALN_LowerTorso_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        -0.8,
+        -0.5,
+        2.8
+      ],
+      "bounds_max": [
+        0.8,
+        0.5,
+        3.6
+      ]
+    },
+    {
+      "name": "ALN_UpperTorso_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        -1.0,
+        -0.6,
+        3.6
+      ],
+      "bounds_max": [
+        1.0,
+        0.6,
+        5.0
+      ]
+    },
+    {
+      "name": "ALN_Head_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        -0.5,
+        -0.6,
+        5.2
+      ],
+      "bounds_max": [
+        0.5,
+        0.4,
+        6.4
+      ]
+    },
+    {
+      "name": "ALN_LeftUpperArm_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        -2.2,
+        -0.3,
+        4.3
+      ],
+      "bounds_max": [
+        -1.0,
+        0.3,
+        4.9
+      ]
+    },
+    {
+      "name": "ALN_LeftLowerArm_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        -3.2,
+        -0.25,
+        4.35
+      ],
+      "bounds_max": [
+        -2.2,
+        0.25,
+        4.85
+      ]
+    },
+    {
+      "name": "ALN_LeftHand_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        -3.7,
+        -0.35,
+        4.4
+      ],
+      "bounds_max": [
+        -3.2,
+        0.25,
+        4.8
+      ]
+    },
+    {
+      "name": "ALN_LeftUpperLeg_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        -0.9,
+        -0.4,
+        1.6
+      ],
+      "bounds_max": [
+        -0.2,
+        0.4,
+        2.8
+      ]
+    },
+    {
+      "name": "ALN_LeftLowerLeg_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        -0.85,
+        -0.3,
+        0.4
+      ],
+      "bounds_max": [
+        -0.25,
+        0.3,
+        1.6
+      ]
+    },
+    {
+      "name": "ALN_LeftFoot_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        -0.9,
+        -0.8,
+        0.0
+      ],
+      "bounds_max": [
+        -0.2,
+        0.3,
+        0.4
+      ]
+    },
+    {
+      "name": "ALN_RightUpperArm_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        1.0,
+        -0.3,
+        4.3
+      ],
+      "bounds_max": [
+        2.2,
+        0.3,
+        4.9
+      ]
+    },
+    {
+      "name": "ALN_RightLowerArm_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        2.2,
+        -0.25,
+        4.35
+      ],
+      "bounds_max": [
+        3.2,
+        0.25,
+        4.85
+      ]
+    },
+    {
+      "name": "ALN_RightHand_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        3.2,
+        -0.35,
+        4.4
+      ],
+      "bounds_max": [
+        3.7,
+        0.25,
+        4.8
+      ]
+    },
+    {
+      "name": "ALN_RightUpperLeg_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        0.2,
+        -0.4,
+        1.6
+      ],
+      "bounds_max": [
+        0.9,
+        0.4,
+        2.8
+      ]
+    },
+    {
+      "name": "ALN_RightLowerLeg_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        0.25,
+        -0.3,
+        0.4
+      ],
+      "bounds_max": [
+        0.85,
+        0.3,
+        1.6
+      ]
+    },
+    {
+      "name": "ALN_RightFoot_Chitin",
+      "triangles": 12,
+      "materials": [
+        "Chitin"
+      ],
+      "bounds_min": [
+        0.2,
+        -0.8,
+        0.0
+      ],
+      "bounds_max": [
+        0.9,
+        0.3,
+        0.4
+      ]
+    },
+    {
+      "name": "ALN_UpperTorsoCore_Crimson",
+      "triangles": 12,
+      "materials": [
+        "Crimson"
+      ],
+      "bounds_min": [
+        -0.2,
+        -0.7,
+        4.05
+      ],
+      "bounds_max": [
+        0.2,
+        -0.6,
+        4.55
+      ]
+    },
+    {
+      "name": "ALN_SwordHandle_Bone",
+      "triangles": 12,
+      "materials": [
+        "Bone"
+      ],
+      "bounds_min": [
+        2.6,
+        -0.9,
+        4.5
+      ],
+      "bounds_max": [
+        2.8,
+        -0.1,
+        4.7
+      ]
+    },
+    {
+      "name": "ALN_SwordBlade_Bone",
+      "triangles": 12,
+      "materials": [
+        "Bone"
+      ],
+      "bounds_min": [
+        2.55,
+        -1.3,
+        4.45
+      ],
+      "bounds_max": [
+        2.85,
+        -0.9,
+        4.75
+      ]
+    }
+  ]
+}

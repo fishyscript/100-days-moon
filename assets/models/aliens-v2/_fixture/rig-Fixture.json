@@ -1,0 +1,525 @@
+{
+  "schema": "alien-rig-2",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "name": "SwordAlien",
+  "body": "Scythe",
+  "importModelName": "Alien_Scythe",
+  "displayName": "FIXTURE SWORD ALIEN",
+  "height": 6.4,
+  "rigType": "R15",
+  "hipHeight": 2.9,
+  "root": {
+    "center": [
+      0,
+      0,
+      3.9
+    ],
+    "size": [
+      2,
+      1,
+      2
+    ]
+  },
+  "parts": {
+    "LowerTorso": {
+      "leader": "ALN_LowerTorso_Chitin",
+      "members": [
+        "ALN_LowerTorso_Chitin"
+      ],
+      "collide": true,
+      "center": [
+        0,
+        0,
+        3.2
+      ],
+      "size": [
+        1.6,
+        1,
+        0.8
+      ]
+    },
+    "UpperTorso": {
+      "leader": "ALN_UpperTorso_Chitin",
+      "members": [
+        "ALN_UpperTorso_Chitin",
+        "ALN_UpperTorsoCore_Crimson"
+      ],
+      "collide": true,
+      "center": [
+        0,
+        0,
+        4.3
+      ],
+      "size": [
+        2,
+        1.2,
+        1.4
+      ]
+    },
+    "Head": {
+      "leader": "ALN_Head_Chitin",
+      "members": [
+        "ALN_Head_Chitin"
+      ],
+      "collide": true,
+      "center": [
+        0,
+        -0.1,
+        5.8
+      ],
+      "size": [
+        1,
+        1,
+        1.2
+      ]
+    },
+    "LeftUpperArm": {
+      "leader": "ALN_LeftUpperArm_Chitin",
+      "members": [
+        "ALN_LeftUpperArm_Chitin"
+      ],
+      "collide": false,
+      "center": [
+        -1.6,
+        0,
+        4.6
+      ],
+      "size": [
+        1.2,
+        0.6,
+        0.6
+      ]
+    },
+    "LeftLowerArm": {
+      "leader": "ALN_LeftLowerArm_Chitin",
+      "members": [
+        "ALN_LeftLowerArm_Chitin"
+      ],
+      "collide": false,
+      "center": [
+        -2.7,
+        0,
+        4.6
+      ],
+      "size": [
+        1,
+        0.5,
+        0.5
+      ]
+    },
+    "LeftHand": {
+      "leader": "ALN_LeftHand_Chitin",
+      "members": [
+        "ALN_LeftHand_Chitin"
+      ],
+      "collide": false,
+      "center": [
+        -3.45,
+        -0.05,
+        4.6
+      ],
+      "size": [
+        0.5,
+        0.6,
+        0.4
+      ]
+    },
+    "LeftUpperLeg": {
+      "leader": "ALN_LeftUpperLeg_Chitin",
+      "members": [
+        "ALN_LeftUpperLeg_Chitin"
+      ],
+      "collide": true,
+      "center": [
+        -0.55,
+        0,
+        2.2
+      ],
+      "size": [
+        0.7,
+        0.8,
+        1.2
+      ]
+    },
+    "LeftLowerLeg": {
+      "leader": "ALN_LeftLowerLeg_Chitin",
+      "members": [
+        "ALN_LeftLowerLeg_Chitin"
+      ],
+      "collide": true,
+      "center": [
+        -0.55,
+        0,
+        1
+      ],
+      "size": [
+        0.6,
+        0.6,
+        1.2
+      ]
+    },
+    "LeftFoot": {
+      "leader": "ALN_LeftFoot_Chitin",
+      "members": [
+        "ALN_LeftFoot_Chitin"
+      ],
+      "collide": false,
+      "center": [
+        -0.55,
+        -0.25,
+        0.2
+      ],
+      "size": [
+        0.7,
+        1.1,
+        0.4
+      ]
+    },
+    "RightUpperArm": {
+      "leader": "ALN_RightUpperArm_Chitin",
+      "members": [
+        "ALN_RightUpperArm_Chitin"
+      ],
+      "collide": false,
+      "center": [
+        1.6,
+        0,
+        4.6
+      ],
+      "size": [
+        1.2,
+        0.6,
+        0.6
+      ]
+    },
+    "RightLowerArm": {
+      "leader": "ALN_RightLowerArm_Chitin",
+      "members": [
+        "ALN_RightLowerArm_Chitin"
+      ],
+      "collide": false,
+      "center": [
+        2.7,
+        0,
+        4.6
+      ],
+      "size": [
+        1,
+        0.5,
+        0.5
+      ]
+    },
+    "RightHand": {
+      "leader": "ALN_RightHand_Chitin",
+      "members": [
+        "ALN_RightHand_Chitin"
+      ],
+      "collide": false,
+      "center": [
+        3.45,
+        -0.05,
+        4.6
+      ],
+      "size": [
+        0.5,
+        0.6,
+        0.4
+      ]
+    },
+    "RightUpperLeg": {
+      "leader": "ALN_RightUpperLeg_Chitin",
+      "members": [
+        "ALN_RightUpperLeg_Chitin"
+      ],
+      "collide": true,
+      "center": [
+        0.55,
+        0,
+        2.2
+      ],
+      "size": [
+        0.7,
+        0.8,
+        1.2
+      ]
+    },
+    "RightLowerLeg": {
+      "leader": "ALN_RightLowerLeg_Chitin",
+      "members": [
+        "ALN_RightLowerLeg_Chitin"
+      ],
+      "collide": true,
+      "center": [
+        0.55,
+        0,
+        1
+      ],
+      "size": [
+        0.6,
+        0.6,
+        1.2
+      ]
+    },
+    "RightFoot": {
+      "leader": "ALN_RightFoot_Chitin",
+      "members": [
+        "ALN_RightFoot_Chitin"
+      ],
+      "collide": false,
+      "center": [
+        0.55,
+        -0.25,
+        0.2
+      ],
+      "size": [
+        0.7,
+        1.1,
+        0.4
+      ]
+    }
+  },
+  "joints": {
+    "Root": {
+      "part0": "HumanoidRootPart",
+      "part1": "LowerTorso",
+      "position": [
+        0,
+        0,
+        3.4
+      ]
+    },
+    "Waist": {
+      "part0": "LowerTorso",
+      "part1": "UpperTorso",
+      "position": [
+        0,
+        0,
+        3.6
+      ]
+    },
+    "Neck": {
+      "part0": "UpperTorso",
+      "part1": "Head",
+      "position": [
+        0,
+        0,
+        5.1
+      ]
+    },
+    "LeftShoulder": {
+      "part0": "UpperTorso",
+      "part1": "LeftUpperArm",
+      "position": [
+        -1,
+        0,
+        4.6
+      ]
+    },
+    "LeftElbow": {
+      "part0": "LeftUpperArm",
+      "part1": "LeftLowerArm",
+      "position": [
+        -2.2,
+        0,
+        4.6
+      ]
+    },
+    "LeftWrist": {
+      "part0": "LeftLowerArm",
+      "part1": "LeftHand",
+      "position": [
+        -3.2,
+        0,
+        4.6
+      ]
+    },
+    "LeftHip": {
+      "part0": "LowerTorso",
+      "part1": "LeftUpperLeg",
+      "position": [
+        -0.55,
+        0,
+        2.8
+      ]
+    },
+    "LeftKnee": {
+      "part0": "LeftUpperLeg",
+      "part1": "LeftLowerLeg",
+      "position": [
+        -0.55,
+        0,
+        1.6
+      ]
+    },
+    "LeftAnkle": {
+      "part0": "LeftLowerLeg",
+      "part1": "LeftFoot",
+      "position": [
+        -0.55,
+        0,
+        0.4
+      ]
+    },
+    "RightShoulder": {
+      "part0": "UpperTorso",
+      "part1": "RightUpperArm",
+      "position": [
+        1,
+        0,
+        4.6
+      ]
+    },
+    "RightElbow": {
+      "part0": "RightUpperArm",
+      "part1": "RightLowerArm",
+      "position": [
+        2.2,
+        0,
+        4.6
+      ]
+    },
+    "RightWrist": {
+      "part0": "RightLowerArm",
+      "part1": "RightHand",
+      "position": [
+        3.2,
+        0,
+        4.6
+      ]
+    },
+    "RightHip": {
+      "part0": "LowerTorso",
+      "part1": "RightUpperLeg",
+      "position": [
+        0.55,
+        0,
+        2.8
+      ]
+    },
+    "RightKnee": {
+      "part0": "RightUpperLeg",
+      "part1": "RightLowerLeg",
+      "position": [
+        0.55,
+        0,
+        1.6
+      ]
+    },
+    "RightAnkle": {
+      "part0": "RightLowerLeg",
+      "part1": "RightFoot",
+      "position": [
+        0.55,
+        0,
+        0.4
+      ]
+    }
+  },
+  "equipment": {
+    "handleName": "SwordHandle",
+    "limb": "RightLowerArm",
+    "leader": "ALN_SwordHandle_Bone",
+    "members": [
+      "ALN_SwordHandle_Bone",
+      "ALN_SwordBlade_Bone"
+    ],
+    "center": [
+      2.7,
+      -0.5,
+      4.6
+    ]
+  },
+  "attachments": [],
+  "objectCenters": {
+    "ALN_LowerTorso_Chitin": [
+      0,
+      0,
+      3.2
+    ],
+    "ALN_UpperTorso_Chitin": [
+      0,
+      0,
+      4.3
+    ],
+    "ALN_Head_Chitin": [
+      0,
+      -0.1,
+      5.8
+    ],
+    "ALN_LeftUpperArm_Chitin": [
+      -1.6,
+      0,
+      4.6
+    ],
+    "ALN_LeftLowerArm_Chitin": [
+      -2.7,
+      0,
+      4.6
+    ],
+    "ALN_LeftHand_Chitin": [
+      -3.45,
+      -0.05,
+      4.6
+    ],
+    "ALN_LeftUpperLeg_Chitin": [
+      -0.55,
+      0,
+      2.2
+    ],
+    "ALN_LeftLowerLeg_Chitin": [
+      -0.55,
+      0,
+      1
+    ],
+    "ALN_LeftFoot_Chitin": [
+      -0.55,
+      -0.25,
+      0.2
+    ],
+    "ALN_RightUpperArm_Chitin": [
+      1.6,
+      0,
+      4.6
+    ],
+    "ALN_RightLowerArm_Chitin": [
+      2.7,
+      0,
+      4.6
+    ],
+    "ALN_RightHand_Chitin": [
+      3.45,
+      -0.05,
+      4.6
+    ],
+    "ALN_RightUpperLeg_Chitin": [
+      0.55,
+      0,
+      2.2
+    ],
+    "ALN_RightLowerLeg_Chitin": [
+      0.55,
+      0,
+      1
+    ],
+    "ALN_RightFoot_Chitin": [
+      0.55,
+      -0.25,
+      0.2
+    ],
+    "ALN_UpperTorsoCore_Crimson": [
+      0,
+      -0.65,
+      4.3
+    ],
+    "ALN_SwordHandle_Bone": [
+      2.7,
+      -0.5,
+      4.6
+    ],
+    "ALN_SwordBlade_Bone": [
+      2.7,
+      -1.1,
+      4.6
+    ]
+  }
+}

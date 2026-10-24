@@ -1,0 +1,165 @@
+{
+  "schema": "alien-anim-1",
+  "body": "Selftest",
+  "clip": "attack",
+  "loop": false,
+  "priority": "Action",
+  "keyframes": [
+    {
+      "time": 0.0,
+      "easing": "Cubic",
+      "direction": "InOut",
+      "joints": {}
+    },
+    {
+      "time": 0.4,
+      "easing": "Linear",
+      "direction": "InOut",
+      "joints": {
+        "Root": {
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.05,
+            -0.08
+          ]
+        },
+        "Waist": [
+          12,
+          0,
+          0
+        ],
+        "RightShoulder": [
+          20,
+          55,
+          0
+        ],
+        "RightElbow": [
+          0,
+          35,
+          0
+        ],
+        "LeftShoulder": [
+          -10,
+          -25,
+          0
+        ],
+        "Neck": [
+          -12,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "time": 0.6,
+      "easing": "Linear",
+      "direction": "InOut",
+      "joints": {
+        "Root": {
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.05,
+            -0.08
+          ]
+        },
+        "Waist": [
+          12,
+          0,
+          0
+        ],
+        "RightShoulder": [
+          20,
+          55,
+          0
+        ],
+        "RightElbow": [
+          0,
+          35,
+          0
+        ],
+        "LeftShoulder": [
+          -10,
+          -25,
+          0
+        ],
+        "Neck": [
+          -12,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "time": 1.0,
+      "easing": "Cubic",
+      "direction": "Out",
+      "joints": {
+        "Root": {
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Waist": [
+          0,
+          0,
+          0
+        ],
+        "RightShoulder": [
+          0,
+          0,
+          0
+        ],
+        "RightElbow": [
+          0,
+          0,
+          0
+        ],
+        "LeftShoulder": [
+          0,
+          0,
+          0
+        ],
+        "Neck": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "markers": [
+    {
+      "name": "Strike",
+      "time": 0.42
+    }
+  ],
+  "refs": [
+    {
+      "time": 0.42,
+      "image": "../refs/attack-left.png",
+      "view": "left",
+      "studs_per_pixel": 0.02,
+      "origin_px": [
+        200,
+        370
+      ]
+    }
+  ]
+}

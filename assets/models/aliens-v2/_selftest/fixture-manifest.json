@@ -1,0 +1,8 @@
+{
+  "reference_generator": "kit/selftest.py analytic capsule generator; no loft calls",
+  "reference_triangles": 37200,
+  "parts": 15,
+  "images_only_reconstruction": true,
+  "attack_pose_time": 0.42,
+  "walk_speed": 0.6
+}

@@ -38,7 +38,7 @@ the chest and the party is paid StarDust. Spec:
 From `assets/models/supply-cache/mesh-report.json` and `markers.json`:
 
 - 6.0 × 4.5 × 2.99 studs, 1,312 triangles, 14 single-material objects.
-- Exported to FBX and GLB; **not yet in Studio**. A stand-in built from the
+- Exported to FBX and GLB; installed in Studio on 2026-10-24 (below). Before that, a stand-in built from the
   markers was installed in the dev place (unsaved) and playtested: three
   caches spawned Sealed at the cargo landers, the `OpenCache` debug command
   opened one through the real prompt path (state Open, prompt removed, 15
@@ -46,14 +46,17 @@ From `assets/models/supply-cache/mesh-report.json` and `markers.json`:
   strip sand). The client lid tween could not be observed because client
   tweens do not step without rendering in a headless Studio session (verify).
 
-## Studio import (next)
+## In Studio (2026-10-24)
 
-The human imports `assets/models/supply-cache/SupplyCache.fbx` with File →
-Import 3D (top-level Model `SupplyCache`), then an agent sets
-`MODE = "import"` in `install_cache.luau`, rebuilds the spec and runs the
-cache commands in `tools/model-install/out/`.
+Uploaded through Open Cloud with `tools/model-install/upload_fbx_open_cloud.py`,
+inserted into the dev place and installed with `install_cache.luau` in
+`import` mode; `verify_cache` passed (3 lid parts). In a fast-mode playtest
+three mesh caches spawned Sealed at the cargo landers and `OpenCache` opened
+one (state Open, prompt removed). Source: session log 2026-10-24.
 
-- **Uploaded asset ID:** none yet.
+- **Uploaded asset ID (Model asset, group 751477154):** `115185356363086`
+  (`tools/model-install/uploaded-assets.json`).
+- (verify) Lid swing on a rendering client, sound, touch prompt.
 
 Sources: `assets/models/supply-cache/README.md`, `build.py`, `markers.json`,
 `tools/model-install/cache-install-spec.json`.

@@ -1477,3 +1477,39 @@ controls spec decision, then the raid pacing measurement.
   unchanged; renders committed are `sheet.png` and `beauty-three-quarter.png`
   only; `tools/model-install/out/` stays untracked. Codex jobs ran from
   brief files in `tmp/codex-briefs/` (not committed).
+
+## 2026-10-24 - Claude - Real meshes for aliens, cache and POIs in the dev place
+
+- **Changed:** the human asked the agent to do the Studio import itself.
+  `AssetService:CreateAssetAsync` is gated ("not available yet") both from
+  the Studio MCP and from a local plugin, so the twelve FBX files were
+  uploaded as group-owned Model assets with the new
+  [upload_fbx_open_cloud.py](../tools/model-install/upload_fbx_open_cloud.py)
+  (the human ran it with a group API key; IDs in
+  `tools/model-install/uploaded-assets.json`). The agent inserted them,
+  then ran the enemy, cache and POI installers in `import` mode
+  (`install_enemies.luau` and `install_cache.luau` now default to it).
+  Two installer fixes: `normalizeImportScale` accepts any uniform scale,
+  because Open Cloud shrinks big sites to fit the 2048-stud MeshPart limit;
+  `install_pois.luau` stages in ServerStorage and waits for Box collision
+  fidelity, which Studio applies late and drops when set on an unparented
+  clone. Docs: [installer README](../tools/model-install/README.md#upload-through-open-cloud),
+  asset briefs for [aliens](assets/aliens.md),
+  [supply cache](assets/supply-cache.md) and [POIs](assets/poi-v4.md) with
+  the asset IDs.
+- **Status:** done in the dev place (Team Create; the human should confirm
+  it is saved). `verify_enemies`, `verify_cache` and `verify_pois` all
+  PASS; originals are in `ServerStorage.ModelBackups`. Fast-mode playtest,
+  seed 104729: generation Ready, all 16 POI placements use the mesh art,
+  three mesh caches spawn Sealed and `OpenCache` opens one, Sword, Rifle
+  and Brute aliens spawn on the mesh rigs with their weapons (Brute in wave
+  2 of the day-95 raid). No EnemyFactory, POI registry or LootCacheSystem
+  warnings. Builder tests 33/33.
+- **Next / open (verify):** look at the sites and aliens on a rendering
+  client in daylight; walk entrances and ramps; the cache lid swing and
+  sound; Brute melee on players; phone frame time with near-only POI art.
+  The playtest logged repeated "Maximum re-entrancy depth (80) exceeded
+  calling task.defer" from `HUDController.luau` line 202 (and
+  `TouchJumpController`, `HUDVitals.structureChanged`); the test's guard set
+  MaxHealth to 100000 every half second, which probably caused the vitals
+  rebuild, but it was not confirmed.

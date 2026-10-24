@@ -488,3 +488,46 @@ cave variants, astronaut/cache access and Crimson pulse. Compare phone,
 tablet and desktop views at all three LOD distances, including any retained
 legacy LOD children. Offline builder tests and type analysis do not prove
 these Studio behaviors or visual acceptance.
+
+## Upload through Open Cloud
+
+Instead of File > Import 3D, the twelve FBX files (three aliens, the cache,
+eight POI sites) can be uploaded as group-owned Model assets with
+`upload_fbx_open_cloud.py`. Studio's `AssetService:CreateAssetAsync` would
+avoid the key, but on 2026-10-24 it returned "CreateAssetAsync and
+CreateAssetVersionAsync are not available yet", even from a local plugin.
+
+1. The human creates a group API key (Creator Dashboard, group owner view,
+   Open Cloud > API Keys) with only the **Assets** system, **Read** and
+   **Write**, an IP restriction and a short expiry, and runs it from their
+   own terminal. The key never goes into chat or a file:
+
+   ```powershell
+   $env:ROBLOX_API_KEY = "<key>"
+   python -B tools/model-install/upload_fbx_open_cloud.py
+   ```
+
+   Asset IDs land in `uploaded-assets.json`; finished models are skipped on
+   a re-run. The group ID is the dev place's `game.CreatorId`.
+2. An agent inserts each asset in Edit mode with `InsertService:LoadAsset`,
+   renames the inner Model to its import name (`Alien_Scythe`,
+   `SupplyCache`, `CrashedCargoLander`, ...) and parents it to Workspace.
+   The Open Cloud importer keeps one MeshPart per Blender object, but reads
+   FBX units as centimetres and shrinks a model further when a part would
+   exceed the 2048-stud MeshPart limit (POI sites arrived about 29x and 42x).
+   `normalizeImportScale` in `model_install_common.luau` therefore accepts
+   any uniform scale; the 0.05-stud rigid-fit gate still rejects a bad one.
+3. Run the install and verify commands as usual. The generated commands can
+   be served from `out/` over a local HTTP server and run with `loadstring`
+   from the Studio MCP instead of pasting them.
+
+Studio applies a MeshPart `CollisionFidelity` change only after the part is
+in the DataModel, and drops a value set while the clone is unparented, so
+`install_pois.luau` stages inside `ServerStorage.DetachedPOIStaging`,
+re-applies Box and waits up to 15 s before validating. Every exit path
+destroys the staging folder.
+
+Installed this way on 2026-10-24: all three enemies, the cache and the eight
+POI sites, each verifier PASS. Asset IDs are in the
+[aliens](../../docs/assets/aliens.md), [supply cache](../../docs/assets/supply-cache.md)
+and [POI](../../docs/assets/poi-v4.md) briefs.

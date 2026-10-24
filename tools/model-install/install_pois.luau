@@ -12,6 +12,35 @@ local library = templateFolder()
 local backup = backupFor()
 local staging = Instance.new("Folder")
 staging.Name = "DetachedPOIStaging"
+-- Studio applies a MeshPart CollisionFidelity change only once the part is in the
+-- DataModel, a frame or more later (seen 2026-10-24), so staging lives in
+-- ServerStorage and preflight waits for Box before validating. Every exit path
+-- destroys it.
+staging.Parent = ServerStorage
+local FIDELITY_WAIT_SECONDS = 15
+
+local function awaitCollisionFidelity(model: Model): ()
+	-- A value set while the clone was still unparented is dropped, so set it again now.
+	for _, item in model:GetDescendants() do
+		if item:IsA("MeshPart") and item.CollisionFidelity ~= Enum.CollisionFidelity.Box then
+			item.CollisionFidelity = Enum.CollisionFidelity.Box
+		end
+	end
+	local deadline = os.clock() + FIDELITY_WAIT_SECONDS
+	while true do
+		local pending = 0
+		for _, item in model:GetDescendants() do
+			if item:IsA("MeshPart") and item.CollisionFidelity ~= Enum.CollisionFidelity.Box then
+				pending += 1
+			end
+		end
+		if pending == 0 then
+			return
+		end
+		assert(os.clock() < deadline, `{model.Name}: {pending} MeshParts never reached Box collision fidelity`)
+		task.wait(0.1)
+	end
+end
 type Staged = { site: POISpec, model: Model, old: Model?, source: Model? }
 local staged: { Staged } = {}
 local skipped: { string } = {}
@@ -168,6 +197,9 @@ local built, buildError = pcall(function(): boolean
 		local model = Instance.new("Model")
 		model.Parent = staging
 		buildModel(site, source, model)
+		if source then
+			awaitCollisionFidelity(model)
+		end
 		validatePOI(model, spec, site)
 		table.insert(staged, { site = site, model = model, old = old :: Model?, source = source })
 	end

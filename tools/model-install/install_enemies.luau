@@ -1,6 +1,6 @@
 --!strict
 -- Change MODE here, then rebuild. No scripts are inserted into the place.
-local MODE: "import" | "standin" = "standin"
+local MODE: "import" | "standin" = "import"
 local MIN_PART_SIZE = 0.05
 -- __INSTALL_COMMON__
 -- stylua: ignore

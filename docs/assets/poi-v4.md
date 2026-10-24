@@ -65,23 +65,39 @@ output):
 | CrimsonContainmentSite | 108 × 100 | 34 | 17,302 | 40 | 9 | Codex |
 
 All eight sites are exported to FBX and GLB with a round-trip check;
-**none are in Studio yet**. The installer was dry-run in the dev place on
+installed in Studio on 2026-10-24 (below). Before that, the installer was dry-run in the dev place on
 the cargo lander in stand-in mode (install, verify, restore) and left the
 original template in place. Renders: `sheet.png` and
 `beauty-three-quarter.png` in each site folder (the other views are not
 committed).
 
-## Studio import (next)
+## In Studio (2026-10-24)
 
-The human imports each `assets/models/poi-v4/<slug>/<POIId>.fbx` with File →
-Import 3D (top-level Model named exactly `<POIId>`), then an agent rebuilds
-the spec and runs the POI commands listed in
-`tools/model-install/out/manifest.json` (`commands.install_pois`, then
-`verify_pois`, then the cleanup). Check: registry startup without warnings,
-generation `Ready` with seed 104729, walk every entrance and ramp, open a
-cache, the Crimson pulse, and phone/tablet/desktop views.
+All eight FBX files were uploaded through Open Cloud with
+`tools/model-install/upload_fbx_open_cloud.py`, inserted into the dev place
+and installed with `install_pois.luau` in `import` mode; `verify_pois`
+printed PASS for all eight. The Open Cloud importer shrank each site so its
+largest part fits the 2048-stud MeshPart limit, so the shared scale step now
+accepts any uniform scale (session log 2026-10-24). The originals are in
+`ServerStorage.ModelBackups.POIs_Pre2026_10_21`. In a fast-mode playtest
+with seed 104729, generation reached Ready, all 16 placements used the mesh
+art, and no POI registry warnings appeared.
 
-- **Uploaded asset IDs:** none yet.
+Uploaded Model assets (group 751477154, `tools/model-install/uploaded-assets.json`):
+
+| Site | Asset ID |
+|---|---|
+| CrashedCargoLander | 135732677944684 |
+| AbandonedDrillSite | 107421737727307 |
+| RoverConvoyWreck | 135446742697482 |
+| CrimsonImpactAnomaly | 96264565912068 |
+| BuriedResearchHabitat | 116534689673677 |
+| BrokenRidgeRelay | 133188141786968 |
+| BrokenMassDriver | 140120328770632 |
+| CrimsonContainmentSite | 114104090158525 |
+
+(verify) Walk every entrance and ramp, the Crimson pulse, cave variants,
+and phone/tablet/desktop views and frame time.
 
 Sources: `assets/models/poi-v4/<slug>/README.md`, `markers.json`,
 `mesh-report.json`, `assets/models/poi-v4/socket-baseline-2026-10-21.json`,

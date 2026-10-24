@@ -47,7 +47,7 @@ From `assets/models/aliens/mesh-report-<Name>.json` and `rig-<Name>.json`:
 | Brute | `BruteAlien` | 7.60 | 1,880 | 23 | `ClubHandle` |
 | Lancer | `RifleAlien` | 7.15 | 1,584 | 22 | `CannonHandle` |
 
-Exported to FBX and GLB; **not yet in Studio**. Stand-in rigs built from the
+Exported to FBX and GLB; installed in Studio on 2026-10-24 (below). Before that, stand-in rigs built from the
 same rig data were installed in the dev place (unsaved) and playtested in
 fast mode: Sword and Rifle aliens walk, idle, strike and hold their tools
 on the new rigs, the Lancer fires bolts from the cannon muzzle, and the Brute
@@ -56,15 +56,23 @@ reused Sword clips. Brute melee damage on players was not observed because
 it was generator-focused (verify). Brute swing clips are the Sword clips
 until a heavier swing is authored (verify).
 
-## Studio import (next)
+## In Studio (2026-10-24)
 
-The human imports `assets/models/aliens/Alien_Scythe.fbx`, `Alien_Brute.fbx`
-and `Alien_Lancer.fbx` with File → Import 3D (top-level Models
-`Alien_Scythe`, `Alien_Brute`, `Alien_Lancer`), then an agent sets
-`MODE = "import"` in `install_enemies.luau`, rebuilds the spec and runs the
-enemy commands in `tools/model-install/out/`.
+The FBX files were uploaded as group-owned Model assets with
+`tools/model-install/upload_fbx_open_cloud.py` (the human ran it with a group
+API key), inserted into the dev place and installed with
+`install_enemies.luau` in `import` mode; `verify_enemies` passed for all
+three (6 Motor6Ds each). In a fast-mode playtest Sword and Rifle aliens and a
+Brute (wave 2 of the day-95 raid, `ClubHandle`, 150 health) spawned on the
+mesh rigs with no EnemyFactory or EnemySystem warnings. Source:
+[installer README](../../tools/model-install/README.md#upload-through-open-cloud),
+session log 2026-10-24.
 
-- **Uploaded asset IDs:** none yet.
+- **Uploaded asset IDs (Model assets, group 751477154):** Scythe
+  `113424849395084`, Brute `115566894061982`, Lancer `108463440109705`
+  (`tools/model-install/uploaded-assets.json`).
+- (verify) Animation feel on the mesh bodies, Brute melee on players, and
+  phone views.
 
 Sources: `assets/models/aliens/README-*.md`, `alien_kit.py`, `build_*.py`,
 `rig-*.json`, `tools/model-install/enemy-install-spec.json`.

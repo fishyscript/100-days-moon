@@ -35,7 +35,6 @@ local function cfClose(a: CFrame, b: CFrame): boolean
 		and (a.UpVector - b.UpVector).Magnitude < AXIS_EPSILON
 end
 
-
 local function uniqueChild(parent: Instance, name: string): Instance?
 	local result: Instance? = nil
 	for _, child in parent:GetChildren() do
@@ -58,7 +57,6 @@ local function requiredPart(parent: Instance, name: string): BasePart
 	assert(found and found:IsA("BasePart"), `Expected BasePart {parent:GetFullName()}.{name}`)
 	return found
 end
-
 
 local function partBounds(part: BasePart, frame: CFrame): (Vector3, Vector3)
 	local cf = frame:ToObjectSpace(part.CFrame)
@@ -85,6 +83,10 @@ end
 -- The native importer can read Blender's FBX units as centimetres, which makes
 -- every import exactly 100x too large (seen 2026-10-20). Snap the measured ratio
 -- to a known unit factor and scale the whole import about its pivot before fitting.
+-- The Open Cloud FBX importer also shrinks a whole model uniformly so its largest
+-- part fits the 2048-stud MeshPart limit (POI sites arrived ~29x and ~42x,
+-- 2026-10-24), so any uniform ratio is accepted too; the rigid fit's 0.05-stud
+-- residual gate still rejects a wrong scale.
 local IMPORT_SCALE_FACTORS = { 100, 10, 0.1, 0.01 }
 local IMPORT_SCALE_TOLERANCE = 0.03
 local function normalizeImportScale(source: Model, expectedSize: Triple, label: string): number
@@ -105,7 +107,14 @@ local function normalizeImportScale(source: Model, expectedSize: Triple, label: 
 			return factor
 		end
 	end
-	error(`{label}: import is {ratio}x the Blender size; reimport with Scale Unit = Studs`, 0)
+	for axis = 1, 3 do
+		if expected[axis] > 0 and math.abs(actual[axis] / expected[axis] / ratio - 1) > IMPORT_SCALE_TOLERANCE then
+			error(`{label}: import is non-uniformly scaled ({ratio}x overall); reimport with Scale Unit = Studs`, 0)
+		end
+	end
+	source:ScaleTo(source:GetScale() / ratio)
+	print(`{label}: import was uniformly {ratio}x the Blender size; scaled down to match`)
+	return ratio
 end
 
 type Fit = { rotation: CFrame, translation: Vector3, yaw: number, rms: number, maximum: number, mirrored: boolean }
@@ -172,4 +181,3 @@ local function fitImport(parts: { [string]: BasePart }, objects: { ObjectSpec },
 	)
 	return best, mirrorBest
 end
-

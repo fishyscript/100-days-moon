@@ -108,9 +108,9 @@ None. Raid attributes are run-local replicated state.
 - Rename `Test_RaidDropLanding` to `RaidLanding` and keep it in
   `ReplicatedStorage.Shared.Assets.VFX`, where the other authored effects
   live. Add `ImpactTime = 1.18` on its root.
-- Before this ships, upload the 11 textures and replace every
-  `rbxasset://textures/vfx-preview/` address with its
-  `rbxassetid://<imageId>` (prerequisite; IDs go in the asset brief).
+- Textures: done 2026-10-25. All 11 are uploaded under the group and the
+  template uses their `rbxassetid://<imageId>` addresses (IDs in the asset
+  brief).
 - The template exists only in the Team Create place. After the swap, save a
   backup with Studio's Save to File as
   `assets/vfx/Test_RaidDropLanding/RaidLanding.rbxm`.

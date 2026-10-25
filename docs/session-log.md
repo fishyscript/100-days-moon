@@ -1663,13 +1663,16 @@ controls spec decision, then the raid pacing measurement.
   - Camp captures need the shield dome's 29 hex emitters off. They were
     disabled for the captures and restored, along with the dome's
     transparency and `ShowDevelopmentGui`.
-- **Status:** look settled; no game code changed. All emitters still use
-  `rbxasset://textures/vfx-preview/59e8d55e-*` addresses, which show only on
-  this PC. No uploads yet.
-- **Next:** the human uploads the 11 PNGs as Decals under group 751477154
-  and passes on the image IDs; then swap the preview addresses, fill the
-  brief's ID table, rename the template to `RaidLanding`, save an `.rbxm`
-  backup, and wire it once the spec is approved.
+- **Status:** look settled; no game code changed. The human uploaded the
+  11 textures under group 751477154 (all moderated "Approved"). The upload
+  script could not resolve image IDs, so they were read in Studio with
+  `InsertService:LoadAsset(decalId)`. The template's 30 emitters and 2
+  trails now use the uploaded image IDs, and no `vfx-preview` address is
+  left in the place. All 11 preload with Success, and captures at 1.25 s
+  and 2.4 s match the preview look. IDs: the
+  [brief](assets/test-raid-drop-landing.md#textures-and-uploads).
+- **Next:** once the spec is approved, rename the template to `RaidLanding`,
+  save an `.rbxm` backup, and wire it.
 - **Open (verify):** the spec's four questions (UFO carriers, first contact,
   Moon weight of the rocks, other groups); the look on a phone; full-speed
   timing in a real raid.

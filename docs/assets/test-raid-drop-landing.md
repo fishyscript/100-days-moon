@@ -64,22 +64,26 @@ GraphicsQuality on a running client.
 Eleven textures, uploaded as Decals under the group that owns the place
 (751477154). Use each upload's **imageId**, not its decal ID.
 
-| File | Kind | Used by | Image ID |
-|---|---|---|---|
-| `Flare.png` (512) | light, four-point flare | SkyCore, SkyFlicker, SkyImplode, HeadFlare | (pending) |
-| `SkyGlow.png` (256) | light, round glow | FlashShrink, HeadGlow, HeadEmbers, StreakFill, StreakCore | (pending) |
-| `WideGlow.png` (256) | light, wide glow | SkyHalo, SkyHaloDeep, ColumnGlow, GroundGlow | (pending) |
-| `LensStreak.png` (256) | light, horizontal streak | SkyGather, FlareLine, FlareSpike, ScatterStreaks, ScatterBlack | (pending) |
-| `SoftDisc.png` (256) | solid soft disc | Backing | (pending) |
-| `StreakTrail.png` (512) | trail strip, head at top | CoreTrail, GlowTrail | (pending) |
-| `ImpactFlash.png` (512) | drawn spiky flash | Flash | (pending) |
-| `ImpactStars.flipbook.png` (4x4) | drawn spike burst | StarsColour, StarsBlack, StarsWhite | (pending) |
-| `RegolithDust.flipbook.png` (4x4) | mottled heavy dust | ColumnDust, ColumnDark, Skirt, HangHaze | (pending) |
-| `DustRing.flipbook.png` (4x4) | ragged dust ring | RingEnergy, RingDust | (pending) |
-| `Rocks.flipbook.png` (2x2, Random) | four angular rocks | Debris | (pending) |
+| File | Kind | Used by | Decal ID | Image ID |
+|---|---|---|---|---|
+| `Flare.png` (512) | light, four-point flare | SkyCore, SkyFlicker, SkyImplode, HeadFlare | 82450244281120 | 126954945301712 |
+| `SkyGlow.png` (256) | light, round glow | FlashShrink, HeadGlow, HeadEmbers, StreakFill, StreakCore | 76158013509431 | 131050098679151 |
+| `WideGlow.png` (256) | light, wide glow | SkyHalo, SkyHaloDeep, ColumnGlow, GroundGlow | 122142697164910 | 129002332518454 |
+| `LensStreak.png` (256) | light, horizontal streak | SkyGather, FlareLine, FlareSpike, ScatterStreaks, ScatterBlack | 135627938576056 | 94941864878153 |
+| `SoftDisc.png` (256) | solid soft disc | Backing | 96582088629493 | 99138917142970 |
+| `StreakTrail.png` (512) | trail strip, head at top | CoreTrail, GlowTrail | 113490877752620 | 135278241334869 |
+| `ImpactFlash.png` (512) | drawn spiky flash | Flash | 96069758530877 | 97789049891982 |
+| `ImpactStars.flipbook.png` (4x4) | drawn spike burst | StarsColour, StarsBlack, StarsWhite | 119317305838088 | 120388300738420 |
+| `RegolithDust.flipbook.png` (4x4) | mottled heavy dust | ColumnDust, ColumnDark, Skirt, HangHaze | 78419927890358 | 81132481843803 |
+| `DustRing.flipbook.png` (4x4) | ragged dust ring | RingEnergy, RingDust | 90374087926557 | 138903219197077 |
+| `Rocks.flipbook.png` (2x2, Random) | four angular rocks | Debris | 95953618583467 | 125243741169540 |
 
-Until the IDs are in, every emitter and trail points at
-`rbxasset://textures/vfx-preview/59e8d55e-<name>.png`, which shows only in
-Studio on the computer that drew them. Replace every preview address before
-the effect ships ([tools.md](../../.claude/skills/roblox-vfx-animation/references/tools.md),
-"Leftovers").
+Uploaded 2026-10-25 by the human with `upload.mjs` (all 11 moderated
+"Approved"). The script could not resolve the image IDs, so they were read
+in Studio with `InsertService:LoadAsset(decalId)` and each Decal's
+`Texture`. The template's 30 emitters and 2 trails now use
+`rbxassetid://<imageId>`; no `vfx-preview` address is left in the place.
+The first preload right after upload failed with "Asset content
+representation is being generated"; a later `PreloadAsync` returned
+Success for all 11, and captures at 1.25 s and 2.4 s match the preview
+look.

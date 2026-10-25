@@ -1717,5 +1717,5 @@ controls spec decision, then the raid pacing measurement.
   (no in-play screenshot: the player camera does not face the drop); first
   contact's landing (it ran during `SkipOpening` before the logger was on);
   late join, cancellation mid-landing, the other fronts, slopes, phone
-  performance and CameraShake off. The `.rbxm` backup of `RaidLanding` is
-  still to be saved from Studio.
+  performance and CameraShake off. The human chose to skip the `.rbxm`
+  backup of `RaidLanding` for now; the template lives only in the place file.

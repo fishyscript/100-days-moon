@@ -63,7 +63,7 @@ Coordinates the opening first-contact raid and recurring raids, including party 
   [config](../../src/shared/Config/GameConfig.luau).
 - The Studio template was renamed to `RaidLanding`, given `ImpactTime = 1.18`
   and floatier rocks on 2026-10-25 ([asset brief](../assets/test-raid-drop-landing.md));
-  an `.rbxm` backup is still to be saved. (verify) Check full-speed flash/sound/spawn
+  no `.rbxm` backup yet (skipped by the human, 2026-10-25). (verify) Check full-speed flash/sound/spawn
   alignment, six-front facing, uneven ground, late joins, cancellation,
   phone/tablet/desktop rendering, Performance Mode and CameraShake settings
   against the [spec's acceptance checks](../specs/raid-landing-fx.md).

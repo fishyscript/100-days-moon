@@ -42,6 +42,11 @@ breaks hard rule 1.
   `require(game.ReplicatedStorage.Shared.Modules.VFXEmit:Clone())`.
   `VFXCapture` keeps its state in `Workspace._VFXCapture`, so a cloned
   copy still steps a capture another call started.
+- The cache also holds the modules VFXEmit requires. After Rojo pushes a
+  `GameConfig` change, edit mode keeps the old config until the place is
+  reopened (seen 2026-10-25: `VFX_EMIT` missing in edit mode while the
+  synced source had it). Ask the user to reopen the place before
+  edit-mode captures; a playtest always loads fresh code.
 
 Effect templates, preview markers and textures are instances, not
 scripts: building and tuning them with `execute_luau` and `VFXBuild` is

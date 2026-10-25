@@ -56,6 +56,7 @@ Sources: [hook](../../src/server/Systems/StudioDebugHook.luau),
 | `JumpToDay:n` | same, and `CurrentDay < n < TOTAL_DAYS_TO_WIN` | With `k` delivered rescues, silently sets the module day to `n - 1 - k`, syncs cadence for that day and requests EndDay in the same resumption. Rejects if the pre-boundary day would move backwards. Only the final day is published. Done only on day `n` exactly; passing it fails `DayOvershoot:Expected=n:Actual=m`, with `RescueDuringBoundary:` after `DayOvershoot:` when the delivered count changed after the command was accepted. |
 | `OpenCache` | NormalRun, no cinematic, no day banner | Opens the nearest sealed supply cache for the first living participant through `LootCacheSystem.StudioOpenNearest`, which runs the same checks as the prompt (distance, alive, cooldown) and the same reward path. Done is `Opened=<POIInstanceId>`; `CacheRefused:<reason>` otherwise. Added 2026-10-21 because simulated input cannot hold a ProximityPrompt in a headless Studio session. |
 | `AddFuel:n` | NormalRun, no cinematic, no day banner | Adds `n` raw fuel units (1 through `MAX_FUEL_UNITS`) through `ShieldGenerator.AddFuel`, the same path a corpse uses, so nearby hostiles, phase gates and capacity still refuse it (`FuelRefused`). Done is `Level=<n>:Fuel=<percent>`. Added 2026-10-21 to reach generator level 2+ for POI cache playtests. |
+| `DrainShield` | NormalRun, no cinematic, no day banner | Takes no argument; calls `ShieldGenerator.DamageShield(GENERATOR.PRESENTATION.SHIELD_COLLAPSE.DEBUG_DRAIN_DAMAGE)` through the same normal-run gate as `AddFuel`. Ordinary raid activity is allowed. Done is `Level=<n>:Fuel=<percent>`, rounded as for `AddFuel`. Sources: [hook](../../src/server/Systems/StudioDebugHook.luau), [command rules](../../src/shared/Modules/StudioDebugCommandRules.luau), [config](../../src/shared/Config/GameConfig.luau). |
 | `StartRaid` / `StartRaid:index` | same, and no raid running, waiting or queued (`RaidBusy`) | Calls `RaidDirector.StudioStartRaid`, which validates the index (2 through `#GameConfig.RAIDS.SCHEDULE`) and uses the real `startRaid` path. Uses a unique `StudioRaid_` counter id and a raid number above 1, without consuming the recurring-raid sequence. Done means its cinematic or a later raid state was published, not that the raid finished. |
 
 Sources: [hook](../../src/server/Systems/StudioDebugHook.luau),
@@ -277,6 +278,7 @@ hook reads:
   `MAX_COAL_PIECES = 10`, `COAL_PIECE_GAP_SECONDS = 1`,
   `COAL_CARRY_STANDOFF_STUDS = 6`)
 - `RUN.TOTAL_DAYS_TO_WIN`
+- `GENERATOR.PRESENTATION.SHIELD_COLLAPSE.DEBUG_DRAIN_DAMAGE` for `DrainShield`.
 - `RUN_OPENING.PHASES`, `RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT`,
   `RUN_OPENING.PICKAXES.ITEM_ATTRIBUTE_NAME` and
   `RUN_OPENING.CORPSE_FUEL.REQUIRED_ATTRIBUTE_NAME`
@@ -304,6 +306,13 @@ length. Sources:
 [DayCycle](../../src/server/Systems/DayCycle.luau).
 
 ## Known issues
+
+- (verify) `DrainShield` is checked offline for parsing, argument refusal,
+  the normal-run gates, repeated commands and the damage call; its real shield
+  collapse timing, placement and cleanup still need a dev-place Play check.
+  Sources: [tests](../../src/server/Tests/StudioDebugCommandRulesTests.luau),
+  [ShieldPowerFxController](../../src/client/Controllers/ShieldPowerFxController.luau),
+  [acceptance checks](../specs/shield-collapse-fx.md#playtest-acceptance).
 
 - (verify) DeliverCoal is covered offline only; no Studio tools were used for
   this addition. Check real coal-node eligibility and a normal mining swing's

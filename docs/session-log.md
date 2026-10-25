@@ -1823,3 +1823,39 @@ controls spec decision, then the raid pacing measurement.
   `ShieldCollapseRules` and the `DrainShield` debug verb.
 - **Open (verify):** the look on the real MK1-MK5 generators, full speed, on
   a phone, and at shield levels 2-5.
+
+## 2026-10-25 - Codex (Claude review) - Shield collapse wiring
+
+- **Changed:** implemented the approved [shield-collapse spec](specs/shield-collapse-fx.md)
+  with [ShieldPowerFxController](../src/client/Controllers/ShieldPowerFxController.luau),
+  pure [ShieldCollapseRules](../src/shared/Modules/ShieldCollapseRules.luau),
+  presentation config in [GameConfig](../src/shared/Config/GameConfig.luau),
+  and the no-argument `DrainShield` verb in
+  [StudioDebugHook](../src/server/Systems/StudioDebugHook.luau) and
+  [StudioDebugCommandRules](../src/shared/Modules/StudioDebugCommandRules.luau).
+  Marker bindings use baselines; falling edges play a scaled, positioned clone
+  with cancellable playback. No restore behavior, sound, camera kick or low-fuel
+  warning was added; VFXEmit and the authored template were left unchanged.
+- **Status:** implementation done, uncommitted as requested. The
+  [default rules runner](../tools/expedition-integration/run-rules-tests.mjs)
+  passes 23 reports, including 78
+  [collapse cases](../src/server/Tests/ShieldCollapseRulesTests.luau), 133 debug
+  command cases and 557 hook runtime checks in
+  [StudioDebugCommandRulesTests](../src/server/Tests/StudioDebugCommandRulesTests.luau).
+  `ResolveOutward` uses three Vector3 inputs plus the offset threshold because
+  the runner's general CFrame stub lacks pivot properties. Offline type analysis
+  reports no errors in the seven touched Luau files; `stylua --check` passes
+  for all seven. Dependency diagnostics remain outside this change (verify
+  in the native client). The generated sourcemap was removed after analysis.
+- **Review (Claude):** accepted with two fixes: the controller now finds the
+  map by `RAIDS.GAME_MAP_NAME` with any class (it required a `Folder`), and a
+  marker streaming out no longer stops a playing collapse, which does not need
+  the marker. Rules suite rerun: 23 reports pass; StyLua and luau-lsp clean on
+  the touched files.
+- **Next / open (verify):** Studio was not run, as requested. Follow the
+  [acceptance checklist](specs/shield-collapse-fx.md#playtest-acceptance):
+  `StudioFastMode`, `SkipOpening`, wait for the banner, then `DrainShield`;
+  verify levels 1/3/5, timing, raid damage, restart/drain, streaming and late
+  joins, distant visibility, phone Performance Mode, cleanup and console output.
+  System details: [ShieldGenerator](systems/ShieldGenerator.md#shield-collapse-presentation),
+  [debug hook](systems/StudioDebugHook.md), [VFXEmit](systems/VFXEmit.md).

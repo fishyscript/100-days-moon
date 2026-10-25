@@ -28,6 +28,7 @@ local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 local StudioDebugHook = { Priority = 120 }
 local CONFIG = GameConfig.STUDIO_TEST.DEBUG_HOOK
+local SHIELD_COLLAPSE = GameConfig.GENERATOR.PRESENTATION.SHIELD_COLLAPSE
 local OPENING = GameConfig.RUN_OPENING
 local PHASES = OPENING.PHASES
 local PHASE_ORDER: { [string]: number } = {
@@ -688,6 +689,13 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 			error(rejected, 0)
 		end
 		assert(ShieldGenerator.AddFuel(command.argument :: number), "FuelRefused")
+		return `Level={ShieldGenerator.GetLevel()}:Fuel={math.floor(ShieldGenerator.GetFuelPercent() + 0.5)}`
+	elseif command.verb == "DrainShield" then
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		ShieldGenerator.DamageShield(SHIELD_COLLAPSE.DEBUG_DRAIN_DAMAGE)
 		return `Level={ShieldGenerator.GetLevel()}:Fuel={math.floor(ShieldGenerator.GetFuelPercent() + 0.5)}`
 	elseif command.verb == "StartRaid" then
 		local started, idOrReason = RaidDirector.StudioStartRaid(command.argument :: number?)

@@ -38,6 +38,7 @@ function Tests.Run(): TestReport
 			"AddFuel:300",
 			"AddFuel:5000",
 			"OpenCache",
+			"DrainShield",
 		}
 	do
 		local command, reason = Rules.Parse(raw, limit)
@@ -96,6 +97,9 @@ function Tests.Run(): TestReport
 		"AddFuel:1:2",
 		"OpenCache:",
 		"OpenCache:1",
+		"DrainShield:",
+		"DrainShield:1",
+		"DrainShield:extra",
 		string.rep("x", limit + 1),
 	}
 	for _, raw in invalidInputs do
@@ -142,6 +146,7 @@ function Tests.Run(): TestReport
 	expect(Rules.Validate({ verb = "JumpToDay", argument = 100 }, context) ~= nil, "cannot jump to win")
 	expect(Rules.Validate({ verb = "Other", argument = nil } :: any, context) ~= nil, "unknown parsed verb")
 	expect(Rules.Validate({ verb = "EndDay", argument = 2 } :: any, context) ~= nil, "forged argument")
+	expect(Rules.Validate({ verb = "DrainShield", argument = 2 }, context) == "BadArgument", "drain takes no argument")
 	return table.freeze({ casesTested = cases })
 end
 
@@ -700,6 +705,66 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		table.clear(f.publishedDays)
 		f.hook = f.load("StudioDebugHook")
 		return f
+	end
+	do
+		local f = fixture()
+		f.level = 3
+		f.busy = true
+		local damageCalls = 0
+		f.modules.ShieldGenerator.DamageShield = function(amount: number): ()
+			expect(
+				amount == GameConfig.GENERATOR.PRESENTATION.SHIELD_COLLAPSE.DEBUG_DRAIN_DAMAGE,
+				"configured drain damage"
+			)
+			damageCalls += 1
+		end
+		f.modules.ShieldGenerator.GetFuelPercent = function(): number
+			return 0
+		end
+		f.hook.Init()
+		for _ = 1, 2 do
+			f.command("DrainShield")
+			f.step(0)
+			expect(
+				f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "Level=3:Fuel=0",
+				"drain uses normal damage path during raids and reports level/fuel"
+			)
+		end
+		expect(damageCalls == 2, "each drain command applies damage exactly once")
+	end
+	for _, gate in { "FastMode", "Run", "Opening", "Cinematic", "Banner" } do
+		local f = fixture()
+		local damageCalls = 0
+		f.modules.ShieldGenerator.DamageShield = function(_amount: number): ()
+			damageCalls += 1
+		end
+		f.hook.Init()
+		if gate == "FastMode" then
+			f.attrs.StudioFastMode = false
+		elseif gate == "Run" then
+			f.active = false
+		elseif gate == "Opening" then
+			f.phase = "RestoreGenerator"
+		elseif gate == "Cinematic" then
+			f.cinematic = true
+		else
+			f.attrs.OpeningDayOneStartedAt = f.now
+		end
+		f.command("DrainShield")
+		f.step(0)
+		expect(f.attrs.StudioDebugStatus == "Rejected" and damageCalls == 0, `drain respects {gate} gate`)
+	end
+	do
+		local f = fixture()
+		local damageCalls = 0
+		f.modules.ShieldGenerator.DamageShield = function(_amount: number): ()
+			damageCalls += 1
+		end
+		f.hook.Init()
+		f.command("DrainShield")
+		f.cinematic = true
+		f.step(0)
+		expect(f.attrs.StudioDebugStatus == "Failed" and damageCalls == 0, "drain rechecks gate before damage")
 	end
 	local function coalFixture(count: number): any
 		local f = fixture()

@@ -3156,6 +3156,17 @@ local GameConfig = {
 				OFFLINE_MATERIAL = Enum.Material.SmoothPlastic,
 				OFFLINE_COLOR_MULTIPLIER = 0.12,
 			},
+			SHIELD_COLLAPSE = {
+				TEMPLATE_NAME = "ShieldCollapse",
+				REFERENCE_RADIUS_ATTRIBUTE = "ReferenceRadius",
+				CORE_ATTACHMENT_NAME = "Core",
+				VENT_ATTACHMENT_NAME = "Vent",
+				CORE_PART_NAME = "GEN_Anim_Core_Neon",
+				MIN_SCALE = 0.5,
+				MAX_SCALE = 3,
+				MIN_CORE_OFFSET_STUDS = 0.25,
+				DEBUG_DRAIN_DAMAGE = 1e9,
+			},
 			FUEL_ACCEPT_VFX = {
 				ASSETS_FOLDER_NAME = "Assets",
 				VFX_FOLDER_NAME = "VFX",

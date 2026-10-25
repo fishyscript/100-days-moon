@@ -37,6 +37,8 @@ drop effect. Other VFX controllers keep their pooled emitters. Sources:
 The authored template and full-speed timing/settings/mobile behavior remain
 Studio checks (verify).
 
+The second game use is shield collapse in [ShieldPowerFxController](../../src/client/Controllers/ShieldPowerFxController.luau), which prepares a scaled clone at the marker's falling edge and plays it through `VFXEmit` (native timing, placement and phone behavior: verify).
+
 ## Studio-only tools
 
 [VFXBuild](../../src/shared/Modules/VFXBuild.luau) builds instances from

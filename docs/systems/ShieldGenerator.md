@@ -37,6 +37,58 @@ swaps only `Workspace.GameMap.Generator.Visual`; the legacy `Root` still drives
 `GeneratorVisualAnchor` and `ShieldOrigin`. Brief: [shield-generator](../assets/shield-generator.md);
 tool: `tools/model-install/README.md`.
 
+## Shield collapse presentation
+
+[ShieldPowerFxController](../../src/client/Controllers/ShieldPowerFxController.luau)
+starts at priority 75, after the HUD controllers, and watches
+`Workspace.GameMap.GeneratorMarker.IsActive`. Only a boolean `true` to `false`
+edge with boolean `StartupPowerRestored=true` plays `ShieldCollapse`. Initial
+binding, late joins and streaming returns establish a baseline; restoring power
+plays nothing. Marker and GameMap replacement disconnect old listeners but
+leave a playing effect alone, since it does not need the marker and removes
+itself. The map is found by `RAIDS.GAME_MAP_NAME` and any class is accepted.
+There is no player-life filter, remote, Workspace state
+mirror or per-frame controller loop. Sources:
+[controller](../../src/client/Controllers/ShieldPowerFxController.luau),
+[rules](../../src/shared/Modules/ShieldCollapseRules.luau),
+[loader](../../src/client/init.client.luau).
+
+The controller validates finite positive radius/reference radius and finite
+Vector3 centre components, falling back to the marker position for a bad centre.
+It scales a prepared clone by `ShieldRadius / ReferenceRadius`, clamped to
+0.5-3, relative to its authored scale, and pivots it to the shield centre.
+When the live generator is present, `Core` follows `GEN_Anim_Core_Neon` with
+its +X facing flat outward (pivot front within 0.25 studs, then +X for a
+degenerate front); `Vent` moves to the bounding-box top centre. Missing streamed
+generator geometry leaves the corresponding scaled template defaults.
+`ResolveOutward` takes core position, pivot position and pivot look vector as
+Vector3s because the shared runner's general CFrame stub lacks these properties.
+Sources: [controller](../../src/client/Controllers/ShieldPowerFxController.luau),
+[rules](../../src/shared/Modules/ShieldCollapseRules.luau),
+[config](../../src/shared/Config/GameConfig.luau),
+[runner](../../tools/expedition-integration/run-rules-tests.mjs).
+
+The prepared clone is passed to `VFXEmit.play` and destroyed; a new collapse
+stops the previous handle, and completion releases it. Missing templates warn
+once. Performance Mode uses VFXEmit's existing burst scaling; this controller
+adds no sound, camera kick, low-fuel warning or restore effect. Sources:
+[controller](../../src/client/Controllers/ShieldPowerFxController.luau),
+[VFXEmit](../../src/shared/Modules/VFXEmit.luau),
+[spec](../specs/shield-collapse-fx.md).
+
+Offline coverage includes trigger validation, scale bounds and outward vectors
+in [ShieldCollapseRulesTests](../../src/server/Tests/ShieldCollapseRulesTests.luau).
+For the native check, use `StudioFastMode`, `SkipOpening`, wait for the day
+banner to clear, then `DrainShield` through
+[StudioDebugHook](../../src/server/Systems/StudioDebugHook.luau).
+(verify) Timing against the disappearing dome, MK1/MK3/MK5 placement, damage
+and repeated restart/drain cycles, late joins and streaming, distant visibility,
+phone/touch performance with Performance Mode on/off, console output and
+approximately 6.5-second cleanup remain Studio acceptance checks; Studio was
+not run for this implementation. Sources:
+[acceptance checklist](../specs/shield-collapse-fx.md#playtest-acceptance),
+[asset brief](../assets/shield-collapse.md).
+
 ## Known issues
 
 - Settings step 9: [GeneratorFuelVfxController](../../src/client/Controllers/GeneratorFuelVfxController.luau)

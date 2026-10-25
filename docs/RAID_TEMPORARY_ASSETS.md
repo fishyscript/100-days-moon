@@ -15,7 +15,7 @@ Do not rename any contract path listed below unless its matching
 
 ## Replacement status
 
-- [x] Integrate authored `UFOSmall` raid carriers
+- [x] Integrate authored `UFOSmall` raid carriers (retired 2026-10-25; see below)
 - [x] Replace `RaidDropFX` (every drop plays `RaidLanding`, 2026-10-25)
 - [x] Retire `RaidAlert` in favor of the Foundation raid strip
 - [ ] Replace `WarningTone`
@@ -39,37 +39,9 @@ Sources: [specs/raid-landing-cinematic.md](specs/raid-landing-cinematic.md)
 section 2, [specs/raid-landing-fx.md](specs/raid-landing-fx.md),
 [asset brief](assets/test-raid-drop-landing.md).
 
-## `UFOSmall` raid carrier
+## `UFOSmall` raid carrier (retired 2026-10-25)
 
-Authoring contract:
-
-```text
-ServerStorage.Assets.Enemies.UFOSmall [Model, Archivable]
-|-- Primary [BasePart, Model.PrimaryPart]
-`-- VFX [BasePart]
-```
-
-At server initialization, the script-free authored model is sanitized and
-copied to `ReplicatedStorage.RaidPresentationAssets.UFOSmallRuntimeTemplate`.
-The server publishes only carrier paths, synchronized cutscene timestamps,
-camera targets, and raid-front identifiers under
-`Workspace.Runtime.RaidUFOState`; each client owns its visual clones and
-evaluates the same path locally for smooth motion and rejoin-safe
-reconstruction.
-
-- Keep `Primary` assigned as `Model.PrimaryPart` and keep `VFX` as a BasePart.
-- Keep the model script-free. Runtime copies are anchored, noncolliding,
-  nontouching, and nonqueryable.
-- `VFX.Size.Y` is the tractor-beam extension axis. Its current local positive Y
-  points downward, allowing the controller to preserve the authored upper face
-  while extending toward the ground.
-- One carrier is created for every attack front used by any wave in the raid
-  (currently one or two). Their arrivals are serialized by the shared cinematic
-  timeline; deployment retries and later waves reuse them.
-- Entry, hover, beam, focus offset, and departure tuning live under
-  `GameConfig.RAIDS.PRESENTATION.UFO`.
-- The carrier is visual only. Alien creation, placement, damage, and completion
-  remain server-authoritative in the existing raid systems.
+The raid UFO carriers are gone. Each raid now opens with a single landing shot that shows wave 1's first group land ([RaidCutsceneSystem](systems/RaidCutsceneSystem.md), [spec](specs/raid-landing-cinematic.md)). The carrier code and config were removed, and the Studio model `ServerStorage.Assets.Enemies.UFOSmall` and the `UFOEnter` (rbxassetid://5077617448), `UFOHover` (rbxassetid://126239476541967) and `UFOExit` (rbxassetid://595186077) sounds were deleted from the place; its version history holds the last copy.
 
 ## `RaidAlert`
 

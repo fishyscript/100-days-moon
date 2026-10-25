@@ -378,7 +378,8 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			StudioStartRaid = function(_index: number?): (boolean, string)
 				f.busy = true
 				f.attrs.RaidId = "StudioRaid_test"
-				f.attrs.RaidState = "Cinematic"
+				f.attrs.RaidState = f.raidStateAtStart or "Cinematic"
+				f.attrs.RaidWave = 1
 				return true, "StudioRaid_test"
 			end,
 		}
@@ -1736,12 +1737,16 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			"skip succeeds through the retry"
 		)
 	end
-	do
+	for _, state in { "Cinematic", "Dropping", "Active" } do
 		local f = fixture()
+		f.raidStateAtStart = state
 		f.hook.Init()
 		f.command("StartRaid")
 		f.step(0)
-		expect(f.attrs.StudioDebugStatus == "Done" and f.busy, "raid command done on cinematic, raid continues")
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.busy and f.attrs.RaidWave == 1,
+			`raid command completes on landing {state} publication; raid continues`
+		)
 	end
 	do
 		local f = fixture()

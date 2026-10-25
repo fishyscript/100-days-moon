@@ -271,11 +271,11 @@ level 2 like the rest of POI loot and are one-shot per run.
   has claimed a pickaxe or the 30-second collection deadline has passed.
   With no pickups, collection waits indefinitely. Starter pickaxes lie flat
   on the ground, and unclaimed tools remain available. The actual generator
-  stays at level 0; approach, deployment and UFO presentation use level-1 geometry. Opening
+  stays at level 0; approach, deployment and the landing shot use level-1 geometry. Opening
   Sword Aliens have 45 health, and deployment stays within a validated
   28-40-stud ring around camp (34-stud preferred center). These values apply
   only to First Contact; ordinary enemy health and later raid ranges remain.
-- The existing warning and UFO cinematic precede combat. Health and survival
+- The existing warning and landing cinematic precede combat. Health and survival
   drain remain protected while the crew fights. There is no preparation
   countdown, emergency knife, or fuel-cell reserve.
 - First Contact permits movement, weapon selection and combat, plus claiming
@@ -323,7 +323,7 @@ level 2 like the rest of POI loot and are one-shot per run.
 - First Contact uses one approach for both waves. The second wave waits for the
   first wave to be defeated and the existing intermission to finish. Party
   scaling still applies; no individual crafting or hit requirement delays a crew.
-- First Contact guidance follows the actual carrier approach during warning,
+- First Contact guidance follows the first landing's drop during warning (verify),
   then live enemies during combat. It stays available even near camp, including
   offscreen targets, and shrinks when the nearby threat is visible and unobscured.
 - During dropping, active waves, and intermissions, a participant at least 120
@@ -344,29 +344,29 @@ level 2 like the rest of POI loot and are one-shot per run.
   at the level-five perimeter. Scaled counts are divided into balanced groups
   of at most three, and each group receives one arrival cue before its members
   deploy one at a time across randomized, separated ground positions.
-- At warning time, the server publishes one revisioned, absolute-time cinematic
-  plan containing every `UFOSmall` carrier front the raid will use. Every
-  connected run participant sees the same serial sequence: gameplay UI and
-  controls are suspended under a black fade, a client-owned cinematic camera
-  visits each front, and each carrier sweeps in along its curved,
-  sigmoid-timed path before deploying its rotating tractor beam. The final
-  black transition restores the participant's current gameplay or spectator
-  camera and exact UI state before the server permits deployment. The sequence
-  is data-driven for any configured carrier count, late clients seek the active
-  shot instead of replaying expired arrivals, and no client acknowledgement can
-  delay or accelerate combat.
+- At warning time, the server publishes one revisioned, absolute-time landing
+  cinematic (decided 2026-10-25; it replaced the `UFOSmall` carrier sequence).
+  Every connected run participant sees the same shot: gameplay UI and controls
+  are suspended under a black fade, a client-owned camera off to the side of
+  wave 1's first front holds on the empty sky while the alarm sounds, then the
+  first group lands (sky glow, streak, impact, dust column). The final black
+  transition restores the participant's gameplay or spectator camera and UI,
+  and the first aliens appear in the hanging dust as control returns. Late
+  clients seek the active shot instead of replaying it, and no client
+  acknowledgement can delay or accelerate combat.
+  [Spec](specs/raid-landing-cinematic.md), [system](systems/RaidCutsceneSystem.md).
 - Oxygen and hunger drain pause while the mandatory raid cinematic owns player
   control. The server releases active crafting/item-drag leases, clears sprint,
   and anchors each living participant's character root for the same interval;
   server gameplay requests are rejected until the root is restored.
   The cinematic lasts at least the existing warning duration, so First Contact
-  retains its warning-plus-drop hostile timing floor. Carrier visuals remain
-  client-local and cosmetic; UFO state never determines enemy creation, damage,
-  placement, or raid completion.
-- The reusable temporary `RaidDrop` presentation is tracked in
-  [RAID_TEMPORARY_ASSETS.md](RAID_TEMPORARY_ASSETS.md). Moon rovers, ships,
-  additional enemy types, and cinematic arrivals can replace that presentation
-  without changing the raid lifecycle.
+  retains its hostile timing floor: no alien spawns before control returns.
+  The landing visuals are client-local and cosmetic; they never determine
+  enemy creation, damage, placement, or raid completion.
+- Every alien group lands with the full landing effect (`RaidLanding`,
+  2026-10-25), replacing the temporary `RaidDrop` presentation; see
+  [RAID_TEMPORARY_ASSETS.md](RAID_TEMPORARY_ASSETS.md) and
+  [assets/test-raid-drop-landing.md](assets/test-raid-drop-landing.md).
 - SwordAliens remove three raw shield units per successful shield strike.
 - BruteAliens (day 35 and later, plus late expedition POIs) are the slow,
   heavy melee type: 150 health, walk speed 9, a 5.5-stud reach, 35 damage per

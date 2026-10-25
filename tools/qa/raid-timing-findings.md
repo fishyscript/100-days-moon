@@ -1,5 +1,8 @@
 # I19: first recurring raid versus startup shield fuel
 
+> Historical timing audit: its pre-step-2 carrier and post-cinematic deployment measurements below are superseded by the landing cinematic. Current ordinary publication-to-gameplay remains 8.6 s, impact is 6.05 s, and first creation is gated at gameplay rather than another 2 s later. First Contact additionally retains its independent hostile floor. Sources: `docs/specs/raid-landing-cinematic.md`, `src/server/Modules/RaidCutsceneSystem.luau`, `src/shared/Modules/RaidCutsceneTimeline.luau`, `src/server/Modules/RaidArrival.luau`. Current Studio timings are (verify).
+
+
 Source investigation, 2026-10-17. No Studio execution or gameplay changes were performed. All times below are source-derived schedules or explicitly labelled estimates, not observations from Play. References use the working-tree line numbers checked for this investigation; concurrent edits can move them.
 
 ## Verdict

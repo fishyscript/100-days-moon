@@ -15,7 +15,7 @@ phone/tablet appearance and tap feel remain (verify).
 
 ## Purpose
 
-Owns server sprint intent, authoritative WalkSpeed and the replicated `IsSprinting` state. The client requests intent with Shift or a touch toggle; hunger and the server's character checks decide whether it activates. [Server](../../src/server/Systems/SprintSystem.luau), [client](../../src/client/Controllers/SprintController.luau). Related: [player animation](PlayerAnimationController.md), [raid cinematic locks](RaidUFOPresentationSystem.md).
+Owns server sprint intent, authoritative WalkSpeed and the replicated `IsSprinting` state. The client requests intent with Shift or a touch toggle; hunger and the server's character checks decide whether it activates. [Server](../../src/server/Systems/SprintSystem.luau), [client](../../src/client/Controllers/SprintController.luau). Related: [player animation](PlayerAnimationController.md), [raid cinematic locks](RaidCutsceneSystem.md).
 
 ## Code
 

@@ -1744,3 +1744,45 @@ controls spec decision, then the raid pacing measurement.
   `RaidDropFX`.
 - **Next:** step 2, remove the UFO carriers and add the landing cinematic
   (brief `tmp/codex-briefs/raid-landing-step2.md`).
+
+
+## 2026-10-25 - Claude (Codex implementation) - UFO carriers removed; landing cinematic
+
+- **Changed:** step 2 of [raid-landing-cinematic.md](specs/raid-landing-cinematic.md).
+  The raid UFO carriers are gone: `RaidUFOSystem` became the generic
+  [RaidCutsceneSystem](systems/RaidCutsceneSystem.md); the carrier
+  controller, motion rules, tests, config and `UFO_*` sound keys were deleted;
+  `UFO.CUTSCENE` moved to `RAIDS.PRESENTATION.CUTSCENE` with every reader
+  (HUD, camera, hotbar, melee, ranged, interaction, Foundation overlay, HUD test
+  mocks). Each raid now opens with one landing shot: the server publishes
+  wave 1's first drop for the cinematic's impact time, the landing plays
+  inside the cinematic, and the first group spawns into the dust when
+  control returns (production 8.6 s; impact at 6.05 s). New pure
+  `RaidCutsceneShotRules` and offline runtime tests. Claude deleted the
+  Studio UFO model and its three sounds (IDs in
+  [RAID_TEMPORARY_ASSETS](RAID_TEMPORARY_ASSETS.md)); DESIGN.md's raid
+  section describes the landing intro.
+- **Review fixes (Claude):**
+  - Codex deleted the priority-2 UFO bootstrap with the carrier code, so the
+    cutscene state root appeared only after map generation and the client
+    disabled the cinematic ("Missing owned raid cutscene state root"). Added
+    `RaidCutscenePresentationSystem` (priority 2) to create it at start.
+  - The approved camera-toward-camp shot put the camera past or inside the
+    camp on near fronts (first contact about 34 studs out, level 1 at 70):
+    the generator and dome hid the impact. The shot now turns 60° off the
+    camp axis, tries both sides and raises the camera until the view is clear,
+    and the cinematic's first drop faces the camera. Spec updated.
+- **Status:** stylua clean; rules suite 26/26 reports (shot rules 69 cases);
+  Codex: no new luau-lsp errors in game or lobby maps; HUD hotbar,
+  responsive, banner and settings runners pass. Fast-mode playtests: first
+  contact and a level-1 OuterPressure raid each played the cinematic with
+  the scripted side camera, started the landing in `Cinematic` 1.17 s before
+  impact and spawned the first alien as the flag cleared. Frames from the
+  recurring shot show the dome at the edge and the landing in open ground.
+- **Open (verify):** the full-speed 8.6 s intro; other fronts and slopes;
+  late join and cancellation mid-intro; generator construction and lobby;
+  phone performance, reduced motion, CameraShake off. Other branches
+  (worktrees) still carry the old UFO code, which needs the deleted
+  `UFOSmall` model if ever served to Studio. `tools/hud/responsive-tests.luau`
+  (untracked, from other work) was migrated in the working tree but is not
+  committed.

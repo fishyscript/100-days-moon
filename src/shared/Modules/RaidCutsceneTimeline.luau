@@ -1,114 +1,82 @@
 --!strict
-
 export type Config = {
 	prepareLeadSeconds: number,
 	openingFadeOutSeconds: number,
 	openingBlackHoldSeconds: number,
 	openingFadeInSeconds: number,
-	cameraTravelSeconds: number,
-	cameraSettleSeconds: number,
-	entrySeconds: number,
-	beamDeploySeconds: number,
-	shotHoldSeconds: number,
+	landingRunupSeconds: number,
+	impactHoldSeconds: number,
 	finalFadeOutSeconds: number,
 	restoreBlackHoldSeconds: number,
 	finalFadeInSeconds: number,
 	minimumDurationSeconds: number,
 }
-
-export type CarrierTiming = {
-	directionIndex: number,
-	cameraAt: number,
-	entryAt: number,
-}
-
 export type Timeline = {
 	sequenceStartAt: number,
 	openingBlackAt: number,
 	openingFadeInAt: number,
-	carriers: { CarrierTiming },
+	cameraAt: number,
+	landingAt: number,
+	impactAt: number,
 	finalFadeOutAt: number,
 	restoreAt: number,
 	finalFadeInAt: number,
 	gameplayAt: number,
 }
-
 local RaidCutsceneTimeline = {}
-
 local function isFinite(value: number): boolean
-	return value == value and value > -math.huge and value < math.huge
+	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
 end
-
-local function validateDuration(name: string, value: number)
-	if not isFinite(value) or value < 0 then
-		error(`[RaidCutsceneTimeline] {name} must be a finite non-negative number`, 3)
-	end
-end
-
-local function validateConfig(config: Config)
+function RaidCutsceneTimeline.Build(publishedAt: number, config: Config, gameplayNotBefore: number?): Timeline
+	assert(isFinite(publishedAt), "[RaidCutsceneTimeline] publishedAt must be finite")
+	assert(
+		gameplayNotBefore == nil or isFinite(gameplayNotBefore),
+		"[RaidCutsceneTimeline] gameplay floor must be finite"
+	)
 	local durations: { [string]: number } = {
 		prepareLeadSeconds = config.prepareLeadSeconds,
 		openingFadeOutSeconds = config.openingFadeOutSeconds,
 		openingBlackHoldSeconds = config.openingBlackHoldSeconds,
 		openingFadeInSeconds = config.openingFadeInSeconds,
-		cameraTravelSeconds = config.cameraTravelSeconds,
-		cameraSettleSeconds = config.cameraSettleSeconds,
-		entrySeconds = config.entrySeconds,
-		beamDeploySeconds = config.beamDeploySeconds,
-		shotHoldSeconds = config.shotHoldSeconds,
+		landingRunupSeconds = config.landingRunupSeconds,
+		impactHoldSeconds = config.impactHoldSeconds,
 		finalFadeOutSeconds = config.finalFadeOutSeconds,
 		restoreBlackHoldSeconds = config.restoreBlackHoldSeconds,
 		finalFadeInSeconds = config.finalFadeInSeconds,
 		minimumDurationSeconds = config.minimumDurationSeconds,
 	}
 	for name, value in durations do
-		validateDuration(name, value)
+		assert(isFinite(value) and value >= 0, `[RaidCutsceneTimeline] {name} must be finite and non-negative`)
 	end
-end
-
-function RaidCutsceneTimeline.Build(publishedAt: number, carrierCount: number, config: Config): Timeline
-	if not isFinite(publishedAt) then
-		error("[RaidCutsceneTimeline] publishedAt must be finite", 2)
-	end
-	if not isFinite(carrierCount) or carrierCount < 1 or carrierCount % 1 ~= 0 then
-		error("[RaidCutsceneTimeline] carrierCount must be a positive integer", 2)
-	end
-	validateConfig(config)
-
 	local sequenceStartAt = publishedAt + config.prepareLeadSeconds
 	local openingBlackAt = sequenceStartAt + config.openingFadeOutSeconds
 	local openingFadeInAt = openingBlackAt + config.openingBlackHoldSeconds
-	local nextCameraAt = openingFadeInAt + config.openingFadeInSeconds
-	local carriers: { CarrierTiming } = table.create(carrierCount)
-
-	for directionIndex = 1, carrierCount do
-		local cameraAt = nextCameraAt
-		local entryAt = cameraAt + config.cameraTravelSeconds + config.cameraSettleSeconds
-		table.insert(carriers, {
-			directionIndex = directionIndex,
-			cameraAt = cameraAt,
-			entryAt = entryAt,
-		})
-		nextCameraAt = entryAt + config.entrySeconds + config.beamDeploySeconds + config.shotHoldSeconds
-	end
-
+	local cameraAt = openingFadeInAt + config.openingFadeInSeconds
 	local endingDuration = config.finalFadeOutSeconds + config.restoreBlackHoldSeconds + config.finalFadeInSeconds
-	local minimumFinalFadeOutAt = sequenceStartAt + config.minimumDurationSeconds - endingDuration
-	local finalFadeOutAt = math.max(nextCameraAt, minimumFinalFadeOutAt)
+	local minimumGameplayAt =
+		math.max(sequenceStartAt + config.minimumDurationSeconds, gameplayNotBefore or publishedAt)
+	-- Pad the empty front, so an extended warning never separates impact from the dust hold.
+	local landingAt =
+		math.max(cameraAt, minimumGameplayAt - endingDuration - config.impactHoldSeconds - config.landingRunupSeconds)
+	local impactAt = landingAt + config.landingRunupSeconds
+	local finalFadeOutAt = impactAt + config.impactHoldSeconds
 	local restoreAt = finalFadeOutAt + config.finalFadeOutSeconds
 	local finalFadeInAt = restoreAt + config.restoreBlackHoldSeconds
-	local gameplayAt = finalFadeInAt + config.finalFadeInSeconds
-
-	return {
+	local plan = {
 		sequenceStartAt = sequenceStartAt,
 		openingBlackAt = openingBlackAt,
 		openingFadeInAt = openingFadeInAt,
-		carriers = carriers,
+		cameraAt = cameraAt,
+		landingAt = landingAt,
+		impactAt = impactAt,
 		finalFadeOutAt = finalFadeOutAt,
 		restoreAt = restoreAt,
 		finalFadeInAt = finalFadeInAt,
-		gameplayAt = gameplayAt,
+		gameplayAt = math.max(finalFadeInAt + config.finalFadeInSeconds, minimumGameplayAt),
 	}
+	for name, value in plan :: { [string]: number } do
+		assert(isFinite(value), `[RaidCutsceneTimeline] {name} overflowed`)
+	end
+	return plan
 end
-
 return table.freeze(RaidCutsceneTimeline)

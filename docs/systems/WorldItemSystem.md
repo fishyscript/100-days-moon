@@ -37,7 +37,7 @@ Reserved crafted outputs have a scoped exception to ordinary action locks. Held-
 
 ## Config
 
-[GameConfig.luau](../../src/shared/Config/GameConfig.luau): `WORLD_ITEMS` definitions, cap/lifetime, grab/drag/drop/throw/clearance settings, controls and `INFO`; `NETWORK` rate limits; `MINING` resource/form/category definitions; `CONSUMABLES`; `GROUND_TOOLS`; `CRAFTING` output authorization and machine geometry; `LOADOUT.DROP_COOLDOWN_SECONDS`; ranged charge attributes; opening pickaxe/phase rules. Client additionally reads interaction-related `SACK`, `GENERATOR.FUEL_INTAKE`, `RAIDS.PRESENTATION.UFO.CUTSCENE`, `FOUNDATION.TUTORIAL`, and [PlayerAnimationConfig.luau](../../src/shared/Config/PlayerAnimationConfig.luau). [Server reads](../../src/server/Systems/WorldItemSystem.luau), [client reads](../../src/client/Controllers/InteractionController.luau)
+[GameConfig.luau](../../src/shared/Config/GameConfig.luau): `WORLD_ITEMS` definitions, cap/lifetime, grab/drag/drop/throw/clearance settings, controls and `INFO`; `NETWORK` rate limits; `MINING` resource/form/category definitions; `CONSUMABLES`; `GROUND_TOOLS`; `CRAFTING` output authorization and machine geometry; `LOADOUT.DROP_COOLDOWN_SECONDS`; ranged charge attributes; opening pickaxe/phase rules. Client additionally reads interaction-related `SACK`, `GENERATOR.FUEL_INTAKE`, `RAIDS.PRESENTATION.CUTSCENE`, `FOUNDATION.TUTORIAL`, and [PlayerAnimationConfig.luau](../../src/shared/Config/PlayerAnimationConfig.luau). [Server reads](../../src/server/Systems/WorldItemSystem.luau), [client reads](../../src/client/Controllers/InteractionController.luau)
 
 ## Known issues
 

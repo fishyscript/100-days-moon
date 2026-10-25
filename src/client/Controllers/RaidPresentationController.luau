@@ -773,7 +773,11 @@ local function reconcileDrop()
 			and activeSnapshot ~= nil
 			and activeSnapshot.id == scheduledRaidId
 			and activeSnapshot.wave == scheduledWave
-			and (activeSnapshot.state == STATES.DROPPING or activeSnapshot.state == STATES.ACTIVE)
+			and (
+				activeSnapshot.state == STATES.CINEMATIC
+				or activeSnapshot.state == STATES.DROPPING
+				or activeSnapshot.state == STATES.ACTIVE
+			)
 	end
 	local kind = Workspace:GetAttribute(ATTRIBUTES.DROP_KIND)
 	local facingValue = Workspace:GetAttribute(ATTRIBUTES.DROP_FACING)

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Owns manual character loading, alive/dead transitions, death presentation and approved opening recovery. Dead run participants can spectate living teammates through the client controller. [Server](../../src/server/Systems/PlayerLifeSystem.luau), [spectating](../../src/client/Controllers/SpectateController.luau). Related: [opening combat QA](../OnboardingCombatQA.md), [animation](PlayerAnimationController.md), [raid camera ownership](RaidUFOPresentationSystem.md).
+Owns manual character loading, alive/dead transitions, death presentation and approved opening recovery. Dead run participants can spectate living teammates through the client controller. [Server](../../src/server/Systems/PlayerLifeSystem.luau), [spectating](../../src/client/Controllers/SpectateController.luau). Related: [opening combat QA](../OnboardingCombatQA.md), [animation](PlayerAnimationController.md), [raid camera ownership](RaidCutsceneSystem.md).
 
 ## Code
 

@@ -413,7 +413,7 @@ local GameConfig: any = {
 	},
 	GENERATOR = { VISUALS = { STARTUP_POWER_RESTORED_ATTRIBUTE_NAME = "StartupPowerRestored" } },
 	RUN = { CINEMATIC_ACTIVE_ATTRIBUTE_NAME = "RaidCinematicActive" },
-	RAIDS = { PRESENTATION = { UFO = { CUTSCENE = { LOCAL_ACTIVE_ATTRIBUTE_NAME = "RaidCutsceneActive" } } } },
+	RAIDS = { PRESENTATION = { CUTSCENE = { LOCAL_ACTIVE_ATTRIBUTE_NAME = "RaidCutsceneActive" } } },
 	CRAFTING = {
 		ACTIVE_ATTRIBUTE_NAME = "CraftingActive",
 		PRESENTATION_ATTRIBUTE_NAME = "CraftingPresentationActive",

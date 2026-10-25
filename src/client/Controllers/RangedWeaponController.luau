@@ -157,7 +157,7 @@ local function isActionAvailable(): boolean
 		and localPlayer:GetAttribute("IsAlive") == true
 		and localPlayer:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) ~= true
 		and localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) ~= true
-		and localPlayer:GetAttribute(GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME) ~= true
+		and localPlayer:GetAttribute(GameConfig.RAIDS.PRESENTATION.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME) ~= true
 		and getEquippedDefinition() ~= nil
 		and not InteractionController.IsDraggingWorldItem()
 end
@@ -443,7 +443,7 @@ function RangedWeaponController.Init()
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME):Connect(updateAvailability)
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME):Connect(updateAvailability)
 	localPlayer
-		:GetAttributeChangedSignal(GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME)
+		:GetAttributeChangedSignal(GameConfig.RAIDS.PRESENTATION.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME)
 		:Connect(function()
 			stopFiring()
 			updateAvailability()

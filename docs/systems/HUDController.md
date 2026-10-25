@@ -901,7 +901,7 @@ component. No input handlers, remotes, server writes or saved data are added.
   fade, and clears it at `FinalFadeOut`, later return phases, cancellation and
   cleanup. A shown shot ending starts the banner exit, including coalesced
   teardown and skipped phases. The banner otherwise has a four-second cap.
-  Camera paths, timings and UFO motion are unchanged.
+  The first-shot hook now identifies the single landing shot. Its server-owned impact and gameplay deadlines use `RAIDS.PRESENTATION.CUTSCENE`; the banner layout and visibility lease remain unchanged. Source: [landing cinematic spec](../specs/raid-landing-cinematic.md), [controller](../../src/client/Controllers/RaidCutsceneController.luau). Phone/touch restoration is (verify).
 - First contact also takes the mandatory cutscene in
   [RaidDirector](../../src/server/Systems/RaidDirector.luau). `RaidNumber == 1`
   or RunOpeningPhase FirstContact selects "Fight Off the Aliens!"; later raids

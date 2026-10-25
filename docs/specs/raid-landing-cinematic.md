@@ -99,15 +99,11 @@ The `RaidPresentationAssets` folder mapping stays (unknown instances kept).
 
 The server module is renamed `RaidCutsceneSystem` (generic shots, no
 carriers), and `RaidCutsceneTimeline` takes one landing shot instead of
-carrier entries.
+carrier entries. A priority-2 `RaidCutscenePresentationSystem` creates its
+state at server start, as the old UFO bootstrap did, because the client
+controller stops waiting for it long before RaidDirector initializes.
 
-**Shot:** the camera sits on the camp side of wave 1's first drop, looking
-out at the front: `dropPosition + facing * CAMERA_BACK_STUDS (70) + up *
-CAMERA_HEIGHT_STUDS (12)`, aimed at `dropPosition + up * TARGET_HEIGHT_STUDS
-(14)`. This matches the camp-view captures the landing was tuned from (sky
-glow upper left, streak crossing the screen). If the ground under the camera
-is higher, the camera rises to stay `CAMERA_HEIGHT_STUDS` above it.
-(verify) composition on every front and on uneven ground.
+**Shot (as built, 2026-10-25):** the camera sits off to the side of wave 1's first drop: the drop-to-shield axis turned 60° (`SIDE_ANGLE_DEGREES`), 70 studs out and 12 studs above the ground there, aimed at `dropPosition + up * 14`. The server tries both sides and raises the camera (8-stud steps, up to 32) until the view of the landing is clear, and that first drop faces the camera, so the composition matches the camp-view captures the effect was tuned from. The approved draft put the camera straight back toward camp; on near fronts (first contact about 34 studs out, level 1 at 70) that camera ended up past or inside the camp, and the generator and dome hid the impact in the playtest.
 
 **Timeline (production):**
 

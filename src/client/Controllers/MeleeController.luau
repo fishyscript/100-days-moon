@@ -369,7 +369,7 @@ local function isActionAvailable(): boolean
 		and localPlayer:GetAttribute("IsAlive") == true
 		and localPlayer:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) ~= true
 		and localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) ~= true
-		and localPlayer:GetAttribute(GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME) ~= true
+		and localPlayer:GetAttribute(GameConfig.RAIDS.PRESENTATION.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME) ~= true
 		and MeleeWeaponRules.GetProfile(localPlayer:GetAttribute("EquippedItemType") :: string?, CONFIG) ~= nil
 		and not InteractionController.IsDraggingWorldItem()
 end
@@ -1032,7 +1032,7 @@ function MeleeController.Init()
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME):Connect(updateAvailability)
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME):Connect(updateAvailability)
 	localPlayer
-		:GetAttributeChangedSignal(GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME)
+		:GetAttributeChangedSignal(GameConfig.RAIDS.PRESENTATION.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME)
 		:Connect(function()
 			resetState()
 			updateAvailability()

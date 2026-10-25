@@ -154,7 +154,7 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 	local cutsceneScreenGui = Instance.new("ScreenGui")
 	cutsceneScreenGui.Name = CUTSCENE_SCREEN_GUI_NAME
 	cutsceneScreenGui.DisplayOrder = math.max(
-		GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.DISPLAY_ORDER,
+		GameConfig.RAIDS.PRESENTATION.CUTSCENE.DISPLAY_ORDER,
 		GameConfig.HUD.CROSSHAIR_OVERLAY.DISPLAY_ORDER + 1,
 		GameConfig.HUD.LOADING_SCREEN.DISPLAY_ORDER + 1
 	)

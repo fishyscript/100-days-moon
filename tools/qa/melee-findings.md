@@ -42,7 +42,7 @@ Rate cap is 8 requests per 1-second window; target refresh is 20 Hz; knife fallb
 | Stage | Condition and effect | Evidence |
 |---|---|---|
 | Input | Processed event, wrong button, mouse event while preferred input is touch, action unavailable, or primary world item targeted: no knife start. Contextual tap also excludes unavailable/world-item-targeted state. | `src/client/Controllers/MeleeController.luau:793-812` |
-| Action availability | Run not Active; player not participant/alive; crafting active or presentation active; local UFO cutscene active; unsupported equipped item; dragging world item: unavailable. | `src/client/Controllers/MeleeController.luau:241-249` |
+| Action availability | Run not Active; player not participant/alive; crafting active or presentation active; local raid cutscene active; unsupported equipped item; dragging world item: unavailable. | `src/client/Controllers/MeleeController.luau:241-249` |
 | Pickaxe action availability | Additionally uses UpgradeCatalog pickaxe recognition, local cinematic/construction camera state, and both active and pending drag state. | `src/client/Controllers/InteractionController.luau:829-847` |
 | Viewport ray | Missing camera/root: nil; ray miss naturally produces nil. | `src/client/Controllers/MeleeController.luau:230-238` |
 | Ray result identity | Nil result; no tagged ancestor; tagged ancestor not Model; root absent; target outside Workspace; EnemyDead; missing/dead Humanoid: nil. | `src/client/Controllers/MeleeController.luau:142-150`, `src/client/Controllers/MeleeController.luau:257-274` |

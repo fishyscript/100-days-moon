@@ -132,7 +132,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [POIEncounterSystem](systems/POIEncounterSystem.md)
 - [POILootSystem](systems/POILootSystem.md)
 - [RaidDirector](systems/RaidDirector.md)
-- [RaidUFOPresentationSystem](systems/RaidUFOPresentationSystem.md)
+- [RaidCutsceneSystem](systems/RaidCutsceneSystem.md)
 - [RangedWeaponSystem](systems/RangedWeaponSystem.md)
 - [RescueSystem](systems/RescueSystem.md)
 - [RunCurrencySystem](systems/RunCurrencySystem.md)

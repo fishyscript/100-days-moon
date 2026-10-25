@@ -13,6 +13,12 @@ for (const directory of ['src/shared/Modules', 'src/server/Tests']) {
   }
 }
 files.ResourceAllocator = 'src/server/Modules/ResourceAllocator.luau';
+files.RaidPresentationController = 'src/client/Controllers/RaidPresentationController.luau';
+files.RaidCutsceneController = 'src/client/Controllers/RaidCutsceneController.luau';
+files.RaidArrival = 'src/server/Modules/RaidArrival.luau';
+files.RaidCutsceneSystem = 'src/server/Modules/RaidCutsceneSystem.luau';
+files.RaidWaveScaling = 'src/server/Modules/RaidWaveScaling.luau';
+files.RaidWaveFocusRules = 'src/server/Modules/RaidWaveFocusRules.luau';
 files.RaidCadenceRules = 'src/server/Modules/RaidCadenceRules.luau';
 files.POIContentValidator = 'src/server/Modules/POIContentValidator.luau';
 files.OutcropRewardTransaction = 'src/server/Modules/OutcropRewardTransaction.luau';
@@ -47,6 +53,7 @@ local function value(...)
   return setmetatable({X=args[1] or 0,Y=args[2] or 0,Z=args[3] or 0}, values)
 end
 values.__add=function(a,b) return value(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
+values.__unm=function(a) return value(-a.X,-a.Y,-a.Z) end
 values.__sub=function(a,b) return value(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end
 values.__mul=function(a,b) return if type(b)=="number" then value(a.X*b,a.Y*b,a.Z*b) else value() end
 values.__div=function(a,b) return value(a.X/b,a.Y/b,a.Z/b) end
@@ -129,9 +136,15 @@ end
 function rigidFrame.Angles(x,y,z)
   return rigidFrame.fromAxisAngle(value(1,0,0),x)*rigidFrame.fromAxisAngle(value(0,1,0),y)*rigidFrame.fromAxisAngle(value(0,0,1),z)
 end
+function rigidFrame.lookAt(position,target,up)
+  local z=(position-target).Unit
+  local x=(up or value(0,1,0)):Cross(z).Unit
+  local y=z:Cross(x)
+  return frame(position.X,position.Y,position.Z,x.X,y.X,z.X,x.Y,y.Y,z.Y,x.Z,y.Z,z.Z)
+end
 rigidFrame.identity=rigidFrame.new()
 local randomDouble = {new=function(seed)
-  local state = seed % 2147483647
+  local state = (seed or 731) % 2147483647
   local function nextUnit() state = (state * 48271) % 2147483647; return state / 2147483647 end
   return {NextNumber=function(_,a,b) return (a or 0)+nextUnit()*((b or 1)-(a or 0)) end,
     NextInteger=function(_,a,b) return a+math.floor(nextUnit()*(b-a+1)) end}
@@ -143,7 +156,7 @@ local function loadModule(ref)
   local chunk=assert(loadstring(assert(sources[name],name),name))
   setfenv(chunk,setmetatable({
     task={wait=function() end},script=node(name),require=loadModule,game={GetService=function(_,service) return node(service) end},
-    Vector2=vector2Constructor,Vector3=armVector,CFrame=if name=="FabricatorArmRig" or name=="FabricatorArmRigTests" then rigidFrame else constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
+    Vector2=vector2Constructor,Vector3=armVector,CFrame=if name=="FabricatorArmRig" or name=="FabricatorArmRigTests" or name=="RaidCutsceneShotRules" or name=="RaidCutsceneShotRulesTests" or name=="RaidCutsceneRuntimeTests" then rigidFrame else constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
     typeof=function(v) return if type(v)=="table" and rawget(v,"__type") then v.__type else host.typeof(v) end,
     NumberSequence=constructor,NumberSequenceKeypoint=constructor,ColorSequence=constructor,ColorSequenceKeypoint=constructor,
     NumberRange=constructor,Rect=constructor,Font=constructor,Enum=node("Enum"),Random=randomDouble,
@@ -152,7 +165,7 @@ local function loadModule(ref)
 end
 local requested = {...}
 for _, name in requested do
-  local report=loadModule(name).Run()
+  local report=if name=="RaidCutsceneRuntimeTests" or name=="RaidPresentationRuntimeTests" then loadModule(name).RunRuntime(sources) else loadModule(name).Run()
   print(name.." PASS",report.casesTested or "")
   if name == "FabricatorMenuCameraTests" then
     local runtimeReport=loadModule(name).RunRuntime(sources.CraftingFlowController)
@@ -174,7 +187,7 @@ fs.mkdirSync('tmp/expedition-integration', { recursive: true });
 const file = path.join(root, 'tmp/expedition-integration/rules-bundle.luau');
 fs.writeFileSync(file, bundle);
 const tests = process.argv.slice(2);
-if (!tests.length) tests.push('RaidLandingRulesTests', 'FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'CacheLootRulesTests', 'ScreenEdgeRulesTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
+if (!tests.length) tests.push('RaidPresentationRuntimeTests', 'RaidCutsceneRuntimeTests', 'RaidCutsceneTimelineTests', 'RaidCutsceneShotRulesTests', 'RaidLandingRulesTests', 'FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'CacheLootRulesTests', 'ScreenEdgeRulesTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
 const result = spawnSync(path.join(root, 'tmp/class-integration/luau-cli/luau.exe'), [file, '-a', ...tests], { encoding: 'utf8' });
 process.stdout.write(result.stdout || ''); process.stderr.write(result.stderr || '');
 process.exitCode = result.status ?? 1;

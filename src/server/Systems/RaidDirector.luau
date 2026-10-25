@@ -10,7 +10,7 @@ local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local RaidArrival = require(script.Parent.Parent.Modules.RaidArrival)
 local RaidCadenceRules = require(script.Parent.Parent.Modules.RaidCadenceRules)
-local RaidUFOSystem = require(script.Parent.Parent.Modules.RaidUFOSystem)
+local RaidCutsceneSystem = require(script.Parent.Parent.Modules.RaidCutsceneSystem)
 local RaidWaveFocusRules = require(script.Parent.Parent.Modules.RaidWaveFocusRules)
 local RaidWaveScaling = require(script.Parent.Parent.Modules.RaidWaveScaling)
 local CraftingFlowSystem = require(script.Parent.CraftingFlowSystem)
@@ -543,7 +543,8 @@ local function deployWave(
 	directionSeed: number,
 	shieldLevel: number,
 	token: number,
-	raidStartedAt: number
+	raidStartedAt: number,
+	cutscene: { impactAt: number, gameplayAt: number, facing: Vector3 }?
 ): DeploymentOutcome
 	local sourceId = `Raid/{raid.id}/Wave/{waveIndex}`
 	local focusAudience: WaveFocusAudience? = nil
@@ -568,8 +569,29 @@ local function deployWave(
 		end
 
 		local phaseEndsAt = Workspace:GetServerTimeNow() + RaidArrival.GetEstimatedDeploymentSeconds(enemyCount)
-		publishSnapshot(STATES.DROPPING, raid, waveIndex, presentationEnemyCount, phaseEndsAt)
+		local intro = if attempt == 1 then cutscene else nil
+		if intro == nil then
+			publishSnapshot(STATES.DROPPING, raid, waveIndex, presentationEnemyCount, phaseEndsAt)
+		end
+		local beforeFirstSpawn: (() -> ())? = nil
+		if intro ~= nil then
+			beforeFirstSpawn = function(): ()
+				RaidCutsceneSystem.CompleteCutscene(raid.id)
+				RunState.SetCinematicActive(false)
+				publishSnapshot(
+					STATES.DROPPING,
+					raid,
+					waveIndex,
+					presentationEnemyCount,
+					Workspace:GetServerTimeNow() + RaidArrival.GetEstimatedDeploymentSeconds(enemyCount)
+				)
+			end
+		end
 		local result = RaidArrival.Deploy({
+			firstDropAt = if intro then intro.impactAt else nil,
+			firstDropFacing = if intro then intro.facing else nil,
+			firstSpawnAt = if intro then intro.gameplayAt else nil,
+			beforeFirstSpawn = beforeFirstSpawn,
 			enemies = enemies,
 			directionSeed = directionSeed,
 			shieldLevel = shieldLevel,
@@ -591,8 +613,7 @@ local function deployWave(
 				if focusAudience == nil then
 					focusAudience = buildWaveFocusAudience(directionCount)
 				end
-				local focusTarget = RaidUFOSystem.GetFocusTarget(raid.id, directionIndex)
-					or enemyPosition + Vector3.yAxis * CONFIG.PRESENTATION.WAVE_FOCUS_HEIGHT_STUDS
+				local focusTarget = enemyPosition + Vector3.yAxis * CONFIG.PRESENTATION.WAVE_FOCUS_HEIGHT_STUDS
 				-- The mandatory raid-opening cutscene owns the only raid-arrival camera
 				-- moment. Keep this packet for per-wave incoming audio without seizing
 				-- the player's camera again during combat.
@@ -662,7 +683,6 @@ local function executeRaid(raid: RaidDefinition, token: number, partySize: numbe
 	local directionSeed = nextRaidDirectionSeed
 	nextRaidDirectionSeed += 1
 	local raidStartedAt = os.clock()
-	local maximumEnemyCount = 0
 	local scaledWaves: { RaidWave } = table.create(#raid.waves)
 	local scaledEnemyCounts: { number } = table.create(#raid.waves)
 	local totalEnemiesRemaining = 0
@@ -671,16 +691,11 @@ local function executeRaid(raid: RaidDefinition, token: number, partySize: numbe
 		scaledWaves[waveIndex] = scaledWave
 		scaledEnemyCounts[waveIndex] = enemyCount
 		totalEnemiesRemaining += enemyCount
-		maximumEnemyCount = math.max(maximumEnemyCount, enemyCount)
 	end
 	local openingShieldLevel = math.max(GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL, ShieldGenerator.GetLevel())
-	local carrierPositions = RaidArrival.GetDirectionPlan(
-		directionSeed,
-		maximumEnemyCount,
-		openingShieldLevel,
-		raid.number == 1,
-		raid.number == 1
-	)
+	local dropPosition, dropFacing =
+		RaidArrival.GetFirstDropPlan(directionSeed, openingShieldLevel, raid.number == 1, raid.number == 1)
+	local cameraCFrame, cameraTarget, shotFacing = RaidArrival.GetLandingShot(dropPosition, dropFacing)
 	-- Crafting owns an anchored character lease, so release it synchronously before
 	-- the cinematic movement lock snapshots the player's authored state.
 	CraftingFlowSystem.CloseActiveSessionForCinematic()
@@ -690,15 +705,14 @@ local function executeRaid(raid: RaidDefinition, token: number, partySize: numbe
 	end
 	local warningSeconds = getWarningSeconds()
 	local warningStartedAt = Workspace:GetServerTimeNow()
-	local gameplayAt = RaidUFOSystem.BeginRaid(raid.id, carrierPositions)
+	local hostilesNotBefore = if raid.number == 1 then openingHostilesNotBefore else nil
+	local cutscene = RaidCutsceneSystem.BeginRaid(raid.id, cameraCFrame, cameraTarget, hostilesNotBefore)
+	local gameplayAt = cutscene.gameplayAt
+	local intro = { impactAt = cutscene.impactAt, gameplayAt = gameplayAt, facing = shotFacing }
 	if gameplayAt < warningStartedAt + warningSeconds then
 		error("[RaidDirector] Raid cutscene ended before the configured warning minimum", 2)
 	end
-	local dropLeadSeconds = if isStudioFastMode()
-		then CONFIG.STUDIO_FAST_MODE.DROP_LEAD_SECONDS
-		else CONFIG.DROP_LEAD_SECONDS
-	local hostilesNotBefore = if raid.number == 1 then openingHostilesNotBefore else nil
-	if hostilesNotBefore ~= nil and gameplayAt + dropLeadSeconds < hostilesNotBefore then
+	if hostilesNotBefore ~= nil and gameplayAt < hostilesNotBefore then
 		error("[RaidDirector] Raid cutscene would violate the first-contact hostile timing boundary", 2)
 	end
 	publishSnapshot(STATES.CINEMATIC, raid, 1, 0, gameplayAt)
@@ -707,14 +721,6 @@ local function executeRaid(raid: RaidDefinition, token: number, partySize: numbe
 		-- disconnect during the mandatory sequence is still resolved correctly.
 		OnboardingAnalyticsSystem.BeginFirstContactCohort(warningStartedAt, partySize)
 	end
-	local warningOutcome = waitForPhase(math.max(0, gameplayAt - Workspace:GetServerTimeNow()), token, raidStartedAt)
-	if warningOutcome == "Cancelled" then
-		return "Cancelled"
-	elseif warningOutcome == "Failsafe" then
-		return "Aborted"
-	end
-	RaidUFOSystem.CompleteCutscene(raid.id)
-	RunState.SetCinematicActive(false)
 
 	for waveIndex, enemies in scaledWaves do
 		local enemyCount = scaledEnemyCounts[waveIndex]
@@ -730,7 +736,8 @@ local function executeRaid(raid: RaidDefinition, token: number, partySize: numbe
 			directionSeed,
 			shieldLevel,
 			token,
-			raidStartedAt
+			raidStartedAt,
+			if waveIndex == 1 then intro else nil
 		)
 		if deploymentOutcome == "Cancelled" then
 			return "Cancelled"
@@ -819,7 +826,7 @@ startRaid = function(raid: RaidDefinition)
 			return executeRaid(raid, token, partySize)
 		end, debug.traceback)
 		if token == raidRevision then
-			RaidUFOSystem.CompleteCutscene(raid.id)
+			RaidCutsceneSystem.ClearImmediate()
 			RunState.SetCinematicActive(false)
 		end
 		local outcome: RaidOutcome
@@ -835,7 +842,6 @@ startRaid = function(raid: RaidDefinition)
 		end
 
 		RaidArrival.ClearDropPresentation()
-		RaidUFOSystem.EndRaid(raid.id)
 		local messageSeconds: number
 		if outcome == "Cleared" then
 			if raid.number == 1 then
@@ -1002,7 +1008,7 @@ local function cancelRaids()
 	raidTaskRunning = false
 	destroyTrackedEnemies()
 	RunState.SetCinematicActive(false)
-	RaidUFOSystem.ClearImmediate()
+	RaidCutsceneSystem.ClearImmediate()
 	publishIdle()
 end
 
@@ -1014,7 +1020,7 @@ function RaidDirector.Init()
 	raidDefinitions = copyAndValidateSchedule()
 	nextRaidDirectionSeed = 1
 	RaidArrival.Init()
-	RaidUFOSystem.Init()
+	RaidCutsceneSystem.Init()
 	initializePresentation()
 	initialized = true
 

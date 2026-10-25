@@ -16,69 +16,6 @@ local HelmetPostProcessingController = require(script.Parent.HelmetPostProcessin
 local InteractionController = require(script.Parent.InteractionController)
 local SpectateController = require(script.Parent.SpectateController)
 
-type CutsceneAttributes = {
-	ACTIVE: string,
-	RAID_ID: string,
-	SEQUENCE_START_AT: string,
-	OPENING_BLACK_AT: string,
-	OPENING_FADE_IN_AT: string,
-	FINAL_FADE_OUT_AT: string,
-	RESTORE_AT: string,
-	FINAL_FADE_IN_AT: string,
-	GAMEPLAY_AT: string,
-	CARRIER_COUNT: string,
-	REVISION: string,
-}
-
-type CutsceneStudioConfig = {
-	OPENING_FADE_IN_SECONDS: number,
-	CAMERA_TRAVEL_SECONDS: number,
-	FINAL_FADE_IN_SECONDS: number,
-}
-
-type CutsceneConfig = {
-	LOCAL_ACTIVE_ATTRIBUTE_NAME: string,
-	OPENING_FADE_IN_SECONDS: number,
-	CAMERA_TRAVEL_SECONDS: number,
-	FINAL_FADE_IN_SECONDS: number,
-	CAMERA_FIELD_OF_VIEW: number,
-	CAMERA_FOCUS_DISTANCE_STUDS: number,
-	CAMERA_TARGET_MIN_DISTANCE_STUDS: number,
-	ESTABLISHING_CAMERA_LOCAL_OFFSET: Vector3,
-	INSTANCE_WAIT_TIMEOUT_SECONDS: number,
-	VIGNETTE_MAX_TRANSPARENCY: number,
-	ATTRIBUTES: CutsceneAttributes,
-	STUDIO_FAST_MODE: CutsceneStudioConfig,
-}
-
-type UFOAttributes = {
-	RAID_ID: string,
-	DIRECTION_INDEX: string,
-	ENTRY_AT: string,
-	CAMERA_AT: string,
-	CAMERA_CFRAME: string,
-	CAMERA_TARGET: string,
-	REVISION: string,
-}
-
-type UFOConfig = {
-	RUNTIME_FOLDER_NAME: string,
-	STATE_FOLDER_NAME: string,
-	OWNED_ATTRIBUTE_NAME: string,
-	MAX_CARRIERS: number,
-	ATTRIBUTES: UFOAttributes,
-	CUTSCENE: CutsceneConfig,
-}
-
-type CarrierShot = {
-	directionIndex: number,
-	cameraAt: number,
-	entryAt: number,
-	cameraCFrame: CFrame,
-	cameraTarget: Vector3,
-	targetCFrame: CFrame,
-}
-
 type CutscenePlan = {
 	raidId: string,
 	revision: number,
@@ -89,8 +26,10 @@ type CutscenePlan = {
 	restoreAt: number,
 	finalFadeInAt: number,
 	gameplayAt: number,
-	shots: { CarrierShot },
-	establishingCFrame: CFrame,
+	cameraAt: number,
+	landingAt: number,
+	impactAt: number,
+	cameraCFrame: CFrame,
 }
 
 type PresentationPhase =
@@ -106,9 +45,8 @@ type PresentationPhase =
 local RAID_CONFIG = GameConfig.RAIDS
 local RAID_ATTRIBUTES = RAID_CONFIG.ATTRIBUTES
 local RAID_STATES = RAID_CONFIG.STATES
-local UFO_CONFIG: UFOConfig = RAID_CONFIG.PRESENTATION.UFO :: any
-local UFO_ATTRIBUTES = UFO_CONFIG.ATTRIBUTES
-local CUTSCENE = UFO_CONFIG.CUTSCENE
+local CUTSCENE = RAID_CONFIG.PRESENTATION.CUTSCENE
+local SHOT_ATTRIBUTES = CUTSCENE.SHOT_ATTRIBUTES
 local CUTSCENE_ATTRIBUTES = CUTSCENE.ATTRIBUTES
 local localPlayer = Players.LocalPlayer
 
@@ -185,12 +123,6 @@ end
 
 local function isStudioFastMode(): boolean
 	return RunService:IsStudio() and Workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
-end
-
-local function getCameraTravelSeconds(): number
-	return if isStudioFastMode()
-		then CUTSCENE.STUDIO_FAST_MODE.CAMERA_TRAVEL_SECONDS
-		else CUTSCENE.CAMERA_TRAVEL_SECONDS
 end
 
 local function getCancellationFadeSeconds(): number
@@ -422,7 +354,7 @@ local function ensureSceneSetup(plan: CutscenePlan): boolean
 		return false
 	end
 	cameraToken = token
-	CameraModeController.SetCinematicCamera(token, plan.establishingCFrame, CUTSCENE.CAMERA_FIELD_OF_VIEW)
+	CameraModeController.SetCinematicCamera(token, plan.cameraCFrame, CUTSCENE.CAMERA_FIELD_OF_VIEW)
 
 	local acquired, result = pcall(function(): number
 		return CinematicVisibilityLease.Acquire(playerGui)
@@ -448,7 +380,7 @@ local function getPhase(plan: CutscenePlan, now: number): PresentationPhase?
 		return "OpeningFadeOut"
 	elseif now < plan.openingFadeInAt then
 		return "OpeningBlack"
-	elseif now < plan.shots[1].cameraAt then
+	elseif now < plan.cameraAt then
 		return "OpeningFadeIn"
 	elseif now < plan.finalFadeOutAt then
 		return "Shots"
@@ -482,7 +414,7 @@ local function applyPhase(plan: CutscenePlan, phase: PresentationPhase, now: num
 		if not ensureSceneSetup(plan) then
 			return false
 		end
-		setOverlay(0, vignetteAlpha, math.max(0, plan.shots[1].cameraAt - now), true)
+		setOverlay(0, vignetteAlpha, math.max(0, plan.cameraAt - now), true)
 	elseif phase == "Shots" then
 		if not ensureSceneSetup(plan) then
 			return false
@@ -492,7 +424,7 @@ local function applyPhase(plan: CutscenePlan, phase: PresentationPhase, now: num
 			else 0
 		lateJoinReveal = false
 		setOverlay(0, vignetteAlpha, revealSeconds, true)
-		-- Presentation-only hook; camera and UFO timing remain owned here.
+		-- Presentation-only hook; camera timing remains owned here.
 		localPlayer:SetAttribute(HUDConfig.BANNER.SHOT_ATTRIBUTE, plan.raidId)
 	elseif phase == "FinalFadeOut" then
 		localPlayer:SetAttribute(HUDConfig.BANNER.SHOT_ATTRIBUTE, nil)
@@ -512,15 +444,7 @@ local function applyPhase(plan: CutscenePlan, phase: PresentationPhase, now: num
 	return true
 end
 
-local function easeQuintInOut(alpha: number): number
-	local bounded = math.clamp(alpha, 0, 1)
-	if bounded < 0.5 then
-		return 16 * bounded ^ 5
-	end
-	return 1 - (-2 * bounded + 2) ^ 5 / 2
-end
-
-local function updateCamera(plan: CutscenePlan, now: number)
+local function updateCamera(plan: CutscenePlan): ()
 	if not sceneSetup or sceneRestored then
 		return
 	end
@@ -528,30 +452,8 @@ local function updateCamera(plan: CutscenePlan, now: number)
 	if token == nil then
 		return
 	end
-	if localPlayer:GetAttribute("ReducedHudMotion") == true then
-		CameraModeController.SetCinematicCamera(token, plan.establishingCFrame, CUTSCENE.CAMERA_FIELD_OF_VIEW)
-		return
-	end
-
-	local shotIndex = 0
-	for index, shot in plan.shots do
-		if now >= shot.cameraAt then
-			shotIndex = index
-		else
-			break
-		end
-	end
-
-	local cameraCFrame = plan.establishingCFrame
-	if shotIndex > 0 then
-		local shot = plan.shots[shotIndex]
-		local startCFrame = if shotIndex == 1 then plan.establishingCFrame else plan.shots[shotIndex - 1].targetCFrame
-		local travelSeconds = getCameraTravelSeconds()
-		local alpha = if travelSeconds > 0 then (now - shot.cameraAt) / travelSeconds else 1
-		cameraCFrame = startCFrame:Lerp(shot.targetCFrame, easeQuintInOut(alpha))
-	end
-	-- This allocation is limited to an active cinematic and is required for smooth full-CFrame camera travel.
-	CameraModeController.SetCinematicCamera(token, cameraCFrame, CUTSCENE.CAMERA_FIELD_OF_VIEW)
+	-- One server-authored static shot also honors ReducedHudMotion without camera travel.
+	CameraModeController.SetCinematicCamera(token, plan.cameraCFrame, CUTSCENE.CAMERA_FIELD_OF_VIEW)
 end
 
 local function updatePresentation()
@@ -569,7 +471,7 @@ local function updatePresentation()
 		cleanupPresentation()
 		return
 	end
-	updateCamera(plan, now)
+	updateCamera(plan)
 end
 
 local function bindRenderStep()
@@ -581,119 +483,87 @@ local function bindRenderStep()
 end
 
 local function buildPlan(root: Folder): CutscenePlan?
+	if root:GetAttribute(CUTSCENE.OWNED_ATTRIBUTE_NAME) ~= true then
+		return nil
+	end
 	local raidId = root:GetAttribute(CUTSCENE_ATTRIBUTES.RAID_ID)
 	local revision = readNumber(root, CUTSCENE_ATTRIBUTES.REVISION)
 	local sequenceStartAt = readNumber(root, CUTSCENE_ATTRIBUTES.SEQUENCE_START_AT)
 	local openingBlackAt = readNumber(root, CUTSCENE_ATTRIBUTES.OPENING_BLACK_AT)
 	local openingFadeInAt = readNumber(root, CUTSCENE_ATTRIBUTES.OPENING_FADE_IN_AT)
+	local landingAt = readNumber(root, CUTSCENE_ATTRIBUTES.LANDING_AT)
+	local impactAt = readNumber(root, CUTSCENE_ATTRIBUTES.IMPACT_AT)
 	local finalFadeOutAt = readNumber(root, CUTSCENE_ATTRIBUTES.FINAL_FADE_OUT_AT)
 	local restoreAt = readNumber(root, CUTSCENE_ATTRIBUTES.RESTORE_AT)
 	local finalFadeInAt = readNumber(root, CUTSCENE_ATTRIBUTES.FINAL_FADE_IN_AT)
 	local gameplayAt = readNumber(root, CUTSCENE_ATTRIBUTES.GAMEPLAY_AT)
-	local carrierCount = readNumber(root, CUTSCENE_ATTRIBUTES.CARRIER_COUNT)
 	if
 		type(raidId) ~= "string"
 		or raidId == ""
+		or raidId ~= Workspace:GetAttribute(RAID_ATTRIBUTES.ID)
 		or revision == nil
 		or revision < 1
 		or revision % 1 ~= 0
 		or sequenceStartAt == nil
 		or openingBlackAt == nil
 		or openingFadeInAt == nil
+		or landingAt == nil
+		or impactAt == nil
 		or finalFadeOutAt == nil
 		or restoreAt == nil
 		or finalFadeInAt == nil
 		or gameplayAt == nil
-		or carrierCount == nil
-		or carrierCount < 1
-		or carrierCount > UFO_CONFIG.MAX_CARRIERS
-		or carrierCount % 1 ~= 0
-		or not (sequenceStartAt <= openingBlackAt and openingBlackAt <= openingFadeInAt and openingFadeInAt < finalFadeOutAt and finalFadeOutAt <= restoreAt and restoreAt <= finalFadeInAt and finalFadeInAt < gameplayAt)
-		or gameplayAt - sequenceStartAt > RAID_CONFIG.FAILSAFE_SECONDS
+		or readNumber(root, CUTSCENE_ATTRIBUTES.SHOT_COUNT) ~= 1
+		or not (sequenceStartAt <= openingBlackAt and openingBlackAt <= openingFadeInAt and openingFadeInAt <= landingAt and landingAt < impactAt and impactAt <= finalFadeOutAt and finalFadeOutAt <= restoreAt and restoreAt <= finalFadeInAt and finalFadeInAt < gameplayAt)
+		or gameplayAt - sequenceStartAt >= RAID_CONFIG.FAILSAFE_SECONDS
 	then
 		return nil
 	end
-
-	local shots: { CarrierShot } = {}
-	local seenDirections: { [number]: boolean } = {}
+	local shot: Folder? = nil
 	for _, child in root:GetChildren() do
-		if not child:IsA("Folder") or child:GetAttribute(UFO_CONFIG.OWNED_ATTRIBUTE_NAME) ~= true then
+		if child:GetAttribute(CUTSCENE.OWNED_ATTRIBUTE_NAME) ~= true then
 			continue
 		end
-		if child:GetAttribute(UFO_ATTRIBUTES.RAID_ID) ~= raidId then
-			continue
-		end
-		local directionIndex = readNumber(child, UFO_ATTRIBUTES.DIRECTION_INDEX)
-		local cameraAt = readNumber(child, UFO_ATTRIBUTES.CAMERA_AT)
-		local entryAt = readNumber(child, UFO_ATTRIBUTES.ENTRY_AT)
-		local cameraCFrame = readCFrame(child, UFO_ATTRIBUTES.CAMERA_CFRAME)
-		local cameraTarget = readVector3(child, UFO_ATTRIBUTES.CAMERA_TARGET)
-		local carrierRevision = readNumber(child, UFO_ATTRIBUTES.REVISION)
-		if
-			directionIndex == nil
-			or directionIndex < 1
-			or directionIndex > carrierCount
-			or directionIndex % 1 ~= 0
-			or seenDirections[directionIndex]
-			or cameraAt == nil
-			or entryAt == nil
-			or cameraCFrame == nil
-			or cameraTarget == nil
-			or carrierRevision == nil
-			or carrierRevision < 1
-			or cameraAt < openingFadeInAt
-			or entryAt < cameraAt
-			or entryAt > finalFadeOutAt
-			or (cameraTarget - cameraCFrame.Position).Magnitude < CUTSCENE.CAMERA_TARGET_MIN_DISTANCE_STUDS
-		then
+		if shot ~= nil or not child:IsA("Folder") or child.Name ~= CUTSCENE.SHOT_NAME then
 			return nil
 		end
-		seenDirections[directionIndex] = true
-		table.insert(shots, {
-			directionIndex = directionIndex,
-			cameraAt = cameraAt,
-			entryAt = entryAt,
-			cameraCFrame = cameraCFrame,
-			cameraTarget = cameraTarget,
-			targetCFrame = CFrame.lookAt(cameraCFrame.Position, cameraTarget),
-		})
+		shot = child
 	end
-	if #shots ~= carrierCount then
+	if
+		shot == nil
+		or shot:GetAttribute(SHOT_ATTRIBUTES.RAID_ID) ~= raidId
+		or readNumber(shot, SHOT_ATTRIBUTES.SHOT_INDEX) ~= 1
+		or readNumber(shot, SHOT_ATTRIBUTES.REVISION) ~= revision
+	then
 		return nil
 	end
-	table.sort(shots, function(a: CarrierShot, b: CarrierShot): boolean
-		return a.directionIndex < b.directionIndex
-	end)
-	for index, shot in shots do
-		if shot.directionIndex ~= index or (index > 1 and shot.cameraAt <= shots[index - 1].cameraAt) then
-			return nil
-		end
+	local cameraAt = readNumber(shot, SHOT_ATTRIBUTES.CAMERA_AT)
+	local cameraCFrame = readCFrame(shot, SHOT_ATTRIBUTES.CAMERA_CFRAME)
+	local cameraTarget = readVector3(shot, SHOT_ATTRIBUTES.CAMERA_TARGET)
+	if
+		cameraAt == nil
+		or cameraAt < openingFadeInAt
+		or cameraAt > landingAt
+		or cameraCFrame == nil
+		or cameraTarget == nil
+		or (cameraTarget - cameraCFrame.Position).Magnitude < CUTSCENE.CAMERA_TARGET_MIN_DISTANCE_STUDS
+	then
+		return nil
 	end
-
-	local firstShot = shots[1]
-	local targetCenter = Vector3.zero
-	for _, shot in shots do
-		targetCenter += shot.cameraTarget
-	end
-	targetCenter /= #shots
-	local targetRadius = 0
-	for _, shot in shots do
-		targetRadius = math.max(targetRadius, (shot.cameraTarget - targetCenter).Magnitude)
-	end
-	local configuredWorldOffset = firstShot.targetCFrame:VectorToWorldSpace(CUTSCENE.ESTABLISHING_CAMERA_LOCAL_OFFSET)
-	local establishingPosition = targetCenter + configuredWorldOffset + firstShot.targetCFrame.ZVector * targetRadius
 	return {
 		raidId = raidId,
 		revision = revision,
 		sequenceStartAt = sequenceStartAt,
 		openingBlackAt = openingBlackAt,
 		openingFadeInAt = openingFadeInAt,
+		cameraAt = cameraAt,
+		landingAt = landingAt,
+		impactAt = impactAt,
 		finalFadeOutAt = finalFadeOutAt,
 		restoreAt = restoreAt,
 		finalFadeInAt = finalFadeInAt,
 		gameplayAt = gameplayAt,
-		shots = shots,
-		establishingCFrame = CFrame.lookAt(establishingPosition, targetCenter),
+		cameraCFrame = cameraCFrame,
 	}
 end
 
@@ -710,7 +580,7 @@ local function beginPlan(plan: CutscenePlan)
 	currentPhase = nil
 	sceneSetup = false
 	sceneRestored = false
-	lateJoinReveal = now >= plan.shots[1].cameraAt and now < plan.finalFadeOutAt
+	lateJoinReveal = now >= plan.cameraAt and now < plan.finalFadeOutAt
 	localPlayer:SetAttribute(CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME, true)
 	bindActionLock()
 	if now >= plan.openingBlackAt then
@@ -731,7 +601,7 @@ local function beginPlan(plan: CutscenePlan)
 				cleanupPresentation()
 				return
 			end
-			updateCamera(plan, setupAt)
+			updateCamera(plan)
 			RunService.RenderStepped:Wait()
 			if generation == presentationGeneration and currentPlan == plan then
 				bindRenderStep()
@@ -786,12 +656,12 @@ function RaidCutsceneController.Init()
 	localPlayer:SetAttribute(CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME, false)
 	RaidCutsceneStore.Reset()
 
-	local runtime = Workspace:WaitForChild(UFO_CONFIG.RUNTIME_FOLDER_NAME, CUTSCENE.INSTANCE_WAIT_TIMEOUT_SECONDS)
+	local runtime = Workspace:WaitForChild(CUTSCENE.RUNTIME_FOLDER_NAME, CUTSCENE.INSTANCE_WAIT_TIMEOUT_SECONDS)
 	local root = if runtime
-		then runtime:WaitForChild(UFO_CONFIG.STATE_FOLDER_NAME, CUTSCENE.INSTANCE_WAIT_TIMEOUT_SECONDS)
+		then runtime:WaitForChild(CUTSCENE.STATE_FOLDER_NAME, CUTSCENE.INSTANCE_WAIT_TIMEOUT_SECONDS)
 		else nil
-	if root == nil or not root:IsA("Folder") then
-		warn("[RaidCutsceneController] Missing raid UFO state root; cinematic presentation is disabled")
+	if root == nil or not root:IsA("Folder") or root:GetAttribute(CUTSCENE.OWNED_ATTRIBUTE_NAME) ~= true then
+		warn("[RaidCutsceneController] Missing owned raid cutscene state root; cinematic presentation is disabled")
 		return
 	end
 	stateRoot = root
@@ -813,17 +683,17 @@ function RaidCutsceneController.Init()
 			stopPresentationForAuthoritativeState()
 		end
 	end)
-	local function watchCarrier(child: Instance)
+	local function watchShot(child: Instance)
 		if not child:IsA("Folder") then
 			return
 		end
-		child:GetAttributeChangedSignal(UFO_ATTRIBUTES.REVISION):Connect(reconcilePlan)
+		child:GetAttributeChangedSignal(SHOT_ATTRIBUTES.REVISION):Connect(reconcilePlan)
 		task.defer(reconcilePlan)
 	end
 	for _, child in root:GetChildren() do
-		watchCarrier(child)
+		watchShot(child)
 	end
-	root.ChildAdded:Connect(watchCarrier)
+	root.ChildAdded:Connect(watchShot)
 	root.ChildRemoved:Connect(function()
 		task.defer(reconcilePlan)
 	end)

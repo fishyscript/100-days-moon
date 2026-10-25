@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Coordinates the opening first-contact raid and recurring raids, including party scaling, cinematic handoff, wave deployment/clearance and Cleared/Aborted/Cancelled outcomes. [Server](../../src/server/Systems/RaidDirector.luau). Related: [EnemySystem](EnemySystem.md), [first-contact prelude](FirstContactPreludeSystem.md), [UFO/cinematic presentation](RaidUFOPresentationSystem.md), [temporary asset contract](../RAID_TEMPORARY_ASSETS.md), [opening QA](../OnboardingCombatQA.md).
+Coordinates the opening first-contact raid and recurring raids, including party scaling, cinematic handoff, wave deployment/clearance and Cleared/Aborted/Cancelled outcomes. [Server](../../src/server/Systems/RaidDirector.luau). Related: [EnemySystem](EnemySystem.md), [first-contact prelude](FirstContactPreludeSystem.md), [landing cinematic](RaidCutsceneSystem.md), [temporary asset contract](../RAID_TEMPORARY_ASSETS.md), [opening QA](../OnboardingCombatQA.md).
 
 ## Code
 
 - [RaidDirector.luau](../../src/server/Systems/RaidDirector.luau) validates schedule/config, subscribes to day/run changes, exposes opening start/consume/approach APIs and `OnRaidFinished`, tracks deployed enemies and publishes raid snapshots. It closes crafting sessions/releases participant drags before setting the server cinematic flag.
 - [RaidCadenceRules.luau](../../src/server/Modules/RaidCadenceRules.luau) counts completed normal day-advance events rather than displayed-day deltas, avoiding extra cadence credit from rescue day jumps. [RaidWaveScaling.luau](../../src/server/Modules/RaidWaveScaling.luau) rounds/apportions whole-wave counts while preserving each configured enemy type within the effective cap.
-- [RaidArrival.luau](../../src/server/Modules/RaidArrival.luau) owns direction/spawn deployment and drop presentation; [RaidWaveFocusRules.luau](../../src/server/Modules/RaidWaveFocusRules.luau) assigns focus audiences. [RaidUFOSystem.luau](../../src/server/Modules/RaidUFOSystem.luau) supplies the cinematic timeline and carrier targets.
+- [RaidArrival.luau](../../src/server/Modules/RaidArrival.luau) owns direction/spawn deployment and drop presentation; [RaidWaveFocusRules.luau](../../src/server/Modules/RaidWaveFocusRules.luau) assigns focus audiences. [RaidCutsceneSystem.luau](../../src/server/Modules/RaidCutsceneSystem.luau) supplies the single landing-shot timeline and pose.
 - [RaidPresentationController.luau](../../src/client/Controllers/RaidPresentationController.luau) renders raid status and coordinates warning/theme/drop sounds, local drop effects, interference and lighting cleanup. [RaidGuidanceController.luau](../../src/client/Controllers/RaidGuidanceController.luau) caches a threat/direction target on a throttled loop and projects one point after camera updates; [RaidGuidanceRules.luau](../../src/shared/Modules/RaidGuidanceRules.luau) owns later-raid visibility hysteresis and disables guidance for every first-contact state.
 
 ## Remotes and data
@@ -37,8 +37,9 @@ Coordinates the opening first-contact raid and recurring raids, including party 
   `RaidDropKind = "Landing"` for every live drop. `RaidDropFacing` is the flat
   direction from the ground drop toward the shield centre. Payload attributes
   precede `RaidDropRevision`; Init and Clear reset kind to `"Group"` and facing
-  to `Vector3.zero`. Every publish waits 2 s normally or 1.5 s in Studio fast
-  mode. The ordinary `RAIDS.DROP_LEAD_SECONDS` and fast-mode counterpart remain
+  to `Vector3.zero`. The cinematic first drop uses its planned impact deadline; enemies wait
+  until gameplay resumes. Later publications wait 2 s normally or 1.5 s
+  in Studio fast mode. The ordinary `RAIDS.DROP_LEAD_SECONDS` and fast-mode counterpart remain
   for the existing cinematic hostile boundary and opening timing; they no
   longer select deployment timing. Sources: [config](../../src/shared/Config/GameConfig.luau),
   [director](../../src/server/Systems/RaidDirector.luau),
@@ -66,13 +67,13 @@ Coordinates the opening first-contact raid and recurring raids, including party 
 - The `RaidDropFX` placeholder, its Rojo mapping and client clone/emission path
   are removed. `DROP_SOUND_LIFETIME_SECONDS` replaces the effect-lifetime name
   and still bounds spatial sound cleanup to 4 s. The `RaidPresentationAssets`
-  folder mapping retains `$ignoreUnknownInstances`; its config name stays for
-  the UFO runtime template. No remote, saved data or post-processing writer
-  was added. UFO carriers and the existing cinematic are unchanged in step 1.
+  folder mapping retains `$ignoreUnknownInstances`; its unused runtime config
+  name is removed in step 2. No remote, saved data or post-processing writer
+  was added. The landing cinematic replaces all carrier code.
   Sources: [game project](../../default.project.json),
   [client](../../src/client/Controllers/RaidPresentationController.luau),
   [config](../../src/shared/Config/GameConfig.luau),
-  [UFO template publisher](../../src/server/Modules/RaidUFOSystem.luau).
+  [landing cutscene publisher](../../src/server/Modules/RaidCutsceneSystem.luau).
 - The Studio template was renamed to `RaidLanding`, given `ImpactTime = 1.18`
   and floatier rocks on 2026-10-25 ([asset brief](../assets/test-raid-drop-landing.md));
   no `.rbxm` backup yet (skipped by the human, 2026-10-25). (verify) Check
@@ -98,7 +99,7 @@ the player or normal failsafe finishes the raid. With no rescues, JumpToDay:20
 needs another EndDay to schedule the day-21 OuterPressure raid. Sources:
 [RaidDirector](../../src/server/Systems/RaidDirector.luau),
 [command details](StudioDebugHook.md).
-(verify) Native UFO/raid-banner timing, repeated raid banners and phone sizes
+(verify) Native landing/raid-banner timing, repeated raid banners and phone sizes
 remain pending.
 
 ## Known issues
@@ -118,3 +119,7 @@ remain pending.
 First contact (`RaidNumber == 1`) is excluded by `IsGuidanceState` in every raid state. The controller no longer has a compact marker, first-contact title, prominence scale, enemy-to-position map, or threat-visibility raycast. Later raids retain their 120-stud show / 90-stud hide hysteresis and the existing marker art, clamping, and on-screen glyph. Sources: [rules](../../src/shared/Modules/RaidGuidanceRules.luau), [controller](../../src/client/Controllers/RaidGuidanceController.luau), [config](../../src/shared/Config/GameConfig.luau).
 
 Offline rules: 25 cases pass, including all configured first-contact states and unchanged later-raid cases. [Tests](../../src/server/Tests/RaidGuidanceRulesTests.luau). Full test commands and known baseline harness failures are recorded in [Foundation UI presentation verification](FoundationUIController.md#tutorial-presentation-verification-2026-10-20). (verify) Native raid state transitions, phone/tablet/desktop rendering, and later-raid edge clamping; Studio was not edited or run for this change.
+
+## Landing cinematic, step 2 (2026-10-25)
+
+[The generic publisher](RaidCutsceneSystem.md) replaces the carrier system. Wave 1 is published as `Cinematic` throughout landing start and impact, then as `Dropping` at the first-spawn deadline after clearing the cinematic flag and cutscene state. Later waves retain normal deployment, partial/zero-spawn handling and retries. Cancellation, failsafe and execution errors clear the lock and owned state. Wave-focus targets use enemy position plus the configured height; guidance uses living enemies and the latest drop only, so there is no empty-front marker between waves. Sources: [director](../../src/server/Systems/RaidDirector.luau), [arrival](../../src/server/Modules/RaidArrival.luau), [guidance](../../src/client/Controllers/RaidGuidanceController.luau), [approved decisions](../specs/raid-landing-cinematic.md). Studio behavior and the full acceptance matrix are (verify).

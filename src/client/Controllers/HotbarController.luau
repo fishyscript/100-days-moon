@@ -120,7 +120,7 @@ end
 local function isCraftingLocked(): boolean
 	return LOCAL_PLAYER:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true
 		or LOCAL_PLAYER:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) == true
-		or LOCAL_PLAYER:GetAttribute(GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME) == true
+		or LOCAL_PLAYER:GetAttribute(GameConfig.RAIDS.PRESENTATION.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME) == true
 end
 
 local function getItemDisplayName(itemType: LoadoutItemType, slot: number): string

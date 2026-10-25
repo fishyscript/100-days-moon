@@ -165,3 +165,7 @@ StyLua, fresh sourcemap generation and whitespace checks pass. Strict analysis h
 ### Remaining native acceptance
 
 (verify) Phone/tablet/desktop visibility and overlap of six coal arrows, bright terrain contrast, model bounds in real physics, screen-safe insets, camera movement, pickup/grind timing, and reduced motion. (verify) No first-contact raid marker through every state, and unchanged later-raid distance hysteresis/edge clamping. Studio editing and playtesting were excluded by the user; no live/published claim is made. Acceptance sources: the 2026-10-20 user brief and the offline scope above.
+
+## Landing cinematic config migration (2026-10-25)
+
+The shared cutscene overlay and portal read `RAIDS.PRESENTATION.CUTSCENE`, including in the lobby. `RaidCutsceneStore` and the overlay remain available for construction and raid camera leases. Sources: [FoundationUIClient](../../src/shared/UI/Foundation/FoundationUIClient.luau), [overlay](../../src/shared/UI/Foundation/RaidCutsceneOverlay.luau). Lobby mounting and generator-construction restoration in Studio are (verify).

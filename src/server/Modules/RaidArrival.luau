@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local OpeningRaidRules = require(ReplicatedStorage.Shared.Modules.OpeningRaidRules)
+local RaidCutsceneShotRules = require(ReplicatedStorage.Shared.Modules.RaidCutsceneShotRules)
 local RaidLandingRules = require(ReplicatedStorage.Shared.Modules.RaidLandingRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local EnemySystem = require(script.Parent.Parent.Systems.EnemySystem)
@@ -25,6 +26,10 @@ export type DeploymentRequest = {
 	sourceId: string,
 	singleDirection: boolean?,
 	openingRaid: boolean?,
+	firstDropAt: number?,
+	firstDropFacing: Vector3?,
+	firstSpawnAt: number?,
+	beforeFirstSpawn: (() -> ())?,
 	onDirectionFirstEnemySpawned: ((number, number, Vector3) -> ())?,
 }
 
@@ -81,6 +86,16 @@ local function waitForDuration(durationSeconds: number, isCancelled: () -> boole
 			return false
 		end
 		task.wait(math.min(CONFIG.STATE_POLL_INTERVAL_SECONDS, math.max(0, deadline - os.clock())))
+	end
+	return not isCancelled()
+end
+
+local function waitForServerTime(deadline: number, isCancelled: () -> boolean): boolean
+	while Workspace:GetServerTimeNow() < deadline do
+		if isCancelled() then
+			return false
+		end
+		task.wait(math.min(CONFIG.STATE_POLL_INTERVAL_SECONDS, math.max(0, deadline - Workspace:GetServerTimeNow())))
 	end
 	return not isCancelled()
 end
@@ -330,12 +345,12 @@ local function getRandomSpawnCFrame(
 	return nil
 end
 
-local function publishDrop(position: Vector3, dropAt: number): ()
+local function publishDrop(position: Vector3, dropAt: number, facing: Vector3?): ()
 	Workspace:SetAttribute(ATTRIBUTES.DROP_POSITION, position)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_AT, dropAt)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_INTENSITY, CONFIG.DROP_INTENSITY)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_KIND, CONFIG.LANDING.KIND_LANDING)
-	Workspace:SetAttribute(ATTRIBUTES.DROP_FACING, RaidLandingRules.GetFacing(position, shieldCenter))
+	Workspace:SetAttribute(ATTRIBUTES.DROP_FACING, facing or RaidLandingRules.GetFacing(position, shieldCenter))
 	dropRevision += 1
 	Workspace:SetAttribute(ATTRIBUTES.DROP_REVISION, dropRevision)
 end
@@ -351,7 +366,9 @@ local function deployGroup(
 	isCancelled: () -> boolean,
 	models: { Model },
 	onEnemySpawned: (Vector3) -> (),
-	cueDrop: (Vector3) -> number
+	cueDrop: (Vector3) -> number,
+	firstSpawnAt: number?,
+	beforeFirstSpawn: (() -> ())?
 ): boolean
 	if isCancelled() then
 		return false
@@ -366,8 +383,8 @@ local function deployGroup(
 			spawnCenter = getSpawnCenter(marker, effectiveShieldLevel, openingRaid)
 			local centerGround = raycastGround(spawnCenter)
 			local dropPosition = if centerGround ~= nil then centerGround.Position else spawnCenter
-			local dropLeadSeconds = cueDrop(dropPosition)
-			if not waitForDuration(dropLeadSeconds, isCancelled) or isCancelled() then
+			local dropAt = cueDrop(dropPosition)
+			if not waitForServerTime(dropAt, isCancelled) or isCancelled() then
 				return false
 			end
 
@@ -381,6 +398,16 @@ local function deployGroup(
 
 	if not cueStableSpawnCenter() then
 		return false
+	end
+
+	if firstSpawnAt ~= nil and not waitForServerTime(firstSpawnAt, isCancelled) then
+		return false
+	end
+	if isCancelled() then
+		return false
+	end
+	if beforeFirstSpawn ~= nil then
+		beforeFirstSpawn()
 	end
 
 	for memberIndex, enemyType in group do
@@ -485,6 +512,48 @@ function RaidArrival.GetDirectionPlan(
 	return plan
 end
 
+function RaidArrival.GetFirstDropPlan(
+	directionSeed: number,
+	shieldLevel: number,
+	singleDirection: boolean?,
+	openingRaid: boolean?
+): (Vector3, Vector3)
+	local level = math.max(shieldLevel, ShieldGenerator.GetLevel())
+	local position = RaidArrival.GetDirectionPlan(directionSeed, 1, level, singleDirection, openingRaid)[1]
+	return position, RaidLandingRules.GetFacing(position, shieldCenter)
+end
+
+-- Returns the camera pose, its aim point, and the flat facing the landing should use so
+-- the effect faces this camera. Tries both sides of the camp axis, then raises the camera,
+-- until nothing blocks the view of the landing; falls back to the first candidate.
+function RaidArrival.GetLandingShot(position: Vector3, towardShield: Vector3): (CFrame, Vector3, Vector3)
+	local config = CONFIG.PRESENTATION.CUTSCENE.LANDING_SHOT
+	refreshSpawnGroundRaycastFilter()
+	local fallbackPose: CFrame? = nil
+	local fallbackTarget: Vector3? = nil
+	local fallbackDirection: Vector3? = nil
+	for raise = 0, config.LINE_OF_SIGHT_MAX_RAISE_STUDS, config.LINE_OF_SIGHT_RAISE_STEP_STUDS do
+		for _, side in { 1, -1 } do
+			local direction = RaidCutsceneShotRules.GetShotDirection(towardShield, side, config)
+			local ground = raycastGround(position + direction * config.CAMERA_BACK_STUDS)
+			local pose, target = RaidCutsceneShotRules.Build(
+				position,
+				direction,
+				if ground then ground.Position.Y else position.Y,
+				config,
+				raise
+			)
+			if fallbackPose == nil then
+				fallbackPose, fallbackTarget, fallbackDirection = pose, target, direction
+			end
+			if Workspace:Raycast(pose.Position, target - pose.Position, spawnGroundRaycastParams) == nil then
+				return pose, target, direction
+			end
+		end
+	end
+	return fallbackPose :: CFrame, fallbackTarget :: Vector3, fallbackDirection :: Vector3
+end
+
 function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boolean): DeploymentResult
 	if not initialized then
 		error("[RaidArrival] Init must be called before Deploy", 2)
@@ -506,6 +575,27 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 	end
 	if request.onDirectionFirstEnemySpawned ~= nil and type(request.onDirectionFirstEnemySpawned) ~= "function" then
 		error("[RaidArrival] onDirectionFirstEnemySpawned must be a function when provided", 2)
+	end
+	if request.firstDropAt ~= nil and not isFinite(request.firstDropAt) then
+		error("[RaidArrival] firstDropAt must be finite", 2)
+	end
+	if request.firstDropFacing ~= nil and not RaidLandingRules.IsValidFacing(request.firstDropFacing) then
+		error("[RaidArrival] firstDropFacing must be a flat unit Vector3", 2)
+	end
+	if
+		request.firstSpawnAt ~= nil
+		and (
+			not isFinite(request.firstSpawnAt)
+			or (request.firstDropAt ~= nil and request.firstSpawnAt < request.firstDropAt)
+		)
+	then
+		error("[RaidArrival] firstSpawnAt must be finite and follow the first drop", 2)
+	end
+	if
+		request.beforeFirstSpawn ~= nil
+		and (type(request.beforeFirstSpawn) ~= "function" or request.firstSpawnAt == nil)
+	then
+		error("[RaidArrival] beforeFirstSpawn requires a function and a firstSpawnAt deadline", 2)
 	end
 	getSpawnCenterDistanceForLevel(request.shieldLevel)
 
@@ -573,6 +663,7 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 			end
 		end
 	end
+	local firstDropPublished = false
 	for groupIndex, group in groups do
 		local directionIndex = (groupIndex - 1) % #directions + 1
 		local direction = directions[directionIndex]
@@ -591,10 +682,16 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 					reportDirectionFirstEnemy(directionIndex, enemyPosition)
 				end,
 				function(dropPosition: Vector3): number
-					local dropLeadSeconds = getDropLeadSeconds()
-					publishDrop(dropPosition, Workspace:GetServerTimeNow() + dropLeadSeconds)
-					return dropLeadSeconds
-				end
+					local isFirstDrop = groupIndex == 1 and not firstDropPublished
+					local dropAt = if isFirstDrop and request.firstDropAt ~= nil
+						then request.firstDropAt
+						else Workspace:GetServerTimeNow() + getDropLeadSeconds()
+					firstDropPublished = true
+					publishDrop(dropPosition, dropAt, if isFirstDrop then request.firstDropFacing else nil)
+					return dropAt
+				end,
+				if groupIndex == 1 then request.firstSpawnAt else nil,
+				if groupIndex == 1 then request.beforeFirstSpawn else nil
 			)
 		then
 			break

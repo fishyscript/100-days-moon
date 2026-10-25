@@ -32,7 +32,7 @@ Owns server-authoritative Space Knife and pickaxe damage against living enemies.
 
 - [GameConfig.MELEE](../../src/shared/Config/GameConfig.luau) contains Knife damage/reach/cone/cadence, `PICKAXE` profiles and item types, `SERVER_*` geometry/cooldown tolerances, request limits, target update/aim-assist settings, animation marker/fallback timing, pending timeout, touch labels and `FEEDBACK` presentation settings. The direct consumers are [MeleeSystem](../../src/server/Systems/MeleeSystem.luau) and [MeleeController](../../src/client/Controllers/MeleeController.luau).
 - Current base values are Knife 25 damage / 0.65 seconds / 8 studs and pickaxes 15 damage / 0.9 seconds / 9.5 studs. Server tolerance adds 1 stud and 5 degrees of total cone width; damage can be modified by class. [Definitions](../../src/shared/Config/GameConfig.luau), [damage application](../../src/server/Systems/MeleeSystem.luau).
-- Client presentation also reads `AUDIO.COMBAT`, crafting HUD/lock names and `RAIDS.PRESENTATION.UFO.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME`; enemy lookup uses `ENEMIES.TAG_NAME`. [Consumer](../../src/client/Controllers/MeleeController.luau).
+- Client presentation also reads `AUDIO.COMBAT`, crafting HUD/lock names and `RAIDS.PRESENTATION.CUTSCENE.LOCAL_ACTIVE_ATTRIBUTE_NAME`; enemy lookup uses `ENEMIES.TAG_NAME`. [Consumer](../../src/client/Controllers/MeleeController.luau).
 
 ## Known issues
 

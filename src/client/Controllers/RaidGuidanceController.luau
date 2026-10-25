@@ -21,8 +21,6 @@ local RAID_CONFIG = GameConfig.RAIDS
 local RAID_STATES = RAID_CONFIG.STATES
 local RAID_ATTRIBUTES = RAID_CONFIG.ATTRIBUTES
 local PRESENTATION = RAID_CONFIG.PRESENTATION
-local UFO_CONFIG = PRESENTATION.UFO
-local UFO_ATTRIBUTES = UFO_CONFIG.ATTRIBUTES
 local CONFIG = PRESENTATION.GUIDANCE
 local FOUNDATION_COLORS = GameConfig.FOUNDATION.HUD
 local ENEMY_TAG = GameConfig.ENEMIES.TAG_NAME
@@ -256,27 +254,6 @@ local function appendLivingRaidEnemyPositions(candidates: { Vector3 }): ()
 	end
 end
 
-local function appendCarrierPositions(candidates: { Vector3 })
-	local runtime = Workspace:FindFirstChild(UFO_CONFIG.RUNTIME_FOLDER_NAME)
-	local stateRoot = if runtime ~= nil then runtime:FindFirstChild(UFO_CONFIG.STATE_FOLDER_NAME) else nil
-	local raidId = Workspace:GetAttribute(RAID_ATTRIBUTES.ID)
-	if stateRoot == nil or not stateRoot:IsA("Folder") or type(raidId) ~= "string" or raidId == "" then
-		return
-	end
-	for _, child in stateRoot:GetChildren() do
-		if
-			child:IsA("Folder")
-			and child:GetAttribute(UFO_CONFIG.OWNED_ATTRIBUTE_NAME) == true
-			and child:GetAttribute(UFO_ATTRIBUTES.RAID_ID) == raidId
-		then
-			local hoverPosition = child:GetAttribute(UFO_ATTRIBUTES.HOVER_POSITION)
-			if typeof(hoverPosition) == "Vector3" then
-				table.insert(candidates, hoverPosition - Vector3.yAxis * UFO_CONFIG.HOVER_HEIGHT_STUDS)
-			end
-		end
-	end
-end
-
 local function getGuidanceTarget(origin: Vector3): (Vector3?, number)
 	local enemyPositions: { Vector3 } = {}
 	appendLivingRaidEnemyPositions(enemyPositions)
@@ -286,7 +263,6 @@ local function getGuidanceTarget(origin: Vector3): (Vector3?, number)
 	end
 
 	local fallbackPositions: { Vector3 } = {}
-	appendCarrierPositions(fallbackPositions)
 	local dropPosition = Workspace:GetAttribute(RAID_ATTRIBUTES.DROP_POSITION)
 	if typeof(dropPosition) == "Vector3" and dropPosition ~= Vector3.zero then
 		table.insert(fallbackPositions, dropPosition)

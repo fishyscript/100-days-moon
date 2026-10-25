@@ -11,7 +11,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local RaidCutsceneStore = require(script.Parent.RaidCutsceneStore)
 
 local e = React.createElement
-local CUTSCENE = GameConfig.RAIDS.PRESENTATION.UFO.CUTSCENE
+local CUTSCENE = GameConfig.RAIDS.PRESENTATION.CUTSCENE
 
 local EDGE_TRANSPARENCY = NumberSequence.new(CUTSCENE.VIGNETTE_MAX_TRANSPARENCY, 1)
 

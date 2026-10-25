@@ -9,7 +9,7 @@ Owns local gameplay camera mode, cursor locking, first-person body/motion presen
 - Client system: [CameraModeController.luau](../../src/client/Controllers/CameraModeController.luau); there is no corresponding server camera module.
 - UI/helpers imported by the controller: [LunarControls.luau](../../src/client/UI/LunarControls.luau), [VisualSystem.luau](../../src/client/UI/VisualSystem.luau), [ResponsiveUIRules.luau](../../src/shared/Modules/ResponsiveUIRules.luau).
 - Camera consumers include [CraftingFlowController.luau](../../src/client/Controllers/CraftingFlowController.luau) and [GeneratorConstructionCameraController.luau](../../src/client/Controllers/GeneratorConstructionCameraController.luau).
-- Related: [crafting design](../DESIGN.md#crafting), [HelmetPresentation](HelmetPresentation.md), [RaidUFOPresentationSystem](RaidUFOPresentationSystem.md).
+- Related: [crafting design](../DESIGN.md#crafting), [HelmetPresentation](HelmetPresentation.md), [RaidCutsceneSystem](RaidCutsceneSystem.md).
 
 ## Remotes and data
 
@@ -17,7 +17,7 @@ No packet listener or persistent write. Local APIs acquire/release external-came
 
 ## Config
 
-[GameConfig.luau](../../src/shared/Config/GameConfig.luau): `CAMERA` including `MOTION`, `NECK_COVER`, `FIRST_PERSON_BODY_CLEARANCE`, `CURSOR_TOGGLE`, and `FIRST_PERSON_FIELD_OF_VIEW`; `MINING.PRESENTATION`, `MELEE.FEEDBACK`, `RANGED_WEAPONS.PRESENTATION`, `RAIDS.PRESENTATION.UFO.CUTSCENE`, `FOUNDATION.HUD` colors, and tutorial guidance settings. [Controller reads](../../src/client/Controllers/CameraModeController.luau); responsive thresholds/scales come from `FOUNDATION.TUTORIAL` and `HUD` in [ResponsiveUIRules.luau](../../src/shared/Modules/ResponsiveUIRules.luau).
+[GameConfig.luau](../../src/shared/Config/GameConfig.luau): `CAMERA` including `MOTION`, `NECK_COVER`, `FIRST_PERSON_BODY_CLEARANCE`, `CURSOR_TOGGLE`, and `FIRST_PERSON_FIELD_OF_VIEW`; `MINING.PRESENTATION`, `MELEE.FEEDBACK`, `RANGED_WEAPONS.PRESENTATION`, `RAIDS.PRESENTATION.CUTSCENE`, `FOUNDATION.HUD` colors, and tutorial guidance settings. [Controller reads](../../src/client/Controllers/CameraModeController.luau); responsive thresholds/scales come from `FOUNDATION.TUTORIAL` and `HUD` in [ResponsiveUIRules.luau](../../src/shared/Modules/ResponsiveUIRules.luau).
 
 Additional direct config reads are `OXYGEN.MAX`, `OXYGEN.LOW_WARNING_RATIO`, `HUD.CONTROLS.CURSOR_SIZE`, `CRAFTING.ACTIVE_ATTRIBUTE_NAME`, and `CRAFTING.PRESENTATION_ATTRIBUTE_NAME`. [CameraModeController.luau](../../src/client/Controllers/CameraModeController.luau)
 

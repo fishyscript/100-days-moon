@@ -139,6 +139,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [RunSettlementSystem](systems/RunSettlementSystem.md)
 - [RunState](systems/RunState.md)
 - [SackSystem](systems/SackSystem.md)
+- [ScreenEdgeController](systems/ScreenEdgeController.md)
 - [ShieldGenerator](systems/ShieldGenerator.md)
 - [SprintSystem](systems/SprintSystem.md)
 - [StartingWorldItemSpawner](systems/StartingWorldItemSpawner.md)

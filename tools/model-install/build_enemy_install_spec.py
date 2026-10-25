@@ -33,6 +33,9 @@ R15_JOINTS = {
            ("Wrist", "LowerArm", "Hand"), ("Hip", "LowerTorso", "UpperLeg"),
            ("Knee", "UpperLeg", "LowerLeg"), ("Ankle", "LowerLeg", "Foot"))},
 }
+# alien-remake budgets (docs/specs/alien-remake.md, raised 2026-10-24 for plated surfaces)
+RIG2_MAX_OBJECTS = 64
+RIG2_MAX_TRIANGLES = 7000
 R15_PARTS = tuple(child for _, child in R15_JOINTS.values())
 R15_COLLIDERS = {"UpperTorso", "LowerTorso", "Head", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}
 R15_EQUIPMENT = {"Scythe": ("SwordAlien", "SwordHandle", "RightLowerArm"),
@@ -104,17 +107,19 @@ def build_enemy(stem: str, palette: dict[str, Any], snapshot: dict[Path, bytes],
         raise ValueError(f"{stem}: wrong rig type/body/name")
     objects = []
     for entry in report["objects"]:
-        if len(entry["materials"]) != 1 or type(entry["triangles"]) is not int or entry["triangles"] <= 0:
+        # The kit's mesh reports carry one "colour" per object; older reports a "materials" list.
+        materials = entry["materials"] if "materials" in entry else [entry.get("colour")]
+        if len(materials) != 1 or not materials[0] or type(entry["triangles"]) is not int or entry["triangles"] <= 0:
             raise ValueError(f"{stem}: invalid materials/triangles on {entry['name']}")
         objects.append({"name": entry["name"], "triangles": entry["triangles"],
-                        **palette_material(entry["materials"][0], palette),
+                        **palette_material(materials[0], palette),
                         "bounds": convert_bounds(entry["bounds_min"], entry["bounds_max"])})
     by_name = {o["name"]: o for o in objects}
     if len(by_name) != len(objects) or report["object_count"] != len(objects):
         raise ValueError(f"{stem}: duplicate or miscounted objects")
     if type(report["triangles"]) is not int or report["triangles"] != sum(o["triangles"] for o in objects):
         raise ValueError(f"{stem}: incorrect triangle total")
-    if is_v2 and (len(objects) > 40 or report["triangles"] > 6000):
+    if is_v2 and (len(objects) > RIG2_MAX_OBJECTS or report["triangles"] > RIG2_MAX_TRIANGLES):
         raise ValueError(f"{stem}: exceeds rig-2 object/triangle budget")
     if is_v2:
         if set(rig["objectCenters"]) != set(by_name):

@@ -1859,3 +1859,30 @@ controls spec decision, then the raid pacing measurement.
   joins, distant visibility, phone Performance Mode, cleanup and console output.
   System details: [ShieldGenerator](systems/ShieldGenerator.md#shield-collapse-presentation),
   [debug hook](systems/StudioDebugHook.md), [VFXEmit](systems/VFXEmit.md).
+
+## 2026-10-25 - Claude - Shield collapse playtested
+
+- **Changed:** fast-forwarded the dev branch to f88af80 (the human's
+  uncommitted `GameConfig` edits were set aside and re-applied byte for
+  byte), then ran the [spec's acceptance checks](specs/shield-collapse-fx.md#playtest-results-2026-10-25)
+  in the dev Game place with `DrainShield`, a health and enemy guard, and a
+  client watcher. Results and an in-game contact sheet are in the spec and
+  [asset brief](assets/shield-collapse.md#in-the-game).
+- **Status:** passes: same-frame start as the dome vanishes, fit at levels 1,
+  3 and 5 with core and vent on the MK1/MK3/MK5 models, nothing on restart,
+  plays again on the next drain, plays at 200 and 400 studs, about 6.5 s
+  cleanup, no warnings. No code changed after review.
+- **Found:**
+  - In three of four playtests the client loader stalled in a controller
+    `Init` (`LifecycleReady` false, loading-screen failsafe), so no
+    controller `Start` ran. Those sessions logged many `HttpError: Timedout`
+    failures; the healthy one did not. Checks there ran with a hand-started
+    copy of the controller. Not caused by this change; needs its own
+    investigation.
+  - The flash is harsher in the generated map's daylight than in the edit
+    place; a tune is offered, not applied.
+  - The Studio MCP resets the camera type after each `execute_luau` in Play,
+    and a run is lost if the only character suffocates with the shield down:
+    start the health guard before the first drain.
+- **Next / open (verify):** a real raid emptying the shield, a second client
+  joining late, phone and Performance Mode, and the client loader stall.

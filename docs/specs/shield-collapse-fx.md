@@ -1,7 +1,8 @@
 # Shield collapse effect: wiring
 
-Status: **draft, awaiting approval** (2026-10-25). Look approved the same
-day; the asset is described in
+Status: **approved 2026-10-25** with the recommended answers to all four
+open questions (chat), implemented in f88af80 and playtested the same day
+(results at the end). Look approved the same day; the asset is described in
 [assets/shield-collapse.md](../assets/shield-collapse.md).
 
 ## Goal
@@ -188,3 +189,37 @@ Run in the dev Game place with `StudioFastMode`, `SkipOpening`, then
    later, not part of this one.
 4. **Camera kick at the flash:** recommended none. The flash and the light
    already carry the moment, and a kick inside camp risks discomfort.
+
+## Playtest results (2026-10-25)
+
+Dev Game place, fast mode, `SkipOpening` then `DrainShield`, one client
+(skardev21), with a test guard keeping the character alive and clearing raid
+enemies. A client-side watcher logged each `IsActive` change and each
+effect copy. Frames:
+[in-game sheet](../../assets/vfx/ShieldCollapse/review/ShieldCollapse-in-game.png).
+
+| Check | Result |
+|---|---|
+| 1. Plays once, centred, sized, as the dome vanishes | Pass. The copy appeared within 0.01 s of the `IsActive` change, with the dome already at Transparency 1, on `ShieldCenter`, shell equal to the live dome (96 studs). |
+| 2. Levels 1, 3, 5 | Pass. Shell 96, 135.8 and 192 studs, each equal to the dome. `Core` sat on the MK1, MK3 and MK5 `GEN_Anim_Core_Neon`; MK3's core is on the centre line, so the front fallback set the spark direction. `Vent` sat on each model's top. |
+| 3. Raid damage | Path covered: `DrainShield` calls the same `DamageShield` as raid hits. A real raid emptying the shield was not watched (verify). |
+| 4. Restart, then drain again | Pass. Power returning played nothing; the next drain played again. |
+| 5. Late join, streaming return | Not run with a second client (verify). The baseline rule is covered offline. |
+| 6. Far players | Pass at 200 and 400 studs: the marker stayed streamed in and the effect played. This answers open question 2 for that range. |
+| 7. Phone, Performance Mode | Not run (verify). |
+| 8. Console, cleanup | Pass. No `VFXEmit` or controller warnings; each copy removed itself after 6.46-6.48 s. |
+
+Findings:
+
+- **Flash under runtime lighting:** in the generated map's daylight, the
+  0.98 s flash washes most of the screen pale for under 0.1 s, brighter than
+  in the edit-place captures. A tune (lower `HexFlash` fill and
+  `FlashLight` brightness) is offered, not applied.
+- **Client loader stall:** in three of four playtests the client loader
+  never finished its controllers' `Init`s (`LifecycleReady` stayed false and
+  the loading screen's failsafe dismissed it), so no controller's `Start`
+  ran, this one included. Those sessions logged many `HttpError: Timedout`
+  failures (asset loads, DataStore, appearance); the healthy session did
+  not. The checks above ran with a copy of this controller started by hand
+  in those sessions. The stall is outside this change (verify, separate
+  investigation).

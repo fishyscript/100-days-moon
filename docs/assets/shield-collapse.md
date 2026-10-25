@@ -103,10 +103,20 @@ No uploads. Every texture is already in use in the place:
 The RaidLanding uploads are listed in
 [test-raid-drop-landing.md](test-raid-drop-landing.md#textures-and-uploads).
 
+## In the game
+
+Wired 2026-10-25 by
+[ShieldPowerFxController](../../src/client/Controllers/ShieldPowerFxController.luau)
+([spec](../specs/shield-collapse-fx.md)). Playtested the same day on the real
+MK1 and MK5 generators at runtime lighting:
+[in-game sheet](../../assets/vfx/ShieldCollapse/review/ShieldCollapse-in-game.png).
+It fits the dome at levels 1, 3 and 5 (scale 1, 1.41, 2), and the cells,
+slivers and smoke read as in the edit-place captures. The falling cells come
+out paler under the game's brighter lighting. The 0.98 s flash washes most of
+the screen pale for under 0.1 s in daylight; a tune is offered in the spec,
+not applied. Source: [playtest results](../specs/shield-collapse-fx.md#playtest-results-2026-10-25).
+
 ## Open (verify)
 
-- The look on the real MK1-MK5 generators: captures used the edit place's
-  legacy generator, which is shorter or taller than each level model.
-- Full-speed timing in a playtest, on a phone, and with Performance Mode
-  on.
-- The shield at levels 2-5 (radius up to 96, scale 2).
+- On a phone, and with Performance Mode on.
+- The flash in daylight, at full speed, by eye.

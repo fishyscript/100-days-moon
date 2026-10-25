@@ -81,12 +81,13 @@ in [ShieldCollapseRulesTests](../../src/server/Tests/ShieldCollapseRulesTests.lu
 For the native check, use `StudioFastMode`, `SkipOpening`, wait for the day
 banner to clear, then `DrainShield` through
 [StudioDebugHook](../../src/server/Systems/StudioDebugHook.luau).
-(verify) Timing against the disappearing dome, MK1/MK3/MK5 placement, damage
-and repeated restart/drain cycles, late joins and streaming, distant visibility,
-phone/touch performance with Performance Mode on/off, console output and
-approximately 6.5-second cleanup remain Studio acceptance checks; Studio was
-not run for this implementation. Sources:
-[acceptance checklist](../specs/shield-collapse-fx.md#playtest-acceptance),
+Playtested 2026-10-25: the effect starts in the same frame the dome vanishes,
+fits the dome at levels 1, 3 and 5 with `Core` and `Vent` on the MK1, MK3 and
+MK5 models, plays nothing on restart and again on the next drain, plays for
+players 200 and 400 studs out, and removes itself after about 6.5 s with no
+warnings. (verify) A real raid emptying the shield, late joins with a second
+client, and phone performance. Sources:
+[playtest results](../specs/shield-collapse-fx.md#playtest-results-2026-10-25),
 [asset brief](../assets/shield-collapse.md).
 
 ## Known issues

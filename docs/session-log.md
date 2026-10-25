@@ -1622,11 +1622,13 @@ controls spec decision, then the raid pacing measurement.
   twist (the run's elbows stay exact hinges; the attack's do too outside
   its idle blends). It also added guards for degenerate limb inputs and
   fixed the preview video's lights. Previews rendered to
-  `tmp/scythe-anim-preview/` (not committed). **Not uploaded yet**:
-  `GameConfig.ENEMIES.SwordAlien` still points at the old walk and attack
-  until the human runs `upload_fbx_open_cloud.py --animations` (the dry run
-  lists only Scythe/walk and Scythe/attack) and the new IDs are wired in.
-- **Next / open (verify):** upload, wire the IDs into `GameConfig` and the
-  brief, then check a raid in Studio; judge the run and chop at full speed
-  in game. Brute and Lancer walks are still reference-fitted and may want
-  the same treatment.
+  `tmp/scythe-anim-preview/` (not committed). The human uploaded both
+  clips; `GameConfig.ENEMIES.SwordAlien` now uses walk 83376480029221 and
+  attack 112208216679368. In a fast-mode day-95 raid in Studio, the
+  Scythes played EnemyWalk (0.65 s, looped) and EnemyAttack (1.15 s) from
+  those IDs, with no enemy or animation errors in the console. No in-game
+  screenshot: the first-person camera controller overrides a scripted
+  camera.
+- **Next / open (verify):** judge the run and chop at full speed in game.
+  The Brute and Lancer walks are still reference-fitted and may want the
+  same treatment.

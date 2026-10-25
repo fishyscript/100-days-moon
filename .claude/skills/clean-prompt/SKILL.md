@@ -45,6 +45,13 @@ the one exception is the `Stop:` line, which sets this task's stop point.
    - Tuning: name the config keys if known, and the target numbers or feel.
    - Investigation or question: read-only, answer with `file:line`, no
      edits.
+   - VFX or animation: the move and its role (frequent hit, ultimate,
+     ambient), what triggers it and where the player sees it from, the
+     beats with rough times, the mood or about five colours, a reference
+     (attach stills or a contact sheet, never just a video link), and
+     whether custom textures may be drawn and uploaded. Done = frames from
+     the close and player views. `Stop:` is "after the first beat's frames,
+     for my verdict". The skill and `AGENTS.md` cover the rest.
    - UI, asset, docs: just goal, scope and done checks; `AGENTS.md`
      covers the rules.
 7. **Set the budget** (this is where tokens are saved):

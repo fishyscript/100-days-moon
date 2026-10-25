@@ -1569,3 +1569,29 @@ controls spec decision, then the raid pacing measurement.
   the edge warning on phone/tablet and from real server damage (enemy hits,
   falls, suffocation).
 
+
+## 2026-10-25 - Claude (Codex review) - VFX skill added to the workflow
+
+- **Changed:** the human asked to add https://github.com/adnvli/vfxskill to
+  the workflow. It is vendored at `f17b9a6` (MIT) as the project skill
+  [roblox-vfx-animation](../.claude/skills/roblox-vfx-animation/SKILL.md),
+  with [PROJECT.md](../.claude/skills/roblox-vfx-animation/PROJECT.md)
+  overriding its paths and its install-through-MCP step (hard rule 1). Its
+  player, builder and capture modules are now repo files:
+  [VFXEmit](../src/shared/Modules/VFXEmit.luau) (strict port, in-place
+  schedule compaction, `GraphicsQuality` burst scaling, caps in
+  `GameConfig.VFX_EMIT`), [VFXBuild](../src/shared/Modules/VFXBuild.luau)
+  and [VFXCapture](../src/shared/Modules/VFXCapture.luau). Templates go in
+  the existing `ReplicatedStorage.Shared.Assets.VFX`. `AGENTS.md` points at
+  the skill; `/clean-prompt` has a VFX task type. Note:
+  [VFXEmit](systems/VFXEmit.md).
+- **Status:** done offline. luau-lsp and StyLua clean, rules suite 21/21,
+  VFXEmit harness 28/28 (including three upstream bugs Codex found, fixed
+  here). Studio read-only check: `Shared.Assets.VFX`, `Lighting.Bloom` and
+  `Lighting.RaidBloom` exist in the dev place. No game code uses VFXEmit
+  yet.
+- **Next / open (verify):** the first real effect through the skill, once
+  this branch is served to Studio: confirm VFXCapture screenshots work and
+  the `:Clone()` re-require trick picks up Rojo edits; how heavy Moon
+  debris and dust should read (particle `Acceleration` ignores low
+  gravity).

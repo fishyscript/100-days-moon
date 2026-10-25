@@ -131,6 +131,16 @@ layouts, colors or art. Agents do add motion and polish:
 - Check every change on phone, tablet and desktop sizes with Studio
   screenshots.
 
+## VFX and animation
+
+Load the [roblox-vfx-animation](.claude/skills/roblox-vfx-animation/SKILL.md)
+skill for any effect or animation, then its
+[PROJECT.md](.claude/skills/roblox-vfx-animation/PROJECT.md), which
+overrides the skill's paths and install steps for this repo. Effects play
+through `Shared.Modules.VFXEmit`; templates live in
+`ReplicatedStorage.Shared.Assets.VFX`. See
+[VFXEmit](docs/systems/VFXEmit.md).
+
 ## Assets
 
 - `.blend`, `.fbx` and `.glb` are stored in Git LFS.

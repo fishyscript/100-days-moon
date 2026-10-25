@@ -3155,6 +3155,13 @@ local GameConfig = {
 		},
 	},
 
+	-- Shared.Modules.VFXEmit: the attribute-driven effect player.
+	VFX_EMIT = {
+		MAX_EMIT_COUNT = 500,
+		MAX_EFFECT_SECONDS = 30,
+		DEFAULT_MESH_SECONDS = 0.4,
+	},
+
 	GENERATOR = {
 		STARTING_LEVEL = 0,
 		FIRST_ACTIVE_LEVEL = 1,

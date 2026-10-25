@@ -146,5 +146,6 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [StudioDebugHook](systems/StudioDebugHook.md)
 - [TutorialProgressSystem](systems/TutorialProgressSystem.md)
 - [UpgradeSystem](systems/UpgradeSystem.md)
+- [VFXEmit](systems/VFXEmit.md)
 - [WorldItemSystem](systems/WorldItemSystem.md)
 - [WorldLightingSystem](systems/WorldLightingSystem.md)

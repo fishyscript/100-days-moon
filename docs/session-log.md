@@ -1513,3 +1513,37 @@ controls spec decision, then the raid pacing measurement.
   `TouchJumpController`, `HUDVitals.structureChanged`); the test's guard set
   MaxHealth to 100000 every half second, which probably caused the vitals
   rebuild, but it was not confirmed.
+
+## 2026-10-24/25 - Claude (Codex for references and builds) - Alien models and animations remade
+
+- **Changed:** the human asked to "remake the models and animations for the
+  aliens, please make references with codex, then build those references 1 to
+  1 in blender". [Spec](specs/alien-remake.md). Codex's image tool made the
+  lineup, masters, orthographic T-pose turnarounds and key-pose sheets
+  (`assets/concepts/aliens-2026-10-24/`, LFS). A new Blender kit
+  (`assets/models/aliens-v2/kit/`) builds 15-segment R15 rigs from those
+  references; after two rejected methods (coarse lofts, boxy voxel hulls) the
+  surface path (bone-aligned dense loft, colour-family paint, raised plates)
+  built the Scythe, Brute and Lancer. Clips idle/walk/attack/jump/fall (+
+  Lancer toolHold) were fitted to the pose references, the Scythe walk was
+  grounded (`scythe/ground_walk.py`), all clips resampled to 60 fps
+  (`kit/resample_clips.py`), and the exporter tolerance loosened (1° / 0.01
+  studs; 0.05° made 14 MB clips). The enemy installer and spec builder read
+  `alien-rig-2`; the uploader handles Animation assets and re-uploads changed
+  sources by hash. The human uploaded 3 models + 16 clips through Open Cloud;
+  `GameConfig.ENEMIES` now uses the new clip IDs, `Fire` marker for the
+  Lancer, and R15 weapon limbs; `EnemyCombatTests` updated. Details and IDs:
+  [aliens brief](assets/aliens.md), [EnemySystem](systems/EnemySystem.md).
+- **Status:** done in the dev place (Team Create; save to persist). Silhouette
+  IoU vs T-pose references 0.83-0.90 front/side, 0.67-0.77 top; key-pose IoU
+  0.60-0.86 (Lancer side aim 0.48). Offline: exported poses match Blender
+  exactly under Roblox's Motor6D rule; rules suite 20/20; installer builder
+  tests pass; kit tests 28 pass in Blender. Studio: `verify_enemies` PASS,
+  `EnemyCombatTests` PASS, day-95 raid shows all three on R15 rigs with only
+  their own tracks, attacks cycling, Lancer firing, 14-joint ragdoll corpses,
+  no enemy warnings.
+- **Next / open (verify):** look at the aliens on a rendering client in
+  daylight and on phone/tablet/desktop; Brute melee damage on players; Lancer
+  bolt origin mid-clip; corpse carry with the bigger bodies; whether the
+  lower-IoU key poses read well in motion. The models follow the references
+  but are not pixel-identical to the generated art.

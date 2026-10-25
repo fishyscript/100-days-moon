@@ -370,6 +370,12 @@ journaled rollback are retained. The fixture at
 `assets/models/aliens-v2/_fixture/` is test-only and is never selected as a live
 enemy source. Source: installer templates and `test_build_enemy_install_spec.py`.
 
+Installed 2026-10-25 in the dev place: the three remade rigs (`alien-rig-2`,
+`EnemyRigInstaller = Enemies_2026_10_24_v2`, import mode) from the Open Cloud
+Model uploads, `verify_enemies` PASS. Their 16 clips were uploaded with
+`upload_fbx_open_cloud.py --animations` and wired into `GameConfig.ENEMIES`;
+asset IDs are in the [aliens brief](../../docs/assets/aliens.md).
+
 Offline validation:
 
 ```powershell

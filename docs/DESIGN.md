@@ -371,9 +371,9 @@ level 2 like the rest of POI loot and are one-shot per run.
 - BruteAliens (day 35 and later, plus late expedition POIs) are the slow,
   heavy melee type: 150 health, walk speed 9, a 5.5-stud reach, 35 damage per
   hit after a 0.8-second windup, five raw shield units per shield strike and
-  a 35-fuel corpse. They share the Sword coordination rules and animation
-  clips until their own swing is authored (2026-10-21,
-  [alien-rigs spec](specs/alien-rigs.md)).
+  a 35-fuel corpse. They share the Sword coordination rules and swing an
+  overhead club smash (2026-10-21, [alien-rigs spec](specs/alien-rigs.md);
+  clips 2026-10-25).
 - RifleAliens keep their distance and fire straight, server-authoritative
   Energy Rifle bolts at 150 studs per second. The active shield intercepts an
   incoming bolt before it can hit a protected player and loses two raw units.
@@ -396,12 +396,13 @@ level 2 like the rest of POI loot and are one-shot per run.
   committed alien remains outside, it pressures the shield normally instead of
   walking through it; generator focus resumes once the alien is inside or the
   shield falls again. POI-bound enemies remain excluded.
-- All three aliens use authored R6-topology rigs since 2026-10-21 (the
-  Scythe, Brute and Lancer bodies in the [aliens brief](assets/aliens.md)):
-  one chitin family with crimson cores, a bone blade, a bone club and an arm
-  cannon whose muzzle is the Lancer's shot origin. Movement and tool-hold
-  clips are still the default R6 animations; firing and heavy-swing clips may
-  replace that presentation later without changing the combat contract.
+- All three aliens were remade on 2026-10-25 as designed creatures on
+  15-segment R15 rigs (the Scythe, Brute and Lancer in the
+  [aliens brief](assets/aliens.md), [spec](specs/alien-remake.md)): one
+  chitin species with crimson cores, a bone scythe blade, a bone and crystal
+  club and an arm cannon whose muzzle is the Lancer's shot origin. Each has
+  its own idle, walk, attack, jump and fall clips (the Lancer adds an aim
+  hold); the hit or shot lands on the attack clip's marker.
 
 ### Combat V2 baseline
 

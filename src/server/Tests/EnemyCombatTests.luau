@@ -215,6 +215,21 @@ local function testEnemyDefinitions()
 	local sword = GameConfig.ENEMIES.SwordAlien
 	expect(sword.attackMode == "Melee", "SwordAlien must remain melee")
 	expect(sword.equipment.kind == "AuthoredPart", "SwordAlien must keep its authored weapon")
+	expect(sword.equipment.limbName == "RightLowerArm", "SwordAlien blade must grow from the R15 forearm")
+	expect(brute.equipment.limbName == "RightHand", "BruteAlien club must sit in the R15 right hand")
+	-- Remade alien rigs use authored clips only; the stock R6 clips no longer fit their joints.
+	for _, enemyType in enemyTypes do
+		local definition = GameConfig.ENEMIES[enemyType]
+		for _, key in
+			{ "idleAnimationId", "walkAnimationId", "jumpAnimationId", "fallAnimationId", "attackAnimationId" }
+		do
+			local id = definition[key]
+			expect(
+				id ~= "rbxassetid://180426354" and id ~= "rbxassetid://125750702" and id ~= "rbxassetid://180436148",
+				`{enemyType}.{key} still uses a stock R6 clip`
+			)
+		end
+	end
 
 	local rifle = GameConfig.ENEMIES.RifleAlien
 	expect(rifle.attackMode == "Projectile", "RifleAlien must use projectile attacks")
@@ -222,9 +237,10 @@ local function testEnemyDefinitions()
 	expect(rifle.templateName == "RifleAlien", "RifleAlien template name changed")
 	expect(rifle.equipment.kind == "AuthoredPart", "RifleAlien must grow its cannon from the body")
 	expect(rifle.equipment.handleName == "CannonHandle", "RifleAlien cannon handle changed")
-	expect(rifle.equipment.limbName == "Right Arm", "RifleAlien cannon limb changed")
-	expect(rifle.toolHoldAnimationId == "rbxassetid://182393478", "RifleAlien must use the default R6 tool hold")
-	expect(rifle.attackAnimationId == "", "RifleAlien must not require a temporary firing animation")
+	expect(rifle.equipment.limbName == "RightLowerArm", "RifleAlien cannon must sit on the R15 forearm")
+	expect(rifle.toolHoldAnimationId ~= "", "RifleAlien needs its authored aim hold")
+	expect(rifle.attackAnimationId ~= "", "RifleAlien needs its authored firing clip")
+	expect(rifle.attackAnimationMarker == "Fire", "RifleAlien shots must land on the Fire marker")
 	expect(rifle.maxHealth == 75, "RifleAlien health changed")
 	expect(rifle.walkSpeed == 10, "RifleAlien walk speed changed")
 	expect(rifle.playerAcquireRadius == 55, "RifleAlien player acquire radius changed")

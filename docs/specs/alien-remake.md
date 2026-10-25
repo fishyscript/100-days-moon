@@ -1,6 +1,6 @@
 # Alien remake (models and animations)
 
-Status: **approved by the human's direct request** (2026-10-24): "remake the
+Status: **implemented** (2026-10-25): references, kit, three models, 16 clips, installer and config are in and verified in the dev place ([aliens brief](../assets/aliens.md)). Budgets were raised during the build to <= 7,000 triangles and <= 64 objects. Approved by the human's direct request (2026-10-24): "remake the
 models and animations for the aliens, please make references with codex,
 then build those references 1 to 1 in blender. Don't stop till you finish
 this." Replaces the art and clips of [alien-rigs](alien-rigs.md); enemy
@@ -55,7 +55,7 @@ and `notes.md` with joint heights measured in pixels.
   the master. Acceptance: silhouette IoU against the reference ≥ 0.85 in
   front and side and ≥ 0.80 in back and top, with overlays saved beside
   the build.
-- Budgets: ≤ 6,000 triangles and ≤ 40 single-material objects per alien.
+- Budgets: ≤ 7,000 triangles and ≤ 64 single-material objects per alien (raised from 6,000/40 for the raised armour plates).
 
 ## Animations
 

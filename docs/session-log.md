@@ -1786,3 +1786,40 @@ controls spec decision, then the raid pacing measurement.
   `UFOSmall` model if ever served to Studio. `tools/hud/responsive-tests.luau`
   (untracked, from other work) was migrated in the working tree but is not
   committed.
+
+## 2026-10-25 - Claude - Shield collapse effect built; wiring spec drafted
+
+- **Changed:** the human asked for a shield-failure effect built with the
+  [roblox-vfx-animation](../.claude/skills/roblox-vfx-animation/PROJECT.md)
+  skill, approving it beat by beat: flicker, then crack and shatter, then the
+  full effect. `ShieldCollapse` lives in `ReplicatedStorage.Shared.Assets.VFX`
+  in the Game place (Studio-owned): three weakening dome stutters with the
+  generator core sputtering, cracks climbing the dome, one flash, the dome
+  breaking into its own falling cells and slivers, then the core's last glow
+  and smoke. 54 instances, about 516 particles, 6.5 s, no uploads (it reuses
+  the live dome's and RaidLanding's textures). Backup:
+  [ShieldCollapse.rbxm](../assets/vfx/ShieldCollapse/ShieldCollapse.rbxm),
+  written with `SerializationService` and a one-shot localhost POST, size
+  and hash checked. Brief: [assets/shield-collapse.md](assets/shield-collapse.md).
+  Wiring spec drafted: [specs/shield-collapse-fx.md](specs/shield-collapse-fx.md).
+- **Found while building:**
+  - A `ForceField` Ball is nearly invisible from inside, so inside-camp reads
+    of the dome need particles on its surface. `ShapePartial` 0.5 on a sphere
+    emitter keeps them on the upper half; a Cylinder emitter is a vertical
+    ring.
+  - The place's ColorCorrection tint (`#A2E9FF`) turns orange yellow-green.
+  - The edit place's `GameMap.Generator` is a legacy stand-in; the runtime
+    swaps in the MK1-MK5 models, whose cores sit 5.9-15.6 studs up.
+  - `Model:ScaleTo` scales particle size, speed and acceleration with the
+    parts; `PointLight.Range` stops at 60.
+  - Another session started a fast-mode playtest mid-capture, which cloned
+    the capture setup (dome hidden, generator dimmed) into its run. The
+    effect copy was removed from that playtest and the scene restored once
+    Play stopped; captures now restore after every batch.
+- **Status:** look approved; the edit scene is restored with no capture
+  attributes left. No game code changed.
+- **Next:** the human approves the spec (four open questions with
+  recommendations), then build `ShieldPowerFxController`,
+  `ShieldCollapseRules` and the `DrainShield` debug verb.
+- **Open (verify):** the look on the real MK1-MK5 generators, full speed, on
+  a phone, and at shield levels 2-5.

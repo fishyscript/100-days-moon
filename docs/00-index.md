@@ -43,6 +43,7 @@ note for the area they are touching.
 - [assets/aliens.md](assets/aliens.md) — Scythe, Brute and Lancer enemy rigs and animations (remade 2026-10-25).
 - [assets/supply-cache.md](assets/supply-cache.md) — the POI loot chest.
 - [assets/test-raid-drop-landing.md](assets/test-raid-drop-landing.md) — the once-per-raid alien landing effect and its 11 textures (2026-10-25).
+- [assets/shield-collapse.md](assets/shield-collapse.md) — the shield failure effect: stutter, crack, shatter, smoke (2026-10-25).
 
 ## Specs (October 2026)
 

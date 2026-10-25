@@ -186,7 +186,7 @@ Outputs include `rig-<Body>.json`, `mesh-report-<Body>.json`, `Alien_<Body>.blen
 FBX, GLB, four `beauty-<Body>-<view>.png` images, `sheet-<Body>.png`, `compare.json`,
 `overlay-<view>.png`, `compare-<view>.png` and `README-<Body>.md`.
 The rig uses metadata's `importModelName` for the three native export basenames.
-Budget gates are <=6000 triangles and <=40 objects. FBX is re-imported and checks
+Budget gates are <=7000 triangles and <=64 objects (superseded by `tmp/codex-briefs/alien-carve.md`). FBX is re-imported and checks
 names, object count, triangles, single materials and world bounds. GLB is exported;
 the required round-trip gate is FBX.
 
@@ -272,3 +272,111 @@ Acceptance requires four IoUs >=0.90, budgets, exact rig, FBX roundtrip, both XM
 clips re-parsed, evaluated Blender actions, walk mean slide <0.3 and posed IoU
 >=0.90. The fixture is deliberately simple and is not acceptance of the future
 Scythe/Brute/Lancer art. No live/native/mobile claim follows from it.
+
+
+## Opt-in visual-hull carving
+
+Source: `tmp/codex-briefs/alien-carve.md`. Add `"carve": "carve.json"` to a body's
+`body.json` to choose `BuildContext.carve_parts()`. Remove that key to use the
+unchanged `build.py` and `loft_segments()` API. No new dependency is required.
+
+`carve.json` records the grid step, per-view 0-2 pixel dilation, optional
+`overrides` (`box: [min,max]`, `ignore: [view]`, and a required source/reason),
+weighted bone segments with anatomical clip boxes, overlap radius per joint,
+facet budget, palette filtering, preserved rig contract and master image path.
+`carve-details.json` holds editable thin details and raised plate outlines copied
+from each original builder. Reference PNGs, calibration and animation clip JSONs
+are never rewritten by carving.
+
+The four calibrated masks intersect at voxel centres; back projection uses the
+existing mirrored camera basis. Each occupied voxel goes to a clipped nearest
+bone. Child meshes also contain parent-owned voxels within the joint sphere.
+Per-label closed surfaces are voxel-remeshed, smoothed, collapse-decimated by
+surface-area budget and planar-decimated. Degenerate zero-volume fragments are
+removed; parts lost to planar simplification retry without planar merging.
+Closed-surface topology and positive volume are checked before palette splitting.
+
+Paint uses seven sub-triangle samples, camera-facing weights, hull depth to reject
+occluded samples, chroma-family classification and CIELAB lightness relative to
+nearby reference pixels. Face adjacency majority and small-island merging reduce
+bands. Explicit plates/glow/claw details are fitted to the carved surfaces and
+constrained to reference silhouettes; a missing detail is reported rather than
+silently counted as preserved. Parts split into single-material objects; the
+largest Chitin member is preferred as leader. The loft leader rule is unchanged.
+
+Replay from repository root:
+
+```powershell
+python -B assets/models/aliens-v2/kit/rebuild_carved.py scythe
+```
+
+Repeat for `brute` and `lancer`. This wrapper calls `run.py <slug>`,
+`run_anim.py <slug> all`, then the master comparison and animation audit.
+After all three finish, run `python -B assets/models/aliens-v2/kit/finalize_carve.py`
+to regenerate the delivery JSON and body READMEs. `review_carve.py` runs through `run.launch` in
+Blender and produces `beauty-<Body>-master-angle.png`, `compare-master.png`,
+`master-camera.json`, `reference-consistency.json`, and, with `--audit-anims`,
+`carve-animation-audit.json`. The master camera angle is estimated; its pose uses
+unchanged `idle.json` time zero. The saved model stays in T-pose.
+`preview_carve.py` makes geometry-only iterations in the body's `.runtime/`.
+`analyze_carve.py` measures raw-hull coverage before simplification using Blender's
+bundled Python. `capture_carve_details.py` is a one-time migration helper; existing
+`carve-details.json` files are the editable inputs after that migration.
+
+`test_carve.py` covers analytic mask intersection, spatial exceptions, dilation,
+part ownership, overlap, chroma families, paint occlusion, and collapsed fragments.
+Original loft/core and animation tests remain applicable. `CARVE-PROGRESS.md`
+and each body's final `carve-acceptance.json` distinguish exported artifacts from
+unmet silhouette, master-art, and animation checks. Baseline source hashes and
+reports are retained in each body's `.runtime/carve-baseline/`; this baseline is
+required for before/after animation comparisons.
+The current carve evidence is `carve-acceptance.json` and the reports it names;
+older `delivery-audit.json` or `review-final.json` files describe preceding loft
+iterations and are not acceptance of these carved exports.
+
+## Opt-in organic surface path
+
+Source: `tmp/codex-briefs/alien-surface-v3.md`. Add `"surface": "surface.json"`
+to `body.json`. Dispatch order is **surface, carve, original build.py loft**.
+Removing only `surface` restores a body's existing carve/loft route. The original
+`loft.py`, `paint.py` and `carve.py` algorithms are unchanged.
+
+`surface.py` transports perpendicular frames along a bone or polyline, samples
+four asymmetric extents in calibrated reference views, smooths them with a
+five-tap filter, and builds dense superellipse rings. Scythe uses .05-stud
+stations, 16 sides, exponent 2.4 and .03-stud voxel union, followed by a separate
+collapse budget per part. Optional measured four-radius `profile` landmarks
+record anatomy where overlapping or conflicting references need explicit input.
+Profiles do not move rig joints or change reference calibration.
+
+Colour-family voting uses eleven interior face samples and view-facing weights,
+then adjacency majority and island merging below four faces. Connected armour
+regions retain Chitin/ChitinLight face labels, receive .04-.08-stud relief and
+closed rims, with Flesh beneath. `raised_patch` conforms an authored boundary
+onto an existing Flesh surface without duplicating that skin. Curved tapered
+detail primitives handle small claws, teeth, glow and similar anatomy.
+
+Scythe's `author_surface.py` regenerates its editable `surface.json`;
+`surface_details.py` owns body-specific contours and thin details. The separate
+`surface-master-pose.json` is only for the master comparison: exported rest pose,
+joint pivots, equipment ownership and animation source JSONs remain unchanged.
+The master camera is estimated, not an original calibrated camera.
+
+Replay from the repository root:
+
+```powershell
+python -B assets/models/aliens-v2/scythe/author_surface.py
+python -B assets/models/aliens-v2/kit/rebuild_surface.py scythe
+```
+
+The wrapper runs the standard build/export, `run_anim.py`'s underlying `all`
+processing, master render and `audit_surface.py`. It returns nonzero while art
+or silhouette gates remain unmet. The audit requires the task's preserved
+`.runtime/surface-baseline/` and intentionally does not infer visual acceptance
+from numbers. Run `preview_surface.py` through `run.launch` for iterations that
+do not replace final exports. `test_surface.py` covers frames, asymmetric radii,
+colour families, relief topology/material preservation and tapered details.
+
+**Current Scythe surface art is not accepted.** Read `scythe/surface-review.md`
+and `scythe/surface-acceptance.json`; older carve/loft acceptance files describe
+earlier geometry. No Studio or published verification is implied.

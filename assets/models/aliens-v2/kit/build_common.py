@@ -47,6 +47,14 @@ class BuildContext:
             mesh=loft_segment(spec,self.references)
             for piece in paint_segment(mesh,self.references,self.palette,spec): self.add(piece)
 
+    def carve_parts(self,path='carve.json'):
+        from carve import carve_parts
+        return carve_parts(self,path)
+
+    def surface_parts(self,path='surface.json'):
+        from surface import surface_parts
+        return surface_parts(self,path)
+
     def joint(self,name,position):
         if name not in JOINTS: raise ValueError(f'unknown joint {name}')
         p0,p1=JOINTS[name]
@@ -61,6 +69,12 @@ class BuildContext:
 
 def load_build(folder):
     context=BuildContext(folder)
+    if context.config.get('surface'):
+        context.surface_parts(context.config['surface'])
+        return context
+    if context.config.get('carve'):
+        context.carve_parts(context.config['carve'])
+        return context
     module_spec=importlib.util.spec_from_file_location('alien_body_build',Path(folder)/'build.py')
     module=importlib.util.module_from_spec(module_spec);module_spec.loader.exec_module(module)
     module.build(context)
@@ -77,8 +91,12 @@ def make_materials(context):
         rgba=(*linear,1);mat.diffuse_color=rgba
         shader=mat.node_tree.nodes.get('Principled BSDF');shader.inputs['Base Color'].default_value=rgba
         shader.inputs['Roughness'].default_value=.6
+        if context.config.get('surface'):
+            shader.inputs['Roughness'].default_value=.85
+            shader.inputs['Specular IOR Level'].default_value=.22
         if spec.get('RobloxMaterial')=='Neon':
             shader.inputs['Emission Color'].default_value=rgba;shader.inputs['Emission Strength'].default_value=2
+            if context.config.get('surface'):shader.inputs['Emission Strength'].default_value=.45
         mat['RobloxMaterial']=spec.get('RobloxMaterial','SmoothPlastic');mat['sRGBHex']=spec['srgb_hex']
         mats[name]=mat
     return mats
@@ -115,7 +133,7 @@ def mesh_report(meshes):
     palette={c:sum(s['triangles'] for s in objects if s['colour']==c) for c in sorted({m.colour for m in meshes})}
     return {'object_count':len(objects),'triangles':triangles,'bounds_min':lo.tolist(),'bounds_max':hi.tolist(),
             'dimensions':(hi-lo).tolist(),'objects':objects,'palette_usage_triangles':palette,
-            'budgets':{'triangles':6000,'objects':40},'budget_pass':triangles<=6000 and len(objects)<=40,
+            'budgets':{'triangles':7000,'objects':64},'budget_pass':triangles<=7000 and len(objects)<=64,
             'geometry_pass':all(s['zero_area_triangles']==0 and s['nonmanifold_edges']==0 for s in objects)}
 
 
@@ -190,6 +208,9 @@ def build(folder,quick=False,no_export=False):
     bpy.context.scene.unit_settings.system='NONE';bpy.context.scene.unit_settings.scale_length=1
     context=load_build(folder);report=mesh_report(context.meshes)
     rig=make_rig(context.meshes,context.metadata,context.joints,context.root,context.equipment,context.attachments)
+    if context.config.get('carve') and not context.config.get('surface'):
+        from carve import prefer_chitin_leaders
+        prefer_chitin_leaders(rig,context.meshes)
     report['rig_validation']=validate_rig(rig)
     body=context.metadata['body'];write_json(folder/f'rig-{body}.json',rig)
     write_json(folder/f'mesh-report-{body}.json',report)

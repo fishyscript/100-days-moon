@@ -50,7 +50,8 @@ note for the area they are touching.
 - [specs/poi-supply-caches.md](specs/poi-supply-caches.md) — sealed loot caches at every POI.
 - [specs/alien-rigs.md](specs/alien-rigs.md) — three alien types on authored rigs.
 - [specs/alien-remake.md](specs/alien-remake.md) — remade alien models and animations from Codex references (15-segment rigs).
-- [specs/raid-landing-fx.md](specs/raid-landing-fx.md) — wiring the raid landing effect into raid drops (draft, waiting for approval).
+- [specs/raid-landing-fx.md](specs/raid-landing-fx.md) — wiring the raid landing effect into raid drops (approved, implemented 2026-10-25).
+- [specs/raid-landing-cinematic.md](specs/raid-landing-cinematic.md) — remove the UFO carriers and RaidDropFX; landing intro cinematic and a landing for every group (approved 2026-10-25).
 
 ## UI
 

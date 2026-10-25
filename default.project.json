@@ -23,10 +23,7 @@
       },
       "RaidPresentationAssets": {
         "$className": "Folder",
-        "$ignoreUnknownInstances": true,
-        "RaidDropFX": {
-          "$path": "src/raid-placeholders/RaidDropFX.model.json"
-        }
+        "$ignoreUnknownInstances": true
       },
       "Packages": {
         "$path": {

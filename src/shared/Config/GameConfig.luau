@@ -1575,7 +1575,6 @@ local GameConfig = {
 		},
 		PRESENTATION = {
 			ASSETS_FOLDER_NAME = "RaidPresentationAssets",
-			DROP_FX_NAME = "RaidDropFX",
 			LANDING = {
 				TEMPLATE_NAME = "RaidLanding",
 				IMPACT_TIME_ATTRIBUTE = "ImpactTime",
@@ -1758,7 +1757,6 @@ local GameConfig = {
 			WARNING_INTERFERENCE_PULSE_SPACING_SECONDS = 0.9,
 			INTERFERENCE_STRENGTH = 0.45,
 			INTERFERENCE_DURATION_SECONDS = 0.4,
-			CAMERA_IMPACT_STRENGTH = 0.4,
 			LIGHTING_SWEEP_SECONDS = 1.25,
 			RAID_GRADE_TINT_COLOR = Color3.fromRGB(205, 229, 255),
 			RAID_GRADE_BRIGHTNESS = -0.03,
@@ -1767,10 +1765,7 @@ local GameConfig = {
 			RAID_BLOOM_INTENSITY = 0.25,
 			RAID_BLOOM_SIZE = 24,
 			RAID_BLOOM_THRESHOLD = 1.2,
-			DROP_PARTICLE_EMIT_COUNT_ATTRIBUTE_NAME = "EmitCount",
-			DROP_PARTICLE_DEFAULT_EMIT_COUNT = 8,
-			DROP_PARTICLE_EMIT_LIMIT = 24,
-			DROP_EFFECT_LIFETIME_SECONDS = 4,
+			DROP_SOUND_LIFETIME_SECONDS = 4,
 		},
 		-- First Contact is the fixed opening raid. Later entries are recurring
 		-- difficulty tiers selected by displayed day, not one-shot raid dates.

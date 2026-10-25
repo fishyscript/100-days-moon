@@ -1719,3 +1719,28 @@ controls spec decision, then the raid pacing measurement.
   late join, cancellation mid-landing, the other fronts, slopes, phone
   performance and CameraShake off. The human chose to skip the `.rbxm`
   backup of `RaidLanding` for now; the template lives only in the place file.
+
+
+## 2026-10-25 - Claude (Codex implementation) - Every raid drop lands; RaidDropFX retired
+
+- **Changed:** the human asked to remove the UFO carriers and the old drop
+  VFX, use the landing instead, and play it whenever aliens spawn. Spec
+  [raid-landing-cinematic.md](specs/raid-landing-cinematic.md) approved with
+  the recommended answers; this is its step 1 (sections 1-2). Every drop
+  publish (every group, retries, shield re-publishes) is now a `Landing` with
+  the landing lead; `RaidLandingRules.IsLandingPublish` and the per-raid
+  `landing` flag are gone. `RaidDropFX` is removed: placeholder JSON, its
+  `default.project.json` mapping, the clone path and config
+  (`DROP_FX_NAME`, `DROP_PARTICLE_*`, `PRESENTATION.CAMERA_IMPACT_STRENGTH`);
+  `DROP_EFFECT_LIFETIME_SECONDS` is now `DROP_SOUND_LIFETIME_SECONDS`. A drop
+  whose landing cannot play keeps its sound, camera kick, interference and
+  lighting. Claude deleted the now-unmanaged `RaidDropFX` instance from the
+  place. Notes: [RaidDirector](systems/RaidDirector.md),
+  [RAID_TEMPORARY_ASSETS](RAID_TEMPORARY_ASSETS.md).
+- **Status:** stylua clean; rules suite 22/22 (47 landing cases); no new
+  luau-lsp errors (Codex report). Fast-mode playtest, `StartRaid:4`
+  (Escalation, 3 waves): 5 drops across both fronts, all `Landing` with a
+  1.49-1.50 s lead; each `RaidLanding` started 1.17 s before its drop; no
+  `RaidDropFX`.
+- **Next:** step 2, remove the UFO carriers and add the landing cinematic
+  (brief `tmp/codex-briefs/raid-landing-step2.md`).

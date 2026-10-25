@@ -25,7 +25,6 @@ export type DeploymentRequest = {
 	sourceId: string,
 	singleDirection: boolean?,
 	openingRaid: boolean?,
-	landing: boolean?,
 	onDirectionFirstEnemySpawned: ((number, number, Vector3) -> ())?,
 }
 
@@ -59,13 +58,10 @@ local function isStudioFastMode(): boolean
 	return RunService:IsStudio() and Workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
 end
 
-local function getDropLeadSeconds(landing: boolean?): number
-	if landing then
-		return if isStudioFastMode()
-			then CONFIG.STUDIO_FAST_MODE.LANDING_DROP_LEAD_SECONDS
-			else CONFIG.LANDING.DROP_LEAD_SECONDS
-	end
-	return if isStudioFastMode() then CONFIG.STUDIO_FAST_MODE.DROP_LEAD_SECONDS else CONFIG.DROP_LEAD_SECONDS
+local function getDropLeadSeconds(): number
+	return if isStudioFastMode()
+		then CONFIG.STUDIO_FAST_MODE.LANDING_DROP_LEAD_SECONDS
+		else CONFIG.LANDING.DROP_LEAD_SECONDS
 end
 
 local function getGroupIntervalSeconds(): number
@@ -334,11 +330,11 @@ local function getRandomSpawnCFrame(
 	return nil
 end
 
-local function publishDrop(position: Vector3, dropAt: number, kind: string)
+local function publishDrop(position: Vector3, dropAt: number): ()
 	Workspace:SetAttribute(ATTRIBUTES.DROP_POSITION, position)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_AT, dropAt)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_INTENSITY, CONFIG.DROP_INTENSITY)
-	Workspace:SetAttribute(ATTRIBUTES.DROP_KIND, kind)
+	Workspace:SetAttribute(ATTRIBUTES.DROP_KIND, CONFIG.LANDING.KIND_LANDING)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_FACING, RaidLandingRules.GetFacing(position, shieldCenter))
 	dropRevision += 1
 	Workspace:SetAttribute(ATTRIBUTES.DROP_REVISION, dropRevision)
@@ -428,14 +424,14 @@ local function deployGroup(
 	return true
 end
 
-function RaidArrival.GetEstimatedDeploymentSeconds(count: number, landing: boolean?): number
+function RaidArrival.GetEstimatedDeploymentSeconds(count: number): number
 	if count <= 0 then
 		return 0
 	end
 	local duration = 0
 	local groupSizes = buildGroupSizes(count)
 	for groupIndex, groupSize in groupSizes do
-		duration += getDropLeadSeconds(landing == true and groupIndex == 1) + math.max(0, groupSize - 1) * getGroupMemberIntervalSeconds()
+		duration += getDropLeadSeconds() + math.max(0, groupSize - 1) * getGroupMemberIntervalSeconds()
 		if groupIndex < #groupSizes then
 			duration += getGroupIntervalSeconds()
 		end
@@ -508,9 +504,6 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 	if request.openingRaid ~= nil and type(request.openingRaid) ~= "boolean" then
 		error("[RaidArrival] openingRaid must be a boolean when provided", 2)
 	end
-	if request.landing ~= nil and type(request.landing) ~= "boolean" then
-		error("[RaidArrival] landing must be a boolean when provided", 2)
-	end
 	if request.onDirectionFirstEnemySpawned ~= nil and type(request.onDirectionFirstEnemySpawned) ~= "function" then
 		error("[RaidArrival] onDirectionFirstEnemySpawned must be a function when provided", 2)
 	end
@@ -580,7 +573,6 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 			end
 		end
 	end
-	local publishIndex = 0
 	for groupIndex, group in groups do
 		local directionIndex = (groupIndex - 1) % #directions + 1
 		local direction = directions[directionIndex]
@@ -599,11 +591,8 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 					reportDirectionFirstEnemy(directionIndex, enemyPosition)
 				end,
 				function(dropPosition: Vector3): number
-					publishIndex += 1
-					local landing = RaidLandingRules.IsLandingPublish(request.landing == true, groupIndex, publishIndex)
-					local dropLeadSeconds = getDropLeadSeconds(landing)
-					local kind = if landing then CONFIG.LANDING.KIND_LANDING else CONFIG.LANDING.KIND_GROUP
-					publishDrop(dropPosition, Workspace:GetServerTimeNow() + dropLeadSeconds, kind)
+					local dropLeadSeconds = getDropLeadSeconds()
+					publishDrop(dropPosition, Workspace:GetServerTimeNow() + dropLeadSeconds)
 					return dropLeadSeconds
 				end
 			)

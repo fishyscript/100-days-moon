@@ -32,10 +32,6 @@ function RaidLandingRules.IsValidFacing(value: any): boolean
 		and value.Magnitude <= 1.01
 end
 
-function RaidLandingRules.IsLandingPublish(landingRequested: boolean, groupIndex: number, publishIndex: number): boolean
-	return landingRequested and groupIndex == 1 and publishIndex == 1
-end
-
 function RaidLandingRules.GetFacing(from: Vector3, toward: Vector3): Vector3
 	local offset = Vector3.new(toward.X - from.X, 0, toward.Z - from.Z)
 	local magnitude = offset.Magnitude

@@ -27,46 +27,60 @@ Coordinates the opening first-contact raid and recurring raids, including party 
 
 ## Raid landing presentation (2026-10-25)
 
-- Every raid run, including first contact, requests a landing only for wave
-  1's first deployment attempt, so zero-spawn retries and later waves cannot
-  request another. The rule is keyed to the wave and attempt, not stored on
-  the raid definition: the opening raid's definition is shared, so a stored
-  flag would block the landing when first contact runs again on the same
-  server. The phase estimate includes the landing lead.
-  Sources: [director](../../src/server/Systems/RaidDirector.luau),
-  [approved spec](../specs/raid-landing-fx.md).
-- [RaidArrival](../../src/server/Modules/RaidArrival.luau) counts publishes
-  per deployment. Only group 1 / publish 1 of a landing request writes
-  `RaidDropKind = "Landing"`; later groups and shield-level re-publishes write
-  `"Group"`. `RaidDropFacing` is the flat direction from the ground drop
-  position toward the shield centre. Both attributes are written before
-  `RaidDropRevision`; Init and Clear reset them to `"Group"` and `Vector3.zero`.
-  Landing lead is 2 s normally and 1.5 s in Studio fast mode; other drops
-  retain their existing lead. Source: [config](../../src/shared/Config/GameConfig.luau).
+- Every group drop in every wave, including first contact, deployment retries
+  and shield-level re-publishes, is a landing. The director no longer passes
+  a per-raid landing flag; deployment estimates include the landing lead for
+  every group. Sources: [director](../../src/server/Systems/RaidDirector.luau),
+  [arrival](../../src/server/Modules/RaidArrival.luau),
+  [approved spec, sections 1-2](../specs/raid-landing-cinematic.md).
+- [RaidArrival](../../src/server/Modules/RaidArrival.luau) writes
+  `RaidDropKind = "Landing"` for every live drop. `RaidDropFacing` is the flat
+  direction from the ground drop toward the shield centre. Payload attributes
+  precede `RaidDropRevision`; Init and Clear reset kind to `"Group"` and facing
+  to `Vector3.zero`. Every publish waits 2 s normally or 1.5 s in Studio fast
+  mode. The ordinary `RAIDS.DROP_LEAD_SECONDS` and fast-mode counterpart remain
+  for the existing cinematic hostile boundary and opening timing; they no
+  longer select deployment timing. Sources: [config](../../src/shared/Config/GameConfig.luau),
+  [director](../../src/server/Systems/RaidDirector.luau),
+  [opening](../../src/server/Systems/RunOpeningSystem.luau).
 - [RaidLandingRules](../../src/shared/Modules/RaidLandingRules.luau) supplies
-  pure timing, facing validation, facing construction and first-publish rules.
-  [Rules tests](../../src/server/Tests/RaidLandingRulesTests.luau) cover timing
-  tolerance, non-finite inputs, invalid facings and repeated publishes, and
-  are registered in the [offline runner](../../tools/expedition-integration/run-rules-tests.mjs).
+  pure start-delay, facing-validation and facing-construction rules. The
+  first-publish selector and its tests are removed; timing tolerance,
+  non-finite inputs, invalid facings and GetFacing cases remain in the
+  [rules tests](../../src/server/Tests/RaidLandingRulesTests.luau), registered
+  in the [offline runner](../../tools/expedition-integration/run-rules-tests.mjs).
 - The [client](../../src/client/Controllers/RaidPresentationController.luau)
   starts the Archivable `Shared.Assets.VFX.RaidLanding` Model through
-  [VFXEmit](VFXEmit.md) at `RaidDropAt - ImpactTime`, facing camp. At the drop
-  timestamp it plays spatial DropImpact, the configured 0.6 camera impact,
-  interference and the existing lighting sweep, without cloning RaidDropFX.
-  Invalid/missing assets or facing warn once and use the ordinary drop path;
-  a start more than 0.05 s late falls back silently, retaining the ordinary
-  0.25 s impact-lateness cutoff. Scheduled starts and impacts share epoch,
-  raid ID, wave and state guards. Finished handles leave tracking; Idle,
-  Cleared, Aborted and Won/Lost run cancellation stop active handles.
-  No remote, saved data or post-processing writer was added. Sources:
+  [VFXEmit](VFXEmit.md) at `RaidDropAt - ImpactTime`, facing camp. Both successful
+  landings and fallback drops play spatial DropImpact, the configured 0.6
+  camera kick, interference and the existing lighting sweep at the drop time.
+  Missing/invalid templates or ImpactTime, bad facing and play errors warn
+  once; late starts fall back silently. Fallback has no landing or placeholder
+  visual. The 0.05 s start tolerance is rechecked when the scheduled start runs;
+  the existing 0.25 s impact-lateness cutoff remains. Scheduled starts and
+  impacts retain epoch, raid ID, wave, state and RunState guards. Finished
+  handles leave tracking; Idle, Cleared, Aborted and Won/Lost stop active
+  handles and tracked sound anchors. Sources:
   [client](../../src/client/Controllers/RaidPresentationController.luau),
   [config](../../src/shared/Config/GameConfig.luau).
+- The `RaidDropFX` placeholder, its Rojo mapping and client clone/emission path
+  are removed. `DROP_SOUND_LIFETIME_SECONDS` replaces the effect-lifetime name
+  and still bounds spatial sound cleanup to 4 s. The `RaidPresentationAssets`
+  folder mapping retains `$ignoreUnknownInstances`; its config name stays for
+  the UFO runtime template. No remote, saved data or post-processing writer
+  was added. UFO carriers and the existing cinematic are unchanged in step 1.
+  Sources: [game project](../../default.project.json),
+  [client](../../src/client/Controllers/RaidPresentationController.luau),
+  [config](../../src/shared/Config/GameConfig.luau),
+  [UFO template publisher](../../src/server/Modules/RaidUFOSystem.luau).
 - The Studio template was renamed to `RaidLanding`, given `ImpactTime = 1.18`
   and floatier rocks on 2026-10-25 ([asset brief](../assets/test-raid-drop-landing.md));
-  no `.rbxm` backup yet (skipped by the human, 2026-10-25). (verify) Check full-speed flash/sound/spawn
-  alignment, six-front facing, uneven ground, late joins, cancellation,
-  phone/tablet/desktop rendering, Performance Mode and CameraShake settings
-  against the [spec's acceptance checks](../specs/raid-landing-fx.md).
+  no `.rbxm` backup yet (skipped by the human, 2026-10-25). (verify) Check
+  repeated landings, full-speed flash/sound/spawn alignment, six-front facing,
+  uneven ground, late joins, cancellation, phone/tablet/desktop rendering,
+  Performance Mode and CameraShake settings. Step 1 is source-only; native
+  acceptance and the landing cinematic remain pending under the
+  [approved spec](../specs/raid-landing-cinematic.md).
 
 ## Studio debug hook
 
@@ -90,7 +104,7 @@ remain pending.
 ## Known issues
 
 - Settings step 9: [RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau)
-  scales drop particles at emission and gives GraphicsQuality ownership of
+  uses [VFXEmit](VFXEmit.md) to scale landing particles and gives GraphicsQuality ownership of
   Bloom's desired Enabled state; its intensity/size/threshold tweens continue
   normally. RaidAudio.theme uses MusicVolume, other raid Sounds use SFX, and
   drop impacts use the CameraShake gate. See [HUD settings](HUDController.md#settings-applied-step-9).

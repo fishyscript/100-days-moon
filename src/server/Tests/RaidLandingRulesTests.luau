@@ -66,12 +66,6 @@ function RaidLandingRulesTests.Run(): TestReport
 	end
 	check(not RaidLandingRules.IsValidFacing(nil), "missing facing accepted")
 
-	check(RaidLandingRules.IsLandingPublish(true, 1, 1), "first deployment's first publish must land")
-	check(not RaidLandingRules.IsLandingPublish(true, 1, 2), "shield-level re-publish must be ordinary")
-	check(not RaidLandingRules.IsLandingPublish(true, 2, 1), "later group must be ordinary")
-	check(not RaidLandingRules.IsLandingPublish(false, 1, 1), "unrequested landing must be ordinary")
-	check(not RaidLandingRules.IsLandingPublish(false, 2, 1), "later wave/group must be ordinary")
-
 	local facing = RaidLandingRules.GetFacing(Vector3.new(2, 20, 3), Vector3.new(5, -10, 7))
 	check(
 		math.abs(facing.X - 0.6) < 1e-6 and facing.Y == 0 and math.abs(facing.Z - 0.8) < 1e-6,

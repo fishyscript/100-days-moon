@@ -559,7 +559,7 @@ local function deployWave(
 		if attempt > 1 then
 			local retryEndsAt = Workspace:GetServerTimeNow()
 				+ CONFIG.DEPLOYMENT_RETRY_DELAY_SECONDS
-				+ RaidArrival.GetEstimatedDeploymentSeconds(enemyCount, false)
+				+ RaidArrival.GetEstimatedDeploymentSeconds(enemyCount)
 			publishSnapshot(STATES.DROPPING, raid, waveIndex, presentationEnemyCount, retryEndsAt)
 			local retryOutcome = waitForPhase(CONFIG.DEPLOYMENT_RETRY_DELAY_SECONDS, token, raidStartedAt)
 			if retryOutcome ~= "Completed" then
@@ -567,11 +567,7 @@ local function deployWave(
 			end
 		end
 
-		-- One landing per raid run: the opening raid's definition is shared across reruns,
-		-- so this is keyed to the wave and attempt, never stored on the definition.
-		local landing = waveIndex == 1 and attempt == 1
-		local phaseEndsAt = Workspace:GetServerTimeNow()
-			+ RaidArrival.GetEstimatedDeploymentSeconds(enemyCount, landing)
+		local phaseEndsAt = Workspace:GetServerTimeNow() + RaidArrival.GetEstimatedDeploymentSeconds(enemyCount)
 		publishSnapshot(STATES.DROPPING, raid, waveIndex, presentationEnemyCount, phaseEndsAt)
 		local result = RaidArrival.Deploy({
 			enemies = enemies,
@@ -580,7 +576,6 @@ local function deployWave(
 			sourceId = sourceId,
 			singleDirection = raid.number == 1,
 			openingRaid = raid.number == 1,
-			landing = landing,
 			onDirectionFirstEnemySpawned = function(
 				directionIndex: number,
 				directionCount: number,

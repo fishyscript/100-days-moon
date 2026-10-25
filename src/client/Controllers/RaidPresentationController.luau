@@ -24,7 +24,6 @@ type RaidAttributes = {
 	WAVE_COUNT: string,
 	ENEMIES_REMAINING: string,
 	PHASE_ENDS_AT: string,
-	PRESENTATION_ID: string,
 	PRESENTATION_REVISION: string,
 	DROP_POSITION: string,
 	DROP_AT: string,
@@ -46,8 +45,6 @@ type RaidStates = {
 }
 
 type PresentationConfig = {
-	ASSETS_FOLDER_NAME: string,
-	DROP_FX_NAME: string,
 	LANDING: {
 		TEMPLATE_NAME: string,
 		IMPACT_TIME_ATTRIBUTE: string,
@@ -71,7 +68,6 @@ type PresentationConfig = {
 	WARNING_INTERFERENCE_PULSE_SPACING_SECONDS: number,
 	INTERFERENCE_STRENGTH: number,
 	INTERFERENCE_DURATION_SECONDS: number,
-	CAMERA_IMPACT_STRENGTH: number,
 	LIGHTING_SWEEP_SECONDS: number,
 	RAID_GRADE_TINT_COLOR: Color3,
 	RAID_GRADE_BRIGHTNESS: number,
@@ -80,15 +76,11 @@ type PresentationConfig = {
 	RAID_BLOOM_INTENSITY: number,
 	RAID_BLOOM_SIZE: number,
 	RAID_BLOOM_THRESHOLD: number,
-	DROP_PARTICLE_EMIT_COUNT_ATTRIBUTE_NAME: string,
-	DROP_PARTICLE_DEFAULT_EMIT_COUNT: number,
-	DROP_PARTICLE_EMIT_LIMIT: number,
-	DROP_EFFECT_LIFETIME_SECONDS: number,
+	DROP_SOUND_LIFETIME_SECONDS: number,
 }
 
 type RaidConfig = {
 	STATE_POLL_INTERVAL_SECONDS: number,
-	DEFAULT_PRESENTATION_ID: string,
 	DROP_INTENSITY: number,
 	LANDING: {
 		KIND_LANDING: string,
@@ -107,7 +99,6 @@ type RaidSnapshot = {
 	waveCount: number,
 	enemiesRemaining: number,
 	phaseEndsAt: number,
-	presentationId: string,
 }
 
 type GradeBaseline = {
@@ -193,19 +184,12 @@ local function validateConfig()
 		or PRESENTATION.INTERFERENCE_STRENGTH <= 0
 		or PRESENTATION.INTERFERENCE_STRENGTH > 1
 		or PRESENTATION.INTERFERENCE_DURATION_SECONDS <= 0
-		or PRESENTATION.CAMERA_IMPACT_STRENGTH <= 0
 		or not isFiniteNumber(PRESENTATION.WAVE_FOCUS_SECONDS)
 		or PRESENTATION.WAVE_FOCUS_SECONDS <= 0
 		or not isFiniteNumber(PRESENTATION.WAVE_FOCUS_HEIGHT_STUDS)
 		or PRESENTATION.WAVE_FOCUS_HEIGHT_STUDS <= 0
 		or PRESENTATION.LIGHTING_SWEEP_SECONDS <= 0
-		or PRESENTATION.DROP_PARTICLE_EMIT_COUNT_ATTRIBUTE_NAME == ""
-		or PRESENTATION.DROP_PARTICLE_DEFAULT_EMIT_COUNT < 1
-		or PRESENTATION.DROP_PARTICLE_DEFAULT_EMIT_COUNT % 1 ~= 0
-		or PRESENTATION.DROP_PARTICLE_EMIT_LIMIT < 1
-		or PRESENTATION.DROP_PARTICLE_EMIT_LIMIT % 1 ~= 0
-		or PRESENTATION.DROP_PARTICLE_DEFAULT_EMIT_COUNT > PRESENTATION.DROP_PARTICLE_EMIT_LIMIT
-		or PRESENTATION.DROP_EFFECT_LIFETIME_SECONDS <= 0
+		or PRESENTATION.DROP_SOUND_LIFETIME_SECONDS <= 0
 		or PRESENTATION.THEME_SOUND_NAME == ""
 		or not isFiniteNumber(PRESENTATION.THEME_FADE_OUT_SECONDS)
 		or PRESENTATION.THEME_FADE_OUT_SECONDS <= 0
@@ -246,7 +230,6 @@ local function readSnapshot(): RaidSnapshot
 		waveCount = readIntegerAttribute(ATTRIBUTES.WAVE_COUNT),
 		enemiesRemaining = readIntegerAttribute(ATTRIBUTES.ENEMIES_REMAINING),
 		phaseEndsAt = readNumberAttribute(ATTRIBUTES.PHASE_ENDS_AT, 0),
-		presentationId = readStringAttribute(ATTRIBUTES.PRESENTATION_ID, RAID_CONFIG.DEFAULT_PRESENTATION_ID),
 	}
 end
 
@@ -548,46 +531,6 @@ local function sweepLighting()
 	end)
 end
 
-local function findAssetsFolder(): Instance?
-	local folder = ReplicatedStorage:FindFirstChild(PRESENTATION.ASSETS_FOLDER_NAME, true)
-	if folder == nil then
-		warnOnce(
-			"AssetsFolder",
-			`Optional ReplicatedStorage.{PRESENTATION.ASSETS_FOLDER_NAME} is missing; raid drop FX is disabled`
-		)
-	end
-	return folder
-end
-
-local function findNamedDescendant(root: Instance, name: string): Instance?
-	local direct = root:FindFirstChild(name)
-	if direct then
-		return direct
-	end
-	for _, descendant in root:GetDescendants() do
-		if descendant.Name == name then
-			return descendant
-		end
-	end
-	return nil
-end
-
-local function findDropFxTemplate(assets: Instance, presentationId: string): Instance?
-	local variant = assets:FindFirstChild(presentationId)
-	local template = if variant then findNamedDescendant(variant, PRESENTATION.DROP_FX_NAME) else nil
-	if template == nil then
-		template = findNamedDescendant(assets, PRESENTATION.DROP_FX_NAME)
-	end
-	if template == nil or not template.Archivable then
-		warnOnce(
-			"DropFx",
-			`Optional {PRESENTATION.ASSETS_FOLDER_NAME}.{PRESENTATION.DROP_FX_NAME} is missing or not Archivable`
-		)
-		return nil
-	end
-	return template
-end
-
 local function trackDropRoot(root: Instance)
 	activeDropRoots[root] = true
 	root.Destroying:Once(function()
@@ -645,128 +588,6 @@ local function createDropAnchor(position: Vector3, name: string, parent: Instanc
 	return anchor, attachment
 end
 
-local function normalizeUnboundFx(root: Instance, anchor: BasePart, attachment: Attachment)
-	for _, instance in root:GetDescendants() do
-		local parent = instance.Parent
-		if
-			instance:IsA("Attachment")
-			and parent ~= nil
-			and not parent:IsA("BasePart")
-			and not parent:IsA("Attachment")
-		then
-			instance.Parent = anchor
-		elseif
-			instance:IsA("ParticleEmitter")
-			and parent ~= nil
-			and not parent:IsA("BasePart")
-			and not parent:IsA("Attachment")
-		then
-			instance.Parent = attachment
-		elseif
-			instance:IsA("Sound")
-			and parent ~= nil
-			and not parent:IsA("BasePart")
-			and not parent:IsA("Attachment")
-		then
-			instance.Parent = attachment
-		end
-	end
-end
-
-local function configureLocalFx(root: Instance)
-	local instances = root:GetDescendants()
-	table.insert(instances, root)
-	for _, instance in instances do
-		if instance:IsA("BaseScript") then
-			instance:Destroy()
-		elseif instance:IsA("BasePart") then
-			instance.Anchored = true
-			instance.CanCollide = false
-			instance.CanQuery = false
-			instance.CanTouch = false
-		elseif instance:IsA("ParticleEmitter") then
-			instance.Enabled = false
-			local emitCount = instance:GetAttribute(PRESENTATION.DROP_PARTICLE_EMIT_COUNT_ATTRIBUTE_NAME)
-			local requestedCount = if type(emitCount) == "number"
-					and emitCount >= 0
-					and emitCount % 1 == 0
-				then emitCount
-				else PRESENTATION.DROP_PARTICLE_DEFAULT_EMIT_COUNT
-			local boundedCount = math.min(requestedCount, PRESENTATION.DROP_PARTICLE_EMIT_LIMIT)
-			if boundedCount > 0 then
-				instance:Emit(GraphicsQuality.ScaleParticleCount(boundedCount))
-			end
-		elseif instance:IsA("Sound") then
-			instance:Play()
-		end
-	end
-end
-
-local function playDropFx(position: Vector3, presentationId: string)
-	local assets = findAssetsFolder()
-	if assets == nil then
-		return
-	end
-	local template = findDropFxTemplate(assets, presentationId)
-	if template == nil then
-		return
-	end
-	local cloned: Instance? = nil
-	local succeeded = pcall(function()
-		cloned = template:Clone()
-	end)
-	if not succeeded or cloned == nil then
-		warnOnce("DropFxClone", `Optional raid drop FX {template:GetFullName()} could not be cloned`)
-		return
-	end
-
-	local effect = cloned :: Instance
-	local cleanupRoot = effect
-	if effect:IsA("Model") then
-		effect.Parent = Workspace
-		effect:PivotTo(CFrame.new(position))
-		local anchor, attachment = createDropAnchor(position, PRESENTATION.DROP_FX_NAME, effect)
-		normalizeUnboundFx(effect, anchor, attachment)
-	elseif effect:IsA("BasePart") then
-		effect.CFrame = CFrame.new(position)
-		effect.Parent = Workspace
-	elseif effect:IsA("Attachment") or effect:IsA("ParticleEmitter") or effect:IsA("Sound") then
-		local anchor, attachment = createDropAnchor(position, PRESENTATION.DROP_FX_NAME, Workspace)
-		if effect:IsA("Attachment") then
-			effect.Parent = anchor
-		elseif effect:IsA("ParticleEmitter") then
-			effect.Parent = attachment
-		else
-			(effect :: Sound).Parent = attachment
-		end
-		cleanupRoot = anchor
-	elseif effect:IsA("Folder") then
-		local container = Instance.new("Model")
-		container.Name = PRESENTATION.DROP_FX_NAME
-		for _, child in effect:GetChildren() do
-			child.Parent = container
-		end
-		effect:Destroy()
-		container.Parent = Workspace
-		if container:FindFirstChildWhichIsA("BasePart", true) then
-			container:PivotTo(CFrame.new(position))
-		end
-		local anchor, attachment = createDropAnchor(position, PRESENTATION.DROP_FX_NAME, container)
-		normalizeUnboundFx(container, anchor, attachment)
-		cleanupRoot = container
-	else
-		effect:Destroy()
-		warnOnce(
-			"DropFxType",
-			`Optional raid drop FX must be a Folder, Model, BasePart, Attachment, ParticleEmitter, or Sound`
-		)
-		return
-	end
-	configureLocalFx(cleanupRoot)
-	trackDropRoot(cleanupRoot)
-	Debris:AddItem(cleanupRoot, PRESENTATION.DROP_EFFECT_LIFETIME_SECONDS)
-end
-
 local function playSpatialDropSound(position: Vector3)
 	local source = findSound(PRESENTATION.DROP_SOUND_NAME)
 	if source == nil then
@@ -788,7 +609,7 @@ local function playSpatialDropSound(position: Vector3)
 	clonedSound.Parent = attachment
 	clonedSound:Play()
 	trackDropRoot(anchor)
-	Debris:AddItem(anchor, PRESENTATION.DROP_EFFECT_LIFETIME_SECONDS)
+	Debris:AddItem(anchor, PRESENTATION.DROP_SOUND_LIFETIME_SECONDS)
 end
 
 local function pulseInterference(strengthMultiplier: number)
@@ -893,14 +714,9 @@ local function reconcilePresentation()
 	lastPresentationRevision = revision
 end
 
-local function triggerDrop(position: Vector3, intensity: number, presentationId: string, landing: boolean?)
-	if not landing then
-		playDropFx(position, presentationId)
-	end
+local function triggerDrop(position: Vector3, intensity: number): ()
 	playSpatialDropSound(position)
-	CameraModeController.AddCombatImpact(
-		if landing then PRESENTATION.LANDING.CAMERA_IMPACT_STRENGTH else PRESENTATION.CAMERA_IMPACT_STRENGTH * intensity
-	)
+	CameraModeController.AddCombatImpact(PRESENTATION.LANDING.CAMERA_IMPACT_STRENGTH)
 	pulseInterference(intensity)
 	sweepLighting()
 end
@@ -912,7 +728,7 @@ local function findLandingTemplate(): (Model?, number?)
 	if candidate == nil or not candidate:IsA("Model") or not candidate.Archivable then
 		warnOnce(
 			"LandingTemplate",
-			`Missing optional Archivable Model ReplicatedStorage.Shared.Assets.VFX.{PRESENTATION.LANDING.TEMPLATE_NAME}; using ordinary raid drop FX`
+			`Missing optional Archivable Model ReplicatedStorage.Shared.Assets.VFX.{PRESENTATION.LANDING.TEMPLATE_NAME}; using raid drop cues without landing visuals`
 		)
 		return nil, nil
 	end
@@ -920,7 +736,7 @@ local function findLandingTemplate(): (Model?, number?)
 	if type(impactTime) ~= "number" or not isFiniteNumber(impactTime) or impactTime <= 0 then
 		warnOnce(
 			"LandingImpactTime",
-			`{candidate:GetFullName()} needs a finite positive {PRESENTATION.LANDING.IMPACT_TIME_ATTRIBUTE} attribute; using ordinary raid drop FX`
+			`{candidate:GetFullName()} needs a finite positive {PRESENTATION.LANDING.IMPACT_TIME_ATTRIBUTE} attribute; using raid drop cues without landing visuals`
 		)
 		return nil, nil
 	end
@@ -959,7 +775,6 @@ local function reconcileDrop()
 			and activeSnapshot.wave == scheduledWave
 			and (activeSnapshot.state == STATES.DROPPING or activeSnapshot.state == STATES.ACTIVE)
 	end
-	local landingStarted = false
 	local kind = Workspace:GetAttribute(ATTRIBUTES.DROP_KIND)
 	local facingValue = Workspace:GetAttribute(ATTRIBUTES.DROP_FACING)
 	if kind == RAID_CONFIG.LANDING.KIND_LANDING then
@@ -967,7 +782,7 @@ local function reconcileDrop()
 		if not RaidLandingRules.IsValidFacing(facingValue) then
 			warnOnce(
 				"LandingFacing",
-				"Raid landing facing must be a finite flat unit Vector3; using ordinary raid drop FX"
+				"Raid landing facing must be a finite flat unit Vector3; using raid drop cues without landing visuals"
 			)
 		elseif template ~= nil and impactTime ~= nil then
 			local delay = RaidLandingRules.GetStartDelay(
@@ -1005,22 +820,24 @@ local function reconcileDrop()
 					end)
 					local handle = playedHandle
 					if succeeded and handle ~= nil then
-						landingStarted = true
 						if not handle.finished then
 							activeLandingHandles[handle] = true
 						end
 					else
-						warnOnce("LandingPlay", `Raid landing could not play; using ordinary raid drop FX: {playError}`)
+						warnOnce(
+							"LandingPlay",
+							`Raid landing could not play; using raid drop cues without landing visuals: {playError}`
+						)
 					end
 				end)
 			end
 		end
 	elseif kind ~= RAID_CONFIG.LANDING.KIND_GROUP then
-		warnOnce("DropKind", "Raid drop kind must be Landing or Group; using ordinary raid drop FX")
+		warnOnce("DropKind", "Raid drop kind must be Landing or Group; using raid drop cues without landing visuals")
 	end
 	task.delay(math.max(0, -lateness), function()
 		if isDropCurrent() then
-			triggerDrop(position, intensity, snapshot.presentationId, landingStarted)
+			triggerDrop(position, intensity)
 		end
 	end)
 end
@@ -1029,10 +846,6 @@ function RaidPresentationController.Init()
 	validateConfig()
 	previousRunState = Workspace:GetAttribute("RunState")
 	bindLighting()
-	local assets = findAssetsFolder()
-	if assets then
-		findDropFxTemplate(assets, RAID_CONFIG.DEFAULT_PRESENTATION_ID)
-	end
 	for _, soundName in
 		{
 			PRESENTATION.WARNING_SOUND_NAME,

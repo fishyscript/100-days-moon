@@ -16,7 +16,7 @@ Do not rename any contract path listed below unless its matching
 ## Replacement status
 
 - [x] Integrate authored `UFOSmall` raid carriers
-- [ ] Replace `RaidDropFX`
+- [x] Replace `RaidDropFX` (every drop plays `RaidLanding`, 2026-10-25)
 - [x] Retire `RaidAlert` in favor of the Foundation raid strip
 - [ ] Replace `WarningTone`
 - [ ] Replace `Flyover`
@@ -25,65 +25,19 @@ Do not rename any contract path listed below unless its matching
 - [ ] Review or replace `RaidGrade`
 - [ ] Review or replace `RaidBloom`
 
-## `RaidDropFX`
+## `RaidDropFX` (retired 2026-10-25)
 
-Contract:
-
-```text
-ReplicatedStorage
-└── RaidPresentationAssets
-    └── RaidDropFX [Folder]
-        └── DropOrigin [Part]
-            └── DropAttachment [Attachment]
-                ├── Dust [ParticleEmitter]
-                ├── Sparks [ParticleEmitter]
-                └── Flash [PointLight]
-```
-
-Current placeholder:
-
-- A script-free transparent anchor.
-- One burst of bundled gray-blue smoke and one burst of bundled blue-white
-  sparks.
-- A restrained cold-blue point light.
-- `Dust.EmitCount = 12` and `Sparks.EmitCount = 6`. The controller clamps every
-  authored emit count to 24.
-- The entire local clone is removed after four seconds.
-
-Final direction:
-
-- Sell an electromagnetic alien insertion rather than a literal ship landing:
-  compressed lunar dust, a cold energy seam, small charged particles, and a
-  brief ground flash.
-- Keep it readable from third person without filling a mobile screen.
-- Preserve an obvious center point so the arrival direction can be read before
-  group members appear one at a time across the nearby randomized spawn area.
-
-Replacement rules:
-
-- The root must remain named `RaidDropFX`, be `Archivable`, and be a `Folder`,
-  `Model`, `BasePart`, `Attachment`, `ParticleEmitter`, or `Sound`.
-- Keep the template script-free. Runtime code strips scripts as a final safety
-  measure.
-- ParticleEmitters should be authored disabled. They are emitted once by the
-  controller.
-- Use an integer `EmitCount` attribute when an emitter needs a value other than
-  the configured default.
-- Avoid embedding another impact sound; `DropImpact` already plays spatially.
-- Keep continuous lights restrained because the temporary clone can live for
-  up to four seconds.
-
-Source: `src/raid-placeholders/RaidDropFX.model.json`
-
-First drop replaced (2026-10-25): every raid's first drop now plays
-`ReplicatedStorage.Shared.Assets.VFX.RaidLanding`, a once-per-raid landing
-built to the human's brief that day (sickly alien green, big from 50-80
-studs, the scariest moment of the day). That brief replaces the "final
-direction" above for the first drop. It plays through `VFXEmit`, not the
-`RaidDropFX` contract; wiring per [specs/raid-landing-fx.md](specs/raid-landing-fx.md).
-Every other group drop still uses this temporary `RaidDropFX`, so the
-checklist item stays open. Asset brief:
-[assets/test-raid-drop-landing.md](assets/test-raid-drop-landing.md).
+The temporary drop effect is gone. Every alien group drop now plays the
+landing effect `ReplicatedStorage.Shared.Assets.VFX.RaidLanding` through
+`VFXEmit`, built to the human's 2026-10-25 brief (sickly alien green, big from
+50-80 studs). That brief replaced this asset's old "electromagnetic insertion"
+direction. When a landing cannot play (late client, missing template), the
+drop keeps its spatial `DropImpact` sound and camera kick without a visual.
+The placeholder `src/raid-placeholders/RaidDropFX.model.json`, its
+`default.project.json` mapping and the Studio instance were removed.
+Sources: [specs/raid-landing-cinematic.md](specs/raid-landing-cinematic.md)
+section 2, [specs/raid-landing-fx.md](specs/raid-landing-fx.md),
+[asset brief](assets/test-raid-drop-landing.md).
 
 ## `UFOSmall` raid carrier
 

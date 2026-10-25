@@ -1560,13 +1560,12 @@ controls spec decision, then the raid pacing measurement.
   [ScreenEdgeController](systems/ScreenEdgeController.md) flashes red screen
   edges on any local health drop and pulses them at or below 25% oxygen.
 - **Status:** screen edges done and checked in Studio on desktop (flash,
-  fade, low-oxygen pulse, clearing). Walks rebuilt and committed (both feet
-  still plant, slide under 0.1 studs/s), but the three new walk clips are
-  **not uploaded yet**: `GameConfig` still points at the old walk IDs until
-  the human runs `upload_fbx_open_cloud.py --animations` (dry run lists only
-  Scythe/Brute/Lancer walk) and the new IDs are wired in.
-- **Next / open (verify):** upload the walks and swap their IDs into
-  `GameConfig.ENEMIES` and the [aliens brief](assets/aliens.md); check the
-  edge warning on phone/tablet and from real server damage (enemy hits,
+  fade, low-oxygen pulse, clearing). Walks rebuilt (both feet still plant,
+  slide under 0.1 studs/s), uploaded by the human and wired into
+  `GameConfig.ENEMIES` in 721055f (Scythe 75257029772599, Brute
+  71111409977382, Lancer 127141903599974); a day-95 fast-mode raid played
+  all three new walks with no load errors.
+- **Next / open (verify):** how the calmer walks read on a rendering client;
+  the edge warning on phone/tablet and from real server damage (enemy hits,
   falls, suffocation).
 

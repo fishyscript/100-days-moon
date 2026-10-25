@@ -47,7 +47,8 @@ and strongest-cue combination. It is registered in the default
   menu layering and touch pass-through need native checks. The archived HUD layer
   value should also be confirmed against the current Studio-authored HUD.
 - (verify) Damage from each gameplay source, repeated hits, death/respawn and live
-  reduced-motion toggles need native playtesting. Studio was not run for this change.
+  reduced-motion toggles need native playtesting (the 2026-10-25 check below used
+  client-side values).
   Sources: [brief](../../tmp/codex-briefs/screen-edge-warning.md),
   [controller](../../src/client/Controllers/ScreenEdgeController.luau).
 

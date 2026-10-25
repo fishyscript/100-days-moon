@@ -1547,3 +1547,26 @@ controls spec decision, then the raid pacing measurement.
   bolt origin mid-clip; corpse carry with the bigger bodies; whether the
   lower-IoU key poses read well in motion. The models follow the references
   but are not pixel-identical to the generated art.
+
+## 2026-10-25 - Claude (Codex for the screen edges) - Calmer alien walks; red screen-edge warning
+
+- **Changed:** the human said the aliens' arms "cross each other on every
+  step" (tutorial Scythes) and that damage no longer shows. Walks:
+  [kit/calm_walk_arms.py](../assets/models/aliens-v2/kit/calm_walk_arms.py)
+  holds each arm in its idle carry raised slightly forward with a small
+  counter-swing against the legs and less waist twist, for all three aliens;
+  legs, stride and foot contact unchanged. Damage: the 2026-10-18 HUD cleanup
+  (166f2e0) had deleted the old damage overlay; the new
+  [ScreenEdgeController](systems/ScreenEdgeController.md) flashes red screen
+  edges on any local health drop and pulses them at or below 25% oxygen.
+- **Status:** screen edges done and checked in Studio on desktop (flash,
+  fade, low-oxygen pulse, clearing). Walks rebuilt and committed (both feet
+  still plant, slide under 0.1 studs/s), but the three new walk clips are
+  **not uploaded yet**: `GameConfig` still points at the old walk IDs until
+  the human runs `upload_fbx_open_cloud.py --animations` (dry run lists only
+  Scythe/Brute/Lancer walk) and the new IDs are wired in.
+- **Next / open (verify):** upload the walks and swap their IDs into
+  `GameConfig.ENEMIES` and the [aliens brief](assets/aliens.md); check the
+  edge warning on phone/tablet and from real server damage (enemy hits,
+  falls, suffocation).
+

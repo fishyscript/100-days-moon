@@ -1,7 +1,7 @@
 # Raid landing effect: wiring
 
-Status: **draft, waiting for approval** (2026-10-25). Look approved in chat
-on 2026-10-25; the asset is described in
+Status: **approved 2026-10-25** with the recommended answers to the open
+questions (chat). Look approved the same day; the asset is described in
 [assets/test-raid-drop-landing.md](../assets/test-raid-drop-landing.md).
 
 ## Goal
@@ -148,7 +148,8 @@ new names.
 Run in the dev Game place with `StudioFastMode` and `StudioDebugCommand`
 `StartRaid` ([StudioDebugHook](../systems/StudioDebugHook.md)).
 
-1. Each raid plays exactly one landing, at the first group of wave 1.
+1. Each raid, first contact included, plays exactly one landing, at the
+   first group of wave 1.
    Later groups and waves play `RaidDropFX`, and a retried wave 1 does not
    land again.
 2. The flash, the `DropImpact` sound and the camera kick land together, and
@@ -168,18 +169,14 @@ Run in the dev Game place with `StudioFastMode` and `StudioDebugCommand`
 8. The console shows no `VFXEmit` warnings, and no `vfx-preview` address
    remains in the place.
 
-## Open questions
+## Decisions (approved 2026-10-25)
 
-1. **UFO carriers.** Raids open with carriers flying in and beaming
+1. **UFO carriers:** keep the authored sky point. Starting the streak at a
+   hovering carrier is a later change if the two clash in playtests
    ([RaidUFOPresentationSystem](../systems/RaidUFOPresentationSystem.md)).
-   A meteor-style streak from empty sky may fight with a carrier hovering
-   over the same front. Options: keep the authored sky point (simplest), or
-   move the sky point and streak start to the carrier's position when one
-   hovers over that front (the controller would move `SkyPoint`,
-   `SkyGatherShell` and `Streak.Start` on the clone before playing).
-2. **First contact.** Should raid 1, the scripted opening with its own
-   cutscene, get the landing too, or only recurring raids?
-3. **Moon weight.** Rocks fall at an Earth-like -18; dust has no gravity.
-   Floatier rocks would read more lunar.
-4. **Other groups.** Keep `RaidDropFX` for now, or later build a smaller
-   variant of this effect (impact and dust only) for every group?
+2. **First contact:** raid 1 gets the landing too. Its drop comes after the
+   opening cutscene, through the same `RaidArrival.Deploy`.
+3. **Moon weight:** the rocks become floatier, with gravity around -8 and
+   longer arcs. This is a template change; dust keeps no gravity.
+4. **Other groups:** keep `RaidDropFX`. A smaller impact-and-dust variant
+   for every group is a later task.

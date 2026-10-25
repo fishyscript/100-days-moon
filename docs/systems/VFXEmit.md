@@ -26,8 +26,16 @@ existing fuel-burst, mining-hit and explosion attachments; they are
 Studio-authored and kept by `Shared`'s `$ignoreUnknownInstances`. Sources:
 [default.project.json](../../default.project.json),
 [GeneratorFuelVfxController](../../src/client/Controllers/GeneratorFuelVfxController.luau).
-No game code calls VFXEmit yet; existing controllers keep their own pooled
-emitters.
+The first game use is the once-per-raid landing in
+[RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau):
+it starts the `RaidLanding` Model at the drop timestamp minus its `ImpactTime`,
+tracks the returned handle until `onDone`, and stops it on raid cleanup or
+run cancellation. Missing or late landings fall back to the existing group
+drop effect. Other VFX controllers keep their pooled emitters. Sources:
+[raid system note](RaidDirector.md#raid-landing-presentation-2026-10-25),
+[approved wiring spec](../specs/raid-landing-fx.md).
+The authored template and full-speed timing/settings/mobile behavior remain
+Studio checks (verify).
 
 ## Studio-only tools
 

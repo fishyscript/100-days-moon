@@ -1676,3 +1676,46 @@ controls spec decision, then the raid pacing measurement.
 - **Open (verify):** the spec's four questions (UFO carriers, first contact,
   Moon weight of the rocks, other groups); the look on a phone; full-speed
   timing in a real raid.
+
+
+## 2026-10-25 - Claude (Codex implementation) - Raid landing wired in
+
+- **Changed:** the human approved [specs/raid-landing-fx.md](specs/raid-landing-fx.md)
+  with the recommended answers: keep the authored sky point, give first
+  contact the landing too, make the rocks floatier, keep `RaidDropFX` for
+  every other group. Codex implemented it; Claude reviewed and fixed one
+  bug. Every raid's first drop (wave 1, group 1, first attempt) is published
+  as kind `Landing` with a 2 s lead (1.5 s in Studio fast mode) and a facing
+  toward the shield. The client plays
+  `Shared.Assets.VFX.RaidLanding` through VFXEmit at `RaidDropAt - ImpactTime`
+  and fires the drop sound, a 0.6 camera kick, interference and lighting at
+  the drop, without `RaidDropFX`. Late or broken payloads fall back to the
+  ordinary drop. Files: [RaidLandingRules](../src/shared/Modules/RaidLandingRules.luau)
+  (new), [RaidArrival](../src/server/Modules/RaidArrival.luau),
+  [RaidDirector](../src/server/Systems/RaidDirector.luau),
+  [RaidPresentationController](../src/client/Controllers/RaidPresentationController.luau),
+  `GameConfig.RAIDS` (`LANDING`, `PRESENTATION.LANDING`, two attributes),
+  [tests](../src/server/Tests/RaidLandingRulesTests.luau). Notes:
+  [RaidDirector](systems/RaidDirector.md#raid-landing-presentation-2026-10-25),
+  [VFXEmit](systems/VFXEmit.md).
+- **Review fix:** Codex stored a `landingUsed` flag on the raid definition.
+  The opening raid's definition is shared, so first contact would never land
+  again if it ran a second time on the same server. The landing is now keyed
+  to wave 1 / attempt 1 of each raid run.
+- **Studio template:** renamed `Test_RaidDropLanding` to `RaidLanding`, set
+  `ImpactTime = 1.18`, and made the rocks floatier (gravity -8, Speed 18-32
+  in a 60° cone, 10 rocks; a 40° cone bunched them into dark blobs).
+- **Status:** stylua clean; rules suite 22/22 reports pass (52 new landing
+  cases); luau-lsp shows no new errors in the touched files (the one
+  RaidArrival error is the existing `xpcall` line). Fast-mode playtest
+  (`SkipOpening`, `StartRaid`, raid 2): the first drop was `Landing` with a
+  1.48 s lead and a facing toward the shield; the client started
+  `RaidLanding` 1.175 s before the drop and removed it 5.0 s later; the
+  wave-2 drop was `Group` and cloned `RaidDropFX` on time; no landing,
+  VFXEmit or raid warnings. `StudioFastMode` cleared afterwards.
+- **Open (verify):** the landing on screen in a real raid at full speed
+  (no in-play screenshot: the player camera does not face the drop); first
+  contact's landing (it ran during `SkipOpening` before the logger was on);
+  late join, cancellation mid-landing, the other fronts, slopes, phone
+  performance and CameraShake off. The `.rbxm` backup of `RaidLanding` is
+  still to be saved from Studio.

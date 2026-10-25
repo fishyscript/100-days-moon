@@ -75,15 +75,14 @@ Replacement rules:
 
 Source: `src/raid-placeholders/RaidDropFX.model.json`
 
-Replacement candidate (2026-10-25): `Test_RaidDropLanding`, a once-per-raid
-landing for the first group's drop, built to the human's brief that day:
-sickly alien green, big from 50-80 studs, the scariest moment of the day.
-That brief replaces the "final direction" above for the first drop. The
-look is approved and its 11 textures are uploaded (2026-10-25); it is not
-wired in yet.
-It plays through `VFXEmit`, not the `RaidDropFX` contract, so wiring it
-needs [specs/raid-landing-fx.md](specs/raid-landing-fx.md) approved. Other
-group drops keep `RaidDropFX`. Asset brief:
+First drop replaced (2026-10-25): every raid's first drop now plays
+`ReplicatedStorage.Shared.Assets.VFX.RaidLanding`, a once-per-raid landing
+built to the human's brief that day (sickly alien green, big from 50-80
+studs, the scariest moment of the day). That brief replaces the "final
+direction" above for the first drop. It plays through `VFXEmit`, not the
+`RaidDropFX` contract; wiring per [specs/raid-landing-fx.md](specs/raid-landing-fx.md).
+Every other group drop still uses this temporary `RaidDropFX`, so the
+checklist item stays open. Asset brief:
 [assets/test-raid-drop-landing.md](assets/test-raid-drop-landing.md).
 
 ## `UFOSmall` raid carrier

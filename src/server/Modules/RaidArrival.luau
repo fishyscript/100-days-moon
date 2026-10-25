@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local OpeningRaidRules = require(ReplicatedStorage.Shared.Modules.OpeningRaidRules)
+local RaidLandingRules = require(ReplicatedStorage.Shared.Modules.RaidLandingRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local EnemySystem = require(script.Parent.Parent.Systems.EnemySystem)
 local ShieldGenerator = require(script.Parent.Parent.Systems.ShieldGenerator)
@@ -24,6 +25,7 @@ export type DeploymentRequest = {
 	sourceId: string,
 	singleDirection: boolean?,
 	openingRaid: boolean?,
+	landing: boolean?,
 	onDirectionFirstEnemySpawned: ((number, number, Vector3) -> ())?,
 }
 
@@ -57,7 +59,12 @@ local function isStudioFastMode(): boolean
 	return RunService:IsStudio() and Workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
 end
 
-local function getDropLeadSeconds(): number
+local function getDropLeadSeconds(landing: boolean?): number
+	if landing then
+		return if isStudioFastMode()
+			then CONFIG.STUDIO_FAST_MODE.LANDING_DROP_LEAD_SECONDS
+			else CONFIG.LANDING.DROP_LEAD_SECONDS
+	end
 	return if isStudioFastMode() then CONFIG.STUDIO_FAST_MODE.DROP_LEAD_SECONDS else CONFIG.DROP_LEAD_SECONDS
 end
 
@@ -327,10 +334,12 @@ local function getRandomSpawnCFrame(
 	return nil
 end
 
-local function publishDrop(position: Vector3, dropAt: number)
+local function publishDrop(position: Vector3, dropAt: number, kind: string)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_POSITION, position)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_AT, dropAt)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_INTENSITY, CONFIG.DROP_INTENSITY)
+	Workspace:SetAttribute(ATTRIBUTES.DROP_KIND, kind)
+	Workspace:SetAttribute(ATTRIBUTES.DROP_FACING, RaidLandingRules.GetFacing(position, shieldCenter))
 	dropRevision += 1
 	Workspace:SetAttribute(ATTRIBUTES.DROP_REVISION, dropRevision)
 end
@@ -345,7 +354,8 @@ local function deployGroup(
 	random: Random,
 	isCancelled: () -> boolean,
 	models: { Model },
-	onEnemySpawned: (Vector3) -> ()
+	onEnemySpawned: (Vector3) -> (),
+	cueDrop: (Vector3) -> number
 ): boolean
 	if isCancelled() then
 		return false
@@ -360,8 +370,7 @@ local function deployGroup(
 			spawnCenter = getSpawnCenter(marker, effectiveShieldLevel, openingRaid)
 			local centerGround = raycastGround(spawnCenter)
 			local dropPosition = if centerGround ~= nil then centerGround.Position else spawnCenter
-			local dropLeadSeconds = getDropLeadSeconds()
-			publishDrop(dropPosition, Workspace:GetServerTimeNow() + dropLeadSeconds)
+			local dropLeadSeconds = cueDrop(dropPosition)
 			if not waitForDuration(dropLeadSeconds, isCancelled) or isCancelled() then
 				return false
 			end
@@ -419,14 +428,14 @@ local function deployGroup(
 	return true
 end
 
-function RaidArrival.GetEstimatedDeploymentSeconds(count: number): number
+function RaidArrival.GetEstimatedDeploymentSeconds(count: number, landing: boolean?): number
 	if count <= 0 then
 		return 0
 	end
 	local duration = 0
 	local groupSizes = buildGroupSizes(count)
 	for groupIndex, groupSize in groupSizes do
-		duration += getDropLeadSeconds() + math.max(0, groupSize - 1) * getGroupMemberIntervalSeconds()
+		duration += getDropLeadSeconds(landing == true and groupIndex == 1) + math.max(0, groupSize - 1) * getGroupMemberIntervalSeconds()
 		if groupIndex < #groupSizes then
 			duration += getGroupIntervalSeconds()
 		end
@@ -438,6 +447,8 @@ function RaidArrival.ClearDropPresentation()
 	Workspace:SetAttribute(ATTRIBUTES.DROP_POSITION, Vector3.zero)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_AT, 0)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_INTENSITY, 0)
+	Workspace:SetAttribute(ATTRIBUTES.DROP_KIND, CONFIG.LANDING.KIND_GROUP)
+	Workspace:SetAttribute(ATTRIBUTES.DROP_FACING, Vector3.zero)
 	dropRevision += 1
 	Workspace:SetAttribute(ATTRIBUTES.DROP_REVISION, dropRevision)
 end
@@ -496,6 +507,9 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 	end
 	if request.openingRaid ~= nil and type(request.openingRaid) ~= "boolean" then
 		error("[RaidArrival] openingRaid must be a boolean when provided", 2)
+	end
+	if request.landing ~= nil and type(request.landing) ~= "boolean" then
+		error("[RaidArrival] landing must be a boolean when provided", 2)
 	end
 	if request.onDirectionFirstEnemySpawned ~= nil and type(request.onDirectionFirstEnemySpawned) ~= "function" then
 		error("[RaidArrival] onDirectionFirstEnemySpawned must be a function when provided", 2)
@@ -566,6 +580,7 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 			end
 		end
 	end
+	local publishIndex = 0
 	for groupIndex, group in groups do
 		local directionIndex = (groupIndex - 1) % #directions + 1
 		local direction = directions[directionIndex]
@@ -582,6 +597,14 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 				models,
 				function(enemyPosition: Vector3)
 					reportDirectionFirstEnemy(directionIndex, enemyPosition)
+				end,
+				function(dropPosition: Vector3): number
+					publishIndex += 1
+					local landing = RaidLandingRules.IsLandingPublish(request.landing == true, groupIndex, publishIndex)
+					local dropLeadSeconds = getDropLeadSeconds(landing)
+					local kind = if landing then CONFIG.LANDING.KIND_LANDING else CONFIG.LANDING.KIND_GROUP
+					publishDrop(dropPosition, Workspace:GetServerTimeNow() + dropLeadSeconds, kind)
+					return dropLeadSeconds
 				end
 			)
 		then
@@ -619,6 +642,8 @@ function RaidArrival.Init()
 	if
 		not isFinite(CONFIG.DROP_LEAD_SECONDS)
 		or CONFIG.DROP_LEAD_SECONDS < 0
+		or not isFinite(CONFIG.LANDING.DROP_LEAD_SECONDS)
+		or CONFIG.LANDING.DROP_LEAD_SECONDS <= 0
 		or not isFinite(CONFIG.GROUP_INTERVAL_SECONDS)
 		or CONFIG.GROUP_INTERVAL_SECONDS < 0
 		or not isFinite(CONFIG.GROUP_MEMBER_INTERVAL_SECONDS)
@@ -627,6 +652,20 @@ function RaidArrival.Init()
 		or CONFIG.STATE_POLL_INTERVAL_SECONDS <= 0
 	then
 		error("[RaidArrival] Raid deployment timing values are invalid", 2)
+	end
+	if
+		type(ATTRIBUTES.DROP_KIND) ~= "string"
+		or ATTRIBUTES.DROP_KIND == ""
+		or type(ATTRIBUTES.DROP_FACING) ~= "string"
+		or ATTRIBUTES.DROP_FACING == ""
+		or ATTRIBUTES.DROP_KIND == ATTRIBUTES.DROP_FACING
+		or type(CONFIG.LANDING.KIND_LANDING) ~= "string"
+		or CONFIG.LANDING.KIND_LANDING == ""
+		or type(CONFIG.LANDING.KIND_GROUP) ~= "string"
+		or CONFIG.LANDING.KIND_GROUP == ""
+		or CONFIG.LANDING.KIND_LANDING == CONFIG.LANDING.KIND_GROUP
+	then
+		error("[RaidArrival] Raid landing attributes and kinds are invalid", 2)
 	end
 	if
 		not isFinite(CONFIG.MIN_ATTACK_DIRECTIONS)
@@ -668,6 +707,8 @@ function RaidArrival.Init()
 		if
 			not isFinite(CONFIG.STUDIO_FAST_MODE.DROP_LEAD_SECONDS)
 			or CONFIG.STUDIO_FAST_MODE.DROP_LEAD_SECONDS < 0
+			or not isFinite(CONFIG.STUDIO_FAST_MODE.LANDING_DROP_LEAD_SECONDS)
+			or CONFIG.STUDIO_FAST_MODE.LANDING_DROP_LEAD_SECONDS <= 0
 			or not isFinite(CONFIG.STUDIO_FAST_MODE.GROUP_INTERVAL_SECONDS)
 			or CONFIG.STUDIO_FAST_MODE.GROUP_INTERVAL_SECONDS < 0
 			or not isFinite(CONFIG.STUDIO_FAST_MODE.GROUP_MEMBER_INTERVAL_SECONDS)
@@ -682,6 +723,8 @@ function RaidArrival.Init()
 	Workspace:SetAttribute(ATTRIBUTES.DROP_POSITION, Vector3.zero)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_AT, 0)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_INTENSITY, 0)
+	Workspace:SetAttribute(ATTRIBUTES.DROP_KIND, CONFIG.LANDING.KIND_GROUP)
+	Workspace:SetAttribute(ATTRIBUTES.DROP_FACING, Vector3.zero)
 	Workspace:SetAttribute(ATTRIBUTES.DROP_REVISION, dropRevision)
 	initialized = true
 end

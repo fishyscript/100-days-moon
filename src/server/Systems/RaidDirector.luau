@@ -178,6 +178,8 @@ local function validateAttributeAndStateConfig()
 			"DROP_POSITION",
 			"DROP_AT",
 			"DROP_INTENSITY",
+			"DROP_KIND",
+			"DROP_FACING",
 			"DROP_REVISION",
 		}
 	do
@@ -330,6 +332,12 @@ end
 local function validateConfig()
 	validateNonNegativeNumber("RAIDS.WARNING_SECONDS", CONFIG.WARNING_SECONDS)
 	validateNonNegativeNumber("RAIDS.DROP_LEAD_SECONDS", CONFIG.DROP_LEAD_SECONDS)
+	validatePositiveNumber("RAIDS.LANDING.DROP_LEAD_SECONDS", CONFIG.LANDING.DROP_LEAD_SECONDS)
+	validateString("RAIDS.LANDING.KIND_LANDING", CONFIG.LANDING.KIND_LANDING)
+	validateString("RAIDS.LANDING.KIND_GROUP", CONFIG.LANDING.KIND_GROUP)
+	if CONFIG.LANDING.KIND_LANDING == CONFIG.LANDING.KIND_GROUP then
+		error("[RaidDirector] Raid landing and group kinds must be distinct", 2)
+	end
 	validatePositiveInteger("RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID", CONFIG.RECURRING_CADENCE.CYCLES_PER_RAID)
 	validateString("RAIDS.RECURRING_CADENCE.ID_PREFIX", CONFIG.RECURRING_CADENCE.ID_PREFIX)
 	validatePositiveInteger("RAIDS.MIN_ATTACK_DIRECTIONS", CONFIG.MIN_ATTACK_DIRECTIONS)
@@ -384,6 +392,10 @@ local function validateConfig()
 
 	validateNonNegativeNumber("RAIDS.STUDIO_FAST_MODE.WARNING_SECONDS", CONFIG.STUDIO_FAST_MODE.WARNING_SECONDS)
 	validateNonNegativeNumber("RAIDS.STUDIO_FAST_MODE.DROP_LEAD_SECONDS", CONFIG.STUDIO_FAST_MODE.DROP_LEAD_SECONDS)
+	validatePositiveNumber(
+		"RAIDS.STUDIO_FAST_MODE.LANDING_DROP_LEAD_SECONDS",
+		CONFIG.STUDIO_FAST_MODE.LANDING_DROP_LEAD_SECONDS
+	)
 	validateNonNegativeNumber(
 		"RAIDS.STUDIO_FAST_MODE.GROUP_INTERVAL_SECONDS",
 		CONFIG.STUDIO_FAST_MODE.GROUP_INTERVAL_SECONDS
@@ -547,7 +559,7 @@ local function deployWave(
 		if attempt > 1 then
 			local retryEndsAt = Workspace:GetServerTimeNow()
 				+ CONFIG.DEPLOYMENT_RETRY_DELAY_SECONDS
-				+ RaidArrival.GetEstimatedDeploymentSeconds(enemyCount)
+				+ RaidArrival.GetEstimatedDeploymentSeconds(enemyCount, false)
 			publishSnapshot(STATES.DROPPING, raid, waveIndex, presentationEnemyCount, retryEndsAt)
 			local retryOutcome = waitForPhase(CONFIG.DEPLOYMENT_RETRY_DELAY_SECONDS, token, raidStartedAt)
 			if retryOutcome ~= "Completed" then
@@ -555,7 +567,11 @@ local function deployWave(
 			end
 		end
 
-		local phaseEndsAt = Workspace:GetServerTimeNow() + RaidArrival.GetEstimatedDeploymentSeconds(enemyCount)
+		-- One landing per raid run: the opening raid's definition is shared across reruns,
+		-- so this is keyed to the wave and attempt, never stored on the definition.
+		local landing = waveIndex == 1 and attempt == 1
+		local phaseEndsAt = Workspace:GetServerTimeNow()
+			+ RaidArrival.GetEstimatedDeploymentSeconds(enemyCount, landing)
 		publishSnapshot(STATES.DROPPING, raid, waveIndex, presentationEnemyCount, phaseEndsAt)
 		local result = RaidArrival.Deploy({
 			enemies = enemies,
@@ -564,6 +580,7 @@ local function deployWave(
 			sourceId = sourceId,
 			singleDirection = raid.number == 1,
 			openingRaid = raid.number == 1,
+			landing = landing,
 			onDirectionFirstEnemySpawned = function(
 				directionIndex: number,
 				directionCount: number,

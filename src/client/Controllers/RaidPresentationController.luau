@@ -11,6 +11,8 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local RaidLandingRules = require(ReplicatedStorage.Shared.Modules.RaidLandingRules)
+local VFXEmit = require(ReplicatedStorage.Shared.Modules.VFXEmit)
 local CameraModeController = require(script.Parent.CameraModeController)
 local HelmetPostProcessingController = require(script.Parent.HelmetPostProcessingController)
 
@@ -27,6 +29,8 @@ type RaidAttributes = {
 	DROP_POSITION: string,
 	DROP_AT: string,
 	DROP_INTENSITY: string,
+	DROP_KIND: string,
+	DROP_FACING: string,
 	DROP_REVISION: string,
 }
 
@@ -44,6 +48,12 @@ type RaidStates = {
 type PresentationConfig = {
 	ASSETS_FOLDER_NAME: string,
 	DROP_FX_NAME: string,
+	LANDING: {
+		TEMPLATE_NAME: string,
+		IMPACT_TIME_ATTRIBUTE: string,
+		CAMERA_IMPACT_STRENGTH: number,
+		START_TOLERANCE_SECONDS: number,
+	},
 	AUDIO_FOLDER_NAME: string,
 	WARNING_SOUND_NAME: string,
 	DROP_SOUND_NAME: string,
@@ -80,6 +90,10 @@ type RaidConfig = {
 	STATE_POLL_INTERVAL_SECONDS: number,
 	DEFAULT_PRESENTATION_ID: string,
 	DROP_INTENSITY: number,
+	LANDING: {
+		KIND_LANDING: string,
+		KIND_GROUP: string,
+	},
 	ATTRIBUTES: RaidAttributes,
 	STATES: RaidStates,
 	PRESENTATION: PresentationConfig,
@@ -137,6 +151,7 @@ local lastDropRevision = -1
 local currentSnapshot: RaidSnapshot? = nil
 local warnedKeys: { [string]: boolean } = {}
 local activeDropRoots: { [Instance]: boolean } = {}
+local activeLandingHandles: { [VFXEmit.Handle]: boolean } = {}
 local heardRaidWaveSources: { [string]: boolean } = {}
 local focusedWaveSources: { [string]: boolean } = {}
 local previousRunState: any = nil
@@ -154,6 +169,24 @@ local function validateConfig()
 	if
 		not isFiniteNumber(RAID_CONFIG.STATE_POLL_INTERVAL_SECONDS)
 		or RAID_CONFIG.STATE_POLL_INTERVAL_SECONDS <= 0
+		or type(ATTRIBUTES.DROP_KIND) ~= "string"
+		or ATTRIBUTES.DROP_KIND == ""
+		or type(ATTRIBUTES.DROP_FACING) ~= "string"
+		or ATTRIBUTES.DROP_FACING == ""
+		or ATTRIBUTES.DROP_KIND == ATTRIBUTES.DROP_FACING
+		or type(RAID_CONFIG.LANDING.KIND_LANDING) ~= "string"
+		or RAID_CONFIG.LANDING.KIND_LANDING == ""
+		or type(RAID_CONFIG.LANDING.KIND_GROUP) ~= "string"
+		or RAID_CONFIG.LANDING.KIND_GROUP == ""
+		or RAID_CONFIG.LANDING.KIND_LANDING == RAID_CONFIG.LANDING.KIND_GROUP
+		or type(PRESENTATION.LANDING.TEMPLATE_NAME) ~= "string"
+		or PRESENTATION.LANDING.TEMPLATE_NAME == ""
+		or type(PRESENTATION.LANDING.IMPACT_TIME_ATTRIBUTE) ~= "string"
+		or PRESENTATION.LANDING.IMPACT_TIME_ATTRIBUTE == ""
+		or not isFiniteNumber(PRESENTATION.LANDING.CAMERA_IMPACT_STRENGTH)
+		or PRESENTATION.LANDING.CAMERA_IMPACT_STRENGTH <= 0
+		or not isFiniteNumber(PRESENTATION.LANDING.START_TOLERANCE_SECONDS)
+		or PRESENTATION.LANDING.START_TOLERANCE_SECONDS < 0
 		or PRESENTATION.WARNING_INTERFERENCE_PULSE_COUNT < 1
 		or PRESENTATION.WARNING_INTERFERENCE_PULSE_COUNT % 1 ~= 0
 		or PRESENTATION.WARNING_INTERFERENCE_PULSE_SPACING_SECONDS < 0
@@ -368,15 +401,6 @@ local function handleWaveFocus(data: { sourceId: string, focus: boolean, target:
 	CameraModeController.TryFocusMoment(`RaidWaveArrival/{data.sourceId}`, data.target, PRESENTATION.WAVE_FOCUS_SECONDS)
 end
 
-local function handleRunStateChanged()
-	local runState = Workspace:GetAttribute("RunState")
-	if runState == "Active" and previousRunState ~= "Active" then
-		table.clear(focusedWaveSources)
-		table.clear(heardRaidWaveSources)
-	end
-	previousRunState = runState
-end
-
 local function stopPresentationSounds()
 	for _, name in
 		{
@@ -572,6 +596,14 @@ local function trackDropRoot(root: Instance)
 end
 
 local function destroyTrackedDropRoots()
+	local handles: { VFXEmit.Handle } = {}
+	for handle in activeLandingHandles do
+		table.insert(handles, handle)
+	end
+	table.clear(activeLandingHandles)
+	for _, handle in handles do
+		handle:stop()
+	end
 	local roots: { Instance } = {}
 	for root in activeDropRoots do
 		table.insert(roots, root)
@@ -584,6 +616,18 @@ local function destroyTrackedDropRoots()
 			end)
 		end
 	end
+end
+
+local function handleRunStateChanged()
+	local runState = Workspace:GetAttribute("RunState")
+	if runState == "Active" and previousRunState ~= "Active" then
+		table.clear(focusedWaveSources)
+		table.clear(heardRaidWaveSources)
+	elseif runState == "Won" or runState == "Lost" then
+		dropEpoch += 1
+		destroyTrackedDropRoots()
+	end
+	previousRunState = runState
 end
 
 local function createDropAnchor(position: Vector3, name: string, parent: Instance): (Part, Attachment)
@@ -849,12 +893,38 @@ local function reconcilePresentation()
 	lastPresentationRevision = revision
 end
 
-local function triggerDrop(position: Vector3, intensity: number, presentationId: string)
-	playDropFx(position, presentationId)
+local function triggerDrop(position: Vector3, intensity: number, presentationId: string, landing: boolean?)
+	if not landing then
+		playDropFx(position, presentationId)
+	end
 	playSpatialDropSound(position)
-	CameraModeController.AddCombatImpact(PRESENTATION.CAMERA_IMPACT_STRENGTH * intensity)
+	CameraModeController.AddCombatImpact(
+		if landing then PRESENTATION.LANDING.CAMERA_IMPACT_STRENGTH else PRESENTATION.CAMERA_IMPACT_STRENGTH * intensity
+	)
 	pulseInterference(intensity)
 	sweepLighting()
+end
+
+local function findLandingTemplate(): (Model?, number?)
+	local assets = ReplicatedStorage.Shared:FindFirstChild("Assets")
+	local vfx = if assets then assets:FindFirstChild("VFX") else nil
+	local candidate = if vfx then vfx:FindFirstChild(PRESENTATION.LANDING.TEMPLATE_NAME) else nil
+	if candidate == nil or not candidate:IsA("Model") or not candidate.Archivable then
+		warnOnce(
+			"LandingTemplate",
+			`Missing optional Archivable Model ReplicatedStorage.Shared.Assets.VFX.{PRESENTATION.LANDING.TEMPLATE_NAME}; using ordinary raid drop FX`
+		)
+		return nil, nil
+	end
+	local impactTime = candidate:GetAttribute(PRESENTATION.LANDING.IMPACT_TIME_ATTRIBUTE)
+	if type(impactTime) ~= "number" or not isFiniteNumber(impactTime) or impactTime <= 0 then
+		warnOnce(
+			"LandingImpactTime",
+			`{candidate:GetFullName()} needs a finite positive {PRESENTATION.LANDING.IMPACT_TIME_ATTRIBUTE} attribute; using ordinary raid drop FX`
+		)
+		return nil, nil
+	end
+	return candidate, impactTime
 end
 
 local function reconcileDrop()
@@ -878,16 +948,79 @@ local function reconcileDrop()
 	local scheduledRaidId = snapshot.id
 	local scheduledWave = snapshot.wave
 	local position = positionValue :: Vector3
-	task.delay(math.max(0, -lateness), function()
+	local function isDropCurrent(): boolean
 		local activeSnapshot = currentSnapshot
-		if
-			epoch == dropEpoch
+		local runState = Workspace:GetAttribute("RunState")
+		return epoch == dropEpoch
+			and runState ~= "Won"
+			and runState ~= "Lost"
 			and activeSnapshot ~= nil
 			and activeSnapshot.id == scheduledRaidId
 			and activeSnapshot.wave == scheduledWave
 			and (activeSnapshot.state == STATES.DROPPING or activeSnapshot.state == STATES.ACTIVE)
-		then
-			triggerDrop(position, intensity, snapshot.presentationId)
+	end
+	local landingStarted = false
+	local kind = Workspace:GetAttribute(ATTRIBUTES.DROP_KIND)
+	local facingValue = Workspace:GetAttribute(ATTRIBUTES.DROP_FACING)
+	if kind == RAID_CONFIG.LANDING.KIND_LANDING then
+		local template, impactTime = findLandingTemplate()
+		if not RaidLandingRules.IsValidFacing(facingValue) then
+			warnOnce(
+				"LandingFacing",
+				"Raid landing facing must be a finite flat unit Vector3; using ordinary raid drop FX"
+			)
+		elseif template ~= nil and impactTime ~= nil then
+			local delay = RaidLandingRules.GetStartDelay(
+				Workspace:GetServerTimeNow(),
+				dropAt,
+				impactTime,
+				PRESENTATION.LANDING.START_TOLERANCE_SECONDS
+			)
+			if delay ~= nil then
+				local facing = facingValue :: Vector3
+				task.delay(delay, function()
+					if not isDropCurrent() then
+						return
+					end
+					-- A stalled scheduler must also fall back instead of starting a partial landing late.
+					if
+						RaidLandingRules.GetStartDelay(
+							Workspace:GetServerTimeNow(),
+							dropAt,
+							impactTime,
+							PRESENTATION.LANDING.START_TOLERANCE_SECONDS
+						) == nil
+					then
+						return
+					end
+					local playedHandle: VFXEmit.Handle? = nil
+					local succeeded, playError = pcall(function()
+						playedHandle = VFXEmit.play(template, CFrame.lookAt(position, position + facing), {
+							onDone = function()
+								if playedHandle ~= nil then
+									activeLandingHandles[playedHandle] = nil
+								end
+							end,
+						})
+					end)
+					local handle = playedHandle
+					if succeeded and handle ~= nil then
+						landingStarted = true
+						if not handle.finished then
+							activeLandingHandles[handle] = true
+						end
+					else
+						warnOnce("LandingPlay", `Raid landing could not play; using ordinary raid drop FX: {playError}`)
+					end
+				end)
+			end
+		end
+	elseif kind ~= RAID_CONFIG.LANDING.KIND_GROUP then
+		warnOnce("DropKind", "Raid drop kind must be Landing or Group; using ordinary raid drop FX")
+	end
+	task.delay(math.max(0, -lateness), function()
+		if isDropCurrent() then
+			triggerDrop(position, intensity, snapshot.presentationId, landingStarted)
 		end
 	end)
 end

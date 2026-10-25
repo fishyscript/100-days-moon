@@ -25,6 +25,49 @@ Coordinates the opening first-contact raid and recurring raids, including party 
 - Dependencies also read `RUN_OPENING.NORMAL_START_DAY`/retry/success timing, `RUN.TOTAL_DAYS_TO_WIN`, `LOBBY_QUEUE.MAX_PARTY_SIZE`, `GENERATOR.FIRST_ACTIVE_LEVEL`, `ENEMIES.GLOBAL_LIVING_CAP`, and `HUD.DAY_TRANSITION_RAID_GRACE_SECONDS`. [Director](../../src/server/Systems/RaidDirector.luau).
 - Client settings are `RAIDS.PRESENTATION` including `GUIDANCE`, raid state/drop attributes, enemy source/tag names and crafting presentation/output-interaction locks. [Presentation](../../src/client/Controllers/RaidPresentationController.luau), [guidance](../../src/client/Controllers/RaidGuidanceController.luau).
 
+## Raid landing presentation (2026-10-25)
+
+- Every raid run, including first contact, requests a landing only for wave
+  1's first deployment attempt, so zero-spawn retries and later waves cannot
+  request another. The rule is keyed to the wave and attempt, not stored on
+  the raid definition: the opening raid's definition is shared, so a stored
+  flag would block the landing when first contact runs again on the same
+  server. The phase estimate includes the landing lead.
+  Sources: [director](../../src/server/Systems/RaidDirector.luau),
+  [approved spec](../specs/raid-landing-fx.md).
+- [RaidArrival](../../src/server/Modules/RaidArrival.luau) counts publishes
+  per deployment. Only group 1 / publish 1 of a landing request writes
+  `RaidDropKind = "Landing"`; later groups and shield-level re-publishes write
+  `"Group"`. `RaidDropFacing` is the flat direction from the ground drop
+  position toward the shield centre. Both attributes are written before
+  `RaidDropRevision`; Init and Clear reset them to `"Group"` and `Vector3.zero`.
+  Landing lead is 2 s normally and 1.5 s in Studio fast mode; other drops
+  retain their existing lead. Source: [config](../../src/shared/Config/GameConfig.luau).
+- [RaidLandingRules](../../src/shared/Modules/RaidLandingRules.luau) supplies
+  pure timing, facing validation, facing construction and first-publish rules.
+  [Rules tests](../../src/server/Tests/RaidLandingRulesTests.luau) cover timing
+  tolerance, non-finite inputs, invalid facings and repeated publishes, and
+  are registered in the [offline runner](../../tools/expedition-integration/run-rules-tests.mjs).
+- The [client](../../src/client/Controllers/RaidPresentationController.luau)
+  starts the Archivable `Shared.Assets.VFX.RaidLanding` Model through
+  [VFXEmit](VFXEmit.md) at `RaidDropAt - ImpactTime`, facing camp. At the drop
+  timestamp it plays spatial DropImpact, the configured 0.6 camera impact,
+  interference and the existing lighting sweep, without cloning RaidDropFX.
+  Invalid/missing assets or facing warn once and use the ordinary drop path;
+  a start more than 0.05 s late falls back silently, retaining the ordinary
+  0.25 s impact-lateness cutoff. Scheduled starts and impacts share epoch,
+  raid ID, wave and state guards. Finished handles leave tracking; Idle,
+  Cleared, Aborted and Won/Lost run cancellation stop active handles.
+  No remote, saved data or post-processing writer was added. Sources:
+  [client](../../src/client/Controllers/RaidPresentationController.luau),
+  [config](../../src/shared/Config/GameConfig.luau).
+- The Studio template was renamed to `RaidLanding`, given `ImpactTime = 1.18`
+  and floatier rocks on 2026-10-25 ([asset brief](../assets/test-raid-drop-landing.md));
+  an `.rbxm` backup is still to be saved. (verify) Check full-speed flash/sound/spawn
+  alignment, six-front facing, uneven ground, late joins, cancellation,
+  phone/tablet/desktop rendering, Performance Mode and CameraShake settings
+  against the [spec's acceptance checks](../specs/raid-landing-fx.md).
+
 ## Studio debug hook
 
 `StudioStartRaid` uses the validated recurring difficulty/schedule, unique

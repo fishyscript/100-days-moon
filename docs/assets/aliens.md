@@ -66,7 +66,7 @@ Animations (fitted to the pose references, 60 fps linear keys):
 | Clip | Scythe | Brute | Lancer | Notes |
 |---|---|---|---|---|
 | idle | 2.4 s | 2.5 s | 2.4 s | loops |
-| walk | 0.48 s | 0.6 s | 0.54 s | stride matched to walk speed 12 / 9 / 10; both feet plant, slide <= 0.09 studs/s |
+| walk | 0.48 s | 0.6 s | 0.54 s | stride matched to walk speed 12 / 9 / 10; both feet plant, slide <= 0.09 studs/s; arms held in a forward carry with a small counter-swing (2026-10-25, `kit/calm_walk_arms.py`) |
 | attack | 1.15 s, `Strike` 0.50 s | 1.65 s, `Strike` 0.80 s | 0.75 s, `Fire` 0.40 s | markers match the server windups |
 | jump, fall | yes | yes | yes | |
 | toolHold | – | – | 2.4 s | upper-body aim hold over walk |
@@ -89,7 +89,7 @@ EnemySystem or RagdollUtility warnings.
 |---|---|---|---|
 | Model | 80745676282908 | 87079656730276 | 72854705657164 |
 | idle | 79576327891423 | 138602306396605 | 102151579414662 |
-| walk | 135688928289695 | 120779914285190 | 121669253649294 |
+| walk | 75257029772599 | 71111409977382 | 127141903599974 |
 | attack | 89645038652977 | 83502932505830 | 122295626754570 |
 | jump | 93426427170207 | 98844561695762 | 114067415430027 |
 | fall | 124398676887659 | 99897369333634 | 108002659925496 |

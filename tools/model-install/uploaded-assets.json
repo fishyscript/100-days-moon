@@ -28,35 +28,35 @@
   "Scythe/fall": "21a4cfe6ba524aaab71e8abe73d8ba16da720b3eb9288b5db8cd65c13e92a597",
   "Scythe/idle": "3fd2c3fd5146d58e8a5bd65f6850f841ef4d27ecba63a7ec0c0442297a0363fe",
   "Scythe/jump": "81b6ee5c3ef963eca5fc3c3ac9225567cd2fe2ece421fddecec256e226530f28",
-  "Scythe/walk": "7376f90f98295eeba54d4bb1d18932d39e19373ef36673de53b7f4241114d010",
+  "Scythe/walk": "67b7d96e136d5778c9a66b63c6198451f27d3128b4eda0b08102c64508ab2504",
   "Brute/attack": "8ea8fe3a60f6132cf2589395a2b6a486c2487e98ef8433ed963740768caa16d1",
   "Brute/fall": "4983b9cacc40f519c8a19c589fe07c32445d71eea840f0cab88625c3e7d9600e",
   "Brute/idle": "5524482e072f912e893d4f7ca4386e3e1c8493a1fd8f5e1999a7eb68ebefa71a",
   "Brute/jump": "cf47355cefcd3af244106de8cc81d9029c58c0305f9b4ecec2e16bc6f3c35598",
-  "Brute/walk": "f80a9e02551e2c53bfe8ad48b40862ca876c904c97a67a9dfc5cd5466a19d07e",
+  "Brute/walk": "b26bed1615065645f0ef2d8498b9ed6db9f3f712af35ec02ccb30022514b22e1",
   "Lancer/attack": "a7f60dadc09a0029e8e62b728ee7a7eac83af64cb2227f84cc61d3160baa4fba",
   "Lancer/fall": "53844836a3d78891875103d4d921e19a521f6b59f7bb422ba9d39a5397028791",
   "Lancer/idle": "200bd965b7201695704e655cf04099bc594aecc79568b03d93062069b18370db",
   "Lancer/jump": "256095ae7a1f68fcacbd23c8dfb22bffcd70ca1c7cbb59d46d2bb6bedae6d277",
   "Lancer/toolHold": "f485ecab4c85660057736ca2f0679b9982d6f478b58cd2be3df485cd64048fa4",
-  "Lancer/walk": "44dc2decb3a6f98ea8c64d8c932a39a2160bd4d3f2a32d5dfcf5dc6c195f41bc"
+  "Lancer/walk": "c0c5781f27f08f0b189606e71e48067aba42bfa1153ec73fafb17ef183a07c08"
  },
  "animations": {
   "Scythe/attack": "89645038652977",
   "Scythe/fall": "124398676887659",
   "Scythe/idle": "79576327891423",
   "Scythe/jump": "93426427170207",
-  "Scythe/walk": "135688928289695",
+  "Scythe/walk": "75257029772599",
   "Brute/attack": "83502932505830",
   "Brute/fall": "99897369333634",
   "Brute/idle": "138602306396605",
   "Brute/jump": "98844561695762",
-  "Brute/walk": "120779914285190",
+  "Brute/walk": "71111409977382",
   "Lancer/attack": "122295626754570",
   "Lancer/fall": "108002659925496",
   "Lancer/idle": "102151579414662",
   "Lancer/jump": "114067415430027",
   "Lancer/toolHold": "125187408448022",
-  "Lancer/walk": "121669253649294"
+  "Lancer/walk": "127141903599974"
  }
 }

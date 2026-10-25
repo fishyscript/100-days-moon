@@ -3,7 +3,7 @@
   "duration": 1.15,
   "xml_validation": {
     "pass": true,
-    "keyframes": 95,
+    "keyframes": 96,
     "poses_per_keyframe": 16,
     "markers": [
       {
@@ -11,7 +11,7 @@
         "time": 0.5
       }
     ],
-    "max_cframe_error": 4.998224056862455e-13,
+    "max_cframe_error": 4.99933427988708e-13,
     "loop": false,
     "priority": "Action",
     "interpolation_validation": {
@@ -19,10 +19,10 @@
       "sample_fps_minimum": 30,
       "angular_tolerance_degrees": 1.0,
       "position_tolerance_studs": 0.01,
-      "max_probed_angular_error_degrees": 0.9204474314256286,
-      "max_probed_position_error_studs": 4.534369400760043e-16,
+      "max_probed_angular_error_degrees": 0.7661355346838078,
+      "max_probed_position_error_studs": 3.775166431889533e-16,
       "probes_per_interval": 3,
-      "exported_keyframes": 95
+      "exported_keyframes": 96
     }
   },
   "walk_slide": {
@@ -34,11 +34,11 @@
       "time": 0.28,
       "image": "../refs/pose-attack-windup-left.png",
       "view": "left",
-      "iou": 0.6793360652861337,
-      "intersection_pixels": 174230,
-      "union_pixels": 256471,
+      "iou": 0.3441022668605075,
+      "intersection_pixels": 108641,
+      "union_pixels": 315723,
       "reference_pixels": 216953,
-      "build_pixels": 213748,
+      "build_pixels": 207411,
       "calibration": {
         "studs_per_pixel": 0.007333333333333333,
         "origin_px": [
@@ -59,11 +59,11 @@
       "time": 0.5,
       "image": "../refs/pose-attack-strike-left.png",
       "view": "left",
-      "iou": 0.6628363423230275,
-      "intersection_pixels": 171896,
-      "union_pixels": 259334,
+      "iou": 0.16491025210084034,
+      "intersection_pixels": 61326,
+      "union_pixels": 371875,
       "reference_pixels": 231953,
-      "build_pixels": 199277,
+      "build_pixels": 201248,
       "calibration": {
         "studs_per_pixel": 0.007333333333333333,
         "origin_px": [
@@ -84,11 +84,11 @@
       "time": 0.69,
       "image": "../refs/pose-attack-follow-left.png",
       "view": "left",
-      "iou": 0.6938351124083246,
-      "intersection_pixels": 167829,
-      "union_pixels": 241886,
+      "iou": 0.21797306274581274,
+      "intersection_pixels": 74154,
+      "union_pixels": 340198,
       "reference_pixels": 210579,
-      "build_pixels": 199136,
+      "build_pixels": 203773,
       "calibration": {
         "studs_per_pixel": 0.007333333333333333,
         "origin_px": [
@@ -112,7 +112,7 @@
     "slots": 15,
     "sample_fps": 30,
     "sampled_frames": 36,
-    "max_world_vertex_error_studs": 1.6202173203083703e-06
+    "max_world_vertex_error_studs": 1.8940287471735928e-06
   },
   "pass": true
 }

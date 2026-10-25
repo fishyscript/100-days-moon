@@ -258,6 +258,30 @@ adds root travel and measures horizontal velocity. `stanceHeight` defaults to
 Reports include per-foot counts, mean/peak slide, tolerance and ground penetration.
 The average target is <0.3 studs/s; a passing mean can still include a high peak.
 
+## Procedural clips and previews
+
+Hand-keyed or reference-fitted Eulers drift into neck yaw, ankle twists and
+rolled forearms. `gait.py` instead authors poses in world terms and converts them
+to joint Eulers: `Body.set_world` gives a segment a world rotation (a head can
+hold still however the torso moves), `Body.leg` is two-bone IK with a hinge knee
+and a world foot rotation, and `Body.arm` places an arm by its segments'
+directions with the forearm's rest -Z side (a blade, claws) facing a given way.
+It also has a shaded numpy preview renderer and `save_clip`. It needs only numpy,
+so it runs in Blender's bundled Python against a mesh dump:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 4.4\blender.exe" --background --factory-startup --python assets/models/aliens-v2/kit/dump_meshes.py -- assets/models/aliens-v2/scythe
+& "C:\Program Files\Blender Foundation\Blender 4.4\4.4\python\bin\python.exe" -B assets/models/aliens-v2/scythe/author_run.py --preview
+python -B assets/models/aliens-v2/kit/run_anim.py scythe walk
+& "C:\Program Files\Blender Foundation\Blender 4.4\blender.exe" --background --factory-startup --python assets/models/aliens-v2/kit/preview_video.py -- assets/models/aliens-v2/scythe walk tmp/preview/run.mp4 --travel 12 --seconds 2.6
+```
+
+The Scythe's run (`scythe/author_run.py`) and chop (`scythe/author_attack.py`)
+are written this way; `--preview` writes contact sheets to `<slug>/.runtime/run-preview/`.
+Re-run `dump_meshes.py` after a body rebuild. `preview_video.py` loops the baked
+`anims/<clip>.blend` action, moves the rig over a checkered floor at `--travel`
+studs/s and writes a 30 fps MP4, or PNGs with `--stills 1,10,20`.
+
 ## Synthetic acceptance
 
 `selftest.py` generates 15 dense analytic capsules without using the loft code,

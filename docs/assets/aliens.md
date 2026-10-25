@@ -66,8 +66,8 @@ Animations (fitted to the pose references, 60 fps linear keys):
 | Clip | Scythe | Brute | Lancer | Notes |
 |---|---|---|---|---|
 | idle | 2.4 s | 2.5 s | 2.4 s | loops |
-| walk | 0.48 s | 0.6 s | 0.54 s | stride matched to walk speed 12 / 9 / 10; both feet plant, slide <= 0.09 studs/s; arms held in a forward carry with a small counter-swing (2026-10-25, `kit/calm_walk_arms.py`) |
-| attack | 1.15 s, `Strike` 0.50 s | 1.65 s, `Strike` 0.80 s | 0.75 s, `Fire` 0.40 s | markers match the server windups |
+| walk | 0.65 s run | 0.6 s | 0.54 s | stride matched to walk speed 12 / 9 / 10; both feet plant. Brute and Lancer: fitted walks with the arms held in a forward carry and a small counter-swing (2026-10-25, `kit/calm_walk_arms.py`). Scythe: procedural run (`scythe/author_run.py`, see below) |
+| attack | 1.15 s, `Strike` 0.50 s | 1.65 s, `Strike` 0.80 s | 0.75 s, `Fire` 0.40 s | markers match the server windups. Scythe: edge-first overhead chop (`scythe/author_attack.py`, see below) |
 | jump, fall | yes | yes | yes | |
 | toolHold | – | – | 2.4 s | upper-body aim hold over walk |
 
@@ -75,6 +75,39 @@ Key-pose IoU against the pose references: Scythe 0.60-0.78, Brute 0.76-0.86,
 Lancer 0.65-0.85 except the side aim hold (0.48), where the reference
 disagrees with the turnaround. The exported KeyframeSequences reproduce the
 Blender poses exactly under Roblox's Motor6D rule (offline check, 2026-10-24).
+
+### Scythe run and chop (2026-10-25)
+
+After playing the calmer walk, the human asked for a run instead: the legs moved
+unnaturally, the head swung left/right and jerked forward/back each step, the
+arms barely moved, the back was "perfectly straight", the hips swayed, and the
+attack's blade "swings down flat instead of using the sharp side" (chat,
+2026-10-25). Fitting to the pose references had caused much of this. The
+reference-fitted walk had a 25° neck yaw and a 110° ankle twist on its first key
+(`scythe/.runtime/walk-before-run.json`, not committed). Both clips are now
+authored procedurally with `kit/gait.py` and no longer follow the pose
+references (the attack's reference IoUs drop to 0.17-0.34, on purpose):
+
+- **Run** (`scythe/author_run.py`, the `walk` clip): 0.65 s cycle, duty 0.42
+  (a short flight phase each step), 3.28-stud stance at 12 studs/s. Chest leans
+  34° (pelvis 12° plus waist 22°) and flexes 4° at each landing. The pelvis
+  turns ±6° with the stride and the chest counter-turns; there is no sideways
+  sway or roll. The head holds one world orientation (14° down), so it neither
+  nods nor swings. Feet land heel-first ahead of the hip, roll flat, push off
+  on the claw tips, kick up and drive the knee forward. Arms pump against the
+  legs; the blade arm keeps its forearm near level and its blade upright, so
+  it clears the ground (≥ 0.77 studs) and the legs. Kit checks: foot slide
+  0.044 studs/s average (`anims/walk-report.json`).
+- **Chop** (`scythe/author_attack.py`): steps into a split stance, coils with
+  the blade raised over the head, chops down and lunges, recovers to the idle.
+  The forearm's blade side always faces the way the forearm sweeps, so the tip
+  and the crimson inner edge lead from the windup to the follow-through
+  (before, the forearm rolled onto the edge only halfway down). `Strike` stays
+  at 0.50 s; the blade stays ≥ 0.12 studs off the ground. The head eases out of
+  the idle's head tilt over 0.26 s instead of snapping.
+- Previews: `kit/preview_video.py` renders MP4s or stills of a baked clip
+  (Blender, not exported). The shaded numpy contact sheets come from the
+  authoring scripts' `--preview` flag.
 
 In Studio (dev place, 2026-10-25): installed with `install_enemies.luau`
 (`EnemyRigInstaller = Enemies_2026_10_24_v2`, import mode), `verify_enemies`
@@ -102,6 +135,8 @@ EnemySystem or RagdollUtility warnings.
 - Brute melee damage on players; Lancer bolt origin at the cannon muzzle
   during the firing clip; corpse carry with the larger bodies.
 - Whether the fitted key poses read well in motion where their IoU is low.
+- Scythe run and chop in game at full speed; whether the Brute and Lancer
+  walks need the same treatment (their walks are still reference-fitted).
 
 Sources: `assets/models/aliens-v2/<slug>/README-*.md`, `surface-review.md`,
 `rig-*.json`, `anims/*-report.json`; session log 2026-10-24/25.

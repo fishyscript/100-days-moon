@@ -1595,3 +1595,38 @@ controls spec decision, then the raid pacing measurement.
   the `:Clone()` re-require trick picks up Rojo edits; how heavy Moon
   debris and dust should read (particle `Acceleration` ignores low
   gravity).
+
+
+## 2026-10-25 - Claude (Codex review) - Scythe run cycle and edge-first chop
+
+- **Changed:** after playing the calmer walk, the human said the tutorial
+  Scythe should look like it is running. The legs moved unnaturally, the
+  head swung and nodded each step, the arms barely moved, the back was
+  rigid, the hips swayed, and the attack swung the blade down flat instead
+  of edge-first. Both clips are now procedural, written with the new
+  [kit/gait.py](../assets/models/aliens-v2/kit/gait.py), which places limbs
+  and the head in world terms. The [run](../assets/models/aliens-v2/scythe/author_run.py)
+  replaces the `walk` clip: 0.65 s cycle at 12 studs/s, chest lean 34° with
+  a flex at each landing, the head fixed in the world, no sideways sway,
+  heel-strike to toe-off feet, knee drive and pumping arms. The
+  [chop](../assets/models/aliens-v2/scythe/author_attack.py) keeps the blade
+  side facing the forearm's sweep the whole way, so the tip and crimson
+  inner edge lead; `Strike` stays at 0.50 s. New helpers:
+  `kit/dump_meshes.py` and `kit/preview_video.py` (MP4/still previews).
+  Details: [aliens brief](assets/aliens.md#scythe-run-and-chop-2026-10-25).
+- **Status:** clips authored and passing the kit export
+  (`anims/walk-report.json`: foot slide 0.044 studs/s average;
+  `anims/attack-report.json`: marker at 0.50 s). The Codex review found that
+  the blade arm's upper arm followed the blade's roll, so the elbow's bend
+  axis drifted 15-28°. `Body.arm` now builds a fixed hinge plus a forearm
+  twist (the run's elbows stay exact hinges; the attack's do too outside
+  its idle blends). It also added guards for degenerate limb inputs and
+  fixed the preview video's lights. Previews rendered to
+  `tmp/scythe-anim-preview/` (not committed). **Not uploaded yet**:
+  `GameConfig.ENEMIES.SwordAlien` still points at the old walk and attack
+  until the human runs `upload_fbx_open_cloud.py --animations` (the dry run
+  lists only Scythe/walk and Scythe/attack) and the new IDs are wired in.
+- **Next / open (verify):** upload, wire the IDs into `GameConfig` and the
+  brief, then check a raid in Studio; judge the run and chop at full speed
+  in game. Brute and Lancer walks are still reference-fitted and may want
+  the same treatment.

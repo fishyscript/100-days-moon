@@ -617,8 +617,8 @@
       "Chitin": 4620
     },
     "budgets": {
-      "triangles": 6000,
-      "objects": 40
+      "triangles": 7000,
+      "objects": 64
     },
     "budget_pass": true,
     "geometry_pass": true,

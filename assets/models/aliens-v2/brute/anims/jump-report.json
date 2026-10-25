@@ -1,0 +1,88 @@
+{
+  "clip": "jump",
+  "duration": 0.6,
+  "xml_validation": {
+    "pass": true,
+    "keyframes": 49,
+    "poses_per_keyframe": 16,
+    "markers": [],
+    "max_cframe_error": 4.1098235925574045e-12,
+    "loop": false,
+    "priority": "Movement",
+    "interpolation_validation": {
+      "pass": true,
+      "sample_fps_minimum": 30,
+      "angular_tolerance_degrees": 1.0,
+      "position_tolerance_studs": 0.01,
+      "max_probed_angular_error_degrees": 0.6009030135138603,
+      "max_probed_position_error_studs": 5.575456304969596e-16,
+      "probes_per_interval": 3,
+      "exported_keyframes": 49
+    }
+  },
+  "walk_slide": {
+    "skipped": true,
+    "reason": "clip has no walkSpeed"
+  },
+  "pose_references": [
+    {
+      "time": 0,
+      "image": "../refs/pose-jump-crouch-left.png",
+      "view": "left",
+      "iou": 0.774547808780862,
+      "intersection_pixels": 290718,
+      "union_pixels": 375339,
+      "reference_pixels": 313582,
+      "build_pixels": 352475,
+      "calibration": {
+        "studs_per_pixel": 0.0076,
+        "origin_px": [
+          954.0,
+          1329.0
+        ],
+        "bbox": [
+          486,
+          636,
+          1513,
+          1317
+        ],
+        "implied_horizontal_studs": 7.8052,
+        "implied_vertical_studs": 5.1756
+      }
+    },
+    {
+      "time": 0.6,
+      "image": "../refs/pose-jump-air-left.png",
+      "view": "left",
+      "iou": 0.7554430994374319,
+      "intersection_pixels": 379623,
+      "union_pixels": 502517,
+      "reference_pixels": 461890,
+      "build_pixels": 420250,
+      "calibration": {
+        "studs_per_pixel": 0.0076,
+        "origin_px": [
+          966.0,
+          1317.0
+        ],
+        "bbox": [
+          309,
+          151,
+          1690,
+          1120
+        ],
+        "implied_horizontal_studs": 10.4956,
+        "implied_vertical_studs": 7.3644
+      }
+    }
+  ],
+  "blender_action_validation": {
+    "pass": true,
+    "action": "jump",
+    "slots": 15,
+    "sample_fps": 30,
+    "sampled_frames": 19,
+    "max_world_vertex_error_studs": 1.463123452616344e-06
+  },
+  "pass": true
+}

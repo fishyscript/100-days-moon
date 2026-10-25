@@ -1,0 +1,452 @@
+[
+  {
+    "name": "Head",
+    "part": "Head",
+    "axis": "z",
+    "range": [
+      5.6164,
+      6.9692
+    ],
+    "clip": {
+      "x": [
+        -0.6232,
+        0.6308
+      ],
+      "y": [
+        -2.3,
+        -0.78
+      ]
+    },
+    "rings": 10,
+    "sides": 12,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "ChitinLight",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "UpperTorso",
+    "part": "UpperTorso",
+    "axis": "z",
+    "range": [
+      3.4048,
+      6.9008
+    ],
+    "clip": {
+      "x": [
+        -1.4972,
+        1.4972
+      ],
+      "y": [
+        -1.7,
+        1.6
+      ]
+    },
+    "rings": 12,
+    "sides": 12,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LowerTorso",
+    "part": "LowerTorso",
+    "axis": "z",
+    "range": [
+      2.2952,
+      3.5112
+    ],
+    "clip": {
+      "x": [
+        -0.8056,
+        0.8056
+      ],
+      "y": [
+        -1.45,
+        1.02
+      ]
+    },
+    "rings": 8,
+    "sides": 12,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Flesh",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightUpperArm",
+    "part": "RightUpperArm",
+    "axis": "x",
+    "range": [
+      -3.002,
+      -1.2996
+    ],
+    "clip": {
+      "z": [
+        4.5752,
+        6.5892
+      ],
+      "y": [
+        -0.9,
+        1.65
+      ]
+    },
+    "rings": 9,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightLowerArm",
+    "part": "RightLowerArm",
+    "axis": "x",
+    "range": [
+      -5.3276,
+      -3.002
+    ],
+    "clip": {
+      "z": [
+        4.5752,
+        6.5892
+      ],
+      "y": [
+        -0.9,
+        1.65
+      ]
+    },
+    "rings": 12,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightHand",
+    "part": "RightHand",
+    "axis": "x",
+    "range": [
+      -6.4524,
+      -5.3276
+    ],
+    "clip": {
+      "z": [
+        4.5752,
+        6.5892
+      ],
+      "y": [
+        -0.9,
+        1.65
+      ]
+    },
+    "rings": 6,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftUpperArm",
+    "part": "LeftUpperArm",
+    "axis": "x",
+    "range": [
+      1.292,
+      2.9868
+    ],
+    "clip": {
+      "z": [
+        4.5752,
+        6.5892
+      ],
+      "y": [
+        -0.9,
+        1.65
+      ]
+    },
+    "rings": 9,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftLowerArm",
+    "part": "LeftLowerArm",
+    "axis": "x",
+    "range": [
+      2.9868,
+      5.2516
+    ],
+    "clip": {
+      "z": [
+        4.5752,
+        6.5892
+      ],
+      "y": [
+        -0.9,
+        1.65
+      ]
+    },
+    "rings": 12,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftHand",
+    "part": "LeftHand",
+    "axis": "x",
+    "range": [
+      5.2516,
+      6.156
+    ],
+    "clip": {
+      "z": [
+        4.5752,
+        6.5892
+      ],
+      "y": [
+        -0.9,
+        1.65
+      ]
+    },
+    "rings": 6,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightUpperLeg",
+    "part": "RightUpperLeg",
+    "axis": "z",
+    "range": [
+      2.0292,
+      3.344
+    ],
+    "clip": {
+      "x": [
+        -2.1812,
+        -0.2128
+      ],
+      "y": [
+        -1.1,
+        0.85
+      ]
+    },
+    "rings": 9,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Flesh",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightLowerLeg",
+    "part": "RightLowerLeg",
+    "axis": "z",
+    "range": [
+      0.8664,
+      2.0292
+    ],
+    "clip": {
+      "x": [
+        -2.1812,
+        -0.2128
+      ],
+      "y": [
+        -1.1,
+        0.85
+      ]
+    },
+    "rings": 10,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightFoot",
+    "part": "RightFoot",
+    "axis": "z",
+    "range": [
+      0,
+      0.8664
+    ],
+    "clip": {
+      "x": [
+        -2.1812,
+        -0.2128
+      ],
+      "y": [
+        -1.55,
+        0.8
+      ]
+    },
+    "rings": 8,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftUpperLeg",
+    "part": "LeftUpperLeg",
+    "axis": "z",
+    "range": [
+      2.0292,
+      3.344
+    ],
+    "clip": {
+      "x": [
+        0.2356,
+        2.166
+      ],
+      "y": [
+        -1.1,
+        0.85
+      ]
+    },
+    "rings": 9,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Flesh",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftLowerLeg",
+    "part": "LeftLowerLeg",
+    "axis": "z",
+    "range": [
+      0.8664,
+      2.0292
+    ],
+    "clip": {
+      "x": [
+        0.2356,
+        2.166
+      ],
+      "y": [
+        -1.1,
+        0.85
+      ]
+    },
+    "rings": 10,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftFoot",
+    "part": "LeftFoot",
+    "axis": "z",
+    "range": [
+      0,
+      0.8664
+    ],
+    "clip": {
+      "x": [
+        0.2356,
+        2.166
+      ],
+      "y": [
+        -1.55,
+        0.8
+      ]
+    },
+    "rings": 8,
+    "sides": 8,
+    "exponent": 2.2,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": false,
+    "cap": [
+      "start",
+      "end"
+    ]
+  }
+]

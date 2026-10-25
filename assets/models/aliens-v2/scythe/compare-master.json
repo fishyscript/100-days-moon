@@ -1,0 +1,100 @@
+{
+  "schema": "alien-fair-master-1",
+  "pose": "anims/idle.json, keyframes[0], unchanged",
+  "pose_sha256": "fa6ad2cf3059127fe845821e6dd154d6b89668b8acc88c11ce902477a909b78e",
+  "model": ".runtime\\surface-preview.blend",
+  "parameters": [
+    -21.26,
+    17.6,
+    2.6660424533583162,
+    5.298837375502998,
+    0.012037914276307578,
+    -0.03226176607156817
+  ],
+  "target": [
+    0.0,
+    0.0,
+    3.3
+  ],
+  "yaw_degrees": -21.26,
+  "pitch_degrees": 17.6,
+  "distance_studs": 14.382935272856646,
+  "focal_length_mm": 101.1826158255992,
+  "sensor_width_mm": 36,
+  "shift_x": -0.012037914246320724,
+  "shift_y": -0.032261766493320465,
+  "location": [
+    4.971139430999756,
+    -12.77666187286377,
+    7.6489667892456055
+  ],
+  "direction": [
+    -0.345627602252678,
+    0.8883208934437087,
+    -0.3023698907504445
+  ],
+  "resolution": [
+    1024,
+    1536
+  ],
+  "master_mask_rule": "(max-min >= 14 and min < 235) OR max < 160; from reference notes; no dilation, fill, or warp",
+  "silhouette": {
+    "iou": 0.5446521202679749,
+    "intersection_pixels": 332838,
+    "union_pixels": 611102,
+    "reference_pixels": 496441,
+    "render_pixels": 447499
+  },
+  "render_alpha_silhouette": {
+    "iou": 0.544645428601351,
+    "intersection_pixels": 332835,
+    "union_pixels": 611104,
+    "reference_pixels": 496441,
+    "render_pixels": 447498
+  },
+  "render_vs_search_mask": {
+    "iou": 0.9993275981851852,
+    "intersection_pixels": 447348,
+    "union_pixels": 447649,
+    "reference_pixels": 447499,
+    "render_pixels": 447498
+  },
+  "native_pose_max_coordinate_error_studs": 1.095750578272714e-06,
+  "search": {
+    "evaluations": 1363,
+    "coarse_top_iou": 0.48489779314553033,
+    "refined_search_iou": 0.5454491812951763,
+    "coarse_resolution": [
+      128,
+      192
+    ],
+    "refined_resolution": [
+      341,
+      512
+    ],
+    "algorithm": "perspective yaw/pitch grid, 8 distinct multi-start coordinate searches, fine resolution search",
+    "bounds": {
+      "yaw_degrees": [
+        -100,
+        100
+      ],
+      "pitch_degrees": [
+        -30,
+        40
+      ],
+      "distance_studs": [
+        7,
+        80
+      ],
+      "focal_length_mm": [
+        18,
+        240
+      ]
+    },
+    "additional_nuisance_parameters": "camera horizontal/vertical shift; no image warp or pose fitting"
+  },
+  "threshold": 0.85,
+  "pass": false,
+  "seconds": 181.72608518600464,
+  "palette": "body.json original six material swatches; neutral lights; no colour substitutions"
+}

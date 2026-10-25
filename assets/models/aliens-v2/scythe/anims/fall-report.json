@@ -1,0 +1,63 @@
+{
+  "clip": "fall",
+  "duration": 1.0,
+  "xml_validation": {
+    "pass": true,
+    "keyframes": 81,
+    "poses_per_keyframe": 16,
+    "markers": [],
+    "max_cframe_error": 4.997946501106298e-13,
+    "loop": true,
+    "priority": "Movement",
+    "interpolation_validation": {
+      "pass": true,
+      "sample_fps_minimum": 30,
+      "angular_tolerance_degrees": 1.0,
+      "position_tolerance_studs": 0.01,
+      "max_probed_angular_error_degrees": 1.7075472925031877e-06,
+      "max_probed_position_error_studs": 1.1527756336890508e-16,
+      "probes_per_interval": 3,
+      "exported_keyframes": 81
+    }
+  },
+  "walk_slide": {
+    "skipped": true,
+    "reason": "clip has no walkSpeed"
+  },
+  "pose_references": [
+    {
+      "time": 0,
+      "image": "../refs/pose-fall-left.png",
+      "view": "left",
+      "iou": 0.688374898308413,
+      "intersection_pixels": 147231,
+      "union_pixels": 213882,
+      "reference_pixels": 168697,
+      "build_pixels": 192416,
+      "calibration": {
+        "studs_per_pixel": 0.007333333333333333,
+        "origin_px": [
+          767.0,
+          963.0
+        ],
+        "bbox": [
+          269,
+          71,
+          1267,
+          911
+        ],
+        "implied_horizontal_studs": 7.318666666666666,
+        "implied_vertical_studs": 6.16
+      }
+    }
+  ],
+  "blender_action_validation": {
+    "pass": true,
+    "action": "fall",
+    "slots": 15,
+    "sample_fps": 30,
+    "sampled_frames": 31,
+    "max_world_vertex_error_studs": 1.6818771095827856e-06
+  },
+  "pass": true
+}

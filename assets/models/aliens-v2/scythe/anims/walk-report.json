@@ -1,0 +1,130 @@
+{
+  "clip": "walk",
+  "duration": 0.48,
+  "xml_validation": {
+    "pass": true,
+    "keyframes": 60,
+    "poses_per_keyframe": 16,
+    "markers": [],
+    "max_cframe_error": 3.1949998202662755e-12,
+    "loop": true,
+    "priority": "Movement",
+    "interpolation_validation": {
+      "pass": true,
+      "sample_fps_minimum": 30,
+      "angular_tolerance_degrees": 1.0,
+      "position_tolerance_studs": 0.01,
+      "max_probed_angular_error_degrees": 0.9314297481015013,
+      "max_probed_position_error_studs": 5.013320832966251e-16,
+      "probes_per_interval": 3,
+      "exported_keyframes": 60
+    }
+  },
+  "walk_slide": {
+    "pass": true,
+    "average_studs_per_second": 0.09280093971963972,
+    "max_studs_per_second": 1.3898332434205674,
+    "stance_samples": 15,
+    "sample_fps": 30,
+    "target_studs_per_second": 0.3,
+    "walk_speed": 12,
+    "stance_height_tolerance": 0.06,
+    "minimum_foot_z": -0.01701654103646466,
+    "feet": {
+      "LeftFoot": {
+        "stance_samples": 7,
+        "average_studs_per_second": 0.0001528570696982286
+      },
+      "RightFoot": {
+        "stance_samples": 8,
+        "average_studs_per_second": 0.17386801203833857
+      }
+    }
+  },
+  "pose_references": [
+    {
+      "time": 0,
+      "image": "../refs/pose-walk-contact-left.png",
+      "view": "left",
+      "iou": 0.7021133110852492,
+      "intersection_pixels": 182197,
+      "union_pixels": 259498,
+      "reference_pixels": 226784,
+      "build_pixels": 214911,
+      "calibration": {
+        "studs_per_pixel": 0.007333333333333333,
+        "origin_px": [
+          821.0,
+          964.0
+        ],
+        "bbox": [
+          328,
+          90,
+          1207,
+          963
+        ],
+        "implied_horizontal_studs": 6.446,
+        "implied_vertical_studs": 6.402
+      }
+    },
+    {
+      "time": 0.12,
+      "image": "../refs/pose-walk-passing-left.png",
+      "view": "left",
+      "iou": 0.7224042931885533,
+      "intersection_pixels": 161133,
+      "union_pixels": 223051,
+      "reference_pixels": 186352,
+      "build_pixels": 197832,
+      "calibration": {
+        "studs_per_pixel": 0.007333333333333333,
+        "origin_px": [
+          625.8021877072939,
+          957.3541253453262
+        ],
+        "bbox": [
+          460,
+          76,
+          1075,
+          963
+        ],
+        "implied_horizontal_studs": 4.51,
+        "implied_vertical_studs": 6.504666666666666
+      }
+    },
+    {
+      "time": 0,
+      "image": "../refs/pose-walk-front.png",
+      "view": "front",
+      "iou": 0.6035515864360805,
+      "intersection_pixels": 152197,
+      "union_pixels": 252169,
+      "reference_pixels": 231579,
+      "build_pixels": 172787,
+      "calibration": {
+        "studs_per_pixel": 0.007333333333333333,
+        "origin_px": [
+          794.0,
+          959.0
+        ],
+        "bbox": [
+          468,
+          90,
+          1067,
+          963
+        ],
+        "implied_horizontal_studs": 4.392666666666667,
+        "implied_vertical_studs": 6.402
+      }
+    }
+  ],
+  "blender_action_validation": {
+    "pass": true,
+    "action": "walk",
+    "slots": 15,
+    "sample_fps": 30,
+    "sampled_frames": 16,
+    "max_world_vertex_error_studs": 1.2738058003947117e-06
+  },
+  "pass": true
+}

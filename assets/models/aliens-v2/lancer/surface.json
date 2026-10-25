@@ -1,0 +1,1224 @@
+{
+  "schema": "alien-surface-1",
+  "voxel_size": 0.03,
+  "rig": {
+    "joints": {
+      "Root": {
+        "part0": "HumanoidRootPart",
+        "part1": "LowerTorso",
+        "position": [
+          0,
+          0,
+          3.909375
+        ]
+      },
+      "Waist": {
+        "part0": "LowerTorso",
+        "part1": "UpperTorso",
+        "position": [
+          0,
+          -0.10124999999999999,
+          4.44375
+        ]
+      },
+      "Neck": {
+        "part0": "UpperTorso",
+        "part1": "Head",
+        "position": [
+          0.0,
+          -0.208125,
+          6.35625
+        ]
+      },
+      "RightShoulder": {
+        "part0": "UpperTorso",
+        "part1": "RightUpperArm",
+        "position": [
+          -0.68625,
+          0.118125,
+          5.444999999999999
+        ]
+      },
+      "RightElbow": {
+        "part0": "RightUpperArm",
+        "part1": "RightLowerArm",
+        "position": [
+          -1.861875,
+          0.095625,
+          5.416875
+        ]
+      },
+      "RightWrist": {
+        "part0": "RightLowerArm",
+        "part1": "RightHand",
+        "position": [
+          -3.6731249999999998,
+          0.11249999999999999,
+          5.2875
+        ]
+      },
+      "RightHip": {
+        "part0": "LowerTorso",
+        "part1": "RightUpperLeg",
+        "position": [
+          -0.44437499999999996,
+          0.0,
+          3.909375
+        ]
+      },
+      "RightKnee": {
+        "part0": "RightUpperLeg",
+        "part1": "RightLowerLeg",
+        "position": [
+          -0.6018749999999999,
+          -0.061875,
+          2.6999999999999997
+        ]
+      },
+      "RightAnkle": {
+        "part0": "RightLowerLeg",
+        "part1": "RightFoot",
+        "position": [
+          -0.79875,
+          0.298125,
+          1.603125
+        ]
+      },
+      "LeftShoulder": {
+        "part0": "UpperTorso",
+        "part1": "LeftUpperArm",
+        "position": [
+          0.6806249999999999,
+          0.118125,
+          5.444999999999999
+        ]
+      },
+      "LeftElbow": {
+        "part0": "LeftUpperArm",
+        "part1": "LeftLowerArm",
+        "position": [
+          1.738125,
+          0.095625,
+          5.416875
+        ]
+      },
+      "LeftWrist": {
+        "part0": "LeftLowerArm",
+        "part1": "LeftHand",
+        "position": [
+          2.5706249999999997,
+          0.11249999999999999,
+          5.439375
+        ]
+      },
+      "LeftHip": {
+        "part0": "LowerTorso",
+        "part1": "LeftUpperLeg",
+        "position": [
+          0.433125,
+          0.0,
+          3.909375
+        ]
+      },
+      "LeftKnee": {
+        "part0": "LeftUpperLeg",
+        "part1": "LeftLowerLeg",
+        "position": [
+          0.55125,
+          -0.061875,
+          2.6999999999999997
+        ]
+      },
+      "LeftAnkle": {
+        "part0": "LeftLowerLeg",
+        "part1": "LeftFoot",
+        "position": [
+          0.79875,
+          0.298125,
+          1.603125
+        ]
+      }
+    },
+    "equipment": {
+      "handleName": "CannonHandle",
+      "limb": "RightLowerArm"
+    },
+    "attachments": [
+      {
+        "name": "Muzzle",
+        "parent": "CannonHandle",
+        "position": [
+          -3.7406249999999996,
+          -0.11249999999999999,
+          5.304374999999999
+        ],
+        "look": [
+          -1,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "master": "../../../concepts/aliens-2026-10-24/lancer/master.png",
+  "detail_builder": "surface_details.py",
+  "lofts": [
+    {
+      "name": "UpperTorsoNeck",
+      "part": "UpperTorso",
+      "path": [
+        [
+          0,
+          -0.18,
+          5.563124999999999
+        ],
+        [
+          0,
+          -0.15187499999999998,
+          5.934375
+        ],
+        [
+          0,
+          -0.208125,
+          6.3843749999999995
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "front",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "x": [
+          -0.34875,
+          0.331875
+        ],
+        "y": [
+          -0.50625,
+          0.25875
+        ]
+      },
+      "radius_scale": [
+        0.98,
+        0.98
+      ]
+    },
+    {
+      "name": "UpperTorso",
+      "part": "UpperTorso",
+      "path": [
+        [
+          0,
+          -0.08,
+          4.455
+        ],
+        [
+          0,
+          -0.1,
+          5.56875
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "front",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "x": [
+          -0.6975,
+          0.736875
+        ],
+        "y": [
+          -0.68,
+          0.36
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "LowerTorso",
+      "part": "LowerTorso",
+      "path": [
+        [
+          0,
+          -0.08,
+          3.6225
+        ],
+        [
+          0,
+          -0.1,
+          4.5
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "front",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "x": [
+          -0.511875,
+          0.47812499999999997
+        ],
+        "y": [
+          -0.500625,
+          0.365625
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "RightUpperLeg",
+      "part": "RightUpperLeg",
+      "path": [
+        [
+          -0.58,
+          -0.062,
+          2.66625
+        ],
+        [
+          -0.55,
+          0,
+          3.33
+        ],
+        [
+          -0.44,
+          0,
+          3.99375
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "front",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "x": [
+          -0.8775,
+          -0.14625
+        ],
+        "y": [
+          -0.43875,
+          0.43875
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "LeftUpperLeg",
+      "part": "LeftUpperLeg",
+      "path": [
+        [
+          0.58,
+          -0.062,
+          2.66625
+        ],
+        [
+          0.55,
+          0,
+          3.33
+        ],
+        [
+          0.44,
+          0,
+          3.99375
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "front",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "x": [
+          0.129375,
+          0.871875
+        ],
+        "y": [
+          -0.43875,
+          0.43875
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "RightLowerLeg",
+      "part": "RightLowerLeg",
+      "path": [
+        [
+          -0.799,
+          0.298,
+          1.603125
+        ],
+        [
+          -0.68,
+          0.23,
+          2.1825
+        ],
+        [
+          -0.58,
+          -0.062,
+          2.761875
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "front",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "x": [
+          -0.99,
+          -0.28125
+        ],
+        "y": [
+          -0.25875,
+          0.73125
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "LeftLowerLeg",
+      "part": "LeftLowerLeg",
+      "path": [
+        [
+          0.799,
+          0.298,
+          1.603125
+        ],
+        [
+          0.68,
+          0.23,
+          2.1825
+        ],
+        [
+          0.58,
+          -0.062,
+          2.761875
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "front",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "x": [
+          0.23625,
+          0.9674999999999999
+        ],
+        "y": [
+          -0.25875,
+          0.73125
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "RightFoot",
+      "part": "RightFoot",
+      "path": [
+        [
+          -0.82,
+          0.0,
+          0.28125
+        ],
+        [
+          -0.8,
+          0.24,
+          0.85
+        ],
+        [
+          -0.799,
+          0.298,
+          1.603125
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "front",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "x": [
+          -1.3499999999999999,
+          -0.3825
+        ],
+        "y": [
+          -0.5343749999999999,
+          0.70875
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "LeftFoot",
+      "part": "LeftFoot",
+      "path": [
+        [
+          0.82,
+          0.0,
+          0.28125
+        ],
+        [
+          0.8,
+          0.24,
+          0.85
+        ],
+        [
+          0.799,
+          0.298,
+          1.603125
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "front",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "x": [
+          0.32625,
+          1.310625
+        ],
+        "y": [
+          -0.5343749999999999,
+          0.70875
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "RightUpperArm",
+      "part": "RightUpperArm",
+      "path": [
+        [
+          -1.861875,
+          0.1,
+          5.43
+        ],
+        [
+          -0.624375,
+          0.1,
+          5.43
+        ]
+      ],
+      "u": [
+        0,
+        0,
+        1
+      ],
+      "views": [
+        "front",
+        "top"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "z": [
+          5.203125,
+          5.85
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "LeftUpperArm",
+      "part": "LeftUpperArm",
+      "path": [
+        [
+          0.6525,
+          0.1,
+          5.43
+        ],
+        [
+          1.738125,
+          0.1,
+          5.43
+        ]
+      ],
+      "u": [
+        0,
+        0,
+        1
+      ],
+      "views": [
+        "front",
+        "top"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "z": [
+          5.203125,
+          5.85
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "LeftLowerArm",
+      "part": "LeftLowerArm",
+      "path": [
+        [
+          1.681875,
+          0.1,
+          5.43
+        ],
+        [
+          2.5818749999999997,
+          0.1,
+          5.43
+        ]
+      ],
+      "u": [
+        0,
+        0,
+        1
+      ],
+      "views": [
+        "front",
+        "top"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "z": [
+          5.146875,
+          5.6812499999999995
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "LeftHand",
+      "part": "LeftHand",
+      "path": [
+        [
+          2.55375,
+          0.1,
+          5.43
+        ],
+        [
+          3.105,
+          0.1,
+          5.43
+        ]
+      ],
+      "u": [
+        0,
+        0,
+        1
+      ],
+      "views": [
+        "front",
+        "top"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "z": [
+          5.079375,
+          5.67
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "RightLowerArm",
+      "part": "RightLowerArm",
+      "path": [
+        [
+          -2.34,
+          0.1,
+          5.43
+        ],
+        [
+          -1.83375,
+          0.1,
+          5.43
+        ]
+      ],
+      "u": [
+        0,
+        0,
+        1
+      ],
+      "views": [
+        "front",
+        "top"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "z": [
+          5.00625,
+          5.6812499999999995
+        ]
+      },
+      "radius_scale": [
+        0.97,
+        0.97
+      ]
+    },
+    {
+      "name": "CannonHandle",
+      "part": "CannonHandle",
+      "path": [
+        [
+          -3.65625,
+          -0.11249999999999999,
+          5.304374999999999
+        ],
+        [
+          -1.884375,
+          -0.11249999999999999,
+          5.304374999999999
+        ]
+      ],
+      "u": [
+        0,
+        0,
+        1
+      ],
+      "views": [
+        "front",
+        "top"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "z": [
+          4.78125,
+          5.900625
+        ]
+      },
+      "radius_scale": [
+        0.78,
+        0.78
+      ]
+    },
+    {
+      "name": "MainCrown",
+      "part": "Head",
+      "path": [
+        [
+          -0.425,
+          0.55125,
+          7.194375
+        ],
+        [
+          -0.23,
+          0.22499999999999998,
+          7.07625
+        ],
+        [
+          0.02,
+          -0.28125,
+          6.845625
+        ],
+        [
+          0.08,
+          -0.73125,
+          6.598125
+        ],
+        [
+          0.1,
+          -0.9225,
+          6.530625
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "top",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "x": [
+          -0.55,
+          0.55
+        ],
+        "z": [
+          6.4125,
+          7.21125
+        ]
+      },
+      "profile": [
+        [
+          0,
+          0.015,
+          0.015,
+          0.012,
+          0.012
+        ],
+        [
+          0.22,
+          0.2,
+          0.2,
+          0.08,
+          0.08
+        ],
+        [
+          0.55,
+          0.39,
+          0.39,
+          0.14,
+          0.14
+        ],
+        [
+          0.82,
+          0.43,
+          0.43,
+          0.12,
+          0.12
+        ],
+        [
+          1,
+          0.24,
+          0.24,
+          0.04,
+          0.04
+        ]
+      ],
+      "profile_source": "Isolated crown envelope: left rows 160-279; front crown width, master swept taper."
+    },
+    {
+      "name": "SecondaryCrown",
+      "part": "Head",
+      "path": [
+        [
+          -0.62,
+          0.8999999999999999,
+          7.09875
+        ],
+        [
+          -0.34,
+          0.22499999999999998,
+          6.845625
+        ],
+        [
+          -0.11,
+          -0.28125,
+          6.58125
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "top",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "z": [
+          6.4575,
+          7.115625
+        ]
+      },
+      "profile": [
+        [
+          0,
+          0.012,
+          0.012,
+          0.012,
+          0.012
+        ],
+        [
+          0.45,
+          0.17,
+          0.17,
+          0.085,
+          0.085
+        ],
+        [
+          1,
+          0.27,
+          0.27,
+          0.12,
+          0.12
+        ]
+      ],
+      "profile_source": "Second swept point visible in master and side T view."
+    },
+    {
+      "name": "Jaw",
+      "part": "Head",
+      "path": [
+        [
+          0,
+          -0.11249999999999999,
+          6.541875
+        ],
+        [
+          0,
+          -0.500625,
+          6.451874999999999
+        ],
+        [
+          0,
+          -0.8099999999999999,
+          6.283125
+        ]
+      ],
+      "u": [
+        1,
+        0,
+        0
+      ],
+      "views": [
+        "front",
+        "left"
+      ],
+      "spacing": 0.05,
+      "sides": 16,
+      "exponent": 2.4,
+      "clip": {
+        "x": [
+          -0.4,
+          0.4
+        ],
+        "z": [
+          6.226875,
+          6.58125
+        ]
+      },
+      "profile": [
+        [
+          0,
+          0.28,
+          0.28,
+          0.16,
+          0.16
+        ],
+        [
+          0.5,
+          0.32,
+          0.32,
+          0.13,
+          0.13
+        ],
+        [
+          1,
+          0.025,
+          0.025,
+          0.025,
+          0.025
+        ]
+      ],
+      "profile_source": "Closed pointed jaw, separate from long neck, no scythe teeth."
+    }
+  ],
+  "parts": {
+    "UpperTorso": {
+      "budget": 390,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "regions": [
+        {
+          "name": "FrontSkin",
+          "plane": "xz",
+          "colour": "Flesh",
+          "outline": [
+            [
+              -2,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              6.5
+            ],
+            [
+              -2,
+              6.5
+            ]
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "facing": 0.2
+        },
+        {
+          "name": "Neck",
+          "plane": "xz",
+          "colour": "Flesh",
+          "outline": [
+            [
+              -0.42,
+              5.55
+            ],
+            [
+              0.42,
+              5.55
+            ],
+            [
+              0.42,
+              6.45
+            ],
+            [
+              -0.42,
+              6.45
+            ]
+          ]
+        }
+      ]
+    },
+    "LowerTorso": {
+      "budget": 150,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "regions": [
+        {
+          "name": "FrontSkin",
+          "plane": "xz",
+          "colour": "Flesh",
+          "outline": [
+            [
+              -2,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              6.5
+            ],
+            [
+              -2,
+              6.5
+            ]
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "facing": 0.2
+        }
+      ]
+    },
+    "RightUpperLeg": {
+      "budget": 140,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "relief": false
+    },
+    "LeftUpperLeg": {
+      "budget": 140,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "relief": false
+    },
+    "RightLowerLeg": {
+      "budget": 140,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "relief": false
+    },
+    "LeftLowerLeg": {
+      "budget": 140,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "relief": false
+    },
+    "RightFoot": {
+      "budget": 140,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "relief": false
+    },
+    "LeftFoot": {
+      "budget": 140,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "relief": false
+    },
+    "RightUpperArm": {
+      "budget": 110,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "colour": "Flesh",
+      "relief": false
+    },
+    "LeftUpperArm": {
+      "budget": 110,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "colour": "Flesh",
+      "relief": false
+    },
+    "LeftLowerArm": {
+      "budget": 110,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "colour": "Flesh",
+      "relief": false
+    },
+    "LeftHand": {
+      "budget": 110,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "colour": "Flesh",
+      "relief": false
+    },
+    "RightLowerArm": {
+      "budget": 110,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "colour": "Flesh",
+      "relief": false
+    },
+    "CannonHandle": {
+      "budget": 180,
+      "relief_depth": 0.045,
+      "no_sample_bone": true,
+      "no_sample_glow": true,
+      "colour": "Chitin",
+      "relief": false
+    },
+    "Head": {
+      "budget": 340,
+      "relief": false,
+      "colour": "ChitinLight"
+    }
+  },
+  "fit_silhouettes": false
+}

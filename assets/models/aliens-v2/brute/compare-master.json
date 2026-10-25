@@ -1,0 +1,175 @@
+{
+  "schema": "solved-master-camera-1",
+  "pose": "anims/idle.json keyframes[0], unmodified",
+  "pose_sha256": "a6a814c391784fb2223e8fa47fffe3e7aa8304ffe65279f25f6b561b1cacd234",
+  "model": "Alien_Brute.blend",
+  "model_sha256": "36d147b6a105a0bc57393aa9de3bfb31f8190ed9ec2e1ac22140af63d93066a8",
+  "build_artifact_sha256": {
+    "compare.json": "29cc2cbcc755888fa35eadf81b7f8813e3d637bf288cbc3ec3e1e582a76e9c1a",
+    "rig-Brute.json": "4678c4349f6f46276fd7df0d50d4407e8f487504f732e6f4c98c28686d98d31c",
+    "surface-feature-inventory.json": "820bba5be1874321872046e27a4aaa32bc59134fe775cfb587fc75b57566ad91",
+    "surface.json": "7c5bb9aee94d4580fa73a3810c968e270586391de01863a07a5351b15cef7da7",
+    "surface_details.py": "48b4b07d41db2460c90f22008e8ebecd6a2316e819430fd9dd26a43936dcd748"
+  },
+  "club_grip_validation": {
+    "pass": true,
+    "grip_point": [
+      -6.004,
+      0.35,
+      5.18
+    ],
+    "ray_axis": "Y",
+    "surface_crossing_intervals": {
+      "RightHand": [
+        -0.6202145881880404,
+        0.4602145917643191
+      ],
+      "ClubHandle": [
+        0.23429378849389096,
+        0.46700595828957886
+      ]
+    },
+    "method": "grip ray crosses both hand and shaft around the shared center"
+  },
+  "master_sha256": "33bf6da454e81e02b48ac783faa31c9081420aafeda2499f364be6d3b1eab467",
+  "projection": "perspective",
+  "yaw_degrees": -41.0,
+  "pitch_degrees": -11.0,
+  "distance_studs": 44.95769600000001,
+  "focal_length_mm": 217.38196502891122,
+  "sensor_width_mm": 36,
+  "sensor_fit": "HORIZONTAL",
+  "target": [
+    0.0,
+    0.0,
+    3.8
+  ],
+  "location": [
+    28.9529972076416,
+    -33.30661392211914,
+    -4.778332710266113
+  ],
+  "direction": [
+    -0.644005376803361,
+    0.7408434395550485,
+    0.1908089953765448
+  ],
+  "shift_x": 0.004429041873663664,
+  "shift_y": -0.04384515434503555,
+  "resolution": [
+    1145,
+    1374
+  ],
+  "mask_method": "largest connected component of RGB channel spread >=12 or minimum channel <145; neutral ground shadows excluded; holes preserved",
+  "search": {
+    "evaluations": 997,
+    "coarse_resolution": [
+      213,
+      256
+    ],
+    "limits": [
+      [
+        -85.0,
+        85.0
+      ],
+      [
+        -15.0,
+        35.0
+      ],
+      [
+        10.0,
+        160.0
+      ],
+      [
+        15.0,
+        240.0
+      ],
+      [
+        -0.4,
+        0.4
+      ],
+      [
+        -0.4,
+        0.4
+      ]
+    ],
+    "multi_start_results": [
+      {
+        "iou": 0.695852686365583,
+        "parameters": [
+          -41.0,
+          -11.0,
+          44.95769600000001,
+          217.38196502891122,
+          -0.004429042099950579,
+          -0.04384515292338546
+        ]
+      },
+      {
+        "iou": 0.6946723336957596,
+        "parameters": [
+          -34.5,
+          4.0,
+          50.35261952000002,
+          239.42750219794345,
+          0.0013038771221659771,
+          -0.03129708211753564
+        ]
+      },
+      {
+        "iou": 0.6906230133502861,
+        "parameters": [
+          26.5,
+          5.5,
+          34.815239782400006,
+          173.83906178363108,
+          0.006467466387172303,
+          -0.014781826757617581
+        ]
+      },
+      {
+        "iou": 0.6954610543141629,
+        "parameters": [
+          -35.0,
+          -1.0,
+          50.35261952000002,
+          237.8046121468359,
+          0.000534763846776129,
+          -0.04180337065483901
+        ]
+      },
+      {
+        "iou": 0.6876017981627468,
+        "parameters": [
+          3.0,
+          -5.5,
+          18.641551566779196,
+          88.29256207337052,
+          -0.00762099877096219,
+          -0.026804974272089735
+        ]
+      },
+      {
+        "iou": 0.6897952497952498,
+        "parameters": [
+          3.75,
+          -6.5,
+          15.769600000000002,
+          73.84132171815709,
+          -0.012248438642304495,
+          -0.03072569719564162
+        ]
+      }
+    ]
+  },
+  "iou": 0.6948814452389913,
+  "coarse_iou": 0.695852686365583,
+  "intersection_pixels": 609279,
+  "union_pixels": 876810,
+  "threshold": 0.85,
+  "pass": false,
+  "blender_alpha_iou": 0.6949026701276898,
+  "raster_blender_parity_iou": 0.9998008222394593,
+  "camera_parity_pass": true,
+  "geometry_or_pose_fitted": false
+}

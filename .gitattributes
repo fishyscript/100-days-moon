@@ -17,3 +17,6 @@ graphify-out/graph.json merge=graphify
 
 # Alien remake references (2026-10-24): large generated PNGs
 assets/concepts/aliens-2026-10-24/**/*.png filter=lfs diff=lfs merge=lfs -text
+# Alien remake build inputs and clip exports (2026-10-24)
+assets/models/aliens-v2/**/refs/*.png filter=lfs diff=lfs merge=lfs -text
+assets/models/aliens-v2/**/*.rbxmx filter=lfs diff=lfs merge=lfs -text

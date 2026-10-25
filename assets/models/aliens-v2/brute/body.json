@@ -1,0 +1,59 @@
+{
+  "name": "BruteAlien",
+  "body": "Brute",
+  "importModelName": "Alien_Brute",
+  "displayName": "BRUTE ALIEN",
+  "height": 7.6,
+  "root": {
+    "center": [
+      0,
+      0,
+      2.9032
+    ],
+    "size": [
+      2,
+      1,
+      2
+    ]
+  },
+  "palette": "../../aliens/palette.json",
+  "refs": {
+    "front": {
+      "image": "refs/front.png",
+      "studs_per_pixel": 0.0076,
+      "origin_px": [
+        997,
+        1072
+      ],
+      "threshold": 65
+    },
+    "back": {
+      "image": "refs/back.png",
+      "studs_per_pixel": 0.0076,
+      "origin_px": [
+        1001,
+        1072
+      ],
+      "threshold": 65
+    },
+    "left": {
+      "image": "refs/left.png",
+      "studs_per_pixel": 0.0076,
+      "origin_px": [
+        1017,
+        1072
+      ],
+      "threshold": 65
+    },
+    "top": {
+      "image": "refs/top.png",
+      "studs_per_pixel": 0.0076,
+      "origin_px": [
+        997,
+        600
+      ],
+      "threshold": 65
+    }
+  },
+  "surface": "surface.json"
+}

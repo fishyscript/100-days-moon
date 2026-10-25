@@ -1,0 +1,1670 @@
+{
+  "object_count": 49,
+  "triangles": 6770,
+  "bounds_min": [
+    -5.074666666666666,
+    -1.641835871839923,
+    0.003560247485555758
+  ],
+  "bounds_max": [
+    4.702762905392812,
+    0.8355044722557068,
+    6.577251434326172
+  ],
+  "dimensions": [
+    9.777429572059479,
+    2.47734034409563,
+    6.573691186840616
+  ],
+  "objects": [
+    {
+      "name": "ALN_UpperTorso_Flesh",
+      "part": "UpperTorso",
+      "colour": "Flesh",
+      "vertices": 157,
+      "faces": 310,
+      "triangles": 310,
+      "bounds_min": [
+        -0.7355721592903137,
+        -0.7296966314315796,
+        3.912565231323242
+      ],
+      "bounds_max": [
+        0.7350552678108215,
+        0.4579836428165436,
+        5.7408013343811035
+      ],
+      "center": [
+        -0.00025844573974609375,
+        -0.135856494307518,
+        4.826683282852173
+      ],
+      "size": [
+        1.4706274271011353,
+        1.1876802742481232,
+        1.8282361030578613
+      ],
+      "surface_area": 7.005383699111077,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 1.193980767239395
+    },
+    {
+      "name": "ALN_UpperTorso_Chitin",
+      "part": "UpperTorso",
+      "colour": "Chitin",
+      "vertices": 189,
+      "faces": 288,
+      "triangles": 349,
+      "bounds_min": [
+        -0.7805784182360265,
+        -0.6481400777898536,
+        3.86784955120356
+      ],
+      "bounds_max": [
+        0.7800906323316291,
+        0.50298719408806,
+        5.329636096141258
+      ],
+      "center": [
+        -0.00024389295219867657,
+        -0.07257644185089679,
+        4.598742823672409
+      ],
+      "size": [
+        1.5606690505676557,
+        1.1511272718779137,
+        1.461786544937698
+      ],
+      "surface_area": 7.250456295797058,
+      "zero_area_triangles": 0,
+      "boundary_edges": 21,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.7317115951003901
+    },
+    {
+      "name": "ALN_UpperTorso_ChitinLight",
+      "part": "UpperTorso",
+      "colour": "ChitinLight",
+      "vertices": 204,
+      "faces": 313,
+      "triangles": 355,
+      "bounds_min": [
+        -0.8034801134190257,
+        -0.7782034066259721,
+        3.86784955120356
+      ],
+      "bounds_max": [
+        0.8027850937912159,
+        0.33934107034857974,
+        5.206890624541736
+      ],
+      "center": [
+        -0.00034750981390491154,
+        -0.21943116813869618,
+        4.537370087872648
+      ],
+      "size": [
+        1.6062652072102415,
+        1.117544476974552,
+        1.339041073338176
+      ],
+      "surface_area": 4.749154334004624,
+      "zero_area_triangles": 0,
+      "boundary_edges": 21,
+      "nonmanifold_edges": 0,
+      "signed_volume": -0.4951646565299199
+    },
+    {
+      "name": "ALN_Head_Chitin",
+      "part": "Head",
+      "colour": "Chitin",
+      "vertices": 115,
+      "faces": 192,
+      "triangles": 195,
+      "bounds_min": [
+        -0.35241004824638367,
+        -1.6229554414749146,
+        5.803828716278076
+      ],
+      "bounds_max": [
+        0.3518701493740082,
+        0.20998062193393707,
+        6.570794105529785
+      ],
+      "center": [
+        -0.00026994943618774414,
+        -0.7064874097704887,
+        6.187311410903931
+      ],
+      "size": [
+        0.7042801976203918,
+        1.8329360634088516,
+        0.766965389251709
+      ],
+      "surface_area": 2.0146486856095596,
+      "zero_area_triangles": 0,
+      "boundary_edges": 29,
+      "nonmanifold_edges": 0,
+      "signed_volume": -1.6518123924534198
+    },
+    {
+      "name": "ALN_Head_ChitinLight",
+      "part": "Head",
+      "colour": "ChitinLight",
+      "vertices": 190,
+      "faces": 201,
+      "triangles": 324,
+      "bounds_min": [
+        -0.3838961079850846,
+        -1.6229554414749146,
+        5.336055285145223
+      ],
+      "bounds_max": [
+        0.3838961079850846,
+        0.20998062193393707,
+        6.577251434326172
+      ],
+      "center": [
+        0.0,
+        -0.7064874097704887,
+        5.956653359735697
+      ],
+      "size": [
+        0.7677922159701692,
+        1.8329360634088516,
+        1.241196149180949
+      ],
+      "surface_area": 5.359532402512656,
+      "zero_area_triangles": 0,
+      "boundary_edges": 38,
+      "nonmanifold_edges": 0,
+      "signed_volume": 2.212391366925399
+    },
+    {
+      "name": "ALN_Head_Flesh",
+      "part": "Head",
+      "colour": "Flesh",
+      "vertices": 242,
+      "faces": 323,
+      "triangles": 449,
+      "bounds_min": [
+        -0.2797563076019287,
+        -0.7886755718939046,
+        4.924716472625732
+      ],
+      "bounds_max": [
+        0.28086256980895996,
+        0.46,
+        6.52
+      ],
+      "center": [
+        0.000553131103515625,
+        -0.16433778594695228,
+        5.722358236312866
+      ],
+      "size": [
+        0.5606188774108887,
+        1.2486755718939047,
+        1.5952835273742672
+      ],
+      "surface_area": 4.234001754817971,
+      "zero_area_triangles": 0,
+      "boundary_edges": 9,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.15307160240754922
+    },
+    {
+      "name": "ALN_LowerTorso_Flesh",
+      "part": "LowerTorso",
+      "colour": "Flesh",
+      "vertices": 68,
+      "faces": 132,
+      "triangles": 132,
+      "bounds_min": [
+        -0.4560825228691101,
+        -0.45530393719673157,
+        3.250171184539795
+      ],
+      "bounds_max": [
+        0.4546237587928772,
+        0.46778765320777893,
+        3.9662020206451416
+      ],
+      "center": [
+        -0.0007293820381164551,
+        0.006241858005523682,
+        3.6081866025924683
+      ],
+      "size": [
+        0.9107062816619873,
+        0.9230915904045105,
+        0.7160308361053467
+      ],
+      "surface_area": 2.7542582233375574,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.3845015478517722
+    },
+    {
+      "name": "ALN_LowerTorso_Chitin",
+      "part": "LowerTorso",
+      "colour": "Chitin",
+      "vertices": 112,
+      "faces": 188,
+      "triangles": 217,
+      "bounds_min": [
+        -0.5009882666421558,
+        -0.42740019431010967,
+        3.206131691487261
+      ],
+      "bounds_max": [
+        0.49936160876487434,
+        0.512680929768978,
+        4.008743982790169
+      ],
+      "center": [
+        -0.0008133289386407228,
+        0.04264036772943419,
+        3.607437837138715
+      ],
+      "size": [
+        1.0003498754070301,
+        0.9400811240790877,
+        0.8026122913029083
+      ],
+      "surface_area": 4.191454317945617,
+      "zero_area_triangles": 0,
+      "boundary_edges": 5,
+      "nonmanifold_edges": 0,
+      "signed_volume": -0.014951579880472613
+    },
+    {
+      "name": "ALN_LowerTorso_ChitinLight",
+      "part": "LowerTorso",
+      "colour": "ChitinLight",
+      "vertices": 57,
+      "faces": 87,
+      "triangles": 99,
+      "bounds_min": [
+        -0.3961892686174743,
+        -0.5153130225000401,
+        3.5740963326384896
+      ],
+      "bounds_max": [
+        0.30944035707986745,
+        0.005097835844626218,
+        3.9987973568306314
+      ],
+      "center": [
+        -0.043374455768803416,
+        -0.25510759332770694,
+        3.7864468447345603
+      ],
+      "size": [
+        0.7056296256973418,
+        0.5204108583446663,
+        0.42470102419214184
+      ],
+      "surface_area": 0.9508353930669123,
+      "zero_area_triangles": 0,
+      "boundary_edges": 5,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.10477233576133049
+    },
+    {
+      "name": "ALN_RightUpperArm_Flesh",
+      "part": "RightUpperArm",
+      "colour": "Flesh",
+      "vertices": 72,
+      "faces": 140,
+      "triangles": 140,
+      "bounds_min": [
+        -1.9941997528076172,
+        -0.4795970618724823,
+        4.845256328582764
+      ],
+      "bounds_max": [
+        -0.6601806282997131,
+        0.3348090648651123,
+        5.51228666305542
+      ],
+      "center": [
+        -1.3271901905536652,
+        -0.072393998503685,
+        5.178771495819092
+      ],
+      "size": [
+        1.334019124507904,
+        0.8144061267375946,
+        0.6670303344726562
+      ],
+      "surface_area": 2.678331691398741,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.2621446003697196
+    },
+    {
+      "name": "ALN_RightLowerArm_Flesh",
+      "part": "RightLowerArm",
+      "colour": "Flesh",
+      "vertices": 72,
+      "faces": 140,
+      "triangles": 140,
+      "bounds_min": [
+        -3.368328809738159,
+        -0.2645604610443115,
+        4.700494766235352
+      ],
+      "bounds_max": [
+        -1.9424864053726196,
+        0.2575509250164032,
+        5.251429080963135
+      ],
+      "center": [
+        -2.6554076075553894,
+        -0.0035047680139541626,
+        4.975961923599243
+      ],
+      "size": [
+        1.4258424043655396,
+        0.5221113860607147,
+        0.5509343147277832
+      ],
+      "surface_area": 2.4895058022109917,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.27172924741897875
+    },
+    {
+      "name": "ALN_RightHand_Flesh",
+      "part": "RightHand",
+      "colour": "Flesh",
+      "vertices": 42,
+      "faces": 80,
+      "triangles": 80,
+      "bounds_min": [
+        -3.8453378677368164,
+        0.009060029871761799,
+        4.539858818054199
+      ],
+      "bounds_max": [
+        -3.2709922790527344,
+        0.2706249952316284,
+        4.880404472351074
+      ],
+      "center": [
+        -3.5581650733947754,
+        0.1398425125516951,
+        4.710131645202637
+      ],
+      "size": [
+        0.574345588684082,
+        0.2615649653598666,
+        0.340545654296875
+      ],
+      "surface_area": 0.45538459208432425,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.02264433705565137
+    },
+    {
+      "name": "ALN_RightUpperLeg_Flesh",
+      "part": "RightUpperLeg",
+      "colour": "Flesh",
+      "vertices": 74,
+      "faces": 144,
+      "triangles": 144,
+      "bounds_min": [
+        -0.7677384614944458,
+        -0.40877506136894226,
+        2.264801263809204
+      ],
+      "bounds_max": [
+        -0.1479313224554062,
+        0.4777938425540924,
+        3.652573585510254
+      ],
+      "center": [
+        -0.457834891974926,
+        0.03450939059257507,
+        2.958687424659729
+      ],
+      "size": [
+        0.6198071390390396,
+        0.8865689039230347,
+        1.3877723217010498
+      ],
+      "surface_area": 2.969264420965392,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.343042047255641
+    },
+    {
+      "name": "ALN_RightUpperLeg_Chitin",
+      "part": "RightUpperLeg",
+      "colour": "Chitin",
+      "vertices": 127,
+      "faces": 234,
+      "triangles": 246,
+      "bounds_min": [
+        -0.8123296493512939,
+        -0.45312171099834875,
+        2.323553733446259
+      ],
+      "bounds_max": [
+        -0.10295412043138241,
+        0.5150223150506147,
+        3.697338068258604
+      ],
+      "center": [
+        -0.45764188489133817,
+        0.03095030202613297,
+        3.0104459008524316
+      ],
+      "size": [
+        0.7093755289199115,
+        0.9681440260489634,
+        1.373784334812345
+      ],
+      "surface_area": 5.470037271941373,
+      "zero_area_triangles": 0,
+      "boundary_edges": 12,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.10462234945664983
+    },
+    {
+      "name": "ALN_RightUpperLeg_ChitinLight",
+      "part": "RightUpperLeg",
+      "colour": "ChitinLight",
+      "vertices": 13,
+      "faces": 10,
+      "triangles": 10,
+      "bounds_min": [
+        -0.7578243769609768,
+        -0.45312171099834875,
+        2.323553733446259
+      ],
+      "bounds_max": [
+        -0.2283700161282296,
+        -0.22224454968889587,
+        3.616062244096074
+      ],
+      "center": [
+        -0.4930971965446032,
+        -0.3376831303436223,
+        2.9698079887711666
+      ],
+      "size": [
+        0.5294543608327472,
+        0.23087716130945288,
+        1.292508510649815
+      ],
+      "surface_area": 0.14468562818201636,
+      "zero_area_triangles": 0,
+      "boundary_edges": 12,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.0009763631335408807
+    },
+    {
+      "name": "ALN_RightLowerLeg_Flesh",
+      "part": "RightLowerLeg",
+      "colour": "Flesh",
+      "vertices": 72,
+      "faces": 140,
+      "triangles": 140,
+      "bounds_min": [
+        -0.844859778881073,
+        -0.2179826945066452,
+        1.3740720748901367
+      ],
+      "bounds_max": [
+        -0.3407629132270813,
+        0.8355044722557068,
+        2.667438507080078
+      ],
+      "center": [
+        -0.5928113460540771,
+        0.3087608888745308,
+        2.0207552909851074
+      ],
+      "size": [
+        0.5040968656539917,
+        1.053487166762352,
+        1.2933664321899414
+      ],
+      "surface_area": 2.036198359799939,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.17901865058150826
+    },
+    {
+      "name": "ALN_RightFoot_ChitinLight",
+      "part": "RightFoot",
+      "colour": "ChitinLight",
+      "vertices": 107,
+      "faces": 199,
+      "triangles": 206,
+      "bounds_min": [
+        -1.0824660062789917,
+        -0.4498333148038992,
+        0.07491311430931091
+      ],
+      "bounds_max": [
+        -0.35905563831329346,
+        0.7895088791847229,
+        1.6792750358581543
+      ],
+      "center": [
+        -0.7207608222961426,
+        0.16983778219041185,
+        0.8770940750837326
+      ],
+      "size": [
+        0.7234103679656982,
+        1.2393421939886222,
+        1.6043619215488434
+      ],
+      "surface_area": 4.625451838936661,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.30241920990288423
+    },
+    {
+      "name": "ALN_LeftUpperArm_Flesh",
+      "part": "LeftUpperArm",
+      "colour": "Flesh",
+      "vertices": 72,
+      "faces": 140,
+      "triangles": 140,
+      "bounds_min": [
+        0.6601243019104004,
+        -0.46452897787094116,
+        4.848036289215088
+      ],
+      "bounds_max": [
+        1.9969464540481567,
+        0.33358463644981384,
+        5.513465404510498
+      ],
+      "center": [
+        1.3285353779792786,
+        -0.06547217071056366,
+        5.180750846862793
+      ],
+      "size": [
+        1.3368221521377563,
+        0.798113614320755,
+        0.6654291152954102
+      ],
+      "surface_area": 2.7475483665620417,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.2691779287171747
+    },
+    {
+      "name": "ALN_LeftLowerArm_Flesh",
+      "part": "LeftLowerArm",
+      "colour": "Flesh",
+      "vertices": 72,
+      "faces": 140,
+      "triangles": 140,
+      "bounds_min": [
+        1.941314458847046,
+        -0.21470706164836884,
+        4.805541038513184
+      ],
+      "bounds_max": [
+        3.3686795234680176,
+        0.25428706407546997,
+        5.25214147567749
+      ],
+      "center": [
+        2.6549969911575317,
+        0.019790001213550568,
+        5.028841257095337
+      ],
+      "size": [
+        1.4273650646209717,
+        0.4689941257238388,
+        0.44660043716430664
+      ],
+      "surface_area": 1.8575527285706928,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.14713803290088312
+    },
+    {
+      "name": "ALN_LeftHand_Flesh",
+      "part": "LeftHand",
+      "colour": "Flesh",
+      "vertices": 42,
+      "faces": 80,
+      "triangles": 80,
+      "bounds_min": [
+        3.3009233474731445,
+        -0.2562219798564911,
+        4.761619567871094
+      ],
+      "bounds_max": [
+        3.8272347450256348,
+        0.24752898514270782,
+        5.2260942459106445
+      ],
+      "center": [
+        3.5640790462493896,
+        -0.004346497356891632,
+        4.993856906890869
+      ],
+      "size": [
+        0.5263113975524902,
+        0.5037509649991989,
+        0.4644746780395508
+      ],
+      "surface_area": 0.7846801855958627,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.049145700920365
+    },
+    {
+      "name": "ALN_LeftUpperLeg_Flesh",
+      "part": "LeftUpperLeg",
+      "colour": "Flesh",
+      "vertices": 74,
+      "faces": 144,
+      "triangles": 144,
+      "bounds_min": [
+        0.14722706377506256,
+        -0.40578022599220276,
+        2.2551467418670654
+      ],
+      "bounds_max": [
+        0.775048017501831,
+        0.4819468557834625,
+        3.6396138668060303
+      ],
+      "center": [
+        0.4611375406384468,
+        0.03808331489562988,
+        2.947380304336548
+      ],
+      "size": [
+        0.6278209537267685,
+        0.8877270817756653,
+        1.3844671249389648
+      ],
+      "surface_area": 2.9653341452521595,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.3440878951743371
+    },
+    {
+      "name": "ALN_LeftUpperLeg_Chitin",
+      "part": "LeftUpperLeg",
+      "colour": "Chitin",
+      "vertices": 130,
+      "faces": 242,
+      "triangles": 251,
+      "bounds_min": [
+        0.10278189400806251,
+        -0.449981410611655,
+        2.2608731990564346
+      ],
+      "bounds_max": [
+        0.820016899127843,
+        0.5232835079802569,
+        3.6805173542579017
+      ],
+      "center": [
+        0.46139939656795276,
+        0.03665104868430097,
+        2.9706952766571684
+      ],
+      "size": [
+        0.7172350051197806,
+        0.9732649185919119,
+        1.4196441552014671
+      ],
+      "surface_area": 5.722625630943873,
+      "zero_area_triangles": 0,
+      "boundary_edges": 7,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.18002304583090453
+    },
+    {
+      "name": "ALN_LeftUpperLeg_ChitinLight",
+      "part": "LeftUpperLeg",
+      "colour": "ChitinLight",
+      "vertices": 9,
+      "faces": 9,
+      "triangles": 9,
+      "bounds_min": [
+        0.38022103860611234,
+        -0.33782372202458166,
+        2.2608731990564346
+      ],
+      "bounds_max": [
+        0.7734516749830349,
+        0.25866464862828037,
+        2.5451737764460916
+      ],
+      "center": [
+        0.5768363567945736,
+        -0.03957953669815065,
+        2.403023487751263
+      ],
+      "size": [
+        0.39323063637692257,
+        0.5964883706528621,
+        0.28430057738965697
+      ],
+      "surface_area": 0.1719861834193563,
+      "zero_area_triangles": 0,
+      "boundary_edges": 7,
+      "nonmanifold_edges": 0,
+      "signed_volume": -0.06871919787842133
+    },
+    {
+      "name": "ALN_LeftLowerLeg_Flesh",
+      "part": "LeftLowerLeg",
+      "colour": "Flesh",
+      "vertices": 72,
+      "faces": 140,
+      "triangles": 140,
+      "bounds_min": [
+        0.3394487500190735,
+        -0.22241798043251038,
+        1.374321460723877
+      ],
+      "bounds_max": [
+        0.8509642481803894,
+        0.8328648209571838,
+        2.6534574031829834
+      ],
+      "center": [
+        0.5952064990997314,
+        0.30522342026233673,
+        2.01388943195343
+      ],
+      "size": [
+        0.5115154981613159,
+        1.0552828013896942,
+        1.2791359424591064
+      ],
+      "surface_area": 2.043528421427653,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.18083868484294027
+    },
+    {
+      "name": "ALN_LeftFoot_ChitinLight",
+      "part": "LeftFoot",
+      "colour": "ChitinLight",
+      "vertices": 107,
+      "faces": 199,
+      "triangles": 206,
+      "bounds_min": [
+        0.36182069778442383,
+        -0.4522965260538207,
+        0.07125549018383026
+      ],
+      "bounds_max": [
+        1.0976481437683105,
+        0.7997540831565857,
+        1.6836059093475342
+      ],
+      "center": [
+        0.7297344207763672,
+        0.1737287785513825,
+        0.8774306997656822
+      ],
+      "size": [
+        0.7358274459838867,
+        1.2520506092104065,
+        1.612350419163704
+      ],
+      "surface_area": 4.619448087691427,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.30151503477106495
+    },
+    {
+      "name": "ALN_RightUpperArm_Chitin",
+      "part": "RightUpperArm",
+      "colour": "Chitin",
+      "vertices": 46,
+      "faces": 46,
+      "triangles": 70,
+      "bounds_min": [
+        -1.4647876327765184,
+        -0.5348024841146426,
+        4.840999999999999
+      ],
+      "bounds_max": [
+        -0.6,
+        0.44200000000000006,
+        5.5247307554155975
+      ],
+      "center": [
+        -1.0323938163882591,
+        -0.04640124205732127,
+        5.182865377707799
+      ],
+      "size": [
+        0.8647876327765184,
+        0.9768024841146427,
+        0.6837307554155982
+      ],
+      "surface_area": 1.6830536440132255,
+      "zero_area_triangles": 0,
+      "boundary_edges": 16,
+      "nonmanifold_edges": 0,
+      "signed_volume": -0.7398889948294164
+    },
+    {
+      "name": "ALN_RightUpperArm_ChitinLight",
+      "part": "RightUpperArm",
+      "colour": "ChitinLight",
+      "vertices": 24,
+      "faces": 15,
+      "triangles": 30,
+      "bounds_min": [
+        -1.43,
+        -0.44200000000000006,
+        4.9476131316480965
+      ],
+      "bounds_max": [
+        -0.6,
+        0.44200000000000006,
+        5.569000000000001
+      ],
+      "center": [
+        -1.015,
+        0.0,
+        5.258306565824048
+      ],
+      "size": [
+        0.83,
+        0.8840000000000001,
+        0.6213868683519044
+      ],
+      "surface_area": 1.0726330178268453,
+      "zero_area_triangles": 0,
+      "boundary_edges": 16,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.9853810629961242
+    },
+    {
+      "name": "ALN_RightLowerArm_Chitin",
+      "part": "RightLowerArm",
+      "colour": "Chitin",
+      "vertices": 32,
+      "faces": 42,
+      "triangles": 56,
+      "bounds_min": [
+        -3.324436045843051,
+        -0.32346784108746657,
+        4.80004705660116
+      ],
+      "bounds_max": [
+        -1.912654011074071,
+        0.35,
+        5.400378528376658
+      ],
+      "center": [
+        -2.618545028458561,
+        0.013266079456266705,
+        5.100212792488909
+      ],
+      "size": [
+        1.41178203476898,
+        0.6734678410874666,
+        0.6003314717754975
+      ],
+      "surface_area": 2.0692578385657456,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.05378435975724168
+    },
+    {
+      "name": "ALN_RightLowerLeg_Chitin",
+      "part": "RightLowerLeg",
+      "colour": "Chitin",
+      "vertices": 22,
+      "faces": 35,
+      "triangles": 40,
+      "bounds_min": [
+        -0.8390190604860359,
+        -0.27700783765770526,
+        1.4979580175868374
+      ],
+      "bounds_max": [
+        -0.3910813111513663,
+        0.30071841958008005,
+        2.4397284557006387
+      ],
+      "center": [
+        -0.6150501858187011,
+        0.011855290961187398,
+        1.968843236643738
+      ],
+      "size": [
+        0.4479377493346696,
+        0.5777262572377853,
+        0.9417704381138012
+      ],
+      "surface_area": 0.8163976518621047,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.018402154112895
+    },
+    {
+      "name": "ALN_RightLowerLeg_ChitinLight",
+      "part": "RightLowerLeg",
+      "colour": "ChitinLight",
+      "vertices": 9,
+      "faces": 9,
+      "triangles": 14,
+      "bounds_min": [
+        -0.76,
+        -0.3125,
+        2.1
+      ],
+      "bounds_max": [
+        -0.44,
+        -0.185,
+        2.61
+      ],
+      "center": [
+        -0.6,
+        -0.24875,
+        2.355
+      ],
+      "size": [
+        0.32,
+        0.1275,
+        0.5099999999999998
+      ],
+      "surface_area": 0.23276968256945457,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.0036399999999999822
+    },
+    {
+      "name": "ALN_LeftUpperArm_Chitin",
+      "part": "LeftUpperArm",
+      "colour": "Chitin",
+      "vertices": 46,
+      "faces": 46,
+      "triangles": 70,
+      "bounds_min": [
+        0.6,
+        -0.5236615778997478,
+        4.840999999999999
+      ],
+      "bounds_max": [
+        1.4661500201831719,
+        0.44200000000000006,
+        5.524616746826495
+      ],
+      "center": [
+        1.033075010091586,
+        -0.04083078894987385,
+        5.182808373413247
+      ],
+      "size": [
+        0.8661500201831719,
+        0.9656615778997478,
+        0.6836167468264955
+      ],
+      "surface_area": 1.7386652245881389,
+      "zero_area_triangles": 0,
+      "boundary_edges": 16,
+      "nonmanifold_edges": 0,
+      "signed_volume": -0.7397380501153933
+    },
+    {
+      "name": "ALN_LeftUpperArm_ChitinLight",
+      "part": "LeftUpperArm",
+      "colour": "ChitinLight",
+      "vertices": 24,
+      "faces": 15,
+      "triangles": 30,
+      "bounds_min": [
+        0.6,
+        -0.44200000000000006,
+        4.9476131316480965
+      ],
+      "bounds_max": [
+        1.43,
+        0.44200000000000006,
+        5.569000000000001
+      ],
+      "center": [
+        1.015,
+        0.0,
+        5.258306565824048
+      ],
+      "size": [
+        0.83,
+        0.8840000000000001,
+        0.6213868683519044
+      ],
+      "surface_area": 1.0727539136271769,
+      "zero_area_triangles": 0,
+      "boundary_edges": 16,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.9857803665961415
+    },
+    {
+      "name": "ALN_LeftLowerArm_Chitin",
+      "part": "LeftLowerArm",
+      "colour": "Chitin",
+      "vertices": 32,
+      "faces": 42,
+      "triangles": 56,
+      "bounds_min": [
+        1.9198016667134383,
+        -0.25895729635804315,
+        4.800140165873084
+      ],
+      "bounds_max": [
+        3.32,
+        0.35,
+        5.385453317122054
+      ],
+      "center": [
+        2.619900833356719,
+        0.04552135182097841,
+        5.092796741497569
+      ],
+      "size": [
+        1.4001983332865615,
+        0.6089572963580432,
+        0.58531315124897
+      ],
+      "surface_area": 2.0386798442026843,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.0525530934407917
+    },
+    {
+      "name": "ALN_LeftLowerLeg_Chitin",
+      "part": "LeftLowerLeg",
+      "colour": "Chitin",
+      "vertices": 22,
+      "faces": 35,
+      "triangles": 40,
+      "bounds_min": [
+        0.3892214763552664,
+        -0.2748311903387685,
+        1.497113494472749
+      ],
+      "bounds_max": [
+        0.8358854428771835,
+        0.3006879278754675,
+        2.439517799196639
+      ],
+      "center": [
+        0.612553459616225,
+        0.01292836876834949,
+        1.968315646834694
+      ],
+      "size": [
+        0.4466639665219171,
+        0.5755191182142361,
+        0.9424043047238899
+      ],
+      "surface_area": 0.8165649608599672,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.018163354431974445
+    },
+    {
+      "name": "ALN_LeftLowerLeg_ChitinLight",
+      "part": "LeftLowerLeg",
+      "colour": "ChitinLight",
+      "vertices": 9,
+      "faces": 9,
+      "triangles": 14,
+      "bounds_min": [
+        0.44,
+        -0.3125,
+        2.1
+      ],
+      "bounds_max": [
+        0.76,
+        -0.185,
+        2.61
+      ],
+      "center": [
+        0.6,
+        -0.24875,
+        2.355
+      ],
+      "size": [
+        0.32,
+        0.1275,
+        0.5099999999999998
+      ],
+      "surface_area": 0.2342737318436321,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.00473733333333335
+    },
+    {
+      "name": "ALN_UpperTorso_Crimson",
+      "part": "UpperTorso",
+      "colour": "Crimson",
+      "vertices": 40,
+      "faces": 38,
+      "triangles": 72,
+      "bounds_min": [
+        -0.205,
+        -0.84,
+        4.36
+      ],
+      "bounds_max": [
+        0.205,
+        0.21250000000000002,
+        5.7700000000000005
+      ],
+      "center": [
+        0.0,
+        -0.31375,
+        5.065
+      ],
+      "size": [
+        0.41,
+        1.0525,
+        1.4100000000000001
+      ],
+      "surface_area": 0.4862693355808163,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.008971018333333323
+    },
+    {
+      "name": "ALN_LeftHand_Bone",
+      "part": "LeftHand",
+      "colour": "Bone",
+      "vertices": 126,
+      "faces": 114,
+      "triangles": 240,
+      "bounds_min": [
+        3.651928433718944,
+        -0.6029679012117855,
+        4.349785841847893
+      ],
+      "bounds_max": [
+        4.702762905392812,
+        0.18478537507722098,
+        5.279678628950568
+      ],
+      "center": [
+        4.177345669555878,
+        -0.20909126306728223,
+        4.81473223539923
+      ],
+      "size": [
+        1.050834471673868,
+        0.7877532762890065,
+        0.9298927871026743
+      ],
+      "surface_area": 1.3105674471505182,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.040468833582081115
+    },
+    {
+      "name": "ALN_RightHand_Bone",
+      "part": "RightHand",
+      "colour": "Bone",
+      "vertices": 36,
+      "faces": 30,
+      "triangles": 60,
+      "bounds_min": [
+        -3.6412788531063285,
+        0.09854024938979841,
+        4.4892362426846795
+      ],
+      "bounds_max": [
+        -3.1910665905820985,
+        0.4087213144529679,
+        4.773442149737131
+      ],
+      "center": [
+        -3.4161727218442133,
+        0.25363078192138316,
+        4.631339196210906
+      ],
+      "size": [
+        0.45021226252422997,
+        0.31018106506316945,
+        0.28420590705245186
+      ],
+      "surface_area": 0.20808437731101206,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.002695156861607411
+    },
+    {
+      "name": "ALN_RightHand_Chitin",
+      "part": "RightHand",
+      "colour": "Chitin",
+      "vertices": 22,
+      "faces": 35,
+      "triangles": 40,
+      "bounds_min": [
+        -3.871310932215672,
+        -0.0388688456170551,
+        4.432816123154019
+      ],
+      "bounds_max": [
+        -3.3025523269801726,
+        0.046301442601569986,
+        4.895714937406228
+      ],
+      "center": [
+        -3.586931629597922,
+        0.003716298492257443,
+        4.664265530280124
+      ],
+      "size": [
+        0.5687586052354994,
+        0.08517028821862509,
+        0.4628988142522088
+      ],
+      "surface_area": 0.44654909086136135,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.008448738222101813
+    },
+    {
+      "name": "ALN_LeftHand_Chitin",
+      "part": "LeftHand",
+      "colour": "Chitin",
+      "vertices": 22,
+      "faces": 35,
+      "triangles": 40,
+      "bounds_min": [
+        3.303930541897974,
+        -0.2927311660170959,
+        4.746650391401522
+      ],
+      "bounds_max": [
+        3.8684851730997853,
+        -0.03565079520035588,
+        5.233720775823894
+      ],
+      "center": [
+        3.58620785749888,
+        -0.1641909806087259,
+        4.990185583612708
+      ],
+      "size": [
+        0.5645546312018115,
+        0.25708037081674007,
+        0.48707038442237227
+      ],
+      "surface_area": 0.5274053418949349,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.009624566509279583
+    },
+    {
+      "name": "ALN_SwordHandle_Bone",
+      "part": "SwordHandle",
+      "colour": "Bone",
+      "vertices": 54,
+      "faces": 50,
+      "triangles": 104,
+      "bounds_min": [
+        -5.074666666666666,
+        -0.44199999999999995,
+        2.772
+      ],
+      "bounds_max": [
+        -2.6253333333333333,
+        0.36866666666666664,
+        5.309333333333333
+      ],
+      "center": [
+        -3.8499999999999996,
+        -0.03666666666666665,
+        4.040666666666667
+      ],
+      "size": [
+        2.449333333333333,
+        0.8106666666666666,
+        2.537333333333333
+      ],
+      "surface_area": 4.512838671474104,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.294523011783625
+    },
+    {
+      "name": "ALN_SwordHandle_Crimson",
+      "part": "SwordHandle",
+      "colour": "Crimson",
+      "vertices": 60,
+      "faces": 58,
+      "triangles": 112,
+      "bounds_min": [
+        -5.036054446719865,
+        -0.44070355877704226,
+        2.771829965583147
+      ],
+      "bounds_max": [
+        -2.6190224850931405,
+        -0.16063684957255242,
+        5.050110651763706
+      ],
+      "center": [
+        -3.8275384659065024,
+        -0.30067020417479734,
+        3.9109703086734267
+      ],
+      "size": [
+        2.417031961626724,
+        0.28006670920448984,
+        2.278280686180559
+      ],
+      "surface_area": 0.5124938349958086,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.0016400036246715308
+    },
+    {
+      "name": "ALN_Head_Crimson",
+      "part": "Head",
+      "colour": "Crimson",
+      "vertices": 60,
+      "faces": 58,
+      "triangles": 116,
+      "bounds_min": [
+        -0.3103191396977974,
+        -1.641835871839923,
+        5.789475905891214
+      ],
+      "bounds_max": [
+        0.31002830954235727,
+        -0.9622979288855367,
+        5.934340681160796
+      ],
+      "center": [
+        -0.00014541507772006246,
+        -1.3020669003627299,
+        5.861908293526005
+      ],
+      "size": [
+        0.6203474492401546,
+        0.6795379429543864,
+        0.14486477526958197
+      ],
+      "surface_area": 0.29028543340343915,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.0022157609221810748
+    },
+    {
+      "name": "ALN_RightFoot_Chitin",
+      "part": "RightFoot",
+      "colour": "Chitin",
+      "vertices": 60,
+      "faces": 48,
+      "triangles": 108,
+      "bounds_min": [
+        -1.2020137203162942,
+        -0.7419490434309494,
+        0.03196391331946177
+      ],
+      "bounds_max": [
+        -0.23798627968370592,
+        -0.04506566559251224,
+        0.43884291080635374
+      ],
+      "center": [
+        -0.7200000000000001,
+        -0.3935073545117308,
+        0.23540341206290777
+      ],
+      "size": [
+        0.9640274406325883,
+        0.6968833778384371,
+        0.40687899748689194
+      ],
+      "surface_area": 2.0725422223150543,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.1251381296209879
+    },
+    {
+      "name": "ALN_RightFoot_Bone",
+      "part": "RightFoot",
+      "colour": "Bone",
+      "vertices": 96,
+      "faces": 80,
+      "triangles": 176,
+      "bounds_min": [
+        -1.245,
+        -0.9638689271911586,
+        0.003560247485555758
+      ],
+      "bounds_max": [
+        -0.19499999999999998,
+        0.6440166406971033,
+        0.33609259195273583
+      ],
+      "center": [
+        -0.7200000000000001,
+        -0.15992614324702764,
+        0.1698264197191458
+      ],
+      "size": [
+        1.05,
+        1.6078855678882618,
+        0.33253234446718005
+      ],
+      "surface_area": 1.3647904218337383,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.05723386005252856
+    },
+    {
+      "name": "ALN_LeftFoot_Chitin",
+      "part": "LeftFoot",
+      "colour": "Chitin",
+      "vertices": 60,
+      "faces": 48,
+      "triangles": 108,
+      "bounds_min": [
+        0.23798627968370592,
+        -0.7419490434309494,
+        0.03196391331946177
+      ],
+      "bounds_max": [
+        1.2020137203162942,
+        -0.04506566559251224,
+        0.4388429108063537
+      ],
+      "center": [
+        0.7200000000000001,
+        -0.3935073545117308,
+        0.2354034120629077
+      ],
+      "size": [
+        0.9640274406325883,
+        0.6968833778384371,
+        0.40687899748689194
+      ],
+      "surface_area": 2.072542222315054,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.12513812962098791
+    },
+    {
+      "name": "ALN_LeftFoot_Bone",
+      "part": "LeftFoot",
+      "colour": "Bone",
+      "vertices": 96,
+      "faces": 80,
+      "triangles": 176,
+      "bounds_min": [
+        0.19499999999999998,
+        -0.9638689271911586,
+        0.003560247485555758
+      ],
+      "bounds_max": [
+        1.245,
+        0.6440166406971033,
+        0.33609259195273583
+      ],
+      "center": [
+        0.7200000000000001,
+        -0.15992614324702764,
+        0.1698264197191458
+      ],
+      "size": [
+        1.05,
+        1.6078855678882618,
+        0.33253234446718005
+      ],
+      "surface_area": 1.364790421833738,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.05723386005252856
+    },
+    {
+      "name": "ALN_UpperTorso_Bone",
+      "part": "UpperTorso",
+      "colour": "Bone",
+      "vertices": 126,
+      "faces": 106,
+      "triangles": 232,
+      "bounds_min": [
+        -0.19,
+        -0.12460489793017947,
+        4.301664660079645
+      ],
+      "bounds_max": [
+        0.19,
+        0.732107185733391,
+        6.214054833134145
+      ],
+      "center": [
+        0.0,
+        0.30375114390160574,
+        5.257859746606895
+      ],
+      "size": [
+        0.38,
+        0.8567120836635704,
+        1.9123901730544999
+      ],
+      "surface_area": 1.8821483689017964,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.07805907290496206
+    },
+    {
+      "name": "ALN_Head_Bone",
+      "part": "Head",
+      "colour": "Bone",
+      "vertices": 80,
+      "faces": 60,
+      "triangles": 120,
+      "bounds_min": [
+        -0.255,
+        -1.4347602711513006,
+        5.664649476257297
+      ],
+      "bounds_max": [
+        0.255,
+        -0.9052397288486993,
+        5.882089443664859
+      ],
+      "center": [
+        0.0,
+        -1.17,
+        5.773369459961078
+      ],
+      "size": [
+        0.51,
+        0.5295205423026013,
+        0.21743996740756177
+      ],
+      "surface_area": 0.11982884339812025,
+      "zero_area_triangles": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "signed_volume": 0.0007639996022395212
+    }
+  ],
+  "palette_usage_triangles": {
+    "Bone": 1108,
+    "Chitin": 1886,
+    "ChitinLight": 1297,
+    "Crimson": 300,
+    "Flesh": 2179
+  },
+  "budgets": {
+    "triangles": 7000,
+    "objects": 64
+  },
+  "budget_pass": true,
+  "geometry_pass": true,
+  "rig_validation": {
+    "pass": true,
+    "parts": 15,
+    "joints": 15,
+    "objects": 49
+  },
+  "export_roundtrip_fbx": {
+    "object_count": true,
+    "names": true,
+    "triangles": true,
+    "single_material": true,
+    "bounds": true,
+    "max_bounds_error_studs": 9.5367431640625e-07,
+    "source_objects": 49,
+    "imported_objects": 49,
+    "source_triangles": 6770,
+    "imported_triangles": 6770,
+    "pass": true
+  }
+}

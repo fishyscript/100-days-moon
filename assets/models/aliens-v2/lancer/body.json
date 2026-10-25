@@ -1,0 +1,60 @@
+{
+  "name": "RifleAlien",
+  "body": "Lancer",
+  "importModelName": "Alien_Lancer",
+  "displayName": "LANCER",
+  "height": 7.2,
+  "root": {
+    "center": [
+      0,
+      0,
+      3.909375
+    ],
+    "size": [
+      2,
+      1,
+      2
+    ]
+  },
+  "palette": "../../aliens/palette.json",
+  "refs": {
+    "front": {
+      "image": "refs/tpose-front.png",
+      "studs_per_pixel": 0.005625,
+      "origin_px": [
+        766,
+        1440
+      ],
+      "threshold": 55
+    },
+    "back": {
+      "image": "refs/tpose-back.png",
+      "studs_per_pixel": 0.005625,
+      "origin_px": [
+        770,
+        1440
+      ],
+      "threshold": 55
+    },
+    "left": {
+      "image": "refs/tpose-left.png",
+      "studs_per_pixel": 0.005625,
+      "origin_px": [
+        770,
+        1440
+      ],
+      "threshold": 55
+    },
+    "top": {
+      "image": "refs/tpose-top.png",
+      "studs_per_pixel": 0.005625,
+      "origin_px": [
+        766,
+        780
+      ],
+      "threshold": 55
+    }
+  },
+  "carve": "carve.json",
+  "surface": "surface.json"
+}

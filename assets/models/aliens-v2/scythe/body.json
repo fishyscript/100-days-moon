@@ -1,0 +1,44 @@
+{
+  "name": "SwordAlien",
+  "body": "Scythe",
+  "importModelName": "Alien_Scythe",
+  "displayName": "SWORD ALIEN",
+  "height": 6.6,
+  "root": {
+    "center": [
+      0,
+      0,
+      3.57
+    ],
+    "size": [
+      2,
+      1,
+      2
+    ]
+  },
+  "palette": "../../aliens/palette.json",
+  "refs": {
+    "front": {
+      "image": "refs/front.png",
+      "center_px": 794
+    },
+    "back": {
+      "image": "refs/back.png",
+      "center_px": 742
+    },
+    "left": {
+      "image": "refs/left.png",
+      "center_px": 819
+    },
+    "top": {
+      "image": "refs/top.png",
+      "studs_per_pixel": 0.007333333333333333,
+      "origin_px": [
+        825,
+        510
+      ]
+    }
+  },
+  "carve": "carve.json",
+  "surface": "surface.json"
+}

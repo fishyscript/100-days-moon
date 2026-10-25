@@ -1,0 +1,88 @@
+{
+  "clip": "toolHold",
+  "duration": 2.4,
+  "xml_validation": {
+    "pass": true,
+    "keyframes": 193,
+    "poses_per_keyframe": 16,
+    "markers": [],
+    "max_cframe_error": 4.992672941739329e-13,
+    "loop": true,
+    "priority": "Action",
+    "interpolation_validation": {
+      "pass": true,
+      "sample_fps_minimum": 30,
+      "angular_tolerance_degrees": 1.0,
+      "position_tolerance_studs": 0.01,
+      "max_probed_angular_error_degrees": 1.7075472925031877e-06,
+      "max_probed_position_error_studs": 0.0,
+      "probes_per_interval": 3,
+      "exported_keyframes": 193
+    }
+  },
+  "walk_slide": {
+    "skipped": true,
+    "reason": "clip has no walkSpeed"
+  },
+  "pose_references": [
+    {
+      "time": 0,
+      "image": "../refs/pose-aim-front.png",
+      "view": "front",
+      "iou": 0.7696300614996897,
+      "intersection_pixels": 245532,
+      "union_pixels": 319026,
+      "reference_pixels": 281384,
+      "build_pixels": 283174,
+      "calibration": {
+        "studs_per_pixel": 0.005625,
+        "origin_px": [
+          735.65,
+          1470.0
+        ],
+        "bbox": [
+          478,
+          200,
+          1058,
+          1440
+        ],
+        "implied_horizontal_studs": 3.2624999999999997,
+        "implied_vertical_studs": 6.975
+      }
+    },
+    {
+      "time": 0,
+      "image": "../refs/pose-aim-left.png",
+      "view": "left",
+      "iou": 0.47705748693478756,
+      "intersection_pixels": 209953,
+      "union_pixels": 440100,
+      "reference_pixels": 372793,
+      "build_pixels": 277260,
+      "calibration": {
+        "studs_per_pixel": 0.005625,
+        "origin_px": [
+          974.65,
+          1474.0
+        ],
+        "bbox": [
+          251,
+          200,
+          1285,
+          1440
+        ],
+        "implied_horizontal_studs": 5.81625,
+        "implied_vertical_studs": 6.975
+      }
+    }
+  ],
+  "blender_action_validation": {
+    "pass": true,
+    "action": "toolHold",
+    "slots": 15,
+    "sample_fps": 30,
+    "sampled_frames": 73,
+    "max_world_vertex_error_studs": 1.5691119052974045e-06
+  },
+  "pass": true
+}

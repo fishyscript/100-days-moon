@@ -1,0 +1,92 @@
+{
+  "views": {
+    "front": {
+      "iou": 0.8765548153294914,
+      "intersection_pixels": 193020,
+      "union_pixels": 220203,
+      "reference_pixels": 207997,
+      "build_pixels": 205226,
+      "calibration": {
+        "studs_per_pixel": 0.007333333333333333,
+        "origin_px": [
+          794.0,
+          963.0
+        ],
+        "bbox": [
+          100,
+          63,
+          1436,
+          963
+        ],
+        "implied_horizontal_studs": 9.797333333333333,
+        "implied_vertical_studs": 6.6
+      }
+    },
+    "back": {
+      "iou": 0.8275485865724381,
+      "intersection_pixels": 187357,
+      "union_pixels": 226400,
+      "reference_pixels": 208531,
+      "build_pixels": 205226,
+      "calibration": {
+        "studs_per_pixel": 0.007333333333333333,
+        "origin_px": [
+          742.0,
+          963.0
+        ],
+        "bbox": [
+          105,
+          63,
+          1430,
+          963
+        ],
+        "implied_horizontal_studs": 9.716666666666667,
+        "implied_vertical_studs": 6.6
+      }
+    },
+    "left": {
+      "iou": 0.8332924833371548,
+      "intersection_pixels": 105394,
+      "union_pixels": 126479,
+      "reference_pixels": 117971,
+      "build_pixels": 113902,
+      "calibration": {
+        "studs_per_pixel": 0.007333333333333333,
+        "origin_px": [
+          819.0,
+          963.0
+        ],
+        "bbox": [
+          598,
+          63,
+          938,
+          963
+        ],
+        "implied_horizontal_studs": 2.493333333333333,
+        "implied_vertical_studs": 6.6
+      }
+    },
+    "top": {
+      "iou": 0.6663809755286352,
+      "intersection_pixels": 104186,
+      "union_pixels": 156346,
+      "reference_pixels": 130580,
+      "build_pixels": 129952,
+      "calibration": {
+        "studs_per_pixel": 0.007333333333333333,
+        "origin_px": [
+          825.0,
+          510.0
+        ],
+        "bbox": [
+          100,
+          323,
+          1436,
+          702
+        ],
+        "implied_horizontal_studs": 9.797333333333333,
+        "implied_vertical_studs": 2.779333333333333
+      }
+    }
+  }
+}

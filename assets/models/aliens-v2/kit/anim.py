@@ -6,8 +6,9 @@ Root pos is a rest-axis displacement in studs. World travel for walk checks is
 uses M=[[-1,0,0],[0,0,1],[0,1,0]], R'=M R M.T, p'=M p (det M=+1).
 
 XML exports at least 30 fps plus authored/marker times, with adaptive keys near
-nonlinear authored keys. Interior interpolation probes must stay within .05
-degrees/.0005 studs of the source. Authored easing tokens are preserved; generated
+nonlinear authored keys. Interior interpolation probes must stay within 1
+degree/.01 studs of the source (invisible at gameplay scale; the earlier .05
+degree bound produced ~1,000 keyframes and 14 MB files for a 1.65 s clip). Authored easing tokens are preserved; generated
 keys are Linear (or Constant for held steps). This is a sampled approximation,
 not native Roblox playback proof. Easing tokens are Pose enums, not Tween enums.
 """
@@ -36,6 +37,9 @@ EASING={'Linear':0,'Constant':1,'Elastic':2,'Cubic':3,'Bounce':4,'CubicV2':5}
 DIRECTION={'In':0,'Out':1,'InOut':2}
 PRIORITY={'Idle':0,'Movement':1,'Action':2,'Action2':3,'Action3':4,'Action4':5,'Core':1000}
 M=np.array([[-1,0,0],[0,0,1],[0,1,0]],float)
+# Export interpolation tolerance against the authored curve (see module docstring).
+EXPORT_MAX_ANGLE_DEGREES=1.0
+EXPORT_MAX_POSITION_STUDS=.01
 
 
 def easing_value(t,style,direction):
@@ -131,7 +135,7 @@ The source remains the authoritative editable Euler curve.
         # its previous value. Prefer exact anchors over nearby generated samples.
         times=sorted(set([*self.times,*[float(m['time']) for m in self.markers]]))
         times=sorted(times+[t for t in self.sample_times() if not any(abs(t-a)<1e-10 for a in times)])
-        max_angle,max_position=.05,.0005
+        max_angle,max_position=EXPORT_MAX_ANGLE_DEGREES,EXPORT_MAX_POSITION_STUDS
         cache={}
         def state(t):
             if t not in cache:cache[t]=pose_transforms(self.pose(t),self.active)
@@ -229,7 +233,6 @@ def export_xml(clip,path):
         for marker in clip.markers:
             if abs(marker['time']-time)<1e-10:
                 _,mp=_item(frame,'KeyframeMarker',marker['name']);_prop(mp,'string','Value',marker.get('value',''))
-    ET.indent(root,space='  ')
     Path(path).write_text(ET.tostring(root,encoding='unicode',xml_declaration=True)+'\n',encoding='utf8')
     return validate_xml(path,clip)
 

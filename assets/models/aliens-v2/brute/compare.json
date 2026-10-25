@@ -1,0 +1,92 @@
+{
+  "views": {
+    "front": {
+      "iou": 0.9018315094558895,
+      "intersection_pixels": 519923,
+      "union_pixels": 576519,
+      "reference_pixels": 547723,
+      "build_pixels": 548719,
+      "calibration": {
+        "studs_per_pixel": 0.0076,
+        "origin_px": [
+          997.0,
+          1072.0
+        ],
+        "bbox": [
+          136,
+          75,
+          1863,
+          1072
+        ],
+        "implied_horizontal_studs": 13.1252,
+        "implied_vertical_studs": 7.5772
+      }
+    },
+    "back": {
+      "iou": 0.8780129821805102,
+      "intersection_pixels": 509676,
+      "union_pixels": 580488,
+      "reference_pixels": 541445,
+      "build_pixels": 548719,
+      "calibration": {
+        "studs_per_pixel": 0.0076,
+        "origin_px": [
+          1001.0,
+          1072.0
+        ],
+        "bbox": [
+          153,
+          76,
+          1847,
+          1072
+        ],
+        "implied_horizontal_studs": 12.8744,
+        "implied_vertical_studs": 7.5696
+      }
+    },
+    "left": {
+      "iou": 0.8737173982537185,
+      "intersection_pixels": 278784,
+      "union_pixels": 319078,
+      "reference_pixels": 296891,
+      "build_pixels": 300971,
+      "calibration": {
+        "studs_per_pixel": 0.0076,
+        "origin_px": [
+          1017.0,
+          1072.0
+        ],
+        "bbox": [
+          722,
+          73,
+          1277,
+          1072
+        ],
+        "implied_horizontal_studs": 4.218,
+        "implied_vertical_studs": 7.5924
+      }
+    },
+    "top": {
+      "iou": 0.7697669545495632,
+      "intersection_pixels": 374701,
+      "union_pixels": 486772,
+      "reference_pixels": 439401,
+      "build_pixels": 422072,
+      "calibration": {
+        "studs_per_pixel": 0.0076,
+        "origin_px": [
+          997.0,
+          600.0
+        ],
+        "bbox": [
+          136,
+          272,
+          1863,
+          869
+        ],
+        "implied_horizontal_studs": 13.1252,
+        "implied_vertical_studs": 4.5372
+      }
+    }
+  }
+}

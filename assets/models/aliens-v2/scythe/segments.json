@@ -1,0 +1,490 @@
+[
+  {
+    "name": "Head",
+    "part": "Head",
+    "region": "",
+    "axis": "z",
+    "range": [
+      5.712666666666666,
+      6.6
+    ],
+    "clip": {
+      "x": [
+        -0.5,
+        0.5
+      ],
+      "y": [
+        -1.65,
+        0.5
+      ]
+    },
+    "rings": 10,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": true,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "UpperTorso",
+    "part": "UpperTorso",
+    "region": "",
+    "axis": "z",
+    "range": [
+      3.9306666666666668,
+      5.126
+    ],
+    "clip": {
+      "x": [
+        -0.76,
+        0.76
+      ],
+      "y": [
+        -0.77,
+        0.47
+      ]
+    },
+    "rings": 13,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": true,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "HeadNeck",
+    "part": "Head",
+    "region": "Neck",
+    "axis": "z",
+    "range": [
+      5.045333333333334,
+      5.815333333333333
+    ],
+    "clip": {
+      "x": [
+        -0.32,
+        0.32
+      ],
+      "y": [
+        -0.54,
+        0.42
+      ]
+    },
+    "rings": 8,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Flesh",
+    "paint": false,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LowerTorso",
+    "part": "LowerTorso",
+    "region": "",
+    "axis": "z",
+    "range": [
+      3.2853333333333334,
+      3.9306666666666668
+    ],
+    "clip": {
+      "x": [
+        -0.47,
+        0.47
+      ],
+      "y": [
+        -0.47,
+        0.48
+      ]
+    },
+    "rings": 7,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": true,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightUpperArm",
+    "part": "RightUpperArm",
+    "region": "",
+    "axis": "x",
+    "range": [
+      -2.0,
+      -0.66
+    ],
+    "clip": {
+      "z": [
+        4.825333333333333,
+        5.573333333333333
+      ],
+      "y": [
+        -0.5,
+        0.35
+      ]
+    },
+    "rings": 10,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightLowerArm",
+    "part": "RightLowerArm",
+    "region": "",
+    "axis": "x",
+    "range": [
+      -3.37,
+      -1.94
+    ],
+    "clip": {
+      "z": [
+        4.6786666666666665,
+        5.265333333333333
+      ],
+      "y": [
+        -0.28,
+        0.27
+      ]
+    },
+    "rings": 10,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightHand",
+    "part": "RightHand",
+    "region": "",
+    "axis": "x",
+    "range": [
+      -3.83,
+      -3.3
+    ],
+    "clip": {
+      "z": [
+        4.532,
+        5.243333333333333
+      ],
+      "y": [
+        -0.35,
+        0.26
+      ]
+    },
+    "rings": 6,
+    "sides": 8,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightUpperLeg",
+    "part": "RightUpperLeg",
+    "region": "",
+    "axis": "z",
+    "range": [
+      2.3613333333333335,
+      3.6006666666666667
+    ],
+    "clip": {
+      "x": [
+        -1.25,
+        -0.13
+      ]
+    },
+    "rings": 12,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": true,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightLowerLeg",
+    "part": "RightLowerLeg",
+    "region": "",
+    "axis": "z",
+    "range": [
+      1.5253333333333332,
+      2.3613333333333335
+    ],
+    "clip": {
+      "x": [
+        -1.25,
+        -0.13
+      ]
+    },
+    "rings": 10,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": true,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "RightFoot",
+    "part": "RightFoot",
+    "region": "",
+    "axis": "z",
+    "range": [
+      0.2786666666666667,
+      1.5253333333333332
+    ],
+    "clip": {
+      "x": [
+        -1.25,
+        -0.13
+      ]
+    },
+    "rings": 10,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": false,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftUpperArm",
+    "part": "LeftUpperArm",
+    "region": "",
+    "axis": "x",
+    "range": [
+      0.66,
+      2.0
+    ],
+    "clip": {
+      "z": [
+        4.825333333333333,
+        5.573333333333333
+      ],
+      "y": [
+        -0.5,
+        0.35
+      ]
+    },
+    "rings": 10,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftLowerArm",
+    "part": "LeftLowerArm",
+    "region": "",
+    "axis": "x",
+    "range": [
+      1.94,
+      3.37
+    ],
+    "clip": {
+      "z": [
+        4.6786666666666665,
+        5.265333333333333
+      ],
+      "y": [
+        -0.28,
+        0.27
+      ]
+    },
+    "rings": 10,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftHand",
+    "part": "LeftHand",
+    "region": "",
+    "axis": "x",
+    "range": [
+      3.3,
+      3.83
+    ],
+    "clip": {
+      "z": [
+        4.532,
+        5.243333333333333
+      ],
+      "y": [
+        -0.35,
+        0.26
+      ]
+    },
+    "rings": 6,
+    "sides": 8,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "top",
+    "colour": "Flesh",
+    "paint": false,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftUpperLeg",
+    "part": "LeftUpperLeg",
+    "region": "",
+    "axis": "z",
+    "range": [
+      2.3613333333333335,
+      3.6006666666666667
+    ],
+    "clip": {
+      "x": [
+        0.13,
+        1.25
+      ]
+    },
+    "rings": 12,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": true,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftLowerLeg",
+    "part": "LeftLowerLeg",
+    "region": "",
+    "axis": "z",
+    "range": [
+      1.5253333333333332,
+      2.3613333333333335
+    ],
+    "clip": {
+      "x": [
+        0.13,
+        1.25
+      ]
+    },
+    "rings": 10,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": true,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  },
+  {
+    "name": "LeftFoot",
+    "part": "LeftFoot",
+    "region": "",
+    "axis": "z",
+    "range": [
+      0.2786666666666667,
+      1.5253333333333332
+    ],
+    "clip": {
+      "x": [
+        0.13,
+        1.25
+      ]
+    },
+    "rings": 10,
+    "sides": 12,
+    "exponent": 2.3,
+    "width_view": "front",
+    "depth_view": "left",
+    "colour": "Chitin",
+    "paint": false,
+    "min_island_faces": 4,
+    "cap": [
+      "start",
+      "end"
+    ]
+  }
+]

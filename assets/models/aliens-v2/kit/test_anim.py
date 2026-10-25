@@ -76,7 +76,8 @@ class AnimationTests(unittest.TestCase):
                 # Independent Cubic Out formula, not Clip.pose.
                 expected=90*(1-(1-t)**3)
                 max_error=max(max_error,abs(actual-expected))
-        self.assertLessEqual(max_error,.05)
+        from anim import EXPORT_MAX_ANGLE_DEGREES
+        self.assertLessEqual(max_error,EXPORT_MAX_ANGLE_DEGREES)
         self.assertEqual(samples[0][2:4],('Cubic','Out'))
 
     def test_walk_slide_rejects_static_and_airborne_feet(self):

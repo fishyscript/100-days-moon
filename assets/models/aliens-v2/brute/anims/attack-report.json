@@ -1,0 +1,118 @@
+{
+  "clip": "attack",
+  "duration": 1.65,
+  "xml_validation": {
+    "pass": true,
+    "keyframes": 138,
+    "poses_per_keyframe": 16,
+    "markers": [
+      {
+        "name": "Strike",
+        "time": 0.8
+      }
+    ],
+    "max_cframe_error": 4.99933427988708e-13,
+    "loop": false,
+    "priority": "Action",
+    "interpolation_validation": {
+      "pass": true,
+      "sample_fps_minimum": 30,
+      "angular_tolerance_degrees": 1.0,
+      "position_tolerance_studs": 0.01,
+      "max_probed_angular_error_degrees": 0.7178768710817727,
+      "max_probed_position_error_studs": 4.861313004101529e-16,
+      "probes_per_interval": 3,
+      "exported_keyframes": 138
+    }
+  },
+  "walk_slide": {
+    "skipped": true,
+    "reason": "clip has no walkSpeed"
+  },
+  "pose_references": [
+    {
+      "time": 0.64,
+      "image": "../refs/pose-attack-windup-left.png",
+      "view": "left",
+      "iou": 0.771471731111238,
+      "intersection_pixels": 391714,
+      "union_pixels": 507749,
+      "reference_pixels": 466214,
+      "build_pixels": 433249,
+      "calibration": {
+        "studs_per_pixel": 0.0076,
+        "origin_px": [
+          886.0,
+          1319.0
+        ],
+        "bbox": [
+          483,
+          185,
+          1517,
+          1317
+        ],
+        "implied_horizontal_studs": 7.8584,
+        "implied_vertical_studs": 8.6032
+      }
+    },
+    {
+      "time": 0.8,
+      "image": "../refs/pose-attack-strike-left.png",
+      "view": "left",
+      "iou": 0.8266166756106017,
+      "intersection_pixels": 348123,
+      "union_pixels": 421142,
+      "reference_pixels": 375200,
+      "build_pixels": 394065,
+      "calibration": {
+        "studs_per_pixel": 0.0076,
+        "origin_px": [
+          1324.0,
+          1317.0
+        ],
+        "bbox": [
+          446,
+          512,
+          1552,
+          1317
+        ],
+        "implied_horizontal_studs": 8.4056,
+        "implied_vertical_studs": 6.118
+      }
+    },
+    {
+      "time": 0.94,
+      "image": "../refs/pose-attack-follow-left.png",
+      "view": "left",
+      "iou": 0.7973777798650039,
+      "intersection_pixels": 373538,
+      "union_pixels": 468458,
+      "reference_pixels": 426686,
+      "build_pixels": 415310,
+      "calibration": {
+        "studs_per_pixel": 0.0076,
+        "origin_px": [
+          1328.0,
+          1317.0
+        ],
+        "bbox": [
+          433,
+          418,
+          1565,
+          1317
+        ],
+        "implied_horizontal_studs": 8.6032,
+        "implied_vertical_studs": 6.8324
+      }
+    }
+  ],
+  "blender_action_validation": {
+    "pass": true,
+    "action": "attack",
+    "slots": 15,
+    "sample_fps": 30,
+    "sampled_frames": 51,
+    "max_world_vertex_error_studs": 2.1039136157696703e-06
+  },
+  "pass": true
+}

@@ -1,0 +1,723 @@
+{
+  "schema": "alien-rig-2",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "name": "BruteAlien",
+  "body": "Brute",
+  "importModelName": "Alien_Brute",
+  "displayName": "BRUTE ALIEN",
+  "height": 7.6,
+  "rigType": "R15",
+  "hipHeight": 1.9032,
+  "root": {
+    "center": [
+      0,
+      0,
+      2.9032
+    ],
+    "size": [
+      2,
+      1,
+      2
+    ]
+  },
+  "parts": {
+    "LowerTorso": {
+      "leader": "ALN_LowerTorso_Chitin",
+      "members": [
+        "ALN_LowerTorso_Chitin",
+        "ALN_LowerTorso_ChitinLight",
+        "ALN_LowerTorso_Flesh"
+      ],
+      "collide": true,
+      "center": [
+        -4.297494888305664e-05,
+        -0.03533854353111532,
+        2.898294687271118
+      ],
+      "size": [
+        1.579435110092163,
+        2.0508138391908317,
+        1.2256083488464355
+      ]
+    },
+    "UpperTorso": {
+      "leader": "ALN_UpperTorso_Chitin",
+      "members": [
+        "ALN_UpperTorso_Chitin",
+        "ALN_UpperTorso_ChitinLight",
+        "ALN_UpperTorso_Flesh",
+        "ALN_UpperTorso_Bone",
+        "ALN_UpperTorso_Crimson"
+      ],
+      "collide": true,
+      "center": [
+        0.0009102570263271881,
+        0.22781487716042859,
+        5.272515037808936
+      ],
+      "size": [
+        3.0406727801151394,
+        3.2692350005997364,
+        3.914308714933066
+      ]
+    },
+    "Head": {
+      "leader": "ALN_Head_ChitinLight",
+      "members": [
+        "ALN_Head_ChitinLight",
+        "ALN_Head_Bone",
+        "ALN_Head_Crimson"
+      ],
+      "collide": true,
+      "center": [
+        -0.0002410411834716797,
+        -1.463951975107193,
+        6.372474193572998
+      ],
+      "size": [
+        1.209240198135376,
+        1.3411709666252136,
+        1.4796152114868164
+      ]
+    },
+    "LeftUpperArm": {
+      "leader": "ALN_LeftUpperArm_Chitin",
+      "members": [
+        "ALN_LeftUpperArm_Chitin",
+        "ALN_LeftUpperArm_ChitinLight",
+        "ALN_LeftUpperArm_Flesh"
+      ],
+      "collide": false,
+      "center": [
+        2.013395422195689,
+        0.2536858471368429,
+        5.8931164550781245
+      ],
+      "size": [
+        1.9450647960199985,
+        2.2997126277020223,
+        1.633767089843749
+      ]
+    },
+    "LeftLowerArm": {
+      "leader": "ALN_LeftLowerArm_Flesh",
+      "members": [
+        "ALN_LeftLowerArm_Chitin",
+        "ALN_LeftLowerArm_ChitinLight",
+        "ALN_LeftLowerArm_Flesh"
+      ],
+      "collide": false,
+      "center": [
+        4.119199752807617,
+        0.37272271090868253,
+        5.419816732406616
+      ],
+      "size": [
+        2.263408660888672,
+        1.5096173967098565,
+        1.5766396522521973
+      ]
+    },
+    "LeftHand": {
+      "leader": "ALN_LeftHand_Flesh",
+      "members": [
+        "ALN_LeftHand_Chitin",
+        "ALN_LeftHand_ChitinLight",
+        "ALN_LeftHand_Flesh",
+        "ALN_LeftHand_Bone"
+      ],
+      "collide": false,
+      "center": [
+        5.703803062438965,
+        -0.07935345122945514,
+        5.2809226512908936
+      ],
+      "size": [
+        0.9033880233764648,
+        1.0817224969413322,
+        0.7721295356750488
+      ]
+    },
+    "LeftUpperLeg": {
+      "leader": "ALN_LeftUpperLeg_Chitin",
+      "members": [
+        "ALN_LeftUpperLeg_Chitin",
+        "ALN_LeftUpperLeg_Flesh",
+        "ALN_LeftUpperLeg_ChitinLight"
+      ],
+      "collide": true,
+      "center": [
+        0.8803457915782928,
+        -0.20728614473342893,
+        2.6652673482894897
+      ],
+      "size": [
+        1.259930431842804,
+        1.70852560710907,
+        2.178948163986206
+      ]
+    },
+    "LeftLowerLeg": {
+      "leader": "ALN_LeftLowerLeg_Chitin",
+      "members": [
+        "ALN_LeftLowerLeg_Chitin",
+        "ALN_LeftLowerLeg_Flesh"
+      ],
+      "collide": true,
+      "center": [
+        1.0742117166519165,
+        -0.12349626421928406,
+        1.3713617358256387
+      ],
+      "size": [
+        1.0720140933990479,
+        1.5762979388237,
+        1.9683856434919451
+      ]
+    },
+    "LeftFoot": {
+      "leader": "ALN_LeftFoot_Chitin",
+      "members": [
+        "ALN_LeftFoot_Chitin",
+        "ALN_LeftFoot_ChitinLight",
+        "ALN_LeftFoot_Flesh",
+        "ALN_LeftFoot_Bone"
+      ],
+      "collide": false,
+      "center": [
+        1.267313539981842,
+        -0.011931651040191116,
+        0.5480655047300786
+      ],
+      "size": [
+        1.2597004175186157,
+        1.3280814751074208,
+        1.104065219350821
+      ]
+    },
+    "RightUpperArm": {
+      "leader": "ALN_RightUpperArm_Chitin",
+      "members": [
+        "ALN_RightUpperArm_Chitin",
+        "ALN_RightUpperArm_ChitinLight",
+        "ALN_RightUpperArm_Flesh"
+      ],
+      "collide": false,
+      "center": [
+        -2.0213423902743024,
+        0.2720075400804159,
+        5.778085212707519
+      ],
+      "size": [
+        1.960958732177225,
+        2.3363560135891683,
+        1.86382957458496
+      ]
+    },
+    "RightLowerArm": {
+      "leader": "ALN_RightLowerArm_ChitinLight",
+      "members": [
+        "ALN_RightLowerArm_Chitin",
+        "ALN_RightLowerArm_ChitinLight",
+        "ALN_RightLowerArm_Flesh"
+      ],
+      "collide": false,
+      "center": [
+        -4.4531879597740325,
+        0.22968252511777462,
+        5.453656627694562
+      ],
+      "size": [
+        2.4038606509572698,
+        1.3904267149774634,
+        1.7113215447551564
+      ]
+    },
+    "RightHand": {
+      "leader": "ALN_RightHand_Flesh",
+      "members": [
+        "ALN_RightHand_Chitin",
+        "ALN_RightHand_Flesh",
+        "ALN_RightHand_ChitinLight"
+      ],
+      "collide": false,
+      "center": [
+        -5.890094995498657,
+        -0.07888963768613544,
+        5.29421854019165
+      ],
+      "size": [
+        1.1240324974060059,
+        1.0826501240279716,
+        0.8023891448974609
+      ]
+    },
+    "RightUpperLeg": {
+      "leader": "ALN_RightUpperLeg_Chitin",
+      "members": [
+        "ALN_RightUpperLeg_Chitin",
+        "ALN_RightUpperLeg_Flesh",
+        "ALN_RightUpperLeg_ChitinLight"
+      ],
+      "collide": true,
+      "center": [
+        -0.882572665810585,
+        -0.20134092235565187,
+        2.66298371553421
+      ],
+      "size": [
+        1.303735226392746,
+        1.726803762435913,
+        2.1720980405807495
+      ]
+    },
+    "RightLowerLeg": {
+      "leader": "ALN_RightLowerLeg_Chitin",
+      "members": [
+        "ALN_RightLowerLeg_Chitin",
+        "ALN_RightLowerLeg_Flesh"
+      ],
+      "collide": true,
+      "center": [
+        -1.0994451344013214,
+        -0.133937805891037,
+        1.3846472596001753
+      ],
+      "size": [
+        1.0583156943321228,
+        1.5963607430458069,
+        1.9414272496843594
+      ]
+    },
+    "RightFoot": {
+      "leader": "ALN_RightFoot_Chitin",
+      "members": [
+        "ALN_RightFoot_Chitin",
+        "ALN_RightFoot_ChitinLight",
+        "ALN_RightFoot_Flesh",
+        "ALN_RightFoot_Bone"
+      ],
+      "collide": false,
+      "center": [
+        -1.3668159246444702,
+        -0.017005104973828677,
+        0.558188885116143
+      ],
+      "size": [
+        1.4166767597198486,
+        1.3297534369526622,
+        1.0837342583409209
+      ]
+    }
+  },
+  "joints": {
+    "Root": {
+      "part0": "HumanoidRootPart",
+      "part1": "LowerTorso",
+      "position": [
+        0,
+        0,
+        2.9032
+      ]
+    },
+    "Waist": {
+      "part0": "LowerTorso",
+      "part1": "UpperTorso",
+      "position": [
+        0,
+        0,
+        3.4048
+      ]
+    },
+    "Neck": {
+      "part0": "UpperTorso",
+      "part1": "Head",
+      "position": [
+        0,
+        -0.95,
+        5.4568
+      ]
+    },
+    "RightShoulder": {
+      "part0": "UpperTorso",
+      "part1": "RightUpperArm",
+      "position": [
+        -1.2996,
+        0,
+        5.3732
+      ]
+    },
+    "RightElbow": {
+      "part0": "RightUpperArm",
+      "part1": "RightLowerArm",
+      "position": [
+        -3.002,
+        0,
+        5.2668
+      ]
+    },
+    "RightWrist": {
+      "part0": "RightLowerArm",
+      "part1": "RightHand",
+      "position": [
+        -5.3276,
+        0,
+        5.2212
+      ]
+    },
+    "RightHip": {
+      "part0": "LowerTorso",
+      "part1": "RightUpperLeg",
+      "position": [
+        -0.9044,
+        0,
+        2.9032
+      ]
+    },
+    "RightKnee": {
+      "part0": "RightUpperLeg",
+      "part1": "RightLowerLeg",
+      "position": [
+        -1.0716,
+        -0.53,
+        2.0292
+      ]
+    },
+    "RightAnkle": {
+      "part0": "RightLowerLeg",
+      "part1": "RightFoot",
+      "position": [
+        -1.368,
+        0.02,
+        0.874
+      ]
+    },
+    "LeftShoulder": {
+      "part0": "UpperTorso",
+      "part1": "LeftUpperArm",
+      "position": [
+        1.292,
+        0,
+        5.3732
+      ]
+    },
+    "LeftElbow": {
+      "part0": "LeftUpperArm",
+      "part1": "LeftLowerArm",
+      "position": [
+        2.9868,
+        0,
+        5.2668
+      ]
+    },
+    "LeftWrist": {
+      "part0": "LeftLowerArm",
+      "part1": "LeftHand",
+      "position": [
+        5.2516,
+        0,
+        5.2212
+      ]
+    },
+    "LeftHip": {
+      "part0": "LowerTorso",
+      "part1": "LeftUpperLeg",
+      "position": [
+        0.8892,
+        0,
+        2.9032
+      ]
+    },
+    "LeftKnee": {
+      "part0": "LeftUpperLeg",
+      "part1": "LeftLowerLeg",
+      "position": [
+        1.0564,
+        -0.53,
+        2.0292
+      ]
+    },
+    "LeftAnkle": {
+      "part0": "LeftLowerLeg",
+      "part1": "LeftFoot",
+      "position": [
+        1.3528,
+        0.02,
+        0.874
+      ]
+    }
+  },
+  "equipment": {
+    "handleName": "ClubHandle",
+    "limb": "RightHand",
+    "leader": "ALN_ClubHandle_Crimson",
+    "members": [
+      "ALN_ClubHandle_Crimson",
+      "ALN_ClubHandle_Bone",
+      "ALN_ClubHandle_CrimsonDark"
+    ],
+    "center": [
+      -5.946409293573587,
+      1.172682218062213,
+      2.798877171672158
+    ]
+  },
+  "attachments": [],
+  "objectCenters": {
+    "ALN_UpperTorso_Chitin": [
+      0.0009102570263271881,
+      0.22781487716042859,
+      5.272515037808936
+    ],
+    "ALN_UpperTorso_ChitinLight": [
+      0.0001304145315363936,
+      0.04174342977020262,
+      5.292499542236328
+    ],
+    "ALN_UpperTorso_Flesh": [
+      0.048986732959747314,
+      -0.0801820158958435,
+      5.155030608177185
+    ],
+    "ALN_LowerTorso_Chitin": [
+      -4.297494888305664e-05,
+      -0.03533854353111532,
+      2.898294687271118
+    ],
+    "ALN_LowerTorso_ChitinLight": [
+      -0.07069480790909,
+      -0.030589605567532097,
+      2.8920591930023463
+    ],
+    "ALN_LowerTorso_Flesh": [
+      0.023396402597427368,
+      -0.22896906733512878,
+      2.898294687271118
+    ],
+    "ALN_RightUpperArm_Chitin": [
+      -2.0213423902743024,
+      0.2720075400804159,
+      5.778085212707519
+    ],
+    "ALN_RightUpperArm_ChitinLight": [
+      -1.6911741495132446,
+      0.690105989575386,
+      6.306111812591553
+    ],
+    "ALN_RightUpperArm_Flesh": [
+      -2.1507524251937866,
+      0.17540070414543152,
+      5.5500288009643555
+    ],
+    "ALN_RightLowerArm_Chitin": [
+      -4.164891958236694,
+      0.46447189152240753,
+      5.419824600219727
+    ],
+    "ALN_RightLowerArm_ChitinLight": [
+      -4.4531879597740325,
+      0.22968252511777462,
+      5.453656627694562
+    ],
+    "ALN_RightLowerArm_Flesh": [
+      -4.164757251739502,
+      0.37795744289297284,
+      5.419824600219727
+    ],
+    "ALN_RightHand_Chitin": [
+      -5.6128318309783936,
+      0.06309184432029724,
+      5.4039552211761475
+    ],
+    "ALN_RightHand_Flesh": [
+      -5.890094995498657,
+      -0.07888963768613544,
+      5.29421854019165
+    ],
+    "ALN_LeftUpperArm_Chitin": [
+      2.013395422195689,
+      0.2536858471368429,
+      5.8931164550781245
+    ],
+    "ALN_LeftUpperArm_ChitinLight": [
+      1.9692570567131042,
+      0.44186021387577057,
+      6.2759130001068115
+    ],
+    "ALN_LeftUpperArm_Flesh": [
+      2.139070212841034,
+      0.2722027897834778,
+      5.553619623184204
+    ],
+    "ALN_LeftLowerArm_Chitin": [
+      4.119199752807617,
+      0.4187351316213608,
+      5.419816732406616
+    ],
+    "ALN_LeftLowerArm_ChitinLight": [
+      4.452644997587915,
+      0.22897790359986994,
+      5.455426764159756
+    ],
+    "ALN_LeftLowerArm_Flesh": [
+      4.119199752807617,
+      0.37272271090868253,
+      5.419816732406616
+    ],
+    "ALN_LeftHand_Chitin": [
+      5.703481912612915,
+      0.08594629168510437,
+      5.48778223991394
+    ],
+    "ALN_LeftHand_ChitinLight": [
+      5.6976127714816664,
+      -0.07218058310485714,
+      5.33869380450961
+    ],
+    "ALN_LeftHand_Flesh": [
+      5.703803062438965,
+      -0.07935345122945514,
+      5.2809226512908936
+    ],
+    "ALN_RightUpperLeg_Chitin": [
+      -0.882572665810585,
+      -0.20134092235565187,
+      2.66298371553421
+    ],
+    "ALN_RightUpperLeg_Flesh": [
+      -0.8629796057939529,
+      -0.23763783895969387,
+      2.9150112867355347
+    ],
+    "ALN_RightLowerLeg_Chitin": [
+      -1.0994451344013214,
+      -0.133937805891037,
+      1.3846472596001753
+    ],
+    "ALN_RightLowerLeg_Flesh": [
+      -1.0860545337200165,
+      -0.133937805891037,
+      1.4613434970378876
+    ],
+    "ALN_RightFoot_Chitin": [
+      -1.3668159246444702,
+      -0.017005104973828677,
+      0.558188885116143
+    ],
+    "ALN_RightFoot_ChitinLight": [
+      -1.3668159246444702,
+      0.029895424842834473,
+      0.14316464320290834
+    ],
+    "ALN_RightFoot_Flesh": [
+      -1.5019291043281555,
+      0.1482040137052536,
+      0.5264536030590534
+    ],
+    "ALN_LeftUpperLeg_Chitin": [
+      0.8803457915782928,
+      -0.20728614473342893,
+      2.6652673482894897
+    ],
+    "ALN_LeftUpperLeg_Flesh": [
+      0.9021043032407761,
+      -0.2908343371152878,
+      2.7692806124687195
+    ],
+    "ALN_LeftLowerLeg_Chitin": [
+      1.0742117166519165,
+      -0.12349626421928406,
+      1.3713617358256387
+    ],
+    "ALN_LeftLowerLeg_Flesh": [
+      1.0784831643104553,
+      -0.16377109289169312,
+      1.446638599038124
+    ],
+    "ALN_LeftFoot_Chitin": [
+      1.267313539981842,
+      -0.011931651040191116,
+      0.5480655047300786
+    ],
+    "ALN_LeftFoot_ChitinLight": [
+      1.1933674216270447,
+      0.05424574017524719,
+      0.07399021158926189
+    ],
+    "ALN_LeftFoot_Flesh": [
+      1.2624399960041046,
+      0.01965421438217163,
+      0.1400137252639979
+    ],
+    "ALN_Head_ChitinLight": [
+      -0.0002410411834716797,
+      -1.463951975107193,
+      6.372474193572998
+    ],
+    "ALN_RightHand_ChitinLight": [
+      -5.701725092779438,
+      -0.40435940323503317,
+      5.41743963418514
+    ],
+    "ALN_RightUpperLeg_ChitinLight": [
+      -1.1097337263519549,
+      -0.7946814043982613,
+      2.790087055407996
+    ],
+    "ALN_RightFoot_Bone": [
+      -1.3527999999999998,
+      -1.205703286697941,
+      0.2805235822954914
+    ],
+    "ALN_LeftUpperLeg_ChitinLight": [
+      1.1100904425287699,
+      -0.7759751579570756,
+      2.788284199034931
+    ],
+    "ALN_LeftFoot_Bone": [
+      1.3527999999999998,
+      -1.205703286697941,
+      0.2805235822954914
+    ],
+    "ALN_LeftHand_Bone": [
+      6.039097931529719,
+      -0.060970700019685464,
+      5.0429519081519345
+    ],
+    "ALN_Head_Bone": [
+      0.0,
+      -1.7431673186335597,
+      5.913571249381224
+    ],
+    "ALN_UpperTorso_Bone": [
+      0.0,
+      0.8025382425522009,
+      6.134563507486971
+    ],
+    "ALN_ClubHandle_Crimson": [
+      -5.946409293573587,
+      1.172682218062213,
+      2.798877171672158
+    ],
+    "ALN_Head_Crimson": [
+      0.0,
+      -2.14,
+      6.2776
+    ],
+    "ALN_ClubHandle_Bone": [
+      -6.02898550397698,
+      0.7330205303109267,
+      4.236229095419578
+    ],
+    "ALN_ClubHandle_CrimsonDark": [
+      -5.911470417447799,
+      1.3015442572873728,
+      2.8348979278949518
+    ],
+    "ALN_UpperTorso_Crimson": [
+      0.006647634899436983,
+      -1.4272685100300253,
+      4.444370932309468
+    ]
+  }
+}

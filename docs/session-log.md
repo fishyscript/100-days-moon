@@ -1632,3 +1632,44 @@ controls spec decision, then the raid pacing measurement.
 - **Next / open (verify):** judge the run and chop at full speed in game.
   The Brute and Lancer walks are still reference-fitted and may want the
   same treatment.
+
+
+## 2026-10-25 - Claude - Raid landing effect (Test_RaidDropLanding)
+
+- **Changed:** the human asked for `Test_RaidDropLanding`, a candidate
+  replacement for the temporary `RaidDropFX`: aliens landing once per raid,
+  seen from camp 50-80 studs away, with a sky glow, a streak, an impact
+  flash, a dust column, a ground ring and about 3 s of hanging dust, in
+  sickly green, grey regolith dust and black. It was the first real effect
+  built with the [roblox-vfx-animation](../.claude/skills/roblox-vfx-animation/PROJECT.md)
+  skill. The human approved the impact beat, then the full landing. The
+  template is `ReplicatedStorage.Shared.Assets.VFX.Test_RaidDropLanding` in
+  the Game place (Team Create; Studio-owned, not in Rojo): 30 emitters,
+  2 trails, 1 light, about 384 particles, 5 s total. Its 11 textures were
+  drawn in headless Blender; the job and final PNGs are in
+  [assets/vfx/Test_RaidDropLanding/](../assets/vfx/Test_RaidDropLanding/),
+  and the job redraws them byte for byte. Brief:
+  [assets/test-raid-drop-landing.md](assets/test-raid-drop-landing.md).
+  Wiring spec drafted: [specs/raid-landing-fx.md](specs/raid-landing-fx.md).
+  [RAID_TEMPORARY_ASSETS](RAID_TEMPORARY_ASSETS.md) notes the candidate.
+- **Found while capturing:**
+  - VFXCapture's slow-motion rescales trail lifetimes and kills segments
+    already drawn. Capture streaks with one constant `setTimeScale` set
+    before the trail starts.
+  - The place's Atmosphere (Density 0.58, Haze 1.7) fogs particles at camp
+    distance: blacks go navy, pale greens go mint.
+  - `Capture.aim` puts the camera below the target for a positive `angleY`;
+    pass it negative.
+  - Camp captures need the shield dome's 29 hex emitters off. They were
+    disabled for the captures and restored, along with the dome's
+    transparency and `ShowDevelopmentGui`.
+- **Status:** look settled; no game code changed. All emitters still use
+  `rbxasset://textures/vfx-preview/59e8d55e-*` addresses, which show only on
+  this PC. No uploads yet.
+- **Next:** the human uploads the 11 PNGs as Decals under group 751477154
+  and passes on the image IDs; then swap the preview addresses, fill the
+  brief's ID table, rename the template to `RaidLanding`, save an `.rbxm`
+  backup, and wire it once the spec is approved.
+- **Open (verify):** the spec's four questions (UFO carriers, first contact,
+  Moon weight of the rocks, other groups); the look on a phone; full-speed
+  timing in a real raid.

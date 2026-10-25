@@ -42,6 +42,7 @@ note for the area they are touching.
 - [assets/poi-v4.md](assets/poi-v4.md) — the eight V4 POI site models (2026-10-21).
 - [assets/aliens.md](assets/aliens.md) — Scythe, Brute and Lancer enemy rigs and animations (remade 2026-10-25).
 - [assets/supply-cache.md](assets/supply-cache.md) — the POI loot chest.
+- [assets/test-raid-drop-landing.md](assets/test-raid-drop-landing.md) — the once-per-raid alien landing effect and its 11 textures (2026-10-25).
 
 ## Specs (October 2026)
 
@@ -49,6 +50,7 @@ note for the area they are touching.
 - [specs/poi-supply-caches.md](specs/poi-supply-caches.md) — sealed loot caches at every POI.
 - [specs/alien-rigs.md](specs/alien-rigs.md) — three alien types on authored rigs.
 - [specs/alien-remake.md](specs/alien-remake.md) — remade alien models and animations from Codex references (15-segment rigs).
+- [specs/raid-landing-fx.md](specs/raid-landing-fx.md) — wiring the raid landing effect into raid drops (draft, waiting for approval).
 
 ## UI
 

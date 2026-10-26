@@ -37,7 +37,7 @@ ElevenLabs plan (verify).
 
 | Sound | Used by | Chosen take | Asset ID | Notes |
 | --- | --- | --- | --- | --- |
-| `shield_collapse` | Shield collapse effect ([brief](shield-collapse.md)); not wired yet | — | — | Manifest entry only; no takes generated yet. |
+| `shield_collapse` | Shield collapse effect ([brief](shield-collapse.md)); not wired yet | [take 3](../../assets/audio/sfx/shield_collapse/shield_collapse_3.mp3) | — (not uploaded yet) | Round 1 sounded too mechanical (sputters plus generator hum); round 2 is glass only, prompt influence 0.6. The human picked take 3 (chat, 2026-10-26). |
 
 ## Other audio
 

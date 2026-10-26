@@ -8,12 +8,12 @@
   "sounds": [
     {
       "id": "shield_collapse",
-      "prompt": "Sci-fi energy shield failing: three quick electrical sputters, a rising crackle as the dome fractures, a bright glassy shatter, then crystal shards tinkling down while a generator powers off with a low dying hum. No music, no voices.",
+      "prompt": "A huge glass dome shattering: a few sharp cracks splintering through thick glass, then one loud, bright glass shatter, followed by a shower of glass shards raining down and tinkling as they land. Crystalline and shimmering, cinematic. No machinery, no electrical buzz, no hum, no music, no voices.",
       "durationSeconds": 4,
-      "promptInfluence": 0.5,
-      "chosen": null,
+      "promptInfluence": 0.6,
+      "chosen": 3,
       "usedBy": "Shield collapse effect (ShieldPowerFxController); not wired yet",
-      "notes": "Visual beats: core sputters at 0, 0.28 and 0.53 s; cracks climb 0.80-0.95 s; flash 0.98 s; shatter 1.0 s; generator dies 1.12 s; shards fall until about 4 s (docs/assets/shield-collapse.md#timeline)."
+      "notes": "Visual beats: core sputters at 0, 0.28 and 0.53 s; cracks climb 0.80-0.95 s; flash 0.98 s; shatter 1.0 s; generator dies 1.12 s; shards fall until about 4 s (docs/assets/shield-collapse.md#timeline). Round 1 (2026-10-26, sputters plus glass plus generator hum, influence 0.5): the human found all three takes too mechanical and asked for more glass shattering, so round 2 drops the electrical and generator layers. Round 2 (glass only, influence 0.6): the human picked take 3."
     }
   ]
 }

@@ -1924,3 +1924,21 @@ controls spec decision, then the raid pacing measurement.
   use; whether group-owned audio loads in the lobby place without a
   permission grant; whether Open Cloud accepts WAV audio uploads (the guide
   has listed only MP3 and OGG in older versions; MP3 is the default here).
+
+## 2026-10-26 - Claude - Shield collapse sound picked
+
+- **Changed:** first live run of the
+  [sound-effects workflow](assets/sound-effects.md). Round 1 of
+  `shield_collapse` (electrical sputters, glass, generator hum) made 3 takes;
+  the human found them too mechanical. Round 2's prompt is glass only, at
+  prompt influence 0.6, and the human picked take 3 (chat, 2026-10-26). The
+  [manifest](../assets/audio/sfx/manifest.json) has `chosen: 3` and notes
+  on both rounds; the three round-2 takes and `generated.json` are committed.
+  6 ElevenLabs requests in all.
+- **Status:** the generator's live request works (3 of 3 takes in each round,
+  valid MP3s). `upload_fbx_open_cloud.py --audio --dry-run` lists one upload,
+  `shield_collapse_3.mp3` (65,244 bytes). Not uploaded yet.
+- **Next:** the human runs the `--audio` upload with the Roblox group key;
+  then record the asset ID in the [brief](assets/sound-effects.md), and
+  update [shield-collapse-fx](specs/shield-collapse-fx.md) to play it with the
+  collapse (it shipped without sound), then playtest with `DrainShield`.

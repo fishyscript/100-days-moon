@@ -44,6 +44,7 @@ note for the area they are touching.
 - [assets/supply-cache.md](assets/supply-cache.md) — the POI loot chest.
 - [assets/test-raid-drop-landing.md](assets/test-raid-drop-landing.md) — the once-per-raid alien landing effect and its 11 textures (2026-10-25).
 - [assets/shield-collapse.md](assets/shield-collapse.md) — the shield failure effect: stutter, crack, shatter, smoke (2026-10-25).
+- [assets/sound-effects.md](assets/sound-effects.md) — ElevenLabs sound effects: workflow, limits, every sound and its asset ID (2026-10-26).
 
 ## Specs (October 2026)
 

@@ -162,6 +162,78 @@ class UploadTests(unittest.TestCase):
             ("POST", "assets"), ("GET", "operations/walk"),
             ("POST", "assets"), ("GET", "operations/retry"))])
 
+    def write_sounds(self, sounds: list[dict], takes: dict[str, bytes]) -> None:
+        sfx = self.repo / "assets/audio/sfx"
+        sfx.mkdir(parents=True, exist_ok=True)
+        (sfx / "manifest.json").write_text(json.dumps({"sounds": sounds}))
+        for name, data in takes.items():
+            path = sfx / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+
+    def test_audio_dry_run_lists_only_chosen_takes_and_only_with_flag(self) -> None:
+        clip = b"ID3" + b"\0" * 2048
+        self.write_sounds([{"id": "shield_collapse", "chosen": 2}, {"id": "ui_click", "chosen": None}], {
+            "shield_collapse/shield_collapse_1.mp3": clip, "shield_collapse/shield_collapse_2.mp3": clip,
+            "ui_click/ui_click_1.mp3": clip})
+        with patch.object(upload, "request", side_effect=AssertionError("Network forbidden")):
+            code, output = self.main("--audio", "--dry-run", "--only", "sfx/shield_collapse,sfx/ui_click")
+            self.assertEqual(code, 0)
+            self.assertIn("would upload sfx/shield_collapse [Audio, Moon sfx shield_collapse]", output)
+            self.assertIn("shield_collapse_2.mp3", output)
+            self.assertNotIn("shield_collapse_1.mp3", output)
+            self.assertNotIn("ui_click", output)
+            self.assertIn("1 audio uploads", output)
+            code, output = self.main("--dry-run")
+        self.assertEqual(code, 0)
+        self.assertNotIn("sfx/", output)
+        self.assertFalse(self.results.exists())
+
+    def test_audio_upload_sends_audio_records_nested_id_and_reuploads_a_new_choice(self) -> None:
+        self.write_sounds([{"id": "shield_collapse", "chosen": 1}], {
+            "shield_collapse/shield_collapse_1.mp3": b"ID3" + b"\1" * 2048,
+            "shield_collapse/shield_collapse_2.mp3": b"ID3" + b"\2" * 2048})
+        calls = []
+
+        def request(method, url, key, body=None, content_type=None):
+            calls.append(body)
+            return {"path": "operations/test", "done": True, "response": {"assetId": str(500 + len(calls))}}
+
+        with patch.dict("os.environ", {"ROBLOX_API_KEY": "test"}), patch.object(upload, "request", request):
+            code, _ = self.main("--audio", "--only", "sfx/shield_collapse")
+            self.assertEqual((code, len(calls)), (0, 1))
+            meta = json.loads(calls[0].split(b"\r\n\r\n", 1)[1].split(b"\r\n", 1)[0])
+            self.assertEqual(meta["assetType"], "Audio")
+            self.assertEqual(meta["creationContext"], {"creator": {"groupId": upload.GROUP_ID}})
+            self.assertIn(b"Content-Type: audio/mpeg\r\n", calls[0])
+            self.assertIn(b'filename="shield_collapse_1.mp3"', calls[0])
+            self.assertEqual(self.recorded(), {"audio": {"sfx/shield_collapse": "501"}})
+            self.main("--audio", "--only", "sfx/shield_collapse")
+            self.assertEqual(len(calls), 1)
+            self.write_sounds([{"id": "shield_collapse", "chosen": 2}], {})
+            code, _ = self.main("--audio", "--only", "sfx/shield_collapse")
+        self.assertEqual((code, len(calls)), (0, 2))
+        self.assertIn(b'filename="shield_collapse_2.mp3"', calls[1])
+        self.assertEqual(self.recorded(), {"audio": {"sfx/shield_collapse": "502"}})
+
+    def test_wav_takes_send_audio_wav_and_missing_takes_stop_before_upload(self) -> None:
+        self.write_sounds([{"id": "hum", "chosen": 1}], {"hum/hum_1.wav": b"RIFF" + b"\0" * 2048})
+        calls = []
+
+        def request(method, url, key, body=None, content_type=None):
+            calls.append(body)
+            return {"path": "operations/test", "done": True, "response": {"assetId": "9"}}
+
+        with patch.dict("os.environ", {"ROBLOX_API_KEY": "test"}), patch.object(upload, "request", request):
+            code, _ = self.main("--audio", "--only", "sfx/hum")
+            self.assertEqual(code, 0)
+            self.assertIn(b"Content-Type: audio/wav\r\n", calls[0])
+            self.write_sounds([{"id": "hum", "chosen": 1}, {"id": "ping", "chosen": 3}], {})
+            code, output = self.main("--audio")
+        self.assertEqual((code, len(calls)), (1, 1))
+        self.assertIn("MISSING sfx/ping", output)
+        self.assertIn("generate_sfx.py", output)
+
     def test_changed_source_reuploads_and_unchanged_source_skips(self) -> None:
         source = self.repo / self.enemy["sourceFBX"]
         self.results.write_text(json.dumps({"Alien_Scythe": "100", "_sha256": {"Alien_Scythe": upload.sha256(source)}}))

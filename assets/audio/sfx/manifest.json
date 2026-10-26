@@ -1,0 +1,19 @@
+{
+  "defaults": {
+    "modelId": "eleven_text_to_sound_v2",
+    "outputFormat": "mp3_44100_128",
+    "promptInfluence": 0.3,
+    "takes": 3
+  },
+  "sounds": [
+    {
+      "id": "shield_collapse",
+      "prompt": "Sci-fi energy shield failing: three quick electrical sputters, a rising crackle as the dome fractures, a bright glassy shatter, then crystal shards tinkling down while a generator powers off with a low dying hum. No music, no voices.",
+      "durationSeconds": 4,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "Shield collapse effect (ShieldPowerFxController); not wired yet",
+      "notes": "Visual beats: core sputters at 0, 0.28 and 0.53 s; cracks climb 0.80-0.95 s; flash 0.98 s; shatter 1.0 s; generator dies 1.12 s; shards fall until about 4 s (docs/assets/shield-collapse.md#timeline)."
+    }
+  ]
+}

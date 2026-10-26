@@ -23,6 +23,13 @@ __pycache__/
 *.blend2
 *.log
 
+# Local env files: API keys live in the user environment, never in the repo
+.env
+.env.*
+
+# Sound-effect audition page, rebuilt by tools/audio/generate_sfx.py
+assets/audio/sfx/audition.html
+
 # graphify knowledge graph output
 graphify-out/
 

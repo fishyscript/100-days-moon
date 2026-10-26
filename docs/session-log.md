@@ -1886,3 +1886,41 @@ controls spec decision, then the raid pacing measurement.
     start the health guard before the first drain.
 - **Next / open (verify):** a real raid emptying the shield, a second client
   joining late, phone and Performance Mode, and the client loader stall.
+
+## 2026-10-26 - Claude - ElevenLabs sound-effects workflow
+
+- **Changed:** added ElevenLabs sound-effect generation to the workflow, at
+  the human's request (chat, 2026-10-26) and on the plan they approved:
+  - [sound-effects skill](../.claude/skills/sound-effects/SKILL.md), adapted
+    from ElevenLabs' upstream skill (commit `9a1a4b7`, MIT; the upstream
+    files are unedited in its `references/`). It replaces the upstream setup
+    (SDK, CLI, `onboard init`) with the repo's own script and key rules.
+  - [generate_sfx.py](../tools/audio/generate_sfx.py) (standard library
+    only) reads [manifest.json](../assets/audio/sfx/manifest.json), checks
+    the whole manifest before any request, makes the takes, skips sounds
+    whose settings are unchanged, locks sounds with `chosen` set, and
+    rebuilds a gitignored `audition.html`.
+  - `--audio` in [upload_fbx_open_cloud.py](../tools/model-install/upload_fbx_open_cloud.py)
+    uploads chosen takes as group-owned Audio, recorded under `audio` in
+    `uploaded-assets.json`.
+  - [docs/assets/sound-effects.md](assets/sound-effects.md) brief, an
+    AGENTS.md "Sound effects" section and command, and `.gitignore` entries
+    for `.env` files and the audition page.
+  - Seeded the manifest with `shield_collapse` (4 s, 3 takes, prompt
+    influence 0.5), timed to the
+    [collapse timeline](assets/shield-collapse.md#timeline).
+- **Status:** done. [test_generate_sfx.py](../tools/audio/test_generate_sfx.py)
+  (12 tests) and
+  [test_upload_fbx_open_cloud.py](../tools/model-install/test_upload_fbx_open_cloud.py)
+  (11, 3 new) pass with the network stubbed. The generator's dry run on the
+  real manifest lists 3 requests. No real ElevenLabs or Open Cloud call has
+  been made, so the live request and the Audio upload are unverified.
+- **Next:** the human sets `ELEVENLABS_API_KEY` as a user environment
+  variable; then generate the `shield_collapse` takes, audition them, upload
+  the pick and wire it into the collapse effect (needs a small spec change
+  to [shield-collapse-fx](specs/shield-collapse-fx.md), which shipped with
+  no sound).
+- **Open (verify):** whether the human's ElevenLabs plan allows commercial
+  use; whether group-owned audio loads in the lobby place without a
+  permission grant; whether Open Cloud accepts WAV audio uploads (the guide
+  has listed only MP3 and OGG in older versions; MP3 is the default here).

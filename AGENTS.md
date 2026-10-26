@@ -49,6 +49,7 @@ rojo serve                      # game place
 rojo serve lobby.project.json   # lobby place
 stylua src                      # format before every commit
 node tools/expedition-integration/run-rules-tests.mjs   # shared rules tests
+python -B tools/audio/generate_sfx.py --dry-run          # sound-effect takes (needs ELEVENLABS_API_KEY)
 ```
 
 ## Hard rules
@@ -140,6 +141,18 @@ overrides the skill's paths and install steps for this repo. Effects play
 through `Shared.Modules.VFXEmit`; templates live in
 `ReplicatedStorage.Shared.Assets.VFX`. See
 [VFXEmit](docs/systems/VFXEmit.md).
+
+## Sound effects
+
+Load the [sound-effects](.claude/skills/sound-effects/SKILL.md) skill to
+make or replace a sound effect. Sounds are generated with ElevenLabs from
+[assets/audio/sfx/manifest.json](assets/audio/sfx/manifest.json) by
+`tools/audio/generate_sfx.py`. The human picks a take by ear, and the
+chosen take is uploaded with
+`tools/model-install/upload_fbx_open_cloud.py --audio`. The
+`ELEVENLABS_API_KEY` lives only in the human's user environment, never in
+chat, files or a `.env`, so don't run the ElevenLabs CLI's `onboard init`.
+See [docs/assets/sound-effects.md](docs/assets/sound-effects.md).
 
 ## Assets
 

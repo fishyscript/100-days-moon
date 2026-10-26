@@ -1,5 +1,6 @@
 --!strict
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -8,6 +9,7 @@ local ShieldCollapseRules = require(ReplicatedStorage.Shared.Modules.ShieldColla
 local VFXEmit = require(ReplicatedStorage.Shared.Modules.VFXEmit)
 
 local CONFIG = GameConfig.GENERATOR.PRESENTATION.SHIELD_COLLAPSE
+local SOUND = CONFIG.SOUND
 local VISUALS = GameConfig.GENERATOR.VISUALS
 local GAME_MAP_NAME = GameConfig.RAIDS.GAME_MAP_NAME
 local ShieldPowerFxController = { Priority = 75 }
@@ -19,6 +21,8 @@ local previousActive: unknown = nil
 local markerConnection: RBXScriptConnection? = nil
 local mapConnections: { RBXScriptConnection } = {}
 local collapseHandle: VFXEmit.Handle? = nil
+local soundTemplate: Sound? = nil
+local soundAnchor: Attachment? = nil
 local warnedKeys: { [string]: boolean } = {}
 
 local function warnOnce(key: string, message: string): ()
@@ -43,6 +47,61 @@ local function stopCollapse(): ()
 	if handle then
 		handle:stop()
 	end
+end
+
+local function stopCollapseSound(): ()
+	local anchor = soundAnchor
+	soundAnchor = nil
+	if anchor then
+		anchor:Destroy()
+	end
+end
+
+local function playCollapseSound(center: Vector3, scale: number): ()
+	stopCollapseSound()
+	local template = soundTemplate
+	if not template then
+		return
+	end
+	-- A Workspace anchor puts the sound in AudioMixer's SFX group, so the player's volume applies.
+	local anchor = Instance.new("Attachment")
+	anchor.Name = SOUND.RUNTIME_ANCHOR_NAME
+	anchor.Position = center
+	local sound = template:Clone()
+	sound.RollOffMinDistance = SOUND.ROLL_OFF_MIN_DISTANCE_STUDS * scale
+	sound.Parent = anchor
+	anchor.Parent = Workspace.Terrain
+	soundAnchor = anchor
+	task.delay(SOUND.START_DELAY_SECONDS, function(): ()
+		if soundAnchor == anchor then
+			sound:Play()
+		end
+	end)
+	task.delay(SOUND.CLEANUP_SECONDS, function(): ()
+		if soundAnchor == anchor then
+			stopCollapseSound()
+		end
+	end)
+end
+
+local function prepareSound(): ()
+	if SOUND.ASSET_ID == "" then
+		return
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = SOUND.RUNTIME_SOUND_NAME
+	sound.SoundId = SOUND.ASSET_ID
+	sound.Volume = SOUND.VOLUME
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance = SOUND.ROLL_OFF_MIN_DISTANCE_STUDS
+	sound.RollOffMaxDistance = SOUND.ROLL_OFF_MAX_DISTANCE_STUDS
+	soundTemplate = sound
+	task.spawn(function(): ()
+		local loaded, message = pcall(ContentProvider.PreloadAsync, ContentProvider, { sound })
+		if not loaded then
+			warnOnce("SoundPreload", `Shield collapse sound preload failed: {message}`)
+		end
+	end)
 end
 
 local function playCollapse(boundMarker: BasePart): ()
@@ -115,6 +174,7 @@ local function playCollapse(boundMarker: BasePart): ()
 		if not handle.finished then
 			collapseHandle = handle
 		end
+		playCollapseSound(center, scale)
 	else
 		warnOnce("Play", `Shield collapse could not play: {playError}`)
 	end
@@ -198,6 +258,7 @@ function ShieldPowerFxController.Start(): ()
 		return
 	end
 	started = true
+	prepareSound()
 	Workspace.ChildAdded:Connect(function(child: Instance): ()
 		if child.Name == GAME_MAP_NAME then
 			refreshGameMap()

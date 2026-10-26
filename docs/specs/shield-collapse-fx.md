@@ -88,6 +88,18 @@ power effects (ShieldRestore joins it later).
 - **Settings:** `VFXEmit` scales every burst through
   `GraphicsQuality.ScaleParticleCount` (Performance Mode). No camera shake
   and no post-processing writer are added.
+- **Sound (added 2026-10-26, answering open question 1):** when the effect
+  plays, the controller also plays `sfx/shield_collapse` take 3, a glass
+  shatter the human picked (chat, 2026-10-26;
+  [sound brief](../assets/sound-effects.md)). It is a clone of one `Sound`
+  preloaded in `Start`, on an `Attachment` under `Workspace.Terrain` at
+  `ShieldCenter`, so `AudioMixer` routes it into the SFX group and the
+  player's SFX volume applies. It starts 0.07 s after the effect: the
+  take's shatter attack is 0.91 s into the clip (measured from the decoded
+  file, 2026-10-26), so it lands on the 0.98 s flash. Its full-volume
+  radius is 48 studs times the effect's scale, so the whole dome hears it
+  at full volume, and it fades out by 600 studs. A new collapse removes the
+  previous sound first; each one is removed after 6 s.
 
 ### Server
 
@@ -130,6 +142,12 @@ controller only scales it and moves `Core` and `Vent`.
 | `MIN_SCALE`, `MAX_SCALE` | 0.5, 3 | ShieldCollapseRules |
 | `MIN_CORE_OFFSET_STUDS` | 0.25 | ShieldCollapseRules |
 | `DEBUG_DRAIN_DAMAGE` | 1e9 | StudioDebugHook |
+| `SOUND.ASSET_ID` | `"rbxassetid://71127478385954"` | ShieldPowerFxController |
+| `SOUND.RUNTIME_SOUND_NAME`, `SOUND.RUNTIME_ANCHOR_NAME` | `"ShieldCollapseSound"`, `"ShieldCollapseSoundAnchor"` | ShieldPowerFxController |
+| `SOUND.VOLUME` | 0.6 (verify by ear) | ShieldPowerFxController |
+| `SOUND.START_DELAY_SECONDS` | 0.07 | ShieldPowerFxController |
+| `SOUND.ROLL_OFF_MIN_DISTANCE_STUDS`, `SOUND.ROLL_OFF_MAX_DISTANCE_STUDS` | 48 (times the effect scale), 600 | ShieldPowerFxController |
+| `SOUND.CLEANUP_SECONDS` | 6 | ShieldPowerFxController |
 
 The runtime generator model's name comes from the existing
 `GENERATOR.VISUALS.RUNTIME_MODEL_NAME`, and `StartupPowerRestored` from
@@ -172,12 +190,18 @@ Run in the dev Game place with `StudioFastMode`, `SkipOpening`, then
    beyond the 0.1 s flash.
 8. The console shows no `VFXEmit` or controller warnings, and the effect's
    copy is gone after about 6.5 s.
+9. **Sound:** the glass shatter plays with each collapse, its big hit on
+   the flash. It is at full volume inside the dome, quieter at 200-400
+   studs, follows the SFX volume setting, and its anchor is gone after
+   6 s. A second drain plays it again. The console shows no sound load or
+   permission errors.
 
 ## Open questions (with recommendations)
 
 1. **Sound:** nothing plays a shield-down sound today. Recommended: ship
    the effect silent now and add a power-down cue in a later audio pass,
-   timed to the flash at 0.98 s.
+   timed to the flash at 0.98 s. **Answered 2026-10-26:** a glass shatter,
+   timed to the flash (see Client, Sound).
 2. **Far players and streaming:** `StreamingEnabled` is on, and a player
    only sees the change while `GeneratorMarker` is streamed in for them.
    Recommended: keep the marker trigger, check the farthest mining sites
@@ -223,3 +247,25 @@ Findings:
   not. The checks above ran with a copy of this controller started by hand
   in those sessions. The stall is outside this change (verify, separate
   investigation).
+
+## Sound playtest (2026-10-26)
+
+Dev Game place, fast mode, `SkipOpening`, then `DrainShield`, `AddFuel:100`
+and `DrainShield` again, one client (skardev21, `LifecycleReady` true), with a
+server health guard and raider clearing on for the refuel. A client watcher
+logged the marker, the effect copy and the sound anchor (Claude, this session).
+
+| Check | Result |
+|---|---|
+| Plays with each collapse | Pass. Drain 1 (level 1): effect copy 0.018 s after `IsActive` went false, anchor 0.003 s later, `Played` at +0.083 s. Drain 2 (level 2): effect +0.005 s, `Played` at +0.083 s. |
+| Shatter on the flash | Drain 2: the clip started 0.088 s after the effect and was at 1.11 s 1.2 s in, so the shatter lands at about 0.99 s. Drain 1, the session's first play, ran about 0.16 s behind (0.96 s into the clip 1.2 s in), so the shatter landed near 1.14 s. |
+| Routing and roll-off | Pass. `SoundGroup` SFX on both drains (the player's SFX setting applies); min roll-off 48 studs at level 1 and 57.08 at level 2, matching `ShieldRadius`; max 600; volume 0.6. Loudness by ear and at 200-400 studs not checked (verify). |
+| Restart, second drain | Pass. Power returning made no anchor; the second drain played again. |
+| Cleanup | Pass. Each anchor removed 6.0 s after it appeared; the effect copy at 6.45-6.47 s; no anchors left. |
+| Console | Pass. No controller, preload or sound-load warnings. Warnings that appeared were already there (an unowned `rbxassetid://203785492`, the blank onboarding audio, the community MCP plugin version). |
+
+Finding: the first collapse of a session plays its sound about 0.16 s late
+in Studio, even though `Start` preloads it; later collapses are on time.
+A fresh clone reports `IsLoaded` false on both drains, so the lag is likely
+first-play decoding, not the download. A silent warm-up play after the
+preload might remove it (verify on a device first).

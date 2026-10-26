@@ -3166,6 +3166,19 @@ local GameConfig = {
 				MAX_SCALE = 3,
 				MIN_CORE_OFFSET_STUDS = 0.25,
 				DEBUG_DRAIN_DAMAGE = 1e9,
+				SOUND = {
+					-- sfx/shield_collapse take 3 (assets/audio/sfx/manifest.json), uploaded 2026-10-26.
+					ASSET_ID = "rbxassetid://71127478385954",
+					RUNTIME_SOUND_NAME = "ShieldCollapseSound",
+					RUNTIME_ANCHOR_NAME = "ShieldCollapseSoundAnchor",
+					VOLUME = 0.6,
+					-- The take's shatter hits 0.91 s in; this lands it on the effect's 0.98 s flash.
+					START_DELAY_SECONDS = 0.07,
+					-- At the level-1 dome radius; multiplied by the effect scale so the whole dome hears it fully.
+					ROLL_OFF_MIN_DISTANCE_STUDS = 48,
+					ROLL_OFF_MAX_DISTANCE_STUDS = 600,
+					CLEANUP_SECONDS = 6,
+				},
 			},
 			FUEL_ACCEPT_VFX = {
 				ASSETS_FOLDER_NAME = "Assets",

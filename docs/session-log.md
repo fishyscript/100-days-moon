@@ -1942,3 +1942,27 @@ controls spec decision, then the raid pacing measurement.
   then record the asset ID in the [brief](assets/sound-effects.md), and
   update [shield-collapse-fx](specs/shield-collapse-fx.md) to play it with the
   collapse (it shipped without sound), then playtest with `DrainShield`.
+
+## 2026-10-26 - Claude - Shield collapse sound wired and playtested
+
+- **Changed:** the human uploaded take 3 as asset `71127478385954` (in
+  `uploaded-assets.json`; its hash matches the take). It loads in the Game
+  place (Studio preload `Success`, 4.0 s). Decoding the take showed a crack at
+  0 s, the main shatter attack at 0.91 s and the shard shower from about 1.8 s.
+  [ShieldPowerFxController](../src/client/Controllers/ShieldPowerFxController.luau)
+  now preloads one `Sound` and plays a clone with each collapse, on a
+  `Workspace.Terrain` attachment at the shield centre (AudioMixer's SFX group),
+  0.07 s after the effect so the shatter meets the 0.98 s flash. Config:
+  `GameConfig.GENERATOR.PRESENTATION.SHIELD_COLLAPSE.SOUND`. Spec, system note
+  and sound brief updated.
+- **Status:** done and playtested
+  ([results](specs/shield-collapse-fx.md#sound-playtest-2026-10-26)): plays on
+  both drains, SFX routing, roll-off scaled with the dome, nothing on restart,
+  6 s cleanup, clean console. The rules runner passes; luau-lsp reports no
+  errors in the two changed files (dependency errors in `DecorCatalog` are
+  pre-existing); StyLua clean. Only the sound block of `GameConfig.luau` was
+  committed; the human's other uncommitted edits there were left unstaged.
+- **Next / open (verify):** the first collapse of a session plays about
+  0.16 s late in Studio (later ones are on time); a silent warm-up play after
+  the preload is a possible fix. Volume 0.6 and loudness at 200-400 studs need
+  the human's ear; phone and the lobby place are unchecked.

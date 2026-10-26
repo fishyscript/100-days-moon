@@ -71,10 +71,24 @@ Sources: [controller](../../src/client/Controllers/ShieldPowerFxController.luau)
 The prepared clone is passed to `VFXEmit.play` and destroyed; a new collapse
 stops the previous handle, and completion releases it. Missing templates warn
 once. Performance Mode uses VFXEmit's existing burst scaling; this controller
-adds no sound, camera kick, low-fuel warning or restore effect. Sources:
+adds no camera kick, low-fuel warning or restore effect. Sources:
 [controller](../../src/client/Controllers/ShieldPowerFxController.luau),
 [VFXEmit](../../src/shared/Modules/VFXEmit.luau),
 [spec](../specs/shield-collapse-fx.md).
+
+Since 2026-10-26 a played collapse also plays the glass-shatter sound
+(`SHIELD_COLLAPSE.SOUND`, asset 71127478385954). `Start` builds one `Sound`
+and preloads it; each collapse clones it onto a fresh `Attachment` under
+`Workspace.Terrain` at the shield centre, which puts it in AudioMixer's SFX
+group. It starts `START_DELAY_SECONDS` (0.07) after the effect so the clip's
+0.91 s shatter lands on the 0.98 s flash. `RollOffMinDistance` is 48 studs
+times the effect scale, so the whole dome hears it at full volume, fading by
+600 studs. A new collapse destroys the previous anchor; each is destroyed after
+`CLEANUP_SECONDS` (6). An empty `ASSET_ID` turns the sound off. Sources:
+[controller](../../src/client/Controllers/ShieldPowerFxController.luau),
+[config](../../src/shared/Config/GameConfig.luau),
+[sound brief](../assets/sound-effects.md),
+[spec playtest](../specs/shield-collapse-fx.md#sound-playtest-2026-10-26).
 
 Offline coverage includes trigger validation, scale bounds and outward vectors
 in [ShieldCollapseRulesTests](../../src/server/Tests/ShieldCollapseRulesTests.luau).

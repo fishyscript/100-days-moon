@@ -86,6 +86,15 @@ local function player(attributes: { [string]: any }): any
 	return result
 end
 
+-- The device the module reads once at load, to pick Performance Mode's default.
+local device = { TouchEnabled = false, KeyboardEnabled = true }
+local tenFoot = false
+local guiService = {
+	IsTenFootInterface = function(_self: any): boolean
+		return tenFoot
+	end,
+}
+
 local sent: { any } = {}
 local onSend: ((request: any) -> ())? = nil
 local network: any = {
@@ -124,6 +133,11 @@ local environment: any = setmetatable({
 	Enum = { EasingStyle = { Sine = "Sine" }, EasingDirection = { InOut = "InOut" } },
 	game = {
 		GetService = function(_self: any, name: string): any
+			if name == "UserInputService" then
+				return device
+			elseif name == "GuiService" then
+				return guiService
+			end
 			assert(name == "ReplicatedStorage", "Unexpected setting effect/service: " .. name)
 			return replicatedStorage
 		end,
@@ -199,7 +213,13 @@ expect(#sent == 1 and sent[1].request.action == action.Sync, "Initial sync sends
 expect(sent[1].request.value == 0 and sent[1].request.enabled == false, "Initial sync populates all packet fields")
 binding.Destroy()
 
-local localPlayer = player({ MusicVolume = 0.3, SoundEffectsVolume = 0.4, PerformanceMode = true, CameraShake = false })
+local localPlayer = player({
+	MusicVolume = 0.3,
+	SoundEffectsVolume = 0.4,
+	PerformanceMode = true,
+	PerformanceModeChosen = true,
+	CameraShake = false,
+})
 binding = Settings.Start(localPlayer)
 expect(
 	Settings.Get("MusicVolume") == 0.3 and Settings.Get("SoundEffectsVolume") == 0.4,
@@ -258,6 +278,9 @@ onSend = function(request: any): ()
 				then request.value
 				else request.enabled
 			localPlayer:SetAttribute(name, value)
+			if request.action == action.SetPerformanceMode then
+				localPlayer:SetAttribute("PerformanceModeChosen", true)
+			end
 		end
 		serverRevision += 1
 		binding.ApplySnapshot(snapshot(localPlayer, serverRevision))
@@ -349,8 +372,13 @@ Settings.Commit("PerformanceMode")
 expect(#sent == beforeDestroy, "Destroy disconnects commit listener")
 
 -- The same shared binding starts afresh when the next place mounts Foundation.
-local lobbyPlayer =
-	player({ MusicVolume = 0.12, SoundEffectsVolume = 0.23, PerformanceMode = true, CameraShake = false })
+local lobbyPlayer = player({
+	MusicVolume = 0.12,
+	SoundEffectsVolume = 0.23,
+	PerformanceMode = true,
+	PerformanceModeChosen = true,
+	CameraShake = false,
+})
 local lobbyBinding = Settings.Start(lobbyPlayer)
 expect(
 	Settings.Get("MusicVolume") == 0.12 and Settings.Get("SoundEffectsVolume") == 0.23,
@@ -391,10 +419,17 @@ onSend = function(request: any): ()
 					or request.action == action.SetSoundEffectsVolume
 				then request.value
 				else request.enabled
-			if retryPlayer:GetAttribute(name) == value then
-				return -- The actual handler leaves unchanged values as a no-op.
+			-- The actual handler leaves unchanged values as a no-op, except a first
+			-- Performance Mode choice, which it records.
+			local firstChoice = request.action == action.SetPerformanceMode
+				and retryPlayer:GetAttribute("PerformanceModeChosen") ~= true
+			if retryPlayer:GetAttribute(name) == value and not firstChoice then
+				return
 			end
 			retryPlayer:SetAttribute(name, value)
+			if request.action == action.SetPerformanceMode then
+				retryPlayer:SetAttribute("PerformanceModeChosen", true)
+			end
 		end
 		retryRevision += 1
 		local reply = snapshot(retryPlayer, retryRevision)
@@ -447,4 +482,33 @@ expect(
 	"Missing initial sync reply retries after configured timeout"
 )
 initialBinding.Destroy()
+
+-- Performance Mode follows the device until the player picks it.
+local chosenAttribute = environment.require("FoundationConfig").SETTINGS.PERFORMANCE_MODE_CHOSEN_ATTRIBUTE
+local desktopPlayer = player({ PerformanceMode = true })
+local desktopBinding = Settings.Start(desktopPlayer)
+expect(Settings.Get("PerformanceMode") == false, "Unchosen saved value is ignored on a keyboard device")
+desktopPlayer:SetAttribute(chosenAttribute, true)
+expect(Settings.Get("PerformanceMode") == true, "A recorded choice applies the saved value")
+desktopBinding.Destroy()
+
+local function loadOn(touch: boolean, keyboard: boolean, console: boolean): any
+	device.TouchEnabled = touch
+	device.KeyboardEnabled = keyboard
+	tenFoot = console
+	modules.PlayerSettingsClient = nil
+	return environment.require("PlayerSettingsClient")
+end
+local phoneSettings = loadOn(true, false, false)
+expect(phoneSettings.Get("PerformanceMode") == true, "A phone starts in Performance Mode before its profile loads")
+local phonePlayer = player({ PerformanceMode = false })
+local phoneBinding = phoneSettings.Start(phonePlayer)
+expect(phoneSettings.Get("PerformanceMode") == true, "A phone keeps Performance Mode on until the player chooses")
+phonePlayer:SetAttribute(chosenAttribute, true)
+expect(phoneSettings.Get("PerformanceMode") == false, "A phone player's saved off wins once chosen")
+phonePlayer:SetAttribute(chosenAttribute, false)
+expect(phoneSettings.Get("PerformanceMode") == true, "Clearing the choice returns to the device default")
+phoneBinding.Destroy()
+expect(loadOn(true, true, false).Get("PerformanceMode") == false, "A touch laptop with a keyboard defaults off")
+expect(loadOn(true, false, true).Get("PerformanceMode") == false, "A console defaults off")
 print(`PASS {assertions} settings client assertions (production module, offline engine doubles)`)

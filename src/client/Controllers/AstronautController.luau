@@ -7,9 +7,11 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local CombatFeedbackConfig = require(ReplicatedStorage.Shared.Config.CombatFeedbackConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 
 type RescueConfig = {
 	HEAD_TRACK_RANGE: number,
@@ -23,6 +25,9 @@ type RescueConfig = {
 	FEEDBACK_ERROR_COLOR: Color3,
 	FEEDBACK_SUCCESS_COLOR: Color3,
 	MESSAGE_SACK_FULL: string,
+	INTERACTION_ROOT_NAME: string,
+	RESCUE_SOUND_ID: string,
+	DELIVERY_SOUND_ID: string,
 }
 
 type RescueFeedbackData = {
@@ -55,11 +60,16 @@ type AstronautTracker = {
 }
 
 local RESCUED_ASTRONAUT_TAG = "RescuedAstronaut"
+local CARRYABLE_ASTRONAUT_TAG = "CarryableAstronaut"
 local DELIVERED_STATE = "Delivered"
 local IDLE_ACTIVITY = "Idle"
 local VECTOR_EPSILON = 1e-4
 
 local RESCUE_CONFIG = (GameConfig :: any).RESCUE :: RescueConfig
+local CHIME = CombatFeedbackConfig.RESCUE
+local SHIELD = CombatFeedbackConfig.SHIELD
+local GAME_MAP_NAME = GameConfig.RAIDS.GAME_MAP_NAME
+local RescueFeedbackCode = Network.RescueFeedbackCode
 local Packets = Network.Packets
 local localPlayer = Players.LocalPlayer
 
@@ -77,6 +87,8 @@ local AstronautController = {
 }
 
 local trackedAstronauts: { [Model]: AstronautTracker } = {}
+-- When each astronaut gained the RescuedAstronaut tag after load; the newest is the one delivered.
+local deliveredAt: { [Model]: number } = {}
 
 local function validateConfig()
 	if
@@ -482,6 +494,99 @@ local function applyAnimationConstraintLayers(_deltaTime: number)
 	end
 end
 
+local function getAstronautRoot(model: Model): BasePart?
+	local root = model:FindFirstChild(RESCUE_CONFIG.INTERACTION_ROOT_NAME)
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function getLocalRoot(): BasePart?
+	local character = localPlayer.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- The rescuer stands next to the astronaut they just revived.
+local function findRescuedRoot(origin: Vector3): BasePart?
+	local best: BasePart? = nil
+	local bestDistance = CHIME.SEARCH_RADIUS_STUDS
+	for _, instance in CollectionService:GetTagged(CARRYABLE_ASTRONAUT_TAG) do
+		local root = if instance:IsA("Model") then getAstronautRoot(instance) else nil
+		if root then
+			local distance = (root.Position - origin).Magnitude
+			if distance <= bestDistance then
+				best = root
+				bestDistance = distance
+			end
+		end
+	end
+	return best
+end
+
+local function findDeliveredRoot(): BasePart?
+	local newest: Model? = nil
+	local newestAt = os.clock() - CHIME.DELIVERY_MATCH_SECONDS
+	for model, taggedAt in deliveredAt do
+		if taggedAt >= newestAt and model.Parent ~= nil then
+			newest = model
+			newestAt = taggedAt
+		end
+	end
+	return if newest then getAstronautRoot(newest) else nil
+end
+
+local function getCampPosition(): Vector3?
+	local map = Workspace:FindFirstChild(GAME_MAP_NAME)
+	local marker = if map then map:FindFirstChild(SHIELD.MARKER_NAME) else nil
+	local center = if marker then marker:GetAttribute("ShieldCenter") else nil
+	return if typeof(center) == "Vector3" then center else nil
+end
+
+local function silencePlaceholder(instance: Instance): ()
+	if not instance:IsA("Sound") or instance.SoundId == "" then
+		return
+	end
+	if instance.SoundId == RESCUE_CONFIG.RESCUE_SOUND_ID or instance.SoundId == RESCUE_CONFIG.DELIVERY_SOUND_ID then
+		instance.Volume = 0
+		instance:Stop()
+	end
+end
+
+-- RescueSystem plays one shared placeholder on the astronaut; once the chime has an
+-- asset, mute that copy locally so only the chime is heard.
+local function mutePlaceholder(root: BasePart): ()
+	for _, child in root:GetChildren() do
+		silencePlaceholder(child)
+	end
+	local connection = root.ChildAdded:Connect(silencePlaceholder)
+	task.delay(CHIME.PLACEHOLDER_MUTE_SECONDS, function(): ()
+		connection:Disconnect()
+	end)
+end
+
+local function playRescueChime(code: number): ()
+	if not SoundCues.has("rescue_chime") then
+		return
+	end
+	local astronautRoot: BasePart? = nil
+	local target: (BasePart | Vector3)? = nil
+	if code == RescueFeedbackCode.Rescued then
+		local ownRoot = getLocalRoot()
+		astronautRoot = if ownRoot then findRescuedRoot(ownRoot.Position) else nil
+		target = astronautRoot or ownRoot
+	elseif code == RescueFeedbackCode.Delivered then
+		astronautRoot = findDeliveredRoot()
+		target = astronautRoot or getCampPosition()
+	else
+		return
+	end
+	if astronautRoot then
+		mutePlaceholder(astronautRoot)
+	end
+	if target then
+		SoundCues.playAt("rescue_chime", target)
+	end
+end
+
 local function onRescueFeedback(data: RescueFeedbackData): ()
 	HUDNotificationSources.Publish(HUDNotificationSources.Rescue(data.code))
 end
@@ -491,9 +596,15 @@ function AstronautController.Init()
 	for _, instance in CollectionService:GetTagged(RESCUED_ASTRONAUT_TAG) do
 		addTracker(instance)
 	end
-	CollectionService:GetInstanceAddedSignal(RESCUED_ASTRONAUT_TAG):Connect(addTracker)
+	CollectionService:GetInstanceAddedSignal(RESCUED_ASTRONAUT_TAG):Connect(function(instance)
+		if instance:IsA("Model") then
+			deliveredAt[instance] = os.clock()
+		end
+		addTracker(instance)
+	end)
 	CollectionService:GetInstanceRemovedSignal(RESCUED_ASTRONAUT_TAG):Connect(function(instance)
 		if instance:IsA("Model") then
+			deliveredAt[instance] = nil
 			removeTracker(instance)
 		end
 	end)
@@ -501,7 +612,10 @@ function AstronautController.Init()
 	-- attachment edits and frame-to-frame accumulation; the bounded astronaut count keeps this loop negligible.
 	RunService.PreSimulation:Connect(applyAnimationConstraintLayers)
 
-	Packets.RescueFeedback.listen(onRescueFeedback)
+	Packets.RescueFeedback.listen(function(data: RescueFeedbackData): ()
+		onRescueFeedback(data)
+		playRescueChime(data.code)
+	end)
 end
 
 function AstronautController.Start()

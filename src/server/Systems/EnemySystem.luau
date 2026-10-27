@@ -10,6 +10,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
+local CombatFeedbackConfig = require(ReplicatedStorage.Shared.Config.CombatFeedbackConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GameTypes = require(ReplicatedStorage.Shared.Modules.GameTypes)
 local OpeningRaidRules = require(ReplicatedStorage.Shared.Modules.OpeningRaidRules)
@@ -617,6 +618,13 @@ local function disconnectAttackMarker(record: EnemyRecord)
 end
 
 local function playOptionalSound(record: EnemyRecord, soundName: string, fallbackName: string?)
+	-- Hit and kill audio is played by the client cues; windup and swing stay here.
+	if
+		not CombatFeedbackConfig.SERVER_HIT_SOUNDS_ENABLED
+		and (soundName == PRESENTATION.HIT_SOUND_NAME or soundName == PRESENTATION.KILL_SOUND_NAME)
+	then
+		return
+	end
 	local sound = record.model:FindFirstChild(soundName, true)
 	if (sound == nil or not sound:IsA("Sound")) and fallbackName then
 		sound = record.model:FindFirstChild(fallbackName, true)

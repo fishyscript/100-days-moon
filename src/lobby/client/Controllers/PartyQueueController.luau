@@ -7,8 +7,11 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local CONFIG = GameConfig.LOBBY_QUEUE
 local UI = CONFIG.UI
+local FEEDBACK = UIFeedbackConfig.LOBBY
 local LOCAL_PLAYER = Players.LocalPlayer
 
 local playerGui = LOCAL_PLAYER:WaitForChild("PlayerGui")
@@ -61,6 +64,8 @@ local requestPending = false
 local pendingStatusText = UI.PENDING_STATUS_TEXT
 local requestRevision = 0
 local presentationRevision = 0
+local presentationHydrated = false
+local lastBackCueAt = -math.huge
 local activeTweens: { [Instance]: Tween } = {}
 local renderAll: () -> ()
 
@@ -235,6 +240,13 @@ local function updateSelectionPresentation()
 	clearFeedback()
 	presentationRevision += 1
 	local revision = presentationRevision
+	if presentationHydrated then
+		if active then
+			SoundCues.play("ui_open")
+		elseif os.clock() - lastBackCueAt > FEEDBACK.BACK_CLOSE_DEDUPE_SECONDS then
+			SoundCues.play("ui_close")
+		end
+	end
 	if active then
 		screenGui.Enabled = true
 		panel.Position = panelPosition + UDim2.fromOffset(0, UI.OPEN_OFFSET_PIXELS)
@@ -258,9 +270,9 @@ local function updateSelectionPresentation()
 	renderAll()
 end
 
-local function sendRequest(action: number, partySize: number)
+local function sendRequest(action: number, partySize: number): boolean
 	if not isActive() or requestPending then
-		return
+		return false
 	end
 	requestPending = true
 	pendingStatusText = if action == Network.PartyQueueAction.Cancel
@@ -278,6 +290,7 @@ local function sendRequest(action: number, partySize: number)
 		requestPending = false
 		renderAll()
 	end)
+	return true
 end
 
 local function isPrimaryPress(input: InputObject): boolean
@@ -412,6 +425,10 @@ function PartyQueueController.Init()
 			selectedPartySize = partySize
 			view.pressed = false
 			view.scale.Scale = UI.SELECTION_POP_SCALE
+			SoundCues.play("ui_click", {
+				pitch = FEEDBACK.PARTY_SIZE_BASE_PITCH
+					+ (partySize - CONFIG.MIN_PARTY_SIZE) * FEEDBACK.PARTY_SIZE_PITCH_STEP,
+			})
 			renderAll()
 		end)
 	end
@@ -422,12 +439,15 @@ function PartyQueueController.Init()
 		renderAction(backView, isActive() and not requestPending)
 	end)
 	confirmView.input.Activated:Connect(function()
-		if selectedPartySize then
-			sendRequest(Network.PartyQueueAction.Confirm, selectedPartySize)
+		if selectedPartySize and sendRequest(Network.PartyQueueAction.Confirm, selectedPartySize) then
+			SoundCues.play("ui_confirm")
 		end
 	end)
 	backView.input.Activated:Connect(function()
-		sendRequest(Network.PartyQueueAction.Cancel, 0)
+		if sendRequest(Network.PartyQueueAction.Cancel, 0) then
+			lastBackCueAt = os.clock()
+			SoundCues.play("ui_close")
+		end
 	end)
 	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	for _, view in sizeViews do
@@ -439,6 +459,7 @@ function PartyQueueController.Init()
 	layout()
 	renderAll()
 	updateSelectionPresentation()
+	presentationHydrated = true
 end
 
 return PartyQueueController

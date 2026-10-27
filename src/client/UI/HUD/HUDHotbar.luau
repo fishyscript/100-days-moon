@@ -6,6 +6,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local TitleCase = require(ReplicatedStorage.Shared.Modules.TitleCase)
 local HotbarController = require(script.Parent.Parent.Parent.Controllers.HotbarController)
 local HotbarItemPreview = require(script.Parent.Parent.HotbarItemPreview)
@@ -14,7 +16,7 @@ local HUDMotion = require(script.Parent.HUDMotion)
 type Controller = {
 	GetRoot: () -> Frame?,
 	IsGroupVisible: (HUDConfig.Group) -> boolean,
-	RegisterPiece: (HUDConfig.Group, GuiObject) -> () -> (),
+	RegisterPiece: (HUDConfig.Group, GuiObject, boolean?) -> () -> (),
 	Changed: RBXScriptSignal,
 }
 type Slot = {
@@ -32,6 +34,7 @@ type Slot = {
 	selectable: boolean,
 	selected: boolean?,
 	itemType: string?,
+	seen: boolean,
 	pressed: InputObject?,
 }
 type Style = { color: Color3, transparency: number }
@@ -39,6 +42,7 @@ type Style = { color: Color3, transparency: number }
 local CONFIG = HUDConfig.HOTBAR
 local ITEM_ICONS: { [string]: string } = CONFIG.ITEM_ICONS
 local MOTION = HUDConfig.MOTION
+local FEEDBACK = UIFeedbackConfig.HOTBAR
 local localPlayer = Players.LocalPlayer
 local HUDHotbar = {}
 
@@ -255,6 +259,12 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 		local equipped = if type(equippedValue) == "number" then equippedValue else nil
 		local itemValue = localPlayer:GetAttribute(CONFIG.EQUIPPED_ITEM_ATTRIBUTE)
 		local itemType = if type(itemValue) == "string" and itemValue ~= CONFIG.EMPTY_ITEM_TYPE then itemValue else nil
+		-- The first render after bind only records contents. A rejoin restores the loadout
+		-- before RunParticipant returns, and the fabricator menu owns its own collect cue.
+		local announceAdds = localPlayer:GetAttribute("RunParticipant") == true
+			and controller.IsGroupVisible("hotbar")
+			and not HotbarController.IsInputLocked()
+		local added = false
 		for index, slot in slots do
 			local contents = HotbarController.GetSlotItemType(index)
 			local isSelected = equipped == index
@@ -282,6 +292,7 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 			slot.icon.Visible = iconImage ~= nil
 			HotbarItemPreview.Update(slot.preview, if iconImage then nil else contents, false)
 			if contents ~= slot.itemType then
+				added = added or (contents ~= nil and slot.seen)
 				slot.itemType = contents
 				local scale = animator:scale(if iconImage then slot.icon else slot.preview.viewport)
 				animator:cancel(scale)
@@ -290,6 +301,10 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 					animator:play(scale, { Scale = 1 }, "PREVIEW_POP")
 				end
 			end
+			slot.seen = true
+		end
+		if added and announceAdds then
+			SoundCues.play("item_acquired")
 		end
 		-- Equipped attributes can replicate separately; wait for a matching occupied slot.
 		local valid = equipped ~= nil
@@ -451,6 +466,7 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 				selectable = button.Selectable,
 				selected = nil,
 				itemType = nil,
+				seen = false,
 				pressed = nil,
 			}
 			local slot = slots[index]
@@ -469,6 +485,7 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 						and controller.IsGroupVisible("hotbar")
 					then
 						slot.pressed = input
+						SoundCues.play("ui_click", { pitch = FEEDBACK.SLOT_TAP_PITCH })
 						animator:play(animator:scale(button), { Scale = MOTION.SLOT_PRESS.SCALE }, "SLOT_PRESS")
 					end
 				end)

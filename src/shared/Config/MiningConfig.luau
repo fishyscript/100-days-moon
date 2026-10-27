@@ -240,6 +240,9 @@ local MiningConfig = {
 		SPARK_END_SIZE = 0.015,
 		ROCK_COLOR = Color3.fromRGB(105, 107, 110),
 		TARGET_COLOR = Color3.fromRGB(255, 255, 255),
+		-- *_CUE_NAME are SoundCueConfig cues; the authored *_SOUND_NAME Studio sounds play
+		-- only while a cue has no upload. *_EFFECT_NAME are EffectPool templates
+		-- (tools/vfx/effects_mining.py). PITCH scales both the cue and the authored sound.
 		IMPACT_FAMILIES = {
 			Rock = {
 				DUST_COUNT_MULTIPLIER = 1.2,
@@ -249,6 +252,11 @@ local MiningConfig = {
 				SOUND_VARIATION_MULTIPLIER = 0.8,
 				HIT_SOUND_NAME = "rockHit",
 				BREAK_SOUND_NAME = "ShellBreak",
+				HIT_CUE_NAME = "ore_hit_rock",
+				BREAK_CUE_NAME = "ore_break_rock",
+				PITCH = 1,
+				BREAK_EFFECT_NAME = "OreBreak",
+				DEPLETE_EFFECT_NAME = "OreDeplete",
 			},
 			Metal = {
 				DUST_COUNT_MULTIPLIER = 0.65,
@@ -258,6 +266,11 @@ local MiningConfig = {
 				SOUND_VARIATION_MULTIPLIER = 1,
 				HIT_SOUND_NAME = "IronHit",
 				BREAK_SOUND_NAME = "IronBreak",
+				HIT_CUE_NAME = "ore_hit_metal",
+				BREAK_CUE_NAME = "ore_break_metal",
+				PITCH = 1,
+				BREAK_EFFECT_NAME = "OreBreak",
+				DEPLETE_EFFECT_NAME = "OreDeplete",
 			},
 			Crystal = {
 				DUST_COUNT_MULTIPLIER = 0.4,
@@ -267,8 +280,31 @@ local MiningConfig = {
 				SOUND_VARIATION_MULTIPLIER = 1.5,
 				HIT_SOUND_NAME = "CrystalHit",
 				BREAK_SOUND_NAME = "CrystalBreak",
+				HIT_CUE_NAME = "ore_hit_crystal",
+				BREAK_CUE_NAME = "ore_break_crystal",
+				PITCH = 1,
+				BREAK_EFFECT_NAME = "OreBreak",
+				DEPLETE_EFFECT_NAME = "OreDeplete",
+			},
+			-- Buried-supply outcrops (presentation only): dug regolith, so rock sounds
+			-- pitched down, extra dust and no sparks or authored hit sparkle.
+			Outcrop = {
+				DUST_COUNT_MULTIPLIER = 1.5,
+				CHIP_COUNT_MULTIPLIER = 0.6,
+				SPARK_COUNT = 0,
+				AUTHORED_EMITTER_MULTIPLIER = 0,
+				SOUND_VARIATION_MULTIPLIER = 0.8,
+				HIT_SOUND_NAME = "rockHit",
+				BREAK_SOUND_NAME = "ShellBreak",
+				HIT_CUE_NAME = "ore_hit_rock",
+				BREAK_CUE_NAME = "ore_break_rock",
+				PITCH = 0.82,
+				BREAK_EFFECT_NAME = "OutcropBreak",
+				DEPLETE_EFFECT_NAME = "OutcropBreak",
 			},
 		},
+		-- The family for OutcropConfig.DISPLAY_NAME ore types.
+		OUTCROP_IMPACT_FAMILY = "Outcrop",
 		TARGET_FILL_TRANSPARENCY = 0.91,
 		TARGET_OUTLINE_TRANSPARENCY = 0.18,
 		IMPACT_FILL_TRANSPARENCY = 0.42,
@@ -302,7 +338,8 @@ local MiningConfig = {
 		CRYSTAL_HIT_SOUND_NAME = "CrystalHit",
 		METAL_BREAK_SOUND_NAME = "IronBreak",
 		CRYSTAL_BREAK_SOUND_NAME = "CrystalBreak",
-		SOUND_CLEANUP_SECONDS = 4,
+		-- Pooled copies per authored sound, so fallback hits stop cloning after warm-up.
+		AUTHORED_SOUND_VOICES = 3,
 		SOUND_PLAYBACK_VARIATION = 0.04,
 		MOBILE_BUTTON_READY_COLOR = Color3.fromRGB(18, 71, 84),
 		MOBILE_BUTTON_IDLE_COLOR = Color3.fromRGB(19, 28, 39),

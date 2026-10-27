@@ -11,6 +11,7 @@ const files = {
   HUDMotionProxy: 'src/client/UI/HUD/HUDMotionProxy.luau',
   HUDController: 'src/client/Controllers/HUDController.luau',
   HUDConfig: 'src/shared/Config/HUDConfig.luau',
+  UIFeedbackConfig: 'src/shared/Config/UIFeedbackConfig.luau',
   RunOpeningPresentationRules: 'src/shared/Modules/RunOpeningPresentationRules.luau',
 };
 for (const file of Object.values(files)) assert(fs.existsSync(file), `Missing results implementation: ${file}`);

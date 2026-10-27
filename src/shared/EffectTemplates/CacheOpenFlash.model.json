@@ -1,0 +1,144 @@
+{
+  "ClassName": "Part",
+  "Properties": {
+    "Anchored": true,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "Transparency": 1,
+    "Size": [
+      1,
+      1,
+      1
+    ],
+    "Attributes": {
+      "PoolSize": {
+        "Float64": 2.0
+      }
+    }
+  },
+  "Children": [
+    {
+      "Name": "Inside",
+      "ClassName": "Attachment",
+      "Children": [
+        {
+          "Name": "Glow",
+          "ClassName": "ParticleEmitter",
+          "Properties": {
+            "Enabled": false,
+            "Rate": 0,
+            "LightInfluence": 0,
+            "LockedToPart": false,
+            "Texture": "rbxassetid://129002332518454",
+            "Lifetime": {
+              "NumberRange": [
+                0.35,
+                0.35
+              ]
+            },
+            "Speed": {
+              "NumberRange": [
+                0.001,
+                0.001
+              ]
+            },
+            "Size": {
+              "NumberSequence": {
+                "keypoints": [
+                  {
+                    "time": 0,
+                    "value": 2.5,
+                    "envelope": 0
+                  },
+                  {
+                    "time": 1,
+                    "value": 5,
+                    "envelope": 0
+                  }
+                ]
+              }
+            },
+            "Transparency": {
+              "NumberSequence": {
+                "keypoints": [
+                  {
+                    "time": 0,
+                    "value": 0.45,
+                    "envelope": 0
+                  },
+                  {
+                    "time": 1,
+                    "value": 1,
+                    "envelope": 0
+                  }
+                ]
+              }
+            },
+            "Color": {
+              "ColorSequence": {
+                "keypoints": [
+                  {
+                    "time": 0,
+                    "color": [
+                      1.0,
+                      0.8353,
+                      0.5412
+                    ]
+                  },
+                  {
+                    "time": 1,
+                    "color": [
+                      1.0,
+                      0.8353,
+                      0.5412
+                    ]
+                  }
+                ]
+              }
+            },
+            "Brightness": 1.5,
+            "LightEmission": 1,
+            "ZOffset": 0.5,
+            "Attributes": {
+              "EmitCount": {
+                "Float64": 1.0
+              }
+            }
+          }
+        },
+        {
+          "Name": "Light",
+          "ClassName": "PointLight",
+          "Properties": {
+            "Brightness": 3,
+            "Range": 9,
+            "Color": [
+              1.0,
+              0.8353,
+              0.5412
+            ],
+            "Shadows": false,
+            "Enabled": false,
+            "Attributes": {
+              "EmitDelay": {
+                "Float64": 0.0
+              },
+              "EmitDuration": {
+                "Float64": 0.45
+              }
+            }
+          }
+        }
+      ],
+      "Properties": {
+        "Position": [
+          0,
+          -0.5,
+          0
+        ]
+      }
+    }
+  ]
+}

@@ -5,10 +5,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local CombatFeedbackConfig = require(ReplicatedStorage.Shared.Config.CombatFeedbackConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+-- Shared pooled templates; the local EffectPool type below is this file's explosion pool.
+local PooledEffects = require(ReplicatedStorage.Shared.Modules.EffectPool)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 
 type AuthoredEmission = {
 	emitter: ParticleEmitter,
@@ -40,6 +44,8 @@ type ExplosionData = {
 }
 
 local CONFIG = GameConfig.RANGED_WEAPONS.EXPLOSION_VFX
+local SHIELD = CombatFeedbackConfig.SHIELD
+local GAME_MAP_NAME = GameConfig.RAIDS.GAME_MAP_NAME
 local Packets = Network.Packets
 local localPlayer = Players.LocalPlayer
 local VECTOR_EPSILON = 1e-4
@@ -59,6 +65,11 @@ end
 
 local function isFiniteVector3(value: Vector3): boolean
 	return isFiniteNumber(value.X) and isFiniteNumber(value.Y) and isFiniteNumber(value.Z)
+end
+
+local function incrementCount(folder: Folder, name: string)
+	local count = folder:GetAttribute(name)
+	folder:SetAttribute(name, (if type(count) == "number" then count else 0) + 1)
 end
 
 local function validateConfig()
@@ -251,6 +262,36 @@ local function getObserverPosition(): Vector3?
 	return if camera then camera.CFrame.Position else nil
 end
 
+-- Bolts share one packet whoever fired them, so a shield hit is read from geometry:
+-- a detonation on the active dome's surface with an outward-facing normal.
+local function isShieldSurfaceHit(position: Vector3, normal: Vector3): boolean
+	local map = Workspace:FindFirstChild(GAME_MAP_NAME)
+	local marker = if map then map:FindFirstChild(SHIELD.MARKER_NAME) else nil
+	if marker == nil or marker:GetAttribute("IsActive") ~= true then
+		return false
+	end
+	local center = marker:GetAttribute("ShieldCenter")
+	local radius = marker:GetAttribute("ShieldRadius")
+	if typeof(center) ~= "Vector3" or not isFiniteVector3(center) or type(radius) ~= "number" or radius <= 0 then
+		return false
+	end
+	local offset = position - center
+	local distance = offset.Magnitude
+	if math.abs(distance - radius) > SHIELD.SURFACE_TOLERANCE_STUDS or distance <= VECTOR_EPSILON then
+		return false
+	end
+	return normal:Dot(offset / distance) >= SHIELD.NORMAL_ALIGNMENT_MIN
+end
+
+local function playShieldHit(position: Vector3, normal: Vector3)
+	if not isShieldSurfaceHit(position, normal) then
+		return
+	end
+	local surface = position + normal * SHIELD.SURFACE_OFFSET_STUDS
+	SoundCues.playAt("shield_hit", surface)
+	PooledEffects.play(SHIELD.EFFECT_NAME, CFrame.lookAt(surface, surface + normal))
+end
+
 local function acquireSlot(pool: EffectPool): EffectSlot?
 	local now = os.clock()
 	for offset = 0, #pool.slots - 1 do
@@ -279,8 +320,7 @@ local function playExplosion(data: ExplosionData)
 		return
 	end
 	local definition = RangedWeaponCatalog.Get(data.weaponId)
-	local pool = if definition then effectPools[definition.explosionEffectName] else nil
-	if definition == nil or pool == nil then
+	if definition == nil then
 		return
 	end
 	local observerPosition = getObserverPosition()
@@ -297,11 +337,16 @@ local function playExplosion(data: ExplosionData)
 			and normalMagnitude > VECTOR_EPSILON
 		then data.normal / normalMagnitude
 		else Vector3.yAxis
+	playShieldHit(data.position, safeNormal)
+	local pool = effectPools[definition.explosionEffectName]
+	if pool == nil then
+		return
+	end
 	local slot = acquireSlot(pool)
 	local folder = presentationFolder
 	if slot == nil or folder == nil then
 		if folder then
-			folder:SetAttribute("DroppedCount", (folder:GetAttribute("DroppedCount") or 0) + 1)
+			incrementCount(folder, "DroppedCount")
 		end
 		return
 	end
@@ -318,7 +363,7 @@ local function playExplosion(data: ExplosionData)
 		end
 	end
 
-	folder:SetAttribute("PlayedCount", (folder:GetAttribute("PlayedCount") or 0) + 1)
+	incrementCount(folder, "PlayedCount")
 	folder:SetAttribute("LastWeaponId", data.weaponId)
 	folder:SetAttribute("LastPosition", data.position)
 	folder:SetAttribute("LastNormal", safeNormal)
@@ -378,9 +423,13 @@ function RangedExplosionController.Init()
 end
 
 function RangedExplosionController.Start()
-	local succeeded, message = xpcall(initializePools, debug.traceback)
+	PooledEffects.warm({ SHIELD.EFFECT_NAME })
+	local failure: string? = nil
+	local succeeded = xpcall(initializePools, function(message: unknown): ()
+		failure = debug.traceback(tostring(message), 2)
+	end)
 	if not succeeded then
-		warn(`[RangedExplosionController] Explosion presentation disabled:\n{message}`)
+		warn(`[RangedExplosionController] Explosion presentation disabled:\n{failure}`)
 	end
 end
 

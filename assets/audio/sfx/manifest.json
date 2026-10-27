@@ -14,6 +14,412 @@
       "chosen": 3,
       "usedBy": "Shield collapse effect (ShieldPowerFxController); not wired yet",
       "notes": "Visual beats: core sputters at 0, 0.28 and 0.53 s; cracks climb 0.80-0.95 s; flash 0.98 s; shatter 1.0 s; generator dies 1.12 s; shards fall until about 4 s (docs/assets/shield-collapse.md#timeline). Round 1 (2026-10-26, sputters plus glass plus generator hum, influence 0.5): the human found all three takes too mechanical and asked for more glass shattering, so round 2 drops the electrical and generator layers. Round 2 (glass only, influence 0.6): the human picked take 3."
+    },
+    {
+      "id": "ui_click",
+      "prompt": "A single short crisp sci-fi interface button click: a tight plastic-and-metal tick with a tiny electronic blip, clean and dry, no reverb tail. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.75,
+      "chosen": 1,
+      "usedBy": "SoundCues ui_click: HUD, lobby and Foundation buttons, touch action buttons, toggles (pitched)",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): single 0.04 s tick, the only take with no tail. The human had not auditioned it yet; re-pick by ear after the playtest. The human picked ui_hover take 1 as the click by ear (chat, 2026-10-26); ui_click_1.mp3 is now a copy of ui_hover_1.mp3, replacing the original take 1 (a 0.04 s tick Claude had picked)."
+    },
+    {
+      "id": "ui_hover",
+      "prompt": "A very soft, quiet glassy interface tick, high pitched and tiny, like a fingertip brushing a holographic glass panel. Extremely short, dry, no reverb tail. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.75,
+      "chosen": 2,
+      "usedBy": "SoundCues ui_hover: desktop hover, slider detents (pitched up)",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): clear tick; take 1 and 3 nearly silent. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "ui_open",
+      "prompt": "A soft airy holographic panel opening: a quick rising shimmer whoosh with a light digital sparkle at the end, gentle and clean, about a quarter second. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.7,
+      "chosen": 2,
+      "usedBy": "SoundCues ui_open: HUD panels, fabricator menu, class shop, queue panel",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): fullest body, 0.34 s. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "ui_close",
+      "prompt": "A soft holographic panel closing: a quick falling airy whoosh that folds away with a small digital click at the end, gentle and clean. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.7,
+      "chosen": 2,
+      "usedBy": "SoundCues ui_close: HUD panels, fabricator menu, class shop",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): shortest clean fall, 0.17 s. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "ui_confirm",
+      "prompt": "A clean positive sci-fi confirm sound: two quick rising synth tones, bright and friendly, like a suit computer accepting a command. Short, dry. No music, no voices.",
+      "durationSeconds": 0.6,
+      "promptInfluence": 0.7,
+      "chosen": 1,
+      "usedBy": "SoundCues ui_confirm: queue confirm, results ready, recap acknowledge, craft started",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): loudest clean two-tone, 0.4 s. The human had not auditioned it yet; re-pick by ear after the playtest. The human picked take 1 by ear (chat, 2026-10-26), replacing Claude's take 3."
+    },
+    {
+      "id": "ui_error",
+      "prompt": "A short low sci-fi denial buzz: two quick dull muted buzzes from a suit computer refusing an action, slightly gritty, not harsh. Dry, no tail. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.7,
+      "chosen": 2,
+      "usedBy": "SoundCues ui_error: crafting rejected, purchase failed, sprint denied, grab denied, recharge rejected",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): sustained buzz pair, no clipping. The human had not auditioned it yet; re-pick by ear after the playtest. The human picked take 2 by ear (chat, 2026-10-26), replacing Claude's take 3."
+    },
+    {
+      "id": "notify_tip",
+      "prompt": "A soft incoming radio blip notification: two quick high clean beeps with a faint radio texture, subtle and unobtrusive. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.7,
+      "chosen": 2,
+      "usedBy": "SoundCues notify_tip: HUD Tip notifications, objective received",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): two-event blip shape. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "notify_good",
+      "prompt": "A bright pleasant sci-fi success chime: two rising synth bell notes with a soft shimmer, uplifting and short. No music, no voices.",
+      "durationSeconds": 0.8,
+      "promptInfluence": 0.7,
+      "chosen": 2,
+      "usedBy": "SoundCues notify_good: HUD Good notifications, raid wave cleared",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): warmest, peak at the start. The human had not auditioned it yet; re-pick by ear after the playtest. The human picked take 2 by ear (chat, 2026-10-26), replacing Claude's take 3."
+    },
+    {
+      "id": "notify_problem",
+      "prompt": "A sci-fi warning alert: a low double warning beep from a suit computer, slightly harsh and urgent but short. No music, no voices.",
+      "durationSeconds": 0.7,
+      "promptInfluence": 0.7,
+      "chosen": 1,
+      "usedBy": "SoundCues notify_problem: HUD Problem notifications, low vital warnings",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): no clipping, brightest of three. The human had not auditioned it yet; re-pick by ear after the playtest. The human picked take 1 by ear (chat, 2026-10-26), replacing Claude's take 3."
+    },
+    {
+      "id": "item_acquired",
+      "prompt": "A satisfying sci-fi inventory pickup chime: a short bright metallic latch click followed by a sparkling rising two-note tone, like an item locking into a suit inventory slot. No music, no voices.",
+      "durationSeconds": 0.6,
+      "promptInfluence": 0.65,
+      "chosen": 3,
+      "usedBy": "SoundCues item_acquired: hotbar item added, tool acquired, craft output collected",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): clean decay by 0.38 s; take 1 is cut off at the end. The human had not auditioned it yet; re-pick by ear after the playtest. The human picked take 3 by ear (chat, 2026-10-26), replacing Claude's take 2."
+    },
+    {
+      "id": "purchase_success",
+      "prompt": "An unlock purchase sound for a sci-fi shop: a heavy mechanical unlock clunk followed by a bright shimmering credit chime that rises, rewarding and polished. No music, no voices.",
+      "durationSeconds": 1.2,
+      "promptInfluence": 0.65,
+      "chosen": 2,
+      "usedBy": "SoundCues purchase_success: lobby class unlocked or equipped",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): clean decay, no clipping. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "countdown_tick",
+      "prompt": "A single crisp digital countdown tick: a short clean electronic beep-tick like a mission timer, dry, no tail. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.75,
+      "chosen": 3,
+      "usedBy": "SoundCues countdown_tick: lobby queue countdown (pitched up for the last 3 s), results countdown",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): clean tick; takes 2-3 are noisy to the end. The human had not auditioned it yet; re-pick by ear after the playtest. The human picked take 3 by ear (chat, 2026-10-26), replacing Claude's take 1."
+    },
+    {
+      "id": "teleport_launch",
+      "prompt": "A sci-fi launch warp: a rising charge-up whoosh building to a bright airy burst, like a shuttle teleport engaging, about 1.5 seconds. No music, no voices.",
+      "durationSeconds": 1.6,
+      "promptInfluence": 0.55,
+      "chosen": 1,
+      "usedBy": "SoundCues teleport_launch: lobby queue teleport start",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): least clipping. The human had not auditioned it yet; re-pick by ear after the playtest. The human picked take 1 by ear (chat, 2026-10-26), replacing Claude's take 3."
+    },
+    {
+      "id": "day_start",
+      "prompt": "A short hopeful sci-fi stinger for a new day on a lunar base: a warm low synth swell rising gently, with a soft radio chirp at the start, restrained and atmospheric, about 1.5 seconds. No music, no voices.",
+      "durationSeconds": 1.8,
+      "promptInfluence": 0.5,
+      "chosen": 2,
+      "usedBy": "SoundCues day_start: HUD day banner",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): best rise to 0.45-0.6 s then long tail. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "raid_alarm",
+      "prompt": "A harsh sci-fi alarm stab for an incoming alien raid: a distorted klaxon blast with a burst of radio static, tense and urgent, about one second. No music, no voices.",
+      "durationSeconds": 1.2,
+      "promptInfluence": 0.55,
+      "chosen": 3,
+      "usedBy": "SoundCues raid_alarm: HUD raid banner",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): ends cleanly at 1.1 s; take 1 is cut off. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "run_won",
+      "prompt": "A triumphant cinematic sci-fi victory stinger: a swelling synth and brass chord that resolves to a bright major chord with a shimmering tail, about four seconds. No music, no voices.",
+      "durationSeconds": 4.5,
+      "promptInfluence": 0.45,
+      "chosen": 1,
+      "usedBy": "SoundCues run_won: HUD results (won)",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): builds to a peak at 2.3 s, then resolves. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "run_lost",
+      "prompt": "A somber sci-fi defeat stinger: a low dark synth drone falling in pitch with a fading radio static hiss, lonely and quiet, about four seconds. No music, no voices.",
+      "durationSeconds": 4.0,
+      "promptInfluence": 0.45,
+      "chosen": 1,
+      "usedBy": "SoundCues run_lost: HUD results (lost)",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): longest natural fade. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "ore_hit_metal",
+      "prompt": "A steel pickaxe striking metal-rich rock: a bright hard metallic clank with a crumbly rock crack under it and a very short ring. Close, punchy, about 0.4 seconds. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.6,
+      "chosen": 1,
+      "usedBy": "SoundCues ore_hit_metal: metal ore family hits",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): only punchy take; 2 and 3 are faint. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "ore_hit_crystal",
+      "prompt": "A steel pickaxe striking a glowing crystal: a sharp glassy chime crack with a high crystalline ring, close and bright, about 0.4 seconds. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.6,
+      "chosen": 1,
+      "usedBy": "SoundCues ore_hit_crystal: crystal ore family hits",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): short, bright, loudest. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "ore_break_rock",
+      "prompt": "A rock chunk splitting apart under a pickaxe: a chunky stone crack followed by a short rubble tumble of small rocks, close and dry, under one second. No music, no voices.",
+      "durationSeconds": 0.8,
+      "promptInfluence": 0.55,
+      "chosen": 1,
+      "usedBy": "SoundCues ore_break_rock: rock family stage and node breaks",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): crack then rubble, done by 0.49 s. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "ore_break_metal",
+      "prompt": "Metal-bearing ore rock breaking open: a heavy metallic crack followed by ore chunks clattering and rolling, close, under one second. No music, no voices.",
+      "durationSeconds": 0.9,
+      "promptInfluence": 0.55,
+      "chosen": 2,
+      "usedBy": "SoundCues ore_break_metal: metal family breaks",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): longest clatter. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "ore_break_crystal",
+      "prompt": "A glowing crystal shattering: a bright glass-like crystal crack followed by tinkling crystal shards falling, close and sparkling, about one second. No music, no voices.",
+      "durationSeconds": 1.0,
+      "promptInfluence": 0.55,
+      "chosen": 3,
+      "usedBy": "SoundCues ore_break_crystal: crystal family breaks",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): loudest, clear decay. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "item_land",
+      "prompt": "A small heavy object landing softly in fine powdery moon dust: a muffled dull thud with a short gritty crunch, no bounce, dry. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.6,
+      "chosen": 1,
+      "usedBy": "SoundCues item_land: thrown or dropped world items landing",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): only take with a solid thud. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "item_grab",
+      "prompt": "A magnetic tether clamp grabbing an object: a quick soft electro-magnetic snap with a short low hum and a glove grip rustle, dry and close. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.6,
+      "chosen": 1,
+      "usedBy": "SoundCues item_grab: world item grabbed",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): 0.11 s snap without clipping. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "sack_store",
+      "prompt": "Stuffing a rock into a heavy canvas sample sack: a quick canvas rustle with a dull stone clack inside, close and dry. No music, no voices.",
+      "durationSeconds": 0.6,
+      "promptInfluence": 0.6,
+      "chosen": 2,
+      "usedBy": "SoundCues sack_store: SackResult stored",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): rustle with a second clack. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "eat_food",
+      "prompt": "Opening and eating a space ration bar: a quick foil wrapper tear, two muffled crunchy bites and a small gulp, heard inside a helmet. No music, no voices.",
+      "durationSeconds": 1.2,
+      "promptInfluence": 0.55,
+      "chosen": 3,
+      "usedBy": "SoundCues eat_food: consumable eaten",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): starts at once; take 2 has 0.25 s of silence. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "cache_open",
+      "prompt": "A sealed metal supply crate opening: a sharp pressurized air hiss releasing, then a heavy metal lid unlatching with a clunk, about one second. No music, no voices.",
+      "durationSeconds": 1.2,
+      "promptInfluence": 0.55,
+      "chosen": 3,
+      "usedBy": "SoundCues cache_open: loot cache lid opening",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): hiss then clunk at 0.55 s, shortest. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "craft_complete",
+      "prompt": "A sci-fi fabricator finishing a print: a short servo whir stopping, a bright completion chime and a soft steam release hiss, about one second. No music, no voices.",
+      "durationSeconds": 1.2,
+      "promptInfluence": 0.55,
+      "chosen": 3,
+      "usedBy": "SoundCues craft_complete: fabricator output ready",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): peak at 0.1 s, bright. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "alien_hit",
+      "prompt": "A blade or tool hitting armored alien chitin: a fast wet crunchy impact with a hard shell crack, visceral but short, about 0.3 seconds. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.6,
+      "chosen": 1,
+      "usedBy": "SoundCues alien_hit: melee and ranged hits on enemies",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): punchy 0.27 s. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "alien_hurt",
+      "prompt": "A small insect-like alien creature shrieking in pain: a short shrill chittering screech with clicking mandibles, creature sound, no human voice, about half a second. No music.",
+      "durationSeconds": 0.6,
+      "promptInfluence": 0.5,
+      "chosen": 1,
+      "usedBy": "SoundCues alien_hurt: enemy health drops (pitched per enemy type)",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): immediate, no clipping. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "alien_death",
+      "prompt": "An insect-like alien creature dying: a shrill wavering death screech that collapses into wet clicking and a low gurgle, creature sound, no human voice, about one second. No music.",
+      "durationSeconds": 1.2,
+      "promptInfluence": 0.5,
+      "chosen": 1,
+      "usedBy": "SoundCues alien_death: enemy deaths (pitched per enemy type)",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): clear decay into residue. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "player_hurt",
+      "prompt": "An astronaut space suit taking a hit: a dull heavy thud on armored suit padding with a short electronic visor crackle, heard from inside the helmet, about 0.4 seconds. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.6,
+      "chosen": 1,
+      "usedBy": "SoundCues player_hurt: CombatDamageFeedback",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): heaviest thud, 0.26 s. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "hit_confirm",
+      "prompt": "A tiny crisp electronic hit-marker tick: a short high clean click with a faint metallic edge, dry, no tail. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.75,
+      "chosen": 2,
+      "usedBy": "SoundCues hit_confirm: ranged and melee hit confirm (2D, pitched down for kills)",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): short 0.19 s, fullest body. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "shield_hit",
+      "prompt": "An energy force-field dome being struck: a deep resonant energy thump with a glassy shimmering ripple tail, sci-fi, about 0.7 seconds. No music, no voices.",
+      "durationSeconds": 0.8,
+      "promptInfluence": 0.55,
+      "chosen": 2,
+      "usedBy": "SoundCues shield_hit: enemy bolts and strikes against the dome",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): deep thump, centroid 205 Hz. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "rifle_empty",
+      "prompt": "An empty energy rifle trigger pull: a dry mechanical click with a faint descending power-down whine, short and close. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.65,
+      "chosen": 3,
+      "usedBy": "SoundCues rifle_empty: firing with no charge",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): loudest dry click. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "raid_drop_impact",
+      "prompt": "An alien drop pod slamming into the lunar ground from far away: a deep heavy ground impact boom with a cold electrical crack and rumbling debris, cinematic, about two seconds. No music, no voices.",
+      "durationSeconds": 2.2,
+      "promptInfluence": 0.5,
+      "chosen": 1,
+      "usedBy": "SoundCues raid_drop_impact: replaces the RaidAudio DropImpact placeholder",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): loudest boom with the longest rumble. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "rescue_chime",
+      "prompt": "A warm sci-fi radio contact chime: a soft clean three-note rising tone with a faint radio crackle, relieved and hopeful, about one second. No music, no voices.",
+      "durationSeconds": 1.0,
+      "promptInfluence": 0.6,
+      "chosen": 1,
+      "usedBy": "SoundCues rescue_chime: astronaut rescued or delivered",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): rising shape. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "land_thud",
+      "prompt": "Heavy astronaut boots landing in deep powdery moon dust after a long low-gravity jump: a soft muffled heavy thud with a gritty powder crunch, heard from inside a helmet. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.6,
+      "chosen": 3,
+      "usedBy": "SoundCues land_thud: local and nearby player landings",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): deepest thud, centroid 509 Hz. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "jump_pushoff",
+      "prompt": "An astronaut pushing off powdery moon dust to jump: a soft boot scuff and puff of powder with a faint suit servo whir, quiet and short. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.6,
+      "chosen": 1,
+      "usedBy": "SoundCues jump_pushoff: local player jumps",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): starts at once. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "oxygen_refill",
+      "prompt": "Air rushing into a space suit oxygen tank: a steady pressurized valve hiss that rises slightly in pitch, ending with a soft seal click, about one second. No music, no voices.",
+      "durationSeconds": 1.0,
+      "promptInfluence": 0.6,
+      "chosen": 1,
+      "usedBy": "SoundCues oxygen_refill: oxygen starts refilling inside the dome",
+      "notes": "Take 1 picked by Claude from decoded metrics (2026-10-26): fewest clipped samples. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "oxygen_critical",
+      "prompt": "An urgent space suit oxygen alarm: three rapid synthetic warning beeps rising in pitch, piercing but clean, about one second. No music, no voices.",
+      "durationSeconds": 1.0,
+      "promptInfluence": 0.65,
+      "chosen": 3,
+      "usedBy": "SoundCues oxygen_critical: oxygen below the critical ratio",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): decays by 0.95 s, no clipping. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "dome_pass",
+      "prompt": "Passing through an energy force-field membrane: a soft crackling electric fizz with a quick airy whoosh and a low hum that fades, about 0.7 seconds. No music, no voices.",
+      "durationSeconds": 0.8,
+      "promptInfluence": 0.55,
+      "chosen": 2,
+      "usedBy": "SoundCues dome_pass: entering or leaving the shield dome (pitched per direction)",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): balanced fizz and hum. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "generator_low_fuel",
+      "prompt": "An industrial generator low-fuel warning: a two-pulse electronic klaxon blip with a slight mechanical buzz, clear but not loud, about one second. No music, no voices.",
+      "durationSeconds": 1.0,
+      "promptInfluence": 0.6,
+      "chosen": 2,
+      "usedBy": "SoundCues generator_low_fuel: generator fuel low warning at the generator",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): no clipping, low klaxon. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "distant_rumble",
+      "prompt": "A deep distant low-frequency ground rumble on the moon, like a far-off rockslide or meteor impact, with faint rock trickle, slow swell and fade, about four seconds. No music, no voices.",
+      "durationSeconds": 4.0,
+      "promptInfluence": 0.45,
+      "chosen": 3,
+      "usedBy": "SoundCues distant_rumble: random ambience outside the dome",
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): only take loud enough; others peak near -25 dB. The human had not auditioned it yet; re-pick by ear after the playtest."
+    },
+    {
+      "id": "suit_ambience",
+      "prompt": "Seamless quiet interior ambience of a space suit helmet: a soft steady air recycler fan hum and very faint electronic whir, constant texture with no events. No music, no voices.",
+      "durationSeconds": 8.0,
+      "promptInfluence": 0.45,
+      "chosen": 2,
+      "usedBy": "Ambience suit loop outside the dome",
+      "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): matching seam levels (-41.0/-40.9 dB), tiny wrap jump. The human had not auditioned it yet; re-pick by ear after the playtest.",
+      "loop": true
     }
   ]
 }

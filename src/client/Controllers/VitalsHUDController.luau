@@ -1,22 +1,26 @@
 --!strict
 
 -- Vital alerts that sit beside the new HUD's bars (src/client/UI/HUD/HUDVitals.luau):
--- the looping low-oxygen warning sound and the once-per-run oxygen upgrade hint.
+-- the looping low-oxygen warning sound, the once-per-run oxygen upgrade hint, and the
+-- suit cues for a dome refill starting and for critical oxygen.
 -- The old radial dials, hunger banner and damage flash were deleted with the old HUD.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
+local AmbienceConfig = require(ReplicatedStorage.Shared.Config.AmbienceConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 
 local OXYGEN_UPGRADE_HINT_CONFIG = GameConfig.OXYGEN.UPGRADE_HINT
 local OXYGEN_TIER_ATTRIBUTE_NAME = UpgradeCatalog.GetOxygenTierAttributeName()
 local STORAGE_ITEM_ATTRIBUTE_NAME = `HotbarSlot{GameConfig.LOADOUT.STORAGE_SLOT}ItemType`
 local GENERAL_AUDIO_CONFIG = GameConfig.AUDIO.GENERAL
+local OXYGEN_CUES = AmbienceConfig.OXYGEN
 
 local localPlayer = Players.LocalPlayer
 
@@ -28,6 +32,12 @@ local oxygenWarningSound: Sound? = nil
 local oxygenHintRunId: string? = nil
 local oxygenHintPreviousValue: number? = nil
 local oxygenHintPreviousMaximum: number? = nil
+local cuePreviousValue: number? = nil
+local cuePreviousMaximum: number? = nil
+local oxygenFalling = false
+local lastRefillCueAt = -math.huge
+local oxygenCritical = false
+local criticalCueRevision = 0
 
 local function numberAttribute(name: string, fallback: number): number
 	local value = localPlayer:GetAttribute(name)
@@ -158,6 +168,100 @@ local function updateOxygen(): ()
 	setOxygenWarningSoundPlaying(shouldWarn)
 end
 
+local function oxygenCuesAllowed(): boolean
+	return workspace:GetAttribute("RunState") == "Active"
+		and RunOpeningPresentationRules.ShouldShowOperationalHud(
+			workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE),
+			false
+		)
+		and workspace:GetAttribute(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME) ~= true
+		and localPlayer:GetAttribute("RunParticipant") == true
+		and localPlayer:GetAttribute("IsAlive") == true
+end
+
+local function scheduleCriticalCue(revision: number): ()
+	task.delay(OXYGEN_CUES.CRITICAL_REPEAT_SECONDS, function(): ()
+		if revision == criticalCueRevision then
+			SoundCues.play(OXYGEN_CUES.CRITICAL_CUE)
+			scheduleCriticalCue(revision)
+		end
+	end)
+end
+
+local function setOxygenCritical(critical: boolean, playNow: boolean): ()
+	if critical == oxygenCritical then
+		return
+	end
+	oxygenCritical = critical
+	criticalCueRevision += 1
+	if critical then
+		if playNow then
+			SoundCues.play(OXYGEN_CUES.CRITICAL_CUE)
+		end
+		scheduleCriticalCue(criticalCueRevision)
+	end
+end
+
+-- Edge-triggered suit cues. Join, respawn, run changes and capacity changes only set a
+-- baseline, so nothing plays on hydration.
+local function updateOxygenCues(): ()
+	local value = localPlayer:GetAttribute("Oxygen")
+	local maximum = localPlayer:GetAttribute("MaxOxygen")
+	if
+		not oxygenCuesAllowed()
+		or type(value) ~= "number"
+		or value ~= value
+		or value < 0
+		or value == math.huge
+		or type(maximum) ~= "number"
+		or maximum ~= maximum
+		or maximum <= 0
+		or maximum == math.huge
+	then
+		cuePreviousValue = nil
+		cuePreviousMaximum = nil
+		oxygenFalling = false
+		setOxygenCritical(false, false)
+		return
+	end
+
+	local previousValue = cuePreviousValue
+	local comparable = previousValue ~= nil and cuePreviousMaximum == maximum
+	cuePreviousValue = value
+	cuePreviousMaximum = maximum
+	if previousValue ~= nil and comparable then
+		if value < previousValue then
+			oxygenFalling = true
+		elseif value > previousValue then
+			local now = os.clock()
+			if
+				oxygenFalling
+				and localPlayer:GetAttribute("IsInsideShield") == true
+				and value - previousValue <= maximum * OXYGEN_CUES.REFILL_MAX_STEP_RATIO
+				and previousValue / maximum <= OXYGEN_CUES.REFILL_MAX_START_RATIO
+				and now - lastRefillCueAt >= OXYGEN_CUES.REFILL_MIN_INTERVAL_SECONDS
+			then
+				lastRefillCueAt = now
+				SoundCues.play(OXYGEN_CUES.REFILL_CUE)
+			end
+			oxygenFalling = false
+		end
+	else
+		oxygenFalling = false
+	end
+
+	local ratio = value / maximum
+	if oxygenCritical then
+		if ratio > OXYGEN_CUES.CRITICAL_RATIO + OXYGEN_CUES.CRITICAL_HYSTERESIS_RATIO then
+			setOxygenCritical(false, false)
+		end
+	elseif ratio < OXYGEN_CUES.CRITICAL_RATIO then
+		-- Draining through the ratio plays at once; a snapshot already below only arms the repeat.
+		local crossed = previousValue ~= nil and comparable and previousValue / maximum >= OXYGEN_CUES.CRITICAL_RATIO
+		setOxygenCritical(true, crossed)
+	end
+end
+
 function VitalsHUDController.Init(): ()
 	if GENERAL_AUDIO_CONFIG.FOLDER_NAME == "" or GENERAL_AUDIO_CONFIG.OXYGEN_WARNING_SOUND_NAME == "" then
 		error("[VitalsHUDController] Low-oxygen warning configuration is invalid")
@@ -175,6 +279,16 @@ function VitalsHUDController.Init(): ()
 		workspace:GetAttributeChangedSignal(attribute):Connect(updateOxygen)
 	end
 	updateOxygen()
+
+	for _, attribute in { "Oxygen", "MaxOxygen", "RunParticipant", "IsAlive" } do
+		localPlayer:GetAttributeChangedSignal(attribute):Connect(updateOxygenCues)
+	end
+	for _, attribute in
+		{ "RunState", GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME, GameConfig.RUN_OPENING.ATTRIBUTES.PHASE }
+	do
+		workspace:GetAttributeChangedSignal(attribute):Connect(updateOxygenCues)
+	end
+	updateOxygenCues()
 end
 
 return VitalsHUDController

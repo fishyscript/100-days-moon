@@ -10,6 +10,7 @@ const sources = Object.fromEntries(Object.entries({
   HUDMotionProxy: 'src/client/UI/HUD/HUDMotionProxy.luau',
   HUDController: 'src/client/Controllers/HUDController.luau',
   HUDConfig: 'src/shared/Config/HUDConfig.luau',
+  UIFeedbackConfig: 'src/shared/Config/UIFeedbackConfig.luau',
   RunOpeningPresentationRules: 'src/shared/Modules/RunOpeningPresentationRules.luau',
 }).map(([name, file]) => [name, fs.readFileSync(file, 'utf8')]));
 const gameConfig = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8');

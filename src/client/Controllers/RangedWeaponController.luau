@@ -7,9 +7,11 @@ local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local CombatFeedbackConfig = require(ReplicatedStorage.Shared.Config.CombatFeedbackConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local RangedAimAssist = require(script.Parent.Parent.Modules.RangedAimAssist)
 local RangedShotPresentation = require(script.Parent.Parent.Modules.RangedShotPresentation)
 local CameraModeController = require(script.Parent.CameraModeController)
@@ -58,6 +60,9 @@ local Packets = Network.Packets
 local RejectReason = Network.RangedRejectReason
 local localPlayer = Players.LocalPlayer
 local SEQUENCE_MODULUS = 65536
+local EMPTY_CLICK_MIN_INTERVAL = CombatFeedbackConfig.RIFLE.EMPTY_CLICK_MIN_INTERVAL_SECONDS
+local KILL_CONFIRM_OPTIONS: SoundCues.PlayOptions =
+	table.freeze({ pitch = CombatFeedbackConfig.HIT_CONFIRM.KILL_PITCH })
 
 local RangedWeaponController = {
 	Priority = 32,
@@ -72,6 +77,7 @@ local activeFireInput: InputObject? = nil
 local pendingFireSequences: { [number]: PendingFire } = {}
 local predictedChargeByWeapon: { [string]: number } = {}
 local warnedMissingShotSound = false
+local lastEmptyClickAt = -math.huge
 
 local function isFiniteNumber(value: number): boolean
 	return value == value and math.abs(value) < math.huge
@@ -100,6 +106,15 @@ local function playEnergyShotSound()
 		sound.TimePosition = 0
 		sound:Play()
 	end)
+end
+
+local function playEmptyClick()
+	local now = os.clock()
+	if now - lastEmptyClickAt < EMPTY_CLICK_MIN_INTERVAL then
+		return
+	end
+	lastEmptyClickAt = now
+	SoundCues.play("rifle_empty")
 end
 
 local function getEquippedDefinition(): WeaponDefinition?
@@ -267,6 +282,9 @@ local function startFiring()
 	end
 	local definition = getEquippedDefinition()
 	if definition == nil or getCharge(definition) < definition.chargePerShot then
+		if definition then
+			playEmptyClick()
+		end
 		HelmetVisorHUDController.PulseCombatRejected()
 		return
 	end
@@ -281,6 +299,8 @@ local function startFiring()
 				break
 			end
 			if not sendShot(currentDefinition) and getCharge(currentDefinition) < currentDefinition.chargePerShot then
+				-- Held trigger ran dry.
+				playEmptyClick()
 				break
 			end
 			task.wait(currentDefinition.fireIntervalSeconds)
@@ -300,6 +320,7 @@ local function fireOnce()
 		return
 	end
 	if getCharge(definition) < definition.chargePerShot then
+		playEmptyClick()
 		HelmetVisorHUDController.PulseCombatRejected()
 		return
 	end
@@ -377,6 +398,7 @@ local function onFireResult(data: FireResult)
 	if not data.accepted then
 		if data.reason == RejectReason.Empty then
 			stopFiring()
+			playEmptyClick()
 		end
 		HelmetVisorHUDController.PulseCombatRejected()
 	end
@@ -398,6 +420,7 @@ local function onImpact(data: ImpactData)
 	local target = data.target
 	if target and target:IsA("Model") then
 		EnemyHUDController.Focus(target)
+		SoundCues.play("hit_confirm", if data.killed then KILL_CONFIRM_OPTIONS else nil)
 		HelmetVisorHUDController.PulseCombatConfirmed(data.killed)
 		CameraModeController.AddRangedImpact(
 			if data.killed then PRESENTATION.KILL_CAMERA_IMPACT_STRENGTH else PRESENTATION.HIT_CAMERA_IMPACT_STRENGTH

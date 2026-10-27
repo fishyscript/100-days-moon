@@ -75,8 +75,27 @@ local CameraModeController = {
 		resultsCursorOpen = open
 	end,
 }
-local modules: any =
-	{ GameConfig = GameConfig, FoundationNetwork = FoundationNetwork, CameraModeController = CameraModeController }
+-- Records result cues; SoundCues itself is client audio with no offline engine.
+local cuePlays: { string } = {}
+local function takeCues(): { [string]: number }
+	local played: { [string]: number } = {}
+	for _, name in cuePlays do
+		played[name] = (played[name] or 0) + 1
+	end
+	table.clear(cuePlays)
+	return played
+end
+local SoundCues = {
+	play = function(name: string, _options: any?): ()
+		table.insert(cuePlays, name)
+	end,
+}
+local modules: any = {
+	GameConfig = GameConfig,
+	FoundationNetwork = FoundationNetwork,
+	CameraModeController = CameraModeController,
+	SoundCues = SoundCues,
+}
 for _, name in
 	{ "HUDBanner", "HUDHotbar", "HUDVitals", "HUDDay", "HUDNotificationView", "HUDHints", "HUDPanels", "HUDCrewmates" }
 do
@@ -208,7 +227,9 @@ expect(
 	not part("ResultBannerF").Visible and not part("ResultsF").Visible,
 	"Early packet waits for RunState to start the banner"
 )
+takeCues()
 endRun("Won")
+expect(takeCues().run_won == 1, "A run ending during play plays the win stinger once")
 expect(gui.Enabled and not part("Main").Visible, "Controller enables results layer and hides Main")
 expect(part("ResultBannerF").Visible and not part("ResultsF").Visible, "Win shows banner first")
 expect(part("ResultBannerF"):FindFirstChild("T").Text == "DAY 100 SURVIVED!", "Win banner copy")
@@ -274,15 +295,21 @@ expect(part("CrewT").Visible and part("CrewT").Text == "Crew Ready 1/4", "Party 
 expect(not part("StatusT").Visible, "Retry clears on recovery")
 advance(1)
 expect(buttonText() == "Return to Lobby · 11", "Server countdown updates each second")
+expect(takeCues().countdown_tick == nil, "The countdown only ticks near its end")
 part("ReturnB").Activated:Fire()
 part("ReturnB").Activated:Fire()
 expect(sent == 1 and Store.IsReadySent(), "Ready sent once for repeated activation")
+expect(takeCues().ui_confirm == 1, "Only the accepted ready press confirms")
 expect(buttonText() == "Waiting for Crew · 11" and not part("ReturnB").Interactable, "Waiting label and disabled")
 update(snapshot({ revision = 2, state = States.Ready, readyCount = 2, returnAt = deadline }))
 part("ReturnB").Activated:Fire()
 expect(sent == 1 and part("CrewT").Text == "Crew Ready 2/4", "Updates preserve once-per-recap latch")
 advance(20)
 expect(buttonText() == "Waiting for Crew · 0", "Countdown clamps at zero")
+expect(
+	takeCues().countdown_tick == environment.require("UIFeedbackConfig").RESULTS.COUNTDOWN_TICK_SECONDS,
+	"The last seconds tick once each"
+)
 update(snapshot({ state = States.Ready, partySize = 1, returnAt = deadline }))
 expect(not part("CrewT").Visible, "Solo hides crew")
 for _, size in { { 1920, 1080, 594 }, { 1024, 768, 422.4 }, { 844, 390, 340 } } do
@@ -397,6 +424,15 @@ expect(
 	part("SubT"):FindFirstChildOfClass("UITextSizeConstraint").MinTextSize == 6,
 	"Final cleanup restores artist text floor"
 )
+-- A client that starts after the run ended shows results without replaying the stinger.
+workspace:SetAttribute("RunState", "Lost")
+takeCues()
+local joinedStop = startResults(Controller)
+advance(0)
+expect(takeCues().run_lost == nil, "Results already showing at join stay silent")
+joinedStop()
+workspace:SetAttribute("RunState", "Active")
+advance(0)
 update(snapshot({ state = States.Ready }))
 endRun("Won")
 advance(3)

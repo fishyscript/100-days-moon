@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Rules = require(ReplicatedStorage.Shared.Modules.HUDBannerRules)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local CONFIG = HUDConfig.BANNER
 local MOTION = CONFIG.MOTION
 local OPENING = GameConfig.RUN_OPENING
@@ -29,6 +30,7 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 	local typeRevision = 0
 	local typeThread: thread? = nil
 	local current: Rules.Request? = nil
+	local quietRaidId = ""
 	local showing = false
 	local shownShotId = ""
 	local gui = Instance.new("ScreenGui")
@@ -248,6 +250,13 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 			settle()
 			group.Visible = true
 			local raid = request.kind == "raid"
+			-- A raid already running when this client first saw the run still gets its banner,
+			-- but its alarm is old news.
+			if not raid then
+				SoundCues.play("day_start")
+			elseif request.raidId ~= quietRaidId then
+				SoundCues.play("raid_alarm")
+			end
 			clip.AnchorPoint = Vector2.new(if raid then 0 else 0.5, 0.5)
 			clip.Position = UDim2.fromScale(if raid then 0 else 0.5, 0.5)
 			line.AnchorPoint = clip.AnchorPoint
@@ -351,6 +360,7 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 		}
 	end
 	local state = Rules.New(snapshot())
+	quietRaidId = stringAttribute(Workspace, RAID.ATTRIBUTES.ID)
 	local function refresh(): ()
 		if not alive then
 			return
@@ -361,6 +371,7 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 		local previousRun = state.runId
 		local request = Rules.Step(state, s)
 		if not s.active or s.recap or s.runId ~= previousRun then
+			quietRaidId = s.raidId
 			hide(true)
 			return
 		end

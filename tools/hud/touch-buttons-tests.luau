@@ -92,7 +92,16 @@ local environment: any = setmetatable({
 		end,
 	},
 }, { __index = getfenv() })
-local modules: any = { GameConfig = GameConfig }
+-- Records press cues; SoundCues itself is client audio with no offline engine.
+local cueVolumes: { [string]: number } = {}
+local modules: any = {
+	GameConfig = GameConfig,
+	SoundCues = {
+		play = function(name: string, options: any?): ()
+			cueVolumes[name] = if options and options.volume then options.volume else 1
+		end,
+	},
+}
 environment.require = function(token: any): any
 	local name = if type(token) == "string" then token else token._path
 	if modules[name] then
@@ -270,7 +279,12 @@ do
 	local press = Instance.new("InputObject")
 	press.UserInputType = Enum.UserInputType.Touch
 	press.UserInputState = Enum.UserInputState.Begin
+	table.clear(cueVolumes)
 	button.InputBegan:Fire(press)
+	expect(
+		cueVolumes.ui_click == environment.require("UIFeedbackConfig").TOUCH_BUTTON.PRESS_VOLUME,
+		"Press plays the soft click"
+	)
 	advance(1)
 	expect(button:FindFirstChildWhichIsA("UIScale").Scale == 0.91, "Press feedback reaches the actual button scale")
 	expect(button:FindFirstChild("Fill").BackgroundTransparency == 0.3, "Press feedback reaches the actual fill")

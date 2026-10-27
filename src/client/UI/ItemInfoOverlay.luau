@@ -11,7 +11,9 @@ local TweenService = game:GetService("TweenService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local TitleCase = require(ReplicatedStorage.Shared.Modules.TitleCase)
 
 export type InputKind = "Keyboard" | "Gamepad" | "Touch"
@@ -346,6 +348,7 @@ function ItemInfoOverlay.Mount(
 		if destroyed or suppressed or not hasTarget() then
 			return
 		end
+		SoundCues.play("ui_open", { volume = UIFeedbackConfig.ITEM_INFO.OPEN_VOLUME })
 		animationRevision += 1
 		local revision = animationRevision
 		cancelTweens()

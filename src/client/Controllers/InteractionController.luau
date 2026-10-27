@@ -217,6 +217,8 @@ local hoverSuppressedUntil = -math.huge
 local hoverElapsed = 0
 local itemInfoOverlay: ItemInfoOverlay.Handle? = nil
 local itemInfoTouchSuppressUntil = -math.huge
+-- Presentation only: the eat cue waits for Hunger to rise soon after this request.
+local lastEatRequestedAt = -math.huge
 
 local rightMousePending = false
 local rightMouseStartedAt = 0
@@ -1731,6 +1733,89 @@ local function setPresentedCFrame(item: BasePart, targetCFrame: CFrame)
 	item.CFrame = targetCFrame
 end
 
+-- Grab, predicted landing and eat sounds and dust for the local player (presentation
+-- only). One table keeps this module under Luau's 200-local limit.
+local WorldItemFeedback = {
+	CONFIG = require(ReplicatedStorage.Shared.Config.WorldFeedbackConfig),
+	SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues),
+	EffectPool = require(ReplicatedStorage.Shared.Modules.EffectPool),
+	probeParams = RaycastParams.new(),
+	grabbedItem = nil :: BasePart?,
+	lastHunger = nil :: number?,
+}
+WorldItemFeedback.probeParams.FilterType = Enum.RaycastFilterType.Exclude
+WorldItemFeedback.probeParams.RespectCanCollide = true
+
+function WorldItemFeedback.SurfaceCFrame(position: Vector3, normal: Vector3): CFrame
+	local up = if normal.Magnitude > VECTOR_EPSILON then normal.Unit else Vector3.yAxis
+	local reference = if math.abs(up.Y) < 0.99 then Vector3.yAxis else Vector3.xAxis
+	return CFrame.fromMatrix(position, reference:Cross(up).Unit, up)
+end
+
+function WorldItemFeedback.Land(item: BasePart, position: Vector3, normal: Vector3, speed: number): ()
+	local config = WorldItemFeedback.CONFIG.ITEM_LAND
+	if speed < config.MIN_SPEED then
+		return
+	end
+	local heavy = findTaggedAncestor(item, CARRYABLE_ASTRONAUT_TAG) ~= nil
+	WorldItemFeedback.SoundCues.playAt(config.CUE, position, {
+		volume = math.clamp(speed / config.FULL_VOLUME_SPEED, config.MIN_VOLUME_SCALE, 1),
+		pitch = if heavy then config.HEAVY_PITCH else nil,
+	})
+	WorldItemFeedback.EffectPool.play(config.EFFECT, WorldItemFeedback.SurfaceCFrame(position, normal))
+end
+
+-- A puff only where the item actually left the ground (not a hovering crafted output).
+function WorldItemFeedback.Grab(item: BasePart): ()
+	local config = WorldItemFeedback.CONFIG.ITEM_GRAB
+	WorldItemFeedback.SoundCues.play(config.CUE)
+	local excluded: { Instance } = { getCarryableRoot(item) }
+	local character = localPlayer.Character
+	if character ~= nil then
+		table.insert(excluded, character)
+	end
+	local params = WorldItemFeedback.probeParams
+	params.FilterDescendantsInstances = excluded
+	local reach = item.Size.Y / 2 + config.GROUND_PROBE_STUDS
+	local result = Workspace:Raycast(item.Position, Vector3.new(0, -reach, 0), params)
+	if result then
+		WorldItemFeedback.EffectPool.play(
+			config.EFFECT,
+			WorldItemFeedback.SurfaceCFrame(result.Position, result.Normal)
+		)
+	end
+end
+
+-- Fires on every drag state change; plays once per newly carried item.
+function WorldItemFeedback.OnDragStateChanged(): ()
+	local item = activeDraggedItem
+	if item == WorldItemFeedback.grabbedItem then
+		return
+	end
+	WorldItemFeedback.grabbedItem = item
+	if item ~= nil and item:IsDescendantOf(Workspace) then
+		WorldItemFeedback.Grab(item)
+	end
+end
+
+-- No reply packet exists for eating, so a Hunger rise right after a local eat request
+-- is the success signal; rises from joins, respawns and other sources stay silent.
+function WorldItemFeedback.OnHungerChanged(): ()
+	local value = localPlayer:GetAttribute(HUDConfig.VITALS.HUNGER_ATTRIBUTE)
+	local hunger = if type(value) == "number" then value else nil
+	local previous = WorldItemFeedback.lastHunger
+	WorldItemFeedback.lastHunger = hunger
+	if hunger == nil or previous == nil or hunger <= previous then
+		return
+	end
+	local config = WorldItemFeedback.CONFIG.EAT
+	if os.clock() - lastEatRequestedAt > config.CONFIRM_WINDOW_SECONDS then
+		return
+	end
+	lastEatRequestedAt = -math.huge
+	WorldItemFeedback.SoundCues.play(config.CUE)
+end
+
 function ReleasePresentationController.Clear()
 	if ReleasePresentationController.connection then
 		ReleasePresentationController.connection:Disconnect()
@@ -1804,9 +1889,12 @@ function ReleasePresentationController.Begin(item: BasePart, position: Vector3, 
 					releaseRaycastParams
 				)
 				if result then
+					local impactSpeed = presentation.velocity.Magnitude
 					presentation.position = result.Position + result.Normal * clearance
 					presentation.velocity = Vector3.zero
 					presentation.grounded = true
+					-- Once per release: grounded never resets for this presentation.
+					WorldItemFeedback.Land(item, result.Position, result.Normal, impactSpeed)
 				else
 					presentation.position += displacement
 				end
@@ -1966,6 +2054,7 @@ function InteractionController._requestEatItem(item: BasePart?)
 		action = ConsumableAction.Eat,
 		item = item,
 	})
+	lastEatRequestedAt = os.clock()
 end
 
 -- Keyboard players get the key for the hovered item in the item tag over the aim marker
@@ -2805,6 +2894,15 @@ function InteractionController.Init()
 		end
 	end)
 	Packets.DragState.listen(InteractionController._onDragState)
+	dragStateChanged.Event:Connect(WorldItemFeedback.OnDragStateChanged)
+	-- Seeded here so the first replicated Hunger (join, respawn) never counts as eating.
+	local hunger = localPlayer:GetAttribute(HUDConfig.VITALS.HUNGER_ATTRIBUTE)
+	WorldItemFeedback.lastHunger = if type(hunger) == "number" then hunger else nil
+	localPlayer:GetAttributeChangedSignal(HUDConfig.VITALS.HUNGER_ATTRIBUTE):Connect(WorldItemFeedback.OnHungerChanged)
+	WorldItemFeedback.EffectPool.warm({
+		WorldItemFeedback.CONFIG.ITEM_LAND.EFFECT,
+		WorldItemFeedback.CONFIG.ITEM_GRAB.EFFECT,
+	})
 
 	local function updateInteractionPresentation()
 		updateFuelIntakePresentation()

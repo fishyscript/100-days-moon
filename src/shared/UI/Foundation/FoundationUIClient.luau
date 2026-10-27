@@ -15,6 +15,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local FoundationApp = require(script.Parent.FoundationApp)
 local RaidCutsceneOverlay = require(script.Parent.RaidCutsceneOverlay)
 local RaidCutsceneStore = require(script.Parent.RaidCutsceneStore)
@@ -276,6 +277,9 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		root:render(e(React.Fragment, nil, {
 			Foundation = e(FoundationApp, {
 				onPendingRecapCommand = function(action: number)
+					if action ~= FoundationNetwork.PendingRunRecapCommandAction.Sync then
+						SoundCues.play("ui_confirm")
+					end
 					Packets.PendingRunRecapCommand.send({
 						action = action,
 						revision = pendingRecap.revision,
@@ -286,6 +290,9 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 					settingsBinding.SetReducedHudMotion(enabled)
 				end,
 				onRejoinCommand = function(action: number)
+					if action ~= FoundationNetwork.RejoinCommandAction.Sync then
+						SoundCues.play("ui_confirm")
+					end
 					Packets.RejoinCommand.send({
 						action = action,
 						revision = rejoin.revision,
@@ -360,7 +367,13 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 			and data.activeStep > 0
 			and data.activeStep ~= previousActiveStep
 		then
-			playConfiguredSound(GameConfig.FOUNDATION.HUD.ASSETS.OBJECTIVE_RECEIVED_SOUND)
+			-- The authored slot is blank, so the shared tip cue stands in until one is set.
+			local assetId = GameConfig.FOUNDATION.HUD.ASSETS.OBJECTIVE_RECEIVED_SOUND
+			if assetId ~= "" then
+				playConfiguredSound(assetId)
+			else
+				SoundCues.play("notify_tip")
+			end
 		end
 		tutorialHydrated = true
 		render()

@@ -200,6 +200,9 @@ local function normalizeData(data: any): PlayerProfileData?
 	data.Settings.SoundEffectsVolume =
 		normalizeVolume(data.Settings.SoundEffectsVolume, SETTINGS.DEFAULTS.SoundEffectsVolume)
 	data.Settings.PerformanceMode = data.Settings.PerformanceMode == true
+	-- "On" was never the saved default, so a save that has it on was the player's choice.
+	-- This also covers saves from before the flag, which Reconcile fills with false.
+	data.Settings.PerformanceModeChosen = data.Settings.PerformanceModeChosen == true or data.Settings.PerformanceMode
 	data.Settings.CameraShake = data.Settings.CameraShake ~= false
 	data.Tutorial.Status = if VALID_TUTORIAL_STATUS[data.Tutorial.Status] then data.Tutorial.Status else "NotStarted"
 	local tutorialVersion = finiteInteger(data.Tutorial.Version, 1, 255)
@@ -311,6 +314,10 @@ local function setSafeAttributes(player: Player, data: PlayerProfileData?)
 	player:SetAttribute("MusicVolume", settings.MusicVolume)
 	player:SetAttribute("SoundEffectsVolume", settings.SoundEffectsVolume)
 	player:SetAttribute("PerformanceMode", settings.PerformanceMode)
+	player:SetAttribute(
+		SETTINGS.PERFORMANCE_MODE_CHOSEN_ATTRIBUTE,
+		if data then data.Settings.PerformanceModeChosen else false
+	)
 	player:SetAttribute("CameraShake", settings.CameraShake)
 	player:SetAttribute(
 		GameConfig.CLASSES.ATTRIBUTES.EQUIPPED_CLASS_ID,
@@ -484,7 +491,13 @@ local function setSetting(player: Player, setting: SettingName, value: any): boo
 		return false
 	end
 	local data = PlayerDataService.GetProfileData(player)
-	if data == nil or data.Settings[setting] == value then
+	if data == nil then
+		return false
+	end
+	-- Flipping Performance Mode to its saved value still records the choice, because
+	-- the effective value before a choice is the device's default, not the saved one.
+	local firstPerformanceChoice = setting == "PerformanceMode" and not data.Settings.PerformanceModeChosen
+	if data.Settings[setting] == value and not firstPerformanceChoice then
 		return false
 	end
 	if setting == "ReducedHudMotion" then
@@ -495,6 +508,7 @@ local function setSetting(player: Player, setting: SettingName, value: any): boo
 		data.Settings.SoundEffectsVolume = value :: number
 	elseif setting == "PerformanceMode" then
 		data.Settings.PerformanceMode = value :: boolean
+		data.Settings.PerformanceModeChosen = true
 	elseif setting == "CameraShake" then
 		data.Settings.CameraShake = value :: boolean
 	end
@@ -567,6 +581,7 @@ local function savedDataHasMarker(lastSavedData: any, marker: SaveMarker?): bool
 			and savedSettings.MusicVolume == expected.MusicVolume
 			and savedSettings.SoundEffectsVolume == expected.SoundEffectsVolume
 			and savedSettings.PerformanceMode == expected.PerformanceMode
+			and savedSettings.PerformanceModeChosen == expected.PerformanceModeChosen
 			and savedSettings.CameraShake == expected.CameraShake
 	end
 	if string.sub(marker, 1, 6) == "Grant:" then

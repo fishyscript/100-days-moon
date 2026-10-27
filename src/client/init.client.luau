@@ -26,6 +26,8 @@ local AudioMixer = require(ReplicatedStorage.Shared.Modules.AudioMixer)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 AudioMixer.Start()
 GraphicsQuality.Start()
+-- Load UI and frequent cues now so the first press or hit is not silent.
+require(ReplicatedStorage.Shared.Modules.SoundCues).preload()
 
 script:SetAttribute(loadingConfig.CLIENT_LIFECYCLE_READY_ATTRIBUTE, false)
 

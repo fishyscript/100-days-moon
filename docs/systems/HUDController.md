@@ -500,7 +500,10 @@ Sources: [approved spec](../specs/new-game-hud.md#guide-and-settings-panels),
 - Step 7 introduced `PlayerSettingsClient.Get`/`Set` for local values and
   `Changed`; `Commit` emits the separate `Committed` event. Step 8 connects
   this API to the shared server profile as described below.
-  Defaults are MusicVolume 1, SoundEffectsVolume 1, PerformanceMode false,
+  Defaults are MusicVolume 1, SoundEffectsVolume 1, PerformanceMode false
+  (until a player sets it, the device default applies instead: on for
+  touch-first devices, off for PC and console; see
+  [PlayerDataSystem](PlayerDataSystem.md)),
   CameraShake true. Sliders clamp to 0–1, preserve the knob anchor and Y,
   and keep the knob within the track. Mouse/touch input events drive drag
   and track taps; only release commits a slider. The owning scroll view

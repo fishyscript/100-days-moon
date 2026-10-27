@@ -6,7 +6,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local CameraModeController = require(script.Parent.Parent.Parent.Controllers.CameraModeController)
 local HUDMotion = require(script.Parent.HUDMotion)
 local HUDMotionProxy = require(script.Parent.HUDMotionProxy)
@@ -20,12 +22,13 @@ type Controller = {
 }
 type Panel = { frame: Frame, close: GuiButton, revision: number }
 type Slider = { name: PlayerSettingsClient.Name, track: ImageLabel, knob: ImageButton, y: UDim }
-type Drag = { slider: Slider, input: InputObject, offset: number, scrolling: boolean }
+type Drag = { slider: Slider, input: InputObject, offset: number, scrolling: boolean, detent: number }
 
 local CONFIG = HUDConfig.PANELS
 local NAMES = HUDConfig.NAMES
 local SETTINGS = HUDConfig.SETTINGS
 local MOTION = HUDConfig.MOTION
+local FEEDBACK = UIFeedbackConfig.PANELS
 local localPlayer = Players.LocalPlayer
 local attentionConsumed = false
 local HUDPanels = {}
@@ -225,13 +228,17 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		end)
 	end
 
-	local function setOpen(nextPanel: Panel?): ()
+	-- Only player-driven opens and closes announce themselves; forced closes stay quiet.
+	local function setOpen(nextPanel: Panel?, announce: boolean?): ()
 		if nextPanel and not available() then
 			return
 		end
 		endDrag(false)
 		local previous = openPanel
 		openPanel = nextPanel
+		if announce and nextPanel ~= previous then
+			SoundCues.play(if nextPanel ~= nil then "ui_open" else "ui_close")
+		end
 		if guide then
 			if guide == nextPanel or guide == previous or changingTree then
 				animatePanel(guide, guide == nextPanel)
@@ -333,7 +340,14 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		local travel = slider.track.AbsoluteSize.X - width
 		if travel > 0 then
 			local value = (input.Position.X - slider.track.AbsolutePosition.X - width / 2 - active.offset) / travel
-			PlayerSettingsClient.Set(slider.name, math.clamp(value, SETTINGS.MIN_VOLUME, SETTINGS.MAX_VOLUME))
+			local clamped = math.clamp(value, SETTINGS.MIN_VOLUME, SETTINGS.MAX_VOLUME)
+			PlayerSettingsClient.Set(slider.name, clamped)
+			-- After Set, so the Sound Effects tick previews the new level.
+			local detent = math.floor(clamped / FEEDBACK.SLIDER_DETENT_STEP + 0.5)
+			if detent ~= active.detent then
+				active.detent = detent
+				SoundCues.play("ui_hover")
+			end
 		end
 	end
 
@@ -361,11 +375,15 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			then
 				return
 			end
+			local current = PlayerSettingsClient.Get(name)
 			drag = {
 				slider = slider,
 				input = input,
 				scrolling = scroll.ScrollingEnabled,
 				offset = if onKnob then input.Position.X - knob.AbsolutePosition.X - knob.AbsoluteSize.X / 2 else 0,
+				detent = if type(current) == "number"
+					then math.floor(current / FEEDBACK.SLIDER_DETENT_STEP + 0.5)
+					else -1,
 			}
 			PlayerSettingsClient.BeginPreview(name)
 			scroll.ScrollingEnabled = false
@@ -448,6 +466,9 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				swapPending = current ~= nil
 				PlayerSettingsClient.Set(name, enabled)
 				PlayerSettingsClient.Commit(name)
+				SoundCues.play("ui_click", {
+					pitch = if enabled then FEEDBACK.TOGGLE_ON_PITCH else FEEDBACK.TOGGLE_OFF_PITCH,
+				})
 				if current then
 					for _, button in { on, off } do
 						local buttonScale = current:scale(button)
@@ -578,7 +599,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		table.insert(
 			bindingConnections,
 			close.Activated:Connect(function(): ()
-				setOpen(nil)
+				setOpen(nil, true)
 			end)
 		)
 		return { frame = frame, close = close, revision = 0 }
@@ -603,6 +624,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 					if isGuide then
 						stopPulse()
 					end
+					SoundCues.play("ui_hover")
 					current:play(buttonScale, { Scale = MOTION.BUTTON_HOVER.SCALE }, "BUTTON_HOVER")
 				end
 			end)
@@ -725,7 +747,8 @@ function HUDPanels.Start(controller: Controller): () -> ()
 					help.Activated:Connect(function(): ()
 						attentionConsumed = true
 						stopPulse()
-						setOpen(if openPanel == guide then nil else guide)
+						SoundCues.play("ui_click")
+						setOpen(if openPanel == guide then nil else guide, true)
 					end)
 				)
 				table.insert(bindingConnections, help:GetPropertyChangedSignal("Visible"):Connect(refreshAvailability))
@@ -735,7 +758,8 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				table.insert(
 					bindingConnections,
 					options.Activated:Connect(function(): ()
-						setOpen(if openPanel == settings then nil else settings)
+						SoundCues.play("ui_click")
+						setOpen(if openPanel == settings then nil else settings, true)
 					end)
 				)
 			end
@@ -753,7 +777,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				then
 					return Enum.ContextActionResult.Pass
 				end
-				setOpen(if openPanel == guide then nil else guide)
+				setOpen(if openPanel == guide then nil else guide, true)
 				return Enum.ContextActionResult.Sink
 			end,
 			false,

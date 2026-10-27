@@ -1,4 +1,292 @@
 {
+ "alien_death": {
+  "files": [
+   "alien_death/alien_death_1.mp3",
+   "alien_death/alien_death_2.mp3",
+   "alien_death/alien_death_3.mp3"
+  ],
+  "fingerprint": "555b75338a0060f067cb912364396533336e891e40d1fd638318e6d58392a370"
+ },
+ "alien_hit": {
+  "files": [
+   "alien_hit/alien_hit_1.mp3",
+   "alien_hit/alien_hit_2.mp3",
+   "alien_hit/alien_hit_3.mp3"
+  ],
+  "fingerprint": "11882d7ffd9f924f07bd35121bc804f428fd0141176fb7e07113dc9da345599b"
+ },
+ "alien_hurt": {
+  "files": [
+   "alien_hurt/alien_hurt_1.mp3",
+   "alien_hurt/alien_hurt_2.mp3",
+   "alien_hurt/alien_hurt_3.mp3"
+  ],
+  "fingerprint": "97e8674b05bcd8c9a14fb755941a3e054d514da3f5c3bda1392fcd2dbbd3d356"
+ },
+ "cache_open": {
+  "files": [
+   "cache_open/cache_open_1.mp3",
+   "cache_open/cache_open_2.mp3",
+   "cache_open/cache_open_3.mp3"
+  ],
+  "fingerprint": "65ed30a4b63f0c11c87f8c634790b9097c23fd31c4bbfaadb5153ed4f1460dcd"
+ },
+ "countdown_tick": {
+  "files": [
+   "countdown_tick/countdown_tick_1.mp3",
+   "countdown_tick/countdown_tick_2.mp3",
+   "countdown_tick/countdown_tick_3.mp3"
+  ],
+  "fingerprint": "64568be96aa0132cf02c6b3a8332fd4e6c9487eb5b5cea1bfe1d334286809160"
+ },
+ "craft_complete": {
+  "files": [
+   "craft_complete/craft_complete_1.mp3",
+   "craft_complete/craft_complete_2.mp3",
+   "craft_complete/craft_complete_3.mp3"
+  ],
+  "fingerprint": "1d86528e8c01a319f57984c3f2463bd4c119ebf2bb82ee396175dad811197557"
+ },
+ "day_start": {
+  "files": [
+   "day_start/day_start_1.mp3",
+   "day_start/day_start_2.mp3",
+   "day_start/day_start_3.mp3"
+  ],
+  "fingerprint": "a39cb98a7433b202d0643e8e0192d59205c4726324a8a879364a72edacb1d453"
+ },
+ "distant_rumble": {
+  "files": [
+   "distant_rumble/distant_rumble_1.mp3",
+   "distant_rumble/distant_rumble_2.mp3",
+   "distant_rumble/distant_rumble_3.mp3"
+  ],
+  "fingerprint": "014bb8a327695a7b29824cda282ae620026abf38fb4b73209eeadfebb7828b90"
+ },
+ "dome_pass": {
+  "files": [
+   "dome_pass/dome_pass_1.mp3",
+   "dome_pass/dome_pass_2.mp3",
+   "dome_pass/dome_pass_3.mp3"
+  ],
+  "fingerprint": "c935bb693188159148d7decbd309a0bdeb617fa64c0631bb5d57326e3b4f2841"
+ },
+ "eat_food": {
+  "files": [
+   "eat_food/eat_food_1.mp3",
+   "eat_food/eat_food_2.mp3",
+   "eat_food/eat_food_3.mp3"
+  ],
+  "fingerprint": "c6f8807543959e0f3c2536494daa50d1e34adeeacd7772cfdbd951703f1ebfdb"
+ },
+ "generator_low_fuel": {
+  "files": [
+   "generator_low_fuel/generator_low_fuel_1.mp3",
+   "generator_low_fuel/generator_low_fuel_2.mp3",
+   "generator_low_fuel/generator_low_fuel_3.mp3"
+  ],
+  "fingerprint": "484f18caf4b415a8993f36011a02b611448fa9e84fd1d887e8243eab9975b891"
+ },
+ "hit_confirm": {
+  "files": [
+   "hit_confirm/hit_confirm_1.mp3",
+   "hit_confirm/hit_confirm_2.mp3",
+   "hit_confirm/hit_confirm_3.mp3"
+  ],
+  "fingerprint": "617a1d213c07ca125eb61d7caa760771609e45b0b68f973de9c26bef46ea9a0f"
+ },
+ "item_acquired": {
+  "files": [
+   "item_acquired/item_acquired_1.mp3",
+   "item_acquired/item_acquired_2.mp3",
+   "item_acquired/item_acquired_3.mp3"
+  ],
+  "fingerprint": "1059bf2ba37fa4e4e0140a6cc301fb2af3d0348e806423af6cf0ecff9f6fbde5"
+ },
+ "item_grab": {
+  "files": [
+   "item_grab/item_grab_1.mp3",
+   "item_grab/item_grab_2.mp3",
+   "item_grab/item_grab_3.mp3"
+  ],
+  "fingerprint": "15f49d733e7f88435d443f59a58ddc892273a56ec390ac469c59d8b6de828641"
+ },
+ "item_land": {
+  "files": [
+   "item_land/item_land_1.mp3",
+   "item_land/item_land_2.mp3",
+   "item_land/item_land_3.mp3"
+  ],
+  "fingerprint": "55b2aa780e90a5d743ec09e2886e05affa531d16ca402890f75d87fdd6449888"
+ },
+ "jump_pushoff": {
+  "files": [
+   "jump_pushoff/jump_pushoff_1.mp3",
+   "jump_pushoff/jump_pushoff_2.mp3",
+   "jump_pushoff/jump_pushoff_3.mp3"
+  ],
+  "fingerprint": "076a5e39cfffcca7e01157ef317ee5fcd537fd69266c4202a3808bf2fc8e6895"
+ },
+ "land_thud": {
+  "files": [
+   "land_thud/land_thud_1.mp3",
+   "land_thud/land_thud_2.mp3",
+   "land_thud/land_thud_3.mp3"
+  ],
+  "fingerprint": "a113c0073258eae18384ad20bedd7cb30d894beba51632b75ad5d7321218cb97"
+ },
+ "notify_good": {
+  "files": [
+   "notify_good/notify_good_1.mp3",
+   "notify_good/notify_good_2.mp3",
+   "notify_good/notify_good_3.mp3"
+  ],
+  "fingerprint": "b1e6b76bc3d31de5e0ded56c45225e22d6b9a766be6edc13178b4aa039ea8a98"
+ },
+ "notify_problem": {
+  "files": [
+   "notify_problem/notify_problem_1.mp3",
+   "notify_problem/notify_problem_2.mp3",
+   "notify_problem/notify_problem_3.mp3"
+  ],
+  "fingerprint": "82743603ecd4d7fea8108cd5a7dd7ac30feb042e01856e32574b69a471c8cd75"
+ },
+ "notify_tip": {
+  "files": [
+   "notify_tip/notify_tip_1.mp3",
+   "notify_tip/notify_tip_2.mp3",
+   "notify_tip/notify_tip_3.mp3"
+  ],
+  "fingerprint": "b873776932c65b422c9b8bfa029f49f0c779efa8871f72a3f81bf7e5ba985679"
+ },
+ "ore_break_crystal": {
+  "files": [
+   "ore_break_crystal/ore_break_crystal_1.mp3",
+   "ore_break_crystal/ore_break_crystal_2.mp3",
+   "ore_break_crystal/ore_break_crystal_3.mp3"
+  ],
+  "fingerprint": "0a0e6ceb959d7e11ae0319f4fb89137898ebaf166a33f85ce35b85f7c30b71ba"
+ },
+ "ore_break_metal": {
+  "files": [
+   "ore_break_metal/ore_break_metal_1.mp3",
+   "ore_break_metal/ore_break_metal_2.mp3",
+   "ore_break_metal/ore_break_metal_3.mp3"
+  ],
+  "fingerprint": "7457977456583b9dd4d3a4c81333155fbb831ceed73d68e287a41bf0192d03b4"
+ },
+ "ore_break_rock": {
+  "files": [
+   "ore_break_rock/ore_break_rock_1.mp3",
+   "ore_break_rock/ore_break_rock_2.mp3",
+   "ore_break_rock/ore_break_rock_3.mp3"
+  ],
+  "fingerprint": "853b4ef49616c7533f92201ea8546bbb44564f5546aefee0a3f9d83c96f704e0"
+ },
+ "ore_hit_crystal": {
+  "files": [
+   "ore_hit_crystal/ore_hit_crystal_1.mp3",
+   "ore_hit_crystal/ore_hit_crystal_2.mp3",
+   "ore_hit_crystal/ore_hit_crystal_3.mp3"
+  ],
+  "fingerprint": "33f9e689d49a155dc9be44ac34fd1e0aa363c812bec3b47fea928625f22f658c"
+ },
+ "ore_hit_metal": {
+  "files": [
+   "ore_hit_metal/ore_hit_metal_1.mp3",
+   "ore_hit_metal/ore_hit_metal_2.mp3",
+   "ore_hit_metal/ore_hit_metal_3.mp3"
+  ],
+  "fingerprint": "97b9559a9060d03686fca2ced1038131ba0bf66ab96057c1ed782d0389feff76"
+ },
+ "oxygen_critical": {
+  "files": [
+   "oxygen_critical/oxygen_critical_1.mp3",
+   "oxygen_critical/oxygen_critical_2.mp3",
+   "oxygen_critical/oxygen_critical_3.mp3"
+  ],
+  "fingerprint": "4ee4b340f3d49488c043da283356813e9d6c0cf04be76324a14eb4f23bee6b0e"
+ },
+ "oxygen_refill": {
+  "files": [
+   "oxygen_refill/oxygen_refill_1.mp3",
+   "oxygen_refill/oxygen_refill_2.mp3",
+   "oxygen_refill/oxygen_refill_3.mp3"
+  ],
+  "fingerprint": "dbbeb36921028bc04a497c01e867e4ff4b858d1ca82beb2b81339a250ba1a51d"
+ },
+ "player_hurt": {
+  "files": [
+   "player_hurt/player_hurt_1.mp3",
+   "player_hurt/player_hurt_2.mp3",
+   "player_hurt/player_hurt_3.mp3"
+  ],
+  "fingerprint": "f4c99b64402de68acb617f0ba1064e5a2d7119818dd3d32ccd4d3b455bb3a8a4"
+ },
+ "purchase_success": {
+  "files": [
+   "purchase_success/purchase_success_1.mp3",
+   "purchase_success/purchase_success_2.mp3",
+   "purchase_success/purchase_success_3.mp3"
+  ],
+  "fingerprint": "0b5c30c5ae26a103711e507ebf7505bd404a4f6b23f94b90e8a9831ea235522b"
+ },
+ "raid_alarm": {
+  "files": [
+   "raid_alarm/raid_alarm_1.mp3",
+   "raid_alarm/raid_alarm_2.mp3",
+   "raid_alarm/raid_alarm_3.mp3"
+  ],
+  "fingerprint": "2b2e1a9d4f069d4d4fa3a99a054a34382942f4dfb5fe2382bd612080e00cab9c"
+ },
+ "raid_drop_impact": {
+  "files": [
+   "raid_drop_impact/raid_drop_impact_1.mp3",
+   "raid_drop_impact/raid_drop_impact_2.mp3",
+   "raid_drop_impact/raid_drop_impact_3.mp3"
+  ],
+  "fingerprint": "68371681985f0918894c43c34f8b317d9ab94deda7275cfffc12dc52fe99b77c"
+ },
+ "rescue_chime": {
+  "files": [
+   "rescue_chime/rescue_chime_1.mp3",
+   "rescue_chime/rescue_chime_2.mp3",
+   "rescue_chime/rescue_chime_3.mp3"
+  ],
+  "fingerprint": "ee1d741e067bf55ead038a872a5b7b7d30b4724986e7ecdc348ef747fd7b9abc"
+ },
+ "rifle_empty": {
+  "files": [
+   "rifle_empty/rifle_empty_1.mp3",
+   "rifle_empty/rifle_empty_2.mp3",
+   "rifle_empty/rifle_empty_3.mp3"
+  ],
+  "fingerprint": "5b25de538c64851076c24f31ce706a1c1264f88cfd6fcd46bf4a317e802d7459"
+ },
+ "run_lost": {
+  "files": [
+   "run_lost/run_lost_1.mp3",
+   "run_lost/run_lost_2.mp3",
+   "run_lost/run_lost_3.mp3"
+  ],
+  "fingerprint": "41924b766e695ba3c8906c5a6435f6826f9109932e0c19ba91814033a4cf62a5"
+ },
+ "run_won": {
+  "files": [
+   "run_won/run_won_1.mp3",
+   "run_won/run_won_2.mp3",
+   "run_won/run_won_3.mp3"
+  ],
+  "fingerprint": "b17e01c211bb627646c900b0437d649efe689cecbd7458a474598fb10d296f22"
+ },
+ "sack_store": {
+  "files": [
+   "sack_store/sack_store_1.mp3",
+   "sack_store/sack_store_2.mp3",
+   "sack_store/sack_store_3.mp3"
+  ],
+  "fingerprint": "70f01dfd23d289f7d07b79f4c8d3d3896d352f6c53eda1ae92ace74ba4bc2d4e"
+ },
  "shield_collapse": {
   "files": [
    "shield_collapse/shield_collapse_1.mp3",
@@ -6,5 +294,77 @@
    "shield_collapse/shield_collapse_3.mp3"
   ],
   "fingerprint": "c6cee02c915077ac2159c2050714dc1468a4800fa116ff49e51e4f5427f43612"
+ },
+ "shield_hit": {
+  "files": [
+   "shield_hit/shield_hit_1.mp3",
+   "shield_hit/shield_hit_2.mp3",
+   "shield_hit/shield_hit_3.mp3"
+  ],
+  "fingerprint": "809135cacd04e6695609df0d5d41454519e7762da550bc74153dd226d952be04"
+ },
+ "suit_ambience": {
+  "files": [
+   "suit_ambience/suit_ambience_1.mp3",
+   "suit_ambience/suit_ambience_2.mp3",
+   "suit_ambience/suit_ambience_3.mp3"
+  ],
+  "fingerprint": "ef6110cfcd4487d8c4164f30c4c24a5d713ab5f7a2f7ede9273ecc251cc3aac5"
+ },
+ "teleport_launch": {
+  "files": [
+   "teleport_launch/teleport_launch_1.mp3",
+   "teleport_launch/teleport_launch_2.mp3",
+   "teleport_launch/teleport_launch_3.mp3"
+  ],
+  "fingerprint": "06951f327558b9186bba40c524f26f73e51914ae296403d3248b1951106c133b"
+ },
+ "ui_click": {
+  "files": [
+   "ui_click/ui_click_1.mp3",
+   "ui_click/ui_click_2.mp3",
+   "ui_click/ui_click_3.mp3"
+  ],
+  "fingerprint": "2d294614486d1028bc6420a783a68e850c45b5e0cc372b3f8ab0ed4a1fe58176"
+ },
+ "ui_close": {
+  "files": [
+   "ui_close/ui_close_1.mp3",
+   "ui_close/ui_close_2.mp3",
+   "ui_close/ui_close_3.mp3"
+  ],
+  "fingerprint": "c15acb5351c619883ea3c0b3199a65115667aa68349a1b4c4cf98e4a2d589258"
+ },
+ "ui_confirm": {
+  "files": [
+   "ui_confirm/ui_confirm_1.mp3",
+   "ui_confirm/ui_confirm_2.mp3",
+   "ui_confirm/ui_confirm_3.mp3"
+  ],
+  "fingerprint": "1ce3c5d7fbf0e1ecebba578f87ca8a98c3306054def0efd98f3ea8015cf88960"
+ },
+ "ui_error": {
+  "files": [
+   "ui_error/ui_error_1.mp3",
+   "ui_error/ui_error_2.mp3",
+   "ui_error/ui_error_3.mp3"
+  ],
+  "fingerprint": "da079f9cc2557848e7a94d8cd2b691f0a8441147a12f459100bfe2a7d00674fc"
+ },
+ "ui_hover": {
+  "files": [
+   "ui_hover/ui_hover_1.mp3",
+   "ui_hover/ui_hover_2.mp3",
+   "ui_hover/ui_hover_3.mp3"
+  ],
+  "fingerprint": "245b0877093233002f5a11e6f4feb2c32875abdc381b9f5f237585b42319192b"
+ },
+ "ui_open": {
+  "files": [
+   "ui_open/ui_open_1.mp3",
+   "ui_open/ui_open_2.mp3",
+   "ui_open/ui_open_3.mp3"
+  ],
+  "fingerprint": "59712e17677f729e27017a63c5034e3d85750bbc506dfa6c51ef1593e4106bb4"
  }
 }

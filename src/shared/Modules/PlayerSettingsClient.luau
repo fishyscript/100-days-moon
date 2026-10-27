@@ -1,6 +1,8 @@
 --!strict
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local FoundationConfig = require(ReplicatedStorage.Shared.Config.FoundationConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 
@@ -24,7 +26,24 @@ export type Binding = {
 }
 
 local SETTINGS = HUDConfig.SETTINGS
-local DEFAULTS: { [Name]: Value } = SETTINGS.DEFAULTS
+local FOUNDATION_SETTINGS = FoundationConfig.SETTINGS
+local PERFORMANCE_CHOSEN = FOUNDATION_SETTINGS.PERFORMANCE_MODE_CHOSEN_ATTRIBUTE
+
+-- Until the player sets Performance Mode, touch-first devices (phones, tablets) run it
+-- on and PC and console run it off. Read once: a tablet that later reports a keyboard
+-- keeps the default it started with.
+local function devicePerformanceDefault(): boolean
+	local touchFirst = UserInputService.TouchEnabled
+		and not UserInputService.KeyboardEnabled
+		and not GuiService:IsTenFootInterface()
+	return if touchFirst
+		then FOUNDATION_SETTINGS.TOUCH_PERFORMANCE_MODE_DEFAULT
+		else FOUNDATION_SETTINGS.OTHER_PERFORMANCE_MODE_DEFAULT
+end
+
+local DEVICE_PERFORMANCE_DEFAULT = devicePerformanceDefault()
+local DEFAULTS: { [Name]: Value } = table.clone(SETTINGS.DEFAULTS)
+DEFAULTS["PerformanceMode" :: Name] = DEVICE_PERFORMANCE_DEFAULT
 local values: { [Name]: Value } = table.clone(DEFAULTS)
 local authoritativeValues: { [Name]: Value } = table.clone(DEFAULTS)
 local previews: { [Name]: boolean } = {}
@@ -107,9 +126,10 @@ function PlayerSettingsClient.Start(player: Player): Binding
 			return
 		end
 		local attribute = player:GetAttribute(name)
-		local value = if type(attribute) == "number" or type(attribute) == "boolean"
-			then attribute
-			else SETTINGS.DEFAULTS[name]
+		local value = if type(attribute) == "number" or type(attribute) == "boolean" then attribute else DEFAULTS[name]
+		if name == "PerformanceMode" and player:GetAttribute(PERFORMANCE_CHOSEN) ~= true then
+			value = DEVICE_PERFORMANCE_DEFAULT
+		end
 		authoritativeValues[name] = value
 		if not previews[name] then
 			PlayerSettingsClient.Set(name, value)
@@ -210,6 +230,12 @@ function PlayerSettingsClient.Start(player: Player): Binding
 	end
 	table.insert(
 		connections,
+		player:GetAttributeChangedSignal(PERFORMANCE_CHOSEN):Connect(function(): ()
+			syncAttribute("PerformanceMode")
+		end)
+	)
+	table.insert(
+		connections,
 		committed.Event:Connect(function(name: Name, value: Value): ()
 			enqueue(actions[name], value == true, if type(value) == "number" then value else 0)
 		end)
@@ -230,8 +256,13 @@ function PlayerSettingsClient.Start(player: Player): Binding
 						request.action == FoundationNetwork.SettingsAction.SetSoundEffectsVolume
 					then snapshot.soundEffectsVolume == request.value
 					elseif
-						request.action == FoundationNetwork.SettingsAction.SetPerformanceMode
-					then snapshot.performanceMode == request.enabled
+						request.action
+						== FoundationNetwork.SettingsAction.SetPerformanceMode -- A first choice must also be recorded, or a dropped request whose value					-- matched the old save would never retry and would later revert.
+
+
+					then snapshot.performanceMode == request.enabled and player:GetAttribute(
+						PERFORMANCE_CHOSEN
+					) == true
 					elseif request.action == FoundationNetwork.SettingsAction.SetCameraShake then snapshot.cameraShake
 						== request.enabled
 					else snapshot.reducedHudMotion == request.enabled

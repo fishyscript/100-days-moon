@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local ClassMenuView = require(script.Parent.Parent.UI.ClassMenuView)
 local ClassMenuReveal = require(script.Parent.Parent.UI.ClassMenuReveal)
 local ClassShopController = require(script.Parent.ClassShopController)
@@ -492,6 +493,7 @@ function Controller.Close(immediate: boolean?)
 		return
 	end
 	setState("Closing")
+	SoundCues.play("ui_close")
 	local function isCurrent(): boolean
 		return revision == token and session == current
 	end
@@ -815,6 +817,7 @@ function Controller.Open(): boolean
 			end)
 		end
 		setState("Opening")
+		SoundCues.play("ui_open")
 		gui.Enabled = true
 		currentReveal:Open(isCurrent, reducedMotion(), onCardsVisible)
 		revealComplete = true

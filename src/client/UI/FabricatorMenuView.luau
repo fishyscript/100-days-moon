@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config.GameConfig).CRAFTING.MENU
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Rules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local Layout = require(script.Parent.FabricatorMenuLayout)
 local Reveal = require(script.Parent.FabricatorMenuReveal)
 
@@ -28,6 +29,7 @@ export type View = {
 	SetVisible: (self: View, visible: boolean) -> (),
 	Activate: (self: View, intent: string, recipeId: string?) -> (),
 	Reject: (self: View) -> (),
+	Accept: (self: View) -> (),
 	Destroy: (self: View) -> (),
 }
 local MenuView = {}
@@ -330,6 +332,8 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 					end
 				end)
 			else
+				-- Opening keeps its authored hologram sound (CraftingUIController.syncSession).
+				SoundCues.play("ui_close")
 				if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
 					GuiService.SelectedObject = nil
 				end
@@ -342,9 +346,17 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 				end)
 			end
 		end,
+		-- Every refusal lands here: a local not-ready press and a server reject.
 		Reject = function(_self: View): ()
 			if not destroyed then
+				SoundCues.play("ui_error")
 				motion:Feedback(layout.craftText, layout.craft)
+			end
+		end,
+		Accept = function(_self: View): ()
+			if not destroyed then
+				SoundCues.play("ui_confirm")
+				motion:Success(layout.craft)
 			end
 		end,
 		Destroy = function(_self: View): ()

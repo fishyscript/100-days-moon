@@ -744,6 +744,39 @@ if suite == "settings" then
 		check(profile.saves == 1, "unchanged request scheduled another save")
 		removePlayer(p)
 	end
+	-- Performance Mode records whether the player chose it. Saves from before the flag
+	-- count "on" as a choice, since it was never the default.
+	local chosenName = config.SETTINGS.PERFORMANCE_MODE_CHOSEN_ATTRIBUTE
+	check(profileTemplate.Create().Settings.PerformanceModeChosen == false, "template starts unchosen")
+	for _, case in { { saved = true, chosen = true }, { saved = false, chosen = false } } do
+		local p = newPlayer({ PerformanceMode = case.saved })
+		check(data.GetProfileData(p).Settings.PerformanceModeChosen == case.chosen, "legacy chosen migration")
+		check(p:GetAttribute(chosenName) == case.chosen, "chosen attribute published")
+		removePlayer(p)
+	end
+	local keptChoice = newPlayer({ PerformanceMode = false, PerformanceModeChosen = true })
+	check(data.GetProfileData(keptChoice).Settings.PerformanceModeChosen == true, "saved choice kept")
+	removePlayer(keptChoice)
+	local firstChoice = newPlayer({})
+	local firstProfile = current(firstChoice)
+	local beforeChoice = #packet("ProfileSnapshot").sent
+	commit(firstChoice, action.SetPerformanceMode, false)
+	check(
+		firstProfile.Data.Settings.PerformanceModeChosen == true and firstProfile.Data.Settings.PerformanceMode == false,
+		"first choice of the saved value is recorded"
+	)
+	check(firstChoice:GetAttribute(chosenName) == true, "first choice publishes the flag")
+	check(#packet("ProfileSnapshot").sent == beforeChoice + 1, "first choice publishes once")
+	advance(0.21)
+	commit(firstChoice, action.SetPerformanceMode, false)
+	check(#packet("ProfileSnapshot").sent == beforeChoice + 1, "repeated choice is a no-op")
+	advance(config.PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS)
+	check(
+		firstProfile.saves == 1 and firstProfile.LastSavedData.Settings.PerformanceModeChosen == true,
+		"choice persisted"
+	)
+	removePlayer(firstChoice)
+
 	for _, command in { action.SetMusicVolume, action.SetSoundEffectsVolume } do
 		local boundaryPlayer = newPlayer({})
 		local before = #packet("ProfileSnapshot").sent
@@ -809,6 +842,8 @@ if suite == "settings" then
 		expected[command.name] = command.value
 		advance(0.21)
 	end
+	-- Setting Performance Mode also records that the player chose it.
+	expected.PerformanceModeChosen = true
 	advance(config.PROFILE.SETTINGS_SAVE_DEBOUNCE_SECONDS)
 	check(profile.saves == 1, "mixed changes did not coalesce")
 	assertSettings(profile.LastSavedData.Settings, expected, "mixed changes persisted")
@@ -861,6 +896,13 @@ if suite == "settings" then
 		advance(0.2)
 		check(confirmed == false, "stale " .. name .. " incorrectly confirmed whole Settings")
 	end
+	savedSettingsOverrides = { PerformanceModeChosen = false }
+	local staleChoice = nil
+	taskFixture.spawn(function()
+		staleChoice = data.SaveAndConfirm(p, { settings = copy(expected) }, 0.1)
+	end)
+	advance(0.2)
+	check(staleChoice == false, "stale PerformanceModeChosen incorrectly confirmed whole Settings")
 	savedSettingsOverrides = nil
 	local confirmed = nil
 	taskFixture.spawn(function()

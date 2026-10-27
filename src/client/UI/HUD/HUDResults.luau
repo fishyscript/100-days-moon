@@ -4,11 +4,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local RunRecapStore = require(ReplicatedStorage.Shared.UI.Foundation.RunRecapStore)
 local CameraModeController = require(script.Parent.Parent.Parent.Controllers.CameraModeController)
 local HUDMotion = require(script.Parent.HUDMotion)
 local CONFIG = HUDConfig.RESULTS
+local FEEDBACK = UIFeedbackConfig.RESULTS
 local STATES = FoundationNetwork.RunRecapState
 local localPlayer = Players.LocalPlayer
 
@@ -90,6 +93,7 @@ function HUDResults.Start(controller: Controller): () -> ()
 	local bannerTimer: thread? = nil
 	local bannerFadeTimer: thread? = nil
 	local countdown: thread? = nil
+	local tickedSecond = -1
 	local previousSnapshot = RunRecapStore.GetSnapshot()
 	local lastWorldState = Workspace:GetAttribute(HUDConfig.ATTRIBUTES.RUN_STATE)
 	local panelShown = false
@@ -251,6 +255,12 @@ function HUDResults.Start(controller: Controller): () -> ()
 		if snapshot and snapshot.state == STATES.Ready and countdown == nil then
 			countdown = task.delay(CONFIG.COUNTDOWN_SECONDS, function(): ()
 				countdown = nil
+				local latest = RunRecapStore.GetSnapshot()
+				local remaining = if latest then whole(math.ceil(latest.returnAt - Workspace:GetServerTimeNow())) else 0
+				if remaining > 0 and remaining <= FEEDBACK.COUNTDOWN_TICK_SECONDS and remaining ~= tickedSecond then
+					tickedSecond = remaining
+					SoundCues.play("countdown_tick")
+				end
 				render()
 			end)
 		elseif (snapshot == nil or snapshot.state ~= STATES.Ready) and countdown then
@@ -259,11 +269,16 @@ function HUDResults.Start(controller: Controller): () -> ()
 		end
 	end
 
-	local function begin(nextResult: string): ()
+	-- A run that had already ended when this client started shows its results silently.
+	local function begin(nextResult: string, announce: boolean): ()
 		if result ~= nil then
 			return
 		end
 		result, bannerDone = nextResult, false
+		tickedSecond = -1
+		if announce then
+			SoundCues.play(if nextResult == "Won" then "run_won" else "run_lost")
+		end
 		-- This is a content reading hold, independent of reduced-motion animation.
 		bannerFadeTimer = task.delay(
 			math.max(0, CONFIG.BANNER_SECONDS - HUDConfig.MOTION.RESULTS_BANNER_OUT.DURATION),
@@ -430,8 +445,8 @@ function HUDResults.Start(controller: Controller): () -> ()
 		table.insert(
 			boundConnections,
 			button.Activated:Connect(function(): ()
-				if result ~= nil and bannerDone then
-					RunRecapStore.RequestReady()
+				if result ~= nil and bannerDone and RunRecapStore.RequestReady() then
+					SoundCues.play("ui_confirm")
 				end
 			end)
 		)
@@ -512,7 +527,7 @@ function HUDResults.Start(controller: Controller): () -> ()
 		if snapshot then
 			local ended = terminal(Workspace:GetAttribute(HUDConfig.ATTRIBUTES.RUN_STATE))
 			if ended then
-				begin(ended)
+				begin(ended, true)
 			end
 		elseif previousSnapshot ~= nil then
 			clear()
@@ -527,7 +542,7 @@ function HUDResults.Start(controller: Controller): () -> ()
 			local state = Workspace:GetAttribute(HUDConfig.ATTRIBUTES.RUN_STATE)
 			local ended = terminal(state)
 			if ended then
-				begin(ended)
+				begin(ended, true)
 			elseif state ~= lastWorldState then
 				clear()
 			end
@@ -537,7 +552,7 @@ function HUDResults.Start(controller: Controller): () -> ()
 	reconcile()
 	local ended = terminal(lastWorldState)
 	if ended then
-		begin(ended)
+		begin(ended, false)
 	end
 	return function(): ()
 		if not alive then

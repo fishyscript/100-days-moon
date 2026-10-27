@@ -1983,3 +1983,44 @@ controls spec decision, then the raid pacing measurement.
 - **Next / open (verify):** check the lag on a phone or a published test
   server before spending more on it. If it holds there, the untried option is
   a short catch-up seek of `TimePosition` when playback starts late.
+
+## 2026-10-26 - Claude - Polish pass: sounds, effects, ambience (WIP)
+
+- **Changed:** the human asked for a broad polish pass (UI, mining, combat
+  and ambience sounds and VFX, dust motes, dynamic lighting) without spec
+  approval, with approval only at commit (chat, 2026-10-26). Branch
+  `claude/polish-vfx-sfx`.
+  - Performance Mode now defaults by device until the player sets it: on
+    for touch-first devices, off for PC and console, through a saved
+    `PerformanceModeChosen` flag ([PlayerDataSystem](systems/PlayerDataSystem.md)).
+    Settings client, panels and profile tests pass.
+  - New shared players [SoundCues and EffectPool](systems/SoundCues.md);
+    effect templates are generated from `tools/vfx/` into
+    `src/shared/EffectTemplates/`, reusing the approved raid-landing
+    textures.
+  - 45 sounds generated (135 takes), picked by Claude from decoded metrics,
+    and uploaded. The human then re-picked 8 by ear, which needed 8 more
+    uploads (54 of the month's 100 audio uploads used). All load in Studio.
+    See [sound-effects](assets/sound-effects.md).
+  - Four parallel builders wired the cues and effects into UI and HUD
+    (both places), mining and items, combat and enemies, and ambience
+    (MoodLightingController, AmbienceFXController,
+    MovementFeedbackController, vitals and generator).
+- **Status:** WIP. The human asked to stop and push before usage ran out.
+  The combat and ambience builders finished; their adversarial reviews and
+  the UI and mining builders were stopped mid-run, so those diffs are
+  unreviewed and may be incomplete. Every changed Luau file compiles and
+  every template parses as JSON. No Studio playtest has been run on the
+  wiring.
+- **Next steps:** playtest in Studio (both places, phone and desktop):
+  check every cue fires once, with nothing on join or respawn and no
+  doubles with notification sounds (the map critic flagged rescue and
+  wave-cleared doubles). Check effects at full speed, and the mood grade in
+  Performance Mode on and off. Re-run the reviews on the UI and mining
+  diffs. Run `luau-lsp` on the changed files: AstronautController and
+  MobileActionButton showed type errors that may come from the builders.
+  Update `tools/hud/settings-graphics-tests.mjs` for the new emit sites; it
+  already failed on HEAD for RaidPresentationController.
+- **Open:** Rojo for the game place is served from this worktree, not the
+  primary checkout. Restart `rojo serve` in the primary checkout to bring
+  back the human's uncommitted work in Studio.

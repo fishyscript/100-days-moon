@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
 local HUDMotion = require(script.Parent.HUDMotion)
 
@@ -46,6 +48,7 @@ local NAMES = HUDConfig.NAMES
 local localPlayer = Players.LocalPlayer
 local HUDNotificationView = {}
 local MOTION = HUDConfig.MOTION
+local KIND_CUES = UIFeedbackConfig.NOTIFICATIONS.KIND_CUES
 
 local function disconnectAll(connections: { RBXScriptConnection }): ()
 	for _, connection in connections do
@@ -81,6 +84,11 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 	local layout: UIListLayout? = nil
 	local originalSortOrder: Enum.SortOrder? = nil
 	local rows: { [string]: Row } = {}
+	-- The text revision each key last announced. A rebind or re-show of the same notice
+	-- builds a new row for it, and that must not chime again; rows already waiting when the
+	-- view binds are hydration and stay quiet.
+	local announced: { [string]: number } = {}
+	local hydrating = false
 	local physicalRows = 0
 	local latestNotices: { HUDNotifications.Notice } = {}
 	local admissionThread: thread? = nil
@@ -444,6 +452,13 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 				end
 				fitRow(row)
 			end
+			if isNew and announced[notice.key] ~= notice.textRevision then
+				announced[notice.key] = notice.textRevision
+				local cue = KIND_CUES[notice.kind]
+				if cue and not hydrating then
+					SoundCues.play(cue)
+				end
+			end
 			if isNew or row.exiting then
 				enterRow(row)
 			end
@@ -551,7 +566,9 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			end
 		end)
 		unregister = controller.RegisterPiece("notifications", candidate)
+		hydrating = true
 		unsubscribe = HUDNotifications.Bind(render, controller.IsGroupVisible("notifications"))
+		hydrating = false
 	end
 
 	local function structureChanged(instance: Instance): ()

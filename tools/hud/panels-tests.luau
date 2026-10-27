@@ -98,14 +98,40 @@ local environment: any = setmetatable({
 				return TweenService
 			elseif name == "ReplicatedStorage" then
 				return moduleToken("ReplicatedStorage")
+			elseif name == "GuiService" then
+				return {
+					IsTenFootInterface = function(_self: any): boolean
+						return false
+					end,
+				}
 			end
 			error("Unexpected service in local event-driven panels: " .. name)
 		end,
 	},
 }, { __index = getfenv() })
+-- Records UI cues; SoundCues itself is client audio with no offline engine.
+local cuePlays: { { name: string, pitch: number? } } = {}
+local function takeCues(): { [string]: number? }
+	local played: { [string]: number? } = {}
+	for _, play in cuePlays do
+		played[play.name] = play.pitch or 1
+	end
+	table.clear(cuePlays)
+	return played
+end
+local SoundCues: any = {
+	play = function(name: string, options: any?): ()
+		table.insert(cuePlays, { name = name, pitch = if options then options.pitch else nil })
+	end,
+	playAt = function(name: string, _target: any, options: any?): ()
+		table.insert(cuePlays, { name = name, pitch = if options then options.pitch else nil })
+	end,
+	preload = function(): () end,
+}
 local modules: any = {
 	GameConfig = GameConfig,
 	CameraModeController = CameraModeController,
+	SoundCues = SoundCues,
 	HUDHotbar = { Start = function(_controller: any): () end },
 	HUDVitals = { Start = function(_controller: any): () end },
 	HUDDay = { Start = function(_controller: any): () end },
@@ -710,7 +736,10 @@ local animatedRoot, animatedStop = newSession(false)
 local animatedGuide = panel(animatedRoot, "GuideF")
 local animatedSettings = panel(animatedRoot, "SettingsF")
 local animatedHelp = button(animatedRoot, "GuideB")
+takeCues()
 animatedHelp.Activated:Fire()
+local openCues = takeCues()
+expect(openCues.ui_click ~= nil and openCues.ui_open ~= nil, "Guide press clicks and plays the open cue")
 local guideScale = animatedGuide:FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
 expect(
 	animatedGuide.Visible and closeOf(animatedGuide).Modal and panelCursorOpen,
@@ -732,6 +761,7 @@ expect(animatedRows[1]:FindFirstChild("T").TextTransparency == 0, "First row res
 expect(animatedRows[2]:FindFirstChild("T").TextTransparency == 1, "Next row retains configured stagger")
 advance(1)
 closeOf(animatedGuide).Activated:Fire()
+expect(takeCues().ui_close ~= nil, "Close button plays the close cue")
 expect(
 	animatedGuide.Visible
 		and not closeOf(animatedGuide).Modal
@@ -750,13 +780,16 @@ expect(animatedGuide.Visible and guideScale.Scale == 1, "Stale close completion 
 
 local buttonScale = animatedHelp:FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
 lastInputType = Enum.UserInputType.MouseMovement
+takeCues()
 animatedHelp.MouseEnter:Fire()
+expect(takeCues().ui_hover ~= nil, "Mouse hover ticks")
 advance(HUDConfig.MOTION.BUTTON_HOVER.DURATION)
 near(buttonScale.Scale, HUDConfig.MOTION.BUTTON_HOVER.SCALE, "Mouse hover scales help button")
 animatedHelp.MouseLeave:Fire()
 advance(HUDConfig.MOTION.BUTTON_RELEASE.DURATION)
 lastInputType = Enum.UserInputType.Touch
 animatedHelp.MouseEnter:Fire()
+expect(takeCues().ui_hover == nil, "Touch never plays the hover tick")
 advance(1)
 near(buttonScale.Scale, 1, "Touch never triggers mouse hover enlargement")
 local touchPress = input(Enum.UserInputType.Touch, 0)
@@ -774,7 +807,9 @@ local animatedTrack = animatedScroll:FindFirstChild("MusicH"):FindFirstChild("Li
 local animatedKnob = animatedTrack:FindFirstChild("NavigatorB")
 Settings.Set("MusicVolume", 0)
 local tap = input(Enum.UserInputType.Touch, 200)
+takeCues()
 animatedTrack.InputBegan:Fire(tap)
+expect(takeCues().ui_hover ~= nil, "Track tap to a new step plays a detent tick")
 near(Settings.Get("MusicVolume"), 0.5, "Track tap changes local value before animation")
 near(animatedKnob.Position.X.Scale, 0, "Track tap starts from current knob position")
 advance(HUDConfig.MOTION.SLIDER_TAP.DURATION)
@@ -785,7 +820,13 @@ release(tap)
 local toggleButtons = animatedScroll:FindFirstChild("PerformanceH"):FindFirstChild("Buttons")
 local toggleOn, toggleOff = toggleButtons:FindFirstChild("OnB"), toggleButtons:FindFirstChild("OffB")
 Settings.Set("PerformanceMode", false)
+takeCues()
 toggleOn.Activated:Fire()
+near(
+	takeCues().ui_click or 0,
+	environment.require("UIFeedbackConfig").PANELS.TOGGLE_ON_PITCH,
+	"Toggle On clicks at its configured pitch"
+)
 expect(
 	Settings.Get("PerformanceMode") == true and toggleOn.Image == toggleOn:FindFirstChild("GreyV").Value,
 	"Toggle intent commits immediately while old art squishes"

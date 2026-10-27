@@ -10,6 +10,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local BraceletOnboardingRules = require(ReplicatedStorage.Shared.Modules.BraceletOnboardingRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local CraftingFlowController = require(script.Parent.CraftingFlowController)
 local FabricatorMenuRules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
@@ -152,11 +153,16 @@ local function handleCraftingResult(data: CraftingResultData): ()
 			if data.reason == CraftingResultReason.OutputGrabbed then
 				return
 			end
+			-- The hotbar stays quiet while the fabricator owns input, so this is the one chime.
+			SoundCues.play("item_acquired")
 			CraftingFlowController.ShowNotification(
 				if data.message ~= "" then data.message else CONFIG.NOTIFICATION.MESSAGE_COLLECTED,
 				true
 			)
 		else
+			if menuView then
+				menuView:Accept()
+			end
 			CraftingFlowController.FocusFabricator(data.outputId)
 		end
 	elseif data.reason == CraftingResultReason.OutputOccupied then
@@ -317,8 +323,12 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 			if not menuSessionVisible() or exiting then
 				return
 			end
+			if id ~= menuFilter then
+				SoundCues.play("ui_hover")
+			else
+				CraftingFlowController.PlayHologramClick()
+			end
 			menuFilter = id
-			CraftingFlowController.PlayHologramClick()
 			renderAll()
 		end,
 		selectRecipe = function(id: string): ()
@@ -345,7 +355,7 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 			Packets.CraftingSessionRequest.send({ action = Network.CraftingAction.Exit })
 		end,
 		reject = function(message: string): ()
-			CraftingFlowController.PlayHologramClick()
+			-- The view's Reject already played the refusal cue.
 			CraftingFlowController.ShowNotification(message, false)
 		end,
 	})

@@ -9,6 +9,7 @@ const sources = Object.fromEntries(Object.entries({
   HUDPanels: 'src/client/UI/HUD/HUDPanels.luau',
   HUDController: 'src/client/Controllers/HUDController.luau',
   HUDConfig: 'src/shared/Config/HUDConfig.luau',
+  UIFeedbackConfig: 'src/shared/Config/UIFeedbackConfig.luau',
   PlayerSettingsClient: 'src/shared/Modules/PlayerSettingsClient.luau',
   FoundationConfig: 'src/shared/Config/FoundationConfig.luau',
   RunOpeningPresentationRules: 'src/shared/Modules/RunOpeningPresentationRules.luau',

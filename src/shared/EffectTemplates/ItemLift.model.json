@@ -1,0 +1,284 @@
+{
+  "ClassName": "Part",
+  "Properties": {
+    "Anchored": true,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "Transparency": 1,
+    "Size": [
+      1,
+      1,
+      1
+    ],
+    "Attributes": {
+      "PoolSize": {
+        "Float64": 3.0
+      }
+    }
+  },
+  "Children": [
+    {
+      "Name": "Ground",
+      "ClassName": "Attachment",
+      "Children": [
+        {
+          "Name": "Puffs",
+          "ClassName": "ParticleEmitter",
+          "Properties": {
+            "Enabled": false,
+            "Rate": 0,
+            "LightInfluence": 0.7,
+            "LockedToPart": false,
+            "Texture": "rbxassetid://81132481843803",
+            "FlipbookLayout": "Grid4x4",
+            "FlipbookMode": "OneShot",
+            "Lifetime": {
+              "NumberRange": [
+                0.75,
+                1.0
+              ]
+            },
+            "Speed": {
+              "NumberRange": [
+                1.0,
+                2
+              ]
+            },
+            "EmissionDirection": "Top",
+            "SpreadAngle": [
+              70,
+              70
+            ],
+            "Drag": 2.5,
+            "Acceleration": [
+              0,
+              -2,
+              0
+            ],
+            "Rotation": {
+              "NumberRange": [
+                0,
+                360
+              ]
+            },
+            "RotSpeed": {
+              "NumberRange": [
+                -25,
+                25
+              ]
+            },
+            "TimeScale": 0.85,
+            "Size": {
+              "NumberSequence": {
+                "keypoints": [
+                  {
+                    "time": 0,
+                    "value": 0.315,
+                    "envelope": 0
+                  },
+                  {
+                    "time": 0.4,
+                    "value": 0.675,
+                    "envelope": 0
+                  },
+                  {
+                    "time": 1,
+                    "value": 0.9,
+                    "envelope": 0
+                  }
+                ]
+              }
+            },
+            "Transparency": {
+              "NumberSequence": {
+                "keypoints": [
+                  {
+                    "time": 0,
+                    "value": 0.4,
+                    "envelope": 0
+                  },
+                  {
+                    "time": 0.5,
+                    "value": 0.7,
+                    "envelope": 0
+                  },
+                  {
+                    "time": 1,
+                    "value": 1.05,
+                    "envelope": 0
+                  }
+                ]
+              }
+            },
+            "Color": {
+              "ColorSequence": {
+                "keypoints": [
+                  {
+                    "time": 0,
+                    "color": [
+                      0.6784,
+                      0.6706,
+                      0.6392
+                    ]
+                  },
+                  {
+                    "time": 0.5,
+                    "color": [
+                      0.549,
+                      0.5412,
+                      0.5176
+                    ]
+                  },
+                  {
+                    "time": 1,
+                    "color": [
+                      0.4196,
+                      0.4118,
+                      0.3922
+                    ]
+                  }
+                ]
+              }
+            },
+            "Brightness": 1.1,
+            "ZOffset": 0.0,
+            "Attributes": {
+              "EmitCount": {
+                "Float64": 3.0
+              },
+              "EmitDelay": {
+                "Float64": 0.0
+              }
+            }
+          }
+        },
+        {
+          "Name": "Grit",
+          "ClassName": "ParticleEmitter",
+          "Properties": {
+            "Enabled": false,
+            "Rate": 0,
+            "LightInfluence": 1,
+            "LockedToPart": false,
+            "Texture": "rbxassetid://125243741169540",
+            "FlipbookLayout": "Grid2x2",
+            "FlipbookMode": "Random",
+            "Lifetime": {
+              "NumberRange": [
+                0.44999999999999996,
+                0.6
+              ]
+            },
+            "Speed": {
+              "NumberRange": [
+                1.6500000000000001,
+                3
+              ]
+            },
+            "EmissionDirection": "Top",
+            "SpreadAngle": [
+              45,
+              45
+            ],
+            "Drag": 0.6,
+            "Acceleration": [
+              0,
+              -8,
+              0
+            ],
+            "Rotation": {
+              "NumberRange": [
+                0,
+                360
+              ]
+            },
+            "RotSpeed": {
+              "NumberRange": [
+                -150,
+                150
+              ]
+            },
+            "Size": {
+              "NumberSequence": {
+                "keypoints": [
+                  {
+                    "time": 0,
+                    "value": 0.08,
+                    "envelope": 0.027999999999999997
+                  },
+                  {
+                    "time": 1,
+                    "value": 0.06,
+                    "envelope": 0.02
+                  }
+                ]
+              }
+            },
+            "Transparency": {
+              "NumberSequence": {
+                "keypoints": [
+                  {
+                    "time": 0,
+                    "value": 0,
+                    "envelope": 0
+                  },
+                  {
+                    "time": 0.8,
+                    "value": 0,
+                    "envelope": 0
+                  },
+                  {
+                    "time": 1,
+                    "value": 1,
+                    "envelope": 0
+                  }
+                ]
+              }
+            },
+            "Color": {
+              "ColorSequence": {
+                "keypoints": [
+                  {
+                    "time": 0,
+                    "color": [
+                      0.549,
+                      0.5412,
+                      0.5176
+                    ]
+                  },
+                  {
+                    "time": 1,
+                    "color": [
+                      0.4196,
+                      0.4118,
+                      0.3922
+                    ]
+                  }
+                ]
+              }
+            },
+            "Brightness": 1,
+            "ZOffset": 0.1,
+            "Attributes": {
+              "EmitCount": {
+                "Float64": 2.0
+              },
+              "EmitDelay": {
+                "Float64": 0.01
+              }
+            }
+          }
+        }
+      ],
+      "Properties": {
+        "Position": [
+          0,
+          0.1,
+          0
+        ]
+      }
+    }
+  ]
+}

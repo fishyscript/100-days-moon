@@ -25,6 +25,12 @@ local FoundationConfig = {
 		}),
 		MIN_VOLUME = 0,
 		MAX_VOLUME = 1,
+		-- Until a player sets Performance Mode, touch-first devices (phones, tablets)
+		-- default it on and the rest (PC, console) off. The server publishes the saved
+		-- choice flag as this player attribute.
+		PERFORMANCE_MODE_CHOSEN_ATTRIBUTE = "PerformanceModeChosen",
+		TOUCH_PERFORMANCE_MODE_DEFAULT = true,
+		OTHER_PERFORMANCE_MODE_DEFAULT = false,
 	}),
 	TUTORIAL = {
 		VERSION = 3,

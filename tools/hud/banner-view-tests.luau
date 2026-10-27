@@ -93,7 +93,7 @@ local environment: any = setmetatable({
 				return {
 					Shared = {
 						Config = { GameConfig = "GameConfig", HUDConfig = "HUDConfig" },
-						Modules = { HUDBannerRules = "HUDBannerRules" },
+						Modules = { HUDBannerRules = "HUDBannerRules", SoundCues = "SoundCues" },
 					},
 				}
 			end
@@ -101,7 +101,24 @@ local environment: any = setmetatable({
 		end,
 	},
 }, { __index = getfenv() })
-local modules: any = { GameConfig = GameConfig }
+-- Records stingers; SoundCues itself is client audio with no offline engine.
+local cuePlays: { string } = {}
+local function takeCues(): { [string]: boolean }
+	local played: { [string]: boolean } = {}
+	for _, name in cuePlays do
+		played[name] = true
+	end
+	table.clear(cuePlays)
+	return played
+end
+local modules: any = {
+	GameConfig = GameConfig,
+	SoundCues = {
+		play = function(name: string, _options: any?): ()
+			table.insert(cuePlays, name)
+		end,
+	},
+}
 environment.require = function(name: string): any
 	if modules[name] then
 		return modules[name]
@@ -130,9 +147,11 @@ local subtitle = group:FindFirstChild("Subtitle"):FindFirstChild("Text")
 expect(not group.Visible, "view does not replay join day")
 expect(gui.DisplayOrder == 6 and gui:GetAttribute("RaidCutsceneOverlay") == true, "cinematic overlay and order")
 expect(gui.ResetOnSpawn == false and gui.ScreenInsets == Enum.ScreenInsets.None, "fullscreen persistent layer")
+expect(next(takeCues()) == nil, "joining mid-run plays no stinger")
 workspace:SetAttribute("CurrentDay", 6)
 advance(0)
 expect(group.Visible and title.Text == "Day 6", "day view trigger")
+expect(takeCues().day_start, "new day plays its stinger")
 expect(title.TextSize == 30 and subtitle.TextSize == 16, "phone pixel floors")
 expect(group.Size.X.Offset <= 720, "width bounded to 90 percent")
 expect(#TweenService.created == 2, "title and center draw begin together")
@@ -149,6 +168,7 @@ expect(
 	title.Text == config.BANNER.COPY.RAID_TITLE and subtitle.Text == config.BANNER.COPY.FIRST_CONTACT_SUBTITLE,
 	"first shot replaces day instantly when reduced"
 )
+expect(takeCues().raid_alarm, "a raid starting during play sounds the alarm")
 workspace:SetAttribute("CurrentDay", 7)
 advance(0)
 expect(title.Text == config.BANNER.COPY.RAID_TITLE, "showing raid wins newer day")
@@ -349,4 +369,19 @@ stop()
 expect(title.MaxVisibleGraphemes == -1 and shadow.MaxVisibleGraphemes == -1, "cleanup resets partial text")
 advance(10)
 expect(gui.Parent == nil and changed:Count() == 0, "cleanup destroys layer and disconnects")
+-- A client that starts while a raid is already running shows the banner without the alarm.
+player:SetAttribute("ReducedHudMotion", true)
+player:SetAttribute(config.BANNER.SHOT_ATTRIBUTE, nil)
+player:SetAttribute(config.ATTRIBUTES.RAID_CUTSCENE_ACTIVE, false)
+workspace:SetAttribute("RaidId", "joined-mid-raid")
+workspace:SetAttribute("RaidState", "Active")
+takeCues()
+local lateStop = environment.require("HUDBanner").Start(playerGui, function(): any
+	return root
+end, changed)
+advance(0)
+local lateGroup = assert(playerGui:FindFirstChild("HUDBanner")):FindFirstChild("Banner")
+expect(lateGroup.Visible and not takeCues().raid_alarm, "a raid already running at join stays silent")
+lateStop()
+advance(10)
 print(`PASS {assertions} banner view checks`)

@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ArmRig = require(ReplicatedStorage.Shared.Modules.FabricatorArmRig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local WorldFeedbackConfig = require(ReplicatedStorage.Shared.Config.WorldFeedbackConfig)
 
 local Tests = {}
 
@@ -198,7 +199,8 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 			Size = Vector3.new(1, 2, 3),
 		}
 		function object:IsA(kind: string): boolean
-			return self.ClassName == kind or (self.ClassName == "MeshPart" and kind == "BasePart")
+			return self.ClassName == kind
+				or ((self.ClassName == "MeshPart" or self.ClassName == "Part") and kind == "BasePart")
 		end
 		function object:FindFirstChild(childName: string): any
 			for _, child in self.children do
@@ -294,8 +296,40 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 	end
 	workspaceDouble.CurrentCamera = { CFrame = CFrame.new(0, 0, 5) }
 	local runService = { RenderStepped = signal() }
-	local replicated = { Shared = { Config = { GameConfig = "config" }, Modules = { FabricatorArmRig = "rig" } } }
-	local services = { Workspace = workspaceDouble, RunService = runService, ReplicatedStorage = replicated }
+	local replicated = {
+		Shared = {
+			Config = { GameConfig = "config", WorldFeedbackConfig = "feedback" },
+			Modules = { FabricatorArmRig = "rig", SoundCues = "sounds", EffectPool = "effects" },
+		},
+	}
+	-- Craft-complete presentation doubles record what played, in order.
+	local COMPLETE = WorldFeedbackConfig.CRAFT_COMPLETE
+	local played: { string } = {}
+	local reducedMotion = false
+	local localPlayerDouble = {
+		GetAttribute = function(_: any, key: string): any
+			return if key == WorldFeedbackConfig.REDUCED_MOTION_ATTRIBUTE then reducedMotion else nil
+		end,
+	}
+	local presentationDoubles: { [string]: any } = {
+		feedback = WorldFeedbackConfig,
+		sounds = {
+			playAt = function(name: string): ()
+				table.insert(played, name)
+			end,
+		},
+		effects = {
+			play = function(name: string): ()
+				table.insert(played, name)
+			end,
+		},
+	}
+	local services = {
+		Workspace = workspaceDouble,
+		RunService = runService,
+		ReplicatedStorage = replicated,
+		Players = { LocalPlayer = localPlayerDouble },
+	}
 	local chunk = assert(loadstring(sources.FabricatorArmController, "FabricatorArmController"))
 	local environment: { [string]: any } = setmetatable({
 		game = {
@@ -304,7 +338,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 			end,
 		},
 		require = function(name: string): any
-			return if name == "rig" then ArmRig else GameConfig
+			return if name == "rig" then ArmRig else presentationDoubles[name] or GameConfig
 		end,
 		task = {
 			defer = function(callback: () -> ()): ()
@@ -330,6 +364,9 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 	attach(workspaceDouble, map)
 	attach(map, area)
 	attach(area, model)
+	local hoverPart = instance("Part", GameConfig.CRAFTING.OUTPUT.HOVER_PART_NAME)
+	hoverPart.Position = Vector3.new(0, 2, 0)
+	attach(model, hoverPart)
 	flush()
 	model:SetAttribute("CraftAnimSeconds", 3)
 	model:SetAttribute("CraftAnimStartedAt", now)
@@ -386,6 +423,13 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 	runService.RenderStepped:Fire()
 	expect(runService.RenderStepped:Count() == 0, "clip completion disconnects callback")
 	expect(
+		#played == 3
+			and played[1] == COMPLETE.CUE
+			and played[2] == COMPLETE.EFFECT
+			and played[3] == COMPLETE.FLASH_EFFECT,
+		"watched craft completes once with its cue, burst and flash"
+	)
+	expect(
 		upper.CFrame == upperRest and material.CFrame == materialRest and tip.CFrame == tipRest,
 		"exact rest restored"
 	)
@@ -413,6 +457,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		upper.CFrame == lift * upperRest and material.CFrame == lift * materialRest and tip.CFrame == lift * tipRest,
 		"rest restored at the moved pivot"
 	)
+	expect(#played == 3, "a completion first noticed after the late window stays silent")
 	move(lift:Inverse())
 	now = 105
 	model:SetAttribute("CraftAnimStartedAt", now)
@@ -439,6 +484,23 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 	model:SetAttribute("CraftAnimStartedAt", now)
 	now = 112
 	runService.RenderStepped:Fire()
+	-- Streaming out and back mid-clip is a late join: the arms resume, the completion stays silent.
+	detach(model)
+	flush()
+	attach(area, model)
+	flush()
+	expect(runService.RenderStepped:Count() == 1, "mid-clip re-stream resumes the clip")
+	now = 114.6
+	runService.RenderStepped:Fire()
+	expect(runService.RenderStepped:Count() == 0 and #played == 3, "late-joined clip completes silently")
+	reducedMotion = true
+	model:SetAttribute("CraftAnimStartedAt", now)
+	now += 3.2
+	runService.RenderStepped:Fire()
+	expect(
+		#played == 5 and played[4] == COMPLETE.CUE and played[5] == COMPLETE.EFFECT,
+		"reduced motion keeps the cue and burst but skips the flash"
+	)
 	local replacement = instance("Model", "Fabricator")
 	detach(map)
 	flush()

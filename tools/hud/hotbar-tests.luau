@@ -471,6 +471,22 @@ function HotbarItemPreview.Destroy(preview: any): ()
 	preview.viewport:Destroy()
 end
 
+-- Records UI cues; SoundCues itself is client audio with no offline engine.
+local cuePlays: { { name: string, pitch: number? } } = {}
+local function takeCues(): { [string]: number? }
+	local played: { [string]: number? } = {}
+	for _, play in cuePlays do
+		played[play.name] = play.pitch or 1
+	end
+	table.clear(cuePlays)
+	return played
+end
+local SoundCues: any = {
+	play = function(name: string, options: any?): ()
+		table.insert(cuePlays, { name = name, pitch = if options then options.pitch else nil })
+	end,
+	preload = function(): () end,
+}
 local environment: any = setmetatable({
 	TweenInfo = TweenInfo,
 	Instance = Instance,
@@ -498,8 +514,13 @@ local environment: any = setmetatable({
 			if name == "ReplicatedStorage" then
 				return {
 					Shared = {
-						Config = { HUDConfig = "HUDConfig", GameConfig = "GameConfig" },
+						Config = {
+							HUDConfig = "HUDConfig",
+							GameConfig = "GameConfig",
+							UIFeedbackConfig = "UIFeedbackConfig",
+						},
 						Modules = {
+							SoundCues = "SoundCues",
 							Network = "Network",
 							UpgradeCatalog = "UpgradeCatalog",
 							RangedWeaponCatalog = "RangedWeaponCatalog",
@@ -513,8 +534,12 @@ local environment: any = setmetatable({
 		end,
 	},
 }, { __index = getfenv() })
-local modules: any =
-	{ GameConfig = GameConfig, HotbarController = HotbarController, HotbarItemPreview = HotbarItemPreview }
+local modules: any = {
+	GameConfig = GameConfig,
+	HotbarController = HotbarController,
+	HotbarItemPreview = HotbarItemPreview,
+	SoundCues = SoundCues,
+}
 local function moduleToken(path: string): any
 	return setmetatable({ _path = path }, {
 		__index = function(_self: any, key: string): any
@@ -756,6 +781,8 @@ refreshGroups()
 
 local previousPreviews = table.clone(previews)
 local previousCaption = caption
+localPlayer:SetAttribute("RunParticipant", true)
+takeCues()
 local replacement = makeRoot("replacement-selected", 0.22)
 -- Queue both model invalidation and a structure change, then replace the root
 -- before either deferred callback runs. Neither may rebind the new root again.
@@ -763,6 +790,7 @@ previousPreviews[1].onSourceChanged()
 local removedSlot = first:FindFirstChild("HotBar"):FindFirstChild("Slot5")
 removedSlot.Parent = nil
 changeRoot(replacement)
+expect(takeCues().item_acquired == nil, "Binding a root over existing items must not chime")
 expect(#previews == 10, "Old root's queued structure callback rebound the replacement")
 for _, preview in previousPreviews do
 	expect(preview.destroyed, "Root replacement leaked old preview")
@@ -796,7 +824,12 @@ advance(HUDConfig.MOTION.SLOT_SELECT.DURATION)
 local selectedScale = button(replacement, 1):FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
 expect(selectedScale.Scale == HUDConfig.MOTION.SLOT_SELECT.SCALE, "Selection must reach the configured scale")
 local touch = { UserInputType = Enum.UserInputType.Touch }
+takeCues()
 button(replacement, 1).InputBegan:Fire(touch)
+expect(
+	takeCues().ui_click == environment.require("UIFeedbackConfig").HOTBAR.SLOT_TAP_PITCH,
+	"Slot tap must click at the hotbar pitch"
+)
 advance(HUDConfig.MOTION.SLOT_PRESS.DURATION)
 expect(selectedScale.Scale == HUDConfig.MOTION.SLOT_PRESS.SCALE, "Touch press must squish the slot")
 UserInputService.InputEnded:Fire(touch)
@@ -814,7 +847,9 @@ expect(
 	"Previous slot must return to one"
 )
 slots[3] = "EnergyRifle"
+takeCues()
 HotbarController.Changed:Fire()
+expect(takeCues().item_acquired ~= nil, "A slot gaining an item must chime")
 -- Items with a configured icon pop the artist's ItemIcon instead of the 3D preview.
 local rifleIcon = button(replacement, 3):FindFirstChild("ItemIcon")
 expect(
@@ -827,7 +862,10 @@ advance(HUDConfig.MOTION.PREVIEW_POP.DURATION)
 expect(previewScale.Scale == 1, "Preview pop must finish at one")
 -- An item type without a configured icon falls back to the 3D preview.
 slots[3] = "UnmappedTestItem"
+locked = true
 HotbarController.Changed:Fire()
+locked = false
+expect(takeCues().item_acquired == nil, "The fabricator owns the acquired cue while input is locked")
 expect(not rifleIcon.Visible, "Items without an icon must hide ItemIcon")
 expect(previews[8].itemType == "UnmappedTestItem", "Items without an icon must use the 3D preview")
 slots[3] = "EnergyRifle"
@@ -1010,13 +1048,16 @@ expect(not shared.IsInputLocked(), "Idle hotbar should accept input")
 for _, attribute in { "CraftingActive", "CraftingPresentationActive", "RaidCutsceneActive" } do
 	localPlayer:SetAttribute(attribute, true)
 	expect(shared.IsInputLocked(), "Input lock missing for " .. attribute)
+	takeCues()
 	shared.RequestEquip(3)
 	expect(#packets == 0, "Equip request escaped " .. attribute)
+	expect(takeCues().ui_error ~= nil, "Locked equip request must play the refusal cue")
 	localPlayer:SetAttribute(attribute, false)
 end
 shared.RequestEquip(0)
 shared.RequestEquip(6)
 expect(#packets == 0, "Out-of-range slots must not send equip requests")
+expect(takeCues().ui_error == nil, "Out-of-range slots are not a refusal")
 shared.RequestEquip(1)
 shared.RequestEquip(5)
 expect(

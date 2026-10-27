@@ -1,13 +1,19 @@
 --!strict
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local WorldFeedbackConfig = require(ReplicatedStorage.Shared.Config.WorldFeedbackConfig)
+local EffectPool = require(ReplicatedStorage.Shared.Modules.EffectPool)
 local ArmRig = require(ReplicatedStorage.Shared.Modules.FabricatorArmRig)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local CRAFTING = GameConfig.CRAFTING
 local CONFIG = CRAFTING.ARM_ANIMATION
+local COMPLETE = WorldFeedbackConfig.CRAFT_COMPLETE
+local localPlayer = Players.LocalPlayer
 
 type PartState = {
 	part: MeshPart,
@@ -33,6 +39,8 @@ type RootState = {
 	startedAt: number,
 	seconds: number,
 	posed: boolean,
+	-- The clip start this client saw begin live; its completion plays once.
+	completeFor: number?,
 }
 
 local Controller = {}
@@ -67,8 +75,28 @@ local function stop(state: RootState): ()
 	restore(state)
 end
 
+local function playCraftComplete(state: RootState): ()
+	local hoverPart = state.model:FindFirstChild(CRAFTING.OUTPUT.HOVER_PART_NAME)
+	if hoverPart == nil or not hoverPart:IsA("BasePart") then
+		return
+	end
+	local position = hoverPart.Position
+	SoundCues.playAt(COMPLETE.CUE, position)
+	EffectPool.play(COMPLETE.EFFECT, CFrame.new(position))
+	if localPlayer:GetAttribute(WorldFeedbackConfig.REDUCED_MOTION_ATTRIBUTE) ~= true then
+		EffectPool.play(COMPLETE.FLASH_EFFECT, CFrame.new(position))
+	end
+end
+
 local function render(state: RootState): boolean
 	local elapsed = Workspace:GetServerTimeNow() - state.startedAt
+	-- One comparison per frame; the effect plays once, when a watched clip's output is ready.
+	if state.completeFor == state.startedAt and elapsed >= state.seconds then
+		state.completeFor = nil
+		if elapsed <= state.seconds + COMPLETE.MAX_LATE_SECONDS then
+			playCraftComplete(state)
+		end
+	end
 	if elapsed >= state.seconds + CONFIG.EXIT_SECONDS then
 		stop(state)
 		return false
@@ -343,11 +371,20 @@ locate = function(): ()
 		startedAt = 0,
 		seconds = 0,
 		posed = false,
+		completeFor = nil,
 	}
 	current = state
 	table.insert(
 		state.connections,
 		model:GetAttributeChangedSignal(CONFIG.STARTED_AT_ATTRIBUTE):Connect(function(): ()
+			-- Only a start that arrives as it happens is watched; values present on bind
+			-- (late join, stream-in) and rebuilds never arm the completion.
+			local startedAt = model:GetAttribute(CONFIG.STARTED_AT_ATTRIBUTE)
+			state.completeFor = if finite(startedAt)
+					and math.abs(Workspace:GetServerTimeNow() - (startedAt :: number))
+						<= COMPLETE.LIVE_START_WINDOW_SECONDS
+				then startedAt :: number
+				else nil
 			synchronize(state)
 		end)
 	)

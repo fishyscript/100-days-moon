@@ -35,9 +35,27 @@ fill missing fields and repair stored data:
 | `MusicVolume` | `1` | Finite number clamped to 0..1; otherwise default |
 | `SoundEffectsVolume` | `1` | Finite number clamped to 0..1; otherwise default |
 | `PerformanceMode` | `false` | `== true` |
+| `PerformanceModeChosen` | `false` | `== true`, or `true` when `PerformanceMode` is on (an "on" save was always the player's choice, and Reconcile fills old saves with `false`) |
 | `CameraShake` | `true` | `~= false` |
 
 Volumes remain fractional; the integer normalizer is not used for them.
+
+`PerformanceModeChosen` records that the player has set Performance Mode
+(added 2026-10-26, polish pass; human's choice in chat). The first
+`SetPerformanceMode` request records the choice even when its value equals the
+save, and the server publishes the flag as the `PerformanceModeChosen` player
+attribute. Until it is true, the client ignores the saved value and uses the
+device default: on for touch-first devices (touch, no keyboard, not ten-foot),
+off for PC and console (`FoundationConfig.SETTINGS.TOUCH_PERFORMANCE_MODE_DEFAULT`
+and `OTHER_PERFORMANCE_MODE_DEFAULT`). The client reads the device once at load,
+and its in-flight `SetPerformanceMode` request settles only once the flag is
+true. Sources:
+[PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau),
+[PlayerSettingsClient](../../src/shared/Modules/PlayerSettingsClient.luau),
+[profile tests](../../tools/class-shop/profile-tests.luau),
+[settings client tests](../../tools/hud/settings-client-tests.luau).
+A touch player who chose "off" before the flag existed gets "on" once, until
+they toggle again; their old choice can't be told apart from the default.
 The [service](../../src/server-shared/Data/PlayerDataService.luau) writes
 matching player attributes, including default values before profile
 readiness. Both [game](../../src/server/Systems/PlayerDataSystem.luau) and

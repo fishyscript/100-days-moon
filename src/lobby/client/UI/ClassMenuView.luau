@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local ClassMenuReveal = require(script.Parent.ClassMenuReveal)
 
 type Config = typeof(require(ReplicatedStorage.Shared.Config.ClassMenuConfig))
@@ -153,7 +154,9 @@ function ClassMenuView.new(
 		end
 		return "Not Owned"
 	end
+	-- Every refusal lands here: local coin checks and server-reported failures.
 	local function feedback(button: GuiButton, message: string): ()
+		SoundCues.play("ui_error")
 		local count = gui:GetAttribute("BalanceFeedbackCount")
 		gui:SetAttribute("BalanceFeedbackCount", (if type(count) == "number" then count else 0) + 1)
 		status.Text = message
@@ -377,6 +380,9 @@ function ClassMenuView.new(
 		elseif intent == "Back" then
 			onClose()
 		elseif intent == "Select" and id then
+			if id ~= selected then
+				SoundCues.play("ui_click")
+			end
 			view:SetClass(id)
 		elseif intent == "Buy" and available() and buy.Interactable and shop then
 			if buy:GetAttribute("ActionState") == "BUY" and shop.starDust < config.DEFINITIONS[selected].cost then
@@ -588,9 +594,12 @@ function ClassMenuView.new(
 				if snapshot.resultCode == "InsufficientFunds" then
 					feedback(lastActionButton or buy, "Not enough Coins")
 				elseif snapshot.resultCode == "Unlocked" or snapshot.resultCode == "Equipped" then
+					-- Equipping an owned class spends nothing, so it gets the lighter confirm.
+					SoundCues.play(if snapshot.resultCode == "Unlocked" then "purchase_success" else "ui_confirm")
 					motion:Success(buy)
 					table.insert(flipIds, lastActionClass or selected)
 				elseif snapshot.resultCode == "Rerolled" or snapshot.resultCode == "LuckyRerolled" then
+					SoundCues.play("purchase_success")
 					flipIds = table.clone(config.ORDER)
 					luckyFlip = snapshot.resultCode == "LuckyRerolled"
 				elseif lastActionButton then

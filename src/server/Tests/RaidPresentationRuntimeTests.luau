@@ -80,6 +80,11 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 			RaidLandingRules = rules,
 			GraphicsQuality = {},
 			Network = {},
+			SoundCues = {
+				has = function(): boolean
+					return false
+				end,
+			},
 			CameraModeController = {
 				AddCombatImpact = function(strength: number): ()
 					recordEvent("kick", strength)

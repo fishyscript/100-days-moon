@@ -12,6 +12,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RaidLandingRules = require(ReplicatedStorage.Shared.Modules.RaidLandingRules)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local VFXEmit = require(ReplicatedStorage.Shared.Modules.VFXEmit)
 local CameraModeController = require(script.Parent.CameraModeController)
 local HelmetPostProcessingController = require(script.Parent.HelmetPostProcessingController)
@@ -589,6 +590,11 @@ local function createDropAnchor(position: Vector3, name: string, parent: Instanc
 end
 
 local function playSpatialDropSound(position: Vector3)
+	-- The uploaded cue replaces the stock RaidAudio placeholder once it has an asset.
+	if SoundCues.has("raid_drop_impact") then
+		SoundCues.playAt("raid_drop_impact", position)
+		return
+	end
 	local source = findSound(PRESENTATION.DROP_SOUND_NAME)
 	if source == nil then
 		return

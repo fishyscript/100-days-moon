@@ -1,6 +1,5 @@
 --!strict
 
-local Debris = game:GetService("Debris")
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,9 +8,14 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local OutcropConfig = require(ReplicatedStorage.Shared.Config.OutcropConfig)
+local SoundCueConfig = require(ReplicatedStorage.Shared.Config.SoundCueConfig)
+local WorldFeedbackConfig = require(ReplicatedStorage.Shared.Config.WorldFeedbackConfig)
+local EffectPool = require(ReplicatedStorage.Shared.Modules.EffectPool)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local CameraModeController = require(script.Parent.CameraModeController)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
 
@@ -64,7 +68,7 @@ type ResourceDefinition = {
 	uiColor: Color3,
 }
 
-type ImpactFamily = "Rock" | "Metal" | "Crystal"
+type ImpactFamily = "Rock" | "Metal" | "Crystal" | "Outcrop"
 
 type ImpactProfile = {
 	DUST_COUNT_MULTIPLIER: number,
@@ -74,10 +78,25 @@ type ImpactProfile = {
 	SOUND_VARIATION_MULTIPLIER: number,
 	HIT_SOUND_NAME: string,
 	BREAK_SOUND_NAME: string,
+	HIT_CUE_NAME: string,
+	BREAK_CUE_NAME: string,
+	PITCH: number,
+	BREAK_EFFECT_NAME: string,
+	DEPLETE_EFFECT_NAME: string,
 }
 
 type WorldResourceDefinition = {
 	impactFamily: ImpactFamily,
+}
+
+type AuthoredVoice = {
+	sound: Sound,
+	attachment: Attachment?,
+}
+
+type AuthoredPool = {
+	voices: { AuthoredVoice },
+	nextIndex: number,
 }
 
 local MiningPresentationController = {
@@ -88,6 +107,7 @@ local PRESENTATION = GameConfig.MINING.PRESENTATION
 local RESOURCES: { [string]: ResourceDefinition } = GameConfig.MINING.RESOURCES :: any
 local WORLD_RESOURCES: { [string]: WorldResourceDefinition } = GameConfig.MAP_GENERATION.RESOURCES.DEFINITIONS :: any
 local IMPACT_FAMILIES: { [ImpactFamily]: ImpactProfile } = PRESENTATION.IMPACT_FAMILIES :: any
+local FEEDBACK = WorldFeedbackConfig.MINING
 local Packets = Network.Packets
 local MiningImpactKind = Network.MiningImpactKind
 local localPlayer = Players.LocalPlayer
@@ -103,6 +123,8 @@ local nextHighlightSlot = 1
 local currentTarget: Instance? = nil
 local pendingPredictions: { [number]: boolean } = {}
 local discoveredResourceTypes: { [string]: boolean } = {}
+local spatialSoundPools: { [Sound]: AuthoredPool } = {}
+local flatSoundPools: { [Sound]: AuthoredPool } = {}
 local hitAttachmentTemplate: Attachment? = nil
 local initialized = false
 
@@ -128,10 +150,15 @@ local function validateConfig()
 		or PRESENTATION.HIT_VFX_FOLDER_NAME == ""
 		or PRESENTATION.HIT_VFX_ATTACHMENT_NAME == ""
 		or PRESENTATION.HIT_VFX_EMIT_COUNT_ATTRIBUTE_NAME == ""
+		or PRESENTATION.AUTHORED_SOUND_VOICES < 1
+		or PRESENTATION.AUTHORED_SOUND_VOICES % 1 ~= 0
+		or FEEDBACK.EFFECT_SURFACE_OFFSET_STUDS < 0
+		or FEEDBACK.NODE_BREAK_PITCH_SCALE <= 0
+		or FEEDBACK.BREAK_FALLBACK_PITCH_SCALE <= 0
 	then
 		error("[MiningPresentationController] Mining presentation configuration is invalid", 2)
 	end
-	for _, familyName in { "Rock", "Metal", "Crystal" } do
+	for _, familyName in { "Rock", "Metal", "Crystal", PRESENTATION.OUTCROP_IMPACT_FAMILY } do
 		local profile = IMPACT_FAMILIES[familyName :: ImpactFamily]
 		if
 			profile == nil
@@ -143,6 +170,11 @@ local function validateConfig()
 			or profile.SOUND_VARIATION_MULTIPLIER < 0
 			or profile.HIT_SOUND_NAME == ""
 			or profile.BREAK_SOUND_NAME == ""
+			or SoundCueConfig.CUES[profile.HIT_CUE_NAME] == nil
+			or SoundCueConfig.CUES[profile.BREAK_CUE_NAME] == nil
+			or profile.PITCH <= 0
+			or profile.BREAK_EFFECT_NAME == ""
+			or profile.DEPLETE_EFFECT_NAME == ""
 		then
 			error(`[MiningPresentationController] Invalid {familyName} impact profile`, 2)
 		end
@@ -336,9 +368,9 @@ local function emitBurst(
 	impactProfile: ImpactProfile,
 	strong: boolean,
 	emitAuthoredHitVfx: boolean
-): Attachment?
+): boolean
 	if not isFiniteVector3(position) then
-		return nil
+		return false
 	end
 	local safeNormal = getSafeNormal(normal)
 	local slot = acquireEffectSlot()
@@ -363,7 +395,7 @@ local function emitBurst(
 			end
 		end
 	end
-	return slot.attachment
+	return true
 end
 
 local function pulseImpactHighlight(target: Instance?, color: Color3)
@@ -409,6 +441,10 @@ local function getImpactColor(_kind: number, oreType: string): Color3
 end
 
 local function getImpactProfile(oreType: string): ImpactProfile
+	-- Outcrops share the ore impact packets but are dug regolith, not ore.
+	if oreType == OutcropConfig.DISPLAY_NAME then
+		return IMPACT_FAMILIES[PRESENTATION.OUTCROP_IMPACT_FAMILY :: ImpactFamily]
+	end
 	local worldDefinition = WORLD_RESOURCES[oreType]
 	local resourceDefinition = RESOURCES[oreType]
 	local family: ImpactFamily = if worldDefinition
@@ -440,45 +476,66 @@ local function getSoundTemplate(name: string): Sound?
 	return nil
 end
 
-local function playSound(name: string, parent: Instance, variationMultiplier: number?): boolean
+-- Authored Studio sounds keep a few reused copies each: 3D ones on attachments in
+-- Terrain, 2D ones in SoundService. A copy lost with its parent is rebuilt lazily.
+local function takeAuthoredVoice(template: Sound, spatial: boolean): AuthoredVoice
+	local pools = if spatial then spatialSoundPools else flatSoundPools
+	local pool = pools[template]
+	if pool == nil then
+		pool = { voices = {}, nextIndex = 1 }
+		pools[template] = pool
+	end
+	local index = pool.nextIndex
+	pool.nextIndex = index % PRESENTATION.AUTHORED_SOUND_VOICES + 1
+	local existing = pool.voices[index]
+	if existing ~= nil and existing.sound:IsDescendantOf(game) then
+		return existing
+	end
+
+	local sound = template:Clone()
+	sound.Looped = false
+	local attachment: Attachment? = nil
+	if spatial then
+		local anchor = Instance.new("Attachment")
+		anchor.Name = "MiningSound"
+		sound.Parent = anchor
+		anchor.Parent = Workspace.Terrain
+		attachment = anchor
+	else
+		sound.Parent = SoundService
+	end
+	local voice: AuthoredVoice = { sound = sound, attachment = attachment }
+	pool.voices[index] = voice
+	return voice
+end
+
+-- Plays an authored sound at `position`, or flat when position is nil.
+local function playAuthored(name: string, position: Vector3?, variationMultiplier: number, pitch: number): boolean
 	local template = getSoundTemplate(name)
 	if template == nil then
 		return false
 	end
-
-	local soundParent = parent
-	local spatialAnchor: Part? = nil
-	if parent:IsA("Attachment") then
-		local anchor = Instance.new("Part")
-		anchor.Name = "MiningSound"
-		anchor.Size = Vector3.one * 0.05
-		anchor.CFrame = CFrame.new(parent.WorldPosition)
-		anchor.Transparency = 1
-		anchor.Anchored = true
-		anchor.CanCollide = false
-		anchor.CanQuery = false
-		anchor.CanTouch = false
-		anchor.CastShadow = false
-		anchor.Parent = presentationFolder
-		spatialAnchor = anchor
-		soundParent = anchor
+	local voice = takeAuthoredVoice(template, position ~= nil)
+	local attachment = voice.attachment
+	if attachment ~= nil and position ~= nil then
+		attachment.WorldPosition = position
 	end
-
-	local sound = template:Clone()
-	local variationRange = PRESENTATION.SOUND_PLAYBACK_VARIATION * (variationMultiplier or 1)
+	local sound = voice.sound
+	local variationRange = PRESENTATION.SOUND_PLAYBACK_VARIATION * variationMultiplier
 	local variation = random:NextNumber(-variationRange, variationRange)
-	sound.PlaybackSpeed = math.max(0.05, template.PlaybackSpeed * (1 + variation))
-	sound.Looped = false
-	sound.Parent = soundParent
-	sound.Ended:Connect(function()
-		if spatialAnchor then
-			spatialAnchor:Destroy()
-		else
-			sound:Destroy()
-		end
-	end)
+	sound.PlaybackSpeed = math.max(0.05, template.PlaybackSpeed * pitch * (1 + variation))
+	sound.TimePosition = 0
 	sound:Play()
-	Debris:AddItem(spatialAnchor or sound, PRESENTATION.SOUND_CLEANUP_SECONDS)
+	return true
+end
+
+-- True when the cue has an upload (it may still be throttled or culled), so callers
+-- skip the authored fallback instead of doubling it.
+local function playCue(name: string, position: Vector3, pitch: number): boolean
+	if not SoundCues.has(name) then
+		return false
+	end
+	SoundCues.playAt(name, position, { pitch = (SoundCueConfig.CUES[name].pitch or 1) * pitch })
 	return true
 end
 
@@ -489,36 +546,70 @@ local function chooseSoundName(names: { string }): string?
 	return names[random:NextInteger(1, #names)]
 end
 
-local function playResourceSound(oreType: string, breaking: boolean, parent: Instance): boolean
-	local profile = getImpactProfile(oreType)
-	return playSound(
-		if breaking then profile.BREAK_SOUND_NAME else profile.HIT_SOUND_NAME,
-		parent,
-		profile.SOUND_VARIATION_MULTIPLIER
-	)
+-- A hit always sounds: the family cue, its authored take, a shell take, then rockHit.
+local function playHitSound(profile: ImpactProfile, position: Vector3, pitchScale: number): ()
+	local pitch = profile.PITCH * pitchScale
+	if playCue(profile.HIT_CUE_NAME, position, pitch) then
+		return
+	end
+	if playAuthored(profile.HIT_SOUND_NAME, position, profile.SOUND_VARIATION_MULTIPLIER, pitch) then
+		return
+	end
+	local name = chooseSoundName(PRESENTATION.NODE_HIT_SOUND_NAMES)
+	if name ~= nil and playAuthored(name, position, 1, pitch) then
+		return
+	end
+	playAuthored(PRESENTATION.DEFAULT_HIT_SOUND_NAME, position, 1, pitch)
 end
 
-local function playImpactSound(kind: number, oreType: string, parent: Instance, allowDefaultFallback: boolean)
-	local played = false
-	if kind == MiningImpactKind.StageBreak then
-		played = playResourceSound(oreType, true, parent)
-		if not played then
-			played = playSound(PRESENTATION.STAGE_BREAK_SOUND_NAME, parent)
-		end
-	elseif kind == MiningImpactKind.NodeBreak then
-		played = playResourceSound(oreType, true, parent)
+-- A break with no break take falls back to a deeper hit, so the striker's confirmed
+-- break is never silent after their predicted contact already played.
+local function playBreakSound(kind: number, profile: ImpactProfile, position: Vector3): ()
+	local pitch = profile.PITCH * if kind == MiningImpactKind.NodeBreak then FEEDBACK.NODE_BREAK_PITCH_SCALE else 1
+	if playCue(profile.BREAK_CUE_NAME, position, pitch) then
+		return
+	end
+	if playAuthored(profile.BREAK_SOUND_NAME, position, profile.SOUND_VARIATION_MULTIPLIER, pitch) then
+		return
+	end
+	if playAuthored(PRESENTATION.STAGE_BREAK_SOUND_NAME, position, 1, pitch) then
+		return
+	end
+	playHitSound(profile, position, FEEDBACK.BREAK_FALLBACK_PITCH_SCALE)
+end
+
+local function playImpactSound(kind: number, profile: ImpactProfile, position: Vector3): ()
+	if isBreakKind(kind) then
+		playBreakSound(kind, profile, position)
 	elseif kind == MiningImpactKind.NodeHit then
-		played = playResourceSound(oreType, false, parent)
-		if not played then
-			local name = chooseSoundName(PRESENTATION.NODE_HIT_SOUND_NAMES)
-			if name then
-				played = playSound(name, parent)
-			end
-		end
+		playHitSound(profile, position, 1)
 	end
-	if not played and allowDefaultFallback then
-		playSound(PRESENTATION.DEFAULT_HIT_SOUND_NAME, parent)
-	end
+end
+
+local function surfaceCFrame(position: Vector3, up: Vector3): CFrame
+	local reference = if math.abs(up.Y) < 0.99 then Vector3.yAxis else Vector3.xAxis
+	return CFrame.fromMatrix(position, reference:Cross(up).Unit, up)
+end
+
+-- Stage breaks burst off the struck face; a depleted node's cloud rises world-up,
+-- since the model is gone.
+local function playBreakEffect(
+	kind: number,
+	profile: ImpactProfile,
+	position: Vector3,
+	normal: Vector3,
+	color: Color3
+): ()
+	local depleted = kind == MiningImpactKind.NodeBreak
+	local safeNormal = getSafeNormal(normal)
+	EffectPool.play(
+		if depleted then profile.DEPLETE_EFFECT_NAME else profile.BREAK_EFFECT_NAME,
+		surfaceCFrame(
+			position + safeNormal * FEEDBACK.EFFECT_SURFACE_OFFSET_STUDS,
+			if depleted then Vector3.yAxis else safeNormal
+		),
+		{ tint = color }
+	)
 end
 
 local function playHaptic(position: Vector3)
@@ -582,11 +673,12 @@ local function onMiningFeedback(data: MiningFeedbackData)
 		return
 	end
 
-	local attachment = emitBurst(data.position, data.normal, color, impactProfile, strong, not predicted)
-	if attachment then
-		-- The predicted contact already used the fallback; only layer an authored
-		-- break sound when confirming that same local strike.
-		playImpactSound(data.kind, data.oreType, attachment, not predicted)
+	-- A predicted strike already played its contact; a confirmed break layers the break.
+	if emitBurst(data.position, data.normal, color, impactProfile, strong, not predicted) then
+		playImpactSound(data.kind, impactProfile, data.position)
+		if strong then
+			playBreakEffect(data.kind, impactProfile, data.position, data.normal, color)
+		end
 	end
 	CameraModeController.AddMiningImpact(if strong then PRESENTATION.CAMERA_BREAK_STRENGTH else 1)
 	playHaptic(data.position)
@@ -604,10 +696,13 @@ local function onMiningImpact(data: MiningImpactData)
 	local strong = isBreakKind(data.kind)
 	local color = getImpactColor(data.kind, data.oreType)
 	local impactProfile = getImpactProfile(data.oreType)
-	local attachment = emitBurst(data.position, data.normal, color, impactProfile, strong, true)
+	local emitted = emitBurst(data.position, data.normal, color, impactProfile, strong, true)
 	pulseImpactHighlight(data.target, color)
-	if attachment then
-		playImpactSound(data.kind, data.oreType, attachment, true)
+	if emitted then
+		playImpactSound(data.kind, impactProfile, data.position)
+		if strong then
+			playBreakEffect(data.kind, impactProfile, data.position, data.normal, color)
+		end
 	end
 end
 
@@ -629,7 +724,7 @@ end
 function MiningPresentationController.PlaySwing()
 	local name = chooseSoundName(PRESENTATION.SWING_SOUND_NAMES)
 	if name then
-		playSound(name, SoundService)
+		playAuthored(name, nil, 1, 1)
 	end
 end
 
@@ -652,13 +747,13 @@ function MiningPresentationController.PlayPredictedImpact(
 	local kind = MiningImpactKind.NodeHit
 	local color = getImpactColor(kind, oreType)
 	local impactProfile = getImpactProfile(oreType)
-	local attachment = emitBurst(position, normal, color, impactProfile, false, true)
+	local emitted = emitBurst(position, normal, color, impactProfile, false, true)
 	pulseImpactHighlight(target, color)
 	HelmetVisorHUDController.PulseMiningPredicted()
 	CameraModeController.AddMiningImpact(1)
 	playHaptic(position)
-	if attachment then
-		playImpactSound(kind, oreType, attachment, true)
+	if emitted then
+		playImpactSound(kind, impactProfile, position)
 	end
 end
 
@@ -723,6 +818,16 @@ function MiningPresentationController.Init()
 	targetHighlight.Adornee = currentTarget
 	targetHighlight.Enabled = currentTarget ~= nil
 	HelmetVisorHUDController.SetMiningTargetReady(currentTarget ~= nil)
+
+	local breakEffects: { string } = {}
+	for _, profile in IMPACT_FAMILIES do
+		for _, effectName in { profile.BREAK_EFFECT_NAME, profile.DEPLETE_EFFECT_NAME } do
+			if not table.find(breakEffects, effectName) then
+				table.insert(breakEffects, effectName)
+			end
+		end
+	end
+	EffectPool.warm(breakEffects)
 
 	Packets.MiningFeedback.listen(onMiningFeedback)
 	Packets.MiningImpact.listen(onMiningImpact)

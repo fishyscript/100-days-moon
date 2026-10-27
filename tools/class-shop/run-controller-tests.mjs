@@ -235,9 +235,12 @@ for _,name in {"BuyB","BackB"} do add(add(gui.BottomButtons,"ImageButton",name),
 local currency=add(gui.CurrencyH,"Frame","Holder"); add(currency,"ImageButton","IconB"); add(currency,"TextLabel","CoinsValueT")
 add(add(gui.TopInfoH,"Frame","ClassH"),"TextLabel","ClassT"); add(gui.TopInfoH,"TextLabel","OwnedT")
 local replicated={Shared={Config={ClassConfig="ClassConfig",ClassMenuConfig="ClassMenuConfig",GameConfig="GameConfig"}}}
+replicated.Shared.Modules=replicated.Shared.Modules or {SoundCues="SoundCues"}
 local services={Players={LocalPlayer=player},ReplicatedStorage=replicated,TweenService=TweenService,
  Workspace={GetServerTimeNow=function() return clock end},RunService={RenderStepped=signal()},UserInputService={InputBegan=signal(),InputChanged=signal(),InputEnded=signal(),WindowFocusReleased=signal(),TouchEnabled=false,GetLastInputType=function() return Enum.UserInputType.MouseMovement end}}
 local host=getfenv(); local cache={}
+-- UI cues are client audio with no offline engine; the fabricator runner reuses this adapter.
+cache.SoundCues={play=function(_name,_options) end,playAt=function(_name,_target,_options) end}
 local function loadModule(name)
  if cache[name]~=nil then return cache[name] end
  if name=="GameConfig" then local result={LOBBY_CLASSES=loadModule("ClassMenuConfig")}; cache[name]=result; return result end

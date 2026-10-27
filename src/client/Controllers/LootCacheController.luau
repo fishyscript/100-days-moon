@@ -7,7 +7,11 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local WorldFeedbackConfig = require(ReplicatedStorage.Shared.Config.WorldFeedbackConfig)
+local EffectPool = require(ReplicatedStorage.Shared.Modules.EffectPool)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local CONFIG = GameConfig.CACHES
+local FEEDBACK = WorldFeedbackConfig.CACHE_OPEN
 local localPlayer = Players.LocalPlayer
 
 type Lid = { part: BasePart, closed: CFrame, pivot: CFrame, inversePivot: CFrame }
@@ -99,6 +103,46 @@ local function track(record: Presentation, instance: Instance): ()
 	end
 end
 
+-- The bottom of the widest lid part at its closed pose, upright with the cache root.
+local function seamCFrame(record: Presentation): CFrame
+	local rotation = record.root.CFrame.Rotation
+	local widest: Lid? = nil
+	local widestArea = -1
+	for _, lid in record.lids do
+		local area = lid.part.Size.X * lid.part.Size.Z
+		if area > widestArea then
+			widest, widestArea = lid, area
+		end
+	end
+	if widest == nil then
+		return record.root.CFrame * CFrame.new(0, record.root.Size.Y / 2, 0)
+	end
+	local closedPart = widest.closed * widest.part.PivotOffset:Inverse()
+	return CFrame.new((closedPart * CFrame.new(0, -widest.part.Size.Y / 2, 0)).Position) * rotation
+end
+
+local function playOpenFeedback(record: Presentation): ()
+	-- Late attribute replays (stream-in races) open silently.
+	local openedAt = record.root:GetAttribute(CONFIG.ATTRIBUTES.OPENED_AT)
+	if type(openedAt) == "number" and Workspace:GetServerTimeNow() - openedAt > FEEDBACK.MAX_LATE_SECONDS then
+		return
+	end
+	local seam = seamCFrame(record)
+	if SoundCues.has(FEEDBACK.CUE) then
+		SoundCues.playAt(FEEDBACK.CUE, seam.Position)
+	else
+		local sound = record.root:FindFirstChild(CONFIG.STATUS.OPEN_SOUND_NAME)
+		if sound and sound:IsA("Sound") then
+			record.sound = sound
+			sound:Play()
+		end
+	end
+	EffectPool.play(FEEDBACK.EFFECT, seam)
+	if localPlayer:GetAttribute(WorldFeedbackConfig.REDUCED_MOTION_ATTRIBUTE) ~= true then
+		EffectPool.play(FEEDBACK.FLASH_EFFECT, seam)
+	end
+end
+
 local function open(record: Presentation, instant: boolean): ()
 	if record.opened then
 		return
@@ -120,11 +164,7 @@ local function open(record: Presentation, instant: boolean): ()
 	)
 	record.lidTween = tween
 	tween:Play()
-	local sound = record.root:FindFirstChild(CONFIG.STATUS.OPEN_SOUND_NAME)
-	if sound and sound:IsA("Sound") then
-		record.sound = sound
-		sound:Play()
-	end
+	playOpenFeedback(record)
 end
 
 local function remove(instance: Instance): ()

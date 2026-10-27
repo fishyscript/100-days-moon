@@ -9,6 +9,8 @@ export type PlayerSettings = {
 	MusicVolume: number,
 	SoundEffectsVolume: number,
 	PerformanceMode: boolean,
+	-- False until the player flips the toggle; until then each device picks its own default.
+	PerformanceModeChosen: boolean,
 	CameraShake: boolean,
 }
 
@@ -55,6 +57,18 @@ export type PlayerProfileData = {
 	PendingRunRecap: PendingRunRecap?,
 }
 
+local function createSettings(): PlayerSettings
+	local defaults = GameConfig.FOUNDATION.SETTINGS.DEFAULTS
+	return {
+		ReducedHudMotion = defaults.ReducedHudMotion,
+		MusicVolume = defaults.MusicVolume,
+		SoundEffectsVolume = defaults.SoundEffectsVolume,
+		PerformanceMode = defaults.PerformanceMode,
+		PerformanceModeChosen = false,
+		CameraShake = defaults.CameraShake,
+	}
+end
+
 local function create(): PlayerProfileData
 	return {
 		SchemaVersion = 3,
@@ -68,7 +82,7 @@ local function create(): PlayerProfileData
 			TotalAstronautsReturned = 0,
 			TotalEnemyKills = 0,
 		},
-		Settings = table.clone(GameConfig.FOUNDATION.SETTINGS.DEFAULTS),
+		Settings = createSettings(),
 		Tutorial = {
 			Version = 3,
 			Status = "NotStarted",

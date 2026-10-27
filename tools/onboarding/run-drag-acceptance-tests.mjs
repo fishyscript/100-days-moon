@@ -117,6 +117,8 @@ ${region(client, 'function InteractionController._showPickupFeedback(', 'functio
 ${region(client, 'function InteractionController._onDragState(', 'function InteractionController.Init(')}
 local equipSounds=0
 local playEquipSound=function()equipSounds+=1 end
+local storeSounds=0
+local SoundCues={play=function(name)if name=='sack_store' then storeSounds+=1 else equipSounds+=1 end end}
 ${region(hotbar, 'local function handleSackResult(', 'local function getHotbarSlotAttributeName(')}
 local count=0
 local function expect(value,message)count+=1;assert(value,message)end
@@ -325,14 +327,14 @@ for _,action in SackAction do
   end
  end
 end
-expect(equipSounds==0,'bracelet refusals played a success sound')
+expect(equipSounds==0 and storeSounds==0,'bracelet refusals played a success sound')
 for _,action in {SackAction.StoreDragged,SackAction.StoreWorldItem} do
  expectSilent(function()handleSackResult({action=action,reason=SackReason.None})end,'successful storage added an unrequested toast')
 end
-expect(equipSounds==2,'successful storage lost its equip sound')
+expect(storeSounds==2 and equipSounds==0,'successful storage lost its store sound')
 expectSilent(function()handleSackResult({action=SackAction.DropLast,reason=SackReason.None})end,'successful bracelet drop emitted refusal feedback')
 expectSilent(function()handleSackResult({action=SackAction.StoreDragged,reason=255})end,'unknown sack reason produced invented feedback')
-expect(equipSounds==2,'drop or unknown bracelet result played a storage sound')
+expect(storeSounds==2 and equipSounds==0,'drop or unknown bracelet result played a storage sound')
 feedbackAttributes.PickupFeedbackRevision='invalid'
 expectNotice(function()handleSackResult({action=SackAction.StoreDragged,reason=SackReason.Full})end,'BRACELET FULL','bracelet-refusal')
 expectNotice(function()InteractionController._showPickupFeedback(DragReason.TooFar)end,'MOVE CLOSER TO THE ITEM')

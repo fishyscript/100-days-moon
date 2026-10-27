@@ -10,12 +10,14 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local CombatFeedbackConfig = require(ReplicatedStorage.Shared.Config.CombatFeedbackConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local MeleeWeaponRules = require(ReplicatedStorage.Shared.Modules.MeleeWeaponRules)
 local MeleeHitRules = require(ReplicatedStorage.Shared.Modules.MeleeHitRules)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local CameraModeController = require(script.Parent.CameraModeController)
 local EnemyHUDController = require(script.Parent.EnemyHUDController)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
@@ -48,6 +50,8 @@ type MeleeFeedbackData = {
 type PendingStrikeFeedback = {
 	track: AnimationTrack?,
 	swingRevision: number,
+	hitPosition: Vector3,
+	pickaxe: boolean,
 }
 
 local CONFIG = GameConfig.MELEE
@@ -58,6 +62,9 @@ local PRIMARY_ACTION_SOURCE = "Melee"
 local SEQUENCE_MODULUS = 65536
 local TARGET_UPDATE_INTERVAL = 1 / CONFIG.TARGET_UPDATE_HZ
 local VECTOR_EPSILON = 1e-4
+local HIT_CONFIRM = CombatFeedbackConfig.HIT_CONFIRM
+local KILL_CONFIRM_OPTIONS: SoundCues.PlayOptions = table.freeze({ pitch = HIT_CONFIRM.KILL_PITCH })
+local PICKAXE_HIT_OPTIONS: SoundCues.PlayOptions = table.freeze({ pitch = HIT_CONFIRM.PICKAXE_HIT_PITCH })
 
 local localPlayer = Players.LocalPlayer
 local Packets = Network.Packets
@@ -112,7 +119,7 @@ end
 
 local function reasonName(reason: number): string
 	for name, code in Network.MeleeRejectReason do
-		if code == reason then
+		if code == reason and type(name) == "string" then
 			return name
 		end
 	end
@@ -640,10 +647,18 @@ local function nextRequestSequence(): number
 	return requestSequence
 end
 
-local function trackPendingFeedback(sequence: number, track: AnimationTrack?, revision: number)
+local function trackPendingFeedback(
+	sequence: number,
+	track: AnimationTrack?,
+	revision: number,
+	hitPosition: Vector3,
+	pickaxe: boolean
+)
 	local entry: PendingStrikeFeedback = {
 		track = track,
 		swingRevision = revision,
+		hitPosition = hitPosition,
+		pickaxe = pickaxe,
 	}
 	pendingFeedback[sequence] = entry
 	task.delay(CONFIG.PENDING_RESPONSE_TIMEOUT_SECONDS, function()
@@ -708,7 +723,7 @@ local function preparePickaxeStrike(): (() -> ())?
 			)
 		end
 		EnemyHUDController.Focus(refreshed.target)
-		trackPendingFeedback(sequence, nil, revision)
+		trackPendingFeedback(sequence, nil, revision, refreshed.position, true)
 		Packets.MeleeRequest.send({ sequence = sequence, target = refreshed.target, hitPosition = refreshed.position })
 	end
 end
@@ -787,7 +802,7 @@ local function startSwing(allowMiss: boolean): boolean
 		end
 		if refreshed then
 			EnemyHUDController.Focus(refreshed.target)
-			trackPendingFeedback(sequence, swingTrack, revision)
+			trackPendingFeedback(sequence, swingTrack, revision, refreshed.position, false)
 			Packets.MeleeRequest.send({
 				sequence = sequence,
 				target = refreshed.target,
@@ -971,6 +986,9 @@ local function onFeedback(data: MeleeFeedbackData): ()
 		return
 	end
 	playHitStop(pending.track, pending.swingRevision)
+	-- The enemy's own hurt or death cry comes from EnemyPresentationController.
+	SoundCues.playAt("alien_hit", pending.hitPosition, if pending.pickaxe then PICKAXE_HIT_OPTIONS else nil)
+	SoundCues.play("hit_confirm", if data.killed then KILL_CONFIRM_OPTIONS else nil)
 	HelmetVisorHUDController.PulseCombatConfirmed(data.killed)
 	CameraModeController.AddCombatImpact(
 		if data.killed then FEEDBACK.CAMERA_KILL_IMPACT_STRENGTH else FEEDBACK.CAMERA_IMPACT_STRENGTH

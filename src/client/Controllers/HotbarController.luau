@@ -1,6 +1,6 @@
 --!strict
 
--- Hotbar input and data: number keys, equip requests, equip/store sounds, bracelet
+-- Hotbar input and data: number keys, equip requests, equip/store/refusal sounds, bracelet
 -- refusal notices, and the slot helpers. The new HUD draws the slots
 -- (src/client/UI/HUD/HUDHotbar.luau) and redraws on Changed.
 
@@ -13,9 +13,11 @@ local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 
 type LoadoutItemType = string
@@ -83,7 +85,7 @@ local function handleSackResult(data: SackResultData): ()
 		data.reason == SackReason.None
 		and (data.action == SackAction.StoreDragged or data.action == SackAction.StoreWorldItem)
 	then
-		playEquipSound()
+		SoundCues.play("sack_store")
 	elseif data.reason ~= SackReason.None then
 		HUDNotificationSources.Publish(HUDNotificationSources.SackRefusal(data.reason))
 		local feedback = GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK
@@ -151,7 +153,11 @@ local function disableDefaultBackpack(): ()
 end
 
 local function requestEquip(slot: number): ()
-	if isCraftingLocked() or slot < FIRST_HOTBAR_SLOT or slot > GameConfig.LOADOUT.HOTBAR_SIZE then
+	if slot < FIRST_HOTBAR_SLOT or slot > GameConfig.LOADOUT.HOTBAR_SIZE then
+		return
+	end
+	if isCraftingLocked() then
+		SoundCues.play("ui_error")
 		return
 	end
 
@@ -246,6 +252,9 @@ local function handleHotbarAction(
 	input: InputObject
 ): Enum.ContextActionResult
 	if isCraftingLocked() then
+		if inputState == Enum.UserInputState.Begin and UserInputService:GetFocusedTextBox() == nil then
+			SoundCues.play("ui_error")
+		end
 		return Enum.ContextActionResult.Sink
 	end
 	local focusedTextBox: TextBox? = UserInputService:GetFocusedTextBox()
@@ -258,6 +267,10 @@ local function handleHotbarAction(
 		return Enum.ContextActionResult.Pass
 	end
 
+	-- Same local tap as a touched slot; the server-confirmed equip sound follows.
+	if getSlotItemType(slot) ~= nil then
+		SoundCues.play("ui_click", { pitch = UIFeedbackConfig.HOTBAR.SLOT_TAP_PITCH })
+	end
 	requestEquip(slot)
 	return Enum.ContextActionResult.Sink
 end

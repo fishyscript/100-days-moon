@@ -56,8 +56,12 @@ local game: any = {
 		elseif name == "ReplicatedStorage" then
 			return {
 				Shared = {
-					Config = { HUDConfig = "HUDConfig", GameConfig = "GameConfig" },
-					Modules = { RunOpeningPresentationRules = "RunOpeningPresentationRules" },
+					Config = {
+						HUDConfig = "HUDConfig",
+						GameConfig = "GameConfig",
+						UIFeedbackConfig = "UIFeedbackConfig",
+					},
+					Modules = { RunOpeningPresentationRules = "RunOpeningPresentationRules", SoundCues = "SoundCues" },
 					UI = { HUDNotifications = "HUDNotifications" },
 				},
 			}
@@ -89,8 +93,23 @@ local environment: any = setmetatable({
 	script = moduleToken("script"),
 	game = game,
 }, { __index = getfenv() })
+-- Records UI cues; SoundCues itself is client audio with no offline engine.
+local cuePlays: { string } = {}
+local function takeCues(): { [string]: boolean }
+	local played: { [string]: boolean } = {}
+	for _, name in cuePlays do
+		played[name] = true
+	end
+	table.clear(cuePlays)
+	return played
+end
 local modules: any = {
 	GameConfig = GameConfig,
+	SoundCues = {
+		play = function(name: string, _options: any?): ()
+			table.insert(cuePlays, name)
+		end,
+	},
 	HUDHotbar = { Start = function(_controller: any): () end },
 	HUDVitals = { Start = function(_controller: any): () end },
 	HUDDay = { Start = function(_controller: any): () end },
@@ -350,6 +369,7 @@ local stop = View.Start(Controller)
 expect(registrations == 0, "Missing root registered a view")
 local first = makeRoot()
 changeRoot(first)
+expect(not takeCues().notify_tip, "A notice already waiting when the view binds must not chime")
 local template = holderOf(first):FindFirstChild("Bck")
 expect(
 	holderOf(first):FindFirstChildOfClass("UIListLayout").SortOrder == Enum.SortOrder.LayoutOrder,
@@ -376,6 +396,7 @@ API.Show("queued", "Waited", "Good", 3)
 expect(rowOf("queued") == nil, "Hidden arrival created a row")
 setVisible(true)
 expect(labelOf("queued").MaxVisibleGraphemes == 0, "Queued message did not begin when visible")
+expect(takeCues().notify_good, "A new Good row chimes when it appears")
 API.Update("objective", "Mine Ore!")
 expect(label.Text == "Mine Ore!" and label.MaxVisibleGraphemes == -1, "Update retyped instead of swapping")
 local objectiveDot = rowOf("objective"):FindFirstChild("MarkH"):FindFirstChild("Icon"):FindFirstChildOfClass("UIScale")
@@ -396,6 +417,7 @@ expect(
 	rowOf("objective"):FindFirstChild("MarkH"):FindFirstChild("Icon").ImageColor3 == artistColor,
 	"Good did not restore captured artist green"
 )
+expect(next(takeCues()) == nil, "Text and kind changes on an existing row must not chime")
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
 expect(
 	label.MaxVisibleGraphemes == -1 and labelOf("queued").MaxVisibleGraphemes == -1,

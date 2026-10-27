@@ -1,0 +1,71 @@
+--!strict
+-- Combat presentation on the client: hit confirms, the local player's hurt cue,
+-- enemy hurt and death cues, shield-hit ripples and rescue chimes. Cue volumes and
+-- assets live in SoundCueConfig; effect looks live on the templates written by
+-- tools/vfx/effects_combat.py.
+
+local PITCH_BY_ENEMY_TYPE: { [string]: number } = {
+	SwordAlien = 1.15,
+	BruteAlien = 0.75,
+	RifleAlien = 1,
+}
+
+return table.freeze({
+	-- EnemySystem's server-played HitSFX/KillSFX and the SoundService.Combat.bladeHit
+	-- fallback. Off while the client cues own hit and death audio, so hits don't sound twice.
+	SERVER_HIT_SOUNDS_ENABLED = false,
+
+	HIT_CONFIRM = table.freeze({
+		KILL_PITCH = 0.8,
+		-- The pickaxe lands heavier than the knife.
+		PICKAXE_HIT_PITCH = 0.85,
+	}),
+
+	RIFLE = table.freeze({
+		-- The dry-fire click and the server's Empty reject can land close together.
+		EMPTY_CLICK_MIN_INTERVAL_SECONDS = 0.35,
+	}),
+
+	PLAYER_HURT = table.freeze({
+		MELEE_CAMERA_IMPACT_STRENGTH = 0.5,
+		PROJECTILE_CAMERA_IMPACT_STRENGTH = 0.35,
+		PROJECTILE_PITCH = 1.1,
+	}),
+
+	ENEMY = table.freeze({
+		HIT_EFFECT_NAME = "AlienHit",
+		DEATH_EFFECT_NAME = "AlienDeath",
+		-- Enemies farther than this from the camera get no hurt or death cue.
+		MAX_PRESENTATION_DISTANCE_STUDS = 180,
+		HURT_SOUND_MIN_INTERVAL_SECONDS = 0.25,
+		HIT_EFFECT_MIN_INTERVAL_SECONDS = 0.1,
+		-- Pulls the hit burst out of the body toward the camera so it isn't hidden.
+		HIT_EFFECT_TOWARD_CAMERA_STUDS = 1.2,
+		-- Health changes smaller than this are rounding, not hits.
+		HEALTH_EPSILON = 0.01,
+		-- The Enemy tag drop and EnemyDead replicate together in either order; wait
+		-- this long after the tag drops before deciding the enemy only streamed out.
+		DEATH_SETTLE_SECONDS = 0.25,
+		DEFAULT_PITCH = 1,
+		PITCH_BY_TYPE = table.freeze(PITCH_BY_ENEMY_TYPE),
+	}),
+
+	SHIELD = table.freeze({
+		EFFECT_NAME = "ShieldRipple",
+		MARKER_NAME = "GeneratorMarker",
+		-- Bolts detonate at the dome radius plus the bolt radius.
+		SURFACE_TOLERANCE_STUDS = 2.5,
+		-- Minimum dot of the hit normal with the outward radius; rejects ground hits at the rim.
+		NORMAL_ALIGNMENT_MIN = 0.8,
+		SURFACE_OFFSET_STUDS = 0.3,
+	}),
+
+	RESCUE = table.freeze({
+		-- Rescued: the nearest carryable astronaut to the rescuer within this radius.
+		SEARCH_RADIUS_STUDS = 40,
+		-- Delivered: an astronaut tagged RescuedAstronaut this recently is the one delivered.
+		DELIVERY_MATCH_SECONDS = 3,
+		-- How long the server's placeholder sound is watched for and muted locally.
+		PLACEHOLDER_MUTE_SECONDS = 1.5,
+	}),
+})

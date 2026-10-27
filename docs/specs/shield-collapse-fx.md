@@ -266,6 +266,27 @@ logged the marker, the effect copy and the sound anchor (Claude, this session).
 
 Finding: the first collapse of a session plays its sound about 0.16 s late
 in Studio, even though `Start` preloads it; later collapses are on time.
-A fresh clone reports `IsLoaded` false on both drains, so the lag is likely
-first-play decoding, not the download. A silent warm-up play after the
-preload might remove it (verify on a device first).
+A fresh clone reports `IsLoaded` false on both drains.
+
+**Warm-up tried and dropped (2026-10-26, at the human's request).** Each row
+is the first collapse of a fresh Play session (lag = how far the clip was
+behind 1.2 s after the anchor appeared, after the 0.07 s start delay):
+
+| Warm-up after the preload | First-collapse lag |
+|---|---|
+| None (the committed code) | ~0.17 s |
+| Volume 0, from 0 s | ~0.17 s |
+| Volume 0.001, from 0.3 s, for 0.25 s | 0.127 s, 0.126 s |
+| Volume 0.01, from 0.3 s, for 0.25 s | 0.167 s |
+| For comparison: a warm second collapse | ~0.02 s |
+
+A louder warm-up doing no better than a quieter one says the spread is noise,
+not a fix. Frame times around the first collapse were normal (185 frames in
+1.5 s, longest 13 ms), so it is not a client stall: `Played` fires on time
+and the audio itself starts late. In a separate test, sounds played right
+after a quiet audible play were on time (0.013 s, -0.012 s), so what the
+first collapse waits on may expire between startup and the collapse (verify).
+The warm-up was reverted; the committed code has none. Untried: watching
+the first 0.5 s and seeking `TimePosition` forward when playback starts
+late, which would keep the shatter on the flash at the cost of a moment of
+the opening crack.

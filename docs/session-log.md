@@ -1966,3 +1966,20 @@ controls spec decision, then the raid pacing measurement.
   0.16 s late in Studio (later ones are on time); a silent warm-up play after
   the preload is a possible fix. Volume 0.6 and loudness at 200-400 studs need
   the human's ear; phone and the lobby place are unchecked.
+
+## 2026-10-26 - Claude - Shield collapse sound warm-up tried and reverted
+
+- **Changed:** at the human's request, tried a warm-up play after the
+  preload to remove the first collapse's ~0.16 s sound lag. Four cold Play
+  sessions (`SkipOpening`, `DrainShield`) and one direct client test; results
+  in the [spec](specs/shield-collapse-fx.md#sound-playtest-2026-10-26).
+  Volume 0 did nothing; volumes 0.001 and 0.01 over a near-silent stretch of
+  the take left the lag at 0.13-0.17 s. Frame times were normal, so it is
+  not a client stall. The warm-up code was reverted; no code change was
+  committed, only docs.
+- **Status:** the committed sound wiring (2343075) is unchanged and synced to
+  Studio; `StudioFastMode` was cleared. The first collapse of a session is
+  still about 0.13-0.17 s late in Studio; later ones are on time.
+- **Next / open (verify):** check the lag on a phone or a published test
+  server before spending more on it. If it holds there, the untried option is
+  a short catch-up seek of `TimePosition` when playback starts late.

@@ -1,39 +1,17 @@
 @AGENTS.md
 
-## Codex first, Claude as fallback (through 2026-10-25)
+## Claude only (Codex is out)
 
-Spend Codex usage before Claude usage. Claude does the judgment work;
-Codex does the token-heavy work.
+The Codex plan ran out on 2026-10-30. Do all the work in Claude, and don't
+use `codex:codex-rescue` or `/codex:review` until the human says Codex is
+back.
 
-- **Send to Codex** (the `codex:codex-rescue` agent, in the background):
-  implementing an approved spec or a QA fix, broad code reading and
-  audits, writing tests, docs and history distillation, Blender scripts,
-  and reviewing Claude's diffs (`/codex:review`). Give each job a
-  self-contained brief: files, constraints from AGENTS.md, what done
-  looks like, and "don't commit".
-- **Pick the Codex model by job size.** Put the flags at the start of the
-  brief; the rescue agent passes them to Codex.
-  - Easier jobs: `--model gpt-6.1-sol --effort medium`. These are small,
-    well-located fixes (copy, one input path, one HUD behavior),
-    mechanical edits, read-only mapping and lookups, docs.
-  - Larger jobs: `--effort xhigh` (extra high), with Codex's default
-    model `gpt-6-astra`. Never leave the flag off: the config default is
-    `ultra` (`~/.codex/config.toml`), which the human said takes too long
-    (2026-10-18). These are approved specs, multi-system changes,
-    root-cause investigations, balance/raid work, and reviews of
-    Claude's diffs.
-  - If an easier job comes back wrong or stuck, rerun it as a larger job.
-- **Keep in Claude:** talking with the user, specs and plans, Studio
-  playtests and screenshots, reviewing Codex's diff, fixing what review
-  finds when it's small, and committing.
+- **Broad reading and audits:** use a Claude subagent, so the main session
+  keeps the conclusion and not the file dumps.
+- **Review:** use a fresh Claude subagent or `/code-review`, given the diff
+  and not your conclusions.
 - **Parallel jobs:** only when they touch different files; otherwise run
   them one after another.
-- **Fallback:** if a Codex job fails with a usage-limit, rate-limit or
-  auth error, do the task in Claude yourself, tell the user Codex is out,
-  and keep going in Claude until the user says Codex is back. Don't retry
-  in a loop.
-- **After 2026-10-25:** do everything in Claude; use Codex only when the
-  user asks.
 
 ## graphify
 

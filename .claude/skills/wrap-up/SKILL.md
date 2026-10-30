@@ -25,9 +25,8 @@ Follow the "Wrapping up a session" checklist in `AGENTS.md`:
 
    Write it so a fresh session with no memory of this one can continue
    from it alone.
-4. If Codex jobs are still running, say so in the entry with their job IDs.
-5. Run `stylua src` if any Luau changed.
-6. Commit only this session's work. Prefix the message with `WIP:` if the
+4. Run `stylua src` if any Luau changed.
+5. Commit only this session's work. Prefix the message with `WIP:` if the
    work is unfinished. Don't push unless the user asks.
 7. Tell the user in two or three lines: what's committed, where things
    stand, and what the next session starts with.

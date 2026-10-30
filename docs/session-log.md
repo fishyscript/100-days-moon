@@ -1983,3 +1983,19 @@ controls spec decision, then the raid pacing measurement.
 - **Next / open (verify):** check the lag on a phone or a published test
   server before spending more on it. If it holds there, the untried option is
   a short catch-up seek of `TimePosition` when playback starts late.
+
+## 2026-10-30 - Claude - Workflow moved to Claude only
+
+- **Changed:** the human said the Codex plan ran out (chat, 2026-10-30), so
+  `CLAUDE.md` now routes all work through Claude, with subagents for broad
+  reading and review. Removed the Codex routing from the `clean-prompt` and
+  `wrap-up` skills, and made the review step in `AGENTS.md` model-neutral.
+  Older entries and asset notes that credit Codex stay as history.
+- **Status:** docs only; no game code touched. A readiness check found the
+  toolchain, Rojo, Studio (game place, Edit mode) and the Open Cloud and
+  ElevenLabs keys in place. Blender was closed, so its MCP couldn't connect.
+- **Next / open:** the working tree still has a large uncommitted set from
+  earlier work (about 50 tracked files plus untracked model and concept
+  assets) on `codex/lobby-roster-balance-20261008`, 158 commits ahead of
+  `main`. Sort that out before new feature work (verify which of it is
+  finished). The shield collapse sound check on a phone is still open.

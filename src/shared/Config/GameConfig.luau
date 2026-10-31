@@ -3438,9 +3438,12 @@ local GameConfig = {
 			DUST_TEXTURE = "rbxasset://textures/particles/smoke_main.dds",
 			DUST_WIND = Vector3.new(0.7, 0.2, 0.3),
 			DUST_HEIGHT_STUDS = 1.2,
-			WARNING_DISTANCE_STUDS = 28,
-			WARNING_HYSTERESIS_STUDS = 5,
-			CONTACT_DISTANCE_STUDS = 5,
+			-- The boundary notice is for players at the wall, not approaching it. A character stopped
+			-- by the collider sits about 1 stud inside the radius; a server-corrected one sits at
+			-- radius minus PLAYER_BOUNDARY or RUN_OPENING.CONFINEMENT SAFE_INSET_STUDS. Keep this
+			-- above both insets or a corrected player gets no notice.
+			WARNING_DISTANCE_STUDS = 6,
+			WARNING_HYSTERESIS_STUDS = 2,
 		},
 		BOUNDARY_COLLIDER = {
 			FOLDER_NAME = "PlayerBoundaryCollision",

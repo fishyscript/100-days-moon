@@ -27,6 +27,12 @@ function tableLiteral(source, marker) {
   }
   throw Error(`Unclosed table ${marker}`);
 }
+const mapReveal = tableLiteral(config, '\tMAP_REVEAL = {');
+function revealNumber(name) {
+  const value = mapReveal.match(new RegExp(`\\b${name} = ([\\d.]+)`))?.[1];
+  if (!value) throw Error(`Missing MAP_REVEAL number ${name}`);
+  return value;
+}
 const quote = text => `[====[${text}]====]`;
 const engine = read('tools/bug-reports/grinder-tests.luau').split('local rules = load("Intake")')[0];
 const code = `${engine}
@@ -121,16 +127,18 @@ do
 end
 do
  local Rules=loadSource(${quote(read('src/shared/Modules/RevealBoundaryRules.luau'))})
- local CONFIG={WARNING_DISTANCE_STUDS=10,WARNING_HYSTERESIS_STUDS=2,CONTACT_DISTANCE_STUDS=1,VIEW_DISTANCE_STUDS=200,
+ local CONFIG={WARNING_DISTANCE_STUDS=${revealNumber('WARNING_DISTANCE_STUDS')},WARNING_HYSTERESIS_STUDS=${revealNumber('WARNING_HYSTERESIS_STUDS')},VIEW_DISTANCE_STUDS=200,
   EDGE_INSET_STUDS=0,SAMPLE_SPACING_STUDS=5,SURFACE_QUERY_INTERVAL_SECONDS=1,SURFACE_REFRESH_SECONDS=1,REACTIVE_DISTANCE_STUDS=10,
   EDGE_FAR_TRANSPARENCY=.8,EDGE_NEAR_TRANSPARENCY=.2,SHIMMER_PERIOD_SECONDS=2,SHIMMER_TRANSPARENCY=.1,EDGE_WIDTH_STUDS=1,REACTIVE_WIDTH_STUDS=1}
  local ATTRIBUTES={LEVEL_READY_PREFIX='Ready'}
  local OPENING={ATTRIBUTES={PHASE='Phase'}}
  local GameConfig={RAIDS={GAME_MAP_NAME='GameMap'},GENERATOR={FIRST_ACTIVE_LEVEL=1,LEVELS={{},{},{},{},{}}},FOUNDATION={TUTORIAL={CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME='Guidance'}}}
  local phase='NormalRun'
- local marker={IsA=function(_,name)return name=='BasePart'end,GetAttribute=function(_,name)return if name=='ExplorationCenter' then vector.zero else 100 end}
- local map={FindFirstChild=function()return marker end,GetAttribute=function(_,name)return name=='Ready1'end}
- local root={Position=vector.new(95,0,0),IsA=function(_,name)return name=='BasePart'end}
+ local explorationRadius=100
+ local SAFE_INSET=${revealNumber('SAFE_INSET_STUDS')}
+ local marker={IsA=function(_,name)return name=='BasePart'end,GetAttribute=function(_,name)return if name=='ExplorationCenter' then vector.zero else explorationRadius end}
+ local map={FindFirstChild=function()return marker end,GetAttribute=function(_,name)return name=='Ready1' or name=='Ready5' end}
+ local root={Position=vector.new(100-CONFIG.WARNING_DISTANCE_STUDS-1,0,0),IsA=function(_,name)return name=='BasePart'end}
  local playerAttrs={RunParticipant=true,IsAlive=true,Guidance=true}
  local player={Character={FindFirstChild=function()return root end},GetAttribute=function(_,name)return playerAttrs[name]end}
  local Workspace={CurrentCamera={CFrame={Position=vector.new(95,5,0)},ViewportSize={X=900}},FindFirstChild=function()return map end,
@@ -154,15 +162,17 @@ do
  ${region(boundary, 'local function update(', 'function Controller.Init(')}
  local before=#calls
  update()
- expect(active.boundary and active.boundary.text=='Exploration Limit — Upgrade the Generator to Explore Farther' and active.boundary.seconds==nil,'near edge did not show persistent exploration notice')
- expect(worldRenders==1 and folderAttrs.Visible==true,'boundary notice disabled world boundary presentation')
+ expect(active.boundary==nil and #calls==before and folderAttrs.WarningVisible==false,'approaching the wall showed the boundary notice')
+ root.Position=vector.new(100-SAFE_INSET,0,0);update()
+ expect(active.boundary and active.boundary.text=='Exploration Limit — Upgrade the Generator to Explore Farther' and active.boundary.seconds==nil,'server-corrected player at the wall did not get the persistent exploration notice')
+ expect(worldRenders==2 and folderAttrs.Visible==true,'boundary notice disabled world boundary presentation')
  update()
  expect(#calls==before+1,'unchanged boundary repeatedly restarted notification')
  root.Position=vector.new(99.5,0,0);update()
- expect(active.boundary.text=='Field Boundary — Turn Back' and #updates==1,'contact boundary did not update persistent copy without retyping')
- root.Position=vector.new(89,0,0);update()
+ expect(active.boundary.text=='Exploration Limit — Upgrade the Generator to Explore Farther' and #updates==0,'pressing into the wall swapped the boundary copy')
+ root.Position=vector.new(100-CONFIG.WARNING_DISTANCE_STUDS-CONFIG.WARNING_HYSTERESIS_STUDS,0,0);update()
  expect(active.boundary~=nil,'warning hysteresis was lost')
- root.Position=vector.new(87,0,0);update()
+ root.Position=vector.new(100-CONFIG.WARNING_DISTANCE_STUDS-CONFIG.WARNING_HYSTERESIS_STUDS-1,0,0);update()
  expect(active.boundary==nil,'leaving boundary did not clear persistent message')
  phase='CollectPickaxes';root.Position=vector.new(19,0,0);update()
  expect(active.boundary==nil and folderAttrs.Startup==true,'startup boundary duplicate objective was not dropped')
@@ -171,6 +181,8 @@ do
  expect(active.boundary==nil,'disabled guidance retained boundary text')
  playerAttrs.Guidance=true;update();playerAttrs.IsAlive=false;update()
  expect(active.boundary==nil and worldHides>0,'character invalidation failed to clear boundary notice/world presentation')
+ playerAttrs.IsAlive=true;explorationRadius=500;root.Position=vector.new(499.5,0,0);update()
+ expect(active.boundary and active.boundary.text=='Field Boundary — Turn Back','max-level wall still told the player to upgrade the generator')
 end
 print('PASS '..checks..' notification controller source, rescue bonus, boundary lifecycle and discovery checks')
 `;

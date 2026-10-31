@@ -92,8 +92,9 @@ function Sources.RaidSurvived(): Message
 	return message("raid-survived", COPY.RAID_SURVIVED, "Good", CONFIG.GOOD_SECONDS)
 end
 
-function Sources.Boundary(contact: boolean): Message
-	return message("boundary", if contact then COPY.BOUNDARY_CONTACT else COPY.BOUNDARY_LIMIT, "Problem", nil)
+-- The final field cannot grow, so "upgrade the generator" copy would be a dead end there.
+function Sources.Boundary(atMaxLevel: boolean): Message
+	return message("boundary", if atMaxLevel then COPY.BOUNDARY_CONTACT else COPY.BOUNDARY_LIMIT, "Problem", nil)
 end
 
 function Sources.Rescue(code: number): Message?

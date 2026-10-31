@@ -164,7 +164,8 @@ local function update(): ()
 		and player:GetAttribute("RunParticipant") == true
 		and player:GetAttribute(GameConfig.FOUNDATION.TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) ~= false
 	if showWarning and not startup then
-		local notification = HUDNotificationSources.Boundary(playerDistance <= CONFIG.CONTACT_DISTANCE_STUDS)
+		local atMaxLevel = accepted >= WorldGeometry.GetRevealRadius(#GameConfig.GENERATOR.LEVELS)
+		local notification = HUDNotificationSources.Boundary(atMaxLevel)
 		if notification.text ~= notificationText then
 			if notificationText == nil then
 				HUDNotificationSources.Publish(notification)

@@ -161,8 +161,10 @@ return table.freeze({
 		FOLDER_NAME = "RunIntroMusic",
 		SOUND_NAME = "EndingMusic",
 		ASSET_ID = "",
-		VOLUME = 0.7,
-		STARTS_AT = 21.8,
+		-- Above 1 because take 2 peaks at only 0.18 of full scale.
+		VOLUME = 2,
+		-- Take 2 peaks 5.6 s in, so this lands the peak on the title at 29.4.
+		STARTS_AT = 23.8,
 		SKIP_FADE_SECONDS = 0.4,
 	},
 

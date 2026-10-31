@@ -50,7 +50,7 @@ line the picture up with it.
 
 | Track | Used by | Takes | Chosen take | Asset ID | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `intro_ending_music` | [RunIntroController](../../src/client/Controllers/RunIntroController.luau); config `GameConfig.RUN_INTRO.MUSIC` ([spec](../specs/run-intro-cutscene.md)) | [folder](../../assets/audio/sfx/intro_ending_music/) | None yet | None yet | 12 s, round 1, 2026-10-31. The loudest half-second falls at 6.0 s in take 1, 5.5 s in take 2 and 7.5 s in take 3, measured by decoding in headless Blender. The title peaks 7.6 s in. |
+| `intro_ending_music` | [RunIntroController](../../src/client/Controllers/RunIntroController.luau); config `GameConfig.RUN_INTRO.MUSIC` ([spec](../specs/run-intro-cutscene.md)) | [folder](../../assets/audio/sfx/intro_ending_music/) | [take 2](../../assets/audio/sfx/intro_ending_music/intro_ending_music_2.mp3) | Not uploaded yet | 12 s, round 1, 2026-10-31. The human picked take 2 (chat, 2026-10-31). Decoded in headless Blender: audible 1.3–8.7 s, peak at 5.6 s, peak sample 0.18. It starts at 23.8 s in the scene so the peak meets the title at 29.4 s. |
 
 **Licence (verify before launch).** On self-serve plans, music may be used
 commercially except in film, TV, radio and "Studio Games". A Studio Game is any

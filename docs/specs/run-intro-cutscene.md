@@ -64,7 +64,7 @@ camp and its nose points away from camp.
 | 3. The ramp | 8.3–12.8 | Ramp lowers, the crew walks down and out onto the Moon | Three-quarter view from the camp side, slow push in. | Ramp hydraulics; crew actors staggered 0.4 s apart |
 | 4. Liftoff | 12.8–17.3 | The crew turns back and watches their ride leave | Over the shoulders of the crew, tilting up as the shuttle climbs. | Liftoff, dust, caption 2 at 13.2 |
 | 5. The hit | 17.3–21.8 | A green streak crosses the sky and strikes the shuttle, which breaks into a burning fall toward the horizon | Low, looking up past the helmets. Holds still. | Caption 3 at 17.6, cut by static at the hit (19.2); streak, sky explosion, fire trail, distant boom |
-| 6. The walk | 21.8–32.4 | The crew walks slowly toward the camp's red emergency glow while Control calls for the lost shuttle. The camp's work lights ahead flicker out. The title fades in | Third person close behind the crew, following them. From 25.2 it pulls back and up until they're small in the dark. | Caption 4 at 22.2; lights fail 23.0–24.4; music from 21.8; title 26.2–29.4 with the line drawing out from 28.2 |
+| 6. The walk | 21.8–32.4 | The crew walks slowly toward the camp's red emergency glow while Control calls for the lost shuttle. The camp's work lights ahead flicker out. The title fades in | Third person close behind the crew, following them. From 25.2 it pulls back and up until they're small in the dark. | Caption 4 at 22.2; lights fail 23.0–24.4; music from 23.8, first heard about 25.1; title 26.2–29.4 with the line drawing out from 28.2 |
 | Black and return | 31.4–33.4 | Fade to black 1 s with the title still up, title fades out, hold 0.5 s (camera released here), fade in 0.5 s at the player's camp spot | First person | Music dies away; control returns at 33.4, then `COLLECT A PICKAXE` |
 
 **Captions (draft, for approval):**
@@ -97,9 +97,11 @@ centre, and everything fades with `TweenService`. Skip goes away when the title
 starts at 26.2, so the title has the screen to itself. The last 7 seconds can't be
 skipped.
 
-**Crescendo.** The track is generated to peak at about 7.6 s, when the title is
-fully visible at 29.4, and to die away by 11.6 s, as control returns. The title's
-timings can then be moved to match the peak of the chosen take.
+**Crescendo.** The human picked take 2 (chat, 2026-10-31). It's audible from 1.3 s
+to 8.7 s and peaks at 5.6 s, so it starts at 23.8: the peak lands on the title at
+29.4, its first notes arrive as the camera starts to pull out, and it dies away as
+the screen goes black at 32.4. The radio call has the first part of the walk to
+itself.
 
 ## How it fits the opening
 
@@ -421,7 +423,7 @@ Through the `sound-effects` skill. The human picks every take by ear.
 | `intro_sky_explosion`, distant and muffled | 5 | **New**; try `Temp.BIG IMPACT HIT 11` first |
 | `intro_radio_cut`, also fills the blank `RADIO_INTERFERENCE` slot | 5, 6 | **New** |
 | `camp_power_down` | 6 | **New** |
-| `intro_ending_music`, a 12 s instrumental that builds to a crescendo on the title, in place of the earlier score drone | 6 | **New, AI music.** Through `generate_sfx.py` with `"kind": "music"`, which calls `POST /v1/music` ([API reference](https://elevenlabs.io/docs/api-reference/music/compose), read 2026-10-31). The human picks a take by ear. |
+| `intro_ending_music`, take 2, a 12 s instrumental that builds to a crescendo on the title, in place of the earlier score drone | 6 | **New, AI music.** Through `generate_sfx.py` with `"kind": "music"`, which calls `POST /v1/music` ([API reference](https://elevenlabs.io/docs/api-reference/music/compose), read 2026-10-31). The human picks a take by ear. |
 | `camp_alarm_loop`, fills the blank `EMERGENCY_ALARM` slot | After | **Optional** |
 
 That's up to 10 new sounds at 3 takes each, so 30 ElevenLabs requests in a first

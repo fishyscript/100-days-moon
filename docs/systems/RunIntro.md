@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Plays the 33.4-second cutscene at the start of every run: the shuttle lands, the crew walks out, and the shuttle lifts off and is shot down. The crew then walks slowly toward the camp as the camera pulls out and the game title fades in with the music's crescendo, before the screen fades to black and the game starts. It runs inside the opening's Blackout phase, and everything on screen is client-local. As of 2026-10-31 this is the **timing pass**: Parts stand in for the art, there are no sound effects or VFX, the music is wired in but not yet heard in the scene (verify), and the captions and Skip use a plain look. `USE_STAND_IN` keeps it in Studio only. Source: [approved spec](../specs/run-intro-cutscene.md).
+Plays the 33.4-second cutscene at the start of every run: the shuttle lands, the crew walks out, and the shuttle lifts off and is shot down. The crew then walks slowly toward the camp as the camera pulls out and the game title fades in with the music's crescendo, before the screen fades to black and the game starts. It runs inside the opening's Blackout phase, and everything on screen is client-local. As of 2026-10-31 this is the **timing pass**: Parts stand in for the art, there are no sound effects or VFX, the music plays but its volume hasn't been judged by ear (verify), and the captions and Skip use a plain look. `USE_STAND_IN` keeps it in Studio only. Source: [approved spec](../specs/run-intro-cutscene.md).
 
 ## Code
 

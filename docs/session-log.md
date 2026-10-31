@@ -2127,3 +2127,18 @@ controls spec decision, then the raid pacing measurement.
   log has 4,907 failed connections to it. That's a suspect, not a finding. The font
   hang behind `45ac9fc` may be the same stall. Still open from the last entry: the
   music licence, other players' characters, phone and tablet sizes.
+
+## 2026-10-31 - Claude - Run intro music confirmed
+
+- **Changed:** docs only. The human restarted Studio, which cleared the network stall.
+- **Status:** the music works in the game
+  ([results](specs/run-intro-cutscene.md#music-wiring-results-2026-10-31)). It loaded
+  3.2 s in, started at 23.9 s, stayed within 0.02 s of scene time, and was loudest at
+  29.5 s, 0.1 s after the title is fully visible. A forced late load seeked correctly.
+- **Next:** the human judges volume 2 by ear; a normal Play in Studio runs the intro.
+  Then the shuttle: a sample render for a verdict first.
+- **Open (verify):** `rbxassetid://203785492` logs "Asset type does not match requested
+  type" at client startup. It's unrelated to the intro, and neither `src/` nor the
+  place's saved Sounds contain it, so something sets it at runtime. Also open: the
+  music licence, other players' characters, phone and tablet sizes, and whether Rodeo
+  causes the stall.

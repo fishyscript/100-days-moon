@@ -610,20 +610,25 @@ matches the file, and Open Cloud reports the asset `Active` and `Approved`.
 | Check | Result |
 |---|---|
 | Sound | Created under `SoundService.RunIntroMusic`, routed to the Music group at volume 2 |
-| Cue | `IsPlaying` went true between 23.4 and 30 s into the scene, from samples 5 s apart, which fits the 23.8 s cue |
+| Loading | Loaded 3.2 s into the scene, well before its cue |
+| Cue | `IsPlaying` went true at 23.9 s, for the 23.8 s cue |
+| Sync | Track position stayed within 0.02 s of scene time from 24 s to 33 s |
+| Peak | `PlaybackLoudness` was highest at 29.5 s in both Plays, at position 5.7 s. The title is fully visible at 29.4 |
+| Late load | Forced by emptying `SoundId` before the cue and restoring it at 26 s. It sat at position 0.01, reloaded at 26.29 s at position 2.50, then matched scene time and still peaked at 29.5 s |
 | Clean-up | The Sound was gone once the intro finished |
-| Loading | **Failed.** Never loaded, in two Plays, so nothing has been heard |
+| Console | No intro errors or warnings |
 
-The loading failure is Studio's, not the track's. This track and 77 of the session's
-other 80 sounds stayed `Loading`, `ContentProvider.RequestQueueSize` held at about
-382, and the console showed `HttpError: Timedout`. Studio's log has requests
-timing out across hosts from 16:43 UTC, including `localhost` ones with under 2 ms of
-network time. The previous Studio session's log ends the same way.
+These results are from the Client through the Studio MCP on seed 104729, measured and
+not heard.
 
-A track that loads after its cue now seeks to the right place, so the peak still
-lands on the title. That path hasn't run yet either.
+The first two Plays could not load anything, and the cause was Studio, not the track.
+This track and 77 of the session's other 80 sounds stayed `Loading`,
+`ContentProvider.RequestQueueSize` held at about 382, and the console showed
+`HttpError: Timedout`. Studio's log has requests timing out across hosts from 16:43
+UTC, including `localhost` ones with under 2 ms of network time, and the previous
+Studio session's log ends the same way. Restarting Studio cleared it.
 
-Not checked yet: the track playing, its peak on the title, and volume 2 by ear.
+Not checked yet: volume 2 by ear.
 
 ## Risks
 

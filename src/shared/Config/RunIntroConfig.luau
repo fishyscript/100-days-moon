@@ -156,11 +156,11 @@ return table.freeze({
 		},
 	},
 
-	-- Silent until the human has picked a take and uploaded it.
 	MUSIC = {
 		FOLDER_NAME = "RunIntroMusic",
 		SOUND_NAME = "EndingMusic",
-		ASSET_ID = "",
+		-- sfx/intro_ending_music take 2 (assets/audio/sfx/manifest.json), uploaded 2026-10-31.
+		ASSET_ID = "rbxassetid://139804600403543",
 		-- Above 1 because take 2 peaks at only 0.18 of full scale.
 		VOLUME = 2,
 		-- Take 2 peaks 5.6 s in, so this lands the peak on the title at 29.4.

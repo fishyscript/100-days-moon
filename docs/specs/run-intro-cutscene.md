@@ -599,7 +599,31 @@ so screen captures show a flat grey frame with only the 2D interface. And `TextS
 stops at 100 px, so the title uses a `UIScale`.
 
 Not checked yet: the walk with other players' characters, phone and tablet sizes,
-and the music in the scene, since no take is chosen.
+and the music in the scene, since no take was chosen at the time.
+
+## Music wiring results (2026-10-31)
+
+Take 2 is uploaded as `139804600403543`, and `RUN_INTRO.MUSIC.ASSET_ID` points at it.
+The hash in [uploaded-assets.json](../../tools/model-install/uploaded-assets.json)
+matches the file, and Open Cloud reports the asset `Active` and `Approved`.
+
+| Check | Result |
+|---|---|
+| Sound | Created under `SoundService.RunIntroMusic`, routed to the Music group at volume 2 |
+| Cue | `IsPlaying` went true between 23.4 and 30 s into the scene, from samples 5 s apart, which fits the 23.8 s cue |
+| Clean-up | The Sound was gone once the intro finished |
+| Loading | **Failed.** Never loaded, in two Plays, so nothing has been heard |
+
+The loading failure is Studio's, not the track's. This track and 77 of the session's
+other 80 sounds stayed `Loading`, `ContentProvider.RequestQueueSize` held at about
+382, and the console showed `HttpError: Timedout`. Studio's log has requests
+timing out across hosts from 16:43 UTC, including `localhost` ones with under 2 ms of
+network time. The previous Studio session's log ends the same way.
+
+A track that loads after its cue now seeks to the right place, so the peak still
+lands on the title. That path hasn't run yet either.
+
+Not checked yet: the track playing, its peak on the title, and volume 2 by ear.
 
 ## Risks
 

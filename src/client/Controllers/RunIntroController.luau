@@ -32,6 +32,7 @@ type Session = {
 	scene: StandIn.Scene?,
 	music: Sound?,
 	musicStarted: boolean,
+	musicNeedsSeek: boolean,
 	endingCut: boolean,
 	titleStarted: boolean,
 	lineStarted: boolean,
@@ -434,10 +435,18 @@ end
 
 local function updateMusic(current: Session, elapsed: number)
 	local music = current.music
-	if music and not current.musicStarted and elapsed >= MUSIC.STARTS_AT then
+	if not music then
+		return
+	end
+	if not current.musicStarted and elapsed >= MUSIC.STARTS_AT then
 		current.musicStarted = true
+		current.musicNeedsSeek = not music.IsLoaded
 		music.TimePosition = elapsed - MUSIC.STARTS_AT
 		music:Play()
+	elseif current.musicNeedsSeek and music.IsLoaded then
+		-- A seek before the track has loaded is lost, and the peak would miss the title.
+		current.musicNeedsSeek = false
+		music.TimePosition = elapsed - MUSIC.STARTS_AT
 	end
 end
 
@@ -649,6 +658,7 @@ local function beginSession()
 		scene = nil,
 		music = nil,
 		musicStarted = false,
+		musicNeedsSeek = false,
 		endingCut = false,
 		titleStarted = false,
 		lineStarted = false,

@@ -2107,3 +2107,23 @@ controls spec decision, then the raid pacing measurement.
 - **Open (verify):** the music licence on the Starter plan, covered in
   [sound-effects](assets/sound-effects.md#music); the walk with other players'
   characters; and phone and tablet sizes.
+
+## 2026-10-31 - Claude - Run intro music wired in
+
+- **Changed:** the human picked take 2 and uploaded it (chat, 2026-10-31).
+  `RUN_INTRO.MUSIC.ASSET_ID` is `rbxassetid://139804600403543`. A track that loads
+  after its cue now seeks to the right place, so the peak still lands on the title.
+- **Status:** wired, but **not heard in the game**. Open Cloud reports the asset
+  `Active` and `Approved`, and the cue fires on time, but no audio could load
+  ([results](specs/run-intro-cutscene.md#music-wiring-results-2026-10-31)). Studio
+  started at 15:56 UTC and its network layer began timing out 47 minutes later, even
+  for `localhost`. The previous Studio session's log ends with the same timeouts, so
+  a restart should clear it, but it may come back.
+- **Next:** restart Studio, then playtest the intro and check `EndingMusic` is loaded
+  with `TimePosition` near 5.6 at 29.4 s. The human judges volume 2 by ear. Then the
+  shuttle: a sample render for a verdict first.
+- **Open (verify):** whether the Rodeo plugin causes the stall. Its build in
+  `%LOCALAPPDATA%\Roblox\Plugins` matches port 44873, which nothing serves, and the
+  log has 4,907 failed connections to it. That's a suspect, not a finding. The font
+  hang behind `45ac9fc` may be the same stall. Still open from the last entry: the
+  music licence, other players' characters, phone and tablet sizes.

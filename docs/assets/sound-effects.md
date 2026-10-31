@@ -50,7 +50,7 @@ line the picture up with it.
 
 | Track | Used by | Takes | Chosen take | Asset ID | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `intro_ending_music` | [RunIntroController](../../src/client/Controllers/RunIntroController.luau); config `GameConfig.RUN_INTRO.MUSIC` ([spec](../specs/run-intro-cutscene.md)) | [folder](../../assets/audio/sfx/intro_ending_music/) | [take 2](../../assets/audio/sfx/intro_ending_music/intro_ending_music_2.mp3) | Not uploaded yet | 12 s, round 1, 2026-10-31. The human picked take 2 (chat, 2026-10-31). Decoded in headless Blender: audible 1.3–8.7 s, peak at 5.6 s, peak sample 0.18. It starts at 23.8 s in the scene so the peak meets the title at 29.4 s. |
+| `intro_ending_music` | [RunIntroController](../../src/client/Controllers/RunIntroController.luau); config `GameConfig.RUN_INTRO.MUSIC` ([spec](../specs/run-intro-cutscene.md)) | [folder](../../assets/audio/sfx/intro_ending_music/) | [take 2](../../assets/audio/sfx/intro_ending_music/intro_ending_music_2.mp3) | `139804600403543` ([uploaded-assets.json](../../tools/model-install/uploaded-assets.json)) | 12 s, round 1, 2026-10-31. The human picked take 2 (chat, 2026-10-31). Decoded in headless Blender: audible 1.3–8.7 s, peak at 5.6 s, peak sample 0.18. It starts at 23.8 s in the scene so the peak meets the title at 29.4 s. Open Cloud reports the asset `Active` and `Approved` (2026-10-31). Not yet heard in the scene, and volume 2 is unjudged (verify): see the [spec](../specs/run-intro-cutscene.md#music-wiring-results-2026-10-31). |
 
 **Licence (verify before launch).** On self-serve plans, music may be used
 commercially except in film, TV, radio and "Studio Games". A Studio Game is any

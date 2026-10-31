@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
@@ -57,6 +58,18 @@ local function disconnectAll(connections: { RBXScriptConnection }): ()
 		connection:Disconnect()
 	end
 	table.clear(connections)
+end
+
+-- The Health bar replaces Roblox's topbar health bar, which appears whenever Health < MaxHealth.
+-- CoreGui state survives respawns, and the ReplicatedFirst loader exempts Health from its restore.
+local function disableDefaultHealthBar(): ()
+	local success, message = pcall(function(): nil
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+		return nil
+	end)
+	if not success then
+		warn(`[HUDVitals] Could not disable the default health bar: {tostring(message)}`)
+	end
 end
 
 local function finiteNumber(value: unknown, fallback: number): number
@@ -206,6 +219,7 @@ local function renderVital(
 end
 
 function HUDVitals.Start(controller: Controller): () -> ()
+	disableDefaultHealthBar()
 	local alive = true
 	local main: Frame? = nil
 	local bars: Frame? = nil

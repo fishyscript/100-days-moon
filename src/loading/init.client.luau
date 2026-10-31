@@ -20,6 +20,12 @@ local BOOTSTRAP_DISPLAY_ORDER = 1000000
 local BOOTSTRAP_DEPENDENCY_TIMEOUT_SECONDS = 20
 local BOOTSTRAP_FAILSAFE_SECONDS = 45
 local INPUT_BLOCK_BATCH_SIZE = 64
+-- Game HUDs replace these Roblox elements, so dismissing the loader keeps them off
+-- instead of restoring the first-frame snapshot.
+local GAME_OWNED_CORE_GUI_TYPES: { [Enum.CoreGuiType]: boolean } = {
+	[Enum.CoreGuiType.Backpack] = true, -- HotbarController
+	[Enum.CoreGuiType.Health] = true, -- HUDVitals
+}
 local recoveryDeadline: number? = nil
 
 local existing = playerGui:FindFirstChild(BOOTSTRAP_SCREEN_NAME)
@@ -91,8 +97,7 @@ end
 
 local function restoreCoreGui()
 	for coreGuiType, wasEnabled in coreGuiStates do
-		-- HotbarController owns inventory presentation and keeps Roblox's Backpack disabled.
-		local restoreEnabled = if coreGuiType == Enum.CoreGuiType.Backpack then false else wasEnabled
+		local restoreEnabled = if GAME_OWNED_CORE_GUI_TYPES[coreGuiType] then false else wasEnabled
 		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, coreGuiType, restoreEnabled)
 	end
 	table.clear(coreGuiStates)

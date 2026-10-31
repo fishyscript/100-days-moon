@@ -125,3 +125,91 @@ process.stderr.write(result.stderr || "");
 if (result.error) throw result.error;
 assert.equal(result.status, 0, "Loading screen timeline tests failed");
 console.log("PASS loading screen contracts: bootstrap props, input blocking, tween-only motion, shooting-star gradients/cleanup/reduced motion, old look retired");
+
+// Run the bootstrap's real CoreGui suppress/restore against a StarterGui double.
+function bootstrapChunk(startText, endText) {
+  const start = bootstrap.indexOf(startText);
+  assert(start >= 0, `Missing bootstrap ${startText}`);
+  const end = bootstrap.indexOf(endText, start);
+  assert(end >= 0, `Unclosed bootstrap ${startText}`);
+  return bootstrap.slice(start, end + endText.length);
+}
+const coreGuiSource = [
+  bootstrapChunk("local GAME_OWNED_CORE_GUI_TYPES", "\n}\n"),
+  bootstrapChunk("local coreGuiStates", "\n"),
+  bootstrapChunk("local topbarWasEnabled", "\n"),
+  bootstrapChunk("local function suppressCoreGui()", "\nend\n"),
+  bootstrapChunk("local function restoreCoreGui()", "\nend\n"),
+].join("\n");
+const coreGuiBody = `--!strict
+local checks = 0
+local function expect(value: boolean, message: string): ()
+	checks += 1
+	assert(value, message)
+end
+local CoreGuiType: any = {}
+local items: { string } = {}
+for _, name in { "PlayerList", "Health", "Backpack", "Chat", "All", "EmotesMenu", "SelfView", "Captures" } do
+	CoreGuiType[name] = "CoreGuiType." .. name
+	table.insert(items, CoreGuiType[name])
+end
+function CoreGuiType.GetEnumItems(_self: any): { string }
+	return items
+end
+local Enum: any = { CoreGuiType = CoreGuiType }
+local enabled: { [string]: boolean } = {}
+local core: { [string]: any } = { TopbarEnabled = true }
+local StarterGui: any = {}
+function StarterGui.GetCoreGuiEnabled(_self: any, coreGuiType: string): boolean
+	return enabled[coreGuiType]
+end
+function StarterGui.SetCoreGuiEnabled(_self: any, coreGuiType: string, value: boolean): ()
+	if coreGuiType == CoreGuiType.All then
+		for name in enabled do
+			enabled[name] = value
+		end
+	else
+		enabled[coreGuiType] = value
+	end
+end
+function StarterGui.GetCore(_self: any, name: string): any
+	return core[name]
+end
+function StarterGui.SetCore(_self: any, name: string, value: any): ()
+	core[name] = value
+end
+for _, coreGuiType in items do
+	if coreGuiType ~= CoreGuiType.All then
+		enabled[coreGuiType] = true
+	end
+end
+enabled[CoreGuiType.SelfView] = false
+${coreGuiSource}
+-- First frame: the loader snapshots Roblox's defaults (Health on) and hides everything.
+suppressCoreGui()
+for coreGuiType, value in enabled do
+	expect(value == false, coreGuiType .. " stays hidden while loading")
+end
+expect(core.TopbarEnabled == false, "Topbar stays hidden while loading")
+-- Controllers disable their replaced elements during Init; the keep-hidden loop repeats.
+StarterGui:SetCoreGuiEnabled(CoreGuiType.Backpack, false)
+StarterGui:SetCoreGuiEnabled(CoreGuiType.Health, false)
+suppressCoreGui()
+-- Dismissal (normal, readiness timeout and failsafe all share restoreCoreGui).
+restoreCoreGui()
+expect(enabled[CoreGuiType.Health] == false, "Dismissal must not re-enable Roblox's health bar")
+expect(enabled[CoreGuiType.Backpack] == false, "Dismissal must not re-enable Roblox's Backpack")
+for _, name in { "PlayerList", "Chat", "EmotesMenu", "Captures" } do
+	expect(enabled[CoreGuiType[name]] == true, name .. " returns to its first-frame state")
+end
+expect(enabled[CoreGuiType.SelfView] == false, "Elements that started disabled stay disabled")
+expect(core.TopbarEnabled == true, "Topbar returns to its first-frame state")
+print(string.format("PASS loading screen CoreGui restore keeps game-owned Backpack and Health off (%d assertions)", checks))
+`;
+const coreGuiOutput = path.resolve("tmp/onboarding/loading-screen-coregui-tests.luau");
+fs.writeFileSync(coreGuiOutput, coreGuiBody);
+const coreGuiResult = spawnSync(path.resolve("tmp/class-integration/luau-cli/luau.exe"), [coreGuiOutput], { encoding: "utf8" });
+process.stdout.write(coreGuiResult.stdout || "");
+process.stderr.write(coreGuiResult.stderr || "");
+if (coreGuiResult.error) throw coreGuiResult.error;
+assert.equal(coreGuiResult.status, 0, "Loading screen CoreGui restore tests failed");

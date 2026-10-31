@@ -50,6 +50,16 @@ local localPlayer = Instance.new("Player")
 localPlayer:SetAttribute("ReducedHudMotion", true)
 localPlayer.CharacterAdded = makeSignal()
 localPlayer.CharacterRemoving = makeSignal()
+local coreGuiCalls: { { coreGuiType: any, enabled: boolean } } = {}
+local coreGuiFailure: string? = nil
+local StarterGui = {
+  SetCoreGuiEnabled = function(_self: any, coreGuiType: any, enabled: boolean): ()
+    if coreGuiFailure then
+      error(coreGuiFailure)
+    end
+    table.insert(coreGuiCalls, { coreGuiType = coreGuiType, enabled = enabled })
+  end,
+}
 local environment: any = setmetatable({
   TweenInfo = TweenInfo,
   Instance = Instance,
@@ -62,6 +72,7 @@ local environment: any = setmetatable({
   game = {
     GetService = function(_self: any, name: string): any
       if name == "TweenService" then return TweenService end
+      if name == "StarterGui" then return StarterGui end
       if name == "Players" then
         return { LocalPlayer = localPlayer }
       end
@@ -261,6 +272,10 @@ end
 
 local stop = HUDVitals.Start(Controller)
 expect(type(stop) == "function", "Start must return cleanup")
+-- The bars replace Roblox's topbar health bar, even before any HUD root exists.
+expect(#coreGuiCalls == 1, "Start must make exactly one CoreGui change")
+expect(coreGuiCalls[1].coreGuiType == Enum.CoreGuiType.Health and coreGuiCalls[1].enabled == false,
+  "Start must disable the default CoreGui health bar")
 expect(registrationCount == 0, "Missing root must not register")
 local first = makeRoot()
 changeRoot(first)
@@ -605,6 +620,32 @@ for _, object in allInstances do
   end
 end
 expect(liveConnections == 0, "Cleanup leaked " .. tostring(liveConnections) .. " event connections")
+
+-- A rejected CoreGui call only warns; the custom bars still start.
+do
+  local warnings: { string } = {}
+  environment.warn = function(message: string): ()
+    table.insert(warnings, message)
+  end
+  coreGuiFailure = "fixture CoreGui rejection"
+  local isolated: any = {
+    Changed = makeSignal(),
+    GetRoot = function(): any
+      return nil
+    end,
+    RegisterPiece = function(): () -> ()
+      return function(): () end
+    end,
+  }
+  local isolatedStop = HUDVitals.Start(isolated)
+  expect(type(isolatedStop) == "function", "Rejected CoreGui call must not abort Start")
+  expect(#warnings == 1 and string.find(warnings[1], "default health bar", 1, true) ~= nil,
+    "Rejected CoreGui call must warn once")
+  isolatedStop()
+  expect(isolated.Changed:Count() == 0, "Isolated vitals cleanup leaked its Changed connection")
+  coreGuiFailure = nil
+  environment.warn = nil
+end
 `;
 // The survival harness extracts these owners too. Exercise the real low-oxygen
 // alert functions that survived the old vitals HUD deletion.

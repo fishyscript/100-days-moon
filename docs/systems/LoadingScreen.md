@@ -90,6 +90,13 @@ source:
 - the tip dot uses Bounce
 - the old look's markers are gone
 
+It also runs the bootstrap's real CoreGui suppress and restore against a
+`StarterGui` double. Dismissing the loader keeps `Backpack` and `Health` off,
+because [HotbarController](../../src/client/Controllers/HotbarController.luau)
+and [HUDVitals](../../src/client/UI/HUD/HUDVitals.luau) replace them. Everything
+else returns to its first-frame state. Source:
+`GAME_OWNED_CORE_GUI_TYPES` in the [bootstrap](../../src/loading/init.client.luau).
+
 The old `run-loading-typing-tests.mjs` tested the retired typed-line effect
 and was removed.
 

@@ -2029,3 +2029,13 @@ controls spec decision, then the raid pacing measurement.
   927 MB, mostly PNGs. `docs/Start.md` (empty), `docs/assets/stranded-excavator-05.md`
   and `src/server/Tests/CraftingWorldChecks.luau` are untracked and were left
   out too. The reason for the lobby streaming change isn't recorded (verify).
+
+## 2026-10-30 - Claude - Stale raid emit check fixed
+
+- **Changed:** `tools/hud/settings-graphics-tests.mjs` expected one direct
+  particle emit in `RaidPresentationController`, but 2bd1c76 removed it when
+  RaidDropFX was retired. The expected count is now 0, so a new direct emit
+  still fails the audit, and a new assert keeps raid landings on `VFXEmit.play`,
+  which scales its own bursts. `run-settings-effects-tests.mjs` imports the same
+  check, so one edit fixed both failures from the entry above.
+- **Status:** test-only change; no game code touched.

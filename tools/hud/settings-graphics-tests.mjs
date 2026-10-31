@@ -17,9 +17,10 @@ export function runGraphicsTests() {
   const performance = hud.match(/\n\tPERFORMANCE = (table\.freeze\(\{[\s\S]*?\n\t\}\)),/);
   assert(performance, 'HUDConfig owns performance tunables');
   const sites = [];
+  // RaidPresentationController has no direct Emit: landings go through VFXEmit, which scales its own bursts.
   for (const [name, count] of [
     ['MiningPresentationController', 4], ['GeneratorFuelVfxController', 1],
-    ['RangedExplosionController', 1], ['RaidPresentationController', 1],
+    ['RangedExplosionController', 1], ['RaidPresentationController', 0],
     ['GeneratorRevealPresentationController', 1],
   ]) {
     const source = read(`src/client/Controllers/${name}.luau`);
@@ -50,6 +51,7 @@ export function runGraphicsTests() {
   const raid = read('src/client/Controllers/RaidPresentationController.luau');
   assert(explosion.includes('task.delay(group.delaySeconds, emitGroup, slot, group, revision)'),
     'Delayed explosions must execute the same current-setting emitGroup');
+  assert(raid.includes('VFXEmit.play('), 'Raid landings must stay on quality-scaled VFXEmit');
   const sources = {
     HUDConfig: `return { PERFORMANCE = ${performance[1]} }`,
     GraphicsQuality: read('src/shared/Modules/GraphicsQuality.luau'),
@@ -75,7 +77,7 @@ export function runGraphicsTests() {
   process.stderr.write(result.stderr ?? '');
   if (result.error) throw result.error;
   assert.equal(result.status, 0, 'Production graphics quality behavior');
-  console.log(`PASS particle integration: ${sites.length} actual emission expressions across five controllers`);
+  console.log(`PASS particle integration: ${sites.length} actual emission expressions across four controllers`);
   return Number(result.stdout.match(/PASS (\d+)/)?.[1] ?? 0) + sites.length;
 }
 

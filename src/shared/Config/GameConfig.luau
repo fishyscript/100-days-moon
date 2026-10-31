@@ -528,6 +528,22 @@ local GameConfig = {
 			PADDING_STUDS = 0.1,
 			RESTORE_RAY_LENGTH_STUDS = 1.75,
 			RESTORE_PADDING_STUDS = 0.15,
+			-- First person always hides these character-level parts and everything welded under them
+			-- (suit models, backpack) locally. The animated body twists under the root-pinned camera and
+			-- only enters view about 9 degrees down, so a pitch gate would just make its shadow pop.
+			HIDDEN_BODY_PART_NAMES = {
+				"UpperTorso",
+				"LowerTorso",
+				"LeftUpperLeg",
+				"LeftLowerLeg",
+				"LeftFoot",
+				"RightUpperLeg",
+				"RightLowerLeg",
+				"RightFoot",
+				"Torso",
+				"Left Leg",
+				"Right Leg",
+			},
 		},
 		THIRD_PERSON_MIN_ZOOM_DISTANCE = 5,
 		THIRD_PERSON_MAX_ZOOM_DISTANCE = 16,

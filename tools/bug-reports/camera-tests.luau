@@ -67,27 +67,35 @@ local function part(name, position, size, parent, rotation)
 	return instance
 end
 local config = assert(loadstring(clearanceSource))()
-local chunk = assert(
-	loadstring(
-		"local currentCharacter = character\nlocal managedParts = {}\nlocal clearanceParts = {}\nlocal appliedFirstPerson = true\nlocal externalCameraActive = false\nlocal neckCoverPart = nil\n"
-			.. visibilitySource
-			.. [[
+local function loadVisibility(bodyConfig)
+	local chunk = assert(
+		loadstring(
+			"local currentCharacter = character\nlocal managedParts = {}\nlocal clearanceParts = {}\nlocal appliedFirstPerson = true\nlocal externalCameraActive = false\nlocal neckCoverPart = nil\n"
+				.. visibilitySource
+				.. [[
 return {
 	add = addManagedPart,
 	apply = applyManagedTransparency,
 	restore = restoreManagedTransparency,
+	obstructing = function(part) return clearanceParts[part] end,
 	setCover = function(cover) neckCoverPart = cover end,
 	setActive = function(active, external) appliedFirstPerson = active; externalCameraActive = external or false end,
 }
 ]],
-		"CameraModeVisibility"
+			"CameraModeVisibility"
+		)
 	)
-)
-setfenv(
-	chunk,
-	setmetatable({ character = character, BODY_CLEARANCE_CONFIG = config, Vector3 = vector }, { __index = host })
-)
-local visibility = chunk()
+	setfenv(
+		chunk,
+		setmetatable({ character = character, BODY_CLEARANCE_CONFIG = bodyConfig, Vector3 = vector }, { __index = host })
+	)
+	return chunk()
+end
+-- The center box test only covers torso/cover parts the hidden-body list leaves visible, so these
+-- clearance checks run against a copy with an empty list; the real list is checked at the end.
+local clearanceConfig = table.clone(config)
+clearanceConfig.HIDDEN_BODY_PART_NAMES = {}
+local visibility = loadVisibility(clearanceConfig)
 local count = 0
 local function expect(condition, message)
 	count += 1
@@ -209,6 +217,70 @@ cover.CFrame = frame(
 	vector.new(-0.082603, -0.02161, 0.996348)
 )
 visibility.apply(measuredCamera)
-expect(torso.LocalTransparencyModifier == 0, "Measured safe idle torso stays visible while looking down")
-expect(cover.LocalTransparencyModifier == 0, "Measured safe idle neck cover stays visible while looking down")
+expect(torso.LocalTransparencyModifier == 0, "Measured idle torso clears the center box test while looking down")
+expect(cover.LocalTransparencyModifier == 0, "Measured idle neck cover clears the center box test while looking down")
+
+-- Real hidden-body list: torso, legs, feet and models welded under them hide at every first-person pitch.
+visibility.restore()
+local body = loadVisibility(config)
+local suit = part("Union", vector.new(0, 0, -1), vector.new(2, 2, 2), torso)
+local backpack = part("Backpack", vector.new(0, 0, 1), vector.new(2, 2, 1), suit)
+local rightLeg = part("RightFoot", vector.new(0, -2, 0), vector.new(1, 0.5, 1))
+local r6Leg = part("Left Leg", vector.new(0, -2, 0), vector.new(1, 2, 1))
+local cuff = part("Union", vector.new(0, 0, -1), vector.new(1, 1, 1), arm)
+local toolFoot = part("LeftFoot", vector.new(0, 0, -1), vector.new(1, 1, 1), tool)
+local hiddenBody = { torso, lower, r6, leg, rightLeg, r6Leg, suit, backpack, cover }
+local keptVisible = { arm, cuff, handle, toolFoot }
+local alwaysHidden = { head, hair, root }
+local function allAt(items, value)
+	for _, item in items do
+		if item.LocalTransparencyModifier ~= value then
+			return false
+		end
+	end
+	return true
+end
+body.setCover(cover)
+for _, items in { hiddenBody, keptVisible, alwaysHidden } do
+	for _, item in items do
+		body.add(item)
+	end
+end
+expect(
+	allAt(hiddenBody, 1) and allAt(keptVisible, 0) and allAt(alwaysHidden, 1),
+	"Adding parts in first person hides torso, legs, feet, welded suit/backpack and neck cover at once"
+)
+expect(
+	body.obstructing(torso) == nil and body.obstructing(cover) == nil,
+	"Always-hidden torso/cover skip the per-frame center box test"
+)
+body.apply(nil)
+expect(allAt(hiddenBody, 1) and allAt(keptVisible, 0), "Hidden body needs no camera frame")
+body.apply(measuredCamera)
+expect(
+	torso.LocalTransparencyModifier == 1 and cover.LocalTransparencyModifier == 1,
+	"Measured idle torso and neck cover are hidden at 70 degrees down"
+)
+local function pitchedCamera(downDegrees)
+	local radians = math.rad(downDegrees)
+	return facing(vector.new(0, 50, 0), vector.new(0, -math.sin(radians), -math.cos(radians)))
+end
+-- No pitch gate: tilting through level never toggles the body, so its local shadow cannot pop.
+local steady = true
+for _, downDegrees in { -30, -1, 0, 1, 6, 9, 45, 80, 6, 0, -1, -30 } do
+	body.apply(pitchedCamera(downDegrees))
+	steady = steady and allAt(hiddenBody, 1) and allAt(keptVisible, 0) and allAt(alwaysHidden, 1)
+end
+expect(steady, "Body stays hidden and arms, arm cuffs and tools stay visible at every pitch")
+body.setActive(true, true)
+body.restore()
+expect(allAt(hiddenBody, 0) and allAt(alwaysHidden, 0), "External-camera handoff restores the hidden body")
+body.apply(pitchedCamera(45))
+expect(allAt(hiddenBody, 0), "External camera never re-hides the body")
+body.setActive(false)
+body.apply(pitchedCamera(45))
+expect(allAt(hiddenBody, 0), "Third person leaves the body visible")
+body.setActive(true, false)
+body.apply(nil)
+expect(allAt(hiddenBody, 1) and allAt(keptVisible, 0), "Returning to first person hides the body again")
 print(`PASS {count} camera visibility checks (offline; native visual QA required)`)

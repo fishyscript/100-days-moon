@@ -135,6 +135,11 @@ local function validateFirstPersonBodyConfig()
 	then
 		error("[CameraModeController] First-person body clearance configuration is invalid", 2)
 	end
+	for _, partName in BODY_CLEARANCE_CONFIG.HIDDEN_BODY_PART_NAMES do
+		if partName == "" then
+			error("[CameraModeController] First-person hidden body part names cannot be empty", 2)
+		end
+	end
 	if
 		GameConfig.CAMERA.FIRST_PERSON_HEAD_FORWARD_OFFSET_STUDS < 0
 		or GameConfig.CAMERA.FIRST_PERSON_HEAD_DOWN_OFFSET_STUDS < 0
@@ -261,15 +266,39 @@ local function isHiddenFirstPersonPart(part: BasePart): boolean
 	return false
 end
 
+local function isHiddenBodyPart(part: BasePart): boolean
+	if part == neckCoverPart then
+		-- The cover plugs the UpperTorso collar, so it hides with that torso.
+		return table.find(BODY_CLEARANCE_CONFIG.HIDDEN_BODY_PART_NAMES, "UpperTorso") ~= nil
+	end
+	local character = currentCharacter
+	if not character then
+		return false
+	end
+	-- Authored suit models and the backpack are welded under UpperTorso, so classify by the
+	-- character-level ancestor; Tools are not BaseParts and stay visible.
+	local bodyPart: Instance? = part
+	while bodyPart and bodyPart.Parent ~= character do
+		bodyPart = bodyPart.Parent
+	end
+	return bodyPart ~= nil
+		and bodyPart:IsA("BasePart")
+		and table.find(BODY_CLEARANCE_CONFIG.HIDDEN_BODY_PART_NAMES, bodyPart.Name) ~= nil
+end
+
 local function addManagedPart(instance: Instance)
 	if instance:IsA("BasePart") then
-		local targetTransparency = if isHiddenFirstPersonPart(instance) then 1 else 0
+		local targetTransparency = if isHiddenFirstPersonPart(instance) or isHiddenBodyPart(instance) then 1 else 0
 		managedParts[instance] = targetTransparency
+		-- Parts the hidden-body list already hides skip the per-frame center box test.
 		if
-			instance == neckCoverPart
-			or (
-				instance.Parent == currentCharacter
-				and (instance.Name == "UpperTorso" or instance.Name == "LowerTorso" or instance.Name == "Torso")
+			targetTransparency == 0
+			and (
+				instance == neckCoverPart
+				or (
+					instance.Parent == currentCharacter
+					and (instance.Name == "UpperTorso" or instance.Name == "LowerTorso" or instance.Name == "Torso")
+				)
 			)
 		then
 			clearanceParts[instance] = false
@@ -337,7 +366,7 @@ local function applyManagedTransparency(cameraCFrame: CFrame?)
 	for part, targetTransparency in managedParts do
 		local wasHidden = clearanceParts[part]
 		if part.Parent and cameraCFrame and wasHidden ~= nil then
-			-- Only cached torso/cover parts need these allocation-free box tests; limbs/tools remain visible.
+			-- Only cached torso/cover parts the hidden-body list leaves visible need these allocation-free box tests.
 			local hidden = obstructsFirstPersonCenter(part, cameraCFrame, wasHidden)
 			clearanceParts[part] = hidden
 			targetTransparency = if hidden then 1 else targetTransparency
@@ -699,9 +728,15 @@ local function updateFirstPersonRender(deltaTime: number)
 	local totalPitch = turnPitch + breathPitch + landingPitch + miningKickPitch + miningShakePitch
 	local totalYaw = turnYaw + miningShakeYaw
 	local totalRoll = turnRoll + strafeRoll + bobRoll + miningShakeRoll
-	camera.CFrame = baseCameraCFrame
+	local offsetCFrame = baseCameraCFrame
 		* CFrame.new(bobX + miningShakeX, bobY + breathY + landingY + miningKickY + miningShakeY, miningShakeZ)
-		* CFrame.Angles(totalPitch, totalYaw, totalRoll)
+	-- ControlModule and AutoRotate read this decorated camera. A camera-local yaw tilts the look vector
+	-- sideways at steep pitch (3.25 degrees of lead became ~15 degrees of heading at -80), so yaw turns
+	-- about world up while pitch and roll stay camera-local and cannot change the heading.
+	camera.CFrame = CFrame.new(offsetCFrame.Position)
+		* CFrame.Angles(0, totalYaw, 0)
+		* offsetCFrame.Rotation
+		* CFrame.Angles(totalPitch, 0, totalRoll)
 
 	local targetFieldOfView = GameConfig.CAMERA.FIRST_PERSON_FIELD_OF_VIEW
 		+ MOTION_CONFIG.SPRINT_FIELD_OF_VIEW_BONUS * sprintBlend * motionIntensity

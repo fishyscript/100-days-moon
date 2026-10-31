@@ -2143,3 +2143,20 @@ controls spec decision, then the raid pacing measurement.
   place's saved Sounds contain it, so something sets it at runtime. Also open: the
   music licence, other players' characters, phone and tablet sizes, and whether Rodeo
   causes the stall.
+
+## 2026-10-31 - Claude - Selene 12 shuttle sample
+
+- **Changed:** the human approved the music volume and asked for the shuttle sample
+  (chat, 2026-10-31). Added
+  [build.py](../assets/models/shuttle-selene-12/build.py) and the brief
+  [shuttle-selene-12](assets/shuttle-selene-12.md). The hull is one continuous skin with
+  panels sampled from it, and the pods are closed rocket pods with lift nozzles.
+- **Status:** sample only, waiting for the human's verdict on
+  [sample-sheet.png](../assets/models/shuttle-selene-12/sample-sheet.png). It isn't
+  exported or in Studio, and it's over budget: 14,470 triangles against 12,000, and 63
+  meshes against 16.
+- **Next:** on a yes, trim to budget, merge the parts through a shared palette texture,
+  render the closed ramp, export, have the human upload it, then install and swap it in.
+  On a no, rebuild the sample from the human's notes.
+- **Open (verify):** the shipped ramp is 10.2 studs at 13.6°, not the stand-in's 14 at 10°,
+  so the ramp config and crew walk change at the swap.

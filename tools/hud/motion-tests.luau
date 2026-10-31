@@ -397,6 +397,61 @@ for _, row in hintRows do
 	)
 end
 
+-- Removal cleanup must survive silently dropped defers and coalesce a burst.
+local churn = child(main, "Frame", "Churn")
+local churnButtons = {}
+for index = 1, 2 do
+	local current = child(churn, "ImageButton", "ChurnButton" .. tostring(index))
+	current.Active, current.ImageTransparency = true, 0.25
+	table.insert(churnButtons, current)
+end
+controller.RegisterPiece("hotbar", churn)()
+local removalTween = latestTween(churnButtons[1], "ImageTransparency")
+churnButtons[1].ImageTransparency = 0.8
+local deferDouble, delayDouble = task.defer, task.delay
+local flushCount = 0
+task.defer = function(_callback: () -> ()): any
+	return nil
+end
+task.delay = function(seconds: number, callback: () -> ()): any
+	flushCount += 1
+	return delayDouble(seconds, callback)
+end
+for _, current in churnButtons do
+	current.Parent = nil
+end
+task.defer, task.delay = deferDouble, delayDouble
+advance(0)
+expect(removalTween.cancelled, "Silently dropped defer must not lose detached descendant motion cleanup")
+expect(churnButtons[1].ImageTransparency == 0.25, "Removal flush restores detached descendant opacity")
+expect(flushCount == 1, "A descendant removal burst must schedule exactly one flush")
+for _, current in churnButtons do
+	current.Active, current.Interactable = false, false
+	current.Parent = churn
+end
+controller.RegisterPiece("hotbar", churn)
+expect(
+	not churnButtons[1].Active and not churnButtons[1].Interactable,
+	"Removal flush clears captured descendant input"
+)
+
+-- A same-frame reparent remains owned by the same piece.
+controller.RegisterPiece("hotbar", churn)()
+local reparentTween = latestTween(churnButtons[1], "ImageTransparency")
+churnButtons[1].Parent = nil
+churnButtons[1].Parent = churn
+advance(0)
+expect(not reparentTween.cancelled, "Removal flush must preserve descendants reattached before it runs")
+
+-- Forgetting a piece before its queued flush must protect its next owner.
+churnButtons[1].Parent = nil
+churn.Parent = nil
+churnButtons[1].Parent = main
+controller.RegisterPiece("hotbar", churnButtons[1])()
+local newOwnerTween = latestTween(churnButtons[1], "ImageTransparency")
+advance(0)
+expect(not newOwnerTween.cancelled, "Stale removal flush must not touch a forgotten piece's next owner")
+
 local detached = child(main, "Frame", "Transient")
 local detachedButton = child(detached, "ImageButton", "TransientButton")
 detachedButton.Active = true

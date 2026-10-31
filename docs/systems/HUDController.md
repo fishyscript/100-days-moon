@@ -1,5 +1,38 @@
 # HUD (new game HUD)
 
+## Scheduled structure cleanup (2026-10-24)
+
+`HUDVitals.structureChanged` coalesces rebinds with `task.delay(0, ...)`, retaining
+its alive/generation guard. `HUDController` queues descendant removals in a reusable
+module-level list and schedules one flush with `task.delay(0, flushRemovals)`;
+the existing piece-state identity and detached-ancestry checks protect forgotten
+pieces and descendants reattached before the flush. This avoids callbacks silently
+dropped by `task.defer` at Roblox's re-entrancy cap: at depth 80 `task.defer` logs
+"Maximum re-entrancy depth (80) exceeded" and never runs its callback, without throwing,
+while `task.delay(0, ...)` and `task.spawn` still run (Studio client probe, 2026-10-24 bug
+pass). Sources: [controller](../../src/client/Controllers/HUDController.luau),
+[vitals](../../src/client/UI/HUD/HUDVitals.luau).
+
+`HUDVitals.structureChanged` ignores anything inside the motion presentation proxy
+(`HUDConfig.MOTION.PROXY_NAME`). HUDController clones `Fill`/`SlotNumberT` into that proxy
+under each vital whenever the piece registers, so counting it as a structure change
+rebinds, re-registers and rebuilds the proxy endlessly. Studio measured 579 proxy rebuilds
+in 2 s with the vitals stuck mid-fade. The old `task.defer` latch had been hiding the loop by
+freezing vitals rebinds after 80 rounds. With the guard, a Studio Play session showed zero
+Bars descendant churn, visible vitals during a raid, and no re-entrancy errors in the
+console. Source: [vitals](../../src/client/UI/HUD/HUDVitals.luau),
+[vitals runner](../../tools/hud/run-vitals-tests.mjs) ("Motion presentation proxies rebuilt vitals").
+
+Offline regressions replace `task.defer` with a silent-drop double and check vitals
+rebinding, coalesced descendant cleanup, restored motion/input state, same-frame
+reattachment and stale-owner safety. All twelve HUD runners pass; vitals reports
+1008 checks and motion reports 98 assertions. The vitals silent-drop regression also
+fails against the original `HEAD` module, with unrelated initial CoreGui assertions
+skipped because `HEAD` predates the health-bar fix in the same pass.
+Sources: [vitals runner](../../tools/hud/run-vitals-tests.mjs),
+[motion tests](../../tools/hud/motion-tests.luau). Desktop was checked in Studio at
+1365x768. Phone and tablet rendering remain (verify).
+
 Generator world-panel presentation is documented in [ShieldGenerator: Status panel restyle (2026-10-19)](ShieldGenerator.md#status-panel-restyle-2026-10-19); its code-built view and style config are owned by [GeneratorStatusPanel](../../src/client/UI/GeneratorStatusPanel.luau) and `GameConfig.HUD.GENERATOR_BILLBOARD.STYLE`.
 
 ## Readability pass (2026-10-19)

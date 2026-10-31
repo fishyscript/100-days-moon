@@ -204,7 +204,32 @@ press()
 touchGui.Enabled = false
 advance(0)
 expect(custom.Visible == false, "Crafting TouchGui suppression hides custom Jump")
+expect(
+	defaultJump.ImageTransparency == 0 and defaultJump.Interactable == true,
+	"Hidden custom Jump restores Roblox's default jump properties"
+)
 stopped("TouchGui disabled")
+-- PlayerGui churn from deep deferred chains hits Roblox's re-entrancy cap, where task.defer
+-- logs an error and silently drops its callback without throwing (verified in Studio).
+local deferDouble = task.defer
+task.defer = function(_callback: () -> ()): any
+	return nil
+end
+touchGui.Enabled = true
+task.defer = deferDouble
+advance(0)
+expect(custom.Visible == true, "Custom Jump recovers after the re-entrancy fault")
+expect(
+	defaultJump.ImageTransparency == 1 and defaultJump.Interactable == false,
+	"Recovered custom Jump suppresses the default again"
+)
+held = press()
+expect(humanoid.Jump == true, "Tap after the re-entrancy fault sets Humanoid.Jump")
+held.UserInputState = Enum.UserInputState.End
+stopped("Release after the re-entrancy fault")
+touchGui.Enabled = false
+advance(0)
+expect(custom.Visible == false, "Later refreshes still run after the re-entrancy fault")
 touchGui.Enabled = true
 advance(0)
 press()
@@ -223,6 +248,10 @@ humanoid.Health = 100
 press()
 custom.Visible = false
 stopped("Custom button hidden")
+expect(
+	defaultJump.ImageTransparency == 0 and defaultJump.Interactable == true,
+	"Custom Jump hidden by other UI falls back to Roblox's default jump"
+)
 defaultJump.AbsoluteSize = Vector2.new(120, 120)
 defaultJump.AbsolutePosition = Vector2.new(854, 558)
 advance(0)
@@ -231,6 +260,10 @@ expect(
 	"Tablet position tracks a resized default"
 )
 expect(custom.Size.X.Offset == 120 and custom.Size.Y.Offset == 120, "Tablet size follows default geometry")
+expect(
+	custom.Visible and defaultJump.ImageTransparency == 1 and defaultJump.Interactable == false,
+	"Next refresh shows custom Jump and suppresses the default again"
+)
 press()
 defaultJump:Destroy()
 advance(0)
@@ -301,6 +334,10 @@ press()
 jumpHUD.Enabled = false
 advance(0)
 stopped("GameHUD disabled")
+expect(
+	replacement.ImageTransparency == 0.4 and replacement.Interactable == true,
+	"Disabled GameHUD hands input back to Roblox's default jump"
+)
 jumpHUD.Enabled = true
 advance(0)
 press()

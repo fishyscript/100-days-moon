@@ -415,6 +415,11 @@ function HUDVitals.Start(controller: Controller): () -> ()
 			local root = main
 			local top: Instance? = instance
 			while top ~= nil and top.Parent ~= root do
+				-- HUDController's motion presentation clones Fill/SlotNumberT under each vital whenever the
+				-- piece registers; treating those as structure changes rebinds, re-registers and loops forever.
+				if top.Name == MOTION.PROXY_NAME then
+					return
+				end
 				top = top.Parent
 			end
 			if top == nil or top.Name ~= CONFIG.NAME or (top ~= instance and partNames[instance.Name] ~= true) then
@@ -423,7 +428,8 @@ function HUDVitals.Start(controller: Controller): () -> ()
 		end
 		bindQueued = true
 		local revision = generation
-		task.defer(function(): ()
+		-- task.defer silently drops callbacks at Roblox's re-entrancy cap; delay resumes from the scheduler.
+		task.delay(0, function(): ()
 			if not alive or revision ~= generation then
 				return
 			end

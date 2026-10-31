@@ -426,14 +426,32 @@ unrelatedBars.Parent = nil
 advance(0)
 expect(registrationCount == beforeUnrelated, "Unrelated descendants rebuilt vitals")
 
+-- HUDController's motion presentation clones Fill under each vital on every registration;
+-- treating it as a structure change rebinds and re-registers in an endless loop.
+local healthHolder = first:FindFirstChild("Bars"):FindFirstChild("HealthH")
+local motionProxy = child(healthHolder, "Frame", "HUDMotionPresentation")
+child(motionProxy, "Frame", "Fill")
+child(motionProxy, "Frame", "Back")
+advance(0)
+motionProxy.Parent = nil
+advance(0)
+expect(registrationCount == beforeUnrelated, "Motion presentation proxies rebuilt vitals")
+
 -- Replacing a relevant nested artist instance must restore the detached object.
 local oldOxygen = getFill(first, "Oxygen")
+-- Roblox's re-entrancy cap silently drops defer callbacks without throwing.
+local deferDouble = task.defer
+task.defer = function(_callback: () -> ()): any
+  return nil
+end
 oldOxygen.Parent = nil
 local oxygenHolder = first:FindFirstChild("Bars"):FindFirstChild("OxygenH")
 local newOxygen = fill(oxygenHolder, 0.73, 18)
 newOxygen.AnchorPoint = vector2(0.25, 1)
 authored[newOxygen].anchor = newOxygen.AnchorPoint
+task.defer = deferDouble
 advance(0)
+expect(registrationCount == beforeUnrelated + 1, "Silently dropped defer must not latch the vitals rebind")
 expectRestored(oldOxygen)
 expectRatio(first, "Oxygen", 0.12)
 expectLow(first, "Oxygen", true)

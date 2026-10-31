@@ -1,4 +1,12 @@
 {
+ "intro_ending_music": {
+  "files": [
+   "intro_ending_music/intro_ending_music_1.mp3",
+   "intro_ending_music/intro_ending_music_2.mp3",
+   "intro_ending_music/intro_ending_music_3.mp3"
+  ],
+  "fingerprint": "418773be1d43e7aeddcfcc42cb35a70629ac03e0a8c2eb72d0d5fca7d1d89488"
+ },
  "shield_collapse": {
   "files": [
    "shield_collapse/shield_collapse_1.mp3",

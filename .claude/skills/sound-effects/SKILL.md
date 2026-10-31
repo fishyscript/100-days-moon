@@ -86,8 +86,9 @@ wins.
 | Field | Meaning |
 | --- | --- |
 | `id` | `snake_case`, unique. Folder and file names come from it. |
+| `kind` | `sfx` (default) or `music`. `music` calls `POST /v1/music` for an instrumental track, uses model `music_v2_5` unless `modelId` is set, and ignores `loop` and `promptInfluence`. Music licensing differs from sound effects: read [docs/assets/sound-effects.md](../../../docs/assets/sound-effects.md#music) first. |
 | `prompt` | What to generate (tips below). |
-| `durationSeconds` | 0.5–30, or `null` to let the model choose. |
+| `durationSeconds` | 0.5–30 (music: 3–600), or `null` to let the model choose. |
 | `loop` | `true` for a seamless loop (ambience, hums). Upstream says the v2 model only. |
 | `promptInfluence` | 0–1; higher follows the prompt more closely and varies less between takes. Default 0.3; 0.5–0.8 for UI sounds and anything with a set shape. |
 | `modelId` | `eleven_text_to_sound_v2` (default) or `eleven_text_to_sound_v3`. |

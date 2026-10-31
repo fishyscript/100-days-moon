@@ -14,6 +14,14 @@
       "chosen": 3,
       "usedBy": "Shield collapse effect (ShieldPowerFxController); not wired yet",
       "notes": "Visual beats: core sputters at 0, 0.28 and 0.53 s; cracks climb 0.80-0.95 s; flash 0.98 s; shatter 1.0 s; generator dies 1.12 s; shards fall until about 4 s (docs/assets/shield-collapse.md#timeline). Round 1 (2026-10-26, sputters plus glass plus generator hum, influence 0.5): the human found all three takes too mechanical and asked for more glass shattering, so round 2 drops the electrical and generator layers. Round 2 (glass only, influence 0.6): the human picked take 3."
+    },
+    {
+      "id": "intro_ending_music",
+      "kind": "music",
+      "prompt": "Instrumental cinematic score for the end of a film prologue: a lone astronaut stranded on the Moon, walking into the dark. It begins almost silent with one low sustained synth tone and a few sparse, distant piano notes. Deep strings and airy synth pads swell in slowly and steadily, growing louder and wider, building to one huge, emotional, awe-filled crescendo with full strings, brass and a deep sub-bass hit at about 7.5 seconds. Then it rings out and decays to silence by 12 seconds. Sad, vast, lonely, tense and beautiful. No drums, no vocals.",
+      "durationSeconds": 12,
+      "usedBy": "RunIntroController, config GameConfig.RUN_INTRO.MUSIC.ASSET_ID",
+      "notes": "Plays from the walk at 21.8 s. The title is fully visible at 29.4 s, 7.6 s into the track, so the peak belongs there; control returns at 33.4 s, 11.6 s in. Round 1, chat 2026-10-31."
     }
   ]
 }

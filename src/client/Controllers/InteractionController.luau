@@ -137,12 +137,19 @@ for materialName, definition in RESOURCE_DEFINITIONS do
 		text = materialDisplayName,
 		color = definition.uiColor,
 	}
+	-- The grinder yield suffix tells a Chunk from a Fragment when the models look alike.
 	RESOURCE_PICKUP_TARGET_PRESENTATIONS[definition.pickupItemTypes.Fragment] = {
-		text = `{materialDisplayName} FRAGMENT`,
+		text = WorldItemInfoRules.FormatResourcePickupLabel(
+			definition.pickupItemTypes.Fragment,
+			`{materialDisplayName} FRAGMENT`
+		),
 		color = definition.uiColor,
 	}
 	RESOURCE_PICKUP_TARGET_PRESENTATIONS[definition.pickupItemTypes.Chunk] = {
-		text = `{materialDisplayName} CHUNK`,
+		text = WorldItemInfoRules.FormatResourcePickupLabel(
+			definition.pickupItemTypes.Chunk,
+			`{materialDisplayName} CHUNK`
+		),
 		color = definition.uiColor,
 	}
 end

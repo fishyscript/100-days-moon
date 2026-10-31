@@ -20,6 +20,7 @@ end
 function WorldItemInfoRulesTests.Run(): TestReport
 	local info = GameConfig.WORLD_ITEMS.INFO
 	local descriptions: { [string]: string } = info.DESCRIPTIONS :: any
+	local grinderItems: { [string]: { yieldCount: number } } = GameConfig.CRAFTING.GRINDER.ITEMS :: any
 	local casesTested = 0
 
 	expectEqual(
@@ -34,12 +35,13 @@ function WorldItemInfoRulesTests.Run(): TestReport
 	)
 	expectEqual(
 		WorldItemInfoRules.ResolveDescription({ itemType = "Iron_Fragment" }),
-		string.format(info.RESOURCE_FRAGMENT_DESCRIPTION, "iron"),
+		string.format(info.RESOURCE_FRAGMENT_DESCRIPTION, "iron", grinderItems.Iron_Fragment.yieldCount, "iron")
+			.. info.RESOURCE_FUEL_DESCRIPTION_SUFFIX,
 		"resource-fragment description did not resolve"
 	)
 	expectEqual(
 		WorldItemInfoRules.ResolveDescription({ itemType = "Lunacite_Chunk" }),
-		string.format(info.RESOURCE_CHUNK_DESCRIPTION, "lunacite"),
+		string.format(info.RESOURCE_CHUNK_DESCRIPTION, "lunacite", grinderItems.Lunacite_Chunk.yieldCount, "lunacite"),
 		"resource-chunk description did not resolve"
 	)
 	expectEqual(
@@ -112,18 +114,62 @@ function WorldItemInfoRulesTests.Run(): TestReport
 	)
 	casesTested += 1
 
-	local coalDescriptions: { [string]: string } = {
-		Coal_Fragment = "A small piece of Coal ore. Drop it into the Material Grinder for crafting stock or the shield generator for fuel.",
-		Coal_Chunk = "A large chunk of Coal ore. Drop it into the Material Grinder for crafting stock or the shield generator for fuel.",
+	-- Testers read a Chunk as a duplicated Fragment: every ore pickup must state its own grinder yield,
+	-- and only pickups with a shield fuel value may claim to fuel the shield.
+	local formats: { [string]: string } = {
+		Fragment = info.RESOURCE_FRAGMENT_DESCRIPTION,
+		Chunk = info.RESOURCE_CHUNK_DESCRIPTION,
 	}
-	for itemType, expected in coalDescriptions do
-		expectEqual(
-			WorldItemInfoRules.ResolveDescription({ itemType = itemType }),
-			expected,
-			`{itemType} must explain its identity and destination instead of using generic item or ore copy`
-		)
-		casesTested += 1
+	local resources: { [string]: { pickupItemTypes: { [string]: string }, fuelValues: { [string]: number } } } =
+		GameConfig.MINING.RESOURCES :: any
+	local forms: { string } = GameConfig.MINING.PICKUP_FORM_ORDER :: any
+	for materialName, resource in resources do
+		local lowerName = string.lower(materialName)
+		for _, form in forms do
+			local itemType = resource.pickupItemTypes[form]
+			local fuelValue = resource.fuelValues[form]
+			local yieldCount = grinderItems[itemType].yieldCount
+			local expected = string.format(formats[form], lowerName, yieldCount, lowerName)
+			if fuelValue > 0 then
+				expected ..= info.RESOURCE_FUEL_DESCRIPTION_SUFFIX
+			end
+			expectEqual(
+				WorldItemInfoRules.ResolveDescription({ itemType = itemType }),
+				expected,
+				`{itemType} must state its configured grinder yield and only claim shield fuel when it has a fuel value`
+			)
+			local label = `{string.upper(materialName)} {string.upper(form)}`
+			expectEqual(
+				WorldItemInfoRules.FormatResourcePickupLabel(itemType, label),
+				string.format(info.RESOURCE_PICKUP_YIELD_LABEL_FORMAT, label, yieldCount),
+				`{itemType} pickup label must carry its configured grinder yield`
+			)
+			casesTested += 2
+		end
 	end
+
+	expectEqual(
+		WorldItemInfoRules.ResolveDescription({ itemType = "Coal_Chunk" }),
+		"A dense chunk of coal ore. Drop it into the Material Grinder for 2 coal crafting stock."
+			.. " It also fuels the shield generator.",
+		"Coal_Chunk inspect copy must say a chunk grinds into two coal"
+	)
+	expectEqual(
+		WorldItemInfoRules.ResolveDescription({ itemType = "Crimsonite_Fragment" }),
+		"A small piece of crimsonite ore. Drop it into the Material Grinder for 1 crimsonite crafting stock.",
+		"crystal inspect copy must not claim to fuel the shield"
+	)
+	expectEqual(
+		WorldItemInfoRules.FormatResourcePickupLabel("Coal_Chunk", "COAL CHUNK"),
+		"COAL CHUNK // +2",
+		"coal chunk visor label must show its grinder yield"
+	)
+	expectEqual(
+		WorldItemInfoRules.FormatResourcePickupLabel("Battery", "RIFLE BATTERY"),
+		"RIFLE BATTERY",
+		"non-grindable labels must pass through unchanged"
+	)
+	casesTested += 4
 
 	local report: TestReport = table.freeze({ casesTested = casesTested })
 	print(`[WorldItemInfoRulesTests] Passed {report.casesTested} item-info cases`)

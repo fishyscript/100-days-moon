@@ -1909,8 +1909,6 @@ local GameConfig = {
 			GAMEPAD_KEY_CODE = Enum.KeyCode.ButtonY,
 			TOUCH_PRIMARY_SUPPRESSION_SECONDS = 0.2,
 			DESCRIPTIONS = {
-				Coal_Fragment = "A small piece of Coal ore. Drop it into the Material Grinder for crafting stock or the shield generator for fuel.",
-				Coal_Chunk = "A large chunk of Coal ore. Drop it into the Material Grinder for crafting stock or the shield generator for fuel.",
 				Battery = "A portable rifle battery. Use it to restore energy-weapon charge.",
 				EmergencyFuelCell = "Opening-only reserve fuel. Carry it to the shield intake to restore emergency power.",
 				Lunar_MRE = "A sealed lunar meal ration.",
@@ -1932,8 +1930,13 @@ local GameConfig = {
 				OxygenCapacityUpgradeT2 = "A single-use bracelet upgrade that raises maximum oxygen to 165.",
 				OxygenCapacityUpgradeT3 = "A single-use bracelet upgrade that raises maximum oxygen to 300.",
 			},
-			RESOURCE_FRAGMENT_DESCRIPTION = "A small piece of %s ore. Refine it for crafting or use it as shield fuel.",
-			RESOURCE_CHUNK_DESCRIPTION = "A dense chunk of %s ore. Refine it for crafting or use it as shield fuel.",
+			-- Args: material, grinder yield, material. Yields come from CRAFTING.GRINDER.ITEMS.
+			RESOURCE_FRAGMENT_DESCRIPTION = "A small piece of %s ore. Drop it into the Material Grinder for %d %s crafting stock.",
+			RESOURCE_CHUNK_DESCRIPTION = "A dense chunk of %s ore. Drop it into the Material Grinder for %d %s crafting stock.",
+			-- Appended only for resources whose pickup has a shield fuel value above 0 (metals).
+			RESOURCE_FUEL_DESCRIPTION_SUFFIX = " It also fuels the shield generator.",
+			-- Visor tag and info title for ore pickups, e.g. "COAL CHUNK // +2".
+			RESOURCE_PICKUP_YIELD_LABEL_FORMAT = "%s // +%d",
 			ASTRONAUT_DESCRIPTION = "A stranded astronaut. Carry them back inside the active shield.",
 			ENEMY_CORPSE_DESCRIPTION = "Alien remains that can be recovered for processing.",
 			DEFAULT_DESCRIPTION = "A recoverable expedition item. Carry it to a compatible station or store it for later.",

@@ -114,6 +114,7 @@ local modules: any = {
 	HUDResults = { Start = function(_controller: any): () end },
 	HUDCrewmates = { Start = function(_controller: any): () end },
 	HUDNotificationView = { Start = function(_controller: any): () end },
+	HUDResponsive = { Start = function(_controller: any): () end },
 }
 environment.require = function(token: any): any
 	local name = if type(token) == "string" then token else token._path
@@ -911,6 +912,54 @@ advance(1)
 expect(#tweens == afterEarlyPress, "Immediate press cancels a scheduled attention pulse")
 cancelledStop()
 Controller.GetRevealDelay = nil
+
+-- Phone floor: the scale-only Settings/Guide art grows to the pixel minimum on short
+-- screens and keeps its authored size wherever it is already taller.
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
+local fitRoot = makeRoot()
+local fitGui = fitRoot.Parent
+local authoredPanelSize = UDim2.new(0.2276, 0, 0.4616, 0)
+for _, name in { "GuideF", "SettingsF" } do
+	panel(fitRoot, name).Size = authoredPanelSize
+end
+fitGui.AbsoluteSize = Vector2.new(734, 372)
+changeRoot(fitRoot)
+visibility(true)
+local fitStop = HUDPanels.Start(Controller)
+advance(0)
+local function expectPanelHeight(height: number, message: string): ()
+	for _, name in { "GuideF", "SettingsF" } do
+		local size = panel(fitRoot, name).Size
+		near(size.Y.Scale * fitGui.AbsoluteSize.Y + size.Y.Offset, height, message .. " " .. name)
+		expect(
+			size.X.Scale == authoredPanelSize.X.Scale and size.X.Offset == authoredPanelSize.X.Offset,
+			message .. " leaves the width to the aspect constraint " .. name
+		)
+	end
+end
+local function expectAuthoredPanels(message: string): ()
+	for _, name in { "GuideF", "SettingsF" } do
+		expect(panel(fitRoot, name).Size == authoredPanelSize, message .. " " .. name)
+	end
+end
+expectPanelHeight(CONFIG.MAX_HEIGHT_SCALE * 372, "Landscape phone panel fills the capped share of the screen")
+fitGui.AbsoluteSize = Vector2.new(1024, 500)
+expectPanelHeight(CONFIG.MIN_HEIGHT_PIXELS, "Short screen panel grows to the pixel floor")
+fitGui.AbsoluteSize = Vector2.new(1920, 1080)
+expectAuthoredPanels("Tall screen keeps the authored panel size")
+fitGui.AbsoluteSize = Vector2.new(1366, 768)
+expectAuthoredPanels("768p already clears the floor")
+press(button(fitRoot, "SettingsB"))
+fitGui.AbsoluteSize = Vector2.new(852, 393)
+expect(panel(fitRoot, "SettingsF").Visible, "Resizing keeps an open panel open")
+expectPanelHeight(CONFIG.MIN_HEIGHT_PIXELS, "Open panel refits when the screen changes")
+fitGui.AbsoluteSize = Vector2.new(0, 0)
+near(panel(fitRoot, "SettingsF").Size.Y.Scale, CONFIG.MIN_HEIGHT_PIXELS / 393, "Zero-size screen keeps the last fit")
+fitGui.AbsoluteSize = Vector2.new(852, 393)
+fitStop()
+expectAuthoredPanels("Cleanup restores the authored panel size")
+fitGui.AbsoluteSize = Vector2.new(734, 372)
+expectAuthoredPanels("Cleanup disconnects the screen-size fit")
 
 -- Exercise the real controller: routine refresh must preserve an open panel.
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)

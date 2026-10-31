@@ -424,7 +424,26 @@ local GameConfig: any = {
 
 local localPlayer = Instance.new("Player")
 localPlayer:SetAttribute("ReducedHudMotion", true)
-local UserInputService = { InputEnded = makeSignal() }
+local inputSignals: { [string]: any } = { PreferredInput = makeSignal() }
+local lastInputType: any = { Name = "MouseMovement" }
+local UserInputService: any = {
+	InputEnded = makeSignal(),
+	LastInputTypeChanged = makeSignal(),
+	PreferredInput = { Name = "KeyboardAndMouse" },
+}
+function UserInputService:GetLastInputType(): any
+	return lastInputType
+end
+function UserInputService:GetPropertyChangedSignal(property: string): any
+	return assert(inputSignals[property], "Unexpected UserInputService property " .. property)
+end
+local function setInput(preferred: string, last: string): ()
+	UserInputService.PreferredInput = { Name = preferred }
+	lastInputType = { Name = last }
+	inputSignals.PreferredInput:Fire()
+	UserInputService.LastInputTypeChanged:Fire(lastInputType)
+	advance(0)
+end
 local slots: { [number]: string } =
 	{ [1] = "Pickaxe", [2] = "LunarBraceletT1", [3] = "EnergyRifle", [4] = "SpaceKnife" }
 local details: { [number]: string } = { [2] = "3/8", [3] = "75%" }
@@ -501,6 +520,7 @@ local environment: any = setmetatable({
 						Config = { HUDConfig = "HUDConfig", GameConfig = "GameConfig" },
 						Modules = {
 							Network = "Network",
+							DropHintRules = "DropHintRules",
 							UpgradeCatalog = "UpgradeCatalog",
 							RangedWeaponCatalog = "RangedWeaponCatalog",
 							TitleCase = "TitleCase",
@@ -513,8 +533,13 @@ local environment: any = setmetatable({
 		end,
 	},
 }, { __index = getfenv() })
-local modules: any =
-	{ GameConfig = GameConfig, HotbarController = HotbarController, HotbarItemPreview = HotbarItemPreview }
+local modules: any = {
+	GameConfig = GameConfig,
+	HotbarController = HotbarController,
+	HotbarItemPreview = HotbarItemPreview,
+	-- DropHintRules only needs this for drop kinds; the hotbar reads its input classification.
+	UpgradeCatalog = {},
+}
 local function moduleToken(path: string): any
 	return setmetatable({ _path = path }, {
 		__index = function(_self: any, key: string): any
@@ -678,6 +703,24 @@ for slot = 1, 5 do
 	)
 end
 expect(previews[5].itemType == nil and not previews[5].viewport.Visible, "Empty slot must not display a preview")
+-- Slot numbers are keyboard hotkeys; on touch they only cover the item art.
+local function expectNumbers(main: any, visible: { boolean }, message: string): ()
+	for slot = 1, 5 do
+		expect(
+			button(main, slot):FindFirstChild("SlotNumberT").Visible == visible[slot],
+			message .. " (slot " .. tostring(slot) .. ")"
+		)
+	end
+end
+local allNumbers = { true, true, true, true, true }
+local noNumbers = { false, false, false, false, false }
+expectNumbers(first, allNumbers, "Keyboard shows slot hotkey numbers")
+setInput("Touch", "Touch")
+expectNumbers(first, noNumbers, "Touch hides slot hotkey numbers")
+setInput("Gamepad", "Gamepad1")
+expectNumbers(first, allNumbers, "Only touch hides slot hotkey numbers")
+setInput("KeyboardAndMouse", "MouseMovement")
+expectNumbers(first, allNumbers, "Returning to keyboard shows slot hotkey numbers")
 equip(2)
 expect(
 	button(first, 2).ImageColor3 == "authored-selected" and button(first, 2).ImageTransparency == 0.3,
@@ -757,6 +800,9 @@ refreshGroups()
 local previousPreviews = table.clone(previews)
 local previousCaption = caption
 local replacement = makeRoot("replacement-selected", 0.22)
+button(replacement, 5):FindFirstChild("SlotNumberT").Visible = false
+local authoredNumbers = { true, true, true, true, false }
+setInput("Touch", "Touch")
 -- Queue both model invalidation and a structure change, then replace the root
 -- before either deferred callback runs. Neither may rebind the new root again.
 previousPreviews[1].onSourceChanged()
@@ -764,6 +810,15 @@ local removedSlot = first:FindFirstChild("HotBar"):FindFirstChild("Slot5")
 removedSlot.Parent = nil
 changeRoot(replacement)
 expect(#previews == 10, "Old root's queued structure callback rebound the replacement")
+for slot = 1, 4 do
+	expect(
+		button(first, slot):FindFirstChild("SlotNumberT").Visible,
+		"Root replacement restores the old root's authored slot numbers"
+	)
+end
+expectNumbers(replacement, noNumbers, "Replacement root hides slot numbers on touch")
+setInput("KeyboardAndMouse", "MouseMovement")
+expectNumbers(replacement, authoredNumbers, "Keyboard keeps an authored-hidden slot number hidden")
 for _, preview in previousPreviews do
 	expect(preview.destroyed, "Root replacement leaked old preview")
 	local before = preview.updates
@@ -880,8 +935,15 @@ expect(not caption.Visible and registered[caption] == nil, "Superseding caption 
 visibilityMotion:destroy()
 equip(1)
 
+setInput("Touch", "Touch")
 stop()
 advance(hold * 2)
+expectNumbers(replacement, authoredNumbers, "Stop restores authored slot number visibility")
+expect(
+	UserInputService.LastInputTypeChanged:Count() == 0 and inputSignals.PreferredInput:Count() == 0,
+	"Stop retained input-type listeners"
+)
+setInput("KeyboardAndMouse", "MouseMovement")
 expect(caption._destroyed and detail._destroyed, "Stop leaked runtime labels")
 expect(
 	Controller.Changed:Count() == 0 and HotbarController.Changed:Count() == 0,

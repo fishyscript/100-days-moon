@@ -1994,6 +1994,10 @@ local GameConfig = {
 		TABLET_NOTIFICATION_SCALE = 0.9,
 		DESKTOP_UI_MAX_SCALE = 1.2,
 		DESKTOP_PRIMARY_HUD_MIN_SCALE = 1.15,
+		-- VisualSystem's PhoneTouch cut, measured on the short side (IsCompactViewport misses 932x430 phones).
+		PHONE_MAX_SHORT_SIDE_PIXELS = 500,
+		-- Phone scale for the HUD's HotBar and Bars. They touch at about 1.37, so keep it below that.
+		PHONE_HUD_SCALE = 1.3,
 		DAY_TRANSITION_FADE_IN_SECONDS = 0.36,
 		DAY_TRANSITION_ENDS_AT_ATTRIBUTE = "DayTransitionEndsAt",
 		DAY_TRANSITION_RAID_GRACE_SECONDS = 0.35,

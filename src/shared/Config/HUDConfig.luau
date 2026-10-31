@@ -374,6 +374,21 @@ return table.freeze({
 		GREEN_IMAGE_NAME = "GreenV",
 		GREY_IMAGE_NAME = "GreyV",
 		RED_IMAGE_NAME = "RedV",
+		-- Phone floor for SettingsF/GuideF, like RESULTS: grow to this height, capped at a share of the
+		-- screen. Taller screens keep the authored size; the height-led aspect constraint sets the width.
+		MIN_HEIGHT_PIXELS = 340,
+		MAX_HEIGHT_SCALE = 0.9,
+	}),
+	RESPONSIVE = table.freeze({
+		SCALE_NAME = "HUDResponsiveScale",
+		-- Main children that get GameConfig.HUD.PHONE_HUD_SCALE on phones.
+		SCALED_PIECES = table.freeze({ "HotBar", "Bars" }),
+		-- Top edge of Main's authored top Lines (Y 0.0664, height 0.0174, centered) as a share of
+		-- Main's height. Tied to the Studio layout: Main only moves down when that edge would sit
+		-- under the Roblox top bar.
+		TOP_BAND_TOP_SCALE = 0.057,
+		-- Extra room under the top bar. Above about 3 it starts moving the 1080p layout.
+		TOPBAR_GAP_PIXELS = 0,
 	}),
 	GUIDE = table.freeze({
 		SECTIONS = table.freeze({

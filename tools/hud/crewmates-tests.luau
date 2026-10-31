@@ -61,7 +61,7 @@ local function moduleToken(name: string): any
 end
 local modules: any = { GameConfig = GameConfig }
 for _, name in
-	{ "HUDBanner", "HUDHotbar", "HUDVitals", "HUDDay", "HUDNotificationView", "HUDHints", "HUDPanels", "HUDResults" }
+	{ "HUDBanner", "HUDHotbar", "HUDVitals", "HUDDay", "HUDNotificationView", "HUDHints", "HUDPanels", "HUDResults", "HUDResponsive" }
 do
 	modules[name] = { Start = function(_controller: any): () end }
 end

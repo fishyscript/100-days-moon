@@ -52,8 +52,20 @@ function ResponsiveUIRulesTests.Run(): TestReport
 		"compact primary HUD remains unscaled"
 	)
 	expectNear(ResponsiveUIRules.GetDesktopPrimaryHudScale(Vector2.zero), 1, "invalid primary HUD fallback")
+	for _, size in { Vector2.new(852, 393), Vector2.new(932, 430), Vector2.new(667, 375), Vector2.new(393, 852) } do
+		expectNear(
+			ResponsiveUIRules.GetPhoneHudScale(size),
+			GameConfig.HUD.PHONE_HUD_SCALE,
+			`{size.X}x{size.Y} phone HUD enlargement`
+		)
+	end
+	for _, size in { Vector2.new(1024, 768), Vector2.new(1366, 768), Vector2.new(1920, 1080) } do
+		expectNear(ResponsiveUIRules.GetPhoneHudScale(size), 1, `{size.X}x{size.Y} keeps the authored HUD size`)
+	end
+	expectNear(ResponsiveUIRules.GetPhoneHudScale(Vector2.zero), 1, "zero phone HUD fallback")
+	expectNear(ResponsiveUIRules.GetPhoneHudScale(Vector2.new(0 / 0, 393)), 1, "NaN phone HUD fallback")
 
-	local report = table.freeze({ casesTested = 9 })
+	local report = table.freeze({ casesTested = 18 })
 	print(`[ResponsiveUIRulesTests] Passed {report.casesTested} responsive UI cases`)
 	return report
 end

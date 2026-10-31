@@ -35,6 +35,25 @@ Sources: [vitals runner](../../tools/hud/run-vitals-tests.mjs),
 
 Generator world-panel presentation is documented in [ShieldGenerator: Status panel restyle (2026-10-19)](ShieldGenerator.md#status-panel-restyle-2026-10-19); its code-built view and style config are owned by [GeneratorStatusPanel](../../src/client/UI/GeneratorStatusPanel.luau) and `GameConfig.HUD.GENERATOR_BILLBOARD.STYLE`.
 
+## Phone fit (2026-10-24)
+
+[HUDResponsive](../../src/client/UI/HUD/HUDResponsive.luau) starts first in
+`HUDController.Init`, so Main is fitted before the views measure it. It adds a
+`HUDResponsiveScale` UIScale to `HotBar` and `Bars`, set to
+`GameConfig.HUD.PHONE_HUD_SCALE` (1.3; the two touch at about 1.37) when the
+short side is at most `PHONE_MAX_SHORT_SIDE_PIXELS`. It also resizes Main so
+its top band clears the Roblox top bar, and sets the HUD's
+`SafeAreaCompatibility` to `None` while bound. All of it is restored on unbind.
+[HUDPanels](../../src/client/UI/HUD/HUDPanels.luau) gives `SettingsF` and
+`GuideF` a pixel height floor (`MIN_HEIGHT_PIXELS`, capped at
+`MAX_HEIGHT_SCALE`). [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau) hides
+slot numbers on touch and restores authored visibility on keyboard and gamepad.
+Tests: [run-responsive-tests.mjs](../../tools/hud/run-responsive-tests.mjs),
+[panels](../../tools/hud/panels-tests.luau),
+[hotbar](../../tools/hud/hotbar-tests.luau). Phone and tablet rendering remain
+(verify). `SafeAreaCompatibility` applies to the whole ScreenGui, so also check
+that no other full-screen child of the HUD loses its notch extension (verify).
+
 ## Readability pass (2026-10-19)
 
 Human request: bigger notifications that don't vanish in a burst (after the

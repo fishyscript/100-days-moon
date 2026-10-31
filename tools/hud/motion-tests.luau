@@ -203,6 +203,7 @@ for _, name in
 		"HUDPanels",
 		"HUDCrewmates",
 		"HUDResults",
+		"HUDResponsive",
 	}
 do
 	modules[name] = { Start = function(_controller: any): () end }

@@ -204,5 +204,6 @@ return {
 		PRESS_SCALE = 0.94,
 		ACTION_LABEL = "UNLOCK",
 		STATUS_LABEL = "CLASS READY",
+		COIN_SHOP_UNAVAILABLE_TEXT = "Coin packs coming soon",
 	},
 }

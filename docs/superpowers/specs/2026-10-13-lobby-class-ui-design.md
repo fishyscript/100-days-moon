@@ -73,7 +73,7 @@ The inspected root is a ScreenGui with 238 descendants, six main groups, three v
 | `PlusH` / `MinH` | Actual benefit/drawback rows; quantity follows class data, not sample row count |
 | `OddsF` / `ChanceH` | One row per visible class; normal percentage in grey, vertical divider, Lucky percentage in gold; small Normal/Lucky column labels |
 | `CurrencyH.Holder.CoinsValueT` | Authoritative Coins balance and insufficient-funds feedback |
-| `CurrencyH.Holder.IconB` | Hover/press tweens only until the Coins shop exists |
+| `CurrencyH.Holder.IconB` | Hover/press tweens plus a local "Coin packs coming soon" status and shake (`UI.COIN_SHOP_UNAVAILABLE_TEXT`; no shop/network action, not counted as balance feedback) until the Coins shop exists |
 | `BottomButtons.BackB` | Close Odds/menu as appropriate and restore the normal lobby view |
 | `BottomButtons.BuyB` | BUY, EQUIP, EQUIPPED, NO STOCK, or pending/loading presentation |
 

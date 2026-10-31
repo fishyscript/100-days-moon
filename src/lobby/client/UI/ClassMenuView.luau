@@ -395,6 +395,11 @@ function ClassMenuView.new(
 		elseif intent == "Lucky" and available() and lucky.Interactable then
 			lastActionButton, lastActionClass = lucky, nil
 			onReroll(true)
+		elseif intent == "Icon" then
+			-- No Coins storefront exists yet: acknowledge locally, never send a shop action or
+			-- count it as balance feedback.
+			status.Text = config.UI.COIN_SHOP_UNAVAILABLE_TEXT
+			motion:Feedback(status, icon)
 		end
 	end
 	local function bind(button: GuiButton, intent: string, id: string?, visual: GuiObject?)

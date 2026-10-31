@@ -297,8 +297,14 @@ function Tests.Run(): { casesTested: number }
 		view:_EndPointer(second, Vector2.new(100, 10))
 		check(view:IsOddsOpen(), "Multi-touch dismissed Odds")
 		view:CloseOdds()
+		local feedbackCount = gui:GetAttribute("BalanceFeedbackCount")
 		view:_Activate("Icon", nil)
 		check(actions() == 1 and rerolls() == 1, "Coin icon emitted shop action")
+		check(
+			at(gui, "ActionStatus").Text == CONFIG.UI.COIN_SHOP_UNAVAILABLE_TEXT
+				and gui:GetAttribute("BalanceFeedbackCount") == feedbackCount,
+			"Coin icon omitted coming-soon status or counted as balance feedback"
+		)
 		local reduced = Players.LocalPlayer:GetAttribute("ReducedHudMotion")
 		Players.LocalPlayer:SetAttribute("ReducedHudMotion", false)
 		affordable.starDust = 450

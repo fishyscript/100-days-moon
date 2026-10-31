@@ -2012,9 +2012,12 @@ controls spec decision, then the raid pacing measurement.
   and `StreamingEnabled` off in the lobby. Dates come from file timestamps and
   [HUDController](systems/HUDController.md#scheduled-structure-cleanup-2026-10-24).
 - **Status:** a separate Claude reviewer read the `src/` and `lobby.project.json`
-  diff and found no high or medium bugs. Offline test runners and `stylua
-  --check` pass. No Studio playtest was run this session, and none is recorded
-  for most of this work.
+  diff and found no high or medium bugs. `stylua --check` passes, and 53 of 55
+  offline runners pass. `tools/hud/run-settings-effects-tests.mjs` and
+  `tools/hud/settings-graphics-tests.mjs` fail on their particle emit site count
+  for `RaidPresentationController` (expected 1, found 0). Both fail the same way
+  at 83335f3, before this pass, so the pass didn't cause it. No Studio playtest
+  was run this session, and none is recorded for most of this work.
 - **Next:** playtest at phone, tablet and desktop sizes. Check these (verify):
   hidden suit Decals and suits not welded under `UpperTorso` in first person
   ([CameraMode](systems/CameraMode.md)); other full-screen HUD children under

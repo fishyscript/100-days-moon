@@ -2135,8 +2135,9 @@ controls spec decision, then the raid pacing measurement.
   ([results](specs/run-intro-cutscene.md#music-wiring-results-2026-10-31)). It loaded
   3.2 s in, started at 23.9 s, stayed within 0.02 s of scene time, and was loudest at
   29.5 s, 0.1 s after the title is fully visible. A forced late load seeked correctly.
-- **Next:** the human judges volume 2 by ear; a normal Play in Studio runs the intro.
-  Then the shuttle: a sample render for a verdict first.
+  The human approved volume 2 by ear (chat, 2026-10-31).
+- **Next:** the shuttle: a sample render for a verdict first. A normal Play in Studio
+  runs the intro.
 - **Open (verify):** `rbxassetid://203785492` logs "Asset type does not match requested
   type" at client startup. It's unrelated to the intro, and neither `src/` nor the
   place's saved Sounds contain it, so something sets it at runtime. Also open: the

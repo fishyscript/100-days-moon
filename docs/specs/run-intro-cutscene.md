@@ -628,7 +628,7 @@ This track and 77 of the session's other 80 sounds stayed `Loading`,
 UTC, including `localhost` ones with under 2 ms of network time, and the previous
 Studio session's log ends the same way. Restarting Studio cleared it.
 
-Not checked yet: volume 2 by ear.
+The human then played it and approved volume 2 by ear (chat, 2026-10-31).
 
 ## Risks
 

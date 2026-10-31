@@ -22,5 +22,6 @@ The [system](../../src/lobby/server/Systems/RejoinSystem.luau) reads `FOUNDATION
 
 ## Known issues
 
+- Orphaned reserved routes: a `Reserved` route only holds the player in `RejoinCheckPending` while [PartyQueueSystem](../../src/lobby/server/Systems/PartyQueueSystem.luau)'s `IsTeleportPending` says this lobby still owns the teleport. A player who quit on the teleport screen and rejoined has none, so the route expires and queueing reopens. Refresh also stops if the player left during the route reads, because expiring that route would get them rejected on arrival. Tests: [run-rejoin-refresh-tests.mjs](../../tools/bug-reports/run-rejoin-refresh-tests.mjs) and [lobby-queue-tests.luau](../../tools/bug-reports/lobby-queue-tests.luau), offline only; a real teleport still needs a published server (verify).
 - (verify) Real route-store outages, legacy rejoin expiry, cross-place profile locking, and recap acknowledgement retries require published-server verification; this pass only inspected source.
 - The [rules](../../src/shared/Modules/RunRouteRules.luau) deliberately reject rejoins for final-departure routes. A missing current-run rejoin button is not by itself evidence of a regression.

@@ -378,6 +378,9 @@ Each asset set gets a brief in `docs/assets/`, as `AGENTS.md` requires.
 | Terrain, stars, sky | **Reused** | Nothing to build |
 | Crashed Cargo Lander POI | **Reused**, unchanged | Optional `SELENE 12` marking later |
 
+As built, the shuttle differs from this table: see
+[Changes from the spec](../assets/shuttle-selene-12.md#changes-from-the-spec).
+
 The cutscene folder is `ReplicatedStorage.Shared.Assets.Cinematics.RunIntro`.
 It's Studio-owned like `Shared.Assets.VFX`, so Rojo leaves it alone.
 

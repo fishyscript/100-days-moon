@@ -1,4 +1,4 @@
-"""Shuttle_Selene12 sample: the intact ship behind the Crashed Cargo Lander wreck.
+"""Shuttle_Selene12: the intact ship behind the Crashed Cargo Lander wreck.
 
 Blender coords: X right, -Y nose, +Z up, one unit = one stud, origin on the ground under the
 hull centre. Roblox conversion (-Bx, Bz, By), so the nose is -Z, as in the run intro's landing
@@ -7,7 +7,7 @@ frame. Hull envelope, ramp hinge, pods and legs follow RunIntroConfig's timing-p
 The hull is one parametric skin. Panels, frames, stripes and windows are sampled from that skin
 instead of being boxes laid on it, which keeps it from reading as stacked parts.
 
-    python -B assets/models/poi-kit/run_build.py assets/models/shuttle-selene-12/build.py [--quick]
+    python -B assets/models/poi-kit/run_build.py assets/models/shuttle-selene-12/build.py [--quick --geometry-only --no-export]
 """
 import sys
 import math
@@ -27,10 +27,13 @@ import poi_kit as pk  # noqa: E402
 k = pk.k
 F = pk.Frame
 
+STEM = "Shuttle_Selene12"
+MAX_TRIANGLES = 12000
+MAX_MESHES = 16
 HINGE = (0.0, 31.0, 2.4)
-RAMP_LENGTH = 10.2          # closes against the door top; the stand-in's 14 would stand proud of the roof
+RAMP_LENGTH = 10.3          # closes against the door top; the stand-in's 14 would stand proud of the roof
 RAMP_WIDTH = 10.0
-RAMP_OPEN_DEGREES = 13.6    # 10.2 * sin(13.6) reaches the ground from the hinge height
+RAMP_OPEN_DEGREES = 13.5    # 10.3 * sin(13.5) reaches the ground from the hinge height
 DOOR_TOP = 12.7
 HOLD_END = 9.0
 POD_X = 10.4
@@ -260,7 +263,7 @@ def build_frames(site, hull):
         for y in RINGS:
             half = .3
             ys = [y - half, y - half + .06, y + half - .06, y + half]
-            hull.patch(frames, ys, list(range(S_BELLY, S_TOP + 1)), side,
+            hull.patch(frames, ys, [2, 3, 5, 7, 8, 9, 10, 11, 13], side,
                        lambda i, j: .11 if i in (1, 2) else .01)
         # A rail along the waist gives the hull one long hard line and breaks up the tube.
         spans = ((-23.5, 29.2),) if side > 0 else ((-23.5, -13.0), (-7.8, 29.2))    # stops at the crew door
@@ -269,7 +272,7 @@ def build_frames(site, hull):
 
 
 def build_panels(site, hull):
-    seams = shell(site, "Seams_Recess", "Recess")
+    seams = shell(site, "Seams_Glass", "Glass")
     bone = shell(site, "Panels_Bone", "Bone")
     orange = shell(site, "Stripe_Orange", "Orange")
     skirt = shell(site, "SkirtPanels_Sage", "Sage")
@@ -290,7 +293,7 @@ def build_panels(site, hull):
                 for y0, y1 in zip(cuts, cuts[1:]):
                     if y0 > a + .4:
                         hull.seam_across(seams, y0, lo, hi, side)
-                    if rnd() < .27:
+                    if rnd() < .22:
                         hull.plate(bone, y0 + .1, y1 - .1, lo + .08, hi - .08, side, .04, .06)
             # Skirt access panels: long raised sage plates split by seams.
             for c in range(2):
@@ -323,13 +326,13 @@ def porthole(ring_mesh, glass_mesh, hull, y, s, side, radius=.62):
 def build_side_details(site, hull):
     trim = site.mesh("Trim_Charcoal", "Charcoal")
     glass = site.mesh("Ports_Glass", "Glass")
-    yellow = site.mesh("Hardware_Yellow", "Yellow")
+    handles = site.mesh("Hardware_Orange", "Orange")
     cyan = site.mesh("Lights_Cyan", "Cyan")
     crimson = site.mesh("NavPort_Crimson", "Crimson")
     door = shell(site, "Door_Sage", "Sage")
     frames = shell(site, "DoorFrame_Charcoal", "Charcoal")
-    seams = site.meshes[f"{site.prefix}_Seams_Recess"]
-    bolts = site.mesh("Fasteners_Metal", "PanelFasteners")
+    seams = site.meshes[f"{site.prefix}_Seams_Glass"]
+    bolts = site.mesh("Fasteners_Steel", "Steel")
 
     for y in (-17.4, -15):
         porthole(trim, glass, hull, y, 6.55, -1)
@@ -345,7 +348,7 @@ def build_side_details(site, hull):
     f.cylinder(trim, (0, 0, .0), .62, .16, (0, 0, 1), 14, .04)
     f.cylinder(glass, (0, 0, .09), .42, .06, (0, 0, 1), 12, 0)
     f = hull.surface_frame(-10.4, hull.height_s(-10, 5.9), side, .19)
-    f.box(yellow, (1.35, 0, .05), (.22, .9, .14), .03)
+    f.box(handles, (1.35, 0, .05), (.22, .9, .14), .03)
     f.box(trim, (-.2, 0, .02), (2.2, .1, .05), 0)
     f = hull.surface_frame(-10.4, hull.height_s(-10, 9.6) + .2, side, .1)
     f.box(cyan, (0, 0, .08), (2.3, .12, .05), 0)
@@ -374,8 +377,7 @@ def rcs_block(site, hull, y, s, side):
     steel = site.mesh("RcsNozzles_Steel", "Steel")
     f = hull.surface_frame(y, s, side, .02)
     f.box(body, (0, 0, .16), (1.5, 1.1, .34), .1)
-    for dx in (-.42, 0, .42):
-        f.cylinder(steel, (dx, 0, .4), .14, .18, (0, 0, 1), 6, 0)
+    f.cylinder(steel, (0, 0, .4), .16, .18, (0, 0, 1), 6, 0)
     for sy in (-1, 1):
         f.cylinder(steel, (0, sy * .62, .18), .13, .16, (0, 1, 0), 6, 0)
 
@@ -399,7 +401,7 @@ def build_nose(site, hull):
 
 def build_dorsal(site, hull):
     body = site.mesh("Dorsal_Sage", "Sage")
-    seams = site.mesh("Radiator_Recess", "Recess")
+    seams = shell(site, "Radiator_Glass", "Glass")
     steel = site.meshes.get(f"{site.prefix}_Antenna_Steel")
     trim = site.meshes[f"{site.prefix}_Trim_Charcoal"]
 
@@ -416,7 +418,8 @@ def build_dorsal(site, hull):
         for i in range(12):
             y = y0 + i * 1.08
             top = .85 + (i * 1.08 + y0 + 7.5) * .0085
-            seams.box((0, y, hull.point(y, S_TOP)[2] + top), (2.0, .55, .02), 0)
+            z = hull.point(y, S_TOP)[2] + top + .01
+            oriented(seams, [(-1, y - .28, z), (1, y - .28, z), (1, y + .28, z), (-1, y + .28, z)], (0, 0, 1))
     # Comm dish and mast.
     z = hull.point(-3.5, S_TOP)[2]
     trim.cylinder((0, -3.5, z + 1.0), .32, .7, (0, 0, 1), 10, .05)
@@ -448,7 +451,7 @@ def build_dorsal(site, hull):
     lens.cylinder((0, 22.4, z + .9), .3, .5, (0, 0, 1), 10, .05)
 
 
-def revolve(mesh, centre, profile, sides=18):
+def revolve(mesh, centre, profile, sides=16):
     """Closed solid about the Y axis through `centre`. profile: (radius, y)."""
     n, u, v = Vector((0, 1, 0)), Vector((1, 0, 0)), Vector((0, 0, 1))
     c = Vector((centre[0], 0, centre[1]))
@@ -461,7 +464,7 @@ def build_pod(site, sx):
     charcoal = site.mesh(prefix + "_Charcoal", "Charcoal", smooth_radial=True)
     sand = site.mesh(prefix + "Cowl_Sand", "Sand", smooth_radial=True)
     steel = site.mesh(prefix + "Nozzle_Steel", "Steel", smooth_radial=True)
-    dark = site.mesh(prefix + "Throat_Recess", "Recess", smooth_radial=True)
+    dark = site.mesh(prefix + "Throat_Charcoal", "Charcoal", smooth_radial=True)
     orange = site.mesh(prefix + "Band_Orange", "Orange", smooth_radial=True)
     x, z = sx * POD_X, POD_Z
     c = (x, z)
@@ -473,15 +476,14 @@ def build_pod(site, sx):
     revolve(orange, c, [(2.78, 13.1), (2.8, 14.0), (2.6, 14.0), (2.6, 13.1)])
     revolve(charcoal, c, [(2.8, 14.0), (2.82, 21.6), (2.62, 24.6), (2.18, 26.8), (1.9, 27.2),
                           (1.2, 27.2), (1.2, 14.0)])
-    revolve(steel, c, [(2.84, 12.95), (2.84, 13.15), (2.5, 13.15), (2.5, 12.95)])
     revolve(steel, c, [(1.34, 26.8), (1.52, 27.4), (1.92, 29.3), (2.06, 30.2), (1.92, 30.2),
                        (1.34, 28.0), (1.05, 27.4), (1.05, 26.8)])
     revolve(dark, c, [(.01, 27.5), (1.24, 27.5), (1.24, 27.3), (.01, 27.3)])
     # Lift nozzles under the pod: the ship lands flat, so these do the work.
     for y in (12.2, 23.4):
-        charcoal.cylinder((x, y, z - 2.72), 1.18, .5, (0, 0, 1), 14, .08)
-        steel.cylinder((x, y, z - 3.12), .92, .46, (0, 0, 1), 14, .06)
-        dark.cylinder((x, y, z - 3.3), .68, .14, (0, 0, 1), 12, 0)
+        charcoal.cylinder((x, y, z - 2.72), 1.18, .5, (0, 0, 1), 10, 0)
+        steel.cylinder((x, y, z - 3.12), .92, .46, (0, 0, 1), 10, 0)
+        dark.cylinder((x, y, z - 3.3), .68, .14, (0, 0, 1), 10, 0)
     # Swept radiator fin, canted out: it gives the ship a spacecraft silhouette from any side.
     fin = site.mesh(prefix + "Fin_Sand", "Sand")
     tip = site.mesh(prefix + "FinTip_Orange", "Orange")
@@ -491,7 +493,7 @@ def build_pod(site, sx):
     frame.loft(fin, [[(t, y, r) for y, r in outline] for t in (-.13, .13)])
     frame.loft(tip, [[(t, y, r) for y, r in tip_line] for t in (-.16, .16)])
     # Pylon back to the hull: a tapered sage blade, not a box.
-    pylon = site.mesh(prefix + "Pylon_Sage", "Sage")
+    pylon = site.mesh(f"Pylon{tag}_Sage", "Sage")    # stays on the hull when the pod breaks away
     inner, outer = sx * 6.2, sx * (POD_X - 1.6)
     rows = []
     for px, half, h in ((inner, 7.0, .95), (outer, 5.6, .62)):
@@ -505,17 +507,17 @@ def build_leg(site, index, sx, y):
     steel = site.mesh(f"Leg_{index}Piston_Steel", "Steel", smooth_radial=True)
     x = sx * 9.0
     pad = F((x, y, 0))
-    pad.loft(charcoal, [[(px, py, z) for px, py in pk.regular(12, r)]
-                        for z, r in ((0, 1.6), (.2, 1.6), (.46, 1.2), (.72, .6), (.84, .5))])
+    pad.loft(charcoal, [[(px, py, z) for px, py in pk.regular(10, r)]
+                        for z, r in ((0, 1.6), (.2, 1.6), (.46, 1.2), (.84, .5))])
     top = Vector((sx * 6.05, y, 4.85))
     knee = Vector((sx * 7.75, y, 2.5))
     foot = Vector((x, y, .8))
-    charcoal.hose([top, knee], .6, 10)
-    steel.hose([knee, foot], .36, 10)
+    charcoal.hose([top, knee], .6, 8)
+    steel.hose([knee, foot], .36, 6)
     for dy in (-2.5, 2.5):
-        charcoal.hose([(sx * 8.2, y, 1.9), (sx * 5.1, y + dy, 2.3)], .19, 8)
-    charcoal.cylinder(knee, .74, .34, knee - top, 10, .05)
-    pad.cylinder(charcoal, (0, 0, .9), .5, .4, (0, 0, 1), 10, .05)
+        charcoal.hose([(sx * 8.2, y, 1.9), (sx * 5.1, y + dy, 2.3)], .19, 6)
+    charcoal.cylinder(knee, .74, .34, knee - top, 8, 0)
+    pad.cylinder(charcoal, (0, 0, .9), .5, .4, (0, 0, 1), 8, 0)
     charcoal.box(top + Vector((-sx * .1, 0, .15)), (1.1, 1.9, 1.3), .12)
 
 
@@ -546,8 +548,8 @@ def build_tail(site, hull):
     frame = site.mesh("DoorFrame_Trim", "Charcoal")
     ribs = site.mesh("HoldRibs_Steel", "Steel")
     cyan = site.meshes[f"{site.prefix}_Lights_Cyan"]
-    yellow = site.meshes[f"{site.prefix}_Hardware_Yellow"]
-    bolts = site.meshes[f"{site.prefix}_Fasteners_Metal"]
+    handles = site.meshes[f"{site.prefix}_Hardware_Orange"]
+    bolts = site.meshes[f"{site.prefix}_Fasteners_Steel"]
     bulk = site.mesh("Bulkhead_Sage", "Sage")
 
     polygon = door_polygon()
@@ -580,7 +582,7 @@ def build_tail(site, hull):
         cyan.box((sx * 3.2, 20.5, DOOR_TOP - .06), (.16, 19, .1), 0)
         ribs.box((sx * 4.72, 20.5, 3.4), (.14, 21, .16), 0)
     bulk.box((0, y0 + .18, 6.1), (3.8, .3, 6.4), .06)
-    yellow.box((1.35, y0 + .42, 5.8), (.2, .12, .9), .03)
+    handles.box((1.35, y0 + .42, 5.8), (.2, .12, .9), .03)
     cyan.box((0, y0 + .4, 9.6), (2.4, .05, .14), 0)
 
     # Door frame: one chamfered band, proud of the fascia, so the mouth reads as a pressure door.
@@ -610,8 +612,8 @@ def build_ramp(site):
     body = part("Ramp_Charcoal", "Charcoal")
     deck = part("RampDeck_Sand", "Sand")
     edge = part("RampEdge_Yellow", "Yellow")
-    outer = part("RampOuter_Sage", "Sage")
-    r = F(HINGE, rotation=pk.rot_axis((1, 0, 0), -RAMP_OPEN_DEGREES))
+    outer = part("RampOuter_Sand", "Sand")
+    r = F(HINGE)    # exported flat, so the game can pose it about the hinge
     w, length = RAMP_WIDTH / 2 - .06, RAMP_LENGTH
     outline = [(-w, 0), (w, 0), (w, length - 1.5), (w - 1.5, length), (1.5 - w, length), (-w, length - 1.5)]
     r.prism_z(body, outline, -.46, -.04)
@@ -626,8 +628,7 @@ def build_ramp(site):
     # The outside of the door, seen from behind in flight.
     r.box(outer, (0, 4.6, -.5), (7.4, 7.0, .08), .03)
     r.box(body, (0, 4.6, -.56), (.3, 7.0, .05), 0)
-    for name in names:
-        site.pivots[name] = (HINGE, r.basis)
+
 
 
 GLYPHS = {
@@ -692,10 +693,54 @@ def build(site):
             index += 1
 
 
-# --------------------------------------------------------------------------
-# Sample renders
-# --------------------------------------------------------------------------
+def part_group(name):
+    """Only these parts move on their own. Everything else merges by colour with the hull."""
+    if "BeaconLens" in name or "NavPort" in name:
+        return "Beacon"
+    if "_Ramp" in name:
+        return "Ramp"
+    if "EnginePod_L" in name:
+        return "EnginePodL"
+    return "Hull"
 
+
+def merge_parts(objects):
+    """One single-colour mesh per part and colour, which is what the installers expect."""
+    groups = {}
+    for obj in objects:
+        colour = obj.data.materials[0].name.split("_", 1)[1]
+        groups.setdefault(f"SEL_{part_group(obj.name)}_{colour}", []).append(obj)
+    merged = []
+    for name, members in groups.items():
+        for obj in bpy.context.selected_objects:
+            obj.select_set(False)
+        for obj in members:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active = members[0]
+        if len(members) > 1:
+            bpy.ops.object.join()
+        members[0].name = name
+        members[0].data.name = name
+        merged.append(members[0])
+    return merged
+
+
+def markers():
+    """Attachment points for the installer. Thrusters are VFX sockets, the lights are the ship's own."""
+    thrusters = []
+    for sx, tag in ((1, "L"), (-1, "R")):
+        thrusters.append({"name": f"ThrusterMain_{tag}", "position": [sx * POD_X, 30.2, POD_Z], "direction": [0, 1, 0]})
+        for y, label in ((12.2, "Fore"), (23.4, "Aft")):
+            thrusters.append({"name": f"ThrusterLift{label}_{tag}", "position": [sx * POD_X, y, POD_Z - 3.4], "direction": [0, 0, -1]})
+    return {"schema": "shuttle-markers-1", "axis_convention": pk.AXIS_CONVENTION, "hinge": list(HINGE),
+            "rampLength": RAMP_LENGTH, "rampOpenDegrees": RAMP_OPEN_DEGREES, "thrusters": thrusters,
+            "lights": [{"name": "HoldLight", "position": [0, 22, 8]}, {"name": "RampLight", "position": [0, 34, 6]},
+                       {"name": "BeaconLight", "position": [0, 22.4, 16.5]}]}
+
+
+# --------------------------------------------------------------------------
+# Renders
+# --------------------------------------------------------------------------
 def camera(site, name, location, target, lens=None, vfov=None, ortho=None):
     data = bpy.data.cameras.new(site.prefix + "_Cam_" + name)
     obj = bpy.data.objects.new(data.name, data)
@@ -793,16 +838,29 @@ def sample_sheet(renders, out):
     k.save_png(out, sheet)
 
 
+def pose_ramp(parts, degrees):
+    """Lowers the flat-exported ramp about its hinge. Negative degrees raise it."""
+    hinge = Vector(HINGE)
+    pose = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(-degrees), 4, "X") @ Matrix.Translation(-hinge)
+    for obj in parts:
+        obj.matrix_world = pose
+
+
 def main():
     opts = bc.flags()
     bc.reset_scene()
-    site = pk.Site("SEL", "Shuttle_Selene12", [str(p) for p in bc.PALETTES])
+    site = pk.Site("SEL", STEM, [str(p) for p in bc.PALETTES])
     build(site)
-    objects = site.build_objects()
+    objects = merge_parts(site.build_objects())
     rep = pk.report(site, objects)
     print("MESH REPORT", {key: rep[key] for key in ("object_count", "triangles", "dimensions", "bounds_min", "bounds_max")}, flush=True)
     print("LARGEST", [(r["name"], r["triangles"]) for r in sorted(rep["objects"], key=lambda r: -r["triangles"])[:12]], flush=True)
+    assert rep["triangles"] <= MAX_TRIANGLES, rep["triangles"]
+    assert rep["object_count"] <= MAX_MESHES, rep["object_count"]
+    assert all(r["zero_area_triangles"] == 0 for r in rep["objects"]), [(r["name"], r["zero_area_triangles"]) for r in rep["objects"]]
+    assert all(len(o.data.materials) == 1 for o in objects)
     pk.k.write_json(HERE / "mesh-report.json", rep)
+    pk.k.write_json(HERE / "markers.json", markers())
     if opts["geometry_only"]:
         return
 
@@ -831,14 +889,24 @@ def main():
         renders[name] = (wide, height, out / f"{name}.png")
         render(scene, cam, renders[name][2], wide, height)
 
+    ramp = [o for o in objects if o.name.startswith("SEL_Ramp_")]
+    pose_ramp(ramp, RAMP_OPEN_DEGREES)
     shot("front", front)
     shot("rear", rear)
     shot("side", side, int(tall * .62))
+    pose_ramp(ramp, -90)
+    shot("closed", rear)
+    pose_ramp(ramp, RAMP_OPEN_DEGREES)
     moon_mode(site, scene)
     shot("moon-touchdown", camera(site, "touchdown", (-38, 6, 2.5), (0, -3, 5), vfov=50))
     shot("moon-ramp", camera(site, "ramp", (-18, 56, 4.8), (0, 31, 6.2), vfov=52))
-    sample_sheet(renders, HERE / "sample-sheet.png")
-    print("SAMPLE COMPLETE", flush=True)
+    sample_sheet(renders, HERE / "sheet.png")
+    pose_ramp(ramp, 0)
+
+    if not opts["no_export"]:
+        rep["export_roundtrip_fbx"] = pk.export(site, objects, HERE, STEM, objects[0].name)
+        pk.k.write_json(HERE / "mesh-report.json", rep)
+    print("BUILD COMPLETE", flush=True)
 
 
 if __name__ == "__main__":

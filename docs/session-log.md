@@ -2151,12 +2151,24 @@ controls spec decision, then the raid pacing measurement.
   [build.py](../assets/models/shuttle-selene-12/build.py) and the brief
   [shuttle-selene-12](assets/shuttle-selene-12.md). The hull is one continuous skin with
   panels sampled from it, and the pods are closed rocket pods with lift nozzles.
-- **Status:** sample only, waiting for the human's verdict on
-  [sample-sheet.png](../assets/models/shuttle-selene-12/sample-sheet.png). It isn't
-  exported or in Studio, and it's over budget: 14,470 triangles against 12,000, and 63
-  meshes against 16.
-- **Next:** on a yes, trim to budget, merge the parts through a shared palette texture,
-  render the closed ramp, export, have the human upload it, then install and swap it in.
-  On a no, rebuild the sample from the human's notes.
-- **Open (verify):** the shipped ramp is 10.2 studs at 13.6°, not the stand-in's 14 at 10°,
-  so the ramp config and crew walk change at the swap.
+- **Status:** sample only, waiting for the human's verdict. It wasn't exported or in
+  Studio, and it was over budget: 14,470 triangles against 12,000, and 63 meshes against 16.
+- **Next:** see the next entry.
+
+## 2026-10-31 - Claude - Selene 12 exported
+
+- **Changed:** the human approved the sample ("Looks right", chat, 2026-10-31). Trimmed it
+  to 11,946 triangles and 16 meshes, merging parts that don't move by colour, with no
+  palette texture. Rendered the closed ramp and lengthened it to close a light gap.
+  Exported FBX, GLB and blend, and added `Shuttle_Selene12` to the uploader. Changes from
+  the spec are in the [brief](assets/shuttle-selene-12.md#changes-from-the-spec).
+- **Status:** FBX round-trip passes and the uploader tests pass. Not uploaded, not in
+  Studio, and the installer isn't written.
+- **Next:** the human runs
+  `python -B tools/model-install/upload_fbx_open_cloud.py --only Shuttle_Selene12`. Then
+  write the installer for `Shared.Assets.Cinematics.RunIntro` (Root, parts, thruster
+  attachments and lights from `markers.json`), have the client use the model in place of the
+  stand-in hull, and set `RUN_INTRO.SHUTTLE.RAMP` to 10.3 studs at 13.5°, with the crew's walk
+  out to match. `USE_STAND_IN` stays on until the crew and effects are real. Check the ship's
+  lighting in Studio.
+- **Open (verify):** the legs can't retract in flight now that they're merged into the hull.

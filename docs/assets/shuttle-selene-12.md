@@ -6,9 +6,10 @@ intact version of the Crashed Cargo Lander wreck ([POI art](poi-v4.md)). It's se
 
 ## Status
 
-**Sample, waiting for the human's verdict** (2026-10-31). Not exported, not uploaded, not in
-Studio. Script: [build.py](../../assets/models/shuttle-selene-12/build.py). Renders:
-[sample-sheet.png](../../assets/models/shuttle-selene-12/sample-sheet.png).
+**Exported, waiting for the human's upload** (2026-10-31). The human approved the sample
+("Looks right", chat, 2026-10-31). Not in Studio yet. Script:
+[build.py](../../assets/models/shuttle-selene-12/build.py). Renders:
+[sheet.png](../../assets/models/shuttle-selene-12/sheet.png).
 
 ## Look
 
@@ -29,23 +30,33 @@ Studio. Script: [build.py](../../assets/models/shuttle-selene-12/build.py). Rend
 - 1 Blender unit = 1 stud, Z up, nose -Y, origin on the ground under the hull centre.
   Roblox conversion `(-Bx, Bz, By)`, so the nose is -Z, matching the landing frame in
   [RunIntroConfig](../../src/shared/Config/RunIntroConfig.luau).
-- Hull 14 × 12 × 62, from the timing-pass stand-in. With the nose probe and open ramp the
-  bounds are 27.7 × 75.9 × 18.1 ([mesh-report.json](../../assets/models/shuttle-selene-12/mesh-report.json)).
-- Separate parts: `Ramp` on its hinge, four `Leg_*`, two `EnginePod_*`, `Beacon`.
+- Hull 14 × 12 × 62, from the timing-pass stand-in. With the nose probe and the ramp flat at
+  rest, the bounds are in [mesh-report.json](../../assets/models/shuttle-selene-12/mesh-report.json).
+- 11,946 triangles against 12,000, and 16 meshes against 16 ([mesh-report.json](../../assets/models/shuttle-selene-12/mesh-report.json)).
+- Attachment points for thrusters and the ship's lights are in
+  [markers.json](../../assets/models/shuttle-selene-12/markers.json).
 
-| Budget | Spec | Sample |
-|---|---:|---:|
-| Triangles | 12,000 | 14,470 |
-| Meshes | 16 | 63 |
+| Part | Meshes | Why it's separate |
+|---|---|---|
+| `SEL_Hull_*` | Sand, Sage, Charcoal, Bone, Orange, Glass, Steel, Cyan | Everything that moves with the ship |
+| `SEL_Ramp_*` | Charcoal, Sand, Yellow | Turns about its hinge. Exported flat |
+| `SEL_EnginePodL_*` | Charcoal, Sand, Orange, Steel | Breaks away in shot 5, leaving its pylon on the hull |
+| `SEL_Beacon_Crimson` | Crimson | Blinks. Holds the beacon lens and the red nav light |
 
-## To do after a yes
+`EnginePodL` is the Blender +X pod, which is Roblox -X, matching the stand-in's first pod.
 
-- **Meshes:** the kit uses one material per mesh, which can't reach 16. The moving parts need
-  a shared palette texture, as the spec's "one shared palette" allows, with Neon and Glass
-  kept apart.
-- **Ramp:** the stand-in's 14-stud ramp would stand above the roof when closed. The model's is
-  10.2 studs and opens to 13.6°, so `RUN_INTRO.SHUTTLE.RAMP` and the crew's walk out change at
-  the swap. The closed ramp hasn't been rendered yet.
-- **Lighting:** the sample's moon renders are a Cycles approximation. The Moon has no global
-  light, so the ship's own lights have to be set up and checked in Studio (see the spec's
-  risks).
+## Changes from the spec
+
+- **No palette texture.** The one-colour-per-mesh rule stays, as in every installer, so
+  nothing new has to be uploaded. Parts that don't move merge by colour.
+- **No separate `Leg_*` or right pod.** That's how 16 meshes is reached. Nothing in the
+  timeline moves them, but the legs can't retract in flight.
+- **Fewer colours.** Seams share the window colour, and the door handles use Orange.
+- **Shorter ramp.** The stand-in's 14-stud ramp would stand above the roof when closed. The
+  model's is 10.3 studs and opens to 13.5°, so `RUN_INTRO.SHUTTLE.RAMP` and the crew's walk
+  out change at the swap.
+
+## Still to check in Studio
+
+The renders' moon lighting is a Cycles approximation. The Moon has no global light, so the
+ship's own lights have to be set up and checked in the place (see the spec's risks).

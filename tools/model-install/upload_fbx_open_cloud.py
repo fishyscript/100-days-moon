@@ -1,4 +1,4 @@
-"""Upload alien/cache/POI FBX Models, optional alien animations and chosen sound effects through Open Cloud.
+"""Upload alien/cache/POI/shuttle FBX Models, optional alien animations and chosen sound effects through Open Cloud.
 
 Studio's AssetService:CreateAssetAsync is gated off ("not available yet",
 2026-10-24), so this is the scripted alternative to File > Import 3D. Each FBX
@@ -48,6 +48,7 @@ def targets() -> list[tuple[str, Path]]:
     pois = json.loads((HERE / "poi-install-spec.json").read_text(encoding="utf8"))
     for item in [*enemies["enemies"], cache["cache"], *pois["sites"]]:
         found.append((item["importModelName"], REPO / item["sourceFBX"]))
+    found.append(("Shuttle_Selene12", REPO / "assets/models/shuttle-selene-12/Shuttle_Selene12.fbx"))
     return found
 
 

@@ -6,8 +6,11 @@ intact version of the Crashed Cargo Lander wreck ([POI art](poi-v4.md)). It's se
 
 ## Status
 
-**Exported, waiting for the human's upload** (2026-10-31). The human approved the sample
-("Looks right", chat, 2026-10-31). Not in Studio yet. Script:
+**In the cutscene in the dev place** (2026-10-31). The human approved the sample ("Looks
+right", chat, 2026-10-31). Uploaded as Model asset `107081871974625`, group 751477154
+([uploaded-assets.json](../../tools/model-install/uploaded-assets.json)), and installed at
+`ReplicatedStorage.Shared.Assets.Cinematics.RunIntro.Shuttle_Selene12`. Results are in the
+[spec](../specs/run-intro-cutscene.md#shuttle-swap-results-2026-10-31). Script:
 [build.py](../../assets/models/shuttle-selene-12/build.py). Renders:
 [sheet.png](../../assets/models/shuttle-selene-12/sheet.png).
 
@@ -56,7 +59,13 @@ intact version of the Crashed Cargo Lander wreck ([POI art](poi-v4.md)). It's se
   model's is 10.3 studs and opens to 13.5°, so `RUN_INTRO.SHUTTLE.RAMP` and the crew's walk
   out change at the swap.
 
-## Still to check in Studio
+## Lighting
 
-The renders' moon lighting is a Cycles approximation. The Moon has no global light, so the
-ship's own lights have to be set up and checked in the place (see the spec's risks).
+The Moon has no global light, so the ship carries its own, set in `RUN_INTRO.SHUTTLE` and
+added by [RunIntroShuttle](../../src/client/Modules/RunIntroShuttle.luau). The template has
+Attachments for them but no PointLights, so they stay tunable without a reinstall. The
+sheet's moon lighting is only a Cycles approximation.
+
+The wash started at brightness 3 and bleached the sand hull nearly white in Studio. At 1.2,
+with a warmer colour, the sage, sand and orange read correctly. A thruster light was added
+because the belly was black during liftoff.

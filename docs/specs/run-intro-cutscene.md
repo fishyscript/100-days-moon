@@ -633,6 +633,29 @@ Studio session's log ends the same way. Restarting Studio cleared it.
 
 The human then played it and approved volume 2 by ear (chat, 2026-10-31).
 
+## Shuttle swap results (2026-10-31)
+
+The [Selene 12](../assets/shuttle-selene-12.md) replaced the stand-in hull. Played in Studio
+on the Game place, seed 104729, solo, with the crew and hit still stand-ins.
+
+| Check | Result |
+|---|---|
+| Install | All 16 meshes arrived, and `verify_shuttle` printed PASS with every part within 0.05 studs of Blender |
+| Descent and touchdown | Thruster light on the ground coming in. Lettering, crew door, rail and portholes read in the side view |
+| Ramp | Closed against the door before it opens. Opens onto the lit hold, and the crew walks out of it |
+| Liftoff | Ramp shut, warm thruster light on the nozzles and belly |
+| The hit | The flash lands on the ship on time. It's too far away in the still to confirm the left pod separating (verify) |
+| Hand-back | `CollectPickaxes`, scene gone, camera back to Custom |
+| Console | No intro errors or warnings |
+
+Rules tests cover the ramp reaching the ground, the crew walking on its deck, and the last of
+the crew leaving the ramp before it closes. That last check found a real overlap: with six
+crew the ramp closed on the last one, so `STAGGER_SECONDS` went from 0.4 to 0.3. The pass had
+one player, so six crew walking out together hasn't been seen.
+
+Not checked yet: other landing sites, where a rock can sit in front of the touchdown camera as
+it does on this seed, and phone and tablet sizes.
+
 ## Risks
 
 - **Scene lighting.** The Moon's global light is zero, so an unlit model is close

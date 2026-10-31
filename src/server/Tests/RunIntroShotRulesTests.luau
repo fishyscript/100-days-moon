@@ -182,6 +182,10 @@ function Tests.Run(): { casesTested: number }
 	expect(math.abs(Rules.GetRampRadians(11) - math.rad(ramp.OPEN_DEGREES)) < 1e-5, "ramp opens")
 	expect(math.abs(Rules.GetRampRadians(14) - math.rad(ramp.CLOSED_DEGREES)) < 1e-5, "ramp closes before liftoff")
 	expect(ramp.CLOSES_AT + ramp.CLOSE_SECONDS <= shuttle.KEYS[5].at, "ramp is shut when the ship moves")
+	expect(shuttle.THRUSTER_LIGHT.LANDS_AT == shuttle.KEYS[4].at, "the thruster light stops at touchdown")
+	expect(shuttle.THRUSTER_LIGHT.LIFTS_AT == shuttle.KEYS[5].at, "the thruster light starts at liftoff")
+	expect(shuttle.POD.BREAKS_AT == shuttle.FALL.STARTS_AT, "the pod breaks away as the fall starts")
+	expect(shuttle.POD.BREAKS_AT == config.STAND_IN.STREAK.HIT_AT, "the pod breaks away at the hit")
 
 	local crew = config.CREW
 	expect(#crew.STAND_POINTS == config.MAX_CREW, "a stand point for every crew member")
@@ -195,8 +199,26 @@ function Tests.Run(): { casesTested: number }
 		expect(standing.LookVector.Z < -0.99, "crew turn to watch the ship")
 		local walking = Rules.GetCrewFrame(index, startsAt + 0.3)
 		expect(walking.LookVector.Z > 0.99, "crew walk toward camp")
-		expect(crew.STAND_POINTS[index].Z >= crew.RAMP_FOOT.Z, "crew stand past the ramp")
+		expect(crew.STAND_POINTS[index].Z >= crew.PATH[#crew.PATH].Z, "crew stand past the ramp")
 	end
+	local rampFoot = ramp.HINGE
+		+ Vector3.new(0, -math.sin(math.rad(ramp.OPEN_DEGREES)), math.cos(math.rad(ramp.OPEN_DEGREES)))
+			* ramp.LENGTH_STUDS
+	expect(math.abs(rampFoot.Y) < 0.05, "the open ramp reaches the ground")
+	expect((crew.PATH[2] - ramp.HINGE).Magnitude < 1e-5, "the crew's path turns at the hinge")
+	expect((crew.PATH[#crew.PATH] - rampFoot).Magnitude < 0.1, "the crew's path ends at the ramp's foot")
+	for _, elapsed in { 10.5, 11.2, 12 } do
+		local onDeck = Rules.GetCrewFrame(1, elapsed).Position
+		if onDeck.Z > ramp.HINGE.Z and onDeck.Z < rampFoot.Z then
+			local deckHeight = ramp.HINGE.Y * (rampFoot.Z - onDeck.Z) / (rampFoot.Z - ramp.HINGE.Z)
+			expect(math.abs(onDeck.Y - deckHeight) < 0.05, "the crew walks on the ramp's deck")
+		end
+	end
+	local lastOffRamp = Rules.GetCrewStartsAt(config.MAX_CREW)
+		+ ((crew.PATH[2] - crew.PATH[1]).Magnitude + (crew.PATH[3] - crew.PATH[2]).Magnitude)
+			/ crew.WALK_STUDS_PER_SECOND
+	expect(lastOffRamp <= ramp.CLOSES_AT, "the last of the crew is off the ramp before it closes")
+	expect(Rules.GetCrewFrame(1, Rules.GetCrewStartsAt(1)).Position == crew.PATH[1], "crew start inside the hold")
 	for index = 1, config.MAX_CREW do
 		for other = index + 1, config.MAX_CREW do
 			local gap = (crew.STAND_POINTS[index] - crew.STAND_POINTS[other]).Magnitude

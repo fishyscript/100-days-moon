@@ -1,0 +1,208 @@
+--!strict
+
+-- The intro's ship: a client-local clone of the installed template. Every pose comes from
+-- RunIntroShotRules, so it needs no animation upload. The ramp and the left pod move apart
+-- from the hull.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ShotRules = require(ReplicatedStorage.Shared.Modules.RunIntroShotRules)
+
+local CONFIG = GameConfig.RUN_INTRO
+local SHUTTLE = CONFIG.SHUTTLE
+local RAMP = SHUTTLE.RAMP
+local POD = SHUTTLE.POD
+local BEACON = SHUTTLE.BEACON
+local WASH = SHUTTLE.WASH_LIGHT
+local THRUSTER = SHUTTLE.THRUSTER_LIGHT
+local HINGE_FRAME = CFrame.new(RAMP.HINGE)
+local POD_FRAME = CFrame.new(POD.CENTER)
+local POD_TUMBLE_RADIANS_PER_SECOND = math.rad(POD.TUMBLE_DEGREES_PER_SECOND)
+local CABIN_OFF_AT: number = RAMP.CLOSES_AT + RAMP.CLOSE_SECONDS
+
+export type Shuttle = {
+	parts: { BasePart },
+	offsets: { CFrame },
+	frames: { CFrame },
+	rampFirst: number,
+	podFirst: number,
+	beacon: BasePart?,
+	beaconColor: Color3,
+	beaconMaterial: Enum.Material,
+	beaconLight: PointLight?,
+	beaconOn: boolean,
+	cabinLights: { PointLight },
+	cabinOn: boolean,
+	thrusterLight: PointLight,
+	thrusterOn: boolean,
+}
+
+local Shuttle = {}
+
+local function findTemplate(): Model?
+	local current: Instance? = ReplicatedStorage:FindFirstChild("Shared")
+	for _, name in CONFIG.TEMPLATE_PATH do
+		current = if current then current:FindFirstChild(name) else nil
+	end
+	local template = if current then current:FindFirstChild(SHUTTLE.TEMPLATE_NAME) else nil
+	return if template and template:IsA("Model") then template else nil
+end
+
+local function addLight(
+	parent: Instance,
+	range: number,
+	brightness: number,
+	color: Color3,
+	enabled: boolean
+): PointLight
+	local light = Instance.new("PointLight")
+	light.Range = range
+	light.Brightness = brightness
+	light.Color = color
+	light.Enabled = enabled
+	light.Parent = parent
+	return light
+end
+
+function Shuttle.Build(parent: Instance): Shuttle?
+	local template = findTemplate()
+	if template == nil then
+		warn("[RunIntroShuttle] The shuttle template is missing; the intro plays without it")
+		return nil
+	end
+	local model = template:Clone()
+	local root = model:FindFirstChild(SHUTTLE.ROOT_NAME)
+	if root == nil or not root:IsA("BasePart") then
+		warn("[RunIntroShuttle] The shuttle template has no root; the intro plays without it")
+		model:Destroy()
+		return nil
+	end
+
+	local hull: { BasePart } = {}
+	local ramp: { BasePart } = {}
+	local pod: { BasePart } = {}
+	local beacon: BasePart? = nil
+	for _, item in model:GetChildren() do
+		if item:IsA("BasePart") then
+			local group = item:GetAttribute(SHUTTLE.PART_ATTRIBUTE)
+			if group == RAMP.PART then
+				table.insert(ramp, item)
+			elseif group == POD.PART then
+				table.insert(pod, item)
+			else
+				table.insert(hull, item)
+				if group == BEACON.PART then
+					beacon = item
+				end
+			end
+		end
+	end
+
+	local parts: { BasePart } = {}
+	local offsets: { CFrame } = {}
+	local function addGroup(group: { BasePart }, pivot: CFrame): number
+		local first = #parts + 1
+		for _, part in group do
+			table.insert(parts, part)
+			table.insert(offsets, pivot:ToObjectSpace(part.CFrame))
+		end
+		return first
+	end
+	addGroup(hull, root.CFrame)
+	local rampFirst = addGroup(ramp, root.CFrame * HINGE_FRAME)
+	local podFirst = addGroup(pod, root.CFrame * POD_FRAME)
+
+	local wash = Instance.new("Attachment")
+	wash.Name = "WashLight"
+	wash.Position = WASH.OFFSET
+	wash.Parent = root
+	addLight(wash, WASH.RANGE_STUDS, WASH.BRIGHTNESS, WASH.COLOR, true)
+	local thruster = Instance.new("Attachment")
+	thruster.Name = "ThrusterLight"
+	thruster.Position = THRUSTER.OFFSET
+	thruster.Parent = root
+	local cabinLights: { PointLight } = {}
+	for _, cabin in SHUTTLE.CABIN_LIGHTS do
+		local attachment = root:FindFirstChild(cabin.ATTACHMENT)
+		if attachment then
+			table.insert(cabinLights, addLight(attachment, cabin.RANGE_STUDS, cabin.BRIGHTNESS, cabin.COLOR, false))
+		end
+	end
+	local beaconAttachment = root:FindFirstChild(BEACON.ATTACHMENT)
+
+	model.Parent = parent
+	return {
+		parts = parts,
+		offsets = offsets,
+		frames = table.create(#parts, CFrame.identity),
+		rampFirst = rampFirst,
+		podFirst = podFirst,
+		beacon = beacon,
+		beaconColor = if beacon then beacon.Color else BEACON.COLOR,
+		beaconMaterial = if beacon then beacon.Material else Enum.Material.Neon,
+		beaconLight = if beaconAttachment
+			then addLight(beaconAttachment, BEACON.RANGE_STUDS, BEACON.BRIGHTNESS, BEACON.COLOR, true)
+			else nil,
+		beaconOn = true,
+		cabinLights = cabinLights,
+		cabinOn = false,
+		thrusterLight = addLight(thruster, THRUSTER.RANGE_STUDS, THRUSTER.BRIGHTNESS, THRUSTER.COLOR, true),
+		thrusterOn = true,
+	}
+end
+
+local function updateLights(shuttle: Shuttle, elapsed: number)
+	local cabinOn = elapsed >= RAMP.OPENS_AT and elapsed < CABIN_OFF_AT
+	if cabinOn ~= shuttle.cabinOn then
+		shuttle.cabinOn = cabinOn
+		for _, light in shuttle.cabinLights do
+			light.Enabled = cabinOn
+		end
+	end
+	local thrusterOn = elapsed < THRUSTER.LANDS_AT or (elapsed >= THRUSTER.LIFTS_AT and elapsed < POD.BREAKS_AT)
+	if thrusterOn ~= shuttle.thrusterOn then
+		shuttle.thrusterOn = thrusterOn
+		shuttle.thrusterLight.Enabled = thrusterOn
+	end
+	local beaconOn = elapsed < POD.BREAKS_AT and elapsed % BEACON.PERIOD_SECONDS < BEACON.ON_SECONDS
+	if beaconOn ~= shuttle.beaconOn then
+		shuttle.beaconOn = beaconOn
+		local beacon = shuttle.beacon
+		if beacon then
+			beacon.Color = if beaconOn then shuttle.beaconColor else BEACON.OFF_COLOR
+			beacon.Material = if beaconOn then shuttle.beaconMaterial else Enum.Material.SmoothPlastic
+		end
+		local light = shuttle.beaconLight
+		if light then
+			light.Enabled = beaconOn
+		end
+	end
+end
+
+-- Runs every frame of the cutscene, so it reuses the frames table.
+function Shuttle.Update(shuttle: Shuttle, hull: CFrame, elapsed: number)
+	local frames, offsets = shuttle.frames, shuttle.offsets
+	for index = 1, shuttle.rampFirst - 1 do
+		frames[index] = hull * offsets[index]
+	end
+	local ramp = hull * HINGE_FRAME * CFrame.Angles(ShotRules.GetRampRadians(elapsed), 0, 0)
+	for index = shuttle.rampFirst, shuttle.podFirst - 1 do
+		frames[index] = ramp * offsets[index]
+	end
+	local pod = hull * POD_FRAME
+	local sinceHit = elapsed - POD.BREAKS_AT
+	if sinceHit > 0 then
+		pod = pod
+			* CFrame.new(POD.DROP_STUDS_PER_SECOND * sinceHit)
+			* CFrame.Angles(POD_TUMBLE_RADIANS_PER_SECOND * sinceHit, 0, 0)
+	end
+	for index = shuttle.podFirst, #frames do
+		frames[index] = pod * offsets[index]
+	end
+	Workspace:BulkMoveTo(shuttle.parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	updateLights(shuttle, elapsed)
+end
+
+return table.freeze(Shuttle)

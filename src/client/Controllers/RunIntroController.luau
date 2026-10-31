@@ -571,9 +571,9 @@ local function refreshPlan(current: Session)
 	current.plan = plan
 end
 
-local function prepareMusic(current: Session)
+local function prepareMusic(current: Session): Sound?
 	if MUSIC.ASSET_ID == "" then
-		return
+		return nil
 	end
 	local folder = SoundService:FindFirstChild(MUSIC.FOLDER_NAME)
 	if folder == nil then
@@ -587,9 +587,7 @@ local function prepareMusic(current: Session)
 	sound.Volume = MUSIC.VOLUME
 	sound.Parent = folder
 	current.music = sound
-	pcall(function()
-		ContentProvider:PreloadAsync({ sound })
-	end)
+	return sound
 end
 
 local function prepare(current: Session)
@@ -600,15 +598,22 @@ local function prepare(current: Session)
 		end)
 		streamed = true
 	end)
-	local preloaded = false
-	task.spawn(function()
-		prepareMusic(current)
-		preloaded = true
-	end)
 	local deadline = os.clock() + CONFIG.PRELOAD_TIMEOUT_SECONDS
 	local scene = StandIn.Build(current.landing, current.campDistance)
 	current.scene = scene
 	StandIn.Update(scene, 0, current.crewCount, current.fallDirection)
+	local preloaded = false
+	task.spawn(function()
+		local assets: { Instance } = { scene.folder }
+		local sound = prepareMusic(current)
+		if sound then
+			table.insert(assets, sound)
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(assets)
+		end)
+		preloaded = true
+	end)
 
 	-- The lease would disable the loader and snapshot its suppressed CoreGui, and the fade
 	-- overlay draws over it, so all of that waits until it has gone.

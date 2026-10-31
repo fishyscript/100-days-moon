@@ -41,7 +41,8 @@
   "Lancer/toolHold": "f485ecab4c85660057736ca2f0679b9982d6f478b58cd2be3df485cd64048fa4",
   "Lancer/walk": "c0c5781f27f08f0b189606e71e48067aba42bfa1153ec73fafb17ef183a07c08",
   "sfx/shield_collapse": "efea570eaa45645636e32cc3d45fc7d28c5ed599bdad11b14c22376cc59f65c4",
-  "sfx/intro_ending_music": "5cb4839dfbf18b2e66aa51e334518dc8372c7f0b393290958c76aa695173956f"
+  "sfx/intro_ending_music": "5cb4839dfbf18b2e66aa51e334518dc8372c7f0b393290958c76aa695173956f",
+  "Shuttle_Selene12": "9fbb2e320acc826cbdd8f8f8cded8a1edfa6370bac7fe3bdbe86834373701511"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -64,5 +65,6 @@
  "audio": {
   "sfx/shield_collapse": "71127478385954",
   "sfx/intro_ending_music": "139804600403543"
- }
+ },
+ "Shuttle_Selene12": "107081871974625"
 }

@@ -2162,13 +2162,29 @@ controls spec decision, then the raid pacing measurement.
   palette texture. Rendered the closed ramp and lengthened it to close a light gap.
   Exported FBX, GLB and blend, and added `Shuttle_Selene12` to the uploader. Changes from
   the spec are in the [brief](assets/shuttle-selene-12.md#changes-from-the-spec).
-- **Status:** FBX round-trip passes and the uploader tests pass. Not uploaded, not in
-  Studio, and the installer isn't written.
-- **Next:** the human runs
-  `python -B tools/model-install/upload_fbx_open_cloud.py --only Shuttle_Selene12`. Then
-  write the installer for `Shared.Assets.Cinematics.RunIntro` (Root, parts, thruster
-  attachments and lights from `markers.json`), have the client use the model in place of the
-  stand-in hull, and set `RUN_INTRO.SHUTTLE.RAMP` to 10.3 studs at 13.5°, with the crew's walk
-  out to match. `USE_STAND_IN` stays on until the crew and effects are real. Check the ship's
-  lighting in Studio.
+- **Status:** FBX round-trip passes and the uploader tests pass. See the next entry.
+- **Next:** see the next entry.
 - **Open (verify):** the legs can't retract in flight now that they're merged into the hull.
+
+## 2026-10-31 - Claude - Selene 12 in the cutscene
+
+- **Changed:** the human uploaded the shuttle as `107081871974625`. Added the
+  [installer](../tools/model-install/README.md#selene-12-shuttle) and
+  [RunIntroShuttle](../src/client/Modules/RunIntroShuttle.luau), which replaces the stand-in
+  hull, ramp, pods and legs. The ramp is 10.3 studs at 13.5°, and the crew's walk is now a
+  path through the hold and down the ramp. `STAGGER_SECONDS` went to 0.3, because the ramp was
+  closing on the sixth crew member. Preloading now covers the ship. Tuned the wash light down
+  and added a thruster light.
+- **Status:** installed in the dev place and played solo on seed 104729, from descent to
+  hand-back, with no intro errors
+  ([results](specs/run-intro-cutscene.md#shuttle-swap-results-2026-10-31)). The human needs to
+  save the place so the template persists.
+- **Rojo:** the server on port 34872 was started at 14:15 UTC-4 from another session's
+  terminal and serves a checkout with no RunIntro code, most likely `claude/polish-vfx-sfx`.
+  Connecting to it wiped the intro scripts from Studio until the plugin moved to a new server
+  for this branch on port 34873. That one runs in a terminal tab of this session, so it stops
+  if the tab closes.
+- **Next:** build step 3, the VFX, one beat at a time starting with the sky shot.
+  `markers.json` has the thruster sockets, installed as Attachments on `Root`.
+- **Open (verify):** other landing sites, two-player play, late joins, phones and tablets, the
+  music licence, and the unrelated `rbxassetid://203785492` console error.

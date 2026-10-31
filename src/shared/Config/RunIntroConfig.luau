@@ -123,6 +123,9 @@ return table.freeze({
 	},
 
 	SHUTTLE = {
+		TEMPLATE_NAME = "Shuttle_Selene12",
+		ROOT_NAME = "Root",
+		PART_ATTRIBUTE = "ShuttlePart",
 		-- `hold` keeps the ship still through a key, so it settles instead of overshooting.
 		KEYS = {
 			{ at = 0, position = Vector3.new(190, 340, -300), yaw = 40, pitch = 8, roll = 0 },
@@ -145,14 +148,54 @@ return table.freeze({
 			ROLL_DEGREES_PER_SECOND = 70,
 		},
 		RAMP = {
+			PART = "Ramp",
 			HINGE = Vector3.new(0, 2.4, 31),
-			LENGTH_STUDS = 14,
+			LENGTH_STUDS = 10.3,
 			CLOSED_DEGREES = -90,
-			OPEN_DEGREES = 10,
+			OPEN_DEGREES = 13.5,
 			OPENS_AT = 8.5,
 			OPEN_SECONDS = 1.3,
 			CLOSES_AT = 12.9,
 			CLOSE_SECONDS = 0.6,
+		},
+		-- Breaks away at the hit and leaves its pylon on the hull.
+		POD = {
+			PART = "EnginePodL",
+			CENTER = Vector3.new(-10.4, 8, 18),
+			BREAKS_AT = 19.2,
+			DROP_STUDS_PER_SECOND = Vector3.new(-14, -26, 10),
+			TUMBLE_DEGREES_PER_SECOND = 140,
+		},
+		BEACON = {
+			PART = "Beacon",
+			ATTACHMENT = "BeaconLight",
+			PERIOD_SECONDS = 1.2,
+			ON_SECONDS = 0.3,
+			OFF_COLOR = Color3.fromRGB(70, 18, 22),
+			RANGE_STUDS = 18,
+			BRIGHTNESS = 2.5,
+			COLOR = Color3.fromRGB(255, 52, 60),
+		},
+		-- The Moon's global light is zero, so the ship needs its own to be seen moving.
+		WASH_LIGHT = {
+			OFFSET = Vector3.new(24, 18, 24),
+			RANGE_STUDS = 60,
+			BRIGHTNESS = 1.2,
+			COLOR = Color3.fromRGB(255, 240, 222),
+		},
+		-- Lights the belly and the ground under the ship while it's in the air.
+		THRUSTER_LIGHT = {
+			OFFSET = Vector3.new(0, -4, 14),
+			LANDS_AT = 6.4,
+			LIFTS_AT = 13.6,
+			RANGE_STUDS = 50,
+			BRIGHTNESS = 2.5,
+			COLOR = Color3.fromRGB(255, 176, 116),
+		},
+		-- On while the ramp is open.
+		CABIN_LIGHTS = {
+			{ ATTACHMENT = "HoldLight", RANGE_STUDS = 26, BRIGHTNESS = 2.5, COLOR = Color3.fromRGB(166, 235, 255) },
+			{ ATTACHMENT = "RampLight", RANGE_STUDS = 18, BRIGHTNESS = 1.5, COLOR = Color3.fromRGB(166, 235, 255) },
 		},
 	},
 
@@ -170,7 +213,7 @@ return table.freeze({
 
 	CREW = {
 		FIRST_STEP_AT = 9.9,
-		STAGGER_SECONDS = 0.4,
+		STAGGER_SECONDS = 0.3,
 		WALK_STUDS_PER_SECOND = 12,
 		TURN_AT = 12.9,
 		TURN_SECONDS = 0.7,
@@ -178,8 +221,12 @@ return table.freeze({
 		WALK_OUT_AT = 21.8,
 		WALK_OUT_STUDS_PER_SECOND = 2.4,
 		WALK_OUT_ENDS_AT = 32.4,
-		RAMP_TOP = Vector3.new(0, 2.4, 27),
-		RAMP_FOOT = Vector3.new(0, 0, 45),
+		-- Along the hold, down the ramp to its foot, then on to each stand point.
+		PATH = {
+			Vector3.new(0, 2.4, 26),
+			Vector3.new(0, 2.4, 31),
+			Vector3.new(0, 0, 41),
+		},
 		STAND_POINTS = {
 			Vector3.new(0, 0, 49),
 			Vector3.new(-5, 0, 47.5),
@@ -212,24 +259,9 @@ return table.freeze({
 		},
 	},
 
-	-- Removed with USE_STAND_IN once the shuttle and crew models are in.
+	-- Removed with USE_STAND_IN once the crew and effects are in.
 	STAND_IN = {
-		HULL_SIZE = Vector3.new(14, 12, 62),
 		HULL_CENTER = Vector3.new(0, 8, 0),
-		POD_SIZE = Vector3.new(5, 5, 20),
-		POD_CENTERS = { Vector3.new(-10, 8, 18), Vector3.new(10, 8, 18) },
-		LEG_SIZE = Vector3.new(1.4, 3, 1.4),
-		LEG_CENTERS = {
-			Vector3.new(-9, 1, -20),
-			Vector3.new(9, 1, -20),
-			Vector3.new(-9, 1, 20),
-			Vector3.new(9, 1, 20),
-		},
-		RAMP_THICKNESS_STUDS = 0.8,
-		RAMP_WIDTH_STUDS = 10,
-		HULL_COLOR = Color3.fromRGB(196, 174, 136),
-		POD_COLOR = Color3.fromRGB(58, 60, 64),
-		RAMP_COLOR = Color3.fromRGB(122, 136, 110),
 		BODY_SIZE = Vector3.new(2.6, 4.4, 1.6),
 		BODY_CENTER_Y = 2.2,
 		HELMET_DIAMETER = 2.2,
@@ -238,8 +270,6 @@ return table.freeze({
 		HELMET_COLOR = Color3.fromRGB(214, 186, 112),
 		GROUND_RAY_HEIGHT_STUDS = 40,
 		GROUND_RAY_DEPTH_STUDS = 80,
-		POD_DROP_STUDS_PER_SECOND = Vector3.new(-14, -26, 10),
-		POD_TUMBLE_DEGREES_PER_SECOND = 140,
 		STREAK = {
 			STARTS_AT = 18.2,
 			HIT_AT = 19.2,
@@ -257,13 +287,6 @@ return table.freeze({
 		FIRE = {
 			DIAMETER = 16,
 			COLOR = Color3.fromRGB(255, 132, 40),
-		},
-		-- The Moon's global light is zero, so the ship needs its own to be seen moving.
-		SHIP_LIGHT = {
-			OFFSET = Vector3.new(24, 18, 24),
-			RANGE_STUDS = 60,
-			BRIGHTNESS = 3,
-			COLOR = Color3.fromRGB(226, 232, 255),
 		},
 		-- Moves with the crew, so they can be seen in the last shot.
 		LIGHT = {

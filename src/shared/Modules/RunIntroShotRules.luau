@@ -6,6 +6,11 @@ local CONFIG = GameConfig.RUN_INTRO
 local CREW = CONFIG.CREW
 local LANDING = CONFIG.LANDING
 local RAMP = CONFIG.SHUTTLE.RAMP
+local PATH: { Vector3 } = CONFIG.CREW.PATH
+local PATH_LENGTH = 0
+for index = 2, #PATH do
+	PATH_LENGTH += (PATH[index] - PATH[index - 1]).Magnitude
+end
 
 export type Shot = {
 	id: string,
@@ -178,6 +183,20 @@ function Rules.GetRampRadians(elapsed: number): number
 	return math.rad(RAMP.CLOSED_DEGREES + (RAMP.OPEN_DEGREES - RAMP.CLOSED_DEGREES) * open)
 end
 
+local function getPathPoint(walked: number): Vector3
+	local remaining = walked
+	for index = 2, #PATH do
+		local from: Vector3 = PATH[index - 1]
+		local leg: Vector3 = PATH[index] - from
+		local length = leg.Magnitude
+		if remaining < length then
+			return from + leg * (remaining / length)
+		end
+		remaining -= length
+	end
+	return PATH[#PATH]
+end
+
 function Rules.GetCrewStartsAt(index: number): number
 	return CREW.FIRST_STEP_AT + (index - 1) * CREW.STAGGER_SECONDS
 end
@@ -193,21 +212,20 @@ end
 -- A crew member's frame in the landing frame, how far along their walk they are (0 to 1),
 -- and whether they have left the ship yet.
 function Rules.GetCrewFrame(index: number, elapsed: number): (CFrame, number, boolean)
-	local top: Vector3, foot: Vector3 = CREW.RAMP_TOP, CREW.RAMP_FOOT
+	local foot: Vector3 = PATH[#PATH]
 	local stand: Vector3 = CREW.STAND_POINTS[index]
 	if elapsed >= CREW.WALK_OUT_AT then
 		-- The cut into the last shot hides the turn back toward camp.
 		local walkedOut = Vector3.new(0, 0, Rules.GetWalkOutAlpha(elapsed) * Rules.GetWalkOutStuds())
 		return CFrame.new(stand + walkedOut) * CFrame.Angles(0, math.pi, 0), 1, true
 	end
-	local rampLength = (foot - top).Magnitude
 	local groundLength = (stand - foot).Magnitude
-	local total = rampLength + groundLength
+	local total = PATH_LENGTH + groundLength
 	local startsAt = Rules.GetCrewStartsAt(index)
 	local walked = math.clamp((elapsed - startsAt) * CREW.WALK_STUDS_PER_SECOND, 0, total)
-	local position = if walked < rampLength
-		then top + (foot - top) * (walked / rampLength)
-		else foot + (stand - foot) * ((walked - rampLength) / groundLength)
+	local position = if walked < PATH_LENGTH
+		then getPathPoint(walked)
+		else foot + (stand - foot) * ((walked - PATH_LENGTH) / groundLength)
 	local arrivedAt = startsAt + total / CREW.WALK_STUDS_PER_SECOND
 	local turn = smooth(math.clamp((elapsed - math.max(CREW.TURN_AT, arrivedAt)) / CREW.TURN_SECONDS, 0, 1))
 	-- Facing +Z walks toward camp; a half turn faces the ship.

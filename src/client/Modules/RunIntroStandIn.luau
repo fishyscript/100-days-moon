@@ -1,20 +1,20 @@
 --!strict
 
--- Timing-pass stand-in for the shuttle, crew and hit. Goes away with RUN_INTRO.USE_STAND_IN
--- once the real model and effects are in. Every pose comes from RunIntroShotRules, so the
--- real scene moves exactly the same way.
+-- Timing-pass stand-in for the crew and the hit, around the real shuttle. Goes away with
+-- RUN_INTRO.USE_STAND_IN once the crew and effects are in. Every pose comes from
+-- RunIntroShotRules, so the real scene moves exactly the same way.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ShotRules = require(ReplicatedStorage.Shared.Modules.RunIntroShotRules)
+local Shuttle = require(script.Parent.RunIntroShuttle)
 
 local CONFIG = GameConfig.RUN_INTRO
 local SHUTTLE = CONFIG.SHUTTLE
 local CREW = CONFIG.CREW
 local STAND_IN = CONFIG.STAND_IN
-local RAMP = SHUTTLE.RAMP
 local LIGHT = STAND_IN.LIGHT
 local CAMP_LIGHTS = STAND_IN.CAMP_LIGHTS
 local STREAK = STAND_IN.STREAK
@@ -33,13 +33,7 @@ type CampLight = { part: BasePart, light: PointLight }
 export type Scene = {
 	folder: Folder,
 	landing: CFrame,
-	parts: { BasePart },
-	frames: { CFrame },
-	offsets: { CFrame },
-	ramp: BasePart,
-	rampIndex: number,
-	pod: BasePart,
-	podIndex: number,
+	shuttle: Shuttle.Shuttle?,
 	streak: BasePart,
 	flash: BasePart,
 	fire: BasePart,
@@ -80,42 +74,7 @@ function StandIn.Build(landing: CFrame, campDistance: number): Scene
 	local folder = Instance.new("Folder")
 	folder.Name = CONFIG.SCENE_FOLDER_NAME
 
-	local parts: { BasePart } = {}
-	local offsets: { CFrame } = {}
-	local function addRigid(part: BasePart, center: Vector3): number
-		table.insert(parts, part)
-		table.insert(offsets, CFrame.new(center))
-		return #parts
-	end
-
-	addRigid(makePart(folder, "Hull", STAND_IN.HULL_SIZE, STAND_IN.HULL_COLOR), STAND_IN.HULL_CENTER)
-	local shipLightAnchor = makePart(folder, "ShipLightAnchor", Vector3.one, STAND_IN.SUIT_COLOR)
-	shipLightAnchor.Transparency = 1
-	addRigid(shipLightAnchor, STAND_IN.SHIP_LIGHT.OFFSET)
-	local shipLight = Instance.new("PointLight")
-	shipLight.Range = STAND_IN.SHIP_LIGHT.RANGE_STUDS
-	shipLight.Brightness = STAND_IN.SHIP_LIGHT.BRIGHTNESS
-	shipLight.Color = STAND_IN.SHIP_LIGHT.COLOR
-	shipLight.Parent = shipLightAnchor
-	local podIndex = 0
-	local pod: BasePart? = nil
-	for index, center in STAND_IN.POD_CENTERS do
-		local part = makePart(folder, `EnginePod_{index}`, STAND_IN.POD_SIZE, STAND_IN.POD_COLOR)
-		local added = addRigid(part, center)
-		if index == 1 then
-			pod, podIndex = part, added
-		end
-	end
-	for index, center in STAND_IN.LEG_CENTERS do
-		addRigid(makePart(folder, `Leg_{index}`, STAND_IN.LEG_SIZE, STAND_IN.POD_COLOR), center)
-	end
-	local ramp = makePart(
-		folder,
-		"Ramp",
-		Vector3.new(STAND_IN.RAMP_WIDTH_STUDS, STAND_IN.RAMP_THICKNESS_STUDS, RAMP.LENGTH_STUDS),
-		STAND_IN.RAMP_COLOR
-	)
-	local rampIndex = addRigid(ramp, Vector3.zero)
+	local shuttle = Shuttle.Build(folder)
 
 	local crew: { CrewActor } = {}
 	for index = 1, CONFIG.MAX_CREW do
@@ -170,13 +129,7 @@ function StandIn.Build(landing: CFrame, campDistance: number): Scene
 	return {
 		folder = folder,
 		landing = landing,
-		parts = parts,
-		frames = table.create(#parts, CFrame.identity),
-		offsets = offsets,
-		ramp = ramp,
-		rampIndex = rampIndex,
-		pod = pod :: BasePart,
-		podIndex = podIndex,
+		shuttle = shuttle,
 		streak = streak,
 		flash = flash,
 		fire = fire,
@@ -285,20 +238,10 @@ end
 
 function StandIn.Update(scene: Scene, elapsed: number, crewCount: number, fallDirection: Vector3)
 	local hull = scene.landing * ShotRules.GetShuttleFrame(elapsed, fallDirection)
-	for index, offset in scene.offsets do
-		scene.frames[index] = hull * offset
+	local shuttle = scene.shuttle
+	if shuttle then
+		Shuttle.Update(shuttle, hull, elapsed)
 	end
-	scene.frames[scene.rampIndex] = hull
-		* CFrame.new(RAMP.HINGE)
-		* CFrame.Angles(ShotRules.GetRampRadians(elapsed), 0, 0)
-		* CFrame.new(0, 0, RAMP.LENGTH_STUDS * 0.5)
-	local sinceHit = elapsed - STREAK.HIT_AT
-	if sinceHit > 0 then
-		scene.frames[scene.podIndex] = scene.frames[scene.podIndex]
-			* CFrame.new(STAND_IN.POD_DROP_STUDS_PER_SECOND * sinceHit)
-			* CFrame.Angles(math.rad(STAND_IN.POD_TUMBLE_DEGREES_PER_SECOND * sinceHit), 0, 0)
-	end
-	Workspace:BulkMoveTo(scene.parts, scene.frames, Enum.BulkMoveMode.FireCFrameChanged)
 	updateCrew(scene, elapsed, crewCount)
 	updateEffects(scene, elapsed, hull)
 end

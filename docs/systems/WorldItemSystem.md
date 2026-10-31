@@ -1,5 +1,23 @@
 # WorldItemSystem
 
+## Release grace (2026-10-24)
+
+A released item could land under or inside a player and act as a platform.
+Each release now moves the item's player-colliding parts into the
+`ReleasedWorldItems` collision group, which ignores only the player group, so
+terrain, intakes and queries still treat it as a Default part.
+[WorldItemSystem](../../src/server/Systems/WorldItemSystem.luau) polls on
+`RELEASE_GRACE_POLL_SECONDS` while any grace is active and restores each
+part's original group through
+[WorldItemReleaseRules](../../src/shared/Modules/WorldItemReleaseRules.luau).
+An item needs to be clear of every character and past the minimum grace, and
+then either settled or past the maximum. An overlap always blocks the restore,
+even past the maximum. Leaving the World state ends the grace, so a regrab or
+lock hands later group snapshots the item's real groups. A group another
+system assigned during the grace is left alone. Tests:
+[run-release-grace-tests.mjs](../../tools/bug-reports/run-release-grace-tests.mjs)
+passed offline on 2026-10-30. No Studio playtest of this is recorded (verify).
+
 ## Touch action presentation (2026-10-18)
 
 Primary and Store presentation now return structured action/display labels,

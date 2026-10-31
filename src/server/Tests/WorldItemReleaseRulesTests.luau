@@ -119,6 +119,56 @@ function WorldItemReleaseRulesTests.Run(): TestReport
 	)
 	casesTested += 4
 
+	local graceConfig: WorldItemReleaseRules.GraceConfig = {
+		minSeconds = 0.5,
+		maxSeconds = 8,
+		restSpeed = 1,
+	}
+	local canRestore = WorldItemReleaseRules.CanRestorePlayerCollision
+	expect(WorldItemReleaseRules.IsGraceConfigValid(graceConfig), "valid grace configuration was rejected")
+	expect(not WorldItemReleaseRules.IsGraceConfigValid({
+		minSeconds = 0,
+		maxSeconds = graceConfig.maxSeconds,
+		restSpeed = graceConfig.restSpeed,
+	}), "zero minimum grace was accepted")
+	expect(not WorldItemReleaseRules.IsGraceConfigValid({
+		minSeconds = graceConfig.maxSeconds + 1,
+		maxSeconds = graceConfig.maxSeconds,
+		restSpeed = graceConfig.restSpeed,
+	}), "minimum grace above the maximum was accepted")
+	expect(not WorldItemReleaseRules.IsGraceConfigValid({
+		minSeconds = graceConfig.minSeconds,
+		maxSeconds = graceConfig.maxSeconds,
+		restSpeed = 0 / 0,
+	}), "NaN rest speed was accepted")
+	casesTested += 4
+
+	expect(not canRestore(2, 0, true, graceConfig), "settled item restored while overlapping a character")
+	expect(not canRestore(graceConfig.maxSeconds + 1, 30, true, graceConfig), "maximum grace overrode an overlap")
+	expect(not canRestore(0.1, 0, false, graceConfig), "settled item restored before the minimum grace")
+	expect(not canRestore(2, 5, false, graceConfig), "moving item restored before the maximum grace")
+	expect(
+		canRestore(graceConfig.minSeconds, graceConfig.restSpeed, false, graceConfig),
+		"settled clear item stayed in grace"
+	)
+	expect(
+		canRestore(graceConfig.maxSeconds, 30, false, graceConfig),
+		"moving clear item stayed in grace past the maximum"
+	)
+	casesTested += 6
+
+	expect(not canRestore(0 / 0, 0, false, graceConfig), "NaN elapsed time restored collision")
+	expect(not canRestore(math.huge, 0, false, graceConfig), "infinite elapsed time restored collision")
+	expect(not canRestore(2, 0 / 0, false, graceConfig), "NaN speed restored collision")
+	expect(not canRestore(graceConfig.maxSeconds, math.huge, false, graceConfig), "infinite speed restored collision")
+	expect(not canRestore(2, -1, false, graceConfig), "negative speed restored collision")
+	expect(not canRestore(2, 0, false, {
+		minSeconds = graceConfig.minSeconds,
+		maxSeconds = 0 / 0,
+		restSpeed = graceConfig.restSpeed,
+	}), "invalid grace configuration restored collision")
+	casesTested += 6
+
 	local report: TestReport = table.freeze({
 		casesTested = casesTested,
 	})

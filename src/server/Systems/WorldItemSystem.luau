@@ -2,6 +2,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -103,6 +104,11 @@ export type ExternalItemRegistration = {
 	fuelValue: number?,
 }
 
+type ReleaseGrace = {
+	startedAt: number,
+	groups: { [BasePart]: string },
+}
+
 type RequestWindow = {
 	startedAt: number,
 	count: number,
@@ -142,6 +148,13 @@ local RELEASE_MOTION_CONFIG: WorldItemReleaseRules.Config = table.freeze({
 	maxSpeed = GameConfig.WORLD_ITEMS.THROW_MAX_SPEED_STUDS_PER_SECOND,
 	minReleaseSpeed = GameConfig.WORLD_ITEMS.THROW_MIN_SPEED_STUDS_PER_SECOND,
 })
+local RELEASE_GRACE_CONFIG: WorldItemReleaseRules.GraceConfig = table.freeze({
+	minSeconds = GameConfig.WORLD_ITEMS.RELEASE_GRACE_MIN_SECONDS,
+	maxSeconds = GameConfig.WORLD_ITEMS.RELEASE_GRACE_MAX_SECONDS,
+	restSpeed = GameConfig.WORLD_ITEMS.RELEASE_GRACE_REST_SPEED_STUDS_PER_SECOND,
+})
+local RELEASE_GRACE_COLLISION_GROUP = GameConfig.WORLD_ITEMS.RELEASE_GRACE_COLLISION_GROUP_NAME
+local PLAYER_COLLISION_GROUP = GameConfig.ENEMIES.PLAYER_COLLISION_GROUP_NAME
 local GROUND_TOOL_DEFINITIONS: { [string]: any } = GameConfig.GROUND_TOOLS :: any
 local GENERIC_ITEM_DEFINITIONS: { [string]: any } = GameConfig.WORLD_ITEMS.DEFINITIONS :: any
 local RESOURCE_PICKUP_DEFINITIONS: { [string]: ResourcePickupDefinition } = {}
@@ -171,6 +184,12 @@ local dropRaycastParams = RaycastParams.new()
 dropRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
 dropRaycastParams.IgnoreWater = false
 dropRaycastParams.RespectCanCollide = true
+local releaseGraces: { [WorldItemRecord]: ReleaseGrace } = {}
+local releaseGraceCharacters: { Instance } = {}
+local finishedReleaseGraces: { WorldItemRecord } = {}
+local releaseGraceOverlapParams = OverlapParams.new()
+releaseGraceOverlapParams.FilterType = Enum.RaycastFilterType.Include
+releaseGraceOverlapParams.RespectCanCollide = false
 local worldItemsFolder: Instance? = nil
 local liveItemCount = 0
 local initialized = false
@@ -340,6 +359,22 @@ local function validateDropConfiguration()
 		or type(GameConfig.CRAFTING.OUTPUT_DRAG_AUTHORIZED_USER_ID_ATTRIBUTE_NAME) ~= "string"
 		or GameConfig.CRAFTING.OUTPUT_DRAG_AUTHORIZED_USER_ID_ATTRIBUTE_NAME == ""
 		or not WorldItemReleaseRules.IsConfigValid(RELEASE_MOTION_CONFIG)
+		or type(PLAYER_COLLISION_GROUP) ~= "string"
+		or PLAYER_COLLISION_GROUP == ""
+		or type(RELEASE_GRACE_COLLISION_GROUP) ~= "string"
+		or RELEASE_GRACE_COLLISION_GROUP == ""
+		or RELEASE_GRACE_COLLISION_GROUP == config.COLLISION_GROUP_NAME
+		or RELEASE_GRACE_COLLISION_GROUP == PLAYER_COLLISION_GROUP
+		or type(config.RELEASE_GRACE_MIN_SECONDS) ~= "number"
+		or type(config.RELEASE_GRACE_MAX_SECONDS) ~= "number"
+		or type(config.RELEASE_GRACE_REST_SPEED_STUDS_PER_SECOND) ~= "number"
+		or not WorldItemReleaseRules.IsGraceConfigValid(RELEASE_GRACE_CONFIG)
+		or type(config.RELEASE_GRACE_POLL_SECONDS) ~= "number"
+		or not isFiniteNumber(config.RELEASE_GRACE_POLL_SECONDS)
+		or config.RELEASE_GRACE_POLL_SECONDS <= 0
+		or type(config.RELEASE_GRACE_CHARACTER_MARGIN_STUDS) ~= "number"
+		or not isFiniteNumber(config.RELEASE_GRACE_CHARACTER_MARGIN_STUDS)
+		or config.RELEASE_GRACE_CHARACTER_MARGIN_STUDS < 0
 	then
 		error("[WorldItemSystem] Invalid world-item drop configuration", 2)
 	end
@@ -780,9 +815,141 @@ local function allowReliableRequest(player: Player): boolean
 	return true
 end
 
+local function configureReleaseGraceCollisionGroup()
+	-- This Init runs before RescueSystem and GrinderSystem, whose own registrations of
+	-- the player group are pcall-guarded, so registering it here first is safe.
+	for _, groupName in { RELEASE_GRACE_COLLISION_GROUP, PLAYER_COLLISION_GROUP } do
+		if not PhysicsService:IsCollisionGroupRegistered(groupName) then
+			PhysicsService:RegisterCollisionGroup(groupName)
+		end
+	end
+	-- Every other pair keeps the engine default, so terrain, intakes, projectiles and
+	-- Default-group queries treat a released item exactly like a Default part.
+	-- MapRevealSystem.Start excludes this group from the player boundary after all Inits.
+	PhysicsService:CollisionGroupSetCollidable(RELEASE_GRACE_COLLISION_GROUP, PLAYER_COLLISION_GROUP, false)
+end
+
+local function collidesWithPlayers(collisionGroup: string): boolean
+	-- Treat an unknown group as player-collidable instead of erroring mid-release.
+	return not PhysicsService:IsCollisionGroupRegistered(collisionGroup)
+		or PhysicsService:CollisionGroupsAreCollidable(collisionGroup, PLAYER_COLLISION_GROUP)
+end
+
+local function beginReleaseGrace(record: WorldItemRecord)
+	local existing = releaseGraces[record]
+	if existing ~= nil then
+		existing.startedAt = os.clock()
+		return
+	end
+
+	local groups: { [BasePart]: string } = {}
+	local function applyToPart(part: BasePart)
+		-- CanCollide is deliberately ignored: rigid-carry parts are still non-collidable here.
+		local collisionGroup = part.CollisionGroup
+		if collisionGroup ~= RELEASE_GRACE_COLLISION_GROUP and collidesWithPlayers(collisionGroup) then
+			groups[part] = collisionGroup
+			part.CollisionGroup = RELEASE_GRACE_COLLISION_GROUP
+		end
+	end
+
+	local root = record.root
+	if root:IsA("BasePart") then
+		applyToPart(root)
+	end
+	for _, descendant in root:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			applyToPart(descendant)
+		end
+	end
+	if next(groups) ~= nil then
+		releaseGraces[record] = {
+			startedAt = os.clock(),
+			groups = groups,
+		}
+	end
+end
+
+local function endReleaseGrace(record: WorldItemRecord)
+	local grace = releaseGraces[record]
+	if grace == nil then
+		return
+	end
+	releaseGraces[record] = nil
+	for part, collisionGroup in grace.groups do
+		-- A group another system assigned during the grace is left untouched.
+		if part.Parent ~= nil and part.CollisionGroup == RELEASE_GRACE_COLLISION_GROUP then
+			part.CollisionGroup = collisionGroup
+		end
+	end
+end
+
+local function overlapsReleaseGraceCharacter(grace: ReleaseGrace, margin: Vector3): boolean
+	for part in grace.groups do
+		if
+			part.CanCollide
+			and part.Parent ~= nil
+			and #Workspace:GetPartBoundsInBox(part.CFrame, part.Size + margin, releaseGraceOverlapParams) > 0
+		then
+			return true
+		end
+	end
+	return false
+end
+
+local function updateReleaseGraces()
+	table.clear(releaseGraceCharacters)
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if character ~= nil then
+			table.insert(releaseGraceCharacters, character)
+		end
+	end
+	releaseGraceOverlapParams.FilterDescendantsInstances = releaseGraceCharacters
+
+	local margin = Vector3.one * (2 * GameConfig.WORLD_ITEMS.RELEASE_GRACE_CHARACTER_MARGIN_STUDS)
+	local now = os.clock()
+	table.clear(finishedReleaseGraces)
+	for record, grace in releaseGraces do
+		if recordsByPart[record.part] ~= record then
+			table.insert(finishedReleaseGraces, record)
+		elseif record.state == "World" and isRecordRootInWorkspace(record) then
+			local overlapsCharacter = #releaseGraceCharacters > 0 and overlapsReleaseGraceCharacter(grace, margin)
+			if
+				WorldItemReleaseRules.CanRestorePlayerCollision(
+					now - grace.startedAt,
+					record.part.AssemblyLinearVelocity.Magnitude,
+					overlapsCharacter,
+					RELEASE_GRACE_CONFIG
+				)
+			then
+				table.insert(finishedReleaseGraces, record)
+			end
+		end
+	end
+	for _, record in finishedReleaseGraces do
+		endReleaseGrace(record)
+	end
+	table.clear(finishedReleaseGraces)
+end
+
+local function runReleaseGracePass()
+	-- Start runs once, so an uncaught error would end the poll and strand every later
+	-- release in the grace group for the rest of the server.
+	local succeeded, message = xpcall(updateReleaseGraces, debug.traceback)
+	if not succeeded then
+		table.clear(finishedReleaseGraces)
+		warn(`[WorldItemSystem] Release-grace pass failed:\n{message}`)
+	end
+end
+
 local function transition(record: WorldItemRecord, expected: WorldItemState, nextState: WorldItemState): boolean
 	if record.state ~= expected or recordsByPart[record.part] ~= record then
 		return false
+	end
+	if expected == "World" and nextState ~= "World" then
+		-- Grace only protects loose items. Ending it on regrab or lock hands later
+		-- group snapshots (the next release, GrinderSystem) the item's real groups.
+		endReleaseGrace(record)
 	end
 	record.state = nextState
 	record.part:SetAttribute("State", nextState)
@@ -793,6 +960,8 @@ local function removeRecord(record: WorldItemRecord)
 	if recordsByPart[record.part] ~= record then
 		return
 	end
+	-- Covers storage, consumption, destruction and reusable external models.
+	endReleaseGrace(record)
 	if record.destroyingConnection then
 		record.destroyingConnection:Disconnect()
 		record.destroyingConnection = nil
@@ -937,6 +1106,9 @@ local function releaseDrag(record: WorldItemRecord, reason: number, notifyPlayer
 		record.part:SetAttribute("DragOwnerUserId", owner.UserId)
 		return
 	end
+	-- The release point can sit under or inside the releasing character. Switch groups
+	-- before any part becomes collidable again and before release callbacks can lock it.
+	beginReleaseGrace(record)
 	if record.part:GetAttribute(GameConfig.CRAFTING.OUTPUT_DRAG_AUTHORIZED_ATTRIBUTE_NAME) == true then
 		record.part:SetAttribute(GameConfig.CRAFTING.OUTPUT_DRAG_AUTHORIZED_ATTRIBUTE_NAME, false)
 		record.part:SetAttribute(GameConfig.CRAFTING.OUTPUT_DRAG_AUTHORIZED_USER_ID_ATTRIBUTE_NAME, 0)
@@ -2279,6 +2451,7 @@ function WorldItemSystem.Init()
 	validateGroundToolDefinitions()
 	validateGenericItemDefinitions()
 	validateDropConfiguration()
+	configureReleaseGraceCollisionGroup()
 	ensureWorldItemsFolder()
 
 	Packets.WorldItemRequest.listen(function(data: WorldItemRequestData, player: Player?)
@@ -2366,6 +2539,17 @@ function WorldItemSystem.Init()
 			releaseDrag(record, DragReason.Stale, false)
 		end
 	end)
+end
+
+function WorldItemSystem.Start()
+	-- Low-rate server poll, not a RunService callback. Passes only do work while
+	-- recently released items still ignore player characters.
+	while true do
+		task.wait(GameConfig.WORLD_ITEMS.RELEASE_GRACE_POLL_SECONDS)
+		if next(releaseGraces) ~= nil then
+			runReleaseGracePass()
+		end
+	end
 end
 
 return WorldItemSystem

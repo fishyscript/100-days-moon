@@ -2039,3 +2039,23 @@ controls spec decision, then the raid pacing measurement.
   which scales its own bursts. `run-settings-effects-tests.mjs` imports the same
   check, so one edit fixed both failures from the entry above.
 - **Status:** test-only change; no game code touched.
+
+## 2026-10-30 - Claude - Run intro cutscene planned
+
+- **Changed:** wrote [run-intro-cutscene](specs/run-intro-cutscene.md), a plan for
+  a 26-second cutscene at the start of every run. The human chose the story, tone,
+  words and replay rule in chat: dropped off then stranded, tense and lonely, short
+  radio captions, every run and skippable. The spec covers the shots, the server
+  and client split, one new packet, late joiners, phones, and every model, VFX and
+  sound.
+- **Status:** planning only. A separate Claude reviewer read the spec against the
+  code, and its two high findings are fixed in it: the Blackout wait couldn't
+  follow a skip, and the client had no branch for runs with no intro. No code,
+  models, VFX or sounds were made, and nothing was playtested. Studio was only
+  read.
+- **Next:** the human answers the six decisions at the end of the spec. After
+  approval, build the timing pass with a stand-in shuttle first, so pacing is
+  judged before any art.
+- **Open (verify):** the published manifest's POI field, whether the crew template
+  matches the player suit, haze on the sky shots, and phone streaming around the
+  landing site. All are listed in the spec.

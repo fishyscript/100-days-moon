@@ -109,7 +109,7 @@ return table.freeze({
 				text = "CONTROL: Relief ship reaches you in 100 days. Keep the shield running.",
 			}),
 			table.freeze({ startsAt = 17.6, endsAt = 19.2, text = "PILOT: Control, something's coming up fast—" }),
-			table.freeze({ startsAt = 22, endsAt = 24.3, text = "CONTROL: Selene 12, respond. Selene 12?" }),
+			table.freeze({ startsAt = 22.2, endsAt = 24.8, text = "CONTROL: Selene 12, respond. Selene 12?" }),
 		}),
 		-- Keeps clear of Skip on both sides, so the caption stays centred on a phone.
 		CAPTION_SIDE_INSET = 174,
@@ -132,6 +132,38 @@ return table.freeze({
 		-- The server opens skipping at SKIP_ENABLED_AFTER_SECONDS; a press just before it counts
 		-- for nothing, so the button comes up a moment later.
 		SKIP_BUTTON_MARGIN_SECONDS = 0.2,
+		-- Loading-screen look, larger. It fades in with the music's crescendo, so its peak (full
+		-- visibility) should sit on the chosen take's peak.
+		TITLE = table.freeze({
+			TOP_TEXT = "100 DAYS",
+			BOTTOM_TEXT = "ON THE MOON",
+			FADE_IN_AT = 26.2,
+			FADE_IN_SECONDS = 3.2,
+			LINE_AT = 28.2,
+			LINE_SECONDS = 1.2,
+			FADE_OUT_SECONDS = 0.4,
+			SKIP_FADE_SECONDS = 0.2,
+			-- Roblox caps TextSize at 100, so the title is laid out at this fixed size and a UIScale
+			-- blows it up to FIT_* of the screen, whichever is reached first.
+			DESIGN_WIDTH = 480,
+			DESIGN_HEIGHT = 176,
+			FIT_WIDTH_SCALE = 0.62,
+			FIT_HEIGHT_SCALE = 0.6,
+			CENTER_Y_SCALE = 0.44,
+			TOP_TEXT_SIZE = 100,
+			TOP_HEIGHT = 100,
+			BOTTOM_TEXT_SIZE = 52,
+			BOTTOM_Y = 96,
+			BOTTOM_HEIGHT = 56,
+			LINE_CENTER_Y = 166,
+			LINE_WIDTH = 430,
+			LINE_HEIGHT = 7,
+			LINE_IMAGE = "rbxassetid://81067042279771",
+			FADE_EASING_STYLE = Enum.EasingStyle.Quad,
+			FADE_EASING_DIRECTION = Enum.EasingDirection.In,
+			LINE_EASING_STYLE = Enum.EasingStyle.Quart,
+			LINE_EASING_DIRECTION = Enum.EasingDirection.Out,
+		}),
 	}),
 	BANNER = table.freeze({
 		FONT_ASSET = "rbxassetid://12187365364",
@@ -370,7 +402,7 @@ return table.freeze({
 	AUDIO = table.freeze({
 		MUSIC_GROUP_NAME = "Music",
 		SFX_GROUP_NAME = "SFX",
-		PLAYLIST_FOLDER_NAMES = table.freeze({ "Ambience", "LobbyPlaylist" }),
+		PLAYLIST_FOLDER_NAMES = table.freeze({ "Ambience", "LobbyPlaylist", "RunIntroMusic" }),
 		RAID_FOLDER_NAME = "RaidAudio",
 		RAID_THEME_NAME = "theme",
 		FOOTSTEPS_GROUP_NAME = "Footsteps",

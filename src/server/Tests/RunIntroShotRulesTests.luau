@@ -46,9 +46,11 @@ function Tests.Run(): { casesTested: number }
 		for _, sampleAlpha in { 0, 0.25, 0.5, 0.75, 1 } do
 			local camera = Rules.GetCameraFrame(shot, sampleAlpha, CFrame.identity)
 			expect(finiteFrame(camera), `{shot.id} pose is finite`)
-			for _, aspect in aspects do
+			-- A shot that faces camp hides the real characters instead.
+			local checkedAspects: { number } = if shot.showsCamp then {} else aspects
+			for _, aspect in checkedAspects do
 				local fieldOfView =
-					Rules.GetShotFieldOfView(shot, aspect, config.REFERENCE_ASPECT, config.MAX_FIELD_OF_VIEW)
+					Rules.GetFieldOfView(shot.fieldOfView, aspect, config.REFERENCE_ASPECT, config.MAX_FIELD_OF_VIEW)
 				for _, distance in config.LANDING.DISTANCE_STUDS do
 					for turn = 0, turns - 1 do
 						local angle = turn / turns * math.pi * 2
@@ -91,13 +93,50 @@ function Tests.Run(): { casesTested: number }
 	expect(Rules.GetFieldOfView(80, 1, 16 / 9, 85) == 85, "field of view is capped")
 	expect(Rules.GetFieldOfView(60, 0, 16 / 9, 85) == 60, "a zero viewport keeps the shot")
 	expect(Rules.GetFieldOfView(60, 0 / 0, 16 / 9, 85) == 60, "a NaN viewport keeps the shot")
-	local locked = config.SHOTS[#config.SHOTS]
-	expect(locked.lockFieldOfView == true, "the reverse angle keeps its field of view")
+	local walk = config.SHOTS[#config.SHOTS]
+	expect(walk.showsCamp == true and walk.followsWalk == true, "only the last shot faces camp and follows the crew")
+	for index = 1, #config.SHOTS - 1 do
+		expect(not config.SHOTS[index].showsCamp, "every earlier shot looks away from camp")
+	end
 	expect(
-		Rules.GetShotFieldOfView(locked, 4 / 3, 16 / 9, 85) == locked.fieldOfView,
-		"a locked shot doesn't widen on narrow screens"
+		Rules.GetShotAlpha(walk, walk.moveStartsAt :: number, false) == 0,
+		"the camera stays close until the pull-out"
 	)
-	expect(Rules.GetShotFieldOfView(shot, 4 / 3, 16 / 9, 85) > shot.fieldOfView, "other shots do widen")
+	expect(Rules.GetShotAlpha(walk, walk.startsAt + 1, false) == 0, "the walk starts in third person")
+	expect(Rules.GetShotAlpha(walk, walk.endsAt, false) == 1, "the pull-out finishes with the shot")
+	expect(Rules.GetFollowSeconds(walk, walk.startsAt - 1, false) == 0, "no following before the shot")
+	expect(
+		Rules.GetFollowSeconds(walk, walk.endsAt + 9, false) == walk.endsAt - walk.startsAt,
+		"following stops with the shot"
+	)
+	expect(Rules.GetFollowSeconds(shot, shot.endsAt, false) == 0, "other shots don't follow")
+	expect(
+		Rules.GetFollowSeconds(walk, walk.startsAt, true) == Rules.GetFollowSeconds(walk, walk.endsAt, true),
+		"reduced motion holds still"
+	)
+	local walkSeconds = walk.endsAt - walk.startsAt
+	local closeUp = Rules.GetCameraFrame(walk, 0, CFrame.identity, 0)
+	local pulledOut = Rules.GetCameraFrame(walk, 1, CFrame.identity, walkSeconds)
+	expect(closeUp.Position.Y < 10, "the walk starts near the crew's height")
+	expect(pulledOut.Position.Y > 30, "the walk ends high above them")
+	for index = 1, config.MAX_CREW do
+		local startFrame = Rules.GetCrewFrame(index, walk.startsAt)
+		local endFrame = Rules.GetCrewFrame(index, walk.endsAt)
+		expect(startFrame.LookVector.Z > 0.99 and endFrame.LookVector.Z > 0.99, "the crew walks toward camp")
+		expect(endFrame.Position.Z > startFrame.Position.Z, "the crew moves forward")
+		expect(closeUp.Position.Z < startFrame.Position.Z, "the camera starts behind the crew")
+		for _, aspect in aspects do
+			local fieldOfView =
+				Rules.GetFieldOfView(walk.fieldOfView, aspect, config.REFERENCE_ASPECT, config.MAX_FIELD_OF_VIEW)
+			expect(
+				inView(closeUp, fieldOfView, aspect, startFrame.Position + Vector3.new(0, 5, 0)),
+				"crew fill the start"
+			)
+			expect(inView(pulledOut, fieldOfView, aspect, endFrame.Position), "crew stay in frame as it pulls out")
+		end
+	end
+	local reachedCamp = config.CREW.STAND_POINTS[1].Z + Rules.GetWalkOutStuds()
+	expect(reachedCamp < config.LANDING.DISTANCE_STUDS[1], "the crew stops short of the camp centre")
 
 	local shuttle = config.SHUTTLE
 	local forward = Vector3.new(0, 0, -1)

@@ -13,8 +13,8 @@ function Tests.Run(): { casesTested: number }
 		return math.abs(a - b) < 1e-5
 	end
 	local config = GameConfig.RUN_INTRO
-	expect(near(Timeline.GetDurationSeconds(), 25.9), "the scene lasts 25.9 s")
-	expect(near(Timeline.GetLatestSeconds(), 32.25), "the longest Blackout covers the ready wait")
+	expect(near(Timeline.GetDurationSeconds(), 33.4), "the scene lasts 33.4 s")
+	expect(near(Timeline.GetLatestSeconds(), 39.75), "the longest Blackout covers the ready wait")
 
 	local previousEnd = config.SHOTS[1].startsAt
 	for _, shot in config.SHOTS do
@@ -27,19 +27,19 @@ function Tests.Run(): { casesTested: number }
 
 	local plan = Timeline.Build(100)
 	expect(near(plan.firstShotAt, 100.8), "first shot after the black")
-	expect(near(plan.fadeOutAt, 124.3), "fade out at 24.3")
-	expect(near(plan.restoreAt, 124.9), "camera returns under black at 24.9")
-	expect(near(plan.returnFadeAt, 125.4), "fade in at 25.4")
-	expect(near(plan.gameplayAt, 125.9), "control returns at 25.9")
+	expect(near(plan.fadeOutAt, 131.4), "fade out at 31.4")
+	expect(near(plan.restoreAt, 132.4), "camera returns under black at 32.4")
+	expect(near(plan.returnFadeAt, 132.9), "fade in at 32.9")
+	expect(near(plan.gameplayAt, 133.4), "control returns at 33.4")
 	local phaseCases: { { any } } = {
 		{ 99, "Lead" },
 		{ 100, "Black" },
 		{ 100.8, "Shots" },
-		{ 124.2, "Shots" },
-		{ 124.3, "FadeOut" },
-		{ 124.9, "ReturnBlack" },
-		{ 125.4, "ReturnFade" },
-		{ 125.9, "Done" },
+		{ 131.3, "Shots" },
+		{ 131.4, "FadeOut" },
+		{ 132.4, "ReturnBlack" },
+		{ 132.9, "ReturnFade" },
+		{ 133.4, "Done" },
 		{ 900, "Done" },
 	}
 	for _, case in phaseCases do
@@ -53,9 +53,12 @@ function Tests.Run(): { casesTested: number }
 	expect(near(skipped.gameplayAt, 111.4), "a skip returns within 1.4 s")
 	expect(skipped.gameplayAt - 110 < 2, "a skip reaches gameplay in under 2 s")
 	expect(Timeline.GetPhase(skipped, 110.1) == "FadeOut", "a skip goes straight to the fade")
-	expect(near(plan.fadeOutAt, 124.3), "a skip leaves the first plan alone")
+	expect(near(plan.fadeOutAt, 131.4), "a skip leaves the first plan alone")
 	expect(Timeline.BuildSkip(plan, plan.fadeOutAt) == plan, "no skip once the fade has begun")
-	expect(Timeline.BuildSkip(plan, 125.5) == plan, "no skip that would move the end back")
+	expect(Timeline.BuildSkip(plan, 133) == plan, "no skip that would move the end back")
+	expect(not Timeline.WasSkipped(plan), "a full scene isn't a skip")
+	expect(Timeline.WasSkipped(skipped), "a skip reads as one")
+	expect(Timeline.WasSkipped(Timeline.BuildSkip(plan, 131.3)), "even a skip just before the end reads as one")
 	expect(Timeline.BuildSkip(plan, 99.9) == plan, "no skip before the scene starts")
 
 	local read = Timeline.FromTimestamps(plan.startAt, plan.fadeOutAt, plan.restoreAt, plan.gameplayAt)
@@ -70,7 +73,7 @@ function Tests.Run(): { casesTested: number }
 		{ 100, 90, 95, 96 },
 		{ 100, 110, 105, 112 },
 		{ 100, 110, 111, 111.1 },
-		{ 100, 124, 125, 500 },
+		{ 100, 131, 132, 500 },
 	}
 	for _, bad in malformed do
 		expect(Timeline.FromTimestamps(bad[1], bad[2], bad[3], bad[4]) == nil, "reject malformed timestamps")

@@ -20,6 +20,7 @@ return table.freeze({
 		LANDING_CFRAME = "RunIntroLandingCFrame",
 		WRECK_YAW = "RunIntroWreckYaw",
 		CREW_COUNT = "RunIntroCrewCount",
+		CAMP_DISTANCE = "RunIntroCampDistance",
 		SKIP_COUNT = "RunIntroSkipCount",
 		SKIP_NEEDED = "RunIntroSkipNeeded",
 	},
@@ -41,9 +42,11 @@ return table.freeze({
 	START_LEAD_SECONDS = 0.35,
 	REQUEST_MIN_INTERVAL_SECONDS = 0.25,
 	SKIP_ENABLED_AFTER_SECONDS = 1.5,
+	-- Catches hair and suit parts that arrive while the real characters are hidden.
+	CHARACTER_HIDE_REFRESH_SECONDS = 1,
 	OPENING_FADE_SECONDS = 0.5,
-	FADE_OUT_STARTS_AT = 24.3,
-	FADE_OUT_SECONDS = 0.6,
+	FADE_OUT_STARTS_AT = 31.4,
+	FADE_OUT_SECONDS = 1,
 	SKIP_FADE_SECONDS = 0.4,
 	RETURN_HOLD_SECONDS = 0.5,
 	RETURN_FADE_SECONDS = 0.5,
@@ -103,16 +106,19 @@ return table.freeze({
 			toTarget = Vector3.new(-60, 190, -260),
 		},
 		{
-			id = "LightsOut",
+			id = "TheWalk",
 			startsAt = 21.8,
-			endsAt = 24.9,
-			fieldOfView = 52,
-			-- Looks back toward camp, tilted up: widening would bring the real characters in.
-			lockFieldOfView = true,
-			fromPosition = Vector3.new(0, 0.9, 45),
-			fromTarget = Vector3.new(0, 5.2, 47.5),
-			toPosition = Vector3.new(0, 0.9, 45),
-			toTarget = Vector3.new(0, 5.4, 47.5),
+			endsAt = 32.4,
+			fieldOfView = 60,
+			-- Follows close behind the crew, then pulls back and up as the title comes in.
+			moveStartsAt = 25.2,
+			followsWalk = true,
+			-- Faces camp, so the real characters are hidden for this shot.
+			showsCamp = true,
+			fromPosition = Vector3.new(2.5, 6.5, 37),
+			fromTarget = Vector3.new(0, 4, 62),
+			toPosition = Vector3.new(0, 46, 2),
+			toTarget = Vector3.new(0, 10, 85),
 		},
 	},
 
@@ -150,12 +156,26 @@ return table.freeze({
 		},
 	},
 
+	-- Silent until the human has picked a take and uploaded it.
+	MUSIC = {
+		FOLDER_NAME = "RunIntroMusic",
+		SOUND_NAME = "EndingMusic",
+		ASSET_ID = "",
+		VOLUME = 0.7,
+		STARTS_AT = 21.8,
+		SKIP_FADE_SECONDS = 0.4,
+	},
+
 	CREW = {
 		FIRST_STEP_AT = 9.9,
 		STAGGER_SECONDS = 0.4,
 		WALK_STUDS_PER_SECOND = 12,
 		TURN_AT = 12.9,
 		TURN_SECONDS = 0.7,
+		-- The last shot cuts to everyone already walking toward camp.
+		WALK_OUT_AT = 21.8,
+		WALK_OUT_STUDS_PER_SECOND = 2.4,
+		WALK_OUT_ENDS_AT = 32.4,
 		RAMP_TOP = Vector3.new(0, 2.4, 27),
 		RAMP_FOOT = Vector3.new(0, 0, 45),
 		STAND_POINTS = {
@@ -243,13 +263,22 @@ return table.freeze({
 			BRIGHTNESS = 3,
 			COLOR = Color3.fromRGB(226, 232, 255),
 		},
+		-- Moves with the crew, so they can be seen in the last shot.
 		LIGHT = {
-			OFFSET = Vector3.new(0, 7, 48),
+			OFFSET = Vector3.new(0, 9, 44),
 			RANGE_STUDS = 30,
-			BRIGHTNESS = 2.5,
-			COLOR = Color3.fromRGB(255, 96, 70),
-			FLICKER_STARTS_AT = 21.9,
-			OUT_AT = 23.5,
+			BRIGHTNESS = 1.4,
+			COLOR = Color3.fromRGB(206, 216, 240),
+		},
+		-- Offsets are from the camp centre, in the landing frame.
+		CAMP_LIGHTS = {
+			OFFSETS = { Vector3.new(-16, 8, 6), Vector3.new(16, 8, 6), Vector3.new(0, 11, 20) },
+			SIZE_STUDS = 1.4,
+			COLOR = Color3.fromRGB(235, 240, 255),
+			RANGE_STUDS = 30,
+			BRIGHTNESS = 2,
+			FLICKER_STARTS_AT = 23,
+			OUT_AT = 24.4,
 			FLICKER_INTERVAL_SECONDS = 0.14,
 		},
 	},

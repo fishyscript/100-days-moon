@@ -56,6 +56,11 @@ function Timeline.BuildSkip(plan: Plan, now: number): Plan
 	})
 end
 
+-- A skip always fades out before the full scene would have.
+function Timeline.WasSkipped(plan: Plan): boolean
+	return plan.fadeOutAt < plan.startAt + CONFIG.FADE_OUT_STARTS_AT - CONFIG.POLL_SECONDS
+end
+
 -- Rebuilds a plan from published timestamps, or nil if they are malformed.
 function Timeline.FromTimestamps(startAt: any, fadeOutAt: any, restoreAt: any, gameplayAt: any): Plan?
 	if not (isFinite(startAt) and isFinite(fadeOutAt) and isFinite(restoreAt) and isFinite(gameplayAt)) then

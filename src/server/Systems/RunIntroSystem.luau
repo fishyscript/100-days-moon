@@ -20,7 +20,7 @@ local STATES = CONFIG.STATES
 local LANDING = CONFIG.LANDING
 local WRECK_POI_ID = "CrashedCargoLander"
 
-type Landing = { frame: CFrame, wreckYaw: number }
+type Landing = { frame: CFrame, wreckYaw: number, campDistance: number }
 
 local state: string = STATES.IDLE
 local generation = 0
@@ -143,9 +143,9 @@ end
 
 local function countBlockedCameras(landing: CFrame, params: RaycastParams): number
 	local blocked = 0
-	local function check(position: Vector3, target: Vector3)
-		local from = landing * position
-		local toward = landing * target - from
+	local function check(position: Vector3, target: Vector3, follow: Vector3)
+		local from = landing * (position + follow)
+		local toward = landing * (target + follow) - from
 		local surface = MapGenerationSystem.GetSurfaceHeight(from.X, from.Z)
 		local underground = surface ~= nil and from.Y < surface + LANDING.CAMERA_CLEARANCE_STUDS
 		local reach = math.min(toward.Magnitude, LANDING.CAMERA_CHECK_STUDS)
@@ -154,8 +154,9 @@ local function countBlockedCameras(landing: CFrame, params: RaycastParams): numb
 		end
 	end
 	for _, shot in CONFIG.SHOTS do
-		check(shot.fromPosition, shot.fromTarget)
-		check(shot.toPosition, shot.toTarget)
+		local followSeconds = ShotRules.GetFollowSeconds(shot, shot.endsAt, false)
+		check(shot.fromPosition, shot.fromTarget, Vector3.zero)
+		check(shot.toPosition, shot.toTarget, Vector3.new(0, 0, followSeconds * CONFIG.CREW.WALK_OUT_STUDS_PER_SECOND))
 	end
 	return blocked
 end
@@ -191,7 +192,7 @@ local function chooseLanding(): Landing?
 			local score = ShotRules.ScoreSite(heights, countBlockedCameras(frame, params), offset)
 			if score < bestScore then
 				bestScore = score
-				best = { frame = frame, wreckYaw = wreckYaw or site.bearingRadians }
+				best = { frame = frame, wreckYaw = wreckYaw or site.bearingRadians, campDistance = site.distance }
 			end
 		end
 	end
@@ -256,6 +257,7 @@ function RunIntroSystem.Begin()
 	end
 	Workspace:SetAttribute(ATTRIBUTES.LANDING_CFRAME, landing.frame)
 	Workspace:SetAttribute(ATTRIBUTES.WRECK_YAW, landing.wreckYaw)
+	Workspace:SetAttribute(ATTRIBUTES.CAMP_DISTANCE, landing.campDistance)
 	publish(STATES.PENDING)
 	task.spawn(runIntro, current)
 end

@@ -5,6 +5,10 @@ export type State = {
 	caption: string,
 	skipVisible: boolean,
 	skipLabel: string,
+	titleAlpha: number,
+	titleSeconds: number,
+	lineAlpha: number,
+	lineSeconds: number,
 	revision: number,
 }
 
@@ -13,6 +17,10 @@ export type StateUpdate = {
 	caption: string?,
 	skipVisible: boolean?,
 	skipLabel: string?,
+	titleAlpha: number?,
+	titleSeconds: number?,
+	lineAlpha: number?,
+	lineSeconds: number?,
 }
 
 type Listener = (State) -> ()
@@ -22,6 +30,10 @@ local DEFAULT_STATE: State = table.freeze({
 	caption = "",
 	skipVisible = false,
 	skipLabel = "",
+	titleAlpha = 0,
+	titleSeconds = 0,
+	lineAlpha = 0,
+	lineSeconds = 0,
 	revision = 0,
 })
 
@@ -41,6 +53,10 @@ function RunIntroStore.SetState(update: StateUpdate): State
 		caption = if update.caption == nil then state.caption else update.caption,
 		skipVisible = if update.skipVisible == nil then state.skipVisible else update.skipVisible,
 		skipLabel = if update.skipLabel == nil then state.skipLabel else update.skipLabel,
+		titleAlpha = if update.titleAlpha == nil then state.titleAlpha else update.titleAlpha,
+		titleSeconds = if update.titleSeconds == nil then state.titleSeconds else update.titleSeconds,
+		lineAlpha = if update.lineAlpha == nil then state.lineAlpha else update.lineAlpha,
+		lineSeconds = if update.lineSeconds == nil then state.lineSeconds else update.lineSeconds,
 		revision = state.revision + 1,
 	})
 	state = nextState
@@ -69,6 +85,10 @@ function RunIntroStore.Reset(): State
 		caption = DEFAULT_STATE.caption,
 		skipVisible = DEFAULT_STATE.skipVisible,
 		skipLabel = DEFAULT_STATE.skipLabel,
+		titleAlpha = DEFAULT_STATE.titleAlpha,
+		titleSeconds = DEFAULT_STATE.titleSeconds,
+		lineAlpha = DEFAULT_STATE.lineAlpha,
+		lineSeconds = DEFAULT_STATE.lineSeconds,
 	})
 end
 

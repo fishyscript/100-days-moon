@@ -14,7 +14,16 @@ answers to the story questions, same day:
   out. It lifts off, gets shot down, and the camp loses power.
 - **Tone:** tense and lonely. Slow shots, sparse sound, then sudden violence.
 - **Words:** three or four short radio captions, including the 100-day goal.
-- **Replay:** every run, about 25 seconds, skippable.
+- **Replay:** every run, about 33 seconds, skippable (25 seconds before the new
+  ending).
+
+After playing the timing pass, the human kept the pacing but changed the ending
+(chat, 2026-10-31). The last shot is now the crew walking slowly forward into the
+unknown. The camera starts in third person and pulls out while the title fades in
+big at the centre of the screen, with a line under it and a musical crescendo that
+rises as the title becomes visible. Then the screen fades to black and the game
+starts. Their answers: this replaces the lights-out shot, the crew walks toward the
+camp, and the music is AI-generated.
 
 The game has no written backstory yet. This gives it one and explains four
 things players already see: why the camp is dark, why nothing is built, why
@@ -55,8 +64,8 @@ camp and its nose points away from camp.
 | 3. The ramp | 8.3–12.8 | Ramp lowers, the crew walks down and out onto the Moon | Three-quarter view from the camp side, slow push in. | Ramp hydraulics; crew actors staggered 0.4 s apart |
 | 4. Liftoff | 12.8–17.3 | The crew turns back and watches their ride leave | Over the shoulders of the crew, tilting up as the shuttle climbs. | Liftoff, dust, caption 2 at 13.2 |
 | 5. The hit | 17.3–21.8 | A green streak crosses the sky and strikes the shuttle, which breaks into a burning fall toward the horizon | Low, looking up past the helmets. Holds still. | Caption 3 at 17.6, cut by static at the hit (19.2); streak, sky explosion, fire trail, distant boom |
-| 6. Lights out | 21.8–24.3 | The crew is lit by flickering emergency light, which dies. Nothing but stars | Reverse angle, low and tilted up at the crew, sky behind. | Radio static, power-down thunk, flicker; caption 4 at 22.0 |
-| Black and return | 24.3–25.9 | Fade out 0.6 s, hold 0.5 s (camera released here), fade in 0.5 s at the player's camp spot | First person | Control returns at 25.9, then `COLLECT A PICKAXE` |
+| 6. The walk | 21.8–32.4 | The crew walks slowly toward the camp's red emergency glow while Control calls for the lost shuttle. The camp's work lights ahead flicker out. The title fades in | Third person close behind the crew, following them. From 25.2 it pulls back and up until they're small in the dark. | Caption 4 at 22.2; lights fail 23.0–24.4; music from 21.8; title 26.2–29.4 with the line drawing out from 28.2 |
+| Black and return | 31.4–33.4 | Fade to black 1 s with the title still up, title fades out, hold 0.5 s (camera released here), fade in 0.5 s at the player's camp spot | First person | Music dies away; control returns at 33.4, then `COLLECT A PICKAXE` |
 
 **Captions (draft, for approval):**
 
@@ -74,11 +83,23 @@ green of the raid landing effect
 ([palette](../assets/test-raid-drop-landing.md)), because players see that same
 streak about a minute later and will recognise it. See decision 2.
 
-**Why the shots all face away from camp.** The real characters stand on their
-ring at camp the whole time, and we don't want them on screen before the crew
-has landed. Shots 1–5 look outward from the camp side. Shot 6 looks back but is
-tilted up, with camp below the frame. A rule test checks that no spawn slot
-falls inside any shot's view, so the characters don't need hiding.
+**Keeping the real characters out of frame.** They stand on their ring at camp the
+whole time, and we don't want them on screen before the crew has landed. Shots 1–5
+look outward from the camp side, and a rule test checks that no spawn slot falls
+inside those shots' view. Shot 6 walks straight toward camp, so its characters are
+hidden locally with `LocalTransparencyModifier`, as the construction reveal does
+for its parts, and shown again under black. The shot is marked `showsCamp`.
+
+**Title.** "100 DAYS" and "ON THE MOON" in the loading screen's font and layout,
+but larger: the human asked for big and centred (chat, 2026-10-31). It sits in the
+same safe-area overlay as the captions. The brush line under it draws out from the
+centre, and everything fades with `TweenService`. Skip goes away when the title
+starts at 26.2, so the title has the screen to itself. The last 7 seconds can't be
+skipped.
+
+**Crescendo.** The track is generated to peak at about 7.6 s, when the title is
+fully visible at 29.4, and to die away by 11.6 s, as control returns. The title's
+timings can then be moved to match the peak of the chosen take.
 
 ## How it fits the opening
 
@@ -87,7 +108,7 @@ Lobby teleport
 → Loading screen ("Landing the Shuttle…")
 → RunState Active, Blackout begins
 → Pending: everyone locked, screen black, up to 6 s for clients to get ready
-→ Playing: the 25.9 s cutscene (or a skip)
+→ Playing: the 33.4 s cutscene (or a skip)
 → CollectPickaxes, exactly as today
 ```
 
@@ -281,8 +302,8 @@ None. The cutscene plays every run, so it needs no "seen" flag.
   including first-time players.
 - Solo, one press ends it. In a party, it ends when everyone connected has
   pressed. The button then shows `Waiting for Crew 2/4`.
-- A press can't be undone, and the button goes away at `FadeOutAt`, when the
-  scene is already ending.
+- A press can't be undone, and the button goes away when the title starts at
+  26.2. A party vote already in stays counted until `FadeOutAt`.
 - On skip the server republishes: `FadeOutAt = now`, `RestoreAt = now + 0.4`,
   `GameplayAt = RestoreAt + 1.0`. The client follows the new revision, stopping
   shots and sounds under the fade.
@@ -400,7 +421,7 @@ Through the `sound-effects` skill. The human picks every take by ear.
 | `intro_sky_explosion`, distant and muffled | 5 | **New**; try `Temp.BIG IMPACT HIT 11` first |
 | `intro_radio_cut`, also fills the blank `RADIO_INTERFERENCE` slot | 5, 6 | **New** |
 | `camp_power_down` | 6 | **New** |
-| `intro_score_drone`, a low 26 s drone with no melody | All | **New, experiment**; fallback is `Ambience.spacePresence` alone |
+| `intro_ending_music`, a 12 s instrumental that builds to a crescendo on the title, in place of the earlier score drone | 6 | **New, AI music.** Through `generate_sfx.py` with `"kind": "music"`, which calls `POST /v1/music` ([API reference](https://elevenlabs.io/docs/api-reference/music/compose), read 2026-10-31). The human picks a take by ear. |
 | `camp_alarm_loop`, fills the blank `EMERGENCY_ALARM` slot | After | **Optional** |
 
 That's up to 10 new sounds at 3 takes each, so 30 ElevenLabs requests in a first
@@ -454,7 +475,7 @@ time.
 
 ## Tests
 
-- `RunIntroTimelineTests`: shot order, total 25.9 s, skip plans, seek times,
+- `RunIntroTimelineTests`: shot order, total 33.4 s, skip plans, seek times,
   one-shot and sustained cues, bad inputs.
 - `RunIntroShotRulesTests`: finite poses, site choice on sloped and empty ground,
   wreck preference, and **no spawn slot in view in any shot** across aspect
@@ -489,7 +510,7 @@ Dev Game place, `StudioPlayRunIntro` on, at normal speed unless stated.
 1. Loading screen fades to black with **no flash of the world**. The first shot
    follows, and the HUD stays hidden throughout.
 2. All six shots and four captions play in order and control returns at about
-   26 s, at the player's camp spot, in first person, with the normal HUD and
+   33 s, at the player's camp spot, in first person, with the normal HUD and
    `COLLECT A PICKAXE`. The full 30 s pickaxe clock remains.
 3. Nobody can move, swing, drag or open anything during the intro, and vitals
    don't drop.
@@ -528,7 +549,8 @@ Headless Studio can check the server timeline but not the visuals, so those stay
 ## Timing pass results (2026-10-31)
 
 Played in Studio on the Game place, seed 104729, solo at 1365×768, with the
-stand-in shuttle and no sound.
+stand-in shuttle and no sound. These results are for the first ending, which ran
+to 25.9 s and has since been replaced.
 
 | Check | Result |
 |---|---|
@@ -557,12 +579,42 @@ Found and fixed during the pass:
 Not checked yet: two clients, late joins, a rejoin, a run ending mid-intro, phone
 and tablet, and other seeds.
 
+## New ending results (2026-10-31)
+
+Played in Studio on the Game place, seed 104729, solo at 1365×768, with the
+stand-in crew and no music yet.
+
+| Check | Result |
+|---|---|
+| Walk | Third person behind the crew, camp lights ahead, no real character in frame |
+| Pull-out and title | Title big and centred, line under it, crew small below it, red glow behind |
+| Hand-back | `Collect a Pickaxe`, first person, nothing left over |
+| Skip during the walk | Vote 1/1, faded at once, title never appeared, scene and overlay gone |
+| Console | No intro errors or warnings |
+
+Two things came up. Roblox stops rendering 3D while the Studio window is minimized,
+so screen captures show a flat grey frame with only the 2D interface. And `TextScaled`
+stops at 100 px, so the title uses a `UIScale`.
+
+Not checked yet: the walk with other players' characters, phone and tablet sizes,
+and the music in the scene, since no take is chosen.
+
 ## Risks
 
 - **Scene lighting.** The Moon's global light is zero, so an unlit model is close
   to invisible in shots 1-3 (seen in the pass). The real shuttle needs its own
   lights, such as a beacon, cabin glow and thruster light on the ground.
-- **First-session drop-off.** New players wait about 26 s more before they can
+- **Music licence.** The human's ElevenLabs Starter plan includes the music API
+  (17 generated minutes a month), but self-serve plans exclude "Studio Games": any
+  public, monetized game, including one on a third-party platform, unless it's an
+  "Indie Game". That means under $500,000 lifetime revenue for the game and under
+  $1,000,000 a year for the developer, net of platform fees. Past those caps there
+  are 60 days to move to a plan that allows it, or the music has to come out. These
+  terms also ask for platform AI-content disclosures to be followed, and Starter is
+  "for individual use only", while the game is group-owned. The human should check
+  these before launch (verify). Source:
+  [Music terms](https://elevenlabs.io/music-terms), read 2026-10-31.
+- **First-session drop-off.** New players wait about 33 s more before they can
   act, on the platform where patience is shortest. Log started, skipped and
   finished through the onboarding analytics path, without renumbering the funnel
   (verify the API at build).
@@ -591,6 +643,7 @@ and tablet, and other seeds.
    party still sees it.
 4. **Start gate:** one new packet and a wait of up to 6 s, so slow phones see
    the start.
-5. **Score:** try a generated low drone, with ambience as the fallback.
+5. **Score:** at first, a generated low drone. Replaced on 2026-10-31 by an
+   AI-generated track for the ending, with its crescendo on the title.
 6. **Audio quota:** complete Roblox ID verification for 100 uploads a month. The
    human does this; until then, the limit is 10 a month.

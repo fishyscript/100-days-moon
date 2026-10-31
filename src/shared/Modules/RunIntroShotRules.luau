@@ -12,7 +12,9 @@ export type Shot = {
 	startsAt: number,
 	endsAt: number,
 	fieldOfView: number,
-	lockFieldOfView: boolean?,
+	moveStartsAt: number?,
+	followsWalk: boolean?,
+	showsCamp: boolean?,
 	fromPosition: Vector3,
 	fromTarget: Vector3,
 	toPosition: Vector3,
@@ -47,12 +49,23 @@ function Rules.GetShotAlpha(shot: Shot, elapsed: number, reducedMotion: boolean)
 	if reducedMotion then
 		return 0.5
 	end
-	return smooth(math.clamp((elapsed - shot.startsAt) / (shot.endsAt - shot.startsAt), 0, 1))
+	local movesFrom = shot.moveStartsAt or shot.startsAt
+	return smooth(math.clamp((elapsed - movesFrom) / (shot.endsAt - movesFrom), 0, 1))
 end
 
-function Rules.GetCameraFrame(shot: Shot, alpha: number, landing: CFrame): CFrame
-	local position = shot.fromPosition + (shot.toPosition - shot.fromPosition) * alpha
-	local target = shot.fromTarget + (shot.toTarget - shot.fromTarget) * alpha
+-- How long a shot that follows the crew has been following them.
+function Rules.GetFollowSeconds(shot: Shot, elapsed: number, reducedMotion: boolean): number
+	if not shot.followsWalk then
+		return 0
+	end
+	local seconds = shot.endsAt - shot.startsAt
+	return if reducedMotion then seconds * 0.5 else math.clamp(elapsed - shot.startsAt, 0, seconds)
+end
+
+function Rules.GetCameraFrame(shot: Shot, alpha: number, landing: CFrame, followSeconds: number?): CFrame
+	local follow = Vector3.new(0, 0, (followSeconds or 0) * CREW.WALK_OUT_STUDS_PER_SECOND)
+	local position = shot.fromPosition + (shot.toPosition - shot.fromPosition) * alpha + follow
+	local target = shot.fromTarget + (shot.toTarget - shot.fromTarget) * alpha + follow
 	return CFrame.lookAt(landing * position, landing * target, Vector3.yAxis)
 end
 
@@ -63,13 +76,6 @@ function Rules.GetFieldOfView(fieldOfView: number, aspect: number, referenceAspe
 	end
 	local halfTangent = math.tan(math.rad(fieldOfView) * 0.5) * referenceAspect / aspect
 	return math.min(math.deg(math.atan(halfTangent)) * 2, maximum)
-end
-
-function Rules.GetShotFieldOfView(shot: Shot, aspect: number, referenceAspect: number, maximum: number): number
-	if shot.lockFieldOfView then
-		return shot.fieldOfView
-	end
-	return Rules.GetFieldOfView(shot.fieldOfView, aspect, referenceAspect, maximum)
 end
 
 local function keyTangent(keys: { ShuttleKey }, index: number, read: (ShuttleKey) -> any): any
@@ -176,11 +182,24 @@ function Rules.GetCrewStartsAt(index: number): number
 	return CREW.FIRST_STEP_AT + (index - 1) * CREW.STAGGER_SECONDS
 end
 
+function Rules.GetWalkOutStuds(): number
+	return (CREW.WALK_OUT_ENDS_AT - CREW.WALK_OUT_AT) * CREW.WALK_OUT_STUDS_PER_SECOND
+end
+
+function Rules.GetWalkOutAlpha(elapsed: number): number
+	return math.clamp((elapsed - CREW.WALK_OUT_AT) / (CREW.WALK_OUT_ENDS_AT - CREW.WALK_OUT_AT), 0, 1)
+end
+
 -- A crew member's frame in the landing frame, how far along their walk they are (0 to 1),
 -- and whether they have left the ship yet.
 function Rules.GetCrewFrame(index: number, elapsed: number): (CFrame, number, boolean)
 	local top: Vector3, foot: Vector3 = CREW.RAMP_TOP, CREW.RAMP_FOOT
 	local stand: Vector3 = CREW.STAND_POINTS[index]
+	if elapsed >= CREW.WALK_OUT_AT then
+		-- The cut into the last shot hides the turn back toward camp.
+		local walkedOut = Vector3.new(0, 0, Rules.GetWalkOutAlpha(elapsed) * Rules.GetWalkOutStuds())
+		return CFrame.new(stand + walkedOut) * CFrame.Angles(0, math.pi, 0), 1, true
+	end
 	local rampLength = (foot - top).Magnitude
 	local groundLength = (stand - foot).Magnitude
 	local total = rampLength + groundLength

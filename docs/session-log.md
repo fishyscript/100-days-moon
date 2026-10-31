@@ -2087,3 +2087,23 @@ controls spec decision, then the raid pacing measurement.
   phone and tablet, and other seeds are all unplayed. Analytics for started, skipped
   and finished aren't in yet. The real shuttle needs its own lights, because the
   Moon's global light is zero.
+
+## 2026-10-31 - Claude - Run intro's new ending
+
+- **Changed:** the human kept the pacing but replaced the ending (chat, 2026-10-31).
+  The crew now walks slowly toward camp while the camera pulls out from third person,
+  and a big centred title and line fade in with a music crescendo before the fade to
+  black. The scene is 33.4 s. The real characters are hidden for that shot. Taught
+  [generate_sfx.py](../tools/audio/generate_sfx.py) to make music, and generated
+  three 12-second takes of `intro_ending_music`.
+- **Status:** the ending is done and played solo in Studio
+  ([results](specs/run-intro-cutscene.md#new-ending-results-2026-10-31)). No take is
+  chosen, so the scene has no music yet. All offline runners pass.
+- **Next:** the human auditions the takes in `assets/audio/sfx/audition.html`. Set
+  `chosen`, have the human upload it with
+  `tools/model-install/upload_fbx_open_cloud.py --audio --only sfx/intro_ending_music`,
+  put the asset ID in `RUN_INTRO.MUSIC.ASSET_ID`, and line the title's full visibility
+  up with the take's peak. Then the shuttle: a sample render for a verdict first.
+- **Open (verify):** the music licence on the Starter plan, covered in
+  [sound-effects](assets/sound-effects.md#music); the walk with other players'
+  characters; and phone and tablet sizes.

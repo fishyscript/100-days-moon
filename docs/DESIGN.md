@@ -492,8 +492,9 @@ level 2 like the rest of POI loot and are one-shot per run.
 
 - Every expedition uses Blackout -> Collect Pickaxes -> First Contact ->
   Restore Generator -> Normal Run. Returning players repeat this gameplay.
-- A skippable 26-second cutscene plays inside Blackout on every run: the shuttle
-  lands, the crew walks out, and the shuttle is shot down as it leaves
+- A skippable 33-second cutscene plays inside Blackout on every run: the shuttle
+  lands, the crew walks out, the shuttle is shot down as it leaves, and the crew
+  walks toward camp as the camera pulls out over the game title
   ([spec](specs/run-intro-cutscene.md), [system](systems/RunIntro.md); Studio
   only until its art is in).
 - Blackout lasts one second. Players spawn beside the inactive generator with

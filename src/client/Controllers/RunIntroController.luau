@@ -1,9 +1,12 @@
 --!strict
 
+local ContentProvider = game:GetService("ContentProvider")
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -24,8 +27,17 @@ local Spectate = require(script.Parent.SpectateController)
 type Session = {
 	landing: CFrame,
 	fallDirection: Vector3,
+	campDistance: number,
 	crewCount: number,
 	scene: StandIn.Scene?,
+	music: Sound?,
+	musicStarted: boolean,
+	endingCut: boolean,
+	titleStarted: boolean,
+	lineStarted: boolean,
+	hiddenParts: { [BasePart]: boolean },
+	hiddenDecals: { [Decal]: boolean },
+	nextHideAt: number,
 	token: number?,
 	visibilityToken: number?,
 	suspended: boolean,
@@ -51,6 +63,8 @@ local STATES = CONFIG.STATES
 local CUTSCENE = GameConfig.RAIDS.PRESENTATION.CUTSCENE
 local OPENING = GameConfig.RUN_OPENING
 local HUD_INTRO = HUDConfig.RUN_INTRO
+local TITLE = HUD_INTRO.TITLE
+local MUSIC = CONFIG.MUSIC
 local OWNER = "RunIntro"
 local INPUT_ACTION = "BlockInputDuringRunIntro"
 local SKIP_ACTION = "SkipRunIntro"
@@ -247,6 +261,36 @@ local function acquireLeases(current: Session)
 	end
 end
 
+-- The last shot walks toward camp, where the real characters are waiting. Other players'
+-- characters stay in their slots, so this hides them for this client only.
+local function hideCharacters(current: Session)
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		if character then
+			for _, descendant in character:GetDescendants() do
+				if descendant:IsA("BasePart") then
+					descendant.LocalTransparencyModifier = 1
+					current.hiddenParts[descendant] = true
+				elseif descendant:IsA("Decal") then
+					descendant.LocalTransparencyModifier = 1
+					current.hiddenDecals[descendant] = true
+				end
+			end
+		end
+	end
+end
+
+local function showCharacters(current: Session)
+	for part in current.hiddenParts do
+		part.LocalTransparencyModifier = 0
+	end
+	for decal in current.hiddenDecals do
+		decal.LocalTransparencyModifier = 0
+	end
+	table.clear(current.hiddenParts)
+	table.clear(current.hiddenDecals)
+end
+
 -- Runs under black, so nothing here can be seen to pop.
 local function restoreScene(current: Session)
 	if current.restored then
@@ -255,7 +299,8 @@ local function restoreScene(current: Session)
 	current.restored = true
 	-- Flashlight, breathing and the boundary line come back here, not after the fade in.
 	player:SetAttribute(CONFIG.LOCAL_ACTIVE_ATTRIBUTE_NAME, false)
-	RunIntroStore.Reset()
+	RunIntroStore.SetState({ caption = "", skipVisible = false, titleAlpha = 0, titleSeconds = TITLE.FADE_OUT_SECONDS })
+	showCharacters(current)
 	local scene = current.scene
 	current.scene = nil
 	if scene then
@@ -295,8 +340,28 @@ local function finishSession(current: Session)
 	ContextActionService:UnbindAction(SKIP_ACTION)
 	restoreScene(current)
 	RaidCutsceneStore.Reset()
+	RunIntroStore.Reset()
+	local music = current.music
+	current.music = nil
+	if music then
+		music:Destroy()
+	end
 	setLocalActive(false)
 	removeBackdrop()
+end
+
+-- A skip or cancel cuts the build short, so the title and music go with the fade.
+local function cutEndingShort(current: Session)
+	if current.endingCut then
+		return
+	end
+	current.endingCut = true
+	current.titleStarted, current.lineStarted, current.musicStarted = true, true, true
+	RunIntroStore.SetState({ titleAlpha = 0, titleSeconds = TITLE.SKIP_FADE_SECONDS })
+	local music = current.music
+	if music then
+		TweenService:Create(music, TweenInfo.new(MUSIC.SKIP_FADE_SECONDS), { Volume = 0 }):Play()
+	end
 end
 
 -- The server ended the intro early. Hide the handoff under black, then show the game.
@@ -305,6 +370,7 @@ local function cancelSession(current: Session)
 		return
 	end
 	current.cancelling = true
+	cutEndingShort(current)
 	if not current.overlayShown then
 		finishSession(current)
 		return
@@ -338,9 +404,40 @@ local function setSkipVisible(current: Session, visible: boolean)
 end
 
 local function updateSkip(current: Session, elapsed: number)
+	-- The title gets the screen to itself, and by then the scene is nearly over anyway.
 	local visible = elapsed >= CONFIG.SKIP_ENABLED_AFTER_SECONDS + HUD_INTRO.SKIP_BUTTON_MARGIN_SECONDS
+		and elapsed < TITLE.FADE_IN_AT
 	if visible ~= current.skipVisible then
 		setSkipVisible(current, visible)
+	end
+end
+
+-- Times are measured from the scene, so a late client catches up with the same crescendo.
+local function updateTitle(current: Session, elapsed: number)
+	if not current.titleStarted and elapsed >= TITLE.FADE_IN_AT then
+		current.titleStarted = true
+		RunIntroStore.SetState({
+			titleAlpha = 1,
+			titleSeconds = math.max(0, TITLE.FADE_IN_AT + TITLE.FADE_IN_SECONDS - elapsed),
+		})
+	end
+	if not current.lineStarted and elapsed >= TITLE.LINE_AT then
+		current.lineStarted = true
+		RunIntroStore.SetState({
+			lineAlpha = 1,
+			lineSeconds = if current.reducedMotion
+				then 0
+				else math.max(0, TITLE.LINE_AT + TITLE.LINE_SECONDS - elapsed),
+		})
+	end
+end
+
+local function updateMusic(current: Session, elapsed: number)
+	local music = current.music
+	if music and not current.musicStarted and elapsed >= MUSIC.STARTS_AT then
+		current.musicStarted = true
+		music.TimePosition = elapsed - MUSIC.STARTS_AT
+		music:Play()
 	end
 end
 
@@ -354,13 +451,19 @@ local function updateShot(current: Session, elapsed: number)
 		local shot = CONFIG.SHOTS[index]
 		local viewport = camera.ViewportSize
 		local alpha = ShotRules.GetShotAlpha(shot, elapsed, current.reducedMotion)
-		local fieldOfView = ShotRules.GetShotFieldOfView(
-			shot,
+		local followSeconds = ShotRules.GetFollowSeconds(shot, elapsed, current.reducedMotion)
+		local fieldOfView = ShotRules.GetFieldOfView(
+			shot.fieldOfView,
 			viewport.X / viewport.Y,
 			CONFIG.REFERENCE_ASPECT,
 			CONFIG.MAX_FIELD_OF_VIEW
 		)
-		CameraMode.SetCinematicCamera(token, ShotRules.GetCameraFrame(shot, alpha, current.landing), fieldOfView)
+		local frame = ShotRules.GetCameraFrame(shot, alpha, current.landing, followSeconds)
+		CameraMode.SetCinematicCamera(token, frame, fieldOfView)
+		if shot.showsCamp and os.clock() >= current.nextHideAt then
+			current.nextHideAt = os.clock() + CONFIG.CHARACTER_HIDE_REFRESH_SECONDS
+			hideCharacters(current)
+		end
 	end
 	local scene = current.scene
 	if scene then
@@ -379,12 +482,22 @@ local function applyPhase(current: Session, plan: Timeline.Plan, phase: Timeline
 	elseif phase == "FadeOut" then
 		setSkipVisible(current, false)
 		setOverlay(1, vignette, math.max(0, plan.restoreAt - now))
+		if Timeline.WasSkipped(plan) then
+			cutEndingShort(current)
+		end
 	elseif phase == "ReturnBlack" then
 		setOverlay(1, 0, 0)
 		restoreScene(current)
+		-- A client that stalled through a skip can arrive here without seeing FadeOut.
+		if Timeline.WasSkipped(plan) then
+			cutEndingShort(current)
+		end
 	elseif phase == "ReturnFade" then
 		setOverlay(1, 0, 0)
 		restoreScene(current)
+		if Timeline.WasSkipped(plan) then
+			cutEndingShort(current)
+		end
 		setOverlay(0, 0, math.max(0, plan.gameplayAt - now))
 	else
 		finishSession(current)
@@ -414,6 +527,8 @@ local function render()
 		updateCaption(current, elapsed)
 		if phase == "Shots" then
 			updateSkip(current, elapsed)
+			updateTitle(current, elapsed)
+			updateMusic(current, elapsed)
 		end
 	end
 end
@@ -447,6 +562,27 @@ local function refreshPlan(current: Session)
 	current.plan = plan
 end
 
+local function prepareMusic(current: Session)
+	if MUSIC.ASSET_ID == "" then
+		return
+	end
+	local folder = SoundService:FindFirstChild(MUSIC.FOLDER_NAME)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = MUSIC.FOLDER_NAME
+		folder.Parent = SoundService
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = MUSIC.SOUND_NAME
+	sound.SoundId = MUSIC.ASSET_ID
+	sound.Volume = MUSIC.VOLUME
+	sound.Parent = folder
+	current.music = sound
+	pcall(function()
+		ContentProvider:PreloadAsync({ sound })
+	end)
+end
+
 local function prepare(current: Session)
 	local streamed = false
 	task.spawn(function()
@@ -455,8 +591,13 @@ local function prepare(current: Session)
 		end)
 		streamed = true
 	end)
+	local preloaded = false
+	task.spawn(function()
+		prepareMusic(current)
+		preloaded = true
+	end)
 	local deadline = os.clock() + CONFIG.PRELOAD_TIMEOUT_SECONDS
-	local scene = StandIn.Build(current.landing)
+	local scene = StandIn.Build(current.landing, current.campDistance)
 	current.scene = scene
 	StandIn.Update(scene, 0, current.crewCount, current.fallDirection)
 
@@ -478,7 +619,7 @@ local function prepare(current: Session)
 	end
 	removeBackdrop()
 	acquireLeases(current)
-	while isLive(current) and not streamed and os.clock() < deadline do
+	while isLive(current) and not (streamed and preloaded) and os.clock() < deadline do
 		task.wait(CONFIG.POLL_SECONDS)
 	end
 	if not isLive(current) then
@@ -503,8 +644,17 @@ local function beginSession()
 			if type(wreckYaw) == "number" then wreckYaw else nil,
 			CONFIG.SHUTTLE.FALL.MAX_TURN_DEGREES
 		),
+		campDistance = readCount(ATTRIBUTES.CAMP_DISTANCE, CONFIG.LANDING.DISTANCE_STUDS[1]),
 		crewCount = 1,
 		scene = nil,
+		music = nil,
+		musicStarted = false,
+		endingCut = false,
+		titleStarted = false,
+		lineStarted = false,
+		hiddenParts = {},
+		hiddenDecals = {},
+		nextHideAt = 0,
 		token = nil,
 		visibilityToken = nil,
 		suspended = false,

@@ -16,11 +16,19 @@ local CREW = CONFIG.CREW
 local STAND_IN = CONFIG.STAND_IN
 local RAMP = SHUTTLE.RAMP
 local LIGHT = STAND_IN.LIGHT
+local CAMP_LIGHTS = STAND_IN.CAMP_LIGHTS
 local STREAK = STAND_IN.STREAK
 local FLASH = STAND_IN.FLASH
 local HIT_POSITION: Vector3 = SHUTTLE.KEYS[#SHUTTLE.KEYS].position
 
-type CrewActor = { body: BasePart, helmet: BasePart, groundDelta: number, shown: boolean }
+type CrewActor = {
+	body: BasePart,
+	helmet: BasePart,
+	groundDelta: number,
+	walkGroundDelta: number,
+	shown: boolean,
+}
+type CampLight = { part: BasePart, light: PointLight }
 
 export type Scene = {
 	folder: Folder,
@@ -36,6 +44,9 @@ export type Scene = {
 	flash: BasePart,
 	fire: BasePart,
 	light: PointLight,
+	lightAnchor: BasePart,
+	campLights: { CampLight },
+	campLit: boolean,
 	crew: { CrewActor },
 	grounded: boolean,
 }
@@ -65,7 +76,7 @@ local function makeGlow(folder: Folder, name: string, size: Vector3, color: Colo
 	return part
 end
 
-function StandIn.Build(landing: CFrame): Scene
+function StandIn.Build(landing: CFrame, campDistance: number): Scene
 	local folder = Instance.new("Folder")
 	folder.Name = CONFIG.SCENE_FOLDER_NAME
 
@@ -117,7 +128,7 @@ function StandIn.Build(landing: CFrame): Scene
 			Enum.PartType.Ball
 		)
 		body.Transparency, helmet.Transparency = 1, 1
-		crew[index] = { body = body, helmet = helmet, groundDelta = 0, shown = false }
+		crew[index] = { body = body, helmet = helmet, groundDelta = 0, walkGroundDelta = 0, shown = false }
 	end
 
 	local anchor = makePart(folder, "LightAnchor", Vector3.one, STAND_IN.SUIT_COLOR)
@@ -129,6 +140,21 @@ function StandIn.Build(landing: CFrame): Scene
 	light.Color = LIGHT.COLOR
 	light.Enabled = false
 	light.Parent = anchor
+
+	local campLights: { CampLight } = {}
+	for index, offset in CAMP_LIGHTS.OFFSETS do
+		local part: BasePart =
+			makePart(folder, `CampLight_{index}`, Vector3.one * CAMP_LIGHTS.SIZE_STUDS, CAMP_LIGHTS.COLOR)
+		part.Material = Enum.Material.Neon
+		part.CastShadow = false
+		part.CFrame = landing * CFrame.new(offset + Vector3.new(0, 0, campDistance))
+		local campLight = Instance.new("PointLight")
+		campLight.Range = CAMP_LIGHTS.RANGE_STUDS
+		campLight.Brightness = CAMP_LIGHTS.BRIGHTNESS
+		campLight.Color = CAMP_LIGHTS.COLOR
+		campLight.Parent = part
+		table.insert(campLights, { part = part, light = campLight })
+	end
 
 	local streak = makeGlow(
 		folder,
@@ -155,6 +181,9 @@ function StandIn.Build(landing: CFrame): Scene
 		flash = flash,
 		fire = fire,
 		light = light,
+		lightAnchor = anchor,
+		campLights = campLights,
+		campLit = true,
 		crew = crew,
 		grounded = false,
 	}
@@ -166,10 +195,15 @@ local function groundCrew(scene: Scene)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { Workspace.Terrain }
-	for index, actor in scene.crew do
-		local origin = scene.landing * (CREW.STAND_POINTS[index] + Vector3.yAxis * STAND_IN.GROUND_RAY_HEIGHT_STUDS)
+	local function groundDeltaAt(point: Vector3): number
+		local origin = scene.landing * (point + Vector3.yAxis * STAND_IN.GROUND_RAY_HEIGHT_STUDS)
 		local result = Workspace:Raycast(origin, -Vector3.yAxis * STAND_IN.GROUND_RAY_DEPTH_STUDS, params)
-		actor.groundDelta = if result then result.Position.Y - scene.landing.Position.Y else 0
+		return if result then result.Position.Y - scene.landing.Position.Y else 0
+	end
+	local walkOut = Vector3.new(0, 0, ShotRules.GetWalkOutStuds())
+	for index, actor in scene.crew do
+		actor.groundDelta = groundDeltaAt(CREW.STAND_POINTS[index])
+		actor.walkGroundDelta = groundDeltaAt(CREW.STAND_POINTS[index] + walkOut)
 	end
 end
 
@@ -183,6 +217,7 @@ local function updateCrew(scene: Scene, elapsed: number, crewCount: number)
 	if not scene.grounded and elapsed >= CREW.FIRST_STEP_AT then
 		groundCrew(scene)
 	end
+	local walkOutAlpha = ShotRules.GetWalkOutAlpha(elapsed)
 	for index, actor in scene.crew do
 		local frame, fraction, left = ShotRules.GetCrewFrame(index, elapsed)
 		local shown = left and index <= crewCount
@@ -192,7 +227,8 @@ local function updateCrew(scene: Scene, elapsed: number, crewCount: number)
 			actor.body.Transparency, actor.helmet.Transparency = transparency, transparency
 		end
 		if shown then
-			local world = scene.landing * frame + Vector3.yAxis * (actor.groundDelta * fraction)
+			local ground = actor.groundDelta + (actor.walkGroundDelta - actor.groundDelta) * walkOutAlpha
+			local world = scene.landing * frame + Vector3.yAxis * (ground * fraction)
 			actor.body.CFrame = world * CFrame.new(0, STAND_IN.BODY_CENTER_Y, 0)
 			actor.helmet.CFrame = world * CFrame.new(0, STAND_IN.HELMET_CENTER_Y, 0)
 		end
@@ -225,13 +261,25 @@ local function updateEffects(scene: Scene, elapsed: number, hull: CFrame)
 		setTransparency(scene.fire, 0)
 	end
 
-	local lit = elapsed < LIGHT.OUT_AT
-	if elapsed >= LIGHT.FLICKER_STARTS_AT and lit then
-		lit = math.floor((elapsed - LIGHT.FLICKER_STARTS_AT) / LIGHT.FLICKER_INTERVAL_SECONDS) % 3 ~= 1
-	end
 	local crewOut = elapsed >= CREW.FIRST_STEP_AT
-	if scene.light.Enabled ~= (lit and crewOut) then
-		scene.light.Enabled = lit and crewOut
+	if scene.light.Enabled ~= crewOut then
+		scene.light.Enabled = crewOut
+	end
+	if elapsed >= CREW.WALK_OUT_AT then
+		local walked = ShotRules.GetWalkOutAlpha(elapsed) * ShotRules.GetWalkOutStuds()
+		scene.lightAnchor.CFrame = scene.landing * CFrame.new(LIGHT.OFFSET + Vector3.new(0, 0, walked))
+	end
+
+	local lit = elapsed < CAMP_LIGHTS.OUT_AT
+	if elapsed >= CAMP_LIGHTS.FLICKER_STARTS_AT and lit then
+		lit = math.floor((elapsed - CAMP_LIGHTS.FLICKER_STARTS_AT) / CAMP_LIGHTS.FLICKER_INTERVAL_SECONDS) % 3 ~= 1
+	end
+	if lit ~= scene.campLit then
+		scene.campLit = lit
+		for _, campLight in scene.campLights do
+			campLight.part.Transparency = if lit then 0 else 1
+			campLight.light.Enabled = lit
+		end
 	end
 end
 

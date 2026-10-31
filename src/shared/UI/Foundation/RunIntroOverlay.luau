@@ -1,6 +1,7 @@
 --!strict
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Packages = ReplicatedStorage:WaitForChild("Packages")
 local React = require(Packages:WaitForChild("React")) :: any
@@ -11,8 +12,28 @@ local RunIntroStore = require(script.Parent.RunIntroStore)
 
 local e = React.createElement
 local CONFIG = HUDConfig.RUN_INTRO
+local TITLE = CONFIG.TITLE
 
 local function noop() end
+
+local function titleLabel(text: string, y: number, height: number, textSize: number): any
+	return e("TextLabel", {
+		BackgroundTransparency = 1,
+		FontFace = Font.new(CONFIG.FONT_ASSET, Enum.FontWeight.Heavy),
+		Position = UDim2.fromOffset(0, y),
+		Size = UDim2.new(1, 0, 0, height),
+		Text = text,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextSize = textSize,
+	})
+end
+
+local function fitTitle(available: Vector2): number
+	return math.min(
+		available.X * TITLE.FIT_WIDTH_SCALE / TITLE.DESIGN_WIDTH,
+		available.Y * TITLE.FIT_HEIGHT_SCALE / TITLE.DESIGN_HEIGHT
+	)
+end
 
 local function RunIntroOverlay(props: { portalTarget: ScreenGui })
 	local snapshot, setSnapshot = React.useState(RunIntroStore.GetSnapshot())
@@ -30,12 +51,85 @@ local function RunIntroOverlay(props: { portalTarget: ScreenGui })
 		return noop
 	end, { props.portalTarget, snapshot.active })
 
+	local titleRef = React.useRef(nil)
+	local lineRef = React.useRef(nil)
+	local titleScale, setTitleScale = React.useState(1)
+
+	React.useEffect(function()
+		local screen = props.portalTarget
+		local function refit()
+			setTitleScale(fitTitle(screen.AbsoluteSize))
+		end
+		refit()
+		local connection = screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
+		return function()
+			connection:Disconnect()
+		end
+	end, { props.portalTarget })
+
+	React.useEffect(function()
+		local group = titleRef.current :: CanvasGroup?
+		if group == nil then
+			return noop
+		end
+		local tween = TweenService:Create(
+			group,
+			TweenInfo.new(snapshot.titleSeconds, TITLE.FADE_EASING_STYLE, TITLE.FADE_EASING_DIRECTION),
+			{ GroupTransparency = 1 - snapshot.titleAlpha }
+		)
+		tween:Play()
+		return function()
+			tween:Cancel()
+		end
+	end, { snapshot.titleAlpha, snapshot.titleSeconds })
+
+	React.useEffect(function()
+		local line = lineRef.current :: ImageLabel?
+		if line == nil then
+			return noop
+		end
+		local tween = TweenService:Create(
+			line,
+			TweenInfo.new(snapshot.lineSeconds, TITLE.LINE_EASING_STYLE, TITLE.LINE_EASING_DIRECTION),
+			{ Size = UDim2.fromOffset(TITLE.LINE_WIDTH * snapshot.lineAlpha, TITLE.LINE_HEIGHT) }
+		)
+		tween:Play()
+		return function()
+			tween:Cancel()
+		end
+	end, { snapshot.lineAlpha, snapshot.lineSeconds })
+
 	local font = Font.new(CONFIG.FONT_ASSET, Enum.FontWeight.SemiBold)
 	local overlay = e("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
 		Visible = snapshot.active,
 	}, {
+		Title = e("CanvasGroup", {
+			BackgroundTransparency = 1,
+			GroupTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			ref = titleRef,
+		}, {
+			Content = e("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				BackgroundTransparency = 1,
+				Position = UDim2.fromScale(0.5, TITLE.CENTER_Y_SCALE),
+				Size = UDim2.fromOffset(TITLE.DESIGN_WIDTH, TITLE.DESIGN_HEIGHT),
+			}, {
+				Scale = e("UIScale", { Scale = titleScale }),
+				Top = titleLabel(TITLE.TOP_TEXT, 0, TITLE.TOP_HEIGHT, TITLE.TOP_TEXT_SIZE),
+				Bottom = titleLabel(TITLE.BOTTOM_TEXT, TITLE.BOTTOM_Y, TITLE.BOTTOM_HEIGHT, TITLE.BOTTOM_TEXT_SIZE),
+				Line = e("ImageLabel", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					BackgroundTransparency = 1,
+					Image = TITLE.LINE_IMAGE,
+					Position = UDim2.new(0.5, 0, 0, TITLE.LINE_CENTER_Y),
+					Size = UDim2.fromOffset(0, TITLE.LINE_HEIGHT),
+					ref = lineRef,
+				}),
+			}),
+		}),
 		Caption = e("TextLabel", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			BackgroundColor3 = Color3.new(0, 0, 0),

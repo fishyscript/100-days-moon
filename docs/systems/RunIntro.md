@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Plays the cutscene at the start of every run: the shuttle lands, the crew walks out, the shuttle lifts off and is shot down, and the camp loses power. It runs inside the opening's Blackout phase, and everything on screen is client-local. As of 2026-10-31 this is the **timing pass**: Parts stand in for the art, there are no sounds or VFX, and the captions and Skip use a plain look. `USE_STAND_IN` keeps it in Studio only. Source: [approved spec](../specs/run-intro-cutscene.md).
+Plays the 33.4-second cutscene at the start of every run: the shuttle lands, the crew walks out, and the shuttle lifts off and is shot down. The crew then walks slowly toward the camp as the camera pulls out and the game title fades in with the music's crescendo, before the screen fades to black and the game starts. It runs inside the opening's Blackout phase, and everything on screen is client-local. As of 2026-10-31 this is the **timing pass**: Parts stand in for the art, there are no sound effects or VFX, the music has no chosen take yet, and the captions and Skip use a plain look. `USE_STAND_IN` keeps it in Studio only. Source: [approved spec](../specs/run-intro-cutscene.md).
 
 ## Code
 
@@ -23,6 +23,12 @@ The order matters, because the loader, the fade and the lease all conflict:
 3. On `Pending`, the scene builds and streaming starts behind the loader, bounded by `PRELOAD_TIMEOUT_SECONDS`.
 4. Once the loader has gone: fade overlay on, two frames for its React effects, backdrop off, then the camera and visibility leases. The lease can't come earlier: it would disable the loader and snapshot the CoreGui state the loader has suppressed.
 5. The client sends Ready. The server starts on all Ready, or after `READY_TIMEOUT_SECONDS`.
+
+## The last shot
+
+`TheWalk` is the only shot that faces camp, so it's marked `showsCamp`. For that shot the client hides every real character with `LocalTransparencyModifier`, refreshing once a second for parts that arrive late, and shows them again under black. The camera follows the crew until `moveStartsAt`, then pulls back and up. The title is laid out at a fixed size in [RunIntroOverlay](../../src/shared/UI/Foundation/RunIntroOverlay.luau) and enlarged with a `UIScale`, because Roblox caps `TextSize` at 100. It stays up through the fade to black, then fades out. Skip goes away when the title starts. A skip before then cuts the title and music short.
+
+The music plays from `RUN_INTRO.MUSIC.STARTS_AT` in a `RunIntroMusic` folder, which [AudioMixer](../../src/shared/Modules/AudioMixer.luau) routes to the Music volume. `HUDConfig.RUN_INTRO.TITLE` sets the fade, and full visibility should sit on the chosen take's peak.
 
 ## Remotes and data
 

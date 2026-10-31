@@ -10,6 +10,9 @@
     "Workspace": {
       "$className": "Workspace",
       "$ignoreUnknownInstances": true,
+      "$properties": {
+        "StreamingEnabled": false
+      },
       "ClassNPC": {
         "$className": "Model",
         "$ignoreUnknownInstances": true,

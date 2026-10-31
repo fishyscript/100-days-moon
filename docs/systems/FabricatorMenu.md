@@ -16,7 +16,16 @@ constructor failures destroy the partial tree. Inter is measured/preloaded
 before parenting; a failed font measure uses the existing unavailable-menu
 failure path rather than allowing later repaint work to yield.
 [CraftingUIController](../../src/client/Controllers/CraftingUIController.luau)
-remains unchanged and closes unavailable sessions with the existing Exit packet.
+closes unavailable sessions with the existing Exit packet.
+
+The build runs on its own thread from `Init` (2026-10-31). `GetTextBoundsAsync`
+with the HUD font hung in some Studio sessions (a probe was still waiting after
+6 s, while an engine font returned at once). Controllers start one at a time, so
+the hang stopped every later controller, left `LifecycleReady` false and kept the
+loader up. A hung font now delays only this menu. While it waits there's no
+`FabricatorUI` yet, and opening the fabricator warns and exits cleanly by code
+trace (verify in play). There's no timeout, so a font that never loads leaves the
+fabricator unavailable for that session, with only that generic warning.
 
 [FabricatorMenuView](../../src/client/UI/FabricatorMenuView.luau) retains
 `Render`, `SetVisible`, `Activate`, `Reject`, `Destroy` and all callbacks.

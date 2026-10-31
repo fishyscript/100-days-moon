@@ -1999,3 +1999,30 @@ controls spec decision, then the raid pacing measurement.
   assets) on `codex/lobby-roster-balance-20261008`, 158 commits ahead of
   `main`. Sort that out before new feature work (verify which of it is
   finished). The shield collapse sound check on a phone is still open.
+
+## 2026-10-30 - Claude - Oct 24-26 bug pass reviewed and committed
+
+- **Changed:** nothing new in the game. The uncommitted set flagged in the last
+  entry was a finished bug pass with no log entry, so it's now written up in the
+  `docs/systems/` notes and split into focused commits: released items no longer
+  lift players, first-person body hiding and steep-pitch heading, grinder yields
+  on ore pickups, boundary notice only at the wall, vitals rebuild loop and
+  dropped `task.defer` callbacks, Roblox's health bar stays hidden, phone HUD
+  fit, banner text fit, orphaned reserved routes on lobby rejoin, the coin icon,
+  and `StreamingEnabled` off in the lobby. Dates come from file timestamps and
+  [HUDController](systems/HUDController.md#scheduled-structure-cleanup-2026-10-24).
+- **Status:** a separate Claude reviewer read the `src/` and `lobby.project.json`
+  diff and found no high or medium bugs. Offline test runners and `stylua
+  --check` pass. No Studio playtest was run this session, and none is recorded
+  for most of this work.
+- **Next:** playtest at phone, tablet and desktop sizes. Check these (verify):
+  hidden suit Decals and suits not welded under `UpperTorso` in first person
+  ([CameraMode](systems/CameraMode.md)); other full-screen HUD children under
+  `SafeAreaCompatibility = None` ([HUDController](systems/HUDController.md#phone-fit-2026-10-24));
+  drop-under-player behaviour ([WorldItemSystem](systems/WorldItemSystem.md#release-grace-2026-10-24));
+  a real teleport-screen quit on a published server
+  ([LobbyRejoinSystem](systems/LobbyRejoinSystem.md)).
+- **Open:** assets stay uncommitted at the human's request: about 1,455 files,
+  927 MB, mostly PNGs. `docs/Start.md` (empty), `docs/assets/stranded-excavator-05.md`
+  and `src/server/Tests/CraftingWorldChecks.luau` are untracked and were left
+  out too. The reason for the lobby streaming change isn't recorded (verify).

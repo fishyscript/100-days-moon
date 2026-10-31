@@ -114,6 +114,9 @@ return table.freeze({
 		SUBTITLE_MIN = 16,
 		SUBTITLE_MAX = 64,
 		TEXT_HEIGHT_RATIO = 1.25,
+		-- Spare width on measured title/subtitle text. Rendered glyphs can run a pixel or two past
+		-- GetTextBoundsAsync, and a wrapped label in a one-line group silently drops its last word.
+		FIT_PADDING_RATIO = 0.04,
 		LINE_HEIGHT_RATIO = 0.12,
 		LINE_WIDTH_RATIO = 0.8,
 		LINE_MIN_WIDTH_TITLE_RATIO = 6,

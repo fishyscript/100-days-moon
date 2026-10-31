@@ -1022,3 +1022,14 @@ lookup errors remain. Sources: [view tests](../../tools/hud/banner-view-tests.lu
 [FabricatorMenu](FabricatorMenu.md#verification-and-remaining-acceptance).
 Native glyph/brush rendering and timing on phone/tablet/desktop remain (verify).
 No Studio inspection or edits were performed for this change.
+
+## Banner text fit (2026-10-24)
+
+Banner labels wrap inside clipping CanvasGroups, so a box even a pixel under the
+drawn text wraps its last word onto a line that never shows. Rendered glyphs can
+run a pixel or two past `GetTextBoundsAsync`. [HUDBanner](../../src/client/UI/HUD/HUDBanner.luau)
+now keeps sizes and spans in whole pixels, measures narrower than the banner may
+grow, and pads each box by `BANNER.FIT_PADDING_RATIO`. The brush stroke follows
+the unpadded text, so the padding stays invisible. [Tests](../../tools/hud/banner-view-tests.luau)
+sweep every copy across phone, tablet, desktop and 4K viewports with fractional
+glyph widths. Native rendering on a phone remains (verify).

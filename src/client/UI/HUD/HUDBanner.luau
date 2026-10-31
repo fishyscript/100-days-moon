@@ -147,40 +147,56 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 		local hud = if root then root:FindFirstAncestorWhichIsA("ScreenGui") else nil
 		gui.DisplayOrder = (if hud then hud.DisplayOrder else 0) + CONFIG.DISPLAY_ORDER_OFFSET
 		local viewport = gui.AbsoluteSize
-		local width = math.max(1, viewport.X * CONFIG.MAX_WIDTH_SCALE)
-		local titleSize = math.clamp(viewport.Y * CONFIG.TITLE_HEIGHT_SCALE, CONFIG.TITLE_MIN, CONFIG.TITLE_MAX)
-		local subSize = math.clamp(viewport.Y * CONFIG.SUBTITLE_HEIGHT_SCALE, CONFIG.SUBTITLE_MIN, CONFIG.SUBTITLE_MAX)
+		-- UDim offsets, TextSize and GetTextBoundsParams.Size all truncate, so sizes and spans stay
+		-- whole pixels and the measured text is exactly the rendered text.
+		local width = math.max(1, math.floor(viewport.X * CONFIG.MAX_WIDTH_SCALE))
+		local titleSize =
+			math.floor(math.clamp(viewport.Y * CONFIG.TITLE_HEIGHT_SCALE, CONFIG.TITLE_MIN, CONFIG.TITLE_MAX))
+		local subSize =
+			math.floor(math.clamp(viewport.Y * CONFIG.SUBTITLE_HEIGHT_SCALE, CONFIG.SUBTITLE_MIN, CONFIG.SUBTITLE_MAX))
 		local gap = subSize * CONFIG.GAP_RATIO
 		local dotSize = subSize * CONFIG.DOT_RATIO
+		local dotGap = math.ceil(dotSize + gap)
+		local pad = 1 + CONFIG.FIT_PADDING_RATIO
+		-- Measure narrower than the banner may grow, so the padded boxes are never clamped back under the text.
+		local titleMeasure = math.max(1, math.floor(width / pad))
+		local subMeasure = math.max(1, math.floor((width - dotGap) / pad))
 		local titleText, subText = title.Text, subtitle.Text
 		local function applyBounds(titleBounds: Vector2, subBounds: Vector2): ()
-			local titleHeight = math.max(titleBounds.Y, titleSize * CONFIG.TEXT_HEIGHT_RATIO)
-			local subHeight = math.max(subBounds.Y, subSize * CONFIG.TEXT_HEIGHT_RATIO)
-			local fitWidth = math.min(width, math.max(titleBounds.X, subBounds.X + dotSize + gap))
+			-- Both labels wrap inside clipping CanvasGroups: a box even a pixel under the drawn text
+			-- wraps its last word onto a line that is never shown.
+			local titleWidth = math.ceil(titleBounds.X * pad)
+			local subTextWidth = math.ceil(subBounds.X * pad)
+			-- One line keeps size * TEXT_HEIGHT_RATIO; wrapped lines get the same headroom.
+			local headroom = CONFIG.TEXT_HEIGHT_RATIO - 1
+			local titleHeight = math.ceil(math.max(titleBounds.Y, titleSize) + titleSize * headroom)
+			local subHeight = math.ceil(math.max(subBounds.Y, subSize) + subSize * headroom)
+			local fitWidth = math.min(width, math.max(titleWidth, subTextWidth + dotGap))
 			local lineHeight = titleSize * CONFIG.LINE_HEIGHT_RATIO
 			subtitleY = titleHeight + lineHeight + gap * 2
 			group.Size = UDim2.fromOffset(fitWidth, subtitleY + subHeight)
 			titleGroup.Size = UDim2.fromOffset(fitWidth, titleHeight)
 			title.TextSize, shadow.TextSize, subtitle.TextSize = titleSize, titleSize, subSize
-			-- Short titles ("Day 2") still get a full brush stroke under them.
-			local lineWidth = math.min(width, math.max(fitWidth, titleSize * CONFIG.LINE_MIN_WIDTH_TITLE_RATIO))
+			-- Short titles ("Day 2") still get a full brush stroke under them. The stroke follows the
+			-- unpadded text so the fit padding stays invisible.
+			local textWidth = math.max(titleBounds.X, subBounds.X + dotGap)
+			local lineWidth = math.min(width, math.max(textWidth, titleSize * CONFIG.LINE_MIN_WIDTH_TITLE_RATIO))
 			lineHolder.Size = UDim2.fromOffset(lineWidth * CONFIG.LINE_WIDTH_RATIO, lineHeight)
 			lineHolder.Position = UDim2.new(0.5, 0, 0, titleHeight + gap)
 			line.Size = lineHolder.Size
-			local subWidth = math.min(fitWidth, subBounds.X + dotSize + gap)
+			local subWidth = math.min(fitWidth, subTextWidth + dotGap)
 			subtitleGroup.Size = UDim2.fromOffset(subWidth, subHeight)
 			subtitleGroup.Position = UDim2.new(0.5, 0, 0, subtitleY)
-			subtitle.Position = UDim2.fromOffset(dotSize + gap, 0)
-			subtitle.Size = UDim2.fromOffset(math.max(1, subWidth - dotSize - gap), subHeight)
+			subtitle.Position = UDim2.fromOffset(dotGap, 0)
+			subtitle.Size = UDim2.fromOffset(math.max(1, subWidth - dotGap), subHeight)
 			dot.Size = UDim2.fromOffset(dotSize, dotSize)
 			dot.Position = UDim2.fromScale(0, 0.5)
 		end
 		-- Font downloads can yield indefinitely. Size immediately with an engine fallback,
 		-- then refine with the artist font without holding the announcement hostage.
-		local subWidth = math.max(1, width - dotSize - gap)
 		applyBounds(
-			TextService:GetTextSize(titleText, titleSize, Enum.Font.GothamBold, Vector2.new(width, math.huge)),
-			TextService:GetTextSize(subText, subSize, Enum.Font.GothamBold, Vector2.new(subWidth, math.huge))
+			TextService:GetTextSize(titleText, titleSize, Enum.Font.GothamBold, Vector2.new(titleMeasure, math.huge)),
+			TextService:GetTextSize(subText, subSize, Enum.Font.GothamBold, Vector2.new(subMeasure, math.huge))
 		)
 		task.spawn(function(): ()
 			local function bounds(text: string, font: Font, size: number, maxWidth: number): Vector2
@@ -192,8 +208,8 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 				params:Destroy()
 				return if ok then result else Vector2.new(maxWidth, size * CONFIG.TEXT_HEIGHT_RATIO)
 			end
-			local titleBounds = bounds(titleText, title.FontFace, titleSize, width)
-			local subBounds = bounds(subText, subtitle.FontFace, subSize, math.max(1, width - dotSize - gap))
+			local titleBounds = bounds(titleText, title.FontFace, titleSize, titleMeasure)
+			local subBounds = bounds(subText, subtitle.FontFace, subSize, subMeasure)
 			if alive and revision == layoutRevision then
 				applyBounds(titleBounds, subBounds)
 			end

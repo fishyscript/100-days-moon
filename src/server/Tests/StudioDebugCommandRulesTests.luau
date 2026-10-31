@@ -39,6 +39,7 @@ function Tests.Run(): TestReport
 			"AddFuel:5000",
 			"OpenCache",
 			"DrainShield",
+			"SkipIntro",
 		}
 	do
 		local command, reason = Rules.Parse(raw, limit)
@@ -65,6 +66,7 @@ function Tests.Run(): TestReport
 		"End Day",
 		"EndDay:",
 		"EndDay:2",
+		"SkipIntro:2",
 		"SkipOpening:NormalRun",
 		"SkipOpening:",
 		"SkipOpening:RestoreGenerator:extra",
@@ -345,6 +347,14 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.modules.RescueSystem = {
 			GetDeliveredCount = function(): number
 				return f.rescues
+			end,
+		}
+		f.modules.RunIntroSystem = {
+			IsPlaying = function(): boolean
+				return f.introPlaying == true
+			end,
+			StudioSkip = function(): boolean
+				return f.introPlaying == true
 			end,
 		}
 		f.modules.RunOpeningSystem = {
@@ -765,6 +775,27 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.cinematic = true
 		f.step(0)
 		expect(f.attrs.StudioDebugStatus == "Failed" and damageCalls == 0, "drain rechecks gate before damage")
+	end
+	do
+		local f = fixture()
+		f.hook.Init()
+		f.command("SkipIntro")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Rejected" and f.attrs.StudioDebugDetail == "IntroNotPlaying",
+			"skip intro is refused when no intro is playing"
+		)
+		f.introPlaying = true
+		f.command("SkipIntro")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "IntroSkipped",
+			"skip intro goes through the intro's own skip path"
+		)
+		f.attrs.StudioFastMode = false
+		f.command("SkipIntro")
+		f.step(0)
+		expect(f.attrs.StudioDebugStatus == "Rejected", "skip intro keeps the fast-mode gate")
 	end
 	local function coalFixture(count: number): any
 		local f = fixture()

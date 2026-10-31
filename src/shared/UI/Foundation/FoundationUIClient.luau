@@ -18,6 +18,7 @@ local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSett
 local FoundationApp = require(script.Parent.FoundationApp)
 local RaidCutsceneOverlay = require(script.Parent.RaidCutsceneOverlay)
 local RaidCutsceneStore = require(script.Parent.RaidCutsceneStore)
+local RunIntroOverlay = require(script.Parent.RunIntroOverlay)
 local RunRecapStore = require(script.Parent.RunRecapStore)
 
 local e = React.createElement
@@ -142,6 +143,10 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 	if existingCutsceneOverlay ~= nil then
 		existingCutsceneOverlay:Destroy()
 	end
+	local existingIntroOverlay = playerGui:FindFirstChild(HUDConfig.RUN_INTRO.SCREEN_GUI_NAME)
+	if existingIntroOverlay ~= nil then
+		existingIntroOverlay:Destroy()
+	end
 
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = GameConfig.FOUNDATION.HUD.SCREEN_GUI_NAME
@@ -173,6 +178,17 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		(cutsceneScreenGui :: any).ClipToDeviceSafeArea = false
 	end)
 	cutsceneScreenGui.Parent = playerGui
+
+	-- Above the fade and its input blocker, and unlike it, inside the device safe area.
+	local introScreenGui = Instance.new("ScreenGui")
+	introScreenGui.Name = HUDConfig.RUN_INTRO.SCREEN_GUI_NAME
+	introScreenGui.DisplayOrder = cutsceneScreenGui.DisplayOrder + 1
+	introScreenGui.Enabled = false
+	introScreenGui.ResetOnSpawn = false
+	introScreenGui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	introScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	introScreenGui:SetAttribute("RaidCutsceneOverlay", true)
+	introScreenGui.Parent = playerGui
 
 	local host = Instance.new("Frame")
 	host.Name = "ReactHost"
@@ -307,6 +323,9 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 			}),
 			RaidCutscene = e(RaidCutsceneOverlay, {
 				portalTarget = cutsceneScreenGui,
+			}),
+			RunIntro = e(RunIntroOverlay, {
+				portalTarget = introScreenGui,
 			}),
 		}))
 	end
@@ -525,6 +544,9 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		end
 		if cutsceneScreenGui.Parent ~= nil then
 			cutsceneScreenGui:Destroy()
+		end
+		if introScreenGui.Parent ~= nil then
+			introScreenGui:Destroy()
 		end
 		RaidCutsceneStore.Reset()
 	end

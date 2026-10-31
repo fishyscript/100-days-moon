@@ -112,7 +112,7 @@ local function attachToCamera(camera: Camera?)
 	light.Angle = CONFIG.ANGLE_DEGREES
 	light.Brightness = CONFIG.BRIGHTNESS
 	light.Color = CONFIG.COLOR
-	light.Enabled = true
+	light.Enabled = localPlayer:GetAttribute(GameConfig.RUN_INTRO.LOCAL_ACTIVE_ATTRIBUTE_NAME) ~= true
 	light.Face = Enum.NormalId.Front
 	light.Range = CONFIG.RANGE_STUDS
 	light.Shadows = CONFIG.SHADOWS
@@ -154,6 +154,13 @@ function CameraFlashlightController.Init()
 	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(refreshAttachment)
 	localPlayer.CharacterAdded:Connect(function()
 		refreshAttachment()
+	end)
+	-- The intro's cameras aren't the player's, so the beam would drift across its shots.
+	localPlayer:GetAttributeChangedSignal(GameConfig.RUN_INTRO.LOCAL_ACTIVE_ATTRIBUTE_NAME):Connect(function()
+		local light = flashlight
+		if light ~= nil then
+			light.Enabled = localPlayer:GetAttribute(GameConfig.RUN_INTRO.LOCAL_ACTIVE_ATTRIBUTE_NAME) ~= true
+		end
 	end)
 
 	RunService:UnbindFromRenderStep(CONFIG.RENDER_STEP_NAME)

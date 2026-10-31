@@ -132,7 +132,7 @@ local function update(): ()
 		clearDust()
 		expanded:Fire(center, fromRadius, accepted)
 	end
-	if accepted == nil then
+	if accepted == nil or player:GetAttribute(GameConfig.RUN_INTRO.LOCAL_ACTIVE_ATTRIBUTE_NAME) == true then
 		hide()
 		return
 	end

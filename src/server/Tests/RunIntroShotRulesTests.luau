@@ -1,0 +1,201 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Rules = require(ReplicatedStorage.Shared.Modules.RunIntroShotRules)
+local Tests = {}
+
+local function isFinite(value: number): boolean
+	return value == value and value > -math.huge and value < math.huge
+end
+
+local function finiteFrame(frame: CFrame): boolean
+	for _, component in { frame:GetComponents() } do
+		if not isFinite(component) then
+			return false
+		end
+	end
+	return true
+end
+
+local function inView(camera: CFrame, fieldOfView: number, aspect: number, point: Vector3): boolean
+	local relative = point - camera.Position
+	local forward = relative:Dot(camera.LookVector)
+	if forward <= 0 then
+		return false
+	end
+	local halfHeight = math.tan(math.rad(fieldOfView) * 0.5) * forward
+	return math.abs(relative:Dot(camera.UpVector)) <= halfHeight
+		and math.abs(relative:Dot(camera.RightVector)) <= halfHeight * aspect
+end
+
+function Tests.Run(): { casesTested: number }
+	local count = 0
+	local function expect(condition: boolean, message: string): ()
+		assert(condition, `[RunIntroShotRulesTests] {message}`)
+		count += 1
+	end
+	local config = GameConfig.RUN_INTRO
+	local spawnOffsets = GameConfig.RUN_OPENING.INITIAL_SPAWN.OFFSETS
+
+	-- No real character may be on screen: every slot at every distance, turned through every
+	-- bearing, from feet to head and allowing for a camp a few studs above or below the ship.
+	local aspects = { 4 / 3, 16 / 10, 16 / 9, 2.16, 21 / 9 }
+	local heights = { -4, 0, 4, 8, 12 }
+	local turns = config.LANDING.BEARING_COUNT
+	for _, shot in config.SHOTS do
+		for _, sampleAlpha in { 0, 0.25, 0.5, 0.75, 1 } do
+			local camera = Rules.GetCameraFrame(shot, sampleAlpha, CFrame.identity)
+			expect(finiteFrame(camera), `{shot.id} pose is finite`)
+			for _, aspect in aspects do
+				local fieldOfView =
+					Rules.GetShotFieldOfView(shot, aspect, config.REFERENCE_ASPECT, config.MAX_FIELD_OF_VIEW)
+				for _, distance in config.LANDING.DISTANCE_STUDS do
+					for turn = 0, turns - 1 do
+						local angle = turn / turns * math.pi * 2
+						local cosine, sine = math.cos(angle), math.sin(angle)
+						for _, offset in spawnOffsets do
+							local x = offset.X * cosine - offset.Z * sine
+							local z = distance + offset.X * sine + offset.Z * cosine
+							for _, height in heights do
+								assert(
+									not inView(camera, fieldOfView, aspect, Vector3.new(x, height, z)),
+									`[RunIntroShotRulesTests] {shot.id} shows a spawn slot at aspect {aspect}`
+								)
+							end
+						end
+					end
+				end
+			end
+			count += 1
+		end
+	end
+
+	local shot = config.SHOTS[1]
+	expect(Rules.GetShotAlpha(shot, shot.startsAt, false) == 0, "alpha starts at 0")
+	expect(Rules.GetShotAlpha(shot, shot.endsAt, false) == 1, "alpha ends at 1")
+	expect(Rules.GetShotAlpha(shot, shot.startsAt - 5, false) == 0, "alpha clamps before the shot")
+	expect(Rules.GetShotAlpha(shot, shot.endsAt + 5, false) == 1, "alpha clamps after the shot")
+	expect(Rules.GetShotAlpha(shot, shot.startsAt, true) == 0.5, "reduced motion holds the midpoint")
+	expect(Rules.GetShotAlpha(shot, shot.endsAt, true) == 0.5, "reduced motion doesn't travel")
+
+	local frame = Rules.GetCameraFrame(shot, 0, CFrame.new(10, 20, 30))
+	expect(
+		(frame.Position - (shot.fromPosition + Vector3.new(10, 20, 30))).Magnitude < 1e-5,
+		"pose is landing relative"
+	)
+
+	expect(Rules.GetFieldOfView(60, 16 / 9, 16 / 9, 85) == 60, "reference aspect keeps the shot")
+	expect(Rules.GetFieldOfView(60, 21 / 9, 16 / 9, 85) == 60, "wider screens keep the shot")
+	local narrow = Rules.GetFieldOfView(60, 4 / 3, 16 / 9, 85)
+	expect(narrow > 60 and narrow <= 85, "narrow screens widen the shot")
+	expect(Rules.GetFieldOfView(80, 1, 16 / 9, 85) == 85, "field of view is capped")
+	expect(Rules.GetFieldOfView(60, 0, 16 / 9, 85) == 60, "a zero viewport keeps the shot")
+	expect(Rules.GetFieldOfView(60, 0 / 0, 16 / 9, 85) == 60, "a NaN viewport keeps the shot")
+	local locked = config.SHOTS[#config.SHOTS]
+	expect(locked.lockFieldOfView == true, "the reverse angle keeps its field of view")
+	expect(
+		Rules.GetShotFieldOfView(locked, 4 / 3, 16 / 9, 85) == locked.fieldOfView,
+		"a locked shot doesn't widen on narrow screens"
+	)
+	expect(Rules.GetShotFieldOfView(shot, 4 / 3, 16 / 9, 85) > shot.fieldOfView, "other shots do widen")
+
+	local shuttle = config.SHUTTLE
+	local forward = Vector3.new(0, 0, -1)
+	local touchdown = Rules.GetShuttleFrame(6.4, forward)
+	expect(touchdown.Position.Magnitude < 1e-5, "the ship is down at 6.4 s")
+	for _, elapsed in { 7, 10, 13.5 } do
+		expect(Rules.GetShuttleFrame(elapsed, forward).Position.Magnitude < 1e-5, "the ship stays put on the ground")
+	end
+	for elapsed = 0, 24.9, 0.1 do
+		local pose = Rules.GetShuttleFrame(elapsed, forward)
+		assert(finiteFrame(pose), "[RunIntroShotRulesTests] shuttle pose is finite")
+		assert(pose.Position.Y >= -1e-5, `[RunIntroShotRulesTests] shuttle goes underground at {elapsed}`)
+	end
+	count += 1
+	for elapsed = 0.1, 6.3, 0.1 do
+		local earlier = Rules.GetShuttleFrame(elapsed - 0.1, forward)
+		local later = Rules.GetShuttleFrame(elapsed, forward)
+		assert(later.Position.Y <= earlier.Position.Y + 1e-5, "[RunIntroShotRulesTests] descent never climbs")
+	end
+	count += 1
+	local justBefore = Rules.GetShuttleFrame(19.19, forward)
+	local justAfter = Rules.GetShuttleFrame(19.21, forward)
+	expect((justBefore.Position - justAfter.Position).Magnitude < 12, "the fall starts where the climb ended")
+	local ended = Rules.GetShuttleFrame(24.9, forward)
+	expect(math.abs(ended.Position.Y - shuttle.FALL.END_HEIGHT_STUDS) < 1e-5, "the fall ends near the horizon")
+	expect(Rules.GetShuttleFrame(99, forward).Position.Y == ended.Position.Y, "the fall holds after it ends")
+	expect(finiteFrame(Rules.GetShuttleFrame(-5, forward)), "before the track holds the first key")
+
+	local straight = Rules.GetFallDirection(CFrame.identity, nil, 25)
+	expect((straight - forward).Magnitude < 1e-5, "no wreck falls straight ahead")
+	local nanFall = Rules.GetFallDirection(CFrame.identity, 0 / 0, 25)
+	expect((nanFall - forward).Magnitude < 1e-5, "a NaN wreck falls straight ahead")
+	local ahead = Rules.GetFallDirection(CFrame.identity, math.pi, 25)
+	expect((ahead - forward).Magnitude < 1e-5, "a wreck ahead falls straight ahead")
+	local behind = Rules.GetFallDirection(CFrame.identity, 0, 25)
+	expect(math.abs(math.deg(math.atan2(behind.X, -behind.Z))) <= 25 + 1e-5, "the fall is kept in frame")
+	local turned = Rules.GetFallDirection(CFrame.identity, math.pi * 0.9, 25)
+	expect(turned.X > 0 and turned.Z < 0, "the fall turns toward the wreck")
+	expect(math.abs(turned.Magnitude - 1) < 1e-5 and turned.Y == 0, "the fall is flat and unit")
+
+	local ramp = shuttle.RAMP
+	expect(math.abs(Rules.GetRampRadians(0) - math.rad(ramp.CLOSED_DEGREES)) < 1e-5, "ramp starts closed")
+	expect(math.abs(Rules.GetRampRadians(11) - math.rad(ramp.OPEN_DEGREES)) < 1e-5, "ramp opens")
+	expect(math.abs(Rules.GetRampRadians(14) - math.rad(ramp.CLOSED_DEGREES)) < 1e-5, "ramp closes before liftoff")
+	expect(ramp.CLOSES_AT + ramp.CLOSE_SECONDS <= shuttle.KEYS[5].at, "ramp is shut when the ship moves")
+
+	local crew = config.CREW
+	expect(#crew.STAND_POINTS == config.MAX_CREW, "a stand point for every crew member")
+	for index = 1, config.MAX_CREW do
+		local startsAt = Rules.GetCrewStartsAt(index)
+		local _, startFraction, startVisible = Rules.GetCrewFrame(index, startsAt - 0.1)
+		expect(startFraction == 0 and not startVisible, "crew wait inside the ship")
+		local standing, fraction, visible = Rules.GetCrewFrame(index, 15)
+		expect(fraction == 1 and visible, "crew finish walking by liftoff")
+		expect((standing.Position - crew.STAND_POINTS[index]).Magnitude < 1e-5, "crew reach their stand point")
+		expect(standing.LookVector.Z < -0.99, "crew turn to watch the ship")
+		local walking = Rules.GetCrewFrame(index, startsAt + 0.3)
+		expect(walking.LookVector.Z > 0.99, "crew walk toward camp")
+		expect(crew.STAND_POINTS[index].Z >= crew.RAMP_FOOT.Z, "crew stand past the ramp")
+	end
+	for index = 1, config.MAX_CREW do
+		for other = index + 1, config.MAX_CREW do
+			local gap = (crew.STAND_POINTS[index] - crew.STAND_POINTS[other]).Magnitude
+			expect(gap >= 3, "crew don't stand inside each other")
+		end
+	end
+
+	local center = Vector3.new(-24.5, 8.75, 0)
+	local sites = Rules.GetCandidateSites(center, { 80, 96 }, 12)
+	expect(#sites == 24, "every distance and bearing is a candidate")
+	for _, site in sites do
+		local flat = site.position - center
+		expect(math.abs(Vector3.new(flat.X, 0, flat.Z).Magnitude - site.distance) < 1e-4, "site sits at its distance")
+		expect(math.abs(site.outward.Magnitude - 1) < 1e-5, "site outward is a unit vector")
+		local landing = Rules.GetLandingFrame(site.position, site.outward)
+		expect((landing.LookVector - site.outward).Magnitude < 1e-5, "the nose points away from camp")
+		expect(
+			math.abs(Rules.GetYawToward(center, site.position) - site.bearingRadians) < 1e-5
+				or math.abs(math.abs(Rules.GetYawToward(center, site.position) - site.bearingRadians) - math.pi * 2)
+					< 1e-5,
+			"yaw and bearing agree"
+		)
+	end
+
+	local flatScore = Rules.ScoreSite({ 5, 5, 5, 5, 5 }, 0, 10)
+	expect(flatScore == 0, "a flat clear site near the wreck is ideal")
+	expect(Rules.ScoreSite({ 5, 7, 5, 5, 5 }, 0, 10) > flatScore, "slope costs score")
+	expect(Rules.ScoreSite({ 5, 5, 5, 5, 5 }, 1, 10) > flatScore, "a blocked camera costs score")
+	expect(Rules.ScoreSite({ 5, 5, 5, 5, 5 }, 0, 120) > flatScore, "a far wreck costs score")
+	expect(Rules.ScoreSite({ 5, 5, 5, 5, 5 }, 0, 60) == flatScore, "the wreck preference is a band")
+	expect(Rules.ScoreSite({ 5, 5, 5, 5, 5 }, 0, nil) == flatScore, "no wreck costs nothing")
+	expect(
+		Rules.ScoreSite({ 5, 5, 5, 5, 5 }, 0, 180) < Rules.ScoreSite({ 5, 8, 5, 5, 5 }, 0, 0),
+		"flat ground matters more than the wreck"
+	)
+	expect(math.abs(Rules.GetBearingOffsetDegrees(0, math.pi) - 180) < 1e-5, "opposite bearings are 180 apart")
+	expect(math.abs(Rules.GetBearingOffsetDegrees(0.1, math.pi * 2 + 0.1)) < 1e-5, "bearings wrap")
+	expect(math.abs(Rules.GetBearingOffsetDegrees(0.2, -0.2) - math.deg(0.4)) < 1e-5, "bearing offset is absolute")
+	return { casesTested = count }
+end
+return Tests

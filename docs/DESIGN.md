@@ -492,6 +492,10 @@ level 2 like the rest of POI loot and are one-shot per run.
 
 - Every expedition uses Blackout -> Collect Pickaxes -> First Contact ->
   Restore Generator -> Normal Run. Returning players repeat this gameplay.
+- A skippable 26-second cutscene plays inside Blackout on every run: the shuttle
+  lands, the crew walks out, and the shuttle is shot down as it leaves
+  ([spec](specs/run-intro-cutscene.md), [system](systems/RunIntro.md); Studio
+  only until its art is in).
 - Blackout lasts one second. Players spawn beside the inactive generator with
   empty equipment and hidden health, oxygen, hunger, and day UI. Each original
   participant can acquire one physical ground pickaxe; acquisition fills slot 1

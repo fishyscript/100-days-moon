@@ -20,6 +20,7 @@ local MiningSystem = require(script.Parent.MiningSystem)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RaidDirector = require(script.Parent.RaidDirector)
 local RescueSystem = require(script.Parent.RescueSystem)
+local RunIntroSystem = require(script.Parent.RunIntroSystem)
 local RunOpeningSystem = require(script.Parent.RunOpeningSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
@@ -697,6 +698,9 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 		end
 		ShieldGenerator.DamageShield(SHIELD_COLLAPSE.DEBUG_DRAIN_DAMAGE)
 		return `Level={ShieldGenerator.GetLevel()}:Fuel={math.floor(ShieldGenerator.GetFuelPercent() + 0.5)}`
+	elseif command.verb == "SkipIntro" then
+		assert(RunIntroSystem.StudioSkip(), "IntroSkipRefused")
+		return "IntroSkipped"
 	elseif command.verb == "StartRaid" then
 		local started, idOrReason = RaidDirector.StudioStartRaid(command.argument :: number?)
 		if not started then
@@ -798,6 +802,8 @@ local function readCommand(): boolean
 			reason = "RunNotActive"
 		elseif not reason and command.verb == "SkipOpening" then
 			reason = if RunOpeningSystem.GetPhase() == PHASES.NORMAL_RUN then "AlreadyNormalRun" else nil
+		elseif not reason and command.verb == "SkipIntro" then
+			reason = if RunIntroSystem.IsPlaying() then nil else "IntroNotPlaying"
 		elseif not reason and command.verb == "DeliverCoal" then
 			reason = coalRejection()
 		elseif not reason then

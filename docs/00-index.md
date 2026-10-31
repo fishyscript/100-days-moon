@@ -54,7 +54,7 @@ note for the area they are touching.
 - [specs/alien-remake.md](specs/alien-remake.md) — remade alien models and animations from Codex references (15-segment rigs).
 - [specs/raid-landing-fx.md](specs/raid-landing-fx.md) — wiring the raid landing effect into raid drops (approved, implemented 2026-10-25).
 - [specs/raid-landing-cinematic.md](specs/raid-landing-cinematic.md) — remove the UFO carriers and RaidDropFX; landing intro cinematic and a landing for every group (approved 2026-10-25).
-- [specs/run-intro-cutscene.md](specs/run-intro-cutscene.md) — the cutscene at the start of every run: dropped off, then stranded (draft, waiting for approval, 2026-10-30).
+- [specs/run-intro-cutscene.md](specs/run-intro-cutscene.md) — the cutscene at the start of every run: dropped off, then stranded (approved 2026-10-30, timing pass built 2026-10-31).
 
 ## UI
 
@@ -139,6 +139,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [RangedWeaponSystem](systems/RangedWeaponSystem.md)
 - [RescueSystem](systems/RescueSystem.md)
 - [RunCurrencySystem](systems/RunCurrencySystem.md)
+- [RunIntro](systems/RunIntro.md)
 - [RunOpeningSystem](systems/RunOpeningSystem.md)
 - [RunReturnSystem](systems/RunReturnSystem.md)
 - [RunSessionSystem](systems/RunSessionSystem.md)

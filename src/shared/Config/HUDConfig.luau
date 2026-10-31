@@ -97,6 +97,42 @@ local touchIcons = table.freeze({
 })
 
 return table.freeze({
+	-- Timing-pass look for the run intro; the final captions and Skip go through Figma.
+	RUN_INTRO = table.freeze({
+		SCREEN_GUI_NAME = "RunIntroOverlay",
+		FONT_ASSET = "rbxassetid://12187365364",
+		CAPTIONS = table.freeze({
+			table.freeze({ startsAt = 0.6, endsAt = 4.8, text = "CONTROL: Selene 12, you're clear to land." }),
+			table.freeze({
+				startsAt = 13.2,
+				endsAt = 17.2,
+				text = "CONTROL: Relief ship reaches you in 100 days. Keep the shield running.",
+			}),
+			table.freeze({ startsAt = 17.6, endsAt = 19.2, text = "PILOT: Control, something's coming up fast—" }),
+			table.freeze({ startsAt = 22, endsAt = 24.3, text = "CONTROL: Selene 12, respond. Selene 12?" }),
+		}),
+		-- Keeps clear of Skip on both sides, so the caption stays centred on a phone.
+		CAPTION_SIDE_INSET = 174,
+		CAPTION_MAX_WIDTH = 900,
+		CAPTION_HEIGHT_SCALE = 0.16,
+		CAPTION_BOTTOM_OFFSET = 16,
+		CAPTION_MIN_TEXT_SIZE = 14,
+		CAPTION_MAX_TEXT_SIZE = 26,
+		CAPTION_BACKGROUND_TRANSPARENCY = 0.45,
+		CAPTION_CORNER_RADIUS = 8,
+		CAPTION_PADDING = 8,
+		SKIP_TEXT = "Skip",
+		SKIP_WAITING_FORMAT = "Waiting for Crew %d/%d",
+		SKIP_WIDTH = 150,
+		-- The batch-2 secondary touch size (docs/ui/figma-workflow.md).
+		SKIP_HEIGHT = 64,
+		SKIP_MARGIN = 16,
+		SKIP_TEXT_SIZE = 18,
+		SKIP_BACKGROUND_TRANSPARENCY = 0.35,
+		-- The server opens skipping at SKIP_ENABLED_AFTER_SECONDS; a press just before it counts
+		-- for nothing, so the button comes up a moment later.
+		SKIP_BUTTON_MARGIN_SECONDS = 0.2,
+	}),
 	BANNER = table.freeze({
 		FONT_ASSET = "rbxassetid://12187365364",
 		LINE_IMAGE = "rbxassetid://81067042279771",

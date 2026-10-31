@@ -10,6 +10,7 @@ local ClassConfig = require(script.Parent:WaitForChild("ClassConfig"))
 local ClassMenuConfig = require(script.Parent:WaitForChild("ClassMenuConfig"))
 local OutcropConfig = require(script.Parent:WaitForChild("OutcropConfig"))
 local POILODConfig = require(script.Parent:WaitForChild("POILODConfig"))
+local RunIntroConfig = require(script.Parent:WaitForChild("RunIntroConfig"))
 
 type ResourceDefinition = {
 	uiColor: Color3,
@@ -74,6 +75,7 @@ local GameConfig = {
 	},
 	FOUNDATION = FoundationConfig,
 	WORLD_LIGHTING = WorldLightingConfig,
+	RUN_INTRO = RunIntroConfig,
 	CLASSES = ClassConfig,
 	LOBBY_CLASSES = ClassMenuConfig,
 	PLACE_IDS = {

@@ -360,6 +360,12 @@ local function scenario(options)
 		LoadoutSystem = loadout,
 		OnboardingAnalyticsSystem = analytics,
 		RaidDirector = raid,
+		-- The intro is off here, so these scenarios keep the plain one-second Blackout.
+		RunIntroSystem = {
+			Prepare = function()
+				return false
+			end,
+		},
 		RunState = run,
 		ShieldGenerator = shield,
 		TutorialProgressSystem = {

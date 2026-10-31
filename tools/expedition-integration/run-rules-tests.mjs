@@ -156,7 +156,7 @@ local function loadModule(ref)
   local chunk=assert(loadstring(assert(sources[name],name),name))
   setfenv(chunk,setmetatable({
     task={wait=function() end},script=node(name),require=loadModule,game={GetService=function(_,service) return node(service) end},
-    Vector2=vector2Constructor,Vector3=armVector,CFrame=if name=="FabricatorArmRig" or name=="FabricatorArmRigTests" or name=="RaidCutsceneShotRules" or name=="RaidCutsceneShotRulesTests" or name=="RaidCutsceneRuntimeTests" then rigidFrame else constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
+    Vector2=vector2Constructor,Vector3=armVector,CFrame=if name=="FabricatorArmRig" or name=="FabricatorArmRigTests" or name=="RaidCutsceneShotRules" or name=="RaidCutsceneShotRulesTests" or name=="RaidCutsceneRuntimeTests" or name=="RunIntroShotRules" or name=="RunIntroShotRulesTests" then rigidFrame else constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
     typeof=function(v) return if type(v)=="table" and rawget(v,"__type") then v.__type else host.typeof(v) end,
     NumberSequence=constructor,NumberSequenceKeypoint=constructor,ColorSequence=constructor,ColorSequenceKeypoint=constructor,
     NumberRange=constructor,Rect=constructor,Font=constructor,Enum=node("Enum"),Random=randomDouble,
@@ -187,7 +187,7 @@ fs.mkdirSync('tmp/expedition-integration', { recursive: true });
 const file = path.join(root, 'tmp/expedition-integration/rules-bundle.luau');
 fs.writeFileSync(file, bundle);
 const tests = process.argv.slice(2);
-if (!tests.length) tests.push('ShieldCollapseRulesTests', 'RaidPresentationRuntimeTests', 'RaidCutsceneRuntimeTests', 'RaidCutsceneTimelineTests', 'RaidCutsceneShotRulesTests', 'RaidLandingRulesTests', 'FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'CacheLootRulesTests', 'ScreenEdgeRulesTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
+if (!tests.length) tests.push('ShieldCollapseRulesTests', 'RaidPresentationRuntimeTests', 'RaidCutsceneRuntimeTests', 'RaidCutsceneTimelineTests', 'RaidCutsceneShotRulesTests', 'RaidLandingRulesTests', 'RunIntroTimelineTests', 'RunIntroShotRulesTests', 'RunIntroRequestTests', 'FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'CacheLootRulesTests', 'ScreenEdgeRulesTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
 const result = spawnSync(path.join(root, 'tmp/class-integration/luau-cli/luau.exe'), [file, '-a', ...tests], { encoding: 'utf8' });
 process.stdout.write(result.stdout || ''); process.stderr.write(result.stderr || '');
 process.exitCode = result.status ?? 1;

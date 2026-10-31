@@ -15,6 +15,7 @@ local EnemySystem = require(script.Parent.EnemySystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RaidDirector = require(script.Parent.RaidDirector)
+local RunIntroSystem = require(script.Parent.RunIntroSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
@@ -644,6 +645,21 @@ local function beginFirstContact()
 	end
 end
 
+-- A skip moves the intro's end, so this follows the intro instead of a fixed timestamp.
+-- Late arrivals are placed here too, or they would stand at a SpawnLocation until it ends.
+local function waitForIntro(token: number): boolean
+	while not RunIntroSystem.IsFinished() do
+		if token ~= lifecycleToken or not RunState.IsActive() or currentSnapshot.phase ~= PHASES.BLACKOUT then
+			return false
+		end
+		for _, player in Players:GetPlayers() do
+			placeInitialParticipant(player)
+		end
+		task.wait(CONFIG.SCHEDULE_POLL_SECONDS)
+	end
+	return token == lifecycleToken and RunState.IsActive() and currentSnapshot.phase == PHASES.BLACKOUT
+end
+
 local function beginRunOpening()
 	releaseConstructionCinematic(nil)
 	lifecycleToken += 1
@@ -667,11 +683,13 @@ local function beginRunOpening()
 		player:SetAttribute(REFUELING.SEEDED_ATTRIBUTE_NAME, false)
 	end
 	local now = Workspace:GetServerTimeNow()
+	-- Blackout keeps one revision: an intro publishes its latest possible end up front.
+	local introPlays = RunIntroSystem.Prepare()
 	currentSnapshot = {
 		phase = PHASES.BLACKOUT,
 		revision = currentSnapshot.revision + 1,
 		phaseStartedAt = now,
-		phaseEndsAt = now + getTiming("BLACKOUT_SECONDS"),
+		phaseEndsAt = now + (if introPlays then RunIntroSystem.GetLatestSeconds() else getTiming("BLACKOUT_SECONDS")),
 	}
 	Workspace:SetAttribute(ATTRIBUTES.VITALS_REVEAL_ENDS_AT, 0)
 	Workspace:SetAttribute(CONSTRUCTION.GENERATOR_STARTED_AT_ATTRIBUTE, 0)
@@ -681,6 +699,9 @@ local function beginRunOpening()
 	publishSnapshot(currentSnapshot)
 	refreshPresentation(currentSnapshot.phase)
 	phaseChanged:Fire(table.clone(currentSnapshot))
+	if introPlays then
+		RunIntroSystem.Begin()
+	end
 	OnboardingAnalyticsSystem.RecordOpeningMilestone("RunStarted")
 	for _, player in Players:GetPlayers() do
 		placeInitialParticipant(player)
@@ -689,7 +710,11 @@ local function beginRunOpening()
 		end
 	end
 	task.spawn(function()
-		if not waitUntil(currentSnapshot.phaseEndsAt or now, token, PHASES.BLACKOUT) then
+		if introPlays then
+			if not waitForIntro(token) then
+				return
+			end
+		elseif not waitUntil(currentSnapshot.phaseEndsAt or now, token, PHASES.BLACKOUT) then
 			return
 		end
 		local collectionSeconds = if isStudioFastMode()

@@ -2059,3 +2059,31 @@ controls spec decision, then the raid pacing measurement.
 - **Open (verify):** the published manifest's POI field, whether the crew template
   matches the player suit, haze on the sky shots, and phone streaming around the
   landing site. All are listed in the spec.
+
+## 2026-10-31 - Claude - Run intro timing pass, and the client startup stall
+
+- **Changed:** the human approved [run-intro-cutscene](specs/run-intro-cutscene.md)
+  with all six recommended decisions (chat, 2026-10-30), then asked for the timing
+  pass. Built [RunIntro](systems/RunIntro.md): the server state machine, the
+  `RunIntroRequest` packet, the wait in the opening, the client hand-off from the
+  loader, all six shots, captions and Skip, using Part stand-ins and no sound. It
+  plays in Studio only while `USE_STAND_IN` is on. Added the `SkipIntro` hook
+  command and `StudioPlayRunIntro`. The flashlight, breathing and boundary line now
+  stay out of the scene.
+- **Also fixed:** the old `LifecycleReady` stall. `CraftingUIController.Init` hung
+  on `GetTextBoundsAsync` with the HUD font, which stopped every later controller
+  and kept the loader up, so the intro didn't show in those sessions. The menu now
+  builds on its own thread ([FabricatorMenu](systems/FabricatorMenu.md)).
+- **Rojo:** the server running since 2026-10-26 had stopped seeing file changes. It
+  was restarted, and the human reconnected the plugin.
+- **Status:** the timing pass is done. All 66 offline runners pass, luau-lsp reports
+  nothing in the new files, and a separate reviewer's five findings are fixed.
+  Played solo in Studio, seed 104729: 25.9 s on schedule, skip by Space, mouse and
+  hook, reduced motion and the intro-off path all work, and the console shows no
+  intro errors ([results](specs/run-intro-cutscene.md#timing-pass-results-2026-10-31)).
+- **Next:** the human plays it and judges the pacing. Then build step 2, the
+  shuttle: a sample render for a verdict first.
+- **Open (verify):** two-client skip, late joins, a rejoin, a run ending mid-intro,
+  phone and tablet, and other seeds are all unplayed. Analytics for started, skipped
+  and finished aren't in yet. The real shuttle needs its own lights, because the
+  Moon's global light is zero.

@@ -1,7 +1,8 @@
 # Run intro cutscene: dropped off, then stranded
 
-Status: **draft, waiting for the human's approval** (written 2026-10-30). No
-code, models, VFX or sounds have been made. Open decisions are at the end.
+Status: **approved 2026-10-30** with all six recommended decisions (chat).
+Build step 1, the timing pass, is done (2026-10-31); its playtest results are in
+[Timing pass results](#timing-pass-results-2026-10-31). Decisions are at the end.
 
 ## Goal
 
@@ -135,7 +136,7 @@ changes: every model and effect in the cutscene is client-local.
 
 The wait in `beginRunOpening` changes too. Today it waits on a fixed timestamp
 (`waitUntil(currentSnapshot.phaseEndsAt or now, …)`), which can't follow a skip.
-With an intro, it loops on `RunIntroSystem.IsFinished(token)` with the same
+With an intro, it loops on `RunIntroSystem.IsFinished()` with the same
 lifecycle checks, retrying `placeInitialParticipant` each pass. Today that retry
 only starts after Blackout, so a late arrival would otherwise stand at a map
 SpawnLocation until the intro ends. Placement is a `PivotTo`, which works on an
@@ -146,7 +147,7 @@ or a timestamp. If no landing site has ground, the server warns, finishes the
 intro at once and the client restores from black. A run ending or a new
 lifecycle token clears the state and releases the flag.
 
-**Landing site.** `RunIntroShotRules.ChooseLandingSite` scores 12 bearings at
+**Landing site.** `RunIntroSystem` scores, with `RunIntroShotRules`, 12 bearings at
 `DISTANCE_STUDS` (80, 88, 96) from the generator, outside the 48-stud opening
 ring and inside the 128-stud reveal radius. Heights come from
 `MapGenerationSystem.GetSurfaceHeight` at the hull centre and four feet. It
@@ -160,7 +161,7 @@ published manifest field; the builder's `POIReservation` has `poiId` and
 
 ### Client: `RunIntroController`
 
-A new controller near the other cinematic controllers (priority 94), following
+A new controller after the other cinematic controllers (priority 97), following
 [GeneratorConstructionCameraController](../../src/client/Controllers/GeneratorConstructionCameraController.luau).
 The order at the start is the risky part, for four reasons found in the code:
 
@@ -222,6 +223,8 @@ until `RestoreAt`. It never waits on anything else.
 - `BreathingAudioController` plays whenever the player is outside an active
   shield, so breathing would run under the silent beats. Add the local flag to
   its `shouldPlay()`.
+- `CameraFlashlightController` follows the camera, so its beam drifts across the
+  shots. It turns off under the same flag (found in the timing pass).
 
 **Motion.** The shuttle and camera use keyed splines in `RunIntroConfig`,
 relative to the landing CFrame. That keeps them seekable and tunable without an
@@ -427,7 +430,8 @@ like `WORLD_LIGHTING`.
 | `REQUEST_MIN_INTERVAL_SECONDS` | 0.25 |
 | `SKIP_ENABLED_AFTER_SECONDS` | 1.5 |
 | `SKIP_FADE_SECONDS`, `RETURN_HOLD_SECONDS`, `RETURN_FADE_SECONDS` | 0.4, 0.5, 0.5 |
-| `SHOTS` | Start, end, field of view, camera and shuttle keys per shot |
+| `SHOTS` | Start, end, field of view and camera keys per shot |
+| `SHUTTLE` | One position and rotation track across the scene, plus `FALL` and `RAMP` |
 | `CREW` | Stagger, ramp path, stand points, facing |
 | `LANDING.DISTANCE_STUDS`, `BEARING_COUNT`, `WRECK_PREFERENCE_DEGREES` | {80, 88, 96}, 12, 60 |
 | `CUES` | Start time, end time for sustained cues, template or sound name, for every VFX and sound |
@@ -521,8 +525,43 @@ Headless Studio can check the server timeline but not the visuals, so those stay
 (verify) until someone watches them
 ([StudioDebugHook](../systems/StudioDebugHook.md)).
 
+## Timing pass results (2026-10-31)
+
+Played in Studio on the Game place, seed 104729, solo at 1365×768, with the
+stand-in shuttle and no sound.
+
+| Check | Result |
+|---|---|
+| Client ready to shots | `Pending` to `Playing` in 1.76 s |
+| Length | `Playing` plus lead to `CollectPickaxes`: 25.9 s, on schedule |
+| Hand-back | First person at the spawn slot, unanchored, leases, camera and CoreGui restored, pickaxe clock intact |
+| Shots | Shots 2, 3, 4, 5 and 6 captured; shot 1 not captured in a usable frame |
+| Skip, Space | Vote 1/1, fade at once, gameplay 1.4 s later |
+| Skip, mouse | Click on the button registered, same result |
+| `SkipIntro` hook | Gameplay in 1.41 s, then `SkipOpening` reached Day 1; refused when nothing is playing |
+| Intro off (fast mode) | State `Off`, `SkipOpening` reached Day 1 in 10 s |
+| Reduced motion | The camera stops travelling within a shot when it's turned on |
+| Console | No intro errors or warnings |
+
+Found and fixed during the pass:
+
+- The player's flashlight beam drifted across the shots.
+- Shot 6 tilted the crew out of frame. It sits closer now, and
+  `lockFieldOfView` stops narrow screens widening it into camp, which a rule test
+  caught at 4:3.
+- `CraftingUIController.Init` waited on `GetTextBoundsAsync` with the HUD font.
+  That call hung in some Studio sessions, so no later controller started and the
+  loader stayed up, which is the cause of the old `LifecycleReady` stall. The menu
+  now builds on its own thread ([FabricatorMenu](../systems/FabricatorMenu.md)).
+
+Not checked yet: two clients, late joins, a rejoin, a run ending mid-intro, phone
+and tablet, and other seeds.
+
 ## Risks
 
+- **Scene lighting.** The Moon's global light is zero, so an unlit model is close
+  to invisible in shots 1-3 (seen in the pass). The real shuttle needs its own
+  lights, such as a beacon, cabin glow and thruster light on the ground.
 - **First-session drop-off.** New players wait about 26 s more before they can
   act, on the platform where patience is shortest. Log started, skipped and
   finished through the onboarding analytics path, without renumbering the funnel
@@ -543,18 +582,15 @@ Headless Studio can check the server timeline but not the visuals, so those stay
   Confirm at build that `RaidCutsceneController` doesn't reset the store while the
   intro owns it (verify).
 
-## Decisions for the human
+## Decisions (approved 2026-10-30)
 
-1. **Story sheet.** Do the six shots and four captions work, or should any words
-   or beats change? Recommended: approve, then judge pacing in the timing pass.
-2. **Streak colour.** Green like the raid landing, or the red from the story
-   question? Recommended: green.
-3. **Party skip.** Everyone must press, or a majority? Recommended: everyone, so a
-   new player in a veteran party still sees it.
-4. **Start gate.** Accept one new packet and a wait of up to 6 s so slow phones
-   see the start? Recommended: yes. Without it, the cutscene starts on a fixed
-   clock and slow loaders miss the opening shots.
-5. **Score.** Try a generated low drone, or keep ambience only? Recommended: try
-   it, with ambience as the fallback.
-6. **Audio quota.** Complete Roblox ID verification (100 uploads a month), or
-   spread the sounds over two months? Recommended: verify, if you're happy to.
+1. **Story sheet:** the six shots and four captions stand. Pacing gets judged in
+   the timing pass.
+2. **Streak colour:** green, like the raid landing.
+3. **Party skip:** everyone connected must press, so a new player in a veteran
+   party still sees it.
+4. **Start gate:** one new packet and a wait of up to 6 s, so slow phones see
+   the start.
+5. **Score:** try a generated low drone, with ambience as the fallback.
+6. **Audio quota:** complete Roblox ID verification for 100 uploads a month. The
+   human does this; until then, the limit is 10 a month.

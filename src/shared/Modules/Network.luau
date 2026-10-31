@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ByteNet = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("ByteNet"))
+local RunIntroRequestRules = require(script.Parent.RunIntroRequestRules)
 
 local NAMESPACE_NAME = "HundredDaysMoon"
 
@@ -152,6 +153,9 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 		}),
 		LoadoutDropRequest = ByteNet.definePacket({
 			value = ByteNet.bool,
+		}),
+		RunIntroRequest = ByteNet.definePacket({
+			value = ByteNet.uint8,
 		}),
 		MiningRequest = ByteNet.definePacket({
 			value = ByteNet.struct({
@@ -393,4 +397,5 @@ return table.freeze({
 	RangedRejectReason = RangedRejectReason,
 	CombatDamageKind = CombatDamageKind,
 	RescueFeedbackCode = RescueFeedbackCode,
+	RunIntroAction = RunIntroRequestRules.Action,
 })

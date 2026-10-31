@@ -39,6 +39,7 @@ local function shouldPlay(): boolean
 		and localPlayer:GetAttribute("RunParticipant") == true
 		and localPlayer:GetAttribute("IsAlive") == true
 		and localPlayer:GetAttribute("IsInsideShield") ~= true
+		and localPlayer:GetAttribute(GameConfig.RUN_INTRO.LOCAL_ACTIVE_ATTRIBUTE_NAME) ~= true
 		and visorFullyClosed
 end
 
@@ -182,6 +183,7 @@ function BreathingAudioController.Init()
 	Workspace:GetAttributeChangedSignal("RunState"):Connect(updatePlayback)
 	localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(updatePlayback)
 	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(updatePlayback)
+	localPlayer:GetAttributeChangedSignal(GameConfig.RUN_INTRO.LOCAL_ACTIVE_ATTRIBUTE_NAME):Connect(updatePlayback)
 	localPlayer:GetAttributeChangedSignal("IsInsideShield"):Connect(updateShieldState)
 	VisorController.OnLocalPresentationChanged(updateVisorPresentation)
 	updatePlayback()

@@ -2213,13 +2213,12 @@ controls spec decision, then the raid pacing measurement.
   plays the dust at landing and liftoff. Details are in the
   [brief](assets/run-intro-vfx.md).
 - **Status:** played solo on seed 104729 with no warnings. Frames show the jets on the way down
-  and at liftoff, and the dust at touchdown. Waiting for the human's verdict.
+  and at liftoff, and the dust at touchdown. The human approved both (chat, 2026-11-01).
 - **Studio:** the network stalled again 58 minutes after launch, and the ship vanished from a
   run because its meshes never loaded, while its particles still played. A restart cleared it.
   The human saved the place first. Rodeo was still running after the restart, so it's still only
   a suspect: it logged 121,987 failed connections in the stalled session.
-- **Next:** the human plays it and gives a verdict. Then decide the wreck problem below, then
-  build step 4, the sounds.
+- **Next:** the human decides the wreck problem below. Then build step 4, the sounds.
 - **Open (verify):** seed 104729 has seven `CrashedCargoLander` POIs, and one is 102 studs from
   the landing site, so players can see the wreck of this ship before it crashes. Hiding them
   for the intro is real work, because the map streams in. Also open: the liftoff dust in a frame,

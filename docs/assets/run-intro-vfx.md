@@ -11,8 +11,8 @@ by [RunIntroEffects](../../src/client/Modules/RunIntroEffects.luau) through
 |---|---|---|
 | `SkyStreakHit` | 5 | Built and wired. The human approved the look from frames (chat, 2026-11-01) |
 | `ShuttleFireTrail` | 5 | Built and wired. The human approved it after playing it (chat, 2026-11-01) |
-| `ShuttleThruster` | 1, 2, 4 | Built and wired. Waiting for the human's verdict |
-| `ShuttleGroundDust` | 1, 2, 4 | Built and wired. Waiting for the human's verdict |
+| `ShuttleThruster` | 1, 2, 4 | Built and wired. The human approved it (chat, 2026-11-01) |
+| `ShuttleGroundDust` | 1, 2, 4 | Built and wired. The human approved it (chat, 2026-11-01) |
 
 All four templates are in `ReplicatedStorage.Shared.Assets.VFX` in the Game place. They're
 Studio-owned, so they exist only in the place file and need it saved. Frames:

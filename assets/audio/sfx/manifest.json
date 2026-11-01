@@ -23,6 +23,78 @@
       "usedBy": "RunIntroController, config GameConfig.RUN_INTRO.MUSIC.ASSET_ID",
       "notes": "The human picked take 2 (chat, 2026-10-31). It's audible from 1.3 s to 8.7 s and peaks at 5.6 s, so it starts at 23.8 s in the scene: the peak lands on the title at 29.4 s, and it dies away as the screen goes black at 32.4 s. Peak sample is only 0.18 of full scale, so RUN_INTRO.MUSIC.VOLUME is above 1.",
       "chosen": 2
+    },
+    {
+      "id": "intro_radio_squelch",
+      "prompt": "One short radio squelch: the crackle of an old two-way radio keying up, a tiny burst of static and then a soft click. Close and dry, no reverb tail. No voices, no music.",
+      "durationSeconds": 0.8,
+      "promptInfluence": 0.7,
+      "chosen": null,
+      "usedBy": "Run intro captions, played as each caption appears",
+      "notes": "Plays with captions 1-4 (docs/specs/run-intro-cutscene.md). Frequent, so it has to stay short and quiet."
+    },
+    {
+      "id": "intro_shuttle_descent",
+      "prompt": "A heavy spacecraft descending overhead, heard muffled from inside a space helmet: a deep rocket thruster rumble building steadily louder and lower, with a shaking sub-bass throb and a thin hiss, felt more than heard, then cutting off abruptly at the end. Cinematic sci-fi. No wind, no music, no voices.",
+      "durationSeconds": 7,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "Run intro shots 1 and 2",
+      "notes": "The ship comes down from 0 s and touches down at 6.4 s, when the lift jets cut (RUN_INTRO.SHUTTLE.THRUSTER_LIGHT.LANDS_AT). Line the cut-off up with touchdown in code."
+    },
+    {
+      "id": "intro_touchdown",
+      "prompt": "A huge metal spacecraft settling onto rocky ground, heard muffled from inside a space helmet: one deep heavy thud through its landing struts, hydraulic legs compressing with a long pneumatic hiss, then a few metal creaks and ticks as the hull settles. No engines, no music, no voices.",
+      "durationSeconds": 2.5,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "Run intro shot 2",
+      "notes": "One-shot at touchdown, 6.4 s."
+    },
+    {
+      "id": "intro_ramp_hydraulics",
+      "prompt": "A heavy steel cargo ramp unlocking and lowering, heard muffled from inside a space helmet: a loud mechanical latch clunk, a smooth hydraulic whine, and a soft metal thud as it reaches the ground. Sci-fi. No music, no voices.",
+      "durationSeconds": 2,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "Run intro shot 3",
+      "notes": "The ramp opens from 8.5 s over 1.3 s (RUN_INTRO.SHUTTLE.RAMP). It closes faster at 12.9 s, and this sound may play again there."
+    },
+    {
+      "id": "intro_shuttle_liftoff",
+      "prompt": "Spacecraft rocket engines igniting and lifting off, heard muffled from inside a space helmet: a sharp ignition thump, then a deep shaking roar that slowly rises in pitch and fades away as the ship climbs out of sight. Cinematic sci-fi. No wind, no music, no voices.",
+      "durationSeconds": 6,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "Run intro shot 4",
+      "notes": "Ignition at 13.6 s (RUN_INTRO.SHUTTLE.THRUSTER_LIGHT.LIFTS_AT). It has to be gone by the hit at 19.2 s."
+    },
+    {
+      "id": "intro_sky_explosion",
+      "prompt": "A distant explosion high overhead, heard muffled through a space helmet: one deep soft boom with a low sub-bass thump and a long dull rolling tail. Far away, heavy and ominous, no crackle, no nearby debris. No music, no voices.",
+      "durationSeconds": 4,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "Run intro shot 5",
+      "notes": "One-shot at the hit, 19.2 s (RUN_INTRO.SKY_STAGE.HIT_AT). The spec says to try Temp.BIG IMPACT HIT 11 first; generated as well so the human can compare by ear."
+    },
+    {
+      "id": "intro_radio_cut",
+      "prompt": "Radio contact violently cut off: a harsh burst of digital static and interference that breaks up and stutters, then drops suddenly into dead silence. No voices, no music.",
+      "durationSeconds": 2,
+      "promptInfluence": 0.6,
+      "chosen": null,
+      "usedBy": "Run intro shots 5 and 6; also fills the blank GameConfig.AUDIO.ONBOARDING_V2 RADIO_INTERFERENCE slot",
+      "notes": "Cuts caption 3 off at the hit, 19.2 s."
+    },
+    {
+      "id": "camp_power_down",
+      "prompt": "A distant base losing power: an electrical buzz stuttering, a few heavy relays clunking off one after another, then a long descending power-down whine fading into silence. Lonely and tense sci-fi. No alarms, no music, no voices.",
+      "durationSeconds": 3,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "Run intro shot 6",
+      "notes": "The camp lights flicker from 23.0 s and go out at 24.4 s (RUN_INTRO.STAND_IN.CAMP_LIGHTS). The music starts at 23.8 s, first heard about 25.1 s, so this sits just ahead of it."
     }
   ]
 }

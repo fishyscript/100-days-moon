@@ -18,7 +18,6 @@ local CONFIG = GameConfig.RUN_INTRO
 local ATTRIBUTES = CONFIG.ATTRIBUTES
 local STATES = CONFIG.STATES
 local LANDING = CONFIG.LANDING
-local WRECK_POI_ID = "CrashedCargoLander"
 
 type Landing = { frame: CFrame, wreckYaw: number, campDistance: number }
 
@@ -130,7 +129,7 @@ local function getWreckYaw(from: Vector3): number?
 	local nearest: Vector3? = nil
 	local nearestDistance = math.huge
 	for _, poi in manifest.pois do
-		if poi.poiId == WRECK_POI_ID then
+		if poi.poiId == CONFIG.LANDING.WRECK_POI_ID then
 			local position = Vector3.new(poi.x, from.Y, poi.z)
 			local distance = (position - from).Magnitude
 			if distance < nearestDistance then

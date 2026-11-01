@@ -18,6 +18,7 @@ local RaidCutsceneStore = require(ReplicatedStorage.Shared.UI.Foundation.RaidCut
 local RunIntroStore = require(ReplicatedStorage.Shared.UI.Foundation.RunIntroStore)
 local VisibilityLease = require(script.Parent.Parent.Modules.CinematicVisibilityLease)
 local StandIn = require(script.Parent.Parent.Modules.RunIntroStandIn)
+local Wrecks = require(script.Parent.Parent.Modules.RunIntroWrecks)
 local CameraMode = require(script.Parent.CameraModeController)
 local CraftingFlow = require(script.Parent.CraftingFlowController)
 local Helmet = require(script.Parent.HelmetPostProcessingController)
@@ -38,6 +39,7 @@ type Session = {
 	lineStarted: boolean,
 	hiddenParts: { [BasePart]: boolean },
 	hiddenDecals: { [Decal]: boolean },
+	wrecks: Wrecks.Wrecks?,
 	nextHideAt: number,
 	token: number?,
 	visibilityToken: number?,
@@ -302,6 +304,11 @@ local function restoreScene(current: Session)
 	player:SetAttribute(CONFIG.LOCAL_ACTIVE_ATTRIBUTE_NAME, false)
 	RunIntroStore.SetState({ caption = "", skipVisible = false, titleAlpha = 0, titleSeconds = TITLE.FADE_OUT_SECONDS })
 	showCharacters(current)
+	local wrecks = current.wrecks
+	current.wrecks = nil
+	if wrecks then
+		Wrecks.Show(wrecks)
+	end
 	local scene = current.scene
 	current.scene = nil
 	if scene then
@@ -591,6 +598,7 @@ local function prepareMusic(current: Session): Sound?
 end
 
 local function prepare(current: Session)
+	current.wrecks = Wrecks.Hide()
 	local streamed = false
 	task.spawn(function()
 		pcall(function()
@@ -669,6 +677,7 @@ local function beginSession()
 		lineStarted = false,
 		hiddenParts = {},
 		hiddenDecals = {},
+		wrecks = nil,
 		nextHideAt = 0,
 		token = nil,
 		visibilityToken = nil,

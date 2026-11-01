@@ -660,6 +660,17 @@ one player, so six crew walking out together hasn't been seen.
 Not checked yet: other landing sites, where a rock can sit in front of the touchdown camera as
 it does on this seed, and phone and tablet sizes.
 
+## Hiding the wrecks (2026-11-01)
+
+Seed 104729 has three `CrashedCargoLander` POIs, and the nearest is 102 studs from the landing
+site, so the wreck of this ship could be seen on the horizon before it crashed. The human
+chose to hide them (chat, 2026-11-01). Each client hides them for the intro and shows them
+again under black. This overrides "Reused, unchanged" for the wreck in [Models](#models) only
+for the length of the intro.
+
+In Play, all 83 parts on all three wrecks were hidden at 8.5 s, and all were back after a full
+run and after a skip at 4 s.
+
 ## Risks
 
 - **Scene lighting.** The Moon's global light is zero, so an unlit model is close

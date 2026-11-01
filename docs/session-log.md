@@ -2218,9 +2218,19 @@ controls spec decision, then the raid pacing measurement.
   run because its meshes never loaded, while its particles still played. A restart cleared it.
   The human saved the place first. Rodeo was still running after the restart, so it's still only
   a suspect: it logged 121,987 failed connections in the stalled session.
-- **Next:** the human decides the wreck problem below. Then build step 4, the sounds.
-- **Open (verify):** seed 104729 has seven `CrashedCargoLander` POIs, and one is 102 studs from
-  the landing site, so players can see the wreck of this ship before it crashes. Hiding them
-  for the intro is real work, because the map streams in. Also open: the liftoff dust in a frame,
-  because `screen_capture` blocks around liftoff (frame times there are fine), phones, other
-  landing sites, and the older items above.
+- **Next:** see the next entry.
+- **Open (verify):** the liftoff dust in a frame, because `screen_capture` blocks around liftoff
+  (frame times there are fine), phones, other landing sites, and the older items above.
+
+## 2026-11-01 - Claude - Run intro hides the wrecks
+
+- **Changed:** seed 104729 has three `CrashedCargoLander` POIs, and one is 102 studs from the
+  landing site, so players could see the wreck of this ship before it crashed. The human chose
+  to hide them (chat, 2026-11-01). Added
+  [RunIntroWrecks](../src/client/Modules/RunIntroWrecks.luau), which hides them on each client
+  and restores them under black. `WRECK_POI_ID` moved into config.
+- **Status:** in Play, all 83 parts on all three wrecks hid during the intro and came back after
+  a full run and after a skip. No warnings.
+- **Next:** build step 4, the sounds: manifest, takes, the human's audition, upload, wiring.
+- **Open (verify):** rescue astronauts beside a wreck stay visible, which is harmless here at
+  over 200 studs. Other seeds are unchecked.

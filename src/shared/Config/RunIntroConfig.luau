@@ -271,6 +271,9 @@ return table.freeze({
 		DISTANCE_STUDS = { 80, 88, 96 },
 		BEARING_COUNT = 12,
 		WRECK_PREFERENCE_DEGREES = 60,
+		WRECK_POI_ID = "CrashedCargoLander",
+		POI_ID_ATTRIBUTE = "POIId",
+		POI_FOLDER_PATH = { "GameMap", "Generated", "POIs" },
 		-- Hull centre and the four feet.
 		FOOTPRINT_OFFSETS = {
 			Vector3.zero,

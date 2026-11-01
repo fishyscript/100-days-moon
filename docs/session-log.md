@@ -2197,14 +2197,31 @@ controls spec decision, then the raid pacing measurement.
   toward shot 5's held camera, because the shuttle is 427 studs away and the Atmosphere washes
   particles out at 50-80 studs. Details are in the
   [brief](assets/run-intro-vfx.md).
-- **Status:** the human approved the hit from frames (chat, 2026-11-01). Both effects played
-  at full speed in Play, solo on seed 104729, with no warnings and nothing left behind. The
-  human hasn't given a verdict on the fall, or seen any of it at full speed. The templates are
-  Studio-owned, so the place needs saving.
-- **Next:** the human plays it and gives a verdict on the fall. Then `ShuttleThruster` and
-  `ShuttleGroundDust`, which can't use the sky stage because their shots move. Then build step
-  4, the sounds.
+- **Status:** the human approved the hit from frames and the fall after playing it (chat,
+  2026-11-01). Both played at full speed in Play, solo on seed 104729, with no warnings and
+  nothing left behind.
+- **Next:** see the next entry.
 - **Rojo:** a new file written during a live session reached the server but not Studio, while
   edits to existing files came through. Moving the file out and back made Rojo send it.
 - **Open (verify):** the flash and streak in a Play capture, phones, other landing sites, and
   the older items in the entries above.
+
+## 2026-11-01 - Claude - Run intro thrusters and ground dust
+
+- **Changed:** built `ShuttleThruster` and `ShuttleGroundDust`, so every effect in the spec now
+  exists. `RunIntroShuttle` copies the jets onto the ship's attachments, and `RunIntroEffects`
+  plays the dust at landing and liftoff. Details are in the
+  [brief](assets/run-intro-vfx.md).
+- **Status:** played solo on seed 104729 with no warnings. Frames show the jets on the way down
+  and at liftoff, and the dust at touchdown. Waiting for the human's verdict.
+- **Studio:** the network stalled again 58 minutes after launch, and the ship vanished from a
+  run because its meshes never loaded, while its particles still played. A restart cleared it.
+  The human saved the place first. Rodeo was still running after the restart, so it's still only
+  a suspect: it logged 121,987 failed connections in the stalled session.
+- **Next:** the human plays it and gives a verdict. Then decide the wreck problem below, then
+  build step 4, the sounds.
+- **Open (verify):** seed 104729 has seven `CrashedCargoLander` POIs, and one is 102 studs from
+  the landing site, so players can see the wreck of this ship before it crashes. Hiding them
+  for the intro is real work, because the map streams in. Also open: the liftoff dust in a frame,
+  because `screen_capture` blocks around liftoff (frame times there are fine), phones, other
+  landing sites, and the older items above.

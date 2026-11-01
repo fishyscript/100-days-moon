@@ -10,14 +10,15 @@ by [RunIntroEffects](../../src/client/Modules/RunIntroEffects.luau) through
 | Effect | Shots | Status |
 |---|---|---|
 | `SkyStreakHit` | 5 | Built and wired. The human approved the look from frames (chat, 2026-11-01) |
-| `ShuttleFireTrail` | 5 | Built and wired, tuned on the in-game frames. Waiting for the human's verdict |
-| `ShuttleThruster` | 1, 2, 4 | Not built |
-| `ShuttleGroundDust` | 1, 2, 4 | Not built |
+| `ShuttleFireTrail` | 5 | Built and wired. The human approved it after playing it (chat, 2026-11-01) |
+| `ShuttleThruster` | 1, 2, 4 | Built and wired. Waiting for the human's verdict |
+| `ShuttleGroundDust` | 1, 2, 4 | Built and wired. Waiting for the human's verdict |
 
-Both templates are in `ReplicatedStorage.Shared.Assets.VFX` in the Game place. They're
+All four templates are in `ReplicatedStorage.Shared.Assets.VFX` in the Game place. They're
 Studio-owned, so they exist only in the place file and need it saved. Frames:
-[from the shot camera](../../assets/vfx/SkyStreakHit/review/sky-hit-beats.png) and
-[in the game](../../assets/vfx/SkyStreakHit/review/sky-hit-in-game.png).
+[the hit from the shot camera](../../assets/vfx/SkyStreakHit/review/sky-hit-beats.png),
+[the hit in the game](../../assets/vfx/SkyStreakHit/review/sky-hit-in-game.png) and
+[landing and liftoff in the game](../../assets/vfx/ShuttleThruster/review/landing-and-liftoff.png).
 
 ## The sky stage
 
@@ -73,6 +74,34 @@ at their cues.
 Layers: FlameHot, FlameBody, SmokeTail, Sparks (102 particles a second for 3.2 s), plus Pop1
 and Pop2 at 0.85 s and 1.6 s, so the fall burns unevenly. That's at the mobile guide.
 
+## ShuttleThruster
+
+A template of emitters, not a played effect. `RunIntroShuttle` copies its `Lift` set onto the
+four `ThrusterLift*` attachments and its `Main` set onto the two `ThrusterMain*` attachments
+when the scene builds. Each set is a VelocityParallel `Jet` and a soft `Bell` at the nozzle,
+locked to the ship and drawn with `SkyGlow`.
+
+The lift jets follow the thruster light: on until touchdown at 6.4 s, then from 13.6 s until
+the hit. The main engines run from 13.6 s until the hit (measured in Play: lit at 13.61 s, off
+at 19.30 s). The ship lands flat, so only the lift jets fire on the way down. That's 96
+particles a second coming down and 144 in the climb.
+
+These are real-distance emitters, so haze thins them on the far part of the approach, where
+the ship is small anyway. The sky stage can't help, because shots 1, 2 and 4 move.
+
+## ShuttleGroundDust
+
+Played at the landing frame at the `RUN_INTRO.GROUND_DUST.AT` cues: 5.6 s, as the ship comes
+down, and 13.6 s, at liftoff. A cue more than `LATEST_START_SECONDS` late is skipped.
+
+Each point under a pod runs a `Blast`, the raid's `Skirt` flat ring at 12 particles a second
+for 1.2 s, and a `Ring`. A `Haze` of 2 hangs over them from 0.5 s. All use `RegolithDust` and
+`DustRing`, in pale regolith greys.
+
+The first version billowed over the hull like smoke on Earth, and a green tint from the raid
+showed in it. With no air the dust should race out low and flat, so it now has no lift,
+stays under 14 studs, and travels about 22 studs, short of the touchdown camera.
+
 ## Changes while tuning
 
 From frames in Edit and in Play (2026-11-01):
@@ -89,11 +118,15 @@ From frames in Edit and in Play (2026-11-01):
 ## Textures
 
 No new uploads. Everything reuses the [raid landing's textures](test-raid-drop-landing.md#textures-and-uploads):
-`Flare`, `SkyGlow`, `WideGlow`, `LensStreak`, `SoftDisc`, `StreakTrail`, `RegolithDust` and
-`Rocks`.
+`Flare`, `SkyGlow`, `WideGlow`, `LensStreak`, `SoftDisc`, `StreakTrail`, `RegolithDust`,
+`DustRing` and `Rocks`.
 
 ## Still to check
 
 The flash and streak haven't been seen in a Play capture, only in Edit frames, because a
 capture takes about a second. Phones, other landing sites and the fall direction toward other
 wrecks are unchecked (verify).
+
+`screen_capture` blocks for minutes around liftoff in Play. It isn't the game: a frame-time
+sample across the whole intro stayed near 8 ms through liftoff, with the worst gap 40 ms at
+8.1 s. The liftoff dust hasn't been seen in a frame, for that reason (verify).

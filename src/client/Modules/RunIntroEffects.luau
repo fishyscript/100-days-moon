@@ -12,6 +12,7 @@ local VFXEmit = require(ReplicatedStorage.Shared.Modules.VFXEmit)
 
 local CONFIG = GameConfig.RUN_INTRO
 local SKY = CONFIG.SKY_STAGE
+local DUST = CONFIG.GROUND_DUST
 local HIT_POSITION: Vector3 = CONFIG.SHUTTLE.KEYS[#CONFIG.SHUTTLE.KEYS].position
 local TRAIL_OFFSET = CFrame.new(SKY.FIRE_TRAIL_OFFSET)
 
@@ -25,6 +26,8 @@ export type Effects = {
 	trailDone: boolean,
 	trail: VFXEmit.Handle?,
 	trailPart: BasePart?,
+	dustTemplate: Instance?,
+	nextDust: number,
 	handles: { VFXEmit.Handle },
 }
 
@@ -69,6 +72,8 @@ function Effects.New(landing: CFrame, parent: Instance): Effects
 		trailDone = false,
 		trail = nil,
 		trailPart = nil,
+		dustTemplate = findTemplate(DUST.EFFECT),
+		nextDust = 1,
 		handles = {},
 	}
 end
@@ -81,6 +86,9 @@ function Effects.GetTemplates(effects: Effects): { Instance }
 	end
 	if effects.trailTemplate then
 		table.insert(templates, effects.trailTemplate)
+	end
+	if effects.dustTemplate then
+		table.insert(templates, effects.dustTemplate)
 	end
 	return templates
 end
@@ -111,8 +119,20 @@ local function playTrail(effects: Effects, elapsed: number, ship: CFrame)
 	end
 end
 
+local function playDust(effects: Effects, elapsed: number, cue: number)
+	effects.nextDust += 1
+	local template = effects.dustTemplate
+	if template and elapsed <= cue + DUST.LATEST_START_SECONDS then
+		table.insert(effects.handles, VFXEmit.play(template, effects.landing, { parent = effects.parent }))
+	end
+end
+
 -- Runs every frame of the cutscene. `ship` is the shuttle's frame in the landing frame.
 function Effects.Update(effects: Effects, elapsed: number, ship: CFrame)
+	local dustCue = DUST.AT[effects.nextDust]
+	if dustCue and elapsed >= dustCue then
+		playDust(effects, elapsed, dustCue)
+	end
 	if not effects.hitDone and elapsed >= effects.hitStartsAt then
 		playHit(effects, elapsed)
 	end
@@ -128,6 +148,7 @@ end
 
 function Effects.Stop(effects: Effects)
 	effects.hitDone, effects.trailDone = true, true
+	effects.nextDust = #DUST.AT + 1
 	effects.trail, effects.trailPart = nil, nil
 	for _, handle in effects.handles do
 		handle:stop()

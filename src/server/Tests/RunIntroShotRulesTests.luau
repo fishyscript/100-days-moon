@@ -186,6 +186,10 @@ function Tests.Run(): { casesTested: number }
 	expect(shuttle.THRUSTER_LIGHT.LIFTS_AT == shuttle.KEYS[5].at, "the thruster light starts at liftoff")
 	expect(shuttle.POD.BREAKS_AT == shuttle.FALL.STARTS_AT, "the pod breaks away as the fall starts")
 	expect(shuttle.POD.BREAKS_AT == config.SKY_STAGE.HIT_AT, "the pod breaks away at the hit")
+	local dustCues = config.GROUND_DUST.AT
+	expect(#dustCues == 2, "dust plays at landing and at liftoff")
+	expect(dustCues[1] < shuttle.THRUSTER_LIGHT.LANDS_AT, "the landing dust starts before touchdown")
+	expect(dustCues[2] == shuttle.THRUSTER_LIGHT.LIFTS_AT, "the liftoff dust starts with the thrusters")
 	local skyShot: typeof(config.SHOTS[1])? = nil
 	for _, candidate in config.SHOTS do
 		if candidate.id == config.SKY_STAGE.SHOT_ID then

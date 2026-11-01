@@ -192,11 +192,26 @@ return table.freeze({
 			BRIGHTNESS = 2.5,
 			COLOR = Color3.fromRGB(255, 176, 116),
 		},
+		-- Lift jets fire with the thruster light; the main engines join them for the climb.
+		JETS = {
+			TEMPLATE = "ShuttleThruster",
+			LIFT_SOURCE = "Lift",
+			MAIN_SOURCE = "Main",
+			LIFT_PREFIX = "ThrusterLift",
+			MAIN_PREFIX = "ThrusterMain",
+		},
 		-- On while the ramp is open.
 		CABIN_LIGHTS = {
 			{ ATTACHMENT = "HoldLight", RANGE_STUDS = 26, BRIGHTNESS = 2.5, COLOR = Color3.fromRGB(166, 235, 255) },
 			{ ATTACHMENT = "RampLight", RANGE_STUDS = 18, BRIGHTNESS = 1.5, COLOR = Color3.fromRGB(166, 235, 255) },
 		},
+	},
+
+	-- Regolith blown out from under the ship as it comes down and as it lifts off.
+	GROUND_DUST = {
+		EFFECT = "ShuttleGroundDust",
+		AT = { 5.6, 13.6 },
+		LATEST_START_SECONDS = 0.4,
 	},
 
 	-- Sky effects play on a stage scaled down around this shot's camera, which holds still.

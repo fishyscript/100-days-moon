@@ -604,7 +604,7 @@ local function prepare(current: Session)
 	StandIn.Update(scene, 0, current.crewCount, current.fallDirection)
 	local preloaded = false
 	task.spawn(function()
-		local assets: { Instance } = { scene.folder }
+		local assets = StandIn.GetPreloadAssets(scene)
 		local sound = prepareMusic(current)
 		if sound then
 			table.insert(assets, sound)

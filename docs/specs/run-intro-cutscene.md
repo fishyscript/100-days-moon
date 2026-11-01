@@ -407,6 +407,10 @@ All through `roblox-vfx-animation`, then
 | `ShuttleFireTrail`: fire and smoke behind the fall, with a dim glow on the horizon | 5, 6 | **New** |
 | Emergency flicker on the crew | 6 | **Reused** flicker pattern on local PointLights; no template |
 
+As built, the sky shot's effects are in [run-intro-vfx](../assets/run-intro-vfx.md). The hit is
+one template, `SkyStreakHit`, in place of `SkyStreakHit` and `ShuttleSkyExplosion`, and there
+was no need for new textures.
+
 New textures, if needed, are drawn in headless Blender and uploaded by the human.
 The place's Atmosphere washes out distant effects
 ([landing brief](../assets/test-raid-drop-landing.md)), so test sky shots first.

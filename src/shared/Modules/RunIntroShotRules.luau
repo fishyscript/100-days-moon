@@ -176,6 +176,11 @@ function Rules.GetShuttleFrame(elapsed: number, fallDirection: Vector3): CFrame
 	return keyFrame(last.position, last.yaw, last.pitch, last.roll)
 end
 
+-- Scales a point toward the camera, which keeps it on the same line of sight.
+function Rules.GetSkyStagePoint(cameraPosition: Vector3, point: Vector3, scale: number): Vector3
+	return cameraPosition + (point - cameraPosition) * scale
+end
+
 function Rules.GetRampRadians(elapsed: number): number
 	local opening = smooth(math.clamp((elapsed - RAMP.OPENS_AT) / RAMP.OPEN_SECONDS, 0, 1))
 	local closing = smooth(math.clamp((elapsed - RAMP.CLOSES_AT) / RAMP.CLOSE_SECONDS, 0, 1))

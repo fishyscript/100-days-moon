@@ -2188,3 +2188,23 @@ controls spec decision, then the raid pacing measurement.
   `markers.json` has the thruster sockets, installed as Attachments on `Root`.
 - **Open (verify):** other landing sites, two-player play, late joins, phones and tablets, the
   music licence, and the unrelated `rbxassetid://203785492` console error.
+
+## 2026-11-01 - Claude - Run intro sky shot effects
+
+- **Changed:** built `SkyStreakHit` and `ShuttleFireTrail` with the VFX skill, reusing the raid
+  landing's textures, and added [RunIntroEffects](../src/client/Modules/RunIntroEffects.luau).
+  The stand-in streak, flash and fire ball are gone. Sky effects play on a stage scaled to 0.3
+  toward shot 5's held camera, because the shuttle is 427 studs away and the Atmosphere washes
+  particles out at 50-80 studs. Details are in the
+  [brief](assets/run-intro-vfx.md).
+- **Status:** the human approved the hit from frames (chat, 2026-11-01). Both effects played
+  at full speed in Play, solo on seed 104729, with no warnings and nothing left behind. The
+  human hasn't given a verdict on the fall, or seen any of it at full speed. The templates are
+  Studio-owned, so the place needs saving.
+- **Next:** the human plays it and gives a verdict on the fall. Then `ShuttleThruster` and
+  `ShuttleGroundDust`, which can't use the sky stage because their shots move. Then build step
+  4, the sounds.
+- **Rojo:** a new file written during a live session reached the server but not Studio, while
+  edits to existing files came through. Moving the file out and back made Rojo send it.
+- **Open (verify):** the flash and streak in a Play capture, phones, other landing sites, and
+  the older items in the entries above.

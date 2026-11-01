@@ -199,6 +199,21 @@ return table.freeze({
 		},
 	},
 
+	-- Sky effects play on a stage scaled down around this shot's camera, which holds still.
+	-- They keep their line of sight and apparent size, but the Atmosphere can't wash them out.
+	SKY_STAGE = {
+		SHOT_ID = "TheHit",
+		SCALE = 0.3,
+		HIT_EFFECT = "SkyStreakHit",
+		HIT_AT = 19.2,
+		FIRE_TRAIL_EFFECT = "ShuttleFireTrail",
+		FIRE_TRAIL_AT = 19.25,
+		FIRE_TRAIL_LATEST_AT = 21.4,
+		-- At the left pod's torn pylon, in the shuttle's frame.
+		FIRE_TRAIL_OFFSET = Vector3.new(-6, 8, 18),
+		LATEST_START_SECONDS = 0.3,
+	},
+
 	MUSIC = {
 		FOLDER_NAME = "RunIntroMusic",
 		SOUND_NAME = "EndingMusic",
@@ -259,9 +274,8 @@ return table.freeze({
 		},
 	},
 
-	-- Removed with USE_STAND_IN once the crew and effects are in.
+	-- Removed with USE_STAND_IN once the crew is in.
 	STAND_IN = {
-		HULL_CENTER = Vector3.new(0, 8, 0),
 		BODY_SIZE = Vector3.new(2.6, 4.4, 1.6),
 		BODY_CENTER_Y = 2.2,
 		HELMET_DIAMETER = 2.2,
@@ -270,24 +284,7 @@ return table.freeze({
 		HELMET_COLOR = Color3.fromRGB(214, 186, 112),
 		GROUND_RAY_HEIGHT_STUDS = 40,
 		GROUND_RAY_DEPTH_STUDS = 80,
-		STREAK = {
-			STARTS_AT = 18.2,
-			HIT_AT = 19.2,
-			FROM = Vector3.new(-420, 40, -520),
-			LENGTH_STUDS = 46,
-			WIDTH_STUDS = 3,
-			COLOR = Color3.fromRGB(156, 255, 46),
-		},
-		FLASH = {
-			SECONDS = 0.5,
-			START_DIAMETER = 12,
-			END_DIAMETER = 110,
-			COLOR = Color3.fromRGB(217, 255, 128),
-		},
-		FIRE = {
-			DIAMETER = 16,
-			COLOR = Color3.fromRGB(255, 132, 40),
-		},
+
 		-- Moves with the crew, so they can be seen in the last shot.
 		LIGHT = {
 			OFFSET = Vector3.new(0, 9, 44),

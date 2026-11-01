@@ -185,7 +185,31 @@ function Tests.Run(): { casesTested: number }
 	expect(shuttle.THRUSTER_LIGHT.LANDS_AT == shuttle.KEYS[4].at, "the thruster light stops at touchdown")
 	expect(shuttle.THRUSTER_LIGHT.LIFTS_AT == shuttle.KEYS[5].at, "the thruster light starts at liftoff")
 	expect(shuttle.POD.BREAKS_AT == shuttle.FALL.STARTS_AT, "the pod breaks away as the fall starts")
-	expect(shuttle.POD.BREAKS_AT == config.STAND_IN.STREAK.HIT_AT, "the pod breaks away at the hit")
+	expect(shuttle.POD.BREAKS_AT == config.SKY_STAGE.HIT_AT, "the pod breaks away at the hit")
+	local skyShot: typeof(config.SHOTS[1])? = nil
+	for _, candidate in config.SHOTS do
+		if candidate.id == config.SKY_STAGE.SHOT_ID then
+			skyShot = candidate
+		end
+	end
+	assert(skyShot, "[RunIntroShotRulesTests] the sky stage names a real shot")
+	expect(skyShot.fromPosition == skyShot.toPosition, "the sky shot's camera holds still")
+	expect(
+		skyShot.startsAt < config.SKY_STAGE.HIT_AT and config.SKY_STAGE.HIT_AT < skyShot.endsAt,
+		"the hit lands inside the sky shot"
+	)
+	local hitPoint = shuttle.KEYS[#shuttle.KEYS].position
+	local stagePoint = Rules.GetSkyStagePoint(skyShot.fromPosition, hitPoint, config.SKY_STAGE.SCALE)
+	local realSight = (hitPoint - skyShot.fromPosition).Unit
+	local stageSight = (stagePoint - skyShot.fromPosition).Unit
+	expect((realSight - stageSight).Magnitude < 1e-5, "the stage keeps the line of sight")
+	expect((stagePoint - skyShot.fromPosition).Magnitude < 150, "the stage is close enough to beat the haze")
+	expect(config.SKY_STAGE.FIRE_TRAIL_AT > config.SKY_STAGE.HIT_AT, "the fire trail starts after the hit")
+	expect(config.SKY_STAGE.FIRE_TRAIL_LATEST_AT < skyShot.endsAt, "a late fire trail still starts inside the sky shot")
+	expect(
+		config.SKY_STAGE.FIRE_TRAIL_AT < config.SKY_STAGE.FIRE_TRAIL_LATEST_AT,
+		"the fire trail's cue comes before its deadline"
+	)
 
 	local crew = config.CREW
 	expect(#crew.STAND_POINTS == config.MAX_CREW, "a stand point for every crew member")

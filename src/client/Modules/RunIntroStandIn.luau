@@ -1,7 +1,7 @@
 --!strict
 
--- Timing-pass stand-in for the crew and the hit, around the real shuttle. Goes away with
--- RUN_INTRO.USE_STAND_IN once the crew and effects are in. Every pose comes from
+-- Timing-pass stand-in for the crew and camp lights, around the real shuttle and effects. Goes
+-- away with RUN_INTRO.USE_STAND_IN once the crew is in. Every pose comes from
 -- RunIntroShotRules, so the real scene moves exactly the same way.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,17 +9,14 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ShotRules = require(ReplicatedStorage.Shared.Modules.RunIntroShotRules)
+local Effects = require(script.Parent.RunIntroEffects)
 local Shuttle = require(script.Parent.RunIntroShuttle)
 
 local CONFIG = GameConfig.RUN_INTRO
-local SHUTTLE = CONFIG.SHUTTLE
 local CREW = CONFIG.CREW
 local STAND_IN = CONFIG.STAND_IN
 local LIGHT = STAND_IN.LIGHT
 local CAMP_LIGHTS = STAND_IN.CAMP_LIGHTS
-local STREAK = STAND_IN.STREAK
-local FLASH = STAND_IN.FLASH
-local HIT_POSITION: Vector3 = SHUTTLE.KEYS[#SHUTTLE.KEYS].position
 
 type CrewActor = {
 	body: BasePart,
@@ -34,9 +31,7 @@ export type Scene = {
 	folder: Folder,
 	landing: CFrame,
 	shuttle: Shuttle.Shuttle?,
-	streak: BasePart,
-	flash: BasePart,
-	fire: BasePart,
+	effects: Effects.Effects,
 	light: PointLight,
 	lightAnchor: BasePart,
 	campLights: { CampLight },
@@ -59,14 +54,6 @@ local function makePart(folder: Folder, name: string, size: Vector3, color: Colo
 	part.CanQuery = false
 	part.CanTouch = false
 	part.Parent = folder
-	return part
-end
-
-local function makeGlow(folder: Folder, name: string, size: Vector3, color: Color3, shape: Enum.PartType): Part
-	local part = makePart(folder, name, size, color, shape)
-	part.Material = Enum.Material.Neon
-	part.CastShadow = false
-	part.Transparency = 1
 	return part
 end
 
@@ -115,24 +102,12 @@ function StandIn.Build(landing: CFrame, campDistance: number): Scene
 		table.insert(campLights, { part = part, light = campLight })
 	end
 
-	local streak = makeGlow(
-		folder,
-		"Streak",
-		Vector3.new(STREAK.WIDTH_STUDS, STREAK.WIDTH_STUDS, STREAK.LENGTH_STUDS),
-		STREAK.COLOR,
-		Enum.PartType.Block
-	)
-	local flash = makeGlow(folder, "Flash", Vector3.one * FLASH.START_DIAMETER, FLASH.COLOR, Enum.PartType.Ball)
-	local fire = makeGlow(folder, "Fire", Vector3.one * STAND_IN.FIRE.DIAMETER, STAND_IN.FIRE.COLOR, Enum.PartType.Ball)
-
 	folder.Parent = Workspace
 	return {
 		folder = folder,
 		landing = landing,
 		shuttle = shuttle,
-		streak = streak,
-		flash = flash,
-		fire = fire,
+		effects = Effects.New(landing, folder),
 		light = light,
 		lightAnchor = anchor,
 		campLights = campLights,
@@ -160,12 +135,6 @@ local function groundCrew(scene: Scene)
 	end
 end
 
-local function setTransparency(part: BasePart, transparency: number)
-	if part.Transparency ~= transparency then
-		part.Transparency = transparency
-	end
-end
-
 local function updateCrew(scene: Scene, elapsed: number, crewCount: number)
 	if not scene.grounded and elapsed >= CREW.FIRST_STEP_AT then
 		groundCrew(scene)
@@ -188,31 +157,8 @@ local function updateCrew(scene: Scene, elapsed: number, crewCount: number)
 	end
 end
 
-local function updateEffects(scene: Scene, elapsed: number, hull: CFrame)
-	local hitPoint = scene.landing * HIT_POSITION
-	if elapsed >= STREAK.STARTS_AT and elapsed < STREAK.HIT_AT then
-		local from = scene.landing * STREAK.FROM
-		local alpha = (elapsed - STREAK.STARTS_AT) / (STREAK.HIT_AT - STREAK.STARTS_AT)
-		scene.streak.CFrame = CFrame.lookAt(from + (hitPoint - from) * alpha, hitPoint, Vector3.yAxis)
-		setTransparency(scene.streak, 0)
-	else
-		setTransparency(scene.streak, 1)
-	end
-
-	local sinceHit = elapsed - STREAK.HIT_AT
-	if sinceHit >= 0 and sinceHit < FLASH.SECONDS then
-		local alpha = sinceHit / FLASH.SECONDS
-		scene.flash.Size = Vector3.one * (FLASH.START_DIAMETER + (FLASH.END_DIAMETER - FLASH.START_DIAMETER) * alpha)
-		scene.flash.CFrame = CFrame.new(hitPoint)
-		setTransparency(scene.flash, alpha)
-	else
-		setTransparency(scene.flash, 1)
-	end
-
-	if sinceHit >= 0 then
-		scene.fire.CFrame = hull * CFrame.new(STAND_IN.HULL_CENTER)
-		setTransparency(scene.fire, 0)
-	end
+local function updateEffects(scene: Scene, elapsed: number, ship: CFrame)
+	Effects.Update(scene.effects, elapsed, ship)
 
 	local crewOut = elapsed >= CREW.FIRST_STEP_AT
 	if scene.light.Enabled ~= crewOut then
@@ -237,16 +183,23 @@ local function updateEffects(scene: Scene, elapsed: number, hull: CFrame)
 end
 
 function StandIn.Update(scene: Scene, elapsed: number, crewCount: number, fallDirection: Vector3)
-	local hull = scene.landing * ShotRules.GetShuttleFrame(elapsed, fallDirection)
+	local ship = ShotRules.GetShuttleFrame(elapsed, fallDirection)
 	local shuttle = scene.shuttle
 	if shuttle then
-		Shuttle.Update(shuttle, hull, elapsed)
+		Shuttle.Update(shuttle, scene.landing * ship, elapsed)
 	end
 	updateCrew(scene, elapsed, crewCount)
-	updateEffects(scene, elapsed, hull)
+	updateEffects(scene, elapsed, ship)
+end
+
+function StandIn.GetPreloadAssets(scene: Scene): { Instance }
+	local assets = Effects.GetTemplates(scene.effects)
+	table.insert(assets, scene.folder)
+	return assets
 end
 
 function StandIn.Destroy(scene: Scene)
+	Effects.Stop(scene.effects)
 	scene.folder:Destroy()
 end
 

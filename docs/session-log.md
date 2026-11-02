@@ -2234,3 +2234,17 @@ controls spec decision, then the raid pacing measurement.
 - **Next:** build step 4, the sounds: manifest, takes, the human's audition, upload, wiring.
 - **Open (verify):** rescue astronauts beside a wreck stay visible, which is harmless here at
   over 200 studs. Other seeds are unchecked.
+
+## 2026-11-02 - Claude - Enemy health bars spec
+
+- **Changed:** drafted [specs/enemy-health-bars.md](specs/enemy-health-bars.md)
+  from a Discord suggestion the developer had approved (screenshot in chat,
+  2026-11-02): a client-only health bar above every alien. A separate Claude
+  reviewer checked it against the code, and its 12 findings are folded in.
+  No code was written.
+- **Status:** waiting on the human's approval and three decisions: when bars
+  show (combat only or always), the look (reuse the HUD's fill and the
+  generator panel's plate, or ask the UI artist), and whether to add a name
+  label.
+- **Next:** once approved, follow the spec's build order: rules module, tests
+  and config; then the controller; then phone, tablet and desktop playtests.

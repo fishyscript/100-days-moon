@@ -1,6 +1,9 @@
 # Enemy health bars
 
-Status: draft for approval (Claude, 2026-11-02). Nothing is built.
+Status: approved by the human on 2026-11-02 with three decisions (chat). Bars
+show **always, within a set distance**, they **reuse the current art style**,
+and they **include the enemy's name** above the bar. The sections below are
+updated to match, and the combat-only rule is dropped.
 
 ## Goal
 
@@ -72,14 +75,14 @@ opening. Those are the only enemy types in `GameConfig.ENEMIES.TYPES`
   through terrain.
 - It disappears the moment the enemy dies, before the ragdoll. Corpses never
   have a bar.
-- **Decision 1** is when a bar shows. The recommendation is **in combat
-  only**: a bar shows on an enemy that is damaged, or targeting you, or that
-  you're aiming at with a melee weapon. The rifle doesn't track aim, so a
-  rifle target gets its bar when you hit it
+- **Decision 1 (approved): always within range.** Every living enemy within
+  `MAX_DISTANCE_STUDS` of the camera shows its bar, hurt or not and in combat
+  or not. The combat-only option, which the human turned down, would have
+  needed aim tracking, and the rifle doesn't track aim
   ([MeleeController:597](../../src/client/Controllers/MeleeController.luau),
-  [RangedWeaponController:400](../../src/client/Controllers/RangedWeaponController.luau)). It hides again a few seconds after none of those apply,
-  unless the enemy is still damaged. Idle POI aliens at full health stay
-  clean. The alternative is to always show bars on every enemy in range.
+  [RangedWeaponController:400](../../src/client/Controllers/RangedWeaponController.luau)).
+  `EnemyHUDController` is unchanged.
+- The enemy's name sits above the bar (decision 3).
 
 ## Server and client split
 
@@ -94,10 +97,10 @@ client that edits its own bars changes nothing but its own screen.
 - **Binding:** it binds to every model with the `Enemy` tag, through
   `CollectionService`'s added and removed signals. It skips a model whose
   `EnemyDead == true` or whose health is 0 or less, which covers opening fuel
-  corpses. Each enemy gets one `BillboardGui` under a controller-owned folder
-  in `PlayerGui`, never inside the replicated model. The bar is adorned to the
+  corpses. Each enemy gets one `BillboardGui` directly in `PlayerGui`, never
+  inside the replicated model. The bar is adorned to the
   `HumanoidRootPart`, so it doesn't follow a flailing head.
-- **Respawns:** the bars' container sets `ResetOnSpawn = false`, as
+- **Respawns:** each bar sets `ResetOnSpawn = false`, as
   [SurvivalHUDController:130](../../src/client/Controllers/SurvivalHUDController.luau)
   does. Players respawn through `LoadCharacterAsync`
   ([PlayerLifeSystem:191, 303](../../src/server/Systems/PlayerLifeSystem.luau)),
@@ -112,23 +115,28 @@ client that edits its own bars changes nothing but its own screen.
   plus `HEIGHT_MARGIN_STUDS`, so a raised weapon or the Brute's club can't
   push the bar up ([EnemyFactory:253](../../src/server/Modules/EnemyFactory.luau)
   welds weapons into the model). It's re-measured each time the bar adorns.
-  If there's no Head, it falls back to the bounding box with tools left out.
+  If there's no Head, it uses `FALLBACK_HEIGHT_STUDS`.
 - **Health updates:** these come from `Humanoid.HealthChanged` and
   `MaxHealth` changes, not a frame loop. The ratio is clamped to 0–1, and NaN,
   infinite or zero max health shows nothing. Health at 0 or below hides the bar
   at once, before `EnemyDead` or the tag swap arrives.
 - **Never touching `Enabled`:** `CinematicVisibilityLease` owns
   `BillboardGui.Enabled` during cinematics and restores the value it saved.
-  The controller leaves `Enabled` alone and shows or hides an inner
-  CanvasGroup through `GroupTransparency` instead, so the two never fight.
+  The controller leaves `Enabled` alone. It fades the bar's own elements
+  through one opacity value instead, so the two never fight. A CanvasGroup
+  isn't used, because it renders to a texture and can blur small text on
+  phones.
 - **Visibility:** a timer re-checks the rule every `VISIBILITY_POLL_SECONDS`
   (0.2 s). This is not a RunService callback. It checks at most 16 enemies and
   allocates nothing per pass. The same pass fades a bar out when its enemy is
   more than `MAX_DISTANCE_STUDS` away and back in when it returns.
   `BillboardGui.MaxDistance` is set a little beyond that, as a backstop.
-- **Cleanup:** it unbinds and destroys the bar on tag removal, `EnemyDead ==
-  true`, `Humanoid.Died`, or the model leaving the workspace. All connections
-  live in a per-enemy record and are cleared on unbind.
+- **Cleanup:** it unbinds and destroys the bar on tag removal, which also
+  fires when a tagged model leaves the DataModel. `EnemyDead == true` and
+  `Humanoid.Died` hide the bar at once. Living enemies are never moved out of
+  Workspace while tagged, because only corpses move, after the tag swap
+  ([EnemySystem:2278, 2359-2370](../../src/server/Systems/EnemySystem.luau)).
+  All connections live in a per-enemy record and are cleared on unbind.
 - **Hiding with the HUD:** bars hide whenever the HUD hides. `HUDController`
   gets a read-only `IsVisible()` that returns its existing `wholeVisible`, and
   the bars listen to its existing `Changed` signal
@@ -136,42 +144,43 @@ client that edits its own bars changes nothing but its own screen.
   Copying its attributes would miss cases: the HUD also hides when the run
   ends and when results show, and it stays on while a crafted item is
   collected. While spectating the bars follow the HUD too.
-- **Aim target:** `EnemyHUDController` gets one read-only getter that returns
-  the melee aim target and the enemy last hit, so the bars don't copy its
-  selection logic. Its existing behaviour doesn't change.
+- **Name:** the label reads the `EnemyDisplayName` attribute the factory
+  already sets, for example `BRUTE ALIEN`. If the attribute is missing, it
+  falls back to the type's `displayName`
+  ([EnemyFactory:336-343](../../src/server/Modules/EnemyFactory.luau)).
 
 **Shared: `EnemyHealthBarRules`**
 (`src/shared/Modules/EnemyHealthBarRules.luau`) holds the pure parts, so they
 can be tested offline:
 
 - the clamped health ratio, including bad input
-- the visibility decision (in combat, damaged, recently relevant, in range,
-  dead, HUD hidden, no root part)
+- the visibility decision (in range with hysteresis, alive, HUD visible, root
+  part present)
+- each element's transparency at a given opacity
 - the height offset from the Head top
 
 ## Look
 
-Agents don't design art; the UI artist does (`AGENTS.md`, UI). **Decision 2**
-is what the bar looks like. The recommendation is to reuse what the artist
-already made instead of inventing a style:
+Agents don't design art; the UI artist does (`AGENTS.md`, UI). **Decision 2
+(approved): reuse the current art style.** Everything comes from the artist's
+generator panel style, `GameConfig.HUD.GENERATOR_BILLBOARD.STYLE`, read by
+reference so it stays matched:
 
-- the dark plate colour and transparency from `GENERATOR_BILLBOARD.STYLE`,
-  with a small corner of its own. The panel's 18-pixel corner would turn a
-  7-pixel bar into a pill.
-- the fill colour of the HUD's own health bar, copied once into config as
-  `FILL_COLOR` from the artist's `HUD.Main.Bars.HealthH.Fill` in Studio. It's
-  copied rather than read live, because HUDVitals tints that fill for its
-  low-health pulse and damage flash
-  ([HUDVitals:133-142, 196-198](../../src/client/UI/HUD/HUDVitals.luau)).
-- a white chip segment at partial transparency
+- the plate uses its `BACKING_COLOR` and `BACKING_TRANSPARENCY`, with a small
+  corner of its own. The panel's 18-pixel corner would turn a 7-pixel bar into
+  a pill.
+- the track uses its `White` at `TRACK_TRANSPARENCY`.
+- the fill uses its `Red`, the palette's danger colour. The HUD's own health
+  fill is authored white (`HUD.Main.Bars.HealthH.Fill` in Studio, read
+  2026-11-02), so white would read as a player's health, and HUDVitals tints
+  that fill at runtime anyway
+  ([HUDVitals:133-142](../../src/client/UI/HUD/HUDVitals.luau)).
+- the chip is white at partial transparency.
+- the name uses its `FONT` at `HEAVY_WEIGHT` in `TEXT_COLOR`, with a dark
+  text stroke so it reads against the sky and terrain.
 
-The alternative is to ask the artist for an enemy bar design first and wire
-it in when it arrives.
-
-**Decision 3** is whether the bar has a label. The recommendation is **no
-label**, which matches the suggestion's "simple healthbar". The option is the
-type's name above the bar, for example `BRUTE ALIEN`, from the type's
-`displayName`.
+**Decision 3 (approved): include the name** above the bar, for example
+`BRUTE ALIEN`.
 
 Motion follows the UI rules: the fill tween is about 0.15 s, the chip catches
 up after about 0.4 s, and the show and hide fades are about 0.2 s. With
@@ -199,25 +208,30 @@ All of these go in `GameConfig.ENEMIES.HEALTH_BAR`
 
 | Key | Starting value | What it does |
 |-----|----------------|--------------|
-| `SHOW_RULE` | `"Combat"` | `"Combat"` or `"Always"` (decision 1) |
-| `MAX_DISTANCE_STUDS` | 60 | Fade-out distance |
+| `ENABLED` | true | Turns the bars off without removing code |
+| `MAX_DISTANCE_STUDS` | 60 | Fade-out distance from the camera |
+| `DISTANCE_HYSTERESIS_STUDS` | 4 | A hidden bar returns this much closer, so it doesn't flicker at the edge |
 | `MAX_DISTANCE_BACKSTOP_STUDS` | 70 | `BillboardGui.MaxDistance` |
-| `SIZE_PIXELS` | 64 × 7 | Bar size before the phone scale |
-| `HEIGHT_MARGIN_STUDS` | 0.75 | Gap above the model's top |
-| `COMBAT_LINGER_SECONDS` | 4 | How long a bar stays after the enemy stops being relevant |
+| `BAR_SIZE_PIXELS` | 64 × 7 | Bar size before the phone scale |
+| `PLATE_PADDING_PIXELS` | 1.5 | Plate edge around the track |
+| `LABEL_SIZE_PIXELS` | 100 × 12 | Name area above the bar |
+| `LABEL_GAP_PIXELS` | 2 | Space between name and bar |
+| `LABEL_TRANSPARENCY` | 0 | Name text when fully shown |
+| `LABEL_STROKE_TRANSPARENCY` | 0.4 | Name outline |
+| `HEIGHT_MARGIN_STUDS` | 0.75 | Gap above the head |
+| `FALLBACK_HEIGHT_STUDS` | 3 | Used when an enemy has no Head |
 | `VISIBILITY_POLL_SECONDS` | 0.2 | How often the visibility rule runs |
 | `FILL_TWEEN_SECONDS` | 0.15 | Fill shrink |
 | `CHIP_DELAY_SECONDS` | 0.4 | When the chip starts catching up |
 | `CHIP_TWEEN_SECONDS` | 0.25 | Chip catch-up |
 | `FADE_SECONDS` | 0.2 | Show and hide fade |
 | `EASING_STYLE` | `Quad` | Easing for the fill, chip and fades |
-| `FILL_COLOR` | artist's HUD health fill | Copied once from Studio (decision 2) |
 | `CORNER_PIXELS` | 2 | Plate and fill corners |
-| `CHIP_COLOR`, `CHIP_TRANSPARENCY` | white, 0.35 | Chip look (decision 2) |
-| `SHOW_LABEL` | false | Decision 3 |
+| `CHIP_COLOR`, `CHIP_TRANSPARENCY` | white, 0.35 | Chip look |
+| `SHOW_LABEL` | true | Decision 3 |
 
-The plate colour and transparency are read from `GENERATOR_BILLBOARD.STYLE`,
-so they stay matched to the artist's panel.
+The plate, track, fill and font are read from `GENERATOR_BILLBOARD.STYLE`, so
+they stay matched to the artist's panel.
 
 ## Tests
 
@@ -253,9 +267,8 @@ Use [StudioDebugHook](../systems/StudioDebugHook.md):
 
 ## Playtest acceptance
 
-1. In a raid, a bar appears on an alien when it targets you, when you aim at
-   it with a melee weapon, and when you hit it with either weapon. Under the
-   combat rule, an untouched POI alien that isn't targeting you shows no bar.
+1. Every living alien within 60 studs shows its name and a bar, including an
+   untouched POI alien at full health.
 2. Hitting an alien shrinks the fill to the right share of its max health,
    checked against `Humanoid.Health` in the console. The chip follows.
 3. A Brute's bar sits above its head, not inside it, and so do the smaller
@@ -276,8 +289,7 @@ Use [StudioDebugHook](../systems/StudioDebugHook.md):
 10. **Tablet and desktop:** same checks with screenshots.
 11. No new console errors or warnings. Frame time during a full raid shows no
     visible change.
-12. **Two players:** each sees bars, and one player's aim doesn't show bars on
-    the other's screen beyond what the rule allows for them.
+12. **Two players:** each sees bars for the enemies near their own camera.
 
 ## Out of scope
 
@@ -304,3 +316,53 @@ health scaling, and the test run list with easing config.
 3. Playtest at phone, tablet and desktop, then fix what it finds.
 4. Separate review, the `docs/systems/EnemySystem.md` note, the session log
    and a commit.
+
+## Studio results (2026-11-02)
+
+Claude ran this in the dev place on seed 104729, solo, with `StudioFastMode`.
+Studio's viewport was 1×1 the whole time, which looks like a locked or
+minimized screen. Client tweens don't run in that state, so the opening skip's
+construction camera never finished, `GeneratorConstructionCameraActive` stayed
+on, and the HUD and bars stayed hidden, as designed. Two raids also killed the
+idle player and ended the run. So the visual checks are still open, and the
+logic was checked with stand-in models tagged `Enemy` on the server, plus real
+raid aliens.
+
+**Confirmed in the real engine:**
+- Raid aliens got one bar each, named `SWORD ALIEN` or `RIFLE ALIEN`, about
+  3.8–4 studs above the root.
+- A stand-in with no `EnemyDisplayName` fell back to its type's name.
+- The label used the panel font at Heavy weight.
+- Setting a stand-in's health to 60/150 snapped the fill and chip to 0.40,
+  with reduced HUD motion on.
+- Health 0 hid the bar.
+- Retagging a stand-in as a corpse, and destroying another, removed their
+  bars.
+- A bar survived `LoadCharacter`.
+- Replacing the root part re-adorned the bar to the new part.
+- No console errors or warnings from the bars.
+
+**Still open (verify):**
+- Acceptance checks 1, 3, 5, 6, 9 and 10 need a rendered viewport.
+- Phone-scale size, the fades and the chip tween have only been checked
+  offline (`tools/hud/run-enemy-health-bar-tests.mjs`, 59 assertions).
+
+The rules tests pass 46 cases. All 57 offline runners and `stylua --check src`
+pass.
+
+## Code review (2026-11-02)
+
+A separate Claude reviewer read the code diff and found no high or medium
+bugs. It ran the controller and rules tests, the seven HUD runners that load
+the real `HUDController`, and `luau-lsp analyze`. Fixes from its low findings:
+- the label transparency moved into config (`LABEL_TRANSPARENCY`)
+- this spec now says bars sit directly in PlayerGui and are cleaned up by tag
+  removal
+- the offline test now covers a root that arrives before the old one leaves,
+  and checks every bar for `Enabled` writes
+
+Left as is: luau-lsp flags assigning a `BasePart?` to `BillboardGui.Adornee`
+([EnemyHealthBarController](../../src/client/Controllers/EnemyHealthBarController.luau)
+`setRoot`). The same pattern is already in
+[RescueUIController:49](../../src/client/Controllers/RescueUIController.luau),
+and Studio's own analyzer is unchecked (verify).

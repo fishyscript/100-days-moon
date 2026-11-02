@@ -1,5 +1,13 @@
 # HUD (new game HUD)
 
+## IsVisible (2026-11-02)
+
+`HUDController.IsVisible()` returns `wholeVisible`, whether the gameplay HUD is
+showing at all. World UI that follows the HUD reads it and listens to `Changed`,
+instead of copying the HUD's hide conditions. The enemy health bars are the
+first user. Sources: [controller](../../src/client/Controllers/HUDController.luau),
+[EnemyHealthBarController](../../src/client/Controllers/EnemyHealthBarController.luau).
+
 ## Scheduled structure cleanup (2026-10-24)
 
 `HUDVitals.structureChanged` coalesces rebinds with `task.delay(0, ...)`, retaining

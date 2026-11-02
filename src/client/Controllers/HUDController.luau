@@ -97,6 +97,12 @@ function HUDController.GetStage(): Stage
 	return stage
 end
 
+-- Whether the gameplay HUD is showing at all. World UI that follows the HUD, such as the
+-- enemy health bars, reads this and listens to Changed.
+function HUDController.IsVisible(): boolean
+	return wholeVisible
+end
+
 -- This is stage eligibility; a group stays hidden until its view registers a piece.
 function HUDController.IsGroupVisible(group: Group): boolean
 	return wholeVisible

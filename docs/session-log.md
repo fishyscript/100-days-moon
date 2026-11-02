@@ -2248,3 +2248,30 @@ controls spec decision, then the raid pacing measurement.
   label.
 - **Next:** once approved, follow the spec's build order: rules module, tests
   and config; then the controller; then phone, tablet and desktop playtests.
+
+## 2026-11-02 - Claude - Enemy health bars built
+
+- **Changed:** the human approved the spec with three picks (chat, 2026-11-02):
+  bars always on within range, the current art style, and the enemy's name
+  above the bar. Built [EnemyHealthBarController](../src/client/Controllers/EnemyHealthBarController.luau),
+  [EnemyHealthBarRules](../src/shared/Modules/EnemyHealthBarRules.luau),
+  `GameConfig.ENEMIES.HEALTH_BAR` and `HUDController.IsVisible()`. The server is
+  unchanged. Tests: rules (46 cases, default rules run) and an offline
+  controller test (59 assertions,
+  [run-enemy-health-bar-tests.mjs](../tools/hud/run-enemy-health-bar-tests.mjs)).
+  All 57 offline runners pass.
+- **Status:** the logic is confirmed in Studio. Studio's viewport was 1×1 (the
+  human was away), so the HUD and bars stayed hidden behind a construction camera
+  that never finished, and nothing visual was seen. Details are in the
+  [spec's results](specs/enemy-health-bars.md#studio-results-2026-11-02). A
+  separate reviewer found no high or medium bugs; its low findings are fixed.
+- **Rojo:** an edit to `GameConfig.luau` reached the 34873 server but not
+  Studio. Moving the file out of `src/` and back fixed it. Port 34872 is
+  serving an older tree from another session.
+- **Next:** with the screen unlocked, play a raid and check bars at phone,
+  tablet and desktop sizes. These are acceptance checks 1, 3, 5, 6, 9 and 10 in
+  the spec: placement above each alien type, fades at 60 studs, hiding in
+  cinematics, readability with 6+ aliens on a phone, and frame time.
+- **Open (verify):** whether Studio's analyzer flags the `Adornee` assignment;
+  the phone scale reads 1.3 whenever the viewport's short side is under 500 px,
+  including a 1×1 headless viewport, which is harmless.

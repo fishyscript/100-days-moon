@@ -128,6 +128,7 @@ type WorldItemUpdateData = {
 
 type ItemReleasedCallback = (Player, BasePart, Vector3, number) -> ()
 type LoadoutItemPickedUpCallback = (Player, BasePart, string) -> ()
+type DragStartedCallback = (Player, string) -> ()
 type UpgradeCanReceiveCallback = (Player, string) -> boolean
 type UpgradeApplyCallback = (Player, string) -> boolean
 
@@ -173,6 +174,7 @@ local requestWindows: { [Player]: RequestWindow } = {}
 local lastLoadoutDropAt: { [Player]: number } = {}
 local itemReleasedCallbacks: { ItemReleasedCallback } = {}
 local loadoutItemPickedUpCallbacks: { LoadoutItemPickedUpCallback } = {}
+local dragStartedCallbacks: { DragStartedCallback } = {}
 local upgradeCanReceiveCallback: UpgradeCanReceiveCallback? = nil
 local upgradeApplyCallback: UpgradeApplyCallback? = nil
 local dragPositionChanged = Instance.new("BindableEvent")
@@ -793,6 +795,17 @@ local function notifyLoadoutItemPickedUp(player: Player, item: BasePart, itemTyp
 		end, debug.traceback)
 		if not succeeded then
 			warn(`[WorldItemSystem] Loadout-pickup callback failed:\n{message}`)
+		end
+	end
+end
+
+local function notifyDragStarted(player: Player, itemType: string)
+	for _, callback in dragStartedCallbacks do
+		local succeeded, message = xpcall(function()
+			callback(player, itemType)
+		end, debug.traceback)
+		if not succeeded then
+			warn(`[WorldItemSystem] Drag-start callback failed:\n{message}`)
 		end
 	end
 end
@@ -1664,6 +1677,7 @@ function WorldItemSystem.TryBeginDrag(player: Player, item: BasePart): (boolean,
 		})
 	end
 	OnboardingAnalyticsSystem.RecordOnboardingMilestone(player, "FirstMeaningfulInteraction")
+	notifyDragStarted(player, record.itemType)
 	startDragWatchdog(record)
 	return true, record.revision, DragReason.None
 end
@@ -1964,6 +1978,10 @@ end
 
 function WorldItemSystem.OnLoadoutItemPickedUp(callback: LoadoutItemPickedUpCallback)
 	table.insert(loadoutItemPickedUpCallbacks, callback)
+end
+
+function WorldItemSystem.OnDragStarted(callback: DragStartedCallback)
+	table.insert(dragStartedCallbacks, callback)
 end
 
 function WorldItemSystem.RegisterUpgradeHandler(

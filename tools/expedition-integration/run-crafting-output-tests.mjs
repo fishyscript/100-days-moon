@@ -48,6 +48,7 @@ local WorldItemSystem = {
 }
 local TutorialProgressSystem = {RecordAcceptedAction=function() end}
 local OnboardingAnalyticsSystem = {RecordCraft=function() end}
+local craftedCallbacks = {}
 local publishMaterialCount=function() spentPublished+=1 end
 local destroyPendingOutput=function() destroyed+=1; pendingOutput=nil end
 local startOutputReveal=function() reveals+=1 end

@@ -161,6 +161,7 @@ do
  local WorldItemSystem={CanReceiveLoadoutPickup=function() return false end}
  local TutorialProgressSystem={RecordAcceptedAction=function() end}
  local OnboardingAnalyticsSystem={RecordCraft=function() end}
+ local craftedCallbacks={}
  local publishMaterialCount=function() end
  local startOutputReveal=function() end
  local destroyPendingOutput=function(output) output.item:Destroy(); pendingOutput=nil end

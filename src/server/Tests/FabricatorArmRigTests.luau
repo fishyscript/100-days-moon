@@ -554,6 +554,7 @@ function Tests.RunServer(source: string): { casesTested: number }
 		hoverPart = { Parent = fabricator },
 		TutorialProgressSystem = { RecordAcceptedAction = noop },
 		OnboardingAnalyticsSystem = { RecordCraft = noop },
+		craftedCallbacks = {},
 	}, { __index = getfenv() })
 	local chunk = assert(loadstring(string.sub(source, first, last - 1), "CraftingSystem.TryCraft"))
 	setfenv(chunk, environment)

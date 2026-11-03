@@ -42,6 +42,7 @@ Owns physical item registration, spawning, dragging, release/drop placement, con
 - Client: [InteractionController.luau](../../src/client/Controllers/InteractionController.luau) handles target selection, drag/context actions and touch controls; [ItemInfoInputController.luau](../../src/client/Controllers/ItemInfoInputController.luau) binds item information input; [ItemInfoOverlay.luau](../../src/client/UI/ItemInfoOverlay.luau) renders it as the new-style info card ([HelmetPresentation](HelmetPresentation.md#aim-marker-item-tag-and-info-card-2026-10-19)); keyboard players see its key in the item tag over the aim marker.
 - Shared: [Network.luau](../../src/shared/Modules/Network.luau), [GameTypes.luau](../../src/shared/Modules/GameTypes.luau), [WorldItemReleaseRules.luau](../../src/shared/Modules/WorldItemReleaseRules.luau), [WorldItemInfoRules.luau](../../src/shared/Modules/WorldItemInfoRules.luau), [CraftingOutputRules.luau](../../src/shared/Modules/CraftingOutputRules.luau), and [UpgradeCatalog.luau](../../src/shared/Modules/UpgradeCatalog.luau).
 - Related: [equipment design](../DESIGN.md#run-equipment-upgrades), [item models](../ITEM_MODELS.md), [SackSystem](SackSystem.md), [LoadoutSystem](LoadoutSystem.md).
+- `OnDragStarted(callback(player, itemType))` fires at the end of a successful `TryBeginDrag`. [IndexSystem](IndexSystem.md) subscribes to it and to `OnLoadoutItemPickedUp` (added 2026-11-03). [Server](../../src/server/Systems/WorldItemSystem.luau).
 
 ## Remotes and data
 

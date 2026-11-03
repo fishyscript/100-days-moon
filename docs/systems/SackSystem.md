@@ -10,6 +10,7 @@ Implements the storage bracelet inventory: storing eligible world items, droppin
 - Client: [InteractionController.luau](../../src/client/Controllers/InteractionController.luau) sends store/drop actions; [HotbarController.luau](../../src/client/Controllers/HotbarController.luau) receives sack feedback.
 - Shared: [Network.luau](../../src/shared/Modules/Network.luau), [GameTypes.luau](../../src/shared/Modules/GameTypes.luau), [TutorialRules.luau](../../src/shared/Modules/TutorialRules.luau), [UpgradeCatalog.luau](../../src/shared/Modules/UpgradeCatalog.luau).
 - Related: [equipment design](../DESIGN.md#run-equipment-upgrades), [ClassSystem](ClassSystem.md), [RescueSystem](RescueSystem.md).
+- `OnStored(callback(player, itemType))` fires when a world item enters a sack, through `finishStore` or the class kit's `TryGrantStartingItem`. Astronauts and corpses don't fire it. [IndexSystem](IndexSystem.md) subscribes to it (added 2026-11-03). [Server](../../src/server/Systems/SackSystem.luau).
 
 ## Remotes and data
 

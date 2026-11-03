@@ -376,6 +376,15 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				outputId = ByteNet.string,
 			}),
 		}),
+		-- Server to owner only: a new or upgraded Items & Aliens Index entry.
+		-- upgraded is false when an entry goes straight from nothing to Defeated.
+		IndexDiscovered = ByteNet.definePacket({
+			value = ByteNet.struct({
+				entryId = ByteNet.string,
+				stage = ByteNet.uint8,
+				upgraded = ByteNet.bool,
+			}),
+		}),
 	}
 end)
 

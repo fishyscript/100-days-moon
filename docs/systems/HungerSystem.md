@@ -12,6 +12,7 @@ Maintains per-player hunger, movement-sensitive sprint depletion, class drain mo
 - Shared/server helpers: [Network.luau](../../src/shared/Modules/Network.luau), [RunOpeningRules.luau](../../src/shared/Modules/RunOpeningRules.luau), and [ExpeditionClassState.luau](../../src/server/Modules/ExpeditionClassState.luau).
 - Food comes from recovered-food markers handled by [ConsumableSpawner](../../src/server/Systems/ConsumableSpawner.luau), existing buried supplies and POI loot ([OutcropSystem](../../src/server/Systems/OutcropSystem.luau), [POILootSystem](../../src/server/Systems/POILootSystem.luau)), and the class food kit ([ClassConfig](../../src/shared/Config/ClassConfig.luau), [ClassSystem](../../src/server/Systems/ClassSystem.luau)). The current kit grants a Ration Bar; `Lunar_MRE` remains a supported consumable with its existing restoration value ([GameConfig](../../src/shared/Config/GameConfig.luau)). No replacement food source or hunger tuning was added in the 2026-10-19 removal.
 - Related: [Hunger, health, and sprint](../DESIGN.md#hunger-health-and-sprint), [ConsumableSpawner](ConsumableSpawner.md), [ClassSystem](ClassSystem.md).
+- `OnEaten(callback(player, itemType))` fires after `TryEat` consumes the item, whether or not hunger was restored, because the item is gone either way. [IndexSystem](IndexSystem.md) subscribes to it (added 2026-11-03). [Server](../../src/server/Systems/HungerSystem.luau).
 
 ## Remotes and data
 

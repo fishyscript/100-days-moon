@@ -1,6 +1,7 @@
 --!strict
 
 local AnalyticsService = game:GetService("AnalyticsService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -82,6 +83,7 @@ local RunSessionSystem = {
 }
 
 local activeRunId: string? = nil
+local localRunId: string? = nil
 local activeRoute: RunRoute? = nil
 local snapshotsByUserId: { [number]: ParticipantSnapshot } = {}
 local restoringSnapshotsByUserId: { [number]: ParticipantSnapshot } = {}
@@ -950,6 +952,18 @@ end
 
 function RunSessionSystem.GetRunId(): string?
 	return activeRunId
+end
+
+-- Studio and local servers have no routed run id. Settlement and the index
+-- share one generated id so an index write matches the run recap.
+function RunSessionSystem.GetEffectiveRunId(): string
+	if activeRunId ~= nil and activeRunId ~= "" then
+		return activeRunId
+	end
+	if localRunId == nil then
+		localRunId = `local-{HttpService:GenerateGUID(false)}`
+	end
+	return localRunId :: string
 end
 
 function RunSessionSystem.OnParticipantDeparted(callback: (ParticipantDeparture) -> ()): RBXScriptConnection

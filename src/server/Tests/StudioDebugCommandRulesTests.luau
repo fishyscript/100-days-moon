@@ -40,6 +40,7 @@ function Tests.Run(): TestReport
 			"OpenCache",
 			"DrainShield",
 			"SkipIntro",
+			"IndexStatus",
 		}
 	do
 		local command, reason = Rules.Parse(raw, limit)
@@ -67,6 +68,7 @@ function Tests.Run(): TestReport
 		"EndDay:",
 		"EndDay:2",
 		"SkipIntro:2",
+		"IndexStatus:1",
 		"SkipOpening:NormalRun",
 		"SkipOpening:",
 		"SkipOpening:RestoreGenerator:extra",
@@ -556,6 +558,11 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				f.combatObserved = true
 			end,
 		}
+		f.modules.IndexSystem = {
+			StudioDescribe = function(_player: any): string
+				return "Rev=2:Saved=true:Coal=1*"
+			end,
+		}
 		local services: any = {
 			ReplicatedStorage = node("ReplicatedStorage"),
 			RunService = {
@@ -796,6 +803,24 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.command("SkipIntro")
 		f.step(0)
 		expect(f.attrs.StudioDebugStatus == "Rejected", "skip intro keeps the fast-mode gate")
+	end
+	do
+		local f = fixture()
+		f.hook.Init()
+		f.phase = "RestoreGenerator"
+		f.command("IndexStatus")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and f.attrs.StudioDebugDetail == "NoPlayer",
+			`index status needs a player ({f.attrs.StudioDebugStatus} {f.attrs.StudioDebugDetail})`
+		)
+		table.insert(f.players, { UserId = 1, Name = "Reader" })
+		f.command("IndexStatus")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "Rev=2:Saved=true:Coal=1*",
+			`index status reads during the opening ({f.attrs.StudioDebugStatus} {f.attrs.StudioDebugDetail})`
+		)
 	end
 	local function coalFixture(count: number): any
 		local f = fixture()

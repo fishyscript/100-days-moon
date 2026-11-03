@@ -15,6 +15,7 @@ local DayCycle = require(script.Parent.DayCycle)
 local LootCacheSystem = require(script.Parent.LootCacheSystem)
 local EnemySystem = require(script.Parent.EnemySystem)
 local GrinderSystem = require(script.Parent.GrinderSystem)
+local IndexSystem = require(script.Parent.IndexSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local MiningSystem = require(script.Parent.MiningSystem)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
@@ -701,6 +702,13 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 	elseif command.verb == "SkipIntro" then
 		assert(RunIntroSystem.StudioSkip(), "IntroSkipRefused")
 		return "IntroSkipped"
+	elseif command.verb == "IndexStatus" then
+		-- Read-only: the first player's saved Items & Aliens Index.
+		local player = Players:GetPlayers()[1]
+		if player == nil then
+			error("NoPlayer", 0)
+		end
+		return IndexSystem.StudioDescribe(player)
 	elseif command.verb == "StartRaid" then
 		local started, idOrReason = RaidDirector.StudioStartRaid(command.argument :: number?)
 		if not started then
@@ -806,6 +814,8 @@ local function readCommand(): boolean
 			reason = if RunIntroSystem.IsPlaying() then nil else "IntroNotPlaying"
 		elseif not reason and command.verb == "DeliverCoal" then
 			reason = coalRejection()
+		elseif not reason and command.verb == "IndexStatus" then
+			reason = nil
 		elseif not reason then
 			reason = normalRunRejection(command.verb == "StartRaid")
 		end

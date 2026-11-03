@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ClassStockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
+local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 
 export type PlayerSettings = {
 	ReducedHudMotion: boolean,
@@ -53,6 +54,8 @@ export type PlayerProfileData = {
 	RecentSettledRunIds: { string },
 	RecentAcknowledgedRunRecapIds: { string },
 	PendingRunRecap: PendingRunRecap?,
+	-- Items & Aliens Index; added without a SchemaVersion bump (Reconcile fills it).
+	Index: IndexRules.IndexData,
 }
 
 local function create(): PlayerProfileData
@@ -89,6 +92,7 @@ local function create(): PlayerProfileData
 		RecentSettledRunIds = {},
 		RecentAcknowledgedRunRecapIds = {},
 		PendingRunRecap = nil,
+		Index = IndexRules.CreateEmpty(),
 	}
 end
 

@@ -804,6 +804,8 @@ return table.freeze({
 			PICKUP_STALE = "Item Changed — Try Again",
 			GENERATOR_REFUSAL = "Can't Refuel During a Raid While Aliens Are Nearby",
 			DISCOVERY = "%s Discovered!",
+			INDEX_ENTRY_NEW = "New Index Entry: %s",
+			INDEX_ENTRY_DEFEATED = "Index Updated: %s Counter",
 			REFINED_MATERIAL = "+%d %s Refined (%d Total)",
 			MAP_EXPANDED = "Shield Level Increased — The Map Has Expanded!",
 			EMERGENCY_KNIFE_EQUIPPED = "Emergency Knife Equipped",

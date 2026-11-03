@@ -40,6 +40,7 @@ local HungerSystem = {
 local statesByPlayer: { [Player]: PlayerHungerState } = {}
 local requestWindows: { [Player]: RequestWindow } = {}
 local activeSignal = Instance.new("BindableEvent")
+local eatenCallbacks: { (Player, string) -> () } = {}
 
 local function isFiniteNumber(value: number): boolean
 	return value == value and math.abs(value) < math.huge
@@ -233,12 +234,26 @@ function HungerSystem.TryEat(player: Player, item: BasePart): boolean
 		return false
 	end
 
-	local _, hungerRestore = WorldItemSystem.ConsumeConsumable(player, item)
-	if hungerRestore == nil then
+	local itemType, hungerRestore = WorldItemSystem.ConsumeConsumable(player, item)
+	if itemType == nil or hungerRestore == nil then
 		return false
 	end
 
-	return HungerSystem.RestoreHunger(player, hungerRestore) ~= nil
+	local restored = HungerSystem.RestoreHunger(player, hungerRestore) ~= nil
+	-- The item is gone either way, so it counts as eaten.
+	for _, callback in eatenCallbacks do
+		local succeeded, message = xpcall(function()
+			callback(player, itemType)
+		end, debug.traceback)
+		if not succeeded then
+			warn(`[HungerSystem] Eaten callback failed:\n{message}`)
+		end
+	end
+	return restored
+end
+
+function HungerSystem.OnEaten(callback: (Player, string) -> ())
+	table.insert(eatenCallbacks, callback)
 end
 
 function HungerSystem.Init()

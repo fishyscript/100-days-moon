@@ -120,6 +120,9 @@ local function fixture(options)
 		GetSnapshot = function()
 			return { starDust = 0 }
 		end,
+		GetProfileData = function()
+			return nil
+		end,
 		OnSnapshotChanged = function() end,
 	}
 	local configs = {
@@ -145,6 +148,12 @@ local function fixture(options)
 			end,
 		},
 		PlayerDataService = data,
+		-- The recap's index count is covered by IndexRulesTests.
+		IndexRules = {
+			CountForRun = function()
+				return 0
+			end,
+		},
 		RunSessionRouting = routing,
 		PartyQueueSystem = partyQueue,
 	}

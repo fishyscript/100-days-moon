@@ -64,6 +64,11 @@ local PartyRosterAction = table.freeze({
 	Remove = 2,
 })
 
+local IndexRequestAction = table.freeze({
+	Sync = 1,
+	MarkSeen = 2,
+})
+
 local CraftingResultReason = table.freeze({
 	None = 0,
 	InvalidSession = 1,
@@ -385,6 +390,23 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				upgraded = ByteNet.bool,
 			}),
 		}),
+		-- Lobby server to owner only: every catalog entry the player has.
+		IndexSnapshot = ByteNet.definePacket({
+			value = ByteNet.struct({
+				entries = ByteNet.array(ByteNet.struct({
+					id = ByteNet.string,
+					stage = ByteNet.uint8,
+					isNew = ByteNet.bool,
+				})),
+			}),
+		}),
+		-- Lobby client to server: Sync asks for a snapshot; MarkSeen clears one NEW tag.
+		IndexRequest = ByteNet.definePacket({
+			value = ByteNet.struct({
+				action = ByteNet.uint8,
+				entryId = ByteNet.string,
+			}),
+		}),
 	}
 end)
 
@@ -397,6 +419,7 @@ return table.freeze({
 	CraftingAction = CraftingAction,
 	PartyQueueAction = PartyQueueAction,
 	PartyRosterAction = PartyRosterAction,
+	IndexRequestAction = IndexRequestAction,
 	CraftingResultReason = CraftingResultReason,
 	DragReason = DragReason,
 	GeneratorFuelRejectionReason = GeneratorFuelRejectionReason,

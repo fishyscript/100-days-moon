@@ -2297,3 +2297,93 @@ controls spec decision, then the raid pacing measurement.
     purposeless.
   - Whether the place-only models can be exported to `.rbxm` the way
     `assets/ui/*.rbxm` are (verify).
+
+## 2026-11-03 - Claude - Items & Aliens Index build (steps 1–4 and 6)
+
+- **Changed:** the human approved the
+  [index spec](specs/items-aliens-index.md) ("Approved", chat), and the open
+  Rosalite and Veridite question was approved as written. Built in three
+  commits (`fadcb96`, `1716679`, and the lobby commit that adds this entry):
+  - **Rules:** [IndexConfig](../src/shared/Config/IndexConfig.luau) holds the
+    32 entries and the index's own text.
+    [IndexRules](../src/shared/Modules/IndexRules.luau) works out names,
+    Shield Level ranges, sources, alien appearances and card text from the
+    game's config, and owns `Normalize` and the stage rules.
+    [ItemDisplayName](../src/shared/Modules/ItemDisplayName.luau) is now
+    shared with the interaction prompt.
+  - **Game server:** [IndexSystem](systems/IndexSystem.md) records
+    discoveries through new success signals on Mining, WorldItem, Sack,
+    Crafting, Hunger and RangedWeapon.
+    - **Saving:** writes go through `PlayerDataService.UpdateIndex`. A
+      throttled per-player save thread confirms an `IndexRevision:<n>` marker
+      ([PlayerDataSystem](systems/PlayerDataSystem.md#items--aliens-index)).
+    - **Notice:** the in-run "New Index Entry" notice uses
+      `IndexDiscovered`.
+    - **Run id:** `RunSessionSystem.GetEffectiveRunId` gives settlement and
+      the index one Studio run id.
+    - **Debug:** a Studio `IndexStatus` debug command reads the saved index.
+  - **Lobby:** `IndexLobbySystem` sends `IndexSnapshot` and handles
+    `IndexRequest` (Sync and MarkSeen). The recap card says "REWARDS SECURED
+    // N NEW INDEX ENTRIES". `lobby.project.json` maps 15 ore and food models
+    into `ReplicatedStorage.IndexModels`. The lobby `IndexController` binds
+    the artist's future `LobbyHUD` and `IndexUI` by name.
+  - **Deviations from the spec:** listed in its "Build notes (2026-11-03)".
+- **Reviews:** a fresh Claude reviewer checked each step.
+  - **Step 1:** fixed the "Lunar Mre" notice (`noticeName`), the
+    class-kit wording, and the test gaps.
+  - **Step 2:** no safety defects. Hardening: the encounter-loop `xpcall`,
+    weak-keyed player tables, a `MAX_REVISION` cap, and save-marker tests.
+  - **Lobby side:** no exploits or wire problems. Fixed in the controller:
+    - late snapshots now recolour card models
+    - taps through a visible detail panel are ignored
+    - the detail model remounts only on a change, and NEW marks are resent
+      after a dropped request
+    - unbind hides the screen and retries the replacement
+    - a close token
+    - the model turns about its bounding-box centre
+- **Tests:** `run-rules-tests.mjs` runs 33 reports, including
+  `IndexRulesTests` (270 cases) and `IndexControllerTests` (59). The 62
+  related offline runners pass. Six sliced-function harnesses and the two
+  class-shop harnesses needed the new names stubbed. luau-lsp shows no new
+  diagnostics in the touched files.
+- **Studio (game dev place, fast mode, mock profile store):**
+  - `SkipOpening` recorded the starter Pickaxe and a Sword Alien
+    (Encountered, then Defeated, or straight to Defeated), and saves
+    confirmed (`Saved=true`).
+  - Real `MiningRequest`s recorded Coal and Iron once each.
+  - The owner received `IndexDiscovered`, and the HUD row `index:Pickaxe` was
+    created.
+  - The console was clean. Two ByteNet read errors came only from
+    command-bar copies of `Network` on the client; a clean run had none.
+  - Rojo had missed the new `ItemDisplayName.luau` until the file was
+    recreated.
+- **Status:** steps 1–4 and 6 of the spec's build order are done, except
+  for the parts listed under Next.
+- **Next:**
+  1. **Step 5:** Figma frames for the phone (844×390), tablet and desktop,
+     then the human's approval, then the artist builds `LobbyHUD` and
+     `IndexUI` in the lobby place with the names in the spec's UI handoff.
+  2. **Export the 17 place-only models** (Lunar MRE, Battery, 12 gear items,
+     3 aliens) to `assets/models/index/` and map them in
+     `lobby.project.json`.
+     - **Where they are:** all 17 are in the game place under
+       `ServerStorage.Assets.ItemModels.{Tools,WorldItems}` and
+       `ServerStorage.Assets.Enemies`.
+     - **Route found:** `SerializationService:SerializeInstancesAsync`
+       works from `execute_luau` in Edit and returns binary `.rbxm` bytes
+       (Battery: 22 KB, `<roblox!` header).
+     - **Still to work out:** how to get the bytes to disk without flooding
+       the session's context, for example base64 output saved to a file and
+       then decoded.
+     - **Before saving:** convert the 12 gear `Tool`s into `Model`s (the
+       controller expects a PVInstance), and strip scripts and sounds.
+  3. **Lobby Studio playtest at three sizes** once the screens exist. It
+     covers acceptance checks 1, 7, 9, 10 and 11, and
+     `IndexRequest` spam with junk ids.
+  4. **Check in Studio** the paths not yet seen: drag, sack, craft, eat,
+     battery, the class-kit Ration Bar (not granted in this Studio session),
+     and the notice drawing on screen (needs an unlocked screen).
+- **Open questions:**
+  - Should a first-ever ore found by pickup keep its "New Index Entry" row
+    when the player then mines that ore within a few seconds? It's an accepted
+    nit for now.

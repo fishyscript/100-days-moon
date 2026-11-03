@@ -56,7 +56,7 @@ note for the area they are touching.
 - [specs/raid-landing-cinematic.md](specs/raid-landing-cinematic.md) — remove the UFO carriers and RaidDropFX; landing intro cinematic and a landing for every group (approved 2026-10-25).
 - [specs/run-intro-cutscene.md](specs/run-intro-cutscene.md) — the cutscene at the start of every run: dropped off, then stranded (approved 2026-10-30, timing pass built 2026-10-31).
 - [specs/enemy-health-bars.md](specs/enemy-health-bars.md) — a health bar above every alien, from a Discord suggestion (approved and built 2026-11-02; visuals unverified).
-- [specs/items-aliens-index.md](specs/items-aliens-index.md) — a saved lobby index of discovered ores, items and aliens, from a Discord suggestion (approved 2026-11-03; building).
+- [specs/items-aliens-index.md](specs/items-aliens-index.md) — a saved lobby index of discovered ores, items and aliens, from a Discord suggestion (approved 2026-11-03; server, saving and lobby code built; screens and 17 models pending).
 
 ## UI
 

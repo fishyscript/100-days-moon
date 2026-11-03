@@ -42,6 +42,8 @@ local IndexConfig = {
 	MAX_ENTRY_ID_LENGTH = 64,
 	-- Matches RunSessionSystem's run-id bound.
 	MAX_RUN_ID_LENGTH = 96,
+	-- A saved Revision above this resets to 0; far beyond any real count, and well inside exact float range.
+	MAX_REVISION = 2_147_483_647,
 
 	TABS = table.freeze({ "Ores", "Items", "Aliens" }),
 	ENTRIES = table.freeze({
@@ -140,10 +142,14 @@ local IndexConfig = {
 		HUD_GUI_NAME = "LobbyHUD",
 		SCREEN_GUI_NAME = "IndexUI",
 		OPEN_SECONDS = 0.2,
+		OPEN_SCALE = 0.96,
 		CLOSE_SECONDS = 0.15,
 		PRESS_SECONDS = 0.08,
 		PRESS_SCALE = 0.94,
 		TAB_FADE_SECONDS = 0.12,
+		TAB_SWITCH_SCALE = 0.98,
+		-- A touch that moves farther than this scrolls the grid instead of opening a card.
+		TAP_SLOP_PIXELS = 12,
 		EASING_STYLE = Enum.EasingStyle.Quad,
 		EASING_DIRECTION = Enum.EasingDirection.Out,
 		SPIN_DEGREES_PER_SECOND = 30,
@@ -151,6 +157,8 @@ local IndexConfig = {
 		UNLOCKED_IMAGE_COLOR = Color3.new(1, 1, 1),
 		CAMERA_FIELD_OF_VIEW = 30,
 		CAMERA_PADDING = 1.15,
+		-- From the model toward the camera, before the per-entry yaw: front and a little above.
+		CAMERA_DIRECTION = Vector3.new(0, 0.35, 1),
 	}),
 
 	MODELS = table.freeze({

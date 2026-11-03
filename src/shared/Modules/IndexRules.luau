@@ -511,7 +511,7 @@ function IndexRules.Normalize(raw: unknown): IndexData
 	end
 	local data = raw :: any
 	local revision = data.Revision
-	if type(revision) == "number" and revision >= 0 and revision < math.huge and revision % 1 == 0 then
+	if type(revision) == "number" and revision >= 0 and revision <= IndexConfig.MAX_REVISION and revision % 1 == 0 then
 		result.Revision = revision
 	end
 	if type(data.Entries) ~= "table" then
@@ -600,13 +600,6 @@ function IndexRules.GetProgress(index: IndexData, tabId: string): (number, numbe
 		end
 	end
 	return found, #definitions
-end
-
-function IndexRules.FormatRecapLine(count: number): string
-	if count <= 0 then
-		return ""
-	end
-	return if count == 1 then COPY.RECAP_NEW_ENTRY else string.format(COPY.RECAP_NEW_ENTRIES, count)
 end
 
 -- Catalog entries the player has, in tab order, for the lobby snapshot.

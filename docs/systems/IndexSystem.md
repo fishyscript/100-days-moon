@@ -83,8 +83,60 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
   [ItemDisplayName](../../src/shared/Modules/ItemDisplayName.luau), shared with
   the interaction prompt.
 
+## Lobby
+
+- **Server:** [IndexLobbySystem](../../src/lobby/server/Systems/IndexLobbySystem.luau)
+  (priority 20) sends the owner an `IndexSnapshot` (`IndexRules.BuildSnapshot`)
+  once their profile is ready, and again on request.
+  - `IndexRequest` is checked for a nil player, profile readiness and the
+    `GameConfig.NETWORK` rate limit, and its window is cleared on
+    `PlayerRemoving`.
+  - `Sync` resends the snapshot. `MarkSeen` checks the id's type, its length
+    (`MAX_ENTRY_ID_LENGTH`) and that it's in the catalog, then calls
+    `IndexRules.MarkSeen` through `UpdateIndex`. It doesn't force a save,
+    because a NEW tag is cosmetic.
+- **Recap:** [RejoinSystem](LobbyRejoinSystem.md) adds `newIndexEntries` to
+  `PendingRunRecapSnapshot`, counted at send time with
+  `IndexRules.CountForRun(index, recap.runId)`. FoundationApp's recap card
+  shows "REWARDS SECURED // 3 NEW INDEX ENTRIES" in the existing status line
+  once the card is ready.
+- **Client:** [IndexController](../../src/lobby/client/Controllers/IndexController.luau)
+  (priority 40) asks for a snapshot at start. It binds `LobbyHUD` and
+  `IndexUI` by the spec's names whenever both ScreenGuis appear, and rebinds
+  if they're replaced. It does nothing, and doesn't warn, while they're
+  absent. It warns once if they exist but miss a required child.
+  - **Cards:** only the open tab holds cards; switching tabs or closing
+    destroys them and their models.
+  - **Taps:** a card that's a Frame opens on a tap that moves less than
+    `TAP_SLOP_PIXELS`, so scrolling doesn't open entries. A GuiButton card
+    opens on `Activated`.
+  - **Mark-seen:** opening a NEW entry sends `MarkSeen` once and clears the
+    tag locally.
+  - **Turning model:** the detail model turns through `RenderStepped` only
+    while the detail is open. Reduced motion stops it.
+  - **Scale motion:** it animates only UIScales it creates (`Index*Scale`). A
+    frame that already has the artist's UIScale gets no scale motion.
+  - **Snapshots:** a snapshot recolours and relabels open cards. It remounts
+    the detail model only when the entry or its stage changes, and it clears
+    the "already sent" marks, so an entry the server still reports as NEW
+    can be marked seen again.
+  - **Close and rebind:** a close token stops an old close delay from hiding
+    a reopened screen. Losing either ScreenGui hides the bound screen,
+    disconnects everything and tries the replacement.
+- **Models:** `lobby.project.json` maps the 9 ore chunks (Rosalite from
+  `Rosalight_Chunk`) and the 6 Buried Supplies foods into
+  `ReplicatedStorage.IndexModels.<entryId>`.
+  - The other 17 (Lunar MRE, Battery, 12 gear items, 3 aliens) exist only in
+    the game place file and aren't exported yet. Their cards show no model.
+  - Clones are anchored, non-colliding and script-free, with
+    `GameplayCollider` hidden. The camera is framed from the bounding box.
+
 ## Remotes and data
 
+- `IndexSnapshot {entries: {{id: string, stage: uint8, isNew: bool}}}`, from
+  the lobby server to the owner. `IndexRequest {action: uint8, entryId: string}`
+  goes from the lobby client to the server, with `Network.IndexRequestAction`
+  values `Sync = 1` and `MarkSeen = 2`.
 - `IndexDiscovered {entryId: string, stage: uint8, upgraded: bool}`, from
   the server to the owner only ([Network](../../src/shared/Modules/Network.luau)).
   `upgraded` is false when an entry goes straight from nothing to Defeated.
@@ -119,6 +171,15 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
   - The console stayed clean.
 - **Not yet checked in Studio:** drag, sack, craft, eat, the battery paths,
   and the notice drawing on screen (it needs an unlocked screen).
+- [IndexControllerTests](../../src/server/Tests/IndexControllerTests.luau) run
+  the production lobby controller with the real rules against GUI doubles, in
+  the default rules run (59 cases). They cover binding, the badge, tab
+  progress, locked and unlocked cards, tap versus scroll, the detail text,
+  mark-seen once, the turn and reduced motion, close and reopen, an
+  incomplete screen, the artist's UIScale, and rebinding.
+- **The lobby screen is unverified in Studio:** the artist's `LobbyHUD` and
+  `IndexUI` don't exist yet (spec build step 5).
+
 ## Known issues
 
 - **An ore notice can be replaced later in the same run (accepted nit, step-2

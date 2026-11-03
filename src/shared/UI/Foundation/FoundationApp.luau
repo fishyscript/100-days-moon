@@ -12,6 +12,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
+local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
@@ -1167,6 +1168,13 @@ local function RejoinCard(props: any)
 	})
 end
 
+-- "3 new index entries" on the recap card; the count comes from the lobby server.
+local function indexRecapLine(count: number): string
+	return if count == 1
+		then IndexConfig.COPY.RECAP_NEW_ENTRY
+		else string.format(IndexConfig.COPY.RECAP_NEW_ENTRIES, count)
+end
+
 local function PendingRunRecap(props: any)
 	local snapshot = props.snapshot
 	local visible = snapshot.state ~= FoundationNetwork.PendingRunRecapState.Hidden
@@ -1183,7 +1191,12 @@ local function PendingRunRecap(props: any)
 		resultText = if snapshot.result == FoundationNetwork.RunResult.Won
 			then "EXPEDITION COMPLETE"
 			else "EXPEDITION ENDED",
-		statusText = if ready then "REWARDS SECURED" else "SYNCING EXPEDITION RECORD",
+		statusText = if not ready
+			then "SYNCING EXPEDITION RECORD"
+			elseif (snapshot.newIndexEntries or 0) > 0 then `REWARDS SECURED // {string.upper(
+				indexRecapLine(snapshot.newIndexEntries)
+			)}`
+			else "REWARDS SECURED",
 		message = if ready then "Your run rewards have been saved. Claim to continue." else snapshot.message,
 		kicker = "RETURNED TO LOBBY",
 		viewportSize = props.viewportSize,

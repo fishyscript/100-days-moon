@@ -9,6 +9,7 @@ local TeleportService = game:GetService("TeleportService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
+local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local RunRouteRules = require(ReplicatedStorage.Shared.Modules.RunRouteRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 local RunSessionRouting = require(ServerScriptService.ServerShared.RunSessionRouting)
@@ -73,6 +74,11 @@ local function sendPendingRecapSnapshot(player: Player, state: number, recap: Pe
 		return
 	end
 	local profile = PlayerDataService.GetSnapshot(player)
+	local data = PlayerDataService.GetProfileData(player)
+	-- Counted at send time from the saved index, so the stored recap is unchanged.
+	local newIndexEntries = if recap ~= nil and data ~= nil
+		then math.min(IndexRules.CountForRun(data.Index, recap.runId), 255)
+		else 0
 	Packets.PendingRunRecapSnapshot.sendTo({
 		revision = nextPendingRecapRevision(player),
 		state = state,
@@ -88,6 +94,7 @@ local function sendPendingRecapSnapshot(player: Player, state: number, recap: Pe
 		starDustEarned = if recap then recap.starDust else 0,
 		starDustBalance = profile.starDust,
 		message = message,
+		newIndexEntries = newIndexEntries,
 	}, player)
 end
 

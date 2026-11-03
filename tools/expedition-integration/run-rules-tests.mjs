@@ -28,6 +28,8 @@ files.OutcropManifestBuilder = 'src/server/Modules/OutcropManifestBuilder.luau';
 files.FabricatorArmController = 'src/client/Controllers/FabricatorArmController.luau';
 files.CraftingFlowController = 'src/client/Controllers/CraftingFlowController.luau';
 files.CraftingSystem = 'src/server/Systems/CraftingSystem.luau';
+// Loaded only by IndexControllerTests' GUI doubles.
+files.IndexController = 'src/lobby/client/Controllers/IndexController.luau';
 // Loaded only by the Studio hook's offline scheduler fixture, never the generic service doubles.
 for (const name of ['DayCycle', 'RaidDirector', 'StudioDebugHook']) {
   files[name] = `src/server/Systems/${name}.luau`;
@@ -165,7 +167,7 @@ local function loadModule(ref)
 end
 local requested = {...}
 for _, name in requested do
-  local report=if name=="RaidCutsceneRuntimeTests" or name=="RaidPresentationRuntimeTests" then loadModule(name).RunRuntime(sources) else loadModule(name).Run()
+  local report=if name=="RaidCutsceneRuntimeTests" or name=="RaidPresentationRuntimeTests" or name=="IndexControllerTests" then loadModule(name).RunRuntime(sources) else loadModule(name).Run()
   print(name.." PASS",report.casesTested or "")
   if name == "FabricatorMenuCameraTests" then
     local runtimeReport=loadModule(name).RunRuntime(sources.CraftingFlowController)
@@ -187,7 +189,7 @@ fs.mkdirSync('tmp/expedition-integration', { recursive: true });
 const file = path.join(root, 'tmp/expedition-integration/rules-bundle.luau');
 fs.writeFileSync(file, bundle);
 const tests = process.argv.slice(2);
-if (!tests.length) tests.push('ShieldCollapseRulesTests', 'EnemyHealthBarRulesTests', 'IndexRulesTests', 'RaidPresentationRuntimeTests', 'RaidCutsceneRuntimeTests', 'RaidCutsceneTimelineTests', 'RaidCutsceneShotRulesTests', 'RaidLandingRulesTests', 'RunIntroTimelineTests', 'RunIntroShotRulesTests', 'RunIntroRequestTests', 'FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'CacheLootRulesTests', 'ScreenEdgeRulesTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
+if (!tests.length) tests.push('ShieldCollapseRulesTests', 'EnemyHealthBarRulesTests', 'IndexRulesTests', 'IndexControllerTests', 'RaidPresentationRuntimeTests', 'RaidCutsceneRuntimeTests', 'RaidCutsceneTimelineTests', 'RaidCutsceneShotRulesTests', 'RaidLandingRulesTests', 'RunIntroTimelineTests', 'RunIntroShotRulesTests', 'RunIntroRequestTests', 'FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'CacheLootRulesTests', 'ScreenEdgeRulesTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests');
 const result = spawnSync(path.join(root, 'tmp/class-integration/luau-cli/luau.exe'), [file, '-a', ...tests], { encoding: 'utf8' });
 process.stdout.write(result.stdout || ''); process.stderr.write(result.stderr || '');
 process.exitCode = result.status ?? 1;

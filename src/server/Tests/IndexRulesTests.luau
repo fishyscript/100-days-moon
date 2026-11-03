@@ -291,6 +291,12 @@ local function testNormalize()
 	expect(empty(IndexRules.Normalize({ Revision = -1 })), "negative revision")
 	expect(empty(IndexRules.Normalize({ Revision = 1.5 })), "fractional revision")
 	expect(empty(IndexRules.Normalize({ Revision = math.huge })), "infinite revision")
+	expect(empty(IndexRules.Normalize({ Revision = 2 ^ 53 })), "revision past the bound")
+	expectEqual(
+		IndexRules.Normalize({ Revision = IndexConfig.MAX_REVISION }).Revision,
+		IndexConfig.MAX_REVISION,
+		"revision at the bound"
+	)
 	expect(empty(IndexRules.Normalize({ Revision = "7" })), "string revision")
 	expectEqual(IndexRules.Normalize({ Revision = 7, Entries = "bad" }).Revision, 7, "valid revision kept")
 
@@ -355,10 +361,6 @@ local function testCounts()
 	expectEqual(snapshot[1].id, "Coal", "snapshot follows tab order")
 	expectEqual(snapshot[3].id, "RationBar", "items after ores")
 	expect(snapshot[4].id == "SwordAlien" and snapshot[4].stage == 2 and snapshot[4].isNew, "alien snapshot fields")
-
-	expectEqual(IndexRules.FormatRecapLine(0), "", "no recap line at zero")
-	expectEqual(IndexRules.FormatRecapLine(1), "1 new index entry", "singular recap line")
-	expectEqual(IndexRules.FormatRecapLine(3), "3 new index entries", "plural recap line")
 end
 
 function IndexRulesTests.Run(): TestReport

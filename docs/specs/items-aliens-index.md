@@ -377,7 +377,7 @@ and `OnCrafted` already credits the crafter.
 
 - Sends the owner an `IndexSnapshot` once their profile is ready, and again
   after each accepted mark-seen.
-- Handles `IndexMarkSeen` (see [Remotes](#remotes)): it sets `New = false`
+- Handles `IndexRequest` MarkSeen (see [Remotes](#remotes)): it sets `New = false`
   through `PlayerDataService.UpdateIndex`. No forced save, because a NEW tag
   is cosmetic; autosave and `EndSession` cover it.
 - `RejoinSystem.sendPendingRecapSnapshot` (L71-92) adds
@@ -393,7 +393,7 @@ and `OnCrafted` already credits the crafter.
 - **Lobby:** a new `IndexController` (`src/lobby/client/Controllers/`)
   binds the artist's `LobbyHUD` button and `IndexUI` screen, builds the
   cards from the template, fills the text from `IndexRules`, mounts the
-  models, and sends `IndexMarkSeen` when a NEW entry's detail opens. Until the
+  models, and sends `IndexRequest` MarkSeen when a NEW entry's detail opens. Until the
   artist's ScreenGuis exist it does nothing, so the server side can ship
   first and players start collecting right away.
 - **Recap card:** `FoundationApp`'s `PendingRunRecap` view (L1170-1194) shows
@@ -407,9 +407,9 @@ which both places already load.
 
 | Packet | Direction | Payload | Validation |
 |--------|-----------|---------|------------|
-| `IndexDiscovered` | game server → owner | `{ entryId: string, stage: uint8 }` | Server-built; owner only (`sendTo`). |
+| `IndexDiscovered` | game server → owner | `{ entryId: string, stage: uint8, upgraded: bool }` | Server-built; owner only (`sendTo`). `upgraded` is false for a straight-to-Defeated entry, so the client picks the right notice. |
 | `IndexSnapshot` | lobby server → owner | `{ entries: { { id: string, stage: uint8, isNew: bool } } }` | Server-built from the profile; owner only. |
-| `IndexMarkSeen` | lobby client → server | `{ entryId: string }` | Nil player rejected. The profile must be ready (`PlayerDataService.IsReady`). Rate-limited with the `allowReliableRequest` pattern (`GameConfig.NETWORK`, SackSystem L242-257), and the rate-limit table is cleared on `PlayerRemoving`. `entryId` must be at most `MAX_ENTRY_ID_LENGTH` bytes, be in the catalog, and be an entry the player has with `New == true`. Otherwise it's dropped silently. ByteNet's string field means NaN, numbers and tables never reach the handler. |
+| `IndexRequest` | lobby client → server | `{ action: uint8, entryId: string }`; `Network.IndexRequestAction` is `Sync = 1` or `MarkSeen = 2` | Nil player rejected. The profile must be ready (`PlayerDataService.IsReady`). Rate-limited with the `allowReliableRequest` pattern (`GameConfig.NETWORK`), and the rate-limit table is cleared on `PlayerRemoving`. `Sync` resends the snapshot. For `MarkSeen`, `entryId` must be at most `MAX_ENTRY_ID_LENGTH` bytes, be in the catalog, and be an entry the player has with `New == true`. Otherwise it's dropped silently. ByteNet's typed fields mean NaN, numbers and tables never reach the handler as an id. |
 
 `PendingRunRecapSnapshot` in [FoundationNetwork](../../src/shared/Modules/FoundationNetwork.luau)
 (L180-193) gains `newIndexEntries: uint8`.
@@ -526,6 +526,14 @@ IndexUI (ScreenGui, Enabled=false)
       BackB                       -- phone: returns from detail to grid
 ```
 
+Two notes for the artist (added in the 2026-11-03 build):
+
+- Set `DetailF.Active = true`, so on a phone a tap on the detail panel
+  doesn't reach the cards under it. The controller also ignores card taps
+  inside a visible `DetailF`.
+- The controller sets a `Selected` boolean attribute on each tab button.
+  Style the selected tab from it; the controller changes no colours.
+
 Motion follows the UI rules in `AGENTS.md`: open and close fades,
 press feedback and a short tab-switch fade, using `IndexConfig.UI` durations
 (0.1-0.3 s) and never blocking input.
@@ -541,7 +549,7 @@ New [IndexConfig](../../src/shared/Config/IndexConfig.luau):
 | `ENCOUNTER_RADIUS_STUDS` | 60 | Same as `ENEMIES.HEALTH_BAR.MAX_DISTANCE_STUDS`. |
 | `ENCOUNTER_POLL_SECONDS` | 0.5 | Encounter loop period. |
 | `SAVE_THROTTLE_SECONDS` | 15 | Minimum gap between forced saves per player. |
-| `MAX_ENTRY_ID_LENGTH` | 64 | `IndexMarkSeen` bound. |
+| `MAX_ENTRY_ID_LENGTH` | 64 | `IndexRequest` MarkSeen bound. |
 | `MAX_RUN_ID_LENGTH` | 96 | Saved `RunId` bound (matches RunSessionSystem L169). |
 | `TABS` | Ores, Items, Aliens | Tab order. |
 | `ENTRIES` | ordered list per tab | `{ id, kind }`, plus `fixedSources` (the Pickaxe), the Pickaxe `typeText` and `description`, the Lunar MRE `noticeName`, and the alien `specialty` and `counter`. |
@@ -573,7 +581,7 @@ New [IndexConfig](../../src/shared/Config/IndexConfig.luau):
   harness):
   - tabs, progress text, locked, unlocked, NEW and Defeated card states
   - the detail text per kind
-  - `IndexMarkSeen` sent once per NEW entry
+  - `IndexRequest` MarkSeen sent once per NEW entry
   - the NEW badge count
   - the controller does nothing without the ScreenGuis
 - **Studio (dev place), game server:** use `StudioDebugHook` plus stand-ins:
@@ -606,7 +614,7 @@ New [IndexConfig](../../src/shared/Config/IndexConfig.luau):
    readable. Check tablet and desktop too.
 10. Frame time stays steady on a phone with the Items tab open (20 models).
     The detail model turns; reduced motion stops it.
-11. Spamming `IndexMarkSeen` with very long or garbage ids does nothing and
+11. Spamming `IndexRequest` MarkSeen with very long or garbage ids does nothing and
     logs no errors.
 
 ## Out of scope
@@ -624,7 +632,7 @@ Each step is one reviewable commit.
    the `IndexRevision:` save marker, `RunSessionSystem.GetEffectiveRunId`, the
    new signals, `IndexSystem`, `IndexDiscovered`, and the in-run notice.
    Discoveries start saving here, before any lobby screen exists.
-3. `IndexLobbySystem`, `IndexSnapshot`, `IndexMarkSeen`, and the recap
+3. `IndexLobbySystem`, `IndexSnapshot`, `IndexRequest` MarkSeen, and the recap
    line.
 4. Model export and the `lobby.project.json` mapping.
 5. Figma frames, then the human's approval, then the artist's Studio build
@@ -676,5 +684,37 @@ stats and notice limits. Changes made from its findings:
   - oxygen upgrades use `DESCRIPTIONS`
   - the reverse map for `ResolveEntryId`
   - the notice rule for straight-to-Defeated
-  - the `IsReady` and `PlayerRemoving` checks on `IndexMarkSeen`
+  - the `IsReady` and `PlayerRemoving` checks on `IndexRequest` MarkSeen
   - names: `Create`, `NOTIFICATIONS.COPY`, `DISPLAY_NAME`
+
+## Build notes (2026-11-03)
+
+Changes made while building, each small enough to decide without a new
+approval round. Sources: the commits for steps 1–3.
+
+- **One lobby request packet.** `IndexMarkSeen` became `IndexRequest` with a
+  `Sync` action as well as `MarkSeen`. The lobby client asks for its snapshot
+  when it starts, because a snapshot sent before the controller listens would
+  be lost.
+- **`IndexDiscovered` gained `upgraded: bool`.** Without it the client
+  couldn't tell a straight-to-Defeated entry ("New Index Entry") from an
+  upgrade ("Index Updated: … Counter").
+- **The recap line sits in the card's status line:** "REWARDS SECURED // 3 NEW
+  INDEX ENTRIES". The message line under it has room for only two lines on a
+  phone. FoundationApp formats it from `IndexConfig.COPY`.
+- **Class kits are read from `ClassConfig`**, not declared in
+  `fixedSources`. "Packed in every class kit" shows only when every class
+  carries the item.
+- **`noticeName`** keeps "Lunar MRE" from title-casing to "Lunar Mre".
+- **`IndexStatus` Studio debug command** reads the first player's saved index
+  (`Rev=…:Saved=…:Coal=1*,…`) to check saving in a playtest.
+- **Models:** 15 of 32 are mapped (the 9 ore chunks and 6 Buried Supplies
+  foods). The other 17 exist only in the game place file, and their cards
+  show no model until they're exported. `SerializationService:SerializeInstancesAsync`
+  from `execute_luau` returns binary `.rbxm` bytes (tested on the Battery),
+  so the route exists. The 12 gear items are `Tool`s and need wrapping in a
+  `Model` first.
+- **The lobby `IndexController` was written before the artist's screens**
+  (steps 5 and 6 reordered). It binds by the names above, does nothing until
+  they exist, and is covered offline by `IndexControllerTests`.
+

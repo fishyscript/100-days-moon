@@ -1,0 +1,588 @@
+--!strict
+
+-- Offline runtime for the lobby IndexController: the production controller and
+-- the real IndexRules/IndexConfig run against small GUI doubles. Layout, art and
+-- real touch input still need the Studio playtest in the spec.
+
+local Tests = {}
+
+function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number }
+	local loadModule = require
+	local IndexConfig = loadModule("IndexConfig")
+	local IndexRules = loadModule("IndexRules")
+	local host = getfenv()
+	local checks = 0
+	local function expect(condition: boolean, label: string): ()
+		if not condition then
+			error(`[IndexControllerTests] {label}`, 2)
+		end
+		checks += 1
+	end
+
+	local function makeSignal(): any
+		local signal: any = { connections = {} }
+		function signal:Connect(callback: (...any) -> ()): any
+			local connection: any = { Connected = true, callback = callback }
+			function connection:Disconnect(): ()
+				self.Connected = false
+			end
+			table.insert(self.connections, connection)
+			return connection
+		end
+		function signal:Fire(...: any): ()
+			local connections: { any } = table.clone(self.connections)
+			for _, connection in connections do
+				if connection.Connected then
+					connection.callback(...)
+				end
+			end
+		end
+		function signal:Count(): number
+			local count = 0
+			for _, connection in self.connections do
+				if connection.Connected then
+					count += 1
+				end
+			end
+			return count
+		end
+		return signal
+	end
+
+	local CLASSES: { [string]: { string } } = {
+		ScreenGui = { "ScreenGui", "LayerCollector" },
+		Frame = { "Frame", "GuiObject" },
+		ScrollingFrame = { "ScrollingFrame", "GuiObject" },
+		TextLabel = { "TextLabel", "GuiObject" },
+		TextButton = { "TextButton", "GuiButton", "GuiObject" },
+		ImageButton = { "ImageButton", "GuiButton", "GuiObject" },
+		ViewportFrame = { "ViewportFrame", "GuiObject" },
+		UIScale = { "UIScale" },
+		Camera = { "Camera" },
+		PlayerGui = { "PlayerGui" },
+		Folder = { "Folder" },
+		Model = { "Model", "PVInstance" },
+		Part = { "Part", "BasePart", "PVInstance" },
+	}
+	local SIGNALS = {
+		"ChildAdded",
+		"AncestryChanged",
+		"Destroying",
+		"Activated",
+		"InputBegan",
+		"InputEnded",
+		"MouseButton1Down",
+		"MouseButton1Up",
+		"MouseLeave",
+	}
+
+	local cframeMeta: any = {}
+	local function cframe(position: any): any
+		return setmetatable({ Position = position or Vector3.new(0, 0, 0) }, cframeMeta)
+	end
+	cframeMeta.__index = {
+		ToObjectSpace = function(_self: any, _other: any): any
+			return cframe()
+		end,
+	}
+	cframeMeta.__mul = function(a: any, b: any): any
+		if getmetatable(b) == cframeMeta then
+			return cframe(a.Position)
+		end
+		return a.Position + b
+	end
+	local CFrameDouble = {
+		identity = cframe(),
+		new = function(position: any): any
+			return cframe(position)
+		end,
+		Angles = function(): any
+			return cframe()
+		end,
+		lookAt = function(at: any): any
+			return cframe(at)
+		end,
+	}
+
+	local new: (class: string, name: string?, parent: any?) -> any
+	local methods: any = {}
+	local instanceMeta: any = {}
+	instanceMeta.__index = function(self: any, key: string): any
+		local method = methods[key]
+		if method ~= nil then
+			return method
+		end
+		local props: any = rawget(self, "_props")
+		local value = props[key]
+		if value ~= nil then
+			return value
+		end
+		return methods.FindFirstChild(self, key)
+	end
+	instanceMeta.__newindex = function(self: any, key: string, value: any): ()
+		if key == "Parent" then
+			local old = self._props.Parent
+			if old ~= nil then
+				local index = table.find(old._children, self)
+				if index ~= nil then
+					table.remove(old._children, index)
+				end
+			end
+			self._props.Parent = value
+			if value ~= nil then
+				table.insert(value._children, self)
+				value.ChildAdded:Fire(self)
+			end
+			self.AncestryChanged:Fire(self, value)
+			return
+		end
+		self._props[key] = value
+	end
+	function methods:IsA(class: string): boolean
+		return table.find(CLASSES[self._props.ClassName] or {}, class) ~= nil or class == "Instance"
+	end
+	function methods:GetChildren(): { any }
+		return table.clone(self._children)
+	end
+	function methods:GetDescendants(): { any }
+		local result = {}
+		for _, item in self._children do
+			table.insert(result, item)
+			for _, descendant in item:GetDescendants() do
+				table.insert(result, descendant)
+			end
+		end
+		return result
+	end
+	function methods:FindFirstChild(name: string): any
+		for _, item in self._children do
+			if item.Name == name then
+				return item
+			end
+		end
+		return nil
+	end
+	function methods:FindFirstChildOfClass(class: string): any
+		for _, item in self._children do
+			if item.ClassName == class then
+				return item
+			end
+		end
+		return nil
+	end
+	function methods:WaitForChild(name: string): any
+		return assert(self:FindFirstChildOfClass(name) or self:FindFirstChild(name), name)
+	end
+	function methods:GetAttribute(name: string): any
+		return self._attributes[name]
+	end
+	function methods:SetAttribute(name: string, value: any): ()
+		self._attributes[name] = value
+	end
+	function methods:Clone(): any
+		local copy = new(self._props.ClassName, self._props.Name)
+		for key, value in self._props do
+			if key ~= "Parent" and table.find(SIGNALS, key) == nil then
+				copy._props[key] = value
+			end
+		end
+		copy._bounds = self._bounds
+		for _, item in self._children do
+			item:Clone().Parent = copy
+		end
+		return copy
+	end
+	function methods:Destroy(): ()
+		self.Destroying:Fire()
+		self._destroyed = true
+		self.Parent = nil
+	end
+	function methods:GetBoundingBox(): (any, any)
+		return cframe(Vector3.new(0, 1, 0)), Vector3.new(2, 2, 2)
+	end
+	function methods:GetPivot(): any
+		return cframe(Vector3.new(0, 1, 0))
+	end
+	function methods:PivotTo(_target: any): ()
+		self._props.pivots = (self._props.pivots or 0) + 1
+	end
+	new = function(class: string, name: string?, parent: any?): any
+		local instance = setmetatable({
+			_props = { ClassName = class, Name = name or class, Visible = true, Enabled = true, Text = "" },
+			_children = {},
+			_attributes = {},
+			_destroyed = false,
+		}, instanceMeta)
+		for _, signal in SIGNALS do
+			instance._props[signal] = makeSignal()
+		end
+		if parent ~= nil then
+			instance.Parent = parent
+		end
+		return instance
+	end
+
+	local function node(name: string): any
+		return setmetatable({ Name = name }, {
+			__index = function(_self: any, key: string): any
+				return node(key)
+			end,
+		})
+	end
+
+	local Enums = {
+		UserInputType = { MouseButton1 = "MouseButton1", Touch = "Touch" },
+		KeyCode = { ButtonA = "ButtonA" },
+	}
+
+	local function fixture(): any
+		local f: any = { requests = {}, warnings = {}, delayed = {} }
+		local localPlayer = new("Player", "Tester")
+		f.player = localPlayer
+		f.playerGui = new("PlayerGui", "PlayerGui", localPlayer)
+		f.renderStepped = makeSignal()
+		local snapshotListeners = {}
+		f.models = new("Folder", IndexConfig.MODELS.FOLDER_NAME)
+		local coal = new("Model", "Coal", f.models)
+		new("Part", IndexConfig.MODELS.COLLIDER_PART_NAME, coal).Transparency = 0
+		local replicated = setmetatable({
+			FindFirstChild = function(_self: any, name: string): any
+				return if name == IndexConfig.MODELS.FOLDER_NAME then f.models else nil
+			end,
+		}, {
+			__index = function(_self: any, key: string): any
+				return node(key)
+			end,
+		})
+		local services: any = {
+			Players = { LocalPlayer = localPlayer },
+			ReplicatedStorage = replicated,
+			RunService = { RenderStepped = f.renderStepped },
+			TweenService = {
+				Create = function(_self: any, instance: any, _info: any, goal: any): any
+					return {
+						Play = function(): ()
+							for key, value in goal do
+								instance[key] = value
+							end
+						end,
+					}
+				end,
+			},
+		}
+		local network = {
+			Packets = {
+				IndexSnapshot = {
+					listen = function(callback: any): ()
+						table.insert(snapshotListeners, callback)
+					end,
+				},
+				IndexRequest = {
+					send = function(data: any): ()
+						table.insert(f.requests, data)
+					end,
+				},
+			},
+			IndexRequestAction = { Sync = 1, MarkSeen = 2 },
+		}
+		local modules: any = {
+			HUDConfig = { MOTION = { REDUCED_MOTION_ATTRIBUTE = "ReducedHudMotion" } },
+			IndexConfig = IndexConfig,
+			IndexRules = IndexRules,
+			Network = network,
+		}
+		local env = setmetatable({
+			game = {
+				GetService = function(_self: any, name: string): any
+					return assert(services[name], name)
+				end,
+			},
+			require = function(ref: any): any
+				return assert(modules[ref.Name], ref.Name)
+			end,
+			Instance = {
+				new = function(class: string): any
+					return new(class)
+				end,
+			},
+			CFrame = CFrameDouble,
+			Vector3 = Vector3,
+			Enum = Enums,
+			TweenInfo = {
+				new = function(): any
+					return {}
+				end,
+			},
+			task = {
+				defer = function(callback: any, ...: any): ()
+					callback(...)
+				end,
+				delay = function(_seconds: number, callback: any): ()
+					table.insert(f.delayed, callback)
+				end,
+			},
+			warn = function(message: string): ()
+				table.insert(f.warnings, message)
+			end,
+		}, { __index = host })
+		local chunk = assert(loadstring(sources.IndexController, "IndexController"))
+		setfenv(chunk, env :: any)
+		f.controller = chunk()
+		function f.snapshot(entries: { any }): ()
+			for _, listener in snapshotListeners do
+				listener({ entries = entries })
+			end
+		end
+		function f.flush(): ()
+			local pending = f.delayed
+			f.delayed = {}
+			for _, callback in pending do
+				callback()
+			end
+		end
+		function f.buildUi(uiOptions: any?): any
+			local o = uiOptions or {}
+			local ui: any = {}
+			ui.hud = new("ScreenGui", "LobbyHUD")
+			ui.indexButton = new("ImageButton", "IndexB", ui.hud)
+			ui.badge = new("Frame", "NewBadgeF", ui.indexButton)
+			ui.count = new("TextLabel", "CountT", ui.badge)
+			ui.screen = new("ScreenGui", "IndexUI")
+			ui.root = new("Frame", "RootF", ui.screen)
+			ui.close = new("TextButton", "CloseB", ui.root)
+			ui.tabs = new("Frame", "TabsF", ui.root)
+			for _, tabId in IndexConfig.TABS do
+				local button = new("TextButton", tabId .. "B", ui.tabs)
+				new("TextLabel", "LabelT", button)
+				new("TextLabel", "ProgressT", button)
+				new("Frame", "NewBadgeF", button)
+			end
+			if not o.missingGrid then
+				ui.grid = new("ScrollingFrame", "GridF", ui.root)
+				ui.template = new(o.cardClass or "Frame", "CardTemplateF", ui.grid)
+				new("ViewportFrame", "ModelM", ui.template)
+				new("TextLabel", "NameT", ui.template)
+				new("Frame", "NewBadgeF", ui.template)
+				new("Frame", "DefeatedF", ui.template)
+			end
+			ui.detail = new("Frame", "DetailF", ui.root)
+			-- Off to the right of the test taps at (10, 10) unless a case moves it.
+			ui.detail.AbsolutePosition = Vector3.new(500, 0, 0)
+			ui.detail.AbsoluteSize = Vector3.new(100, 100, 0)
+			for _, name in { "NameT", "TypeT", "RangeT", "SourceT", "BodyT", "CounterT" } do
+				new("TextLabel", name, ui.detail)
+			end
+			ui.detailModel = new("ViewportFrame", "ModelM", ui.detail)
+			ui.back = new("TextButton", "BackB", ui.detail)
+			ui.hud.Parent = f.playerGui
+			ui.screen.Parent = f.playerGui
+			return ui
+		end
+		function f.cards(ui: any): { [string]: any }
+			local result = {}
+			for _, card in ui.grid:GetChildren() do
+				if card.Name ~= "CardTemplateF" and card:IsA("GuiObject") then
+					result[card.Name] = card
+				end
+			end
+			return result
+		end
+		function f.tap(object: any, moved: number?): ()
+			local input = { UserInputType = Enums.UserInputType.Touch, Position = Vector3.new(10, 10, 0) }
+			object.InputBegan:Fire(input)
+			input.Position = Vector3.new(10 + (moved or 0), 10, 0)
+			object.InputEnded:Fire(input)
+		end
+		f.controller.Start()
+		return f
+	end
+
+	local function count(map: { [string]: any }): number
+		local total = 0
+		for _ in map do
+			total += 1
+		end
+		return total
+	end
+	local SNAPSHOT = {
+		{ id = "Coal", stage = 1, isNew = true },
+		{ id = "Iron", stage = 1, isNew = false },
+		{ id = "RationBar", stage = 1, isNew = true },
+		{ id = "SwordAlien", stage = 2, isNew = true },
+		{ id = "RifleAlien", stage = 1, isNew = false },
+		{ id = "NotAnEntry", stage = 1, isNew = true },
+		{ id = "Gold", stage = 2, isNew = true },
+	}
+
+	do
+		local f = fixture()
+		expect(#f.requests == 1 and f.requests[1].action == 1, "start asks the server for a snapshot")
+		expect(#f.warnings == 0, "no warning while the artist's screens don't exist")
+		f.snapshot(SNAPSHOT)
+		local ui = f.buildUi()
+		expect(ui.screen.Enabled == false, "binding hides the index screen")
+		expect(ui.template.Visible == false, "binding hides the card template")
+		expect(ui.badge.Visible == true and ui.count.Text == "3", "badge counts NEW catalog entries only")
+		expect(ui.tabs.OresB.ProgressT.Text == "2/9", "ore progress ignores an invalid stage")
+		expect(ui.tabs.ItemsB.ProgressT.Text == "1/20", "item progress")
+		expect(ui.tabs.AliensB.ProgressT.Text == "2/3", "alien progress")
+		expect(ui.tabs.OresB.LabelT.Text == "ORES", "tab label")
+		expect(
+			ui.tabs.OresB.NewBadgeF.Visible and ui.tabs.ItemsB.NewBadgeF.Visible and ui.tabs.AliensB.NewBadgeF.Visible,
+			"tab NEW badges"
+		)
+
+		ui.indexButton.Activated:Fire()
+		expect(ui.screen.Enabled == true, "the button opens the screen")
+		local cards = f.cards(ui)
+		expect(count(cards) == 9, "the ores tab holds nine cards")
+		expect(cards.Coal.NameT.Text == "COAL" and cards.Coal.NewBadgeF.Visible, "unlocked card")
+		expect(cards.Silver.NameT.Text == "???" and not cards.Silver.NewBadgeF.Visible, "locked card")
+		expect(cards.Gold.NameT.Text == "???", "a non-alien Defeated stage is not trusted")
+		expect(cards.Coal.ModelM.ImageColor3 == IndexConfig.UI.UNLOCKED_IMAGE_COLOR, "unlocked model in colour")
+		expect(cards.Silver.ModelM.ImageColor3 == IndexConfig.UI.LOCKED_IMAGE_COLOR, "locked model as a silhouette")
+		local mounted = cards.Coal.ModelM:FindFirstChild("Coal")
+		expect(mounted ~= nil and cards.Coal.ModelM.CurrentCamera ~= nil, "the card mounts its model and camera")
+		expect(mounted.GameplayCollider.Transparency == 1, "the collider part is hidden")
+		expect(ui.detail.Visible == false, "no detail until a card is opened")
+
+		f.tap(cards.Coal, 40)
+		expect(ui.detail.Visible == false, "a drag that scrolls does not open a card")
+		local requestsBefore = #f.requests
+		f.tap(cards.Coal)
+		expect(ui.detail.Visible == true and ui.detail.NameT.Text == "COAL", "a tap opens the detail")
+		expect(ui.detail.RangeT.Text == "Comes into range at Shield Level 1", "detail range line")
+		expect(ui.detail.CounterT.Visible == false, "ores have no counter line")
+		expect(#f.requests == requestsBefore + 1, "opening a NEW entry sends one mark-seen")
+		local seen = f.requests[#f.requests]
+		expect(seen.action == 2 and seen.entryId == "Coal", "mark-seen names the entry")
+		expect(ui.count.Text == "2" and not cards.Coal.NewBadgeF.Visible, "the NEW tag clears at once")
+		expect(f.renderStepped:Count() == 1, "the detail model turns")
+		f.tap(cards.Coal)
+		expect(#f.requests == requestsBefore + 1, "a seen entry is not sent twice")
+		expect(f.renderStepped:Count() == 1, "reopening keeps one turning connection")
+		f.renderStepped:Fire(0.5)
+		expect((ui.detailModel:FindFirstChild("Coal") :: any).pivots == 1, "the turn pivots the detail model")
+
+		local detailModel = ui.detailModel:FindFirstChild("Coal")
+		f.snapshot({
+			{ id = "Coal", stage = 1, isNew = false },
+			{ id = "Iron", stage = 1, isNew = false },
+			{ id = "RationBar", stage = 1, isNew = true },
+			{ id = "SwordAlien", stage = 2, isNew = true },
+			{ id = "RifleAlien", stage = 1, isNew = false },
+		})
+		expect(ui.detailModel:FindFirstChild("Coal") == detailModel, "an unchanged snapshot keeps the turning model")
+		f.snapshot({
+			{ id = "Coal", stage = 1, isNew = true },
+			{ id = "Iron", stage = 1, isNew = false },
+			{ id = "RationBar", stage = 1, isNew = true },
+			{ id = "SwordAlien", stage = 2, isNew = true },
+			{ id = "RifleAlien", stage = 1, isNew = false },
+		})
+		local beforeResend = #f.requests
+		f.tap(cards.Coal)
+		expect(#f.requests == beforeResend + 1, "an entry still NEW in a snapshot is marked seen again")
+
+		ui.detail.AbsolutePosition = Vector3.new(0, 0, 0)
+		f.tap(cards.Silver)
+		expect(ui.detail.NameT.Text == "COAL", "a tap on the visible detail panel does not open the card under it")
+		ui.detail.AbsolutePosition = Vector3.new(500, 0, 0)
+
+		ui.back.Activated:Fire()
+		expect(ui.detail.Visible == false and f.renderStepped:Count() == 0, "back closes the detail and its turn")
+
+		ui.tabs.AliensB.Activated:Fire()
+		cards = f.cards(ui)
+		expect(count(cards) == 3, `the aliens tab holds three cards (got {count(cards)})`)
+		expect(cards.SwordAlien.DefeatedF.Visible and not cards.RifleAlien.DefeatedF.Visible, "defeated check")
+		f.tap(cards.RifleAlien)
+		expect(ui.detail.CounterT.Text == IndexConfig.COPY.COUNTER_LOCKED, "counter hidden until Defeated")
+		expect(ui.detail.CounterT.Visible == true, "aliens show the counter line")
+		f.tap(cards.SwordAlien)
+		expect(ui.detail.CounterT.Text == IndexConfig.ENTRIES.Aliens[1].counter, "counter shown at Defeated")
+		f.tap(cards.BruteAlien)
+		expect(ui.detail.NameT.Text == "???" and ui.detail.BodyT.Text == "", "a locked entry shows only ???")
+		expect(ui.detail.CounterT.Visible == false, "a locked alien hides its counter line")
+
+		f.snapshot({ { id = "SwordAlien", stage = 2, isNew = false } })
+		expect(ui.count.Text == "0" and ui.badge.Visible == false, "a server snapshot replaces local state")
+
+		ui.close.Activated:Fire()
+		expect(count(f.cards(ui)) == 0, "closing destroys the cards and their models")
+		ui.indexButton.Activated:Fire()
+		f.flush()
+		expect(ui.screen.Enabled == true, "a stale close delay cannot hide a reopened screen")
+		ui.close.Activated:Fire()
+		f.flush()
+		expect(ui.screen.Enabled == false, "the screen disables after the close tween")
+		ui.indexButton.Activated:Fire()
+		ui.close.Activated:Fire()
+		ui.indexButton.Activated:Fire()
+		ui.close.Activated:Fire()
+		f.flush()
+		expect(ui.screen.Enabled == false, "rapid open and close ends closed")
+	end
+	do
+		local f = fixture()
+		local ui = f.buildUi()
+		ui.indexButton.Activated:Fire()
+		local cards = f.cards(ui)
+		expect(cards.Coal.ModelM.ImageColor3 == IndexConfig.UI.LOCKED_IMAGE_COLOR, "locked before the snapshot")
+		f.snapshot(SNAPSHOT)
+		expect(cards.Coal.NameT.Text == "COAL", "a late snapshot unlocks an open card")
+		expect(
+			cards.Coal.ModelM.ImageColor3 == IndexConfig.UI.UNLOCKED_IMAGE_COLOR,
+			"a late snapshot recolours its model"
+		)
+		ui.hud:Destroy()
+		expect(ui.screen.Enabled == false, "losing the HUD hides the bound screen")
+		expect(ui.indexButton.Activated:Count() == 0, "the old button's connections are dropped")
+	end
+	do
+		local f = fixture()
+		f.player:SetAttribute("ReducedHudMotion", true)
+		f.snapshot(SNAPSHOT)
+		local ui = f.buildUi({ cardClass = "TextButton" })
+		ui.indexButton.Activated:Fire()
+		local cards = f.cards(ui)
+		cards.Coal.Activated:Fire()
+		expect(ui.detail.Visible == true, "a button card opens on Activated")
+		expect(f.renderStepped:Count() == 0, "reduced motion stops the turning model")
+	end
+	do
+		local f = fixture()
+		f.snapshot(SNAPSHOT)
+		local ui = f.buildUi()
+		local artistScale = new("UIScale", "ArtistScale", ui.root)
+		artistScale.Scale = 0.8
+		ui.indexButton.Activated:Fire()
+		ui.close.Activated:Fire()
+		expect(
+			artistScale.Scale == 0.8 and ui.root:FindFirstChild("IndexOpenScale") == nil,
+			"an artist UIScale is left alone"
+		)
+	end
+	do
+		local f = fixture()
+		local ui = f.buildUi({ missingGrid = true })
+		ui.hud.Parent = nil
+		ui.hud.Parent = f.playerGui
+		expect(#f.warnings == 1, "an incomplete screen warns once")
+		expect(ui.indexButton.Activated:Count() == 0, "an incomplete screen is never bound")
+	end
+	do
+		local f = fixture()
+		f.snapshot(SNAPSHOT)
+		local first = f.buildUi()
+		first.hud:Destroy()
+		first.screen:Destroy()
+		local second = f.buildUi()
+		expect(second.count.Text == "3", "rebinds to replacement screens")
+		second.indexButton.Activated:Fire()
+		expect(second.screen.Enabled == true and count(f.cards(second)) == 9, "the replacement screen works")
+	end
+	return { casesTested = checks }
+end
+
+return Tests

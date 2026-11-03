@@ -9,6 +9,7 @@ Resolve legacy active-run rejoin options and recover pending expedition recaps i
 - [RejoinSystem](../../src/lobby/server/Systems/RejoinSystem.luau): priority 5; profile-ready polling, route refresh, rejoin/abandon, failed teleport cleanup, and recap acknowledgement/save retries.
 - [RunSessionRouting](../../src/server-shared/RunSessionRouting.luau) reads/writes MemoryStore routes; [RunRouteRules](../../src/shared/Modules/RunRouteRules.luau) determines route freshness, membership, and final-departure semantics.
 - [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau) owns pending recap persistence. [LobbyFoundationUIController](LobbyFoundationUIController.md) mounts the shared UI consuming these snapshots. Related release context: [FOUNDATION_GATE](../FOUNDATION_GATE.md).
+- `sendPendingRecapSnapshot` adds `newIndexEntries`, counted at send time with `IndexRules.CountForRun(index, recap.runId)` and capped at 255, so the saved recap is unchanged ([IndexSystem](IndexSystem.md#lobby), added 2026-11-03).
 
 ## Remotes and data
 

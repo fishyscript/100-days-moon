@@ -2275,3 +2275,25 @@ controls spec decision, then the raid pacing measurement.
 - **Open (verify):** whether Studio's analyzer flags the `Adornee` assignment;
   the phone scale reads 1.3 whenever the viewport's short side is under 500 px,
   including a 1×1 headless viewport, which is harmless.
+
+## 2026-11-02 - Claude - Items & Aliens Index spec
+
+- **Changed:** wrote [specs/items-aliens-index.md](specs/items-aliens-index.md)
+  from a Discord suggestion, "Items & Aliens Index" (screenshot in chat). The
+  human picked the recommended answer to all 19 design questions ("Go ahead
+  with the recommendations", chat). The spec covers 32 entries: 9 ores, 20
+  items and 3 aliens. It also covers server-side discovery hooks, a saved
+  `Index` profile table, an in-run notice, a lobby screen for the UI artist to
+  build, and 3D models in the lobby. A fresh Claude reviewer found an unsafe
+  save design (nil save marker, no retry, a yield inside a pickup callback),
+  an unobtainable item (the Emergency Fuel Cell) and missed discovery paths.
+  All of these are folded in; see the spec's Review section.
+- **Status:** draft, awaiting the human's approval. No code yet.
+- **Next:** once approved, follow the spec's build order. Step 2 starts saving
+  discoveries before any lobby screen exists. Step 5 needs Figma frames and the
+  UI artist's Studio build.
+- **Open questions:**
+  - Rosalite and Veridite have no use today, so their index cards look
+    purposeless.
+  - Whether the place-only models can be exported to `.rbxm` the way
+    `assets/ui/*.rbxm` are (verify).

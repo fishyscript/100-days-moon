@@ -8,6 +8,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -15,6 +16,7 @@ local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local IndexLayout = require(script.Parent.Parent.UI.IndexLayout)
 
 type EntryState = {
 	stage: number,
@@ -415,6 +417,8 @@ local function renderCard(card: GuiObject, entryId: string)
 	setText(card, "NameT", if unlocked then IndexRules.GetNoticeName(entryId) else COPY.LOCKED_NAME)
 	setVisible(card, "NewBadgeF", isNew(entryId))
 	setVisible(card, "DefeatedF", getStage(entryId) >= STAGES.Defeated)
+	-- The screen styles the card whose entry is showing.
+	card:SetAttribute("Open", detailId == entryId)
 	local viewport = child(card, "ModelM")
 	if viewport ~= nil and viewport:IsA("ViewportFrame") then
 		viewport.ImageColor3 = if unlocked then UI.UNLOCKED_IMAGE_COLOR else UI.LOCKED_IMAGE_COLOR
@@ -460,10 +464,10 @@ openDetail = function(entryId: string)
 			state.isNew = false
 		end
 		Packets.IndexRequest.send({ action = IndexRequestAction.MarkSeen, entryId = entryId })
-		refreshCards()
 		renderTabs()
 		renderBadge()
 	end
+	refreshCards()
 	renderDetail()
 end
 
@@ -628,6 +632,7 @@ function tryBind()
 			connections,
 			backButton.Activated:Connect(function()
 				detailId = nil
+				refreshCards()
 				renderDetail()
 			end)
 		)
@@ -706,7 +711,24 @@ function IndexController.Start()
 			task.defer(tryBind)
 		end
 	end)
-	tryBind()
+	-- The screens are built in code unless the place ships ScreenGuis with these
+	-- names. Wait for the place to load so a StarterGui copy is seen, on a thread
+	-- so later controllers don't wait too.
+	task.spawn(function()
+		if not game:IsLoaded() then
+			game.Loaded:Wait()
+		end
+		local function shipped(name: string): boolean
+			return StarterGui:FindFirstChild(name) ~= nil or playerGui:FindFirstChild(name) ~= nil
+		end
+		local hudShipped, screenShipped = shipped(UI.HUD_GUI_NAME), shipped(UI.SCREEN_GUI_NAME)
+		if not hudShipped and not screenShipped then
+			IndexLayout.new(playerGui)
+		elseif hudShipped ~= screenShipped then
+			warn("[IndexController] The place ships only one of LobbyHUD and IndexUI; the index needs both")
+		end
+		tryBind()
+	end)
 end
 
 return IndexController

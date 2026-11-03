@@ -105,6 +105,26 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
   `IndexUI` by the spec's names whenever both ScreenGuis appear, and rebinds
   if they're replaced. It does nothing, and doesn't warn, while they're
   absent. It warns once if they exist but miss a required child.
+  - **Screens:** at `Start` it builds both ScreenGuis into PlayerGui with
+    [IndexLayout](../../src/lobby/client/UI/IndexLayout.luau), unless
+    StarterGui or PlayerGui already has ScreenGuis with those names (built
+    2026-11-03, see the
+    [spec](../specs/items-aliens-index.md#built-in-code-2026-11-03)).
+  - **Layout:**
+    - Sizes are interpolated between the phone, tablet and desktop metrics
+      in `IndexConfig.UI.LAYOUT`, like the fabricator menu, and are laid out
+      again when the ScreenGui's `AbsoluteSize` changes.
+    - The grid takes whole card columns, and the entry panel takes the rest
+      of the width.
+    - The panel's text labels size themselves to their text. A deferred
+      restack, run when a label's size, text or visibility changes, places
+      them one under another by real height and skips empty ones.
+  - **Styling:**
+    - Tabs follow the `Selected` attribute, and cards follow the `Open`
+      attribute the controller sets on the open entry's card.
+    - The counter tip is dim while it reads `COPY.COUNTER_LOCKED`.
+    - Until the book icon is uploaded (`LAYOUT.ASSETS.INDEX_ICON` is empty), a
+      drawn book stands in.
   - **Cards:** only the open tab holds cards; switching tabs or closing
     destroys them and their models.
   - **Taps:** a card that's a Frame opens on a tap that moves less than
@@ -160,6 +180,10 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
 `IndexConfig`: `ENABLED`, `STAGES`, `ENCOUNTER_RADIUS_STUDS`,
 `ENCOUNTER_POLL_SECONDS`, `SAVE_THROTTLE_SECONDS`, `MAX_ENTRY_ID_LENGTH`,
 `MAX_RUN_ID_LENGTH`, `TABS`, `ENTRIES`, `COPY`, `UI`, `MODELS`.
+`UI.LAYOUT` holds the code-built screens' font, colours, transparencies, art
+ids, card and button proportions, and the `PHONE`, `TABLET` and `DESKTOP`
+pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
+`HINT`, `BUTTON_LABEL`) are in `COPY`.
 `HUDConfig.NOTIFICATIONS.COPY.INDEX_ENTRY_NEW` and `INDEX_ENTRY_DEFEATED`.
 
 ## Tests
@@ -182,15 +206,24 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
   and the notice drawing on screen (it needs an unlocked screen).
 - [IndexControllerTests](../../src/server/Tests/IndexControllerTests.luau) run
   the production lobby controller with the real rules against GUI doubles, in
-  the default rules run (77 cases). They cover binding, the badge, tab
-  progress, locked and unlocked cards, title-case card names, tap versus
-  scroll, the detail text, mark-seen once, the turn and reduced motion, close
-  and reopen, an incomplete screen, the artist's UIScale, rebinding, and
-  hiding for the class menu and party picker.
-- **The lobby screen is unverified in Studio:** the artist's `LobbyHUD` and
-  `IndexUI` don't exist yet (spec build step 5). The Figma draft of both was
-  reviewed on 2026-11-03
-  ([spec](../specs/items-aliens-index.md#figma-draft-2026-11-03)).
+  the default rules run (227 cases).
+  - They cover binding, the badge, tab progress, locked and unlocked cards,
+    title-case card names, the `Open` mark, tap versus scroll, the detail
+    text, mark-seen once, the turn and reduced motion, close and reopen, an
+    incomplete screen, the artist's UIScale, rebinding, and hiding for the
+    class menu and party picker.
+  - They also cover when `Start` builds the code layout.
+  - `IndexLayout`'s sizing maths: the metrics at each reference size match
+    the Figma frames, the column counts (4, 4 and 5), the fit, and the
+    notched-phone and tiny-screen cases. The layout's Roblox build is
+    stubbed here.
+- **Layout checked in Studio, 2026-11-03** (game dev place, Edit, a
+  temporary copy in CoreGui):
+  - Columns, panel sizes, 44 px targets, text fitting the panel for Coal and
+    the Sword Alien, and the attribute styling all match at 844×390, 750×369,
+    1024×768 and 1920×1080.
+  - **Unverified:** how it looks (the screenshot timed out during a Studio
+    network stall) and a lobby playtest (the lobby place wasn't open).
 
 ## Known issues
 

@@ -30,6 +30,7 @@ files.CraftingFlowController = 'src/client/Controllers/CraftingFlowController.lu
 files.CraftingSystem = 'src/server/Systems/CraftingSystem.luau';
 // Loaded only by IndexControllerTests' GUI doubles.
 files.IndexController = 'src/lobby/client/Controllers/IndexController.luau';
+files.IndexLayout = 'src/lobby/client/UI/IndexLayout.luau';
 // Loaded only by the Studio hook's offline scheduler fixture, never the generic service doubles.
 for (const name of ['DayCycle', 'RaidDirector', 'StudioDebugHook']) {
   files[name] = `src/server/Systems/${name}.luau`;

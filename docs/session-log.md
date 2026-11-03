@@ -2482,3 +2482,72 @@ controls spec decision, then the raid pacing measurement.
      each joint's first idle-frame transform into the rig before saving.
   3. Lobby Studio playtest at three sizes, including opening the class menu
      and party picker with the index open.
+
+## 2026-11-03 - Claude - Index screens built in code
+
+- **Ask:** the human said "You build them" (the index screens), instead of
+  the artist.
+- **What changed:**
+  - **New [IndexLayout](../src/lobby/client/UI/IndexLayout.luau):** it builds
+    `LobbyHUD` (the Index button) and `IndexUI` in code, from the approved
+    Figma draft, with the names `IndexController` binds.
+    - The approach follows `FabricatorMenuLayout`: phone, tablet and desktop
+      pixel metrics in `IndexConfig.UI.LAYOUT`, interpolated in between, and
+      laid out again when the screen size changes.
+    - Tabs are styled from the `Selected` attribute and cards from a new
+      `Open` attribute. The counter tip is dim while locked.
+    - The entry panel stacks its labels by their real height.
+  - **[IndexController](../src/lobby/client/Controllers/IndexController.luau):**
+    - It builds the layout at `Start`, unless StarterGui or PlayerGui
+      already has ScreenGuis with those names.
+    - It sets `Open` on the open entry's card.
+  - **[IndexConfig](../src/shared/Config/IndexConfig.luau):** gains
+    `UI.LAYOUT` and the screen copy.
+  - **Icon:** `assets/ui/icons/IndexBook.png` is the white book icon,
+    exported from Figma.
+  - **Tests:** the rules runner registers `IndexLayout`, and
+    `IndexControllerTests` is now 227 cases. New cases cover the sizing
+    maths, the `Open` mark and when the layout gets built.
+- **Why code, not a Studio tree:**
+  - Nothing depends on saving the lobby place.
+  - Only the game place was open in Studio.
+  - The fabricator menu already set the pattern.
+- **Checked in Studio** (game dev place, Edit, a temporary copy in CoreGui,
+  removed afterwards):
+  - Columns are 4, 3, 4 and 5 at 844×390, a 750×369 notched safe area,
+    1024×768 and 1920×1080.
+  - The longest panel text fits at every size, and tabs, Close and Back are
+    at least 44 px.
+  - The attribute styling works.
+- **Review:** a fresh Claude reviewer found no blocking defects. Fixed from
+  its findings:
+  - The "Tap a card" hint showed through the see-through entry panel; it
+    now hides while an entry is open.
+  - The panel's stacking now undoes the open/close UIScale.
+  - The button is sized from its own ScreenGui, and the screen lays out
+    again when it's enabled.
+  - `Start` waits for the place to load on its own thread, and warns if
+    the place ships only one of the two screens.
+  - An unused config key was replaced by the keys the layout reads.
+  The second Studio check confirmed the hint hides and that a 0.96 scale
+  shifts the stack by 3 px at most.
+- **Failed or unverified:**
+  - **Icon upload:** Studio's MCP image upload timed out twice; Studio never
+    fetched the file. The Studio log shows the network stall from memory
+    `studio-http-stall`: every host, `localhost` included, times out after
+    300 s, and "Curl connect failed… file descriptor count is -1". Studio
+    had been open since 2026-11-01. Restarting Studio should clear it. A drawn book stands in until the icon is uploaded and
+    its id goes in `LAYOUT.ASSETS.INDEX_ICON`.
+  - **Screenshots:** `screen_capture` timed out, probably from the same
+    network stall, so how it looks is unverified.
+  - **Lobby playtest:** not run, because the lobby place wasn't open.
+- **Status:** built, tested offline, measured in Studio. The visual check
+  and lobby playtest are still to do.
+- **Next:**
+  1. Upload `assets/ui/icons/IndexBook.png` and set `INDEX_ICON`.
+  2. Open the lobby dev place with `rojo serve lobby.project.json`, then
+     playtest:
+     - open the index on each tab, open entries, Back, Close;
+     - open the class menu and party picker with the index open;
+     - check the phone, tablet and desktop sizes with screenshots.
+  3. Export the 17 place-only models (the aliens posed).

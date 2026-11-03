@@ -604,6 +604,66 @@ Its notes panel lists the style sources and limits.
    player, the same attributes `LobbySprintController` uses. Before this,
    `ClassMenuController` hid only `FoundationHUD` and `TouchGui`.
 
+### Built in code (2026-11-03)
+
+The human asked Claude to build the screens instead of the artist. They're
+built in code by
+[IndexLayout](../../src/lobby/client/UI/IndexLayout.luau), not as a Studio
+tree saved in the lobby place. This follows the fabricator menu, the other
+HUD-style screen built from an approved draft
+([FabricatorMenuLayout](../../src/client/UI/FabricatorMenuLayout.luau)).
+
+- **Why code:**
+  - The repo stays the source of truth. Nothing depends on someone saving
+    the lobby place in Studio.
+  - Only the game place was open in Studio, so a lobby tree couldn't be
+    built there.
+  - The phone, tablet and desktop sizes from the Figma frames go in
+    `IndexConfig.UI.LAYOUT`. Sizes in between are interpolated, and the
+    screen is laid out again when its size changes.
+- **Names:** the same names as the tree above. `IndexController.Start`
+  builds both ScreenGuis into PlayerGui, unless StarterGui or PlayerGui
+  already has ScreenGuis with those names. That way an artist's Studio
+  version can still replace it.
+- **Extra pieces outside the controller's names:**
+  - `DimF`, a dim that reaches past the safe area.
+  - `HintF`, the "Tap a card…" note behind `DetailF`.
+  - `LineL`, `LineR` and `Underline`, the brush art.
+  - The check mark inside `DefeatedF`.
+- **Styling:** it follows the controller's state.
+  - Tabs follow the `Selected` attribute.
+  - The open entry's card follows a new `Open` attribute, which the
+    controller now sets.
+  - The counter tip is dim while it reads `COPY.COUNTER_LOCKED`.
+  - `SourceT` and other empty labels collapse, because the panel stacks only
+    visible, non-empty labels.
+- **Changes from the Figma frames:**
+  - Side margins are 4 to 8 px narrower, to fit the scrollbar and card
+    borders and keep 4, 4 and 5 columns. The tablet panel is 326 px wide.
+  - The dim is darker (0.55 alpha) than the Figma backdrop, because the
+    real lobby world sits behind it.
+  - Phone tabs and buttons are at least 44 px tall.
+- **Index icon:**
+  - The book icon is `assets/ui/icons/IndexBook.png`, exported white at
+    256 px from the Figma component.
+  - Uploading it through Studio's MCP image upload timed out twice; Studio
+    never fetched the file. Studio's log showed every web request timing out,
+    `localhost` included: the network stall a Studio restart clears.
+  - Until it's uploaded and its id is put in `LAYOUT.ASSETS.INDEX_ICON`, a
+    drawn book shape stands in.
+- **Checked in Studio** (game dev place, Edit, a temporary copy in CoreGui,
+  real ore chunk models in the viewports):
+  - Columns: 4 at 844×390, 3 at a notched phone's 750×369 safe area, 4 at
+    1024×768 and 5 at 1920×1080.
+  - The longest entries (Coal's craft list, the Sword Alien with its counter
+    tip) end inside the panel at every size.
+  - Tabs and Close are at least 44 px tall.
+  - The open card, selected tab and locked or learned counter take their
+    styles.
+- **Not checked:**
+  - How it looks: `screen_capture` timed out, probably from the same stall.
+  - A lobby playtest, because the lobby place wasn't open in Studio.
+
 ## Config
 
 New [IndexConfig](../../src/shared/Config/IndexConfig.luau):

@@ -255,8 +255,12 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		KeyCode = { ButtonA = "ButtonA" },
 	}
 
-	local function fixture(): any
-		local f: any = { requests = {}, warnings = {}, delayed = {} }
+	local function fixture(options: any?): any
+		local f: any = { requests = {}, warnings = {}, delayed = {}, layoutsBuilt = {} }
+		f.starterGui = new("StarterGui", "StarterGui")
+		if options ~= nil and options.starterScreens then
+			new("ScreenGui", IndexConfig.UI.HUD_GUI_NAME, f.starterGui)
+		end
 		local localPlayer = new("Player", "Tester")
 		f.player = localPlayer
 		f.playerGui = new("PlayerGui", "PlayerGui", localPlayer)
@@ -278,6 +282,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 			Players = { LocalPlayer = localPlayer },
 			ReplicatedStorage = replicated,
 			RunService = { RenderStepped = f.renderStepped },
+			StarterGui = f.starterGui,
 			TweenService = {
 				Create = function(_self: any, instance: any, _info: any, goal: any): any
 					return {
@@ -311,11 +316,20 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 			IndexConfig = IndexConfig,
 			IndexRules = IndexRules,
 			Network = network,
+			-- The real layout needs Roblox; these cases bind hand-built doubles instead.
+			IndexLayout = {
+				new = function(playerGui: any): ()
+					table.insert(f.layoutsBuilt, playerGui)
+				end,
+			},
 		}
 		local env = setmetatable({
 			game = {
 				GetService = function(_self: any, name: string): any
 					return assert(services[name], name)
+				end,
+				IsLoaded = function(_self: any): boolean
+					return true
 				end,
 			},
 			require = function(ref: any): any
@@ -336,6 +350,9 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 			},
 			task = {
 				defer = function(callback: any, ...: any): ()
+					callback(...)
+				end,
+				spawn = function(callback: any, ...: any): ()
 					callback(...)
 				end,
 				delay = function(_seconds: number, callback: any): ()
@@ -438,6 +455,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 	do
 		local f = fixture()
 		expect(#f.requests == 1 and f.requests[1].action == 1, "start asks the server for a snapshot")
+		expect(#f.layoutsBuilt == 1 and f.layoutsBuilt[1] == f.playerGui, "start builds the screens in code")
 		expect(#f.warnings == 0, "no warning while the artist's screens don't exist")
 		f.snapshot(SNAPSHOT)
 		local ui = f.buildUi()
@@ -472,6 +490,10 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		local requestsBefore = #f.requests
 		f.tap(cards.Coal)
 		expect(ui.detail.Visible == true and ui.detail.NameT.Text == "COAL", "a tap opens the detail")
+		expect(
+			cards.Coal:GetAttribute("Open") == true and cards.Iron:GetAttribute("Open") == false,
+			"only the open entry's card is marked Open"
+		)
 		expect(ui.detail.RangeT.Text == "Comes into range at Shield Level 1", "detail range line")
 		expect(ui.detail.CounterT.Visible == false, "ores have no counter line")
 		expect(#f.requests == requestsBefore + 1, "opening a NEW entry sends one mark-seen")
@@ -512,6 +534,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 
 		ui.back.Activated:Fire()
 		expect(ui.detail.Visible == false and f.renderStepped:Count() == 0, "back closes the detail and its turn")
+		expect(cards.Coal:GetAttribute("Open") == false, "back clears the Open mark")
 
 		ui.tabs.AliensB.Activated:Fire()
 		cards = f.cards(ui)
@@ -633,6 +656,59 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		expect(pressScale ~= nil and pressScale.Scale == IndexConfig.UI.PRESS_SCALE, "pressing dips the button")
 		f.player:SetAttribute(PARTY_PICKER_ATTRIBUTE, true)
 		expect(pressScale.Scale == 1, "hiding mid-press restores the button's size")
+	end
+	do
+		local f = fixture({ starterScreens = true })
+		expect(#f.layoutsBuilt == 0, "a place that ships its own screens gets no code-built copy")
+		expect(
+			#f.warnings == 1 and string.find(f.warnings[1], "only one of", 1, true) ~= nil,
+			"shipping only one of the two screens warns"
+		)
+	end
+	do
+		-- The layout's sizing is pure maths; the Roblox build is checked in Studio.
+		local layoutChunk = assert(loadstring(sources.IndexLayout, "IndexLayout"))
+		setfenv(
+			layoutChunk,
+			setmetatable({
+				game = {
+					GetService = function(_self: any, name: string): any
+						return node(name)
+					end,
+				},
+				require = function(ref: any): any
+					return assert(({ IndexConfig = IndexConfig } :: any)[ref.Name], ref.Name)
+				end,
+			}, { __index = host }) :: any
+		)
+		local Layout = layoutChunk()
+		local L = IndexConfig.UI.LAYOUT
+		for _, case in { { L.PHONE, 4, "phone" }, { L.TABLET, 4, "tablet" }, { L.DESKTOP, 5, "desktop" } } do
+			local reference: any, columns: number, label: string = case[1], case[2] :: number, case[3] :: string
+			local size = Vector2.new(reference.WIDTH, reference.HEIGHT)
+			local m = Layout.GetMetrics(size)
+			for key, value in reference do
+				expect(math.abs(m[key] - value) < 1e-6, `{label} metric {key} matches the Figma frame`)
+			end
+			local plan = Layout.GetPlan(size, m)
+			expect(plan.columns == columns, `{label} grid has {columns} columns (got {plan.columns})`)
+			expect(plan.columnWidth >= reference.DETAIL_WIDTH - 1, `{label} entry panel keeps its width`)
+			expect(
+				plan.columnX + plan.columnWidth <= size.X - m.SIDE_MARGIN + 1e-6,
+				`{label} grid and entry panel fit the screen`
+			)
+		end
+		local studio = Layout.GetMetrics(Vector2.new(1365, 768))
+		expect(
+			studio.CARD_WIDTH > L.TABLET.CARD_WIDTH and studio.CARD_WIDTH < L.DESKTOP.CARD_WIDTH,
+			"a size between tablet and desktop interpolates"
+		)
+		local notch = Vector2.new(750, 369)
+		local notchMetrics = Layout.GetMetrics(notch)
+		expect(Layout.GetPlan(notch, notchMetrics).columns >= 3, "a notched phone's safe area keeps 3 columns")
+		expect(notchMetrics.BODY_TEXT >= L.PHONE.BODY_TEXT, "text never drops below the phone size")
+		local tiny = Vector2.new(320, 240)
+		expect(Layout.GetPlan(tiny, Layout.GetMetrics(tiny)).columns == 1, "a tiny screen still gets one column")
 	end
 	for _, attribute in { PARTY_PICKER_ATTRIBUTE, CLASS_MENU_ATTRIBUTE } do
 		local f = fixture()

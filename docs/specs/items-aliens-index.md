@@ -538,6 +538,55 @@ Motion follows the UI rules in `AGENTS.md`: open and close fades,
 press feedback and a short tab-switch fade, using `IndexConfig.UI` durations
 (0.1-0.3 s) and never blocking input.
 
+### Figma draft (2026-11-03, waiting for review)
+
+Section `Items & Aliens Index (draft)` on page `02 / Components and exports`
+(<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=164-1416>).
+Its notes panel lists the style sources and limits.
+
+- **Frames:**
+  - Phone 844×390: the lobby button, the Ores tab with nothing open, Coal
+    open, and the Aliens tab with Sword Alien open.
+  - Tablet 1024×768: the lobby button, Items with Ration Bar open, and a
+    locked Brute Alien open.
+  - Desktop 1920×1080: the lobby button, and Ores with Iron open.
+- **Components:** `Index/Card` (Idle and Open, with New, Defeated and Name
+  properties), `Index/Tab` and `Index/Button`. They reuse the approved
+  Fabricator menu v2 look ([FabricatorMenu](../systems/FabricatorMenu.md))
+  and the `HUD / Artist` colour variables.
+- **Text:** the panel copy is real `IndexRules.Describe` output, from an
+  offline dump through the rules-test bundle.
+- **Layout:** one tree for all three sizes. Tabs and the card grid sit on
+  the left and `DetailF` on the right, hidden until a card is tapped.
+  - Phone: 4 columns, text at least 12 px, and `BackB` inside the panel.
+  - Tablet: 4 columns. Desktop: 5 columns.
+- **`IndexB` position:** top-left under the Roblox top bar, Position
+  (0, 12, 0, 12) with the default safe insets.
+  - A read-only survey of the lobby UI found it's the only spot free on all
+    three sizes.
+  - The party roster is on the right edge (`LobbyPlayerListView.luau`), the
+    rejoin card is top centre (`FoundationApp.luau`), and the touch controls
+    take the bottom corners.
+- **Card art:** stand-ins for the live viewports.
+  - The ores, foods and aliens are headless Blender renders of the real GLBs:
+    `lunar-ores/chunk4/*_Chunk.glb`, `outcrop-food-resources-2026-09-30/*.glb`
+    and `aliens-v2/*/Alien_*.glb`, with the colliders removed.
+  - Locked cards use the same render in black.
+  - The gear items show the flat HUD icons.
+  - The Lunar MRE shows an empty tile, as the game does until it's exported.
+- **Found while drafting** (questions for the review):
+  - **Alien pose:** the `aliens-v2` GLBs rest in a T-pose, and a plain
+    `ViewportFrame` clone plays no animation, so the cards would likely show
+    that pose (verify in Studio). Posing them needs a `WorldModel` with the
+    idle animation, or a posed export.
+  - **Hiding the button:** `LobbyHUD` isn't hidden while the class menu or
+    the phone party picker is open (`ClassMenuController` hides only
+    `FoundationHUD` and `TouchGui`). The Index button can sit over them.
+  - **Empty labels:** `SourceT` is empty for ores, and every panel field
+    except `NameT` is empty for a locked entry. The build should collapse
+    empty labels (`AutomaticSize`), because the controller doesn't hide
+    them.
+
 ## Config
 
 New [IndexConfig](../../src/shared/Config/IndexConfig.luau):

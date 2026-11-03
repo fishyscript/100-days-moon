@@ -178,7 +178,9 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
   mark-seen once, the turn and reduced motion, close and reopen, an
   incomplete screen, the artist's UIScale, and rebinding.
 - **The lobby screen is unverified in Studio:** the artist's `LobbyHUD` and
-  `IndexUI` don't exist yet (spec build step 5).
+  `IndexUI` don't exist yet (spec build step 5). The Figma draft of both is
+  waiting for review
+  ([spec](../specs/items-aliens-index.md#figma-draft-2026-11-03-waiting-for-review)).
 
 ## Known issues
 
@@ -193,3 +195,10 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
 
 - In Studio this session, the class kit Ration Bar was not granted (the sack
   stayed empty), so that path is unverified (verify).
+- **`LobbyHUD` isn't hidden while the class menu or party picker is open**
+  (found while drafting the screen). `ClassMenuController` hides only
+  `FoundationHUD` and `TouchGui`, so the Index button can sit over the class
+  list. This is an open review question in the spec.
+- **Aliens likely show a T-pose in the viewport.** The `aliens-v2` GLBs rest
+  in a T-pose, and a plain `ViewportFrame` clone plays no animation (verify
+  in Studio).

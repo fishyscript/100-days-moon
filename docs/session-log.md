@@ -2387,3 +2387,47 @@ controls spec decision, then the raid pacing measurement.
   - Should a first-ever ore found by pickup keep its "New Index Entry" row
     when the player then mines that ore within a few seconds? It's an accepted
     nit for now.
+
+## 2026-11-03 - Claude - Items & Aliens Index Figma draft (step 5)
+
+- **What changed:** the index screen and the lobby Index button are drafted
+  in the project's Figma file, in section `Items & Aliens Index (draft)` on
+  page `02 / Components and exports`
+  (<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=164-1416>).
+  - **Frames:**
+    - Phone 844×390: the lobby button, Ores with nothing open, Coal open,
+      and Aliens with Sword Alien open.
+    - Tablet 1024×768: the lobby button, Items with Ration Bar open, and a
+      locked Brute Alien open.
+    - Desktop 1920×1080: the lobby button, and Ores with Iron open.
+  - **Components and look:** `Index/Card`, `Index/Tab` and `Index/Button`, in
+    the approved Fabricator menu v2 style with the `HUD / Artist` variables.
+    Layer names are the Studio names `IndexController` binds.
+  - **Copy:** real `IndexRules.Describe` output, from an offline dump through
+    the rules-test bundle.
+  - **Card art:** headless Blender renders of the ore, food and alien GLBs,
+    plus black silhouettes for locked cards, uploaded to Figma as stand-ins
+    for the viewports. They aren't in the repo.
+  - **Docs:** the spec's UI handoff has a "Figma draft" subsection,
+    [figma-workflow](ui/figma-workflow.md) lists the section, and
+    [IndexSystem](systems/IndexSystem.md) has two new known issues.
+- **Found while drafting:**
+  - **Alien pose:** alien cards would likely show a T-pose, because a plain
+    `ViewportFrame` clone plays no animation (verify in Studio).
+  - **Button overlap:** `LobbyHUD` isn't hidden while the class menu or the
+    phone party picker is open.
+  - **Empty labels:** `SourceT` is empty for ores, and locked entries leave
+    every panel label but `NameT` empty. The build should collapse empty
+    labels.
+- **Status:** the draft is done and waiting for the human's review. No code
+  changed.
+- **Next:**
+  1. The human reviews the Figma draft. Revise it until it's approved.
+  2. Then the artist (or Claude through `robloxstudio`, if the human says
+     so) builds `LobbyHUD` and `IndexUI` in the lobby place.
+  3. Export the 17 place-only models, as in the previous entry.
+  4. Lobby Studio playtest at three sizes.
+- **Open questions** (also in the Figma notes):
+  1. Pose the aliens for the index, or keep the rest pose?
+  2. Keep the small "Index" label under the button?
+  3. Hide `LobbyHUD` while the class menu or party picker is open?

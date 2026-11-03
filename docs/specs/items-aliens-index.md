@@ -463,6 +463,10 @@ lobby syncs no models today.
   attributes stripped, then mapped the same way. (verify) The export route:
   `figma-workflow.md` already saves `assets/ui/<Screen>.rbxm` from Studio,
   and the same route applies.
+  - **The 3 alien rigs are exported posed** at the first frame of their idle
+    animation, with each joint's pose baked into the rig before saving
+    (human, 2026-11-03). A clone that plays no animation would show the rest
+    T-pose.
 - **Mounting.** The controller clones the model straight into the card's
   ViewportFrame. Still, anchored models need no `WorldModel`. The clone is
   anchored and non-colliding, with any `GameplayCollider` part hidden (the
@@ -538,7 +542,7 @@ Motion follows the UI rules in `AGENTS.md`: open and close fades,
 press feedback and a short tab-switch fade, using `IndexConfig.UI` durations
 (0.1-0.3 s) and never blocking input.
 
-### Figma draft (2026-11-03, waiting for review)
+### Figma draft (2026-11-03)
 
 Section `Items & Aliens Index (draft)` on page `02 / Components and exports`
 (<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=164-1416>).
@@ -568,24 +572,37 @@ Its notes panel lists the style sources and limits.
     rejoin card is top centre (`FoundationApp.luau`), and the touch controls
     take the bottom corners.
 - **Card art:** stand-ins for the live viewports.
-  - The ores, foods and aliens are headless Blender renders of the real GLBs:
-    `lunar-ores/chunk4/*_Chunk.glb`, `outcrop-food-resources-2026-09-30/*.glb`
-    and `aliens-v2/*/Alien_*.glb`, with the colliders removed.
+  - The ores and foods are headless Blender renders of the real GLBs
+    (`lunar-ores/chunk4/*_Chunk.glb`,
+    `outcrop-food-resources-2026-09-30/*.glb`), with the colliders removed.
+  - The aliens are rendered from `aliens-v2/*/anims/idle.blend` at the first
+    idle frame.
   - Locked cards use the same render in black.
   - The gear items show the flat HUD icons.
   - The Lunar MRE shows an empty tile, as the game does until it's exported.
-- **Found while drafting** (questions for the review):
-  - **Alien pose:** the `aliens-v2` GLBs rest in a T-pose, and a plain
-    `ViewportFrame` clone plays no animation, so the cards would likely show
-    that pose (verify in Studio). Posing them needs a `WorldModel` with the
-    idle animation, or a posed export.
-  - **Hiding the button:** `LobbyHUD` isn't hidden while the class menu or
-    the phone party picker is open (`ClassMenuController` hides only
-    `FoundationHUD` and `TouchGui`). The Index button can sit over them.
-  - **Empty labels:** `SourceT` is empty for ores, and every panel field
-    except `NameT` is empty for a locked entry. The build should collapse
-    empty labels (`AutomaticSize`), because the controller doesn't hide
-    them.
+- **Empty labels:** `SourceT` is empty for ores, and every panel field except
+  `NameT` is empty for a locked entry. The build should collapse empty labels
+  (`AutomaticSize`), because the controller doesn't hide them.
+- **Card names are title case** ("Coal", "Lunar Bracelet T1"), like the
+  fabricator's item rows. The detail panel's `NameT` stays upper case. The
+  controller uses `IndexRules.GetNoticeName` for cards.
+
+**Review decisions (human, 2026-11-03):**
+
+1. **Aliens show their idle pose, not the T-pose.** Their rest pose is a
+   T-pose, and a plain `ViewportFrame` clone plays no animation. So the
+   three alien rigs are exported to the lobby already posed, at the first
+   frame of their idle (see "Models in the lobby"). The Figma cards were
+   re-rendered posed.
+2. **The Index button icon is smaller:** 80 px at desktop scale, down from
+   96. The "Index" label under it stays. On a phone the icon is 44 px, the
+   minimum touch size.
+3. **`LobbyHUD` hides while the class menu or the party picker is open**,
+   and an open index closes. The controller watches
+   `GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE` and
+   `GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME` on the local
+   player, the same attributes `LobbySprintController` uses. Before this,
+   `ClassMenuController` hid only `FoundationHUD` and `TouchGui`.
 
 ## Config
 

@@ -368,7 +368,8 @@ function IndexRules.GetDisplayName(entryId: string): string
 	return ItemDisplayName.Humanize(entryId)
 end
 
--- The in-run notice uses title case to match "Coal Discovered!".
+-- Title case for the in-run notice (to match "Coal Discovered!") and the lobby
+-- card names (like the fabricator's item rows).
 function IndexRules.GetNoticeName(entryId: string): string
 	local entry = entriesById[entryId]
 	if entry ~= nil and entry.definition.noticeName ~= nil then

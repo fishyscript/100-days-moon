@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
@@ -48,6 +49,12 @@ local COPY = IndexConfig.COPY
 local MODELS = IndexConfig.MODELS
 local STAGES = IndexConfig.STAGES
 local REDUCED_MOTION_ATTRIBUTE = HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE
+-- The class menu and the party picker take the whole screen; the index steps aside.
+local BLOCKING_ATTRIBUTES = {
+	GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE,
+	GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME,
+}
+local PRESS_SCALE_NAME = "IndexPressScale"
 local Packets = Network.Packets
 local IndexRequestAction = Network.IndexRequestAction
 
@@ -72,6 +79,15 @@ local started = false
 
 local function reducedMotion(): boolean
 	return localPlayer:GetAttribute(REDUCED_MOTION_ATTRIBUTE) == true
+end
+
+local function isBlocked(): boolean
+	for _, attribute in BLOCKING_ATTRIBUTES do
+		if localPlayer:GetAttribute(attribute) == true then
+			return true
+		end
+	end
+	return false
 end
 
 local function tween(instance: Instance, seconds: number, goal: { [string]: any })
@@ -152,7 +168,7 @@ end
 
 -- Press feedback: a short scale dip that never blocks the button's Activated.
 local function addPressFeedback(button: GuiButton, connections: { RBXScriptConnection })
-	local scale = getScale(button, "IndexPressScale")
+	local scale = getScale(button, PRESS_SCALE_NAME)
 	if scale == nil then
 		return
 	end
@@ -396,7 +412,7 @@ end
 
 local function renderCard(card: GuiObject, entryId: string)
 	local unlocked = getStage(entryId) >= STAGES.Discovered
-	setText(card, "NameT", if unlocked then IndexRules.GetDisplayName(entryId) else COPY.LOCKED_NAME)
+	setText(card, "NameT", if unlocked then IndexRules.GetNoticeName(entryId) else COPY.LOCKED_NAME)
 	setVisible(card, "NewBadgeF", isNew(entryId))
 	setVisible(card, "DefeatedF", getStage(entryId) >= STAGES.Defeated)
 	local viewport = child(card, "ModelM")
@@ -468,7 +484,7 @@ end
 
 local function open()
 	local current = binding
-	if current == nil or isOpen then
+	if current == nil or isOpen or isBlocked() then
 		return
 	end
 	isOpen = true
@@ -503,6 +519,24 @@ local function close()
 			screen.Enabled = false
 		end
 	end)
+end
+
+-- Hides the Index button, and closes an open index, while a lobby menu is up.
+local function syncBlocking()
+	local current = binding
+	if current == nil then
+		return
+	end
+	local blocked = isBlocked()
+	current.hud.Enabled = not blocked
+	if blocked then
+		-- A press cut off by the hide never gets its release.
+		local pressScale = current.indexButton:FindFirstChild(PRESS_SCALE_NAME)
+		if pressScale ~= nil and pressScale:IsA("UIScale") then
+			pressScale.Scale = 1
+		end
+		close()
+	end
 end
 
 local tryBind: () -> ()
@@ -632,6 +666,7 @@ function tryBind()
 	)
 	renderBadge()
 	renderTabs()
+	syncBlocking()
 end
 
 local function onSnapshot(data: { entries: { SnapshotEntry } })
@@ -661,6 +696,9 @@ function IndexController.Start()
 	started = true
 	Packets.IndexSnapshot.listen(onSnapshot)
 	Packets.IndexRequest.send({ action = IndexRequestAction.Sync, entryId = "" })
+	for _, attribute in BLOCKING_ATTRIBUTES do
+		localPlayer:GetAttributeChangedSignal(attribute):Connect(syncBlocking)
+	end
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	playerGui.ChildAdded:Connect(function(added: Instance)
 		if added.Name == UI.HUD_GUI_NAME or added.Name == UI.SCREEN_GUI_NAME then

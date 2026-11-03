@@ -2431,3 +2431,54 @@ controls spec decision, then the raid pacing measurement.
   1. Pose the aliens for the index, or keep the rest pose?
   2. Keep the small "Index" label under the button?
   3. Hide `LobbyHUD` while the class menu or party picker is open?
+
+## 2026-11-03 - Claude - Index review decisions applied
+
+- **Human's review of the Figma draft:**
+  - Aliens show their idle pose, not the T-pose.
+  - Make the Index button icon a bit smaller.
+  - Hide the button while the class menu or the party picker is open.
+- **What changed:**
+  - **Figma:**
+    - The three alien images are re-rendered from
+      `aliens-v2/*/anims/idle.blend` at the first idle frame.
+    - The `Index/Button` icon went from 96 to 80 px at desktop scale (44 px on
+      a phone), and the button instances were rebuilt in all three lobby
+      frames.
+    - The notes panel records the decisions.
+  - **[IndexController](../src/lobby/client/Controllers/IndexController.luau):**
+    - While `GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE` or
+      `GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME` is true on the
+      local player, it disables `LobbyHUD`, closes an open index and refuses
+      to open one.
+    - Card names are title case (`IndexRules.GetNoticeName`), matching the
+      draft and the fabricator rows. The detail name stays upper case.
+  - **Tests:** [IndexControllerTests](../src/server/Tests/IndexControllerTests.luau)
+    grew from 59 to 77 cases.
+    - The doubles gained `GetAttributeChangedSignal`.
+    - New cases cover both menus in either order, binding while a menu is
+      open, and title-case names.
+  - **Docs:** the [spec](specs/items-aliens-index.md#figma-draft-2026-11-03)
+    records the decisions, and its "Models in the lobby" section now requires
+    the aliens to be exported posed. [IndexSystem](systems/IndexSystem.md) is
+    updated.
+- **Review:** a fresh Claude reviewer found no significant defects. It
+  dumped all 32 card names offline, and each reads well. Fixed from its
+  low-severity notes:
+  - Hiding the HUD mid-press now resets the button's press dip.
+  - New tests cover a class menu that's already open at bind and rebinding
+    while blocked.
+  - The test double's `SetAttribute` no longer fires when the value is
+    unchanged.
+- **Checks:** all 33 rules reports pass, `stylua --check src` is clean, and
+  luau-lsp shows no diagnostics in the changed files.
+- **Status:** done. The draft is reviewed, so the screens can be built in
+  Studio.
+- **Next:**
+  1. Build `LobbyHUD` and `IndexUI` in the lobby place from the Figma frames.
+     The artist does this, or Claude through `robloxstudio` if the human
+     says so.
+  2. Export the 17 place-only models. The 3 aliens are exported posed: bake
+     each joint's first idle-frame transform into the rig before saving.
+  3. Lobby Studio playtest at three sizes, including opening the class menu
+     and party picker with the index open.

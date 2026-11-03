@@ -123,11 +123,20 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
   - **Close and rebind:** a close token stops an old close delay from hiding
     a reopened screen. Losing either ScreenGui hides the bound screen,
     disconnects everything and tries the replacement.
+  - **Lobby menus:** while the class menu or the party picker is open, it
+    disables `LobbyHUD`, closes an open index and refuses to open one. It
+    watches `GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE` and
+    `GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME` on the local
+    player, like `LobbySprintController` (human, 2026-11-03).
+  - **Names:** card names are title case (`IndexRules.GetNoticeName`, so
+    "Coal" and "Lunar MRE"). The detail panel's name stays upper case.
 - **Models:** `lobby.project.json` maps the 9 ore chunks (Rosalite from
   `Rosalight_Chunk`) and the 6 Buried Supplies foods into
   `ReplicatedStorage.IndexModels.<entryId>`.
   - The other 17 (Lunar MRE, Battery, 12 gear items, 3 aliens) exist only in
     the game place file and aren't exported yet. Their cards show no model.
+    The aliens are to be exported posed at their first idle frame (spec,
+    "Models in the lobby").
   - Clones are anchored, non-colliding and script-free, with
     `GameplayCollider` hidden. The camera is framed from the bounding box.
 
@@ -173,14 +182,15 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
   and the notice drawing on screen (it needs an unlocked screen).
 - [IndexControllerTests](../../src/server/Tests/IndexControllerTests.luau) run
   the production lobby controller with the real rules against GUI doubles, in
-  the default rules run (59 cases). They cover binding, the badge, tab
-  progress, locked and unlocked cards, tap versus scroll, the detail text,
-  mark-seen once, the turn and reduced motion, close and reopen, an
-  incomplete screen, the artist's UIScale, and rebinding.
+  the default rules run (77 cases). They cover binding, the badge, tab
+  progress, locked and unlocked cards, title-case card names, tap versus
+  scroll, the detail text, mark-seen once, the turn and reduced motion, close
+  and reopen, an incomplete screen, the artist's UIScale, rebinding, and
+  hiding for the class menu and party picker.
 - **The lobby screen is unverified in Studio:** the artist's `LobbyHUD` and
-  `IndexUI` don't exist yet (spec build step 5). The Figma draft of both is
-  waiting for review
-  ([spec](../specs/items-aliens-index.md#figma-draft-2026-11-03-waiting-for-review)).
+  `IndexUI` don't exist yet (spec build step 5). The Figma draft of both was
+  reviewed on 2026-11-03
+  ([spec](../specs/items-aliens-index.md#figma-draft-2026-11-03)).
 
 ## Known issues
 
@@ -195,10 +205,7 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
 
 - In Studio this session, the class kit Ration Bar was not granted (the sack
   stayed empty), so that path is unverified (verify).
-- **`LobbyHUD` isn't hidden while the class menu or party picker is open**
-  (found while drafting the screen). `ClassMenuController` hides only
-  `FoundationHUD` and `TouchGui`, so the Index button can sit over the class
-  list. This is an open review question in the spec.
-- **Aliens likely show a T-pose in the viewport.** The `aliens-v2` GLBs rest
-  in a T-pose, and a plain `ViewportFrame` clone plays no animation (verify
+- **Aliens need a posed export.** The `aliens-v2` rigs rest in a T-pose, and
+  a plain `ViewportFrame` clone plays no animation. So until the aliens are
+  exported posed, any alien model mapped as-is would show the T-pose (verify
   in Studio).

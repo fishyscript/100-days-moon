@@ -8,8 +8,11 @@ local Tests = {}
 
 function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number }
 	local loadModule = require
+	local GameConfig = loadModule("GameConfig")
 	local IndexConfig = loadModule("IndexConfig")
 	local IndexRules = loadModule("IndexRules")
+	local CLASS_MENU_ATTRIBUTE = GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE
+	local PARTY_PICKER_ATTRIBUTE = GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME
 	local host = getfenv()
 	local checks = 0
 	local function expect(condition: boolean, label: string): ()
@@ -177,7 +180,23 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		return self._attributes[name]
 	end
 	function methods:SetAttribute(name: string, value: any): ()
+		-- Like Roblox, an unchanged value fires nothing.
+		if self._attributes[name] == value then
+			return
+		end
 		self._attributes[name] = value
+		local signal = self._attributeSignals[name]
+		if signal ~= nil then
+			signal:Fire()
+		end
+	end
+	function methods:GetAttributeChangedSignal(name: string): any
+		local signal = self._attributeSignals[name]
+		if signal == nil then
+			signal = makeSignal()
+			self._attributeSignals[name] = signal
+		end
+		return signal
 	end
 	function methods:Clone(): any
 		local copy = new(self._props.ClassName, self._props.Name)
@@ -211,6 +230,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 			_props = { ClassName = class, Name = name or class, Visible = true, Enabled = true, Text = "" },
 			_children = {},
 			_attributes = {},
+			_attributeSignals = {},
 			_destroyed = false,
 		}, instanceMeta)
 		for _, signal in SIGNALS do
@@ -286,6 +306,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 			IndexRequestAction = { Sync = 1, MarkSeen = 2 },
 		}
 		local modules: any = {
+			GameConfig = GameConfig,
 			HUDConfig = { MOTION = { REDUCED_MOTION_ATTRIBUTE = "ReducedHudMotion" } },
 			IndexConfig = IndexConfig,
 			IndexRules = IndexRules,
@@ -436,7 +457,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		expect(ui.screen.Enabled == true, "the button opens the screen")
 		local cards = f.cards(ui)
 		expect(count(cards) == 9, "the ores tab holds nine cards")
-		expect(cards.Coal.NameT.Text == "COAL" and cards.Coal.NewBadgeF.Visible, "unlocked card")
+		expect(cards.Coal.NameT.Text == "Coal" and cards.Coal.NewBadgeF.Visible, "unlocked card, in title case")
 		expect(cards.Silver.NameT.Text == "???" and not cards.Silver.NewBadgeF.Visible, "locked card")
 		expect(cards.Gold.NameT.Text == "???", "a non-alien Defeated stage is not trusted")
 		expect(cards.Coal.ModelM.ImageColor3 == IndexConfig.UI.UNLOCKED_IMAGE_COLOR, "unlocked model in colour")
@@ -496,6 +517,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		cards = f.cards(ui)
 		expect(count(cards) == 3, `the aliens tab holds three cards (got {count(cards)})`)
 		expect(cards.SwordAlien.DefeatedF.Visible and not cards.RifleAlien.DefeatedF.Visible, "defeated check")
+		expect(cards.SwordAlien.NameT.Text == "Sword Alien", `alien card name (got {cards.SwordAlien.NameT.Text})`)
 		f.tap(cards.RifleAlien)
 		expect(ui.detail.CounterT.Text == IndexConfig.COPY.COUNTER_LOCKED, "counter hidden until Defeated")
 		expect(ui.detail.CounterT.Visible == true, "aliens show the counter line")
@@ -530,7 +552,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		local cards = f.cards(ui)
 		expect(cards.Coal.ModelM.ImageColor3 == IndexConfig.UI.LOCKED_IMAGE_COLOR, "locked before the snapshot")
 		f.snapshot(SNAPSHOT)
-		expect(cards.Coal.NameT.Text == "COAL", "a late snapshot unlocks an open card")
+		expect(cards.Coal.NameT.Text == "Coal", "a late snapshot unlocks an open card")
 		expect(
 			cards.Coal.ModelM.ImageColor3 == IndexConfig.UI.UNLOCKED_IMAGE_COLOR,
 			"a late snapshot recolours its model"
@@ -581,6 +603,48 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		expect(second.count.Text == "3", "rebinds to replacement screens")
 		second.indexButton.Activated:Fire()
 		expect(second.screen.Enabled == true and count(f.cards(second)) == 9, "the replacement screen works")
+	end
+	do
+		local f = fixture()
+		f.snapshot(SNAPSHOT)
+		local ui = f.buildUi()
+		expect(ui.hud.Enabled == true, "the Index button shows with no lobby menu open")
+		ui.indexButton.Activated:Fire()
+		f.player:SetAttribute(CLASS_MENU_ATTRIBUTE, true)
+		f.flush()
+		expect(ui.hud.Enabled == false, "the class menu hides the Index button")
+		expect(ui.screen.Enabled == false and count(f.cards(ui)) == 0, "the class menu closes an open index")
+		ui.indexButton.Activated:Fire()
+		expect(ui.screen.Enabled == false, "the index can't open behind the class menu")
+		f.player:SetAttribute(CLASS_MENU_ATTRIBUTE, false)
+		expect(ui.hud.Enabled == true, "closing the class menu brings the button back")
+		f.player:SetAttribute(PARTY_PICKER_ATTRIBUTE, true)
+		expect(ui.hud.Enabled == false, "the party picker hides the Index button")
+		f.player:SetAttribute(CLASS_MENU_ATTRIBUTE, true)
+		f.player:SetAttribute(PARTY_PICKER_ATTRIBUTE, nil)
+		expect(ui.hud.Enabled == false, "the button stays hidden while either menu is open")
+		f.player:SetAttribute(CLASS_MENU_ATTRIBUTE, false)
+		expect(ui.hud.Enabled == true, "the button returns once both menus close")
+		ui.indexButton.Activated:Fire()
+		expect(ui.screen.Enabled == true, "the index opens again afterwards")
+		ui.close.Activated:Fire()
+		ui.indexButton.MouseButton1Down:Fire()
+		local pressScale = ui.indexButton:FindFirstChild("IndexPressScale")
+		expect(pressScale ~= nil and pressScale.Scale == IndexConfig.UI.PRESS_SCALE, "pressing dips the button")
+		f.player:SetAttribute(PARTY_PICKER_ATTRIBUTE, true)
+		expect(pressScale.Scale == 1, "hiding mid-press restores the button's size")
+	end
+	for _, attribute in { PARTY_PICKER_ATTRIBUTE, CLASS_MENU_ATTRIBUTE } do
+		local f = fixture()
+		f.player:SetAttribute(attribute, true)
+		local ui = f.buildUi()
+		expect(ui.hud.Enabled == false, `screens bound while {attribute} is set start hidden`)
+		ui.hud:Destroy()
+		ui.screen:Destroy()
+		local replacement = f.buildUi()
+		expect(replacement.hud.Enabled == false, `replacement screens stay hidden while {attribute} is set`)
+		f.player:SetAttribute(attribute, false)
+		expect(replacement.hud.Enabled == true, `the replacement button returns when {attribute} clears`)
 	end
 	return { casesTested = checks }
 end

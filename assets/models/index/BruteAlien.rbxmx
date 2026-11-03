@@ -1,0 +1,3033 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4">
+  <Item class="Model" referent="0">
+    <Properties>
+      <string name="Name">BruteAlien</string>
+      <bool name="archivable">true</bool>
+      <bool name="NeedsPivotMigration">false</bool>
+      <CoordinateFrame name="WorldPivot">
+        <X>0</X>
+        <Y>0</Y>
+        <Z>0</Z>
+        <R00>1</R00>
+        <R01>0</R01>
+        <R02>0</R02>
+        <R10>0</R10>
+        <R11>1</R11>
+        <R12>0</R12>
+        <R20>0</R20>
+        <R21>0</R21>
+        <R22>1</R22>
+      </CoordinateFrame>
+    </Properties>
+    <Item class="MeshPart" referent="1">
+      <Properties>
+        <string name="Name">UpperTorso</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-0.001907</X>
+          <Y>2.332991</Y>
+          <Z>0.194348</Z>
+          <R00>0.996195</R00>
+          <R01>0.001521</R01>
+          <R02>-0.087142</R02>
+          <R10>0</R10>
+          <R11>0.999848</R11>
+          <R12>0.017452</R12>
+          <R20>0.087156</R20>
+          <R21>-0.017386</R21>
+          <R22>0.996043</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>3.0407</X>
+          <Y>3.9143</Y>
+          <Z>3.2692</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://99419265747134</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="2">
+      <Properties>
+        <string name="Name">ALN_UpperTorso_ChitinLight</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>0.015138</X>
+          <Y>2.34974</Y>
+          <Z>0.008707</Z>
+          <R00>0.996195</R00>
+          <R01>0.001521</R01>
+          <R02>-0.087142</R02>
+          <R10>0</R10>
+          <R11>0.999848</R11>
+          <R12>0.017452</R12>
+          <R20>0.087156</R20>
+          <R21>-0.017386</R21>
+          <R22>0.996043</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>2.8805</X>
+          <Y>3.7748</Y>
+          <Z>3.3503</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://135423749353732</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="3">
+      <Properties>
+        <string name="Name">ALN_UpperTorso_Flesh</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-0.023163</X>
+          <Y>2.210134</Y>
+          <Z>-0.114582</Z>
+          <R00>0.996195</R00>
+          <R01>0.001521</R01>
+          <R02>-0.087142</R02>
+          <R10>0</R10>
+          <R11>0.999848</R11>
+          <R12>0.017452</R12>
+          <R20>0.087156</R20>
+          <R21>-0.017386</R21>
+          <R22>0.996043</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>2.838</X>
+          <Y>3.5</Y>
+          <Z>3.1023</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://110074430438705</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="4">
+      <Properties>
+        <string name="Name">LowerTorso</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>0.016</X>
+          <Y>-0.0449</Y>
+          <Z>-0.0353</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.5794</X>
+          <Y>1.2256</Y>
+          <Z>2.0508</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://86530743556025</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="5">
+      <Properties>
+        <string name="Name">ALN_LowerTorso_ChitinLight</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>0.0867</X>
+          <Y>-0.0511</Y>
+          <Z>-0.0306</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.3285</X>
+          <Y>1.2381</Y>
+          <Z>2.0512</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://139374426718121</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="6">
+      <Properties>
+        <string name="Name">ALN_LowerTorso_Flesh</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-0.0074</X>
+          <Y>-0.0449</Y>
+          <Z>-0.229</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.5266</X>
+          <Y>1.2256</Y>
+          <Z>1.6449</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://106859004484489</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="7">
+      <Properties>
+        <string name="Name">RightUpperArm</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>1.930822</X>
+          <Y>2.385997</Y>
+          <Z>0.692206</Z>
+          <R00>0.741793</R00>
+          <R01>0.501317</R01>
+          <R02>-0.445448</R02>
+          <R10>-0.544446</R10>
+          <R11>0.838003</R11>
+          <R12>0.036455</R12>
+          <R20>0.391563</R20>
+          <R21>0.21548</R21>
+          <R22>0.894565</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.961</X>
+          <Y>1.8638</Y>
+          <Z>2.3364</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://131452138013364</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="8">
+      <Properties>
+        <string name="Name">ALN_RightUpperArm_ChitinLight</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>1.76441</X>
+          <Y>3.023427</Y>
+          <Z>1.050742</Z>
+          <R00>0.741793</R00>
+          <R01>0.501317</R01>
+          <R02>-0.445448</R02>
+          <R10>-0.544446</R10>
+          <R11>0.838003</R11>
+          <R12>0.036455</R12>
+          <R20>0.391563</R20>
+          <R21>0.21548</R21>
+          <R22>0.894565</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.7772</X>
+          <Y>0.5038</Y>
+          <Z>0.9343</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://137138261372070</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="9">
+      <Properties>
+        <string name="Name">ALN_RightUpperArm_Flesh</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>1.955564</X>
+          <Y>2.120821</Y>
+          <Z>0.607347</Z>
+          <R00>0.741793</R00>
+          <R01>0.501317</R01>
+          <R02>-0.445448</R02>
+          <R10>-0.544446</R10>
+          <R11>0.838003</R11>
+          <R12>0.036455</R12>
+          <R20>0.391563</R20>
+          <R21>0.21548</R21>
+          <R22>0.894565</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.7021</X>
+          <Y>1.8885</Y>
+          <Z>2.0682</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://81758670585415</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="10">
+      <Properties>
+        <string name="Name">ALN_RightLowerArm_Chitin</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>2.844573</X>
+          <Y>0.279337</Y>
+          <Z>0.273861</Z>
+          <R00>0.081094</R00>
+          <R01>0.982917</R01>
+          <R02>0.165222</R02>
+          <R10>-0.736445</R10>
+          <R11>0.17079</R11>
+          <R12>-0.654584</R12>
+          <R20>-0.67162</R20>
+          <R21>-0.068595</R21>
+          <R22>0.737714</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>2.324</X>
+          <Y>1.5635</Y>
+          <Z>1.3393</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://98636605978657</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="11">
+      <Properties>
+        <string name="Name">RightLowerArm</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>2.862479</X>
+          <Y>0.226506</Y>
+          <Z>-0.095307</Z>
+          <R00>0.081094</R00>
+          <R01>0.982917</R01>
+          <R02>0.165222</R02>
+          <R10>-0.736445</R10>
+          <R11>0.17079</R11>
+          <R12>-0.654584</R12>
+          <R20>-0.67162</R20>
+          <R21>-0.068595</R21>
+          <R22>0.737714</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>2.4039</X>
+          <Y>1.7113</Y>
+          <Z>1.3904</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://137751056835649</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="12">
+      <Properties>
+        <string name="Name">ALN_RightLowerArm_Flesh</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>2.830273</X>
+          <Y>0.336032</Y>
+          <Z>0.210116</Z>
+          <R00>0.081094</R00>
+          <R01>0.982917</R01>
+          <R02>0.165222</R02>
+          <R10>-0.736445</R10>
+          <R11>0.17079</R11>
+          <R12>-0.654584</R12>
+          <R20>-0.67162</R20>
+          <R21>-0.068595</R21>
+          <R22>0.737714</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>2.3242</X>
+          <Y>1.5635</Y>
+          <Z>1.5123</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://125059449306522</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="13">
+      <Properties>
+        <string name="Name">ALN_RightHand_Chitin</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>2.364586</X>
+          <Y>-0.35147</Y>
+          <Z>-0.676884</Z>
+          <R00>-0.753829</R00>
+          <R01>-0.271132</R01>
+          <R02>-0.598523</R02>
+          <R10>-0.631124</R10>
+          <R11>0.552223</R11>
+          <R12>0.544731</R12>
+          <R20>0.182824</R20>
+          <R21>0.788376</R21>
+          <R22>-0.5874</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.5695</X>
+          <Y>0.5829</Y>
+          <Z>0.7987</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://123669403819275</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="14">
+      <Properties>
+        <string name="Name">RightHand</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>2.27031</X>
+          <Y>-0.664466</Y>
+          <Z>-0.62934</Z>
+          <R00>-0.753829</R00>
+          <R01>-0.271132</R01>
+          <R02>-0.598523</R02>
+          <R10>-0.631124</R10>
+          <R11>0.552223</R11>
+          <R12>0.544731</R12>
+          <R20>0.182824</R20>
+          <R21>0.788376</R21>
+          <R22>-0.5874</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.124</X>
+          <Y>0.8024</Y>
+          <Z>1.0827</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://78186074528065</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="15">
+      <Properties>
+        <string name="Name">LeftUpperArm</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-1.839536</X>
+          <Y>2.388548</Y>
+          <Z>0.579005</Z>
+          <R00>0.865117</R00>
+          <R01>-0.134521</R01>
+          <R02>0.483195</R02>
+          <R10>0.40954</R10>
+          <R11>0.745624</R11>
+          <R12>-0.525663</R12>
+          <R20>-0.289569</R20>
+          <R21>0.652647</R21>
+          <R22>0.700144</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.9451</X>
+          <Y>1.6338</Y>
+          <Z>2.2997</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://117671348222586</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="16">
+      <Properties>
+        <string name="Name">ALN_LeftUpperArm_ChitinLight</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-1.761941</X>
+          <Y>2.593104</Y>
+          <Z>0.947835</Z>
+          <R00>0.865117</R00>
+          <R01>-0.134521</R01>
+          <R02>0.483195</R02>
+          <R10>0.40954</R10>
+          <R11>0.745624</R11>
+          <R12>-0.525663</R12>
+          <R20>-0.289569</R20>
+          <R21>0.652647</R21>
+          <R22>0.700144</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.3535</X>
+          <Y>0.5669</Y>
+          <Z>1.4315</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://89389159985671</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="17">
+      <Properties>
+        <string name="Name">ALN_LeftUpperArm_Flesh</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-1.893672</X>
+          <Y>2.074204</Y>
+          <Z>0.406783</Z>
+          <R00>0.865117</R00>
+          <R01>-0.134521</R01>
+          <R02>0.483195</R02>
+          <R10>0.40954</R10>
+          <R11>0.745624</R11>
+          <R12>-0.525663</R12>
+          <R20>-0.289569</R20>
+          <R21>0.652647</R21>
+          <R22>0.700144</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.6937</X>
+          <Y>1.8895</Y>
+          <Z>2.2627</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://85122719030698</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="18">
+      <Properties>
+        <string name="Name">ALN_LeftLowerArm_Chitin</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-2.763326</X>
+          <Y>0.533957</Y>
+          <Z>-0.194086</Z>
+          <R00>0.074608</R00>
+          <R01>-0.900946</R01>
+          <R02>0.427469</R02>
+          <R10>0.716537</R10>
+          <R11>-0.249696</R11>
+          <R12>-0.651327</R12>
+          <R20>0.693548</R20>
+          <R21>0.354892</R21>
+          <R22>0.626932</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>2.2634</X>
+          <Y>1.5766</Y>
+          <Z>1.4176</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://70752680879081</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="19">
+      <Properties>
+        <string name="Name">ALN_LeftLowerArm_ChitinLight</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-2.901365</X>
+          <Y>0.409731</Y>
+          <Z>-0.53161</Z>
+          <R00>0.074608</R00>
+          <R01>-0.900946</R01>
+          <R02>0.427469</R02>
+          <R10>0.716537</R10>
+          <R11>-0.249696</R11>
+          <R12>-0.651327</R12>
+          <R20>0.693548</R20>
+          <R21>0.354892</R21>
+          <R22>0.626932</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>2.4052</X>
+          <Y>1.7064</Y>
+          <Z>1.389</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://138711740589755</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="20">
+      <Properties>
+        <string name="Name">LeftLowerArm</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-2.78299</X>
+          <Y>0.563918</Y>
+          <Z>-0.222925</Z>
+          <R00>0.074608</R00>
+          <R01>-0.900946</R01>
+          <R02>0.427469</R02>
+          <R10>0.716537</R10>
+          <R11>-0.249696</R11>
+          <R12>-0.651327</R12>
+          <R20>0.693548</R20>
+          <R21>0.354892</R21>
+          <R22>0.626932</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>2.2634</X>
+          <Y>1.5766</Y>
+          <Z>1.5096</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://92164017390387</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="21">
+      <Properties>
+        <string name="Name">ALN_LeftHand_Chitin</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-3.173602</X>
+          <Y>-0.374649</Y>
+          <Z>-1.288276</Z>
+          <R00>0.361364</R00>
+          <R01>-0.7759</R01>
+          <R02>0.517103</R02>
+          <R10>0.821992</R10>
+          <R11>0.003291</R11>
+          <R12>-0.569489</R12>
+          <R20>0.440165</R20>
+          <R21>0.630848</R21>
+          <R22>0.638972</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.8998</X>
+          <Y>0.414</Y>
+          <Z>0.6894</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://120771146199882</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="22">
+      <Properties>
+        <string name="Name">ALN_LeftHand_ChitinLight</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-3.137537</X>
+          <Y>-0.280254</Y>
+          <Z>-1.48076</Z>
+          <R00>0.361364</R00>
+          <R01>-0.7759</R01>
+          <R02>0.517103</R02>
+          <R10>0.821992</R10>
+          <R11>0.003291</R11>
+          <R12>-0.569489</R12>
+          <R20>0.440165</R20>
+          <R21>0.630848</R21>
+          <R22>0.638972</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.9116</X>
+          <Y>0.7404</Y>
+          <Z>0.8576</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://83224904556637</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="23">
+      <Properties>
+        <string name="Name">LeftHand</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-3.098654</X>
+          <Y>-0.28144</Y>
+          <Z>-1.524553</Z>
+          <R00>0.361364</R00>
+          <R01>-0.7759</R01>
+          <R02>0.517103</R02>
+          <R10>0.821992</R10>
+          <R11>0.003291</R11>
+          <R12>-0.569489</R12>
+          <R20>0.440165</R20>
+          <R21>0.630848</R21>
+          <R22>0.638972</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.9034</X>
+          <Y>0.7721</Y>
+          <Z>1.0817</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://110945317720548</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="24">
+      <Properties>
+        <string name="Name">RightUpperLeg</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>0.929759</X>
+          <Y>-0.274681</Y>
+          <Z>-0.208639</Z>
+          <R00>0.994846</R00>
+          <R01>-0.089817</R01>
+          <R02>-0.047057</R02>
+          <R10>0.088383</R10>
+          <R11>0.995582</R11>
+          <R12>-0.031716</R12>
+          <R20>0.049697</R20>
+          <R21>0.027393</R21>
+          <R22>0.998389</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.3037</X>
+          <Y>2.1721</Y>
+          <Z>1.7268</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://103250116610718</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="25">
+      <Properties>
+        <string name="Name">ALN_RightUpperLeg_Flesh</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>0.889334</X>
+          <Y>-0.024376</Y>
+          <Z>-0.238951</Z>
+          <R00>0.994846</R00>
+          <R01>-0.089817</R01>
+          <R02>-0.047057</R02>
+          <R10>0.088383</R10>
+          <R11>0.995582</R11>
+          <R12>-0.031716</R12>
+          <R20>0.049697</R20>
+          <R21>0.027393</R21>
+          <R22>0.998389</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.2547</X>
+          <Y>1.668</Y>
+          <Z>1.6542</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://109824072924179</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="26">
+      <Properties>
+        <string name="Name">RightLowerLeg</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>1.258556</X>
+          <Y>-1.54466</Y>
+          <Z>-0.191507</Z>
+          <R00>0.995661</R00>
+          <R01>-0.085588</R01>
+          <R02>-0.036535</R02>
+          <R10>0.082898</R10>
+          <R11>0.994118</R11>
+          <R12>-0.069691</R12>
+          <R20>0.042285</R20>
+          <R21>0.06636</R21>
+          <R22>0.996899</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.0583</X>
+          <Y>1.9414</Y>
+          <Z>1.5964</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://114953204629331</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="27">
+      <Properties>
+        <string name="Name">ALN_RightLowerLeg_Flesh</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>1.238749</X>
+          <Y>-1.469514</Y>
+          <Z>-0.186979</Z>
+          <R00>0.995661</R00>
+          <R01>-0.085588</R01>
+          <R02>-0.036535</R02>
+          <R10>0.082898</R10>
+          <R11>0.994118</R11>
+          <R12>-0.069691</R12>
+          <R20>0.042285</R20>
+          <R21>0.06636</R21>
+          <R22>0.996899</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.0315</X>
+          <Y>2.1397</Y>
+          <Z>1.5964</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://97936567549907</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="28">
+      <Properties>
+        <string name="Name">RightFoot</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>1.542506</X>
+          <Y>-2.352955</Y>
+          <Z>-0.116662</Z>
+          <R00>0.985449</R00>
+          <R01>0.045344</R01>
+          <R02>0.163812</R02>
+          <R10>-0.034327</R10>
+          <R11>0.996993</R11>
+          <R12>-0.069468</R12>
+          <R20>-0.166469</R20>
+          <R21>0.062834</R21>
+          <R22>0.984043</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.4167</X>
+          <Y>1.0837</Y>
+          <Z>1.3298</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://87621105735138</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="29">
+      <Properties>
+        <string name="Name">ALN_RightFoot_ChitinLight</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>1.531371</X>
+          <Y>-2.769965</Y>
+          <Z>-0.096587</Z>
+          <R00>0.985449</R00>
+          <R01>0.045344</R01>
+          <R02>0.163812</R02>
+          <R10>-0.034327</R10>
+          <R11>0.996993</R11>
+          <R12>-0.069468</R12>
+          <R20>-0.166469</R20>
+          <R21>0.062834</R21>
+          <R22>0.984043</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.4167</X>
+          <Y>0.2941</Y>
+          <Z>1.0974</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://106644873472517</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="30">
+      <Properties>
+        <string name="Name">ALN_RightFoot_Flesh</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>1.701264</X>
+          <Y>-2.400673</Y>
+          <Z>0.02142</Z>
+          <R00>0.985449</R00>
+          <R01>0.045344</R01>
+          <R02>0.163812</R02>
+          <R10>-0.034327</R10>
+          <R11>0.996993</R11>
+          <R12>-0.069468</R12>
+          <R20>-0.166469</R20>
+          <R21>0.062834</R21>
+          <R22>0.984043</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.7917</X>
+          <Y>1.0203</Y>
+          <Z>0.9601</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://88955311089661</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="31">
+      <Properties>
+        <string name="Name">LeftUpperLeg</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-0.893898</X>
+          <Y>-0.329536</Y>
+          <Z>-0.124054</Z>
+          <R00>0.994398</R00>
+          <R01>0.038388</R01>
+          <R02>0.098485</R02>
+          <R10>-0.066689</R10>
+          <R11>0.950728</R11>
+          <R12>0.30277</R12>
+          <R20>-0.082009</R20>
+          <R21>-0.307641</R21>
+          <R22>0.947962</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.2599</X>
+          <Y>2.1789</Y>
+          <Z>1.7085</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://78445010837375</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="32">
+      <Properties>
+        <string name="Name">ALN_LeftUpperLeg_Flesh</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-0.919807</X>
+          <Y>-0.254488</Y>
+          <Z>-0.233416</Z>
+          <R00>0.994398</R00>
+          <R01>0.038388</R01>
+          <R02>0.098485</R02>
+          <R10>-0.066689</R10>
+          <R11>0.950728</R11>
+          <R12>0.30277</R12>
+          <R20>-0.082009</R20>
+          <R21>-0.307641</R21>
+          <R22>0.947962</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.2093</X>
+          <Y>1.9709</Y>
+          <Z>1.5457</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://132840357851494</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="33">
+      <Properties>
+        <string name="Name">LeftLowerLeg</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-1.097728</X>
+          <Y>-1.516156</Y>
+          <Z>0.373117</Z>
+          <R00>0.993051</R00>
+          <R01>0.004032</R01>
+          <R02>0.117619</R02>
+          <R10>-0.040981</R10>
+          <R11>0.94871</R11>
+          <R12>0.31348</R12>
+          <R20>-0.110322</R20>
+          <R21>-0.316122</R21>
+          <R22>0.942282</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.072</X>
+          <Y>1.9684</Y>
+          <Z>1.5763</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://100567881880986</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="34">
+      <Properties>
+        <string name="Name">ALN_LeftLowerLeg_Flesh</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-1.106435</X>
+          <Y>-1.45727</Y>
+          <Z>0.311845</Z>
+          <R00>0.993051</R00>
+          <R01>0.004032</R01>
+          <R02>0.117619</R02>
+          <R10>-0.040981</R10>
+          <R11>0.94871</R11>
+          <R12>0.31348</R12>
+          <R20>-0.110322</R20>
+          <R21>-0.316122</R21>
+          <R22>0.942282</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.0203</X>
+          <Y>2.1189</Y>
+          <Z>1.4957</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://132669180374786</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="35">
+      <Properties>
+        <string name="Name">LeftFoot</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-1.309237</X>
+          <Y>-2.265979</Y>
+          <Z>0.68116</Z>
+          <R00>0.991657</R00>
+          <R01>0.112104</R01>
+          <R02>-0.063636</R02>
+          <R10>-0.109662</R10>
+          <R11>0.993137</R11>
+          <R12>0.040659</R12>
+          <R20>0.067758</R20>
+          <R21>-0.033341</R21>
+          <R22>0.997145</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">2827046</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.2597</X>
+          <Y>1.1041</Y>
+          <Z>1.3281</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://124579366628218</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="36">
+      <Properties>
+        <string name="Name">ALN_LeftFoot_ChitinLight</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-1.293308</X>
+          <Y>-2.742242</Y>
+          <Z>0.767885</Z>
+          <R00>0.991657</R00>
+          <R01>0.112104</R01>
+          <R02>-0.063636</R02>
+          <R10>-0.109662</R10>
+          <R11>0.993137</R11>
+          <R12>0.040659</R12>
+          <R20>0.067758</R20>
+          <R21>-0.033341</R21>
+          <R22>0.997145</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.1118</X>
+          <Y>0.1559</Y>
+          <Z>1.0469</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://127795553950683</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="37">
+      <Properties>
+        <string name="Name">ALN_LeftFoot_Flesh</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-1.352138</X>
+          <Y>-2.670531</Y>
+          <Z>0.726608</Z>
+          <R00>0.991657</R00>
+          <R01>0.112104</R01>
+          <R02>-0.063636</R02>
+          <R10>-0.109662</R10>
+          <R11>0.993137</R11>
+          <R12>0.040659</R12>
+          <R20>0.067758</R20>
+          <R21>-0.033341</R21>
+          <R22>0.997145</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">6171450</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.1291</X>
+          <Y>0.288</Y>
+          <Z>1.0762</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://118989174912495</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="38">
+      <Properties>
+        <string name="Name">Head</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-0.052366</X>
+          <Y>3.459126</Y>
+          <Z>-1.372625</Z>
+          <R00>0.989121</R00>
+          <R01>-0.128852</R01>
+          <R02>0.070973</R02>
+          <R10>0.136747</R10>
+          <R11>0.983222</R11>
+          <R12>-0.12073</R12>
+          <R20>-0.054225</R20>
+          <R21>0.129122</R21>
+          <R22>0.990145</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.2092</X>
+          <Y>1.4796</Y>
+          <Z>1.3412</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://100322989535801</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="39">
+      <Properties>
+        <string name="Name">ALN_RightHand_ChitinLight</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>2.573747</X>
+          <Y>-0.654838</Y>
+          <Z>-0.375458</Z>
+          <R00>-0.753829</R00>
+          <R01>-0.271132</R01>
+          <R02>-0.598523</R02>
+          <R10>-0.631124</R10>
+          <R11>0.552223</R11>
+          <R12>0.544731</R12>
+          <R20>0.182824</R20>
+          <R21>0.788376</R21>
+          <R22>-0.5874</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.8529</X>
+          <Y>0.5796</Y>
+          <Z>0.2376</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://78139065914603</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="40">
+      <Properties>
+        <string name="Name">ALN_RightUpperLeg_ChitinLight</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>1.172196</X>
+          <Y>-0.109251</Y>
+          <Z>-0.786315</Z>
+          <R00>0.994846</R00>
+          <R01>-0.089817</R01>
+          <R02>-0.047057</R02>
+          <R10>0.088383</R10>
+          <R11>0.995582</R11>
+          <R12>-0.031716</R12>
+          <R20>0.049697</R20>
+          <R21>0.027393</R21>
+          <R22>0.998389</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.9259</X>
+          <Y>1.2643</Y>
+          <Z>0.5566</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://119463298593725</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="41">
+      <Properties>
+        <string name="Name">ALN_RightFoot_Bone</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>1.321395</X>
+          <Y>-2.546763</Y>
+          <Z>-1.301512</Z>
+          <R00>0.985449</R00>
+          <R01>0.045344</R01>
+          <R02>0.163812</R02>
+          <R10>-0.034327</R10>
+          <R11>0.996993</R11>
+          <R12>-0.069468</R12>
+          <R20>-0.166469</R20>
+          <R21>0.062834</R21>
+          <R22>0.984043</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">13220774</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.4393</X>
+          <Y>0.5188</Y>
+          <Z>0.8714</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://137040816094523</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="42">
+      <Properties>
+        <string name="Name">ALN_LeftUpperLeg_ChitinLight</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-1.173697</X>
+          <Y>-0.369456</Y>
+          <Z>-0.682154</Z>
+          <R00>0.994398</R00>
+          <R01>0.038388</R01>
+          <R02>0.098485</R02>
+          <R10>-0.066689</R10>
+          <R11>0.950728</R11>
+          <R12>0.30277</R12>
+          <R20>-0.082009</R20>
+          <R21>-0.307641</R21>
+          <R22>0.947962</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">4864576</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.9278</X>
+          <Y>1.2649</Y>
+          <Z>0.5706</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://130640138301448</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="43">
+      <Properties>
+        <string name="Name">ALN_LeftFoot_Bone</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-1.348054</X>
+          <Y>-2.570905</Y>
+          <Z>-0.506103</Z>
+          <R00>0.991657</R00>
+          <R01>0.112104</R01>
+          <R02>-0.063636</R02>
+          <R10>-0.109662</R10>
+          <R11>0.993137</R11>
+          <R12>0.040659</R12>
+          <R20>0.067758</R20>
+          <R21>-0.033341</R21>
+          <R22>0.997145</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">13220774</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.4393</X>
+          <Y>0.5188</Y>
+          <Z>0.8714</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://71653567109404</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="44">
+      <Properties>
+        <string name="Name">ALN_LeftHand_Bone</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-3.025718</X>
+          <Y>-0.568315</Y>
+          <Z>-1.810462</Z>
+          <R00>0.361364</R00>
+          <R01>-0.7759</R01>
+          <R02>0.517103</R02>
+          <R10>0.821992</R10>
+          <R11>0.003291</R11>
+          <R12>-0.569489</R12>
+          <R20>0.440165</R20>
+          <R21>0.630848</R21>
+          <R22>0.638972</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">13220774</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.0661</X>
+          <Y>0.9681</Y>
+          <Z>1.1323</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://81082374948039</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="45">
+      <Properties>
+        <string name="Name">ALN_Head_Bone</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-0.013249</X>
+          <Y>3.041607</Y>
+          <Z>-1.708317</Z>
+          <R00>0.989121</R00>
+          <R01>-0.128852</R01>
+          <R02>0.070973</R02>
+          <R10>0.136747</R10>
+          <R11>0.983222</R11>
+          <R12>-0.12073</R12>
+          <R20>-0.054225</R20>
+          <R21>0.129122</R21>
+          <R22>0.990145</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">13220774</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.4508</X>
+          <Y>0.8344</Y>
+          <Z>0.7619</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://71394322752634</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="46">
+      <Properties>
+        <string name="Name">ALN_UpperTorso_Bone</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-0.04978</X>
+          <Y>3.20499</Y>
+          <Z>0.751864</Z>
+          <R00>0.996195</R00>
+          <R01>0.001521</R01>
+          <R02>-0.087142</R02>
+          <R10>0</R10>
+          <R11>0.999848</R11>
+          <R12>0.017452</R12>
+          <R20>0.087156</R20>
+          <R21>-0.017386</R21>
+          <R22>0.996043</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">13220774</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.54</X>
+          <Y>2.9411</Y>
+          <Z>2.0587</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://130759255276494</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="47">
+      <Properties>
+        <string name="Name">ClubHandle</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>2.155314</X>
+          <Y>-1.396176</Y>
+          <Z>-3.321471</Z>
+          <R00>-0.753829</R00>
+          <R01>-0.271132</R01>
+          <R02>-0.598523</R02>
+          <R10>-0.631124</R10>
+          <R11>0.552223</R11>
+          <R12>0.544731</R12>
+          <R20>0.182824</R20>
+          <R21>0.788376</R21>
+          <R22>-0.5874</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">16722484</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">288</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.1043</X>
+          <Y>1.2711</Y>
+          <Z>1.2409</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://101005408081907</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="48">
+      <Properties>
+        <string name="Name">ALN_Head_Crimson</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>-0.088313</X>
+          <Y>3.447405</Y>
+          <Z>-2.054206</Z>
+          <R00>0.989121</R00>
+          <R01>-0.128852</R01>
+          <R02>0.070973</R02>
+          <R10>0.136747</R10>
+          <R11>0.983222</R11>
+          <R12>-0.12073</R12>
+          <R20>-0.054225</R20>
+          <R21>0.129122</R21>
+          <R22>0.990145</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">16722484</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">288</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.624</X>
+          <Y>0.105</Y>
+          <Z>0.0606</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://103491031455632</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="49">
+      <Properties>
+        <string name="Name">ALN_ClubHandle_Bone</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>1.96652</X>
+          <Y>-0.894115</Y>
+          <Z>-1.914958</Z>
+          <R00>-0.753829</R00>
+          <R01>-0.271132</R01>
+          <R02>-0.598523</R02>
+          <R10>-0.631124</R10>
+          <R11>0.552223</R11>
+          <R12>0.544731</R12>
+          <R20>0.182824</R20>
+          <R21>0.788376</R21>
+          <R22>-0.5874</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">13220774</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>1.0598</X>
+          <Y>3.4589</Y>
+          <Z>1.5797</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://120833694043535</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="50">
+      <Properties>
+        <string name="Name">ALN_ClubHandle_CrimsonDark</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>2.094772</X>
+          <Y>-1.284109</Y>
+          <Z>-3.375128</Z>
+          <R00>-0.753829</R00>
+          <R01>-0.271132</R01>
+          <R02>-0.598523</R02>
+          <R10>-0.631124</R10>
+          <R11>0.552223</R11>
+          <R12>0.544731</R12>
+          <R20>0.182824</R20>
+          <R21>0.788376</R21>
+          <R22>-0.5874</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">5901332</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">272</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>0.8649</X>
+          <Y>1.3878</Y>
+          <Z>0.9181</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://117293232104290</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="51">
+      <Properties>
+        <string name="Name">ALN_UpperTorso_Crimson</string>
+        <bool name="Anchored">true</bool>
+        <bool name="archivable">true</bool>
+        <CoordinateFrame name="CFrame">
+          <X>0.135385</X>
+          <Y>1.476132</Y>
+          <Z>-1.440302</Z>
+          <R00>0.996195</R00>
+          <R01>0.001521</R01>
+          <R02>-0.087142</R02>
+          <R10>0</R10>
+          <R11>0.999848</R11>
+          <R12>0.017452</R12>
+          <R20>0.087156</R20>
+          <R21>-0.017386</R21>
+          <R22>0.996043</R22>
+        </CoordinateFrame>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <string name="CollisionGroup">Default</string>
+        <Color3uint8 name="Color3uint8">16722484</Color3uint8>
+        <bool name="Massless">true</bool>
+        <token name="Material">288</token>
+        <CoordinateFrame name="PivotOffset">
+          <X>0</X>
+          <Y>0</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Reflectance">0</float>
+        <Vector3 name="size">
+          <X>2.2512</X>
+          <Y>1.4812</Y>
+          <Z>0.6488</Z>
+        </Vector3>
+        <float name="Transparency">0</float>
+        <token name="CollisionFidelity">2</token>
+        <bool name="DoubleSided">false</bool>
+        <Content name="MeshContent">
+          <uri>rbxassetid://129289517351578</uri>
+        </Content>
+        <token name="RenderFidelity">0</token>
+        <Content name="TextureContent">
+          <null />
+        </Content>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

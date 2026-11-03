@@ -459,10 +459,10 @@ lobby syncs no models today.
   `ReplicatedStorage.IndexModels.<entryId>`. No copies.
 - **Only in the game place file:** Lunar MRE, Battery, the 12 tools, weapons
   and upgrades, and the 3 alien rigs. Each is exported once from the dev place
-  to `assets/models/index/<entryId>.rbxm`, with scripts, sounds and
-  attributes stripped, then mapped the same way. (verify) The export route:
-  `figma-workflow.md` already saves `assets/ui/<Screen>.rbxm` from Studio,
-  and the same route applies.
+  to `assets/models/index/<entryId>.rbxmx`, with scripts, sounds and
+  attributes stripped, then mapped the same way. Done 2026-11-03 with
+  `tools/index-models/` (see "Build notes"; the original `.rbxm` route
+  carried about 1 MB of collision data).
   - **The 3 alien rigs are exported posed** at the first frame of their idle
     animation, with each joint's pose baked into the rig before saving
     (human, 2026-11-03). A clone that plays no animation would show the rest
@@ -834,12 +834,28 @@ approval round. Sources: the commits for steps 1–3.
 - **`noticeName`** keeps "Lunar MRE" from title-casing to "Lunar Mre".
 - **`IndexStatus` Studio debug command** reads the first player's saved index
   (`Rev=…:Saved=…:Coal=1*,…`) to check saving in a playtest.
-- **Models:** 15 of 32 are mapped (the 9 ore chunks and 6 Buried Supplies
-  foods). The other 17 exist only in the game place file, and their cards
-  show no model until they're exported. `SerializationService:SerializeInstancesAsync`
-  from `execute_luau` returns binary `.rbxm` bytes (tested on the Battery),
-  so the route exists. The 12 gear items are `Tool`s and need wrapping in a
-  `Model` first.
+- **Models:** all 32 are mapped (step 4, 2026-11-03).
+  - **Why not `.rbxm`:** `SerializationService:SerializeInstancesAsync`
+    works, but the 17 game-place models came to about 1 MB, almost all
+    MeshPart collision data. That was too much to copy out of Studio
+    through `execute_luau` while its network was stalled.
+  - **The route used:**
+    - `tools/index-models/dump_index_models.luau` prints a short text dump
+      of each source's parts, surface maps, joints and welds.
+    - `build_index_models.py` writes lean `.rbxmx` files, shaped like the
+      ore chunk files: anchored, visible parts only, `CollisionFidelity`
+      Box.
+    - Tools become plain Models. The aliens' Humanoid, joints and invisible
+      root are dropped.
+  - **Aliens:** posed from the first keyframe of each rig's
+    `anims/idle.rbxmx`. That is the file the uploader sends
+    (`tools/model-install/upload_fbx_open_cloud.py:73`); the uploaded ids
+    are in [aliens.md](../assets/aliens.md).
+  - **Turns:** `MODELS.YAW_DEGREES` turns the aliens 180°, because they face
+    −Z and the camera sits on +Z. Pickaxe, Space Knife and Energy Rifle turn
+    90°, because they lie along Z. The controller turns the model, not the
+    camera, so the turned face gets the viewport's light.
+  - **Unverified:** how they look in the lobby (verify).
 - **The lobby `IndexController` was written before the artist's screens**
   (steps 5 and 6 reordered). It binds by the names above, does nothing until
   they exist, and is covered offline by `IndexControllerTests`.

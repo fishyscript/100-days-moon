@@ -387,8 +387,17 @@ local IndexConfig = {
 
 	MODELS = table.freeze({
 		FOLDER_NAME = "IndexModels",
-		-- Optional per-entry turn, in degrees, so a model faces the camera.
-		YAW_DEGREES = table.freeze({} :: { [string]: number }),
+		-- Optional per-entry turn, in degrees, so a model faces the camera. The
+		-- camera sits on the +Z side; the alien rigs face -Z, and these three
+		-- tools lie along Z, so without a turn they'd show their back or an end.
+		YAW_DEGREES = table.freeze({
+			SwordAlien = 180,
+			RifleAlien = 180,
+			BruteAlien = 180,
+			Pickaxe = 90,
+			SpaceKnife = 90,
+			EnergyRifle = 90,
+		} :: { [string]: number }),
 		COLLIDER_PART_NAME = "GameplayCollider",
 	}),
 }

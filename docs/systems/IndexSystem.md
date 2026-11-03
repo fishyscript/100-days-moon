@@ -150,14 +150,35 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
     player, like `LobbySprintController` (human, 2026-11-03).
   - **Names:** card names are title case (`IndexRules.GetNoticeName`, so
     "Coal" and "Lunar MRE"). The detail panel's name stays upper case.
-- **Models:** `lobby.project.json` maps the 9 ore chunks (Rosalite from
-  `Rosalight_Chunk`) and the 6 Buried Supplies foods into
-  `ReplicatedStorage.IndexModels.<entryId>`.
-  - The other 17 (Lunar MRE, Battery, 12 gear items, 3 aliens) exist only in
-    the game place file and aren't exported yet. Their cards show no model.
-    The aliens are to be exported posed at their first idle frame (spec,
-    "Models in the lobby").
-  - Clones are anchored, non-colliding and script-free, with
+- **Models:** `lobby.project.json` maps all 32 entries into
+  `ReplicatedStorage.IndexModels.<entryId>`:
+  - **15 existing files:** the 9 ore chunks (Rosalite from
+    `Rosalight_Chunk`) and the 6 Buried Supplies foods.
+  - **17 exports** in `assets/models/index/<entryId>.rbxmx` for the models
+    that existed only in the game place: Lunar MRE, Battery, 12 gear items
+    and 3 aliens.
+    - Each is a plain Model of the source's visible parts: anchored, no
+      scripts, sounds, joints, Humanoid or attributes.
+    - MeshParts use `CollisionFidelity` Box, so the files carry no
+      collision data. The full Studio export was about 1 MB; these files
+      total about 340 KB.
+  - **The aliens are posed** at the first keyframe of their idle animation
+    (`assets/models/aliens-v2/<rig>/anims/idle.rbxmx`). Every Motor6D gets
+    that pose as its Transform, and welded detail parts follow their body
+    part.
+  - **How to export again:** run
+    [dump_index_models.luau](../../tools/index-models/dump_index_models.luau)
+    through the Studio MCP in the game dev place's Edit DataModel. Save its
+    output, then run
+    `python -B tools/index-models/build_index_models.py <dump>`.
+  - **Facing the camera:** `MODELS.YAW_DEGREES` turns the aliens 180°,
+    because they face −Z and the camera sits on +Z. Pickaxe, Space Knife
+    and Energy Rifle turn 90°, because they lie along Z.
+    - `mountModel` turns the model about its centre and keeps the camera on
+      `CAMERA_DIRECTION`.
+    - The viewport light is fixed in world space, so moving the camera to
+      the far side would have shown the unlit face.
+  - **Mounting:** clones are anchored, non-colliding and script-free, with
     `GameplayCollider` hidden. The camera is framed from the bounding box.
 
 ## Remotes and data
@@ -238,7 +259,18 @@ pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
 
 - In Studio this session, the class kit Ration Bar was not granted (the sack
   stayed empty), so that path is unverified (verify).
-- **Aliens need a posed export.** The `aliens-v2` rigs rest in a T-pose, and
-  a plain `ViewportFrame` clone plays no animation. So until the aliens are
-  exported posed, any alien model mapped as-is would show the T-pose (verify
-  in Studio).
+- **The 17 exported models haven't been seen in the lobby yet** (verify).
+  Checks so far, 2026-11-03:
+  - The dump matches Studio on per-model fingerprints (part count,
+    positions, sizes, mesh and map ids, colours, joint and weld counts).
+  - Each alien's joint chain rebuilds its rest pose within 0.005 studs.
+  - The idle pose lowers the hands about 2.3 studs from the T-pose, and the
+    feet stay on the ground.
+  - A box drawing of the Brute matches `brute/anims/idle-strip-front.png`.
+  - `rojo build lobby.project.json` keeps every mesh, map and setting.
+
+  Still to check in Studio:
+  - the turn for items whose front matters: the Battery's label, and the
+    bracelets, which lie flat;
+  - how the Space Knife reads side-on;
+  - that the export files are small enough for a phone.

@@ -2551,3 +2551,74 @@ controls spec decision, then the raid pacing measurement.
      - open the class menu and party picker with the index open;
      - check the phone, tablet and desktop sizes with screenshots.
   3. Export the 17 place-only models (the aliens posed).
+
+## 2026-11-03 - Claude - Index models exported to the lobby (step 4)
+
+- **Ask:** the human was away from Studio and asked whether the index could
+  move forward meanwhile. Studio's network was still stalled (memory
+  `studio-http-stall`), so the icon upload, screenshots and the lobby
+  playtest stay blocked. The model export only needed the open game place.
+- **What changed:**
+  - **17 new models** in `assets/models/index/<entryId>.rbxmx`: Lunar MRE,
+    Battery, the 12 gear items and the 3 aliens. They're mapped in
+    `lobby.project.json`, so all 32 index entries now have a model.
+  - **New tools in `tools/index-models/`:**
+    - `dump_index_models.luau` runs read-only through the Studio MCP in the
+      game dev place.
+    - `build_index_models.py` writes the files from that dump.
+    - The output files are lean: visible anchored parts only, MeshParts with
+      `CollisionFidelity` Box, no scripts, joints, Humanoid or attributes.
+      The full `.rbxm` export was about 1 MB, nearly all collision data;
+      these files total about 340 KB.
+  - **Aliens posed** at the first keyframe of each rig's `anims/idle.rbxmx`,
+    the file the uploader sends (`upload_fbx_open_cloud.py:73`).
+  - **`IndexConfig.MODELS.YAW_DEGREES`:**
+    - The aliens turn 180°: they face −Z and the camera sits on +Z.
+    - Pickaxe, Space Knife and Energy Rifle turn 90°: they lie along Z.
+  - **Docs:** the spec ("Models in the lobby", "Build notes") and
+    [IndexSystem](systems/IndexSystem.md) are updated.
+- **Checks:**
+  - **The dump matches Studio:** per-model fingerprints (part count,
+    positions, sizes, mesh and map ids, colours, joint and weld counts) are
+    equal for all 17.
+  - **The joints are consistent:** each alien's Motor6D chain rebuilds its
+    rest-pose parts within 0.005 studs, and every idle pose has a joint.
+  - **The pose is right:**
+    - The hands drop about 2.3 studs from the T-pose, and the feet stay put.
+    - A box drawing of the posed Brute matches
+      `brute/anims/idle-strip-front.png` (arms down, club low in the right
+      hand).
+  - **The lobby builds:** `rojo build lobby.project.json` builds with all
+    32 models, and their meshes, maps and settings survive.
+  - **Byte-exact copy:** the dump script was run again in Studio, and its
+    output matched the saved dump exactly (27,056 bytes, same hash).
+  - **Tests:** all 33 rules reports pass (`IndexControllerTests` 229), and
+    `stylua --check src` is clean. luau-lsp is clean on the controller
+    with a lobby sourcemap.
+- **Review:** a fresh Claude reviewer confirmed the maths, the XML, the
+  mapping and the yaw directions. Fixed from its findings:
+  - **The yaw moved the camera.** The viewport light is fixed in world
+    space, so the turned aliens would have shown their unlit side.
+    `mountModel` now turns the model about its centre instead, and a new
+    test covers it.
+  - **The dump could skip visuals silently.** It now prints `X` lines
+    for part children it can't copy, and the builder stops on them and on
+    part classes other than Part and MeshPart.
+  - **A renamed source would hang the dump.** It uses `FindFirstChild`
+    and errors.
+  - Left as is: the opaque grip `Handle` blocks on the Pickaxe, Space
+    Knife and Energy Rifle are exported as they are in the game (verify
+    they stay hidden inside the mesh).
+- **Status:** step 4 is done offline. How the 17 models look in the lobby
+  viewports is unverified.
+- **Next** (needs Studio restarted; save first):
+  1. Upload `assets/ui/icons/IndexBook.png` and set `INDEX_ICON`.
+  2. Open the lobby dev place with `rojo serve lobby.project.json`, then
+     playtest the index:
+     - open each tab and entry, then Back and Close;
+     - open the class menu and party picker while the index is open;
+     - take screenshots at phone, tablet and desktop sizes.
+  3. While playtesting, check the new models:
+     - the Battery label and the bracelets (these lie flat) may need a
+       `YAW_DEGREES` turn;
+     - check that the Space Knife reads side-on.

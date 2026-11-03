@@ -269,6 +269,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		f.models = new("Folder", IndexConfig.MODELS.FOLDER_NAME)
 		local coal = new("Model", "Coal", f.models)
 		new("Part", IndexConfig.MODELS.COLLIDER_PART_NAME, coal).Transparency = 0
+		new("Model", "SwordAlien", f.models)
 		local replicated = setmetatable({
 			FindFirstChild = function(_self: any, name: string): any
 				return if name == IndexConfig.MODELS.FOLDER_NAME then f.models else nil
@@ -483,6 +484,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		local mounted = cards.Coal.ModelM:FindFirstChild("Coal")
 		expect(mounted ~= nil and cards.Coal.ModelM.CurrentCamera ~= nil, "the card mounts its model and camera")
 		expect(mounted.GameplayCollider.Transparency == 1, "the collider part is hidden")
+		expect(mounted.pivots == nil, "a model with no yaw is not turned")
 		expect(ui.detail.Visible == false, "no detail until a card is opened")
 
 		f.tap(cards.Coal, 40)
@@ -541,6 +543,11 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		expect(count(cards) == 3, `the aliens tab holds three cards (got {count(cards)})`)
 		expect(cards.SwordAlien.DefeatedF.Visible and not cards.RifleAlien.DefeatedF.Visible, "defeated check")
 		expect(cards.SwordAlien.NameT.Text == "Sword Alien", `alien card name (got {cards.SwordAlien.NameT.Text})`)
+		local alienModel = cards.SwordAlien.ModelM:FindFirstChild("SwordAlien") :: any
+		expect(
+			IndexConfig.MODELS.YAW_DEGREES.SwordAlien ~= nil and alienModel ~= nil and alienModel.pivots == 1,
+			"a model with a yaw is turned once, not its camera"
+		)
 		f.tap(cards.RifleAlien)
 		expect(ui.detail.CounterT.Text == IndexConfig.COPY.COUNTER_LOCKED, "counter hidden until Defeated")
 		expect(ui.detail.CounterT.Visible == true, "aliens show the counter line")

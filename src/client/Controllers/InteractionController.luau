@@ -14,6 +14,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local DropHintRules = require(ReplicatedStorage.Shared.Modules.DropHintRules)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
+local ItemDisplayName = require(ReplicatedStorage.Shared.Modules.ItemDisplayName)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
@@ -379,11 +380,7 @@ local function getAimViewportPosition(): Vector2
 end
 
 function InteractionController._humanizeIdentifier(identifier: string): string
-	local displayName = string.gsub(identifier, "_", " ")
-	displayName = string.gsub(displayName, "(%l)(%u)", "%1 %2")
-	displayName = string.gsub(displayName, "(%u)(%u%l)", "%1 %2")
-	displayName = string.gsub(displayName, "%s+", " ")
-	return string.upper(displayName)
+	return ItemDisplayName.Humanize(identifier)
 end
 
 function InteractionController._getWorldItemTargetPresentation(item: BasePart): (string?, Color3?)

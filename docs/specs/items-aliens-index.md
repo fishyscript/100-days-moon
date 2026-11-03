@@ -1,11 +1,11 @@
 # Items & Aliens Index
 
-Status: draft for approval. The human picked the recommended answer to all
-19 design questions on 2026-11-02 (chat, "Go ahead with the
-recommendations"). A fresh reviewer checked the draft against the code, and
-its fixes are folded in (see [Review](#review-2026-11-02)). Code waits for
-approval of this spec, because it adds a saved field to every player
-profile. One open question remains, under [Ores](#ores-9).
+Status: approved 2026-11-03 (chat, "Approved"). The human picked the
+recommended answer to all 19 design questions on 2026-11-02 (chat, "Go ahead
+with the recommendations"). A fresh reviewer checked the draft against the
+code, and its fixes are folded in (see [Review](#review-2026-11-02)). The
+open question under [Ores](#ores-9) was approved as written: Rosalite and
+Veridite cards show only the hint and the range.
 
 ## Goal
 
@@ -105,7 +105,8 @@ Names use the game's existing names. Recipes and world items have a
 [InteractionController:381-387](../../src/client/Controllers/InteractionController.luau)).
 That helper moves to a shared module so the index uses the same rule. Cards
 show names in the game's upper case ("SWORD ALIEN", "RATION BAR"); the in-run
-notice uses title case ("Sword Alien") to match "Coal Discovered!".
+notice uses title case ("Sword Alien") to match "Coal Discovered!", with an
+optional `noticeName` where title case would lose an acronym ("Lunar MRE").
 
 ### Range line
 
@@ -120,7 +121,8 @@ lowest level among its sources (`IndexRules.GetRangeLevel`):
 | Buried Supplies material | its level in `MATERIAL_ITEMS_BY_LEVEL` | `OutcropConfig` |
 | Cache loot | lowest `minimumRevealLevel` of a POI that holds that cache: POI `contentProfileId` → `CONTENT_PROFILES[…].lootProfileIds` → `LOOT_PROFILES[…].cacheId` | `CacheCatalog`, `POICatalog` (L137-241) |
 | POI ground items | that POI's `minimumRevealLevel` (`CONTENT_PROFILES[…].consumables`) | `POICatalog` |
-| Starting gear and class kits | 1, declared in `IndexConfig` | `IndexConfig` |
+| Starting gear | 1, declared as a `fixedSources` entry | `IndexConfig` |
+| Class kits | 1; "Packed in every class kit" only when every class starts with it | `ClassConfig.DEFINITIONS[…].startingItems` |
 
 A second line names the sources, for example "Crafted at the fabricator" or
 "Found in Buried Supplies and Field Caches" (from the cache `displayName`s
@@ -542,7 +544,7 @@ New [IndexConfig](../../src/shared/Config/IndexConfig.luau):
 | `MAX_ENTRY_ID_LENGTH` | 64 | `IndexMarkSeen` bound. |
 | `MAX_RUN_ID_LENGTH` | 96 | Saved `RunId` bound (matches RunSessionSystem L169). |
 | `TABS` | Ores, Items, Aliens | Tab order. |
-| `ENTRIES` | ordered list per tab | `{ id, kind }`, plus `fixedSources` (the Pickaxe, the class-kit Ration Bar), the Pickaxe `description`, and the alien `specialty` and `counter`. |
+| `ENTRIES` | ordered list per tab | `{ id, kind }`, plus `fixedSources` (the Pickaxe), the Pickaxe `typeText` and `description`, the Lunar MRE `noticeName`, and the alien `specialty` and `counter`. |
 | `COPY` | strings | "???", "Comes into range at Shield Level %d", "Crafted at the fabricator", "Found in %s", "Fuels the shield generator.", "Used to craft: %s", "Health %d · %s", "Raids from day %d · sites from Shield Level %d", "Defeat one to learn how to counter it.", "%d/%d", "%d new index entries". |
 | `UI` | durations, easing, `SPIN_DEGREES_PER_SECOND` (30), `LOCKED_IMAGE_COLOR`, `CAMERA_FIELD_OF_VIEW`, `CAMERA_PADDING`, GUI names | Lobby screen. |
 | `MODELS` | folder name; ore → `<Ore>_Chunk` | Model lookup. |

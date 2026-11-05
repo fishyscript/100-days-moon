@@ -2,6 +2,7 @@
 
 local ContentProvider = game:GetService("ContentProvider")
 local ContextActionService = game:GetService("ContextActionService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local ShotRules = require(ReplicatedStorage.Shared.Modules.RunIntroShotRules)
 local Timeline = require(ReplicatedStorage.Shared.Modules.RunIntroTimeline)
 local RaidCutsceneStore = require(ReplicatedStorage.Shared.UI.Foundation.RaidCutsceneStore)
@@ -28,7 +30,6 @@ local Spectate = require(script.Parent.SpectateController)
 type Session = {
 	landing: CFrame,
 	fallDirection: Vector3,
-	campDistance: number,
 	crewCount: number,
 	scene: StandIn.Scene?,
 	music: Sound?,
@@ -39,6 +40,9 @@ type Session = {
 	cueSeeking: { [number]: boolean },
 	cueWaiting: { [number]: boolean },
 	cueFaded: { [number]: boolean },
+	blur: BlurEffect?,
+	blurSize: number,
+	crewAdded: RBXScriptConnection?,
 	nextCueIndex: number,
 	endingCut: boolean,
 	titleStarted: boolean,
@@ -74,6 +78,7 @@ local OPENING = GameConfig.RUN_OPENING
 local HUD_INTRO = HUDConfig.RUN_INTRO
 local TITLE = HUD_INTRO.TITLE
 local MUSIC = CONFIG.MUSIC
+local CABIN_OFFSET = CFrame.new(CONFIG.CABIN.OFFSET)
 local SOUNDS = CONFIG.SOUNDS
 type Clip = { ASSET_ID: string, VOLUME: number, LENGTH_SECONDS: number }
 local CLIPS: { [string]: Clip } = SOUNDS.CLIPS :: any
@@ -273,8 +278,8 @@ local function acquireLeases(current: Session)
 	end
 end
 
--- The last shot walks toward camp, where the real characters are waiting. Other players'
--- characters stay in their slots, so this hides them for this client only.
+-- The last shot's pull-back rises over the camp, where the real characters are waiting.
+-- Other players' characters stay in their slots, so this hides them for this client only.
 local function hideCharacters(current: Session)
 	for _, other in Players:GetPlayers() do
 		local character = other.Character
@@ -317,6 +322,16 @@ local function restoreScene(current: Session)
 	current.wrecks = nil
 	if wrecks then
 		Wrecks.Show(wrecks)
+	end
+	local crewAdded = current.crewAdded
+	current.crewAdded = nil
+	if crewAdded then
+		crewAdded:Disconnect()
+	end
+	local blur = current.blur
+	current.blur = nil
+	if blur then
+		blur:Destroy()
 	end
 	local scene = current.scene
 	current.scene = nil
@@ -475,8 +490,8 @@ local function updateMusic(current: Session, elapsed: number)
 	end
 end
 
--- Cues are sorted, so only the next one is checked for a start. The started ones are a
--- dozen at most, checked for a late seek or a fade.
+-- Cues are sorted, so only the next one is checked for a start. The started ones (fifteen
+-- or so) are checked for a late seek or a fade.
 local function updateSounds(current: Session, elapsed: number)
 	local cues = current.soundCues
 	while current.nextCueIndex <= #cues and elapsed >= cues[current.nextCueIndex].at do
@@ -541,11 +556,38 @@ local function updateShot(current: Session, elapsed: number)
 			CONFIG.REFERENCE_ASPECT,
 			CONFIG.MAX_FIELD_OF_VIEW
 		)
-		local frame = ShotRules.GetCameraFrame(shot, alpha, current.landing, followSeconds)
+		local frame: CFrame
+		if shot.space == "Cabin" then
+			frame = ShotRules.GetCameraFrame(shot, alpha, current.landing * CABIN_OFFSET)
+		elseif shot.space == "Ship" then
+			local ship = ShotRules.GetShuttleFrame(elapsed, current.fallDirection)
+			frame = ShotRules.GetCameraFrame(shot, alpha, current.landing * ship)
+		else
+			frame = ShotRules.GetCameraFrame(shot, alpha, current.landing, followSeconds)
+		end
+		if shot.tracksShuttle then
+			-- Looking at the real ship is looking at its stage copy: same line of sight.
+			local ship = current.landing * ShotRules.GetShuttleFrame(elapsed, current.fallDirection)
+			local shotTarget = current.landing * ShotRules.GetShotTarget(shot, alpha)
+			local aim = ShotRules.GetTrackingTarget(shot, elapsed, shotTarget, ship.Position)
+			frame = CFrame.lookAt(frame.Position, aim, Vector3.yAxis)
+		end
+		if not current.reducedMotion and PlayerSettingsClient.Get("CameraShake") ~= false then
+			frame *= ShotRules.GetShake(elapsed)
+		end
 		CameraMode.SetCinematicCamera(token, frame, fieldOfView)
 		if shot.showsCamp and os.clock() >= current.nextHideAt then
 			current.nextHideAt = os.clock() + CONFIG.CHARACTER_HIDE_REFRESH_SECONDS
 			hideCharacters(current)
+		end
+	end
+	local blur = current.blur
+	if blur then
+		local size = ShotRules.GetBlurSize(elapsed, current.reducedMotion)
+		if size ~= current.blurSize then
+			current.blurSize = size
+			blur.Size = size
+			blur.Enabled = size > 0
 		end
 	end
 	local scene = current.scene
@@ -647,6 +689,11 @@ local function refreshPlan(current: Session)
 	end
 	current.crewCount = math.clamp(math.floor(readCount(ATTRIBUTES.CREW_COUNT, 1)), 1, CONFIG.MAX_CREW)
 	current.plan = plan
+	-- The server tops the crew up just before it publishes the plan.
+	local scene = current.scene
+	if scene then
+		StandIn.RefreshCrew(scene)
+	end
 end
 
 local function prepareMusic(current: Session): Sound?
@@ -700,8 +747,25 @@ local function prepare(current: Session)
 		streamed = true
 	end)
 	local deadline = os.clock() + CONFIG.PRELOAD_TIMEOUT_SECONDS
-	local scene = StandIn.Build(current.landing, current.campDistance)
+	local scene = StandIn.Build(current.landing)
 	current.scene = scene
+	local crewFolder = ReplicatedStorage:FindFirstChild(CONFIG.CREW.SOURCE_FOLDER)
+	if crewFolder then
+		-- A copy's parts can replicate after the copy itself, so this waits a moment.
+		current.crewAdded = crewFolder.ChildAdded:Connect(function()
+			task.delay(CONFIG.CREW.REFRESH_DELAY_SECONDS, function()
+				if current.scene == scene then
+					StandIn.RefreshCrew(scene)
+				end
+			end)
+		end)
+	end
+	local blur = Instance.new("BlurEffect")
+	blur.Name = CONFIG.BLUR.NAME
+	blur.Size = 0
+	blur.Enabled = false
+	blur.Parent = Lighting
+	current.blur = blur
 	StandIn.Update(scene, 0, current.crewCount, current.fallDirection)
 	local preloaded = false
 	task.spawn(function()
@@ -760,7 +824,6 @@ local function beginSession()
 			if type(wreckYaw) == "number" then wreckYaw else nil,
 			CONFIG.SHUTTLE.FALL.MAX_TURN_DEGREES
 		),
-		campDistance = readCount(ATTRIBUTES.CAMP_DISTANCE, CONFIG.LANDING.DISTANCE_STUDS[1]),
 		crewCount = 1,
 		scene = nil,
 		music = nil,
@@ -771,6 +834,9 @@ local function beginSession()
 		cueSeeking = {},
 		cueWaiting = {},
 		cueFaded = {},
+		blur = nil,
+		blurSize = 0,
+		crewAdded = nil,
 		nextCueIndex = 1,
 		endingCut = false,
 		titleStarted = false,

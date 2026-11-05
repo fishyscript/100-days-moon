@@ -2710,6 +2710,82 @@ controls spec decision, then the raid pacing measurement.
   about them. One Play logged `Unexpected error occurred` for 18 unrelated asset IDs; the
   next Play didn't (Studio transient, verify if it comes back).
 
+## 2026-11-05 - Claude - Run intro revision 2: spec, loading text, timing pass v2
+
+- **Ask:** the human played the intro and disliked three things (chat, 2026-11-05): the
+  crew were blocks, it was too fast, and the camp ending made no sense. They asked for a
+  new flow:
+  - a chase, then a cabin scene where the crew learn why they're going;
+  - the landing beats, slower;
+  - shake and blur after the hit, a fall that's seen to hit the ground, Control calling, and
+    the radio cutting;
+  - an ending walk into the unknown, starting close on the local player;
+  - no "Landing the Shuttle…" on the loader.
+
+  Their picks: voiced lines plus captions, the pilot and Control speak, every run with Skip,
+  and a new cabin set. They approved
+  [revision 2](specs/run-intro-cutscene.md#revision-2-proposed-2026-11-05) ("Approve, start
+  building").
+- **What changed:**
+  - `cbda165`: revision 2 of the spec.
+  - `9353f42`: the loader status is the percentage alone, then "Ready!".
+    `LoadingTimeline.StatusText` shows `STATUS_PERCENT_FORMAT` when the label is empty.
+  - Timing pass v2 (this entry's commit). The scene now runs 63.9 s.
+    - **New shots:** `Chase` (Ship space), `CabinCrew` and `Cockpit` (Cabin space), and
+      `TheFall`, which turns from the hit's camera to track the ship. The landing beats are
+      about 1.3–1.6× slower, and every cue was re-timed with them.
+    - **Server crew copies:** `RunIntroSystem` copies each required crew member's character
+      (or `RescueAstronautTemplate`) plus a `Pilot` into `ReplicatedStorage.RunIntroCrew`,
+      stripped and anchored. It runs before Pending and again before Playing, and the folder
+      is cleared on finish, cancel and Prepare.
+    - **Client crew:** new `RunIntroCrew` checks each model, puts the local player in slot 1,
+      and seats, walks or idles them.
+    - **Stand-in cabin:** new `RunIntroCabin`, a parts cabin `CABIN.OFFSET` above the landing,
+      shown only for the cabin shots.
+    - **Shake and blur:** `ShotRules.GetShake` (chase rumble, decaying hit shake) and
+      `GetBlurSize` drive the camera and a `RunIntroBlur` BlurEffect.
+    - **Fall and impact:** the fall now ends on the ground. A stand-in fireball and impact
+      flash sit on a nearer stage (`SKY_STAGE.NEAR_SCALE`), the ship hides at impact, and
+      the radio cut plays there.
+    - **Ending:** the walk goes away from camp (`CREW.WALK_OUT_DIRECTION`). Walking toward it
+      showed the camp's red emergency light.
+    - **Removed:** the camp lights, the `CampPowerDown` cue, and the block crew.
+    - **Captions:** the 8-line draft voice script.
+- **Checks:**
+  - All 33 rules reports pass. `RunIntroShotRulesTests` has 465 cases, and
+    `RunIntroTimelineTests` 192, including caption reading speed. After the review fixes,
+    `RunIntroShotRulesTests` has 486. The loader tests pass.
+  - luau-lsp shows nothing in the changed files, and `stylua --check src` is clean.
+  - Four solo Plays on the Game place, seed 104729, with probes and screenshots
+    ([results](specs/run-intro-cutscene.md#timing-pass-v2-results-2026-11-05)). Fixed from
+    them: the cramped cabin, the cockpit camera, the dark Moon backdrop, the cabin showing in
+    the chase, the invisible fall, and the red-lit ending.
+  - A fresh Claude reviewer found nothing high and one medium: the cut into `TheFall`
+    jumped to the ship. It now eases on over 1.2 s. All the lows are fixed:
+    - a reseated actor keeping its old seat;
+    - late crew copies, now picked up after a short delay;
+    - the shuttle model leaking after the impact;
+    - the impact flash running into the walk;
+    - the crew folder left full on other run endings;
+    - template stand-ins never upgraded;
+    - NaN crew orders and nil clones;
+    - weak tests, and tunables in code.
+
+    The fixes were checked by tests and luau-lsp, not replayed in Studio, because the human
+    was using it. `StudioFastMode` was found off, and was left as the human set it.
+- **Status:** build step 1 is done and committed, waiting for the human's pacing verdict.
+  `StudioPlayRunIntro` is on in the dev place, but `StudioFastMode` is off, so every Play shows
+  the intro anyway.
+- **Next:**
+  1. The human plays the intro and judges the pacing and shots.
+  2. Step 2, the cabin set: sample render, verdict, build, upload, install.
+  3. Steps 3 to 6: the pilot's look, the chase trails and ground impact, the voices
+     (`generate_sfx.py` gets a `voice` kind), and the new sounds.
+- **Open:**
+  - two or more clients, large avatars, and a crew member without a loaded character;
+  - phones;
+  - other seeds, where a ridge may hide the impact;
+  - the ElevenLabs text-to-speech licence and the audio upload quota (verify).
 ## 2026-11-05 - Claude - Polish pass finished and reviewed (not playtested)
 
 - **Ask:** the human asked to pick the polish branch back up without disturbing their

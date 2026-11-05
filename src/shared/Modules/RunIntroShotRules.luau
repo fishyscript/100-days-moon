@@ -14,6 +14,9 @@ end
 
 export type Shot = {
 	id: string,
+	space: string?,
+	tracksShuttle: boolean?,
+	trackBlendSeconds: number?,
 	startsAt: number,
 	endsAt: number,
 	fieldOfView: number,
@@ -68,10 +71,37 @@ function Rules.GetFollowSeconds(shot: Shot, elapsed: number, reducedMotion: bool
 end
 
 function Rules.GetCameraFrame(shot: Shot, alpha: number, landing: CFrame, followSeconds: number?): CFrame
-	local follow = Vector3.new(0, 0, (followSeconds or 0) * CREW.WALK_OUT_STUDS_PER_SECOND)
+	local follow = CREW.WALK_OUT_DIRECTION * ((followSeconds or 0) * CREW.WALK_OUT_STUDS_PER_SECOND)
 	local position = shot.fromPosition + (shot.toPosition - shot.fromPosition) * alpha + follow
 	local target = shot.fromTarget + (shot.toTarget - shot.fromTarget) * alpha + follow
 	return CFrame.lookAt(landing * position, landing * target, Vector3.yAxis)
+end
+
+-- A shot's own target at `alpha`, in its space.
+function Rules.GetShotTarget(shot: Shot, alpha: number): Vector3
+	return shot.fromTarget + (shot.toTarget - shot.fromTarget) * alpha
+end
+
+-- Where a tracking shot aims: its own target at the cut, easing onto the ship over
+-- `trackBlendSeconds`, so the camera turns instead of jumping.
+function Rules.GetTrackingTarget(shot: Shot, elapsed: number, shotTarget: Vector3, shipPosition: Vector3): Vector3
+	local blend = shot.trackBlendSeconds or 0
+	local alpha = if blend > 0 then smooth(math.clamp((elapsed - shot.startsAt) / blend, 0, 1)) else 1
+	return shotTarget + (shipPosition - shotTarget) * alpha
+end
+
+local function orderOf(value: any): number
+	return if isFinite(value) then value else math.huge
+end
+
+-- Crew order for the scene: the local player first (slot 1, the centre), then the server's
+-- order. Replicated values, so anything that isn't a finite number sorts last.
+function Rules.CompareCrew(aUserId: any, aOrder: any, bUserId: any, bOrder: any, localUserId: number): boolean
+	local aLocal, bLocal = aUserId == localUserId, bUserId == localUserId
+	if aLocal ~= bLocal then
+		return aLocal
+	end
+	return orderOf(aOrder) < orderOf(bOrder)
 end
 
 -- Widens narrow screens so the width a shot was framed for stays in view.
@@ -148,7 +178,15 @@ end
 function Rules.GetShuttleFrame(elapsed: number, fallDirection: Vector3): CFrame
 	local keys: { ShuttleKey } = CONFIG.SHUTTLE.KEYS
 	local fall = CONFIG.SHUTTLE.FALL
+	local chase = CONFIG.SHUTTLE.CHASE
 	local last = keys[#keys]
+	if elapsed < keys[1].at and elapsed <= chase.ENDS_AT then
+		-- Nose first along a straight line; the cabin shots that follow hide the jump to the
+		-- approach.
+		local alpha = math.clamp((elapsed - chase.STARTS_AT) / (chase.ENDS_AT - chase.STARTS_AT), 0, 1)
+		local position = chase.FROM + (chase.TO - chase.FROM) * alpha
+		return CFrame.lookAt(position, position + (chase.TO - chase.FROM), Vector3.yAxis)
+	end
 	if elapsed >= fall.STARTS_AT then
 		local alpha = math.clamp((elapsed - fall.STARTS_AT) / (fall.ENDS_AT - fall.STARTS_AT), 0, 1)
 		local position = last.position + fallDirection * (fall.DISTANCE_STUDS * alpha)
@@ -174,6 +212,76 @@ function Rules.GetShuttleFrame(elapsed: number, fallDirection: Vector3): CFrame
 		end
 	end
 	return keyFrame(last.position, last.yaw, last.pitch, last.roll)
+end
+
+type ShakeWindow = {
+	STARTS_AT: number,
+	ENDS_AT: number,
+	AMPLITUDE_STUDS: number,
+	AMPLITUDE_DEGREES: number,
+	FREQUENCY: number,
+	DECAYS: boolean,
+}
+
+local TAU = math.pi * 2
+
+local function wobble(time: number, frequency: number, ratio: number, phase: number): number
+	return math.sin(time * frequency * TAU * ratio + phase)
+end
+
+-- A camera offset from scene time, the same on every client. Identity outside the windows.
+function Rules.GetShake(elapsed: number): CFrame
+	local shake = CONFIG.SHAKE
+	for _, window: ShakeWindow in shake.WINDOWS do
+		if elapsed >= window.STARTS_AT and elapsed < window.ENDS_AT then
+			local u = (elapsed - window.STARTS_AT) / (window.ENDS_AT - window.STARTS_AT)
+			local rampIn = math.clamp((elapsed - window.STARTS_AT) / shake.RAMP_IN_SECONDS, 0, 1)
+			local rampOut = math.clamp((window.ENDS_AT - elapsed) / shake.RAMP_IN_SECONDS, 0, 1)
+			local envelope = if window.DECAYS then (1 - u) * (1 - u) else rampIn * rampOut
+			local studs = window.AMPLITUDE_STUDS * envelope
+			local radians = math.rad(window.AMPLITUDE_DEGREES) * envelope
+			local f, t = window.FREQUENCY, elapsed
+			return CFrame.new(
+				studs * wobble(t, f, 1, 1.3),
+				studs * wobble(t, f, 1.37, 0.4),
+				studs * 0.5 * wobble(t, f, 0.71, 2.1)
+			) * CFrame.Angles(
+				radians * wobble(t, f, 0.83, 0.7),
+				radians * wobble(t, f, 1.19, 2.6),
+				radians * 0.6 * wobble(t, f, 1.53, 1.9)
+			)
+		end
+	end
+	return CFrame.identity
+end
+
+-- The blur after the hit: a fast rise, a hold, then a slow ease back to clear.
+function Rules.GetBlurSize(elapsed: number, reducedMotion: boolean): number
+	local blur = CONFIG.BLUR
+	local since = elapsed - blur.STARTS_AT
+	local size = 0
+	if since >= 0 then
+		local fallStarts = blur.RISE_SECONDS + blur.HOLD_SECONDS
+		if since < blur.RISE_SECONDS then
+			size = blur.SIZE * smooth(since / blur.RISE_SECONDS)
+		elseif since < fallStarts then
+			size = blur.SIZE
+		elseif since < fallStarts + blur.FALL_SECONDS then
+			size = blur.SIZE * (1 - smooth((since - fallStarts) / blur.FALL_SECONDS))
+		end
+	end
+	return if reducedMotion then size * blur.REDUCED_MOTION_SCALE else size
+end
+
+-- A cabin seat's frame in the cabin frame, facing across the bay.
+function Rules.GetSeatFrame(index: number): CFrame
+	local seat = CONFIG.CABIN.SEATS[index]
+	return CFrame.lookAt(seat.POSITION, seat.POSITION + Vector3.new(seat.FACING, 0, 0), Vector3.yAxis)
+end
+
+-- Whether a shot's poses are in the landing frame, so terrain and camp checks apply.
+function Rules.IsLandingShot(shot: Shot): boolean
+	return shot.space == nil or shot.space == "Landing"
 end
 
 -- Scales a point toward the camera, which keeps it on the same line of sight.
@@ -214,15 +322,20 @@ function Rules.GetWalkOutAlpha(elapsed: number): number
 	return math.clamp((elapsed - CREW.WALK_OUT_AT) / (CREW.WALK_OUT_ENDS_AT - CREW.WALK_OUT_AT), 0, 1)
 end
 
+-- How far the crew have walked out in the last shot, in the landing frame.
+function Rules.GetWalkOutOffset(elapsed: number): Vector3
+	return CREW.WALK_OUT_DIRECTION * (Rules.GetWalkOutAlpha(elapsed) * Rules.GetWalkOutStuds())
+end
+
 -- A crew member's frame in the landing frame, how far along their walk they are (0 to 1),
 -- and whether they have left the ship yet.
 function Rules.GetCrewFrame(index: number, elapsed: number): (CFrame, number, boolean)
 	local foot: Vector3 = PATH[#PATH]
 	local stand: Vector3 = CREW.STAND_POINTS[index]
 	if elapsed >= CREW.WALK_OUT_AT then
-		-- The cut into the last shot hides the turn back toward camp.
-		local walkedOut = Vector3.new(0, 0, Rules.GetWalkOutAlpha(elapsed) * Rules.GetWalkOutStuds())
-		return CFrame.new(stand + walkedOut) * CFrame.Angles(0, math.pi, 0), 1, true
+		-- They already face the crash after watching the ship leave, so they walk straight on.
+		local position = stand + Rules.GetWalkOutOffset(elapsed)
+		return CFrame.lookAt(position, position + CREW.WALK_OUT_DIRECTION, Vector3.yAxis), 1, true
 	end
 	local groundLength = (stand - foot).Magnitude
 	local total = PATH_LENGTH + groundLength

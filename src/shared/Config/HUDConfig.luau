@@ -101,15 +101,33 @@ return table.freeze({
 	RUN_INTRO = table.freeze({
 		SCREEN_GUI_NAME = "RunIntroOverlay",
 		FONT_ASSET = "rbxassetid://12187365364",
+		-- The draft voice script (docs/specs/run-intro-cutscene.md, revision 2). The voice takes
+		-- will set the final timing.
 		CAPTIONS = table.freeze({
-			table.freeze({ startsAt = 0.6, endsAt = 4.8, text = "CONTROL: Selene 12, you're clear to land." }),
 			table.freeze({
-				startsAt = 13.2,
-				endsAt = 17.2,
-				text = "CONTROL: Relief ship reaches you in 100 days. Keep the shield running.",
+				startsAt = 1.6,
+				endsAt = 5.6,
+				text = "CONTROL: Selene 12, Control. The signals from the basin haven't stopped.",
 			}),
-			table.freeze({ startsAt = 17.6, endsAt = 19.2, text = "PILOT: Control, something's coming up fast—" }),
-			table.freeze({ startsAt = 22.2, endsAt = 24.8, text = "CONTROL: Selene 12, respond. Selene 12?" }),
+			table.freeze({
+				startsAt = 6.2,
+				endsAt = 11,
+				text = "PILOT: Copy. Crew, that's why you're here. Something's down there, and it isn't human.",
+			}),
+			table.freeze({
+				startsAt = 11.4,
+				endsAt = 15.1,
+				text = "CONTROL: Set up camp, find out what they are, and keep the shield running.",
+			}),
+			table.freeze({
+				startsAt = 15.4,
+				endsAt = 18.7,
+				text = "PILOT: Relief ship reaches you in 100 days. Hold on, we're going in.",
+			}),
+			table.freeze({ startsAt = 20, endsAt = 23.4, text = "CONTROL: Selene 12, you're clear to land." }),
+			table.freeze({ startsAt = 35.8, endsAt = 38.4, text = "PILOT: Good luck down there." }),
+			table.freeze({ startsAt = 41.3, endsAt = 43.2, text = "PILOT: Control, something's coming up fast—" }),
+			table.freeze({ startsAt = 46.4, endsAt = 50.9, text = "CONTROL: Selene 12, respond. Selene 12?" }),
 		}),
 		-- Keeps clear of Skip on both sides, so the caption stays centred on a phone.
 		CAPTION_SIDE_INSET = 174,
@@ -137,9 +155,9 @@ return table.freeze({
 		TITLE = table.freeze({
 			TOP_TEXT = "100 DAYS",
 			BOTTOM_TEXT = "ON THE MOON",
-			FADE_IN_AT = 26.2,
+			FADE_IN_AT = 56.7,
 			FADE_IN_SECONDS = 3.2,
-			LINE_AT = 28.2,
+			LINE_AT = 58.7,
 			LINE_SECONDS = 1.2,
 			FADE_OUT_SECONDS = 0.4,
 			SKIP_FADE_SECONDS = 0.2,

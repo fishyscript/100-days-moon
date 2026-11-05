@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -18,8 +19,24 @@ local CONFIG = GameConfig.RUN_INTRO
 local ATTRIBUTES = CONFIG.ATTRIBUTES
 local STATES = CONFIG.STATES
 local LANDING = CONFIG.LANDING
+local CREW = CONFIG.CREW
+local PILOT = CONFIG.PILOT
+-- Nothing a client copy needs to run, make noise, or be clicked.
+local STRIPPED_CLASSES = {
+	"LuaSourceContainer",
+	"Tool",
+	"Sound",
+	"ForceField",
+	"ProximityPrompt",
+	"ClickDetector",
+	"BillboardGui",
+	"SurfaceGui",
+	"Highlight",
+	"Constraint",
+	"BodyMover",
+}
 
-type Landing = { frame: CFrame, wreckYaw: number, campDistance: number }
+type Landing = { frame: CFrame, wreckYaw: number }
 
 local state: string = STATES.IDLE
 local generation = 0
@@ -114,11 +131,164 @@ local function refreshSkip()
 	end
 end
 
+local function isStripped(instance: Instance): boolean
+	for _, className in STRIPPED_CLASSES do
+		if instance:IsA(className) then
+			return true
+		end
+	end
+	return false
+end
+
+-- A still copy for the cutscene: anchored at the root, no collisions, nothing that runs.
+local function copyForIntro(source: Model): Model?
+	local archivable = source.Archivable
+	source.Archivable = true
+	local ok, copy = pcall(function(): Instance
+		return source:Clone()
+	end)
+	source.Archivable = archivable
+	if not ok or typeof(copy) ~= "Instance" or not copy:IsA("Model") then
+		return nil
+	end
+	local model = copy :: Model
+	for _, descendant in model:GetDescendants() do
+		if descendant.Parent ~= nil and isStripped(descendant) then
+			descendant:Destroy()
+		end
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local parts = 0
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			parts += 1
+			descendant.Anchored = descendant == root
+			descendant.CanCollide, descendant.CanQuery, descendant.CanTouch = false, false, false
+		end
+	end
+	if root == nil or not root:IsA("BasePart") or humanoid == nil or parts > CREW.MAX_PARTS then
+		model:Destroy()
+		return nil
+	end
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	return model
+end
+
+local function findFallbackTemplate(): Model?
+	local assets = ServerStorage:FindFirstChild("Assets")
+	local template = if assets then assets:FindFirstChild(CREW.FALLBACK_TEMPLATE_NAME) else nil
+	return if template and template:IsA("Model") then template else nil
+end
+
+local function getCrewFolder(): Folder
+	local existing = ReplicatedStorage:FindFirstChild(CREW.SOURCE_FOLDER)
+	if existing and existing:IsA("Folder") then
+		return existing
+	end
+	if existing then
+		existing:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = CREW.SOURCE_FOLDER
+	folder.Parent = ReplicatedStorage
+	return folder
+end
+
+local function clearCrewModels()
+	local folder = ReplicatedStorage:FindFirstChild(CREW.SOURCE_FOLDER)
+	if folder then
+		folder:ClearAllChildren()
+	end
+end
+
+-- One copy per required crew member, in join order, plus the pilot. Copies that already exist
+-- are kept, and anyone who left is dropped. A missing character falls back to the template.
+local function syncCrewModels()
+	local folder = getCrewFolder()
+	local byUserId: { [number]: Instance } = {}
+	for _, child in folder:GetChildren() do
+		local userId = child:GetAttribute(CREW.USER_ID_ATTRIBUTE)
+		if child.Name ~= CREW.PILOT_NAME and type(userId) == "number" then
+			byUserId[userId] = child
+		end
+	end
+	local keep: { [Instance]: boolean } = {}
+	local order = 0
+	for _, player in Players:GetPlayers() do
+		if order < CONFIG.MAX_CREW and isRequired(player) then
+			order += 1
+			local model: Instance? = byUserId[player.UserId]
+			local character = player.Character
+			-- A stand-in from the template gives way to the real character once it has loaded.
+			if model and model:GetAttribute(CREW.FROM_TEMPLATE_ATTRIBUTE) == true and character then
+				local real = copyForIntro(character)
+				if real then
+					model:Destroy()
+					real.Name = `Crew_{player.UserId}`
+					real:SetAttribute(CREW.USER_ID_ATTRIBUTE, player.UserId)
+					real.Parent = folder
+					model = real
+				end
+			end
+			if model == nil then
+				local copy = if character then copyForIntro(character) else nil
+				if copy == nil then
+					local template = findFallbackTemplate()
+					copy = if template then copyForIntro(template) else nil
+					if copy then
+						copy:SetAttribute(CREW.FROM_TEMPLATE_ATTRIBUTE, true)
+					end
+				end
+				if copy then
+					copy.Name = `Crew_{player.UserId}`
+					copy:SetAttribute(CREW.USER_ID_ATTRIBUTE, player.UserId)
+					copy.Parent = folder
+				end
+				model = copy
+			end
+			if model then
+				model:SetAttribute(CREW.ORDER_ATTRIBUTE, order)
+				keep[model] = true
+			end
+		end
+	end
+	for _, child in folder:GetChildren() do
+		if child.Name ~= CREW.PILOT_NAME and not keep[child] then
+			child:Destroy()
+		end
+	end
+	if folder:FindFirstChild(CREW.PILOT_NAME) == nil then
+		local template = findFallbackTemplate()
+		local pilot = if template then copyForIntro(template) else nil
+		if pilot then
+			pilot.Name = CREW.PILOT_NAME
+			local visor = pilot:FindFirstChild(PILOT.VISOR_PART)
+			if visor and visor:IsA("BasePart") then
+				visor.Color = PILOT.VISOR_COLOR
+			end
+			pilot.Parent = folder
+		end
+	end
+end
+
+local function syncCrewSafely()
+	local synced, failure = pcall(function(): boolean
+		syncCrewModels()
+		return true
+	end)
+	if not synced then
+		warn(`[RunIntroSystem] Couldn't copy the crew; the scene plays without them: {failure}`)
+	end
+end
+
 -- The last timestamps stay published, so a stalled client can still find the real end.
 local function finish()
 	publish(STATES.FINISHED)
 	plan = nil
 	RunState.SetCinematicActive(false)
+	clearCrewModels()
 end
 
 local function getWreckYaw(from: Vector3): number?
@@ -153,9 +323,17 @@ local function countBlockedCameras(landing: CFrame, params: RaycastParams): numb
 		end
 	end
 	for _, shot in CONFIG.SHOTS do
+		-- Only shots on the ground can be blocked; the fall turns from the hit's camera.
+		if not ShotRules.IsLandingShot(shot) or shot.tracksShuttle then
+			continue
+		end
 		local followSeconds = ShotRules.GetFollowSeconds(shot, shot.endsAt, false)
 		check(shot.fromPosition, shot.fromTarget, Vector3.zero)
-		check(shot.toPosition, shot.toTarget, Vector3.new(0, 0, followSeconds * CONFIG.CREW.WALK_OUT_STUDS_PER_SECOND))
+		check(
+			shot.toPosition,
+			shot.toTarget,
+			CONFIG.CREW.WALK_OUT_DIRECTION * (followSeconds * CONFIG.CREW.WALK_OUT_STUDS_PER_SECOND)
+		)
 	end
 	return blocked
 end
@@ -191,7 +369,7 @@ local function chooseLanding(): Landing?
 			local score = ShotRules.ScoreSite(heights, countBlockedCameras(frame, params), offset)
 			if score < bestScore then
 				bestScore = score
-				best = { frame = frame, wreckYaw = wreckYaw or site.bearingRadians, campDistance = site.distance }
+				best = { frame = frame, wreckYaw = wreckYaw or site.bearingRadians }
 			end
 		end
 	end
@@ -209,10 +387,14 @@ local function runIntro(current: number)
 		task.wait(CONFIG.POLL_SECONDS)
 	end
 	if generation ~= current or not RunState.IsActive() then
+		if generation == current then
+			clearCrewModels()
+		end
 		return
 	end
 
 	local crew = countRequired(readyByUserId)
+	syncCrewSafely()
 	Workspace:SetAttribute(ATTRIBUTES.CREW_COUNT, math.clamp(crew, 1, CONFIG.MAX_CREW))
 	plan = Timeline.Build(Workspace:GetServerTimeNow() + CONFIG.START_LEAD_SECONDS)
 	publish(STATES.PLAYING)
@@ -227,6 +409,9 @@ local function runIntro(current: number)
 	end
 	if generation == current and RunState.IsActive() then
 		finish()
+	elseif generation == current then
+		-- The run ended some other way; don't leave character copies replicated.
+		clearCrewModels()
 	end
 end
 
@@ -235,6 +420,7 @@ end
 function RunIntroSystem.Prepare(): boolean
 	generation += 1
 	plan = nil
+	clearCrewModels()
 	table.clear(readyByUserId)
 	table.clear(skipByUserId)
 	local plays = shouldPlay()
@@ -256,7 +442,8 @@ function RunIntroSystem.Begin()
 	end
 	Workspace:SetAttribute(ATTRIBUTES.LANDING_CFRAME, landing.frame)
 	Workspace:SetAttribute(ATTRIBUTES.WRECK_YAW, landing.wreckYaw)
-	Workspace:SetAttribute(ATTRIBUTES.CAMP_DISTANCE, landing.campDistance)
+	-- Copied before Pending, so clients can build the crew while they get ready.
+	syncCrewSafely()
 	publish(STATES.PENDING)
 	task.spawn(runIntro, current)
 end
@@ -323,6 +510,7 @@ function RunIntroSystem.Init()
 			plan = nil
 			publish(STATES.OFF)
 			RunState.SetCinematicActive(false)
+			clearCrewModels()
 		end
 	end)
 end

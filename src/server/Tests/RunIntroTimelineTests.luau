@@ -13,8 +13,8 @@ function Tests.Run(): { casesTested: number }
 		return math.abs(a - b) < 1e-5
 	end
 	local config = GameConfig.RUN_INTRO
-	expect(near(Timeline.GetDurationSeconds(), 33.4), "the scene lasts 33.4 s")
-	expect(near(Timeline.GetLatestSeconds(), 39.75), "the longest Blackout covers the ready wait")
+	expect(near(Timeline.GetDurationSeconds(), 63.9), "the scene lasts 63.9 s")
+	expect(near(Timeline.GetLatestSeconds(), 70.25), "the longest Blackout covers the ready wait")
 
 	local previousEnd = config.SHOTS[1].startsAt
 	for _, shot in config.SHOTS do
@@ -27,19 +27,19 @@ function Tests.Run(): { casesTested: number }
 
 	local plan = Timeline.Build(100)
 	expect(near(plan.firstShotAt, 100.8), "first shot after the black")
-	expect(near(plan.fadeOutAt, 131.4), "fade out at 31.4")
-	expect(near(plan.restoreAt, 132.4), "camera returns under black at 32.4")
-	expect(near(plan.returnFadeAt, 132.9), "fade in at 32.9")
-	expect(near(plan.gameplayAt, 133.4), "control returns at 33.4")
+	expect(near(plan.fadeOutAt, 161.9), "fade out at 61.9")
+	expect(near(plan.restoreAt, 162.9), "camera returns under black at 62.9")
+	expect(near(plan.returnFadeAt, 163.4), "fade in at 63.4")
+	expect(near(plan.gameplayAt, 163.9), "control returns at 63.9")
 	local phaseCases: { { any } } = {
 		{ 99, "Lead" },
 		{ 100, "Black" },
 		{ 100.8, "Shots" },
-		{ 131.3, "Shots" },
-		{ 131.4, "FadeOut" },
-		{ 132.4, "ReturnBlack" },
-		{ 132.9, "ReturnFade" },
-		{ 133.4, "Done" },
+		{ 161.8, "Shots" },
+		{ 161.9, "FadeOut" },
+		{ 162.9, "ReturnBlack" },
+		{ 163.4, "ReturnFade" },
+		{ 163.9, "Done" },
 		{ 900, "Done" },
 	}
 	for _, case in phaseCases do
@@ -53,12 +53,12 @@ function Tests.Run(): { casesTested: number }
 	expect(near(skipped.gameplayAt, 111.4), "a skip returns within 1.4 s")
 	expect(skipped.gameplayAt - 110 < 2, "a skip reaches gameplay in under 2 s")
 	expect(Timeline.GetPhase(skipped, 110.1) == "FadeOut", "a skip goes straight to the fade")
-	expect(near(plan.fadeOutAt, 131.4), "a skip leaves the first plan alone")
+	expect(near(plan.fadeOutAt, 161.9), "a skip leaves the first plan alone")
 	expect(Timeline.BuildSkip(plan, plan.fadeOutAt) == plan, "no skip once the fade has begun")
-	expect(Timeline.BuildSkip(plan, 133) == plan, "no skip that would move the end back")
+	expect(Timeline.BuildSkip(plan, 163) == plan, "no skip that would move the end back")
 	expect(not Timeline.WasSkipped(plan), "a full scene isn't a skip")
 	expect(Timeline.WasSkipped(skipped), "a skip reads as one")
-	expect(Timeline.WasSkipped(Timeline.BuildSkip(plan, 131.3)), "even a skip just before the end reads as one")
+	expect(Timeline.WasSkipped(Timeline.BuildSkip(plan, 161.8)), "even a skip just before the end reads as one")
 	expect(Timeline.BuildSkip(plan, 99.9) == plan, "no skip before the scene starts")
 
 	local read = Timeline.FromTimestamps(plan.startAt, plan.fadeOutAt, plan.restoreAt, plan.gameplayAt)
@@ -106,26 +106,33 @@ function Tests.Run(): { casesTested: number }
 		end
 	end
 	expect(cues[1].clip == sounds.CAPTION_CLIP and near(cues[1].at, 0.6), "the first caption's squelch leads")
-	local same = Timeline.BuildSoundCues({ { startsAt = 19.2 } })
+	local hitAt = config.SKY_STAGE.HIT_AT
+	local same = Timeline.BuildSoundCues({ { startsAt = hitAt } })
 	local order = {}
 	for _, cue in same do
-		if near(cue.at, 19.2) then
+		if near(cue.at, hitAt) then
 			table.insert(order, cue.clip)
 		end
 	end
-	expect(order[1] == "SkyExplosion" and order[2] == "RadioCut", "ties keep the config order")
-	expect(order[3] == sounds.CAPTION_CLIP, "a caption at the same time comes after the config cues")
+	expect(order[1] == "SkyExplosion", "the configured cue keeps its place in a tie")
+	expect(order[2] == sounds.CAPTION_CLIP, "a caption at the same time comes after the config cues")
 
 	-- Lined up with the picture (offsets from the decoded takes, manifest notes).
 	local shuttle = config.SHUTTLE
-	local function findCue(clip: string): Timeline.SoundCue
+	local function findCues(clip: string): { Timeline.SoundCue }
+		local found: { Timeline.SoundCue } = {}
 		for _, cue in cues do
 			if cue.clip == clip then
-				return cue
+				table.insert(found, cue)
 			end
 		end
-		error(`no cue for {clip}`)
+		assert(#found > 0, `[RunIntroTimelineTests] no cue for {clip}`)
+		return found
 	end
+	local function findCue(clip: string): Timeline.SoundCue
+		return findCues(clip)[1]
+	end
+	expect(near(findCue("ShuttleDescent").at + 5.6, shuttle.THRUSTER_LIGHT.LANDS_AT), "the descent dies at touchdown")
 	expect(near(findCue("Touchdown").at + 0.2, shuttle.THRUSTER_LIGHT.LANDS_AT), "the thud lands at touchdown")
 	expect(near(findCue("ShuttleLiftoff").at, shuttle.THRUSTER_LIGHT.LIFTS_AT), "ignition with the lift jets")
 	local liftoff = findCue("ShuttleLiftoff")
@@ -134,11 +141,16 @@ function Tests.Run(): { casesTested: number }
 		"liftoff is gone by the hit"
 	)
 	expect(near(findCue("SkyExplosion").at, config.SKY_STAGE.HIT_AT), "the explosion is on the hit")
-	expect(near(findCue("RadioCut").at, config.SKY_STAGE.HIT_AT), "the radio cuts at the hit")
-	expect(near(findCue("RampHydraulics").at + 0.15, shuttle.RAMP.OPENS_AT), "the latch clunks as the ramp opens")
+	expect(near(findCue("RadioCut").at, config.SKY_STAGE.IMPACT.AT), "the radio cuts as the ship hits the ground")
+	local ramps = findCues("RampHydraulics")
+	expect(#ramps == 2, "the ramp sounds as it opens and as it closes")
+	expect(near(ramps[1].at + 0.15, shuttle.RAMP.OPENS_AT), "the latch clunks as the ramp opens")
+	expect(near(ramps[2].at + 0.15, shuttle.RAMP.CLOSES_AT), "the latch clunks as the ramp closes")
+	expect((sounds.CLIPS :: any).CampPowerDown == nil, "the camp power-down is gone")
+	local title = require(ReplicatedStorage.Shared.Config.HUDConfig).RUN_INTRO.TITLE
 	expect(
-		near(findCue("CampPowerDown").at, config.STAND_IN.CAMP_LIGHTS.FLICKER_STARTS_AT),
-		"power fails with the lights"
+		near(config.MUSIC.STARTS_AT + 5.6, title.FADE_IN_AT + title.FADE_IN_SECONDS),
+		"the music peaks as the title is fully visible"
 	)
 
 	local oneShot: Timeline.SoundCue = { clip = "Touchdown", at = 10, seeks = false, fadeSeconds = 0 }
@@ -153,8 +165,8 @@ function Tests.Run(): { casesTested: number }
 	expect(near(Timeline.GetCueOffset(long, 7, 4) :: number, 3), "a late client joins a long sound part-way")
 	expect(Timeline.GetCueOffset(long, 7, 8.01) == nil, "not once the take has ended")
 	local fading: Timeline.SoundCue =
-		{ clip = "ShuttleLiftoff", at = 13.6, seeks = true, fadeOutAt = 18.8, fadeSeconds = 0.4 }
-	expect(Timeline.GetCueOffset(fading, 6, 18.9) == nil, "not once its fade has begun")
+		{ clip = "ShuttleLiftoff", at = 36.4, seeks = true, fadeOutAt = 41.9, fadeSeconds = 0.4 }
+	expect(Timeline.GetCueOffset(fading, 6, 42) == nil, "not once its fade has begun")
 	local fadesLate: Timeline.SoundCue =
 		{ clip = "ShuttleLiftoff", at = 0, seeks = true, fadeOutAt = 9, fadeSeconds = 0.4 }
 	expect(Timeline.GetCueOffset(fadesLate, 6, 6.5) == nil, "not past the end of the take, even before a late fade")
@@ -173,6 +185,24 @@ function Tests.Run(): { casesTested: number }
 		local quietAt = if cue.fadeOutAt then cue.fadeOutAt + cue.fadeSeconds else cue.at + clip.LENGTH_SECONDS
 		expect(quietAt <= config.FADE_OUT_STARTS_AT + 1e-5, `real cue {index} ({cue.clip}) ends before the fade out`)
 	end
+
+	-- Captions: in order, inside the scene, and slow enough to read (the human found the first
+	-- cut too fast, chat 2026-11-05).
+	local captionList = HUDConfig.RUN_INTRO.CAPTIONS
+	local captionEnd = 0
+	for index, caption in captionList do
+		expect(caption.startsAt >= captionEnd, `caption {index} starts after the one before`)
+		expect(caption.endsAt > caption.startsAt, `caption {index} has length`)
+		local perSecond = utf8.len(caption.text) :: number / (caption.endsAt - caption.startsAt)
+		expect(perSecond <= 23, `caption {index} reads at {math.floor(perSecond)} characters a second`)
+		captionEnd = caption.endsAt
+	end
+	expect(captionEnd <= title.FADE_IN_AT, "the captions are over before the title")
+	local pilotCut = captionList[7]
+	expect(near(pilotCut.endsAt, config.SKY_STAGE.HIT_AT), "the explosion cuts the pilot off")
+	local lastCall = captionList[8]
+	expect(lastCall.endsAt <= config.SKY_STAGE.IMPACT.AT, "Control's last call is before the radio dies")
+	expect(lastCall.startsAt >= config.SKY_STAGE.HIT_AT, "Control calls while the ship falls")
 	return { casesTested = count }
 end
 return Tests

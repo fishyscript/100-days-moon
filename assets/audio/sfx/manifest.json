@@ -93,8 +93,8 @@
       "durationSeconds": 3,
       "promptInfluence": 0.5,
       "chosen": 1,
-      "usedBy": "Run intro shot 6",
-      "notes": "The camp lights flicker from 23.0 s and go out at 24.4 s (RUN_INTRO.STAND_IN.CAMP_LIGHTS). The music starts at 23.8 s, first heard about 25.1 s, so this sits just ahead of it."
+      "usedBy": "Unused since run intro revision 2 (2026-11-05): the camp ending was cut",
+      "notes": "Picked as take 1 and uploaded (78989453096654) on 2026-11-05, then left unused when the human replaced the camp ending (chat, 2026-11-05)."
     },
     {
       "id": "ui_click",

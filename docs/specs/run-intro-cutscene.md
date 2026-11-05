@@ -1,6 +1,7 @@
 # Run intro cutscene: dropped off, then stranded
 
-Status: **revision 2 proposed 2026-11-05, awaiting the human's approval.** Revision 1
+Status: **revision 2 approved 2026-11-05** ("Approve, start building", chat). Build step 1,
+timing pass v2, is in progress; see [Timing pass v2 results](#timing-pass-v2-results-2026-11-05). Revision 1
 was approved 2026-10-30 and built through its sounds (results below). Where the two
 disagree, [Revision 2](#revision-2-proposed-2026-11-05) wins; the rest of this spec
 describes revision 1 as built.
@@ -36,6 +37,10 @@ Their answers to four questions, same chat:
 - **Cabin:** a new cabin set, sampled first like the shuttle.
 
 ### Shots
+
+As built in timing pass v2, the explosion lands at 43.2 s, not 42.8. That keeps the 1.9 s the
+streak takes to arrive inside the hit shot, as in revision 1, so the shake, blur and radio
+times below move with it. The pilot's cut-off line starts at 41.3.
 
 About 64 s from black to control, up from 33.4. Most landing beats get 1.4–1.6 times
 their old length. All times are drafts for the timing pass, and the voice takes set the
@@ -901,6 +906,60 @@ shuttle and sky-stage config. Played on the Game place in Studio, seed 104729, s
 Measured, not heard. The volumes are first guesses from the decoded levels, for the
 human to judge by ear (verify). Not checked: liftoff's own fade at 18.8 s (covered by
 tests), phones, and two clients.
+
+## Timing pass v2 results (2026-11-05)
+
+Build step 1 of revision 2. Played four times on the Game place in Studio, seed 104729, solo at
+1365×768, with `StudioFastMode` and `StudioPlayRunIntro`. Measured from the Client through the
+Studio MCP, with `screen_capture` frames of each beat.
+
+| Check | Result |
+|---|---|
+| Crew copies | The server copied the player's character (`Crew_<userId>`, `Order` 1) and a `Pilot` before Pending. The client seated both with the sit clip, walked the player out with the walk clip, idled them at the stand point and walked them on in the last shot |
+| Chase | The ship flies nose first with its main engines lit, the first Control line over it |
+| Cabin | The player sits on the left bench, in the centre seat. In the cockpit shot the pilot's helmet sits lower left and the Moon backdrop fills the window |
+| Landing beats | Ramp, walk-out and liftoff all play at the slower times. The ramp is fully open before the first step |
+| Hit | Streak, explosion, a blur of 22 at 43.6 s that clears by 47 s, and the camera shake |
+| Fall | The camera turns to follow the ship. On the first pass the real ship was lost in the haze, so a stand-in fireball was added on a nearer stage. It reads, and the impact flash shows on the horizon at 51 s as the ship disappears |
+| Ending | The crew walks away from camp. The first pass walked toward camp, and the camp's red emergency light filled the frame, so the walk was turned around. The shot starts close behind the player, and the title and music play as before |
+| Clean-up | The scene, blur and crew copies were gone at the end, the server folder was empty, and the opening went on to `CollectPickaxes` |
+| Console | No intro errors or warnings |
+
+**Changes made during the pass:**
+- **Cabin:** it was too cramped, so it was enlarged to 16 × 10 × 26 and the camera pulled back. The cockpit camera was moved off the pilot's helmet. The benches and seated height were lowered.
+- **Moon backdrop:** it was too dark, so it was brightened. The cabin is now shown only during the cabin shots, because the chase flies toward the backdrop.
+
+**Review:** a fresh Claude reviewer read the diff and found nothing high. Fixed from its
+findings:
+- **Medium:** `TheFall` jumped to centre the ship at the cut. It now opens on the hit's framing
+  and eases onto the ship over 1.2 s.
+- **Seats:** an actor whose slot changed after it sat kept its old seat. It's now moved again.
+- **Late copies:** new crew copies are picked up 0.5 s after they arrive, so their parts have
+  replicated.
+- **Leaks and leftovers:**
+  - the shuttle model is destroyed after the impact, which had taken it out of the folder;
+  - the impact flash ends before the walk;
+  - the crew folder is cleared when a run ends some other way than Won or Lost.
+- **Server copies:** a template stand-in is swapped for the real character at the second copy.
+- **Hostile data:** a NaN crew order and a model that clones to nil are handled.
+- **Tests:**
+  - the fall camera's real tracking is tested against the spawn slots;
+  - the crew must finish walking by liftoff itself;
+  - crew ordering has its own cases.
+- **Tunables and clean-up:** the hidden offset, track fade and cabin wall sizes moved to config.
+  The unread `RunIntroCampDistance` attribute was dropped. Shake follows `PlayerSettingsClient`,
+  like the camera.
+
+The review fixes were checked by the rules tests and luau-lsp only. They weren't played in
+Studio, because the human was using it.
+
+**Not checked yet:**
+- the human's verdict on pacing;
+- the eased turn into the fall, by eye;
+- two or more clients, large or layered avatars, and a crew member without a loaded character;
+- phones and other seeds;
+- a skip during the new shots;
+- the chase's sense of speed (trails come in step 4).
 
 ## Risks
 

@@ -2746,3 +2746,31 @@ controls spec decision, then the raid pacing measurement.
   - phones;
   - other seeds, where a ridge may hide the impact;
   - the ElevenLabs text-to-speech licence and the audio upload quota (verify).
+
+## 2026-11-05 - Claude - Run intro: glide from the crash into the walk
+
+- **Ask:** the human liked the revision 2 timing pass except "the abrupt transition from
+  selene 12 crashing to the character walking away" (chat, 2026-11-05).
+- **What changed:**
+  - **The cut is now one camera move.** `TheWalk` has `blendInSeconds = 2.4`.
+    `RunIntroShotRules.GetBlendInAlpha` eases from 0 to 1, and `RunIntroController.updateShot`
+    lerps the camera and field of view from where the previous shot ended to the walk's pose.
+  - **Refactor:** the per-shot camera maths moved into `getShotFrame`, so the controller can
+    find where the previous shot ended.
+  - **Timing:** the impact holds 1.3 s before the glide, and the pull-back starts at 55.5.
+    Reduced motion keeps the hard cut.
+  - **Slot 6** moved ahead of the centre, so in a full party it can't stand between the walk
+    camera and the local player.
+- **Checks:**
+  - All 33 rules reports pass; `RunIntroShotRulesTests` has 498 cases, covering the blend, the
+    impact beat and the slot.
+  - luau-lsp and `stylua --check` are clean.
+  - Two Plays in Studio, solo, seed 104729. A probe saw no camera step over 2 studs or 8° from
+    50 to 57 s. Frames show the impact hold and the settle behind the player.
+- **Review:** a fresh Claude reviewer found nothing medium or high. Fixed from its lows: the
+  fall's end frame is cached on the session instead of recomputed each frame, the cut test
+  covers every other shot, and a stale comment was corrected. Left open: slot 3 may hide a
+  left-leaning impact in parties of 3+ during the hold (verify with a full party).
+- **Status:** done. The human hasn't seen the glide yet.
+- **Next:** the human's verdict on the glide, then build step 2, the cabin set (sample render
+  first).

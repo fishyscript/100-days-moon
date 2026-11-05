@@ -929,6 +929,17 @@ Studio MCP, with `screen_capture` frames of each beat.
 - **Cabin:** it was too cramped, so it was enlarged to 16 × 10 × 26 and the camera pulled back. The cockpit camera was moved off the pilot's helmet. The benches and seated height were lowered.
 - **Moon backdrop:** it was too dark, so it was brightened. The cabin is now shown only during the cabin shots, because the chase flies toward the backdrop.
 
+**The human's verdict (chat, 2026-11-05):** "I like all of it except for the abrupt transition
+from Selene 12 crashing to the character walking away". Fixed:
+- **The cut is now one camera move.** The impact holds for 1.3 s on the horizon, then the walk
+  shot glides for 2.4 s from the fall camera up onto the local player's shoulder as the crew
+  start walking. It holds close for a moment, and the pull-back starts at 55.5, not 54. Played
+  in Studio: there was no step over 2 studs or 8° from 50 to 57 s, and the largest per-frame
+  move in the glide was 0.09 studs. Frames show the impact hold, then the camera settling behind
+  the player with nothing in the way.
+- **Crew slot 6** moved from directly behind the centre to ahead of it (0, 0, 45). Behind the
+  centre, it would have stood between the walk camera and the local player in a full party.
+
 **Review:** a fresh Claude reviewer read the diff and found nothing high. Fixed from its
 findings:
 - **Medium:** `TheFall` jumped to centre the ship at the cut. It now opens on the hit's framing

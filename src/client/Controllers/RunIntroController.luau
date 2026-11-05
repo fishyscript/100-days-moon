@@ -42,6 +42,9 @@ type Session = {
 	cueFaded: { [number]: boolean },
 	blur: BlurEffect?,
 	blurSize: number,
+	-- Where the shot before a blended one ended; fixed per session, so it's worked out once.
+	blendFromIndex: number?,
+	blendFrom: CFrame?,
 	crewAdded: RBXScriptConnection?,
 	nextCueIndex: number,
 	endingCut: boolean,
@@ -539,6 +542,30 @@ local function updateSounds(current: Session, elapsed: number)
 	end
 end
 
+-- A shot's camera at `elapsed`, before any shake. Also used to find where the shot before a
+-- blended one left off.
+local function getShotFrame(current: Session, shot: ShotRules.Shot, elapsed: number): CFrame
+	local alpha = ShotRules.GetShotAlpha(shot, elapsed, current.reducedMotion)
+	local frame: CFrame
+	if shot.space == "Cabin" then
+		frame = ShotRules.GetCameraFrame(shot, alpha, current.landing * CABIN_OFFSET)
+	elseif shot.space == "Ship" then
+		local ship = ShotRules.GetShuttleFrame(elapsed, current.fallDirection)
+		frame = ShotRules.GetCameraFrame(shot, alpha, current.landing * ship)
+	else
+		local followSeconds = ShotRules.GetFollowSeconds(shot, elapsed, current.reducedMotion)
+		frame = ShotRules.GetCameraFrame(shot, alpha, current.landing, followSeconds)
+	end
+	if shot.tracksShuttle then
+		-- Looking at the real ship is looking at its stage copy: same line of sight.
+		local ship = current.landing * ShotRules.GetShuttleFrame(elapsed, current.fallDirection)
+		local shotTarget = current.landing * ShotRules.GetShotTarget(shot, alpha)
+		local aim = ShotRules.GetTrackingTarget(shot, elapsed, shotTarget, ship.Position)
+		frame = CFrame.lookAt(frame.Position, aim, Vector3.yAxis)
+	end
+	return frame
+end
+
 local function updateShot(current: Session, elapsed: number)
 	local index = Timeline.FindWindow(CONFIG.SHOTS, elapsed)
 	local token = current.token
@@ -548,29 +575,27 @@ local function updateShot(current: Session, elapsed: number)
 	if index and token and camera then
 		local shot = CONFIG.SHOTS[index]
 		local viewport = camera.ViewportSize
-		local alpha = ShotRules.GetShotAlpha(shot, elapsed, current.reducedMotion)
-		local followSeconds = ShotRules.GetFollowSeconds(shot, elapsed, current.reducedMotion)
-		local fieldOfView = ShotRules.GetFieldOfView(
-			shot.fieldOfView,
-			viewport.X / viewport.Y,
-			CONFIG.REFERENCE_ASPECT,
-			CONFIG.MAX_FIELD_OF_VIEW
-		)
-		local frame: CFrame
-		if shot.space == "Cabin" then
-			frame = ShotRules.GetCameraFrame(shot, alpha, current.landing * CABIN_OFFSET)
-		elseif shot.space == "Ship" then
-			local ship = ShotRules.GetShuttleFrame(elapsed, current.fallDirection)
-			frame = ShotRules.GetCameraFrame(shot, alpha, current.landing * ship)
-		else
-			frame = ShotRules.GetCameraFrame(shot, alpha, current.landing, followSeconds)
-		end
-		if shot.tracksShuttle then
-			-- Looking at the real ship is looking at its stage copy: same line of sight.
-			local ship = current.landing * ShotRules.GetShuttleFrame(elapsed, current.fallDirection)
-			local shotTarget = current.landing * ShotRules.GetShotTarget(shot, alpha)
-			local aim = ShotRules.GetTrackingTarget(shot, elapsed, shotTarget, ship.Position)
-			frame = CFrame.lookAt(frame.Position, aim, Vector3.yAxis)
+		local aspect = viewport.X / viewport.Y
+		local fieldOfView =
+			ShotRules.GetFieldOfView(shot.fieldOfView, aspect, CONFIG.REFERENCE_ASPECT, CONFIG.MAX_FIELD_OF_VIEW)
+		local frame = getShotFrame(current, shot, elapsed)
+		local blendIn = ShotRules.GetBlendInAlpha(shot, elapsed, current.reducedMotion)
+		local previous = CONFIG.SHOTS[index - 1]
+		if blendIn < 1 and previous then
+			-- One continuous move from where the last shot ended, instead of a cut.
+			local from = current.blendFrom
+			if from == nil or current.blendFromIndex ~= index then
+				from = getShotFrame(current, previous, previous.endsAt)
+				current.blendFrom, current.blendFromIndex = from, index
+			end
+			local fromView = ShotRules.GetFieldOfView(
+				previous.fieldOfView,
+				aspect,
+				CONFIG.REFERENCE_ASPECT,
+				CONFIG.MAX_FIELD_OF_VIEW
+			)
+			frame = (from :: CFrame):Lerp(frame, blendIn)
+			fieldOfView = fromView + (fieldOfView - fromView) * blendIn
 		end
 		if not current.reducedMotion and PlayerSettingsClient.Get("CameraShake") ~= false then
 			frame *= ShotRules.GetShake(elapsed)
@@ -836,6 +861,8 @@ local function beginSession()
 		cueFaded = {},
 		blur = nil,
 		blurSize = 0,
+		blendFromIndex = nil,
+		blendFrom = nil,
 		crewAdded = nil,
 		nextCueIndex = 1,
 		endingCut = false,

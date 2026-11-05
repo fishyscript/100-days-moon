@@ -86,7 +86,9 @@ wins.
 | Field | Meaning |
 | --- | --- |
 | `id` | `snake_case`, unique. Folder and file names come from it. |
-| `kind` | `sfx` (default) or `music`. `music` calls `POST /v1/music` for an instrumental track, uses model `music_v2_5` unless `modelId` is set, and ignores `loop` and `promptInfluence`. Music licensing differs from sound effects: read [docs/assets/sound-effects.md](../../../docs/assets/sound-effects.md#music) first. |
+| `kind` | `sfx` (default), `music` or `voice`. `music` calls `POST /v1/music` for an instrumental track, uses model `music_v2_5` unless `modelId` is set, and ignores `loop` and `promptInfluence`. Music licensing differs from sound effects: read [docs/assets/sound-effects.md](../../../docs/assets/sound-effects.md#music) first. `voice` speaks `prompt` through `POST /v1/text-to-speech/<voiceId>` with model `eleven_multilingual_v2` unless `modelId` is set. It takes no `durationSeconds` or `loop`, and its text-to-speech licence is (verify) too. |
+| `voiceId` | Voice lines only: the ElevenLabs voice. `python -B tools/audio/generate_sfx.py --voices [--voice-search text]` writes `assets/audio/sfx/voices.html` (gitignored) with every voice's id and free preview clip. The human picks the voice by ear. |
+| `voiceStability`, `voiceSpeed` | Voice lines only. Stability 0–1 (default 0.45; lower is more expressive, so takes vary more). Speed 0.7–1.2 (default 1). |
 | `prompt` | What to generate (tips below). |
 | `durationSeconds` | 0.5–30 (music: 3–600), or `null` to let the model choose. |
 | `loop` | `true` for a seamless loop (ambience, hums). Upstream says the v2 model only. |

@@ -1,4 +1,4 @@
-"""Generate sound-effect and music takes from assets/audio/sfx/manifest.json with ElevenLabs.
+"""Generate sound-effect, music and voice takes from assets/audio/sfx/manifest.json with ElevenLabs.
 
 Each manifest sound gets `takes` clips at assets/audio/sfx/<id>/<id>_<n>.mp3,
 and every run rebuilds assets/audio/sfx/audition.html so the human can play
@@ -10,12 +10,18 @@ are uploaded with tools/model-install/upload_fbx_open_cloud.py --audio.
 The key comes from the human's user environment only (never chat or files):
 
     python -B tools/audio/generate_sfx.py [--only id,id] [--force] [--dry-run]
+    python -B tools/audio/generate_sfx.py --voices [--voice-search text]
 
 API: POST /v1/sound-generation
 (https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert, read
 2026-10-26), and POST /v1/music for entries with "kind": "music"
-(https://elevenlabs.io/docs/api-reference/music/compose, read 2026-10-31).
-Standard library only.
+(https://elevenlabs.io/docs/api-reference/music/compose, read 2026-10-31), and
+POST /v1/text-to-speech/{voice_id} for "kind": "voice", whose prompt is the
+line to speak (https://elevenlabs.io/docs/api-reference/text-to-speech/convert,
+read 2026-11-05). --voices writes assets/audio/sfx/voices.html from GET
+/v2/voices (https://elevenlabs.io/docs/api-reference/voices/search, read
+2026-11-05): each voice's free preview clip and id, for picking a voiceId
+before any credits are spent. Standard library only.
 """
 
 from __future__ import annotations
@@ -40,7 +46,14 @@ SFX = REPO / "assets/audio/sfx"
 API = "https://api.elevenlabs.io/v1/sound-generation"
 MUSIC_API = "https://api.elevenlabs.io/v1/music"
 MUSIC_MODEL = "music_v2_5"
-KINDS = ("sfx", "music")
+TTS_API = "https://api.elevenlabs.io/v1/text-to-speech/{voice}"
+VOICES_API = "https://api.elevenlabs.io/v2/voices"
+VOICE_MODEL = "eleven_multilingual_v2"
+VOICE_ID_PATTERN = re.compile(r"[A-Za-z0-9]{10,40}")
+VOICE_SPEED_RANGE = (0.7, 1.2)
+VOICE_DEFAULTS: dict[str, object] = {"voiceStability": 0.45, "voiceSpeed": 1.0}
+MAX_VOICE_PAGES = 5
+KINDS = ("sfx", "music", "voice")
 TIMEOUT_SECONDS = 180
 MAX_TAKES = 5
 DURATION_RANGE = (0.5, 30.0)
@@ -56,7 +69,7 @@ DEFAULTS: dict[str, object] = {
     "loop": False,
     "takes": 3,
 }
-SOUND_FIELDS = {"id", "kind", "prompt", "chosen", "usedBy", "notes", *DEFAULTS}
+SOUND_FIELDS = {"id", "kind", "prompt", "chosen", "usedBy", "notes", "voiceId", *DEFAULTS, *VOICE_DEFAULTS}
 
 
 @dataclass(frozen=True)
@@ -73,6 +86,9 @@ class Sound:
     used_by: str
     notes: str
     kind: str = "sfx"
+    voice_id: str = ""
+    voice_stability: float = 0.45
+    voice_speed: float = 1.0
 
     @property
     def extension(self) -> str:
@@ -96,6 +112,17 @@ class Sound:
         return [path for _, path in sorted(found)]
 
     def body(self) -> dict[str, object]:
+        if self.kind == "voice":
+            # The voice itself is in the URL; similarity stays at the API default.
+            return {
+                "text": self.prompt,
+                "model_id": self.model_id,
+                "voice_settings": {
+                    "stability": self.voice_stability,
+                    "similarity_boost": 0.75,
+                    "speed": self.voice_speed,
+                },
+            }
         if self.kind == "music":
             body: dict[str, object] = {
                 "prompt": self.prompt,
@@ -118,6 +145,8 @@ class Sound:
     def fingerprint(self) -> str:
         """Hash of everything that changes the generated audio."""
         settings = {**self.body(), "output_format": self.output_format, "takes": self.takes}
+        if self.kind == "voice":
+            settings["voice_id"] = self.voice_id
         return hashlib.sha256(json.dumps(settings, sort_keys=True).encode("utf8")).hexdigest()
 
 
@@ -184,6 +213,23 @@ def load_manifest(path: Path) -> list[Sound]:
         # Music is billed by length, so the model never gets to pick it.
         if kind == "music" and settings["durationSeconds"] is None:
             problems.append(f"{where}.durationSeconds is required for music")
+        voice_id = entry.get("voiceId")
+        voice = {**VOICE_DEFAULTS, **{k: v for k, v in entry.items() if k in VOICE_DEFAULTS}}
+        if kind == "voice":
+            if not (isinstance(voice_id, str) and VOICE_ID_PATTERN.fullmatch(voice_id)):
+                problems.append(f"{where}.voiceId must be an ElevenLabs voice id (see --voices), got {voice_id!r}")
+            if entry.get("durationSeconds") is not None or entry.get("loop") is True:
+                problems.append(f"{where}: a voice line takes the length of its words, so no durationSeconds or loop")
+            stability = voice["voiceStability"]
+            if not (is_number(stability) and 0 <= stability <= 1):
+                problems.append(f"{where}.voiceStability must be a number from 0 to 1, got {stability!r}")
+            speed = voice["voiceSpeed"]
+            if not (is_number(speed) and VOICE_SPEED_RANGE[0] <= speed <= VOICE_SPEED_RANGE[1]):
+                problems.append(f"{where}.voiceSpeed must be {VOICE_SPEED_RANGE[0]}-{VOICE_SPEED_RANGE[1]}, got {speed!r}")
+        else:
+            for field in ("voiceId", *VOICE_DEFAULTS):
+                if field in entry:
+                    problems.append(f"{where}.{field} is only for \"kind\": \"voice\"")
         prompt = entry.get("prompt")
         if not (isinstance(prompt, str) and prompt.strip()):
             problems.append(f"{where}.prompt must be a non-empty string")
@@ -199,8 +245,10 @@ def load_manifest(path: Path) -> list[Sound]:
             sounds.append(Sound(
                 id=sound_id,
                 prompt=prompt.strip(),
-                # The manifest's default model is a sound-effect one, so music has its own.
-                model_id=entry.get("modelId", MUSIC_MODEL) if kind == "music" else settings["modelId"],
+                # The manifest's default model is a sound-effect one, so music and voice have their own.
+                model_id=(entry.get("modelId", MUSIC_MODEL) if kind == "music"
+                          else entry.get("modelId", VOICE_MODEL) if kind == "voice"
+                          else settings["modelId"]),
                 output_format=settings["outputFormat"],
                 prompt_influence=float(settings["promptInfluence"]),
                 duration_seconds=None if settings["durationSeconds"] is None else float(settings["durationSeconds"]),
@@ -210,10 +258,27 @@ def load_manifest(path: Path) -> list[Sound]:
                 used_by=entry.get("usedBy", ""),
                 notes=entry.get("notes", ""),
                 kind=kind,
+                voice_id=voice_id if kind == "voice" else "",
+                voice_stability=float(voice["voiceStability"]) if kind == "voice" else 0.45,
+                voice_speed=float(voice["voiceSpeed"]) if kind == "voice" else 1.0,
             ))
     if problems:
         raise ValueError("\n  ".join(["manifest problems:", *problems]))
     return sounds
+
+
+def get(url: str, key: str) -> bytes:
+    req = urllib.request.Request(url, method="GET", headers={"xi-api-key": key})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as response:
+            return response.read()
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf8", errors="replace")[:500]
+        raise RuntimeError(f"HTTP {error.code}: {detail}") from None
+    except urllib.error.URLError as error:
+        raise RuntimeError(f"network error: {error.reason}") from None
+    except TimeoutError:
+        raise RuntimeError(f"timed out after {TIMEOUT_SECONDS} s") from None
 
 
 def post(url: str, body: bytes, key: str) -> bytes:
@@ -239,7 +304,10 @@ def looks_like_audio(data: bytes, extension: str) -> bool:
 
 
 def synthesize(sound: Sound, key: str) -> bytes:
-    base = MUSIC_API if sound.kind == "music" else API
+    if sound.kind == "voice":
+        base = TTS_API.format(voice=urllib.parse.quote(sound.voice_id, safe=""))
+    else:
+        base = MUSIC_API if sound.kind == "music" else API
     url = f"{base}?{urllib.parse.urlencode({'output_format': sound.output_format})}"
     data = post(url, json.dumps(sound.body()).encode("utf8"), key)
     if not looks_like_audio(data, sound.extension):
@@ -258,6 +326,9 @@ def describe(sound: Sound) -> str:
     takes = f"{sound.takes} take{'' if sound.takes == 1 else 's'}"
     if sound.kind == "music":
         return f"music, {takes}, {duration}, {sound.model_id}, {sound.output_format}"
+    if sound.kind == "voice":
+        return (f"voice {sound.voice_id}, {takes}, stability {sound.voice_stability:g}, "
+                f"speed {sound.voice_speed:g}, {sound.model_id}, {sound.output_format}")
     return f"{takes}, {duration}{loop}, influence {sound.prompt_influence:g}, {sound.output_format}"
 
 
@@ -318,6 +389,69 @@ audio {{ max-width: 100%; }}
 """
 
 
+def fetch_voices(key: str, search: str | None) -> list[dict]:
+    """Every voice the account can use, a page at a time; listing costs no credits."""
+    voices: list[dict] = []
+    token = None
+    for _ in range(MAX_VOICE_PAGES):
+        query = {"page_size": 100, "include_total_count": "false"}
+        if search:
+            query["search"] = search
+        if token:
+            query["next_page_token"] = token
+        data = json.loads(get(f"{VOICES_API}?{urllib.parse.urlencode(query)}", key))
+        if not isinstance(data, dict) or not isinstance(data.get("voices"), list):
+            raise RuntimeError(f"unexpected voices response: {str(data)[:200]}")
+        voices.extend(voice for voice in data["voices"] if isinstance(voice, dict))
+        token = data.get("next_page_token")
+        if not data.get("has_more") or not token:
+            break
+    return voices
+
+
+def voices_page(voices: list[dict]) -> str:
+    rows = []
+    for voice in sorted(voices, key=lambda v: str(v.get("name", "")).lower()):
+        labels = voice.get("labels") if isinstance(voice.get("labels"), dict) else {}
+        tags = ", ".join(f"{k}: {v}" for k, v in sorted(labels.items()) if isinstance(v, str) and v)
+        preview = voice.get("preview_url")
+        audio = (f'<audio controls preload="none" src="{html.escape(preview, quote=True)}"></audio>'
+                 if isinstance(preview, str) and preview.startswith("https://") else "<p>No preview</p>")
+        rows.append(
+            f"<section><h2>{html.escape(str(voice.get('name', '?')))}</h2>"
+            f"<p class=\"meta\">voiceId <code>{html.escape(str(voice.get('voice_id', '')))}</code>"
+            f" · {html.escape(str(voice.get('category', '')))}</p>"
+            f"<p class=\"meta\">{html.escape(tags)}</p>"
+            f"<p>{html.escape(str(voice.get('description') or ''))}</p>{audio}</section>")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice audition</title>
+<style>
+:root {{ --bg: #f6f6f4; --fg: #1d1d1b; --muted: #66665f; --card: #fff; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --bg: #141518; --fg: #e8e8e4; --muted: #9a9a92; --card: #1e2024; }} }}
+body {{ margin: 0; padding: 24px 16px; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }}
+main {{ max-width: 760px; margin: 0 auto; }}
+section {{ background: var(--card); border-radius: 10px; padding: 16px; margin: 0 0 16px; }}
+h1 {{ font-size: 22px; margin: 0 0 4px; }}
+h2 {{ font-size: 17px; margin: 0 0 4px; }}
+.meta {{ color: var(--muted); font-size: 13px; margin: 2px 0; }}
+audio {{ max-width: 100%; }}
+</style>
+</head>
+<body>
+<main>
+<h1>Voices</h1>
+<p class="meta">{len(voices)} voices from ElevenLabs. Previews are free. Tell the agent which voice to use for each speaker.</p>
+{"".join(rows)}
+</main>
+</body>
+</html>
+"""
+
+
 def remove_stale_takes(sound: Sound) -> None:
     keep = {sound.take_path(take) for take in range(1, sound.takes + 1)}
     for path in sound.take_files():
@@ -330,7 +464,23 @@ def main() -> int:
     parser.add_argument("--only", help="comma-separated sound ids")
     parser.add_argument("--force", action="store_true", help="regenerate even when settings are unchanged")
     parser.add_argument("--dry-run", action="store_true", help="check the manifest and list requests, no network or writes")
+    parser.add_argument("--voices", action="store_true", help="write voices.html with every voice's free preview, then stop")
+    parser.add_argument("--voice-search", help="with --voices, only voices matching this text")
     args = parser.parse_args()
+    if args.voices:
+        key = os.environ.get("ELEVENLABS_API_KEY")
+        if not key:
+            print("Set ELEVENLABS_API_KEY in your user environment first (see .claude/skills/sound-effects/SKILL.md).")
+            return 1
+        try:
+            voices = fetch_voices(key, args.voice_search)
+        except RuntimeError as error:
+            print(f"FAILED to list voices: {error}")
+            return 1
+        page = SFX / "voices.html"
+        page.write_text(voices_page(voices), encoding="utf8")
+        print(f"{len(voices)} voices; previews: {page.relative_to(REPO).as_posix()}")
+        return 0
     manifest = SFX / "manifest.json"
     state_path = SFX / "generated.json"
     try:

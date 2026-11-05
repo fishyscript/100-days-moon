@@ -1,0 +1,672 @@
+{
+  "schemaVersion": 1,
+  "placeId": 114300851838412,
+  "coordinateConversion": "(-Bx, Bz, By)",
+  "contract": {
+    "templatePath": [
+      "Assets",
+      "Cinematics",
+      "RunIntro"
+    ],
+    "templateName": "Cabin_Selene12",
+    "windowPart": "CAB_Window_Glass",
+    "glassTransparency": 0.85,
+    "lightAttachments": [
+      "BayLight",
+      "BayLightFore",
+      "BayLightAft",
+      "CockpitLight",
+      "ConsoleLight",
+      "HatchLight"
+    ],
+    "rootName": "Root",
+    "partAttribute": "CabinPart"
+  },
+  "cabin": {
+    "name": "Cabin_Selene12",
+    "importModelName": "Cabin_Selene12",
+    "sourceFBX": "assets/models/cabin-selene-12/Cabin_Selene12.fbx",
+    "fbxExists": true,
+    "objects": [
+      {
+        "name": "CAB_Cabin_Bone",
+        "part": "Cabin",
+        "triangles": 1812,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          201,
+          187,
+          166
+        ],
+        "color3": [
+          0.788235294117647,
+          0.7333333333333333,
+          0.6509803921568628
+        ],
+        "castShadow": true,
+        "transparency": 0.0,
+        "bounds": {
+          "center": [
+            0.0,
+            5.0325075,
+            0.0024999999999995026
+          ],
+          "size": [
+            16.02,
+            10.065015,
+            25.965
+          ],
+          "min": [
+            -8.01,
+            0.0,
+            -12.98
+          ],
+          "max": [
+            8.01,
+            10.065015,
+            12.985
+          ]
+        }
+      },
+      {
+        "name": "CAB_Cabin_Charcoal",
+        "part": "Cabin",
+        "triangles": 4020,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          59,
+          63,
+          66
+        ],
+        "color3": [
+          0.23137254901960785,
+          0.24705882352941178,
+          0.25882352941176473
+        ],
+        "castShadow": true,
+        "transparency": 0.0,
+        "bounds": {
+          "center": [
+            0.0,
+            5.07,
+            -0.04000050000000055
+          ],
+          "size": [
+            16.04,
+            10.14,
+            26.160001
+          ],
+          "min": [
+            -8.02,
+            0.0,
+            -13.120001
+          ],
+          "max": [
+            8.02,
+            10.14,
+            13.04
+          ]
+        }
+      },
+      {
+        "name": "CAB_Cabin_Cyan",
+        "part": "Cabin",
+        "triangles": 284,
+        "material": "Neon",
+        "colorRGB": [
+          91,
+          242,
+          250
+        ],
+        "color3": [
+          0.3568627450980392,
+          0.9490196078431372,
+          0.9803921568627451
+        ],
+        "castShadow": false,
+        "transparency": 0.0,
+        "bounds": {
+          "center": [
+            0.0,
+            5.685863,
+            0.30682650000000056
+          ],
+          "size": [
+            14.963954,
+            8.258276,
+            25.306347000000002
+          ],
+          "min": [
+            -7.481977,
+            1.556725,
+            -12.346347
+          ],
+          "max": [
+            7.481977,
+            9.815001,
+            12.96
+          ]
+        }
+      },
+      {
+        "name": "CAB_Cabin_Orange",
+        "part": "Cabin",
+        "triangles": 1212,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          188,
+          110,
+          63
+        ],
+        "color3": [
+          0.7372549019607844,
+          0.43137254901960786,
+          0.24705882352941178
+        ],
+        "castShadow": true,
+        "transparency": 0.0,
+        "bounds": {
+          "center": [
+            0.0,
+            5.6878025,
+            0.8037800000000006
+          ],
+          "size": [
+            15.28717,
+            8.215605,
+            24.35244
+          ],
+          "min": [
+            -7.643585,
+            1.58,
+            -11.37244
+          ],
+          "max": [
+            7.643585,
+            9.795605,
+            12.98
+          ]
+        }
+      },
+      {
+        "name": "CAB_Cabin_Recess",
+        "part": "Cabin",
+        "triangles": 60,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          9,
+          9,
+          8
+        ],
+        "color3": [
+          0.03529411764705882,
+          0.03529411764705882,
+          0.03137254901960784
+        ],
+        "castShadow": true,
+        "transparency": 0.0,
+        "bounds": {
+          "center": [
+            0.0,
+            4.699999999999999,
+            12.9099995
+          ],
+          "size": [
+            0.8,
+            0.7999999999999998,
+            0.040001000000000175
+          ],
+          "min": [
+            -0.4,
+            4.3,
+            12.889999
+          ],
+          "max": [
+            0.4,
+            5.1,
+            12.93
+          ]
+        }
+      },
+      {
+        "name": "CAB_Cabin_Sage",
+        "part": "Cabin",
+        "triangles": 1380,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          115,
+          122,
+          101
+        ],
+        "color3": [
+          0.45098039215686275,
+          0.47843137254901963,
+          0.396078431372549
+        ],
+        "castShadow": true,
+        "transparency": 0.0,
+        "bounds": {
+          "center": [
+            0.0,
+            5.07,
+            0.009999999999999787
+          ],
+          "size": [
+            16.04,
+            10.14,
+            25.94
+          ],
+          "min": [
+            -8.02,
+            0.0,
+            -12.96
+          ],
+          "max": [
+            8.02,
+            10.14,
+            12.98
+          ]
+        }
+      },
+      {
+        "name": "CAB_Cabin_Sand",
+        "part": "Cabin",
+        "triangles": 580,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          180,
+          161,
+          134
+        ],
+        "color3": [
+          0.7058823529411765,
+          0.6313725490196078,
+          0.5254901960784314
+        ],
+        "castShadow": true,
+        "transparency": 0.0,
+        "bounds": {
+          "center": [
+            0.0,
+            5.09,
+            2.2547155000000005
+          ],
+          "size": [
+            15.666166,
+            10.14,
+            21.770569000000002
+          ],
+          "min": [
+            -7.833083,
+            0.02,
+            -8.630569
+          ],
+          "max": [
+            7.833083,
+            10.16,
+            13.14
+          ]
+        }
+      },
+      {
+        "name": "CAB_Cabin_Solar",
+        "part": "Cabin",
+        "triangles": 168,
+        "material": "Glass",
+        "colorRGB": [
+          31,
+          43,
+          72
+        ],
+        "color3": [
+          0.12156862745098039,
+          0.16862745098039217,
+          0.2823529411764706
+        ],
+        "castShadow": false,
+        "transparency": 0.0,
+        "bounds": {
+          "center": [
+            0.0,
+            5.496035,
+            -9.086209
+          ],
+          "size": [
+            15.24476,
+            8.084957999999999,
+            6.724540000000001
+          ],
+          "min": [
+            -7.62238,
+            1.453556,
+            -12.448479
+          ],
+          "max": [
+            7.62238,
+            9.538514,
+            -5.723939
+          ]
+        }
+      },
+      {
+        "name": "CAB_Cabin_Steel",
+        "part": "Cabin",
+        "triangles": 1744,
+        "material": "Metal",
+        "colorRGB": [
+          116,
+          115,
+          114
+        ],
+        "color3": [
+          0.4549019607843137,
+          0.45098039215686275,
+          0.4470588235294118
+        ],
+        "castShadow": true,
+        "transparency": 0.0,
+        "bounds": {
+          "center": [
+            0.0,
+            5.047,
+            1.2126389999999994
+          ],
+          "size": [
+            15.880182,
+            10.086,
+            22.614722
+          ],
+          "min": [
+            -7.940091,
+            0.004,
+            -10.094722
+          ],
+          "max": [
+            7.940091,
+            10.09,
+            12.52
+          ]
+        }
+      },
+      {
+        "name": "CAB_Cabin_Yellow",
+        "part": "Cabin",
+        "triangles": 192,
+        "material": "SmoothPlastic",
+        "colorRGB": [
+          210,
+          153,
+          45
+        ],
+        "color3": [
+          0.8235294117647058,
+          0.6,
+          0.17647058823529413
+        ],
+        "castShadow": true,
+        "transparency": 0.0,
+        "bounds": {
+          "center": [
+            0.0,
+            4.8830655,
+            0.7986785000000003
+          ],
+          "size": [
+            7.12,
+            9.766131,
+            24.382643
+          ],
+          "min": [
+            -3.56,
+            0.0,
+            -11.392643
+          ],
+          "max": [
+            3.56,
+            9.766131,
+            12.99
+          ]
+        }
+      },
+      {
+        "name": "CAB_Window_Glass",
+        "part": "Window",
+        "triangles": 14,
+        "material": "Glass",
+        "colorRGB": [
+          27,
+          42,
+          48
+        ],
+        "color3": [
+          0.10588235294117647,
+          0.16470588235294117,
+          0.18823529411764706
+        ],
+        "castShadow": false,
+        "transparency": 0.85,
+        "bounds": {
+          "center": [
+            0.0,
+            5.5,
+            -13.1
+          ],
+          "size": [
+            11.88479,
+            5.0,
+            0.0
+          ],
+          "min": [
+            -5.942395,
+            3.0,
+            -13.1
+          ],
+          "max": [
+            5.942395,
+            8.0,
+            -13.1
+          ]
+        }
+      }
+    ],
+    "bounds": {
+      "center": [
+        0.0,
+        5.08,
+        0.009999500000000161
+      ],
+      "size": [
+        16.04,
+        10.16,
+        26.260001000000003
+      ],
+      "min": [
+        -8.02,
+        0.0,
+        -13.120001
+      ],
+      "max": [
+        8.02,
+        10.16,
+        13.14
+      ]
+    },
+    "triangles": 11466,
+    "attachments": [
+      {
+        "name": "Seat_1",
+        "position": [
+          -6.1,
+          1.4,
+          5.0
+        ],
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Seat_2",
+        "position": [
+          6.1,
+          1.4,
+          5.0
+        ],
+        "direction": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Seat_3",
+        "position": [
+          -6.1,
+          1.4,
+          1.8
+        ],
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Seat_4",
+        "position": [
+          6.1,
+          1.4,
+          1.8
+        ],
+        "direction": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Seat_5",
+        "position": [
+          -6.1,
+          1.4,
+          8.2
+        ],
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Seat_6",
+        "position": [
+          6.1,
+          1.4,
+          8.2
+        ],
+        "direction": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "PilotSeat",
+        "position": [
+          -2.8,
+          1.6,
+          -9.2
+        ],
+        "direction": [
+          -0.0,
+          0.0,
+          -1.0
+        ]
+      },
+      {
+        "name": "CopilotSeat",
+        "position": [
+          2.8,
+          1.6,
+          -9.2
+        ],
+        "direction": [
+          -0.0,
+          0.0,
+          -1.0
+        ]
+      },
+      {
+        "name": "BayLight",
+        "position": [
+          -0.0,
+          9.4,
+          5.0
+        ]
+      },
+      {
+        "name": "BayLightFore",
+        "position": [
+          -0.0,
+          9.4,
+          1.8
+        ]
+      },
+      {
+        "name": "BayLightAft",
+        "position": [
+          -0.0,
+          9.4,
+          8.2
+        ]
+      },
+      {
+        "name": "CockpitLight",
+        "position": [
+          -0.0,
+          8.8,
+          -8.5
+        ]
+      },
+      {
+        "name": "ConsoleLight",
+        "position": [
+          -0.0,
+          3.4,
+          -10.9
+        ]
+      },
+      {
+        "name": "HatchLight",
+        "position": [
+          -0.0,
+          7.4,
+          12.3
+        ]
+      },
+      {
+        "name": "Window",
+        "position": [
+          -0.0,
+          5.5,
+          -13.1
+        ],
+        "direction": [
+          -0.0,
+          0.0,
+          -1.0
+        ]
+      }
+    ],
+    "cabinSpecId": "713bd578670a214fdce93418195fd24868b0b232de8683c0ca6d472f21b8d063"
+  },
+  "sourceHashes": {
+    "assets/models/cabin-selene-12/mesh-report.json": "e234a46dd1d030012bb90c5135d551ef8c54c91364c7e601edf6ee0b53623f7d",
+    "assets/models/cabin-selene-12/markers.json": "d9e4c93946e039f2d8fe3109290553b08ddeaa73c6fcbb7c893c082cdea8d045",
+    "assets/models/shield-generator/palette.json": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1",
+    "assets/models/poi-v4/palette.json": "8aec5acc1be07274b5ce54ba01fb6bdced454f8cc3b4e495f2e617b25b09d7ee",
+    "assets/models/cabin-selene-12/Cabin_Selene12.fbx": "b57a01107a2416f6e8b568f0ad3eafb8c5538edc463bd01ece9ce591e7728f30"
+  },
+  "specId": "bf8e271a6c8acc09e2a30f9f34ff9d13bca5babae4072e6f5887a21b494f56c9"
+}

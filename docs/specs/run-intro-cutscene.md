@@ -202,7 +202,8 @@ Each step is its own commit, review and playtest:
 1. **Timing pass v2 and the loading text.** The new shot table, a stand-in cabin box,
    real crew clones, shake and blur, the new fall, no camp, and temporary captions for
    the voice lines. The human plays it and judges the pacing.
-2. **Cabin set.** Sample render, verdict, build, upload by the human, install.
+2. **Cabin set.** Sample render, verdict, build, upload by the human, install. **Done**
+   2026-11-05 ([brief](../assets/cabin-selene-12.md)).
 3. **Pilot.** The template copy with its trim, seated.
 4. **Effects.** Chase trails, then the ground impact.
 5. **Voice.** Dropped on 2026-11-05; the captions were restyled instead. Was: script approval, voice audition, takes, the human's picks and upload,

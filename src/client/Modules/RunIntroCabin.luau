@@ -1,9 +1,10 @@
 --!strict
 
--- Timing-pass stand-in for the Selene 12's crew bay and cockpit: plain parts in the
--- camp-machine palette, built far above the map. The real cabin set replaces it (spec
--- revision 2, build step 2). It's only parented while the cabin shots play, so its Moon
--- backdrop can't show up in the sky of the landing shots.
+-- The Selene 12's crew bay and cockpit, far above the map: a client copy of the installed
+-- Cabin_Selene12 template (assets/models/cabin-selene-12), lit at its light markers. A place
+-- without the template gets the timing-pass stand-in built from parts. Either way it's only
+-- parented while the cabin shots play, so its Moon backdrop can't show up in the sky of the
+-- landing shots.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -42,9 +43,55 @@ local function makePart(
 	return part
 end
 
-function Cabin.Build(frame: CFrame, parent: Instance): Cabin
-	local folder = Instance.new("Folder")
-	folder.Name = "Cabin"
+local function findTemplate(): Model?
+	local current: Instance? = ReplicatedStorage:FindFirstChild("Shared")
+	for _, name in GameConfig.RUN_INTRO.TEMPLATE_PATH do
+		current = if current then current:FindFirstChild(name) else nil
+	end
+	local template = if current then current:FindFirstChild(CABIN.TEMPLATE_NAME) else nil
+	if template == nil then
+		warn("[RunIntroCabin] The cabin template is missing; using the stand-in")
+		return nil
+	end
+	if not template:IsA("Model") or template.PrimaryPart == nil then
+		warn("[RunIntroCabin] The cabin template has no root; using the stand-in")
+		return nil
+	end
+	return template
+end
+
+local function addLight(parent: Instance, range: number, brightness: number, color: Color3)
+	local light = Instance.new("PointLight")
+	light.Range = range
+	light.Brightness = brightness
+	light.Color = color
+	light.Parent = parent
+end
+
+-- The installed set, posed so its root sits on the cabin frame.
+local function buildModel(folder: Folder, frame: CFrame, template: Model)
+	local model = template:Clone()
+	local root = model.PrimaryPart :: BasePart
+	-- PivotTo moves the root's pivot, so an edited pivot offset would shift the room off its seats.
+	model:PivotTo(frame * root.PivotOffset)
+	for _, spec in CABIN.MODEL_LIGHTS do
+		local marker = root:FindFirstChild(spec.ATTACHMENT)
+		if marker and marker:IsA("Attachment") then
+			addLight(marker, spec.RANGE, spec.BRIGHTNESS, spec.COLOR)
+		else
+			warn(`[RunIntroCabin] The cabin template has no {spec.ATTACHMENT} marker; reinstall it`)
+		end
+	end
+	local glass = model:FindFirstChild(CABIN.WINDOW_PART, true)
+	if glass and glass:IsA("BasePart") then
+		glass.Material = Enum.Material.Glass
+		glass.Transparency = CABIN.GLASS_TRANSPARENCY
+		glass.CastShadow = false
+	end
+	model.Parent = folder
+end
+
+local function buildStandIn(folder: Folder, frame: CFrame)
 	local size = CABIN.SIZE
 	local halfX, halfZ = size.X * 0.5, size.Z * 0.5
 	local wall, trim = CABIN.WALL_COLOR, CABIN.TRIM_COLOR
@@ -166,6 +213,17 @@ function Cabin.Build(frame: CFrame, parent: Instance): Cabin
 		light.Brightness = spec.BRIGHTNESS
 		light.Color = spec.COLOR
 		light.Parent = anchor
+	end
+end
+
+function Cabin.Build(frame: CFrame, parent: Instance): Cabin
+	local folder = Instance.new("Folder")
+	folder.Name = "Cabin"
+	local template = findTemplate()
+	if template then
+		buildModel(folder, frame, template)
+	else
+		buildStandIn(folder, frame)
 	end
 
 	local moon = makePart(

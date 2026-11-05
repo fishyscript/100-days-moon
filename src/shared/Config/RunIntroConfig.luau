@@ -34,8 +34,8 @@ type ShakeWindow = {
 
 return table.freeze({
 	ENABLED = true,
-	-- Timing pass: parts stand in for the cabin and the effects still to come, and only Studio
-	-- plays the intro.
+	-- Studio only while the intro is still in development; the falling fireball is the last
+	-- stand-in.
 	USE_STAND_IN = true,
 	TEMPLATE_PATH = { "Assets", "Cinematics", "RunIntro" },
 
@@ -244,6 +244,21 @@ return table.freeze({
 	-- Cabin frame: origin on the floor centre, -Z toward the cockpit.
 	CABIN = {
 		OFFSET = Vector3.new(0, 2500, 0),
+		-- The installed set (docs/assets/cabin-selene-12.md), beside the shuttle template. The
+		-- parts below the stand-in line only build the fallback when it's missing.
+		TEMPLATE_NAME = "Cabin_Selene12",
+		WINDOW_PART = "CAB_Window_Glass",
+		-- Lights at the model's markers; the Moon's global light is zero, so these are all of it.
+		MODEL_LIGHTS = {
+			{ ATTACHMENT = "BayLight", RANGE = 22, BRIGHTNESS = 1.3, COLOR = Color3.fromRGB(214, 228, 255) },
+			{ ATTACHMENT = "BayLightFore", RANGE = 16, BRIGHTNESS = 0.9, COLOR = Color3.fromRGB(214, 228, 255) },
+			{ ATTACHMENT = "BayLightAft", RANGE = 16, BRIGHTNESS = 0.9, COLOR = Color3.fromRGB(214, 228, 255) },
+			{ ATTACHMENT = "CockpitLight", RANGE = 16, BRIGHTNESS = 1.3, COLOR = Color3.fromRGB(255, 196, 140) },
+			{ ATTACHMENT = "ConsoleLight", RANGE = 8, BRIGHTNESS = 1, COLOR = Color3.fromRGB(150, 230, 255) },
+			{ ATTACHMENT = "HatchLight", RANGE = 10, BRIGHTNESS = 0.8, COLOR = Color3.fromRGB(214, 228, 255) },
+		},
+		-- The fallback stand-in's shape, from here to the seats (GLASS_TRANSPARENCY also sets the
+		-- model's window).
 		SIZE = Vector3.new(16, 10, 26),
 		COCKPIT_Z = -4,
 		DOOR_WIDTH_STUDS = 5,

@@ -3003,3 +3003,36 @@ controls spec decision, then the raid pacing measurement.
   1. The cabin sample: renders, the human's verdict, the build, upload and install.
   2. Judge the new sounds' volumes by ear.
   3. A two-client run.
+
+## 2026-11-05 - Claude - Run intro: the real cabin set is in
+
+- **Ask:** the human approved the cabin sample ("Looks right") and uploaded it (chat, 2026-11-05).
+- **What changed:**
+  - `de5dc9f`: the sample (Blender build, renders, brief).
+  - `8af080b`: the uploader target.
+  - This entry's commit:
+    - the Studio installer for `Cabin_Selene12`, mirroring the shuttle's (a subagent built it);
+    - `luau_block()` in `model_install_common.py`, so the shuttle builder reads only its own
+      table;
+    - `RunIntroCabin` now clones the installed template, lights it at its markers and sets the
+      glass, and falls back to the stand-in.
+- **Checks:**
+  - Install in the dev place: the fit residual was about 1e-6 studs and the self-validation
+    passed.
+  - Play: the real model was used, with 6 lights and the glass at 0.85. The crew and pilot sat on
+    their seats, and frames of both cabin shots look right.
+  - All 34 rules reports pass, and so do the 79 installer tests.
+  - A fresh Claude reviewer found one medium: the cabin's meshes were never preloaded, so on a
+    phone with nothing cached the room could pop in. They're now preloaded with the scene. Also
+    fixed from its lows:
+    - the installer checks the root's pivot offset, and the client honours it;
+    - a missing light marker warns;
+    - the fallback says why it was used;
+    - `luau_block` refuses long brackets instead of cutting a table short.
+- **Status:** the cutscene is complete as specced. The only stand-in left is the falling fireball.
+  **The human must save the place** to keep the cabin and shuttle templates.
+- **Open (verify):**
+  - bulky avatars against the harness bars, and the pilot's knees against the console;
+  - two clients;
+  - phones;
+  - the new sounds' volumes by ear.

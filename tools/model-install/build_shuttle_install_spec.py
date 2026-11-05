@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from model_install_common import convert_axis, convert_bounds, generate_commands, palette_material
+from model_install_common import convert_axis, convert_bounds, generate_commands, luau_block, palette_material
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -26,9 +26,11 @@ OBJECT_NAME = re.compile(r"^SEL_(Hull|Ramp|EnginePodL|Beacon)_[A-Za-z]+$")
 
 def read_contract(repo: Path) -> dict[str, Any]:
     text = (repo / "src/shared/Config/RunIntroConfig.luau").read_text(encoding="utf-8-sig")
+    # CABIN has a TEMPLATE_NAME too, so the shuttle's keys are read from its own table.
+    shuttle = luau_block(text, "SHUTTLE")
 
     def string_value(key: str) -> str:
-        matches = re.findall(rf'\b{key}\s*=\s*"([^"]+)"', text)
+        matches = re.findall(rf'\b{key}\s*=\s*"([^"]+)"', shuttle)
         if len(matches) != 1:
             raise ValueError(f"Missing/ambiguous RunIntroConfig.{key}")
         return matches[0]

@@ -7,8 +7,15 @@ the timing-pass stand-in built by [RunIntroCabin](../../src/client/Modules/RunIn
 
 ## Status
 
-**Sample, awaiting the human's verdict** (2026-11-05). It was built headless and has not been
-uploaded or put in Studio. Nothing is committed. Script:
+**In the cutscene in the dev place** (2026-11-05). The human approved the sample ("Looks right",
+chat, 2026-11-05). It's uploaded as Model asset `82523748447035`
+([uploaded-assets.json](../../tools/model-install/uploaded-assets.json)) and installed by
+`install_cabin` (owner `CabinInstaller = "Cabin_2026_11_05_v1"`) at
+`ReplicatedStorage.Shared.Assets.Cinematics.RunIntro.Cabin_Selene12`. The fit residual was
+about 1e-6 studs, with no size warnings. In a Play, the client used the model with its 6 marker
+lights and 0.85 glass, the player's copy sat on `Seat_1` and the pilot on `PilotSeat`, and frames
+of both cabin shots looked right. Save the place to keep the install. Not yet checked: bulky
+avatars against the harness bars, the pilot's knees against the console, phones. Script:
 [build.py](../../assets/models/cabin-selene-12/build.py). The FBX round trip passed
 ([mesh-report.json](../../assets/models/cabin-selene-12/mesh-report.json)
 `export_roundtrip_fbx`).

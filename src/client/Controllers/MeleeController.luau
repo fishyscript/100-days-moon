@@ -84,6 +84,12 @@ local pendingFeedback: { [number]: PendingStrikeFeedback } = {}
 local targetElapsed = 0
 local warnedAnimationFallback = false
 local swingButton: GuiButton? = nil
+-- Hold to attack, like hold to mine: while the attack input is held, the knife swings again as
+-- soon as its cooldown allows and an enemy is in reach (release list item 6, 2026-11-05).
+local attackHeld = false
+local touchAttackInput: InputObject? = nil
+local touchAttackConnection: RBXScriptConnection? = nil
+local holdWakeRevision = 0
 local hitStopRevision = 0
 local hapticEffect: HapticEffect? = nil
 
@@ -844,6 +850,45 @@ local function startSwing(allowMiss: boolean): boolean
 	return true
 end
 
+local function stopAttackHold(): ()
+	attackHeld = false
+	touchAttackInput = nil
+	holdWakeRevision += 1
+	local connection = touchAttackConnection
+	if connection then
+		connection:Disconnect()
+		touchAttackConnection = nil
+	end
+end
+
+local function isAttackHeld(): boolean
+	return attackHeld or touchAttackInput ~= nil
+end
+
+-- Wakes once at the end of the cooldown; the target refresh in Start resumes a hold that had
+-- no enemy in reach when it woke.
+local function scheduleHoldSwing(): ()
+	if not isAttackHeld() then
+		return
+	end
+	holdWakeRevision += 1
+	local revision = holdWakeRevision
+	local repeatAt = lastSwingAt + CONFIG.SWING_COOLDOWN_SECONDS + CONFIG.HOLD_REPEAT_SLACK_SECONDS
+	task.delay(math.max(0, repeatAt - os.clock()), function()
+		if revision ~= holdWakeRevision or not isAttackHeld() then
+			return
+		end
+		if startSwing(false) then
+			scheduleHoldSwing()
+		end
+	end)
+end
+
+local function beginAttackHold(): ()
+	startSwing(true)
+	scheduleHoldSwing()
+end
+
 local function setButtonText(button: GuiButton, text: string)
 	if button:IsA("TextButton") then
 		button.Text = text
@@ -905,6 +950,7 @@ local function updateButton()
 end
 
 local function resetState()
+	stopAttackHold()
 	swingRevision += 1
 	hitStopRevision += 1
 	setToolTrail(activePresentationTool or getEquippedTool(), false)
@@ -1025,6 +1071,29 @@ function MeleeController.Init()
 		end
 		startSwing(true)
 	end)
+	InteractionController.AddPrimaryToolHoldHandler(function(input: InputObject): boolean
+		if
+			not isActionAvailable()
+			or localPlayer:GetAttribute("EquippedItemType") ~= "SpaceKnife"
+			or InteractionController.IsPrimaryWorldItemTargeted()
+		then
+			return false
+		end
+		stopAttackHold()
+		touchAttackInput = input
+		touchAttackConnection = input:GetPropertyChangedSignal("UserInputState"):Connect(function()
+			if
+				input.UserInputState == Enum.UserInputState.End
+				or input.UserInputState == Enum.UserInputState.Cancel
+			then
+				if touchAttackInput == input then
+					stopAttackHold()
+				end
+			end
+		end)
+		beginAttackHold()
+		return true
+	end)
 
 	UserInputService.InputBegan:Connect(function(input, gameProcessedEvent)
 		local primaryAttack = input.UserInputType == Enum.UserInputType.MouseButton1
@@ -1038,8 +1107,22 @@ function MeleeController.Init()
 		then
 			return
 		end
-		startSwing(true)
+		attackHeld = localPlayer:GetAttribute("EquippedItemType") == "SpaceKnife"
+		beginAttackHold()
 	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if
+			attackHeld
+			and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2)
+		then
+			attackHeld = false
+			holdWakeRevision += 1
+		end
+	end)
+	GuiService.MenuOpened:Connect(stopAttackHold)
+	-- A controller unplugged mid-R2 may never send InputEnded.
+	UserInputService.GamepadDisconnected:Connect(stopAttackHold)
+	UserInputService.TextBoxFocused:Connect(stopAttackHold)
 	UserInputService.WindowFocusReleased:Connect(resetState)
 	localPlayer:GetAttributeChangedSignal("EquippedItemType"):Connect(function()
 		resetState()
@@ -1088,6 +1171,19 @@ function MeleeController.Start()
 			targetElapsed %= TARGET_UPDATE_INTERVAL
 			refreshCurrentAim()
 			updateButton()
+			if touchAttackInput ~= nil and InteractionController.IsPrimaryToolButtonBlocked() then
+				stopAttackHold()
+			end
+			-- A held attack resumes as soon as an enemy comes into reach after its cooldown.
+			if
+				isAttackHeld()
+				and currentAim ~= nil
+				and os.clock() - lastSwingAt >= CONFIG.SWING_COOLDOWN_SECONDS + CONFIG.HOLD_REPEAT_SLACK_SECONDS
+			then
+				if startSwing(false) then
+					scheduleHoldSwing()
+				end
+			end
 		end
 	end)
 end

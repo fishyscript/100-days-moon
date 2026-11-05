@@ -16,6 +16,52 @@ Owns server-authoritative Space Knife and pickaxe damage against living enemies.
 
 - Enemy health panel: after accepted melee feedback, [EnemyHUDController](../../src/client/Controllers/EnemyHUDController.luau) shows the enemy actually hit for the focus hold window, ahead of the aimed enemy, then falls back to aim, ordinary focus and nearest threat (QA I18, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
 
+## Hold to attack (2026-11-05)
+
+Release list item 6: "As the mining system has a hold down mouse button to auto mine,
+I would recommend adding this to the attacking system as well."
+- **What already repeated:** pickaxes repeat while held through InteractionController's
+  mining hold, which also strikes an enemy in reach through the pickaxe strike resolver.
+  The Energy Rifle repeats through `RangedWeaponController`'s `fireHeld`.
+- **The gap:** the Space Knife swung once per click or tap.
+- **What changed:** holding the knife's attack (mouse button 1, gamepad R2, or a touch
+  hold on the primary button) now keeps swinging.
+  - It swings at once, then again each time the cooldown (`MELEE.SWING_COOLDOWN_SECONDS`,
+    0.65 s, plus `HOLD_REPEAT_SLACK_SECONDS`, 0.05 s) ends while an enemy is in reach. The
+    slack keeps packet jitter from landing a repeat inside the server's 0.1 s grace;
+    clicks by hand rarely hit the exact cadence, but a hold always does. Like the mining
+    hold, it doesn't swing at air after the first swing.
+  - A `task.delay` wakes it at the end of the cooldown. The capped target refresh in
+    `Start` resumes it when an enemy comes into reach, so there's no per-frame work.
+  - It stops on release (InputEnded, or touch End or Cancel), an opened menu, a focused
+    text box, an unplugged controller, a hidden or inactive touch button, and
+    `resetState`. `resetState` runs on equip change, death, cutscenes, crafting and
+    losing window focus.
+  - **Touch:** `InteractionController.AddPrimaryToolHoldHandler` offers a touch press on
+    the primary button to each tool controller, for non-pickaxe tools with no world item
+    targeted. The first handler to return true owns the hold.
+    - A claimed touch is marked like a mining hold (`_touchMiningActivation`), so its
+      release doesn't also run the tap path. A review found that the first version
+      re-fired the tap on release: an extra swing at air after a kill, or a pickup if
+      loot was under the crosshair.
+    - A knife tap now swings once, on press.
+    - `IsPrimaryToolButtonBlocked()` lets the tools stop when the button hides.
+  - **Rifle on touch:** the Energy Rifle claims touch holds too, so holding the primary
+    button keeps firing at its normal cadence. Its mouse and R2 hold already existed, and
+    its own `FireButton` stays hidden. Unplugging a controller also stops a rifle hold.
+- **Server:** unchanged. `MeleeSystem` still validates every request and reserves the
+  cooldown.
+- **Studio:** desktop Play with the knife marked equipped on the client. A 3 s left-button
+  hold at an alien gave 6 swings at the 0.65 s cadence and none after release. After the
+  review fixes, it gave 5 swings at 0.70 s and none after release, with no errors.
+  - The server answered every other one with `Cooldown`, but only because it saw the real
+    pickaxe (0.9 s); with a real knife both sides use 0.65 s.
+- **(verify):** touch holds on a phone (knife and rifle; the Studio tools can't simulate
+  touch), gamepad R2 hold, and a real crafted knife.
+- Sources: [controller](../../src/client/Controllers/MeleeController.luau),
+  [interaction](../../src/client/Controllers/InteractionController.luau),
+  [rifle](../../src/client/Controllers/RangedWeaponController.luau).
+
 ## Remotes and data
 
 - [Network.luau](../../src/shared/Modules/Network.luau) defines `MeleeRequest {sequence, target, hitPosition}` and `MeleeFeedback {sequence, accepted, reason, target?, healthRatio, killed}`. `MeleeSystem.Init()` registers the request listener; there is no melee-owned persistent record.

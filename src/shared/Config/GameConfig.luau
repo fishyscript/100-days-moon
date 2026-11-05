@@ -1101,6 +1101,9 @@ local GameConfig = {
 		HIT_CONE_DEGREES = 140,
 		SWING_COOLDOWN_SECONDS = 0.65,
 		SERVER_COOLDOWN_GRACE_SECONDS = 0.1,
+		-- A held attack repeats this much after the cooldown, so packet jitter never lands a
+		-- repeat inside the server's cooldown (a hand click rarely hits it exactly; a hold does).
+		HOLD_REPEAT_SLACK_SECONDS = 0.05,
 		SERVER_RAYCAST_PADDING_STUDS = 0.75,
 		INSIDE_TARGET_BOX_PADDING_STUDS = 0.1,
 		SERVER_REACH_TOLERANCE_STUDS = 1,

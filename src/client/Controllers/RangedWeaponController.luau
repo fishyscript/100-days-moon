@@ -298,6 +298,14 @@ local function startFiring()
 			if currentDefinition == nil or currentDefinition.id ~= definition.id or not isActionAvailable() then
 				break
 			end
+			local fireInput = activeFireInput
+			if
+				fireInput ~= nil
+				and fireInput.UserInputType == Enum.UserInputType.Touch
+				and InteractionController.IsPrimaryToolButtonBlocked()
+			then
+				break
+			end
 			if not sendShot(currentDefinition) and getCharge(currentDefinition) < currentDefinition.chargePerShot then
 				-- Held trigger ran dry.
 				playEmptyClick()
@@ -438,6 +446,36 @@ function RangedWeaponController.Init()
 	Packets.RangedRechargeResult.listen(onRechargeResult)
 	Packets.RangedImpact.listen(onImpact)
 	InteractionController.OnPrimaryToolTap(fireOnce)
+	-- Hold to fire on touch, like the mouse and R2 (release list item 6, 2026-11-05). The rifle
+	-- fires from the shared primary button on touch; its own FireButton stays hidden.
+	InteractionController.AddPrimaryToolHoldHandler(function(input: InputObject): boolean
+		if
+			getEquippedDefinition() == nil
+			or not isActionAvailable()
+			or InteractionController.IsPrimaryWorldItemTargeted()
+		then
+			return false
+		end
+		stopFiring()
+		activeFireInput = input
+		local connection: RBXScriptConnection? = nil
+		connection = input:GetPropertyChangedSignal("UserInputState"):Connect(function()
+			if
+				input.UserInputState == Enum.UserInputState.End
+				or input.UserInputState == Enum.UserInputState.Cancel
+			then
+				if connection then
+					connection:Disconnect()
+				end
+				if activeFireInput == input then
+					stopFiring()
+				end
+			end
+		end)
+		startFiring()
+		return true
+	end)
+	UserInputService.GamepadDisconnected:Connect(stopFiring)
 
 	UserInputService.InputBegan:Connect(function(input, gameProcessedEvent)
 		if gameProcessedEvent or UserInputService:GetFocusedTextBox() ~= nil then

@@ -17,7 +17,7 @@ condensed from the list.
 | 3 | Fix the sounds added in the polish pass | |
 | 4 | Add a "no perks" label to the default class | Done 2026-11-05: plain "No perks" line ([note](../systems/LobbyClassShopSystem.md)) |
 | 5 | Allow fueling mid-raid, and buff fuels | Done 2026-11-05: no nearby-alien block, fuel credits 1.5x ([note](../systems/ShieldGenerator.md)) |
-| 6 | Hold to attack, like hold to mine | |
+| 6 | Hold to attack, like hold to mine | Done 2026-11-05: the knife repeats while held, and the rifle now also does on touch ([note](../systems/MeleeSystem.md)); touch (verify) |
 | 7 | Warn the player when oxygen drops to 30% | |
 | 8 | Reduce the time between waves | |
 | 9 | Let players drop food, not only eat it | |

@@ -3292,3 +3292,36 @@ controls spec decision, then the raid pacing measurement.
       fuel was delivered, not the amount.
 - **Open (verify):** how the buff feels across a full run.
 - **Next:** release item 6, hold to attack.
+
+## 2026-11-05 - Claude - Release list item 6: hold to attack
+
+- **Ask:** "As the mining system has a hold down mouse button to auto mine, I would
+  recommend adding this to the attacking system as well"
+  ([release list](qa/2026-11-05-release-list.md)).
+- **Found:**
+  - Pickaxes already repeat while held through the mining hold, which also strikes
+    enemies in reach.
+  - The rifle repeated on mouse and R2, but on touch it fired once per tap from the
+    shared primary button.
+  - The Space Knife swung once per click or tap.
+- **What changed:**
+  - **Knife:** `MeleeController` repeats it while mouse 1, R2 or a touch hold is held.
+    It fires at the cooldown plus `MELEE.HOLD_REPEAT_SLACK_SECONDS`, needs an enemy in
+    reach for repeats, and stops on release, menus, an unplugged controller, a hidden
+    button and `resetState`.
+  - **Touch claims:** `InteractionController.AddPrimaryToolHoldHandler` lets tools claim
+    touch holds. A claimed touch's release doesn't re-run the tap path.
+    `IsPrimaryToolButtonBlocked()` reports a hidden button.
+  - **Rifle:** `RangedWeaponController` claims touch holds, so the rifle fires
+    continuously on phones, and it stops on an unplugged controller.
+  - Note: [MeleeSystem](systems/MeleeSystem.md#hold-to-attack-2026-11-05).
+- **Checks:**
+  - The interaction, pickup, drag, first-raid, bracelet, tool-audio, touch-button and
+    settings runners pass.
+  - luau-lsp shows only the pre-existing InteractionController error.
+  - Studio desktop: a 3 s mouse hold gave a swing per cooldown and stopped on release.
+  - Fresh Claude reviewer: one medium (the touch release re-ran the tap path) and lows
+    (repeat slack, hidden button, unplugged controller) were fixed. It also flagged the
+    missing rifle touch hold, which was added.
+- **Open (verify):** touch holds on a phone for the knife and rifle, and an R2 hold.
+- **Next:** release item 7, the low-oxygen warning at 30%.

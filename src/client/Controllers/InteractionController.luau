@@ -289,6 +289,9 @@ itemHighlight.DepthMode = Enum.HighlightDepthMode.Occluded
 itemHighlight.Parent = interactionPresentationFolder
 local dragStateChanged = Instance.new("BindableEvent")
 local primaryToolTap = Instance.new("BindableEvent")
+-- Tool controllers that take a touch hold on the primary button; the first to return true owns it.
+local primaryToolHoldHandlers: { (InputObject) -> boolean } = {}
+local primaryToolButton: GuiButton? = nil
 
 local function isCraftingOutputInteractionActive(): boolean
 	return localPlayer:GetAttribute(GameConfig.CRAFTING.OUTPUT_INTERACTION_ATTRIBUTE_NAME) == true
@@ -2334,6 +2337,31 @@ function InteractionController._isTouchMiningUIBlocked(button: GuiButton): boole
 	return GuiService.MenuIsOpen or UserInputService:GetFocusedTextBox() ~= nil
 end
 
+-- A touch hold on the primary button with a non-pickaxe tool (knife, rifle) goes to the
+-- tool's controller, which repeats its attack until the touch ends. Pickaxes use the mining
+-- hold above; world items keep pickup and carry on Activated. A claimed hold marks the touch
+-- like a mining hold does, so its release doesn't run the tap path as well.
+function InteractionController._beginTouchPrimaryHold(button: GuiButton, input: InputObject): ()
+	if
+		input.UserInputType ~= Enum.UserInputType.Touch
+		or UpgradeCatalog.IsPickaxe(getEquippedItemType() or "")
+		or isCraftingActive()
+		or isCinematicActive()
+		or activeDraggedItem ~= nil
+		or pendingDraggedItem ~= nil
+		or InteractionController._isTouchMiningUIBlocked(button)
+		or getDirectWorldItem(getAimViewportPosition()) ~= nil
+	then
+		return
+	end
+	for _, handler in primaryToolHoldHandlers do
+		if handler(input) then
+			InteractionController._touchMiningActivation = input
+			return
+		end
+	end
+end
+
 function InteractionController._beginTouchMining(button: GuiButton, input: InputObject): ()
 	if
 		input.UserInputType ~= Enum.UserInputType.Touch
@@ -2475,6 +2503,7 @@ function InteractionController._tryBindHudControls(playerGui: PlayerGui): boolea
 	end
 	if not mineButton or not mineButton:IsDescendantOf(gameHUD) then
 		mineButton = InteractionController._ensureInteractButton(gameHUD)
+		primaryToolButton = mineButton
 		local button = mineButton
 		if button ~= nil and button:GetAttribute("TouchMiningInputBound") ~= true then
 			button:SetAttribute("TouchMiningInputBound", true)
@@ -2486,6 +2515,7 @@ function InteractionController._tryBindHudControls(playerGui: PlayerGui): boolea
 					InteractionController._touchMiningActivation = nil
 				end
 				InteractionController._beginTouchMining(button, input)
+				InteractionController._beginTouchPrimaryHold(button, input)
 			end)
 		end
 	end
@@ -3175,6 +3205,19 @@ end
 
 function InteractionController.OnPrimaryToolTap(callback: () -> ()): RBXScriptConnection
 	return primaryToolTap.Event:Connect(callback)
+end
+
+-- Offers a touch press on the primary button (non-pickaxe tool, no world item targeted) to a
+-- tool controller. Return true to take the hold; the controller ends it on the touch's End or
+-- Cancel, or when IsPrimaryToolButtonBlocked() turns true.
+function InteractionController.AddPrimaryToolHoldHandler(handler: (InputObject) -> boolean): ()
+	table.insert(primaryToolHoldHandlers, handler)
+end
+
+-- True while the primary touch button can't be pressed (hidden, inactive, menu or text box).
+function InteractionController.IsPrimaryToolButtonBlocked(): boolean
+	local button = primaryToolButton
+	return button == nil or InteractionController._isTouchMiningUIBlocked(button)
 end
 
 return InteractionController

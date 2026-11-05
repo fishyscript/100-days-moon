@@ -954,10 +954,12 @@ All four obey the existing global diagnostic part/label caps, reuse signature,
 Studio-only gate, and non-colliding/non-queryable cleanup contract.
 
 `WorldLightingSystem` applies the final `Normal` profile at system priority 14,
-before map generation. It keeps the world dark but raises near/middle-distance
-legibility with 0 Brightness, restrained blue-white ambient light, 0.3
-Atmosphere density, 0.72 Haze, a mild cool grade, small Bloom, and no Blur,
-depth-of-field blur, or sun rays. Each client also carries a bright
+before map generation. Since 2026-11-05 it is the "misty moonlight" look: 1.2
+Brightness, lavender ambient light, a lit silver-lavender Atmosphere (density
+0.5, haze 2, offset 0.15, glare 0.5) under a black starry sky, a soft grade, and
+Bloom that shows only with Performance Mode off; no Blur, depth-of-field blur, or
+sun rays. It was a dark profile (0 Brightness, 0.3 density, 0.72 haze) before.
+See [WorldLightingSystem](systems/WorldLightingSystem.md). Each client also carries a bright
 camera-aligned spotlight
 with a short 28-stud range and narrow 38-degree cone; it never changes shared
 Lighting state.
@@ -967,7 +969,7 @@ With `WorldDiagnosticsEnabled = true` in Studio, the same
 
 | Mode | Effect |
 |---|---|
-| `NeutralTerrain` | Locked 0 Brightness and gray ambient light; disables atmosphere/fog and all post-processing. |
+| `NeutralTerrain` | Brightness 2 and gray ambient light; disables atmosphere/fog, all post-processing, and the client mist and motes. |
 | `NoAtmosphere` | Keeps the final lighting/grade but removes Atmosphere and legacy fog. |
 | `NoPostProcessing` | Keeps the final lighting/atmosphere but disables color correction, Bloom, Blur, depth of field, and sun rays. |
 

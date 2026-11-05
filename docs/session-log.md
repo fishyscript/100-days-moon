@@ -2912,3 +2912,54 @@ controls spec decision, then the raid pacing measurement.
 - **Next:** once the polish branch merges this branch, or Studio reconnects to this
   checkout's Rojo on 34872, play a run and check that the face cover is on everyone, in game
   and in the cutscene.
+
+## 2026-11-05 - Claude - Misty moonlight haze pass
+
+- **Ask:** the human wanted the game to feel ethereal and hazy (chat, 2026-11-05).
+  From Studio screenshots they picked the misty moonlight look: shot 2 for Performance
+  Mode and shot 4 for high quality. They also asked for a page to review every
+  polish-pass sound. Before the Studio check, the release session relayed their request
+  to merge the dev branch (`d33ea77`: the intro glide and dark visors).
+- **What changed:**
+  - [WorldLightingConfig](../src/shared/Config/WorldLightingConfig.luau) `NORMAL`:
+    - Brightness 1.2, exposure 0.15 and lavender ambient light.
+    - Atmosphere density 0.5, offset 0.15, haze 2, glare 0.5, in silver-lavender.
+    - A softer grade, and Bloom 0.5 / 32 / 1.2, which shows only with Performance
+      Mode off.
+    - `LOCKED_BRIGHTNESS` is gone, because the Atmosphere only glows with sunlight.
+      Brightness now comes from each profile, so `RestoreAuthored` restores the
+      authored value, and `NEUTRAL_TERRAIN` uses 2 again, as recorded in the QA doc.
+  - [AmbienceFXController](../src/client/Controllers/AmbienceFXController.luau):
+    - self-lit motes that drift up and twinkle (40 a second, or 10 in Performance
+      Mode);
+    - new `AmbientMist` ground sheets (4 a second, or 1), each emitted on its own
+      Terrain point ahead of the camera;
+    - both thin inside the dome, and stop outside normal play and under the
+      `NeutralTerrain` and `NoAtmosphere` diagnostics.
+    - The templates come from `tools/vfx/effects_ambience.py`.
+  - Docs: [WorldLightingSystem](systems/WorldLightingSystem.md),
+    [SoundCues](systems/SoundCues.md) and [MAP_GENERATION](MAP_GENERATION.md).
+- **Review:** a fresh Claude reviewer found that the first mist box took its height from
+  one ray, so mist floated over craters and sat on ridge tops. Now each sheet has its
+  own ray. It also found that the fields ran during cinematics, the cabin and the
+  diagnostics, and that the docs were stale. All are fixed.
+- **Checks:**
+  - All 64 offline runners and `settings-graphics-tests.mjs` pass, and luau-lsp is
+    clean on the changed files.
+  - Studio Play on seed 104729, high quality and Performance Mode, camp and toward the
+    sun: no errors. Performance Mode had Bloom and shadows off, motes at 10 a second
+    and mist at 1 a second.
+  - The run intro's descent, sky shot and last shot read well with the haze.
+- **Status:** done and committed on `claude/polish-vfx-sfx`, not pushed. Not yet played
+  by the human or tried on a phone.
+- **Next:**
+  1. The human plays both modes, ideally once on a phone.
+  2. Check that the flashlight and the event mood grades (tuned on the old dark look)
+     still suit the brighter world.
+  3. The human marks sound replacements on the review page:
+     https://claude.ai/artifact/DACiDoYrGVGisnGBUqw7Hz
+- **Open (verify):**
+  - Through the intro cabin's window, the haze turns space deep blue.
+  - In one cabin shot a crew member showed a plain head with no helmet; check against
+    the visor change.
+  - The glide into the last shot was checked only in stills.

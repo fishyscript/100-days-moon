@@ -7,7 +7,6 @@ local WorldLightingConfig = {
 	GAME_MAP_NAME = "GameMap",
 	GAME_MAP_WAIT_SECONDS = 20,
 	OWNED_ATTRIBUTE_NAME = "WorldLightingOwned",
-	LOCKED_BRIGHTNESS = 0,
 	ATTRIBUTES = {
 		DIAGNOSTICS_ENABLED = MapGenerationConfig.ATTRIBUTES.DIAGNOSTICS_ENABLED,
 		DIAGNOSTIC_MODE = MapGenerationConfig.ATTRIBUTES.DIAGNOSTIC_MODE,
@@ -97,43 +96,50 @@ local WorldLightingConfig = {
 		SHADOWS = false,
 	},
 	PROFILES = {
+		-- The "misty moonlight" look (picked by the human from Studio screenshots,
+		-- 2026-11-05): a lit silver-lavender haze that hides the distance, a glowing sun
+		-- and a black starry sky. The atmosphere needs sunlight to glow, so Brightness
+		-- is no longer 0. Bloom only shows with Performance Mode off (GraphicsQuality).
 		NORMAL = {
 			lighting = {
-				ambient = Color3.fromRGB(58, 64, 78),
-				brightness = 0,
+				ambient = Color3.fromRGB(70, 72, 96),
+				brightness = 1.2,
 				clockTime = 15.25,
 				colorShiftBottom = Color3.fromRGB(2, 4, 8),
 				colorShiftTop = Color3.fromRGB(3, 8, 14),
 				environmentDiffuseScale = 0.58,
 				environmentSpecularScale = 0.65,
-				exposureCompensation = 0.03,
+				exposureCompensation = 0.15,
 				fogColor = Color3.fromRGB(78, 86, 105),
 				fogEnd = 100000,
 				fogStart = 0,
 				globalShadows = true,
-				outdoorAmbient = Color3.fromRGB(76, 84, 101),
+				outdoorAmbient = Color3.fromRGB(96, 100, 128),
 				shadowSoftness = 0.18,
 			},
 			atmosphere = {
-				color = Color3.fromRGB(168, 177, 194),
-				decay = Color3.fromRGB(70, 76, 94),
-				density = 0.3,
-				glare = 0,
-				haze = 0.72,
-				offset = 0.05,
+				color = Color3.fromRGB(205, 210, 232),
+				-- The haze away from the sun; kept light so that side glows too.
+				decay = Color3.fromRGB(188, 182, 232),
+				density = 0.5,
+				glare = 0.5,
+				-- Above about 2 the haze climbs the sky and hides the stars.
+				haze = 2,
+				-- Keeps the haze to a band at the horizon; 0 leaves no band, 0.5 fills the sky.
+				offset = 0.15,
 			},
 			colorCorrection = {
 				brightness = 0,
-				contrast = 0.04,
+				contrast = -0.04,
 				enabled = true,
-				saturation = -0.1,
-				tintColor = Color3.fromRGB(222, 238, 255),
+				saturation = -0.05,
+				tintColor = Color3.fromRGB(230, 232, 255),
 			},
 			bloom = {
 				enabled = true,
-				intensity = 0.18,
-				size = 18,
-				threshold = 1.6,
+				intensity = 0.5,
+				size = 32,
+				threshold = 1.2,
 			},
 			blur = {
 				enabled = false,
@@ -155,7 +161,8 @@ local WorldLightingConfig = {
 		NEUTRAL_TERRAIN = {
 			lighting = {
 				ambient = Color3.fromRGB(96, 96, 96),
-				brightness = 0,
+				-- Neutral sun for slope reads in terrain QA (docs/WorldGenerationQA.md).
+				brightness = 2,
 				clockTime = 14.5,
 				colorShiftBottom = Color3.new(0, 0, 0),
 				colorShiftTop = Color3.new(0, 0, 0),

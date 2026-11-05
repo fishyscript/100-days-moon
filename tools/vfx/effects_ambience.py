@@ -1,9 +1,10 @@
-"""Ambience and movement effects: jump and landing regolith dust, and ambient motes.
+"""Ambience and movement effects: jump and landing regolith dust, ambient motes and mist.
 
 Moon dust is floaty: low Acceleration, Drag so puffs stop and hang for 1.5-2.5 s,
 and no flash, because nothing here is energy. Each burst reads ring first, then the
 skirt of puffs, then dark grit and a faint haze as the residue. Played by
-MovementFeedbackController (EffectPool) and AmbienceFXController (AmbientMotes).
+MovementFeedbackController (EffectPool) and AmbienceFXController (AmbientMotes,
+AmbientMist).
 
     python -B tools/vfx/effects_ambience.py
 """
@@ -106,19 +107,35 @@ EFFECTS = {
             haze("Haze", count=2, size=9, life=3.0, delay=0.1),
         ], position=GROUND),
     ], PoolSize=3),
-    # A camera-following box of sparse fine dust. The emitter sits directly under the
-    # root so Shape Box fills its volume; AmbienceFXController sets Rate per quality
-    # mode and dome state and enables it. Particles stay in world space.
+    # A camera-following box of glowing motes that drift up and twinkle, for the misty
+    # moonlight look. The emitter sits directly under the root so Shape Box fills its
+    # volume; AmbienceFXController sets Rate per quality mode and dome state and enables
+    # it. Particles stay in world space. Self-lit, so they read on the dark side too.
     "AmbientMotes": root([
         emitter(
-            "Motes", "glow", Rate=8, Lifetime=nr(5, 7), Speed=nr(0.15, 0.5),
+            "Motes", "glow", Rate=0, Lifetime=nr(8, 12), Speed=nr(0.1, 0.35),
             EmissionDirection="Top", SpreadAngle=[180, 180], Shape="Box", ShapeStyle="Volume",
-            Acceleration=[0.05, -0.25, 0],
-            Size=ns((0, 0), (0.15, 0.18, 0.08), (0.85, 0.16, 0.06), (1, 0)),
-            Transparency=ns((0, 1), (0.2, 0.4), (0.8, 0.5), (1, 1)),
-            Color=solid("regolith_light"), Brightness=1.6, LightEmission=0.2, LightInfluence=0.5,
+            Acceleration=[0.04, 0.06, 0.02],
+            Size=ns((0, 0), (0.1, 0.32, 0.12), (0.9, 0.26, 0.1), (1, 0)),
+            Transparency=ns((0, 1), (0.15, 0.15), (0.35, 0.55), (0.55, 0.2), (0.8, 0.5), (1, 1)),
+            Color=cs((0, "moon_mote"), (1, "moon_mote_violet")),
+            Brightness=3, LightEmission=0.8, LightInfluence=0,
         ),
     ], size=[72, 30, 72]),
+    # Low ground mist: soft glow sheets lying flat on the ground (VelocityPerpendicular
+    # with an upward emission), so the mist pools instead of veiling the camera.
+    # AmbienceFXController moves this small box to a ground point ahead of the camera
+    # and emits one sheet there at a time, so every sheet sits on its own ground.
+    "AmbientMist": root([
+        emitter(
+            "Mist", "wide_glow", Rate=0, Lifetime=nr(14, 20), Speed=nr(0.01, 0.02),
+            EmissionDirection="Top", SpreadAngle=[0, 0], Orientation="VelocityPerpendicular",
+            Shape="Box", ShapeStyle="Volume", Rotation=nr(0, 360), RotSpeed=nr(-2, 2),
+            Size=ns((0, 22, 6), (1, 34, 8)),
+            Transparency=ns((0, 1), (0.3, 0.74), (0.7, 0.78), (1, 1)),
+            Color=solid("moon_mist"), Brightness=1.1, LightEmission=0.25, LightInfluence=0.1,
+        ),
+    ], size=[8, 1, 8]),
 }
 
 if __name__ == "__main__":

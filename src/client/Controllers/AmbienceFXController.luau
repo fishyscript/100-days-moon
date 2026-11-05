@@ -1,13 +1,14 @@
 --!strict
 
--- World ambience around the local player: sparse regolith motes that follow the
--- camera, the in-suit room tone outside the dome, an occasional distant rumble, and
--- the grade flash when the player walks through the shield.
+-- World ambience around the local player: glowing motes and low ground mist that
+-- follow the camera, the in-suit room tone outside the dome, an occasional distant
+-- rumble, and the grade flash when the player walks through the shield.
 -- Presentation only: everything reads replicated attributes, and the camera-follow
 -- and rumble schedules are task loops, not RunService callbacks.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -16,6 +17,7 @@ local AmbienceConfig = require(ReplicatedStorage.Shared.Config.AmbienceConfig)
 local EffectPoolConfig = require(ReplicatedStorage.Shared.Config.EffectPoolConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local SoundCueConfig = require(ReplicatedStorage.Shared.Config.SoundCueConfig)
+local WorldLightingConfig = require(ReplicatedStorage.Shared.Config.WorldLightingConfig)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
@@ -25,6 +27,7 @@ local MoodLightingController = require(script.Parent.MoodLightingController)
 
 local DOME = AmbienceConfig.DOME
 local MOTES = AmbienceConfig.MOTES
+local MIST = AmbienceConfig.MIST
 local SUIT = AmbienceConfig.SUIT_AMBIENCE
 local RUMBLE = AmbienceConfig.RUMBLE
 local CINEMATIC_ATTRIBUTE = GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME
@@ -37,11 +40,32 @@ local AmbienceFXController = {
 	Priority = 82,
 }
 
+type FieldConfig = {
+	TEMPLATE_NAME: string,
+	RUNTIME_NAME: string,
+	PERFORMANCE_RATE: number,
+	CINEMATIC_RATE: number,
+	INSIDE_DOME_RATE_SCALE: number,
+	-- Emitted one particle at a time on the ground instead of from a Rate box.
+	GROUND_SCATTER: boolean?,
+}
+
+-- Camera-following particles: the motes box, or the ground-scattered mist.
+type Field = {
+	config: FieldConfig,
+	part: BasePart,
+	emitter: ParticleEmitter,
+	rate: number?,
+	enabled: boolean?,
+	pending: number,
+}
+
 local started = false
-local motesPart: BasePart? = nil
-local motesEmitter: ParticleEmitter? = nil
-local motesRate: number? = nil
-local motesEnabled: boolean? = nil
+local motes: Field? = nil
+local mist: Field? = nil
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+groundParams.FilterDescendantsInstances = { Workspace.Terrain }
 local suitSound: Sound? = nil
 local suitVolume = 0
 local suitPlaying: boolean? = nil
@@ -75,58 +99,123 @@ local function isRaidActive(): boolean
 	return table.find(AmbienceConfig.RAID_STATES, Workspace:GetAttribute(RAID_STATE_ATTRIBUTE)) ~= nil
 end
 
-local function createMotes(): ()
+local function createField(config: FieldConfig): Field?
 	local templates = ReplicatedStorage.Shared:FindFirstChild(EffectPoolConfig.TEMPLATES_FOLDER_NAME)
-	local template = if templates ~= nil then templates:FindFirstChild(MOTES.TEMPLATE_NAME) else nil
+	local template = if templates ~= nil then templates:FindFirstChild(config.TEMPLATE_NAME) else nil
 	if template == nil or not template:IsA("BasePart") then
 		warn(
-			`[AmbienceFXController] Missing {EffectPoolConfig.TEMPLATES_FOLDER_NAME}.{MOTES.TEMPLATE_NAME}; motes disabled`
+			`[AmbienceFXController] Missing {EffectPoolConfig.TEMPLATES_FOLDER_NAME}.{config.TEMPLATE_NAME}; it is disabled`
 		)
-		return
+		return nil
 	end
 	local part = template:Clone()
 	local emitter = part:FindFirstChildWhichIsA("ParticleEmitter")
 	if emitter == nil then
 		part:Destroy()
-		warn(`[AmbienceFXController] {MOTES.TEMPLATE_NAME} has no ParticleEmitter; motes disabled`)
-		return
+		warn(`[AmbienceFXController] {config.TEMPLATE_NAME} has no ParticleEmitter; it is disabled`)
+		return nil
 	end
-	part.Name = MOTES.RUNTIME_NAME
+	part.Name = config.RUNTIME_NAME
 	emitter.Enabled = false
 	part.Parent = Workspace
-	motesPart = part
-	motesEmitter = emitter
+	return { config = config, part = part, emitter = emitter, rate = nil, enabled = nil, pending = 0 }
+end
+
+-- Same rule as MoodLightingController's mask: diagnostics apply in Studio only. The
+-- terrain checks that turn the Atmosphere off get no client haze either.
+local function diagnosticsMasked(): boolean
+	local map = gameMap
+	if
+		map == nil
+		or not (RunService:IsStudio() or WorldLightingConfig.DIAGNOSTICS.ALLOW_OUTSIDE_STUDIO)
+		or map:GetAttribute(WorldLightingConfig.ATTRIBUTES.DIAGNOSTICS_ENABLED) ~= true
+	then
+		return false
+	end
+	local mode = map:GetAttribute(WorldLightingConfig.ATTRIBUTES.DIAGNOSTIC_MODE)
+	return mode == WorldLightingConfig.MODES.NEUTRAL_TERRAIN or mode == WorldLightingConfig.MODES.NO_ATMOSPHERE
+end
+
+local function refreshField(field: Field?): ()
+	if field == nil then
+		return
+	end
+	local config = field.config
+	local rate = if GraphicsQuality.IsOn() then config.PERFORMANCE_RATE else config.CINEMATIC_RATE
+	if localPlayer:GetAttribute("IsInsideShield") == true then
+		rate *= config.INSIDE_DOME_RATE_SCALE
+	end
+	-- Cinematics, the run intro and death get none; their own shots are framed without them.
+	if not inPlay() or diagnosticsMasked() then
+		rate = 0
+	end
+	if rate ~= field.rate then
+		field.rate = rate
+		if config.GROUND_SCATTER ~= true then
+			field.emitter.Rate = rate
+		end
+	end
+	local enabled = rate > 0
+	if enabled ~= field.enabled then
+		field.enabled = enabled
+		field.pending = 0
+		if config.GROUND_SCATTER ~= true then
+			GraphicsQuality.SetEnabled(field.emitter, enabled)
+		end
+		if not enabled then
+			field.emitter:Clear()
+		end
+	end
 end
 
 local function refreshMotes(): ()
-	local emitter = motesEmitter
-	if emitter == nil then
+	refreshField(motes)
+	refreshField(mist)
+end
+
+-- Emits this step's share of mist sheets, each on its own ground point ahead of the view.
+local function scatterMist(field: Field, view: CFrame): ()
+	local rate = field.rate
+	local flat = Vector3.new(view.LookVector.X, 0, view.LookVector.Z)
+	if rate == nil or rate <= 0 or flat.Magnitude < 1e-3 then
 		return
 	end
-	local rate = if GraphicsQuality.IsOn() then MOTES.PERFORMANCE_RATE else MOTES.CINEMATIC_RATE
-	if localPlayer:GetAttribute("IsInsideShield") == true then
-		rate *= MOTES.INSIDE_DOME_RATE_SCALE
-	end
-	if rate ~= motesRate then
-		motesRate = rate
-		emitter.Rate = rate
-	end
-	local enabled = rate > 0
-	if enabled ~= motesEnabled then
-		motesEnabled = enabled
-		GraphicsQuality.SetEnabled(emitter, enabled)
+	field.pending = math.min(field.pending + rate * MOTES.FOLLOW_INTERVAL_SECONDS, MIST.MAX_EMITS_PER_STEP)
+	local forward = flat.Unit
+	local rayTop = view.Position.Y + MIST.RAY_START_ABOVE_CAMERA_STUDS
+	while field.pending >= 1 do
+		field.pending -= 1
+		local turn = math.rad(rng:NextNumber(-MIST.SPREAD_DEGREES, MIST.SPREAD_DEGREES))
+		local direction = CFrame.Angles(0, turn, 0):VectorToWorldSpace(forward)
+		local point = view.Position + direction * rng:NextNumber(MIST.MIN_DISTANCE_STUDS, MIST.MAX_DISTANCE_STUDS)
+		local hit = Workspace:Raycast(
+			Vector3.new(point.X, rayTop, point.Z),
+			Vector3.new(0, -MIST.GROUND_RAY_STUDS, 0),
+			groundParams
+		)
+		-- A hit at the ray's start means it began inside a ridge.
+		if hit ~= nil and hit.Position.Y < rayTop - 0.5 then
+			field.part.CFrame = CFrame.new(hit.Position + Vector3.new(0, MIST.GROUND_OFFSET_STUDS, 0))
+			field.emitter:Emit(1)
+		end
 	end
 end
 
--- Particles are world-space, so moving the box a few times a second only changes
+-- Particles are world-space, so moving the motes box a few times a second only changes
 -- where new motes appear.
 local function followCamera(): ()
 	while true do
-		local part = motesPart
 		local camera = Workspace.CurrentCamera
-		if part ~= nil and camera ~= nil then
+		if camera ~= nil then
 			local view = camera.CFrame
-			part.CFrame = CFrame.new(view.Position + view.LookVector * MOTES.FORWARD_OFFSET_STUDS)
+			local motesField = motes
+			if motesField ~= nil then
+				motesField.part.CFrame = CFrame.new(view.Position + view.LookVector * MOTES.FORWARD_OFFSET_STUDS)
+			end
+			local mistField = mist
+			if mistField ~= nil then
+				scatterMist(mistField, view)
+			end
 		end
 		task.wait(MOTES.FOLLOW_INTERVAL_SECONDS)
 	end
@@ -239,6 +328,12 @@ local function onAliveChanged(): ()
 	if localPlayer:GetAttribute("IsAlive") == true then
 		aliveSince = os.clock()
 	end
+	refreshMotes()
+	refreshSuitLoop()
+end
+
+local function refreshPresentation(): ()
+	refreshMotes()
 	refreshSuitLoop()
 end
 
@@ -269,8 +364,14 @@ local function bindGameMap(nextMap: Instance?): ()
 	table.clear(mapConnections)
 	bindMarker(nil)
 	gameMap = nextMap
+	refreshMotes()
 	if nextMap == nil then
 		return
+	end
+	for _, attribute in
+		{ WorldLightingConfig.ATTRIBUTES.DIAGNOSTICS_ENABLED, WorldLightingConfig.ATTRIBUTES.DIAGNOSTIC_MODE }
+	do
+		table.insert(mapConnections, nextMap:GetAttributeChangedSignal(attribute):Connect(refreshMotes))
 	end
 	local markerName = AmbienceConfig.GENERATOR_MARKER_NAME
 	table.insert(
@@ -299,19 +400,20 @@ function AmbienceFXController.Start(): ()
 	started = true
 	aliveSince = os.clock()
 	previousInside = localPlayer:GetAttribute("IsInsideShield")
-	createMotes()
+	motes = createField(MOTES)
+	mist = createField(MIST)
 	createSuitLoop()
 	refreshMotes()
 	refreshSuitLoop()
 
 	localPlayer:GetAttributeChangedSignal("IsInsideShield"):Connect(onInsideChanged)
 	localPlayer:GetAttributeChangedSignal("IsAlive"):Connect(onAliveChanged)
-	localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(refreshSuitLoop)
+	localPlayer:GetAttributeChangedSignal("RunParticipant"):Connect(refreshPresentation)
 	localPlayer.CharacterAdded:Connect(function(): ()
 		aliveSince = os.clock()
 	end)
 	for _, attribute in { "RunState", CINEMATIC_ATTRIBUTE, GameConfig.RUN_OPENING.ATTRIBUTES.PHASE } do
-		Workspace:GetAttributeChangedSignal(attribute):Connect(refreshSuitLoop)
+		Workspace:GetAttributeChangedSignal(attribute):Connect(refreshPresentation)
 	end
 	GraphicsQuality.Changed:Connect(refreshMotes)
 	Workspace.ChildAdded:Connect(function(child: Instance): ()

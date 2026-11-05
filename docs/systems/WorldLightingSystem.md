@@ -6,8 +6,8 @@ Applies the configured lunar Lighting/post-processing profile and authorized dia
 
 ## Code
 
-- [WorldLightingSystem](../../src/server/Systems/WorldLightingSystem.luau) validates profiles, snapshots authored Lighting/effects, applies the normal profile and watches the map's diagnostics attributes. It resolves or creates named atmosphere/post effects, marks owned instances and restores captured properties/removes owned effects on `BindToClose` or `RestoreAuthored()`. Brightness remains governed by `LOCKED_BRIGHTNESS`, including the shared restore path.
-- Diagnostic modes are `NeutralTerrain` (neutral light, no atmosphere/fog or post processing), `NoAtmosphere`, and `NoPostProcessing`; mode changes restore a normal snapshot before applying the next override. Source: [resolveRequestedMode / applyMode](../../src/server/Systems/WorldLightingSystem.luau).
+- [WorldLightingSystem](../../src/server/Systems/WorldLightingSystem.luau) validates profiles, snapshots authored Lighting/effects, applies the normal profile and watches the map's diagnostics attributes. It resolves or creates named atmosphere/post effects, marks owned instances and restores captured properties/removes owned effects on `BindToClose` or `RestoreAuthored()`. Brightness comes from each profile, so a restore puts back the snapshot's own brightness. It used to be locked at 0 by `LOCKED_BRIGHTNESS`, which was removed on 2026-11-05 for the misty moonlight look: the Atmosphere only glows when the sun gives light (Studio screenshots, session log 2026-11-05).
+- Diagnostic modes are `NeutralTerrain` (neutral light at Brightness 2, no atmosphere/fog or post processing), `NoAtmosphere`, and `NoPostProcessing`; mode changes restore a normal snapshot before applying the next override. Source: [resolveRequestedMode / applyMode](../../src/server/Systems/WorldLightingSystem.luau).
 - [CameraFlashlightController](../../src/client/Controllers/CameraFlashlightController.luau) creates an invisible, nonphysical Part/SpotLight beneath `CurrentCamera`, follows camera CFrame at a render priority after camera updates, and recreates its rig on camera replacement/removal. Its normal frame work copies one CFrame.
 
 ## Remotes and data
@@ -16,7 +16,16 @@ No custom remote or persistent write. Server diagnostic authorization requires S
 
 ## Config
 
-`GameConfig.WORLD_LIGHTING` maps to [WorldLightingConfig](../../src/shared/Config/WorldLightingConfig.luau): system priority, map/wait settings, ownership/effect names, normal/neutral profiles, no-atmosphere values, diagnostics attributes/modes and authorization. `ALLOW_OUTSIDE_STUDIO` is currently false. `FLASHLIGHT` supplies enablement, priority, offset/rig size, brightness/range/angle/color/shadows and names. Sources: [GameConfig](../../src/shared/Config/GameConfig.luau), [WorldLightingSystem](../../src/server/Systems/WorldLightingSystem.luau), [CameraFlashlightController](../../src/client/Controllers/CameraFlashlightController.luau).
+`GameConfig.WORLD_LIGHTING` maps to [WorldLightingConfig](../../src/shared/Config/WorldLightingConfig.luau): system priority, map/wait settings, ownership/effect names, normal/neutral profiles, no-atmosphere values, diagnostics attributes/modes and authorization. `ALLOW_OUTSIDE_STUDIO` is currently false.
+
+The normal profile is the "misty moonlight" look the human picked from Studio screenshots (chat, 2026-11-05):
+- Brightness 1.2 and exposure 0.15, with lavender ambient light.
+- Atmosphere density 0.5, offset 0.15, haze 2 and glare 0.5, in pale silver-lavender, so the distance fades into a lit haze while the sky stays black and starry. Haze above about 2 climbs the sky and hides the stars; offset 0 leaves no horizon band.
+- Softer colour correction, and Bloom 0.5 / 32 / 1.2, which shows only with Performance Mode off.
+
+The motes and ground mist that go with it live in [AmbienceFXController](../../src/client/Controllers/AmbienceFXController.luau) ([SoundCues and EffectPool](SoundCues.md)). Before this, the profile was a dark night (brightness 0, density 0.3, haze 0.72).
+
+`FLASHLIGHT` supplies enablement, priority, offset/rig size, brightness/range/angle/color/shadows and names. Sources: [GameConfig](../../src/shared/Config/GameConfig.luau), [WorldLightingSystem](../../src/server/Systems/WorldLightingSystem.luau), [CameraFlashlightController](../../src/client/Controllers/CameraFlashlightController.luau).
 
 ## Known issues
 
@@ -40,4 +49,4 @@ No custom remote or persistent write. Server diagnostic authorization requires S
 
 - (verify) Current graphics tiers, touch-device visibility and flashlight framing need visual/runtime acceptance. Profile application in source does not prove the final scene appearance.
 - The diagnostics share map attribute names with world generation; verify tooling chooses the intended mode for both systems. Source: [WorldLightingConfig](../../src/shared/Config/WorldLightingConfig.luau).
-- (verify) Is retaining locked brightness during `RestoreAuthored()` intentional? `restoreScene` calls `applyLightingProfile`, which writes `CONFIG.LOCKED_BRIGHTNESS` rather than the snapshot's brightness. Source: [WorldLightingSystem](../../src/server/Systems/WorldLightingSystem.luau).
+- (verify) With the brighter world, the camera flashlight matters less outside camp; check whether its brightness and range still suit play.

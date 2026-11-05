@@ -96,15 +96,40 @@ return table.freeze({
 		SHIELD_TOGGLE_GRACE_SECONDS = 1.5,
 	}),
 
+	-- Glowing motes and ground mist for the misty moonlight look (WorldLightingConfig),
+	-- shown only in normal play. Rates are particles a second; motes live 8-12 s and mist
+	-- sheets 14-20 s, so a phone holds about 100 tiny motes and 17 mist sheets.
 	MOTES = table.freeze({
 		TEMPLATE_NAME = "AmbientMotes",
 		RUNTIME_NAME = "AmbientMotes",
-		PERFORMANCE_RATE = 2,
-		CINEMATIC_RATE = 8,
+		PERFORMANCE_RATE = 10,
+		CINEMATIC_RATE = 40,
 		INSIDE_DOME_RATE_SCALE = 0.35,
+		GROUND_SCATTER = false,
 		FOLLOW_INTERVAL_SECONDS = 0.25,
 		-- The emitter box sits this far ahead of the camera so most motes are in view.
 		FORWARD_OFFSET_STUDS = 14,
+	}),
+
+	MIST = table.freeze({
+		TEMPLATE_NAME = "AmbientMist",
+		RUNTIME_NAME = "AmbientMist",
+		PERFORMANCE_RATE = 1,
+		CINEMATIC_RATE = 4,
+		INSIDE_DOME_RATE_SCALE = 0.5,
+		-- Each sheet is emitted on its own patch of ground, found with one downward Terrain
+		-- ray at a random point ahead of the camera (within the spread either side of the
+		-- view, between the two distances).
+		GROUND_SCATTER = true,
+		MIN_DISTANCE_STUDS = 10,
+		MAX_DISTANCE_STUDS = 90,
+		SPREAD_DEGREES = 70,
+		GROUND_OFFSET_STUDS = 1.5,
+		-- Rays start this far above the camera, so ground higher than that (a ridge in
+		-- front) gets no sheet instead of a sheet on its top.
+		RAY_START_ABOVE_CAMERA_STUDS = 8,
+		GROUND_RAY_STUDS = 120,
+		MAX_EMITS_PER_STEP = 3,
 	}),
 
 	SUIT_AMBIENCE = table.freeze({

@@ -19,20 +19,20 @@
       "ClassName": "ParticleEmitter",
       "Properties": {
         "Enabled": false,
-        "Rate": 8,
-        "LightInfluence": 0.5,
+        "Rate": 0,
+        "LightInfluence": 0,
         "LockedToPart": false,
         "Texture": "rbxassetid://131050098679151",
         "Lifetime": {
           "NumberRange": [
-            5,
-            7
+            8,
+            12
           ]
         },
         "Speed": {
           "NumberRange": [
-            0.15,
-            0.5
+            0.1,
+            0.35
           ]
         },
         "EmissionDirection": "Top",
@@ -43,9 +43,9 @@
         "Shape": "Box",
         "ShapeStyle": "Volume",
         "Acceleration": [
-          0.05,
-          -0.25,
-          0
+          0.04,
+          0.06,
+          0.02
         ],
         "Size": {
           "NumberSequence": {
@@ -56,14 +56,14 @@
                 "envelope": 0
               },
               {
-                "time": 0.15,
-                "value": 0.18,
-                "envelope": 0.08
+                "time": 0.1,
+                "value": 0.32,
+                "envelope": 0.12
               },
               {
-                "time": 0.85,
-                "value": 0.16,
-                "envelope": 0.06
+                "time": 0.9,
+                "value": 0.26,
+                "envelope": 0.1
               },
               {
                 "time": 1,
@@ -82,8 +82,18 @@
                 "envelope": 0
               },
               {
-                "time": 0.2,
-                "value": 0.4,
+                "time": 0.15,
+                "value": 0.15,
+                "envelope": 0
+              },
+              {
+                "time": 0.35,
+                "value": 0.55,
+                "envelope": 0
+              },
+              {
+                "time": 0.55,
+                "value": 0.2,
                 "envelope": 0
               },
               {
@@ -105,24 +115,24 @@
               {
                 "time": 0,
                 "color": [
-                  0.6784,
-                  0.6706,
-                  0.6392
+                  0.8941,
+                  0.902,
+                  1.0
                 ]
               },
               {
                 "time": 1,
                 "color": [
-                  0.6784,
-                  0.6706,
-                  0.6392
+                  0.7686,
+                  0.7451,
+                  1.0
                 ]
               }
             ]
           }
         },
-        "Brightness": 1.6,
-        "LightEmission": 0.2
+        "Brightness": 3,
+        "LightEmission": 0.8
       }
     }
   ]

@@ -55,6 +55,10 @@ HEX = {
     "red_core": "#FFB09A",
     "red": "#FF4A3A",
     "red_deep": "#7A1010",
+    # The misty moonlight look (WorldLightingConfig): pale lavender light in the haze.
+    "moon_mote": "#E4E6FF",
+    "moon_mote_violet": "#C4BEFF",
+    "moon_mist": "#D6D6F5",
 }
 
 

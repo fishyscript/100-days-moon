@@ -1,0 +1,127 @@
+{
+  "ClassName": "Part",
+  "Properties": {
+    "Anchored": true,
+    "CanCollide": false,
+    "CanQuery": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "Transparency": 1,
+    "Size": [
+      8,
+      1,
+      8
+    ]
+  },
+  "Children": [
+    {
+      "Name": "Mist",
+      "ClassName": "ParticleEmitter",
+      "Properties": {
+        "Enabled": false,
+        "Rate": 0,
+        "LightInfluence": 0.1,
+        "LockedToPart": false,
+        "Texture": "rbxassetid://129002332518454",
+        "Lifetime": {
+          "NumberRange": [
+            14,
+            20
+          ]
+        },
+        "Speed": {
+          "NumberRange": [
+            0.01,
+            0.02
+          ]
+        },
+        "EmissionDirection": "Top",
+        "SpreadAngle": [
+          0,
+          0
+        ],
+        "Orientation": "VelocityPerpendicular",
+        "Shape": "Box",
+        "ShapeStyle": "Volume",
+        "Rotation": {
+          "NumberRange": [
+            0,
+            360
+          ]
+        },
+        "RotSpeed": {
+          "NumberRange": [
+            -2,
+            2
+          ]
+        },
+        "Size": {
+          "NumberSequence": {
+            "keypoints": [
+              {
+                "time": 0,
+                "value": 22,
+                "envelope": 6
+              },
+              {
+                "time": 1,
+                "value": 34,
+                "envelope": 8
+              }
+            ]
+          }
+        },
+        "Transparency": {
+          "NumberSequence": {
+            "keypoints": [
+              {
+                "time": 0,
+                "value": 1,
+                "envelope": 0
+              },
+              {
+                "time": 0.3,
+                "value": 0.74,
+                "envelope": 0
+              },
+              {
+                "time": 0.7,
+                "value": 0.78,
+                "envelope": 0
+              },
+              {
+                "time": 1,
+                "value": 1,
+                "envelope": 0
+              }
+            ]
+          }
+        },
+        "Color": {
+          "ColorSequence": {
+            "keypoints": [
+              {
+                "time": 0,
+                "color": [
+                  0.8392,
+                  0.8392,
+                  0.9608
+                ]
+              },
+              {
+                "time": 1,
+                "color": [
+                  0.8392,
+                  0.8392,
+                  0.9608
+                ]
+              }
+            ]
+          }
+        },
+        "Brightness": 1.1,
+        "LightEmission": 0.25
+      }
+    }
+  ]
+}

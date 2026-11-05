@@ -164,7 +164,7 @@ end
 local function validateLightingProfile(label: string, profile: LightingProfile)
 	if
 		not isFinite(profile.brightness)
-		or profile.brightness ~= CONFIG.LOCKED_BRIGHTNESS
+		or profile.brightness < 0
 		or not isFinite(profile.clockTime)
 		or profile.clockTime < 0
 		or profile.clockTime > 24
@@ -263,9 +263,6 @@ local function validateConfig()
 	expectNonemptyString(CONFIG.ATTRIBUTES.DIAGNOSTIC_MODE, "ATTRIBUTES.DIAGNOSTIC_MODE")
 	if not isFinite(CONFIG.GAME_MAP_WAIT_SECONDS) or CONFIG.GAME_MAP_WAIT_SECONDS <= 0 then
 		error("[WorldLightingSystem] GAME_MAP_WAIT_SECONDS must be positive", 2)
-	end
-	if not isFinite(CONFIG.LOCKED_BRIGHTNESS) or CONFIG.LOCKED_BRIGHTNESS ~= 0 then
-		error("[WorldLightingSystem] LOCKED_BRIGHTNESS must remain 0", 2)
 	end
 
 	local modeNames: { [string]: boolean } = {}
@@ -403,7 +400,7 @@ end
 
 local function applyLightingProfile(profile: LightingProfile)
 	Lighting.Ambient = profile.ambient
-	Lighting.Brightness = CONFIG.LOCKED_BRIGHTNESS
+	Lighting.Brightness = profile.brightness
 	Lighting.ClockTime = profile.clockTime
 	Lighting.ColorShift_Bottom = profile.colorShiftBottom
 	Lighting.ColorShift_Top = profile.colorShiftTop

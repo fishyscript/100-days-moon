@@ -133,8 +133,16 @@ log, both dates). Nothing here has been heard in a Studio playtest yet
     death and the run result. Intensity is lower in Performance Mode.
   - the new
     [AmbienceFXController](../../src/client/Controllers/AmbienceFXController.luau)
-    runs the dust motes, the `suit_ambience` loop outside the dome and the
-    `distant_rumble`. Walking through the dome gets a grade flash but no
+    runs the `suit_ambience` loop outside the dome and the `distant_rumble`.
+    It also runs two camera-following particle boxes for the misty moonlight
+    look ([WorldLightingSystem](WorldLightingSystem.md)): self-lit glowing
+    motes that drift up and twinkle (`AmbientMotes`, 40 a second in high
+    quality, 10 in Performance Mode), and low ground mist (`AmbientMist`, flat
+    soft sheets, 4 or 1 a second). Each mist sheet is emitted on its own
+    ground point, found by one Terrain ray at a random spot ahead of the camera;
+    ground higher than the camera gets none. Both thin out inside the dome. Both
+    stop, and clear, outside normal play (cinematics, the run intro, death) and
+    under the `NeutralTerrain` and `NoAtmosphere` lighting diagnostics. Walking through the dome gets a grade flash but no
     sound: VisorController's helmet sound already marks the crossing, so the
     uploaded `dome_pass` cue is unused (review, 2026-11-05).
   - the new

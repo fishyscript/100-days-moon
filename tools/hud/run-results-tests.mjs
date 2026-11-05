@@ -34,7 +34,6 @@ assert(app.includes('e(MoonViews.PendingRecap,'), 'Preserve lobby pending render
 for (const [file, pattern] of [
   ['src/client/Controllers/SurvivalHUDController.luau', /ShowResult|expectFrame\(gameHUD, "ResultOverlay"\)/],
   ['src/client/UI/VisualSystem.luau', /ShowResult|MoonRuntime\.Result|resultTextSize/],
-  ['src/client/UI/MoonRuntime.luau', /function Runtime\.Result/],
 ]) assert(!pattern.test(fs.readFileSync(file, 'utf8')), `Retired result coupling in ${file}`);
 const network = fs.readFileSync('src/shared/Modules/FoundationNetwork.luau', 'utf8');
 const enums = ['RunRecapState', 'RunResult'].map(name => {

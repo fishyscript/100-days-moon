@@ -114,9 +114,50 @@ remain pending.
 - (verify) Check guidance behind the camera and in compact touch safe areas, including crafting suppression; first contact must have no marker in any state. [Guidance controller](../../src/client/Controllers/RaidGuidanceController.luau), [rules](../../src/shared/Modules/RaidGuidanceRules.luau).
 - Asset replacement status is maintained separately in [RAID_TEMPORARY_ASSETS.md](../RAID_TEMPORARY_ASSETS.md); optional effects/audio need authored-instance validation against [RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau).
 
+## Guidance marker restyle (2026-11-05)
+
+The boxed `RAID AREA` card (dark panel, orange stroke, `MoonPresentation.Shell`) is
+replaced by the tutorial's white chevron with the HUD's red "problem" dot. The human
+asked for it ("replace it in the style of the tutorial arrow") and picked "Red dot +
+label" (chat, 2026-11-05). [Spec](../specs/raid-and-spectator-arrows.md).
+- **Off screen**, the chevron sits at the edge pointing at the raid and nudges toward
+  it. A `RAID AREA` title over the distance sits on the screen-center side, aligned
+  away from the chevron.
+- **In view**, the chevron hovers `ONSCREEN_LIFT_PIXELS` above the raid, pointing down,
+  with the label to its right (to its left near the right edge).
+- **HUD avoidance.** Off screen, the whole marker (chevron and label) is first kept
+  on screen. Then it steps out of the HUD's hints, crew list, clock, day counter and
+  notifications. The names come from `HUDConfig`.
+  - It moves toward the screen center along the shorter axis, and repeats until
+    nothing overlaps (`RaidGuidanceRules.AvoidObstacles`).
+  - Each piece counts as the bounds of its visible children, so an empty
+    notifications holder isn't avoided.
+  - The rects are refreshed on the 30 Hz target loop into reused tables, not per
+    frame.
+  - Before this, a raid behind the player put the label over the left key hints.
+- **Size and motion.** Size follows `ResponsiveUIRules.GetNotificationScale`, like the
+  tutorial chevron. The marker pops in from `POP_FROM_SCALE`, growing from the
+  chevron's center. The pop and the nudge are skipped with `ReducedHudMotion`, and
+  turning that on mid-raid stops the nudge at once.
+- **Unchanged:** targeting, the 120/90-stud hysteresis, first contact never showing a
+  marker, and hiding while crafting.
+- **Code.** The chevron art is
+  [GuidanceChevron](../../src/client/UI/GuidanceChevron.luau), a plain-instance build of
+  AdaptiveGuidance's chevron from the same `EDGE_CHEVRON_STYLE`. `HighlightStyleTests`
+  now guards `GUIDANCE.DOT_COLOR` instead of the old accent.
+- **Tests:** `RaidGuidanceRulesTests` covers the rotation, label offset and alignment,
+  and the avoidance.
+- **Studio**, desktop 1365x768, raid 2:
+  - with the raid behind, the chevron cleared the hints column and pointed at it, and
+    the label read `RAID AREA 164m`;
+  - facing the raid, the chevron hovered over the aliens pointing down, labelled
+    `RAID AREA 133m`;
+  - it hid on the results screen, and nothing logged.
+- **(verify):** phone and tablet, and behind-camera on touch.
+
 ## Guidance presentation (2026-10-20)
 
-First contact (`RaidNumber == 1`) is excluded by `IsGuidanceState` in every raid state. The controller no longer has a compact marker, first-contact title, prominence scale, enemy-to-position map, or threat-visibility raycast. Later raids retain their 120-stud show / 90-stud hide hysteresis and the existing marker art, clamping, and on-screen glyph. Sources: [rules](../../src/shared/Modules/RaidGuidanceRules.luau), [controller](../../src/client/Controllers/RaidGuidanceController.luau), [config](../../src/shared/Config/GameConfig.luau).
+First contact (`RaidNumber == 1`) is excluded by `IsGuidanceState` in every raid state. The controller no longer has a compact marker, first-contact title, prominence scale, enemy-to-position map, or threat-visibility raycast. Later raids retain their 120-stud show / 90-stud hide hysteresis and the existing marker art, clamping, and on-screen glyph (the art was replaced on 2026-11-05; see above). Sources: [rules](../../src/shared/Modules/RaidGuidanceRules.luau), [controller](../../src/client/Controllers/RaidGuidanceController.luau), [config](../../src/shared/Config/GameConfig.luau).
 
 Offline rules: 25 cases pass, including all configured first-contact states and unchanged later-raid cases. [Tests](../../src/server/Tests/RaidGuidanceRulesTests.luau). Full test commands and known baseline harness failures are recorded in [Foundation UI presentation verification](FoundationUIController.md#tutorial-presentation-verification-2026-10-20). (verify) Native raid state transitions, phone/tablet/desktop rendering, and later-raid edge clamping; Studio was not edited or run for this change.
 

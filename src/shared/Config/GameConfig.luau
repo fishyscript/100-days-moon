@@ -1667,21 +1667,27 @@ local GameConfig = {
 				HIDE_DISTANCE_STUDS = 90,
 				EDGE_GUTTER_PIXELS = 10,
 				BOTTOM_CONTROL_RESERVE_PIXELS = 68,
-				ONSCREEN_Y_OFFSET_PIXELS = 44,
-				MARKER_WIDTH_PIXELS = 136,
-				MARKER_HEIGHT_PIXELS = 46,
-				ICON_SIZE_PIXELS = 18,
-				ICON_INSET_PIXELS = 10,
-				TEXT_RIGHT_INSET_PIXELS = 8,
-				CORNER_RADIUS_PIXELS = 5,
-				STROKE_THICKNESS_PIXELS = 2,
-				BACKGROUND_TRANSPARENCY = 0.08,
-				TEXT_STROKE_TRANSPARENCY = 0.4,
-				LABEL_TEXT_SIZE = 12,
-				DISTANCE_TEXT_SIZE = 10,
+				-- In view, the chevron hovers this far above the raid, pointing down at it.
+				ONSCREEN_LIFT_PIXELS = 30,
+				-- The tutorial chevron (FOUNDATION.TUTORIAL.HINTS.EDGE_CHEVRON_STYLE), with the HUD's
+				-- red "problem" dot so it reads as danger, never as a tutorial objective.
+				DOT_COLOR = Color3.fromRGB(255, 75, 75),
+				FONT_ASSET = "rbxassetid://12187365364",
+				-- The two-line label beside the chevron, in unscaled pixels.
+				LABEL_WIDTH_PIXELS = 120,
+				LABEL_GAP_PIXELS = 2,
+				-- A label at least this far to one side (unit-vector X) aligns away from the chevron.
+				LABEL_SIDE_ALIGN_THRESHOLD = 0.35,
+				TITLE_TEXT_SIZE = 15,
+				DISTANCE_TEXT_SIZE = 22,
+				-- Off screen, the marker steps toward the screen center out of the HUD's hints, crew
+				-- list and top band, keeping this gap.
+				AVOID_GAP_PIXELS = 6,
+				-- The marker pops in from this scale when it appears (off with reduced motion).
+				POP_FROM_SCALE = 0.6,
+				POP_SECONDS = 0.2,
 				LABEL_TEXT = "RAID AREA",
 				DISTANCE_SUFFIX = "m",
-				ACCENT_COLOR = Color3.fromRGB(244, 185, 75),
 			},
 			CUTSCENE = {
 				RUNTIME_FOLDER_NAME = "Runtime",

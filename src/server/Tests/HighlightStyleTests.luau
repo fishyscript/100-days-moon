@@ -30,7 +30,7 @@ function HighlightStyleTests.Run(): { casesTested: number }
 	end
 	expectColor(GameConfig.FOUNDATION.TUTORIAL.FUEL_HIGHLIGHT_COLOR, Color3.fromRGB(255, 154, 54), "tutorial fuel")
 	expectColor(GameConfig.GENERATOR.FUEL_INTAKE.ACTIVE_COLOR, Color3.fromRGB(224, 58, 58), "generator intake")
-	expectColor(GameConfig.RAIDS.PRESENTATION.GUIDANCE.ACCENT_COLOR, Color3.fromRGB(244, 185, 75), "later raid")
+	expectColor(GameConfig.RAIDS.PRESENTATION.GUIDANCE.DOT_COLOR, Color3.fromRGB(255, 75, 75), "later raid marker dot")
 	expectColor(GameConfig.RUN_OPENING.EMERGENCY_FUEL.HIGHLIGHT_COLOR, Color3.fromRGB(255, 216, 64), "opening fuel")
 	expectColor(GameConfig.ENEMIES.HIT_REACTION.FLASH_COLOR, Color3.fromRGB(255, 48, 48), "enemy hit")
 	expectColor(GameConfig.ENEMIES.HUD.HEALTHY_COLOR, Color3.fromRGB(91, 229, 183), "enemy healthy")

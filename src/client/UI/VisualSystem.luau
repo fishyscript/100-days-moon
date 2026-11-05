@@ -3,7 +3,6 @@
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local MoonRuntime = require(script.Parent.MoonRuntime)
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
@@ -221,14 +220,6 @@ end
 local function findDirectGuiButton(parent: Instance, name: string): GuiButton?
 	local child = parent:FindFirstChild(name)
 	if child and child:IsA("GuiButton") then
-		return child
-	end
-	return nil
-end
-
-local function findDirectTextLabel(parent: Instance, name: string): TextLabel?
-	local child = parent:FindFirstChild(name)
-	if child and child:IsA("TextLabel") then
 		return child
 	end
 	return nil
@@ -469,9 +460,6 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		actionRight = 28
 	end
 
-	local spectateButtonSize = if touchEnabled then slotSize else 48
-	local spectateWidth = slotSize * 5 + slotSpacing * 4
-
 	local touchComponentScale = if tier == "TabletTouch" then TABLET_COMPONENT_SCALE else 1
 	local hotbarSizeScale = if tier == "Desktop" then DESKTOP_HOTBAR_SIZE_SCALE else touchComponentScale
 
@@ -590,52 +578,10 @@ function VisualSystem.UpdateLayout(gameHUD: ScreenGui, viewportSize: Vector2, to
 		end
 	end
 
-	local spectateControls = findDirectFrame(gameHUD, "SpectateControls")
-	if spectateControls then
-		local spectateHeight = spectateButtonSize
-		local spectateGap = 4
-		local spectateBottom = hotbarBottom + slotSize + 8
-		spectateControls.AnchorPoint = Vector2.new(0.5, 1)
-		spectateControls.Position = UDim2.fromScale(0.5, 1 - screenY(spectateBottom))
-		spectateControls.Size = screenSize(spectateWidth, spectateHeight)
-
-		local previousButton = findDirectGuiButton(spectateControls, "PrevButton")
-		if previousButton then
-			previousButton.Position = UDim2.fromScale(0, 0)
-			previousButton.Size = UDim2.fromScale(spectateButtonSize / spectateWidth, 1)
-			if previousButton:IsA("TextButton") then
-				previousButton.TextSize = textSize(13, 11)
-				ensureScaledText(previousButton, 10, textSize(13, 11))
-			end
-		end
-
-		local nextButton = findDirectGuiButton(spectateControls, "NextButton")
-		if nextButton then
-			nextButton.Position = UDim2.fromScale(1 - spectateButtonSize / spectateWidth, 0)
-			nextButton.Size = UDim2.fromScale(spectateButtonSize / spectateWidth, 1)
-			if nextButton:IsA("TextButton") then
-				nextButton.TextSize = textSize(13, 11)
-				ensureScaledText(nextButton, 10, textSize(13, 11))
-			end
-		end
-
-		local targetLabel = findDirectTextLabel(spectateControls, "TargetLabel")
-		if targetLabel then
-			targetLabel.Position = UDim2.fromScale((spectateButtonSize + spectateGap) / spectateWidth, 0)
-			targetLabel.Size =
-				UDim2.fromScale((spectateWidth - spectateButtonSize * 2 - spectateGap * 2) / spectateWidth, 1)
-			targetLabel.TextSize = textSize(if tier == "CompactTouch" then 12 else 14, 11)
-			ensureScaledText(targetLabel, 10, textSize(if tier == "CompactTouch" then 12 else 14, 11))
-		end
-	end
-
 	local revisionAttributeName = GameConfig.HUD.LAYOUT_REVISION_ATTRIBUTE_NAME
 	LunarControls.Layout(gameHUD)
 	local currentRevision = gameHUD:GetAttribute(revisionAttributeName)
 	gameHUD:SetAttribute(revisionAttributeName, if type(currentRevision) == "number" then currentRevision + 1 else 1)
-	if spectateControls then
-		MoonRuntime.Spectate(spectateControls)
-	end
 end
 
 function VisualSystem.ApplyGameHUD(gameHUD: ScreenGui): ()
@@ -662,18 +608,6 @@ function VisualSystem.ApplyGameHUD(gameHUD: ScreenGui): ()
 			if actionButton then
 				bindPressFeedback(actionButton)
 			end
-		end
-	end
-
-	local spectateControls = findDirectFrame(gameHUD, "SpectateControls")
-	if spectateControls then
-		local previousButton = findDirectGuiButton(spectateControls, "PrevButton")
-		if previousButton then
-			bindPressFeedback(previousButton)
-		end
-		local nextButton = findDirectGuiButton(spectateControls, "NextButton")
-		if nextButton then
-			bindPressFeedback(nextButton)
 		end
 	end
 end

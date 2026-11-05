@@ -3151,3 +3151,52 @@ controls spec decision, then the raid pacing measurement.
   release item 2 (buff the Energy Rifle). Item 3 (polish-pass sounds) looks like
   it's being handled in the sound review commits on this branch (`7fb8487`,
   `0e107ea`) (verify with the human).
+
+## 2026-11-05 - Claude - Raid marker and spectator controls in the tutorial-arrow style
+
+- **Ask:** mid-way through the clock, the human asked why the raid-area UI still
+  used the old style, and to replace it and the spectator UI "in the style of the
+  tutorial arrow" (chat, 2026-11-05). Both had been left on the old boxed Moon
+  style:
+  - the raid marker was explicitly kept on 2026-10-20 (`ca3e944`);
+  - the spectator panel lived in the place's old `GameHUD`.
+
+  The human picked "Red dot + label" and "Bottom center".
+- **What changed:**
+  - New `GuidanceChevron`, the tutorial chevron as plain instances.
+  - `RaidGuidanceController` rebuilt: an edge or in-view chevron with the red dot
+    and a `RAID AREA` / distance label. Off screen it steps out of HUD pieces.
+  - `SpectateController` rebuilt as `SpectateHUD`: title, name, chevron buttons,
+    Q/E and L1/R1.
+  - The old spectate layout is removed from VisualSystem, and `MoonRuntime` is
+    deleted.
+  - Spec: [raid-and-spectator-arrows.md](specs/raid-and-spectator-arrows.md).
+    Notes: [RaidDirector](systems/RaidDirector.md#guidance-marker-restyle-2026-11-05),
+    [PlayerLifeSystem](systems/PlayerLifeSystem.md).
+- **Checks:**
+  - All 35 default rules suites pass, plus `RaidGuidanceRulesTests` (47) and
+    `HighlightStyleTests` (29) by name. A single-pass avoidance mutant fails. All HUD runners pass, and so do the
+    VisualSystem-dependent crafting-action and bracelet runners.
+  - luau-lsp: the new and rewritten files are clean. VisualSystem's errors are
+    pre-existing, above the edited lines.
+  - Studio desktop: the raid marker behind and in view, spectate forced locally,
+    both hidden on the results screen. Nothing logged from the new code.
+  - Fresh Claude reviewer:
+    - no high-severity issues;
+    - it confirmed the targeting is unchanged from HEAD and that the chevron matches
+      the React one;
+    - two mediums fixed: phone hit areas were 42 px (now at least 48), and the pop
+      grew from the corner.
+    - lows fixed:
+      - Q/E acted while the controls were hidden;
+      - reduced motion didn't stop a running nudge;
+      - avoidance missed one bounds case and wasn't repeated;
+      - the label could leave the screen near corners;
+      - the hints didn't dim;
+      - an unused helper;
+      - the old non-participant camera retarget.
+    - Studio rechecked after the fixes.
+- **Status:** done.
+- **Open (verify):** phone and tablet; a real two-client spectate; first contact in
+  Studio (covered by the unchanged rule and its tests).
+- **Next:** release item 2, buffing the Energy Rifle.

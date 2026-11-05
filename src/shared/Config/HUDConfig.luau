@@ -645,6 +645,39 @@ return table.freeze({
 		CURRENT_DAY_ATTRIBUTE = "CurrentDay",
 		FIRST_DAY = 1,
 	}),
+	-- Spectator controls (SpectateController): a SPECTATING title over the teammate's name at
+	-- the bottom center, where the hotbar sits (the HUD hides it while spectating), between the
+	-- tutorial's white chevrons as previous/next buttons. Sizes are unscaled pixels; the whole
+	-- piece follows ResponsiveUIRules.GetNotificationScale, like the tutorial chevron.
+	SPECTATE = table.freeze({
+		SCREEN_GUI_NAME = "SpectateHUD",
+		DISPLAY_ORDER = 1,
+		LEGACY_HUD_NAME = "GameHUD",
+		LEGACY_CONTROLS_NAME = "SpectateControls",
+		FONT_ASSET = "rbxassetid://12187365364",
+		TITLE_TEXT = "SPECTATING",
+		NO_TARGET_TEXT = "No teammate alive",
+		-- Keeps the [Q]/[E] hints above the HUD's bottom line (Main Y 0.937).
+		BOTTOM_Y_SCALE = 0.9,
+		NAME_WIDTH_PIXELS = 240,
+		TITLE_TEXT_SIZE = 13,
+		NAME_TEXT_SIZE = 24,
+		-- Touch targets; the chevron art inside is the tutorial's 44 px. The notification scale
+		-- shrinks the controls on phones, so a button grows to keep MIN_TOUCH_PIXELS on screen.
+		BUTTON_PIXELS = 56,
+		MIN_TOUCH_PIXELS = 48,
+		KEY_HINT_TEXT_SIZE = 12,
+		KEY_HINT_FORMAT = "[%s]",
+		PREVIOUS_HINT = "Q",
+		NEXT_HINT = "E",
+		PREVIOUS_KEYS = table.freeze({ Enum.KeyCode.Q, Enum.KeyCode.ButtonL1 }),
+		NEXT_KEYS = table.freeze({ Enum.KeyCode.E, Enum.KeyCode.ButtonR1 }),
+		-- With no teammate alive the chevrons dim and stop responding.
+		DIM_TRANSPARENCY = 0.65,
+		-- A press nudges the chevron outward and back (skipped with reduced motion).
+		PRESS_NUDGE_PIXELS = 6,
+		PRESS_NUDGE_SECONDS = 0.1,
+	}),
 	-- Countdown to the next day, built by HUDClock under the left top Line (clear of the Roblox
 	-- top bar, which HUDResponsive keeps above that Line). An artist-built frame with this name
 	-- and these labels in Main is used instead.

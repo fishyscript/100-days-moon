@@ -49,7 +49,6 @@ return table.freeze({
 	RECAP_REVEAL_TICK_SECONDS = 0.03,
 	DAMAGE_ARC_SIZE = Vector2.new(64, 144),
 	ENEMY_SIZE = Vector2.new(280, 48),
-	SPECTATE_SIZE = Vector2.new(340, 80),
 	MANUAL_WIDTH = 440,
 	MANUAL_HEIGHT = 560,
 	MANUAL_ROW_HEIGHT = 144,

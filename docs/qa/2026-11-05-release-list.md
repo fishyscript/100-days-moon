@@ -36,7 +36,7 @@ condensed from the list.
 
 | # | Item | Status |
 |---|---|---|
-| A1 | Raid-area marker and spectator controls in the tutorial-arrow style (they still used the old boxed UI) | In progress ([spec](../specs/raid-and-spectator-arrows.md)) |
+| A1 | Raid-area marker and spectator controls in the tutorial-arrow style (they still used the old boxed UI) | Done 2026-11-05 ([spec](../specs/raid-and-spectator-arrows.md)); phone, tablet, two clients (verify) |
 
 ## Bugs
 

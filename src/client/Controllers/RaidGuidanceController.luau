@@ -1,16 +1,23 @@
 --!strict
 
+-- Points players at a later raid: the tutorial's white chevron with the HUD's red dot, pinned to
+-- the screen edge toward the raid, or hovering over it pointing down once it's in view, with a
+-- RAID AREA label and the distance beside it.
+
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local Moon = require(ReplicatedStorage.Shared.UI.MoonPresentation)
-local MoonConfig = require(ReplicatedStorage.Shared.Config.MoonUIConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local RaidGuidanceRules = require(ReplicatedStorage.Shared.Modules.RaidGuidanceRules)
+local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
+local GuidanceChevron = require(script.Parent.Parent.UI.GuidanceChevron)
 
 local RaidGuidanceController = {
 	Priority = 74,
@@ -22,17 +29,50 @@ local RAID_STATES = RAID_CONFIG.STATES
 local RAID_ATTRIBUTES = RAID_CONFIG.ATTRIBUTES
 local PRESENTATION = RAID_CONFIG.PRESENTATION
 local CONFIG = PRESENTATION.GUIDANCE
-local FOUNDATION_COLORS = GameConfig.FOUNDATION.HUD
 local ENEMY_TAG = GameConfig.ENEMIES.TAG_NAME
+local CHEVRON_SIZE: number = GameConfig.FOUNDATION.TUTORIAL.HINTS.EDGE_CHEVRON_SIZE_PIXELS
+local CHEVRON_RADIUS = CHEVRON_SIZE * 0.5
+local REDUCED_MOTION_ATTRIBUTE = HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE
 local RENDER_STEP_NAME = "RaidGuidanceMarker"
 local RENDER_STEP_PRIORITY = Enum.RenderPriority.Camera.Value + 10
+-- In view, the label sits beside the downward chevron: right unless that runs off screen.
+local SIDE_RIGHT = Vector2.new(1, 0)
+local SIDE_LEFT = Vector2.new(-1, 0)
+local DOWN_ROTATION = 90
+-- The HUD pieces (children of HUD.Main) the off-screen marker steps out of.
+local AVOID_HUD_PIECES = {
+	HUDConfig.HINTS.SHORTCUTS_NAME,
+	HUDConfig.NAMES.CREWMATES_HOLDER,
+	HUDConfig.DAY_CLOCK.NAME,
+	HUDConfig.DAY.NAME,
+	HUDConfig.NAMES.NOTIFICATIONS,
+}
+local ALIGNMENTS: { [string]: Enum.TextXAlignment } = {
+	Left = Enum.TextXAlignment.Left,
+	Right = Enum.TextXAlignment.Right,
+	Center = Enum.TextXAlignment.Center,
+}
 
 local trackedEnemies: { [Model]: boolean } = {}
 local screenGui: ScreenGui? = nil
 local marker: Frame? = nil
-local arrowLabel: TextLabel? = nil
-local areaGlyph: TextLabel? = nil
-local distanceLabel: TextLabel? = nil
+local sizeScale: UIScale? = nil
+local popScale: UIScale? = nil
+local chevron: GuidanceChevron.Chevron? = nil
+local labelFrame: Frame? = nil
+local labelHalfSize = Vector2.zero
+local titleText: GuidanceChevron.ShadowText? = nil
+local distanceText: GuidanceChevron.ShadowText? = nil
+local popTween: Tween? = nil
+local markerShown = false
+local currentScale = 1
+local appliedLabelOffset = Vector2.new(math.huge, math.huge)
+local labelOffset = Vector2.zero
+-- HUD pieces the off-screen marker steps out of, as canvas-space { minX, minY, maxX, maxY },
+-- refreshed on the target loop rather than per frame.
+local obstacles: { { number } } = {}
+local obstaclePool: { { number } } = {}
+local markerBox: { number } = { 0, 0, 0, 0 }
 local guidanceVisible = false
 local cachedTargetPosition: Vector3? = nil
 
@@ -49,18 +89,14 @@ local function validateConfig()
 			CONFIG.HIDE_DISTANCE_STUDS,
 			CONFIG.EDGE_GUTTER_PIXELS,
 			CONFIG.BOTTOM_CONTROL_RESERVE_PIXELS,
-			CONFIG.ONSCREEN_Y_OFFSET_PIXELS,
-			CONFIG.MARKER_WIDTH_PIXELS,
-			CONFIG.MARKER_HEIGHT_PIXELS,
-			CONFIG.ICON_SIZE_PIXELS,
-			CONFIG.ICON_INSET_PIXELS,
-			CONFIG.TEXT_RIGHT_INSET_PIXELS,
-			CONFIG.CORNER_RADIUS_PIXELS,
-			CONFIG.STROKE_THICKNESS_PIXELS,
-			CONFIG.BACKGROUND_TRANSPARENCY,
-			CONFIG.TEXT_STROKE_TRANSPARENCY,
-			CONFIG.LABEL_TEXT_SIZE,
+			CONFIG.ONSCREEN_LIFT_PIXELS,
+			CONFIG.LABEL_WIDTH_PIXELS,
+			CONFIG.LABEL_GAP_PIXELS,
+			CONFIG.LABEL_SIDE_ALIGN_THRESHOLD,
+			CONFIG.TITLE_TEXT_SIZE,
 			CONFIG.DISTANCE_TEXT_SIZE,
+			CONFIG.POP_FROM_SCALE,
+			CONFIG.POP_SECONDS,
 		}
 	do
 		if not isFiniteNumber(value) or value < 0 then
@@ -70,17 +106,20 @@ local function validateConfig()
 	if
 		CONFIG.TARGET_REFRESH_SECONDS <= 0
 		or CONFIG.SHOW_DISTANCE_STUDS <= CONFIG.HIDE_DISTANCE_STUDS
-		or CONFIG.MARKER_WIDTH_PIXELS <= 0
-		or CONFIG.MARKER_HEIGHT_PIXELS <= 0
-		or CONFIG.ICON_SIZE_PIXELS <= 0
-		or CONFIG.BACKGROUND_TRANSPARENCY > 1
-		or CONFIG.TEXT_STROKE_TRANSPARENCY > 1
+		or CONFIG.LABEL_WIDTH_PIXELS <= 0
+		or CONFIG.TITLE_TEXT_SIZE <= 0
+		or CONFIG.DISTANCE_TEXT_SIZE <= 0
+		or CONFIG.POP_FROM_SCALE <= 0
+		or CONFIG.POP_FROM_SCALE > 1
 		or type(CONFIG.SCREEN_GUI_NAME) ~= "string"
 		or CONFIG.SCREEN_GUI_NAME == ""
+		or type(CONFIG.FONT_ASSET) ~= "string"
+		or CONFIG.FONT_ASSET == ""
 		or type(CONFIG.LABEL_TEXT) ~= "string"
 		or CONFIG.LABEL_TEXT == ""
 		or type(CONFIG.DISTANCE_SUFFIX) ~= "string"
-		or typeof(CONFIG.ACCENT_COLOR) ~= "Color3"
+		or typeof(CONFIG.DOT_COLOR) ~= "Color3"
+		or not isFiniteNumber(CONFIG.AVOID_GAP_PIXELS)
 	then
 		error("[RaidGuidanceController] RAIDS.PRESENTATION.GUIDANCE is invalid", 2)
 	end
@@ -99,19 +138,15 @@ local function setFullscreenInsets(gui: ScreenGui)
 	end)
 end
 
-local function makeTextLabel(name: string, size: UDim2, position: UDim2, font: Enum.Font, textSize: number): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.BackgroundTransparency = 1
-	label.FontFace = if font == Enum.Font.GothamBold then MoonConfig.TITLE_FONT else MoonConfig.BODY_FONT
-	label.Position = position
-	label.Size = size
-	label.TextColor3 = FOUNDATION_COLORS.PRIMARY_TEXT_COLOR
-	label.TextSize = textSize
-	label.TextStrokeColor3 = FOUNDATION_COLORS.BACKGROUND_COLOR
-	label.TextStrokeTransparency = CONFIG.TEXT_STROKE_TRANSPARENCY
-	label.ZIndex = 3
-	return label
+local function blankFrame(name: string, parent: Instance): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.BackgroundTransparency = 1
+	frame.BorderSizePixel = 0
+	frame.Active = false
+	frame.Interactable = false
+	frame.Parent = parent
+	return frame
 end
 
 local function buildGui()
@@ -130,102 +165,95 @@ local function buildGui()
 	setFullscreenInsets(gui)
 	gui.Parent = playerGui
 
-	local canvas = Instance.new("Frame")
-	canvas.Name = "Canvas"
-	canvas.BackgroundTransparency = 1
-	canvas.BorderSizePixel = 0
+	local canvas = blankFrame("Canvas", gui)
 	canvas.Size = UDim2.fromScale(1, 1)
-	canvas.Parent = gui
 
-	local root = Instance.new("Frame")
-	root.Name = "RaidAreaMarker"
+	-- Centered on the chevron. The outer scale follows the screen size; the inner one pops.
+	local root = blankFrame("RaidAreaMarker", canvas)
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
-	root.BackgroundColor3 = FOUNDATION_COLORS.BACKGROUND_COLOR
-	root.BackgroundTransparency = CONFIG.BACKGROUND_TRANSPARENCY
-	root.BorderSizePixel = 0
-	root.Size = UDim2.fromOffset(CONFIG.MARKER_WIDTH_PIXELS, CONFIG.MARKER_HEIGHT_PIXELS)
+	root.Size = UDim2.fromOffset(CHEVRON_SIZE, CHEVRON_SIZE)
 	root.Visible = false
-	root.ZIndex = 1
-	root.Parent = canvas
+	local rootScale = Instance.new("UIScale")
+	rootScale.Name = "ScreenScale"
+	rootScale.Parent = root
+	-- Centered, so the pop grows from the chevron rather than the corner.
+	local content = blankFrame("Content", root)
+	content.AnchorPoint = Vector2.new(0.5, 0.5)
+	content.Position = UDim2.fromScale(0.5, 0.5)
+	content.Size = UDim2.fromScale(1, 1)
+	local contentScale = Instance.new("UIScale")
+	contentScale.Name = "PopScale"
+	contentScale.Parent = content
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, CONFIG.CORNER_RADIUS_PIXELS)
-	corner.Parent = root
+	local arrow = GuidanceChevron.new({ name = "Chevron", dotColor = CONFIG.DOT_COLOR, zIndex = 2 })
+	arrow.root.Position = UDim2.fromScale(0.5, 0.5)
+	arrow.root.Parent = content
 
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = CONFIG.ACCENT_COLOR
-	stroke.Thickness = CONFIG.STROKE_THICKNESS_PIXELS
-	stroke.Transparency = 0
-	stroke.Parent = root
-
-	local accent = Instance.new("Frame")
-	accent.Name = "Accent"
-	accent.BackgroundColor3 = CONFIG.ACCENT_COLOR
-	accent.BorderSizePixel = 0
-	accent.Size = UDim2.fromOffset(CONFIG.STROKE_THICKNESS_PIXELS, CONFIG.MARKER_HEIGHT_PIXELS)
-	accent.ZIndex = 2
-	accent.Parent = root
-
-	local arrow = makeTextLabel(
-		"DirectionArrow",
-		UDim2.fromOffset(CONFIG.ICON_SIZE_PIXELS, CONFIG.ICON_SIZE_PIXELS),
-		UDim2.new(0, CONFIG.ICON_INSET_PIXELS, 0.5, -CONFIG.ICON_SIZE_PIXELS * 0.5),
-		Enum.Font.GothamBold,
-		CONFIG.ICON_SIZE_PIXELS
-	)
-	arrow.Text = "▲"
-	arrow.TextColor3 = CONFIG.ACCENT_COLOR
-	arrow.TextScaled = true
-	arrow.Parent = root
-
-	local glyph = makeTextLabel(
-		"AreaGlyph",
-		UDim2.fromOffset(CONFIG.ICON_SIZE_PIXELS, CONFIG.ICON_SIZE_PIXELS),
-		UDim2.new(0, CONFIG.ICON_INSET_PIXELS, 0.5, -CONFIG.ICON_SIZE_PIXELS * 0.5),
-		Enum.Font.GothamBold,
-		CONFIG.ICON_SIZE_PIXELS
-	)
-	glyph.Text = "◆"
-	glyph.TextColor3 = CONFIG.ACCENT_COLOR
-	glyph.TextScaled = true
-	glyph.Parent = root
-
-	local labelInset = CONFIG.ICON_INSET_PIXELS * 2 + CONFIG.ICON_SIZE_PIXELS
-	local title = makeTextLabel(
+	local titleHeight = CONFIG.TITLE_TEXT_SIZE + 2
+	local distanceHeight = CONFIG.DISTANCE_TEXT_SIZE + 2
+	local label = blankFrame("Label", content)
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Size = UDim2.fromOffset(CONFIG.LABEL_WIDTH_PIXELS, titleHeight + distanceHeight)
+	labelHalfSize = Vector2.new(CONFIG.LABEL_WIDTH_PIXELS, titleHeight + distanceHeight) * 0.5
+	local title = GuidanceChevron.NewText(
 		"Title",
-		UDim2.new(1, -labelInset - CONFIG.TEXT_RIGHT_INSET_PIXELS, 0.5, 0),
-		UDim2.fromOffset(labelInset, 0),
-		Enum.Font.GothamBold,
-		CONFIG.LABEL_TEXT_SIZE
+		label,
+		Font.new(CONFIG.FONT_ASSET, Enum.FontWeight.Bold),
+		CONFIG.TITLE_TEXT_SIZE,
+		UDim2.fromOffset(0, 0),
+		UDim2.new(1, 0, 0, titleHeight),
+		4
 	)
-	title.Text = CONFIG.LABEL_TEXT
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Parent = root
-
-	local distance = makeTextLabel(
+	GuidanceChevron.SetText(title, CONFIG.LABEL_TEXT)
+	local distance = GuidanceChevron.NewText(
 		"Distance",
-		UDim2.new(1, -labelInset - CONFIG.TEXT_RIGHT_INSET_PIXELS, 0.5, 0),
-		UDim2.new(0, labelInset, 0.5, 0),
-		Enum.Font.GothamMedium,
-		CONFIG.DISTANCE_TEXT_SIZE
+		label,
+		Font.new(CONFIG.FONT_ASSET, Enum.FontWeight.Heavy),
+		CONFIG.DISTANCE_TEXT_SIZE,
+		UDim2.fromOffset(0, titleHeight),
+		UDim2.new(1, 0, 0, distanceHeight),
+		4
 	)
-	distance.TextColor3 = FOUNDATION_COLORS.MUTED_TEXT_COLOR
-	distance.TextXAlignment = Enum.TextXAlignment.Left
-	distance.Parent = root
-	Moon.Shell(root)
-	accent.Visible = false
-	arrow.TextTransparency = 1
-	glyph.TextTransparency = 1
-	Moon.Icon(arrow, "MoonDirection", MoonConfig.ASSETS.Right, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1)).Rotation =
-		-90
-	Moon.Icon(glyph, "MoonTarget", MoonConfig.ASSETS.Target, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
 
 	screenGui = gui
 	marker = root
-	arrowLabel = arrow
-	areaGlyph = glyph
-	distanceLabel = distance
+	sizeScale = rootScale
+	popScale = contentScale
+	chevron = arrow
+	labelFrame = label
+	titleText = title
+	distanceText = distance
+end
+
+local function isReducedMotion(): boolean
+	return localPlayer:GetAttribute(REDUCED_MOTION_ATTRIBUTE) == true
+end
+
+local function setMarkerShown(shown: boolean)
+	local currentMarker, arrow, pop = marker, chevron, popScale
+	if currentMarker == nil or arrow == nil or pop == nil or shown == markerShown then
+		return
+	end
+	markerShown = shown
+	currentMarker.Visible = shown
+	local tween = popTween
+	if tween then
+		tween:Cancel()
+		popTween = nil
+	end
+	pop.Scale = 1
+	local reduced = isReducedMotion()
+	GuidanceChevron.SetNudging(arrow, shown and not reduced)
+	if shown and not reduced then
+		pop.Scale = CONFIG.POP_FROM_SCALE
+		local nextTween = TweenService:Create(
+			pop,
+			TweenInfo.new(CONFIG.POP_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Scale = 1 }
+		)
+		nextTween:Play()
+		popTween = nextTween
+	end
 end
 
 local function getCharacterRoot(): BasePart?
@@ -278,30 +306,48 @@ local function clampAxis(value: number, minimum: number, maximum: number, fallba
 	return math.clamp(value, minimum, maximum)
 end
 
+-- Moves the label to `side` of the chevron, in the marker's unscaled space.
+local function placeLabel(side: Vector2)
+	local label, title, distance = labelFrame, titleText, distanceText
+	if label == nil or title == nil or distance == nil then
+		return
+	end
+	local offset = RaidGuidanceRules.GetLabelOffset(side, CHEVRON_RADIUS, CONFIG.LABEL_GAP_PIXELS, labelHalfSize)
+	labelOffset = offset
+	local rounded = Vector2.new(math.floor(offset.X + 0.5), math.floor(offset.Y + 0.5))
+	if rounded == appliedLabelOffset then
+		return
+	end
+	appliedLabelOffset = rounded
+	label.Position = UDim2.new(0.5, rounded.X, 0.5, rounded.Y)
+	local alignment = ALIGNMENTS[RaidGuidanceRules.GetLabelAlignment(side, CONFIG.LABEL_SIDE_ALIGN_THRESHOLD)]
+	GuidanceChevron.SetTextAlignment(title, alignment)
+	GuidanceChevron.SetTextAlignment(distance, alignment)
+end
+
 local function updateMarkerPosition(camera: Camera, target: Vector3)
 	local currentMarker = marker :: Frame
-	local currentArrow = arrowLabel :: TextLabel
-	local currentGlyph = areaGlyph :: TextLabel
+	local arrow = chevron :: GuidanceChevron.Chevron
 	local canvas = currentMarker.Parent
 	if canvas == nil or not canvas:IsA("GuiObject") then
-		currentMarker.Visible = false
+		setMarkerShown(false)
 		return
 	end
 	local viewport = canvas.AbsoluteSize
 	if viewport.X <= 0 or viewport.Y <= 0 then
-		currentMarker.Visible = false
+		setMarkerShown(false)
 		return
 	end
 
 	local projected, projectedOnScreen = camera:WorldToScreenPoint(target)
 	local raw = Vector2.new(projected.X, projected.Y) - canvas.AbsolutePosition
 	local center = viewport * 0.5
-	local halfMarker = currentMarker.AbsoluteSize * 0.5
+	local halfChevron = Vector2.one * (CHEVRON_RADIUS * currentScale)
 	local topLeftInset, bottomRightInset = GuiService:GetGuiInset()
-	local safeMinimum = topLeftInset + halfMarker + Vector2.one * CONFIG.EDGE_GUTTER_PIXELS
+	local safeMinimum = topLeftInset + halfChevron + Vector2.one * CONFIG.EDGE_GUTTER_PIXELS
 	local safeMaximum = viewport
 		- bottomRightInset
-		- halfMarker
+		- halfChevron
 		- Vector2.new(CONFIG.EDGE_GUTTER_PIXELS, CONFIG.EDGE_GUTTER_PIXELS + CONFIG.BOTTOM_CONTROL_RESERVE_PIXELS)
 	local onScreen = projectedOnScreen
 		and projected.Z > 0
@@ -310,11 +356,15 @@ local function updateMarkerPosition(camera: Camera, target: Vector3)
 		and raw.Y >= safeMinimum.Y
 		and raw.Y <= safeMaximum.Y
 	local position = raw
-	local direction = raw - center
+	local side = SIDE_RIGHT
 
 	if onScreen then
-		position = Vector2.new(raw.X, raw.Y - CONFIG.ONSCREEN_Y_OFFSET_PIXELS)
+		position = Vector2.new(raw.X, raw.Y - CONFIG.ONSCREEN_LIFT_PIXELS * currentScale)
+		arrow.arrow.Rotation = DOWN_ROTATION
+		local labelReach = (CHEVRON_RADIUS + CONFIG.LABEL_GAP_PIXELS + labelHalfSize.X * 2) * currentScale
+		side = if position.X + labelReach <= viewport.X - CONFIG.EDGE_GUTTER_PIXELS then SIDE_RIGHT else SIDE_LEFT
 	else
+		local direction = raw - center
 		if projected.Z <= 0 then
 			direction = -direction
 		end
@@ -328,17 +378,57 @@ local function updateMarkerPosition(camera: Camera, target: Vector3)
 		local xScale = if math.abs(direction.X) > 0.001 then safeHalf.X / math.abs(direction.X) else math.huge
 		local yScale = if math.abs(direction.Y) > 0.001 then safeHalf.Y / math.abs(direction.Y) else math.huge
 		position = center + direction * math.min(xScale, yScale)
-		currentArrow.Rotation = math.deg(math.atan2(direction.Y, direction.X)) + 90
+		arrow.arrow.Rotation = RaidGuidanceRules.GetPointingRotation(direction)
+		-- The label sits on the screen-center side, so it stays in view.
+		side = -direction
 	end
 
 	position = Vector2.new(
 		clampAxis(position.X, safeMinimum.X, safeMaximum.X, center.X),
 		clampAxis(position.Y, safeMinimum.Y, safeMaximum.Y, center.Y)
 	)
-	currentMarker.Position = UDim2.fromOffset(math.floor(position.X + 0.5), math.floor(position.Y + 0.5))
-	currentArrow.Visible = not onScreen
-	currentGlyph.Visible = onScreen
-	currentMarker.Visible = true
+	placeLabel(side)
+	local x, y = position.X, position.Y
+	if not onScreen then
+		-- The chevron and its label, in screen pixels around the chevron's center.
+		local labelCenter = labelOffset * currentScale
+		local labelHalf = labelHalfSize * currentScale
+		local radius = CHEVRON_RADIUS * currentScale
+		markerBox[1] = math.min(-radius, labelCenter.X - labelHalf.X)
+		markerBox[2] = math.min(-radius, labelCenter.Y - labelHalf.Y)
+		markerBox[3] = math.max(radius, labelCenter.X + labelHalf.X)
+		markerBox[4] = math.max(radius, labelCenter.Y + labelHalf.Y)
+		-- Keep the whole box on screen (near a corner the label can reach past the edge), then
+		-- step it out of the HUD; both moves head toward the center.
+		local gutter = CONFIG.EDGE_GUTTER_PIXELS
+		x = clampAxis(
+			x,
+			topLeftInset.X + gutter - markerBox[1],
+			viewport.X - bottomRightInset.X - gutter - markerBox[3],
+			center.X
+		)
+		y = clampAxis(
+			y,
+			topLeftInset.Y + gutter - markerBox[2],
+			viewport.Y - bottomRightInset.Y - gutter - CONFIG.BOTTOM_CONTROL_RESERVE_PIXELS - markerBox[4],
+			center.Y
+		)
+		if #obstacles > 0 then
+			x, y = RaidGuidanceRules.AvoidObstacles(
+				x,
+				y,
+				markerBox,
+				obstacles,
+				center.X,
+				center.Y,
+				CONFIG.AVOID_GAP_PIXELS
+			)
+		end
+	end
+	-- This marker tracks a world point, so the projection math and this UDim2 are the intended
+	-- per-frame allocations.
+	currentMarker.Position = UDim2.fromOffset(math.floor(x + 0.5), math.floor(y + 0.5))
+	setMarkerShown(true)
 end
 
 local function hideGuidance()
@@ -347,21 +437,73 @@ local function hideGuidance()
 	if screenGui ~= nil then
 		screenGui.Enabled = false
 	end
-	if marker ~= nil then
-		marker.Visible = false
+	setMarkerShown(false)
+end
+
+local function refreshObstacles()
+	table.clear(obstacles)
+	local canvas = if marker then marker.Parent else nil
+	local hud = localPlayer.PlayerGui:FindFirstChild(HUDConfig.NAMES.SCREEN_GUI)
+	local main = if hud and hud:IsA("ScreenGui") and hud.Enabled then hud:FindFirstChild(HUDConfig.NAMES.MAIN) else nil
+	if canvas == nil or not canvas:IsA("GuiObject") or main == nil or not main:IsA("GuiObject") or not main.Visible then
+		return
+	end
+	local origin = canvas.AbsolutePosition
+	for _, name in AVOID_HUD_PIECES do
+		local piece = main:FindFirstChild(name)
+		if piece == nil or not piece:IsA("GuiObject") or not piece.Visible then
+			continue
+		end
+		-- The visible children's bounds, so an empty container (no notifications) isn't avoided.
+		local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+		local hasChildren = false
+		for _, child in piece:GetChildren() do
+			if child:IsA("GuiObject") then
+				hasChildren = true
+				local size = child.AbsoluteSize
+				if child.Visible and size.X > 0 and size.Y > 0 then
+					local at = child.AbsolutePosition - origin
+					minX, minY = math.min(minX, at.X), math.min(minY, at.Y)
+					maxX, maxY = math.max(maxX, at.X + size.X), math.max(maxY, at.Y + size.Y)
+				end
+			end
+		end
+		if not hasChildren then
+			local at, size = piece.AbsolutePosition - origin, piece.AbsoluteSize
+			minX, minY, maxX, maxY = at.X, at.Y, at.X + size.X, at.Y + size.Y
+		end
+		if maxX > minX and maxY > minY then
+			local index = #obstacles + 1
+			local entry = obstaclePool[index] or {}
+			obstaclePool[index] = entry
+			entry[1], entry[2], entry[3], entry[4] = minX, minY, maxX, maxY
+			obstacles[index] = entry
+		end
+	end
+end
+
+local function refreshScale(camera: Camera?)
+	local scale = sizeScale
+	if scale == nil or camera == nil then
+		return
+	end
+	local nextScale = ResponsiveUIRules.GetNotificationScale(camera.ViewportSize, UserInputService.TouchEnabled)
+	if isFiniteNumber(nextScale) and nextScale > 0 and nextScale ~= currentScale then
+		currentScale = nextScale
+		scale.Scale = nextScale
 	end
 end
 
 local function refreshGuidanceTarget(): ()
 	local currentScreenGui = screenGui
 	local currentMarker = marker
-	local currentDistanceLabel = distanceLabel
+	local currentDistance = distanceText
 	local characterRoot = getCharacterRoot()
 	local firstContact = Workspace:GetAttribute(RAID_ATTRIBUTES.NUMBER) == 1
 	if
 		currentScreenGui == nil
 		or currentMarker == nil
-		or currentDistanceLabel == nil
+		or currentDistance == nil
 		or characterRoot == nil
 		or localPlayer:GetAttribute("RunParticipant") ~= true
 		or localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) == true
@@ -386,12 +528,14 @@ local function refreshGuidanceTarget(): ()
 	if not guidanceVisible then
 		cachedTargetPosition = nil
 		currentScreenGui.Enabled = false
-		currentMarker.Visible = false
+		setMarkerShown(false)
 		return
 	end
 
 	cachedTargetPosition = target
-	currentDistanceLabel.Text = `{math.floor(distance + 0.5)}{CONFIG.DISTANCE_SUFFIX}`
+	refreshScale(Workspace.CurrentCamera)
+	refreshObstacles()
+	GuidanceChevron.SetText(currentDistance, `{math.floor(distance + 0.5)}{CONFIG.DISTANCE_SUFFIX}`)
 	currentScreenGui.Enabled = true
 end
 
@@ -399,16 +543,12 @@ local function renderGuidanceMarker(_deltaTime: number)
 	local currentMarker = marker
 	local target = cachedTargetPosition
 	if not guidanceVisible or currentMarker == nil or target == nil then
-		if currentMarker ~= nil and currentMarker.Visible then
-			currentMarker.Visible = false
-		end
+		setMarkerShown(false)
 		return
 	end
 	local camera = Workspace.CurrentCamera
 	if camera == nil then
-		if currentMarker.Visible then
-			currentMarker.Visible = false
-		end
+		setMarkerShown(false)
 		return
 	end
 
@@ -430,6 +570,13 @@ end
 function RaidGuidanceController.Init()
 	validateConfig()
 	buildGui()
+	-- Reduced motion turned on mid-raid stops the nudge at once, like the tutorial chevron.
+	localPlayer:GetAttributeChangedSignal(REDUCED_MOTION_ATTRIBUTE):Connect(function()
+		local arrow = chevron
+		if arrow and markerShown then
+			GuidanceChevron.SetNudging(arrow, not isReducedMotion())
+		end
+	end)
 	for _, instance in CollectionService:GetTagged(ENEMY_TAG) do
 		trackEnemy(instance)
 	end

@@ -16,11 +16,20 @@ Owns manual character loading, alive/dead transitions, death presentation and ap
 - This system registers no direct life/death request remote or datastore. It publishes `IsAlive`, `CrewHealth` and `CrewMaxHealth` and uses RunState participant/alive APIs. Waiting-player loading initializes `RunParticipant=false`; character preparation reports alive only after checking run/player/recovery state. [Server lifecycle](../../src/server/Systems/PlayerLifeSystem.luau).
 - Accepted recovery remains pending through the configured delay, then uses `LoadCharacterAsync`, reapplies class health and resolves the recovery. Departure, ended runs, lost recovery eligibility or load failure terminate that path. Recovered characters receive an invisible temporary ForceField. [Recovery](../../src/server/Systems/PlayerLifeSystem.luau).
 - `ApplyOxygenDamage(player, elapsedSeconds?)` first requires local alive state and `RunState.CanPlayerTakeDamage`, then applies elapsed-time suffocation damage. [API](../../src/server/Systems/PlayerLifeSystem.luau).
-- Spectating reads replicated `RunParticipant` and `IsAlive`, requires a teammate character/Humanoid, and presents `No teammate alive` when no valid subject exists. Its authored UI contract is `PlayerGui.GameHUD.SpectateControls` with `TargetLabel`, `PrevButton` and `NextButton`. [Client](../../src/client/Controllers/SpectateController.luau).
+- Spectating reads replicated `RunParticipant` and `IsAlive`, requires a teammate character/Humanoid, and presents `No teammate alive` when no valid subject exists. [Client](../../src/client/Controllers/SpectateController.luau).
+- **Spectator controls (2026-11-05).** The old boxed `GameHUD.SpectateControls` panel is retired; SpectateController hides it if the place still has it. It now builds `SpectateHUD` in the tutorial-arrow style the human asked for (option "Bottom center", chat, 2026-11-05; [spec](../specs/raid-and-spectator-arrows.md)).
+  - **Layout:** a `SPECTATING` title over the teammate's display name at the bottom center, between white chevron buttons ([GuidanceChevron](../../src/client/UI/GuidanceChevron.luau), no dot). Hit areas are 56 px before scaling and never under `MIN_TOUCH_PIXELS` (48) on screen, since the notification scale shrinks the controls on phones.
+  - **Input:** Q/E and L1/R1 switch target, only while the controls show. `[Q]` and `[E]` hints show for keyboard players and dim with the chevrons.
+  - **Who follows a teammate:** teammate deaths, respawns and departures retarget only a spectating run participant. Before, any local player with `IsAlive ~= true`, participant or not, could have their camera moved.
+  - **Feedback:** a press nudges the chevron outward. With no teammate alive, the chevrons dim and stop responding.
+  - **Visibility:** it shows while spectating, and hides during `SetCinematicSuspended` and whenever `HUDController.IsVisible()` is false (cinematics, results).
+  - **Config:** `HUDConfig.SPECTATE`.
+  - **Removed:** VisualSystem's layout for the old frame and `MoonRuntime`.
+  - **Studio**, desktop: forced locally, it showed `No teammate alive` with dim chevrons and key hints; it hid on the results screen. Two clients, phone and tablet are (verify).
 
 ## Config
 
-Direct reads include `RUN_OPENING.RECOVERY` delay/ForceField/invulnerability settings, Studio fast recovery delay gated by `STUDIO_TEST.ATTRIBUTE_NAME`, `PLAYER_ANIMATIONS.ACTION_FADE_SECONDS` / `DEATH_RAGDOLL_DELAY_SECONDS`, and `OXYGEN.SUFFOCATION_DAMAGE_PER_SECOND` / `UPDATE_INTERVAL_SECONDS`. [Consumer](../../src/server/Systems/PlayerLifeSystem.luau), [GameConfig](../../src/shared/Config/GameConfig.luau). SpectateController has no direct GameConfig read. [Client](../../src/client/Controllers/SpectateController.luau).
+Direct reads include `RUN_OPENING.RECOVERY` delay/ForceField/invulnerability settings, Studio fast recovery delay gated by `STUDIO_TEST.ATTRIBUTE_NAME`, `PLAYER_ANIMATIONS.ACTION_FADE_SECONDS` / `DEATH_RAGDOLL_DELAY_SECONDS`, and `OXYGEN.SUFFOCATION_DAMAGE_PER_SECOND` / `UPDATE_INTERVAL_SECONDS`. [Consumer](../../src/server/Systems/PlayerLifeSystem.luau), [GameConfig](../../src/shared/Config/GameConfig.luau). SpectateController reads `HUDConfig.SPECTATE` and `HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE`. [Client](../../src/client/Controllers/SpectateController.luau).
 
 ## Crew health mirror (HUD step 10)
 

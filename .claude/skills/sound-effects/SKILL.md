@@ -86,7 +86,10 @@ wins.
 | Field | Meaning |
 | --- | --- |
 | `id` | `snake_case`, unique. Folder and file names come from it. |
-| `kind` | `sfx` (default) or `music`. `music` calls `POST /v1/music` for an instrumental track, uses model `music_v2_5` unless `modelId` is set, and ignores `loop` and `promptInfluence`. Music licensing differs from sound effects: read [docs/assets/sound-effects.md](../../../docs/assets/sound-effects.md#music) first. |
+| `kind` | `sfx` (default), `music` or `voice`. `music` calls `POST /v1/music` for an instrumental track, uses model `music_v2_5` unless `modelId` is set, and ignores `loop` and `promptInfluence`. Music licensing differs from sound effects: read [docs/assets/sound-effects.md](../../../docs/assets/sound-effects.md#music) first. `voice` is a spoken line through `POST /v1/text-to-speech/{voice_id}` (model `eleven_multilingual_v2` unless `modelId` is set); its `prompt` is the text to say. |
+| `voices` | Voice lines only: one ElevenLabs voice ID per take (`GET /v1/voices` lists the account's voices). |
+| `voiceFilter` | Voice lines only: `null` or an ElevenLabs filter preset, such as `bright_phone` or `robot` (`GET /v1/audio-effects/catalog`). |
+| `voiceSettings` | Voice lines only: any of `stability`, `similarity_boost`, `style`, `speed`. |
 | `prompt` | What to generate (tips below). |
 | `durationSeconds` | 0.5–30 (music: 3–600), or `null` to let the model choose. |
 | `loop` | `true` for a seamless loop (ambience, hums). Upstream says the v2 model only. |

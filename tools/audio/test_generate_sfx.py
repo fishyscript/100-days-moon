@@ -126,7 +126,48 @@ class GenerateTests(unittest.TestCase):
         self.write_manifest([{"id": "wrong", "kind": "song", "prompt": "Swell"}])
         code, output = self.main("--dry-run")
         self.assertEqual(code, 1)
-        self.assertIn("kind must be one of sfx, music", output)
+        self.assertIn("kind must be one of sfx, music, voice", output)
+
+    def test_voice_lines_use_one_voice_per_take_with_settings_and_filter(self) -> None:
+        self.write_manifest([{
+            "id": "oxygen_critical", "kind": "voice", "prompt": "Oxygen critical.", "takes": 2,
+            "voices": ["voice-a", "voice-b"], "voiceFilter": "bright_phone",
+            "voiceSettings": {"stability": 0.8, "speed": 0.95},
+        }])
+        with patch.dict("os.environ", {}, clear=True):
+            code, output = self.main("--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn(
+            "would generate oxygen_critical: voice, 2 takes, eleven_multilingual_v2, bright_phone filter, mp3_44100_128",
+            output,
+        )
+        code, _ = self.main()
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            [url for url, _, _ in self.calls],
+            [f"{sfx.TTS_API}/voice-a?output_format=mp3_44100_128", f"{sfx.TTS_API}/voice-b?output_format=mp3_44100_128"],
+        )
+        self.assertEqual(self.calls[0][1], {
+            "text": "Oxygen critical.", "model_id": "eleven_multilingual_v2",
+            "voice_settings": {"speed": 0.95, "stability": 0.8},
+            "audio_effects": {"filter_preset_id": "bright_phone"},
+        })
+        self.assertTrue((self.sfx / "oxygen_critical/oxygen_critical_2.mp3").is_file())
+
+    def test_voice_fields_are_checked_and_rejected_on_other_kinds(self) -> None:
+        self.write_manifest([{"id": "line", "kind": "voice", "prompt": "Low fuel.", "takes": 3, "voices": ["a"]}])
+        code, output = self.main("--dry-run")
+        self.assertEqual(code, 1)
+        self.assertIn("voices must list one voice ID per take (3)", output)
+        self.write_manifest([{"id": "line", "kind": "voice", "prompt": "Low fuel.", "takes": 1, "voices": ["a"],
+                              "voiceSettings": {"pitch": 2}}])
+        code, output = self.main("--dry-run")
+        self.assertEqual(code, 1)
+        self.assertIn("voiceSettings must map", output)
+        self.write_manifest([{"id": "beep", "prompt": "Beep", "voices": ["a"]}])
+        code, output = self.main("--dry-run")
+        self.assertEqual(code, 1)
+        self.assertIn("voices is only for voice lines", output)
 
     def test_unchanged_sounds_skip_and_page_rebuilds_without_key(self) -> None:
         self.main()

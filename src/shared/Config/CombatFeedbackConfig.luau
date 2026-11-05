@@ -65,13 +65,4 @@ return table.freeze({
 		NORMAL_ALIGNMENT_MIN = 0.8,
 		SURFACE_OFFSET_STUDS = 0.3,
 	}),
-
-	RESCUE = table.freeze({
-		-- Rescued: the nearest carryable astronaut to the rescuer within this radius.
-		SEARCH_RADIUS_STUDS = 40,
-		-- Delivered: an astronaut tagged RescuedAstronaut this recently is the one delivered.
-		DELIVERY_MATCH_SECONDS = 3,
-		-- How long the server's placeholder sound is watched for and muted locally.
-		PLACEHOLDER_MUTE_SECONDS = 1.5,
-	}),
 })

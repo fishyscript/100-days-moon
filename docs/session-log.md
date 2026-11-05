@@ -2963,3 +2963,38 @@ controls spec decision, then the raid pacing measurement.
   - In one cabin shot a crew member showed a plain head with no helmet; check against
     the visor change.
   - The glide into the last shot was checked only in stills.
+
+## 2026-11-05 - Claude - Sound review round 1 applied; round 2 takes made
+
+- **Ask:** the human sent their marks from the sound review page (chat, 2026-11-05):
+  six take re-picks, 15 replacements (two of them as AI voice lines "like Subnautica"),
+  and "remove `rescue_chime` completely".
+- **What changed:**
+  - Re-picks, uploaded and wired with loudness-matched volumes (Blender audaspace RMS
+    against the old take):
+    - `purchase_success` take 1 (`92720425688382`), `hit_confirm` 1 (`77698698243110`),
+      `rifle_empty` 1 (`120644703244823`), `raid_drop_impact` 3 (`95596856691947`),
+      `jump_pushoff` 3 (`104795932413787`) and `land_thud` 2 (`108928448478626`).
+    - `rifle_empty`'s take is 13 dB quieter than the old one, so its volume is capped
+      at 2.0.
+    - `dome_pass` take 1 is recorded but not uploaded, because the cue is unused.
+  - `rescue_chime` is removed:
+    - AstronautController is back to the dev version, so RescueSystem's own rescue
+      sound plays again.
+    - `CombatFeedbackConfig.RESCUE` and the cue are gone, and the notification quiet
+      rule for `rescue` now points at RescueSystem's sound.
+  - [generate_sfx.py](../tools/audio/generate_sfx.py) has a `voice` kind:
+    - ElevenLabs text-to-speech, with one voice per take, an optional filter preset and
+      voice settings;
+    - tests in `test_generate_sfx.py` (17 pass);
+    - the fields are documented in the sound-effects skill.
+  - Round 2 takes: 13 new sound-effect prompts written from the human's notes, plus
+    `oxygen_critical` ("Oxygen critical.") and `generator_low_fuel` ("Generator fuel
+    low."). The voice lines use Alice, Sarah and River through `bright_phone`, because
+    Subnautica's PDA is a calm synthetic female voice. That made 45 requests, with no
+    failures.
+- **Status:** the re-picks and the removal are done. Round 2 takes wait for the human's
+  picks; until then the old asset IDs stay live.
+- **Next:** the human picks takes on the round 2 page. Then upload them (15 uploads),
+  wire them with matched volumes (lower for `notify_tip`, `raid_alarm` and
+  `oxygen_refill`, which the human called loud), and fast-forward the dev branch.

@@ -13,8 +13,11 @@ The key comes from the human's user environment only (never chat or files):
 
 API: POST /v1/sound-generation
 (https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert, read
-2026-10-26), and POST /v1/music for entries with "kind": "music"
-(https://elevenlabs.io/docs/api-reference/music/compose, read 2026-10-31).
+2026-10-26), POST /v1/music for entries with "kind": "music"
+(https://elevenlabs.io/docs/api-reference/music/compose, read 2026-10-31), and
+POST /v1/text-to-speech/{voice_id} for entries with "kind": "voice", whose prompt
+is the line to speak and whose `voices` list gives one voice per take
+(https://elevenlabs.io/docs/api-reference/text-to-speech/convert, read 2026-11-05).
 Standard library only.
 """
 
@@ -40,7 +43,10 @@ SFX = REPO / "assets/audio/sfx"
 API = "https://api.elevenlabs.io/v1/sound-generation"
 MUSIC_API = "https://api.elevenlabs.io/v1/music"
 MUSIC_MODEL = "music_v2_5"
-KINDS = ("sfx", "music")
+TTS_API = "https://api.elevenlabs.io/v1/text-to-speech"
+VOICE_MODEL = "eleven_multilingual_v2"
+VOICE_SETTING_NAMES = ("stability", "similarity_boost", "style", "speed")
+KINDS = ("sfx", "music", "voice")
 TIMEOUT_SECONDS = 180
 MAX_TAKES = 5
 DURATION_RANGE = (0.5, 30.0)
@@ -56,7 +62,8 @@ DEFAULTS: dict[str, object] = {
     "loop": False,
     "takes": 3,
 }
-SOUND_FIELDS = {"id", "kind", "prompt", "chosen", "usedBy", "notes", *DEFAULTS}
+VOICE_FIELDS = {"voices", "voiceFilter", "voiceSettings"}
+SOUND_FIELDS = {"id", "kind", "prompt", "chosen", "usedBy", "notes", *DEFAULTS, *VOICE_FIELDS}
 
 
 @dataclass(frozen=True)
@@ -73,6 +80,11 @@ class Sound:
     used_by: str
     notes: str
     kind: str = "sfx"
+    # Voice lines only: one voice ID per take, an optional ElevenLabs filter preset
+    # (such as "bright_phone") and voice settings as sorted (name, value) pairs.
+    voices: tuple[str, ...] = ()
+    voice_filter: str | None = None
+    voice_settings: tuple[tuple[str, float], ...] = ()
 
     @property
     def extension(self) -> str:
@@ -96,6 +108,13 @@ class Sound:
         return [path for _, path in sorted(found)]
 
     def body(self) -> dict[str, object]:
+        if self.kind == "voice":
+            body: dict[str, object] = {"text": self.prompt, "model_id": self.model_id}
+            if self.voice_settings:
+                body["voice_settings"] = dict(self.voice_settings)
+            if self.voice_filter is not None:
+                body["audio_effects"] = {"filter_preset_id": self.voice_filter}
+            return body
         if self.kind == "music":
             body: dict[str, object] = {
                 "prompt": self.prompt,
@@ -118,6 +137,8 @@ class Sound:
     def fingerprint(self) -> str:
         """Hash of everything that changes the generated audio."""
         settings = {**self.body(), "output_format": self.output_format, "takes": self.takes}
+        if self.kind == "voice":
+            settings["voices"] = list(self.voices)
         return hashlib.sha256(json.dumps(settings, sort_keys=True).encode("utf8")).hexdigest()
 
 
@@ -189,6 +210,21 @@ def load_manifest(path: Path) -> list[Sound]:
             problems.append(f"{where}.prompt must be a non-empty string")
         chosen = entry.get("chosen")
         takes = settings["takes"]
+        voices = entry.get("voices", [])
+        voice_filter = entry.get("voiceFilter")
+        voice_settings = entry.get("voiceSettings", {})
+        if kind == "voice":
+            if not (isinstance(voices, list) and all(isinstance(v, str) and v for v in voices)
+                    and len(voices) == takes):
+                problems.append(f"{where}.voices must list one voice ID per take ({takes})")
+            if voice_filter is not None and not (isinstance(voice_filter, str) and voice_filter):
+                problems.append(f"{where}.voiceFilter must be null or a filter preset id")
+            if not (isinstance(voice_settings, dict)
+                    and all(name in VOICE_SETTING_NAMES and is_number(value) for name, value in voice_settings.items())):
+                problems.append(f"{where}.voiceSettings must map {', '.join(VOICE_SETTING_NAMES)} to numbers")
+        else:
+            for field in sorted(VOICE_FIELDS & set(entry)):
+                problems.append(f"{where}.{field} is only for voice lines")
         if chosen is not None and not (isinstance(chosen, int) and not isinstance(chosen, bool)
                                        and isinstance(takes, int) and 1 <= chosen <= takes):
             problems.append(f"{where}.chosen must be null or a take number from 1 to {takes}, got {chosen!r}")
@@ -199,8 +235,10 @@ def load_manifest(path: Path) -> list[Sound]:
             sounds.append(Sound(
                 id=sound_id,
                 prompt=prompt.strip(),
-                # The manifest's default model is a sound-effect one, so music has its own.
-                model_id=entry.get("modelId", MUSIC_MODEL) if kind == "music" else settings["modelId"],
+                # The manifest's default model is a sound-effect one, so music and voice
+                # lines have their own.
+                model_id=(entry.get("modelId", MUSIC_MODEL) if kind == "music"
+                          else entry.get("modelId", VOICE_MODEL) if kind == "voice" else settings["modelId"]),
                 output_format=settings["outputFormat"],
                 prompt_influence=float(settings["promptInfluence"]),
                 duration_seconds=None if settings["durationSeconds"] is None else float(settings["durationSeconds"]),
@@ -210,6 +248,9 @@ def load_manifest(path: Path) -> list[Sound]:
                 used_by=entry.get("usedBy", ""),
                 notes=entry.get("notes", ""),
                 kind=kind,
+                voices=tuple(voices) if kind == "voice" else (),
+                voice_filter=voice_filter if kind == "voice" else None,
+                voice_settings=tuple(sorted(voice_settings.items())) if kind == "voice" else (),
             ))
     if problems:
         raise ValueError("\n  ".join(["manifest problems:", *problems]))
@@ -238,8 +279,11 @@ def looks_like_audio(data: bytes, extension: str) -> bool:
     return data[:3] == b"ID3" or (len(data) > 1 and data[0] == 0xFF and data[1] & 0xE0 == 0xE0)
 
 
-def synthesize(sound: Sound, key: str) -> bytes:
-    base = MUSIC_API if sound.kind == "music" else API
+def synthesize(sound: Sound, key: str, take: int) -> bytes:
+    if sound.kind == "voice":
+        base = f"{TTS_API}/{urllib.parse.quote(sound.voices[take - 1], safe='')}"
+    else:
+        base = MUSIC_API if sound.kind == "music" else API
     url = f"{base}?{urllib.parse.urlencode({'output_format': sound.output_format})}"
     data = post(url, json.dumps(sound.body()).encode("utf8"), key)
     if not looks_like_audio(data, sound.extension):
@@ -258,6 +302,9 @@ def describe(sound: Sound) -> str:
     takes = f"{sound.takes} take{'' if sound.takes == 1 else 's'}"
     if sound.kind == "music":
         return f"music, {takes}, {duration}, {sound.model_id}, {sound.output_format}"
+    if sound.kind == "voice":
+        effect = f", {sound.voice_filter} filter" if sound.voice_filter else ""
+        return f"voice, {takes}, {sound.model_id}{effect}, {sound.output_format}"
     return f"{takes}, {duration}{loop}, influence {sound.prompt_influence:g}, {sound.output_format}"
 
 
@@ -373,7 +420,7 @@ def main() -> int:
         try:
             # Keep every take in memory until all succeed, so a failed run never
             # leaves a set mixing new and old takes.
-            clips = [synthesize(sound, key) for _ in range(sound.takes)]
+            clips = [synthesize(sound, key, take) for take in range(1, sound.takes + 1)]
         except RuntimeError as error:
             failures += 1
             print(f"FAILED {sound.id}: {error}")

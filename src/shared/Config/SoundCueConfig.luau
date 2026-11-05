@@ -85,10 +85,10 @@ local CUES: { [string]: Cue } = {
 	notify_good = ui(0.63, { assetId = "rbxassetid://115453089825903", minInterval = 0.25 }),
 	notify_problem = ui(0.15, { assetId = "rbxassetid://90139125106977", minInterval = 0.25 }),
 	item_acquired = ui(0.54, { assetId = "rbxassetid://110403936040834", minInterval = 0.08 }),
-	purchase_success = ui(0.6, { assetId = "rbxassetid://71022651526019", pitchJitter = 0 }),
+	purchase_success = ui(0.55, { assetId = "rbxassetid://92720425688382", pitchJitter = 0 }),
 	countdown_tick = ui(0.3, { assetId = "rbxassetid://140468067082029", pitchJitter = 0, minInterval = 0.2 }),
 	teleport_launch = ui(0.23, { assetId = "rbxassetid://96915713439185", pitchJitter = 0, voices = 1 }),
-	hit_confirm = ui(0.38, { assetId = "rbxassetid://139309703403112", minInterval = 0.03, voices = 3 }),
+	hit_confirm = ui(0.53, { assetId = "rbxassetid://77698698243110", minInterval = 0.03, voices = 3 }),
 	-- Stingers (2D)
 	day_start = ui(0.19, { assetId = "rbxassetid://110384277741607", pitchJitter = 0, voices = 1, minInterval = 2 }),
 	raid_alarm = ui(0.18, { assetId = "rbxassetid://102289504586431", pitchJitter = 0, voices = 1, minInterval = 2 }),
@@ -99,15 +99,15 @@ local CUES: { [string]: Cue } = {
 	eat_food = ui(0.9, { assetId = "rbxassetid://76678212144745", minInterval = 0.5, voices = 1 }),
 	sack_store = ui(0.57, { assetId = "rbxassetid://85053049694002", minInterval = 0.06, pitchJitter = 0.08 }),
 	item_grab = ui(1.0, { assetId = "rbxassetid://114728876350599", minInterval = 0.08 }),
-	jump_pushoff = ui(0.28, { assetId = "rbxassetid://134848754232134", minInterval = 0.15, pitchJitter = 0.08 }),
-	land_thud = ui(1.0, { assetId = "rbxassetid://72834278939676", minInterval = 0.15, pitchJitter = 0.08 }),
+	jump_pushoff = ui(0.29, { assetId = "rbxassetid://104795932413787", minInterval = 0.15, pitchJitter = 0.08 }),
+	land_thud = ui(0.72, { assetId = "rbxassetid://108928448478626", minInterval = 0.15, pitchJitter = 0.08 }),
 	oxygen_refill = ui(0.12, { assetId = "rbxassetid://74010585653017", minInterval = 3, voices = 1 }),
 	oxygen_critical = ui(
 		0.3,
 		{ assetId = "rbxassetid://95284181552929", pitchJitter = 0, minInterval = 2.5, voices = 1 }
 	),
 	dome_pass = ui(0.28, { assetId = "rbxassetid://117808430405386", minInterval = 0.6, voices = 1 }),
-	rifle_empty = ui(0.56, { assetId = "rbxassetid://96912421557075", minInterval = 0.2 }),
+	rifle_empty = ui(2.0, { assetId = "rbxassetid://120644703244823", minInterval = 0.2 }),
 	-- World (3D)
 	pickaxe_swing = world(0.5, 6, 70, { assetId = "rbxassetid://90932433700692", minInterval = 0.08 }),
 	ore_hit_rock = world(0.55, 6, 90, { assetId = "rbxassetid://72570149071935" }),
@@ -129,12 +129,11 @@ local CUES: { [string]: Cue } = {
 	alien_death = world(0.22, 12, 220, { assetId = "rbxassetid://103813987751417", minInterval = 0.05, voices = 3 }),
 	shield_hit = world(0.62, 30, 400, { assetId = "rbxassetid://135095274918572", minInterval = 0.06, voices = 4 }),
 	raid_drop_impact = world(
-		0.41,
+		0.47,
 		60,
 		900,
-		{ assetId = "rbxassetid://115009187483141", pitchJitter = 0.04, voices = 3, minInterval = 0.1 }
+		{ assetId = "rbxassetid://95596856691947", pitchJitter = 0.04, voices = 3, minInterval = 0.1 }
 	),
-	rescue_chime = world(0.25, 16, 200, { assetId = "rbxassetid://78066523244438", pitchJitter = 0, voices = 2 }),
 	generator_low_fuel = world(
 		0.2,
 		14,

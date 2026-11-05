@@ -30,8 +30,8 @@ return table.freeze({
 			raid = table.freeze({ Problem = true }),
 			-- RaidAudio.over (RaidPresentationController, on Cleared).
 			["raid-survived"] = table.freeze({ Good = true }),
-			-- rescue_chime (AstronautController) on Rescued and Delivered, sack_store on
-			-- Stored. The Shield Offline refusal keeps its cue.
+			-- RescueSystem's own rescue sound on Rescued and Delivered, sack_store on Stored.
+			-- The Shield Offline refusal keeps its cue.
 			rescue = table.freeze({ Good = true }),
 			-- The skipped days land with the day banner's day_start.
 			["rescue-bonus"] = table.freeze({ Good = true }),

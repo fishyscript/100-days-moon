@@ -120,8 +120,9 @@ log, both dates). Nothing here has been heard in a Studio playtest yet
     `AlienHitFlash`, `AlienDeathFlash` or `ShieldRippleFlash` template,
     skipped while `ReducedHudMotion` is on (the same split as the cache and
     craft flashes);
-  - the raid drop plays `raid_drop_impact`, and rescues play
-    `rescue_chime`.
+  - the raid drop plays `raid_drop_impact`. Rescues have no polish cue: the
+    human removed `rescue_chime` on 2026-11-05, so RescueSystem's own rescue
+    sound plays again.
   - [EnemySystem](EnemySystem.md) skips its replicated hit and kill sounds
     while `SERVER_HIT_SOUNDS_ENABLED` is false, so hits don't sound twice.
 - **Ambience**

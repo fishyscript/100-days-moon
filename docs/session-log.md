@@ -3030,7 +3030,7 @@ controls spec decision, then the raid pacing measurement.
     - the fallback says why it was used;
     - `luau_block` refuses long brackets instead of cutting a table short.
 - **Status:** the cutscene is complete as specced. The only stand-in left is the falling fireball.
-  **The human must save the place** to keep the cabin and shuttle templates.
+  The human saved the place afterwards, which keeps the cabin and shuttle templates (chat, 2026-11-05).
 - **Open (verify):**
   - bulky avatars against the harness bars, and the pilot's knees against the console;
   - two clients;

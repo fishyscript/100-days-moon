@@ -884,6 +884,7 @@ return table.freeze({
 			RAID_ENEMIES = "%d Enemies Left",
 			RAID_ENEMY = "1 Enemy Left",
 			RAID_SURVIVED = "Raid Survived!",
+			OXYGEN_LOW = "Oxygen Low — Head Back to the Shield!",
 			OXYGEN_CRITICAL = "Oxygen Critical — Get to the Shield!",
 			GENERATOR_LOW_FUEL = "Generator Fuel Low — Refuel It!",
 			BOUNDARY_CONTACT = "Field Boundary — Turn Back",

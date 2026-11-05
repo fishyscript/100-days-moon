@@ -38,6 +38,7 @@ local oxygenFalling = false
 local lastRefillCueAt = -math.huge
 local oxygenCritical = false
 local criticalCueRevision = 0
+local lowNoticeShown = false
 
 local function numberAttribute(name: string, fallback: number): number
 	local value = localPlayer:GetAttribute(name)
@@ -227,6 +228,7 @@ local function updateOxygenCues(): ()
 		cuePreviousValue = nil
 		cuePreviousMaximum = nil
 		oxygenFalling = false
+		lowNoticeShown = false
 		setOxygenCritical(false, false)
 		return
 	end
@@ -264,6 +266,18 @@ local function updateOxygenCues(): ()
 	end
 
 	local ratio = value / maximum
+	-- "Oxygen Low" shows once per drain through the ratio. A snapshot already below it (join,
+	-- respawn, cinematic end) only marks it shown; refilling past the hysteresis re-arms it.
+	if lowNoticeShown then
+		if ratio > OXYGEN_CUES.LOW_NOTICE_RATIO + OXYGEN_CUES.LOW_NOTICE_HYSTERESIS_RATIO then
+			lowNoticeShown = false
+		end
+	elseif ratio < OXYGEN_CUES.LOW_NOTICE_RATIO then
+		lowNoticeShown = true
+		if previousValue ~= nil and comparable and previousValue / maximum >= OXYGEN_CUES.LOW_NOTICE_RATIO then
+			HUDNotificationSources.Publish(HUDNotificationSources.OxygenLow())
+		end
+	end
 	if oxygenCritical then
 		if ratio > OXYGEN_CUES.CRITICAL_RATIO + OXYGEN_CUES.CRITICAL_HYSTERESIS_RATIO then
 			setOxygenCritical(false, false)

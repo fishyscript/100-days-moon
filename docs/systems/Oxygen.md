@@ -21,6 +21,32 @@ The HUD observes attributes; breathing additionally requires an active run, a li
 
 [GameConfig.luau](../../src/shared/Config/GameConfig.luau): `OXYGEN.MAX`, `STARTING`, `REFILL_SECONDS`, `DRAIN_PER_SECOND`, `SPRINT_DRAIN_MULTIPLIER`, `TUTORIAL_DRAIN_MULTIPLIER`, `LOW_WARNING_RATIO`, `SUFFOCATION_DAMAGE_PER_SECOND`, `UPDATE_INTERVAL_SECONDS`; `SPRINT.MOVEMENT_SPEED_THRESHOLD`; `RUN_OPENING.ATTRIBUTES`, `PHASES`, and `REFUELING`. Capacity definitions come from `UPGRADES` through UpgradeCatalog. Client presentation reads `AUDIO.BREATHING`, `AUDIO.GENERAL`, `VISOR`, `HUD.OXYGEN_WARNING`, `HUD.LUNAR_STYLE`, `HUNGER`, and opening/cinematic HUD settings. [Server reads](../../src/server/Systems/Oxygen.luau), [HUD reads](../../src/client/Controllers/VitalsHUDController.luau), [audio reads](../../src/client/Controllers/BreathingAudioController.luau)
 
+## Low-oxygen warnings (2026-11-05)
+
+The client warns in three steps as the tank drains (all in
+[VitalsHUDController](../../src/client/Controllers/VitalsHUDController.luau)):
+
+| Share of tank | What happens | Config |
+|---|---|---|
+| 30% | "Oxygen Low — Head Back to the Shield!", once per drain, with the normal notification sound | `AmbienceConfig.OXYGEN.LOW_NOTICE_RATIO` |
+| 25% | The low-oxygen warning sound starts looping; the once-per-run upgrade tip | `GameConfig.OXYGEN.LOW_WARNING_RATIO` |
+| 10% | "Oxygen Critical — Get to the Shield!", silent, repeating every 10 s | `AmbienceConfig.OXYGEN.CRITICAL_RATIO` |
+
+The 30% notice is release list item 7 ("Notify the player about their oxygen being low
+once there is only 30% left of it"). Details:
+- It shows only when oxygen drains through 30% between two comparable snapshots. A
+  snapshot already below 30% after a join, respawn, cinematic or capacity change only
+  marks it shown.
+- It shows again only after the tank refills past 35% (`LOW_NOTICE_HYSTERESIS_RATIO`).
+- It keeps the notification sound, because the warning loop hasn't started at 30%. The
+  critical notice and low fuel are silent by the human's choice.
+
+**Tests:** `tools/ambience/run-ambience-tests.mjs` covers draining through, bobbing
+around 30%, the re-arm, and hydration; both mutations are caught.
+
+**Studio:** a Play outside the dome drained from 32%, and the notice appeared with its red
+dot. Phone is (verify).
+
 ## Known issues
 
 - (verify) The configured breathing Sound must exist in SoundService; the controller warns and disables breathing if missing. Confirm playback and mobile warning presentation in Studio. [BreathingAudioController.luau](../../src/client/Controllers/BreathingAudioController.luau)

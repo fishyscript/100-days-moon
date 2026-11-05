@@ -62,6 +62,10 @@ return table.freeze({
 		CRITICAL_RATIO = 0.1,
 		CRITICAL_HYSTERESIS_RATIO = 0.03,
 		CRITICAL_REPEAT_SECONDS = 10,
+		-- Draining through this share of the tank shows "Oxygen Low" once (release list item 7,
+		-- 2026-11-05); it shows again only after the tank refills past it plus the hysteresis.
+		LOW_NOTICE_RATIO = 0.3,
+		LOW_NOTICE_HYSTERESIS_RATIO = 0.05,
 		-- A refill cue needs a fall first. A rise above this share of the tank in one
 		-- update is a respawn or reset, not the dome refilling the tank.
 		REFILL_MAX_STEP_RATIO = 0.25,

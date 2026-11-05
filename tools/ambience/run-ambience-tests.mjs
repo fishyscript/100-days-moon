@@ -95,6 +95,7 @@ local SoundCues = {
 -- Notifications are recorded by key, next to the sound cues.
 local HUDNotificationSources = {
   Publish = function(message: any): () table.insert(played, message.key) end,
+  OxygenLow = function(): any return { key = "oxygen-low" } end,
   OxygenCritical = function(): any return { key = "oxygen-critical" } end,
   GeneratorLowFuel = function(): any return { key = "generator-low-fuel" } end,
 }
@@ -121,6 +122,7 @@ local AmbienceConfig = loadSource(sources.AmbienceConfig, {
   Enum = EnumProxy,
 })
 expect(AmbienceConfig.OXYGEN.CRITICAL_RATIO < 0.25, "Critical oxygen sits below the low warning")
+expect(AmbienceConfig.OXYGEN.LOW_NOTICE_RATIO == 0.3, "Oxygen Low shows at 30% (release list item 7)")
 expect(AmbienceConfig.GENERATOR.LOW_FUEL_PERCENT <= 20, "Low fuel never starts above the restart charge")
 expect(#AmbienceConfig.RAID_STATES == 4, "Raid grade states resolve from GameConfig")
 
@@ -193,7 +195,28 @@ do
   update()
   expect(count("oxygen_refill") == 2, "A respawn refill is a snapshot, not a refill cue")
 
+  -- Oxygen Low at 30% of 45 (13.5): once per drain, re-armed above 35% (15.75).
+  expect(count("oxygen-low") == 0, "No low notice above 30%")
   attrs.IsInsideShield = false
+  attrs.Oxygen = 14
+  update()
+  expect(count("oxygen-low") == 0, "Still above 30%")
+  attrs.Oxygen = 13
+  update()
+  expect(count("oxygen-low") == 1, "Draining through 30% shows Oxygen Low")
+  attrs.Oxygen = 12
+  update()
+  attrs.Oxygen = 13.6
+  update()
+  attrs.Oxygen = 13
+  update()
+  expect(count("oxygen-low") == 1, "Bobbing around 30% doesn't repeat it")
+  attrs.Oxygen = 16
+  update()
+  attrs.Oxygen = 13
+  update()
+  expect(count("oxygen-low") == 2, "Refilling past the hysteresis re-arms it")
+
   attrs.Oxygen = 10
   update()
   attrs.Oxygen = 4
@@ -216,6 +239,7 @@ do
   world.RunState = "Active"
   update()
   expect(count("oxygen-critical") == 3, "A snapshot already critical does not play on hydration")
+  expect(count("oxygen-low") == 2, "A snapshot already low does not show Oxygen Low on hydration")
   advance(AmbienceConfig.OXYGEN.CRITICAL_REPEAT_SECONDS)
   expect(count("oxygen-critical") == 4, "A snapshot already critical arms the repeat")
   world.RaidCinematicActive = true

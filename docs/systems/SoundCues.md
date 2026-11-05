@@ -76,7 +76,8 @@ log, both dates). Nothing here has been heard in a Studio playtest yet
     most urgent kind plays (`NOTIFICATIONS.KIND_PRIORITY`).
     `NOTIFICATIONS.QUIET_KINDS` keeps a notice silent where another sound
     already marks the moment: `raid`, `raid-survived`, `rescue` (Good only),
-    `rescue-bonus`, `training` and `oxygen-hint`.
+    `rescue-bonus`, `training` and `oxygen-hint`. `oxygen-low` (30%, 2026-11-05)
+    is deliberately not quiet: the warning loop hasn't started at 30%.
   - [HotbarController](../../src/client/Controllers/HotbarController.luau)
     plays `sack_store` for stores and `ui_error` for refused input.
     `ClaimItemCue` keeps a pickup from playing both `item_acquired` and the
@@ -152,8 +153,10 @@ log, both dates). Nothing here has been heard in a Studio playtest yet
     plays jump and landing sounds and dust.
   - [VitalsHUDController](../../src/client/Controllers/VitalsHUDController.luau)
     plays the oxygen refill cue, which waits `OXYGEN.REFILL_DELAY_SECONDS` so
-    it lands after the visor opens. Critical oxygen shows an "Oxygen Critical"
-    notification every `OXYGEN.CRITICAL_REPEAT_SECONDS` (10). Low generator
+    it lands after the visor opens. Draining through `OXYGEN.LOW_NOTICE_RATIO`
+    (30%) shows "Oxygen Low" once, with the normal Problem sound; it re-arms above
+    35% ([Oxygen](Oxygen.md#low-oxygen-warnings-2026-11-05)). Critical oxygen shows
+    an "Oxygen Critical" notification every `OXYGEN.CRITICAL_REPEAT_SECONDS` (10). Low generator
     fuel shows a "Generator Fuel Low" one every `GENERATOR.LOW_FUEL_REPEAT_SECONDS`
     (20), from
     [GeneratorAmbienceController](../../src/client/Controllers/GeneratorAmbienceController.luau).

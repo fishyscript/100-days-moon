@@ -3325,3 +3325,28 @@ controls spec decision, then the raid pacing measurement.
     missing rifle touch hold, which was added.
 - **Open (verify):** touch holds on a phone for the knife and rifle, and an R2 hold.
 - **Next:** release item 7, the low-oxygen warning at 30%.
+
+## 2026-11-05 - Claude - Release list item 7: "Oxygen Low" at 30%
+
+- **Ask:** "Notify the player about their oxygen being low once there is only 30% left
+  of it" ([release list](qa/2026-11-05-release-list.md)).
+- **Found:** the existing warnings started lower. The warning loop and the once-per-run
+  upgrade tip start at 25%, and the silent repeating "Oxygen Critical" notice at 10%.
+- **What changed:**
+  - "Oxygen Low — Head Back to the Shield!" (Problem kind, normal sound) shows once each
+    time oxygen drains through 30%, and re-arms above 35%.
+  - The config is `AmbienceConfig.OXYGEN.LOW_NOTICE_RATIO` and
+    `LOW_NOTICE_HYSTERESIS_RATIO`. The copy is `HUDConfig...COPY.OXYGEN_LOW`, and the
+    source is `HUDNotificationSources.OxygenLow()`.
+  - Note: [Oxygen](systems/Oxygen.md#low-oxygen-warnings-2026-11-05).
+- **Checks:**
+  - The ambience runner passes (40), and both mutations are caught.
+  - The vitals, survival and notification runners pass.
+  - The only type error is the pre-existing one in HUDNotificationSources.
+  - Studio: the notice appeared while draining from 32% outside the dome.
+  - Fresh Claude reviewer: nothing blocking.
+    - It checked the gating, the queue's replace-by-key behaviour, and spam.
+    - No tutorial prompt duplicates the notice.
+    - The SoundCues doc now covers the 30% notice.
+- **Open (verify):** phone.
+- **Next:** release item 8, reducing the time between waves.

@@ -196,6 +196,11 @@ function Sources.OxygenHint(hasBracelet: boolean): Message
 	)
 end
 
+-- Keeps the normal notification sound: at 30% the low-oxygen warning loop hasn't started yet.
+function Sources.OxygenLow(): Message
+	return message("oxygen-low", COPY.OXYGEN_LOW, "Problem", CONFIG.PROBLEM_SECONDS)
+end
+
 function Sources.OxygenCritical(): Message
 	return message("oxygen-critical", COPY.OXYGEN_CRITICAL, "Problem", CONFIG.PROBLEM_SECONDS)
 end

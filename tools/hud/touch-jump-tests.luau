@@ -466,6 +466,14 @@ sprintWorld:SetAttribute("RunState", "Active")
 sprintPlayer:SetAttribute("IsAlive", false)
 expect(not sprintButton.Visible, "Death keeps Sprint hidden")
 sprintPlayer:SetAttribute("IsAlive", true)
+expect(sprintButton.Visible, "Sprint shows again after respawn")
+-- Release list item 9: touch Drop Item takes Sprint's "Above" slot while it shows.
+touchDropShown = true
+touchDropChanged.Event:Fire(true)
+expect(not sprintButton.Visible, "Drop Item hides Sprint so the two never overlap")
+touchDropShown = false
+touchDropChanged.Event:Fire(false)
+expect(sprintButton.Visible, "Sprint returns when Drop Item hides")
 sprintInput.TouchEnabled = false
 expect(not sprintButton.Visible, "Desktop keeps touch Sprint hidden")
 binding("Sprint", Enum.UserInputState.Begin, nil)

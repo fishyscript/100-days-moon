@@ -181,6 +181,9 @@ local pendingDraggedItem=nil
 local dragUsesTouch=true
 local endingDrag=false
 local draggedFuelAtIntake=false
+-- Drop Item's shared-slot signal for Sprint (release list item 9).
+local touchDropShown=false
+local touchDropShownChanged={Fire=function() end}
 local UserInputService={TouchEnabled=true,GetFocusedTextBox=function() return nil end}
 local localPlayer={UserId=101,GetAttribute=function(_,name) return if name=="IsAlive" then true else 0 end}
 local GameConfig={CRAFTING={OUTPUT_DRAG_AUTHORIZED_ATTRIBUTE_NAME="Authorized",OUTPUT_DRAG_AUTHORIZED_USER_ID_ATTRIBUTE_NAME="Owner"},WORLD_ITEMS={RELEASE_PREDICTION_HANDOFF_SECONDS=0.1},SACK={STORE_KEY_CODE="F"},LOADOUT={DROP_KEY_CODE="Q",DROP_GAMEPAD_KEY_CODE="Y"}}

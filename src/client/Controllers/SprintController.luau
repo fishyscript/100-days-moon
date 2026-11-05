@@ -9,6 +9,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
+local InteractionController = require(script.Parent.InteractionController)
 
 local SPRINT_ACTION_NAME = "Sprint"
 
@@ -57,9 +58,13 @@ updateButton = function(): ()
 	local aliveInRun = isAliveInRun()
 	local craftingActive = isCraftingLocked()
 	local available = aliveInRun and not craftingActive and getHunger() > 0
+	-- Drop Item uses the same "Above" slot while a carried item can be dropped on touch.
 	VisualSystem.SetMobileActionVisible(
 		sprintButton,
-		UserInputService.TouchEnabled and aliveInRun and not craftingActive
+		UserInputService.TouchEnabled
+			and aliveInRun
+			and not craftingActive
+			and not InteractionController.IsTouchDropShown()
 	)
 	local state = if not available then "NotReady" elseif isSprinting() then "On" else "Ready"
 	VisualSystem.SetActionButtonState(sprintButton, available, available and isSprinting(), state)
@@ -100,6 +105,9 @@ function SprintController.Init(): ()
 	VisualSystem.BindMobileActionToJump(sprintButton, "Above")
 	sprintButton.Activated:Connect(function(): ()
 		requestSprint(not isSprinting())
+	end)
+	InteractionController.OnTouchDropShownChanged(function(): ()
+		updateButton()
 	end)
 
 	ContextActionService:BindAction(SPRINT_ACTION_NAME, handleSprintAction, false, Enum.KeyCode.LeftShift)

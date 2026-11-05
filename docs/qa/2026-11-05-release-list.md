@@ -20,7 +20,7 @@ condensed from the list.
 | 6 | Hold to attack, like hold to mine | Done 2026-11-05: the knife repeats while held, and the rifle now also does on touch ([note](../systems/MeleeSystem.md)); touch (verify) |
 | 7 | Warn the player when oxygen drops to 30% | Done 2026-11-05: "Oxygen Low" notice at 30% ([note](../systems/Oxygen.md)) |
 | 8 | Reduce the time between waves | Done 2026-11-05: wave break 6 s to 2 s, group stagger 0.75 s to 0.5 s; raid frequency unchanged ([note](../systems/RaidDirector.md)) |
-| 9 | Let players drop food, not only eat it | |
+| 9 | Let players drop food, not only eat it | Done 2026-11-05: touch shows Drop Item while carrying food (and batteries, upgrades, weapons) ([note](../systems/WorldItemSystem.md)); phone (verify) |
 | 10 | Health bars on ores | |
 | 11 | Fix the mob health bars | |
 | 12 | An "infinite" mode past day 100: the last two starting areas become infinite, and the normal mode stays as it is (or gets a history) | |

@@ -86,6 +86,9 @@ local packets = {}
 local shown = false
 local target = t1
 local env = {
+	-- Drop Item's shared-slot signal for Sprint (release list item 9).
+	touchDropShown = false,
+	touchDropShownChanged = { Fire = function() end },
 	HUDConfig = hudConfig,
 	TouchActionPresentation = touchPresentation,
 	HUDNotificationSources = notificationSources,

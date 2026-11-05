@@ -3371,3 +3371,29 @@ controls spec decision, then the raid pacing measurement.
 - **Open (verify):** the feel of a real raid with the new break (fast mode uses its own
   timings).
 - **Next:** release item 9, dropping food.
+
+## 2026-11-05 - Claude - Release list item 9: drop food on touch
+
+- **Ask:** "when you pick up food you can't drop it at all but you can only eat so add
+  dropping to food" ([release list](qa/2026-11-05-release-list.md)).
+- **Found:** desktop could already drop by releasing the mouse. On touch, the primary
+  button eats a carried consumable (and recharges, uses upgrades, picks up weapons),
+  and the touch `DROP ITEM` button showed only for crafting outputs.
+- **What changed:** `InteractionController.updateMobileControls` shows `DROP ITEM` on a
+  touch carry whenever the primary button uses the item, outside crafting-output
+  interaction. A test case was added to the bracelet interaction runner.
+  - Note: [WorldItemSystem](systems/WorldItemSystem.md).
+- **Checks:**
+  - The bracelet interaction (111), crafting action, crafting touch layers, pickup
+    selection, drag acceptance, first-raid and touch-button runners pass. The mutant
+    fails.
+  - luau-lsp shows only the pre-existing InteractionController and SprintController
+    errors.
+  - Fresh Claude reviewer: one medium. Drop Item and Sprint both bind "Above", so they'd
+    overlap. Sprint now hides while Drop Item shows (`IsTouchDropShown`, checked in the
+    touch-button runner).
+  - The server's `EndDrag` accepts these items, and tutorial reservations are
+    unaffected.
+- **Open (verify):** on a phone; touch can't be driven from Studio's tools.
+- **Next:** the human asked for the alien health bars first (too small and hard to see on
+  fast aliens), then the same bars on ores (items 11 then 10).

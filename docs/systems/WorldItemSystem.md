@@ -18,6 +18,35 @@ system assigned during the grace is left alone. Tests:
 [run-release-grace-tests.mjs](../../tools/bug-reports/run-release-grace-tests.mjs)
 passed offline on 2026-10-30. No Studio playtest of this is recorded (verify).
 
+## Dropping food and other used items on touch (2026-11-05)
+
+Release list item 9: "when you pick up food you can't drop it at all but you can only
+eat so add dropping to food" (testers playing together, likely on phones).
+- **Desktop already worked:** a carried item drops when the mouse is released, and `E`
+  eats.
+- **The touch gap:** the primary action button eats a carried consumable instead of
+  dropping it. It also recharges with a Battery, uses an upgrade and picks up a loadout
+  weapon. The separate `DROP ITEM` button (`dropButton`, wired to `_requestEndDrag`) only
+  showed for crafting outputs, so none of these carried items could be dropped on touch.
+- **The fix:** `updateMobileControls` now shows `DROP ITEM` on a touch carry whenever the
+  primary button uses the carried item, outside crafting-output interaction. It uses the
+  same predicate as `_activatePrimaryInteract`; the two are written out twice on purpose,
+  because offline harnesses extract each function on its own. Crafting outputs keep
+  their rule. The primary button still eats, recharges, uses or picks up as before.
+- **Shared slot with Sprint:** the touch layout has three slots: Right (the primary
+  button), Secondary (Store or Drop Last) and Above (Sprint). `DROP ITEM` is bound
+  "Above", so a review found it would sit exactly on Sprint.
+  - Sprint now hides while `DROP ITEM` shows, through
+    `InteractionController.IsTouchDropShown` and `OnTouchDropShownChanged`.
+  - So you can't sprint while carrying food or another used item on touch.
+- **Tests:** the touch-button runner checks the Sprint hand-off (25 Sprint checks).
+  `tools/onboarding/run-bracelet-interaction-tests.mjs` (111) covers: food shows
+  the button, the primary button still eats, and the button stays hidden for ordinary
+  items, desktop carries, drop endings, crafting and an empty hand. A mutant without the
+  new rule fails.
+- **(verify):** on a phone; Studio's tools can't simulate touch.
+- Source: [InteractionController](../../src/client/Controllers/InteractionController.luau).
+
 ## Touch action presentation (2026-10-18)
 
 Primary and Store presentation now return structured action/display labels,

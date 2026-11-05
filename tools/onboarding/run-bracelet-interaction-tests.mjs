@@ -228,6 +228,32 @@ expect(primaryButton.Text=='No Charge' and primaryButton.state=='NotReady','empt
 expect(#notices==fuelCount,'plain not-ready actions published false blocked reasons')
 env.primaryToolActions={};actions.mobile()
 expect(not primaryButton.Visible,'missing action visibility changed')
+
+-- Release list item 9: touch can drop items the primary button eats or uses.
+local dropButton={}
+env.dropButton=dropButton
+local food=item('RationBar')
+env.isConsumable=function(candidate)return candidate==food end
+env.activeDraggedItem=coal;env.dragUsesTouch=true;env.endingDrag=false;actions.mobile()
+expect(not dropButton.Visible,'ordinary carried coal shows Drop Item although its primary button drops it')
+env.activeDraggedItem=food;actions.mobile()
+expect(dropButton.Visible and dropButton.Text=='Drop Item' and dropButton.Active,'carried food on touch has no way to drop it')
+local dropped=0
+controller._requestEndDrag=function()dropped+=1 end
+local eaten=0
+controller._requestContextDraggedItem=function()eaten+=1 end
+controller._activatePrimaryInteract()
+expect(eaten==1 and dropped==0,'the primary button stopped eating carried food')
+env.endingDrag=true;actions.mobile()
+expect(not dropButton.Visible,'Drop Item stayed up while the drop was ending')
+env.endingDrag=false;env.dragUsesTouch=false;actions.mobile()
+expect(not dropButton.Visible,'a desktop carry showed the touch Drop Item button')
+env.dragUsesTouch=true;env.isCraftingOutputInteractionActive=function()return true end;actions.mobile()
+expect(not dropButton.Visible,'crafting-output interaction showed Drop Item for a non-output item')
+env.isCraftingOutputInteractionActive=function()return false end
+env.isConsumable=function()return false end
+env.activeDraggedItem=nil;actions.mobile()
+expect(not dropButton.Visible,'Drop Item showed with nothing carried')
 print('PASS '..checks..' total structured touch presentation and notification checks')
 `;
 const mobileStart = client.indexOf('updateMobileControls = function()');

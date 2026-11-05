@@ -92,7 +92,20 @@ local environment: any = setmetatable({
 		end,
 	},
 }, { __index = getfenv() })
-local modules: any = { GameConfig = GameConfig }
+-- SprintController reads InteractionController for the shared "Above" slot (release list item 9).
+local touchDropShown = false
+local touchDropChanged = Instance.new("BindableEvent")
+local modules: any = {
+	GameConfig = GameConfig,
+	InteractionController = {
+		IsTouchDropShown = function(): boolean
+			return touchDropShown
+		end,
+		OnTouchDropShownChanged = function(callback: (boolean) -> ()): any
+			return touchDropChanged.Event:Connect(callback)
+		end,
+	},
+}
 environment.require = function(token: any): any
 	local name = if type(token) == "string" then token else token._path
 	if modules[name] then

@@ -289,6 +289,9 @@ itemHighlight.DepthMode = Enum.HighlightDepthMode.Occluded
 itemHighlight.Parent = interactionPresentationFolder
 local dragStateChanged = Instance.new("BindableEvent")
 local primaryToolTap = Instance.new("BindableEvent")
+-- The touch Drop Item button shares the "Above" slot with Sprint, which hides while it shows.
+local touchDropShownChanged = Instance.new("BindableEvent")
+local touchDropShown = false
 -- Tool controllers that take a touch hold on the primary button; the first to return true owns it.
 local primaryToolHoldHandlers: { (InputObject) -> boolean } = {}
 local primaryToolButton: GuiButton? = nil
@@ -1498,13 +1501,27 @@ updateMobileControls = function()
 	local sackHasItems = type(sackCountValue) == "number" and sackCountValue > 0
 	local loadoutItemDroppable = InteractionController.IsEquippedLoadoutItemDroppable()
 	if dropButton then
-		local showDrop = touchDragging
-			and not endingDrag
-			and isCraftingOutputInteractionActive()
-			and isReservedCraftedOutput(activeDraggedItem)
+		-- The primary button eats, recharges, uses or picks up these carried items (the same list
+		-- as _activatePrimaryInteract), so touch needs this button to drop them (release list
+		-- item 9: food could only be eaten). Crafting outputs keep their own rule.
+		local showDrop = touchDragging and not endingDrag
+		if showDrop then
+			if isCraftingOutputInteractionActive() then
+				showDrop = isReservedCraftedOutput(activeDraggedItem)
+			else
+				showDrop = isRechargeItem(activeDraggedItem)
+					or InteractionController._canUseUpgradeItem(activeDraggedItem)
+					or isLoadoutPickup(activeDraggedItem)
+					or isConsumable(activeDraggedItem)
+			end
+		end
 		VisualSystem.SetMobileActionVisible(dropButton, showDrop)
 		VisualSystem.SetMobileActionState(dropButton, showDrop, true)
 		setButtonText(dropButton, HUDConfig.TOUCH_BUTTONS.LABELS.DROP_ITEM)
+		if showDrop ~= touchDropShown then
+			touchDropShown = showDrop
+			touchDropShownChanged:Fire(showDrop)
+		end
 	end
 	if storeButton then
 		local presentation = InteractionController._getStoreActionText(activeDraggedItem)
@@ -2284,6 +2301,7 @@ function InteractionController._activatePrimaryInteract(): ()
 		if draggedFuelAtIntake then
 			InteractionController._requestEndDrag()
 		elseif
+			-- Keep in step with updateMobileControls' Drop Item rule.
 			isRechargeItem(activeDraggedItem)
 			or InteractionController._canUseUpgradeItem(activeDraggedItem)
 			or isLoadoutPickup(activeDraggedItem)
@@ -3201,6 +3219,15 @@ end
 
 function InteractionController.SetPickaxeStrikeResolver(resolver: () -> (() -> ())?)
 	preparePickaxeStrike = resolver
+end
+
+-- Whether the touch Drop Item button is showing; it takes the "Above" slot from Sprint.
+function InteractionController.IsTouchDropShown(): boolean
+	return touchDropShown
+end
+
+function InteractionController.OnTouchDropShownChanged(callback: (boolean) -> ()): RBXScriptConnection
+	return touchDropShownChanged.Event:Connect(callback)
 end
 
 function InteractionController.OnPrimaryToolTap(callback: () -> ()): RBXScriptConnection

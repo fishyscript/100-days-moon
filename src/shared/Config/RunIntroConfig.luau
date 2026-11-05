@@ -11,6 +11,7 @@ type Shot = {
 	space: string?,
 	tracksShuttle: boolean?,
 	trackBlendSeconds: number?,
+	blendInSeconds: number?,
 	startsAt: number,
 	endsAt: number,
 	fieldOfView: number,
@@ -190,10 +191,13 @@ return table.freeze({
 			startsAt = 52.3,
 			endsAt = 62.9,
 			fieldOfView = 60,
-			-- Starts close behind the centre astronaut (the local player), then pulls back and
-			-- up as the title comes in. The crew walk away from camp, toward the crash, so the
-			-- camp's red emergency light stays behind the camera.
-			moveStartsAt = 54,
+			-- Glides in from the fall camera instead of cutting (the human found the cut abrupt,
+			-- chat 2026-11-05): both look toward the crash, and the crew stand in front of it.
+			-- It settles close behind the centre astronaut (the local player), then pulls back
+			-- and up as the title comes in. The crew walk away from camp, toward the crash, so
+			-- the camp's red emergency light stays behind the camera.
+			blendInSeconds = 2.4,
+			moveStartsAt = 55.5,
 			followsWalk = true,
 			-- The pull-back rises over the camp, so the real characters are hidden anyway.
 			showsCamp = true,
@@ -413,7 +417,7 @@ return table.freeze({
 		-- comes down, on the stage.
 		IMPACT = {
 			AT = 51,
-			-- Over before the cut to the walk, whose camera would see the near stage.
+			-- Over before the walk's glide moves the camera off the near stage's centre.
 			FLASH_SECONDS = 1.2,
 			START_DIAMETER = 2,
 			END_DIAMETER = 14,
@@ -524,7 +528,9 @@ return table.freeze({
 			Vector3.new(5, 0, 47.5),
 			Vector3.new(-9.5, 0, 50),
 			Vector3.new(9.5, 0, 50),
-			Vector3.new(0, 0, 52.5),
+			-- Ahead of the centre, toward the crash, so it never stands between the walk's
+			-- camera and the local player.
+			Vector3.new(0, 0, 45),
 		},
 		GROUND_RAY_HEIGHT_STUDS = 40,
 		GROUND_RAY_DEPTH_STUDS = 80,

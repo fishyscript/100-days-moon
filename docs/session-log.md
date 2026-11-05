@@ -2845,3 +2845,70 @@ controls spec decision, then the raid pacing measurement.
     is off;
   - the swing cue is now 3D on the root part;
   - Hunger rising from another source inside the eat window would chime.
+
+## 2026-11-05 - Claude - Run intro: glide from the crash into the walk
+
+- **Ask:** the human liked the revision 2 timing pass except "the abrupt transition from
+  selene 12 crashing to the character walking away" (chat, 2026-11-05).
+- **What changed:**
+  - **The cut is now one camera move.** `TheWalk` has `blendInSeconds = 2.4`.
+    `RunIntroShotRules.GetBlendInAlpha` eases from 0 to 1, and `RunIntroController.updateShot`
+    lerps the camera and field of view from where the previous shot ended to the walk's pose.
+  - **Refactor:** the per-shot camera maths moved into `getShotFrame`, so the controller can
+    find where the previous shot ended.
+  - **Timing:** the impact holds 1.3 s before the glide, and the pull-back starts at 55.5.
+    Reduced motion keeps the hard cut.
+  - **Slot 6** moved ahead of the centre, so in a full party it can't stand between the walk
+    camera and the local player.
+- **Checks:**
+  - All 33 rules reports pass; `RunIntroShotRulesTests` has 498 cases, covering the blend, the
+    impact beat and the slot.
+  - luau-lsp and `stylua --check` are clean.
+  - Two Plays in Studio, solo, seed 104729. A probe saw no camera step over 2 studs or 8° from
+    50 to 57 s. Frames show the impact hold and the settle behind the player.
+- **Review:** a fresh Claude reviewer found nothing medium or high. Fixed from its lows: the
+  fall's end frame is cached on the session instead of recomputed each frame, the cut test
+  covers every other shot, and a stale comment was corrected. Left open: slot 3 may hide a
+  left-leaning impact in parties of 3+ during the hold (verify with a full party).
+- **Status:** done. The human hasn't seen the glide yet.
+- **Next:** the human's verdict on the glide, then build step 2, the cabin set (sample render
+  first).
+
+## 2026-11-05 - Claude - Dark visor for every player; cutscene copies keep the face cover
+
+- **Ask:** the human reported that players "lose their visor and get these weird eyebrow
+  parts", in the cutscene and in multiplayer (chat, 2026-11-05).
+- **Found:**
+  - **The look depends on the appearance path.** Studio close-ups of the StarterCharacter
+    covered all three paths:
+    - default: the dark face cover behind the green glass visor;
+    - face only, for an avatar with no hair: the face cover comes off, the cap stays, and its
+      black `ForeheadBand` reads as eyebrows;
+    - face and hair: the face cover and cap come off.
+
+    With a real face behind it, the transparency-0.8 visor reads as missing.
+  - **The cutscene copies were broken.** The face cover is held on with a `RigidConstraint`,
+    and `RunIntroSystem.copyForIntro` stripped every `Constraint`. So every copy looked
+    face-only, including the human's, whose own character is on the default path
+    (`HairOutsideHelmetBounds`).
+- **What changed:**
+  - `PLAYER_APPEARANCE.ADAPT_PLAYER_FACES = false`: the human chose the dark visor for
+    everyone. `PlayerAppearanceSystem.setupPlayer` returns early with the fallback reason
+    `Disabled`.
+  - The intro copier keeps `RigidConstraint` and `AnimationConstraint`, and strips every other
+    constraint and body mover.
+  - A dead or ragdolled character is copied as the template instead.
+  - A fresh Claude reviewer found nothing of medium or high severity. Two of its lows became
+    the allowlist and the ragdoll check.
+  - The template pilot and the stand-ins now keep their AnimationConstraint joints. They used
+    to fall apart on the client, so the pilot shot will look different (verify).
+- **Checks:**
+  - All 33 rules reports pass. luau-lsp shows nothing new; the type errors already in
+    `PlayerAppearanceSystem` are in code this change didn't touch.
+  - **Not played in Studio.** The Game Studio is synced to the polish branch's worktree, through
+    the Rojo server the [Game VFX and sound effects](#local_092c482f-2f28-4676-8ea4-e4984cb73acb)
+    session started on 34874. That session was using Studio, and its tree has neither this fix
+    nor the glide (`5cb858a`).
+- **Next:** once the polish branch merges this branch, or Studio reconnects to this
+  checkout's Rojo on 34872, play a run and check that the face cover is on everyone, in game
+  and in the cutscene.

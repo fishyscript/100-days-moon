@@ -17,6 +17,7 @@ export type Shot = {
 	space: string?,
 	tracksShuttle: boolean?,
 	trackBlendSeconds: number?,
+	blendInSeconds: number?,
 	startsAt: number,
 	endsAt: number,
 	fieldOfView: number,
@@ -75,6 +76,16 @@ function Rules.GetCameraFrame(shot: Shot, alpha: number, landing: CFrame, follow
 	local position = shot.fromPosition + (shot.toPosition - shot.fromPosition) * alpha + follow
 	local target = shot.fromTarget + (shot.toTarget - shot.fromTarget) * alpha + follow
 	return CFrame.lookAt(landing * position, landing * target, Vector3.yAxis)
+end
+
+-- How far a shot has blended in from the end of the shot before it: 1 once it's in, and
+-- always 1 for a hard cut. Reduced motion keeps hard cuts.
+function Rules.GetBlendInAlpha(shot: Shot, elapsed: number, reducedMotion: boolean): number
+	local seconds = shot.blendInSeconds
+	if reducedMotion or seconds == nil or seconds <= 0 then
+		return 1
+	end
+	return smooth(math.clamp((elapsed - shot.startsAt) / seconds, 0, 1))
 end
 
 -- A shot's own target at `alpha`, in its space.

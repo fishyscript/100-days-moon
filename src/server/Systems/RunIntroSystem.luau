@@ -32,9 +32,15 @@ local STRIPPED_CLASSES = {
 	"BillboardGui",
 	"SurfaceGui",
 	"Highlight",
-	"Constraint",
 	"BodyMover",
 }
+-- Constraints are stripped unless they only hold parts together. The authored face cover is
+-- held on with a RigidConstraint, and the template rig is driven by AnimationConstraints;
+-- stripping them left bare faces and loose limbs. Anything else, such as a mover Roblox adds
+-- later, is stripped by default.
+local KEPT_CONSTRAINTS = { "RigidConstraint", "AnimationConstraint" }
+-- RagdollUtility's marker: a ragdolled character is copied as the template instead.
+local RAGDOLL_STATE_NAME = "RagdollUtilityState"
 
 type Landing = { frame: CFrame, wreckYaw: number }
 
@@ -132,12 +138,26 @@ local function refreshSkip()
 end
 
 local function isStripped(instance: Instance): boolean
+	if instance:IsA("Constraint") then
+		for _, className in KEPT_CONSTRAINTS do
+			if instance:IsA(className) then
+				return false
+			end
+		end
+		return true
+	end
 	for _, className in STRIPPED_CLASSES do
 		if instance:IsA(className) then
 			return true
 		end
 	end
 	return false
+end
+
+-- A dead or ragdolled character would be copied limp, so it isn't copied at all.
+local function isCopyable(character: Model): boolean
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0 and character:FindFirstChild(RAGDOLL_STATE_NAME, true) == nil
 end
 
 -- A still copy for the cutscene: anchored at the root, no collisions, nothing that runs.
@@ -220,7 +240,8 @@ local function syncCrewModels()
 		if order < CONFIG.MAX_CREW and isRequired(player) then
 			order += 1
 			local model: Instance? = byUserId[player.UserId]
-			local character = player.Character
+			local found = player.Character
+			local character = if found and isCopyable(found) then found else nil
 			-- A stand-in from the template gives way to the real character once it has loaded.
 			if model and model:GetAttribute(CREW.FROM_TEMPLATE_ATTRIBUTE) == true and character then
 				local real = copyForIntro(character)

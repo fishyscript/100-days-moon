@@ -115,6 +115,21 @@ function Tests.Run(): { casesTested: number }
 		Rules.GetFollowSeconds(walk, walk.startsAt, true) == Rules.GetFollowSeconds(walk, walk.endsAt, true),
 		"reduced motion holds still"
 	)
+	-- The walk glides in from the fall instead of cutting, then holds close before pulling out.
+	local blendIn = walk.blendInSeconds :: number
+	expect(config.SHOTS[#config.SHOTS - 1].id == "TheFall", "the walk follows the fall")
+	expect(Rules.GetBlendInAlpha(walk, walk.startsAt, false) == 0, "the walk opens where the fall ended")
+	expect(Rules.GetBlendInAlpha(walk, walk.startsAt + blendIn, false) == 1, "the glide settles")
+	expect(Rules.GetBlendInAlpha(walk, walk.startsAt, true) == 1, "reduced motion keeps a hard cut")
+	for index = 1, #config.SHOTS - 1 do
+		local other = config.SHOTS[index]
+		expect(Rules.GetBlendInAlpha(other, other.startsAt, false) == 1, `{other.id} cuts in`)
+	end
+	expect(walk.startsAt + blendIn < (walk.moveStartsAt :: number), "the glide settles before the pull-out")
+	expect(
+		config.SHOTS[#config.SHOTS - 1].endsAt - config.SKY_STAGE.IMPACT.AT >= 1,
+		"a beat on the impact before the glide"
+	)
 	local walkSeconds = walk.endsAt - walk.startsAt
 	local closeUp = Rules.GetCameraFrame(walk, 0, CFrame.identity, 0)
 	local pulledOut = Rules.GetCameraFrame(walk, 1, CFrame.identity, walkSeconds)
@@ -368,6 +383,12 @@ function Tests.Run(): { casesTested: number }
 	end
 
 	expect(crew.STAND_POINTS[1].X == 0, "slot 1, the local player, stands in the centre")
+	local walkCamera = walk.fromPosition
+	for index = 2, config.MAX_CREW do
+		local stand = crew.STAND_POINTS[index]
+		local between = stand.Z > crew.STAND_POINTS[1].Z and stand.Z < walkCamera.Z and math.abs(stand.X) < 2.5
+		expect(not between, "nobody stands between the walk's camera and the local player")
+	end
 	expect(crew.FIRST_STEP_AT >= ramp.OPENS_AT + ramp.OPEN_SECONDS, "the crew wait for the ramp to open")
 
 	-- Cabin: one seat per crew member, inside the bay, facing across it.

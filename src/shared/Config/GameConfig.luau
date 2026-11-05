@@ -2254,9 +2254,11 @@ local GameConfig = {
 			STATUS_GAP_PIXELS = 14,
 			STATUS_TEXT_SIZE = 24,
 			STATUS_TRANSPARENCY = 0.15,
-			STATUS_LOADING_TEXT = "Landing the Shuttle…",
+			-- Empty since the run intro shows the landing (chat, 2026-11-05).
+			STATUS_LOADING_TEXT = "",
 			STATUS_READY_TEXT = "Ready!",
 			STATUS_FORMAT = "%s  %d%%",
+			STATUS_PERCENT_FORMAT = "%d%%",
 
 			-- Timing. The sequence is the minimum time on screen; it runs faster once the game is
 			-- ready, and it carries the bar to SEQUENCE_PROGRESS_WEIGHT before readiness fills it.

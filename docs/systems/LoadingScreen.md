@@ -39,7 +39,9 @@ awful" and said didn't fit the HUD style (chat, 2026-10-19).
     Each tip types at 40 cps, then the dot bounces in (Bounce Out). The tip
     holds, fades, and the next one starts.
   - **Progress:** a brush-line track with a clipped fill and the status
-    "Landing the Shuttle… N%", then "Ready!".
+    "N%", then "Ready!  100%". The "Landing the Shuttle…" label was dropped on
+    2026-11-05, because the run intro now shows the landing (chat;
+    [spec](../specs/run-intro-cutscene.md#loading-screen)).
   - **Exit:** the details fade out, then the whole screen fades. Under
     reduced motion every step is instant.
 - [LoadingTimeline.luau](../../src/loading/LoadingTimeline.luau) holds the

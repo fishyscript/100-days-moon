@@ -110,8 +110,10 @@ expect(near(Timeline.RemainingSequenceSeconds(CONFIG, 0, true), CONFIG.SEQUENCE_
 expect(Timeline.RemainingSequenceSeconds(CONFIG, CONFIG.SEQUENCE_PROGRESS_WEIGHT, false) == 0, "Nothing left at the weight")
 
 -- Status copy.
-expect(Timeline.StatusText(CONFIG, 0) == string.format(CONFIG.STATUS_FORMAT, CONFIG.STATUS_LOADING_TEXT, 0), "Loading status")
-expect(Timeline.StatusText(CONFIG, 0.625) == string.format(CONFIG.STATUS_FORMAT, CONFIG.STATUS_LOADING_TEXT, 62), "Percent rounds down")
+expect(Timeline.StatusText(CONFIG, 0) == "0%", "Loading status is the percentage alone")
+expect(Timeline.StatusText(CONFIG, 0.625) == "62%", "Percent rounds down")
+expect(not string.find(Timeline.StatusText(CONFIG, 0.5), "Landing", 1, true), "No landing text")
+expect(Timeline.StatusText({ STATUS_FORMAT = "%s  %d%%", STATUS_PERCENT_FORMAT = "%d%%", STATUS_LOADING_TEXT = "Loading", STATUS_READY_TEXT = "Ready!" }, 0.5) == "Loading  50%", "A label still shows when set")
 expect(Timeline.StatusText(CONFIG, 1) == string.format(CONFIG.STATUS_FORMAT, CONFIG.STATUS_READY_TEXT, 100), "Ready status at 100%")
 expect(Timeline.Tracked("AB", 2) == "A" .. utf8.char(0x200A) .. utf8.char(0x200A) .. "B", "Hair-space tracking")
 print(string.format("PASS loading screen timeline, layout, stars, shooting stars, tips and status (%d assertions)", checks))

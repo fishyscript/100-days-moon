@@ -1,8 +1,215 @@
 # Run intro cutscene: dropped off, then stranded
 
-Status: **approved 2026-10-30** with all six recommended decisions (chat).
-Build step 1, the timing pass, is done (2026-10-31); its playtest results are in
-[Timing pass results](#timing-pass-results-2026-10-31). Decisions are at the end.
+Status: **revision 2 proposed 2026-11-05, awaiting the human's approval.** Revision 1
+was approved 2026-10-30 and built through its sounds (results below). Where the two
+disagree, [Revision 2](#revision-2-proposed-2026-11-05) wins; the rest of this spec
+describes revision 1 as built.
+
+## Revision 2 (proposed 2026-11-05)
+
+### Why
+
+The human played revision 1 with its sounds and asked for a new flow (chat, 2026-11-05):
+
+- **The crew are blocks.** A box with a sphere stands in for each player. They want to
+  see their own character.
+- **It's too fast.** There isn't time to understand what's happening.
+- **The camp ending makes no sense.** There's no camp, only red light and a few glowing
+  parts that die.
+- **New opening:** the camera follows the ship at speed, then cuts inside, where one
+  astronaut per party member sits and a conversation explains why they're going: to
+  investigate the aliens.
+- **New middle:** after the explosion, the screen shakes and blurs for a few seconds.
+  Then the fireball falls and is seen hitting the ground. While it falls, Control asks
+  for a response, then the radio cuts off.
+- **New ending:** no camp and no power-down. The crew walks into the unknown Moon. The
+  camera starts close to the centre astronaut (the local player) and pulls back while
+  the current title animation plays.
+- **Loading screen:** drop "Landing the Shuttle…" and keep the tips.
+
+Their answers to four questions, same chat:
+
+- **Voice:** lines are voiced (ElevenLabs text-to-speech) and captioned.
+- **Speakers:** the pilot and Control. The pilot is an NPC who goes down with the ship.
+  The players' astronauts listen, so the scene is the same for a party of 1 or 6.
+- **Replay:** every run, with Skip, as now.
+- **Cabin:** a new cabin set, sampled first like the shuttle.
+
+### Shots
+
+About 64 s from black to control, up from 33.4. Most landing beats get 1.4–1.6 times
+their old length. All times are drafts for the timing pass, and the voice takes set the
+final cabin timing.
+
+| Shot | Time | Beat | Camera | Sound, caption and effect |
+|---|---|---|---|---|
+| Black | 0.0–0.8 | Radio squelch over black | None | Squelch |
+| 1. The chase | 0.8–5.8 | The Selene 12 streaks toward the Moon, engines burning | Chase camera behind and beside the ship, shaking slightly, falling back as the ship pulls ahead | Engine roar flyby (new); engine trails |
+| 2. Cabin, crew | 5.8–12.3 | The crew sits strapped in, one seat per party member, facing each other | Wide from the cockpit end, slow push | Cabin hum and rattle (new); voice lines 1–2 |
+| 3. Cabin, cockpit | 12.3–18.8 | The pilot flies; the Moon fills the window | Over the pilot's shoulder | Voice lines 3–4 |
+| 4. Final approach | 18.8–24.8 | Today's approach shot, slower | As today | Descent (reused); line 5 |
+| 5. Touchdown | 24.8–28.3 | As today | As today | Touchdown (reused) |
+| 6. The ramp | 28.3–35.3 | The ramp lowers, and the crew walks down and out | As today, slower push | Ramp (reused) |
+| 7. Liftoff | 35.3–41.3 | The ramp closes, and the ship lifts off | Over the crew's shoulders | Ramp again on close, liftoff (reused); line 6 |
+| 8. The hit | 41.3–45.8 | The green streak hits; the explosion at 42.8 | Low, looking up past the helmets | Sky explosion (reused) at 42.8; line 7 cut off there. Shake and blur 42.8–45.8 |
+| 9. The fall | 45.8–52.3 | The fireball arcs to the horizon and hits the ground near the wreck's bearing at 51.0 | Held, then a slow pan following the fall | Line 8 from 46.4; radio cut (reused) and a distant impact boom (new) at 51.0; ground impact flash and dust plume (new) |
+| 10. Into the unknown | 52.3–61.9 | The crew walks forward into the empty Moon | Starts close behind the local player in the centre, then pulls back and up from 54.0 | Title 56.7–59.9 with the line, as today; ending music (reused) |
+| Black and return | 61.9–63.9 | As today | First person | As today |
+
+**Removed:** the stand-in camp lights and their flicker, the walk toward the camp's red
+glow, and the `camp_power_down` cue. Its upload (`78989453096654`) stays unused.
+
+### Voice script (draft, for approval)
+
+| # | Shot | Speaker | Line |
+|---|---|---|---|
+| 1 | 2 | CONTROL | Selene 12, Control. The signals from the basin haven't stopped. |
+| 2 | 2 | PILOT | Copy. Crew, that's why you're here. Something's down there, and it isn't human. |
+| 3 | 3 | CONTROL | Set up camp, find out what they are, and keep the shield running. |
+| 4 | 3 | PILOT | Relief ship reaches you in 100 days. Hold on, we're going in. |
+| 5 | 4 | CONTROL | Selene 12, you're clear to land. |
+| 6 | 7 | PILOT | Good luck down there. |
+| 7 | 8 | PILOT | Control, something's coming up fast— |
+| 8 | 9 | CONTROL | Selene 12, respond. Selene 12? |
+
+Each line shows as a caption with its speaker, as today, and plays the squelch first.
+Control is a radio voice: an `EqualizerSoundEffect` and a light `DistortionSoundEffect`
+on its Sounds, set in config. The pilot is heard through the cabin and the helmet radio.
+
+### Crew and pilot
+
+- **The crew are the party's own characters.** When it publishes the plan, the server
+  clones each participant's character into `ReplicatedStorage.RunIntroCrew`: suit,
+  avatar and accessories, with scripts, tools and sounds stripped, anchored, in
+  participant order. The client copies them into its scene and destroys them when the
+  intro ends. The server clears the folder at `GameplayAt`. A character that isn't
+  loaded yet falls back to `RescueAstronautTemplate`.
+- **Order:** the local player sits and walks in the centre slot, and the others fill the
+  side slots in participant order. So every client's last shot starts on its own player.
+- **Seats:** the cabin has 6 seats. A party of 1 fills the centre seat, and the empty
+  seats are part of the story.
+- **Animation:** a seated pose in the cabin, and the `PlayerAnimationConfig` walk and
+  idle outside, as today.
+- **The pilot** is a copy of `RescueAstronautTemplate` with a different visor and suit
+  trim, seated in the cockpit. It's never seen outside the ship.
+
+### Cabin set
+
+New model, `Cabin_Selene12`: a crew bay with 6 facing seats and harness bars, plus a
+cockpit with two seats and a wide window. It uses the shuttle's camp-machine palette and
+panel language. It's built in Blender headless like the shuttle, starting from a sample
+render for the human's verdict. Same 1 stud per unit and Z-up contract, with its brief at
+`docs/assets/cabin-selene-12.md`. The client places it at a fixed height far above the
+map, so the window looks out on the stars, with a Moon backdrop part (verify how the sky
+reads).
+
+### Effects
+
+| Effect | Status | Notes |
+|---|---|---|
+| Engine trails for the chase | **New** `ShuttleChaseTrail` | Trails on the main nozzles; lift jets off |
+| Shake and blur after the hit | **New**, code only | A time-based camera shake from `RunIntroShotRules`, deterministic so every client matches, and a client `BlurEffect` that rises to `BLUR.SIZE` and eases back over 3 s |
+| Fire trail and fall | **Reused** `ShuttleFireTrail`, with a longer fall path | The fall now ends on the ground at the wreck's bearing |
+| Ground impact | **New** `ShuttleGroundImpact` | A flash and a rising dust plume on the horizon, on the sky stage like the hit |
+| Thrusters, ground dust, sky streak and hit | **Reused** | Re-timed |
+
+Reduced motion means no shake, the blur at half strength, and fixed poses as today. With
+`CameraShake` off there's no shake.
+
+### Sound and voice
+
+| Sound | Status |
+|---|---|
+| Squelch, descent, touchdown, ramp, liftoff, sky explosion, radio cut, ending music | **Reused**, re-timed. The ramp also plays on close |
+| `intro_chase_flyby`, `intro_cabin_hum` (loop), `intro_crash_impact` (distant boom) | **New**, through the `sound-effects` skill |
+| 8 voice lines, `vo_intro_01` to `vo_intro_08` | **New**, through a new `"kind": "voice"` in `generate_sfx.py` that calls ElevenLabs text-to-speech. The human picks the two voices by ear, then a take per line |
+
+- **Uploads:** about 11 new audio uploads plus re-takes, against the monthly quota.
+  November has used 8 so far. The quota is 100 with ID verification and 10 without
+  (verify which applies).
+- **Licence (verify before launch):** the commercial-use terms for text-to-speech on the
+  human's ElevenLabs plan, as for the music.
+- **Language:** the voices are English. Captions are text, so Roblox auto-translation
+  covers them.
+
+### Loading screen
+
+`STATUS_LOADING_TEXT` becomes empty, so the status shows the percentage alone ("42%")
+and then "Ready!". The tips stay. Source: [GameConfig](../../src/shared/Config/GameConfig.luau)
+`STATUS_LOADING_TEXT` and `STATUS_FORMAT`.
+
+### Server and client changes
+
+- **Server (`RunIntroSystem`):** builds `RunIntroCrew` when the plan is published and
+  clears it at `GameplayAt` or on cancel. Timings come from the new shot table, so
+  `Timeline` and the Blackout budget (`GetLatestSeconds`) grow with it. The opening's
+  Blackout and the movement lock must still cover the longer scene (verify).
+- **Client (`RunIntroController`):** new shots and camera keys, the cabin scene, crew
+  clones in place of the stand-in, the shake and blur, the new fall path, voice cues (one
+  more kind of sound cue), and no camp lights.
+- **Remotes:** unchanged. `RunIntroRequest` keeps its Ready and Skip validation.
+- **Replicated data:** the crew folder only. Clients treat it as untrusted: a model is
+  used only if it's a Model with a Humanoid and a part count under a config cap.
+  Otherwise the template stands in.
+- **Data saved:** none.
+
+### New config keys
+
+| Key | Value |
+|---|---|
+| `SHOTS` | The table above, with new camera keys for the chase, the cabin and the fall |
+| `CABIN` | Template name, height above the map, seat attachments, window backdrop |
+| `CREW.SOURCE_FOLDER`, `CREW.MAX_PARTS`, `CREW.CENTRE_SLOT` | `RunIntroCrew`, 400, the middle seat and stand point |
+| `PILOT` | Template, visor and trim colours, seat |
+| `SHAKE` | Start, duration, amplitude in studs and degrees, frequency |
+| `BLUR` | Start, peak size, rise and fall seconds |
+| `FALL` | Path to the ground, impact time, impact effect |
+| `SOUNDS.CLIPS`, `SOUNDS.CUES` | New clips and voice cues; `CampPowerDown` removed |
+| `VOICE` | The speaker for each line, and the radio filter values for Control |
+| `STAND_IN.CAMP_LIGHTS` | Removed |
+
+### Build order
+
+Each step is its own commit, review and playtest:
+
+1. **Timing pass v2 and the loading text.** The new shot table, a stand-in cabin box,
+   real crew clones, shake and blur, the new fall, no camp, and temporary captions for
+   the voice lines. The human plays it and judges the pacing.
+2. **Cabin set.** Sample render, verdict, build, upload by the human, install.
+3. **Pilot.** The template copy with its trim, seated.
+4. **Effects.** Chase trails, then the ground impact.
+5. **Voice.** Script approval, voice audition, takes, the human's picks and upload,
+   then wiring with the radio filter.
+6. **New sounds.** Flyby, cabin hum and distant impact: takes, picks, upload, wiring.
+7. **Close out.** Full acceptance, system notes, `DESIGN.md`, session log.
+
+### Playtest acceptance (revision 2)
+
+1. Solo and with 2 clients: each client's last shot starts on its own character, and
+   every crew member wears their own avatar and suit.
+2. A party of 1 and a party of 6 both fit the cabin and the ramp, with no clipping.
+3. Every caption is readable at its pace on a phone (844 × 390), and Skip stays clear of
+   the captions there.
+4. The shake and blur end by 45.8 s, and reduced motion has no shake.
+5. The fireball is seen hitting the ground, and the radio cuts at the impact.
+6. No camp lights or power-down remain.
+7. Skip at any point fades every sound and voice out and returns control within 1.4 s,
+   as today.
+8. The loading screen shows the tips and the percentage, without "Landing the Shuttle…".
+9. A late client joins on the right shot, with its crew present.
+10. No intro errors or warnings, and the frame time on a phone stays within the raid
+    cinematic's budget (verify the number).
+
+### Risks
+
+- **Length:** 64 s every run is long for returning players. Skip covers it, and the
+  human chose every run. A veteran cut stays out of scope.
+- **Avatars:** large or layered avatars may clip the seats or helmets. Mitigation: scale
+  the clones to the seat, and test with big bundles.
+- **Characters not loaded:** the template stand-in keeps the scene whole.
+- **Voice cost and quota:** about 8 lines × 3 takes plus re-takes in ElevenLabs credits,
+  plus the audio uploads above.
+- **Bandwidth:** up to 6 character clones replicate once at the start, behind the loader.
 
 ## Goal
 

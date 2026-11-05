@@ -1,0 +1,679 @@
+{
+  "object_count": 11,
+  "triangles": 11466,
+  "bounds_min": [
+    -8.02,
+    -13.120001,
+    0.0
+  ],
+  "bounds_max": [
+    8.02,
+    13.14,
+    10.16
+  ],
+  "dimensions": [
+    16.04,
+    26.260001,
+    10.16
+  ],
+  "objects": [
+    {
+      "name": "CAB_Cabin_Bone",
+      "triangles": 1812,
+      "vertices": 1386,
+      "materials": [
+        "SmoothPlastic_Bone"
+      ],
+      "bounds_min": [
+        -8.01,
+        -12.98,
+        0.0
+      ],
+      "bounds_max": [
+        8.01,
+        12.985,
+        10.065015
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "CAB_Cabin_Charcoal",
+      "triangles": 4020,
+      "vertices": 2463,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -8.02,
+        -13.120001,
+        0.0
+      ],
+      "bounds_max": [
+        8.02,
+        13.04,
+        10.14
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "CAB_Cabin_Cyan",
+      "triangles": 284,
+      "vertices": 216,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -7.481977,
+        -12.346347,
+        1.556725
+      ],
+      "bounds_max": [
+        7.481977,
+        12.96,
+        9.815001
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "CAB_Cabin_Orange",
+      "triangles": 1212,
+      "vertices": 744,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -7.643585,
+        -11.37244,
+        1.58
+      ],
+      "bounds_max": [
+        7.643585,
+        12.98,
+        9.795605
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "CAB_Cabin_Recess",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -0.4,
+        12.889999,
+        4.3
+      ],
+      "bounds_max": [
+        0.4,
+        12.93,
+        5.1
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "CAB_Cabin_Sage",
+      "triangles": 1380,
+      "vertices": 844,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -8.02,
+        -12.96,
+        0.0
+      ],
+      "bounds_max": [
+        8.02,
+        12.98,
+        10.14
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "CAB_Cabin_Sand",
+      "triangles": 580,
+      "vertices": 388,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -7.833083,
+        -8.630569,
+        0.02
+      ],
+      "bounds_max": [
+        7.833083,
+        13.14,
+        10.16
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "CAB_Cabin_Solar",
+      "triangles": 168,
+      "vertices": 112,
+      "materials": [
+        "Glass_Solar"
+      ],
+      "bounds_min": [
+        -7.62238,
+        -12.448479,
+        1.453556
+      ],
+      "bounds_max": [
+        7.62238,
+        -5.723939,
+        9.538514
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "CAB_Cabin_Steel",
+      "triangles": 1744,
+      "vertices": 980,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -7.940091,
+        -10.094722,
+        0.004
+      ],
+      "bounds_max": [
+        7.940091,
+        12.52,
+        10.09
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "CAB_Cabin_Yellow",
+      "triangles": 192,
+      "vertices": 128,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -3.56,
+        -11.392643,
+        0.0
+      ],
+      "bounds_max": [
+        3.56,
+        12.99,
+        9.766131
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "CAB_Window_Glass",
+      "triangles": 14,
+      "vertices": 16,
+      "materials": [
+        "Glass_Glass"
+      ],
+      "bounds_min": [
+        -5.942395,
+        -13.1,
+        3.0
+      ],
+      "bounds_max": [
+        5.942395,
+        -13.1,
+        8.0
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "MODEL_SCALE": 1.0,
+  "units": "studs",
+  "family_materials": {
+    "Sage": {
+      "material_name": "SmoothPlastic_Sage",
+      "srgb_hex": "#737A65",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Sand": {
+      "material_name": "SmoothPlastic_Sand",
+      "srgb_hex": "#B4A186",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Charcoal": {
+      "material_name": "SmoothPlastic_Charcoal",
+      "srgb_hex": "#3B3F42",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Yellow": {
+      "material_name": "SmoothPlastic_Yellow",
+      "srgb_hex": "#D2992D",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Orange": {
+      "material_name": "SmoothPlastic_Orange",
+      "srgb_hex": "#BC6E3F",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Bolts": {
+      "material_name": "Metal_Bolts",
+      "srgb_hex": "#787776",
+      "RobloxMaterial": "Metal"
+    },
+    "PanelFasteners": {
+      "material_name": "Metal_PanelFasteners",
+      "srgb_hex": "#4D4F50",
+      "RobloxMaterial": "Metal"
+    },
+    "Collars": {
+      "material_name": "Metal_Collars",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Steel": {
+      "material_name": "Metal_Steel",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Cyan": {
+      "material_name": "Neon_Cyan",
+      "srgb_hex": "#5BF2FA",
+      "RobloxMaterial": "Neon"
+    },
+    "Recess": {
+      "material_name": "SmoothPlastic_Recess",
+      "srgb_hex": "#090908",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Crimson": {
+      "material_name": "Neon_Crimson",
+      "srgb_hex": "#FF2A34",
+      "RobloxMaterial": "Neon"
+    },
+    "CrimsonDark": {
+      "material_name": "SmoothPlastic_CrimsonDark",
+      "srgb_hex": "#5A0C14",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Rubber": {
+      "material_name": "Rubber_Rubber",
+      "srgb_hex": "#1E1F20",
+      "RobloxMaterial": "Rubber"
+    },
+    "Basalt": {
+      "material_name": "Slate_Basalt",
+      "srgb_hex": "#4A4B4E",
+      "RobloxMaterial": "Slate"
+    },
+    "Solar": {
+      "material_name": "Glass_Solar",
+      "srgb_hex": "#1F2B48",
+      "RobloxMaterial": "Glass"
+    },
+    "Glass": {
+      "material_name": "Glass_Glass",
+      "srgb_hex": "#1B2A30",
+      "RobloxMaterial": "Glass"
+    },
+    "Bone": {
+      "material_name": "SmoothPlastic_Bone",
+      "srgb_hex": "#C9BBA6",
+      "RobloxMaterial": "SmoothPlastic"
+    }
+  },
+  "optionalCaveObjects": [],
+  "neon_objects": [
+    "CAB_LockerLights_Cyan",
+    "CAB_CeilingLights_Cyan",
+    "CAB_DoorLights_Cyan",
+    "CAB_Readouts_Cyan"
+  ],
+  "export_roundtrip_fbx": {
+    "object_count": true,
+    "names": true,
+    "triangles": true,
+    "single_material": true
+  }
+}

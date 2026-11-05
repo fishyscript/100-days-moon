@@ -1,0 +1,324 @@
+{
+  "schema": "cabin-markers-1",
+  "axis_convention": "Right +X; cockpit -Y; up +Z. One Blender unit = one stud.",
+  "roblox_conversion": "(-Bx, Bz, By)",
+  "seats": [
+    {
+      "name": "Seat_1",
+      "position": [
+        6.1,
+        5.0,
+        1.4
+      ],
+      "roblox": {
+        "position": [
+          -6.1,
+          1.4,
+          5.0
+        ],
+        "facing": [
+          1,
+          0,
+          0
+        ]
+      },
+      "facing": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Seat_2",
+      "position": [
+        -6.1,
+        5.0,
+        1.4
+      ],
+      "roblox": {
+        "position": [
+          6.1,
+          1.4,
+          5.0
+        ],
+        "facing": [
+          -1,
+          0,
+          0
+        ]
+      },
+      "facing": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Seat_3",
+      "position": [
+        6.1,
+        1.8,
+        1.4
+      ],
+      "roblox": {
+        "position": [
+          -6.1,
+          1.4,
+          1.8
+        ],
+        "facing": [
+          1,
+          0,
+          0
+        ]
+      },
+      "facing": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Seat_4",
+      "position": [
+        -6.1,
+        1.8,
+        1.4
+      ],
+      "roblox": {
+        "position": [
+          6.1,
+          1.4,
+          1.8
+        ],
+        "facing": [
+          -1,
+          0,
+          0
+        ]
+      },
+      "facing": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Seat_5",
+      "position": [
+        6.1,
+        8.2,
+        1.4
+      ],
+      "roblox": {
+        "position": [
+          -6.1,
+          1.4,
+          8.2
+        ],
+        "facing": [
+          1,
+          0,
+          0
+        ]
+      },
+      "facing": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Seat_6",
+      "position": [
+        -6.1,
+        8.2,
+        1.4
+      ],
+      "roblox": {
+        "position": [
+          6.1,
+          1.4,
+          8.2
+        ],
+        "facing": [
+          -1,
+          0,
+          0
+        ]
+      },
+      "facing": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "PilotSeat",
+      "position": [
+        2.8,
+        -9.2,
+        1.6
+      ],
+      "roblox": {
+        "position": [
+          -2.8,
+          1.6,
+          -9.2
+        ],
+        "facing": [
+          0,
+          0,
+          -1
+        ]
+      },
+      "facing": [
+        0,
+        -1,
+        0
+      ]
+    },
+    {
+      "name": "CopilotSeat",
+      "position": [
+        -2.8,
+        -9.2,
+        1.6
+      ],
+      "roblox": {
+        "position": [
+          2.8,
+          1.6,
+          -9.2
+        ],
+        "facing": [
+          0,
+          0,
+          -1
+        ]
+      },
+      "facing": [
+        0,
+        -1,
+        0
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "name": "BayLight",
+      "position": [
+        0,
+        5.0,
+        9.4
+      ],
+      "roblox": {
+        "position": [
+          0,
+          9.4,
+          5.0
+        ]
+      }
+    },
+    {
+      "name": "BayLightFore",
+      "position": [
+        0,
+        1.8,
+        9.4
+      ],
+      "roblox": {
+        "position": [
+          0,
+          9.4,
+          1.8
+        ]
+      }
+    },
+    {
+      "name": "BayLightAft",
+      "position": [
+        0,
+        8.2,
+        9.4
+      ],
+      "roblox": {
+        "position": [
+          0,
+          9.4,
+          8.2
+        ]
+      }
+    },
+    {
+      "name": "CockpitLight",
+      "position": [
+        0,
+        -8.5,
+        8.8
+      ],
+      "roblox": {
+        "position": [
+          0,
+          8.8,
+          -8.5
+        ]
+      }
+    },
+    {
+      "name": "ConsoleLight",
+      "position": [
+        0,
+        -10.9,
+        3.4
+      ],
+      "roblox": {
+        "position": [
+          0,
+          3.4,
+          -10.9
+        ]
+      }
+    },
+    {
+      "name": "HatchLight",
+      "position": [
+        0,
+        12.3,
+        7.4
+      ],
+      "roblox": {
+        "position": [
+          0,
+          7.4,
+          12.3
+        ]
+      }
+    }
+  ],
+  "window": {
+    "name": "Window",
+    "position": [
+      0,
+      -13.1,
+      5.5
+    ],
+    "roblox": {
+      "position": [
+        0,
+        5.5,
+        -13.1
+      ],
+      "facing": [
+        0,
+        0,
+        -1
+      ]
+    },
+    "facing": [
+      0,
+      -1,
+      0
+    ]
+  }
+}

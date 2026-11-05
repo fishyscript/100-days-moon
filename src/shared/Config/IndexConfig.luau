@@ -224,8 +224,8 @@ local IndexConfig = {
 				LINE_LEFT = "rbxassetid://84314909871181",
 				LINE_RIGHT = "rbxassetid://81067042279771",
 				UNDERLINE = "rbxassetid://81067042279771",
-				-- assets/ui/icons/IndexBook.png; empty until it's uploaded.
-				INDEX_ICON = "",
+				-- assets/ui/icons/IndexBook.png, uploaded 2026-11-05.
+				INDEX_ICON = "rbxassetid://84759990844435",
 			}),
 			-- Pieces inside a card, as fractions of the card (Figma 200 x 236).
 			CARD = table.freeze({

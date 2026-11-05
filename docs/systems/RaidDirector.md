@@ -114,6 +114,28 @@ remain pending.
 - (verify) Check guidance behind the camera and in compact touch safe areas, including crafting suppression; first contact must have no marker in any state. [Guidance controller](../../src/client/Controllers/RaidGuidanceController.luau), [rules](../../src/shared/Modules/RaidGuidanceRules.luau).
 - Asset replacement status is maintained separately in [RAID_TEMPORARY_ASSETS.md](../RAID_TEMPORARY_ASSETS.md); optional effects/audio need authored-instance validation against [RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau).
 
+## Shorter wait between waves (2026-11-05)
+
+Release list item 8, "Reduce time between waves". The human chose the waves inside a
+raid, and said "Don't change how often raids are, change the wait between waves inside
+the raids themselves" (chat, 2026-11-05).
+- `RAIDS.INTER_WAVE_DELAY_SECONDS` went from 6 to 2. This is the intermission after a
+  cleared wave, before the next one drops, and it applies to First Contact's two waves
+  too.
+- `RAIDS.GROUP_INTERVAL_SECONDS` went from 0.75 to 0.5, so a wave's drop groups arrive
+  closer together. The member interval inside a group (0.9 s) and the 2 s drop lead are
+  unchanged.
+- Raid frequency (`RECURRING_CADENCE.CYCLES_PER_RAID = 2`, a raid every 2 days), wave
+  sizes and the Studio fast-mode timings are unchanged.
+- **Checks:**
+  - No client presentation is timed to the intermission's length; the clients only key
+    on the state.
+  - All rules suites and the day-order runner pass.
+  - In a Studio Play without fast mode, RaidDirector's config validation accepted the
+    values and `EnemyCombatTests` passed (237 cases).
+  - A live raid with the real timings wasn't watched, because the debug hook needs fast
+    mode, which swaps in its own timings (verify in a normal playtest).
+
 ## Guidance marker restyle (2026-11-05)
 
 The boxed `RAID AREA` card (dark panel, orange stroke, `MoonPresentation.Shell`) is

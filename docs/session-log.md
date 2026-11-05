@@ -3350,3 +3350,24 @@ controls spec decision, then the raid pacing measurement.
     - The SoundCues doc now covers the 30% notice.
 - **Open (verify):** phone.
 - **Next:** release item 8, reducing the time between waves.
+
+## 2026-11-05 - Claude - Release list item 8: shorter wait between raid waves
+
+- **Ask:** "Reduce time between waves" ([release list](qa/2026-11-05-release-list.md)).
+  The human picked waves inside a raid, then added: "Don't change how often raids are,
+  change the wait between waves inside the raids themselves" (chat, 2026-11-05).
+- **What changed:**
+  - `RAIDS.INTER_WAVE_DELAY_SECONDS` went from 6 to 2.
+  - `RAIDS.GROUP_INTERVAL_SECONDS` went from 0.75 to 0.5.
+  - The cadence (a raid every 2 days), wave sizes and fast-mode timings are unchanged.
+  - Note: [RaidDirector](systems/RaidDirector.md#shorter-wait-between-waves-2026-11-05).
+- **Checks:**
+  - All 35 rules suites and the day-order runner pass.
+  - Studio Play without fast mode: RaidDirector validated the values and
+    `EnemyCombatTests` passed (237).
+  - Fresh Claude reviewer found nothing wrong. The intermission deadline and wait use
+    one value; drops stay serialized behind their 2 s lead; no client timer depends on
+    the intermission's length.
+- **Open (verify):** the feel of a real raid with the new break (fast mode uses its own
+  timings).
+- **Next:** release item 9, dropping food.

@@ -3032,3 +3032,7 @@ controls spec decision, then the raid pacing measurement.
   1. The human picks a craft_complete take (1 upload).
   2. Playtest the new sounds and both notifications.
   3. Fast-forward the dev branch and push when the human asks.
+- **Follow-up (same day):** the human picked `craft_complete` round 3 take 2 (chat,
+  2026-11-05). It is uploaded as `122614550139205` and wired at volume 2.0, the cap: the
+  plain ding is about 19.5 dB softer than the old take. The fabricator, mining-feedback,
+  rules and tool-audio runners pass.

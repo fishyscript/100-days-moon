@@ -113,7 +113,7 @@ local CUES: { [string]: Cue } = {
 	ore_break_crystal = world(0.61, 8, 120, { assetId = "rbxassetid://120890805417592" }),
 	item_land = world(0.45, 5, 60, { assetId = "rbxassetid://70995642480400", minInterval = 0.05 }),
 	cache_open = world(0.32, 8, 110, { assetId = "rbxassetid://98334301848460", voices = 2 }),
-	craft_complete = world(0.28, 10, 120, { assetId = "rbxassetid://80409486040404", voices = 2 }),
+	craft_complete = world(2.0, 10, 120, { assetId = "rbxassetid://122614550139205", voices = 2 }),
 	alien_hit = world(0.52, 8, 120, { assetId = "rbxassetid://102819634881476", minInterval = 0.02, voices = 5 }),
 	alien_hurt = world(
 		0.23,

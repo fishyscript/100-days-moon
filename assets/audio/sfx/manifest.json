@@ -344,9 +344,9 @@
       "prompt": "A single clean soft ding: one gentle bell-like synth tone with a short smooth decay, calm and pleasant. No static, no hiss, no whir, no extra notes. No music, no voices.",
       "durationSeconds": 1.0,
       "promptInfluence": 0.75,
-      "chosen": null,
+      "chosen": 2,
       "usedBy": "SoundCues craft_complete: fabricator output ready",
-      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): peak at 0.1 s, bright. The human had not auditioned it yet; re-pick by ear after the playtest. Round 2 (chat, 2026-11-05): the human asked to replace the take (I don't like the static noise in the background); new prompt written from that. Round 3 (chat, 2026-11-05): the human passed on all round 2 takes and said it should just be a ding."
+      "notes": "Take 3 picked by Claude from decoded metrics (2026-10-26): peak at 0.1 s, bright. The human had not auditioned it yet; re-pick by ear after the playtest. Round 2 (chat, 2026-11-05): the human asked to replace the take (I don't like the static noise in the background); new prompt written from that. Round 3 (chat, 2026-11-05): the human passed on all round 2 takes and said it should just be a ding. The human picked round 3 take 2 by ear (chat, 2026-11-05)."
     },
     {
       "id": "alien_hit",

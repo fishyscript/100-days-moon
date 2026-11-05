@@ -501,6 +501,34 @@
       "usedBy": "Ambience suit loop outside the dome",
       "notes": "Take 2 picked by Claude from decoded metrics (2026-10-26): matching seam levels (-41.0/-40.9 dB), tiny wrap jump. The human had not auditioned it yet; re-pick by ear after the playtest.",
       "loop": true
+    },
+    {
+      "id": "intro_chase_flyby",
+      "prompt": "A spacecraft streaking through space at high speed, heard from a camera chasing just behind it: a deep sustained engine roar with a heavy throbbing rumble, and a long rising-then-falling whoosh as the ship pulls ahead. Cinematic sci-fi, powerful and fast. No music, no voices.",
+      "durationSeconds": 5,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "Run intro shot 1, the chase (0.8-5.8 s)",
+      "notes": "Revision 2 (docs/specs/run-intro-cutscene.md). Plays under Control's first line, so it should leave room for a voice."
+    },
+    {
+      "id": "intro_cabin_hum",
+      "prompt": "Inside a small spacecraft cabin in flight: a steady low engine drone through the hull, a soft air-recycler hiss and faint metal rattles and creaks, constant and even. No one-off events, no voices, no music.",
+      "durationSeconds": 8,
+      "loop": true,
+      "promptInfluence": 0.4,
+      "chosen": null,
+      "usedBy": "Run intro shots 2 and 3, the cabin (5.8-18.8 s), as a loop",
+      "notes": "Revision 2. Sits under four voice lines, so it has to stay quiet and steady."
+    },
+    {
+      "id": "intro_crash_impact",
+      "prompt": "A spacecraft crashing into the ground very far away, heard faintly across a vast empty distance: one deep muffled thud and a low rumble rolling out across the horizon, heavy and distant. No crackle, no nearby debris, no music, no voices.",
+      "durationSeconds": 4,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "Run intro shot 9, the fall, at the ground impact (51.0 s) with the radio cut",
+      "notes": "Revision 2. Paired with the impact flash on the horizon."
     }
   ]
 }

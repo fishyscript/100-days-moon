@@ -1,84 +1,4 @@
 {
- "camp_power_down": {
-  "files": [
-   "camp_power_down/camp_power_down_1.mp3",
-   "camp_power_down/camp_power_down_2.mp3",
-   "camp_power_down/camp_power_down_3.mp3"
-  ],
-  "fingerprint": "0e011e26fa86405dc0357ac5e87c656ee7c2ccb986d4d2d8022a0b6f40e890b7"
- },
- "intro_ending_music": {
-  "files": [
-   "intro_ending_music/intro_ending_music_1.mp3",
-   "intro_ending_music/intro_ending_music_2.mp3",
-   "intro_ending_music/intro_ending_music_3.mp3"
-  ],
-  "fingerprint": "418773be1d43e7aeddcfcc42cb35a70629ac03e0a8c2eb72d0d5fca7d1d89488"
- },
- "intro_radio_cut": {
-  "files": [
-   "intro_radio_cut/intro_radio_cut_1.mp3",
-   "intro_radio_cut/intro_radio_cut_2.mp3",
-   "intro_radio_cut/intro_radio_cut_3.mp3"
-  ],
-  "fingerprint": "db3e877a808016d910d7c7455a5c791c9d6ed6e33c53497cb43ed426103dd231"
- },
- "intro_radio_squelch": {
-  "files": [
-   "intro_radio_squelch/intro_radio_squelch_1.mp3",
-   "intro_radio_squelch/intro_radio_squelch_2.mp3",
-   "intro_radio_squelch/intro_radio_squelch_3.mp3"
-  ],
-  "fingerprint": "c198d0fdd3354ee80724232a12f4e424c7288e77154ed844fd84e8c73ecd0b79"
- },
- "intro_ramp_hydraulics": {
-  "files": [
-   "intro_ramp_hydraulics/intro_ramp_hydraulics_1.mp3",
-   "intro_ramp_hydraulics/intro_ramp_hydraulics_2.mp3",
-   "intro_ramp_hydraulics/intro_ramp_hydraulics_3.mp3"
-  ],
-  "fingerprint": "49a3c86cdfa63aff5df3d255505a8e146cab14aa4b43c1b6e834909dc2edee64"
- },
- "intro_shuttle_descent": {
-  "files": [
-   "intro_shuttle_descent/intro_shuttle_descent_1.mp3",
-   "intro_shuttle_descent/intro_shuttle_descent_2.mp3",
-   "intro_shuttle_descent/intro_shuttle_descent_3.mp3"
-  ],
-  "fingerprint": "ff2294f0135921d8fac2156fd0ffb6f67fbe59ae527e1364b3c92620141f5e33"
- },
- "intro_shuttle_liftoff": {
-  "files": [
-   "intro_shuttle_liftoff/intro_shuttle_liftoff_1.mp3",
-   "intro_shuttle_liftoff/intro_shuttle_liftoff_2.mp3",
-   "intro_shuttle_liftoff/intro_shuttle_liftoff_3.mp3"
-  ],
-  "fingerprint": "682068bef1f6400d9ea9c647df71976f326955414c831a26fa2c418fb24ab24d"
- },
- "intro_sky_explosion": {
-  "files": [
-   "intro_sky_explosion/intro_sky_explosion_1.mp3",
-   "intro_sky_explosion/intro_sky_explosion_2.mp3",
-   "intro_sky_explosion/intro_sky_explosion_3.mp3"
-  ],
-  "fingerprint": "7b7a4517ce631ecfc23bd94f58aa4d9622663ae2ce9919e15ba0f5f248a0a532"
- },
- "intro_touchdown": {
-  "files": [
-   "intro_touchdown/intro_touchdown_1.mp3",
-   "intro_touchdown/intro_touchdown_2.mp3",
-   "intro_touchdown/intro_touchdown_3.mp3"
-  ],
-  "fingerprint": "1a30d8dd455e2fbd3a851d577a58540eb0c76f438962c259fc8d389ed8906604"
- },
- "shield_collapse": {
-  "files": [
-   "shield_collapse/shield_collapse_1.mp3",
-   "shield_collapse/shield_collapse_2.mp3",
-   "shield_collapse/shield_collapse_3.mp3"
-  ],
-  "fingerprint": "c6cee02c915077ac2159c2050714dc1468a4800fa116ff49e51e4f5427f43612"
- },
  "alien_death": {
   "files": [
    "alien_death/alien_death_1.mp3",
@@ -110,6 +30,14 @@
    "cache_open/cache_open_3.mp3"
   ],
   "fingerprint": "65ed30a4b63f0c11c87f8c634790b9097c23fd31c4bbfaadb5153ed4f1460dcd"
+ },
+ "camp_power_down": {
+  "files": [
+   "camp_power_down/camp_power_down_1.mp3",
+   "camp_power_down/camp_power_down_2.mp3",
+   "camp_power_down/camp_power_down_3.mp3"
+  ],
+  "fingerprint": "0e011e26fa86405dc0357ac5e87c656ee7c2ccb986d4d2d8022a0b6f40e890b7"
  },
  "countdown_tick": {
   "files": [
@@ -174,6 +102,94 @@
    "hit_confirm/hit_confirm_3.mp3"
   ],
   "fingerprint": "617a1d213c07ca125eb61d7caa760771609e45b0b68f973de9c26bef46ea9a0f"
+ },
+ "intro_cabin_hum": {
+  "files": [
+   "intro_cabin_hum/intro_cabin_hum_1.mp3",
+   "intro_cabin_hum/intro_cabin_hum_2.mp3",
+   "intro_cabin_hum/intro_cabin_hum_3.mp3"
+  ],
+  "fingerprint": "4713fb8f0e2a189f6c168bc66456a917b7fa1f548f3b7a5322daabd547636ece"
+ },
+ "intro_chase_flyby": {
+  "files": [
+   "intro_chase_flyby/intro_chase_flyby_1.mp3",
+   "intro_chase_flyby/intro_chase_flyby_2.mp3",
+   "intro_chase_flyby/intro_chase_flyby_3.mp3"
+  ],
+  "fingerprint": "abfa2652294108dd260cc0d7e15b111b01ae961cf3571e974ddce5f798be34c6"
+ },
+ "intro_crash_impact": {
+  "files": [
+   "intro_crash_impact/intro_crash_impact_1.mp3",
+   "intro_crash_impact/intro_crash_impact_2.mp3",
+   "intro_crash_impact/intro_crash_impact_3.mp3"
+  ],
+  "fingerprint": "2ef760840852b6164272228d0599df28071e7e2af8ac0f251effd7745ef69b87"
+ },
+ "intro_ending_music": {
+  "files": [
+   "intro_ending_music/intro_ending_music_1.mp3",
+   "intro_ending_music/intro_ending_music_2.mp3",
+   "intro_ending_music/intro_ending_music_3.mp3"
+  ],
+  "fingerprint": "418773be1d43e7aeddcfcc42cb35a70629ac03e0a8c2eb72d0d5fca7d1d89488"
+ },
+ "intro_radio_cut": {
+  "files": [
+   "intro_radio_cut/intro_radio_cut_1.mp3",
+   "intro_radio_cut/intro_radio_cut_2.mp3",
+   "intro_radio_cut/intro_radio_cut_3.mp3"
+  ],
+  "fingerprint": "db3e877a808016d910d7c7455a5c791c9d6ed6e33c53497cb43ed426103dd231"
+ },
+ "intro_radio_squelch": {
+  "files": [
+   "intro_radio_squelch/intro_radio_squelch_1.mp3",
+   "intro_radio_squelch/intro_radio_squelch_2.mp3",
+   "intro_radio_squelch/intro_radio_squelch_3.mp3"
+  ],
+  "fingerprint": "c198d0fdd3354ee80724232a12f4e424c7288e77154ed844fd84e8c73ecd0b79"
+ },
+ "intro_ramp_hydraulics": {
+  "files": [
+   "intro_ramp_hydraulics/intro_ramp_hydraulics_1.mp3",
+   "intro_ramp_hydraulics/intro_ramp_hydraulics_2.mp3",
+   "intro_ramp_hydraulics/intro_ramp_hydraulics_3.mp3"
+  ],
+  "fingerprint": "49a3c86cdfa63aff5df3d255505a8e146cab14aa4b43c1b6e834909dc2edee64"
+ },
+ "intro_shuttle_descent": {
+  "files": [
+   "intro_shuttle_descent/intro_shuttle_descent_1.mp3",
+   "intro_shuttle_descent/intro_shuttle_descent_2.mp3",
+   "intro_shuttle_descent/intro_shuttle_descent_3.mp3"
+  ],
+  "fingerprint": "ff2294f0135921d8fac2156fd0ffb6f67fbe59ae527e1364b3c92620141f5e33"
+ },
+ "intro_shuttle_liftoff": {
+  "files": [
+   "intro_shuttle_liftoff/intro_shuttle_liftoff_1.mp3",
+   "intro_shuttle_liftoff/intro_shuttle_liftoff_2.mp3",
+   "intro_shuttle_liftoff/intro_shuttle_liftoff_3.mp3"
+  ],
+  "fingerprint": "682068bef1f6400d9ea9c647df71976f326955414c831a26fa2c418fb24ab24d"
+ },
+ "intro_sky_explosion": {
+  "files": [
+   "intro_sky_explosion/intro_sky_explosion_1.mp3",
+   "intro_sky_explosion/intro_sky_explosion_2.mp3",
+   "intro_sky_explosion/intro_sky_explosion_3.mp3"
+  ],
+  "fingerprint": "7b7a4517ce631ecfc23bd94f58aa4d9622663ae2ce9919e15ba0f5f248a0a532"
+ },
+ "intro_touchdown": {
+  "files": [
+   "intro_touchdown/intro_touchdown_1.mp3",
+   "intro_touchdown/intro_touchdown_2.mp3",
+   "intro_touchdown/intro_touchdown_3.mp3"
+  ],
+  "fingerprint": "1a30d8dd455e2fbd3a851d577a58540eb0c76f438962c259fc8d389ed8906604"
  },
  "item_acquired": {
   "files": [
@@ -366,6 +382,14 @@
    "sack_store/sack_store_3.mp3"
   ],
   "fingerprint": "70f01dfd23d289f7d07b79f4c8d3d3896d352f6c53eda1ae92ace74ba4bc2d4e"
+ },
+ "shield_collapse": {
+  "files": [
+   "shield_collapse/shield_collapse_1.mp3",
+   "shield_collapse/shield_collapse_2.mp3",
+   "shield_collapse/shield_collapse_3.mp3"
+  ],
+  "fingerprint": "c6cee02c915077ac2159c2050714dc1468a4800fa116ff49e51e4f5427f43612"
  },
  "shield_hit": {
   "files": [

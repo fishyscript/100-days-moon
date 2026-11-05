@@ -503,6 +503,10 @@ local GameConfig = {
 	},
 
 	PLAYER_APPEARANCE = {
+		-- Off: every player keeps the authored dark face cover behind the visor. With a player's
+		-- own face showing, the clear visor read as missing and the comms cap's forehead band
+		-- as eyebrows; the human chose the dark visor for everyone (chat, 2026-11-05).
+		ADAPT_PLAYER_FACES = false,
 		FACE_COVER_NAME = "NinjaMaskOfShadows",
 		COMMUNICATIONS_CAP_NAME = "CommunicationsCap",
 		HAIR_FIT_BOUNDS_NAME = "HairFitBounds",

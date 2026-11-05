@@ -2,7 +2,11 @@
 
 ## Purpose
 
-Adapts a player's supported face and helmet-fitting hair onto the authored astronaut character, retaining the authored appearance when lookup, geometry or attachment validation fails. [Implementation](../../src/server/Systems/PlayerAppearanceSystem.luau). Related: [life/character loading](PlayerLifeSystem.md), [design](../DESIGN.md).
+Adapts a player's supported face and helmet-fitting hair onto the authored astronaut character, retaining the authored appearance when lookup, geometry or attachment validation fails.
+
+**Off since 2026-11-05** (`PLAYER_APPEARANCE.ADAPT_PLAYER_FACES = false`). Every player keeps the authored look: the dark `NinjaMaskOfShadows` face cover behind the green visor, plus the comms cap. `setupPlayer` only sets the fallback reason to `Disabled`, so no avatar lookup or preview runs.
+
+Why: with a player's own face showing, the visor glass (green, transparency 0.8) read as missing. When the face cover came off but the cap stayed, the cap's black `ForeheadBand` sat just above the eyes and read as eyebrows. That happens on the face-only path, for an avatar with no hair. The human chose the dark visor for everyone (chat, 2026-11-05), after Studio close-ups of the three looks: default, face only, and face with hair. Turning the switch back on restores the old behaviour, including both of those problems. [Implementation](../../src/server/Systems/PlayerAppearanceSystem.luau). Related: [life/character loading](PlayerLifeSystem.md), [design](../DESIGN.md).
 
 ## Code
 

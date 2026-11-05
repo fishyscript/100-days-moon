@@ -662,6 +662,11 @@ local function setupPlayer(player: Player)
 	if statesByPlayer[player] then
 		return
 	end
+	if not APPEARANCE.ADAPT_PLAYER_FACES then
+		-- The authored character already wears the face cover and cap, so nothing changes.
+		setFallbackState(player, "Disabled")
+		return
+	end
 
 	local state: PlayerState = {
 		appearance = nil,

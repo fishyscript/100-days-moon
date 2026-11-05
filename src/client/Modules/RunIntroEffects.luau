@@ -6,6 +6,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local EffectPoolConfig = require(ReplicatedStorage.Shared.Config.EffectPoolConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ShotRules = require(ReplicatedStorage.Shared.Modules.RunIntroShotRules)
 local VFXEmit = require(ReplicatedStorage.Shared.Modules.VFXEmit)
@@ -31,10 +32,9 @@ export type Effects = {
 	dustTemplate: Instance?,
 	nextDust: number,
 	handles: { VFXEmit.Handle },
-	-- Timing-pass stand-in for the ground impact effect.
-	impactFlash: BasePart,
-	impactLight: PointLight,
-	impactShown: boolean,
+	impactTemplate: Instance?,
+	impactStartsAt: number,
+	impactDone: boolean,
 	-- Timing-pass stand-in for the falling fireball.
 	fireball: BasePart,
 	fireballShown: boolean,
@@ -49,6 +49,17 @@ local function findTemplate(name: string): Instance?
 	local template = if folder then folder:FindFirstChild(name) else nil
 	if template == nil then
 		warn(`[RunIntroEffects] Missing VFX template {name}`)
+	end
+	return template
+end
+
+-- Generated in the repo (tools/vfx) and synced by Rojo into Shared.EffectTemplates.
+local function findGeneratedTemplate(name: string): Instance?
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local folder = if shared then shared:FindFirstChild(EffectPoolConfig.TEMPLATES_FOLDER_NAME) else nil
+	local template = if folder then folder:FindFirstChild(name) else nil
+	if template == nil then
+		warn(`[RunIntroEffects] Missing generated effect {name}`)
 	end
 	return template
 end
@@ -68,30 +79,11 @@ local function stageFrame(effects: Effects, point: Vector3, scale: number?): CFr
 	return effects.landing * CFrame.new(ShotRules.GetSkyStagePoint(SHOT_CAMERA, point, scale or SKY.SCALE))
 end
 
-local function makeImpactFlash(parent: Instance): (BasePart, PointLight)
-	local flash = Instance.new("Part")
-	flash.Name = "ImpactFlash"
-	flash.Shape = Enum.PartType.Ball
-	flash.Size = Vector3.one * IMPACT.START_DIAMETER
-	flash.Color = IMPACT.COLOR
-	flash.Material = Enum.Material.Neon
-	flash.Transparency = 1
-	flash.CastShadow = false
-	flash.Anchored = true
-	flash.CanCollide, flash.CanQuery, flash.CanTouch = false, false, false
-	flash.Parent = parent
-	local light = Instance.new("PointLight")
-	light.Range = IMPACT.LIGHT_RANGE
-	light.Brightness = 0
-	light.Color = IMPACT.COLOR
-	light.Parent = flash
-	return flash, light
-end
-
 function Effects.New(landing: CFrame, parent: Instance): Effects
 	local hitTemplate = findTemplate(SKY.HIT_EFFECT)
 	local impact = if hitTemplate then hitTemplate:GetAttribute("ImpactTime") else nil
-	local impactFlash, impactLight = makeImpactFlash(parent)
+	local impactTemplate = findGeneratedTemplate(IMPACT.EFFECT)
+	local groundImpact = if impactTemplate then impactTemplate:GetAttribute("ImpactTime") else nil
 	local fireball = Instance.new("Part")
 	fireball.Name = "Fireball"
 	fireball.Shape = Enum.PartType.Ball
@@ -122,9 +114,9 @@ function Effects.New(landing: CFrame, parent: Instance): Effects
 		dustTemplate = findTemplate(DUST.EFFECT),
 		nextDust = 1,
 		handles = {},
-		impactFlash = impactFlash,
-		impactLight = impactLight,
-		impactShown = false,
+		impactTemplate = impactTemplate,
+		impactStartsAt = IMPACT.AT - (if type(groundImpact) == "number" then groundImpact else 0),
+		impactDone = false,
 		fireball = fireball,
 		fireballShown = false,
 	}
@@ -141,6 +133,9 @@ function Effects.GetTemplates(effects: Effects): { Instance }
 	end
 	if effects.dustTemplate then
 		table.insert(templates, effects.dustTemplate)
+	end
+	if effects.impactTemplate then
+		table.insert(templates, effects.impactTemplate)
 	end
 	return templates
 end
@@ -179,28 +174,15 @@ local function playDust(effects: Effects, elapsed: number, cue: number)
 	end
 end
 
--- Swells and fades where the ship hits the ground. The ship holds its last pose after the
--- fall, so its position is the impact point.
-local function updateImpact(effects: Effects, elapsed: number, ship: CFrame)
-	local since = elapsed - IMPACT.AT
-	local shown = since >= 0 and since < IMPACT.FLASH_SECONDS
-	if not shown then
-		if effects.impactShown then
-			effects.impactShown = false
-			effects.impactFlash.Transparency = 1
-			effects.impactLight.Brightness = 0
-		end
-		return
+-- Where the ship hits the ground. The fall has all but ended by the cue, so the ship's position
+-- is the impact point; the landing frame's rotation keeps the dust spreading across the view.
+local function playImpact(effects: Effects, elapsed: number, ship: CFrame)
+	effects.impactDone = true
+	local template = effects.impactTemplate
+	if template and elapsed <= effects.impactStartsAt + IMPACT.LATEST_START_SECONDS then
+		local frame = stageFrame(effects, ship.Position, SKY.NEAR_SCALE)
+		table.insert(effects.handles, VFXEmit.play(template, frame, { parent = effects.parent }))
 	end
-	if not effects.impactShown then
-		effects.impactShown = true
-		effects.impactFlash.CFrame = stageFrame(effects, ship.Position, SKY.NEAR_SCALE)
-	end
-	local alpha = since / IMPACT.FLASH_SECONDS
-	effects.impactFlash.Size = Vector3.one
-		* (IMPACT.START_DIAMETER + (IMPACT.END_DIAMETER - IMPACT.START_DIAMETER) * math.sqrt(alpha))
-	effects.impactFlash.Transparency = alpha * alpha
-	effects.impactLight.Brightness = IMPACT.LIGHT_BRIGHTNESS * (1 - alpha)
 end
 
 -- Runs every frame of the cutscene. `ship` is the shuttle's frame in the landing frame.
@@ -237,11 +219,13 @@ function Effects.Update(effects: Effects, elapsed: number, ship: CFrame)
 	if falling then
 		effects.fireball.CFrame = stageFrame(effects, ship.Position, SKY.NEAR_SCALE)
 	end
-	updateImpact(effects, elapsed, ship)
+	if not effects.impactDone and elapsed >= effects.impactStartsAt then
+		playImpact(effects, elapsed, ship)
+	end
 end
 
 function Effects.Stop(effects: Effects)
-	effects.hitDone, effects.trailDone = true, true
+	effects.hitDone, effects.trailDone, effects.impactDone = true, true, true
 	effects.nextDust = #DUST.AT + 1
 	effects.trail, effects.trailPart = nil, nil
 	for _, handle in effects.handles do

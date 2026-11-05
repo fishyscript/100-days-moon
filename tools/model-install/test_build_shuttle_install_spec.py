@@ -44,7 +44,8 @@ class ShuttleSpecTests(unittest.TestCase):
         self.assertEqual(contract["templateName"], build.IMPORT_NAME)
 
     def test_config_names_match_the_model(self) -> None:
-        config = (build.REPO / "src/shared/Config/RunIntroConfig.luau").read_text(encoding="utf-8-sig")
+        text = (build.REPO / "src/shared/Config/RunIntroConfig.luau").read_text(encoding="utf-8-sig")
+        config = build.luau_block(text, "SHUTTLE")  # CABIN.MODEL_LIGHTS has ATTACHMENT keys of its own
         parts = {item["part"] for item in self.shuttle["objects"]}
         self.assertEqual(set(re.findall(r'\bPART = "([^"]+)"', config)), parts - {"Hull"})
         attachments = {item["name"] for item in self.shuttle["attachments"]}

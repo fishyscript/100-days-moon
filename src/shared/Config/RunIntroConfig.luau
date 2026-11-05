@@ -34,8 +34,8 @@ type ShakeWindow = {
 
 return table.freeze({
 	ENABLED = true,
-	-- Timing pass: parts stand in for the cabin and the effects still to come, and only Studio
-	-- plays the intro.
+	-- Studio only while the intro is still in development; the falling fireball is the last
+	-- stand-in.
 	USE_STAND_IN = true,
 	TEMPLATE_PATH = { "Assets", "Cinematics", "RunIntro" },
 
@@ -244,6 +244,21 @@ return table.freeze({
 	-- Cabin frame: origin on the floor centre, -Z toward the cockpit.
 	CABIN = {
 		OFFSET = Vector3.new(0, 2500, 0),
+		-- The installed set (docs/assets/cabin-selene-12.md), beside the shuttle template. The
+		-- parts below the stand-in line only build the fallback when it's missing.
+		TEMPLATE_NAME = "Cabin_Selene12",
+		WINDOW_PART = "CAB_Window_Glass",
+		-- Lights at the model's markers; the Moon's global light is zero, so these are all of it.
+		MODEL_LIGHTS = {
+			{ ATTACHMENT = "BayLight", RANGE = 22, BRIGHTNESS = 1.3, COLOR = Color3.fromRGB(214, 228, 255) },
+			{ ATTACHMENT = "BayLightFore", RANGE = 16, BRIGHTNESS = 0.9, COLOR = Color3.fromRGB(214, 228, 255) },
+			{ ATTACHMENT = "BayLightAft", RANGE = 16, BRIGHTNESS = 0.9, COLOR = Color3.fromRGB(214, 228, 255) },
+			{ ATTACHMENT = "CockpitLight", RANGE = 16, BRIGHTNESS = 1.3, COLOR = Color3.fromRGB(255, 196, 140) },
+			{ ATTACHMENT = "ConsoleLight", RANGE = 8, BRIGHTNESS = 1, COLOR = Color3.fromRGB(150, 230, 255) },
+			{ ATTACHMENT = "HatchLight", RANGE = 10, BRIGHTNESS = 0.8, COLOR = Color3.fromRGB(214, 228, 255) },
+		},
+		-- The fallback stand-in's shape, from here to the seats (GLASS_TRANSPARENCY also sets the
+		-- model's window).
 		SIZE = Vector3.new(16, 10, 26),
 		COCKPIT_Z = -4,
 		DOOR_WIDTH_STUDS = 5,
@@ -375,6 +390,10 @@ return table.freeze({
 			MAIN_SOURCE = "Main",
 			LIFT_PREFIX = "ThrusterLift",
 			MAIN_PREFIX = "ThrusterMain",
+			-- The chase's exhaust streaks (tools/vfx/effects_intro.py), on the main nozzles
+			-- during the chase only.
+			CHASE_TEMPLATE = "ShuttleChaseTrail",
+			CHASE_SOURCE = "Main",
 		},
 		-- On while the ramp is open.
 		CABIN_LIGHTS = {
@@ -413,17 +432,12 @@ return table.freeze({
 			LIGHT_RANGE = 40,
 			LIGHT_BRIGHTNESS = 4,
 		},
-		-- Stand-in for the ground impact effect: a flash that swells and fades where the ship
-		-- comes down, on the stage.
+		-- Generated template (tools/vfx/effects_intro.py), on the near stage. Its smoke lingers
+		-- into the walk's glide, where the stage no longer lines up exactly (verify by eye).
 		IMPACT = {
 			AT = 51,
-			-- Over before the walk's glide moves the camera off the near stage's centre.
-			FLASH_SECONDS = 1.2,
-			START_DIAMETER = 2,
-			END_DIAMETER = 14,
-			COLOR = Color3.fromRGB(255, 170, 90),
-			LIGHT_RANGE = 60,
-			LIGHT_BRIGHTNESS = 6,
+			EFFECT = "ShuttleGroundImpact",
+			LATEST_START_SECONDS = 0.3,
 		},
 	},
 
@@ -460,9 +474,19 @@ return table.freeze({
 			SkyExplosion = { ASSET_ID = "rbxassetid://108585866752948", VOLUME = 1, LENGTH_SECONDS = 4 },
 			-- Loud all the way through, so it sits lower.
 			RadioCut = { ASSET_ID = "rbxassetid://133640907666416", VOLUME = 0.5, LENGTH_SECONDS = 2 },
+			-- Revision 2 sounds: manifest intro_chase_flyby take 1, intro_cabin_hum take 3 and
+			-- intro_crash_impact take 3, picked by the human (chat, 2026-11-05) and uploaded.
+			ChaseFlyby = { ASSET_ID = "rbxassetid://94291422664532", VOLUME = 0.8, LENGTH_SECONDS = 5 },
+			CabinHum = { ASSET_ID = "rbxassetid://76062655214870", VOLUME = 0.45, LENGTH_SECONDS = 8, LOOPED = true },
+			CrashImpact = { ASSET_ID = "rbxassetid://135704439051544", VOLUME = 1.2, LENGTH_SECONDS = 4 },
 		},
 		-- AT is when the take starts. SEEKS lets a late client join a long sound part-way.
 		CUES = {
+			-- Take 1 builds from 0.2 s, peaks at 2.15 s and is gone by 3.3 s, so the roar
+			-- peaks late in the chase as the ship pulls away.
+			{ CLIP = "ChaseFlyby", AT = 1.4, SEEKS = true },
+			-- Loops under the cabin shots, gone as the approach starts.
+			{ CLIP = "CabinHum", AT = 5.8, SEEKS = true, FADE_OUT_AT = 18.4, FADE_SECONDS = 0.4 },
 			-- Its tail dies away 5.6 s in, as the lift jets cut at touchdown (26.1).
 			{ CLIP = "ShuttleDescent", AT = 20.5, SEEKS = true },
 			-- The thud is 0.2 s into the take.
@@ -474,8 +498,9 @@ return table.freeze({
 			{ CLIP = "ShuttleLiftoff", AT = 36.4, SEEKS = true, FADE_OUT_AT = 41.9, FADE_SECONDS = 0.4 },
 			-- Cuts the pilot off mid-line.
 			{ CLIP = "SkyExplosion", AT = 43.2 },
-			-- The radio dies as the ship hits the ground.
+			-- The radio dies as the ship hits the ground, and the boom rolls in from the horizon.
 			{ CLIP = "RadioCut", AT = 51 },
+			{ CLIP = "CrashImpact", AT = 51 },
 		} :: { SoundCue },
 	},
 

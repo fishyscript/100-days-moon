@@ -58,6 +58,39 @@ def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def luau_block(text: str, key: str) -> str:
+    """Body of the one `KEY = { ... }` table in Luau source, so keys repeated in other tables don't collide."""
+    starts = [m.end() for m in re.finditer(rf"\b{key}\s*=\s*\{{", text)]
+    if len(starts) != 1:
+        raise ValueError(f"Missing/ambiguous Luau table {key}")
+    depth, index, quote = 1, starts[0], ""
+    while index < len(text):
+        char = text[index]
+        if quote:
+            if char == "\\":
+                index += 1
+            elif char == quote:
+                quote = ""
+        elif char in "\"'":
+            quote = char
+        elif char == "[" and re.match(r"\[=*\[", text[index:]):
+            raise ValueError(f"Luau long strings in {key} aren't supported; use quoted strings")
+        elif text.startswith("--", index):
+            if re.match(r"--\[=*\[", text[index:]):
+                raise ValueError(f"Luau block comments in {key} aren't supported; use -- comments")
+            newline = text.find("\n", index)
+            index = len(text) if newline < 0 else newline
+            continue
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[starts[0]:index]
+        index += 1
+    raise ValueError(f"Unclosed Luau table {key}")
+
+
 def palette_material(name: str, materials: dict[str, Any]) -> dict[str, Any]:
     # Reports use e.g. SmoothPlastic_Sage; palette keys use Sage.
     matches = [entry for key, entry in materials.items()

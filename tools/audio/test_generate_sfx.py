@@ -126,48 +126,7 @@ class GenerateTests(unittest.TestCase):
         self.write_manifest([{"id": "wrong", "kind": "song", "prompt": "Swell"}])
         code, output = self.main("--dry-run")
         self.assertEqual(code, 1)
-        self.assertIn("kind must be one of sfx, music, voice", output)
-
-    def test_voice_lines_use_one_voice_per_take_with_settings_and_filter(self) -> None:
-        self.write_manifest([{
-            "id": "oxygen_critical", "kind": "voice", "prompt": "Oxygen critical.", "takes": 2,
-            "voices": ["voice-a", "voice-b"], "voiceFilter": "bright_phone",
-            "voiceSettings": {"stability": 0.8, "speed": 0.95},
-        }])
-        with patch.dict("os.environ", {}, clear=True):
-            code, output = self.main("--dry-run")
-        self.assertEqual(code, 0)
-        self.assertIn(
-            "would generate oxygen_critical: voice, 2 takes, eleven_multilingual_v2, bright_phone filter, mp3_44100_128",
-            output,
-        )
-        code, _ = self.main()
-        self.assertEqual(code, 0)
-        self.assertEqual(
-            [url for url, _, _ in self.calls],
-            [f"{sfx.TTS_API}/voice-a?output_format=mp3_44100_128", f"{sfx.TTS_API}/voice-b?output_format=mp3_44100_128"],
-        )
-        self.assertEqual(self.calls[0][1], {
-            "text": "Oxygen critical.", "model_id": "eleven_multilingual_v2",
-            "voice_settings": {"speed": 0.95, "stability": 0.8},
-            "audio_effects": {"filter_preset_id": "bright_phone"},
-        })
-        self.assertTrue((self.sfx / "oxygen_critical/oxygen_critical_2.mp3").is_file())
-
-    def test_voice_fields_are_checked_and_rejected_on_other_kinds(self) -> None:
-        self.write_manifest([{"id": "line", "kind": "voice", "prompt": "Low fuel.", "takes": 3, "voices": ["a"]}])
-        code, output = self.main("--dry-run")
-        self.assertEqual(code, 1)
-        self.assertIn("voices must list one voice ID per take (3)", output)
-        self.write_manifest([{"id": "line", "kind": "voice", "prompt": "Low fuel.", "takes": 1, "voices": ["a"],
-                              "voiceSettings": {"pitch": 2}}])
-        code, output = self.main("--dry-run")
-        self.assertEqual(code, 1)
-        self.assertIn("voiceSettings must map", output)
-        self.write_manifest([{"id": "beep", "prompt": "Beep", "voices": ["a"]}])
-        code, output = self.main("--dry-run")
-        self.assertEqual(code, 1)
-        self.assertIn("voices is only for voice lines", output)
+        self.assertIn("kind must be one of sfx, music", output)
 
     def test_unchanged_sounds_skip_and_page_rebuilds_without_key(self) -> None:
         self.main()
@@ -258,6 +217,78 @@ class GenerateTests(unittest.TestCase):
                         "flag_takes.takes", "picked_too_far.chosen", "blank.prompt", "influence.promptInfluence"):
             self.assertIn(problem, output)
         self.assertNotIn("ok_sound", output)
+
+    def test_voice_lines_use_text_to_speech_with_their_voice_and_settings(self) -> None:
+        self.write_manifest([{"id": "vo_intro_01", "kind": "voice", "voiceId": "AbCdEf1234567890",
+                              "prompt": "Selene 12, Control.", "voiceStability": 0.3, "voiceSpeed": 0.95}])
+        code, output = self.main("--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("would generate vo_intro_01: voice AbCdEf1234567890, 2 takes, stability 0.3, speed 0.95, "
+                      "eleven_multilingual_v2, mp3_44100_128", output)
+        code, _ = self.main()
+        self.assertEqual(code, 0)
+        url, body, _ = self.calls[0]
+        self.assertEqual(url, "https://api.elevenlabs.io/v1/text-to-speech/AbCdEf1234567890?output_format=mp3_44100_128")
+        self.assertEqual(body, {"text": "Selene 12, Control.", "model_id": "eleven_multilingual_v2",
+                                "voice_settings": {"stability": 0.3, "similarity_boost": 0.75, "speed": 0.95}})
+        self.assertTrue((self.sfx / "vo_intro_01/vo_intro_01_2.mp3").is_file())
+
+    def test_changing_the_voice_regenerates_the_line(self) -> None:
+        line = {"id": "vo_intro_02", "kind": "voice", "voiceId": "AbCdEf1234567890", "prompt": "Copy."}
+        self.write_manifest([line])
+        self.main()
+        self.calls.clear()
+        self.write_manifest([{**line, "voiceId": "ZyXwVu9876543210"}])
+        code, _ = self.main()
+        self.assertEqual(code, 0)
+        self.assertEqual(len(self.calls), 2)
+        self.assertIn("ZyXwVu9876543210", self.calls[0][0])
+
+    def test_voice_problems_are_reported(self) -> None:
+        self.write_manifest([
+            {"id": "vo_missing", "kind": "voice", "prompt": "Hello."},
+            {"id": "vo_bad", "kind": "voice", "voiceId": "x/../y", "prompt": "Hello.", "durationSeconds": 3,
+             "voiceStability": 2, "voiceSpeed": 3},
+            {"id": "sfx_with_voice", "prompt": "Boom", "voiceId": "AbCdEf1234567890"},
+        ])
+        code, output = self.main("--dry-run")
+        self.assertEqual(code, 1)
+        self.assertIn("sound vo_missing.voiceId must be an ElevenLabs voice id", output)
+        self.assertIn("sound vo_bad.voiceId must be an ElevenLabs voice id", output)
+        self.assertIn("sound vo_bad: a voice line takes the length of its words", output)
+        self.assertIn("sound vo_bad.voiceStability must be a number from 0 to 1", output)
+        self.assertIn("sound vo_bad.voiceSpeed must be 0.7-1.2", output)
+        self.assertIn("sound sfx_with_voice.voiceId is only for", output)
+        self.assertEqual(self.calls, [])
+
+    def test_voices_page_lists_previews_without_spending_credits(self) -> None:
+        pages = [
+            json.dumps({"voices": [{"voice_id": "AbCdEf1234567890", "name": "Calm Control", "category": "premade",
+                                    "labels": {"accent": "american", "gender": "female"},
+                                    "preview_url": "https://example.invalid/a.mp3"}],
+                        "has_more": True, "next_page_token": "next"}).encode(),
+            json.dumps({"voices": [{"voice_id": "ZyXwVu9876543210", "name": "<Pilot>",
+                                    "preview_url": "javascript:alert(1)"}],
+                        "has_more": False, "next_page_token": None}).encode(),
+        ]
+        urls: list[str] = []
+
+        def fake_get(url: str, key: str) -> bytes:
+            urls.append(url)
+            return pages.pop(0)
+
+        with patch.object(sfx, "get", fake_get):
+            code, output = self.main("--voices")
+        self.assertEqual(code, 0)
+        self.assertIn("2 voices", output)
+        self.assertEqual(len(urls), 2)
+        self.assertIn("next_page_token=next", urls[1])
+        page = (self.sfx / "voices.html").read_text()
+        self.assertIn("AbCdEf1234567890", page)
+        self.assertIn("https://example.invalid/a.mp3", page)
+        self.assertIn("&lt;Pilot&gt;", page)
+        self.assertNotIn("javascript:", page)
+        self.assertEqual(self.calls, [])
 
     def test_shipped_manifest_is_valid(self) -> None:
         sounds = sfx.load_manifest(Path(sfx.__file__).resolve().parents[2] / "assets/audio/sfx/manifest.json")

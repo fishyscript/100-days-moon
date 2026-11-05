@@ -87,14 +87,6 @@
   ],
   "fingerprint": "c6f8807543959e0f3c2536494daa50d1e34adeeacd7772cfdbd951703f1ebfdb"
  },
- "generator_low_fuel": {
-  "files": [
-   "generator_low_fuel/generator_low_fuel_1.mp3",
-   "generator_low_fuel/generator_low_fuel_2.mp3",
-   "generator_low_fuel/generator_low_fuel_3.mp3"
-  ],
-  "fingerprint": "9fbcc29a6e21fd3c968d8c9983acea4923509150ffdcbb0786bda19cce2c0f37"
- },
  "hit_confirm": {
   "files": [
    "hit_confirm/hit_confirm_1.mp3",
@@ -102,6 +94,30 @@
    "hit_confirm/hit_confirm_3.mp3"
   ],
   "fingerprint": "617a1d213c07ca125eb61d7caa760771609e45b0b68f973de9c26bef46ea9a0f"
+ },
+ "intro_cabin_hum": {
+  "files": [
+   "intro_cabin_hum/intro_cabin_hum_1.mp3",
+   "intro_cabin_hum/intro_cabin_hum_2.mp3",
+   "intro_cabin_hum/intro_cabin_hum_3.mp3"
+  ],
+  "fingerprint": "4713fb8f0e2a189f6c168bc66456a917b7fa1f548f3b7a5322daabd547636ece"
+ },
+ "intro_chase_flyby": {
+  "files": [
+   "intro_chase_flyby/intro_chase_flyby_1.mp3",
+   "intro_chase_flyby/intro_chase_flyby_2.mp3",
+   "intro_chase_flyby/intro_chase_flyby_3.mp3"
+  ],
+  "fingerprint": "abfa2652294108dd260cc0d7e15b111b01ae961cf3571e974ddce5f798be34c6"
+ },
+ "intro_crash_impact": {
+  "files": [
+   "intro_crash_impact/intro_crash_impact_1.mp3",
+   "intro_crash_impact/intro_crash_impact_2.mp3",
+   "intro_crash_impact/intro_crash_impact_3.mp3"
+  ],
+  "fingerprint": "2ef760840852b6164272228d0599df28071e7e2af8ac0f251effd7745ef69b87"
  },
  "intro_ending_music": {
   "files": [
@@ -270,14 +286,6 @@
    "ore_hit_metal/ore_hit_metal_3.mp3"
   ],
   "fingerprint": "97b9559a9060d03686fca2ced1038131ba0bf66ab96057c1ed782d0389feff76"
- },
- "oxygen_critical": {
-  "files": [
-   "oxygen_critical/oxygen_critical_1.mp3",
-   "oxygen_critical/oxygen_critical_2.mp3",
-   "oxygen_critical/oxygen_critical_3.mp3"
-  ],
-  "fingerprint": "da766d287a23868b8b778a89c363dcb16e0414aefd13a1f0cd15e0ac9d4edfd7"
  },
  "oxygen_refill": {
   "files": [

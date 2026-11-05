@@ -29,6 +29,8 @@ __pycache__/
 
 # Sound-effect audition page, rebuilt by tools/audio/generate_sfx.py
 assets/audio/sfx/audition.html
+# Voice preview page, written by tools/audio/generate_sfx.py --voices
+assets/audio/sfx/voices.html
 
 # graphify knowledge graph output
 graphify-out/

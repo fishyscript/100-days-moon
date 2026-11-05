@@ -3036,3 +3036,81 @@ controls spec decision, then the raid pacing measurement.
   2026-11-05). It is uploaded as `122614550139205` and wired at volume 2.0, the cap: the
   plain ding is about 19.5 dB softer than the old take. The fabricator, mining-feedback,
   rules and tool-audio runners pass.
+## 2026-11-05 - Claude - Run intro: typewriter captions, new sounds, chase and crash effects
+
+- **Ask:** "finish the cutscene" (chat, 2026-11-05). Along the way the human:
+  - heard all 21 ElevenLabs voices and dropped voiced lines ("scrap that idea");
+  - asked for captions without the grey box, with a typewriter;
+  - picked takes for the three new sounds and uploaded them;
+  - kept the new moon haze in the chase and cabin.
+- **What changed:**
+  - `4ef5f90`: `generate_sfx.py` gained `"kind": "voice"` and `--voices` (a free preview
+    page). Unused now that voices are dropped, but kept.
+  - `ebb2c4d`: takes for `intro_chase_flyby`, `intro_cabin_hum` and `intro_crash_impact`.
+  - **Captions:**
+    - no box: bold white text with a black `UIStroke`, CONTROL in cyan and PILOT in amber;
+    - a typewriter at 40 characters a second, driven by the new pure module
+      `RunIntroCaption`, from scene time, set in a layout effect so a line never flashes in full;
+    - reduced motion shows the whole line.
+  - **Sounds:** `ChaseFlyby` (take 1, at 1.4 s), `CabinHum` (take 3, looping 5.8–18.8 s, stopped
+    after its fade) and `CrashImpact` (take 3, at 51 s). Looping uses the new
+    `Timeline.GetJoinLength` and `GetTakePosition`.
+  - **Effects:** the generated `ShuttleGroundImpact` replaces the stand-in flash on the near
+    stage. The generated `ShuttleChaseTrail` exhaust runs on the main nozzles during the chase.
+    Both are built by `tools/vfx/effects_intro.py`; a subagent authored them.
+- **Checks:**
+  - All 34 rules reports pass, with a new `RunIntroCaptionTests`. luau-lsp and stylua are
+    clean.
+  - One Studio Play, seed 104729, with frames and a probe:
+    - every sound fired on cue;
+    - the typewriter advanced;
+    - the chase exhaust was on only during the chase;
+    - the impact played at 51 s;
+    - the face cover stayed on, and the pilot sat whole;
+    - no intro warnings.
+  - A fresh Claude reviewer found nothing of high or medium severity, and its lows are fixed.
+- **Status:** done, except the cabin set: a subagent is building the Blender sample, which waits
+  for the human's verdict. The phone caption size (min 14 px) isn't checked on a device (verify).
+- **Next:**
+  1. The cabin sample: renders, the human's verdict, the build, upload and install.
+  2. Judge the new sounds' volumes by ear.
+  3. A two-client run.
+
+## 2026-11-05 - Claude - Run intro: the real cabin set is in
+
+- **Ask:** the human approved the cabin sample ("Looks right") and uploaded it (chat, 2026-11-05).
+- **What changed:**
+  - `de5dc9f`: the sample (Blender build, renders, brief).
+  - `8af080b`: the uploader target.
+  - This entry's commit:
+    - the Studio installer for `Cabin_Selene12`, mirroring the shuttle's (a subagent built it);
+    - `luau_block()` in `model_install_common.py`, so the shuttle builder reads only its own
+      table;
+    - `RunIntroCabin` now clones the installed template, lights it at its markers and sets the
+      glass, and falls back to the stand-in.
+- **Checks:**
+  - Install in the dev place: the fit residual was about 1e-6 studs and the self-validation
+    passed.
+  - Play: the real model was used, with 6 lights and the glass at 0.85. The crew and pilot sat on
+    their seats, and frames of both cabin shots look right.
+  - All 34 rules reports pass, and so do the 79 installer tests.
+  - A fresh Claude reviewer found one medium: the cabin's meshes were never preloaded, so on a
+    phone with nothing cached the room could pop in. They're now preloaded with the scene. Also
+    fixed from its lows:
+    - the installer checks the root's pivot offset, and the client honours it;
+    - a missing light marker warns;
+    - the fallback says why it was used;
+    - `luau_block` refuses long brackets instead of cutting a table short.
+- **Status:** the cutscene is complete as specced. The only stand-in left is the falling fireball.
+  The human saved the place afterwards, which keeps the cabin and shuttle templates (chat, 2026-11-05).
+- **Open (verify):**
+  - bulky avatars against the harness bars, and the pilot's knees against the console;
+  - two clients;
+  - phones;
+  - the new sounds' volumes by ear.
+- **Merge (same day):** before the push, the dev branch's 10 new commits were merged in.
+  The dev branch had added its own voice-line support to `generate_sfx.py`, with one
+  `voiceId` per line. That version is kept, along with its tests and skill notes, because
+  the run intro uses it. This branch's per-take voice version is dropped. The unused
+  `oxygen_critical` and `generator_low_fuel` voice entries and takes are deleted. All 64
+  runners pass on the merge.

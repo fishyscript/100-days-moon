@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local Caption = require(ReplicatedStorage.Shared.Modules.RunIntroCaption)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local ShotRules = require(ReplicatedStorage.Shared.Modules.RunIntroShotRules)
 local Timeline = require(ReplicatedStorage.Shared.Modules.RunIntroTimeline)
@@ -83,7 +84,30 @@ local TITLE = HUD_INTRO.TITLE
 local MUSIC = CONFIG.MUSIC
 local CABIN_OFFSET = CFrame.new(CONFIG.CABIN.OFFSET)
 local SOUNDS = CONFIG.SOUNDS
-type Clip = { ASSET_ID: string, VOLUME: number, LENGTH_SECONDS: number }
+type Clip = { ASSET_ID: string, VOLUME: number, LENGTH_SECONDS: number, LOOPED: boolean? }
+
+local function getJoinLength(clip: Clip): number
+	return Timeline.GetJoinLength(clip.LENGTH_SECONDS, clip.LOOPED == true)
+end
+
+-- Loops wrap on the uploaded take's real length once it's known, not the configured one.
+local function getTakePosition(clip: Clip, sound: Sound, offset: number): number
+	local length = if sound.TimeLength > 0 then sound.TimeLength else clip.LENGTH_SECONDS
+	return Timeline.GetTakePosition(offset, length, clip.LOOPED == true)
+end
+
+-- A faded loop would play on silently until the session ends, so it stops once it's quiet.
+local function fadeOut(sound: Sound, seconds: number, looped: boolean)
+	local tween = TweenService:Create(sound, TweenInfo.new(seconds), { Volume = 0 })
+	if looped then
+		tween.Completed:Once(function(state: Enum.PlaybackState)
+			if state == Enum.PlaybackState.Completed and sound.Parent then
+				sound:Stop()
+			end
+		end)
+	end
+	tween:Play()
+end
 local CLIPS: { [string]: Clip } = SOUNDS.CLIPS :: any
 local OWNER = "RunIntro"
 local INPUT_ACTION = "BlockInputDuringRunIntro"
@@ -402,9 +426,8 @@ local function cutEndingShort(current: Session)
 		TweenService:Create(music, TweenInfo.new(MUSIC.SKIP_FADE_SECONDS), { Volume = 0 }):Play()
 	end
 	current.nextCueIndex = #current.soundCues + 1
-	local fade = TweenInfo.new(SOUNDS.SKIP_FADE_SECONDS)
 	for _, sound in current.cueSounds do
-		TweenService:Create(sound, fade, { Volume = 0 }):Play()
+		fadeOut(sound, SOUNDS.SKIP_FADE_SECONDS, sound.Looped)
 	end
 end
 
@@ -436,7 +459,22 @@ local function updateCaption(current: Session, elapsed: number)
 	local index = Timeline.FindWindow(HUD_INTRO.CAPTIONS, elapsed)
 	if index ~= current.captionIndex then
 		current.captionIndex = index
-		RunIntroStore.SetState({ caption = if index then HUD_INTRO.CAPTIONS[index].text else "" })
+		if index == nil then
+			RunIntroStore.SetState({ caption = "", captionVisibleFrom = 0, captionTypeSeconds = 0 })
+			return
+		end
+		-- Typed from scene time, so a late client sees as much of the line as everyone else.
+		local entry = HUD_INTRO.CAPTIONS[index]
+		local rate = HUD_INTRO.CAPTION_TYPE_CHARS_PER_SECOND
+		local formatted = Caption.Format(entry.text, HUD_INTRO.CAPTION_SPEAKER_COLORS)
+		local visible = Caption.GetVisibleGraphemes(formatted, elapsed - entry.startsAt, rate, current.reducedMotion)
+		RunIntroStore.SetState({
+			caption = entry.text,
+			captionVisibleFrom = visible,
+			captionTypeSeconds = if current.reducedMotion
+				then 0
+				else Caption.GetRemainingSeconds(formatted, visible, rate),
+		})
 	end
 end
 
@@ -502,10 +540,11 @@ local function updateSounds(current: Session, elapsed: number)
 		current.nextCueIndex += 1
 		local cue = cues[index]
 		local sound = current.cueSounds[index]
-		local offset = if sound then Timeline.GetCueOffset(cue, CLIPS[cue.clip].LENGTH_SECONDS, elapsed) else nil
+		local clip = CLIPS[cue.clip]
+		local offset = if sound then Timeline.GetCueOffset(cue, getJoinLength(clip), elapsed) else nil
 		if sound and offset then
 			if cue.seeks or sound.IsLoaded then
-				sound.TimePosition = offset
+				sound.TimePosition = getTakePosition(clip, sound, offset)
 				sound:Play()
 				-- A seek before the take has loaded is lost, as with the music.
 				if not sound.IsLoaded then
@@ -521,22 +560,22 @@ local function updateSounds(current: Session, elapsed: number)
 		local sound = current.cueSounds[index]
 		if sound then
 			local cue = cues[index]
+			local clip = CLIPS[cue.clip]
 			if current.cueSeeking[index] and sound.IsLoaded then
 				current.cueSeeking[index] = nil
-				sound.TimePosition = elapsed - cue.at
+				sound.TimePosition = getTakePosition(clip, sound, elapsed - cue.at)
 			elseif current.cueWaiting[index] and sound.IsLoaded then
 				current.cueWaiting[index] = nil
-				local offset = Timeline.GetCueOffset(cue, CLIPS[cue.clip].LENGTH_SECONDS, elapsed)
+				local offset = Timeline.GetCueOffset(cue, getJoinLength(clip), elapsed)
 				if offset then
-					sound.TimePosition = offset
+					sound.TimePosition = getTakePosition(clip, sound, offset)
 					sound:Play()
 				end
 			end
 			local fadeOutAt = cue.fadeOutAt
 			if fadeOutAt and elapsed >= fadeOutAt and not current.cueFaded[index] then
 				current.cueFaded[index] = true
-				local seconds = math.max(0, fadeOutAt + cue.fadeSeconds - elapsed)
-				TweenService:Create(sound, TweenInfo.new(seconds), { Volume = 0 }):Play()
+				fadeOut(sound, math.max(0, fadeOutAt + cue.fadeSeconds - elapsed), clip.LOOPED == true)
 			end
 		end
 	end
@@ -755,6 +794,7 @@ local function prepareSounds(current: Session, assets: { Instance })
 			sound.Name = cue.clip
 			sound.SoundId = clip.ASSET_ID
 			sound.Volume = clip.VOLUME
+			sound.Looped = clip.LOOPED == true
 			sound.Parent = folder
 			current.cueSounds[index] = sound
 			table.insert(assets, sound)

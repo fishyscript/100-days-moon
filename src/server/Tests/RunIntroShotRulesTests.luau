@@ -196,7 +196,7 @@ function Tests.Run(): { casesTested: number }
 	local ended = Rules.GetShuttleFrame(fall.ENDS_AT, forward)
 	expect(math.abs(ended.Position.Y - fall.END_HEIGHT_STUDS) < 1e-5, "the fall ends on the ground")
 	expect(fall.END_HEIGHT_STUDS == 0, "the ship is seen to hit the ground")
-	expect(fall.ENDS_AT == config.SKY_STAGE.IMPACT.AT, "the impact flash plays where the fall ends")
+	expect(fall.ENDS_AT == config.SKY_STAGE.IMPACT.AT, "the impact plays where the fall ends")
 
 	-- The chase: nose first, fast, and far above the map.
 	local chase = shuttle.CHASE
@@ -277,7 +277,7 @@ function Tests.Run(): { casesTested: number }
 		"the impact lands inside the fall shot"
 	)
 	local impact = config.SKY_STAGE.IMPACT
-	expect(impact.AT + impact.FLASH_SECONDS <= fallShot.endsAt, "the impact flash is over before the walk")
+	expect(impact.AT + impact.LATEST_START_SECONDS < fallShot.endsAt, "a late impact still starts inside the fall")
 
 	-- The cut into the fall keeps the hit's framing, then the camera turns onto the ship.
 	local hitTarget = Rules.GetShotTarget(skyShot, 1)

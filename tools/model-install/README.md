@@ -444,6 +444,43 @@ PointLights in the template: the client adds them from `RUN_INTRO.SHUTTLE`, so t
 tunable from config. `MODE = "standin"` builds bounds-only Parts to test the path without
 an upload.
 
+## Selene 12 cabin
+
+`build_cabin_install_spec.py` reads `assets/models/cabin-selene-12/mesh-report.json`
+and `markers.json` (schema `cabin-markers-1`) and writes `cabin-install-spec.json` plus
+the `*_cabin.generated.luau` commands (templates `install_cabin.luau`, `verify_cabin.luau`,
+`restore_cabin.luau`, shared `cabin_install_common.luau`). Target:
+`ReplicatedStorage.Shared.Assets.Cinematics.RunIntro.Cabin_Selene12`, beside the shuttle; owner
+attribute `CabinInstaller = "Cabin_2026_11_05_v1"`. Names come from `RUN_INTRO.CABIN`
+(`TEMPLATE_NAME`, `WINDOW_PART`, `GLASS_TRANSPARENCY`, `MODEL_LIGHTS`). Brief:
+[docs/assets/cabin-selene-12.md](../../docs/assets/cabin-selene-12.md).
+
+1. `python -B tools/model-install/build_cabin_install_spec.py`
+2. The human uploads with
+   `python -B tools/model-install/upload_fbx_open_cloud.py --only Cabin_Selene12`. An agent
+   inserts the asset as `Workspace.Cabin_Selene12`.
+3. Run `install_cabin.generated.luau`, then `verify_cabin.generated.luau`.
+   `restore_cabin.generated.luau` removes the install, and its folders only if they're empty
+   (the shuttle normally keeps `RunIntro`).
+
+What it builds: an invisible `Root` at the cabin origin (floor centre, cockpit toward -Z) as
+PrimaryPart, with one Attachment per marker: `Seat_1` to `Seat_6`, `PilotSeat` and
+`CopilotSeat` looking along their facing, the six `*Light` markers, and `Window` looking -Z.
+The 11 flat MeshParts carry `CabinPart = "Cabin"` or `"Window"`. All are anchored and
+non-interactive. The opaque shell casts shadows; Neon strips and Glass (screens and window)
+don't. `CAB_Window_Glass` is Glass at `CABIN.GLASS_TRANSPARENCY`, which `RunIntroCabin` also
+re-applies. There are no PointLights: the client adds them from `CABIN.MODEL_LIGHTS`. The
+builder fails if a config light names a missing marker, or if a marker's Blender and Roblox
+copies disagree.
+
+Every merged mesh is centred on X = 0, so the shared `fitImport` can't tell a mirrored fit from
+the true one and would refuse it as ambiguous. `fitCabin` tries only the four proper yaws,
+with the same 0.05-stud gate. It can't detect a mirrored upload, so look at the room from
+inside after installing **(verify)**.
+The window glass is a single sheet with zero depth, which the builder accepts on one axis only.
+`MODE = "standin"` builds bounds-only Parts. They overlap almost the whole room, so they test
+the contract, not the look.
+
 ## POI sites (V4)
 
 The POI installer replaces the eight `ServerStorage.Assets.POIs.<POIId>_V3`

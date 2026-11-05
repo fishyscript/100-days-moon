@@ -147,6 +147,18 @@ function Tests.Run(): { casesTested: number }
 	expect(near(ramps[1].at + 0.15, shuttle.RAMP.OPENS_AT), "the latch clunks as the ramp opens")
 	expect(near(ramps[2].at + 0.15, shuttle.RAMP.CLOSES_AT), "the latch clunks as the ramp closes")
 	expect((sounds.CLIPS :: any).CampPowerDown == nil, "the camp power-down is gone")
+	local chaseShot = config.SHOTS[1]
+	local flyby = findCue("ChaseFlyby")
+	local chaseMiddle = (chaseShot.startsAt + chaseShot.endsAt) * 0.5
+	expect(flyby.at + 2.15 >= chaseMiddle, "the flyby peaks late in the chase (take 1 envelope)")
+	expect(flyby.at + 3.3 <= chaseShot.endsAt, "the flyby dies away inside the chase")
+	local hum = findCue("CabinHum")
+	expect(near(hum.at, chaseShot.endsAt), "the cabin hum starts with the cabin")
+	expect(
+		(hum.fadeOutAt :: number) + hum.fadeSeconds <= config.CREW.SEATED_UNTIL + 1e-5,
+		"the hum is gone when the cabin shots end"
+	)
+	expect(near(findCue("CrashImpact").at, config.SKY_STAGE.IMPACT.AT), "the boom comes with the impact")
 	local title = require(ReplicatedStorage.Shared.Config.HUDConfig).RUN_INTRO.TITLE
 	expect(
 		near(config.MUSIC.STARTS_AT + 5.6, title.FADE_IN_AT + title.FADE_IN_SECONDS),
@@ -171,6 +183,20 @@ function Tests.Run(): { casesTested: number }
 		{ clip = "ShuttleLiftoff", at = 0, seeks = true, fadeOutAt = 9, fadeSeconds = 0.4 }
 	expect(Timeline.GetCueOffset(fadesLate, 6, 6.5) == nil, "not past the end of the take, even before a late fade")
 
+	-- Loops: joined part-way until the fade, wrapped on the take's length.
+	expect(Timeline.GetJoinLength(8, true) == math.huge, "a loop can be joined any time")
+	expect(Timeline.GetJoinLength(8, false) == 8, "a one-shot only within its take")
+	expect(near(Timeline.GetTakePosition(10.2, 8, true), 2.2), "a loop wraps on its length")
+	expect(Timeline.GetTakePosition(10.2, 8, false) == 10.2, "a one-shot doesn't wrap")
+	expect(Timeline.GetTakePosition(3, 0, true) == 3, "an unknown length doesn't divide by zero")
+	local humCue: Timeline.SoundCue = { clip = "CabinHum", at = 5.8, seeks = true, fadeOutAt = 18.4, fadeSeconds = 0.4 }
+	local joined = Timeline.GetCueOffset(humCue, Timeline.GetJoinLength(8, true), 16) :: number
+	expect(near(Timeline.GetTakePosition(joined, 8, true), 2.2), "a late client joins the hum mid-loop")
+	expect(
+		Timeline.GetCueOffset(humCue, Timeline.GetJoinLength(8, true), 18.5) == nil,
+		"not once the hum has started fading"
+	)
+
 	-- The real cue list: every clip is complete, and everything is quiet before the fade out.
 	local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 	local realCues = Timeline.BuildSoundCues(HUDConfig.RUN_INTRO.CAPTIONS)
@@ -182,6 +208,9 @@ function Tests.Run(): { casesTested: number }
 	end
 	for index, cue in realCues do
 		local clip = (sounds.CLIPS :: any)[cue.clip]
+		if clip.LOOPED then
+			expect(cue.fadeOutAt ~= nil, `real cue {index} ({cue.clip}) loops, so it must fade out`)
+		end
 		local quietAt = if cue.fadeOutAt then cue.fadeOutAt + cue.fadeSeconds else cue.at + clip.LENGTH_SECONDS
 		expect(quietAt <= config.FADE_OUT_STARTS_AT + 1e-5, `real cue {index} ({cue.clip}) ends before the fade out`)
 	end

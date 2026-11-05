@@ -103,6 +103,8 @@ end
 function StandIn.GetPreloadAssets(scene: Scene): { Instance }
 	local assets = Effects.GetTemplates(scene.effects)
 	table.insert(assets, scene.folder)
+	-- The cabin waits unparented until its shots, so the scene folder doesn't reach its meshes.
+	table.insert(assets, scene.cabin.folder)
 	return assets
 end
 

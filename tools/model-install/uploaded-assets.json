@@ -95,7 +95,11 @@
   "sfx/dome_pass": "d59591d64a1c87bdcd654effecbda637c4cd43c05cc32521dab05d4d23332426",
   "sfx/generator_low_fuel": "94be48df7fefc828be8dddea4a1ec5995ea87ac99f75339e0f8c904daac11049",
   "sfx/distant_rumble": "b68ce5d22a160047de09f8784f6169e1083680c2d3ae89e0ee673419c2a3b565",
-  "sfx/suit_ambience": "a2cbe9fd32785780f6c607f9880f0915ecad7770a9095f76320637d9af926f6d"
+  "sfx/suit_ambience": "a2cbe9fd32785780f6c607f9880f0915ecad7770a9095f76320637d9af926f6d",
+  "sfx/intro_chase_flyby": "6844fef697ce675732db3dddd696ed442523a765ba24d420b608a03466afd5fb",
+  "sfx/intro_cabin_hum": "287f989579a123655b904aaba70d2889c7f89be952997a717db6babc3fc7e227",
+  "sfx/intro_crash_impact": "318ea585a2f08a6cae9f03581ca67d057aa072112e2b7cc10c79293880f42f23",
+  "Cabin_Selene12": "b57a01107a2416f6e8b568f0ad3eafb8c5538edc463bd01ece9ce591e7728f30"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -170,7 +174,11 @@
   "sfx/dome_pass": "117808430405386",
   "sfx/generator_low_fuel": "85371606641646",
   "sfx/distant_rumble": "103803185583563",
-  "sfx/suit_ambience": "105303238085535"
+  "sfx/suit_ambience": "105303238085535",
+  "sfx/intro_chase_flyby": "94291422664532",
+  "sfx/intro_cabin_hum": "76062655214870",
+  "sfx/intro_crash_impact": "135704439051544"
  },
- "Shuttle_Selene12": "107081871974625"
+ "Shuttle_Selene12": "107081871974625",
+ "Cabin_Selene12": "82523748447035"
 }

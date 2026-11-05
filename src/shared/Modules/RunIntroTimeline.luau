@@ -170,6 +170,16 @@ function Timeline.GetCueOffset(cue: SoundCue, lengthSeconds: number, elapsed: nu
 	return if late <= limit then late else nil
 end
 
+-- A looping clip can be joined any time before its fade; a one-shot only within its take.
+function Timeline.GetJoinLength(lengthSeconds: number, looped: boolean): number
+	return if looped then math.huge else lengthSeconds
+end
+
+-- Where in its take a cue's sound should be, `offset` seconds after it started.
+function Timeline.GetTakePosition(offset: number, lengthSeconds: number, looped: boolean): number
+	return if looped and lengthSeconds > 0 then offset % lengthSeconds else offset
+end
+
 -- Index of the window holding `elapsed`, or nil. Used for shots and captions.
 function Timeline.FindWindow(windows: { any }, elapsed: number): number?
 	for index, window in windows do

@@ -30,7 +30,10 @@ The human played revision 1 with its sounds and asked for a new flow (chat, 2026
 
 Their answers to four questions, same chat:
 
-- **Voice:** lines are voiced (ElevenLabs text-to-speech) and captioned.
+- **Voice:** lines are voiced (ElevenLabs text-to-speech) and captioned. **Dropped on 2026-11-05:**
+  the human heard the 21 voices on the account and liked none of them ("scrap that idea", chat).
+  The lines are captions only. The captions lost their grey box and got a typewriter reveal
+  instead (see [Captions](#captions-2026-11-05)).
 - **Speakers:** the pilot and Control. The pilot is an NPC who goes down with the ship.
   The players' astronauts listen, so the scene is the same for a party of 1 or 6.
 - **Replay:** every run, with Skip, as now.
@@ -77,9 +80,28 @@ glow, and the `camp_power_down` cue. Its upload (`78989453096654`) stays unused.
 | 7 | 8 | PILOT | Control, something's coming up fast— |
 | 8 | 9 | CONTROL | Selene 12, respond. Selene 12? |
 
-Each line shows as a caption with its speaker, as today, and plays the squelch first.
-Control is a radio voice: an `EqualizerSoundEffect` and a light `DistortionSoundEffect`
-on its Sounds, set in config. The pilot is heard through the cabin and the helmet radio.
+Each line shows as a caption with its speaker, as today, and plays the squelch first. (Voices
+were dropped on 2026-11-05, so the script lives on as captions only.)
+
+### Captions (2026-11-05)
+
+The human didn't like the grey box behind the text and asked for a typewriter animation (chat,
+2026-11-05).
+- **No box.** Bold white text with a black `UIStroke` outline, 16–30 px, anchored to the bottom.
+- **Speaker colour.** The speaker is coloured: CONTROL cyan, PILOT amber
+  (`HUDConfig.RUN_INTRO.CAPTION_SPEAKER_COLORS`).
+- **Typewriter.** The speaker shows at once, then the line types out at
+  `CAPTION_TYPE_CHARS_PER_SECOND` (40) through `MaxVisibleGraphemes`.
+  [RunIntroCaption](../../src/shared/Modules/RunIntroCaption.luau) works out how much is visible
+  from scene time, so a late client sees as much as everyone else. Reduced motion shows the
+  whole line at once.
+- **Timing.** A test checks that every caption finishes typing with at least 1 s left to read,
+  except the pilot's line, which is cut off on purpose.
+- **Phones.** The caption minimum is 14 px, so the longest line fits in three rows on a
+  667 × 375 phone (not yet checked on a device, verify).
+
+(Before voices were dropped: Control was to be a radio voice, through an EqualizerSoundEffect
+and a light DistortionSoundEffect. That was never built.)
 
 ### Crew and pilot
 
@@ -127,7 +149,7 @@ Reduced motion means no shake, the blur at half strength, and fixed poses as tod
 |---|---|
 | Squelch, descent, touchdown, ramp, liftoff, sky explosion, radio cut, ending music | **Reused**, re-timed. The ramp also plays on close |
 | `intro_chase_flyby`, `intro_cabin_hum` (loop), `intro_crash_impact` (distant boom) | **New**, through the `sound-effects` skill |
-| 8 voice lines, `vo_intro_01` to `vo_intro_08` | **New**, through a new `"kind": "voice"` in `generate_sfx.py` that calls ElevenLabs text-to-speech. The human picks the two voices by ear, then a take per line |
+| 8 voice lines, `vo_intro_01` to `vo_intro_08` | **Dropped** (2026-11-05). `generate_sfx.py` keeps its `"kind": "voice"` and `--voices` page for later |
 
 - **Uploads:** about 11 new audio uploads plus re-takes, against the monthly quota.
   November has used 8 so far. The quota is 100 with ID verification and 10 without
@@ -180,10 +202,11 @@ Each step is its own commit, review and playtest:
 1. **Timing pass v2 and the loading text.** The new shot table, a stand-in cabin box,
    real crew clones, shake and blur, the new fall, no camp, and temporary captions for
    the voice lines. The human plays it and judges the pacing.
-2. **Cabin set.** Sample render, verdict, build, upload by the human, install.
+2. **Cabin set.** Sample render, verdict, build, upload by the human, install. **Done**
+   2026-11-05 ([brief](../assets/cabin-selene-12.md)).
 3. **Pilot.** The template copy with its trim, seated.
 4. **Effects.** Chase trails, then the ground impact.
-5. **Voice.** Script approval, voice audition, takes, the human's picks and upload,
+5. **Voice.** Dropped on 2026-11-05; the captions were restyled instead. Was: script approval, voice audition, takes, the human's picks and upload,
    then wiring with the radio filter.
 6. **New sounds.** Flyby, cabin hum and distant impact: takes, picks, upload, wiring.
 7. **Close out.** Full acceptance, system notes, `DESIGN.md`, session log.
@@ -971,6 +994,24 @@ Studio, because the human was using it.
 - phones and other seeds;
 - a skip during the new shots;
 - the chase's sense of speed (trails come in step 4).
+
+## Captions, sounds and effects results (2026-11-05)
+
+Played on the Game place in Studio, seed 104729, solo, with `StudioFastMode` and
+`StudioPlayRunIntro`. Measured with a Client probe, plus `screen_capture` frames.
+
+| Check | Result |
+|---|---|
+| Captions | No box, outlined white text, CONTROL in cyan. The typewriter showed 8, then 21, then 54 characters across the pilot's first line, and a frame caught "…keep the shield runn" mid-type |
+| Sounds | ChaseFlyby 1.43 s, CabinHum 5.83 s (looped), CrashImpact 51.01 s with the radio cut; all loaded |
+| Chase exhaust | All 6 emitters on during the chase, off after it |
+| Ground impact | Played at 51 s. The smoke plume rises on the horizon through the glide into the walk |
+| Crew | The player's copy keeps the face cover all scene. The template pilot sits whole in the cockpit |
+| Console | No intro errors or warnings |
+
+**Found:** the moon haze the polish session added (`cbc751c`) fills the chase sky and the
+cabin window with purple mist, so the chase no longer reads as space. The human chose to keep the
+haze as it is (chat, 2026-11-05).
 
 ## Risks
 

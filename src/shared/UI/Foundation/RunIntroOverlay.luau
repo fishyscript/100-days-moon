@@ -8,6 +8,7 @@ local React = require(Packages:WaitForChild("React")) :: any
 local ReactRoblox = require(Packages:WaitForChild("ReactRoblox")) :: any
 
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local Caption = require(ReplicatedStorage.Shared.Modules.RunIntroCaption)
 local RunIntroStore = require(script.Parent.RunIntroStore)
 
 local e = React.createElement
@@ -53,6 +54,33 @@ local function RunIntroOverlay(props: { portalTarget: ScreenGui })
 
 	local titleRef = React.useRef(nil)
 	local lineRef = React.useRef(nil)
+	local captionRef = React.useRef(nil)
+	local caption = React.useMemo(function()
+		return Caption.Format(snapshot.caption, CONFIG.CAPTION_SPEAKER_COLORS)
+	end, { snapshot.caption })
+
+	-- Typewriter: start from what the controller says is already visible and type the rest. A
+	-- layout effect runs inside the commit, so a new line never draws in full for a frame.
+	React.useLayoutEffect(function()
+		local label = captionRef.current :: TextLabel?
+		if label == nil then
+			return noop
+		end
+		if snapshot.captionTypeSeconds <= 0 or snapshot.captionVisibleFrom >= caption.totalGraphemes then
+			label.MaxVisibleGraphemes = -1
+			return noop
+		end
+		label.MaxVisibleGraphemes = snapshot.captionVisibleFrom
+		local tween = TweenService:Create(
+			label,
+			TweenInfo.new(snapshot.captionTypeSeconds, Enum.EasingStyle.Linear),
+			{ MaxVisibleGraphemes = caption.totalGraphemes }
+		)
+		tween:Play()
+		return function()
+			tween:Cancel()
+		end
+	end, { snapshot.caption, snapshot.captionVisibleFrom, snapshot.captionTypeSeconds } :: { any })
 	local titleScale, setTitleScale = React.useState(1)
 
 	React.useEffect(function()
@@ -132,23 +160,30 @@ local function RunIntroOverlay(props: { portalTarget: ScreenGui })
 		}),
 		Caption = e("TextLabel", {
 			AnchorPoint = Vector2.new(0.5, 1),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = CONFIG.CAPTION_BACKGROUND_TRANSPARENCY,
+			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			FontFace = font,
+			FontFace = Font.new(CONFIG.FONT_ASSET, Enum.FontWeight.Bold),
 			Position = UDim2.new(0.5, 0, 1, -CONFIG.CAPTION_BOTTOM_OFFSET),
+			RichText = true,
 			Size = UDim2.new(1, -CONFIG.CAPTION_SIDE_INSET * 2, CONFIG.CAPTION_HEIGHT_SCALE, 0),
-			Text = snapshot.caption,
+			Text = caption.richText,
 			TextColor3 = Color3.new(1, 1, 1),
 			TextScaled = true,
 			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Bottom,
 			Visible = snapshot.caption ~= "",
+			ref = captionRef,
 		}, {
 			Constraint = e("UITextSizeConstraint", {
 				MaxTextSize = CONFIG.CAPTION_MAX_TEXT_SIZE,
 				MinTextSize = CONFIG.CAPTION_MIN_TEXT_SIZE,
 			}),
-			Corner = e("UICorner", { CornerRadius = UDim.new(0, CONFIG.CAPTION_CORNER_RADIUS) }),
+			Outline = e("UIStroke", {
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+				Color = Color3.new(0, 0, 0),
+				Thickness = CONFIG.CAPTION_STROKE_THICKNESS,
+				Transparency = CONFIG.CAPTION_STROKE_TRANSPARENCY,
+			}),
 			MaxWidth = e("UISizeConstraint", { MaxSize = Vector2.new(CONFIG.CAPTION_MAX_WIDTH, math.huge) }),
 			Padding = e("UIPadding", {
 				PaddingBottom = UDim.new(0, CONFIG.CAPTION_PADDING),

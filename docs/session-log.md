@@ -2622,3 +2622,50 @@ controls spec decision, then the raid pacing measurement.
      - the Battery label and the bracelets (these lie flat) may need a
        `YAW_DEGREES` turn;
      - check that the Space Knife reads side-on.
+
+## 2026-11-05 - Claude - Run intro sounds wired and played; index icon set
+
+- **Ask:** the start of the human's release day (chat, 2026-11-05). The human:
+  - picked the run intro takes by ear: ending music 2 (already in), radio squelch 1,
+    shuttle descent 1, touchdown 1, ramp hydraulics 3, shuttle liftoff 3, sky explosion 3,
+    radio cut 2, camp power down 1;
+  - uploaded the index icon as `84759990844435`;
+  - ran the audio upload for the eight new sounds;
+  - parked the `claude/polish-vfx-sfx` WIP branch until the smaller items are done.
+- **What changed:**
+  - `f5a1033`: `IndexConfig` `LAYOUT.ASSETS.INDEX_ICON` is set, so the lobby's index
+    button drops its stand-in.
+  - `a3a9502`: the picks are in the manifest, and the intro plays them as cues.
+    - `RUN_INTRO.SOUNDS` holds the clips and cues. `RunIntroTimeline.BuildSoundCues`
+      adds a squelch at each caption, and `GetCueOffset` handles late clients.
+    - `RunIntroController` makes one Sound per cue in `SoundService.RunIntroSounds`
+      (SFX group), preloads them, and fades them out on skip or cancel.
+    - Start times come from each take's envelope, decoded in headless Blender (the
+      bundled `aud` module). The tests check them against the shuttle and sky config.
+  - This entry's commit: the eight asset IDs. `GameConfig.AUDIO.ONBOARDING_V2.RADIO_INTERFERENCE`
+    now uses the radio cut, as the spec planned. The docs are updated:
+    [RunIntro](systems/RunIntro.md), [sound-effects](assets/sound-effects.md), and the
+    spec's [results](specs/run-intro-cutscene.md#sound-wiring-results-2026-11-05).
+- **Checks:**
+  - All 33 rules reports pass; `RunIntroTimelineTests` grew from 110 to 147 cases.
+    luau-lsp shows nothing in the changed files.
+  - A fresh Claude reviewer found no high or medium bugs. All four lows are fixed:
+    - unloaded one-shots now wait, and are dropped if they load too late;
+    - a seeking cue can't be joined past the end of its take;
+    - the tests now cover the real caption list and that every sound ends before the
+      fade out;
+    - the tests check the clip fields.
+  - Three Plays on the Game place, seed 104729. Every cue fired within 0.05 s.
+    Skip at 15.5 s faded liftoff out in 0.4 s, and nothing started after a skip.
+    Nothing was left over after a skip or a full run, and there were no intro warnings.
+- **Status:** done and measured, but not heard by the human. The volumes are first
+  guesses (verify by ear). `StudioPlayRunIntro` is cleared again in the dev place.
+- **Next:**
+  1. The human plays the intro with sound. Set `StudioPlayRunIntro=true` on Workspace
+     before Play, or Play with `StudioFastMode` off. Then tune `RUN_INTRO.SOUNDS.CLIPS.*.VOLUME`.
+  2. Optional: the streak whoosh before the hit (spec: reuse `RaidAudio.incoming`).
+  3. The human's test list from this morning, then the QA reports.
+  4. Later: the `claude/polish-vfx-sfx` WIP branch.
+- **Open:** `MOTION_PING` and `ALIEN_SCREECH` are still blank, so first contact warns
+  about them. One Play logged `Unexpected error occurred` for 18 unrelated asset IDs; the
+  next Play didn't (Studio transient, verify if it comes back).

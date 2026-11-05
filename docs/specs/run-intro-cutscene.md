@@ -421,15 +421,15 @@ Through the `sound-effects` skill. The human picks every take by ear.
 
 | Sound | Shots | Status |
 |---|---|---|
-| `intro_radio_squelch` | Captions | **New** |
-| `intro_shuttle_descent` | 1, 2 | **New** |
-| `intro_touchdown` | 2 | **New** |
-| `intro_ramp_hydraulics` | 3 | **New** |
-| `intro_shuttle_liftoff` | 4 | **New** |
-| Streak whoosh | 5 | **Reused** `RaidAudio.incoming`; new only if it doesn't fit |
-| `intro_sky_explosion`, distant and muffled | 5 | **New**; try `Temp.BIG IMPACT HIT 11` first |
-| `intro_radio_cut`, also fills the blank `RADIO_INTERFERENCE` slot | 5, 6 | **New** |
-| `camp_power_down` | 6 | **New** |
+| `intro_radio_squelch` | Captions | **Wired**, take 1 (2026-11-05) |
+| `intro_shuttle_descent` | 1, 2 | **Wired**, take 1 (2026-11-05) |
+| `intro_touchdown` | 2 | **Wired**, take 1 (2026-11-05) |
+| `intro_ramp_hydraulics` | 3 | **Wired**, take 3 (2026-11-05) |
+| `intro_shuttle_liftoff` | 4 | **Wired**, take 3 (2026-11-05) |
+| Streak whoosh | 5 | **Not wired yet.** Planned reuse of `RaidAudio.incoming`; new only if it doesn't fit |
+| `intro_sky_explosion`, distant and muffled | 5 | **Wired**, take 3 (2026-11-05). `Temp.BIG IMPACT HIT 11` was not compared |
+| `intro_radio_cut`, also fills the blank `RADIO_INTERFERENCE` slot | 5, 6 | **Wired**, take 2 (2026-11-05) |
+| `camp_power_down` | 6 | **Wired**, take 1 (2026-11-05) |
 | `intro_ending_music`, take 2, a 12 s instrumental that builds to a crescendo on the title, in place of the earlier score drone | 6 | **New, AI music.** Through `generate_sfx.py` with `"kind": "music"`, which calls `POST /v1/music` ([API reference](https://elevenlabs.io/docs/api-reference/music/compose), read 2026-10-31). The human picks a take by ear. |
 | `camp_alarm_loop`, fills the blank `EMERGENCY_ALARM` slot | After | **Optional** |
 
@@ -670,6 +670,30 @@ for the length of the intro.
 
 In Play, all 83 parts on all three wrecks were hidden at 8.5 s, and all were back after a full
 run and after a skip at 4 s.
+
+## Sound wiring results (2026-11-05)
+
+The human picked takes by ear (chat, 2026-11-05) and uploaded all eight; the IDs are in
+[uploaded-assets.json](../../tools/model-install/uploaded-assets.json). Start times come
+from each take's envelope, decoded in headless Blender (see
+[sound-effects](../assets/sound-effects.md)), and the tests check them against the
+shuttle and sky-stage config. Played on the Game place in Studio, seed 104729, solo, with
+`StudioFastMode` and `StudioPlayRunIntro`, measured from the Client through the Studio MCP.
+
+| Check | Result |
+|---|---|
+| Loading | All 11 cue Sounds (8 clips, the squelch four times) were loaded by 2.6 s, under `SoundService.RunIntroSounds` in the SFX group |
+| Cues | Squelch 0.63, descent 0.83, touchdown 6.22, ramp 8.38, squelch 13.21, liftoff 13.61, squelch 17.60, sky explosion 19.20, radio cut 19.20, squelch 22.21, power-down 23.01, against cues at 0.6, 0.8, 6.2, 8.35, 13.2, 13.6, 17.6, 19.2, 19.2, 22.2 and 23.0 |
+| Late join | The probe that first saw the descent at 2.62 s found it at position 1.82, in step with the scene |
+| Skip at 10.5 s | No cue started after it; every Sound was gone at 11.96 s, when control returned |
+| Skip at 15.5 s | Liftoff's volume went from 0.80 to 0 in 0.4 s, and no cue started after it |
+| Full run | Every Sound was gone at 33.41 s, when control returned |
+| First contact | `RADIO_INTERFERENCE` now uses the radio cut, so the startup warning lists only `MOTION_PING` and `ALIEN_SCREECH` |
+| Console | No intro errors or warnings. One Play logged `Unexpected error occurred` for 18 unrelated asset IDs, none of them these sounds; the next Play didn't |
+
+Measured, not heard. The volumes are first guesses from the decoded levels, for the
+human to judge by ear (verify). Not checked: liftoff's own fade at 18.8 s (covered by
+tests), phones, and two clients.
 
 ## Risks
 

@@ -245,6 +245,7 @@ return table.freeze({
 
 	-- One-shot sound effects, timed to the picture. Takes and envelopes are in
 	-- assets/audio/sfx/manifest.json; the human picked each take by ear (chat, 2026-11-05).
+	-- Uploaded 2026-11-05 (tools/model-install/uploaded-assets.json).
 	-- Volumes are first guesses from the decoded levels, for the human to judge by ear.
 	SOUNDS = {
 		FOLDER_NAME = "RunIntroSounds",
@@ -254,17 +255,17 @@ return table.freeze({
 		-- Plays as each caption appears (HUDConfig.RUN_INTRO.CAPTIONS).
 		CAPTION_CLIP = "RadioSquelch",
 		CLIPS = {
-			RadioSquelch = { ASSET_ID = "", VOLUME = 0.4, LENGTH_SECONDS = 0.8 },
-			ShuttleDescent = { ASSET_ID = "", VOLUME = 0.8, LENGTH_SECONDS = 7 },
+			RadioSquelch = { ASSET_ID = "rbxassetid://84576274590819", VOLUME = 0.4, LENGTH_SECONDS = 0.8 },
+			ShuttleDescent = { ASSET_ID = "rbxassetid://92534165243697", VOLUME = 0.8, LENGTH_SECONDS = 7 },
 			-- Peaks at only 0.35 of full scale.
-			Touchdown = { ASSET_ID = "", VOLUME = 1.6, LENGTH_SECONDS = 2.5 },
-			RampHydraulics = { ASSET_ID = "", VOLUME = 0.7, LENGTH_SECONDS = 2 },
-			ShuttleLiftoff = { ASSET_ID = "", VOLUME = 0.8, LENGTH_SECONDS = 6 },
-			SkyExplosion = { ASSET_ID = "", VOLUME = 1, LENGTH_SECONDS = 4 },
+			Touchdown = { ASSET_ID = "rbxassetid://93486909615731", VOLUME = 1.6, LENGTH_SECONDS = 2.5 },
+			RampHydraulics = { ASSET_ID = "rbxassetid://136181220480298", VOLUME = 0.7, LENGTH_SECONDS = 2 },
+			ShuttleLiftoff = { ASSET_ID = "rbxassetid://117096235506807", VOLUME = 0.8, LENGTH_SECONDS = 6 },
+			SkyExplosion = { ASSET_ID = "rbxassetid://108585866752948", VOLUME = 1, LENGTH_SECONDS = 4 },
 			-- Loud all the way through, so it sits lower.
-			RadioCut = { ASSET_ID = "", VOLUME = 0.5, LENGTH_SECONDS = 2 },
+			RadioCut = { ASSET_ID = "rbxassetid://133640907666416", VOLUME = 0.5, LENGTH_SECONDS = 2 },
 			-- Peaks at only 0.21 of full scale.
-			CampPowerDown = { ASSET_ID = "", VOLUME = 1.5, LENGTH_SECONDS = 3 },
+			CampPowerDown = { ASSET_ID = "rbxassetid://78989453096654", VOLUME = 1.5, LENGTH_SECONDS = 3 },
 		},
 		-- AT is when the take starts. SEEKS lets a late client join a long sound part-way.
 		CUES = {

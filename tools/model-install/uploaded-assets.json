@@ -42,7 +42,15 @@
   "Lancer/walk": "c0c5781f27f08f0b189606e71e48067aba42bfa1153ec73fafb17ef183a07c08",
   "sfx/shield_collapse": "efea570eaa45645636e32cc3d45fc7d28c5ed599bdad11b14c22376cc59f65c4",
   "sfx/intro_ending_music": "5cb4839dfbf18b2e66aa51e334518dc8372c7f0b393290958c76aa695173956f",
-  "Shuttle_Selene12": "9fbb2e320acc826cbdd8f8f8cded8a1edfa6370bac7fe3bdbe86834373701511"
+  "Shuttle_Selene12": "9fbb2e320acc826cbdd8f8f8cded8a1edfa6370bac7fe3bdbe86834373701511",
+  "sfx/intro_radio_squelch": "c0ad570bd78c4a0108c8d8846ec83e3e8e297b339c3e4e95ca7871a6f5df6260",
+  "sfx/intro_shuttle_descent": "716f3253b8971c172f68032109c0a7caaf817000e363d3f8b1e0b5361acfa4cc",
+  "sfx/intro_touchdown": "d848744198c3a780272d77a56dcbf930a6298ab53e7ddf61e8f6b35a0915d739",
+  "sfx/intro_ramp_hydraulics": "0454cfdb522f6f1b827e42bb36ba536504f07e20b39f17df468ffe3c5e75034d",
+  "sfx/intro_shuttle_liftoff": "b6664199424e2d64106a82fa01f4507688748c78e59f025ac01c1e3f712c47b3",
+  "sfx/intro_sky_explosion": "ef959a07175a4405781ef1d56834fdc0c0435659c3d5116bc2731be2bf2d994d",
+  "sfx/intro_radio_cut": "dfb05d5f189df3d320aa203573c8d39694a076df6def19e45e4ca9a14c0878a9",
+  "sfx/camp_power_down": "cb98859b3d235855b187ff05971cf5eded29d2a38ac3706edecbc178d8f5ac2e"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -64,7 +72,15 @@
  },
  "audio": {
   "sfx/shield_collapse": "71127478385954",
-  "sfx/intro_ending_music": "139804600403543"
+  "sfx/intro_ending_music": "139804600403543",
+  "sfx/intro_radio_squelch": "84576274590819",
+  "sfx/intro_shuttle_descent": "92534165243697",
+  "sfx/intro_touchdown": "93486909615731",
+  "sfx/intro_ramp_hydraulics": "136181220480298",
+  "sfx/intro_shuttle_liftoff": "117096235506807",
+  "sfx/intro_sky_explosion": "108585866752948",
+  "sfx/intro_radio_cut": "133640907666416",
+  "sfx/camp_power_down": "78989453096654"
  },
  "Shuttle_Selene12": "107081871974625"
 }

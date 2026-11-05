@@ -661,7 +661,8 @@ local GameConfig = {
 			GENERATOR_STARTUP = { assetId = "", volume = 0.52, looped = false },
 			SHIELD_HUM = { assetId = "", volume = 0.22, looped = true },
 			MOTION_PING = { assetId = "", volume = 0.5, looped = false },
-			RADIO_INTERFERENCE = { assetId = "", volume = 0.34, looped = false },
+			-- sfx/intro_radio_cut take 2, shared with the run intro.
+			RADIO_INTERFERENCE = { assetId = "rbxassetid://133640907666416", volume = 0.34, looped = false },
 			ALIEN_SCREECH = { assetId = "", volume = 0.48, looped = false },
 			ROLL_OFF_MIN_DISTANCE_STUDS = 18,
 			ROLL_OFF_MAX_DISTANCE_STUDS = 260,

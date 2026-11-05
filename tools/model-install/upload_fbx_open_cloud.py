@@ -49,6 +49,7 @@ def targets() -> list[tuple[str, Path]]:
     for item in [*enemies["enemies"], cache["cache"], *pois["sites"]]:
         found.append((item["importModelName"], REPO / item["sourceFBX"]))
     found.append(("Shuttle_Selene12", REPO / "assets/models/shuttle-selene-12/Shuttle_Selene12.fbx"))
+    found.append(("Cabin_Selene12", REPO / "assets/models/cabin-selene-12/Cabin_Selene12.fbx"))
     return found
 
 

@@ -30,7 +30,9 @@ class UploadTests(unittest.TestCase):
             (self.here / f"{name}-install-spec.json").write_text(json.dumps(spec))
         self.shuttle = {"importModelName": "Shuttle_Selene12",
                         "sourceFBX": "assets/models/shuttle-selene-12/Shuttle_Selene12.fbx"}
-        for item in (self.enemy, cache, self.shuttle):
+        cabin = {"importModelName": "Cabin_Selene12",
+                 "sourceFBX": "assets/models/cabin-selene-12/Cabin_Selene12.fbx"}
+        for item in (self.enemy, cache, self.shuttle, cabin):
             path = self.repo / item["sourceFBX"]
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"fixture FBX" * 128)
@@ -76,6 +78,8 @@ class UploadTests(unittest.TestCase):
     def test_without_flag_only_fbx_targets_from_spec_are_considered(self) -> None:
         self.assertEqual(dict(upload.targets())["Alien_Scythe"], self.repo / self.enemy["sourceFBX"])
         self.assertEqual(dict(upload.targets())["Shuttle_Selene12"], self.repo / self.shuttle["sourceFBX"])
+        self.assertEqual(dict(upload.targets())["Cabin_Selene12"],
+                         self.repo / "assets/models/cabin-selene-12/Cabin_Selene12.fbx")
         code, output = self.main("--dry-run", "--only", "Alien_Scythe")
         self.assertEqual(code, 0)
         self.assertIn("aliens-v2", output)

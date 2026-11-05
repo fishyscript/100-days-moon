@@ -2024,3 +2024,688 @@ controls spec decision, then the raid pacing measurement.
 - **Open:** Rojo for the game place is served from this worktree, not the
   primary checkout. Restart `rojo serve` in the primary checkout to bring
   back the human's uncommitted work in Studio.
+## 2026-10-30 - Claude - Workflow moved to Claude only
+
+- **Changed:** the human said the Codex plan ran out (chat, 2026-10-30), so
+  `CLAUDE.md` now routes all work through Claude, with subagents for broad
+  reading and review. Removed the Codex routing from the `clean-prompt` and
+  `wrap-up` skills, and made the review step in `AGENTS.md` model-neutral.
+  Older entries and asset notes that credit Codex stay as history.
+- **Status:** docs only; no game code touched. A readiness check found the
+  toolchain, Rojo, Studio (game place, Edit mode) and the Open Cloud and
+  ElevenLabs keys in place. Blender was closed, so its MCP couldn't connect.
+- **Next / open:** the working tree still has a large uncommitted set from
+  earlier work (about 50 tracked files plus untracked model and concept
+  assets) on `codex/lobby-roster-balance-20261008`, 158 commits ahead of
+  `main`. Sort that out before new feature work (verify which of it is
+  finished). The shield collapse sound check on a phone is still open.
+
+## 2026-10-30 - Claude - Oct 24-26 bug pass reviewed and committed
+
+- **Changed:** nothing new in the game. The uncommitted set flagged in the last
+  entry was a finished bug pass with no log entry, so it's now written up in the
+  `docs/systems/` notes and split into focused commits: released items no longer
+  lift players, first-person body hiding and steep-pitch heading, grinder yields
+  on ore pickups, boundary notice only at the wall, vitals rebuild loop and
+  dropped `task.defer` callbacks, Roblox's health bar stays hidden, phone HUD
+  fit, banner text fit, orphaned reserved routes on lobby rejoin, the coin icon,
+  and `StreamingEnabled` off in the lobby. Dates come from file timestamps and
+  [HUDController](systems/HUDController.md#scheduled-structure-cleanup-2026-10-24).
+- **Status:** a separate Claude reviewer read the `src/` and `lobby.project.json`
+  diff and found no high or medium bugs. `stylua --check` passes, and 53 of 55
+  offline runners pass. `tools/hud/run-settings-effects-tests.mjs` and
+  `tools/hud/settings-graphics-tests.mjs` fail on their particle emit site count
+  for `RaidPresentationController` (expected 1, found 0). Both fail the same way
+  at 83335f3, before this pass, so the pass didn't cause it. No Studio playtest
+  was run this session, and none is recorded for most of this work.
+- **Next:** playtest at phone, tablet and desktop sizes. Check these (verify):
+  hidden suit Decals and suits not welded under `UpperTorso` in first person
+  ([CameraMode](systems/CameraMode.md)); other full-screen HUD children under
+  `SafeAreaCompatibility = None` ([HUDController](systems/HUDController.md#phone-fit-2026-10-24));
+  drop-under-player behaviour ([WorldItemSystem](systems/WorldItemSystem.md#release-grace-2026-10-24));
+  a real teleport-screen quit on a published server
+  ([LobbyRejoinSystem](systems/LobbyRejoinSystem.md)).
+- **Open:** assets stay uncommitted at the human's request: about 1,455 files,
+  927 MB, mostly PNGs. `docs/Start.md` (empty), `docs/assets/stranded-excavator-05.md`
+  and `src/server/Tests/CraftingWorldChecks.luau` are untracked and were left
+  out too. The reason for the lobby streaming change isn't recorded (verify).
+
+## 2026-10-30 - Claude - Stale raid emit check fixed
+
+- **Changed:** `tools/hud/settings-graphics-tests.mjs` expected one direct
+  particle emit in `RaidPresentationController`, but 2bd1c76 removed it when
+  RaidDropFX was retired. The expected count is now 0, so a new direct emit
+  still fails the audit, and a new assert keeps raid landings on `VFXEmit.play`,
+  which scales its own bursts. `run-settings-effects-tests.mjs` imports the same
+  check, so one edit fixed both failures from the entry above.
+- **Status:** test-only change; no game code touched.
+
+## 2026-10-30 - Claude - Run intro cutscene planned
+
+- **Changed:** wrote [run-intro-cutscene](specs/run-intro-cutscene.md), a plan for
+  a 26-second cutscene at the start of every run. The human chose the story, tone,
+  words and replay rule in chat: dropped off then stranded, tense and lonely, short
+  radio captions, every run and skippable. The spec covers the shots, the server
+  and client split, one new packet, late joiners, phones, and every model, VFX and
+  sound.
+- **Status:** planning only. A separate Claude reviewer read the spec against the
+  code, and its two high findings are fixed in it: the Blackout wait couldn't
+  follow a skip, and the client had no branch for runs with no intro. No code,
+  models, VFX or sounds were made, and nothing was playtested. Studio was only
+  read.
+- **Next:** the human answers the six decisions at the end of the spec. After
+  approval, build the timing pass with a stand-in shuttle first, so pacing is
+  judged before any art.
+- **Open (verify):** the published manifest's POI field, whether the crew template
+  matches the player suit, haze on the sky shots, and phone streaming around the
+  landing site. All are listed in the spec.
+
+## 2026-10-31 - Claude - Run intro timing pass, and the client startup stall
+
+- **Changed:** the human approved [run-intro-cutscene](specs/run-intro-cutscene.md)
+  with all six recommended decisions (chat, 2026-10-30), then asked for the timing
+  pass. Built [RunIntro](systems/RunIntro.md): the server state machine, the
+  `RunIntroRequest` packet, the wait in the opening, the client hand-off from the
+  loader, all six shots, captions and Skip, using Part stand-ins and no sound. It
+  plays in Studio only while `USE_STAND_IN` is on. Added the `SkipIntro` hook
+  command and `StudioPlayRunIntro`. The flashlight, breathing and boundary line now
+  stay out of the scene.
+- **Also fixed:** the old `LifecycleReady` stall. `CraftingUIController.Init` hung
+  on `GetTextBoundsAsync` with the HUD font, which stopped every later controller
+  and kept the loader up, so the intro didn't show in those sessions. The menu now
+  builds on its own thread ([FabricatorMenu](systems/FabricatorMenu.md)).
+- **Rojo:** the server running since 2026-10-26 had stopped seeing file changes. It
+  was restarted, and the human reconnected the plugin.
+- **Status:** the timing pass is done. All 66 offline runners pass, luau-lsp reports
+  nothing in the new files, and a separate reviewer's five findings are fixed.
+  Played solo in Studio, seed 104729: 25.9 s on schedule, skip by Space, mouse and
+  hook, reduced motion and the intro-off path all work, and the console shows no
+  intro errors ([results](specs/run-intro-cutscene.md#timing-pass-results-2026-10-31)).
+- **Next:** the human plays it and judges the pacing. Then build step 2, the
+  shuttle: a sample render for a verdict first.
+- **Open (verify):** two-client skip, late joins, a rejoin, a run ending mid-intro,
+  phone and tablet, and other seeds are all unplayed. Analytics for started, skipped
+  and finished aren't in yet. The real shuttle needs its own lights, because the
+  Moon's global light is zero.
+
+## 2026-10-31 - Claude - Run intro's new ending
+
+- **Changed:** the human kept the pacing but replaced the ending (chat, 2026-10-31).
+  The crew now walks slowly toward camp while the camera pulls out from third person,
+  and a big centred title and line fade in with a music crescendo before the fade to
+  black. The scene is 33.4 s. The real characters are hidden for that shot. Taught
+  [generate_sfx.py](../tools/audio/generate_sfx.py) to make music, and generated
+  three 12-second takes of `intro_ending_music`.
+- **Status:** the ending is done and played solo in Studio
+  ([results](specs/run-intro-cutscene.md#new-ending-results-2026-10-31)). No take is
+  chosen, so the scene has no music yet. All offline runners pass.
+- **Next:** the human auditions the takes in `assets/audio/sfx/audition.html`. Set
+  `chosen`, have the human upload it with
+  `tools/model-install/upload_fbx_open_cloud.py --audio --only sfx/intro_ending_music`,
+  put the asset ID in `RUN_INTRO.MUSIC.ASSET_ID`, and line the title's full visibility
+  up with the take's peak. Then the shuttle: a sample render for a verdict first.
+- **Open (verify):** the music licence on the Starter plan, covered in
+  [sound-effects](assets/sound-effects.md#music); the walk with other players'
+  characters; and phone and tablet sizes.
+
+## 2026-10-31 - Claude - Run intro music wired in
+
+- **Changed:** the human picked take 2 and uploaded it (chat, 2026-10-31).
+  `RUN_INTRO.MUSIC.ASSET_ID` is `rbxassetid://139804600403543`. A track that loads
+  after its cue now seeks to the right place, so the peak still lands on the title.
+- **Status:** wired, but **not heard in the game**. Open Cloud reports the asset
+  `Active` and `Approved`, and the cue fires on time, but no audio could load
+  ([results](specs/run-intro-cutscene.md#music-wiring-results-2026-10-31)). Studio
+  started at 15:56 UTC and its network layer began timing out 47 minutes later, even
+  for `localhost`. The previous Studio session's log ends with the same timeouts, so
+  a restart should clear it, but it may come back.
+- **Next:** restart Studio, then playtest the intro and check `EndingMusic` is loaded
+  with `TimePosition` near 5.6 at 29.4 s. The human judges volume 2 by ear. Then the
+  shuttle: a sample render for a verdict first.
+- **Open (verify):** whether the Rodeo plugin causes the stall. Its build in
+  `%LOCALAPPDATA%\Roblox\Plugins` matches port 44873, which nothing serves, and the
+  log has 4,907 failed connections to it. That's a suspect, not a finding. The font
+  hang behind `45ac9fc` may be the same stall. Still open from the last entry: the
+  music licence, other players' characters, phone and tablet sizes.
+
+## 2026-10-31 - Claude - Run intro music confirmed
+
+- **Changed:** docs only. The human restarted Studio, which cleared the network stall.
+- **Status:** the music works in the game
+  ([results](specs/run-intro-cutscene.md#music-wiring-results-2026-10-31)). It loaded
+  3.2 s in, started at 23.9 s, stayed within 0.02 s of scene time, and was loudest at
+  29.5 s, 0.1 s after the title is fully visible. A forced late load seeked correctly.
+  The human approved volume 2 by ear (chat, 2026-10-31).
+- **Next:** the shuttle: a sample render for a verdict first. A normal Play in Studio
+  runs the intro.
+- **Open (verify):** `rbxassetid://203785492` logs "Asset type does not match requested
+  type" at client startup. It's unrelated to the intro, and neither `src/` nor the
+  place's saved Sounds contain it, so something sets it at runtime. Also open: the
+  music licence, other players' characters, phone and tablet sizes, and whether Rodeo
+  causes the stall.
+
+## 2026-10-31 - Claude - Selene 12 shuttle sample
+
+- **Changed:** the human approved the music volume and asked for the shuttle sample
+  (chat, 2026-10-31). Added
+  [build.py](../assets/models/shuttle-selene-12/build.py) and the brief
+  [shuttle-selene-12](assets/shuttle-selene-12.md). The hull is one continuous skin with
+  panels sampled from it, and the pods are closed rocket pods with lift nozzles.
+- **Status:** sample only, waiting for the human's verdict. It wasn't exported or in
+  Studio, and it was over budget: 14,470 triangles against 12,000, and 63 meshes against 16.
+- **Next:** see the next entry.
+
+## 2026-10-31 - Claude - Selene 12 exported
+
+- **Changed:** the human approved the sample ("Looks right", chat, 2026-10-31). Trimmed it
+  to 11,946 triangles and 16 meshes, merging parts that don't move by colour, with no
+  palette texture. Rendered the closed ramp and lengthened it to close a light gap.
+  Exported FBX, GLB and blend, and added `Shuttle_Selene12` to the uploader. Changes from
+  the spec are in the [brief](assets/shuttle-selene-12.md#changes-from-the-spec).
+- **Status:** FBX round-trip passes and the uploader tests pass. See the next entry.
+- **Next:** see the next entry.
+- **Open (verify):** the legs can't retract in flight now that they're merged into the hull.
+
+## 2026-10-31 - Claude - Selene 12 in the cutscene
+
+- **Changed:** the human uploaded the shuttle as `107081871974625`. Added the
+  [installer](../tools/model-install/README.md#selene-12-shuttle) and
+  [RunIntroShuttle](../src/client/Modules/RunIntroShuttle.luau), which replaces the stand-in
+  hull, ramp, pods and legs. The ramp is 10.3 studs at 13.5°, and the crew's walk is now a
+  path through the hold and down the ramp. `STAGGER_SECONDS` went to 0.3, because the ramp was
+  closing on the sixth crew member. Preloading now covers the ship. Tuned the wash light down
+  and added a thruster light.
+- **Status:** installed in the dev place and played solo on seed 104729, from descent to
+  hand-back, with no intro errors
+  ([results](specs/run-intro-cutscene.md#shuttle-swap-results-2026-10-31)). The human needs to
+  save the place so the template persists.
+- **Rojo:** the server on port 34872 was started at 14:15 UTC-4 from another session's
+  terminal and serves a checkout with no RunIntro code, most likely `claude/polish-vfx-sfx`.
+  Connecting to it wiped the intro scripts from Studio until the plugin moved to a new server
+  for this branch on port 34873. That one runs in a terminal tab of this session, so it stops
+  if the tab closes.
+- **Next:** build step 3, the VFX, one beat at a time starting with the sky shot.
+  `markers.json` has the thruster sockets, installed as Attachments on `Root`.
+- **Open (verify):** other landing sites, two-player play, late joins, phones and tablets, the
+  music licence, and the unrelated `rbxassetid://203785492` console error.
+
+## 2026-11-01 - Claude - Run intro sky shot effects
+
+- **Changed:** built `SkyStreakHit` and `ShuttleFireTrail` with the VFX skill, reusing the raid
+  landing's textures, and added [RunIntroEffects](../src/client/Modules/RunIntroEffects.luau).
+  The stand-in streak, flash and fire ball are gone. Sky effects play on a stage scaled to 0.3
+  toward shot 5's held camera, because the shuttle is 427 studs away and the Atmosphere washes
+  particles out at 50-80 studs. Details are in the
+  [brief](assets/run-intro-vfx.md).
+- **Status:** the human approved the hit from frames and the fall after playing it (chat,
+  2026-11-01). Both played at full speed in Play, solo on seed 104729, with no warnings and
+  nothing left behind.
+- **Next:** see the next entry.
+- **Rojo:** a new file written during a live session reached the server but not Studio, while
+  edits to existing files came through. Moving the file out and back made Rojo send it.
+- **Open (verify):** the flash and streak in a Play capture, phones, other landing sites, and
+  the older items in the entries above.
+
+## 2026-11-01 - Claude - Run intro thrusters and ground dust
+
+- **Changed:** built `ShuttleThruster` and `ShuttleGroundDust`, so every effect in the spec now
+  exists. `RunIntroShuttle` copies the jets onto the ship's attachments, and `RunIntroEffects`
+  plays the dust at landing and liftoff. Details are in the
+  [brief](assets/run-intro-vfx.md).
+- **Status:** played solo on seed 104729 with no warnings. Frames show the jets on the way down
+  and at liftoff, and the dust at touchdown. The human approved both (chat, 2026-11-01).
+- **Studio:** the network stalled again 58 minutes after launch, and the ship vanished from a
+  run because its meshes never loaded, while its particles still played. A restart cleared it.
+  The human saved the place first. Rodeo was still running after the restart, so it's still only
+  a suspect: it logged 121,987 failed connections in the stalled session.
+- **Next:** see the next entry.
+- **Open (verify):** the liftoff dust in a frame, because `screen_capture` blocks around liftoff
+  (frame times there are fine), phones, other landing sites, and the older items above.
+
+## 2026-11-01 - Claude - Run intro hides the wrecks
+
+- **Changed:** seed 104729 has three `CrashedCargoLander` POIs, and one is 102 studs from the
+  landing site, so players could see the wreck of this ship before it crashed. The human chose
+  to hide them (chat, 2026-11-01). Added
+  [RunIntroWrecks](../src/client/Modules/RunIntroWrecks.luau), which hides them on each client
+  and restores them under black. `WRECK_POI_ID` moved into config.
+- **Status:** in Play, all 83 parts on all three wrecks hid during the intro and came back after
+  a full run and after a skip. No warnings.
+- **Next:** build step 4, the sounds: manifest, takes, the human's audition, upload, wiring.
+- **Open (verify):** rescue astronauts beside a wreck stay visible, which is harmless here at
+  over 200 studs. Other seeds are unchecked.
+
+## 2026-11-02 - Claude - Enemy health bars spec
+
+- **Changed:** drafted [specs/enemy-health-bars.md](specs/enemy-health-bars.md)
+  from a Discord suggestion the developer had approved (screenshot in chat,
+  2026-11-02): a client-only health bar above every alien. A separate Claude
+  reviewer checked it against the code, and its 12 findings are folded in.
+  No code was written.
+- **Status:** waiting on the human's approval and three decisions: when bars
+  show (combat only or always), the look (reuse the HUD's fill and the
+  generator panel's plate, or ask the UI artist), and whether to add a name
+  label.
+- **Next:** once approved, follow the spec's build order: rules module, tests
+  and config; then the controller; then phone, tablet and desktop playtests.
+
+## 2026-11-02 - Claude - Enemy health bars built
+
+- **Changed:** the human approved the spec with three picks (chat, 2026-11-02):
+  bars always on within range, the current art style, and the enemy's name
+  above the bar. Built [EnemyHealthBarController](../src/client/Controllers/EnemyHealthBarController.luau),
+  [EnemyHealthBarRules](../src/shared/Modules/EnemyHealthBarRules.luau),
+  `GameConfig.ENEMIES.HEALTH_BAR` and `HUDController.IsVisible()`. The server is
+  unchanged. Tests: rules (46 cases, default rules run) and an offline
+  controller test (59 assertions,
+  [run-enemy-health-bar-tests.mjs](../tools/hud/run-enemy-health-bar-tests.mjs)).
+  All 57 offline runners pass.
+- **Status:** the logic is confirmed in Studio. Studio's viewport was 1×1 (the
+  human was away), so the HUD and bars stayed hidden behind a construction camera
+  that never finished, and nothing visual was seen. Details are in the
+  [spec's results](specs/enemy-health-bars.md#studio-results-2026-11-02). A
+  separate reviewer found no high or medium bugs; its low findings are fixed.
+- **Rojo:** an edit to `GameConfig.luau` reached the 34873 server but not
+  Studio. Moving the file out of `src/` and back fixed it. Port 34872 is
+  serving an older tree from another session.
+- **Next:** with the screen unlocked, play a raid and check bars at phone,
+  tablet and desktop sizes. These are acceptance checks 1, 3, 5, 6, 9 and 10 in
+  the spec: placement above each alien type, fades at 60 studs, hiding in
+  cinematics, readability with 6+ aliens on a phone, and frame time.
+- **Open (verify):** whether Studio's analyzer flags the `Adornee` assignment;
+  the phone scale reads 1.3 whenever the viewport's short side is under 500 px,
+  including a 1×1 headless viewport, which is harmless.
+
+## 2026-11-02 - Claude - Items & Aliens Index spec
+
+- **Changed:** wrote [specs/items-aliens-index.md](specs/items-aliens-index.md)
+  from a Discord suggestion, "Items & Aliens Index" (screenshot in chat). The
+  human picked the recommended answer to all 19 design questions ("Go ahead
+  with the recommendations", chat). The spec covers 32 entries: 9 ores, 20
+  items and 3 aliens. It also covers server-side discovery hooks, a saved
+  `Index` profile table, an in-run notice, a lobby screen for the UI artist to
+  build, and 3D models in the lobby. A fresh Claude reviewer found an unsafe
+  save design (nil save marker, no retry, a yield inside a pickup callback),
+  an unobtainable item (the Emergency Fuel Cell) and missed discovery paths.
+  All of these are folded in; see the spec's Review section.
+- **Status:** draft, awaiting the human's approval. No code yet.
+- **Next:** once approved, follow the spec's build order. Step 2 starts saving
+  discoveries before any lobby screen exists. Step 5 needs Figma frames and the
+  UI artist's Studio build.
+- **Open questions:**
+  - Rosalite and Veridite have no use today, so their index cards look
+    purposeless.
+  - Whether the place-only models can be exported to `.rbxm` the way
+    `assets/ui/*.rbxm` are (verify).
+
+## 2026-11-03 - Claude - Items & Aliens Index build (steps 1–4 and 6)
+
+- **Changed:** the human approved the
+  [index spec](specs/items-aliens-index.md) ("Approved", chat), and the open
+  Rosalite and Veridite question was approved as written. Built in three
+  commits (`fadcb96`, `1716679`, and the lobby commit that adds this entry):
+  - **Rules:** [IndexConfig](../src/shared/Config/IndexConfig.luau) holds the
+    32 entries and the index's own text.
+    [IndexRules](../src/shared/Modules/IndexRules.luau) works out names,
+    Shield Level ranges, sources, alien appearances and card text from the
+    game's config, and owns `Normalize` and the stage rules.
+    [ItemDisplayName](../src/shared/Modules/ItemDisplayName.luau) is now
+    shared with the interaction prompt.
+  - **Game server:** [IndexSystem](systems/IndexSystem.md) records
+    discoveries through new success signals on Mining, WorldItem, Sack,
+    Crafting, Hunger and RangedWeapon.
+    - **Saving:** writes go through `PlayerDataService.UpdateIndex`. A
+      throttled per-player save thread confirms an `IndexRevision:<n>` marker
+      ([PlayerDataSystem](systems/PlayerDataSystem.md#items--aliens-index)).
+    - **Notice:** the in-run "New Index Entry" notice uses
+      `IndexDiscovered`.
+    - **Run id:** `RunSessionSystem.GetEffectiveRunId` gives settlement and
+      the index one Studio run id.
+    - **Debug:** a Studio `IndexStatus` debug command reads the saved index.
+  - **Lobby:** `IndexLobbySystem` sends `IndexSnapshot` and handles
+    `IndexRequest` (Sync and MarkSeen). The recap card says "REWARDS SECURED
+    // N NEW INDEX ENTRIES". `lobby.project.json` maps 15 ore and food models
+    into `ReplicatedStorage.IndexModels`. The lobby `IndexController` binds
+    the artist's future `LobbyHUD` and `IndexUI` by name.
+  - **Deviations from the spec:** listed in its "Build notes (2026-11-03)".
+- **Reviews:** a fresh Claude reviewer checked each step.
+  - **Step 1:** fixed the "Lunar Mre" notice (`noticeName`), the
+    class-kit wording, and the test gaps.
+  - **Step 2:** no safety defects. Hardening: the encounter-loop `xpcall`,
+    weak-keyed player tables, a `MAX_REVISION` cap, and save-marker tests.
+  - **Lobby side:** no exploits or wire problems. Fixed in the controller:
+    - late snapshots now recolour card models
+    - taps through a visible detail panel are ignored
+    - the detail model remounts only on a change, and NEW marks are resent
+      after a dropped request
+    - unbind hides the screen and retries the replacement
+    - a close token
+    - the model turns about its bounding-box centre
+- **Tests:** `run-rules-tests.mjs` runs 33 reports, including
+  `IndexRulesTests` (270 cases) and `IndexControllerTests` (59). The 62
+  related offline runners pass. Six sliced-function harnesses and the two
+  class-shop harnesses needed the new names stubbed. luau-lsp shows no new
+  diagnostics in the touched files.
+- **Studio (game dev place, fast mode, mock profile store):**
+  - `SkipOpening` recorded the starter Pickaxe and a Sword Alien
+    (Encountered, then Defeated, or straight to Defeated), and saves
+    confirmed (`Saved=true`).
+  - Real `MiningRequest`s recorded Coal and Iron once each.
+  - The owner received `IndexDiscovered`, and the HUD row `index:Pickaxe` was
+    created.
+  - The console was clean. Two ByteNet read errors came only from
+    command-bar copies of `Network` on the client; a clean run had none.
+  - Rojo had missed the new `ItemDisplayName.luau` until the file was
+    recreated.
+- **Status:** steps 1–4 and 6 of the spec's build order are done, except
+  for the parts listed under Next.
+- **Next:**
+  1. **Step 5:** Figma frames for the phone (844×390), tablet and desktop,
+     then the human's approval, then the artist builds `LobbyHUD` and
+     `IndexUI` in the lobby place with the names in the spec's UI handoff.
+  2. **Export the 17 place-only models** (Lunar MRE, Battery, 12 gear items,
+     3 aliens) to `assets/models/index/` and map them in
+     `lobby.project.json`.
+     - **Where they are:** all 17 are in the game place under
+       `ServerStorage.Assets.ItemModels.{Tools,WorldItems}` and
+       `ServerStorage.Assets.Enemies`.
+     - **Route found:** `SerializationService:SerializeInstancesAsync`
+       works from `execute_luau` in Edit and returns binary `.rbxm` bytes
+       (Battery: 22 KB, `<roblox!` header).
+     - **Still to work out:** how to get the bytes to disk without flooding
+       the session's context, for example base64 output saved to a file and
+       then decoded.
+     - **Before saving:** convert the 12 gear `Tool`s into `Model`s (the
+       controller expects a PVInstance), and strip scripts and sounds.
+  3. **Lobby Studio playtest at three sizes** once the screens exist. It
+     covers acceptance checks 1, 7, 9, 10 and 11, and
+     `IndexRequest` spam with junk ids.
+  4. **Check in Studio** the paths not yet seen: drag, sack, craft, eat,
+     battery, the class-kit Ration Bar (not granted in this Studio session),
+     and the notice drawing on screen (needs an unlocked screen).
+- **Open questions:**
+  - Should a first-ever ore found by pickup keep its "New Index Entry" row
+    when the player then mines that ore within a few seconds? It's an accepted
+    nit for now.
+
+## 2026-11-03 - Claude - Items & Aliens Index Figma draft (step 5)
+
+- **What changed:** the index screen and the lobby Index button are drafted
+  in the project's Figma file, in section `Items & Aliens Index (draft)` on
+  page `02 / Components and exports`
+  (<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=164-1416>).
+  - **Frames:**
+    - Phone 844×390: the lobby button, Ores with nothing open, Coal open,
+      and Aliens with Sword Alien open.
+    - Tablet 1024×768: the lobby button, Items with Ration Bar open, and a
+      locked Brute Alien open.
+    - Desktop 1920×1080: the lobby button, and Ores with Iron open.
+  - **Components and look:** `Index/Card`, `Index/Tab` and `Index/Button`, in
+    the approved Fabricator menu v2 style with the `HUD / Artist` variables.
+    Layer names are the Studio names `IndexController` binds.
+  - **Copy:** real `IndexRules.Describe` output, from an offline dump through
+    the rules-test bundle.
+  - **Card art:** headless Blender renders of the ore, food and alien GLBs,
+    plus black silhouettes for locked cards, uploaded to Figma as stand-ins
+    for the viewports. They aren't in the repo.
+  - **Docs:** the spec's UI handoff has a "Figma draft" subsection,
+    [figma-workflow](ui/figma-workflow.md) lists the section, and
+    [IndexSystem](systems/IndexSystem.md) has two new known issues.
+- **Found while drafting:**
+  - **Alien pose:** alien cards would likely show a T-pose, because a plain
+    `ViewportFrame` clone plays no animation (verify in Studio).
+  - **Button overlap:** `LobbyHUD` isn't hidden while the class menu or the
+    phone party picker is open.
+  - **Empty labels:** `SourceT` is empty for ores, and locked entries leave
+    every panel label but `NameT` empty. The build should collapse empty
+    labels.
+- **Status:** the draft is done and waiting for the human's review. No code
+  changed.
+- **Next:**
+  1. The human reviews the Figma draft. Revise it until it's approved.
+  2. Then the artist (or Claude through `robloxstudio`, if the human says
+     so) builds `LobbyHUD` and `IndexUI` in the lobby place.
+  3. Export the 17 place-only models, as in the previous entry.
+  4. Lobby Studio playtest at three sizes.
+- **Open questions** (also in the Figma notes):
+  1. Pose the aliens for the index, or keep the rest pose?
+  2. Keep the small "Index" label under the button?
+  3. Hide `LobbyHUD` while the class menu or party picker is open?
+
+## 2026-11-03 - Claude - Index review decisions applied
+
+- **Human's review of the Figma draft:**
+  - Aliens show their idle pose, not the T-pose.
+  - Make the Index button icon a bit smaller.
+  - Hide the button while the class menu or the party picker is open.
+- **What changed:**
+  - **Figma:**
+    - The three alien images are re-rendered from
+      `aliens-v2/*/anims/idle.blend` at the first idle frame.
+    - The `Index/Button` icon went from 96 to 80 px at desktop scale (44 px on
+      a phone), and the button instances were rebuilt in all three lobby
+      frames.
+    - The notes panel records the decisions.
+  - **[IndexController](../src/lobby/client/Controllers/IndexController.luau):**
+    - While `GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE` or
+      `GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME` is true on the
+      local player, it disables `LobbyHUD`, closes an open index and refuses
+      to open one.
+    - Card names are title case (`IndexRules.GetNoticeName`), matching the
+      draft and the fabricator rows. The detail name stays upper case.
+  - **Tests:** [IndexControllerTests](../src/server/Tests/IndexControllerTests.luau)
+    grew from 59 to 77 cases.
+    - The doubles gained `GetAttributeChangedSignal`.
+    - New cases cover both menus in either order, binding while a menu is
+      open, and title-case names.
+  - **Docs:** the [spec](specs/items-aliens-index.md#figma-draft-2026-11-03)
+    records the decisions, and its "Models in the lobby" section now requires
+    the aliens to be exported posed. [IndexSystem](systems/IndexSystem.md) is
+    updated.
+- **Review:** a fresh Claude reviewer found no significant defects. It
+  dumped all 32 card names offline, and each reads well. Fixed from its
+  low-severity notes:
+  - Hiding the HUD mid-press now resets the button's press dip.
+  - New tests cover a class menu that's already open at bind and rebinding
+    while blocked.
+  - The test double's `SetAttribute` no longer fires when the value is
+    unchanged.
+- **Checks:** all 33 rules reports pass, `stylua --check src` is clean, and
+  luau-lsp shows no diagnostics in the changed files.
+- **Status:** done. The draft is reviewed, so the screens can be built in
+  Studio.
+- **Next:**
+  1. Build `LobbyHUD` and `IndexUI` in the lobby place from the Figma frames.
+     The artist does this, or Claude through `robloxstudio` if the human
+     says so.
+  2. Export the 17 place-only models. The 3 aliens are exported posed: bake
+     each joint's first idle-frame transform into the rig before saving.
+  3. Lobby Studio playtest at three sizes, including opening the class menu
+     and party picker with the index open.
+
+## 2026-11-03 - Claude - Index screens built in code
+
+- **Ask:** the human said "You build them" (the index screens), instead of
+  the artist.
+- **What changed:**
+  - **New [IndexLayout](../src/lobby/client/UI/IndexLayout.luau):** it builds
+    `LobbyHUD` (the Index button) and `IndexUI` in code, from the approved
+    Figma draft, with the names `IndexController` binds.
+    - The approach follows `FabricatorMenuLayout`: phone, tablet and desktop
+      pixel metrics in `IndexConfig.UI.LAYOUT`, interpolated in between, and
+      laid out again when the screen size changes.
+    - Tabs are styled from the `Selected` attribute and cards from a new
+      `Open` attribute. The counter tip is dim while locked.
+    - The entry panel stacks its labels by their real height.
+  - **[IndexController](../src/lobby/client/Controllers/IndexController.luau):**
+    - It builds the layout at `Start`, unless StarterGui or PlayerGui
+      already has ScreenGuis with those names.
+    - It sets `Open` on the open entry's card.
+  - **[IndexConfig](../src/shared/Config/IndexConfig.luau):** gains
+    `UI.LAYOUT` and the screen copy.
+  - **Icon:** `assets/ui/icons/IndexBook.png` is the white book icon,
+    exported from Figma.
+  - **Tests:** the rules runner registers `IndexLayout`, and
+    `IndexControllerTests` is now 227 cases. New cases cover the sizing
+    maths, the `Open` mark and when the layout gets built.
+- **Why code, not a Studio tree:**
+  - Nothing depends on saving the lobby place.
+  - Only the game place was open in Studio.
+  - The fabricator menu already set the pattern.
+- **Checked in Studio** (game dev place, Edit, a temporary copy in CoreGui,
+  removed afterwards):
+  - Columns are 4, 3, 4 and 5 at 844×390, a 750×369 notched safe area,
+    1024×768 and 1920×1080.
+  - The longest panel text fits at every size, and tabs, Close and Back are
+    at least 44 px.
+  - The attribute styling works.
+- **Review:** a fresh Claude reviewer found no blocking defects. Fixed from
+  its findings:
+  - The "Tap a card" hint showed through the see-through entry panel; it
+    now hides while an entry is open.
+  - The panel's stacking now undoes the open/close UIScale.
+  - The button is sized from its own ScreenGui, and the screen lays out
+    again when it's enabled.
+  - `Start` waits for the place to load on its own thread, and warns if
+    the place ships only one of the two screens.
+  - An unused config key was replaced by the keys the layout reads.
+  The second Studio check confirmed the hint hides and that a 0.96 scale
+  shifts the stack by 3 px at most.
+- **Failed or unverified:**
+  - **Icon upload:** Studio's MCP image upload timed out twice; Studio never
+    fetched the file. The Studio log shows the network stall from memory
+    `studio-http-stall`: every host, `localhost` included, times out after
+    300 s, and "Curl connect failed… file descriptor count is -1". Studio
+    had been open since 2026-11-01. Restarting Studio should clear it. A drawn book stands in until the icon is uploaded and
+    its id goes in `LAYOUT.ASSETS.INDEX_ICON`.
+  - **Screenshots:** `screen_capture` timed out, probably from the same
+    network stall, so how it looks is unverified.
+  - **Lobby playtest:** not run, because the lobby place wasn't open.
+- **Status:** built, tested offline, measured in Studio. The visual check
+  and lobby playtest are still to do.
+- **Next:**
+  1. Upload `assets/ui/icons/IndexBook.png` and set `INDEX_ICON`.
+  2. Open the lobby dev place with `rojo serve lobby.project.json`, then
+     playtest:
+     - open the index on each tab, open entries, Back, Close;
+     - open the class menu and party picker with the index open;
+     - check the phone, tablet and desktop sizes with screenshots.
+  3. Export the 17 place-only models (the aliens posed).
+
+## 2026-11-03 - Claude - Index models exported to the lobby (step 4)
+
+- **Ask:** the human was away from Studio and asked whether the index could
+  move forward meanwhile. Studio's network was still stalled (memory
+  `studio-http-stall`), so the icon upload, screenshots and the lobby
+  playtest stay blocked. The model export only needed the open game place.
+- **What changed:**
+  - **17 new models** in `assets/models/index/<entryId>.rbxmx`: Lunar MRE,
+    Battery, the 12 gear items and the 3 aliens. They're mapped in
+    `lobby.project.json`, so all 32 index entries now have a model.
+  - **New tools in `tools/index-models/`:**
+    - `dump_index_models.luau` runs read-only through the Studio MCP in the
+      game dev place.
+    - `build_index_models.py` writes the files from that dump.
+    - The output files are lean: visible anchored parts only, MeshParts with
+      `CollisionFidelity` Box, no scripts, joints, Humanoid or attributes.
+      The full `.rbxm` export was about 1 MB, nearly all collision data;
+      these files total about 340 KB.
+  - **Aliens posed** at the first keyframe of each rig's `anims/idle.rbxmx`,
+    the file the uploader sends (`upload_fbx_open_cloud.py:73`).
+  - **`IndexConfig.MODELS.YAW_DEGREES`:**
+    - The aliens turn 180°: they face −Z and the camera sits on +Z.
+    - Pickaxe, Space Knife and Energy Rifle turn 90°: they lie along Z.
+  - **Docs:** the spec ("Models in the lobby", "Build notes") and
+    [IndexSystem](systems/IndexSystem.md) are updated.
+- **Checks:**
+  - **The dump matches Studio:** per-model fingerprints (part count,
+    positions, sizes, mesh and map ids, colours, joint and weld counts) are
+    equal for all 17.
+  - **The joints are consistent:** each alien's Motor6D chain rebuilds its
+    rest-pose parts within 0.005 studs, and every idle pose has a joint.
+  - **The pose is right:**
+    - The hands drop about 2.3 studs from the T-pose, and the feet stay put.
+    - A box drawing of the posed Brute matches
+      `brute/anims/idle-strip-front.png` (arms down, club low in the right
+      hand).
+  - **The lobby builds:** `rojo build lobby.project.json` builds with all
+    32 models, and their meshes, maps and settings survive.
+  - **Byte-exact copy:** the dump script was run again in Studio, and its
+    output matched the saved dump exactly (27,056 bytes, same hash).
+  - **Tests:** all 33 rules reports pass (`IndexControllerTests` 229), and
+    `stylua --check src` is clean. luau-lsp is clean on the controller
+    with a lobby sourcemap.
+- **Review:** a fresh Claude reviewer confirmed the maths, the XML, the
+  mapping and the yaw directions. Fixed from its findings:
+  - **The yaw moved the camera.** The viewport light is fixed in world
+    space, so the turned aliens would have shown their unlit side.
+    `mountModel` now turns the model about its centre instead, and a new
+    test covers it.
+  - **The dump could skip visuals silently.** It now prints `X` lines
+    for part children it can't copy, and the builder stops on them and on
+    part classes other than Part and MeshPart.
+  - **A renamed source would hang the dump.** It uses `FindFirstChild`
+    and errors.
+  - Left as is: the opaque grip `Handle` blocks on the Pickaxe, Space
+    Knife and Energy Rifle are exported as they are in the game (verify
+    they stay hidden inside the mesh).
+- **Status:** step 4 is done offline. How the 17 models look in the lobby
+  viewports is unverified.
+- **Next** (needs Studio restarted; save first):
+  1. Upload `assets/ui/icons/IndexBook.png` and set `INDEX_ICON`.
+  2. Open the lobby dev place with `rojo serve lobby.project.json`, then
+     playtest the index:
+     - open each tab and entry, then Back and Close;
+     - open the class menu and party picker while the index is open;
+     - take screenshots at phone, tablet and desktop sizes.
+  3. While playtesting, check the new models:
+     - the Battery label and the bracelets (these lie flat) may need a
+       `YAW_DEGREES` turn;
+     - check that the Space Knife reads side-on.
+
+## 2026-11-05 - Claude - Run intro sounds wired and played; index icon set
+
+- **Ask:** the start of the human's release day (chat, 2026-11-05). The human:
+  - picked the run intro takes by ear: ending music 2 (already in), radio squelch 1,
+    shuttle descent 1, touchdown 1, ramp hydraulics 3, shuttle liftoff 3, sky explosion 3,
+    radio cut 2, camp power down 1;
+  - uploaded the index icon as `84759990844435`;
+  - ran the audio upload for the eight new sounds;
+  - parked the `claude/polish-vfx-sfx` WIP branch until the smaller items are done.
+- **What changed:**
+  - `f5a1033`: `IndexConfig` `LAYOUT.ASSETS.INDEX_ICON` is set, so the lobby's index
+    button drops its stand-in.
+  - `a3a9502`: the picks are in the manifest, and the intro plays them as cues.
+    - `RUN_INTRO.SOUNDS` holds the clips and cues. `RunIntroTimeline.BuildSoundCues`
+      adds a squelch at each caption, and `GetCueOffset` handles late clients.
+    - `RunIntroController` makes one Sound per cue in `SoundService.RunIntroSounds`
+      (SFX group), preloads them, and fades them out on skip or cancel.
+    - Start times come from each take's envelope, decoded in headless Blender (the
+      bundled `aud` module). The tests check them against the shuttle and sky config.
+  - This entry's commit: the eight asset IDs. `GameConfig.AUDIO.ONBOARDING_V2.RADIO_INTERFERENCE`
+    now uses the radio cut, as the spec planned. The docs are updated:
+    [RunIntro](systems/RunIntro.md), [sound-effects](assets/sound-effects.md), and the
+    spec's [results](specs/run-intro-cutscene.md#sound-wiring-results-2026-11-05).
+- **Checks:**
+  - All 33 rules reports pass; `RunIntroTimelineTests` grew from 110 to 147 cases.
+    luau-lsp shows nothing in the changed files.
+  - A fresh Claude reviewer found no high or medium bugs. All four lows are fixed:
+    - unloaded one-shots now wait, and are dropped if they load too late;
+    - a seeking cue can't be joined past the end of its take;
+    - the tests now cover the real caption list and that every sound ends before the
+      fade out;
+    - the tests check the clip fields.
+  - Three Plays on the Game place, seed 104729. Every cue fired within 0.05 s.
+    Skip at 15.5 s faded liftoff out in 0.4 s, and nothing started after a skip.
+    Nothing was left over after a skip or a full run, and there were no intro warnings.
+- **Status:** done and measured, but not heard by the human. The volumes are first
+  guesses (verify by ear). `StudioPlayRunIntro` is cleared again in the dev place.
+- **Next:**
+  1. The human plays the intro with sound. Set `StudioPlayRunIntro=true` on Workspace
+     before Play, or Play with `StudioFastMode` off. Then tune `RUN_INTRO.SOUNDS.CLIPS.*.VOLUME`.
+  2. Optional: the streak whoosh before the hit (spec: reuse `RaidAudio.incoming`).
+  3. The human's test list from this morning, then the QA reports.
+  4. Later: the `claude/polish-vfx-sfx` WIP branch.
+- **Open:** `MOTION_PING` and `ALIEN_SCREECH` are still blank, so first contact warns
+  about them. One Play logged `Unexpected error occurred` for 18 unrelated asset IDs; the
+  next Play didn't (Studio transient, verify if it comes back).

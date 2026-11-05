@@ -49,6 +49,7 @@ only; their sizing rules are still useful (see touch buttons below).
 | `Design System (artist HUD)` | Color and text styles from [hud-design-system.md](hud-design-system.md), plus components: Pill (notification/hint), Slot, Panel (paper + header + close bar), Row, Toggle (on/off/states), Slider, Corner button, Meter (Back/Fill/Icon), Crewmate row, and the icon set |
 | `HUD (reference)` | The artist's HUD rebuilt from the components, at all three frame sizes. It's the reference for spacing and scale |
 | One per screen | One section per new screen, with every state the screen shows (e.g. empty / normal / warning) |
+| `Items & Aliens Index (draft)` | The lobby Index button and index screen at all three sizes, plus `Index/*` components (2026-11-03, reviewed with three changes; <https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=164-1416>). Built in code by `IndexLayout`, like the fabricator menu, instead of in Studio. See the [index spec](../specs/items-aliens-index.md#figma-draft-2026-11-03) |
 
 Carried forward from batch 2 for the touch buttons: 96 px primary
 action, 64 px secondary actions, 12 px gaps, one contextual primary

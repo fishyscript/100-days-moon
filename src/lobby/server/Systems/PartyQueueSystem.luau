@@ -1268,6 +1268,12 @@ local function resolveZones()
 	queueCenter = centerSum / #zones
 end
 
+-- Read-only: RejoinSystem treats a Reserved route as in transit only while this lobby still owns the teleport.
+function PartyQueueSystem.IsTeleportPending(player: Player): boolean
+	local state = zoneByPlayer[player]
+	return state ~= nil and state.phase == "Teleporting" and state.pendingTeleportMembers[player] == true
+end
+
 function PartyQueueSystem.Init()
 	validateConfig()
 	configureCollisionGroups()

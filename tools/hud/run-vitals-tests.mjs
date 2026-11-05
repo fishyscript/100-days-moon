@@ -50,6 +50,16 @@ local localPlayer = Instance.new("Player")
 localPlayer:SetAttribute("ReducedHudMotion", true)
 localPlayer.CharacterAdded = makeSignal()
 localPlayer.CharacterRemoving = makeSignal()
+local coreGuiCalls: { { coreGuiType: any, enabled: boolean } } = {}
+local coreGuiFailure: string? = nil
+local StarterGui = {
+  SetCoreGuiEnabled = function(_self: any, coreGuiType: any, enabled: boolean): ()
+    if coreGuiFailure then
+      error(coreGuiFailure)
+    end
+    table.insert(coreGuiCalls, { coreGuiType = coreGuiType, enabled = enabled })
+  end,
+}
 local environment: any = setmetatable({
   TweenInfo = TweenInfo,
   Instance = Instance,
@@ -62,6 +72,7 @@ local environment: any = setmetatable({
   game = {
     GetService = function(_self: any, name: string): any
       if name == "TweenService" then return TweenService end
+      if name == "StarterGui" then return StarterGui end
       if name == "Players" then
         return { LocalPlayer = localPlayer }
       end
@@ -261,6 +272,10 @@ end
 
 local stop = HUDVitals.Start(Controller)
 expect(type(stop) == "function", "Start must return cleanup")
+-- The bars replace Roblox's topbar health bar, even before any HUD root exists.
+expect(#coreGuiCalls == 1, "Start must make exactly one CoreGui change")
+expect(coreGuiCalls[1].coreGuiType == Enum.CoreGuiType.Health and coreGuiCalls[1].enabled == false,
+  "Start must disable the default CoreGui health bar")
 expect(registrationCount == 0, "Missing root must not register")
 local first = makeRoot()
 changeRoot(first)
@@ -426,14 +441,32 @@ unrelatedBars.Parent = nil
 advance(0)
 expect(registrationCount == beforeUnrelated, "Unrelated descendants rebuilt vitals")
 
+-- HUDController's motion presentation clones Fill under each vital on every registration;
+-- treating it as a structure change rebinds and re-registers in an endless loop.
+local healthHolder = first:FindFirstChild("Bars"):FindFirstChild("HealthH")
+local motionProxy = child(healthHolder, "Frame", "HUDMotionPresentation")
+child(motionProxy, "Frame", "Fill")
+child(motionProxy, "Frame", "Back")
+advance(0)
+motionProxy.Parent = nil
+advance(0)
+expect(registrationCount == beforeUnrelated, "Motion presentation proxies rebuilt vitals")
+
 -- Replacing a relevant nested artist instance must restore the detached object.
 local oldOxygen = getFill(first, "Oxygen")
+-- Roblox's re-entrancy cap silently drops defer callbacks without throwing.
+local deferDouble = task.defer
+task.defer = function(_callback: () -> ()): any
+  return nil
+end
 oldOxygen.Parent = nil
 local oxygenHolder = first:FindFirstChild("Bars"):FindFirstChild("OxygenH")
 local newOxygen = fill(oxygenHolder, 0.73, 18)
 newOxygen.AnchorPoint = vector2(0.25, 1)
 authored[newOxygen].anchor = newOxygen.AnchorPoint
+task.defer = deferDouble
 advance(0)
+expect(registrationCount == beforeUnrelated + 1, "Silently dropped defer must not latch the vitals rebind")
 expectRestored(oldOxygen)
 expectRatio(first, "Oxygen", 0.12)
 expectLow(first, "Oxygen", true)
@@ -587,6 +620,32 @@ for _, object in allInstances do
   end
 end
 expect(liveConnections == 0, "Cleanup leaked " .. tostring(liveConnections) .. " event connections")
+
+-- A rejected CoreGui call only warns; the custom bars still start.
+do
+  local warnings: { string } = {}
+  environment.warn = function(message: string): ()
+    table.insert(warnings, message)
+  end
+  coreGuiFailure = "fixture CoreGui rejection"
+  local isolated: any = {
+    Changed = makeSignal(),
+    GetRoot = function(): any
+      return nil
+    end,
+    RegisterPiece = function(): () -> ()
+      return function(): () end
+    end,
+  }
+  local isolatedStop = HUDVitals.Start(isolated)
+  expect(type(isolatedStop) == "function", "Rejected CoreGui call must not abort Start")
+  expect(#warnings == 1 and string.find(warnings[1], "default health bar", 1, true) ~= nil,
+    "Rejected CoreGui call must warn once")
+  isolatedStop()
+  expect(isolated.Changed:Count() == 0, "Isolated vitals cleanup leaked its Changed connection")
+  coreGuiFailure = nil
+  environment.warn = nil
+end
 `;
 // The survival harness extracts these owners too. Exercise the real low-oxygen
 // alert functions that survived the old vitals HUD deletion.

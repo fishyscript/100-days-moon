@@ -92,8 +92,9 @@ function Sources.RaidSurvived(): Message
 	return message("raid-survived", COPY.RAID_SURVIVED, "Good", CONFIG.GOOD_SECONDS)
 end
 
-function Sources.Boundary(contact: boolean): Message
-	return message("boundary", if contact then COPY.BOUNDARY_CONTACT else COPY.BOUNDARY_LIMIT, "Problem", nil)
+-- The final field cannot grow, so "upgrade the generator" copy would be a dead end there.
+function Sources.Boundary(atMaxLevel: boolean): Message
+	return message("boundary", if atMaxLevel then COPY.BOUNDARY_CONTACT else COPY.BOUNDARY_LIMIT, "Problem", nil)
 end
 
 function Sources.Rescue(code: number): Message?
@@ -148,6 +149,15 @@ end
 function Sources.Discovery(materialName: string): Message
 	local name = TitleCase.Convert(materialName)
 	return message("discovery:" .. name, string.format(COPY.DISCOVERY, name), "Good", CONFIG.GOOD_SECONDS)
+end
+
+-- Items & Aliens Index; the title is already in notice case (IndexRules.GetNoticeName).
+-- An ore shares the per-run discovery key, so its first ever discovery
+-- replaces "Coal Discovered!" instead of stacking a second row.
+function Sources.IndexEntry(title: string, isOre: boolean, upgraded: boolean): Message
+	local key = if isOre then "discovery:" .. title else "index:" .. title
+	local text = string.format(if upgraded then COPY.INDEX_ENTRY_DEFEATED else COPY.INDEX_ENTRY_NEW, title)
+	return message(key, text, "Good", CONFIG.GOOD_SECONDS)
 end
 
 function Sources.Refined(materialName: string, gain: number, total: number): Message

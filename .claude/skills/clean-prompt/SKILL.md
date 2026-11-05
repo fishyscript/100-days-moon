@@ -11,8 +11,7 @@ a fresh Claude Code session in this repo. Write the prompts; don't do the
 task.
 
 The receiving session auto-loads `CLAUDE.md` and `AGENTS.md`: hard rules,
-Codex routing, spec-first flow, testing, commits, wrap-up. Never restate
-them. Every word in the prompt should be something only this task needs;
+spec-first flow, testing, commits, wrap-up. Never restate them. Every word in the prompt should be something only this task needs;
 the one exception is the `Stop:` line, which sets this task's stop point.
 
 ## Steps
@@ -59,12 +58,6 @@ the one exception is the `Stop:` line, which sets this task's stop point.
      only `docs/systems/Oxygen.md` and the last session-log entry; skip
      `DESIGN.md` and the index." Keep `DESIGN.md` for new gameplay or
      specs.
-   - **Route:** while `CLAUDE.md` has the Codex-first rule, name the job
-     size so the session picks the flags: `Codex, easier job`, `Codex,
-     larger job`, or `Claude` (talking, specs, playtests). Size it by
-     `CLAUDE.md`'s easier and larger lists, not by how small the diff
-     looks: balance, raid and root-cause work are larger. Omit once that
-     rule is gone.
    - **Verify:** name the cheapest check that proves it: rules tests, one
      targeted playtest with a screenshot (phone size if players touch it),
      or none for docs.
@@ -72,8 +65,8 @@ the one exception is the `Stop:` line, which sets this task's stop point.
      diagnosis if the fix is risky, or after the commit.
    - **Effort** for the receiving Claude session (the user sets it, so it
      goes in the title line, not the prompt): low for copy, config or docs;
-     medium for a located fix or work routed to Codex; high for specs,
-     root-cause hunts done in Claude, or multi-system work.
+     medium for a located fix; high for specs, root-cause hunts, or
+     multi-system work.
 
 ## Prompt shape
 

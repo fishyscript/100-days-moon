@@ -15,6 +15,13 @@ MP3 = b"ID3" + b"\x00" * 64
 WAV = b"RIFF\x00\x00\x00\x00WAVEfmt " + b"\x00" * 32
 
 
+class PostTests(unittest.TestCase):
+    def test_a_slow_response_is_reported_as_a_failed_request(self) -> None:
+        with patch("urllib.request.urlopen", side_effect=TimeoutError("read timed out")):
+            with self.assertRaisesRegex(RuntimeError, "timed out"):
+                sfx.post("https://example.invalid", b"{}", "test-secret-not-real")
+
+
 class GenerateTests(unittest.TestCase):
     def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory(prefix=".sfx-test-", dir=sfx.HERE)
@@ -90,6 +97,36 @@ class GenerateTests(unittest.TestCase):
         self.assertTrue(body["loop"])
         self.assertTrue((self.sfx / "hum/hum_1.wav").is_file())
         self.assertIn(" loop src=", (self.sfx / "audition.html").read_text())
+
+    def test_music_uses_the_music_endpoint_and_its_own_model_and_limits(self) -> None:
+        self.write_manifest([{"id": "ending", "kind": "music", "prompt": "Slow swell", "durationSeconds": 12}])
+        with patch.dict("os.environ", {}, clear=True):
+            code, output = self.main("--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("would generate ending: music, 2 takes, 12 s, music_v2_5, mp3_44100_128", output)
+        code, _ = self.main()
+        self.assertEqual(code, 0)
+        url, body, _ = self.calls[0]
+        self.assertEqual(url, f"{sfx.MUSIC_API}?output_format=mp3_44100_128")
+        self.assertEqual(body, {"prompt": "Slow swell", "model_id": "music_v2_5", "force_instrumental": True,
+                                "music_length_ms": 12000})
+        self.assertTrue((self.sfx / "ending/ending_2.mp3").is_file())
+
+    def test_music_length_limits_differ_from_sound_effects_and_bad_kinds_fail(self) -> None:
+        self.write_manifest([{"id": "long", "kind": "music", "prompt": "Swell", "durationSeconds": 120}])
+        self.assertEqual(self.main("--dry-run")[0], 0)
+        self.write_manifest([{"id": "short", "kind": "music", "prompt": "Swell", "durationSeconds": 2}])
+        code, output = self.main("--dry-run")
+        self.assertEqual(code, 1)
+        self.assertIn("durationSeconds must be null or 3.0-600.0", output)
+        self.write_manifest([{"id": "open_ended", "kind": "music", "prompt": "Swell"}])
+        code, output = self.main("--dry-run")
+        self.assertEqual(code, 1)
+        self.assertIn("durationSeconds is required for music", output)
+        self.write_manifest([{"id": "wrong", "kind": "song", "prompt": "Swell"}])
+        code, output = self.main("--dry-run")
+        self.assertEqual(code, 1)
+        self.assertIn("kind must be one of sfx, music", output)
 
     def test_unchanged_sounds_skip_and_page_rebuilds_without_key(self) -> None:
         self.main()

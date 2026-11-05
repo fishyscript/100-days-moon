@@ -189,6 +189,8 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				starDustEarned = ByteNet.uint32,
 				starDustBalance = ByteNet.float64,
 				message = ByteNet.string,
+				-- Items & Aliens Index entries whose latest stage came from this run.
+				newIndexEntries = ByteNet.uint8,
 			}),
 		}),
 		PendingRunRecapCommand = ByteNet.definePacket({

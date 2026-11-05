@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
@@ -57,6 +58,18 @@ local function disconnectAll(connections: { RBXScriptConnection }): ()
 		connection:Disconnect()
 	end
 	table.clear(connections)
+end
+
+-- The Health bar replaces Roblox's topbar health bar, which appears whenever Health < MaxHealth.
+-- CoreGui state survives respawns, and the ReplicatedFirst loader exempts Health from its restore.
+local function disableDefaultHealthBar(): ()
+	local success, message = pcall(function(): nil
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+		return nil
+	end)
+	if not success then
+		warn(`[HUDVitals] Could not disable the default health bar: {tostring(message)}`)
+	end
 end
 
 local function finiteNumber(value: unknown, fallback: number): number
@@ -206,6 +219,7 @@ local function renderVital(
 end
 
 function HUDVitals.Start(controller: Controller): () -> ()
+	disableDefaultHealthBar()
 	local alive = true
 	local main: Frame? = nil
 	local bars: Frame? = nil
@@ -415,6 +429,11 @@ function HUDVitals.Start(controller: Controller): () -> ()
 			local root = main
 			local top: Instance? = instance
 			while top ~= nil and top.Parent ~= root do
+				-- HUDController's motion presentation clones Fill/SlotNumberT under each vital whenever the
+				-- piece registers; treating those as structure changes rebinds, re-registers and loops forever.
+				if top.Name == MOTION.PROXY_NAME then
+					return
+				end
 				top = top.Parent
 			end
 			if top == nil or top.Name ~= CONFIG.NAME or (top ~= instance and partNames[instance.Name] ~= true) then
@@ -423,7 +442,8 @@ function HUDVitals.Start(controller: Controller): () -> ()
 		end
 		bindQueued = true
 		local revision = generation
-		task.defer(function(): ()
+		-- task.defer silently drops callbacks at Roblox's re-entrancy cap; delay resumes from the scheduler.
+		task.delay(0, function(): ()
 			if not alive or revision ~= generation then
 				return
 			end

@@ -1,0 +1,117 @@
+{
+  "schema": "shuttle-markers-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "hinge": [
+    0.0,
+    31.0,
+    2.4
+  ],
+  "rampLength": 10.3,
+  "rampOpenDegrees": 13.5,
+  "thrusters": [
+    {
+      "name": "ThrusterMain_L",
+      "position": [
+        10.4,
+        30.2,
+        8.0
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "name": "ThrusterLiftFore_L",
+      "position": [
+        10.4,
+        12.2,
+        4.6
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "ThrusterLiftAft_L",
+      "position": [
+        10.4,
+        23.4,
+        4.6
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "ThrusterMain_R",
+      "position": [
+        -10.4,
+        30.2,
+        8.0
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "name": "ThrusterLiftFore_R",
+      "position": [
+        -10.4,
+        12.2,
+        4.6
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "ThrusterLiftAft_R",
+      "position": [
+        -10.4,
+        23.4,
+        4.6
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "name": "HoldLight",
+      "position": [
+        0,
+        22,
+        8
+      ]
+    },
+    {
+      "name": "RampLight",
+      "position": [
+        0,
+        34,
+        6
+      ]
+    },
+    {
+      "name": "BeaconLight",
+      "position": [
+        0,
+        22.4,
+        16.5
+      ]
+    }
+  ]
+}

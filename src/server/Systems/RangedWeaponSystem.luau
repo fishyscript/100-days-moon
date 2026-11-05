@@ -66,6 +66,7 @@ local chargeByPlayer: { [Player]: { [string]: number } } = {}
 local nextFireAllowedAt: { [Player]: number } = {}
 local requestWindows: { [Player]: RequestWindow } = {}
 local activeProjectileCounts: { [Player]: number } = {}
+local batteryUsedCallbacks: { (Player, string) -> () } = {}
 local activeProjectiles: { ActiveProjectile } = {}
 local projectilesFolder: Folder? = nil
 
@@ -616,6 +617,14 @@ local function handleRechargeRequest(player: Player, request: RechargeRequest)
 	local restored = math.min(rechargeDefinition.chargeRestore, definition.maxCharge - charge)
 	setCharge(player, definition, charge + restored)
 	sendRechargeResult(player, request, true, RejectReason.None, definition, restored)
+	for _, callback in batteryUsedCallbacks do
+		local succeeded, message = xpcall(function()
+			callback(player, rechargeDefinition.itemType)
+		end, debug.traceback)
+		if not succeeded then
+			warn(`[RangedWeaponSystem] Battery-used callback failed:\n{message}`)
+		end
+	end
 end
 
 local function stepProjectiles(deltaTime: number)
@@ -735,6 +744,11 @@ function RangedWeaponSystem.RestoreRejoinChargeSnapshot(player: Player, snapshot
 		setCharge(player, definition, charge)
 	end
 	return true
+end
+
+-- Fires when a ground battery recharges a rifle, with the battery's item type.
+function RangedWeaponSystem.OnBatteryUsed(callback: (Player, string) -> ())
+	table.insert(batteryUsedCallbacks, callback)
 end
 
 function RangedWeaponSystem.Init()

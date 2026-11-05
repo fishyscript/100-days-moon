@@ -10,6 +10,7 @@ Owns equipped ranged weapon charge, recharge consumption, and server-simulated d
 - [RangedWeaponCatalog.luau](../../src/shared/Modules/RangedWeaponCatalog.luau) validates and freezes weapon/recharge definitions against ground Tool and world-item definitions.
 - [RangedWeaponController.luau](../../src/client/Controllers/RangedWeaponController.luau) predicts the displayed charge, reconciles server results, supports held mouse/right-trigger fire and contextual touch taps, and applies confirmed hit feedback.
 - [RangedAimAssist.luau](../../src/client/Modules/RangedAimAssist.luau) gives a direct living-enemy ray priority; touch-only fallback candidates must pass screen radius, world range and visibility checks. [RangedShotPresentation.luau](../../src/client/Modules/RangedShotPresentation.luau) supplies the local shot presentation. [RangedExplosionController.luau](../../src/client/Controllers/RangedExplosionController.luau) pools authored particle effects for both player and enemy explosion packets.
+- `OnBatteryUsed(callback(player, itemType))` fires after a ground battery recharges a rifle. [IndexSystem](IndexSystem.md) subscribes to it (added 2026-11-03). [Server](../../src/server/Systems/RangedWeaponSystem.luau).
 
 ## Remotes and data
 

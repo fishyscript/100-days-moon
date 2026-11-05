@@ -24,6 +24,7 @@ The [server](../../src/lobby/server/Systems/ClassShopSystem.luau) keeps the prio
 
 ## Known issues
 
+- No Coins shop exists yet, so the coin icon shows `UI.COIN_SHOP_UNAVAILABLE_TEXT` ("Coin packs coming soon") with feedback motion. It sends no shop action and doesn't count as balance feedback. Sources: [view](../../src/lobby/client/UI/ClassMenuView.luau), [tests](../../src/lobby/client/Tests/ClassShopViewTests.luau).
 - (verify) Authored NPC, camera marker, prompt, and `ClassUI` hierarchy must match the [controller](../../src/lobby/client/Controllers/ClassMenuController.luau) and [view](../../src/lobby/client/UI/ClassMenuView.luau). Verify mobile pinch bounds, closing during save, and midnight rollover in the target lobby.
 - Test files are documented as available coverage, not results from this pass. Older verification documents may predate the current stock/save path.
 - (verify) The class prompt did not appear while zoomed fully into first person in a 2026-10-17 lobby playtest; third person works. Cause not investigated ([qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).

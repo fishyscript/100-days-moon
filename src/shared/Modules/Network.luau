@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ByteNet = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("ByteNet"))
+local RunIntroRequestRules = require(script.Parent.RunIntroRequestRules)
 
 local NAMESPACE_NAME = "HundredDaysMoon"
 
@@ -61,6 +62,11 @@ local PartyQueueAction = table.freeze({
 local PartyRosterAction = table.freeze({
 	Sync = 1,
 	Remove = 2,
+})
+
+local IndexRequestAction = table.freeze({
+	Sync = 1,
+	MarkSeen = 2,
 })
 
 local CraftingResultReason = table.freeze({
@@ -152,6 +158,9 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 		}),
 		LoadoutDropRequest = ByteNet.definePacket({
 			value = ByteNet.bool,
+		}),
+		RunIntroRequest = ByteNet.definePacket({
+			value = ByteNet.uint8,
 		}),
 		MiningRequest = ByteNet.definePacket({
 			value = ByteNet.struct({
@@ -372,6 +381,32 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				outputId = ByteNet.string,
 			}),
 		}),
+		-- Server to owner only: a new or upgraded Items & Aliens Index entry.
+		-- upgraded is false when an entry goes straight from nothing to Defeated.
+		IndexDiscovered = ByteNet.definePacket({
+			value = ByteNet.struct({
+				entryId = ByteNet.string,
+				stage = ByteNet.uint8,
+				upgraded = ByteNet.bool,
+			}),
+		}),
+		-- Lobby server to owner only: every catalog entry the player has.
+		IndexSnapshot = ByteNet.definePacket({
+			value = ByteNet.struct({
+				entries = ByteNet.array(ByteNet.struct({
+					id = ByteNet.string,
+					stage = ByteNet.uint8,
+					isNew = ByteNet.bool,
+				})),
+			}),
+		}),
+		-- Lobby client to server: Sync asks for a snapshot; MarkSeen clears one NEW tag.
+		IndexRequest = ByteNet.definePacket({
+			value = ByteNet.struct({
+				action = ByteNet.uint8,
+				entryId = ByteNet.string,
+			}),
+		}),
 	}
 end)
 
@@ -384,6 +419,7 @@ return table.freeze({
 	CraftingAction = CraftingAction,
 	PartyQueueAction = PartyQueueAction,
 	PartyRosterAction = PartyRosterAction,
+	IndexRequestAction = IndexRequestAction,
 	CraftingResultReason = CraftingResultReason,
 	DragReason = DragReason,
 	GeneratorFuelRejectionReason = GeneratorFuelRejectionReason,
@@ -393,4 +429,5 @@ return table.freeze({
 	RangedRejectReason = RangedRejectReason,
 	CombatDamageKind = CombatDamageKind,
 	RescueFeedbackCode = RescueFeedbackCode,
+	RunIntroAction = RunIntroRequestRules.Action,
 })

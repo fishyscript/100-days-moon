@@ -16,6 +16,12 @@ export type State = {
 
 export type SampleDisposition = "Accepted" | "Accumulating" | "Rebased" | "Rejected"
 
+export type GraceConfig = {
+	minSeconds: number,
+	maxSeconds: number,
+	restSpeed: number,
+}
+
 local WorldItemReleaseRules = {}
 
 local ZERO = Vector3.zero
@@ -122,6 +128,37 @@ function WorldItemReleaseRules.ResolveVelocity(state: State?, config: Config): V
 	end
 
 	return resolved
+end
+
+function WorldItemReleaseRules.IsGraceConfigValid(config: GraceConfig): boolean
+	return isFiniteNumber(config.minSeconds)
+		and config.minSeconds > 0
+		and isFiniteNumber(config.maxSeconds)
+		and config.maxSeconds >= config.minSeconds
+		and isFiniteNumber(config.restSpeed)
+		and config.restSpeed >= 0
+end
+
+-- A released item may collide with characters again only once it is clear of
+-- every character and has either settled or exhausted the maximum grace.
+function WorldItemReleaseRules.CanRestorePlayerCollision(
+	elapsedSeconds: number,
+	speed: number,
+	overlapsCharacter: boolean,
+	config: GraceConfig
+): boolean
+	if
+		overlapsCharacter
+		or not WorldItemReleaseRules.IsGraceConfigValid(config)
+		or not isFiniteNumber(elapsedSeconds)
+		or not isFiniteNumber(speed)
+		or speed < 0
+		or elapsedSeconds < config.minSeconds
+	then
+		return false
+	end
+
+	return speed <= config.restSpeed or elapsedSeconds >= config.maxSeconds
 end
 
 return table.freeze(WorldItemReleaseRules)

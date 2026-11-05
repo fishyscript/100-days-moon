@@ -10,6 +10,7 @@ Seal expedition rewards/stats into durable per-player receipts, then show the re
 - [RunSettlementRules](../../src/shared/Modules/RunSettlementRules.luau): bounds/normalizes receipts and pending recaps; builds current/legacy departure envelopes.
 - [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau) and [ProfileMutationRules](../../src/server-shared/Data/ProfileMutationRules.luau): apply/dedupe receipts, confirm saved markers, or queue ProfileStore messages for disconnected players.
 - [RunSessionSystem](RunSessionSystem.md) supplies pending StarDust/departure facts; [EnemySystem](../../src/server/Systems/EnemySystem.luau) supplies defeat events; [RunState](RunState.md) supplies outcome/participant roster; [RunReturnSystem](RunReturnSystem.md) performs transport; [FoundationUIController](FoundationUIController.md) presents recap snapshots.
+- `settle` takes its run id from `RunSessionSystem.GetEffectiveRunId()` instead of making its own `local-<GUID>`, so a Studio recap matches the [IndexSystem](IndexSystem.md) writes (2026-11-03). [Server](../../src/server/Systems/RunSettlementSystem.luau).
 
 ## Remotes and data
 

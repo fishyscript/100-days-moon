@@ -39,6 +39,8 @@ function Tests.Run(): TestReport
 			"AddFuel:5000",
 			"OpenCache",
 			"DrainShield",
+			"SkipIntro",
+			"IndexStatus",
 		}
 	do
 		local command, reason = Rules.Parse(raw, limit)
@@ -65,6 +67,8 @@ function Tests.Run(): TestReport
 		"End Day",
 		"EndDay:",
 		"EndDay:2",
+		"SkipIntro:2",
+		"IndexStatus:1",
 		"SkipOpening:NormalRun",
 		"SkipOpening:",
 		"SkipOpening:RestoreGenerator:extra",
@@ -347,6 +351,14 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				return f.rescues
 			end,
 		}
+		f.modules.RunIntroSystem = {
+			IsPlaying = function(): boolean
+				return f.introPlaying == true
+			end,
+			StudioSkip = function(): boolean
+				return f.introPlaying == true
+			end,
+		}
 		f.modules.RunOpeningSystem = {
 			GetPhase = function(): string
 				return f.phase
@@ -544,6 +556,11 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.modules.OnboardingAnalyticsSystem = {
 			RecordCombatAction = function(): ()
 				f.combatObserved = true
+			end,
+		}
+		f.modules.IndexSystem = {
+			StudioDescribe = function(_player: any): string
+				return "Rev=2:Saved=true:Coal=1*"
 			end,
 		}
 		local services: any = {
@@ -765,6 +782,45 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.cinematic = true
 		f.step(0)
 		expect(f.attrs.StudioDebugStatus == "Failed" and damageCalls == 0, "drain rechecks gate before damage")
+	end
+	do
+		local f = fixture()
+		f.hook.Init()
+		f.command("SkipIntro")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Rejected" and f.attrs.StudioDebugDetail == "IntroNotPlaying",
+			"skip intro is refused when no intro is playing"
+		)
+		f.introPlaying = true
+		f.command("SkipIntro")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "IntroSkipped",
+			"skip intro goes through the intro's own skip path"
+		)
+		f.attrs.StudioFastMode = false
+		f.command("SkipIntro")
+		f.step(0)
+		expect(f.attrs.StudioDebugStatus == "Rejected", "skip intro keeps the fast-mode gate")
+	end
+	do
+		local f = fixture()
+		f.hook.Init()
+		f.phase = "RestoreGenerator"
+		f.command("IndexStatus")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and f.attrs.StudioDebugDetail == "NoPlayer",
+			`index status needs a player ({f.attrs.StudioDebugStatus} {f.attrs.StudioDebugDetail})`
+		)
+		table.insert(f.players, { UserId = 1, Name = "Reader" })
+		f.command("IndexStatus")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "Rev=2:Saved=true:Coal=1*",
+			`index status reads during the opening ({f.attrs.StudioDebugStatus} {f.attrs.StudioDebugDetail})`
+		)
 	end
 	local function coalFixture(count: number): any
 		local f = fixture()

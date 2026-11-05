@@ -70,6 +70,8 @@ local SackAction = Network.SackAction
 local SackReason = Network.SackReason
 
 local playerSacks: { [Player]: PlayerSack } = {}
+-- World items only; astronauts and corpses are not index entries.
+local storedCallbacks: { (Player, string) -> () } = {}
 local restorers: { [string]: StoredItemRestorer } = {}
 local requestWindows: { [Player]: RequestWindow } = {}
 local pendingSpills: { PendingSpill } = {}
@@ -281,10 +283,25 @@ local function getStoreContext(player: Player, allowHeldCraftedOutput: boolean?)
 	return sack, now, SackReason.None
 end
 
+local function notifyStored(player: Player, item: StoredItem)
+	if item.kind ~= "WorldItem" then
+		return
+	end
+	for _, callback in storedCallbacks do
+		local succeeded, message = xpcall(function()
+			callback(player, item.itemType)
+		end, debug.traceback)
+		if not succeeded then
+			warn(`[SackSystem] Stored callback failed:\n{message}`)
+		end
+	end
+end
+
 local function finishStore(player: Player, sack: PlayerSack, storedAt: number, item: StoredItem)
 	sack.lastStoreAt = storedAt
 	table.insert(sack.items, item)
 	syncAttributes(player, sack)
+	notifyStored(player, item)
 end
 
 function SackSystem.StoreDragged(player: Player): (boolean, number)
@@ -400,9 +417,16 @@ function SackSystem.TryGrantStartingItem(player: Player, itemType: string): bool
 	then
 		return false
 	end
-	table.insert(sack.items, { kind = "WorldItem", itemType = itemType :: GameTypes.StorableItemType })
+	local item: StoredItem = { kind = "WorldItem", itemType = itemType :: GameTypes.StorableItemType }
+	table.insert(sack.items, item)
 	syncAttributes(player, sack)
+	notifyStored(player, item)
 	return true
+end
+
+-- Fires when a world item enters a sack, including the class kit at run start.
+function SackSystem.OnStored(callback: (Player, string) -> ())
+	table.insert(storedCallbacks, callback)
 end
 
 function SackSystem.SetCapacity(player: Player, capacity: number): boolean

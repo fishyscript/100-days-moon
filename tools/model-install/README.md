@@ -419,6 +419,31 @@ plus the `AnimPivot` Attachment on the rear hinge that `LootCacheController`
 rotates 105°. The stand-in (template default) is installed in the dev place
 now (unsaved).
 
+## Selene 12 shuttle
+
+`build_shuttle_install_spec.py` reads `assets/models/shuttle-selene-12/mesh-report.json`
+and `markers.json` (schema `shuttle-markers-1`) and writes `shuttle-install-spec.json` plus
+the `*_shuttle.generated.luau` commands (templates `install_shuttle.luau`,
+`verify_shuttle.luau`, `restore_shuttle.luau`, shared `shuttle_install_common.luau`).
+Target: `ReplicatedStorage.Shared.Assets.Cinematics.RunIntro.Shuttle_Selene12`; owner
+attribute `ShuttleInstaller = "Shuttle_2026_10_31_v1"`. Brief:
+[docs/assets/shuttle-selene-12.md](../../docs/assets/shuttle-selene-12.md).
+
+1. `python -B tools/model-install/build_shuttle_install_spec.py`
+2. The human uploads with
+   `python -B tools/model-install/upload_fbx_open_cloud.py --only Shuttle_Selene12`. An agent
+   inserts the asset as `Workspace.Shuttle_Selene12`.
+3. Run `install_shuttle.generated.luau`, then `verify_shuttle.generated.luau`.
+   `restore_shuttle.generated.luau` removes the install and any folders it leaves empty.
+
+What it builds: an invisible `Root` at the origin as PrimaryPart, the thruster and light
+Attachments on it, and flat MeshParts with a `ShuttlePart` attribute of `Hull`, `Ramp`,
+`EnginePodL` or `Beacon`. Everything is anchored and non-interactive. The ramp is installed
+flat, and `RunIntroShuttle` poses it about `RUN_INTRO.SHUTTLE.RAMP.HINGE`. There are no
+PointLights in the template: the client adds them from `RUN_INTRO.SHUTTLE`, so they stay
+tunable from config. `MODE = "standin"` builds bounds-only Parts to test the path without
+an upload.
+
 ## POI sites (V4)
 
 The POI installer replaces the eight `ServerStorage.Assets.POIs.<POIId>_V3`

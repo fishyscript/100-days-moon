@@ -10,6 +10,7 @@ Authorize arrival into a reserved expedition, freeze participant class choices, 
 - [RunSessionRouting](../../src/server-shared/RunSessionRouting.luau): MemoryStore route/user-route records, reservation/activation/heartbeat/claim/expiration/close operations, with Studio mock routes. [RunRouteRules](../../src/shared/Modules/RunRouteRules.luau): route/user/class normalization, membership and rejoin eligibility.
 - [ExpeditionClassState](../../src/server/Modules/ExpeditionClassState.luau), [LoadoutSystem](../../src/server/Systems/LoadoutSystem.luau), [SackSystem](../../src/server/Systems/SackSystem.luau), [CraftingSystem](../../src/server/Systems/CraftingSystem.luau), [RangedWeaponSystem](../../src/server/Systems/RangedWeaponSystem.luau), [HungerSystem](../../src/server/Systems/HungerSystem.luau), and [UpgradeCatalog](../../src/shared/Modules/UpgradeCatalog.luau) supply snapshot/restore contracts.
 - [LobbyPartyQueueSystem](LobbyPartyQueueSystem.md) reserves arrivals; [LobbyRejoinSystem](LobbyRejoinSystem.md) presents legacy rejoin options; [RunState](RunState.md) owns participation; [BraceletOnboardingSystem](BraceletOnboardingSystem.md) receives the frozen crew and final departures.
+- `GetEffectiveRunId()` returns the routed run id, or one `local-<GUID>` per server when there is none (Studio). [RunSettlementSystem](RunSettlementSystem.md) and [IndexSystem](IndexSystem.md) both use it, so index writes match the run recap (added 2026-11-03). [Server](../../src/server/Systems/RunSessionSystem.luau).
 
 ## Remotes and data
 

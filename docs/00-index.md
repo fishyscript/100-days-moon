@@ -54,6 +54,9 @@ note for the area they are touching.
 - [specs/alien-remake.md](specs/alien-remake.md) — remade alien models and animations from Codex references (15-segment rigs).
 - [specs/raid-landing-fx.md](specs/raid-landing-fx.md) — wiring the raid landing effect into raid drops (approved, implemented 2026-10-25).
 - [specs/raid-landing-cinematic.md](specs/raid-landing-cinematic.md) — remove the UFO carriers and RaidDropFX; landing intro cinematic and a landing for every group (approved 2026-10-25).
+- [specs/run-intro-cutscene.md](specs/run-intro-cutscene.md) — the cutscene at the start of every run: dropped off, then stranded (approved 2026-10-30, timing pass built 2026-10-31).
+- [specs/enemy-health-bars.md](specs/enemy-health-bars.md) — a health bar above every alien, from a Discord suggestion (approved and built 2026-11-02; visuals unverified).
+- [specs/items-aliens-index.md](specs/items-aliens-index.md) — a saved lobby index of discovered ores, items and aliens, from a Discord suggestion (approved 2026-11-03; server, saving and lobby code built; screens and 17 models pending).
 
 ## UI
 
@@ -103,6 +106,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [HelmetPresentation](systems/HelmetPresentation.md)
 - [HUDController](systems/HUDController.md)
 - [HungerSystem](systems/HungerSystem.md)
+- [IndexSystem](systems/IndexSystem.md)
 - [LoadingScreen](systems/LoadingScreen.md)
 - [LoadoutSystem](systems/LoadoutSystem.md)
 - [LobbyBestDayTagController](systems/LobbyBestDayTagController.md)
@@ -138,6 +142,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [RangedWeaponSystem](systems/RangedWeaponSystem.md)
 - [RescueSystem](systems/RescueSystem.md)
 - [RunCurrencySystem](systems/RunCurrencySystem.md)
+- [RunIntro](systems/RunIntro.md)
 - [RunOpeningSystem](systems/RunOpeningSystem.md)
 - [RunReturnSystem](systems/RunReturnSystem.md)
 - [RunSessionSystem](systems/RunSessionSystem.md)

@@ -21,6 +21,15 @@ No request remote is registered by these modules. Server state comes from genera
 
 ## Known issues
 
+- The boundary notice now shows only at the wall: `PRESENTATION.WARNING_DISTANCE_STUDS`
+  went from 28 to 6, and hysteresis from 5 to 2. Keep the distance above both
+  safe insets, or a server-corrected player gets no notice. The copy now
+  depends on level instead of distance: the final field says `Field Boundary —
+  Turn Back`, because it can't grow, and `CONTACT_DISTANCE_STUDS` is gone.
+  Sources: [controller](../../src/client/Controllers/RevealBoundaryController.luau),
+  [rules tests](../../src/server/Tests/RevealBoundaryRulesTests.luau),
+  [controller tests](../../tools/hud/notification-controller-tests.mjs).
+
 - Settings step 9: [boundary presentation](../../src/client/Controllers/RevealBoundaryController.luau)
   suppresses and clears decorative boundary dust in Performance Mode while
   retaining warnings and boundary lines. [Generator reveal presentation](../../src/client/Controllers/GeneratorRevealPresentationController.luau)

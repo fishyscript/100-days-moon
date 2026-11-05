@@ -12,6 +12,7 @@ local HUDDay = require(script.Parent.Parent.UI.HUD.HUDDay)
 local HUDNotificationView = require(script.Parent.Parent.UI.HUD.HUDNotificationView)
 local HUDHints = require(script.Parent.Parent.UI.HUD.HUDHints)
 local HUDPanels = require(script.Parent.Parent.UI.HUD.HUDPanels)
+local HUDResponsive = require(script.Parent.Parent.UI.HUD.HUDResponsive)
 local HUDCrewmates = require(script.Parent.Parent.UI.HUD.HUDCrewmates)
 local HUDResults = require(script.Parent.Parent.UI.HUD.HUDResults)
 local HUDBanner = require(script.Parent.Parent.UI.HUD.HUDBanner)
@@ -48,6 +49,8 @@ type PieceState = {
 	proxies: { GuiObject },
 }
 local pieceStates: { [GuiObject]: PieceState } = {}
+local pendingRemovals: { { piece: GuiObject, state: PieceState, instance: Instance } } = {}
+local removalFlushQueued = false
 local positions: { [GuiObject]: UDim2 } = {}
 local inputStates: { [GuiObject]: { active: boolean, interactable: boolean } } = {}
 local motion: HUDMotion.Motion? = nil
@@ -92,6 +95,12 @@ end
 
 function HUDController.GetStage(): Stage
 	return stage
+end
+
+-- Whether the gameplay HUD is showing at all. World UI that follows the HUD, such as the
+-- enemy health bars, reads this and listens to Changed.
+function HUDController.IsVisible(): boolean
+	return wholeVisible
 end
 
 -- This is stage eligibility; a group stays hidden until its view registers a piece.
@@ -185,6 +194,26 @@ local function inputAvailable(piece: GuiObject, available: boolean): ()
 	end
 end
 
+local function flushRemovals(): ()
+	for _, removal in pendingRemovals do
+		local piece, state, instance = removal.piece, removal.state, removal.instance
+		if pieceStates[piece] == state and not instance:IsDescendantOf(piece) then
+			if motion then
+				motion:forget(instance, true)
+			end
+			local detached = instance:GetDescendants()
+			table.insert(detached, instance)
+			for _, descendant in detached do
+				if descendant:IsA("GuiObject") then
+					positions[descendant], inputStates[descendant] = nil, nil
+				end
+			end
+		end
+	end
+	table.clear(pendingRemovals)
+	removalFlushQueued = false
+end
+
 local function animatePiece(piece: GuiObject, group: Group, visible: boolean, arrivalOwnedByView: boolean?): ()
 	local existing = pieceStates[piece]
 	if existing and existing.visible == visible then
@@ -199,20 +228,12 @@ local function animatePiece(piece: GuiObject, group: Group, visible: boolean, ar
 				forgetPiece(piece)
 			end),
 			piece.DescendantRemoving:Connect(function(instance: Instance): ()
-				task.defer(function(): ()
-					if pieceStates[piece] == state and not instance:IsDescendantOf(piece) then
-						if motion then
-							motion:forget(instance, true)
-						end
-						local detached = instance:GetDescendants()
-						table.insert(detached, instance)
-						for _, descendant in detached do
-							if descendant:IsA("GuiObject") then
-								positions[descendant], inputStates[descendant] = nil, nil
-							end
-						end
-					end
-				end)
+				table.insert(pendingRemovals, { piece = piece, state = state, instance = instance })
+				if not removalFlushQueued then
+					removalFlushQueued = true
+					-- task.defer silently drops callbacks at Roblox's re-entrancy cap; delay resumes from the scheduler.
+					task.delay(0, flushRemovals)
+				end
 			end),
 			piece.AncestryChanged:Connect(function(): ()
 				if root == nil or not piece:IsDescendantOf(root) then
@@ -688,6 +709,8 @@ function HUDController.Init(): ()
 	end)
 	bindMap()
 	findHud()
+	-- First, so Main is already fitted when the views measure it.
+	HUDResponsive.Start(HUDController)
 	HUDHotbar.Start(HUDController)
 	HUDVitals.Start(HUDController)
 	HUDDay.Start(HUDController)

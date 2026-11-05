@@ -579,13 +579,31 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		if not (frame and frame:IsA("Frame")) then
 			return nil
 		end
-		local originalVisible = frame.Visible
+		local originalVisible, authoredSize = frame.Visible, frame.Size
 		table.insert(restores, function(): ()
 			frame.Visible = originalVisible
+			frame.Size = authoredSize
 		end)
 		frame.Visible = false
 		if motion then
 			motion:scale(frame)
+		end
+		local screen = gui
+		if screen then
+			-- The scale-only art shrinks to ~170 px tall on a landscape phone; give it a pixel
+			-- floor and keep the authored size wherever it is already taller.
+			local function fit(): ()
+				local vh = screen.AbsoluteSize.Y
+				if vh <= 0 then
+					return
+				end
+				local minimum = math.min(CONFIG.MIN_HEIGHT_PIXELS, CONFIG.MAX_HEIGHT_SCALE * vh)
+				frame.Size = if authoredSize.Y.Scale * vh + authoredSize.Y.Offset >= minimum
+					then authoredSize
+					else UDim2.new(authoredSize.X.Scale, authoredSize.X.Offset, minimum / vh, 0)
+			end
+			table.insert(bindingConnections, screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
+			fit()
 		end
 		local close = find(find(find(frame, CONFIG.HOLDER_NAME), CONFIG.BOTTOM_NAME), CONFIG.CLOSE_NAME)
 		if not (close and close:IsA("GuiButton")) then

@@ -23,6 +23,23 @@ Additional direct config reads are `OXYGEN.MAX`, `OXYGEN.LOW_WARNING_RATIO`, `HU
 
 ## Known issues
 
+- First person hides the torso, legs, feet and anything welded under them
+  (suit models, backpack) at every pitch, from
+  `FIRST_PERSON_BODY_CLEARANCE.HIDDEN_BODY_PART_NAMES`. Arms and tools stay
+  visible. There's no pitch gate, because the animated body only enters view
+  about 9 degrees down and a gate would make its shadow pop. Sources:
+  [controller](../../src/client/Controllers/CameraModeController.luau),
+  [offline tests](../../tools/bug-reports/camera-tests.luau). Native visual QA
+  is still needed (verify). Only BaseParts are hidden, and classification
+  relies on suits being welded under `UpperTorso`, so check that no Decal on a
+  suit part or suit Model directly under the character stays in view (verify).
+
+- Camera yaw now turns about world up, and pitch and roll stay camera-local.
+  `ControlModule` and `AutoRotate` read the decorated camera, and a
+  camera-local yaw turned 3.25 degrees of lead into about 15 degrees of
+  heading at -80 degrees pitch. Source:
+  [controller](../../src/client/Controllers/CameraModeController.luau).
+
 - Settings step 9: `PlayerSettingsClient.Get("CameraShake") == false` blocks
   the shared impact gate and its Changed event clears an active impact.
   Reduced motion keeps its existing gate/cleanup; walking bob, landing,

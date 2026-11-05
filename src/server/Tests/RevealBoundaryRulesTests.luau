@@ -1,5 +1,7 @@
 --!strict
-local Rules = require(game:GetService("ReplicatedStorage").Shared.Modules.RevealBoundaryRules)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Rules = require(ReplicatedStorage.Shared.Modules.RevealBoundaryRules)
 local Tests = {}
 
 function Tests.Run(): { casesTested: number }
@@ -42,6 +44,28 @@ function Tests.Run(): { casesTested: number }
 	warning = Rules.IsWarningVisible(warning, 34, 28, 5)
 	expect(not warning, "warning clears after returning inward")
 	expect(Rules.IsWarningVisible(false, -2, 28, 5), "brief overshoot still warns")
+	local presentation = GameConfig.MAP_REVEAL.PRESENTATION
+	local threshold = presentation.WARNING_DISTANCE_STUDS
+	local hysteresis = presentation.WARNING_HYSTERESIS_STUDS
+	local fieldInset = GameConfig.MAP_REVEAL.PLAYER_BOUNDARY.SAFE_INSET_STUDS
+	local openingInset = GameConfig.RUN_OPENING.CONFINEMENT.SAFE_INSET_STUDS
+	expect(threshold > fieldInset and threshold > openingInset, "warning band covers server-corrected players")
+	expect(hysteresis > 0, "configured warning has hysteresis")
+	expect(Rules.IsWarningVisible(false, fieldInset, threshold, hysteresis), "field-corrected player is warned")
+	expect(Rules.IsWarningVisible(false, openingInset, threshold, hysteresis), "opening-corrected player is warned")
+	expect(Rules.IsWarningVisible(false, 0, threshold, hysteresis), "player at the wall is warned")
+	expect(not Rules.IsWarningVisible(false, threshold + 1, threshold, hysteresis), "approach does not warn")
+	expect(Rules.IsWarningVisible(true, threshold + hysteresis, threshold, hysteresis), "configured hysteresis holds")
+	expect(
+		not Rules.IsWarningVisible(true, threshold + hysteresis + 1, threshold, hysteresis),
+		"configured warning clears after stepping inward"
+	)
+	for level, crestInset in GameConfig.MAP_GENERATION.SHIELD_BOUNDARY_TERRAIN.CREST_INSET_STUDS do
+		expect(
+			not Rules.IsWarningVisible(true, crestInset, threshold, hysteresis),
+			`boundary ridge crest does not warn at level {level}`
+		)
+	end
 	local start, step = Rules.GetArc(128, 0, 48, 3)
 	expect(step > 0 and step * 128 <= 3.000001, "surface sampling spacing is bounded")
 	expect(math.abs((start + step * 24)) < 0.000001, "arc is centered on the nearby frontier")

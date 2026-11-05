@@ -331,6 +331,19 @@ loadModule = function(reference)
 		}
 		return loaded[name]
 	end
+	if name == "IndexRules" then
+		-- The real rules read the full GameConfig and are covered by IndexRulesTests;
+		-- profile boundary tests only need the saved shape.
+		loaded[name] = {
+			CreateEmpty = function()
+				return { Revision = 0, Entries = {} }
+			end,
+			Normalize = function(raw)
+				return if type(raw) == "table" then raw else { Revision = 0, Entries = {} }
+			end,
+		}
+		return loaded[name]
+	end
 	assert(sources[name], "Missing module " .. tostring(name))
 	local chunk = assert(loadstring(sources[name], "@" .. name))
 	local fakeOs = table.clone(os)
@@ -910,6 +923,36 @@ if suite == "settings" then
 	end)
 	advance(0.2)
 	check(confirmed == true, "complete Settings snapshot did not confirm")
+	removePlayer(p)
+
+	-- Index saves confirm only a completed save that carried the revision.
+	p = newPlayer(expected)
+	check(data.GetIndexRevision(p) == 0, "index starts at revision 0")
+	check(
+		data.UpdateIndex(p, function(index)
+			index.Entries.Coal = { Stage = 1, New = true }
+			return true
+		end),
+		"index update did not apply"
+	)
+	check(not data.UpdateIndex(p, function()
+		return false
+	end), "an unchanged index reported a change")
+	local indexRevision = data.GetIndexRevision(p)
+	check(indexRevision == 1, "a change did not bump the index revision exactly once")
+	local indexMarker = data.GetIndexSaveMarker(indexRevision)
+	check(not data.HasSavedMarker(p, indexMarker), "an unsaved index revision was confirmed")
+	local indexConfirmed = nil
+	taskFixture.spawn(function()
+		indexConfirmed = data.SaveAndConfirm(p, indexMarker, 0.1)
+	end)
+	advance(0.2)
+	check(
+		indexConfirmed == true and data.HasSavedMarker(p, indexMarker),
+		"a save carrying the revision did not confirm"
+	)
+	check(data.HasSavedMarker(p, data.GetIndexSaveMarker(0)), "a later save did not cover an earlier revision")
+	check(not data.HasSavedMarker(p, data.GetIndexSaveMarker(indexRevision + 1)), "a future revision confirmed early")
 	removePlayer(p)
 
 	-- Retried saves retain telemetry, name every pending setting, and stop once durable.

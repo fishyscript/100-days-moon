@@ -1,4 +1,4 @@
-"""Generate sound-effect takes from assets/audio/sfx/manifest.json with ElevenLabs.
+"""Generate sound-effect and music takes from assets/audio/sfx/manifest.json with ElevenLabs.
 
 Each manifest sound gets `takes` clips at assets/audio/sfx/<id>/<id>_<n>.mp3,
 and every run rebuilds assets/audio/sfx/audition.html so the human can play
@@ -13,7 +13,9 @@ The key comes from the human's user environment only (never chat or files):
 
 API: POST /v1/sound-generation
 (https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert, read
-2026-10-26). Standard library only.
+2026-10-26), and POST /v1/music for entries with "kind": "music"
+(https://elevenlabs.io/docs/api-reference/music/compose, read 2026-10-31).
+Standard library only.
 """
 
 from __future__ import annotations
@@ -36,9 +38,13 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SFX = REPO / "assets/audio/sfx"
 API = "https://api.elevenlabs.io/v1/sound-generation"
-TIMEOUT_SECONDS = 120
+MUSIC_API = "https://api.elevenlabs.io/v1/music"
+MUSIC_MODEL = "music_v2_5"
+KINDS = ("sfx", "music")
+TIMEOUT_SECONDS = 180
 MAX_TAKES = 5
 DURATION_RANGE = (0.5, 30.0)
+MUSIC_DURATION_RANGE = (3.0, 600.0)
 ID_PATTERN = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
 # Roblox audio uploads take MP3 and WAV; PCM and Opus would need converting.
 FORMAT_PATTERN = re.compile(r"(mp3|wav)_\d+(?:_\d+)?")
@@ -50,7 +56,7 @@ DEFAULTS: dict[str, object] = {
     "loop": False,
     "takes": 3,
 }
-SOUND_FIELDS = {"id", "prompt", "chosen", "usedBy", "notes", *DEFAULTS}
+SOUND_FIELDS = {"id", "kind", "prompt", "chosen", "usedBy", "notes", *DEFAULTS}
 
 
 @dataclass(frozen=True)
@@ -66,6 +72,7 @@ class Sound:
     chosen: int | None
     used_by: str
     notes: str
+    kind: str = "sfx"
 
     @property
     def extension(self) -> str:
@@ -89,7 +96,16 @@ class Sound:
         return [path for _, path in sorted(found)]
 
     def body(self) -> dict[str, object]:
-        body: dict[str, object] = {
+        if self.kind == "music":
+            body: dict[str, object] = {
+                "prompt": self.prompt,
+                "model_id": self.model_id,
+                "force_instrumental": True,
+            }
+            if self.duration_seconds is not None:
+                body["music_length_ms"] = round(self.duration_seconds * 1000)
+            return body
+        body = {
             "text": self.prompt,
             "model_id": self.model_id,
             "loop": self.loop,
@@ -109,7 +125,8 @@ def is_number(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
-def check_settings(where: str, settings: dict, problems: list[str]) -> None:
+def check_settings(where: str, settings: dict, problems: list[str],
+                   duration_range: tuple[float, float] = DURATION_RANGE) -> None:
     for field, value in settings.items():
         if field == "modelId" and not (isinstance(value, str) and value):
             problems.append(f"{where}.modelId must be a non-empty string")
@@ -118,8 +135,8 @@ def check_settings(where: str, settings: dict, problems: list[str]) -> None:
         elif field == "promptInfluence" and not (is_number(value) and 0 <= value <= 1):
             problems.append(f"{where}.promptInfluence must be a number from 0 to 1, got {value!r}")
         elif field == "durationSeconds" and value is not None and not (
-                is_number(value) and DURATION_RANGE[0] <= value <= DURATION_RANGE[1]):
-            problems.append(f"{where}.durationSeconds must be null or {DURATION_RANGE[0]}-{DURATION_RANGE[1]}, got {value!r}")
+                is_number(value) and duration_range[0] <= value <= duration_range[1]):
+            problems.append(f"{where}.durationSeconds must be null or {duration_range[0]}-{duration_range[1]}, got {value!r}")
         elif field == "loop" and not isinstance(value, bool):
             problems.append(f"{where}.loop must be true or false, got {value!r}")
         elif field == "takes" and not (isinstance(value, int) and not isinstance(value, bool)
@@ -159,7 +176,14 @@ def load_manifest(path: Path) -> list[Sound]:
         settings = {**DEFAULTS, **{k: v for k, v in defaults.items() if k in DEFAULTS},
                     **{k: v for k, v in entry.items() if k in DEFAULTS}}
         count = len(problems)
-        check_settings(where, {k: v for k, v in entry.items() if k in DEFAULTS}, problems)
+        kind = entry.get("kind", "sfx")
+        if kind not in KINDS:
+            problems.append(f"{where}.kind must be one of {', '.join(KINDS)}, got {kind!r}")
+        check_settings(where, {k: v for k, v in entry.items() if k in DEFAULTS}, problems,
+                       MUSIC_DURATION_RANGE if kind == "music" else DURATION_RANGE)
+        # Music is billed by length, so the model never gets to pick it.
+        if kind == "music" and settings["durationSeconds"] is None:
+            problems.append(f"{where}.durationSeconds is required for music")
         prompt = entry.get("prompt")
         if not (isinstance(prompt, str) and prompt.strip()):
             problems.append(f"{where}.prompt must be a non-empty string")
@@ -175,7 +199,8 @@ def load_manifest(path: Path) -> list[Sound]:
             sounds.append(Sound(
                 id=sound_id,
                 prompt=prompt.strip(),
-                model_id=settings["modelId"],
+                # The manifest's default model is a sound-effect one, so music has its own.
+                model_id=entry.get("modelId", MUSIC_MODEL) if kind == "music" else settings["modelId"],
                 output_format=settings["outputFormat"],
                 prompt_influence=float(settings["promptInfluence"]),
                 duration_seconds=None if settings["durationSeconds"] is None else float(settings["durationSeconds"]),
@@ -184,6 +209,7 @@ def load_manifest(path: Path) -> list[Sound]:
                 chosen=chosen,
                 used_by=entry.get("usedBy", ""),
                 notes=entry.get("notes", ""),
+                kind=kind,
             ))
     if problems:
         raise ValueError("\n  ".join(["manifest problems:", *problems]))
@@ -201,6 +227,8 @@ def post(url: str, body: bytes, key: str) -> bytes:
         raise RuntimeError(f"HTTP {error.code}: {detail}") from None
     except urllib.error.URLError as error:
         raise RuntimeError(f"network error: {error.reason}") from None
+    except TimeoutError:
+        raise RuntimeError(f"timed out after {TIMEOUT_SECONDS} s") from None
 
 
 def looks_like_audio(data: bytes, extension: str) -> bool:
@@ -211,7 +239,8 @@ def looks_like_audio(data: bytes, extension: str) -> bool:
 
 
 def synthesize(sound: Sound, key: str) -> bytes:
-    url = f"{API}?{urllib.parse.urlencode({'output_format': sound.output_format})}"
+    base = MUSIC_API if sound.kind == "music" else API
+    url = f"{base}?{urllib.parse.urlencode({'output_format': sound.output_format})}"
     data = post(url, json.dumps(sound.body()).encode("utf8"), key)
     if not looks_like_audio(data, sound.extension):
         raise RuntimeError(f"response is not {sound.extension[1:]} audio: {data[:200]!r}")
@@ -227,6 +256,8 @@ def describe(sound: Sound) -> str:
     duration = "auto" if sound.duration_seconds is None else f"{sound.duration_seconds:g} s"
     loop = ", loop" if sound.loop else ""
     takes = f"{sound.takes} take{'' if sound.takes == 1 else 's'}"
+    if sound.kind == "music":
+        return f"music, {takes}, {duration}, {sound.model_id}, {sound.output_format}"
     return f"{takes}, {duration}{loop}, influence {sound.prompt_influence:g}, {sound.output_format}"
 
 

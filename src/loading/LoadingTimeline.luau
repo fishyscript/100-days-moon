@@ -102,13 +102,14 @@ function LoadingTimeline.Percent(progress: number): number
 	return math.clamp(math.floor(progress * 100), 0, 100)
 end
 
+-- An empty label shows the percentage alone.
 function LoadingTimeline.StatusText(config: any, progress: number): string
 	local percent = LoadingTimeline.Percent(progress)
-	return string.format(
-		config.STATUS_FORMAT,
-		if percent >= 100 then config.STATUS_READY_TEXT else config.STATUS_LOADING_TEXT,
-		percent
-	)
+	local label = if percent >= 100 then config.STATUS_READY_TEXT else config.STATUS_LOADING_TEXT
+	if label == "" then
+		return string.format(config.STATUS_PERCENT_FORMAT, percent)
+	end
+	return string.format(config.STATUS_FORMAT, label, percent)
 end
 
 -- Hair spaces between letters stand in for letter spacing, which TextLabels don't have.

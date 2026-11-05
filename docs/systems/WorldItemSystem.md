@@ -1,5 +1,23 @@
 # WorldItemSystem
 
+## Release grace (2026-10-24)
+
+A released item could land under or inside a player and act as a platform.
+Each release now moves the item's player-colliding parts into the
+`ReleasedWorldItems` collision group, which ignores only the player group, so
+terrain, intakes and queries still treat it as a Default part.
+[WorldItemSystem](../../src/server/Systems/WorldItemSystem.luau) polls on
+`RELEASE_GRACE_POLL_SECONDS` while any grace is active and restores each
+part's original group through
+[WorldItemReleaseRules](../../src/shared/Modules/WorldItemReleaseRules.luau).
+An item needs to be clear of every character and past the minimum grace, and
+then either settled or past the maximum. An overlap always blocks the restore,
+even past the maximum. Leaving the World state ends the grace, so a regrab or
+lock hands later group snapshots the item's real groups. A group another
+system assigned during the grace is left alone. Tests:
+[run-release-grace-tests.mjs](../../tools/bug-reports/run-release-grace-tests.mjs)
+passed offline on 2026-10-30. No Studio playtest of this is recorded (verify).
+
 ## Touch action presentation (2026-10-18)
 
 Primary and Store presentation now return structured action/display labels,
@@ -24,6 +42,7 @@ Owns physical item registration, spawning, dragging, release/drop placement, con
 - Client: [InteractionController.luau](../../src/client/Controllers/InteractionController.luau) handles target selection, drag/context actions and touch controls; [ItemInfoInputController.luau](../../src/client/Controllers/ItemInfoInputController.luau) binds item information input; [ItemInfoOverlay.luau](../../src/client/UI/ItemInfoOverlay.luau) renders it as the new-style info card ([HelmetPresentation](HelmetPresentation.md#aim-marker-item-tag-and-info-card-2026-10-19)); keyboard players see its key in the item tag over the aim marker.
 - Shared: [Network.luau](../../src/shared/Modules/Network.luau), [GameTypes.luau](../../src/shared/Modules/GameTypes.luau), [WorldItemReleaseRules.luau](../../src/shared/Modules/WorldItemReleaseRules.luau), [WorldItemInfoRules.luau](../../src/shared/Modules/WorldItemInfoRules.luau), [CraftingOutputRules.luau](../../src/shared/Modules/CraftingOutputRules.luau), and [UpgradeCatalog.luau](../../src/shared/Modules/UpgradeCatalog.luau).
 - Related: [equipment design](../DESIGN.md#run-equipment-upgrades), [item models](../ITEM_MODELS.md), [SackSystem](SackSystem.md), [LoadoutSystem](LoadoutSystem.md).
+- `OnDragStarted(callback(player, itemType))` fires at the end of a successful `TryBeginDrag`. [IndexSystem](IndexSystem.md) subscribes to it and to `OnLoadoutItemPickedUp` (added 2026-11-03). [Server](../../src/server/Systems/WorldItemSystem.luau).
 
 ## Remotes and data
 
@@ -44,5 +63,6 @@ Reserved crafted outputs have a scoped exception to ordinary action locks. Held-
 - (verify) Test throws, terrain clearance, carried corpses, and touch pickup/drop on actual authored models. The server and client contain separate release presentation paths; source inspection does not prove their visual alignment. [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau), [InteractionController.luau](../../src/client/Controllers/InteractionController.luau)
 - Pickup feedback (client only): refused drag/storage results show a short reason, and a new carry shows `CARRYING <item>` (4 s cooldown), through the personal notice in FoundationApp. Copy in `GameConfig.WORLD_ITEMS.PICKUP_FEEDBACK`; the client relays it via local player attributes `PickupFeedbackText`/`PickupFeedbackRevision` (QA I14/I16, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
 - Action labels match server eligibility: ALREADY CLAIMED for a claimed starter pickaxe, CARRY TO GRINDER instead of STORE for reserved opening Coal, REQUIRES <family> TIER n for missing prerequisites (`GameConfig.WORLD_ITEMS.ACTION_LABELS`, [InteractionController](../../src/client/Controllers/InteractionController.luau)). Advisory only; the server decides (QA I16, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
+- Ore pickup copy states the grinder yield, because testers read a Chunk as a duplicate Fragment. Visor tags read `COAL CHUNK // +2`, and descriptions take the yield from `CRAFTING.GRINDER.ITEMS`, the same value the server credits. Only pickups with a shield fuel value above 0 get the fuel sentence. Sources: [WorldItemInfoRules](../../src/shared/Modules/WorldItemInfoRules.luau), [InteractionController](../../src/client/Controllers/InteractionController.luau), [tests](../../src/server/Tests/WorldItemInfoRulesTests.luau).
 - Pile selection: the pickup ray skips world items that fail the availability check, and claimed starter pickaxes, up to `WORLD_ITEMS.PILE_MAX_SKIPS` (3) per ray, falling back to a claimed starter when nothing usable is behind; walls and range unchanged ([pile-targeting](../specs/pile-targeting.md) phase 1).
 

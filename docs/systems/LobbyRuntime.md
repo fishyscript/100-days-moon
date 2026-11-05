@@ -26,6 +26,7 @@ The bootstraps read module `Priority`, rather than `GameConfig`. [lobby.project.
   lighting settings through the same modules as the game, without a new
   settings screen. See [settings contract](HUDController.md#settings-applied-step-9).
 
+- [lobby.project.json](../../lobby.project.json) sets `Workspace.StreamingEnabled` to false, so the whole lobby loads at join. Nothing in `src/lobby` uses streaming APIs (code review, 2026-10-30). The reason for the change isn't recorded, and phone memory hasn't been measured (verify).
 - (verify) Authored `ClassUI`, `PartySizeSelection`, `LobbyPlayerList`, queue zones, and templates must exist in the target lobby; the project mapping preserves authored descendants but does not supply every instance. Check the [mapping](../../lobby.project.json) and each consumer's assertions.
 - Static source documentation only; lifecycle timing and packet arrival have not been exercised in Studio in this documentation pass.
 - **Wrong Rojo sync (2026-10-20).** Connecting the lobby place to the

@@ -50,6 +50,7 @@ local sharedMaterials: SharedMaterials = {}
 local stockByRecipe: { [string]: { limit: number, used: number } } = {}
 local activeOutputs: { [BasePart]: PendingOutput } = {}
 local outputFeedbackCallbacks: { OutputFeedbackCallback } = {}
+local craftedCallbacks: { (Player, string, string) -> () } = {}
 local pendingOutput: PendingOutput? = nil
 local deferredRejoinOutputByPlayer: { [Player]: string } = {}
 local hoverPart: BasePart? = nil
@@ -691,6 +692,14 @@ function CraftingSystem.TryCraft(player: Player, recipeId: string): (boolean, nu
 		itemType = recipe.outputItemType,
 	})
 	OnboardingAnalyticsSystem.RecordCraft(player, recipe.id)
+	for _, callback in craftedCallbacks do
+		local succeeded, message = xpcall(function()
+			callback(player, recipe.id, recipe.outputItemType)
+		end, debug.traceback)
+		if not succeeded then
+			warn(`[CraftingSystem] Crafted callback failed:\n{message}`)
+		end
+	end
 	return true, CraftingResultReason.None, output.outputId
 end
 
@@ -719,6 +728,11 @@ end
 
 function CraftingSystem.OnOutputFeedback(callback: OutputFeedbackCallback)
 	table.insert(outputFeedbackCallbacks, callback)
+end
+
+-- Fires once per accepted craft with the recipe id and its output item type.
+function CraftingSystem.OnCrafted(callback: (Player, string, string) -> ())
+	table.insert(craftedCallbacks, callback)
 end
 
 function CraftingSystem.TakeRejoinSnapshot(player: Player): RejoinSnapshot?

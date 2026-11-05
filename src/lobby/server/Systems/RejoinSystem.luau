@@ -9,9 +9,11 @@ local TeleportService = game:GetService("TeleportService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
+local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local RunRouteRules = require(ReplicatedStorage.Shared.Modules.RunRouteRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 local RunSessionRouting = require(ServerScriptService.ServerShared.RunSessionRouting)
+local PartyQueueSystem = require(script.Parent.PartyQueueSystem)
 
 type RejoinCommand = {
 	action: number,
@@ -72,6 +74,11 @@ local function sendPendingRecapSnapshot(player: Player, state: number, recap: Pe
 		return
 	end
 	local profile = PlayerDataService.GetSnapshot(player)
+	local data = PlayerDataService.GetProfileData(player)
+	-- Counted at send time from the saved index, so the stored recap is unchanged.
+	local newIndexEntries = if recap ~= nil and data ~= nil
+		then math.min(IndexRules.CountForRun(data.Index, recap.runId), 255)
+		else 0
 	Packets.PendingRunRecapSnapshot.sendTo({
 		revision = nextPendingRecapRevision(player),
 		state = state,
@@ -87,6 +94,7 @@ local function sendPendingRecapSnapshot(player: Player, state: number, recap: Pe
 		starDustEarned = if recap then recap.starDust else 0,
 		starDustBalance = profile.starDust,
 		message = message,
+		newIndexEntries = newIndexEntries,
 	}, player)
 end
 
@@ -190,6 +198,11 @@ refresh = function(player: Player)
 				and currentUserRoute.status ~= "Expired"
 			then
 				local routeReadSucceeded, currentRoute = RunSessionRouting.TryGetRouteAsync(currentUserRoute.runId)
+				-- A player who teleported out during these reads no longer has a pending teleport here;
+				-- expiring their Reserved route would get them rejected on arrival.
+				if player.Parent ~= Players or refreshTokens[player] ~= token then
+					return
+				end
 				if not routeReadSucceeded then
 					player:SetAttribute("RejoinCheckPending", true)
 					scheduleRefresh(player, token, CONFIG.REJOIN_REFRESH_DELAY_SECONDS)
@@ -214,10 +227,15 @@ refresh = function(player: Player)
 					return
 				elseif
 					routeStillLive
-					and (currentUserRoute.status == "Active" or currentUserRoute.status == "Reserved")
+					and (
+						currentUserRoute.status == "Active"
+						or (currentUserRoute.status == "Reserved" and PartyQueueSystem.IsTeleportPending(player))
+					)
 				then
-					-- The game server or queue is still moving this participant into its
-					-- next authoritative state. Keep party queueing closed until it does.
+					-- The game server or this lobby's party teleport is still moving this participant
+					-- into its next authoritative state. Keep party queueing closed until it does.
+					-- A Reserved route with no teleport pending here was orphaned (the player quit on
+					-- the teleport screen and rejoined), so it falls through and is expired below.
 					player:SetAttribute("RejoinCheckPending", true)
 					scheduleRefresh(player, token, CONFIG.REJOIN_REFRESH_DELAY_SECONDS)
 					return

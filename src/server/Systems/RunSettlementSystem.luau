@@ -1,7 +1,6 @@
 --!strict
 
 local AnalyticsService = game:GetService("AnalyticsService")
-local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -258,10 +257,7 @@ local function waitForRecapReturn(runId: string)
 end
 
 local function settle(result: "Won" | "Lost")
-	local sessionRunId = RunSessionSystem.GetRunId()
-	local runId: string = if sessionRunId == nil or sessionRunId == ""
-		then `local-{HttpService:GenerateGUID(false)}`
-		else sessionRunId
+	local runId = RunSessionSystem.GetEffectiveRunId()
 	activeRecap = buildRecap(result, runId)
 	publishAll(RunRecapState.Saving, "SYNCING RUN DATA")
 

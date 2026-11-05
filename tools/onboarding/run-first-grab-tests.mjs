@@ -48,6 +48,7 @@ local function transition(value,expected,nextState)
  value.state=nextState;return true
 end
 local function startDragWatchdog()end
+local function notifyDragStarted()end
 local OnboardingAnalyticsSystem={RecordOnboardingMilestone=function()end}
 ${source.slice(start,end)}
 local accepted,revision=WorldItemSystem.TryBeginDrag(player,item)

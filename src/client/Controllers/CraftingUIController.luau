@@ -470,7 +470,7 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 end
 
 -- Build the menu locally; failed construction or binding releases every attempted session.
-function CraftingUIController.Init(): ()
+local function buildMenu(): ()
 	local playerGui = LOCAL_PLAYER:WaitForChild("PlayerGui") :: PlayerGui
 	local built: FabricatorMenuLayout.Layout? = nil
 	local ok, failure = pcall(function(): boolean
@@ -507,6 +507,12 @@ function CraftingUIController.Init(): ()
 	end
 	LOCAL_PLAYER:GetAttributeChangedSignal(CONFIG.ACTIVE_ATTRIBUTE_NAME):Connect(closeMissingSession)
 	closeMissingSession()
+end
+
+-- The menu measures text in the HUD font, and that download can hang. Controllers start one
+-- at a time, so a hang here would stop every controller after this one from starting.
+function CraftingUIController.Init(): ()
+	task.spawn(buildMenu)
 end
 
 return CraftingUIController

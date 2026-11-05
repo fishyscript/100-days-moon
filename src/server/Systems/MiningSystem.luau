@@ -49,6 +49,7 @@ local Packets = Network.Packets
 local MiningImpactKind = Network.MiningImpactKind
 local MiningRejectReason = Network.MiningRejectReason
 local requestWindows: { [Player]: RequestWindow } = {}
+local hitAcceptedCallbacks: { (Player, string) -> () } = {}
 local lineOfSightParams = RaycastParams.new()
 lineOfSightParams.FilterType = Enum.RaycastFilterType.Exclude
 lineOfSightParams.IgnoreWater = false
@@ -450,6 +451,17 @@ local function applyAcceptedHit(
 		})
 	end
 	sendAcceptedFeedback(player, sequence, validatedTarget, result)
+	local oreType = result.material
+	if oreType ~= nil then
+		for _, callback in hitAcceptedCallbacks do
+			local succeeded, message = xpcall(function()
+				callback(player, oreType)
+			end, debug.traceback)
+			if not succeeded then
+				warn(`[MiningSystem] Hit-accepted callback failed:\n{message}`)
+			end
+		end
+	end
 	return result, MiningRejectReason.None
 end
 
@@ -481,6 +493,11 @@ local function rejectReasonName(reason: number): string
 		end
 	end
 	return tostring(reason)
+end
+
+-- Fires after every accepted hit with the node's ore type.
+function MiningSystem.OnHitAccepted(callback: (Player, string) -> ())
+	table.insert(hitAcceptedCallbacks, callback)
 end
 
 function MiningSystem.StudioMineNode(player: Player, target: Instance): (boolean, string, Model?)

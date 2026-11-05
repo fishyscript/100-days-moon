@@ -44,7 +44,13 @@ function Rules.Parse(raw: any, maxLength: number): (Command?, string?)
 		end
 		command.argument = text
 		return command, nil
-	elseif verb == "EndDay" or verb == "OpenCache" or verb == "DrainShield" then
+	elseif
+		verb == "EndDay"
+		or verb == "OpenCache"
+		or verb == "DrainShield"
+		or verb == "SkipIntro"
+		or verb == "IndexStatus"
+	then
 		if text ~= nil then
 			return nil, "BadArgument"
 		end
@@ -71,7 +77,13 @@ function Rules.Validate(command: Command, context: Context): string?
 	local verb, argument = command.verb, command.argument
 	if verb == "SkipOpening" then
 		return if argument == nil or argument == "RestoreGenerator" then nil else "BadArgument"
-	elseif verb == "EndDay" or verb == "OpenCache" or verb == "DrainShield" then
+	elseif
+		verb == "EndDay"
+		or verb == "OpenCache"
+		or verb == "DrainShield"
+		or verb == "SkipIntro"
+		or verb == "IndexStatus"
+	then
 		return if argument == nil then nil else "BadArgument"
 	elseif (verb == "StartRaid" or verb == "DeliverCoal") and argument == nil then
 		return nil

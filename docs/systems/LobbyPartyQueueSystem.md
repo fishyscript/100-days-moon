@@ -23,5 +23,6 @@ The [queue](../../src/lobby/server/Systems/PartyQueueSystem.luau) blocks profile
 
 ## Known issues
 
+- `IsTeleportPending(player)` is a read-only check for [RejoinSystem](LobbyRejoinSystem.md): it's true only while the player's zone is `Teleporting` and still lists them as a pending member. Source: [queue](../../src/lobby/server/Systems/PartyQueueSystem.luau).
 - (verify) Published multi-player tests must cover failed/partial arrivals and retry deadlines; the [Studio branch](../../src/lobby/server/Systems/PartyQueueSystem.luau) intentionally skips real teleports.
 - (verify) `PartyMenuPresentation` has no require consumer in the current `src` snapshot; confirm whether the alternate [templates/helper](../../src/lobby/client/UI/PartyMenuPresentation.luau) should remain. The active selector/roster expect different authored hierarchies.

@@ -28,9 +28,11 @@ const foundationSource = fs.readFileSync('src/shared/Config/FoundationConfig.lua
 const routeConfig = foundationSource.match(/\tRUN_SESSION = (\{[\s\S]*?\n\t\}),/)[1];
 const settingsConfig = foundationSource.match(/\tSETTINGS = (table\.freeze\(\{[\s\S]*?\n\t\}\)),/)[1];
 const maxPartySize = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8').match(/MAX_PARTY_SIZE = (\d+)/)[1];
+// ProfileTemplate needs only the index shape; IndexRulesTests covers the real rules.
+bundle += `sources.IndexRules = [====[return { CreateEmpty=function() return {Revision=0, Entries={}} end }]====]\n`;
 bundle += `sources.GameConfig = [====[return { CLASSES=require("ClassConfig"), LOBBY_QUEUE={MAX_PARTY_SIZE=${maxPartySize}}, FOUNDATION={RUN_SESSION=${routeConfig}, SETTINGS=${settingsConfig}} }]====]\n`;
 bundle += `
-local replicated = {Shared={Config={ClassConfig="ClassConfig",GameConfig="GameConfig"},Modules={ClassStockRules="ClassStockRules",ClassRules="ClassRules",RunRouteRules="RunRouteRules",ExpeditionClassRules="ExpeditionClassRules"}}}
+local replicated = {Shared={Config={ClassConfig="ClassConfig",GameConfig="GameConfig"},Modules={ClassStockRules="ClassStockRules",ClassRules="ClassRules",RunRouteRules="RunRouteRules",ExpeditionClassRules="ExpeditionClassRules",IndexRules="IndexRules"}}}
 local guidSequence = 0
 local services = {
   ReplicatedStorage=replicated,

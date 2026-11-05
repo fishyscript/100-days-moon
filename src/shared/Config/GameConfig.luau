@@ -10,6 +10,7 @@ local ClassConfig = require(script.Parent:WaitForChild("ClassConfig"))
 local ClassMenuConfig = require(script.Parent:WaitForChild("ClassMenuConfig"))
 local OutcropConfig = require(script.Parent:WaitForChild("OutcropConfig"))
 local POILODConfig = require(script.Parent:WaitForChild("POILODConfig"))
+local RunIntroConfig = require(script.Parent:WaitForChild("RunIntroConfig"))
 
 type ResourceDefinition = {
 	uiColor: Color3,
@@ -74,6 +75,7 @@ local GameConfig = {
 	},
 	FOUNDATION = FoundationConfig,
 	WORLD_LIGHTING = WorldLightingConfig,
+	RUN_INTRO = RunIntroConfig,
 	CLASSES = ClassConfig,
 	LOBBY_CLASSES = ClassMenuConfig,
 	PLACE_IDS = {
@@ -528,6 +530,22 @@ local GameConfig = {
 			PADDING_STUDS = 0.1,
 			RESTORE_RAY_LENGTH_STUDS = 1.75,
 			RESTORE_PADDING_STUDS = 0.15,
+			-- First person always hides these character-level parts and everything welded under them
+			-- (suit models, backpack) locally. The animated body twists under the root-pinned camera and
+			-- only enters view about 9 degrees down, so a pitch gate would just make its shadow pop.
+			HIDDEN_BODY_PART_NAMES = {
+				"UpperTorso",
+				"LowerTorso",
+				"LeftUpperLeg",
+				"LeftLowerLeg",
+				"LeftFoot",
+				"RightUpperLeg",
+				"RightLowerLeg",
+				"RightFoot",
+				"Torso",
+				"Left Leg",
+				"Right Leg",
+			},
 		},
 		THIRD_PERSON_MIN_ZOOM_DISTANCE = 5,
 		THIRD_PERSON_MAX_ZOOM_DISTANCE = 16,
@@ -643,7 +661,8 @@ local GameConfig = {
 			GENERATOR_STARTUP = { assetId = "", volume = 0.52, looped = false },
 			SHIELD_HUM = { assetId = "", volume = 0.22, looped = true },
 			MOTION_PING = { assetId = "", volume = 0.5, looped = false },
-			RADIO_INTERFERENCE = { assetId = "", volume = 0.34, looped = false },
+			-- sfx/intro_radio_cut take 2, shared with the run intro.
+			RADIO_INTERFERENCE = { assetId = "rbxassetid://133640907666416", volume = 0.34, looped = false },
 			ALIEN_SCREECH = { assetId = "", volume = 0.48, looped = false },
 			ROLL_OFF_MIN_DISTANCE_STUDS = 18,
 			ROLL_OFF_MAX_DISTANCE_STUDS = 260,
@@ -1292,6 +1311,43 @@ local GameConfig = {
 			HEALTHY_COLOR = Color3.fromRGB(91, 229, 183),
 			LOW_COLOR = Color3.fromRGB(255, 79, 100),
 		},
+		-- World-space name and health bar over every living enemy near the camera
+		-- (docs/specs/enemy-health-bars.md). Colours and font come from HUD.GENERATOR_BILLBOARD.STYLE.
+		HEALTH_BAR = {
+			ENABLED = true,
+			GUI_NAME = "EnemyHealthBar",
+			ROOT_PART_NAME = "HumanoidRootPart",
+			HEAD_NAME = "Head",
+			DISPLAY_NAME_ATTRIBUTE = "EnemyDisplayName",
+			TYPE_ATTRIBUTE = "EnemyType",
+			DEAD_ATTRIBUTE = "EnemyDead",
+			MAX_DISTANCE_STUDS = 60,
+			-- A hidden bar returns this much closer, so it can't flicker at the edge.
+			DISTANCE_HYSTERESIS_STUDS = 4,
+			-- Engine cull past the fade distance, in case the poll is late.
+			MAX_DISTANCE_BACKSTOP_STUDS = 70,
+			VISIBILITY_POLL_SECONDS = 0.2,
+			HEIGHT_MARGIN_STUDS = 0.75,
+			FALLBACK_HEIGHT_STUDS = 3,
+			BAR_SIZE_PIXELS = Vector2.new(64, 7),
+			PLATE_PADDING_PIXELS = 1.5,
+			CORNER_PIXELS = 2,
+			SHOW_LABEL = true,
+			LABEL_SIZE_PIXELS = Vector2.new(100, 12),
+			LABEL_GAP_PIXELS = 2,
+			LABEL_TRANSPARENCY = 0,
+			LABEL_STROKE_COLOR = Color3.new(0, 0, 0),
+			LABEL_STROKE_TRANSPARENCY = 0.4,
+			FILL_TRANSPARENCY = 0,
+			CHIP_COLOR = Color3.new(1, 1, 1),
+			CHIP_TRANSPARENCY = 0.35,
+			FILL_TWEEN_SECONDS = 0.15,
+			CHIP_DELAY_SECONDS = 0.4,
+			CHIP_TWEEN_SECONDS = 0.25,
+			FADE_SECONDS = 0.2,
+			EASING_STYLE = Enum.EasingStyle.Quad,
+			EASING_DIRECTION = Enum.EasingDirection.Out,
+		},
 		SwordAlien = {
 			attackMode = "Melee",
 			displayName = "SWORD ALIEN",
@@ -1855,6 +1911,14 @@ local GameConfig = {
 		IDLE_LIFETIME_SECONDS = 180,
 		GLOBAL_CAP = 150,
 		COLLISION_GROUP_NAME = "Default",
+		-- Released items ignore player characters until they settle clear of everyone,
+		-- so a mid-air release can never become a platform under a player.
+		RELEASE_GRACE_COLLISION_GROUP_NAME = "ReleasedWorldItems",
+		RELEASE_GRACE_MIN_SECONDS = 0.5,
+		RELEASE_GRACE_MAX_SECONDS = 8,
+		RELEASE_GRACE_REST_SPEED_STUDS_PER_SECOND = 1,
+		RELEASE_GRACE_POLL_SECONDS = 0.1,
+		RELEASE_GRACE_CHARACTER_MARGIN_STUDS = 0.5,
 		DROP_DISTANCE = 8,
 		DROP_FALLBACK_DISTANCE = 3,
 		DROP_SURFACE_PROBE_UP_STUDS = 12,
@@ -1885,8 +1949,6 @@ local GameConfig = {
 			GAMEPAD_KEY_CODE = Enum.KeyCode.ButtonY,
 			TOUCH_PRIMARY_SUPPRESSION_SECONDS = 0.2,
 			DESCRIPTIONS = {
-				Coal_Fragment = "A small piece of Coal ore. Drop it into the Material Grinder for crafting stock or the shield generator for fuel.",
-				Coal_Chunk = "A large chunk of Coal ore. Drop it into the Material Grinder for crafting stock or the shield generator for fuel.",
 				Battery = "A portable rifle battery. Use it to restore energy-weapon charge.",
 				EmergencyFuelCell = "Opening-only reserve fuel. Carry it to the shield intake to restore emergency power.",
 				Lunar_MRE = "A sealed lunar meal ration.",
@@ -1908,8 +1970,13 @@ local GameConfig = {
 				OxygenCapacityUpgradeT2 = "A single-use bracelet upgrade that raises maximum oxygen to 165.",
 				OxygenCapacityUpgradeT3 = "A single-use bracelet upgrade that raises maximum oxygen to 300.",
 			},
-			RESOURCE_FRAGMENT_DESCRIPTION = "A small piece of %s ore. Refine it for crafting or use it as shield fuel.",
-			RESOURCE_CHUNK_DESCRIPTION = "A dense chunk of %s ore. Refine it for crafting or use it as shield fuel.",
+			-- Args: material, grinder yield, material. Yields come from CRAFTING.GRINDER.ITEMS.
+			RESOURCE_FRAGMENT_DESCRIPTION = "A small piece of %s ore. Drop it into the Material Grinder for %d %s crafting stock.",
+			RESOURCE_CHUNK_DESCRIPTION = "A dense chunk of %s ore. Drop it into the Material Grinder for %d %s crafting stock.",
+			-- Appended only for resources whose pickup has a shield fuel value above 0 (metals).
+			RESOURCE_FUEL_DESCRIPTION_SUFFIX = " It also fuels the shield generator.",
+			-- Visor tag and info title for ore pickups, e.g. "COAL CHUNK // +2".
+			RESOURCE_PICKUP_YIELD_LABEL_FORMAT = "%s // +%d",
 			ASTRONAUT_DESCRIPTION = "A stranded astronaut. Carry them back inside the active shield.",
 			ENEMY_CORPSE_DESCRIPTION = "Alien remains that can be recovered for processing.",
 			DEFAULT_DESCRIPTION = "A recoverable expedition item. Carry it to a compatible station or store it for later.",
@@ -1967,6 +2034,10 @@ local GameConfig = {
 		TABLET_NOTIFICATION_SCALE = 0.9,
 		DESKTOP_UI_MAX_SCALE = 1.2,
 		DESKTOP_PRIMARY_HUD_MIN_SCALE = 1.15,
+		-- VisualSystem's PhoneTouch cut, measured on the short side (IsCompactViewport misses 932x430 phones).
+		PHONE_MAX_SHORT_SIDE_PIXELS = 500,
+		-- Phone scale for the HUD's HotBar and Bars. They touch at about 1.37, so keep it below that.
+		PHONE_HUD_SCALE = 1.3,
 		DAY_TRANSITION_FADE_IN_SECONDS = 0.36,
 		DAY_TRANSITION_ENDS_AT_ATTRIBUTE = "DayTransitionEndsAt",
 		DAY_TRANSITION_RAID_GRACE_SECONDS = 0.35,
@@ -2183,9 +2254,11 @@ local GameConfig = {
 			STATUS_GAP_PIXELS = 14,
 			STATUS_TEXT_SIZE = 24,
 			STATUS_TRANSPARENCY = 0.15,
-			STATUS_LOADING_TEXT = "Landing the Shuttle…",
+			-- Empty since the run intro shows the landing (chat, 2026-11-05).
+			STATUS_LOADING_TEXT = "",
 			STATUS_READY_TEXT = "Ready!",
 			STATUS_FORMAT = "%s  %d%%",
+			STATUS_PERCENT_FORMAT = "%d%%",
 
 			-- Timing. The sequence is the minimum time on screen; it runs faster once the game is
 			-- ready, and it carries the bar to SEQUENCE_PROGRESS_WEIGHT before readiness fills it.
@@ -3411,9 +3484,12 @@ local GameConfig = {
 			DUST_TEXTURE = "rbxasset://textures/particles/smoke_main.dds",
 			DUST_WIND = Vector3.new(0.7, 0.2, 0.3),
 			DUST_HEIGHT_STUDS = 1.2,
-			WARNING_DISTANCE_STUDS = 28,
-			WARNING_HYSTERESIS_STUDS = 5,
-			CONTACT_DISTANCE_STUDS = 5,
+			-- The boundary notice is for players at the wall, not approaching it. A character stopped
+			-- by the collider sits about 1 stud inside the radius; a server-corrected one sits at
+			-- radius minus PLAYER_BOUNDARY or RUN_OPENING.CONFINEMENT SAFE_INSET_STUDS. Keep this
+			-- above both insets or a corrected player gets no notice.
+			WARNING_DISTANCE_STUDS = 6,
+			WARNING_HYSTERESIS_STUDS = 2,
 		},
 		BOUNDARY_COLLIDER = {
 			FOLDER_NAME = "PlayerBoundaryCollision",

@@ -139,6 +139,34 @@ both place builds for consistent settings support, and avoid mixing old
 and new packet modules within a running session. (verify) Published-server
 handoff between old/new builds and rejoin durability remain untested.
 
+## Items & Aliens Index
+
+The [approved spec](../specs/items-aliens-index.md#data-saved) (2026-11-03)
+adds a top-level `Index` table without a schema bump, the same way
+`Settings` was added:
+
+- [ProfileTemplate](../../src/server-shared/Data/ProfileTemplate.luau)
+  creates it with `IndexRules.CreateEmpty()`.
+- `normalizeData` replaces it with `IndexRules.Normalize(data.Index)`, which
+  drops bad stages, lowers a non-alien Defeated to Discovered, coerces `New`,
+  drops a `RunId` longer than 96 bytes and resets a bad `Revision`. It keeps
+  unknown ids.
+- `UpdateIndex(player, mutator)` edits the live table and bumps `Revision`
+  when the mutator reports a change. It never yields.
+- `GetIndexRevision`, `GetIndexSaveMarker(revision)` and
+  `HasSavedMarker(player, marker)` support the
+  [IndexSystem](IndexSystem.md) save thread.
+- The `IndexRevision:<n>` save marker confirms a save whose `Index.Revision`
+  is at least `n`. A saved `Revision` above `IndexConfig.MAX_REVISION`
+  (2^31 − 1) resets to 0.
+- **Format changes need a `SchemaVersion` bump.** `Normalize` keeps only
+  Stage 1/2, `New` and `RunId`, and both places are published separately. A
+  server running this build would silently strip a new stage or field from a
+  profile written by a newer one (the step-2 review, 2026-11-03).
+
+Sources: [service](../../src/server-shared/Data/PlayerDataService.luau),
+[rules](../../src/shared/Modules/IndexRules.luau).
+
 ## Known issues
 
 - (verify) Production session locking, failed saves, schema migration, and durable message replay require published-server verification. The [Studio mock branch](../../src/server-shared/Data/PlayerDataService.luau) cannot establish production persistence.

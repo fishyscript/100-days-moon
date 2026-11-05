@@ -92,6 +92,7 @@ local RangedWeaponCatalog={Get=function() return definition end,GetRechargeItem=
 local allowRequest=function() return true end
 local getCharge=function() return charge end
 local setCharge=function(_,_,nextCharge) charge=nextCharge end
+local batteryUsedCallbacks={}
 local lastResult=nil
 local sendRechargeResult=function(_,_,accepted,reason) lastResult={accepted=accepted,reason=reason} end
 local RejectReason={InvalidState=1,NotEquipped=2,FullCharge=3,InvalidBattery=4,Busy=5,None=0}

@@ -102,6 +102,7 @@ suffixes:
 | `B` | Button | `SettingsB`, `GuideB`, `CloseB`, `OnB`, `OffB`, `NavigatorB` |
 | `T` | Text label | `T`, `DaysT`, `TaskT`, `PlrNameT`, `HealthT` |
 | `V` | StringValue holding an image id for a state | `GreenV`, `RedV`, `GreyV` |
+| `M` | ViewportFrame showing a 3D model (added 2026-11-03, [index spec](../specs/items-aliens-index.md#ui-handoff)) | `ModelM` |
 | `Back` / `Fill` / `Icon` | Meter parts | `HealthH.Back`, `HealthH.Fill` |
 
 ## Motion

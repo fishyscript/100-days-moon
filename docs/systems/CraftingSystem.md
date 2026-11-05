@@ -10,6 +10,7 @@ Owns the shared material pool, crew-scaled recipe stock, fabrication validation,
 - Client: [CraftingUIController.luau](../../src/client/Controllers/CraftingUIController.luau) renders recipes/materials and sends crafting requests.
 - Shared: [CraftingCatalog.luau](../../src/shared/Modules/CraftingCatalog.luau), [CraftingOutputRules.luau](../../src/shared/Modules/CraftingOutputRules.luau), [UpgradeCatalog.luau](../../src/shared/Modules/UpgradeCatalog.luau), [BraceletOnboardingRules.luau](../../src/shared/Modules/BraceletOnboardingRules.luau); server artwork comes through [ItemModelFactory.luau](../../src/server/Modules/ItemModelFactory.luau).
 - Related: [crafting design](../DESIGN.md#crafting), [balance](../CRAFTING_BALANCE.md), [item models](../ITEM_MODELS.md).
+- `OnCrafted(callback(player, recipeId, outputItemType))` fires once per accepted `TryCraft`, after stock is consumed. [IndexSystem](IndexSystem.md) subscribes to it (added 2026-11-03). [Server](../../src/server/Systems/CraftingSystem.luau).
 
 ## Remotes and data
 

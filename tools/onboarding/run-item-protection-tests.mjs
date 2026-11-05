@@ -81,6 +81,7 @@ expect(getLoadoutStorageCapacity(capacityPlayer)==10,'T1 does not unlock storage
 local SackSystem={}
 local playerSacks={[player]={items={},capacity=0}}
 local function syncAttributes() end
+local function notifyStored() end
 ${region(sack,'function SackSystem.TryGrantStartingItem','function SackSystem.SetCapacity')}
 expect(not SackSystem.TryGrantStartingItem(player,'Lunar_MRE'),'food kit delivered before bracelet')
 playerSacks[player].capacity=10

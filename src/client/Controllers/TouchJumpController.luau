@@ -162,7 +162,11 @@ function TouchJumpController.Init(): ()
 		if button == nil then
 			return
 		end
-		local suppress = UserInputService.TouchEnabled and view ~= nil and view:IsDescendantOf(playerGui)
+		-- Hide Roblox's button only while ours is really on screen, so a stale or failed
+		-- refresh falls back to the native jump instead of leaving no jump at all.
+		local suppress = UserInputService.TouchEnabled
+			and view ~= nil
+			and MobileActionButton.IsEffectivelyVisible(view, playerGui)
 		if suppress then
 			if not defaultSuppressed then
 				defaultTransparency = button.ImageTransparency
@@ -294,6 +298,7 @@ function TouchJumpController.Init(): ()
 				if not clone.Visible then
 					stopHolding()
 				end
+				suppressDefault()
 			end)
 		)
 		table.insert(
@@ -313,14 +318,15 @@ function TouchJumpController.Init(): ()
 		createView()
 		local candidate = MobileActionButton.FindJumpButton(playerGui)
 		bindDefault(if candidate and candidate:IsA("ImageButton") then candidate else nil)
-		suppressDefault()
 		local currentView, button = view, defaultButton
 		if currentView == nil then
+			suppressDefault()
 			return
 		end
 		currentView.Visible = UserInputService.TouchEnabled
 			and button ~= nil
 			and MobileActionButton.IsEffectivelyVisible(button, playerGui)
+		suppressDefault()
 		if not currentView.Visible or not canHold() then
 			stopHolding()
 		end
@@ -355,6 +361,11 @@ function TouchJumpController.Init(): ()
 		end
 	end
 
+	local function runScheduledRefresh(): ()
+		queued = false
+		refresh()
+	end
+
 	scheduleRefresh = function(): ()
 		if not canHold() then
 			stopHolding()
@@ -363,10 +374,11 @@ function TouchJumpController.Init(): ()
 			return
 		end
 		queued = true
-		task.defer(function(): ()
-			queued = false
-			refresh()
-		end)
+		-- Other HUD code churns PlayerGui from deep deferred chains. At Roblox's re-entrancy
+		-- cap task.defer logs an error and silently drops the callback (it does not throw),
+		-- which would leave `queued` latched. task.delay resumes from the scheduler, so the
+		-- refresh always runs (next frame).
+		task.delay(0, runScheduledRefresh)
 	end
 	playerGui.DescendantAdded:Connect(scheduleRefresh)
 	playerGui.DescendantRemoving:Connect(scheduleRefresh)

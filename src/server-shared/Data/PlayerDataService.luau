@@ -10,6 +10,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ClassStockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
 local ClassRules = require(ReplicatedStorage.Shared.Modules.ClassRules)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
+local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local RunSettlementRules = require(ReplicatedStorage.Shared.Modules.RunSettlementRules)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
 local ProfileStore = require(ServerScriptService.ServerShared.Vendor.ProfileStore)
@@ -63,6 +64,7 @@ local SETTINGS_BY_ACTION: { [number]: SettingName } = {
 local PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX = "PendingRunRecapCleared:"
 local PENDING_RECAP_SAVE_MARKER_PREFIX = "PendingRunRecap:"
 local CLASS_REVISION_SAVE_MARKER_PREFIX = "ClassRevision:"
+local INDEX_REVISION_SAVE_MARKER_PREFIX = "IndexRevision:"
 local TUTORIAL_OBSERVED_SAVE_MARKER_PREFIX = "TutorialObserved:"
 local rawStore = ProfileStore.New(PROFILE.STORE_NAME, ProfileTemplate.Create())
 local profileStore = if RunService:IsStudio() then rawStore.Mock else rawStore
@@ -187,6 +189,7 @@ local function normalizeData(data: any): PlayerProfileData?
 	if type(data.RecentAcknowledgedRunRecapIds) ~= "table" then
 		data.RecentAcknowledgedRunRecapIds = {}
 	end
+	data.Index = IndexRules.Normalize(data.Index)
 
 	data.SchemaVersion = PROFILE.SCHEMA_VERSION
 	data.Currencies.StarDust = finiteInteger(data.Currencies.StarDust, 0, 9_000_000_000_000)
@@ -470,6 +473,29 @@ function PlayerDataService.AcknowledgePendingRunRecap(player: Player, runId: str
 	return data ~= nil and ProfileMutationRules.AcknowledgePendingRunRecap(data, runId, PROFILE.SETTLEMENT_LEDGER_LIMIT)
 end
 
+-- Edits the live Index table and bumps its Revision when the mutator reports a
+-- change. Never yields, so it is safe inside pickup callbacks.
+function PlayerDataService.UpdateIndex(player: Player, mutator: (IndexRules.IndexData) -> boolean): boolean
+	local data = PlayerDataService.GetProfileData(player)
+	if data == nil then
+		return false
+	end
+	local changed = mutator(data.Index)
+	if changed then
+		data.Index.Revision += 1
+	end
+	return changed
+end
+
+function PlayerDataService.GetIndexRevision(player: Player): number?
+	local data = PlayerDataService.GetProfileData(player)
+	return if data then data.Index.Revision else nil
+end
+
+function PlayerDataService.GetIndexSaveMarker(revision: number): string
+	return `{INDEX_REVISION_SAVE_MARKER_PREFIX}{revision}`
+end
+
 function PlayerDataService.UpdateTutorial(player: Player, mutator: (any) -> boolean): boolean
 	local data = PlayerDataService.GetProfileData(player)
 	if data == nil then
@@ -630,6 +656,15 @@ local function savedDataHasMarker(lastSavedData: any, marker: SaveMarker?): bool
 				)
 			)
 	end
+	if string.sub(marker, 1, #INDEX_REVISION_SAVE_MARKER_PREFIX) == INDEX_REVISION_SAVE_MARKER_PREFIX then
+		-- Any save that carried this revision or a later one holds the write.
+		local expectedRevision = tonumber(string.sub(marker, #INDEX_REVISION_SAVE_MARKER_PREFIX + 1))
+		local savedIndex = lastSavedData.Index
+		return expectedRevision ~= nil
+			and type(savedIndex) == "table"
+			and type(savedIndex.Revision) == "number"
+			and savedIndex.Revision >= expectedRevision
+	end
 	if string.sub(marker, 1, #CLASS_REVISION_SAVE_MARKER_PREFIX) == CLASS_REVISION_SAVE_MARKER_PREFIX then
 		local expectedRevision = tonumber(string.sub(marker, #CLASS_REVISION_SAVE_MARKER_PREFIX + 1))
 		return expectedRevision ~= nil
@@ -638,6 +673,12 @@ local function savedDataHasMarker(lastSavedData: any, marker: SaveMarker?): bool
 	end
 	return type(lastSavedData.RecentSettledRunIds) == "table"
 		and table.find(lastSavedData.RecentSettledRunIds, marker) ~= nil
+end
+
+-- True when the last completed save already carries the marker, e.g. an autosave.
+function PlayerDataService.HasSavedMarker(player: Player, marker: string): boolean
+	local profile = profiles[player]
+	return profile ~= nil and savedDataHasMarker(profile.LastSavedData, marker)
 end
 
 function PlayerDataService.ConfirmClassRevision(player: Player, sessionId: number, classRevision: number): boolean

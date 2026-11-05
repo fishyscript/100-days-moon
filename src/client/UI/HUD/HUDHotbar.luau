@@ -8,6 +8,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
+local DropHintRules = require(ReplicatedStorage.Shared.Modules.DropHintRules)
 local TitleCase = require(ReplicatedStorage.Shared.Modules.TitleCase)
 local HotbarController = require(script.Parent.Parent.Parent.Controllers.HotbarController)
 local HotbarItemPreview = require(script.Parent.Parent.HotbarItemPreview)
@@ -29,6 +30,7 @@ type Slot = {
 	iconVisible: boolean,
 	iconImage: string,
 	numberZIndex: number,
+	numberVisible: boolean,
 	autoButtonColor: boolean,
 	active: boolean,
 	selectable: boolean,
@@ -265,7 +267,13 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 			and controller.IsGroupVisible("hotbar")
 			and not HotbarController.IsInputLocked()
 		local added = false
+		-- Slot numbers are keyboard hotkeys; on touch they only cover the item art.
+		local touch = DropHintRules.ResolveInput(
+			UserInputService.PreferredInput.Name,
+			UserInputService:GetLastInputType().Name
+		) == "Touch"
 		for index, slot in slots do
+			slot.number.Visible = slot.numberVisible and not touch
 			local contents = HotbarController.GetSlotItemType(index)
 			local isSelected = equipped == index
 			local style = if isSelected then selected else unselected
@@ -386,6 +394,7 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 			slot.icon.Visible = slot.iconVisible
 			slot.icon.Image = slot.iconImage
 			slot.number.ZIndex = slot.numberZIndex
+			slot.number.Visible = slot.numberVisible
 		end
 		table.clear(slots)
 		if detail then
@@ -461,6 +470,7 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 				iconVisible = icon.Visible,
 				iconImage = icon.Image,
 				numberZIndex = number.ZIndex,
+				numberVisible = number.Visible,
 				autoButtonColor = button.AutoButtonColor,
 				active = button.Active,
 				selectable = button.Selectable,
@@ -589,6 +599,8 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 
 	table.insert(connections, controller.Changed:Connect(reconcile))
 	table.insert(connections, HotbarController.Changed:Connect(render))
+	table.insert(connections, UserInputService.LastInputTypeChanged:Connect(queueRender))
+	table.insert(connections, UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(queueRender))
 	reconcile()
 	return function(): ()
 		alive = false

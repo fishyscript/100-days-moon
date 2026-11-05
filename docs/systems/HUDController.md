@@ -1,6 +1,66 @@
 # HUD (new game HUD)
 
+## IsVisible (2026-11-02)
+
+`HUDController.IsVisible()` returns `wholeVisible`, whether the gameplay HUD is
+showing at all. World UI that follows the HUD reads it and listens to `Changed`,
+instead of copying the HUD's hide conditions. The enemy health bars are the
+first user. Sources: [controller](../../src/client/Controllers/HUDController.luau),
+[EnemyHealthBarController](../../src/client/Controllers/EnemyHealthBarController.luau).
+
+## Scheduled structure cleanup (2026-10-24)
+
+`HUDVitals.structureChanged` coalesces rebinds with `task.delay(0, ...)`, retaining
+its alive/generation guard. `HUDController` queues descendant removals in a reusable
+module-level list and schedules one flush with `task.delay(0, flushRemovals)`;
+the existing piece-state identity and detached-ancestry checks protect forgotten
+pieces and descendants reattached before the flush. This avoids callbacks silently
+dropped by `task.defer` at Roblox's re-entrancy cap: at depth 80 `task.defer` logs
+"Maximum re-entrancy depth (80) exceeded" and never runs its callback, without throwing,
+while `task.delay(0, ...)` and `task.spawn` still run (Studio client probe, 2026-10-24 bug
+pass). Sources: [controller](../../src/client/Controllers/HUDController.luau),
+[vitals](../../src/client/UI/HUD/HUDVitals.luau).
+
+`HUDVitals.structureChanged` ignores anything inside the motion presentation proxy
+(`HUDConfig.MOTION.PROXY_NAME`). HUDController clones `Fill`/`SlotNumberT` into that proxy
+under each vital whenever the piece registers, so counting it as a structure change
+rebinds, re-registers and rebuilds the proxy endlessly. Studio measured 579 proxy rebuilds
+in 2 s with the vitals stuck mid-fade. The old `task.defer` latch had been hiding the loop by
+freezing vitals rebinds after 80 rounds. With the guard, a Studio Play session showed zero
+Bars descendant churn, visible vitals during a raid, and no re-entrancy errors in the
+console. Source: [vitals](../../src/client/UI/HUD/HUDVitals.luau),
+[vitals runner](../../tools/hud/run-vitals-tests.mjs) ("Motion presentation proxies rebuilt vitals").
+
+Offline regressions replace `task.defer` with a silent-drop double and check vitals
+rebinding, coalesced descendant cleanup, restored motion/input state, same-frame
+reattachment and stale-owner safety. All twelve HUD runners pass; vitals reports
+1008 checks and motion reports 98 assertions. The vitals silent-drop regression also
+fails against the original `HEAD` module, with unrelated initial CoreGui assertions
+skipped because `HEAD` predates the health-bar fix in the same pass.
+Sources: [vitals runner](../../tools/hud/run-vitals-tests.mjs),
+[motion tests](../../tools/hud/motion-tests.luau). Desktop was checked in Studio at
+1365x768. Phone and tablet rendering remain (verify).
+
 Generator world-panel presentation is documented in [ShieldGenerator: Status panel restyle (2026-10-19)](ShieldGenerator.md#status-panel-restyle-2026-10-19); its code-built view and style config are owned by [GeneratorStatusPanel](../../src/client/UI/GeneratorStatusPanel.luau) and `GameConfig.HUD.GENERATOR_BILLBOARD.STYLE`.
+
+## Phone fit (2026-10-24)
+
+[HUDResponsive](../../src/client/UI/HUD/HUDResponsive.luau) starts first in
+`HUDController.Init`, so Main is fitted before the views measure it. It adds a
+`HUDResponsiveScale` UIScale to `HotBar` and `Bars`, set to
+`GameConfig.HUD.PHONE_HUD_SCALE` (1.3; the two touch at about 1.37) when the
+short side is at most `PHONE_MAX_SHORT_SIDE_PIXELS`. It also resizes Main so
+its top band clears the Roblox top bar, and sets the HUD's
+`SafeAreaCompatibility` to `None` while bound. All of it is restored on unbind.
+[HUDPanels](../../src/client/UI/HUD/HUDPanels.luau) gives `SettingsF` and
+`GuideF` a pixel height floor (`MIN_HEIGHT_PIXELS`, capped at
+`MAX_HEIGHT_SCALE`). [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau) hides
+slot numbers on touch and restores authored visibility on keyboard and gamepad.
+Tests: [run-responsive-tests.mjs](../../tools/hud/run-responsive-tests.mjs),
+[panels](../../tools/hud/panels-tests.luau),
+[hotbar](../../tools/hud/hotbar-tests.luau). Phone and tablet rendering remain
+(verify). `SafeAreaCompatibility` applies to the whole ScreenGui, so also check
+that no other full-screen child of the HUD loses its notch extension (verify).
 
 ## Readability pass (2026-10-19)
 
@@ -973,3 +1033,14 @@ lookup errors remain. Sources: [view tests](../../tools/hud/banner-view-tests.lu
 [FabricatorMenu](FabricatorMenu.md#verification-and-remaining-acceptance).
 Native glyph/brush rendering and timing on phone/tablet/desktop remain (verify).
 No Studio inspection or edits were performed for this change.
+
+## Banner text fit (2026-10-24)
+
+Banner labels wrap inside clipping CanvasGroups, so a box even a pixel under the
+drawn text wraps its last word onto a line that never shows. Rendered glyphs can
+run a pixel or two past `GetTextBoundsAsync`. [HUDBanner](../../src/client/UI/HUD/HUDBanner.luau)
+now keeps sizes and spans in whole pixels, measures narrower than the banner may
+grow, and pads each box by `BANNER.FIT_PADDING_RATIO`. The brush stroke follows
+the unpadded text, so the padding stays invisible. [Tests](../../tools/hud/banner-view-tests.luau)
+sweep every copy across phone, tablet, desktop and 4K viewports with fractional
+glyph widths. Native rendering on a phone remains (verify).

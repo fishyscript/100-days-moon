@@ -6,6 +6,8 @@ Run the current pickaxe-first opening: `Blackout → CollectPickaxes → FirstCo
 
 [OpeningAudioController](../../src/client/Controllers/OpeningAudioController.luau) supplies a local spatial emergency alarm during Blackout, CollectPickaxes, and RestoreGenerator, stopping it during FirstContact and NormalRun.
 
+The [run intro cutscene](RunIntro.md) plays inside Blackout. When it plays, Blackout publishes once with its latest possible end and follows `RunIntroSystem.IsFinished`, so a skip works; the intro's last 1.6 s stands in for `BLACKOUT_SECONDS`. The 30-second pickaxe clock starts afterward, as before.
+
 ## Code
 
 - [RunOpeningSystem](../../src/server/Systems/RunOpeningSystem.luau): priority 102; safe initial/recovery spawn placement, bounded pickaxe replenishment, first-contact scheduling/retry, consumed/live required-fuel ledger, construction timing, and phase publication.

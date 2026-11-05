@@ -527,6 +527,7 @@ do
 		"Reservation failure left a stuck transition label"
 	)
 	check(f.queue.zoneByPlayer[leader] == nil and not f.roster[leader].active, "Reservation failure trapped the party")
+	check(not f.queue.IsTeleportPending(leader), "Reservation failure left the player marked as in transit")
 end
 
 do
@@ -564,6 +565,42 @@ do
 	check(
 		f.queue.zoneByPlayer[leader] == nil and not f.roster[leader].active,
 		"Retry exhaustion did not release roster members"
+	)
+	check(not f.queue.IsTeleportPending(leader), "Retry exhaustion left the player marked as in transit")
+end
+
+-- RejoinSystem only holds a Reserved route open while this reports the teleport as pending; a quit on
+-- the teleport screen (or a fresh Player after rejoin) must report false so the orphaned route expires.
+do
+	local f = fixture({ reserveYield = true })
+	local leader = openQueue(f, 2)
+	local guest, guestHit = f.player(20)
+	local outsider = f.player(30)
+	f.queue.tryEnterZone(f.state, guestHit)
+	check(f.state.memberCount == 2, "Duo fixture did not fill before departure")
+	check(not f.queue.IsTeleportPending(leader), "Open countdown reported a pending teleport")
+	f.countdown()
+	check(
+		f.state.phase == "Teleporting" and f.queue.IsTeleportPending(leader) and f.queue.IsTeleportPending(guest),
+		"Teleport was not pending before the route reservation was written"
+	)
+	check(not f.queue.IsTeleportPending(outsider), "Unqueued player reported a pending teleport")
+	f.resumeOne()
+	check(f.queue.IsTeleportPending(guest), "Reservation wait dropped the pending teleport")
+	f.resumeOne()
+	check(
+		f.state.runReservationCommitted and #f.teleportRequests == 1 and f.queue.IsTeleportPending(guest),
+		"Committed teleport stopped counting as pending before the player left the lobby"
+	)
+	f.queue.handlePlayerRemoving(guest)
+	check(not f.queue.IsTeleportPending(guest), "Departed player still reported a pending teleport")
+	check(f.queue.IsTeleportPending(leader), "Partner departure cleared the remaining member's pending teleport")
+	local rejoinedGuest = f.player(20)
+	check(not f.queue.IsTeleportPending(rejoinedGuest), "Rejoined player inherited the old teleport")
+	f.queue.handlePlayerRemoving(leader)
+	check(
+		f.state.phase == "Available" and not f.queue.IsTeleportPending(leader),
+		"Last departure left a teleport pending"
 	)
 end
 

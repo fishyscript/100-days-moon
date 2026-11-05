@@ -77,4 +77,20 @@ function ResponsiveUIRules.GetDesktopPrimaryHudScale(viewportSize: Vector2): num
 	return math.max(contentScale, minimumScale)
 end
 
+function ResponsiveUIRules.GetPhoneHudScale(viewportSize: Vector2): number
+	local phoneScale = GameConfig.HUD.PHONE_HUD_SCALE
+	if
+		not isFiniteNumber(viewportSize.X)
+		or not isFiniteNumber(viewportSize.Y)
+		or viewportSize.X <= 0
+		or viewportSize.Y <= 0
+		or not isFiniteNumber(phoneScale)
+		or phoneScale <= 0
+		or math.min(viewportSize.X, viewportSize.Y) > GameConfig.HUD.PHONE_MAX_SHORT_SIDE_PIXELS
+	then
+		return 1
+	end
+	return phoneScale
+end
+
 return table.freeze(ResponsiveUIRules)

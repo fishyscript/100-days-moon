@@ -96,7 +96,7 @@ if (guidanceStart < 0 || guidanceEnd < 0) throw Error('Guidance control markers 
 const controllerCases = fs.readFileSync('tools/fabricator-menu/controller-cases.luau', 'utf8')
   .replace('-- GUIDANCE_CONTROLS', guidanceSource.slice(guidanceStart, guidanceEnd));
 const uiSource = fs.readFileSync(files.CraftingUIController, 'utf8');
-const initStart = uiSource.indexOf('function CraftingUIController.Init(');
+const initStart = uiSource.indexOf('local function buildMenu(');
 const initEnd = uiSource.indexOf('\nreturn CraftingUIController', initStart);
 if (initStart < 0 || initEnd < 0) throw Error('Crafting controller Init markers changed');
 const fallbackCases = fs.readFileSync('tools/fabricator-menu/fallback-cases.luau', 'utf8')

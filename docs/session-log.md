@@ -3397,3 +3397,16 @@ controls spec decision, then the raid pacing measurement.
 - **Open (verify):** on a phone; touch can't be driven from Studio's tools.
 - **Next:** the human asked for the alien health bars first (too small and hard to see on
   fast aliens), then the same bars on ores (items 11 then 10).
+
+## 2026-11-05 - Claude - Release list item 11: bigger alien health bars
+
+- **Ask:** "First do the alien health bars then use them on the ores too. The problem with
+  the alien ones is that they are too small and hard to see since the aliens are moving
+  pretty quick" (chat, 2026-11-05).
+- **What changed:** the enemy health bar doubled. The bar is 128x14 (was 64x7), the name
+  200x24 (was 100x12), and the padding, corners and gap doubled too. The human picked 2x
+  from screenshots of a live Studio preview (`docs/specs/enemy-health-bars.md`, "Look").
+- **Checks:**
+  - `run-enemy-health-bar-tests.mjs` (59) and `EnemyHealthBarRulesTests` (46) pass.
+  - The live preview at 2x matched the new config's 200x42 BillboardGui.
+- **Next:** the same bar on ores (item 10).

@@ -161,6 +161,14 @@ can be tested offline:
 
 ## Look
 
+**Size update (2026-11-05):** release list item 11. The human said the bars "are too
+small and hard to see since the aliens are moving pretty quick" (chat). In a Studio
+raid, the 64x7 bar under a 100x12 name read as a sliver at about 33 studs. The human
+compared that with a live 2x preview and picked 2x.
+- `BAR_SIZE_PIXELS` is now 128x14 and `LABEL_SIZE_PIXELS` 200x24.
+- The padding, corners and label gap doubled with them.
+- The phone scale, occlusion (not on top of walls) and 60-stud range are unchanged.
+
 Agents don't design art; the UI artist does (`AGENTS.md`, UI). **Decision 2
 (approved): reuse the current art style.** Everything comes from the artist's
 generator panel style, `GameConfig.HUD.GENERATOR_BILLBOARD.STYLE`, read by

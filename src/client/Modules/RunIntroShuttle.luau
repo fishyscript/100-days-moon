@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local EffectPoolConfig = require(ReplicatedStorage.Shared.Config.EffectPoolConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ShotRules = require(ReplicatedStorage.Shared.Modules.RunIntroShotRules)
 
@@ -47,6 +48,8 @@ export type Shuttle = {
 	liftJets: { ParticleEmitter },
 	mainJets: { ParticleEmitter },
 	mainOn: boolean,
+	chaseJets: { ParticleEmitter },
+	chaseOn: boolean,
 }
 
 local Shuttle = {}
@@ -84,6 +87,32 @@ local function copyJets(source: Instance?, target: Attachment, enabled: boolean,
 			table.insert(into, jet)
 		end
 	end
+end
+
+local function findChaseTemplate(): Instance?
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local folder = if shared then shared:FindFirstChild(EffectPoolConfig.TEMPLATES_FOLDER_NAME) else nil
+	local template = if folder then folder:FindFirstChild(JETS.CHASE_TEMPLATE) else nil
+	local source = if template then template:FindFirstChild(JETS.CHASE_SOURCE) else nil
+	if source == nil then
+		warn("[RunIntroShuttle] The chase exhaust template is missing; the chase has no trails")
+	end
+	return source
+end
+
+-- The chase's exhaust streaks go on the main nozzles beside their flames, off at first.
+local function addChaseJets(root: BasePart): { ParticleEmitter }
+	local chase: { ParticleEmitter } = {}
+	local source = findChaseTemplate()
+	if source == nil then
+		return chase
+	end
+	for _, item in root:GetChildren() do
+		if item:IsA("Attachment") and string.sub(item.Name, 1, #JETS.MAIN_PREFIX) == JETS.MAIN_PREFIX then
+			copyJets(source, item, false, chase)
+		end
+	end
+	return chase
 end
 
 -- Only the lift jets are lit at the start: the ship is coming down.
@@ -221,6 +250,8 @@ function Shuttle.Build(parent: Instance): Shuttle?
 		liftJets = liftJets,
 		mainJets = mainJets,
 		mainOn = false,
+		chaseJets = addChaseJets(root),
+		chaseOn = false,
 	}
 end
 
@@ -245,6 +276,11 @@ local function updateLights(shuttle: Shuttle, elapsed: number)
 		shuttle.mainOn = mainOn
 		setJets(shuttle.mainJets, mainOn)
 	end
+	local chaseOn = elapsed >= CHASE.STARTS_AT and inChase
+	if chaseOn ~= shuttle.chaseOn then
+		shuttle.chaseOn = chaseOn
+		setJets(shuttle.chaseJets, chaseOn)
+	end
 	local beaconOn = elapsed < POD.BREAKS_AT and elapsed % BEACON.PERIOD_SECONDS < BEACON.ON_SECONDS
 	if beaconOn ~= shuttle.beaconOn then
 		shuttle.beaconOn = beaconOn
@@ -262,7 +298,7 @@ end
 
 -- Runs every frame of the cutscene, so it reuses the frames table.
 function Shuttle.Update(shuttle: Shuttle, hull: CFrame, elapsed: number)
-	-- Gone once it hits the ground; the impact flash takes its place.
+	-- Gone once it hits the ground; the impact effect takes its place.
 	local landed = elapsed >= IMPACT_AT
 	if landed ~= shuttle.landed then
 		shuttle.landed = landed

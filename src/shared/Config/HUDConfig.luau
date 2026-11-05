@@ -134,9 +134,19 @@ return table.freeze({
 		CAPTION_MAX_WIDTH = 900,
 		CAPTION_HEIGHT_SCALE = 0.16,
 		CAPTION_BOTTOM_OFFSET = 16,
+		-- 14 fits the longest line in three rows on a 667 x 375 phone.
 		CAPTION_MIN_TEXT_SIZE = 14,
-		CAPTION_MAX_TEXT_SIZE = 26,
-		CAPTION_BACKGROUND_TRANSPARENCY = 0.45,
+		CAPTION_MAX_TEXT_SIZE = 30,
+		-- No box behind the text (the human disliked it, chat 2026-11-05): an outline keeps it
+		-- readable over stars, terrain and the bright cabin alike.
+		CAPTION_STROKE_THICKNESS = 2.5,
+		CAPTION_STROKE_TRANSPARENCY = 0.1,
+		CAPTION_SPEAKER_COLORS = table.freeze({
+			CONTROL = table.freeze({ R = 120, G = 220, B = 255 }),
+			PILOT = table.freeze({ R = 255, G = 190, B = 110 }),
+		}),
+		-- The speaker shows at once, then the line types out at this rate.
+		CAPTION_TYPE_CHARS_PER_SECOND = 40,
 		CAPTION_CORNER_RADIUS = 8,
 		CAPTION_PADDING = 8,
 		SKIP_TEXT = "Skip",

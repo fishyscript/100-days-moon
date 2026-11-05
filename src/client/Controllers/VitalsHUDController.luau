@@ -1,8 +1,8 @@
 --!strict
 
 -- Vital alerts that sit beside the new HUD's bars (src/client/UI/HUD/HUDVitals.luau):
--- the looping low-oxygen warning sound, the once-per-run oxygen upgrade hint, and the
--- suit cues for a dome refill starting and for critical oxygen.
+-- the looping low-oxygen warning sound, the once-per-run oxygen upgrade hint, the suit
+-- cue for a dome refill starting, and the critical-oxygen notification.
 -- The old radial dials, hunger banner and damage flash were deleted with the old HUD.
 
 local Players = game:GetService("Players")
@@ -179,10 +179,16 @@ local function oxygenCuesAllowed(): boolean
 		and localPlayer:GetAttribute("IsAlive") == true
 end
 
+-- Critical oxygen shows a notification rather than a sound (the human's call,
+-- 2026-11-05); the looping low-oxygen warning already sounds at this point.
+local function showCriticalNotice(): ()
+	HUDNotificationSources.Publish(HUDNotificationSources.OxygenCritical())
+end
+
 local function scheduleCriticalCue(revision: number): ()
 	task.delay(OXYGEN_CUES.CRITICAL_REPEAT_SECONDS, function(): ()
 		if revision == criticalCueRevision then
-			SoundCues.play(OXYGEN_CUES.CRITICAL_CUE)
+			showCriticalNotice()
 			scheduleCriticalCue(revision)
 		end
 	end)
@@ -196,7 +202,7 @@ local function setOxygenCritical(critical: boolean, playNow: boolean): ()
 	criticalCueRevision += 1
 	if critical then
 		if playNow then
-			SoundCues.play(OXYGEN_CUES.CRITICAL_CUE)
+			showCriticalNotice()
 		end
 		scheduleCriticalCue(criticalCueRevision)
 	end

@@ -2998,3 +2998,37 @@ controls spec decision, then the raid pacing measurement.
 - **Next:** the human picks takes on the round 2 page. Then upload them (15 uploads),
   wire them with matched volumes (lower for `notify_tip`, `raid_alarm` and
   `oxygen_refill`, which the human called loud), and fast-forward the dev branch.
+
+## 2026-11-05 - Claude - Sound review round 2 applied
+
+- **Ask:** the human's round 2 picks (chat, 2026-11-05):
+  - 11 takes picked;
+  - `craft_complete`: none, try again, "should just be a ding";
+  - `player_hurt`: no audio needed;
+  - `oxygen_critical` and `generator_low_fuel`: no audio; use a notification instead.
+- **What changed:**
+  - Eleven picks are uploaded and wired, with volumes matched to the old live takes,
+    which were recovered from `cbc751c` and measured with Blender audaspace.
+    `notify_tip`, `oxygen_refill` (-4 dB) and `raid_alarm` (-6 dB) sit below that, since
+    the human called them loud. The picks:
+    - `ui_open` take 2, `ui_confirm` 2, `notify_tip` 3, `notify_good` 2,
+      `notify_problem` 2;
+    - `raid_alarm` 1, `item_acquired` 1, `oxygen_refill` 2;
+    - `alien_hit` 2, `alien_hurt` 2, `alien_death` 3.
+    - The asset IDs are in `tools/model-install/uploaded-assets.json`.
+  - `player_hurt` is removed. CombatFeedbackController keeps only the camera knock.
+  - Critical oxygen and low generator fuel are now silent HUD notifications:
+    `HUDNotificationSources.OxygenCritical` and `GeneratorLowFuel`, copy in
+    `HUDConfig.NOTIFICATIONS.COPY`, and `UIFeedbackConfig` `QUIET_KINDS`. They repeat
+    every 10 s and 20 s while the state lasts. Their cues are gone from
+    SoundCueConfig, and the ambience tests check the notifications.
+  - `craft_complete`: three new "single soft ding" takes, on the Craft Complete Ding
+    page: https://claude.ai/artifact/TqRLsQqXNX3czwPkxujAgL
+- **Checks:** all 64 offline runners and the graphics test pass. luau-lsp is clean on
+  the changed files, apart from an older error at `HUDNotificationSources.luau:54`.
+- **Status:** committed on `claude/polish-vfx-sfx`. It isn't merged into the dev branch
+  or pushed, and it isn't played in Studio.
+- **Next:**
+  1. The human picks a craft_complete take (1 upload).
+  2. Playtest the new sounds and both notifications.
+  3. Fast-forward the dev branch and push when the human asks.

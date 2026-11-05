@@ -196,6 +196,14 @@ function Sources.OxygenHint(hasBracelet: boolean): Message
 	)
 end
 
+function Sources.OxygenCritical(): Message
+	return message("oxygen-critical", COPY.OXYGEN_CRITICAL, "Problem", CONFIG.PROBLEM_SECONDS)
+end
+
+function Sources.GeneratorLowFuel(): Message
+	return message("generator-low-fuel", COPY.GENERATOR_LOW_FUEL, "Problem", CONFIG.PROBLEM_SECONDS)
+end
+
 function Sources.RescueBonus(days: number): Message
 	return message(
 		"rescue-bonus",

@@ -32,7 +32,6 @@ return table.freeze({
 	PLAYER_HURT = table.freeze({
 		MELEE_CAMERA_IMPACT_STRENGTH = 0.5,
 		PROJECTILE_CAMERA_IMPACT_STRENGTH = 0.35,
-		PROJECTILE_PITCH = 1.1,
 	}),
 
 	ENEMY = table.freeze({

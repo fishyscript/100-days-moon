@@ -57,12 +57,11 @@ return table.freeze({
 	}),
 
 	OXYGEN = table.freeze({
-		CRITICAL_CUE = "oxygen_critical",
 		REFILL_CUE = "oxygen_refill",
-		-- Below this share of the tank the critical cue repeats and the grade deepens.
+		-- Below this share of the tank the critical notification repeats and the grade deepens.
 		CRITICAL_RATIO = 0.1,
 		CRITICAL_HYSTERESIS_RATIO = 0.03,
-		CRITICAL_REPEAT_SECONDS = 3,
+		CRITICAL_REPEAT_SECONDS = 10,
 		-- A refill cue needs a fall first. A rise above this share of the tank in one
 		-- update is a respawn or reset, not the dome refilling the tank.
 		REFILL_MAX_STEP_RATIO = 0.25,
@@ -74,11 +73,11 @@ return table.freeze({
 	}),
 
 	GENERATOR = table.freeze({
-		LOW_FUEL_CUE = "generator_low_fuel",
-		-- FuelPercent (0-100) below which an active generator chirps; restarts land at 20.
+		-- FuelPercent (0-100) below which an active generator shows the low-fuel
+		-- notification; restarts land at 20.
 		LOW_FUEL_PERCENT = 20,
 		LOW_FUEL_HYSTERESIS_PERCENT = 3,
-		LOW_FUEL_REPEAT_SECONDS = 6,
+		LOW_FUEL_REPEAT_SECONDS = 20,
 		HUM_FADE_IN_SECONDS = 1.5,
 		HUM_FADE_OUT_SECONDS = 2,
 		HUM_FADE_STYLE = Enum.EasingStyle.Sine,

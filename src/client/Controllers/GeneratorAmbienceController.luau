@@ -3,7 +3,7 @@
 -- Spatial generator hum on the generator anchor, following the replicated generator
 -- marker: the hum fades out while the generator is offline and back in when it runs,
 -- its pitch sags a little as fuel drains, and an active generator that is nearly out
--- of fuel chirps a warning at the generator every few seconds.
+-- of fuel shows a low-fuel notification, repeated while it stays low.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -12,7 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local AmbienceConfig = require(ReplicatedStorage.Shared.Config.AmbienceConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
+local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 
 local GeneratorAmbienceController = {
 	Priority = 35,
@@ -31,7 +31,6 @@ local humActive: boolean? = nil
 local humSpeedTarget: number? = nil
 local volumeTween: Tween? = nil
 local speedTween: Tween? = nil
-local anchorPart: BasePart? = nil
 local gameMap: Instance? = nil
 local marker: Instance? = nil
 local markerConnections: { RBXScriptConnection } = {}
@@ -215,11 +214,9 @@ local function updateHumSpeed(fuel: number, instant: boolean): ()
 	tween:Play()
 end
 
+-- Low fuel shows a notification rather than a sound (the human's call, 2026-11-05).
 local function playLowFuelChirp(): ()
-	local target: Instance? = anchorPart or marker
-	if target ~= nil and target:IsA("BasePart") and target.Parent ~= nil then
-		SoundCues.playAt(FUEL.LOW_FUEL_CUE, target)
-	end
+	HUDNotificationSources.Publish(HUDNotificationSources.GeneratorLowFuel())
 end
 
 local function scheduleLowFuelChirp(revision: number): ()
@@ -308,7 +305,6 @@ local function startAmbience()
 	local map = Workspace:WaitForChild(GameConfig.RAIDS.GAME_MAP_NAME, CONFIG.INSTANCE_WAIT_TIMEOUT_SECONDS)
 	gameMap = map
 	local anchor = resolveAnchor(map)
-	anchorPart = anchor
 	local source = resolveSource()
 	if source ~= nil and anchor ~= nil then
 		createHum(source, anchor)

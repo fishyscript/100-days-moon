@@ -108,7 +108,8 @@ log, both dates). Nothing here has been heard in a Studio playtest yet
   ([CombatFeedbackConfig](../../src/shared/Config/CombatFeedbackConfig.luau)):
   - the new
     [CombatFeedbackController](../../src/client/Controllers/CombatFeedbackController.luau)
-    plays `player_hurt` from `CombatDamageFeedback`;
+    gives a small camera knock from `CombatDamageFeedback`. There is no hurt
+    sound: the human dropped `player_hurt` as unnecessary (2026-11-05);
   - melee and ranged hits play `hit_confirm` and `alien_hit`, and an empty
     trigger plays `rifle_empty`;
   - the new
@@ -150,10 +151,15 @@ log, both dates). Nothing here has been heard in a Studio playtest yet
     [MovementFeedbackController](../../src/client/Controllers/MovementFeedbackController.luau)
     plays jump and landing sounds and dust.
   - [VitalsHUDController](../../src/client/Controllers/VitalsHUDController.luau)
-    plays the oxygen refill and critical cues. The refill cue waits
-    `OXYGEN.REFILL_DELAY_SECONDS` so it lands after the visor opens. And
-    [GeneratorAmbienceController](../../src/client/Controllers/GeneratorAmbienceController.luau)
-    plays `generator_low_fuel`.
+    plays the oxygen refill cue, which waits `OXYGEN.REFILL_DELAY_SECONDS` so
+    it lands after the visor opens. Critical oxygen shows an "Oxygen Critical"
+    notification every `OXYGEN.CRITICAL_REPEAT_SECONDS` (10). Low generator
+    fuel shows a "Generator Fuel Low" one every `GENERATOR.LOW_FUEL_REPEAT_SECONDS`
+    (20), from
+    [GeneratorAmbienceController](../../src/client/Controllers/GeneratorAmbienceController.luau).
+    Both are in `NOTIFICATIONS.QUIET_KINDS`, so they make no sound. The human
+    asked for notifications instead of audio (2026-11-05), replacing the
+    `oxygen_critical` and `generator_low_fuel` cues.
 
 Offline tests: `tools/ambience/run-ambience-tests.mjs`,
 `tools/vfx/run-mining-feedback-tests.mjs`, and the HUD, class-shop and

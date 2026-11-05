@@ -30,6 +30,10 @@ return table.freeze({
 			raid = table.freeze({ Problem = true }),
 			-- RaidAudio.over (RaidPresentationController, on Cleared).
 			["raid-survived"] = table.freeze({ Good = true }),
+			-- The human wanted these two as silent notifications (2026-11-05); the looping
+			-- low-oxygen warning already sounds for critical oxygen.
+			["oxygen-critical"] = table.freeze({ Problem = true }),
+			["generator-low-fuel"] = table.freeze({ Problem = true }),
 			-- RescueSystem's own rescue sound on Rescued and Delivered, sack_store on Stored.
 			-- The Shield Offline refusal keeps its cue.
 			rescue = table.freeze({ Good = true }),

@@ -77,35 +77,30 @@ local CUES: { [string]: Cue } = {
 	-- UI and HUD (2D)
 	ui_click = ui(1.68, { assetId = "rbxassetid://112172230096258", minInterval = 0.03, voices = 3 }),
 	ui_hover = ui(0.2, { assetId = "rbxassetid://116832256001392", minInterval = 0.04 }),
-	ui_open = ui(0.28, { assetId = "rbxassetid://116343652085662" }),
+	ui_open = ui(1.13, { assetId = "rbxassetid://79406414466700" }),
 	ui_close = ui(0.2, { assetId = "rbxassetid://126948972745371" }),
-	ui_confirm = ui(1.1, { assetId = "rbxassetid://130378345190502" }),
+	ui_confirm = ui(0.17, { assetId = "rbxassetid://91149850521795" }),
 	ui_error = ui(0.69, { assetId = "rbxassetid://115539423876903", minInterval = 0.15 }),
-	notify_tip = ui(0.15, { assetId = "rbxassetid://113127690223440", minInterval = 0.25 }),
-	notify_good = ui(0.63, { assetId = "rbxassetid://115453089825903", minInterval = 0.25 }),
-	notify_problem = ui(0.15, { assetId = "rbxassetid://90139125106977", minInterval = 0.25 }),
-	item_acquired = ui(0.54, { assetId = "rbxassetid://110403936040834", minInterval = 0.08 }),
+	notify_tip = ui(0.65, { assetId = "rbxassetid://97062270959131", minInterval = 0.25 }),
+	notify_good = ui(0.57, { assetId = "rbxassetid://132074744926947", minInterval = 0.25 }),
+	notify_problem = ui(0.54, { assetId = "rbxassetid://112735547371093", minInterval = 0.25 }),
+	item_acquired = ui(0.81, { assetId = "rbxassetid://91350246579428", minInterval = 0.08 }),
 	purchase_success = ui(0.55, { assetId = "rbxassetid://92720425688382", pitchJitter = 0 }),
 	countdown_tick = ui(0.3, { assetId = "rbxassetid://140468067082029", pitchJitter = 0, minInterval = 0.2 }),
 	teleport_launch = ui(0.23, { assetId = "rbxassetid://96915713439185", pitchJitter = 0, voices = 1 }),
 	hit_confirm = ui(0.53, { assetId = "rbxassetid://77698698243110", minInterval = 0.03, voices = 3 }),
 	-- Stingers (2D)
 	day_start = ui(0.19, { assetId = "rbxassetid://110384277741607", pitchJitter = 0, voices = 1, minInterval = 2 }),
-	raid_alarm = ui(0.18, { assetId = "rbxassetid://102289504586431", pitchJitter = 0, voices = 1, minInterval = 2 }),
+	raid_alarm = ui(0.15, { assetId = "rbxassetid://122830914012347", pitchJitter = 0, voices = 1, minInterval = 2 }),
 	run_won = ui(0.35, { assetId = "rbxassetid://139682064634966", pitchJitter = 0, voices = 1, minInterval = 5 }),
 	run_lost = ui(0.28, { assetId = "rbxassetid://138641131718560", pitchJitter = 0, voices = 1, minInterval = 5 }),
 	-- The local player's own body and suit (2D)
-	player_hurt = ui(0.25, { assetId = "rbxassetid://135496919182754", minInterval = 0.12, pitchJitter = 0.06 }),
 	eat_food = ui(0.9, { assetId = "rbxassetid://76678212144745", minInterval = 0.5, voices = 1 }),
 	sack_store = ui(0.57, { assetId = "rbxassetid://85053049694002", minInterval = 0.06, pitchJitter = 0.08 }),
 	item_grab = ui(1.0, { assetId = "rbxassetid://114728876350599", minInterval = 0.08 }),
 	jump_pushoff = ui(0.29, { assetId = "rbxassetid://104795932413787", minInterval = 0.15, pitchJitter = 0.08 }),
 	land_thud = ui(0.72, { assetId = "rbxassetid://108928448478626", minInterval = 0.15, pitchJitter = 0.08 }),
-	oxygen_refill = ui(0.12, { assetId = "rbxassetid://74010585653017", minInterval = 3, voices = 1 }),
-	oxygen_critical = ui(
-		0.3,
-		{ assetId = "rbxassetid://95284181552929", pitchJitter = 0, minInterval = 2.5, voices = 1 }
-	),
+	oxygen_refill = ui(0.19, { assetId = "rbxassetid://75809358661625", minInterval = 3, voices = 1 }),
 	dome_pass = ui(0.28, { assetId = "rbxassetid://117808430405386", minInterval = 0.6, voices = 1 }),
 	rifle_empty = ui(2.0, { assetId = "rbxassetid://120644703244823", minInterval = 0.2 }),
 	-- World (3D)
@@ -119,26 +114,20 @@ local CUES: { [string]: Cue } = {
 	item_land = world(0.45, 5, 60, { assetId = "rbxassetid://70995642480400", minInterval = 0.05 }),
 	cache_open = world(0.32, 8, 110, { assetId = "rbxassetid://98334301848460", voices = 2 }),
 	craft_complete = world(0.28, 10, 120, { assetId = "rbxassetid://80409486040404", voices = 2 }),
-	alien_hit = world(0.51, 8, 120, { assetId = "rbxassetid://103976631856522", minInterval = 0.02, voices = 5 }),
+	alien_hit = world(0.52, 8, 120, { assetId = "rbxassetid://102819634881476", minInterval = 0.02, voices = 5 }),
 	alien_hurt = world(
-		0.34,
+		0.23,
 		10,
 		160,
-		{ assetId = "rbxassetid://71066285595072", minInterval = 0.08, voices = 4, pitchJitter = 0.08 }
+		{ assetId = "rbxassetid://91858723247644", minInterval = 0.08, voices = 4, pitchJitter = 0.08 }
 	),
-	alien_death = world(0.22, 12, 220, { assetId = "rbxassetid://103813987751417", minInterval = 0.05, voices = 3 }),
+	alien_death = world(0.15, 12, 220, { assetId = "rbxassetid://137633761934932", minInterval = 0.05, voices = 3 }),
 	shield_hit = world(0.62, 30, 400, { assetId = "rbxassetid://135095274918572", minInterval = 0.06, voices = 4 }),
 	raid_drop_impact = world(
 		0.47,
 		60,
 		900,
 		{ assetId = "rbxassetid://95596856691947", pitchJitter = 0.04, voices = 3, minInterval = 0.1 }
-	),
-	generator_low_fuel = world(
-		0.2,
-		14,
-		160,
-		{ assetId = "rbxassetid://85371606641646", pitchJitter = 0, voices = 1, minInterval = 1 }
 	),
 	distant_rumble = ui(
 		0.54,

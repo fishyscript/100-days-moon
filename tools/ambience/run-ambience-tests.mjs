@@ -1,5 +1,5 @@
-// Offline checks for the ambience cue logic: the oxygen refill and critical cues in
-// VitalsHUDController and the generator hum and low-fuel chirp in
+// Offline checks for the ambience cue logic: the oxygen refill cue and the critical-oxygen
+// notification in VitalsHUDController, and the generator hum and low-fuel notification in
 // GeneratorAmbienceController. The production functions are extracted from source and
 // run against engine doubles with a fake clock, so hydration guards, hysteresis and
 // repeats are exercised without Studio.
@@ -92,6 +92,12 @@ local SoundCues = {
   play = function(name: string): any table.insert(played, name) return {} end,
   playAt = function(name: string, _target: any): any table.insert(played, name) return {} end,
 }
+-- Notifications are recorded by key, next to the sound cues.
+local HUDNotificationSources = {
+  Publish = function(message: any): () table.insert(played, message.key) end,
+  OxygenCritical = function(): any return { key = "oxygen-critical" } end,
+  GeneratorLowFuel = function(): any return { key = "generator-low-fuel" } end,
+}
 local function count(name: string): number
   local total = 0
   for _, entry in played do
@@ -118,7 +124,7 @@ expect(AmbienceConfig.OXYGEN.CRITICAL_RATIO < 0.25, "Critical oxygen sits below 
 expect(AmbienceConfig.GENERATOR.LOW_FUEL_PERCENT <= 20, "Low fuel never starts above the restart charge")
 expect(#AmbienceConfig.RAID_STATES == 4, "Raid grade states resolve from GameConfig")
 
--- Vitals: oxygen refill and critical cues.
+-- Vitals: the oxygen refill cue and the critical-oxygen notification.
 do
   local attrs: any = { Oxygen = 45, MaxOxygen = 45, RunParticipant = true, IsAlive = true, IsInsideShield = false }
   local world: any = { RunState = "Active", RunOpeningPhase = "NormalRun", RaidCinematicActive = false }
@@ -133,6 +139,7 @@ do
       ShouldShowOperationalHud = function(phase: any): boolean return phase == "NormalRun" end,
     },
     SoundCues = SoundCues,
+    HUDNotificationSources = HUDNotificationSources,
     OXYGEN_CUES = AmbienceConfig.OXYGEN,
     task = fakeTask,
     os = fakeOs,
@@ -191,33 +198,33 @@ do
   update()
   attrs.Oxygen = 4
   update()
-  expect(count("oxygen_critical") == 1, "Draining through the critical ratio plays at once")
+  expect(count("oxygen-critical") == 1, "Draining through the critical ratio plays at once")
   advance(AmbienceConfig.OXYGEN.CRITICAL_REPEAT_SECONDS)
-  expect(count("oxygen_critical") == 2, "Critical oxygen repeats")
+  expect(count("oxygen-critical") == 2, "Critical oxygen repeats")
   attrs.Oxygen = 5.4
   update()
   advance(AmbienceConfig.OXYGEN.CRITICAL_REPEAT_SECONDS)
-  expect(count("oxygen_critical") == 3, "Hysteresis keeps the repeat just above the ratio")
+  expect(count("oxygen-critical") == 3, "Hysteresis keeps the repeat just above the ratio")
   attrs.Oxygen = 6.5
   update()
   advance(AmbienceConfig.OXYGEN.CRITICAL_REPEAT_SECONDS * 3)
-  expect(count("oxygen_critical") == 3, "Recovering past the hysteresis stops the repeat")
+  expect(count("oxygen-critical") == 3, "Recovering past the hysteresis stops the repeat")
 
   world.RunState = "Intermission"
   update()
   attrs.Oxygen = 3
   world.RunState = "Active"
   update()
-  expect(count("oxygen_critical") == 3, "A snapshot already critical does not play on hydration")
+  expect(count("oxygen-critical") == 3, "A snapshot already critical does not play on hydration")
   advance(AmbienceConfig.OXYGEN.CRITICAL_REPEAT_SECONDS)
-  expect(count("oxygen_critical") == 4, "A snapshot already critical arms the repeat")
+  expect(count("oxygen-critical") == 4, "A snapshot already critical arms the repeat")
   world.RaidCinematicActive = true
   update()
   advance(AmbienceConfig.OXYGEN.CRITICAL_REPEAT_SECONDS * 3)
-  expect(count("oxygen_critical") == 4, "Cinematics silence the critical repeat")
+  expect(count("oxygen-critical") == 4, "Cinematics silence the critical repeat")
 end
 
--- Generator: hum power state and the low-fuel chirp.
+-- Generator: hum power state and the low-fuel notification.
 do
   local world: any = { RunState = "Active" }
   local function newSound(): any
@@ -248,7 +255,7 @@ do
     TweenService = TweenService,
     TweenInfo = { new = function(): any return {} end },
     Enum = EnumProxy,
-    SoundCues = SoundCues,
+    HUDNotificationSources = HUDNotificationSources,
     FUEL = AmbienceConfig.GENERATOR,
     MAX_FUEL_PERCENT = 100,
     task = fakeTask,
@@ -263,7 +270,6 @@ do
         humSound = sound
         humBaseVolume = sound.Volume
         humBaseSpeed = sound.PlaybackSpeed
-        anchorPart = part
       end,
     }
   ]], env)
@@ -279,41 +285,41 @@ do
   expect(sound.PlaybackSpeed < 1, "The hum pitch sags as fuel drains")
   markerValues.FuelPercent = 19
   api.refresh(false)
-  expect(count("generator_low_fuel") == 1, "Draining below the threshold chirps at once")
+  expect(count("generator-low-fuel") == 1, "Draining below the threshold chirps at once")
   advance(AmbienceConfig.GENERATOR.LOW_FUEL_REPEAT_SECONDS)
-  expect(count("generator_low_fuel") == 2, "Low fuel repeats")
+  expect(count("generator-low-fuel") == 2, "Low fuel repeats")
   markerValues.FuelPercent = 22
   api.refresh(false)
   advance(AmbienceConfig.GENERATOR.LOW_FUEL_REPEAT_SECONDS)
-  expect(count("generator_low_fuel") == 3, "Hysteresis keeps the warning through small refuels")
+  expect(count("generator-low-fuel") == 3, "Hysteresis keeps the warning through small refuels")
   markerValues.FuelPercent = 30
   api.refresh(false)
   advance(AmbienceConfig.GENERATOR.LOW_FUEL_REPEAT_SECONDS * 3)
-  expect(count("generator_low_fuel") == 3, "Refuelling past the hysteresis stops the warning")
+  expect(count("generator-low-fuel") == 3, "Refuelling past the hysteresis stops the warning")
   markerValues.FuelPercent = 10
   api.refresh(false)
-  expect(count("generator_low_fuel") == 4, "A second drain chirps again")
+  expect(count("generator-low-fuel") == 4, "A second drain chirps again")
   markerValues.FuelPercent = 0
   markerValues.IsActive = false
   api.refresh(false)
   expect(not sound.playing and sound.Volume == 0, "An offline generator fades the hum out and pauses it")
   advance(AmbienceConfig.GENERATOR.LOW_FUEL_REPEAT_SECONDS * 3)
-  expect(count("generator_low_fuel") == 4, "An offline generator stops the warning")
+  expect(count("generator-low-fuel") == 4, "An offline generator stops the warning")
   markerValues.FuelPercent = 20
   markerValues.IsActive = true
   api.refresh(false)
   expect(sound.playing and sound.Volume == 0.6, "A restart fades the hum back in")
-  expect(count("generator_low_fuel") == 4, "A restart at the restart charge does not chirp")
+  expect(count("generator-low-fuel") == 4, "A restart at the restart charge does not chirp")
 
   local streamed: any = { IsActive = true, FuelPercent = 8 }
   api.bind(attributeHolder(streamed))
-  expect(count("generator_low_fuel") == 4, "A snapshot already low does not chirp on bind")
+  expect(count("generator-low-fuel") == 4, "A snapshot already low does not chirp on bind")
   advance(AmbienceConfig.GENERATOR.LOW_FUEL_REPEAT_SECONDS)
-  expect(count("generator_low_fuel") == 5, "A snapshot already low arms the repeat")
+  expect(count("generator-low-fuel") == 5, "A snapshot already low arms the repeat")
   world.RunState = "Won"
   api.refresh(false)
   advance(AmbienceConfig.GENERATOR.LOW_FUEL_REPEAT_SECONDS * 3)
-  expect(count("generator_low_fuel") == 5, "The warning stops when the run ends")
+  expect(count("generator-low-fuel") == 5, "The warning stops when the run ends")
 end
 
 print("PASS " .. tostring(assertions) .. " ambience cue checks")

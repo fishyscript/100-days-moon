@@ -1200,7 +1200,10 @@ local GameConfig = {
 		},
 		DEFINITIONS = {
 			EnergyRifle = {
-				damage = 20,
+				-- Buffed 2026-11-05 (release list item 2): 3 shots per 75 HP Sword or Rifle alien,
+				-- 6 per Brute, and 20 shots per full charge (a Battery adds 10). It had been 20 damage
+				-- and 10 charge per shot, no faster than the Space Knife.
+				damage = 25,
 				fireIntervalSeconds = 0.45,
 				projectileSpeedStudsPerSecond = 180,
 				projectileLifetimeSeconds = 1.5,
@@ -1210,7 +1213,7 @@ local GameConfig = {
 				projectileColor = Color3.fromRGB(72, 226, 255),
 				explosionEffectName = "Explosion",
 				maxCharge = 100,
-				chargePerShot = 10,
+				chargePerShot = 5,
 				rechargeItemType = "Battery",
 			},
 		},

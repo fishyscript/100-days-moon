@@ -82,6 +82,25 @@ function RangedWeaponTests.Run(): TestReport
 	end
 
 	expect(RangedWeaponCatalog.Get("EnergyRifle") ~= nil, "EnergyRifle is missing")
+	-- The approved buff (release list item 2, 2026-11-05).
+	local rifle = GameConfig.RANGED_WEAPONS.DEFINITIONS.EnergyRifle
+	local enemies = GameConfig.ENEMIES
+	local function shotsToKill(enemyType: string): number
+		return math.ceil(enemies[enemyType].maxHealth / rifle.damage)
+	end
+	expect(shotsToKill("SwordAlien") == 3, "EnergyRifle must kill a SwordAlien in 3 shots")
+	expect(shotsToKill("RifleAlien") == 3, "EnergyRifle must kill a RifleAlien in 3 shots")
+	expect(shotsToKill("BruteAlien") == 6, "EnergyRifle must kill a BruteAlien in 6 shots")
+	expect(rifle.maxCharge // rifle.chargePerShot == 20, "a full EnergyRifle charge must hold 20 shots")
+	local battery = RangedWeaponCatalog.GetRechargeItem(rifle.rechargeItemType)
+	expect(
+		battery ~= nil and battery.chargeRestore // rifle.chargePerShot == 10,
+		"a Battery must restore 10 EnergyRifle shots"
+	)
+	expect(
+		rifle.damage / rifle.fireIntervalSeconds > GameConfig.MELEE.DAMAGE / GameConfig.MELEE.SWING_COOLDOWN_SECONDS,
+		"EnergyRifle must out-damage the Space Knife"
+	)
 	expect(GameConfig.CRAFTING.ENTRY_KEY_CODE == Enum.KeyCode.T, "crafting entry must use T")
 	expect(GameConfig.WORLD_ITEMS.CONTEXT_KEY_CODE == Enum.KeyCode.E, "world interaction must use E")
 	expect(GameConfig.WORLD_ITEMS.COLLISION_GROUP_NAME == "Default", "world items must collide with terrain")
@@ -111,8 +130,9 @@ function RangedWeaponTests.Run(): TestReport
 	expect(recipe ~= nil, "EnergyRifle recipe is missing")
 	if recipe then
 		expect(recipe.outputItemType == "EnergyRifle", "EnergyRifle recipe output is incorrect")
-		expect(recipe.costs.Coal == 2, "EnergyRifle recipe must cost 2 Coal")
-		expect(recipe.costs.Iron == 1, "EnergyRifle recipe must cost 1 Iron")
+		-- 2 Iron and 3 Coal since 703b009 (2026-10-17), as in docs/CRAFTING_BALANCE.md.
+		expect(recipe.costs.Coal == 3, "EnergyRifle recipe must cost 3 Coal")
+		expect(recipe.costs.Iron == 2, "EnergyRifle recipe must cost 2 Iron")
 	end
 
 	local dropPlacementCasesTested = 0

@@ -13,7 +13,7 @@ condensed from the list.
 | # | Item | Status |
 |---|---|---|
 | 1 | Clock: a countdown on the top left, clear of the Roblox top bar, showing the time left until the next day | Done 2026-11-05 ([spec](../specs/day-clock.md)); phone and tablet (verify) |
-| 2 | Buff the Energy Rifle | |
+| 2 | Buff the Energy Rifle | Done 2026-11-05: 25 damage, 5 charge per shot ([note](../systems/RangedWeaponSystem.md)) |
 | 3 | Fix the sounds added in the polish pass | |
 | 4 | Add a "no perks" label to the default class | |
 | 5 | Allow fueling mid-raid, and buff fuels | |

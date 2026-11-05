@@ -3200,3 +3200,32 @@ controls spec decision, then the raid pacing measurement.
 - **Open (verify):** phone and tablet; a real two-client spectate; first contact in
   Studio (covered by the unchanged rule and its tests).
 - **Next:** release item 2, buffing the Energy Rifle.
+
+## 2026-11-05 - Claude - Release list item 2: Energy Rifle buff
+
+- **Ask:** "Buff the Energy Rifle" ([release list](qa/2026-11-05-release-list.md)).
+  The human picked "3 shots, double ammo" from three options (chat, 2026-11-05).
+- **Why:** at 20 damage every 0.45 s, the rifle killed a 75 HP alien in 4 shots
+  (1.35 s), no faster than the free Space Knife (25 every 0.65 s). It also ran dry
+  after 2.5 kills.
+- **What changed:**
+  - `RANGED_WEAPONS.DEFINITIONS.EnergyRifle`: damage 20 to 25, chargePerShot 10 to 5.
+  - That gives 3 shots per Sword or Rifle alien and 6 per Brute, a 0.9 s kill, 20
+    shots per full charge, and 10 shots per Battery.
+  - `RangedWeaponTests` guards those counts and that the rifle out-damages the knife.
+  - Its stale recipe-cost check (1 Iron, 2 Coal) is updated to the real 2 Iron,
+    3 Coal. The recipe changed in `703b009` (2026-10-17); the test was failing until
+    now.
+  - Notes: [RangedWeaponSystem](systems/RangedWeaponSystem.md),
+    [CRAFTING_BALANCE](CRAFTING_BALANCE.md).
+- **Checks:**
+  - `RangedWeaponTests` passes in Studio (Edit, a fresh module copy). It needs
+    server modules the offline runner doesn't bundle.
+  - All 35 offline rules suites and all HUD runners pass.
+  - A fresh Claude reviewer found no problems. Nothing reads the old numbers; the hotbar
+    charge is a percentage, and alien damage is separate.
+- **Not checked:** firing it live. The server and client read `damage` and
+  `chargePerShot` straight from the definition; the human should try the feel.
+- **Next:** release item 3 (polish-pass sounds) needs the human's confirmation that
+  the other session's sound review covers it. Otherwise, item 4, the default
+  class's "no perks" label.

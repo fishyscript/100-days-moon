@@ -79,7 +79,9 @@ crafts are the smaller of affordability and remaining stock. Exhausted recipes
 show `OUT OF STOCK FOR THIS EXPEDITION`.
 
 These are initial tuning values. Twenty-four batteries restore 1,200 rifle
-charge, equivalent to 120 additional shots at ten charge per shot. Stock does
+charge, equivalent to 240 additional shots at five charge per shot (it was ten
+until the 2026-11-05 rifle buff; see
+[RangedWeaponSystem](systems/RangedWeaponSystem.md)). Stock does
 not guarantee enough ore to make every allowed output, and the resource allocator
 still funds one configured recipe set per crew member with its existing safety
 multiplier. Ground starter pickaxes and POI loot do

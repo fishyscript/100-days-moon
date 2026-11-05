@@ -22,7 +22,12 @@ Owns equipped ranged weapon charge, recharge consumption, and server-simulated d
 ## Config
 
 - [GameConfig.RANGED_WEAPONS](../../src/shared/Config/GameConfig.luau): `DEFINITIONS`, `RECHARGE_ITEMS`, charge/muzzle/projectile names, muzzle distance, capacity/aim/request/cooldown limits, pending timeout, mobile labels, `TOUCH_AIM_ASSIST`, `PRESENTATION` and `EXPLOSION_VFX`. [Catalog validation](../../src/shared/Modules/RangedWeaponCatalog.luau), [server consumer](../../src/server/Systems/RangedWeaponSystem.luau), [client consumer](../../src/client/Controllers/RangedWeaponController.luau).
-- Current `EnergyRifle` is 20 damage, 0.45-second cadence, 180 studs/second, 240-stud detonation distance, 100 maximum charge and 10 charge per shot; Battery restores up to 50. These values are definitions, not live verification. [GameConfig](../../src/shared/Config/GameConfig.luau).
+- Current `EnergyRifle` is 25 damage, 0.45-second cadence, 180 studs/second, 240-stud detonation distance, 100 maximum charge and 5 charge per shot; Battery restores up to 50. [GameConfig](../../src/shared/Config/GameConfig.luau).
+- **Buff (2026-11-05).** Release list item 2. The human picked "3 shots, double ammo" from three options (chat, 2026-11-05). Damage went from 20 to 25 and charge per shot from 10 to 5.
+  - **Kills:** a 75 HP Sword or Rifle alien takes 3 shots (was 4) and a 150 HP Brute takes 6 (was 8). The kill time drops from 1.35 s to 0.9 s.
+  - **Ammo:** a full charge is 20 shots, about 6 kills, and a Battery adds 10 shots.
+  - **Why:** before, it was no faster than the free Space Knife (25 every 0.65 s) and ran dry after 2.5 kills.
+  - **Guard:** `RangedWeaponTests` checks these kill and ammo counts and that the rifle out-damages the knife.
 - The server also reads loadout slot configuration and enemy collision groups; the client reads crafting/cutscene lock names and `AUDIO.COMBAT`. [Server](../../src/server/Systems/RangedWeaponSystem.luau), [client](../../src/client/Controllers/RangedWeaponController.luau).
 
 ## Known issues

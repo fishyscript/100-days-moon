@@ -15,6 +15,8 @@ local SKY = CONFIG.SKY_STAGE
 local DUST = CONFIG.GROUND_DUST
 local HIT_POSITION: Vector3 = CONFIG.SHUTTLE.KEYS[#CONFIG.SHUTTLE.KEYS].position
 local TRAIL_OFFSET = CFrame.new(SKY.FIRE_TRAIL_OFFSET)
+local IMPACT = SKY.IMPACT
+local FIREBALL = SKY.FIREBALL
 
 export type Effects = {
 	landing: CFrame,
@@ -29,6 +31,13 @@ export type Effects = {
 	dustTemplate: Instance?,
 	nextDust: number,
 	handles: { VFXEmit.Handle },
+	-- Timing-pass stand-in for the ground impact effect.
+	impactFlash: BasePart,
+	impactLight: PointLight,
+	impactShown: boolean,
+	-- Timing-pass stand-in for the falling fireball.
+	fireball: BasePart,
+	fireballShown: boolean,
 }
 
 local Effects = {}
@@ -55,13 +64,51 @@ end
 
 local SHOT_CAMERA = findShotCamera()
 
-local function stageFrame(effects: Effects, point: Vector3): CFrame
-	return effects.landing * CFrame.new(ShotRules.GetSkyStagePoint(SHOT_CAMERA, point, SKY.SCALE))
+local function stageFrame(effects: Effects, point: Vector3, scale: number?): CFrame
+	return effects.landing * CFrame.new(ShotRules.GetSkyStagePoint(SHOT_CAMERA, point, scale or SKY.SCALE))
+end
+
+local function makeImpactFlash(parent: Instance): (BasePart, PointLight)
+	local flash = Instance.new("Part")
+	flash.Name = "ImpactFlash"
+	flash.Shape = Enum.PartType.Ball
+	flash.Size = Vector3.one * IMPACT.START_DIAMETER
+	flash.Color = IMPACT.COLOR
+	flash.Material = Enum.Material.Neon
+	flash.Transparency = 1
+	flash.CastShadow = false
+	flash.Anchored = true
+	flash.CanCollide, flash.CanQuery, flash.CanTouch = false, false, false
+	flash.Parent = parent
+	local light = Instance.new("PointLight")
+	light.Range = IMPACT.LIGHT_RANGE
+	light.Brightness = 0
+	light.Color = IMPACT.COLOR
+	light.Parent = flash
+	return flash, light
 end
 
 function Effects.New(landing: CFrame, parent: Instance): Effects
 	local hitTemplate = findTemplate(SKY.HIT_EFFECT)
 	local impact = if hitTemplate then hitTemplate:GetAttribute("ImpactTime") else nil
+	local impactFlash, impactLight = makeImpactFlash(parent)
+	local fireball = Instance.new("Part")
+	fireball.Name = "Fireball"
+	fireball.Shape = Enum.PartType.Ball
+	fireball.Size = Vector3.one * FIREBALL.DIAMETER
+	fireball.Color = FIREBALL.COLOR
+	fireball.Material = Enum.Material.Neon
+	fireball.Transparency = 1
+	fireball.CastShadow = false
+	fireball.Anchored = true
+	fireball.CanCollide, fireball.CanQuery, fireball.CanTouch = false, false, false
+	local fireLight = Instance.new("PointLight")
+	fireLight.Range = FIREBALL.LIGHT_RANGE
+	fireLight.Brightness = FIREBALL.LIGHT_BRIGHTNESS
+	fireLight.Color = FIREBALL.COLOR
+	fireLight.Enabled = false
+	fireLight.Parent = fireball
+	fireball.Parent = parent
 	return {
 		landing = landing,
 		parent = parent,
@@ -75,6 +122,11 @@ function Effects.New(landing: CFrame, parent: Instance): Effects
 		dustTemplate = findTemplate(DUST.EFFECT),
 		nextDust = 1,
 		handles = {},
+		impactFlash = impactFlash,
+		impactLight = impactLight,
+		impactShown = false,
+		fireball = fireball,
+		fireballShown = false,
 	}
 end
 
@@ -127,6 +179,30 @@ local function playDust(effects: Effects, elapsed: number, cue: number)
 	end
 end
 
+-- Swells and fades where the ship hits the ground. The ship holds its last pose after the
+-- fall, so its position is the impact point.
+local function updateImpact(effects: Effects, elapsed: number, ship: CFrame)
+	local since = elapsed - IMPACT.AT
+	local shown = since >= 0 and since < IMPACT.FLASH_SECONDS
+	if not shown then
+		if effects.impactShown then
+			effects.impactShown = false
+			effects.impactFlash.Transparency = 1
+			effects.impactLight.Brightness = 0
+		end
+		return
+	end
+	if not effects.impactShown then
+		effects.impactShown = true
+		effects.impactFlash.CFrame = stageFrame(effects, ship.Position, SKY.NEAR_SCALE)
+	end
+	local alpha = since / IMPACT.FLASH_SECONDS
+	effects.impactFlash.Size = Vector3.one
+		* (IMPACT.START_DIAMETER + (IMPACT.END_DIAMETER - IMPACT.START_DIAMETER) * math.sqrt(alpha))
+	effects.impactFlash.Transparency = alpha * alpha
+	effects.impactLight.Brightness = IMPACT.LIGHT_BRIGHTNESS * (1 - alpha)
+end
+
 -- Runs every frame of the cutscene. `ship` is the shuttle's frame in the landing frame.
 function Effects.Update(effects: Effects, elapsed: number, ship: CFrame)
 	local dustCue = DUST.AT[effects.nextDust]
@@ -141,9 +217,27 @@ function Effects.Update(effects: Effects, elapsed: number, ship: CFrame)
 	end
 	local trail, part = effects.trail, effects.trailPart
 	if trail and part and not trail.finished then
-		-- The trail's particles stay where they were emitted, so moving it draws the fall.
-		part.CFrame = stageFrame(effects, (ship * TRAIL_OFFSET).Position)
+		if elapsed >= IMPACT.AT then
+			effects.trail, effects.trailPart = nil, nil
+			trail:stop()
+		else
+			-- The trail's particles stay where they were emitted, so moving it draws the fall.
+			part.CFrame = stageFrame(effects, (ship * TRAIL_OFFSET).Position)
+		end
 	end
+	local falling = elapsed >= SKY.HIT_AT and elapsed < IMPACT.AT
+	if falling ~= effects.fireballShown then
+		effects.fireballShown = falling
+		effects.fireball.Transparency = if falling then 0 else 1
+		local light = effects.fireball:FindFirstChildOfClass("PointLight")
+		if light then
+			light.Enabled = falling
+		end
+	end
+	if falling then
+		effects.fireball.CFrame = stageFrame(effects, ship.Position, SKY.NEAR_SCALE)
+	end
+	updateImpact(effects, elapsed, ship)
 end
 
 function Effects.Stop(effects: Effects)

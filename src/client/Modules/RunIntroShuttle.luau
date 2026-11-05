@@ -22,8 +22,14 @@ local HINGE_FRAME = CFrame.new(RAMP.HINGE)
 local POD_FRAME = CFrame.new(POD.CENTER)
 local POD_TUMBLE_RADIANS_PER_SECOND = math.rad(POD.TUMBLE_DEGREES_PER_SECOND)
 local CABIN_OFF_AT: number = RAMP.CLOSES_AT + RAMP.CLOSE_SECONDS
+local CHASE = SHUTTLE.CHASE
+local APPROACH_AT: number = SHUTTLE.KEYS[1].at
+local IMPACT_AT: number = CONFIG.SKY_STAGE.IMPACT.AT
 
 export type Shuttle = {
+	model: Model,
+	parent: Instance,
+	landed: boolean,
 	parts: { BasePart },
 	offsets: { CFrame },
 	frames: { CFrame },
@@ -193,6 +199,9 @@ function Shuttle.Build(parent: Instance): Shuttle?
 
 	model.Parent = parent
 	return {
+		model = model,
+		parent = parent,
+		landed = false,
 		parts = parts,
 		offsets = offsets,
 		frames = table.create(#parts, CFrame.identity),
@@ -223,13 +232,15 @@ local function updateLights(shuttle: Shuttle, elapsed: number)
 			light.Enabled = cabinOn
 		end
 	end
-	local thrusterOn = elapsed < THRUSTER.LANDS_AT or (elapsed >= THRUSTER.LIFTS_AT and elapsed < POD.BREAKS_AT)
+	local inChase = elapsed <= CHASE.ENDS_AT
+	local climbing = elapsed >= THRUSTER.LIFTS_AT and elapsed < POD.BREAKS_AT
+	local thrusterOn = (elapsed >= APPROACH_AT and elapsed < THRUSTER.LANDS_AT) or climbing
 	if thrusterOn ~= shuttle.thrusterOn then
 		shuttle.thrusterOn = thrusterOn
 		shuttle.thrusterLight.Enabled = thrusterOn
 		setJets(shuttle.liftJets, thrusterOn)
 	end
-	local mainOn = elapsed >= THRUSTER.LIFTS_AT and elapsed < POD.BREAKS_AT
+	local mainOn = inChase or climbing
 	if mainOn ~= shuttle.mainOn then
 		shuttle.mainOn = mainOn
 		setJets(shuttle.mainJets, mainOn)
@@ -251,6 +262,15 @@ end
 
 -- Runs every frame of the cutscene, so it reuses the frames table.
 function Shuttle.Update(shuttle: Shuttle, hull: CFrame, elapsed: number)
+	-- Gone once it hits the ground; the impact flash takes its place.
+	local landed = elapsed >= IMPACT_AT
+	if landed ~= shuttle.landed then
+		shuttle.landed = landed
+		shuttle.model.Parent = if landed then nil else shuttle.parent
+	end
+	if landed then
+		return
+	end
 	local frames, offsets = shuttle.frames, shuttle.offsets
 	for index = 1, shuttle.rampFirst - 1 do
 		frames[index] = hull * offsets[index]
@@ -271,6 +291,11 @@ function Shuttle.Update(shuttle: Shuttle, hull: CFrame, elapsed: number)
 	end
 	Workspace:BulkMoveTo(shuttle.parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	updateLights(shuttle, elapsed)
+end
+
+-- The model leaves the scene folder at impact, so the folder can't destroy it.
+function Shuttle.Destroy(shuttle: Shuttle)
+	shuttle.model:Destroy()
 end
 
 return table.freeze(Shuttle)

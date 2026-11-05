@@ -2,17 +2,26 @@
 
 ## Purpose
 
-Plays the 33.4-second cutscene at the start of every run: the shuttle lands, the crew walks out, and the shuttle lifts off and is shot down. The crew then walks slowly toward the camp as the camera pulls out and the game title fades in with the music's crescendo, before the screen fades to black and the game starts. It runs inside the opening's Blackout phase, and everything on screen is client-local. As of 2026-11-01 the shuttle and all the effects are real. Parts still stand in for the crew and camp lights, and the captions and Skip use a plain look. Since 2026-11-05 eight sound effects play with the picture as well as the music (see below). `USE_STAND_IN` keeps it in Studio only. Source: [approved spec](../specs/run-intro-cutscene.md).
+Plays the 63.9-second cutscene at the start of every run (revision 2, 2026-11-05):
+- the camera chases the shuttle toward the Moon;
+- inside the cabin the party sits strapped in while the pilot and Control explain the mission;
+- the shuttle lands, the crew walks out, and it lifts off and is shot down;
+- the screen shakes and blurs, then the fireball falls and hits the ground on the horizon as the radio dies;
+- the crew walks away from camp, toward the crash, as the camera pulls back and the game title fades in with the music's crescendo, before the screen fades to black and the game starts.
+
+It runs inside the opening's Blackout phase, and everything on screen is client-local. The crew are copies of the party's own characters, with the local player in the centre. The shuttle, the hit and the trail are real. Stand-ins remain for the cabin set, the pilot's look, the fireball and the ground impact, and the captions stand in for voice lines. The captions and Skip use a plain look. `USE_STAND_IN` keeps it in Studio only. Source: [spec, revision 2](../specs/run-intro-cutscene.md#revision-2-proposed-2026-11-05).
 
 ## Code
 
-- [RunIntroSystem](../../src/server/Systems/RunIntroSystem.luau) (priority 101): the `Off`/`Idle → Pending → Playing → Finished` state machine, the landing site, the bounded wait for clients, skip votes and the cinematic flag.
+- [RunIntroSystem](../../src/server/Systems/RunIntroSystem.luau) (priority 101): the `Off`/`Idle → Pending → Playing → Finished` state machine, the landing site, the bounded wait for clients, skip votes and the cinematic flag. It also copies each required crew member's character into `ReplicatedStorage.RunIntroCrew`: before Pending, and again just before Playing for anyone new, dropping leavers. A missing character uses `RescueAstronautTemplate`, marked `FromTemplate` and swapped for the real character at the second copy if it has loaded by then. The template is also the `Pilot`. Copies are anchored at the root, can't collide, and have scripts, tools, sounds, prompts, GUIs, constraints and body movers stripped. The folder is cleared on finish, on cancel and in `Prepare`.
 - [RunOpeningSystem](../../src/server/Systems/RunOpeningSystem.luau): `beginRunOpening` calls `Prepare` before Blackout's only publish, then `Begin`. Its `waitForIntro` follows `IsFinished` in place of a fixed timestamp, so a skip works, and keeps retrying `placeInitialParticipant`.
 - [RunIntroController](../../src/client/Controllers/RunIntroController.luau) (priority 97, after RaidCutsceneController, whose `Init` resets the shared fade store): the black backdrop, leases, camera, captions and Skip.
 - [RunIntroShuttle](../../src/client/Modules/RunIntroShuttle.luau): a client-local clone of `Shared.Assets.Cinematics.RunIntro.Shuttle_Selene12`. It moves the hull, swings the ramp about its hinge, breaks the left pod away at the hit and runs the ship's lights and thruster jets. Without the template, the intro plays with no ship and logs a warning. Brief: [shuttle-selene-12](../assets/shuttle-selene-12.md). Installer: [tools/model-install](../../tools/model-install/README.md#selene-12-shuttle).
-- [RunIntroEffects](../../src/client/Modules/RunIntroEffects.luau): plays `ShuttleGroundDust`, `SkyStreakHit` and `ShuttleFireTrail` through [VFXEmit](VFXEmit.md) and moves the trail with the falling ship. Sky effects play on a stage scaled toward shot 5's held camera, so the Atmosphere can't wash them out. Brief: [run-intro-vfx](../assets/run-intro-vfx.md).
+- [RunIntroEffects](../../src/client/Modules/RunIntroEffects.luau): plays `ShuttleGroundDust`, `SkyStreakHit` and `ShuttleFireTrail` through [VFXEmit](VFXEmit.md) and moves the trail with the falling ship. Sky effects play on a stage scaled toward `TheHit`'s held camera, so the Atmosphere can't wash them out. The stand-in fireball and impact flash use a nearer stage (`SKY_STAGE.NEAR_SCALE`), which draws them in front of the ridges a low camera sees at the horizon. Brief: [run-intro-vfx](../assets/run-intro-vfx.md).
 - [RunIntroWrecks](../../src/client/Modules/RunIntroWrecks.luau): hides the `CrashedCargoLander` POIs on this client for the intro, because they're the ship players are about to watch crash. It sets `LocalTransparencyModifier` on their parts, catches parts that stream in late, and restores them in `restoreScene`, under black. Collision and the server's POIs don't change.
-- [RunIntroStandIn](../../src/client/Modules/RunIntroStandIn.luau): the Part crew and camp lights. It goes when the crew is real.
+- [RunIntroStandIn](../../src/client/Modules/RunIntroStandIn.luau): builds and updates the scene (shuttle, cabin, crew, effects, and the light that follows the crew).
+- [RunIntroCabin](../../src/client/Modules/RunIntroCabin.luau): the timing-pass crew bay and cockpit, made of parts, `CABIN.OFFSET` above the landing site. It's parented only during the cabin shots, because the chase flies toward its Moon backdrop.
+- [RunIntroCrew](../../src/client/Modules/RunIntroCrew.luau): copies the server's crew models, checks each one (a Model with a Humanoid and a root, at most `CREW.MAX_PARTS` parts), puts the local player in slot 1 and the others in the server's `Order` (`RunIntroShotRules.CompareCrew`, which sorts a NaN or non-number order last), then sits, walks or idles them by moving the anchored root. A slot change moves a seated actor again. New copies are picked up `CREW.REFRESH_DELAY_SECONDS` after they arrive, so their parts have replicated. The pilot sits in the cockpit until the cabin shots end.
 - [RunIntroTimeline](../../src/shared/Modules/RunIntroTimeline.luau): plans, skip plans and phases. [RunIntroShotRules](../../src/shared/Modules/RunIntroShotRules.luau): camera, shuttle, ramp and crew poses as pure functions of elapsed time, plus site scoring. [RunIntroRequestRules](../../src/shared/Modules/RunIntroRequestRules.luau): packet validation.
 - [RunIntroStore](../../src/shared/UI/Foundation/RunIntroStore.luau) and [RunIntroOverlay](../../src/shared/UI/Foundation/RunIntroOverlay.luau): caption and Skip UI, mounted by [FoundationUIClient](../../src/shared/UI/Foundation/FoundationUIClient.luau) in its own preserved ScreenGui above the fade. The lobby mounts it too, where it stays inert.
 - Tests: [timeline](../../src/server/Tests/RunIntroTimelineTests.luau), [shot rules](../../src/server/Tests/RunIntroShotRulesTests.luau) and [requests](../../src/server/Tests/RunIntroRequestTests.luau), in the default [rules run](../../tools/expedition-integration/run-rules-tests.mjs). The shot tests check that no spawn slot appears in any shot, at aspect ratios from 4:3 to 21:9, at every landing distance and bearing.
@@ -29,15 +38,26 @@ The order matters, because the loader, the fade and the lease all conflict:
 
 ## The last shot
 
-`TheWalk` is the only shot that faces camp, so it's marked `showsCamp`. For that shot the client hides every real character with `LocalTransparencyModifier`, refreshing once a second for parts that arrive late, and shows them again under black. The camera follows the crew until `moveStartsAt`, then pulls back and up. The title is laid out at a fixed size in [RunIntroOverlay](../../src/shared/UI/Foundation/RunIntroOverlay.luau) and enlarged with a `UIScale`, because Roblox caps `TextSize` at 100. It stays up through the fade to black, then fades out. Skip goes away when the title starts. A skip before then cuts the title and music short.
+In `TheWalk` the crew walk away from camp (`CREW.WALK_OUT_DIRECTION`, toward the crash), so the camp's red emergency light stays behind the camera. The human found walking toward it made no sense (chat, 2026-11-05). The shot starts close behind slot 1, the local player. The pull-back rises over the camp, so the shot is still marked `showsCamp`, and the client hides every real character with `LocalTransparencyModifier`, refreshing once a second for parts that arrive late. They show again under black. The camera follows the crew until `moveStartsAt`, then pulls back and up. The title is laid out at a fixed size in [RunIntroOverlay](../../src/shared/UI/Foundation/RunIntroOverlay.luau) and enlarged with a `UIScale`, because Roblox caps `TextSize` at 100. It stays up through the fade to black, then fades out. Skip goes away when the title starts. A skip before then cuts the title and music short.
 
 The music plays from `RUN_INTRO.MUSIC.STARTS_AT` in a `RunIntroMusic` folder, which [AudioMixer](../../src/shared/Modules/AudioMixer.luau) routes to the Music volume. `HUDConfig.RUN_INTRO.TITLE` sets the fade, and full visibility should sit on the chosen take's peak.
+
+## Camera spaces, shake and blur
+
+Each shot's poses are in its `space`: the landing frame (default), the shuttle's frame (`Ship`, for the chase), or the cabin frame (`Cabin`). `TheFall` keeps `TheHit`'s position and only turns to track the ship (`tracksShuttle`), so the sky stage keeps its line of sight. It opens on the hit's framing and eases onto the ship over `trackBlendSeconds` (`GetTrackingTarget`), so the cut doesn't jump. A test checks that this camera shows no spawn slot whichever way the ship falls. `RunIntroShotRules.GetShake` returns a camera offset sampled from scene time, the same on every client: a light rumble in the chase, and a decaying shake for 3 s after the hit. It's off under reduced motion or with the `CameraShake` setting off. `GetBlurSize` drives a `BlurEffect` in Lighting, `RunIntroBlur`, which rises after the hit and eases back, at half strength under reduced motion. The blur is destroyed in `restoreScene`.
 
 ## Sound effects
 
 `RUN_INTRO.SOUNDS` lists the clips (asset ID, volume, take length) and the cues (clip, start time). [RunIntroTimeline](../../src/shared/Modules/RunIntroTimeline.luau) `BuildSoundCues` sorts the cues and adds a `RadioSquelch` at each caption's start, so the first one plays over the black at 0.6 s. The client makes one `Sound` per cue in a `RunIntroSounds` folder, which AudioMixer routes to the SFX volume, and preloads them with the shuttle and the music. A clip with no asset ID is left out.
 
-Each start time comes from the decoded take, so its loud moment lands on the picture: the descent's tail dies away as the lift jets cut at 6.4 s, the touchdown thud lands on 6.4 s, the ramp's latch clunks at 8.5 s, and liftoff ignites at 13.6 s and fades out by the hit at 19.2 s, where the sky explosion and the radio cut play. The radio cut also fills `GameConfig.AUDIO.ONBOARDING_V2.RADIO_INTERFERENCE` for first contact. The camp power-down starts with the lights' flicker at 23.0 s. The tests check these against the shuttle and sky-stage config. Source: the human's picks (chat, 2026-11-05) and the envelopes in [sound-effects](../assets/sound-effects.md).
+Each start time comes from the decoded take, so its loud moment lands on the picture. In revision 2's timing:
+- the descent's tail dies away as the lift jets cut at touchdown, 26.1 s, and the touchdown thud lands on 26.1 s;
+- the ramp's latch clunks as it opens at 28.6 s and as it closes at 35.5 s;
+- liftoff ignites at 36.4 s and fades out before its take ends;
+- the sky explosion plays on the hit at 43.2 s, cutting the pilot off;
+- the radio cut plays as the ship hits the ground at 51.0 s.
+
+The radio cut also fills `GameConfig.AUDIO.ONBOARDING_V2.RADIO_INTERFERENCE` for first contact. The camp power-down was removed with the camp ending, and its upload is unused. The tests check these times against the shuttle and sky-stage config. Source: the human's picks (chat, 2026-11-05) and the envelopes in [sound-effects](../assets/sound-effects.md).
 
 A late client skips a one-shot it missed by more than `LATEST_START_SECONDS`, and joins the descent and liftoff part-way (`SEEKS`), re-seeking once the take loads, like the music. A skip or cancel fades every intro sound out over `SKIP_FADE_SECONDS` and starts no more. They're destroyed with the session. Played in Studio on 2026-11-05: every cue fired within 0.05 s, and a skip faded liftoff out ([results](../specs/run-intro-cutscene.md#sound-wiring-results-2026-11-05)). The volumes are first guesses from the decoded levels, and the human hasn't judged them by ear yet (verify).
 
@@ -49,7 +69,7 @@ Skip needs everyone connected, excluding `RejoiningRun`. It opens 1.5 s after th
 
 ## Config
 
-[RunIntroConfig](../../src/shared/Config/RunIntroConfig.luau), exposed as `GameConfig.RUN_INTRO`: timings, `SHOTS`, `SHUTTLE`, `CREW`, `LANDING` and `STAND_IN`. Caption copy and Skip layout are in `HUDConfig.RUN_INTRO`. Poses use the landing frame: the origin is the hull centre on the ground, -Z is the nose (away from camp) and +Z is toward camp.
+[RunIntroConfig](../../src/shared/Config/RunIntroConfig.luau), exposed as `GameConfig.RUN_INTRO`: timings, `SHOTS`, `SHAKE`, `BLUR`, `CABIN`, `SHUTTLE` (including `CHASE`), `SKY_STAGE` (including the `FIREBALL` and `IMPACT` stand-ins), `SOUNDS`, `CREW`, `PILOT` and `LANDING`. Caption copy and Skip layout are in `HUDConfig.RUN_INTRO`. Poses use the landing frame: the origin is the hull centre on the ground, -Z is the nose (away from camp) and +Z is toward camp.
 
 ## Studio
 
@@ -57,6 +77,8 @@ Skip needs everyone connected, excluding `RejoiningRun`. It opens 1.5 s after th
 
 ## Known issues
 
+- The crew copies have only been seen solo. A party of 2 to 6, large or layered avatars, and a crew member whose character hadn't loaded are unchecked (verify).
+- The chase has no sense of speed yet: the stars don't move, and the trails come in build step 4.
 - Only the solo path has been played. Two-client skip, late joins, a rejoin and a run ending mid-intro are covered by rules and code review only (verify).
 - Phone, tablet and portrait-free narrow screens are unchecked on a device (verify). Only the fixed Studio seed 104729 has been played; the spec asks for five (verify).
 - The effects come from Studio-owned templates, so a place without them plays the scene with no effects and logs a warning.

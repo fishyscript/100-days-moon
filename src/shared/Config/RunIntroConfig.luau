@@ -1,14 +1,40 @@
 --!strict
 
--- Run intro cutscene (docs/specs/run-intro-cutscene.md). Times are seconds from StartAt.
--- Poses are in the landing frame: the origin is the hull centre on the ground, -Z is the
--- ship's nose (away from camp), +Z is toward camp, and +X is right when facing the nose.
+-- Run intro cutscene, revision 2 (docs/specs/run-intro-cutscene.md). Times are seconds from
+-- StartAt. Poses are in the landing frame unless a shot names another space: the origin is
+-- the hull centre on the ground, -Z is the ship's nose (away from camp), +Z is toward camp,
+-- and +X is right when facing the nose.
 
 type SoundCue = { CLIP: string, AT: number, SEEKS: boolean?, FADE_OUT_AT: number?, FADE_SECONDS: number? }
+type Shot = {
+	id: string,
+	space: string?,
+	tracksShuttle: boolean?,
+	trackBlendSeconds: number?,
+	startsAt: number,
+	endsAt: number,
+	fieldOfView: number,
+	moveStartsAt: number?,
+	followsWalk: boolean?,
+	showsCamp: boolean?,
+	fromPosition: Vector3,
+	fromTarget: Vector3,
+	toPosition: Vector3,
+	toTarget: Vector3,
+}
+type ShakeWindow = {
+	STARTS_AT: number,
+	ENDS_AT: number,
+	AMPLITUDE_STUDS: number,
+	AMPLITUDE_DEGREES: number,
+	FREQUENCY: number,
+	DECAYS: boolean,
+}
 
 return table.freeze({
 	ENABLED = true,
-	-- Timing pass: Parts stand in for the shuttle and crew, and only Studio plays the intro.
+	-- Timing pass: parts stand in for the cabin and the effects still to come, and only Studio
+	-- plays the intro.
 	USE_STAND_IN = true,
 	TEMPLATE_PATH = { "Assets", "Cinematics", "RunIntro" },
 
@@ -22,7 +48,6 @@ return table.freeze({
 		LANDING_CFRAME = "RunIntroLandingCFrame",
 		WRECK_YAW = "RunIntroWreckYaw",
 		CREW_COUNT = "RunIntroCrewCount",
-		CAMP_DISTANCE = "RunIntroCampDistance",
 		SKIP_COUNT = "RunIntroSkipCount",
 		SKIP_NEEDED = "RunIntroSkipNeeded",
 	},
@@ -47,7 +72,7 @@ return table.freeze({
 	-- Catches hair and suit parts that arrive while the real characters are hidden.
 	CHARACTER_HIDE_REFRESH_SECONDS = 1,
 	OPENING_FADE_SECONDS = 0.5,
-	FADE_OUT_STARTS_AT = 31.4,
+	FADE_OUT_STARTS_AT = 61.9,
 	FADE_OUT_SECONDS = 1,
 	SKIP_FADE_SECONDS = 0.4,
 	RETURN_HOLD_SECONDS = 0.5,
@@ -56,11 +81,50 @@ return table.freeze({
 	REFERENCE_ASPECT = 16 / 9,
 	MAX_FIELD_OF_VIEW = 85,
 
+	-- `space` is the frame a shot's poses are in: Landing (default), Ship (follows the shuttle)
+	-- or Cabin. `tracksShuttle` aims at the falling ship instead of the targets, which stand in
+	-- for its path in checks.
 	SHOTS = {
 		{
-			id = "FinalApproach",
+			id = "Chase",
+			space = "Ship",
 			startsAt = 0.8,
-			endsAt = 5.3,
+			endsAt = 5.8,
+			fieldOfView = 62,
+			-- Behind and to the right, dropping back as the ship pulls ahead.
+			fromPosition = Vector3.new(16, 6, 34),
+			fromTarget = Vector3.new(0, 2, -6),
+			toPosition = Vector3.new(22, 9, 78),
+			toTarget = Vector3.new(0, 2, -12),
+		},
+		{
+			id = "CabinCrew",
+			space = "Cabin",
+			startsAt = 5.8,
+			endsAt = 12.3,
+			fieldOfView = 70,
+			-- From the cockpit doorway, looking back along the crew bay.
+			fromPosition = Vector3.new(0, 7.2, -3.4),
+			fromTarget = Vector3.new(0, 3, 12),
+			toPosition = Vector3.new(0, 6.6, -1.2),
+			toTarget = Vector3.new(0, 3.2, 12),
+		},
+		{
+			id = "Cockpit",
+			space = "Cabin",
+			startsAt = 12.3,
+			endsAt = 18.8,
+			fieldOfView = 62,
+			-- Over the pilot's right shoulder, toward the window.
+			fromPosition = Vector3.new(0.6, 5.5, -4.8),
+			fromTarget = Vector3.new(-2.2, 4.3, -16),
+			toPosition = Vector3.new(0.3, 5.3, -5.6),
+			toTarget = Vector3.new(-2.4, 4.2, -16),
+		},
+		{
+			id = "FinalApproach",
+			startsAt = 18.8,
+			endsAt = 24.8,
 			fieldOfView = 58,
 			fromPosition = Vector3.new(24, 3, 56),
 			fromTarget = Vector3.new(58, 120, -90),
@@ -69,8 +133,8 @@ return table.freeze({
 		},
 		{
 			id = "Touchdown",
-			startsAt = 5.3,
-			endsAt = 8.3,
+			startsAt = 24.8,
+			endsAt = 28.3,
 			fieldOfView = 50,
 			fromPosition = Vector3.new(38, 2.5, 6),
 			fromTarget = Vector3.new(0, 5, -3),
@@ -79,8 +143,8 @@ return table.freeze({
 		},
 		{
 			id = "Ramp",
-			startsAt = 8.3,
-			endsAt = 12.8,
+			startsAt = 28.3,
+			endsAt = 35.3,
 			fieldOfView = 52,
 			fromPosition = Vector3.new(20, 5, 56),
 			fromTarget = Vector3.new(0, 6, 30),
@@ -89,8 +153,8 @@ return table.freeze({
 		},
 		{
 			id = "Liftoff",
-			startsAt = 12.8,
-			endsAt = 17.3,
+			startsAt = 35.3,
+			endsAt = 41.3,
 			fieldOfView = 60,
 			fromPosition = Vector3.new(3, 6, 58),
 			fromTarget = Vector3.new(0, 12, 0),
@@ -99,8 +163,8 @@ return table.freeze({
 		},
 		{
 			id = "TheHit",
-			startsAt = 17.3,
-			endsAt = 21.8,
+			startsAt = 41.3,
+			endsAt = 45.8,
 			fieldOfView = 62,
 			fromPosition = Vector3.new(6, 2.2, 56),
 			fromTarget = Vector3.new(-60, 190, -260),
@@ -108,19 +172,116 @@ return table.freeze({
 			toTarget = Vector3.new(-60, 190, -260),
 		},
 		{
+			id = "TheFall",
+			startsAt = 45.8,
+			endsAt = 52.3,
+			fieldOfView = 58,
+			-- Same spot as the hit, so the sky stage keeps its line of sight; it only turns. It
+			-- opens on the hit's framing and turns onto the ship, instead of jumping to it.
+			tracksShuttle = true,
+			trackBlendSeconds = 1.2,
+			fromPosition = Vector3.new(6, 2.2, 56),
+			fromTarget = Vector3.new(-60, 190, -260),
+			toPosition = Vector3.new(6, 2.2, 56),
+			toTarget = Vector3.new(10, 0, -1150),
+		},
+		{
 			id = "TheWalk",
-			startsAt = 21.8,
-			endsAt = 32.4,
+			startsAt = 52.3,
+			endsAt = 62.9,
 			fieldOfView = 60,
-			-- Follows close behind the crew, then pulls back and up as the title comes in.
-			moveStartsAt = 25.2,
+			-- Starts close behind the centre astronaut (the local player), then pulls back and
+			-- up as the title comes in. The crew walk away from camp, toward the crash, so the
+			-- camp's red emergency light stays behind the camera.
+			moveStartsAt = 54,
 			followsWalk = true,
-			-- Faces camp, so the real characters are hidden for this shot.
+			-- The pull-back rises over the camp, so the real characters are hidden anyway.
 			showsCamp = true,
-			fromPosition = Vector3.new(2.5, 6.5, 37),
-			fromTarget = Vector3.new(0, 4, 62),
-			toPosition = Vector3.new(0, 46, 2),
-			toTarget = Vector3.new(0, 10, 85),
+			fromPosition = Vector3.new(-1.6, 5.8, 54.4),
+			fromTarget = Vector3.new(0.4, 4.6, 36),
+			toPosition = Vector3.new(0, 46, 96),
+			toTarget = Vector3.new(0, 10, 13),
+		},
+	} :: { Shot },
+
+	-- Shakes are sampled from scene time, so every client shakes the same way.
+	SHAKE = {
+		WINDOWS = {
+			{
+				STARTS_AT = 0.8,
+				ENDS_AT = 5.8,
+				AMPLITUDE_STUDS = 0.12,
+				AMPLITUDE_DEGREES = 0.25,
+				FREQUENCY = 6,
+				DECAYS = false,
+			},
+			{
+				STARTS_AT = 43.2,
+				ENDS_AT = 46.2,
+				AMPLITUDE_STUDS = 0.5,
+				AMPLITUDE_DEGREES = 1.6,
+				FREQUENCY = 11,
+				DECAYS = true,
+			},
+		} :: { ShakeWindow },
+		RAMP_IN_SECONDS = 0.1,
+	},
+	BLUR = {
+		NAME = "RunIntroBlur",
+		STARTS_AT = 43.2,
+		RISE_SECONDS = 0.25,
+		HOLD_SECONDS = 0.6,
+		FALL_SECONDS = 2.15,
+		SIZE = 22,
+		REDUCED_MOTION_SCALE = 0.5,
+	},
+
+	-- The crew bay and cockpit, built far above the map so the window looks out on space.
+	-- Cabin frame: origin on the floor centre, -Z toward the cockpit.
+	CABIN = {
+		OFFSET = Vector3.new(0, 2500, 0),
+		SIZE = Vector3.new(16, 10, 26),
+		COCKPIT_Z = -4,
+		DOOR_WIDTH_STUDS = 5,
+		WINDOW_BOTTOM = 3,
+		WINDOW_TOP = 8,
+		BENCH_X = 6.6,
+		BENCH_SIZE = Vector3.new(1.8, 1.4, 12),
+		BENCH_Z = 5,
+		CONSOLE_SIZE = Vector3.new(12, 2.6, 2),
+		CONSOLE_Z = -11.8,
+		WALL_THICKNESS = 0.5,
+		LINTEL_HEIGHT = 2,
+		WALL_COLOR = Color3.fromRGB(196, 186, 160),
+		TRIM_COLOR = Color3.fromRGB(54, 56, 58),
+		BENCH_COLOR = Color3.fromRGB(122, 136, 112),
+		GLASS_COLOR = Color3.fromRGB(150, 190, 210),
+		GLASS_TRANSPARENCY = 0.85,
+		LIGHTS = {
+			{ POSITION = Vector3.new(0, 9.4, 5), RANGE = 24, BRIGHTNESS = 1.4, COLOR = Color3.fromRGB(214, 228, 255) },
+			{
+				POSITION = Vector3.new(0, 8.8, -8.5),
+				RANGE = 16,
+				BRIGHTNESS = 1.4,
+				COLOR = Color3.fromRGB(255, 196, 140),
+			},
+		},
+		-- Seats face across the bay; 1 is the centre seat, where the local player sits.
+		SEATS = {
+			{ POSITION = Vector3.new(-6.1, 1.4, 5), FACING = 1 },
+			{ POSITION = Vector3.new(6.1, 1.4, 5), FACING = -1 },
+			{ POSITION = Vector3.new(-6.1, 1.4, 1.8), FACING = 1 },
+			{ POSITION = Vector3.new(6.1, 1.4, 1.8), FACING = -1 },
+			{ POSITION = Vector3.new(-6.1, 1.4, 8.2), FACING = 1 },
+			{ POSITION = Vector3.new(6.1, 1.4, 8.2), FACING = -1 },
+		},
+		PILOT_SEAT = Vector3.new(-2.8, 1.6, -9.2),
+		PILOT_SEAT_SIZE = Vector3.new(2.2, 1.6, 2.2),
+		-- A dim Moon that fills the window in the cockpit shot.
+		MOON = {
+			POSITION = Vector3.new(500, -700, -2600),
+			DIAMETER = 2000,
+			COLOR = Color3.fromRGB(118, 116, 124),
 		},
 	},
 
@@ -128,22 +289,30 @@ return table.freeze({
 		TEMPLATE_NAME = "Shuttle_Selene12",
 		ROOT_NAME = "Root",
 		PART_ATTRIBUTE = "ShuttlePart",
+		-- Flies nose first in a straight line, high above the basin, for the opening chase.
+		CHASE = {
+			STARTS_AT = 0.8,
+			ENDS_AT = 5.8,
+			FROM = Vector3.new(1400, 2900, -6000),
+			TO = Vector3.new(800, 1900, -3800),
+		},
 		-- `hold` keeps the ship still through a key, so it settles instead of overshooting.
 		KEYS = {
-			{ at = 0, position = Vector3.new(190, 340, -300), yaw = 40, pitch = 8, roll = 0 },
-			{ at = 2.6, position = Vector3.new(96, 170, -150), yaw = 26, pitch = 5, roll = -4 },
-			{ at = 4.6, position = Vector3.new(26, 56, -40), yaw = 10, pitch = 2, roll = -2 },
-			{ at = 6.4, position = Vector3.zero, yaw = 0, pitch = 0, roll = 0, hold = true },
-			{ at = 13.6, position = Vector3.zero, yaw = 0, pitch = 0, roll = 0, hold = true },
-			{ at = 15.2, position = Vector3.new(0, 26, -4), yaw = 0, pitch = 4, roll = 0 },
-			{ at = 17.3, position = Vector3.new(0, 150, -120), yaw = 0, pitch = 24, roll = 0 },
-			{ at = 19.2, position = Vector3.new(10, 290, -260), yaw = 0, pitch = 34, roll = 0 },
+			{ at = 17.7, position = Vector3.new(190, 340, -300), yaw = 40, pitch = 8, roll = 0 },
+			{ at = 21.2, position = Vector3.new(96, 170, -150), yaw = 26, pitch = 5, roll = -4 },
+			{ at = 23.9, position = Vector3.new(26, 56, -40), yaw = 10, pitch = 2, roll = -2 },
+			{ at = 26.1, position = Vector3.zero, yaw = 0, pitch = 0, roll = 0, hold = true },
+			{ at = 36.4, position = Vector3.zero, yaw = 0, pitch = 0, roll = 0, hold = true },
+			{ at = 38.5, position = Vector3.new(0, 26, -4), yaw = 0, pitch = 4, roll = 0 },
+			{ at = 41.3, position = Vector3.new(0, 150, -120), yaw = 0, pitch = 24, roll = 0 },
+			{ at = 43.2, position = Vector3.new(10, 290, -260), yaw = 0, pitch = 34, roll = 0 },
 		},
+		-- Ends on the ground: the impact is seen on the horizon.
 		FALL = {
-			STARTS_AT = 19.2,
-			ENDS_AT = 24.9,
+			STARTS_AT = 43.2,
+			ENDS_AT = 51,
 			DISTANCE_STUDS = 900,
-			END_HEIGHT_STUDS = 30,
+			END_HEIGHT_STUDS = 0,
 			DROP_EXPONENT = 1.6,
 			MAX_TURN_DEGREES = 25,
 			END_PITCH_DEGREES = -30,
@@ -155,16 +324,16 @@ return table.freeze({
 			LENGTH_STUDS = 10.3,
 			CLOSED_DEGREES = -90,
 			OPEN_DEGREES = 13.5,
-			OPENS_AT = 8.5,
-			OPEN_SECONDS = 1.3,
-			CLOSES_AT = 12.9,
-			CLOSE_SECONDS = 0.6,
+			OPENS_AT = 28.6,
+			OPEN_SECONDS = 2,
+			CLOSES_AT = 35.5,
+			CLOSE_SECONDS = 0.8,
 		},
 		-- Breaks away at the hit and leaves its pylon on the hull.
 		POD = {
 			PART = "EnginePodL",
 			CENTER = Vector3.new(-10.4, 8, 18),
-			BREAKS_AT = 19.2,
+			BREAKS_AT = 43.2,
 			DROP_STUDS_PER_SECOND = Vector3.new(-14, -26, 10),
 			TUMBLE_DEGREES_PER_SECOND = 140,
 		},
@@ -188,13 +357,14 @@ return table.freeze({
 		-- Lights the belly and the ground under the ship while it's in the air.
 		THRUSTER_LIGHT = {
 			OFFSET = Vector3.new(0, -4, 14),
-			LANDS_AT = 6.4,
-			LIFTS_AT = 13.6,
+			LANDS_AT = 26.1,
+			LIFTS_AT = 36.4,
 			RANGE_STUDS = 50,
 			BRIGHTNESS = 2.5,
 			COLOR = Color3.fromRGB(255, 176, 116),
 		},
-		-- Lift jets fire with the thruster light; the main engines join them for the climb.
+		-- Lift jets fire with the thruster light; the main engines burn through the chase and
+		-- join the lift jets for the climb.
 		JETS = {
 			TEMPLATE = "ShuttleThruster",
 			LIFT_SOURCE = "Lift",
@@ -212,7 +382,7 @@ return table.freeze({
 	-- Regolith blown out from under the ship as it comes down and as it lifts off.
 	GROUND_DUST = {
 		EFFECT = "ShuttleGroundDust",
-		AT = { 5.6, 13.6 },
+		AT = { 25.3, 36.4 },
 		LATEST_START_SECONDS = 0.4,
 	},
 
@@ -222,13 +392,35 @@ return table.freeze({
 		SHOT_ID = "TheHit",
 		SCALE = 0.3,
 		HIT_EFFECT = "SkyStreakHit",
-		HIT_AT = 19.2,
+		HIT_AT = 43.2,
 		FIRE_TRAIL_EFFECT = "ShuttleFireTrail",
-		FIRE_TRAIL_AT = 19.25,
-		FIRE_TRAIL_LATEST_AT = 21.4,
+		FIRE_TRAIL_AT = 43.25,
+		FIRE_TRAIL_LATEST_AT = 45.4,
 		-- At the left pod's torn pylon, in the shuttle's frame.
 		FIRE_TRAIL_OFFSET = Vector3.new(-6, 8, 18),
 		LATEST_START_SECONDS = 0.3,
+		-- The fireball and impact stand-ins sit on a closer stage, in front of the ridges a low
+		-- camera sees at the horizon: same line of sight, drawn over the terrain behind.
+		NEAR_SCALE = 0.12,
+		-- Stand-in for the falling fireball: the real ship is lost in the haze on the way down.
+		FIREBALL = {
+			DIAMETER = 5,
+			COLOR = Color3.fromRGB(255, 150, 70),
+			LIGHT_RANGE = 40,
+			LIGHT_BRIGHTNESS = 4,
+		},
+		-- Stand-in for the ground impact effect: a flash that swells and fades where the ship
+		-- comes down, on the stage.
+		IMPACT = {
+			AT = 51,
+			-- Over before the cut to the walk, whose camera would see the near stage.
+			FLASH_SECONDS = 1.2,
+			START_DIAMETER = 2,
+			END_DIAMETER = 14,
+			COLOR = Color3.fromRGB(255, 170, 90),
+			LIGHT_RANGE = 60,
+			LIGHT_BRIGHTNESS = 6,
+		},
 	},
 
 	MUSIC = {
@@ -238,8 +430,8 @@ return table.freeze({
 		ASSET_ID = "rbxassetid://139804600403543",
 		-- Above 1 because take 2 peaks at only 0.18 of full scale.
 		VOLUME = 2,
-		-- Take 2 peaks 5.6 s in, so this lands the peak on the title at 29.4.
-		STARTS_AT = 23.8,
+		-- Take 2 peaks 5.6 s in, so this lands the peak on the title at 59.9.
+		STARTS_AT = 54.3,
 		SKIP_FADE_SECONDS = 0.4,
 	},
 
@@ -264,43 +456,68 @@ return table.freeze({
 			SkyExplosion = { ASSET_ID = "rbxassetid://108585866752948", VOLUME = 1, LENGTH_SECONDS = 4 },
 			-- Loud all the way through, so it sits lower.
 			RadioCut = { ASSET_ID = "rbxassetid://133640907666416", VOLUME = 0.5, LENGTH_SECONDS = 2 },
-			-- Peaks at only 0.21 of full scale.
-			CampPowerDown = { ASSET_ID = "rbxassetid://78989453096654", VOLUME = 1.5, LENGTH_SECONDS = 3 },
 		},
 		-- AT is when the take starts. SEEKS lets a late client join a long sound part-way.
 		CUES = {
-			-- Its tail dies away 5.6 s in, as the lift jets cut at touchdown (6.4).
-			{ CLIP = "ShuttleDescent", AT = 0.8, SEEKS = true },
+			-- Its tail dies away 5.6 s in, as the lift jets cut at touchdown (26.1).
+			{ CLIP = "ShuttleDescent", AT = 20.5, SEEKS = true },
 			-- The thud is 0.2 s into the take.
-			{ CLIP = "Touchdown", AT = 6.2 },
-			-- The latch clunk is 0.15 s in, as the ramp starts down at 8.5.
-			{ CLIP = "RampHydraulics", AT = 8.35 },
-			-- Ignition at the first frame, with the lift jets. Faded out before the hit.
-			{ CLIP = "ShuttleLiftoff", AT = 13.6, SEEKS = true, FADE_OUT_AT = 18.8, FADE_SECONDS = 0.4 },
-			{ CLIP = "SkyExplosion", AT = 19.2 },
-			-- Cuts caption 3 off at the hit.
-			{ CLIP = "RadioCut", AT = 19.2 },
-			-- The camp lights start to flicker at 23.0 and go out at 24.4.
-			{ CLIP = "CampPowerDown", AT = 23 },
+			{ CLIP = "Touchdown", AT = 25.9 },
+			-- The latch clunk is 0.15 s in, as the ramp starts down at 28.6 and up at 35.5.
+			{ CLIP = "RampHydraulics", AT = 28.45 },
+			{ CLIP = "RampHydraulics", AT = 35.35 },
+			-- Ignition at the first frame, with the lift jets. Faded out before its take ends.
+			{ CLIP = "ShuttleLiftoff", AT = 36.4, SEEKS = true, FADE_OUT_AT = 41.9, FADE_SECONDS = 0.4 },
+			-- Cuts the pilot off mid-line.
+			{ CLIP = "SkyExplosion", AT = 43.2 },
+			-- The radio dies as the ship hits the ground.
+			{ CLIP = "RadioCut", AT = 51 },
 		} :: { SoundCue },
 	},
 
 	CREW = {
-		FIRST_STEP_AT = 9.9,
-		STAGGER_SECONDS = 0.3,
-		WALK_STUDS_PER_SECOND = 12,
-		TURN_AT = 12.9,
-		TURN_SECONDS = 0.7,
-		-- The last shot cuts to everyone already walking toward camp.
-		WALK_OUT_AT = 21.8,
+		SOURCE_FOLDER = "RunIntroCrew",
+		USER_ID_ATTRIBUTE = "UserId",
+		ORDER_ATTRIBUTE = "Order",
+		-- Marks a copy of the template, which the server swaps for the real character once
+		-- it has loaded.
+		FROM_TEMPLATE_ATTRIBUTE = "FromTemplate",
+		-- Lets a model's parts replicate before the client copies it.
+		REFRESH_DELAY_SECONDS = 0.5,
+		-- Hidden actors wait here, under the landing site, so their tracks stay loaded.
+		HIDDEN_OFFSET = Vector3.new(0, -400, 0),
+		TRACK_FADE_SECONDS = 0.2,
+		PILOT_NAME = "Pilot",
+		-- Copied by the server when a crew member has no character to clone, and for the pilot.
+		FALLBACK_TEMPLATE_NAME = "RescueAstronautTemplate",
+		-- A crew model with more parts than this is ignored, and the template stands in.
+		MAX_PARTS = 400,
+		SIT_ANIMATION = "rbxassetid://2506281703",
+		-- The walk clip's speed at a playback speed of 1, so the feet roughly keep up.
+		WALK_ANIMATION_STUDS_PER_SECOND = 12,
+		MIN_WALK_ANIMATION_SPEED = 0.4,
+		-- Where a seated root sits above the seat top (measured in Studio, 2026-11-05: the hips
+		-- rest on the bench).
+		SEATED_ROOT_HEIGHT = 0.9,
+		-- Seated in the cabin until the cabin shots end.
+		SEATED_UNTIL = 18.8,
+		FIRST_STEP_AT = 30.8,
+		STAGGER_SECONDS = 0.45,
+		WALK_STUDS_PER_SECOND = 8,
+		TURN_AT = 35.5,
+		TURN_SECONDS = 0.9,
+		-- The last shot cuts to everyone already walking away from camp, toward the crash.
+		WALK_OUT_DIRECTION = Vector3.new(0, 0, -1),
+		WALK_OUT_AT = 52.3,
 		WALK_OUT_STUDS_PER_SECOND = 2.4,
-		WALK_OUT_ENDS_AT = 32.4,
+		WALK_OUT_ENDS_AT = 62.9,
 		-- Along the hold, down the ramp to its foot, then on to each stand point.
 		PATH = {
 			Vector3.new(0, 2.4, 26),
 			Vector3.new(0, 2.4, 31),
 			Vector3.new(0, 0, 41),
 		},
+		-- 1 is the centre, where the local player stands.
 		STAND_POINTS = {
 			Vector3.new(0, 0, 49),
 			Vector3.new(-5, 0, 47.5),
@@ -309,6 +526,20 @@ return table.freeze({
 			Vector3.new(9.5, 0, 50),
 			Vector3.new(0, 0, 52.5),
 		},
+		GROUND_RAY_HEIGHT_STUDS = 40,
+		GROUND_RAY_DEPTH_STUDS = 80,
+		-- Moves with the crew, so they can be seen in the last shot.
+		LIGHT = {
+			OFFSET = Vector3.new(0, 9, 44),
+			RANGE_STUDS = 30,
+			BRIGHTNESS = 1.4,
+			COLOR = Color3.fromRGB(206, 216, 240),
+		},
+	},
+
+	PILOT = {
+		VISOR_PART = "HelmetVisor",
+		VISOR_COLOR = Color3.fromRGB(255, 140, 40),
 	},
 
 	LANDING = {
@@ -333,37 +564,6 @@ return table.freeze({
 			HEIGHT_SPREAD = 1,
 			BLOCKED_CAMERA = 0.75,
 			WRECK_OVERSHOOT = 0.5,
-		},
-	},
-
-	-- Removed with USE_STAND_IN once the crew is in.
-	STAND_IN = {
-		BODY_SIZE = Vector3.new(2.6, 4.4, 1.6),
-		BODY_CENTER_Y = 2.2,
-		HELMET_DIAMETER = 2.2,
-		HELMET_CENTER_Y = 5.3,
-		SUIT_COLOR = Color3.fromRGB(226, 224, 218),
-		HELMET_COLOR = Color3.fromRGB(214, 186, 112),
-		GROUND_RAY_HEIGHT_STUDS = 40,
-		GROUND_RAY_DEPTH_STUDS = 80,
-
-		-- Moves with the crew, so they can be seen in the last shot.
-		LIGHT = {
-			OFFSET = Vector3.new(0, 9, 44),
-			RANGE_STUDS = 30,
-			BRIGHTNESS = 1.4,
-			COLOR = Color3.fromRGB(206, 216, 240),
-		},
-		-- Offsets are from the camp centre, in the landing frame.
-		CAMP_LIGHTS = {
-			OFFSETS = { Vector3.new(-16, 8, 6), Vector3.new(16, 8, 6), Vector3.new(0, 11, 20) },
-			SIZE_STUDS = 1.4,
-			COLOR = Color3.fromRGB(235, 240, 255),
-			RANGE_STUDS = 30,
-			BRIGHTNESS = 2,
-			FLICKER_STARTS_AT = 23,
-			OUT_AT = 24.4,
-			FLICKER_INTERVAL_SECONDS = 0.14,
 		},
 	},
 })

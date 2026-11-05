@@ -130,6 +130,17 @@ function HUDResponsive.Start(controller: Controller): () -> ()
 					addScale(piece)
 				end
 				table.insert(rootConnections, root.ChildAdded:Connect(addScale))
+				-- A rebuilt piece (the day clock) leaves Main; drop its scale with it.
+				table.insert(
+					rootConnections,
+					root.ChildRemoved:Connect(function(piece: Instance): ()
+						local scale = scales[piece :: GuiObject]
+						if scale then
+							scale:Destroy()
+							scales[piece :: GuiObject] = nil
+						end
+					end)
+				)
 				table.insert(rootConnections, screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(apply))
 				table.insert(rootConnections, screen:GetPropertyChangedSignal("AbsolutePosition"):Connect(apply))
 			end

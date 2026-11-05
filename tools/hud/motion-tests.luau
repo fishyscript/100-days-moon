@@ -198,6 +198,7 @@ for _, name in
 		"HUDHotbar",
 		"HUDVitals",
 		"HUDDay",
+		"HUDClock",
 		"HUDNotificationView",
 		"HUDHints",
 		"HUDPanels",

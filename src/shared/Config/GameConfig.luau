@@ -245,6 +245,13 @@ local GameConfig = {
 		TOTAL_DAYS_TO_WIN = 100,
 		DAY_LENGTH_SECONDS = 120,
 		STATE_REPLICATION_INTERVAL_SECONDS = 1,
+		-- Server time the current day ends, for the HUD clock; 0 while no day is counting down.
+		DAY_ENDS_AT_ATTRIBUTE = "DayEndsAt",
+		-- Republish only when the end time moves more than this, so a normal day sets it once.
+		DAY_ENDS_AT_TOLERANCE_SECONDS = 0.25,
+		-- The day loop wakes on the boundary instead of up to a full interval after it, so the
+		-- clock doesn't sit at 0:00; this floors that last short wait.
+		DAY_BOUNDARY_MIN_WAIT_SECONDS = 0.03,
 	},
 
 	RUN_OPENING = {

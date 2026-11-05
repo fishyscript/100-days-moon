@@ -97,7 +97,7 @@ local modules: any = {
 	SoundCues = SoundCues,
 }
 for _, name in
-	{ "HUDBanner", "HUDHotbar", "HUDVitals", "HUDDay", "HUDNotificationView", "HUDHints", "HUDPanels", "HUDCrewmates", "HUDResponsive" }
+	{ "HUDBanner", "HUDHotbar", "HUDVitals", "HUDDay", "HUDClock", "HUDNotificationView", "HUDHints", "HUDPanels", "HUDCrewmates", "HUDResponsive" }
 do
 	modules[name] = { Start = function(_controller: any): () end }
 end

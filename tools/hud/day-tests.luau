@@ -61,6 +61,7 @@ local modules: any = {
 	HUDResults = { Start = function(_controller: any): () end },
 	HUDCrewmates = { Start = function(_controller: any): () end },
 	HUDResponsive = { Start = function(_controller: any): () end },
+	HUDClock = { Start = function(_controller: any): () end },
 }
 environment.require = function(token: any): any
 	local name = if type(token) == "string" then token else token._path

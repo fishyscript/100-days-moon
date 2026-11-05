@@ -1967,6 +1967,40 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			f.attrs.CurrentDay == 100 and not f.active and f.attrs.StudioDebugStatus == "Failed",
 			"winning boundary preserves win and run-end cancellation"
 		)
+		expect(f.attrs[GameConfig.RUN.DAY_ENDS_AT_ATTRIBUTE] == 0, "the win leaves no day counting down")
+	end
+	do
+		-- DayEndsAt, the server time the day ends, which the HUD clock counts down to.
+		local f = fixture()
+		local key = GameConfig.RUN.DAY_ENDS_AT_ATTRIBUTE
+		local length = GameConfig.STUDIO_TEST.DAY_LENGTH_SECONDS
+		local floor = GameConfig.RUN.DAY_BOUNDARY_MIN_WAIT_SECONDS
+		-- fixture() completes the opening at now = 10.
+		local dayEnd = 10 + length
+		expect(f.attrs[key] == dayEnd, "CompleteOpening publishes the day's end")
+		local writes = 0
+		f.world:GetAttributeChangedSignal(key):Connect(function(): ()
+			writes += 1
+		end)
+		-- The synced server clock wobbles against os.clock, so each tick's end time differs a little.
+		local reads = 0
+		f.world.GetServerTimeNow = function(): number
+			reads += 1
+			return f.now + (reads % 2) * 0.01
+		end
+		f.env.task.spawn(f.modules.DayCycle.Start)
+		f.step(dayEnd - 1 - f.now)
+		expect(writes == 0 and f.attrs.CurrentDay == 1, "ticks within a day don't rewrite it")
+		f.step(1 + floor)
+		expect(f.attrs.CurrentDay == 2, "the loop wakes on the boundary, not up to a tick later")
+		expect(writes == 1 and math.abs(f.attrs[key] - (dayEnd + length)) <= 0.01, "a boundary moves it a day")
+		f.step(length * 0.5)
+		expect(f.modules.DayCycle.StudioEndDayNow(), "EndDay accepted")
+		f.step(1)
+		expect(f.attrs.CurrentDay == 3, "EndDay ends the day")
+		expect(math.abs(f.attrs[key] - (f.now + length)) <= 1, "EndDay restarts the end time")
+		f.modules.RunState.EndRun("Lost")
+		expect(f.attrs[key] == 0, "a lost run leaves no day counting down")
 	end
 	do
 		local f = fixture()

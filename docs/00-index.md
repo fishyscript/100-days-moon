@@ -77,6 +77,7 @@ note for the area they are touching.
 ## QA
 
 - [qa/2026-10-17-qa-test.md](qa/2026-10-17-qa-test.md) — October 12–13 paid QA test: fix backlog by batch.
+- [qa/2026-11-05-release-list.md](qa/2026-11-05-release-list.md) — the human's pre-release list of changes and bugs, with status per item.
 
 ## Older plans and specs
 

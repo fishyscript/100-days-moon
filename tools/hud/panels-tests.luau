@@ -135,6 +135,7 @@ local modules: any = {
 	HUDHotbar = { Start = function(_controller: any): () end },
 	HUDVitals = { Start = function(_controller: any): () end },
 	HUDDay = { Start = function(_controller: any): () end },
+	HUDClock = { Start = function(_controller: any): () end },
 	HUDHints = { Start = function(_controller: any): () end },
 	HUDBanner = { Start = function(...: any): () end },
 	HUDResults = { Start = function(_controller: any): () end },

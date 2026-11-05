@@ -110,7 +110,8 @@ local function makeHud(): (any, any)
 	main.Size = UDim2.fromScale(1, 1)
 	main.Position = UDim2.fromScale(0.5, 0.5)
 	main.AnchorPoint = Vector2.new(0.5, 0.5)
-	for _, name in { "HotBar", "Bars", "CrewmatesH", "ButtonsH" } do
+	-- DayClockH is built by HUDClock at runtime, before or after HUDResponsive binds.
+	for _, name in { "HotBar", "Bars", "DayClockH", "CrewmatesH", "ButtonsH" } do
 		child(main, "Frame", name)
 	end
 	return gui, main

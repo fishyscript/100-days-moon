@@ -1,5 +1,49 @@
 # HUD (new game HUD)
 
+## Day clock (2026-11-05)
+
+[HUDClock](../../src/client/UI/HUD/HUDClock.luau) counts down to the next day,
+top left of `Main`: a small `NEXT DAY` title over an `m:ss` time, under the left
+top `Line` and in line with the vitals bar. The human asked for it as item 1 of the
+[release list](../qa/2026-11-05-release-list.md); see the
+[spec](../specs/day-clock.md).
+- **Clear of the top bar.** The Roblox buttons sit above that line, which
+  [HUDResponsive](../../src/client/UI/HUD/HUDResponsive.luau) keeps below
+  `GuiService.TopbarInset`. In a 1365x768 Play the top bar ended at y = 58 and the
+  clock spanned y 82-136.
+- **Style.** It copies the fonts and colors of the day counter's `T` and `DaysT`
+  labels. In Studio neither label has a UIStroke, so neither does the clock. If
+  the artist adds a `Main.DayClockH` frame with a `ClockT` label, that frame is
+  used instead. A `DayClockH` without `ClockT` turns the clock off with one
+  warning, rather than building a second frame with the same name.
+- **Time source.** It counts from the server's `DayEndsAt` against
+  `GetServerTimeNow`. It wakes once per shown second, or at the day-one reveal,
+  never per frame. The time is clamped to the published `DayLengthSeconds`, and
+  an end time more than `SKEW_SECONDS` past a day out is ignored. It holds at
+  `0:00` until the next day starts, which is now a frame or so (see
+  [DayCycle](DayCycle.md)).
+- **Visibility.** It shows on the day counter's own reveal rule
+  (`RunOpeningPresentationRules.ShouldShowDayCounter`) and only while a day is
+  counting down. It registers the new `clock` group, which has the day group's
+  stage rules and arrival slide. A separate group is needed because
+  `applyVisibility` shows unregistered members of any registered group: sharing
+  `day` would let the clock reveal `DaysHolder` before HUDDay registers it
+  (review finding, 2026-11-05).
+- **Motion.** The time bumps (`MOTION.CLOCK_TICK`) once per second in the last
+  `FINAL_SECONDS`, except with reduced motion.
+- **Phones.** On phones it takes the 1.3x scale with the vitals and hotbar
+  (`RESPONSIVE.SCALED_PIECES`). HUDResponsive now drops the scale of a piece that
+  leaves Main.
+- **Tests.**
+  - [run-clock-tests.mjs](../../tools/hud/run-clock-tests.mjs) runs 131 checks of
+    the production module against the HUD engine doubles.
+  - `DayClockRulesTests` (33) covers the pure rules.
+  - The other HUD fixtures stub `HUDClock.Start`.
+- **Studio.** Desktop 1365x768: it counted down, rolled over at 0:00, pulsed in
+  the last 10 s, reset on `EndDay`, and logged no console errors. The human looked
+  at it and said "Looks good" (chat, 2026-11-05). Phone and tablet rendering are
+  (verify), because the device simulator wasn't switched.
+
 ## IsVisible (2026-11-02)
 
 `HUDController.IsVisible()` returns `wholeVisible`, whether the gameplay HUD is

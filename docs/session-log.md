@@ -3114,3 +3114,40 @@ controls spec decision, then the raid pacing measurement.
   the run intro uses it. This branch's per-take voice version is dropped. The unused
   `oxygen_critical` and `generator_low_fuel` voice entries and takes are deleted. All 64
   runners pass on the merge.
+
+## 2026-11-05 - Claude - Release list item 1: the day clock
+
+- **Ask:** the human sent the pre-release list as a screenshot. It's recorded in
+  [qa/2026-11-05-release-list.md](qa/2026-11-05-release-list.md) and is being worked
+  one item at a time. Item 1 was a countdown to the next day, top left, not covered
+  by the Roblox top bar (chat, 2026-11-05).
+- **What changed:**
+  - `DayCycle` publishes `DayEndsAt`, and its loop now wakes on the day boundary.
+  - New `HUDClock` (`NEXT DAY` over `m:ss`, under the left top line), with the
+    `DayClockRules` it uses.
+  - A `clock` HUD group, and the phone scale for the clock.
+  - HUDResponsive drops the scale of a removed piece.
+  - Spec: [day-clock.md](specs/day-clock.md). Notes:
+    [HUDController](systems/HUDController.md#day-clock-2026-11-05),
+    [DayCycle](systems/DayCycle.md).
+- **Checks:**
+  - All 35 rules suites pass, including the new `DayClockRulesTests` and the
+    `DayEndsAt` cases in `StudioDebugCommandRulesTests`.
+  - All HUD runners pass, including the new `run-clock-tests.mjs` (131 checks).
+  - Mutations were caught: the pulse reversal, the reveal wake, the pulse guards,
+    the registration gate, built-frame cleanup, the boundary wake, the republish
+    tolerance and the Lost reset.
+  - luau-lsp is clean on the changed files, and stylua passes.
+  - Studio desktop Play: countdown, rollover, last-10-s pulse and EndDay all worked,
+    and nothing logged.
+  - A fresh Claude reviewer found no high-severity issues. The follow-ups it
+    suggested were all done: server tests, the separate group, the boundary wake,
+    the clamp, tighter tests and the scale cleanup.
+- **Status:** done. The human approved the look ("Looks good").
+- **Open (verify):** phone and tablet screenshots; the device simulator wasn't
+  switched.
+- **Next:** the raid marker and spectator restyle the human asked for mid-task
+  ([spec](specs/raid-and-spectator-arrows.md), options picked in chat), then
+  release item 2 (buff the Energy Rifle). Item 3 (polish-pass sounds) looks like
+  it's being handled in the sound review commits on this branch (`7fb8487`,
+  `0e107ea`) (verify with the human).

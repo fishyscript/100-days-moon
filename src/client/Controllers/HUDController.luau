@@ -9,6 +9,7 @@ local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.Run
 local HUDHotbar = require(script.Parent.Parent.UI.HUD.HUDHotbar)
 local HUDVitals = require(script.Parent.Parent.UI.HUD.HUDVitals)
 local HUDDay = require(script.Parent.Parent.UI.HUD.HUDDay)
+local HUDClock = require(script.Parent.Parent.UI.HUD.HUDClock)
 local HUDNotificationView = require(script.Parent.Parent.UI.HUD.HUDNotificationView)
 local HUDHints = require(script.Parent.Parent.UI.HUD.HUDHints)
 local HUDPanels = require(script.Parent.Parent.UI.HUD.HUDPanels)
@@ -354,7 +355,7 @@ local function animatePiece(piece: GuiObject, group: Group, visible: boolean, ar
 				)
 			)
 		end
-	elseif group == "day" then
+	elseif group == "day" or group == "clock" then
 		arrive(piece, "DAY_IN", 0, -config.DAY_IN.OFFSET, if staged then config.REVEAL.DAY else 0)
 	elseif group == "buttons" then
 		for index, name in { HUDConfig.PANELS.GUIDE_BUTTON_NAME, HUDConfig.PANELS.SETTINGS_BUTTON_NAME } do
@@ -714,6 +715,7 @@ function HUDController.Init(): ()
 	HUDHotbar.Start(HUDController)
 	HUDVitals.Start(HUDController)
 	HUDDay.Start(HUDController)
+	HUDClock.Start(HUDController)
 	HUDNotificationView.Start(HUDController)
 	HUDHints.Start(HUDController)
 	HUDPanels.Start(HUDController)

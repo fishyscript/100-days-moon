@@ -18,6 +18,7 @@ local dayAdvanced = Instance.new("BindableEvent")
 local normalDayStartedAtClock: number? = nil
 local normalDayLength: number = GameConfig.RUN.DAY_LENGTH_SECONDS
 local dayOneRevision = 0
+local DAY_ENDS_AT_ATTRIBUTE: string = GameConfig.RUN.DAY_ENDS_AT_ATTRIBUTE
 
 local function isStudioFastMode(): boolean
 	return RunService:IsStudio() and workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
@@ -27,9 +28,20 @@ local function getDayLength(): number
 	return if isStudioFastMode() then GameConfig.STUDIO_TEST.DAY_LENGTH_SECONDS else GameConfig.RUN.DAY_LENGTH_SECONDS
 end
 
+local function publishEndsAt(endsAt: number)
+	local current = workspace:GetAttribute(DAY_ENDS_AT_ATTRIBUTE)
+	if type(current) ~= "number" or math.abs(current - endsAt) > GameConfig.RUN.DAY_ENDS_AT_TOLERANCE_SECONDS then
+		workspace:SetAttribute(DAY_ENDS_AT_ATTRIBUTE, endsAt)
+	end
+end
+
 local function publish(remaining: number)
 	workspace:SetAttribute("CurrentDay", DayCycle.CurrentDay)
 	workspace:SetAttribute("DayTimeRemaining", math.max(0, math.ceil(remaining)))
+	local counting = RunState.IsActive()
+		and normalDayStartedAtClock ~= nil
+		and DayCycle.CurrentDay < GameConfig.RUN.TOTAL_DAYS_TO_WIN
+	publishEndsAt(if counting then workspace:GetServerTimeNow() + math.max(0, remaining) else 0)
 end
 
 local function resetForOpening()
@@ -63,6 +75,7 @@ local function advanceNormalDay(): boolean
 	dayAdvanced:Fire(previousDay, DayCycle.CurrentDay)
 	if DayCycle.CurrentDay >= GameConfig.RUN.TOTAL_DAYS_TO_WIN then
 		workspace:SetAttribute("DayTimeRemaining", 0)
+		publishEndsAt(0)
 		RunState.EndRun("Won")
 	end
 	return true
@@ -147,6 +160,8 @@ function DayCycle.Init()
 		if state == "Active" then
 			resetForOpening()
 			activeSignal:Fire()
+		else
+			publishEndsAt(0)
 		end
 	end)
 end
@@ -178,13 +193,20 @@ function DayCycle.Start()
 			end
 			if not RunState.IsActive() then
 				workspace:SetAttribute("DayTimeRemaining", 0)
+				publishEndsAt(0)
 				break
 			end
 			normalDayStartedAtClock = dayStartedAt + completedDays * dayLength
 			elapsed = math.max(0, os.clock() - (normalDayStartedAtClock :: number))
 		end
 		publish(dayLength - elapsed)
-		task.wait(GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS)
+		task.wait(
+			math.clamp(
+				dayLength - elapsed,
+				GameConfig.RUN.DAY_BOUNDARY_MIN_WAIT_SECONDS,
+				GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS
+			)
+		)
 	end
 end
 

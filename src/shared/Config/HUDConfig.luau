@@ -9,6 +9,9 @@ export type Group =
 	"hotbar"
 	| "vitals"
 	| "day"
+	-- The day clock: the day counter's stage rules and arrival, in its own group so neither
+	-- piece's registration reveals the other (HUDController shows unregistered group members).
+	| "clock"
 	| "notifications"
 	| "crewmates"
 	| "hints"
@@ -50,6 +53,7 @@ local stageGroups: { [Stage]: { [Group]: boolean } } = {
 		itemName = true,
 		vitals = true,
 		day = true,
+		clock = true,
 		crewmates = true,
 		hints = true,
 		buttons = true,
@@ -481,7 +485,7 @@ return table.freeze({
 	RESPONSIVE = table.freeze({
 		SCALE_NAME = "HUDResponsiveScale",
 		-- Main children that get GameConfig.HUD.PHONE_HUD_SCALE on phones.
-		SCALED_PIECES = table.freeze({ "HotBar", "Bars" }),
+		SCALED_PIECES = table.freeze({ "HotBar", "Bars", "DayClockH" }),
 		-- Top edge of Main's authored top Lines (Y 0.0664, height 0.0174, centered) as a share of
 		-- Main's height. Tied to the Studio layout: Main only moves down when that edge would sit
 		-- under the Roblox top bar.
@@ -640,6 +644,38 @@ return table.freeze({
 		TEXT_FORMAT = "%03d",
 		CURRENT_DAY_ATTRIBUTE = "CurrentDay",
 		FIRST_DAY = 1,
+	}),
+	-- Countdown to the next day, built by HUDClock under the left top Line (clear of the Roblox
+	-- top bar, which HUDResponsive keeps above that Line). An artist-built frame with this name
+	-- and these labels in Main is used instead.
+	DAY_CLOCK = table.freeze({
+		NAME = "DayClockH",
+		TITLE_NAME = "T",
+		TIME_NAME = "ClockT",
+		TITLE_TEXT = "NEXT DAY",
+		-- Fonts and colors are copied from the day counter's labels (DAY.NAME, its "T" and
+		-- DAY.NUMBER_NAME); these are the fallbacks.
+		STYLE_TITLE_NAME = "T",
+		FALLBACK_FONT = "rbxassetid://12187365364",
+		FALLBACK_COLOR = table.freeze({ R = 255, G = 255, B = 255 }),
+		-- Main space: the left top Line's bottom edge is at about 0.075, and the vitals bar's left
+		-- edge at 0.0172.
+		POSITION_X_SCALE = 0.0172,
+		POSITION_Y_SCALE = 0.088,
+		-- Height as a share of Main's height; width is ASPECT_RATIO times the height.
+		HEIGHT_SCALE = 0.072,
+		ASPECT_RATIO = 2.4,
+		-- The title's share of the height; the time takes the rest.
+		TITLE_SHARE = 0.4,
+		-- The time bumps once a second in the day's last seconds.
+		FINAL_SECONDS = 10,
+		MIN_WAIT_SECONDS = 0.05,
+		DAY_ENDS_AT_ATTRIBUTE = GameConfig.RUN.DAY_ENDS_AT_ATTRIBUTE,
+		-- DayCycle publishes the current day's length; the clock never shows more than it.
+		DAY_LENGTH_ATTRIBUTE = "DayLengthSeconds",
+		-- How far past a day out an end time may sit (client clock skew) before it's ignored.
+		SKEW_SECONDS = 1,
+		INCOMPLETE_WARNING = "[HUDClock] Main.DayClockH has no ClockT label; the day clock is off until it has one",
 	}),
 	HINTS = table.freeze({
 		SHORTCUTS_NAME = "Shortcuts",
@@ -881,6 +917,7 @@ return table.freeze({
 			TITLE_NAME = "T",
 		}),
 		DAY_BUMP = table.freeze({ DURATION = 0.075, STYLE = "Back", DIRECTION = "Out", SCALE = 1.06, REVERSES = true }),
+		CLOCK_TICK = table.freeze({ DURATION = 0.1, STYLE = "Back", DIRECTION = "Out", SCALE = 1.12, REVERSES = true }),
 		NOTIFICATION_IN = table.freeze({ DURATION = 0.2, STYLE = "Quad", DIRECTION = "Out", OFFSET = 8 }),
 		NOTIFICATION_OUT = table.freeze({ DURATION = 0.25, STYLE = "Quad", DIRECTION = "In", OFFSET = 8 }),
 		-- The dot bounces in from its center once the message has finished typing.

@@ -1,0 +1,46 @@
+# Release list, November 5, 2026
+
+The human's list of every change and fix needed before release, sent as a
+screenshot in chat on 2026-11-05. It is worked through one item at a time,
+in order, starting with the clock. Each item's status and its commit or spec
+are filled in as it lands.
+
+The three green items were highlighted in the human's list. Wording is
+condensed from the list.
+
+## Changes
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Clock: a countdown on the top left, clear of the Roblox top bar, showing the time left until the next day | Done 2026-11-05 ([spec](../specs/day-clock.md)); phone and tablet (verify) |
+| 2 | Buff the Energy Rifle | |
+| 3 | Fix the sounds added in the polish pass | |
+| 4 | Add a "no perks" label to the default class | |
+| 5 | Allow fueling mid-raid, and buff fuels | |
+| 6 | Hold to attack, like hold to mine | |
+| 7 | Warn the player when oxygen drops to 30% | |
+| 8 | Reduce the time between waves | |
+| 9 | Let players drop food, not only eat it | |
+| 10 | Health bars on ores | |
+| 11 | Fix the mob health bars | |
+| 12 | An "infinite" mode past day 100: the last two starting areas become infinite, and the normal mode stays as it is (or gets a history) | |
+| 13 | Leaderboards | |
+| 14 | Lobby UI: invite, quests, shop, daily rewards, coins "+" (opens the shop's coins section), settings buttons | |
+| 15 | Continue the tutorial past bracelet crafting | |
+| 16 | Fix the mobile UI | |
+| 17 | (green) Move the loading screen from in-game to the teleport | |
+| 18 | (green) Close the crafting menu after a successful craft | |
+| 19 | (green) Monetization? | |
+
+## Added during the day
+
+| # | Item | Status |
+|---|---|---|
+| A1 | Raid-area marker and spectator controls in the tutorial-arrow style (they still used the old boxed UI) | In progress ([spec](../specs/raid-and-spectator-arrows.md)) |
+
+## Bugs
+
+| # | Item | Status |
+|---|---|---|
+| B1 | Lobby back and forward buttons: spamming them breaks the menu | |
+| B2 | Remove Roblox's default health bar if it is still showing | |

@@ -15,11 +15,28 @@ Starts normal Day 1 only when `CompleteOpening` succeeds, advances days by one p
 
 ## Remotes and data
 
-No client packet handler. Workspace attributes `CurrentDay`, `DayTimeRemaining`, `DayLengthSeconds`, and configured transition/opening timestamps drive presentation. `OnDayAdvanced` uses a server BindableEvent. Elapsed full days are caught up in the loop; the counter is run-local. [DayCycle.luau](../../src/server/Systems/DayCycle.luau)
+No client packet handler. Workspace attributes `CurrentDay`, `DayTimeRemaining`, `DayLengthSeconds`, `DayEndsAt` and configured transition/opening timestamps drive presentation. `OnDayAdvanced` uses a server BindableEvent. Elapsed full days are caught up in the loop; the counter is run-local. [DayCycle.luau](../../src/server/Systems/DayCycle.luau)
+
+`DayEndsAt` (2026-11-05) is the server time (`GetServerTimeNow`) the current day ends, for the
+[HUD day clock](HUDController.md#day-clock-2026-11-05).
+- **When it's 0:** at init, through the opening, and once the run is no longer Active (Won,
+  Lost, or the loop exiting).
+- **When it's set:** `CompleteOpening` sets it, and every day boundary moves it by a day.
+- **Republishing:** it is rewritten only when it moves more than
+  `RUN.DAY_ENDS_AT_TOLERANCE_SECONDS`, so a normal day writes it once.
+- **Boundaries:** the loop now sleeps `min(interval, time left)`, floored at
+  `RUN.DAY_BOUNDARY_MIN_WAIT_SECONDS`, so a day ends on time instead of up to one
+  `STATE_REPLICATION_INTERVAL_SECONDS` late. In Play, 0:00 turned into the next day within
+  0.02 s; it had been about 0.7 s.
+- **Tests:** `StudioDebugCommandRulesTests` covers opening, quiet ticks against a jittering
+  server clock, the boundary wake, EndDay, Lost and Won.
+
+Sources: [DayCycle.luau](../../src/server/Systems/DayCycle.luau),
+[tests](../../src/server/Tests/StudioDebugCommandRulesTests.luau).
 
 ## Config
 
-[GameConfig.luau](../../src/shared/Config/GameConfig.luau): `RUN.DAY_LENGTH_SECONDS`, `TOTAL_DAYS_TO_WIN`, `STATE_REPLICATION_INTERVAL_SECONDS`; `STUDIO_TEST.ATTRIBUTE_NAME`, `DAY_LENGTH_SECONDS`; `RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT`, `DAY_ONE_REVISION`; `HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE` and `DAY_TRANSITION_FADE_IN_SECONDS`, `DAY_TRANSITION_TICK_SECONDS`, `DAY_TRANSITION_HOLD_SECONDS`, `DAY_TRANSITION_FADE_OUT_SECONDS`. [DayCycle](../../src/server/Systems/DayCycle.luau), [duration rules](../../src/shared/Modules/DayTransitionRules.luau)
+[GameConfig.luau](../../src/shared/Config/GameConfig.luau): `RUN.DAY_LENGTH_SECONDS`, `TOTAL_DAYS_TO_WIN`, `STATE_REPLICATION_INTERVAL_SECONDS`, `DAY_ENDS_AT_ATTRIBUTE`, `DAY_ENDS_AT_TOLERANCE_SECONDS`, `DAY_BOUNDARY_MIN_WAIT_SECONDS`; `STUDIO_TEST.ATTRIBUTE_NAME`, `DAY_LENGTH_SECONDS`; `RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT`, `DAY_ONE_REVISION`; `HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE` and `DAY_TRANSITION_FADE_IN_SECONDS`, `DAY_TRANSITION_TICK_SECONDS`, `DAY_TRANSITION_HOLD_SECONDS`, `DAY_TRANSITION_FADE_OUT_SECONDS`. [DayCycle](../../src/server/Systems/DayCycle.luau), [duration rules](../../src/shared/Modules/DayTransitionRules.luau)
 
 The HUD additionally reads `HUD.LUNAR_STYLE`, `HUD.GENERATOR_BILLBOARD`, transition scale settings, `GENERATOR`, `RESCUE.MAX_DELIVERED`, `FOUNDATION.TUTORIAL`, `ONBOARDING_PRESENTATION`, and opening/cinematic visibility attributes. [SurvivalHUDController.luau](../../src/client/Controllers/SurvivalHUDController.luau)
 

@@ -261,7 +261,7 @@ function ClassMenuView.new(
 		local definition = config.DEFINITIONS[selected]
 		description.Text = definition.description
 		local function add(template: GuiObject, values: { string }?, kind: string)
-			if values == nil or selected == config.DEFAULT_CLASS_ID then
+			if values == nil then
 				return
 			end
 			for _, text in values do
@@ -274,6 +274,29 @@ function ClassMenuView.new(
 				row.Parent = perkList
 				table.insert(perkRows, row)
 			end
+		end
+		if selected == config.DEFAULT_CLASS_ID then
+			-- A perk row's own text label without its art, so it sits and reads like the others.
+			local row = plusTemplate:Clone()
+			row.Name = "NoPerks"
+			row:SetAttribute("PerkKind", "None")
+			row.LayoutOrder = 1
+			if row:IsA("ImageLabel") then
+				row.ImageTransparency = 1
+			end
+			local rowIcon = row:FindFirstChild("Icon")
+			if rowIcon and rowIcon:IsA("GuiObject") then
+				rowIcon.Visible = false
+			end
+			local text: TextLabel = node(row, "T")
+			text.Text = config.NO_PERKS_TEXT
+			text.AnchorPoint = Vector2.new(0.5, 0.5)
+			text.Position = UDim2.fromScale(0.5, 0.5)
+			text.TextXAlignment = Enum.TextXAlignment.Center
+			row.Visible = true
+			row.Parent = perkList
+			table.insert(perkRows, row)
+			return
 		end
 		add(plusTemplate, definition.benefits, "Positive")
 		add(minusTemplate, definition.drawbacks, "Negative")

@@ -22,6 +22,33 @@ The [server](../../src/lobby/server/Systems/ClassShopSystem.luau) keeps the prio
 
 `GameConfig.CLASSES` is [ClassConfig](../../src/shared/Config/ClassConfig.luau): class definitions/order/costs/modifiers, attributes, stock odds/reset interval, reroll cost, command/sync/save/client retry timings. `LOBBY_CLASSES` is [ClassMenuConfig](../../src/shared/Config/ClassMenuConfig.luau): NPC/prompt/UI names, proximity tolerance, camera/zoom/parallax, keys, and animation/layout settings. The [server](../../src/lobby/server/Systems/ClassShopSystem.luau) also reads `LOBBY_QUEUE.ZONE_INDEX_ATTRIBUTE_NAME`; the [menu controller](../../src/lobby/client/Controllers/ClassMenuController.luau) reads queue-selection and foundation-HUD names from [GameConfig](../../src/shared/Config/GameConfig.luau).
 
+## Recruit's "No perks" line (2026-11-05)
+
+Release list item 4. The Perks panel was empty for the default class (Recruit),
+because `ClassMenuView.details()` skipped perk rows for `DEFAULT_CLASS_ID`. The
+human picked option D, plain text, from four Studio mock-ups (chat, 2026-11-05).
+- **What it shows:** one `No perks` line (`ClassMenuConfig.NO_PERKS_TEXT`).
+- **How it's built:** it's a clone of the authored `PlusH` perk row with its
+  background image and `Icon` hidden and its `T` label centred. So it keeps the
+  row's font, size, dark text color and place in the list. It's tagged
+  `PerkKind = "None"` and cleaned up like other perk rows.
+- **Unchanged:** the Recruit's benefits and drawbacks strings in `ClassConfig`
+  still aren't shown.
+- **Tests:** `ClassShopViewTests` (217 cases offline) checks the single row, its
+  hidden art, and a Salvager → Recruit round trip after the details fade. The
+  offline fixture's `PlusH` and `MinH` are now ImageLabels with an `Icon`, like the
+  authored rows.
+- **Studio:**
+  - In a lobby Play, the shop opened on Recruit showing `No perks`, centred.
+  - Salvager showed its two rows, and back on Recruit the row was rebuilt with its
+    art hidden.
+  - Nothing logged from the menu.
+  - Phone is (verify).
+
+Sources: [view](../../src/lobby/client/UI/ClassMenuView.luau),
+[config](../../src/shared/Config/ClassMenuConfig.luau),
+[tests](../../src/lobby/client/Tests/ClassShopViewTests.luau).
+
 ## Known issues
 
 - No Coins shop exists yet, so the coin icon shows `UI.COIN_SHOP_UNAVAILABLE_TEXT` ("Coin packs coming soon") with feedback motion. It sends no shop action and doesn't count as balance feedback. Sources: [view](../../src/lobby/client/UI/ClassMenuView.luau), [tests](../../src/lobby/client/Tests/ClassShopViewTests.luau).

@@ -59,6 +59,9 @@ return {
 	STAT_ORDER = stats,
 	STAT_MAXIMUM = 10,
 	DEFAULT_CLASS_ID = ClassConfig.DEFAULT_CLASS_ID,
+	-- The default class has no perks; its Perks panel says so in plain text (release list
+	-- item 4, 2026-11-05).
+	NO_PERKS_TEXT = "No perks",
 	PREVIEW_BALANCE = 0,
 	MOTION = {
 		PANELS = {

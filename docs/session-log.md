@@ -3229,3 +3229,29 @@ controls spec decision, then the raid pacing measurement.
 - **Next:** release item 3 (polish-pass sounds) needs the human's confirmation that
   the other session's sound review covers it. Otherwise, item 4, the default
   class's "no perks" label.
+
+## 2026-11-05 - Claude - Release list item 4: the Recruit's "No perks" line
+
+- **Ask:** "Add a no perks label to default class"
+  ([release list](qa/2026-11-05-release-list.md)). The Recruit's Perks panel was
+  empty: `ClassMenuView.details()` skipped perk rows for the default class.
+- **Choice:** four options were mocked in a lobby Play and sent as a screenshot.
+  The human picked D, plain text (chat, 2026-11-05).
+- **What changed:**
+  - The Recruit gets one `No perks` line: a clone of the authored `PlusH` row with
+    its art and icon hidden and its text centred. The text is
+    `ClassMenuConfig.NO_PERKS_TEXT`.
+  - `ClassShopViewTests` covers it, including a round trip.
+  - The offline fixture's perk rows match the authored ImageLabel rows.
+  - Note: [LobbyClassShopSystem](systems/LobbyClassShopSystem.md).
+- **Checks:**
+  - `node tools/class-shop/run-controller-tests.mjs`: 217 view cases and 28
+    controller cases pass, and the hidden-art mutant fails.
+  - luau-lsp is clean with a lobby sourcemap.
+  - Lobby Play: Recruit, Salvager and back looked right, and nothing logged.
+  - A fresh Claude reviewer found nothing blocking. Its suggested post-fade
+    re-check was added.
+- **Studio note:** the lobby Studio had been synced to another worktree's Rojo
+  (none of today's commits were in it). The human reconnected it to 34873.
+- **Open (verify):** phone.
+- **Next:** release item 5, fueling mid-raid and buffing fuels.

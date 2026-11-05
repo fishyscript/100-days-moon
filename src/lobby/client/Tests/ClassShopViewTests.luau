@@ -175,7 +175,18 @@ function Tests.Run(): { casesTested: number }
 			"Unchanged balance stayed loading after reconnection"
 		)
 		check(#rows(list, "ClassId") == 2 and #rows(odds, "ClassId") == 2, "Visible catalog/odds not exactly two")
-		check(#rows(perks, "PerkKind") == 0, "Recruit manufactured perk rows")
+		local recruitPerks = rows(perks, "PerkKind")
+		check(
+			#recruitPerks == 1
+				and recruitPerks[1]:GetAttribute("PerkKind") == "None"
+				and recruitPerks[1].T.Text == CONFIG.NO_PERKS_TEXT,
+			"Recruit must show one plain No perks row and no bonuses or drawbacks"
+		)
+		check(
+			recruitPerks[1].ImageTransparency == 1,
+			`Recruit's No perks row must hide the row art ({recruitPerks[1].ImageTransparency})`
+		)
+		check(not recruitPerks[1].Icon.Visible, "Recruit's No perks row must hide the icon")
 		local recruit, salvager = at(list, "Astronaut"), at(list, "Prospector")
 		check(recruit.Holder.PriceH.CoinValueT.Text == "FREE", "Recruit price not FREE")
 		check(
@@ -210,7 +221,7 @@ function Tests.Run(): { casesTested: number }
 		)
 		task.wait(CONFIG.MOTION.DETAILS_IN_SECONDS + 0.02)
 		for _, perk in rows(perks, "PerkKind") do
-			local templateName = if perk:GetAttribute("PerkKind") == "Positive" then "PlusH.T" else "MinH.T"
+			local templateName = if perk:GetAttribute("PerkKind") == "Negative" then "MinH.T" else "PlusH.T"
 			check(
 				perk.T.TextTransparency == at(sourcePerks, templateName).TextTransparency,
 				"Visible perk text stayed transparent after details settled"
@@ -227,15 +238,34 @@ function Tests.Run(): { casesTested: number }
 		view:SetShopSnapshot(state)
 		view:_Activate("Reroll", nil)
 		check(rerolls() == 1 and gui:GetAttribute("BalanceFeedbackCount") == 2, "Unaffordable reroll forwarded")
-		local plus, minus = 0, 0
+		local plus, minus, none = 0, 0, 0
 		for _, row in rows(perks, "PerkKind") do
-			if row:GetAttribute("PerkKind") == "Positive" then
+			local kind = row:GetAttribute("PerkKind")
+			if kind == "Positive" then
 				plus += 1
-			else
+			elseif kind == "Negative" then
 				minus += 1
+			else
+				none += 1
 			end
 		end
-		check(plus == 1 and minus == 1, "Salvager perk count incorrect")
+		check(plus == 1 and minus == 1 and none == 0, "Salvager perk count incorrect")
+		-- Back to Recruit after the details fade: the row is rebuilt and the fade keeps its art hidden.
+		view:SetClass("Astronaut")
+		task.wait(CONFIG.MOTION.DETAILS_OUT_SECONDS + CONFIG.MOTION.DETAILS_IN_SECONDS + 0.03)
+		local returned = rows(perks, "PerkKind")
+		check(
+			#returned == 1 and returned[1]:GetAttribute("PerkKind") == "None",
+			"Returning to Recruit must show only the No perks row"
+		)
+		check(
+			returned[1].ImageTransparency == 1
+				and not returned[1].Icon.Visible
+				and returned[1].T.TextTransparency == at(sourcePerks, "PlusH.T").TextTransparency,
+			"The faded-in No perks row must keep its art hidden and its text visible"
+		)
+		view:SetClass("Prospector")
+		task.wait(CONFIG.MOTION.DETAILS_OUT_SECONDS + CONFIG.MOTION.DETAILS_IN_SECONDS + 0.03)
 		check(
 			at(odds, "Prospector.ChanceT").Text == "50%" and at(odds, "Prospector.LuckyChanceT").Text == "90%",
 			"Odds columns incorrect"
@@ -587,7 +617,7 @@ function Tests.Run(): { casesTested: number }
 			)
 			check(#rows(sequencePerks, "PerkKind") == 2, message .. ": visible perk rows missing")
 			for _, perk in rows(sequencePerks, "PerkKind") do
-				local templateName = if perk:GetAttribute("PerkKind") == "Positive" then "PlusH.T" else "MinH.T"
+				local templateName = if perk:GetAttribute("PerkKind") == "Negative" then "MinH.T" else "PlusH.T"
 				check(
 					perk.T.TextTransparency == at(sourcePerks, templateName).TextTransparency,
 					message .. ": visible text stayed transparent"

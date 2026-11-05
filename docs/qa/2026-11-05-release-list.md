@@ -15,7 +15,7 @@ condensed from the list.
 | 1 | Clock: a countdown on the top left, clear of the Roblox top bar, showing the time left until the next day | Done 2026-11-05 ([spec](../specs/day-clock.md)); phone and tablet (verify) |
 | 2 | Buff the Energy Rifle | Done 2026-11-05: 25 damage, 5 charge per shot ([note](../systems/RangedWeaponSystem.md)) |
 | 3 | Fix the sounds added in the polish pass | |
-| 4 | Add a "no perks" label to the default class | |
+| 4 | Add a "no perks" label to the default class | Done 2026-11-05: plain "No perks" line ([note](../systems/LobbyClassShopSystem.md)) |
 | 5 | Allow fueling mid-raid, and buff fuels | |
 | 6 | Hold to attack, like hold to mine | |
 | 7 | Warn the player when oxygen drops to 30% | |

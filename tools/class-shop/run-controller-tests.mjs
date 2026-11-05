@@ -228,7 +228,8 @@ for _,name in {"RerollB","LuckyRerollB"} do local button=add(rolls,"ImageButton"
 add(add(classHolder,"ImageButton","OddsB",UDim2.fromScale(0,0.95),UDim2.fromScale(1,0.05)),"TextLabel","T")
 local perkHolder=add(gui.PerksF,"Frame","Holder"); add(add(perkHolder,"Frame","Top"),"TextLabel","T2")
 local perkList=add(add(perkHolder,"Frame","ItemsHolder"),"ScrollingFrame","ScrollingFrame")
-for _,name in {"PlusH","MinH"} do add(add(perkList,"Frame",name),"TextLabel","T") end
+-- Like the authored rows: an ImageLabel with its text and +/- icon.
+for _,name in {"PlusH","MinH"} do local row=add(perkList,"ImageLabel",name); add(row,"TextLabel","T"); add(row,"ImageLabel","Icon") end
 local oddsHolder=add(gui.OddsF,"Frame","Holder"); local oddsList=add(oddsHolder,"ScrollingFrame","ScrollingFrame")
 local chance=add(oddsList,"Frame","ChanceH"); add(chance,"TextLabel","ClassNameT"); add(chance,"TextLabel","ChanceT")
 for _,name in {"BuyB","BackB"} do add(add(gui.BottomButtons,"ImageButton",name),"TextLabel","T") end

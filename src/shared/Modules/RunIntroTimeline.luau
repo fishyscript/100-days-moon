@@ -112,6 +112,64 @@ function Timeline.GetPhase(plan: Plan, now: number): Phase
 	return "Done"
 end
 
+export type SoundCue = {
+	clip: string,
+	at: number,
+	seeks: boolean,
+	fadeOutAt: number?,
+	fadeSeconds: number,
+}
+
+type RawCue = {
+	CLIP: string,
+	AT: number,
+	SEEKS: boolean?,
+	FADE_OUT_AT: number?,
+	FADE_SECONDS: number?,
+}
+
+-- Every sound cue in start order, with the caption clip added as each caption appears.
+function Timeline.BuildSoundCues(captions: { any }): { SoundCue }
+	local sounds = CONFIG.SOUNDS
+	local cues: { SoundCue } = {}
+	for _, raw: RawCue in sounds.CUES do
+		table.insert(cues, {
+			clip = raw.CLIP,
+			at = raw.AT,
+			seeks = raw.SEEKS == true,
+			fadeOutAt = raw.FADE_OUT_AT,
+			fadeSeconds = raw.FADE_SECONDS or 0,
+		})
+	end
+	for _, caption in captions do
+		table.insert(
+			cues,
+			{ clip = sounds.CAPTION_CLIP, at = caption.startsAt :: number, seeks = false, fadeSeconds = 0 }
+		)
+	end
+	-- Stable for equal times, so the config's order breaks ties.
+	for index = 2, #cues do
+		local cue = cues[index]
+		local slot = index
+		while slot > 1 and cues[slot - 1].at > cue.at do
+			cues[slot] = cues[slot - 1]
+			slot -= 1
+		end
+		cues[slot] = cue
+	end
+	return cues
+end
+
+-- Where in its take a due cue starts at `elapsed`, or nil once a late client has missed it.
+-- A seeking cue can be joined until its fade begins or the take ends; a one-shot only briefly.
+function Timeline.GetCueOffset(cue: SoundCue, lengthSeconds: number, elapsed: number): number?
+	local late = math.max(0, elapsed - cue.at)
+	local limit = if cue.seeks
+		then (if cue.fadeOutAt then math.min(cue.fadeOutAt - cue.at, lengthSeconds) else lengthSeconds)
+		else CONFIG.SOUNDS.LATEST_START_SECONDS
+	return if late <= limit then late else nil
+end
+
 -- Index of the window holding `elapsed`, or nil. Used for shots and captions.
 function Timeline.FindWindow(windows: { any }, elapsed: number): number?
 	for index, window in windows do

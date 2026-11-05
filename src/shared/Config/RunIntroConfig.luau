@@ -4,6 +4,8 @@
 -- Poses are in the landing frame: the origin is the hull centre on the ground, -Z is the
 -- ship's nose (away from camp), +Z is toward camp, and +X is right when facing the nose.
 
+type SoundCue = { CLIP: string, AT: number, SEEKS: boolean?, FADE_OUT_AT: number?, FADE_SECONDS: number? }
+
 return table.freeze({
 	ENABLED = true,
 	-- Timing pass: Parts stand in for the shuttle and crew, and only Studio plays the intro.
@@ -239,6 +241,47 @@ return table.freeze({
 		-- Take 2 peaks 5.6 s in, so this lands the peak on the title at 29.4.
 		STARTS_AT = 23.8,
 		SKIP_FADE_SECONDS = 0.4,
+	},
+
+	-- One-shot sound effects, timed to the picture. Takes and envelopes are in
+	-- assets/audio/sfx/manifest.json; the human picked each take by ear (chat, 2026-11-05).
+	-- Volumes are first guesses from the decoded levels, for the human to judge by ear.
+	SOUNDS = {
+		FOLDER_NAME = "RunIntroSounds",
+		-- A late or stalled client skips a one-shot it missed by more than this.
+		LATEST_START_SECONDS = 0.3,
+		SKIP_FADE_SECONDS = 0.4,
+		-- Plays as each caption appears (HUDConfig.RUN_INTRO.CAPTIONS).
+		CAPTION_CLIP = "RadioSquelch",
+		CLIPS = {
+			RadioSquelch = { ASSET_ID = "", VOLUME = 0.4, LENGTH_SECONDS = 0.8 },
+			ShuttleDescent = { ASSET_ID = "", VOLUME = 0.8, LENGTH_SECONDS = 7 },
+			-- Peaks at only 0.35 of full scale.
+			Touchdown = { ASSET_ID = "", VOLUME = 1.6, LENGTH_SECONDS = 2.5 },
+			RampHydraulics = { ASSET_ID = "", VOLUME = 0.7, LENGTH_SECONDS = 2 },
+			ShuttleLiftoff = { ASSET_ID = "", VOLUME = 0.8, LENGTH_SECONDS = 6 },
+			SkyExplosion = { ASSET_ID = "", VOLUME = 1, LENGTH_SECONDS = 4 },
+			-- Loud all the way through, so it sits lower.
+			RadioCut = { ASSET_ID = "", VOLUME = 0.5, LENGTH_SECONDS = 2 },
+			-- Peaks at only 0.21 of full scale.
+			CampPowerDown = { ASSET_ID = "", VOLUME = 1.5, LENGTH_SECONDS = 3 },
+		},
+		-- AT is when the take starts. SEEKS lets a late client join a long sound part-way.
+		CUES = {
+			-- Its tail dies away 5.6 s in, as the lift jets cut at touchdown (6.4).
+			{ CLIP = "ShuttleDescent", AT = 0.8, SEEKS = true },
+			-- The thud is 0.2 s into the take.
+			{ CLIP = "Touchdown", AT = 6.2 },
+			-- The latch clunk is 0.15 s in, as the ramp starts down at 8.5.
+			{ CLIP = "RampHydraulics", AT = 8.35 },
+			-- Ignition at the first frame, with the lift jets. Faded out before the hit.
+			{ CLIP = "ShuttleLiftoff", AT = 13.6, SEEKS = true, FADE_OUT_AT = 18.8, FADE_SECONDS = 0.4 },
+			{ CLIP = "SkyExplosion", AT = 19.2 },
+			-- Cuts caption 3 off at the hit.
+			{ CLIP = "RadioCut", AT = 19.2 },
+			-- The camp lights start to flicker at 23.0 and go out at 24.4.
+			{ CLIP = "CampPowerDown", AT = 23 },
+		} :: { SoundCue },
 	},
 
 	CREW = {

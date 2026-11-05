@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Plays the 33.4-second cutscene at the start of every run: the shuttle lands, the crew walks out, and the shuttle lifts off and is shot down. The crew then walks slowly toward the camp as the camera pulls out and the game title fades in with the music's crescendo, before the screen fades to black and the game starts. It runs inside the opening's Blackout phase, and everything on screen is client-local. As of 2026-11-01 the shuttle and all the effects are real. Parts still stand in for the crew and camp lights, the ending music is the only sound, and the captions and Skip use a plain look. `USE_STAND_IN` keeps it in Studio only. Source: [approved spec](../specs/run-intro-cutscene.md).
+Plays the 33.4-second cutscene at the start of every run: the shuttle lands, the crew walks out, and the shuttle lifts off and is shot down. The crew then walks slowly toward the camp as the camera pulls out and the game title fades in with the music's crescendo, before the screen fades to black and the game starts. It runs inside the opening's Blackout phase, and everything on screen is client-local. As of 2026-11-01 the shuttle and all the effects are real. Parts still stand in for the crew and camp lights, and the captions and Skip use a plain look. Since 2026-11-05 eight sound effects play with the picture as well as the music (see below). `USE_STAND_IN` keeps it in Studio only. Source: [approved spec](../specs/run-intro-cutscene.md).
 
 ## Code
 
@@ -32,6 +32,14 @@ The order matters, because the loader, the fade and the lease all conflict:
 `TheWalk` is the only shot that faces camp, so it's marked `showsCamp`. For that shot the client hides every real character with `LocalTransparencyModifier`, refreshing once a second for parts that arrive late, and shows them again under black. The camera follows the crew until `moveStartsAt`, then pulls back and up. The title is laid out at a fixed size in [RunIntroOverlay](../../src/shared/UI/Foundation/RunIntroOverlay.luau) and enlarged with a `UIScale`, because Roblox caps `TextSize` at 100. It stays up through the fade to black, then fades out. Skip goes away when the title starts. A skip before then cuts the title and music short.
 
 The music plays from `RUN_INTRO.MUSIC.STARTS_AT` in a `RunIntroMusic` folder, which [AudioMixer](../../src/shared/Modules/AudioMixer.luau) routes to the Music volume. `HUDConfig.RUN_INTRO.TITLE` sets the fade, and full visibility should sit on the chosen take's peak.
+
+## Sound effects
+
+`RUN_INTRO.SOUNDS` lists the clips (asset ID, volume, take length) and the cues (clip, start time). [RunIntroTimeline](../../src/shared/Modules/RunIntroTimeline.luau) `BuildSoundCues` sorts the cues and adds a `RadioSquelch` at each caption's start, so the first one plays over the black at 0.6 s. The client makes one `Sound` per cue in a `RunIntroSounds` folder, which AudioMixer routes to the SFX volume, and preloads them with the shuttle and the music. A clip with no asset ID is left out.
+
+Each start time comes from the decoded take, so its loud moment lands on the picture: the descent's tail dies away as the lift jets cut at 6.4 s, the touchdown thud lands on 6.4 s, the ramp's latch clunks at 8.5 s, and liftoff ignites at 13.6 s and fades out by the hit at 19.2 s, where the sky explosion and the radio cut play. The camp power-down starts with the lights' flicker at 23.0 s. The tests check these against the shuttle and sky-stage config. Source: the human's picks (chat, 2026-11-05) and the envelopes in [sound-effects](../assets/sound-effects.md).
+
+A late client skips a one-shot it missed by more than `LATEST_START_SECONDS`, and joins the descent and liftoff part-way (`SEEKS`), re-seeking once the take loads, like the music. A skip or cancel fades every intro sound out over `SKIP_FADE_SECONDS` and starts no more. They're destroyed with the session. The volumes are first guesses from the decoded levels, and the human hasn't judged them by ear yet (verify).
 
 ## Remotes and data
 

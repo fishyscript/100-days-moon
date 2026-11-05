@@ -34,6 +34,12 @@ type Session = {
 	music: Sound?,
 	musicStarted: boolean,
 	musicNeedsSeek: boolean,
+	soundCues: { Timeline.SoundCue },
+	cueSounds: { [number]: Sound },
+	cueSeeking: { [number]: boolean },
+	cueWaiting: { [number]: boolean },
+	cueFaded: { [number]: boolean },
+	nextCueIndex: number,
 	endingCut: boolean,
 	titleStarted: boolean,
 	lineStarted: boolean,
@@ -68,6 +74,9 @@ local OPENING = GameConfig.RUN_OPENING
 local HUD_INTRO = HUDConfig.RUN_INTRO
 local TITLE = HUD_INTRO.TITLE
 local MUSIC = CONFIG.MUSIC
+local SOUNDS = CONFIG.SOUNDS
+type Clip = { ASSET_ID: string, VOLUME: number, LENGTH_SECONDS: number }
+local CLIPS: { [string]: Clip } = SOUNDS.CLIPS :: any
 local OWNER = "RunIntro"
 local INPUT_ACTION = "BlockInputDuringRunIntro"
 local SKIP_ACTION = "SkipRunIntro"
@@ -354,6 +363,10 @@ local function finishSession(current: Session)
 	if music then
 		music:Destroy()
 	end
+	for _, sound in current.cueSounds do
+		sound:Destroy()
+	end
+	table.clear(current.cueSounds)
 	setLocalActive(false)
 	removeBackdrop()
 end
@@ -369,6 +382,11 @@ local function cutEndingShort(current: Session)
 	local music = current.music
 	if music then
 		TweenService:Create(music, TweenInfo.new(MUSIC.SKIP_FADE_SECONDS), { Volume = 0 }):Play()
+	end
+	current.nextCueIndex = #current.soundCues + 1
+	local fade = TweenInfo.new(SOUNDS.SKIP_FADE_SECONDS)
+	for _, sound in current.cueSounds do
+		TweenService:Create(sound, fade, { Volume = 0 }):Play()
 	end
 end
 
@@ -457,6 +475,55 @@ local function updateMusic(current: Session, elapsed: number)
 	end
 end
 
+-- Cues are sorted, so only the next one is checked for a start. The started ones are a
+-- dozen at most, checked for a late seek or a fade.
+local function updateSounds(current: Session, elapsed: number)
+	local cues = current.soundCues
+	while current.nextCueIndex <= #cues and elapsed >= cues[current.nextCueIndex].at do
+		local index = current.nextCueIndex
+		current.nextCueIndex += 1
+		local cue = cues[index]
+		local sound = current.cueSounds[index]
+		local offset = if sound then Timeline.GetCueOffset(cue, CLIPS[cue.clip].LENGTH_SECONDS, elapsed) else nil
+		if sound and offset then
+			if cue.seeks or sound.IsLoaded then
+				sound.TimePosition = offset
+				sound:Play()
+				-- A seek before the take has loaded is lost, as with the music.
+				if not sound.IsLoaded then
+					current.cueSeeking[index] = true
+				end
+			else
+				-- Roblox would play an unloaded one-shot whenever it loads, however late.
+				current.cueWaiting[index] = true
+			end
+		end
+	end
+	for index = 1, current.nextCueIndex - 1 do
+		local sound = current.cueSounds[index]
+		if sound then
+			local cue = cues[index]
+			if current.cueSeeking[index] and sound.IsLoaded then
+				current.cueSeeking[index] = nil
+				sound.TimePosition = elapsed - cue.at
+			elseif current.cueWaiting[index] and sound.IsLoaded then
+				current.cueWaiting[index] = nil
+				local offset = Timeline.GetCueOffset(cue, CLIPS[cue.clip].LENGTH_SECONDS, elapsed)
+				if offset then
+					sound.TimePosition = offset
+					sound:Play()
+				end
+			end
+			local fadeOutAt = cue.fadeOutAt
+			if fadeOutAt and elapsed >= fadeOutAt and not current.cueFaded[index] then
+				current.cueFaded[index] = true
+				local seconds = math.max(0, fadeOutAt + cue.fadeSeconds - elapsed)
+				TweenService:Create(sound, TweenInfo.new(seconds), { Volume = 0 }):Play()
+			end
+		end
+	end
+end
+
 local function updateShot(current: Session, elapsed: number)
 	local index = Timeline.FindWindow(CONFIG.SHOTS, elapsed)
 	local token = current.token
@@ -541,6 +608,10 @@ local function render()
 		local elapsed = now - plan.startAt
 		updateShot(current, elapsed)
 		updateCaption(current, elapsed)
+		-- The first caption's squelch plays over the black.
+		if phase ~= "FadeOut" then
+			updateSounds(current, elapsed)
+		end
 		if phase == "Shots" then
 			updateSkip(current, elapsed)
 			updateTitle(current, elapsed)
@@ -597,6 +668,28 @@ local function prepareMusic(current: Session): Sound?
 	return sound
 end
 
+-- One Sound per cue, so a repeated clip can overlap itself. Clips not uploaded yet are left out.
+local function prepareSounds(current: Session, assets: { Instance })
+	local folder = SoundService:FindFirstChild(SOUNDS.FOLDER_NAME)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = SOUNDS.FOLDER_NAME
+		folder.Parent = SoundService
+	end
+	for index, cue in current.soundCues do
+		local clip = CLIPS[cue.clip]
+		if clip and clip.ASSET_ID ~= "" then
+			local sound = Instance.new("Sound")
+			sound.Name = cue.clip
+			sound.SoundId = clip.ASSET_ID
+			sound.Volume = clip.VOLUME
+			sound.Parent = folder
+			current.cueSounds[index] = sound
+			table.insert(assets, sound)
+		end
+	end
+end
+
 local function prepare(current: Session)
 	current.wrecks = Wrecks.Hide()
 	local streamed = false
@@ -617,6 +710,7 @@ local function prepare(current: Session)
 		if sound then
 			table.insert(assets, sound)
 		end
+		prepareSounds(current, assets)
 		pcall(function()
 			ContentProvider:PreloadAsync(assets)
 		end)
@@ -672,6 +766,12 @@ local function beginSession()
 		music = nil,
 		musicStarted = false,
 		musicNeedsSeek = false,
+		soundCues = Timeline.BuildSoundCues(HUD_INTRO.CAPTIONS),
+		cueSounds = {},
+		cueSeeking = {},
+		cueWaiting = {},
+		cueFaded = {},
+		nextCueIndex = 1,
 		endingCut = false,
 		titleStarted = false,
 		lineStarted = false,

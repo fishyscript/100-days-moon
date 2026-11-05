@@ -15,13 +15,47 @@ Owns generator fuel, startup/restart and level progression, shield bounds/damage
 
 ## Remotes and data
 
-Fuel is accepted through server overlap/drag integration, not a client AddFuel packet. Validation checks opening/run state, positive finite fuel, registered item, intake overlap, grinder capture priority, nearby enemy blocking, and acceptance capacity/readiness; required opening corpses need a prior pickup revision. Last-interactor class modifiers affect credit. [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau)
+Fuel is accepted through server overlap/drag integration, not a client AddFuel packet. Validation checks opening/run state, positive finite fuel, registered item, intake overlap, grinder capture priority, nearby enemy blocking (off; see below), and acceptance capacity/readiness; required opening corpses need a prior pickup revision. Last-interactor class modifiers and `GENERATOR.FUEL_CREDIT_MULTIPLIER` affect credit. [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau)
 
 Sends `GeneratorFuelBurst { position }` to clients and `GeneratorFuelRejected { reason }` to the last interactor for blocked attempts. Marker attributes include `Level`, `FuelPercent`, `RechargePercent`, `ShieldCenter`, `ShieldRadius`, and `IsActive`. Server callbacks expose level/power/fuel changes; state is run-local. Intermediate levels drain; the maximum level regenerates after the damage delay only while fuel remains above zero. [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau), [Network.luau](../../src/shared/Modules/Network.luau)
 
 ## Config
 
 [GameConfig.luau](../../src/shared/Config/GameConfig.luau): `GENERATOR.LEVELS`, starting/first-active levels, startup/restart fuel requirements and percentages, maximum fuel, max-level shield capacity/regeneration, intake interval, `VISUALS`, `FUEL_INTAKE`, `COLLISION`, and `PRESENTATION`; `RUN.STATE_REPLICATION_INTERVAL_SECONDS`, `RUN_OPENING` construction/corpse-fuel/phase/oxygen-reserve attributes, `MAP_GENERATION` readiness/reveal attributes, `CRAFTING.GRINDER`, and enemy tag/path-label settings. Audio clients also read `AUDIO.GENERAL` and `AUDIO.GENERATOR_AMBIENCE`. [Server](../../src/server/Systems/ShieldGenerator.luau), [VFX](../../src/client/Controllers/GeneratorFuelVfxController.luau), [ambience](../../src/client/Controllers/GeneratorAmbienceController.luau)
+
+## Mid-raid fueling and fuel buff (2026-11-05)
+
+Release list item 5, "Allow fueling mid raid and buff fuels". The human picked
+"+50% fuel" (chat, 2026-11-05).
+- **Mid-raid.** `FUEL_INTAKE.BLOCK_NEAR_ENEMIES = false` turns off the rule that
+  refused fuel while a living alien was inside the shield or within
+  `ENEMY_BLOCK_RADIUS_STUDS` (16) of it.
+  - With the rule off, `IsFuelIntakeBlocked()` is always false, the
+    nearby-aliens notice is never sent, and the StudioDebugHook never sees a
+    blocked intake.
+  - The rule and its notice are kept behind the flag, so turning it back on needs
+    no code.
+- **Buff.** `GENERATOR.FUEL_CREDIT_MULTIPLIER = 1.5` multiplies every credited
+  fuel item at the intake (`tryConsumeFuelItem`), together with the Engineer's
+  class bonus.
+  - A Coal Chunk credits 22.5 (was 15), an alien corpse 30 (was 20) and a Brute 52.5.
+  - A level 3 or 4 shield now needs about 4 Coal Chunks per day instead of 6.
+  - The startup (20) and restart (50) charges count credited fuel, so they take
+    a third less raw fuel.
+  - The debug hook's `AddFuel:<n>` stays raw, and the opening's required-corpse
+    count still uses raw corpse fuel.
+- **Why at the intake.** `ResourceAllocator` plans the map's guaranteed fuel ore
+  from the raw `MINING.FUEL_BASE_VALUES` against generator demand. Raising the raw
+  values would have reserved fewer ore nodes and cancelled part of the buff. Item
+  cards don't show fuel numbers, so nothing on screen changes; only the fuel bar
+  fills faster.
+- **Tests:** `tools/bug-reports/run-fuel-tests.mjs`. The intake logic still runs
+  with the block on. The shipped settings add 7 checks: living aliens at the
+  intake don't block, a 20-fuel item credits 30, and the class bonus stacks.
+- **Studio:** in a raid 2 Play, a living SwordAlien was held 6.3 studs from the
+  generator. A SwordAlien corpse moved into the intake was consumed, and level-1
+  fuel rose 28.95% (30 minus drain and shield hits). Nothing logged.
+- **(verify):** how the buff feels across a full run.
 
 ## Models (remade, 2026-10-20)
 

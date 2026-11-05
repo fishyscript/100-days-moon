@@ -33,6 +33,12 @@ Two experiences in one universe:
 ### Shield generator (the campfire, reinvented)
 - Consumes physical metal Fragments and Chunks; projects a dome ("bubble") over
   the base. Crystal pickups are not fuel.
+- Fuel goes in at any time, including mid-raid with aliens beside the generator.
+  Every fuel item credits `GENERATOR.FUEL_CREDIT_MULTIPLIER` (1.5) times its raw
+  value, on top of class bonuses. For example, a Coal Chunk credits 22.5 and an alien
+  corpse 30. The startup and restart charges below are met in credited fuel. The
+  release list (2026-11-05) asked for both changes; see
+  [ShieldGenerator](systems/ShieldGenerator.md#mid-raid-fueling-and-fuel-buff-2026-11-05).
 - Dome collapses if fuel runs out — air and defense both gone
 - After depletion or destruction, normal fuel must complete a 50-raw restart
   charge, separate from the 20-raw opening charge. Partial charge grants no

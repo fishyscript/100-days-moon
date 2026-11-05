@@ -3204,6 +3204,10 @@ local GameConfig = {
 		LEVEL_UP_FUEL_PERCENT = 50,
 		RESTART_FUEL_PERCENT = 20,
 		MAX_FUEL_PERCENT = 100,
+		-- Every fuel item credits this much more at the generator (release list item 5,
+		-- 2026-11-05), on top of class bonuses. Applied at the intake, so map ore supply,
+		-- which ResourceAllocator plans from raw fuel values, is unchanged.
+		FUEL_CREDIT_MULTIPLIER = 1.5,
 		MAX_LEVEL_SHIELD_RAW_CAPACITY = 1500,
 		MAX_LEVEL_REGEN_DELAY_SECONDS = 10,
 		MAX_LEVEL_REGEN_RAW_UNITS_PER_SECOND = 10,
@@ -3234,6 +3238,9 @@ local GameConfig = {
 			REJECTION_NOTICE_COOLDOWN_SECONDS = 2,
 			NAME = "FuelIntake",
 			BOUNDS_MARGIN_STUDS = 2,
+			-- Off since release list item 5 (2026-11-05): fuel goes in mid-raid, aliens or not.
+			-- On, living aliens within the shield plus ENEMY_BLOCK_RADIUS_STUDS refuse fuel.
+			BLOCK_NEAR_ENEMIES = false,
 			ENEMY_BLOCK_RADIUS_STUDS = 16,
 			IDLE_COLOR = Color3.fromRGB(225, 58, 58),
 			ACTIVE_COLOR = Color3.fromRGB(224, 58, 58),

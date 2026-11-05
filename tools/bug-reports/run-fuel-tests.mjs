@@ -9,6 +9,12 @@ const generatorLevels=gameConfig.slice(gameConfig.indexOf('\tGENERATOR = {')).ma
 if(!generatorLevels)throw Error('Missing generator level configuration');
 const requiredCorpseAttribute=gameConfig.match(/CORPSE_FUEL = \{[\s\S]*?REQUIRED_ATTRIBUTE_NAME = "([^"]+)"/)?.[1];
 if(!requiredCorpseAttribute)throw Error('Missing required opening corpse attribute');
+// The shipped intake settings; the intake-logic cases below run with the block on and no credit
+// multiplier, then the shipped values get their own cases.
+const configuredCreditMultiplier=gameConfig.match(/\bFUEL_CREDIT_MULTIPLIER = ([0-9.]+),/)?.[1];
+if(!configuredCreditMultiplier)throw Error('Missing GENERATOR.FUEL_CREDIT_MULTIPLIER');
+const configuredBlock=gameConfig.match(/\bBLOCK_NEAR_ENEMIES = (true|false),/)?.[1];
+if(!configuredBlock)throw Error('Missing GENERATOR.FUEL_INTAKE.BLOCK_NEAR_ENEMIES');
 const generatorSettings=['FIRST_ACTIVE_LEVEL','ONBOARDING_FUEL_REQUIREMENT','RESTART_FUEL_REQUIREMENT','MAX_FUEL_PERCENT','RESTART_FUEL_PERCENT','LEVEL_UP_FUEL_PERCENT','MAX_LEVEL_SHIELD_RAW_CAPACITY'];
 const generatorConstants=generatorSettings.map(name=>{
  const configured=gameConfig.match(new RegExp(`\\b${name} = ([0-9.]+),`));
@@ -20,7 +26,8 @@ const code=`--!strict
 local now, notices, consumed, credited = 10,0,0,0
 local active, accepts = true,true
 local currentLevel,fuelPercent,FIRST_ACTIVE_LEVEL,MAX_LEVEL=1,0,1,5
-local FUEL_INTAKE_CONFIG={REJECTION_NOTICE_COOLDOWN_SECONDS=2,ENEMY_BLOCK_RADIUS_STUDS=10}
+local FUEL_INTAKE_CONFIG={REJECTION_NOTICE_COOLDOWN_SECONDS=2,ENEMY_BLOCK_RADIUS_STUDS=10,BLOCK_NEAR_ENEMIES=true}
+local FUEL_CREDIT_MULTIPLIER=1
 local lastRejectedRevisionByItem=setmetatable({}, {__mode="k"})
 local lastFuelRejectionAtByPlayer=setmetatable({}, {__mode="k"})
 local warnedFuelRejectionSendFailure=false
@@ -125,6 +132,33 @@ attemptWithEnemies({enemy(25,0,0,100,false)},true,"living alien inside physical 
 attemptWithEnemies({enemy(5,100,0,100,false)},true,"living alien horizontally near intake above shield")
 attemptWithEnemies({enemy(50,50,0,100,false),enemy(5,0,0,0,true)},false,"distant living alien plus nearby corpse")
 print("Fuel predicate PASS: "..predicateChecks.." actual predicate/public API/consumption assertions")
+
+-- The shipped settings: no nearby-alien block (fuel goes in mid-raid) and the credit multiplier.
+local shippedChecks=0
+local function expectShipped(value,message)shippedChecks+=1;assert(value,message)end
+FUEL_INTAKE_CONFIG.BLOCK_NEAR_ENEMIES=${configuredBlock}
+FUEL_CREDIT_MULTIPLIER=${configuredCreditMultiplier}
+expectShipped(FUEL_INTAKE_CONFIG.BLOCK_NEAR_ENEMIES==false,"fuel must be allowed mid-raid near aliens")
+expectShipped(FUEL_CREDIT_MULTIPLIER==1.5,"fuel must credit 1.5x")
+taggedEnemies={enemy(5,0,0,100,false),enemy(25,0,0,100,false)}
+expectShipped(not ShieldGenerator.IsFuelIntakeBlocked(),"living aliens at the intake must not block fuel")
+now+=5
+do
+ local beforeConsumed,beforeCredited,beforeNotices=consumed,credited,notices
+ tryConsumeFuelItem(item(player,900,"World"),true)
+ expectShipped(consumed==beforeConsumed+1,"fuel beside living aliens must be consumed")
+ expectShipped(math.abs(credited-beforeCredited-20*1.5)<1e-9,"a 20-fuel item must credit 30")
+ expectShipped(notices==beforeNotices,"accepted fuel must not show the nearby-aliens notice")
+ local beforeEngineer=credited
+ ClassState.GetModifier=function()return 1.15 end
+ tryConsumeFuelItem(item(player,901,"World"),true)
+ expectShipped(math.abs(credited-beforeEngineer-20*1.15*1.5)<1e-9,"the class bonus must stack with the multiplier")
+ ClassState.GetModifier=function()return 1 end
+end
+FUEL_INTAKE_CONFIG.BLOCK_NEAR_ENEMIES=true
+FUEL_CREDIT_MULTIPLIER=1
+taggedEnemies={}
+print("Fuel shipped settings PASS: "..shippedChecks.." mid-raid and credit-multiplier assertions")
 
 local releaseCallback=nil
 WorldItemSystem.OnItemReleased=function(callback)releaseCallback=callback end

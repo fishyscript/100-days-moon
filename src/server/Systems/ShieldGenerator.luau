@@ -55,6 +55,7 @@ local MAX_LEVEL = #GameConfig.GENERATOR.LEVELS
 local MIN_FUEL_PERCENT = 0
 local MAX_FUEL_PERCENT = GameConfig.GENERATOR.MAX_FUEL_PERCENT
 local ONBOARDING_FUEL_REQUIREMENT = GameConfig.GENERATOR.ONBOARDING_FUEL_REQUIREMENT
+local FUEL_CREDIT_MULTIPLIER: number = GameConfig.GENERATOR.FUEL_CREDIT_MULTIPLIER
 local RESTART_FUEL_REQUIREMENT = GameConfig.GENERATOR.RESTART_FUEL_REQUIREMENT
 local INITIAL_FUEL_PERCENT = GameConfig.GENERATOR.INITIAL_FUEL_PERCENT
 local LEVEL_UP_FUEL_PERCENT = GameConfig.GENERATOR.LEVEL_UP_FUEL_PERCENT
@@ -707,7 +708,10 @@ local function validateConfig()
 		error("[ShieldGenerator] Generator level range is invalid", 2)
 	end
 	if
-		not isFinite(ONBOARDING_FUEL_REQUIREMENT)
+		not isFinite(FUEL_CREDIT_MULTIPLIER)
+		or FUEL_CREDIT_MULTIPLIER <= 0
+		or type(FUEL_INTAKE_CONFIG.BLOCK_NEAR_ENEMIES) ~= "boolean"
+		or not isFinite(ONBOARDING_FUEL_REQUIREMENT)
 		or ONBOARDING_FUEL_REQUIREMENT <= 0
 		or not isFinite(RESTART_FUEL_REQUIREMENT)
 		or RESTART_FUEL_REQUIREMENT <= 0
@@ -873,6 +877,9 @@ local function isGrinderCapturePosition(position: Vector3, itemType: string): bo
 end
 
 local function hasFuelBlockingEnemy(): boolean
+	if not FUEL_INTAKE_CONFIG.BLOCK_NEAR_ENEMIES then
+		return false
+	end
 	local generatorPosition = getShieldCenter()
 	local shieldRadius = WorldGeometry.GetPhysicalShieldRadius(getPresentationLevel(currentLevel))
 	for _, instance in CollectionService:GetTagged(GameConfig.ENEMIES.TAG_NAME) do
@@ -977,7 +984,7 @@ local function tryConsumeFuelItem(instance: Instance, overlapConfirmed: boolean)
 	local fuelMultiplier = if lastInteractor
 		then ClassState.GetModifier(lastInteractor, "generatorFuelCreditMultiplier")
 		else 1
-	local creditedFuelValue = fuelValue * fuelMultiplier
+	local creditedFuelValue = fuelValue * fuelMultiplier * FUEL_CREDIT_MULTIPLIER
 	if not canAcceptFuelAmount(creditedFuelValue) then
 		return
 	end

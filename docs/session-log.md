@@ -3255,3 +3255,40 @@ controls spec decision, then the raid pacing measurement.
   (none of today's commits were in it). The human reconnected it to 34873.
 - **Open (verify):** phone.
 - **Next:** release item 5, fueling mid-raid and buffing fuels.
+
+## 2026-11-05 - Claude - Release list item 5: mid-raid fueling and a fuel buff
+
+- **Ask:** "Allow fueling mid raid and buff fuels"
+  ([release list](qa/2026-11-05-release-list.md)). The human picked "+50% fuel"
+  (chat, 2026-11-05).
+- **Found:**
+  - Fuel was refused while any living alien was inside the shield plus 16
+    studs. The player got "You can't refuel during a raid while aliens are
+    nearby."
+  - `ResourceAllocator` plans the map's guaranteed fuel ore from raw fuel values,
+    so the buff had to be applied at the generator rather than to the values
+    themselves.
+- **What changed:**
+  - `GENERATOR.FUEL_INTAKE.BLOCK_NEAR_ENEMIES = false`, and `hasFuelBlockingEnemy`
+    honours it.
+  - `GENERATOR.FUEL_CREDIT_MULTIPLIER = 1.5`, applied with the class bonus in
+    `tryConsumeFuelItem`. ShieldGenerator validates both.
+  - The fuel tests keep the block-on cases and add the shipped settings.
+  - Docs: [ShieldGenerator](systems/ShieldGenerator.md), [DESIGN](DESIGN.md).
+- **Checks:**
+  - All 7 fuel suites pass, plus the onboarding fuel-intake, drag, bracelet and
+    generator-upgrade runners, the ambience and notification runners, and all 35
+    rules suites.
+  - The only type errors are the two pre-existing `pcall` ones.
+  - Studio: a corpse was taken in beside a living raid alien and credited
+    about 30%.
+  - Fresh Claude reviewer: nothing blocking.
+    - It confirmed the multiplier is applied once.
+    - It confirmed the opening's raw corpse accounting and the debug `AddFuel` are
+      unaffected.
+    - It confirmed nothing else depends on the block. The "DROP - BLOCKED" text
+      comes from the opening's oxygen reserve.
+    - Two stale StudioDebugHook doc lines were fixed. The tutorial records only that
+      fuel was delivered, not the amount.
+- **Open (verify):** how the buff feels across a full run.
+- **Next:** release item 6, hold to attack.

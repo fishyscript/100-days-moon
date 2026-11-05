@@ -6,6 +6,7 @@
 -- joining, streaming in and respawning never replay a hit or a death.
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -26,6 +27,8 @@ local CONFIG = CombatFeedbackConfig.ENEMY
 local ENEMY_TAG = GameConfig.ENEMIES.TAG_NAME
 local CORPSE_TAG = GameConfig.ENEMIES.CORPSE_TAG_NAME
 local VECTOR_EPSILON = 1e-3
+
+local localPlayer = Players.LocalPlayer
 
 local EnemyPresentationController = {
 	Priority = 36,
@@ -99,6 +102,13 @@ local function hitFrame(position: Vector3, cameraPosition: Vector3): CFrame
 	return CFrame.lookAt(placed, cameraPosition)
 end
 
+local function playEffect(name: string, flashName: string, cframe: CFrame): ()
+	EffectPool.play(name, cframe)
+	if localPlayer:GetAttribute(CombatFeedbackConfig.REDUCED_MOTION_ATTRIBUTE) ~= true then
+		EffectPool.play(flashName, cframe)
+	end
+end
+
 local function playDeath(model: Model): ()
 	if alive[model] ~= true then
 		return
@@ -109,7 +119,7 @@ local function playDeath(model: Model): ()
 		return
 	end
 	SoundCues.playAt("alien_death", root, pitchFor(model))
-	EffectPool.play(CONFIG.DEATH_EFFECT_NAME, CFrame.new(root.Position))
+	playEffect(CONFIG.DEATH_EFFECT_NAME, CONFIG.DEATH_FLASH_EFFECT_NAME, CFrame.new(root.Position))
 end
 
 local function playHurt(watch: Watch): ()
@@ -124,7 +134,7 @@ local function playHurt(watch: Watch): ()
 	end
 	if now - watch.lastHitEffectAt >= CONFIG.HIT_EFFECT_MIN_INTERVAL_SECONDS then
 		watch.lastHitEffectAt = now
-		EffectPool.play(CONFIG.HIT_EFFECT_NAME, hitFrame(root.Position, cameraPosition))
+		playEffect(CONFIG.HIT_EFFECT_NAME, CONFIG.HIT_FLASH_EFFECT_NAME, hitFrame(root.Position, cameraPosition))
 	end
 end
 
@@ -220,7 +230,12 @@ function EnemyPresentationController.Init(): ()
 end
 
 function EnemyPresentationController.Start(): ()
-	EffectPool.warm({ CONFIG.HIT_EFFECT_NAME, CONFIG.DEATH_EFFECT_NAME })
+	EffectPool.warm({
+		CONFIG.HIT_EFFECT_NAME,
+		CONFIG.HIT_FLASH_EFFECT_NAME,
+		CONFIG.DEATH_EFFECT_NAME,
+		CONFIG.DEATH_FLASH_EFFECT_NAME,
+	})
 end
 
 return EnemyPresentationController

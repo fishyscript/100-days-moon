@@ -146,21 +146,35 @@ do
   attrs.IsInsideShield = true
   attrs.Oxygen = 33.75
   update()
+  expect(count("oxygen_refill") == 0, "The refill cue waits for the visor to open")
+  advance(AmbienceConfig.OXYGEN.REFILL_DELAY_SECONDS)
   expect(count("oxygen_refill") == 1, "A rise after a fall inside the dome plays the refill cue")
   attrs.Oxygen = 37.5
   update()
+  advance(AmbienceConfig.OXYGEN.REFILL_DELAY_SECONDS)
   expect(count("oxygen_refill") == 1, "A continuing refill plays the cue once")
   attrs.Oxygen = 30
   update()
   attrs.Oxygen = 33.75
   update()
+  advance(AmbienceConfig.OXYGEN.REFILL_DELAY_SECONDS)
   expect(count("oxygen_refill") == 1, "Refill cues respect their minimum interval")
   advance(5)
   attrs.Oxygen = 30
   update()
   attrs.Oxygen = 33.75
   update()
+  advance(AmbienceConfig.OXYGEN.REFILL_DELAY_SECONDS)
   expect(count("oxygen_refill") == 2, "A later refill plays again")
+  attrs.Oxygen = 30
+  update()
+  advance(5)
+  attrs.Oxygen = 33.75
+  update()
+  attrs.IsInsideShield = false
+  advance(AmbienceConfig.OXYGEN.REFILL_DELAY_SECONDS)
+  expect(count("oxygen_refill") == 2, "Leaving the dome before the delay cancels the refill cue")
+  attrs.IsInsideShield = true
 
   attrs.IsAlive = false
   update()

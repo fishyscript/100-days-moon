@@ -331,6 +331,9 @@ local MiningConfig = {
 		HAPTIC_RADIUS_STUDS = 12,
 		SOUND_FOLDER_NAME = "MiningSFX",
 		DEFAULT_HIT_SOUND_NAME = "rockHit",
+		-- A full miss plays this SoundCueConfig cue on the swinger; SWING_SOUND_NAMES are
+		-- the authored takes it falls back to while the cue has no upload.
+		SWING_CUE_NAME = "pickaxe_swing",
 		SWING_SOUND_NAMES = { "PickaxeSwing" },
 		NODE_HIT_SOUND_NAMES = { "ShellHit1", "ShellHit2", "ShellHit3" },
 		STAGE_BREAK_SOUND_NAME = "ShellBreak",

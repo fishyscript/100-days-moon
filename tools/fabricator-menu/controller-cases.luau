@@ -57,6 +57,25 @@ cache.CraftingFlowController = {
 		return true
 	end,
 }
+-- The hotbar's shared item-cue window; every collect may chime here.
+cache.HotbarController = {
+	ClaimItemCue = function()
+		return true
+	end,
+}
+-- The adapter's SoundCues stub is already captured by the loaded view, so record through it.
+local cuePlays = {}
+cache.SoundCues.play = function(name)
+	table.insert(cuePlays, name)
+end
+local function played(name)
+	return table.find(cuePlays, name) ~= nil
+end
+local hologramOpens = 0
+local hologram = add(services.SoundService, "Sound", crafting.UI.OPEN_SOUND_NAME)
+hologram.Play = function()
+	hologramOpens += 1
+end
 local tags, tagAdded, tagRemoved = {}, signal(), signal()
 services.CollectionService = {
 	GetTagged = function()
@@ -254,7 +273,9 @@ check(
 	buy.FabricatorMenuMotionScale.Scale == crafting.MENU.MOTION.PRESS_SCALE,
 	"In-flight stays held after pointer release"
 )
+table.clear(cuePlays)
 result(false, reasons.Rejected, "SERVER REJECT")
+check(played("ui_error"), "A server rejection plays the refusal cue")
 check(calls.notices[#calls.notices].message == "SERVER REJECT", "Server rejection remains visible")
 check(buy.T.TextTransparency > 0, "Server rejection feedback survives state repaint")
 for _ = 1, 20 do
@@ -272,13 +293,18 @@ check(
 	#calls.requests == 2 and buy.T.Text == loadModule("FabricatorMenuLayout").DisplayCopy(crafting.MENU.TEXT.CRAFTING),
 	"Old output feedback must not release pending request"
 )
+check(hologramOpens == 1, "The session's first open plays the authored hologram sound")
+table.clear(cuePlays)
 result(true, reasons.Crafted)
 task.wait(0.3)
 check(not gui.Enabled and #calls.focus == 1, "Accepted craft closes panels and focuses output")
 check(calls.clears > 0, "Accepted craft clears preview")
+check(played("ui_confirm") and not played("ui_close"), "An accepted craft confirms; handing off to its output is quiet")
+table.clear(cuePlays)
 result(true, reasons.OutputCollected)
 task.wait(2)
 check(gui.Enabled, "Output collection returns menu")
+check(played("item_acquired") and hologramOpens == 1, "A collect chimes once; the menu's return stays quiet")
 local title = gui.Main.TopInfoH.ItemT
 local beforeSwipe = title.Text
 local swipe = { UserInputType = Enum.UserInputType.Touch, Position = Vector3.new(20, 20, 0) }
@@ -327,8 +353,11 @@ player:SetAttribute(catalog.GetMaterialAttributeName(spentMaterial), 999)
 player:SetAttribute(catalog.GetStockRemainingAttributeName("SpaceKnife"), 0)
 check(buy:GetAttribute("CraftState") == "OutOfStock", "Stock refreshes live")
 player:SetAttribute(catalog.GetStockRemainingAttributeName("SpaceKnife"), 2)
+table.clear(cuePlays)
+local clicksBeforeBack = calls.clicks
 press(gui.Main.BottomButtons.BackB)
 task.wait(0.3)
+check(played("ui_close") and calls.clicks == clicksBeforeBack, "Back plays the menu's close cue alone")
 check(
 	#calls.exits == 1 and calls.exits[1].action == cache.Network.CraftingAction.Exit,
 	"Back sends existing Exit packet"
@@ -344,10 +373,12 @@ for _, why in { "death", "power loss", "cinematic" } do
 	player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, true)
 	task.wait(0.5)
 	local before = calls.clears
+	table.clear(cuePlays)
 	player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, false)
 	player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, false)
 	task.wait(0.4)
 	check(not gui.Enabled and calls.clears > before, why .. " closes and clears")
+	check(not played("ui_close"), why .. " closes the menu quietly")
 end
 player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, true)
 player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, true)

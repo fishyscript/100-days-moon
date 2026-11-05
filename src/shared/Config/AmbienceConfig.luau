@@ -68,6 +68,9 @@ return table.freeze({
 		REFILL_MAX_STEP_RATIO = 0.25,
 		REFILL_MAX_START_RATIO = 0.9,
 		REFILL_MIN_INTERVAL_SECONDS = 4,
+		-- Refills start as the player enters the dome; waiting this long lets the visor's
+		-- open sound (GameConfig VISOR.OPEN_CONFIRM_SECONDS) finish first.
+		REFILL_DELAY_SECONDS = 0.9,
 	}),
 
 	GENERATOR = table.freeze({
@@ -87,9 +90,6 @@ return table.freeze({
 	}),
 
 	DOME = table.freeze({
-		PASS_CUE = "dome_pass",
-		ENTER_PITCH = 1.1,
-		EXIT_PITCH = 0.9,
 		-- IsInsideShield edges this soon after a spawn, or after the shield switches on or
 		-- off, are not the player walking through the membrane.
 		RESPAWN_GRACE_SECONDS = 2,

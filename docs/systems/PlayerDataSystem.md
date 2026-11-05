@@ -44,7 +44,8 @@ Volumes remain fractional; the integer normalizer is not used for them.
 (added 2026-10-26, polish pass; human's choice in chat). The first
 `SetPerformanceMode` request records the choice even when its value equals the
 save, and the server publishes the flag as the `PerformanceModeChosen` player
-attribute. Until it is true, the client ignores the saved value and uses the
+attribute, before `PerformanceMode`, so a first "On" never flips off for a
+moment (review, 2026-11-05). Until it is true, the client ignores the saved value and uses the
 device default: on for touch-first devices (touch, no keyboard, not ten-foot),
 off for PC and console (`FoundationConfig.SETTINGS.TOUCH_PERFORMANCE_MODE_DEFAULT`
 and `OTHER_PERFORMANCE_MODE_DEFAULT`). The client reads the device once at load,

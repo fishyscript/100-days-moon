@@ -49,6 +49,8 @@ local localPlayer = Players.LocalPlayer
 local HUDNotificationView = {}
 local MOTION = HUDConfig.MOTION
 local KIND_CUES = UIFeedbackConfig.NOTIFICATIONS.KIND_CUES
+local KIND_PRIORITY = UIFeedbackConfig.NOTIFICATIONS.KIND_PRIORITY
+local QUIET_KINDS = UIFeedbackConfig.NOTIFICATIONS.QUIET_KINDS
 
 local function disconnectAll(connections: { RBXScriptConnection }): ()
 	for _, connection in connections do
@@ -361,6 +363,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 		end
 		latestNotices = notices
 		local now = os.clock()
+		local cueKind: string? = nil
 		local retained: { [string]: boolean } = {}
 		for _, notice in notices do
 			if notice.expiresAt == nil or notice.expiresAt > now then
@@ -452,11 +455,16 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 				end
 				fitRow(row)
 			end
-			if isNew and announced[notice.key] ~= notice.textRevision then
+			-- A row still sliding out that a fresh Show brings back is a new notice too.
+			if (isNew or row.exiting) and announced[notice.key] ~= notice.textRevision then
 				announced[notice.key] = notice.textRevision
-				local cue = KIND_CUES[notice.kind]
-				if cue and not hydrating then
-					SoundCues.play(cue)
+				local quiet = QUIET_KINDS[notice.key]
+				if
+					not (quiet and quiet[notice.kind])
+					and KIND_CUES[notice.kind] ~= nil
+					and (cueKind == nil or (KIND_PRIORITY[notice.kind] or 0) > (KIND_PRIORITY[cueKind] or 0))
+				then
+					cueKind = notice.kind
 				end
 			end
 			if isNew or row.exiting then
@@ -489,6 +497,10 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			row.kind = notice.kind
 			resumeTyping(row)
 			blinkDot(row)
+		end
+		local cue = if cueKind then KIND_CUES[cueKind] else nil
+		if cue and not hydrating then
+			SoundCues.play(cue)
 		end
 	end
 

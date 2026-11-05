@@ -316,11 +316,13 @@ local function setSafeAttributes(player: Player, data: PlayerProfileData?)
 	player:SetAttribute("ReducedHudMotion", settings.ReducedHudMotion)
 	player:SetAttribute("MusicVolume", settings.MusicVolume)
 	player:SetAttribute("SoundEffectsVolume", settings.SoundEffectsVolume)
-	player:SetAttribute("PerformanceMode", settings.PerformanceMode)
+	-- Chosen goes first: the client reads it to decide whether PerformanceMode or the
+	-- device default applies, so the other order flips a first "On" off for a moment.
 	player:SetAttribute(
 		SETTINGS.PERFORMANCE_MODE_CHOSEN_ATTRIBUTE,
 		if data then data.Settings.PerformanceModeChosen else false
 	)
+	player:SetAttribute("PerformanceMode", settings.PerformanceMode)
 	player:SetAttribute("CameraShake", settings.CameraShake)
 	player:SetAttribute(
 		GameConfig.CLASSES.ATTRIBUTES.EQUIPPED_CLASS_ID,

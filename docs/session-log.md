@@ -2709,3 +2709,63 @@ controls spec decision, then the raid pacing measurement.
 - **Open:** `MOTION_PING` and `ALIEN_SCREECH` are still blank, so first contact warns
   about them. One Play logged `Unexpected error occurred` for 18 unrelated asset IDs; the
   next Play didn't (Studio transient, verify if it comes back).
+
+## 2026-11-05 - Claude - Polish pass finished and reviewed (not playtested)
+
+- **Ask:** the human asked to pick the polish branch back up without disturbing their
+  cutscene work on the dev branch (chat, 2026-11-05). Everything ran in the
+  `claude/polish-vfx-sfx` worktree. Studio, Rojo and the main checkout were not touched.
+- **What changed:**
+  - `4f82184` merges `codex/lobby-roster-balance-20261008` (`9353f42`) into the branch.
+    The conflicts were additive: the sound manifest, generated takes, upload ledger,
+    hotbar, its tests and this log.
+  - Two Claude builders finished the UI and mining hookups. Most items were already
+    wired. New:
+    - sounds for the lobby Index screens;
+    - the `pickaxe_swing` cue, on misses only;
+    - nine double sounds removed (notification quiet list and one cue per batch,
+      hotbar item/equip claim, fabricator Back, accept and collect, Foundation step
+      dings, lobby confirm).
+  - Three fresh Claude reviewers read the diff against `9353f42`. This entry's commit
+    fixes what they found:
+    - pooled effect lights came on when Performance Mode was turned off (EffectPool);
+    - combat flashes ignored ReducedHudMotion (new `AlienHitFlash`,
+      `AlienDeathFlash` and `ShieldRippleFlash` templates);
+    - crossing the dome stacked `dome_pass`, the visor sound and `oxygen_refill`
+      (`dome_pass` dropped; the refill waits `OXYGEN.REFILL_DELAY_SECONDS`);
+    - `item_acquired` could chime on rejoin (HUDHotbar);
+    - phone action buttons clicked over every mine and store tap (click removed);
+    - Help and Settings played a click plus the open cue;
+    - server-forced fabricator closes played `ui_close`, and the exit key was silent
+      for a round trip;
+    - the fabricator filter cue was inverted;
+    - `PerformanceModeChosen` is now published before `PerformanceMode`, the lobby
+      preloads only 2D cues, and a mangled comment is fixed.
+  - Docs: [SoundCues](systems/SoundCues.md) maps where every cue plays,
+    [EnemySystem](systems/EnemySystem.md) notes the server hit-sound flag, and
+    [sound-effects](assets/sound-effects.md) marks `dome_pass` unused.
+- **Checks:**
+  - All 64 `tools/**/run-*.mjs` runners and `tools/hud/settings-graphics-tests.mjs`
+    pass.
+  - Every changed Luau file compiles. luau-lsp shows no diagnostics beyond those
+    already on `9353f42`; AstronautController, MobileActionButton, HUDBanner,
+    InteractionController and ClassMenuController have older ones.
+  - New tests: hotbar rejoin, quiet forced fabricator close, delayed refill, and
+    mining feedback routing (`tools/vfx/run-mining-feedback-tests.mjs`).
+- **Status:** code complete and reviewed, but not playtested and not heard by the
+  human. Committed on `claude/polish-vfx-sfx`, not pushed.
+- **Next:**
+  1. Playtest this branch in a second Studio window, or after the cutscene work. Serve
+     this worktree with Rojo on its own port (34874), never 34872 or 34873 while
+     another session uses them.
+  2. Check that each cue fires once, with nothing on join, rejoin or respawn. Check
+     effects at full speed, the mood grade with Performance Mode on and off,
+     ReducedHudMotion flashes, and the lobby countdown ticks on a phone.
+  3. The human re-picks Claude's 37 takes by ear.
+  4. Merge into the dev branch once the human approves it, then push.
+- **Open (verify):**
+  - the raid drop tint stacking (`MOOD.RAID` against RaidGrade);
+  - Roblox's default jump and landing sounds, if `DisableDefaultRobloxCharacterSounds`
+    is off;
+  - the swing cue is now 3D on the root part;
+  - Hunger rising from another source inside the eat window would chime.

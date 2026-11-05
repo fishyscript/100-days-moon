@@ -179,11 +179,12 @@ function SoundCues.has(name: string): boolean
 	return cue ~= nil and cue.assetId ~= ""
 end
 
--- Loads cues flagged preload so the first press of a button is not silent.
-function SoundCues.preload(): ()
+-- Loads cues flagged preload so the first press of a button is not silent. Pass
+-- false to skip 3D cues in a place that plays none.
+function SoundCues.preload(includeSpatial: boolean?): ()
 	local ids: { Instance } = {}
 	for name, cue in CUES do
-		if cue.preload and cue.assetId ~= "" then
+		if cue.preload and cue.assetId ~= "" and (includeSpatial ~= false or not cue.spatial) then
 			local pool = getPool(name)
 			table.insert(ids, takeVoice(name, cue, pool).sound)
 			pool.nextIndex = 1

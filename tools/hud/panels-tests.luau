@@ -740,7 +740,7 @@ local animatedHelp = button(animatedRoot, "GuideB")
 takeCues()
 animatedHelp.Activated:Fire()
 local openCues = takeCues()
-expect(openCues.ui_click ~= nil and openCues.ui_open ~= nil, "Guide press clicks and plays the open cue")
+expect(openCues.ui_click == nil and openCues.ui_open ~= nil, "Guide press plays only the open cue")
 local guideScale = animatedGuide:FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
 expect(
 	animatedGuide.Visible and closeOf(animatedGuide).Modal and panelCursorOpen,

@@ -24,105 +24,6 @@
       "ClassName": "Attachment",
       "Children": [
         {
-          "Name": "Flash",
-          "ClassName": "ParticleEmitter",
-          "Properties": {
-            "Enabled": false,
-            "Rate": 0,
-            "LightInfluence": 0,
-            "LockedToPart": false,
-            "Texture": "rbxassetid://97789049891982",
-            "Lifetime": {
-              "NumberRange": [
-                0.08,
-                0.1
-              ]
-            },
-            "Speed": {
-              "NumberRange": [
-                0.001,
-                0.001
-              ]
-            },
-            "Rotation": {
-              "NumberRange": [
-                0,
-                360
-              ]
-            },
-            "Size": {
-              "NumberSequence": {
-                "keypoints": [
-                  {
-                    "time": 0,
-                    "value": 2,
-                    "envelope": 0
-                  },
-                  {
-                    "time": 0.3,
-                    "value": 5,
-                    "envelope": 0
-                  },
-                  {
-                    "time": 1,
-                    "value": 5.5,
-                    "envelope": 0
-                  }
-                ]
-              }
-            },
-            "Transparency": {
-              "NumberSequence": {
-                "keypoints": [
-                  {
-                    "time": 0,
-                    "value": 0,
-                    "envelope": 0
-                  },
-                  {
-                    "time": 1,
-                    "value": 1,
-                    "envelope": 0
-                  }
-                ]
-              }
-            },
-            "Color": {
-              "ColorSequence": {
-                "keypoints": [
-                  {
-                    "time": 0,
-                    "color": [
-                      0.851,
-                      1.0,
-                      0.502
-                    ]
-                  },
-                  {
-                    "time": 1,
-                    "color": [
-                      0.851,
-                      1.0,
-                      0.502
-                    ]
-                  }
-                ]
-              }
-            },
-            "Brightness": 8,
-            "LightEmission": 1,
-            "ZOffset": 2,
-            "Attributes": {
-              "EmitCount": {
-                "Float64": 1.0
-              },
-              "EmitDelay": {
-                "Float64": 0.0
-              }
-            }
-          }
-        },
-        {
           "Name": "StarsColour",
           "ClassName": "ParticleEmitter",
           "Properties": {
@@ -1131,29 +1032,6 @@
               },
               "EmitDelay": {
                 "Float64": 0.12
-              }
-            }
-          }
-        },
-        {
-          "Name": "Light",
-          "ClassName": "PointLight",
-          "Properties": {
-            "Brightness": 4,
-            "Range": 12,
-            "Color": [
-              0.6118,
-              1.0,
-              0.1804
-            ],
-            "Shadows": false,
-            "Enabled": false,
-            "Attributes": {
-              "EmitDelay": {
-                "Float64": 0.0
-              },
-              "EmitDuration": {
-                "Float64": 0.5
               }
             }
           }

@@ -26,7 +26,7 @@ export type Callbacks = {
 }
 export type View = {
 	Render: (self: View, snapshot: Snapshot) -> (),
-	SetVisible: (self: View, visible: boolean) -> (),
+	SetVisible: (self: View, visible: boolean, quiet: boolean?) -> (),
 	Activate: (self: View, intent: string, recipeId: string?) -> (),
 	Reject: (self: View) -> (),
 	Accept: (self: View) -> (),
@@ -296,7 +296,7 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 				end
 			end
 		end,
-		SetVisible = function(_self: View, enabled: boolean): ()
+		SetVisible = function(_self: View, enabled: boolean, quiet: boolean?): ()
 			if destroyed or visible == enabled then
 				return
 			end
@@ -333,7 +333,9 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 				end)
 			else
 				-- Opening keeps its authored hologram sound (CraftingUIController.syncSession).
-				SoundCues.play("ui_close")
+				if not quiet then
+					SoundCues.play("ui_close")
+				end
 				if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
 					GuiService.SelectedObject = nil
 				end

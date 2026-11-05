@@ -289,7 +289,11 @@ local function playShieldHit(position: Vector3, normal: Vector3)
 	end
 	local surface = position + normal * SHIELD.SURFACE_OFFSET_STUDS
 	SoundCues.playAt("shield_hit", surface)
-	PooledEffects.play(SHIELD.EFFECT_NAME, CFrame.lookAt(surface, surface + normal))
+	local frame = CFrame.lookAt(surface, surface + normal)
+	PooledEffects.play(SHIELD.EFFECT_NAME, frame)
+	if localPlayer:GetAttribute(CombatFeedbackConfig.REDUCED_MOTION_ATTRIBUTE) ~= true then
+		PooledEffects.play(SHIELD.FLASH_EFFECT_NAME, frame)
+	end
 end
 
 local function acquireSlot(pool: EffectPool): EffectSlot?
@@ -423,7 +427,7 @@ function RangedExplosionController.Init()
 end
 
 function RangedExplosionController.Start()
-	PooledEffects.warm({ SHIELD.EFFECT_NAME })
+	PooledEffects.warm({ SHIELD.EFFECT_NAME, SHIELD.FLASH_EFFECT_NAME })
 	local failure: string? = nil
 	local succeeded = xpcall(initializePools, function(message: unknown): ()
 		failure = debug.traceback(tostring(message), 2)

@@ -462,6 +462,12 @@ end
 function HotbarController.IsInputLocked(): boolean
 	return locked
 end
+-- The production window is covered with ProductionHotbarController below.
+local itemCueClaims = 0
+function HotbarController.ClaimItemCue(): boolean
+	itemCueClaims += 1
+	return true
+end
 function HotbarController.RequestEquip(slot: number): ()
 	if not locked then
 		table.insert(equipRequests, slot)
@@ -890,6 +896,12 @@ expect(
 	selectedScale.Scale == HUDConfig.MOTION.SLOT_SELECT.SCALE,
 	"Release outside the button must restore selected scale"
 )
+locked = true
+button(replacement, 1).InputBegan:Fire(touch)
+expect(takeCues().ui_click == nil, "A locked slot tap leaves the sound to the refusal cue")
+UserInputService.InputEnded:Fire(touch)
+locked = false
+advance(HUDConfig.MOTION.SLOT_RELEASE.DURATION)
 equip(4)
 equip(1)
 advance(HUDConfig.MOTION.SLOT_SELECT.DURATION)
@@ -898,10 +910,24 @@ expect(
 	button(replacement, 4):FindFirstChild(HUDConfig.MOTION.SCALE_NAME).Scale == 1,
 	"Previous slot must return to one"
 )
+-- A rejoin restores the loadout in the same server step that sets RunParticipant, so
+-- with deferred signals both land in one render, which must not chime.
+local slotBeforeRejoin = slots[3]
+localPlayer:SetAttribute("RunParticipant", false)
+HotbarController.Changed:Fire()
+takeCues()
+slots[3] = "EnergyRifle"
+localPlayer:SetAttribute("RunParticipant", true)
+HotbarController.Changed:Fire()
+expect(takeCues().item_acquired == nil, "A rejoin's restored loadout must not chime")
+slots[3] = slotBeforeRejoin
+HotbarController.Changed:Fire()
 slots[3] = "EnergyRifle"
 takeCues()
+local claimsBefore = itemCueClaims
 HotbarController.Changed:Fire()
 expect(takeCues().item_acquired ~= nil, "A slot gaining an item must chime")
+expect(itemCueClaims == claimsBefore + 1, "The acquired chime must claim the shared item-cue window")
 -- Items with a configured icon pop the artist's ItemIcon instead of the 3D preview.
 local rifleIcon = button(replacement, 3):FindFirstChild("ItemIcon")
 expect(
@@ -1113,6 +1139,12 @@ for _, attribute in { "CraftingActive", "CraftingPresentationActive", "RaidCutsc
 	expect(takeCues().ui_error ~= nil, "Locked equip request must play the refusal cue")
 	localPlayer:SetAttribute(attribute, false)
 end
+local dedupe = environment.require("UIFeedbackConfig").HOTBAR.ITEM_CUE_DEDUPE_SECONDS
+advance(dedupe)
+expect(shared.ClaimItemCue(), "The first item cue in a quiet window plays")
+expect(not shared.ClaimItemCue(), "A second item cue inside the window stays quiet")
+advance(dedupe)
+expect(shared.ClaimItemCue(), "The window reopens after its configured length")
 shared.RequestEquip(0)
 shared.RequestEquip(6)
 expect(#packets == 0, "Out-of-range slots must not send equip requests")

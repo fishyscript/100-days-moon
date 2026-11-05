@@ -242,7 +242,14 @@ local function updateOxygenCues(): ()
 				and now - lastRefillCueAt >= OXYGEN_CUES.REFILL_MIN_INTERVAL_SECONDS
 			then
 				lastRefillCueAt = now
-				SoundCues.play(OXYGEN_CUES.REFILL_CUE)
+				task.delay(OXYGEN_CUES.REFILL_DELAY_SECONDS, function(): ()
+					if
+						localPlayer:GetAttribute("IsInsideShield") == true
+						and localPlayer:GetAttribute("IsAlive") == true
+					then
+						SoundCues.play(OXYGEN_CUES.REFILL_CUE)
+					end
+				end)
 			end
 			oxygenFalling = false
 		end

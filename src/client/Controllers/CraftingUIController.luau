@@ -9,10 +9,12 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local BraceletOnboardingRules = require(ReplicatedStorage.Shared.Modules.BraceletOnboardingRules)
+local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local CraftingFlowController = require(script.Parent.CraftingFlowController)
+local HotbarController = require(script.Parent.HotbarController)
 local FabricatorMenuRules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
 local FabricatorMenuLayout = require(script.Parent.Parent.UI.FabricatorMenuLayout)
 local FabricatorMenuView = require(script.Parent.Parent.UI.FabricatorMenuView)
@@ -73,6 +75,9 @@ local menuView: FabricatorMenuView.View? = nil
 local menuFilter = "ALL"
 local menuCleanup: (() -> ())? = nil
 local renderMenu: () -> ()
+-- Collecting an output brings the menu straight back; that return stays quiet so the
+-- collect chime is the one sound.
+local quietReopenUntil = -math.huge
 
 local function getGeneratorLevel(): number
 	local value = generatorMarker:GetAttribute("Level")
@@ -153,8 +158,12 @@ local function handleCraftingResult(data: CraftingResultData): ()
 			if data.reason == CraftingResultReason.OutputGrabbed then
 				return
 			end
+			quietReopenUntil = os.clock() + UIFeedbackConfig.FABRICATOR.QUIET_REOPEN_SECONDS
 			-- The hotbar stays quiet while the fabricator owns input, so this is the one chime.
-			SoundCues.play("item_acquired")
+			-- An upgrade that swaps the held tool also equips it; the claim keeps one sound.
+			if HotbarController.ClaimItemCue() then
+				SoundCues.play("item_acquired")
+			end
 			CraftingFlowController.ShowNotification(
 				if data.message ~= "" then data.message else CONFIG.NOTIFICATION.MESSAGE_COLLECTED,
 				true
@@ -323,9 +332,8 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 			if not menuSessionVisible() or exiting then
 				return
 			end
+			-- A new filter gets the click like a recipe pick; a re-tap stays quiet.
 			if id ~= menuFilter then
-				SoundCues.play("ui_hover")
-			else
 				CraftingFlowController.PlayHologramClick()
 			end
 			menuFilter = id
@@ -347,7 +355,7 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 				return
 			end
 			exiting = true
-			CraftingFlowController.PlayHologramClick()
+			-- The menu's close cue is the press feedback; a hologram click would double it.
 			CraftingFlowController.ClearPreview()
 			if menuView then
 				menuView:SetVisible(false)
@@ -373,13 +381,17 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 		local visible = menuSessionVisible() and not exiting
 		if visible and not wasVisible then
 			local sound = SoundService:FindFirstChild(UI_CONFIG.OPEN_SOUND_NAME)
-			if sound and sound:IsA("Sound") then
+			if sound and sound:IsA("Sound") and os.clock() >= quietReopenUntil then
 				sound:Play()
 			end
+			quietReopenUntil = -math.huge
 		end
 		wasVisible = visible
 		renderAll()
-		view:SetVisible(visible)
+		-- Closes that reach here are server-driven (the session ending, a cinematic, the
+		-- hand-over to a crafted output), so they stay quiet. Back and the exit key play
+		-- their close cue on the press.
+		view:SetVisible(visible, true)
 	end
 	for _, attribute in
 		{ CONFIG.ACTIVE_ATTRIBUTE_NAME, CONFIG.PRESENTATION_ATTRIBUTE_NAME, CONFIG.OUTPUT_INTERACTION_ATTRIBUTE_NAME }

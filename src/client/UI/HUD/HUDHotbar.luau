@@ -108,6 +108,7 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 	local unregisterHotbar: (() -> ())? = nil
 	local unregisterDetail: (() -> ())? = nil
 	local unregisterName: (() -> ())? = nil
+	local couldAnnounce = false
 	local captionKey = CONFIG.EMPTY_ITEM_TYPE
 	local captionRevision = 0
 	local captionDelay: thread? = nil
@@ -261,11 +262,15 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 		local equipped = if type(equippedValue) == "number" then equippedValue else nil
 		local itemValue = localPlayer:GetAttribute(CONFIG.EQUIPPED_ITEM_ATTRIBUTE)
 		local itemType = if type(itemValue) == "string" and itemValue ~= CONFIG.EMPTY_ITEM_TYPE then itemValue else nil
-		-- The first render after bind only records contents. A rejoin restores the loadout
-		-- before RunParticipant returns, and the fabricator menu owns its own collect cue.
-		local announceAdds = localPlayer:GetAttribute("RunParticipant") == true
+		-- The first render after bind only records contents, and the fabricator menu owns
+		-- its own collect cue. A rejoin restores the loadout in the same server step that
+		-- sets RunParticipant, so with deferred signals both land in one render: announce
+		-- only when the render before could announce too.
+		local canAnnounce = localPlayer:GetAttribute("RunParticipant") == true
 			and controller.IsGroupVisible("hotbar")
 			and not HotbarController.IsInputLocked()
+		local announceAdds = canAnnounce and couldAnnounce
+		couldAnnounce = canAnnounce
 		local added = false
 		-- Slot numbers are keyboard hotkeys; on touch they only cover the item art.
 		local touch = DropHintRules.ResolveInput(
@@ -311,7 +316,7 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 			end
 			slot.seen = true
 		end
-		if added and announceAdds then
+		if added and announceAdds and HotbarController.ClaimItemCue() then
 			SoundCues.play("item_acquired")
 		end
 		-- Equipped attributes can replicate separately; wait for a matching occupied slot.
@@ -495,7 +500,10 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 						and controller.IsGroupVisible("hotbar")
 					then
 						slot.pressed = input
-						SoundCues.play("ui_click", { pitch = FEEDBACK.SLOT_TAP_PITCH })
+						-- A locked hotbar answers the tap with HotbarController's refusal cue instead.
+						if not HotbarController.IsInputLocked() then
+							SoundCues.play("ui_click", { pitch = FEEDBACK.SLOT_TAP_PITCH })
+						end
 						animator:play(animator:scale(button), { Scale = MOTION.SLOT_PRESS.SCALE }, "SLOT_PRESS")
 					end
 				end)

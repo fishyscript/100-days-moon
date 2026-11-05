@@ -250,20 +250,18 @@ function PlayerSettingsClient.Start(player: Player): Binding
 			nextSendAt = os.clock() + cooldown
 			local request = inFlight
 			if request ~= nil then
-				local matches = if request.action == FoundationNetwork.SettingsAction.SetMusicVolume
+				-- A first Performance Mode choice must also be recorded, or a dropped request
+				-- whose value matched the old save would never retry and would later revert.
+				local action = request.action
+				local matches = if action == FoundationNetwork.SettingsAction.SetMusicVolume
 					then snapshot.musicVolume == request.value
 					elseif
-						request.action == FoundationNetwork.SettingsAction.SetSoundEffectsVolume
+						action == FoundationNetwork.SettingsAction.SetSoundEffectsVolume
 					then snapshot.soundEffectsVolume == request.value
-					elseif
-						request.action
-						== FoundationNetwork.SettingsAction.SetPerformanceMode -- A first choice must also be recorded, or a dropped request whose value					-- matched the old save would never retry and would later revert.
-
-
-					then snapshot.performanceMode == request.enabled and player:GetAttribute(
-						PERFORMANCE_CHOSEN
-					) == true
-					elseif request.action == FoundationNetwork.SettingsAction.SetCameraShake then snapshot.cameraShake
+					elseif action == FoundationNetwork.SettingsAction.SetPerformanceMode then snapshot.performanceMode
+							== request.enabled
+						and player:GetAttribute(PERFORMANCE_CHOSEN) == true
+					elseif action == FoundationNetwork.SettingsAction.SetCameraShake then snapshot.cameraShake
 						== request.enabled
 					else snapshot.reducedHudMotion == request.enabled
 				if request.action == FoundationNetwork.SettingsAction.Sync or (snapshot.ready and matches) then

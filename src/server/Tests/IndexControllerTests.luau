@@ -317,6 +317,10 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 			IndexConfig = IndexConfig,
 			IndexRules = IndexRules,
 			Network = network,
+			-- UI cues are client audio with no offline engine.
+			SoundCues = {
+				play = function(_name: string, _options: any?): () end,
+			},
 			-- The real layout needs Roblox; these cases bind hand-built doubles instead.
 			IndexLayout = {
 				new = function(playerGui: any): ()

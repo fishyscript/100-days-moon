@@ -765,7 +765,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 					help.Activated:Connect(function(): ()
 						attentionConsumed = true
 						stopPulse()
-						SoundCues.play("ui_click")
+						-- setOpen plays the open or close cue.
 						setOpen(if openPanel == guide then nil else guide, true)
 					end)
 				)
@@ -776,7 +776,6 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				table.insert(
 					bindingConnections,
 					options.Activated:Connect(function(): ()
-						SoundCues.play("ui_click")
 						setOpen(if openPanel == settings then nil else settings, true)
 					end)
 				)

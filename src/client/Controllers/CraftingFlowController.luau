@@ -19,6 +19,7 @@ local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CraftingOutputRules = require(ReplicatedStorage.Shared.Modules.CraftingOutputRules)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local FabricatorMenuCamera = require(ReplicatedStorage.Shared.Modules.FabricatorMenuCamera)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local FabricatorMenuLayout = require(script.Parent.Parent.UI.FabricatorMenuLayout)
 local CameraModeController = require(script.Parent.CameraModeController)
 local HelmetVisorHUDController = require(script.Parent.HelmetVisorHUDController)
@@ -609,7 +610,13 @@ local function requestExit()
 	if not presentationActive or exitRequestPending or os.clock() < exitEnabledAt then
 		return
 	end
-	playHologramClick()
+	-- The menu closes quietly when the server ends the session, so the press plays the
+	-- close cue itself while the menu is up.
+	if presentationStage == "UI" then
+		SoundCues.play("ui_close")
+	else
+		playHologramClick()
+	end
 	exitRequestPending = true
 	Packets.CraftingSessionRequest.send({
 		action = CraftingAction.Exit,

@@ -7,6 +7,9 @@ AlienHit and AlienDeath play at the enemy root from EnemyPresentationController
 RangedExplosionController with its front (LookVector) on the dome's outward normal,
 so its flat rings lie on the dome. Palette: the alien greens with ink and white;
 the shield takes cyan, cyan_deep, white and ink.
+
+Each effect's bright flash and light are a separate <Name>Flash template, played at
+the same CFrame and skipped while the player's ReducedHudMotion setting is on.
 """
 
 import pathlib
@@ -41,14 +44,22 @@ def impact_stars(prefix: str, *, count: int, delay: float, life: tuple, size: tu
     ]
 
 
-# Frequent: every enemy hit near the camera. 7 emitters, about 19 particles.
-ALIEN_HIT = root(
+# Frequent: every enemy hit near the camera. 6 emitters, about 18 particles, plus the flash.
+ALIEN_HIT_FLASH = root(
     [
         attachment("Burst", [
             emitter("Flash", "flash", count=1, delay=0,
                     Lifetime=nr(0.06, 0.08), Speed=nr(0.001), Rotation=SPIN,
                     Size=ns((0, 1.2), (0.3, 2.8), (1, 3)), Transparency=ns((0, 0), (1, 1)),
                     Color=solid("alien_core"), Brightness=6, LightEmission=1, ZOffset=1.5),
+            light("Light", brightness=2, range_=7, colour="alien", duration=0.15),
+        ]),
+    ],
+    PoolSize=6,
+)
+ALIEN_HIT = root(
+    [
+        attachment("Burst", [
             *impact_stars("", count=2, delay=0.03, life=(0.1, 0.14), size=(1.6, 2.6),
                           white_size=(0.9, 1.4)),
             emitter("Ichor", "glow", count=8, delay=0.04,
@@ -69,20 +80,27 @@ ALIEN_HIT = root(
                     Size=ns((0, 1.2), (1, 2.4)), Transparency=ns((0, 0.25), (1, 1.1)),
                     Color=cs((0, "alien"), (1, "alien_deep")),
                     Brightness=1.2, LightEmission=0, LightInfluence=0.3, ZOffset=-0.2),
-            light("Light", brightness=2, range_=7, colour="alien", duration=0.15),
         ]),
     ],
     PoolSize=6,
 )
 
-# Occasional: once per enemy. 11 emitters, about 47 particles.
-ALIEN_DEATH = root(
+# Occasional: once per enemy. 10 emitters, about 46 particles, plus the flash.
+ALIEN_DEATH_FLASH = root(
     [
         attachment("Burst", [
             emitter("Flash", "flash", count=1, delay=0,
                     Lifetime=nr(0.08, 0.1), Speed=nr(0.001), Rotation=SPIN,
                     Size=ns((0, 2), (0.3, 5), (1, 5.5)), Transparency=ns((0, 0), (1, 1)),
                     Color=solid("alien_core"), Brightness=8, LightEmission=1, ZOffset=2),
+            light("Light", brightness=4, range_=12, colour="alien", duration=0.5),
+        ]),
+    ],
+    PoolSize=4,
+)
+ALIEN_DEATH = root(
+    [
+        attachment("Burst", [
             *impact_stars("", count=3, delay=0.03, life=(0.12, 0.16), size=(3, 4.6),
                           white_size=(1.6, 2.4)),
             emitter("Backing", "disc", count=1, delay=0.03,
@@ -126,24 +144,31 @@ ALIEN_DEATH = root(
                     Size=ns((0, 0.25), (0.2, 0.3), (1, 0)), Transparency=const(0),
                     Color=cs((0, "alien_core"), (1, "alien")),
                     Brightness=3, LightEmission=1, ZOffset=0.8),
-            light("Light", brightness=4, range_=12, colour="alien", duration=0.5),
         ]),
     ],
     PoolSize=4,
 )
 
-# Frequent during raids: every enemy bolt the dome stops. 6 emitters, about 11 particles.
-# Flat layers emit along the front (the surface normal) at a tiny speed, so
-# VelocityPerpendicular lays them on the dome.
+# Frequent during raids: every enemy bolt the dome stops. 5 emitters, about 10 particles,
+# plus the flash. Flat layers emit along the front (the surface normal) at a tiny speed,
+# so VelocityPerpendicular lays them on the dome.
 FLAT = dict(Speed=nr(0.001), EmissionDirection="Front", SpreadAngle=[0, 0],
             Orientation="VelocityPerpendicular", Rotation=SPIN)
-SHIELD_RIPPLE = root(
+SHIELD_RIPPLE_FLASH = root(
     [
         attachment("Surface", [
             emitter("Flash", "flare", count=1, delay=0,
                     Lifetime=nr(0.06, 0.08), Speed=nr(0.001), Rotation=SPIN,
                     Size=ns((0, 2), (0.3, 4.5), (1, 5)), Transparency=ns((0, 0), (1, 1)),
                     Color=cs((0, "white"), (1, "cyan")), Brightness=5, LightEmission=1, ZOffset=1.5),
+            light("Light", brightness=3, range_=14, colour="cyan", duration=0.3),
+        ]),
+    ],
+    PoolSize=6,
+)
+SHIELD_RIPPLE = root(
+    [
+        attachment("Surface", [
             emitter("Ripple", "ring", count=1, delay=0.02, flipbook=FLIPBOOK,
                     Lifetime=nr(0.45, 0.5),
                     Size=ns((0, 1), (0.4, 8), (1, 10)), Transparency=ns((0, 0), (1, 1.2)),
@@ -167,7 +192,6 @@ SHIELD_RIPPLE = root(
                     Lifetime=nr(0.2), Speed=nr(0.001),
                     Size=ns((0, 2.5), (1, 3.5)), Transparency=ns((0, 0.7), (1, 1)),
                     Color=solid("ink"), Brightness=1, LightEmission=0, ZOffset=-0.8),
-            light("Light", brightness=3, range_=14, colour="cyan", duration=0.3),
         ]),
     ],
     PoolSize=6,
@@ -175,8 +199,11 @@ SHIELD_RIPPLE = root(
 
 EFFECTS = {
     "AlienHit": ALIEN_HIT,
+    "AlienHitFlash": ALIEN_HIT_FLASH,
     "AlienDeath": ALIEN_DEATH,
+    "AlienDeathFlash": ALIEN_DEATH_FLASH,
     "ShieldRipple": SHIELD_RIPPLE,
+    "ShieldRippleFlash": SHIELD_RIPPLE_FLASH,
 }
 
 if __name__ == "__main__":

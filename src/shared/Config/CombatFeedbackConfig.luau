@@ -14,6 +14,9 @@ return table.freeze({
 	-- EnemySystem's server-played HitSFX/KillSFX and the SoundService.Combat.bladeHit
 	-- fallback. Off while the client cues own hit and death audio, so hits don't sound twice.
 	SERVER_HIT_SOUNDS_ENABLED = false,
+	-- *_FLASH_EFFECT_NAME templates hold each effect's flash and light, skipped while
+	-- this player setting is on.
+	REDUCED_MOTION_ATTRIBUTE = "ReducedHudMotion",
 
 	HIT_CONFIRM = table.freeze({
 		KILL_PITCH = 0.8,
@@ -34,7 +37,9 @@ return table.freeze({
 
 	ENEMY = table.freeze({
 		HIT_EFFECT_NAME = "AlienHit",
+		HIT_FLASH_EFFECT_NAME = "AlienHitFlash",
 		DEATH_EFFECT_NAME = "AlienDeath",
+		DEATH_FLASH_EFFECT_NAME = "AlienDeathFlash",
 		-- Enemies farther than this from the camera get no hurt or death cue.
 		MAX_PRESENTATION_DISTANCE_STUDS = 180,
 		HURT_SOUND_MIN_INTERVAL_SECONDS = 0.25,
@@ -52,6 +57,7 @@ return table.freeze({
 
 	SHIELD = table.freeze({
 		EFFECT_NAME = "ShieldRipple",
+		FLASH_EFFECT_NAME = "ShieldRippleFlash",
 		MARKER_NAME = "GeneratorMarker",
 		-- Bolts detonate at the dome radius plus the bolt radius.
 		SURFACE_TOLERANCE_STUDS = 2.5,

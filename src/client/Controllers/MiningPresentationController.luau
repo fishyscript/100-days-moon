@@ -125,6 +125,8 @@ local pendingPredictions: { [number]: boolean } = {}
 local discoveredResourceTypes: { [string]: boolean } = {}
 local spatialSoundPools: { [Sound]: AuthoredPool } = {}
 local flatSoundPools: { [Sound]: AuthoredPool } = {}
+-- Reused by every mining cue; SoundCues reads options synchronously and keeps no reference.
+local cueOptions: SoundCues.PlayOptions = { pitch = 1 }
 local hitAttachmentTemplate: Attachment? = nil
 local initialized = false
 
@@ -152,6 +154,7 @@ local function validateConfig()
 		or PRESENTATION.HIT_VFX_EMIT_COUNT_ATTRIBUTE_NAME == ""
 		or PRESENTATION.AUTHORED_SOUND_VOICES < 1
 		or PRESENTATION.AUTHORED_SOUND_VOICES % 1 ~= 0
+		or SoundCueConfig.CUES[PRESENTATION.SWING_CUE_NAME] == nil
 		or FEEDBACK.EFFECT_SURFACE_OFFSET_STUDS < 0
 		or FEEDBACK.NODE_BREAK_PITCH_SCALE <= 0
 		or FEEDBACK.BREAK_FALLBACK_PITCH_SCALE <= 0
@@ -535,7 +538,8 @@ local function playCue(name: string, position: Vector3, pitch: number): boolean
 	if not SoundCues.has(name) then
 		return false
 	end
-	SoundCues.playAt(name, position, { pitch = (SoundCueConfig.CUES[name].pitch or 1) * pitch })
+	cueOptions.pitch = (SoundCueConfig.CUES[name].pitch or 1) * pitch
+	SoundCues.playAt(name, position, cueOptions)
 	return true
 end
 
@@ -721,7 +725,16 @@ function MiningPresentationController.SetTarget(target: Instance?)
 	HelmetVisorHUDController.SetMiningTargetReady(nextTarget ~= nil)
 end
 
+-- InteractionController calls this only on a full miss (strikes play their contact
+-- instead), so each swing sounds once: the cue on the swinger, or an authored take
+-- while the cue has no upload, never both.
 function MiningPresentationController.PlaySwing()
+	local character = localPlayer.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if root ~= nil and root:IsA("BasePart") and SoundCues.has(PRESENTATION.SWING_CUE_NAME) then
+		SoundCues.playAt(PRESENTATION.SWING_CUE_NAME, root)
+		return
+	end
 	local name = chooseSoundName(PRESENTATION.SWING_SOUND_NAMES)
 	if name then
 		playAuthored(name, nil, 1, 1)

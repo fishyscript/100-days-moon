@@ -8,7 +8,6 @@ const read = (file) => fs.readFileSync(file, 'utf8');
 const quote = (source) => `[====[${source}]====]`;
 const files = {
   HUDConfig: 'src/shared/Config/HUDConfig.luau',
-  UIFeedbackConfig: 'src/shared/Config/UIFeedbackConfig.luau',
   TitleCase: 'src/shared/Modules/TitleCase.luau',
   TouchActionPresentation: 'src/shared/UI/TouchActionPresentation.luau',
   MobileActionButton: 'src/client/UI/MobileActionButton.luau',

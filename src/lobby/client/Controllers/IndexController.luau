@@ -16,6 +16,7 @@ local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local IndexLayout = require(script.Parent.Parent.UI.IndexLayout)
 
 type EntryState = {
@@ -450,6 +451,9 @@ local function renderGrid()
 		renderCard(card, entryId)
 		mountModel(child(card, "ModelM"), entryId)
 		onTap(card, function()
+			if entryId ~= detailId then
+				SoundCues.play("ui_click")
+			end
 			openDetail(entryId)
 		end)
 		card.Parent = current.grid
@@ -502,6 +506,7 @@ local function open()
 	end
 	isOpen = true
 	closeToken += 1
+	SoundCues.play("ui_open")
 	current.screen.Enabled = true
 	popScale(current.root, "IndexOpenScale", UI.OPEN_SCALE, UI.OPEN_SECONDS)
 	renderTabs()
@@ -510,10 +515,14 @@ local function open()
 	Packets.IndexRequest.send({ action = IndexRequestAction.Sync, entryId = "" })
 end
 
-local function close()
+-- Only the player's own close is heard; a lobby menu taking the screen closes it quietly.
+local function close(announce: boolean?)
 	local current = binding
 	if current == nil or not isOpen then
 		return
+	end
+	if announce then
+		SoundCues.play("ui_close")
 	end
 	isOpen = false
 	detailId = nil
@@ -632,7 +641,12 @@ function tryBind()
 	table.insert(connections, indexButton.Activated:Connect(open))
 	addPressFeedback(indexButton, connections)
 	if current.closeButton ~= nil then
-		table.insert(connections, current.closeButton.Activated:Connect(close))
+		table.insert(
+			connections,
+			current.closeButton.Activated:Connect(function()
+				close(true)
+			end)
+		)
 		addPressFeedback(current.closeButton, connections)
 	end
 	local backButton = child(detail, "BackB")
@@ -640,6 +654,9 @@ function tryBind()
 		table.insert(
 			connections,
 			backButton.Activated:Connect(function()
+				if detailId ~= nil then
+					SoundCues.play("ui_click")
+				end
 				detailId = nil
 				refreshCards()
 				renderDetail()
@@ -653,6 +670,9 @@ function tryBind()
 			table.insert(
 				connections,
 				tabButton.Activated:Connect(function()
+					if tabId ~= selectedTab then
+						SoundCues.play("ui_click")
+					end
 					selectTab(tabId)
 				end)
 			)

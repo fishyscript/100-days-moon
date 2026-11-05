@@ -386,11 +386,12 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 			and data.activeStep > 0
 			and data.activeStep ~= previousActiveStep
 		then
-			-- The authored slot is blank, so the shared tip cue stands in until one is set.
+			-- The authored slot is blank, so the shared tip cue stands in until one is set. A
+			-- step that completed in this snapshot already rang DingShort for the hand-off.
 			local assetId = GameConfig.FOUNDATION.HUD.ASSETS.OBJECTIVE_RECEIVED_SOUND
 			if assetId ~= "" then
 				playConfiguredSound(assetId)
-			else
+			elseif newlyCompletedBits == 0 then
 				SoundCues.play("notify_tip")
 			end
 		end

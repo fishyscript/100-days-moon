@@ -2,7 +2,7 @@
 
 -- World ambience around the local player: sparse regolith motes that follow the
 -- camera, the in-suit room tone outside the dome, an occasional distant rumble, and
--- the membrane cue and grade flash when the player walks through the shield.
+-- the grade flash when the player walks through the shield.
 -- Presentation only: everything reads replicated attributes, and the camera-follow
 -- and rumble schedules are task loops, not RunService callbacks.
 
@@ -227,7 +227,7 @@ local function onInsideChanged(): ()
 	then
 		return
 	end
-	SoundCues.play(DOME.PASS_CUE, { pitch = if inside then DOME.ENTER_PITCH else DOME.EXIT_PITCH })
+	-- No sound here: VisorController's helmet mechanism already marks the crossing.
 	if inside then
 		MoodLightingController.Flash("DomeEnter")
 	else

@@ -23,6 +23,8 @@ type Copy = {
 	root: BasePart,
 	handle: VFXEmit.Handle?,
 	tinted: { [ParticleEmitter]: ColorSequence },
+	lights: { Light },
+	settleLights: () -> (),
 }
 type Pool = { copies: { Copy }, nextIndex: number }
 
@@ -59,11 +61,26 @@ end
 
 local function newCopy(template: BasePart): Copy
 	local root = template:Clone()
-	local copy: Copy = { root = root, handle = nil, tinted = {} }
+	local lights: { Light } = {}
+	local copy: Copy = {
+		root = root,
+		handle = nil,
+		tinted = {},
+		lights = lights,
+		-- VFXEmit switches lights directly. In Performance Mode GraphicsQuality records
+		-- that "on" as wanted and forces it off, and the later "off" writes change
+		-- nothing, so without this the light comes on when Performance Mode turns off.
+		settleLights = function()
+			for _, light in lights do
+				GraphicsQuality.SetEnabled(light, false)
+			end
+		end,
+	}
 	for _, descendant in root:GetDescendants() do
 		if descendant:IsA("ParticleEmitter") and descendant:GetAttribute(CONFIG.TINT_ATTRIBUTE) == true then
 			copy.tinted[descendant] = descendant.Color
 		elseif descendant:IsA("Light") then
+			table.insert(lights, descendant)
 			GraphicsQuality.SuppressInPerformanceMode(descendant)
 		end
 	end
@@ -131,7 +148,7 @@ function EffectPool.play(name: string, cframe: CFrame, options: PlayOptions?): V
 		emitter.Color = if tint ~= nil then ColorSequence.new(tint) else authored
 	end
 	copy.root.CFrame = cframe
-	local handle = VFXEmit.emit(copy.root)
+	local handle = VFXEmit.emit(copy.root, if #copy.lights > 0 then { onDone = copy.settleLights } else nil)
 	copy.handle = handle
 	return handle
 end

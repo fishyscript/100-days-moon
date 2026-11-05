@@ -18,7 +18,8 @@ human asked for many small and large sounds and effects; chat, 2026-10-26).
   for fallbacks to older authored sounds. `SoundCues.preload()` runs from
   both [client](../../src/client/init.client.luau) and
   [lobby](../../src/lobby/client/init.client.luau) bootstraps, right after
-  `AudioMixer.Start()`.
+  `AudioMixer.Start()`. The lobby passes `false`, so it skips the 3D cues it
+  never plays.
 - Every voice sits under `SoundService` or `Workspace`, so
   [AudioMixer](../../src/shared/Modules/AudioMixer.luau) routes it into the
   SFX group and the Sound Effects slider applies.
@@ -29,8 +30,11 @@ human asked for many small and large sounds and effects; chat, 2026-10-26).
   {tint})` stops the copy's previous run and replays it with
   `VFXEmit.emit`. Emitters with the `Tint` attribute take `options.tint`.
   Template lights are registered with
-  `GraphicsQuality.SuppressInPerformanceMode`, and burst counts scale
-  through `VFXEmit`. Effects beyond `MAX_VIEW_DISTANCE` (260 studs) from
+  `GraphicsQuality.SuppressInPerformanceMode`, and switched off through
+  `GraphicsQuality.SetEnabled` when each play ends. Without that, VFXEmit's
+  direct `Enabled` writes left GraphicsQuality wanting the light on, and
+  turning Performance Mode off lit every pooled light where it last played
+  (review, 2026-11-05). Burst counts scale through `VFXEmit`. Effects beyond `MAX_VIEW_DISTANCE` (260 studs) from
   the camera are skipped. Config:
   [EffectPoolConfig](../../src/shared/Config/EffectPoolConfig.luau).
 
@@ -56,10 +60,111 @@ Volumes in `SoundCueConfig` are loudness-matched from the decoded takes
 (RMS per take, measured with Blender's audaspace, 2026-10-26), then
 hand-adjusted for a few hits and alerts.
 
+## Where the cues play
+
+Wired by four area builders on 2026-10-26 and finished on 2026-11-05 (session
+log, both dates). Nothing here has been heard in a Studio playtest yet
+(verify).
+
+- **UI, both places**
+  ([UIFeedbackConfig](../../src/shared/Config/UIFeedbackConfig.luau)): HUD
+  panels, banner (`day_start`, `raid_alarm`), results, hotbar, crafting and
+  the fabricator menu, Foundation UI objective and recap cues, and the lobby
+  party queue, class shop and Index screens.
+  - [HUDNotificationView](../../src/client/UI/HUD/HUDNotificationView.luau)
+    chimes for new rows only. When several rows appear together, only the
+    most urgent kind plays (`NOTIFICATIONS.KIND_PRIORITY`).
+    `NOTIFICATIONS.QUIET_KINDS` keeps a notice silent where another sound
+    already marks the moment: `raid`, `raid-survived`, `rescue` (Good only),
+    `rescue-bonus`, `training` and `oxygen-hint`.
+  - [HotbarController](../../src/client/Controllers/HotbarController.luau)
+    plays `sack_store` for stores and `ui_error` for refused input.
+    `ClaimItemCue` keeps a pickup from playing both `item_acquired` and the
+    equip sound (`HOTBAR.ITEM_CUE_DEDUPE_SECONDS`).
+- **Mining and items**
+  ([WorldFeedbackConfig](../../src/shared/Config/WorldFeedbackConfig.luau),
+  `MiningConfig.PRESENTATION`):
+  - [MiningPresentationController](../../src/client/Controllers/MiningPresentationController.luau)
+    plays each impact family's hit and break cues, falling back to the
+    authored Studio sounds only for a silent cue. Those sounds are pooled
+    (`AUTHORED_SOUND_VOICES`), not cloned per hit.
+  - Buried Supplies outcrops use a presentation-only `Outcrop` family: rock
+    cues pitched down, extra dust, no sparks.
+  - Breaks play `OreBreak`, tinted with the ore colour; depletion plays the
+    larger `OreDeplete` instead.
+  - `pickaxe_swing` plays on a full miss only, because
+    `tools/bug-reports/run-tool-audio-tests.mjs` requires strikes to play
+    only their contact sound.
+  - [InteractionController](../../src/client/Controllers/InteractionController.luau)
+    plays item land, grab and eat. Eat plays only when Hunger rises soon after a local
+    eat request (the window is in `WorldFeedbackConfig.EAT`).
+  - [LootCacheController](../../src/client/Controllers/LootCacheController.luau)
+    plays `cache_open` with `CacheOpen` and `CacheOpenFlash`, silent for caches
+    that stream in already open.
+  - [FabricatorArmController](../../src/client/Controllers/FabricatorArmController.luau)
+    plays `craft_complete` with `CraftComplete` only for a craft that started
+    live.
+- **Combat**
+  ([CombatFeedbackConfig](../../src/shared/Config/CombatFeedbackConfig.luau)):
+  - the new
+    [CombatFeedbackController](../../src/client/Controllers/CombatFeedbackController.luau)
+    plays `player_hurt` from `CombatDamageFeedback`;
+  - melee and ranged hits play `hit_confirm` and `alien_hit`, and an empty
+    trigger plays `rifle_empty`;
+  - the new
+    [EnemyPresentationController](../../src/client/Controllers/EnemyPresentationController.luau)
+    plays `alien_hurt` and `alien_death`, pitched by enemy type, with
+    `AlienHit` and `AlienDeath`;
+  - an explosion on the dome plays `shield_hit` with `ShieldRipple`;
+  - each combat effect's bright flash and light sit in a separate
+    `AlienHitFlash`, `AlienDeathFlash` or `ShieldRippleFlash` template,
+    skipped while `ReducedHudMotion` is on (the same split as the cache and
+    craft flashes);
+  - the raid drop plays `raid_drop_impact`, and rescues play
+    `rescue_chime`.
+  - [EnemySystem](EnemySystem.md) skips its replicated hit and kill sounds
+    while `SERVER_HIT_SOUNDS_ENABLED` is false, so hits don't sound twice.
+- **Ambience**
+  ([AmbienceConfig](../../src/shared/Config/AmbienceConfig.luau)):
+  - the new
+    [MoodLightingController](../../src/client/Controllers/MoodLightingController.luau)
+    blends its own `MoodGrade` ColorCorrectionEffect, plus `MoodBlur` in the
+    cinematic look only, from oxygen, generator fuel, raids, the time of day,
+    death and the run result. Intensity is lower in Performance Mode.
+  - the new
+    [AmbienceFXController](../../src/client/Controllers/AmbienceFXController.luau)
+    runs the dust motes, the `suit_ambience` loop outside the dome and the
+    `distant_rumble`. Walking through the dome gets a grade flash but no
+    sound: VisorController's helmet sound already marks the crossing, so the
+    uploaded `dome_pass` cue is unused (review, 2026-11-05).
+  - the new
+    [MovementFeedbackController](../../src/client/Controllers/MovementFeedbackController.luau)
+    plays jump and landing sounds and dust.
+  - [VitalsHUDController](../../src/client/Controllers/VitalsHUDController.luau)
+    plays the oxygen refill and critical cues. The refill cue waits
+    `OXYGEN.REFILL_DELAY_SECONDS` so it lands after the visor opens. And
+    [GeneratorAmbienceController](../../src/client/Controllers/GeneratorAmbienceController.luau)
+    plays `generator_low_fuel`.
+
+Offline tests: `tools/ambience/run-ambience-tests.mjs`,
+`tools/vfx/run-mining-feedback-tests.mjs`, and the HUD, class-shop and
+fabricator-menu harnesses, which stub `SoundCues`.
+
 ## Known issues
 
-- (verify) The takes were picked by Claude from decoded measurements, not
-  by ear; the human re-picks after the playtest.
+- (verify) The human picked 8 takes by ear (chat, 2026-10-26): `ui_click`,
+  `ui_confirm`, `ui_error`, `notify_good`, `notify_problem`,
+  `item_acquired`, `countdown_tick` and `teleport_launch`. Claude picked the
+  rest from decoded measurements; the human re-picks them after the playtest.
+- (verify) At each raid drop, RaidPresentationController's cold RaidGrade
+  sweep stacks on MoodLightingController's pink `MOOD.RAID` grade and
+  breathing pulse. The review (2026-11-05) expects the cinematic look to go
+  a muddy grey-mauve for the sweep. Judge it in a playtest before
+  retuning `MOOD.RAID` and `MOOD.RAID_BREATH`.
+- (verify) Roblox's default jump and landing sounds would double
+  `jump_pushoff` and `land_thud`. Whether they still play depends on the
+  Studio-authored `DisableDefaultRobloxCharacterSounds` flag that
+  [FootstepClient](../../src/client/FootstepClient.client.luau) reads.
 - `minInterval` is per cue, not per position, so two 3D plays of one cue
   within it drop the second; callers needing simultaneous hits use
   `voices` and a short interval.

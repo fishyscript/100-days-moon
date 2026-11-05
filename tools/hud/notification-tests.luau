@@ -669,6 +669,45 @@ addedConnection:Disconnect()
 stopBurst()
 reset()
 
+-- One moment, one sound. A notice whose moment already has its own sound stays quiet,
+-- rows that appear together play only the most urgent kind, and a key that returns
+-- while its pill is still sliding out chimes again.
+root = makeRoot()
+visible = true
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, false)
+local stopCues = View.Start(Controller)
+table.clear(cuePlays)
+API.Show("rescue", "Astronaut Stored", "Good", 20)
+expect(#cuePlays == 0, "A rescue Good notice must leave the sound to the rescue chime or sack store")
+API.Show("raid", "3 Enemies Left", "Problem")
+expect(#cuePlays == 0, "The raid notice must leave the sound to the raid banner")
+API.Clear("raid")
+API.Clear("rescue")
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
+API.Show("rescue", "Shield Offline", "Problem", 20)
+expect(#cuePlays == 1 and cuePlays[1] == "notify_problem", "A rescue refusal keeps its Problem cue")
+API.Clear("rescue")
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
+table.clear(cuePlays)
+setVisible(false)
+API.Show("tipLater", "Tip", "Tip", 20)
+API.Show("goodLater", "Good", "Good", 20)
+API.Show("problemLater", "Problem", "Problem", 20)
+setVisible(true)
+expect(
+	rowOf("tipLater") ~= nil and rowOf("goodLater") ~= nil and rowOf("problemLater") ~= nil,
+	"Queued rows appear together once the HUD returns"
+)
+expect(#cuePlays == 1 and cuePlays[1] == "notify_problem", "Rows that appear together play only the most urgent cue")
+table.clear(cuePlays)
+API.Clear("goodLater")
+API.Show("goodLater", "Good Again", "Good", 20)
+expect(#cuePlays == 1 and cuePlays[1] == "notify_good", "A fresh notice for a key still sliding out chimes again")
+table.clear(cuePlays)
+stopCues()
+reset()
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
+
 -- The real controller owns cinematic/crafting gates while retaining spectating/output notifications.
 local integrationStop: (() -> ())? = nil
 modules.HUDNotificationView = {

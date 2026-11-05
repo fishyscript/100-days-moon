@@ -24,8 +24,8 @@ local AudioMixer = require(ReplicatedStorage.Shared.Modules.AudioMixer)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 AudioMixer.Start()
 GraphicsQuality.Start()
--- Load UI and frequent cues now so the first press or hit is not silent.
-require(ReplicatedStorage.Shared.Modules.SoundCues).preload()
+-- Load the UI cues now so the first press is not silent. The lobby plays no 3D cues.
+require(ReplicatedStorage.Shared.Modules.SoundCues).preload(false)
 
 local controllersFolder = script:WaitForChild("Controllers")
 local controllers: { LoadedModule } = {}

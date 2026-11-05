@@ -46,6 +46,12 @@ type ActionView = {
 	hovered: boolean,
 	pressed: boolean,
 }
+-- The hover/press state both view kinds share.
+type FeedbackView = {
+	input: TextButton,
+	hovered: boolean,
+	pressed: boolean,
+}
 
 local PartyQueueController = { Priority = 100 }
 local screenGui: ScreenGui
@@ -65,7 +71,7 @@ local pendingStatusText = UI.PENDING_STATUS_TEXT
 local requestRevision = 0
 local presentationRevision = 0
 local presentationHydrated = false
-local lastBackCueAt = -math.huge
+local lastCommandCueAt = -math.huge
 local activeTweens: { [Instance]: Tween } = {}
 local renderAll: () -> ()
 
@@ -243,7 +249,7 @@ local function updateSelectionPresentation()
 	if presentationHydrated then
 		if active then
 			SoundCues.play("ui_open")
-		elseif os.clock() - lastBackCueAt > FEEDBACK.BACK_CLOSE_DEDUPE_SECONDS then
+		elseif os.clock() - lastCommandCueAt > FEEDBACK.COMMAND_CLOSE_DEDUPE_SECONDS then
 			SoundCues.play("ui_close")
 		end
 	end
@@ -301,7 +307,7 @@ local function isPrimaryPress(input: InputObject): boolean
 		or input.KeyCode == Enum.KeyCode.Space
 end
 
-local function bindFeedback(view: SizeView | ActionView, render: () -> ())
+local function bindFeedback(view: FeedbackView, render: () -> ())
 	local input = view.input
 	input.MouseEnter:Connect(function()
 		view.hovered = input.Interactable
@@ -440,12 +446,13 @@ function PartyQueueController.Init()
 	end)
 	confirmView.input.Activated:Connect(function()
 		if selectedPartySize and sendRequest(Network.PartyQueueAction.Confirm, selectedPartySize) then
+			lastCommandCueAt = os.clock()
 			SoundCues.play("ui_confirm")
 		end
 	end)
 	backView.input.Activated:Connect(function()
 		if sendRequest(Network.PartyQueueAction.Cancel, 0) then
-			lastBackCueAt = os.clock()
+			lastCommandCueAt = os.clock()
 			SoundCues.play("ui_close")
 		end
 	end)

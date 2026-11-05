@@ -7,8 +7,6 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
-local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
-local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local TouchActionPresentation = require(ReplicatedStorage.Shared.UI.TouchActionPresentation)
 local CONTROLS = GameConfig.HUD.CONTROLS
 local CONFIG = GameConfig.MOBILE_ACTION_BUTTONS
@@ -554,7 +552,6 @@ function MobileActionButton.BindToJump(button: GuiButton, placement: Placement):
 			if state.enabled == true and state.activeInput == nil and isPrimaryPress(input) then
 				state.activeInput = input
 				state.pressed = true
-				SoundCues.play("ui_click", { volume = UIFeedbackConfig.TOUCH_BUTTON.PRESS_VOLUME })
 				applyVisualState(state, true)
 			end
 		end)

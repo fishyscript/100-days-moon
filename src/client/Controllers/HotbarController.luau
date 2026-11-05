@@ -44,6 +44,7 @@ local HOTBAR_KEYS: { Enum.KeyCode } = {
 local backpackDisabled = false
 local equippedAudioHydrated = false
 local previousEquippedItemType = ""
+local lastItemCueAt = -math.huge
 local sourceConnections: { [Instance]: { RBXScriptConnection } } = {}
 local sourceRefreshQueued = false
 local queueSourceRefresh: () -> ()
@@ -66,6 +67,17 @@ local function playEquipSound(): ()
 	end
 end
 
+-- A pickup can fill a slot and equip it in one server step; only the first of the
+-- equip sound and the hotbar's item_acquired inside the window is heard.
+local function claimItemCue(): boolean
+	local now = os.clock()
+	if now - lastItemCueAt < UIFeedbackConfig.HOTBAR.ITEM_CUE_DEDUPE_SECONDS then
+		return false
+	end
+	lastItemCueAt = now
+	return true
+end
+
 local function handleEquippedItemTypeChanged(): ()
 	local value = LOCAL_PLAYER:GetAttribute(HOTBAR_CONFIG.EQUIPPED_ITEM_ATTRIBUTE)
 	local current = if type(value) == "string" then value else EMPTY_ITEM_TYPE
@@ -75,8 +87,13 @@ local function handleEquippedItemTypeChanged(): ()
 		return
 	end
 	if current ~= previousEquippedItemType then
-		playEquipSound()
 		previousEquippedItemType = current
+		-- Deferred so a slot that filled in the same step renders, and claims the cue, first.
+		task.defer(function(): ()
+			if claimItemCue() then
+				playEquipSound()
+			end
+		end)
 	end
 end
 
@@ -172,6 +189,10 @@ end
 
 function HotbarController.IsInputLocked(): boolean
 	return isCraftingLocked()
+end
+
+function HotbarController.ClaimItemCue(): boolean
+	return claimItemCue()
 end
 
 function HotbarController.GetSlotItemType(slot: number): string?

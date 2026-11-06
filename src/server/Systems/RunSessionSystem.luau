@@ -303,6 +303,10 @@ local function ensureActiveRoute(runId: string): (RunRoute?, string?)
 	if activeRunId == nil then
 		activeRunId = route.runId
 		activeRoute = route
+		-- Before the party is configured, so the mode is set while RunState still waits.
+		if not RunState.SetMode(route.mode) then
+			warn(`[RunSessionSystem] Run {route.runId} started before its {route.mode} mode was set`)
+		end
 		RunState.ConfigureExpectedParty(route.participantUserIds)
 	else
 		activeRoute = route

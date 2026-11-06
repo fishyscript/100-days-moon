@@ -20,6 +20,20 @@ Node attributes include identity/material, stage/health, required level, readine
 
 `GameConfig.MINING` comes from [MiningConfig](../../src/shared/Config/MiningConfig.luau): stage health, placement attempts/spacing/retry/grounding, template names, resources, region pools/types, size weights, reward counts, drops and respawn settings. `NODE_RESPAWN_ENABLED` is currently false. The spawner also reads `MAP_GENERATION.TERRAIN`, `SUBSURFACE.CONTENT`, `CRAFTING.GRINDER.YIELD_BY_FORM`, `BRACELET_ONBOARDING.REQUIRED_COAL_ATTRIBUTE_NAME` and generator access settings. `ORE_REVEAL` controls place gates, tags/layers/colors, distance smoothing and glow. Sources: [spawner](../../src/server/Systems/OreSpawner.luau), [reveal controller](../../src/client/Controllers/OreRevealController.luau) and [GameConfig](../../src/shared/Config/GameConfig.luau).
 
+## Infinite mode resupply (2026-11-05)
+
+`OreSpawner.EnableResupply(seconds)` is called once when an infinite run passes day 100
+([spec](../specs/infinite-mode.md)).
+- Every node exhausted so far is rescheduled through `scheduleRespawn(region, seconds)`
+  (`exhaustedCount` resets to 0).
+- Every node depleted afterwards respawns after `INFINITE_MODE.ORE_RESPAWN_SECONDS`
+  (120) instead of counting as exhausted.
+- A region that isn't eligible yet drops the respawn, but its slot stays free, so
+  `spawnAvailableNodes` fills it once the region opens.
+- `NODE_RESPAWN_ENABLED` (off) still wins when set.
+- Source: [OreSpawner](../../src/server/Systems/OreSpawner.luau),
+  [InfiniteModeSystem](../../src/server/Systems/InfiniteModeSystem.luau).
+
 ## Known issues
 
 - Settings step 9: [CrimsonPulseController](../../src/client/Controllers/CrimsonPulseController.luau)

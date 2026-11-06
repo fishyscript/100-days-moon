@@ -40,10 +40,17 @@ local function disconnectAll(connections: { RBXScriptConnection }): ()
 	table.clear(connections)
 end
 
+-- Infinite runs count past day 100 (docs/specs/infinite-mode.md).
+local function getMaxDay(): number
+	return if Workspace:GetAttribute(GameConfig.RUN.MODE_ATTRIBUTE) == GameConfig.RUN.MODES.INFINITE
+		then GameConfig.INFINITE_MODE.MAX_DAY
+		else GameConfig.RUN.TOTAL_DAYS_TO_WIN
+end
+
 local function getCurrentDay(): number
 	local day = Workspace:GetAttribute(CONFIG.CURRENT_DAY_ATTRIBUTE)
 	return if type(day) == "number" and day == day
-		then math.clamp(math.floor(day), CONFIG.FIRST_DAY, GameConfig.RUN.TOTAL_DAYS_TO_WIN)
+		then math.clamp(math.floor(day), CONFIG.FIRST_DAY, getMaxDay())
 		else CONFIG.FIRST_DAY
 end
 
@@ -65,10 +72,31 @@ local function settleRoll(roll: DigitRoll): ()
 	end
 	for index, digit in roll.digits do
 		roll.motion:cancel(digit)
-		digit.Position = UDim2.fromScale((index - 1) / MOTION.DAY_ROLL.DIGIT_COUNT, 0)
+		digit.Position = UDim2.fromScale((index - 1) / #roll.digits, 0)
 		if roll.text then
 			digit.Text = string.sub(roll.text, index, index)
 		end
+	end
+end
+
+-- Day 1000 and up needs a fourth digit (infinite runs). Rebuilds the strip to `count`
+-- digits; the caller snaps instead of rolling on that change.
+local function resizeDigits(roll: DigitRoll, count: number): ()
+	local template = roll.digits[1]
+	while #roll.digits < count do
+		local digit = template:Clone()
+		digit.Name = MOTION.DAY_ROLL.DIGIT_NAME_PREFIX .. tostring(#roll.digits + 1)
+		digit.Parent = roll.clip
+		table.insert(roll.digits, digit)
+	end
+	while #roll.digits > count and #roll.digits > 1 do
+		local digit = table.remove(roll.digits) :: TextLabel
+		roll.motion:forget(digit)
+		digit:Destroy()
+	end
+	for index, digit in roll.digits do
+		digit.Position = UDim2.fromScale((index - 1) / count, 0)
+		digit.Size = UDim2.fromScale(1 / count, 1)
 	end
 end
 
@@ -82,7 +110,11 @@ local function renderNumber(label: TextLabel, day: number, roll: DigitRoll): ()
 	local oldText = roll.text
 	roll.text = text
 	local revision = roll.revision
-	local count = MOTION.DAY_ROLL.DIGIT_COUNT
+	local count = #text
+	if count ~= #roll.digits then
+		resizeDigits(roll, count)
+		oldText = nil
+	end
 	local changed = 0
 	for index = count, 1, -1 do
 		local digit = roll.digits[index]

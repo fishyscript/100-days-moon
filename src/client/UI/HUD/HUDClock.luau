@@ -54,11 +54,16 @@ local function getDayLength(): number
 	return if isFiniteNumber(length) and length > 0 then length else GameConfig.RUN.DAY_LENGTH_SECONDS
 end
 
+-- Infinite runs count past day 100 (docs/specs/infinite-mode.md).
+local function getMaxDay(): number
+	return if Workspace:GetAttribute(GameConfig.RUN.MODE_ATTRIBUTE) == GameConfig.RUN.MODES.INFINITE
+		then GameConfig.INFINITE_MODE.MAX_DAY
+		else GameConfig.RUN.TOTAL_DAYS_TO_WIN
+end
+
 local function getCurrentDay(): number
 	local day = Workspace:GetAttribute(DAY.CURRENT_DAY_ATTRIBUTE)
-	return if isFiniteNumber(day)
-		then math.clamp(math.floor(day), DAY.FIRST_DAY, GameConfig.RUN.TOTAL_DAYS_TO_WIN)
-		else DAY.FIRST_DAY
+	return if isFiniteNumber(day) then math.clamp(math.floor(day), DAY.FIRST_DAY, getMaxDay()) else DAY.FIRST_DAY
 end
 
 local function copyStyle(label: TextLabel, source: Instance?, weight: Enum.FontWeight): ()

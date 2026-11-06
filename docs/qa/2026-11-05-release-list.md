@@ -23,7 +23,7 @@ condensed from the list.
 | 9 | Let players drop food, not only eat it | Done 2026-11-05: touch shows Drop Item while carrying food (and batteries, upgrades, weapons) ([note](../systems/WorldItemSystem.md)); phone (verify) |
 | 10 | Health bars on ores | Done 2026-11-05: the alien bar over the aimed ore and any ore hit in the last 3 s, labelled with the ore name ([spec](../specs/enemy-health-bars.md#ore-bars-2026-11-05)); phone (verify) |
 | 11 | Fix the mob health bars | Done 2026-11-05: doubled in size (too small on fast aliens) ([spec](../specs/enemy-health-bars.md)) |
-| 12 | An "infinite" mode past day 100: the last two starting areas become infinite, and the normal mode stays as it is (or gets a history) | |
+| 12 | An "infinite" mode past day 100: the last two starting areas become infinite, and the normal mode stays as it is (or gets a history) | Done 2026-11-05: zones 5 and 6 run past day 100 with harder raids and resupply; a wipe past 100 counts as a win ([spec](../specs/infinite-mode.md)); published teleport and phone (verify) |
 | 13 | Leaderboards | |
 | 14 | Lobby UI: invite, quests, shop, daily rewards, coins "+" (opens the shop's coins section), settings buttons | |
 | 15 | Continue the tutorial past bracelet crafting | |

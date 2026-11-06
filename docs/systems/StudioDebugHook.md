@@ -308,6 +308,15 @@ length. Sources:
 [RaidDirector](../../src/server/Systems/RaidDirector.luau),
 [DayCycle](../../src/server/Systems/DayCycle.luau).
 
+## Infinite mode (2026-11-05)
+
+- Set the Workspace attribute `StudioRunMode = "Infinite"` before Play for an infinite
+  run.
+- `JumpToDay:<n>` then accepts days up to 65535 (the context's `totalDays` comes from
+  `RunModeRules.GetMaxDay`). A jump over 100 fires the milestone.
+- `StartRaid` scales the aliens for the current day.
+- Spec: [infinite mode](../specs/infinite-mode.md).
+
 ## Known issues
 
 - (verify) `DrainShield` is checked offline for parsing, argument refusal,

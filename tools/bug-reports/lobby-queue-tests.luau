@@ -102,10 +102,10 @@ local function fixture(options)
 		table.insert(delayed, { due = now + seconds, callback = callback })
 	end
 	local routing = {
-		ReserveRunAsync = function(userIds, classes)
+		ReserveRunAsync = function(userIds, classes, mode)
 			table.insert(
 				reserveRequests,
-				{ userIds = userIds, classes = classes, text = options.state.countdownText.Text }
+				{ userIds = userIds, classes = classes, mode = mode, text = options.state.countdownText.Text }
 			)
 			if options.reserveYield then
 				coroutine.yield("reservation")
@@ -194,7 +194,10 @@ local function fixture(options)
 	local configs = {
 		LOBBY_QUEUE = CONFIG,
 		PLACE_IDS = { GAME = 114300851838412 },
-		RUN = { PLAYER_READY_TIMEOUT_SECONDS = 60 },
+		RUN = {
+			PLAYER_READY_TIMEOUT_SECONDS = 60,
+			MODES = { NORMAL = "Normal", INFINITE = "Infinite" },
+		},
 		FOUNDATION = {
 			RUN_SESSION = {
 				ROUTE_WRITE_RETRY_SECONDS = 1,
@@ -234,7 +237,7 @@ local function fixture(options)
 	)
 	local queue = chunk()
 	local state = {
-		index = 1,
+		index = options.zoneIndex or 1,
 		phase = "Available",
 		barrierParts = { {} },
 		zonePart = { Position = vector(), Size = vector(20, 2, 20), CFrame = frame(vector()) },
@@ -615,6 +618,33 @@ do
 		f.state.phase == "Available" and f.state.countdownText.Text == "",
 		"Departure left an empty queue stuck teleporting"
 	)
+end
+
+-- Infinite mode (docs/specs/infinite-mode.md): zones 5 and 6 read INFINITE and reserve an
+-- infinite route; the mode never rides in teleport data.
+do
+	for _, zoneIndex in { 5, 6 } do
+		local f = fixture({ zoneIndex = zoneIndex })
+		check(f.state.partyText.Text == "AVAILABLE", "Fixture starts with the authored text")
+		local leader = openQueue(f, 2)
+		check(f.state.partyText.Text == "INFINITE 1 / 2", `Zone {zoneIndex} open text`)
+		f.countdown()
+		f.resumeOne()
+		check(#f.reserveRequests == 1 and f.reserveRequests[1].mode == "Infinite", `Zone {zoneIndex} reserves an infinite run`)
+		check(f.teleportRequests[1].options.data.mode == nil, "The mode is not in teleport data")
+		f.queue.handlePlayerRemoving(leader)
+		check(f.state.partyText.Text == "INFINITE", `Zone {zoneIndex} resets to INFINITE`)
+	end
+	for _, zoneIndex in { 1, 4 } do
+		local f = fixture({ zoneIndex = zoneIndex })
+		local leader = openQueue(f, 2)
+		check(f.state.partyText.Text == "1 / 2", `Zone {zoneIndex} open text stays plain`)
+		f.countdown()
+		f.resumeOne()
+		check(f.reserveRequests[1].mode == "Normal", `Zone {zoneIndex} reserves a normal run`)
+		f.queue.handlePlayerRemoving(leader)
+		check(f.state.partyText.Text == "AVAILABLE", `Zone {zoneIndex} resets to AVAILABLE`)
+	end
 end
 
 print("PartyQueueSystem PASS", cases)

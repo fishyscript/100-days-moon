@@ -317,6 +317,7 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.modules.GameConfig = GameConfig
 		f.modules.StudioDebugCommandRules = Rules
 		f.modules.DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
+		f.modules.RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 		f.modules.UpgradeCatalog = {
 			GetPickaxeStats = function(itemType: string): any
 				return if itemType == "Pickaxe" or itemType == "PickaxeT2" then {} else nil
@@ -328,6 +329,12 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.modules.RunState = {
 			IsActive = function(): boolean
 				return f.active
+			end,
+			GetMode = function(): string
+				return f.mode or "Normal"
+			end,
+			IsInfinite = function(): boolean
+				return f.mode == "Infinite"
 			end,
 			IsCinematicActive = function(): boolean
 				return f.cinematic
@@ -2028,6 +2035,7 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			},
 			Workspace = f.world,
 			RunState = f.modules.RunState,
+			RunModeRules = f.modules.RunModeRules,
 			DayCycle = f.modules.DayCycle,
 		}, { __index = getfenv() })
 		env.startRaid = function(definition: any): ()

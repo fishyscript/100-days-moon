@@ -96,6 +96,11 @@ local GameConfig = {
 		MAX_PARTY_SIZE = 6,
 		AVAILABLE_TEXT = "AVAILABLE",
 		TELEPORTING_TEXT = "TELEPORTING...",
+		-- Infinite mode (docs/specs/infinite-mode.md): the last two zones ("the last two
+		-- starting areas", human, 2026-11-05) launch runs that keep going past day 100.
+		INFINITE_ZONE_INDICES = { 5, 6 },
+		INFINITE_AVAILABLE_TEXT = "INFINITE",
+		INFINITE_PARTY_FORMAT = "INFINITE %d / %d",
 		COUNTDOWN_DURATION_SECONDS = 20,
 		COUNTDOWN_NORMAL_RATE = 1,
 		COUNTDOWN_FULL_RATE = 3,
@@ -252,6 +257,29 @@ local GameConfig = {
 		-- The day loop wakes on the boundary instead of up to a full interval after it, so the
 		-- clock doesn't sit at 0:00; this floors that last short wait.
 		DAY_BOUNDARY_MIN_WAIT_SECONDS = 0.03,
+		-- Run modes; the server sets the Workspace attribute from the lobby's route.
+		MODES = { NORMAL = "Normal", INFINITE = "Infinite" },
+		MODE_ATTRIBUTE = "RunMode",
+	},
+
+	-- Runs from lobby zones 5 and 6 (docs/specs/infinite-mode.md). They pass day 100
+	-- without winning and end only when the whole party is down.
+	INFINITE_MODE = {
+		-- Matches RUN.TOTAL_DAYS_TO_WIN: passing it shows the milestone notice, and from it
+		-- raids scale, supplies respawn, and a wipe counts as a win.
+		MILESTONE_DAY = 100,
+		-- Raid aliens' health and damage grow by PER_STEP for every STEP_DAYS past the milestone.
+		RAID_SCALING = { STEP_DAYS = 10, PER_STEP = 0.1 },
+		-- A depleted ore node comes back after one day, eaten food after two.
+		ORE_RESPAWN_SECONDS = 120,
+		FOOD_RESPAWN_SECONDS = 240,
+		-- uint16 limit of the run recap and BestDay.
+		MAX_DAY = 65535,
+		-- Workspace attribute set true once an infinite run passes the milestone day; clients
+		-- show the milestone notice when it turns true.
+		MILESTONE_ATTRIBUTE = "InfiniteMilestoneReached",
+		-- Studio skips lobby routing; set this Workspace attribute to "Infinite" before Play.
+		STUDIO_MODE_ATTRIBUTE = "StudioRunMode",
 	},
 
 	RUN_OPENING = {

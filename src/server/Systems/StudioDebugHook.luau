@@ -10,6 +10,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CommandRules = require(ReplicatedStorage.Shared.Modules.StudioDebugCommandRules)
 local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
 local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
+local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local DayCycle = require(script.Parent.DayCycle)
 local LootCacheSystem = require(script.Parent.LootCacheSystem)
@@ -800,7 +801,8 @@ local function readCommand(): boolean
 	if command then
 		reason = CommandRules.Validate(command, {
 			currentDay = DayCycle.GetCurrentDay(),
-			totalDays = GameConfig.RUN.TOTAL_DAYS_TO_WIN,
+			-- Infinite runs accept jumps past day 100 (docs/specs/infinite-mode.md).
+			totalDays = RunModeRules.GetMaxDay(RunState.GetMode()),
 			scheduleLength = #RAID.SCHEDULE,
 			deliveredCount = RescueSystem.GetDeliveredCount(),
 			maxCoalPieces = CONFIG.MAX_COAL_PIECES,

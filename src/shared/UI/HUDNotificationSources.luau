@@ -201,6 +201,16 @@ function Sources.OxygenLow(): Message
 	return message("oxygen-low", COPY.OXYGEN_LOW, "Problem", CONFIG.PROBLEM_SECONDS)
 end
 
+-- Infinite mode (docs/specs/infinite-mode.md): once when the run's first day starts, and
+-- once when it passes day 100.
+function Sources.InfiniteStart(): Message
+	return message("infinite-start", COPY.INFINITE_START, "Tip", CONFIG.GOOD_SECONDS)
+end
+
+function Sources.InfiniteMilestone(): Message
+	return message("infinite-milestone", COPY.INFINITE_MILESTONE, "Good", CONFIG.GOOD_SECONDS)
+end
+
 function Sources.OxygenCritical(): Message
 	return message("oxygen-critical", COPY.OXYGEN_CRITICAL, "Problem", CONFIG.PROBLEM_SECONDS)
 end

@@ -31,7 +31,7 @@ if (prefixEnd < 0) throw new Error('Missing hotbar engine-double fixture boundar
 const prefix = hotbarFixture.slice(0, prefixEnd)
   .replace('-- LOAD_PRODUCTION_SOURCES', Object.entries(sources).map(([name, source]) => `sources.${name} = ${quote(source)}`).join('\n'))
   .replace('-- LOAD_PRODUCTION_LOADOUT', [
-    ...['LOADOUT', 'RUN', 'ONBOARDING_PRESENTATION'].map((name) => `GameConfig.${name} = ${configTable(name)}`),
+    ...['LOADOUT', 'RUN', 'INFINITE_MODE', 'ONBOARDING_PRESENTATION'].map((name) => `GameConfig.${name} = ${configTable(name)}`),
     `GameConfig.RUN_OPENING.ATTRIBUTES = ${configTable('RUN_OPENING').match(/ATTRIBUTES\s*=\s*(\{[^}]*\})/)?.[1] ?? (() => { throw new Error('Missing opening attributes'); })()}`,
     settingsConfigFixture(),
   ].join('\n'));

@@ -437,6 +437,36 @@ update(snapshot({ state = States.Ready }))
 endRun("Won")
 advance(3)
 expect(not part("ResultsF").Visible and not part("ResultBannerF").Visible, "Cleanup disconnects world/store/timers")
+-- An infinite run that ended past day 100 reports its day (docs/specs/infinite-mode.md).
+workspace:SetAttribute("RunState", "Active")
+Store.Reset()
+advance(0)
+local infiniteStop = startResults(Controller)
+workspace:SetAttribute("RunMode", "Infinite")
+endRun("Won")
+expect(part("ResultBannerF"):FindFirstChild("T").Text == "INFINITE RUN OVER", "Infinite banner copy")
+update(snapshot({ result = Results.Won, dayReached = 137, state = States.Ready, partySize = 1 }))
+advance(2)
+expect(
+	part("Top"):FindFirstChild("T").Text == "RUN OVER" and part("SubT").Text == "Day 137 Reached",
+	"Infinite title and subtitle"
+)
+infiniteStop()
+workspace:SetAttribute("RunState", "Active")
+Store.Reset()
+advance(0)
+local infiniteLossStop = startResults(Controller)
+endRun("Lost")
+update(snapshot({ result = Results.Lost, dayReached = 44, state = States.Ready, partySize = 1 }))
+advance(2)
+expect(
+	part("Top"):FindFirstChild("T").Text == "RUN LOST" and part("SubT").Text == "Day 44 Reached",
+	"An infinite run lost before day 100 reads RUN LOST"
+)
+infiniteLossStop()
+workspace:SetAttribute("RunMode", nil)
+workspace:SetAttribute("RunState", "Active")
+advance(0)
 Store.Reset()
 local received: any = nil
 local sealed = 0
@@ -447,7 +477,10 @@ local listenerEnv: any = setmetatable({
 	placeKind = "Game",
 	Packets = FoundationNetwork.Packets,
 	recap = snapshot({ revision = 65534, state = States.Hidden }),
-	GameConfig = { FOUNDATION = { HUD = { ASSETS = { RUN_DATA_SEALED_SOUND = "sealed" } } } },
+	GameConfig = {
+		FOUNDATION = { HUD = { ASSETS = { RUN_DATA_SEALED_SOUND = "sealed" } } },
+		RUN = { MODE_ATTRIBUTE = "RunMode", MODES = { NORMAL = "Normal", INFINITE = "Infinite" } },
+	},
 	listen = function(_packet: any, callback: (any) -> ()): ()
 		received = callback
 	end,

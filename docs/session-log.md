@@ -3446,3 +3446,51 @@ controls spec decision, then the raid pacing measurement.
   offline only).
 - **Next:** release item 12, infinite mode past day 100. Item 3 (sounds) still needs the
   human to confirm the other session's commits cover it.
+
+## 2026-11-05 - Claude - Release list item 12: infinite mode
+
+- **Ask:** "An 'infinite' mode past day 100: the last two starting areas become infinite,
+  and the normal mode stays as it is" ([release list](qa/2026-11-05-release-list.md)).
+- **Decisions** (human picks, chat): harder raids plus resupply, a shared BestDay,
+  normal mode left as is, and rescue skips kept. Spec approved with "Approve, build it":
+  [infinite-mode](specs/infinite-mode.md).
+- **What changed:**
+  - **Lobby:** zones 5 and 6 reserve routes with `mode = "Infinite"`. The billboard
+    reads INFINITE. Teleport data is unchanged.
+  - **Route rules:** they keep `mode`, defaulting to Normal.
+  - **Run state:** `RunSessionSystem` sets `RunState.SetMode`. RunState publishes
+    Workspace `RunMode`. Studio uses `StudioRunMode`.
+  - **Days:** `DayCycle` counts past 100 through the new `RunModeRules` and fires a
+    one-time milestone. A wipe at day 100 or later ends as Won.
+  - **Raids:** raids continue past 100 at LastStand, with alien health and player damage
+    +10% per 10 days (`SpawnOptions.statMultiplier`).
+  - **Resupply:** the new `InfiniteModeSystem` starts it at the milestone: ore after
+    120 s, food after 240 s.
+  - **Client:** it shows days past 100 and grows the day counter past 999. The new
+    `InfiniteModeController` shows the start and milestone notices. Results read
+    INFINITE RUN OVER, then RUN OVER / Day N Reached.
+  - **Notes:** DayCycle, RunState, RaidDirector, OreSpawner, ConsumableSpawner,
+    LobbyPartyQueueSystem, RunSessionSystem and StudioDebugHook.
+- **Checks:**
+  - Offline, all pass: 36 rules suites (new `RunModeRulesTests` 55), day HUD 266,
+    results 173, lobby queue 80, food resupply 12 (3 of 4 mutants caught; the fourth is
+    equivalent), class-shop rules and profile, and every other affected HUD and
+    onboarding runner.
+  - Type check: only pre-existing errors.
+  - Studio Play: day 100 with no win, the milestone, a wipe at 101 ending Won with the
+    infinite results text, day-119 raid aliens at 83 max health (75 × 1.1), coal back at
+    +121 s, food back at +240 s.
+  - Fresh Claude reviewer: no significant defects. Its food level-up gap and silent
+    SetMode are fixed.
+- **Open:**
+  - The human should decide whether leaving an infinite run past 100 should also count
+    as a win.
+  - Publish the game place before the lobby.
+  - Phone layout and a published teleport are (verify).
+  - `FoundationRunRulesTests` already fails on a stale shield-fuel expectation (50 vs
+    20); it isn't in the default run.
+  - The reopened game-place Studio has duplicate copies of this session's new scripts
+    (`RunModeRules`, `RunModeRulesTests`, `InfiniteModeSystem`, `InfiniteModeController`).
+    It looks like a saved-place versus Rojo sync leftover; deleting the stale copies or
+    resyncing will fix it.
+- **Next:** release item 13, leaderboards.

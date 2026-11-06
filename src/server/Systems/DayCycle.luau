@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
+local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local RescueSystem = require(script.Parent.RescueSystem)
 local RunState = require(script.Parent.RunState)
 
@@ -15,6 +16,7 @@ local DayCycle = {
 
 local activeSignal = Instance.new("BindableEvent")
 local dayAdvanced = Instance.new("BindableEvent")
+local infiniteMilestone = Instance.new("BindableEvent")
 local normalDayStartedAtClock: number? = nil
 local normalDayLength: number = GameConfig.RUN.DAY_LENGTH_SECONDS
 local dayOneRevision = 0
@@ -22,6 +24,11 @@ local DAY_ENDS_AT_ATTRIBUTE: string = GameConfig.RUN.DAY_ENDS_AT_ATTRIBUTE
 
 local function isStudioFastMode(): boolean
 	return RunService:IsStudio() and workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
+end
+
+-- Normal runs stop counting at the win day; infinite runs go on (docs/specs/infinite-mode.md).
+local function canAdvance(): boolean
+	return RunModeRules.CanAdvance(RunState.GetMode(), DayCycle.CurrentDay)
 end
 
 local function getDayLength(): number
@@ -38,15 +45,14 @@ end
 local function publish(remaining: number)
 	workspace:SetAttribute("CurrentDay", DayCycle.CurrentDay)
 	workspace:SetAttribute("DayTimeRemaining", math.max(0, math.ceil(remaining)))
-	local counting = RunState.IsActive()
-		and normalDayStartedAtClock ~= nil
-		and DayCycle.CurrentDay < GameConfig.RUN.TOTAL_DAYS_TO_WIN
+	local counting = RunState.IsActive() and normalDayStartedAtClock ~= nil and canAdvance()
 	publishEndsAt(if counting then workspace:GetServerTimeNow() + math.max(0, remaining) else 0)
 end
 
 local function resetForOpening()
 	DayCycle.CurrentDay = 1
 	normalDayStartedAtClock = nil
+	workspace:SetAttribute(GameConfig.INFINITE_MODE.MILESTONE_ATTRIBUTE, false)
 	workspace:SetAttribute(GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE, 0)
 	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT, 0)
 	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_REVISION, dayOneRevision)
@@ -56,24 +62,24 @@ local function resetForOpening()
 end
 
 local function advanceNormalDay(): boolean
-	if
-		not RunState.IsActive()
-		or normalDayStartedAtClock == nil
-		or DayCycle.CurrentDay >= GameConfig.RUN.TOTAL_DAYS_TO_WIN
-	then
+	if not RunState.IsActive() or normalDayStartedAtClock == nil or not canAdvance() then
 		return false
 	end
 
 	local previousDay = DayCycle.CurrentDay
-	local advanceAmount = 1 + RescueSystem.GetDeliveredCount()
-	DayCycle.CurrentDay = math.min(GameConfig.RUN.TOTAL_DAYS_TO_WIN, previousDay + advanceAmount)
+	local advance = RunModeRules.AdvanceDay(RunState.GetMode(), previousDay, 1 + RescueSystem.GetDeliveredCount())
+	DayCycle.CurrentDay = advance.day
 	workspace:SetAttribute(
 		GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE,
 		workspace:GetServerTimeNow() + DayTransitionRules.GetDuration(previousDay, DayCycle.CurrentDay)
 	)
 	workspace:SetAttribute("CurrentDay", DayCycle.CurrentDay)
 	dayAdvanced:Fire(previousDay, DayCycle.CurrentDay)
-	if DayCycle.CurrentDay >= GameConfig.RUN.TOTAL_DAYS_TO_WIN then
+	if advance.crossedMilestone then
+		workspace:SetAttribute(GameConfig.INFINITE_MODE.MILESTONE_ATTRIBUTE, true)
+		infiniteMilestone:Fire(DayCycle.CurrentDay)
+	end
+	if advance.won then
 		workspace:SetAttribute("DayTimeRemaining", 0)
 		publishEndsAt(0)
 		RunState.EndRun("Won")
@@ -108,10 +114,7 @@ function DayCycle.HasCompletedOpening(): boolean
 end
 
 local function canUseStudioDayHook(): boolean
-	return isStudioFastMode()
-		and RunState.IsActive()
-		and normalDayStartedAtClock ~= nil
-		and DayCycle.CurrentDay < GameConfig.RUN.TOTAL_DAYS_TO_WIN
+	return isStudioFastMode() and RunState.IsActive() and normalDayStartedAtClock ~= nil and canAdvance()
 end
 
 function DayCycle.StudioEndDayNow(): boolean
@@ -131,13 +134,21 @@ function DayCycle.StudioSetDayBeforeBoundary(day: number): boolean
 		or math.abs(day) == math.huge
 		or day % 1 ~= 0
 		or day < DayCycle.CurrentDay
-		or day + 1 + RescueSystem.GetDeliveredCount() >= GameConfig.RUN.TOTAL_DAYS_TO_WIN
+		or day + 1 + RescueSystem.GetDeliveredCount() >= RunModeRules.GetMaxDay(RunState.GetMode())
 	then
 		return false
 	end
 	-- Do not publish the intermediate day: HUDBanner reacts to every attribute increase.
 	-- The caller must sync cadence and request the boundary without yielding.
+	local previousDay = DayCycle.CurrentDay
 	DayCycle.CurrentDay = day
+	-- A jump over day 100 in an infinite run counts as passing it, so Studio tests see the
+	-- milestone notice and resupply that a played run gets.
+	local milestone = GameConfig.INFINITE_MODE.MILESTONE_DAY
+	if RunState.IsInfinite() and previousDay < milestone and day >= milestone then
+		workspace:SetAttribute(GameConfig.INFINITE_MODE.MILESTONE_ATTRIBUTE, true)
+		infiniteMilestone:Fire(day)
+	end
 	return true
 end
 
@@ -152,6 +163,11 @@ end
 
 function DayCycle.OnDayAdvanced(callback: (number, number) -> ()): RBXScriptConnection
 	return dayAdvanced.Event:Connect(callback)
+end
+
+-- Fires once, with the new day, when an infinite run passes the milestone day.
+function DayCycle.OnInfiniteMilestone(callback: (number) -> ()): RBXScriptConnection
+	return infiniteMilestone.Event:Connect(callback)
 end
 
 function DayCycle.Init()
@@ -175,7 +191,7 @@ function DayCycle.Start()
 		task.wait(GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS)
 	end
 
-	while RunState.IsActive() and DayCycle.CurrentDay < GameConfig.RUN.TOTAL_DAYS_TO_WIN do
+	while RunState.IsActive() and canAdvance() do
 		local dayLength = normalDayLength
 		local dayStartedAt = normalDayStartedAtClock
 		if dayStartedAt == nil then

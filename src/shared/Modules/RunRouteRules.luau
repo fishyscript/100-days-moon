@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 
 export type RouteStatus = "Reserved" | "Active" | "Closed"
 export type UserRouteStatus = "Reserved" | "Active" | "Grace" | "Abandoned" | "Expired"
@@ -14,6 +15,8 @@ export type RunRoute = {
 	privateServerId: string,
 	participantUserIds: { number },
 	participantClasses: { [string]: string }?,
+	-- "Normal" or "Infinite"; written only by the lobby server (docs/specs/infinite-mode.md).
+	mode: RunModeRules.Mode,
 	status: RouteStatus,
 	jobId: string,
 	dayReached: number,
@@ -127,6 +130,8 @@ function RunRouteRules.NormalizeRoute(value: any): RunRoute?
 		privateServerId = route.privateServerId,
 		participantUserIds = participantUserIds,
 		participantClasses = RunRouteRules.NormalizeParticipantClasses(route.participantClasses, participantUserIds),
+		-- A route written before modes existed has no field and stays a normal run.
+		mode = RunModeRules.Normalize(route.mode),
 		status = route.status,
 		jobId = route.jobId,
 		dayReached = route.dayReached,

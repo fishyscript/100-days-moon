@@ -15,6 +15,9 @@ type MarkerState = {
 	activeItem: BasePart?,
 	spawned: boolean,
 	retryGeneration: number,
+	-- Infinite-mode resupply: os.clock() before which a level-up refill must not respawn
+	-- this marker; cleared when its own resupply timer fires.
+	resupplyAt: number?,
 }
 
 local SPAWN_FOLDER_NAME = "ConsumableSpawns"
@@ -28,6 +31,11 @@ local ConsumableSpawner = {
 
 local statesByMarker: { [BasePart]: MarkerState } = {}
 local spawnAtMarker: (MarkerState) -> ()
+-- Seconds before a used consumable returns to its marker while infinite-mode resupply is on;
+-- nil until an infinite run passes day 100 (InfiniteModeSystem).
+local resupplySeconds: number? = nil
+
+local scheduleResupply: (MarkerState, number) -> ()
 
 local function scheduleSpawn(state: MarkerState, delaySeconds: number)
 	state.retryGeneration += 1
@@ -39,9 +47,18 @@ local function scheduleSpawn(state: MarkerState, delaySeconds: number)
 			and not state.spawned
 			and RunState.IsActive()
 		then
+			state.resupplyAt = nil
 			spawnAtMarker(state)
 		end
 	end)
+end
+
+-- Empties the marker and refills it after `seconds`; a generator level-up meanwhile can't
+-- refill it early.
+scheduleResupply = function(state: MarkerState, seconds: number)
+	state.spawned = false
+	state.resupplyAt = os.clock() + seconds
+	scheduleSpawn(state, seconds)
 end
 
 spawnAtMarker = function(state: MarkerState)
@@ -51,6 +68,7 @@ spawnAtMarker = function(state: MarkerState)
 		or ShieldGenerator.GetLevel() < state.requiredGeneratorLevel
 		or not MapGenerationSystem.IsLevelReady(state.requiredGeneratorLevel)
 		or state.spawned
+		or state.resupplyAt ~= nil
 	then
 		return
 	end
@@ -87,6 +105,9 @@ spawnAtMarker = function(state: MarkerState)
 		end
 
 		state.activeItem = nil
+		if resupplySeconds ~= nil then
+			scheduleResupply(state, resupplySeconds)
+		end
 	end)
 end
 
@@ -119,6 +140,7 @@ local function registerMarker(marker: BasePart)
 		activeItem = nil,
 		spawned = false,
 		retryGeneration = 0,
+		resupplyAt = nil,
 	}
 	statesByMarker[marker] = state
 	marker.Destroying:Connect(function()
@@ -151,6 +173,20 @@ local function bindMarkers()
 
 	if next(statesByMarker) == nil then
 		warn(`[ConsumableSpawner] Workspace.GameMap.{SPAWN_FOLDER_NAME} contains no BasePart markers`)
+	end
+end
+
+-- Infinite runs past day 100: markers emptied so far, and each one emptied from now on,
+-- spawn again after `seconds` (docs/specs/infinite-mode.md). Later calls do nothing.
+function ConsumableSpawner.EnableResupply(seconds: number): ()
+	if resupplySeconds ~= nil or type(seconds) ~= "number" or seconds ~= seconds or seconds < 0 then
+		return
+	end
+	resupplySeconds = seconds
+	for _, state in statesByMarker do
+		if state.spawned and state.activeItem == nil then
+			scheduleResupply(state, seconds)
+		end
 	end
 end
 

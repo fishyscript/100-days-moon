@@ -102,6 +102,20 @@ needs another EndDay to schedule the day-21 OuterPressure raid. Sources:
 (verify) Native landing/raid-banner timing, repeated raid banners and phone sizes
 remain pending.
 
+## Infinite mode (2026-11-05)
+
+- In infinite runs the recurring cadence gets `RunModeRules.GetRaidFinalDay` = no last
+  day, so raids continue past 100: one every 2 normal days, at the LastStand tier.
+- Each queued raid carries `statMultiplier = RunModeRules.GetRaidStatMultiplier(mode,
+  day)`, which is 1 + 0.1 for every 10 days past 100. `RaidArrival.Deploy` passes it to
+  `EnemySystem.Spawn`, which scales MaxHealth (rounded) and the damage the alien deals to
+  players. Shield damage is unchanged.
+- `StudioStartRaid` uses the same multiplier for the current day, and its day guard uses
+  the mode's max day.
+- **Studio:** a recurring LastStand raid queued on day 119 spawned aliens with 83 max
+  health (75 × 1.1).
+- Spec: [infinite mode](../specs/infinite-mode.md).
+
 ## Known issues
 
 - Settings step 9: [RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau)

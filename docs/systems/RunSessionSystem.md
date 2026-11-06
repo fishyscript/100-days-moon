@@ -22,6 +22,16 @@ No direct client remote in the [system](../../src/server/Systems/RunSessionSyste
 
 [FoundationConfig](../../src/shared/Config/FoundationConfig.luau) `FOUNDATION.RUN_SESSION`: route/user map names, protocol version/legacy threshold, payload kind/version, TTL/heartbeat, authorization/read/write/restore/rejoin/reject-return timings, map/spawn names, and safe height. The [system](../../src/server/Systems/RunSessionSystem.luau) also reads profile-load/player-ready timeouts, `PLACE_IDS.LOBBY`, party limits, oxygen/hunger defaults from [GameConfig](../../src/shared/Config/GameConfig.luau), and oxygen tier definitions through [UpgradeCatalog](../../src/shared/Modules/UpgradeCatalog.luau).
 
+## Infinite mode (2026-11-05)
+
+- `ensureActiveRoute` calls `RunState.SetMode(route.mode)` before
+  `ConfigureExpectedParty`, so the mode is set while RunState still waits.
+- `RunRouteRules.NormalizeRoute` and `copyRoute` keep `mode`, normalized to `"Normal"`
+  when it is missing or unknown, so older routes still read.
+- Spec: [infinite mode](../specs/infinite-mode.md). Source:
+  [RunSessionSystem](../../src/server/Systems/RunSessionSystem.luau),
+  [RunRouteRules](../../src/shared/Modules/RunRouteRules.luau).
+
 ## Known issues
 
 - (verify) Live MemoryStore/TeleportService handoff, failed authorization, rolling protocol compatibility, and departure receipts require published-server checks; Studio paths bypass live routing.

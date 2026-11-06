@@ -141,6 +141,8 @@ type EnemyRecord = {
 	forceShieldTarget: boolean,
 	canTargetShield: boolean,
 	sourceId: string,
+	-- Scales the damage this enemy deals to players; health is scaled at spawn.
+	damageMultiplier: number,
 	nextWanderAt: number,
 	pathRevision: number,
 	pathRunning: boolean,
@@ -171,6 +173,8 @@ export type SpawnOptions = {
 	canTargetShield: boolean?,
 	sourceId: string?,
 	openingRaid: boolean?,
+	-- Health and damage multiplier, at least 1 (infinite runs past day 100).
+	statMultiplier: number?,
 }
 
 local CONFIG = GameConfig.ENEMIES
@@ -1824,7 +1828,7 @@ local function beginMeleeAttack(record: EnemyRecord, player: Player?, attackShie
 			local targetHumanoid = canHitPlayer(record, player)
 			if targetHumanoid and RunState.CanPlayerTakeDamage(player) then
 				local healthBefore = targetHumanoid.Health
-				targetHumanoid:TakeDamage(record.definition.attackDamage)
+				targetHumanoid:TakeDamage(record.definition.attackDamage * record.damageMultiplier)
 				if targetHumanoid.Health < healthBefore and player.Parent == Players then
 					Packets.CombatDamageFeedback.sendTo({
 						sourcePosition = record.root.Position,
@@ -1931,7 +1935,7 @@ local function beginProjectileAttack(record: EnemyRecord, player: Player?, attac
 				weaponId = definition.projectileWeaponId,
 				origin = muzzlePosition,
 				direction = direction,
-				damage = definition.attackDamage,
+				damage = definition.attackDamage * record.damageMultiplier,
 				shieldDamageRawUnits = definition.shieldDamageRawUnits,
 				speedStudsPerSecond = definition.projectileSpeedStudsPerSecond,
 				maxDistanceStuds = definition.projectileMaxDistanceStuds,
@@ -2411,6 +2415,7 @@ local function spawnEnemy(
 	local canTargetShield = true
 	local sourceId = DEFAULT_SOURCE_ID
 	local openingRaid = false
+	local statMultiplier = 1
 	if options ~= nil then
 		local rawOptions = options :: any
 		if type(rawOptions) ~= "table" then
@@ -2435,10 +2440,23 @@ local function spawnEnemy(
 		then
 			error(`[EnemySystem] sourceId must be a non-empty string of at most {MAX_SOURCE_ID_LENGTH} bytes`, 2)
 		end
+		local rawMultiplier = rawOptions.statMultiplier
+		if
+			rawMultiplier ~= nil
+			and (
+				type(rawMultiplier) ~= "number"
+				or rawMultiplier ~= rawMultiplier
+				or rawMultiplier == math.huge
+				or rawMultiplier < 1
+			)
+		then
+			error("[EnemySystem] statMultiplier must be a finite number of at least 1 when provided", 2)
+		end
 		forceShieldTarget = rawOptions.forceShieldTarget == true
 		canTargetShield = rawOptions.canTargetShield ~= false
 		sourceId = rawOptions.sourceId or DEFAULT_SOURCE_ID
 		openingRaid = rawOptions.openingRaid == true
+		statMultiplier = rawMultiplier or 1
 	end
 	if forceShieldTarget and not canTargetShield then
 		error("[EnemySystem] forceShieldTarget cannot be true when canTargetShield is false", 2)
@@ -2452,7 +2470,8 @@ local function spawnEnemy(
 	if rig == nil then
 		return nil
 	end
-	local spawnMaxHealth = OpeningRaidRules.GetMaxHealth(definition.maxHealth, openingRaid)
+	local spawnMaxHealth =
+		math.floor(OpeningRaidRules.GetMaxHealth(definition.maxHealth, openingRaid) * statMultiplier + 0.5)
 	rig.humanoid.MaxHealth = spawnMaxHealth
 	rig.humanoid.Health = spawnMaxHealth
 	rig.model:SetAttribute("MaxHealth", spawnMaxHealth)
@@ -2518,6 +2537,7 @@ local function spawnEnemy(
 		generatorFocusCommitted = false,
 		generatorFocusArrived = false,
 		forceShieldTarget = forceShieldTarget,
+		damageMultiplier = statMultiplier,
 		canTargetShield = canTargetShield,
 		sourceId = sourceId,
 		nextWanderAt = os.clock(),

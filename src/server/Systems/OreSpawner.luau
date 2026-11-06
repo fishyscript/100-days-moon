@@ -1273,9 +1273,13 @@ local function refreshRegionEligibility()
 	end
 end
 
-local function scheduleRespawn(region: RegionRecord)
+-- Seconds before a depleted node comes back while infinite-mode resupply is on; nil until
+-- an infinite run passes day 100 (InfiniteModeSystem).
+local resupplySeconds: number? = nil
+
+local function scheduleRespawn(region: RegionRecord, delaySeconds: number?)
 	region.pendingRespawns += 1
-	task.delay(MINING.NODE_RESPAWN_SECONDS, function()
+	task.delay(delaySeconds or MINING.NODE_RESPAWN_SECONDS, function()
 		region.pendingRespawns -= 1
 		if
 			initialized
@@ -1443,6 +1447,8 @@ function OreSpawner.TryDamage(target: Instance?, damage: number, _impactPosition
 	oldModel:Destroy()
 	if MINING.NODE_RESPAWN_ENABLED then
 		scheduleRespawn(record.region)
+	elseif resupplySeconds ~= nil then
+		scheduleRespawn(record.region, resupplySeconds)
 	else
 		record.region.exhaustedCount += 1
 	end
@@ -1459,6 +1465,26 @@ function OreSpawner.TryDamage(target: Instance?, damage: number, _impactPosition
 		rewards = rewards,
 		dropPosition = dropPosition,
 	}
+end
+
+-- Infinite runs past day 100: every node used up so far, and every one used up from now on,
+-- respawns after `seconds` (docs/specs/infinite-mode.md). Later calls do nothing.
+function OreSpawner.EnableResupply(seconds: number): ()
+	if resupplySeconds ~= nil or type(seconds) ~= "number" or seconds ~= seconds or seconds < 0 then
+		return
+	end
+	resupplySeconds = seconds
+	for _, region in regions do
+		local exhausted = region.exhaustedCount
+		region.exhaustedCount = 0
+		for _ = 1, exhausted do
+			scheduleRespawn(region, seconds)
+		end
+	end
+end
+
+function OreSpawner.IsResupplyEnabled(): boolean
+	return resupplySeconds ~= nil
 end
 
 function OreSpawner.Init()

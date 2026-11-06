@@ -283,6 +283,11 @@ return table.freeze({
 		TITLE_LOST = "RUN LOST",
 		SUBTITLE_WON = "All 100 Days",
 		SUBTITLE_LOST = "Day %d Reached",
+		-- An infinite run that ended past day 100 (docs/specs/infinite-mode.md); before day
+		-- 100 it shows the normal RUN LOST text.
+		BANNER_INFINITE = "INFINITE RUN OVER",
+		TITLE_INFINITE = "RUN OVER",
+		SUBTITLE_INFINITE = "Day %d Reached",
 		SAVING = "Saving Run…",
 		RETRYING = "Retrying Save…",
 		READY = "Return to Lobby · %d",
@@ -885,6 +890,8 @@ return table.freeze({
 			RAID_ENEMY = "1 Enemy Left",
 			RAID_SURVIVED = "Raid Survived!",
 			OXYGEN_LOW = "Oxygen Low — Head Back to the Shield!",
+			INFINITE_START = "Infinite Mode — Survive as Long as You Can",
+			INFINITE_MILESTONE = "Day 100 Survived — Infinite Mode Continues",
 			OXYGEN_CRITICAL = "Oxygen Critical — Get to the Shield!",
 			GENERATOR_LOW_FUEL = "Generator Fuel Low — Refuel It!",
 			BOUNDARY_CONTACT = "Field Boundary — Turn Back",

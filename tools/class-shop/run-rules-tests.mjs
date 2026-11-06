@@ -8,6 +8,7 @@ const files = {
   ClassRules: 'src/shared/Modules/ClassRules.luau',
   ClassRulesTests: 'src/server-shared/Tests/ClassRulesTests.luau',
   RunRouteRules: 'src/shared/Modules/RunRouteRules.luau',
+  RunModeRules: 'src/shared/Modules/RunModeRules.luau',
   RunSessionRouting: 'src/server-shared/RunSessionRouting.luau',
   ClassRouteTests: 'src/server-shared/Tests/ClassRouteTests.luau',
   ClassStockRules: 'src/shared/Modules/ClassStockRules.luau',
@@ -27,12 +28,15 @@ for (const [name, relative] of Object.entries(files)) {
 const foundationSource = fs.readFileSync('src/shared/Config/FoundationConfig.luau', 'utf8');
 const routeConfig = foundationSource.match(/\tRUN_SESSION = (\{[\s\S]*?\n\t\}),/)[1];
 const settingsConfig = foundationSource.match(/\tSETTINGS = (table\.freeze\(\{[\s\S]*?\n\t\}\)),/)[1];
-const maxPartySize = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8').match(/MAX_PARTY_SIZE = (\d+)/)[1];
+const gameConfigSource = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8');
+const maxPartySize = gameConfigSource.match(/MAX_PARTY_SIZE = (\d+)/)[1];
+// RunRouteRules needs RunModeRules, which reads the production RUN and INFINITE_MODE tables.
+const configTable = (name) => gameConfigSource.match(new RegExp(`\\n\\t${name} = (\\{[\\s\\S]*?\\n\\t\\}),`))[1];
 // ProfileTemplate needs only the index shape; IndexRulesTests covers the real rules.
 bundle += `sources.IndexRules = [====[return { CreateEmpty=function() return {Revision=0, Entries={}} end }]====]\n`;
-bundle += `sources.GameConfig = [====[return { CLASSES=require("ClassConfig"), LOBBY_QUEUE={MAX_PARTY_SIZE=${maxPartySize}}, FOUNDATION={RUN_SESSION=${routeConfig}, SETTINGS=${settingsConfig}} }]====]\n`;
+bundle += `sources.GameConfig = [====[return { CLASSES=require("ClassConfig"), LOBBY_QUEUE={MAX_PARTY_SIZE=${maxPartySize}}, RUN=${configTable('RUN')}, INFINITE_MODE=${configTable('INFINITE_MODE')}, FOUNDATION={RUN_SESSION=${routeConfig}, SETTINGS=${settingsConfig}} }]====]\n`;
 bundle += `
-local replicated = {Shared={Config={ClassConfig="ClassConfig",GameConfig="GameConfig"},Modules={ClassStockRules="ClassStockRules",ClassRules="ClassRules",RunRouteRules="RunRouteRules",ExpeditionClassRules="ExpeditionClassRules",IndexRules="IndexRules"}}}
+local replicated = {Shared={Config={ClassConfig="ClassConfig",GameConfig="GameConfig"},Modules={ClassStockRules="ClassStockRules",ClassRules="ClassRules",RunRouteRules="RunRouteRules",RunModeRules="RunModeRules",ExpeditionClassRules="ExpeditionClassRules",IndexRules="IndexRules"}}}
 local guidSequence = 0
 local services = {
   ReplicatedStorage=replicated,

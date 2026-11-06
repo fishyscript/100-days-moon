@@ -55,6 +55,20 @@ queued raid the way a natural one does. Sources:
 [usage and corrections](StudioDebugHook.md).
 (verify) One-banner presentation on native phone/tablet/desktop remains pending.
 
+## Infinite mode (2026-11-05)
+
+Infinite runs ([spec](../specs/infinite-mode.md)) don't win on day 100.
+- Every boundary goes through `RunModeRules.AdvanceDay`. In a normal run it clamps to 100
+  and ends the run as Won, as before. In an infinite run it keeps counting, with rescue
+  skips, up to 65535.
+- Passing `INFINITE_MODE.MILESTONE_DAY` sets the Workspace attribute
+  `InfiniteMilestoneReached` and fires `DayCycle.OnInfiniteMilestone(day)` once, even
+  when a skip jumps over 100. `InfiniteModeSystem` listens to start resupply.
+- `StudioSetDayBeforeBoundary` fires the milestone too when a Studio jump crosses 100, so
+  `JumpToDay` tests match a played run.
+- Source: [DayCycle](../../src/server/Systems/DayCycle.luau),
+  [RunModeRules](../../src/shared/Modules/RunModeRules.luau).
+
 ## Known issues
 
 - (verify) Check skipped-day animation and opening Day 1 reveal in Studio; the controller aligns transitions to the server deadline, but this pass only read that implementation. [SurvivalHUDController.luau](../../src/client/Controllers/SurvivalHUDController.luau)

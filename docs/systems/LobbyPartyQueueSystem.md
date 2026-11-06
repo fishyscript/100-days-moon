@@ -21,6 +21,18 @@ The [queue](../../src/lobby/server/Systems/PartyQueueSystem.luau) blocks profile
 
 [GameConfig](../../src/shared/Config/GameConfig.luau) `LOBBY_QUEUE`: map/zone/UI names, zone/party bounds, countdown duration/rates/colors/polling, barriers/collision groups/proxy geometry, overlap/exit offsets, reentry/request/character timeouts, teleport retries/arrival buffer, and `UI` presentation settings. Reservation payload and storage timing use `FOUNDATION.RUN_SESSION` from [FoundationConfig](../../src/shared/Config/FoundationConfig.luau); the [queue](../../src/lobby/server/Systems/PartyQueueSystem.luau) also reads `PLACE_IDS.GAME` and `RUN.PLAYER_READY_TIMEOUT_SECONDS`.
 
+## Infinite zones (2026-11-05)
+
+Zones listed in `LOBBY_QUEUE.INFINITE_ZONE_INDICES` (5 and 6) launch infinite runs
+([spec](../specs/infinite-mode.md)).
+- `getZoneMode(state)` passes the mode to `RunSessionRouting.ReserveRunAsync`, which
+  stores it on the route. Teleport data is unchanged.
+- The billboard's `PartyText` reads `INFINITE` while available and `INFINITE n / m`
+  while open; only the text changes.
+- **Tests:** `tools/bug-reports/run-lobby-queue-tests.mjs` (80) covers zones 5 and 6
+  against 1 and 4.
+- A published lobby-to-game teleport is (verify): Studio mocks the reservation.
+
 ## Known issues
 
 - `IsTeleportPending(player)` is a read-only check for [RejoinSystem](LobbyRejoinSystem.md): it's true only while the player's zone is `Teleporting` and still lists them as a pending member. Source: [queue](../../src/lobby/server/Systems/PartyQueueSystem.luau).

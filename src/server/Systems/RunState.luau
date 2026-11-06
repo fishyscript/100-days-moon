@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 
@@ -21,6 +22,7 @@ local RunState = {
 }
 
 local currentState: RunStateName = "Waiting"
+local currentMode: RunModeRules.Mode = "Normal"
 local cinematicActive = false
 local participants: { [number]: boolean } = {}
 local expectedParty: ExpectedParty? = nil
@@ -85,7 +87,8 @@ local function evaluateLoss()
 			return
 		end
 	end
-	setState("Lost")
+	-- An infinite run that passed day 100 ends as a win (docs/specs/infinite-mode.md).
+	setState(RunModeRules.GetWipeResult(currentMode, workspace:GetAttribute("CurrentDay")))
 end
 
 local function parseExpectedParty(player: Player): ExpectedParty?
@@ -222,6 +225,24 @@ local function waitForExpectedPlayers(party: ExpectedParty): { Player }
 		end
 		task.wait(playerReadyCheckInterval)
 	end
+end
+
+-- Sets the run mode from the server-written route; only while the run is still waiting.
+function RunState.SetMode(mode: unknown): boolean
+	if currentState ~= "Waiting" then
+		return false
+	end
+	currentMode = RunModeRules.Normalize(mode)
+	workspace:SetAttribute(GameConfig.RUN.MODE_ATTRIBUTE, currentMode)
+	return true
+end
+
+function RunState.GetMode(): RunModeRules.Mode
+	return currentMode
+end
+
+function RunState.IsInfinite(): boolean
+	return RunModeRules.IsInfinite(currentMode)
 end
 
 function RunState.GetState(): RunStateName
@@ -392,6 +413,11 @@ function RunState.Init()
 	end
 
 	workspace:SetAttribute("RunState", currentState)
+	workspace:SetAttribute(GameConfig.RUN.MODE_ATTRIBUTE, currentMode)
+	-- Studio skips lobby routing, so a Workspace attribute set before Play picks the mode.
+	if RunService:IsStudio() then
+		RunState.SetMode(workspace:GetAttribute(GameConfig.INFINITE_MODE.STUDIO_MODE_ATTRIBUTE))
+	end
 	workspace:SetAttribute(GameConfig.RUN.CINEMATIC_ACTIVE_ATTRIBUTE_NAME, cinematicActive)
 	workspace:SetAttribute("CurrentDay", 1)
 	workspace:SetAttribute("DayTimeRemaining", GameConfig.RUN.DAY_LENGTH_SECONDS)

@@ -408,7 +408,11 @@ end
 local function getCurrentDay(): number
 	local value = workspace:GetAttribute("CurrentDay")
 	if type(value) == "number" and value == value then
-		return math.clamp(math.floor(value), 1, GameConfig.RUN.TOTAL_DAYS_TO_WIN)
+		-- Infinite runs count past day 100 (docs/specs/infinite-mode.md).
+		local maxDay = if workspace:GetAttribute(GameConfig.RUN.MODE_ATTRIBUTE) == GameConfig.RUN.MODES.INFINITE
+			then GameConfig.INFINITE_MODE.MAX_DAY
+			else GameConfig.RUN.TOTAL_DAYS_TO_WIN
+		return math.clamp(math.floor(value), 1, maxDay)
 	end
 	return 1
 end

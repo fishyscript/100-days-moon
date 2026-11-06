@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local RaidArrival = require(script.Parent.Parent.Modules.RaidArrival)
 local RaidCadenceRules = require(script.Parent.Parent.Modules.RaidCadenceRules)
@@ -30,6 +31,8 @@ type RaidDefinition = {
 	presentationId: string,
 	maxAlive: number,
 	waves: { RaidWave },
+	-- Health and damage multiplier for this raid's aliens; past day 100 in infinite runs only.
+	statMultiplier: number?,
 }
 
 type WaitOutcome = "Completed" | "Cancelled" | "Failsafe"
@@ -598,6 +601,7 @@ local function deployWave(
 			sourceId = sourceId,
 			singleDirection = raid.number == 1,
 			openingRaid = raid.number == 1,
+			statMultiplier = raid.statMultiplier,
 			onDirectionFirstEnemySpawned = function(
 				directionIndex: number,
 				directionCount: number,
@@ -909,7 +913,8 @@ local function recordDayAdvance(previousDay: number, currentDay: number)
 		normalCyclesCompleted,
 		GameConfig.RUN_OPENING.NORMAL_START_DAY,
 		CONFIG.RECURRING_CADENCE.CYCLES_PER_RAID,
-		GameConfig.RUN.TOTAL_DAYS_TO_WIN
+		-- Infinite runs keep raiding past day 100 (docs/specs/infinite-mode.md).
+		RunModeRules.GetRaidFinalDay(RunState.GetMode())
 	)
 	if not shouldRaid then
 		return
@@ -924,6 +929,7 @@ local function recordDayAdvance(previousDay: number, currentDay: number)
 		presentationId = difficulty.presentationId,
 		maxAlive = difficulty.maxAlive,
 		waves = difficulty.waves,
+		statMultiplier = RunModeRules.GetRaidStatMultiplier(RunState.GetMode(), currentDay),
 	})
 end
 
@@ -969,6 +975,8 @@ function RaidDirector.StudioStartRaid(scheduleIndex: number?): (boolean, string)
 		presentationId = difficulty.presentationId,
 		maxAlive = difficulty.maxAlive,
 		waves = difficulty.waves,
+		-- Same scaling as a recurring raid on this day, so Studio shows what players face.
+		statMultiplier = RunModeRules.GetRaidStatMultiplier(RunState.GetMode(), day),
 	})
 	return raidTaskRunning, id
 end
@@ -984,7 +992,7 @@ function RaidDirector.StudioSyncCadence(day: number): boolean
 		or not isFinite(day)
 		or day % 1 ~= 0
 		or day < GameConfig.RUN_OPENING.NORMAL_START_DAY
-		or day >= GameConfig.RUN.TOTAL_DAYS_TO_WIN
+		or day >= RunModeRules.GetMaxDay(RunState.GetMode())
 		or day ~= DayCycle.GetCurrentDay()
 	then
 		return false

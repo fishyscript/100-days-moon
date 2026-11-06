@@ -164,11 +164,25 @@ local function setZonePhase(state: ZoneState, phase: QueuePhase)
 	end
 end
 
+-- Zones 5 and 6 launch infinite runs (docs/specs/infinite-mode.md); the mode travels on
+-- the server-written route, never in teleport data.
+local function getZoneMode(state: ZoneState): string
+	return if table.find(CONFIG.INFINITE_ZONE_INDICES, state.index) ~= nil
+		then GameConfig.RUN.MODES.INFINITE
+		else GameConfig.RUN.MODES.NORMAL
+end
+
 local function updateBillboard(state: ZoneState)
+	-- Text only: the artist's billboard layout is unchanged for the infinite zones.
+	local infinite = getZoneMode(state) == GameConfig.RUN.MODES.INFINITE
 	if state.phase == "Open" or state.phase == "Teleporting" then
-		state.partyText.Text = string.format("%d / %d", state.memberCount, state.capacity)
+		state.partyText.Text = string.format(
+			if infinite then CONFIG.INFINITE_PARTY_FORMAT else "%d / %d",
+			state.memberCount,
+			state.capacity
+		)
 	else
-		state.partyText.Text = CONFIG.AVAILABLE_TEXT
+		state.partyText.Text = if infinite then CONFIG.INFINITE_AVAILABLE_TEXT else CONFIG.AVAILABLE_TEXT
 	end
 end
 
@@ -693,7 +707,8 @@ local function beginPartyTeleport(state: ZoneState)
 	end
 
 	task.spawn(function()
-		local route, reservationError = RunSessionRouting.ReserveRunAsync(expectedUserIds, participantClasses)
+		local route, reservationError =
+			RunSessionRouting.ReserveRunAsync(expectedUserIds, participantClasses, getZoneMode(state))
 		if route == nil then
 			if state.phase == "Teleporting" and state.teleportRevision == teleportRevision then
 				warn(`[PartyQueueSystem] Could not reserve the party server: {reservationError}`)

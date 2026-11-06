@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 const root = process.cwd();
 const files = {
   RunRouteRules: 'src/shared/Modules/RunRouteRules.luau',
+  RunModeRules: 'src/shared/Modules/RunModeRules.luau',
   RunSessionRouting: 'src/server-shared/RunSessionRouting.luau',
   ExpeditionClassRules: 'src/shared/Modules/ExpeditionClassRules.luau',
   ExpeditionClassState: 'src/server/Modules/ExpeditionClassState.luau',
@@ -40,6 +41,13 @@ for (const [key, file] of Object.entries(files)) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   if (source.includes(']====]')) throw new Error('Long string delimiter collision');
   text += `sources.${key} = [====[${source}]====]\n`;
+}
+// RunSessionRouting needs RunModeRules, which reads the production RUN and INFINITE_MODE tables.
+const gameConfigSource = fs.readFileSync(path.join(root, 'src/shared/Config/GameConfig.luau'), 'utf8');
+for (const [key, name] of [['GameConfigRun', 'RUN'], ['GameConfigInfiniteMode', 'INFINITE_MODE']]) {
+  const match = gameConfigSource.match(new RegExp(`\\n\\t${name} = (\\{[\\s\\S]*?\\n\\t\\}),`));
+  if (!match) throw new Error(`Missing GameConfig.${name}`);
+  text += `sources.${key} = [====[return ${match[1]}]====]\n`;
 }
 text += fs.readFileSync(path.join(root, 'tools/class-shop/profile-tests.luau'), 'utf8');
 fs.mkdirSync(path.join(root, 'tmp/class-integration'), { recursive: true });

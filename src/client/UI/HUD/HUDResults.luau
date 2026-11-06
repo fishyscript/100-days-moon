@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
@@ -145,6 +146,12 @@ function HUDResults.Start(controller: Controller): () -> ()
 			UDim2.new(0, (status.AbsoluteSize.X + status.TextBounds.X) / 2 + CONFIG.MARK_GAP_PIXELS, 0.5, 0)
 	end
 
+	-- An infinite run only wins by passing day 100, then ends on a wipe: it reports the day.
+	local function isInfiniteEnd(): boolean
+		return result == "Won"
+			and Workspace:GetAttribute(GameConfig.RUN.MODE_ATTRIBUTE) == GameConfig.RUN.MODES.INFINITE
+	end
+
 	local function renderData(current: Binding): ()
 		local snapshot = RunRecapStore.GetSnapshot()
 		local ready = snapshot ~= nil and snapshot.state == STATES.Ready
@@ -155,10 +162,15 @@ function HUDResults.Start(controller: Controller): () -> ()
 			)
 		local waiting = ready and RunRecapStore.IsReadySent()
 		local remaining = if snapshot then whole(math.ceil(snapshot.returnAt - Workspace:GetServerTimeNow())) else 0
-		current.title.Text = if result == "Won" then CONFIG.TITLE_WON else CONFIG.TITLE_LOST
+		local infinite = isInfiniteEnd()
+		current.title.Text = if infinite
+			then CONFIG.TITLE_INFINITE
+			elseif result == "Won" then CONFIG.TITLE_WON
+			else CONFIG.TITLE_LOST
 		local day = if snapshot then snapshot.dayReached else whole(Workspace:GetAttribute("CurrentDay") or 0)
-		current.subtitle.Text = if result == "Won"
-			then CONFIG.SUBTITLE_WON
+		current.subtitle.Text = if infinite
+			then string.format(CONFIG.SUBTITLE_INFINITE, day)
+			elseif result == "Won" then CONFIG.SUBTITLE_WON
 			else string.format(CONFIG.SUBTITLE_LOST, day)
 		current.buttonText.Text = if retrying
 			then CONFIG.RETRYING
@@ -228,7 +240,10 @@ function HUDResults.Start(controller: Controller): () -> ()
 			current.motion:setFade(current.dim, 1)
 			current.motion:fade(current.dim, 0, "RESULTS_DIM")
 		end
-		current.bannerText.Text = if result == "Won" then CONFIG.BANNER_WON else CONFIG.BANNER_LOST
+		current.bannerText.Text = if isInfiniteEnd()
+			then CONFIG.BANNER_INFINITE
+			elseif result == "Won" then CONFIG.BANNER_WON
+			else CONFIG.BANNER_LOST
 		current.banner.Visible = not bannerDone
 		current.panel.Visible = bannerDone
 		if not bannerDone then

@@ -328,6 +328,8 @@ loadModule = function(reference)
 			CLASSES = loadModule("ClassConfig"),
 			LOBBY_CLASSES = loadModule("ClassMenuConfig"),
 			LOBBY_QUEUE = { MAX_PARTY_SIZE = 4, ZONE_INDEX_ATTRIBUTE_NAME = "QueueZoneIndex" },
+			RUN = loadModule("GameConfigRun"),
+			INFINITE_MODE = loadModule("GameConfigInfiniteMode"),
 		}
 		return loaded[name]
 	end

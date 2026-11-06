@@ -20,6 +20,17 @@ No direct client handlers or persistent writes in [RunState](../../src/server/Sy
 
 [GameConfig](../../src/shared/Config/GameConfig.luau): `RUN` start/day length/readiness/cinematic attribute keys; `STUDIO_TEST` start-delay override; `LOBBY_QUEUE` party/payload compatibility keys; `CRAFTING.ACTIVE_ATTRIBUTE_NAME`; `RUN_OPENING.ATTRIBUTES.PHASE`. Map readiness uses `MAP_GENERATION.PROGRESSIVE`, `ATTRIBUTES`, and `STATES` from [MapGenerationConfig](../../src/shared/Config/MapGenerationConfig.luau). Profile wait and current route payload use [FoundationConfig](../../src/shared/Config/FoundationConfig.luau). Reads are in [RunState](../../src/server/Systems/RunState.luau).
 
+## Infinite mode (2026-11-05)
+
+- `RunState.SetMode(mode)` takes the mode from the server-written route, and only while
+  the run is still Waiting. `GetMode()` and `IsInfinite()` read it.
+- The Workspace attribute `RunMode` (`"Normal"` or `"Infinite"`) is what clients read.
+- In Studio, which skips routing, `Init` reads the Workspace attribute `StudioRunMode`.
+- A full-party wipe ends the run with `RunModeRules.GetWipeResult(mode, CurrentDay)`:
+  Won for an infinite run at day 100 or later, Lost otherwise. Settlement then counts
+  the win and the shared `BestDay`; the saved data is unchanged.
+- Spec: [infinite mode](../specs/infinite-mode.md). Source: [RunState](../../src/server/Systems/RunState.luau).
+
 ## Known issues
 
 - (verify) Delayed profiles/party arrivals, failed world generation, late admission, and simultaneous disconnect/death need integrated tests. [RunState.Start](../../src/server/Systems/RunState.luau) warns/returns without starting if no ready participants remain or the playable world fails.

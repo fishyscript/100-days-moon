@@ -26,6 +26,8 @@ export type DeploymentRequest = {
 	sourceId: string,
 	singleDirection: boolean?,
 	openingRaid: boolean?,
+	-- Alien health and damage multiplier (infinite runs past day 100); 1 when absent.
+	statMultiplier: number?,
 	firstDropAt: number?,
 	firstDropFacing: Vector3?,
 	firstSpawnAt: number?,
@@ -361,6 +363,7 @@ local function deployGroup(
 	requestedShieldLevel: number,
 	sourceId: string,
 	openingRaid: boolean?,
+	statMultiplier: number?,
 	usedPositions: { Vector3 },
 	random: Random,
 	isCancelled: () -> boolean,
@@ -432,6 +435,7 @@ local function deployGroup(
 					forceShieldTarget = true,
 					sourceId = sourceId,
 					openingRaid = openingRaid,
+					statMultiplier = statMultiplier,
 				})
 			end, debug.traceback)
 			if not succeeded then
@@ -674,6 +678,7 @@ function RaidArrival.Deploy(request: DeploymentRequest, isCancelled: () -> boole
 				request.shieldLevel,
 				request.sourceId,
 				request.openingRaid,
+				request.statMultiplier,
 				usedPositions,
 				random,
 				isCancelled,

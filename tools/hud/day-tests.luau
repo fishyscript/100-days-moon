@@ -217,6 +217,40 @@ do
 	expect(numberOf(first).Text == case.text, "Unexpected day text for " .. tostring(case.value))
 	expectShown(first, "Valid completed normal run")
 end
+-- Infinite runs count past day 100; day 1000 and up grows the digit strip
+-- (docs/specs/infinite-mode.md).
+local function settledDigits(main: any): { string }
+	advance(HUDConfig.MOTION.DAY_ROLL.DURATION + HUDConfig.MOTION.DAY_ROLL.STAGGER * 6)
+	local clip = numberOf(main):FindFirstChild(HUDConfig.MOTION.DAY_ROLL.CLIP_NAME)
+	local texts: { string } = {}
+	for index = 1, #clip:GetChildren() do
+		local digit = clip:FindFirstChild(HUDConfig.MOTION.DAY_ROLL.DIGIT_NAME_PREFIX .. tostring(index))
+		if digit then
+			table.insert(texts, digit.Text)
+		end
+	end
+	expect(#texts == #clip:GetChildren(), "Every digit in the strip is a numbered digit")
+	return texts
+end
+worldValue(GameConfig.RUN.MODE_ATTRIBUTE, GameConfig.RUN.MODES.INFINITE)
+for _, case in
+	{
+		{ value = 150, text = "150" },
+		{ value = 999, text = "999" },
+		{ value = 1000, text = "1000" },
+		{ value = 1234, text = "1234" },
+		{ value = 70000, text = tostring(GameConfig.INFINITE_MODE.MAX_DAY) },
+	}
+do
+	worldValue(CONFIG.CURRENT_DAY_ATTRIBUTE, case.value)
+	expect(numberOf(first).Text == case.text, "Infinite day text for " .. tostring(case.value))
+	expect(table.concat(settledDigits(first)) == case.text, "Infinite digit strip for " .. tostring(case.value))
+end
+worldValue(GameConfig.RUN.MODE_ATTRIBUTE, GameConfig.RUN.MODES.NORMAL)
+worldValue(CONFIG.CURRENT_DAY_ATTRIBUTE, 150)
+expect(numberOf(first).Text == "100", "Normal runs still stop at 100")
+expect(table.concat(settledDigits(first)) == "100", "The strip shrinks back to three digits")
+worldValue(GameConfig.RUN.MODE_ATTRIBUTE, nil)
 worldValue(CONFIG.CURRENT_DAY_ATTRIBUTE, nil)
 expect(numberOf(first).Text == "001", "Removed CurrentDay must display 001")
 expect(holderOf(first):FindFirstChild("T").Text == "DAY", "Artist DAY caption changed")

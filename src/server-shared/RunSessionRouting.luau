@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local RunRouteRules = require(ReplicatedStorage.Shared.Modules.RunRouteRules)
 
 export type RouteStatus = "Reserved" | "Active" | "Closed"
@@ -19,6 +20,8 @@ export type RunRoute = {
 	privateServerId: string,
 	participantUserIds: { number },
 	participantClasses: { [string]: string }?,
+	-- "Normal" or "Infinite"; written only by the lobby server (docs/specs/infinite-mode.md).
+	mode: RunModeRules.Mode,
 	status: RouteStatus,
 	jobId: string,
 	dayReached: number,
@@ -78,6 +81,7 @@ local function copyRoute(route: RunRoute): RunRoute
 			route.participantClasses,
 			route.participantUserIds
 		),
+		mode = RunModeRules.Normalize(route.mode),
 		status = route.status,
 		jobId = route.jobId,
 		dayReached = route.dayReached,
@@ -253,7 +257,8 @@ end
 
 function RunSessionRouting.ReserveRunAsync(
 	participantUserIds: { number },
-	participantClasses: { [string]: string }?
+	participantClasses: { [string]: string }?,
+	mode: string?
 ): (RunRoute?, string?)
 	local normalizedUserIds = validateParticipantUserIds(participantUserIds)
 	if normalizedUserIds == nil then
@@ -287,6 +292,7 @@ function RunSessionRouting.ReserveRunAsync(
 		privateServerId = privateServerId,
 		participantUserIds = normalizedUserIds,
 		participantClasses = frozenClasses,
+		mode = RunModeRules.Normalize(mode),
 		status = "Reserved",
 		jobId = "",
 		dayReached = 1,

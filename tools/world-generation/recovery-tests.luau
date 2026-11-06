@@ -462,8 +462,9 @@ expect(
 )
 expect(not pcall(healthy.system.Init), "recovery removed Init once-only guard")
 
-local function loadingFixture(recovering, readyAt, preparingInitially)
+local function loadingFixture(recovering, readyAt, preparingInitially, introPendingUntil)
 	local elapsed = 0
+	local warnings = {}
 	local gameMap = instance("Folder", "GameMap")
 	gameMap:SetAttribute(configuredMap.ATTRIBUTES.ATTEMPT, if recovering then 2 else 1)
 	gameMap:SetAttribute(
@@ -475,8 +476,21 @@ local function loadingFixture(recovering, readyAt, preparingInitially)
 			READINESS_TIMEOUT_SECONDS = 35,
 			READINESS_POLL_SECONDS = 1,
 			CLIENT_LIFECYCLE_READY_ATTRIBUTE = "LifecycleReady",
+			INTRO_HOLD_SECONDS = 8,
+			READY_FILL_SECONDS = 0.45,
+			MOTION = { DETAIL_OUT = { DURATION = 0.25 }, EXIT = { DURATION = 0.6, LINGER = 0.15 } },
 		},
-		GameConfig = { MAP_GENERATION = configuredMap },
+		GameConfig = {
+			MAP_GENERATION = configuredMap,
+			RUN_INTRO = { ATTRIBUTES = { STATE = "RunIntroState" } },
+			RUN_OPENING = { ATTRIBUTES = { PHASE = "RunOpeningPhase" } },
+		},
+		-- The run intro hold (LoadingTimeline.IsIntroPending) is pending until introPendingUntil.
+		LoadingTimeline = {
+			IsIntroPending = function()
+				return introPendingUntil ~= nil and elapsed < introPendingUntil
+			end,
+		},
 		os = {
 			clock = function()
 				return elapsed
@@ -521,12 +535,15 @@ local function loadingFixture(recovering, readyAt, preparingInitially)
 			end,
 		},
 		render = function() end,
-		warn = function() end,
+		warn = function(message)
+			table.insert(warnings, message)
+		end,
 		finished = false,
 		ready = false,
 		forceDismiss = false,
 	}
 	loadSource("LoadingReadiness", environment)
+	environment.warnings = warnings
 	return environment, elapsed
 end
 local recoveredLoading, recoveryElapsed = loadingFixture(true, 50)
@@ -543,6 +560,25 @@ expect(
 )
 local healthyLoading = loadingFixture(false, 2)
 expect(healthyLoading.ready and not healthyLoading.forceDismiss, "healthy loading no longer dismisses promptly")
+-- The loader holds while the run intro gets ready, then leaves as it starts.
+local heldLoading, heldElapsed = loadingFixture(false, 2, false, 5)
+expect(
+	heldLoading.ready and not heldLoading.forceDismiss and heldElapsed == 5,
+	"the loader didn't hold until the run intro started"
+)
+-- An intro that never starts is capped at INTRO_HOLD_SECONDS, logged, and not force-dismissed.
+local cappedLoading, cappedElapsed = loadingFixture(false, 2, false, math.huge)
+expect(
+	cappedLoading.ready and not cappedLoading.forceDismiss and cappedElapsed == 2 + 8,
+	"the run intro hold wasn't capped at INTRO_HOLD_SECONDS"
+)
+expect(#cappedLoading.warnings == 1, "a capped run intro hold isn't logged once")
+-- A hold that starts near the readiness timeout still runs its full length.
+local lateHold, lateHoldElapsed = loadingFixture(false, 30, false, math.huge)
+expect(
+	lateHold.ready and not lateHold.forceDismiss and lateHoldElapsed == 30 + 8,
+	"the readiness timeout cut the run intro hold short"
+)
 local lateRecovery, lateRecoveryElapsed = loadingFixture(false, 60, true)
 expect(
 	lateRecovery.ready and not lateRecovery.forceDismiss and lateRecoveryElapsed == 60,

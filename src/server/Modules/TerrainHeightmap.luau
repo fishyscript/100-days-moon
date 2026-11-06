@@ -69,8 +69,21 @@ type TerrainStamp = {
 
 type SpatialGrid<T> = { [number]: { [number]: { T } } }
 
+-- Base terrain per exact point: { baseHeight, routeWeight, routeTargetY, distanceFromRouteCore,
+-- boundaryHeight }, by x then z.
+type BaseColumns = { [number]: { [number]: { number } } }
+
 local TerrainHeightmap = {}
 local SamplerMethods = {}
+
+-- A shared base-terrain cache for one map generation (BeginBaseCache to EndBaseCache).
+-- Noise, raid-route grading and the shield boundary depend only on the seed, the centre and
+-- the routes, never on formations, and the manifest builder samples the same lattice points
+-- through hundreds of candidate samplers (about 3x repeats). While a session is open,
+-- samplers with the same inputs reuse those exact values instead of recomputing them, so
+-- heights stay bit-identical. Keyed weakly by the routes table, so a session never mixes
+-- terrains, and closed before terrain writing so it can't grow with every voxel column.
+local activeBaseCache: { [any]: { [string]: BaseColumns } }? = nil
 
 local MAP = GameConfig.MAP_GENERATION
 local TERRAIN = MAP.TERRAIN
@@ -532,16 +545,15 @@ local function getRouteAdjustment(point: Vector2, self: any): (number, number, n
 	return bestWeight, bestTargetY, minimumDistanceFromCore
 end
 
-local function sampleUnpadded(self: any, x: number, z: number): number?
-	local point = Vector2.new(x, z)
-	local distanceFromCenter = (point - self.manifest.center).Magnitude
-	if distanceFromCenter > TERRAIN_RADIUS then
-		return nil
-	end
-	if distanceFromCenter <= TERRAIN.CENTRAL_RESERVE_RADIUS_STUDS then
-		return TERRAIN.BASE_SURFACE_Y
-	end
-
+-- The formation-independent part of a height sample, unchanged from sampleUnpadded, which
+-- caches it per point during a base-terrain session.
+local function sampleBase(
+	self: any,
+	point: Vector2,
+	x: number,
+	z: number,
+	distanceFromCenter: number
+): (number, number, number, number, number)
 	local regional = math.noise(
 		(x + self.regionalOffset.X) / TERRAIN.REGIONAL_WAVELENGTH_STUDS,
 		(z + self.regionalOffset.Y) / TERRAIN.REGIONAL_WAVELENGTH_STUDS,
@@ -573,6 +585,76 @@ local function sampleUnpadded(self: any, x: number, z: number): number?
 		+ detail * TERRAIN.DETAIL_AMPLITUDE_STUDS
 	local routeWeight, routeTargetY, distanceFromRouteCore = getRouteAdjustment(point, self)
 	local boundaryHeight = ShieldBoundaryTerrain.Sample(self.shieldBoundaryLayout, x, z)
+	return baseHeight, routeWeight, routeTargetY, distanceFromRouteCore, boundaryHeight
+end
+
+-- This sampler's columns in the open base-terrain session, or nil when there is none or its
+-- manifest has swapped the routes it was built from.
+local function getBaseColumns(self: any): BaseColumns?
+	local session = activeBaseCache
+	if session == nil then
+		if self.baseSession ~= nil then
+			self.baseSession = nil
+			self.baseColumns = nil
+		end
+		return nil
+	end
+	local routes = self.baseCacheRoutes
+	if routes == nil or (self.manifest :: any).raidRoutes ~= routes then
+		return nil
+	end
+	if self.baseSession == session then
+		return self.baseColumns
+	end
+	local byKey = session[routes]
+	if byKey == nil then
+		byKey = {}
+		session[routes] = byKey
+	end
+	local columns = byKey[self.baseCacheKey]
+	if columns == nil then
+		columns = {}
+		byKey[self.baseCacheKey] = columns
+	end
+	self.baseSession = session
+	self.baseColumns = columns
+	return columns
+end
+
+local function sampleUnpadded(self: any, x: number, z: number): number?
+	local point = Vector2.new(x, z)
+	local distanceFromCenter = (point - self.manifest.center).Magnitude
+	if distanceFromCenter > TERRAIN_RADIUS then
+		return nil
+	end
+	if distanceFromCenter <= TERRAIN.CENTRAL_RESERVE_RADIUS_STUDS then
+		return TERRAIN.BASE_SURFACE_Y
+	end
+
+	local baseHeight: number
+	local routeWeight: number
+	local routeTargetY: number
+	local distanceFromRouteCore: number
+	local boundaryHeight: number
+	-- Table keys can't hold NaN or tell -0 from +0, whose atan2 in the shield boundary
+	-- differs, so those points are never cached.
+	local columns = if x ~= 0 and z ~= 0 and x == x and z == z then getBaseColumns(self) else nil
+	local column = if columns ~= nil then columns[x] else nil
+	local cached = if column ~= nil then column[z] else nil
+	if cached ~= nil then
+		baseHeight, routeWeight, routeTargetY, distanceFromRouteCore, boundaryHeight =
+			cached[1], cached[2], cached[3], cached[4], cached[5]
+	else
+		baseHeight, routeWeight, routeTargetY, distanceFromRouteCore, boundaryHeight =
+			sampleBase(self, point, x, z, distanceFromCenter)
+		if columns ~= nil then
+			local target: { [number]: { number } } = column or {}
+			if column == nil then
+				columns[x] = target
+			end
+			target[z] = { baseHeight, routeWeight, routeTargetY, distanceFromRouteCore, boundaryHeight }
+		end
+	end
 	local formationHeight = baseHeight + boundaryHeight
 
 	local formations = (self.manifest :: any).formations
@@ -895,6 +977,29 @@ local function buildMaterialFormationGrid(formations: { FormationEntry }): Spati
 	return grid
 end
 
+-- Opens the shared base-terrain cache for one map generation; see activeBaseCache.
+function TerrainHeightmap.BeginBaseCache(): ()
+	activeBaseCache = setmetatable({}, { __mode = "k" }) :: any
+end
+
+-- Closes it. Samplers stop reading or adding entries. A sampler made during the session can
+-- outlive it unsampled (the validator's base sampler lives through terrain writing) and still
+-- points at its columns, so the session is emptied here rather than left to collection.
+function TerrainHeightmap.EndBaseCache(): ()
+	local session = activeBaseCache
+	activeBaseCache = nil
+	if session == nil then
+		return
+	end
+	for _, byKey in session do
+		for _, columns in byKey do
+			table.clear(columns)
+		end
+		table.clear(byKey)
+	end
+	table.clear(session)
+end
+
 function TerrainHeightmap.new(
 	manifest: WorldManifest,
 	includePOIPads: boolean?,
@@ -914,9 +1019,21 @@ function TerrainHeightmap.new(
 		terrainStamps, terrainStampGrid = buildTerrainStamps(manifest)
 	end
 	local routeGroups, routeGroupGrid = buildRouteGroups(manifest)
+	local raidRoutes = (manifest :: any).raidRoutes
 	local self: any = setmetatable({
 		manifest = manifest,
 		useSpatialIndex = useSpatialIndexForTests ~= false,
+		-- Base-terrain session identity: the routes table, then seed, centre and index mode.
+		baseCacheRoutes = if type(raidRoutes) == "table" and #raidRoutes > 0 then raidRoutes else nil,
+		baseCacheKey = string.format(
+			"%s|%.17g|%.17g|%s",
+			tostring(manifest.worldSeed),
+			manifest.center.X,
+			manifest.center.Y,
+			tostring(useSpatialIndexForTests ~= false)
+		),
+		baseSession = nil,
+		baseColumns = nil,
 		formations = formations,
 		formationGrid = buildFormationGrid(formations),
 		materialFormationGrid = buildMaterialFormationGrid(formations),

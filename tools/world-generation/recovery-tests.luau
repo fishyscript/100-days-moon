@@ -93,6 +93,7 @@ local function fixture(options)
 	local storage = instance("ServerStorage")
 	local calls, attemptedSeeds, warnings = {}, {}, {}
 	local terrainDirty, campMoved, runtimePresent = false, false, false
+	local baseCacheOpen, baseCacheOpened, wroteWithCacheOpen = false, false, false
 	local failed = false
 	local function visit(stage)
 		table.insert(calls, stage)
@@ -197,6 +198,12 @@ local function fixture(options)
 			new = function()
 				return sampler
 			end,
+			BeginBaseCache = function()
+				baseCacheOpen, baseCacheOpened = true, true
+			end,
+			EndBaseCache = function()
+				baseCacheOpen = false
+			end,
 		},
 		SubsurfaceCarver = {
 			ValidateLevel = function()
@@ -269,6 +276,8 @@ local function fixture(options)
 				terrainDirty = false
 			end,
 			WritePlayable = function()
+				-- Recorded, not asserted: an error here would only fail the attempt inside Init.
+				wroteWithCacheOpen = wroteWithCacheOpen or baseCacheOpen
 				terrainDirty = true
 				visit("TerrainWriting")
 				return stats
@@ -324,7 +333,12 @@ local function fixture(options)
 		print = function() end,
 	})
 	local ok, failure = pcall(system.Init)
+	-- The shared base-terrain cache spans manifest computation and validation; every attempt,
+	-- failed or not, must close it so terrain writing and later queries never use it.
+	expect(not baseCacheOpen, "the base-terrain cache was left open after Init")
+	expect(not wroteWithCacheOpen, "terrain writing ran with the base-terrain cache open")
 	return {
+		baseCacheOpened = baseCacheOpened,
 		ok = ok,
 		failure = failure,
 		system = system,
@@ -341,6 +355,7 @@ end
 
 local healthy = fixture()
 expect(healthy.ok, "healthy baseline failed: " .. tostring(healthy.failure))
+expect(healthy.baseCacheOpened, "the healthy attempt opened the base-terrain cache")
 expect(#healthy.seeds == 1 and healthy.system.GetWorldSeed() == 999, "healthy startup changed seed")
 
 for _, stage in

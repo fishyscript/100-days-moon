@@ -6213,6 +6213,8 @@ function WorldManifestBuilderV3.Build(options: BuildOptions): WorldManifest
 	local sectors = buildSectors(options.center)
 	local raidDirections = table.clone(options.raidDirections)
 	local routes = buildRaidRoutes(worldSeed, options.center, partySize, sectors, raidDirections)
+	-- TerrainHeightmap's base-terrain cache trusts that a routes table never changes.
+	deepFreeze(routes, {})
 	checkpoint()
 	local formations: { FormationEntry } = {}
 	local poiReservations: { [string]: POIReservation } = {}

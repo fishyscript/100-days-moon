@@ -846,6 +846,9 @@ local function initializeAttempt(gameMap: Instance, seed: number): (string?, boo
 		-- Only seed-dependent work can recover. Shared setup errors must remain
 		-- visible, and downstream systems cannot observe a failed manifest.
 		canRetry = true
+		-- The builder and the validator re-sample the same lattice points through many
+		-- samplers; share their base terrain until validation ends (TerrainHeightmap).
+		TerrainHeightmap.BeginBaseCache()
 		generationStage = "ManifestComputation"
 		local manifestStartedAt = os.clock()
 		local lastComputationYieldAt = manifestStartedAt
@@ -878,6 +881,8 @@ local function initializeAttempt(gameMap: Instance, seed: number): (string?, boo
 		local manifestValidationReport =
 			MapGenerationValidator.ValidateSampler(manifest, registry, baseSampler, sampler)
 		stageTimings.ManifestValidation = os.clock() - manifestValidationStartedAt
+		-- Terrain writing samples every voxel column once; caching those would only cost memory.
+		TerrainHeightmap.EndBaseCache()
 		task.wait()
 		generationStage = "RockBudgetPreflight"
 		local rockBudgetPreflightStartedAt = os.clock()
@@ -1033,6 +1038,8 @@ local function initializeAttempt(gameMap: Instance, seed: number): (string?, boo
 			)}`
 		)
 	end, debug.traceback)
+	-- A failed attempt can stop inside the cached stages.
+	TerrainHeightmap.EndBaseCache()
 
 	if not ok then
 		local cleanupFailures: { string } = {}

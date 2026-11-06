@@ -214,7 +214,10 @@ local MapGenerationConfig = {
 		MATERIAL_WEIGHT_THRESHOLD = 0.42,
 	},
 	PROGRESSIVE = {
-		MANIFEST_COMPUTE_SLICE_SECONDS = 0.08,
+		-- Manifest work between scheduler yields. Each yield costs a frame, and players are on
+		-- the loading screen throughout, so longer slices cut waiting without a visible
+		-- hitch: 0.08 s spent about 3.9 s yielding in a Studio build, 0.25 s about 1.9 s.
+		MANIFEST_COMPUTE_SLICE_SECONDS = 0.25,
 		PLAYABLE_RADIUS_STUDS = 272,
 		PLAYABLE_REVEAL_LEVEL = 2,
 		OUTER_CHUNKS_PER_YIELD = 1,

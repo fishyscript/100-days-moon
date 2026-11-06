@@ -15,6 +15,7 @@ export type TestReport = {
 	fixedCoordinatesTested: number,
 	randomCoordinatesTested: number,
 	parityChecks: number,
+	baseCacheChecks: number,
 	materialBlendChecks: number,
 	dualBlendChecks: number,
 	routeOrderChecks: number,
@@ -538,6 +539,91 @@ function TerrainHeightmapParityTests.Run(): TestReport
 		parityChecks += compareCoordinate(indexed, fullScan, point)
 	end
 
+	-- The shared base-terrain session (map generation) must not change a single height. The
+	-- first sampler in a session computes and stores each point and the second reads it back.
+	-- Samplers that share the routes table but not the seed, centre or index mode get their own
+	-- entries, and a sampler whose manifest swapped its routes stays out of the cache.
+	local cacheCoordinates = table.clone(fixedCoordinates)
+	local cacheRandom = SeedUtil.NewRandom(CANONICAL_SEED, "TerrainHeightmapParityTests:BaseCache")
+	for _ = 1, RANDOM_COORDINATE_COUNT do
+		table.insert(
+			cacheCoordinates,
+			Vector2.new(cacheRandom:NextNumber(-1_100, 1_100), cacheRandom:NextNumber(-1_100, 1_100))
+		)
+	end
+	local function manifestWith(changes: { [string]: any }): WorldManifest
+		local copy = table.clone(manifest :: any)
+		for key, value in changes do
+			copy[key] = value
+		end
+		return copy :: WorldManifest
+	end
+	local cacheCases: { { name: string, manifest: WorldManifest, fullScan: boolean } } = {
+		{ name = "first sampler", manifest = manifest, fullScan = false },
+		{ name = "second sampler", manifest = manifest, fullScan = false },
+		{ name = "another seed", manifest = manifestWith({ worldSeed = CANONICAL_SEED + 1 }), fullScan = false },
+		{ name = "another centre", manifest = manifestWith({ center = Vector2.new(37.5, -12.25) }), fullScan = false },
+		{ name = "full scan", manifest = manifest, fullScan = true },
+	}
+	local function newCacheSampler(case: { manifest: WorldManifest, fullScan: boolean }): Sampler
+		return TerrainHeightmap.new(case.manifest, true, if case.fullScan then false else nil)
+	end
+	local function heightsOf(sampler: Sampler): { number | false }
+		local heights: { number | false } = {}
+		for index, point in cacheCoordinates do
+			heights[index] = sampler:GetSurfaceHeight(point.X, point.Y) or false
+		end
+		return heights
+	end
+	local baseCacheChecks = 0
+	local function expectHeights(sampler: Sampler, expected: { number | false }, label: string)
+		for index, point in cacheCoordinates do
+			expect(
+				(sampler:GetSurfaceHeight(point.X, point.Y) or false) == expected[index],
+				`{label} changed the height at {point}`
+			)
+			baseCacheChecks += 1
+		end
+	end
+	local uncachedHeights: { { number | false } } = {}
+	for index, case in cacheCases do
+		uncachedHeights[index] = heightsOf(newCacheSampler(case))
+	end
+	local swappedManifest: any = manifestWith({})
+	local swappedSampler = TerrainHeightmap.new(swappedManifest, true)
+	swappedManifest.raidRoutes = table.clone((manifest :: any).raidRoutes)
+
+	local cachedSamplers: { any } = {}
+	TerrainHeightmap.BeginBaseCache()
+	local ok, failure = pcall(function()
+		for index, case in cacheCases do
+			local sampler = newCacheSampler(case)
+			cachedSamplers[index] = sampler
+			expectHeights(sampler, uncachedHeights[index], `base-terrain cache ({case.name})`)
+		end
+		local shared = cachedSamplers[1].baseColumns
+		expect(shared ~= nil and next(shared) ~= nil, "a sampler in a base-terrain session cached nothing")
+		expect(rawequal(cachedSamplers[2].baseColumns, shared), "samplers with the same inputs don't share a cache")
+		for index = 3, #cacheCases do
+			local columns = cachedSamplers[index].baseColumns
+			expect(
+				columns ~= nil and not rawequal(columns, shared),
+				`a sampler with {cacheCases[index].name} shares the first sampler's cache`
+			)
+		end
+		expectHeights(swappedSampler, uncachedHeights[1], "base-terrain cache (swapped routes)")
+		expect((swappedSampler :: any).baseColumns == nil, "a sampler whose routes were swapped used the cache")
+	end)
+	local sharedColumns = cachedSamplers[1] and cachedSamplers[1].baseColumns
+	TerrainHeightmap.EndBaseCache()
+	if not ok then
+		error(failure, 0)
+	end
+	-- Closing the session empties it, even for samplers that are never sampled again.
+	expect(sharedColumns ~= nil and next(sharedColumns) == nil, "closing the base-terrain session kept its entries")
+	expectHeights(cachedSamplers[1], uncachedHeights[1], "a closed base-terrain session")
+	expect(cachedSamplers[1].baseColumns == nil, "a sampler kept its cache after the session closed")
+
 	local benchmarkCoordinates = {}
 	for x = -1_024, 1_024, BENCHMARK_GRID_STEP_STUDS do
 		for z = -1_024, 1_024, BENCHMARK_GRID_STEP_STUDS do
@@ -552,6 +638,7 @@ function TerrainHeightmapParityTests.Run(): TestReport
 		fixedCoordinatesTested = #fixedCoordinates,
 		randomCoordinatesTested = RANDOM_COORDINATE_COUNT,
 		parityChecks = parityChecks,
+		baseCacheChecks = baseCacheChecks,
 		materialBlendChecks = validateMaterialBlendFootprint(),
 		dualBlendChecks = validateDualRouteBlend(),
 		routeOrderChecks = validateRouteTargetOrderIndependence(),

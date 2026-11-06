@@ -3567,3 +3567,58 @@ controls spec decision, then the raid pacing measurement.
   - The loader still lasts as long as map generation plus the party wait. Shortening it
     means speeding up map generation (target 10 s, about 17 s in Studio).
   - Republish the game place to ship this. The lobby is unchanged.
+
+## 2026-11-05 - Claude - Faster map generation for a shorter loading screen
+
+- **Ask** (chat): "Yes, speed it up", after the finding that the loader waits for map
+  generation, not its tips.
+- **Found** (one profiling pass, Studio, seed 104729):
+  - The builder made about 402k height samples over 133k distinct points. The
+    formation-independent part (relief noise, raid-route shaping, shield boundary) was
+    about half of the sampling time.
+  - Manifest computation yielded every 0.08 s and spent about 3.9 s waiting on frames.
+  - `--!native` changed the manifest digests, so it was dropped.
+- **What changed:**
+  - **Base-terrain cache:** `TerrainHeightmap.BeginBaseCache` / `EndBaseCache`.
+    Samplers for the same seed, center, spatial-index flag and `raidRoutes` table share
+    those five base values per exact `(x, z)`. `MapGenerationSystem.initializeAttempt`
+    opens it before manifest computation and closes it after validation and after a
+    failed attempt.
+  - **Slice:** `PROGRESSIVE.MANIFEST_COMPUTE_SLICE_SECONDS` 0.08 → 0.25.
+  - **Note:** [MapGenerationSystem](systems/MapGenerationSystem.md#startup-speed).
+- **Checks:**
+  - **Digests unchanged** (party 1): 104729 `5d895741`, 8675309 `070dd39d`, 31415926
+    `05778bf7`.
+  - **Timings** (Studio, fast mode off): 104729 playable 16.7–19.1 s → 13.3–14.4 s;
+    31415926 12.08 → 10.61 s.
+  - **Offline:** all 99 tool runners pass. The world-generation recovery harness
+    gained session checks (a mutant without the failure-path close fails), and its
+    loading-readiness fixture was fixed: commit 3f4d9d1 had broken it by adding
+    `LoadingTimeline.IsIntroPending`, which the fixture didn't stub. It now covers the
+    intro hold, the 8 s cap and a late hold.
+  - **Studio:** the new cache parity checks in `TerrainHeightmapParityTests` pass. The
+    suite then fails on an older material check ("ridge material still paints the
+    corner of its oriented rectangle"); the test is unchanged since Oct 1 and the
+    sampler's material code changed Oct 17, so it predates this work (verify).
+  - **Fresh Claude reviewer:** it confirmed the cache can't serve a value that differs
+    from a fresh computation, and found:
+    - the validator's base sampler kept the whole session alive through terrain writing,
+      so `EndBaseCache` now empties it;
+    - nothing enforced that routes never change, so the builder freezes them once built;
+    - -0/+0 share a table key (atan2 differs) and NaN keys throw, so points at 0 or NaN
+      skip the cache;
+    - test gaps: the parity test now covers seed, centre, index mode, swapped routes,
+      cache hits and emptying on close; the recovery harness checks that terrain writing
+      runs with the cache closed (a mutant without the early close fails).
+  - **Studio build comparison** (Edit mode, modules loaded from their synced source,
+    because the MCP thread can't `require` game modules (Capabilities)): every
+    `FALLBACK_SEEDS` seed at party sizes 1 and 6 built outside and inside a session gave
+    the same digest and the same `ValidateSampler` report, 16 of 16. The three party-1
+    Play digests above matched. Build time over the 16 pairs went from 256.8 s to
+    213.4 s (cache only; this environment runs without the Luau optimizer).
+  - **Commits:** the harness repair landed first, as 43ccc67.
+- **Open:**
+  - The 10 s Studio target is still missed on 104729. The rest needs algorithmic work
+    that must keep digests identical: slope proofs, `reservationsRemainSafe` re-checking
+    every reservation per candidate, `findHostPOIReservation`, and validation (~2.4 s).
+  - Republish the game place to ship this. The lobby is unchanged.

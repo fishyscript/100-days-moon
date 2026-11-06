@@ -3410,3 +3410,39 @@ controls spec decision, then the raid pacing measurement.
   - `run-enemy-health-bar-tests.mjs` (59) and `EnemyHealthBarRulesTests` (46) pass.
   - The live preview at 2x matched the new config's 200x42 BillboardGui.
 - **Next:** the same bar on ores (item 10).
+
+## 2026-11-05 - Claude - Release list item 10: health bars on ores
+
+- **Ask:** "First do the alien health bars then use them on the ores too" (chat,
+  2026-11-05). The human picked "While aimed or being mined (Recommended)": the ore under
+  the crosshair with a pickaxe, plus any ore hit in the last 3 s.
+- **What changed:**
+  - `src/client/UI/WorldHealthBar.luau` now holds the bar (BillboardGui, fade, fill and
+    chip) taken out of `EnemyHealthBarController`, which keeps its own rules unchanged.
+  - New `OreHealthBarController` shows that bar over `OreNode` models, labelled with the
+    ore type in capitals and the current layer's health. It is display only, with no
+    server change.
+  - Recent hits are keyed by `NodeId`, so the bar follows a broken layer's replacement
+    model, and the swap itself counts as a hit. Outcrops break in place, so a `Stage`
+    change counts as a hit too.
+  - The height comes from the highest drawn part, since the invisible collider sits
+    about 2.3 studs above the rock.
+  - `MiningPresentationController` gained `GetTarget` and `OnTargetChanged`.
+  - Config is `MiningConfig.ORE_HEALTH_BAR`.
+  - Notes: [MiningSystem](systems/MiningSystem.md), [spec](specs/enemy-health-bars.md#ore-bars-2026-11-05),
+    [EnemySystem](systems/EnemySystem.md).
+- **Checks:**
+  - Ore runner (87, 18 mutants caught), target hook runner (12), enemy runner (59), the
+    mining feedback, tool audio, crafting discovery, notification and settings runners,
+    and all 35 rules suites pass.
+  - luau-lsp shows only the pre-existing `Adornee` error in EnemyHealthBarController.
+  - Studio Play: the first run put the bar behind the DAY counter (measured from the
+    bounding box). After the fix it sat just above the rock, stayed up while aimed, and
+    followed a real swing.
+  - Fresh Claude reviewer: no high findings. It flagged outcrop in-place stage changes,
+    streaming heights, listener order and the shared cull distance; all four are fixed,
+    and its test gaps (target hook, outcrop, streaming, cull distance) are covered.
+- **Open (verify):** phone and tablet sizes, and a real outcrop break in Play (covered
+  offline only).
+- **Next:** release item 12, infinite mode past day 100. Item 3 (sounds) still needs the
+  human to confirm the other session's commits cover it.

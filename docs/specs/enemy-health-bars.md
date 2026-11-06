@@ -159,6 +159,39 @@ can be tested offline:
 - each element's transparency at a given opacity
 - the height offset from the Head top
 
+## Ore bars (2026-11-05)
+
+Release list item 10. The human said: "First do the alien health bars then use them on
+the ores too" (chat, 2026-11-05). For when they show, the human picked "While aimed or
+being mined (Recommended)": the ore under the crosshair with a pickaxe, plus any ore hit
+in the last 3 s. Same size and style as the aliens, labelled with the ore name and the
+current layer's health.
+- **Shared bar:** [WorldHealthBar](../../src/client/UI/WorldHealthBar.luau) holds the
+  BillboardGui, fade, fill and chip that used to live in the enemy controller. Both
+  controllers own their own visibility rules.
+- **Controller:** [OreHealthBarController](../../src/client/Controllers/OreHealthBarController.luau).
+  Client only; no remotes, no server change, nothing saved. It reads `Health`,
+  `MaxHealth`, `OreType`, `NodeId` and `Stage` on `OreNode` models.
+- **Visibility:** aimed (from `MiningPresentationController`) or hit in the last
+  `RECENT_HIT_SECONDS`, standing (health above 0, not `Depleted`), within 60 studs with
+  the same hysteresis as the aliens, and the HUD visible. `Enabled` is never written.
+- **Layers:** a new model under a known `NodeId` is that node's next layer. It counts as
+  a hit and, when the old bar was up, shows at once at full health. Outcrops break in
+  place instead; a `Stage` change counts as a hit and re-measures the height.
+- **Height:** the highest drawn part plus `HEIGHT_MARGIN_STUDS`. The first Studio run
+  measured the bounding box, which includes the invisible collider; that put the bar
+  2.3 studs too high on a coal node, behind the DAY counter.
+- **Config:** `MiningConfig.ORE_HEALTH_BAR`, including its own 70-stud engine cull
+  (`WorldHealthBar.new` now takes the caller's backstop).
+- **Checks:**
+  - `tools/hud/run-ore-health-bar-tests.mjs` passes (87), and 18 mutants are caught.
+  - `tools/vfx/run-mining-target-tests.mjs` passes (12) on the real target hook.
+  - The enemy runner still passes (59) after the extraction.
+  - Studio Play: the coal bar sat just above the rock, read `COAL`, stayed up while aimed
+    with no hits, and followed a real pickaxe swing; a Buried Supplies outcrop read
+    `BURIED SUPPLIES` at 25/60.
+- **(verify):** phone and tablet sizes, and a real pickaxe swing on a phone.
+
 ## Look
 
 **Size update (2026-11-05):** release list item 11. The human said the bars "are too

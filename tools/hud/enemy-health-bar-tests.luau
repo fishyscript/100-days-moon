@@ -142,6 +142,7 @@ local controllerEnv: any = setmetatable({
 		return assert(modules[token._path], "Unexpected require " .. tostring(token._path))
 	end,
 }, { __index = setmetatable(baseEnv, { __index = getfenv() }) })
+modules.WorldHealthBar = loadSource("WorldHealthBar", controllerEnv)
 local Controller = loadSource("EnemyHealthBarController", controllerEnv)
 
 -- Enemy doubles: Model, Humanoid with health signals, and BaseParts.

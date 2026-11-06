@@ -10,6 +10,36 @@ Authorizes pickaxe strikes on ordinary ore and buried supplies, then sends autho
 - [MiningPresentationController](../../src/client/Controllers/MiningPresentationController.luau) owns local target/impact highlights, pooled particle effects, authored/fallback sounds, haptics, camera/HUD pulses and first-resource discovery attributes. Sequence tracking avoids replaying an already predicted ordinary hit; stronger confirmed breaks may add effects. Observer impacts are distance capped.
 - [ToolSwingCooldown](../../src/server/Modules/ToolSwingCooldown.luau), [UpgradeCatalog](../../src/shared/Modules/UpgradeCatalog.luau), [ExpeditionClassState](../../src/server/Modules/ExpeditionClassState.luau) and [Network](../../src/shared/Modules/Network.luau) are the server cooldown, equipment/class and packet dependencies used by [MiningSystem](../../src/server/Systems/MiningSystem.luau).
 - Touch hold-to-mine: holding the mobile action button with a pickaxe repeats swings through the same held-mining path and cadence as desktop. It continues across ore layers and targets like a desktop hold, and stops on release/cancel, the button or its ancestors hiding, tool change, crafting, the Roblox menu, text focus, death or respawn. A tap on a world item still picks it up. Server cooldown is unchanged ([InteractionController](../../src/client/Controllers/InteractionController.luau); QA I15, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)). (verify) Not yet played on a real touch device.
+- Ore health bars (2026-11-05, release list item 10):
+  [OreHealthBarController](../../src/client/Controllers/OreHealthBarController.luau) puts
+  the alien health bar over the ore under a pickaxe's crosshair, and over any ore hit in
+  the last 3 s (anyone's hit). It is labelled with the ore type in capitals (`COAL`) and
+  shows the current layer's `Health / MaxHealth`.
+  - The bar is [WorldHealthBar](../../src/client/UI/WorldHealthBar.luau), shared with the
+    alien bars, so the size, colors and motion match
+    ([spec](../specs/enemy-health-bars.md#ore-bars-2026-11-05)).
+  - Display only: it reads the attributes OreSpawner and OutcropSystem replicate on
+    `OreNode` models. Buried Supplies outcrops carry the tag too, so they get a
+    `BURIED SUPPLIES` bar.
+  - The aim comes from `MiningPresentationController.GetTarget()` and
+    `OnTargetChanged(listener)`, added for this. Listeners run after the highlight and
+    HUD update, so a failing listener can't leave the highlight stale.
+  - A broken layer is a new model with the same `NodeId`, so recent hits are keyed by
+    `NodeId`. A new model under a `NodeId` that is still bound, or that left within 0.5 s,
+    counts as a hit (the breaking hit never lowers the old model's `Health`), and a bar
+    that was up moves to the new layer without a fade.
+  - Outcrops break in place: OutcropSystem swaps the rock and resets `Stage`, `Health`
+    and `MaxHealth`. One `AttributeChanged` listener per node covers all three; a `Stage`
+    change counts as a hit and re-measures the bar. `Depleted` and `Spent` are final.
+  - Bars are built only for aimed or recently hit nodes, sit above the highest drawn
+    part (the invisible `GameplayCollider` is taller than the rock), and are destroyed
+    2 s after they hide. While only the collider has streamed in, each poll measures
+    again until the rock arrives.
+  - Tests: [offline runner](../../tools/hud/run-ore-health-bar-tests.mjs) (87 checks, 18
+    mutants caught) and the [target hook runner](../../tools/vfx/run-mining-target-tests.mjs)
+    (12). In Studio Play the coal and Buried Supplies bars showed the right label and
+    ratio, aiming alone kept the bar up, and a real pickaxe swing (55 to 50) moved it.
+  - (verify): phone and tablet sizes; Studio can't simulate touch.
 - `OnHitAccepted(callback(player, oreType))` fires after every accepted hit, including `StudioMineNode`. [IndexSystem](IndexSystem.md) subscribes to it (added 2026-11-03). [Server](../../src/server/Systems/MiningSystem.luau).
 
 ## Remotes and data
@@ -29,7 +59,7 @@ regression checks. Source: [MiningSystem](../../src/server/Systems/MiningSystem.
 
 ## Config
 
-`MINING` supplies validation values (`REQUEST_WINDOW_SECONDS`, `MAX_REQUESTS_PER_SECOND`, `SERVER_COOLDOWN_GRACE_SECONDS`, `REACH`, `HIT_CONE_DEGREES`, ray padding) and drop offsets; actual equipped damage/cooldown come through `UpgradeCatalog`. `MINING.PRESENTATION` supplies pools, visuals, prediction timeout, audio, observer distance and haptics; resources/discovery read `MINING.RESOURCES`, `MAP_GENERATION.RESOURCES.DEFINITIONS/DISCOVERY`, `CRAFTING.DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX` and `AUDIO.COMBAT`. Sources: [MiningConfig](../../src/shared/Config/MiningConfig.luau), [GameConfig](../../src/shared/Config/GameConfig.luau), [server](../../src/server/Systems/MiningSystem.luau), [client](../../src/client/Controllers/MiningPresentationController.luau).
+`MINING` supplies validation values (`REQUEST_WINDOW_SECONDS`, `MAX_REQUESTS_PER_SECOND`, `SERVER_COOLDOWN_GRACE_SECONDS`, `REACH`, `HIT_CONE_DEGREES`, ray padding) and drop offsets; actual equipped damage/cooldown come through `UpgradeCatalog`. `MINING.PRESENTATION` supplies pools, visuals, prediction timeout, audio, observer distance and haptics; `MINING.ORE_HEALTH_BAR` supplies the ore bar's tag, attribute names, recent-hit window (3 s), range (60 studs), hysteresis, poll, height margin, release delay and layer handoff window; resources/discovery read `MINING.RESOURCES`, `MAP_GENERATION.RESOURCES.DEFINITIONS/DISCOVERY`, `CRAFTING.DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX` and `AUDIO.COMBAT`. Sources: [MiningConfig](../../src/shared/Config/MiningConfig.luau), [GameConfig](../../src/shared/Config/GameConfig.luau), [server](../../src/server/Systems/MiningSystem.luau), [client](../../src/client/Controllers/MiningPresentationController.luau).
 
 ## Known issues
 

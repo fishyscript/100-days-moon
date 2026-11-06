@@ -121,6 +121,7 @@ local highlightSlots: { HighlightSlot } = {}
 local nextEffectSlot = 1
 local nextHighlightSlot = 1
 local currentTarget: Instance? = nil
+local targetListeners: { () -> () } = {}
 local pendingPredictions: { [number]: boolean } = {}
 local discoveredResourceTypes: { [string]: boolean } = {}
 local spatialSoundPools: { [Sound]: AuthoredPool } = {}
@@ -710,6 +711,22 @@ local function onMiningImpact(data: MiningImpactData)
 	end
 end
 
+local function notifyTargetChanged(): ()
+	for _, listener in targetListeners do
+		listener()
+	end
+end
+
+-- The ore node under a pickaxe's crosshair, or nil.
+function MiningPresentationController.GetTarget(): Instance?
+	return currentTarget
+end
+
+-- Calls `listener` with no arguments whenever GetTarget changes.
+function MiningPresentationController.OnTargetChanged(listener: () -> ()): ()
+	table.insert(targetListeners, listener)
+end
+
 function MiningPresentationController.SetTarget(target: Instance?)
 	local validTarget = target ~= nil and target:IsDescendantOf(Workspace)
 	local nextTarget = if validTarget then target else nil
@@ -717,12 +734,13 @@ function MiningPresentationController.SetTarget(target: Instance?)
 		return
 	end
 	currentTarget = nextTarget
-	if not initialized then
-		return
+	if initialized then
+		targetHighlight.Adornee = nextTarget
+		targetHighlight.Enabled = nextTarget ~= nil
+		HelmetVisorHUDController.SetMiningTargetReady(nextTarget ~= nil)
 	end
-	targetHighlight.Adornee = nextTarget
-	targetHighlight.Enabled = nextTarget ~= nil
-	HelmetVisorHUDController.SetMiningTargetReady(nextTarget ~= nil)
+	-- Last, so a failing listener can't leave the highlight on the old target.
+	notifyTargetChanged()
 end
 
 -- InteractionController calls this only on a full miss (strikes play their contact
@@ -771,14 +789,17 @@ function MiningPresentationController.PlayPredictedImpact(
 end
 
 function MiningPresentationController.Clear()
+	local hadTarget = currentTarget ~= nil
 	currentTarget = nil
 	table.clear(pendingPredictions)
-	if not initialized then
-		return
+	if initialized then
+		targetHighlight.Adornee = nil
+		targetHighlight.Enabled = false
+		HelmetVisorHUDController.SetMiningTargetReady(false)
 	end
-	targetHighlight.Adornee = nil
-	targetHighlight.Enabled = false
-	HelmetVisorHUDController.SetMiningTargetReady(false)
+	if hadTarget then
+		notifyTargetChanged()
+	end
 end
 
 function MiningPresentationController.Init()

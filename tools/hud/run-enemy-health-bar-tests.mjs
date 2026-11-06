@@ -2,9 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-// Runs the production EnemyHealthBarController and EnemyHealthBarRules against the shared engine doubles.
+// Runs the production EnemyHealthBarController, WorldHealthBar and EnemyHealthBarRules against the shared engine doubles.
 const sources = Object.fromEntries(Object.entries({
   EnemyHealthBarRules: 'src/shared/Modules/EnemyHealthBarRules.luau',
+  WorldHealthBar: 'src/client/UI/WorldHealthBar.luau',
   EnemyHealthBarController: 'src/client/Controllers/EnemyHealthBarController.luau',
 }).map(([name, file]) => [name, fs.readFileSync(file, 'utf8')]));
 const gameConfig = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8');

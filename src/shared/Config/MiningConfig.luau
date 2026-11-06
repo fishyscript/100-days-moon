@@ -351,6 +351,34 @@ local MiningConfig = {
 		MOBILE_BUTTON_TEXT_COLOR = Color3.fromRGB(235, 249, 250),
 		MOBILE_BUTTON_IDLE_TEXT_COLOR = Color3.fromRGB(151, 164, 176),
 	},
+
+	-- Name and layer-health bar over ores (OreHealthBarController, release list item 10). Size,
+	-- colors and motion come from GameConfig.ENEMIES.HEALTH_BAR, so ore and alien bars match.
+	ORE_HEALTH_BAR = {
+		ENABLED = true,
+		GUI_NAME = "OreHealthBar",
+		NODE_TAG = "OreNode",
+		HEALTH_ATTRIBUTE = "Health",
+		MAX_HEALTH_ATTRIBUTE = "MaxHealth",
+		ORE_TYPE_ATTRIBUTE = "OreType",
+		NODE_ID_ATTRIBUTE = "NodeId",
+		STAGE_ATTRIBUTE = "Stage",
+		-- Final stages: OreSpawner's last layer, and OutcropSystem's opened cache.
+		DEPLETED_STAGES = { "Depleted", "Spent" },
+		-- After a hit the bar stays up this long, aimed at or not (anyone's hit counts).
+		RECENT_HIT_SECONDS = 3,
+		MAX_DISTANCE_STUDS = 60,
+		-- A hidden bar returns this much closer, so it can't flicker at the edge.
+		DISTANCE_HYSTERESIS_STUDS = 4,
+		-- Engine cull past the fade distance, in case the poll is late.
+		MAX_DISTANCE_BACKSTOP_STUDS = 70,
+		VISIBILITY_POLL_SECONDS = 0.2,
+		HEIGHT_MARGIN_STUDS = 0.75,
+		-- A bar hidden this long is destroyed, so ores only aimed at once don't keep one.
+		RELEASE_SECONDS = 2,
+		-- A model arriving with a NodeId that left this recently is that node's next layer.
+		HANDOFF_SECONDS = 0.5,
+	},
 }
 
 return table.freeze(MiningConfig)

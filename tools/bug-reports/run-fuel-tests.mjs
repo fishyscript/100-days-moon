@@ -13,6 +13,12 @@ if(!requiredCorpseAttribute)throw Error('Missing required opening corpse attribu
 // multiplier, then the shipped values get their own cases.
 const configuredCreditMultiplier=gameConfig.match(/\bFUEL_CREDIT_MULTIPLIER = ([0-9.]+),/)?.[1];
 if(!configuredCreditMultiplier)throw Error('Missing GENERATOR.FUEL_CREDIT_MULTIPLIER');
+const configuredOreMultiplier=gameConfig.match(/\bORE_FUEL_CREDIT_MULTIPLIER = ([0-9.]+),/)?.[1];
+if(!configuredOreMultiplier)throw Error('Missing GENERATOR.ORE_FUEL_CREDIT_MULTIPLIER');
+const miningConfig=fs.readFileSync('src/shared/Config/MiningConfig.luau','utf8');
+const minedResources=[...miningConfig.matchAll(/defineResource\("(\w+)", "[^"]+", "(Metal|Crystal)"/g)].map(match=>match[1]);
+if(minedResources.length<9)throw Error('Missing MINING.RESOURCES definitions');
+const minedResourcesLua=minedResources.map(name=>`${name}={pickupItemTypes={Fragment="${name}_Fragment",Chunk="${name}_Chunk"}}`).join(',');
 const configuredBlock=gameConfig.match(/\bBLOCK_NEAR_ENEMIES = (true|false),/)?.[1];
 if(!configuredBlock)throw Error('Missing GENERATOR.FUEL_INTAKE.BLOCK_NEAR_ENEMIES');
 const generatorSettings=['FIRST_ACTIVE_LEVEL','ONBOARDING_FUEL_REQUIREMENT','RESTART_FUEL_REQUIREMENT','MAX_FUEL_PERCENT','RESTART_FUEL_PERCENT','LEVEL_UP_FUEL_PERCENT','MAX_LEVEL_SHIELD_RAW_CAPACITY'];
@@ -28,6 +34,7 @@ local active, accepts = true,true
 local currentLevel,fuelPercent,FIRST_ACTIVE_LEVEL,MAX_LEVEL=1,0,1,5
 local FUEL_INTAKE_CONFIG={REJECTION_NOTICE_COOLDOWN_SECONDS=2,ENEMY_BLOCK_RADIUS_STUDS=10,BLOCK_NEAR_ENEMIES=true}
 local FUEL_CREDIT_MULTIPLIER=1
+local ORE_FUEL_CREDIT_MULTIPLIER=1
 local lastRejectedRevisionByItem=setmetatable({}, {__mode="k"})
 local lastFuelRejectionAtByPlayer=setmetatable({}, {__mode="k"})
 local warnedFuelRejectionSendFailure=false
@@ -58,8 +65,9 @@ local EnemyGeneratorFocusRules=ruleChunk()
 local openingPhase='RestoreGenerator'
 local RunOpeningRules={CanAcceptFuel=function(phase)return phase=='RestoreGenerator' or phase=='NormalRun' end}
 local Workspace={GetAttribute=function()return openingPhase end}
-local GameConfig={ENEMIES={TAG_NAME="Enemy"},RUN_OPENING={ATTRIBUTES={PHASE='RunOpeningPhase'},CORPSE_FUEL={REQUIRED_ATTRIBUTE_NAME=${JSON.stringify(requiredCorpseAttribute)}}}}
+local GameConfig={MINING={RESOURCES={${minedResourcesLua}}},ENEMIES={TAG_NAME="Enemy"},RUN_OPENING={ATTRIBUTES={PHASE='RunOpeningPhase'},CORPSE_FUEL={REQUIRED_ATTRIBUTE_NAME=${JSON.stringify(requiredCorpseAttribute)}}}}
 local WorldGeometry={GetPhysicalShieldRadius=function()return 30 end}
+${extract('-- Every mined pickup\'s item type', '\nlocal RESTART_FUEL_REQUIREMENT')}
 local function getShieldCenter()return Vector3.new(0,0,0)end
 local function getPresentationLevel(level)return level end
 local function enemy(x,y,z,health,dead,isInWorkspace,isModel)
@@ -138,8 +146,10 @@ local shippedChecks=0
 local function expectShipped(value,message)shippedChecks+=1;assert(value,message)end
 FUEL_INTAKE_CONFIG.BLOCK_NEAR_ENEMIES=${configuredBlock}
 FUEL_CREDIT_MULTIPLIER=${configuredCreditMultiplier}
+ORE_FUEL_CREDIT_MULTIPLIER=${configuredOreMultiplier}
 expectShipped(FUEL_INTAKE_CONFIG.BLOCK_NEAR_ENEMIES==false,"fuel must be allowed mid-raid near aliens")
 expectShipped(FUEL_CREDIT_MULTIPLIER==1.5,"fuel must credit 1.5x")
+expectShipped(ORE_FUEL_CREDIT_MULTIPLIER==2.5,"ore must credit 2.5x on top")
 taggedEnemies={enemy(5,0,0,100,false),enemy(25,0,0,100,false)}
 expectShipped(not ShieldGenerator.IsFuelIntakeBlocked(),"living aliens at the intake must not block fuel")
 now+=5
@@ -154,9 +164,25 @@ do
  tryConsumeFuelItem(item(player,901,"World"),true)
  expectShipped(math.abs(credited-beforeEngineer-20*1.15*1.5)<1e-9,"the class bonus must stack with the multiplier")
  ClassState.GetModifier=function()return 1 end
+ -- Ore credits ORE_FUEL_CREDIT_MULTIPLIER more; corpses (the 20-fuel items above) don't.
+ local beforeOre=credited
+ local chunk=item(player,902,"World",15);chunk.attrs.ItemType="Coal_Chunk"
+ tryConsumeFuelItem(chunk,true)
+ expectShipped(math.abs(credited-beforeOre-15*1.5*2.5)<1e-9,"a Coal Chunk must credit 56.25")
+ expectShipped(15*1.5*2.5>35*1.5,"a Coal Chunk must credit more than a Brute corpse")
+ local beforeFragment=credited
+ local fragment=item(player,903,"World",3);fragment.attrs.ItemType="Coal_Fragment"
+ tryConsumeFuelItem(fragment,true)
+ expectShipped(math.abs(credited-beforeFragment-3*1.5*2.5)<1e-9,"a Coal Fragment must credit 11.25")
+ local beforeIron=credited
+ local iron=item(player,904,"World",15.75);iron.attrs.ItemType="Iron_Chunk"
+ tryConsumeFuelItem(iron,true)
+ expectShipped(math.abs(credited-beforeIron-15.75*1.5*2.5)<1e-9,"every metal pickup must get the ore credit")
+ expectShipped(ORE_PICKUP_ITEM_TYPES.EnemyCorpse==nil and ORE_PICKUP_ITEM_TYPES.EmergencyFuelCell==nil,"corpses and fuel cells are not ore")
 end
 FUEL_INTAKE_CONFIG.BLOCK_NEAR_ENEMIES=true
 FUEL_CREDIT_MULTIPLIER=1
+ORE_FUEL_CREDIT_MULTIPLIER=1
 taggedEnemies={}
 print("Fuel shipped settings PASS: "..shippedChecks.." mid-raid and credit-multiplier assertions")
 

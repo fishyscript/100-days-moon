@@ -35,10 +35,13 @@ Two experiences in one universe:
   the base. Crystal pickups are not fuel.
 - Fuel goes in at any time, including mid-raid with aliens beside the generator.
   Every fuel item credits `GENERATOR.FUEL_CREDIT_MULTIPLIER` (1.5) times its raw
-  value, on top of class bonuses. For example, a Coal Chunk credits 22.5 and an alien
-  corpse 30. The startup and restart charges below are met in credited fuel. The
-  release list (2026-11-05) asked for both changes; see
-  [ShieldGenerator](systems/ShieldGenerator.md#mid-raid-fueling-and-fuel-buff-2026-11-05).
+  value, on top of class bonuses. Ore pickups credit
+  `GENERATOR.ORE_FUEL_CREDIT_MULTIPLIER` (2.5) times more again, so mining outpaces
+  corpses: a Coal Chunk credits 56.25, a Coal Fragment 11.25, a Sword or Rifle Alien
+  corpse 30 and a Brute 52.5. The startup and restart charges below are met in
+  credited fuel. The release list (2026-11-05) asked for mid-raid fueling and the
+  first buff, and chat (2026-11-06) for the ore buff; see
+  [ShieldGenerator](systems/ShieldGenerator.md#ore-fuel-buff-2026-11-06).
 - Dome collapses if fuel runs out — air and defense both gone
 - After depletion or destruction, normal fuel must complete a 50-raw restart
   charge, separate from the 20-raw opening charge. Partial charge grants no

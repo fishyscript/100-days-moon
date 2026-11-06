@@ -23,6 +23,32 @@ Sends `GeneratorFuelBurst { position }` to clients and `GeneratorFuelRejected { 
 
 [GameConfig.luau](../../src/shared/Config/GameConfig.luau): `GENERATOR.LEVELS`, starting/first-active levels, startup/restart fuel requirements and percentages, maximum fuel, max-level shield capacity/regeneration, intake interval, `VISUALS`, `FUEL_INTAKE`, `COLLISION`, and `PRESENTATION`; `RUN.STATE_REPLICATION_INTERVAL_SECONDS`, `RUN_OPENING` construction/corpse-fuel/phase/oxygen-reserve attributes, `MAP_GENERATION` readiness/reveal attributes, `CRAFTING.GRINDER`, and enemy tag/path-label settings. Audio clients also read `AUDIO.GENERAL` and `AUDIO.GENERATOR_AMBIENCE`. [Server](../../src/server/Systems/ShieldGenerator.luau), [VFX](../../src/client/Controllers/GeneratorFuelVfxController.luau), [ambience](../../src/client/Controllers/GeneratorAmbienceController.luau)
 
+## Ore fuel buff (2026-11-06)
+
+The human asked (chat, 2026-11-06): "Coal should be giving more fuel than corpses,
+progression right now feels too slow, the coal doesn't do much."
+- **Change.** `GENERATOR.ORE_FUEL_CREDIT_MULTIPLIER = 2.5` multiplies the credit of
+  every mined pickup at the intake, on top of `FUEL_CREDIT_MULTIPLIER` (1.5) and the
+  Engineer's bonus. `tryConsumeFuelItem` knows ore by item type, from
+  `MINING.RESOURCES[*].pickupItemTypes`; crystals carry no fuel, so only metals gain.
+  Source: [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau).
+- **Values.** Coal Chunk 22.5 → 56.25, Coal Fragment 4.5 → 11.25; a Small coal deposit
+  (one of each) now credits 67.5 and a Rich one (three of each) 202.5. Corpses stay at
+  30 (Sword, Rifle) and 52.5 (Brute), so one Coal Chunk beats any corpse. Other metals
+  keep their `fuelMultiplier` ratios to coal.
+- **Pace.** A level 3 or 4 shield drains 0.75 fuel a second (`drainPercentPerSecond` ×
+  `fuelRequirement`). Levels 3→4 and 4→5 need 375 and 750 credited fuel from the 50 %
+  reset, about 7 and 13 Coal Chunks instead of 17 and 33.
+- **Side effect.** The 50-credit restart after a collapse now takes one Coal Chunk
+  (was three) or two corpses.
+- **Unchanged.** The map's ore supply: `ResourceAllocator` plans it from the raw
+  `MINING.FUEL_BASE_VALUES`, which stay put, so worlds and their digests don't change.
+  The debug hook's `AddFuel:<n>` stays raw.
+- **Checks.** [run-fuel-tests.mjs](../../tools/bug-reports/run-fuel-tests.mjs) runs the
+  production `tryConsumeFuelItem` with the shipped multipliers (Coal Chunk 56.25,
+  Fragment 11.25, a 20-fuel corpse 30). Studio (2026-11-06): a Coal Fragment carried
+  into `GameMap.FuelIntake` on level 1 raised `FuelPercent` by exactly 11.25.
+
 ## Mid-raid fueling and fuel buff (2026-11-05)
 
 Release list item 5, "Allow fueling mid raid and buff fuels". The human picked

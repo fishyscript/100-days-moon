@@ -3248,6 +3248,11 @@ local GameConfig = {
 		-- 2026-11-05), on top of class bonuses. Applied at the intake, so map ore supply,
 		-- which ResourceAllocator plans from raw fuel values, is unchanged.
 		FUEL_CREDIT_MULTIPLIER = 1.5,
+		-- Ore pickups (metal Fragments and Chunks) credit this much more again, so mining beats
+		-- corpses (chat, 2026-11-06: "Coal should be giving more fuel than corpses"). A Coal
+		-- Chunk credits 56.25 against a Brute's 52.5 and a Sword or Rifle Alien's 30. Applied at
+		-- the intake for the same reason as FUEL_CREDIT_MULTIPLIER.
+		ORE_FUEL_CREDIT_MULTIPLIER = 2.5,
 		MAX_LEVEL_SHIELD_RAW_CAPACITY = 1500,
 		MAX_LEVEL_REGEN_DELAY_SECONDS = 10,
 		MAX_LEVEL_REGEN_RAW_UNITS_PER_SECOND = 10,

@@ -56,6 +56,15 @@ local MIN_FUEL_PERCENT = 0
 local MAX_FUEL_PERCENT = GameConfig.GENERATOR.MAX_FUEL_PERCENT
 local ONBOARDING_FUEL_REQUIREMENT = GameConfig.GENERATOR.ONBOARDING_FUEL_REQUIREMENT
 local FUEL_CREDIT_MULTIPLIER: number = GameConfig.GENERATOR.FUEL_CREDIT_MULTIPLIER
+local ORE_FUEL_CREDIT_MULTIPLIER: number = GameConfig.GENERATOR.ORE_FUEL_CREDIT_MULTIPLIER
+-- Every mined pickup's item type, so the intake can credit ore apart from corpses and cells.
+local ORE_PICKUP_ITEM_TYPES: { [string]: boolean } = {}
+local MINED_RESOURCES: { [string]: { pickupItemTypes: { [string]: string } } } = GameConfig.MINING.RESOURCES :: any
+for _, definition in MINED_RESOURCES do
+	for _, itemType in definition.pickupItemTypes do
+		ORE_PICKUP_ITEM_TYPES[itemType] = true
+	end
+end
 local RESTART_FUEL_REQUIREMENT = GameConfig.GENERATOR.RESTART_FUEL_REQUIREMENT
 local INITIAL_FUEL_PERCENT = GameConfig.GENERATOR.INITIAL_FUEL_PERCENT
 local LEVEL_UP_FUEL_PERCENT = GameConfig.GENERATOR.LEVEL_UP_FUEL_PERCENT
@@ -710,6 +719,8 @@ local function validateConfig()
 	if
 		not isFinite(FUEL_CREDIT_MULTIPLIER)
 		or FUEL_CREDIT_MULTIPLIER <= 0
+		or not isFinite(ORE_FUEL_CREDIT_MULTIPLIER)
+		or ORE_FUEL_CREDIT_MULTIPLIER <= 0
 		or type(FUEL_INTAKE_CONFIG.BLOCK_NEAR_ENEMIES) ~= "boolean"
 		or not isFinite(ONBOARDING_FUEL_REQUIREMENT)
 		or ONBOARDING_FUEL_REQUIREMENT <= 0
@@ -984,7 +995,10 @@ local function tryConsumeFuelItem(instance: Instance, overlapConfirmed: boolean)
 	local fuelMultiplier = if lastInteractor
 		then ClassState.GetModifier(lastInteractor, "generatorFuelCreditMultiplier")
 		else 1
-	local creditedFuelValue = fuelValue * fuelMultiplier * FUEL_CREDIT_MULTIPLIER
+	local sourceMultiplier = if type(itemType) == "string" and ORE_PICKUP_ITEM_TYPES[itemType] == true
+		then ORE_FUEL_CREDIT_MULTIPLIER
+		else 1
+	local creditedFuelValue = fuelValue * fuelMultiplier * FUEL_CREDIT_MULTIPLIER * sourceMultiplier
 	if not canAcceptFuelAmount(creditedFuelValue) then
 		return
 	end

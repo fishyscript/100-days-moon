@@ -31,6 +31,25 @@ for (const prop of ["forceDismiss", "ready", "onMounted", "onFinished"]) {
   assert(bootstrap.includes(`${prop} = `), `Bootstrap must pass ${prop}`);
 }
 assert(screen.includes("Modal = true"), "The loading screen must keep blocking input");
+// Typing tick: each typed tip letter calls the view's onTipTyped, which plays the config cue.
+assert.match(
+  view,
+  /tipText\.MaxVisibleGraphemes = if visible >= count then -1 else visible\s+if onTipTyped then\s+onTipTyped\(\)/,
+  "Each typed tip letter must call onTipTyped",
+);
+assert(screen.includes("end, playTipTyped)"), "LoadingScreen must pass the typing tick to the view");
+// SoundCues reads its config without waiting, and a failed require stays failed for the whole
+// session (the HUD's too), so the loader requires it only once both have replicated, with a
+// timeout and off its own path.
+assert.match(
+  screen,
+  /task\.spawn\(function\(\): \(\)[\s\S]*?WaitForChild\("SoundCues", wait\)[\s\S]*?Config:WaitForChild\("SoundCueConfig", wait\)[\s\S]*?if module ~= nil and module:IsA\("ModuleScript"\) and cueConfig ~= nil then\s+local loaded, result = pcall\(require, module\)/,
+  "SoundCues must load only after it and its config replicate, off the loader's path",
+);
+assert(loadingConfig.includes("TIP_TYPE_SOUND_WAIT_SECONDS = "), "The SoundCues wait must be configured");
+const tipCue = loadingConfig.match(/TIP_TYPE_CUE = "([a-z_]+)"/)?.[1];
+assert(tipCue, "LOADING_SCREEN.TIP_TYPE_CUE must name a cue");
+assert(read("src/shared/Config/SoundCueConfig.luau").includes(`\t${tipCue} = ui(`), `${tipCue} must be a 2D SoundCues cue`);
 assert(!/RenderStepped|Heartbeat|BindToRenderStep/.test(view), "Loading motion must use tweens, not frame hooks");
 assert(view.includes('"Bounce"') || loadingConfig.includes('STYLE = "Bounce"'), "The tip dot pops with Bounce easing");
 assert(!/SURFACE OPERATIONS|RobotoMono|BACKGROUND_IMAGE/.test(view + screen + loadingConfig), "Old Mission Control loading look must stay gone");

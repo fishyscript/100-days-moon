@@ -446,5 +446,13 @@
    "ui_open/ui_open_3.mp3"
   ],
   "fingerprint": "f0af7f8c8741774477fb1abc2deb5cec886c9dac5481c94f06159b903ce5e269"
+ },
+ "ui_type_tick": {
+  "files": [
+   "ui_type_tick/ui_type_tick_1.mp3",
+   "ui_type_tick/ui_type_tick_2.mp3",
+   "ui_type_tick/ui_type_tick_3.mp3"
+  ],
+  "fingerprint": "f89b88a92acc9fd450d69b6bce18056c4219471c584a72e45dba422becdbf7ca"
  }
 }

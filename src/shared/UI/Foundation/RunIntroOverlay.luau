@@ -9,6 +9,7 @@ local ReactRoblox = require(Packages:WaitForChild("ReactRoblox")) :: any
 
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Caption = require(ReplicatedStorage.Shared.Modules.RunIntroCaption)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local RunIntroStore = require(script.Parent.RunIntroStore)
 
 local e = React.createElement
@@ -76,8 +77,17 @@ local function RunIntroOverlay(props: { portalTarget: ScreenGui })
 			TweenInfo.new(snapshot.captionTypeSeconds, Enum.EasingStyle.Linear),
 			{ MaxVisibleGraphemes = caption.totalGraphemes }
 		)
+		-- A tick for each letter the tween reveals; the cue's minInterval thins them out.
+		local typedThrough = snapshot.captionVisibleFrom
+		local typing = label:GetPropertyChangedSignal("MaxVisibleGraphemes"):Connect(function()
+			if label.MaxVisibleGraphemes > typedThrough then
+				typedThrough = label.MaxVisibleGraphemes
+				SoundCues.play(CONFIG.CAPTION_TYPE_CUE)
+			end
+		end)
 		tween:Play()
 		return function()
+			typing:Disconnect()
 			tween:Cancel()
 		end
 	end, { snapshot.caption, snapshot.captionVisibleFrom, snapshot.captionTypeSeconds } :: { any })

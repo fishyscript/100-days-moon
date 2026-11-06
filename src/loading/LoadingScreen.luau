@@ -15,6 +15,28 @@ local GameConfig = require(Config:WaitForChild("GameConfig"))
 local LoadingView = require(script.Parent.LoadingView)
 
 local CONFIG = GameConfig.HUD.LOADING_SCREEN
+
+-- The typing tick is decoration, so the tips type silently until SoundCues is ready. It is
+-- required only once both it and its config have replicated: a require that failed on a
+-- missing config would stay failed for every later require, the HUD's included.
+local soundCues: any = nil
+task.spawn(function(): ()
+	local wait = CONFIG.TIP_TYPE_SOUND_WAIT_SECONDS
+	local modules = Shared:WaitForChild("Modules", wait)
+	local module = if modules then modules:WaitForChild("SoundCues", wait) else nil
+	local cueConfig = Config:WaitForChild("SoundCueConfig", wait)
+	if module ~= nil and module:IsA("ModuleScript") and cueConfig ~= nil then
+		local loaded, result = pcall(require, module)
+		if loaded then
+			soundCues = result
+		end
+	end
+end)
+local function playTipTyped(): ()
+	if soundCues ~= nil then
+		soundCues.play(CONFIG.TIP_TYPE_CUE)
+	end
+end
 local e = React.createElement
 
 type LoadingScreenProps = {
@@ -39,7 +61,7 @@ local function LoadingScreen(props: LoadingScreenProps)
 		end
 		local view = LoadingView.Mount(host, CONFIG, function(): ()
 			setSequenceComplete(true)
-		end)
+		end, playTipTyped)
 		viewRef.current = view
 		view.SetReady(props.ready)
 		props.onMounted()

@@ -54,6 +54,8 @@ Each shot's poses are in its `space`: the landing frame (default), the shuttle's
 
 ## Sound effects
 
+Captions tick as they type (chat, 2026-11-06): while RunIntroOverlay's typewriter tween raises `MaxVisibleGraphemes`, each new letter plays the SoundCues cue `HUD.RUN_INTRO.CAPTION_TYPE_CUE` (`ui_type_tick`, the same as the loading tips), thinned by its 0.06 s `minInterval`. A caption shown at once (reduced motion, a late client past the end) doesn't tick, and the connection ends with the tween. Source: [RunIntroOverlay](../../src/shared/UI/Foundation/RunIntroOverlay.luau).
+
 `RUN_INTRO.SOUNDS` lists the clips (asset ID, volume, take length, `LOOPED`) and the cues (clip, start time). A looping clip can be joined at any point before its fade, and is seeked modulo its take length. Revision 2 adds the chase flyby, the cabin hum loop and the distant crash boom. [RunIntroTimeline](../../src/shared/Modules/RunIntroTimeline.luau) `BuildSoundCues` sorts the cues and adds a `RadioSquelch` at each caption's start, so the first one plays over the black at 0.6 s. The client makes one `Sound` per cue in a `RunIntroSounds` folder, which AudioMixer routes to the SFX volume, and preloads them with the shuttle and the music. A clip with no asset ID is left out.
 
 Each start time comes from the decoded take, so its loud moment lands on the picture. In revision 2's timing:

@@ -50,7 +50,7 @@ local function tweenInfo(motion: Motion, delay: number?, repeatCount: number?, r
 	)
 end
 
-function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () -> ()): Handle
+function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () -> (), onTipTyped: (() -> ())?): Handle
 	local player = Players.LocalPlayer
 	local MOTION = config.MOTION
 	local STARS = config.STARS
@@ -495,6 +495,9 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 						return
 					end
 					tipText.MaxVisibleGraphemes = if visible >= count then -1 else visible
+					if onTipTyped then
+						onTipTyped()
+					end
 				end
 				play(dotScale, tweenInfo(MOTION.DOT_POP), { Scale = 1 })
 			end

@@ -89,6 +89,14 @@ local CUES: { [string]: Cue } = {
 	countdown_tick = ui(0.3, { assetId = "rbxassetid://140468067082029", pitchJitter = 0, minInterval = 0.2 }),
 	teleport_launch = ui(0.23, { assetId = "rbxassetid://96915713439185", pitchJitter = 0, voices = 1 }),
 	hit_confirm = ui(0.53, { assetId = "rbxassetid://77698698243110", minInterval = 0.03, voices = 3 }),
+	-- Typed text (loading tips, run intro captions). Letters appear 40 a second; minInterval
+	-- keeps it to about one tick in three so it reads as typing, not a buzz. The asset is the
+	-- old loading screen's SoundService.General.typeSound (0.14 s, volume 0.5) until the human
+	-- picks a take of ui_type_tick (assets/audio/sfx/manifest.json).
+	ui_type_tick = ui(
+		0.5,
+		{ assetId = "rbxassetid://122814710806711", minInterval = 0.06, pitchJitter = 0.08, voices = 2 }
+	),
 	-- Stingers (2D)
 	day_start = ui(0.19, { assetId = "rbxassetid://110384277741607", pitchJitter = 0, voices = 1, minInterval = 2 }),
 	raid_alarm = ui(0.15, { assetId = "rbxassetid://122830914012347", pitchJitter = 0, voices = 1, minInterval = 2 }),

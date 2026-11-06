@@ -511,6 +511,15 @@
       "chosen": 3,
       "usedBy": "Run intro shot 9, the fall, at the ground impact (51.0 s) with the radio cut",
       "notes": "Revision 2. Paired with the ShuttleGroundImpact effect on the horizon."
+    },
+    {
+      "id": "ui_type_tick",
+      "prompt": "One single soft keystroke on a retro sci-fi computer terminal: a tiny dry plastic key tick with a faint high electronic blip, very short and quiet, no reverb tail. Only one keystroke. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.7,
+      "chosen": null,
+      "usedBy": "SoundCues ui_type_tick: loading-screen tips (LoadingView) and run intro captions (RunIntroOverlay), as letters type",
+      "notes": "Plays as letters appear at 40 characters a second (GameConfig LOADING tips, HUDConfig CAPTION_TYPE_CHARS_PER_SECOND), rate-limited by the cue's minInterval, so it repeats many times a line: it must be one short tick, soft enough not to tire. The human asked for a typing sound on the tips and the cutscene (chat, 2026-11-06). Until a take is picked the cue plays the old loading screen's SoundService.General.typeSound (rbxassetid://122814710806711, 0.14 s)."
     }
   ]
 }

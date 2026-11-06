@@ -2304,6 +2304,10 @@ local GameConfig = {
 			},
 			TIP_SECONDS = 2.8,
 			TIP_TYPE_CHARS_PER_SECOND = 40,
+			-- SoundCues cue for each typed letter (throttled by the cue's minInterval).
+			TIP_TYPE_CUE = "ui_type_tick",
+			-- How long the loader waits, off its own path, for SoundCues and its config.
+			TIP_TYPE_SOUND_WAIT_SECONDS = 10,
 
 			-- Progress: a brush line track with a clipped fill that glides between values.
 			PROGRESS_IMAGE = "rbxassetid://80353212454753",

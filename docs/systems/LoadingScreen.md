@@ -120,9 +120,21 @@ and was removed.
 
   The console was clean for the loading modules.
 - The old screen played `AUDIO.GENERAL.TYPE_SOUND_NAME` ("typeSound") as
-  each line typed. The new screen is silent, like the HUD notifications, so
-  that config key is now unused (verify with the human whether they want a
-  sound back).
+  each line typed. The human asked for a typing sound on the tips again (chat,
+  2026-11-06): each typed letter now calls `LoadingView.Mount`'s `onTipTyped`,
+  which plays the SoundCues cue `HUD.LOADING_SCREEN.TIP_TYPE_CUE`
+  (`ui_type_tick`); the cue's `minInterval` (0.06 s) thins 40 letters a second
+  to about one tick in three. SoundCues reads its config without waiting, and a
+  module that failed to load stays failed for the session (the HUD needs it too),
+  so LoadingScreen requires it from a side task only once `Modules.SoundCues` and
+  `Config.SoundCueConfig` have both replicated (`TIP_TYPE_SOUND_WAIT_SECONDS`);
+  until then the tips type silently. AudioMixer starts after the loader, so ticks
+  during loading play before the player's Sound Effects volume applies.
+  Reduced motion shows the tip at once, with no ticks. The cue uses the old
+  `typeSound` asset until the human picks a take of `ui_type_tick`. Sources:
+  [LoadingScreen](../../src/loading/LoadingScreen.luau),
+  [LoadingView](../../src/loading/LoadingView.luau),
+  [SoundCueConfig](../../src/shared/Config/SoundCueConfig.luau).
 - (verify) Tablet sizes and a slow real-device load. Studio loads quickly,
   so the tip rotation past the first two tips hasn't been seen in play.
 - (verify) Shooting-star appearance, resize during travel and exit hand-off

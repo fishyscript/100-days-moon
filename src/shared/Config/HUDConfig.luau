@@ -151,6 +151,8 @@ return table.freeze({
 		}),
 		-- The speaker shows at once, then the line types out at this rate.
 		CAPTION_TYPE_CHARS_PER_SECOND = 40,
+		-- SoundCues cue for each typed letter (throttled by the cue's minInterval).
+		CAPTION_TYPE_CUE = "ui_type_tick",
 		CAPTION_CORNER_RADIUS = 8,
 		CAPTION_PADDING = 8,
 		SKIP_TEXT = "Skip",

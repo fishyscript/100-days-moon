@@ -1,6 +1,7 @@
 --!strict
 
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -17,6 +18,7 @@ type Controller = {
 	GetRoot: () -> Frame?,
 	GetRevealDelay: ((HUDConfig.Group) -> number)?,
 	IsGroupVisible: (HUDConfig.Group) -> boolean,
+	IsGroupEligible: ((HUDConfig.Group) -> boolean)?,
 	RegisterPiece: (HUDConfig.Group, GuiObject) -> () -> (),
 	Changed: RBXScriptSignal,
 }
@@ -89,13 +91,15 @@ function HUDPanels.Start(controller: Controller): () -> ()
 	end
 
 	local function available(): boolean
-		return controller.IsGroupVisible(CONFIG.GROUP_NAME)
-			and main ~= nil
-			and main.Visible
-			and gui ~= nil
-			and gui.Enabled
-			and buttons ~= nil
-			and buttons.Visible
+		local shown = main ~= nil and main.Visible and gui ~= nil and gui.Enabled
+		if openPanel ~= nil then
+			-- The buttons hide behind an open panel (HUDController panel focus), so an open
+			-- panel stays while they are eligible rather than showing.
+			local isEligible = controller.IsGroupEligible
+			return shown
+				and (if isEligible then isEligible(CONFIG.GROUP_NAME) else controller.IsGroupVisible(CONFIG.GROUP_NAME))
+		end
+		return shown and controller.IsGroupVisible(CONFIG.GROUP_NAME) and buttons ~= nil and buttons.Visible
 	end
 
 	local function stopPulse(): ()
@@ -228,8 +232,34 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		end)
 	end
 
+	local setOpen: (nextPanel: Panel?, announce: boolean?) -> ()
+
+	-- HUDController hides the rest of the HUD while this attribute is set; gamepad B closes.
+	local function setFocus(open: boolean): ()
+		if (localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.PANEL_OPEN) == true) == open then
+			return
+		end
+		if open then
+			ContextActionService:BindAction(
+				CONFIG.CLOSE_ACTION_NAME,
+				function(_action: string, state: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
+					if state ~= Enum.UserInputState.Begin or openPanel == nil then
+						return Enum.ContextActionResult.Pass
+					end
+					setOpen(nil, true)
+					return Enum.ContextActionResult.Sink
+				end,
+				false,
+				CONFIG.CLOSE_KEY_CODE
+			)
+		else
+			ContextActionService:UnbindAction(CONFIG.CLOSE_ACTION_NAME)
+		end
+		localPlayer:SetAttribute(HUDConfig.ATTRIBUTES.PANEL_OPEN, if open then true else nil)
+	end
+
 	-- Only player-driven opens and closes announce themselves; forced closes stay quiet.
-	local function setOpen(nextPanel: Panel?, announce: boolean?): ()
+	function setOpen(nextPanel: Panel?, announce: boolean?): ()
 		if nextPanel and not available() then
 			return
 		end
@@ -250,6 +280,20 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			end
 		end
 		CameraModeController.SetHudPanelOpen(nextPanel ~= nil)
+		setFocus(nextPanel ~= nil)
+		-- The button a gamepad opened the panel from hides behind it, so selection moves to the
+		-- panel's close button, and leaves a closing panel.
+		local selected = GuiService.SelectedObject
+		if nextPanel ~= nil and string.sub(UserInputService:GetLastInputType().Name, 1, 7) == "Gamepad" then
+			GuiService.SelectedObject = nextPanel.close
+		elseif
+			previous ~= nil
+			and previous ~= nextPanel
+			and selected ~= nil
+			and selected:IsDescendantOf(previous.frame)
+		then
+			GuiService.SelectedObject = nil
+		end
 		if nextPanel == guide and nextPanel ~= nil then
 			attentionConsumed = true
 			stopPulse()
@@ -260,6 +304,10 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		if not available() then
 			setOpen(nil)
 			stopPulse()
+			return
+		end
+		-- The buttons are hidden behind an open panel; the pulse waits until they return.
+		if openPanel ~= nil then
 			return
 		end
 		local button, attentionScale = guideButton, scale
@@ -282,7 +330,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		local delay = if controller.GetRevealDelay then controller.GetRevealDelay(CONFIG.GROUP_NAME) else 0
 		local function beginPulse(): ()
 			attentionTimer = nil
-			if not alive or not available() or attentionConsumed then
+			if not alive or not available() or attentionConsumed or openPanel ~= nil then
 				return
 			end
 			attentionConsumed = true

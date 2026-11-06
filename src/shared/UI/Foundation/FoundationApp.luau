@@ -785,8 +785,10 @@ local function usePresentationInterruption(placeKind: string): (boolean, boolean
 		local function updateCrafting()
 			local presentationOpen = localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) == true
 			local outputOpen = localPlayer:GetAttribute(GameConfig.CRAFTING.OUTPUT_INTERACTION_ATTRIBUTE_NAME) == true
-			setCraftingOpen(presentationOpen)
-			setCraftingMenuOpen(presentationOpen and not outputOpen)
+			-- An open Settings or Guide panel hides this UI the way the fabricator menu does.
+			local panelOpen = localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.PANEL_OPEN) == true
+			setCraftingOpen(presentationOpen or panelOpen)
+			setCraftingMenuOpen((presentationOpen and not outputOpen) or panelOpen)
 		end
 		updateRaid()
 		updateCrafting()
@@ -797,10 +799,13 @@ local function usePresentationInterruption(placeKind: string): (boolean, boolean
 		local craftingOutputConnection = localPlayer
 			:GetAttributeChangedSignal(GameConfig.CRAFTING.OUTPUT_INTERACTION_ATTRIBUTE_NAME)
 			:Connect(updateCrafting)
+		local panelConnection =
+			localPlayer:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.PANEL_OPEN):Connect(updateCrafting)
 		return function()
 			raidConnection:Disconnect()
 			craftingConnection:Disconnect()
 			craftingOutputConnection:Disconnect()
+			panelConnection:Disconnect()
 		end
 	end, { placeKind })
 

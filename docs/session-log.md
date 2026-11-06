@@ -3622,3 +3622,49 @@ controls spec decision, then the raid pacing measurement.
     that must keep digests identical: slope proofs, `reservationsRemainSafe` re-checking
     every reservation per candidate, `findHostPOIReservation`, and validation (~2.4 s).
   - Republish the game place to ship this. The lobby is unchanged.
+
+## 2026-11-06 - Claude - Ore fuel buff, typing tick, UI hidden behind Settings and Guide
+
+- **Ask** (chat): "Coal should be giving more fuel than corpses, progression right now
+  feels too slow, the coal doesn't do much"; "add a typing sound effect to the tips in
+  the loading screen and the cutscene"; "when you open the settings or guide panel in
+  the game, all other ui is invisible until you close it. Use the same fabricator enter /
+  exit tweens".
+- **Fuel:** `GENERATOR.ORE_FUEL_CREDIT_MULTIPLIER = 2.5` at the intake, on top of the
+  1.5 buff. Coal Chunk 22.5 → 56.25, Fragment 4.5 → 11.25; corpses stay 30 / 52.5.
+  Map ore supply and digests are unchanged (raw values untouched).
+  [ShieldGenerator](systems/ShieldGenerator.md#ore-fuel-buff-2026-11-06).
+- **Typing tick:** SoundCues cue `ui_type_tick`, played per typed letter in the loading
+  tips and the run intro captions, thinned by `minInterval` 0.06 s. It uses the old
+  loading screen's `typeSound` (`122814710806711`) for now. Three new ElevenLabs takes
+  (3 requests) are in `assets/audio/sfx/ui_type_tick/` for the human to audition.
+  [LoadingScreen](systems/LoadingScreen.md), [RunIntro](systems/RunIntro.md#sound-effects).
+- **Panel focus:** a client-only `HUDPanelOpen` attribute. Main groups leave with
+  `GROUP_OUT` and come back with the fabricator-exit arrivals; health bars, spectate,
+  raid and onboarding guidance, item info, the banner, the generator hologram and touch
+  action buttons hide too. The crosshair (the pointer) and Roblox's thumbstick and
+  menus stay. Gamepad B closes. [HUDController](systems/HUDController.md#panels-step-7).
+- **Checks:**
+  - All 99 offline runners pass. New cases: ore credit from the real resource list,
+    panel focus, G and gamepad close, gamepad selection, forced closes clearing focus,
+    and the loader's safe SoundCues load.
+  - Studio: a Coal Fragment in `GameMap.FuelIntake` raised level-1 fuel by exactly
+    11.25 %. The Guide opened with G hid the HUD, hologram, banner and objective marker,
+    and closing brought them back. The console was clean of new errors. The tips fired
+    `ui_type_tick` voices on the loading screen; Studio's asset loads were stalled (3 of
+    128 sounds loaded), so the tick wasn't heard there.
+  - A fresh Claude reviewer found:
+    - a loader SoundCues require that could fail for the whole session (now loaded only
+      once it and its config replicate);
+    - touch action buttons left on screen (now hidden);
+    - the `?` pulse firing behind a panel;
+    - gamepad selection stranded on a hidden button;
+    - missing test cases.
+    All fixed.
+- **Open:**
+  - The human picks a `ui_type_tick` take (or keeps the old `typeSound`); then upload it
+    and swap the cue's asset ID.
+  - The tick and the hidden UI were not checked on a phone (Studio desktop only).
+  - Balance side effects to confirm by play: one Coal Chunk now covers the 50-fuel
+    restart, and bigger chunks waste more of their credit at each level-up.
+  - Republish the game place to ship this. The lobby is unchanged.

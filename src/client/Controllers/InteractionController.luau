@@ -2926,6 +2926,7 @@ function InteractionController.Init()
 		mountedItemInfoOverlay.SetSuppressed(
 			isCinematicActive()
 				or localPlayer:GetAttribute(tutorialConfig.CLIENT_COMPLETION_SEQUENCE_ACTIVE_ATTRIBUTE_NAME) == true
+				or localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.PANEL_OPEN) == true
 		)
 	end
 	updateItemInfoSuppression()
@@ -3011,6 +3012,7 @@ function InteractionController.Init()
 	localPlayer
 		:GetAttributeChangedSignal(tutorialConfig.CLIENT_COMPLETION_SEQUENCE_ACTIVE_ATTRIBUTE_NAME)
 		:Connect(updateItemInfoSuppression)
+	localPlayer:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.PANEL_OPEN):Connect(updateItemInfoSuppression)
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME):Connect(function()
 		if isCraftingActive() and not isCraftingOutputInteractionActive() then
 			primaryMouseHeld = false

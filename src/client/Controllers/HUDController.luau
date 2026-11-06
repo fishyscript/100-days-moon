@@ -37,6 +37,9 @@ local generatorMarker: BasePart? = nil
 local stage: Stage = HUDConfig.STAGES.OPENING
 local wholeVisible = false
 local resultsVisible = false
+-- Settings or Guide open: every Main group leaves as it does for the fabricator and comes back
+-- with the same arrivals on close. The ScreenGui stays up, since the panels are Main's siblings.
+local panelOpen = false
 local spectating = false
 local craftingOutput = false
 local warnedMissing = false
@@ -101,15 +104,21 @@ end
 -- Whether the gameplay HUD is showing at all. World UI that follows the HUD, such as the
 -- enemy health bars, reads this and listens to Changed.
 function HUDController.IsVisible(): boolean
-	return wholeVisible
+	return wholeVisible and not panelOpen
 end
 
--- This is stage eligibility; a group stays hidden until its view registers a piece.
-function HUDController.IsGroupVisible(group: Group): boolean
+-- Whether a group belongs on screen now, an open panel aside. HUDPanels keeps a panel open
+-- while its buttons are eligible, even though they hide behind it.
+function HUDController.IsGroupEligible(group: Group): boolean
 	return wholeVisible
 		and HUDConfig.STAGE_GROUPS[stage][group] == true
 		and not (spectating and HUDConfig.SPECTATING_HIDDEN[group] == true)
 		and (not craftingOutput or HUDConfig.CRAFTING_OUTPUT_GROUPS[group] == true)
+end
+
+-- This is stage eligibility; a group stays hidden until its view registers a piece.
+function HUDController.IsGroupVisible(group: Group): boolean
+	return not panelOpen and HUDController.IsGroupEligible(group)
 end
 
 -- Used by the guide attention pulse so it follows, rather than cancels, arrival.
@@ -536,15 +545,18 @@ local function refresh(forceChanged: boolean?): ()
 		and not ended
 		and not resultsVisible
 		and (not crafting or nextOutput)
+	local nextPanelOpen = localPlayer:GetAttribute(ATTRIBUTES.PANEL_OPEN) == true
 	local stateChanged = rootChanged
 		or nextStage ~= stage
 		or nextSpectating ~= spectating
 		or nextOutput ~= craftingOutput
 		or nextVisible ~= wholeVisible
+		or nextPanelOpen ~= panelOpen
 	stage = nextStage
 	spectating = nextSpectating
 	craftingOutput = nextOutput
 	wholeVisible = nextVisible
+	panelOpen = nextPanelOpen
 	applyVisibility()
 	if stateChanged or forceChanged then
 		changed:Fire()
@@ -677,6 +689,7 @@ function HUDController.Init(): ()
 			ATTRIBUTES.CRAFTING_PRESENTATION_ACTIVE,
 			ATTRIBUTES.CRAFTING_OUTPUT_ACTIVE,
 			ATTRIBUTES.RECAP_VISIBLE,
+			ATTRIBUTES.PANEL_OPEN,
 		}
 	do
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(function(): ()

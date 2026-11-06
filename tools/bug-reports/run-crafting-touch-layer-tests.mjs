@@ -13,7 +13,7 @@ type GuiLayer=any
 type LayerState=any
 type ButtonState=any
 local GameConfig={CRAFTING={ACTIVE_ATTRIBUTE_NAME="CraftingActive",OUTPUT_INTERACTION_ATTRIBUTE_NAME="OutputActive"},HUD={CROSSHAIR_OVERLAY={SCREEN_GUI_NAME="Crosshair"}},FOUNDATION={HUD={SCREEN_GUI_NAME="Foundation"}}}
-local HUDConfig={NAMES={SCREEN_GUI="HUD"}}
+local HUDConfig={NAMES={SCREEN_GUI="HUD"},ATTRIBUTES={PANEL_OPEN="HUDPanelOpen"}}
 local CONFIG={}
 local SCREEN_EFFECT={SCREEN_GUI_NAME="Effect"}
 local ITEM_INFO={SCREEN_GUI_NAME="Info"}

@@ -158,7 +158,7 @@ end, changed)
 local gui = assert(playerGui:FindFirstChild("HUDBanner"))
 gui.AbsoluteSize = vector2(800, 400)
 advance(0)
-local group = assert(gui:FindFirstChild("Banner"))
+local group = assert(gui:FindFirstChild("Banner", true))
 local title = group:FindFirstChild("Title"):FindFirstChild("Text")
 local subtitle = group:FindFirstChild("Subtitle"):FindFirstChild("Text")
 local fitPad = 1 + config.BANNER.FIT_PADDING_RATIO
@@ -475,7 +475,7 @@ local lateStop = environment.require("HUDBanner").Start(playerGui, function(): a
 	return root
 end, changed)
 advance(0)
-local lateGroup = assert(playerGui:FindFirstChild("HUDBanner")):FindFirstChild("Banner")
+local lateGroup = assert(playerGui:FindFirstChild("HUDBanner")):FindFirstChild("Banner", true)
 expect(lateGroup.Visible and not takeCues().raid_alarm, "a raid already running at join stays silent")
 lateStop()
 advance(10)

@@ -37,6 +37,13 @@ UserInputService.WindowFocusReleased = makeSignal()
 local focusedTextBox: any = nil
 local mousePosition = Vector2.new(0, 0)
 local lastInputType = Enum.UserInputType.MouseMovement
+-- One GuiService double, so tests can read the gamepad selection HUDPanels sets.
+local guiService: any = {
+	SelectedObject = nil,
+	IsTenFootInterface = function(_self: any): boolean
+		return false
+	end,
+}
 function UserInputService:GetFocusedTextBox(): any
 	return focusedTextBox
 end
@@ -99,11 +106,7 @@ local environment: any = setmetatable({
 			elseif name == "ReplicatedStorage" then
 				return moduleToken("ReplicatedStorage")
 			elseif name == "GuiService" then
-				return {
-					IsTenFootInterface = function(_self: any): boolean
-						return false
-					end,
-				}
+				return guiService
 			end
 			error("Unexpected service in local event-driven panels: " .. name)
 		end,
@@ -301,6 +304,8 @@ local function expectClosed(main: any, message: string): ()
 		expect(not frame.Visible and not closeOf(frame).Modal, message .. " " .. name)
 	end
 	expect(not panelCursorOpen, message .. " releases camera panel state")
+	expect(localPlayer:GetAttribute(ATTRIBUTES.PANEL_OPEN) == nil, message .. " clears panel focus")
+	expect(actions[CONFIG.CLOSE_ACTION_NAME] == nil, message .. " unbinds gamepad close")
 end
 local function guideRows(main: any): { any }
 	local rows = {}
@@ -1027,13 +1032,45 @@ expect(integratedStop ~= nil, "HUDController.Init starts production panels")
 expect(integratedRoot:FindFirstChild("ButtonsH").Visible, "Full stage exposes button group")
 press(button(integratedRoot, "GuideB"))
 expect(panel(integratedRoot, "GuideF").Visible, "Integrated Guide opens")
+-- Panel focus: the rest of the HUD, buttons included, leaves while a panel is open.
+expect(localPlayer:GetAttribute(ATTRIBUTES.PANEL_OPEN) == true, "An open panel sets the panel-focus attribute")
+expect(not actualController.IsVisible(), "World UI that follows the HUD hides behind an open panel")
+expect(
+	not actualController.IsGroupVisible("buttons") and actualController.IsGroupEligible("buttons"),
+	"Buttons stay eligible but hidden behind an open panel"
+)
+advance(HUDConfig.MOTION.GROUP_OUT.DURATION + 0.05)
+expect(not integratedRoot:FindFirstChild("ButtonsH").Visible, "The buttons fade out behind an open panel")
+expect(panel(integratedRoot, "GuideF").Visible, "Hiding the buttons keeps the panel open")
+action()
+expectClosed(integratedRoot, "G closes the Guide while its button is hidden")
+expect(localPlayer:GetAttribute(ATTRIBUTES.PANEL_OPEN) == nil, "Closing the panel clears panel focus")
+expect(actualController.IsVisible(), "World UI returns when the panel closes")
+expect(integratedRoot:FindFirstChild("ButtonsH").Visible, "The buttons return when the panel closes")
+press(button(integratedRoot, "SettingsB"))
+local closeAction = assert(actions[CONFIG.CLOSE_ACTION_NAME], "An open panel binds gamepad close")
+expect(closeAction.inputs[1] == CONFIG.CLOSE_KEY_CODE, "Gamepad close is bound to CLOSE_KEY_CODE")
+closeAction.callback(CONFIG.CLOSE_ACTION_NAME, Enum.UserInputState.Begin, {})
+advance(0)
+expectClosed(integratedRoot, "Gamepad B closes Settings")
+expect(actions[CONFIG.CLOSE_ACTION_NAME] == nil, "Closing unbinds gamepad close")
+-- A gamepad open moves selection to the panel's close button, since its own button hides.
+lastInputType = Enum.UserInputType.Gamepad1
+press(button(integratedRoot, "SettingsB"))
+expect(
+	guiService.SelectedObject == closeOf(panel(integratedRoot, "SettingsF")),
+	"A gamepad open selects the panel's close button"
+)
+assert(actions[CONFIG.CLOSE_ACTION_NAME]).callback(CONFIG.CLOSE_ACTION_NAME, Enum.UserInputState.Begin, {})
+advance(0)
+expect(guiService.SelectedObject == nil, "Closing the panel clears a selection inside it")
+lastInputType = Enum.UserInputType.MouseMovement
+press(button(integratedRoot, "GuideB"))
 localPlayer:SetAttribute(ATTRIBUTES.IS_ALIVE, false)
 advance(0)
-expect(
-	panel(integratedRoot, "GuideF").Visible and integratedRoot:FindFirstChild("ButtonsH").Visible,
-	"Spectating keeps panels and buttons available"
-)
+expect(panel(integratedRoot, "GuideF").Visible, "Spectating keeps an open panel")
 localPlayer:SetAttribute(ATTRIBUTES.IS_ALIVE, true)
+advance(0)
 expect(panel(integratedRoot, "GuideF").Visible, "Ordinary visibility refresh preserves open Guide")
 for _, attribute in
 	{

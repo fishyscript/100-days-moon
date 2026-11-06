@@ -586,6 +586,39 @@ Sources: [approved spec](../specs/new-game-hud.md#guide-and-settings-panels),
   the controller only hides panels when the whole HUD is hidden. Button
   eligibility, root removal, and external `HUD.Enabled`/`Main.Visible`
   hiding close them without reopening on return. Spectators retain access.
+- **Panel focus (2026-11-06).** The human asked that "when you open the settings or
+  guide panel in the game, all other ui is invisible until you close it. Use the same
+  fabricator enter / exit tweens" (chat). While a panel is open, HUDPanels sets the
+  client-only `HUDConfig.ATTRIBUTES.PANEL_OPEN` (`HUDPanelOpen`) on the local player.
+  - HUDController then reports every Main group as not visible, so pieces leave with
+    `GROUP_OUT` (`HINT_HIDE` for hints) and come back with the same per-group arrivals
+    as after the fabricator. Entering the fabricator cuts the HUD with `Main` hidden,
+    so its exit arrivals are the motion reused; the 0.15 s fade-out is new.
+  - `IsGroupEligible` is the old `IsGroupVisible` rule. An open panel stays while its
+    buttons are eligible, since they hide behind it; `G` still toggles the Guide, and
+    gamepad `ButtonB` (`PANELS.CLOSE_ACTION_NAME`) closes either panel.
+  - `IsVisible` is false too, so world health bars fade and SpectateHUD hides.
+  - Raid guidance, onboarding guidance and notices (as for the fabricator menu), item
+    info, the day/raid banner (through its `PanelFocus` frame), the generator hologram
+    (its own reveal) and the touch action buttons (`MobileActionButton`) hide on the
+    attribute.
+  - Kept on screen: the crosshair overlay and helmet reticle, which are the mouse
+    pointer, and Roblox's thumbstick, jump button and menus, so the player can still
+    move.
+  - A gamepad open selects the panel's close button, since the button it came from
+    hides; closing clears a selection left inside the panel. The `?` attention pulse
+    waits until the buttons are back.
+  - Sources: [HUDPanels](../../src/client/UI/HUD/HUDPanels.luau),
+    [HUDController](../../src/client/Controllers/HUDController.luau),
+    [HUDBanner](../../src/client/UI/HUD/HUDBanner.luau),
+    [SurvivalHUDController](../../src/client/Controllers/SurvivalHUDController.luau),
+    [RaidGuidanceController](../../src/client/Controllers/RaidGuidanceController.luau),
+    [FoundationApp](../../src/shared/UI/Foundation/FoundationApp.luau),
+    [InteractionController](../../src/client/Controllers/InteractionController.luau),
+    [MobileActionButton](../../src/client/UI/MobileActionButton.luau);
+    tests in [panels-tests.luau](../../tools/hud/panels-tests.luau). Studio
+    (2026-11-06): the Guide opened with `G` hid all of these and closing brought them
+    back.
 - Guide uses seven clones of one authored `H1`, with exact titles and body
   copy from `HUDConfig.GUIDE.SECTIONS`. All authored `H1` rows are hidden
   while bound; text styles remain intact. The existing list sorts clones
@@ -594,7 +627,8 @@ Sources: [approved spec](../specs/new-game-hud.md#guide-and-settings-panels),
   the artist's scale-sized rows. Touch scrolling exposes every row. Each
   body has a `UITextSizeConstraint` at `GUIDE_BODY_MAX_TEXT_RATIO` of the
   row height, so a short body doesn't scale up larger than the others. `G` uses `HUDConfig.GUIDE_KEY_CODE`, ignores a focused
-  TextBox, and acts only while the buttons group is visible.
+  TextBox, and acts only while the buttons group is visible, or eligible behind an
+  open panel.
 - Each open panel's `CloseB.Modal` is true. `SetHudPanelOpen` separately
   requests cursor release from CameraModeController, keeping its transparent
   stand-in Modal button, mouse behavior, custom cursor and hint state in

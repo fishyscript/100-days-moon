@@ -508,6 +508,7 @@ local function refreshGuidanceTarget(): ()
 		or localPlayer:GetAttribute("RunParticipant") ~= true
 		or localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) == true
 		or localPlayer:GetAttribute(GameConfig.CRAFTING.OUTPUT_INTERACTION_ATTRIBUTE_NAME) == true
+		or localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.PANEL_OPEN) == true
 		or not RaidGuidanceRules.IsGuidanceState(
 			Workspace:GetAttribute(RAID_ATTRIBUTES.STATE),
 			firstContact,

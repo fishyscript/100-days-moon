@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local CampHudRules = require(ReplicatedStorage.Shared.Modules.CampHudRules)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
@@ -161,6 +162,11 @@ local function createGeneratorSurface(playerGui: PlayerGui, gameMap: Instance): 
 		end
 		if not shouldShowGeneratorUI() then
 			reveal.SetVisible(false, true)
+			return
+		end
+		-- An open Settings or Guide panel hides it with its own reveal, back when it closes.
+		if localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.PANEL_OPEN) == true then
+			reveal.SetVisible(false, localPlayer:GetAttribute("ReducedHudMotion") == true)
 			return
 		end
 
@@ -363,6 +369,7 @@ local function createGeneratorSurface(playerGui: PlayerGui, gameMap: Instance): 
 	local constructionCameraConnection = localPlayer
 		:GetAttributeChangedSignal(GameConfig.RUN_OPENING.CONSTRUCTION.CAMERA.LOCAL_ACTIVE_ATTRIBUTE)
 		:Connect(updateOrbit)
+	local panelConnection = localPlayer:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.PANEL_OPEN):Connect(updateOrbit)
 	gameMap.ChildRemoved:Connect(function(child)
 		if child == boundRuntimeModel or child == boundVisualAnchor then
 			updateGeometry()
@@ -385,6 +392,7 @@ local function createGeneratorSurface(playerGui: PlayerGui, gameMap: Instance): 
 		readinessConnection:Disconnect()
 		cinematicConnection:Disconnect()
 		constructionCameraConnection:Disconnect()
+		panelConnection:Disconnect()
 		reveal.Destroy()
 		panel:Destroy()
 		if generatorPanel == panel then

@@ -355,7 +355,13 @@ local function syncVisibility(state: ButtonState): ()
 		and player:IsA("Player")
 		and player:GetAttribute(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME) == true
 		and player:GetAttribute(GameConfig.CRAFTING.OUTPUT_INTERACTION_ATTRIBUTE_NAME) == true
+	-- An open Settings or Guide panel hides the action buttons with the rest of the UI. Roblox's
+	-- own thumbstick and jump stay, so the player can still move.
+	local panelOpen = player ~= nil
+		and player:IsA("Player")
+		and player:GetAttribute(HUDConfig.ATTRIBUTES.PANEL_OPEN) == true
 	state.button.Visible = state.requestedVisible
+		and not panelOpen
 		and UserInputService.TouchEnabled
 		and jumpButton ~= nil
 		and isEffectivelyVisible(jumpButton, state.playerGui, allowHiddenTouchGui)
@@ -615,6 +621,15 @@ function MobileActionButton.BindToJump(button: GuiButton, placement: Placement):
 			end
 		end)
 	)
+	local owner = state.playerGui.Parent
+	if owner ~= nil and owner:IsA("Player") then
+		table.insert(
+			state.connections,
+			owner:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.PANEL_OPEN):Connect(function()
+				syncVisibility(state)
+			end)
+		)
+	end
 	local gameHUD = button:FindFirstAncestorWhichIsA("ScreenGui")
 	if gameHUD then
 		table.insert(

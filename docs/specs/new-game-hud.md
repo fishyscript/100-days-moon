@@ -113,6 +113,9 @@ StringValues holding the image IDs for each state. (Studio inspection,
 - `?` opens the Guide and `⚙` opens Settings. Each has its own Close
   button, and opening one closes the other.
 - The player can move while a panel is open.
+- Since 2026-11-06 the rest of the HUD, `?` and `⚙` included, hides behind an
+  open panel and returns when it closes (chat; see
+  [HUDController](../systems/HUDController.md#panels-step-7)).
 - The `?` button pulses 3 times the first time it appears, as the Field
   Manual button does today.
 

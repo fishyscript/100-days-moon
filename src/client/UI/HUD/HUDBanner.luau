@@ -41,12 +41,16 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui:SetAttribute("RaidCutsceneOverlay", true)
 	gui.Parent = playerGui
+	local panelFocus = Instance.new("Frame")
+	panelFocus.Name = "PanelFocus"
+	panelFocus.Size = UDim2.fromScale(1, 1)
+	inert(panelFocus, gui)
 	local group = Instance.new("CanvasGroup")
 	group.Name = "Banner"
 	group.AnchorPoint = Vector2.new(0.5, 0.5)
 	group.Position = UDim2.fromScale(0.5, CONFIG.CENTER_Y)
 	group.Visible = false
-	inert(group, gui)
+	inert(group, panelFocus)
 	local titleGroup = Instance.new("CanvasGroup")
 	titleGroup.Name = "Title"
 	inert(titleGroup, group)
@@ -448,8 +452,13 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 		end)
 	)
 	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout))
+	local function followPanel(): ()
+		panelFocus.Visible = player:GetAttribute(HUDConfig.ATTRIBUTES.PANEL_OPEN) ~= true
+	end
 	table.insert(connections, changed:Connect(layout))
+	table.insert(connections, player:GetAttributeChangedSignal(HUDConfig.ATTRIBUTES.PANEL_OPEN):Connect(followPanel))
 	layout()
+	followPanel()
 	refresh()
 	return function(): ()
 		alive = false

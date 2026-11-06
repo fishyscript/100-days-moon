@@ -470,6 +470,9 @@ return table.freeze({
 		-- Max body text size as a share of the row height, so short bodies match long ones.
 		GUIDE_BODY_MAX_TEXT_RATIO = 0.25,
 		GUIDE_ACTION_NAME = "HUDToggleGuide",
+		-- Gamepad B closes an open panel; its buttons hide while it is open.
+		CLOSE_ACTION_NAME = "HUDClosePanel",
+		CLOSE_KEY_CODE = Enum.KeyCode.ButtonB,
 		GUIDE_SCALE_NAME = "HUDGuideAttentionScale",
 		REDUCED_MOTION_ATTRIBUTE = "ReducedHudMotion",
 		MUSIC_ROW_NAME = "MusicH",
@@ -578,6 +581,9 @@ return table.freeze({
 		CRAFTING_PRESENTATION_ACTIVE = GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME,
 		CRAFTING_OUTPUT_ACTIVE = GameConfig.CRAFTING.OUTPUT_INTERACTION_ATTRIBUTE_NAME,
 		RECAP_VISIBLE = "HUDRunRecapVisible",
+		-- Client-only: true while the Settings or Guide panel is open (HUDPanels). Everything
+		-- else on screen hides behind it until it closes.
+		PANEL_OPEN = "HUDPanelOpen",
 	}),
 	RUN_ENDED_STATES = table.freeze(runEndedStates),
 	STAGES = STAGES,

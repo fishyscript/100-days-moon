@@ -34,9 +34,9 @@ type ShakeWindow = {
 
 return table.freeze({
 	ENABLED = true,
-	-- Studio only while the intro is still in development; the falling fireball is the last
-	-- stand-in.
-	USE_STAND_IN = true,
+	-- True keeps the intro Studio-only. Off since 2026-11-05: the human published and wants the
+	-- cutscene live; the falling fireball is still a stand-in.
+	USE_STAND_IN = false,
 	TEMPLATE_PATH = { "Assets", "Cinematics", "RunIntro" },
 
 	ATTRIBUTES = {

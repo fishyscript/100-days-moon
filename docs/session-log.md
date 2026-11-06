@@ -3494,3 +3494,28 @@ controls spec decision, then the raid pacing measurement.
     It looks like a saved-place versus Rojo sync leftover; deleting the stale copies or
     resyncing will fix it.
 - **Next:** release item 13, leaderboards.
+
+## 2026-11-05 - Claude - Pre-publish check, and the run intro in live servers
+
+- **Pre-publish check** (human: "double check that everything works" before publishing):
+  - **Offline:** all test runners pass. The type check shows no new errors in the 113
+    source files changed today.
+  - **Studio vs repo:** Studio's scripts match the repo (game 732, lobby 473). The game
+    place had four duplicate scripts left from a saved place plus a fresh Rojo sync. The
+    human said "Yes, delete them". One copy of each was deleted, and a temporary newline
+    edit proved Rojo still tracks the kept copies.
+  - **Studio playtests:** the game place ran intro, opening, raid and a normal win at
+    day 100. The lobby zones read INFINITE on 5 and 6. Neither console showed new errors.
+  - **Still there, not from today:** old copies of the footstep scripts under
+    `StarterPlayerScripts.PostProcessingGuiAssets` (their controllers ignore a second
+    start), the lobby's missing `IndexUI` (waiting on the artist), and the
+    `rbxassetid://203785492` asset error.
+- **Run intro live:** the human published, but the cutscene "plays in studio but not
+  the actual game". `RunIntroConfig.USE_STAND_IN` was still true, and that makes
+  `RunIntroSystem.shouldPlay` return `RunService:IsStudio()`. It is now false.
+  - Live servers play the intro when the template is in the place. It is, with both
+    Selene 12 models, and the intro assets are group-owned uploads.
+  - A Studio Play with fast mode off (the live path) played it through. The run intro
+    suites pass. Note: [RunIntro](systems/RunIntro.md).
+- **Next:** the human republishes the game place (the lobby is unchanged). Then release
+  item 13, leaderboards.

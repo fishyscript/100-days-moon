@@ -55,6 +55,15 @@ awful" and said didn't fit the HUD style (chat, 2026-10-19).
   - percent and status text
   - hair-space letter tracking
 
+## Handoff to the run intro (2026-11-05)
+
+The loader doesn't wait for its tips. It leaves once the client is loaded, the run is Active and the character exists. On a fresh server that is mostly map generation: "Playable took 16.7 s" in Studio, about one cycle of the six tips (around 18 s). That's why it looks as if it waits for every tip.
+
+Since 2026-11-05 it also holds while the run intro is still getting ready, so the cutscene starts as the screen leaves instead of seconds later (human, chat).
+- `LoadingTimeline.IsIntroPending` is the rule: a living run participant, not rejoining, in the opening's Blackout, with the intro Idle, Pending or unpublished.
+- `INTRO_HOLD_SECONDS` (8 s) caps the hold. It extends `recoveryDeadline`, so neither the readiness timeout nor the 45 s failsafe cuts it short.
+- The intro's `START_LEAD_SECONDS` covers this screen's exit; `RunIntroTimelineTests` keeps the two in step. See [RunIntro](RunIntro.md#order-at-the-start-of-a-run).
+
 ## Remotes and data
 
 None. Client only; it saves nothing.

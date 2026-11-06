@@ -539,7 +539,10 @@ local function applyCursorState(): ()
 			else Enum.MouseBehavior.LockCenter
 		if menuOpen then
 			UserInputService.MouseIconEnabled = true
-		elseif customCursorVisible then
+		elseif customCursorVisible and not (activeCinematicCamera ~= nil and gameplayCursorReleased) then
+			-- The custom cursor lives in the helmet HUD, which cinematics hide. When a cinematic
+			-- frees the mouse (the run intro's Skip), the system cursor is the only one left.
+			-- Other external cameras, such as crafting, keep the HUD and its custom cursor.
 			UserInputService.MouseIconEnabled = false
 		else
 			UserInputService.MouseIconEnabled = if gameplayCursorReleased then true else savedMouseIconEnabled

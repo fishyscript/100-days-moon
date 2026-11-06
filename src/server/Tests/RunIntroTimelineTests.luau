@@ -14,7 +14,17 @@ function Tests.Run(): { casesTested: number }
 	end
 	local config = GameConfig.RUN_INTRO
 	expect(near(Timeline.GetDurationSeconds(), 63.9), "the scene lasts 63.9 s")
-	expect(near(Timeline.GetLatestSeconds(), 70.25), "the longest Blackout covers the ready wait")
+	expect(near(Timeline.GetLatestSeconds(), 71.5), "the longest Blackout covers the ready wait")
+	-- The loading screen holds until the plan is published, then leaves; the lead must cover
+	-- its whole exit so the scene's first frame lands as it goes.
+	local loading = GameConfig.HUD.LOADING_SCREEN
+	local loaderExit = loading.READY_FILL_SECONDS
+		+ loading.MOTION.DETAIL_OUT.DURATION
+		+ loading.MOTION.EXIT.LINGER
+		+ loading.MOTION.EXIT.DURATION
+	expect(config.START_LEAD_SECONDS >= loaderExit, "the start lead covers the loading screen's exit")
+	expect(config.START_LEAD_SECONDS <= loaderExit + 0.5, "the start lead adds no noticeable wait after it")
+	expect(loading.INTRO_HOLD_SECONDS >= config.READY_TIMEOUT_SECONDS, "the loader holds through the ready wait")
 
 	local previousEnd = config.SHOTS[1].startsAt
 	for _, shot in config.SHOTS do

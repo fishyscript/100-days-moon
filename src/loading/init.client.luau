@@ -188,6 +188,7 @@ local function initializeReactScreen()
 	local GameConfig = require(expectChild(Config, "GameConfig") :: ModuleScript) :: any
 	local CONFIG = GameConfig.HUD.LOADING_SCREEN
 	local LoadingScreen = require(expectChild(script, "LoadingScreen") :: ModuleScript) :: any
+	local LoadingTimeline = require(expectChild(script, "LoadingTimeline") :: ModuleScript) :: any
 
 	if bootstrapAborted then
 		return
@@ -262,6 +263,7 @@ local function initializeReactScreen()
 	task.spawn(function()
 		local startedAt = os.clock()
 		local mapConfig = GameConfig.MAP_GENERATION
+		local introHoldUntil: number? = nil
 		while not finished do
 			local gameMap = Workspace:FindFirstChild("GameMap")
 			local attempt = if gameMap ~= nil then gameMap:GetAttribute(mapConfig.ATTRIBUTES.ATTEMPT) else nil
@@ -272,7 +274,8 @@ local function initializeReactScreen()
 			-- The first attempt can fail after the ordinary timeout. Keep polling
 			-- while generation is pending so its eventual retry remains covered.
 			if preparing or (type(attempt) == "number" and attempt > 1) then
-				recoveryDeadline = startedAt + mapConfig.RECOVERY.LOADING_TIMEOUT_SECONDS
+				recoveryDeadline =
+					math.max(recoveryDeadline or 0, startedAt + mapConfig.RECOVERY.LOADING_TIMEOUT_SECONDS)
 			end
 			local deadline = recoveryDeadline or (startedAt + CONFIG.READINESS_TIMEOUT_SECONDS)
 			if os.clock() >= deadline then
@@ -294,9 +297,39 @@ local function initializeReactScreen()
 			end
 
 			if game:IsLoaded() and lifecycleReady and runReady then
-				ready = true
-				render()
-				return
+				-- The run intro starts the moment this screen leaves: hold while the server is still
+				-- getting it ready, for at most INTRO_HOLD_SECONDS. The hold extends the deadlines
+				-- so neither timeout cuts it short.
+				local introPending = LoadingTimeline.IsIntroPending(GameConfig.RUN_INTRO, GameConfig.RUN_OPENING, {
+					runState = runState,
+					participant = localPlayer:GetAttribute("RunParticipant"),
+					rejoining = localPlayer:GetAttribute("RejoiningRun"),
+					alive = localPlayer:GetAttribute("IsAlive"),
+					phase = Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE),
+					introState = Workspace:GetAttribute(GameConfig.RUN_INTRO.ATTRIBUTES.STATE),
+				})
+				if introPending and introHoldUntil == nil then
+					introHoldUntil = os.clock() + CONFIG.INTRO_HOLD_SECONDS
+					local exitSeconds = CONFIG.READY_FILL_SECONDS
+						+ CONFIG.MOTION.DETAIL_OUT.DURATION
+						+ CONFIG.MOTION.EXIT.LINGER
+						+ CONFIG.MOTION.EXIT.DURATION
+					recoveryDeadline = math.max(
+						recoveryDeadline or (startedAt + CONFIG.READINESS_TIMEOUT_SECONDS),
+						(introHoldUntil :: number) + exitSeconds
+					)
+				end
+				local capped = introPending and os.clock() >= (introHoldUntil :: number)
+				if capped then
+					warn(
+						`[LoadingScreen] The run intro wasn't ready after {CONFIG.INTRO_HOLD_SECONDS} s; leaving anyway`
+					)
+				end
+				if not introPending or capped then
+					ready = true
+					render()
+					return
+				end
 			end
 
 			task.wait(CONFIG.READINESS_POLL_SECONDS)

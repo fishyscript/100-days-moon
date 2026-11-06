@@ -2227,6 +2227,10 @@ local GameConfig = {
 			INPUT_BLOCK_PRIORITY = 10000,
 			READINESS_TIMEOUT_SECONDS = 35,
 			READINESS_POLL_SECONDS = 0.05,
+			-- The run intro starts the moment this screen leaves, so a participant's screen holds
+			-- while the server gets the intro ready: at most this long, which covers its 6 s
+			-- ready wait (RUN_INTRO.READY_TIMEOUT_SECONDS) plus replication.
+			INTRO_HOLD_SECONDS = 8,
 			ENTRY_FADE_SECONDS = 0.28,
 
 			-- Layout: sizes are designed at 1920x1080 and scaled; phones floor at MIN_LAYOUT_SCALE,

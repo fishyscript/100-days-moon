@@ -98,6 +98,35 @@ function LoadingTimeline.RemainingSequenceSeconds(config: any, progress: number,
 	return if ready then seconds * config.READY_TIMING_SCALE else seconds
 end
 
+export type IntroSnapshot = {
+	runState: unknown,
+	participant: unknown,
+	rejoining: unknown,
+	alive: unknown,
+	phase: unknown,
+	introState: unknown,
+}
+
+-- Whether the run intro is still getting ready for this player. The intro starts the moment
+-- the loading screen leaves, so the screen holds while this is true. Only a living
+-- participant in the opening's Blackout waits; a decided intro (Playing, Off, Finished)
+-- or any later phase lets the screen go.
+function LoadingTimeline.IsIntroPending(intro: any, opening: any, snapshot: IntroSnapshot): boolean
+	if
+		snapshot.runState ~= "Active"
+		or snapshot.participant ~= true
+		or snapshot.rejoining == true
+		or snapshot.alive ~= true
+	then
+		return false
+	end
+	if snapshot.phase ~= nil and snapshot.phase ~= opening.PHASES.BLACKOUT then
+		return false
+	end
+	local state = snapshot.introState
+	return state == nil or state == intro.STATES.IDLE or state == intro.STATES.PENDING
+end
+
 function LoadingTimeline.Percent(progress: number): number
 	return math.clamp(math.floor(progress * 100), 0, 100)
 end

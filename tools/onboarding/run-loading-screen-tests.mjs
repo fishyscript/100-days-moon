@@ -116,6 +116,33 @@ expect(not string.find(Timeline.StatusText(CONFIG, 0.5), "Landing", 1, true), "N
 expect(Timeline.StatusText({ STATUS_FORMAT = "%s  %d%%", STATUS_PERCENT_FORMAT = "%d%%", STATUS_LOADING_TEXT = "Loading", STATUS_READY_TEXT = "Ready!" }, 0.5) == "Loading  50%", "A label still shows when set")
 expect(Timeline.StatusText(CONFIG, 1) == string.format(CONFIG.STATUS_FORMAT, CONFIG.STATUS_READY_TEXT, 100), "Ready status at 100%")
 expect(Timeline.Tracked("AB", 2) == "A" .. utf8.char(0x200A) .. utf8.char(0x200A) .. "B", "Hair-space tracking")
+
+-- The run intro starts as the screen leaves: hold only while it's still getting ready.
+local INTRO = { STATES = { OFF = "Off", IDLE = "Idle", PENDING = "Pending", PLAYING = "Playing", FINISHED = "Finished" } }
+local OPENING = { PHASES = { BLACKOUT = "Blackout" } }
+local function snapshot(overrides: any): any
+	local base: any = { runState = "Active", participant = true, rejoining = false, alive = true, phase = "Blackout", introState = "Pending" }
+	for key, value in overrides do base[key] = value end
+	return base
+end
+expect(Timeline.IsIntroPending(INTRO, OPENING, snapshot({})), "A pending intro holds the screen")
+expect(Timeline.IsIntroPending(INTRO, OPENING, snapshot({ introState = "Idle" })), "An idle intro holds the screen")
+local unpublished = snapshot({})
+unpublished.introState = nil
+expect(Timeline.IsIntroPending(INTRO, OPENING, unpublished), "An unpublished intro holds the screen")
+local noPhase = snapshot({})
+noPhase.phase = nil
+expect(Timeline.IsIntroPending(INTRO, OPENING, noPhase), "Blackout not yet published still holds")
+noPhase.introState = "Playing"
+expect(not Timeline.IsIntroPending(INTRO, OPENING, noPhase), "A started intro lets go even before the phase arrives")
+expect(not Timeline.IsIntroPending(INTRO, OPENING, snapshot({ introState = "Playing" })), "A started intro lets the screen go")
+expect(not Timeline.IsIntroPending(INTRO, OPENING, snapshot({ introState = "Off" })), "No intro lets the screen go")
+expect(not Timeline.IsIntroPending(INTRO, OPENING, snapshot({ introState = "Finished" })), "A finished intro lets the screen go")
+expect(not Timeline.IsIntroPending(INTRO, OPENING, snapshot({ phase = "CollectPickaxes" })), "A later phase lets the screen go")
+expect(not Timeline.IsIntroPending(INTRO, OPENING, snapshot({ runState = "Waiting" })), "Only an active run holds")
+expect(not Timeline.IsIntroPending(INTRO, OPENING, snapshot({ participant = false })), "A late arrival isn't held")
+expect(not Timeline.IsIntroPending(INTRO, OPENING, snapshot({ rejoining = true })), "A rejoining player isn't held")
+expect(not Timeline.IsIntroPending(INTRO, OPENING, snapshot({ alive = false })), "A dead player isn't held")
 print(string.format("PASS loading screen timeline, layout, stars, shooting stars, tips and status (%d assertions)", checks))
 `;
 const output = path.resolve("tmp/onboarding/loading-screen-tests.luau");

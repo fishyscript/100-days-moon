@@ -21,6 +21,10 @@ No packet listener or persistent write. Local APIs acquire/release external-came
 
 Additional direct config reads are `OXYGEN.MAX`, `OXYGEN.LOW_WARNING_RATIO`, `HUD.CONTROLS.CURSOR_SIZE`, `CRAFTING.ACTIVE_ATTRIBUTE_NAME`, and `CRAFTING.PRESENTATION_ATTRIBUTE_NAME`. [CameraModeController.luau](../../src/client/Controllers/CameraModeController.luau)
 
+## Cinematic cursor (2026-11-05)
+
+`applyCursorState` hides the system cursor while the helmet HUD's custom cursor is registered. During a cinematic that HUD is hidden, so when a cinematic camera (`activeCinematicCamera`) owns the view and the cursor is released (the run intro's Skip), the system cursor now shows. A locked cinematic still hides it. Other external cameras, such as the crafting station's, keep the helmet crosshair as their pointer, so the system cursor stays hidden there; a reviewer caught the double cursor in a first version keyed on any external camera. Checked in `tools/hud/hints-legacy-tests.luau`; the old code fails that check. The human reported "they can't see their cursor during the cutscene" (chat, 2026-11-05). Source: [CameraModeController](../../src/client/Controllers/CameraModeController.luau).
+
 ## Known issues
 
 - First person hides the torso, legs, feet and anything welded under them

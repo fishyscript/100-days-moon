@@ -67,7 +67,10 @@ return table.freeze({
 	POLL_SECONDS = 0.05,
 	READY_TIMEOUT_SECONDS = 6,
 	PRELOAD_TIMEOUT_SECONDS = 4,
-	START_LEAD_SECONDS = 0.35,
+	-- Lead from the server publishing the plan to the scene's first frame. It covers the
+	-- loading screen's exit (fill to 100%, details out, linger, fade: about 1.45 s) plus
+	-- replication, so the scene starts as the loader leaves (RunIntroTimelineTests checks it).
+	START_LEAD_SECONDS = 1.6,
 	REQUEST_MIN_INTERVAL_SECONDS = 0.25,
 	SKIP_ENABLED_AFTER_SECONDS = 1.5,
 	-- Catches hair and suit parts that arrive while the real characters are hidden.

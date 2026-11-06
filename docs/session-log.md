@@ -3519,3 +3519,51 @@ controls spec decision, then the raid pacing measurement.
     suites pass. Note: [RunIntro](systems/RunIntro.md).
 - **Next:** the human republishes the game place (the lobby is unchanged). Then release
   item 13, leaderboards.
+
+## 2026-11-05 - Claude - Loading screen to cutscene handoff, and the Skip cursor
+
+- **Ask** (after the live publish, chat):
+  - "the loading screen doesn't go away until all the tips have been displayed";
+  - "the cutscene starts a few seconds after you load in... remove this delay";
+  - then: "I don't mean keep players still till the intro, I just mean start the
+    cutscene right as they get out of the loading screen";
+  - "they can't see their cursor during the cutscene so it's difficult to click the
+    skip button".
+- **Found:**
+  - **Tips:** the loader doesn't wait for its tips. It waits for the run to start, and
+    on a fresh server that is mostly map generation ("Playable took 16.7 s" in Studio,
+    about one cycle of the six tips).
+  - **The gap:** the intro client sent its Ready vote only after the loader had gone,
+    then waited up to 4 s to preload. Studio on the live path measured 4.3 s between the
+    loader leaving and the first frame.
+  - **Cursor:** the helmet HUD's custom cursor kept the system cursor hidden while the
+    intro's Skip had freed the mouse, and cinematics hide that HUD.
+- **What changed:**
+  - **Ready vote:** `RunIntroController` votes Ready from a side task once it has
+    preloaded, while the loader is still up.
+  - **Loader hold:** the loader holds until the intro is Playing (or Off, Finished, past
+    Blackout) for a living participant. `LoadingTimeline.IsIntroPending` decides it,
+    with an 8 s cap (`INTRO_HOLD_SECONDS`) that extends its deadlines and warns if
+    reached.
+  - **Start lead:** `RUN_INTRO.START_LEAD_SECONDS` went from 0.35 to 1.6 s, to cover the
+    loader's exit.
+  - **Cursor:** `CameraModeController` shows the system cursor when a cinematic camera
+    frees the mouse.
+  - **Notes:** [RunIntro](systems/RunIntro.md#order-at-the-start-of-a-run),
+    [LoadingScreen](systems/LoadingScreen.md), [CameraMode](systems/CameraMode.md).
+- **Checks:**
+  - **Offline:** all 36 rules suites pass. The hints runner (322) passes, with its new
+    crafting and cinematic cursor cases failing against the old code. The loading screen
+    runner passes with the new hold cases, and so do the camera and presentation
+    runners.
+  - **Studio, live path (fast mode off):** the loader left 1.57 s after the plan was
+    published, the first frame came 0.02 s after it, and once Skip showed the cursor was
+    visible and free.
+  - **Fresh Claude reviewer:** it found a double cursor while crafting (the check keyed
+    on any external camera, now on the cinematic camera only), up to 4 s of Roblox UI
+    flicker on slow clients (Ready now goes from a side task), two loader tests that
+    passed nil overrides, and a deadline that could cut the loader's exit. All fixed.
+- **Open:**
+  - The loader still lasts as long as map generation plus the party wait. Shortening it
+    means speeding up map generation (target 10 s, about 17 s in Studio).
+  - Republish the game place to ship this. The lobby is unchanged.

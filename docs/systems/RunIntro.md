@@ -34,8 +34,13 @@ The order matters, because the loader, the fade and the lease all conflict:
 1. `Init` makes a plain black `RunIntroBackdrop` one order below the loader, then returns. It can't wait for anything, because `LifecycleReady` needs every `Init` to return.
 2. On `Off`, `Finished` or a phase past Blackout, the backdrop goes and nothing else happens.
 3. On `Pending`, the scene builds, then the shuttle's meshes, the music and streaming start loading behind the loader, bounded by `PRELOAD_TIMEOUT_SECONDS`.
-4. Once the loader has gone: fade overlay on, two frames for its React effects, backdrop off, then the camera and visibility leases. The lease can't come earlier: it would disable the loader and snapshot the CoreGui state the loader has suppressed.
-5. The client sends Ready. The server starts on all Ready, or after `READY_TIMEOUT_SECONDS`.
+4. The client sends Ready as soon as that's done, **while the loader is still up** (since 2026-11-05). The server starts on all Ready, or after `READY_TIMEOUT_SECONDS`, with the first frame `START_LEAD_SECONDS` (1.6 s) later.
+5. The loader holds until the intro is Playing (or Off, Finished, or past Blackout), at most `HUD.LOADING_SCREEN.INTRO_HOLD_SECONDS` (8 s). Its exit takes about 1.45 s, which the lead covers, so the scene starts as the loader leaves.
+6. Once the loader has gone: fade overlay on, two frames for its React effects, backdrop off, then the camera and visibility leases, and the render step. The lease can't come earlier: it would disable the loader and snapshot the CoreGui state the loader has suppressed.
+
+Before 2026-11-05, Ready waited for the loader to go, so the scene started seconds after it ("the cutscene starts a few seconds after you load in", human, chat). Studio on the live path measured a 4.3 s gap before the change. After it, the loader left 1.57 s after the server published the plan, and the first frame came 0.02 s after the loader was gone. Ready goes from a side task, so the overlay and leases still follow the loader within two frames even on a slow client.
+
+While Skip shows, the intro frees the mouse. `CameraModeController` then shows the system cursor, even though the helmet HUD (hidden during cinematics) has registered its custom cursor ("they can't see their cursor during the cutscene", human, chat, 2026-11-05). See [CameraMode](CameraMode.md).
 
 ## The last shot
 

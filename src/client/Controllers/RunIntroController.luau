@@ -846,6 +846,17 @@ local function prepare(current: Session)
 		preloaded = true
 	end)
 
+	-- Vote Ready as soon as streaming and preloading finish, even while the loading screen is
+	-- still up: it holds until the server starts the intro, so the scene begins as it leaves.
+	task.spawn(function()
+		while isLive(current) and not (streamed and preloaded) and os.clock() < deadline do
+			task.wait(CONFIG.POLL_SECONDS)
+		end
+		if isLive(current) and Workspace:GetAttribute(ATTRIBUTES.STATE) == STATES.PENDING then
+			Network.Packets.RunIntroRequest.send(Network.RunIntroAction.Ready)
+		end
+	end)
+
 	-- The lease would disable the loader and snapshot its suppressed CoreGui, and the fade
 	-- overlay draws over it, so all of that waits until it has gone.
 	while isLive(current) and not isLoaderGone() do
@@ -869,9 +880,6 @@ local function prepare(current: Session)
 	end
 	if not isLive(current) then
 		return
-	end
-	if Workspace:GetAttribute(ATTRIBUTES.STATE) == STATES.PENDING then
-		Network.Packets.RunIntroRequest.send(Network.RunIntroAction.Ready)
 	end
 	RunService:BindToRenderStep(RENDER_STEP, Enum.RenderPriority.Camera.Value + 5, render)
 end

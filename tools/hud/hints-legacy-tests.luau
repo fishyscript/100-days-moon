@@ -24,6 +24,7 @@ do
 	local panelOpen, resultsOpen = false, false
 	local hudPanelOpen = false
 	local appliedFirstPerson, externalCameraActive = true, false
+	local activeCinematicCamera: any = nil
 	local customCursorVisible, savedMouseIconEnabled = false, true
 	local toggleButton, modeGui: any = nil, nil
 	local CURSOR_TOGGLE_CONFIG = GameConfig.CAMERA.CURSOR_TOGGLE
@@ -190,6 +191,30 @@ do
 	)
 	CameraModeController.SetCursorUnlocked(true)
 	expect(button.Visible and button.Modal, "Explicit external-camera unlock retains visible Modal")
+	-- Crafting holds an external camera and keeps the helmet's crosshair as its pointer, so the
+	-- system cursor stays hidden.
+	customCursorVisible = true
+	applyCursorState()
+	expect(
+		not UserInputService.MouseIconEnabled and UserInputService.MouseBehavior == Enum.MouseBehavior.Default,
+		"A non-cinematic external camera keeps the custom cursor alone"
+	)
+	-- The run intro frees the mouse for Skip under a cinematic camera, which hides the helmet
+	-- HUD; the system cursor must show, and hide again when the intro re-locks.
+	activeCinematicCamera = {}
+	applyCursorState()
+	expect(
+		UserInputService.MouseIconEnabled and UserInputService.MouseBehavior == Enum.MouseBehavior.Default,
+		"A cinematic that frees the mouse shows the system cursor over the custom one"
+	)
+	CameraModeController.SetCursorUnlocked(false)
+	expect(
+		not UserInputService.MouseIconEnabled and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter,
+		"A locked cinematic keeps the cursor hidden"
+	)
+	CameraModeController.SetCursorUnlocked(true)
+	activeCinematicCamera = nil
+	customCursorVisible = false
 	externalCameraActive = false
 	appliedFirstPerson = false
 	CameraModeController.SetCursorUnlocked(true)

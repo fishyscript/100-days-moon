@@ -22,6 +22,16 @@ local UI = table.freeze({
 	PRESS_SCALE = 0.95,
 	COUNT_UP_SECONDS = 0.4,
 	TOAST_SECONDS = 2.6,
+	-- "X gifted you" notices (ShopNoticeUI), shown with the shop open or closed.
+	NOTICE_GUI_NAME = "ShopNoticeUI",
+	NOTICE_SECONDS = 4,
+	-- How long a notice that arrived before ShopNoticeUI waits for it.
+	NOTICE_GUI_WAIT_SECONDS = 30,
+	-- A Gift button or SEND GIFT that's waiting.
+	GIFT_BUSY_TRANSPARENCY = 0.4,
+	-- A picker row's name sits higher when a reason line shows under it.
+	PICKER_NAME_Y = 13,
+	PICKER_NAME_Y_WITH_REASON = 6,
 	TOAST_FADE_SECONDS = 0.2,
 	TOAST_POP_FROM_SCALE = 0.6,
 	-- How long an Open waits for the class menu or party picker to finish closing.
@@ -152,6 +162,33 @@ local COPY = table.freeze({
 		SaveFailed = "Couldn't save. Try again soon",
 	}),
 	CODE_REWARD = "Code redeemed! %s",
+	-- Gifting (docs/specs/lobby-shop-gifting.md "What players see").
+	GIFT = table.freeze({
+		PICK = "Pick who gets it",
+		CONFIRM = "Gift to %s for",
+		EMPTY = "Invite friends to send them gifts",
+		OWNS_PASS = "Already owns it",
+		CHECKING = "Checking...",
+		SENDING = "Sending your gift...",
+		SENT = "Gift sent to %s!",
+		SENT_SOMEONE = "Gift sent!",
+		RECEIVED = "%s gifted you %s!",
+		RETURNED = "Your gift couldn't be sent, so it's yours",
+		UNSET = "Not on sale yet",
+		PROMPT_FAILED = "Couldn't open the purchase. Try again",
+		COINS = "%s Coins",
+		RESULTS = table.freeze({
+			Refused = "That can't be gifted",
+			RecipientLeft = "They left the server",
+			NotReady = "Still loading. Try again in a moment",
+			SaveFailed = "Couldn't save. Try again",
+			RateLimited = "Wait a moment",
+			Owned = "Already owns it",
+			HasStarter = "Already has it",
+			Restricted = "Not available in their region",
+			Busy = "Your last gift is still on its way",
+		}),
+	}),
 })
 
 return table.freeze({

@@ -1,7 +1,8 @@
 # Lobby Shop Gifting
 
-Status: **approved** (human, chat, 2026-11-07: "Approve as is"). Server side
-built; the Gift button and picker wait for the Figma draft's review.
+Status: **approved** (human, chat, 2026-11-07: "Approve as is"). Server and
+client built; the Figma draft was approved ("Approve the design"). Waiting on
+the 12 "Gift:" products and a two-player playtest.
 
 ## Goal
 

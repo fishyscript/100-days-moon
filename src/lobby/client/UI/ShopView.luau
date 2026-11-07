@@ -29,6 +29,35 @@ export type Callbacks = {
 	onBuyProduct: (string) -> (),
 	onBuyPass: (string) -> (),
 	onRedeem: (string) -> (),
+	-- Gifting (docs/specs/lobby-shop-gifting.md): a card's Gift button, then
+	-- the picker's player rows, Send and close.
+	onGift: (string) -> (),
+	onPickPlayer: (number) -> (),
+	onSendGift: () -> (),
+	onClosePicker: () -> (),
+}
+
+-- One player in the gift picker.
+export type PickerRow = {
+	userId: number,
+	name: string,
+	headshot: string,
+	-- "Idle", "Selected" or "Unavailable" (with a reason).
+	state: string,
+	reason: string?,
+}
+
+export type PickerInfo = {
+	icon: string,
+	nameText: string,
+	contentsText: string,
+}
+
+export type PickerConfirm = {
+	lineText: string,
+	-- nil hides the Robux price (before a player is picked).
+	priceText: string?,
+	canSend: boolean,
 }
 
 export type View = {
@@ -46,6 +75,14 @@ export type View = {
 	HoldCoins: (self: View, value: number) -> (),
 	ReleaseCoins: (self: View) -> (),
 	PopLucky: (self: View) -> (),
+	-- The gift picker; all no-ops when ShopUI has no GiftH.
+	HasPicker: (self: View) -> boolean,
+	OpenPicker: (self: View, info: PickerInfo) -> (),
+	ClosePicker: (self: View) -> (),
+	IsPickerOpen: (self: View) -> boolean,
+	SetPickerRows: (self: View, rows: { PickerRow }) -> (),
+	SetPickerConfirm: (self: View, confirm: PickerConfirm) -> (),
+	SetPickerStatus: (self: View, text: string) -> (),
 	Destroy: (self: View) -> (),
 }
 
@@ -63,8 +100,10 @@ type CardNodes = {
 	burst: any?,
 	ribbon: any?,
 	alert: any?,
+	gift: any?,
 	key: string,
 	enabled: boolean,
+	giftEnabled: boolean,
 }
 
 local ShopView = {}
@@ -202,6 +241,9 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 	local connections: { RBXScriptConnection } = {}
 	-- Each animated property's resting value, restored when loops stop.
 	local bases: { [any]: { [string]: any } } = {}
+	-- Card button positions from the tree, for the Gift button's layouts.
+	local layoutBases: { [any]: UDim2 } = {}
+	local pickerOpen = false
 	-- Each price label's number layout; words like "Delivering..." widen it.
 	local textLayouts: { [any]: { Position: UDim2, Size: UDim2, TextXAlignment: Enum.TextXAlignment } } = {}
 	-- The text each contents list was last built from.
@@ -256,6 +298,8 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 
 	local function bindCard(frame: any, key: string, onBuy: ((string) -> ())?): CardNodes
 		local nodes: CardNodes = {
+			gift = nil,
+			giftEnabled = false,
 			frame = frame,
 			icon = find(frame, "MidH.Icon") or find(frame, "Body.Icon"),
 			rays = find(frame, "BackH.Rays"),
@@ -317,6 +361,22 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 			connect(buy.Activated, function()
 				if nodes.enabled and open then
 					onBuy(nodes.key)
+				end
+			end)
+		end
+		local gift = find(frame, "GiftB")
+		if gift then
+			nodes.gift = gift
+			-- Where Buy, Owned and Gift sit when the item can be gifted.
+			for _, child in { gift, buy, find(frame, "OwnedT") } do
+				if child then
+					layoutBases[child] = child.Position
+				end
+			end
+			pressable(gift)
+			connect(gift.Activated, function()
+				if nodes.giftEnabled and open and not pickerOpen then
+					callbacks.onGift(nodes.key)
 				end
 			end)
 		end
@@ -462,6 +522,33 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 			text.Position = UDim2.new(0, 0, base.Position.Y.Scale, base.Position.Y.Offset)
 			text.Size = UDim2.new(1, 0, base.Size.Y.Scale, base.Size.Y.Offset)
 			text.TextXAlignment = Enum.TextXAlignment.Center
+		end
+	end
+
+	-- Shows or hides the Gift button. Without it, a stacked Buy (coin and Lucky
+	-- packs) drops into the Gift button's place, and a side-by-side Buy or
+	-- Owned (Starter Pack, passes) moves to the middle.
+	local function setGift(nodes: CardNodes, card: Card)
+		local gift = nodes.gift
+		if gift == nil then
+			return
+		end
+		gift.Visible = card.giftable
+		nodes.giftEnabled = card.giftable and not card.giftBusy
+		gift.BackgroundTransparency = if card.giftBusy then UI.GIFT_BUSY_TRANSPARENCY else 0
+		local giftBase: UDim2 = layoutBases[gift]
+		for _, child in { nodes.buy, find(nodes.frame, "OwnedT") } do
+			local base: UDim2? = if child then layoutBases[child] else nil
+			if child and base then
+				if card.giftable then
+					child.Position = base
+				elseif giftBase.Y.Offset > base.Y.Offset then
+					child.Position = giftBase
+				else
+					local width = nodes.frame.Size.X.Offset
+					child.Position = UDim2.new(0, (width - child.Size.X.Offset) / 2, base.Y.Scale, base.Y.Offset)
+				end
+			end
 		end
 	end
 
@@ -805,6 +892,7 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 		end
 		open = false
 		stopPage()
+		view:ClosePicker()
 		closeToken += 1
 		local token = closeToken
 		feedback:Tween(dim, UI.CLOSE_SECONDS, QUAD, IN, { BackgroundTransparency = 1 })
@@ -849,6 +937,7 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 			setRibbon(nodes, card)
 			setPrice(nodes, card.price)
 			fill(nodes, card)
+			setGift(nodes, card)
 		end
 		for key, nodes in store do
 			if not shown[key] then
@@ -880,6 +969,7 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 			fillLines(starterLines, starterBig, nil, starter)
 			setRibbon(starterNodes, starter)
 			setPrice(starterNodes, starter.price)
+			setGift(starterNodes, starter)
 		end
 		if starterNodes.alert then
 			starterNodes.alert.Visible = next.alerts.starter
@@ -1083,6 +1173,171 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 		end
 		table.clear(connections)
 		counter:Destroy()
+	end
+
+	-- The gift picker (Figma "Gift picker"). Optional: a ShopUI built before
+	-- gifting has no GiftH, and gifting then stays off.
+	local giftH = find(shop, "GiftH")
+	local giftF = find(giftH, "GiftF")
+	local pickerClose = find(giftF, "CloseB")
+	local pickerIcon = find(giftF, "ItemH.Icon")
+	local pickerName = find(giftF, "ItemH.NameT")
+	local pickerContents = find(giftF, "ItemH.ContentsT")
+	local pickerList = find(giftF, "ListH")
+	local playerTemplate = find(pickerList, "PlayerTemplateH")
+	local pickerEmpty = find(giftF, "EmptyT")
+	local pickerStatus = find(giftF, "StatusT")
+	local confirmLine = find(giftF, "ConfirmH.LineH.T")
+	local confirmRobux = find(giftF, "ConfirmH.LineH.Robux")
+	local confirmPrice = find(giftF, "ConfirmH.LineH.PriceT")
+	local sendB = find(giftF, "ConfirmH.SendB")
+	local hasPicker = giftH ~= nil
+		and pickerClose ~= nil
+		and pickerList ~= nil
+		and playerTemplate ~= nil
+		and confirmLine ~= nil
+		and sendB ~= nil
+	local pickerRows: { [number]: any } = {}
+	local pickerScale = if giftF then scaleOf(giftF, "PopScale") else nil
+	local canSend = false
+	if hasPicker then
+		giftH.Visible = false
+		playerTemplate.Visible = false
+		pressable(sendB)
+		pressable(pickerClose)
+		connect(sendB.Activated, function()
+			if pickerOpen and canSend then
+				callbacks.onSendGift()
+			end
+		end)
+		connect(pickerClose.Activated, function()
+			if pickerOpen then
+				callbacks.onClosePicker()
+			end
+		end)
+	end
+
+	function view.HasPicker(_self: View): boolean
+		return hasPicker
+	end
+
+	function view.IsPickerOpen(_self: View): boolean
+		return pickerOpen
+	end
+
+	function view.OpenPicker(_self: View, info: PickerInfo)
+		if not hasPicker then
+			return
+		end
+		pickerOpen = true
+		if pickerIcon then
+			pickerIcon.Image = info.icon
+		end
+		if pickerName then
+			pickerName.Text = info.nameText
+		end
+		if pickerContents then
+			pickerContents.Text = info.contentsText
+		end
+		if pickerStatus then
+			pickerStatus.Text = ""
+		end
+		giftH.Visible = true
+		if pickerScale then
+			pickerScale.Scale = if feedback:IsReduced() then 1 else UI.OPEN_FROM_SCALE
+			feedback:Tween(pickerScale, UI.OPEN_SECONDS, BACK, OUT, { Scale = 1 })
+		end
+	end
+
+	function view.ClosePicker(_self: View)
+		if not hasPicker then
+			return
+		end
+		pickerOpen = false
+		giftH.Visible = false
+		for userId, row in pickerRows do
+			row:Destroy()
+			pickerRows[userId] = nil
+		end
+	end
+
+	function view.SetPickerRows(_self: View, rows: { PickerRow })
+		if not hasPicker then
+			return
+		end
+		local shown: { [number]: boolean } = {}
+		for index, data in rows do
+			local row = pickerRows[data.userId]
+			if row == nil then
+				row = playerTemplate:Clone()
+				row.Name = `Player_{data.userId}`
+				row.Parent = pickerList
+				pickerRows[data.userId] = row
+				local userId = data.userId
+				-- Not kept in `connections`: destroying the row disconnects it.
+				row.Activated:Connect(function()
+					if pickerOpen and row:GetAttribute("Pickable") == true then
+						callbacks.onPickPlayer(userId)
+					end
+				end)
+			end
+			shown[data.userId] = true
+			row.LayoutOrder = index
+			row.Visible = true
+			local art = find(row, `{data.state}V`) or find(row, "IdleV")
+			if art then
+				row.Image = art.Value
+			end
+			row:SetAttribute("Pickable", data.state ~= "Unavailable")
+			local name, reason, headshot = find(row, "NameT"), find(row, "ReasonT"), find(row, "Headshot")
+			if name then
+				name.Text = data.name
+				name.Position = UDim2.fromOffset(
+					name.Position.X.Offset,
+					if data.reason then UI.PICKER_NAME_Y_WITH_REASON else UI.PICKER_NAME_Y
+				)
+			end
+			if reason then
+				reason.Visible = data.reason ~= nil
+				reason.Text = data.reason or ""
+			end
+			if headshot then
+				headshot.Image = data.headshot
+			end
+		end
+		for userId, row in pickerRows do
+			if not shown[userId] then
+				row:Destroy()
+				pickerRows[userId] = nil
+			end
+		end
+		if pickerEmpty then
+			pickerEmpty.Visible = #rows == 0
+			pickerEmpty.Text = COPY.GIFT.EMPTY
+		end
+	end
+
+	function view.SetPickerConfirm(_self: View, confirm: PickerConfirm)
+		if not hasPicker then
+			return
+		end
+		confirmLine.Text = confirm.lineText
+		if confirmRobux then
+			confirmRobux.Visible = confirm.priceText ~= nil
+		end
+		if confirmPrice then
+			confirmPrice.Visible = confirm.priceText ~= nil
+			confirmPrice.Text = confirm.priceText or ""
+		end
+		canSend = confirm.canSend
+		sendB.Interactable = confirm.canSend
+		sendB.BackgroundTransparency = if confirm.canSend then 0 else UI.GIFT_BUSY_TRANSPARENCY
+	end
+
+	function view.SetPickerStatus(_self: View, statusText: string)
+		if pickerStatus then
+			pickerStatus.Text = statusText
+		end
 	end
 
 	-- Start closed on the first tab.

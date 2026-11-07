@@ -38,6 +38,8 @@ local A = {
 	coinsPod = "rbxassetid://76551818692329",
 	twoTimesCoins = "rbxassetid://76897957732290",
 	lucky5 = "rbxassetid://73711962476448",
+	-- The gift icon (assets/ui/icons/shop/png/Gift.png); ShopConfig.ART.GIFT.
+	gift = "rbxassetid://GIFT_ICON_ID",
 }
 local C = {
 	white = Color3.fromRGB(255, 255, 255),
@@ -207,6 +209,40 @@ local function buyButton(name: string, parent: Instance, x: number, y: number, w
 	local left = (w - groupWidth) / 2
 	image("Robux", button, left, (h - 20) / 2, 20, 20, A.robux, { ZIndex = 2 })
 	text("T", button, left + 25, (h - 21) / 2, 44, 21, price, 17, "Black", C.white, "L", { ZIndex = 2 })
+	sweep(button)
+	return button
+end
+
+-- The pink Gift button (docs/specs/lobby-shop-gifting.md, Figma Shop/GiftB):
+-- a square icon button, or a wide one with a label.
+local function giftButton(name: string, parent: Instance, x: number, y: number, w: number, label: string?): any
+	local button = make(
+		"TextButton",
+		name,
+		parent,
+		with(rect(x, y, w, 44), {
+			Text = "",
+			AutoButtonColor = false,
+			BackgroundTransparency = 0,
+			BackgroundColor3 = C.white,
+			ClipsDescendants = true,
+		})
+	)
+	corner(button, 4)
+	stroke(button, Color3.fromHex("2A0F22"), 2)
+	make("UIGradient", "UIGradient", button, {
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.fromHex("FF62C4"), Color3.fromHex("FF4F7A")),
+	})
+	if label then
+		local iconSize = 24
+		local labelWidth = if #label > 4 then 86 else 40
+		local left = (w - (iconSize + 5 + labelWidth)) / 2
+		image("Icon", button, left, 10, iconSize, iconSize, A.gift, { ZIndex = 2 })
+		text("T", button, left + iconSize + 5, 11.5, labelWidth, 21, label, 15, "Black", C.white, "L", { ZIndex = 2 })
+	else
+		image("Icon", button, 8, 8, 28, 28, A.gift, { ZIndex = 2 })
+	end
 	sweep(button)
 	return button
 end
@@ -488,7 +524,8 @@ local function build(): ScreenGui
 	list(starterContents, Enum.FillDirection.Vertical, 7)
 	contentLine(starterContents, 1, A.coin, "750 Coins", false)
 	contentLine(starterContents, 2, A.lucky, "3 Lucky Rerolls", false)
-	buyButton("BuyB", starter, 56.5, 194, 170, 44, "99")
+	buyButton("BuyB", starter, 41.5, 194, 150, 44, "99")
+	giftButton("GiftB", starter, 197.5, 194, 44)
 	glints(starter, 18.5, 65.5, 96)
 	ribbon(starter, "ONE TIME ONLY", false, true)
 	alert(starter, 268, -8, true)
@@ -541,7 +578,8 @@ local function build(): ScreenGui
 	local amount = frame("AmountH", coinBody, 0, 104, 76, 23)
 	image("Coin", amount, 4, 1.5, 20, 20, A.coin)
 	text("AmountT", amount, 28, 0, 48, 23, "750", 19, "Black", C.white, "L")
-	buyButton("BuyB", coinItem, 8, 194, 92, 44, "249")
+	buyButton("BuyB", coinItem, 8, 146, 92, 44, "249")
+	giftButton("GiftB", coinItem, 8, 196, 92, "GIFT")
 	glints(coinItem, 16, 34, 76)
 	burst(coinItem, 52, 24, 54, "+20%", false, 9.5)
 	ribbon(coinItem, "POPULAR", false, false)
@@ -572,12 +610,13 @@ local function build(): ScreenGui
 			TextYAlignment = Enum.TextYAlignment.Top,
 		}
 	)
-	buyButton("BuyB", passItem, 18, 194, 150, 44, "349")
-	local owned = image("OwnedT", passItem, 18, 194, 150, 44, "rbxassetid://85291385908161", {
+	buyButton("BuyB", passItem, 18, 194, 100, 44, "349")
+	local owned = image("OwnedT", passItem, 18, 194, 100, 44, "rbxassetid://85291385908161", {
 		ScaleType = Enum.ScaleType.Stretch,
 		Visible = false,
 	})
-	text("T", owned, 0, 11.5, 150, 21, "OWNED", 15, "Black", C.white)
+	text("T", owned, 0, 11.5, 100, 21, "OWNED", 15, "Black", C.white)
+	giftButton("GiftB", passItem, 124, 194, 44)
 	glints(passItem, 51, 12, 84)
 	ribbon(passItem, "POPULAR", false, false)
 
@@ -604,7 +643,8 @@ local function build(): ScreenGui
 	local luckyBody = frame("Body", luckyItem, 18, 12, 80, 110)
 	image("Icon", luckyBody, 0, 0, 80, 80, A.lucky5, { ZIndex = 3 })
 	text("AmountT", luckyBody, 0, 86, 80, 24, "x5", 20, "Black", C.white)
-	buyButton("BuyB", luckyItem, 8, 184, 100, 44, "119")
+	buyButton("BuyB", luckyItem, 8, 136, 100, 44, "119")
+	giftButton("GiftB", luckyItem, 8, 186, 100, "GIFT")
 	glints(luckyItem, 18, 12, 80)
 	burst(luckyItem, 62, 2, 54, "18%\nOFF", false, 9.5)
 	local odds = frame("OddsH", row, 374, 0, 198, 240)
@@ -681,10 +721,160 @@ local function build(): ScreenGui
 	image("Icon", toast, 35.5, 4, 32, 32, A.coin, { ZIndex = 11 })
 	text("T", toast, 75.5, 9.5, 130, 21, "+750 Coins", 17, "Black", C.white, "L", { ZIndex = 11 })
 
+	-- The gift picker (Figma "Phone 844×390 · Gift picker"): GiftH holds the dim
+	-- and the GiftF panel, so one Visible shows both. Above the pages, under ToastH.
+	local giftH = frame("GiftH", shop, 0, 0, 796, 374, { Visible = false, ZIndex = 8 })
+	frame("GiftDimF", giftH, -400, -400, 0, 0, {
+		Size = UDim2.new(1, 800, 1, 800),
+		BackgroundTransparency = 0.45,
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		Active = true,
+		ZIndex = 8,
+	})
+	local giftF = image("GiftF", giftH, 188, 11, 420, 352, A.paper, { ScaleType = Enum.ScaleType.Stretch, ZIndex = 9 })
+	local giftTop = frame("Top", giftF, 0, 6, 420, 40, { ZIndex = 9 })
+	image("Arrows", giftTop, 95, 7, 230, 26, A.arrows, { ScaleType = Enum.ScaleType.Stretch, ZIndex = 9 })
+	text("T", giftTop, 0, 6, 420, 27, "SEND A GIFT", 20, "Black", C.dark, nil, { ZIndex = 10 })
+	local giftClose = make(
+		"TextButton",
+		"CloseB",
+		giftF,
+		with(rect(372, 4, 44, 44), { Text = "", AutoButtonColor = false, ZIndex = 10 })
+	)
+	local giftCloseBox = frame("Box", giftClose, 6, 6, 32, 32, {
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromHex("4A1D24"),
+		ZIndex = 10,
+	})
+	corner(giftCloseBox, 4)
+	stroke(giftCloseBox, Color3.fromHex("E5304A"), 2)
+	text("T", giftCloseBox, 0, 7.5, 32, 17, "X", 14, "Black", C.white, nil, { ZIndex = 10 })
+	local item = frame("ItemH", giftF, 24, 74, 372, 40, { ZIndex = 9 })
+	image("Icon", item, 0, 0, 40, 40, A.coinsPod, { ZIndex = 10 })
+	text("NameT", item, 48, 3, 320, 19, "Cargo Pod", 15, "Black", C.dark, "L", { ZIndex = 10 })
+	text(
+		"ContentsT",
+		item,
+		48,
+		22,
+		320,
+		15,
+		"750 Coins",
+		12,
+		"SemiBold",
+		Color3.fromHex("55585F"),
+		"L",
+		{ ZIndex = 10 }
+	)
+	local playerList = make(
+		"ScrollingFrame",
+		"ListH",
+		giftF,
+		with(rect(24, 122, 372, 150), {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			ScrollBarThickness = 4,
+			ScrollBarImageColor3 = C.dark,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+			ZIndex = 9,
+		})
+	)
+	list(playerList, Enum.FillDirection.Vertical, 6)
+	local playerRow = make(
+		"ImageButton",
+		"PlayerTemplateH",
+		playerList,
+		with(rect(0, 0, 366, 44), {
+			Image = A.rowIdle,
+			ScaleType = Enum.ScaleType.Stretch,
+			AutoButtonColor = false,
+			Visible = false,
+			ZIndex = 10,
+		})
+	)
+	make("StringValue", "IdleV", playerRow, { Value = A.rowIdle })
+	make("StringValue", "SelectedV", playerRow, { Value = A.rowSelected })
+	make("StringValue", "UnavailableV", playerRow, { Value = A.rowGrey })
+	local headshot = image("Headshot", playerRow, 8, 6, 32, 32, "", {
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromHex("C9CDD4"),
+		ZIndex = 11,
+	})
+	make("UICorner", "UICorner", headshot, { CornerRadius = UDim.new(1, 0) })
+	stroke(headshot, C.navy, 2)
+	text("NameT", playerRow, 50, 13, 300, 18, "Player", 14, "Black", C.dark, "L", { ZIndex = 11 })
+	text("ReasonT", playerRow, 50, 27, 300, 13, "", 10, "SemiBold", Color3.fromHex("6B6F78"), "L", {
+		Visible = false,
+		ZIndex = 11,
+	})
+	text("EmptyT", giftF, 24, 160, 372, 40, "Invite friends to send them gifts", 14, "ExtraBold", C.dark, nil, {
+		Visible = false,
+		ZIndex = 10,
+	})
+	text("StatusT", giftF, 24, 270, 372, 16, "", 12, "ExtraBold", Color3.fromHex("C0392B"), nil, { ZIndex = 10 })
+	local confirm = frame("ConfirmH", giftF, 24, 288, 372, 44, { ZIndex = 9 })
+	local line = frame("LineH", confirm, 0, 0, 216, 44, { ZIndex = 9 })
+	make("UIListLayout", "UIListLayout", line, {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+	})
+	local confirmText = text("T", line, 0, 0, 0, 18, "Pick who gets it", 14, "ExtraBold", C.dark, "L", {
+		AutomaticSize = Enum.AutomaticSize.X,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		LayoutOrder = 1,
+		ZIndex = 10,
+	})
+	-- A long display name is cut, so the line never runs under SEND GIFT.
+	make("UISizeConstraint", "UISizeConstraint", confirmText, { MaxSize = Vector2.new(150, 18) })
+	image("Robux", line, 0, 0, 20, 20, A.robux, { LayoutOrder = 2, ZIndex = 10 })
+	text("PriceT", line, 0, 0, 0, 20, "249", 16, "Black", C.dark, "L", {
+		AutomaticSize = Enum.AutomaticSize.X,
+		LayoutOrder = 3,
+		ZIndex = 10,
+	})
+	local send = giftButton("SendB", confirm, 222, 0, 150, "SEND GIFT")
+	send.ZIndex = 10
+
+	gui.Parent = StarterGui
+	return gui
+end
+
+-- "X gifted you" notices (Figma "Gift received (shop closed)"): their own
+-- ScreenGui, so they show with the shop closed.
+local function buildNotice(): ScreenGui
+	local old = StarterGui:FindFirstChild("ShopNoticeUI")
+	if old then
+		old:Destroy()
+	end
+	local gui = make("ScreenGui", "ShopNoticeUI", nil, {
+		Enabled = true,
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 31,
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+	})
+	local notice = make("ImageLabel", "NoticeH", gui, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 10),
+		Size = UDim2.fromOffset(340, 46),
+		Image = A.toastBar,
+		ScaleType = Enum.ScaleType.Stretch,
+		Visible = false,
+	})
+	make("UIScale", "PopScale", notice, { Scale = 1 })
+	image("Icon", notice, 18, 8, 30, 30, A.gift)
+	text("T", notice, 56, 12.5, 270, 21, "Alex gifted you 750 Coins!", 15, "Black", C.white, "L", {
+		TextScaled = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
 	gui.Parent = StarterGui
 	return gui
 end
 
 local gui = build()
-local count = #gui:GetDescendants()
-return `ShopUI built: {count} descendants`
+local notice = buildNotice()
+return `ShopUI built: {#gui:GetDescendants()} descendants; ShopNoticeUI {#notice:GetDescendants()}`

@@ -315,6 +315,8 @@ return table.freeze({
 		CLOCK = "rbxassetid://126281429302338",
 		BURST = "rbxassetid://95126250815973",
 		GLINT = "rbxassetid://119296172898183",
+		-- The Gift button and notice icon (assets/ui/icons/shop/png/Gift.png).
+		GIFT = "",
 		RAYS = "rbxassetid://86719103207689",
 		PATTERN = "rbxassetid://119525437042782",
 	}),

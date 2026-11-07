@@ -34,6 +34,8 @@ export type Inputs = {
 	productPrices: Prices,
 	passPrices: Prices,
 	buying: Buying,
+	-- A gift is being prompted or sent: every Gift button waits.
+	gifting: boolean?,
 	now: number,
 	-- Studio only: show products and passes whose id is still 0, at their base price.
 	previewUnset: boolean,
@@ -67,6 +69,12 @@ export type Card = {
 	descText: string?,
 	price: Price,
 	owned: boolean,
+	-- The Gift button: shown when the item can be gifted and its "Gift:"
+	-- product exists (or in the Studio preview, where `giftUnset` is true).
+	giftable: boolean,
+	giftUnset: boolean,
+	-- Another gift is being prompted or sent: the button shows but waits.
+	giftBusy: boolean,
 }
 
 export type Deal = Card & {
@@ -197,6 +205,13 @@ local function price(
 	return { text = tostring(loaded), enabled = true, unset = false }
 end
 
+local function setGift(card: Card, inputs: Inputs)
+	local id = ShopConfig.GIFT_PRODUCTS[card.key]
+	card.giftable = id ~= nil and (id ~= 0 or inputs.previewUnset)
+	card.giftUnset = id == 0
+	card.giftBusy = inputs.gifting == true
+end
+
 local function ribbon(card: Card, kind: string?)
 	if kind ~= nil then
 		card.ribbonText = COPY.RIBBONS[kind]
@@ -238,8 +253,12 @@ local function productCard(key: string, inputs: Inputs, restricted: boolean): Ca
 		descText = nil,
 		price = itemPrice,
 		owned = false,
+		giftable = false,
+		giftUnset = false,
+		giftBusy = false,
 	}
 	ribbon(card, definition.ribbon)
+	setGift(card, inputs)
 	return card
 end
 
@@ -267,9 +286,47 @@ local function passCard(key: string, inputs: Inputs, owned: boolean): Card?
 		descText = definition.descText,
 		price = itemPrice,
 		owned = owned,
+		giftable = false,
+		giftUnset = false,
+		giftBusy = false,
 	}
 	ribbon(card, definition.ribbon)
+	setGift(card, inputs)
 	return card
+end
+
+-- What a received or returned gift became, for "Alex gifted you ___!".
+function ShopPresentation.GiftItemText(key: string, coins: number, lucky: number): string
+	local pass = ShopConfig.PASSES[key]
+	if pass ~= nil and coins == 0 then
+		return pass.nameText
+	end
+	local parts = {}
+	if coins > 0 then
+		table.insert(parts, string.format(COPY.GIFT.COINS, ShopPresentation.FormatNumber(coins)))
+	end
+	if lucky == 1 then
+		table.insert(parts, COPY.LUCKY_LINE_ONE)
+	elseif lucky > 0 then
+		table.insert(parts, string.format(COPY.LUCKY_LINE, ShopPresentation.FormatNumber(lucky)))
+	end
+	if #parts == 0 then
+		local product = ShopConfig.PRODUCTS[key]
+		return if product then product.nameText else key
+	end
+	return table.concat(parts, " + ")
+end
+
+-- The picker's item line: the card's name and what's inside.
+function ShopPresentation.GiftContentsText(card: Card): string
+	if card.descText ~= nil then
+		return card.descText
+	end
+	local parts = {}
+	for _, line in card.lines do
+		table.insert(parts, line.text)
+	end
+	return table.concat(parts, " + ")
 end
 
 local function titleCase(value: string): string

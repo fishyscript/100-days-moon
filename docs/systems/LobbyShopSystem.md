@@ -156,8 +156,8 @@ See the spec's [Remotes](../specs/lobby-shop.md#remotes) and
 
 ## Gifting, server side (2026-11-07)
 
-Spec: [lobby-shop-gifting](../specs/lobby-shop-gifting.md). The client (Gift
-buttons, picker, notices) waits for the Figma draft's review.
+Spec: [lobby-shop-gifting](../specs/lobby-shop-gifting.md). The client is
+below ("Gifting, client").
 - **Rules** ([ShopRules](../../src/shared/Modules/ShopRules.luau)): intents
   (`SetPendingGift`, `ClearPendingGift`), binding a receipt to its recipient
   (`BindGift`), `CanReceiveGift`, `ApplyGift` (the recipient, once per gift
@@ -178,6 +178,34 @@ buttons, picker, notices) waits for the Figma draft's review.
   way at a time; notices after the client's first Sync.
 - **Ids:** `ShopConfig.GIFT_PRODUCTS` are all 0 until the human creates the
   12 "Gift:" products.
+
+## Gifting, client (2026-11-07)
+
+Built from the approved Figma draft (human, chat, 2026-11-07: "Approve the
+design").
+- **Tree** ([build-shop-ui](../../tools/ui/build-shop-ui.luau)): `GiftB` on
+  `StarterH` and the coin, pass and Lucky templates; `ShopF.GiftH` (the dim and
+  the `GiftF` picker: `ItemH`, `ListH` with `PlayerTemplateH`, `EmptyT`,
+  `StatusT`, `ConfirmH` with `LineH` and `SendB`); and a separate
+  `ShopNoticeUI.NoticeH` for notices with the shop closed.
+- **[ShopView](../../src/lobby/client/UI/ShopView.luau):** shows a card's Gift
+  button when `ShopPresentation` says it's giftable (a "Gift:" id, or the
+  Studio preview); without it, Buy moves back into place. The picker's rows,
+  confirm line and status. GiftH is optional, so an older ShopUI keeps
+  working without gifting.
+- **[ShopController](../../src/lobby/client/Controllers/ShopController.luau):**
+  Gift → picker (players in the server, headshots, pass owners greyed from
+  their attributes) → SEND GIFT → `Intent` → `Ready` → Roblox's prompt for
+  the "Gift:" product → "Sending your gift..." → `Sent` ("Gift sent to X!").
+  Refusals show in the picker; a late `Ready` still opens the prompt; the
+  prompt frees itself after `PROMPT_TIMEOUT_SECONDS`.
+- **Notices** queue in `ShopNoticeUI`, one after another, and wait for the
+  screen at join, so gifts received while away aren't lost.
+- **Purchase race:** a grant (or a gift's `Sent`) can arrive while Roblox's
+  success screen is still up; the prompt-closed event then starts no
+  "Delivering..." wait. This also fixed the same race for normal purchases.
+- **Not verified in Studio yet:** the gift icon upload and the ShopUI rebuild
+  wait on a lobby Studio restart (network stall).
 
 ## Tests
 

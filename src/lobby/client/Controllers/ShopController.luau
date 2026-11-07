@@ -10,6 +10,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -50,6 +51,35 @@ local timerThread: thread? = nil
 local syncedForReset = 0
 local sequence = 0
 local redeemRequest: number? = nil
+-- Gifting (docs/specs/lobby-shop-gifting.md): the item being gifted, the
+-- picked player, players the server refused for it, the Intent awaiting its
+-- answer, and whether Roblox's prompt for the gift is open.
+type GiftState = {
+	key: string,
+	selected: number?,
+	refusals: { [number]: string },
+	requestId: number?,
+	-- An Intent that timed out on screen; a late Ready still opens the prompt.
+	lateRequestId: number?,
+	prompting: boolean,
+	-- The server's Sent came before Roblox reported the prompt closed.
+	delivered: boolean,
+}
+local gift: GiftState? = nil
+-- A purchased gift on its way to the server's "Sent".
+local sendingGift = false
+local sendingWake: thread? = nil
+local giftPrices: ShopPresentation.Prices = {}
+local headshots: { [number]: string } = {}
+local headshotsRequested: { [number]: boolean } = {}
+local noticeQueue: { string } = {}
+local noticeRunning = false
+local giftPromptWake: thread? = nil
+-- Products whose grant arrived while their prompt was still open (the buyer
+-- was still on Roblox's success screen); their prompt-closed event then
+-- starts no "Delivering...".
+local grantedDuringPrompt: { [string]: boolean } = {}
+local refreshPicker: () -> ()
 -- A redeem that timed out on screen; its late answer is still shown.
 local lateRedeem: number? = nil
 -- The header balance held while a purchase is delivered (see onSnapshot).
@@ -68,6 +98,16 @@ for key, definition in ShopConfig.PRODUCTS do
 	if definition.productId ~= 0 then
 		productKeys[definition.productId] = key
 	end
+end
+local giftKeys: { [number]: string } = {}
+for key, id in ShopConfig.GIFT_PRODUCTS :: { [string]: number } do
+	if id ~= 0 then
+		giftKeys[id] = key
+	end
+end
+local giftResultNames: { [number]: string } = {}
+for name, code in ShopNetwork.GiftResultCode :: { [string]: number } do
+	giftResultNames[code] = name
 end
 local passKeys: { [number]: string } = {}
 for key, definition in ShopConfig.PASSES do
@@ -109,6 +149,7 @@ local function buildModel(): ShopPresentation.Model
 		productPrices = productPrices,
 		passPrices = passPrices,
 		buying = buying,
+		gifting = sendingGift or (gift ~= nil and (gift.prompting or gift.requestId ~= nil)),
 		now = Workspace:GetServerTimeNow(),
 		previewUnset = RunService:IsStudio() and UI.STUDIO_PREVIEW_UNSET,
 		featuredSeen = featuredSeen,
@@ -171,6 +212,11 @@ local function loadPrices()
 			load(passPrices, key, definition.passId, Enum.InfoType.GamePass)
 		end
 	end
+	for key, id in ShopConfig.GIFT_PRODUCTS :: { [string]: number } do
+		if id ~= 0 then
+			load(giftPrices, key, id, Enum.InfoType.Product)
+		end
+	end
 end
 
 local function stopTimer()
@@ -207,7 +253,15 @@ local function bindClose()
 		CLOSE_ACTION,
 		function(_name: string, state: Enum.UserInputState): Enum.ContextActionResult
 			if state == Enum.UserInputState.Begin and isOpen() then
-				Controller.Close()
+				-- B backs out of the gift picker first, then the shop.
+				local current = view
+				if current and current:IsPickerOpen() then
+					gift = nil
+					current:ClosePicker()
+					render()
+				else
+					Controller.Close()
+				end
 				return Enum.ContextActionResult.Sink
 			end
 			return Enum.ContextActionResult.Pass
@@ -271,6 +325,7 @@ function Controller.Close()
 	stopTimer()
 	SoundCues.play("ui_close")
 	heldStarDust = nil
+	gift = nil
 	current:ReleaseCoins()
 	current:Close(nil)
 end
@@ -296,6 +351,61 @@ local function toast(icon: string, text: string)
 	local current = view
 	if current and current:IsOpen() then
 		current:ShowToast(icon, text)
+	end
+end
+
+-- "X gifted you" and gift results show in ShopNoticeUI, shop open or closed,
+-- one after another. A notice that arrives before the screen waits for it.
+local function showNotice(message: string)
+	table.insert(noticeQueue, message)
+	if noticeRunning then
+		return
+	end
+	noticeRunning = true
+	task.spawn(function()
+		while #noticeQueue > 0 do
+			local nextMessage = table.remove(noticeQueue, 1) :: string
+			local playerGui = player:WaitForChild("PlayerGui")
+			local noticeGui = playerGui:FindFirstChild(UI.NOTICE_GUI_NAME)
+				or playerGui:WaitForChild(UI.NOTICE_GUI_NAME, UI.NOTICE_GUI_WAIT_SECONDS)
+			local notice = if noticeGui then noticeGui:FindFirstChild("NoticeH") else nil
+			if notice == nil or not notice:IsA("GuiObject") then
+				-- No notice screen in this place: the shop's toast, if it's open.
+				toast(ART.GIFT, nextMessage)
+				continue
+			end
+			local label = notice:FindFirstChild("T")
+			local icon = notice:FindFirstChild("Icon")
+			if label and label:IsA("TextLabel") then
+				label.Text = nextMessage
+			end
+			if icon and icon:IsA("ImageLabel") and ART.GIFT ~= "" then
+				icon.Image = ART.GIFT
+			end
+			notice.Visible = true
+			local pop = notice:FindFirstChild("PopScale")
+			if pop and pop:IsA("UIScale") and not reducedMotion() then
+				pop.Scale = UI.TOAST_POP_FROM_SCALE
+				TweenService:Create(
+					pop,
+					TweenInfo.new(UI.TOAST_FADE_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					{ Scale = 1 }
+				):Play()
+			end
+			task.wait(UI.NOTICE_SECONDS)
+			notice.Visible = false
+		end
+		noticeRunning = false
+	end)
+end
+
+-- Gift results reach the buyer whether the shop is open or not.
+local function announce(icon: string, text: string)
+	local current = view
+	if current and current:IsOpen() then
+		current:ShowToast(icon, text)
+	else
+		showNotice(text)
 	end
 end
 
@@ -432,6 +542,301 @@ local function redeem(rawCode: string)
 	end)
 end
 
+local function findCard(key: string): ShopPresentation.Card?
+	local model = buildModel()
+	if model.starter and model.starter.key == key then
+		return model.starter
+	end
+	for _, list in { model.coinPacks, model.passes, model.luckyPacks } do
+		for _, card in list do
+			if card.key == key then
+				return card
+			end
+		end
+	end
+	return nil
+end
+
+local function giftPriceText(key: string): string?
+	local loaded = giftPrices[key]
+	if type(loaded) == "number" then
+		return tostring(loaded)
+	end
+	local product = ShopConfig.PRODUCTS[key]
+	local pass = ShopConfig.PASSES[key]
+	local base = if product then product.basePrice elseif pass then pass.basePrice else nil
+	return if base then tostring(base) else nil
+end
+
+local function requestHeadshot(userId: number)
+	if headshotsRequested[userId] then
+		return
+	end
+	headshotsRequested[userId] = true
+	task.spawn(function()
+		local ok, image = pcall(
+			Players.GetUserThumbnailAsync,
+			Players,
+			userId,
+			Enum.ThumbnailType.HeadShot,
+			Enum.ThumbnailSize.Size48x48
+		)
+		if ok and type(image) == "string" then
+			headshots[userId] = image
+			local current = gift
+			local currentView = view
+			if current and currentView and currentView:IsPickerOpen() then
+				refreshPicker()
+			end
+		end
+	end)
+end
+
+-- Rebuilds the picker's rows and confirm line from the gift state.
+refreshPicker = function()
+	local current, currentView = gift, view
+	if current == nil or currentView == nil or not currentView:IsPickerOpen() then
+		return
+	end
+	local pass = ShopConfig.PASSES[current.key]
+	local rows: { ShopView.PickerRow } = {}
+	local others = Players:GetPlayers()
+	table.sort(others, function(a, b)
+		return a.DisplayName < b.DisplayName
+	end)
+	local selectedName: string? = nil
+	for _, other in others do
+		if other ~= player then
+			local reason = current.refusals[other.UserId]
+			-- Pass ownership is on every player's attributes; other refusals come
+			-- from the server (a player's region isn't shared).
+			if reason == nil and pass ~= nil and other:GetAttribute(pass.attribute) == true then
+				reason = COPY.GIFT.OWNS_PASS
+			end
+			if reason ~= nil and current.selected == other.UserId then
+				current.selected = nil
+			end
+			local selected = current.selected == other.UserId
+			if selected then
+				selectedName = other.DisplayName
+			end
+			requestHeadshot(other.UserId)
+			table.insert(rows, {
+				userId = other.UserId,
+				name = other.DisplayName,
+				headshot = headshots[other.UserId] or "",
+				state = if reason then "Unavailable" elseif selected then "Selected" else "Idle",
+				reason = reason,
+			})
+		end
+	end
+	if current.selected ~= nil and selectedName == nil then
+		current.selected = nil
+	end
+	currentView:SetPickerRows(rows)
+	local busy = current.requestId ~= nil or current.prompting
+	currentView:SetPickerConfirm({
+		lineText = if selectedName then string.format(COPY.GIFT.CONFIRM, selectedName) else COPY.GIFT.PICK,
+		priceText = if selectedName then giftPriceText(current.key) else nil,
+		canSend = selectedName ~= nil and not busy,
+	})
+end
+
+local function closeGift()
+	gift = nil
+	local current = view
+	if current then
+		current:ClosePicker()
+	end
+	render()
+end
+
+local function openGift(key: string)
+	local current = view
+	local card = findCard(key)
+	if current == nil or card == nil or not card.giftable or sendingGift or not current:HasPicker() then
+		return
+	end
+	SoundCues.play("ui_click")
+	gift = {
+		key = key,
+		selected = nil,
+		refusals = {},
+		requestId = nil,
+		lateRequestId = nil,
+		prompting = false,
+		delivered = false,
+	}
+	current:OpenPicker({
+		icon = card.icon,
+		nameText = card.nameText,
+		contentsText = ShopPresentation.GiftContentsText(card),
+	})
+	refreshPicker()
+	render()
+end
+
+local function pickPlayer(userId: number)
+	local current = gift
+	if current == nil or current.requestId ~= nil or current.prompting then
+		return
+	end
+	SoundCues.play("ui_click")
+	current.selected = userId
+	local currentView = view
+	if currentView then
+		currentView:SetPickerStatus("")
+	end
+	refreshPicker()
+end
+
+-- Asks the server to save who the gift is for; its Ready opens the prompt.
+local function sendGift()
+	local current, currentView = gift, view
+	if
+		current == nil
+		or currentView == nil
+		or current.selected == nil
+		or current.requestId ~= nil
+		or current.prompting
+	then
+		return
+	end
+	local id = ShopConfig.GIFT_PRODUCTS[current.key]
+	if id == nil or id == 0 then
+		-- Studio preview of a gift whose "Gift:" product doesn't exist yet.
+		currentView:SetPickerStatus(COPY.GIFT.UNSET)
+		return
+	end
+	SoundCues.play("ui_click")
+	local requestId = nextRequestId()
+	current.requestId = requestId
+	currentView:SetPickerStatus(COPY.GIFT.CHECKING)
+	refreshPicker()
+	render()
+	Packets.ShopRequest.send({
+		action = ShopNetwork.Action.Intent,
+		requestId = requestId,
+		code = current.key,
+		recipientUserId = current.selected :: number,
+	})
+	task.delay(ShopConfig.DELIVERY_TIMEOUT_SECONDS, function()
+		local latest = gift
+		if latest and latest.requestId == requestId then
+			latest.requestId = nil
+			latest.lateRequestId = requestId
+			local latestView = view
+			if latestView then
+				latestView:SetPickerStatus(COPY.GIFT.RESULTS.NotReady)
+			end
+			refreshPicker()
+			render()
+		end
+	end)
+end
+
+local function stopSending()
+	sendingGift = false
+	local wake = sendingWake
+	sendingWake = nil
+	if wake and coroutine.status(wake) ~= "dead" then
+		task.cancel(wake)
+	end
+end
+
+local function onGiftResult(result: ShopNetwork.GiftResult)
+	local name = giftResultNames[result.result] or "Refused"
+	if result.requestId == 0 then
+		local current = gift
+		if
+			(name == "Sent" or name == "ReturnedToBuyer")
+			and current ~= nil
+			and current.prompting
+			and current.key == result.productKey
+		then
+			-- Delivered while the buyer is still on Roblox's success screen.
+			current.delivered = true
+		end
+		if name == "Sent" then
+			stopSending()
+			announce(
+				ART.GIFT,
+				if result.otherName ~= ""
+					then string.format(COPY.GIFT.SENT, result.otherName)
+					else COPY.GIFT.SENT_SOMEONE
+			)
+		elseif name == "ReturnedToBuyer" then
+			stopSending()
+			announce(ART.GIFT, COPY.GIFT.RETURNED)
+		elseif name == "Received" then
+			showNotice(
+				string.format(
+					COPY.GIFT.RECEIVED,
+					result.otherName,
+					ShopPresentation.GiftItemText(result.productKey, result.coins, result.lucky)
+				)
+			)
+			local currentView = view
+			if currentView and result.lucky > 0 then
+				currentView:PopLucky()
+			end
+		end
+		render()
+		return
+	end
+	local current, currentView = gift, view
+	if
+		current == nil
+		or currentView == nil
+		or (result.requestId ~= current.requestId and result.requestId ~= current.lateRequestId)
+	then
+		return
+	end
+	local late = result.requestId == current.lateRequestId
+	current.requestId = nil
+	current.lateRequestId = nil
+	if name == "Ready" then
+		-- A late Ready still opens the prompt if the same gift is on screen.
+		if late and (current.selected == nil or current.prompting) then
+			return
+		end
+		local id = ShopConfig.GIFT_PRODUCTS[current.key]
+		current.prompting = true
+		current.delivered = false
+		currentView:SetPickerStatus("")
+		refreshPicker()
+		render()
+		-- Free SEND GIFT if Roblox never reports the prompt closing.
+		local prompted = current
+		if giftPromptWake and coroutine.status(giftPromptWake) ~= "dead" then
+			task.cancel(giftPromptWake)
+		end
+		giftPromptWake = task.delay(UI.PROMPT_TIMEOUT_SECONDS, function()
+			giftPromptWake = nil
+			if gift == prompted and prompted.prompting then
+				prompted.prompting = false
+				refreshPicker()
+				render()
+			end
+		end)
+		local ok = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, id)
+		if not ok then
+			current.prompting = false
+			currentView:SetPickerStatus(COPY.GIFT.PROMPT_FAILED)
+			refreshPicker()
+			render()
+		end
+		return
+	end
+	local message = COPY.GIFT.RESULTS[name] or COPY.GIFT.RESULTS.Refused
+	if (name == "Owned" or name == "HasStarter" or name == "Restricted") and current.selected then
+		current.refusals[current.selected :: number] = message
+	end
+	currentView:SetPickerStatus(message)
+	refreshPicker()
+	render()
+end
+
 local function onResult(result: ShopNetwork.Result)
 	local name = resultNames[result.result] or "Invalid"
 	local granted = name == "Granted"
@@ -440,6 +845,9 @@ local function onResult(result: ShopNetwork.Result)
 		-- A purchase delivered by ProcessReceipt.
 		if not granted then
 			return
+		end
+		if buying[result.productKey] == "Prompt" then
+			grantedDuringPrompt[result.productKey] = true
 		end
 		clearBuying(result.productKey)
 		toast(grantIcon, ShopPresentation.GrantText(result.coins, result.lucky))
@@ -455,6 +863,18 @@ local function onResult(result: ShopNetwork.Result)
 		if current and result.lucky > 0 then
 			current:PopLucky()
 		end
+		render()
+		return
+	end
+	-- A gift Intent sent before the profile was ready gets a shop NotReady.
+	local pendingGift = gift
+	if pendingGift ~= nil and pendingGift.requestId ~= nil and result.requestId == pendingGift.requestId then
+		pendingGift.requestId = nil
+		local currentView = view
+		if currentView then
+			currentView:SetPickerStatus(COPY.GIFT.RESULTS.NotReady)
+		end
+		refreshPicker()
 		render()
 		return
 	end
@@ -524,6 +944,7 @@ end
 
 local function unbind()
 	local current = view
+	gift = nil
 	view = nil
 	boundGui = nil
 	for _, connection in guiConnections do
@@ -558,6 +979,10 @@ local function tryBind()
 		onBuyProduct = buyProduct,
 		onBuyPass = buyPass,
 		onRedeem = redeem,
+		onGift = openGift,
+		onPickPlayer = pickPlayer,
+		onSendGift = sendGift,
+		onClosePicker = closeGift,
 	}, reducedMotion)
 	if bound == nil then
 		if not warnedIncomplete then
@@ -612,6 +1037,17 @@ function Controller.Init()
 	initialized = true
 	Packets.ShopSnapshot.listen(onSnapshot)
 	Packets.ShopResult.listen(onResult)
+	Packets.GiftResult.listen(onGiftResult)
+	-- The picker follows who's in the server.
+	local function playersChanged()
+		if gift ~= nil then
+			refreshPicker()
+		end
+	end
+	Players.PlayerAdded:Connect(playersChanged)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(playersChanged)
+	end)
 	for _, attribute in BLOCKING_ATTRIBUTES do
 		player:GetAttributeChangedSignal(attribute):Connect(onBlockingChanged)
 	end
@@ -625,8 +1061,48 @@ function Controller.Init()
 	end
 	MarketplaceService.PromptProductPurchaseFinished:Connect(
 		function(userId: number, productId: number, isPurchased: boolean)
+			if userId ~= player.UserId then
+				return
+			end
+			local giftKey = giftKeys[productId]
+			local current = gift
+			if giftKey ~= nil and current ~= nil and current.prompting and current.key == giftKey then
+				current.prompting = false
+				if giftPromptWake and coroutine.status(giftPromptWake) ~= "dead" then
+					task.cancel(giftPromptWake)
+				end
+				giftPromptWake = nil
+				if isPurchased and current.delivered then
+					-- The server already said Sent while the prompt was open.
+					closeGift()
+				elseif isPurchased then
+					-- Paid: the picker's job is done; the server sends it.
+					sendingGift = true
+					closeGift()
+					announce(ART.GIFT, COPY.GIFT.SENDING)
+					sendingWake = task.delay(ShopConfig.DELIVERY_TIMEOUT_SECONDS, function()
+						sendingWake = nil
+						if sendingGift then
+							sendingGift = false
+							toast(ART.GIFT, COPY.ARRIVING_SOON)
+							render()
+						end
+					end)
+				else
+					refreshPicker()
+				end
+				render()
+				return
+			end
 			local key = productKeys[productId]
-			if userId ~= player.UserId or key == nil then
+			if key == nil then
+				return
+			end
+			if grantedDuringPrompt[key] then
+				-- Granted while the prompt was still open: nothing left to wait for.
+				grantedDuringPrompt[key] = nil
+				clearBuying(key)
+				render()
 				return
 			end
 			-- A purchase still gets its delivery state after a prompt timeout.

@@ -496,13 +496,14 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
       Holder (ImageLabel, paper)
         Top
           T (page title), Arrows
-        CloseB (T)
+        CloseB                  -- transparent 44 px tap area
+          Box (T)               -- the visible 32 px button
         PagesH                  -- one page visible at a time
           FeaturedF
             StarterH            -- hidden once bought
               BackH: Rays, Pattern, Shine, Shadow
               HeadH: NameT
-              MidH: Icon, TextH (ContentsT)
+              MidH: Icon, TextH (ContentsH: LineH per item (Bullet, T))
               BuyB (Robux, T, Sweep)
               RibbonH (T)       -- "ONE TIME ONLY"
               BurstH (Burst, T) -- "3x VALUE"
@@ -511,7 +512,7 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
             DealH
               BackH: Rays, Pattern, Shine, Shadow
               HeadH: NameT, TimerH (Icon, TimerT)
-              MidH: Icon, TextH (ContentsT, CompareT)
+              MidH: Icon, TextH (ContentsH: LineH per item, then the comparison LineH)
               BuyB (Robux, T, Sweep)
               BoughtT           -- replaces BuyB once bought today
               RibbonH (T)       -- "NEW TODAY!"
@@ -597,7 +598,16 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
     text) tag with a navy stroke, centred over the card's top edge.
   - **`BurstH`:** a white starburst image with a navy outline, tinted with
     `ImageColor3` (yellow for bonuses and discounts, red for the Starter
-    Pack), tilted −12°.
+    Pack), tilted −12°. Its spikes are shallow (inner radius 50 of 58) so
+    the text keeps clear of the outline (human, chat, 2026-11-07).
+  - **Contents bullets:** each line of the Starter Pack and Daily Deal
+    contents is a `LineH` with an icon as its `Bullet`: a coin for coins and
+    a clover for Lucky Rerolls. The deal's comparison line ("Usually 125
+    Coins for the same price") uses a small star bullet and smaller grey
+    text. The view builds the lines from the product's contents.
+  - **`CloseB`:** a transparent 44 px tap area around a 32 px `Box`, so the
+    visible button sits clear of the panel's corner (human, chat,
+    2026-11-07).
   - **`GlintH`:** three white sparkle images over the icon.
   - **`Shadow`:** a soft black oval under the icon, at transparency 0.72.
   - **`Sweep`:** a white band inside each `BuyB`, made with a `UIGradient`

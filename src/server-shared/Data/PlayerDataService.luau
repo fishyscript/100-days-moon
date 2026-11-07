@@ -70,6 +70,13 @@ local INDEX_REVISION_SAVE_MARKER_PREFIX = "IndexRevision:"
 -- redeems can each change the Shop table while an earlier save is pending.
 local SHOP_RECEIPT_SAVE_MARKER_PREFIX = "ShopReceipt:"
 local SHOP_CODE_SAVE_MARKER_PREFIX = "ShopCode:"
+-- A received gift applied (by gift id), and a buyer's saved gift intent.
+local SHOP_GIFT_SAVE_MARKER_PREFIX = "ShopGift:"
+local SHOP_GIFT_INTENT_SAVE_MARKER_PREFIX = "ShopGiftIntent:"
+-- A gift receipt tied to its recipient before the message is sent.
+local SHOP_GIFT_BIND_SAVE_MARKER_PREFIX = "ShopGiftBind:"
+-- Profile message kinds owned by other server modules (shop gifts).
+local profileMessageHandlers: { (Player, any, () -> ()) -> boolean } = {}
 local TUTORIAL_OBSERVED_SAVE_MARKER_PREFIX = "TutorialObserved:"
 local rawStore = ProfileStore.New(PROFILE.STORE_NAME, ProfileTemplate.Create())
 local profileStore = if RunService:IsStudio() then rawStore.Mock else rawStore
@@ -524,6 +531,25 @@ function PlayerDataService.GetShopCodeMarker(code: string): string
 	return `{SHOP_CODE_SAVE_MARKER_PREFIX}{code}`
 end
 
+function PlayerDataService.GetShopGiftMarker(giftId: string): string
+	return `{SHOP_GIFT_SAVE_MARKER_PREFIX}{giftId}`
+end
+
+function PlayerDataService.GetShopGiftIntentMarker(intentId: string): string
+	return `{SHOP_GIFT_INTENT_SAVE_MARKER_PREFIX}{intentId}`
+end
+
+function PlayerDataService.GetShopGiftBindMarker(purchaseId: string): string
+	return `{SHOP_GIFT_BIND_SAVE_MARKER_PREFIX}{purchaseId}`
+end
+
+-- Registers a profile message kind owned by another server module. The
+-- handler returns true when the message is its kind. It may yield, and calls
+-- `processed` once its change to the profile is made, so both save together.
+function PlayerDataService.OnProfileMessage(handler: (Player, any, () -> ()) -> boolean)
+	table.insert(profileMessageHandlers, handler)
+end
+
 function PlayerDataService.UpdateTutorial(player: Player, mutator: (any) -> boolean): boolean
 	local data = PlayerDataService.GetProfileData(player)
 	if data == nil then
@@ -699,6 +725,21 @@ local function savedDataHasMarker(lastSavedData: any, marker: SaveMarker?): bool
 	if string.sub(marker, 1, #SHOP_CODE_SAVE_MARKER_PREFIX) == SHOP_CODE_SAVE_MARKER_PREFIX then
 		return ShopRules.SavedHasCode(lastSavedData.Shop, string.sub(marker, #SHOP_CODE_SAVE_MARKER_PREFIX + 1))
 	end
+	if string.sub(marker, 1, #SHOP_GIFT_INTENT_SAVE_MARKER_PREFIX) == SHOP_GIFT_INTENT_SAVE_MARKER_PREFIX then
+		return ShopRules.SavedHasGiftIntent(
+			lastSavedData.Shop,
+			string.sub(marker, #SHOP_GIFT_INTENT_SAVE_MARKER_PREFIX + 1)
+		)
+	end
+	if string.sub(marker, 1, #SHOP_GIFT_BIND_SAVE_MARKER_PREFIX) == SHOP_GIFT_BIND_SAVE_MARKER_PREFIX then
+		return ShopRules.SavedHasGiftBinding(
+			lastSavedData.Shop,
+			string.sub(marker, #SHOP_GIFT_BIND_SAVE_MARKER_PREFIX + 1)
+		)
+	end
+	if string.sub(marker, 1, #SHOP_GIFT_SAVE_MARKER_PREFIX) == SHOP_GIFT_SAVE_MARKER_PREFIX then
+		return ShopRules.SavedHasGift(lastSavedData.Shop, string.sub(marker, #SHOP_GIFT_SAVE_MARKER_PREFIX + 1))
+	end
 	if string.sub(marker, 1, #CLASS_REVISION_SAVE_MARKER_PREFIX) == CLASS_REVISION_SAVE_MARKER_PREFIX then
 		local expectedRevision = tonumber(string.sub(marker, #CLASS_REVISION_SAVE_MARKER_PREFIX + 1))
 		return expectedRevision ~= nil
@@ -754,6 +795,18 @@ function PlayerDataService.MessageSettlementAsync(userId: number, receipt: Settl
 	end
 	local ok, result = pcall(function()
 		return profileStore:MessageAsync(`{PROFILE.KEY_PREFIX}{userId}`, receipt)
+	end)
+	return ok and result == true
+end
+
+-- Sends a shop gift to a profile wherever it is: this server, another, or
+-- offline. The recipient's server applies it once (ShopGifts).
+function PlayerDataService.MessageShopGiftAsync(userId: number, message: any): boolean
+	if userId <= 0 or userId % 1 ~= 0 or not ShopRules.IsGiftMessage(message) then
+		return false
+	end
+	local ok, result = pcall(function()
+		return profileStore:MessageAsync(`{PROFILE.KEY_PREFIX}{userId}`, message)
 	end)
 	return ok and result == true
 end
@@ -954,6 +1007,15 @@ local function loadPlayer(player: Player)
 				PlayerDataService.PublishSnapshot(player)
 			end
 			confirmFirstContactMessage(player, profile)
+			return
+		end
+		for _, handler in profileMessageHandlers do
+			if profiles[player] ~= profile or not profile:IsActive() then
+				return
+			end
+			if handler(player, message, processed) then
+				return
+			end
 		end
 	end)
 	if not RunService:IsStudio() then

@@ -8,6 +8,7 @@
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local PassOwnership = require(ServerScriptService.ServerShared.Shop.PassOwnership)
+local ShopGifts = require(ServerScriptService.ServerShared.Shop.ShopGifts)
 local ShopPolicy = require(ServerScriptService.ServerShared.Shop.ShopPolicy)
 local ShopReceipts = require(ServerScriptService.ServerShared.Shop.ShopReceipts)
 
@@ -21,9 +22,11 @@ function ShopReceiptSystem.Init()
 	-- Kept after a player leaves: coins credited to a departed or rejoining
 	-- participant still get their pass bonus.
 	PassOwnership.Start({ keepAfterLeave = true })
-	ShopReceipts.Start(function()
-		-- The grant already republished the profile snapshot before its save.
-	end)
+	-- Grants and gifts already republish the profile snapshot before their save.
+	-- The "gifted you" notice waits in the save for the next lobby visit.
+	local function nothing() end
+	ShopReceipts.Start({ onGrant = nothing, onGiftSent = nothing, onGiftReturned = nothing })
+	ShopGifts.Start({ onReceived = nothing })
 end
 
 return ShopReceiptSystem

@@ -95,7 +95,12 @@ local function nextRequestId(): number
 end
 
 local function sync()
-	Packets.ShopRequest.send({ action = ShopNetwork.Action.Sync, requestId = nextRequestId(), code = "" })
+	Packets.ShopRequest.send({
+		action = ShopNetwork.Action.Sync,
+		requestId = nextRequestId(),
+		code = "",
+		recipientUserId = 0,
+	})
 end
 
 local function buildModel(): ShopPresentation.Model
@@ -411,6 +416,7 @@ local function redeem(rawCode: string)
 		action = ShopNetwork.Action.Redeem,
 		requestId = requestId,
 		code = string.sub(code, 1, ShopConfig.CODE.MAX_INPUT_BYTES),
+		recipientUserId = 0,
 	})
 	redeemWake = task.delay(ShopConfig.DELIVERY_TIMEOUT_SECONDS, function()
 		redeemWake = nil

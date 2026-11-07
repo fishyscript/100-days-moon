@@ -1802,6 +1802,58 @@ activeProfiles[config.PROFILE.KEY_PREFIX .. 104]:EndSession()
 local inactive, inactiveCode = data.MutateClassShop(buyer, "Refresh", "", boughtRevision, utcNow, true, sample, false)
 check(not inactive and inactiveCode == "InvalidProfile", "Inactive profile mutated")
 check(rawSamples % samplesPerRoll == 0, "A stock roll sampled only some of the classes")
+-- Shop gifts are a profile message kind owned by ShopGifts
+-- (docs/specs/lobby-shop-gifting.md); PlayerDataService only dispatches it and
+-- knows its save marker.
+local giftRecipient = addPlayer(301)
+local seenGifts = {}
+data.OnProfileMessage(function(_player, message, processed)
+	if type(message) ~= "table" or message.kind ~= "ShopGift" then
+		return false
+	end
+	table.insert(seenGifts, message.giftId)
+	processed()
+	return true
+end)
+local giftProfile = activeProfiles[config.PROFILE.KEY_PREFIX .. 301]
+local processedGifts = 0
+giftProfile.handler(
+	{ kind = "ShopGift", giftId = "gift-1", fromUserId = 7, fromName = "A", key = "CoinsPod" },
+	function()
+		processedGifts += 1
+	end
+)
+advance(0.1)
+check(#seenGifts == 1 and seenGifts[1] == "gift-1" and processedGifts == 1, "Gift message not dispatched once")
+giftProfile.handler({ kind = "SomethingElse" }, function()
+	processedGifts += 1
+end)
+advance(0.1)
+check(#seenGifts == 1 and processedGifts == 1, "Unknown message kind was handled")
+data.UpdateShop(giftRecipient, function(profileData)
+	profileData.Shop.GiftIds = { "gift-1" }
+	return true
+end)
+local giftSaved = nil
+taskFixture.spawn(function()
+	giftSaved = data.SaveAndConfirm(giftRecipient, data.GetShopGiftMarker("gift-1"))
+end)
+advance(1)
+check(giftSaved == true, "Gift save marker not confirmed")
+check(not data.HasSavedMarker(giftRecipient, data.GetShopGiftMarker("gift-2")), "Unknown gift marker confirmed")
+data.UpdateShop(giftRecipient, function(profileData)
+	profileData.Shop.PendingGift = { key = "VIP", recipientUserId = 9, createdAt = 100 }
+	profileData.Shop.SendingGifts = { p9 = { key = "VIP", recipientUserId = 9 } }
+	return true
+end)
+local intentSaved = nil
+taskFixture.spawn(function()
+	intentSaved = data.SaveAndConfirm(giftRecipient, data.GetShopGiftIntentMarker("100:9:VIP"))
+end)
+advance(1)
+check(intentSaved == true, "Gift intent marker not confirmed")
+check(data.HasSavedMarker(giftRecipient, data.GetShopGiftBindMarker("p9")), "Gift binding marker not confirmed")
+check(not data.HasSavedMarker(giftRecipient, data.GetShopGiftIntentMarker("100:8:VIP")), "Wrong intent confirmed")
 print("FoundationDataTests PASS", loadModule("FoundationDataTests").Run())
 print("RunSettlementRulesTests PASS", loadModule("RunSettlementRulesTests").Run())
 print("Profile data boundary PASS", checks, "cases; fixture-backed durability, not production datastore proof")

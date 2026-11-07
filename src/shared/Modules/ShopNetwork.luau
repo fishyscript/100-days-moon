@@ -11,7 +11,10 @@ local ByteNet = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild(
 export type Request = {
 	action: number,
 	requestId: number,
+	-- The code for Redeem; the item key for a gift Intent.
 	code: string,
+	-- The gift recipient for Intent; 0 otherwise.
+	recipientUserId: number,
 }
 
 export type Snapshot = {
@@ -24,6 +27,18 @@ export type Snapshot = {
 	nextResetAt: number,
 	randomRestricted: boolean,
 	ownedPasses: { string },
+}
+
+-- Gift answers and notices (docs/specs/lobby-shop-gifting.md "Remotes").
+-- requestId 0 means a delivered gift (sent, returned or received).
+export type GiftResult = {
+	requestId: number,
+	result: number,
+	productKey: string,
+	-- The recipient (Ready, Sent) or the giver (Received).
+	otherName: string,
+	coins: number,
+	lucky: number,
 }
 
 export type Result = {
@@ -47,6 +62,24 @@ end
 local Action = table.freeze({
 	Sync = 1,
 	Redeem = 2,
+	Intent = 3,
+})
+
+local GiftResultCode = table.freeze({
+	Ready = 1,
+	Sent = 2,
+	Received = 3,
+	ReturnedToBuyer = 4,
+	Refused = 5,
+	RecipientLeft = 6,
+	NotReady = 7,
+	SaveFailed = 8,
+	RateLimited = 9,
+	Owned = 10,
+	HasStarter = 11,
+	Restricted = 12,
+	-- An earlier gift of this player's may still be on its way.
+	Busy = 13,
 })
 
 -- requestId 0 on a Result means a purchase grant rather than a Redeem answer.
@@ -67,6 +100,7 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				action = ByteNet.uint8,
 				requestId = ByteNet.uint32,
 				code = ByteNet.string,
+				recipientUserId = ByteNet.float64,
 			}),
 		}),
 		ShopSnapshot = ByteNet.definePacket({
@@ -80,6 +114,16 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				nextResetAt = ByteNet.float64,
 				randomRestricted = ByteNet.bool,
 				ownedPasses = ByteNet.array(ByteNet.string),
+			}),
+		}),
+		GiftResult = ByteNet.definePacket({
+			value = ByteNet.struct({
+				requestId = ByteNet.uint32,
+				result = ByteNet.uint8,
+				productKey = ByteNet.string,
+				otherName = ByteNet.string,
+				coins = ByteNet.float64,
+				lucky = ByteNet.uint16,
 			}),
 		}),
 		ShopResult = ByteNet.definePacket({
@@ -97,5 +141,6 @@ end)
 return table.freeze({
 	Action = Action,
 	ResultCode = ResultCode,
+	GiftResultCode = GiftResultCode,
 	Packets = Packets,
 })

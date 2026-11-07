@@ -1,6 +1,7 @@
 # Lobby Shop Gifting
 
-Status: **draft, waiting for the human's approval** (2026-11-07).
+Status: **approved** (human, chat, 2026-11-07: "Approve as is"). Server side
+built; the Gift button and picker wait for the Figma draft's review.
 
 ## Goal
 
@@ -33,9 +34,11 @@ Builds on [the lobby shop](lobby-shop.md) and its server code
   product has no id yet.
 - **Picker:** tapping Gift opens a panel over the shop listing the other
   players in the server, each with their avatar headshot and display name.
-  - A player who can't receive this item is greyed out with a reason:
-    "Already owns it" (passes), "Already has it" (Starter Pack), "Not
-    available in their region" (Lucky packs), or "Still loading".
+  - A player who already owns the pass is greyed out ("Already owns it"),
+    read from the pass attributes every client already sees.
+  - Other refusals show after tapping, from the server's answer: "Already
+    has it" (Starter Pack), "Not available in their region" (Lucky packs),
+    or "Still loading". A player's region isn't shared with other players.
   - Tapping a player shows a confirm line: "Gift Cargo Pod to Alex for 249"
     with the Robux icon, then Roblox's purchase prompt.
   - With nobody else in the server, the panel says "Invite friends to send
@@ -63,8 +66,14 @@ Builds on [the lobby shop](lobby-shop.md) and its server code
 4. It answers `Ready`; only then does the client open the gift product's
    prompt.
 
-One pending gift per buyer. A new intent replaces the old one; it expires
-after `GIFT.INTENT_SECONDS` (10 minutes).
+One pending gift per buyer, and one on its way at a time: a new intent is
+refused (`Busy`) while the saved one may still have a receipt coming,
+because that receipt would go to the new recipient. The saved intent can be
+replaced when its prompt closed without a purchase (the server's
+`PromptProductPurchaseFinished`), when it's for the same item and player
+(a re-prompt), or when no purchase was seen for `GIFT.PROMPT_GRACE_SECONDS`
+(2 minutes). It expires after `GIFT.INTENT_SECONDS` (1 hour). Added after
+the server review (2026-11-07).
 
 ### The receipt
 
@@ -72,16 +81,23 @@ after `GIFT.INTENT_SECONDS` (10 minutes).
 to `Gift:<key>`. For a gift receipt, in the buyer's server:
 
 1. Skip if the buyer's saved data already has the receipt marker (as today).
-2. Read `Shop.PendingGift`. If it matches the product and hasn't expired,
-   the recipient is its `recipientUserId`.
+2. **Bind:** if `Shop.SendingGifts[PurchaseId]` exists, its recipient is
+   used, with no expiry. Otherwise, if `Shop.PendingGift` matches the
+   product and hasn't expired, it moves into `SendingGifts[PurchaseId]`,
+   and that save is confirmed (`ShopGiftBind:` marker) before anything is
+   sent. A retry hours later, after the message went out but the buyer's
+   save was lost, goes to the same recipient and never back to the buyer.
 3. **No matching intent** (expired, or replaced by another gift): grant the
    item to the **buyer** instead and tell them ("Your gift couldn't be
    sent, so it was added to your account"). They paid, and Robux can't be
-   refunded from code.
+   refunded from code. A Starter Pack they already have becomes coins at
+   the coin-pack rate (`GIFT.COINS_PER_ROBUX` × price), so buying "Gift:
+   Starter Pack" for yourself is never a cheap coin pack. A pass waits for
+   their pass check.
 4. Send the gift message to the recipient's profile:
-   `{ kind = "Gift", giftId = PurchaseId, fromUserId, fromName, productKey }`.
+   `{ kind = "ShopGift", giftId = PurchaseId, fromUserId, fromName, key }`.
    `MessageAsync` failing returns `NotProcessedYet`, so Roblox retries.
-5. Record the receipt marker and clear `PendingGift` in the buyer's profile,
+5. Record the receipt marker and clear the binding in the buyer's profile,
    save, and confirm, then return `PurchaseGranted`.
 
 A retry after step 4 sends the message again; the recipient ignores a
@@ -116,8 +132,8 @@ packet in `ShopNetwork`.
 
 | Packet | Direction | Payload | Validation |
 |--------|-----------|---------|------------|
-| `ShopRequest` (`Intent = 3`) | client → lobby | `{ action, requestId, code = productKey, recipientUserId: float64 }` | Profile ready; 1 s cooldown; `productKey` giftable with a non-zero gift product id; recipient is in this server, isn't the buyer, has a loaded profile, and can receive the item; the buyer has no gift being saved. |
-| `GiftResult` | lobby → client | `{ requestId, result: uint8, productKey, otherName }` | `requestId` 0 for a delivered gift (sent or received). Results: `Ready`, `Sent`, `Received`, `Refused`, `RecipientLeft`, `NotReady`, `SaveFailed`, `ReturnedToBuyer`. |
+| `ShopRequest` (`Intent = 3`) | client → lobby | `{ action, requestId, code = productKey, recipientUserId: float64 }` (Sync and Redeem send `recipientUserId = 0`) | Profile ready; 1 s cooldown; `productKey` giftable with a non-zero gift product id; recipient is in this server, isn't the buyer, has a loaded profile, and can receive the item; the buyer has no gift being saved. |
+| `GiftResult` | lobby → client | `{ requestId, result: uint8, productKey, otherName, coins: float64, lucky: uint16 }` | `requestId` 0 for a delivered gift (sent, returned or received); `coins`/`lucky` say what a received or returned gift became. Results: `Ready`, `Sent`, `Received`, `ReturnedToBuyer`, `Refused`, `RecipientLeft`, `NotReady`, `SaveFailed`, `RateLimited`, `Owned`, `HasStarter`, `Restricted`. |
 
 No other client value is read; the gift's contents come from config.
 
@@ -131,6 +147,8 @@ fields):
 | `PendingGift` | `{ productKey: string, recipientUserId: number, createdAt: number }?` | The buyer's one open gift intent. |
 | `GiftIds` | `{ string }` | The last `GIFT.HISTORY_MAX` received gift ids, so a resent message applies once. |
 | `GiftedPasses` | `{ [string]: boolean }` | Passes received as gifts. |
+| `SendingGifts` | `{ [purchaseId]: { key, recipientUserId } }` | Gift receipts tied to their recipient but not sent yet (at most `GIFT.SENDING_MAX`). |
+| `GiftNotices` | `{ { fromName, key, coins, lucky } }` | Up to `GIFT.NOTICES_MAX` unseen "X gifted you" notices, sent and cleared once the lobby client has synced. |
 
 ## Config
 
@@ -139,7 +157,12 @@ In `ShopConfig`:
 | Key | Value | Meaning |
 |-----|-------|---------|
 | `GIFT_PRODUCTS` | `[key] = productId` | The gift developer product for each giftable item; `0` hides its Gift button. |
-| `GIFT.INTENT_SECONDS` | 600 | How long a saved intent stays valid. |
+| `GIFT.INTENT_SECONDS` | 3600 | How long a saved intent stays valid. |
+| `GIFT.NOTICES_MAX` | 10 | Unseen gift notices kept. |
+| `GIFT.PROMPT_GRACE_SECONDS` | 120 | When an intent with no purchase seen can be replaced. |
+| `GIFT.SENDING_MAX` | 100 | Bound gift receipts kept. |
+| `GIFT.COINS_PER_ROBUX` | 2.5 | Coin value of a returned Starter Pack the buyer already has. |
+| `GIFT.APPLY_POLL_SECONDS` | 0.2 | A pass gift waits for the recipient's pass check, looking this often. |
 | `GIFT.HISTORY_MAX` | 100 | Received gift ids kept. |
 | `GIFT.COOLDOWN_SECONDS` | 1 | Between intents. |
 | `GIFT.FALLBACK_COINS` | Starter 975; each pass its price × 2.5 coins | What a gift becomes if the recipient can't take it any more. |
@@ -164,6 +187,23 @@ price: Starter Pack, the 5 coin packs, the 3 Lucky packs and the 3 passes
   button. 44 px rows for touch.
 - **Motion:** the picker scales in like the shop (0.2 s Back Out); rows
   cascade; the received-gift toast pops with the gift icon.
+- **Figma draft (2026-11-07),** in the shop section
+  (<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=174-1745>),
+  under the label "Gifting":
+  - `Shop/GiftB` (197:3420): a pink frame with a dark stroke and the gift
+    icon. `Size=Square` (44×44) sits beside Buy on the Starter Pack and pass
+    cards; `Size=Wide` sits under Buy on the coin and Lucky cards, which are
+    too narrow for two buttons side by side. A pass you own can still be
+    gifted, so its Owned card keeps the Gift button.
+  - `Shop/PlayerRow` (197:3431): `Idle` and `Selected` use the class-row
+    art; `Unavailable` is greyed with a reason line.
+  - Every card component and Featured frame now shows its Gift button; the
+    Daily Deal has none.
+  - "Phone 844×390 · Gift picker" (198:3890): `GiftF` over the dimmed shop,
+    with the item, the player list and the confirm row ("Gift to Alex for
+    249" and SEND GIFT).
+  - "Phone 844×390 · Gift received (shop closed)" (198:4320): a separate
+    `ShopNoticeUI` with `NoticeH`, so the notice shows with the shop closed.
 
 ## Tests
 
@@ -208,6 +248,12 @@ Two-player local server in Studio (Test > Clients and Servers):
   of the receipt). The buyer is told; it's logged for review.
 - **Saving the intent adds about a second** before the prompt opens; the
   Gift button shows `...` meanwhile.
+- **Release:** an older server rebuilds `Shop` from the keys it knows, so a
+  server still running pre-gift code would drop `GiftedPasses`, `GiftIds`
+  and the gift bindings from any profile it saves. Publish both places
+  together and shut down old servers. Bumping `SCHEMA_VERSION` would make
+  old servers refuse newer profiles; that's a schema change for the
+  human to approve (server review, 2026-11-07).
 - **A gifted pass isn't a Roblox pass.** If a pass is ever retired or
   repriced, gifted owners need the same treatment in code.
 - **Roblox purchase prompts** only show the product name and price. The

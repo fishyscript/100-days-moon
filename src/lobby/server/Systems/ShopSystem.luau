@@ -15,6 +15,7 @@ local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 local PassOwnership = require(ServerScriptService.ServerShared.Shop.PassOwnership)
 local ShopCodes = require(ServerScriptService.ServerShared.Shop.ShopCodes)
+local ShopGifts = require(ServerScriptService.ServerShared.Shop.ShopGifts)
 local ShopPolicy = require(ServerScriptService.ServerShared.Shop.ShopPolicy)
 local ShopReceipts = require(ServerScriptService.ServerShared.Shop.ShopReceipts)
 
@@ -24,6 +25,15 @@ type Limits = {
 	windowStart: number,
 	tries: number,
 	redeeming: boolean,
+	lastGift: number,
+	gifting: boolean,
+	-- The client has asked for its state, so it's listening for notices.
+	synced: boolean,
+	-- The gift prompt the client was cleared to open, and whether Roblox reported
+	-- a purchase for it. A purchased gift's intent can't be replaced until its
+	-- receipt uses it.
+	giftPromptKey: string?,
+	giftPurchased: boolean,
 }
 
 local ShopSystem = {
@@ -33,6 +43,13 @@ local ShopSystem = {
 local Packets = ShopNetwork.Packets
 local Action = ShopNetwork.Action
 local ResultCode = ShopNetwork.ResultCode
+local GiftResultCode = ShopNetwork.GiftResultCode
+-- ShopRules.CanReceiveGift reasons to the code the client shows.
+local REFUSALS: { [string]: number } = {
+	Owned = GiftResultCode.Owned,
+	HasStarter = GiftResultCode.HasStarter,
+	Restricted = GiftResultCode.Restricted,
+}
 
 local limitsByPlayer: { [Player]: Limits } = {}
 local initialized = false
@@ -40,8 +57,18 @@ local initialized = false
 local function limits(player: Player): Limits
 	local current = limitsByPlayer[player]
 	if current == nil then
-		current =
-			{ lastSync = -math.huge, lastRedeem = -math.huge, windowStart = -math.huge, tries = 0, redeeming = false }
+		current = {
+			lastSync = -math.huge,
+			lastRedeem = -math.huge,
+			windowStart = -math.huge,
+			tries = 0,
+			redeeming = false,
+			lastGift = -math.huge,
+			gifting = false,
+			synced = false,
+			giftPromptKey = nil,
+			giftPurchased = false,
+		}
 		limitsByPlayer[player] = current
 	end
 	return current
@@ -112,6 +139,138 @@ local function sendResult(
 		coins = if grant then grant.coins else 0,
 		lucky = if grant then grant.lucky else 0,
 	}, player)
+end
+
+local function sendGiftResult(
+	player: Player,
+	requestId: number,
+	result: number,
+	key: string,
+	otherName: string,
+	coins: number?,
+	lucky: number?
+)
+	if player.Parent ~= Players then
+		return
+	end
+	Packets.GiftResult.sendTo({
+		requestId = requestId,
+		result = result,
+		productKey = key,
+		otherName = otherName,
+		coins = coins or 0,
+		lucky = lucky or 0,
+	}, player)
+end
+
+-- Sends the "X gifted you" notices waiting in the player's save, once each.
+local function sendGiftNotices(player: Player)
+	local notices: { ShopRules.GiftNotice } = {}
+	PlayerDataService.UpdateShop(player, function(data): boolean
+		notices = ShopRules.TakeGiftNotices(data)
+		return #notices > 0
+	end)
+	for _, notice in notices do
+		sendGiftResult(player, 0, GiftResultCode.Received, notice.key, notice.fromName, notice.coins, notice.lucky)
+	end
+end
+
+-- A gift intent (docs/specs/lobby-shop-gifting.md "Before the prompt"): checks
+-- the recipient can take the item, then saves who it's for in the buyer's
+-- profile before the client opens the gift product's prompt, because the
+-- receipt can arrive in a later server.
+local function giftIntent(player: Player, requestId: number, rawKey: any, rawRecipient: any)
+	local state = limits(player)
+	local now = os.clock()
+	if state.gifting or now - state.lastGift < ShopConfig.GIFT.COOLDOWN_SECONDS then
+		sendGiftResult(player, requestId, GiftResultCode.RateLimited, "", "")
+		return
+	end
+	state.lastGift = now
+	if
+		type(rawKey) ~= "string"
+		or not ShopRules.IsGiftable(rawKey)
+		or (ShopConfig.GIFT_PRODUCTS[rawKey] or 0) == 0
+		or type(rawRecipient) ~= "number"
+		or rawRecipient ~= rawRecipient
+		or rawRecipient < 1
+		or rawRecipient % 1 ~= 0
+		or rawRecipient == player.UserId
+	then
+		sendGiftResult(player, requestId, GiftResultCode.Refused, "", "")
+		return
+	end
+	local key: string = rawKey
+	-- One gift on its way at a time: replacing a saved intent whose receipt is
+	-- still coming would send that receipt to the new recipient.
+	local buyerData = PlayerDataService.GetProfileData(player)
+	local pending = if buyerData then ShopRules.Normalize(buyerData.Shop).PendingGift else nil
+	if pending ~= nil and ShopRules.GetPendingRecipient({ PendingGift = pending } :: any, pending.key, os.time()) then
+		local samePrompt = pending.key == key and pending.recipientUserId == rawRecipient
+		local purchased = state.giftPromptKey == pending.key and state.giftPurchased
+		local unseen = os.time() - pending.createdAt > ShopConfig.GIFT.PROMPT_GRACE_SECONDS
+		if purchased or not (samePrompt or unseen) then
+			sendGiftResult(player, requestId, GiftResultCode.Busy, key, "")
+			return
+		end
+	end
+	local definition = ShopConfig.PRODUCTS[key]
+	-- Lucky Rerolls are hidden from a buyer in a restricted region; refuse them too.
+	if definition ~= nil and definition.kind == "Lucky" and ShopPolicy.IsRestricted(player) then
+		sendGiftResult(player, requestId, GiftResultCode.Refused, key, "")
+		return
+	end
+	local recipient = Players:GetPlayerByUserId(rawRecipient)
+	if recipient == nil then
+		sendGiftResult(player, requestId, GiftResultCode.RecipientLeft, key, "")
+		return
+	end
+	local recipientData = PlayerDataService.GetProfileData(recipient)
+	if
+		recipientData == nil
+		or not PlayerDataService.IsReady(recipient)
+		or not ShopPolicy.IsKnown(recipient)
+		or not PassOwnership.IsChecked(recipient.UserId)
+	then
+		sendGiftResult(player, requestId, GiftResultCode.NotReady, key, recipient.DisplayName)
+		return
+	end
+	local canReceive, reason = ShopRules.CanReceiveGift(ShopRules.Normalize(recipientData.Shop), key, {
+		restricted = ShopPolicy.IsRestricted(recipient),
+		ownedPasses = PassOwnership.Get(recipient.UserId),
+	})
+	if not canReceive then
+		sendGiftResult(player, requestId, REFUSALS[reason] or GiftResultCode.Refused, key, recipient.DisplayName)
+		return
+	end
+	local intentId: string? = nil
+	PlayerDataService.UpdateShop(player, function(data): boolean
+		if not ShopRules.SetPendingGift(data, key, recipient.UserId, os.time()) then
+			return false
+		end
+		local pending = ShopRules.Normalize(data.Shop).PendingGift
+		intentId = if pending then ShopRules.GetGiftIntentId(pending) else nil
+		return true
+	end)
+	if intentId == nil then
+		sendGiftResult(player, requestId, GiftResultCode.NotReady, key, recipient.DisplayName)
+		return
+	end
+	state.gifting = true
+	local saved =
+		PlayerDataService.SaveAndConfirm(player, PlayerDataService.GetShopGiftIntentMarker(intentId :: string))
+	state.gifting = false
+	if saved then
+		state.giftPromptKey = key
+		state.giftPurchased = false
+	end
+	sendGiftResult(
+		player,
+		requestId,
+		if saved then GiftResultCode.Ready else GiftResultCode.SaveFailed,
+		key,
+		recipient.DisplayName
+	)
 end
 
 local function redeem(player: Player, requestId: number, rawCode: any)
@@ -193,10 +352,53 @@ function ShopSystem.Init()
 	-- still be delivered.
 	ShopPolicy.Start()
 	PassOwnership.Start({ keepAfterLeave = false })
-	ShopReceipts.Start(function(player: Player, productKey: string, grant: ShopRules.Grant)
-		sendResult(player, 0, ResultCode.Granted, productKey, grant)
-		ShopSystem.Publish(player)
-	end)
+	ShopReceipts.Start({
+		onGrant = function(player: Player, productKey: string, grant: ShopRules.Grant)
+			sendResult(player, 0, ResultCode.Granted, productKey, grant)
+			ShopSystem.Publish(player)
+		end,
+		onGiftSent = function(player: Player, key: string, recipientUserId: number)
+			local recipient = Players:GetPlayerByUserId(recipientUserId)
+			sendGiftResult(player, 0, GiftResultCode.Sent, key, if recipient then recipient.DisplayName else "")
+			ShopSystem.Publish(player)
+		end,
+		onGiftReturned = function(player: Player, key: string, outcome: ShopRules.GiftOutcome)
+			sendGiftResult(player, 0, GiftResultCode.ReturnedToBuyer, key, "", outcome.coins, outcome.lucky)
+			ShopSystem.Publish(player)
+		end,
+	})
+	-- Gifts land in both places; here the recipient also gets the notice now,
+	-- once their client is listening (otherwise it waits for their first Sync).
+	ShopGifts.Start({
+		onReceived = function(player: Player)
+			if limits(player).synced then
+				sendGiftNotices(player)
+			end
+		end,
+	})
+	-- The server's view of a gift prompt closing. A cancelled one frees the
+	-- buyer's intent; a purchased one holds it until the receipt uses it.
+	game:GetService("MarketplaceService").PromptProductPurchaseFinished:Connect(
+		function(userId: number, productId: number, isPurchased: boolean)
+			local key = ShopRules.FindGiftKey(productId)
+			local player = Players:GetPlayerByUserId(userId)
+			if key == nil or player == nil then
+				return
+			end
+			local state = limits(player)
+			if state.giftPromptKey ~= key then
+				return
+			end
+			if isPurchased then
+				state.giftPurchased = true
+				return
+			end
+			state.giftPromptKey = nil
+			PlayerDataService.UpdateShop(player, function(data): boolean
+				return ShopRules.ClearPendingGift(data, key)
+			end)
+		end
+	)
 	if not ShopConfig.ENABLED then
 		return
 	end
@@ -220,9 +422,14 @@ function ShopSystem.Init()
 				return
 			end
 			state.lastSync = now
+			state.synced = true
 			ShopSystem.Publish(player)
+			-- Gifts that landed while the player was away or in a run.
+			sendGiftNotices(player)
 		elseif request.action == Action.Redeem then
 			redeem(player, requestId, request.code)
+		elseif request.action == Action.Intent then
+			giftIntent(player, requestId, request.code, request.recipientUserId)
 		end
 	end)
 

@@ -13,6 +13,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ShopConfig = require(ReplicatedStorage.Shared.Config.ShopConfig)
 local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 
 export type Decision = "Granted" | "NotProcessedYet"
@@ -28,11 +29,27 @@ export type Deps = {
 	getMarker: (purchaseId: string) -> string,
 	-- The shop product key for a developer product id (ShopRules.FindProductKey).
 	findProductKey: (productId: number) -> string?,
+	-- The giftable item for a "Gift: <item>" product id (ShopRules.FindGiftKey).
+	findGiftKey: (productId: number) -> string?,
+	-- Sends a gift message to a profile; false if it wasn't taken.
+	sendGift: (recipientUserId: number, message: ShopRules.GiftMessage) -> boolean,
+	-- Applies the gift now when the recipient is in this server.
+	deliverHere: (recipientUserId: number, message: ShopRules.GiftMessage) -> (),
+	getName: (player: Player) -> string,
+	ownedPasses: (player: Player) -> { [string]: boolean },
+	-- Whether the player's pass check has finished (a pass they own becomes coins).
+	passesChecked: (player: Player) -> boolean,
+	-- The save marker for a gift receipt tied to its recipient.
+	getBindMarker: (purchaseId: string) -> string,
 	now: () -> number,
 	-- Shows the new balance; called after the grant is applied, before its save.
 	publishProfile: (player: Player) -> (),
 	-- Called once the grant's save is confirmed.
 	onGrant: (player: Player, productKey: string, grant: ShopRules.Grant) -> (),
+	-- Called once a gift's send is saved, or once a gift with no saved
+	-- recipient was given to the buyer instead.
+	onGiftSent: (player: Player, key: string, recipientUserId: number) -> (),
+	onGiftReturned: (player: Player, key: string, outcome: ShopRules.GiftOutcome) -> (),
 	report: (message: string) -> (),
 }
 
@@ -83,6 +100,10 @@ function ShopReceipts.Handle(receipt: any, deps: Deps): Decision
 	end
 	local key = deps.findProductKey(receipt.ProductId)
 	if key == nil then
+		local giftKey = deps.findGiftKey(receipt.ProductId)
+		if giftKey ~= nil then
+			return ShopReceipts.HandleGift(player, data, purchaseId, marker, giftKey, deps, confirmEarlier)
+		end
 		deps.report(`[ShopReceipts] No shop product for id {receipt.ProductId}`)
 		return "NotProcessedYet"
 	end
@@ -113,10 +134,104 @@ function ShopReceipts.Handle(receipt: any, deps: Deps): Decision
 	return "Granted"
 end
 
+-- A "Gift: <item>" receipt (docs/specs/lobby-shop-gifting.md "The receipt").
+-- The buyer's saved intent is first tied to this purchase and saved, so every
+-- retry, however late, goes to the same recipient. Then the message is sent and
+-- the receipt recorded: a retry may send it again, and the recipient applies one
+-- copy. With no saved intent, the buyer paid, so the item is theirs.
+function ShopReceipts.HandleGift(
+	player: Player,
+	data: any,
+	purchaseId: string,
+	marker: string,
+	giftKey: string,
+	deps: Deps,
+	confirmEarlier: () -> Decision
+): Decision
+	local bindMarker = deps.getBindMarker(purchaseId)
+	local shop = ShopRules.Normalize(data.Shop)
+	local recipientUserId: number? = nil
+	local sending = ShopRules.GetSendingGift(shop, purchaseId)
+	if sending ~= nil and sending.key == giftKey then
+		-- Bound earlier. Use it only once that binding is saved: another call for
+		-- this receipt may still be saving it.
+		if not deps.hasSavedMarker(player, bindMarker) and not deps.saveAndConfirm(player, bindMarker) then
+			return "NotProcessedYet"
+		end
+		recipientUserId = sending.recipientUserId
+	else
+		local pending = ShopRules.GetPendingRecipient(shop, giftKey, deps.now())
+		if pending ~= nil then
+			if not ShopRules.BindGift(data, purchaseId, giftKey, pending) then
+				deps.report(`[ShopReceipts] Gift {giftKey} couldn't be bound to {pending}`)
+				return "NotProcessedYet"
+			end
+			if not deps.saveAndConfirm(player, bindMarker) then
+				return "NotProcessedYet"
+			end
+			recipientUserId = pending
+		end
+	end
+	-- Saving yields; another call for this receipt may have recorded it meanwhile.
+	if ShopRules.HasReceipt(ShopRules.Normalize(data.Shop), purchaseId) then
+		return confirmEarlier()
+	end
+	if recipientUserId ~= nil then
+		local message = ShopRules.CreateGiftMessage(purchaseId, player.UserId, deps.getName(player), giftKey)
+		if not deps.sendGift(recipientUserId, message) then
+			deps.report(`[ShopReceipts] Gift {giftKey} to {recipientUserId} wasn't sent; Roblox will retry`)
+			return "NotProcessedYet"
+		end
+		-- Sending yields; another call for this receipt may have recorded it meanwhile.
+		if ShopRules.HasReceipt(ShopRules.Normalize(data.Shop), purchaseId) then
+			return confirmEarlier()
+		end
+		if not ShopRules.RecordGiftSent(data, purchaseId, giftKey, recipientUserId) then
+			return "NotProcessedYet"
+		end
+		deps.deliverHere(recipientUserId, message)
+		deps.publishProfile(player)
+		if not deps.saveAndConfirm(player, marker) then
+			return "NotProcessedYet"
+		end
+		deps.onGiftSent(player, giftKey, recipientUserId)
+		return "Granted"
+	end
+	-- A pass returned to a buyer who owns it becomes coins, so wait for the check.
+	if ShopConfig.PASSES[giftKey] ~= nil and not deps.passesChecked(player) then
+		return "NotProcessedYet"
+	end
+	local restricted = deps.isRestricted(player)
+	local owned = deps.ownedPasses(player)
+	-- isRestricted can yield; check again so two calls for one receipt can't both apply it.
+	if ShopRules.HasReceipt(ShopRules.Normalize(data.Shop), purchaseId) then
+		return confirmEarlier()
+	end
+	local ok, reason, outcome =
+		ShopRules.ReturnGift(data, purchaseId, giftKey, { restricted = restricted, ownedPasses = owned })
+	if not ok or outcome == nil then
+		deps.report(`[ShopReceipts] Gift {giftKey} not returned: {reason}`)
+		return "NotProcessedYet"
+	end
+	deps.report(`[ShopReceipts] Gift {giftKey} from {player.UserId} had no saved recipient; given to the buyer`)
+	deps.publishProfile(player)
+	if not deps.saveAndConfirm(player, marker) then
+		return "NotProcessedYet"
+	end
+	deps.onGiftReturned(player, giftKey, outcome)
+	return "Granted"
+end
+
 -- Sets ProcessReceipt for this place. `onGrant` is the place's own follow-up:
 -- the lobby sends the shop snapshot and the grant notice; the game place has no
 -- shop screen.
-function ShopReceipts.Start(onGrant: (Player, string, ShopRules.Grant) -> ())
+export type StartCallbacks = {
+	onGrant: (Player, string, ShopRules.Grant) -> (),
+	onGiftSent: (Player, string, number) -> (),
+	onGiftReturned: (Player, string, ShopRules.GiftOutcome) -> (),
+}
+
+function ShopReceipts.Start(callbacks: StartCallbacks)
 	if started then
 		return
 	end
@@ -126,6 +241,8 @@ function ShopReceipts.Start(onGrant: (Player, string, ShopRules.Grant) -> ())
 	local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 	local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 	local ShopPolicy = require(script.Parent.ShopPolicy)
+	local PassOwnership = require(script.Parent.PassOwnership)
+	local ShopGifts = require(script.Parent.ShopGifts)
 	local loadTimeout = GameConfig.FOUNDATION.PROFILE.LOAD_TIMEOUT_SECONDS
 	local deps: Deps = {
 		getPlayer = function(userId: number): Player?
@@ -148,11 +265,28 @@ function ShopReceipts.Start(onGrant: (Player, string, ShopRules.Grant) -> ())
 		findProductKey = function(productId: number): string?
 			return ShopRules.FindProductKey(productId)
 		end,
+		findGiftKey = function(productId: number): string?
+			return ShopRules.FindGiftKey(productId)
+		end,
+		sendGift = ShopGifts.SendAsync,
+		deliverHere = ShopGifts.DeliverHere,
+		getName = function(player: Player): string
+			return player.DisplayName
+		end,
+		ownedPasses = function(player: Player): { [string]: boolean }
+			return PassOwnership.Get(player.UserId)
+		end,
+		passesChecked = function(player: Player): boolean
+			return PassOwnership.IsChecked(player.UserId)
+		end,
+		getBindMarker = PlayerDataService.GetShopGiftBindMarker,
 		now = function(): number
 			return os.time()
 		end,
 		publishProfile = PlayerDataService.PublishSnapshot,
-		onGrant = onGrant,
+		onGrant = callbacks.onGrant,
+		onGiftSent = callbacks.onGiftSent,
+		onGiftReturned = callbacks.onGiftReturned,
 		report = function(message: string)
 			warn(message)
 		end,

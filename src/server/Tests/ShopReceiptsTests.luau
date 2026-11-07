@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local ShopConfig = require(ReplicatedStorage.Shared.Config.ShopConfig)
 local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 local ShopReceipts = require(ServerScriptService.ServerShared.Shop.ShopReceipts)
 
@@ -31,6 +32,16 @@ type World = {
 	saveLandsLate: boolean,
 	publishThrows: boolean,
 	productIds: { [number]: string },
+	giftIds: { [number]: string },
+	-- Gift messages sent, and whether ProfileStore takes the next one.
+	sentGifts: { { recipient: number, message: ShopRules.GiftMessage } },
+	sendWorks: boolean,
+	deliveredHere: number,
+	giftsSent: { { key: string, recipient: number } },
+	giftsReturned: { { key: string, coins: number, passKey: string? } },
+	owned: { [string]: boolean },
+	passesChecked: boolean,
+	clock: number,
 }
 
 local ShopReceiptsTests = {}
@@ -45,6 +56,8 @@ local function expect(condition: boolean, label: string)
 end
 
 local PRODUCT_IDS: { [number]: string } = { [1001] = "CoinsPouch", [1002] = "StarterPack" }
+local GIFT_IDS: { [number]: string } = { [2001] = "CoinsPod", [2002] = "VIP" }
+local NOW = 86_400 * 30 + 5
 
 local function deepCopy(value: any): any
 	if type(value) ~= "table" then
@@ -76,6 +89,15 @@ local function newWorld(): World
 		saveLandsLate = false,
 		publishThrows = false,
 		productIds = table.clone(PRODUCT_IDS),
+		giftIds = table.clone(GIFT_IDS),
+		sentGifts = {},
+		sendWorks = true,
+		deliveredHere = 0,
+		giftsSent = {},
+		giftsReturned = {},
+		owned = {},
+		passesChecked = true,
+		clock = NOW,
 	}
 end
 
@@ -99,6 +121,9 @@ local function deps(world: World): ShopReceipts.Deps
 			return world.restricted
 		end,
 		hasSavedMarker = function(_, marker: string): boolean
+			if string.sub(marker, 1, #"ShopGiftBind:") == "ShopGiftBind:" then
+				return ShopRules.SavedHasGiftBinding(world.saved.Shop, string.sub(marker, #"ShopGiftBind:" + 1))
+			end
 			local id = string.sub(marker, #"ShopReceipt:" + 1)
 			return table.find(world.saved.Shop.ReceiptIds, id) ~= nil
 		end,
@@ -117,6 +142,9 @@ local function deps(world: World): ShopReceipts.Deps
 				return false
 			end
 			world.saved = deepCopy(world.data)
+			if string.sub(marker, 1, #"ShopGiftBind:") == "ShopGiftBind:" then
+				return ShopRules.SavedHasGiftBinding(world.saved.Shop, string.sub(marker, #"ShopGiftBind:" + 1))
+			end
 			local id = string.sub(marker, #"ShopReceipt:" + 1)
 			return table.find(world.saved.Shop.ReceiptIds, id) ~= nil
 		end,
@@ -127,7 +155,38 @@ local function deps(world: World): ShopReceipts.Deps
 			return world.productIds[productId]
 		end,
 		now = function(): number
-			return 86_400 * 30 + 5
+			return world.clock
+		end,
+		findGiftKey = function(productId: number): string?
+			return world.giftIds[productId]
+		end,
+		sendGift = function(recipient: number, message: ShopRules.GiftMessage): boolean
+			if not world.sendWorks then
+				return false
+			end
+			table.insert(world.sentGifts, { recipient = recipient, message = message })
+			return true
+		end,
+		deliverHere = function()
+			world.deliveredHere += 1
+		end,
+		getName = function(): string
+			return "Tester"
+		end,
+		ownedPasses = function(): { [string]: boolean }
+			return world.owned
+		end,
+		passesChecked = function(): boolean
+			return world.passesChecked
+		end,
+		getBindMarker = function(purchaseId: string): string
+			return "ShopGiftBind:" .. purchaseId
+		end,
+		onGiftSent = function(_, key: string, recipient: number)
+			table.insert(world.giftsSent, { key = key, recipient = recipient })
+		end,
+		onGiftReturned = function(_, key: string, outcome: ShopRules.GiftOutcome)
+			table.insert(world.giftsReturned, { key = key, coins = outcome.coins, passKey = outcome.passKey })
 		end,
 		publishProfile = function()
 			world.publishes += 1
@@ -290,6 +349,130 @@ local function testCappedGrantReported()
 	expect(world.grants[1].lucky == 1, "the notice shows what landed")
 end
 
+-- Gifts (docs/specs/lobby-shop-gifting.md "The receipt").
+local function testGiftSent()
+	local world = newWorld()
+	expect(ShopRules.SetPendingGift(world.data, "CoinsPod", 42, NOW - 30), "intent saved")
+	expect(ShopReceipts.Handle(receipt(2001, "g1"), deps(world)) == "Granted", "a gift is granted")
+	expect(#world.sentGifts == 1 and world.sentGifts[1].recipient == 42, "the message goes to the recipient")
+	local message = world.sentGifts[1].message
+	expect(message.giftId == "g1" and message.key == "CoinsPod" and message.fromUserId == 7, "message contents")
+	expect(ShopRules.IsGiftMessage(message), "a valid gift message")
+	expect(world.data.Currencies.StarDust == 0, "the buyer gets no coins")
+	local shop = ShopRules.Normalize(world.saved.Shop)
+	expect(ShopRules.HasReceipt(shop, "g1") and shop.PendingGift == nil, "receipt saved, intent cleared")
+	expect(world.deliveredHere == 1 and #world.giftsSent == 1, "delivered here and the buyer told")
+	expect(ShopReceipts.Handle(receipt(2001, "g1"), deps(world)) == "Granted", "a saved gift reports granted")
+	expect(#world.sentGifts == 1, "a saved gift isn't sent again")
+end
+
+local function testGiftSendFails()
+	local world = newWorld()
+	ShopRules.SetPendingGift(world.data, "CoinsPod", 42, NOW)
+	world.sendWorks = false
+	expect(ShopReceipts.Handle(receipt(2001, "g2"), deps(world)) == "NotProcessedYet", "a failed send retries")
+	local shop = ShopRules.Normalize(world.data.Shop)
+	expect(
+		not ShopRules.HasReceipt(shop, "g2") and ShopRules.GetSendingGift(shop, "g2") ~= nil,
+		"nothing recorded, binding kept"
+	)
+	world.sendWorks = true
+	expect(ShopReceipts.Handle(receipt(2001, "g2"), deps(world)) == "Granted", "the retry sends it")
+	expect(#world.sentGifts == 1, "sent once")
+end
+
+local function testGiftSaveFails()
+	local world = newWorld()
+	ShopRules.SetPendingGift(world.data, "CoinsPod", 42, NOW)
+	world.saveWorks = false
+	expect(ShopReceipts.Handle(receipt(2001, "g3"), deps(world)) == "NotProcessedYet", "an unsaved gift retries")
+	world.saveWorks = true
+	expect(ShopReceipts.Handle(receipt(2001, "g3"), deps(world)) == "Granted", "the retry saves it")
+	expect(#world.sentGifts == 1, "the retry doesn't send it again")
+end
+
+local function testGiftWithoutIntent()
+	local world = newWorld()
+	ShopRules.SetPendingGift(world.data, "CoinsPod", 42, NOW - ShopConfig.GIFT.INTENT_SECONDS - 5)
+	expect(ShopReceipts.Handle(receipt(2001, "g4"), deps(world)) == "Granted", "an expired intent still grants")
+	expect(#world.sentGifts == 0, "nothing is sent")
+	expect(world.data.Currencies.StarDust == 750 and world.saved.Currencies.StarDust == 750, "the buyer got the pod")
+	expect(#world.giftsReturned == 1 and world.giftsReturned[1].coins == 750, "the buyer is told")
+	local other = newWorld()
+	ShopRules.SetPendingGift(other.data, "VIP", 42, NOW)
+	expect(ShopReceipts.Handle(receipt(2001, "g5"), deps(other)) == "Granted", "an intent for another item")
+	expect(#other.sentGifts == 0 and other.data.Currencies.StarDust == 750, "returned to the buyer")
+	expect(ShopRules.Normalize(other.data.Shop).PendingGift ~= nil, "the other item's intent stays")
+	local passWorld = newWorld()
+	passWorld.owned = { VIP = true }
+	expect(ShopReceipts.Handle(receipt(2002, "g6"), deps(passWorld)) == "Granted", "a pass gift with no intent")
+	expect(
+		passWorld.giftsReturned[1].passKey == nil and passWorld.giftsReturned[1].coins > 0,
+		"an owned pass becomes coins"
+	)
+end
+
+-- The send landed but the buyer's save didn't (the server died). The saved
+-- binding sends the retry, hours later, to the same recipient; the buyer gets
+-- nothing extra.
+local function testGiftRetryAfterLostSave()
+	local world = newWorld()
+	ShopRules.SetPendingGift(world.data, "CoinsPod", 42, NOW)
+	world.saved = deepCopy(world.data)
+	local saves = 0
+	world.duringSave = nil
+	-- The binding saves; the final receipt save is lost with the server.
+	local realDeps = deps(world)
+	local wrapped = table.clone(realDeps)
+	wrapped.saveAndConfirm = function(player: any, marker: string): boolean
+		saves += 1
+		if saves >= 2 then
+			return false
+		end
+		return realDeps.saveAndConfirm(player, marker)
+	end
+	expect(ShopReceipts.Handle(receipt(2001, "g7"), wrapped) == "NotProcessedYet", "the lost save retries")
+	expect(#world.sentGifts == 1, "the message went out")
+	-- The server dies: memory goes back to the last save, two hours pass.
+	world.data = deepCopy(world.saved)
+	world.clock = NOW + 7200
+	expect(ShopRules.GetSendingGift(ShopRules.Normalize(world.data.Shop), "g7") ~= nil, "the binding was saved")
+	expect(ShopReceipts.Handle(receipt(2001, "g7"), deps(world)) == "Granted", "the late retry is granted")
+	expect(#world.sentGifts == 2 and world.sentGifts[2].recipient == 42, "resent to the same recipient")
+	expect(world.sentGifts[2].message.giftId == "g7", "with the same gift id, so it applies once")
+	expect(world.data.Currencies.StarDust == 0 and #world.giftsReturned == 0, "the buyer gets nothing extra")
+	expect(ShopRules.GetSendingGift(ShopRules.Normalize(world.saved.Shop), "g7") == nil, "the binding is cleared")
+end
+
+local function testGiftBindingSaveFails()
+	local world = newWorld()
+	ShopRules.SetPendingGift(world.data, "CoinsPod", 42, NOW)
+	world.saveWorks = false
+	expect(ShopReceipts.Handle(receipt(2001, "g8"), deps(world)) == "NotProcessedYet", "an unsaved binding retries")
+	expect(#world.sentGifts == 0, "nothing is sent before the binding saves")
+	world.saveWorks = true
+	expect(ShopReceipts.Handle(receipt(2001, "g8"), deps(world)) == "Granted", "the retry saves and sends")
+	expect(#world.sentGifts == 1 and world.sentGifts[1].recipient == 42, "sent once to the recipient")
+end
+
+local function testReturnedGiftRules()
+	-- A returned pass waits for the pass check, so an owned pass becomes coins.
+	local world = newWorld()
+	world.passesChecked = false
+	expect(ShopReceipts.Handle(receipt(2002, "g9"), deps(world)) == "NotProcessedYet", "waits for the pass check")
+	world.passesChecked = true
+	world.owned = { VIP = true }
+	expect(ShopReceipts.Handle(receipt(2002, "g9"), deps(world)) == "Granted", "then returns it")
+	expect(world.giftsReturned[1].coins == ShopConfig.GIFT.FALLBACK_COINS.VIP, "an owned pass becomes coins")
+	-- Buying "Gift: Starter Pack" for yourself is never a cheap coin pack.
+	local starterWorld = newWorld()
+	starterWorld.giftIds[2003] = "StarterPack"
+	starterWorld.data.Shop.StarterPackBought = true
+	expect(ShopReceipts.Handle(receipt(2003, "g10"), deps(starterWorld)) == "Granted", "a self-bought Starter gift")
+	local rate = math.floor(ShopConfig.PRODUCTS.StarterPack.basePrice * ShopConfig.GIFT.COINS_PER_ROBUX)
+	expect(starterWorld.data.Currencies.StarDust == rate, "the coin-pack rate, not the recipient bonus")
+end
+
 function ShopReceiptsTests.Run(): TestReport
 	casesTested = 0
 	testPolicyWaitOverlap()
@@ -303,6 +486,13 @@ function ShopReceiptsTests.Run(): TestReport
 	testServerLoss()
 	testOverlap()
 	testRestricted()
+	testGiftSent()
+	testGiftSendFails()
+	testGiftSaveFails()
+	testGiftWithoutIntent()
+	testGiftRetryAfterLostSave()
+	testGiftBindingSaveFails()
+	testReturnedGiftRules()
 	print(`[ShopReceiptsTests] Passed {casesTested} cases`)
 	return { casesTested = casesTested }
 end

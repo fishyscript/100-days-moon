@@ -38,6 +38,29 @@ export type PassDefinition = {
 	icon: string,
 }
 
+-- Gift developer products by item key; see GIFT_PRODUCTS below.
+local GIFT_PRODUCTS: { [string]: number } = {
+	StarterPack = 0,
+	CoinsPouch = 0,
+	CoinsCrate = 0,
+	CoinsPod = 0,
+	CoinsFreighter = 0,
+	CoinsShipment = 0,
+	Lucky1 = 0,
+	Lucky5 = 0,
+	Lucky15 = 0,
+	TwoTimesCoins = 0,
+	VIP = 0,
+	BraceletSlot = 0,
+}
+
+local GIFT_FALLBACK_COINS: { [string]: number } = {
+	StarterPack = 975,
+	TwoTimesCoins = 872,
+	VIP = 622,
+	BraceletSlot = 497,
+}
+
 local function product(value: ProductDefinition): ProductDefinition
 	return table.freeze(value)
 end
@@ -244,6 +267,38 @@ return table.freeze({
 	POLICY = table.freeze({ RETRIES = 3, RETRY_SECONDS = 2 }),
 	PASS_CHECK = table.freeze({ RETRIES = 3, RETRY_SECONDS = 2, BACKGROUND_RETRY_SECONDS = 60 }),
 	DELIVERY_TIMEOUT_SECONDS = 15,
+	-- Gifting (docs/specs/lobby-shop-gifting.md). Each giftable item has its own
+	-- "Gift: <item>" developer product at the item's price; 0 hides its Gift
+	-- button. Keys are product keys and pass keys. The Daily Deal isn't giftable.
+	GIFT_PRODUCTS = table.freeze(GIFT_PRODUCTS),
+	GIFT = table.freeze({
+		-- How long the buyer's saved "who is this for" stays valid. Every gift
+		-- prompt saves a fresh one, so a long window only helps late receipts.
+		INTENT_SECONDS = 3600,
+		-- Received gift ids kept, so a resent gift message applies once.
+		HISTORY_MAX = 100,
+		-- Unseen "X gifted you" notices kept for the next lobby visit.
+		NOTICES_MAX = 10,
+		COOLDOWN_SECONDS = 1,
+		MAX_NAME_BYTES = 64,
+		-- A gift intent with no purchase seen on this server can be replaced after
+		-- this long (the player closed the prompt and the close went unseen).
+		PROMPT_GRACE_SECONDS = 120,
+		-- Gift receipts bound to a recipient but not yet sent; never this many in
+		-- practice, since each is cleared when its message is sent.
+		SENDING_MAX = 100,
+		-- Coins per Robux for a gift that comes back to its buyer as coins (a
+		-- Starter Pack they already have): the coin packs' base rate, so buying
+		-- "Gift: Starter Pack" for yourself is never a cheap coin pack.
+		COINS_PER_ROBUX = 2.5,
+		-- How often a pass gift checks whether the recipient's pass check is done
+		-- (so a pass they already own becomes coins).
+		APPLY_POLL_SECONDS = 0.2,
+		-- What a gift becomes when the recipient can no longer take it (bought the
+		-- Starter Pack or got the pass meanwhile): the coin-only Starter Pack, and
+		-- each pass's price at 2.5 coins per Robux.
+		FALLBACK_COINS = table.freeze(GIFT_FALLBACK_COINS),
+	}),
 	-- Uploaded 2026-11-07 from the Figma "Roblox export (256 px)" sheet; PNG copies
 	-- are in assets/ui/icons/shop/png/ and the SVG sources one folder up.
 	ART = table.freeze({

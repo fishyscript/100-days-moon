@@ -1,10 +1,10 @@
 --!strict
 
 -- Which shop game passes each player owns (docs/specs/lobby-shop.md "Pass
--- ownership"). Runs in both places. Ownership is kept per userId for the life
--- of the server, so coins credited to a player who disconnected or is
--- rejoining still get their pass bonus, and it's mirrored onto a server-owned
--- player attribute per pass (ShopConfig.PASSES[key].attribute).
+-- ownership"), bought or received as a gift. Runs in both places. Ownership is
+-- kept per userId for the life of the server, so coins credited to a player who
+-- disconnected or is rejoining still get their pass bonus, and it's mirrored
+-- onto a server-owned player attribute per pass (ShopConfig.PASSES[key].attribute).
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -112,6 +112,23 @@ function PassOwnership.Start(options: StartOptions)
 	for _, player in Players:GetPlayers() do
 		task.spawn(watch, player)
 	end
+	-- Passes received as gifts are saved in the profile
+	-- (docs/specs/lobby-shop-gifting.md); every profile publish picks them up,
+	-- including the first one after it loads.
+	local ServerScriptService = game:GetService("ServerScriptService")
+	local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+	PlayerDataService.OnSnapshotChanged(function(player: Player)
+		local data = PlayerDataService.GetProfileData(player)
+		local shop = if data then (data :: any).Shop else nil
+		if type(shop) ~= "table" or type(shop.GiftedPasses) ~= "table" then
+			return
+		end
+		for key, gifted in shop.GiftedPasses do
+			if gifted == true and ShopConfig.PASSES[key] ~= nil then
+				setOwned(player.UserId, key)
+			end
+		end
+	end)
 	-- The server-side event can't be faked by a client. UserOwnsGamePassAsync is
 	-- probably cached per server, so a check right after buying could still say
 	-- no; this purchase is trusted for the session and the next join confirms it.

@@ -154,6 +154,31 @@ See the spec's [Remotes](../specs/lobby-shop.md#remotes) and
   - #12: the panels scale in and out but don't fade, which would need a
     CanvasGroup around the artist's tree.
 
+## Gifting, server side (2026-11-07)
+
+Spec: [lobby-shop-gifting](../specs/lobby-shop-gifting.md). The client (Gift
+buttons, picker, notices) waits for the Figma draft's review.
+- **Rules** ([ShopRules](../../src/shared/Modules/ShopRules.luau)): intents
+  (`SetPendingGift`, `ClearPendingGift`), binding a receipt to its recipient
+  (`BindGift`), `CanReceiveGift`, `ApplyGift` (the recipient, once per gift
+  id), `ReturnGift` (the buyer, when no intent was saved) and the notices.
+  New saved fields: `PendingGift`, `SendingGifts`, `GiftIds`, `GiftedPasses`,
+  `GiftNotices`.
+- **Receipts** ([ShopReceipts](../../src/server-shared/Shop/ShopReceipts.luau)
+  `HandleGift`): bind and save, send the message, record and save. A retry
+  goes to the bound recipient whatever its age.
+- **Delivery** ([ShopGifts](../../src/server-shared/Shop/ShopGifts.luau)):
+  a ProfileStore message through `PlayerDataService.MessageShopGiftAsync`;
+  a recipient in this server also gets it at once. `PlayerDataService.OnProfileMessage`
+  lets the shop own its message kind.
+- **Gifted passes:** `PassOwnership` reads `Shop.GiftedPasses` on every
+  profile publish, in both places.
+- **Lobby** ([ShopSystem](../../src/lobby/server/Systems/ShopSystem.luau)):
+  `ShopRequest` action `Intent` and the `GiftResult` packet; one gift on its
+  way at a time; notices after the client's first Sync.
+- **Ids:** `ShopConfig.GIFT_PRODUCTS` are all 0 until the human creates the
+  12 "Gift:" products.
+
 ## Tests
 
 - [ShopRulesTests](../../src/server/Tests/ShopRulesTests.luau) (371 cases),

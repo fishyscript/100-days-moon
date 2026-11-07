@@ -365,6 +365,225 @@ local function testNormalize()
 	expectEqual(ShopRules.Normalize({ LuckyRerolls = 2.9 }).LuckyRerolls, 2, "fractional Lucky count")
 end
 
+local NO_PASSES: { [string]: boolean } = {}
+
+local function giftContext(restricted: boolean?, owned: { [string]: boolean }?): ShopRules.GiftContext
+	return { restricted = restricted == true, ownedPasses = owned or NO_PASSES }
+end
+
+local function testGiftCatalog()
+	expectEqual(count(ShopConfig.GIFT_PRODUCTS), 12, "giftable item count")
+	for key in ShopConfig.GIFT_PRODUCTS do
+		expect(ShopConfig.PRODUCTS[key] ~= nil or ShopConfig.PASSES[key] ~= nil, key .. " is a shop item")
+		local definition = ShopConfig.PRODUCTS[key]
+		expect(definition == nil or definition.kind ~= "Deal", key .. " isn't a Daily Deal")
+	end
+	for _, key in ShopConfig.DEAL_POOL do
+		expect(not ShopRules.IsGiftable(key), key .. " can't be gifted")
+	end
+	local seen: { [number]: string } = {}
+	for key, id in ShopConfig.GIFT_PRODUCTS do
+		if id ~= 0 then
+			expect(seen[id] == nil, key .. " has a unique gift product id")
+			seen[id] = key
+			expectEqual(ShopRules.FindGiftKey(id), key, key .. " gift id maps back")
+			expectEqual(ShopRules.FindProductKey(id), nil, key .. " gift id isn't a normal product")
+		end
+	end
+	expectEqual(ShopRules.FindGiftKey(0), nil, "gift id 0 never matches")
+	expectEqual(ShopRules.FindGiftKey(0 / 0), nil, "NaN gift id")
+	for key in ShopConfig.GIFT.FALLBACK_COINS do
+		expect(ShopRules.IsGiftable(key), key .. " fallback belongs to a giftable item")
+	end
+end
+
+local function testGiftIntents()
+	local buyer = profile(100)
+	expect(not ShopRules.SetPendingGift(buyer, "DealLucky", 42, 1000), "a deal can't be gifted")
+	expect(not ShopRules.SetPendingGift(buyer, "CoinsPod", 0, 1000), "user id 0")
+	expect(not ShopRules.SetPendingGift(buyer, "CoinsPod", 1.5, 1000), "fractional user id")
+	expect(not ShopRules.SetPendingGift(buyer, "CoinsPod", 0 / 0, 1000), "NaN user id")
+	expect(ShopRules.SetPendingGift(buyer, "CoinsPod", 42, 1000), "a coin pack gift intent")
+	local shop = ShopRules.Normalize(buyer.Shop)
+	expectEqual(ShopRules.GetPendingRecipient(shop, "CoinsPod", 1010), 42, "pending recipient")
+	expectEqual(ShopRules.GetPendingRecipient(shop, "CoinsPouch", 1010), nil, "another item has no recipient")
+	expectEqual(
+		ShopRules.GetPendingRecipient(shop, "CoinsPod", 1000 + ShopConfig.GIFT.INTENT_SECONDS + 1),
+		nil,
+		"an expired intent"
+	)
+	expectEqual(ShopRules.GetPendingRecipient(shop, "CoinsPod", 900), nil, "an intent from the future")
+	local intentId = ShopRules.GetGiftIntentId(shop.PendingGift :: ShopRules.PendingGift)
+	expect(ShopRules.SavedHasGiftIntent(buyer.Shop, intentId), "the saved intent marker")
+	expect(not ShopRules.SavedHasGiftIntent(ShopRules.CreateDefault(), intentId), "no saved intent")
+	expect(ShopRules.SetPendingGift(buyer, "VIP", 77, 1020), "a new intent replaces the last")
+	expect(not ShopRules.SavedHasGiftIntent(buyer.Shop, intentId), "the old intent marker is gone")
+
+	-- A cancelled prompt frees the intent.
+	local cancelled = profile(0)
+	ShopRules.SetPendingGift(cancelled, "CoinsPod", 42, 1000)
+	expect(not ShopRules.ClearPendingGift(cancelled, "VIP"), "another item's intent stays")
+	expect(ShopRules.ClearPendingGift(cancelled, "CoinsPod"), "the cancelled intent is cleared")
+	expect(ShopRules.Normalize(cancelled.Shop).PendingGift == nil, "no intent left")
+
+	-- The receipt binds the intent before sending.
+	expect(ShopRules.BindGift(buyer, "p1", "VIP", 77), "gift bound to its receipt")
+	local bound = ShopRules.Normalize(buyer.Shop)
+	expect(bound.PendingGift == nil, "binding uses up the intent")
+	local sending = ShopRules.GetSendingGift(bound, "p1")
+	expect(sending ~= nil and sending.recipientUserId == 77 and sending.key == "VIP", "the binding")
+	expect(ShopRules.SavedHasGiftBinding(buyer.Shop, "p1"), "the binding save marker")
+	expect(not ShopRules.SavedHasGiftBinding(buyer.Shop, "p2"), "no binding for another receipt")
+	expect(not ShopRules.BindGift(buyer, "p2", "DealLucky", 77), "a deal can't be bound")
+
+	-- The buyer's side once the message is sent.
+	expect(ShopRules.RecordGiftSent(buyer, "p1", "VIP", 77), "gift recorded")
+	expect(ShopRules.GetSendingGift(ShopRules.Normalize(buyer.Shop), "p1") == nil, "the binding is cleared")
+	local sent = ShopRules.Normalize(buyer.Shop)
+	expect(ShopRules.HasReceipt(sent, "p1") and sent.PendingGift == nil, "receipt kept, intent cleared")
+	expectEqual(buyer.Currencies.StarDust, 100, "the buyer gets nothing for a sent gift")
+	expect(not ShopRules.RecordGiftSent(buyer, "p1", "VIP", 77), "a sent gift records once")
+end
+
+local function testReceiveChecks()
+	local shop = ShopRules.CreateDefault()
+	local ok, reason = ShopRules.CanReceiveGift(shop, "CoinsPod", giftContext())
+	expect(ok and reason == "Ok", "anyone can get coins")
+	ok, reason = ShopRules.CanReceiveGift(shop, "VIP", giftContext(false, { VIP = true }))
+	expect(not ok and reason == "Owned", "an owned pass")
+	shop.GiftedPasses.VIP = true
+	ok, reason = ShopRules.CanReceiveGift(shop, "VIP", giftContext())
+	expect(not ok and reason == "Owned", "a gifted pass counts as owned")
+	shop.StarterPackBought = true
+	ok, reason = ShopRules.CanReceiveGift(shop, "StarterPack", giftContext())
+	expect(not ok and reason == "HasStarter", "Starter Pack already bought")
+	ok, reason = ShopRules.CanReceiveGift(shop, "Lucky5", giftContext(true))
+	expect(not ok and reason == "Restricted", "Lucky Rerolls to a restricted region")
+	ok = ShopRules.CanReceiveGift(ShopRules.CreateDefault(), "StarterPack", giftContext(true))
+	expect(ok, "a restricted player can get the Starter Pack (converted)")
+	ok, reason = ShopRules.CanReceiveGift(shop, "DealCoinsSmall", giftContext())
+	expect(not ok and reason == "Invalid", "a deal can't be received as a gift")
+end
+
+local function testApplyGift()
+	local message = ShopRules.CreateGiftMessage("g1", 7, "Alex", "CoinsPod")
+	expect(ShopRules.IsGiftMessage(message), "a well-formed gift message")
+	expect(
+		not ShopRules.IsGiftMessage({ kind = "ShopGift", giftId = "", fromUserId = 7, fromName = "A", key = "CoinsPod" }),
+		"empty gift id"
+	)
+	expect(not ShopRules.IsGiftMessage({
+		kind = "ShopGift",
+		giftId = "g",
+		fromUserId = 7,
+		fromName = "A",
+		key = "DealLucky",
+	}), "a deal key")
+	expect(
+		not ShopRules.IsGiftMessage({ kind = "Other", giftId = "g", fromUserId = 7, fromName = "A", key = "CoinsPod" }),
+		"another kind"
+	)
+	local long = ShopRules.CreateGiftMessage("g2", 7, string.rep("x", 500), "CoinsPod")
+	expect(ShopRules.IsGiftMessage(long), "a long name is cut to fit")
+
+	local recipient = profile(10)
+	local changed, reason, outcome = ShopRules.ApplyGift(recipient, message, giftContext())
+	expect(changed and reason == "Applied", "coins gift applied")
+	expectEqual(recipient.Currencies.StarDust, 760, "750 coins landed")
+	expectEqual((outcome :: ShopRules.GiftOutcome).coins, 750, "outcome coins")
+	local after = ShopRules.Normalize(recipient.Shop)
+	expect(ShopRules.SavedHasGift(recipient.Shop, "g1"), "gift id saved")
+	expectEqual(#after.GiftNotices, 1, "a notice for the next visit")
+	expectEqual(after.GiftNotices[1].fromName, "Alex", "notice names the giver")
+	changed, reason = ShopRules.ApplyGift(recipient, message, giftContext())
+	expect(not changed and reason == "AlreadyApplied", "a resent message applies once")
+	expectEqual(recipient.Currencies.StarDust, 760, "no second grant")
+	changed, reason = ShopRules.ApplyGift(recipient, { kind = "ShopGift" }, giftContext())
+	expect(not changed and reason == "Invalid", "junk message")
+
+	-- Lucky packs to a region that now bans them become coins.
+	local banned = profile(0)
+	ShopRules.ApplyGift(banned, ShopRules.CreateGiftMessage("g3", 7, "Alex", "Lucky5"), giftContext(true))
+	expectEqual(banned.Currencies.StarDust, 5 * ShopConfig.LUCKY_COIN_VALUE, "restricted Lucky gift converted")
+	expectEqual(ShopRules.Normalize(banned.Shop).LuckyRerolls, 0, "no Lucky Rerolls where banned")
+
+	-- Starter Pack: once, then its fallback coins.
+	local starter = profile(0)
+	ShopRules.ApplyGift(starter, ShopRules.CreateGiftMessage("g4", 7, "Alex", "StarterPack"), giftContext())
+	local starterShop = ShopRules.Normalize(starter.Shop)
+	expect(starterShop.StarterPackBought and starterShop.LuckyRerolls == 3, "Starter Pack gift")
+	expectEqual(starter.Currencies.StarDust, 750, "Starter Pack coins")
+	ShopRules.ApplyGift(starter, ShopRules.CreateGiftMessage("g5", 7, "Alex", "StarterPack"), giftContext())
+	expectEqual(
+		starter.Currencies.StarDust,
+		750 + ShopConfig.GIFT.FALLBACK_COINS.StarterPack,
+		"second Starter becomes coins"
+	)
+
+	-- Passes: gifted once, then fallback coins; a bought pass counts too.
+	local passes = profile(0)
+	local _, _, passOutcome =
+		ShopRules.ApplyGift(passes, ShopRules.CreateGiftMessage("g6", 7, "Alex", "TwoTimesCoins"), giftContext())
+	expectEqual((passOutcome :: ShopRules.GiftOutcome).passKey, "TwoTimesCoins", "pass outcome")
+	expect(ShopRules.Normalize(passes.Shop).GiftedPasses.TwoTimesCoins == true, "gifted pass saved")
+	ShopRules.ApplyGift(passes, ShopRules.CreateGiftMessage("g7", 7, "Alex", "TwoTimesCoins"), giftContext())
+	expectEqual(passes.Currencies.StarDust, ShopConfig.GIFT.FALLBACK_COINS.TwoTimesCoins, "second pass becomes coins")
+	ShopRules.ApplyGift(passes, ShopRules.CreateGiftMessage("g8", 7, "Alex", "VIP"), giftContext(false, { VIP = true }))
+	expect(ShopRules.Normalize(passes.Shop).GiftedPasses.VIP ~= true, "a bought pass isn't gifted again")
+
+	-- The buyer gets the item when no recipient was saved.
+	local buyer = profile(0)
+	local returned, returnReason, returnOutcome = ShopRules.ReturnGift(buyer, "p9", "CoinsPouch", giftContext())
+	expect(returned and returnReason == "Returned", "gift returned to the buyer")
+	expectEqual(buyer.Currencies.StarDust, 125, "the buyer got the pouch")
+	expectEqual((returnOutcome :: ShopRules.GiftOutcome).coins, 125, "returned outcome")
+	local returnedShop = ShopRules.Normalize(buyer.Shop)
+	expect(ShopRules.HasReceipt(returnedShop, "p9") and #returnedShop.GiftNotices == 0, "receipt kept, no notice")
+	expect(not ShopRules.ReturnGift(buyer, "p9", "CoinsPouch", giftContext()), "a returned gift applies once")
+
+	-- Notices are handed over once.
+	local notices = ShopRules.TakeGiftNotices(recipient)
+	expectEqual(#notices, 1, "notices taken")
+	expectEqual(#ShopRules.TakeGiftNotices(recipient), 0, "notices cleared")
+end
+
+local function testGiftNormalize()
+	local ids = {}
+	for index = 1, ShopConfig.GIFT.HISTORY_MAX + 20 do
+		ids[index] = `g{index}`
+	end
+	local notices: { any } = {}
+	for index = 1, ShopConfig.GIFT.NOTICES_MAX + 5 do
+		notices[index] = { fromName = "A", key = "CoinsPod", coins = index, lucky = 0 }
+	end
+	table.insert(notices, { fromName = 5, key = "CoinsPod", coins = 1, lucky = 0 })
+	local cleaned = ShopRules.Normalize({
+		PendingGift = { key = "DealLucky", recipientUserId = 4, createdAt = 1 },
+		GiftIds = ids,
+		GiftedPasses = { VIP = true, Plasma = true, BraceletSlot = "yes" },
+		SendingGifts = {
+			ok = { key = "CoinsPod", recipientUserId = 9 },
+			deal = { key = "DealLucky", recipientUserId = 9 },
+			nan = { key = "VIP", recipientUserId = 0 / 0 },
+			[5] = { key = "VIP", recipientUserId = 9 },
+		},
+		GiftNotices = notices,
+	})
+	expectEqual(cleaned.PendingGift, nil, "a deal intent is dropped")
+	expectEqual(#cleaned.GiftIds, ShopConfig.GIFT.HISTORY_MAX, "gift ids capped")
+	expectEqual(cleaned.GiftIds[#cleaned.GiftIds], `g{ShopConfig.GIFT.HISTORY_MAX + 20}`, "newest gift id kept")
+	expect(cleaned.GiftedPasses.VIP == true and count(cleaned.GiftedPasses) == 1, "only real passes kept")
+	expectEqual(#cleaned.GiftNotices, ShopConfig.GIFT.NOTICES_MAX, "notices capped")
+	expect(cleaned.SendingGifts.ok ~= nil and count(cleaned.SendingGifts) == 1, "only clean bindings kept")
+	local kept = ShopRules.Normalize({ PendingGift = { key = "VIP", recipientUserId = 4, createdAt = 9 } }).PendingGift
+	expect(kept ~= nil and kept.recipientUserId == 4, "a clean intent survives")
+	expectEqual(
+		ShopRules.Normalize({ PendingGift = { key = "VIP", recipientUserId = 0 / 0, createdAt = 9 } }).PendingGift,
+		nil,
+		"NaN recipient dropped"
+	)
+end
+
 function ShopRulesTests.Run(): TestReport
 	casesTested = 0
 	testCatalog()
@@ -373,6 +592,11 @@ function ShopRulesTests.Run(): TestReport
 	testCodes()
 	testLuckyAndMultipliers()
 	testNormalize()
+	testGiftCatalog()
+	testGiftIntents()
+	testReceiveChecks()
+	testApplyGift()
+	testGiftNormalize()
 	print(`[ShopRulesTests] Passed {casesTested} cases`)
 	return { casesTested = casesTested }
 end

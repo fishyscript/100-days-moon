@@ -10,6 +10,28 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ShopConfig = require(ReplicatedStorage.Shared.Config.ShopConfig)
 local UtcDay = require(ReplicatedStorage.Shared.Modules.UtcDay)
 
+-- The buyer's saved "who is this gift for", written before the gift prompt opens.
+export type PendingGift = {
+	key: string,
+	recipientUserId: number,
+	createdAt: number,
+}
+
+-- A gift receipt tied to its recipient before the message is sent, so a retry
+-- (even hours later, in another server) goes to the same player.
+export type SendingGift = {
+	key: string,
+	recipientUserId: number,
+}
+
+-- An unseen "X gifted you" for the recipient's next lobby visit.
+export type GiftNotice = {
+	fromName: string,
+	key: string,
+	coins: number,
+	lucky: number,
+}
+
 export type ShopData = {
 	Revision: number,
 	LuckyRerolls: number,
@@ -17,6 +39,32 @@ export type ShopData = {
 	DealDay: number,
 	RedeemedCodes: { [string]: boolean },
 	ReceiptIds: { string },
+	PendingGift: PendingGift?,
+	SendingGifts: { [string]: SendingGift },
+	GiftIds: { string },
+	GiftedPasses: { [string]: boolean },
+	GiftNotices: { GiftNotice },
+}
+
+-- The ProfileStore message a gift travels in (docs/specs/lobby-shop-gifting.md).
+export type GiftMessage = {
+	kind: string,
+	giftId: string,
+	fromUserId: number,
+	fromName: string,
+	key: string,
+}
+
+-- What a gift turned into: coins and Lucky Rerolls, or a gifted pass.
+export type GiftOutcome = {
+	coins: number,
+	lucky: number,
+	passKey: string?,
+}
+
+export type GiftContext = {
+	restricted: boolean,
+	ownedPasses: { [string]: boolean },
 }
 
 export type Grant = {
@@ -62,6 +110,21 @@ local function clampInteger(value: any, minimum: number, maximum: number, fallba
 	return math.clamp(math.floor(value), minimum, maximum)
 end
 
+-- Adds a grant and returns what actually landed: the ceilings can cut it.
+local function addGrant(data: any, shop: ShopData, grant: Grant): Grant
+	local balance = clampInteger(data.Currencies.StarDust, 0, ShopConfig.MAX_STAR_DUST, 0)
+	local coins = math.min(ShopConfig.MAX_STAR_DUST, balance + grant.coins)
+	local lucky = math.min(ShopConfig.MAX_LUCKY_REROLLS, shop.LuckyRerolls + grant.lucky)
+	local applied = { coins = coins - balance, lucky = lucky - shop.LuckyRerolls }
+	data.Currencies.StarDust = coins
+	shop.LuckyRerolls = lucky
+	return applied
+end
+
+local function bumpRevision(shop: ShopData)
+	shop.Revision = if shop.Revision >= MAX_REVISION then 1 else shop.Revision + 1
+end
+
 function ShopRules.CreateDefault(): ShopData
 	return {
 		Revision = 0,
@@ -70,7 +133,20 @@ function ShopRules.CreateDefault(): ShopData
 		DealDay = -1,
 		RedeemedCodes = {},
 		ReceiptIds = {},
+		PendingGift = nil,
+		SendingGifts = {},
+		GiftIds = {},
+		GiftedPasses = {},
+		GiftNotices = {},
 	}
+end
+
+local GIFT_KIND = "ShopGift"
+-- Roblox user ids are positive integers below 2^53.
+local MAX_USER_ID = 2 ^ 53
+
+function ShopRules.IsGiftable(key: any): boolean
+	return type(key) == "string" and ShopConfig.GIFT_PRODUCTS[key] ~= nil
 end
 
 -- Accepts only A-Z and 0-9 after trimming and upper-casing; nil otherwise.
@@ -119,6 +195,76 @@ function ShopRules.Normalize(value: any): ShopData
 			table.remove(shop.ReceiptIds, 1)
 		end
 	end
+	local pending = value.PendingGift
+	if
+		type(pending) == "table"
+		and ShopRules.IsGiftable(pending.key)
+		and isInteger(pending.recipientUserId, 1, MAX_USER_ID)
+		and isInteger(pending.createdAt, 0, MAX_ASSET_ID)
+	then
+		shop.PendingGift = {
+			key = pending.key,
+			recipientUserId = pending.recipientUserId,
+			createdAt = pending.createdAt,
+		}
+	end
+	if type(value.SendingGifts) == "table" then
+		local ids: { string } = {}
+		for id, sending in value.SendingGifts do
+			if
+				validPurchaseId(id)
+				and type(sending) == "table"
+				and ShopRules.IsGiftable(sending.key)
+				and isInteger(sending.recipientUserId, 1, MAX_USER_ID)
+			then
+				table.insert(ids, id)
+			end
+		end
+		table.sort(ids)
+		for index = 1, math.min(#ids, ShopConfig.GIFT.SENDING_MAX) do
+			local sending = value.SendingGifts[ids[index]]
+			shop.SendingGifts[ids[index]] = { key = sending.key, recipientUserId = sending.recipientUserId }
+		end
+	end
+	if type(value.GiftIds) == "table" then
+		for _, id in value.GiftIds do
+			if validPurchaseId(id) then
+				table.insert(shop.GiftIds, id)
+			end
+		end
+		while #shop.GiftIds > ShopConfig.GIFT.HISTORY_MAX do
+			table.remove(shop.GiftIds, 1)
+		end
+	end
+	if type(value.GiftedPasses) == "table" then
+		for key, owned in value.GiftedPasses do
+			if owned == true and type(key) == "string" and ShopConfig.PASSES[key] ~= nil then
+				shop.GiftedPasses[key] = true
+			end
+		end
+	end
+	if type(value.GiftNotices) == "table" then
+		for _, notice in value.GiftNotices do
+			if
+				type(notice) == "table"
+				and type(notice.fromName) == "string"
+				and #notice.fromName <= ShopConfig.GIFT.MAX_NAME_BYTES
+				and ShopRules.IsGiftable(notice.key)
+				and isInteger(notice.coins, 0, ShopConfig.MAX_STAR_DUST)
+				and isInteger(notice.lucky, 0, ShopConfig.MAX_LUCKY_REROLLS)
+			then
+				table.insert(shop.GiftNotices, {
+					fromName = notice.fromName,
+					key = notice.key,
+					coins = notice.coins,
+					lucky = notice.lucky,
+				})
+			end
+		end
+		while #shop.GiftNotices > ShopConfig.GIFT.NOTICES_MAX do
+			table.remove(shop.GiftNotices, 1)
+		end
+	end
 	return shop
 end
 
@@ -147,6 +293,19 @@ function ShopRules.FindProductKey(productId: any): string?
 	end
 	for key, definition in ShopConfig.PRODUCTS do
 		if definition.productId == productId then
+			return key
+		end
+	end
+	return nil
+end
+
+-- The giftable item for a "Gift: <item>" developer product id.
+function ShopRules.FindGiftKey(productId: any): string?
+	if not isInteger(productId, 1, MAX_ASSET_ID) then
+		return nil
+	end
+	for key, id in ShopConfig.GIFT_PRODUCTS do
+		if id == productId then
 			return key
 		end
 	end
@@ -188,21 +347,6 @@ function ShopRules.SavedHasCode(savedShop: any, code: string): boolean
 		and savedShop.RedeemedCodes[code] == true
 end
 
--- Adds a grant and returns what actually landed: the ceilings can cut it.
-local function addGrant(data: any, shop: ShopData, grant: Grant): Grant
-	local balance = clampInteger(data.Currencies.StarDust, 0, ShopConfig.MAX_STAR_DUST, 0)
-	local coins = math.min(ShopConfig.MAX_STAR_DUST, balance + grant.coins)
-	local lucky = math.min(ShopConfig.MAX_LUCKY_REROLLS, shop.LuckyRerolls + grant.lucky)
-	local applied = { coins = coins - balance, lucky = lucky - shop.LuckyRerolls }
-	data.Currencies.StarDust = coins
-	shop.LuckyRerolls = lucky
-	return applied
-end
-
-local function bump(shop: ShopData)
-	shop.Revision = if shop.Revision >= MAX_REVISION then 1 else shop.Revision + 1
-end
-
 -- Grants a purchased product into profile data (`data.Currencies`, `data.Shop`)
 -- and records the receipt. Returns whether it changed anything, a reason
 -- ("Applied" or why not), and what actually landed.
@@ -233,7 +377,7 @@ function ShopRules.ApplyProduct(data: any, key: string, context: ApplyContext): 
 	while #shop.ReceiptIds > ShopConfig.RECEIPT_HISTORY_MAX do
 		table.remove(shop.ReceiptIds, 1)
 	end
-	bump(shop)
+	bumpRevision(shop)
 	data.Shop = shop
 	return true, "Applied", grant
 end
@@ -273,9 +417,303 @@ function ShopRules.RedeemCode(
 	end
 	local grant = addGrant(data, shop, ShopRules.ConvertGrant(coins, lucky, context.restricted))
 	shop.RedeemedCodes[code] = true
-	bump(shop)
+	bumpRevision(shop)
 	data.Shop = shop
 	return "Granted", grant
+end
+
+-- Whether a player can receive this gift now. Reasons: "Ok", "Invalid",
+-- "Owned" (the pass, bought or gifted), "HasStarter", "Restricted" (Lucky
+-- Rerolls to a region that bans paid random items).
+function ShopRules.CanReceiveGift(shop: ShopData, key: string, context: GiftContext): (boolean, string)
+	if not ShopRules.IsGiftable(key) then
+		return false, "Invalid"
+	end
+	if ShopConfig.PASSES[key] ~= nil then
+		if context.ownedPasses[key] == true or shop.GiftedPasses[key] == true then
+			return false, "Owned"
+		end
+		return true, "Ok"
+	end
+	local definition = ShopConfig.PRODUCTS[key]
+	if definition == nil then
+		return false, "Invalid"
+	end
+	if key == ShopConfig.STARTER_PACK and shop.StarterPackBought then
+		return false, "HasStarter"
+	end
+	if definition.kind == "Lucky" and context.restricted then
+		return false, "Restricted"
+	end
+	return true, "Ok"
+end
+
+-- Saves who the buyer's next gift of `key` is for. One per buyer: a new one
+-- replaces the last.
+function ShopRules.SetPendingGift(data: any, key: string, recipientUserId: number, now: number): boolean
+	if
+		type(data) ~= "table"
+		or not ShopRules.IsGiftable(key)
+		or not isInteger(recipientUserId, 1, MAX_USER_ID)
+		or not isInteger(now, 0, MAX_ASSET_ID)
+	then
+		return false
+	end
+	local shop = ShopRules.Normalize(data.Shop)
+	shop.PendingGift = { key = key, recipientUserId = recipientUserId, createdAt = now }
+	bumpRevision(shop)
+	data.Shop = shop
+	return true
+end
+
+-- The recipient of the buyer's saved gift of `key`, or nil when there is none
+-- or it has expired.
+function ShopRules.GetPendingRecipient(shop: ShopData, key: string, now: number): number?
+	local pending = shop.PendingGift
+	if pending == nil or pending.key ~= key then
+		return nil
+	end
+	local age = now - pending.createdAt
+	if age < 0 or age > ShopConfig.GIFT.INTENT_SECONDS then
+		return nil
+	end
+	return pending.recipientUserId
+end
+
+-- Clears the buyer's pending gift of `key` (its prompt closed without a purchase).
+function ShopRules.ClearPendingGift(data: any, key: string): boolean
+	if type(data) ~= "table" then
+		return false
+	end
+	local shop = ShopRules.Normalize(data.Shop)
+	if shop.PendingGift == nil or shop.PendingGift.key ~= key then
+		return false
+	end
+	shop.PendingGift = nil
+	bumpRevision(shop)
+	data.Shop = shop
+	return true
+end
+
+function ShopRules.GetSendingGift(shop: ShopData, purchaseId: string): SendingGift?
+	return shop.SendingGifts[purchaseId]
+end
+
+-- Ties a gift receipt to its recipient and clears the matching pending gift.
+-- The caller saves this before sending the message.
+function ShopRules.BindGift(data: any, purchaseId: string, key: string, recipientUserId: number): boolean
+	if
+		type(data) ~= "table"
+		or not validPurchaseId(purchaseId)
+		or not ShopRules.IsGiftable(key)
+		or not isInteger(recipientUserId, 1, MAX_USER_ID)
+	then
+		return false
+	end
+	local shop = ShopRules.Normalize(data.Shop)
+	local count = 0
+	for _ in shop.SendingGifts do
+		count += 1
+	end
+	if shop.SendingGifts[purchaseId] == nil and count >= ShopConfig.GIFT.SENDING_MAX then
+		return false
+	end
+	shop.SendingGifts[purchaseId] = { key = key, recipientUserId = recipientUserId }
+	local pending = shop.PendingGift
+	if pending ~= nil and pending.key == key and pending.recipientUserId == recipientUserId then
+		shop.PendingGift = nil
+	end
+	bumpRevision(shop)
+	data.Shop = shop
+	return true
+end
+
+-- Save-marker check: the saved data ties this gift receipt to a recipient.
+function ShopRules.SavedHasGiftBinding(savedShop: any, purchaseId: string): boolean
+	if purchaseId == "" or type(savedShop) ~= "table" or type(savedShop.SendingGifts) ~= "table" then
+		return false
+	end
+	local sending = ShopRules.Normalize({ SendingGifts = savedShop.SendingGifts }).SendingGifts[purchaseId]
+	return sending ~= nil
+end
+
+function ShopRules.GetGiftIntentId(pending: PendingGift): string
+	return `{pending.createdAt}:{pending.recipientUserId}:{pending.key}`
+end
+
+-- Save-marker check: the saved data holds this exact pending gift.
+function ShopRules.SavedHasGiftIntent(savedShop: any, intentId: string): boolean
+	if type(savedShop) ~= "table" or type(savedShop.PendingGift) ~= "table" then
+		return false
+	end
+	local pending = ShopRules.Normalize({ PendingGift = savedShop.PendingGift }).PendingGift
+	return pending ~= nil and ShopRules.GetGiftIntentId(pending) == intentId
+end
+
+-- Save-marker check: the saved data has applied this received gift.
+function ShopRules.SavedHasGift(savedShop: any, giftId: string): boolean
+	return giftId ~= ""
+		and type(savedShop) == "table"
+		and type(savedShop.GiftIds) == "table"
+		and table.find(savedShop.GiftIds, giftId) ~= nil
+end
+
+function ShopRules.IsGiftMessage(message: any): boolean
+	return type(message) == "table"
+		and message.kind == GIFT_KIND
+		and validPurchaseId(message.giftId)
+		and isInteger(message.fromUserId, 1, MAX_USER_ID)
+		and type(message.fromName) == "string"
+		and #message.fromName <= ShopConfig.GIFT.MAX_NAME_BYTES
+		and ShopRules.IsGiftable(message.key)
+end
+
+function ShopRules.CreateGiftMessage(giftId: string, fromUserId: number, fromName: string, key: string): GiftMessage
+	return {
+		kind = GIFT_KIND,
+		giftId = giftId,
+		fromUserId = fromUserId,
+		fromName = string.sub(fromName, 1, ShopConfig.GIFT.MAX_NAME_BYTES),
+		key = key,
+	}
+end
+
+-- Gives one giftable item, by the receiver's rules. A Starter Pack or pass they
+-- already have becomes its fallback coins, so the Robux aren't wasted.
+-- `returned` is a gift that came back to its own buyer: its coin fallback is
+-- the plain coin-pack rate, never the recipient's bonus value.
+local function giveItem(data: any, shop: ShopData, key: string, context: GiftContext, returned: boolean): GiftOutcome
+	local fallback = ShopConfig.GIFT.FALLBACK_COINS[key]
+	local product = ShopConfig.PRODUCTS[key]
+	if returned and product ~= nil then
+		fallback = math.floor(product.basePrice * ShopConfig.GIFT.COINS_PER_ROBUX)
+	end
+	if ShopConfig.PASSES[key] ~= nil then
+		if context.ownedPasses[key] == true or shop.GiftedPasses[key] == true then
+			local landed = addGrant(data, shop, { coins = fallback or 0, lucky = 0 })
+			return { coins = landed.coins, lucky = 0, passKey = nil }
+		end
+		shop.GiftedPasses[key] = true
+		return { coins = 0, lucky = 0, passKey = key }
+	end
+	local definition = ShopConfig.PRODUCTS[key]
+	if key == ShopConfig.STARTER_PACK then
+		if shop.StarterPackBought then
+			local landed = addGrant(data, shop, { coins = fallback or 0, lucky = 0 })
+			return { coins = landed.coins, lucky = 0, passKey = nil }
+		end
+		shop.StarterPackBought = true
+	end
+	local landed = addGrant(data, shop, ShopRules.ConvertGrant(definition.coins, definition.lucky, context.restricted))
+	return { coins = landed.coins, lucky = landed.lucky, passKey = nil }
+end
+
+-- Applies a received gift message to the recipient's profile data. Reasons:
+-- "Applied", "AlreadyApplied" (a resent message), "Invalid", "NoProfile".
+function ShopRules.ApplyGift(data: any, message: any, context: GiftContext): (boolean, string, GiftOutcome?)
+	if not ShopRules.IsGiftMessage(message) then
+		return false, "Invalid", nil
+	end
+	if type(data) ~= "table" or type(data.Currencies) ~= "table" then
+		return false, "NoProfile", nil
+	end
+	local shop = ShopRules.Normalize(data.Shop)
+	if table.find(shop.GiftIds, message.giftId) ~= nil then
+		return false, "AlreadyApplied", nil
+	end
+	local outcome = giveItem(data, shop, message.key, context, false)
+	table.insert(shop.GiftIds, message.giftId)
+	while #shop.GiftIds > ShopConfig.GIFT.HISTORY_MAX do
+		table.remove(shop.GiftIds, 1)
+	end
+	table.insert(shop.GiftNotices, {
+		fromName = message.fromName,
+		key = message.key,
+		coins = outcome.coins,
+		lucky = outcome.lucky,
+	})
+	while #shop.GiftNotices > ShopConfig.GIFT.NOTICES_MAX do
+		table.remove(shop.GiftNotices, 1)
+	end
+	bumpRevision(shop)
+	data.Shop = shop
+	return true, "Applied", outcome
+end
+
+local function recordReceipt(shop: ShopData, purchaseId: string)
+	table.insert(shop.ReceiptIds, purchaseId)
+	while #shop.ReceiptIds > ShopConfig.RECEIPT_HISTORY_MAX do
+		table.remove(shop.ReceiptIds, 1)
+	end
+end
+
+-- The buyer's side once the gift message is sent: records the receipt and
+-- clears the matching pending gift.
+function ShopRules.RecordGiftSent(data: any, purchaseId: string, key: string, recipientUserId: number): boolean
+	if type(data) ~= "table" or not validPurchaseId(purchaseId) then
+		return false
+	end
+	local shop = ShopRules.Normalize(data.Shop)
+	if ShopRules.HasReceipt(shop, purchaseId) then
+		return false
+	end
+	recordReceipt(shop, purchaseId)
+	shop.SendingGifts[purchaseId] = nil
+	local pending = shop.PendingGift
+	if pending ~= nil and pending.key == key and pending.recipientUserId == recipientUserId then
+		shop.PendingGift = nil
+	end
+	bumpRevision(shop)
+	data.Shop = shop
+	return true
+end
+
+-- A gift receipt with no saved recipient: the buyer paid, so the item is theirs.
+-- Records the receipt; adds no "gifted you" notice.
+function ShopRules.ReturnGift(
+	data: any,
+	purchaseId: string,
+	key: string,
+	context: GiftContext
+): (boolean, string, GiftOutcome?)
+	if type(data) ~= "table" or type(data.Currencies) ~= "table" then
+		return false, "NoProfile", nil
+	end
+	if not validPurchaseId(purchaseId) then
+		return false, "InvalidPurchaseId", nil
+	end
+	if not ShopRules.IsGiftable(key) then
+		return false, "UnknownProduct", nil
+	end
+	local shop = ShopRules.Normalize(data.Shop)
+	if ShopRules.HasReceipt(shop, purchaseId) then
+		return false, "AlreadyGranted", nil
+	end
+	local outcome = giveItem(data, shop, key, context, true)
+	recordReceipt(shop, purchaseId)
+	shop.SendingGifts[purchaseId] = nil
+	if shop.PendingGift ~= nil and shop.PendingGift.key == key then
+		shop.PendingGift = nil
+	end
+	bumpRevision(shop)
+	data.Shop = shop
+	return true, "Returned", outcome
+end
+
+-- Hands over and clears the unseen "X gifted you" notices.
+function ShopRules.TakeGiftNotices(data: any): { GiftNotice }
+	if type(data) ~= "table" then
+		return {}
+	end
+	local shop = ShopRules.Normalize(data.Shop)
+	if #shop.GiftNotices == 0 then
+		return {}
+	end
+	local notices = shop.GiftNotices
+	shop.GiftNotices = {}
+	bumpRevision(shop)
+	data.Shop = shop
+	return notices
 end
 
 -- Spends one Lucky Reroll. The class shop calls it inside the same profile
@@ -290,7 +728,7 @@ function ShopRules.SpendLuckyReroll(data: any, restricted: boolean): boolean
 		return false
 	end
 	shop.LuckyRerolls -= 1
-	bump(shop)
+	bumpRevision(shop)
 	data.Shop = shop
 	return true
 end

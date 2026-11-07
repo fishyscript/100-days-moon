@@ -180,7 +180,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 
 local PASSES: { [string]: PassDefinition } = {
 	TwoTimesCoins = pass({
-		passId = 0,
+		passId = 2075145916,
 		basePrice = 349,
 		nameText = "2x Coins",
 		descText = "Doubles the coins you earn in runs from rescues and supply caches.",
@@ -190,7 +190,7 @@ local PASSES: { [string]: PassDefinition } = {
 		icon = "rbxassetid://76897957732290",
 	}),
 	VIP = pass({
-		passId = 0,
+		passId = 2076093885,
 		basePrice = 249,
 		nameText = "VIP",
 		descText = "A gold VIP tag in the lobby and +10% coins from runs.",
@@ -199,7 +199,7 @@ local PASSES: { [string]: PassDefinition } = {
 		icon = "rbxassetid://72080051492745",
 	}),
 	BraceletSlot = pass({
-		passId = 0,
+		passId = 2075325863,
 		basePrice = 199,
 		nameText = "+1 Bracelet Slot",
 		descText = "One more storage slot on every bracelet tier.",

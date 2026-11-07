@@ -4054,3 +4054,26 @@ controls spec decision, then the raid pacing measurement.
   - **Test purchase:** not run. The purchase prompt is CoreGui and doesn't appear in MCP
     captures. Buy one product in Studio to confirm the grant.
   - **Thumbnails:** add Creator Dashboard images for Cargo Pod and ISS Shipment.
+
+## 2026-11-07 - Claude - Shop game pass ids
+
+- **Asked (chat):** a Creator Dashboard screenshot of the three game passes.
+- **Changed:** `ShopConfig.PASSES[*].passId`:
+  - `TwoTimesCoins` 2075145916;
+  - `VIP` 2076093885;
+  - `BraceletSlot` 2075325863.
+  Matched by name; the prices (349, 249, 199) equal `basePrice`.
+  [LobbyShopSystem](systems/LobbyShopSystem.md).
+- **Committed alone:** only these three lines of `ShopConfig.luau` went into this commit.
+  The shop session's uncommitted gifting config in the same file was left in its working
+  copy.
+- **Checks:**
+  - The rules runner passes, including ShopRules, ShopReceipts and ShopPresentation.
+  - The item-protection runner, which covers pass ownership, passes 25.
+  - Roblox's public game-pass API returned each id's expected name and price, for sale.
+  - Studio Play wasn't run, because the lobby Studio was busy with the gifting build and
+    an Edit-mode `GetProductInfo` timed out.
+- **Open:**
+  - **(verify)** The Passes page and pass ownership in Studio Play.
+  - **(verify)** A Studio test purchase of a product and a pass.
+  - `ShopPresentationTests` no longer exercises the id-0 path; noted in the system note.

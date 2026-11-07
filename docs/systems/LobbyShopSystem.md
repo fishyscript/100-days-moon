@@ -174,9 +174,17 @@ See the spec's [Remotes](../specs/lobby-shop.md#remotes) and
     equals its `basePrice`.
   - In lobby Studio Play, `MarketplaceService:GetProductInfo` returned the expected name
     and price for each id, and the Coin Packs page showed live prices.
-- **Game passes:** none exist yet. `TwoTimesCoins`, `VIP` and `BraceletSlot` still have
-  `passId` 0, so the Passes page stays hidden on live servers until their ids go into
-  `ShopConfig`.
+- **Game passes:** all three are created, and their ids are in `ShopConfig` (chat,
+  2026-11-07): 2x Coins 2075145916, VIP 2076093885 and +1 Bracelet Slot 2075325863.
+  - Roblox's public game-pass API returned the matching name and price for each (349,
+    249 and 199, equal to `basePrice`), all for sale.
+  - **(verify)** In Studio Play: the Passes page with live prices, and ownership checks
+    with the real ids. Not run, because the lobby Studio was busy with the gifting build.
+- **Test gap:** every product and pass now has an id, so `ShopPresentationTests` no longer
+  exercises the "id 0 hides the item / Studio shows its base price" path against the
+  live catalog. That path passed with an id temporarily set to 0 (2026-11-07).
+  `ShopPresentation` reads `ShopConfig` directly, so covering it permanently needs a
+  test seam.
 - **Dashboard thumbnails:** "Cargo Pod" and "ISS Shipment" had no image on the dashboard
   list (2026-11-07). That's the image Roblox's purchase prompt shows. The shop's own card
   icons are separate.

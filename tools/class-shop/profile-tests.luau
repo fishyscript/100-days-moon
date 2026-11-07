@@ -1168,7 +1168,7 @@ if suite == "shop" then
 	blocked("TravelPending")
 	p:SetAttribute("ClassTravelPending", false)
 	blocked("InvalidAction", 99)
-	blocked("InvalidClass", 2, "Medic")
+	blocked("InvalidClass", 2, "Ghost")
 	blocked("InvalidClass", 4, "Prospector")
 	blocked("InvalidRequest", 4, "", -1)
 	blocked("InvalidRequest", 4, "", 0 / 0)

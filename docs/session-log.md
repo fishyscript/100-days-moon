@@ -3965,3 +3965,41 @@ controls spec decision, then the raid pacing measurement.
 - **Open:** the real `ShopBH.AlertF` frame isn't in the artist's LobbyHUD yet. It needs
   adding in Studio per the Figma frame "LobbyHUD · ShopBH alert"; until then nothing
   shows.
+
+## 2026-11-07 - Claude - Lobby shop built (steps 4-6 of the spec's build order)
+
+- **Asked:** the human approved [the lobby shop spec](specs/lobby-shop.md) and said
+  "Approve, build it". Later: remove the "3x VALUE" and "2.4x COINS" stickers ("I don't
+  like them"), and "I can handle testing … let me know once it's ready".
+- **Changed** (all reviewed by fresh subagents; findings fixed before each commit):
+  - `df384d5`: 2x Coins and VIP scale each run award per player, the rescue toast names
+    each player's share, and +1 Bracelet Slot adds a sack slot
+    ([LobbyShopSystem](systems/LobbyShopSystem.md#game-place-pass-effects)).
+  - `57c1694`: the class shop's Lucky roll spends a bought Lucky Reroll, and region bans
+    refuse rolls and open every class. Rolls wait for the region check, and the coin +
+    and GET open the shop via ShopLink
+    ([LobbyClassShopSystem](systems/LobbyClassShopSystem.md#lucky-rerolls-and-regions-2026-11-07)).
+  - `3278f7c`: `tools/ui/build-shop-ui.luau` builds StarterGui.ShopUI in the lobby place.
+    The Featured stickers are gone from the code and from all the Figma Featured frames.
+  - `d6432eb`: ShopLink's alert API, for the LobbyHUD session.
+  - `1d5f37e`: ShopController, ShopView, ShopMotion, ShopPresentation and ShopUIConfig,
+    with ShopNetwork required early in the lobby client loader
+    ([LobbyShopSystem](systems/LobbyShopSystem.md#lobby-client-2026-11-07)).
+- **Status:**
+  - The shop is done in code and waiting for the human's playtest. ShopUI was built in
+    the lobby Studio and screenshotted against Figma.
+  - Since the human's last save, ShopUI has picked up three unsaved edits: the sweep
+    offset, the removed stickers and the 44 px PlusB. The builder script reproduces
+    all of them.
+  - Every product and pass id is still 0.
+- **Next steps:**
+  1. Fix whatever the human's playtest finds.
+  2. Put the 13 product ids and 3 pass ids into `ShopConfig` (the human is creating
+     them), then test-buy each in Studio.
+  3. Add `SideButtons.ShopBH.AlertF` to LobbyHUD (asked the human: Claude or the artist).
+  4. Check the game-place pass effects in a run.
+  5. Replace the placeholder codes in `ShopCodes`.
+  6. Publish both places together.
+- **Open questions:** whether restricted mode should also hide the class menu's odds
+  panel and stock countdown. The spec's offline GUI harness (`tools/hud/run-shop-tests.mjs`)
+  isn't written, because the human is playtesting instead.

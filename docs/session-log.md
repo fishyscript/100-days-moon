@@ -4120,3 +4120,33 @@ controls spec decision, then the raid pacing measurement.
   - Restart the lobby Studio and re-insert the file to see the characters.
   - **(verify)** Meshes load for the artist's account outside group 751477154.
   - The kit folder is gone from ServerStorage, so nothing is left in the place.
+
+## 2026-11-07 - Claude - Lobby shop gifting
+
+- **Asked:** "Can you also add a gift button for everything and then create a gifting
+  system?" The human approved the spec ("Approve as is") and the Figma draft ("Approve the
+  design").
+- **Changed:**
+  - `b3acf1f`: the spec, [lobby-shop-gifting](specs/lobby-shop-gifting.md).
+  - `325cff0`: the server side ([LobbyShopSystem](systems/LobbyShopSystem.md#gifting-server-side-2026-11-07)).
+    - **Intents:** a gift intent is saved before the prompt.
+    - **Receipts:** a receipt is bound to its recipient and saved before sending.
+    - **Delivery:** gifts travel as ProfileStore messages, applied once per gift id.
+    - **Passes:** gifted passes count as owned in both places.
+    - **Notices:** "gifted you" notices wait for the next lobby visit.
+    - **Review fixes:** a fresh review found 1 High and 3 Medium findings, all fixed.
+  - `de8f15b` and the next commit: the client, with Gift buttons, the player picker,
+    the send flow and ShopNoticeUI. It's built in the lobby Studio with the builder, and the
+    gift icon is uploaded. A fresh review found 2 Medium findings, both fixed. It also fixed a
+    purchase race: a grant arriving while Roblox's success screen is still up no longer
+    starts a "Delivering..." wait.
+- **Status:** built and reviewed. Not played end to end: every `GIFT_PRODUCTS` id is 0.
+- **Next steps:**
+  1. The human creates the 12 "Gift:" developer products (each at its item's price);
+     their ids go into `ShopConfig.GIFT_PRODUCTS`.
+  2. A two-player Studio test (Test > Clients and Servers) covering the spec's playtest
+     acceptance list.
+  3. Release: publish both places together and shut down old servers. An old server
+     would drop the new gift fields (spec "Risks").
+- **Open:** while gift ids are 0, live servers hide the Gift buttons, and the pass cards'
+  Buy button shows 100 wide and centred instead of 150.

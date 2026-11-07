@@ -204,8 +204,12 @@ design").
 - **Purchase race:** a grant (or a gift's `Sent`) can arrive while Roblox's
   success screen is still up; the prompt-closed event then starts no
   "Delivering..." wait. This also fixed the same race for normal purchases.
-- **Not verified in Studio yet:** the gift icon upload and the ShopUI rebuild
-  wait on a lobby Studio restart (network stall).
+- **Studio (2026-11-07):** the gift icon is uploaded (`ShopConfig.ART.GIFT`,
+  `rbxassetid://119602194634605`, from `assets/ui/icons/shop/png/Gift.png`).
+  ShopUI was rebuilt in the lobby place with the builder, adding
+  ShopNoticeUI, and the picker, pass cards and coin cards were screenshotted
+  against the Figma draft. Not yet played: a real gift needs the "Gift:"
+  products and two players (Test > Clients and Servers).
 
 ## Tests
 

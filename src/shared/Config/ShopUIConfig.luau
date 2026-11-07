@@ -32,6 +32,8 @@ local UI = table.freeze({
 	-- A picker row's name sits higher when a reason line shows under it.
 	PICKER_NAME_Y = 13,
 	PICKER_NAME_Y_WITH_REASON = 6,
+	PICKER_NAME_COLOR = Color3.fromHex("2D2D2C"),
+	PICKER_UNAVAILABLE_COLOR = Color3.fromHex("6B6F78"),
 	TOAST_FADE_SECONDS = 0.2,
 	TOAST_POP_FROM_SCALE = 0.6,
 	-- How long an Open waits for the class menu or party picker to finish closing.

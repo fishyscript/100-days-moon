@@ -1292,6 +1292,9 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 			local name, reason, headshot = find(row, "NameT"), find(row, "ReasonT"), find(row, "Headshot")
 			if name then
 				name.Text = data.name
+				name.TextColor3 = if data.state == "Unavailable"
+					then UI.PICKER_UNAVAILABLE_COLOR
+					else UI.PICKER_NAME_COLOR
 				name.Position = UDim2.fromOffset(
 					name.Position.X.Offset,
 					if data.reason then UI.PICKER_NAME_Y_WITH_REASON else UI.PICKER_NAME_Y

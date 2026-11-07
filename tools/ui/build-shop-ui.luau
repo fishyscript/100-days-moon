@@ -39,7 +39,7 @@ local A = {
 	twoTimesCoins = "rbxassetid://76897957732290",
 	lucky5 = "rbxassetid://73711962476448",
 	-- The gift icon (assets/ui/icons/shop/png/Gift.png); ShopConfig.ART.GIFT.
-	gift = "rbxassetid://GIFT_ICON_ID",
+	gift = "rbxassetid://119602194634605",
 }
 local C = {
 	white = Color3.fromRGB(255, 255, 255),

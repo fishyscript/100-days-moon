@@ -61,6 +61,20 @@ return table.freeze({
 		REFUSE_STEP_SECONDS = 0.045,
 		REFUSE_STEPS = 4,
 	}),
+	COINS = table.freeze({
+		LABEL_PATH = table.freeze({ "CurrencyH", "Holder", "CoinsValueT" }),
+		-- PlayerDataService publishes the saved balance and profile load on the player.
+		ATTRIBUTE = "StarDust",
+		PROFILE_READY_ATTRIBUTE = "ProfileReady",
+		LOADING_TEXT = "...",
+		COUNT_SECONDS = 0.45,
+		COUNT_STYLE = Enum.EasingStyle.Quad,
+		-- The label pops when the balance changes.
+		SCALE_NAME = "LobbyHUDCoinsScale",
+		POP_SCALE = 1.15,
+		POP_SECONDS = 0.25,
+		POP_STYLE = Enum.EasingStyle.Back,
+	}),
 	INVITE = table.freeze({
 		-- Shown in Roblox's invite prompt. Empty leaves Roblox's default text.
 		PROMPT_MESSAGE = "Help me survive 100 days on the Moon!",

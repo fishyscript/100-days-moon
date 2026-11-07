@@ -39,6 +39,8 @@ type Binding = {
 	hud: ScreenGui,
 	authoredEnabled: boolean,
 	views: { ButtonView },
+	coinsLabel: TextLabel?,
+	coinsScale: UIScale?,
 	connections: { RBXScriptConnection },
 }
 
@@ -48,6 +50,7 @@ local LobbyHUDController = {
 
 local MOTION = LobbyHUDConfig.MOTION
 local INVITE = LobbyHUDConfig.INVITE
+local COINS = LobbyHUDConfig.COINS
 local REDUCED_MOTION_ATTRIBUTE = HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE
 -- The class menu and the party picker take the whole screen; the HUD steps aside.
 local BLOCKING_ATTRIBUTES = {
@@ -65,6 +68,12 @@ local inviteBusy = false
 local inviteToken = 0
 local warnedMissing: { [string]: boolean } = {}
 local started = false
+-- The balance counts toward a new value through this, outliving any one HUD binding.
+local coinsValue = Instance.new("NumberValue")
+local coinsTween: Tween? = nil
+-- The whole number on the label now, and the balance it's heading to; nil while loading.
+local coinsShown: number? = nil
+local coinsTarget: number? = nil
 
 local function reducedMotion(): boolean
 	return localPlayer:GetAttribute(REDUCED_MOTION_ATTRIBUTE) == true
@@ -422,19 +431,88 @@ local function find(root: Instance, path: { string }): Instance?
 end
 
 -- Only a UIScale this controller made is animated. An artist's UIScale sets the
--- layout's size, so a button that has one keeps its other motion but not scale.
-local function getScale(button: GuiButton): UIScale?
-	local own = button:FindFirstChild(LobbyHUDConfig.SCALE_NAME)
+-- layout's size, so an object that has one keeps its other motion but not scale.
+local function getScale(object: GuiObject, name: string): UIScale?
+	local own = object:FindFirstChild(name)
 	if own ~= nil and own:IsA("UIScale") then
 		return own
 	end
-	if button:FindFirstChildOfClass("UIScale") ~= nil then
+	if object:FindFirstChildOfClass("UIScale") ~= nil then
 		return nil
 	end
 	local created = Instance.new("UIScale")
-	created.Name = LobbyHUDConfig.SCALE_NAME
-	created.Parent = button
+	created.Name = name
+	created.Parent = object
 	return created
+end
+
+-- 15201 -> "15,201", matching the artist's placeholder.
+local function formatCoins(value: number): string
+	local reversed = string.reverse(string.format("%.0f", value))
+	local grouped = string.gsub(reversed, "(%d%d%d)", "%1,")
+	local trimmed = string.gsub(grouped, ",$", "")
+	return string.reverse(trimmed)
+end
+
+-- The server's saved balance, or nil until the profile has loaded.
+local function readBalance(): number?
+	if localPlayer:GetAttribute(COINS.PROFILE_READY_ATTRIBUTE) ~= true then
+		return nil
+	end
+	local raw = localPlayer:GetAttribute(COINS.ATTRIBUTE)
+	if type(raw) ~= "number" or raw ~= raw or math.abs(raw) == math.huge then
+		return nil
+	end
+	return math.max(0, math.floor(raw))
+end
+
+local function writeCoins(value: number?)
+	local current = binding
+	local label = if current ~= nil then current.coinsLabel else nil
+	if label ~= nil then
+		label.Text = if value ~= nil then formatCoins(value) else COINS.LOADING_TEXT
+	end
+end
+
+-- The count steps the label only when its whole number changes.
+local function onCoinsValue(number: number)
+	-- An easing that overshoots could dip below 0 on a count down.
+	local rounded = math.max(0, math.round(number))
+	if rounded ~= coinsShown then
+		coinsShown = rounded
+		writeCoins(rounded)
+	end
+end
+
+-- Shows the balance. A change after the first value counts up or down to it and pops
+-- the label; the first value, a rebind and reduced motion snap.
+local function syncCoins(animate: boolean)
+	local target = readBalance()
+	local previous = coinsTarget
+	coinsTarget = target
+	local running = coinsTween
+	if running ~= nil then
+		running:Cancel()
+		coinsTween = nil
+	end
+	if target == nil then
+		coinsShown = nil
+		writeCoins(nil)
+		return
+	end
+	if not animate or previous == nil or previous == target or reducedMotion() then
+		coinsShown = target
+		coinsValue.Value = target
+		writeCoins(target)
+		return
+	end
+	coinsTween = play(coinsValue, COINS.COUNT_SECONDS, COINS.COUNT_STYLE, OUT, { Value = target })
+	local current = binding
+	local scale = if current ~= nil then current.coinsScale else nil
+	if scale ~= nil and not hidden then
+		scale.Scale = COINS.POP_SCALE
+		play(scale, COINS.POP_SECONDS, COINS.POP_STYLE, OUT, { Scale = 1 })
+	end
 end
 
 -- IndexController also hides this ScreenGui for the same menus, so the live Enabled
@@ -503,7 +581,7 @@ function tryBind()
 		table.insert(views, {
 			key = spec.key,
 			button = found,
-			scale = getScale(found),
+			scale = getScale(found, LobbyHUDConfig.SCALE_NAME),
 			spin = spin,
 			spinBase = if spin ~= nil then spin.Rotation else 0,
 			spinDegrees = spec.spinDegrees or 0,
@@ -516,13 +594,25 @@ function tryBind()
 			refuseToken = 0,
 		})
 	end
+	local coinsFound = find(hud, COINS.LABEL_PATH)
+	local coinsLabel: TextLabel? = nil
+	if coinsFound ~= nil and coinsFound:IsA("TextLabel") then
+		coinsLabel = coinsFound
+	elseif not warnedMissing.CoinsLabel then
+		warnedMissing.CoinsLabel = true
+		warn(`[LobbyHUDController] LobbyHUD has no coin label at {table.concat(COINS.LABEL_PATH, ".")}`)
+	end
 	local current: Binding = {
 		hud = hud,
 		authoredEnabled = authoredEnabled(hud),
 		views = views,
+		coinsLabel = coinsLabel,
+		coinsScale = if coinsLabel ~= nil then getScale(coinsLabel, COINS.SCALE_NAME) else nil,
 		connections = {},
 	}
 	binding = current
+	-- A fresh HUD holds the artist's placeholder; show the real balance at once.
+	syncCoins(false)
 	for _, view in views do
 		connectButton(view, current.connections)
 	end
@@ -576,6 +666,15 @@ function LobbyHUDController.Start()
 	for _, attribute in BLOCKING_ATTRIBUTES do
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(syncBlocking)
 	end
+	coinsValue.Changed:Connect(onCoinsValue)
+	localPlayer:GetAttributeChangedSignal(COINS.ATTRIBUTE):Connect(function()
+		syncCoins(true)
+	end)
+	localPlayer:GetAttributeChangedSignal(COINS.PROFILE_READY_ATTRIBUTE):Connect(function()
+		-- The server sets ProfileReady just before StarDust. Read a frame later, or the
+		-- stale 0 becomes the first value and every join counts up from it.
+		task.defer(syncCoins, false)
+	end)
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	playerGui.ChildAdded:Connect(function(added: Instance)
 		if added.Name == LobbyHUDConfig.GUI_NAME then

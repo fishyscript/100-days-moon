@@ -49,6 +49,15 @@ and stuff and implement the invite button".
   3. Presses stay locked until `GameInvitePromptClosed` fires, or for
      `INVITE.BUSY_TIMEOUT_SECONDS`.
   4. Invites bring the friend into this lobby server.
+- **Coins:** `CurrencyH.Holder.CoinsValueT` shows the player's saved Star Dust with
+  thousands separators ("15,201"), or `...` until the profile loads.
+  - The value is the `StarDust` player attribute, which `setSafeAttributes` in
+    [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau) refreshes on
+    every `PublishSnapshot`. The server owns it, and the HUD only displays it.
+  - A change counts up or down to the new value and pops the label through a
+    `LobbyHUDCoinsScale` UIScale.
+  - The first value, a rebind and reduced motion all snap instead.
+  - Added on 2026-11-07 after the user said "Yes, wire coins".
 - **`LobbyHUDController.SetHandler(key, handler)`:** attaches a screen to a button. Keys
   are the config keys `Shop`, `Quest`, `Daily`, `Coins` and `Settings`. The handler runs
   after the click cue.
@@ -63,6 +72,8 @@ None. Invites are client-only Roblox APIs, and the controller saves nothing.
 - `GUI_NAME` and the `BUTTONS` paths, plus the spin target and angle for each;
 - `SCALE_NAME`;
 - `MOTION`: scales, durations, easing, stagger, and the refuse wiggle;
+- `COINS`: the label path, the attribute names, the loading text, and the count and pop
+  timing;
 - `INVITE`: the prompt message and the busy timeout.
 
 The blocking attributes come from `GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE` and
@@ -82,6 +93,19 @@ The blocking attributes come from `GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE` an
 - Mouse down on Shop, dragged off and released over the world: the button went back to
   scale 1 with its icon level.
 - No new console errors or warnings.
+- **Coins**, with the attribute changed on the client only, so no saved data was touched:
+  - the label showed `0` for the Studio account's real balance;
+  - a change to 15201 counted through `7,394` and ended at `15,201`, with the pop
+    settled back at 1;
+  - `1,234,567` and a count down to `950` displayed correctly, and NaN showed `...`;
+  - a replaced HUD showed `4,321` at once instead of the placeholder;
+  - `ProfileReady` false showed `...`. Then `ProfileReady` true followed by `StarDust`
+    (the server's order) snapped to `15,201` with no count.
+- **Coin review fixes:**
+  - The `ProfileReady` handler is deferred a frame. Without that, the server's order
+    (ProfileReady just before StarDust) would make every join count up from a stale 0
+    under Immediate signals.
+  - The count can't show a negative number.
 - **Not checked:** phone and tablet sizes, actual touch input, reduced motion, and
   sending a real invite to a friend.
 
@@ -94,6 +118,4 @@ The blocking attributes come from `GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE` an
 - Once IndexController binds (after `IndexB` and `IndexUI` exist), it disables the HUD at
   once when a menu opens, so the 0.12 s shrink won't be seen. One owner for
   `LobbyHUD.Enabled` would fix it.
-- `CurrencyH.Holder.CoinsValueT` still shows the artist's placeholder `15,201`. Nothing
-  writes the player's coins to it yet.
 - Shop, Quest, Daily, Coins and Settings have no screens yet.

@@ -3806,3 +3806,28 @@ controls spec decision, then the raid pacing measurement.
   - `CoinsValueT` still shows the placeholder `15,201`.
   - Shop, Quest, Daily, Coins and Settings open nothing yet.
   - Republish the lobby place to ship this.
+
+## 2026-11-07 - Claude - LobbyHUD coin label shows the real balance
+
+- **Asked (chat):** "Yes, wire coins", after the LobbyHUD motion commit.
+- **Changed:** [LobbyHUDController](systems/LobbyHUDController.md) now writes the
+  player's Star Dust into `CurrencyH.Holder.CoinsValueT`.
+  - The value is the server-set `StarDust` and `ProfileReady` player attributes; the
+    client only displays it.
+  - Format is "15,201". The label shows "..." until the profile loads.
+  - A change counts to the new value and pops the label.
+  - Load, a rebind and reduced motion snap instead.
+  - The config is `LobbyHUDConfig.COINS`.
+- **Checks:**
+  - `luau-lsp analyze` is clean.
+  - **Lobby Studio Play,** attributes set on the client only, so no saved data was
+    touched:
+    - the real balance of 0 replaced the placeholder;
+    - the count-up, count-down, separator formatting and NaN handling were right;
+    - a replaced HUD snapped;
+    - an unload and reload in the server's attribute order snapped with no count.
+  - **Fresh Claude reviewer:** it found an Immediate-signals ordering risk (every join
+    counting up from 0) and negative display under an overshooting easing. Both are
+    fixed and re-played.
+- **Open:** check a real purchase in the class shop updates the HUD count after the menu
+  closes, and republish the lobby place.

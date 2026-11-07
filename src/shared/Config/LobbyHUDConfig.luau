@@ -75,6 +75,11 @@ return table.freeze({
 		POP_SECONDS = 0.25,
 		POP_STYLE = Enum.EasingStyle.Back,
 	}),
+	-- The shop page each HUD button opens through ShopLink (docs/specs/lobby-shop.md).
+	SHOP_PAGES = table.freeze({
+		Shop = "Featured",
+		Coins = "Coins",
+	} :: { [string]: string }),
 	INVITE = table.freeze({
 		-- Shown in Roblox's invite prompt. Empty leaves Roblox's default text.
 		PROMPT_MESSAGE = "Help me survive 100 days on the Moon!",

@@ -3922,3 +3922,22 @@ controls spec decision, then the raid pacing measurement.
     ("attempt to index nil with 'reader'") in lobby Play. Reported to that session; not
     from this work.
   - Republish the lobby and game places to ship.
+
+## 2026-11-07 - Claude - LobbyHUD Shop and coin + open the lobby shop
+
+- **Asked:** the lobby shop session asked for its LobbyHUD hookup, in its shared notes and
+  a cross-session message. `LobbyHUDController` is owned by this session.
+- **Changed:**
+  - The Shop button calls `ShopLink.Open("Featured")`, and the coin + calls
+    `ShopLink.Open("Coins")`. The pages are in `LobbyHUDConfig.SHOP_PAGES`.
+  - When no shop is listening, the press gets the refuse wiggle and error cue.
+  - [LobbyHUDController](systems/LobbyHUDController.md).
+- **Checks:**
+  - `luau-lsp analyze` is clean.
+  - **Lobby Studio Play,** with the shop session's uncommitted `ShopController`: Shop
+    opened Featured, the coin + opened Coin Packs, and the console had no errors. The
+    Studio restart had also cleared the DataStore stall.
+  - **Fresh reviewer:** found nothing, apart from a stale header comment, now fixed.
+- **Next:** the Shop button's red "!" (`ShopBH.AlertF`) is wired in the next commit.
+- **Open:** whether the side buttons hide while the shop is open is the human's call (the
+  shop review).

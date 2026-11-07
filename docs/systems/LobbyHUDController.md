@@ -5,9 +5,9 @@
 Motion and actions for the artist's lobby HUD, `StarterGui.LobbyHUD` in the lobby place.
 It is authored in Studio and isn't in [lobby.project.json](../../lobby.project.json).
 Every button gets entrance, hover, press and release tweens. Invite opens Roblox's friend
-invite prompt. Shop, Quest, Daily, Coins and Settings only animate and click until their
-screens exist. Asked for in chat on 2026-11-07: "give all the buttons the necessary tweens
-and stuff and implement the invite button".
+invite prompt. Shop and the coin + open the lobby shop. Quest, Daily and Settings only
+animate and click until their screens exist. Asked for in chat on 2026-11-07: "give all
+the buttons the necessary tweens and stuff and implement the invite button".
 
 ## Code
 
@@ -58,9 +58,20 @@ and stuff and implement the invite button".
     `LobbyHUDCoinsScale` UIScale.
   - The first value, a rebind and reduced motion all snap instead.
   - Added on 2026-11-07 after the user said "Yes, wire coins".
+- **Shop:** the Shop button and the coin + call
+  [ShopLink](../../src/lobby/client/Modules/ShopLink.luau)`.Open` with the page in
+  `LobbyHUDConfig.SHOP_PAGES` (`Featured` and `Coins`), the lobby shop's hookup from
+  [lobby-shop](../specs/lobby-shop.md).
+  - When no shop is listening, `Open` returns false and the press is refused with the
+    error cue and wiggle.
+  - Verified 2026-11-07 in lobby Studio Play with the shop session's `ShopController`:
+    each button opened its page, with no console errors.
+  - **Still to wire:** the spec's red "!" on the Shop button (`ShopBH.AlertF`, pulsing
+    1 → 1.2 every 1.6 s with a ±10° wiggle). It waits on ShopLink's alert API
+    (`GetAlert`/`OnAlertChanged`) being committed and on `AlertF` existing in LobbyHUD.
 - **`LobbyHUDController.SetHandler(key, handler)`:** attaches a screen to a button. Keys
   are the config keys `Shop`, `Quest`, `Daily`, `Coins` and `Settings`. The handler runs
-  after the click cue.
+  after the click cue and replaces any built-in handler for that key.
 
 ## Remotes and data
 
@@ -118,4 +129,7 @@ The blocking attributes come from `GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE` an
 - Once IndexController binds (after `IndexB` and `IndexUI` exist), it disables the HUD at
   once when a menu opens, so the 0.12 s shrink won't be seen. One owner for
   `LobbyHUD.Enabled` would fix it.
-- Shop, Quest, Daily, Coins and Settings have no screens yet.
+- Quest, Daily and Settings have no screens yet.
+- Whether the side buttons should hide while the shop is open is an open review question
+  in the shop session's notes. If the human says yes, it belongs here, next to the class
+  menu and party picker hide.

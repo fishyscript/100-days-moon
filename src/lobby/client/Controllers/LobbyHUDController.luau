@@ -2,8 +2,9 @@
 
 -- Motion and actions for the artist's LobbyHUD (StarterGui, authored in Studio): the
 -- side buttons, the coins button and Settings. Every button gets entrance, hover, press
--- and release tweens; Invite opens Roblox's friend invite prompt. A screen that opens
--- from a button attaches with LobbyHUDController.SetHandler.
+-- and release tweens; Invite opens Roblox's friend invite prompt, and Shop and the coin +
+-- open the lobby shop through ShopLink. Another screen that opens from a button attaches
+-- with LobbyHUDController.SetHandler.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +17,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local LobbyHUDConfig = require(ReplicatedStorage.Shared.Config.LobbyHUDConfig)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
+local ShopLink = require(script.Parent.Parent.Modules.ShopLink)
 
 type ButtonView = {
 	key: string,
@@ -418,6 +420,16 @@ local function invite(view: ButtonView)
 	end)
 end
 handlers.Invite = invite
+
+-- Shop and the coin + open the shop on their page. With no shop listening yet, the
+-- press is refused so it doesn't feel dead.
+for key, page in LobbyHUDConfig.SHOP_PAGES do
+	handlers[key] = function(view: ButtonView)
+		if not ShopLink.Open(page) then
+			refuse(view)
+		end
+	end
+end
 
 local function find(root: Instance, path: { string }): Instance?
 	local current: Instance? = root

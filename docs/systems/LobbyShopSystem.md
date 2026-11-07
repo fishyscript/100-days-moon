@@ -110,11 +110,59 @@ See the spec's [Remotes](../specs/lobby-shop.md#remotes) and
   - A rejoin restore now needs only the items to fit, not an exact capacity
     match.
 
+## Lobby client (2026-11-07)
+
+- [ShopUI](../../tools/ui/build-shop-ui.luau): built in the lobby place's
+  StarterGui from the approved Figma draft by the builder script, through the
+  Studio MCP in Edit mode. The coin `+` is a transparent 44 px `PlusB` around a
+  15 px `Icon`, for touch.
+- [ShopController](../../src/lobby/client/Controllers/ShopController.luau):
+  - **Opening:** through [ShopLink](../../src/lobby/client/Modules/ShopLink.luau).
+    It registers only once ShopUI is bound and `ShopConfig.ENABLED` is on, so
+    `ShopLink.Open` returns false when there's no shop to show. An open
+    waits up to `PENDING_OPEN_SECONDS` for the class menu or party picker to
+    finish closing.
+  - **Closing:** `CloseB`, gamepad B (ContextActionService, bound only while
+    open), or either blocking attribute turning on.
+  - **Prices:** `GetProductInfoAsync` once per item per session. A failed
+    read hides the item.
+  - **Buying:** one Roblox prompt at a time. The button shows `...` until the
+    prompt closes, then `Delivering...` until the grant arrives
+    (`DELIVERY_TIMEOUT_SECONDS`, then "Your purchase will arrive shortly").
+    A prompt that never reports back frees its button after
+    `PROMPT_TIMEOUT_SECONDS`.
+  - **Balance:** the receipt publishes the new balance before its grant
+    result, so the header holds the old value and counts up when the result
+    lands.
+  - **Codes:** a late answer after the on-screen timeout is still shown.
+  - **Alert:** `ShopLink.SetAlert` carries the Featured "!" rule for the
+    LobbyHUD Shop button (wired by the LobbyHUD session).
+- [ShopView](../../src/lobby/client/UI/ShopView.luau) binds the tree by name
+  and draws a [ShopPresentation](../../src/shared/Modules/ShopPresentation.luau)
+  model. [ShopMotion](../../src/lobby/client/UI/ShopMotion.luau) tracks the
+  Motion-table tweens so a page switch or close stops them all; reduced motion
+  (`ReducedHudMotion`) shows end states only.
+- [ShopUIConfig](../../src/shared/Config/ShopUIConfig.luau): GUI names,
+  timings, motion values and every player-facing string.
+- **Studio only:**
+  - `STUDIO_PREVIEW_UNSET` shows items whose id is still 0 at their base
+    price; Buy shows "Not on sale yet".
+  - The `StudioShopOpen` player attribute opens the shop on a page.
+- **Changed from the spec's Motion table:**
+  - #9: only the two featured cards rise in. Pack cards sit in a
+    UIListLayout, which owns their position, so they appear in place.
+  - #12: the panels scale in and out but don't fade, which would need a
+    CanvasGroup around the artist's tree.
+
 ## Tests
 
-- [ShopRulesTests](../../src/server/Tests/ShopRulesTests.luau) (371 cases) and
-  [ShopReceiptsTests](../../src/server/Tests/ShopReceiptsTests.luau) (50) are
-  in the default list of `tools/expedition-integration/run-rules-tests.mjs`.
+- [ShopRulesTests](../../src/server/Tests/ShopRulesTests.luau) (371 cases),
+  [ShopReceiptsTests](../../src/server/Tests/ShopReceiptsTests.luau) (50) and
+  [ShopPresentationTests](../../src/server/Tests/ShopPresentationTests.luau)
+  (36) are in the default list of
+  `tools/expedition-integration/run-rules-tests.mjs`.
+- The spec's offline GUI harness (`tools/hud/run-shop-tests.mjs`) isn't
+  written; the human is playtesting the screen instead (chat, 2026-11-07).
 - The class-shop profile suite (`node tools/class-shop/run-profile-tests.mjs all`)
   checks the shop save markers against the fake ProfileStore.
 
@@ -122,7 +170,10 @@ See the spec's [Remotes](../specs/lobby-shop.md#remotes) and
 
 - No product or pass exists yet: every id is 0. The human creates them on the
   Creator Dashboard; then the ids go into `ShopConfig`.
+- `SideButtons.ShopBH.AlertF` doesn't exist in LobbyHUD yet; the Shop
+  button shows no "!" until it's added (the human decides who adds it).
 - Not yet checked in Studio:
+  - the shop screen itself (the human's playtest, 2026-11-07);
   - a test purchase end to end;
   - a coin award with passes in a run;
   - the bracelet slot on a rejoin.

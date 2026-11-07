@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 require(ReplicatedStorage.Shared.Modules.Network)
 require(ReplicatedStorage.Shared.Modules.ClassNetwork)
+require(ReplicatedStorage.Shared.Modules.ShopNetwork)
 
 -- The lobby shares saved settings even though its settings screen is game-only.
 local AudioMixer = require(ReplicatedStorage.Shared.Modules.AudioMixer)

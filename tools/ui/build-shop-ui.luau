@@ -414,12 +414,14 @@ local function build(): ScreenGui
 	local coins = image("CoinsH", currency, 0, 0, 124, 26, A.currency, { ScaleType = Enum.ScaleType.Stretch })
 	text("CoinsValueT", coins, 6, 0, 90, 26, "0", 14, "Black", C.white, "R")
 	image("Icon", coins, 100, -2, 30, 30, A.coin, { ZIndex = 2 })
-	make(
-		"ImageButton",
+	-- A transparent 44 px tap area (mobile) around the 15 px plus icon.
+	local plus = make(
+		"TextButton",
 		"PlusB",
 		coins,
-		with(rect(117, 14, 15, 15), { Image = A.plus, ScaleType = Enum.ScaleType.Fit, ZIndex = 3 })
+		with(rect(102.5, -0.5, 44, 44), { Text = "", AutoButtonColor = false, ZIndex = 3 })
 	)
+	image("Icon", plus, 14.5, 14.5, 15, 15, A.plus, { ZIndex = 3 })
 	local lucky = image("LuckyH", currency, 146, 0, 84, 26, A.currency, { ScaleType = Enum.ScaleType.Stretch })
 	text("LuckyValueT", lucky, 6, 0, 50, 26, "0", 14, "Black", C.white, "R")
 	image("Icon", lucky, 60, -2, 30, 30, A.lucky, { ZIndex = 2 })

@@ -646,6 +646,10 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
     end state.
   - **No per-frame work:** `Rays` and the bob are looping tweens, not
     `RenderStepped` code.
+  - **As built (2026-11-07):** #9 rises only the two featured cards, because
+    the pack rows' UIListLayout owns card positions. #12 scales the panels
+    without a fade, which would need a CanvasGroup around the artist's tree.
+    See [LobbyShopSystem](../systems/LobbyShopSystem.md#lobby-client-2026-11-07).
 
 ### Figma draft (2026-11-07)
 

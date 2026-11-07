@@ -663,6 +663,9 @@ local GameConfig = {
 			RUNTIME_SOUND_NAME = "GeneratorAmbienceSpatial",
 			OWNED_ATTRIBUTE_NAME = "GeneratorAmbienceOwned",
 			INSTANCE_WAIT_TIMEOUT_SECONDS = 10,
+			-- One warning if GameMap.GeneratorVisualAnchor is still missing by then; the hum
+			-- binds whenever it appears. Studio maps took 15-17 s to build (2026-11-07).
+			ANCHOR_WARNING_SECONDS = 60,
 			ROLL_OFF_MIN_DISTANCE_STUDS = 12,
 			ROLL_OFF_MAX_DISTANCE_STUDS = 120,
 		},

@@ -31,8 +31,15 @@ local humActive: boolean? = nil
 local humSpeedTarget: number? = nil
 local volumeTween: Tween? = nil
 local speedTween: Tween? = nil
+local humSource: Sound? = nil
 local gameMap: Instance? = nil
+local mapConnections: { RBXScriptConnection } = {}
+local anchor: BasePart? = nil
+local anchorSeen = false
 local marker: Instance? = nil
+local markerSeen = false
+-- Set only when no marker has ever bound: keeps the old always-on hum.
+local markerFallback = false
 local markerConnections: { RBXScriptConnection } = {}
 local previousFuel: number? = nil
 local lowFuelActive = false
@@ -59,6 +66,8 @@ local function validateConfig()
 	if
 		not isFinite(CONFIG.INSTANCE_WAIT_TIMEOUT_SECONDS)
 		or CONFIG.INSTANCE_WAIT_TIMEOUT_SECONDS <= 0
+		or not isFinite(CONFIG.ANCHOR_WARNING_SECONDS)
+		or CONFIG.ANCHOR_WARNING_SECONDS <= 0
 		or not isFinite(CONFIG.ROLL_OFF_MIN_DISTANCE_STUDS)
 		or CONFIG.ROLL_OFF_MIN_DISTANCE_STUDS < 0
 		or not isFinite(CONFIG.ROLL_OFF_MAX_DISTANCE_STUDS)
@@ -99,21 +108,8 @@ local function resolveSource(): Sound?
 	return source
 end
 
-local function resolveAnchor(map: Instance?): BasePart?
-	local anchor = if map
-		then map:WaitForChild(GENERATOR_VISUALS.VISUAL_ANCHOR_NAME, CONFIG.INSTANCE_WAIT_TIMEOUT_SECONDS)
-		else nil
-	if anchor == nil or not anchor:IsA("BasePart") then
-		warn(
-			`[GeneratorAmbienceController] Missing {GameConfig.RAIDS.GAME_MAP_NAME}.{GENERATOR_VISUALS.VISUAL_ANCHOR_NAME} BasePart; generator ambience disabled`
-		)
-		return nil
-	end
-	return anchor
-end
-
-local function createHum(source: Sound, anchor: BasePart): ()
-	local existing = anchor:FindFirstChild(CONFIG.RUNTIME_SOUND_NAME)
+local function createHum(source: Sound, parent: BasePart): ()
+	local existing = parent:FindFirstChild(CONFIG.RUNTIME_SOUND_NAME)
 	if existing ~= nil then
 		if existing:GetAttribute(CONFIG.OWNED_ATTRIBUTE_NAME) ~= true then
 			warn(`[GeneratorAmbienceController] Refusing to replace unowned {existing:GetFullName()}`)
@@ -133,7 +129,7 @@ local function createHum(source: Sound, anchor: BasePart): ()
 	sound.RollOffMinDistance = CONFIG.ROLL_OFF_MIN_DISTANCE_STUDS
 	sound.RollOffMaxDistance = CONFIG.ROLL_OFF_MAX_DISTANCE_STUDS
 	sound.TimePosition = 0
-	sound.Parent = anchor
+	sound.Parent = parent
 	humSound = sound
 	humBaseVolume = sound.Volume
 	humBaseSpeed = sound.PlaybackSpeed
@@ -288,6 +284,8 @@ local function bindMarker(nextMarker: Instance?): ()
 		setLowFuel(false, false)
 		return
 	end
+	markerSeen = true
+	markerFallback = false
 	for _, attribute in { "IsActive", "FuelPercent" } do
 		table.insert(
 			markerConnections,
@@ -301,40 +299,142 @@ local function bindMarker(nextMarker: Instance?): ()
 	refresh(true)
 end
 
-local function startAmbience()
-	local map = Workspace:WaitForChild(GameConfig.RAIDS.GAME_MAP_NAME, CONFIG.INSTANCE_WAIT_TIMEOUT_SECONDS)
-	gameMap = map
-	local anchor = resolveAnchor(map)
-	local source = resolveSource()
-	if source ~= nil and anchor ~= nil then
-		createHum(source, anchor)
+-- Forgets the hum on an anchor that left (streamed out or replaced), so the next
+-- anchor starts from a fresh snapshot.
+local function releaseHum(): ()
+	local sound = humSound
+	local fade = volumeTween
+	local pitch = speedTween
+	humSound = nil
+	humActive = nil
+	humSpeedTarget = nil
+	volumeTween = nil
+	speedTween = nil
+	if fade ~= nil then
+		fade:Cancel()
 	end
-	if map == nil then
+	if pitch ~= nil then
+		pitch:Cancel()
+	end
+	if sound ~= nil then
+		sound:Destroy()
+	end
+end
+
+-- The server makes the anchor only after map generation, which can outlast any fixed
+-- wait, so the hum binds whenever an anchor is in the map.
+local function bindAnchor(nextAnchor: BasePart?): ()
+	if anchor == nextAnchor then
 		return
 	end
+	releaseHum()
+	anchor = nextAnchor
+	local source = humSource
+	if nextAnchor == nil then
+		return
+	end
+	anchorSeen = true
+	if source == nil then
+		return
+	end
+	createHum(source, nextAnchor)
+	if marker ~= nil then
+		refresh(true)
+	elseif markerFallback then
+		setHumActive(true, true)
+	end
+end
 
+local function findAnchor(map: Instance): BasePart?
+	local child = map:FindFirstChild(GENERATOR_VISUALS.VISUAL_ANCHOR_NAME)
+	return if child ~= nil and child:IsA("BasePart") then child else nil
+end
+
+local function bindGameMap(nextMap: Instance?): ()
+	if gameMap == nextMap then
+		return
+	end
+	for _, connection in mapConnections do
+		connection:Disconnect()
+	end
+	table.clear(mapConnections)
+	gameMap = nextMap
+	bindAnchor(nil)
+	bindMarker(nil)
+	if nextMap == nil then
+		return
+	end
 	local markerName = AmbienceConfig.GENERATOR_MARKER_NAME
-	map.ChildAdded:Connect(function(child: Instance): ()
-		if gameMap == map and child.Name == markerName then
-			bindMarker(child)
+	table.insert(
+		mapConnections,
+		nextMap.ChildAdded:Connect(function(child: Instance): ()
+			if gameMap ~= nextMap then
+				return
+			end
+			if child.Name == markerName then
+				bindMarker(child)
+			elseif child.Name == GENERATOR_VISUALS.VISUAL_ANCHOR_NAME and child:IsA("BasePart") then
+				bindAnchor(child)
+			end
+		end)
+	)
+	table.insert(
+		mapConnections,
+		nextMap.ChildRemoved:Connect(function(child: Instance): ()
+			if gameMap ~= nextMap then
+				return
+			end
+			if child == marker then
+				bindMarker(nextMap:FindFirstChild(markerName))
+			elseif child == anchor then
+				bindAnchor(findAnchor(nextMap))
+			end
+		end)
+	)
+	bindAnchor(findAnchor(nextMap))
+	bindMarker(nextMap:FindFirstChild(markerName))
+end
+
+-- Neither check gives up: a marker or anchor that shows up later still binds. Both look
+-- at whether one ever bound, so a part streamed out at that moment doesn't count.
+local function watchMissingParts(): ()
+	task.delay(CONFIG.INSTANCE_WAIT_TIMEOUT_SECONDS, function(): ()
+		if not markerSeen then
+			-- Without the marker there is no power state to follow; keep the old always-on hum.
+			warn(
+				`[GeneratorAmbienceController] Missing {GameConfig.RAIDS.GAME_MAP_NAME}.{AmbienceConfig.GENERATOR_MARKER_NAME}; hum stays on`
+			)
+			markerFallback = true
+			setHumActive(true, true)
 		end
 	end)
-	map.ChildRemoved:Connect(function(child: Instance): ()
-		if gameMap == map and child == marker then
-			bindMarker(map:FindFirstChild(markerName))
+	task.delay(CONFIG.ANCHOR_WARNING_SECONDS, function(): ()
+		if not anchorSeen then
+			warn(
+				`[GeneratorAmbienceController] No {GameConfig.RAIDS.GAME_MAP_NAME}.{GENERATOR_VISUALS.VISUAL_ANCHOR_NAME} BasePart after {CONFIG.ANCHOR_WARNING_SECONDS} s; generator ambience starts when it appears`
+			)
 		end
 	end)
+end
+
+local function startAmbience(): ()
+	humSource = resolveSource()
 	Workspace:GetAttributeChangedSignal("RunState"):Connect(function(): ()
 		refresh(false)
 	end)
-	local found = map:WaitForChild(markerName, CONFIG.INSTANCE_WAIT_TIMEOUT_SECONDS)
-	if found ~= nil then
-		bindMarker(found)
-	elseif marker == nil then
-		-- Without the marker there is no power state to follow; keep the old always-on hum.
-		warn(`[GeneratorAmbienceController] Missing {map:GetFullName()}.{markerName}; hum stays on`)
-		setHumActive(true, true)
-	end
+	local mapName = GameConfig.RAIDS.GAME_MAP_NAME
+	Workspace.ChildAdded:Connect(function(child: Instance): ()
+		if child.Name == mapName then
+			bindGameMap(child)
+		end
+	end)
+	Workspace.ChildRemoved:Connect(function(child: Instance): ()
+		if child == gameMap then
+			bindGameMap(Workspace:FindFirstChild(mapName))
+		end
+	end)
+	bindGameMap(Workspace:FindFirstChild(mapName))
+	watchMissingParts()
 end
 
 function GeneratorAmbienceController.Init()

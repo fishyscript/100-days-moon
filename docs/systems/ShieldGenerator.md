@@ -23,6 +23,50 @@ Sends `GeneratorFuelBurst { position }` to clients and `GeneratorFuelRejected { 
 
 [GameConfig.luau](../../src/shared/Config/GameConfig.luau): `GENERATOR.LEVELS`, starting/first-active levels, startup/restart fuel requirements and percentages, maximum fuel, max-level shield capacity/regeneration, intake interval, `VISUALS`, `FUEL_INTAKE`, `COLLISION`, and `PRESENTATION`; `RUN.STATE_REPLICATION_INTERVAL_SECONDS`, `RUN_OPENING` construction/corpse-fuel/phase/oxygen-reserve attributes, `MAP_GENERATION` readiness/reveal attributes, `CRAFTING.GRINDER`, and enemy tag/path-label settings. Audio clients also read `AUDIO.GENERAL` and `AUDIO.GENERATOR_AMBIENCE`. [Server](../../src/server/Systems/ShieldGenerator.luau), [VFX](../../src/client/Controllers/GeneratorFuelVfxController.luau), [ambience](../../src/client/Controllers/GeneratorAmbienceController.luau)
 
+## Generator ambience survives a slow map (2026-11-07)
+
+Seen in a Studio Play on 2026-11-07 (session log): the client printed `Missing
+GameMap.GeneratorVisualAnchor BasePart; generator ambience disabled` and the hum
+stayed off all session.
+- **Cause.** [GeneratorAmbienceController](../../src/client/Controllers/GeneratorAmbienceController.luau)
+  waited for the anchor with `WaitForChild(..., INSTANCE_WAIT_TIMEOUT_SECONDS)` (10 s) and
+  gave up for good. The server makes the anchor in `ShieldGenerator.Init`
+  (`configureGeneratorAnchors`), which runs only after `MapGenerationSystem.Init` builds
+  the playable map ([init.server.luau](../../src/server/init.server.luau) runs Inits in
+  priority order). That run's map took 16.7 s; an earlier 14.9 s run didn't show it.
+- **Fix.** The controller binds `GameMap`, `GeneratorMarker` and `GeneratorVisualAnchor`
+  through `ChildAdded` / `ChildRemoved`, like
+  [ShieldPowerFxController](../../src/client/Controllers/ShieldPowerFxController.luau).
+  The hum is cloned whenever an anchor appears and snaps to the marker's current power
+  and fuel. An anchor that leaves (streaming is on in the game place) drops its hum, and
+  the next one gets a fresh clone. Once bound, fades, pitch and the low-fuel notice are
+  unchanged. The low-fuel notice follows the marker even before the anchor exists.
+- **Warnings.** Nothing gives up any more. The marker fallback (hum always on, with a
+  warning) still fires after `INSTANCE_WAIT_TIMEOUT_SECONDS`, but only if no marker has
+  ever bound. A marker that shows up later takes over and turns the fallback off. If no
+  anchor has ever bound after `AUDIO.GENERATOR_AMBIENCE.ANCHOR_WARNING_SECONDS` (60 s),
+  one warning says ambience will start when the anchor appears. A part that is only
+  streamed out at that moment doesn't count as missing.
+  [GameConfig](../../src/shared/Config/GameConfig.luau)
+- **Known gap.** If the anchor streams back in before the marker does, the hum stays
+  silent until the marker returns. Both sit at the generator, so they should stream
+  together (verify on a phone).
+- **Other controllers.** `GeneratorFuelVfxController` doesn't wait on map parts: it
+  builds its own Workspace folder and places bursts at server-sent positions. No other
+  client controller has a timed `WaitForChild` on `GameMap`. RaidCutsceneController's
+  10 s wait is on a root that `RaidCutscenePresentationSystem` (priority 2) creates before
+  map generation (code read, 2026-11-07).
+- **Checks.** [tools/ambience/run-ambience-tests.mjs](../../tools/ambience/run-ambience-tests.mjs)
+  runs the real `startAmbience` against instance doubles that fire child and attribute
+  signals. It covers an anchor at 16.7 s, power and RunState signals after a late bind,
+  an anchor streaming out mid-fade and back, a marker leaving and being replaced, map
+  loss, a wrong-class anchor, the marker fallback and its hand-over, a missing map or
+  sound source, and both warnings. Studio
+  (2026-11-07, temporary 15 s delay before map generation, not committed): the client
+  controllers were running before map generation started, and the map then took
+  14.35 s. The anchor got one owned hum with no warning. After `SkipOpening` it played
+  at the authored 0.5 volume, at pitch 0.94 with 48 % fuel.
+
 ## Bracelet drops at the generator (2026-11-07)
 
 The human reported (chat, 2026-11-07): "When I try to drop a fuel into the generator it

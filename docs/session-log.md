@@ -3711,6 +3711,57 @@ controls spec decision, then the raid pacing measurement.
     ambience for that session.
   - Republish the game place to ship this.
 
+## 2026-11-07 - Claude - Generator ambience binds after a slow map
+
+- **Ask:** a side session from "Game release bug fixes and polish", started from the
+  open item above. Make the ambience controller survive a slow map, check the other
+  generator controllers, and keep tunables in config.
+- **Cause:** `GeneratorAmbienceController` waited 10 s (`INSTANCE_WAIT_TIMEOUT_SECONDS`)
+  for `GameMap.GeneratorVisualAnchor` and then turned ambience off for good. The server
+  makes the anchor in `ShieldGenerator.Init`, which runs after map generation, and that
+  map took 16.7 s.
+- **Fix:** the controller binds the map, marker and anchor through `ChildAdded` /
+  `ChildRemoved`, like `ShieldPowerFxController`. A late anchor gets the hum and snaps to
+  the marker's power and fuel. An anchor that streams out drops its hum, and the next one
+  gets a fresh clone. The marker fallback keeps its 10 s wait and runs only if no
+  marker has ever bound. A marker that binds later turns it off. An anchor that has
+  never bound gets one warning after `AUDIO.GENERATOR_AMBIENCE.ANCHOR_WARNING_SECONDS`
+  (60 s) and still binds when it appears.
+  [ShieldGenerator](systems/ShieldGenerator.md#generator-ambience-survives-a-slow-map-2026-11-07).
+- **Other controllers:** `GeneratorFuelVfxController` doesn't wait on map parts. No other
+  client controller has a timed wait on `GameMap`. RaidCutsceneController's 10 s wait is
+  on a root that a priority-2 server system makes before map generation.
+- **Checks:**
+  - All 68 offline runners pass. The ambience runner (83 checks) now runs the real
+    `startAmbience` against instance doubles that fire child and attribute signals.
+    Its tweens finish and report Completed or Cancelled only when the test steps them,
+    deferred like Roblox's default. It covers an anchor at 16.7 s, power returning
+    mid-fade, stream out mid-fade and back, a replaced marker, map loss, a wrong-class
+    anchor, the marker fallback, a missing map or source, and both warnings.
+  - Mutation checks: each of ten breaking edits fails the runner. The edits remove the
+    late bind, the fade cancel, the marker signals, the map-loss rebind or the
+    missing-part watch; make the late bind fade instead of snap; drop the fade-out
+    guard; or undo one of the review fixes.
+  - luau-lsp: no errors in the changed files.
+  - Studio, with a temporary 15 s delay before map generation (removed, not committed):
+    the client controllers were running before map generation started, and the map then
+    took 14.35 s. The anchor got one owned hum and the console had no ambience warning.
+    After `SkipOpening` the hum played at its authored 0.5 volume, at pitch 0.94 with
+    48 % fuel.
+  - A fresh Claude reviewer found:
+    - the marker fallback never turned off after a marker bound;
+    - a bound marker or anchor that was streamed out at check time counted as missing;
+    - test doubles that couldn't catch a dropped fade cancel, a missing watch, ignored
+      map loss or unsubscribed marker signals.
+    All fixed with `markerSeen` / `anchorSeen` flags and a rebuilt test block. Its
+    re-review found the tween double too lenient (no Cancelled callback; goals applied at
+    once). That is fixed, and the guard and snap mutations above now fail.
+- **Open:**
+  - Not heard by ear: the hum was checked through its properties only.
+  - If the anchor streams back in before the marker, the hum stays silent until the
+    marker returns. They sit together, so this should be rare (verify on a phone).
+  - Republish the game place to ship this.
+
 ## 2026-11-07 - Claude - LobbyHUD button motion and the Invite button
 
 - **Asked (chat):** "give all the buttons the necessary tweens and stuff and implement the

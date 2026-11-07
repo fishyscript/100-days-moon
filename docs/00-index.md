@@ -108,6 +108,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [HUDController](systems/HUDController.md)
 - [HungerSystem](systems/HungerSystem.md)
 - [IndexSystem](systems/IndexSystem.md)
+- [LeaderboardSystem](systems/LeaderboardSystem.md)
 - [LoadingScreen](systems/LoadingScreen.md)
 - [LoadoutSystem](systems/LoadoutSystem.md)
 - [LobbyBestDayTagController](systems/LobbyBestDayTagController.md)

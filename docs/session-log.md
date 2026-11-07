@@ -3873,3 +3873,52 @@ controls spec decision, then the raid pacing measurement.
     draw on the hidden item? (verify)
   - A throw lands and sits for about 0.2 s before the blend picks up the server's slide.
   - Republish the game place to ship this.
+
+## 2026-11-07 - Claude - Lobby leaderboards: Wins, Best Day, Aliens Defeated
+
+- **Asked (chat):**
+  - "can you get started on the leaderboards? We have 3 in the game that need to be
+    implemented. What should the leaderboards measure?"
+  - Then, after the spec draft: "Yes lets do wins, best day, and aliens defeated."
+- **Spec:** [lobby-leaderboards](specs/lobby-leaderboards.md), approved. The other
+  questions are at the drafted recommendations: all time, top 10, a code stand-in layout,
+  and the order left to right Wins, Best Day, Aliens Defeated.
+- **Built:** [LeaderboardSystem](systems/LeaderboardSystem.md).
+  - **Score writes:** `LeaderboardScores` (server-shared, both places) follows
+    `PlayerDataService.OnSnapshotChanged` and max-merges into three OrderedDataStores
+    (`HundredDaysMoon_LB_{Wins,BestDay,Kills}_v1`).
+    - A profile load backfills old stats.
+    - Zeros and invalid values are skipped, and Studio never writes.
+  - **Boards:** the lobby `LeaderboardSystem` reads each top 10 every 120 s and draws the
+    three `GameMap` boards on the server.
+    - It uses the artist's `RowsF.RowTemplateF` if present, otherwise a plain stand-in.
+  - **Game place:** `LeaderboardScoreSystem` starts the writer.
+  - **Not touched:** `PlayerDataService`, which the lobby shop session had open,
+    uncommitted.
+- **Checks:**
+  - `node tools/leaderboards/run-leaderboard-tests.mjs` passes 53 checks.
+  - `luau-lsp analyze` is clean.
+  - **Lobby Play:**
+    - the boards bound in order and read as empty, "No runs yet";
+    - the sample rows (`StudioLeaderboardFixture`) rendered avatars, names and grouped
+      values;
+    - `UserService` names resolved.
+  - **Game Play:** `LeaderboardScoreSystem` initialized and started cleanly.
+  - **Fresh Claude reviewer:**
+    - medium: board detection guessed, so it could have drawn over a fourth sign. Now
+      fail-closed;
+    - low: a silent incomplete template, no error protection in the refresh loop, a
+      silent config typo, and stale names. All fixed and re-played.
+- **Open:**
+  - **Studio stall:** Studio's DataStore calls stalled late in the session (ProfileStore's
+    API line missing, probe `GetAsync` hung). Restart Studio before the next lobby
+    DataStore test.
+  - **Live writes:** unproven, since Studio can't write. After publishing both places,
+    play a run and check the boards within two minutes.
+  - **(verify)** Stand-in text size on a phone. The artist's board template (names in the
+    spec's UI handoff) would replace the stand-in.
+  - **Erasure:** requests need `RemoveAsync` on the three stores. Nothing automates it.
+  - **Other session's error:** the in-progress shop build logged a ByteNet client error
+    ("attempt to index nil with 'reader'") in lobby Play. Reported to that session; not
+    from this work.
+  - Republish the lobby and game places to ship.

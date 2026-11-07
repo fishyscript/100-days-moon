@@ -4003,3 +4003,30 @@ controls spec decision, then the raid pacing measurement.
 - **Open questions:** whether restricted mode should also hide the class menu's odds
   panel and stock countdown. The spec's offline GUI harness (`tools/hud/run-shop-tests.mjs`)
   isn't written, because the human is playtesting instead.
+
+## 2026-11-07 - Claude - Queue billboards keep the artist's colour
+
+- **Asked (chat):** "can you remove whatever code is overwriting the font and color of the
+  billboard UIs for the queuing system? I changed it but when I press play it reverts
+  back".
+- **Found:**
+  - Only `PartyQueueSystem` touched the zone billboards' styling. It forced
+    `Countdown.PartyText.TextColor3` to white at startup and reset, and to red in the last
+    5 s.
+  - Nothing in the repo or the place writes their font. In lobby Play the authored font,
+    JosefinSans Italic, and the green party text stayed as set.
+- **Changed:**
+  - The colour writes are removed, along with `LOBBY_QUEUE.COUNTDOWN_WARNING_SECONDS`,
+    `COUNTDOWN_NORMAL_COLOR` and `COUNTDOWN_WARNING_COLOR` and their validation.
+  - The server now writes only the billboards' text.
+  - [LobbyPartyQueueSystem](systems/LobbyPartyQueueSystem.md#billboard-styling-2026-11-07).
+- **Checks:**
+  - `node tools/bug-reports/run-lobby-queue-tests.mjs` passes 80. The colour checks now
+    assert that the authored colour never changes, through countdown, the low-time window
+    and reset.
+  - `luau-lsp analyze` is clean.
+  - Lobby Play: every zone's countdown kept the authored red (214, 92, 92), and the font
+    and party colour were unchanged.
+  - A fresh reviewer found nothing.
+- **Note:** the countdown no longer turns red for its last 5 seconds. If that cue is
+  wanted back, it should work with the authored colour, for example as a pulse.

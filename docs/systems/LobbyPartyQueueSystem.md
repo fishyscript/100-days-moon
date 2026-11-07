@@ -19,7 +19,21 @@ The [queue](../../src/lobby/server/Systems/PartyQueueSystem.luau) blocks profile
 
 ## Config
 
-[GameConfig](../../src/shared/Config/GameConfig.luau) `LOBBY_QUEUE`: map/zone/UI names, zone/party bounds, countdown duration/rates/colors/polling, barriers/collision groups/proxy geometry, overlap/exit offsets, reentry/request/character timeouts, teleport retries/arrival buffer, and `UI` presentation settings. Reservation payload and storage timing use `FOUNDATION.RUN_SESSION` from [FoundationConfig](../../src/shared/Config/FoundationConfig.luau); the [queue](../../src/lobby/server/Systems/PartyQueueSystem.luau) also reads `PLACE_IDS.GAME` and `RUN.PLAYER_READY_TIMEOUT_SECONDS`.
+[GameConfig](../../src/shared/Config/GameConfig.luau) `LOBBY_QUEUE`: map/zone/UI names, zone/party bounds, countdown duration/rates/polling, barriers/collision groups/proxy geometry, overlap/exit offsets, reentry/request/character timeouts, teleport retries/arrival buffer, and `UI` presentation settings. Reservation payload and storage timing use `FOUNDATION.RUN_SESSION` from [FoundationConfig](../../src/shared/Config/FoundationConfig.luau); the [queue](../../src/lobby/server/Systems/PartyQueueSystem.luau) also reads `PLACE_IDS.GAME` and `RUN.PLAYER_READY_TIMEOUT_SECONDS`.
+
+## Billboard styling (2026-11-07)
+
+The server writes only the zone billboards' text: the party count or status on
+`ZoneBillboard.PartyText`, and the countdown on `Countdown.PartyText`. Font, colours and
+strokes are the artist's, as set in Studio.
+- **What changed:** the countdown used to be forced to white, and red for its last 5
+  seconds. That overwrote the authored colour, so it was removed on request (chat,
+  2026-11-07: "remove whatever code is overwriting the font and color of the billboard
+  UIs for the queuing system").
+- **Config removed:** `COUNTDOWN_WARNING_SECONDS`, `COUNTDOWN_NORMAL_COLOR` and
+  `COUNTDOWN_WARNING_COLOR`.
+- **Tests:** [the queue tests](../../tools/bug-reports/lobby-queue-tests.luau) assert that
+  the authored colour never changes.
 
 ## Infinite zones (2026-11-05)
 

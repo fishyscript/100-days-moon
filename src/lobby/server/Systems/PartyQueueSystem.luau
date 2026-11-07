@@ -391,9 +391,6 @@ local function updateCountdown(state: ZoneState)
 		state.countdownDisplayedSeconds = displayedSeconds
 		state.countdownText.Text = string.format("%02d:%02d", math.floor(displayedSeconds / 60), displayedSeconds % 60)
 	end
-	state.countdownText.TextColor3 = if displayedSeconds <= CONFIG.COUNTDOWN_WARNING_SECONDS
-		then CONFIG.COUNTDOWN_WARNING_COLOR
-		else CONFIG.COUNTDOWN_NORMAL_COLOR
 end
 
 local function resetZone(state: ZoneState, releaseMembers: boolean)
@@ -411,7 +408,6 @@ local function resetZone(state: ZoneState, releaseMembers: boolean)
 	state.countdownDisplayedSeconds = 0
 	state.countdownBillboard.Enabled = false
 	state.countdownText.Text = ""
-	state.countdownText.TextColor3 = CONFIG.COUNTDOWN_NORMAL_COLOR
 	state.teleportRevision += 1
 	table.clear(state.pendingTeleportMembers)
 	table.clear(state.teleportAttempts)
@@ -1127,11 +1123,6 @@ local function validateConfig()
 		or CONFIG.COUNTDOWN_DURATION_SECONDS % 1 ~= 0
 		or CONFIG.COUNTDOWN_NORMAL_RATE <= 0
 		or CONFIG.COUNTDOWN_FULL_RATE <= CONFIG.COUNTDOWN_NORMAL_RATE
-		or CONFIG.COUNTDOWN_WARNING_SECONDS <= 0
-		or CONFIG.COUNTDOWN_WARNING_SECONDS % 1 ~= 0
-		or CONFIG.COUNTDOWN_WARNING_SECONDS > CONFIG.COUNTDOWN_DURATION_SECONDS
-		or typeof(CONFIG.COUNTDOWN_NORMAL_COLOR) ~= "Color3"
-		or typeof(CONFIG.COUNTDOWN_WARNING_COLOR) ~= "Color3"
 		or CONFIG.COUNTDOWN_UPDATE_INTERVAL_SECONDS <= 0
 		or CONFIG.TELEPORT_ATTEMPT_LIMIT < 1
 		or CONFIG.TELEPORT_ATTEMPT_LIMIT % 1 ~= 0
@@ -1274,7 +1265,7 @@ local function resolveZones()
 		centerSum += zonePart.Position
 		state.countdownBillboard.Enabled = false
 		state.countdownText.Text = ""
-		state.countdownText.TextColor3 = CONFIG.COUNTDOWN_NORMAL_COLOR
+		-- Text only: the artist's billboard font and colours are left as authored.
 		updateBillboard(state)
 		zonePart.Touched:Connect(function(hit)
 			tryEnterZone(state, hit)

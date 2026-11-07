@@ -75,6 +75,8 @@ setfenv(
 	}, { __index = host })
 )
 local CONFIG = configChunk()
+-- The artist's countdown colour; the queue must never change it (human, chat, 2026-11-07).
+local AUTHORED_COLOR = "authored-color"
 
 local function fixture(options)
 	options = options or {}
@@ -243,7 +245,7 @@ local function fixture(options)
 		zonePart = { Position = vector(), Size = vector(20, 2, 20), CFrame = frame(vector()) },
 		partyText = { Text = "AVAILABLE" },
 		countdownBillboard = { Enabled = false },
-		countdownText = { Text = "", TextColor3 = "authored-color" },
+		countdownText = { Text = "", TextColor3 = AUTHORED_COLOR },
 		countdownSampledAt = 0,
 		countdownRate = CONFIG.COUNTDOWN_NORMAL_RATE,
 		countdownRemainingSeconds = 0,
@@ -428,7 +430,7 @@ do
 	local f = fixture()
 	openQueue(f, 1)
 	check(f.state.countdownText.Text == "00:20", "Full solo crew jumped to five seconds")
-	check(f.state.countdownText.TextColor3 == CONFIG.COUNTDOWN_NORMAL_COLOR, "Full crew is red above five seconds")
+	check(f.state.countdownText.TextColor3 == AUTHORED_COLOR, "Full crew countdown changed the authored colour")
 	f.resumeOne()
 	f.advance(1)
 	f.resumeOne()
@@ -436,7 +438,7 @@ do
 	f.advance(4)
 	f.resumeOne()
 	check(f.state.countdownText.Text == "00:05", "Full crew timer drifted from 3x speed")
-	check(f.state.countdownText.TextColor3 == CONFIG.COUNTDOWN_WARNING_COLOR, "Five-second countdown is not red")
+	check(f.state.countdownText.TextColor3 == AUTHORED_COLOR, "Five-second countdown changed the authored colour")
 	f.advance(1)
 	f.resumeOne()
 	check(f.state.phase == "Open" and f.state.countdownText.Text == "00:02", "Warning changed full-crew speed")
@@ -452,27 +454,27 @@ do
 	local f = fixture()
 	openQueue(f, 2)
 	check(f.state.countdownText.Text == "00:20", "Normal countdown lost minutes:seconds formatting")
-	check(f.state.countdownText.TextColor3 == CONFIG.COUNTDOWN_NORMAL_COLOR, "Unfilled crew timer is not white")
+	check(f.state.countdownText.TextColor3 == AUTHORED_COLOR, "Unfilled crew timer changed the authored colour")
 	f.resumeOne()
 	f.advance(14)
 	f.resumeOne()
 	check(f.state.countdownText.Text == "00:06", "Unfilled crew did not tick at normal speed")
-	check(f.state.countdownText.TextColor3 == CONFIG.COUNTDOWN_NORMAL_COLOR, "Six-second timer turned red early")
+	check(f.state.countdownText.TextColor3 == AUTHORED_COLOR, "Six-second timer changed the authored colour")
 	f.advance(1)
 	f.resumeOne()
 	check(f.state.countdownText.Text == "00:05", "Unfilled crew missed the five-second boundary")
 	check(
-		f.state.countdownText.TextColor3 == CONFIG.COUNTDOWN_WARNING_COLOR,
-		"Unfilled crew did not turn red at five seconds"
+		f.state.countdownText.TextColor3 == AUTHORED_COLOR,
+		"Unfilled crew changed the authored colour at five seconds"
 	)
 	f.advance(1)
 	f.resumeOne()
 	check(
-		f.state.countdownText.Text == "00:04" and f.state.countdownText.TextColor3 == CONFIG.COUNTDOWN_WARNING_COLOR,
-		"Warning did not persist below five seconds"
+		f.state.countdownText.Text == "00:04" and f.state.countdownText.TextColor3 == AUTHORED_COLOR,
+		"Countdown below five seconds changed the authored colour"
 	)
 	f.queue.resetZone(f.state, false)
-	check(f.state.countdownText.TextColor3 == CONFIG.COUNTDOWN_NORMAL_COLOR, "Reset did not restore white")
+	check(f.state.countdownText.TextColor3 == AUTHORED_COLOR, "Reset changed the authored colour")
 end
 
 do
@@ -484,8 +486,8 @@ do
 	f.queue.tryEnterZone(f.state, hit)
 	check(f.state.countdownText.Text == "00:18", "Filling a crew skipped time or retroactively accelerated it")
 	check(
-		f.state.countdownText.TextColor3 == CONFIG.COUNTDOWN_NORMAL_COLOR,
-		"Filling a crew turned the timer red early"
+		f.state.countdownText.TextColor3 == AUTHORED_COLOR,
+		"Filling a crew changed the authored colour"
 	)
 	f.resumeOne()
 	f.advance(1)
@@ -512,8 +514,8 @@ do
 	check(f.state.countdownText.Text == "00:03", "Late full crew changed the remaining time")
 	f.queue.handlePlayerRemoving(guest)
 	check(
-		f.state.countdownText.TextColor3 == CONFIG.COUNTDOWN_WARNING_COLOR,
-		"Leaving a full crew cleared the low-time warning"
+		f.state.countdownText.TextColor3 == AUTHORED_COLOR,
+		"Leaving a full crew changed the authored colour"
 	)
 	f.advance(3)
 	f.resumeOne()

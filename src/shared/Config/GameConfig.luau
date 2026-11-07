@@ -106,9 +106,8 @@ local GameConfig = {
 		COUNTDOWN_DURATION_SECONDS = 20,
 		COUNTDOWN_NORMAL_RATE = 1,
 		COUNTDOWN_FULL_RATE = 3,
-		COUNTDOWN_WARNING_SECONDS = 5,
-		COUNTDOWN_NORMAL_COLOR = Color3.fromRGB(255, 255, 255),
-		COUNTDOWN_WARNING_COLOR = Color3.fromRGB(255, 80, 80),
+		-- The zone billboards' fonts and colours are the artist's (human, chat, 2026-11-07);
+		-- the server writes only their text.
 		COUNTDOWN_UPDATE_INTERVAL_SECONDS = 0.1,
 		TELEPORT_ATTEMPT_LIMIT = 3,
 		TELEPORT_RETRY_DELAY_SECONDS = 1,

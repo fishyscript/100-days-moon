@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
@@ -13,6 +14,7 @@ local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
+local PassOwnership = require(ServerScriptService.ServerShared.Shop.PassOwnership)
 
 type StoredItem = GameTypes.StoredItem
 -- Feed: the exact spot in the generator's fuel intake, with the player as the dropper.
@@ -131,12 +133,20 @@ local function syncAttributes(player: Player, sack: PlayerSack)
 	player:SetAttribute(SACK_RAW_IRON_UNITS_ATTRIBUTE, getStoredRawIronUnits(sack.items))
 end
 
+-- Every place that sizes a sack from the loadout goes through here, so the
+-- +1 Bracelet Slot pass (docs/specs/lobby-shop.md) applies to the first sack,
+-- re-equips and rejoin restores alike. SackSystem.SetCapacity is a raw
+-- override with no callers; it skips the pass slot.
 local function getLoadoutStorageCapacity(player: Player): number?
 	local itemType = player:GetAttribute(STORAGE_ITEM_ATTRIBUTE)
 	if type(itemType) ~= "string" or not UpgradeCatalog.IsStorageItem(itemType) then
 		return 0
 	end
-	return UpgradeCatalog.GetStorageCapacity(itemType)
+	local capacity = UpgradeCatalog.GetStorageCapacity(itemType)
+	if capacity == nil or capacity <= 0 then
+		return capacity
+	end
+	return capacity + PassOwnership.GetExtraBraceletSlots(player.UserId)
 end
 
 local function syncCapacityFromLoadout(player: Player, sack: PlayerSack): boolean
@@ -565,11 +575,13 @@ function SackSystem.RestoreRejoinSnapshot(player: Player, snapshot: RejoinSnapsh
 		or capacity == nil
 		or type(snapshot) ~= "table"
 		or type(snapshot.items) ~= "table"
+		-- The saved capacity is only shape-checked, not compared.
 		or type(snapshot.capacity) ~= "number"
 		or snapshot.capacity ~= snapshot.capacity
 		or snapshot.capacity == math.huge
 		or snapshot.capacity % 1 ~= 0
-		or snapshot.capacity ~= capacity
+		-- Not an exact capacity match: a pass check that finishes after the
+		-- rejoin can change capacity by a slot. Only the items must fit.
 		or capacity < #snapshot.items
 	then
 		return false
@@ -630,6 +642,14 @@ function SackSystem.Init()
 	end)
 
 	Players.PlayerAdded:Connect(setupPlayer)
+	-- A pass check that finishes late, or a pass bought mid-session, resizes the sack.
+	PassOwnership.OnChanged(function(userId: number)
+		local player = Players:GetPlayerByUserId(userId)
+		local sack = if player then playerSacks[player] else nil
+		if player and sack then
+			syncCapacityFromLoadout(player, sack)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		requestWindows[player] = nil
 		SackSystem.SpillContents(player, getSpillPosition(player))

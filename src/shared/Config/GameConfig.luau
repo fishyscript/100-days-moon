@@ -3478,7 +3478,8 @@ local GameConfig = {
 		FEEDBACK_SUCCESS_COLOR = Color3.fromRGB(86, 224, 144),
 		MESSAGE_RESCUED = "ASTRONAUT READY FOR TRANSPORT",
 		MESSAGE_STORED = "ASTRONAUT STORED",
-		-- %d is filled with REWARD_STARDUST; players see the currency as Coins.
+		-- %d is filled with each player's share of REWARD_STARDUST (shop passes
+		-- scale it); players see the currency as Coins.
 		MESSAGE_DELIVERED = "ASTRONAUT RESCUED! +%d COINS",
 		MESSAGE_SHIELD_OFFLINE = "SHIELD OFFLINE — RESTORE POWER TO REVIVE",
 		MESSAGE_SACK_FULL = "BRACELET STORAGE FULL!",

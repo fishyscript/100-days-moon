@@ -313,8 +313,9 @@ function ShopRules.ApplyCoinMultiplier(amount: number, multiplier: number): numb
 	if type(amount) ~= "number" or amount ~= amount or amount <= 0 then
 		return 0
 	end
-	if type(multiplier) ~= "number" or multiplier ~= multiplier or multiplier < 1 or multiplier == math.huge then
-		multiplier = 1
+	if type(multiplier) ~= "number" or multiplier ~= multiplier or multiplier <= 1 or multiplier == math.huge then
+		-- No pass: the award is paid as is, fractions included.
+		return amount
 	end
 	-- The small epsilon keeps 25 * 2.2 (55.000000000000007) from flooring wrong
 	-- the other way when float error lands just under a whole number.

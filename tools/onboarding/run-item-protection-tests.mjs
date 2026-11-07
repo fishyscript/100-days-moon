@@ -74,10 +74,18 @@ local STORAGE_ITEM_ATTRIBUTE='HotbarSlot2ItemType'
 local capacityPlayer={GetAttribute=function() return storageType end}
 UpgradeCatalog.IsStorageItem=function(value) return value=='LunarBraceletT1' end
 UpgradeCatalog.GetStorageCapacity=function() return 10 end
+local extraSlots=0
+local PassOwnership={GetExtraBraceletSlots=function() return extraSlots end}
 ${region(sack,'local function getLoadoutStorageCapacity','local function syncCapacityFromLoadout')}
 expect(getLoadoutStorageCapacity(capacityPlayer)==0,'empty equipment still grants storage')
+extraSlots=1
+expect(getLoadoutStorageCapacity(capacityPlayer)==0,'bracelet slot pass grants storage without a bracelet')
+extraSlots=0
 storageType='LunarBraceletT1'
 expect(getLoadoutStorageCapacity(capacityPlayer)==10,'T1 does not unlock storage')
+extraSlots=1
+expect(getLoadoutStorageCapacity(capacityPlayer)==11,'bracelet slot pass did not add a slot')
+extraSlots=0
 local SackSystem={}
 local playerSacks={[player]={items={},capacity=0}}
 local function syncAttributes() end

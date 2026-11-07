@@ -294,10 +294,10 @@ local function sendFeedback(player: Player, code: number, message: string)
 	}, player)
 end
 
-local function sendPartyFeedback(code: number, message: string)
+local function sendPartyFeedback(code: number, messageFor: (Player) -> string)
 	for _, player in Players:GetPlayers() do
 		if RunState.IsParticipant(player) then
-			sendFeedback(player, code, message)
+			sendFeedback(player, code, messageFor(player))
 		end
 	end
 end
@@ -752,11 +752,13 @@ local function completeDelivery(record: AstronautRecord)
 	playAnimation(record, GameConfig.RESCUE.IDLE_ANIMATION_ID, true, Enum.AnimationPriority.Idle)
 	RunCurrencySystem.AwardParty(GameConfig.RESCUE.REWARD_STARDUST)
 	task.defer(showFeedbackEffects, record, GameConfig.RESCUE.DELIVERY_SOUND_ID, GameConfig.RESCUE.SPEECH_TEXT)
-	task.defer(
-		sendPartyFeedback,
-		RescueFeedbackCode.Delivered,
-		string.format(GameConfig.RESCUE.MESSAGE_DELIVERED, GameConfig.RESCUE.REWARD_STARDUST)
-	)
+	-- Each player sees their own share: shop passes scale it.
+	task.defer(sendPartyFeedback, RescueFeedbackCode.Delivered, function(player: Player): string
+		return string.format(
+			GameConfig.RESCUE.MESSAGE_DELIVERED,
+			RunCurrencySystem.GetPartyShare(player, GameConfig.RESCUE.REWARD_STARDUST)
+		)
+	end)
 end
 
 local function beginDelivery(record: AstronautRecord): boolean

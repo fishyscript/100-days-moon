@@ -26,6 +26,11 @@ function RunCurrencySystem.AwardParty(amount: number): number
 	return RunSessionSystem.AwardPendingStarDust(amount)
 end
 
+-- What `player` gets from AwardParty(amount), for messages that name the amount.
+function RunCurrencySystem.GetPartyShare(player: Player, amount: number): number
+	return RunSessionSystem.GetStarDustShare(player.UserId, amount)
+end
+
 function RunCurrencySystem.GetPendingStarDust(player: Player): number
 	local value = player:GetAttribute(PENDING_STAR_DUST_ATTRIBUTE)
 	return if type(value) == "number" then value else 0

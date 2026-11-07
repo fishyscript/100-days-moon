@@ -22,7 +22,8 @@ screen (`StarterGui.ShopUI` and its controller) is a later build step.
     conversion, returning what actually landed.
   - `SpendLuckyReroll`, refused where restricted.
   - Deal of the day: `GetDealKey`, `day % 4`, so two days in a row never repeat.
-  - `GetCoinMultiplier` and `ApplyCoinMultiplier`: per award, rounded down.
+  - `GetCoinMultiplier` and `ApplyCoinMultiplier`: per award, rounded down for
+    pass owners; with no pass the award is paid as is.
   - `SavedHasReceipt` and `SavedHasCode`: the save-marker checks.
 - [UtcDay](../../src/shared/Modules/UtcDay.luau): the midnight-UTC day shared
   with the class stock and the later Daily Rewards.
@@ -94,17 +95,24 @@ See the spec's [Remotes](../specs/lobby-shop.md#remotes) and
 ## Game place pass effects
 
 - **2x Coins and VIP:** `RunSessionSystem.AwardPendingStarDust` scales each
-  participant's share with `ShopRules.ApplyCoinMultiplier`, using the
+  participant's share through `RunSessionSystem.GetStarDustShare`, using the
   per-userId multiplier. A 25-coin rescue pays 25, 27, 50 or 55.
+  - The rescue toast names each player's own share
+    (`RunCurrencySystem.GetPartyShare` in
+    [RescueSystem](../../src/server/Systems/RescueSystem.luau)).
+  - An award that lands before that player's pass check finishes pays x1 and
+    isn't topped up later. Runs start after the opening, so this should be
+    rare; add a catch-up only if playtests show it (verify).
 - **+1 Bracelet Slot:** `SackSystem`'s `getLoadoutStorageCapacity` adds the
-  slot. All three places that size a sack go through it.
+  slot. All three places that size a sack from the loadout go through it;
+  `SackSystem.SetCapacity`, a raw override with no callers, skips it.
   - It resizes when a pass check finishes or a pass is bought.
   - A rejoin restore now needs only the items to fit, not an exact capacity
     match.
 
 ## Tests
 
-- [ShopRulesTests](../../src/server/Tests/ShopRulesTests.luau) (369 cases) and
+- [ShopRulesTests](../../src/server/Tests/ShopRulesTests.luau) (371 cases) and
   [ShopReceiptsTests](../../src/server/Tests/ShopReceiptsTests.luau) (50) are
   in the default list of `tools/expedition-integration/run-rules-tests.mjs`.
 - The class-shop profile suite (`node tools/class-shop/run-profile-tests.mjs all`)

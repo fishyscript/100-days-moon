@@ -14,6 +14,8 @@ local RunRouteRules = require(ReplicatedStorage.Shared.Modules.RunRouteRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 local RunSessionRouting = require(ServerScriptService.ServerShared.RunSessionRouting)
+local PassOwnership = require(ServerScriptService.ServerShared.Shop.PassOwnership)
+local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 local BraceletOnboardingSystem = require(script.Parent.BraceletOnboardingSystem)
 local CraftingSystem = require(script.Parent.CraftingSystem)
 local HungerSystem = require(script.Parent.HungerSystem)
@@ -1074,6 +1076,13 @@ function RunSessionSystem.GetParticipantSettlementState(userId: number): Partici
 	}
 end
 
+-- One player's share of a party award after their shop passes. An award that
+-- lands before that player's pass check finishes pays x1 and isn't topped up
+-- (docs/systems/LobbyShopSystem.md).
+function RunSessionSystem.GetStarDustShare(userId: number, amount: number): number
+	return ShopRules.ApplyCoinMultiplier(amount, PassOwnership.GetCoinMultiplier(userId))
+end
+
 function RunSessionSystem.AwardPendingStarDust(amount: number): number
 	if not isFiniteNumber(amount) or amount <= 0 then
 		return 0
@@ -1082,16 +1091,21 @@ function RunSessionSystem.AwardPendingStarDust(amount: number): number
 	-- Keep restoration and reward credit in one non-yielding ownership pass.
 	-- A restoring participant's snapshot is authoritative until restoration
 	-- completes, so the connected Player attribute must not be credited too.
+	-- Each participant's shop passes (2x Coins, VIP) scale their own share; the
+	-- ownership cache is by userId, so it covers players who left or are rejoining.
+	local function share(userId: number): number
+		return RunSessionSystem.GetStarDustShare(userId, amount)
+	end
 	local awarded = 0
 	local awardedByUserId: { [number]: boolean } = {}
 	for userId, snapshot in snapshotsByUserId do
-		snapshot.pendingStarDust = math.max(0, snapshot.pendingStarDust + amount)
+		snapshot.pendingStarDust = math.max(0, snapshot.pendingStarDust + share(userId))
 		awardedByUserId[userId] = true
 		awarded += 1
 	end
 	for userId, snapshot in restoringSnapshotsByUserId do
 		if not awardedByUserId[userId] then
-			snapshot.pendingStarDust = math.max(0, snapshot.pendingStarDust + amount)
+			snapshot.pendingStarDust = math.max(0, snapshot.pendingStarDust + share(userId))
 			awardedByUserId[userId] = true
 			awarded += 1
 		end
@@ -1100,7 +1114,7 @@ function RunSessionSystem.AwardPendingStarDust(amount: number): number
 		if not awardedByUserId[player.UserId] and RunState.IsParticipant(player) then
 			local current = player:GetAttribute("PendingStarDust")
 			local currentAmount = if isFiniteNumber(current) then math.max(0, current) else 0
-			player:SetAttribute("PendingStarDust", currentAmount + amount)
+			player:SetAttribute("PendingStarDust", currentAmount + share(player.UserId))
 			awardedByUserId[player.UserId] = true
 			awarded += 1
 		end

@@ -9,6 +9,8 @@ local ClassNetwork = require(ReplicatedStorage.Shared.Modules.ClassNetwork)
 local ClassRules = require(ReplicatedStorage.Shared.Modules.ClassRules)
 local StockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local ShopPolicy = require(ServerScriptService.ServerShared.Shop.ShopPolicy)
+local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 local CLASS_CONFIG = GameConfig.CLASSES
 local MENU_CONFIG = GameConfig.LOBBY_CLASSES
 local QUEUE_CONFIG = GameConfig.LOBBY_QUEUE
@@ -39,7 +41,7 @@ local MESSAGES: { [string]: string } = {
 	Unlocked = "CLASS UNLOCKED",
 	Equipped = "CLASS EQUIPPED",
 	Rerolled = "STOCK REROLLED",
-	LuckyRerolled = "TEST STOCK REROLLED",
+	LuckyRerolled = "LUCKY STOCK REROLLED",
 	StockExpired = "STOCK REFRESHED — PLEASE TRY AGAIN",
 	StockRefreshed = "STOCK REFRESHED",
 	InvalidProfile = "PROFILE NOT READY",
@@ -48,7 +50,8 @@ local MESSAGES: { [string]: string } = {
 	InvalidRequest = "INVALID REQUEST",
 	StaleRevision = "SHOP UPDATED — PLEASE TRY AGAIN",
 	NoStock = "OUT OF STOCK",
-	LuckyUnavailable = "COMING SOON",
+	LuckyUnavailable = "GET LUCKY REROLLS IN THE SHOP",
+	RandomRestricted = "REROLLS AREN'T AVAILABLE IN YOUR REGION",
 	AlreadyOwned = "CLASS ALREADY OWNED",
 	InsufficientFunds = "INSUFFICIENT COINS",
 	NotOwned = "UNLOCK THIS CLASS FIRST",
@@ -64,6 +67,7 @@ local function capture(player: Player): ClassNetwork.Snapshot
 	local overview = PlayerDataService.GetSnapshot(player)
 	local classes = PlayerDataService.GetClassSnapshot(player)
 	local stock = StockRules.Normalize(if profile then profile.ClassShop else nil)
+	-- The saved stock only; applyLucky opens every class where rerolls are banned.
 	local available = {}
 	for _, id in CLASS_CONFIG.SHOP_ORDER do
 		if stock.Available[id] then
@@ -85,10 +89,32 @@ local function capture(player: Player): ClassNetwork.Snapshot
 		stockRollSerial = stock.RollSerial,
 		inStockClassIds = available,
 		resetAt = if stock.Day >= 0 then (stock.Day + 1) * CLASS_CONFIG.SHOP.RESET_INTERVAL_SECONDS else 0,
-		luckyAvailable = RunService:IsStudio(),
+		luckyAvailable = false,
+		luckyRerolls = 0,
+		randomRestricted = true,
 		resultRequestId = 0,
 		resultCode = "",
 	}
+end
+-- Rerolls are banned for this player: the region check said so, or failed.
+local function knownRestricted(player: Player): boolean
+	return ShopPolicy.IsKnown(player) and ShopPolicy.IsRestricted(player)
+end
+-- Lucky and region state are read fresh on every publish: the shop can grant
+-- rerolls at any time, and the region check can answer late. Until it answers,
+-- rerolls are hidden but the stock still applies.
+local function applyLucky(player: Player, value: ClassNetwork.Snapshot)
+	local profile = PlayerDataService.GetProfileData(player)
+	local rollsHidden = ShopPolicy.IsRestricted(player)
+	local rerolls = if profile then ShopRules.Normalize(profile.Shop).LuckyRerolls else 0
+	local studio = RunService:IsStudio()
+	value.randomRestricted = rollsHidden
+	-- Studio's Lucky roll is free and spends nothing, so its button reads TEST.
+	value.luckyRerolls = if studio then 0 else rerolls
+	value.luckyAvailable = not rollsHidden and (studio or rerolls > 0)
+	if knownRestricted(player) then
+		value.inStockClassIds = table.clone(CLASS_CONFIG.SHOP_ORDER)
+	end
 end
 local function cancelWake(state: State)
 	if state.wake then
@@ -138,7 +164,7 @@ local function publish(player: Player, state: State, requestId: number, code: st
 	value.requestId = requestId
 	value.busy = state.busy or player:GetAttribute(CLASS_CONFIG.ATTRIBUTES.MUTATION_PENDING) == true
 	value.stockReady = value.ready and value.stockDay == StockRules.GetDay(os.time())
-	value.luckyAvailable = RunService:IsStudio()
+	applyLucky(player, value)
 	value.resultRequestId = state.resultRequestId
 	value.resultCode = state.resultCode
 	value.message = MESSAGES[code or state.resultCode] or ""
@@ -225,7 +251,8 @@ local function beginMutation(
 		expectedRevision,
 		os.time(),
 		RunService:IsStudio(),
-		sample
+		sample,
+		knownRestricted(player)
 	)
 	if not changed or session == nil then
 		state.busy = false
@@ -412,6 +439,11 @@ local function handleCommand(request: any, player: Player?)
 		reject(player, state, request.requestId, "InvalidClass")
 		return
 	end
+	-- A roll waits for the region check: it may turn out to be banned.
+	if (action == "Reroll" or action == "LuckyReroll") and not ShopPolicy.IsKnown(player) then
+		reject(player, state, request.requestId, "Wait")
+		return
+	end
 	if refreshIfDue(player, state, request.requestId) then
 		return
 	end
@@ -429,6 +461,14 @@ function ClassShopSystem.Init()
 			state.confirmed = capture(player)
 		end
 		if not refreshIfDue(player, state, nil) then
+			publish(player, state, 0, nil)
+		end
+	end)
+	-- The region check answers after join: show or hide rerolls and the
+	-- whole-catalog stock as soon as it does.
+	ShopPolicy.OnChanged(function(player: Player)
+		local state = states[player]
+		if state then
 			publish(player, state, 0, nil)
 		end
 	end)

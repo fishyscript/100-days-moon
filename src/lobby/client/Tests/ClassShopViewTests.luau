@@ -57,6 +57,10 @@ function Tests.Run(): { casesTested: number }
 			resultCode = "",
 		}
 	end
+	-- Pages the class menu asked the shop to open (the coin + and an empty Lucky
+	-- button), and whether a shop is listening to open them.
+	local shopOpens: { string } = {}
+	local shopListening = true
 	local function fixture(): (any, ScreenGui, () -> number, () -> number, () -> number)
 		local gui = source:Clone() :: ScreenGui
 		-- PlayerGui may already be bound by the controller; keep its art and discard runtime additions.
@@ -84,6 +88,12 @@ function Tests.Run(): { casesTested: number }
 			actions += 1
 		end, function()
 			rerolls += 1
+		end, function(page: string): boolean
+			if not shopListening then
+				return false
+			end
+			table.insert(shopOpens, page)
+			return true
 		end)
 		table.insert(views, view)
 		return view,
@@ -352,10 +362,60 @@ function Tests.Run(): { casesTested: number }
 		view:_Activate("Icon", nil)
 		check(actions() == 1 and rerolls() == 1, "Coin icon emitted shop action")
 		check(
-			at(gui, "ActionStatus").Text == CONFIG.UI.COIN_SHOP_UNAVAILABLE_TEXT
-				and gui:GetAttribute("BalanceFeedbackCount") == feedbackCount,
-			"Coin icon omitted coming-soon status or counted as balance feedback"
+			shopOpens[#shopOpens] == "Coins" and gui:GetAttribute("BalanceFeedbackCount") == feedbackCount,
+			"Coin icon didn't open the shop's coin packs, or counted as balance feedback"
 		)
+		-- Lucky button: a count while the player has Lucky Rerolls, GET (opens the
+		-- shop) with none, hidden where rerolls are banned.
+		local luckyButton = at(gui, "ClassesF.Holder.RollButtons.LuckyRerollB")
+		local normalButton = at(gui, "ClassesF.Holder.RollButtons.RerollB")
+		local luckyState: any = snapshot()
+		luckyState.luckyAvailable = false
+		luckyState.luckyRerolls = 0
+		view:SetShopSnapshot(luckyState)
+		check(luckyButton.PriceH.PriceT.Text == "GET", "Empty Lucky button didn't say GET")
+		view:_Activate("Lucky", nil)
+		check(
+			shopOpens[#shopOpens] == "Lucky" and rerolls() == 1,
+			"Empty Lucky button rerolled or didn't open the shop"
+		)
+		luckyState.luckyAvailable = true
+		luckyState.luckyRerolls = 3
+		view:SetShopSnapshot(luckyState)
+		check(luckyButton.PriceH.PriceT.Text == "x3", "Lucky count not shown")
+		view:_Activate("Lucky", nil)
+		check(rerolls() == 2 and #shopOpens == 2, "Lucky with saved rerolls didn't roll")
+		-- Studio's free roll: the server sends no count, so the button reads TEST.
+		luckyState.luckyRerolls = 0
+		view:SetShopSnapshot(luckyState)
+		check(luckyButton.PriceH.PriceT.Text == "TEST", "Studio Lucky button didn't say TEST")
+		luckyState.randomRestricted = true
+		view:SetShopSnapshot(luckyState)
+		check(not luckyButton.Visible and not normalButton.Visible, "Rerolls shown in a restricted region")
+		check(not luckyButton.Interactable and not normalButton.Interactable, "Rerolls usable in a restricted region")
+		view:_Activate("Reroll", nil)
+		view:_Activate("Lucky", nil)
+		check(rerolls() == 2 and #shopOpens == 2, "A hidden reroll button still acted")
+		-- With no shop listening, the coin + and GET keep the old coming-soon text.
+		shopListening = false
+		local empty: any = snapshot()
+		empty.luckyAvailable = false
+		empty.luckyRerolls = 0
+		view:SetShopSnapshot(empty)
+		view:_Activate("Lucky", nil)
+		check(
+			at(gui, "ActionStatus").Text == CONFIG.UI.COIN_SHOP_UNAVAILABLE_TEXT and #shopOpens == 2,
+			"GET without a shop gave no feedback"
+		)
+		at(gui, "ActionStatus").Text = ""
+		view:_Activate("Icon", nil)
+		check(
+			at(gui, "ActionStatus").Text == CONFIG.UI.COIN_SHOP_UNAVAILABLE_TEXT,
+			"Coin + without a shop gave no feedback"
+		)
+		shopListening = true
+		view:SetShopSnapshot(snapshot())
+		check(luckyButton.Visible and normalButton.Visible, "Rerolls stayed hidden after the region check")
 		local reduced = Players.LocalPlayer:GetAttribute("ReducedHudMotion")
 		Players.LocalPlayer:SetAttribute("ReducedHudMotion", false)
 		affordable.starDust = 450

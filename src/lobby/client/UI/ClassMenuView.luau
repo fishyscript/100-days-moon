@@ -75,7 +75,10 @@ function ClassMenuView.new(
 	config: Config,
 	onClose: () -> (),
 	onAction: (string) -> (),
-	onReroll: (boolean) -> ()
+	onReroll: (boolean) -> (),
+	-- Opens the lobby shop on a page ("Coins", "Lucky"); false when there's no
+	-- shop to open. Nil in tests that don't care.
+	onOpenShop: ((string) -> boolean)?
 ): View
 	assert(gui:IsA("ScreenGui"), "[ClassMenuView] ClassUI must be a ScreenGui")
 	assert(
@@ -243,13 +246,21 @@ function ClassMenuView.new(
 		node(buy, "T").Text = action
 		buy:SetAttribute("ActionState", action)
 		buy.Interactable = available() and (action == "BUY" or action == "EQUIP")
-		normal.Interactable = available()
-		lucky.Interactable = available() and shop ~= nil and shop.luckyAvailable
+		local restricted = shop ~= nil and shop.randomRestricted == true
+		normal.Visible = not restricted
+		lucky.Visible = not restricted
+		normal.Interactable = available() and not restricted
+		-- With no Lucky Rerolls the button still works: it opens the shop's Lucky page.
+		lucky.Interactable = available() and shop ~= nil and not restricted
 		back.Interactable = interactive
 		oddsButton.Interactable = interactive
 		icon.Interactable = interactive
 		node(node(normal, "PriceH"), "PriceT").Text = `{config.SHOP.REROLL_COST}`
-		node(node(lucky, "PriceH"), "PriceT").Text = if shop and shop.luckyAvailable then "TEST" else "COMING SOON"
+		local luckyCount = if shop then shop.luckyRerolls or 0 else 0
+		node(node(lucky, "PriceH"), "PriceT").Text = if luckyCount > 0
+			then `x{luckyCount}`
+			elseif shop and shop.luckyAvailable then "TEST"
+			else "GET"
 		updateClock()
 	end
 	local function details()
@@ -421,14 +432,23 @@ function ClassMenuView.new(
 			end
 			lastActionButton, lastActionClass = normal, nil
 			onReroll(false)
-		elseif intent == "Lucky" and available() and lucky.Interactable then
+		elseif intent == "Lucky" and available() and lucky.Interactable and shop then
+			if not shop.luckyAvailable then
+				if not (onOpenShop and onOpenShop("Lucky")) then
+					status.Text = config.UI.COIN_SHOP_UNAVAILABLE_TEXT
+					motion:Feedback(status, lucky)
+				end
+				return
+			end
 			lastActionButton, lastActionClass = lucky, nil
 			onReroll(true)
 		elseif intent == "Icon" then
-			-- No Coins storefront exists yet: acknowledge locally, never send a shop action or
-			-- count it as balance feedback.
-			status.Text = config.UI.COIN_SHOP_UNAVAILABLE_TEXT
-			motion:Feedback(status, icon)
+			-- The coin + opens the shop's coin packs; it never sends a class action
+			-- or counts as balance feedback.
+			if not (onOpenShop and onOpenShop("Coins")) then
+				status.Text = config.UI.COIN_SHOP_UNAVAILABLE_TEXT
+				motion:Feedback(status, icon)
+			end
 		end
 	end
 	local function bind(button: GuiButton, intent: string, id: string?, visual: GuiObject?)

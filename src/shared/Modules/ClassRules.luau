@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ClassConfig = require(ReplicatedStorage.Shared.Config.ClassConfig)
 local StockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
+local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 export type ShopAction = "Refresh" | "Unlock" | "Equip" | "Reroll" | "LuckyReroll"
 
 export type ClassProfile = {
@@ -38,6 +39,8 @@ local MutationResult = table.freeze({
 	StockExpired = "StockExpired",
 	StaleRevision = "StaleRevision",
 	LuckyUnavailable = "LuckyUnavailable",
+	-- Paid random items are banned in the player's region (docs/specs/lobby-shop.md).
+	RandomRestricted = "RandomRestricted",
 	InvalidAction = "InvalidAction",
 	StockCurrent = "StockCurrent",
 })
@@ -169,7 +172,9 @@ function ClassRules.TryShopMutation(
 	expectedRevision: number,
 	now: number,
 	luckyAllowed: boolean,
-	sample: () -> number
+	sample: () -> number,
+	-- Rerolls are banned in the player's region (PolicyService, once known).
+	restricted: boolean
 ): (boolean, string)
 	if not validMutableProfile(data) or type(now) ~= "number" or now ~= now or now < 0 or now == math.huge then
 		return false, MutationResult.InvalidProfile
@@ -189,7 +194,18 @@ function ClassRules.TryShopMutation(
 	if (action == "Unlock" or action == "Equip") and not ClassRules.IsShopClassId(classId) then
 		return false, MutationResult.InvalidClass
 	end
-	if action == "LuckyReroll" and not luckyAllowed then
+	-- Where paid random items are banned, rerolls are refused and every class
+	-- can be bought whatever the stock (docs/specs/lobby-shop.md "Regions").
+	-- A local, not an inline `and (a or b)`: that form mis-refines `action` for
+	-- the rest of the function under the old type solver.
+	local isRoll = action == "Reroll" or action == "LuckyReroll"
+	if restricted and isRoll then
+		return false, MutationResult.RandomRestricted
+	end
+	-- `luckyAllowed` is the free Studio test roll; published servers spend a
+	-- Lucky Reroll the player bought.
+	local spendsLucky = action == "LuckyReroll" and not luckyAllowed
+	if spendsLucky and ShopRules.Normalize(data.Shop).LuckyRerolls < 1 then
 		return false, MutationResult.LuckyUnavailable
 	end
 	local classes = data.Classes :: ClassProfile
@@ -204,6 +220,9 @@ function ClassRules.TryShopMutation(
 		data.ClassShop = StockRules.Roll(now, stock.RollSerial + 1, false, sample)
 		advanceRevision(classes)
 		return true, MutationResult.StockRefreshed
+	end
+	if action == "Unlock" and restricted then
+		return ClassRules.TryPurchase(data, classId)
 	end
 	if not StockRules.IsCurrent(stock, now) then
 		return false, MutationResult.StockExpired
@@ -222,6 +241,11 @@ function ClassRules.TryShopMutation(
 		return false, MutationResult.InsufficientFunds
 	end
 	local rolled = StockRules.Roll(now, stock.RollSerial + 1, action == "LuckyReroll", sample)
+	-- Spend last, after every check: it checks and writes in one step, so a
+	-- refusal here leaves the profile untouched.
+	if spendsLucky and not ShopRules.SpendLuckyReroll(data, restricted) then
+		return false, MutationResult.LuckyUnavailable
+	end
 	data.Currencies.StarDust -= cost
 	data.ClassShop = rolled
 	advanceRevision(classes)

@@ -90,13 +90,66 @@ function Tests.Run(): { casesTested: number }
 		local d = fixture(100)
 		assert(Rules.TryShopMutation(d, "Unlock", "Prospector", 7, 1, false, function()
 			return 0
-		end))
+		end, false))
 		assert(
 			d.Currencies.StarDust == 0
 				and d.Classes.Owned.Prospector
 				and d.Classes.Equipped == "Prospector"
 				and d.Classes.Revision == 8
 		)
+	end)
+	case("lucky_rerolls_spend_and_restricted_regions", function()
+		local function roll(): number
+			return 0
+		end
+		-- Published servers spend a bought Lucky Reroll in the same mutation.
+		local paid = fixture(10)
+		paid.Shop.LuckyRerolls = 2
+		local ok, code = Rules.TryShopMutation(paid, "LuckyReroll", "", 7, 1, false, roll, false)
+		assert(ok and code == "LuckyRerolled", tostring(code))
+		assert(paid.Shop.LuckyRerolls == 1 and paid.Currencies.StarDust == 10, "spent one reroll, no coins")
+		assert(paid.Classes.Revision == 8 and paid.ClassShop.RollSerial == 2, "the roll landed with the spend")
+		assert(paid.Shop.Revision == 1, "the shop revision moved so the shop screen updates")
+		-- A Lucky roll refused after the early checks keeps the saved count.
+		local refused = fixture(10)
+		refused.Shop.LuckyRerolls = 2
+		local refusedBefore = copy(refused)
+		local okRefused, refusedCode =
+			Rules.TryShopMutation(refused, "LuckyReroll", "", 7, 86400 * 5, false, roll, false)
+		assert(
+			not okRefused and refusedCode == "StockExpired" and equal(refused, refusedBefore),
+			"expired stock spent a reroll"
+		)
+		local okRevision = Rules.TryShopMutation(refused, "LuckyReroll", "", 6, 1, false, roll, false)
+		assert(not okRevision and equal(refused, refusedBefore), "a stale revision spent a reroll")
+		local none = fixture(10)
+		local before = copy(none)
+		local okNone, noneCode = Rules.TryShopMutation(none, "LuckyReroll", "", 7, 1, false, roll, false)
+		assert(not okNone and noneCode == "LuckyUnavailable" and equal(none, before), "no rerolls, no change")
+		-- The Studio test roll stays free.
+		local studio = fixture(10)
+		studio.Shop.LuckyRerolls = 2
+		assert(Rules.TryShopMutation(studio, "LuckyReroll", "", 7, 1, true, roll, false))
+		assert(studio.Shop.LuckyRerolls == 2, "Studio roll spent a bought reroll")
+		-- Restricted regions: no rerolls of either kind, any class buyable.
+		local function refusedWhileRestricted(action: Rules.ShopAction)
+			local restricted = fixture(100)
+			restricted.Shop.LuckyRerolls = 2
+			local snapshotBefore = copy(restricted)
+			local okR, restrictedCode = Rules.TryShopMutation(restricted, action, "", 7, 1, true, roll, true)
+			assert(not okR and restrictedCode == "RandomRestricted", action .. " allowed while restricted")
+			assert(equal(restricted, snapshotBefore), action .. " changed a restricted profile")
+		end
+		refusedWhileRestricted("Reroll")
+		refusedWhileRestricted("LuckyReroll")
+		local buyer = fixture(1000)
+		assert(buyer.ClassShop.Available.Medic == nil, "fixture has Medic out of stock")
+		local bought, boughtCode = Rules.TryShopMutation(buyer, "Unlock", "Medic", 7, 1, false, roll, true)
+		assert(bought and boughtCode == "Unlocked", "restricted player couldn't buy an out-of-stock class")
+		assert(buyer.Currencies.StarDust == 250 and buyer.Classes.Owned.Medic, "restricted purchase paid and owned")
+		local stale = fixture(1000)
+		local boughtStale = Rules.TryShopMutation(stale, "Unlock", "Medic", 7, 86400 * 5, false, roll, true)
+		assert(boughtStale, "restricted purchase needed today's stock")
 	end)
 	case("former_hidden_class_owner_gets_it_back", function()
 		-- Medic was a hidden legacy class until it went on sale; an owner keeps it
@@ -125,7 +178,7 @@ function Tests.Run(): { casesTested: number }
 			local before = copy(d)
 			local ok, reason = Rules.TryShopMutation(d, v[2], v[3], v[4], 1, false, function()
 				error("Unexpected RNG")
-			end)
+			end, false)
 			assert(not ok and reason == v[5] and equal(d, before), tostring(reason))
 		end
 		for _, bad in { math.huge, -math.huge, 0 / 0, -1, 1.5 } do
@@ -133,7 +186,7 @@ function Tests.Run(): { casesTested: number }
 			local before = copy(d)
 			local ok, reason = Rules.TryShopMutation(d, "Reroll", "", 7, 1, false, function()
 				error("Unexpected RNG")
-			end)
+			end, false)
 			assert(not ok and reason == "InvalidProfile" and equal(d, before))
 		end
 		for _, field in { "Revision", "Equipped", "Owned" } do
@@ -142,7 +195,7 @@ function Tests.Run(): { casesTested: number }
 			local before = copy(d)
 			assert(not Rules.TryShopMutation(d, "Reroll", "", 7, 1, false, function()
 				error("Unexpected RNG")
-			end))
+			end, false))
 			assert(equal(d, before))
 		end
 	end)
@@ -153,7 +206,7 @@ function Tests.Run(): { casesTested: number }
 			local before = copy(d)
 			local ok, code = Rules.TryShopMutation(d, "Reroll", "", 7, 1, false, function()
 				return 0
-			end)
+			end, false)
 			assert(not ok and code == "InvalidProfile" and equal(d, before))
 		end
 		local d = fixture(100)
@@ -161,7 +214,7 @@ function Tests.Run(): { casesTested: number }
 		local before = copy(d)
 		assert(not Rules.TryShopMutation(d, "Reroll", "", 7, 1, false, function()
 			return 0
-		end))
+		end, false))
 		assert(equal(d, before))
 	end)
 	case("stock_and_owned_boundaries", function()
@@ -170,34 +223,34 @@ function Tests.Run(): { casesTested: number }
 		local before = copy(d)
 		local ok, reason = Rules.TryShopMutation(d, "Unlock", "Prospector", 7, 1, false, function()
 			return 0
-		end)
+		end, false)
 		assert(not ok and reason == "NoStock" and equal(d, before))
 		d.ClassShop.Day = 1
 		before = copy(d)
 		ok, reason = Rules.TryShopMutation(d, "Unlock", "Prospector", 7, 1, false, function()
 			return 0
-		end)
+		end, false)
 		assert(not ok and reason == "StockExpired" and equal(d, before))
 		d.Classes.Owned.Prospector = true
 		d.ClassShop = nil
 		assert(Rules.TryShopMutation(d, "Equip", "Prospector", 7, 1, false, function()
 			return 0
-		end))
+		end, false))
 	end)
 	case("refresh_and_reroll_revision", function()
 		local d = fixture(25)
 		local before = copy(d)
 		assert(not Rules.TryShopMutation(d, "Refresh", "", 7, 1, false, function()
 			error("Unexpected RNG")
-		end))
+		end, false))
 		assert(equal(d, before))
 		assert(Rules.TryShopMutation(d, "Refresh", "", 7, 3 * 86400, false, function()
 			return 0
-		end))
+		end, false))
 		assert(d.ClassShop.Day == 3 and d.ClassShop.RollSerial == 2 and d.Classes.Revision == 8)
 		assert(Rules.TryShopMutation(d, "Reroll", "", 8, 3 * 86400, false, function()
 			return 0
-		end))
+		end, false))
 		assert(
 			d.Currencies.StarDust == 0
 				and d.ClassShop.Day == 3
@@ -207,7 +260,7 @@ function Tests.Run(): { casesTested: number }
 		d.Currencies.StarDust = 0
 		local ok, code = Rules.TryShopMutation(d, "LuckyReroll", "", 9, 3 * 86400, true, function()
 			return 0.8
-		end)
+		end, false)
 		assert(
 			ok
 				and code == "LuckyRerolled"

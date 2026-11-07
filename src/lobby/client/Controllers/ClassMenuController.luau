@@ -15,6 +15,7 @@ local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local ClassMenuView = require(script.Parent.Parent.UI.ClassMenuView)
 local ClassMenuReveal = require(script.Parent.Parent.UI.ClassMenuReveal)
 local ClassShopController = require(script.Parent.ClassShopController)
+local ShopLink = require(script.Parent.Parent.Modules.ShopLink)
 local CONFIG = GameConfig.LOBBY_CLASSES
 local PLAYER = Players.LocalPlayer
 local RENDER_NAME = "LobbyClassMenuCamera"
@@ -450,6 +451,13 @@ local function bindView(gui: ScreenGui)
 		ClassShopController.RequestAction(classId)
 	end, function(lucky)
 		ClassShopController.RequestReroll(lucky)
+	end, function(tab: string): boolean
+		if not ShopLink.IsAvailable() then
+			return false
+		end
+		-- The shop opens once this menu has finished closing (ShopLink).
+		Controller.Close()
+		return ShopLink.Open(tab)
 	end)
 	view = newView
 	local shopSnapshot = ClassShopController.GetSnapshot()

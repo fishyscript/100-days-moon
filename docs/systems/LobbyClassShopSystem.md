@@ -14,7 +14,7 @@ Own the lobby class specialist flow: inspect classes, unlock/equip a class, and 
 
 ## Remotes and data
 
-[ClassNetwork](../../src/shared/Modules/ClassNetwork.luau) defines `ClassCommand {action, requestId, classId, expectedRevision, shopOpen}` and `ClassSnapshot` (ownership/equipped class, balance, revision/sequence, stock/reset time, busy/result fields). The [server](../../src/lobby/server/Systems/ClassShopSystem.luau) checks request shapes, uint32 fields, bounded class IDs, cooldowns, profile identity/readiness, queue/travel locks, alive character, and distance to the original enabled NPC prompt; [ClassRules](../../src/shared/Modules/ClassRules.luau) checks revision, ownership, price, stock, and action eligibility. Lucky reroll is Studio-only.
+[ClassNetwork](../../src/shared/Modules/ClassNetwork.luau) defines `ClassCommand {action, requestId, classId, expectedRevision, shopOpen}` and `ClassSnapshot` (ownership/equipped class, balance, revision/sequence, stock/reset time, busy/result fields). The [server](../../src/lobby/server/Systems/ClassShopSystem.luau) checks request shapes, uint32 fields, bounded class IDs, cooldowns, profile identity/readiness, queue/travel locks, alive character, and distance to the original enabled NPC prompt; [ClassRules](../../src/shared/Modules/ClassRules.luau) checks revision, ownership, price, stock, and action eligibility. A Lucky reroll spends one saved Lucky Reroll on published servers and is a free test roll in Studio (see "Lucky Rerolls and regions" below).
 
 The [server](../../src/lobby/server/Systems/ClassShopSystem.luau) keeps the prior confirmed presentation while `ConfirmClassRevision` retries; [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau) persists `Classes`, `ClassShop`, and StarDust. The [client](../../src/lobby/client/Controllers/ClassShopController.luau) preserves the pending request across timeouts and recovers via Sync. Queueing is blocked by the mutation attribute; see [LobbyPartyQueueSystem](LobbyPartyQueueSystem.md).
 
@@ -51,7 +51,7 @@ Sources: [view](../../src/lobby/client/UI/ClassMenuView.luau),
 
 ## Known issues
 
-- No Coins shop exists yet, so the coin icon shows `UI.COIN_SHOP_UNAVAILABLE_TEXT` ("Coin packs coming soon") with feedback motion. It sends no shop action and doesn't count as balance feedback. Sources: [view](../../src/lobby/client/UI/ClassMenuView.luau), [tests](../../src/lobby/client/Tests/ClassShopViewTests.luau).
+- The coin icon and the empty Lucky button open the lobby shop through [ShopLink](../../src/lobby/client/Modules/ShopLink.luau). While no shop listens they show `UI.COIN_SHOP_UNAVAILABLE_TEXT` ("Coin packs coming soon") with feedback motion, as before. Neither sends a class action or counts as balance feedback. Sources: [view](../../src/lobby/client/UI/ClassMenuView.luau), [tests](../../src/lobby/client/Tests/ClassShopViewTests.luau).
 - (verify) Authored NPC, camera marker, prompt, and `ClassUI` hierarchy must match the [controller](../../src/lobby/client/Controllers/ClassMenuController.luau) and [view](../../src/lobby/client/UI/ClassMenuView.luau). Verify mobile pinch bounds, closing during save, and midnight rollover in the target lobby.
 - Test files are documented as available coverage, not results from this pass. Older verification documents may predate the current stock/save path.
 - (verify) The class prompt did not appear while zoomed fully into first person in a 2026-10-17 lobby playtest; third person works. Cause not investigated ([qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
@@ -85,3 +85,37 @@ cheapest first ([ClassConfig](../../src/shared/Config/ClassConfig.luau)).
 - **Not yet checked in Studio:** the class list and odds panel scrolling with
   six rows on a phone. Medic healing is still marked (verify) in
   [ClassSystem](ClassSystem.md); selling Medic makes that a release check.
+
+## Lucky Rerolls and regions (2026-11-07)
+
+Step 4 of the [lobby shop build](../specs/lobby-shop.md#build-order).
+- **Spending:** on a published server a Lucky reroll needs `Shop.LuckyRerolls`
+  of at least 1 and spends one in the same mutation as the roll, after every
+  other check, so a refused roll keeps the count. Both save together in the
+  class shop's confirmed save. Studio keeps a free test roll that spends
+  nothing ([ClassRules](../../src/shared/Modules/ClassRules.luau) `TryShopMutation`).
+- **Regions** ([ShopPolicy](../../src/server-shared/Shop/ShopPolicy.luau)):
+  - Until PolicyService answers, both reroll buttons are hidden and a roll
+    gets `Wait`; the day's stock still applies.
+  - Where paid random items are banned (or the check failed), both rolls
+    return `RandomRestricted` and every class can be bought whatever the
+    stock. `TryShopMutation`'s `restricted` argument is required.
+  - The answer can arrive late: `ShopPolicy.OnChanged` republishes the
+    class snapshot.
+- **Snapshot:** `ClassSnapshot` gained `luckyRerolls` (uint16) and
+  `randomRestricted`. `inStockClassIds` holds every class only when the ban is
+  known. Studio sends a count of 0 so its free roll reads TEST.
+- **Button text:** the Lucky price reads `x3` with saved rerolls, `TEST` for
+  the Studio roll, and `GET` with none. `GET` closes the class menu and opens
+  the shop's Lucky page; the shop waits for the menu to finish closing.
+- **Messages:** "LUCKY STOCK REROLLED", "GET LUCKY REROLLS IN THE SHOP",
+  "REROLLS AREN'T AVAILABLE IN YOUR REGION"
+  ([ClassShopSystem](../../src/lobby/server/Systems/ClassShopSystem.luau)).
+- **Tests:** `ClassStockRulesTests` (spend, refusal keeping the count, Studio
+  roll, restricted rolls and unlocks), `ClassShopViewTests` (count, TEST, GET
+  link, hidden buttons, no-shop fallback) and the profile suite's
+  `ClassShopSystem` (the wait, a ban arriving late and lifting).
+- **Open:** restricted mode still shows the odds panel and the stock
+  countdown, and a restricted Unlock at midnight still gets "STOCK REFRESHED"
+  once (verify whether to hide or skip these). The real spend can't be
+  playtested in Studio, where the roll is free.

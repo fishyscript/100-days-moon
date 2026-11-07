@@ -280,6 +280,13 @@ function profileStore.New(_, initial)
 	template = copy(initial)
 	return { Mock = store }
 end
+-- What the ShopPolicy stub answers; `listeners` are its OnChanged callbacks.
+local policyFixture = { known = true, restricted = false, listeners = {} }
+local function firePolicy(player)
+	for _, callback in policyFixture.listeners do
+		callback(player)
+	end
+end
 local loaded = {
 	ProfileStore = profileStore,
 	FoundationNetwork = {
@@ -335,6 +342,27 @@ loadModule = function(reference)
 			LOBBY_QUEUE = { MAX_PARTY_SIZE = 4, ZONE_INDEX_ATTRIBUTE_NAME = "QueueZoneIndex" },
 			RUN = loadModule("GameConfigRun"),
 			INFINITE_MODE = loadModule("GameConfigInfiniteMode"),
+		}
+		return loaded[name]
+	end
+	if name == "ShopPolicy" then
+		-- The region check is PolicyService. Flows default to an unrestricted
+		-- player; the shop suite flips `policyFixture` to test the wait and a ban.
+		loaded[name] = {
+			Start = function() end,
+			IsKnown = function()
+				return policyFixture.known
+			end,
+			IsRestricted = function()
+				return not policyFixture.known or policyFixture.restricted
+			end,
+			AwaitRestricted = function()
+				return not policyFixture.known or policyFixture.restricted
+			end,
+			OnChanged = function(callback)
+				table.insert(policyFixture.listeners, callback)
+				return { Disconnect = function() end }
+			end,
 		}
 		return loaded[name]
 	end
@@ -1433,6 +1461,53 @@ if suite == "shop" then
 			and not controller.GetSnapshot().busy,
 		"recovered client did not unlock once without repeated RNG"
 	)
+	-- Region check (docs/specs/lobby-shop.md "Regions"): rolls wait for the
+	-- answer, rerolls stay hidden meanwhile, and only a ban opens every class.
+	local shopOrder = loadModule("ClassConfig").SHOP_ORDER
+	local realStock = 0
+	for _, id in shopOrder do
+		if loadModule("ClassStockRules").Normalize(profile.ClassShop).Available[id] then
+			realStock += 1
+		end
+	end
+	policyFixture.known = false
+	advance(0.4)
+	send(1, "", profile.Classes.Revision, 340)
+	check(
+		latest().randomRestricted and not latest().luckyAvailable and #latest().inStockClassIds == realStock,
+		"unknown region showed rerolls or opened every class"
+	)
+	advance(0.4)
+	local coinsBeforeWait, drawsBeforeWait = profile.Currencies.StarDust, draws
+	send(4, "", profile.Classes.Revision, 341)
+	advance(0.1)
+	check(
+		latest().resultRequestId == 341
+			and latest().resultCode == "Wait"
+			and profile.Currencies.StarDust == coinsBeforeWait
+			and draws == drawsBeforeWait,
+		"a roll ran before the region check answered"
+	)
+	policyFixture.known = true
+	policyFixture.restricted = true
+	firePolicy(p)
+	check(
+		latest().randomRestricted and #latest().inStockClassIds == #shopOrder,
+		"a ban didn't reach the class shop or open every class"
+	)
+	advance(0.4)
+	send(5, "", profile.Classes.Revision, 342)
+	advance(0.1)
+	check(
+		latest().resultRequestId == 342 and latest().resultCode == "RandomRestricted" and draws == drawsBeforeWait,
+		"a Lucky roll ran where rerolls are banned"
+	)
+	policyFixture.restricted = false
+	firePolicy(p)
+	check(
+		not latest().randomRestricted and #latest().inStockClassIds == realStock,
+		"lifting the ban kept every class in stock"
+	)
 	print("ClassShopSystem PASS", checks, "confirmed flow and hostile-input cases")
 	return
 end
@@ -1490,7 +1565,7 @@ check(
 local other = addPlayer(102)
 local otherBefore = copy(data.GetProfileData(other))
 local function mutate(action, id)
-	return data.MutateClassShop(p, action, id or "", profile.Classes.Revision, utcNow, true, sample)
+	return data.MutateClassShop(p, action, id or "", profile.Classes.Revision, utcNow, true, sample, false)
 end
 local function confirm(session, revision, seconds)
 	local result = nil
@@ -1596,7 +1671,7 @@ saveMode = "success"
 local buyer = addPlayer(104)
 data.GrantStarDustOnce(buyer, "PurchaseFixture", 100)
 local buyerData = data.GetProfileData(buyer)
-local fresh, _, freshRevision, freshSession = data.MutateClassShop(buyer, "Refresh", "", 0, utcNow, true, sample)
+local fresh, _, freshRevision, freshSession = data.MutateClassShop(buyer, "Refresh", "", 0, utcNow, true, sample, false)
 check(fresh, "Buyer refresh failed")
 local bought = nil
 taskFixture.spawn(function()
@@ -1605,7 +1680,7 @@ end)
 advance(0.1)
 check(bought, "Buyer stock confirmation failed")
 local boughtChanged, boughtCode, boughtRevision, boughtSession =
-	data.MutateClassShop(buyer, "Unlock", "Prospector", freshRevision, utcNow, true, sample)
+	data.MutateClassShop(buyer, "Unlock", "Prospector", freshRevision, utcNow, true, sample, false)
 check(
 	boughtChanged
 		and boughtCode == "Unlocked"
@@ -1615,7 +1690,7 @@ check(
 	"Exact balance did not unlock and auto-equip atomically"
 )
 local duplicate, duplicateCode =
-	data.MutateClassShop(buyer, "Unlock", "Prospector", boughtRevision, utcNow, true, sample)
+	data.MutateClassShop(buyer, "Unlock", "Prospector", boughtRevision, utcNow, true, sample, false)
 check(
 	not duplicate and duplicateCode == "Busy" and buyerData.Currencies.StarDust == 0,
 	"Pending purchase accepted duplicate"
@@ -1678,7 +1753,7 @@ check(
 local purchasedRoute, purchasedJob = bindRoute(buyer, data.GetEquippedClassId(buyer))
 modifiers(buyer, 1.15, 1.10)
 local equipped, _, equipRevision, equipSession =
-	data.MutateClassShop(buyer, "Equip", "Astronaut", boughtRevision, utcNow, true, sample)
+	data.MutateClassShop(buyer, "Equip", "Astronaut", boughtRevision, utcNow, true, sample, false)
 check(equipped, "Integration Recruit equip failed")
 local equipConfirmed = false
 taskFixture.spawn(function()
@@ -1721,10 +1796,10 @@ print(
 	"Confirmed purchase authorized route frozen state PASS: Salvager 1.15/1.10, next-run Recruit 1/1, legacy Medic retained"
 )
 
-local stale, staleCode = data.MutateClassShop(buyer, "Reroll", "", freshRevision, utcNow, true, sample)
+local stale, staleCode = data.MutateClassShop(buyer, "Reroll", "", freshRevision, utcNow, true, sample, false)
 check(not stale and staleCode == "StaleRevision", "Boundary accepted stale revision")
 activeProfiles[config.PROFILE.KEY_PREFIX .. 104]:EndSession()
-local inactive, inactiveCode = data.MutateClassShop(buyer, "Refresh", "", boughtRevision, utcNow, true, sample)
+local inactive, inactiveCode = data.MutateClassShop(buyer, "Refresh", "", boughtRevision, utcNow, true, sample, false)
 check(not inactive and inactiveCode == "InvalidProfile", "Inactive profile mutated")
 check(rawSamples % samplesPerRoll == 0, "A stock roll sampled only some of the classes")
 print("FoundationDataTests PASS", loadModule("FoundationDataTests").Run())

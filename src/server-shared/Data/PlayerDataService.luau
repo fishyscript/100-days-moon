@@ -437,7 +437,8 @@ function PlayerDataService.MutateClassShop(
 	expectedRevision: number,
 	now: number,
 	luckyAllowed: boolean,
-	sample: () -> number
+	sample: () -> number,
+	restricted: boolean
 ): (boolean, string, number, number?)
 	local profile = profiles[player]
 	local sessionId = profileSessionIds[player]
@@ -449,7 +450,7 @@ function PlayerDataService.MutateClassShop(
 		return false, ClassRules.MutationResult.Busy, data.Classes.Revision, sessionId
 	end
 	local changed, result =
-		ClassRules.TryShopMutation(data, action, classId, expectedRevision, now, luckyAllowed, sample)
+		ClassRules.TryShopMutation(data, action, classId, expectedRevision, now, luckyAllowed, sample, restricted)
 	if changed then
 		player:SetAttribute(GameConfig.CLASSES.ATTRIBUTES.MUTATION_PENDING, true)
 		PlayerDataService.PublishSnapshot(player)

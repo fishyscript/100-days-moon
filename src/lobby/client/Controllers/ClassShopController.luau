@@ -28,6 +28,8 @@ local snapshot: Snapshot = {
 	inStockClassIds = {},
 	resetAt = 0,
 	luckyAvailable = false,
+	luckyRerolls = 0,
+	randomRestricted = false,
 	resultRequestId = 0,
 	resultCode = "",
 }

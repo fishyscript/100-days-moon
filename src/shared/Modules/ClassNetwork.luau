@@ -28,6 +28,9 @@ export type Snapshot = {
 	inStockClassIds: { string },
 	resetAt: number,
 	luckyAvailable: boolean,
+	-- Saved Lucky Rerolls, and whether rerolls are banned in the player's region.
+	luckyRerolls: number,
+	randomRestricted: boolean,
 	resultRequestId: number,
 	resultCode: string,
 }
@@ -72,6 +75,8 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				inStockClassIds = ByteNet.array(ByteNet.string),
 				resetAt = ByteNet.float64,
 				luckyAvailable = ByteNet.bool,
+				luckyRerolls = ByteNet.uint16,
+				randomRestricted = ByteNet.bool,
 				resultRequestId = ByteNet.uint32,
 				resultCode = ByteNet.string,
 				ready = ByteNet.bool,

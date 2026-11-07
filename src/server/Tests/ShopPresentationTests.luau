@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ShopConfig = require(ReplicatedStorage.Shared.Config.ShopConfig)
+local ShopUIConfig = require(ReplicatedStorage.Shared.Config.ShopUIConfig)
 local ShopPresentation = require(ReplicatedStorage.Shared.Modules.ShopPresentation)
 
 local Tests = {}
@@ -61,16 +62,65 @@ function Tests.Run(): { casesTested: number }
 	check(not empty.ready and empty.restricted and table.find(empty.tabs, "Lucky") == nil, "no snapshot yet")
 	check(empty.starter == nil and #empty.coinPacks == 0, "no cards without a snapshot")
 
-	-- Every id is 0 today: published servers hide everything.
+	-- Live servers hide an item with no id yet; one with an id shows and waits for its
+	-- MarketplaceService price. Expectations follow whatever ids ShopConfig holds.
+	local function withId(keys: { string }, catalog: { [string]: any }, field: string): number
+		local total = 0
+		for _, key in keys do
+			if catalog[key][field] ~= 0 then
+				total += 1
+			end
+		end
+		return total
+	end
 	local live = ShopPresentation.Build(inputs(snapshot(), false))
-	check(live.starter == nil and live.deal == nil, "unset featured items hidden")
-	check(#live.coinPacks == 0 and #live.passes == 0 and #live.luckyPacks == 0, "unset items hidden")
-	check(not live.alerts.featured, "no alert for hidden items")
+	local starterId = ShopConfig.PRODUCTS.StarterPack.productId
+	local dealId = ShopConfig.PRODUCTS.DealCoinsSmall.productId
+	check((live.starter ~= nil) == (starterId ~= 0), "Starter shown exactly when it has an id")
+	check((live.deal ~= nil) == (dealId ~= 0), "deal shown exactly when it has an id")
+	check(
+		#live.coinPacks == withId(ShopConfig.COIN_PACKS, ShopConfig.PRODUCTS, "productId")
+			and #live.luckyPacks == withId(ShopConfig.LUCKY_PACKS, ShopConfig.PRODUCTS, "productId")
+			and #live.passes == withId(ShopConfig.PASS_ORDER, ShopConfig.PASSES, "passId"),
+		"items without an id hidden"
+	)
+	check(live.alerts.featured == (live.starter ~= nil or live.deal ~= nil), "alert only for offered items")
+	if starterId ~= 0 then
+		local waiting = live.starter :: ShopPresentation.Card
+		check(
+			waiting.price.text == ShopUIConfig.COPY.PRICE_LOADING
+				and not waiting.price.enabled
+				and not waiting.price.unset,
+			"Starter waits for its live price"
+		)
+		local loadedInputs = inputs(snapshot(), false)
+		loadedInputs.productPrices.StarterPack = 89
+		local loaded = (ShopPresentation.Build(loadedInputs).starter :: ShopPresentation.Card).price
+		check(loaded.text == "89" and loaded.enabled and not loaded.unset, "Starter shows its live price")
+		local missingInputs = inputs(snapshot(), false)
+		missingInputs.productPrices.StarterPack = false
+		check(ShopPresentation.Build(missingInputs).starter == nil, "Starter hidden when its price can't be read")
+	end
 
-	-- The Studio preview shows them at their base price.
-	local preview = ShopPresentation.Build(inputs(snapshot(), true))
+	-- The Studio preview shows every item: an unset one at its base price, the rest at
+	-- their live price (here, the base price as if MarketplaceService had answered).
+	local previewInputs = inputs(snapshot(), true)
+	for key, definition in ShopConfig.PRODUCTS do
+		if definition.productId ~= 0 then
+			previewInputs.productPrices[key] = definition.basePrice
+		end
+	end
+	for key, definition in ShopConfig.PASSES do
+		if definition.passId ~= 0 then
+			previewInputs.passPrices[key] = definition.basePrice
+		end
+	end
+	local preview = ShopPresentation.Build(previewInputs)
 	local starter = preview.starter :: ShopPresentation.Card
-	check(starter ~= nil and starter.price.text == "99" and starter.price.unset, "Starter preview price")
+	check(
+		starter ~= nil and starter.price.text == "99" and starter.price.unset == (starterId == 0),
+		"Starter preview price"
+	)
 	check(#starter.lines == 2 and starter.lines[1].text == "750 Coins", "Starter contents")
 	check(starter.lines[2].text == "3 Lucky Rerolls", "Starter Lucky line")
 	local deal = preview.deal :: ShopPresentation.Deal

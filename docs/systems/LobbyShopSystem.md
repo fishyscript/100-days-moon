@@ -168,8 +168,18 @@ See the spec's [Remotes](../specs/lobby-shop.md#remotes) and
 
 ## Known issues
 
-- No product or pass exists yet: every id is 0. The human creates them on the
-  Creator Dashboard; then the ids go into `ShopConfig`.
+- **Developer products:** all 13 are created, and their ids are in `ShopConfig`
+  (human's Creator Dashboard list, chat, 2026-11-07).
+  - Each id was matched by dashboard name to its catalog entry, and every dashboard price
+    equals its `basePrice`.
+  - In lobby Studio Play, `MarketplaceService:GetProductInfo` returned the expected name
+    and price for each id, and the Coin Packs page showed live prices.
+- **Game passes:** none exist yet. `TwoTimesCoins`, `VIP` and `BraceletSlot` still have
+  `passId` 0, so the Passes page stays hidden on live servers until their ids go into
+  `ShopConfig`.
+- **Dashboard thumbnails:** "Cargo Pod" and "ISS Shipment" had no image on the dashboard
+  list (2026-11-07). That's the image Roblox's purchase prompt shows. The shop's own card
+  icons are separate.
 - `SideButtons.ShopBH.AlertF` doesn't exist in LobbyHUD yet; the Shop
   button shows no "!" until it's added (the human decides who adds it).
 - Not yet checked in Studio:

@@ -4030,3 +4030,27 @@ controls spec decision, then the raid pacing measurement.
   - A fresh reviewer found nothing.
 - **Note:** the countdown no longer turns red for its last 5 seconds. If that cue is
   wanted back, it should work with the authored colour, for example as a pulse.
+
+## 2026-11-07 - Claude - Shop developer product ids
+
+- **Asked (chat):** "Here's all the developer products" (two Creator Dashboard
+  screenshots, 13 products).
+- **Changed:**
+  - `ShopConfig.PRODUCTS[*].productId` filled for all 13, matched by name. Every
+    dashboard price equals its `basePrice`.
+  - `ShopPresentationTests` no longer assumes every id is 0. It now derives what live
+    servers show from the configured ids:
+    - an item without an id is hidden;
+    - an item with an id waits for its MarketplaceService price, shows it once loaded,
+      and is hidden if the price can't be read.
+  - [LobbyShopSystem](systems/LobbyShopSystem.md).
+- **Checks:**
+  - The rules runner passes: ShopRules 384, ShopReceipts 50, ShopPresentation 40. With
+    the Starter id temporarily set back to 0, ShopPresentation also passed (37).
+  - **Lobby Studio Play:** `GetProductInfo` returned the right name and price for all 13
+    ids. The Coin Packs page showed live prices, and the console had no new errors.
+- **Open:**
+  - **Game passes:** no ids yet (2x Coins, VIP, +1 Bracelet Slot).
+  - **Test purchase:** not run. The purchase prompt is CoreGui and doesn't appear in MCP
+    captures. Buy one product in Studio to confirm the grant.
+  - **Thumbnails:** add Creator Dashboard images for Cargo Pod and ISS Shipment.

@@ -48,7 +48,7 @@ end
 
 local PRODUCTS: { [string]: ProductDefinition } = {
 	StarterPack = product({
-		productId = 0,
+		productId = 3729478708,
 		kind = "Starter",
 		coins = 750,
 		lucky = 3,
@@ -57,7 +57,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://113049775651254",
 	}),
 	DealCoinsSmall = product({
-		productId = 0,
+		productId = 3729479163,
 		kind = "Deal",
 		coins = 300,
 		lucky = 0,
@@ -67,7 +67,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://128092378212953",
 	}),
 	DealLucky = product({
-		productId = 0,
+		productId = 3729479342,
 		kind = "Deal",
 		coins = 0,
 		lucky = 5,
@@ -77,7 +77,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://128092378212953",
 	}),
 	DealCoinsLarge = product({
-		productId = 0,
+		productId = 3729479514,
 		kind = "Deal",
 		coins = 650,
 		lucky = 0,
@@ -87,7 +87,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://128092378212953",
 	}),
 	DealMixed = product({
-		productId = 0,
+		productId = 3729479652,
 		kind = "Deal",
 		coins = 400,
 		lucky = 2,
@@ -97,7 +97,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://128092378212953",
 	}),
 	CoinsPouch = product({
-		productId = 0,
+		productId = 3729479782,
 		kind = "Coins",
 		coins = 125,
 		lucky = 0,
@@ -106,7 +106,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://84725986180129",
 	}),
 	CoinsCrate = product({
-		productId = 0,
+		productId = 3729479974,
 		kind = "Coins",
 		coins = 275,
 		lucky = 0,
@@ -116,7 +116,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://88987651551864",
 	}),
 	CoinsPod = product({
-		productId = 0,
+		productId = 3729480165,
 		kind = "Coins",
 		coins = 750,
 		lucky = 0,
@@ -127,7 +127,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://76551818692329",
 	}),
 	CoinsFreighter = product({
-		productId = 0,
+		productId = 3729480306,
 		kind = "Coins",
 		coins = 1600,
 		lucky = 0,
@@ -137,7 +137,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://108968430382837",
 	}),
 	CoinsShipment = product({
-		productId = 0,
+		productId = 3729480428,
 		kind = "Coins",
 		coins = 3400,
 		lucky = 0,
@@ -148,7 +148,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://79929031731801",
 	}),
 	Lucky1 = product({
-		productId = 0,
+		productId = 3729480604,
 		kind = "Lucky",
 		coins = 0,
 		lucky = 1,
@@ -157,7 +157,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://112700250179635",
 	}),
 	Lucky5 = product({
-		productId = 0,
+		productId = 3729480719,
 		kind = "Lucky",
 		coins = 0,
 		lucky = 5,
@@ -167,7 +167,7 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		icon = "rbxassetid://73711962476448",
 	}),
 	Lucky15 = product({
-		productId = 0,
+		productId = 3729480860,
 		kind = "Lucky",
 		coins = 0,
 		lucky = 15,

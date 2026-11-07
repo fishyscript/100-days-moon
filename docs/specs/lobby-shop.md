@@ -473,61 +473,109 @@ approves them, then the tree is built in the lobby place. Names follow the
 lobby's artist-built `ClassUI`: an `F` panel with a `Holder` image, `H`
 groups, `B` buttons with a `T` label child, and `T` text.
 
+The tree below follows the [Figma draft](#figma-draft-2026-11-07). It
+replaces the single-panel tree in the approved draft of this spec: the
+draft splits the screen into two paper panels, like `ClassUI`.
+
 ```
-ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false)
-  ShopF
-    Holder (ImageLabel)               -- panel art
-      Top
-        T                             -- "SHOP"
-        CloseB
-      CurrencyH                       -- same look as LobbyHUD.CurrencyH
-        CoinsValueT
-        LuckyValueT                   -- hidden while restricted
-      TabsH (UIListLayout)
-        FeaturedB / CoinsB / PassesB / LuckyB / CodesB   -- each: Icon, T
-      PagesH
-        FeaturedF
-          StarterH                    -- hidden once bought
-            Icon, NameT, ContentsT, ValueT, BuyB (T)
-          DealH
-            Icon, NameT, ContentsT, TimerT, BuyB (T), BoughtT
-        CoinsF
-          ItemsHolder (ScrollingFrame + UIGridLayout)
-            ItemTemplateH (Visible=false)
-              Icon, AmountT, BonusT, BestValueH, BuyB (T)
-        PassesF
-          ItemsHolder
+ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
+  ShopF                         -- centred; 94% of the screen; aspect 2.13; max 1400 wide
+    CurrencyH (UIListLayout)    -- over the dimmed world, top right, like ClassUI.CurrencyH
+      CoinsH (ImageLabel, currency bar)
+        CoinsValueT, Icon
+      LuckyH (ImageLabel)       -- hidden while restricted
+        LuckyValueT, Icon
+    TabsF
+      Holder (ImageLabel, paper)
+        Top
+          T ("Shop"), T2 ("Pick a Section"), Arrows
+        TabsH (UIListLayout)
+          FeaturedB / CoinsB / PassesB / LuckyB / CodesB   -- ImageButton, class-row art; Icon, T
+    PageF
+      Holder (ImageLabel, paper)
+        Top
+          T (page title), Arrows
+        CloseB (T)
+        PagesH                  -- one page visible at a time
+          FeaturedF
+            StarterH            -- hidden once bought
+              HeadH: NameT, OnceT
+              MidH: Icon, TextH (ContentsT, ValueH (ValueT))
+              BuyB (Robux, T)
+            DealH
+              HeadH: NameT, TimerT
+              MidH: Icon, TextH (ContentsT, CompareT)
+              BuyB (Robux, T)
+              BoughtT           -- replaces BuyB once bought today
+          CoinsF (UIListLayout)
+            ItemTemplateH (Visible=false)   -- cloned per pack
+              Body: NameT, Icon, AmountH (Coin, AmountT), BonusH (T)
+              BuyB (Robux, T)
+              BestValueH (T)    -- the best-value pack only
+          PassesF (UIListLayout)
             PassTemplateH (Visible=false)
-              Icon, NameT, DescT, BuyB (T), OwnedT
-        LuckyF
-          InfoT
-          ItemsHolder
-            LuckyTemplateH (Visible=false)
-              Icon, AmountT, DiscountT, BuyB (T)
-          OddsH
-            ChanceTemplateH (Visible=false)
-              ClassNameT, NormalT, LuckyT
-        CodesF
-          CodeBox (TextBox)
-          RedeemB (T)
-          ResultT
-          HintT
-  ToastH                              -- grant and code results
+              Body: Icon, NameT, DescT
+              BuyB (Robux, T), OwnedT (T)
+          LuckyF                -- hidden while restricted
+            InfoT
+            RowH
+              ItemsHolder (UIListLayout)
+                LuckyTemplateH (Visible=false)
+                  Body: Icon, AmountT, DiscountH (T)
+                  BuyB (Robux, T)
+              OddsH
+                HeadH: T, NormalT, LuckyT
+                ChanceTemplateH (Visible=false): ClassNameT, NormalT, LuckyT
+                NoteT
+          CodesF
+            Icon, TitleT
+            InputH: CodeBox (TextBox), RedeemB (T)
+            ResultT, HintT
+  ToastH (ImageLabel, toast bar)    -- grant and code results, top centre
     Icon, T
 ```
 
 - **Selected tab:** the controller sets a `Selected` attribute on each tab
-  button and changes no colours. The art styles the selected tab from it.
-- **Price label:** each `BuyB.T` shows the price beside a Robux icon. The
+  button and changes no colours. The selected tab uses the green class-row
+  art, as the selected class row does.
+- **Price label:** each `BuyB.T` shows the price beside the `Robux` icon. The
   controller writes only the number.
-- **Phone:** tabs, buy buttons and the code box are at least 44 px tall. The
-  code box opens the on-screen keyboard without covering the Redeem button
-  (verify on a phone).
-- **New art:** product and pass icons, and the VIP marker for the lobby name
-  tag (`LobbyUITemplates.PlayerBestDayTag`).
+- **Phone:** tabs are 152×44, every buy button and `CloseB` are 44 tall, and
+  the code box is 42. The code box opens the on-screen keyboard without
+  covering the Redeem button (verify on a phone).
+- **New art:** the product, pass and tab icons (see the Figma draft), and the
+  VIP marker for the lobby name tag (`LobbyUITemplates.PlayerBestDayTag`).
+  Cards, `CloseB` and `CodeBox` are frames with a `UIStroke` and `UICorner`,
+  not images.
 - **Motion:** open and close, tab fade, press feedback and the balance
   count-up, using `ShopConfig.UI` values. Nothing blocks input, and reduced
   motion jumps to the end.
+
+### Figma draft (2026-11-07)
+
+Section `Lobby Shop (draft)` on page `02 / Components and exports`
+(<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=174-1745>).
+Its notes panel lists the style sources and the review questions. Waiting
+for the human's review.
+
+- **Frames:**
+  - Phone 844×390: Featured, Coins (with the grant toast), Passes (VIP
+    owned), Lucky, Codes (a redeemed code), and Featured in a restricted
+    region.
+  - Tablet 1024×768 and desktop 1920×1080: Featured and Coins.
+- **Style:** the lobby artist's `ClassUI` and `LobbyHUD` art, reused by
+  asset id (Studio inspection, 2026-11-07). That includes the paper
+  panels, header arrows, class rows, BUY and pill art, currency bars, coin
+  and Robux icons. Text is Inter: `#2D2D2C` on paper, white on the dark
+  cards.
+- **Icons:** Claude drew them in the lobby coin's style, with a navy
+  `#040435` outline (decision 5). The SVG sources are in
+  [assets/ui/icons/shop/](../../assets/ui/icons/shop/). Coin pack and pass
+  icons combine them with the artist's coin. The PNGs to upload to Roblox
+  are in the section's "Icon images" row.
+- **Components:** `Shop/Tab`, `Shop/BuyB`, `Shop/CloseB`, `Shop/CoinCard`
+  (Normal and Best), `Shop/PassCard` (Buy and Owned), `Shop/LuckyCard`,
+  `Shop/OddsRow` and `Shop/Toast`.
 
 ## Tests
 

@@ -1,0 +1,99 @@
+# Lobby HUD
+
+## Purpose
+
+Motion and actions for the artist's lobby HUD, `StarterGui.LobbyHUD` in the lobby place.
+It is authored in Studio and isn't in [lobby.project.json](../../lobby.project.json).
+Every button gets entrance, hover, press and release tweens. Invite opens Roblox's friend
+invite prompt. Shop, Quest, Daily, Coins and Settings only animate and click until their
+screens exist. Asked for in chat on 2026-11-07: "give all the buttons the necessary tweens
+and stuff and implement the invite button".
+
+## Code
+
+- [LobbyHUDController](../../src/lobby/client/Controllers/LobbyHUDController.luau): priority 45.
+  - **Binding:** binds `PlayerGui.LobbyHUD` and finds each button by its
+    `LobbyHUDConfig.BUTTONS` path. A missing button is skipped with one warning.
+  - **Rebinding:** ResetOnSpawn is on, so the HUD is replaced on respawn. The controller
+    rebinds when the ScreenGui is destroyed or reparented, the same pattern as
+    [IndexController](../../src/lobby/client/Controllers/IndexController.luau).
+- **Motion:**
+  - The controller adds a `LobbyHUDMotionScale` UIScale to each button. If the artist has
+    already put a UIScale on a button, it gets no scale motion. The scale sits on the
+    button, not on its `...BH` holder, so the side column's UIListLayout never reflows.
+  - **Entrance:** buttons pop in one after another (Back easing), down the side column
+    and then across.
+  - **Hover:** the button grows to 1.06 and its icon turns. The side icons tilt, the coin
+    `Plus` turns 90°, and the Settings gear turns 45°. A tap fires MouseEnter too, so
+    hover is skipped when the last input was touch.
+  - **Press:** the button dips to 0.9 and turns its icon, so phones also see the turn.
+    Release springs back with Back easing.
+  - **Release:** the controller watches the press's own `InputObject` state, so a finger
+    that slides off before lifting still releases the button. A touch release also
+    clears hover, so a tap can't leave a button grown.
+  - **Gamepad:** selection counts as hover.
+  - **Reduced motion:** with the `ReducedHudMotion` player attribute set, values change
+    without tweening.
+- **Sounds:** `ui_hover` (pointer and gamepad only) and `ui_click` play through
+  [SoundCues](SoundCues.md). A refused press plays `ui_error` and wiggles the button.
+- **Hiding:** while `ClassMenuActive` or `LobbyQueueSelectionActive` is set on the player,
+  the buttons shrink and the ScreenGui disables. When both clear, it pops back in.
+  - [IndexController](../../src/lobby/client/Controllers/IndexController.luau) also
+    toggles `LobbyHUD.Enabled` for the same menus, so the live value may be its hide
+    rather than the artist's choice.
+  - The authored `Enabled` is therefore read from `StarterGui.LobbyHUD`.
+- **Invite:**
+  1. `SocialService:CanSendGameInviteAsync`, then `PromptGameInvite` with an
+     `ExperienceInviteOptions.PromptMessage` from config.
+  2. If the check fails or returns false, the press is refused.
+  3. Presses stay locked until `GameInvitePromptClosed` fires, or for
+     `INVITE.BUSY_TIMEOUT_SECONDS`.
+  4. Invites bring the friend into this lobby server.
+- **`LobbyHUDController.SetHandler(key, handler)`:** attaches a screen to a button. Keys
+  are the config keys `Shop`, `Quest`, `Daily`, `Coins` and `Settings`. The handler runs
+  after the click cue.
+
+## Remotes and data
+
+None. Invites are client-only Roblox APIs, and the controller saves nothing.
+
+## Config
+
+[LobbyHUDConfig](../../src/shared/Config/LobbyHUDConfig.luau) holds:
+- `GUI_NAME` and the `BUTTONS` paths, plus the spin target and angle for each;
+- `SCALE_NAME`;
+- `MOTION`: scales, durations, easing, stagger, and the refuse wiggle;
+- `INVITE`: the prompt message and the busy timeout.
+
+The blocking attributes come from `GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE` and
+`GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME`.
+
+## Verification (2026-11-07, lobby place 92212675925524, Studio Play)
+
+- All six buttons bound, and the entrance ended at scale 1.
+- Mouse hover on Shop gave scale 1.06 and an icon at -8°. Mouse down on Invite gave 0.9,
+  and release went back to the hover size.
+- `ui_hover` and `ui_click` played on a real click.
+- `CanSendGameInviteAsync` returned true in Studio. The Invite press opened a prompt: the
+  next click was absorbed and `GameInvitePromptClosed` fired. The prompt itself didn't
+  appear in MCP screen captures, so how it looks is **(verify)** in a real client.
+- Setting `LobbyQueueSelectionActive`, and separately `ClassMenuActive`, hid the HUD
+  (scale 0, Enabled false). Clearing it re-enabled the HUD and popped the buttons back in.
+- Mouse down on Shop, dragged off and released over the world: the button went back to
+  scale 1 with its icon level.
+- No new console errors or warnings.
+- **Not checked:** phone and tablet sizes, actual touch input, reduced motion, and
+  sending a real invite to a friend.
+
+## Known issues
+
+- Since `LobbyHUD` ships in StarterGui, [IndexController](IndexSystem.md) no longer
+  builds its own code HUD with the Index button. It warns "The place ships only one of
+  LobbyHUD and IndexUI". The Index has no button until the artist adds `IndexB` (the
+  Index's binding contract) or the controller looks for it elsewhere.
+- Once IndexController binds (after `IndexB` and `IndexUI` exist), it disables the HUD at
+  once when a menu opens, so the 0.12 s shrink won't be seen. One owner for
+  `LobbyHUD.Enabled` would fix it.
+- `CurrencyH.Holder.CoinsValueT` still shows the artist's placeholder `15,201`. Nothing
+  writes the player's coins to it yet.
+- Shop, Quest, Daily, Coins and Settings have no screens yet.

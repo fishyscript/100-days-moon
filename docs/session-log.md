@@ -3710,3 +3710,48 @@ controls spec decision, then the raid pacing measurement.
     after its 10 s wait when map generation took 16.7 s, which disabled generator
     ambience for that session.
   - Republish the game place to ship this.
+
+## 2026-11-07 - Claude - LobbyHUD button motion and the Invite button
+
+- **Asked (chat):** "give all the buttons the necessary tweens and stuff and implement the
+  invite button since all you have to do is hook that up to Roblox's inviting feature".
+  The user had enabled the artist's `StarterGui.LobbyHUD` in the lobby place.
+- **Changed:** new [LobbyHUDController](systems/LobbyHUDController.md) and
+  `LobbyHUDConfig`.
+  - **Motion:** all six buttons (Shop, Quest, Daily, Invite, Coins `IconB`, Settings) get a
+    staggered entrance pop, hover (1.06 and an icon turn), press (0.9) and a Back-eased
+    release.
+  - **Hiding:** the HUD shrinks and disables while the class menu or party picker is open.
+  - **Invite:** `CanSendGameInviteAsync`, then `PromptGameInvite` with a config prompt
+    message. A refusal gives an error cue and a wiggle. A busy lock is released by
+    `GameInvitePromptClosed`.
+  - **`SetHandler(key, fn)`:** for the screens that come next.
+  - **Not changed:** the artist's layout and art. `LobbyHUD` stays Studio-authored and
+    out of `lobby.project.json`.
+- **Checks:**
+  - `luau-lsp analyze` is clean for both files.
+  - **Lobby Studio Play:**
+    - all buttons bound;
+    - hover, press and drag-off release behaved as expected;
+    - the `ui_hover` and `ui_click` cues played;
+    - an Invite press opened Roblox's prompt (the next click was absorbed and
+      `GameInvitePromptClosed` fired);
+    - the hide and show for both blocking attributes worked;
+    - no new console output.
+  - **Fresh Claude reviewer found:**
+    - `authoredEnabled` could save IndexController's hide;
+    - touch could leave a button stuck grown or pressed;
+    - easing values were hardcoded.
+    All three are fixed and re-played. Its other finding, that the hide shrink can't show
+    once IndexController binds, is logged in the note.
+- **Also started:** a session for the screens the buttons will open
+  ("Lobby UI screens for the LobbyHUD buttons").
+- **Open:**
+  - **(verify)** On a phone: tap feel, drag-off release, and the invite prompt's look.
+    MCP captures don't show CoreGui prompts.
+  - The Index lost its button. With `LobbyHUD` shipped, IndexController stops building
+    its code HUD and warns "The place ships only one of LobbyHUD and IndexUI". It needs
+    an `IndexB` in LobbyHUD plus an `IndexUI` screen.
+  - `CoinsValueT` still shows the placeholder `15,201`.
+  - Shop, Quest, Daily, Coins and Settings open nothing yet.
+  - Republish the lobby place to ship this.

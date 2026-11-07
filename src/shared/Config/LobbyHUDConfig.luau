@@ -1,0 +1,71 @@
+--!strict
+-- The artist's lobby HUD (StarterGui.LobbyHUD, authored in Studio) and its motion.
+-- LobbyHUDController finds each button by path from the ScreenGui; a missing one is
+-- skipped with a single warning. See docs/systems/LobbyHUDController.md.
+
+export type ButtonSpec = {
+	key: string,
+	-- Path from the ScreenGui to the GuiButton.
+	path: { string },
+	-- Optional child of the button (or "" for the button itself) that turns on hover.
+	spin: string?,
+	spinDegrees: number?,
+}
+
+local function button(key: string, path: { string }, spin: string?, spinDegrees: number?): ButtonSpec
+	return table.freeze({
+		key = key,
+		path = table.freeze(path),
+		spin = spin,
+		spinDegrees = spinDegrees,
+	})
+end
+
+return table.freeze({
+	GUI_NAME = "LobbyHUD",
+	-- Entrance order: the side column top to bottom, then coins, then settings.
+	BUTTONS = table.freeze({
+		button("Shop", { "SideButtons", "ShopBH", "Button" }, "Icon", -8),
+		button("Quest", { "SideButtons", "QuestBH", "Button" }, "Icon", -8),
+		button("Daily", { "SideButtons", "DailyBH", "Button" }, "Icon", -8),
+		button("Invite", { "SideButtons", "InviteBH", "Button" }, "Icon", -8),
+		button("Coins", { "CurrencyH", "Holder", "IconB" }, "Plus", 90),
+		button("Settings", { "SettingsBH", "Button" }, "", 45),
+	} :: { ButtonSpec }),
+	-- The controller's own UIScale on each button; an artist's UIScale turns scale motion off.
+	SCALE_NAME = "LobbyHUDMotionScale",
+	MOTION = table.freeze({
+		-- Direction for every tween below that doesn't name its own.
+		EASE_DIRECTION = Enum.EasingDirection.Out,
+		HOVER_SCALE = 1.06,
+		HOVER_SECONDS = 0.12,
+		HOVER_STYLE = Enum.EasingStyle.Quad,
+		PRESS_SCALE = 0.9,
+		PRESS_SECONDS = 0.07,
+		PRESS_STYLE = Enum.EasingStyle.Quad,
+		-- Release springs back past its rest size.
+		RELEASE_SECONDS = 0.22,
+		RELEASE_STYLE = Enum.EasingStyle.Back,
+		SPIN_SECONDS = 0.18,
+		SPIN_STYLE = Enum.EasingStyle.Back,
+		ENTRANCE_SECONDS = 0.3,
+		ENTRANCE_STYLE = Enum.EasingStyle.Back,
+		ENTRANCE_STAGGER_SECONDS = 0.04,
+		HIDE_SECONDS = 0.12,
+		HIDE_STYLE = Enum.EasingStyle.Quad,
+		HIDE_DIRECTION = Enum.EasingDirection.In,
+		-- A refused press (say, invites unavailable) wiggles the button.
+		REFUSE_STYLE = Enum.EasingStyle.Sine,
+		REFUSE_DIRECTION = Enum.EasingDirection.InOut,
+		REFUSE_DEGREES = 7,
+		REFUSE_STEP_SECONDS = 0.045,
+		REFUSE_STEPS = 4,
+	}),
+	INVITE = table.freeze({
+		-- Shown in Roblox's invite prompt. Empty leaves Roblox's default text.
+		PROMPT_MESSAGE = "Help me survive 100 days on the Moon!",
+		-- Presses stay locked while the prompt is up; this frees them if Roblox never
+		-- reports the prompt closing.
+		BUSY_TIMEOUT_SECONDS = 15,
+	}),
+})

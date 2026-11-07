@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <path d="M20 17 Q20 24 27 24 Q20 24 20 31 Q20 24 13 24 Q20 24 20 17 Z" fill="#FFFFFF"/>
+  <path d="M78 10 Q78 14 82 14 Q78 14 78 18 Q78 14 74 14 Q78 14 78 10 Z" fill="#FFFFFF"/>
+  <path d="M108 46 Q108 52 114 52 Q108 52 108 58 Q108 52 102 52 Q108 52 108 46 Z" fill="#FFFFFF"/>
+  <path d="M46 65 Q46 70 51 70 Q46 70 46 75 Q46 70 41 70 Q46 70 46 65 Z" fill="#FFFFFF"/>
+  <path d="M94 95 Q94 102 101 102 Q94 102 94 109 Q94 102 87 102 Q94 102 94 95 Z" fill="#FFFFFF"/>
+  <path d="M16 96 Q16 100 20 100 Q16 100 16 104 Q16 100 12 100 Q16 100 16 96 Z" fill="#FFFFFF"/>
+  <path d="M64 113 Q64 116 67 116 Q64 116 64 119 Q64 116 61 116 Q64 116 64 113 Z" fill="#FFFFFF"/>
+  <circle cx="52" cy="30" r="1.6" fill="#FFFFFF"/>
+  <circle cx="118" cy="20" r="1.4" fill="#FFFFFF"/>
+  <circle cx="30" cy="58" r="1.4" fill="#FFFFFF"/>
+  <circle cx="84" cy="70" r="1.8" fill="#FFFFFF"/>
+  <circle cx="120" cy="88" r="1.4" fill="#FFFFFF"/>
+  <circle cx="40" cy="94" r="1.6" fill="#FFFFFF"/>
+  <circle cx="10" cy="70" r="1.2" fill="#FFFFFF"/>
+  <circle cx="70" cy="48" r="1.2" fill="#FFFFFF"/>
+  <circle cx="108" cy="122" r="1.2" fill="#FFFFFF"/>
+  <circle cx="28" cy="124" r="1.4" fill="#FFFFFF"/>
+</svg>

@@ -547,6 +547,21 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
   VIP marker for the lobby name tag (`LobbyUITemplates.PlayerBestDayTag`).
   Cards, `CloseB` and `CodeBox` are frames with a `UIStroke` and `UICorner`,
   not images.
+- **Card backgrounds:** every card (`StarterH`, `DealH` and the three item
+  templates) has a `BackH` frame as its first child, behind the content,
+  with `ClipsDescendants` on.
+  - **Shading:** a `UIGradient` on the card runs top to bottom from a
+    lighter shade to a darker one: normal `#40444D` to `#222429`; Starter
+    and best value `#2D6E54` to `#143327`; Daily Deal `#6E5828` to
+    `#2A2315`.
+  - **`Pattern`:** a white star-sparkle tile (`ScaleType.Tile`, tile about
+    100 px on a phone), transparency 0.84.
+  - **`Shine`:** two white diagonal bands at transparency 0.94, echoing the
+    stripes on the artist's buttons.
+  - **`Rays`:** white light rays fading outward, centred on the icon, at
+    transparency 0.6. Only `StarterH`, `DealH` and the best-value pack have
+    them. They can turn slowly as motion polish, and stop with reduced
+    motion.
 - **Motion:** open and close, tab fade, press feedback and the balance
   count-up, using `ShopConfig.UI` values. Nothing blocks input, and reduced
   motion jumps to the end.
@@ -576,6 +591,11 @@ for the human's review.
 - **Components:** `Shop/Tab`, `Shop/BuyB`, `Shop/CloseB`, `Shop/CoinCard`
   (Normal and Best), `Shop/PassCard` (Buy and Owned), `Shop/LuckyCard`,
   `Shop/OddsRow` and `Shop/Toast`.
+- **Card backgrounds** were added after the first review, because the plain
+  cards "looked really bland" (human, chat, 2026-11-07). See the card
+  background bullet under [UI handoff](#ui-handoff). The pattern and ray
+  sources are `bg-pattern.svg` and `bg-rays.svg` in the icon folder, and
+  their PNGs are in the "Icon images" row.
 
 ## Tests
 

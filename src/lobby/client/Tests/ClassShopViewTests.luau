@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
 local ClassMenuView = require(script.Parent.Parent.UI.ClassMenuView)
 local CONFIG = require(ReplicatedStorage.Shared.Config.GameConfig).LOBBY_CLASSES
+local CLASSES = require(ReplicatedStorage.Shared.Config.ClassConfig)
 local Tests = {}
 local function at(root: Instance, path: string): any
 	local current = root
@@ -174,7 +175,13 @@ function Tests.Run(): { casesTested: number }
 			at(gui, "CurrencyH.Holder.CoinsValueT").Text == "99",
 			"Unchanged balance stayed loading after reconnection"
 		)
-		check(#rows(list, "ClassId") == 2 and #rows(odds, "ClassId") == 2, "Visible catalog/odds not exactly two")
+		check(#rows(list, "ClassId") == 6 and #rows(odds, "ClassId") == 6, "Visible catalog/odds not six classes")
+		for _, id in CLASSES.SHOP_ORDER do
+			check(
+				at(odds, id .. ".ChanceT").Text == `{math.round(CLASSES.SHOP.STOCK_ODDS[id].normal * 100)}%`,
+				`{id} odds row missing or wrong`
+			)
+		end
 		local recruitPerks = rows(perks, "PerkKind")
 		check(
 			#recruitPerks == 1
@@ -227,6 +234,20 @@ function Tests.Run(): { casesTested: number }
 				"Visible perk text stayed transparent after details settled"
 			)
 		end
+		-- Every class on sale except Recruit lists a benefit and a drawback.
+		for _, id in CLASSES.SHOP_ORDER do
+			if id ~= CLASSES.DEFAULT_CLASS_ID and id ~= "Prospector" then
+				view:SetClass(id)
+				task.wait(CONFIG.MOTION.DETAILS_OUT_SECONDS + CONFIG.MOTION.DETAILS_IN_SECONDS + 0.03)
+				local kinds: { [string]: boolean } = {}
+				for _, perk in rows(perks, "PerkKind") do
+					kinds[perk:GetAttribute("PerkKind")] = true
+				end
+				check(kinds.Positive == true and kinds.Negative == true, `{id} shows a benefit and a drawback`)
+			end
+		end
+		view:SetClass("Prospector")
+		task.wait(CONFIG.MOTION.DETAILS_OUT_SECONDS + CONFIG.MOTION.DETAILS_IN_SECONDS + 0.03)
 		view:_Activate("Buy", nil)
 		check(
 			actions() == 0 and gui:GetAttribute("BalanceFeedbackCount") == 1,

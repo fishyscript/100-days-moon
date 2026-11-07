@@ -11,8 +11,8 @@ function Tests.Run(): { casesTested: number }
 		assert(ok, message)
 		cases += 1
 	end
-	check(not ClassRules.IsShopClassId("Scout"), "Frozen legacy class leaked into shop")
-	check(ClassRules.GetModifier("Scout", "movementSpeedMultiplier") == 1.08, "Legacy modifier lost")
+	check(ClassRules.IsShopClassId("Scout"), "Scout is on sale in the lobby shop")
+	check(ClassRules.GetModifier("Scout", "movementSpeedMultiplier") == 1.08, "Scout modifier lost")
 	local records = {}
 	local first = Rules.Bind(records, "run-a", 41, "Scout")
 	check(first.classId == "Scout", "Validated selection was lost")

@@ -630,15 +630,24 @@ level 2 like the rest of POI loot and are one-shot per run.
 
 - **Coins** — visible soft-currency name; internal StarDust keys, balances,
   pending rewards, receipts, and reward amounts retain their existing identity.
-- The lobby test catalog exposes Recruit (internal Astronaut), free and always
-  owned, and Salvager (internal Prospector), a permanent 100-Coin unlock that
-  auto-equips after confirmed saving. Salvager deals 15% more mining damage and
-  drains hunger 10% faster; Recruit has no bonuses or drawbacks. Hidden legacy
-  ownership and frozen expedition bindings are preserved.
-- Personal stock resets at midnight UTC. Recruit is always available; Salvager
-  availability is 50% after normal rolls and 90% after Lucky rolls. Normal
-  rerolls cost 25 Coins. Lucky is a free Studio simulation labeled TEST;
-  published clients show COMING SOON. Owned classes equip regardless of stock.
+- The lobby class shop sells six classes, each a permanent unlock that
+  auto-equips after confirmed saving ([ClassConfig](../src/shared/Config/ClassConfig.luau),
+  [lobby-shop spec](specs/lobby-shop.md#before-the-shop-four-more-classes-on-sale)):
+  - Recruit (internal Astronaut): free, always owned, no bonuses or drawbacks.
+  - Salvager (internal Prospector), 100 Coins: 15% more mining damage, hunger
+    drains 10% faster.
+  - Medic, 750: heals nearby crew; 10% less mining damage.
+  - Scout, 750: moves 8% faster; 10% less maximum health.
+  - Engineer, 900: deposited fuel counts 15% more; 10% less mining damage.
+  - Security, 900: 10% more melee damage; moves 8% slower.
+
+  Frozen expedition bindings are preserved.
+- Personal stock resets at midnight UTC. Recruit is always in stock. Each other
+  class is in stock on its own chance, normal / Lucky: Salvager 50% / 90%,
+  Medic and Scout 35% / 75%, Engineer and Security 25% / 60%. Normal rerolls
+  cost 25 Coins. Lucky is a free Studio simulation labeled TEST; published
+  clients show COMING SOON until the shop sells Lucky Rerolls. Owned classes
+  equip regardless of stock.
 - Rescues still pay 25 Coins per eligible participant; the one-time tutorial
   reward remains 50. No earning amounts change with the visible rename.
 - **Void Crystals** — hard currency, scarce (think gems): daily rewards,

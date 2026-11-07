@@ -98,6 +98,8 @@ local DEFINITIONS: { [string]: ClassDefinition } = {
 	}),
 	Medic = definition({
 		displayName = "MEDIC",
+		benefits = table.freeze({ "Heals nearby crew 1 HP every 2 seconds" }),
+		drawbacks = table.freeze({ "10% less mining damage" }),
 		role = "FIELD SUPPORT",
 		tagline = "KEEP THE CREW STANDING.",
 		description = "Heals nearby living teammates, including you, for 1 HP every 2 seconds within 10 studs after 10 seconds without damage. Mining damage is 10% lower. Multiple Medics do not stack.",
@@ -130,6 +132,8 @@ local DEFINITIONS: { [string]: ClassDefinition } = {
 	}),
 	Engineer = definition({
 		displayName = "ENGINEER",
+		benefits = table.freeze({ "Fuel you deposit counts 15% more" }),
+		drawbacks = table.freeze({ "10% less mining damage" }),
 		role = "GENERATOR SPECIALIST",
 		tagline = "MAKE EVERY FUEL CELL COUNT.",
 		description = "Fuel you deposit credits 15% more generator fuel. Mining damage is 10% lower.",
@@ -142,6 +146,8 @@ local DEFINITIONS: { [string]: ClassDefinition } = {
 	}),
 	Scout = definition({
 		displayName = "SCOUT",
+		benefits = table.freeze({ "Walks and sprints 8% faster" }),
+		drawbacks = table.freeze({ "10% less maximum health" }),
 		role = "RECONNAISSANCE",
 		tagline = "MOVE FAST. FIND THE WAY.",
 		description = "Walks and sprints 8% faster, but has 10% less maximum health.",
@@ -154,6 +160,8 @@ local DEFINITIONS: { [string]: ClassDefinition } = {
 	}),
 	Security = definition({
 		displayName = "SECURITY",
+		benefits = table.freeze({ "10% more melee damage" }),
+		drawbacks = table.freeze({ "Walks and sprints 8% slower" }),
 		role = "AREA DEFENSE",
 		tagline = "HOLD THE LINE.",
 		description = "Deals 10% more melee damage, but moves 8% slower while walking or sprinting.",
@@ -170,7 +178,8 @@ table.freeze(DEFINITIONS)
 return table.freeze({
 	DEFAULT_CLASS_ID = "Astronaut",
 	ORDER = ORDER,
-	SHOP_ORDER = table.freeze({ "Astronaut", "Prospector" }),
+	-- Cheapest first; docs/specs/lobby-shop.md "Before the shop".
+	SHOP_ORDER = table.freeze({ "Astronaut", "Prospector", "Medic", "Scout", "Engineer", "Security" }),
 	DEFINITIONS = DEFINITIONS,
 	MODIFIER_DEFAULTS = table.freeze(DEFAULT_MODIFIERS),
 	ATTRIBUTES = table.freeze({
@@ -187,6 +196,10 @@ return table.freeze({
 		STOCK_ODDS = table.freeze({
 			Astronaut = table.freeze({ normal = 1, lucky = 1 }),
 			Prospector = table.freeze({ normal = 0.5, lucky = 0.9 }),
+			Medic = table.freeze({ normal = 0.35, lucky = 0.75 }),
+			Scout = table.freeze({ normal = 0.35, lucky = 0.75 }),
+			Engineer = table.freeze({ normal = 0.25, lucky = 0.6 }),
+			Security = table.freeze({ normal = 0.25, lucky = 0.6 }),
 		}),
 		COMMAND_COOLDOWN_SECONDS = 0.35,
 		SYNC_COOLDOWN_SECONDS = 0.2,

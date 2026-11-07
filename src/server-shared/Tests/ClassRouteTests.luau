@@ -23,7 +23,7 @@ function Tests.Run(): { casesTested: number }
 	check(normalized[tostring(first)] == "Prospector", "Valid class was lost")
 	check(normalized[tostring(second)] == "Astronaut", "Unknown class did not fall back")
 	check(normalized.stranger == nil, "Nonparticipant class was included")
-	check(not ClassRules.IsShopClassId("Medic"), "Legacy route class leaked into visible shop")
+	check(ClassRules.IsShopClassId("Medic"), "Medic is on sale in the lobby shop")
 	source[tostring(second)] = "Medic"
 	local route, err = Routing.ReserveRunAsync(participantIds, source)
 	assert(route, err)

@@ -29,13 +29,19 @@ function Stock.Normalize(value: any): StockState
 	end
 	local available: { [string]: boolean } = {}
 	for _, id in ClassConfig.SHOP_ORDER do
-		if
-			type(value.Available[id]) ~= "boolean"
-			or (id == ClassConfig.DEFAULT_CLASS_ID and value.Available[id] ~= true)
-		then
+		local saved = value.Available[id]
+		if id == ClassConfig.DEFAULT_CLASS_ID then
+			if saved ~= true then
+				return empty
+			end
+		elseif saved == nil then
+			-- A class added to the shop after this stock was rolled stays out of
+			-- stock until the next roll, so a paid reroll isn't thrown away.
+			saved = false
+		elseif type(saved) ~= "boolean" then
 			return empty
 		end
-		available[id] = value.Available[id]
+		available[id] = saved
 	end
 	return { Day = value.Day, RollSerial = value.RollSerial, Available = available }
 end

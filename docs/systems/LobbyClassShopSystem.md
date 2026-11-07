@@ -55,3 +55,33 @@ Sources: [view](../../src/lobby/client/UI/ClassMenuView.luau),
 - (verify) Authored NPC, camera marker, prompt, and `ClassUI` hierarchy must match the [controller](../../src/lobby/client/Controllers/ClassMenuController.luau) and [view](../../src/lobby/client/UI/ClassMenuView.luau). Verify mobile pinch bounds, closing during save, and midnight rollover in the target lobby.
 - Test files are documented as available coverage, not results from this pass. Older verification documents may predate the current stock/save path.
 - (verify) The class prompt did not appear while zoomed fully into first person in a 2026-10-17 lobby playtest; third person works. Cause not investigated ([qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
+
+## Six classes on sale (2026-11-07)
+
+Step 1 of the [lobby shop build](../specs/lobby-shop.md#build-order). Medic,
+Scout, Engineer and Security joined Recruit and Salvager in `SHOP_ORDER`,
+cheapest first ([ClassConfig](../../src/shared/Config/ClassConfig.luau)).
+- **Odds** (`STOCK_ODDS`, normal / Lucky): Medic and Scout 35% / 75%,
+  Engineer and Security 25% / 60%. Salvager is unchanged at 50% / 90%, and
+  Recruit is always in stock. Approved with the spec (chat, 2026-11-07).
+- **Perk lines:** the four classes gained `benefits` and `drawbacks`, written
+  from their descriptions, so their Perks panel isn't empty.
+- **Saved stock:** `ClassStockRules.Normalize` used to reset any stock that
+  lacked a `SHOP_ORDER` id. That would have reset everyone's stock on release
+  day and lost any reroll paid for that day. Now a missing id counts as out of
+  stock until the next roll (midnight or a reroll), and `Day` and `RollSerial`
+  are kept. A missing or false Recruit, or a non-boolean entry, still resets.
+- **Former hidden owners:** a player who already owned and had equipped Medic
+  (a hidden legacy class until now) gets it back as their equipped class.
+- **Tests:** the stock, route and expedition rule tests, the class-shop
+  profile suite and `ClassShopViewTests` were updated for six classes. New
+  cases cover a saved two-class stock, dropped unknown ids, one row and one
+  odds row per class, and a benefit and a drawback for every paid class. A
+  roll now takes five random draws, so the profile suite's draw counter
+  counts whole rolls.
+- **Release:** publish the lobby and game places together. An old game server
+  that loads a profile strips the new classes from the saved stock, so they'd
+  read as out of stock until the next roll.
+- **Not yet checked in Studio:** the class list and odds panel scrolling with
+  six rows on a phone. Medic healing is still marked (verify) in
+  [ClassSystem](ClassSystem.md); selling Medic makes that a release check.

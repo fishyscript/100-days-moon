@@ -1,5 +1,6 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ClassConfig = require(ReplicatedStorage.Shared.Config.ClassConfig)
 local Stock = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
 local Rules = require(ReplicatedStorage.Shared.Modules.ClassRules)
 local ProfileTemplate = require(game:GetService("ServerScriptService").Server.Data.ProfileTemplate)
@@ -55,12 +56,35 @@ function Tests.Run(): { casesTested: number }
 				return v[2]
 			end).Available.Prospector == v[3])
 		end
-		local calls = 0
+		local calls, randomClasses = 0, 0
+		for _, id in ClassConfig.SHOP_ORDER do
+			if ClassConfig.SHOP.STOCK_ODDS[id].normal < 1 then
+				randomClasses += 1
+			end
+		end
 		Stock.Roll(1, 1, false, function()
 			calls += 1
 			return 0
 		end)
-		assert(calls == 1)
+		assert(calls == randomClasses and randomClasses == #ClassConfig.SHOP_ORDER - 1)
+	end)
+	case("saved_two_class_stock_survives_new_shop_classes", function()
+		-- Stock rolled before Medic, Scout, Engineer and Security were on sale.
+		local saved = { Day = 20, RollSerial = 3, Available = { Astronaut = true, Prospector = true } }
+		local stock = Stock.Normalize(saved)
+		assert(stock.Day == 20 and stock.RollSerial == 3, "kept the day and roll")
+		assert(stock.Available.Astronaut == true and stock.Available.Prospector == true, "kept the old results")
+		for _, id in { "Medic", "Scout", "Engineer", "Security" } do
+			assert(stock.Available[id] == false, id .. " should wait for the next roll")
+		end
+		assert(Stock.IsCurrent(saved, 20 * ClassConfig.SHOP.RESET_INTERVAL_SECONDS + 5), "still today's stock")
+		local withGhost = Stock.Normalize({ Day = 20, RollSerial = 3, Available = { Astronaut = true, Ghost = true } })
+		assert(withGhost.Day == 20 and withGhost.Available.Ghost == nil, "an unknown class id is dropped")
+		assert(Stock.Normalize({ Day = 20, RollSerial = 3, Available = { Prospector = true } }).Day == -1, "no Recruit")
+		assert(
+			Stock.Normalize({ Day = 20, RollSerial = 3, Available = { Astronaut = true, Medic = "yes" } }).Day == -1,
+			"a non-boolean entry is still rejected"
+		)
 	end)
 	case("exact_balance_unlocks_and_equips", function()
 		local d = fixture(100)
@@ -74,15 +98,15 @@ function Tests.Run(): { casesTested: number }
 				and d.Classes.Revision == 8
 		)
 	end)
-	case("hidden_legacy_selection_is_preserved", function()
+	case("former_hidden_class_owner_gets_it_back", function()
+		-- Medic was a hidden legacy class until it went on sale; an owner keeps it
+		-- and it now counts as equipped.
 		local d = fixture(100)
 		d.Classes.Owned.Medic = true
 		d.Classes.Equipped = "Medic"
-		assert(Rules.IsValidClassId("Medic") and not Rules.IsShopClassId("Medic"))
+		assert(Rules.IsValidClassId("Medic") and Rules.IsShopClassId("Medic"))
 		assert(
-			Rules.GetEquippedClassId(d.Classes) == "Astronaut"
-				and d.Classes.Equipped == "Medic"
-				and d.Classes.Owned.Medic
+			Rules.GetEquippedClassId(d.Classes) == "Medic" and d.Classes.Equipped == "Medic" and d.Classes.Owned.Medic
 		)
 	end)
 	case("rejections_preserve_full_input", function()
@@ -90,7 +114,8 @@ function Tests.Run(): { casesTested: number }
 			{
 				{ 99, "Unlock", "Prospector", 7, "InsufficientFunds" },
 				{ 24, "Reroll", "", 7, "InsufficientFunds" },
-				{ 100, "Unlock", "Medic", 7, "InvalidClass" },
+				{ 1000, "Unlock", "Medic", 7, "NoStock" },
+				{ 100, "Unlock", "Ghost", 7, "InvalidClass" },
 				{ 100, "Unlock", "Prospector", 6, "StaleRevision" },
 				{ 100, "Unknown", "", 7, "InvalidAction" },
 				{ 100, "LuckyReroll", "", 7, "LuckyUnavailable" },
@@ -196,7 +221,7 @@ function Tests.Run(): { casesTested: number }
 			{
 				false,
 				{},
-				{ Day = 0, RollSerial = 1, Available = { Astronaut = true } },
+				{ Day = 0, RollSerial = 1, Available = { Astronaut = true, Prospector = 1 } },
 				{ Day = math.huge, RollSerial = 1, Available = { Astronaut = true, Prospector = true } },
 				{ Day = 0, RollSerial = 0 / 0, Available = { Astronaut = true, Prospector = true } },
 			}

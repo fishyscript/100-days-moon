@@ -33,8 +33,13 @@ local function signal()
 end
 local clientUtcOverride: number? = nil
 local now, utcNow, draws, queue = 0, 86400 * 20 + 100, 0, {}
+-- `draws` counts stock rolls. Each roll samples once per class whose stock is
+-- random, so the raw sample count is divided by that number (set below, once
+-- ClassConfig can be loaded).
+local samplesPerRoll, rawSamples = 1, 0
 local function sample()
-	draws += 1
+	rawSamples += 1
+	draws = rawSamples // samplesPerRoll
 	return 0.1
 end
 local function schedule(at, thread, args)
@@ -415,6 +420,21 @@ loadModule = function(reference)
 	setfenv(chunk, env)
 	loaded[name] = chunk()
 	return loaded[name]
+end
+do
+	local classConfig = loadModule("ClassConfig")
+	local normal, lucky = 0, 0
+	for _, id in classConfig.SHOP_ORDER do
+		if classConfig.SHOP.STOCK_ODDS[id].normal < 1 then
+			normal += 1
+		end
+		if classConfig.SHOP.STOCK_ODDS[id].lucky < 1 then
+			lucky += 1
+		end
+	end
+	-- `draws` assumes normal and Lucky rolls sample the same number of times.
+	assert(normal == lucky and normal > 0, "normal and Lucky rolls sample a different number of classes")
+	samplesPerRoll = normal
 end
 local function addPlayer(id)
 	local p = {
@@ -1628,12 +1648,14 @@ local recruitRoute, recruitJob = bindRoute(buyer, data.GetEquippedClassId(buyer)
 modifiers(buyer, 1, 1)
 routing.CloseRunAsync(recruitRoute.runId, recruitJob)
 state.Unbind(buyer)
+-- Medic used to be a hidden legacy class; now that it's on sale, an owner who
+-- had it equipped keeps it equipped.
 check(
-	profile.Classes.Owned.Medic and profile.Classes.Equipped == "Medic" and data.GetEquippedClassId(p) == "Astronaut",
-	"Hidden legacy selection lost"
+	profile.Classes.Owned.Medic and profile.Classes.Equipped == "Medic" and data.GetEquippedClassId(p) == "Medic",
+	"Former hidden Medic selection lost"
 )
 local hiddenRoute, hiddenJob = bindRoute(p, data.GetEquippedClassId(p))
-modifiers(p, 1, 1)
+modifiers(p, 0.9, 1)
 routing.CloseRunAsync(hiddenRoute.runId, hiddenJob)
 state.Unbind(p)
 local legacyRoute, legacyJob = bindRoute(p, "Medic")
@@ -1654,6 +1676,7 @@ check(not stale and staleCode == "StaleRevision", "Boundary accepted stale revis
 activeProfiles[config.PROFILE.KEY_PREFIX .. 104]:EndSession()
 local inactive, inactiveCode = data.MutateClassShop(buyer, "Refresh", "", boughtRevision, utcNow, true, sample)
 check(not inactive and inactiveCode == "InvalidProfile", "Inactive profile mutated")
+check(rawSamples % samplesPerRoll == 0, "A stock roll sampled only some of the classes")
 print("FoundationDataTests PASS", loadModule("FoundationDataTests").Run())
 print("RunSettlementRulesTests PASS", loadModule("RunSettlementRulesTests").Run())
 print("Profile data boundary PASS", checks, "cases; fixture-backed durability, not production datastore proof")

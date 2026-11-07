@@ -45,6 +45,7 @@ note for the area they are touching.
 - [assets/test-raid-drop-landing.md](assets/test-raid-drop-landing.md) — the once-per-raid alien landing effect and its 11 textures (2026-10-25).
 - [assets/shield-collapse.md](assets/shield-collapse.md) — the shield failure effect: stutter, crack, shatter, smoke (2026-10-25).
 - [assets/sound-effects.md](assets/sound-effects.md) — ElevenLabs sound effects: workflow, limits, every sound and its asset ID (2026-10-26).
+- [assets/thumbnail-kit.md](assets/thumbnail-kit.md) — the script-free `.rbxm` of core models and effects for the thumbnail artist, and how to rebuild it (2026-11-07).
 
 ## Specs (October 2026)
 

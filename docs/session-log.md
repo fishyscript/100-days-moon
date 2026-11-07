@@ -4077,3 +4077,46 @@ controls spec decision, then the raid pacing measurement.
   - **(verify)** The Passes page and pass ownership in Studio Play.
   - **(verify)** A Studio test purchase of a product and a pass.
   - `ShopPresentationTests` no longer exercises the id-0 path; noted in the system note.
+
+## 2026-11-07 - Claude - Thumbnail kit for the thumbnail artist
+
+- **Asked (chat):** an `.rbxm` of core 3D models for the thumbnail artist being hired,
+  "don't include any scripts", only "core ones … such as our shield generator VFX, shield
+  generator levels, fabricator, grinder, etc.".
+- **Changed:** new [tools/thumbnail-kit/build_thumbnail_kit.luau](../tools/thumbnail-kit/build_thumbnail_kit.luau)
+  and brief [assets/thumbnail-kit.md](assets/thumbnail-kit.md).
+  - **Built from:** clones of the game dev place's sources: generators MK1–MK5, the dome,
+    the shield-collapse and fuel-burst effects, fabricator, grinder, supply cache,
+    `StarterCharacter` (the suit players and rescued astronauts wear), the three aliens,
+    tools, all nine ores, the shuttle, and the raid landing and explosion effects.
+  - **Cleaned:** scripts, sounds, prompts, remotes and touch objects are removed. Static
+    models lose their invisible boxes and metadata and are anchored. Rigs stay poseable.
+    Effects keep the attributes `VFXEmit` times them with.
+  - **Laid out:** rows are packed on the ground from each item's bounds.
+  - **Left for the human:** the script leaves the kit selected in ServerStorage, and the
+    human saves it with Save to File.
+- **Found:** the Studio MCP now refuses `HttpService` calls to `127.0.0.1` and `localhost`
+  ("not in the Assistant HTTP allowlist"). The localhost POST used for `ShieldCollapse.rbxm`
+  on 2026-10-25 no longer works.
+- **Checks:**
+  - luau-lsp is clean.
+  - Build: 1,621 instances, no forbidden classes, and the same count after
+    `SerializeInstancesAsync` and `DeserializeInstancesAsync`.
+  - Preview in the Game Studio: every row rendered.
+  - **Fresh Claude reviewer found:**
+    - invisible-part removal could drop visible children or effect targets;
+    - stripping attributes erased the VFX timings;
+    - the kit used `RescueAstronautTemplate`, which the game no longer uses;
+    - the layout wasn't checked for overlap.
+    All were fixed before the build.
+- **Sent copy:** the human saved `Downloads\thumbnailAssets.rbxm` without the Tools and Ores
+  folders.
+  - **Problem seen:** in the lobby Studio window the characters showed only their joints.
+  - **The file is fine:** parsing it showed the body parts present and visible, with their
+    mesh IDs.
+  - **Cause:** the lobby Studio window's downloads were stalled (queue stuck at 334, meshes
+    `Failure`, about 290 `Timedout` in its log). The Game Studio had the same meshes loaded.
+- **Open:**
+  - Restart the lobby Studio and re-insert the file to see the characters.
+  - **(verify)** Meshes load for the artist's account outside group 751477154.
+  - The kit folder is gone from ServerStorage, so nothing is left in the place.

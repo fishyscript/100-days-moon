@@ -113,6 +113,37 @@ function Tests.Run()
 		"startup fuel clearance inflated incorrectly"
 	)
 	print("PASS 3 rotated authored collider envelope assertions")
+	local box, boxSize = CFrame.new(0, 0, 0), Vector3.new(4, 4, 4)
+	local function entry(from: Vector3, to: Vector3): number?
+		return Placement.ResolveSegmentEntry(from, to, box, boxSize)
+	end
+	local through = entry(Vector3.new(0, 0, -10), Vector3.new(0, 0, 10))
+	expect(through ~= nil and math.abs(through - 0.4) < 1e-6, "segment entry is not the near face")
+	local side = entry(Vector3.new(-10, 0, 1), Vector3.new(10, 0, 1))
+	expect(side ~= nil and math.abs(side - 0.4) < 1e-6, "segment entry missed a side face")
+	expect(entry(Vector3.new(0, 1, 1), Vector3.new(0, 1, 20)) == 0, "a segment starting inside does not enter at 0")
+	expect(entry(Vector3.new(0, 3, -10), Vector3.new(0, 3, 10)) == nil, "a parallel segment outside the box entered it")
+	expect(entry(Vector3.new(0, 0, -10), Vector3.new(0, 0, -5)) == nil, "a segment stopping short entered the box")
+	expect(entry(Vector3.new(0, 0, -10), Vector3.new(0, 0, -20)) == nil, "a segment pointing away entered the box")
+	expect(entry(Vector3.new(0 / 0, 0, -10), Vector3.new(0, 0, 10)) == nil, "a NaN segment entered the box")
+	print("PASS 7 segment entry assertions")
+	-- The generator feed: the drop reach enters the intake and the line ahead meets the body.
+	local intakeSize, bodySize = Vector3.new(11.2, 12.9, 14), Vector3.new(10, 12, 10)
+	local function facing(from: Vector3, forward: Vector3, reach: number, target: Vector3?): Vector3?
+		return Placement.ResolveFacingEntry(from, forward, reach, box, target or intakeSize, box, bodySize)
+	end
+	local west = Vector3.new(-1, 0, 0)
+	local hit = facing(Vector3.new(8, 0, 0), west, 8)
+	expect(hit ~= nil and math.abs(hit.X - 5.6) < 1e-6, "facing the generator in reach misses the intake face")
+	expect(facing(Vector3.new(8, 0, 0), Vector3.new(1, 0, 0), 8) == nil, "facing away still feeds")
+	expect(facing(Vector3.new(0, 0, 6.5), west, 8) == nil, "standing in the margin facing past the body feeds")
+	local inside = facing(Vector3.new(0, 0, 6.5), Vector3.new(0, 0, -1), 8)
+	expect(inside ~= nil and inside.Z == 6.5, "standing in the margin facing the body does not feed from the hand")
+	expect(facing(Vector3.new(20, 0, 0), west, 8) == nil, "a feed beyond reach was accepted")
+	local wide = facing(Vector3.new(14, 0, 0), west, 8, Vector3.new(20, 12.9, 20))
+	expect(wide ~= nil and math.abs(wide.X - 10) < 1e-6, "a wider generator footprint misses the intake face")
+	expect(facing(Vector3.new(8, 0, 0), west, 0 / 0) == nil, "a NaN reach fed the generator")
+	print("PASS 7 generator facing assertions")
 	return { casesTested = checks }
 end
 return table.freeze(Tests)

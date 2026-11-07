@@ -114,6 +114,9 @@ for _, capacity in { 5, 10, 15 } do
 			return vector.zero
 		end,
 		syncAttributes = function() end,
+		feedGenerator = function()
+			return false
+		end,
 	}
 	local failRestore = true
 	environment.restoreStoredItem = function(stored)
@@ -243,6 +246,215 @@ for _, capacity in { 5, 10, 15 } do
 	expect(#items == 0, "successfully dropped items remained in bracelet")
 end
 print(`PASS {count} grinder transaction, queue and material conservation assertions`)
+
+-- Fuel dropped from the bracelet while facing the generator goes straight in; anything else drops normally.
+do
+	local feedChecks = 0
+	local function expectFeed(condition, message)
+		feedChecks += 1
+		assert(condition, message)
+	end
+	local player = { Parent = {} }
+	local feedPosition = vector.new(1, 2, 3)
+	local generatorTakes, consumeResult, restoreWorks, storeAgainWorks = true, true, true, true
+	local asked, restored, consumed, takenBack, warned = {}, {}, {}, {}, 0
+	local feed = load("SackFeed", {
+		ShieldGenerator = {
+			ResolveHandFeedPosition = function(who, itemType, fuelValue)
+				table.insert(asked, { who = who, itemType = itemType, fuelValue = fuelValue })
+				return if generatorTakes then feedPosition else nil
+			end,
+			ConsumeHandFedItem = function(handle)
+				table.insert(consumed, handle)
+				if consumeResult == "error" then
+					error("level visual swap failed")
+				end
+				return consumeResult
+			end,
+		},
+		WorldItemSystem = {
+			GetStoredFuelValue = function(itemType)
+				return if itemType == "Coal_Chunk" then 15 else nil
+			end,
+			TakeNearbyForStorage = function(who, handle)
+				table.insert(takenBack, { who = who, handle = handle })
+				if storeAgainWorks == "error" then
+					error("rigid carry failed")
+				end
+				return if storeAgainWorks then { kind = handle.stored.kind, itemType = handle.stored.itemType } else nil
+			end,
+		},
+		restoreStoredItem = function(stored, position, context, who)
+			table.insert(restored, { stored = stored, position = position, context = context, who = who })
+			return if restoreWorks then { stored = stored } else nil
+		end,
+		warn = function()
+			warned += 1
+		end,
+	})
+	expectFeed(type(feed) == "function", "SackSystem has no feedGenerator")
+	local coal = { kind = "WorldItem", itemType = "Coal_Chunk" }
+	local fed, again = feed(player, coal)
+	expectFeed(fed and again == nil, "coal aimed at the generator did not go in")
+	expectFeed(
+		asked[1].who == player and asked[1].itemType == "Coal_Chunk" and asked[1].fuelValue == 15,
+		"the generator was asked about the wrong item"
+	)
+	expectFeed(
+		restored[1].context == "Feed" and restored[1].position == feedPosition and restored[1].who == player,
+		"the fed item was not restored at the generator's spot"
+	)
+	expectFeed(#consumed == 1 and consumed[1].stored == coal, "the fed item was not handed to the generator")
+	local corpse = { kind = "EnemyCorpse", corpseId = "c", enemyType = "SwordAlien", fuelValue = 20 }
+	expectFeed(feed(player, corpse), "a corpse aimed at the generator did not go in")
+	expectFeed(
+		asked[2].itemType == "EnemyCorpse" and asked[2].fuelValue == 20,
+		"a corpse feed lost its kind or fuel value"
+	)
+	expectFeed(not feed(player, { kind = "Astronaut", astronautId = "a" }), "an astronaut was fed to the generator")
+	expectFeed(not feed(player, { kind = "WorldItem", itemType = "Lunar_MRE" }), "food was fed to the generator")
+	expectFeed(#asked == 2, "the generator was asked about an item with no fuel")
+	generatorTakes = false
+	expectFeed(not feed(player, coal) and #restored == 2, "a feed the generator declined still restored the item")
+	generatorTakes, restoreWorks = true, false
+	expectFeed(not feed(player, coal) and #consumed == 2, "a feed whose restore failed was reported as fed")
+	restoreWorks, consumeResult = true, false
+	fed, again = feed(player, coal)
+	expectFeed(
+		not fed and again ~= nil and again.itemType == "Coal_Chunk" and #takenBack == 1 and takenBack[1].who == player,
+		"an item the generator turned down was not stored again for a normal drop"
+	)
+	expectFeed(warned == 0, "storing a turned-down item again was logged as a fault")
+	storeAgainWorks = false
+	fed, again = feed(player, coal)
+	expectFeed(fed and again == nil and warned == 1, "an item that couldn't be stored again stayed in the bracelet")
+	storeAgainWorks = "error"
+	fed, again = feed(player, coal)
+	expectFeed(fed and again == nil and warned == 2, "an item whose store-back threw stayed in the bracelet too")
+	storeAgainWorks, consumeResult = true, "error"
+	fed, again = feed(player, coal)
+	expectFeed(
+		fed and again == nil and warned == 3 and #takenBack == 3,
+		"a take-in error must leave the bracelet, so the item can't be fed twice"
+	)
+	consumeResult = true
+
+	-- DropLast: a fed item leaves the bracelet without a drop spot; an unfed one drops normally.
+	local mre = { kind = "WorldItem", itemType = "Lunar_MRE" }
+	local items = { mre, coal }
+	local sack = { items = items, lastDropAt = -math.huge }
+	local feedReply, dropSpots, drops, syncs, dropRefused = { true }, 0, {}, 0, false
+	local dropSystem = load("SackDrop", {
+		SackSystem = {},
+		Players = player.Parent,
+		RunState = {
+			CanPlayerAct = function()
+				return true
+			end,
+		},
+		hasSackEquipped = function()
+			return true
+		end,
+		playerSacks = { [player] = sack },
+		WorldItemSystem = {
+			GetDraggedItem = function()
+				return nil
+			end,
+		},
+		GameConfig = { SACK = { DROP_COOLDOWN_SECONDS = 0 } },
+		SackReason = { Invalid = 1, NotAlive = 2, NotEquipped = 3, Busy = 4, Cooldown = 5, None = 0 },
+		getDropPosition = function()
+			dropSpots += 1
+			return if dropRefused then nil else vector.zero
+		end,
+		syncAttributes = function()
+			syncs += 1
+		end,
+		feedGenerator = function()
+			return table.unpack(feedReply)
+		end,
+		restoreStoredItem = function(stored, _position, context)
+			table.insert(drops, { stored = stored, context = context })
+			return { stored = stored }
+		end,
+	})
+	expectFeed(dropSystem.DropLast(player) and #items == 1, "a fed item stayed in the bracelet")
+	expectFeed(dropSpots == 0 and #drops == 0, "a fed item also looked for a drop spot")
+	local storedAgain = { kind = "WorldItem", itemType = "Lunar_MRE", again = true }
+	feedReply, dropRefused = { false, storedAgain }, true
+	expectFeed(
+		not dropSystem.DropLast(player) and #items == 1 and items[1] == storedAgain,
+		"a turned-down item lost its stored-again entry when the normal drop refused"
+	)
+	expectFeed(sack.lastDropAt > -math.huge, "a turned-down feed didn't start the drop cooldown")
+	sack.lastDropAt, dropRefused, dropSpots, syncs = -math.huge, false, 0, 1
+	expectFeed(dropSystem.DropLast(player) and #items == 0, "an unfed item did not drop")
+	expectFeed(
+		dropSpots == 1 and drops[1].context == "Drop" and drops[1].stored == storedAgain,
+		"an item stored again skipped the normal drop or dropped the old entry"
+	)
+	expectFeed(syncs == 3, "the bracelet entry swap was not published")
+	print(`PASS {feedChecks} generator hand-feed assertions`)
+end
+
+-- The real restore: a fed world item spawns exactly where the generator asked, past the item cap.
+do
+	local restoreChecks = 0
+	local function expectRestore(condition, message)
+		restoreChecks += 1
+		assert(condition, message)
+	end
+	local spawns, handle = {}, { name = "handle" }
+	local restore = load("SackRestore", {
+		WorldItemSystem = {
+			SpawnStoredItem = function(itemType, position, bypassCap, sourcePlayer, exactPosition)
+				table.insert(spawns, {
+					itemType = itemType,
+					position = position,
+					bypassCap = bypassCap,
+					sourcePlayer = sourcePlayer,
+					exactPosition = exactPosition,
+				})
+				return handle
+			end,
+		},
+		restorers = {
+			EnemyCorpse = function(_item, _position, context)
+				if context == "Spill" then
+					error("restorer exploded")
+				end
+				return handle
+			end,
+		},
+		warn = function() end,
+	})
+	local player = {}
+	local coal = { kind = "WorldItem", itemType = "Coal_Chunk" }
+	local at = vector.new(4, 5, 6)
+	expectRestore(restore(coal, at, "Feed", player) == handle, "a fed world item lost its handle")
+	expectRestore(
+		spawns[1].position == at
+			and spawns[1].bypassCap == true
+			and spawns[1].sourcePlayer == player
+			and spawns[1].exactPosition == true,
+		"a fed world item was re-fitted, capped or lost its feeder"
+	)
+	restore(coal, at, "Drop", player)
+	expectRestore(
+		spawns[2].bypassCap == false and spawns[2].sourcePlayer == player and spawns[2].exactPosition == false,
+		"an ordinary drop changed how it spawns"
+	)
+	restore(coal, at, "Spill", player)
+	expectRestore(
+		spawns[3].bypassCap == true and spawns[3].sourcePlayer == nil and spawns[3].exactPosition == false,
+		"a spill changed how it spawns"
+	)
+	local corpse = { kind = "EnemyCorpse", corpseId = "c", fuelValue = 20 }
+	expectRestore(restore(corpse, at, "Feed", player) == handle, "a restorer's handle was dropped")
+	expectRestore(restore(corpse, at, "Spill", nil) == nil, "a failing restorer reported a handle")
+	expectRestore(restore({ kind = "Unknown" }, at, "Drop", player) == nil, "an unregistered kind restored")
+	print(`PASS {restoreChecks} bracelet restore context assertions`)
+end
 
 local releaseCount, claimCount = 0, 0
 local actualOverlap, blocked, startBlocked = false, true, false
@@ -565,6 +777,15 @@ expectRestored(
 	"query exception left a duplicate loose item"
 )
 shouldThrow = false
+seenEnvelope, seenPosition = nil, nil
+destroyed = 0
+expectRestored(
+	spawn("RationBar", vector.new(3, 0, 0), true, {}, true) == handle
+		and seenEnvelope == nil
+		and seenPosition == nil
+		and destroyed == 0,
+	"an exact-position stored spawn (the generator feed) was re-fitted to a drop spot"
+)
 
 local storedFolder, worldFolder, astronautFolder = {}, {}, {}
 local actor = { UserId = 42 }
@@ -642,6 +863,20 @@ expectRestored(
 )
 corpseRecord.corpseState = "Stored"
 restoredModel.Parent = storedFolder
+callsBefore = offsetCalls
+expectRestored(
+	corpse(corpseItem, vector.new(9, 4, 2), "Feed", nil) == nil
+		and corpseRecord.corpseState == "Stored"
+		and restoredModel.Parent == storedFolder,
+	"a corpse feed without a player left storage"
+)
+expectRestored(corpse(corpseItem, vector.new(9, 4, 2), "Feed", actor) == restoredHandle, "corpse feed lost its handle")
+expectRestored(
+	offsetCalls == callsBefore and restoredHandle.Position.X == 9 and restoredHandle.lastInteractor == actor,
+	"corpse feed moved off the generator's spot or lost the feeder"
+)
+corpseRecord.corpseState = "Stored"
+restoredModel.Parent = storedFolder
 failRegistration = true
 expectRestored(
 	not corpse(corpseItem, vector.zero, "Drop", actor)
@@ -700,5 +935,13 @@ expectRestored(astronaut(astronautItem, vector.new(7, 2, 1), "Spill", nil), "ast
 expectRestored(
 	offsetCalls == callsBefore and restoredHandle.Position.X == 7,
 	"astronaut spill changed geometry semantics"
+)
+astronautRecord.state = "Stored"
+restoredModel.Parent = storedFolder
+expectRestored(
+	astronaut(astronautItem, vector.new(7, 2, 1), "Feed", actor) == nil
+		and astronautRecord.state == "Stored"
+		and restoredModel.Parent == storedFolder,
+	"an astronaut was fed to the generator"
 )
 print(`PASS {restoredChecks} real authored spawn/corpse/astronaut restore assertions`)

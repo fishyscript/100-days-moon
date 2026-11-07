@@ -2250,9 +2250,9 @@ local function restoreStoredCorpse(
 	position: Vector3,
 	context: SackSystem.RestoreContext,
 	player: Player?
-): boolean
+): BasePart?
 	if item.kind ~= "EnemyCorpse" then
-		return false
+		return nil
 	end
 	local record = recordsById[item.corpseId]
 	if
@@ -2261,34 +2261,36 @@ local function restoreStoredCorpse(
 		or record.corpseState ~= "Stored"
 		or record.model.Parent ~= getStoredCorpseFolder()
 	then
-		return false
+		return nil
 	end
 
 	local offset = position - record.root.Position
 	if context == "Drop" then
 		if player == nil then
-			return false
+			return nil
 		end
 		local resolved = WorldItemSystem.ResolveModelDropOffset(player, record.model)
 		if resolved == nil then
-			return false
+			return nil
 		end
 		offset = resolved
+	elseif context == "Feed" and player == nil then
+		return nil
 	end
 	record.model:TranslateBy(offset)
 	record.model.Parent = WorldItemSystem.GetWorldItemsContainer()
 	record.corpseState = "World"
 	setCollisionGroup(record.model, CORPSE_COLLISION_GROUP)
 	if registerCorpse(record, item.fuelValue) then
-		if context == "Drop" then
+		if context ~= "Spill" then
 			WorldItemSystem.SetLastInteractor(record.root, player)
 		end
-		return true
+		return record.root
 	end
 
 	record.corpseState = "Stored"
 	record.model.Parent = getStoredCorpseFolder()
-	return false
+	return nil
 end
 
 registerCorpse = function(record: EnemyRecord, fuelValueOverride: number?): boolean

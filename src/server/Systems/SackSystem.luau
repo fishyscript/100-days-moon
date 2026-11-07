@@ -11,11 +11,14 @@ local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local RunState = require(script.Parent.RunState)
+local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type StoredItem = GameTypes.StoredItem
-export type RestoreContext = "Drop" | "Spill"
-export type StoredItemRestorer = (StoredItem, Vector3, RestoreContext, Player?) -> boolean
+-- Feed: the exact spot in the generator's fuel intake, with the player as the dropper.
+export type RestoreContext = "Drop" | "Spill" | "Feed"
+-- Returns the restored item's world-item handle, or nil when it stays stored.
+export type StoredItemRestorer = (StoredItem, Vector3, RestoreContext, Player?) -> BasePart?
 export type RejoinSnapshot = {
 	items: { StoredItem },
 	capacity: number,
@@ -343,20 +346,69 @@ function SackSystem.StoreWorldItem(player: Player, item: BasePart): (boolean, nu
 	return true, SackReason.None
 end
 
-local function restoreStoredItem(item: StoredItem, position: Vector3, context: RestoreContext, player: Player?): boolean
-	local succeeded, result = xpcall(function()
+local function restoreStoredItem(
+	item: StoredItem,
+	position: Vector3,
+	context: RestoreContext,
+	player: Player?
+): BasePart?
+	local succeeded, result = xpcall(function(): BasePart?
 		if item.kind == "WorldItem" then
-			local sourcePlayer = if context == "Drop" then player else nil
-			return WorldItemSystem.SpawnStoredItem(item.itemType, position, context == "Spill", sourcePlayer) ~= nil
+			local sourcePlayer = if context == "Spill" then nil else player
+			-- A fed item is taken at once, so it never counts against the world-item cap.
+			return WorldItemSystem.SpawnStoredItem(
+				item.itemType,
+				position,
+				context ~= "Drop",
+				sourcePlayer,
+				context == "Feed"
+			)
 		end
 		local restorer = restorers[item.kind]
-		return restorer ~= nil and restorer(item, position, context, player)
+		return if restorer ~= nil then restorer(item, position, context, player) else nil
 	end, debug.traceback)
 	if not succeeded then
 		warn(`[SackSystem] Failed to restore {item.kind} during {context}:\n{result}`)
-		return false
+		return nil
 	end
-	return result == true
+	return result
+end
+
+-- Fuel dropped while facing the generator goes straight in: a corpse is too big to set down
+-- beside it. False means drop it normally; the second value replaces the bracelet entry when
+-- the generator turned the item down and it was stored again.
+local function feedGenerator(player: Player, item: StoredItem): (boolean, StoredItem?)
+	local itemType: string, fuelValue: number?
+	if item.kind == "WorldItem" then
+		itemType, fuelValue = item.itemType, WorldItemSystem.GetStoredFuelValue(item.itemType)
+	elseif item.kind == "EnemyCorpse" then
+		itemType, fuelValue = item.kind, item.fuelValue
+	else
+		return false, nil
+	end
+	local position = if fuelValue ~= nil
+		then ShieldGenerator.ResolveHandFeedPosition(player, itemType, fuelValue)
+		else nil
+	local handle = if position ~= nil then restoreStoredItem(item, position, "Feed", player) else nil
+	if handle == nil then
+		return false, nil
+	end
+	local ran, consumed = xpcall(ShieldGenerator.ConsumeHandFedItem, debug.traceback, handle)
+	if not ran then
+		-- It may already be credited, so it never goes back in the bracelet.
+		warn(`[SackSystem] Feeding a {itemType} to the generator failed:\n{consumed}`)
+		return true, nil
+	elseif consumed then
+		return true, nil
+	end
+	-- Turned down after all: store it again rather than leave it inside the generator.
+	local storedOk, stored = pcall(WorldItemSystem.TakeNearbyForStorage, player, handle)
+	if not storedOk or stored == nil then
+		-- It stays in the world, so the bracelet entry has to go.
+		warn(`[SackSystem] The generator turned down a fed {itemType}, and it couldn't be stored again`)
+		return true, nil
+	end
+	return false, stored
 end
 
 function SackSystem.DropLast(player: Player): (boolean, number)
@@ -380,17 +432,24 @@ function SackSystem.DropLast(player: Player): (boolean, number)
 		return false, SackReason.Cooldown
 	end
 
-	local dropPosition = getDropPosition(player)
-	if dropPosition == nil then
-		return false, SackReason.Invalid
-	end
-
 	local item = sack.items[#sack.items]
 	if item == nil then
 		return false, SackReason.Invalid
 	end
-	if not restoreStoredItem(item, dropPosition, "Drop", player) then
-		return false, SackReason.Invalid
+	local fed, storedAgain = feedGenerator(player, item)
+	if storedAgain ~= nil then
+		-- The cooldown starts even if the normal drop below refuses, so a repeated request
+		-- can't loop the generator's restore-and-store-again round trip.
+		sack.items[#sack.items] = storedAgain
+		sack.lastDropAt = now
+		item = storedAgain
+		syncAttributes(player, sack)
+	end
+	if not fed then
+		local dropPosition = getDropPosition(player)
+		if dropPosition == nil or not restoreStoredItem(item, dropPosition, "Drop", player) then
+			return false, SackReason.Invalid
+		end
 	end
 	-- Existing restorers are non-yielding; failed spawns retain the exact inventory entry.
 	table.remove(sack.items)

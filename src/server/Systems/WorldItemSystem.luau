@@ -1882,6 +1882,13 @@ function WorldItemSystem.ConsumeFuelItem(instance: Instance): number?
 	return fuelValue
 end
 
+-- The fuel an item of this type carries, for one still in a bracelet.
+function WorldItemSystem.GetStoredFuelValue(itemType: string): number?
+	local _, definition = getItemDefinition(itemType)
+	local fuelValue = if definition then definition.fuelValue else nil
+	return if fuelValue ~= nil and isFiniteNumber(fuelValue) and fuelValue > 0 then fuelValue else nil
+end
+
 function WorldItemSystem.GetItemType(item: BasePart): string?
 	local record = recordsByPart[item]
 	return if record then record.itemType else nil
@@ -2399,18 +2406,20 @@ function WorldItemSystem.ConsumeDraggedItem(player: Player): string?
 	return WorldItemSystem.ConsumeWorldItem(record.part)
 end
 
+-- exactPosition keeps the item where it was asked for, instead of re-fitting a player's drop.
 function WorldItemSystem.SpawnStoredItem(
 	itemType: string,
 	position: Vector3,
 	bypassGlobalCap: boolean?,
-	sourcePlayer: Player?
+	sourcePlayer: Player?,
+	exactPosition: boolean?
 ): BasePart?
 	local _, definition = getItemDefinition(itemType)
 	if definition == nil or not definition.storable then
 		return nil
 	end
 	local item = createItem(itemType, position, true, bypassGlobalCap, sourcePlayer)
-	if item and sourcePlayer then
+	if item and sourcePlayer and exactPosition ~= true then
 		local record = recordsByPart[item]
 		if record == nil then
 			WorldItemSystem.DestroyItem(item)

@@ -19,6 +19,7 @@ local RunState = require(script.Parent.RunState)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
+local WorldItemPlacementRules = require(script.Parent.Parent.Modules.WorldItemPlacementRules)
 
 type GeneratorLevelConfig = {
 	fuelRequirement: number,
@@ -74,6 +75,7 @@ local INTAKE_SCAN_INTERVAL_SECONDS = GameConfig.GENERATOR.INTAKE_SCAN_INTERVAL_S
 local VISUAL_CONFIG = GameConfig.GENERATOR.VISUALS
 local CONSTRUCTION_CONFIG = GameConfig.RUN_OPENING.CONSTRUCTION
 local FUEL_INTAKE_CONFIG = GameConfig.GENERATOR.FUEL_INTAKE
+local WORLD_ITEMS_CONFIG = GameConfig.WORLD_ITEMS
 local COLLISION_CONFIG = GameConfig.GENERATOR.COLLISION
 local POWER_REACTIVE_CONFIG = GameConfig.GENERATOR.PRESENTATION.POWER_REACTIVE
 local SHIELD_RESIZE_TWEEN = GameConfig.GENERATOR.PRESENTATION.SHIELD_RESIZE_TWEEN
@@ -92,6 +94,7 @@ local fuelPercent = INITIAL_FUEL_PERCENT
 local rechargePercent = 0
 local generatorMarker: BasePart? = nil
 local fuelIntake: BasePart? = nil
+local generatorCollision: BasePart? = nil
 local grinderVisualHitbox: BasePart? = nil
 local generatorVisualTemplates: { [number]: Model? } = {}
 local activeGeneratorVisual: Model? = nil
@@ -127,6 +130,9 @@ grinderItemOverlapParams.FilterType = Enum.RaycastFilterType.Include
 grinderItemOverlapParams.MaxParts = 1
 local worldItemOverlapParams = OverlapParams.new()
 worldItemOverlapParams.FilterType = Enum.RaycastFilterType.Include
+local handFeedRaycastParams = RaycastParams.new()
+handFeedRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
+handFeedRaycastParams.RespectCanCollide = true
 
 local function expectChild(parent: Instance, name: string): Instance
 	local child = parent:FindFirstChild(name)
@@ -952,61 +958,64 @@ local function notifyRejectedFuelAttempt(item: BasePart)
 	end
 end
 
-local function tryConsumeFuelItem(instance: Instance, overlapConfirmed: boolean)
-	if not RunOpeningRules.CanAcceptFuel(Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)) then
-		return
-	end
-	if
-		not RunState.IsActive()
-		or not ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL)
-	then
-		return
+local function isTakingFuel(): boolean
+	return RunOpeningRules.CanAcceptFuel(Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE))
+		and RunState.IsActive()
+		and ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL)
+end
+
+local function getFuelCredit(itemType: unknown, fuelValue: number, interactor: Player?): number
+	local fuelMultiplier = if interactor then ClassState.GetModifier(interactor, "generatorFuelCreditMultiplier") else 1
+	local sourceMultiplier = if type(itemType) == "string" and ORE_PICKUP_ITEM_TYPES[itemType] == true
+		then ORE_FUEL_CREDIT_MULTIPLIER
+		else 1
+	return fuelValue * fuelMultiplier * FUEL_CREDIT_MULTIPLIER * sourceMultiplier
+end
+
+-- handFed: a player dropped it into the intake from their bracelet, which counts as a crew pickup.
+local function tryConsumeFuelItem(instance: Instance, overlapConfirmed: boolean, handFed: boolean?): boolean
+	if not isTakingFuel() then
+		return false
 	end
 
 	local item = WorldItemSystem.ResolveItemHandle(instance)
 	if item == nil then
-		return
+		return false
 	end
-	if item:GetAttribute(GameConfig.RUN_OPENING.CORPSE_FUEL.REQUIRED_ATTRIBUTE_NAME) == true then
+	if handFed ~= true and item:GetAttribute(GameConfig.RUN_OPENING.CORPSE_FUEL.REQUIRED_ATTRIBUTE_NAME) == true then
 		local revision = item:GetAttribute("Revision")
 		-- Nearby raid deaths may land inside the all-sides intake. Require a crew
 		-- pickup before those corpses can complete the opening refueling lesson.
 		if type(revision) ~= "number" or revision <= 0 then
-			return
+			return false
 		end
 	end
 	local fuelValue = WorldItemSystem.GetFuelValue(item)
 	if fuelValue == nil or not isFinite(fuelValue) or fuelValue <= 0 then
-		return
+		return false
 	end
 	local itemType = item:GetAttribute("ItemType")
 	-- The authored volumes overlap, so the Grinder owns grindable items within its visual capture guide.
 	if type(itemType) == "string" and isInsideGrinderCapture(item, itemType) then
-		return
+		return false
 	end
 	if not overlapConfirmed and not overlapsFuelIntake(item) then
-		return
+		return false
 	end
 	if hasFuelBlockingEnemy() then
 		notifyRejectedFuelAttempt(item)
-		return
+		return false
 	end
 	local lastInteractor = WorldItemSystem.GetLastInteractor(item)
-	local fuelMultiplier = if lastInteractor
-		then ClassState.GetModifier(lastInteractor, "generatorFuelCreditMultiplier")
-		else 1
-	local sourceMultiplier = if type(itemType) == "string" and ORE_PICKUP_ITEM_TYPES[itemType] == true
-		then ORE_FUEL_CREDIT_MULTIPLIER
-		else 1
-	local creditedFuelValue = fuelValue * fuelMultiplier * FUEL_CREDIT_MULTIPLIER * sourceMultiplier
+	local creditedFuelValue = getFuelCredit(itemType, fuelValue, lastInteractor)
 	if not canAcceptFuelAmount(creditedFuelValue) then
-		return
+		return false
 	end
 
 	local consumedPosition = item.Position
 	local consumedFuelValue = WorldItemSystem.ConsumeFuelItem(item)
 	if consumedFuelValue == nil then
-		return
+		return false
 	end
 	ShieldGenerator.AddFuel(creditedFuelValue)
 	fuelAccepted:Fire(lastInteractor, if type(itemType) == "string" then itemType else "", creditedFuelValue, item)
@@ -1024,6 +1033,7 @@ local function tryConsumeFuelItem(instance: Instance, overlapConfirmed: boolean)
 		warnedFuelBurstSendFailure = true
 		warn(`[ShieldGenerator] Accepted fuel, but its presentation packet failed: {message}`)
 	end
+	return true
 end
 
 local function consumeOverlappingFuelItems()
@@ -1041,6 +1051,61 @@ local function consumeOverlappingFuelItems()
 		end
 		tryConsumeFuelItem(item, true)
 	end
+end
+
+-- Where a bracelet drop aimed at the generator enters the fuel intake, or nil to drop it
+-- normally. SackSystem restores the item there and ConsumeHandFedItem takes it at once, so a
+-- corpse too big to set down beside the generator still goes in.
+function ShieldGenerator.ResolveHandFeedPosition(player: Player, itemType: string, fuelValue: number): Vector3?
+	if not isTakingFuel() or not isFinite(fuelValue) or fuelValue <= 0 or hasFuelBlockingEnemy() then
+		return nil
+	end
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	local collision = generatorCollision
+	if character == nil or root == nil or not root:IsA("BasePart") or collision == nil then
+		return nil
+	end
+	local look = root.CFrame.LookVector
+	local forward = Vector3.new(look.X, 0, look.Z)
+	if not isFinite(forward.Magnitude) or forward.Magnitude <= 1e-5 then
+		return nil
+	end
+	forward = forward.Unit
+	-- The same hand height and reach as an ordinary drop, facing the generator's body.
+	local origin = root.Position + Vector3.new(0, WORLD_ITEMS_CONFIG.DROP_ORIGIN_UP_STUDS, 0)
+	local intake = getFuelIntake()
+	local position = WorldItemPlacementRules.ResolveFacingEntry(
+		origin,
+		forward,
+		WORLD_ITEMS_CONFIG.DROP_DISTANCE,
+		intake.CFrame,
+		intake.Size,
+		collision.CFrame,
+		collision.Size
+	)
+	if position == nil then
+		return nil
+	end
+	local path = position - origin
+	if path.Magnitude > 1e-5 then
+		handFeedRaycastParams.FilterDescendantsInstances = { character, WorldItemSystem.GetWorldItemsContainer() }
+		if Workspace:Raycast(origin, path, handFeedRaycastParams) ~= nil then
+			return nil
+		end
+	end
+	if
+		isGrinderCapturePosition(position, itemType)
+		or not canAcceptFuelAmount(getFuelCredit(itemType, fuelValue, player))
+	then
+		return nil
+	end
+	return position
+end
+
+-- Takes an item restored at ResolveHandFeedPosition; it must overlap the intake like any other.
+function ShieldGenerator.ConsumeHandFedItem(item: BasePart): boolean
+	return tryConsumeFuelItem(item, false, true)
 end
 
 function ShieldGenerator.AddFuel(amount: number): boolean
@@ -1200,7 +1265,7 @@ function ShieldGenerator.Init()
 		legacyGenerator = existingGenerator
 	end
 	local visualAnchor, origin = configureGeneratorAnchors(gameMap, marker, legacyGenerator)
-	configureGeneratorCollision(gameMap, visualAnchor)
+	generatorCollision = configureGeneratorCollision(gameMap, visualAnchor)
 	if legacyGenerator ~= nil then
 		legacyGenerator:Destroy()
 	end

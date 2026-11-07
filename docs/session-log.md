@@ -3668,3 +3668,45 @@ controls spec decision, then the raid pacing measurement.
   - Balance side effects to confirm by play: one Coal Chunk now covers the 50-fuel
     restart, and bigger chunks waste more of their credit at each level-up.
   - Republish the game place to ship this. The lobby is unchanged.
+
+## 2026-11-07 - Claude - Bracelet drops at the generator go straight in
+
+- **Asked (chat):** "When I try to drop a fuel into the generator it says can't do that
+  now. I have to drop it elsewhere, then drag it in".
+- **Cause:** a bracelet drop starts with a box the size of the item at the player's
+  chest. A corpse drops as its whole model (about 8 × 7 × 4 studs), so a few studs from
+  the generator that box already met `GeneratorCollision` and the server refused with
+  `SackReason.Invalid`. Coal is small enough to fit.
+- **Fix:** fuel dropped from the bracelet while facing the generator within drop reach
+  goes straight into it: `ShieldGenerator.ResolveHandFeedPosition`, restore context
+  `Feed`, then `ConsumeHandFedItem` in the same step. A hand-fed item counts as a crew
+  delivery for the opening corpse lesson. If the generator turns it down, it goes back
+  into the bracelet and drops normally. A take-in error never hands it back, so it can't
+  be fed twice. Restorers now return the restored handle.
+  [ShieldGenerator](systems/ShieldGenerator.md#bracelet-drops-at-the-generator-2026-11-07),
+  [SackSystem](systems/SackSystem.md).
+- **Checks:**
+  - All 99 offline runners pass. New cases cover the segment and facing geometry
+    (including a wider footprint), `feedGenerator`, `DropLast`, restore contexts,
+    exact-position spawns, the corpse and astronaut restorers, and hand-fed consumption.
+  - Studio (level 0): the feed geometry on the live map fed from every side when facing
+    the generator within reach, and never when facing away or sideways. The server
+    booted with no new errors.
+  - A fresh Claude reviewer found:
+    - a possible double feed if the take-in step errors;
+    - a turned-down item left inside the generator;
+    - a take-in that skipped its intake check;
+    - missing tests.
+    All fixed. Its re-review found two small gaps (an unprotected store-back and no
+    cooldown after a turn-down), also fixed.
+- **Open:**
+  - Not played end to end: the command bar can't give the player a bracelet. Try it in a
+    real run: drop a corpse and coal from the bracelet while facing the generator, on a
+    phone too.
+  - When the generator can't take fuel at all (max level, the next map level not ready,
+    before the restore phase), a corpse drop beside it still shows "Can't Do That Right
+    Now".
+  - Seen in passing: `GeneratorAmbienceController` gave up on `GeneratorVisualAnchor`
+    after its 10 s wait when map generation took 16.7 s, which disabled generator
+    ambience for that session.
+  - Republish the game place to ship this.

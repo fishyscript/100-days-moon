@@ -18,6 +18,11 @@ const drop = sack.slice(sack.indexOf('function SackSystem.DropLast'), sack.index
 const grinder = readSystem('GrinderSystem');
 const extract = (start, end) => grinder.slice(grinder.indexOf(start), grinder.indexOf(end));
 bundle += `sources.SackDrop = [====[${drop}\nreturn SackSystem]====]\n`;
+const feed = sack.indexOf('local function feedGenerator(') < 0 ? 'return nil' : `${sack.slice(sack.indexOf('local function feedGenerator('), sack.indexOf('\nfunction SackSystem.DropLast'))}\nreturn feedGenerator`;
+bundle += `sources.SackFeed = [====[${feed}]====]\n`;
+const restoreStart = sack.indexOf('local function restoreStoredItem(');
+const restore = `${sack.slice(restoreStart, sack.indexOf('\n-- Fuel dropped while facing the generator', restoreStart))}\nreturn restoreStoredItem`;
+bundle += `sources.SackRestore = [====[${restore}]====]\n`;
 bundle += `sources.Claim = [====[${extract('local function tryClaimItem', 'local function runProcess')}\nreturn { claim=tryClaimItem, finish=finishProcess }]====]\n`;
 bundle += `sources.PowerLoss = [====[${extract('local function releaseProcess', 'local function tryClaimItem')}\nreturn stopForPowerLoss]====]\n`;
 bundle += `sources.DragCapture = [====[${extract('local function onDragPositionChanged', 'local function onGrinderTouched')}\nreturn onDragPositionChanged]====]\n`;

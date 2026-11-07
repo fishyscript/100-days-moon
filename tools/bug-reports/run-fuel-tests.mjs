@@ -273,6 +273,19 @@ do
  tryConsumeFuelItem(retired,true)
  expectOpening(consumed==beforeConsumed+1 and credited==beforeCredited+20,'corpse remained protected after its opening obligation ended')
  openingPhase='RestoreGenerator'
+ -- A bracelet drop at the generator is a crew delivery, so it skips the pickup check.
+ local fed=corpse(player,0,'World')
+ beforeConsumed,beforeCredited=consumed,credited
+ expectOpening(tryConsumeFuelItem(fed,true)==false and consumed==beforeConsumed,'an opening corpse nobody picked up must stay out and report it')
+ expectOpening(tryConsumeFuelItem(fed,true,true)==true and consumed==beforeConsumed+1 and credited==beforeCredited+20,'a hand-fed opening corpse must go in')
+ accepts=false
+ expectOpening(tryConsumeFuelItem(item(player,951,'World'),true,true)==false,'a full generator must report a refused hand feed')
+ accepts=true
+ local outside=item(player,953,'World');outside.overlap=false
+ expectOpening(tryConsumeFuelItem(outside,false,true)==false,'a hand feed outside the intake was taken')
+ openingPhase='FirstContact'
+ expectOpening(tryConsumeFuelItem(item(player,952,'World'),true,true)==false,'a hand feed must not bypass the pre-victory fuel gate')
+ openingPhase='RestoreGenerator'
  print('Fuel opening delivery PASS: '..checks..' actual intake/release conservation and lesson assertions')
 end
 do

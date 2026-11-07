@@ -58,6 +58,71 @@ function WorldItemPlacementRules.ResolveSurfacePosition(
 	return surfacePosition + normal * (supportDistance + clearanceStuds)
 end
 
+local function clipSlab(start: number, delta: number, half: number, enter: number, exit: number): (number, number)
+	if math.abs(delta) <= NORMAL_EPSILON then
+		-- Parallel to this slab: inside it the whole way, or never.
+		if math.abs(start) <= half then
+			return enter, exit
+		end
+		return 1, 0
+	end
+	local near, far = (-half - start) / delta, (half - start) / delta
+	if near > far then
+		near, far = far, near
+	end
+	return math.max(enter, near), math.min(exit, far)
+end
+
+-- How far along origin -> destination (0 to 1) the segment first touches the box: 0 when it
+-- starts inside, nil when it misses.
+function WorldItemPlacementRules.ResolveSegmentEntry(
+	origin: Vector3,
+	destination: Vector3,
+	boxCFrame: CFrame,
+	boxSize: Vector3
+): number?
+	if
+		not isFiniteVector3(origin)
+		or not isFiniteVector3(destination)
+		or not isFiniteVector3(boxSize)
+		or boxSize.X <= 0
+		or boxSize.Y <= 0
+		or boxSize.Z <= 0
+	then
+		return nil
+	end
+	local start = boxCFrame:PointToObjectSpace(origin)
+	local delta = boxCFrame:PointToObjectSpace(destination) - start
+	local half = boxSize * 0.5
+	local enter, exit = clipSlab(start.X, delta.X, half.X, 0, 1)
+	enter, exit = clipSlab(start.Y, delta.Y, half.Y, enter, exit)
+	enter, exit = clipSlab(start.Z, delta.Z, half.Z, enter, exit)
+	return if enter <= exit then enter else nil
+end
+
+-- Where a reach of `reach` studs along `forward` enters the target box, provided the line
+-- ahead also meets the body box (so a player beside the margin, facing past, doesn't count).
+function WorldItemPlacementRules.ResolveFacingEntry(
+	origin: Vector3,
+	forward: Vector3,
+	reach: number,
+	targetCFrame: CFrame,
+	targetSize: Vector3,
+	bodyCFrame: CFrame,
+	bodySize: Vector3
+): Vector3?
+	if not isFiniteNumber(reach) or reach <= 0 or not isFiniteVector3(forward) then
+		return nil
+	end
+	local destination = origin + forward * reach
+	local entry = WorldItemPlacementRules.ResolveSegmentEntry(origin, destination, targetCFrame, targetSize)
+	local ahead = origin + forward * (reach + targetSize.Magnitude)
+	if entry == nil or WorldItemPlacementRules.ResolveSegmentEntry(origin, ahead, bodyCFrame, bodySize) == nil then
+		return nil
+	end
+	return origin + (destination - origin) * entry
+end
+
 -- Queries are injected so the same bounded search can be tested without engine physics.
 function WorldItemPlacementRules.ResolveReachableSegment(
 	origin: Vector3,

@@ -579,25 +579,28 @@ local function restoreStoredAstronaut(
 	position: Vector3,
 	context: SackSystem.RestoreContext,
 	player: Player?
-): boolean
+): BasePart?
 	if item.kind ~= "Astronaut" then
-		return false
+		return nil
 	end
 	local record = recordsById[item.astronautId]
 	if not record or record.state ~= "Stored" or record.model.Parent ~= getStoredFolder() then
-		return false
+		return nil
 	end
 
 	local offset = position - record.root.Position
 	if context == "Drop" then
 		if player == nil then
-			return false
+			return nil
 		end
 		local resolved = WorldItemSystem.ResolveModelDropOffset(player, record.model)
 		if resolved == nil then
-			return false
+			return nil
 		end
 		offset = resolved
+	elseif context == "Feed" then
+		-- Astronauts aren't fuel.
+		return nil
 	end
 	record.model:TranslateBy(offset)
 	record.model.Parent = getAstronautFolder()
@@ -605,7 +608,7 @@ local function restoreStoredAstronaut(
 	if not finishModelCarry(record, false, true) then
 		setState(record, "Stored")
 		record.model.Parent = getStoredFolder()
-		return false
+		return nil
 	end
 	zeroVelocities(record.model)
 	setCollisionGroupForModel(record.model, ASTRONAUT_COLLISION_GROUP)
@@ -618,10 +621,10 @@ local function restoreStoredAstronaut(
 		end
 		setState(record, "Stored")
 		record.model.Parent = getStoredFolder()
-		return false
+		return nil
 	end
 	notifyShieldOffline(record, player)
-	return true
+	return record.root
 end
 
 local function isLineOfSightClear(player: Player, record: AstronautRecord): boolean

@@ -15,13 +15,65 @@ Owns generator fuel, startup/restart and level progression, shield bounds/damage
 
 ## Remotes and data
 
-Fuel is accepted through server overlap/drag integration, not a client AddFuel packet. Validation checks opening/run state, positive finite fuel, registered item, intake overlap, grinder capture priority, nearby enemy blocking (off; see below), and acceptance capacity/readiness; required opening corpses need a prior pickup revision. Last-interactor class modifiers and `GENERATOR.FUEL_CREDIT_MULTIPLIER` affect credit. [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau)
+Fuel is accepted through server overlap/drag integration and bracelet drops aimed at the intake (`ResolveHandFeedPosition` / `ConsumeHandFedItem`, see [below](#bracelet-drops-at-the-generator-2026-11-07)), not a client AddFuel packet. Validation checks opening/run state, positive finite fuel, registered item, intake overlap, grinder capture priority, nearby enemy blocking (off; see below), and acceptance capacity/readiness; required opening corpses need a prior pickup revision. Last-interactor class modifiers and `GENERATOR.FUEL_CREDIT_MULTIPLIER` affect credit. [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau)
 
 Sends `GeneratorFuelBurst { position }` to clients and `GeneratorFuelRejected { reason }` to the last interactor for blocked attempts. Marker attributes include `Level`, `FuelPercent`, `RechargePercent`, `ShieldCenter`, `ShieldRadius`, and `IsActive`. Server callbacks expose level/power/fuel changes; state is run-local. Intermediate levels drain; the maximum level regenerates after the damage delay only while fuel remains above zero. [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau), [Network.luau](../../src/shared/Modules/Network.luau)
 
 ## Config
 
 [GameConfig.luau](../../src/shared/Config/GameConfig.luau): `GENERATOR.LEVELS`, starting/first-active levels, startup/restart fuel requirements and percentages, maximum fuel, max-level shield capacity/regeneration, intake interval, `VISUALS`, `FUEL_INTAKE`, `COLLISION`, and `PRESENTATION`; `RUN.STATE_REPLICATION_INTERVAL_SECONDS`, `RUN_OPENING` construction/corpse-fuel/phase/oxygen-reserve attributes, `MAP_GENERATION` readiness/reveal attributes, `CRAFTING.GRINDER`, and enemy tag/path-label settings. Audio clients also read `AUDIO.GENERAL` and `AUDIO.GENERATOR_AMBIENCE`. [Server](../../src/server/Systems/ShieldGenerator.luau), [VFX](../../src/client/Controllers/GeneratorFuelVfxController.luau), [ambience](../../src/client/Controllers/GeneratorAmbienceController.luau)
+
+## Bracelet drops at the generator (2026-11-07)
+
+The human reported (chat, 2026-11-07): "When I try to drop a fuel into the generator it
+says can't do that now. I have to drop it elsewhere, then drag it in".
+- **Cause.** A bracelet drop sweeps a box the size of the item forward from the player's
+  chest and refuses the drop when that box already overlaps something
+  ([WorldItemSystem.ResolveDropPosition](../../src/server/Systems/WorldItemSystem.luau)).
+  A corpse drops as its whole model, about 8 × 7 × 4 studs, so a few studs from the
+  generator the box met `GeneratorCollision` and the server answered
+  `SackReason.Invalid` ("Can't Do That Right Now"). Studio probe (2026-11-07, level 0):
+  an 8.2 × 7 × 4 box was refused 0.6–3 studs from the collision face; a Coal Chunk
+  (2.0 × 0.5 × 1.0) always found a spot.
+- **Fix.** `SackSystem.DropLast` first asks
+  `ShieldGenerator.ResolveHandFeedPosition(player, itemType, fuelValue)`. It returns where
+  the drop's 8-stud reach (`WORLD_ITEMS.DROP_DISTANCE`, from `DROP_ORIGIN_UP_STUDS` above
+  the root) enters `FuelIntake` when all of these hold:
+  - the player faces the generator: the line ahead meets `GeneratorCollision`;
+  - nothing solid lies between the hand and the intake;
+  - the spot isn't inside the grinder's capture box;
+  - the generator would take that item's credit now.
+  SackSystem restores the item there (restore context `Feed`) and `ConsumeHandFedItem`
+  takes it in the same server step, before physics runs. Any other drop works as before.
+  Sources: [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau),
+  [SackSystem.luau](../../src/server/Systems/SackSystem.luau).
+- **Hand-fed counts as a crew delivery.** `tryConsumeFuelItem(item, overlapConfirmed,
+  handFed)` skips the opening-corpse pickup check for hand-fed items (a restored corpse
+  starts at revision 0). Today that's only a safeguard: corpses flagged for the opening
+  can't be stored in a bracelet. `ConsumeHandFedItem` still checks the item overlaps the
+  intake, and every other rule applies through the same function. Both paths share
+  `getFuelCredit`, so credits are unchanged.
+- **Turned down after restore.** Not expected, since the same checks ran just before. If
+  it happens, `feedGenerator` stores the item again (`TakeNearbyForStorage`), `DropLast`
+  swaps that entry in, starts the drop cooldown and drops it normally. If storing it
+  again fails, the item stays where it was fed and SackSystem warns.
+- **Errors.** `ConsumeHandFedItem` runs in `xpcall`; on an error the bracelet entry is
+  removed anyway, since the fuel may already be credited, so nothing can be fed twice.
+- **Checks.**
+  - [run-fuel-tests.mjs](../../tools/bug-reports/run-fuel-tests.mjs): a hand-fed opening
+    corpse goes in where an untouched one stays out; full generator and pre-victory phase
+    still refuse.
+  - [grinder-tests.luau](../../tools/bug-reports/grinder-tests.luau): `feedGenerator`
+    feeds coal and corpses, never astronauts or food, and keeps the item when the
+    generator declines or the restore fails; `DropLast` skips the drop spot for a fed
+    item; the corpse restorer's `Feed` context keeps the exact spot and the feeder.
+  - [GrinderIntakeRulesTests.luau](../../src/server/Tests/GrinderIntakeRulesTests.luau):
+    `WorldItemPlacementRules.ResolveSegmentEntry`.
+  - Studio (2026-11-07, level 0): the feed geometry, run on the live map from 0.6, 3, 6
+    and 9.5 studs out on every side, fed when facing the generator within reach, never
+    when facing away or sideways, and fell back to a normal drop beyond reach. The server
+    started with no new errors. A real bracelet drop wasn't played: the command bar
+    can't hand out a bracelet.
 
 ## Ore fuel buff (2026-11-06)
 

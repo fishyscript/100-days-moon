@@ -16,7 +16,9 @@ Implements the storage bracelet inventory: storing eligible world items, droppin
 
 `SackRequest { action, item? }` supports StoreDragged, StoreWorldItem, and DropLast; `SackResult { action, reason }` reports the outcome. Server checks include request-window limit, action permission, equipped storage, capacity, cooldown, storable item, and competing drags. WorldItemSystem owns nearby/dragged item validation. Failed drop restoration retains the inventory entry. [SackSystem.luau](../../src/server/Systems/SackSystem.luau), [Network.luau](../../src/shared/Modules/Network.luau)
 
-Per-player tables publish capacity/count/top-item/fuel/raw-Iron attributes. Custom stored kinds use registered restorers. Rejoin take/restore/release APIs exist; player removal spills remaining entries. No direct datastore write occurs here. [SackSystem.luau](../../src/server/Systems/SackSystem.luau)
+DropLast feeds fuel (a fuel-carrying world item or a corpse) straight into the generator when the player faces it within drop reach: `feedGenerator` asks `ShieldGenerator.ResolveHandFeedPosition`, restores the item there with context `Feed` and hands it to `ConsumeHandFedItem`. Anything else, or a feed the generator declines, drops normally (added 2026-11-07, [ShieldGenerator](ShieldGenerator.md#bracelet-drops-at-the-generator-2026-11-07)). [SackSystem.luau](../../src/server/Systems/SackSystem.luau)
+
+Per-player tables publish capacity/count/top-item/fuel/raw-Iron attributes. Custom stored kinds use registered restorers: `(item, position, context, player?) -> BasePart?`, returning the restored world-item handle, or nil to keep the entry stored. Contexts are `Drop` (re-fit to the player's drop spot), `Spill` (exact spot, no dropper) and `Feed` (exact spot, the player is the dropper). Rejoin take/restore/release APIs exist; player removal spills remaining entries. No direct datastore write occurs here. [SackSystem.luau](../../src/server/Systems/SackSystem.luau)
 
 ## Config
 

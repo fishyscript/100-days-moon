@@ -40,4 +40,24 @@ function ShopLink.OnOpen(callback: (string) -> ()): () -> ()
 	end
 end
 
+-- The shop's "!" rule (an unbought Starter Pack or deal the player hasn't
+-- looked at this session), for the LobbyHUD Shop button's AlertF.
+local alertChanged = Instance.new("BindableEvent")
+local alert = false
+
+function ShopLink.SetAlert(value: boolean)
+	if alert ~= value then
+		alert = value
+		alertChanged:Fire(value)
+	end
+end
+
+function ShopLink.GetAlert(): boolean
+	return alert
+end
+
+function ShopLink.OnAlertChanged(callback: (boolean) -> ()): RBXScriptConnection
+	return alertChanged.Event:Connect(callback)
+end
+
 return table.freeze(ShopLink)

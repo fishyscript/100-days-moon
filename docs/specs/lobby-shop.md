@@ -460,6 +460,7 @@ New `src/shared/Config/ShopConfig.luau`, exposed as `GameConfig.SHOP`
 | `POLICY_RETRIES` | 3 | |
 | `DELIVERY_TIMEOUT_SECONDS` | 15 | Client "will arrive shortly" message. |
 | `UI` | GUI names, durations (open 0.2 s Back Out, close 0.12 s, tab fade 0.12 s, press 0.08 s, balance count-up 0.4 s), easing | |
+| `UI.MOTION` | the looping and pop-in tweens in the [Motion table](#ui-handoff) | Alert pulse, ray spin, icon bob, glint twinkle, burst wobble, buy sweep, ribbon drop, timer urgency (under 3600 s), card cascade. |
 | `COPY` | every player-facing string in this spec | |
 
 Codes live in the server-only `ShopCodes.luau`:
@@ -482,7 +483,7 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
   ShopF                         -- centred; 94% of the screen; aspect 2.13; max 1400 wide
     CurrencyH (UIListLayout)    -- over the dimmed world, top right, like ClassUI.CurrencyH
       CoinsH (ImageLabel, currency bar)
-        CoinsValueT, Icon
+        CoinsValueT, Icon, PlusB  -- PlusB opens the Coins page
       LuckyH (ImageLabel)       -- hidden while restricted
         LuckyValueT, Icon
     TabsF
@@ -490,7 +491,7 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
         Top
           T ("Shop"), T2 ("Pick a Section"), Arrows
         TabsH (UIListLayout)
-          FeaturedB / CoinsB / PassesB / LuckyB / CodesB   -- ImageButton, class-row art; Icon, T
+          FeaturedB / CoinsB / PassesB / LuckyB / CodesB   -- ImageButton, class-row art; Icon, T, AlertF (T)
     PageF
       Holder (ImageLabel, paper)
         Top
@@ -499,30 +500,49 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
         PagesH                  -- one page visible at a time
           FeaturedF
             StarterH            -- hidden once bought
-              HeadH: NameT, OnceT
-              MidH: Icon, TextH (ContentsT, ValueH (ValueT))
-              BuyB (Robux, T)
+              BackH: Rays, Pattern, Shine, Shadow
+              HeadH: NameT
+              MidH: Icon, TextH (ContentsT)
+              BuyB (Robux, T, Sweep)
+              RibbonH (T)       -- "ONE TIME ONLY"
+              BurstH (Burst, T) -- "3x VALUE"
+              GlintH: Glint1, Glint2, Glint3
+              AlertF (T)
             DealH
-              HeadH: NameT, TimerT
+              BackH: Rays, Pattern, Shine, Shadow
+              HeadH: NameT, TimerH (Icon, TimerT)
               MidH: Icon, TextH (ContentsT, CompareT)
-              BuyB (Robux, T)
+              BuyB (Robux, T, Sweep)
               BoughtT           -- replaces BuyB once bought today
+              RibbonH (T)       -- "NEW TODAY!"
+              BurstH (Burst, T) -- e.g. "2.4x COINS"
+              GlintH: Glint1, Glint2, Glint3
+              AlertF (T)
           CoinsF (UIListLayout)
             ItemTemplateH (Visible=false)   -- cloned per pack
-              Body: NameT, Icon, AmountH (Coin, AmountT), BonusH (T)
-              BuyB (Robux, T)
-              BestValueH (T)    -- the best-value pack only
+              BackH: Rays (best value only), Pattern, Shine, Shadow
+              Body: NameT, Icon, AmountH (Coin, AmountT)
+              BuyB (Robux, T, Sweep)
+              BurstH (Burst, T) -- bonus, e.g. "+20%"; hidden for the Pouch
+              RibbonH (T)       -- "POPULAR" (Cargo Pod) or "BEST VALUE" (ISS Shipment)
+              GlintH: Glint1, Glint2, Glint3
           PassesF (UIListLayout)
             PassTemplateH (Visible=false)
+              BackH: Pattern, Shine, Shadow
               Body: Icon, NameT, DescT
-              BuyB (Robux, T), OwnedT (T)
+              BuyB (Robux, T, Sweep), OwnedT (T)
+              RibbonH (T)       -- "POPULAR" on 2x Coins
+              GlintH: Glint1, Glint2, Glint3
           LuckyF                -- hidden while restricted
             InfoT
             RowH
               ItemsHolder (UIListLayout)
                 LuckyTemplateH (Visible=false)
-                  Body: Icon, AmountT, DiscountH (T)
-                  BuyB (Robux, T)
+                  BackH: Pattern, Shine, Shadow
+                  Body: Icon, AmountT
+                  BuyB (Robux, T, Sweep)
+                  BurstH (Burst, T) -- discount, e.g. "18% OFF"
+                  GlintH: Glint1, Glint2, Glint3
               OddsH
                 HeadH: T, NormalT, LuckyT
                 ChanceTemplateH (Visible=false): ClassNameT, NormalT, LuckyT
@@ -562,9 +582,53 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
     transparency 0.6. Only `StarterH`, `DealH` and the best-value pack have
     them. They can turn slowly as motion polish, and stop with reduced
     motion.
-- **Motion:** open and close, tab fade, press feedback and the balance
-  count-up, using `ShopConfig.UI` values. Nothing blocks input, and reduced
-  motion jumps to the end.
+- **Attention pieces** (human, chat, 2026-11-07: "make it pop more…
+  red exclamation marks and leave potential for tweens"):
+  - **`AlertF`:** a red circle (`#FF3B3B`, navy `#040435` stroke) with a
+    white "!".
+    - `StarterH.AlertF` shows while the Starter Pack is unbought.
+    - `DealH.AlertF` shows while today's deal is unbought.
+    - `FeaturedB.AlertF` shows until the player opens the Featured page in
+      this session, while there's an unbought Starter Pack or deal.
+    - The LobbyHUD Shop button gets the same alert, `ShopBH.AlertF`, by the
+      same rule. That's a `LobbyHUDController` hookup.
+    - The "seen" flag is client memory only; nothing is saved.
+  - **`RibbonH`:** a red (`#E5243B`, white text) or gold (`#FFD31F`, navy
+    text) tag with a navy stroke, centred over the card's top edge.
+  - **`BurstH`:** a white starburst image with a navy outline, tinted with
+    `ImageColor3` (yellow for bonuses and discounts, red for the Starter
+    Pack), tilted −12°.
+  - **`GlintH`:** three white sparkle images over the icon.
+  - **`Shadow`:** a soft black oval under the icon, at transparency 0.72.
+  - **`Sweep`:** a white band inside each `BuyB`, made with a `UIGradient`
+    and moved by its `Offset`. `BuyB` clips it. It's not a rotated frame,
+    because Roblox doesn't clip rotated children.
+  - **`TimerH`:** a dark pill with the clock icon and "Ends in 5h 12m".
+- **Motion:** every tween uses `TweenService`, with values in
+  `ShopConfig.UI.MOTION`. Nothing blocks input. The Figma "Motion (what can
+  tween)" frame numbers each one.
+
+  | # | Layer | Tween |
+  |---|-------|-------|
+  | 1 | `AlertF` | Pulse: scale 1 → 1.2 → 1 (0.3 s Back Out each way) every 1.6 s, with a ±10° wiggle. |
+  | 2 | `Rays` | Spin 360° every 14 s, linear, looping. |
+  | 3 | `Icon` (featured and best-value cards) | Bob 4 px up and back, 1.6 s Sine InOut, looping. `Shadow` shrinks to 85% at the top. |
+  | 4 | `Glint1`–`Glint3` | Twinkle: size 0 → full → 0 with a 90° turn in 0.7 s. Each waits a random 1.5–3 s. |
+  | 5 | `BurstH` | Wobble −12° ↔ −4°, 1.2 s Sine InOut, looping. Pops in (scale 0 → 1.15 → 1) when its page opens. |
+  | 6 | `BuyB.Sweep` | `UIGradient.Offset` −1 → 1 in 0.6 s, every 3 s, 0.3 s apart per button. |
+  | 7 | `RibbonH` | Drops in 8 px with Back Out, 0.25 s, when its page opens. |
+  | 8 | `TimerH` | Ticks each second. Under 1 hour it turns red (`#E5243B`) and pulses 1 → 1.06 each second. |
+  | 9 | Cards | On a page switch, fade in and rise 10 px, 0.2 s Back Out, 0.04 s apart. |
+  | 10 | `CoinsH`, `LuckyH` | On a grant, the number counts up in 0.4 s and the icon pops 1.25 → 1. |
+  | 11 | Tabs | Press scales to 0.95 in 0.08 s. The newly selected tab's icon pops 1.2 → 1. |
+  | 12 | Open and close | The panels fade and scale in (0.2 s Back Out) and out (0.12 s). |
+
+  - **Loops** run only while the shop is open, and only on the visible
+    page. Closing or switching pages cancels them.
+  - **Reduced motion:** no loops and no pop-ins; everything shows in its
+    end state.
+  - **No per-frame work:** `Rays` and the bob are looping tweens, not
+    `RenderStepped` code.
 
 ### Figma draft (2026-11-07)
 
@@ -596,6 +660,12 @@ for the human's review.
   background bullet under [UI handoff](#ui-handoff). The pattern and ray
   sources are `bg-pattern.svg` and `bg-rays.svg` in the icon folder, and
   their PNGs are in the "Icon images" row.
+- **Pop pass** after the second review: red "!" alerts, ribbons, burst
+  stickers, glints, icon shadows, buy-button sweeps, the deal countdown pill
+  and the coin "+". It also adds a mock of the LobbyHUD Shop button with
+  its alert, and a motion map that numbers every tween (see the attention
+  and motion bullets under [UI handoff](#ui-handoff)). The new sources are
+  `fx-burst.svg`, `fx-glint.svg` and `icon-clock.svg`.
 
 ## Tests
 

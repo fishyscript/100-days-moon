@@ -15,7 +15,8 @@ export type ProductDefinition = {
 	lucky: number,
 	basePrice: number,
 	nameText: string,
-	-- Text on the card's burst sticker (bonus, discount or value).
+	-- Coin and Lucky packs only: the bonus or discount on the card's burst
+	-- sticker. The Featured cards have none (human, chat, 2026-11-07).
 	burstText: string?,
 	-- Deals only: the grey comparison line under the contents.
 	compareText: string?,
@@ -53,7 +54,6 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		lucky = 3,
 		basePrice = 99,
 		nameText = "Starter Pack",
-		burstText = "3x\nVALUE",
 		icon = "rbxassetid://113049775651254",
 	}),
 	DealCoinsSmall = product({
@@ -63,7 +63,6 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		lucky = 0,
 		basePrice = 49,
 		nameText = "300 Coins",
-		burstText = "2.4x\nCOINS",
 		compareText = "Usually 125 Coins\nfor the same price",
 		icon = "rbxassetid://128092378212953",
 	}),
@@ -74,7 +73,6 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		lucky = 5,
 		basePrice = 99,
 		nameText = "5 Lucky Rerolls",
-		burstText = "17%\nOFF",
 		compareText = "Usually 119 Robux",
 		icon = "rbxassetid://128092378212953",
 	}),
@@ -85,7 +83,6 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		lucky = 0,
 		basePrice = 99,
 		nameText = "650 Coins",
-		burstText = "2.4x\nCOINS",
 		compareText = "Usually 275 Coins\nfor the same price",
 		icon = "rbxassetid://128092378212953",
 	}),
@@ -96,7 +93,6 @@ local PRODUCTS: { [string]: ProductDefinition } = {
 		lucky = 2,
 		basePrice = 99,
 		nameText = "400 Coins + 2 Lucky",
-		burstText = "+2\nLUCKY",
 		compareText = "Usually 275 Coins\nfor the same price",
 		icon = "rbxassetid://128092378212953",
 	}),
@@ -231,6 +227,7 @@ return table.freeze({
 	LUCKY_COIN_VALUE = 75,
 	RECEIPT_HISTORY_MAX = 100,
 	MAX_PURCHASE_ID_BYTES = 100,
+	-- ShopNetwork and ClassNetwork send the count as a uint16: keep it under 65536.
 	MAX_LUCKY_REROLLS = 9999,
 	-- Redeeming stops here rather than dropping old codes (a dropped code could be reused).
 	MAX_REDEEMED_CODES = 200,

@@ -225,6 +225,12 @@ For a restricted player:
 - Lucky Rerolls already saved stay saved, unused, until the policy allows
   them.
 
+While the check hasn't answered yet (the first seconds after join), the
+reroll buttons are hidden and a roll gets `Wait`, but the day's stock still
+applies: the "buy any class" rule needs a known ban. Added after the step-4
+review (2026-11-07); see
+[LobbyClassShopSystem](../systems/LobbyClassShopSystem.md#lucky-rerolls-and-regions-2026-11-07).
+
 ## What players see
 
 - **Opening:**
@@ -507,7 +513,6 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
               MidH: Icon, TextH (ContentsH: LineH per item (Bullet, T))
               BuyB (Robux, T, Sweep)
               RibbonH (T)       -- "ONE TIME ONLY"
-              BurstH (Burst, T) -- "3x VALUE"
               GlintH: Glint1, Glint2, Glint3
               AlertF (T)
             DealH
@@ -517,7 +522,6 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
               BuyB (Robux, T, Sweep)
               BoughtT           -- replaces BuyB once bought today
               RibbonH (T)       -- "NEW TODAY!"
-              BurstH (Burst, T) -- e.g. "2.4x COINS"
               GlintH: Glint1, Glint2, Glint3
               AlertF (T)
           CoinsF (UIListLayout)
@@ -597,9 +601,11 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
     - The "seen" flag is client memory only; nothing is saved.
   - **`RibbonH`:** a red (`#E5243B`, white text) or gold (`#FFD31F`, navy
     text) tag with a navy stroke, centred over the card's top edge.
-  - **`BurstH`:** a white starburst image with a navy outline, tinted with
-    `ImageColor3` (yellow for bonuses and discounts, red for the Starter
-    Pack), tilted −12°. Its spikes are shallow (inner radius 50 of 58) so
+  - **`BurstH`:** a white starburst image with a navy outline, tinted
+    yellow with `ImageColor3`, tilted −12°, on the coin and Lucky pack cards
+    only. The Starter Pack and Daily Deal cards had "3x VALUE" and "2.4x
+    COINS" stickers; the human had them removed ("I don't like them", chat,
+    2026-11-07). Its spikes are shallow (inner radius 50 of 58) so
     the text keeps clear of the outline (human, chat, 2026-11-07).
   - **Contents bullets:** each line of the Starter Pack and Daily Deal
     contents is a `LineH` with an icon as its `Bullet`: a coin for coins and

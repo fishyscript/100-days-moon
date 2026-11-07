@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ClassStockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
+local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 
 export type PlayerSettings = {
 	ReducedHudMotion: boolean,
@@ -58,6 +59,8 @@ export type PlayerProfileData = {
 	PendingRunRecap: PendingRunRecap?,
 	-- Items & Aliens Index; added without a SchemaVersion bump (Reconcile fills it).
 	Index: IndexRules.IndexData,
+	-- Lobby shop (docs/specs/lobby-shop.md); also added by Reconcile without a bump.
+	Shop: ShopRules.ShopData,
 }
 
 local function createSettings(): PlayerSettings
@@ -107,6 +110,7 @@ local function create(): PlayerProfileData
 		RecentAcknowledgedRunRecapIds = {},
 		PendingRunRecap = nil,
 		Index = IndexRules.CreateEmpty(),
+		Shop = ShopRules.CreateDefault(),
 	}
 end
 

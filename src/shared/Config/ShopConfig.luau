@@ -1,0 +1,271 @@
+--!strict
+
+-- Lobby shop catalog and tuning (docs/specs/lobby-shop.md). The Robux price
+-- shown in the shop is read live from MarketplaceService; `basePrice` only
+-- records what to enter on the Creator Dashboard. A product or pass whose id
+-- is 0 hasn't been created yet and stays hidden.
+
+export type ProductKind = "Starter" | "Deal" | "Coins" | "Lucky"
+export type RibbonKind = "Popular" | "BestValue"
+
+export type ProductDefinition = {
+	productId: number,
+	kind: ProductKind,
+	coins: number,
+	lucky: number,
+	basePrice: number,
+	nameText: string,
+	-- Text on the card's burst sticker (bonus, discount or value).
+	burstText: string?,
+	-- Deals only: the grey comparison line under the contents.
+	compareText: string?,
+	ribbon: RibbonKind?,
+	-- rbxassetid of the card icon; filled in once the icons are uploaded.
+	icon: string,
+}
+
+export type PassDefinition = {
+	passId: number,
+	basePrice: number,
+	nameText: string,
+	descText: string,
+	-- Server-set player attribute that marks ownership in both places.
+	attribute: string,
+	coinMultiplier: number?,
+	extraBraceletSlots: number?,
+	ribbon: RibbonKind?,
+	icon: string,
+}
+
+local function product(value: ProductDefinition): ProductDefinition
+	return table.freeze(value)
+end
+
+local function pass(value: PassDefinition): PassDefinition
+	return table.freeze(value)
+end
+
+local PRODUCTS: { [string]: ProductDefinition } = {
+	StarterPack = product({
+		productId = 0,
+		kind = "Starter",
+		coins = 750,
+		lucky = 3,
+		basePrice = 99,
+		nameText = "Starter Pack",
+		burstText = "3x\nVALUE",
+		icon = "rbxassetid://113049775651254",
+	}),
+	DealCoinsSmall = product({
+		productId = 0,
+		kind = "Deal",
+		coins = 300,
+		lucky = 0,
+		basePrice = 49,
+		nameText = "300 Coins",
+		burstText = "2.4x\nCOINS",
+		compareText = "Usually 125 Coins\nfor the same price",
+		icon = "rbxassetid://128092378212953",
+	}),
+	DealLucky = product({
+		productId = 0,
+		kind = "Deal",
+		coins = 0,
+		lucky = 5,
+		basePrice = 99,
+		nameText = "5 Lucky Rerolls",
+		burstText = "17%\nOFF",
+		compareText = "Usually 119 Robux",
+		icon = "rbxassetid://128092378212953",
+	}),
+	DealCoinsLarge = product({
+		productId = 0,
+		kind = "Deal",
+		coins = 650,
+		lucky = 0,
+		basePrice = 99,
+		nameText = "650 Coins",
+		burstText = "2.4x\nCOINS",
+		compareText = "Usually 275 Coins\nfor the same price",
+		icon = "rbxassetid://128092378212953",
+	}),
+	DealMixed = product({
+		productId = 0,
+		kind = "Deal",
+		coins = 400,
+		lucky = 2,
+		basePrice = 99,
+		nameText = "400 Coins + 2 Lucky",
+		burstText = "+2\nLUCKY",
+		compareText = "Usually 275 Coins\nfor the same price",
+		icon = "rbxassetid://128092378212953",
+	}),
+	CoinsPouch = product({
+		productId = 0,
+		kind = "Coins",
+		coins = 125,
+		lucky = 0,
+		basePrice = 49,
+		nameText = "Pouch",
+		icon = "rbxassetid://84725986180129",
+	}),
+	CoinsCrate = product({
+		productId = 0,
+		kind = "Coins",
+		coins = 275,
+		lucky = 0,
+		basePrice = 99,
+		nameText = "Supply Crate",
+		burstText = "+10%",
+		icon = "rbxassetid://88987651551864",
+	}),
+	CoinsPod = product({
+		productId = 0,
+		kind = "Coins",
+		coins = 750,
+		lucky = 0,
+		basePrice = 249,
+		nameText = "Cargo Pod",
+		burstText = "+20%",
+		ribbon = "Popular",
+		icon = "rbxassetid://76551818692329",
+	}),
+	CoinsFreighter = product({
+		productId = 0,
+		kind = "Coins",
+		coins = 1600,
+		lucky = 0,
+		basePrice = 499,
+		nameText = "Freighter",
+		burstText = "+28%",
+		icon = "rbxassetid://108968430382837",
+	}),
+	CoinsShipment = product({
+		productId = 0,
+		kind = "Coins",
+		coins = 3400,
+		lucky = 0,
+		basePrice = 999,
+		nameText = "ISS Shipment",
+		burstText = "+36%",
+		ribbon = "BestValue",
+		icon = "rbxassetid://79929031731801",
+	}),
+	Lucky1 = product({
+		productId = 0,
+		kind = "Lucky",
+		coins = 0,
+		lucky = 1,
+		basePrice = 29,
+		nameText = "x1",
+		icon = "rbxassetid://112700250179635",
+	}),
+	Lucky5 = product({
+		productId = 0,
+		kind = "Lucky",
+		coins = 0,
+		lucky = 5,
+		basePrice = 119,
+		nameText = "x5",
+		burstText = "18%\nOFF",
+		icon = "rbxassetid://73711962476448",
+	}),
+	Lucky15 = product({
+		productId = 0,
+		kind = "Lucky",
+		coins = 0,
+		lucky = 15,
+		basePrice = 299,
+		nameText = "x15",
+		burstText = "31%\nOFF",
+		icon = "rbxassetid://107907097149604",
+	}),
+}
+
+local PASSES: { [string]: PassDefinition } = {
+	TwoTimesCoins = pass({
+		passId = 0,
+		basePrice = 349,
+		nameText = "2x Coins",
+		descText = "Doubles the coins you earn in runs from rescues and supply caches.",
+		attribute = "ShopPass_TwoTimesCoins",
+		coinMultiplier = 2,
+		ribbon = "Popular",
+		icon = "rbxassetid://76897957732290",
+	}),
+	VIP = pass({
+		passId = 0,
+		basePrice = 249,
+		nameText = "VIP",
+		descText = "A gold VIP tag in the lobby and +10% coins from runs.",
+		attribute = "ShopPass_VIP",
+		coinMultiplier = 1.1,
+		icon = "rbxassetid://72080051492745",
+	}),
+	BraceletSlot = pass({
+		passId = 0,
+		basePrice = 199,
+		nameText = "+1 Bracelet Slot",
+		descText = "One more storage slot on every bracelet tier.",
+		attribute = "ShopPass_BraceletSlot",
+		extraBraceletSlots = 1,
+		icon = "rbxassetid://86643656193484",
+	}),
+}
+
+return table.freeze({
+	ENABLED = true,
+	TABS = table.freeze({ "Featured", "Coins", "Passes", "Lucky", "Codes" }),
+	PRODUCTS = table.freeze(PRODUCTS),
+	STARTER_PACK = "StarterPack",
+	-- The Starter Pack's icon where Lucky Rerolls become coins (gift and coins only).
+	STARTER_PACK_RESTRICTED_ICON = "rbxassetid://106233814114728",
+	-- Today's deal is DEAL_POOL[day % #DEAL_POOL + 1], so two days in a row differ.
+	DEAL_POOL = table.freeze({ "DealCoinsSmall", "DealLucky", "DealCoinsLarge", "DealMixed" }),
+	COIN_PACKS = table.freeze({ "CoinsPouch", "CoinsCrate", "CoinsPod", "CoinsFreighter", "CoinsShipment" }),
+	LUCKY_PACKS = table.freeze({ "Lucky1", "Lucky5", "Lucky15" }),
+	PASSES = table.freeze(PASSES),
+	PASS_ORDER = table.freeze({ "TwoTimesCoins", "VIP", "BraceletSlot" }),
+	-- Where paid random items are banned, each Lucky Reroll in a grant becomes
+	-- this many coins (about the coin value of 29 Robux).
+	LUCKY_COIN_VALUE = 75,
+	RECEIPT_HISTORY_MAX = 100,
+	MAX_PURCHASE_ID_BYTES = 100,
+	MAX_LUCKY_REROLLS = 9999,
+	-- Redeeming stops here rather than dropping old codes (a dropped code could be reused).
+	MAX_REDEEMED_CODES = 200,
+	-- Same ceiling PlayerDataService.normalizeData clamps StarDust to.
+	MAX_STAR_DUST = 9_000_000_000_000,
+	CODE = table.freeze({
+		MAX_LENGTH = 24,
+		MAX_INPUT_BYTES = 64,
+		TRIES = 5,
+		WINDOW_SECONDS = 60,
+		COOLDOWN_SECONDS = 1,
+	}),
+	SYNC_COOLDOWN_SECONDS = 0.2,
+	POLICY = table.freeze({ RETRIES = 3, RETRY_SECONDS = 2 }),
+	PASS_CHECK = table.freeze({ RETRIES = 3, RETRY_SECONDS = 2, BACKGROUND_RETRY_SECONDS = 60 }),
+	DELIVERY_TIMEOUT_SECONDS = 15,
+	-- Uploaded 2026-11-07 from the Figma "Roblox export (256 px)" sheet; PNG copies
+	-- are in assets/ui/icons/shop/png/ and the SVG sources one folder up.
+	ART = table.freeze({
+		TAB_FEATURED = "rbxassetid://106778681920590",
+		TAB_COINS = "rbxassetid://122702067758564", -- the lobby artist's coin
+		TAB_PASSES = "rbxassetid://72080051492745",
+		TAB_LUCKY = "rbxassetid://131476459944018",
+		TAB_CODES = "rbxassetid://136206556053391",
+		COIN = "rbxassetid://122702067758564",
+		ROBUX = "rbxassetid://86564482568056", -- the lobby artist's Robux hexagon
+		PLUS = "rbxassetid://93700288202576",
+		LUCKY = "rbxassetid://131476459944018",
+		STAR = "rbxassetid://106778681920590",
+		CLOCK = "rbxassetid://126281429302338",
+		BURST = "rbxassetid://95126250815973",
+		GLINT = "rbxassetid://119296172898183",
+		RAYS = "rbxassetid://86719103207689",
+		PATTERN = "rbxassetid://119525437042782",
+	}),
+	-- Studio only: treat the tester as being in a region that bans paid random items.
+	STUDIO_FORCE_RANDOM_RESTRICTED = false,
+})

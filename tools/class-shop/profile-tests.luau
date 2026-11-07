@@ -975,7 +975,57 @@ if suite == "settings" then
 	)
 	check(data.HasSavedMarker(p, data.GetIndexSaveMarker(0)), "a later save did not cover an earlier revision")
 	check(not data.HasSavedMarker(p, data.GetIndexSaveMarker(indexRevision + 1)), "a future revision confirmed early")
+
+	-- Lobby shop markers (docs/specs/lobby-shop.md): one per purchase and per code,
+	-- confirmed only by a save that holds them.
+	local receiptMarker = data.GetShopReceiptMarker("purchase-1")
+	local codeMarker = data.GetShopCodeMarker("MOON")
+	check(not data.HasSavedMarker(p, receiptMarker), "an unsaved receipt was confirmed")
+	check(
+		data.UpdateShop(p, function(profileData)
+			table.insert(profileData.Shop.ReceiptIds, "purchase-1")
+			profileData.Shop.RedeemedCodes.MOON = true
+			return true
+		end),
+		"shop update did not apply"
+	)
+	check(not data.HasSavedMarker(p, receiptMarker), "an in-memory receipt counted as saved")
+	check(not data.HasSavedMarker(p, codeMarker), "an in-memory code counted as saved")
+	local shopConfirmed = nil
+	taskFixture.spawn(function()
+		shopConfirmed = data.SaveAndConfirm(p, receiptMarker, 0.1)
+	end)
+	advance(0.2)
+	check(shopConfirmed == true and data.HasSavedMarker(p, receiptMarker), "a save holding the receipt did not confirm")
+	check(data.HasSavedMarker(p, codeMarker), "a save holding the code did not confirm it")
+	check(not data.HasSavedMarker(p, data.GetShopReceiptMarker("purchase-2")), "another receipt confirmed")
+	check(not data.HasSavedMarker(p, data.GetShopReceiptMarker("")), "an empty receipt id confirmed")
+	check(not data.HasSavedMarker(p, data.GetShopCodeMarker("STAR")), "another code confirmed")
+	local savedShop = current(p).LastSavedData.Shop
+	current(p).LastSavedData.Shop = nil
+	check(not data.HasSavedMarker(p, receiptMarker), "a save without a Shop table confirmed a receipt")
+	current(p).LastSavedData.Shop = "junk"
+	check(not data.HasSavedMarker(p, codeMarker), "a junk Shop table confirmed a code")
+	current(p).LastSavedData.Shop = savedShop
+	saveMode = "drop"
+	check(
+		data.UpdateShop(p, function(profileData)
+			table.insert(profileData.Shop.ReceiptIds, "purchase-3")
+			return true
+		end),
+		"second shop update did not apply"
+	)
+	local droppedConfirm = nil
+	taskFixture.spawn(function()
+		droppedConfirm = data.SaveAndConfirm(p, data.GetShopReceiptMarker("purchase-3"), 0.1)
+	end)
+	advance(0.2)
+	check(droppedConfirm == false, "a dropped save confirmed a receipt")
+	saveMode = "success"
 	removePlayer(p)
+	check(not data.UpdateShop(p, function()
+		return true
+	end), "a departed player's shop updated")
 
 	-- Retried saves retain telemetry, name every pending setting, and stop once durable.
 	local events = {}

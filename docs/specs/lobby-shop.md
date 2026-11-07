@@ -401,9 +401,9 @@ only `ProcessReceipt` grants.
 
 | Packet | Direction | Payload | Validation |
 |--------|-----------|---------|------------|
-| `ShopRequest` | client → lobby | `{ action: uint8, requestId: uint32, code: string }`; `Sync = 1`, `Redeem = 2` | Nil player rejected. Profile must be ready. `requestId` must be non-zero. Sync has a 0.2 s cooldown, like the class shop. Redeem has a 1 s cooldown and at most 5 tries per 60 s. `code` is cut at 64 bytes, then normalized, and rejected if it's longer than 24 characters or has characters outside A-Z and 0-9. Unknown, expired and used codes return a result code. Nothing else from the client is read. |
+| `ShopRequest` | client → lobby | `{ action: uint8, requestId: uint32, code: string }`; `Sync = 1`, `Redeem = 2` | Nil player rejected. Profile must be ready. `requestId` must be non-zero. Sync has a 0.2 s cooldown, like the class shop. Redeem has a 1 s cooldown and at most 5 tries per 60 s. `code` is cut at 64 bytes, then normalized, and rejected if it's longer than 24 characters or has characters outside A-Z and 0-9. Unknown, expired and used codes return a result code. While the region check hasn't answered, Redeem answers `NotReady` without using a try. Nothing else from the client is read. `ShopConfig.ENABLED` turns requests off; receipts always run. |
 | `ShopSnapshot` | lobby → owner | `{ revision: uint32, starDust: float64, luckyRerolls: uint16, starterBought: bool, dealKey: string, dealBought: bool, nextResetAt: float64, randomRestricted: bool, ownedPasses: { string } }` | Server-built from the profile and the pass attributes. |
-| `ShopResult` | lobby → owner | `{ requestId: uint32, result: uint8, productKey: string, coins: uint32, lucky: uint16 }` | `requestId` is 0 for a purchase grant, or the Redeem request's id. Results: `Granted`, `AlreadyUsed`, `Expired`, `Invalid`, `RateLimited`, `NotReady`, `SaveFailed`. |
+| `ShopResult` | lobby → owner | `{ requestId: uint32, result: uint8, productKey: string, coins: float64, lucky: uint16 }` | `requestId` is 0 for a purchase grant, or the Redeem request's id. Results: `Granted`, `AlreadyUsed`, `Expired`, `Invalid`, `RateLimited`, `NotReady`, `SaveFailed`. |
 
 ## Data saved
 
@@ -443,21 +443,22 @@ New `src/shared/Config/ShopConfig.luau`, exposed as `GameConfig.SHOP`
 |-----|-------|---------|
 | `ENABLED` | true | Master switch. |
 | `TABS` | Featured, Coins, Passes, Lucky, Codes | Tab order. |
-| `PRODUCTS` | `[key] = { productId, coins, lucky, nameText, bonusText?, bestValue? }` | The 13 products above. `productId = 0` hides one. |
+| `PRODUCTS` | `[key] = { productId, kind, coins, lucky, basePrice, nameText, burstText?, compareText?, ribbon?, icon }` | The 13 products above. `productId = 0` hides one. |
 | `COIN_PACKS`, `LUCKY_PACKS` | ordered keys | Display order. |
 | `STARTER_PACK` | `"StarterPack"` | |
 | `DEAL_POOL` | the four deal keys | Rotation order. |
-| `PASSES` | `[key] = { passId, nameText, descText, attribute }` | The 3 passes. |
-| `COIN_MULTIPLIERS` | `TwoTimesCoins = 2`, `VIP = 1.1` | Run-coin multipliers. |
-| `BRACELET_EXTRA_SLOTS` | 1 | |
+| `PASSES` | `[key] = { passId, basePrice, nameText, descText, attribute, coinMultiplier?, extraBraceletSlots?, ribbon?, icon }` | The 3 passes; 2x Coins `coinMultiplier = 2`, VIP `1.1`, the bracelet pass `extraBraceletSlots = 1`. |
 | `LUCKY_COIN_VALUE` | 75 | Restricted-region conversion. |
-| `DAY_SECONDS` | 86400 | Through a new shared `UtcDay` helper, which `ClassStockRules` and the later Daily Rewards use too. |
+| `PASS_ORDER`, `STARTER_PACK_RESTRICTED_ICON`, `ART` | | Display order, the coin-only Starter icon, and the uploaded image ids. The day length lives in the shared `UtcDay` helper (86 400 s, the same as the class stock). |
 | `RECEIPT_HISTORY_MAX` | 100 | |
+| `MAX_PURCHASE_ID_BYTES` | 100 | Longest accepted PurchaseId. |
+| `MAX_STAR_DUST` | 9 000 000 000 000 | The same ceiling `normalizeData` uses. |
 | `MAX_LUCKY_REROLLS` | 9999 | |
 | `MAX_REDEEMED_CODES` | 200 | |
 | `CODE` | `MAX_LENGTH = 24`, `TRIES = 5`, `WINDOW_SECONDS = 60`, `COOLDOWN_SECONDS = 1` | |
 | `SYNC_COOLDOWN_SECONDS` | 0.2 | |
-| `POLICY_RETRIES` | 3 | |
+| `POLICY`, `PASS_CHECK` | 3 tries, 2 s apart; passes then retry every 60 s | Region and pass ownership checks. |
+| `STUDIO_FORCE_RANDOM_RESTRICTED` | false | Studio only: test restricted mode. |
 | `DELIVERY_TIMEOUT_SECONDS` | 15 | Client "will arrive shortly" message. |
 | `UI` | GUI names, durations (open 0.2 s Back Out, close 0.12 s, tab fade 0.12 s, press 0.08 s, balance count-up 0.4 s), easing | |
 | `UI.MOTION` | the looping and pop-in tweens in the [Motion table](#ui-handoff) | Alert pulse, ray spin, icon bob, glint twinkle, burst wobble, buy sweep, ribbon drop, timer urgency (under 3600 s), card cascade. |

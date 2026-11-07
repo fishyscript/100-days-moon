@@ -11,6 +11,7 @@ local ClassStockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules
 local ClassRules = require(ReplicatedStorage.Shared.Modules.ClassRules)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
+local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 local RunSettlementRules = require(ReplicatedStorage.Shared.Modules.RunSettlementRules)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
 local ProfileStore = require(ServerScriptService.ServerShared.Vendor.ProfileStore)
@@ -65,6 +66,10 @@ local PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX = "PendingRunRecapCleared:"
 local PENDING_RECAP_SAVE_MARKER_PREFIX = "PendingRunRecap:"
 local CLASS_REVISION_SAVE_MARKER_PREFIX = "ClassRevision:"
 local INDEX_REVISION_SAVE_MARKER_PREFIX = "IndexRevision:"
+-- One marker per purchase and per code, never a revision: receipts and code
+-- redeems can each change the Shop table while an earlier save is pending.
+local SHOP_RECEIPT_SAVE_MARKER_PREFIX = "ShopReceipt:"
+local SHOP_CODE_SAVE_MARKER_PREFIX = "ShopCode:"
 local TUTORIAL_OBSERVED_SAVE_MARKER_PREFIX = "TutorialObserved:"
 local rawStore = ProfileStore.New(PROFILE.STORE_NAME, ProfileTemplate.Create())
 local profileStore = if RunService:IsStudio() then rawStore.Mock else rawStore
@@ -190,6 +195,7 @@ local function normalizeData(data: any): PlayerProfileData?
 		data.RecentAcknowledgedRunRecapIds = {}
 	end
 	data.Index = IndexRules.Normalize(data.Index)
+	data.Shop = ShopRules.Normalize(data.Shop)
 
 	data.SchemaVersion = PROFILE.SCHEMA_VERSION
 	data.Currencies.StarDust = finiteInteger(data.Currencies.StarDust, 0, 9_000_000_000_000)
@@ -498,6 +504,25 @@ function PlayerDataService.GetIndexSaveMarker(revision: number): string
 	return `{INDEX_REVISION_SAVE_MARKER_PREFIX}{revision}`
 end
 
+-- Edits the live profile for the lobby shop: the mutator gets the whole profile
+-- (coins live in Currencies, the rest in Shop) and returns whether it changed
+-- anything. Never yields; callers confirm the save with a shop marker.
+function PlayerDataService.UpdateShop(player: Player, mutator: (PlayerProfileData) -> boolean): boolean
+	local profile = profiles[player]
+	if player.Parent ~= Players or profile == nil or not profile:IsActive() then
+		return false
+	end
+	return mutator(profile.Data :: PlayerProfileData)
+end
+
+function PlayerDataService.GetShopReceiptMarker(purchaseId: string): string
+	return `{SHOP_RECEIPT_SAVE_MARKER_PREFIX}{purchaseId}`
+end
+
+function PlayerDataService.GetShopCodeMarker(code: string): string
+	return `{SHOP_CODE_SAVE_MARKER_PREFIX}{code}`
+end
+
 function PlayerDataService.UpdateTutorial(player: Player, mutator: (any) -> boolean): boolean
 	local data = PlayerDataService.GetProfileData(player)
 	if data == nil then
@@ -666,6 +691,12 @@ local function savedDataHasMarker(lastSavedData: any, marker: SaveMarker?): bool
 			and type(savedIndex) == "table"
 			and type(savedIndex.Revision) == "number"
 			and savedIndex.Revision >= expectedRevision
+	end
+	if string.sub(marker, 1, #SHOP_RECEIPT_SAVE_MARKER_PREFIX) == SHOP_RECEIPT_SAVE_MARKER_PREFIX then
+		return ShopRules.SavedHasReceipt(lastSavedData.Shop, string.sub(marker, #SHOP_RECEIPT_SAVE_MARKER_PREFIX + 1))
+	end
+	if string.sub(marker, 1, #SHOP_CODE_SAVE_MARKER_PREFIX) == SHOP_CODE_SAVE_MARKER_PREFIX then
+		return ShopRules.SavedHasCode(lastSavedData.Shop, string.sub(marker, #SHOP_CODE_SAVE_MARKER_PREFIX + 1))
 	end
 	if string.sub(marker, 1, #CLASS_REVISION_SAVE_MARKER_PREFIX) == CLASS_REVISION_SAVE_MARKER_PREFIX then
 		local expectedRevision = tonumber(string.sub(marker, #CLASS_REVISION_SAVE_MARKER_PREFIX + 1))

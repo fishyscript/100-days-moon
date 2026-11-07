@@ -21,6 +21,9 @@ const files = {
   RunSettlementRules: 'src/shared/Modules/RunSettlementRules.luau',
   ProfileMutationRules: 'src/server-shared/Data/ProfileMutationRules.luau',
   ProfileTemplate: 'src/server-shared/Data/ProfileTemplate.luau',
+  ShopConfig: 'src/shared/Config/ShopConfig.luau',
+  ShopRules: 'src/shared/Modules/ShopRules.luau',
+  UtcDay: 'src/shared/Modules/UtcDay.luau',
   PlayerDataService: 'src/server-shared/Data/PlayerDataService.luau',
 };
 const suite = process.argv[2] ?? 'data';

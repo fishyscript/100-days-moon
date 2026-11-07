@@ -169,6 +169,83 @@ function WorldItemReleaseRulesTests.Run(): TestReport
 	}), "invalid grace configuration restored collision")
 	casesTested += 6
 
+	-- The releasing client blends its stand-in into the real item only once its prediction has
+	-- landed and the real item has come down to the landing or come to rest (or is pinned).
+	local handoff: WorldItemReleaseRules.HandoffConfig =
+		{ minSeconds = 0.12, catchUpStuds = 0.5, settleSeconds = 0.1, stillSeconds = 0.4, stillAnyHeightSeconds = 0.8 }
+	local function canHandOff(
+		sinceAck: number?,
+		landed: boolean,
+		pinned: boolean,
+		heightAbove: number,
+		sinceSlow: number?
+	): boolean
+		return WorldItemReleaseRules.CanHandOff(sinceAck, landed, pinned, heightAbove, sinceSlow, handoff)
+	end
+	expect(not canHandOff(nil, true, false, 0, 1), "handed off before the server replied")
+	expect(not canHandOff(0.05, true, false, 0, 1), "handed off before the minimum wait after the reply")
+	expect(canHandOff(0.2, false, true, 3, nil), "an item the server holds anchored was not handed off")
+	expect(not canHandOff(0.05, false, true, 3, nil), "a pinned item handed off before the minimum wait")
+	expect(not canHandOff(0.5, false, false, 0, 1), "handed off before the prediction landed")
+	expect(
+		not canHandOff(0.3, true, false, 0.3, nil),
+		"handed off to a real item not yet seen moving (still waiting at the release point)"
+	)
+	expect(canHandOff(0.5, true, false, 0.1, nil), "an item set down at rest stayed hidden past the still time")
+	expect(
+		not canHandOff(0.5, true, false, 2, nil),
+		"handed off to a real item still waiting to fall from high above the landing"
+	)
+	expect(canHandOff(0.9, true, false, 2, nil), "an item set down on a ledge stayed hidden past the long still time")
+	expect(not canHandOff(0.5, true, false, 2.4, 0), "handed off while the real item was still falling")
+	expect(canHandOff(0.5, true, false, 0.4, 0), "a real item down at the landing was not handed off")
+	expect(canHandOff(0.5, true, false, -0.3, 0), "a real item that came down below the landing was not handed off")
+	expect(canHandOff(0.5, true, false, 1.2, 0.2), "a real item at rest higher up a slope was not handed off")
+	expect(not canHandOff(0.5, true, false, 1.2, 0.05), "handed off to a real item still moving above the landing")
+	expect(not canHandOff(0 / 0, true, false, 0, 1), "NaN time since the reply handed off")
+	expect(not canHandOff(0.5, true, false, 0 / 0, 1), "NaN height handed off")
+	expect(not canHandOff(0.5, true, false, 2, 0 / 0), "NaN rest time handed off")
+	expect(
+		not WorldItemReleaseRules.CanHandOff(
+			0.5,
+			true,
+			false,
+			0,
+			1,
+			{
+				minSeconds = 0.12,
+				catchUpStuds = 0 / 0,
+				settleSeconds = 0.1,
+				stillSeconds = 0.4,
+				stillAnyHeightSeconds = 0.8,
+			}
+		),
+		"invalid handoff configuration handed off"
+	)
+	expect(not WorldItemReleaseRules.IsHandoffConfigValid({
+		minSeconds = 0.12,
+		catchUpStuds = 0.5,
+		settleSeconds = 0.1,
+		stillSeconds = 0.05,
+		stillAnyHeightSeconds = 0.8,
+	}), "a still time shorter than the minimum wait was accepted")
+	expect(not WorldItemReleaseRules.IsHandoffConfigValid({
+		minSeconds = 0.12,
+		catchUpStuds = 0.5,
+		settleSeconds = 0.1,
+		stillSeconds = 0.4,
+		stillAnyHeightSeconds = 0.2,
+	}), "an any-height still time shorter than the still time was accepted")
+	casesTested += 20
+
+	expectNear(WorldItemReleaseRules.ResolveBlendAlpha(0, 0.1), 0, "blend did not start at the prediction")
+	expectNear(WorldItemReleaseRules.ResolveBlendAlpha(0.05, 0.1), 0.5, "blend midpoint is not halfway")
+	expectNear(WorldItemReleaseRules.ResolveBlendAlpha(0.2, 0.1), 1, "blend overshot the server's copy")
+	expectNear(WorldItemReleaseRules.ResolveBlendAlpha(0.01, 0), 1, "a zero-length blend did not finish")
+	expectNear(WorldItemReleaseRules.ResolveBlendAlpha(0 / 0, 0.1), 1, "a NaN blend did not finish")
+	expect(WorldItemReleaseRules.ResolveBlendAlpha(0.025, 0.1) < 0.25, "blend does not ease out of the prediction")
+	casesTested += 6
+
 	local report: TestReport = table.freeze({
 		casesTested = casesTested,
 	})

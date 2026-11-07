@@ -16,6 +16,14 @@ export type State = {
 
 export type SampleDisposition = "Accepted" | "Accumulating" | "Rebased" | "Rejected"
 
+export type HandoffConfig = {
+	minSeconds: number,
+	catchUpStuds: number,
+	settleSeconds: number,
+	stillSeconds: number,
+	stillAnyHeightSeconds: number,
+}
+
 export type GraceConfig = {
 	minSeconds: number,
 	maxSeconds: number,
@@ -128,6 +136,74 @@ function WorldItemReleaseRules.ResolveVelocity(state: State?, config: Config): V
 	end
 
 	return resolved
+end
+
+function WorldItemReleaseRules.IsHandoffConfigValid(config: HandoffConfig): boolean
+	return isFiniteNumber(config.minSeconds)
+		and config.minSeconds >= 0
+		and isFiniteNumber(config.catchUpStuds)
+		and config.catchUpStuds >= 0
+		and isFiniteNumber(config.settleSeconds)
+		and config.settleSeconds >= 0
+		and isFiniteNumber(config.stillSeconds)
+		and config.stillSeconds >= config.minSeconds
+		and isFiniteNumber(config.stillAnyHeightSeconds)
+		and config.stillAnyHeightSeconds >= config.stillSeconds
+end
+
+-- Whether the releasing client can blend its stand-in (the predicted fall) into the real
+-- item. Roblox shows the server's copy a few tenths of a second late, so the server's reply
+-- alone comes too early: the copy may not be falling here yet.
+-- - pinned: the server holds the item anchored (a refused release, a machine claimed it).
+-- - heightAbove: from the prediction up to the real item, in studs.
+-- - sinceSlow: seconds the real item has stayed under rest speed; nil until it has been
+--   seen moving, so a copy still waiting to fall never counts as settled. One never seen
+--   moving hands off after stillSeconds only if it already sits at the landing height
+--   (set down at rest); stillSeconds outlasts the replay delay for anything about to fall.
+--   After stillAnyHeightSeconds it hands off at any height (set down on a ledge the
+--   prediction's single ray missed).
+-- The prediction must have landed first: mid-air, the copy is always behind it in time.
+function WorldItemReleaseRules.CanHandOff(
+	sinceAcknowledged: number?,
+	predictionLanded: boolean,
+	pinned: boolean,
+	heightAbove: number,
+	sinceSlow: number?,
+	config: HandoffConfig
+): boolean
+	if
+		not WorldItemReleaseRules.IsHandoffConfigValid(config)
+		or sinceAcknowledged == nil
+		or not isFiniteNumber(sinceAcknowledged)
+		or sinceAcknowledged < config.minSeconds
+		or not isFiniteNumber(heightAbove)
+	then
+		return false
+	end
+	if pinned then
+		return true
+	end
+	if not predictionLanded then
+		return false
+	end
+	if sinceSlow == nil then
+		return sinceAcknowledged >= config.stillAnyHeightSeconds
+			or (sinceAcknowledged >= config.stillSeconds and math.abs(heightAbove) <= config.catchUpStuds)
+	end
+	if not isFiniteNumber(sinceSlow) then
+		return false
+	end
+	-- Down at the landing (the blend follows it through any bounce), or at rest elsewhere.
+	return heightAbove <= config.catchUpStuds or sinceSlow >= config.settleSeconds
+end
+
+-- Eased 0..1 progress of the blend from the prediction into the server's copy.
+function WorldItemReleaseRules.ResolveBlendAlpha(elapsedSeconds: number, durationSeconds: number): number
+	if not isFiniteNumber(elapsedSeconds) or not isFiniteNumber(durationSeconds) or durationSeconds <= 0 then
+		return 1
+	end
+	local alpha = math.clamp(elapsedSeconds / durationSeconds, 0, 1)
+	return alpha * alpha * (3 - 2 * alpha)
 end
 
 function WorldItemReleaseRules.IsGraceConfigValid(config: GraceConfig): boolean

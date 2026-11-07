@@ -1,5 +1,99 @@
 # WorldItemSystem
 
+## Release handoff without the mid-air pause (2026-11-07)
+
+The human reported (chat, 2026-11-07): "when I grab an item and then let go of it mid
+air, it pauses in the air for a second and then falls directly down".
+
+**Cause** (measured in Studio, 2026-11-07):
+- On release the server unanchors the item and its fall starts at once.
+- The client shows a part it doesn't own about 0.2 s late (Roblox's interpolation buffer);
+  a live game adds half the ping.
+- The client's predicted fall (`ReleasePresentationController` in
+  [InteractionController](../../src/client/Controllers/InteractionController.luau)) stopped
+  a fixed `RELEASE_PREDICTION_HANDOFF_SECONDS` (0.12) after the server's reply.
+- So the item sat at the last predicted spot until the server's fall reached the client.
+  Probe using the old steps: the prediction drew for 0.15 s, then the item froze for 0.19 s.
+- The prediction also landed `DragClearanceRadius` above the ground. That is half the
+  largest size, or more for corpses, so long items and corpses "landed" in mid-air.
+
+**Writing to the real item doesn't work.** A first version kept drawing the prediction on
+the real item until its replicated copy caught up. Two problems showed up:
+- While a client writes a part it doesn't own, Roblox applies the server's poses to it only
+  as occasional snapshots, about every 0.27 s, instead of every frame.
+- A part whose server copy then sleeps can stay at a stale pose. A ragdoll limb ended 1.6
+  studs from the server's.
+
+**Fix: a local stand-in.**
+- On release the client hides the real item locally (`LocalTransparencyModifier` on its
+  parts and decals).
+- It draws the predicted fall with an inert local copy, the stand-in, kept in the
+  controller's `LocalInteractionPresentation` folder:
+  - stripped: tags, attributes, scripts, sounds, prompts, the Animator, joints and
+    constraints;
+  - kept, inert: the Humanoid (state machine off, no displays), so clothing still draws;
+  - moved to the stand-in: visual effects and labels (GUIs, emitters, beams, trails,
+    lights, highlights, fire, smoke, sparkles). The real item's copies are switched off
+    meanwhile and restored unless the server switched them on;
+  - its parts are anchored, with collisions and queries off.
+- Hover, aim, clicks and taps skip the hidden real item until the swap
+  (`getDirectWorldItem`), so it can't be grabbed where it hangs.
+- Nothing is written to the real item, so Roblox keeps replaying the server's copy smoothly
+  underneath.
+- Each frame the stand-in copies the real parts' poses, shifted onto the prediction, so a
+  ragdoll's limbs move as the server's do.
+- The prediction lands on the item's lowest point: half its world-aligned height, or the
+  model's bounding-box bottom.
+
+**Handoff** (`WorldItemReleaseRules.CanHandOff`):
+- It waits at least `RELEASE_PREDICTION_HANDOFF_SECONDS` after the reply, and for the
+  prediction to land.
+- Then the real item must have been seen moving, and either come down within
+  `RELEASE_PREDICTION_CATCH_UP_STUDS` (0.5) of the landing height, or stayed under
+  `RELEASE_PREDICTION_REST_SPEED_STUDS_PER_SECOND` (1.5) for
+  `RELEASE_PREDICTION_SETTLE_SECONDS` (0.1).
+- An item never seen moving was set down at rest. It hands off
+  `RELEASE_PREDICTION_STILL_SECONDS` (0.4) after the reply if it sits at the landing height,
+  or after `RELEASE_PREDICTION_STILL_ANY_HEIGHT_SECONDS` (0.8) wherever it is (a ledge the
+  prediction's single ray missed).
+- An item the server keeps anchored (a refused release, or a machine that claims it) hands
+  off at once.
+- Grabbing another item doesn't cut a fall short. Only grabbing or resetting this item ends
+  it early (`ClearFor`).
+- The stand-in then blends onto the real item over `RELEASE_PREDICTION_BLEND_SECONDS`
+  (0.15), following it through any bounce. Then it is destroyed and the real item is shown.
+- `RELEASE_PREDICTION_MAX_SECONDS` (2) still caps the whole thing.
+- This is client presentation only; the server still owns the item's physics.
+
+**Checks:**
+- [WorldItemReleaseRulesTests](../../src/server/Tests/WorldItemReleaseRulesTests.luau)
+  cover the handoff rule and the blend curve. They run through
+  [run-release-grace-tests.mjs](../../tools/bug-reports/run-release-grace-tests.mjs).
+- Studio, 2026-11-07: the same logic, run on server-owned probes with a real network
+  round trip. In every case nothing held in mid-air or rose by more than a small blend, and
+  the real item ended within 0.001 studs of the server's pose.
+
+  | Case | Lands | Hands off | Done |
+  | --- | --- | --- | --- |
+  | 2-stud cube, from 7 studs | 0.23 s | 0.42 s | 0.55 s |
+  | 4 × 0.5 × 0.5 rod | 0.21 s | 0.39 s | 0.52 s |
+  | Three-piece ball-socket ragdoll | 0.20 s | 0.38 s | 0.53 s |
+  | Throw at 14 studs/s | 0.21 s | 0.38 s | 0.51 s |
+  | Item the server keeps anchored | – | 0.15 s | 0.28 s |
+
+- The client boots cleanly with the final code.
+- Not checked:
+  - a real grab and release through the controller in Studio: no loose item could be
+    grabbed in the test runs;
+  - touch carry, and live-server ping;
+  - whether an outside Highlight or marker still draws on the hidden real item: the
+    onboarding fuel Highlight in `AdaptiveGuidance`, the `TutorialGuidance` marker (verify);
+  - if the server switches one of the item's effects off during the fall, the swap turns it
+    back on (the client can't see a change from off to off);
+  - dropping a second item within about half a second ends the first item's fall early;
+  - a throw lands and sits still for about 0.2 s before the blend picks up the server's
+    slide or bounce (left as is).
+
 ## Release grace (2026-10-24)
 
 A released item could land under or inside a player and act as a platform.

@@ -93,6 +93,7 @@ local deferred={}
 local task={defer=function(callback)table.insert(deferred,callback)end}
 ${region('local interactionRaycastParams =','local releaseRaycastParams =')}
 ${region('local function refreshRaycastFilter()', 'local function getViewportPosition(')}
+local ReleasePresentationController={presentation=nil}
 ${region('local PickupAimAssist =','local function getMiningAimFromResult(')}
 local count=0
 local function expect(value,message)count+=1;assert(value,message)end
@@ -119,6 +120,12 @@ expect(getDirectWorldItem(Vector2.new(0,0))==nil,'another player reserved output
 output.attrs.PickupOwnerUserId=0;output.Position=vector.new(30,0,0)
 expect(getDirectWorldItem(Vector2.new(0,0))==nil,'selection ignored pickup range')
 output.Position=vector.new(5,0,0)
+-- A released item hidden behind its falling stand-in can't be grabbed where it hangs.
+ReleasePresentationController.presentation={item=output}
+expect(getDirectWorldItem(Vector2.new(0,0))==nil,'the hidden real item of a falling release was selectable')
+ReleasePresentationController.presentation={item=wall}
+expect(getDirectWorldItem(Vector2.new(0,0))==output,'another item falling blocked selection')
+ReleasePresentationController.presentation=nil
 local front,frontArtwork,frontRoot=worldItem('FrontTool')
 local function resetFront()
  front.attrs={State='World',DragOwnerUserId=0,PickupOwnerUserId=0}

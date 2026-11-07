@@ -3831,3 +3831,45 @@ controls spec decision, then the raid pacing measurement.
     fixed and re-played.
 - **Open:** check a real purchase in the class shop updates the HUD count after the menu
   closes, and republish the lobby place.
+
+## 2026-11-07 - Claude - Released items fall without the mid-air pause
+
+- **Asked (chat):** "when I grab an item and then let go of it mid air, it pauses in the
+  air for a second and then falls directly down ... Can you figure out why it's happening?",
+  then "Yes, fix it".
+- **Cause** (measured in Studio):
+  - Roblox shows the server's copy of a part this client doesn't own about 0.2 s late
+    (more with ping).
+  - The client's predicted fall stopped a fixed 0.12 s after the server's reply, so the
+    item froze until the server's fall reached it (0.19 s in Studio).
+  - The prediction also landed `DragClearanceRadius` above the ground, so long items and
+    corpses "landed" in mid-air.
+- **Fix:** client presentation only, in `ReleasePresentationController`
+  ([InteractionController](../src/client/Controllers/InteractionController.luau)).
+  - On release the real item is hidden locally, and an inert local stand-in draws the
+    predicted fall, landing on the item's lowest point.
+  - Nothing is written to the real item, so Roblox keeps replaying the server's copy.
+  - Once the real item has come down to the landing, or come to rest, the stand-in blends
+    onto it and is removed.
+  - The handoff rule is `WorldItemReleaseRules.CanHandOff`; the tunables are the
+    `WORLD_ITEMS.RELEASE_PREDICTION_*` keys.
+  - Details: [WorldItemSystem](systems/WorldItemSystem.md#release-handoff-without-the-mid-air-pause-2026-11-07).
+- **Dead ends** (recorded in the system note):
+  - Drawing the prediction on the real item: while a client writes a part, Roblox applies
+    the server's poses only about every 0.27 s, and a ragdoll limb ended 1.6 studs from the
+    server's.
+- **Checks:**
+  - Offline: the rule tests (63 cases), drag acceptance (286), first grab, placement and
+    crafting action pass, and the full sweep passes.
+  - Studio, on server-owned probes with a real network round trip: no mid-air hold for a
+    cube, a rod, a three-piece ragdoll, a throw or an anchored item. The real item ended
+    within 0.001 studs of the server's pose.
+  - Studio: the client boots cleanly with the final code.
+  - Three fresh Claude reviews; every Medium-or-higher finding was fixed.
+- **Open:**
+  - Try a real grab and release in a run: a corpse, coal, an astronaut, a throw, on desktop
+    and a phone. No loose item could be grabbed in the Studio test runs.
+  - Does an outside Highlight or marker (onboarding fuel highlight, tutorial marker) still
+    draw on the hidden item? (verify)
+  - A throw lands and sits for about 0.2 s before the blend picks up the server's slide.
+  - Republish the game place to ship this.

@@ -69,7 +69,7 @@ local updateGrinderVisualHitboxPresentation,updateMobileControls=noOp,noOp
 local setItemHighlight,setPresentedCFrame=noOp,noOp
 local clearScreenDragPresentation=function()activeScreenDragData=nil;screenPresentedPosition=nil end
 local clearDragState=function()activeDraggedItem=nil;clearScreenDragPresentation()end
-local ReleasePresentationController={Clear=noOp}
+local ReleasePresentationController={Clear=noOp,ClearFor=noOp}
 local WorldItemReleaseRules={Begin=function(position)return {position=position}end}
 local RunService={RenderStepped={Connect=function(_,callback)return {Disconnect=noOp,callback=callback}end}}
 ${region(network, 'local SackAction =', 'local RescueFeedbackCode =')}

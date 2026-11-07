@@ -1953,7 +1953,20 @@ local GameConfig = {
 		THROW_MIN_SAMPLE_SECONDS = 1 / 120,
 		THROW_MAX_SAMPLE_SECONDS = 0.3,
 		THROW_VELOCITY_RESPONSE = 18,
+		-- The releasing client hides the real item and draws its predicted fall with a local
+		-- stand-in, then blends the stand-in onto the real item (Roblox shows the server's copy
+		-- late). Handoff waits at least HANDOFF after the server's reply and for the prediction
+		-- to land, then for the real item to come down within CATCH_UP studs of the landing
+		-- height, or to stay under REST_SPEED for SETTLE seconds. An item that hasn't moved by
+		-- STILL seconds after the reply, and sits at the landing height, was set down at rest;
+		-- by STILL_ANY_HEIGHT seconds, it was set down at rest wherever it is (a ledge).
 		RELEASE_PREDICTION_HANDOFF_SECONDS = 0.12,
+		RELEASE_PREDICTION_CATCH_UP_STUDS = 0.5,
+		RELEASE_PREDICTION_REST_SPEED_STUDS_PER_SECOND = 1.5,
+		RELEASE_PREDICTION_SETTLE_SECONDS = 0.1,
+		RELEASE_PREDICTION_STILL_SECONDS = 0.4,
+		RELEASE_PREDICTION_STILL_ANY_HEIGHT_SECONDS = 0.8,
+		RELEASE_PREDICTION_BLEND_SECONDS = 0.15,
 		DESKTOP_HOVER_HIGHLIGHT_FILL_COLOR = Color3.fromRGB(255, 255, 255),
 		DESKTOP_HOVER_HIGHLIGHT_FILL_TRANSPARENCY = 0.75,
 		DESKTOP_HOVER_HIGHLIGHT_OUTLINE_COLOR = Color3.fromRGB(255, 255, 255),

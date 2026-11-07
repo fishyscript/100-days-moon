@@ -52,12 +52,26 @@ type ScreenDragData = {
 
 type ReleasePresentation = {
 	item: BasePart,
+	-- A local copy that draws the predicted fall while the real item is hidden here; nothing
+	-- is written to the real item, so Roblox keeps showing the server's copy of it exactly.
+	standIn: Instance,
+	realParts: { BasePart },
+	standInParts: { BasePart },
+	hiddenParts: { [BasePart]: number },
+	hiddenDecals: { [Decal]: number },
+	hiddenEffects: { [Instance]: boolean },
+	-- Handle centre to the item's lowest point, so the prediction lands on that point.
+	support: number,
 	position: Vector3,
-	rotation: CFrame,
 	velocity: Vector3,
 	elapsed: number,
 	grounded: boolean,
 	acknowledgedAt: number?,
+	lastServerPosition: Vector3,
+	-- Last time the real item moved faster than rest speed; nil until it has moved at all.
+	lastFastAt: number?,
+	blendOffset: Vector3?,
+	blendElapsed: number,
 }
 
 type ItemHighlightMode = "Hover" | "Drag"
@@ -129,6 +143,18 @@ local RELEASE_MOTION_CONFIG: WorldItemReleaseRules.Config = table.freeze({
 	maxSpeed = GameConfig.WORLD_ITEMS.THROW_MAX_SPEED_STUDS_PER_SECOND,
 	minReleaseSpeed = GameConfig.WORLD_ITEMS.THROW_MIN_SPEED_STUDS_PER_SECOND,
 })
+local RELEASE_HANDOFF_CONFIG: WorldItemReleaseRules.HandoffConfig = table.freeze({
+	minSeconds = GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_HANDOFF_SECONDS,
+	catchUpStuds = GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_CATCH_UP_STUDS,
+	settleSeconds = GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_SETTLE_SECONDS,
+	stillSeconds = GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_STILL_SECONDS,
+	stillAnyHeightSeconds = GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_STILL_ANY_HEIGHT_SECONDS,
+})
+assert(
+	WorldItemReleaseRules.IsHandoffConfigValid(RELEASE_HANDOFF_CONFIG)
+		and GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_REST_SPEED_STUDS_PER_SECOND >= 0,
+	"[InteractionController] Invalid WORLD_ITEMS release prediction handoff config"
+)
 
 for materialName, definition in RESOURCE_DEFINITIONS do
 	RESOURCE_PICKUP_FUEL_VALUES[definition.pickupItemTypes.Fragment] = definition.fuelValues.Fragment
@@ -209,6 +235,7 @@ local ReleasePresentationController: {
 	presentation: ReleasePresentation?,
 	connection: RBXScriptConnection?,
 	Clear: () -> (),
+	ClearFor: (BasePart?) -> (),
 	Begin: (BasePart, Vector3, CFrame, Vector3) -> (),
 	Acknowledge: () -> (),
 } =
@@ -216,6 +243,7 @@ local ReleasePresentationController: {
 		presentation = nil,
 		connection = nil,
 		Clear = function() end,
+		ClearFor = function() end,
 		Begin = function() end,
 		Acknowledge = function() end,
 	}
@@ -684,7 +712,7 @@ function PickupAimAssist.Get(viewportPosition: Vector2, camera: Camera, root: Ba
 	return bestTarget, bestHitPosition
 end
 
-local function getDirectWorldItem(viewportPosition: Vector2): (BasePart?, Vector3?)
+local function findDirectWorldItem(viewportPosition: Vector2): (BasePart?, Vector3?)
 	local camera = Workspace.CurrentCamera
 	local root = getRootPart()
 	if not camera or not root then
@@ -701,6 +729,16 @@ local function getDirectWorldItem(viewportPosition: Vector2): (BasePart?, Vector
 		return nil, nil
 	end
 	return PickupAimAssist.Get(viewportPosition, camera, root)
+end
+
+local function getDirectWorldItem(viewportPosition: Vector2): (BasePart?, Vector3?)
+	local target, hitPosition = findDirectWorldItem(viewportPosition)
+	-- The real item is hidden while its stand-in falls; it can't be grabbed where it hangs.
+	local presentation = ReleasePresentationController.presentation
+	if target ~= nil and presentation ~= nil and presentation.item == target then
+		return nil, nil
+	end
+	return target, hitPosition
 end
 
 local function getMiningAimFromResult(result: RaycastResult?): MiningAim?
@@ -1840,12 +1878,171 @@ function WorldItemFeedback.OnHungerChanged(): ()
 	WorldItemFeedback.SoundCues.play(config.CUE)
 end
 
+local function isVisualEffect(instance: Instance): boolean
+	return instance:IsA("LayerCollector")
+		or instance:IsA("ParticleEmitter")
+		or instance:IsA("Beam")
+		or instance:IsA("Trail")
+		or instance:IsA("Light")
+		or instance:IsA("Highlight")
+		or instance:IsA("Fire")
+		or instance:IsA("Smoke")
+		or instance:IsA("Sparkles")
+end
+
+-- Switches a visual effect on or off, returning how it was. Nil for anything else.
+local function setVisualEffectEnabled(instance: Instance, enabled: boolean): boolean?
+	local previous: boolean? = nil
+	if instance:IsA("LayerCollector") then
+		previous = instance.Enabled
+		instance.Enabled = enabled
+	elseif instance:IsA("ParticleEmitter") then
+		previous = instance.Enabled
+		instance.Enabled = enabled
+	elseif instance:IsA("Beam") then
+		previous = instance.Enabled
+		instance.Enabled = enabled
+	elseif instance:IsA("Trail") then
+		previous = instance.Enabled
+		instance.Enabled = enabled
+	elseif instance:IsA("Light") then
+		previous = instance.Enabled
+		instance.Enabled = enabled
+	elseif instance:IsA("Highlight") then
+		previous = instance.Enabled
+		instance.Enabled = enabled
+	elseif instance:IsA("Fire") then
+		previous = instance.Enabled
+		instance.Enabled = enabled
+	elseif instance:IsA("Smoke") then
+		previous = instance.Enabled
+		instance.Enabled = enabled
+	elseif instance:IsA("Sparkles") then
+		previous = instance.Enabled
+		instance.Enabled = enabled
+	end
+	return previous
+end
+
+-- Removes the stand-in and shows the real item again. Nothing was written to the real item's
+-- parts, so it is already exactly where Roblox shows the server's copy.
 function ReleasePresentationController.Clear()
 	if ReleasePresentationController.connection then
 		ReleasePresentationController.connection:Disconnect()
 		ReleasePresentationController.connection = nil
 	end
+	local presentation = ReleasePresentationController.presentation
 	ReleasePresentationController.presentation = nil
+	if presentation == nil then
+		return
+	end
+	for part, modifier in presentation.hiddenParts do
+		part.LocalTransparencyModifier = modifier
+	end
+	for decal, modifier in presentation.hiddenDecals do
+		decal.LocalTransparencyModifier = modifier
+	end
+	for effect, enabled in presentation.hiddenEffects do
+		-- Restore only what this client switched off; a change from the server meanwhile wins.
+		if setVisualEffectEnabled(effect, enabled) == true then
+			setVisualEffectEnabled(effect, true)
+		end
+	end
+	presentation.standIn:Destroy()
+	if hoverSuppressedItem == presentation.item then
+		hoverSuppressedUntil = os.clock()
+	end
+end
+
+-- Ends the presentation only if it is for this item (a grab of it, or a reset of its drag);
+-- another item's fall finishes on its own.
+function ReleasePresentationController.ClearFor(item: BasePart?)
+	local presentation = ReleasePresentationController.presentation
+	if item ~= nil and presentation ~= nil and presentation.item == item then
+		ReleasePresentationController.Clear()
+	end
+end
+
+-- Behaviour and sound stay with the real item. Visual effects and labels move with the
+-- stand-in (the real item's are switched off meanwhile); the Humanoid stays, inert, so
+-- clothing still draws.
+local STAND_IN_STRIPPED_CLASSES = table.freeze({
+	"LuaSourceContainer",
+	"Sound",
+	"ProximityPrompt",
+	"ClickDetector",
+	"Animator",
+	"JointInstance",
+	"Constraint",
+	"WeldConstraint",
+	"NoCollisionConstraint",
+})
+
+local function isStrippedFromStandIn(instance: Instance): boolean
+	for _, className in STAND_IN_STRIPPED_CLASSES do
+		if instance:IsA(className) then
+			return true
+		end
+	end
+	return false
+end
+
+-- A local, inert copy of the carried item (the part, or its whole model). Each stand-in part
+-- is paired with the real part it copies, and the real item's visual effects are listed.
+-- Nil if the item can't be copied exactly.
+local function createReleaseStandIn(root: Instance): (Instance?, { BasePart }, { BasePart }, { Instance })
+	if not root.Archivable then
+		return nil, {}, {}, {}
+	end
+	local copy = root:Clone()
+	local real = root:GetDescendants()
+	local copied = copy:GetDescendants()
+	if #real ~= #copied then
+		copy:Destroy()
+		return nil, {}, {}, {}
+	end
+	table.insert(real, 1, root)
+	table.insert(copied, 1, copy)
+	local realParts: { BasePart } = {}
+	local standInParts: { BasePart } = {}
+	local realEffects: { Instance } = {}
+	local stripped: { Instance } = {}
+	for index, instance in copied do
+		local original = real[index]
+		if instance.ClassName ~= original.ClassName or instance.Name ~= original.Name then
+			copy:Destroy()
+			return nil, {}, {}, {}
+		end
+		-- No tags or attributes, so no system mistakes the copy for a world item.
+		for _, tag in CollectionService:GetTags(instance) do
+			CollectionService:RemoveTag(instance, tag)
+		end
+		for name in instance:GetAttributes() do
+			instance:SetAttribute(name, nil)
+		end
+		if isStrippedFromStandIn(instance) then
+			table.insert(stripped, instance)
+		elseif instance:IsA("BasePart") then
+			instance.Anchored = true
+			instance.CanCollide = false
+			instance.CanQuery = false
+			instance.CanTouch = false
+			table.insert(standInParts, instance)
+			table.insert(realParts, original :: BasePart)
+		elseif instance:IsA("Humanoid") then
+			instance.EvaluateStateMachine = false
+			instance.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			instance.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		elseif isVisualEffect(original) then
+			table.insert(realEffects, original)
+		end
+	end
+	for _, instance in stripped do
+		if instance.Parent ~= nil then
+			instance:Destroy()
+		end
+	end
+	return copy, realParts, standInParts, realEffects
 end
 
 function ReleasePresentationController.Begin(item: BasePart, position: Vector3, rotation: CFrame, velocity: Vector3)
@@ -1853,11 +2050,59 @@ function ReleasePresentationController.Begin(item: BasePart, position: Vector3, 
 	if item:GetAttribute("OriginalAnchored") == true or not item:IsDescendantOf(Workspace) then
 		return
 	end
+	local root = getCarryableRoot(item)
+	local standIn, realParts, standInParts, realEffects = createReleaseStandIn(root)
+	if standIn == nil then
+		return
+	end
+	-- Land on the item's lowest point, not a radius around its handle.
+	local offset = position - item.Position
+	local frame: CFrame, size: Vector3 = rotation, item.Size
+	if root:IsA("Model") then
+		frame, size = root:GetBoundingBox()
+		frame += offset
+	end
+	local halfHeight = (
+		math.abs(frame.RightVector.Y) * size.X
+		+ math.abs(frame.UpVector.Y) * size.Y
+		+ math.abs(frame.LookVector.Y) * size.Z
+	) / 2
+	local support = if root:IsA("Model") then math.max(0, position.Y - (frame.Position.Y - halfHeight)) else halfHeight
+	-- Hide the real item here only; the stand-in draws the fall in its place.
+	local hiddenParts: { [BasePart]: number } = {}
+	local hiddenDecals: { [Decal]: number } = {}
+	for _, part in realParts do
+		hiddenParts[part] = part.LocalTransparencyModifier
+		part.LocalTransparencyModifier = 1
+		for _, child in part:GetChildren() do
+			if child:IsA("Decal") then
+				hiddenDecals[child] = child.LocalTransparencyModifier
+				child.LocalTransparencyModifier = 1
+			end
+		end
+	end
+
+	local hiddenEffects: { [Instance]: boolean } = {}
+	for _, effect in realEffects do
+		local enabled = setVisualEffectEnabled(effect, false)
+		if enabled ~= nil then
+			hiddenEffects[effect] = enabled
+		end
+	end
+	-- Aim and hover can't land on the hidden real item until the stand-in hands over to it.
+	hoverSuppressedItem = item
+	hoverSuppressedUntil = math.huge
 
 	ReleasePresentationController.presentation = {
 		item = item,
+		standIn = standIn,
+		realParts = realParts,
+		standInParts = standInParts,
+		hiddenParts = hiddenParts,
+		hiddenDecals = hiddenDecals,
+		hiddenEffects = hiddenEffects,
+		support = support,
 		position = position,
-		rotation = rotation,
 		velocity = WorldItemReleaseRules.ResolveVelocity({
 			position = position,
 			timestamp = os.clock(),
@@ -1866,55 +2111,55 @@ function ReleasePresentationController.Begin(item: BasePart, position: Vector3, 
 		elapsed = 0,
 		grounded = false,
 		acknowledgedAt = nil,
+		lastServerPosition = item.Position,
+		lastFastAt = nil,
+		blendOffset = nil,
+		blendElapsed = 0,
 	}
-	local excluded: { Instance } = { getCarryableRoot(item) }
+	local excluded: { Instance } = { root, standIn }
 	local character = localPlayer.Character
 	if character ~= nil then
 		table.insert(excluded, character)
 	end
 	releaseRaycastParams.FilterDescendantsInstances = excluded
+	standIn.Parent = interactionPresentationFolder
 
-	-- This active-only prediction hides release latency; the server still validates the drop and owns all physics.
+	-- This active-only prediction hides release latency; the server still validates the drop
+	-- and owns all physics. It runs for at most RELEASE_PREDICTION_MAX_SECONDS plus one blend.
 	ReleasePresentationController.connection = RunService.RenderStepped:Connect(function(deltaTime: number)
 		local presentation = ReleasePresentationController.presentation
-		if
-			presentation == nil
-			or presentation.item ~= item
-			or not item:IsDescendantOf(Workspace)
-			or presentation.elapsed >= GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_MAX_SECONDS
-		then
+		if presentation == nil or presentation.item ~= item or not item:IsDescendantOf(Workspace) then
 			ReleasePresentationController.Clear()
 			return
 		end
-		local acknowledgedAt = presentation.acknowledgedAt
-		if
-			acknowledgedAt ~= nil
-			and os.clock() - acknowledgedAt >= GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_HANDOFF_SECONDS
-			and not item.Anchored
-		then
-			ReleasePresentationController.Clear()
-			return
-		end
-
+		local now = os.clock()
 		local step = math.max(0, deltaTime)
 		presentation.elapsed += step
-		if not presentation.grounded then
+		local acknowledgedAt = presentation.acknowledgedAt
+		-- The real item is never written here, so its position is the server's copy every frame.
+		local serverPosition = item.Position
+		if acknowledgedAt ~= nil and step > 0 then
+			local speed = (serverPosition - presentation.lastServerPosition).Magnitude / step
+			if speed > GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_REST_SPEED_STUDS_PER_SECOND then
+				presentation.lastFastAt = now
+			end
+		end
+		presentation.lastServerPosition = serverPosition
+
+		if presentation.blendOffset == nil and not presentation.grounded then
 			presentation.velocity += Vector3.new(0, -Workspace.Gravity * step, 0)
 			local displacement = presentation.velocity * step
 			local distance = displacement.Magnitude
 			if distance > VECTOR_EPSILON then
-				local clearanceAttribute = item:GetAttribute("DragClearanceRadius")
-				local clearance = if type(clearanceAttribute) == "number"
-					then clearanceAttribute
-					else GameConfig.WORLD_ITEMS.ITEM_SIZE / 2
+				local support = presentation.support
 				local result = Workspace:Raycast(
 					presentation.position,
-					displacement.Unit * (distance + clearance),
+					displacement.Unit * (distance + support),
 					releaseRaycastParams
 				)
 				if result then
 					local impactSpeed = presentation.velocity.Magnitude
-					presentation.position = result.Position + result.Normal * clearance
+					presentation.position = result.Position + result.Normal * support
 					presentation.velocity = Vector3.zero
 					presentation.grounded = true
 					-- Once per release: grounded never resets for this presentation.
@@ -1925,14 +2170,50 @@ function ReleasePresentationController.Begin(item: BasePart, position: Vector3, 
 			end
 		end
 
-		setPresentedCFrame(item, CFrame.new(presentation.position) * presentation.rotation)
+		if presentation.blendOffset == nil then
+			local lastFastAt = presentation.lastFastAt
+			if
+				presentation.elapsed >= GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_MAX_SECONDS
+				or WorldItemReleaseRules.CanHandOff(
+					if acknowledgedAt ~= nil then now - acknowledgedAt else nil,
+					presentation.grounded,
+					item.Anchored,
+					serverPosition.Y - presentation.position.Y,
+					if lastFastAt ~= nil then now - lastFastAt else nil,
+					RELEASE_HANDOFF_CONFIG
+				)
+			then
+				presentation.blendOffset = presentation.position - serverPosition
+			end
+		end
+		-- The stand-in copies the real item's pose (the server's, late), shifted onto the
+		-- prediction; the blend shrinks the shift to nothing, following the real item.
+		local offset = presentation.position - serverPosition
+		local blendOffset = presentation.blendOffset
+		if blendOffset ~= nil then
+			presentation.blendElapsed += step
+			local alpha = WorldItemReleaseRules.ResolveBlendAlpha(
+				presentation.blendElapsed,
+				GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_BLEND_SECONDS
+			)
+			if alpha >= 1 then
+				ReleasePresentationController.Clear()
+				return
+			end
+			offset = blendOffset * (1 - alpha)
+		end
+		for index, standInPart in presentation.standInParts do
+			standInPart.CFrame = presentation.realParts[index].CFrame + offset
+		end
 	end)
 end
 
+-- Called when the server's reply arrives; movement seen before it was the drag, not the fall.
 function ReleasePresentationController.Acknowledge()
 	local presentation = ReleasePresentationController.presentation
 	if presentation ~= nil and presentation.acknowledgedAt == nil then
 		presentation.acknowledgedAt = os.clock()
+		presentation.lastServerPosition = presentation.item.Position
 	end
 end
 
@@ -1947,7 +2228,7 @@ local function clearScreenDragPresentation()
 end
 
 local function beginScreenDragPresentation(item: BasePart, data: ScreenDragData, initialPosition: Vector3?)
-	ReleasePresentationController.Clear()
+	ReleasePresentationController.ClearFor(item)
 	if screenRenderConnection then
 		screenRenderConnection:Disconnect()
 	end
@@ -1985,7 +2266,8 @@ local function clearDragState(preserveReleasePresentation: boolean?)
 			math.max(hoverSuppressedUntil, os.clock() + GameConfig.WORLD_ITEMS.RELEASE_PREDICTION_HANDOFF_SECONDS)
 		ReleasePresentationController.Acknowledge()
 	else
-		ReleasePresentationController.Clear()
+		ReleasePresentationController.ClearFor(activeDraggedItem)
+		ReleasePresentationController.ClearFor(pendingDraggedItem)
 	end
 	localDragMotionState = nil
 	activeDraggedItem = nil
@@ -2818,7 +3100,7 @@ function InteractionController._onDragState(data: DragStateData): ()
 		then
 			acceptedPosition = nil
 		end
-		ReleasePresentationController.Clear()
+		ReleasePresentationController.ClearFor(item)
 		local previousItem = activeDraggedItem
 		local previousUsesTouch = dragUsesTouch
 		local previousScreenDragData = activeScreenDragData

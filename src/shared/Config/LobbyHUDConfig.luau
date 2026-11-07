@@ -80,6 +80,18 @@ return table.freeze({
 		Shop = "Featured",
 		Coins = "Coins",
 	} :: { [string]: string }),
+	-- The red "!" on the Shop button (docs/specs/lobby-shop.md, motion #1). It shows while
+	-- ShopLink's alert is on and pulses 1 -> PULSE_SCALE -> 1 every PERIOD_SECONDS with a
+	-- wiggle that swaps sides each pulse; reduced motion keeps it still.
+	SHOP_ALERT = table.freeze({
+		PATH = table.freeze({ "SideButtons", "ShopBH", "AlertF" }),
+		SCALE_NAME = "LobbyHUDAlertScale",
+		PULSE_SCALE = 1.2,
+		PULSE_SECONDS = 0.3,
+		PULSE_STYLE = Enum.EasingStyle.Back,
+		PERIOD_SECONDS = 1.6,
+		WIGGLE_DEGREES = 10,
+	}),
 	INVITE = table.freeze({
 		-- Shown in Roblox's invite prompt. Empty leaves Roblox's default text.
 		PROMPT_MESSAGE = "Help me survive 100 days on the Moon!",

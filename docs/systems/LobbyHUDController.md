@@ -66,9 +66,24 @@ the buttons the necessary tweens and stuff and implement the invite button".
     error cue and wiggle.
   - Verified 2026-11-07 in lobby Studio Play with the shop session's `ShopController`:
     each button opened its page, with no console errors.
-  - **Still to wire:** the spec's red "!" on the Shop button (`ShopBH.AlertF`, pulsing
-    1 → 1.2 every 1.6 s with a ±10° wiggle). It waits on ShopLink's alert API
-    (`GetAlert`/`OnAlertChanged`) being committed and on `AlertF` existing in LobbyHUD.
+- **The Shop button's "!":** `SideButtons.ShopBH.AlertF` shows while
+  `ShopLink.GetAlert()` is true. That's an unbought Starter Pack or today's deal, while the
+  player hasn't opened Featured this session.
+  - The controller reads the alert at bind, then follows `ShopLink.OnAlertChanged`.
+  - **Pulse:** while shown, it pulses 1 → 1.2 → 1 (0.3 s Back Out each way) every 1.6 s
+    through a `LobbyHUDAlertScale` UIScale. A ±10° wiggle swaps sides each pulse.
+  - **Reduced motion:** it stays still, and turning reduced motion on stops a running
+    pulse.
+  - **Config:** `LobbyHUDConfig.SHOP_ALERT`.
+  - **Optional:** the frame isn't in the artist's LobbyHUD yet, so a HUD without it binds
+    normally. To add it, follow the Figma frame "LobbyHUD · ShopBH alert": a red circle
+    with a white "!", placed directly in `ShopBH` so the button doesn't clip it, with
+    `Visible` false.
+  - **Verified 2026-11-07** in lobby Play with a temporary `AlertF` added to `ShopBH`, only
+    for that Play:
+    - it showed on join;
+    - it pulsed (scale up to about 1.22 with the Back overshoot, rotation −10.8°);
+    - it hid with scale 1 and rotation 0 once the Shop button opened Featured.
 - **`LobbyHUDController.SetHandler(key, handler)`:** attaches a screen to a button. Keys
   are the config keys `Shop`, `Quest`, `Daily`, `Coins` and `Settings`. The handler runs
   after the click cue and replaces any built-in handler for that key.

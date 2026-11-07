@@ -43,6 +43,10 @@ type Binding = {
 	views: { ButtonView },
 	coinsLabel: TextLabel?,
 	coinsScale: UIScale?,
+	-- The Shop button's "!", if the HUD has one.
+	alert: GuiObject?,
+	alertScale: UIScale?,
+	alertRotation: number,
 	connections: { RBXScriptConnection },
 }
 
@@ -53,6 +57,7 @@ local LobbyHUDController = {
 local MOTION = LobbyHUDConfig.MOTION
 local INVITE = LobbyHUDConfig.INVITE
 local COINS = LobbyHUDConfig.COINS
+local ALERT = LobbyHUDConfig.SHOP_ALERT
 local REDUCED_MOTION_ATTRIBUTE = HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE
 -- The class menu and the party picker take the whole screen; the HUD steps aside.
 local BLOCKING_ATTRIBUTES = {
@@ -76,6 +81,11 @@ local coinsTween: Tween? = nil
 -- The whole number on the label now, and the balance it's heading to; nil while loading.
 local coinsShown: number? = nil
 local coinsTarget: number? = nil
+-- Bumped to stop the current alert pulse loop.
+local alertToken = 0
+-- The pulse's in-flight tweens, cancelled before a reset so they can't finish over it.
+local alertScaleTween: Tween? = nil
+local alertSpinTween: Tween? = nil
 
 local function reducedMotion(): boolean
 	return localPlayer:GetAttribute(REDUCED_MOTION_ATTRIBUTE) == true
@@ -527,6 +537,76 @@ local function syncCoins(animate: boolean)
 	end
 end
 
+local function stopAlertTweens()
+	local scaleTween, spinTween = alertScaleTween, alertSpinTween
+	alertScaleTween, alertSpinTween = nil, nil
+	if scaleTween ~= nil then
+		scaleTween:Cancel()
+	end
+	if spinTween ~= nil then
+		spinTween:Cancel()
+	end
+end
+
+-- Shows or hides the Shop button's "!" from ShopLink, and runs its pulse while shown.
+-- The pulse is one tween pair per PERIOD_SECONDS on its own thread, stopped by token.
+local function syncAlert()
+	alertToken += 1
+	stopAlertTweens()
+	local current = binding
+	local alert = if current ~= nil then current.alert else nil
+	if current == nil or alert == nil then
+		return
+	end
+	local scale = current.alertScale
+	local base = current.alertRotation
+	local function rest()
+		if scale ~= nil then
+			scale.Scale = 1
+		end
+		alert.Rotation = base
+	end
+	local on = ShopLink.GetAlert()
+	alert.Visible = on
+	rest()
+	if not on or reducedMotion() then
+		return
+	end
+	local token = alertToken
+	task.spawn(function()
+		local side = 1
+		while token == alertToken and not reducedMotion() do
+			if scale ~= nil then
+				alertScaleTween =
+					play(scale, ALERT.PULSE_SECONDS, ALERT.PULSE_STYLE, OUT, { Scale = ALERT.PULSE_SCALE })
+			end
+			alertSpinTween = play(
+				alert,
+				ALERT.PULSE_SECONDS,
+				ALERT.PULSE_STYLE,
+				OUT,
+				{ Rotation = base + side * ALERT.WIGGLE_DEGREES }
+			)
+			task.wait(ALERT.PULSE_SECONDS)
+			if token ~= alertToken then
+				return
+			end
+			if scale ~= nil then
+				alertScaleTween = play(scale, ALERT.PULSE_SECONDS, ALERT.PULSE_STYLE, OUT, { Scale = 1 })
+			end
+			alertSpinTween = play(alert, ALERT.PULSE_SECONDS, ALERT.PULSE_STYLE, OUT, { Rotation = base })
+			side = -side
+			task.wait(ALERT.PERIOD_SECONDS - ALERT.PULSE_SECONDS)
+		end
+		-- Reduced motion turned on between pulses (syncAlert handles the change itself, but
+		-- the loop may wake first).
+		if token == alertToken then
+			stopAlertTweens()
+			rest()
+		end
+	end)
+end
+
 -- IndexController also hides this ScreenGui for the same menus, so the live Enabled
 -- may be its hide rather than the artist's choice.
 local function authoredEnabled(hud: ScreenGui): boolean
@@ -545,6 +625,8 @@ local function unbind()
 		return
 	end
 	binding = nil
+	alertToken += 1
+	stopAlertTweens()
 	for _, connection in current.connections do
 		connection:Disconnect()
 	end
@@ -614,17 +696,24 @@ function tryBind()
 		warnedMissing.CoinsLabel = true
 		warn(`[LobbyHUDController] LobbyHUD has no coin label at {table.concat(COINS.LABEL_PATH, ".")}`)
 	end
+	-- Optional: the "!" is added to the artist's HUD separately, so a HUD without it is fine.
+	local alertFound = find(hud, ALERT.PATH)
+	local alert: GuiObject? = if alertFound ~= nil and alertFound:IsA("GuiObject") then alertFound else nil
 	local current: Binding = {
 		hud = hud,
 		authoredEnabled = authoredEnabled(hud),
 		views = views,
 		coinsLabel = coinsLabel,
 		coinsScale = if coinsLabel ~= nil then getScale(coinsLabel, COINS.SCALE_NAME) else nil,
+		alert = alert,
+		alertScale = if alert ~= nil then getScale(alert, ALERT.SCALE_NAME) else nil,
+		alertRotation = if alert ~= nil then alert.Rotation else 0,
 		connections = {},
 	}
 	binding = current
 	-- A fresh HUD holds the artist's placeholder; show the real balance at once.
 	syncCoins(false)
+	syncAlert()
 	for _, view in views do
 		connectButton(view, current.connections)
 	end
@@ -679,6 +768,10 @@ function LobbyHUDController.Start()
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(syncBlocking)
 	end
 	coinsValue.Changed:Connect(onCoinsValue)
+	ShopLink.OnAlertChanged(function()
+		syncAlert()
+	end)
+	localPlayer:GetAttributeChangedSignal(REDUCED_MOTION_ATTRIBUTE):Connect(syncAlert)
 	localPlayer:GetAttributeChangedSignal(COINS.ATTRIBUTE):Connect(function()
 		syncCoins(true)
 	end)

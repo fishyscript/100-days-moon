@@ -3941,3 +3941,27 @@ controls spec decision, then the raid pacing measurement.
 - **Next:** the Shop button's red "!" (`ShopBH.AlertF`) is wired in the next commit.
 - **Open:** whether the side buttons hide while the shop is open is the human's call (the
   shop review).
+
+## 2026-11-07 - Claude - LobbyHUD Shop "!" follows the shop's alert
+
+- **Asked:** the shop session committed `ShopLink.GetAlert`/`OnAlertChanged` (d6432eb) for
+  the LobbyHUD Shop button's red "!" in the shop spec (motion #1).
+- **Changed:** [LobbyHUDController](systems/LobbyHUDController.md) binds the optional
+  `SideButtons.ShopBH.AlertF`.
+  - It shows while the shop's alert is on.
+  - It pulses 1 → 1.2 → 1 every 1.6 s with an alternating ±10° wiggle, using
+    `LobbyHUDConfig.SHOP_ALERT`.
+  - It stays still under reduced motion.
+- **Checks:**
+  - `luau-lsp analyze` is clean.
+  - **Lobby Play,** with a temporary `AlertF` added only for that Play:
+    - it showed on join and pulsed;
+    - opening Featured hid it at scale 1 and rotation 0;
+    - reduced motion turned on mid-pulse reset it to rest, and it pulsed again when
+      turned off.
+  - **Fresh reviewer:** found that an in-flight pulse tween could finish over the
+    reduced-motion reset and leave the "!" tilted. Fixed by cancelling the pulse tweens
+    before any reset, and re-played.
+- **Open:** the real `ShopBH.AlertF` frame isn't in the artist's LobbyHUD yet. It needs
+  adding in Studio per the Figma frame "LobbyHUD · ShopBH alert"; until then nothing
+  shows.

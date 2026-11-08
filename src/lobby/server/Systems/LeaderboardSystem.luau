@@ -79,7 +79,7 @@ local function buildStandIn(gui: SurfaceGui): Instance
 		end
 	end
 	local font = Font.new(STAND_IN.FONT_FAMILY, STAND_IN.FONT_WEIGHT)
-	local rowCount = LeaderboardConfig.ROWS
+	local rowCount = math.min(LeaderboardConfig.ROWS, STAND_IN.MAX_ROWS)
 	local root = Instance.new("Frame")
 	root.Name = STAND_IN.NAME
 	root.BackgroundTransparency = 1
@@ -167,6 +167,15 @@ local function bind(spec: BoardSpec, gui: SurfaceGui): BoardView?
 		return nil
 	end
 	template.Visible = false
+	-- Rows are drawn in rank order, so a position's own template styles that rank.
+	local templates: { [number]: GuiObject } = {}
+	for index = 1, LeaderboardConfig.ROWS do
+		local own = rowsFrame:FindFirstChild(string.format(LeaderboardConfig.RANK_TEMPLATE_FORMAT, index))
+		if own ~= nil and own:IsA("GuiObject") then
+			own.Visible = false
+			templates[index] = own
+		end
+	end
 	local title = child(root, "TitleT")
 	if title ~= nil and title:IsA("TextLabel") then
 		title.Text = spec.title
@@ -179,8 +188,9 @@ local function bind(spec: BoardSpec, gui: SurfaceGui): BoardView?
 		rows = {},
 		warned = false,
 	}
-	for index = 1, LeaderboardConfig.ROWS do
-		local frame = template:Clone()
+	local rowCount = if standIn then math.min(LeaderboardConfig.ROWS, STAND_IN.MAX_ROWS) else LeaderboardConfig.ROWS
+	for index = 1, rowCount do
+		local frame = (templates[index] or template):Clone()
 		frame.Name = `Row{index}`
 		frame.LayoutOrder = index
 		local function part<T>(name: string, className: string): T?

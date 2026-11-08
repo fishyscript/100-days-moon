@@ -4326,3 +4326,31 @@ controls spec decision, then the raid pacing measurement.
 - **Status:** done once the human saves the lobby place.
 - **Open:** if the text reads too small on a phone, raise the pixel sizes. The queue texts
   copy the artist's old size caps of 100 and 60 px.
+
+## 2026-11-08 - Claude - Leaderboard board design, top 100
+
+- **Asked (chat):** "Can you populate the leaderboard with some test data so I can see
+  what it'll look like", then "It looks ugly, can you make it look nicer, I made the
+  billboard with minimal effort so don't use that as a style", then "it should show top
+  100".
+- **Changed:**
+  - Sample rows came from the existing `StudioLeaderboardFixture`, so nothing touched the
+    stores.
+  - [build-leaderboard-ui](../tools/ui/build-leaderboard-ui.luau) builds a board template
+    (`BoardF`) in all three SurfaceGuis: slate panels, a per-board accent, gold, silver and
+    bronze rows with a crown on #1, and a scrolling list.
+  - `LeaderboardSystem` clones `Row<n>TemplateF` for position n when the template has one
+    (`LeaderboardConfig.RANK_TEMPLATE_FORMAT`).
+  - `ROWS` is 100. The stand-in still draws only 10 (`STAND_IN.MAX_ROWS`).
+  - [LeaderboardSystem](systems/LeaderboardSystem.md#board-design-2026-11-08) and the
+    spec's rows decision are updated.
+- **Checks:**
+  - `LeaderboardRulesTests` (53) pass, and luau-lsp is clean.
+  - A reviewer found no bugs in the per-position templates.
+  - **Lobby Play with the fixture:** 100 rows per board, the podium rows and crown, and a
+    simulated mouse wheel scrolled the list.
+  - Studio froze once while preloading an avatar (the network stall) and was restarted;
+    the saved place kept everything.
+- **Status:** done once the human saves the lobby place (the crown and top-100 rebuild
+  happened after the restart).
+- **Open:** **(verify)** touch scrolling and readability on a phone; republish the lobby.

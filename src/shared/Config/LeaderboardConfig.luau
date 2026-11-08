@@ -41,7 +41,9 @@ return table.freeze({
 		board("BestDay", "bestDay", "HundredDaysMoon_LB_BestDay_v1", "BEST DAY", "Day %s", 65535),
 		board("Kills", "totalEnemyKills", "HundredDaysMoon_LB_Kills_v1", "ALIENS DEFEATED", "%s", 4_000_000_000),
 	} :: { BoardSpec }),
-	ROWS = 10,
+	-- Top 100 (human, chat, 2026-11-08: "it should show top 100"). The board template's
+	-- RowsF scrolls, ten rows at a time. One GetSortedAsync page holds at most 100.
+	ROWS = 100,
 	REFRESH_SECONDS = 120,
 	-- Gap between the three reads of one refresh.
 	READ_SPACING_SECONDS = 2,
@@ -69,6 +71,10 @@ return table.freeze({
 	THUMBNAIL_FORMAT = "rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150",
 	-- Each row of the artist's template gets this attribute (1 = top) to style the podium.
 	RANK_ATTRIBUTE = "Rank",
+	-- A board template may hold its own row for a position (Row1TemplateF for the top row,
+	-- and so on) beside RowTemplateF, which every other row uses
+	-- (tools/ui/build-leaderboard-ui.luau has gold, silver and bronze ones).
+	RANK_TEMPLATE_FORMAT = "Row%dTemplateF",
 	-- Studio only: a Workspace attribute that fills the boards with sample rows, so the
 	-- layout can be checked without live data. Row values fall from the board's top value.
 	STUDIO_FIXTURE = table.freeze({
@@ -81,6 +87,8 @@ return table.freeze({
 	-- (TitleT, RowsF.RowTemplateF with RankT, AvatarI, NameT, ValueT, and StatusT).
 	STAND_IN = table.freeze({
 		NAME = "LeaderboardStandIn",
+		-- The stand-in doesn't scroll, so it draws only the first rows.
+		MAX_ROWS = 10,
 		PADDING_SCALE = 0.04,
 		TITLE_HEIGHT_SCALE = 0.13,
 		ROW_GAP_SCALE = 0.006,

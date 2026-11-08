@@ -21,7 +21,8 @@ and **Aliens Defeated** (right). Specified and approved in
   priority 90):
   - **Startup:** starts the writer, then binds the three board SurfaceGuis under
     `Workspace.GameMap`.
-  - **Reading:** every 120 s, reads each store's top 10, with 2 s between boards.
+  - **Reading:** every 120 s, reads each store's top 100 (`ROWS`, one
+    `GetSortedAsync` page), with 2 s between boards.
   - **Names:** display names come in one `UserService` batch and are cached. A failed
     lookup shows `@userId` and retries on the next refresh.
   - **Drawing:** the rows go into Workspace on the server and replicate to clients. A
@@ -55,9 +56,43 @@ and **Aliens Defeated** (right). Specified and approved in
     add the attribute to the three boards.
 - **Artist template:** when a board's SurfaceGui has `RowsF.RowTemplateF` (with `RankT`,
   `AvatarI`, `NameT` and `ValueT`, plus `TitleT` and `StatusT`), it's used as is.
-  - Each row gets a `Rank` attribute for podium styling.
+  - Each row gets a `Rank` attribute.
+  - **Per-position rows:** a `Row1TemplateF`, `Row2TemplateF` and so on beside
+    `RowTemplateF` (`RANK_TEMPLATE_FORMAT`) is cloned for that position instead. Rows are
+    drawn in rank order, so that's the podium styling.
 - **Stand-in:** otherwise code builds a plain `LeaderboardStandIn` layout and hides the
-  "Leaderboards Coming Soon" placeholder.
+  "Leaderboards Coming Soon" placeholder. It doesn't scroll, so it draws only the first
+  `STAND_IN.MAX_ROWS` (10).
+
+## Board design (2026-11-08)
+
+The human asked to "make it look nicer" and said the placeholder sign was minimal effort,
+"so don't use that as a style" (chat, 2026-11-08). Then: "it should show top 100".
+- **Builder:** [build-leaderboard-ui](../../tools/ui/build-leaderboard-ui.luau) builds
+  `BoardF` in each board's SurfaceGui (Studio Edit mode, then save the place).
+  - It pins each model with its `Leaderboard` attribute (Wins, BestDay, Kills, by +X).
+  - It hides the placeholder `Frame`, leaving it in the place.
+  - Re-running it rebuilds `BoardF`.
+- **Look:**
+  - Dark slate panels, each board with its own accent: amber for Wins, cyan for Best Day,
+    green for Aliens Defeated.
+  - The header has the title, an "ALL-TIME TOP 100" tag, an accent glow and a divider.
+  - Rows have a rank pill, a round avatar, the name and a value pill.
+  - `Row1TemplateF` to `Row3TemplateF` are gold, silver and bronze, with a crown on #1.
+- **Colours are low-saturation** because the lobby's `ColorCorrection` adds +0.4
+  saturation. The first navy draft read as royal blue on the board.
+- **Scrolling:** `RowsF` is a ScrollingFrame showing ten rows. `CanvasPosition` is local,
+  so each player scrolls their own view while the server fills all 100 rows.
+  - The SurfaceGui has `Active` on, with `LightInfluence` 0 and `Brightness` 1.
+- **Checked in lobby Play (2026-11-08, Studio fixture):**
+  - all three boards drew 100 rows, the podium rows and the crown;
+  - setting `CanvasPosition` showed rows 44-53;
+  - a simulated mouse-wheel scroll over the Wins board moved the list (0 to 300 px).
+- **(verify)** Touch-drag scrolling on a phone, and whether a drag on the board fights
+  the camera.
+- **Cost:** each client loads up to 300 avatar headshots (`THUMBNAIL_FORMAT`, 150 px),
+  and one refresh resolves up to 100 names per board in one `UserService` batch (its
+  limit is 200).
 
 ## Config
 
@@ -80,8 +115,8 @@ and **Aliens Defeated** (right). Specified and approved in
 
 ## Known issues
 
-- **(verify)** Text size on a phone from the lobby floor. The stand-in rows are about one
-  stud tall.
+- **(verify)** Text size on a phone from the lobby floor. The board rows are one stud
+  (50 px) tall, with 32 px names.
 - **(verify)** The first live writes and reads. Studio can't write, so the end-to-end path
   is unproven until the lobby and game places are published.
 - **Right to be forgotten:** an erasure request must also `RemoveAsync` the user's key in

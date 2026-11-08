@@ -44,6 +44,9 @@ so no new tracking is needed.
    faster), or weekly resets (better for newcomers later; adds a week key to each store
    name).
 3. **Rows:** top 10 per board (recommended; readable on a phone from the lobby floor).
+   - **Changed 2026-11-08 to the top 100** (human, chat: "it should show top 100"). The
+     board shows ten rows at a time and each player scrolls the rest. See
+     [LeaderboardSystem](../systems/LeaderboardSystem.md#board-design-2026-11-08).
 4. **Board layout:** the boards' SurfaceGuis are placeholders. Either the artist builds
    one board template (names under [UI handoff](#ui-handoff)), or code builds a plain
    stand-in in the meantime, the way the Index did on 2026-11-03.

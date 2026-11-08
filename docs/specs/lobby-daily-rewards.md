@@ -384,5 +384,7 @@ A fresh Claude reviewer found:
 - All 69 offline runners pass, and the type check is clean.
 - The Studio re-check of these fixes was blocked: Studio's network stalled, so the
   character never spawned and nothing from StarterGui loaded.
-- **(verify)** after a Studio restart: the auto-open, a claim refused while
+- **Checked after a Studio restart:** the auto-open, a claim refused while
   `ClassMutationPending` is true, and a claim succeeding once it clears.
+- **Icons:** approved and uploaded on 2026-11-08; the ids are in
+  `DailyRewardConfig.ICONS`.

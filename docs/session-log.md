@@ -4255,3 +4255,28 @@ controls spec decision, then the raid pacing measurement.
     artist's LobbyHUD.
   - **Rojo:** must restart to apply the DailyRewardsSC project properties.
   - Republish both places.
+
+## 2026-11-08 - Claude - Daily Rewards icons uploaded
+
+- **Asked (chat):** "Approve icons", then "Studio restarted" after the first upload timed
+  out on Studio's network stall.
+- **Changed:**
+  - The ten Figma icons are uploaded through Studio's `upload_image`, from a temporary
+    `python -m http.server` on 127.0.0.1:8765, since stopped.
+  - The ids are in `DailyRewardConfig.ICONS`. The Pioneer emblem is also the Pioneer's
+    `ClassConfig` icon and kit icon.
+  - [LobbyDailyRewardSystem](systems/LobbyDailyRewardSystem.md#icons-2026-11-08).
+- **Checks:**
+  - `DailyRewardRulesTests` (96), the class rules and the class menu runners pass.
+  - **Lobby Studio Play, after the restart:**
+    - every card showed its icon, and the screen opened on its own;
+    - a claim with `ClassMutationPending` set was refused, paying nothing;
+    - after clearing it, a claim paid 100 coins with the uploaded check badge;
+    - no new console errors.
+  - This closes the open Studio re-check from the Daily Rewards entry.
+- **Open:**
+  - The Rojo server (34872) needs a restart to apply the DailyRewardsSC project
+    properties: start disabled, `ResetOnSpawn` off.
+  - **(verify)** The Pioneer in a real run. Phone and tablet sizes.
+  - **Alert frame:** `DailyBH.AlertF` isn't in LobbyHUD yet.
+  - Republish both places.

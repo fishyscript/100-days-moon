@@ -192,12 +192,12 @@ local DEFINITIONS: { [string]: ClassDefinition } = {
 		role = "FRONTIER EXPLORER",
 		tagline = "THE FIRST BOOTS ON THE MOON.",
 		description = "Uses 15% less oxygen and walks and sprints 5% faster, with no drawback. Earned only on Day 7 of Daily Rewards.",
-		-- The Recruit's portrait until the Pioneer emblem is uploaded.
-		icon = "rbxassetid://125816420876080",
+		-- The Pioneer emblem (DailyRewardConfig.ICONS.PioneerEmblem, uploaded 2026-11-08).
+		icon = "rbxassetid://110746642528346",
 		cost = 0,
 		attributes = stats(7, 7, 5, 6, 6),
 		startingItems = table.freeze({ "RationBar" }),
-		startingItem = foodKit("rbxassetid://125816420876080"),
+		startingItem = foodKit("rbxassetid://110746642528346"),
 		modifiers = modifiers({ oxygenDrainMultiplier = 0.85, movementSpeedMultiplier = 1.05 }),
 		exclusive = table.freeze({ priceText = "DAY 7", stockText = "Day 7" }),
 	}),

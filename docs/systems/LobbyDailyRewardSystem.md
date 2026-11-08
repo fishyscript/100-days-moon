@@ -119,11 +119,25 @@ week can be claimed in one Play.
 - **Offline:** all 69 runners passed (`DailyRewardRulesTests` has 96 checks). The survival
   fixture checks the Pioneer's oxygen drain is 85% of the default.
 
+## Icons (2026-11-08)
+
+- **Where they're from:** ten icons drawn in Figma (lobby UI file, section "Daily Rewards
+  (draft)", node `203:4193`), approved in chat ("Approve icons"), and uploaded through
+  Studio's `upload_image` from a local file server.
+- **Where they're used:** the ids are in `DailyRewardConfig.ICONS`. The Pioneer emblem is
+  also the Pioneer's class icon in `ClassConfig`.
+- **Sources:** `assets/ui/icons/daily/` (PNG for upload, SVG source). The coin icons'
+  SVGs embed the lobby coin as an image.
+- **Checked in lobby Studio Play after a Studio restart:**
+  - every card showed its icon;
+  - the screen opened on its own;
+  - a claim was refused while `ClassMutationPending` was set ("Couldn't claim. Try
+    again.", no coins, no check);
+  - after clearing it, the claim paid 100 coins with the uploaded check badge;
+  - no new console errors.
+
 ## Known issues
 
-- **(verify)** The reward icons. They're drawn in Figma for review, and upload waits on
-  your approval. Until then the cards keep the artist's placeholder art, and the claimed
-  badge is a text check.
 - **(verify)** The Pioneer bound in a real run, and its 15% slower oxygen drain in play.
   Studio can't teleport between places.
 - **(verify)** Phone and tablet sizes with touch.

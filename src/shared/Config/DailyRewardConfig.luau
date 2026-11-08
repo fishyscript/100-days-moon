@@ -64,19 +64,20 @@ return table.freeze({
 			{ lucky(5, "LuckyBundle", "CoinsTower"), coins(500, "CoinsCrate") }
 		),
 	} :: { DayDefinition }),
-	-- rbxassetid images for each icon key. Empty keeps the artist's placeholder art
-	-- until the drawn icons are uploaded.
+	-- rbxassetid images for each icon key; an empty one keeps the artist's placeholder art.
+	-- Drawn in Figma (section "Daily Rewards (draft)"), approved in chat on 2026-11-08
+	-- ("Approve icons") and uploaded through Studio. Sources: assets/ui/icons/daily/.
 	ICONS = table.freeze({
-		CoinsHandful = "",
-		CoinsStack = "",
-		CoinsTower = "",
-		CoinsCrate = "",
-		LuckyToken = "",
-		LuckyPair = "",
-		LuckyTrio = "",
-		LuckyBundle = "",
-		PioneerEmblem = "",
-		ClaimedCheck = "",
+		CoinsHandful = "rbxassetid://94230256966585",
+		CoinsStack = "rbxassetid://122161455806847",
+		CoinsTower = "rbxassetid://78595047378217",
+		CoinsCrate = "rbxassetid://80801562336189",
+		LuckyToken = "rbxassetid://131476459944018",
+		LuckyPair = "rbxassetid://114129216211001",
+		LuckyTrio = "rbxassetid://113608720165422",
+		LuckyBundle = "rbxassetid://87309152153255",
+		PioneerEmblem = "rbxassetid://110746642528346",
+		ClaimedCheck = "rbxassetid://89664041146329",
 	} :: { [string]: string }),
 	CLAIM_COOLDOWN_SECONDS = 0.5,
 	SYNC_COOLDOWN_SECONDS = 0.2,

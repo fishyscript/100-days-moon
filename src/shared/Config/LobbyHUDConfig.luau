@@ -86,6 +86,8 @@ return table.freeze({
 	ALERT_PATHS = table.freeze({
 		Shop = table.freeze({ "SideButtons", "ShopBH", "AlertF" }),
 		Quest = table.freeze({ "SideButtons", "QuestBH", "AlertF" }),
+		-- A Daily Rewards claim waiting today (docs/specs/lobby-daily-rewards.md).
+		Daily = table.freeze({ "SideButtons", "DailyBH", "AlertF" }),
 	} :: { [string]: { string } }),
 	-- While shown, a "!" pulses 1 -> PULSE_SCALE -> 1 every PERIOD_SECONDS with a wiggle
 	-- that swaps sides each pulse; reduced motion keeps it still.

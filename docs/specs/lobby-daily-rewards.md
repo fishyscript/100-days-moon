@@ -1,6 +1,10 @@
 # Lobby Daily Rewards
 
-Status: **draft, waiting for approval.** The user asked in chat on 2026-11-08:
+Status: **approved** (chat, 2026-11-08: "Approve as drafted"). Every decision below stands
+as recommended: missed days pause the track, the Day 7 class is the Pioneer, and the
+rewards are as tabled.
+
+The user asked in chat on 2026-11-08:
 
 > "implement the Daily Rewards frame. You'll have to both come up with ideas for the
 > rewards and create icons for them. Create the spec. Ensure the player wants the day 7
@@ -333,3 +337,52 @@ and art are unchanged.
 - **Concurrent edits:** the shop and quest session also edits lobby files
   (`PlayerDataService`, `ProfileTemplate`). The profile changes go through one session at
   a time.
+
+## Build notes (2026-11-08)
+
+How the build differs from the plan above, and why:
+
+- **Name text:** the Pioneer's class menu price reads "DAY 7" (`exclusive.priceText`),
+  because "DAY 7 REWARD" didn't fit the price slot. The stock badge reads "Day 7". It
+  has no drawback rows; its description says it's earned on Day 7.
+- **Class menu:** the menu lists `ClassMenuConfig.ORDER`, the shop classes plus
+  `EXCLUSIVE_ORDER`. The seventh row exposed an automatic-canvas shortfall in the
+  artist's scroll list, so `ClassMenuView` now sizes the canvas to the list layout.
+- **Earned coins and Lucky Rerolls:** they go through a new
+  `ShopRules.AddEarnedGrant`, which uses the shop's own ceilings and restricted
+  conversion.
+- **Region check:** a claim waits up to 5 s for the region check, and an unknown region
+  pays as restricted.
+- **After a claim:** the header line shows the payout or the Pioneer unlock, in place of
+  the toast in "What players see".
+- **The auto-open:** it also waits for the screen to bind. The first snapshot can arrive
+  before the screen exists, which was found in the first Studio Play.
+- **Icons:** drawn in Figma by a subagent for your review. Upload waits on that. Until
+  then `ICONS` is empty, and the artist's placeholder art and a text check show.
+- **Checks:** see [LobbyDailyRewardSystem](../systems/LobbyDailyRewardSystem.md#verification-2026-11-08-lobby-studio-play).
+
+### Review (2026-11-08)
+
+A fresh Claude reviewer found:
+
+- **Medium, fixed: the class shop could get stuck.** A Day 7 claim bumped
+  `Classes.Revision` while a class-shop change was waiting on its save. That would leave
+  `ClassMutationPending` stuck until a rejoin: the class shop Busy, queueing refused.
+  `DailyRewardSystem` now refuses a claim (`NotReady`) while that flag is set.
+- **Low–medium, fixed: the auto-open ignored the run recap.** It also waits on the
+  `PendingRunRecapAcknowledgement` and `ActiveRunRejoinAvailable` attributes now.
+- **Low, fixed: the auto-open fired mid-session.** A claim becoming ready at UTC midnight
+  opened the screen. Now only the first snapshot after joining can open it.
+- **Low, fixed: the Pioneer's badge flipped on rerolls.** Reroll and new-day badge flips
+  skip earned-only classes.
+- **Low, fixed:** the region-check wait moved to `DailyRewardConfig.POLICY_WAIT_SECONDS`,
+  and the day length now comes from `UtcDay.DAY_SECONDS`.
+- **Not an issue:** "the Studio day offset sticks to the saved profile". Studio profiles
+  are ProfileStore mocks (`PlayerDataService.luau:88`) and never save.
+
+**Re-checks:**
+- All 69 offline runners pass, and the type check is clean.
+- The Studio re-check of these fixes was blocked: Studio's network stalled, so the
+  character never spawned and nothing from StarterGui loaded.
+- **(verify)** after a Studio restart: the auto-open, a claim refused while
+  `ClassMutationPending` is true, and a claim succeeding once it clears.

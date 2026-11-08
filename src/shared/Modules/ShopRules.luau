@@ -320,6 +320,22 @@ function ShopRules.ConvertGrant(coins: number, lucky: number, restricted: boolea
 	return { coins = coins, lucky = lucky }
 end
 
+-- Adds coins and Lucky Rerolls earned outside a purchase (Daily Rewards), converted for
+-- restricted regions, under the shop's ceilings. Returns what landed, or nil when the
+-- profile has no currencies. One non-yielding change, like ApplyProduct.
+function ShopRules.AddEarnedGrant(data: any, coins: number, lucky: number, restricted: boolean): Grant?
+	if type(data) ~= "table" or type(data.Currencies) ~= "table" then
+		return nil
+	end
+	local shop = ShopRules.Normalize(data.Shop)
+	local grant = addGrant(data, shop, ShopRules.ConvertGrant(coins, lucky, restricted))
+	if grant.lucky > 0 then
+		bumpRevision(shop)
+	end
+	data.Shop = shop
+	return grant
+end
+
 function ShopRules.GetProductGrant(key: string, restricted: boolean): Grant?
 	local definition = ShopConfig.PRODUCTS[key]
 	if definition == nil then

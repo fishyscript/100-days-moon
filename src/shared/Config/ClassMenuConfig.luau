@@ -6,6 +6,14 @@ local ClassConfig = require(script.Parent:WaitForChild("ClassConfig"))
 -- prices, modifiers, and order come from the shared gameplay catalog.
 local stats = table.freeze({ "Survivability", "Mobility", "Combat", "Utility", "ResourceEfficiency" })
 
+-- The shop classes, cheapest first, then the earned-only ones (the Pioneer), which the
+-- menu shows so players see what Daily Rewards' Day 7 gives.
+local menuOrder = table.clone(ClassConfig.SHOP_ORDER)
+for _, id in ClassConfig.EXCLUSIVE_ORDER do
+	table.insert(menuOrder, id)
+end
+table.freeze(menuOrder)
+
 return {
 	NPC_NAME = "ClassNPC",
 	PROMPT_PARENT_NAME = "UpperTorso",
@@ -53,7 +61,7 @@ return {
 	CLOSE_TIME_MULTIPLIER = 0.6,
 	CLOSE_FINAL_SECONDS = 0.12,
 	REDUCED_REVEAL_SECONDS = 0.12,
-	ORDER = ClassConfig.SHOP_ORDER,
+	ORDER = menuOrder,
 	DEFINITIONS = ClassConfig.DEFINITIONS,
 	SHOP = ClassConfig.SHOP,
 	STAT_ORDER = stats,
@@ -152,6 +160,8 @@ return {
 		PULSE_SECONDS = 0.24,
 	},
 	UI = {
+		-- The action button on an earned-only class the player doesn't own yet.
+		LOCKED_ACTION_TEXT = "LOCKED",
 		TAP_MOVEMENT_PIXELS = 12,
 		PREVIEW_MIN = Vector2.new(0.28, 0.18),
 		PREVIEW_MAX = Vector2.new(0.72, 0.82),

@@ -4199,3 +4199,59 @@ controls spec decision, then the raid pacing measurement.
 - **Open:** **(verify)** In lobby Play, swap in a HUD copy with temporary `ShopBH.AlertF`
   and `QuestBH.AlertF`, then set the server-side player attribute `StudioQuestsComplete`.
   The Quest "!" should show and pulse, independently of the Shop one.
+
+## 2026-11-08 - Claude - Lobby Daily Rewards and the Pioneer class
+
+- **Asked (chat):** "implement the Daily Rewards frame. You'll have to both come up with
+  ideas for the rewards and create icons for them. Create the spec. Ensure the player
+  wants the day 7 reward. Perhaps we could make it a special class". Then "Approve as
+  drafted".
+- **Spec:** [lobby-daily-rewards](specs/lobby-daily-rewards.md).
+  - Days 1–6: 100 Coins, 1 Lucky, 200 Coins, 2 Lucky, 300 Coins, 3 Lucky.
+  - Day 7: the **Pioneer** (oxygen ×0.85, speed ×1.05, no drawback, never sold) plus 500
+    Coins. Repeat weeks pay 5 Lucky in place of the class.
+  - Missed days pause the track. One claim per UTC day.
+- **Built:** [LobbyDailyRewardSystem](systems/LobbyDailyRewardSystem.md).
+  - **Shared rules:** `DailyRewardConfig` and `DailyRewardRules`.
+  - **Network and server:** `DailyRewardNetwork` and the lobby `DailyRewardSystem`. A claim
+    is one profile change, confirmed with the `DailyClaim:<day>` save marker.
+  - **Client:** `DailyRewardsController`, `DailyRewardsView` and `DailyLink`. The screen
+    opens from the Daily button, and once on join when a claim waits.
+  - **Profile and shop:** the profile's `DailyRewards` field; `ShopRules.AddEarnedGrant`.
+  - **The Pioneer:** `ClassConfig.EXCLUSIVE_ORDER` and `ClassRules.TryGrant`. Equipping now
+    allows any owned class; before, an exclusive class would have fallen back to Recruit
+    in runs. There's an `oxygenDrainMultiplier` in `Oxygen`.
+  - **Class menu:** lists the Pioneer as "DAY 7" and LOCKED, with no odds row. The list
+    canvas is fitted to its seven rows.
+  - **Daily "!":** in `LobbyHUDController`.
+  - **Project file:** `lobby.project.json` starts DailyRewardsSC disabled.
+- **Checks:**
+  - All 69 offline runners pass. `DailyRewardRulesTests` has 96 checks, `ClassRulesTests`
+    51 with the Pioneer cases, the survival fixture checks the oxygen modifier, and the
+    class menu view test checks the Pioneer row.
+  - `luau-lsp analyze` is clean.
+  - **Lobby Studio Play:**
+    - the screen auto-opened;
+    - Days 1–7 were claimed by click with `StudioDailyNextDay`: coins 0 → 1,100, check
+      badges, the payout header, and Day 7 "Pioneer unlocked!";
+    - the class menu showed the Pioneer owned, and EQUIP set the server's
+      `EquippedClassId` to Pioneer.
+  - **Fresh reviewer:**
+    - medium: a Day 7 claim could strand the class shop's pending save. Fixed by refusing
+      a claim while it's pending;
+    - four lows, fixed;
+    - one non-issue: Studio profiles are mocks.
+- **Icons:** a subagent drew ten icons in Figma (section "Daily Rewards (draft)", node
+  `203:4193`). The PNG and SVG sources are in `assets/ui/icons/daily/`. They're waiting
+  on the human's review; nothing is uploaded, and `DailyRewardConfig.ICONS` is empty.
+- **Open:**
+  - **Studio stall:** the final Studio re-check of the review fixes was blocked. The
+    character never spawned and no ProfileStore line printed. Restart Studio, then re-run
+    the auto-open and the claim with `ClassMutationPending` true, then false.
+  - **Icons:** after approval, upload through Studio's `upload_image` and fill
+    `DailyRewardConfig.ICONS`, plus the Pioneer's `ClassConfig` icon.
+  - **(verify)** The Pioneer in a real run. Phone and tablet sizes with touch.
+  - **Alert frames:** `DailyBH.AlertF` (like the Shop and Quest ones) isn't in the
+    artist's LobbyHUD.
+  - **Rojo:** must restart to apply the DailyRewardsSC project properties.
+  - Republish both places.

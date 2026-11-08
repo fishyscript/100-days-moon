@@ -24,3 +24,19 @@ No class-selection remote exists in this game [system](../../src/server/Systems/
 - (verify) [CLASS_INTEGRATION](../CLASS_INTEGRATION.md) still describes pre-equipped starting pickaxe/bracelet and a Food ration. Current [LoadoutSystem](../../src/server/Systems/LoadoutSystem.luau) starts slots empty, [RunOpeningSystem](../../src/server/Systems/RunOpeningSystem.luau) supplies claimed pickaxes, and [ClassConfig](../../src/shared/Config/ClassConfig.luau) lists `RationBar` kits. Reconcile that historical equipment statement before using it as a current acceptance criterion.
 - (verify) Medic overlap, damage cooldown, new-character cooldown, and one-time kit behavior need current gameplay checks. Available test sources were not run during this documentation pass.
 - [ExpeditionClassState](../../src/server/Modules/ExpeditionClassState.luau) retains run/user records after unbinding; its comment assumes a reserved server hosts only one run. Reusing a server for multiple runs would need that contract reviewed.
+
+## Exclusive classes: the Pioneer (2026-11-08)
+
+- **What it is:** `ClassConfig.EXCLUSIVE_ORDER` lists classes earned outside the shop.
+  - Today that's only the **Pioneer**: oxygen drain ×0.85 and movement ×1.05, with no
+    drawback, granted on Daily Rewards' Day 7
+    ([LobbyDailyRewardSystem](LobbyDailyRewardSystem.md)).
+  - It's in `ORDER` but not `SHOP_ORDER` or `STOCK_ODDS`, so it's never stocked, bought or
+    rerolled. Its `exclusive` texts replace price and stock in the class menu.
+- **Granting:** `ClassRules.TryGrant` owns a class at no cost without equipping it.
+- **Equipping:** `TryEquip`, the `Equip` shop action, `ClassShopSystem`'s equip check and
+  `GetEquippedClassId` accept any valid **owned** class. Before this they accepted only
+  shop classes, so an exclusive class would have reached runs as the Recruit.
+- **New modifier:** `oxygenDrainMultiplier` (default 1), applied to normal drain in
+  [Oxygen](../../src/server/Systems/Oxygen.luau) through `ExpeditionClassState`. The
+  scripted opening refuel isn't affected.

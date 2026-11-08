@@ -1,0 +1,134 @@
+# Lobby Daily Rewards
+
+## Purpose
+
+A 7-day reward track on the artist's `StarterGui.DailyRewardsSC` screen, claimed once per
+UTC day in the lobby. Day 7 grants the **Pioneer**, a class that can't be bought, in the
+first week. Spec: [lobby-daily-rewards](../specs/lobby-daily-rewards.md), approved in chat
+on 2026-11-08 ("Approve as drafted").
+
+## Rewards
+
+| Day | First week | Repeat weeks |
+|-----|------------|--------------|
+| 1 | 100 Coins | same |
+| 2 | 1 Lucky Reroll | same |
+| 3 | 200 Coins | same |
+| 4 | 2 Lucky Rerolls | same |
+| 5 | 300 Coins | same |
+| 6 | 3 Lucky Rerolls | same |
+| 7 | Pioneer class + 500 Coins | 5 Lucky Rerolls + 500 Coins |
+
+- **Missed days:** they pause the track; nothing resets.
+- **After Day 7:** the next claim starts a new week at Day 1.
+- **Restricted regions:** Lucky Rerolls pay their coin value (75 each, through
+  `ShopRules.ConvertGrant`), and the cards show the coins.
+- **An already-owned Pioneer:** Day 7 pays the repeat-week reward.
+
+## Code
+
+- [DailyRewardRules](../../src/shared/Modules/DailyRewardRules.luau): pure rules, shared
+  with the client.
+  - **Saving and claims:** `Normalize`, `Claim` and `SavedHasClaim`.
+  - **Track contents:** `GetSlots`, which handles the Day 7 class/repeat swap, and
+    `ResolveSlot`, which handles restricted conversion and names.
+  - **Cards:** `GetCards`. The states are Claimed, Ready, Next and Later. A just-finished
+    week stays on screen, all claimed, until the next UTC day.
+  - **A claim** is one non-yielding change: first the class (`ClassRules.TryGrant`, the
+    only part that can refuse), then coins and Lucky Rerolls
+    (`ShopRules.AddEarnedGrant`, under the shop's ceilings), then the track.
+- [DailyRewardSystem](../../src/lobby/server/Systems/DailyRewardSystem.luau) (lobby server,
+  priority 17):
+  - **Sync and claims:** answers Sync and Claim requests.
+  - **Publishing:** republishes on profile changes, on the region check settling, and at
+    midnight UTC.
+  - **Claim flow:** waits up to 5 s for the region check (`ShopPolicy.AwaitRestricted`;
+    unknown counts as restricted). It mutates through
+    `PlayerDataService.UpdateDailyRewards`, then publishes the profile snapshot (HUD
+    coins, the class menu, the shop's Lucky count). It answers Claimed only once the
+    `DailyClaim:<day>` save is confirmed. A claim in flight blocks a second.
+- **Client:**
+  - [DailyRewardsController](../../src/lobby/client/Controllers/DailyRewardsController.luau)
+    (priority 89):
+    - **Opening:** opens from the LobbyHUD Daily button (`SetHandler("Daily", ...)`). It
+      also opens on its own once per session when a claim waits, after the screen binds,
+      and only while no class menu, party picker, shop or Quests panel is up.
+    - **One panel at a time:** opening closes the Quests panel and the shop, and either of
+      them opening closes this screen.
+    - **Header:** the countdown to the next UTC day, or "Ready to claim!". After a claim
+      it shows the payout ("+200 Coins") or "Pioneer unlocked!".
+    - **The "!":** sets the Daily button's alert through
+      [DailyLink](../../src/lobby/client/Modules/DailyLink.luau).
+  - [DailyRewardsView](../../src/lobby/client/UI/DailyRewardsView.luau): fills each card's
+    `ItemIcon` and `RewardNameT`. The artist's placeholder icon stays until
+    `DailyRewardConfig.ICONS` has uploaded ids. Motion:
+    - claimed cards get a check badge (`DailyClaimedI`) and a dim;
+    - today's `RewardH` breathes;
+    - the spirals on today's card and Day 7 turn, as looping tweens with no per-frame
+      code;
+    - the panel pops open, and the claim button dips on press.
+    - Reduced motion keeps all of it still.
+- [DailyRewardNetwork](../../src/shared/Modules/DailyRewardNetwork.luau): ByteNet namespace
+  `HundredDaysMoonDailyRewards`, required early in the lobby client loader.
+
+## Remotes and data
+
+- **`DailyRequest`** (client → lobby): `{ action, requestId }`, with Sync = 1 and Claim = 2.
+  The Sync cooldown is 0.2 s and the Claim cooldown 0.5 s. Nothing else is read from the
+  client.
+- **`DailySnapshot`** (lobby → owner):
+  `{ nextDay, claimedToday, nextResetAt, weeks, restricted, classOwned }`.
+- **`DailyResult`:** `{ requestId, result, day, coins, lucky, classId }`.
+- **Profile:** `DailyRewards = { NextDay, LastClaimDay, Weeks }`
+  ([ProfileTemplate](../../src/server-shared/Data/ProfileTemplate.luau)), normalised on
+  load. The Pioneer is saved in `Classes.Owned` like any class.
+
+## Config
+
+[DailyRewardConfig](../../src/shared/Config/DailyRewardConfig.luau) holds:
+- `DAYS`: the track, with icon keys;
+- `ICONS`: icon key → `rbxassetid`;
+- the cooldowns;
+- `COPY`;
+- `UI`: GUI paths, the claimed badge, the auto-open timing, and what blocks the auto-open;
+- `MOTION`;
+- `STUDIO_NEXT_DAY_ATTRIBUTE`.
+
+## Testing in Studio
+
+During a lobby Play, change the player attribute `StudioDailyNextDay` from the server
+context. Each change moves that player's "today" on by one day, Studio only, so a whole
+week can be claimed in one Play.
+
+## Verification (2026-11-08, lobby Studio Play)
+
+- The screen opened on its own with Day 1 ready, showing "Ready to claim!" and every
+  card's reward name.
+- **Clicking claim on Day 1:**
+  - paid 100 coins, and the HUD went from 0 to 100;
+  - showed Day 1's check badge and dim;
+  - turned the button to "CLAIMED: COME BACK TOMORROW";
+  - showed "+100 Coins", then the countdown.
+- **Days 2–7:** with `StudioDailyNextDay`, each was claimed by click. The coins totalled
+  1,100. Day 7 showed "Pioneer unlocked!", and every card stayed checked.
+- **Class menu:** it listed the Pioneer as "DAY 7", with no coin, a green "Day 7" badge,
+  "Owned", and two benefit rows. EQUIP set the server's `EquippedClassId` to "Pioneer".
+- **Scroll-list bug:** before the canvas fit in `ClassMenuView`, the seventh row couldn't
+  be scrolled into view.
+- No new console errors.
+- **Offline:** all 69 runners passed (`DailyRewardRulesTests` has 96 checks). The survival
+  fixture checks the Pioneer's oxygen drain is 85% of the default.
+
+## Known issues
+
+- **(verify)** The reward icons. They're drawn in Figma for review, and upload waits on
+  your approval. Until then the cards keep the artist's placeholder art, and the claimed
+  badge is a text check.
+- **(verify)** The Pioneer bound in a real run, and its 15% slower oxygen drain in play.
+  Studio can't teleport between places.
+- **(verify)** Phone and tablet sizes with touch.
+- `DailyBH.AlertF` isn't in the artist's LobbyHUD yet. The Daily "!" shows once it's
+  added, like the Shop and Quest ones.
+- `lobby.project.json` sets `DailyRewardsSC` to start disabled with `ResetOnSpawn` off.
+  Rojo applies that on its next restart. Until then the controller disables the screen on
+  bind and rebinds after a respawn.

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local PlayerLifeSystem = require(script.Parent.PlayerLifeSystem)
@@ -190,6 +191,8 @@ local function updatePlayer(player: Player)
 		if TutorialProgressSystem.IsTutorialActive(player) then
 			drainMultiplier *= GameConfig.OXYGEN.TUTORIAL_DRAIN_MULTIPLIER
 		end
+		-- The run's class (the Pioneer breathes 15% easier); 1 for every other class.
+		drainMultiplier *= ClassState.GetModifier(player, "oxygenDrainMultiplier")
 		rate = if isInsideShield
 			then maximum / GameConfig.OXYGEN.REFILL_SECONDS
 			else -GameConfig.OXYGEN.DRAIN_PER_SECOND * drainMultiplier

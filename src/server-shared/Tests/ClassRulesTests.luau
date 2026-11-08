@@ -120,6 +120,50 @@ function ClassRulesTests.Run(): TestReport
 	expect(table.find(ownedIds, "FutureSpecialist") == nil, "owned snapshot exposed a disabled class")
 	casesTested += 3
 
+	-- The Pioneer: earned on Daily Rewards' Day 7, never bought or stocked
+	-- (docs/specs/lobby-daily-rewards.md).
+	expect(ClassRules.IsExclusiveClassId("Pioneer"), "Pioneer is not exclusive")
+	expect(not ClassRules.IsShopClassId("Pioneer"), "Pioneer is a shop class")
+	expect((ClassConfig.SHOP.STOCK_ODDS :: any).Pioneer == nil, "Pioneer has stock odds")
+	expect(ClassRules.GetModifier("Pioneer", "oxygenDrainMultiplier") == 0.85, "Pioneer oxygen modifier drifted")
+	expect(ClassRules.GetModifier("Pioneer", "movementSpeedMultiplier") == 1.05, "Pioneer speed modifier drifted")
+	expect(ClassRules.GetModifier("Scout", "oxygenDrainMultiplier") == 1, "a shop class changed oxygen drain")
+	casesTested += 6
+
+	local earner = profile(5_000)
+	changed, reason = ClassRules.TryEquip(earner, "Pioneer")
+	expect(not changed and reason == ClassRules.MutationResult.NotOwned, "unowned Pioneer equipped")
+	changed, reason = ClassRules.TryShopMutation(earner, "Unlock", "Pioneer", 0, 1_000, false, function()
+		return 0
+	end, false)
+	expect(not changed and reason == ClassRules.MutationResult.InvalidClass, "Pioneer could be bought")
+	expect(earner.Currencies.StarDust == 5_000 and earner.Classes.Owned.Pioneer == nil, "refused unlock mutated")
+	changed, reason = ClassRules.TryGrant(earner, "Pioneer")
+	expect(changed and reason == ClassRules.MutationResult.Unlocked, "Pioneer grant failed")
+	expect(
+		earner.Classes.Owned.Pioneer == true
+			and earner.Classes.Equipped == "Astronaut"
+			and earner.Classes.Revision == 1
+			and earner.Currencies.StarDust == 5_000,
+		"grant must own without equipping, charging or skipping the revision"
+	)
+	changed, reason = ClassRules.TryGrant(earner, "Pioneer")
+	expect(not changed and reason == ClassRules.MutationResult.AlreadyOwned, "duplicate grant succeeded")
+	expect(earner.Classes.Revision == 1, "duplicate grant changed revision")
+	changed, reason = ClassRules.TryGrant(earner, "Commander")
+	expect(not changed and reason == ClassRules.MutationResult.InvalidClass, "unknown class granted")
+	changed, reason = ClassRules.TryShopMutation(earner, "Equip", "Pioneer", 1, 1_000, false, function()
+		return 0
+	end, false)
+	expect(changed and reason == ClassRules.MutationResult.Equipped, "owned Pioneer did not equip through the shop")
+	expect(ClassRules.GetEquippedClassId(earner.Classes) == "Pioneer", "equipped Pioneer fell back to Recruit")
+	expect(ClassRules.GetSnapshot(earner.Classes).equippedClassId == "Pioneer", "snapshot dropped the Pioneer")
+	expect(
+		ClassRules.NormalizeProfileClasses(earner.Classes).Equipped == "Pioneer",
+		"normalising dropped the equipped Pioneer"
+	)
+	casesTested += 12
+
 	local report: TestReport = table.freeze({
 		casesTested = casesTested,
 		classesTested = classesTested,

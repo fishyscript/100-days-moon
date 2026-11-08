@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ClassStockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
+local DailyRewardRules = require(ReplicatedStorage.Shared.Modules.DailyRewardRules)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local QuestRules = require(ReplicatedStorage.Shared.Modules.QuestRules)
 local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
@@ -63,6 +64,7 @@ export type PlayerProfileData = {
 	-- Lobby shop (docs/specs/lobby-shop.md); also added by Reconcile without a bump.
 	Shop: ShopRules.ShopData,
 	Quests: QuestRules.QuestData,
+	DailyRewards: DailyRewardRules.DailyData,
 }
 
 local function createSettings(): PlayerSettings
@@ -114,6 +116,7 @@ local function create(): PlayerProfileData
 		Index = IndexRules.CreateEmpty(),
 		Shop = ShopRules.CreateDefault(),
 		Quests = QuestRules.CreateDefault(),
+		DailyRewards = DailyRewardRules.CreateDefault(),
 	}
 end
 

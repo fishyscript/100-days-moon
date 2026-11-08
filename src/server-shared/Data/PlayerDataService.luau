@@ -12,6 +12,7 @@ local ClassRules = require(ReplicatedStorage.Shared.Modules.ClassRules)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local QuestRules = require(ReplicatedStorage.Shared.Modules.QuestRules)
+local DailyRewardRules = require(ReplicatedStorage.Shared.Modules.DailyRewardRules)
 local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 local RunSettlementRules = require(ReplicatedStorage.Shared.Modules.RunSettlementRules)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
@@ -73,6 +74,8 @@ local SHOP_RECEIPT_SAVE_MARKER_PREFIX = "ShopReceipt:"
 local SHOP_CODE_SAVE_MARKER_PREFIX = "ShopCode:"
 -- A claimed daily quest: QuestClaim:<day>:<questId>.
 local QUEST_CLAIM_SAVE_MARKER_PREFIX = "QuestClaim:"
+-- A Daily Rewards claim: DailyClaim:<utc day>.
+local DAILY_CLAIM_SAVE_MARKER_PREFIX = "DailyClaim:"
 -- A received gift applied (by gift id), and a buyer's saved gift intent.
 local SHOP_GIFT_SAVE_MARKER_PREFIX = "ShopGift:"
 local SHOP_GIFT_INTENT_SAVE_MARKER_PREFIX = "ShopGiftIntent:"
@@ -207,6 +210,7 @@ local function normalizeData(data: any): PlayerProfileData?
 	data.Index = IndexRules.Normalize(data.Index)
 	data.Shop = ShopRules.Normalize(data.Shop)
 	data.Quests = QuestRules.Normalize(data.Quests)
+	data.DailyRewards = DailyRewardRules.Normalize(data.DailyRewards)
 
 	data.SchemaVersion = PROFILE.SCHEMA_VERSION
 	data.Currencies.StarDust = finiteInteger(data.Currencies.StarDust, 0, 9_000_000_000_000)
@@ -531,6 +535,22 @@ function PlayerDataService.GetQuestClaimMarker(day: number, questId: string): st
 	return `{QUEST_CLAIM_SAVE_MARKER_PREFIX}{day}:{questId}`
 end
 
+-- Edits the live profile for Daily Rewards (docs/specs/lobby-daily-rewards.md): the
+-- mutator gets the whole profile (coins in Currencies, Lucky Rerolls in Shop, the class
+-- in Classes, the track in DailyRewards) and returns whether it changed anything.
+-- Never yields.
+function PlayerDataService.UpdateDailyRewards(player: Player, mutator: (PlayerProfileData) -> boolean): boolean
+	local profile = profiles[player]
+	if player.Parent ~= Players or profile == nil or not profile:IsActive() then
+		return false
+	end
+	return mutator(profile.Data :: PlayerProfileData)
+end
+
+function PlayerDataService.GetDailyClaimMarker(day: number): string
+	return `{DAILY_CLAIM_SAVE_MARKER_PREFIX}{day}`
+end
+
 -- Edits the live profile for the lobby shop: the mutator gets the whole profile
 -- (coins live in Currencies, the rest in Shop) and returns whether it changed
 -- anything. Never yields; callers confirm the save with a shop marker.
@@ -747,6 +767,10 @@ local function savedDataHasMarker(lastSavedData: any, marker: SaveMarker?): bool
 		return dayNumber ~= nil
 			and questId ~= nil
 			and QuestRules.SavedHasClaim(lastSavedData.Quests, dayNumber, questId)
+	end
+	if string.sub(marker, 1, #DAILY_CLAIM_SAVE_MARKER_PREFIX) == DAILY_CLAIM_SAVE_MARKER_PREFIX then
+		local day = tonumber(string.sub(marker, #DAILY_CLAIM_SAVE_MARKER_PREFIX + 1))
+		return day ~= nil and DailyRewardRules.SavedHasClaim(lastSavedData.DailyRewards, day)
 	end
 	if string.sub(marker, 1, #SHOP_CODE_SAVE_MARKER_PREFIX) == SHOP_CODE_SAVE_MARKER_PREFIX then
 		return ShopRules.SavedHasCode(lastSavedData.Shop, string.sub(marker, #SHOP_CODE_SAVE_MARKER_PREFIX + 1))

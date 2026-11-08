@@ -431,7 +431,11 @@ local function handleCommand(request: any, player: Player?)
 		reject(player, state, request.requestId, "InvalidAction")
 		return
 	end
-	if (action == "Unlock" or action == "Equip") and not ClassRules.IsShopClassId(request.classId) then
+	-- Only shop classes can be bought; an owned exclusive class (the Pioneer) can be equipped.
+	if
+		(action == "Unlock" and not ClassRules.IsShopClassId(request.classId))
+		or (action == "Equip" and not ClassRules.IsValidClassId(request.classId))
+	then
 		reject(player, state, request.requestId, "InvalidClass")
 		return
 	end

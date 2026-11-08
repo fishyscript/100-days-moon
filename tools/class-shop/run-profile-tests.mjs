@@ -25,6 +25,8 @@ const files = {
   ShopRules: 'src/shared/Modules/ShopRules.luau',
   QuestConfig: 'src/shared/Config/QuestConfig.luau',
   QuestRules: 'src/shared/Modules/QuestRules.luau',
+  DailyRewardConfig: 'src/shared/Config/DailyRewardConfig.luau',
+  DailyRewardRules: 'src/shared/Modules/DailyRewardRules.luau',
   UtcDay: 'src/shared/Modules/UtcDay.luau',
   PlayerDataService: 'src/server-shared/Data/PlayerDataService.luau',
 };

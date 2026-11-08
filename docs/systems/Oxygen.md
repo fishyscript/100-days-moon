@@ -51,3 +51,4 @@ dot. Phone is (verify).
 
 - (verify) The configured breathing Sound must exist in SoundService; the controller warns and disables breathing if missing. Confirm playback and mobile warning presentation in Studio. [BreathingAudioController.luau](../../src/client/Controllers/BreathingAudioController.luau)
 - Discovery hint: the first time per run oxygen drops below 25% at capacity tier 0, the client shows one notice to craft Oxygen Capacity (or a bracelet first), via `GameConfig.OXYGEN.UPGRADE_HINT` and VitalsHUDController (QA I21, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
+- Class modifier (2026-11-08): normal drain outside the shield is multiplied by the run class's `oxygenDrainMultiplier` (`ExpeditionClassState.GetModifier`); 1 for every class except the Pioneer's 0.85 ([ClassSystem](ClassSystem.md#exclusive-classes-the-pioneer-2026-11-08)). The opening refuel phase keeps its fixed rate. The survival fixture checks the scaled drain.

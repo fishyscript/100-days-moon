@@ -119,3 +119,19 @@ Step 4 of the [lobby shop build](../specs/lobby-shop.md#build-order).
   countdown, and a restricted Unlock at midnight still gets "STOCK REFRESHED"
   once (verify whether to hide or skip these). The real spend can't be
   playtested in Studio, where the roll is free.
+
+## Exclusive classes in the menu (2026-11-08)
+
+- **Listing:** the menu lists `ClassMenuConfig.ORDER`, which is the shop classes plus
+  `ClassConfig.EXCLUSIVE_ORDER` (the Pioneer, from Daily Rewards).
+- **An exclusive row:**
+  - "DAY 7" in place of its price, with the coin hidden;
+  - a "Day 7" stock badge, red until owned and green after;
+  - no odds row;
+  - the action button reads `LOCKED` until owned, then EQUIP.
+- **Server:** refuses `Unlock` for anything outside `SHOP_ORDER`, and allows `Equip` for
+  any valid owned class.
+- **Scroll canvas:** the artist's automatic canvas stopped short of a seventh row, so
+  `ClassMenuView` now sizes the list canvas to its `UIListLayout`'s content and follows
+  changes. Rows scale with the visible window, so their size is unchanged; checked in
+  lobby Studio Play on 2026-11-08.

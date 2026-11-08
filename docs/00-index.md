@@ -117,6 +117,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [LoadoutSystem](systems/LoadoutSystem.md)
 - [LobbyBestDayTagController](systems/LobbyBestDayTagController.md)
 - [LobbyClassShopSystem](systems/LobbyClassShopSystem.md)
+- [LobbyDailyRewardSystem](systems/LobbyDailyRewardSystem.md)
 - [LobbyFoundationUIController](systems/LobbyFoundationUIController.md)
 - [LobbyHUDController](systems/LobbyHUDController.md)
 - [LobbyPartyQueueSystem](systems/LobbyPartyQueueSystem.md)

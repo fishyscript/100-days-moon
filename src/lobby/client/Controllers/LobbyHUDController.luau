@@ -17,6 +17,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local LobbyHUDConfig = require(ReplicatedStorage.Shared.Config.LobbyHUDConfig)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
+local DailyLink = require(script.Parent.Parent.Modules.DailyLink)
 local QuestLink = require(script.Parent.Parent.Modules.QuestLink)
 local ShopLink = require(script.Parent.Parent.Modules.ShopLink)
 
@@ -80,6 +81,7 @@ local ALERT = LobbyHUDConfig.ALERT
 local ALERT_SOURCES: { [string]: AlertSource } = {
 	Shop = ShopLink,
 	Quest = QuestLink,
+	Daily = DailyLink,
 }
 local REDUCED_MOTION_ATTRIBUTE = HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE
 -- The class menu and the party picker take the whole screen; the HUD steps aside.

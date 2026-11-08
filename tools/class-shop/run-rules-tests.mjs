@@ -19,6 +19,8 @@ const files = {
   ShopRules: 'src/shared/Modules/ShopRules.luau',
   QuestConfig: 'src/shared/Config/QuestConfig.luau',
   QuestRules: 'src/shared/Modules/QuestRules.luau',
+  DailyRewardConfig: 'src/shared/Config/DailyRewardConfig.luau',
+  DailyRewardRules: 'src/shared/Modules/DailyRewardRules.luau',
   UtcDay: 'src/shared/Modules/UtcDay.luau',
   ExpeditionClassRules: 'src/shared/Modules/ExpeditionClassRules.luau',
   ExpeditionClassTests: 'src/server-shared/Tests/ExpeditionClassTests.luau',
@@ -42,7 +44,7 @@ const configTable = (name) => gameConfigSource.match(new RegExp(`\\n\\t${name} =
 bundle += `sources.IndexRules = [====[return { CreateEmpty=function() return {Revision=0, Entries={}} end }]====]\n`;
 bundle += `sources.GameConfig = [====[return { CLASSES=require("ClassConfig"), LOBBY_QUEUE={MAX_PARTY_SIZE=${maxPartySize}}, RUN=${configTable('RUN')}, INFINITE_MODE=${configTable('INFINITE_MODE')}, FOUNDATION={RUN_SESSION=${routeConfig}, SETTINGS=${settingsConfig}} }]====]\n`;
 bundle += `
-local replicated = {Shared={Config={ClassConfig="ClassConfig",GameConfig="GameConfig",ShopConfig="ShopConfig",QuestConfig="QuestConfig"},Modules={ShopRules="ShopRules",QuestRules="QuestRules",UtcDay="UtcDay",ClassStockRules="ClassStockRules",ClassRules="ClassRules",RunRouteRules="RunRouteRules",RunModeRules="RunModeRules",ExpeditionClassRules="ExpeditionClassRules",IndexRules="IndexRules"}}}
+local replicated = {Shared={Config={ClassConfig="ClassConfig",GameConfig="GameConfig",ShopConfig="ShopConfig",QuestConfig="QuestConfig",DailyRewardConfig="DailyRewardConfig"},Modules={ShopRules="ShopRules",QuestRules="QuestRules",DailyRewardRules="DailyRewardRules",UtcDay="UtcDay",ClassStockRules="ClassStockRules",ClassRules="ClassRules",RunRouteRules="RunRouteRules",RunModeRules="RunModeRules",ExpeditionClassRules="ExpeditionClassRules",IndexRules="IndexRules"}}}
 local guidSequence = 0
 local services = {
   ReplicatedStorage=replicated,
@@ -67,6 +69,10 @@ local function loadModule(name)
         Fire=function(_,...) for _, callback in callbacks do callback(...) end end}
     end},
     require=loadModule,
+    -- Value stubs for configs that carry UI values (DailyRewardConfig).
+    UDim2={fromScale=function(...) return {...} end, new=function(...) return {...} end},
+    Color3={fromRGB=function(...) return {...} end, new=function(...) return {...} end},
+    Enum=setmetatable({}, {__index=function(_, group) return setmetatable({}, {__index=function(_, item) return group.."."..item end}) end}),
   }, {__index=host}))
   local result = chunk()
   cache[name] = result

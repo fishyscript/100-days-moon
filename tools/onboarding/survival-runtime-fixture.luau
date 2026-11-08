@@ -101,6 +101,8 @@ local life = {
 }
 loadSource(extracted.suffocation, { PlayerLifeSystem = life, RunState = run, GameConfig = GameConfig })
 local last = {}
+-- The run class's oxygen drain multiplier (the Pioneer's 0.85; 1 for other classes).
+local oxygenModifier = 1
 local maximumOxygen = 45
 local oxygen = {
 	GetMaxOxygen = function()
@@ -129,6 +131,11 @@ local update = loadSource(extracted.oxygen .. "\nreturn updatePlayer", {
 	TutorialProgressSystem = {
 		IsTutorialActive = function()
 			return true
+		end,
+	},
+	ClassState = {
+		GetModifier = function(_player, modifierId)
+			return if modifierId == "oxygenDrainMultiplier" then oxygenModifier else 1
 		end,
 	},
 	Oxygen = oxygen,
@@ -186,6 +193,19 @@ local beforeDrain = pa.Oxygen
 now += 1
 update(p)
 expect(math.abs(pa.Oxygen - (beforeDrain - 1.6)) < 0.00001, "capacity-based refill changed outside drain")
+-- The class modifier scales normal drain (docs/specs/lobby-daily-rewards.md, the Pioneer).
+local function drainedWith(modifier: number): number
+	oxygenModifier = modifier
+	pa.Oxygen = 30
+	now += 1
+	update(p)
+	return 30 - pa.Oxygen
+end
+local defaultDrain = drainedWith(1)
+local pioneerDrain = drainedWith(0.85)
+expect(defaultDrain > 0, "outside drain stopped")
+expect(math.abs(pioneerDrain - defaultDrain * 0.85) < 0.00001, "class oxygen modifier did not scale the drain")
+oxygenModifier = 1
 local hits = 0
 local damage = loadSource(extracted.projectile .. "\nreturn damageHitPlayer", {
 	RunState = run,

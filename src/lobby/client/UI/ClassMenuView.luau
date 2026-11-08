@@ -194,8 +194,26 @@ function ClassMenuView.new(
 			bottom.AbsolutePosition.Y + bottom.AbsoluteSize.Y - gui.AbsolutePosition.Y + config.UI.STATUS_GAP_PIXELS
 		)
 	end
+	-- The menu's classes that roll in stock; earned-only ones (the Pioneer) never flip.
+	local function stockedIds(): { string }
+		local ids: { string } = {}
+		for _, id in config.ORDER do
+			if config.SHOP.STOCK_ODDS[id] ~= nil then
+				table.insert(ids, id)
+			end
+		end
+		return ids
+	end
 	local function renderStock(id: string): ()
 		local stock = node(classRows[id].Holder, "StockButton")
+		local exclusive = config.DEFINITIONS[id].exclusive
+		if exclusive ~= nil then
+			-- Never in stock: the badge says where it's earned, green once owned.
+			local owned = shop ~= nil and shop.ready and contains(shop.ownedClassIds, id)
+			stock.Image = node(stock, if owned then "GreenID" else "RedID").Value
+			node(stock, "StockT").Text = exclusive.stockText
+			return
+		end
 		local stocked = shop ~= nil and shop.stockReady and contains(shop.inStockClassIds, id)
 		stock.Image = node(stock, if stocked then "GreenID" else "RedID").Value
 		node(stock, "StockT").Text = if shop == nil or not shop.stockReady
@@ -237,6 +255,8 @@ function ClassMenuView.new(
 				action = "EQUIPPED"
 			elseif contains(shop.ownedClassIds, selected) then
 				action = "EQUIP"
+			elseif config.DEFINITIONS[selected].exclusive ~= nil then
+				action = config.UI.LOCKED_ACTION_TEXT
 			elseif contains(shop.inStockClassIds, selected) then
 				action = "BUY"
 			else
@@ -473,7 +493,17 @@ function ClassMenuView.new(
 		local holder = node(row, "Holder")
 		node(holder, "ClassNameT").Text = definition.displayName
 		node(holder, "PlayerIcon").Image = definition.icon
-		node(node(holder, "PriceH"), "CoinValueT").Text = if definition.cost == 0 then "FREE" else `{definition.cost}`
+		local price = node(holder, "PriceH")
+		local exclusive = definition.exclusive
+		-- An earned class has no price: the coin hides and the text says where it's earned.
+		local coin = price:FindFirstChild("Coin")
+		if coin ~= nil and coin:IsA("GuiObject") then
+			coin.Visible = exclusive == nil
+		end
+		node(price, "CoinValueT").Text = if exclusive ~= nil
+			then exclusive.priceText
+			elseif definition.cost == 0 then "FREE"
+			else `{definition.cost}`
 		local hit = Instance.new("TextButton")
 		hit.Name = "SelectHit"
 		hit.Text = ""
@@ -483,6 +513,10 @@ function ClassMenuView.new(
 		hit.Parent = row
 		bind(hit, "Select", id, holder)
 		bind(node(holder, "StockButton"), "Select", id, holder)
+		-- Earned-only classes never roll, so they have no odds row.
+		if config.SHOP.STOCK_ODDS[id] == nil then
+			continue
+		end
 		local chance: any = oddsTemplate:Clone()
 		chance.Name = id
 		chance.LayoutOrder = index
@@ -512,6 +546,18 @@ function ClassMenuView.new(
 		divider.Size = config.UI.ODDS_DIVIDER_SIZE
 		divider.Position = config.UI.ODDS_DIVIDER_POSITION
 		divider.Parent = chance
+	end
+	-- The artist's automatic canvas stops short once the list outgrows six rows (the
+	-- Pioneer is the seventh), so the canvas follows the list layout's content instead.
+	-- Rows scale with the visible window, so this never changes their size.
+	local listLayout = list:FindFirstChildOfClass("UIListLayout")
+	if list:IsA("ScrollingFrame") and listLayout ~= nil then
+		local function fitCanvas()
+			list.CanvasSize = UDim2.fromOffset(0, listLayout.AbsoluteContentSize.Y)
+		end
+		list.AutomaticCanvasSize = Enum.AutomaticSize.None
+		fitCanvas()
+		table.insert(connections, listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitCanvas))
 	end
 	local headers: { { name: string, position: UDim2, color: Color3 } } = {
 		{ name = "Normal", position = config.UI.ODDS_NORMAL_POSITION, color = config.UI.ODDS_NORMAL_COLOR },
@@ -648,7 +694,7 @@ function ClassMenuView.new(
 					table.insert(flipIds, lastActionClass or selected)
 				elseif snapshot.resultCode == "Rerolled" or snapshot.resultCode == "LuckyRerolled" then
 					SoundCues.play("purchase_success")
-					flipIds = table.clone(config.ORDER)
+					flipIds = stockedIds()
 					luckyFlip = snapshot.resultCode == "LuckyRerolled"
 				elseif lastActionButton then
 					feedback(lastActionButton, snapshot.message)
@@ -656,7 +702,7 @@ function ClassMenuView.new(
 			end
 		end
 		if hasSnapshot and interactive and snapshot.stockReady and snapshot.stockDay ~= previousDay then
-			flipIds = table.clone(config.ORDER)
+			flipIds = stockedIds()
 		end
 		if #flipIds > 0 then
 			local badges: { GuiObject } = {}

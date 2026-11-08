@@ -11,6 +11,14 @@ export type ClassModifiers = {
 	medicHealIntervalSeconds: number,
 	medicHealRadiusStuds: number,
 	medicDamageCooldownSeconds: number,
+	oxygenDrainMultiplier: number,
+}
+
+-- A class earned outside the shop: it never appears in stock and can't be bought,
+-- rerolled or gifted. The class menu shows these texts in place of price and stock.
+export type ExclusiveInfo = {
+	priceText: string,
+	stockText: string,
 }
 
 export type ClassDefinition = {
@@ -26,6 +34,7 @@ export type ClassDefinition = {
 	startingItems: { string },
 	startingItem: { name: string, description: string, icon: string },
 	modifiers: ClassModifiers,
+	exclusive: ExclusiveInfo?,
 }
 
 local DEFAULT_MODIFIERS: ClassModifiers = {
@@ -39,6 +48,7 @@ local DEFAULT_MODIFIERS: ClassModifiers = {
 	medicHealIntervalSeconds = 0,
 	medicHealRadiusStuds = 0,
 	medicDamageCooldownSeconds = 0,
+	oxygenDrainMultiplier = 1,
 }
 
 local function modifiers(overrides: { [string]: number }?): ClassModifiers
@@ -80,7 +90,9 @@ local function definition(value: ClassDefinition): ClassDefinition
 	return table.freeze(value)
 end
 
-local ORDER = table.freeze({ "Astronaut", "Medic", "Prospector", "Engineer", "Scout", "Security" })
+local ORDER = table.freeze({ "Astronaut", "Medic", "Prospector", "Engineer", "Scout", "Security", "Pioneer" })
+-- Earned-only classes, listed after the shop ones in the class menu.
+local EXCLUSIVE_ORDER = table.freeze({ "Pioneer" })
 local DEFINITIONS: { [string]: ClassDefinition } = {
 	Astronaut = definition({
 		displayName = "RECRUIT",
@@ -172,12 +184,30 @@ local DEFINITIONS: { [string]: ClassDefinition } = {
 		startingItem = foodKit("rbxassetid://94172988287886"),
 		modifiers = modifiers({ meleeDamageMultiplier = 1.1, movementSpeedMultiplier = 0.92 }),
 	}),
+	-- Day 7 of Daily Rewards, the first week only (docs/specs/lobby-daily-rewards.md).
+	Pioneer = definition({
+		displayName = "PIONEER",
+		-- No drawbacks: the menu shows only its two benefits.
+		benefits = table.freeze({ "Uses 15% less oxygen", "Walks and sprints 5% faster" }),
+		role = "FRONTIER EXPLORER",
+		tagline = "THE FIRST BOOTS ON THE MOON.",
+		description = "Uses 15% less oxygen and walks and sprints 5% faster, with no drawback. Earned only on Day 7 of Daily Rewards.",
+		-- The Recruit's portrait until the Pioneer emblem is uploaded.
+		icon = "rbxassetid://125816420876080",
+		cost = 0,
+		attributes = stats(7, 7, 5, 6, 6),
+		startingItems = table.freeze({ "RationBar" }),
+		startingItem = foodKit("rbxassetid://125816420876080"),
+		modifiers = modifiers({ oxygenDrainMultiplier = 0.85, movementSpeedMultiplier = 1.05 }),
+		exclusive = table.freeze({ priceText = "DAY 7", stockText = "Day 7" }),
+	}),
 }
 table.freeze(DEFINITIONS)
 
 return table.freeze({
 	DEFAULT_CLASS_ID = "Astronaut",
 	ORDER = ORDER,
+	EXCLUSIVE_ORDER = EXCLUSIVE_ORDER,
 	-- Cheapest first; docs/specs/lobby-shop.md "Before the shop".
 	SHOP_ORDER = table.freeze({ "Astronaut", "Prospector", "Medic", "Scout", "Engineer", "Security" }),
 	DEFINITIONS = DEFINITIONS,

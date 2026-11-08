@@ -121,15 +121,20 @@ local function request(action: number, classId: string): boolean
 	return true
 end
 function Controller.RequestAction(classId: string): boolean
-	if not canAct() or table.find(GameConfig.CLASSES.SHOP_ORDER, classId) == nil then
+	local definition = GameConfig.CLASSES.DEFINITIONS[classId]
+	if not canAct() or definition == nil then
 		return false
 	end
-	local definition = GameConfig.CLASSES.DEFINITIONS[classId]
 	local owned = table.find(snapshot.ownedClassIds, classId) ~= nil
 	if snapshot.equippedClassId == classId then
 		return false
 	end
-	if not owned and (snapshot.starDust < definition.cost or table.find(snapshot.inStockClassIds, classId) == nil) then
+	-- An exclusive class is earned, never bought: it can only be equipped once owned.
+	local buyable = table.find(GameConfig.CLASSES.SHOP_ORDER, classId) ~= nil
+	if
+		not owned
+		and (not buyable or snapshot.starDust < definition.cost or table.find(snapshot.inStockClassIds, classId) == nil)
+	then
 		return false
 	end
 	return request(if owned then ClassNetwork.Action.Equip else ClassNetwork.Action.Unlock, classId)

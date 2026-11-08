@@ -125,6 +125,11 @@
           "Enabled": false
         }
       },
+      "DailyRewardsSC": {
+        "$className": "ScreenGui",
+        "$ignoreUnknownInstances": true,
+        "$properties": { "Enabled": false, "ResetOnSpawn": false }
+      },
       "PartySizeSelectUI": {
         "$className": "ScreenGui",
         "$ignoreUnknownInstances": true,

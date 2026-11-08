@@ -98,6 +98,12 @@ the buttons the necessary tweens and stuff and implement the invite button".
   - **(verify)** In Studio Play with a temporary `QuestBH.AlertF`: set the player attribute
     `StudioQuestsComplete` on the server to finish today's quests, and the "!" should show
     and pulse. Not run, because no Studio was connected.
+- **The Daily button (2026-11-08):**
+  - `DailyRewardsController` attaches through `SetHandler("Daily", ...)` to open the
+    Daily Rewards screen ([LobbyDailyRewardSystem](LobbyDailyRewardSystem.md)).
+  - Its optional "!" (`SideButtons.DailyBH.AlertF`, `ALERT_PATHS.Daily`) follows
+    [DailyLink](../../src/lobby/client/Modules/DailyLink.luau): shown while today's claim
+    waits.
 - **`LobbyHUDController.SetHandler(key, handler)`:** attaches a screen to a button. Keys
   are the config keys `Shop`, `Quest`, `Daily`, `Coins` and `Settings`. The handler runs
   after the click cue and replaces any built-in handler for that key.

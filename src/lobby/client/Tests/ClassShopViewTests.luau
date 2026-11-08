@@ -185,7 +185,19 @@ function Tests.Run(): { casesTested: number }
 			at(gui, "CurrencyH.Holder.CoinsValueT").Text == "99",
 			"Unchanged balance stayed loading after reconnection"
 		)
-		check(#rows(list, "ClassId") == 6 and #rows(odds, "ClassId") == 6, "Visible catalog/odds not six classes")
+		check(
+			#rows(list, "ClassId") == #CONFIG.ORDER and #rows(odds, "ClassId") == #CLASSES.SHOP_ORDER,
+			"Catalog must list every menu class and odds only the shop classes"
+		)
+		-- The Pioneer is earned on Daily Rewards' Day 7: listed, never priced or rolled.
+		local pioneer = at(list, "Pioneer")
+		local pioneerExclusive = CLASSES.DEFINITIONS.Pioneer.exclusive :: any
+		check(
+			pioneer.Holder.PriceH.CoinValueT.Text == pioneerExclusive.priceText
+				and pioneer.Holder.StockButton.StockT.Text == pioneerExclusive.stockText,
+			"Pioneer row must show where it's earned in place of price and stock"
+		)
+		check(odds:FindFirstChild("Pioneer") == nil, "Pioneer must have no odds row")
 		for _, id in CLASSES.SHOP_ORDER do
 			check(
 				at(odds, id .. ".ChanceT").Text == `{math.round(CLASSES.SHOP.STOCK_ODDS[id].normal * 100)}%`,
@@ -256,6 +268,21 @@ function Tests.Run(): { casesTested: number }
 				check(kinds.Positive == true and kinds.Negative == true, `{id} shows a benefit and a drawback`)
 			end
 		end
+		view:SetClass("Pioneer")
+		task.wait(CONFIG.MOTION.DETAILS_OUT_SECONDS + CONFIG.MOTION.DETAILS_IN_SECONDS + 0.03)
+		check(
+			buy.T.Text == CONFIG.UI.LOCKED_ACTION_TEXT and not buy.Interactable,
+			"An unowned Pioneer must read LOCKED and not be tappable"
+		)
+		local pioneerKinds: { [string]: number } = {}
+		for _, perk in rows(perks, "PerkKind") do
+			local kind = perk:GetAttribute("PerkKind")
+			pioneerKinds[kind] = (pioneerKinds[kind] or 0) + 1
+		end
+		check(
+			pioneerKinds.Positive == 2 and pioneerKinds.Negative == nil,
+			"Pioneer must show its two benefits and no drawback"
+		)
 		view:SetClass("Prospector")
 		task.wait(CONFIG.MOTION.DETAILS_OUT_SECONDS + CONFIG.MOTION.DETAILS_IN_SECONDS + 0.03)
 		view:_Activate("Buy", nil)

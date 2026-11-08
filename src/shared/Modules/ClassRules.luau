@@ -66,6 +66,11 @@ function ClassRules.IsShopClassId(classId: any): boolean
 	return type(classId) == "string" and table.find(ClassConfig.SHOP_ORDER, classId) ~= nil
 end
 
+-- Earned outside the shop (ClassConfig.EXCLUSIVE_ORDER): never stocked or bought.
+function ClassRules.IsExclusiveClassId(classId: any): boolean
+	return type(classId) == "string" and table.find(ClassConfig.EXCLUSIVE_ORDER, classId) ~= nil
+end
+
 function ClassRules.NormalizeProfileClasses(value: any): ClassProfile
 	local owned: { [string]: boolean } = {}
 	local rawOwned = if type(value) == "table" then value.Owned else nil
@@ -164,6 +169,24 @@ function ClassRules.TryEquip(data: any, classId: any): (boolean, string)
 	return true, MutationResult.Equipped
 end
 
+-- A free unlock for a class earned outside the shop (Daily Rewards' Day 7). It owns the
+-- class without equipping it; the player equips it from the class menu.
+function ClassRules.TryGrant(data: any, classId: any): (boolean, string)
+	if not validMutableProfile(data) then
+		return false, MutationResult.InvalidProfile
+	end
+	if not ClassRules.IsValidClassId(classId) then
+		return false, MutationResult.InvalidClass
+	end
+	local classes = data.Classes :: ClassProfile
+	if classes.Owned[classId] == true then
+		return false, MutationResult.AlreadyOwned
+	end
+	classes.Owned[classId] = true
+	advanceRevision(classes)
+	return true, MutationResult.Unlocked
+end
+
 -- All checks precede writes; refresh and paid commands are separate mutations.
 function ClassRules.TryShopMutation(
 	data: any,
@@ -191,7 +214,12 @@ function ClassRules.TryShopMutation(
 	then
 		return false, MutationResult.InvalidAction
 	end
-	if (action == "Unlock" or action == "Equip") and not ClassRules.IsShopClassId(classId) then
+	-- Only shop classes can be bought; any owned class can be equipped, including an
+	-- exclusive one (TryEquip checks ownership).
+	if action == "Unlock" and not ClassRules.IsShopClassId(classId) then
+		return false, MutationResult.InvalidClass
+	end
+	if action == "Equip" and not ClassRules.IsValidClassId(classId) then
 		return false, MutationResult.InvalidClass
 	end
 	-- Where paid random items are banned, rerolls are refused and every class
@@ -252,10 +280,11 @@ function ClassRules.TryShopMutation(
 	return true, if action == "LuckyReroll" then MutationResult.LuckyRerolled else MutationResult.Rerolled
 end
 
+-- Any valid owned class, so an equipped exclusive class travels to runs as itself.
 function ClassRules.GetEquippedClassId(classes: any): string
 	if
 		type(classes) == "table"
-		and ClassRules.IsShopClassId(classes.Equipped)
+		and ClassRules.IsValidClassId(classes.Equipped)
 		and type(classes.Owned) == "table"
 		and classes.Owned[classes.Equipped] == true
 	then

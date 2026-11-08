@@ -34,6 +34,27 @@ strokes are the artist's, as set in Studio.
   `COUNTDOWN_WARNING_COLOR`.
 - **Tests:** [the queue tests](../../tools/bug-reports/lobby-queue-tests.luau) assert that
   the authored colour never changes.
+- **Restyle in Studio (2026-11-08)** (chat: "remove their stroke, set the fontface to
+  inter and remove the italicize. Also make it so that their size doesn't change based on
+  how far you are from them"). It applies to every lobby billboard text: the six queue
+  zones' `ZoneBillboard` and `Countdown`, plus the "Class Shop" and "Coming Soon" signs
+  (`Workspace.Part.ZoneBillboard`).
+  - **Text:** Inter (`rbxassetid://12187365364`), each label's weight kept, not italic.
+    The `UIStroke`s were deleted.
+  - **Fixed size:** sizes are in pixels, so they stay the same on screen at any distance:
+    - `ZoneBillboard` is 100 x 100 and `Countdown` is 60 x 120. That's the closest look
+      the artist's `UISizeConstraint`s (100 and 60) allowed before.
+    - Both billboards of a zone share one `StudsOffset` (10.76, halfway between the old
+      13.01 and 8.51). `SizeOffset` (0, 0.2) and (0, -1/6) push them 20 px above and below
+      it, so they don't overlap from far away.
+    - The two signs are 240 x 38.
+  - These are Studio edits to the lobby place (no code), so they live in the saved place
+    file.
+  - **Checked** in lobby Play: "AVAILABLE" sits above "00:20", both the same size at
+    about 23 and 120 studs, and "Class Shop" draws without its stroke.
+  - The `PlayerBestDayTag` template (`ReplicatedStorage.LobbyUITemplates`) was left alone.
+    It was already Inter Heavy with no stroke, and it still scales with distance over
+    players' heads.
 
 ## Infinite zones (2026-11-05)
 

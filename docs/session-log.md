@@ -4308,3 +4308,21 @@ controls spec decision, then the raid pacing measurement.
 - **Open:**
   - **(verify)** A real Starter Pack purchase showing PURCHASED, then a rejoin.
   - **(verify)** The Quest "!" with a finished quest; phone and tablet sizes.
+
+## 2026-11-08 - Claude - Lobby billboard texts restyled in Studio
+
+- **Asked (chat):** "Do this to all the billboard texts: remove their stroke, set the
+  fontface to inter and remove the italicize. Also make it so that their size doesn't
+  change based on how far you are from them."
+- **Changed** (lobby Studio edits, no code), recorded as one undo step:
+  - the six queue zones' `ZoneBillboard` and `Countdown`, plus the "Class Shop" and
+    "Coming Soon" signs, are now in Inter, not italic, with no `UIStroke`;
+  - their sizes are in pixels;
+  - each zone's two billboards share one anchor and are pushed apart by `SizeOffset`.
+  - Details: [LobbyPartyQueueSystem](systems/LobbyPartyQueueSystem.md#billboard-styling-2026-11-07).
+- **Checked:** in lobby Play, the queue texts were the same size at about 23 and 120
+  studs, and the countdown sat under the party text. "Class Shop" drew without its stroke.
+  No console errors.
+- **Status:** done once the human saves the lobby place.
+- **Open:** if the text reads too small on a phone, raise the pixel sizes. The queue texts
+  copy the artist's old size caps of 100 and 60 px.

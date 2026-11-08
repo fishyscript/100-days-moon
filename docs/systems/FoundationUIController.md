@@ -201,8 +201,15 @@ Part 1 of [tutorial-overhaul](../specs/tutorial-overhaul.md), approved in chat o
 - `node tools/onboarding/verify.mjs`, every `tools/hud/run-*.mjs` and `tools/expedition-integration/run-rules-tests.mjs` pass.
 - luau-lsp is clean on the changed files, except a pre-existing `TouchAction` diagnostic in HUDNotificationSources.
 
-**(verify) in Studio:**
-- trail placement on real terrain and slopes;
-- the spotlight's position, layering and glide on phone, tablet and desktop;
-- the ✅ glyph rendering in the artist's font;
-- arrows over the grinder, fabricator and ore models.
+**Studio playtest (2026-11-08, dev game place 114300851838412):** solo, with `StudioFastMode`. Studio was headless (a 1×1 client viewport), so there were no screenshots, input or client tweens. The opening was driven with `SkipIntro`, `SkipOpening:RestoreGenerator`, `SkipOpening` and `DeliverCoal:3`, and a server guard kept oxygen and health full. A client probe logged every change to the card and the guidance marks:
+- **Grab a Pickaxe:** yellow highlight on the pickaxe, 1 arrow, the trail and the card. Claiming it showed "Grab a Pickaxe ✅".
+- **Fight the Aliens:** popped as a centre card, and its row showed after 1.8 s. A raid pill that arrived meanwhile appeared afterwards.
+- **Carry Alien Body:** highlights, 3 arrows and a 9-dash trail on the three bodies. The card popped once the HUD came back (see the headless note below), and the "raid-survived" pill was held until it landed.
+- **Mine Coal 0/3:** popped after the construction scene. The ore node got its highlight, arrow and a 12-dash trail.
+- **Coal delivery:** while the coal notices blocked guidance, the card held. It then showed "Mine Coal 1/3 ✅" and popped "Craft Bracelet", with the fabricator highlighted and arrowed.
+- **Raids:** guidance paused during a raid and came back after it.
+- **Trail on real terrain:** 45 studs from the fabricator, 8 dashes sat exactly 0.06 studs above the ground hit, tilted with the slope (look Y −0.17 to 0.20), started 4.5 studs ahead of the player at 4-stud spacing, and faded near the target.
+- **Console:** no errors from this code.
+- **Headless only:** `GeneratorConstructionCameraActive` stays true because the construction camera ends on a client tween, so the whole HUD stays hidden and the card can't update. Clearing the attribute on the client let the queued step show. Real play doesn't hit this.
+
+**Still (verify) with a visible screen:** the pulsing outline and the card's pop and glide motion, its position and layering on phone, tablet and desktop, the ✅ glyph in the artist's font, the confirm sound, and how the trail looks.

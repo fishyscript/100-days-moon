@@ -4570,3 +4570,31 @@ controls spec decision, then the raid pacing measurement.
   3. Part 2 (Day 1 lessons and the 3 saved bits).
 - **Open:** `graphify update .` wasn't run, because this worktree has no graph. Run it in
   the main checkout after the merge.
+
+## 2026-11-08 - Claude (remote side session) - Tutorial Part 1 merged and playtested (headless)
+
+- **Asked (chat, by Remote Control):** "Merge and playtest".
+- **Merged:** `codex/lobby-roster-balance-20261008` was fast-forwarded from `bb328ef` to
+  `10639a1` in the main checkout, while the main session was idle. The main checkout's two
+  unrelated stylua edits (`ShopSystem.luau`, `WorldItemReleaseRulesTests.luau`) and its
+  untracked art were left alone. Rojo on 34876 synced the new modules into the game place.
+- **Played:** game dev place (114300851838412), solo, `StudioFastMode`, two Play sessions.
+  - The first run was lost to suffocation, because a headless player can't walk back to
+    the dome.
+  - The second run used a server guard to keep oxygen and health full.
+  - Results are in
+    [FoundationUIController](systems/FoundationUIController.md#tutorial-overhaul-part-1-2026-11-08):
+    every opening step from the pickaxe to Craft Bracelet showed its card, centre pop,
+    done mark, highlights, arrows and trail. The trail sits 0.06 studs above real
+    terrain.
+  - No errors from this code.
+- **Headless artifact:** `GeneratorConstructionCameraActive` stays true, so the whole HUD
+  stays hidden and the card can't update until that client attribute is cleared. This
+  matches the known Studio limit for locked screens. It's not a bug in this change.
+- **Status:** Part 1 merged and logic-verified in Studio. The look and motion (pulse, pop
+  and glide, ✅ glyph, sound, layout on phone, tablet and desktop) need a playtest with
+  a visible screen.
+- **Studio state:** Play stopped. The Edit place's Workspace has `StudioFastMode = true`;
+  it was not saved.
+- **Next steps:** a visible-screen pass on phone, tablet and desktop; decide the step-card
+  icons and subtitle with the UI artist; then Part 2.

@@ -1,8 +1,9 @@
 # Lobby Settings
 
-Status: **draft, waiting for approval** (human, chat, 2026-11-08: "can you implement the
-game settings into the lobby settings button? The only setting that should be in the
-lobby one should be music volume and sfx on / off").
+Status: **approved 2026-11-08** (chat: "Approve as is"), built the same day; see
+[LobbySettings](../systems/LobbySettings.md). Requested in chat on
+2026-11-08: "can you implement the game settings into the lobby settings button? The
+only setting that should be in the lobby one should be music volume and sfx on / off".
 
 ## Goal
 

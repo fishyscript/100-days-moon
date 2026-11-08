@@ -171,7 +171,9 @@ The blocking attributes come from `GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE` an
 - Once IndexController binds (after `IndexB` and `IndexUI` exist), it disables the HUD at
   once when a menu opens, so the 0.12 s shrink won't be seen. One owner for
   `LobbyHUD.Enabled` would fix it.
-- Quest, Daily and Settings have no screens yet.
+- Quest, Daily and Settings now have screens: [LobbyQuestSystem](LobbyQuestSystem.md),
+  [LobbyDailyRewardSystem](LobbyDailyRewardSystem.md) and
+  [LobbySettings](LobbySettings.md) (2026-11-08).
 - Whether the side buttons should hide while the shop is open is an open review question
   in the shop session's notes. If the human says yes, it belongs here, next to the class
   menu and party picker hide.

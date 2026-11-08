@@ -4354,3 +4354,33 @@ controls spec decision, then the raid pacing measurement.
 - **Status:** done once the human saves the lobby place (the crown and top-100 rebuild
   happened after the restart).
 - **Open:** **(verify)** touch scrolling and readability on a phone; republish the lobby.
+
+## 2026-11-08 - Claude - Lobby Settings panel
+
+- **Asked (chat):** "can you implement the game settings into the lobby settings button?
+  The only setting that should be in the lobby one should be music volume and sfx on /
+  off". The spec [lobby-settings](specs/lobby-settings.md) was approved with "Approve as
+  is".
+- **Changed:**
+  - The human pasted the game's `HUD.SettingsF` into the lobby. It now lives in
+    `StarterGui.LobbySettingsUI` with two rows: the Music slider, and the Performance
+    toggle row relabelled "Sound Effects".
+  - New `LobbySettingsConfig`, `LobbySettingsView` and `LobbySettingsController`, built on
+    the existing `PlayerSettingsClient`. No server, remote or saved-data changes.
+  - Sound Effects off saves volume 0; on restores the last volume above 0.
+  - Notes: [LobbySettings](systems/LobbySettings.md), the index, the HUD note.
+- **Checks:**
+  - luau-lsp is clean, and a reviewer found no serious bugs. Three small fixes went in:
+    the track sinks touches, a drag ends when the window loses focus, and a late
+    `QuestsF` is still watched.
+  - **Lobby Play:** the button opened the panel and closed Daily Rewards. The toggle saved
+    0, then restored 1. The music drag saved 0.501. Close and the shop both closed the
+    panel. No console errors from this code.
+- **Rojo:** Studio's plugin had dropped after a Studio restart. The servers still running
+  on 34874 and 34875, started from a terminal on Nov 5, served a stale tree with no
+  shop, quests or leaderboard code. The human started a fresh
+  `rojo serve lobby.project.json` from this checkout. Check a Rojo server's tree before
+  connecting Studio to it.
+- **Status:** done. The lobby place was saved with `LobbySettingsUI` (it survived a
+  Studio reopen).
+- **Open:** **(verify)** phone size and touch drag; restoring a volume below 100%.

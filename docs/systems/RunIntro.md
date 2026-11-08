@@ -13,7 +13,7 @@ It runs inside the opening's Blackout phase, and everything on screen is client-
 
 ## Code
 
-- [RunIntroSystem](../../src/server/Systems/RunIntroSystem.luau) (priority 101): the `Off`/`Idle → Pending → Playing → Finished` state machine, the landing site, the bounded wait for clients, skip votes and the cinematic flag. It also copies each required crew member's character into `ReplicatedStorage.RunIntroCrew`: before Pending, and again just before Playing for anyone new, dropping leavers. A missing character uses `RescueAstronautTemplate`, marked `FromTemplate` and swapped for the real character at the second copy if it has loaded by then. The template is also the `Pilot`. Copies are anchored at the root, can't collide, and have scripts, tools, sounds, prompts, GUIs and body movers stripped, plus every constraint except `RigidConstraint` and `AnimationConstraint`, which only hold parts together. A dead or ragdolled character is copied as the template instead. Until 2026-11-05 every `Constraint` was stripped. That included the `RigidConstraint` holding the face cover, so the cutscene copies lost it and showed a bare face with the cap's forehead band. The folder is cleared on finish, on cancel and in `Prepare`.
+- [RunIntroSystem](../../src/server/Systems/RunIntroSystem.luau) (priority 101): the `Off`/`Idle → Pending → Playing → Finished` state machine, the landing site, the bounded wait for clients, skip votes and the cinematic flag. It also copies each required crew member's character into `ReplicatedStorage.RunIntroCrew`: before Pending, and again just before Playing for anyone new, dropping leavers. A missing character uses a copy of `StarterPlayer.StarterCharacter` (the old `RescueAstronautTemplate` only if that is missing; [2026-11-08](#pilot-uses-the-player-suit-2026-11-08)), marked `FromTemplate` and swapped for the real character at the second copy if it has loaded by then. The template is also the `Pilot`. Copies are anchored at the root, can't collide, and have scripts, tools, sounds, prompts, GUIs and body movers stripped, plus every constraint except `RigidConstraint` and `AnimationConstraint`, which only hold parts together. A dead or ragdolled character is copied as the template instead. Until 2026-11-05 every `Constraint` was stripped. That included the `RigidConstraint` holding the face cover, so the cutscene copies lost it and showed a bare face with the cap's forehead band. The folder is cleared on finish, on cancel and in `Prepare`.
 - [RunOpeningSystem](../../src/server/Systems/RunOpeningSystem.luau): `beginRunOpening` calls `Prepare` before Blackout's only publish, then `Begin`. Its `waitForIntro` follows `IsFinished` in place of a fixed timestamp, so a skip works, and keeps retrying `placeInitialParticipant`.
 - [RunIntroController](../../src/client/Controllers/RunIntroController.luau) (priority 97, after RaidCutsceneController, whose `Init` resets the shared fade store): the black backdrop, leases, camera, captions and Skip.
 - [RunIntroShuttle](../../src/client/Modules/RunIntroShuttle.luau): a client-local clone of `Shared.Assets.Cinematics.RunIntro.Shuttle_Selene12`. During the chase it also turns on the generated `ShuttleChaseTrail` exhaust emitters, copied onto the `ThrusterMain*` attachments. It moves the hull, swings the ramp about its hinge, breaks the left pod away at the hit and runs the ship's lights and thruster jets. Without the template, the intro plays with no ship and logs a warning. Brief: [shuttle-selene-12](../assets/shuttle-selene-12.md). Installer: [tools/model-install](../../tools/model-install/README.md#selene-12-shuttle).
@@ -94,3 +94,23 @@ Skip needs everyone connected, excluding `RejoiningRun`. It opens 1.5 s after th
 - The Moon's global light is zero, so the ship carries its own lights, set in `RUN_INTRO.SHUTTLE`: a wash, a thruster light while it's in the air, cabin lights while the ramp is open, and the beacon. They were tuned on one seed in Studio; other landing sites and phones are unchecked (verify).
 - The deadline in `prepare` starts before the wait for the loader. If the loader stays up for `PRELOAD_TIMEOUT_SECONDS` or longer, the client sends Ready without waiting for the rest of the preload, so the ship could still be loading when the intro starts (code review, unobserved).
 - Started, skipped and finished are not logged to analytics yet (spec risk).
+
+## Pilot uses the player suit (2026-11-08)
+
+Asked in chat: "in the cutscene the pilot is just a blocked rig instead of an
+astronaut."
+
+- **Cause:** `findFallbackTemplate` in
+  [RunIntroSystem](../../src/server/Systems/RunIntroSystem.luau) copied
+  `ServerStorage.Assets.RescueAstronautTemplate`. That's the old blocky placeholder from
+  `AstronautFactory`, with a glass-ball visor.
+- **Fix:** `copyFallbackTemplate` copies `StarterPlayer.StarterCharacter` first, the
+  suit players wear, as `AstronautFactory.EnsureTemplate` already does for rescued
+  astronauts. The old template is tried only if the suit is missing or its copy is
+  rejected.
+  - The pilot's amber tint goes on `Head.Helmet.Visor` (`GameConfig.VISOR` names), and
+    falls back to `PILOT.VISOR_PART`.
+  - Crew stand-ins for a missing character use the same suit.
+- **Checks:** the intro rule tests pass and luau-lsp is clean.
+- **(verify)** With `StudioPlayRunIntro`, the Cockpit shot shows the suited pilot with
+  an amber visor.

@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -196,10 +197,24 @@ local function copyForIntro(source: Model): Model?
 	return model
 end
 
-local function findFallbackTemplate(): Model?
+-- The player's astronaut (StarterCharacter) first, as rescued astronauts do; the old
+-- ServerStorage template is a blocky placeholder, tried only if the suit can't be copied.
+local function copyFallbackTemplate(): Model?
 	local assets = ServerStorage:FindFirstChild("Assets")
-	local template = if assets then assets:FindFirstChild(CREW.FALLBACK_TEMPLATE_NAME) else nil
-	return if template and template:IsA("Model") then template else nil
+	for _, template in
+		{
+			StarterPlayer:FindFirstChild("StarterCharacter"),
+			if assets then assets:FindFirstChild(CREW.FALLBACK_TEMPLATE_NAME) else nil,
+		}
+	do
+		if template and template:IsA("Model") then
+			local copy = copyForIntro(template)
+			if copy then
+				return copy
+			end
+		end
+	end
+	return nil
 end
 
 local function getCrewFolder(): Folder
@@ -256,8 +271,7 @@ local function syncCrewModels()
 			if model == nil then
 				local copy = if character then copyForIntro(character) else nil
 				if copy == nil then
-					local template = findFallbackTemplate()
-					copy = if template then copyForIntro(template) else nil
+					copy = copyFallbackTemplate()
 					if copy then
 						copy:SetAttribute(CREW.FROM_TEMPLATE_ATTRIBUTE, true)
 					end
@@ -281,11 +295,16 @@ local function syncCrewModels()
 		end
 	end
 	if folder:FindFirstChild(CREW.PILOT_NAME) == nil then
-		local template = findFallbackTemplate()
-		local pilot = if template then copyForIntro(template) else nil
+		local pilot = copyFallbackTemplate()
 		if pilot then
 			pilot.Name = CREW.PILOT_NAME
-			local visor = pilot:FindFirstChild(PILOT.VISOR_PART)
+			-- The suit's visor (Head.Helmet.Visor); the placeholder's glass ball as a fallback.
+			local head = pilot:FindFirstChild("Head")
+			local helmet = if head then head:FindFirstChild(GameConfig.VISOR.HELMET_NAME) else nil
+			local visor = if helmet then helmet:FindFirstChild(GameConfig.VISOR.VISOR_NAME) else nil
+			if visor == nil then
+				visor = pilot:FindFirstChild(PILOT.VISOR_PART)
+			end
 			if visor and visor:IsA("BasePart") then
 				visor.Color = PILOT.VISOR_COLOR
 			end

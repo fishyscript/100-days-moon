@@ -520,7 +520,9 @@ return table.freeze({
 		HIDDEN_OFFSET = Vector3.new(0, -400, 0),
 		TRACK_FADE_SECONDS = 0.2,
 		PILOT_NAME = "Pilot",
-		-- Copied by the server when a crew member has no character to clone, and for the pilot.
+		-- StarterPlayer.StarterCharacter (the player suit) is copied when a crew member has no
+		-- character to clone, and for the pilot. This ServerStorage.Assets placeholder is used
+		-- only if StarterCharacter is missing.
 		FALLBACK_TEMPLATE_NAME = "RescueAstronautTemplate",
 		-- A crew model with more parts than this is ignored, and the template stands in.
 		MAX_PARTS = 400,

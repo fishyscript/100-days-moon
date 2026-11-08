@@ -1,6 +1,11 @@
 # Tutorial overhaul
 
-Status: **draft, waiting for approval.** Requested in chat on 2026-11-08 after a
+Status: **approved** by the human in chat on 2026-11-08: "I approve the fabricator
+menu v3 and the tutorial overhaul." Every decision below takes its recommendation:
+yellow `#FFD43B`, lessons once per player, nothing gated, a ground trail, and Part 1
+built first. Not built yet.
+
+Requested in chat on 2026-11-08 after a
 playtest with a new player: during the tutorial "the arrows and stuff blended into the
 other UI and environment so she didn't know what to do… she wasn't reading any of it",
 and after the bracelet "she didn't understand why we were fueling the generator, what
@@ -117,9 +122,10 @@ The arrow and trail come back only when the player has made no progress for
 
 ## Data saved (needs approval)
 
-- Two new bits in the **existing** tutorial observation mask (`FOUNDATION.TUTORIAL`
-  observations): `DayOneLessonsDone` and a small `RunsStarted` counter capped at
-  `FULL_GUIDANCE_RUNS`.
+- Three new bits in the **existing** tutorial observation mask (`FOUNDATION.TUTORIAL`
+  observations): one for `DayOneLessonsDone`, and two for a `RunsStarted` counter capped
+  at `FULL_GUIDANCE_RUNS` (0–2). The draft said two bits; the counter needs two on its
+  own (review, 2026-11-08). The mask's free bits are **(verify)** when building.
 - No new DataStore or profile key. The mask is already saved and migrated by
   [TutorialRules](../../src/shared/Modules/TutorialRules.luau).
 

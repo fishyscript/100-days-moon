@@ -1,7 +1,10 @@
 # Storyline and pre-raid story cutscenes
 
-Status: **draft, waiting for approval.** Requested in chat on 2026-11-08: "We also need
-some sort of storyline which means cutscenes before raids."
+Status: **on hold**, still a draft. The human in chat on 2026-11-08: "Hold off on the
+storyline / cutscene stuff for now." See the review notes before the Decisions table.
+
+Requested in chat on 2026-11-08: "We also need some sort of storyline which means
+cutscenes before raids."
 
 ## Goal
 
@@ -111,6 +114,25 @@ shorten repeat beats.
 5. Captions fit in three rows on phone width.
 6. Reduced motion: shot A is a still frame.
 7. No console errors or warnings.
+
+## Review notes (2026-11-08, not applied yet)
+
+From the spec review in chat on 2026-11-08. Apply these before asking for approval
+again:
+
+- **Skip and repeat beats save no time.** The server keeps players locked until
+  `StoryEndAt`, so a player who skips, or who sees only the first line of a repeat beat,
+  waits on a still shot. That breaks the goal of never slowing down a crew that has seen
+  a beat. Proposed fix:
+  - the server uses the short length when every player in the server has seen the beat;
+  - it ends the story early when every player presses Skip. That's a new `SkipStory`
+    action on `TutorialCommand`, accepted only inside the story window and once per
+    player.
+- **The Day 51 line contradicts Day 3.** On Day 3 Control says "Relief is 97 days out",
+  so on Day 51 "The relief ship has launched" doesn't fit. Proposed line: "Halfway,
+  Selene 12. Relief is right on schedule."
+- **Saving seen beats:** use bits in the existing tutorial mask rather than a new profile
+  array, if it has 9 bits free **(verify)**.
 
 ## Decisions
 

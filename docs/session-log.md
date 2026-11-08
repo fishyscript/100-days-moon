@@ -4495,3 +4495,33 @@ controls spec decision, then the raid pacing measurement.
 - **Rojo:** the 34876 server is still running from this checkout. The stale servers on
   34874 and 34875 (started Nov 5) are still up and serve old trees; don't connect to
   them.
+
+## 2026-11-08 - Claude (remote side session) - Spec review: tutorial and fabricator approved, story on hold
+
+- **Asked (chat, by Remote Control):** review the three draft specs from the main
+  session's playtest round. The human then said: "I approve the fabricator menu v3 and
+  the tutorial overhaul. Hold off on the storyline / cutscene stuff for now."
+- **Branch:** `claude/beautiful-hofstadter-f6303f`, fast-forwarded to `bb328ef` on
+  `codex/lobby-roster-balance-20261008` to pick up the specs. Docs only; no code changed.
+- **Changed:**
+  - [tutorial-overhaul](specs/tutorial-overhaul.md): **approved**, with every decision
+    taking its recommendation (yellow `#FFD43B`, lessons once per player, nothing gated,
+    ground trail, Part 1 first). The saved data is corrected from two new mask bits to
+    three: the `RunsStarted` counter (0–2) needs two on its own.
+  - [fabricator-menu-v3](specs/fabricator-menu-v3.md): **approved**, with every decision
+    taking its recommendation (the artist builds the static tree in Studio, artist
+    material icons, our colours, preview in the details panel).
+  - [story-raid-cutscenes](specs/story-raid-cutscenes.md): **on hold**. Review notes are
+    added: Skip and repeat beats save no time while the server holds the full story
+    length; the Day 51 line contradicts Day 3; seen beats go in the tutorial mask if it
+    has 9 bits free.
+- **Review checks:** Gold ore (`#F4BE40`, near the tutorial yellow) is only in the
+  `DeepCrater` pool (`MiningConfig.REGION_POOLS`), so it never shares a screen with Day 1
+  guidance.
+- **Status:** done. Neither approved spec is built.
+- **Next steps:**
+  - tutorial overhaul Part 1 (client only) is the first build;
+  - fabricator v3 needs the UI artist's `FabricatorUI` tree, built to the spec's instance
+    names, before agents bind it. Phone height (667×375) is the main layout risk;
+  - this branch's commit needs merging into `codex/lobby-roster-balance-20261008`.
+- **Open:** the tutorial mask's free bits **(verify)** before building Part 2.

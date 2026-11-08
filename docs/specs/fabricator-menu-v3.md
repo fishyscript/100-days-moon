@@ -1,6 +1,12 @@
 # Fabricator menu v3 (level tabs, item grid, details panel)
 
-Status: **draft, waiting for approval.** Requested in chat on 2026-11-08: "we need to
+Status: **approved** by the human in chat on 2026-11-08: "I approve the fabricator
+menu v3 and the tutorial overhaul." Every decision below takes its recommendation: the
+UI artist builds the static `FabricatorUI` tree in Studio (option A), the artist draws
+the material icons, the colours are ours, and the preview moves into the details panel.
+Not built yet. The binding code waits on the artist's tree.
+
+Requested in chat on 2026-11-08: "we need to
 remake the fabricator UI to look like this", with a reference screenshot from another
 game, saved as [reference.png](../../assets/concepts/fabricator-menu-v3-2026-11-08/reference.png).
 It replaces the layout of the [HUD-style menu](fabricator-hud-menu.md)

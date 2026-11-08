@@ -1,0 +1,22 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="daily-claimed-check-export" clip-path="url(#clip0_3_34)">
+<g id="daily-claimed-check" clip-path="url(#clip1_3_34)">
+<g id="badge">
+<path id="Vector" d="M128 232C185.438 232 232 185.438 232 128C232 70.5624 185.438 24 128 24C70.5624 24 24 70.5624 24 128C24 185.438 70.5624 232 128 232Z" fill="white"/>
+<path id="Vector_2" d="M24 128C24 155.583 34.9571 182.035 54.4609 201.539C73.9647 221.043 100.417 232 128 232C155.583 232 182.035 221.043 201.539 201.539C221.043 182.035 232 155.583 232 128C232 149.217 221.043 169.566 201.539 184.569C182.035 199.571 155.583 208 128 208C100.417 208 73.9647 199.571 54.4609 184.569C34.9571 169.566 24 149.217 24 128Z" fill="#DCE4EF"/>
+<path id="Vector_3" d="M128 232C185.438 232 232 185.438 232 128C232 70.5624 185.438 24 128 24C70.5624 24 24 70.5624 24 128C24 185.438 70.5624 232 128 232Z" stroke="#040435" stroke-width="16"/>
+<path id="Vector_4" d="M74 130L112 168L186 86" stroke="#040435" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="Vector_5" d="M74 130L112 168L186 86" stroke="#4CD137" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="Vector_6" d="M121.6 146.8L169.6 93.5996" stroke="#9CF06B" stroke-width="9" stroke-linecap="round"/>
+</g>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_3_34">
+<rect width="256" height="256" fill="white"/>
+</clipPath>
+<clipPath id="clip1_3_34">
+<rect width="256" height="256" fill="white"/>
+</clipPath>
+</defs>
+</svg>

@@ -147,7 +147,23 @@ function Tests.Run(): { casesTested: number }
 	bought.ownedPasses = { "VIP" }
 	bought.nextResetAt = 1000 + 1800
 	local afterBuy = ShopPresentation.Build(inputs(bought, true))
-	check(afterBuy.starter == nil, "Starter hidden once bought")
+	local boughtStarter = afterBuy.starter
+	check(boughtStarter ~= nil, "Starter stays once bought")
+	if boughtStarter then
+		check(boughtStarter.owned, "bought Starter is owned")
+		check(
+			boughtStarter.price.text == ShopUIConfig.COPY.STARTER_PURCHASED and not boughtStarter.price.enabled,
+			"bought Starter reads PURCHASED and can't be pressed"
+		)
+		check(
+			boughtStarter.giftable == (ShopConfig.GIFT_PRODUCTS.StarterPack ~= nil),
+			"bought Starter keeps its Gift button"
+		)
+	end
+	check(not afterBuy.alerts.starter, "bought Starter has no alert")
+	local missingBought = inputs(bought, true)
+	missingBought.productPrices.StarterPack = false
+	check(ShopPresentation.Build(missingBought).starter ~= nil, "bought Starter shows without its price")
 	local boughtDeal = afterBuy.deal :: ShopPresentation.Deal
 	check(
 		boughtDeal.bought and boughtDeal.urgent and boughtDeal.boughtText == "BOUGHT · NEW DEAL IN 30M 0S",

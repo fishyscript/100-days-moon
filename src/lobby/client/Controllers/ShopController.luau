@@ -158,7 +158,7 @@ end
 
 local function render()
 	local model = buildModel()
-	ShopLink.SetAlert(model.alerts.featured)
+	ShopLink.SetAlert(UI.HUD_ALERT_ALWAYS or model.alerts.featured)
 	local current = view
 	if current then
 		current:Render(model)

@@ -86,8 +86,9 @@ coins, shown in the artist's `LobbyHUD.QuestsF`. Spec:
 
 ## Known issues
 
-- The Quest button's "!" needs a `QuestBH.AlertF` in LobbyHUD and a
-  `LobbyHUDController` hookup to `QuestLink` (the LobbyHUD session).
+- **(verify)** The Quest button's "!" with a finished quest. The frame and the
+  `LobbyHUDController` hookup exist (2026-11-08), but no Play has finished a
+  quest since.
 - Not yet played: progress counting in a real run (game place).
 - **Picks aren't saved:** they're worked out from the user id and day. A
   `POOL` edit, or a lobby and game server on different versions, gives

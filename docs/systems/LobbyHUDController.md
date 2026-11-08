@@ -66,9 +66,17 @@ the buttons the necessary tweens and stuff and implement the invite button".
     error cue and wiggle.
   - Verified 2026-11-07 in lobby Studio Play with the shop session's `ShopController`:
     each button opened its page, with no console errors.
+- **The "!" frames (2026-11-08):** `ShopBH`, `QuestBH` and `DailyBH` each have an
+  `AlertF`, built in the lobby place by
+  [add-lobbyhud-alerts](../../tools/ui/add-lobbyhud-alerts.luau) (human, chat:
+  "Add the exclamation marks on the daily button … and permanently on the shop").
+  - A red circle (#FF3B3B, navy stroke) with a white "!", 30% of the button, centred
+    at (0.84, 0.16), in the shop's alert style. It starts hidden, with no UIScale.
+  - Re-running the script replaces them. The place must be saved after it runs.
 - **The Shop button's "!":** `SideButtons.ShopBH.AlertF` shows while
-  `ShopLink.GetAlert()` is true. That's an unbought Starter Pack or today's deal, while the
-  player hasn't opened Featured this session.
+  `ShopLink.GetAlert()` is true. Since 2026-11-08 that's always
+  (`ShopUIConfig.UI.HUD_ALERT_ALWAYS`). Before, it was an unbought Starter Pack or
+  today's deal, while the player hasn't opened Featured this session.
   - The controller reads the alert at bind, then follows `ShopLink.OnAlertChanged`.
   - **Pulse:** while shown, it pulses 1 → 1.2 → 1 (0.3 s Back Out each way) every 1.6 s
     through a `LobbyHUDAlertScale` UIScale. A ±10° wiggle swaps sides each pulse.
@@ -76,10 +84,7 @@ the buttons the necessary tweens and stuff and implement the invite button".
     pulse.
   - **Config:** `LobbyHUDConfig.ALERT_PATHS.Shop` and `LobbyHUDConfig.ALERT` (shared
     motion).
-  - **Optional:** the frame isn't in the artist's LobbyHUD yet, so a HUD without it binds
-    normally. To add it, follow the Figma frame "LobbyHUD · ShopBH alert": a red circle
-    with a white "!", placed directly in `ShopBH` so the button doesn't clip it, with
-    `Visible` false.
+  - **Optional:** a HUD without the frame still binds normally.
   - **Verified 2026-11-07** in lobby Play with a temporary `AlertF` added to `ShopBH`, only
     for that Play:
     - it showed on join;
@@ -91,7 +96,6 @@ the buttons the necessary tweens and stuff and implement the invite button".
   - It uses the same code and motion as the Shop "!", keyed by button. Each key has its
     own pulse token and tweens, with sources in `ALERT_SOURCES` and frames in
     `LobbyHUDConfig.ALERT_PATHS`.
-  - It's optional until the artist adds the frame.
   - The Quest button's press is wired by `QuestsController` through `SetHandler("Quest",
     ...)`.
   - Added 2026-11-08 at the quests session's request.
@@ -101,9 +105,12 @@ the buttons the necessary tweens and stuff and implement the invite button".
 - **The Daily button (2026-11-08):**
   - `DailyRewardsController` attaches through `SetHandler("Daily", ...)` to open the
     Daily Rewards screen ([LobbyDailyRewardSystem](LobbyDailyRewardSystem.md)).
-  - Its optional "!" (`SideButtons.DailyBH.AlertF`, `ALERT_PATHS.Daily`) follows
+  - Its "!" (`SideButtons.DailyBH.AlertF`, `ALERT_PATHS.Daily`) follows
     [DailyLink](../../src/lobby/client/Modules/DailyLink.luau): shown while today's claim
     waits.
+- **Verified 2026-11-08** in lobby Studio Play with the new frames: the Shop and Daily
+  "!" showed (a daily claim was waiting) and pulsed (scale up to 1.22, ±11°). The Quest
+  "!" stayed hidden, with no quest finished.
 - **`LobbyHUDController.SetHandler(key, handler)`:** attaches a screen to a button. Keys
   are the config keys `Shop`, `Quest`, `Daily`, `Coins` and `Settings`. The handler runs
   after the click cue and replaces any built-in handler for that key.

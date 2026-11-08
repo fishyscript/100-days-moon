@@ -135,8 +135,15 @@ See the spec's [Remotes](../specs/lobby-shop.md#remotes) and
     result, so the header holds the old value and counts up when the result
     lands.
   - **Codes:** a late answer after the on-screen timeout is still shown.
-  - **Alert:** `ShopLink.SetAlert` carries the Featured "!" rule for the
-    LobbyHUD Shop button (wired by the LobbyHUD session).
+  - **Alert:** `ShopLink.SetAlert` carries the LobbyHUD Shop button's "!".
+    With `ShopUIConfig.UI.HUD_ALERT_ALWAYS` (true since 2026-11-08, human:
+    "permanently on the shop") it's always on; false brings back the Featured
+    rule. The shop's own Featured, Starter and Deal alerts are unchanged.
+  - **Starter Pack once bought (2026-11-08):** the card stays, with a
+    disabled PURCHASED button (`COPY.STARTER_PURCHASED`), no Robux icon, no
+    sweep and no "!". `ShopPresentation` marks it `owned` and skips the price
+    lookup, so it shows even when the price can't be read. Gifting it still
+    works.
 - [ShopView](../../src/lobby/client/UI/ShopView.luau) binds the tree by name
   and draws a [ShopPresentation](../../src/shared/Modules/ShopPresentation.luau)
   model. [ShopMotion](../../src/lobby/client/UI/ShopMotion.luau) tracks the
@@ -245,8 +252,6 @@ design").
 - **Dashboard thumbnails:** "Cargo Pod" and "ISS Shipment" had no image on the dashboard
   list (2026-11-07). That's the image Roblox's purchase prompt shows. The shop's own card
   icons are separate.
-- `SideButtons.ShopBH.AlertF` doesn't exist in LobbyHUD yet; the Shop
-  button shows no "!" until it's added (the human decides who adds it).
 - Not yet checked in Studio:
   - the shop screen itself (the human's playtest, 2026-11-07);
   - a test purchase end to end;

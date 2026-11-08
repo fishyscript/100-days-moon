@@ -45,6 +45,10 @@ local UI = table.freeze({
 	-- Deal timer refresh while the shop is open.
 	TIMER_TICK_SECONDS = 1,
 	REDUCED_MOTION_ATTRIBUTE = "ReducedHudMotion",
+	-- The LobbyHUD Shop button's "!" always shows (human, chat, 2026-11-08:
+	-- "permanently on the shop"). False brings back the Featured rule: an
+	-- unbought Starter Pack or deal while Featured is unseen this session.
+	HUD_ALERT_ALWAYS = true,
 	-- Studio only: show products and passes whose id is still 0 at their base
 	-- price, so the screen can be checked before the Creator Dashboard ids exist.
 	-- Buying one shows UNSET_PRODUCT instead of a prompt.
@@ -146,6 +150,7 @@ local COPY = table.freeze({
 	TOAST_LUCKY = "+%s Lucky",
 	TOAST_PASS = "%s unlocked!",
 	STARTER_RIBBON = "ONE TIME ONLY",
+	STARTER_PURCHASED = "PURCHASED",
 	DEAL_RIBBON = "NEW TODAY!",
 	RIBBONS = table.freeze({
 		Popular = "POPULAR",

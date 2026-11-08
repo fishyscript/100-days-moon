@@ -220,18 +220,20 @@ local function ribbon(card: Card, kind: string?)
 	end
 end
 
-local function productCard(key: string, inputs: Inputs, restricted: boolean): Card?
+-- `fixedPrice` replaces the price lookup (a bought Starter Pack's PURCHASED).
+local function productCard(key: string, inputs: Inputs, restricted: boolean, fixedPrice: Price?): Card?
 	local definition = ShopConfig.PRODUCTS[key]
 	if definition == nil then
 		return nil
 	end
-	local itemPrice = price(
-		definition.productId,
-		definition.basePrice,
-		inputs.productPrices[key],
-		inputs.buying[key],
-		inputs.previewUnset
-	)
+	local itemPrice = fixedPrice
+		or price(
+			definition.productId,
+			definition.basePrice,
+			inputs.productPrices[key],
+			inputs.buying[key],
+			inputs.previewUnset
+		)
 	if itemPrice == nil then
 		return nil
 	end
@@ -377,16 +379,21 @@ function ShopPresentation.Build(inputs: Inputs): Model
 		return model
 	end
 
-	if not snapshot.starterBought then
-		local starter = productCard(ShopConfig.STARTER_PACK, inputs, restricted)
-		if starter then
-			if restricted then
-				starter.icon = ShopConfig.STARTER_PACK_RESTRICTED_ICON
-			end
-			starter.ribbonText = COPY.STARTER_RIBBON
-			model.starter = starter
-			model.alerts.starter = true
+	-- Once bought, the Starter Pack stays on the page with a disabled PURCHASED
+	-- button (human, chat, 2026-11-08: "make it say purchased and leave the
+	-- frame there"), whatever its price lookup says.
+	local purchased: Price? = if snapshot.starterBought
+		then { text = COPY.STARTER_PURCHASED, enabled = false, unset = false }
+		else nil
+	local starter = productCard(ShopConfig.STARTER_PACK, inputs, restricted, purchased)
+	if starter then
+		if restricted then
+			starter.icon = ShopConfig.STARTER_PACK_RESTRICTED_ICON
 		end
+		starter.ribbonText = COPY.STARTER_RIBBON
+		starter.owned = snapshot.starterBought
+		model.starter = starter
+		model.alerts.starter = not snapshot.starterBought
 	end
 
 	local dealCard = if table.find(ShopConfig.DEAL_POOL, snapshot.dealKey) ~= nil

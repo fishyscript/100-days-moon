@@ -141,8 +141,6 @@ week can be claimed in one Play.
 - **(verify)** The Pioneer bound in a real run, and its 15% slower oxygen drain in play.
   Studio can't teleport between places.
 - **(verify)** Phone and tablet sizes with touch.
-- `DailyBH.AlertF` isn't in the artist's LobbyHUD yet. The Daily "!" shows once it's
-  added, like the Shop and Quest ones.
 - `lobby.project.json` sets `DailyRewardsSC` to start disabled with `ResetOnSpawn` off.
   Rojo applies that on its next restart. Until then the controller disables the screen on
   bind and rebinds after a respawn.

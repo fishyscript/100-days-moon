@@ -255,7 +255,10 @@ review (2026-11-07); see
   4. If nothing arrives within 15 s, the toast says "Your purchase will
      arrive shortly". Roblox retries the receipt.
 - **States:**
-  - The Starter Pack disappears once bought.
+  - The Starter Pack stays on Featured once bought: its Buy button reads
+    PURCHASED, can't be pressed and has no Robux icon or sweep, and its
+    "!" goes. The Gift button stays (human, chat, 2026-11-08: "make it say
+    purchased and leave the frame there, don't destroy it").
   - Today's deal shows "Bought" plus the time to the next deal once bought.
   - An owned pass shows "Owned" instead of a price.
   - The deal timer reads "New deal in 5h 12m" and updates once a second
@@ -596,8 +599,10 @@ ShopUI (ScreenGui, Enabled=false, ResetOnSpawn=false, DeviceSafeInsets)
     - `DealH.AlertF` shows while today's deal is unbought.
     - `FeaturedB.AlertF` shows until the player opens the Featured page in
       this session, while there's an unbought Starter Pack or deal.
-    - The LobbyHUD Shop button gets the same alert, `ShopBH.AlertF`, by the
-      same rule. That's a `LobbyHUDController` hookup.
+    - The LobbyHUD Shop button's alert, `ShopBH.AlertF`, always shows
+      (human, chat, 2026-11-08: "permanently on the shop";
+      `ShopUIConfig.UI.HUD_ALERT_ALWAYS`). Before that it followed the
+      Featured rule above. That's a `LobbyHUDController` hookup.
     - The "seen" flag is client memory only; nothing is saved.
   - **`RibbonH`:** a red (`#E5243B`, white text) or gold (`#FFD31F`, navy
     text) tag with a navy stroke, centred over the card's top edge.
@@ -736,7 +741,8 @@ for the human's review.
    gamepad B; the class menu or party picker closes it.
 2. Each coin pack, Lucky pack, deal and the Starter Pack delivers exactly
    what's listed, once, and the balance and header update.
-3. The Starter Pack disappears after buying and stays gone after a rejoin.
+3. The Starter Pack reads PURCHASED after buying, can't be bought again,
+   and still reads PURCHASED after a rejoin.
 4. The Daily Deal changes at midnight UTC, shows "Bought" after buying, and
    the timer is right.
 5. A Lucky Reroll from the class shop spends one and rolls at Lucky odds;

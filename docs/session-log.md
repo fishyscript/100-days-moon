@@ -4280,3 +4280,31 @@ controls spec decision, then the raid pacing measurement.
   - **(verify)** The Pioneer in a real run. Phone and tablet sizes.
   - **Alert frame:** `DailyBH.AlertF` isn't in LobbyHUD yet.
   - Republish both places.
+
+## 2026-11-08 - Claude - LobbyHUD "!" badges, a permanent Shop "!", a Starter Pack that stays
+
+- **Asked (chat):** "Add the exclamation marks on the daily button when your daily is
+  ready and permanently on the shop. Also, when you buy the starter pack, just make it
+  say purchased and leave the frame there, don't destroy it."
+- **Changed:**
+  - **Badges:** [add-lobbyhud-alerts](../tools/ui/add-lobbyhud-alerts.luau) built
+    `AlertF` in `SideButtons.ShopBH`, `QuestBH` and `DailyBH` in the lobby Studio, in the
+    shop's alert style. `LobbyHUDController` already showed and pulsed them through
+    `ShopLink`, `QuestLink` and `DailyLink`; only the frames were missing.
+  - **Shop "!":** `ShopUIConfig.UI.HUD_ALERT_ALWAYS` (true) keeps `ShopLink`'s alert on.
+  - **Starter Pack:** once bought it stays on Featured with a disabled PURCHASED button
+    (no Robux icon, sweep or "!"). Its Gift button stays.
+  - Notes: [LobbyHUDController](systems/LobbyHUDController.md),
+    [LobbyShopSystem](systems/LobbyShopSystem.md), the shop spec's "States" and
+    acceptance check 3, and the Daily and Quest notes' open items.
+- **Checks:**
+  - `ShopPresentationTests` (45) and `ShopRulesTests` (498) pass; luau-lsp is clean on
+    the changed files.
+  - **Lobby Studio Play:** the Shop and Daily "!" showed and pulsed (scale up to 1.22,
+    ±11°), and the Quest "!" stayed hidden with no finished quest. "PURCHASED" fits the
+    Starter Pack button. No console errors from this code.
+- **Status:** done, except the lobby place must be saved in Studio for the badges to
+  persist.
+- **Open:**
+  - **(verify)** A real Starter Pack purchase showing PURCHASED, then a rejoin.
+  - **(verify)** The Quest "!" with a finished quest; phone and tablet sizes.

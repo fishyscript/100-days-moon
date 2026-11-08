@@ -104,6 +104,8 @@ type CardNodes = {
 	key: string,
 	enabled: boolean,
 	giftEnabled: boolean,
+	-- A bought Starter Pack: its button reads PURCHASED and doesn't sweep.
+	purchased: boolean,
 }
 
 local ShopView = {}
@@ -314,6 +316,7 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 			alert = find(frame, "AlertF"),
 			key = key,
 			enabled = false,
+			purchased = false,
 		}
 		for index = 1, 3 do
 			local glint = find(frame, `GlintH.Glint{index}`)
@@ -780,7 +783,7 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 		end
 		-- 6: a light sweeps across the buy button.
 		local sweep = nodes.sweep
-		if sweep and nodes.buy and nodes.buy.Visible then
+		if sweep and nodes.buy and nodes.buy.Visible and not nodes.purchased then
 			loops:Loop(function()
 				task.wait((index - 1) * MOTION.SWEEP_STAGGER_SECONDS)
 				while true do
@@ -970,6 +973,7 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 			setRibbon(starterNodes, starter)
 			setPrice(starterNodes, starter.price)
 			setGift(starterNodes, starter)
+			starterNodes.purchased = starter.owned
 		end
 		if starterNodes.alert then
 			starterNodes.alert.Visible = next.alerts.starter
@@ -1065,6 +1069,7 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 				end
 				local parts = {
 					tostring(value.starter ~= nil),
+					tostring(value.starter ~= nil and value.starter.owned),
 					tostring(value.deal ~= nil and value.deal.bought),
 					tostring(value.alerts.featured),
 					tostring(#value.coinPacks),

@@ -13,6 +13,8 @@ export type Notice = {
 	order: number,
 	textRevision: number,
 	instant: boolean,
+	-- A tutorial step card: the view pops it at the screen centre once per text revision.
+	spotlight: boolean,
 	expiresAt: number?,
 }
 type Listener = ({ Notice }) -> ()
@@ -27,6 +29,7 @@ type Record = {
 	arrival: number,
 	textRevision: number,
 	instant: boolean,
+	spotlight: boolean,
 	seconds: number?,
 	started: boolean,
 	startOrder: number,
@@ -39,6 +42,8 @@ local HUDNotifications = {}
 local records: { Record } = {}
 local listener: Listener? = nil
 local visible = false
+-- While a tutorial step card is centred the view admits no new pills, so their clocks wait.
+local held = false
 local lobby = game.PlaceId == GameConfig.PLACE_IDS.LOBBY
 local running = false
 local sequence = 0
@@ -156,7 +161,7 @@ local function settle(): ()
 		if not isTimed(record) then
 			continue
 		end
-		if running and onScreen[record] then
+		if running and onScreen[record] and not (held and not record.started) then
 			if record.deadline == nil then
 				if not record.started then
 					record.started = true
@@ -243,6 +248,7 @@ publish = function(): ()
 				order = record.order,
 				textRevision = record.textRevision,
 				instant = record.instant,
+				spotlight = record.spotlight,
 				expiresAt = record.deadline,
 			})
 		end
@@ -262,7 +268,7 @@ function HUDNotifications.SetPlaceKind(placeKind: "Game" | "Lobby"): ()
 	publish()
 end
 
-function HUDNotifications.Show(key: string, text: string, kind: Kind, seconds: number?): ()
+function HUDNotifications.Show(key: string, text: string, kind: Kind, seconds: number?, spotlight: boolean?): ()
 	if lobby then
 		return
 	end
@@ -277,6 +283,7 @@ function HUDNotifications.Show(key: string, text: string, kind: Kind, seconds: n
 			existing.textRevision = textSequence
 			existing.instant = false
 		end
+		existing.spotlight = spotlight == true
 		existing.kind = kind
 		existing.order = sequence
 		existing.seconds = duration
@@ -300,6 +307,7 @@ function HUDNotifications.Show(key: string, text: string, kind: Kind, seconds: n
 			arrival = sequence,
 			textRevision = textSequence,
 			instant = false,
+			spotlight = spotlight == true,
 			seconds = duration,
 			started = false,
 			startOrder = 0,
@@ -321,6 +329,7 @@ function HUDNotifications.Update(key: string, text: string): ()
 		existing.text = text
 		existing.textRevision = textSequence
 		existing.instant = true
+		existing.spotlight = false
 		publish()
 	end
 end
@@ -347,6 +356,19 @@ function HUDNotifications.Bind(callback: Listener, isVisible: boolean): () -> ()
 			visible = false
 			publish()
 		end
+	end
+end
+
+-- The view holds new pills while a step card is centred. Release republishes from the
+-- scheduler, so a release from inside the view's render can't re-enter it (and task.defer's
+-- re-entrancy cap can't drop it).
+function HUDNotifications.SetHold(isHeld: boolean): ()
+	if held == isHeld then
+		return
+	end
+	held = isHeld
+	if not isHeld then
+		task.delay(0, publish)
 	end
 end
 

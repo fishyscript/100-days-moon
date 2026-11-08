@@ -13,24 +13,51 @@ export type Message = {
 	text: string,
 	kind: "Tip" | "Good" | "Problem",
 	seconds: number?,
+	-- Objectives only: the COPY key of the step, so a count change can be told from a new step.
+	step: string?,
+	-- Show this as a tutorial step card (HUDConfig.NOTIFICATIONS.SPOTLIGHT).
+	spotlight: boolean?,
 }
 
 local CONFIG = HUDConfig.NOTIFICATIONS
 local COPY = CONFIG.COPY
-local objectiveCopy: { [string]: string } = {
-	CollectPickaxe = COPY.OBJECTIVE_COLLECT_PICKAXE,
-	RestoreEmergencyFuel = COPY.OBJECTIVE_CARRY_ALIEN_BODY,
-	RestoreGeneratorIntake = COPY.OBJECTIVE_INSERT_FUEL,
-	FirstContactAction = COPY.OBJECTIVE_FIGHT_ALIENS,
-	ContextOre = COPY.OBJECTIVE_MINE_ORE,
-	ContextGrinder = COPY.OBJECTIVE_REFINE_ORE,
-	ContextFabricator = COPY.OBJECTIVE_CRAFT_EQUIPMENT,
-	BraceletMineCoal = COPY.OBJECTIVE_MINE_COAL,
-	BraceletCollectCoal = COPY.OBJECTIVE_COLLECT_COAL,
-	BraceletGrindCoal = COPY.OBJECTIVE_GRIND_COAL,
-	BraceletCraftBracelet = COPY.OBJECTIVE_CRAFT_BRACELET,
-	BraceletEquipBracelet = COPY.OBJECTIVE_EQUIP_BRACELET,
-	BraceletWaitForBracelet = COPY.OBJECTIVE_WAIT_BRACELET,
+-- Cue id -> the COPY key of its step.
+local objectiveSteps: { [string]: string } = {
+	CollectPickaxe = "OBJECTIVE_COLLECT_PICKAXE",
+	RestoreEmergencyFuel = "OBJECTIVE_CARRY_ALIEN_BODY",
+	RestoreGeneratorIntake = "OBJECTIVE_INSERT_FUEL",
+	FirstContactAction = "OBJECTIVE_FIGHT_ALIENS",
+	ContextOre = "OBJECTIVE_MINE_ORE",
+	ContextGrinder = "OBJECTIVE_REFINE_ORE",
+	ContextFabricator = "OBJECTIVE_CRAFT_EQUIPMENT",
+	BraceletMineCoal = "OBJECTIVE_MINE_COAL",
+	BraceletCollectCoal = "OBJECTIVE_COLLECT_COAL",
+	BraceletGrindCoal = "OBJECTIVE_GRIND_COAL",
+	BraceletCraftBracelet = "OBJECTIVE_CRAFT_BRACELET",
+	BraceletEquipBracelet = "OBJECTIVE_EQUIP_BRACELET",
+	BraceletWaitForBracelet = "OBJECTIVE_WAIT_BRACELET",
+}
+-- The opening's steps in the order a player meets them. Moving to a later step means the
+-- earlier one is done; moving back (more coal needed) or to an unranked hint is not.
+local objectiveOrder: { [string]: number } = {
+	OBJECTIVE_COLLECT_PICKAXE = 1,
+	-- Claiming a pickaxe finishes "Grab a Pickaxe" even when the crew is still collecting.
+	OBJECTIVE_WAIT_FOR_CREW = 1.5,
+	OBJECTIVE_FIGHT_ALIENS = 2,
+	OBJECTIVE_RESTORE_POWER = 3,
+	OBJECTIVE_CARRY_ALIEN_BODY = 3,
+	OBJECTIVE_INSERT_FUEL = 4,
+	OBJECTIVE_MINE_COAL = 5,
+	OBJECTIVE_COLLECT_COAL = 6,
+	OBJECTIVE_GRIND_COAL = 7,
+	OBJECTIVE_CRAFT_BRACELET = 8,
+	OBJECTIVE_WAIT_BRACELET = 8,
+	OBJECTIVE_EQUIP_BRACELET = 9,
+}
+local coalSteps: { [string]: boolean } = {
+	OBJECTIVE_MINE_COAL = true,
+	OBJECTIVE_COLLECT_COAL = true,
+	OBJECTIVE_GRIND_COAL = true,
 }
 
 local Sources = {}
@@ -42,7 +69,7 @@ end
 
 function Sources.Publish(value: Message?): ()
 	if value ~= nil then
-		HUDNotifications.Show(value.key, value.text, value.kind, value.seconds)
+		HUDNotifications.Show(value.key, value.text, value.kind, value.seconds, value.spotlight)
 	end
 end
 
@@ -57,25 +84,47 @@ function Sources.TouchAction(source: string, reason: string?, touchEnabled: bool
 end
 
 function Sources.Objective(cueId: string?, phase: string?, pickaxeClaimed: boolean, coal: number): Message?
-	local text = if cueId ~= nil then objectiveCopy[cueId] else nil
+	local step = if cueId ~= nil then objectiveSteps[cueId] else nil
 	if cueId == "CollectPickaxe" and pickaxeClaimed then
-		text = COPY.OBJECTIVE_WAIT_FOR_CREW
-	elseif cueId == "BraceletCollectCoal" or cueId == "BraceletGrindCoal" then
-		local cost = GameConfig.BRACELET_ONBOARDING.COAL_COST
-		text = string.format(COPY.OBJECTIVE_COAL_PROGRESS, math.clamp(math.floor(coal), 0, cost), cost, text :: string)
+		step = "OBJECTIVE_WAIT_FOR_CREW"
 	end
 	-- The opening strip is a fallback only; the adaptive cue owns the more specific instruction.
-	if text == nil then
+	if step == nil then
 		local phases = GameConfig.RUN_OPENING.PHASES
 		if phase == phases.RESTORE_GENERATOR then
-			text = COPY.OBJECTIVE_RESTORE_POWER
+			step = "OBJECTIVE_RESTORE_POWER"
 		elseif phase == phases.COLLECT_PICKAXES then
-			text = if pickaxeClaimed then COPY.OBJECTIVE_WAIT_FOR_CREW else COPY.OBJECTIVE_COLLECT_PICKAXE
+			step = if pickaxeClaimed then "OBJECTIVE_WAIT_FOR_CREW" else "OBJECTIVE_COLLECT_PICKAXE"
 		elseif phase == phases.FIRST_CONTACT then
-			text = COPY.OBJECTIVE_FIGHT_ALIENS
+			step = "OBJECTIVE_FIGHT_ALIENS"
 		end
 	end
-	return if text ~= nil then message("objective", text, "Tip", nil) else nil
+	if step == nil then
+		return nil
+	end
+	local text = (COPY :: any)[step] :: string
+	if coalSteps[step] then
+		local cost = GameConfig.BRACELET_ONBOARDING.COAL_COST
+		text = string.format(COPY.OBJECTIVE_COAL_PROGRESS, text, math.clamp(math.floor(coal), 0, cost), cost)
+	end
+	local value = message("objective", text, "Tip", nil)
+	value.step = step
+	-- Opening steps pop as step cards. Context hints come and go with distance, so they
+	-- stay ordinary pills rather than re-popping each time the player walks back in range.
+	value.spotlight = objectiveOrder[step] ~= nil
+	return value
+end
+
+-- The card a finished step flashes before the next one.
+function Sources.ObjectiveDone(text: string): string
+	return string.format(COPY.OBJECTIVE_DONE, text)
+end
+
+-- True when `nextStep` comes after `previousStep` in the opening, so the earlier step is done.
+function Sources.IsObjectiveProgress(previousStep: string?, nextStep: string?): boolean
+	local previousRank = if previousStep ~= nil then objectiveOrder[previousStep] else nil
+	local nextRank = if nextStep ~= nil then objectiveOrder[nextStep] else nil
+	return previousRank ~= nil and nextRank ~= nil and nextRank > previousRank
 end
 
 function Sources.Raid(enemiesRemaining: number): Message

@@ -19,13 +19,18 @@ local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNet
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local OpeningCueArbiter = require(ReplicatedStorage.Shared.Modules.OpeningCueArbiter)
 local OpeningLessonRules = require(ReplicatedStorage.Shared.Modules.OpeningLessonRules)
+local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
+local GuidanceTrailRules = require(ReplicatedStorage.Shared.Modules.GuidanceTrailRules)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
 local e = React.createElement
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 local HINTS = TUTORIAL.HINTS
 local CHEVRON_STYLE = HINTS.EDGE_CHEVRON_STYLE
 local TARGET_ARROWS = HINTS.TARGET_ARROWS
+local GUIDANCE_STYLE = TUTORIAL.GUIDANCE_STYLE
+-- Equipping the bracelet ends the opening, so leaving this step means it was done.
+local FINAL_OBJECTIVE_STEP = "OBJECTIVE_EQUIP_BRACELET"
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui") :: PlayerGui
 
@@ -43,6 +48,22 @@ type TelemetryState = {
 }
 
 local function noop() end
+
+local EMPTY_INSTANCES: { Instance } = table.freeze({})
+
+local function sameInstances(a: { Instance }, b: { Instance }): boolean
+	if a == b then
+		return true
+	elseif #a ~= #b then
+		return false
+	end
+	for index, instance in a do
+		if b[index] ~= instance then
+			return false
+		end
+	end
+	return true
+end
 
 local function removePacketListener(packet: any, callback: (...any) -> ())
 	local listeners = packet.getListeners()
@@ -534,8 +555,10 @@ local function Chevron(props: ChevronProps): any
 					shadowOffset,
 					92
 				),
-				Upper = arm(angle, CHEVRON_STYLE.COLOR, 0, Vector2.zero, 93),
-				Lower = arm(-angle, CHEVRON_STYLE.COLOR, 0, Vector2.zero, 93),
+				-- Tutorial marks use the guidance colour; the raid marker keeps the white
+				-- EDGE_CHEVRON_STYLE art through GuidanceChevron.
+				Upper = arm(angle, GUIDANCE_STYLE.COLOR, 0, Vector2.zero, 93),
+				Lower = arm(-angle, GUIDANCE_STYLE.COLOR, 0, Vector2.zero, 93),
 				Dot = e("ImageLabel", {
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					BackgroundTransparency = 1,
@@ -662,22 +685,32 @@ end
 
 type ArrowTarget = {
 	instance: Instance,
-	adornee: Model | BasePart,
+	adornee: Model | BasePart | Attachment,
 	boundsOffset: CFrame,
 	size: Vector3,
+	worldItem: boolean,
 	rootRef: { current: Frame? },
 }
 
+-- A loose world item stops being a target once someone grabs it or the grinder claims it;
+-- a station, ore node or intake only while it is in Workspace.
+local function isArrowTargetLive(instance: Instance, worldItem: boolean): boolean
+	return if worldItem then isLooseWorldItem(instance) else instance:IsDescendantOf(Workspace)
+end
+
 local function collectArrowTargets(instances: { Instance }): { ArrowTarget }
+	-- With no character (a respawn) the list keeps its given order rather than coming back empty.
 	local origin = getRootPosition()
-	if origin == nil then
-		return {}
-	end
-	local candidates: { { instance: Instance, distance: number } } = {}
+	local candidates: { { instance: Instance, distance: number, worldItem: boolean } } = {}
 	for _, instance in instances do
 		local position = getWorldPosition(instance)
-		if position ~= nil and isLooseWorldItem(instance) then
-			table.insert(candidates, { instance = instance, distance = (position - origin).Magnitude })
+		local worldItem = CollectionService:HasTag(instance, "WorldItem")
+		if position ~= nil and isArrowTargetLive(instance, worldItem) then
+			table.insert(candidates, {
+				instance = instance,
+				distance = if origin ~= nil then (position - origin).Magnitude else 0,
+				worldItem = worldItem,
+			})
 		end
 	end
 	table.sort(candidates, function(a: { distance: number }, b: { distance: number }): boolean
@@ -685,7 +718,7 @@ local function collectArrowTargets(instances: { Instance }): { ArrowTarget }
 	end)
 	local targets: { ArrowTarget } = {}
 	for _, candidate in candidates do
-		local adornee = getHighlightAdornee(candidate.instance)
+		local adornee = if candidate.worldItem then getHighlightAdornee(candidate.instance) else candidate.instance
 		local boundsOffset = CFrame.identity
 		local size: Vector3
 		if adornee:IsA("Model") then
@@ -694,14 +727,17 @@ local function collectArrowTargets(instances: { Instance }): { ArrowTarget }
 			size = boundsSize
 		elseif adornee:IsA("BasePart") then
 			size = adornee.Size
+		elseif adornee:IsA("Attachment") then
+			size = Vector3.zero
 		else
 			continue
 		end
 		table.insert(targets, {
 			instance = candidate.instance,
-			adornee = adornee :: Model | BasePart,
+			adornee = adornee :: Model | BasePart | Attachment,
 			boundsOffset = boundsOffset,
 			size = size,
+			worldItem = candidate.worldItem,
 			rootRef = { current = nil },
 		})
 		if #targets >= TARGET_ARROWS.MAX_TARGETS then
@@ -713,6 +749,9 @@ end
 
 local function getArrowTop(target: ArrowTarget): Vector3
 	local adornee = target.adornee
+	if adornee:IsA("Attachment") then
+		return adornee.WorldPosition + Vector3.yAxis * TARGET_ARROWS.LIFT_STUDS
+	end
 	local bounds = if adornee:IsA("Model") then adornee:GetPivot() * target.boundsOffset else adornee.CFrame
 	local size = target.size
 	local halfHeight = (
@@ -725,6 +764,8 @@ end
 
 type TargetArrowsProps = {
 	instances: { Instance },
+	-- The edge chevron points here when none of `instances` could carry an arrow.
+	fallback: Instance?,
 	desktopScale: number?,
 	reducedMotion: boolean?,
 }
@@ -735,7 +776,8 @@ local function TargetArrows(props: TargetArrowsProps): any
 	local targets: { ArrowTarget } = React.useMemo(function(): { ArrowTarget }
 		return collectArrowTargets(props.instances)
 	end, { props.instances })
-	local dependencies: { { ArrowTarget } | number } = { targets, props.desktopScale or 1 }
+	local dependencies: { { ArrowTarget } | number | Instance | boolean } =
+		{ targets, props.desktopScale or 1, props.fallback or false }
 	React.useEffect(function(): () -> ()
 		local host = hostRef.current :: Frame?
 		if host == nil then
@@ -748,6 +790,8 @@ local function TargetArrows(props: TargetArrowsProps): any
 			+ CHEVRON_STYLE.NUDGE_PIXELS
 			+ TARGET_ARROWS.GAP_PIXELS
 		) * scale
+		local fallback = props.fallback
+		local fallbackWorldItem = fallback ~= nil and CollectionService:HasTag(fallback, "WorldItem")
 		-- Loose pieces and the camera move independently: project the cached bounds and recheck
 		-- ownership every frame. Bounds discovery/sorting and all tables/Instances stay outside this callback.
 		local function update(): ()
@@ -760,7 +804,10 @@ local function TargetArrows(props: TargetArrowsProps): any
 					continue
 				end
 				root.Visible = false
-				if not isLooseWorldItem(target.instance) or not target.adornee:IsDescendantOf(Workspace) then
+				if
+					not isArrowTargetLive(target.instance, target.worldItem)
+					or not target.adornee:IsDescendantOf(Workspace)
+				then
 					continue
 				end
 				nearest = nearest or target.instance
@@ -785,6 +832,33 @@ local function TargetArrows(props: TargetArrowsProps): any
 				root.Position = UDim2.fromOffset(math.floor(position.X + 0.5), math.floor(position.Y - tipOffset + 0.5))
 				root.Visible = true
 				anyOnScreen = true
+			end
+			if
+				not anyOnScreen
+				and #targets > 0
+				and fallback ~= nil
+				and isArrowTargetLive(fallback, fallbackWorldItem)
+			then
+				-- The arrow list is ordered when its instances change; the cue target is current.
+				nearest = fallback
+			elseif #targets == 0 and fallback ~= nil and camera ~= nil then
+				local fallbackPosition = getWorldPosition(fallback)
+				if fallbackPosition ~= nil then
+					local projected, inViewport = camera:WorldToScreenPoint(fallbackPosition)
+					local viewport = host.AbsoluteSize
+					local position = Vector2.new(projected.X, projected.Y) - host.AbsolutePosition
+					local onScreen = inViewport
+						and projected.Z > 0
+						and position.X >= 0
+						and position.X <= viewport.X
+						and position.Y >= 0
+						and position.Y <= viewport.Y
+					if onScreen then
+						anyOnScreen = true
+					else
+						nearest = fallback
+					end
+				end
 			end
 			local updateEdge = edgeUpdateRef.current
 			if updateEdge ~= nil then
@@ -841,7 +915,7 @@ local function InteractPulse(props: any)
 				stroke = currentStroke
 				currentStroke.Name = "AdaptiveGuidanceInteractPulse"
 				currentStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				currentStroke.Color = GameConfig.INTERACTION_HIGHLIGHT.COLOR
+				currentStroke.Color = GUIDANCE_STYLE.COLOR
 				currentStroke.Thickness = 3
 				currentStroke.Transparency = 0.02
 				currentStroke.Parent = button
@@ -884,6 +958,167 @@ local function InteractPulse(props: any)
 	return nil
 end
 
+local function getFlatFootprint(instance: Instance): number
+	if instance:IsA("Model") then
+		local _, size = instance:GetBoundingBox()
+		return math.max(size.X, size.Z) * 0.5
+	elseif instance:IsA("BasePart") then
+		return math.max(instance.Size.X, instance.Size.Z) * 0.5
+	end
+	return 0
+end
+
+type GroundTrailProps = {
+	target: Instance,
+}
+
+-- Glowing dashes on the ground from the player toward the target. The dash pool is made
+-- once per mount; positions refresh on a TRAIL_REFRESH_SECONDS loop, not every frame.
+local function GroundTrail(props: GroundTrailProps): any
+	local dashesRef = React.useRef(nil :: { BasePart }?)
+	local folderRef = React.useRef(nil :: Folder?)
+	React.useEffect(function(): () -> ()
+		local folder = Instance.new("Folder")
+		folder.Name = GUIDANCE_STYLE.TRAIL_FOLDER_NAME
+		local dashes: { BasePart } = {}
+		for index = 1, GUIDANCE_STYLE.TRAIL_MAX_SEGMENTS do
+			local dash = Instance.new("Part")
+			dash.Name = `Dash{index}`
+			dash.Anchored = true
+			dash.CanCollide = false
+			dash.CanQuery = false
+			dash.CanTouch = false
+			dash.CastShadow = false
+			dash.Material = Enum.Material.Neon
+			dash.Color = GUIDANCE_STYLE.COLOR
+			dash.Size = Vector3.new(
+				GUIDANCE_STYLE.TRAIL_WIDTH_STUDS,
+				GUIDANCE_STYLE.TRAIL_THICKNESS_STUDS,
+				GUIDANCE_STYLE.TRAIL_DASH_STUDS
+			)
+			dash.Transparency = 1
+			dash.Parent = folder
+			dashes[index] = dash
+		end
+		folder.Parent = Workspace
+		dashesRef.current = dashes
+		folderRef.current = folder
+		return function(): ()
+			dashesRef.current = nil
+			folderRef.current = nil
+			folder:Destroy()
+		end
+	end, {})
+
+	React.useEffect(function(): () -> ()
+		local dashes = dashesRef.current
+		local folder = folderRef.current
+		if dashes == nil or folder == nil then
+			return noop
+		end
+		local target = props.target
+		local adornee = getHighlightAdornee(target)
+		local footprint = getFlatFootprint(adornee)
+		local rayParams = RaycastParams.new()
+		rayParams.FilterType = Enum.RaycastFilterType.Exclude
+		rayParams.IgnoreWater = true
+		rayParams.RespectCanCollide = true
+		local distances: { number } = {}
+		local transparencies: { number } = {}
+		local excluded: { Instance } = {}
+		local movedParts: { BasePart } = {}
+		local movedFrames: { CFrame } = {}
+		local rayDrop = Vector3.new(0, -GUIDANCE_STYLE.TRAIL_RAY_DEPTH_STUDS, 0)
+
+		local function hide(dash: BasePart): ()
+			if dash.Transparency ~= 1 then
+				dash.Transparency = 1
+			end
+		end
+
+		local function update(): ()
+			local root = getRootPosition()
+			local goal = getWorldPosition(target)
+			local flat = if root ~= nil and goal ~= nil
+				then Vector3.new(goal.X - root.X, 0, goal.Z - root.Z)
+				else Vector3.zero
+			local distance = flat.Magnitude
+			local count = if root ~= nil
+					and goal ~= nil
+					and distance > 0.001
+				then GuidanceTrailRules.Layout(distance, footprint, GUIDANCE_STYLE, distances, transparencies)
+				else 0
+			if count == 0 or root == nil or goal == nil then
+				for _, dash in dashes do
+					hide(dash)
+				end
+				return
+			end
+			-- Characters walk across the line; the trail and the target never hold it up.
+			table.clear(excluded)
+			table.insert(excluded, folder)
+			table.insert(excluded, adornee)
+			for _, player in Players:GetPlayers() do
+				if player.Character ~= nil then
+					table.insert(excluded, player.Character)
+				end
+			end
+			for _, item in CollectionService:GetTagged("WorldItem") do
+				if item:GetAttribute("State") == "Dragged" then
+					table.insert(excluded, getHighlightAdornee(item))
+				end
+			end
+			rayParams.FilterDescendantsInstances = excluded
+			table.clear(movedParts)
+			table.clear(movedFrames)
+			local direction = flat.Unit
+			for index, dash in dashes do
+				if index > count then
+					hide(dash)
+					continue
+				end
+				local along = distances[index] + GUIDANCE_STYLE.TRAIL_DASH_STUDS * 0.5
+				local height = goal.Y + (root.Y - goal.Y) * math.min(1, along / distance)
+				local point = goal - direction * along
+				local origin = Vector3.new(point.X, height + GUIDANCE_STYLE.TRAIL_RAY_HEIGHT_STUDS, point.Z)
+				local hit = Workspace:Raycast(origin, rayDrop, rayParams)
+				local forward = if hit ~= nil then direction - hit.Normal * direction:Dot(hit.Normal) else Vector3.zero
+				if hit == nil or forward.Magnitude < 0.001 then
+					hide(dash)
+					continue
+				end
+				local position = hit.Position + hit.Normal * GUIDANCE_STYLE.TRAIL_GROUND_LIFT_STUDS
+				table.insert(movedParts, dash)
+				table.insert(movedFrames, CFrame.lookAt(position, position + forward.Unit, hit.Normal))
+				if dash.Transparency ~= transparencies[index] then
+					dash.Transparency = transparencies[index]
+				end
+			end
+			if #movedParts > 0 then
+				Workspace:BulkMoveTo(movedParts, movedFrames, Enum.BulkMoveMode.FireCFrameChanged)
+			end
+		end
+
+		local cancelled = false
+		local thread = task.spawn(function()
+			while not cancelled do
+				update()
+				task.wait(GUIDANCE_STYLE.TRAIL_REFRESH_SECONDS)
+			end
+		end)
+		return function(): ()
+			cancelled = true
+			if coroutine.status(thread) ~= "dead" and coroutine.running() ~= thread then
+				task.cancel(thread)
+			end
+			for _, dash in dashes do
+				hide(dash)
+			end
+		end
+	end, { props.target })
+	return nil
+end
+
 local function AdaptiveGuidance(props: any)
 	local target, setTarget = React.useState({ instance = nil, kind = nil, inView = false } :: GuidanceTarget)
 	local contextTarget, setContextTarget =
@@ -903,6 +1138,7 @@ local function AdaptiveGuidance(props: any)
 		signature = "",
 	} :: TelemetryState)
 	local objectiveTextRef = React.useRef(nil :: string?)
+	local objectiveStepRef = React.useRef(nil :: string?)
 
 	React.useEffect(function()
 		local maskAttribute = TUTORIAL.CLIENT_OBSERVED_MASK_ATTRIBUTE_NAME
@@ -1126,25 +1362,62 @@ local function AdaptiveGuidance(props: any)
 		openingState.braceletCoal or 0
 	)
 	local objectiveText = if objective ~= nil then objective.text else nil
+	local objectiveStep = if objective ~= nil then objective.step else nil
 	local objectiveDependencies: { string | boolean } = {
 		objectiveText or "",
 		props.visible == true,
 		helpRequested,
 		props.blocked == true,
 	}
+	-- The objective pill is the tutorial's step card. A new step pops it at the screen centre
+	-- (HUDNotificationView's spotlight); a new count on the same step bumps it in place; a
+	-- finished step first shows its done mark with the confirm sound.
 	React.useEffect(function(): () -> ()
 		if props.visible ~= true or not helpRequested then
 			HUDNotifications.Clear("objective")
 			objectiveTextRef.current = nil
-		elseif props.blocked ~= true and objectiveText ~= objectiveTextRef.current then
+			objectiveStepRef.current = nil
+			return noop
+		end
+		if props.blocked == true or objectiveText == objectiveTextRef.current then
+			return noop
+		end
+		local previousStep, previousText = objectiveStepRef.current, objectiveTextRef.current
+		objectiveTextRef.current = objectiveText
+		objectiveStepRef.current = objectiveStep
+		local function showNext(): ()
 			if objective ~= nil then
 				HUDNotificationSources.Publish(objective)
 			else
 				HUDNotifications.Clear("objective")
 			end
-			objectiveTextRef.current = objectiveText
 		end
-		return noop
+		if objective ~= nil and previousText ~= nil and previousStep == objectiveStep then
+			HUDNotifications.Update("objective", objective.text)
+			return noop
+		end
+		local braceletEquipped = localPlayer:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME)
+			== true
+		local finished = previousText ~= nil
+			and (
+				HUDNotificationSources.IsObjectiveProgress(previousStep, objectiveStep)
+				or (previousStep == FINAL_OBJECTIVE_STEP and braceletEquipped)
+			)
+		if not finished then
+			showNext()
+			return noop
+		end
+		HUDNotifications.Update("objective", HUDNotificationSources.ObjectiveDone(previousText :: string))
+		SoundCues.play(GUIDANCE_STYLE.STEP_DONE_SOUND)
+		local nextThread = task.delay(GUIDANCE_STYLE.STEP_DONE_SECONDS, showNext)
+		return function(): ()
+			if coroutine.status(nextThread) == "suspended" then
+				task.cancel(nextThread)
+				-- The done mark is still up: forget it, so the next run shows its step as new.
+				objectiveTextRef.current = nil
+				objectiveStepRef.current = nil
+			end
+		end
 	end, objectiveDependencies)
 	React.useEffect(function(): () -> ()
 		return function(): ()
@@ -1152,6 +1425,7 @@ local function AdaptiveGuidance(props: any)
 		end
 	end, {})
 
+	local telemetryDependencies: { string | boolean } = { telemetrySignature, helpRequested }
 	React.useEffect(function()
 		if not helpRequested then
 			pendingHelpRequestRef.current = false
@@ -1201,63 +1475,86 @@ local function AdaptiveGuidance(props: any)
 			signature = telemetrySignature,
 		}
 		return noop
-	end, { telemetrySignature, helpRequested })
+	end, telemetryDependencies)
 
-	React.useEffect(function()
-		if cue == nil or cue.targetPresentation ~= "Highlight" or cueTarget == nil then
+	-- Every cue with a world target gets the full set of marks: a highlight and an arrow on
+	-- each target, and the edge chevron when none is on screen. "Highlight" and "EdgeChevron"
+	-- only differ in what the arbiter reports for telemetry.
+	local showTarget = cue ~= nil and cue.targetPresentation ~= "None" and cueTarget ~= nil
+	local isContextCue = cue ~= nil and string.sub(cue.id, 1, 7) == "Context"
+	local singleTarget: { Instance } = React.useMemo(function(): { Instance }
+		return if cueTarget ~= nil then { cueTarget } else EMPTY_INSTANCES
+	end, { cueTarget or false })
+	local guideInstances: { Instance } = if not showTarget
+		then EMPTY_INSTANCES
+		elseif not isContextCue and target.instances ~= nil then target.instances
+		else singleTarget
+	-- The refresh loop rebuilds the target list every tick; keep the old one while it holds
+	-- the same instances, so the highlights (and their pulse) aren't recreated each tick.
+	local highlightListRef = React.useRef(EMPTY_INSTANCES)
+	if not sameInstances(highlightListRef.current, guideInstances) then
+		highlightListRef.current = guideInstances
+	end
+	local highlightInstances: { Instance } = highlightListRef.current
+	local highlightDependencies: { { Instance } | boolean } = { highlightInstances, props.reducedMotion == true }
+	React.useEffect(function(): () -> ()
+		if #highlightInstances == 0 then
 			return noop
 		end
 		local highlights: { Highlight } = {}
-		local instances = target.instances or { cueTarget }
-		for _, instance in instances do
+		local pulses: { Tween } = {}
+		for _, instance in highlightInstances do
 			local highlight = Instance.new("Highlight")
 			highlight.Name = "AdaptiveGuidanceTargetHighlight"
 			highlight.Adornee = getHighlightAdornee(instance)
 			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
-			local fuel = cue.targetKind == "Fuel"
-			local color = if fuel then TUTORIAL.FUEL_HIGHLIGHT_COLOR else GameConfig.INTERACTION_HIGHLIGHT.COLOR
-			highlight.FillColor = color
-			highlight.FillTransparency = if fuel
-				then TUTORIAL.FUEL_HIGHLIGHT_FILL_TRANSPARENCY
-				else TUTORIAL.HIGHLIGHT_FILL_TRANSPARENCY
-			highlight.OutlineColor = color
-			highlight.OutlineTransparency = if fuel
-				then TUTORIAL.FUEL_HIGHLIGHT_OUTLINE_TRANSPARENCY
-				else TUTORIAL.HIGHLIGHT_OUTLINE_TRANSPARENCY
+			highlight.FillColor = GUIDANCE_STYLE.COLOR
+			highlight.FillTransparency = GUIDANCE_STYLE.FILL_TRANSPARENCY
+			highlight.OutlineColor = GUIDANCE_STYLE.COLOR
+			highlight.OutlineTransparency = GUIDANCE_STYLE.OUTLINE_TRANSPARENCY
 			highlight.Parent = Workspace
 			table.insert(highlights, highlight)
+			if props.reducedMotion ~= true then
+				local pulse = TweenService:Create(
+					highlight,
+					TweenInfo.new(
+						GUIDANCE_STYLE.OUTLINE_PULSE_SECONDS,
+						Enum.EasingStyle.Sine,
+						Enum.EasingDirection.InOut,
+						-1,
+						true
+					),
+					{ OutlineTransparency = GUIDANCE_STYLE.OUTLINE_PULSE_TRANSPARENCY }
+				)
+				pulse:Play()
+				table.insert(pulses, pulse)
+			end
 		end
 		return function()
+			for _, pulse in pulses do
+				pulse:Cancel()
+			end
 			for _, highlight in highlights do
 				highlight:Destroy()
 			end
 		end
-	end, {
-		cueTarget,
-		target.instances,
-		if cue ~= nil then cue.targetKind else nil,
-		if cue ~= nil then cue.targetPresentation else nil,
-	})
+	end, highlightDependencies)
 	if props.helpRequested ~= true then
 		return nil
 	end
 
-	local targetArrowsEnabled = cue ~= nil and TARGET_ARROWS.CUE_IDS[cue.id] == true and target.instances ~= nil
+	local targetArrowsEnabled = showTarget and #highlightInstances > 0
 	return e(React.Fragment, nil, {
 		TargetArrows = if targetArrowsEnabled and cue ~= nil
 			then e(TargetArrows, {
 				key = cue.id,
-				instances = target.instances,
+				instances = highlightInstances,
+				fallback = cueTarget,
 				desktopScale = props.desktopScale,
 				reducedMotion = props.reducedMotion,
 			})
 			else nil,
-		Chevron = e(EdgeChevron, {
-			desktopScale = props.desktopScale,
-			reducedMotion = props.reducedMotion,
-			target = cueTarget,
-			visible = not targetArrowsEnabled and cue ~= nil and cue.targetPresentation == "EdgeChevron",
-		}),
+		Trail = if showTarget and cueTarget ~= nil then e(GroundTrail, { target = cueTarget }) else nil,
 		Interact = e(InteractPulse, {
 			reducedMotion = props.reducedMotion,
 			visible = cue ~= nil and cue.pulseInteract,

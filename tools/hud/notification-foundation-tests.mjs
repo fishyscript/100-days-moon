@@ -28,7 +28,7 @@ const completionStart = '\tReact.useEffect(function()\n\t\tif not completionActu
 const completionTimer = region(foundation, completionStart, '\tend, { completionActuallyVisible })') + '\tend, { completionActuallyVisible })';
 const completionSeconds = fs.readFileSync('src/shared/Config/FoundationConfig.luau', 'utf8').match(/\bCOMPLETION_TOAST_SECONDS = ([\d.]+)/)?.[1];
 if (!completionSeconds) throw new Error('Missing completion timer config');
-for (const retained of ['local highlights: { Highlight }', 'Chevron = e(EdgeChevron', 'Interact = e(InteractPulse']) {
+for (const retained of ['local highlights: { Highlight }', 'children.Fallback = e(EdgeChevron', 'TargetArrows = if targetArrowsEnabled', 'Trail = if showTarget', 'Interact = e(InteractPulse']) {
   if (!adaptive.includes(retained)) throw new Error(`Retained world guidance missing: ${retained}`);
 }
 const quote = (value) => `[====[${value}]====]`;

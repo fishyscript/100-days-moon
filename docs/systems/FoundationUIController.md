@@ -169,3 +169,40 @@ StyLua, fresh sourcemap generation and whitespace checks pass. Strict analysis h
 ## Landing cinematic config migration (2026-10-25)
 
 The shared cutscene overlay and portal read `RAIDS.PRESENTATION.CUTSCENE`, including in the lobby. `RaidCutsceneStore` and the overlay remain available for construction and raid camera leases. Sources: [FoundationUIClient](../../src/shared/UI/Foundation/FoundationUIClient.luau), [overlay](../../src/shared/UI/Foundation/RaidCutsceneOverlay.luau). Lobby mounting and generator-construction restoration in Studio are (verify).
+
+## Tutorial overhaul Part 1 (2026-11-08)
+
+Part 1 of [tutorial-overhaul](../specs/tutorial-overhaul.md), approved in chat on 2026-11-08. It is client only: no remotes, saved data or server code changed. Sources: [AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau), [GuidanceTrailRules](../../src/shared/Modules/GuidanceTrailRules.luau), [HUDNotificationSources](../../src/shared/UI/HUDNotificationSources.luau), [HUDNotifications](../../src/shared/UI/HUDNotifications.luau), [HUDNotificationView](../../src/client/UI/HUD/HUDNotificationView.luau), `FOUNDATION.TUTORIAL.GUIDANCE_STYLE` in [FoundationConfig](../../src/shared/Config/FoundationConfig.luau), and `NOTIFICATIONS` in [HUDConfig](../../src/shared/Config/HUDConfig.luau).
+
+- **One tutorial colour.** `GUIDANCE_STYLE.COLOR` (`#FFD43B`) is used for:
+  - target highlights: fill transparency 0.7, and an outline that pulses from 0 to 0.6 and back over 1.1 s (a looping tween, off with reduced motion);
+  - the arrows over targets and the edge chevron's arms;
+  - the ground trail;
+  - the Mine button pulse.
+
+  The alien body no longer has its own orange. The raid marker ([GuidanceChevron](../../src/client/UI/GuidanceChevron.luau)) keeps the white `EDGE_CHEVRON_STYLE`. While the target list holds the same instances, its highlights stay in place across the 0.25 s refresh, so the pulse doesn't restart.
+- **An arrow on every targeted step.** `TargetArrows` now runs for every cue whose presentation isn't `None`: pickaxes, alien body, generator intake, coal vein, loose coal, grinder, fabricator, bracelet and the context hints. Loose world items still drop out when grabbed or claimed. Other targets (ore nodes, stations, the intake, attachments) stay while they're in Workspace. `HINTS.TARGET_ARROWS.CUE_IDS` is gone.
+- **The edge chevron shows at once.** The arrows' fallback chevron shows as soon as no target is on screen. The pickaxe and alien-body steps had no chevron before. A target that can't carry an arrow (no Model, BasePart or Attachment to measure) still gets the chevron through `TargetArrows`' `fallback`. During a respawn, the arrow list keeps its given order instead of coming back empty.
+- **Ground trail.** `GroundTrail` keeps a pool of 12 dashes in a client-only `Workspace.AdaptiveGuidanceTrail` folder. Every `TRAIL_REFRESH_SECONDS` (0.25) it places each dash with one downward ray, then moves them all with one `BulkMoveTo`. Rays skip characters, carried items, the trail and the target. `GuidanceTrailRules.Layout` spaces the dashes at fixed distances from the target, so they stay put while the player walks along the line. The trail shows only beyond `TRAIL_MIN_DISTANCE_STUDS` (12) and fades over the last `TRAIL_FADE_STUDS` (8) before the target's footprint. The spec said Beams; flat neon Parts aligned to the ground normal were used instead, so lying flat doesn't depend on attachment axes.
+- **Step cards.** The objective pill is the step card:
+  - Its copy is a verb and a count, three words at most (`NOTIFICATIONS.COPY.OBJECTIVE_*`, e.g. "Mine Coal 1/3").
+  - A new opening step pops a copy of the pill at the screen centre (`NOTIFICATIONS.SPOTLIGHT`: up to 1.7× and never wider than 0.9 of the HUD, held 1.2 s, then a 0.3 s glide into its slot). New pills wait until it lands, with their clocks paused. Reduced motion skips the pop. Context hints ("Mine Ore", "Refine Ore", "Craft Gear") come and go with distance, so they stay ordinary pills.
+  - A count change on the same step bumps the pill in place (`HUDNotifications.Update`).
+  - A finished step shows "<step> ✅" with `ui_confirm` for `STEP_DONE_SECONDS` (0.7 s) before the next card. A step counts as finished when the next one is later in `HUDNotificationSources`' opening order (grabbing a pickaxe counts even while the crew is still collecting), or when the player leaves "Equip Bracelet" with the bracelet on. If a blocker (crafting, a personal notice, a raid) cuts the 0.7 s short, the next card is shown fresh when guidance resumes.
+
+**Not done in this part:**
+- the step-card icons and the small full sentence under the card, which need art and a layout from the UI artist;
+- quiet guidance for returning players after `FULL_GUIDANCE_RUNS`, which needs Part 2's saved run counter. Until then, every player with Guide Me on gets full guidance.
+
+**Checks (offline):**
+- `node tools/onboarding/run-guidance-target-tests.mjs`: 149 arrow, trail, pulse and chevron checks against the production component.
+- `node tools/hud/run-notification-tests.mjs`: 384 view checks, including the spotlight and the timer hold; 335 source checks; and the Foundation objective sequence with React-style effect cleanups.
+- A reviewer subagent read the diff and found 8 issues and 3 smaller ones, all fixed with tests. A second pass confirmed the fixes and found 4 small items, which are also fixed. Among them, the edge chevron now prefers the current cue target over the cached arrow order.
+- `node tools/onboarding/verify.mjs`, every `tools/hud/run-*.mjs` and `tools/expedition-integration/run-rules-tests.mjs` pass.
+- luau-lsp is clean on the changed files, except a pre-existing `TouchAction` diagnostic in HUDNotificationSources.
+
+**(verify) in Studio:**
+- trail placement on real terrain and slopes;
+- the spotlight's position, layering and glide on phone, tablet and desktop;
+- the ✅ glyph rendering in the artist's font;
+- arrows over the grinder, fabricator and ore models.

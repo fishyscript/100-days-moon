@@ -212,11 +212,77 @@ effectsEnvironment.props = { phase = GameConfig.RUN_OPENING.PHASES.RESTORE_GENER
 effectsEnvironment.helpRequested = true
 effectsEnvironment.openingState = { pickaxeClaimed = false }
 effectsEnvironment.objectiveTextRef = { current = nil }
+effectsEnvironment.objectiveStepRef = { current = nil }
 effectsEnvironment.cue = { id = "RestoreEmergencyFuel", instruction = "LEGACY COPY" }
-local emitObjective = assert(loadstring(objectiveEffectsSource, "Adaptive objective effects"))
-setfenv(emitObjective, effectsEnvironment)
+-- Step cards: done mark + confirm sound on progress, then the next card after a delay.
+local sounds: { string } = {}
+local delayed: { { seconds: number, thread: thread } } = {}
+local playerAttributes: { [string]: any } = {}
+effectsEnvironment.SoundCues = {
+	play = function(name: string): ()
+		table.insert(sounds, name)
+	end,
+}
+effectsEnvironment.GUIDANCE_STYLE = { STEP_DONE_SOUND = "ui_confirm", STEP_DONE_SECONDS = 0.7 }
+effectsEnvironment.FINAL_OBJECTIVE_STEP = "OBJECTIVE_EQUIP_BRACELET"
+effectsEnvironment.localPlayer = {
+	GetAttribute = function(_self: any, name: string): any
+		return playerAttributes[name]
+	end,
+}
+GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME = "StorageBraceletAcquired"
+effectsEnvironment.task = {
+	delay = function(seconds: number, callback: () -> ()): thread
+		local thread = coroutine.create(callback)
+		table.insert(delayed, { seconds = seconds, thread = thread })
+		return thread
+	end,
+	cancel = coroutine.close,
+}
+local function runDelayed(): ()
+	local entry = table.remove(delayed, 1)
+	expect(entry ~= nil and entry.seconds == 0.7, "A finished step must hold its done mark for the configured time")
+	assert(coroutine.resume((entry :: any).thread))
+end
+-- React semantics for the objective effects: an effect reruns only when its dependencies
+-- change, running the previous cleanup first.
+local hookIndex = 0
+local hookState: { [number]: { deps: { any }?, cleanup: (() -> ())? } } = {}
+local function sameDependencies(left: { any }?, right: { any }): boolean
+	if left == nil or #left ~= #right then
+		return false
+	end
+	for index = 1, #right do
+		if left[index] ~= right[index] then
+			return false
+		end
+	end
+	return true
+end
+effectsEnvironment.React = {
+	useEffect = function(callback: () -> (() -> ())?, dependencies: { any }): ()
+		hookIndex += 1
+		local state = hookState[hookIndex] or {}
+		hookState[hookIndex] = state
+		if sameDependencies(state.deps, dependencies) then
+			return
+		end
+		if state.cleanup then
+			state.cleanup()
+		end
+		state.deps = dependencies
+		state.cleanup = callback()
+	end,
+}
+local objectiveChunk = assert(loadstring(objectiveEffectsSource, "Adaptive objective effects"))
+setfenv(objectiveChunk, effectsEnvironment)
+local function emitObjective(): ()
+	hookIndex = 0
+	objectiveChunk()
+end
 emitObjective()
-last("objective", "Tip", "Carry the Alien Body to the Generator!", nil)
+last("objective", "Tip", "Carry Alien Body", nil)
+expect(published[#published].spotlight == true, "A new step must ask for the step card")
 count = #published
 emitObjective()
 expect(#published == count, "Unchanged adaptive rerenders must not refresh or retype objective")
@@ -226,9 +292,74 @@ emitObjective()
 expect(#published == count, "Transient UI blockers must retain the existing objective")
 effectsEnvironment.props.blocked = false
 emitObjective()
-last("objective", "Tip", "Restore Power!", nil)
-effectsEnvironment.props.phase = GameConfig.RUN_OPENING.PHASES.NORMAL_RUN
+last("objective", "Tip", "Restore Power", nil)
+expect(#sounds == 0 and #delayed == 0, "A step of the same rank is not a finished step")
+effectsEnvironment.cue = { id = "RestoreGeneratorIntake", instruction = "LEGACY COPY" }
+count = #published
 emitObjective()
+expect(
+	operations[#operations][1] == "Update" and operations[#operations][3] == "Restore Power \u{2705}",
+	"A finished step must flash its done mark in place"
+)
+expect(sounds[#sounds] == "ui_confirm" and #published == count, "The done mark plays the confirm sound and waits")
+runDelayed()
+last("objective", "Tip", "Fuel the Generator", nil)
+effectsEnvironment.props.phase = GameConfig.RUN_OPENING.PHASES.NORMAL_RUN
+effectsEnvironment.openingState = { pickaxeClaimed = true, braceletCoal = 1 }
+effectsEnvironment.cue = { id = "BraceletMineCoal", instruction = "LEGACY COPY" }
+emitObjective()
+runDelayed()
+last("objective", "Tip", "Mine Coal 1/3", nil)
+local soundCount = #sounds
+count = #published
+effectsEnvironment.openingState.braceletCoal = 2
+emitObjective()
+expect(
+	operations[#operations][1] == "Update" and operations[#operations][3] == "Mine Coal 2/3",
+	"A new count on the same step must update in place"
+)
+expect(#published == count and #sounds == soundCount and #delayed == 0, "A count change is not a new step")
+effectsEnvironment.cue = { id = "BraceletCollectCoal", instruction = "LEGACY COPY" }
+emitObjective()
+runDelayed()
+last("objective", "Tip", "Grab Coal 2/3", nil)
+soundCount = #sounds
+effectsEnvironment.cue = { id = "BraceletMineCoal", instruction = "LEGACY COPY" }
+emitObjective()
+last("objective", "Tip", "Mine Coal 2/3", nil)
+expect(#sounds == soundCount and #delayed == 0, "Going back for more coal is not a finished step")
+-- A blocker arriving during the done mark cancels the next card; unblocking shows it fresh
+-- instead of leaving the done mark up for the whole next step.
+effectsEnvironment.cue = { id = "BraceletCraftBracelet", instruction = "LEGACY COPY" }
+emitObjective()
+expect(
+	operations[#operations][1] == "Update" and operations[#operations][3] == "Mine Coal 2/3 \u{2705}",
+	"Fixture: the coal step must be marked done"
+)
+effectsEnvironment.props.blocked = true
+emitObjective()
+local cancelled = table.remove(delayed, 1)
+expect(cancelled ~= nil and coroutine.status((cancelled :: any).thread) == "dead", "Blocking must cancel the next card")
+effectsEnvironment.props.blocked = false
+count = #published
+emitObjective()
+expect(#published == count + 1, "Unblocking after a cancelled done mark must show the step")
+last("objective", "Tip", "Craft Bracelet", nil)
+expect(published[#published].spotlight == true, "The step shown after a cancelled done mark still pops")
+effectsEnvironment.cue = { id = "BraceletEquipBracelet", instruction = "LEGACY COPY" }
+emitObjective()
+runDelayed()
+last("objective", "Tip", "Equip Bracelet", nil)
+playerAttributes.StorageBraceletAcquired = true
+effectsEnvironment.cue = nil
+soundCount = #sounds
+emitObjective()
+expect(
+	operations[#operations][1] == "Update" and operations[#operations][3] == "Equip Bracelet \u{2705}",
+	"Equipping the bracelet must mark the last step done"
+)
+expect(#sounds == soundCount + 1, "The last step plays the confirm sound too")
+runDelayed()
 expect(
 	operations[#operations][1] == "Clear" and operations[#operations][2] == "objective",
 	"No objective must clear its key"

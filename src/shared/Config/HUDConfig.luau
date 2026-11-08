@@ -869,6 +869,19 @@ return table.freeze({
 		-- Pills are drawn SCALE times the artist's size, and never under MIN_HEIGHT_PIXELS tall.
 		SIZE = table.freeze({ SCALE = 1.75, MIN_HEIGHT_PIXELS = 27 }),
 		PROBLEM_COLOR = table.freeze({ R = 255, G = 75, B = 75 }),
+		-- A new tutorial step's card pops in at the screen centre, holds, then glides into
+		-- its slot in the stack. New pills wait while it is centred. Off with reduced motion.
+		SPOTLIGHT = table.freeze({
+			CENTER_Y_SCALE = 0.36,
+			SCALE = 1.7,
+			HOLD_SECONDS = 1.2,
+			Z_INDEX_BOOST = 20,
+			-- The popped card never grows wider than this share of the HUD.
+			MAX_WIDTH_SCALE = 0.9,
+			-- Frames to wait for the layout to size a new row before giving up on its pop.
+			LAYOUT_RETRY_FRAMES = 3,
+			GHOST_NAME = "SpotlightCard",
+		}),
 		-- Widening a pill to fit its message. MAX_WIDTH_SCALE is a share of the HUD width.
 		FIT = table.freeze({
 			TEXT_HEIGHT_RATIO = 0.9,
@@ -876,24 +889,29 @@ return table.freeze({
 			MAX_WIDTH_SCALE = 0.8,
 			MEASURE_WIDTH_PIXELS = 100000,
 		}),
+		-- Tutorial step cards (docs/specs/tutorial-overhaul.md, Part 1): a verb and a count,
+		-- three words at most, so a player gets the step without reading.
 		COPY = table.freeze({
-			OBJECTIVE_COLLECT_PICKAXE = "Collect a Pickaxe!",
-			OBJECTIVE_CARRY_ALIEN_BODY = "Carry the Alien Body to the Generator!",
-			OBJECTIVE_INSERT_FUEL = "Insert Fuel!",
-			OBJECTIVE_MINE_ORE = "Mine Ore!",
-			OBJECTIVE_REFINE_ORE = "Refine Ore!",
-			OBJECTIVE_CRAFT_EQUIPMENT = "Craft Equipment!",
-			OBJECTIVE_WAIT_FOR_CREW = "Wait for Your Crew",
-			OBJECTIVE_MINE_COAL = "Mine Coal for Your Storage Bracelet!",
-			OBJECTIVE_COLLECT_COAL = "Pick Up Loose Pieces!",
-			OBJECTIVE_GRIND_COAL = "Take Coal to the Grinder!",
-			OBJECTIVE_CRAFT_BRACELET = "Craft a Tier 1 Storage Bracelet!",
-			OBJECTIVE_EQUIP_BRACELET = "Equip Your Storage Bracelet!",
-			OBJECTIVE_WAIT_BRACELET = "Wait for a Crew Bracelet to Be Available",
-			OBJECTIVE_RESTORE_POWER = "Restore Power!",
+			OBJECTIVE_COLLECT_PICKAXE = "Grab a Pickaxe",
+			OBJECTIVE_CARRY_ALIEN_BODY = "Carry Alien Body",
+			OBJECTIVE_INSERT_FUEL = "Fuel the Generator",
+			OBJECTIVE_MINE_ORE = "Mine Ore",
+			OBJECTIVE_REFINE_ORE = "Refine Ore",
+			OBJECTIVE_CRAFT_EQUIPMENT = "Craft Gear",
+			OBJECTIVE_WAIT_FOR_CREW = "Wait for Crew",
+			OBJECTIVE_MINE_COAL = "Mine Coal",
+			OBJECTIVE_COLLECT_COAL = "Grab Coal",
+			OBJECTIVE_GRIND_COAL = "Grind Coal",
+			OBJECTIVE_CRAFT_BRACELET = "Craft Bracelet",
+			OBJECTIVE_EQUIP_BRACELET = "Equip Bracelet",
+			OBJECTIVE_WAIT_BRACELET = "Wait for Bracelet",
+			OBJECTIVE_RESTORE_POWER = "Restore Power",
 			-- First contact comes before the generator is restored, so there is no shield to defend yet.
-			OBJECTIVE_FIGHT_ALIENS = "Fight Off the Aliens!",
-			OBJECTIVE_COAL_PROGRESS = "Coal %d/%d - %s",
+			OBJECTIVE_FIGHT_ALIENS = "Fight the Aliens",
+			-- Step text, then the shared coal count.
+			OBJECTIVE_COAL_PROGRESS = "%s %d/%d",
+			-- A finished step flashes this before the next card.
+			OBJECTIVE_DONE = "%s \u{2705}",
 			RAID_ENEMIES = "%d Enemies Left",
 			RAID_ENEMY = "1 Enemy Left",
 			RAID_SURVIVED = "Raid Survived!",
@@ -971,6 +989,9 @@ return table.freeze({
 		NOTIFICATION_OUT = table.freeze({ DURATION = 0.25, STYLE = "Quad", DIRECTION = "In", OFFSET = 8 }),
 		-- The dot bounces in from its center once the message has finished typing.
 		NOTIFICATION_DOT = table.freeze({ DURATION = 0.4, STYLE = "Bounce", DIRECTION = "Out" }),
+		-- The step card's pop at the centre, then its glide into the stack.
+		NOTIFICATION_SPOTLIGHT_IN = table.freeze({ DURATION = 0.28, STYLE = "Back", DIRECTION = "Out" }),
+		NOTIFICATION_SPOTLIGHT_OUT = table.freeze({ DURATION = 0.3, STYLE = "Quad", DIRECTION = "InOut" }),
 		NOTIFICATION_BLINK = table.freeze({
 			DURATION = 0.06,
 			STYLE = "Sine",

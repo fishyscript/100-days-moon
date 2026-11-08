@@ -13,7 +13,7 @@ local HUDMotion = require(script.Parent.HUDMotion)
 type Controller = {
 	GetRoot: () -> Frame?,
 	IsGroupVisible: (HUDConfig.Group) -> boolean,
-	RegisterPiece: (HUDConfig.Group, GuiObject) -> () -> (),
+	RegisterPiece: (HUDConfig.Group, GuiObject, boolean?) -> () -> (),
 	Changed: RBXScriptSignal,
 }
 type Row = {
@@ -43,6 +43,7 @@ type Row = {
 }
 
 local CONFIG = HUDConfig.NOTIFICATIONS
+local SPOTLIGHT = CONFIG.SPOTLIGHT
 local PROBLEM_COLOR = Color3.fromRGB(CONFIG.PROBLEM_COLOR.R, CONFIG.PROBLEM_COLOR.G, CONFIG.PROBLEM_COLOR.B)
 local NAMES = HUDConfig.NAMES
 local localPlayer = Players.LocalPlayer
@@ -104,6 +105,18 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 	local reconcile: () -> ()
 	local motion: HUDMotion.Scope? = nil
 	local render: ({ HUDNotifications.Notice }) -> ()
+	-- The tutorial step card on show: a copy of the row's pill, popped at the screen centre
+	-- while the row itself stays hidden in its slot. New pills wait until it lands.
+	type Spotlight = {
+		key: string,
+		row: Row,
+		ghost: ImageLabel,
+		handles: { HUDMotion.Handle },
+		unregister: () -> (),
+		sizeConnection: RBXScriptConnection?,
+	}
+	local spotlight: Spotlight? = nil
+	local spotlightRevisions: { [string]: number } = {}
 
 	local function queueAdmission(): ()
 		if admissionThread ~= nil or not alive then
@@ -218,7 +231,171 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 		table.clear(row.handles)
 	end
 
+	-- Ends the step card's spotlight and shows the row in its slot with its full text.
+	local function endSpotlight(): ()
+		local current = spotlight
+		if current == nil then
+			return
+		end
+		spotlight = nil
+		for _, handle in current.handles do
+			handle:Cancel()
+		end
+		if current.sizeConnection then
+			current.sizeConnection:Disconnect()
+		end
+		current.unregister()
+		if motion then
+			motion:forget(current.ghost)
+		end
+		current.ghost:Destroy()
+		-- Releasing the hold republishes on the next resumption, which admits waiting pills.
+		HUDNotifications.SetHold(false)
+		local row = current.row
+		if row.wrapper.Parent ~= nil and not row.exiting then
+			row.clone.Visible = true
+			stopTyping(row)
+			row.label.MaxVisibleGraphemes = -1
+			showDot(row)
+		end
+		queueAdmission()
+	end
+
+	-- `attempts` covers a wrapper the layout hasn't sized yet: try again next frame.
+	local function startSpotlight(key: string, row: Row, attempts: number): ()
+		local scope, root, source = motion, main, template
+		if
+			scope == nil
+			or root == nil
+			or source == nil
+			or scope:isReduced()
+			or not controller.IsGroupVisible("notifications")
+			or rows[key] ~= row
+			or row.exiting
+		then
+			return
+		end
+		local rootSize = root.AbsoluteSize
+		local slotSize = row.wrapper.AbsoluteSize
+		if rootSize.X <= 0 or rootSize.Y <= 0 or slotSize.X <= 0 or slotSize.Y <= 0 then
+			if attempts > 0 then
+				local rootGeneration = generation
+				task.delay(0, function(): ()
+					if alive and generation == rootGeneration then
+						startSpotlight(key, row, attempts - 1)
+					end
+				end)
+			end
+			return
+		end
+		-- The artist's template has its authored transparencies; the row's own clone may be
+		-- mid-fade from its entrance.
+		local ghost = source:Clone()
+		local ghostLabel = ghost:FindFirstChild(CONFIG.TEXT_NAME)
+		local ghostMark = ghost:FindFirstChild(CONFIG.MARK_NAME)
+		local ghostIcon = if ghostMark ~= nil then ghostMark:FindFirstChild(CONFIG.ICON_NAME) else nil
+		if
+			ghostLabel == nil
+			or not ghostLabel:IsA("TextLabel")
+			or ghostMark == nil
+			or not ghostMark:IsA("Frame")
+			or ghostIcon == nil
+			or not ghostIcon:IsA("ImageLabel")
+		then
+			ghost:Destroy()
+			return
+		end
+		local label: TextLabel, mark: Frame, icon: ImageLabel = ghostLabel, ghostMark, ghostIcon
+		endSpotlight()
+		-- Scale units against the HUD root, so a UIScale on the HUD can't skew the glide.
+		local function slotRect(): (UDim2, UDim2)
+			local size = row.wrapper.AbsoluteSize
+			local rootNow = root.AbsoluteSize
+			local center = row.wrapper.AbsolutePosition + size * 0.5 - root.AbsolutePosition
+			return UDim2.fromScale(center.X / math.max(1, rootNow.X), center.Y / math.max(1, rootNow.Y)),
+				UDim2.fromScale(size.X / math.max(1, rootNow.X), size.Y / math.max(1, rootNow.Y))
+		end
+		-- The copy matches the row's fitted widths, text and dot colour, shown in full at once.
+		local function matchRow(): ()
+			label.Text = row.label.Text
+			label.MaxVisibleGraphemes = -1
+			label.Size = row.label.Size
+			mark.Size = row.mark.Size
+			icon.ImageColor3 = row.icon.ImageColor3
+		end
+		matchRow()
+		ghost.Name = SPOTLIGHT.GHOST_NAME
+		ghost.Visible = true
+		ghost.AnchorPoint = Vector2.new(0.5, 0.5)
+		ghost.Position = UDim2.fromScale(0.5, SPOTLIGHT.CENTER_Y_SCALE)
+		ghost.Size = select(2, slotRect())
+		ghost.ZIndex = row.clone.ZIndex + SPOTLIGHT.Z_INDEX_BOOST
+		-- A pill already widened for a long message can't grow past the screen.
+		local popScale = math.max(1, math.min(SPOTLIGHT.SCALE, rootSize.X * SPOTLIGHT.MAX_WIDTH_SCALE / slotSize.X))
+		local scale = Instance.new("UIScale")
+		scale.Scale = 0
+		scale.Parent = ghost
+		ghost.Parent = root
+		-- Registered with the notifications group, so the HUD keeps it shown (and hides it
+		-- with the group) instead of treating it as a stray child of Main.
+		local unregister = controller.RegisterPiece("notifications", ghost, true)
+		row.clone.Visible = false
+		local current: Spotlight = { key = key, row = row, ghost = ghost, handles = {}, unregister = unregister }
+		spotlight = current
+		HUDNotifications.SetHold(true)
+		-- The row's width is fitted from measured text, which can land after the pop: follow it
+		-- until the glide takes over.
+		current.sizeConnection = row.wrapper:GetPropertyChangedSignal("AbsoluteSize"):Connect(function(): ()
+			if spotlight == current then
+				matchRow()
+				ghost.Size = select(2, slotRect())
+			end
+		end)
+		table.insert(current.handles, scope:play(scale, { Scale = popScale }, "NOTIFICATION_SPOTLIGHT_IN"))
+		table.insert(
+			current.handles,
+			scope:after(MOTION.NOTIFICATION_SPOTLIGHT_IN.DURATION + SPOTLIGHT.HOLD_SECONDS, function(): ()
+				if spotlight ~= current or not alive or row.wrapper.Parent == nil then
+					return
+				end
+				local sizeConnection = current.sizeConnection
+				if sizeConnection then
+					sizeConnection:Disconnect()
+					current.sizeConnection = nil
+				end
+				matchRow()
+				local position, size = slotRect()
+				table.insert(
+					current.handles,
+					scope:play(ghost, { Position = position, Size = size }, "NOTIFICATION_SPOTLIGHT_OUT")
+				)
+				table.insert(current.handles, scope:play(scale, { Scale = 1 }, "NOTIFICATION_SPOTLIGHT_OUT"))
+				table.insert(
+					current.handles,
+					scope:after(MOTION.NOTIFICATION_SPOTLIGHT_OUT.DURATION, function(): ()
+						if spotlight == current then
+							endSpotlight()
+						end
+					end)
+				)
+			end)
+		)
+	end
+
+	-- A new row's wrapper is laid out by the next frame; measure its slot after that.
+	local function queueSpotlight(key: string, row: Row): ()
+		local rootGeneration = generation
+		task.delay(0, function(): ()
+			if alive and generation == rootGeneration then
+				startSpotlight(key, row, SPOTLIGHT.LAYOUT_RETRY_FRAMES)
+			end
+		end)
+	end
+
 	local function destroyRow(row: Row): ()
+		if spotlight ~= nil and spotlight.row == row then
+			endSpotlight()
+		end
 		cancelRowMotion(row)
 		stopTyping(row)
 		row.fitRevision += 1
@@ -262,6 +439,9 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 	local function exitRow(key: string, row: Row): ()
 		if row.exiting then
 			return
+		end
+		if spotlight ~= nil and spotlight.row == row then
+			endSpotlight()
 		end
 		cancelRowMotion(row)
 		stopTyping(row)
@@ -387,6 +567,10 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 				if physicalRows >= CONFIG.MAX_VISIBLE then
 					continue
 				end
+				-- New pills wait while a step card is centred; its landing re-renders.
+				if spotlight ~= nil and spotlight.key ~= notice.key then
+					continue
+				end
 				local clone = source:Clone()
 				local label = clone:FindFirstChild(CONFIG.TEXT_NAME) :: TextLabel
 				local mark = clone:FindFirstChild(CONFIG.MARK_NAME) :: Frame
@@ -470,6 +654,16 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			if isNew or row.exiting then
 				enterRow(row)
 			end
+			if spotlight ~= nil and spotlight.row == row then
+				local ghostLabel = spotlight.ghost:FindFirstChild(CONFIG.TEXT_NAME)
+				if ghostLabel ~= nil and ghostLabel:IsA("TextLabel") then
+					ghostLabel.Text = notice.text
+				end
+			end
+			if notice.spotlight and not notice.instant and spotlightRevisions[notice.key] ~= notice.textRevision then
+				spotlightRevisions[notice.key] = notice.textRevision
+				queueSpotlight(notice.key, row)
+			end
 			local scope = motion
 			if scope then
 				if notice.kind == "Problem" and row.kind ~= "Problem" and not scope:isReduced() then
@@ -505,6 +699,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 	end
 
 	local function unbind(): ()
+		endSpotlight()
 		generation += 1
 		bindQueued = false
 		if admissionThread then

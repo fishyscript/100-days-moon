@@ -707,6 +707,87 @@ expect(#cuePlays == 1 and cuePlays[1] == "notify_good", "A fresh notice for a ke
 table.clear(cuePlays)
 stopCues()
 reset()
+
+-- Tutorial step cards: a spotlight notice pops a copy of its pill at the screen centre,
+-- holds, then glides into its slot; other new pills wait until it lands.
+root = makeRoot()
+root.AbsoluteSize = Vector2.new(1000, 800)
+visible = true
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, false)
+local stopSpotlight = View.Start(Controller)
+local SPOT = CONFIG.SPOTLIGHT
+local function ghostOf(main: any): any
+	return main:FindFirstChild(SPOT.GHOST_NAME)
+end
+local spotlightSeconds = HUDConfig.MOTION.NOTIFICATION_SPOTLIGHT_IN.DURATION
+	+ SPOT.HOLD_SECONDS
+	+ HUDConfig.MOTION.NOTIFICATION_SPOTLIGHT_OUT.DURATION
+API.Show("objective", "Mine Coal 0/3", "Tip", nil, true)
+expect(ghostOf(root) == nil, "The step card waits for layout before popping")
+advance(0)
+local ghost = ghostOf(root)
+expect(ghost ~= nil and ghost.Parent == root, "A step card must pop a copy of its pill on the HUD root")
+expect(registered[ghost] == true and ghost.Visible, "The card must be registered with the notifications group")
+expect(
+	ghost.ImageTransparency == 0 and ghost:FindFirstChild("TaskT").TextTransparency == 0,
+	"The card must use the template's own transparencies, not the row's entrance fade"
+)
+expect(not rowOf("objective").Visible, "The pill stays hidden in its slot while its card is centred")
+expect(
+	ghost:FindFirstChild("TaskT").Text == "Mine Coal 0/3" and ghost:FindFirstChild("TaskT").MaxVisibleGraphemes == -1,
+	"The card shows its whole text at once"
+)
+expect(
+	ghost.Position.X.Scale == 0.5 and ghost.Position.Y.Scale == SPOT.CENTER_Y_SCALE,
+	"The card pops at the screen centre"
+)
+-- A short notice that arrives while the card is up must not run out its time unseen.
+API.Show("waiting", "Ore!", "Good", 1)
+local waitingSeconds = life("Ore!", 1)
+expect(waitingSeconds < spotlightSeconds, "Fixture: the held notice must be shorter than the card")
+expect(rowOf("waiting") == nil, "New pills wait while a step card is centred")
+API.Update("objective", "Mine Coal 1/3")
+expect(ghost:FindFirstChild("TaskT").Text == "Mine Coal 1/3", "A count change shows on the centred card")
+local objectiveWrapper = holderOf(root):FindFirstChild("objective")
+objectiveWrapper.AbsoluteSize = Vector2.new(300, 60)
+expect(
+	math.abs(ghost.Size.X.Scale - 300 / 1000) < 1e-9,
+	"The centred card must follow the row's width once it is fitted"
+)
+advance(spotlightSeconds - 0.01)
+expect(ghostOf(root) == ghost, "The card stays up for its pop, hold and glide")
+advance(0.011)
+expect(ghostOf(root) == nil and ghost._destroyed, "The card is removed once it lands")
+expect(registered[ghost] == nil, "The landed card must be unregistered")
+expect(
+	rowOf("objective").Visible and labelOf("objective").MaxVisibleGraphemes == -1,
+	"The landed pill shows its full text"
+)
+expect(rowOf("waiting") ~= nil, "Waiting pills are admitted once the card lands")
+advance(waitingSeconds - 0.05)
+expect(rowOf("waiting") ~= nil and not rowOf("waiting")._destroyed, "A held notice keeps its full reading time")
+advance(0.1 + HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
+expect(rowOf("waiting") == nil, "A held notice still expires after its reading time")
+API.Show("objective", "Mine Coal 1/3", "Tip", nil, true)
+advance(0)
+expect(ghostOf(root) == nil, "The same text never pops again")
+API.Show("objective", "Grab Coal 1/3", "Tip")
+advance(0)
+expect(ghostOf(root) == nil, "Only spotlight notices pop")
+API.Show("objective", "Grind Coal 1/3", "Tip", nil, true)
+advance(0)
+expect(ghostOf(root) ~= nil, "A new step's card pops again")
+API.Clear("objective")
+expect(ghostOf(root) == nil, "Clearing the step ends its card")
+localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
+API.Show("objective", "Craft Bracelet", "Tip", nil, true)
+advance(0)
+expect(
+	ghostOf(root) == nil and rowOf("objective").Visible,
+	"Reduced motion shows the step in its slot without a card"
+)
+stopSpotlight()
+reset()
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
 
 -- The real controller owns cinematic/crafting gates while retaining spectating/output notifications.

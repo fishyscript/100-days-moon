@@ -22,8 +22,8 @@ local modules: any = {
 	GameConfig = GameConfig,
 	Network = Network,
 	HUDNotifications = {
-		Show = function(key: string, text: string, kind: string, seconds: number?): ()
-			table.insert(published, { key = key, text = text, kind = kind, seconds = seconds })
+		Show = function(key: string, text: string, kind: string, seconds: number?, spotlight: boolean?): ()
+			table.insert(published, { key = key, text = text, kind = kind, seconds = seconds, spotlight = spotlight })
 		end,
 	},
 }
@@ -50,36 +50,85 @@ local function check(value: any, key: string, kind: string, text: string, second
 	expect(value.seconds == seconds, "Wrong lifetime for " .. text)
 end
 
-for id, text in
+-- Step cards: a verb and a count, three words at most (docs/specs/tutorial-overhaul.md).
+local function wordCount(text: string): number
+	local count = 0
+	for _word in string.gmatch(text, "%a+") do
+		count += 1
+	end
+	return count
+end
+for id, step in
 	{
-		CollectPickaxe = "Collect a Pickaxe!",
-		RestoreEmergencyFuel = "Carry the Alien Body to the Generator!",
-		RestoreGeneratorIntake = "Insert Fuel!",
-		FirstContactAction = "Fight Off the Aliens!",
-		ContextOre = "Mine Ore!",
-		ContextGrinder = "Refine Ore!",
-		ContextFabricator = "Craft Equipment!",
-		BraceletMineCoal = "Mine Coal for Your Storage Bracelet!",
-		BraceletCollectCoal = "Coal 3/3 - Pick Up Loose Pieces!",
-		BraceletGrindCoal = "Coal 3/3 - Take Coal to the Grinder!",
-		BraceletCraftBracelet = "Craft a Tier 1 Storage Bracelet!",
-		BraceletEquipBracelet = "Equip Your Storage Bracelet!",
-		BraceletWaitForBracelet = "Wait for a Crew Bracelet to Be Available",
+		CollectPickaxe = { "Grab a Pickaxe", "OBJECTIVE_COLLECT_PICKAXE" },
+		RestoreEmergencyFuel = { "Carry Alien Body", "OBJECTIVE_CARRY_ALIEN_BODY" },
+		RestoreGeneratorIntake = { "Fuel the Generator", "OBJECTIVE_INSERT_FUEL" },
+		FirstContactAction = { "Fight the Aliens", "OBJECTIVE_FIGHT_ALIENS" },
+		ContextOre = { "Mine Ore", "OBJECTIVE_MINE_ORE" },
+		ContextGrinder = { "Refine Ore", "OBJECTIVE_REFINE_ORE" },
+		ContextFabricator = { "Craft Gear", "OBJECTIVE_CRAFT_EQUIPMENT" },
+		BraceletMineCoal = { "Mine Coal 3/3", "OBJECTIVE_MINE_COAL" },
+		BraceletCollectCoal = { "Grab Coal 3/3", "OBJECTIVE_COLLECT_COAL" },
+		BraceletGrindCoal = { "Grind Coal 3/3", "OBJECTIVE_GRIND_COAL" },
+		BraceletCraftBracelet = { "Craft Bracelet", "OBJECTIVE_CRAFT_BRACELET" },
+		BraceletEquipBracelet = { "Equip Bracelet", "OBJECTIVE_EQUIP_BRACELET" },
+		BraceletWaitForBracelet = { "Wait for Bracelet", "OBJECTIVE_WAIT_BRACELET" },
 	}
 do
-	check(Sources.Objective(id, PHASES.NORMAL_RUN, false, 3), "objective", "Tip", text, nil)
+	local value = Sources.Objective(id, PHASES.NORMAL_RUN, false, 3)
+	check(value, "objective", "Tip", step[1], nil)
+	expect(value.step == step[2], "Wrong step key for " .. id)
+	local contextHint = string.sub(id, 1, 7) == "Context"
+	expect(value.spotlight == not contextHint, "Opening steps pop as step cards; context hints don't: " .. id)
+	expect(wordCount(value.text) <= 3, "Step card longer than three words: " .. value.text)
 end
+check(Sources.Objective("BraceletCollectCoal", PHASES.NORMAL_RUN, false, 9), "objective", "Tip", "Grab Coal 3/3", nil)
+check(Sources.Objective("BraceletMineCoal", PHASES.NORMAL_RUN, false, -2), "objective", "Tip", "Mine Coal 0/3", nil)
 check(
 	Sources.Objective("CollectPickaxe", PHASES.COLLECT_PICKAXES, true, 0),
 	"objective",
 	"Tip",
-	"Wait for Your Crew",
+	"Wait for Crew",
 	nil
 )
-check(Sources.Objective(nil, PHASES.RESTORE_GENERATOR, false, 0), "objective", "Tip", "Restore Power!", nil)
-check(Sources.Objective(nil, PHASES.COLLECT_PICKAXES, false, 0), "objective", "Tip", "Collect a Pickaxe!", nil)
-check(Sources.Objective(nil, PHASES.FIRST_CONTACT, false, 0), "objective", "Tip", "Fight Off the Aliens!", nil)
+check(Sources.Objective(nil, PHASES.RESTORE_GENERATOR, false, 0), "objective", "Tip", "Restore Power", nil)
+check(Sources.Objective(nil, PHASES.COLLECT_PICKAXES, false, 0), "objective", "Tip", "Grab a Pickaxe", nil)
+check(Sources.Objective(nil, PHASES.FIRST_CONTACT, false, 0), "objective", "Tip", "Fight the Aliens", nil)
 expect(Sources.Objective(nil, PHASES.NORMAL_RUN, true, 0) == nil, "No objective must clear its persistent key")
+expect(Sources.ObjectiveDone("Mine Coal 3/3") == "Mine Coal 3/3 \u{2705}", "Done card must keep the step and add the mark")
+for _, pair in
+	{
+		{ "OBJECTIVE_COLLECT_PICKAXE", "OBJECTIVE_FIGHT_ALIENS" },
+		{ "OBJECTIVE_COLLECT_PICKAXE", "OBJECTIVE_WAIT_FOR_CREW" },
+		{ "OBJECTIVE_WAIT_FOR_CREW", "OBJECTIVE_FIGHT_ALIENS" },
+		{ "OBJECTIVE_CARRY_ALIEN_BODY", "OBJECTIVE_INSERT_FUEL" },
+		{ "OBJECTIVE_INSERT_FUEL", "OBJECTIVE_MINE_COAL" },
+		{ "OBJECTIVE_MINE_COAL", "OBJECTIVE_COLLECT_COAL" },
+		{ "OBJECTIVE_COLLECT_COAL", "OBJECTIVE_GRIND_COAL" },
+		{ "OBJECTIVE_GRIND_COAL", "OBJECTIVE_CRAFT_BRACELET" },
+		{ "OBJECTIVE_CRAFT_BRACELET", "OBJECTIVE_EQUIP_BRACELET" },
+		{ "OBJECTIVE_WAIT_BRACELET", "OBJECTIVE_EQUIP_BRACELET" },
+	}
+do
+	expect(Sources.IsObjectiveProgress(pair[1], pair[2]), `{pair[1]} -> {pair[2]} must count as done`)
+end
+for _, pair in
+	{
+		{ "OBJECTIVE_COLLECT_COAL", "OBJECTIVE_MINE_COAL" },
+		{ "OBJECTIVE_GRIND_COAL", "OBJECTIVE_MINE_COAL" },
+		{ "OBJECTIVE_WAIT_FOR_CREW", "OBJECTIVE_COLLECT_PICKAXE" },
+		{ "OBJECTIVE_CRAFT_BRACELET", "OBJECTIVE_WAIT_BRACELET" },
+		{ "OBJECTIVE_MINE_ORE", "OBJECTIVE_REFINE_ORE" },
+		{ "OBJECTIVE_EQUIP_BRACELET", "OBJECTIVE_MINE_ORE" },
+		{ "OBJECTIVE_EQUIP_BRACELET", nil },
+		{ nil, "OBJECTIVE_MINE_COAL" },
+	}
+do
+	expect(
+		not Sources.IsObjectiveProgress(pair[1], pair[2]),
+		`{pair[1] or "nil"} -> {pair[2] or "nil"} must not count as done`
+	)
+end
 check(Sources.Raid(7), "raid", "Problem", "7 Enemies Left", nil)
 check(Sources.Raid(1), "raid", "Problem", "1 Enemy Left", nil)
 check(Sources.RaidSurvived(), "raid-survived", "Good", "Raid Survived!", CONFIG.GOOD_SECONDS)

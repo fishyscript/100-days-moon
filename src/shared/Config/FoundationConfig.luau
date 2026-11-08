@@ -84,6 +84,42 @@ local FoundationConfig = {
 		WORLD_TARGET_REFRESH_SECONDS = 0.25,
 		HIGHLIGHT_FILL_TRANSPARENCY = 0.82,
 		HIGHLIGHT_OUTLINE_TRANSPARENCY = 0.08,
+		-- One colour for every tutorial mark: target highlights, the arrows over targets, the
+		-- edge chevron, the ground trail and the Mine button pulse. No other game colour uses it
+		-- (docs/specs/tutorial-overhaul.md, Part 1).
+		GUIDANCE_STYLE = {
+			COLOR = Color3.fromRGB(255, 212, 59),
+			FILL_TRANSPARENCY = 0.7,
+			OUTLINE_TRANSPARENCY = 0,
+			-- The outline breathes out to this transparency and back (a looping engine tween).
+			OUTLINE_PULSE_TRANSPARENCY = 0.6,
+			OUTLINE_PULSE_SECONDS = 1.1,
+			-- A finished step's card shows its done mark this long, with this sound, before the
+			-- next step's card pops in (HUDConfig.NOTIFICATIONS.SPOTLIGHT).
+			STEP_DONE_SOUND = "ui_confirm",
+			STEP_DONE_SECONDS = 0.7,
+			-- The ground trail: glowing dashes on the ground from the player toward the target,
+			-- placed at fixed distances from the target so they stay put while the player walks.
+			-- It shows only while the target is farther than TRAIL_MIN_DISTANCE_STUDS (flat
+			-- distance to its centre), and dashes fade out over TRAIL_FADE_STUDS before the
+			-- target's footprint plus TRAIL_END_CLEARANCE_STUDS, so it never covers the target.
+			TRAIL_MIN_DISTANCE_STUDS = 12,
+			TRAIL_SEGMENT_STUDS = 4,
+			TRAIL_MAX_SEGMENTS = 12,
+			TRAIL_DASH_STUDS = 2.2,
+			TRAIL_WIDTH_STUDS = 0.45,
+			TRAIL_THICKNESS_STUDS = 0.08,
+			TRAIL_TRANSPARENCY = 0.15,
+			TRAIL_START_OFFSET_STUDS = 3,
+			TRAIL_END_CLEARANCE_STUDS = 2,
+			TRAIL_FADE_STUDS = 8,
+			TRAIL_GROUND_LIFT_STUDS = 0.06,
+			-- Each dash finds the ground with one downward ray from this far above the line.
+			TRAIL_RAY_HEIGHT_STUDS = 10,
+			TRAIL_RAY_DEPTH_STUDS = 40,
+			TRAIL_REFRESH_SECONDS = 0.25,
+			TRAIL_FOLDER_NAME = "AdaptiveGuidanceTrail",
+		},
 		CRAFTING_RECIPE_LOCK_ATTRIBUTE_NAME = "TutorialCraftingRecipeLock",
 		CLIENT_STATUS_ATTRIBUTE_NAME = "FoundationTutorialStatus",
 		CLIENT_REPLAYING_ATTRIBUTE_NAME = "FoundationTutorialReplaying",
@@ -112,8 +148,9 @@ local FoundationConfig = {
 			LANDSCAPE_CUE_MAX_WIDTH_PIXELS = 340,
 			SUBTASK_CUE_WIDTH_SCALE = 0.72,
 			EDGE_CHEVRON_SIZE_PIXELS = 44,
+			-- Every cue with a world target gets a bouncing arrow over each target (up to
+			-- MAX_TARGETS), with the edge chevron as the fallback when none is on screen.
 			TARGET_ARROWS = {
-				CUE_IDS = { BraceletCollectCoal = true },
 				MAX_TARGETS = 6,
 				LIFT_STUDS = 0.35,
 				GAP_PIXELS = 8,

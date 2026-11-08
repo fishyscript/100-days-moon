@@ -524,6 +524,23 @@ Sources: [approved spec](../specs/new-game-hud.md#notifications),
   hidden with its busy flag clear. A generator refusal showed red, typed
   out, and fit on one line at full size (`TextFits`). Phone and tablet fit,
   and live gameplay timing for each source, are (verify).
+- Step cards (2026-11-08, tutorial overhaul Part 1): `HUDNotifications.Show`
+  takes a fifth `spotlight` argument, and notices carry it (`Update` clears
+  it). For a spotlight notice, once per text revision, the view pops a copy
+  of the pill (`NOTIFICATIONS.SPOTLIGHT.GHOST_NAME`) on the HUD root at the
+  screen centre. It holds it, glides it into the row's slot, then shows the
+  row with its full text. Details:
+  - The copy is cloned from the artist's template, not from the entering
+    row, so it has its authored transparencies.
+  - It is registered as a `notifications` piece, so the controller neither
+    hides it as a stray child of `Main` nor leaves it up when the group hides.
+  - Its pop is clamped to `SPOTLIGHT.MAX_WIDTH_SCALE` of the HUD.
+  - The row stays hidden while the copy is up. New pills wait until it lands,
+    and `HUDNotifications.SetHold` keeps their clocks from running meanwhile.
+  - Reduced motion skips the copy.
+
+  Only the tutorial's opening steps use this; see
+  [FoundationUIController](FoundationUIController.md#tutorial-overhaul-part-1-2026-11-08).
 
 ## Hints (step 6)
 

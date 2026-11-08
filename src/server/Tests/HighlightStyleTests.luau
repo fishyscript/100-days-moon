@@ -29,6 +29,11 @@ function HighlightStyleTests.Run(): { casesTested: number }
 		expectColor(color, token, name)
 	end
 	expectColor(GameConfig.FOUNDATION.TUTORIAL.FUEL_HIGHLIGHT_COLOR, Color3.fromRGB(255, 154, 54), "tutorial fuel")
+	-- Every tutorial mark shares one colour that no neutral highlight uses.
+	local guidanceColor = GameConfig.FOUNDATION.TUTORIAL.GUIDANCE_STYLE.COLOR
+	expectColor(guidanceColor, Color3.fromRGB(255, 212, 59), "tutorial guidance")
+	assert(guidanceColor ~= token, "tutorial guidance colour must differ from the neutral highlight")
+	casesTested += 1
 	expectColor(GameConfig.GENERATOR.FUEL_INTAKE.ACTIVE_COLOR, Color3.fromRGB(224, 58, 58), "generator intake")
 	expectColor(GameConfig.RAIDS.PRESENTATION.GUIDANCE.DOT_COLOR, Color3.fromRGB(255, 75, 75), "later raid marker dot")
 	expectColor(GameConfig.RUN_OPENING.EMERGENCY_FUEL.HIGHLIGHT_COLOR, Color3.fromRGB(255, 216, 64), "opening fuel")

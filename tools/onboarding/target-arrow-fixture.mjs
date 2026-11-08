@@ -10,6 +10,7 @@ vectorMT.__div=function(a,b)return vec(a.X/b,a.Y/b,a.Z/b)end
 vectorMT.__index=function(a,k)
  if k=='Magnitude' then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z) end
  if k=='Unit' then return a/a.Magnitude end
+ if k=='Dot' then return function(self,other)return self.X*other.X+self.Y*other.Y+self.Z*other.Z end end
 end
 local Vector3={new=vec,zero=vec(),one=vec(1,1,1),yAxis=vec(0,1,0)}
 local Vector2={new=vec,zero=vec()}
@@ -89,8 +90,9 @@ local function rgb(r,g,b)return {R=r/255,G=g/255,B=b/255,__type='Color3'}end
 local Color3={new=function(r,g,b)return {R=r,G=g,B=b,__type='Color3'}end,fromRGB=rgb}
 local UDim2={fromOffset=function(x,y)return {X={Scale=0,Offset=x},Y={Scale=0,Offset=y}}end,fromScale=function(x,y)return {X={Scale=x,Offset=0},Y={Scale=y,Offset=0}}end}
 UDim2.new=function(xs,xo,ys,yo)return {X={Scale=xs,Offset=xo},Y={Scale=ys,Offset=yo}}end
-local services={Workspace=Workspace,Players={LocalPlayer=localPlayer},RunService={RenderStepped=renderStep},TweenService=TweenService,
- GuiService={GetGuiInset=function()return vec(0,20),vec()end},CollectionService={GetTagged=function(_,tag)return if tag=='WorldItem' then tagged else ores end},
+local services={Workspace=Workspace,Players={LocalPlayer=localPlayer,GetPlayers=function()return {localPlayer}end},RunService={RenderStepped=renderStep},TweenService=TweenService,
+ GuiService={GetGuiInset=function()return vec(0,20),vec()end},CollectionService={GetTagged=function(_,tag)return if tag=='WorldItem' then tagged else ores end,
+  HasTag=function(_,item,tag)if tag~='WorldItem' then return false end;for _,v in tagged do if v==item then return true end end;return false end},
  UserInputService={GetLastInputType=function()return {Name='Keyboard'}end},PathfindingService={CreatePath=function()return {Status=node('Success'),ComputeAsync=function()end,Destroy=function()end}end}}
 local React={Fragment='Fragment'}
 local current,hookIndex,dirty=nil,0,false
@@ -115,14 +117,15 @@ function React.useEffect(fn,deps)
 end
 local cache={React=React,Theme={Colors={}},MoonUIConfig={},FoundationNetwork={Packets={GuidanceCueTelemetry={send=function()end}}},
  Network={Packets={MeleeFeedback={listen=function()end,getListeners=function()return {}end}}},
- HUDNotifications={Clear=function()end},HUDNotificationSources={Objective=function()return nil end,Publish=function()end}}
+ HUDNotifications={Clear=function()end,Update=function()end},HUDNotificationSources={Objective=function()return nil end,Publish=function()end},
+ SoundCues={play=function()end}}
 local loadModule
 loadModule=function(ref)
  local name=if type(ref)=='string' then ref else ref.Name
  if cache[name]~=nil then return cache[name]end
  local chunk=assert(loadstring(assert(sources[name],name),name))
  setfenv(chunk,setmetatable({game={GetService=function(_,service)return services[service] or node(service)end},script=node(name),require=loadModule,
-  Vector2=Vector2,Vector3=Vector3,CFrame={identity=frame(vec()),new=function(x,y,z)return frame(vec(x,y,z))end},Color3=Color3,UDim2=UDim2,UDim={new=function(...)return {...}end},
+  Vector2=Vector2,Vector3=Vector3,CFrame={identity=frame(vec()),new=function(x,y,z)return frame(vec(x,y,z))end,lookAt=function(at,toward,up)local f=frame(at);f.LookVector=(toward-at).Unit;f.UpVector=up;return f end},Color3=Color3,UDim2=UDim2,UDim={new=function(...)return {...}end},
   Enum=node('Enum'),Font={new=function()return {}end},TweenInfo={new=function(...)return {...}end},RaycastParams={new=function()return {}end},task=taskStub,
   NumberRange={new=function(...)return {...}end},NumberSequence={new=function(...)return {...}end},NumberSequenceKeypoint={new=function(...)return {...}end},ColorSequence={new=function(...)return {...}end},
   Instance={new=function(kind)return instance(kind)end},
@@ -195,7 +198,7 @@ end
 local function visible(name)
  local found={};for _,v in find(name)do if v.Visible then table.insert(found,v)end end;return found
 end
-local function white(color)return color and color.R==1 and color.G==1 and color.B==1 end
+local function guidanceColor(color)local expected=GameConfig.FOUNDATION.TUTORIAL.GUIDANCE_STYLE.COLOR;return color and color.R==expected.R and color.G==expected.G and color.B==expected.B end
 local function loose(x,y,z)
  local item=instance('BasePart',Workspace,vec(x,y,z));item.CFrame=frame(item.Position)
  item.attributes={State='World',DragOwnerUserId=0,ItemType='Coal_Fragment',SourceOreNodeId='SelectedNode'};return item
@@ -220,10 +223,11 @@ check(renderStep.Count()==1,'all arrows and fallback must share one render conne
 local highlightCount=0
 for _,v in allInstances do
  if v.Name=='AdaptiveGuidanceTargetHighlight' and v.Parent==Workspace then
-  highlightCount+=1;check(white(v.FillColor) and white(v.OutlineColor),'guidance highlight must use neutral white')
-  check(v.FillTransparency==0.82 and v.OutlineTransparency==0.08,'guidance highlight opacity must stay unchanged')
+  local style=GameConfig.FOUNDATION.TUTORIAL.GUIDANCE_STYLE
+  highlightCount+=1;check(guidanceColor(v.FillColor) and guidanceColor(v.OutlineColor),'guidance highlight must use the tutorial colour')
+  check(v.FillTransparency==style.FILL_TRANSPARENCY and v.OutlineTransparency==style.OUTLINE_TRANSPARENCY,'guidance highlight must use the configured opacity')
  end
- if v.Name=='AdaptiveGuidanceInteractPulse' and v.Parent==mineButton then check(white(v.Color),'mine-button pulse must use neutral white')end
+ if v.Name=='AdaptiveGuidanceInteractPulse' and v.Parent==mineButton then check(guidanceColor(v.Color),'mine-button pulse must use the tutorial colour')end
 end
 check(highlightCount==8,'arrows must preserve every existing piece highlight')
 check(arrows[1].Position.Y.Offset==77,'tip must clear bounds top/lift by configured gap and nudge')
@@ -253,10 +257,37 @@ tagged[1].Position=vec(200,100,-10);tagged[1].CFrame=frame(tagged[1].Position);r
 check(#visible('AdaptiveGuidanceTargetArrow')==0,'behind-camera piece must stay hidden')
 tagged[1].Position=vec(200,100,10);tagged[1].CFrame=frame(tagged[1].Position);renderStep.Fire()
 check(#visible('AdaptiveGuidanceTargetArrow')==1 and #visible('AdaptiveGuidanceChevron')==0,'visible piece must immediately hide fallback')
--- Full cue transition through the real arbiter, without changing target presentation rules.
+-- Full cue transition through the real arbiter: with no loose pieces left the cue becomes
+-- "mine coal", and the ore node (a station-like target, not a world item) gets its own arrow.
 for _,item in tagged do item.Parent=nil end
-refresh()
-check(#find('AdaptiveGuidanceTargetArrow')==0 and renderStep.Count()==0,'cue advance must unmount arrows and disconnect projection')
+refresh();renderStep.Fire()
+local oreArrows=visible('AdaptiveGuidanceTargetArrow')
+check(#find('AdaptiveGuidanceTargetArrow')==1 and #oreArrows==1 and renderStep.Count()==1,'mine-coal cue must swap the piece arrows for one ore arrow on one projection')
+check(oreArrows[1].Position.X.Offset==100 and oreArrows[1].Position.Y.Offset==77,'ore arrow must sit over the node bounds top')
+local oreHighlights=0
+for _,v in allInstances do if v.Name=='AdaptiveGuidanceTargetHighlight' and v.Parent==Workspace and not v.destroyed then oreHighlights+=1;check(v.Adornee==ore,'ore highlight must adorn the node itself')end end
+check(oreHighlights==1,'mine-coal cue must keep exactly one highlight, on the ore')
+local orePulse=nil
+for _,tween in tweens do if tween.object.Adornee==ore and tween.goal.OutlineTransparency~=nil then orePulse=tween end end
+check(orePulse~=nil and orePulse.played and not orePulse.cancelled,'the ore highlight outline must pulse')
+refresh();refresh()
+check(not orePulse.cancelled,'refresh ticks with the same target must not recreate the pulsing highlight')
+ore.Position=vec(-100,100,10);renderStep.Fire()
+check(#visible('AdaptiveGuidanceTargetArrow')==0 and #visible('AdaptiveGuidanceChevron')==1,'an off-screen ore must show the edge chevron at once')
+ore.Position=vec(100,100,10);renderStep.Fire()
+for _,v in visible('AdaptiveGuidanceChevron')do check(false,'an on-screen ore must hide the edge chevron')end
+-- A target class with no bounds (here a Folder holding a part) gets no arrow, but the edge
+-- chevron still points at it when it is off screen.
+local oddOre=instance('Folder',Workspace)
+oddOre.attributes=ore.attributes;local inner=instance('BasePart',oddOre,vec(-100,100,10))
+function oddOre:FindFirstChildWhichIsA()return inner end
+ores={oddOre};ore.Parent=nil
+refresh();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==0,'a target with no bounds gets no arrow')
+check(#visible('AdaptiveGuidanceChevron')==1,'a boundless off-screen target must still get the edge chevron')
+inner.Position=vec(100,100,10);renderStep.Fire()
+check(#visible('AdaptiveGuidanceChevron')==0,'a boundless on-screen target must hide the edge chevron')
+ores={ore};ore.Parent=Workspace;oddOre.Parent=nil
 tagged={loose(100,100,10)};refresh();renderStep.Fire()
 check(#find('AdaptiveGuidanceTargetArrow')==1,'coal cue can remount')
 props.blocked=true;render()
@@ -286,6 +317,58 @@ check(visible('AdaptiveGuidanceTargetArrow')[1].Position.Y.Offset==81,'tilted pa
 Workspace.CurrentCamera=nil;renderStep.Fire()
 check(#visible('AdaptiveGuidanceTargetArrow')==0 and #visible('AdaptiveGuidanceChevron')==0,'missing camera must hide arrows and fallback')
 Workspace.CurrentCamera=camera
+-- Ground trail: dashes on flat ground from the player (at the origin) toward the target.
+local style=GameConfig.FOUNDATION.TUTORIAL.GUIDANCE_STYLE
+local function trailDashes()
+ local folder=nil
+ for _,v in allInstances do if v.Name==style.TRAIL_FOLDER_NAME and v.Parent==Workspace and not v.destroyed then check(folder==nil,'only one trail folder may exist');folder=v end end
+ local dashes={}
+ if folder then for _,v in allInstances do if v.Parent==folder and v.ClassName=='Part' then table.insert(dashes,v)end end end
+ return dashes,folder
+end
+local function shown(dashes)local count=0;for _,d in dashes do if d.Transparency<1 then count+=1 end end;return count end
+local rayParamsSeen=nil
+-- Only the trail's straight-down rays find ground; camera occlusion rays still see nothing.
+Workspace.Raycast=function(_,origin,direction,params)
+ if direction.X~=0 or direction.Z~=0 then return nil end
+ rayParamsSeen=params;return {Position=vec(origin.X,0,origin.Z),Normal=vec(0,1,0),Instance=Workspace}
+end
+local bulkMoves=0
+function Workspace:BulkMoveTo(parts,frames)bulkMoves+=1;for i,part in parts do part.CFrame=frames[i];part.Position=frames[i].Position end end
+refresh()
+local dashes,trailFolder=trailDashes()
+check(#dashes==style.TRAIL_MAX_SEGMENTS,'the trail must pool its configured dash count')
+check(shown(dashes)==style.TRAIL_MAX_SEGMENTS and bulkMoves>0,'a far target must show every pooled dash, moved in one bulk call')
+local closest=math.huge
+for _,d in dashes do
+ check(math.abs(d.Position.Y-style.TRAIL_GROUND_LIFT_STUDS)<1e-6,'dashes must sit just above the ground hit')
+ check(d.Transparency==style.TRAIL_TRANSPARENCY,'far dashes must be fully lit')
+ check(d.CFrame.LookVector.X>0.99,'dashes must point along the line to the target')
+ closest=math.min(closest,math.sqrt(d.Position.X^2+d.Position.Z^2))
+end
+check(closest>=style.TRAIL_START_OFFSET_STUDS and closest<=style.TRAIL_START_OFFSET_STUDS+style.TRAIL_SEGMENT_STUDS+style.TRAIL_DASH_STUDS,'the first dash must start just ahead of the player')
+local excludesFolder=false
+for _,v in rayParamsSeen.FilterDescendantsInstances do if v==trailFolder then excludesFolder=true end end
+check(excludesFolder,'ground rays must skip the trail itself')
+local createdBefore=created;refresh()
+check(created==createdBefore,'trail refresh ticks must reuse the dash pool')
+tilted.Position=vec(10,100,0);tilted.CFrame=frame(tilted.Position);refresh()
+check(shown(trailDashes())==0,'a target within the minimum distance must hide the trail')
+tilted.Position=vec(100,100,10);tilted.CFrame=frame(tilted.Position)
+Workspace.Raycast=function()return nil end;refresh()
+check(shown(trailDashes())==0,'dashes with no ground under them must hide')
+props.helpRequested=false;render()
+check(select(2,trailDashes())==nil,'guide-off must remove the trail')
+props.helpRequested=true;render()
+local Trail=loadModule('GuidanceTrailRules')
+local distances,transparencies={},{}
+local count=Trail.Layout(20,0,style,distances,transparencies)
+check(count==4 and distances[1]==14 and distances[4]==2,'a 20-stud trail lays four dashes, nearest the player first')
+check(transparencies[1]==style.TRAIL_TRANSPARENCY and transparencies[4]==1 and math.abs(transparencies[3]-0.575)<1e-6,'dashes fade out toward the target')
+check(Trail.Layout(500,0,style,distances,transparencies)==style.TRAIL_MAX_SEGMENTS and distances[1]<=497,'a long trail is capped and keeps the dashes nearest the player')
+check(Trail.Layout(0/0,0,style,distances,transparencies)==0 and Trail.Layout(math.huge,0,style,distances,transparencies)==0,'non-finite distances lay no dashes')
+check(Trail.Layout(style.TRAIL_MIN_DISTANCE_STUDS,0,style,distances,transparencies)==0,'the trail starts beyond the minimum distance')
+check(Trail.Layout(16,20,style,distances,transparencies)==0,'a target wider than the gap lays no dashes')
 props.phase=GameConfig.RUN_OPENING.PHASES.COLLECT_PICKAXES;render()
 check(#find('AdaptiveGuidanceTargetArrow')==0,'unconfigured cue must never mount arrows')
 unmount(root)

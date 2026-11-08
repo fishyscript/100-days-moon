@@ -4525,3 +4525,48 @@ controls spec decision, then the raid pacing measurement.
     names, before agents bind it. Phone height (667×375) is the main layout risk;
   - this branch's commit needs merging into `codex/lobby-roster-balance-20261008`.
 - **Open:** the tutorial mask's free bits **(verify)** before building Part 2.
+
+## 2026-11-08 - Claude (remote side session) - Tutorial overhaul Part 1 built (not playtested)
+
+- **Asked (chat, by Remote Control):** "yes and then start working on the tutorial overhaul",
+  after approving [tutorial-overhaul](specs/tutorial-overhaul.md). Build order: Part 1 first.
+- **Branch:** `claude/beautiful-hofstadter-f6303f` (worktree), on top of `2dadef5`.
+- **Changed** (client only: no remotes, saved data or server code). Details are in
+  [FoundationUIController](systems/FoundationUIController.md#tutorial-overhaul-part-1-2026-11-08):
+  - One tutorial colour (`GUIDANCE_STYLE.COLOR`, `#FFD43B`) for highlights (with a pulsing
+    outline), the arrows, the edge chevron, the new ground trail and the Mine button
+    pulse. The raid marker keeps its white chevron.
+  - An arrow over the target on every guided step. The edge chevron shows at once when
+    no target is on screen.
+  - A ground trail of 12 pooled neon dashes, refreshed every 0.25 s, laid out by the new
+    [GuidanceTrailRules](../src/shared/Modules/GuidanceTrailRules.luau).
+  - Step cards: the objective copy is a verb and a count of three words at most ("Mine
+    Coal 1/3"). A new opening step pops the pill at the screen centre, then it glides to
+    its slot (`NOTIFICATIONS.SPOTLIGHT`; `HUDNotifications.Show` gained a `spotlight`
+    argument, and `SetHold` pauses waiting pills). A finished step shows "✅" with
+    `ui_confirm` before the next card.
+- **Checks:**
+  - Offline: guidance targets (149), notification view (384), sources (335), the
+    Foundation objective sequence, `tools/onboarding/verify.mjs`, every
+    `tools/hud/run-*.mjs` and the shared rules tests all pass.
+  - luau-lsp is clean on the changed files (one pre-existing `TouchAction` diagnostic
+    remains).
+  - A reviewer subagent found 8 issues in the first pass: the HUD hid the popped card,
+    the card copied a faded row, a done mark could stick, held notices expired unseen,
+    and others. All are fixed with tests. A second pass confirmed them and found 4 small
+    items, which are also fixed.
+- **Not playtested.** This session was told not to use Studio or Rojo, because the main
+  session owns them, and Studio runs the main checkout.
+- **Status:** Part 1 done in code, except:
+  - the step-card icons and the small full sentence under each card, which need the UI
+    artist;
+  - quiet guidance for veterans, which needs Part 2's saved run counter. Until then,
+    everyone with Guide Me on gets full guidance every run.
+- **Next steps:**
+  1. Merge this branch into `codex/lobby-roster-balance-20261008` and playtest the opening
+     on phone, tablet and desktop. Check the trail on slopes, the card's pop position and
+     layering, the "✅" glyph, and arrows over the grinder, fabricator and ore.
+  2. Decide on the step-card icons and subtitle with the UI artist.
+  3. Part 2 (Day 1 lessons and the 3 saved bits).
+- **Open:** `graphify update .` wasn't run, because this worktree has no graph. Run it in
+  the main checkout after the merge.

@@ -4457,3 +4457,41 @@ controls spec decision, then the raid pacing measurement.
   `ShopSystem.luau` and `WorldItemReleaseRulesTests.luau`, plus the untracked
   `docs/Start.md`, `docs/assets/stranded-excavator-05.md`, `CraftingWorldChecks.luau`,
   `tools/model-install/out/` and the alien concept PNGs.
+
+## 2026-11-08 - Claude - Playtest of the five fixes
+
+- **Asked (chat):** "Connected, playtest". The human connected the game place's Rojo
+  plugin to `rojo serve default.project.json --port 34876`, run from this checkout.
+- **Played:** game dev place (114300851838412), solo, `StudioFastMode`, three Play
+  sessions.
+  - **Fabricator auto-exit:** the session closed 0.76 s after the bracelet's output was
+    ready, and the bracelet stayed on the tray. The prompt was opened with
+    `InputHoldBegin`, and the craft packet sent from a client harness.
+  - **Raids:** Days 3 and 5 (`Scouts`) sent 4 Sword Aliens each (2 + 2); Day 7 (`Probes`)
+    sent 5 (2 + 3).
+  - **`EnemyCombatTests` passes in Studio**, after its fixed coverage count went from 126
+    to 150 (the only code change in this entry).
+  - **Intro pilot:** wears the suit, with an amber `Head.Helmet.Visor` and no
+    placeholder ball.
+  - **Visor:** exactly on the authored open spot at 80°. Live tweens close and reopen
+    through intermediate angles.
+  - **Drag fix:** not testable live. A harness grab is cancelled by the real client
+    within about 40 ms, and locked-screen Studio has no mouse input. It is still covered
+    by the offline suites only.
+- **Console:** nothing from the changed code. Seen and not caused by this work:
+  - asset 203785492 is the wrong type;
+  - Onboarding V2 audio is missing;
+  - map timing is over target;
+  - `RaidCutsceneController` reported a "malformed raid cutscene revision 2" after
+    `SkipOpening` straight after the intro. That code is untouched; the cause is likely a
+    fast-forwarded first-contact plan that had already expired **(verify)**.
+- **Status:** done. Notes are updated in FabricatorMenu, HelmetPresentation, RunIntro,
+  RaidDirector and GrinderSystem.
+- **Next steps:**
+  - a hand test with 2 clients: carry coal through a spill and past each other into the
+    grinder, and look at the visor from the other client;
+  - a 2-player Day 3 raid should have 4 aliens;
+  - then decisions on the three specs.
+- **Rojo:** the 34876 server is still running from this checkout. The stale servers on
+  34874 and 34875 (started Nov 5) are still up and serve old trees; don't connect to
+  them.

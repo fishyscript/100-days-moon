@@ -225,4 +225,10 @@ second raid already has more than 6 aliens."
 - **Tests:** `EnemyCombatTests` expects the new days. `StudioDebugCommandRulesTests` now
   uses `#SCHEDULE + 1` as its out-of-range raid index, and it passes offline with
   `RaidCutsceneRuntimeTests`.
-- **(verify)** `EnemyCombatTests` in Studio, and a 2-player Day 3 raid.
+- **Studio playtest (2026-11-08, solo, fast mode):**
+  - Day 3 `NightRaid1_Scouts` and Day 5 `NightRaid2_Scouts` each sent 4 Sword Aliens
+    (2 + 2, at most 2 alive);
+  - Day 7 `NightRaid3_Probes` sent 5 (2 + 3, at most 3 alive).
+  - `EnemyCombatTests` passes in Studio: 10 tiers, 25 waves, 150 party-scaling cases. Its
+    fixed coverage count went from 126 to 150.
+  - **(verify)** A 2-player Day 3 raid (expected 4).

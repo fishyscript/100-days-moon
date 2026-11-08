@@ -133,5 +133,10 @@ instead of actually rotating up."
   - A per-player `NumberValue` (0 closed to 1 open) is tweened, and each change re-poses
     C0. It is destroyed when the player leaves.
   - `OPEN_HINGE_DEGREES = 0` restores the old slide. Studio data is unchanged.
-- **(verify)** It needs a 2-client look from the side; Studio screenshots time out on
-  this machine.
+- **Studio playtest (2026-11-08):**
+  - inside the dome, the live character's visor sat 0.000005 studs from the authored
+    open position, rotated 80.0° about the head's X axis;
+  - walking out, it closed 80 → 53 → 15 → 0° in about 0.2 s;
+  - walking back in, it waited the 0.45 s confirm, then opened 3 → 17 → 56 → 75 → 80°.
+  - **(verify)** How it looks from a crewmate's view, and that 80° doesn't clip the
+    helmet shell. Screenshots time out on this machine.

@@ -67,5 +67,8 @@ you first picked it up."
 - **Tests:** placement (27), terrain clearance (18), drag acceptance (286), item
   protection (25) and first grab (15) all pass. They include new carrier-path and
   grounded-carry cases.
-- **(verify)** 2 clients carrying coal through a spill and past each other into the
-  grinder.
+- **Studio (2026-11-08):** a live check wasn't possible here. A grab sent from a
+  command-bar harness was accepted, then cancelled by the real client within about
+  40 ms, because the client didn't start it. Locked-screen Studio can't make a real
+  mouse grab. **(verify)** By hand with 2 clients: carry coal through a spill and past
+  each other into the grinder.

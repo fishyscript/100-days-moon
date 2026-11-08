@@ -360,5 +360,9 @@ finishes."
 - **Tests:** the controller suite checks that an accepted craft schedules the exit
   (`tools/fabricator-menu/run-tests.mjs`, all five suites pass), and luau-lsp is clean
   for both controllers.
-- **(verify)** In play: the exit lands after the arm animation on phone and desktop, and
-  picking the item off the tray afterwards works.
+- **Studio playtest (2026-11-08, solo, fast mode):** a T1 Bracelet craft started the
+  clip at server time 541.98 (3 s), and `CraftingActive` went false at 545.74, 0.76 s
+  after the output was ready. The bracelet stayed on the tray in `World` state. The
+  session was opened with the real prompt (`InputHoldBegin`), and the craft packet was
+  sent from a client command-bar harness. **(verify)** That it looks right on a phone,
+  and picking the item off the tray by hand.

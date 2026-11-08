@@ -692,7 +692,7 @@ local function testRaidSchedule(): (number, number, number)
 	end
 
 	expect(raidsTested == countEntries(EXPECTED_RAIDS), "raid schedule is missing an expected day")
-	expect(scalingCasesTested == 126, "party-scaling coverage changed")
+	expect(scalingCasesTested == 150, "party-scaling coverage changed")
 	for day in EXPECTED_RAIDS do
 		expect(seenDays[day] == true, `expected raid day {day} is missing`)
 	end

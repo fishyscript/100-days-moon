@@ -112,5 +112,6 @@ astronaut."
     falls back to `PILOT.VISOR_PART`.
   - Crew stand-ins for a missing character use the same suit.
 - **Checks:** the intro rule tests pass and luau-lsp is clean.
-- **(verify)** With `StudioPlayRunIntro`, the Cockpit shot shows the suited pilot with
-  an amber visor.
+- **Studio playtest (2026-11-08):** during `Playing`, `RunIntroCrew.Pilot` had the suit
+  (80 parts, `Head.Helmet`), its visor was amber (255, 140, 40) and the old `HelmetVisor`
+  ball was gone. **(verify)** It looks right in the Cockpit shot.

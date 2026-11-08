@@ -1833,6 +1833,29 @@ local GameConfig = {
 					{ SwordAlien = 2 },
 				},
 			},
+			-- Two gentler tiers ease the jump from First Contact (3 aliens) to the day-10
+			-- baseline, which used to start on Day 3 (chat, 2026-11-08: "the second raid
+			-- already has more than 6 aliens"). Two players: 4 on Days 3-5, 6 on Days 7-9.
+			{
+				day = 3,
+				id = "Scouts",
+				presentationId = "RaidDrop",
+				maxAlive = 2,
+				waves = {
+					{ SwordAlien = 2 },
+					{ SwordAlien = 2 },
+				},
+			},
+			{
+				day = 7,
+				id = "Probes",
+				presentationId = "RaidDrop",
+				maxAlive = 3,
+				waves = {
+					{ SwordAlien = 2 },
+					{ SwordAlien = 3 },
+				},
+			},
 			{
 				day = 10,
 				id = "SecondContact",

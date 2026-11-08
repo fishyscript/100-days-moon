@@ -200,3 +200,29 @@ Offline rules: 25 cases pass, including all configured first-contact states and 
 ## Landing cinematic, step 2 (2026-10-25)
 
 [The generic publisher](RaidCutsceneSystem.md) replaces the carrier system. Wave 1 is published as `Cinematic` throughout landing start and impact, then as `Dropping` at the first-spawn deadline after clearing the cinematic flag and cutscene state. Later waves retain normal deployment, partial/zero-spawn handling and retries. Cancellation, failsafe and execution errors clear the lock and owned state. Wave-focus targets use enemy position plus the configured height; guidance uses living enemies and the latest drop only, so there is no empty-front marker between waves. Sources: [director](../../src/server/Systems/RaidDirector.luau), [arrival](../../src/server/Modules/RaidArrival.luau), [guidance](../../src/client/Controllers/RaidGuidanceController.luau), [approved decisions](../specs/raid-landing-cinematic.md). Studio behavior and the full acceptance matrix are (verify).
+
+## Gentler early raids (2026-11-08)
+
+Asked in chat: "the raids are too difficult at the start even with just 2 players. The
+second raid already has more than 6 aliens."
+
+- **Cause:** `getRecurringDifficulty` uses `SCHEDULE[2]` for every day before the next
+  tier. The day-10 tier (two waves of 3 Swords, maxAlive 4) therefore ran from the
+  first recurring raid on Day 3. With 2 players that's 8 aliens at 75 HP, straight after
+  first contact's 3 at 45 HP.
+- **Fix:** two tiers now sit before it in `RAIDS.SCHEDULE`
+  ([GameConfig](../../src/shared/Config/GameConfig.luau)). Day-10 and later tiers are
+  unchanged.
+
+| Tier (raid days) | Waves | maxAlive | 1 player | 2 players | 4 players |
+|---|---|---|---|---|---|
+| `Scouts` (Days 3, 5) | 2 Sword, 2 Sword | 2 | 4 | 4 | 6 |
+| `Probes` (Days 7, 9) | 2 Sword, 3 Sword | 3 | 5 | 6 | 8 |
+| `SecondContact` (Days 11–19) | 3 Sword, 3 Sword | 4 | 6 | 8 | 10 |
+
+- **How the counts come out:** `RaidWaveScaling.Scale` with `PARTY_MULTIPLIERS` and the
+  cap `maxAlive + players − 1`, worked out from the source.
+- **Tests:** `EnemyCombatTests` expects the new days. `StudioDebugCommandRulesTests` now
+  uses `#SCHEDULE + 1` as its out-of-range raid index, and it passes offline with
+  `RaidCutsceneRuntimeTests`.
+- **(verify)** `EnemyCombatTests` in Studio, and a 2-player Day 3 raid.

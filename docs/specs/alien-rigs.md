@@ -118,7 +118,7 @@ today.
 
 ## Playtest acceptance checks
 
-1. Fast mode, `SkipOpening`, `StartRaid:4` (day 35): the third wave contains a
+1. Fast mode, `SkipOpening`, `StartRaid:6` (day 35; index 4 before the 2026-11-08 early tiers): the third wave contains a
    Brute; it walks, swings, damages the player for 35 and the shield for 5
    raw units, dies, ragdolls and can be carried as a corpse worth 35 fuel.
 2. A Lancer fires bolts from its cannon muzzle (not from the chest), keeps

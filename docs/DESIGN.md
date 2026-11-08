@@ -307,8 +307,11 @@ level 2 like the rest of POI loot and are one-shot per run.
   window and skip an expired presentation. First Contact and the initial Day 1
   presentation retain their separate opening schedules.
 - Recurring raids use the latest configured difficulty for the displayed day;
-  the day-10 definition is the baseline before its marker. First Contact and
-  the baseline remain SwordAlien-only, recurring raids from the day-20
+  the first recurring definition (day 3) is the baseline before its marker. Two
+  gentler tiers on days 3 and 7 ease the step from First Contact to the day-10
+  tier, which used to start on Day 3 (chat 2026-11-08, "the second raid already
+  has more than 6 aliens"; [RaidDirector](systems/RaidDirector.md#gentler-early-raids-2026-11-08)).
+  First Contact and every tier before day 20 remain SwordAlien-only, recurring raids from the day-20
   difficulty onward mix Sword and Rifle, and from day 35 the last wave of
   each raid (waves 2 and 3 at day 95) brings one Brute in place of a Sword,
   so wave totals are unchanged (2026-10-21,
@@ -317,7 +320,9 @@ level 2 like the rest of POI loot and are one-shot per run.
 | Difficulty marker | Wave compositions (Sword / Rifle / Brute) |
 | ---: | --- |
 | First Contact | 1 / 0, 2 / 0 |
-| Baseline / day 10 | 3 / 0, 3 / 0 |
+| Baseline / day 3 | 2 / 0, 2 / 0 |
+| 7 | 2 / 0, 3 / 0 |
+| 10 | 3 / 0, 3 / 0 |
 | 20 | 2 / 1, 3 / 1 |
 | 35 | 2 / 1, 3 / 1, 2 / 1 / 1 |
 | 50 | 3 / 1, 3 / 1, 3 / 1 / 1 |

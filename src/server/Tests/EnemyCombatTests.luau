@@ -44,6 +44,22 @@ local EXPECTED_RAIDS: { [number]: ExpectedRaid } = {
 		},
 		originalWaveTotals = { 1, 2 },
 	},
+	[3] = {
+		maxAlive = 2,
+		waves = {
+			{ SwordAlien = 2 },
+			{ SwordAlien = 2 },
+		},
+		originalWaveTotals = { 2, 2 },
+	},
+	[7] = {
+		maxAlive = 3,
+		waves = {
+			{ SwordAlien = 2 },
+			{ SwordAlien = 3 },
+		},
+		originalWaveTotals = { 2, 3 },
+	},
 	[10] = {
 		maxAlive = 4,
 		waves = {

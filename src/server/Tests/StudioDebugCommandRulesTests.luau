@@ -122,7 +122,7 @@ function Tests.Run(): TestReport
 			"JumpToDay:999",
 			"StartRaid:0",
 			"StartRaid:1",
-			"StartRaid:9",
+			`StartRaid:{#GameConfig.RAIDS.SCHEDULE + 1}`,
 			"DeliverCoal:0",
 			"DeliverCoal:4",
 			"AddFuel:0",
@@ -1590,7 +1590,7 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.world:SetAttribute("StudioFastMode", true)
 		f.command("JumpToDay:abc")
 		expect(f.attrs.StudioDebugStatus == "Rejected" and f.attrs.StudioDebugRevision == 2, "bad request revision")
-		f.command("StartRaid:9")
+		f.command(`StartRaid:{#GameConfig.RAIDS.SCHEDULE + 1}`)
 		expect(f.attrs.StudioDebugDetail == "RaidIndexOutOfRange", "raid upper bound")
 		f.active = false
 		f.command("SkipOpening")
@@ -2061,7 +2061,7 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			"raid APIs fast-mode gated"
 		)
 		f.attrs.StudioFastMode = true
-		for _, index in { 0 / 0, math.huge, -math.huge, -2, 1, 2.5, 9 } do
+		for _, index in { 0 / 0, math.huge, -math.huge, -2, 1, 2.5, #GameConfig.RAIDS.SCHEDULE + 1 } do
 			expect(director.StudioStartRaid(index) == false, "raid API validates direct index")
 		end
 		local accepted, firstId = director.StudioStartRaid(3)

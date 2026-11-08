@@ -56,6 +56,9 @@ note for the area they are touching.
 - [specs/raid-landing-fx.md](specs/raid-landing-fx.md) — wiring the raid landing effect into raid drops (approved, implemented 2026-10-25).
 - [specs/raid-landing-cinematic.md](specs/raid-landing-cinematic.md) — remove the UFO carriers and RaidDropFX; landing intro cinematic and a landing for every group (approved 2026-10-25).
 - [specs/run-intro-cutscene.md](specs/run-intro-cutscene.md) — the cutscene at the start of every run: dropped off, then stranded (approved 2026-10-30, timing pass built 2026-10-31).
+- [specs/lobby-shop.md](specs/lobby-shop.md) — the lobby shop: coin packs, passes, Lucky Rerolls, codes (approved 2026-11-07).
+- [specs/lobby-shop-gifting.md](specs/lobby-shop-gifting.md) — gifting any shop item to another player (approved 2026-11-07).
+- [specs/lobby-quests.md](specs/lobby-quests.md) — daily quests in the LobbyHUD QuestsF panel (approved 2026-11-07).
 - [specs/enemy-health-bars.md](specs/enemy-health-bars.md) — a health bar above every alien, from a Discord suggestion (approved and built 2026-11-02; visuals unverified).
 - [specs/items-aliens-index.md](specs/items-aliens-index.md) — a saved lobby index of discovered ores, items and aliens, from a Discord suggestion (approved 2026-11-03; server, saving and lobby code built; screens and 17 models pending).
 
@@ -120,6 +123,8 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [LobbyPlayerDataSystem](systems/LobbyPlayerDataSystem.md)
 - [LobbyPlayerListController](systems/LobbyPlayerListController.md)
 - [LobbyPlaylistController](systems/LobbyPlaylistController.md)
+- [LobbyQuestSystem](systems/LobbyQuestSystem.md)
+- [LobbyShopSystem](systems/LobbyShopSystem.md)
 - [LobbyRejoinSystem](systems/LobbyRejoinSystem.md)
 - [LobbyRuntime](systems/LobbyRuntime.md)
 - [LobbySprintSystem](systems/LobbySprintSystem.md)

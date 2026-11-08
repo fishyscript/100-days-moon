@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ClassStockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
+local QuestRules = require(ReplicatedStorage.Shared.Modules.QuestRules)
 local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 
 export type PlayerSettings = {
@@ -61,6 +62,7 @@ export type PlayerProfileData = {
 	Index: IndexRules.IndexData,
 	-- Lobby shop (docs/specs/lobby-shop.md); also added by Reconcile without a bump.
 	Shop: ShopRules.ShopData,
+	Quests: QuestRules.QuestData,
 }
 
 local function createSettings(): PlayerSettings
@@ -111,6 +113,7 @@ local function create(): PlayerProfileData
 		PendingRunRecap = nil,
 		Index = IndexRules.CreateEmpty(),
 		Shop = ShopRules.CreateDefault(),
+		Quests = QuestRules.CreateDefault(),
 	}
 end
 

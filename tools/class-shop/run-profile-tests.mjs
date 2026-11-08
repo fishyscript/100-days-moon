@@ -23,6 +23,8 @@ const files = {
   ProfileTemplate: 'src/server-shared/Data/ProfileTemplate.luau',
   ShopConfig: 'src/shared/Config/ShopConfig.luau',
   ShopRules: 'src/shared/Modules/ShopRules.luau',
+  QuestConfig: 'src/shared/Config/QuestConfig.luau',
+  QuestRules: 'src/shared/Modules/QuestRules.luau',
   UtcDay: 'src/shared/Modules/UtcDay.luau',
   PlayerDataService: 'src/server-shared/Data/PlayerDataService.luau',
 };

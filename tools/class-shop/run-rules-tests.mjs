@@ -17,6 +17,8 @@ const files = {
   // ProfileTemplate's Shop table comes from the real (pure) shop rules.
   ShopConfig: 'src/shared/Config/ShopConfig.luau',
   ShopRules: 'src/shared/Modules/ShopRules.luau',
+  QuestConfig: 'src/shared/Config/QuestConfig.luau',
+  QuestRules: 'src/shared/Modules/QuestRules.luau',
   UtcDay: 'src/shared/Modules/UtcDay.luau',
   ExpeditionClassRules: 'src/shared/Modules/ExpeditionClassRules.luau',
   ExpeditionClassTests: 'src/server-shared/Tests/ExpeditionClassTests.luau',
@@ -40,7 +42,7 @@ const configTable = (name) => gameConfigSource.match(new RegExp(`\\n\\t${name} =
 bundle += `sources.IndexRules = [====[return { CreateEmpty=function() return {Revision=0, Entries={}} end }]====]\n`;
 bundle += `sources.GameConfig = [====[return { CLASSES=require("ClassConfig"), LOBBY_QUEUE={MAX_PARTY_SIZE=${maxPartySize}}, RUN=${configTable('RUN')}, INFINITE_MODE=${configTable('INFINITE_MODE')}, FOUNDATION={RUN_SESSION=${routeConfig}, SETTINGS=${settingsConfig}} }]====]\n`;
 bundle += `
-local replicated = {Shared={Config={ClassConfig="ClassConfig",GameConfig="GameConfig",ShopConfig="ShopConfig"},Modules={ShopRules="ShopRules",UtcDay="UtcDay",ClassStockRules="ClassStockRules",ClassRules="ClassRules",RunRouteRules="RunRouteRules",RunModeRules="RunModeRules",ExpeditionClassRules="ExpeditionClassRules",IndexRules="IndexRules"}}}
+local replicated = {Shared={Config={ClassConfig="ClassConfig",GameConfig="GameConfig",ShopConfig="ShopConfig",QuestConfig="QuestConfig"},Modules={ShopRules="ShopRules",QuestRules="QuestRules",UtcDay="UtcDay",ClassStockRules="ClassStockRules",ClassRules="ClassRules",RunRouteRules="RunRouteRules",RunModeRules="RunModeRules",ExpeditionClassRules="ExpeditionClassRules",IndexRules="IndexRules"}}}
 local guidSequence = 0
 local services = {
   ReplicatedStorage=replicated,

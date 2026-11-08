@@ -4150,3 +4150,31 @@ controls spec decision, then the raid pacing measurement.
      would drop the new gift fields (spec "Risks").
 - **Open:** while gift ids are 0, live servers hide the Gift buttons, and the pass cards'
   Buy button shows 100 wide and centred instead of 150.
+
+## 2026-11-07 - Claude - Lobby daily quests
+
+- **Asked:** "Next implement the QuestsF under LobbyHUD … make a spec". The human approved
+  the spec ("Approve as is").
+- **Changed:** [lobby-quests spec](specs/lobby-quests.md) (`183614f`) and the build
+  ([LobbyQuestSystem](systems/LobbyQuestSystem.md)).
+  - **Quests:** three daily quests per player (easy, medium, hard), picked from a 12-quest
+    pool by user id and day. Rewards are 40 / 75 / 125 coins, and the reset is at midnight
+    UTC. Finished quests you didn't claim are paid at the reset.
+  - **Counting:** in the game place, from gameplay events. Supply caches and rescues each
+    gained one small event.
+  - **Claims:** in the lobby, saved with a marker before the server answers.
+  - **Panel:** QuestsF opens from the LobbyHUD Quest button through
+    `LobbyHUDController.SetHandler`; LobbyHUDController itself isn't edited.
+  - **Fresh review:** no High findings. It found 2 Medium (scales on the Claim button,
+    missing tests) and several Low, all fixed or documented.
+- **Checks:**
+  - **Tests:** QuestRulesTests (83), QuestTrackingTests (19), the profile suite with the
+    claim marker, and every other suite pass. luau-lsp is clean.
+  - **Lobby Play:** the Quest button opened three server rows. The Studio-only
+    `StudioQuestsComplete` attribute finished them, and claiming one raised coins 0 → 40
+    and showed Claimed. A second press did nothing, and Close worked.
+- **Next steps:**
+  1. Play a real run to see progress count in the game place.
+  2. Add the Quest button's "!": a `QuestBH.AlertF` in LobbyHUD plus a
+     `LobbyHUDController` hookup to `QuestLink` (the LobbyHUD session).
+  3. Release: publish both places together (the new `Quests` profile field).

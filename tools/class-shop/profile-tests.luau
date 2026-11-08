@@ -1854,6 +1854,23 @@ advance(1)
 check(intentSaved == true, "Gift intent marker not confirmed")
 check(data.HasSavedMarker(giftRecipient, data.GetShopGiftBindMarker("p9")), "Gift binding marker not confirmed")
 check(not data.HasSavedMarker(giftRecipient, data.GetShopGiftIntentMarker("100:8:VIP")), "Wrong intent confirmed")
+-- Daily quest claims confirm through their own marker (docs/specs/lobby-quests.md).
+data.UpdateQuests(giftRecipient, function(profileData)
+	profileData.Quests = { Day = 500, Progress = { EatMeals = 5 }, Claimed = { EatMeals = true } }
+	return true
+end)
+local questSaved = nil
+taskFixture.spawn(function()
+	questSaved = data.SaveAndConfirm(giftRecipient, data.GetQuestClaimMarker(500, "EatMeals"))
+end)
+advance(1)
+check(questSaved == true, "Quest claim marker not confirmed")
+check(not data.HasSavedMarker(giftRecipient, data.GetQuestClaimMarker(500, "MineHits")), "Unclaimed quest confirmed")
+check(
+	data.HasSavedMarker(giftRecipient, data.GetQuestClaimMarker(499, "MineHits")),
+	"A later day's save lost an older claim"
+)
+check(not data.HasSavedMarker(giftRecipient, data.GetQuestClaimMarker(501, "EatMeals")), "A future claim confirmed")
 print("FoundationDataTests PASS", loadModule("FoundationDataTests").Run())
 print("RunSettlementRulesTests PASS", loadModule("RunSettlementRulesTests").Run())
 print("Profile data boundary PASS", checks, "cases; fixture-backed durability, not production datastore proof")

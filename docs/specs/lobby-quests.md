@@ -1,6 +1,7 @@
 # Lobby Daily Quests
 
-Status: **draft, waiting for the human's approval** (2026-11-07).
+Status: **approved** (human, chat, 2026-11-07: "Approve as is"). Built; see
+[LobbyQuestSystem](../systems/LobbyQuestSystem.md).
 
 ## Goal
 
@@ -170,6 +171,12 @@ New `src/shared/Config/QuestConfig.luau`, exposed as `GameConfig.QUESTS`:
   drops the new `Quests` table when it saves. Publish both places together.
 - **Text size on phones:** `QuestsF` is 27.5% of the screen wide, so long
   quest text must fit `TaskNameT`; the copy stays short.
+- **Picks aren't saved** (decision 2): a `POOL` edit, or a lobby and game
+  server on different versions, picks different quests for that day, and
+  progress on the old picks is lost (server review, 2026-11-07).
+- **Day counting:** "Survive N days" follows the game's day counter, which a
+  night with rescues advances by more than one, so it fills faster for a
+  party that rescues (server review, 2026-11-07).
 - **Survival quests and the tutorial:** a first run spends its early days
   on the tutorial, so "Survive 15 days" is hard for new players; it's a
   hard-tier quest on purpose.

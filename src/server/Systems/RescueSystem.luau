@@ -75,6 +75,8 @@ local storedFolder: Folder? = nil
 local deliveredCount = 0
 local activeWalkerCount = 0
 local initialized = false
+-- Fires once per astronaut delivered to camp (daily quests).
+local delivered = Instance.new("BindableEvent")
 local MAX_GENERATOR_LEVEL = #GameConfig.GENERATOR.LEVELS
 
 local RescueSystem = {
@@ -751,6 +753,7 @@ local function completeDelivery(record: AstronautRecord)
 	makeInvulnerable(record)
 	playAnimation(record, GameConfig.RESCUE.IDLE_ANIMATION_ID, true, Enum.AnimationPriority.Idle)
 	RunCurrencySystem.AwardParty(GameConfig.RESCUE.REWARD_STARDUST)
+	delivered:Fire()
 	task.defer(showFeedbackEffects, record, GameConfig.RESCUE.DELIVERY_SOUND_ID, GameConfig.RESCUE.SPEECH_TEXT)
 	-- Each player sees their own share: shop passes scale it.
 	task.defer(sendPartyFeedback, RescueFeedbackCode.Delivered, function(player: Player): string
@@ -1242,6 +1245,10 @@ local function registerAstronautSpawns()
 			end
 		end
 	end)
+end
+
+function RescueSystem.OnDelivered(callback: () -> ()): RBXScriptConnection
+	return delivered.Event:Connect(callback)
 end
 
 function RescueSystem.GetDeliveredCount(): number

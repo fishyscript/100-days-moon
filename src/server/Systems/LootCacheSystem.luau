@@ -37,6 +37,8 @@ local recordsByPOI: { [string]: CacheRecord } = {}
 local lastTriggerAt: { [Player]: number } = {}
 local runtimeFolder: Folder? = nil
 local initialized = false
+-- Fires with the player who opened a cache (daily quests).
+local opened = Instance.new("BindableEvent")
 local enabled = false
 local openedCount = 0
 
@@ -242,6 +244,7 @@ local function open(record: CacheRecord, player: Player): ()
 		end)
 	end
 	RunCurrencySystem.AwardParty(definition.starDust)
+	opened:Fire(player)
 end
 
 function LootCacheSystem.Spawn(cacheId: string, socket: BasePart, context: Context): BasePart?
@@ -322,6 +325,10 @@ function LootCacheSystem.Spawn(cacheId: string, socket: BasePart, context: Conte
 	clone.Parent = folder
 	CollectionService:AddTag(root, CONFIG.TAG_NAME)
 	return root
+end
+
+function LootCacheSystem.OnOpened(callback: (Player) -> ()): RBXScriptConnection
+	return opened.Event:Connect(callback)
 end
 
 function LootCacheSystem.GetState(cacheRoot: BasePart): CacheState?

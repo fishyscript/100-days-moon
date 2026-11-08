@@ -1040,11 +1040,22 @@ local function scheduleIdleCleanup(record: WorldItemRecord)
 	end)
 end
 
-local function resolveDragClearance(record: WorldItemRecord, owner: Player, destination: Vector3): Vector3?
+local function resolveDragClearance(
+	record: WorldItemRecord,
+	owner: Player,
+	destination: Vector3,
+	carrierAnchor: Vector3?
+): Vector3?
 	-- Executed only for accepted network drag updates/releases, never per-frame.
+	-- A carried item is non-colliding, so no character (a teammate included) blocks it.
 	local filters: { Instance } = { record.root }
 	if owner.Character then
 		table.insert(filters, owner.Character)
+	end
+	for _, player in Players:GetPlayers() do
+		if player ~= owner and player.Character then
+			table.insert(filters, player.Character)
+		end
 	end
 	local overlap = OverlapParams.new()
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
@@ -1084,18 +1095,50 @@ local function resolveDragClearance(record: WorldItemRecord, owner: Player, dest
 		end
 		return false
 	end
-	return WorldItemPlacementRules.ResolveDragPosition(
+	local function sweep(origin: Vector3, direction: Vector3): number?
+		local hit = Workspace:Blockcast(CFrame.new(origin) * rotation, size, direction, cast)
+		return if hit then hit.Distance else nil
+	end
+	local resolved = WorldItemPlacementRules.ResolveDragPosition(
 		record.lastClearDragPosition,
 		destination,
 		GameConfig.WORLD_ITEMS.DROP_SURFACE_CLEARANCE_STUDS,
 		GameConfig.WORLD_ITEMS.DRAG_RECOVERY_LIFT_STUDS,
 		GameConfig.WORLD_ITEMS.DROP_SEARCH_STEP_STUDS,
 		occupied,
-		function(origin: Vector3, direction: Vector3): number?
-			local hit = Workspace:Blockcast(CFrame.new(origin) * rotation, size, direction, cast)
-			return if hit then hit.Distance else nil
-		end
+		sweep
 	)
+	-- Follow the carrier only when the carry is fully stuck, and only if nothing solid
+	-- stands between the item and the carrier. The root is client-owned, so a noclipped
+	-- character on the far side of a wall must not pull an item through it.
+	local stuckAt = record.lastClearDragPosition or record.part.Position
+	if carrierAnchor ~= nil and (resolved == nil or resolved == stuckAt) and resolved ~= destination then
+		local reachFilters: { Instance } = { WorldItemSystem.GetWorldItemsContainer() }
+		for _, player in Players:GetPlayers() do
+			if player.Character then
+				table.insert(reachFilters, player.Character)
+			end
+		end
+		local reach = RaycastParams.new()
+		reach.FilterType = Enum.RaycastFilterType.Exclude
+		reach.FilterDescendantsInstances = reachFilters
+		reach.RespectCanCollide = true
+		if Workspace:Raycast(stuckAt, carrierAnchor - stuckAt, reach) ~= nil then
+			return resolved
+		end
+		local followed = WorldItemPlacementRules.ResolveCarrierPath(
+			carrierAnchor,
+			destination,
+			GameConfig.WORLD_ITEMS.DRAG_RECOVERY_LIFT_STUDS,
+			GameConfig.WORLD_ITEMS.DROP_SEARCH_STEP_STUDS,
+			occupied,
+			sweep
+		)
+		if followed ~= nil then
+			return followed
+		end
+	end
+	return resolved
 end
 
 local function releaseDrag(record: WorldItemRecord, reason: number, notifyPlayer: boolean)
@@ -1740,7 +1783,7 @@ function WorldItemSystem.UpdateDrag(player: Player, revision: number, position: 
 		end
 	end
 
-	local safePosition = resolveDragClearance(record, player, clampedPosition)
+	local safePosition = resolveDragClearance(record, player, clampedPosition, root.Position)
 	if safePosition == nil then
 		return
 	end

@@ -24,3 +24,13 @@ The [system](../../src/server/Systems/OpeningCoalSystem.luau) treats missing roo
 
 - (verify) Processing must set `OpeningCoalProcessed` before destruction; otherwise [rules](../../src/shared/Modules/OpeningCoalRules.luau) retain the drop as missing and eligible for recovery. Check the consumer integration when changing grinder/item cleanup.
 - (verify) Buried terrain cases, failed initial spawn, late destruction callbacks, and stopping once demand is funded need gameplay tests. Source inspection does not establish resource reachability in generated maps.
+
+## Buried check uses Terrain only (2026-11-08)
+
+`isLost` now finds the ground for its buried test with a Terrain-only ray. Previously
+the ray stopped at any solid part, so coal under the grinder hood or a rock overhang
+read as buried and was respawned at its original drop point: the "teleports back"
+report. `groundRay`, which excludes world items and characters, is still used to place
+respawns. Details are in [GrinderSystem](GrinderSystem.md#carried-coal-no-longer-snaps-back-2026-11-08).
+The item-protection tests pass. **(verify)** Coal left under the grinder hood with the
+generator off stays put.

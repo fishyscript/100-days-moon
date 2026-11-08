@@ -22,6 +22,10 @@ local rulesState = Rules.NewState()
 local drops: { [string]: Drop } = {}
 local OpeningCoalSystem = { Priority = 66 }
 
+local terrainOnlyParams = RaycastParams.new()
+terrainOnlyParams.FilterType = Enum.RaycastFilterType.Include
+terrainOnlyParams.FilterDescendantsInstances = { Workspace.Terrain }
+
 local function bindDrop(identity: string, drop: Drop, item: BasePart): boolean
 	local generation = Rules.Bind(rulesState, identity)
 	if generation == nil then
@@ -97,7 +101,13 @@ local function isLost(item: BasePart): boolean
 	if p.Y < GameConfig.MAP_GENERATION.TERRAIN.BOTTOM_Y then
 		return true
 	end
-	local ground = groundRay(p)
+	-- Only Terrain can bury a piece. A machine hood, chute or rock part overhead used to
+	-- count as ground, so coal waiting under the grinder respawned at its old drop point.
+	local ground = Workspace:Raycast(
+		p + Vector3.yAxis * CONFIG.GROUND_RAY_HEIGHT_STUDS,
+		-Vector3.yAxis * CONFIG.GROUND_RAY_DEPTH_STUDS,
+		terrainOnlyParams
+	)
 	return ground ~= nil and p.Y + item.Size.Y / 2 < ground.Position.Y - CONFIG.BURIED_MARGIN_STUDS
 end
 

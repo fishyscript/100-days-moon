@@ -216,4 +216,37 @@ function WorldItemPlacementRules.ResolveDragPosition(
 	return nil
 end
 
+-- A carry whose path from its last clear pose is blocked (a neighbouring piece, a bump)
+-- would otherwise freeze there and drop back on release. The requested pose, or one lifted
+-- at most maximumLift, is still legal when it is free and the carrier's body has a clear
+-- swept path to it, so the item follows the carrier instead.
+function WorldItemPlacementRules.ResolveCarrierPath(
+	anchor: Vector3,
+	destination: Vector3,
+	maximumLift: number,
+	searchStep: number,
+	occupied: (Vector3) -> boolean,
+	sweep: (Vector3, Vector3) -> number?
+): Vector3?
+	if
+		not isFiniteVector3(anchor)
+		or not isFiniteVector3(destination)
+		or not isFiniteNumber(maximumLift)
+		or maximumLift < 0
+		or not isFiniteNumber(searchStep)
+		or searchStep <= 0
+	then
+		return nil
+	end
+	for index = 0, math.floor(maximumLift / searchStep) do
+		local candidate = destination + Vector3.new(0, index * searchStep, 0)
+		local path = candidate - anchor
+		-- The single sweep is cheaper than the overlap and footprint checks, so it goes first.
+		if (path.Magnitude <= NORMAL_EPSILON or sweep(anchor, path) == nil) and not occupied(candidate) then
+			return candidate
+		end
+	end
+	return nil
+end
+
 return table.freeze(WorldItemPlacementRules)

@@ -32,3 +32,40 @@ No grinder packet listener: input arrives through touch, overlap scans, and Worl
 
 - (verify) Check the authored tray/collision geometry and shared generator/grinder intake boundary in Studio; source contains geometry-dependent claiming and release paths. [GrinderSystem.luau](../../src/server/Systems/GrinderSystem.luau), [ShieldGenerator.luau](../../src/server/Systems/ShieldGenerator.luau)
 - The grinder takes dropped items and has no ProximityPrompt, so players see no station name. The configured `PROMPT_OBJECT_TEXT` / `PROMPT_ACTION_TEXT` only apply if an authored prompt is added. A visible label needs the UI artist (QA I06, [qa/2026-10-17-qa-test.md](../qa/2026-10-17-qa-test.md)).
+
+## Carried coal no longer snaps back (2026-11-08)
+
+Asked in chat: "sometimes the grinder didn't detect the coal pieces ... when you carry a
+part and then let go of it later, when it touches the ground it teleports back to where
+you first picked it up."
+
+- **Cause, main:** a server-side carry freeze in
+  [WorldItemSystem](../../src/server/Systems/WorldItemSystem.luau).
+  - `resolveDragClearance` swept each update from the item's last clear pose. If
+    anything blocked that path, the server item stayed at its pickup pose while the
+    client kept drawing it carried: a neighbouring coal piece, a teammate's character,
+    or terrain closer than 0.1 studs.
+  - On release it dropped there, so it never reached the grinder's capture box.
+- **Fix, main:**
+  - The clearance checks now ignore every player character, since a carried item can't
+    collide anyway.
+  - A blocked or short result falls back to
+    `WorldItemPlacementRules.ResolveCarrierPath`. That accepts the requested pose, or
+    one lifted at most `DRAG_RECOVERY_LIFT_STUDS`, when it's free and a box sweep from
+    the carrier's `HumanoidRootPart` to it is clear.
+  - It only runs when the carry is fully stuck (`resolved == lastClear`), and only if a
+    solid-only ray from the stuck item to the carrier is clear (world items and
+    characters ignored). The root is client-owned, so a noclipped character on the far
+    side of a wall can't pull an item through it. A reviewer found that hole, and the
+    `noclip` case in `run-terrain-clearance-tests.mjs` covers it: it fails with the
+    guard removed.
+  - The root-to-item ray clamp in `UpdateDrag` still stops walls.
+- **Cause, second (opening coal only):** [OpeningCoalSystem](OpeningCoalSystem.md)
+  counted any solid part overhead as ground, such as the grinder hood. Coal waiting
+  under it read as buried and was respawned at its drop point. That check now uses a
+  Terrain-only ray.
+- **Tests:** placement (27), terrain clearance (18), drag acceptance (286), item
+  protection (25) and first grab (15) all pass. They include new carrier-path and
+  grounded-carry cases.
+- **(verify)** 2 clients carrying coal through a spill and past each other into the
+  grinder.

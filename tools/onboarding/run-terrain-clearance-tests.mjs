@@ -25,14 +25,23 @@ local Enum={RaycastFilterType={Exclude=1,Include=2}}
 local OverlapParams={new=function()return {}end}
 local RaycastParams={new=function()return {}end}
 local wall=false
-local queries={overlap=0,terrain=0,sweep=0}
+local queries={overlap=0,terrain=0,sweep=0,reach=0}
 local Workspace={Terrain={}}
+local Players={GetPlayers=function()return {{Character={}}}end}
+local WorldItemSystem={GetWorldItemsContainer=function()return {}end}
 function Workspace:GetPartBoundsInBox(pose,size,params)
  queries.overlap+=1
  assert(params.RespectCanCollide and params.FilterType==Enum.RaycastFilterType.Exclude,'solid overlap collision policy changed')
- return if wall and pose.Position.X+size.X*.5>4 then {{}} else {}
+ return if wall and pose.Position.X+size.X*.5>4 and pose.Position.X-size.X*.5<4.5 then {{}} else {}
 end
 function Workspace:Raycast(origin,direction,params)
+ if params.FilterType==Enum.RaycastFilterType.Exclude then
+  -- Carrier reach ray: solid geometry only; the wall is a slab at X 4 to 4.5.
+  queries.reach+=1
+  assert(params.RespectCanCollide,'carrier reach ray stopped respecting solid geometry')
+  local a,b=origin.X,origin.X+direction.X
+  return if wall and math.min(a,b)<4.5 and math.max(a,b)>4 then {Position=vector.new(4,origin.Y,origin.Z)} else nil
+ end
  queries.terrain+=1
  assert(params.FilterType==Enum.RaycastFilterType.Include and params.FilterDescendantsInstances[1]==Workspace.Terrain,'terrain footprint query changed filters')
  if origin.Y>=0 and origin.Y+direction.Y<=0 then
@@ -88,7 +97,23 @@ expect(free~=nil and close(free.X,7) and close(free.Y,4) and close(free.Z,2),'va
 record.lastClearDragPosition=vector.new(0,3,0)
 local downward=resolveDragClearance(record,owner,vector.new(0,0,0))
 expect(downward~=nil and close(downward.Y,1.1),'downward release did not stop at floor with surface clearance')
-expect(queries.terrain>0 and queries.overlap>0 and queries.sweep>0,'terrain, solid overlap, or sweep path was not exercised')
+-- A carry dragged along the ground can't leave its last clear pose (every step clips the
+-- surface clearance), so it froze and dropped back at the pickup spot on release.
+record.lastClearDragPosition=vector.new(0,1.1,0)
+local stuck=resolveDragClearance(record,owner,vector.new(3,1,0))
+expect(stuck~=nil and close(stuck.X,0) and close(stuck.Y,1.1),'grounded carry without a carrier anchor changed')
+record.lastClearDragPosition=vector.new(0,1.1,0)
+local followed=resolveDragClearance(record,owner,vector.new(3,1,0),vector.new(3,3,0))
+expect(followed~=nil and close(followed.X,3) and close(followed.Y,1.5),'grounded carry did not follow its carrier at the first clear lift')
+wall=true;record.lastClearDragPosition=vector.new(0,2,0)
+local walled=resolveDragClearance(record,owner,vector.new(5,2,0),vector.new(0,2,0))
+expect(walled~=nil and close(walled.X,2.9),'carrier anchor let an item into a wall')
+-- A noclipped carrier beyond the wall asks for a clear spot on its side: the item stays.
+record.lastClearDragPosition=vector.new(2.9,2,0)
+local noclip=resolveDragClearance(record,owner,vector.new(6,2,0),vector.new(7,2,0))
+expect(noclip~=nil and close(noclip.X,2.9),'carrier on the far side of a wall pulled an item through it')
+wall=false
+expect(queries.terrain>0 and queries.overlap>0 and queries.sweep>0 and queries.reach>0,'terrain, solid overlap, sweep or reach path was not exercised')
 print('PASS '..count..' terrain clearance, bounded recovery, wall, and throw assertions')
 `;
 const file = path.resolve('tmp/onboarding-overhaul-20261009/terrain-clearance-tests.luau');

@@ -38,6 +38,16 @@ expect(initial and initial.Y==1,'initial embedded item not lifted to first clear
 expect(resolve(nil,origin,function() return true end,noHit)==nil,'fully obstructed search accepted occupied pose')
 expect(resolve(origin,vector.new(0/0,1,0),clear,noHit)==nil,'NaN destination accepted')
 expect(resolve(origin,destination,clear,function() return 0 end).X==0,'zero-distance obstruction crossed')
+-- Carrier fallback: free pose plus a clear path from the carrier's body.
+local function carrier(anchor,to,occupied,sweep) return rules.ResolveCarrierPath(anchor,to,3,0.5,occupied,sweep) end
+local anchor=vector.new(4,3,0)
+local follow=carrier(anchor,destination,clear,noHit)
+expect(follow and follow.X==4 and follow.Y==2,'carrier path did not accept a free pose')
+local lifted=carrier(anchor,vector.new(4,0,0),floor,noHit)
+expect(lifted and lifted.Y==1,'carrier path did not lift an embedded pose')
+expect(carrier(origin,destination,clear,function() return 1 end)==nil,'carrier path crossed an obstruction')
+expect(carrier(anchor,destination,function() return true end,noHit)==nil,'carrier path accepted an occupied pose')
+expect(carrier(vector.new(0/0,0,0),destination,clear,noHit)==nil,'NaN carrier anchor accepted')
 -- Run the production ray setup and UpdateDrag against queryable decoration
 -- followed by a solid wall, matching the native gantry obstruction regression.
 do

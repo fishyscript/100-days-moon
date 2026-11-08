@@ -1,0 +1,156 @@
+# Fabricator menu v3 (level tabs, item grid, details panel)
+
+Status: **draft, waiting for approval.** Requested in chat on 2026-11-08: "we need to
+remake the fabricator UI to look like this", with a reference screenshot from another
+game, saved as [reference.png](../../assets/concepts/fabricator-menu-v3-2026-11-08/reference.png).
+It replaces the layout of the [HUD-style menu](fabricator-hud-menu.md)
+([system note](../systems/FabricatorMenu.md)).
+
+## Goal
+
+A crafting screen a new player reads at a glance:
+- what they can build now, grouped by generator level;
+- what each item does;
+- what it costs, and whether they can afford it;
+- one big Craft button and one big Exit button.
+
+It must work on a phone first.
+
+## Reference layout (what to match)
+
+We match the reference's **layout and hierarchy**, not its art. Icons, item images and
+copy are ours.
+
+1. **Resource bar** (top centre): our refined materials with an icon and a count each.
+2. **Level column** (left): heading "Crafting / Build for your base", then one tab per
+   generator level.
+   - An unlocked level reads "Level 1 · 3 items".
+   - A locked level is greyed and reads "LOCKED".
+3. **Item grid** (centre): "Level 1 / Pick something to build", then a grid of cards
+   with an image and a name. The selected card has a bright border.
+4. **Details panel** (right):
+   - the item name and a level badge;
+   - a large image;
+   - a one-line description;
+   - "COSTS" with an icon and count per material, red when short;
+   - a **CRAFT** button, greyed when the item can't be crafted.
+5. **EXIT** button: large, red, bottom centre.
+
+## Mapping to our game
+
+- **Levels:** tabs are generator levels 1–5, from each recipe's `requiredShieldLevel`
+  (`CRAFTING.RECIPES`). Current counts:
+  - Level 1: 3 items (T1 Bracelet, Space Knife, Oxygen T1);
+  - Level 2: 4 items (Rifle Battery, Energy Rifle, Pickaxe T2, T2 Bracelet);
+  - Level 3: 2 items (Pickaxe T3, Oxygen T2);
+  - Level 4: 2 items (T3 Bracelet, Oxygen T3);
+  - Level 5: 1 item (Pickaxe T4).
+- **Locked tabs** are levels above the current generator level. Tapping one shows its
+  items dimmed, with "Reach Generator Lv N", so players learn why to level up. This
+  ties into the [tutorial overhaul](tutorial-overhaul.md).
+- **The resource bar** shows the materials used by the open level's recipes, in
+  `MATERIAL_ORDER`. That keeps it to 2–4 entries, so it fits a phone.
+- **The old filters** (All, Weapons, Mining, Suit) go away; the level tabs replace them.
+- **Rules that stay:**
+  - the opening rule (before a player's bracelet, only the T1 Bracelet shows);
+  - stock ("2 left");
+  - the coal reserve;
+  - the server's validation.
+
+  All of them come from [FabricatorMenuRules](../../src/shared/Modules/FabricatorMenuRules.luau)
+  and CraftingSystem unchanged.
+- **The preview** moves from the 3D hologram on the fabricator's plate into the details
+  panel: a `ViewportFrame` of the item's existing craft art, as the hotbar previews
+  already do. The camera no longer flies to frame the plate while the menu is open.
+  After Craft, the existing output stage (arm animation, then the new auto-exit) is
+  unchanged.
+
+## States
+
+- **Craftable:** cyan border on the selected card, white costs, bright Craft button.
+- **Short on materials:** missing costs in red, and Craft greyed with "Need more Coal".
+- **Locked level:** dimmed cards, a lock icon, the Craft area reads "Reach Generator Lv N".
+- **Out of stock or already owned:** the existing messages, shown in the Craft area.
+- **Crafting:** the button shows "CRAFTING…", then the menu hands off to the output stage.
+
+## Input
+
+- **Touch:** tap tabs and cards; Craft and Exit are at least 48 px tall.
+- **Desktop:** click; E crafts and Q exits (existing bindings).
+- **Gamepad:** a selection ring moves between tabs, cards and Craft; B exits.
+
+## Motion (config, about 0.1–0.3 s, never blocking input)
+
+- The panel scales in at open, using the existing reveal stagger.
+- Cards pop on hover and press.
+- When the selection changes, the details panel crossfades.
+- A cost count bumps when it changes.
+- Reduced motion shows end states.
+
+## Who builds it (decision 1)
+
+The current menu is code-built by
+[FabricatorMenuLayout](../../src/client/UI/FabricatorMenuLayout.luau). Two options:
+
+- **A (recommended):** the UI artist builds the static tree in Studio (`FabricatorUI`)
+  to this layout, using our HUD art and the names below. The agents then bind it in
+  code: the view, rules and motion. This keeps the artist's ownership of the look.
+- **B:** the agents extend the code-built layout to this structure, using the existing
+  HUD tokens. It's faster, but the artist hasn't designed it.
+
+Instance names for either option:
+
+```text
+FabricatorUI
+  Main
+    ResourcesF -> MaterialTemp (Icon, CountT)
+    LevelsF -> HeadingT, SubT, LevelTemp (T, SubT, LockIcon)
+    GridF -> HeadingT, SubT, ScrollingFrame -> CardTemp (Viewport, NameT, Selected)
+    DetailsF -> NameT, LevelBadge -> T, Viewport, DescriptionT, CostsH -> CostTemp (Icon, CountT), StockT, CraftB -> T
+  ExitB -> T
+```
+
+`CardTemp.Selected` keeps the transparent marker that
+[TutorialGuidance](../../src/shared/UI/Foundation/TutorialGuidance.luau) reads.
+
+## Server, remotes and data
+
+No change. The packets stay `CraftingRequest {recipeId}` and
+`CraftingSessionRequest {action = Exit}`, validated by CraftingSystem as now. There's no
+saved data and no new remote.
+
+## Config
+
+The existing `CRAFTING.MENU` gains `LEVEL_COUNT`, `GRID_COLUMNS` (desktop and phone),
+`CARD_SIZE`, `RESOURCE_BAR_MAX`, `LOCKED_TRANSPARENCY` and `DETAILS_CROSSFADE_SECONDS`.
+Colours stay in the artist's tree (option A) or the HUD tokens (option B).
+
+## Material icons (decision 2)
+
+Materials have no icons today, only `accentColor` in
+[CraftingCatalog](../../src/shared/Modules/CraftingCatalog.luau). Either the artist draws
+nine small icons (Coal, Iron, Silver, Rosalite, Bismuth, Veridite, Gold, Lunacite,
+Crimsonite), or the bar uses `ViewportFrame`s of each ore's existing Fragment model.
+
+## Acceptance (Studio, phone 667×375, tablet and desktop)
+
+1. Opening the fabricator shows the Level 1 tab, its cards, and the first item selected
+   with costs and Craft.
+2. Before the bracelet, only the T1 Bracelet shows, as today.
+3. Locked tabs show "Reach Generator Lv N", and Craft is disabled.
+4. A short material shows red, Craft is greyed, and the server still rejects a forced
+   request.
+5. Craft → output stage → auto-exit works as on 2026-11-08.
+6. Everything fits on a phone with no overlap. Touch targets are at least 48 px, and
+   gamepad selection reaches every control.
+7. No console errors or warnings. The existing fabricator offline suites are updated
+   and pass.
+
+## Decisions
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Who builds the static UI **(decide)** | Option A: the UI artist builds it in Studio, and the agents bind it. |
+| 2 | Material icons **(decide)** | Artist icons. 3D ore viewports are a fallback if the artist is busy. |
+| 3 | Colours | Ours, not the reference's navy and cyan, unless you want that look. |
+| 4 | The 3D preview on the fabricator's plate | Move it into the details panel (ViewportFrame), so the screen reads at a glance on phones. |

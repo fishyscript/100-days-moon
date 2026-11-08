@@ -4384,3 +4384,76 @@ controls spec decision, then the raid pacing measurement.
 - **Status:** done. The lobby place was saved with `LobbySettingsUI` (it survived a
   Studio reopen).
 - **Open:** **(verify)** phone size and touch drag; restoring a volume below 100%.
+
+## 2026-11-08 - Claude - Playtest feedback: five fixes, three specs
+
+- **Asked (chat):** after playing a similar game with a new player, the human asked for:
+  - a much better tutorial;
+  - "some sort of storyline which means cutscenes before raids";
+  - fixes for the blocky intro pilot, crewmates' visors that slide instead of rotate,
+    early raids that are too hard ("the second raid already has more than 6 aliens"),
+    the grinder missing coal and carried items teleporting back on release;
+  - auto-exiting the fabricator after the craft animation;
+  - a fabricator UI remake to match a reference screenshot.
+- **Changed (code), each with offline tests and a system-note section:**
+  - **Fabricator auto-exit:** after an accepted craft, the client exits 0.75 s after the
+    arm clip's output is ready. Closing the session cancels the timer.
+    [FabricatorMenu](systems/FabricatorMenu.md#auto-exit-after-a-craft-2026-11-08).
+  - **Visor hinge:** the authored open pose is a pure slide (checked in Studio), so the
+    visor now pitches 80° about a pivot solved from the two poses.
+    [HelmetPresentation](systems/HelmetPresentation.md#visor-hinge-2026-11-08).
+  - **Intro pilot:** the pilot and crew stand-ins copy `StarterCharacter` instead of the
+    blocky `RescueAstronautTemplate`.
+    [RunIntro](systems/RunIntro.md#pilot-uses-the-player-suit-2026-11-08).
+  - **Raids:** new `Scouts` (day 3) and `Probes` (day 7) tiers. With 2 players that's
+    4, 4, 6, 6, then 8 from Day 11 (it was 8 from Day 3).
+    [RaidDirector](systems/RaidDirector.md#gentler-early-raids-2026-11-08).
+  - **Drag snap-back and grinder misses:** the server carry no longer freezes on a
+    neighbouring piece, a teammate or a ground graze. It follows the carrier when stuck,
+    behind a wall check. Opening coal under the grinder hood no longer reads as buried.
+    [GrinderSystem](systems/GrinderSystem.md#carried-coal-no-longer-snaps-back-2026-11-08).
+- **Specs drafted, waiting for approval:**
+  - [tutorial-overhaul](specs/tutorial-overhaul.md): a tutorial colour, arrows and a
+    ground trail on every step, icon cards, Day 1 lessons after the bracelet, and a goal
+    line.
+  - [story-raid-cutscenes](specs/story-raid-cutscenes.md): a Control radio storyline
+    with 9 milestone beats before raids.
+  - [fabricator-menu-v3](specs/fabricator-menu-v3.md): level tabs, an item grid and a
+    details panel. The reference is in `assets/concepts/fabricator-menu-v3-2026-11-08/`.
+- **Checks:**
+  - A fresh reviewer found three must-fix issues, all fixed:
+    - the drag fallback could pull an item through a wall for a noclipped carrier; now
+      guarded, with a test that fails without the guard;
+    - the visor pivot was solved on the joint, not the part;
+    - a stale auto-exit timer survived a re-entry.
+  - Passing: the fabricator suites (5), placement (27), terrain clearance (18), drag
+    acceptance (286), item protection (25), first grab (15), StudioDebugCommandRules,
+    RaidCutsceneRuntime, RunIntroRequest and RunIntroTimeline. luau-lsp is clean for
+    every changed file, apart from a pre-existing `xpcall` diagnostic in WorldItemSystem.
+- **Not playtested.** Studio's game place wasn't synced to this checkout: Rojo on 34874
+  serves an old tree. A fresh `rojo serve default.project.json --port 34876` is running
+  from this checkout and needs the human to connect the game place's Rojo plugin to
+  port 34876. Screenshots time out on this machine, so visor visuals need the human's
+  eyes or a client probe. `EnemyCombatTests` only runs in Studio.
+- **Status:** the fixes are done and committed. The playtest is pending (see above).
+  The three specs are waiting for decisions.
+- **Next steps:**
+  1. Connect Rojo (34876) and playtest:
+     - craft, then auto-exit;
+     - 2 clients: visors from the side, and carrying coal through a spill and past each
+       other into the grinder;
+     - `StudioPlayRunIntro`: the pilot suit;
+     - `JumpToDay:3` and `StartRaid`: 4 aliens for 2 players;
+     - `EnemyCombatTests`.
+  2. Get decisions on the three specs, then build the tutorial Part 1 first.
+- **Open questions:**
+  - the tutorial colour (yellow `#FFD43B`?);
+  - the story lines and whether to save seen beats;
+  - who builds the fabricator v3 tree (UI artist or code), and the material icons;
+  - whether an 80° visor clips the helmet shell (verify visually).
+- **Also:** a side session (`remote-side`, branch `claude/beautiful-hofstadter-f6303f`)
+  was started for the human to drive by Remote Control. It has no task yet.
+- **Unrelated working-tree changes left alone and uncommitted:** stylua reformatting of
+  `ShopSystem.luau` and `WorldItemReleaseRulesTests.luau`, plus the untracked
+  `docs/Start.md`, `docs/assets/stranded-excavator-05.md`, `CraftingWorldChecks.luau`,
+  `tools/model-install/out/` and the alien concept PNGs.

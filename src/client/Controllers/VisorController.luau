@@ -22,6 +22,10 @@ type PlayerState = {
 	openPose: Attachment?,
 	closedPose: Attachment?,
 	motorTween: Tween?,
+	-- Hinge progress, 0 closed to 1 open; tweened, and each change re-poses the visor.
+	hingeProgress: NumberValue?,
+	hingeClosedC0: CFrame?,
+	hingePivot: Vector3?,
 	targetClosed: boolean?,
 	requestedClosed: boolean?,
 	stateRevision: number,
@@ -47,6 +51,8 @@ local function validateConfig()
 		or VISOR.OPEN_CONFIRM_SECONDS < 0
 		or VISOR.CLOSE_DURATION_SECONDS <= 0
 		or VISOR.OPEN_DURATION_SECONDS <= 0
+		or VISOR.OPEN_HINGE_DEGREES < 0
+		or VISOR.OPEN_HINGE_DEGREES >= 180
 		or VISOR.SOUND_MAX_SECONDS <= 0
 	then
 		error("[VisorController] Visor configuration is invalid", 2)
@@ -112,25 +118,100 @@ local function getMotorTarget(motor: Motor6D, pose: Attachment): CFrame?
 	return part0.CFrame:ToObjectSpace(pose.WorldCFrame) * motor.C1
 end
 
+-- The authored open pose sits above the closed one with the same orientation. Solve for
+-- the head-space pivot that carries the closed C0 onto the open position by a pitch of
+-- `angle` about the head's X axis: P = (I - R)^-1 (E - R C) in the (Y, Z) plane.
+local function getHingePivot(closedC0: CFrame, openC0: CFrame, angle: number): Vector3?
+	local c, s = math.cos(angle), math.sin(angle)
+	local det = 2 - 2 * c
+	if det < 1e-6 then
+		return nil
+	end
+	local dy = openC0.Y - (closedC0.Y * c - closedC0.Z * s)
+	local dz = openC0.Z - (closedC0.Y * s + closedC0.Z * c)
+	return Vector3.new(closedC0.X, ((1 - c) * dy - s * dz) / det, (s * dy + (1 - c) * dz) / det)
+end
+
+local function applyHingeProgress(state: PlayerState)
+	local motor, closedC0, pivot, progress = state.motor, state.hingeClosedC0, state.hingePivot, state.hingeProgress
+	if motor and closedC0 and pivot and progress then
+		local angle = math.rad(VISOR.OPEN_HINGE_DEGREES) * progress.Value
+		motor.C0 = CFrame.new(pivot) * CFrame.Angles(angle, 0, 0) * CFrame.new(-pivot) * closedC0
+	end
+end
+
+local function getHingeProgress(state: PlayerState): NumberValue
+	local progress = state.hingeProgress
+	if progress then
+		return progress
+	end
+	local created = Instance.new("NumberValue")
+	-- Fires only while a visor tween runs (about 0.4 s), not every frame.
+	created.Changed:Connect(function()
+		applyHingeProgress(state)
+	end)
+	state.hingeProgress = created
+	return created
+end
+
 local function applyMotorState(state: PlayerState, closed: boolean, animate: boolean)
 	local motor = state.motor
-	local pose = if closed then state.closedPose else state.openPose
-	if not motor or not pose or not motor.Parent or not pose.Parent then
+	local closedPose, openPose = state.closedPose, state.openPose
+	if
+		not motor
+		or not closedPose
+		or not openPose
+		or not motor.Parent
+		or not closedPose.Parent
+		or not openPose.Parent
+	then
 		return
 	end
-	local target = getMotorTarget(motor, pose)
-	if not target then
+	local closedTarget = getMotorTarget(motor, closedPose)
+	local openTarget = getMotorTarget(motor, openPose)
+	if not closedTarget or not openTarget then
+		return
+	end
+	local target = if closed then closedTarget else openTarget
+
+	cancelMotorTween(state)
+	local duration = if closed then VISOR.CLOSE_DURATION_SECONDS else VISOR.OPEN_DURATION_SECONDS
+	local direction = if closed then VISOR.CLOSE_EASING_DIRECTION else VISOR.OPEN_EASING_DIRECTION
+	-- Solve on the visor part's frames (C0 * C1^-1, what the pose attachments describe), so
+	-- a C1 offset can't shift where the hinged visor ends up. Rotating C0 rotates the part.
+	local pivot = if VISOR.OPEN_HINGE_DEGREES > 0
+		then getHingePivot(
+			closedTarget * motor.C1:Inverse(),
+			openTarget * motor.C1:Inverse(),
+			math.rad(VISOR.OPEN_HINGE_DEGREES)
+		)
+		else nil
+	if pivot then
+		state.hingeClosedC0, state.hingePivot = closedTarget, pivot
+		local progress = getHingeProgress(state)
+		local goal = if closed then 0 else 1
+		if not animate then
+			progress.Value = goal
+			applyHingeProgress(state)
+			return
+		end
+		local hingeTween =
+			TweenService:Create(progress, TweenInfo.new(duration, VISOR.EASING_STYLE, direction), { Value = goal })
+		state.motorTween = hingeTween
+		hingeTween.Completed:Once(function()
+			if state.motorTween == hingeTween then
+				state.motorTween = nil
+			end
+		end)
+		hingeTween:Play()
 		return
 	end
 
-	cancelMotorTween(state)
 	if not animate then
 		motor.C0 = target
 		return
 	end
 
-	local duration = if closed then VISOR.CLOSE_DURATION_SECONDS else VISOR.OPEN_DURATION_SECONDS
-	local direction = if closed then VISOR.CLOSE_EASING_DIRECTION else VISOR.OPEN_EASING_DIRECTION
 	local tween = TweenService:Create(motor, TweenInfo.new(duration, VISOR.EASING_STYLE, direction), { C0 = target })
 	state.motorTween = tween
 	tween.Completed:Once(function()
@@ -302,6 +383,9 @@ local function addPlayer(player: Player)
 	state.openPose = nil
 	state.closedPose = nil
 	state.motorTween = nil
+	state.hingeProgress = nil
+	state.hingeClosedC0 = nil
+	state.hingePivot = nil
 	state.targetClosed = nil
 	state.requestedClosed = nil
 	state.stateRevision = 0
@@ -336,6 +420,10 @@ local function removePlayer(player: Player)
 	end
 	statesByPlayer[player] = nil
 	unbindCharacter(state)
+	if state.hingeProgress then
+		state.hingeProgress:Destroy()
+		state.hingeProgress = nil
+	end
 	state.characterAddedConnection:Disconnect()
 	state.characterRemovingConnection:Disconnect()
 	state.insideShieldConnection:Disconnect()

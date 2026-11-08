@@ -111,3 +111,27 @@ display and a new item info card.
   opened to 1.434x, they sat clear inside it.
 - (verify) Melee and ranged hit marks and the mining ready tint in a real
   fight and mining session.
+
+## Visor hinge (2026-11-08)
+
+Asked in chat: "When you look at your crew members, their visor is just up a stud
+instead of actually rotating up."
+
+- **Cause:** checked in Studio (game place, `StarterCharacter.Head.Helmet`), the
+  authored `VisorOpenPose` is a pure slide from `VisorClosedPose`: 0.58 studs up and
+  0.48 back in head space, with zero rotation.
+  [VisorController](../../src/client/Controllers/VisorController.luau) tweened
+  `VisorMotor.C0` straight to it. You can't see your own 3D visor in first person, which
+  is why only crewmates showed it.
+- **Fix:** the visor now pitches up about the head's X axis by
+  `VISOR.OPEN_HINGE_DEGREES` (80).
+  - The pivot is solved from the two authored poses, on the visor part's frames
+    (`C0 * C1^-1`), so the open end lands exactly on the authored open position even
+    with a C1 offset (error 0 in a Studio check).
+  - The pivot comes out at head-space (0.01, 0.289, 0.218), behind the face. The
+    mid-path arcs over the forehead (y 0.66, z −0.23).
+  - A per-player `NumberValue` (0 closed to 1 open) is tweened, and each change re-poses
+    C0. It is destroyed when the player leaves.
+  - `OPEN_HINGE_DEGREES = 0` restores the old slide. Studio data is unchanged.
+- **(verify)** It needs a 2-client look from the side; Studio screenshots time out on
+  this machine.

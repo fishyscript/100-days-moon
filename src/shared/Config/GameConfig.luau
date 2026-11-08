@@ -726,6 +726,10 @@ local GameConfig = {
 		OPEN_CONFIRM_SECONDS = 0.45,
 		CLOSE_DURATION_SECONDS = 0.28,
 		OPEN_DURATION_SECONDS = 0.42,
+		-- The visor pitches up this far about the head's X axis to reach the authored open
+		-- pose, instead of sliding there; 0 restores the straight slide (chat, 2026-11-08:
+		-- "their visor is just up a stud instead of actually rotating up").
+		OPEN_HINGE_DEGREES = 80,
 		EASING_STYLE = Enum.EasingStyle.Quint,
 		CLOSE_EASING_DIRECTION = Enum.EasingDirection.Out,
 		OPEN_EASING_DIRECTION = Enum.EasingDirection.InOut,

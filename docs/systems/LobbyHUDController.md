@@ -74,7 +74,8 @@ the buttons the necessary tweens and stuff and implement the invite button".
     through a `LobbyHUDAlertScale` UIScale. A ±10° wiggle swaps sides each pulse.
   - **Reduced motion:** it stays still, and turning reduced motion on stops a running
     pulse.
-  - **Config:** `LobbyHUDConfig.SHOP_ALERT`.
+  - **Config:** `LobbyHUDConfig.ALERT_PATHS.Shop` and `LobbyHUDConfig.ALERT` (shared
+    motion).
   - **Optional:** the frame isn't in the artist's LobbyHUD yet, so a HUD without it binds
     normally. To add it, follow the Figma frame "LobbyHUD · ShopBH alert": a red circle
     with a white "!", placed directly in `ShopBH` so the button doesn't clip it, with
@@ -84,6 +85,19 @@ the buttons the necessary tweens and stuff and implement the invite button".
     - it showed on join;
     - it pulsed (scale up to about 1.22 with the Back overshoot, rotation −10.8°);
     - it hid with scale 1 and rotation 0 once the Shop button opened Featured.
+- **The Quest button's "!":** `SideButtons.QuestBH.AlertF` shows while
+  [QuestLink](../../src/lobby/client/Modules/QuestLink.luau)`.GetAlert()` is true, which
+  means a daily quest is finished but unclaimed (docs/specs/lobby-quests.md).
+  - It uses the same code and motion as the Shop "!", keyed by button. Each key has its
+    own pulse token and tweens, with sources in `ALERT_SOURCES` and frames in
+    `LobbyHUDConfig.ALERT_PATHS`.
+  - It's optional until the artist adds the frame.
+  - The Quest button's press is wired by `QuestsController` through `SetHandler("Quest",
+    ...)`.
+  - Added 2026-11-08 at the quests session's request.
+  - **(verify)** In Studio Play with a temporary `QuestBH.AlertF`: set the player attribute
+    `StudioQuestsComplete` on the server to finish today's quests, and the "!" should show
+    and pulse. Not run, because no Studio was connected.
 - **`LobbyHUDController.SetHandler(key, handler)`:** attaches a screen to a button. Keys
   are the config keys `Shop`, `Quest`, `Daily`, `Coins` and `Settings`. The handler runs
   after the click cue and replaces any built-in handler for that key.

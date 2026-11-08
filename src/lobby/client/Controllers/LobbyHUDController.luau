@@ -17,6 +17,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local LobbyHUDConfig = require(ReplicatedStorage.Shared.Config.LobbyHUDConfig)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
+local QuestLink = require(script.Parent.Parent.Modules.QuestLink)
 local ShopLink = require(script.Parent.Parent.Modules.ShopLink)
 
 type ButtonView = {
@@ -37,16 +38,34 @@ type ButtonView = {
 	refuseToken: number,
 }
 
+-- A side button's "!" frame, when the HUD has one.
+type AlertView = {
+	frame: GuiObject,
+	scale: UIScale?,
+	rotation: number,
+}
+
+-- What drives a "!": ShopLink and QuestLink both have this shape.
+type AlertSource = {
+	GetAlert: () -> boolean,
+	OnAlertChanged: ((boolean) -> ()) -> RBXScriptConnection,
+}
+
+-- One "!"'s pulse: its token stops the loop, and its in-flight tweens are cancelled
+-- before a reset so they can't finish over it.
+type AlertPulse = {
+	token: number,
+	scaleTween: Tween?,
+	spinTween: Tween?,
+}
+
 type Binding = {
 	hud: ScreenGui,
 	authoredEnabled: boolean,
 	views: { ButtonView },
 	coinsLabel: TextLabel?,
 	coinsScale: UIScale?,
-	-- The Shop button's "!", if the HUD has one.
-	alert: GuiObject?,
-	alertScale: UIScale?,
-	alertRotation: number,
+	alerts: { [string]: AlertView },
 	connections: { RBXScriptConnection },
 }
 
@@ -57,7 +76,11 @@ local LobbyHUDController = {
 local MOTION = LobbyHUDConfig.MOTION
 local INVITE = LobbyHUDConfig.INVITE
 local COINS = LobbyHUDConfig.COINS
-local ALERT = LobbyHUDConfig.SHOP_ALERT
+local ALERT = LobbyHUDConfig.ALERT
+local ALERT_SOURCES: { [string]: AlertSource } = {
+	Shop = ShopLink,
+	Quest = QuestLink,
+}
 local REDUCED_MOTION_ATTRIBUTE = HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE
 -- The class menu and the party picker take the whole screen; the HUD steps aside.
 local BLOCKING_ATTRIBUTES = {
@@ -81,11 +104,10 @@ local coinsTween: Tween? = nil
 -- The whole number on the label now, and the balance it's heading to; nil while loading.
 local coinsShown: number? = nil
 local coinsTarget: number? = nil
--- Bumped to stop the current alert pulse loop.
-local alertToken = 0
--- The pulse's in-flight tweens, cancelled before a reset so they can't finish over it.
-local alertScaleTween: Tween? = nil
-local alertSpinTween: Tween? = nil
+local alertPulses: { [string]: AlertPulse } = {}
+for key in ALERT_SOURCES do
+	alertPulses[key] = { token = 0, scaleTween = nil, spinTween = nil }
+end
 
 local function reducedMotion(): boolean
 	return localPlayer:GetAttribute(REDUCED_MOTION_ATTRIBUTE) == true
@@ -537,9 +559,9 @@ local function syncCoins(animate: boolean)
 	end
 end
 
-local function stopAlertTweens()
-	local scaleTween, spinTween = alertScaleTween, alertSpinTween
-	alertScaleTween, alertSpinTween = nil, nil
+local function stopAlertTweens(pulse: AlertPulse)
+	local scaleTween, spinTween = pulse.scaleTween, pulse.spinTween
+	pulse.scaleTween, pulse.spinTween = nil, nil
 	if scaleTween ~= nil then
 		scaleTween:Cancel()
 	end
@@ -548,63 +570,83 @@ local function stopAlertTweens()
 	end
 end
 
--- Shows or hides the Shop button's "!" from ShopLink, and runs its pulse while shown.
+-- Shows or hides one side button's "!" from its source, and runs its pulse while shown.
 -- The pulse is one tween pair per PERIOD_SECONDS on its own thread, stopped by token.
-local function syncAlert()
-	alertToken += 1
-	stopAlertTweens()
-	local current = binding
-	local alert = if current ~= nil then current.alert else nil
-	if current == nil or alert == nil then
+local function syncAlert(key: string)
+	local pulse = alertPulses[key]
+	local source = ALERT_SOURCES[key]
+	if pulse == nil or source == nil then
 		return
 	end
-	local scale = current.alertScale
-	local base = current.alertRotation
+	pulse.token += 1
+	stopAlertTweens(pulse)
+	local current = binding
+	local view = if current ~= nil then current.alerts[key] else nil
+	if view == nil then
+		return
+	end
+	local frame = view.frame
+	local scale = view.scale
+	local base = view.rotation
 	local function rest()
 		if scale ~= nil then
 			scale.Scale = 1
 		end
-		alert.Rotation = base
+		frame.Rotation = base
 	end
-	local on = ShopLink.GetAlert()
-	alert.Visible = on
+	local on = source.GetAlert()
+	frame.Visible = on
 	rest()
 	if not on or reducedMotion() then
 		return
 	end
-	local token = alertToken
+	local token = pulse.token
 	task.spawn(function()
 		local side = 1
-		while token == alertToken and not reducedMotion() do
+		while token == pulse.token and not reducedMotion() do
 			if scale ~= nil then
-				alertScaleTween =
+				pulse.scaleTween =
 					play(scale, ALERT.PULSE_SECONDS, ALERT.PULSE_STYLE, OUT, { Scale = ALERT.PULSE_SCALE })
 			end
-			alertSpinTween = play(
-				alert,
+			pulse.spinTween = play(
+				frame,
 				ALERT.PULSE_SECONDS,
 				ALERT.PULSE_STYLE,
 				OUT,
 				{ Rotation = base + side * ALERT.WIGGLE_DEGREES }
 			)
 			task.wait(ALERT.PULSE_SECONDS)
-			if token ~= alertToken then
+			if token ~= pulse.token then
 				return
 			end
 			if scale ~= nil then
-				alertScaleTween = play(scale, ALERT.PULSE_SECONDS, ALERT.PULSE_STYLE, OUT, { Scale = 1 })
+				pulse.scaleTween = play(scale, ALERT.PULSE_SECONDS, ALERT.PULSE_STYLE, OUT, { Scale = 1 })
 			end
-			alertSpinTween = play(alert, ALERT.PULSE_SECONDS, ALERT.PULSE_STYLE, OUT, { Rotation = base })
+			pulse.spinTween = play(frame, ALERT.PULSE_SECONDS, ALERT.PULSE_STYLE, OUT, { Rotation = base })
 			side = -side
 			task.wait(ALERT.PERIOD_SECONDS - ALERT.PULSE_SECONDS)
 		end
 		-- Reduced motion turned on between pulses (syncAlert handles the change itself, but
 		-- the loop may wake first).
-		if token == alertToken then
-			stopAlertTweens()
+		if token == pulse.token then
+			stopAlertTweens(pulse)
 			rest()
 		end
 	end)
+end
+
+local function syncAllAlerts()
+	for key in ALERT_SOURCES do
+		syncAlert(key)
+	end
+end
+
+-- Stops every pulse, for an unbind.
+local function stopAllAlerts()
+	for _, pulse in alertPulses do
+		pulse.token += 1
+		stopAlertTweens(pulse)
+	end
 end
 
 -- IndexController also hides this ScreenGui for the same menus, so the live Enabled
@@ -625,8 +667,7 @@ local function unbind()
 		return
 	end
 	binding = nil
-	alertToken += 1
-	stopAlertTweens()
+	stopAllAlerts()
 	for _, connection in current.connections do
 		connection:Disconnect()
 	end
@@ -696,24 +737,31 @@ function tryBind()
 		warnedMissing.CoinsLabel = true
 		warn(`[LobbyHUDController] LobbyHUD has no coin label at {table.concat(COINS.LABEL_PATH, ".")}`)
 	end
-	-- Optional: the "!" is added to the artist's HUD separately, so a HUD without it is fine.
-	local alertFound = find(hud, ALERT.PATH)
-	local alert: GuiObject? = if alertFound ~= nil and alertFound:IsA("GuiObject") then alertFound else nil
+	-- Optional: each "!" is added to the artist's HUD separately, so a HUD without one is fine.
+	local alerts: { [string]: AlertView } = {}
+	for key, path in LobbyHUDConfig.ALERT_PATHS do
+		local found = find(hud, path)
+		if found ~= nil and found:IsA("GuiObject") then
+			alerts[key] = {
+				frame = found,
+				scale = getScale(found, ALERT.SCALE_NAME),
+				rotation = found.Rotation,
+			}
+		end
+	end
 	local current: Binding = {
 		hud = hud,
 		authoredEnabled = authoredEnabled(hud),
 		views = views,
 		coinsLabel = coinsLabel,
 		coinsScale = if coinsLabel ~= nil then getScale(coinsLabel, COINS.SCALE_NAME) else nil,
-		alert = alert,
-		alertScale = if alert ~= nil then getScale(alert, ALERT.SCALE_NAME) else nil,
-		alertRotation = if alert ~= nil then alert.Rotation else 0,
+		alerts = alerts,
 		connections = {},
 	}
 	binding = current
 	-- A fresh HUD holds the artist's placeholder; show the real balance at once.
 	syncCoins(false)
-	syncAlert()
+	syncAllAlerts()
 	for _, view in views do
 		connectButton(view, current.connections)
 	end
@@ -768,10 +816,12 @@ function LobbyHUDController.Start()
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(syncBlocking)
 	end
 	coinsValue.Changed:Connect(onCoinsValue)
-	ShopLink.OnAlertChanged(function()
-		syncAlert()
-	end)
-	localPlayer:GetAttributeChangedSignal(REDUCED_MOTION_ATTRIBUTE):Connect(syncAlert)
+	for key, source in ALERT_SOURCES do
+		source.OnAlertChanged(function()
+			syncAlert(key)
+		end)
+	end
+	localPlayer:GetAttributeChangedSignal(REDUCED_MOTION_ATTRIBUTE):Connect(syncAllAlerts)
 	localPlayer:GetAttributeChangedSignal(COINS.ATTRIBUTE):Connect(function()
 		syncCoins(true)
 	end)

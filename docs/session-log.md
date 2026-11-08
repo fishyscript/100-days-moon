@@ -4178,3 +4178,24 @@ controls spec decision, then the raid pacing measurement.
   2. Add the Quest button's "!": a `QuestBH.AlertF` in LobbyHUD plus a
      `LobbyHUDController` hookup to `QuestLink` (the LobbyHUD session).
   3. Release: publish both places together (the new `Quests` profile field).
+
+## 2026-11-08 - Claude - LobbyHUD Quest "!" follows QuestLink
+
+- **Asked:** the quests session committed daily quests (b412141) with
+  `QuestLink.GetAlert`/`OnAlertChanged`. It asked for the Quest button's "!" in
+  `LobbyHUDController`, owned by this session.
+- **Changed:** the HUD "!" code is now keyed by button.
+  - `ALERT_SOURCES` maps Shop to `ShopLink` and Quest to `QuestLink`.
+  - `LobbyHUDConfig.ALERT_PATHS` holds the frames (`ShopBH.AlertF`, `QuestBH.AlertF`), and
+    `LobbyHUDConfig.ALERT` the shared pulse. `SHOP_ALERT` is gone.
+  - Each key has its own pulse token and tweens.
+  - The Shop "!" behaves as before. Both frames are optional until the artist adds them.
+  - [LobbyHUDController](systems/LobbyHUDController.md).
+- **Checks:**
+  - `luau-lsp analyze` is clean.
+  - **Fresh reviewer:** found nothing. It checked the per-key tokens, the closure captures,
+    rebind, missing frames and the typing.
+  - **Not playtested:** no Studio was connected (`list_roblox_studios` was empty).
+- **Open:** **(verify)** In lobby Play, swap in a HUD copy with temporary `ShopBH.AlertF`
+  and `QuestBH.AlertF`, then set the server-side player attribute `StudioQuestsComplete`.
+  The Quest "!" should show and pulse, independently of the Shop one.

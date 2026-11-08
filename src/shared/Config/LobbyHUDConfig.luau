@@ -80,11 +80,16 @@ return table.freeze({
 		Shop = "Featured",
 		Coins = "Coins",
 	} :: { [string]: string }),
-	-- The red "!" on the Shop button (docs/specs/lobby-shop.md, motion #1). It shows while
-	-- ShopLink's alert is on and pulses 1 -> PULSE_SCALE -> 1 every PERIOD_SECONDS with a
-	-- wiggle that swaps sides each pulse; reduced motion keeps it still.
-	SHOP_ALERT = table.freeze({
-		PATH = table.freeze({ "SideButtons", "ShopBH", "AlertF" }),
+	-- Each side button's optional red "!" frame, keyed like BUTTONS. The Shop one follows
+	-- ShopLink's alert (docs/specs/lobby-shop.md, motion #1) and the Quest one QuestLink's
+	-- (docs/specs/lobby-quests.md).
+	ALERT_PATHS = table.freeze({
+		Shop = table.freeze({ "SideButtons", "ShopBH", "AlertF" }),
+		Quest = table.freeze({ "SideButtons", "QuestBH", "AlertF" }),
+	} :: { [string]: { string } }),
+	-- While shown, a "!" pulses 1 -> PULSE_SCALE -> 1 every PERIOD_SECONDS with a wiggle
+	-- that swaps sides each pulse; reduced motion keeps it still.
+	ALERT = table.freeze({
 		SCALE_NAME = "LobbyHUDAlertScale",
 		PULSE_SCALE = 1.2,
 		PULSE_SECONDS = 0.3,

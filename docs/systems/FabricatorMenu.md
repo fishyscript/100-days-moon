@@ -335,3 +335,30 @@ Step 5 of the [spec](../specs/fabricator-menu.md), after the Studio playtest abo
 - **Tools:** the camp installer contract no longer reads `CAMERA_MARKER_NAME`; its verifier requires `FabricatorMarker` ([builder](../../tools/model-install/build_camp_install_spec.py), [verifier](../../tools/model-install/verify_camp_machines.luau)). The recorded `camp-install-spec.json` keeps its `legacyCameraMarker` entry so its `specId` still matches the installed folder. The [Studio presentation probe](../../tools/onboarding/studio-presentation-probe.client.luau) reads `FabricatorUI` rows.
 - **Studio leftovers (for the human; agents did not edit Studio):** `StarterGui.ResourceMatrixHologramUI` (SurfaceGui, authored `Enabled=false`, adorned to `GameMap.CraftArea.DisplayPlane`) and `GameMap.Cams.CraftingUIMarker` are unused by code. Delete them in the dev place, and later in the published place. `DisplayPlane` is referenced by no script; it is likely the hologram's screen (verify before deleting).
 - **Playtest (Claude, dev place, 1202×608 viewport):** fast mode + `SkipOpening` + `DeliverCoal:2`, prompt opened with the camera turned to the console. The menu built and opened (Lunar Bracelet T1 ready, camera Scriptable on the machine, flow exit button hidden), E crafted it (coal 3→0, output on the plate) and showed `PRESS [Q] TO EXIT`, and Q restored the camera, prompts and GUI with no preview left. No crafting or menu errors. The first run caught `HotbarItemPreview` reading the removed `CRAFTING.PREVIEW` (HUDController failed to init); the table was restored before commit.
+
+## Auto-exit after a craft (2026-11-08)
+
+Asked in chat: "auto exit the player from the fabricator UI when the crafting animation
+finishes."
+
+- **How it works:** after an accepted craft, [CraftingUIController](../../src/client/Controllers/CraftingUIController.luau)
+  calls `CraftingFlowController.ExitAfterCraftOutput(outputId)` right after
+  `FocusFabricator`.
+  - [The flow controller](../../src/client/Controllers/CraftingFlowController.luau) reads
+    the fabricator's `CraftAnimStartedAt` and `CraftAnimSeconds`. The server sets these
+    before it answers the craft.
+  - It waits until the output is ready plus `CRAFTING.AUTO_EXIT_AFTER_OUTPUT_SECONDS`
+    (0.75 s), so the completion flash reads first, then sends the existing Exit request.
+  - A missing or already-finished clip counts as a stale read and waits a full
+    `OUTPUT.REVEAL_SECONDS`.
+- **When it does nothing:** another craft, collecting the output (back to the menu),
+  leaving the output stage, or holding the output in a drag. Closing or finalizing the
+  session also cancels the timer, so a quick exit and re-entry can't be kicked out by
+  an old craft's timer (review fix).
+- **What players see:** the crafted item stays on the tray, ready to pick up in the
+  world. OutputOccupied focus doesn't schedule an exit.
+- **Tests:** the controller suite checks that an accepted craft schedules the exit
+  (`tools/fabricator-menu/run-tests.mjs`, all five suites pass), and luau-lsp is clean
+  for both controllers.
+- **(verify)** In play: the exit lands after the arm animation on phone and desktop, and
+  picking the item off the tray afterwards works.

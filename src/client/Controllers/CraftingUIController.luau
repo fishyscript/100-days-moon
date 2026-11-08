@@ -173,6 +173,9 @@ local function handleCraftingResult(data: CraftingResultData): ()
 				menuView:Accept()
 			end
 			CraftingFlowController.FocusFabricator(data.outputId)
+			if data.outputId ~= "" then
+				CraftingFlowController.ExitAfterCraftOutput(data.outputId)
+			end
 		end
 	elseif data.reason == CraftingResultReason.OutputOccupied then
 		CraftingFlowController.ShowNotification(

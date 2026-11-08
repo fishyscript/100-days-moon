@@ -2910,6 +2910,9 @@ local GameConfig = {
 		CAMERA_FIELD_OF_VIEW = 70,
 		CAMERA_FOCUS_DISTANCE_STUDS = 12,
 		EXIT_ARM_DELAY_SECONDS = 0.25,
+		-- A fresh craft leaves the fabricator on its own this long after the arm clip's
+		-- output is ready, so the completion flash reads first (chat, 2026-11-08).
+		AUTO_EXIT_AFTER_OUTPUT_SECONDS = 0.75,
 		EXIT_KEY_CODE = Enum.KeyCode.Q,
 		EXIT_GAMEPAD_KEY_CODE = Enum.KeyCode.ButtonB,
 		EXIT_DISPLAY_ORDER = 1000,

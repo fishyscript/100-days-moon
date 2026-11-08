@@ -5,7 +5,8 @@ local config = loadModule("GameConfig")
 local crafting = config.CRAFTING
 local catalog = loadModule("CraftingCatalog")
 local recipes = catalog.GetOrderedRecipes()
-local calls = { requests = {}, exits = {}, selections = {}, clears = 0, focus = {}, notices = {}, clicks = 0 }
+local calls =
+	{ requests = {}, exits = {}, selections = {}, clears = 0, focus = {}, autoExits = {}, notices = {}, clicks = 0 }
 local listeners = {}
 local reasons = { OutputCollected = 1, OutputGrabbed = 2, OutputOccupied = 3, Crafted = 4, Rejected = 5 }
 cache.Network = {
@@ -46,6 +47,9 @@ cache.CraftingFlowController = {
 	FocusFabricator = function(id)
 		table.insert(calls.focus, id)
 		player:SetAttribute(crafting.OUTPUT_INTERACTION_ATTRIBUTE_NAME, true)
+	end,
+	ExitAfterCraftOutput = function(id)
+		table.insert(calls.autoExits, id)
 	end,
 	HandleOutputFeedback = function(id, reason)
 		if id == "previous-output" then
@@ -298,6 +302,10 @@ table.clear(cuePlays)
 result(true, reasons.Crafted)
 task.wait(0.3)
 check(not gui.Enabled and #calls.focus == 1, "Accepted craft closes panels and focuses output")
+check(
+	#calls.autoExits == 1 and calls.autoExits[1] == "output-1",
+	"Accepted craft leaves the fabricator after its output"
+)
 check(calls.clears > 0, "Accepted craft clears preview")
 check(played("ui_confirm") and not played("ui_close"), "An accepted craft confirms; handing off to its output is quiet")
 table.clear(cuePlays)

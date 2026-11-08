@@ -130,6 +130,7 @@ local craftedOutputResolveRevision = 0
 local activeOutputId: string? = nil
 local activeOutputDragItem: BasePart? = nil
 local activeOutputDragRevision: number? = nil
+local autoExitRevision = 0
 local cinematicSuspended = false
 local selectedRecipeId: string? = nil
 local selectedRecipeLocked = false
@@ -190,6 +191,7 @@ local function validateConfig()
 		or CONFIG.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME == ""
 		or CONFIG.PLAYER_MARKER_NAME == ""
 		or CONFIG.EXIT_ARM_DELAY_SECONDS < 0
+		or CONFIG.AUTO_EXIT_AFTER_OUTPUT_SECONDS < 0
 		or CONFIG.EXIT_DISPLAY_ORDER < 0
 		or CONFIG.PARALLAX_RESPONSE <= 0
 		or CONFIG.PARALLAX_MAX_HORIZONTAL_STUDS < 0
@@ -931,10 +933,14 @@ local function clearPreview(): ()
 	end
 end
 
-local function findPreviewSpot(): CFrame?
+local function findFabricator(): Instance?
 	local gameMap = Workspace:FindFirstChild(CONFIG.GAME_MAP_NAME)
 	local craftArea = if gameMap then gameMap:FindFirstChild(CONFIG.CRAFT_AREA_NAME) else nil
-	local fabricator = if craftArea then craftArea:FindFirstChild(CONFIG.FABRICATOR_NAME) else nil
+	return if craftArea then craftArea:FindFirstChild(CONFIG.FABRICATOR_NAME) else nil
+end
+
+local function findPreviewSpot(): CFrame?
+	local fabricator = findFabricator()
 	if fabricator == nil then
 		return nil
 	end
@@ -1363,6 +1369,8 @@ local function unbindCameraRenderStep()
 end
 
 local function finalizePresentation(revision: number, restoreCameraSnapshot: boolean)
+	-- A closed session never inherits an earlier craft's auto-exit timer.
+	autoExitRevision += 1
 	if revision ~= transitionRevision or authoritativeActive then
 		return
 	end
@@ -1467,6 +1475,7 @@ local function closePresentation()
 	if not presentationActive then
 		return
 	end
+	autoExitRevision += 1
 	clearPreview()
 	-- The server has already restored the authoritative character; restore the
 	-- local presentation before the camera tween so no displaced rig is exposed.
@@ -1669,6 +1678,37 @@ function CraftingFlowController.FocusFabricator(outputId: string?): boolean
 		clearCraftedOutputPresentation(false)
 	end
 	return setPresentationStage("Output")
+end
+
+-- Leaves the fabricator once this craft's arm clip has produced its output. The server
+-- publishes the clip start before it answers the craft, so the fabricator's attributes
+-- normally hold this clip; a clip that already ended is a stale read and waits a full one.
+function CraftingFlowController.ExitAfterCraftOutput(outputId: string): ()
+	autoExitRevision += 1
+	local revision = autoExitRevision
+	local fabricator = findFabricator()
+	local arm = CONFIG.ARM_ANIMATION
+	local startedAt = if fabricator then fabricator:GetAttribute(arm.STARTED_AT_ATTRIBUTE) else nil
+	local seconds = if fabricator then fabricator:GetAttribute(arm.SECONDS_ATTRIBUTE) else nil
+	local fullClip = CONFIG.OUTPUT.REVEAL_SECONDS
+	local remaining = fullClip
+	if type(startedAt) == "number" and type(seconds) == "number" then
+		local left = startedAt + seconds - Workspace:GetServerTimeNow()
+		if left == left and left > 0 then
+			remaining = math.min(left, fullClip)
+		end
+	end
+	task.delay(remaining + CONFIG.AUTO_EXIT_AFTER_OUTPUT_SECONDS, function()
+		if
+			revision ~= autoExitRevision
+			or presentationStage ~= "Output"
+			or activeOutputId ~= outputId
+			or activeOutputDragItem ~= nil
+		then
+			return
+		end
+		requestExit()
+	end)
 end
 
 function CraftingFlowController.ReturnToCraftingUI(): boolean

@@ -70,6 +70,7 @@ local Color3={new=function(r,g,b)return {R=r,G=g,B=b}end,fromRGB=function(r,g,b)
 local Font={new=function(id,weight)return {Family=id,Weight=weight}end}
 local UDim={new=function(scale,offset)return {Scale=scale,Offset=offset}end}
 GameConfig.HUD={GENERATOR_BILLBOARD={STYLE=${config.slice(open, end + 1)}}}
+GameConfig.FOUNDATION={TUTORIAL={GUIDANCE_STYLE={COLOR={R=1,G=212/255,B=59/255}},DAY_ONE_LESSONS={PANEL_FLASH_SECONDS=0.25,PANEL_FLASH_REPEATS=2}}}
 local player=Instance.new('Player')
 local rules=assert(loadstring(${quote(read('src/shared/Modules/GeneratorPanelRules.luau'))}))()
 local moduleEnv=setmetatable({Instance=Instance,Vector2=Vector2,UDim2=UDim2,UDim=UDim,Enum=Enum,Font=Font,TweenInfo=TweenInfo,
@@ -122,6 +123,25 @@ panel:Update(state(7,.6,'Fuel',true))
 expect(#TweenService.created==count and find('FillClip').Size.X.Scale==.6,'reduced motion skips tweens')
 player:SetAttribute('ReducedHudMotion',false)
 panel:Update(state(8,.7,'Fuel',true))
+advance(1)
+-- The fuel lesson's payoff flashes the fill in the tutorial colour; a mode change during the
+-- flash lands once it ends.
+local green=GameConfig.HUD.GENERATOR_BILLBOARD.STYLE.Green
+count=#TweenService.created
+panel:Flash()
+local flash=TweenService.created[count+1]
+expect(flash and flash.instance==find('Fill') and flash.props.BackgroundColor3==GameConfig.FOUNDATION.TUTORIAL.GUIDANCE_STYLE.COLOR,'payoff flash targets the fill')
+expect(flash.info.Reverses and flash.info.RepeatCount==GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS.PANEL_FLASH_REPEATS,'flash reverses and repeats')
+panel:Update(state(8,.7,'Fuel',false))
+advance(.25*3*2)
+expect(find('Fill').BackgroundColor3==GameConfig.HUD.GENERATOR_BILLBOARD.STYLE.Red,'the colour set during the flash lands after it')
+panel:Update(state(8,.7,'Fuel',true))
+expect(find('Fill').BackgroundColor3==green,'updates apply again after the flash')
+player:SetAttribute('ReducedHudMotion',true)
+count=#TweenService.created
+panel:Flash()
+expect(#TweenService.created==count,'reduced motion skips the flash')
+player:SetAttribute('ReducedHudMotion',false)
 panel:Destroy();panel:Destroy();advance(1)
 expect(root.Parent==nil and player:GetAttributeChangedSignal('ReducedHudMotion'):Count()==0,'destroy cleanup')
 do

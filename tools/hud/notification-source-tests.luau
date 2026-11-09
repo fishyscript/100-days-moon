@@ -96,6 +96,51 @@ check(Sources.Objective(nil, PHASES.COLLECT_PICKAXES, false, 0), "objective", "T
 check(Sources.Objective(nil, PHASES.FIRST_CONTACT, false, 0), "objective", "Tip", "Fight the Aliens", nil)
 expect(Sources.Objective(nil, PHASES.NORMAL_RUN, true, 0) == nil, "No objective must clear its persistent key")
 expect(Sources.ObjectiveDone("Mine Coal 3/3") == "Mine Coal 3/3 \u{2705}", "Done card must keep the step and add the mark")
+-- Day 1 lessons (Part 2): each card is a step card of three words at most, and pops.
+for id, step in
+	{
+		LessonStoreOre = { "Store Ore 1/2", "OBJECTIVE_LESSON_STORE_ORE" },
+		LessonFuelGenerator = { "Fuel the Generator", "OBJECTIVE_LESSON_FUEL" },
+		LessonLeaveShield = { "Step Outside", "OBJECTIVE_LESSON_LEAVE_SHIELD" },
+		LessonReturnShield = { "Return to Shield", "OBJECTIVE_LESSON_RETURN_SHIELD" },
+		LessonGeneratorLevel = { "Fill the Generator", "OBJECTIVE_LESSON_GENERATOR_LEVEL" },
+		LessonOxygenCapacity = { "Craft Oxygen Capacity", "OBJECTIVE_LESSON_OXYGEN" },
+	}
+do
+	local value = Sources.Objective(id, PHASES.NORMAL_RUN, true, 0, 1)
+	check(value, "objective", "Tip", step[1], nil)
+	expect(value.step == step[2] and value.spotlight == true, "Lesson cards pop with their own step: " .. id)
+	expect(wordCount(value.text) <= 3, "Lesson card longer than three words: " .. value.text)
+end
+check(Sources.Objective("LessonStoreOre", PHASES.NORMAL_RUN, true, 0, 9), "objective", "Tip", "Store Ore 2/2", nil)
+check(Sources.Objective("LessonStoreOre", PHASES.NORMAL_RUN, true, 0, nil), "objective", "Tip", "Store Ore 0/2", nil)
+expect(
+	Sources.IsObjectiveProgress("OBJECTIVE_EQUIP_BRACELET", "OBJECTIVE_LESSON_STORE_ORE"),
+	"The first lesson card marks the bracelet step done"
+)
+for id, text in
+	{
+		StoreOre = "Carry More per Trip",
+		FuelGenerator = "Fuel Keeps the Shield Up",
+		DomeAirOutside = "Air Drains Outside",
+		DomeAirInside = "The Shield Is Your Air",
+		GeneratorLevel = "New Area Unlocked",
+		OxygenCapacity = "Explore Farther",
+	}
+do
+	local value = Sources.LessonPayoff(id)
+	check(value, "lesson-payoff", "Good", text, CONFIG.GOOD_SECONDS)
+	expect(value ~= nil and value.spotlight == true, "A lesson payoff pops: " .. id)
+	expect(wordCount(text) <= 5, "Lesson payoff longer than five words: " .. text)
+end
+check(
+	Sources.LessonPayoff("RaidWarning"),
+	"lesson-payoff",
+	"Good",
+	"Aliens Attack Every 2 Days — Defend the Shield!",
+	CONFIG.GOOD_SECONDS
+)
+expect(Sources.LessonPayoff("Unknown") == nil, "An unknown payoff shows nothing")
 for _, pair in
 	{
 		{ "OBJECTIVE_COLLECT_PICKAXE", "OBJECTIVE_FIGHT_ALIENS" },

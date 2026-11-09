@@ -38,6 +38,8 @@ export type ResolveInput = {
 	braceletCoal: number?,
 	oxygenUrgent: boolean?,
 	raidThreat: boolean?,
+	-- The current Day 1 lesson's step (DayOneLessons), once the bracelet is on.
+	lessonStep: string?,
 }
 
 export type Cue = {
@@ -72,7 +74,30 @@ local COPY = table.freeze({
 	CRAFT_BRACELET = "CRAFT A TIER 1 STORAGE BRACELET",
 	EQUIP_BRACELET = "EQUIP YOUR STORAGE BRACELET",
 	WAIT_BRACELET = "WAIT FOR A CREW BRACELET TO BE AVAILABLE",
+	LESSON_STORE_ORE = "STORE ORE IN YOUR BRACELET",
+	LESSON_FUEL = "PUT FUEL IN THE GENERATOR",
+	LESSON_LEAVE_SHIELD = "STEP OUTSIDE THE SHIELD",
+	LESSON_RETURN_SHIELD = "WALK BACK INTO THE SHIELD",
+	LESSON_GENERATOR_LEVEL = "FILL THE GENERATOR TO LEVEL 2",
+	LESSON_OXYGEN = "CRAFT OXYGEN CAPACITY",
 })
+
+-- Day 1 lesson step -> its copy and world target. Stepping outside has no single target.
+local LESSON_COPY: { [string]: string } = {
+	StoreOre = COPY.LESSON_STORE_ORE,
+	FuelGenerator = COPY.LESSON_FUEL,
+	LeaveShield = COPY.LESSON_LEAVE_SHIELD,
+	ReturnShield = COPY.LESSON_RETURN_SHIELD,
+	GeneratorLevel = COPY.LESSON_GENERATOR_LEVEL,
+	OxygenCapacity = COPY.LESSON_OXYGEN,
+}
+local LESSON_TARGETS: { [string]: TargetKind } = {
+	StoreOre = "Ore",
+	FuelGenerator = "GeneratorIntake",
+	ReturnShield = "GeneratorIntake",
+	GeneratorLevel = "GeneratorIntake",
+	OxygenCapacity = "Fabricator",
+}
 
 local TELEMETRY_CUE_IDS = table.freeze({
 	RestoreEmergencyFuel = "FuelHighlight",
@@ -187,6 +212,20 @@ function OpeningCueArbiter.Resolve(input: ResolveInput): Cue?
 			}
 			return cue
 		end
+	end
+	local lessonStep = input.lessonStep
+	if input.phase == PHASES.NORMAL_RUN and lessonStep ~= nil and LESSON_COPY[lessonStep] ~= nil then
+		local kind: TargetKind? = LESSON_TARGETS[lessonStep]
+		local cue: Cue = {
+			id = `Lesson{lessonStep}`,
+			instruction = LESSON_COPY[lessonStep],
+			targetKind = kind,
+			targetPresentation = if kind ~= nil and input.targetAvailable
+				then (if input.targetInView then "Highlight" else "EdgeChevron")
+				else "None",
+			pulseInteract = false,
+		}
+		return cue
 	end
 	if input.phase == PHASES.RESTORE_GENERATOR then
 		local assistanceAge = HINTS.HELP_ASSISTANCE_AGE_SECONDS

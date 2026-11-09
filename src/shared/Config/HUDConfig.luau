@@ -912,6 +912,22 @@ return table.freeze({
 			OBJECTIVE_COAL_PROGRESS = "%s %d/%d",
 			-- A finished step flashes this before the next card.
 			OBJECTIVE_DONE = "%s \u{2705}",
+			-- Day 1 lessons (Part 2): the card is the action, the payoff after it is the why.
+			-- The game calls the dome the Shield everywhere else, so the copy does too.
+			OBJECTIVE_LESSON_STORE_ORE = "Store Ore",
+			OBJECTIVE_LESSON_FUEL = "Fuel the Generator",
+			OBJECTIVE_LESSON_LEAVE_SHIELD = "Step Outside",
+			OBJECTIVE_LESSON_RETURN_SHIELD = "Return to Shield",
+			OBJECTIVE_LESSON_GENERATOR_LEVEL = "Fill the Generator",
+			OBJECTIVE_LESSON_OXYGEN = "Craft Oxygen Capacity",
+			PAYOFF_STORE_ORE = "Carry More per Trip",
+			PAYOFF_FUEL = "Fuel Keeps the Shield Up",
+			PAYOFF_LEAVE_SHIELD = "Air Drains Outside",
+			PAYOFF_RETURN_SHIELD = "The Shield Is Your Air",
+			PAYOFF_GENERATOR_LEVEL = "New Area Unlocked",
+			PAYOFF_OXYGEN = "Explore Farther",
+			-- The raid cadence in days.
+			PAYOFF_RAID = "Aliens Attack Every %d Days — Defend the Shield!",
 			RAID_ENEMIES = "%d Enemies Left",
 			RAID_ENEMY = "1 Enemy Left",
 			RAID_SURVIVED = "Raid Survived!",

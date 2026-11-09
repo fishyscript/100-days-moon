@@ -5,10 +5,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
+local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RunState = require(script.Parent.RunState)
@@ -23,6 +25,7 @@ type TutorialRecord = {
 }
 
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
+local LESSONS = TUTORIAL.DAY_ONE_LESSONS
 local Packets = FoundationNetwork.Packets
 local TutorialStatus = FoundationNetwork.TutorialStatus
 local TutorialCommandAction = FoundationNetwork.TutorialCommandAction
@@ -56,6 +59,9 @@ local stepEvents: { [Player]: number } = {}
 local completedSteps: { [Player]: number } = {}
 local stepDetails: { [Player]: string } = {}
 local oreNodeProgress: { [Player]: TutorialRules.OreNodeProgress } = {}
+-- Runs started before this one, by user id, once this server's run has been counted for them.
+-- One server holds one run, so a rejoin keeps its entry and isn't counted twice.
+local priorRunsByUserId: { [number]: number } = {}
 local initialized = false
 
 local function syncOreNodeProgress(player: Player, progress: TutorialRules.OreNodeProgress?)
@@ -184,7 +190,13 @@ local function publish(player: Player)
 				else if tutorial then statusValue(tutorial.Status) else TutorialStatus.Unavailable
 	-- The old recipe-lock attribute stays empty for rolling client compatibility.
 	player:SetAttribute(TUTORIAL.CRAFTING_RECIPE_LOCK_ATTRIBUTE_NAME, "")
-	player:SetAttribute(TUTORIAL.CLIENT_OBSERVED_MASK_ATTRIBUTE_NAME, if tutorial then tutorial.ObservedMask else 0)
+	-- Unset until the profile is ready, so the client can tell "not loaded" from "nothing seen".
+	player:SetAttribute(TUTORIAL.CLIENT_OBSERVED_MASK_ATTRIBUTE_NAME, if tutorial then tutorial.ObservedMask else nil)
+	local priorRuns = priorRunsByUserId[player.UserId]
+	player:SetAttribute(
+		TUTORIAL.CLIENT_FULL_GUIDANCE_ATTRIBUTE_NAME,
+		if priorRuns ~= nil then TutorialRules.IsFullGuidance(priorRuns) else nil
+	)
 	player:SetAttribute(
 		TUTORIAL.CLIENT_FIRST_CONTACT_COMPLETE_ATTRIBUTE_NAME,
 		tutorial ~= nil and tutorial.FirstContactComplete
@@ -314,6 +326,33 @@ local function queueObservationSave(player: Player, mask: number)
 	end)
 end
 
+-- Counts this run once per player for the returning-player guidance (FULL_GUIDANCE_RUNS).
+local function countRunStart(player: Player, tutorial: TutorialRecord): ()
+	if priorRunsByUserId[player.UserId] ~= nil then
+		return
+	end
+	local data = PlayerDataService.GetProfileData(player)
+	local saved = if data ~= nil and type(data.Stats) == "table" then data.Stats.RunsPlayed else nil
+	local runsPlayed: number = if type(saved) == "number" then saved else 0
+	local nextMask, prior = TutorialRules.RecordRunStarted(tutorial.ObservedMask, runsPlayed)
+	-- Recorded first: the profile update below republishes and re-enters ensureStarted.
+	priorRunsByUserId[player.UserId] = prior
+	if nextMask == tutorial.ObservedMask then
+		return
+	end
+	local changed = PlayerDataService.UpdateTutorial(player, function(record: TutorialRecord)
+		local updatedMask = TutorialRules.RecordRunStarted(record.ObservedMask, runsPlayed)
+		if updatedMask == record.ObservedMask then
+			return false
+		end
+		record.ObservedMask = updatedMask
+		return true
+	end)
+	if changed then
+		queueObservationSave(player, nextMask)
+	end
+end
+
 local function ensureStarted(player: Player): boolean
 	if not clientReady[player] or not RunState.IsActive() or not RunState.IsParticipant(player) then
 		return false
@@ -322,6 +361,7 @@ local function ensureStarted(player: Player): boolean
 	if tutorial == nil then
 		return false
 	end
+	countRunStart(player, tutorial)
 	if tutorial.Status == "NotStarted" then
 		PlayerDataService.UpdateTutorial(player, function(record: TutorialRecord)
 			record.Version = TUTORIAL.VERSION
@@ -391,6 +431,54 @@ local function recordLegacyPresentationProgress(player: Player, actionId: string
 		OnboardingAnalyticsSystem.RecordMissionCompleted(player, TUTORIAL.OBJECTIVES[completedMissionIndex].id)
 	end
 	queueProgressSave(player, nextMask)
+	publish(player)
+	return true
+end
+
+local function serverGeneratorLevel(): number
+	-- ShieldGenerator requires this system, so read the level it replicates on its marker.
+	local gameMap = Workspace:FindFirstChild(GameConfig.RAIDS.GAME_MAP_NAME)
+	local marker = if gameMap ~= nil then gameMap:FindFirstChild(LESSONS.GENERATOR_MARKER_NAME) else nil
+	local level = if marker ~= nil then marker:GetAttribute(LESSONS.GENERATOR_LEVEL_ATTRIBUTE_NAME) else nil
+	return if type(level) == "number" then level else 0
+end
+
+-- The client says it finished the Day 1 lessons. Its word is only a request: the server saves
+-- the lessons as done when its own state shows their payoffs could have happened this run.
+local function completeDayOneLessons(player: Player): boolean
+	if not RunState.IsActive() or not RunState.IsParticipant(player) or not PlayerDataService.IsReady(player) then
+		return false
+	end
+	local tutorial = getTutorial(player)
+	if tutorial == nil or TutorialRules.IsDayOneLessonsDone(tutorial.ObservedMask) then
+		return false
+	end
+	local sackCapacity = player:GetAttribute(LESSONS.SACK_CAPACITY_ATTRIBUTE_NAME)
+	local braceletAcquired = player:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME) == true
+		or (type(sackCapacity) == "number" and sackCapacity > 0)
+	local oxygenTier = player:GetAttribute(UpgradeCatalog.GetOxygenTierAttributeName())
+	if
+		not TutorialRules.CanCompleteDayOneLessons(
+			braceletAcquired,
+			serverGeneratorLevel(),
+			if type(oxygenTier) == "number" then oxygenTier else 0
+		)
+	then
+		return false
+	end
+	local nextMask = TutorialRules.RecordDayOneLessonsDone(tutorial.ObservedMask)
+	local changed = PlayerDataService.UpdateTutorial(player, function(record: TutorialRecord)
+		local updatedMask, recordChanged = TutorialRules.RecordDayOneLessonsDone(record.ObservedMask)
+		if not recordChanged then
+			return false
+		end
+		record.ObservedMask = updatedMask
+		return true
+	end)
+	if not changed then
+		return false
+	end
+	queueObservationSave(player, nextMask)
 	publish(player)
 	return true
 end
@@ -621,13 +709,13 @@ function TutorialProgressSystem.Init()
 	initialized = true
 	for _, player in Players:GetPlayers() do
 		player:SetAttribute(TUTORIAL.CRAFTING_RECIPE_LOCK_ATTRIBUTE_NAME, "")
-		player:SetAttribute(TUTORIAL.CLIENT_OBSERVED_MASK_ATTRIBUTE_NAME, 0)
+		player:SetAttribute(TUTORIAL.CLIENT_OBSERVED_MASK_ATTRIBUTE_NAME, nil)
 		player:SetAttribute(TUTORIAL.CLIENT_FIRST_CONTACT_COMPLETE_ATTRIBUTE_NAME, false)
 		syncOreNodeProgress(player, nil)
 	end
 	Players.PlayerAdded:Connect(function(player)
 		player:SetAttribute(TUTORIAL.CRAFTING_RECIPE_LOCK_ATTRIBUTE_NAME, "")
-		player:SetAttribute(TUTORIAL.CLIENT_OBSERVED_MASK_ATTRIBUTE_NAME, 0)
+		player:SetAttribute(TUTORIAL.CLIENT_OBSERVED_MASK_ATTRIBUTE_NAME, nil)
 		player:SetAttribute(TUTORIAL.CLIENT_FIRST_CONTACT_COMPLETE_ATTRIBUTE_NAME, false)
 		syncOreNodeProgress(player, nil)
 	end)
@@ -659,6 +747,8 @@ function TutorialProgressSystem.Init()
 			startReplay(player)
 		elseif request.action == TutorialCommandAction.EndReplay then
 			endReplay(player)
+		elseif request.action == TutorialCommandAction.CompleteDayOneLessons then
+			completeDayOneLessons(player)
 		end
 	end)
 

@@ -13,6 +13,7 @@ local TitleCase = require(ReplicatedStorage.Shared.Modules.TitleCase)
 local HotbarController = require(script.Parent.Parent.Parent.Controllers.HotbarController)
 local HotbarItemPreview = require(script.Parent.Parent.HotbarItemPreview)
 local HUDMotion = require(script.Parent.HUDMotion)
+local GuidancePayoffs = require(ReplicatedStorage.Shared.UI.GuidancePayoffs)
 
 type Controller = {
 	GetRoot: () -> Frame?,
@@ -609,9 +610,26 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 	table.insert(connections, HotbarController.Changed:Connect(render))
 	table.insert(connections, UserInputService.LastInputTypeChanged:Connect(queueRender))
 	table.insert(connections, UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(queueRender))
+	-- The store-ore lesson's payoff bumps the bracelet's slot (DayOneLessons).
+	local disconnectPayoffs = GuidancePayoffs.Connect(function(payoffId: string): ()
+		local animator = motion
+		local slot = slots[GameConfig.LOADOUT.STORAGE_SLOT]
+		if
+			not alive
+			or animator == nil
+			or animator:isReduced()
+			or slot == nil
+			or slot.pressed ~= nil
+			or GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS.BRACELET_SLOT_PAYOFFS[payoffId] ~= true
+		then
+			return
+		end
+		animator:play(animator:scale(slot.button), { Scale = MOTION.ATTENTION.SCALE }, "ATTENTION")
+	end)
 	reconcile()
 	return function(): ()
 		alive = false
+		disconnectPayoffs()
 		disconnectAll(connections)
 		disconnectAll(rootConnections)
 		unbind()

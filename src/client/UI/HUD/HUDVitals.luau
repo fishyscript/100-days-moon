@@ -7,6 +7,7 @@ local StarterGui = game:GetService("StarterGui")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDMotion = require(script.Parent.HUDMotion)
+local GuidancePayoffs = require(ReplicatedStorage.Shared.UI.GuidancePayoffs)
 
 type Controller = {
 	GetRoot: () -> Frame?,
@@ -475,9 +476,34 @@ function HUDVitals.Start(controller: Controller): () -> ()
 	end
 
 	table.insert(connections, controller.Changed:Connect(reconcile))
+	-- Day 1 lesson payoffs about air point at the oxygen bar: its icon bumps and its fill
+	-- flashes the tutorial colour (DayOneLessons).
+	local disconnectPayoffs = GuidancePayoffs.Connect(function(payoffId: string): ()
+		local vital, animator = oxygen, motion
+		if
+			not alive
+			or vital == nil
+			or animator == nil
+			or animator:isReduced()
+			or vital.isLow
+			or GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS.OXYGEN_BAR_PAYOFFS[payoffId] ~= true
+		then
+			return
+		end
+		animator:play(
+			vital.fill,
+			{ BackgroundColor3 = GameConfig.FOUNDATION.TUTORIAL.GUIDANCE_STYLE.COLOR },
+			"ATTENTION"
+		)
+		local icon = vital.icon
+		if icon ~= nil then
+			animator:play(animator:scale(icon), { Scale = MOTION.ATTENTION.SCALE }, "ATTENTION")
+		end
+	end)
 	reconcile()
 	return function(): ()
 		alive = false
+		disconnectPayoffs()
 		disconnectAll(connections)
 		disconnectAll(rootConnections)
 		unbind()

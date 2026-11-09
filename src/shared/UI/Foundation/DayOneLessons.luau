@@ -1,0 +1,196 @@
+--!strict
+
+-- Day 1 lessons (docs/specs/tutorial-overhaul.md, Part 2) for AdaptiveGuidance. Watches the
+-- replicated state each lesson needs, runs DayOneLessonRules, publishes each payoff after the
+-- finished card's done mark, and asks the server to save the lessons once all are done.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local React = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("React")) :: any
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local DayOneLessonRules = require(ReplicatedStorage.Shared.Modules.DayOneLessonRules)
+local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
+local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local GuidancePayoffs = require(ReplicatedStorage.Shared.UI.GuidancePayoffs)
+local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
+
+local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
+local LESSONS = TUTORIAL.DAY_ONE_LESSONS
+local RAID_STATES = GameConfig.RAIDS.STATES
+local localPlayer = Players.LocalPlayer
+
+export type View = {
+	-- The current lesson's step for OpeningCueArbiter, or nil.
+	step: string?,
+	-- Items in the bracelet, for the store-ore card's count.
+	stored: number,
+	-- The cue id of the lesson just finished, so its card shows the done mark.
+	completedCueId: string?,
+	-- The current lesson is done and its payoff waits for the pause to end.
+	payoffPending: boolean,
+}
+
+type PendingPayoff = { payoff: DayOneLessonRules.PayoffId, at: number }
+
+local EMPTY_VIEW: View = table.freeze({ step = nil, stored = 0, completedCueId = nil, payoffPending = false })
+
+local function noop() end
+
+local function numberAttribute(instance: Instance?, name: string): number
+	local value = if instance ~= nil then instance:GetAttribute(name) else nil
+	return if type(value) == "number" and value == value and math.abs(value) < math.huge then value else 0
+end
+
+local function generatorMarker(): Instance?
+	local gameMap = Workspace:FindFirstChild(GameConfig.RAIDS.GAME_MAP_NAME)
+	return if gameMap ~= nil then gameMap:FindFirstChild(LESSONS.GENERATOR_MARKER_NAME) else nil
+end
+
+local function removePacketListener(packet: any, callback: (...any) -> ())
+	local listeners = packet.getListeners()
+	for index = #listeners, 1, -1 do
+		if listeners[index] == callback then
+			table.remove(listeners, index)
+		end
+	end
+end
+
+local function braceletAcquired(): boolean
+	return localPlayer:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME) == true
+		or numberAttribute(localPlayer, LESSONS.SACK_CAPACITY_ATTRIBUTE_NAME) > 0
+end
+
+local function observe(deliveries: number): DayOneLessonRules.Observation
+	local raidState = Workspace:GetAttribute(GameConfig.RAIDS.ATTRIBUTES.STATE)
+	return {
+		storedCount = numberAttribute(localPlayer, LESSONS.SACK_COUNT_ATTRIBUTE_NAME),
+		deliveries = deliveries,
+		generatorLevel = numberAttribute(generatorMarker(), LESSONS.GENERATOR_LEVEL_ATTRIBUTE_NAME),
+		insideShield = localPlayer:GetAttribute(LESSONS.INSIDE_SHIELD_ATTRIBUTE_NAME) == true,
+		oxygenTier = numberAttribute(localPlayer, UpgradeCatalog.GetOxygenTierAttributeName()),
+		-- The lessons start after the opening, so any raid now is a recurring one.
+		raidWarning = raidState == RAID_STATES.WARNING
+			or raidState == RAID_STATES.DROPPING
+			or raidState == RAID_STATES.ACTIVE
+			or raidState == RAID_STATES.INTERMISSION,
+	}
+end
+
+-- `enabled`: Guide Me is on, the saved tutorial mask has loaded, and the run is past the
+-- opening. `paused`: a raid, low oxygen or a screen in the way. Actions still count while
+-- paused, but their payoffs wait.
+local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask: number): View
+	local view, setView = React.useState(EMPTY_VIEW)
+	local stateRef = React.useRef(nil :: DayOneLessonRules.State?)
+	local deliveriesRef = React.useRef(0)
+	local pausedRef = React.useRef(paused)
+	local sendsRef = React.useRef(0)
+	local lastSendRef = React.useRef(-math.huge)
+	pausedRef.current = paused
+	local done = TutorialRules.IsDayOneLessonsDone(observedMask)
+
+	-- Every client hears every delivery, so a teammate's delivery counts too.
+	React.useEffect(function(): () -> ()
+		local function onDelivery(): ()
+			deliveriesRef.current += 1
+		end
+		Network.Packets.GeneratorFuelBurst.listen(onDelivery)
+		return function(): ()
+			removePacketListener(Network.Packets.GeneratorFuelBurst, onDelivery)
+		end
+	end, {})
+
+	React.useEffect(function(): () -> ()
+		if not enabled or done then
+			setView(EMPTY_VIEW)
+			return noop
+		end
+		local cancelled = false
+		local current: View = EMPTY_VIEW
+		-- Payoffs shown after the finished card's done mark. They die with this effect (Guide Me
+		-- off hides everything) and wait out a pause that starts in the meantime.
+		local pending: { PendingPayoff } = {}
+		local function show(nextView: View): ()
+			if
+				nextView.step ~= current.step
+				or nextView.stored ~= current.stored
+				or nextView.completedCueId ~= current.completedCueId
+				or nextView.payoffPending ~= current.payoffPending
+			then
+				current = nextView
+				setView(nextView)
+			end
+		end
+		local function tick(): ()
+			local now = os.clock()
+			while #pending > 0 and not pausedRef.current and now >= pending[1].at do
+				local payoff = table.remove(pending, 1).payoff
+				HUDNotificationSources.Publish(HUDNotificationSources.LessonPayoff(payoff))
+				GuidancePayoffs.Fire(payoff)
+				-- A payoff held by a pause still gets its reading time before the next card.
+				local held = stateRef.current
+				if held ~= nil then
+					held.resumeAt = math.max(held.resumeAt, now + LESSONS.PAYOFF_SECONDS)
+				end
+			end
+			if not braceletAcquired() then
+				return
+			end
+			local observation = observe(deliveriesRef.current)
+			local state = stateRef.current or DayOneLessonRules.Start(observation, now)
+			local finishedStep = DayOneLessonRules.GetCardStep(state, now)
+			local nextState, payoff = DayOneLessonRules.Step(state, observation, pausedRef.current, now)
+			stateRef.current = nextState
+			local completedCueId = current.completedCueId
+			if payoff ~= nil then
+				completedCueId = if finishedStep ~= nil then `Lesson{finishedStep}` else nil
+				-- The finished card shows its done mark first (AdaptiveGuidance's objective effect).
+				local delay = if finishedStep ~= nil then TUTORIAL.GUIDANCE_STYLE.STEP_DONE_SECONDS else 0
+				table.insert(pending, { payoff = payoff, at = now + delay })
+			end
+			-- The server saves the lessons only when its own state agrees; a lost or early request
+			-- is sent again until the saved bit arrives (which ends this effect).
+			-- Sent after the last payoff has shown: the saved bit ends this effect and its queue.
+			if
+				DayOneLessonRules.IsDone(nextState)
+				and #pending == 0
+				and sendsRef.current < LESSONS.COMPLETE_MAX_SENDS
+				and now - lastSendRef.current >= LESSONS.COMPLETE_RETRY_SECONDS
+			then
+				sendsRef.current += 1
+				lastSendRef.current = now
+				FoundationNetwork.Packets.TutorialCommand.send({
+					action = FoundationNetwork.TutorialCommandAction.CompleteDayOneLessons,
+					revision = 0,
+				})
+			end
+			show({
+				step = DayOneLessonRules.GetCardStep(nextState, now),
+				stored = observation.storedCount,
+				completedCueId = completedCueId,
+				payoffPending = nextState.payoff ~= nil,
+			})
+		end
+		local loop = task.spawn(function(): ()
+			while not cancelled do
+				tick()
+				task.wait(TUTORIAL.WORLD_TARGET_REFRESH_SECONDS)
+			end
+		end)
+		return function(): ()
+			cancelled = true
+			if coroutine.status(loop) ~= "dead" and coroutine.running() ~= loop then
+				task.cancel(loop)
+			end
+		end
+	end, { enabled, done })
+
+	return view
+end
+
+return useDayOneLessons

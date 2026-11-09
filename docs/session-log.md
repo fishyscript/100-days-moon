@@ -4598,3 +4598,24 @@ controls spec decision, then the raid pacing measurement.
   it was not saved.
 - **Next steps:** a visible-screen pass on phone, tablet and desktop; decide the step-card
   icons and subtitle with the UI artist; then Part 2.
+
+## 2026-11-08 - Claude (remote side session) - Tutorial Part 2: Day 1 lessons and quiet guidance
+
+- **Asked (chat, by Remote Control):** "Start Part 2".
+- **Built** ([spec](specs/tutorial-overhaul.md), [notes](systems/FoundationUIController.md#tutorial-overhaul-part-2-2026-11-08)):
+  - Six Day 1 lessons after the bracelet, driven by [DayOneLessonRules](../src/shared/Modules/DayOneLessonRules.luau) and the [DayOneLessons](../src/shared/UI/Foundation/DayOneLessons.luau) hook: store 2 ore, fuel the generator, step outside and come back, generator level 2, craft Oxygen Capacity, and the next raid. Each has a 3-word card and a payoff after its done mark.
+  - Payoff effects through [GuidancePayoffs](../src/shared/UI/GuidancePayoffs.luau): bracelet slot bump, oxygen bar flash, fuel bar flash, shield highlight, and a camera turn toward the new area ([LessonPayoffController](../src/client/Controllers/LessonPayoffController.luau)).
+  - Lesson marks show only after 12 s without progress. Returning players (from their third run) get no centre pop and stall-only marks on opening steps.
+  - Server: `TutorialCommand` action `CompleteDayOneLessons` (7), checked against the server's own bracelet, generator level and oxygen tier ([TutorialProgressSystem](systems/TutorialProgressSystem.md)).
+- **Saved data (as approved in the spec):** three bits in the existing `Tutorial.ObservedMask`: 2048 for the lessons, and 4096/8192 for a runs-started count capped at 2. `SAVED_OBSERVED_MASK` is 16383. Profiles from before the counter use `Stats.RunsPlayed` as the floor. The mask attribute now stays unset until the profile loads.
+- **Changes from the spec:** "Shield" instead of "dome" in the copy; lesson 6's payoff shows after the raid; lesson 4 is a camera turn, not a fly-over, with no material icons; there are no payoff icons yet.
+- **Checks:** all offline suites pass, including two new ones ([DayOneLessonRulesTests](../src/server/Tests/DayOneLessonRulesTests.luau), `tools/onboarding/run-day-one-lessons-tests.mjs`). Two reviewer passes; every finding is fixed.
+- **Not playtested.** Studio wasn't used.
+- **Deploy warning:** code from before this change clamps the mask to 2047 when it loads a profile. Publish the lobby and game places together, and migrate old servers, before players start runs on the new version. Otherwise an old server wipes the lessons bit and the run count and marks every observation seen.
+- **Status:** Part 2 done in code and staged in the worktree on `claude/beautiful-hofstadter-f6303f`, waiting for the human's go-ahead to commit. Not merged into the dev branch.
+- **Next steps:**
+  1. Merge into `codex/lobby-roster-balance-20261008` and playtest the lessons in Studio with a visible screen (phone, tablet, desktop): each card and payoff, the pulses, the shield highlight from inside, the camera turn, and the raid payoff after a raid.
+  2. A returning-profile check: start three runs and confirm the third is quiet.
+  3. Payoff and card icons with the UI artist.
+  4. Part 3 (the goal ladder).
+- **Open:** the shield highlight's look from inside the dome is unknown; the fuel lesson often finishes on a teammate's delivery in a full crew (crew-wide by design).

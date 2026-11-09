@@ -19,6 +19,14 @@ local function makeSignal(): any
 		table.insert(self.connections, connection)
 		return connection
 	end
+	function signal:Once(callback: (...any) -> ()): any
+		local connection: any
+		connection = self:Connect(function(...: any): ()
+			connection:Disconnect()
+			callback(...)
+		end)
+		return connection
+	end
 	function signal:Fire(...: any): ()
 		for _, connection in table.clone(self.connections) do
 			if connection.Connected then
@@ -556,7 +564,7 @@ local environment: any = setmetatable({
 							RangedWeaponCatalog = "RangedWeaponCatalog",
 							TitleCase = "TitleCase",
 						},
-						UI = { HUDNotificationSources = "HUDNotificationSources" },
+						UI = { HUDNotificationSources = "HUDNotificationSources", GuidancePayoffs = "GuidancePayoffs" },
 					},
 				}
 			end
@@ -564,8 +572,27 @@ local environment: any = setmetatable({
 		end,
 	},
 }, { __index = getfenv() })
+-- Day 1 lesson payoffs (GuidancePayoffs), delivered synchronously for the tests.
+local guidancePayoffListeners: { (string) -> () } = {}
+local GuidancePayoffsStub = {
+	Connect = function(listener: (string) -> ()): () -> ()
+		table.insert(guidancePayoffListeners, listener)
+		return function(): ()
+			local index = table.find(guidancePayoffListeners, listener)
+			if index then
+				table.remove(guidancePayoffListeners, index)
+			end
+		end
+	end,
+	Fire = function(payoffId: string): ()
+		for _, listener in table.clone(guidancePayoffListeners) do
+			listener(payoffId)
+		end
+	end,
+}
 local modules: any = {
 	GameConfig = GameConfig,
+	GuidancePayoffs = GuidancePayoffsStub,
 	HotbarController = HotbarController,
 	HotbarItemPreview = HotbarItemPreview,
 	SoundCues = SoundCues,
@@ -998,6 +1025,21 @@ visibilityMotion:fade(caption, 0, "HINT_SHOW")
 advance(HUDConfig.MOTION.ITEM_NAME_OUT.DURATION)
 expect(not caption.Visible and registered[caption] == nil, "Superseding caption exit must still unregister on time")
 visibilityMotion:destroy()
+-- The store-ore lesson's payoff bumps the bracelet slot, then it settles back.
+GameConfig.FOUNDATION = { TUTORIAL = { DAY_ONE_LESSONS = { BRACELET_SLOT_PAYOFFS = { StoreOre = true } } } }
+local storageScale = button(replacement, GameConfig.LOADOUT.STORAGE_SLOT):FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
+local restingStorageScale = storageScale.Scale
+local tweensBeforePayoff = #TweenService.created
+GuidancePayoffsStub.Fire("FuelGenerator")
+expect(#TweenService.created == tweensBeforePayoff, "Other payoffs must leave the bracelet slot alone")
+GuidancePayoffsStub.Fire("StoreOre")
+local slotBump = TweenService.created[#TweenService.created]
+expect(
+	slotBump ~= nil and slotBump.instance == storageScale and slotBump.props.Scale == HUDConfig.MOTION.ATTENTION.SCALE,
+	"The store-ore payoff must bump the bracelet slot"
+)
+advance(HUDConfig.MOTION.ATTENTION.DURATION * (HUDConfig.MOTION.ATTENTION.REPEAT_COUNT + 1) * 2)
+expect(storageScale.Scale == restingStorageScale, "The bracelet slot bump must settle back")
 equip(1)
 
 setInput("Touch", "Touch")

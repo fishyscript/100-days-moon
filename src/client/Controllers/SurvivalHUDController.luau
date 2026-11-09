@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
+local GuidancePayoffs = require(ReplicatedStorage.Shared.UI.GuidancePayoffs)
 local CampHudRules = require(ReplicatedStorage.Shared.Modules.CampHudRules)
 local VisualSystem = require(script.Parent.Parent.UI.VisualSystem)
 local GeneratorStatusPanel = require(script.Parent.Parent.UI.GeneratorStatusPanel)
@@ -531,6 +532,13 @@ function SurvivalHUDController.Init(): ()
 	updateDay()
 	updateGenerator()
 	acknowledgeDayOne()
+	-- The fuel lesson's payoff flashes the generator's fuel bar (DayOneLessons).
+	GuidancePayoffs.Connect(function(payoffId: string): ()
+		local panel = generatorPanel
+		if payoffId == "FuelGenerator" and panel ~= nil then
+			panel:Flash()
+		end
+	end)
 	playerGui.ChildAdded:Connect(function(child: Instance): ()
 		if child:IsA("ScreenGui") and child.Name == "GameHUD" then
 			task.spawn(function(): ()

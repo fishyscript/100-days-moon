@@ -234,7 +234,7 @@ local function normalizeData(data: any): PlayerProfileData?
 		tutorialVersion,
 		data.Tutorial.Status,
 		finiteInteger(data.Tutorial.CompletedMask, 0, TUTORIAL.LEGACY_ALL_COMPLETED_MASK),
-		finiteInteger(data.Tutorial.ObservedMask, 0, TUTORIAL.OBSERVED_ALL_MASK),
+		finiteInteger(data.Tutorial.ObservedMask, 0, TUTORIAL.SAVED_OBSERVED_MASK),
 		data.Tutorial.FirstContactComplete == true
 	)
 	data.Tutorial.Version = migratedTutorial.Version

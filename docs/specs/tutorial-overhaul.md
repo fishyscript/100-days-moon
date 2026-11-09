@@ -3,7 +3,10 @@
 Status: **approved** by the human in chat on 2026-11-08: "I approve the fabricator
 menu v3 and the tutorial overhaul." Every decision below takes its recommendation:
 yellow `#FFD43B`, lessons once per player, nothing gated, a ground trail, and Part 1
-built first. Not built yet.
+built first. Part 1 was built and merged on 2026-11-08. Part 2 was built on 2026-11-08
+(see [FoundationUIController](../systems/FoundationUIController.md#tutorial-overhaul-part-2-2026-11-08)),
+with the changes noted under "Data saved" and in "Part 2 as built" below. Part 3 is not
+built.
 
 Requested in chat on 2026-11-08 after a
 playtest with a new player: during the tutorial "the arrows and stuff blended into the
@@ -104,6 +107,19 @@ The arrow and trail come back only when the player has made no progress for
 - **Part 2** runs until a player completes it once (saved), then never again.
 - **Part 3** is always on but quiet. The existing Guide Me toggle hides all of it.
 
+### Part 2 as built (2026-11-08)
+
+- The copy says "Shield" rather than "dome", to match the rest of the HUD. Cards are three
+  words at most ("Return to Shield", not "Back to the Shield").
+- Lesson 6's payoff shows after the raid ends, because guidance is blocked from the raid
+  warning on and the payoff would cover the raid banner.
+- Lesson 4's "camera sweep" is a 2.5 s camera turn toward the new area's edge, using the
+  existing focus moment (any input ends it). There are no material icons yet: no ore
+  icons exist.
+- The "bracelet slot glow" and "oxygen bar highlight" are a scale bump and a tutorial-colour
+  flash on the artist's pieces. The fuel bar flash is on the generator's world panel,
+  since the HUD has no fuel bar.
+
 ## Server and client split
 
 - **Client:** all presentation (colour, arrows, trail, cards, payoffs, goal line). Lesson
@@ -128,6 +144,13 @@ The arrow and trail come back only when the player has made no progress for
   own (review, 2026-11-08). The mask's free bits are **(verify)** when building.
 - No new DataStore or profile key. The mask is already saved and migrated by
   [TutorialRules](../../src/shared/Modules/TutorialRules.luau).
+- **As built (2026-11-08).** The mask's observation bits are 1 to 1024
+  (`OBSERVED_ALL_MASK` 2047). Bit 2048 holds `DayOneLessonsDone`, bits 4096 and 8192 hold
+  `RunsStarted` (0 to 2), and `SAVED_OBSERVED_MASK` is 16383. A run is counted once per
+  player per server when the player is a participant of the active run. Profiles from
+  before the counter take their saved `Stats.RunsPlayed` (settled runs) as the floor.
+  Settled runs alone weren't enough: a player who leaves before a run ends is never
+  settled, so they would get full guidance forever (review, 2026-11-08).
 
 ## Config keys (new, `FOUNDATION.TUTORIAL.GUIDANCE_STYLE` and `DAY_ONE_LESSONS`)
 

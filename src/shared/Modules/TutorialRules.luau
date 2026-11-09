@@ -228,7 +228,53 @@ function TutorialRules.RecordObserved(mask: number, actionId: string, evidence: 
 	then
 		return mask, false
 	end
-	return bit32.band(bit32.bor(mask, observedBits), TUTORIAL.OBSERVED_ALL_MASK), true
+	return bit32.band(bit32.bor(mask, observedBits), TUTORIAL.SAVED_OBSERVED_MASK), true
+end
+
+-- Runs this player started, as saved in the observation mask (0 to FULL_GUIDANCE_RUNS).
+function TutorialRules.GetRunsStarted(mask: number): number
+	local count = bit32.extract(mask, TUTORIAL.RUNS_STARTED_FIRST_BIT, TUTORIAL.RUNS_STARTED_BIT_WIDTH)
+	return math.min(count, TUTORIAL.FULL_GUIDANCE_RUNS)
+end
+
+-- Counts a run start. Returns the new mask and the runs started before this one. Profiles
+-- from before the counter use their settled runs (Stats.RunsPlayed) as the floor.
+function TutorialRules.RecordRunStarted(mask: number, runsPlayed: number): (number, number)
+	local settled = if runsPlayed == runsPlayed and runsPlayed > 0
+		then math.min(math.floor(runsPlayed), TUTORIAL.FULL_GUIDANCE_RUNS)
+		else 0
+	local prior = math.max(TutorialRules.GetRunsStarted(mask), settled)
+	local nextCount = math.min(prior + 1, TUTORIAL.FULL_GUIDANCE_RUNS)
+	return bit32.replace(mask, nextCount, TUTORIAL.RUNS_STARTED_FIRST_BIT, TUTORIAL.RUNS_STARTED_BIT_WIDTH), prior
+end
+
+-- Full tutorial marks for a player's first runs, given the runs started before this one.
+function TutorialRules.IsFullGuidance(priorRuns: number): boolean
+	return priorRuns ~= priorRuns or priorRuns < TUTORIAL.FULL_GUIDANCE_RUNS
+end
+
+function TutorialRules.IsDayOneLessonsDone(mask: number): boolean
+	return bit32.band(mask, TUTORIAL.DAY_ONE_LESSONS_DONE_BIT) ~= 0
+end
+
+function TutorialRules.RecordDayOneLessonsDone(mask: number): (number, boolean)
+	if TutorialRules.IsDayOneLessonsDone(mask) then
+		return mask, false
+	end
+	return bit32.bor(mask, TUTORIAL.DAY_ONE_LESSONS_DONE_BIT), true
+end
+
+-- The server's own check before saving the lessons: their payoffs could have happened.
+function TutorialRules.CanCompleteDayOneLessons(
+	braceletAcquired: boolean,
+	generatorLevel: number,
+	oxygenTier: number
+): boolean
+	return braceletAcquired
+		and generatorLevel == generatorLevel
+		and generatorLevel >= TUTORIAL.DAY_ONE_LESSONS.REQUIRED_GENERATOR_LEVEL
+		and oxygenTier == oxygenTier
+		and oxygenTier > 0
 end
 
 function TutorialRules.FirstIncompleteStep(mask: number): number
@@ -314,7 +360,7 @@ function TutorialRules.MigratePersistedRecord(
 	local normalizedVersion = math.max(1, math.floor(version))
 	local normalizedCompletedMask =
 		bit32.band(math.max(0, math.floor(completedMask)), TUTORIAL.LEGACY_ALL_COMPLETED_MASK)
-	local normalizedObservedMask = bit32.band(math.max(0, math.floor(observedMask)), TUTORIAL.OBSERVED_ALL_MASK)
+	local normalizedObservedMask = bit32.band(math.max(0, math.floor(observedMask)), TUTORIAL.SAVED_OBSERVED_MASK)
 	local completedFirstContact = firstContactComplete == true
 
 	if normalizedVersion <= TUTORIAL.LEGACY_VERSION then
@@ -330,7 +376,7 @@ function TutorialRules.MigratePersistedRecord(
 		if status == "Completed" or status == "Skipped" then
 			-- Terminal V2 players have already completed the old onboarding and must
 			-- not be forced back into any personal guidance after migration.
-			normalizedObservedMask = TUTORIAL.OBSERVED_ALL_MASK
+			normalizedObservedMask = bit32.bor(normalizedObservedMask, TUTORIAL.OBSERVED_ALL_MASK)
 		elseif bit32.band(normalizedCompletedMask, 2) ~= 0 then
 			-- The old weapon-collection objective proves crafting competence only;
 			-- it does not prove collection, ownership, or equipment knowledge.
@@ -362,7 +408,7 @@ function TutorialRules.MigratePersistedRecord(
 		Version = normalizedVersion,
 		Status = status,
 		CompletedMask = normalizedCompletedMask,
-		ObservedMask = bit32.band(normalizedObservedMask, TUTORIAL.OBSERVED_ALL_MASK),
+		ObservedMask = bit32.band(normalizedObservedMask, TUTORIAL.SAVED_OBSERVED_MASK),
 		FirstContactComplete = completedFirstContact,
 	}
 end

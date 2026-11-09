@@ -23,6 +23,7 @@ local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local GuidanceTrailRules = require(ReplicatedStorage.Shared.Modules.GuidanceTrailRules)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
+local useDayOneLessons = require(script.Parent.DayOneLessons)
 local e = React.createElement
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 local HINTS = TUTORIAL.HINTS
@@ -1124,6 +1125,11 @@ local function AdaptiveGuidance(props: any)
 	local contextTarget, setContextTarget =
 		React.useState({ instance = nil, kind = nil, inView = false } :: GuidanceTarget)
 	local observedMask, setObservedMask = React.useState(0)
+	-- The server leaves the mask unset until the profile loads; until then the lessons can't
+	-- tell a returning player from a new one.
+	local observedKnown, setObservedKnown = React.useState(false)
+	-- Set by the server once this run is counted; a player of unknown standing gets full marks.
+	local savedFullGuidance, setSavedFullGuidance = React.useState(true)
 	local fighterEngaged, setFighterEngaged = React.useState(false)
 	local openingState, setOpeningState = React.useState({} :: any)
 	local selectedCoalNodeRef = React.useRef(nil)
@@ -1139,17 +1145,36 @@ local function AdaptiveGuidance(props: any)
 	} :: TelemetryState)
 	local objectiveTextRef = React.useRef(nil :: string?)
 	local objectiveStepRef = React.useRef(nil :: string?)
+	local stalledKey, setStalledKey = React.useState("")
+	local lessons = useDayOneLessons(
+		props.helpRequested == true and observedKnown and props.phase == GameConfig.RUN_OPENING.PHASES.NORMAL_RUN,
+		props.visible ~= true
+			or props.blocked == true
+			or openingState.raidThreat == true
+			or openingState.oxygenUrgent == true,
+		observedMask
+	)
+	local lessonStep: string? = lessons.step
 
 	React.useEffect(function()
 		local maskAttribute = TUTORIAL.CLIENT_OBSERVED_MASK_ATTRIBUTE_NAME
+		local fullGuidanceAttribute = TUTORIAL.CLIENT_FULL_GUIDANCE_ATTRIBUTE_NAME
 		local function refreshObserved()
 			local maskValue = localPlayer:GetAttribute(maskAttribute)
 			setObservedMask(if type(maskValue) == "number" then math.max(0, math.floor(maskValue)) else 0)
+			setObservedKnown(type(maskValue) == "number")
+		end
+		local function refreshFullGuidance()
+			setSavedFullGuidance(localPlayer:GetAttribute(fullGuidanceAttribute) ~= false)
 		end
 		refreshObserved()
+		refreshFullGuidance()
 		local maskConnection = localPlayer:GetAttributeChangedSignal(maskAttribute):Connect(refreshObserved)
+		local fullGuidanceConnection =
+			localPlayer:GetAttributeChangedSignal(fullGuidanceAttribute):Connect(refreshFullGuidance)
 		return function()
 			maskConnection:Disconnect()
+			fullGuidanceConnection:Disconnect()
 		end
 	end, {})
 
@@ -1276,6 +1301,30 @@ local function AdaptiveGuidance(props: any)
 						selectedCoalNodeRef.current = openingTarget:GetAttribute("NodeId")
 					end
 				end
+			elseif props.phase == phases.NORMAL_RUN and lessonStep ~= nil then
+				if lessonStep == "StoreOre" then
+					-- A loose piece to store if one is near, else ore to mine for one.
+					local grinderItems = GameConfig.CRAFTING.GRINDER.ITEMS
+					openingTarget = findNearest(
+						CollectionService:GetTagged("WorldItem"),
+						function(item: Instance): boolean
+							local itemType = item:GetAttribute("ItemType")
+							return type(itemType) == "string"
+								and grinderItems[itemType] ~= nil
+								and isLooseWorldItem(item)
+						end,
+						HINTS.CONTEXT_HELP_RADIUS_STUDS
+					)
+					if openingTarget == nil then
+						openingTarget = findNearest(CollectionService:GetTagged("OreNode"))
+					end
+					targetKind = "Ore"
+				elseif lessonStep == "OxygenCapacity" then
+					openingTarget, targetKind = getCraftStation(GameConfig.CRAFTING.FABRICATOR_NAME), "Fabricator"
+				elseif lessonStep ~= "LeaveShield" then
+					-- Fuel and the way back into the shield both lead to the generator.
+					openingTarget, targetKind = getGeneratorGuidanceTarget(), "GeneratorIntake"
+				end
 			end
 			if cancelled then
 				return
@@ -1303,7 +1352,7 @@ local function AdaptiveGuidance(props: any)
 			})
 			local nextContextTarget: Instance? = nil
 			local nextContextKind: OpeningCueArbiter.TargetKind? = nil
-			if props.phase == phases.NORMAL_RUN and pickaxeClaimed and braceletStep == nil then
+			if props.phase == phases.NORMAL_RUN and pickaxeClaimed and braceletStep == nil and lessonStep == nil then
 				nextContextTarget, nextContextKind = findContextTarget(observedMask, HINTS.CONTEXT_HELP_RADIUS_STUDS)
 			end
 			setContextTarget({
@@ -1324,7 +1373,7 @@ local function AdaptiveGuidance(props: any)
 				task.cancel(refreshThread)
 			end
 		end
-	end, { props.phase, props.phaseStartedAt, props.helpRequested, props.blocked, observedMask })
+	end, { props.phase, props.phaseStartedAt, props.helpRequested, props.blocked, observedMask, lessonStep or false })
 
 	local phaseElapsed = if type(props.phaseStartedAt) == "number"
 		then math.max(0, props.now - props.phaseStartedAt)
@@ -1345,6 +1394,7 @@ local function AdaptiveGuidance(props: any)
 		pickaxeClaimed = openingState.pickaxeClaimed,
 		oxygenUrgent = openingState.oxygenUrgent,
 		raidThreat = openingState.raidThreat,
+		lessonStep = lessonStep,
 	})
 	local cueTarget = if cue ~= nil and string.sub(cue.id, 1, 7) ~= "Context"
 		then target.instance
@@ -1355,14 +1405,39 @@ local function AdaptiveGuidance(props: any)
 	local telemetrySignature = if telemetryCueId ~= nil and cue ~= nil
 		then `{telemetryCueId}:{hintTier}:{cue.targetPresentation}:{if helpRequested then "Help" else "Automatic"}`
 		else ""
+	local fullGuidance = props.fullGuidance ~= false and savedFullGuidance
+	local isLessonCue = cue ~= nil and string.sub(cue.id, 1, 6) == "Lesson"
 	local objective = HUDNotificationSources.Objective(
 		if cue ~= nil and cue.instruction ~= nil then cue.id else nil,
 		props.phase,
 		openingState.pickaxeClaimed == true,
-		openingState.braceletCoal or 0
+		openingState.braceletCoal or 0,
+		lessons.stored
 	)
+	-- A finished lesson whose card a pause cleared (low oxygen, a raid) doesn't pop its card
+	-- again just before its payoff; a card a blocker kept (a menu) stays for its done mark.
+	if isLessonCue and lessons.payoffPending and objectiveStepRef.current == nil then
+		objective = nil
+	end
+	-- A returning player's opening cards take their slot without the centre pop. Lessons run
+	-- once per player, so theirs always pop.
+	if objective ~= nil and not fullGuidance and not isLessonCue then
+		objective.spotlight = false
+	end
 	local objectiveText = if objective ~= nil then objective.text else nil
 	local objectiveStep = if objective ~= nil then objective.step else nil
+	-- A finished lesson's card shows its done mark with the count completed.
+	local lessonDoneObjective = if lessons.completedCueId ~= nil
+		then HUDNotificationSources.Objective(
+			lessons.completedCueId,
+			props.phase,
+			true,
+			0,
+			TUTORIAL.DAY_ONE_LESSONS.STORE_ORE_COUNT
+		)
+		else nil
+	local lessonDoneStep = if lessonDoneObjective ~= nil then lessonDoneObjective.step else nil
+	local lessonDoneText = if lessonDoneObjective ~= nil then lessonDoneObjective.text else nil
 	local objectiveDependencies: { string | boolean } = {
 		objectiveText or "",
 		props.visible == true,
@@ -1398,16 +1473,19 @@ local function AdaptiveGuidance(props: any)
 		end
 		local braceletEquipped = localPlayer:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME)
 			== true
+		local lessonFinished = previousStep ~= nil and previousStep == lessonDoneStep and previousStep ~= objectiveStep
 		local finished = previousText ~= nil
 			and (
 				HUDNotificationSources.IsObjectiveProgress(previousStep, objectiveStep)
 				or (previousStep == FINAL_OBJECTIVE_STEP and braceletEquipped)
+				or lessonFinished
 			)
 		if not finished then
 			showNext()
 			return noop
 		end
-		HUDNotifications.Update("objective", HUDNotificationSources.ObjectiveDone(previousText :: string))
+		local doneText = if lessonFinished and lessonDoneText ~= nil then lessonDoneText else previousText :: string
+		HUDNotifications.Update("objective", HUDNotificationSources.ObjectiveDone(doneText))
 		SoundCues.play(GUIDANCE_STYLE.STEP_DONE_SOUND)
 		local nextThread = task.delay(GUIDANCE_STYLE.STEP_DONE_SECONDS, showNext)
 		return function(): ()
@@ -1477,10 +1555,29 @@ local function AdaptiveGuidance(props: any)
 		return noop
 	end, telemetryDependencies)
 
+	-- A step stalls when it shows this long with no progress (no new step and no new count).
+	local stallKey = if cue ~= nil then `{cue.id}|{objectiveText or ""}` else ""
+	React.useEffect(function(): () -> ()
+		if stallKey == "" then
+			return noop
+		end
+		local stallThread = task.delay(HINTS.NO_PROGRESS_SECONDS, function(): ()
+			setStalledKey(stallKey)
+		end)
+		return function(): ()
+			if coroutine.status(stallThread) == "suspended" then
+				task.cancel(stallThread)
+			end
+		end
+	end, { stallKey })
+	-- A player's first runs get the marks at once on opening steps. Lessons, and every step for
+	-- a returning player, get them only on a stall, so nobody is nagged.
+	local marksAllowed = (stallKey ~= "" and stalledKey == stallKey) or (fullGuidance and not isLessonCue)
+
 	-- Every cue with a world target gets the full set of marks: a highlight and an arrow on
 	-- each target, and the edge chevron when none is on screen. "Highlight" and "EdgeChevron"
 	-- only differ in what the arbiter reports for telemetry.
-	local showTarget = cue ~= nil and cue.targetPresentation ~= "None" and cueTarget ~= nil
+	local showTarget = marksAllowed and cue ~= nil and cue.targetPresentation ~= "None" and cueTarget ~= nil
 	local isContextCue = cue ~= nil and string.sub(cue.id, 1, 7) == "Context"
 	local singleTarget: { Instance } = React.useMemo(function(): { Instance }
 		return if cueTarget ~= nil then { cueTarget } else EMPTY_INSTANCES
@@ -1557,7 +1654,7 @@ local function AdaptiveGuidance(props: any)
 		Trail = if showTarget and cueTarget ~= nil then e(GroundTrail, { target = cueTarget }) else nil,
 		Interact = e(InteractPulse, {
 			reducedMotion = props.reducedMotion,
-			visible = cue ~= nil and cue.pulseInteract,
+			visible = marksAllowed and cue ~= nil and cue.pulseInteract,
 		}),
 	})
 end

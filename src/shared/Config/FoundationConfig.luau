@@ -40,6 +40,16 @@ local FoundationConfig = {
 		LEGACY_ALL_COMPLETED_MASK = 127,
 		OBSERVED_ALL_MASK = 2047,
 		FIRST_CONTACT_OBSERVATION_BIT = 512,
+		-- The saved observation mask also carries Part 2 progress above the observation bits
+		-- (docs/specs/tutorial-overhaul.md, "Data saved"): one bit for the Day 1 lessons, and a
+		-- two-bit count of runs started, capped at FULL_GUIDANCE_RUNS.
+		DAY_ONE_LESSONS_DONE_BIT = 2048,
+		RUNS_STARTED_FIRST_BIT = 12,
+		RUNS_STARTED_BIT_WIDTH = 2,
+		SAVED_OBSERVED_MASK = 16383,
+		-- A player's first runs get the full tutorial marks; later runs get them only on a stall.
+		FULL_GUIDANCE_RUNS = 2,
+		CLIENT_FULL_GUIDANCE_ATTRIBUTE_NAME = "FoundationTutorialFullGuidance",
 		REWARD_GRANT_ID = "TutorialV1",
 		FIRST_CONTACT_RECEIPT_KIND = "TutorialFirstContact",
 		FIRST_CONTACT_RECEIPT_VERSION = 1,
@@ -119,6 +129,42 @@ local FoundationConfig = {
 			TRAIL_RAY_DEPTH_STUDS = 40,
 			TRAIL_REFRESH_SECONDS = 0.25,
 			TRAIL_FOLDER_NAME = "AdaptiveGuidanceTrail",
+		},
+		-- Day 1 lessons (docs/specs/tutorial-overhaul.md, Part 2; DayOneLessonRules). Card and
+		-- payoff copy lives in HUDConfig.NOTIFICATIONS.COPY.
+		DAY_ONE_LESSONS = {
+			STORE_ORE_COUNT = 2,
+			REQUIRED_GENERATOR_LEVEL = 2,
+			-- The next lesson's card waits this long after a payoff pops, so the payoff is read.
+			PAYOFF_SECONDS = 4,
+			-- The finished lessons are sent again if the save hasn't shown up this long after,
+			-- up to this many sends in a run.
+			COMPLETE_RETRY_SECONDS = 5,
+			COMPLETE_MAX_SENDS = 3,
+			-- Lesson marks (highlight, arrow, trail) show only after HINTS.NO_PROGRESS_SECONDS
+			-- without progress, so a player who ignores a lesson isn't nagged.
+			-- The payoff's highlight on the dome, in the guidance colour: it fades in and out.
+			DOME_PULSE_SECONDS = 0.8,
+			DOME_PULSE_FILL_TRANSPARENCY = 0.8,
+			-- The fuel payoff flashes the generator panel's fuel bar to the tutorial colour and
+			-- back this many extra times (TweenInfo repeat count).
+			PANEL_FLASH_SECONDS = 0.25,
+			PANEL_FLASH_REPEATS = 2,
+			-- Which payoffs point at which HUD piece (HUDVitals, HUDHotbar).
+			OXYGEN_BAR_PAYOFFS = table.freeze({ DomeAirOutside = true, DomeAirInside = true, OxygenCapacity = true }),
+			BRACELET_SLOT_PAYOFFS = table.freeze({ StoreOre = true }),
+			-- The generator level 2 payoff turns the camera toward the new area's edge for this
+			-- long (CameraModeController.TryFocusMoment; any input ends it early).
+			REVEAL_FOCUS_SECONDS = 2.5,
+			-- Replicated state the lessons and the server check read.
+			GENERATOR_MARKER_NAME = "GeneratorMarker",
+			GENERATOR_LEVEL_ATTRIBUTE_NAME = "Level",
+			INSIDE_SHIELD_ATTRIBUTE_NAME = "IsInsideShield",
+			SACK_COUNT_ATTRIBUTE_NAME = "SackCount",
+			SACK_CAPACITY_ATTRIBUTE_NAME = "SackCapacity",
+			SHIELD_VISUAL_NAME = "ShieldVisual",
+			EXPLORATION_CENTER_ATTRIBUTE_NAME = "ExplorationCenter",
+			EXPLORATION_RADIUS_ATTRIBUTE_NAME = "ExplorationRadius",
 		},
 		CRAFTING_RECIPE_LOCK_ATTRIBUTE_NAME = "TutorialCraftingRecipeLock",
 		CLIENT_STATUS_ATTRIBUTE_NAME = "FoundationTutorialStatus",

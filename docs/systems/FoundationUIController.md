@@ -213,3 +213,43 @@ Part 1 of [tutorial-overhaul](../specs/tutorial-overhaul.md), approved in chat o
 - **Headless only:** `GeneratorConstructionCameraActive` stays true because the construction camera ends on a client tween, so the whole HUD stays hidden and the card can't update. Clearing the attribute on the client let the queued step show. Real play doesn't hit this.
 
 **Still (verify) with a visible screen:** the pulsing outline and the card's pop and glide motion, its position and layering on phone, tablet and desktop, the ✅ glyph in the artist's font, the confirm sound, and how the trail looks.
+
+## Tutorial overhaul Part 2 (2026-11-08)
+
+Part 2 of [tutorial-overhaul](../specs/tutorial-overhaul.md) ("Day 1 lessons" and "Returning players"), started in chat on 2026-11-08 ("Start Part 2"). Sources: [DayOneLessonRules](../../src/shared/Modules/DayOneLessonRules.luau), [DayOneLessons](../../src/shared/UI/Foundation/DayOneLessons.luau), [AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau), [OpeningCueArbiter](../../src/shared/Modules/OpeningCueArbiter.luau), [HUDNotificationSources](../../src/shared/UI/HUDNotificationSources.luau), [GuidancePayoffs](../../src/shared/UI/GuidancePayoffs.luau), [LessonPayoffController](../../src/client/Controllers/LessonPayoffController.luau), `FOUNDATION.TUTORIAL.DAY_ONE_LESSONS` in [FoundationConfig](../../src/shared/Config/FoundationConfig.luau), and the lesson copy in `NOTIFICATIONS.COPY` in [HUDConfig](../../src/shared/Config/HUDConfig.luau).
+
+- **The lessons.** Once the bracelet is on (`OpeningBraceletAcquired`, or `SackCapacity > 0`) and Guide Me is on, `DayOneLessons` polls replicated state every 0.25 s and runs `DayOneLessonRules`:
+
+  | Lesson | Card | Done when | Payoff |
+  |---|---|---|---|
+  | StoreOre | "Store Ore 0/2" | `SackCount` ≥ 2 | "Carry More per Trip", bracelet slot bump |
+  | FuelGenerator | "Fuel the Generator" | a `GeneratorFuelBurst` packet (anyone's delivery) | "Fuel Keeps the Shield Up", shield pulse, fuel bar flash |
+  | DomeAir | "Step Outside", then "Return to Shield" | `IsInsideShield` false, then true | "Air Drains Outside", then "The Shield Is Your Air", oxygen bar flash |
+  | GeneratorLevel | "Fill the Generator" | marker `Level` ≥ 2 | "New Area Unlocked", camera turns toward the new edge |
+  | OxygenCapacity | "Craft Oxygen Capacity" | `OxygenCapacityTier` > 0 | "Explore Farther", oxygen bar flash |
+  | RaidWarning | none | a raid starts (`RaidState` Warning to Intermission) | "Aliens Attack Every 2 Days — Defend the Shield!" |
+
+  The copy says "Shield", not "dome", because every other HUD string does.
+- **Flow.** A lesson whose action already happened when it comes up is skipped silently (two stored items, level 2, an oxygen tier). Actions still count while the lessons are paused (a blocking screen, a raid, or oxygen at the low-warning ratio), but the payoff waits until nothing pauses them. With Guide Me off, the lessons stop until it is back on. A finished card shows its done mark with the full count ("Store Ore 2/2 ✅") and `ui_confirm`. 0.7 s later the payoff pops at the centre as a timed "Good" notice, and its HUD and world effects fire through `GuidancePayoffs`. The next card comes `PAYOFF_SECONDS` (4) after the payoff.
+- **The raid lesson's payoff shows after the raid.** Guidance is blocked from the raid warning on (`raidInterrupting` in FoundationApp), so the payoff waits for the raid to end rather than covering the raid banner. The spec placed it at the warning.
+- **Marks only on a stall.** A lesson's highlight, arrow, trail and chevron show only after `HINTS.NO_PROGRESS_SECONDS` (12) on the same card and count. Targets: a loose grindable piece within 80 studs (else the nearest ore node) for StoreOre, the generator for fuel, level and the way back in, the fabricator for oxygen. "Step Outside" has no target.
+- **Saving.** When every lesson is done, the client sends `TutorialCommand` action `CompleteDayOneLessons` (7). It sends again every `COMPLETE_RETRY_SECONDS` (5) until the saved bit arrives, at most `COMPLETE_MAX_SENDS` (3) times a run. [TutorialProgressSystem](TutorialProgressSystem.md) checks its own state before saving the `DAY_ONE_LESSONS_DONE_BIT`. A player with that bit never sees the lessons again. The lessons wait until the server has published the saved mask (the attribute is unset until the profile loads), so a returning player never sees them while loading. Leaving mid-run restarts the lessons on rejoin, skipping what is already true.
+- **Pending payoffs.** A payoff waits in a queue drained by the 0.25 s loop: it shows after the done mark, waits out a pause that starts in the meantime, and is dropped if Guide Me is turned off. If a pause (low oxygen) cleared a finished lesson's card, the card doesn't pop again before its payoff.
+- **Returning players.** The server counts each run once per player and publishes `FoundationTutorialFullGuidance`: true while the runs started before this one are under `FULL_GUIDANCE_RUNS` (2), and unset (treated as full) until the run is counted. On a later run, opening steps keep their card but don't pop at the centre, and their marks show only on a stall. Lessons always pop, since they run once per player.
+- **Payoff effects.**
+  - The bracelet slot (hotbar slot 2) and the oxygen bar's icon play the `ATTENTION` scale bump, and the oxygen fill flashes the tutorial colour (skipped while the bar is low).
+  - The generator panel's fuel bar flashes the tutorial colour (`GeneratorStatusPanel:Flash`).
+  - The shield gets a client-only `Highlight` in the tutorial colour for `DOME_PULSE_SECONDS`.
+  - Level 2 turns the camera with `CameraModeController.TryFocusMoment` toward the exploration edge in the direction the player looks, for `REVEAL_FOCUS_SECONDS` (2.5). Any input ends it. It respects reduced motion, crafting and the other focus-moment guards. This is a turn, not the spec's fly-over sweep.
+  - Reduced motion skips every pulse.
+
+**Checks (offline, 2026-11-08):**
+- `node tools/expedition-integration/run-rules-tests.mjs DayOneLessonRulesTests`: 55 checks of the lesson state machine, the lessons bit and the run counter (also in the default rules run and `verify.mjs`).
+- `node tools/onboarding/run-day-one-lessons-tests.mjs` (new, in `verify.mjs`): 29 checks of the production `DayOneLessons` hook with the real config and rules. It covers the done-mark delay, a held payoff, Guide Me off, the last payoff before the save, and save retries.
+- `node tools/onboarding/run-target-arrow-tests.mjs`: 165 checks, including marks only on a stall for lessons and for returning players (driven by the server attribute).
+- The notification source (436) and Foundation objective harnesses cover the lesson cards, payoffs, done marks, the held card and quiet-mode pops. The hotbar (646), vitals (1016) and generator panel (32) harnesses cover the payoff pulses.
+- `node tools/onboarding/verify.mjs`, every `tools/hud/run-*.mjs` and the full rules run pass.
+- luau-lsp shows no new diagnostics on the changed files.
+- **Reviews:** a fresh reviewer found no save corruption. It did find that lessons could start before a rejoining player's data loaded, that the save was never retried, that payoffs fired after Guide Me went off, and that settled runs alone left early leavers on full guidance. A second pass confirmed those were fixed. It also found the last payoff could be lost when the save landed first; the save now waits for it.
+
+**Not playtested.** Studio wasn't used in this session. Still (verify) in Studio: the whole lesson run with a visible screen on phone, tablet and desktop; the shield highlight seen from inside the dome; the camera turn; the bracelet slot, oxygen and fuel bar pulses; and a returning profile's quiet third run.

@@ -541,6 +541,17 @@ Sources: [approved spec](../specs/new-game-hud.md#notifications),
 
   Only the tutorial's opening steps use this; see
   [FoundationUIController](FoundationUIController.md#tutorial-overhaul-part-1-2026-11-08).
+- Lesson payoffs (2026-11-08, tutorial overhaul Part 2): the Day 1 lessons pop
+  their cards and a timed "lesson-payoff" notice through the same spotlight.
+  [GuidancePayoffs](../../src/shared/UI/GuidancePayoffs.luau) fires each payoff
+  id; [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau) bumps the storage slot
+  (`LOADOUT.STORAGE_SLOT`) for `StoreOre`, and
+  [HUDVitals](../../src/client/UI/HUD/HUDVitals.luau) flashes the oxygen fill in
+  the tutorial colour and bumps its icon for the air payoffs
+  (`DAY_ONE_LESSONS.BRACELET_SLOT_PAYOFFS` and `OXYGEN_BAR_PAYOFFS`). Both use
+  the `ATTENTION` motion preset, skip reduced motion, and leave a low oxygen bar
+  alone. See
+  [FoundationUIController](FoundationUIController.md#tutorial-overhaul-part-2-2026-11-08).
 
 ## Hints (step 6)
 

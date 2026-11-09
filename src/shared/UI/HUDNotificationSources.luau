@@ -36,6 +36,12 @@ local objectiveSteps: { [string]: string } = {
 	BraceletCraftBracelet = "OBJECTIVE_CRAFT_BRACELET",
 	BraceletEquipBracelet = "OBJECTIVE_EQUIP_BRACELET",
 	BraceletWaitForBracelet = "OBJECTIVE_WAIT_BRACELET",
+	LessonStoreOre = "OBJECTIVE_LESSON_STORE_ORE",
+	LessonFuelGenerator = "OBJECTIVE_LESSON_FUEL",
+	LessonLeaveShield = "OBJECTIVE_LESSON_LEAVE_SHIELD",
+	LessonReturnShield = "OBJECTIVE_LESSON_RETURN_SHIELD",
+	LessonGeneratorLevel = "OBJECTIVE_LESSON_GENERATOR_LEVEL",
+	LessonOxygenCapacity = "OBJECTIVE_LESSON_OXYGEN",
 }
 -- The opening's steps in the order a player meets them. Moving to a later step means the
 -- earlier one is done; moving back (more coal needed) or to an unranked hint is not.
@@ -53,6 +59,22 @@ local objectiveOrder: { [string]: number } = {
 	OBJECTIVE_CRAFT_BRACELET = 8,
 	OBJECTIVE_WAIT_BRACELET = 8,
 	OBJECTIVE_EQUIP_BRACELET = 9,
+	-- Day 1 lessons. Each one ends with its own payoff, so these ranks only make them pop.
+	OBJECTIVE_LESSON_STORE_ORE = 10,
+	OBJECTIVE_LESSON_FUEL = 11,
+	OBJECTIVE_LESSON_LEAVE_SHIELD = 12,
+	OBJECTIVE_LESSON_RETURN_SHIELD = 13,
+	OBJECTIVE_LESSON_GENERATOR_LEVEL = 14,
+	OBJECTIVE_LESSON_OXYGEN = 15,
+}
+-- Lesson payoff id -> the COPY key of its text.
+local payoffCopy: { [string]: string } = {
+	StoreOre = "PAYOFF_STORE_ORE",
+	FuelGenerator = "PAYOFF_FUEL",
+	DomeAirOutside = "PAYOFF_LEAVE_SHIELD",
+	DomeAirInside = "PAYOFF_RETURN_SHIELD",
+	GeneratorLevel = "PAYOFF_GENERATOR_LEVEL",
+	OxygenCapacity = "PAYOFF_OXYGEN",
 }
 local coalSteps: { [string]: boolean } = {
 	OBJECTIVE_MINE_COAL = true,
@@ -83,7 +105,14 @@ function Sources.TouchAction(source: string, reason: string?, touchEnabled: bool
 	return if text ~= nil then message(config.KEY_PREFIX .. source, text, "Problem", config.LIFETIME_SECONDS) else nil
 end
 
-function Sources.Objective(cueId: string?, phase: string?, pickaxeClaimed: boolean, coal: number): Message?
+-- `stored` is the bracelet's item count, for the store-ore lesson's count.
+function Sources.Objective(
+	cueId: string?,
+	phase: string?,
+	pickaxeClaimed: boolean,
+	coal: number,
+	stored: number?
+): Message?
 	local step = if cueId ~= nil then objectiveSteps[cueId] else nil
 	if cueId == "CollectPickaxe" and pickaxeClaimed then
 		step = "OBJECTIVE_WAIT_FOR_CREW"
@@ -106,6 +135,10 @@ function Sources.Objective(cueId: string?, phase: string?, pickaxeClaimed: boole
 	if coalSteps[step] then
 		local cost = GameConfig.BRACELET_ONBOARDING.COAL_COST
 		text = string.format(COPY.OBJECTIVE_COAL_PROGRESS, text, math.clamp(math.floor(coal), 0, cost), cost)
+	elseif step == "OBJECTIVE_LESSON_STORE_ORE" then
+		local goal = GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS.STORE_ORE_COUNT
+		local count = if type(stored) == "number" and stored == stored then stored else 0
+		text = string.format(COPY.OBJECTIVE_COAL_PROGRESS, text, math.clamp(math.floor(count), 0, goal), goal)
 	end
 	local value = message("objective", text, "Tip", nil)
 	value.step = step
@@ -125,6 +158,23 @@ function Sources.IsObjectiveProgress(previousStep: string?, nextStep: string?): 
 	local previousRank = if previousStep ~= nil then objectiveOrder[previousStep] else nil
 	local nextRank = if nextStep ~= nil then objectiveOrder[nextStep] else nil
 	return previousRank ~= nil and nextRank ~= nil and nextRank > previousRank
+end
+
+-- A Day 1 lesson's payoff: why the action the player just took matters.
+function Sources.LessonPayoff(payoffId: string): Message?
+	local text: string
+	if payoffId == "RaidWarning" then
+		text = string.format(COPY.PAYOFF_RAID, GameConfig.RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID)
+	else
+		local key = payoffCopy[payoffId]
+		if key == nil then
+			return nil
+		end
+		text = (COPY :: any)[key] :: string
+	end
+	local value = message("lesson-payoff", text, "Good", CONFIG.GOOD_SECONDS)
+	value.spotlight = true
+	return value
 end
 
 function Sources.Raid(enemiesRemaining: number): Message

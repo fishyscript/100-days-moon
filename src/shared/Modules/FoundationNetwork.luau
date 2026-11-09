@@ -41,6 +41,8 @@ local TutorialCommandAction = table.freeze({
 	OpenFieldManual = 5,
 	-- Retired with the returning-player choice sheet; never reuse this value.
 	Continue = 6,
+	-- The client finished the Day 1 lessons; the server checks its own state before saving.
+	CompleteDayOneLessons = 7,
 })
 
 local TutorialEntryMode = table.freeze({

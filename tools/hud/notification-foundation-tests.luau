@@ -214,6 +214,11 @@ effectsEnvironment.openingState = { pickaxeClaimed = false }
 effectsEnvironment.objectiveTextRef = { current = nil }
 effectsEnvironment.objectiveStepRef = { current = nil }
 effectsEnvironment.cue = { id = "RestoreEmergencyFuel", instruction = "LEGACY COPY" }
+-- Day 1 lessons and returning-player guidance (Part 2); first-run defaults.
+effectsEnvironment.lessons = { stored = 0, completedCueId = nil }
+effectsEnvironment.fullGuidance = true
+effectsEnvironment.isLessonCue = false
+effectsEnvironment.TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 -- Step cards: done mark + confirm sound on progress, then the next card after a delay.
 local sounds: { string } = {}
 local delayed: { { seconds: number, thread: thread } } = {}
@@ -364,6 +369,74 @@ expect(
 	operations[#operations][1] == "Clear" and operations[#operations][2] == "objective",
 	"No objective must clear its key"
 )
+-- Day 1 lessons: each card pops, counts in place, and shows its done mark with the full count
+-- when DayOneLessons reports it finished, before the card clears for the payoff.
+effectsEnvironment.cue = { id = "LessonStoreOre", instruction = "LEGACY COPY" }
+effectsEnvironment.isLessonCue = true
+effectsEnvironment.lessons = { stored = 0, completedCueId = nil }
+emitObjective()
+last("objective", "Tip", "Store Ore 0/2", nil)
+expect(published[#published].spotlight == true, "A lesson card must pop")
+effectsEnvironment.lessons = { stored = 1, completedCueId = nil }
+emitObjective()
+expect(
+	operations[#operations][1] == "Update" and operations[#operations][3] == "Store Ore 1/2",
+	"A stored piece must update the lesson count in place"
+)
+soundCount = #sounds
+effectsEnvironment.cue = nil
+effectsEnvironment.isLessonCue = false
+effectsEnvironment.lessons = { stored = 2, completedCueId = "LessonStoreOre" }
+emitObjective()
+expect(
+	operations[#operations][1] == "Update" and operations[#operations][3] == "Store Ore 2/2 \u{2705}",
+	"A finished lesson must show its done mark with the full count"
+)
+expect(#sounds == soundCount + 1, "A finished lesson plays the confirm sound")
+runDelayed()
+expect(
+	operations[#operations][1] == "Clear" and operations[#operations][2] == "objective",
+	"The card clears while the payoff is read"
+)
+effectsEnvironment.cue = { id = "LessonFuelGenerator", instruction = "LEGACY COPY" }
+effectsEnvironment.isLessonCue = true
+emitObjective()
+last("objective", "Tip", "Fuel the Generator", nil)
+expect(#delayed == 0, "A new lesson after the gap is not a finished step")
+-- Leaving a lesson card without finishing it (a raid pauses it) is not a done mark.
+soundCount = #sounds
+effectsEnvironment.cue = nil
+effectsEnvironment.isLessonCue = false
+emitObjective()
+expect(#sounds == soundCount and #delayed == 0, "A paused lesson is not finished")
+-- Coming back from that pause with the lesson already done doesn't pop its card again.
+count = #published
+effectsEnvironment.cue = { id = "LessonFuelGenerator", instruction = "LEGACY COPY" }
+effectsEnvironment.isLessonCue = true
+effectsEnvironment.lessons = { stored = 2, completedCueId = "LessonStoreOre", payoffPending = true }
+emitObjective()
+expect(#published == count, "A held lesson card must not pop again before its payoff")
+effectsEnvironment.cue = nil
+effectsEnvironment.isLessonCue = false
+effectsEnvironment.lessons = { stored = 2, completedCueId = "LessonFuelGenerator", payoffPending = false }
+emitObjective()
+expect(#published == count and #delayed == 0, "Its payoff follows without a second done mark")
+-- A returning player's opening cards take their slot without the centre pop; lessons still pop.
+effectsEnvironment.fullGuidance = false
+effectsEnvironment.cue = { id = "BraceletMineCoal", instruction = "LEGACY COPY" }
+emitObjective()
+expect(published[#published].spotlight == false, "A returning player's opening card must not pop")
+effectsEnvironment.cue = { id = "LessonOxygenCapacity", instruction = "LEGACY COPY" }
+effectsEnvironment.isLessonCue = true
+emitObjective()
+-- Leaving an opening step for a later one still marks it done first.
+runDelayed()
+last("objective", "Tip", "Craft Oxygen Capacity", nil)
+expect(published[#published].spotlight == true, "Lessons pop for returning players too")
+effectsEnvironment.cue = nil
+effectsEnvironment.isLessonCue = false
+effectsEnvironment.fullGuidance = true
+emitObjective()
 local timerThread: thread? = nil
 local completionVisible, completionPending = true, true
 local timerEnvironment: any = setmetatable({

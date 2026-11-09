@@ -77,13 +77,31 @@ local environment: any = setmetatable({
         return { LocalPlayer = localPlayer }
       end
       if name == "ReplicatedStorage" then
-        return { Shared = { Config = { HUDConfig = "HUDConfig", GameConfig = "GameConfig" } } }
+        return { Shared = { Config = { HUDConfig = "HUDConfig", GameConfig = "GameConfig" }, UI = { GuidancePayoffs = "GuidancePayoffs" } } }
       end
       error("Unexpected service in event-driven vitals: " .. name)
     end,
   },
 }, { __index = getfenv() })
-local modules: any = { GameConfig = GameConfig }
+-- Day 1 lesson payoffs (GuidancePayoffs), delivered synchronously for the tests.
+local guidancePayoffListeners: { (string) -> () } = {}
+local GuidancePayoffsStub = {
+	Connect = function(listener: (string) -> ()): () -> ()
+		table.insert(guidancePayoffListeners, listener)
+		return function(): ()
+			local index = table.find(guidancePayoffListeners, listener)
+			if index then
+				table.remove(guidancePayoffListeners, index)
+			end
+		end
+	end,
+	Fire = function(payoffId: string): ()
+		for _, listener in table.clone(guidancePayoffListeners) do
+			listener(payoffId)
+		end
+	end,
+}
+local modules: any = { GameConfig = GameConfig, GuidancePayoffs = GuidancePayoffsStub }
 local function moduleToken(name: string): any
   return setmetatable({ _path = name }, {
     __index = function(_self: any, key: string): any
@@ -585,6 +603,29 @@ expect(hungerIcon:FindFirstChild(HUDConfig.MOTION.SCALE_NAME).Scale == 1, "Reduc
 expect(activePulse(secondHunger) == nil, "Reduced motion must stop an in-flight repeating pulse")
 setValue("ReducedHudMotion", false)
 expect(activePulse(secondHunger) ~= nil, "Turning motion back on must resume the low pulse")
+-- Day 1 lesson payoffs about air flash the oxygen bar in the tutorial colour, then settle.
+GameConfig.FOUNDATION = {
+  TUTORIAL = {
+    GUIDANCE_STYLE = { COLOR = Color3.fromRGB(255, 212, 59) },
+    DAY_ONE_LESSONS = { OXYGEN_BAR_PAYOFFS = { DomeAirOutside = true, DomeAirInside = true, OxygenCapacity = true } },
+  },
+}
+setValue("Oxygen", 90)
+advance(HUDConfig.MOTION.VITAL_FILL.DURATION)
+local oxygenRestColor = secondOxygen.BackgroundColor3
+local tweensBeforePayoff = #TweenService.created
+GuidancePayoffsStub.Fire("StoreOre")
+expect(#TweenService.created == tweensBeforePayoff, "Other payoffs must leave the oxygen bar alone")
+GuidancePayoffsStub.Fire("DomeAirOutside")
+local oxygenFlash = nil
+for index = tweensBeforePayoff + 1, #TweenService.created do
+  local tween = TweenService.created[index]
+  if tween.instance == secondOxygen and tween.props.BackgroundColor3 ~= nil then oxygenFlash = tween end
+end
+expect(oxygenFlash ~= nil, "An air payoff must flash the oxygen fill")
+sameColor(oxygenFlash.props.BackgroundColor3, Color3.fromRGB(255, 212, 59), "The oxygen flash uses the tutorial colour")
+advance(HUDConfig.MOTION.ATTENTION.DURATION * (HUDConfig.MOTION.ATTENTION.REPEAT_COUNT + 1) * 2)
+sameColor(secondOxygen.BackgroundColor3, oxygenRestColor, "The oxygen flash must settle back")
 local beforeCleanup = registrationCount
 secondNumber.Parent = nil
 localPlayer:SetAttribute("Oxygen", 4)

@@ -6,12 +6,16 @@ local TweenService = game:GetService("TweenService")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Rules = require(ReplicatedStorage.Shared.Modules.GeneratorPanelRules)
 local STYLE = GameConfig.HUD.GENERATOR_BILLBOARD.STYLE
+local LESSONS = GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS
+local GUIDANCE_COLOR = GameConfig.FOUNDATION.TUTORIAL.GUIDANCE_STYLE.COLOR
 
 local GeneratorStatusPanel = {}
 export type State = Rules.State
 export type Panel = {
 	Root: Frame,
 	Update: (self: Panel, state: State) -> (),
+	-- A Day 1 lesson payoff: the fuel bar flashes in the tutorial colour.
+	Flash: (self: Panel) -> (),
 	Destroy: (self: Panel) -> (),
 }
 
@@ -121,6 +125,8 @@ function GeneratorStatusPanel.new(parent: Instance): Panel
 	dot.ScaleType = Enum.ScaleType.Fit
 	local status = label(root, "Status", STYLE.STATUS_LAYOUT, STYLE.STATUS_WEIGHT)
 	local fillTween: Tween? = nil
+	local flashTween: Tween? = nil
+	local fillColor = fill.BackgroundColor3
 	local popTween: Tween? = nil
 	local popConnection: RBXScriptConnection? = nil
 	local lastLevel: number? = nil
@@ -142,6 +148,11 @@ function GeneratorStatusPanel.new(parent: Instance): Panel
 			fillTween:Cancel()
 			fillTween = nil
 		end
+		if flashTween then
+			flashTween:Cancel()
+			flashTween = nil
+			fill.BackgroundColor3 = fillColor
+		end
 		clip.Size = UDim2.fromScale(lastRatio or 0, 1)
 		cancelPop()
 	end
@@ -162,7 +173,10 @@ function GeneratorStatusPanel.new(parent: Instance): Panel
 			caption.Text = state.mode
 			status.Text = presentation.statusText
 			dot.ImageColor3 = if state.active then STYLE.Green else STYLE.Red
-			fill.BackgroundColor3 = STYLE[presentation.fillTone]
+			fillColor = STYLE[presentation.fillTone]
+			if flashTween == nil then
+				fill.BackgroundColor3 = fillColor
+			end
 			root:SetAttribute("MissionControlGeneratorActive", state.active)
 			local reduced = Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true
 			if state.ratio ~= lastRatio then
@@ -203,6 +217,34 @@ function GeneratorStatusPanel.new(parent: Instance): Panel
 				end
 				lastLevel = state.level
 			end
+		end,
+		Flash = function(_self: Panel): ()
+			if destroyed or Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true then
+				return
+			end
+			if flashTween then
+				flashTween:Cancel()
+			end
+			fill.BackgroundColor3 = fillColor
+			local tween = TweenService:Create(
+				fill,
+				TweenInfo.new(
+					LESSONS.PANEL_FLASH_SECONDS,
+					Enum.EasingStyle.Sine,
+					Enum.EasingDirection.InOut,
+					LESSONS.PANEL_FLASH_REPEATS,
+					true
+				),
+				{ BackgroundColor3 = GUIDANCE_COLOR }
+			)
+			flashTween = tween
+			tween.Completed:Once(function(): ()
+				if flashTween == tween then
+					flashTween = nil
+					fill.BackgroundColor3 = fillColor
+				end
+			end)
+			tween:Play()
 		end,
 		Destroy = function(_self: Panel): ()
 			if destroyed then

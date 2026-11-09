@@ -70,6 +70,11 @@ local ores={}
 local renderStep=signal()
 local tasks={}
 local taskStub={wait=function()coroutine.yield()end,cancel=coroutine.close}
+-- Delayed callbacks wait for the test to run them (the stall timer, done marks).
+local delays={}
+function taskStub.delay(seconds,fn)
+ local thread=coroutine.create(fn);table.insert(delays,{seconds=seconds,thread=thread});return thread
+end
 function taskStub.spawn(fn)
  local thread=coroutine.create(fn);table.insert(tasks,thread)
  local ok,err=coroutine.resume(thread);assert(ok,err);return thread
@@ -115,10 +120,13 @@ function React.useMemo(fn,deps)local h=hook();if not same(h.deps,deps)then h.val
 function React.useEffect(fn,deps)
  local h=hook();if not same(h.deps,deps)then h.pending=fn;h.nextDeps=deps end
 end
+local lessonView={step=nil,stored=0,completedCueId=nil}
 local cache={React=React,Theme={Colors={}},MoonUIConfig={},FoundationNetwork={Packets={GuidanceCueTelemetry={send=function()end}}},
  Network={Packets={MeleeFeedback={listen=function()end,getListeners=function()return {}end}}},
  HUDNotifications={Clear=function()end,Update=function()end},HUDNotificationSources={Objective=function()return nil end,Publish=function()end},
- SoundCues={play=function()end}}
+ SoundCues={play=function()end},
+ -- Day 1 lessons: the tests set lessonView.step to drive a lesson cue.
+ DayOneLessons=function()return lessonView end}
 local loadModule
 loadModule=function(ref)
  local name=if type(ref)=='string' then ref else ref.Name
@@ -369,6 +377,40 @@ check(Trail.Layout(500,0,style,distances,transparencies)==style.TRAIL_MAX_SEGMEN
 check(Trail.Layout(0/0,0,style,distances,transparencies)==0 and Trail.Layout(math.huge,0,style,distances,transparencies)==0,'non-finite distances lay no dashes')
 check(Trail.Layout(style.TRAIL_MIN_DISTANCE_STUDS,0,style,distances,transparencies)==0,'the trail starts beyond the minimum distance')
 check(Trail.Layout(16,20,style,distances,transparencies)==0,'a target wider than the gap lays no dashes')
+-- Day 1 lessons: a lesson's marks wait for a stall, then point at its target.
+local function runStall()
+ local seconds=GameConfig.FOUNDATION.TUTORIAL.HINTS.NO_PROGRESS_SECONDS
+ local ran=false
+ for _,d in delays do
+  if d.seconds==seconds and coroutine.status(d.thread)=='suspended'then local ok,err=coroutine.resume(d.thread);assert(ok,err);ran=true end
+ end
+ return ran
+end
+local gameMap=instance('Folder',Workspace);Workspace[GameConfig.RAIDS.GAME_MAP_NAME]=gameMap
+local craftArea=instance('Folder',gameMap);gameMap[GameConfig.CRAFTING.CRAFT_AREA_NAME]=craftArea
+local fabricator=instance('Model',craftArea,vec(100,100,10));craftArea[GameConfig.CRAFTING.FABRICATOR_NAME]=fabricator
+localPlayer.attributes[GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME]=true
+props.reducedMotion=false;tagged={}
+lessonView={step='OxygenCapacity',stored=0,completedCueId=nil}
+table.clear(delays);refresh();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==0 and #visible('AdaptiveGuidanceChevron')==0,'a lesson shows no marks before a stall')
+check(select(2,trailDashes())==nil,'a lesson shows no trail before a stall')
+check(runStall(),'a lesson starts its stall timer');render();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==1,'a stalled lesson gets an arrow on its target')
+for _,v in allInstances do if v.Name=='AdaptiveGuidanceTargetHighlight' and v.Parent==Workspace and not v.destroyed then check(v.Adornee==fabricator,'the lesson highlight marks the fabricator')end end
+lessonView={step='LeaveShield',stored=0,completedCueId=nil}
+table.clear(delays);refresh();renderStep.Fire()
+check(runStall(),'a lesson with no target still stalls');render();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==0 and #visible('AdaptiveGuidanceChevron')==0,'stepping outside has nothing to point at')
+-- A returning player's opening steps are quiet until they stall.
+lessonView={step=nil,stored=0,completedCueId=nil}
+localPlayer.attributes[GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME]=false
+localPlayer:SetAttribute(GameConfig.FOUNDATION.TUTORIAL.CLIENT_FULL_GUIDANCE_ATTRIBUTE_NAME,false);tagged={loose(100,100,10)}
+table.clear(delays);refresh();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==0,'a returning player gets no marks before a stall')
+check(runStall(),'a returning player stall starts');render();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==1,'a stalled returning player gets the marks')
+localPlayer:SetAttribute(GameConfig.FOUNDATION.TUTORIAL.CLIENT_FULL_GUIDANCE_ATTRIBUTE_NAME,nil);table.clear(delays)
 props.phase=GameConfig.RUN_OPENING.PHASES.COLLECT_PICKAXES;render()
 check(#find('AdaptiveGuidanceTargetArrow')==0,'unconfigured cue must never mount arrows')
 unmount(root)

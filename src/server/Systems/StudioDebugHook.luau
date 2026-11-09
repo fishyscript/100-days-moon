@@ -624,6 +624,77 @@ end
 
 -- Only StartRaid needs an idle director. Day boundaries cross running raids naturally:
 -- a waiting raid re-reads the banner deadline and the queue keeps the higher-day raid.
+-- One fuel item carried into the generator through the ordinary drag, so the intake's own
+-- accept path runs (fuel credit, the GeneratorFuelBurst packet, tutorial observations). It
+-- takes the nearest loose fuel item, or spawns one emergency fuel cell when there is none.
+local function deliverFuelItem(job: Job): string
+	if ShieldGenerator.IsFuelIntakeBlocked() then
+		error("FuelBlocked:NearbyAliens", 0)
+	end
+	local intake = ShieldGenerator.GetFuelIntakeCFrame()
+	local player, root = getParticipant(true)
+	if not player or not root then
+		error("FuelBlocked:NoEligibleParticipant", 0)
+	end
+	local character = player.Character
+	if not intake or not character then
+		error("WaitingForIntakeOrCharacter", 0)
+	end
+	-- Keep the ordinary drag's distance check: stand at the camp's recovery point if far.
+	if (root.Position - intake.Position).Magnitude > GameConfig.WORLD_ITEMS.MAX_DRAG_DISTANCE then
+		local recovery = RunOpeningSystem.GetRecoveryCFrame(character)
+		if recovery == nil then
+			error("FuelBlocked:NoSafeCarryPosition", 0)
+		end
+		character:PivotTo(recovery)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+	end
+	local item: BasePart? = nil
+	local nearest = math.huge
+	for _, instance in WorldItemSystem.GetWorldItemsContainer():GetChildren() do
+		local handle = WorldItemSystem.ResolveItemHandle(instance)
+		local fuelValue = if handle then handle:GetAttribute("FuelValue") else nil
+		if
+			handle
+			and type(fuelValue) == "number"
+			and fuelValue > 0
+			and handle:GetAttribute("State") == "World"
+			and handle:GetAttribute("DragOwnerUserId") == 0
+		then
+			local distance = (handle.Position - root.Position).Magnitude
+			if distance < nearest then
+				item, nearest = handle, distance
+			end
+		end
+	end
+	if item == nil then
+		item = WorldItemSystem.SpawnItem(OPENING.EMERGENCY_FUEL.ITEM_TYPE, root.Position, player)
+	end
+	local fuel = item
+	if fuel == nil then
+		error("FuelSpawnRefused", 0)
+	end
+	checkJob(job)
+	if not WorldItemSystem.SetItemCFrame(fuel, root.CFrame) then
+		error("FuelMoveRefused", 0)
+	end
+	local acquired, dragRevision, reason = WorldItemSystem.TryBeginDrag(player, fuel)
+	if not acquired then
+		error(`FuelPickupRefused:{reason}`, 0)
+	end
+	-- No yield between pickup and release, as for the opening's corpses.
+	WorldItemSystem.EndDrag(player, dragRevision, intake.Position)
+	local deadline = os.clock() + CONFIG.FUEL_CONSUME_WAIT_SECONDS
+	while fuel:IsDescendantOf(Workspace) and os.clock() < deadline do
+		task.wait(CONFIG.POLL_SECONDS)
+	end
+	if fuel:IsDescendantOf(Workspace) then
+		error("FuelNotConsumed:ObstructedOrOutsideIntake", 0)
+	end
+	return `Level={ShieldGenerator.GetLevel()}:Fuel={math.floor(ShieldGenerator.GetFuelPercent() + 0.5)}`
+end
+
 local function normalRunRejection(checkRaid: boolean): string?
 	if RunOpeningSystem.GetPhase() ~= PHASES.NORMAL_RUN or not DayCycle.HasCompletedOpening() then
 		return "NotNormalRun"
@@ -693,6 +764,8 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 		end
 		assert(ShieldGenerator.AddFuel(command.argument :: number), "FuelRefused")
 		return `Level={ShieldGenerator.GetLevel()}:Fuel={math.floor(ShieldGenerator.GetFuelPercent() + 0.5)}`
+	elseif command.verb == "DeliverFuel" then
+		return deliverFuelItem(job)
 	elseif command.verb == "DrainShield" then
 		local rejected = normalRunRejection(false)
 		if rejected then

@@ -39,6 +39,7 @@ function Tests.Run(): TestReport
 			"AddFuel:5000",
 			"OpenCache",
 			"DrainShield",
+			"DeliverFuel",
 			"SkipIntro",
 			"IndexStatus",
 		}
@@ -151,6 +152,8 @@ function Tests.Run(): TestReport
 	expect(Rules.Validate({ verb = "Other", argument = nil } :: any, context) ~= nil, "unknown parsed verb")
 	expect(Rules.Validate({ verb = "EndDay", argument = 2 } :: any, context) ~= nil, "forged argument")
 	expect(Rules.Validate({ verb = "DrainShield", argument = 2 }, context) == "BadArgument", "drain takes no argument")
+	expect(Rules.Validate({ verb = "DeliverFuel", argument = 2 }, context) == "BadArgument", "fuel takes no argument")
+	expect(Rules.Parse("DeliverFuel:2", limit) == nil, "a fuel argument is refused")
 	return table.freeze({ casesTested = cases })
 end
 

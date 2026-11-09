@@ -90,7 +90,7 @@ To get a dev-place Play session past the opening, or to a day or raid, use
 copies don't share the running server's state. Set `StudioFastMode=true`
 before Play. Then, from the server context, set `StudioDebugCommand`:
 `SkipOpening`, `SkipOpening:RestoreGenerator`, `EndDay`, `JumpToDay:<n>`,
-`StartRaid[:<index>]`, `DeliverCoal[:<n>]`, `AddFuel:<n>`, `DrainShield`, `OpenCache`, `SkipIntro`
+`StartRaid[:<index>]`, `DeliverCoal[:<n>]`, `AddFuel:<n>`, `DeliverFuel`, `DrainShield`, `OpenCache`, `SkipIntro`
 or `IndexStatus`. Poll `StudioDebugRevision`,
 `StudioDebugStatus` and `StudioDebugDetail` for the result.
 

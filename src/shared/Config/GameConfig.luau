@@ -468,6 +468,8 @@ local GameConfig = {
 		DAY_LENGTH_SECONDS = 30,
 		DEBUG_HOOK = {
 			COMMAND_ATTRIBUTE = "StudioDebugCommand",
+			-- DeliverFuel waits this long for the intake to consume the carried item.
+			FUEL_CONSUME_WAIT_SECONDS = 2,
 			STATUS_ATTRIBUTE = "StudioDebugStatus",
 			DETAIL_ATTRIBUTE = "StudioDebugDetail",
 			REVISION_ATTRIBUTE = "StudioDebugRevision",

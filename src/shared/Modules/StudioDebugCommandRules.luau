@@ -48,6 +48,7 @@ function Rules.Parse(raw: any, maxLength: number): (Command?, string?)
 		verb == "EndDay"
 		or verb == "OpenCache"
 		or verb == "DrainShield"
+		or verb == "DeliverFuel"
 		or verb == "SkipIntro"
 		or verb == "IndexStatus"
 	then
@@ -81,6 +82,7 @@ function Rules.Validate(command: Command, context: Context): string?
 		verb == "EndDay"
 		or verb == "OpenCache"
 		or verb == "DrainShield"
+		or verb == "DeliverFuel"
 		or verb == "SkipIntro"
 		or verb == "IndexStatus"
 	then

@@ -411,6 +411,18 @@ check(#find('AdaptiveGuidanceTargetArrow')==0,'a returning player gets no marks 
 check(runStall(),'a returning player stall starts');render();renderStep.Fire()
 check(#find('AdaptiveGuidanceTargetArrow')==1,'a stalled returning player gets the marks')
 localPlayer:SetAttribute(GameConfig.FOUNDATION.TUTORIAL.CLIENT_FULL_GUIDANCE_ATTRIBUTE_NAME,nil);table.clear(delays)
+-- Context hints stay away while a lesson is busy (the gap after a payoff), then come back.
+local nearOre=instance('Model',Workspace,vec(20,30,10))
+ores={nearOre};tagged={}
+localPlayer.attributes[GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME]=true
+lessonView={step=nil,stored=0,completedCueId=nil,busy=true}
+refresh();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==0,'no context hint while a lesson is busy')
+lessonView={step=nil,stored=0,completedCueId=nil,busy=false}
+refresh();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==1,'context hints come back once the lessons are idle')
+ores={ore};nearOre.Parent=nil
+localPlayer.attributes[GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME]=false
 props.phase=GameConfig.RUN_OPENING.PHASES.COLLECT_PICKAXES;render()
 check(#find('AdaptiveGuidanceTargetArrow')==0,'unconfigured cue must never mount arrows')
 unmount(root)

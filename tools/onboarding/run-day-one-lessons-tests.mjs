@@ -54,6 +54,7 @@ local Workspace = instance()
 local gameMap = instance(); Workspace.children.GameMap = gameMap
 local marker = instance(); gameMap.children.GeneratorMarker = marker
 marker.attributes.Level = 1
+marker.attributes.IsActive = true
 localPlayer.attributes.IsInsideShield = true
 local deliveryListeners = {}
 local sent, published, fired = {}, {}, {}
@@ -147,15 +148,25 @@ check(view.step == 'FuelGenerator', 'the fuel card follows the gap')
 for _, listener in deliveryListeners do listener() end
 tick()
 check(view.completedCueId == 'LessonFuelGenerator' and view.step == nil, 'a delivery finishes the fuel lesson')
+-- As in the Studio playtest: a raid holds the payoff and empties the generator, so the shield
+-- is down and IsInsideShield reads false with the player still inside.
 paused = true; render()
+marker.attributes.IsActive = false; localPlayer.attributes.IsInsideShield = false
 tick(); tick(); tick(); tick(LESSONS.PAYOFF_SECONDS)
-check(#published == 1, 'a pause holds the payoff')
-paused = false; render(); tick()
+check(#published == 1 and view.step == nil, 'a pause holds the payoff, and the next card behind it')
+paused = false; render()
+check(view.step == nil, 'no card shows ahead of the held payoff')
+tick()
 check(#published == 2 and published[2].id == 'FuelGenerator', 'the held payoff shows when the pause ends')
-check(view.step == nil, 'the next card still waits so the payoff is read')
-tick(LESSONS.PAYOFF_SECONDS)
-check(view.step == 'LeaveShield', 'then the dome lesson starts')
--- Guide Me off drops a waiting payoff.
+check(view.step == nil and view.busy, 'the next card still waits so the payoff is read')
+tick(); tick(LESSONS.PAYOFF_SECONDS - 0.5)
+check(#published == 2 and view.step == nil, 'no second payoff on the heels of the first')
+tick(0.5)
+check(view.step == 'LeaveShield', 'the dome lesson starts a full gap after the held payoff')
+tick(); tick()
+check(#published == 2 and view.step == 'LeaveShield', 'a collapsed shield is not stepping outside')
+marker.attributes.IsActive = true; localPlayer.attributes.IsInsideShield = true; tick()
+check(view.step == 'LeaveShield' and view.busy, 'a lesson in progress keeps other hints away')
 localPlayer.attributes.IsInsideShield = false; tick()
 check(view.completedCueId == 'LessonLeaveShield', 'stepping out finishes the first half')
 enabled = false; render()

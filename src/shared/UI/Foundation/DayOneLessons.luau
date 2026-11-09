@@ -33,11 +33,14 @@ export type View = {
 	completedCueId: string?,
 	-- The current lesson is done and its payoff waits for the pause to end.
 	payoffPending: boolean,
+	-- A lesson card, payoff or the gap between them is in progress, so other hints stay away.
+	busy: boolean,
 }
 
 type PendingPayoff = { payoff: DayOneLessonRules.PayoffId, at: number }
 
-local EMPTY_VIEW: View = table.freeze({ step = nil, stored = 0, completedCueId = nil, payoffPending = false })
+local EMPTY_VIEW: View =
+	table.freeze({ step = nil, stored = 0, completedCueId = nil, payoffPending = false, busy = false })
 
 local function noop() end
 
@@ -67,11 +70,13 @@ end
 
 local function observe(deliveries: number): DayOneLessonRules.Observation
 	local raidState = Workspace:GetAttribute(GameConfig.RAIDS.ATTRIBUTES.STATE)
+	local marker = generatorMarker()
 	return {
 		storedCount = numberAttribute(localPlayer, LESSONS.SACK_COUNT_ATTRIBUTE_NAME),
 		deliveries = deliveries,
-		generatorLevel = numberAttribute(generatorMarker(), LESSONS.GENERATOR_LEVEL_ATTRIBUTE_NAME),
+		generatorLevel = numberAttribute(marker, LESSONS.GENERATOR_LEVEL_ATTRIBUTE_NAME),
 		insideShield = localPlayer:GetAttribute(LESSONS.INSIDE_SHIELD_ATTRIBUTE_NAME) == true,
+		shieldActive = marker ~= nil and marker:GetAttribute(LESSONS.GENERATOR_ACTIVE_ATTRIBUTE_NAME) == true,
 		oxygenTier = numberAttribute(localPlayer, UpgradeCatalog.GetOxygenTierAttributeName()),
 		-- The lessons start after the opening, so any raid now is a recurring one.
 		raidWarning = raidState == RAID_STATES.WARNING
@@ -121,6 +126,7 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 				or nextView.stored ~= current.stored
 				or nextView.completedCueId ~= current.completedCueId
 				or nextView.payoffPending ~= current.payoffPending
+				or nextView.busy ~= current.busy
 			then
 				current = nextView
 				setView(nextView)
@@ -129,7 +135,7 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 		local function tick(): ()
 			local now = os.clock()
 			while #pending > 0 and not pausedRef.current and now >= pending[1].at do
-				local payoff = table.remove(pending, 1).payoff
+				local payoff = (table.remove(pending, 1) :: PendingPayoff).payoff
 				HUDNotificationSources.Publish(HUDNotificationSources.LessonPayoff(payoff))
 				GuidancePayoffs.Fire(payoff)
 				-- A payoff held by a pause still gets its reading time before the next card.
@@ -143,6 +149,10 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 			end
 			local observation = observe(deliveriesRef.current)
 			local state = stateRef.current or DayOneLessonRules.Start(observation, now)
+			-- One payoff at a time: while one is queued, the next lesson doesn't start.
+			if #pending > 0 then
+				state.resumeAt = math.max(state.resumeAt, now + LESSONS.PAYOFF_SECONDS)
+			end
 			local finishedStep = DayOneLessonRules.GetCardStep(state, now)
 			local nextState, payoff = DayOneLessonRules.Step(state, observation, pausedRef.current, now)
 			stateRef.current = nextState
@@ -151,7 +161,8 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 				completedCueId = if finishedStep ~= nil then `Lesson{finishedStep}` else nil
 				-- The finished card shows its done mark first (AdaptiveGuidance's objective effect).
 				local delay = if finishedStep ~= nil then TUTORIAL.GUIDANCE_STYLE.STEP_DONE_SECONDS else 0
-				table.insert(pending, { payoff = payoff, at = now + delay })
+				local entry: PendingPayoff = { payoff = payoff :: DayOneLessonRules.PayoffId, at = now + delay }
+				table.insert(pending, entry)
 			end
 			-- The server saves the lessons only when its own state agrees; a lost or early request
 			-- is sent again until the saved bit arrives (which ends this effect).
@@ -174,6 +185,13 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 				stored = observation.storedCount,
 				completedCueId = completedCueId,
 				payoffPending = nextState.payoff ~= nil,
+				-- The raid lesson has no card, so other hints may show while it waits.
+				busy = #pending > 0
+					or nextState.payoff ~= nil
+					or (
+						nextState.index <= #DayOneLessonRules.ORDER
+						and (DayOneLessonRules.GetLesson(nextState) ~= "RaidWarning" or now < nextState.resumeAt)
+					),
 			})
 		end
 		local loop = task.spawn(function(): ()

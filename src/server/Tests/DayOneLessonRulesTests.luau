@@ -17,11 +17,14 @@ local function observation(overrides: { [string]: any }?): Observation
 		deliveries = 0,
 		generatorLevel = 1,
 		insideShield = true,
+		shieldActive = true,
 		oxygenTier = 0,
 		raidWarning = false,
 	}
-	for key, override in overrides or {} do
-		value[key] = override
+	if overrides ~= nil then
+		for key, override in overrides do
+			value[key] = override
+		end
 	end
 	return value :: any
 end
@@ -112,6 +115,9 @@ function Tests.Run(): { casesTested: number }
 	check(Rules.GetCardStep(state, now) == "LeaveShield", "the dome lesson starts with stepping outside")
 	state, payoff = Rules.Step(state, observation({ deliveries = 2, insideShield = true }), false, now)
 	check(payoff == nil, "still inside")
+	state, payoff =
+		Rules.Step(state, observation({ deliveries = 2, insideShield = false, shieldActive = false }), false, now)
+	check(payoff == nil and Rules.GetCardStep(state, now) == "LeaveShield", "a collapsed shield isn't stepping outside")
 	state, payoff = Rules.Step(state, observation({ deliveries = 2, insideShield = false }), true, now)
 	check(payoff == nil and Rules.GetCardStep(state, now) == "LeaveShield", "outside while paused keeps the card")
 	state, payoff = Rules.Step(state, observation({ deliveries = 2, insideShield = false }), false, now)

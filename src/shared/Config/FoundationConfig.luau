@@ -159,6 +159,7 @@ local FoundationConfig = {
 			-- Replicated state the lessons and the server check read.
 			GENERATOR_MARKER_NAME = "GeneratorMarker",
 			GENERATOR_LEVEL_ATTRIBUTE_NAME = "Level",
+			GENERATOR_ACTIVE_ATTRIBUTE_NAME = "IsActive",
 			INSIDE_SHIELD_ATTRIBUTE_NAME = "IsInsideShield",
 			SACK_COUNT_ATTRIBUTE_NAME = "SackCount",
 			SACK_CAPACITY_ATTRIBUTE_NAME = "SackCapacity",

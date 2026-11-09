@@ -1155,6 +1155,7 @@ local function AdaptiveGuidance(props: any)
 		observedMask
 	)
 	local lessonStep: string? = lessons.step
+	local lessonsBusy = lessons.busy
 
 	React.useEffect(function()
 		local maskAttribute = TUTORIAL.CLIENT_OBSERVED_MASK_ATTRIBUTE_NAME
@@ -1352,7 +1353,7 @@ local function AdaptiveGuidance(props: any)
 			})
 			local nextContextTarget: Instance? = nil
 			local nextContextKind: OpeningCueArbiter.TargetKind? = nil
-			if props.phase == phases.NORMAL_RUN and pickaxeClaimed and braceletStep == nil and lessonStep == nil then
+			if props.phase == phases.NORMAL_RUN and pickaxeClaimed and braceletStep == nil and not lessonsBusy then
 				nextContextTarget, nextContextKind = findContextTarget(observedMask, HINTS.CONTEXT_HELP_RADIUS_STUDS)
 			end
 			setContextTarget({
@@ -1373,7 +1374,15 @@ local function AdaptiveGuidance(props: any)
 				task.cancel(refreshThread)
 			end
 		end
-	end, { props.phase, props.phaseStartedAt, props.helpRequested, props.blocked, observedMask, lessonStep or false })
+	end, {
+		props.phase,
+		props.phaseStartedAt,
+		props.helpRequested,
+		props.blocked,
+		observedMask,
+		lessonStep or false,
+		lessonsBusy,
+	})
 
 	local phaseElapsed = if type(props.phaseStartedAt) == "number"
 		then math.max(0, props.now - props.phaseStartedAt)

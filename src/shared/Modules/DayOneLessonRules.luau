@@ -27,6 +27,8 @@ export type Observation = {
 	deliveries: number,
 	generatorLevel: number,
 	insideShield: boolean,
+	-- The shield is up. With it down, IsInsideShield reads false everywhere.
+	shieldActive: boolean,
 	oxygenTier: number,
 	raidWarning: boolean,
 }
@@ -44,14 +46,15 @@ export type State = {
 	resumeAt: number,
 }
 
-local ORDER: { LessonId } = table.freeze({
+local ORDER: { LessonId } = {
 	"StoreOre",
 	"FuelGenerator",
 	"DomeAir",
 	"GeneratorLevel",
 	"OxygenCapacity",
 	"RaidWarning",
-})
+}
+table.freeze(ORDER)
 
 local DayOneLessonRules = {}
 
@@ -151,7 +154,9 @@ function DayOneLessonRules.Step(
 				nextState.payoff = "FuelGenerator"
 			end
 		elseif lesson == "DomeAir" then
-			if nextState.stage == 0 and not observation.insideShield then
+			if not observation.shieldActive then
+				-- Nothing to learn about the shield's air while it is down.
+			elseif nextState.stage == 0 and not observation.insideShield then
 				nextState.payoff = "DomeAirOutside"
 			elseif nextState.stage == 1 and observation.insideShield then
 				nextState.payoff = "DomeAirInside"
@@ -171,7 +176,7 @@ function DayOneLessonRules.Step(
 		end
 	end
 	nextState.lastDeliveries = deliveries
-	local payoff = nextState.payoff
+	local payoff: PayoffId? = nextState.payoff
 	if payoff == nil or paused then
 		return nextState, nil
 	end

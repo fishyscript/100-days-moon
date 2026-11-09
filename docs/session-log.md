@@ -4619,3 +4619,23 @@ controls spec decision, then the raid pacing measurement.
   3. Payoff and card icons with the UI artist.
   4. Part 3 (the goal ladder).
 - **Open:** the shield highlight's look from inside the dome is unknown; the fuel lesson often finishes on a teammate's delivery in a full crew (crew-wide by design).
+
+## 2026-11-08 - Claude (remote side session) - Tutorial Part 2 merged and playtested (Studio)
+
+- **Asked (chat, by Remote Control):** "Commit the working tree changes", then "Merge and playtest".
+- **Merged:** `codex/lobby-roster-balance-20261008` was fast-forwarded to `c4ba26e` (Part 2), then `2cd3562` and `b75adf5`, while the main session was idle. The main checkout's two unrelated stylua edits and untracked art were left alone. Rojo synced each step into the game place.
+- **Added:** a `DeliverFuel` debug hook command ([StudioDebugHook](systems/StudioDebugHook.md), `2cd3562`). It carries a loose fuel item, or one spawned fuel cell, through the real intake, so the fuel lesson can run headless.
+- **Fixed after the first Play session (`b75adf5`):**
+  - context hints took the card between lessons;
+  - a payoff held by a raid arrived with the next card;
+  - a shield collapse counted as stepping outside;
+  - type errors in the new lesson files that an earlier type-check filter had missed.
+- **Played:** the second session ran every lesson in order and the server saved the lessons bit (mask 5645 to 7693). Results are in [FoundationUIController](systems/FoundationUIController.md#tutorial-overhaul-part-2-2026-11-08). The bracelet, stored count and oxygen tier were set on the server; fuel, the shield exit, level 2 and the raids ran for real.
+- **Status:** Part 2 merged and logic-verified in Studio. Not pushed.
+- **Studio state:** Play stopped. `StudioFastMode` is still true on the unsaved Edit place.
+- **Next steps:**
+  1. A visible-screen pass on phone, tablet and desktop: the pulses, pop and glide, and the shield highlight from inside the dome.
+  2. A returning-profile check on a place that keeps data between sessions, to confirm the third run is quiet.
+  3. Payoff and card icons with the UI artist.
+  4. Before publishing: publish the lobby and game places together (see the Part 2 deploy warning above).
+

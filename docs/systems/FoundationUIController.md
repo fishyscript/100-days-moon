@@ -252,4 +252,21 @@ Part 2 of [tutorial-overhaul](../specs/tutorial-overhaul.md) ("Day 1 lessons" an
 - luau-lsp shows no new diagnostics on the changed files.
 - **Reviews:** a fresh reviewer found no save corruption. It did find that lessons could start before a rejoining player's data loaded, that the save was never retried, that payoffs fired after Guide Me went off, and that settled runs alone left early leavers on full guidance. A second pass confirmed those were fixed. It also found the last payoff could be lost when the save landed first; the save now waits for it.
 
-**Not playtested.** Studio wasn't used in this session. Still (verify) in Studio: the whole lesson run with a visible screen on phone, tablet and desktop; the shield highlight seen from inside the dome; the camera turn; the bracelet slot, oxygen and fuel bar pulses; and a returning profile's quiet third run.
+**Studio playtest (2026-11-08, dev game place 114300851838412):** solo, `StudioFastMode`, two Play sessions, merged at `2cd3562` and then `b75adf5`. A server guard kept oxygen and health full, and a client probe logged every change to the card, the payoff pill, the centre pop, guidance marks, the shield pulse, the camera type and the raid state. The HUD was visible this time.
+- **Stand-ins:** the bracelet (`OpeningBraceletAcquired`), the stored count (`SackCapacity`/`SackCount`) and the oxygen tier were set on the server, because crafting and storing need input. Fuel went in through the real intake with the new `DeliverFuel` hook command ([StudioDebugHook](StudioDebugHook.md)), since `AddFuel` skips the intake and its `GeneratorFuelBurst`. The player was moved out of the shield and back with `PivotTo`, and the generator was raised with `AddFuel`. Raid aliens were killed through the `Enemy` tag.
+- **The first session found three bugs, all fixed in `b75adf5`:**
+  - "Refine Ore" took the card in the gap between lessons and wiped "Store Ore 2/2 ✅".
+  - A payoff held by a raid came out with the next card and a second payoff on its heels.
+  - A raid emptied the generator, so the shield went down and `IsInsideShield` read false with the player inside, which counted as stepping outside.
+- **Second session, every lesson in order:**
+  - "Store Ore 0/2" popped after "Mine Coal 0/3 ✅" (the bracelet ends the coal step).
+  - "Store Ore 1/2", then "Store Ore 2/2 ✅", then "Carry More per Trip" 0.7 s later. "Fuel the Generator" popped 4.1 s after the payoff, with no hint in between.
+  - A real delivery gave "Fuel the Generator ✅", then "Fuel Keeps the Shield Up" with the shield highlight for about 1.6 s.
+  - "Step Outside ✅", then "Air Drains Outside". "Return to Shield" came after the gap, then "Return to Shield ✅" and "The Shield Is Your Air".
+  - A cadence raid then paused the lessons. Once it cleared, "Fill the Generator" popped. After 12 s without progress it got its highlight and the edge chevron (the generator was off screen).
+  - Level 2 gave "Fill the Generator ✅", then "New Area Unlocked" with the camera turn (`Scriptable` for 2.6 s). The level-up's own notice paused the lessons for about 4 s, so the payoff came 4.1 s after the ✅, and the ✅ card stayed up until the next card replaced it.
+  - The oxygen tier was set just as a cadence raid began. The payoff waited for the raid, then showed "Craft Oxygen Capacity ✅" and "Explore Farther".
+  - The raid lesson waited for the next raid, as designed. After it cleared, "Aliens Attack Every 2 Days — Defend the Shield!" showed, without the centre pop, because another raid's cinematic hid the HUD in the same moment.
+  - The server then saved the lessons bit: the mask went from 5645 to 7693. The run counter was 1 on this fresh Studio profile, so full guidance was on.
+- **Console:** nothing from this code. One ByteNet read error on the client most likely came from the probe loading a second copy of the network module (verify). The asset `HttpError: Timedout` lines are the known Studio HTTP stall.
+- **Still (verify):** the pulses, pop and glide on a visible phone, tablet and desktop screen; the shield highlight seen from inside the dome; storing and crafting through real input; and a returning profile's quiet third run (Studio didn't keep the profile between Play sessions, so the counter restarted).

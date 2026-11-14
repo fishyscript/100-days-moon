@@ -406,6 +406,10 @@ return table.freeze({
 			FALLBACK_WARNING = "[TouchJumpController] HUD.JumpButtonTemplate is missing or incomplete; keeping default jump",
 			TEMPLATE_NAME = "JumpButtonTemplate",
 			BUTTON_NAME = "TouchJumpButton",
+			-- A held Jump is reapplied in this render step, just after ControlModule's
+			-- Input-priority write (TouchJumpController).
+			HOLD_RENDER_STEP_NAME = "TouchJumpHold",
+			HOLD_RENDER_PRIORITY_OFFSET = 1,
 			RING_IMAGE = "rbxassetid://129898023111900",
 			Z_INDEX_OFFSET = 1,
 			DISPLAY_ORDER_OFFSET = 1,

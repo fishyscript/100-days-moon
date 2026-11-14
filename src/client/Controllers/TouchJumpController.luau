@@ -40,6 +40,7 @@ function TouchJumpController.Init(): ()
 	local scale: UIScale? = nil
 	local activeInput: InputObject? = nil
 	local heldHumanoid: Humanoid? = nil
+	local holdBound = false
 	local warned = false
 	local queued = false
 	local refresh: () -> ()
@@ -91,10 +92,18 @@ function TouchJumpController.Init(): ()
 		end
 	end
 
+	local function unbindHold(): ()
+		if holdBound then
+			holdBound = false
+			RunService:UnbindFromRenderStep(CONFIG.HOLD_RENDER_STEP_NAME)
+		end
+	end
+
 	local function stopHolding(): ()
 		local wasHeld = activeInput ~= nil
 		activeInput = nil
 		disconnectAll(holdConnections)
+		unbindHold()
 		if heldHumanoid and heldHumanoid.Parent then
 			heldHumanoid.Jump = false
 		end
@@ -149,12 +158,18 @@ function TouchJumpController.Init(): ()
 			end
 			humanoid.Jump = true
 		end
-		-- Roblox's own touch button repeats jumps while held. Heartbeat repeats
-		-- that intent; PreSimulation reapplies it after ControlModule's render-step
-		-- reset so physics sees the held jump. Both listeners exist only during a
-		-- hold, allocate nothing per frame, and leave server movement rules intact.
-		table.insert(holdConnections, RunService.Heartbeat:Connect(repeatJump))
-		table.insert(holdConnections, RunService.PreSimulation:Connect(repeatJump))
+		-- ControlModule rewrites Humanoid.Jump from its own (hidden) touch button every
+		-- render step at Input priority, and the Humanoid reads Jump before PreSimulation:
+		-- a Studio check on 2026-11-14 found PreSimulation and Heartbeat writes never jump,
+		-- while a write bound just after ControlModule does. So the held jump is reapplied
+		-- right after ControlModule each frame. It is bound only during a hold, allocates
+		-- nothing per frame, and leaves server movement rules intact.
+		holdBound = true
+		RunService:BindToRenderStep(
+			CONFIG.HOLD_RENDER_STEP_NAME,
+			Enum.RenderPriority.Input.Value + CONFIG.HOLD_RENDER_PRIORITY_OFFSET,
+			repeatJump
+		)
 	end
 
 	local function suppressDefault(): ()

@@ -46,8 +46,28 @@ local menuService = Instance.new("GuiService")
 menuService.MenuIsOpen = false
 menuService.MenuOpened = makeSignal()
 menuService.MenuClosed = makeSignal()
-local heartbeat = makeSignal()
-local preSimulation = makeSignal()
+-- RunService:BindToRenderStep double: the held jump is reapplied in one named render step.
+local renderSteps: { [string]: { priority: number, callback: () -> () } } = {}
+local function boundSteps(): number
+	local count = 0
+	for _ in renderSteps do
+		count += 1
+	end
+	return count
+end
+local function fireRender(): ()
+	for _, step in renderSteps do
+		step.callback()
+	end
+end
+local fakeRunService = {
+	BindToRenderStep = function(_self: any, name: string, priority: number, callback: () -> ()): ()
+		renderSteps[name] = { priority = priority, callback = callback }
+	end,
+	UnbindFromRenderStep = function(_self: any, name: string): ()
+		renderSteps[name] = nil
+	end,
+}
 local hudMenuOpen = false
 local cameraMode = {
 	CursorStateChanged = makeSignal(),
@@ -82,10 +102,12 @@ local testServices = {
 	ReplicatedStorage = moduleToken("ReplicatedStorage"),
 	UserInputService = inputService,
 	GuiService = menuService,
-	RunService = { Heartbeat = heartbeat, PreSimulation = preSimulation },
+	RunService = fakeRunService,
 	TweenService = TweenService,
 }
+local INPUT_RENDER_PRIORITY = 100
 local jumpEnvironment = setmetatable({
+	Enum = setmetatable({ RenderPriority = { Input = { Value = INPUT_RENDER_PRIORITY } } }, { __index = Enum }),
 	Instance = { new = newGui },
 	game = {
 		GetService = function(_self: any, name: string): any
@@ -141,24 +163,24 @@ local function press(): any
 	return input
 end
 local function stopped(reason: string): ()
-	expect(heartbeat:Count() == 0, reason .. " disconnects hold Heartbeat")
-	expect(preSimulation:Count() == 0, reason .. " disconnects pre-physics jump assertion")
+	expect(boundSteps() == 0, reason .. " unbinds the held-jump render step")
 	humanoid.Jump = false
-	heartbeat:Fire()
-	preSimulation:Fire()
+	fireRender()
 	expect(humanoid.Jump == false, reason .. " cannot issue another jump")
 end
 local held = press()
-expect(humanoid.Jump == true and heartbeat:Count() == 1, "Press starts a single repeat-jump listener")
-humanoid.Jump = false
-heartbeat:Fire()
-expect(humanoid.Jump == true, "Held Jump reasserts Humanoid.Jump each Heartbeat")
-humanoid.Jump = false -- ControlModule writes its native touch intent on RenderStepped.
-preSimulation:Fire()
-expect(humanoid.Jump == true, "Custom Jump survives native render intent reset before physics")
+expect(humanoid.Jump == true and boundSteps() == 1, "Press binds a single held-jump render step")
+local holdStep = renderSteps[HUDConfig.TOUCH_BUTTONS.JUMP.HOLD_RENDER_STEP_NAME]
+expect(
+	holdStep ~= nil and holdStep.priority > INPUT_RENDER_PRIORITY,
+	"The held jump is reapplied after ControlModule's Input-priority write"
+)
+humanoid.Jump = false -- ControlModule writes its native touch intent at Input priority.
+fireRender()
+expect(humanoid.Jump == true, "Custom Jump survives ControlModule's reset each frame")
 local second = press()
 inputService.InputEnded:Fire(second)
-expect(heartbeat:Count() == 1, "Unrelated touch release cannot stop the original hold")
+expect(boundSteps() == 1, "Unrelated touch release cannot stop the original hold")
 advance(0.2)
 expect(custom:FindFirstChild("Fill").BackgroundTransparency == 0.3, "Held Jump uses the pressed fill")
 held.UserInputState = Enum.UserInputState.End
@@ -183,12 +205,12 @@ held = press()
 hudMenuOpen = true
 cameraMode.CursorStateChanged:Fire(true)
 humanoid.Jump = false
-heartbeat:Fire()
-expect(humanoid.Jump == true and heartbeat:Count() == 1, "Open Guide or Settings panel keeps the held jump (players move with panels open)")
+fireRender()
+expect(humanoid.Jump == true and boundSteps() == 1, "Open Guide or Settings panel keeps the held jump (players move with panels open)")
 held.UserInputState = Enum.UserInputState.End
 stopped("Release with a panel open")
 held = press()
-expect(heartbeat:Count() == 1, "Press while a Guide or Settings panel is open still jumps")
+expect(boundSteps() == 1, "Press while a Guide or Settings panel is open still jumps")
 hudMenuOpen = false
 cameraMode.CursorStateChanged:Fire(false)
 inputService.WindowFocusReleased:Fire()
@@ -242,7 +264,7 @@ jumpPlayer.Character = character
 jumpPlayer.CharacterAdded:Fire(character)
 press()
 humanoid.Health = 0
-heartbeat:Fire()
+fireRender()
 stopped("Dead humanoid")
 humanoid.Health = 100
 press()

@@ -253,6 +253,20 @@ marker, item name display and info card, and slower hunger.
   in [the touch implementation report](../qa/touch-action-buttons-2026-10-18.md).
   Native touch layout, input interception and jump feel remain (verify); Studio
   was excluded by the implementation brief.
+- **Held Jump fix (2026-11-14, chat: "the jump button isn't working on mobile").**
+  The custom Jump held its jump by writing `Humanoid.Jump` on Heartbeat and
+  PreSimulation. Roblox's ControlModule rewrites `Humanoid.Jump` at
+  `RenderPriority.Input` every render step (it is the hidden native button's state),
+  and the Humanoid reads it before PreSimulation, so those writes never jumped.
+  A Studio check on the game place showed:
+  - Heartbeat and PreSimulation writes: 0 studs of lift;
+  - writes bound with `BindToRenderStep` at Input + 1, on PreRender or on
+    PreAnimation: 7.49 studs.
+
+  The hold now binds `TOUCH_BUTTONS.JUMP.HOLD_RENDER_STEP_NAME` at Input +
+  `HOLD_RENDER_PRIORITY_OFFSET` and unbinds it on every stop path.
+  [Tests](../../tools/hud/touch-jump-tests.luau): 79 checks. A press on a real
+  phone remains (verify): Studio's touch emulation can't be driven over MCP.
 
 ## Purpose
 

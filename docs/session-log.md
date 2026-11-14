@@ -4639,3 +4639,20 @@ controls spec decision, then the raid pacing measurement.
   3. Payoff and card icons with the UI artist.
   4. Before publishing: publish the lobby and game places together (see the Part 2 deploy warning above).
 
+
+## 2026-11-14 - Claude - Rojo bumped to 7.7.1
+
+- **Asked (chat):** "Bump Rojo first". It was flagged in the status update because
+  the human's Roblox notes (`~/roblox-kb/02-tooling-and-workflow.md`) list 7.7.1 as the
+  current release, with Windows path fixes, and name it the minimum from 2026-11-11.
+- **Changed:** `rokit.toml` pins `rojo-rbx/rojo@7.7.1`. `rokit install` fetched it, and
+  `rojo --version` reports 7.7.1. Older doc mentions of 7.7.0 are dated records and stay
+  as they are.
+- **Checks:** with 7.7.1, `rojo build` of both `default.project.json` and
+  `lobby.project.json` succeeds, and so does `rojo sourcemap default.project.json`
+  (outputs in `tmp/rojo-771/`).
+- **Rojo servers:** none were running (the old 7.7.0 servers on 34872 and 34874-34876
+  are gone), so the next `rojo serve` uses 7.7.1. **(verify)** that Studio's Rojo
+  plugin connects without a version warning. If it complains, `rojo plugin install`
+  installs the matching plugin, and Studio needs a restart.
+- **Status:** done. Not pushed.

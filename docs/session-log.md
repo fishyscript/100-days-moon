@@ -4690,3 +4690,52 @@ controls spec decision, then the raid pacing measurement.
   4. Fabricator v3 waits on the UI artist's `FabricatorUI` tree; the storyline is on hold.
 - **Open:** whether 60 s idle feels right at normal day length; payoff and card icons
   from the artist.
+
+## 2026-11-14 - Claude - Mobile Jump fix, smoother trail, fabricator oxygen spotlight, astronaut and raid-warning spec
+
+- **Asked (chat):** "make the yellow line thing smoother… add raid music during tutorial
+  raid… auto selects the oxygen capacity and then somehow gets the players attention onto
+  the red notification… replace the Rescue prompt on the astronauts… make rescuing the
+  first astronaut as part of the tutorial… 1 astronaut in shield generator 2… 1 in shield
+  level 3, then 2 in shield level 4, and then 3 in shield level 5… make it more apparent
+  when the raid is going to happen… the jump button isn't working on mobile."
+- **Built:**
+  - **Mobile Jump** ([HUDController](systems/HUDController.md)): the held jump was
+    written at a point in the frame the Humanoid no longer reads. A Studio measurement
+    gave 0 studs of lift there and 7.49 studs after ControlModule's Input-priority
+    write. The hold now binds a render step at Input + 1.
+  - **Trail** ([FoundationUIController](systems/FoundationUIController.md#smoother-ground-trail-2026-11-14)):
+    it follows the player every frame while anyone moves, with end fades. The ray
+    filter stays on the 0.25 s loop.
+  - **Fabricator** ([FabricatorMenu](systems/FabricatorMenu.md#oxygen-lesson-spotlight-2026-11-14)):
+    during the oxygen lesson the menu opens on the T1 tank. The "Need 1 More Iron"
+    pill then pulses under a guidance chevron.
+- **Not built, waiting for approval:**
+  [spec](specs/astronaut-tutorial-and-raid-warning.md) for:
+  - 7 astronauts (1/1/2/3 by zone), one per site, spread out;
+  - the tutorial rescue lesson;
+  - the rescue prompt replaced by the standard interaction;
+  - the raid warning ("RAID IN m:ss" clock, 30 s callout).
+- **Raid music finding:** the raid theme already starts in the tutorial raid. A Studio
+  log showed `RaidAudio.theme` playing from raid 1's Cinematic state through Cleared.
+  In that run it was still playing 4 s after Cleared, then faded later; the cause is
+  unknown **(verify)**. Studio audio couldn't be heard from here.
+- **Checks:**
+  - touch buttons with Jump (79 Jump checks), target arrows (203), fabricator suites
+    (675 menu and 309 controller), the full `verify.mjs`, every HUD runner and the full
+    rules run all pass;
+  - luau-lsp is clean on the changed files apart from old TouchJumpController warnings;
+  - a fresh reviewer found one medium issue: the spotlight came back after the tank
+    was crafted, because the payoff waits while the menu is open. It also found
+    smaller ones: the scale pulse grew off-centre, a filter tap didn't stop the
+    spotlight, a resize dropped it, and fully faded dashes still got rays. All are
+    fixed with tests; the pulse is now the menu's own alpha flash.
+- **Status:** the three fixes are done and committed. The spec is waiting for the
+  human. Nothing is pushed.
+- **Next steps:**
+  1. A real phone press of Jump.
+  2. A Studio look at the trail and the fabricator spotlight once the font download
+     works (restart Studio if the menu doesn't build).
+  3. The human answers the spec's four questions; then build it.
+  4. If the tutorial raid still sounds silent, say which raid and on what device.
+- **Open:** why the raid theme outlived Cleared by a few seconds in one Studio run.

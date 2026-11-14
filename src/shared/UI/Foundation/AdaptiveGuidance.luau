@@ -993,7 +993,8 @@ type GroundTrailProps = {
 }
 
 -- Glowing dashes on the ground from the player toward the target. The dash pool is made
--- once per mount; positions refresh on a TRAIL_REFRESH_SECONDS loop, not every frame.
+-- once per mount. The dashes follow the player every frame while the player or the target
+-- moves; the ray filter is rebuilt on a TRAIL_REFRESH_SECONDS loop.
 local function GroundTrail(props: GroundTrailProps): any
 	local dashesRef = React.useRef(nil :: { BasePart }?)
 	local folderRef = React.useRef(nil :: Folder?)
@@ -1056,9 +1057,42 @@ local function GroundTrail(props: GroundTrailProps): any
 			end
 		end
 
-		local function update(): ()
+		-- Characters walk across the line; the trail and the target never hold it up. Walking
+		-- the tagged items is the costly part, so it runs on the slow loop, not every frame.
+		local function rebuildFilter(): ()
+			table.clear(excluded)
+			table.insert(excluded, folder)
+			table.insert(excluded, adornee)
+			for _, player in Players:GetPlayers() do
+				if player.Character ~= nil then
+					table.insert(excluded, player.Character)
+				end
+			end
+			for _, item in CollectionService:GetTagged("WorldItem") do
+				if item:GetAttribute("State") == "Dragged" then
+					table.insert(excluded, getHighlightAdornee(item))
+				end
+			end
+			rayParams.FilterDescendantsInstances = excluded
+		end
+
+		local lastRoot: Vector3? = nil
+		local lastGoal: Vector3? = nil
+		local function update(force: boolean): ()
 			local root = getRootPosition()
 			local goal = getWorldPosition(target)
+			if
+				not force
+				and root ~= nil
+				and goal ~= nil
+				and lastRoot ~= nil
+				and lastGoal ~= nil
+				and (root - lastRoot).Magnitude < GUIDANCE_STYLE.TRAIL_MOVE_EPSILON_STUDS
+				and (goal - lastGoal).Magnitude < GUIDANCE_STYLE.TRAIL_MOVE_EPSILON_STUDS
+			then
+				return
+			end
+			lastRoot, lastGoal = root, goal
 			local flat = if root ~= nil and goal ~= nil
 				then Vector3.new(goal.X - root.X, 0, goal.Z - root.Z)
 				else Vector3.zero
@@ -1074,26 +1108,12 @@ local function GroundTrail(props: GroundTrailProps): any
 				end
 				return
 			end
-			-- Characters walk across the line; the trail and the target never hold it up.
-			table.clear(excluded)
-			table.insert(excluded, folder)
-			table.insert(excluded, adornee)
-			for _, player in Players:GetPlayers() do
-				if player.Character ~= nil then
-					table.insert(excluded, player.Character)
-				end
-			end
-			for _, item in CollectionService:GetTagged("WorldItem") do
-				if item:GetAttribute("State") == "Dragged" then
-					table.insert(excluded, getHighlightAdornee(item))
-				end
-			end
-			rayParams.FilterDescendantsInstances = excluded
 			table.clear(movedParts)
 			table.clear(movedFrames)
 			local direction = flat.Unit
 			for index, dash in dashes do
-				if index > count then
+				-- Fully faded end dashes need no ray.
+				if index > count or transparencies[index] >= 1 then
 					hide(dash)
 					continue
 				end
@@ -1122,12 +1142,20 @@ local function GroundTrail(props: GroundTrailProps): any
 		local cancelled = false
 		local thread = task.spawn(function()
 			while not cancelled do
-				update()
+				rebuildFilter()
+				update(true)
 				task.wait(GUIDANCE_STYLE.TRAIL_REFRESH_SECONDS)
 			end
 		end)
+		-- Per-frame so the line turns with the player instead of in quarter-second steps. A
+		-- still frame costs two position reads; a moving one costs at most TRAIL_MAX_SEGMENTS
+		-- short downward rays and one BulkMoveTo (its CFrames are the only allocations).
+		local frameConnection = RunService.RenderStepped:Connect(function(): ()
+			update(false)
+		end)
 		return function(): ()
 			cancelled = true
+			frameConnection:Disconnect()
 			if coroutine.status(thread) ~= "dead" and coroutine.running() ~= thread then
 				task.cancel(thread)
 			end
@@ -1177,6 +1205,17 @@ local function AdaptiveGuidance(props: any)
 	)
 	local lessonStep: string? = lessons.step
 	local lessonsBusy = lessons.busy
+	-- The oxygen lesson opens the fabricator on its recipe (CraftingUIController).
+	local fabricatorFocus: string? = if lessonStep == "OxygenCapacity"
+		then TUTORIAL.DAY_ONE_LESSONS.OXYGEN_RECIPE_ID
+		else nil
+	React.useEffect(function(): () -> ()
+		local attributeName = TUTORIAL.DAY_ONE_LESSONS.FABRICATOR_FOCUS_ATTRIBUTE_NAME
+		localPlayer:SetAttribute(attributeName, fabricatorFocus)
+		return function(): ()
+			localPlayer:SetAttribute(attributeName, nil)
+		end
+	end, { fabricatorFocus or false })
 	-- The goal line starts once the lessons are done: saved before, or finished this run.
 	local goals, revealGoal = useGoalLadder(
 		props.helpRequested == true

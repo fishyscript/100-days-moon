@@ -2898,6 +2898,20 @@ local GameConfig = {
 				PULSE_ALPHA = 0.35,
 				PULSE_SECONDS = 0.24,
 			},
+			-- When the Day 1 oxygen lesson opens the menu on its recipe (FabricatorMenuView's
+			-- Spotlight), the status pill that names the missing material flashes PULSE_REPEATS
+			-- times (the menu's alpha pulse, PULSE_SECONDS each, PULSE_INTERVAL_SECONDS apart)
+			-- and a guidance chevron under it points up at it for POINTER_SECONDS.
+			SPOTLIGHT = {
+				PULSE_SECONDS = 0.3,
+				PULSE_INTERVAL_SECONDS = 0.6,
+				PULSE_REPEATS = 3,
+				POINTER_NAME = "FabricatorStatusPointer",
+				POINTER_SIZE_PIXELS = 36,
+				POINTER_GAP_PIXELS = 4,
+				POINTER_SECONDS = 4,
+				POINTER_Z_INDEX = 60,
+			},
 		},
 
 		ACTIVE_ATTRIBUTE_NAME = "CraftingActive",

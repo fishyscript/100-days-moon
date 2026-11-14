@@ -409,6 +409,93 @@ check(
 player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, false)
 player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, false)
 task.wait(0.3)
+-- Day 1 oxygen lesson: the menu opens on the lesson's recipe and points at the status pill.
+do
+	local lessons = config.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS
+	local spot = crafting.MENU.SPOTLIGHT
+	local pill = gui.Main.TopInfoH.StatusH
+	local function pointer()
+		return gui:FindFirstChild(spot.POINTER_NAME)
+	end
+	local function open()
+		player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, true)
+		player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, true)
+		task.wait(2)
+	end
+	local function close()
+		player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, false)
+		player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, false)
+		task.wait(0.3)
+	end
+	open()
+	check(pointer() == nil, "Without the lesson the menu points at nothing")
+	press(gui.Main.ListF.FiltersH.WeaponsB)
+	close()
+	-- A fresh suit: the T1 tank is the next oxygen upgrade, and there's no iron yet.
+	local oxygenTier = loadModule("UpgradeCatalog").GetOxygenTierAttributeName()
+	local tierBefore = player:GetAttribute(oxygenTier)
+	player:SetAttribute(oxygenTier, 0)
+	player:SetAttribute(lessons.FABRICATOR_FOCUS_ATTRIBUTE_NAME, lessons.OXYGEN_RECIPE_ID)
+	player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 0)
+	open()
+	check(
+		calls.selections[#calls.selections].id == lessons.OXYGEN_RECIPE_ID,
+		"The oxygen lesson opens the menu on its recipe"
+	)
+	check(classList[lessons.OXYGEN_RECIPE_ID].Visible, "The lesson's recipe is listed: the filter is back on All")
+	check(pill.T.Text == "Need 1 More Iron", "The status pill names what the oxygen tank is missing")
+	local arrow = pointer()
+	check(arrow ~= nil and arrow:IsA("Frame"), "A guidance chevron points at the status pill")
+	check(arrow.Arrow.Rotation == -90, "The chevron points up")
+	local pillBottom = pill.AbsolutePosition.Y + pill.AbsoluteSize.Y - gui.AbsolutePosition.Y
+	check(arrow.Position.Y.Offset > pillBottom, "The chevron sits under the pill")
+	local centre = pill.AbsolutePosition.X + pill.AbsoluteSize.X * 0.5 - gui.AbsolutePosition.X
+	check(math.abs(arrow.Position.X.Offset - centre) < 0.01, "The chevron is centred on the pill")
+	check(pill:FindFirstChildOfClass("UIScale") == nil, "The pill keeps the artist's layout: no scale is added")
+	press(classList.EnergyRifle)
+	check(pointer() == nil, "Picking another recipe takes the pointer away")
+	close()
+	open()
+	check(pointer() ~= nil, "Every open during the lesson points again")
+	press(gui.Main.ListF.FiltersH.WeaponsB)
+	check(pointer() == nil, "A filter that hides the recipe takes the pointer away")
+	close()
+	open()
+	local textBaseline = pill.T.TextTransparency
+	offlineViewport = Vector2.new(844, 390)
+	gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+	local moved = pointer()
+	local pillCentre = pill.AbsolutePosition.X + pill.AbsoluteSize.X * 0.5 - gui.AbsolutePosition.X
+	check(
+		moved ~= nil and math.abs(moved.Position.X.Offset - pillCentre) < 0.01,
+		"A resize places the pointer under the pill again"
+	)
+	offlineViewport = Vector2.new(1200, 800)
+	gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
+	task.wait(spot.POINTER_SECONDS)
+	check(pointer() == nil, "The pointer goes after POINTER_SECONDS")
+	check(pill.T.TextTransparency == textBaseline, "The pill's flash ends on its own look")
+	close()
+	open()
+	check(pointer() ~= nil, "The pointer is back on the next open")
+	close()
+	check(pointer() == nil, "Closing the menu takes the pointer away")
+	-- The tank is installed but the lesson's payoff waits while the menu is open.
+	player:SetAttribute(oxygenTier, 1)
+	open()
+	press(gui.Main.ListF.FiltersH.WeaponsB)
+	close()
+	open()
+	check(pointer() == nil, "An installed tank ends the spotlight even before the lesson moves on")
+	check(not classList[lessons.OXYGEN_RECIPE_ID].Visible, "An installed tank leaves the player's filter alone")
+	close()
+	player:SetAttribute(lessons.FABRICATOR_FOCUS_ATTRIBUTE_NAME, nil)
+	player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 999)
+	player:SetAttribute(oxygenTier, tierBefore)
+	open()
+	check(pointer() == nil, "Once the lesson is over the menu points at nothing")
+	close()
+end
 gui:Destroy()
 local realBuilder = cache.FabricatorMenuLayout.new
 cache.FabricatorMenuLayout.new = function(...)

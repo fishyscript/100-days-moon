@@ -123,10 +123,19 @@ local FoundationConfig = {
 			TRAIL_START_OFFSET_STUDS = 3,
 			TRAIL_END_CLEARANCE_STUDS = 2,
 			TRAIL_FADE_STUDS = 8,
+			-- The dash at the player's end fades in or out over this many studs of walking, and
+			-- so does the far-end dash of a capped trail, so dashes never pop at either end.
+			-- Keep it at or below TRAIL_SEGMENT_STUDS.
+			TRAIL_EDGE_FADE_STUDS = 3,
 			TRAIL_GROUND_LIFT_STUDS = 0.06,
 			-- Each dash finds the ground with one downward ray from this far above the line.
 			TRAIL_RAY_HEIGHT_STUDS = 10,
 			TRAIL_RAY_DEPTH_STUDS = 40,
+			-- The trail follows the player every frame, but only while the player or the
+			-- target has moved more than TRAIL_MOVE_EPSILON_STUDS since its last layout. The
+			-- ray filter (characters, carried items) is rebuilt, and the trail laid out again,
+			-- every TRAIL_REFRESH_SECONDS.
+			TRAIL_MOVE_EPSILON_STUDS = 0.05,
 			TRAIL_REFRESH_SECONDS = 0.25,
 			TRAIL_FOLDER_NAME = "AdaptiveGuidanceTrail",
 		},
@@ -156,6 +165,11 @@ local FoundationConfig = {
 			-- The generator level 2 payoff turns the camera toward the new area's edge for this
 			-- long (CameraModeController.TryFocusMoment; any input ends it early).
 			REVEAL_FOCUS_SECONDS = 2.5,
+			-- While the oxygen lesson is up, AdaptiveGuidance sets this client-only player
+			-- attribute to the lesson's recipe. CraftingUIController reads it when the menu opens:
+			-- it selects the recipe and points at the status pill that names what's missing.
+			FABRICATOR_FOCUS_ATTRIBUTE_NAME = "TutorialFabricatorFocus",
+			OXYGEN_RECIPE_ID = "OxygenCapacityUpgradeT1",
 			-- Replicated state the lessons and the server check read.
 			GENERATOR_MARKER_NAME = "GeneratorMarker",
 			GENERATOR_LEVEL_ATTRIBUTE_NAME = "Level",

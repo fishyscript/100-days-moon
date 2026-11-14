@@ -2,7 +2,8 @@
 
 -- Dash layout for the tutorial's ground trail (docs/specs/tutorial-overhaul.md, Part 1).
 -- Dashes sit at fixed distances from the target, so they stay put on the ground while the
--- player walks along the line; only the dashes at the two ends appear and disappear.
+-- player walks along the line; only the dashes at the two ends appear and disappear, and
+-- those fade over TRAIL_EDGE_FADE_STUDS so the trail can follow the player every frame.
 
 export type Style = {
 	TRAIL_MIN_DISTANCE_STUDS: number,
@@ -12,6 +13,7 @@ export type Style = {
 	TRAIL_START_OFFSET_STUDS: number,
 	TRAIL_END_CLEARANCE_STUDS: number,
 	TRAIL_FADE_STUDS: number,
+	TRAIL_EDGE_FADE_STUDS: number,
 }
 
 local GuidanceTrailRules = {}
@@ -43,10 +45,22 @@ function GuidanceTrailRules.Layout(
 	local lastIndex = math.floor((farthest - nearest) / spacing)
 	local firstIndex = math.max(0, lastIndex - style.TRAIL_MAX_SEGMENTS + 1)
 	local fadeStuds = math.max(0.001, style.TRAIL_FADE_STUDS)
+	local edgeFadeStuds = math.max(0.001, style.TRAIL_EDGE_FADE_STUDS)
+	-- How far the player's end has moved past the newest dash. It fades that dash in as the
+	-- player walks away (out as they walk on), and when the trail is capped it fades the
+	-- far-end dash out by the same amount, so the swap at either end is invisible.
+	local enter = math.clamp((farthest - (nearest + lastIndex * spacing)) / edgeFadeStuds, 0, 1)
+	local capped = firstIndex > 0
 	local count = 0
 	for index = lastIndex, firstIndex, -1 do
 		local fromTarget = nearest + index * spacing
 		local opacity = math.clamp((fromTarget - nearest) / fadeStuds, 0, 1)
+		if index == lastIndex then
+			opacity = math.min(opacity, enter)
+		end
+		if capped and index == firstIndex then
+			opacity = math.min(opacity, 1 - enter)
+		end
 		count += 1
 		distances[count] = fromTarget
 		transparencies[count] = if opacity >= 1

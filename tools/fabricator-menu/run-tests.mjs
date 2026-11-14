@@ -51,7 +51,7 @@ for (const entry of fs.readdirSync('src/shared/Config')) {
 for (const name of ['CraftingCatalog', 'FabricatorMenuRules', 'BraceletOnboardingRules', 'UpgradeCatalog']) {
   files[name] = `src/shared/Modules/${name}.luau`;
 }
-for (const name of ['FabricatorMenuView', 'FabricatorMenuReveal', 'FabricatorMenuLayout']) files[name] = `src/client/UI/${name}.luau`;
+for (const name of ['FabricatorMenuView', 'FabricatorMenuReveal', 'FabricatorMenuLayout', 'GuidanceChevron']) files[name] = `src/client/UI/${name}.luau`;
 files.CraftingUIController = 'src/client/Controllers/CraftingUIController.luau';
 files.FabricatorMenuViewTests = 'src/client/Tests/FabricatorMenuViewTests.luau';
 let sources = 'local sources = {}\n';

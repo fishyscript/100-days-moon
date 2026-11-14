@@ -356,3 +356,30 @@ and the bracelet were set on the server.
 - gamepad access to the reveal;
 - whether 60 s is the right idle time in a normal-speed run (days are 120 s there, not 30 s);
 - the ladder's goals and wording, which are the human's call.
+
+## Smoother ground trail (2026-11-14)
+
+Asked in chat on 2026-11-14: "can you make the yellow line thing smoother? it updates too
+slow. ensure it's smooth but doesn't sacrifice performance."
+
+- **Before:** `GroundTrail` in
+  [AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau) relaid the dashes
+  every `TRAIL_REFRESH_SECONDS` (0.25 s), so the line turned in steps as the player moved.
+  The arrows and chevrons were already per-frame.
+- **Now:**
+  - A RenderStepped connection lays the trail out on any frame where the player or the
+    target has moved more than `GUIDANCE_STYLE.TRAIL_MOVE_EPSILON_STUDS`. A still frame
+    costs two position reads.
+  - The ray filter (characters and carried items, the costly part) is rebuilt on the
+    0.25 s loop, which also forces a layout.
+  - [GuidanceTrailRules](../../src/shared/Modules/GuidanceTrailRules.luau) fades the
+    player-end dash in and out over `TRAIL_EDGE_FADE_STUDS`. When the trail is capped, it
+    fades the far-end dash by the same amount, so dashes never pop at either end.
+- **Tests:** [target-arrow-fixture](../../tools/onboarding/target-arrow-fixture.mjs), 203
+  checks:
+  - a still frame doesn't relay;
+  - a move relays on the next frame and turns the dashes;
+  - a move below the epsilon doesn't relay;
+  - the end fades add up to one dash.
+- **(verify)** How it feels in Studio and on a phone. No trail came up during the
+  2026-11-14 session's 90 s window.

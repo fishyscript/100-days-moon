@@ -72,7 +72,8 @@ local selectedRecipeId: string? = nil
 local craftRequestPending = false
 local nextCraftRequestAt = -math.huge
 local menuView: FabricatorMenuView.View? = nil
-local menuFilter = "ALL"
+local ALL_FILTER = "ALL"
+local menuFilter = ALL_FILTER
 local menuCleanup: (() -> ())? = nil
 local renderMenu: () -> ()
 -- Collecting an output brings the menu straight back; that return stays quiet so the
@@ -274,6 +275,23 @@ renderMenu = function(): ()
 	end
 end
 
+-- While the Day 1 oxygen lesson is up, the menu opens on its recipe so the status pill shows
+-- what's missing (AdaptiveGuidance sets the attribute). Returns whether it applied.
+local function applyTutorialFocus(): boolean
+	local focus =
+		LOCAL_PLAYER:GetAttribute(GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS.FABRICATOR_FOCUS_ATTRIBUTE_NAME)
+	local recipe = if type(focus) == "string" then CraftingCatalog.GetRecipe(focus) else nil
+	-- The lesson's payoff waits while the menu is open, so the attribute outlives the craft:
+	-- once the tank is installed there's nothing left to point at.
+	local oxygenTier = LOCAL_PLAYER:GetAttribute(UpgradeCatalog.GetOxygenTierAttributeName())
+	if recipe == nil or not isRecipeVisible(recipe) or (type(oxygenTier) == "number" and oxygenTier > 0) then
+		return false
+	end
+	menuFilter = ALL_FILTER
+	selectedRecipeId = recipe.id
+	return true
+end
+
 local function requestMenuCraft(): ()
 	if not menuSessionVisible() or craftRequestPending or os.clock() < nextCraftRequestAt then
 		return
@@ -382,12 +400,14 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 			exiting = false
 		end
 		local visible = menuSessionVisible() and not exiting
+		local spotlight = false
 		if visible and not wasVisible then
 			local sound = SoundService:FindFirstChild(UI_CONFIG.OPEN_SOUND_NAME)
 			if sound and sound:IsA("Sound") and os.clock() >= quietReopenUntil then
 				sound:Play()
 			end
 			quietReopenUntil = -math.huge
+			spotlight = applyTutorialFocus()
 		end
 		wasVisible = visible
 		renderAll()
@@ -395,6 +415,9 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 		-- hand-over to a crafted output), so they stay quiet. Back and the exit key play
 		-- their close cue on the press.
 		view:SetVisible(visible, true)
+		if spotlight then
+			view:Spotlight()
+		end
 	end
 	for _, attribute in
 		{ CONFIG.ACTIVE_ATTRIBUTE_NAME, CONFIG.PRESENTATION_ATTRIBUTE_NAME, CONFIG.OUTPUT_INTERACTION_ATTRIBUTE_NAME }

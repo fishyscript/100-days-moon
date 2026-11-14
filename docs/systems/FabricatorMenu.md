@@ -366,3 +366,37 @@ finishes."
   session was opened with the real prompt (`InputHoldBegin`), and the craft packet was
   sent from a client command-bar harness. **(verify)** That it looks right on a phone,
   and picking the item off the tray by hand.
+
+## Oxygen lesson spotlight (2026-11-14)
+
+Asked in chat on 2026-11-14: "for the craft oxygen capacity, make it so that when you open
+the fabricator, it auto selects the oxygen capacity and then somehow gets the players
+attention onto the red notification at the top that says what resource they need."
+
+- **Signal:** while the Day 1 `OxygenCapacity` lesson is the current step,
+  [AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau) sets the
+  client-only player attribute `DAY_ONE_LESSONS.FABRICATOR_FOCUS_ATTRIBUTE_NAME` to
+  `OXYGEN_RECIPE_ID` ([FoundationConfig](../../src/shared/Config/FoundationConfig.luau)),
+  and clears it otherwise.
+- **Open:** [CraftingUIController](../../src/client/Controllers/CraftingUIController.luau)
+  `applyTutorialFocus` runs when the menu becomes visible. It sets the filter to All,
+  selects the recipe, and calls `FabricatorMenuView:Spotlight()`.
+- **Spotlight:** [FabricatorMenuView](../../src/client/UI/FabricatorMenuView.luau) waits for
+  the open reveal, then:
+  - flashes the status pill (`TopInfoH.StatusH`, "Need 1 More Iron") `PULSE_REPEATS`
+    times with the menu's own alpha pulse (`FabricatorMenuReveal.Pulse`), so the
+    artist's layout and colours are untouched;
+  - puts a [GuidanceChevron](../../src/client/UI/GuidanceChevron.luau) under it, pointing
+    up and nudging.
+
+  It ends after `CRAFTING.MENU.SPOTLIGHT.POINTER_SECONDS`, on close or destroy, or when
+  the selection changes (a pick, or a filter that hides the recipe). A resize or a
+  cancelled reveal places the pointer again. Reduced motion keeps a still chevron and no
+  flash. Once the tank is installed (oxygen tier above 0) the menu no longer
+  auto-selects, even while the lesson's payoff is still waiting.
+- **Tests:** [controller cases](../../tools/fabricator-menu/controller-cases.luau), 20 new
+  checks (309 total); the lesson attribute is checked in
+  [target-arrow-fixture](../../tools/onboarding/target-arrow-fixture.mjs).
+- **(verify)** The look in Studio and on a phone. In the 2026-11-14 Studio session the
+  menu never built: the HUD font download hung, and CraftingFlowController logged
+  "Missing … crafting menu". So it was not seen on screen.

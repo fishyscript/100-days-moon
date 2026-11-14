@@ -224,6 +224,11 @@ ore.attributes={OreType='Coal',WorldBandReady=true,Health=100,RemainingMaterialY
 ores={ore}
 -- Reverse input order: nearest-first must be decided by the production component.
 for i=8,1,-1 do table.insert(tagged,loose(i*50,100,10))end
+-- The ground trail has its own per-frame connection while it is mounted.
+local function trailFrames()
+ for _,v in allInstances do if v.Name==GameConfig.FOUNDATION.TUTORIAL.GUIDANCE_STYLE.TRAIL_FOLDER_NAME and v.Parent==Workspace and not v.destroyed then return 1 end end
+ return 0
+end
 render();refresh();renderStep.Fire()
 check(#find('AdaptiveGuidanceTargetArrow')==6,'configured coal cue must mount one arrow per piece, capped at six')
 local arrows=visible('AdaptiveGuidanceTargetArrow')
@@ -231,7 +236,7 @@ check(#arrows==6,'all six on-screen loose pieces need arrows')
 table.sort(arrows,function(a,b)return a.Position.X.Offset<b.Position.X.Offset end)
 check(arrows[1].Position.X.Offset==50 and arrows[6].Position.X.Offset==300,'arrows must select nearest pieces, not tagged order')
 check(#visible('AdaptiveGuidanceChevron')==0,'any on-screen arrow must suppress the edge fallback')
-check(renderStep.Count()==1,'all arrows and fallback must share one render connection')
+check(renderStep.Count()==1+trailFrames(),'all arrows and fallback must share one render connection')
 local highlightCount=0
 for _,v in allInstances do
  if v.Name=='AdaptiveGuidanceTargetHighlight' and v.Parent==Workspace then
@@ -274,7 +279,7 @@ check(#visible('AdaptiveGuidanceTargetArrow')==1 and #visible('AdaptiveGuidanceC
 for _,item in tagged do item.Parent=nil end
 refresh();renderStep.Fire()
 local oreArrows=visible('AdaptiveGuidanceTargetArrow')
-check(#find('AdaptiveGuidanceTargetArrow')==1 and #oreArrows==1 and renderStep.Count()==1,'mine-coal cue must swap the piece arrows for one ore arrow on one projection')
+check(#find('AdaptiveGuidanceTargetArrow')==1 and #oreArrows==1 and renderStep.Count()==1+trailFrames(),'mine-coal cue must swap the piece arrows for one ore arrow on one projection')
 check(oreArrows[1].Position.X.Offset==100 and oreArrows[1].Position.Y.Offset==77,'ore arrow must sit over the node bounds top')
 local oreHighlights=0
 for _,v in allInstances do if v.Name=='AdaptiveGuidanceTargetHighlight' and v.Parent==Workspace and not v.destroyed then oreHighlights+=1;check(v.Adornee==ore,'ore highlight must adorn the node itself')end end
@@ -352,18 +357,39 @@ local dashes,trailFolder=trailDashes()
 check(#dashes==style.TRAIL_MAX_SEGMENTS,'the trail must pool its configured dash count')
 check(shown(dashes)==style.TRAIL_MAX_SEGMENTS and bulkMoves>0,'a far target must show every pooled dash, moved in one bulk call')
 local closest=math.huge
-for _,d in dashes do
+local byDistance=table.clone(dashes)
+local function flatDistance(d)return math.sqrt(d.Position.X^2+d.Position.Z^2)end
+table.sort(byDistance,function(x,y)return flatDistance(x)<flatDistance(y)end)
+for index,d in byDistance do
  check(math.abs(d.Position.Y-style.TRAIL_GROUND_LIFT_STUDS)<1e-6,'dashes must sit just above the ground hit')
- check(d.Transparency==style.TRAIL_TRANSPARENCY,'far dashes must be fully lit')
+ if index==1 or index==#byDistance then
+  -- The player-end dash fades in with walking and the far-end dash of a capped trail fades out.
+  check(d.Transparency>style.TRAIL_TRANSPARENCY and d.Transparency<1,'the dashes at both ends of a capped trail are part-faded')
+ else
+  check(d.Transparency==style.TRAIL_TRANSPARENCY,'far dashes must be fully lit')
+ end
  check(d.CFrame.LookVector.X>0.99,'dashes must point along the line to the target')
- closest=math.min(closest,math.sqrt(d.Position.X^2+d.Position.Z^2))
+ closest=math.min(closest,flatDistance(d))
 end
+check(math.abs((1-byDistance[1].Transparency)+(1-byDistance[#byDistance].Transparency)-(1-style.TRAIL_TRANSPARENCY))<1e-6,'the two end fades add up to one dash, so the swap is invisible')
 check(closest>=style.TRAIL_START_OFFSET_STUDS and closest<=style.TRAIL_START_OFFSET_STUDS+style.TRAIL_SEGMENT_STUDS+style.TRAIL_DASH_STUDS,'the first dash must start just ahead of the player')
 local excludesFolder=false
 for _,v in rayParamsSeen.FilterDescendantsInstances do if v==trailFolder then excludesFolder=true end end
 check(excludesFolder,'ground rays must skip the trail itself')
 local createdBefore=created;refresh()
 check(created==createdBefore,'trail refresh ticks must reuse the dash pool')
+-- The trail follows the player every frame, not just on the refresh loop.
+local movesBefore=bulkMoves;renderStep.Fire()
+check(bulkMoves==movesBefore,'a still frame must not lay the trail out again')
+local rootPart=character.HumanoidRootPart
+rootPart.Position=vec(0,0,30);renderStep.Fire()
+check(bulkMoves==movesBefore+1,'a moving player must move the trail on the next frame')
+local turned=false
+for _,d in trailDashes()do if d.Transparency<1 and d.CFrame.LookVector.Z<-0.1 then turned=true end end
+check(turned,'the dashes must turn toward the target as the player moves')
+rootPart.Position=vec(0,0,30+style.TRAIL_MOVE_EPSILON_STUDS*0.5);renderStep.Fire()
+check(bulkMoves==movesBefore+1,'a move below the epsilon must not lay the trail out again')
+rootPart.Position=vec();refresh()
 tilted.Position=vec(10,100,0);tilted.CFrame=frame(tilted.Position);refresh()
 check(shown(trailDashes())==0,'a target within the minimum distance must hide the trail')
 tilted.Position=vec(100,100,10);tilted.CFrame=frame(tilted.Position)
@@ -378,6 +404,12 @@ local count=Trail.Layout(20,0,style,distances,transparencies)
 check(count==4 and distances[1]==14 and distances[4]==2,'a 20-stud trail lays four dashes, nearest the player first')
 check(transparencies[1]==style.TRAIL_TRANSPARENCY and transparencies[4]==1 and math.abs(transparencies[3]-0.575)<1e-6,'dashes fade out toward the target')
 check(Trail.Layout(500,0,style,distances,transparencies)==style.TRAIL_MAX_SEGMENTS and distances[1]<=497,'a long trail is capped and keeps the dashes nearest the player')
+check(transparencies[style.TRAIL_MAX_SEGMENTS]==1,'a capped trail fades its far-end dash out as the next player-end dash comes in')
+Trail.Layout(21,0,style,distances,transparencies)
+check(distances[1]==18 and transparencies[1]==1,'a dash level with the player end is still faded out')
+Trail.Layout(21+style.TRAIL_EDGE_FADE_STUDS*0.5,0,style,distances,transparencies)
+check(math.abs(transparencies[1]-(style.TRAIL_TRANSPARENCY+(1-style.TRAIL_TRANSPARENCY)*0.5))<1e-6,'the player-end dash fades in with walking')
+check(style.TRAIL_EDGE_FADE_STUDS<=style.TRAIL_SEGMENT_STUDS,'the edge fade must fit inside one dash spacing')
 check(Trail.Layout(0/0,0,style,distances,transparencies)==0 and Trail.Layout(math.huge,0,style,distances,transparencies)==0,'non-finite distances lay no dashes')
 check(Trail.Layout(style.TRAIL_MIN_DISTANCE_STUDS,0,style,distances,transparencies)==0,'the trail starts beyond the minimum distance')
 check(Trail.Layout(16,20,style,distances,transparencies)==0,'a target wider than the gap lays no dashes')
@@ -402,8 +434,11 @@ check(select(2,trailDashes())==nil,'a lesson shows no trail before a stall')
 check(runStall(),'a lesson starts its stall timer');render();renderStep.Fire()
 check(#find('AdaptiveGuidanceTargetArrow')==1,'a stalled lesson gets an arrow on its target')
 for _,v in allInstances do if v.Name=='AdaptiveGuidanceTargetHighlight' and v.Parent==Workspace and not v.destroyed then check(v.Adornee==fabricator,'the lesson highlight marks the fabricator')end end
+local lessonsConfig=GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS
+check(localPlayer:GetAttribute(lessonsConfig.FABRICATOR_FOCUS_ATTRIBUTE_NAME)==lessonsConfig.OXYGEN_RECIPE_ID,'the oxygen lesson asks the fabricator to open on its recipe')
 lessonView={step='LeaveShield',stored=0,completedCueId=nil}
 table.clear(delays);refresh();renderStep.Fire()
+check(localPlayer:GetAttribute(lessonsConfig.FABRICATOR_FOCUS_ATTRIBUTE_NAME)==nil,'other lessons leave the fabricator alone')
 check(runStall(),'a lesson with no target still stalls');render();renderStep.Fire()
 check(#find('AdaptiveGuidanceTargetArrow')==0 and #visible('AdaptiveGuidanceChevron')==0,'stepping outside has nothing to point at')
 -- A returning player's opening steps are quiet until they stall.

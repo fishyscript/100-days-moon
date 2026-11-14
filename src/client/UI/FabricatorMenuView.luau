@@ -9,6 +9,7 @@ local Rules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local Layout = require(script.Parent.FabricatorMenuLayout)
 local Reveal = require(script.Parent.FabricatorMenuReveal)
+local GuidanceChevron = require(script.Parent.GuidanceChevron)
 
 export type Snapshot = {
 	groups: { Rules.Group },
@@ -30,6 +31,8 @@ export type View = {
 	Activate: (self: View, intent: string, recipeId: string?) -> (),
 	Reject: (self: View) -> (),
 	Accept: (self: View) -> (),
+	-- Points at the status pill (what the selected recipe is missing) once the menu is open.
+	Spotlight: (self: View) -> (),
 	Destroy: (self: View) -> (),
 }
 local MenuView = {}
@@ -47,6 +50,60 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 	local visible, interactive, destroyed, opening = false, false, false, false
 	local pendingRender = false
 	local revision = 0
+	local spotlightRevision = 0
+	local spotlightPending = false
+	local spotlightPointer: GuidanceChevron.Chevron? = nil
+	local function stopSpotlight(): ()
+		spotlightRevision += 1
+		spotlightPending = false
+		local pointer = spotlightPointer
+		spotlightPointer = nil
+		if pointer then
+			GuidanceChevron.Destroy(pointer)
+		end
+	end
+	-- The status pill names the first missing material. It flashes with the menu's own alpha
+	-- pulse (which honours reduced motion and keeps the artist's colours and layout), and a
+	-- guidance chevron under it points up at it, then goes after POINTER_SECONDS.
+	local function runSpotlight(): ()
+		stopSpotlight()
+		local pill = layout.status.Parent
+		if destroyed or not visible or pill == nil or not pill:IsA("GuiObject") then
+			return
+		end
+		local token = spotlightRevision
+		local spot = Config.SPOTLIGHT
+		local reduced = Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true
+		for index = 0, spot.PULSE_REPEATS - 1 do
+			task.delay(index * spot.PULSE_INTERVAL_SECONDS, function(): ()
+				if token == spotlightRevision and not destroyed and visible then
+					motion:Pulse(pill, nil, spot.PULSE_SECONDS)
+				end
+			end)
+		end
+		local pointer = GuidanceChevron.new({
+			name = spot.POINTER_NAME,
+			size = spot.POINTER_SIZE_PIXELS,
+			zIndex = spot.POINTER_Z_INDEX,
+		})
+		-- The art points right; -90 points it up at the pill.
+		pointer.arrow.Rotation = -90
+		local below = pill.AbsolutePosition
+			- gui.AbsolutePosition
+			+ Vector2.new(
+				pill.AbsoluteSize.X * 0.5,
+				pill.AbsoluteSize.Y + spot.POINTER_GAP_PIXELS + spot.POINTER_SIZE_PIXELS * 0.5
+			)
+		pointer.root.Position = UDim2.fromOffset(below.X, below.Y)
+		pointer.root.Parent = gui
+		GuidanceChevron.SetNudging(pointer, not reduced)
+		spotlightPointer = pointer
+		task.delay(spot.POINTER_SECONDS, function(): ()
+			if token == spotlightRevision then
+				stopSpotlight()
+			end
+		end)
+	end
 	local pointers: { [InputObject]: Vector2 } = setmetatable({}, { __mode = "k" }) :: any
 	local moved: { [InputObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 	local view: View
@@ -245,6 +302,10 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 				return
 			end
 			local changed = current ~= nil and current.selectedRecipeId ~= snapshot.selectedRecipeId
+			if changed then
+				-- The pill now speaks for another recipe (a pick, or a filter that hid this one).
+				stopSpotlight()
+			end
 			current = snapshot
 			if opening and not interactive then
 				pendingRender = true
@@ -324,6 +385,9 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 						if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 							GuiService.SelectedObject = layout.back
 						end
+						if spotlightPending then
+							runSpotlight()
+						end
 					end)
 					if isCurrent() and opening then
 						opening = false
@@ -332,6 +396,7 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 					end
 				end)
 			else
+				stopSpotlight()
 				-- Opening keeps its authored hologram sound (CraftingUIController.syncSession).
 				if not quiet then
 					SoundCues.play("ui_close")
@@ -361,12 +426,25 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 				motion:Success(layout.craft)
 			end
 		end,
+		Spotlight = function(_self: View): ()
+			if destroyed or not visible then
+				return
+			end
+			-- Wait until the open reveal shows the cards (the pill is within a pixel of its
+			-- final place by then).
+			if interactive then
+				runSpotlight()
+			else
+				spotlightPending = true
+			end
+		end,
 		Destroy = function(_self: View): ()
 			if destroyed then
 				return
 			end
 			destroyed = true
 			revision += 1
+			stopSpotlight()
 			for _, connection in connections do
 				connection:Disconnect()
 			end
@@ -409,6 +487,10 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 		opening = false
 		interactive, gui.Enabled = visible, visible
 		repaint()
+		-- A cancelled reveal never reaches its ready callback; place the pointer here instead.
+		if spotlightPending or spotlightPointer ~= nil then
+			runSpotlight()
+		end
 	end
 	table.insert(
 		connections,
@@ -435,6 +517,10 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 		pendingRender = false
 		interactive, gui.Enabled = visible, visible
 		repaint()
+		-- The pointer sits in pixels under the pill, so a resize places it again.
+		if spotlightPending or spotlightPointer ~= nil then
+			runSpotlight()
+		end
 	end
 	hints()
 	return view

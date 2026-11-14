@@ -4656,3 +4656,37 @@ controls spec decision, then the raid pacing measurement.
   plugin connects without a version warning. If it complains, `rojo plugin install`
   installs the matching plugin, and Studio needs a restart.
 - **Status:** done. Not pushed.
+
+## 2026-11-14 - Claude - Tutorial overhaul Part 3: the goal line
+
+- **Asked (chat):** "Build Part 3", after "could you update me on what exists right now and
+  what still needs to be built?" and the Rojo 7.7.1 bump.
+- **Built** ([spec, Part 3 as built](specs/tutorial-overhaul.md),
+  [notes](systems/FoundationUIController.md#tutorial-overhaul-part-3-2026-11-14)):
+  - After the bracelet and the Day 1 lessons, a quiet goal line shows the first unmet goal
+    from `FOUNDATION.TUTORIAL.GOAL_LADDER`: Generator Lv 3, Day 10, a rescue, Lv 4, Day 25,
+    Lv 5, Day 50, Day 75, Day 100.
+  - Reaching a goal shows its ✅, then the next goal.
+  - Marks (highlight, arrow, trail) show after 60 s without progress, or for 20 s after the
+    player taps the pill. Pauses (raid, low oxygen, menus) hold the idle clock.
+  - Marks lead to the generator or to ore. There are none for rescues, or once the
+    generator takes no more fuel.
+  - Client only: no remotes or saved data.
+- **Checks:**
+  - The rules (91 goal and 471 arbiter checks), target arrows (191), notification view
+    (390), sources (471), the full `verify.mjs`, every HUD runner and the full rules run
+    pass. luau-lsp is clean.
+  - A fresh reviewer found 2 real bugs and several smaller items, all fixed with tests.
+  - A two-session Studio playtest covered the first goal, idle marks on ore, ✅
+    progression to "Survive to Day 10" and "Rescue an Astronaut", and the level-5 Day 50
+    goal with no marks or tap. Details are in the notes.
+- **Status:** done and committed. Not pushed. Rojo 7.7.1 is serving this checkout on
+  34876, and Studio's game place is connected.
+- **Next steps:**
+  1. A visible-screen pass for Parts 1–3 on phone, tablet and desktop, including a real
+     tap on the goal pill.
+  2. A returning-profile check of the quiet third run, on a place that keeps data.
+  3. Decide the ladder's goals and wording, and whether gamepad needs a reveal binding.
+  4. Fabricator v3 waits on the UI artist's `FabricatorUI` tree; the storyline is on hold.
+- **Open:** whether 60 s idle feels right at normal day length; payoff and card icons
+  from the artist.

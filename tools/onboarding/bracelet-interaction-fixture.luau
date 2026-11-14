@@ -43,6 +43,15 @@ local imports = {
 	HUDConfig = hudConfig,
 	TitleCase = titleCase,
 	Network = {},
+	-- The goal line isn't exercised here; its copy is covered by the notification source tests.
+	GoalLadderRules = {
+		GetGoal = function()
+			return nil
+		end,
+		GetRank = function()
+			return nil
+		end,
+	},
 	HUDNotifications = {
 		Show = function(key, text, kind, seconds)
 			table.insert(notices, { key = key, text = text, kind = kind, seconds = seconds })

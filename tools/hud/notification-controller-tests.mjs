@@ -66,10 +66,12 @@ local HUDNotifications={
  end,
  Clear=function(key)active[key]=nil end,
 }
+-- The goal line isn't exercised here; its copy is covered by the source tests.
 local modules={GameConfig=GameConfig,HUDConfig=HUDConfig,Network=Network,HUDNotifications=HUDNotifications,
+ GoalLadderRules={GetGoal=function()return nil end,GetRank=function()return nil end},
  TitleCase=loadSource(${quote(read('src/shared/Modules/TitleCase.luau'))})}
 local HUDNotificationSources=loadSource(${quote(read('src/shared/UI/HUDNotificationSources.luau'))},{
- game={GetService=function()return {Shared={Config={GameConfig='GameConfig',HUDConfig='HUDConfig'},Modules={Network='Network',TitleCase='TitleCase'}}}end},
+ game={GetService=function()return {Shared={Config={GameConfig='GameConfig',HUDConfig='HUDConfig'},Modules={Network='Network',TitleCase='TitleCase',GoalLadderRules='GoalLadderRules'}}}end},
  script={Parent={HUDNotifications='HUDNotifications'}},require=function(name)return assert(modules[name],name)end,
 })
 do

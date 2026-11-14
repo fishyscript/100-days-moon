@@ -5,8 +5,9 @@ menu v3 and the tutorial overhaul." Every decision below takes its recommendatio
 yellow `#FFD43B`, lessons once per player, nothing gated, a ground trail, and Part 1
 built first. Part 1 was built and merged on 2026-11-08. Part 2 was built on 2026-11-08
 (see [FoundationUIController](../systems/FoundationUIController.md#tutorial-overhaul-part-2-2026-11-08)),
-with the changes noted under "Data saved" and in "Part 2 as built" below. Part 3 is not
-built.
+with the changes noted under "Data saved" and in "Part 2 as built" below. Part 3 was
+built on 2026-11-14 (chat: "Build Part 3"); see "Part 3 as built" below and
+[FoundationUIController](../systems/FoundationUIController.md#tutorial-overhaul-part-3-2026-11-14).
 
 Requested in chat on 2026-11-08 after a
 playtest with a new player: during the tutorial "the arrows and stuff blended into the
@@ -119,6 +120,38 @@ The arrow and trail come back only when the player has made no progress for
 - The "bracelet slot glow" and "oxygen bar highlight" are a scale bump and a tutorial-colour
   flash on the artist's pieces. The fuel bar flash is on the generator's world panel,
   since the HUD has no fuel bar.
+
+### Part 3 as built (2026-11-14)
+
+- **The ladder.** It lives in `FOUNDATION.TUTORIAL.GOAL_LADDER.GOALS`: Generator Lv 3, Day 10,
+  1 rescue, Lv 4, Day 25, Lv 5, Day 50, Day 75, Day 100. The first goal not met is shown,
+  and the line hides once every goal is met. The copy ("Reach Generator Lv 3", "Survive to
+  Day 10", "Rescue an Astronaut") is in `HUDConfig.NOTIFICATIONS.COPY.GOAL_*`.
+- **When it shows.** It starts once the bracelet is on and the lessons are done (saved
+  earlier, or finished this run), and Guide Me hides it. It never pops at the centre. A
+  reached goal shows its ✅ with the confirm sound, then the next goal takes the slot.
+- **Marks and "progress".** The goal's highlight, arrow and trail show after `IDLE_SECONDS`
+  (60) without progress. Progress is:
+  - the goal moving on;
+  - an item stored in the bracelet;
+  - picking an item up;
+  - a fuel delivery within `NEAR_FUEL_STUDS` (30) of the player.
+
+  The fuel delivery packet doesn't say who delivered, so being near it is the closest test
+  for "the player helped". The idle clock holds while the line is paused: a raid, low
+  oxygen, a menu, or the HUD hidden.
+- **What the marks point at.** Fuel in hand or in the bracelet leads to the generator;
+  otherwise the nearest loose ore piece, or an ore node. A rescue goal has no mark, because
+  astronaut locations are never revealed (DESIGN, Astronaut rescues). So does any goal
+  once the generator stops taking fuel (its top level; `ShieldFuelRules.CanAcceptFuel`).
+- **Tap.** The goal pill gets an invisible button (`NOTIFICATIONS.TAP`, 10 px larger on
+  every side). A tap shows the marks at once for `REVEAL_SECONDS` (20), or until progress.
+  The pill is tappable only when its marks would point somewhere. Gamepad can't select
+  it (`Selectable = false`) **(verify)**: a key or button binding may be wanted.
+- **Low oxygen keeps the line up**, without marks, so it doesn't drop and chime again on
+  every trip outside the shield. A raid hides its marks but leaves the pill, as with the
+  other steps.
+- **No saved data and no remotes.** Part 3 is client presentation only.
 
 ## Server and client split
 

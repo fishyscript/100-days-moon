@@ -270,3 +270,89 @@ Part 2 of [tutorial-overhaul](../specs/tutorial-overhaul.md) ("Day 1 lessons" an
   - The server then saved the lessons bit: the mask went from 5645 to 7693. The run counter was 1 on this fresh Studio profile, so full guidance was on.
 - **Console:** nothing from this code. One ByteNet read error on the client most likely came from the probe loading a second copy of the network module (verify). The asset `HttpError: Timedout` lines are the known Studio HTTP stall.
 - **Still (verify):** the pulses, pop and glide on a visible phone, tablet and desktop screen; the shield highlight seen from inside the dome; storing and crafting through real input; and a returning profile's quiet third run (Studio didn't keep the profile between Play sessions, so the counter restarted).
+
+## Tutorial overhaul Part 3 (2026-11-14)
+
+Part 3 of [tutorial-overhaul](../specs/tutorial-overhaul.md) ("always a next goal"), started
+in chat on 2026-11-14 ("Build Part 3"). It is client only: no remotes or saved data.
+
+**Sources:**
+- [GoalLadderRules](../../src/shared/Modules/GoalLadderRules.luau): the ladder, the idle
+  clock and the tap reveal.
+- [GoalLadder](../../src/shared/UI/Foundation/GoalLadder.luau): the hook that polls
+  replicated state every 0.25 s.
+- [AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau): the target, the
+  marks gate and the tap.
+- [OpeningCueArbiter](../../src/shared/Modules/OpeningCueArbiter.luau): the goal cue.
+- [HUDNotificationSources](../../src/shared/UI/HUDNotificationSources.luau): goal copy and
+  ranking.
+- [HUDNotifications](../../src/shared/UI/HUDNotifications.luau) and
+  [HUDNotificationView](../../src/client/UI/HUD/HUDNotificationView.luau): tappable pills.
+- Config: `FOUNDATION.TUTORIAL.GOAL_LADDER` in
+  [FoundationConfig](../../src/shared/Config/FoundationConfig.luau), and `COPY.GOAL_*` and
+  `NOTIFICATIONS.TAP` in [HUDConfig](../../src/shared/Config/HUDConfig.luau).
+
+**What it does:**
+- **The goal line.** Once the bracelet is on and the Day 1 lessons are done (the saved bit,
+  or `DayOneLessons`' new `finished` flag this run), the objective pill shows the first
+  unmet goal, quietly, with no centre pop. Reaching a goal shows "<goal> ✅", then the next
+  one. Goal steps are `GOAL:<id>`, ranked after every opening step and lesson.
+- **Cue priority:** pickaxe, then the bracelet steps, then lessons, then the goal line,
+  then station hints, which no longer show while a goal is up. A raid hides the goal cue;
+  low oxygen keeps it, without marks.
+- **Marks.** They come from `GoalLadderRules.MarksAllowed`:
+  - after 60 s without progress;
+  - or for 20 s after a tap.
+
+  Progress is a new goal, a stored item, a pickup, or a delivery within 30 studs. Pauses
+  (raid, low oxygen, a menu) hold the clock. The target is the generator intake when the
+  player carries fuel or has items in the bracelet, otherwise loose ore or an ore node.
+  There is none for rescue goals, or once the generator is at its top level and takes no
+  fuel.
+- **Tap.** `HUDNotifications.SetActivated("objective", ...)` marks the row tappable; the view
+  adds an invisible `TapButton` (`NOTIFICATIONS.TAP`) over the pill. AdaptiveGuidance sets
+  it only while the goal cue has a target, and clears it otherwise.
+
+**Checks (offline, 2026-11-14):**
+- `GoalLadderRulesTests` (91, in the rules run and `verify.mjs`): the ladder, every goal
+  reachable, the idle clock, pickups versus holding, pauses, the tap reveal.
+- `OpeningCueArbiterTests` (471): goal-cue priority against the bracelet steps, lessons,
+  station hints, raids, low oxygen and Guide Me.
+- Target arrows (191): no marks until idle or tapped, an arrow to ore, nothing for a
+  rescue or a full generator, and tappable only with a target.
+- Notification view (390): the tap button, its hit area, removal and Activate. Sources
+  (471): goal copy, steps and ranking.
+- The full `verify.mjs`, every `tools/hud/run-*.mjs` and the full rules run pass. Harnesses
+  that load HUDNotificationSources got a `GoalLadderRules` module or stub.
+- luau-lsp is clean on the changed files, except the existing TouchAction diagnostic.
+- **Review:** a fresh reviewer found two real bugs, both fixed with tests:
+  - day goals pointed at a top-level generator that refuses fuel;
+  - the idle clock ran before the bracelet and during raids and menus, so marks popped on
+    the moment the line came back.
+
+  Smaller fixes from the same review: holding an item no longer keeps the clock at zero;
+  low oxygen keeps the line (no repeat chime); rescue and full-generator goals aren't
+  tappable.
+
+**Studio playtest (2026-11-14, dev game place 114300851838412):** solo, `StudioFastMode`,
+two Play sessions. A server guard kept health full and killed raid aliens. The lessons bit
+and the bracelet were set on the server.
+- **First goal and idle marks:** "Reach Generator Lv 3" showed at once with its tap button
+  and no marks. About 60 s later the highlight, arrow and a 4-dash trail landed on an ore
+  node. A raid in between hid the marks and the tap.
+- **Goal progress:** with `AddFuel` to level 3, "Reach Generator Lv 3 ✅" showed, then
+  "Survive to Day 10" 0.7 s later, with no pop. `JumpToDay:10` gave "Survive to Day 10 ✅",
+  then "Rescue an Astronaut", which had no marks over 100 s.
+- **After the review fixes:** at generator level 5 and Day 30 (one rescue set),
+  "Survive to Day 50" showed with no tap button and no marks over 75 s, a raid included.
+- **Headless artifact (known from Part 1):** on the second run the pill stayed on "Fight
+  the Aliens" until `GeneratorConstructionCameraActive` was cleared on the client.
+- **Console:** nothing from this code.
+
+**Still (verify):**
+- how the pill and the tap feel on a phone, tablet and desktop with a visible screen;
+- a real tap: a headless Studio can't click, so only the button's existence and the
+  offline Activate path are tested;
+- gamepad access to the reveal;
+- whether 60 s is the right idle time in a normal-speed run (days are 120 s there, not 30 s);
+- the ladder's goals and wording, which are the human's call.

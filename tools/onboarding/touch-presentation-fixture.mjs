@@ -25,7 +25,8 @@ local HUDConfig,TouchActionPresentation,HUDNotificationSources,touchNotices=(fun
  local function node(name)
   return setmetatable({Name=name},{__index=function(_,key)return node(key)end})
  end
- local modules={GameConfig=GameConfig or {},Network={}}
+ -- The goal line isn't exercised here; its copy is covered by the notification source tests.
+ local modules={GameConfig=GameConfig or {},Network={},GoalLadderRules={GetGoal=function()return nil end,GetRank=function()return nil end}}
  local notices={}
  modules.HUDNotifications={Show=function(key,text,kind,seconds)
   table.insert(notices,{key=key,text=text,kind=kind,seconds=seconds})

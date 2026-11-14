@@ -868,6 +868,9 @@ return table.freeze({
 		READ = table.freeze({ CHARS_PER_SECOND = 15, BASE_SECONDS = 1 }),
 		-- Pills are drawn SCALE times the artist's size, and never under MIN_HEIGHT_PIXELS tall.
 		SIZE = table.freeze({ SCALE = 1.75, MIN_HEIGHT_PIXELS = 27 }),
+		-- A tappable pill (the goal line) gets an invisible button this much bigger on each side,
+		-- so a finger finds it on a phone.
+		TAP = table.freeze({ BUTTON_NAME = "TapButton", PAD_PIXELS = 10, Z_OFFSET = 5 }),
 		PROBLEM_COLOR = table.freeze({ R = 255, G = 75, B = 75 }),
 		-- A new tutorial step's card pops in at the screen centre, holds, then glides into
 		-- its slot in the stack. New pills wait while it is centred. Off with reduced motion.
@@ -920,6 +923,11 @@ return table.freeze({
 			OBJECTIVE_LESSON_RETURN_SHIELD = "Return to Shield",
 			OBJECTIVE_LESSON_GENERATOR_LEVEL = "Fill the Generator",
 			OBJECTIVE_LESSON_OXYGEN = "Craft Oxygen Capacity",
+			-- Goal line (tutorial overhaul Part 3), filled from FOUNDATION.TUTORIAL.GOAL_LADDER.
+			GOAL_GENERATOR_LEVEL = "Reach Generator Lv %d",
+			GOAL_DAY = "Survive to Day %d",
+			GOAL_RESCUE_ONE = "Rescue an Astronaut",
+			GOAL_RESCUES = "Rescue %d Astronauts",
 			PAYOFF_STORE_ORE = "Carry More per Trip",
 			PAYOFF_FUEL = "Fuel Keeps the Shield Up",
 			PAYOFF_LEAVE_SHIELD = "Air Drains Outside",

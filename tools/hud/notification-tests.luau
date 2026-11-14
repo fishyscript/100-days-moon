@@ -779,6 +779,29 @@ advance(0)
 expect(ghostOf(root) ~= nil, "A new step's card pops again")
 API.Clear("objective")
 expect(ghostOf(root) == nil, "Clearing the step ends its card")
+-- A tappable pill (the goal line) carries an invisible button that calls its handler.
+local taps = 0
+API.SetActivated("objective", function(): ()
+	taps += 1
+end)
+API.Show("objective", "Reach Generator Lv 3", "Tip")
+advance(0)
+local tapWrapper = holderOf(root):FindFirstChild("objective")
+local tapButton = if tapWrapper then tapWrapper:FindFirstChild(CONFIG.TAP.BUTTON_NAME) else nil
+expect(tapButton ~= nil and tapButton.ClassName == "TextButton", "A tappable pill gets a tap button")
+expect(tapButton.Text == "" and tapButton.BackgroundTransparency == 1, "The tap button is invisible")
+expect(
+	tapButton.Size.Y.Offset == CONFIG.TAP.PAD_PIXELS * 2 and tapButton.Size.Y.Scale == 1,
+	"The tap button reaches past the pill for a finger"
+)
+tapButton.Activated:Fire()
+expect(taps == 1, "Tapping the pill calls its handler")
+API.SetActivated("objective", nil)
+advance(0)
+expect(tapWrapper:FindFirstChild(CONFIG.TAP.BUTTON_NAME) == nil, "The button goes once the pill is plain again")
+API.Activate("objective")
+expect(taps == 1, "A plain pill ignores Activate")
+API.Clear("objective")
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
 API.Show("objective", "Craft Bracelet", "Tip", nil, true)
 advance(0)

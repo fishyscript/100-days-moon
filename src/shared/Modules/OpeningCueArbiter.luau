@@ -40,6 +40,9 @@ export type ResolveInput = {
 	raidThreat: boolean?,
 	-- The current Day 1 lesson's step (DayOneLessons), once the bracelet is on.
 	lessonStep: string?,
+	-- The goal line's goal (GoalLadder) once the lessons are done, and what its marks point at.
+	goalId: string?,
+	goalTargetKind: TargetKind?,
 }
 
 export type Cue = {
@@ -80,6 +83,7 @@ local COPY = table.freeze({
 	LESSON_RETURN_SHIELD = "WALK BACK INTO THE SHIELD",
 	LESSON_GENERATOR_LEVEL = "FILL THE GENERATOR TO LEVEL 2",
 	LESSON_OXYGEN = "CRAFT OXYGEN CAPACITY",
+	NEXT_GOAL = "WORK TOWARD THE NEXT GOAL",
 })
 
 -- Day 1 lesson step -> its copy and world target. Stepping outside has no single target.
@@ -150,10 +154,21 @@ function OpeningCueArbiter.Resolve(input: ResolveInput): Cue?
 	end
 
 	local elapsed = finiteNonnegative(input.phaseElapsed)
-	if
-		(input.oxygenUrgent == true and input.phase == PHASES.NORMAL_RUN)
-		or (input.raidThreat == true and input.phase ~= PHASES.FIRST_CONTACT)
-	then
+	if input.raidThreat == true and input.phase ~= PHASES.FIRST_CONTACT then
+		return nil
+	end
+	if input.oxygenUrgent == true and input.phase == PHASES.NORMAL_RUN then
+		-- The quiet goal line stays up through low oxygen, without marks, so it doesn't drop
+		-- and re-announce on every trip outside the shield. Everything else waits.
+		if input.goalId ~= nil then
+			return {
+				id = `Goal{input.goalId}`,
+				instruction = COPY.NEXT_GOAL,
+				targetKind = nil,
+				targetPresentation = "None",
+				pulseInteract = false,
+			}
+		end
 		return nil
 	end
 	if
@@ -219,6 +234,21 @@ function OpeningCueArbiter.Resolve(input: ResolveInput): Cue?
 		local cue: Cue = {
 			id = `Lesson{lessonStep}`,
 			instruction = LESSON_COPY[lessonStep],
+			targetKind = kind,
+			targetPresentation = if kind ~= nil and input.targetAvailable
+				then (if input.targetInView then "Highlight" else "EdgeChevron")
+				else "None",
+			pulseInteract = false,
+		}
+		return cue
+	end
+	-- The goal line outranks the station hints: once the lessons are done it is the one card.
+	local goalId = input.goalId
+	if input.phase == PHASES.NORMAL_RUN and goalId ~= nil then
+		local kind: TargetKind? = input.goalTargetKind
+		local cue: Cue = {
+			id = `Goal{goalId}`,
+			instruction = COPY.NEXT_GOAL,
 			targetKind = kind,
 			targetPresentation = if kind ~= nil and input.targetAvailable
 				then (if input.targetInView then "Highlight" else "EdgeChevron")

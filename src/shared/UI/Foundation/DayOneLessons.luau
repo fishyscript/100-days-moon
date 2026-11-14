@@ -35,12 +35,20 @@ export type View = {
 	payoffPending: boolean,
 	-- A lesson card, payoff or the gap between them is in progress, so other hints stay away.
 	busy: boolean,
+	-- Every lesson and its payoff are done this run (the goal line can start before the save).
+	finished: boolean,
 }
 
 type PendingPayoff = { payoff: DayOneLessonRules.PayoffId, at: number }
 
-local EMPTY_VIEW: View =
-	table.freeze({ step = nil, stored = 0, completedCueId = nil, payoffPending = false, busy = false })
+local EMPTY_VIEW: View = table.freeze({
+	step = nil,
+	stored = 0,
+	completedCueId = nil,
+	payoffPending = false,
+	busy = false,
+	finished = false,
+})
 
 local function noop() end
 
@@ -127,6 +135,7 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 				or nextView.completedCueId ~= current.completedCueId
 				or nextView.payoffPending ~= current.payoffPending
 				or nextView.busy ~= current.busy
+				or nextView.finished ~= current.finished
 			then
 				current = nextView
 				setView(nextView)
@@ -192,6 +201,7 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 						nextState.index <= #DayOneLessonRules.ORDER
 						and (DayOneLessonRules.GetLesson(nextState) ~= "RaidWarning" or now < nextState.resumeAt)
 					),
+				finished = DayOneLessonRules.IsDone(nextState) and #pending == 0,
 			})
 		end
 		local loop = task.spawn(function(): ()

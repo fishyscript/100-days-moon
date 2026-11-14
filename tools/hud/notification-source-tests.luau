@@ -118,6 +118,27 @@ expect(
 	Sources.IsObjectiveProgress("OBJECTIVE_EQUIP_BRACELET", "OBJECTIVE_LESSON_STORE_ORE"),
 	"The first lesson card marks the bracelet step done"
 )
+-- Goal line (tutorial overhaul Part 3): a quiet pill per goal, in ladder order.
+for id, text in
+	{
+		GoalGeneratorLevel3 = "Reach Generator Lv 3",
+		GoalDay10 = "Survive to Day 10",
+		GoalRescue1 = "Rescue an Astronaut",
+		GoalDay100 = "Survive to Day 100",
+	}
+do
+	local value = Sources.Objective(id, PHASES.NORMAL_RUN, true, 0, 0)
+	check(value, "objective", "Tip", text, nil)
+	expect(value ~= nil and value.spotlight == false, "The goal line never pops: " .. id)
+	expect(value ~= nil and value.step == "GOAL:" .. string.sub(id, 5), "A goal's step names the goal: " .. id)
+end
+expect(Sources.Objective("GoalNope", PHASES.NORMAL_RUN, true, 0, 0) == nil, "An unknown goal shows nothing")
+expect(Sources.IsObjectiveProgress("GOAL:GeneratorLevel3", "GOAL:Day10"), "Reaching a goal marks it done")
+expect(Sources.IsObjectiveProgress("OBJECTIVE_EQUIP_BRACELET", "GOAL:GeneratorLevel3"), "The first goal marks the bracelet step done")
+expect(Sources.IsObjectiveProgress("OBJECTIVE_LESSON_OXYGEN", "GOAL:GeneratorLevel3"), "Goals rank after the lessons")
+expect(not Sources.IsObjectiveProgress("GOAL:Day10", "GOAL:GeneratorLevel3"), "An earlier goal is not progress")
+expect(not Sources.IsObjectiveProgress("GOAL:Day10", nil), "A goal hidden by a raid is not done")
+expect(not Sources.IsObjectiveProgress("GOAL:Nope", "GOAL:Day10"), "An unknown goal has no rank")
 for id, text in
 	{
 		StoreOre = "Carry More per Trip",

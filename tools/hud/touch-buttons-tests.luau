@@ -97,6 +97,15 @@ local touchDropShown = false
 local touchDropChanged = Instance.new("BindableEvent")
 local modules: any = {
 	GameConfig = GameConfig,
+	-- The goal line isn't exercised here; its copy is covered by the notification source tests.
+	GoalLadderRules = {
+		GetGoal = function(): any
+			return nil
+		end,
+		GetRank = function(): any
+			return nil
+		end,
+	},
 	InteractionController = {
 		IsTouchDropShown = function(): boolean
 			return touchDropShown

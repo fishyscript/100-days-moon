@@ -121,12 +121,16 @@ function React.useEffect(fn,deps)
  local h=hook();if not same(h.deps,deps)then h.pending=fn;h.nextDeps=deps end
 end
 local lessonView={step=nil,stored=0,completedCueId=nil}
+local goalView={goalId=nil,marks=false}
+local goalReveals,activated=0,{}
 local cache={React=React,Theme={Colors={}},MoonUIConfig={},FoundationNetwork={Packets={GuidanceCueTelemetry={send=function()end}}},
  Network={Packets={MeleeFeedback={listen=function()end,getListeners=function()return {}end}}},
- HUDNotifications={Clear=function()end,Update=function()end},HUDNotificationSources={Objective=function()return nil end,Publish=function()end},
+ HUDNotifications={Clear=function()end,Update=function()end,SetActivated=function(key,callback)activated[key]=callback end},HUDNotificationSources={Objective=function()return nil end,Publish=function()end},
  SoundCues={play=function()end},
  -- Day 1 lessons: the tests set lessonView.step to drive a lesson cue.
- DayOneLessons=function()return lessonView end}
+ DayOneLessons=function()return lessonView end,
+ -- Goal line: the tests set goalView to drive a goal cue and its marks.
+ GoalLadder=function()return goalView,function()goalReveals+=1 end end}
 local loadModule
 loadModule=function(ref)
  local name=if type(ref)=='string' then ref else ref.Name
@@ -421,6 +425,32 @@ check(#find('AdaptiveGuidanceTargetArrow')==0,'no context hint while a lesson is
 lessonView={step=nil,stored=0,completedCueId=nil,busy=false}
 refresh();renderStep.Fire()
 check(#find('AdaptiveGuidanceTargetArrow')==1,'context hints come back once the lessons are idle')
+-- Goal line: quiet until the goal hook allows marks (idle or a tap), then it points at ore to
+-- gather. Station hints stay away while it shows, and a rescue goal never reveals an astronaut.
+local generatorMarker=instance('Part',gameMap,vec(0,0,0));gameMap[GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS.GENERATOR_MARKER_NAME]=generatorMarker
+generatorMarker.attributes={Level=2,FuelPercent=50}
+goalView={goalId='GeneratorLevel3',marks=false}
+refresh();render();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==0,'a goal shows no marks until idle or tapped, and no station hint')
+check(activated.objective~=nil,'the goal line is tappable')
+activated.objective()
+check(goalReveals==1,'tapping the goal line asks for its marks')
+goalView={goalId='GeneratorLevel3',marks=true}
+refresh();render();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==1,'an idle goal gets an arrow')
+for _,v in allInstances do if v.Name=='AdaptiveGuidanceTargetHighlight' and v.Parent==Workspace and not v.destroyed then check(v.Adornee==nearOre,'the goal points at ore to gather')end end
+generatorMarker.attributes={Level=#GameConfig.GENERATOR.LEVELS,FuelPercent=60}
+goalView={goalId='Day50',marks=true}
+refresh();render();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==0,'a day goal with a full generator has nothing to feed')
+check(activated.objective==nil,'a goal with nothing to point at is not tappable')
+generatorMarker.attributes={Level=2,FuelPercent=50}
+goalView={goalId='Rescue1',marks=true}
+refresh();render();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==0 and #visible('AdaptiveGuidanceChevron')==0,'a rescue goal has nothing to point at')
+goalView={goalId=nil,marks=false}
+refresh();render();renderStep.Fire()
+check(activated.objective==nil,'the objective stops being tappable once no goal shows')
 ores={ore};nearOre.Parent=nil
 localPlayer.attributes[GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME]=false
 props.phase=GameConfig.RUN_OPENING.PHASES.COLLECT_PICKAXES;render()

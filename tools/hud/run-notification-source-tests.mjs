@@ -9,6 +9,7 @@ const files = {
   HUDNotificationSources: 'src/shared/UI/HUDNotificationSources.luau',
   HUDConfig: 'src/shared/Config/HUDConfig.luau',
   TitleCase: 'src/shared/Modules/TitleCase.luau',
+  GoalLadderRules: 'src/shared/Modules/GoalLadderRules.luau',
 };
 const network = read('src/shared/Modules/Network.luau');
 const enumNames = ['SackReason', 'DragReason', 'RescueFeedbackCode'];
@@ -19,6 +20,18 @@ const enums = enumNames.map((name) => {
 }).join('\n');
 const gameConfig = read('src/shared/Config/GameConfig.luau');
 const foundationConfig = read('src/shared/Config/FoundationConfig.luau');
+// The goal line's ladder, copied whole so the copy tests follow the real config.
+function luaTable(source, name) {
+  const start = source.indexOf(`${name} = {`);
+  if (start < 0) throw new Error(`Missing config table ${name}`);
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let index = open; index < source.length; index++) {
+    if (source[index] === '{') depth++;
+    if (source[index] === '}' && --depth === 0) return source.slice(open, index + 1);
+  }
+  throw new Error(`Unclosed config table ${name}`);
+}
 function number(source, name) {
   const value = source.match(new RegExp(`\\b${name} = (\\d+)`))?.[1];
   if (!value) throw new Error(`Missing numeric config ${name}`);
@@ -32,7 +45,7 @@ const prefix = original.slice(0, boundary)
   .replace('-- LOAD_PRODUCTION_LOADOUT', `
 GameConfig.RESCUE = { REWARD_STARDUST = ${number(gameConfig, 'REWARD_STARDUST')} }
 GameConfig.BRACELET_ONBOARDING = { COAL_COST = ${number(gameConfig.slice(gameConfig.indexOf('\tBRACELET_ONBOARDING = {')), 'COAL_COST')} }
-GameConfig.FOUNDATION = { TUTORIAL = { COMPLETION_REWARD_STAR_DUST = ${number(foundationConfig, 'COMPLETION_REWARD_STAR_DUST')}, DAY_ONE_LESSONS = { STORE_ORE_COUNT = ${number(foundationConfig, 'STORE_ORE_COUNT')} } } }
+GameConfig.FOUNDATION = { TUTORIAL = { COMPLETION_REWARD_STAR_DUST = ${number(foundationConfig, 'COMPLETION_REWARD_STAR_DUST')}, DAY_ONE_LESSONS = { STORE_ORE_COUNT = ${number(foundationConfig, 'STORE_ORE_COUNT')} }, GOAL_LADDER = ${luaTable(foundationConfig, 'GOAL_LADDER')} } }
 GameConfig.RAIDS = GameConfig.RAIDS or {}
 GameConfig.RAIDS.RECURRING_CADENCE = { CYCLES_PER_RAID = ${number(gameConfig, 'CYCLES_PER_RAID')} }
 GameConfig.LOADOUT = { PRESENTATION = { NAME_HOLD_SECONDS = 1.35 } }

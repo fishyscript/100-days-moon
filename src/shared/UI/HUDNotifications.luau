@@ -16,6 +16,8 @@ export type Notice = {
 	-- A tutorial step card: the view pops it at the screen centre once per text revision.
 	spotlight: boolean,
 	expiresAt: number?,
+	-- The row answers a tap (SetActivated): the goal line reveals its marks.
+	tappable: boolean,
 }
 type Listener = ({ Notice }) -> ()
 -- `seconds` nil means persistent (an objective or a live count) that stays until cleared.
@@ -53,6 +55,9 @@ local bindingRevision = 0
 local timerRevision = 0
 local expiryThread: thread? = nil
 local shown: { Record } = {}
+-- Key -> what a tap on that row does. Kept apart from the records so a refresh of the
+-- notice doesn't drop it.
+local activators: { [string]: () -> () } = {}
 local publish: () -> ()
 
 local function graphemeCount(text: string): number
@@ -250,6 +255,7 @@ publish = function(): ()
 				instant = record.instant,
 				spotlight = record.spotlight,
 				expiresAt = record.deadline,
+				tappable = activators[record.key] ~= nil,
 			})
 		end
 		table.sort(snapshot, function(left: Notice, right: Notice): boolean
@@ -369,6 +375,26 @@ function HUDNotifications.SetHold(isHeld: boolean): ()
 	held = isHeld
 	if not isHeld then
 		task.delay(0, publish)
+	end
+end
+
+-- Makes the row for `key` tappable (nil makes it plain again). The view calls Activate.
+function HUDNotifications.SetActivated(key: string, callback: (() -> ())?): ()
+	if activators[key] == callback then
+		return
+	end
+	if callback ~= nil then
+		activators[key] = callback
+	else
+		activators[key] = nil
+	end
+	publish()
+end
+
+function HUDNotifications.Activate(key: string): ()
+	local callback = activators[key]
+	if callback ~= nil then
+		callback()
 	end
 end
 

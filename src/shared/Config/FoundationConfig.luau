@@ -167,6 +167,35 @@ local FoundationConfig = {
 			EXPLORATION_CENTER_ATTRIBUTE_NAME = "ExplorationCenter",
 			EXPLORATION_RADIUS_ATTRIBUTE_NAME = "ExplorationRadius",
 		},
+		-- Part 3 of docs/specs/tutorial-overhaul.md: after the Day 1 lessons, one quiet goal
+		-- line. The first goal here not met yet is the one shown; once all are met it hides.
+		-- Kinds: GeneratorLevel (the generator marker's Level), Day (Workspace CurrentDay) and
+		-- Rescues (Workspace RescuedAstronautCount).
+		GOAL_LADDER = {
+			GOALS = table.freeze({
+				table.freeze({ id = "GeneratorLevel3", kind = "GeneratorLevel", value = 3 }),
+				table.freeze({ id = "Day10", kind = "Day", value = 10 }),
+				table.freeze({ id = "Rescue1", kind = "Rescues", value = 1 }),
+				table.freeze({ id = "GeneratorLevel4", kind = "GeneratorLevel", value = 4 }),
+				table.freeze({ id = "Day25", kind = "Day", value = 25 }),
+				table.freeze({ id = "GeneratorLevel5", kind = "GeneratorLevel", value = 5 }),
+				table.freeze({ id = "Day50", kind = "Day", value = 50 }),
+				table.freeze({ id = "Day75", kind = "Day", value = 75 }),
+				table.freeze({ id = "Day100", kind = "Day", value = 100 }),
+			}),
+			-- The goal's marks (highlight, arrow, trail) show after this long without progress:
+			-- the goal moving on, the player storing or carrying something, or a fuel delivery
+			-- near them.
+			IDLE_SECONDS = 60,
+			-- Tapping the goal line shows its marks at once, for this long or until progress.
+			REVEAL_SECONDS = 20,
+			-- A delivery (GeneratorFuelBurst) this close to the player counts as theirs.
+			NEAR_FUEL_STUDS = 30,
+			DAY_ATTRIBUTE_NAME = "CurrentDay",
+			RESCUED_ATTRIBUTE_NAME = "RescuedAstronautCount",
+			-- The generator marker's fuel, to tell whether it still takes fuel (ShieldFuelRules).
+			GENERATOR_FUEL_ATTRIBUTE_NAME = "FuelPercent",
+		},
 		CRAFTING_RECIPE_LOCK_ATTRIBUTE_NAME = "TutorialCraftingRecipeLock",
 		CLIENT_STATUS_ATTRIBUTE_NAME = "FoundationTutorialStatus",
 		CLIENT_REPLAYING_ATTRIBUTE_NAME = "FoundationTutorialReplaying",

@@ -281,6 +281,53 @@ function OpeningCueArbiterTests.Run(): TestReport
 			check(string.find(string.lower(copy), term, 1, true) == nil, `copy retained removed coaching: {term}`)
 		end
 	end
+	-- Goal line (tutorial overhaul Part 3): after the bracelet and lessons, below both, above
+	-- the station hints; gone in a raid; kept without marks through low oxygen.
+	local goalInput = input({
+		phase = phases.NORMAL_RUN,
+		goalId = "GeneratorLevel3",
+		goalTargetKind = "Ore",
+		contextTargetKind = "Grinder",
+	})
+	local goalCue = OpeningCueArbiter.Resolve(goalInput)
+	check(goalCue ~= nil and goalCue.id == "GoalGeneratorLevel3", "the goal cue outranks the station hints")
+	check(goalCue ~= nil and goalCue.instruction ~= nil, "the goal cue carries an instruction for its pill")
+	check(goalCue ~= nil and goalCue.targetPresentation == "Highlight", "a goal with a target in view highlights it")
+	check(goalCue ~= nil and not goalCue.pulseInteract, "the goal line never pulses the action button")
+	goalInput.targetInView = false
+	local offscreenGoal = OpeningCueArbiter.Resolve(goalInput)
+	check(
+		offscreenGoal ~= nil and offscreenGoal.targetPresentation == "EdgeChevron",
+		"an offscreen goal target gets the chevron"
+	)
+	goalInput.targetInView = true
+	goalInput.goalTargetKind = nil
+	local plainGoal = OpeningCueArbiter.Resolve(goalInput)
+	check(plainGoal ~= nil and plainGoal.targetPresentation == "None", "a goal without a target shows no marks")
+	goalInput.goalTargetKind = "Ore"
+	goalInput.lessonStep = "OxygenCapacity"
+	local lessonFirst = OpeningCueArbiter.Resolve(goalInput)
+	check(lessonFirst ~= nil and lessonFirst.id == "LessonOxygenCapacity", "a lesson outranks the goal line")
+	goalInput.lessonStep = nil
+	goalInput.braceletStep = "MineCoal"
+	local braceletFirst = OpeningCueArbiter.Resolve(goalInput)
+	check(braceletFirst ~= nil and braceletFirst.id == "BraceletMineCoal", "the bracelet steps outrank the goal line")
+	goalInput.braceletStep = nil
+	goalInput.raidThreat = true
+	check(OpeningCueArbiter.Resolve(goalInput) == nil, "a raid hides the goal line")
+	goalInput.raidThreat = false
+	goalInput.oxygenUrgent = true
+	local oxygenGoal = OpeningCueArbiter.Resolve(goalInput)
+	check(
+		oxygenGoal ~= nil and oxygenGoal.id == "GoalGeneratorLevel3" and oxygenGoal.targetPresentation == "None",
+		"low oxygen keeps the goal line up without marks"
+	)
+	goalInput.goalId = nil
+	check(OpeningCueArbiter.Resolve(goalInput) == nil, "low oxygen still hides every other cue")
+	goalInput.oxygenUrgent = false
+	goalInput.goalId = "GeneratorLevel3"
+	goalInput.helpRequested = false
+	check(OpeningCueArbiter.Resolve(goalInput) == nil, "Guide Me off hides the goal line")
 	local report: TestReport = table.freeze({ casesTested = cases })
 	print(`[OpeningCueArbiterTests] Passed {report.casesTested} adaptive-cue cases`)
 	return report

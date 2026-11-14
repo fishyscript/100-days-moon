@@ -21,15 +21,19 @@ local OpeningCueArbiter = require(ReplicatedStorage.Shared.Modules.OpeningCueArb
 local OpeningLessonRules = require(ReplicatedStorage.Shared.Modules.OpeningLessonRules)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
+local GoalLadderRules = require(ReplicatedStorage.Shared.Modules.GoalLadderRules)
+local ShieldFuelRules = require(ReplicatedStorage.Shared.Modules.ShieldFuelRules)
 local GuidanceTrailRules = require(ReplicatedStorage.Shared.Modules.GuidanceTrailRules)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
 local useDayOneLessons = require(script.Parent.DayOneLessons)
+local useGoalLadder = require(script.Parent.GoalLadder)
 local e = React.createElement
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 local HINTS = TUTORIAL.HINTS
 local CHEVRON_STYLE = HINTS.EDGE_CHEVRON_STYLE
 local TARGET_ARROWS = HINTS.TARGET_ARROWS
 local GUIDANCE_STYLE = TUTORIAL.GUIDANCE_STYLE
+local GOAL_LADDER = TUTORIAL.GOAL_LADDER
 -- Equipping the bracelet ends the opening, so leaving this step means it was done.
 local FINAL_OBJECTIVE_STEP = "OBJECTIVE_EQUIP_BRACELET"
 local localPlayer = Players.LocalPlayer
@@ -161,6 +165,21 @@ local function findCarriedFuel(): Instance?
 			and isFuel(candidate)
 	end)
 	return target
+end
+
+-- A loose grindable piece to pick up if one is near, else ore to mine for one.
+local function findOreToGather(): Instance?
+	local grinderItems = GameConfig.CRAFTING.GRINDER.ITEMS
+	local loose = findNearest(CollectionService:GetTagged("WorldItem"), function(item: Instance): boolean
+		local itemType = item:GetAttribute("ItemType")
+		return type(itemType) == "string" and grinderItems[itemType] ~= nil and isLooseWorldItem(item)
+	end, HINTS.CONTEXT_HELP_RADIUS_STUDS)
+	return if loose ~= nil then loose else findNearest(CollectionService:GetTagged("OreNode"))
+end
+
+local function getGeneratorMarker(): Instance?
+	local gameMap = Workspace:FindFirstChild(GameConfig.RAIDS.GAME_MAP_NAME)
+	return if gameMap ~= nil then gameMap:FindFirstChild(TUTORIAL.DAY_ONE_LESSONS.GENERATOR_MARKER_NAME) else nil
 end
 
 local function getGeneratorGuidanceTarget(): Instance?
@@ -1146,16 +1165,29 @@ local function AdaptiveGuidance(props: any)
 	local objectiveTextRef = React.useRef(nil :: string?)
 	local objectiveStepRef = React.useRef(nil :: string?)
 	local stalledKey, setStalledKey = React.useState("")
+	-- A raid, low oxygen or a screen in the way pauses the lessons and the goal line's idle clock.
+	local guidancePaused = props.visible ~= true
+		or props.blocked == true
+		or openingState.raidThreat == true
+		or openingState.oxygenUrgent == true
 	local lessons = useDayOneLessons(
 		props.helpRequested == true and observedKnown and props.phase == GameConfig.RUN_OPENING.PHASES.NORMAL_RUN,
-		props.visible ~= true
-			or props.blocked == true
-			or openingState.raidThreat == true
-			or openingState.oxygenUrgent == true,
+		guidancePaused,
 		observedMask
 	)
 	local lessonStep: string? = lessons.step
 	local lessonsBusy = lessons.busy
+	-- The goal line starts once the lessons are done: saved before, or finished this run.
+	local goals, revealGoal = useGoalLadder(
+		props.helpRequested == true
+			and observedKnown
+			and props.phase == GameConfig.RUN_OPENING.PHASES.NORMAL_RUN
+			and (TutorialRules.IsDayOneLessonsDone(observedMask) or lessons.finished),
+		guidancePaused
+	)
+	local goalId: string? = goals.goalId
+	local revealGoalRef = React.useRef(revealGoal)
+	revealGoalRef.current = revealGoal
 
 	React.useEffect(function()
 		local maskAttribute = TUTORIAL.CLIENT_OBSERVED_MASK_ATTRIBUTE_NAME
@@ -1304,27 +1336,39 @@ local function AdaptiveGuidance(props: any)
 				end
 			elseif props.phase == phases.NORMAL_RUN and lessonStep ~= nil then
 				if lessonStep == "StoreOre" then
-					-- A loose piece to store if one is near, else ore to mine for one.
-					local grinderItems = GameConfig.CRAFTING.GRINDER.ITEMS
-					openingTarget = findNearest(
-						CollectionService:GetTagged("WorldItem"),
-						function(item: Instance): boolean
-							local itemType = item:GetAttribute("ItemType")
-							return type(itemType) == "string"
-								and grinderItems[itemType] ~= nil
-								and isLooseWorldItem(item)
-						end,
-						HINTS.CONTEXT_HELP_RADIUS_STUDS
-					)
-					if openingTarget == nil then
-						openingTarget = findNearest(CollectionService:GetTagged("OreNode"))
-					end
+					openingTarget = findOreToGather()
 					targetKind = "Ore"
 				elseif lessonStep == "OxygenCapacity" then
 					openingTarget, targetKind = getCraftStation(GameConfig.CRAFTING.FABRICATOR_NAME), "Fabricator"
 				elseif lessonStep ~= "LeaveShield" then
 					-- Fuel and the way back into the shield both lead to the generator.
 					openingTarget, targetKind = getGeneratorGuidanceTarget(), "GeneratorIntake"
+				end
+			elseif props.phase == phases.NORMAL_RUN and goalId ~= nil then
+				-- Generator and day goals both come down to feeding the generator: fuel in hand or
+				-- in the bracelet goes to it, otherwise ore to gather. Astronaut locations are
+				-- never revealed (docs/DESIGN.md, Astronaut rescues), so a rescue goal has no mark.
+				-- A generator at its top level takes no fuel (only a restart), so late day goals have
+				-- nothing to point at either.
+				local goal = GoalLadderRules.GetGoal(goalId)
+				local generator = GameConfig.GENERATOR
+				local marker = getGeneratorMarker()
+				local takesFuel = marker ~= nil
+					and ShieldFuelRules.CanAcceptFuel(
+						numberAttribute(marker, TUTORIAL.DAY_ONE_LESSONS.GENERATOR_LEVEL_ATTRIBUTE_NAME),
+						numberAttribute(marker, GOAL_LADDER.GENERATOR_FUEL_ATTRIBUTE_NAME),
+						generator.FIRST_ACTIVE_LEVEL,
+						#generator.LEVELS
+					)
+				if goal ~= nil and goal.kind ~= "Rescues" and takesFuel then
+					if
+						findCarriedFuel() ~= nil
+						or numberAttribute(localPlayer, TUTORIAL.DAY_ONE_LESSONS.SACK_COUNT_ATTRIBUTE_NAME) > 0
+					then
+						openingTarget, targetKind = getGeneratorGuidanceTarget(), "GeneratorIntake"
+					else
+						openingTarget, targetKind = findOreToGather(), "Ore"
+					end
 				end
 			end
 			if cancelled then
@@ -1353,7 +1397,13 @@ local function AdaptiveGuidance(props: any)
 			})
 			local nextContextTarget: Instance? = nil
 			local nextContextKind: OpeningCueArbiter.TargetKind? = nil
-			if props.phase == phases.NORMAL_RUN and pickaxeClaimed and braceletStep == nil and not lessonsBusy then
+			if
+				props.phase == phases.NORMAL_RUN
+				and pickaxeClaimed
+				and braceletStep == nil
+				and not lessonsBusy
+				and goalId == nil
+			then
 				nextContextTarget, nextContextKind = findContextTarget(observedMask, HINTS.CONTEXT_HELP_RADIUS_STUDS)
 			end
 			setContextTarget({
@@ -1382,6 +1432,7 @@ local function AdaptiveGuidance(props: any)
 		observedMask,
 		lessonStep or false,
 		lessonsBusy,
+		goalId or false,
 	})
 
 	local phaseElapsed = if type(props.phaseStartedAt) == "number"
@@ -1404,6 +1455,8 @@ local function AdaptiveGuidance(props: any)
 		oxygenUrgent = openingState.oxygenUrgent,
 		raidThreat = openingState.raidThreat,
 		lessonStep = lessonStep,
+		goalId = goalId,
+		goalTargetKind = if goalId ~= nil then target.kind else nil,
 	})
 	local cueTarget = if cue ~= nil and string.sub(cue.id, 1, 7) ~= "Context"
 		then target.instance
@@ -1581,7 +1634,25 @@ local function AdaptiveGuidance(props: any)
 	end, { stallKey })
 	-- A player's first runs get the marks at once on opening steps. Lessons, and every step for
 	-- a returning player, get them only on a stall, so nobody is nagged.
-	local marksAllowed = (stallKey ~= "" and stalledKey == stallKey) or (fullGuidance and not isLessonCue)
+	-- The goal line is quiet: its marks show only after GOAL_LADDER.IDLE_SECONDS without
+	-- progress, or at once when the player taps the line.
+	local isGoalCue = cue ~= nil and string.sub(cue.id, 1, 4) == "Goal"
+	local marksAllowed = if isGoalCue
+		then goals.marks
+		else (stallKey ~= "" and stalledKey == stallKey) or (fullGuidance and not isLessonCue)
+	-- Tappable only when its marks would point somewhere (not a rescue, not a full generator).
+	local goalTappable = isGoalCue and cue ~= nil and cue.targetKind ~= nil
+	React.useEffect(function(): () -> ()
+		if not goalTappable then
+			return noop
+		end
+		HUDNotifications.SetActivated("objective", function(): ()
+			revealGoalRef.current()
+		end)
+		return function(): ()
+			HUDNotifications.SetActivated("objective", nil)
+		end
+	end, { goalTappable })
 
 	-- Every cue with a world target gets the full set of marks: a highlight and an arrow on
 	-- each target, and the edge chevron when none is on screen. "Highlight" and "EdgeChevron"

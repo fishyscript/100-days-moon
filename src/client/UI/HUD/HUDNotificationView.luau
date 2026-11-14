@@ -40,6 +40,8 @@ type Row = {
 	blinkPending: boolean,
 	kind: string?,
 	handles: { HUDMotion.Handle },
+	-- An invisible button over a tappable pill (HUDNotifications.SetActivated).
+	tapButton: TextButton?,
 }
 
 local CONFIG = HUDConfig.NOTIFICATIONS
@@ -611,6 +613,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 					blinkPending = false,
 					kind = nil,
 					handles = {},
+					tapButton = nil,
 				}
 				rows[notice.key] = row
 				physicalRows += 1
@@ -686,6 +689,32 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 							{ reverses = true }
 						)
 					)
+				end
+			end
+			if notice.tappable and row.tapButton == nil then
+				local tap = CONFIG.TAP
+				local button = Instance.new("TextButton")
+				button.Name = tap.BUTTON_NAME
+				button.Text = ""
+				button.AutoButtonColor = false
+				button.Selectable = false
+				button.BackgroundTransparency = 1
+				button.BorderSizePixel = 0
+				button.AnchorPoint = Vector2.new(0.5, 0.5)
+				button.Position = UDim2.fromScale(0.5, 0.5)
+				button.Size = UDim2.new(1, tap.PAD_PIXELS * 2, 1, tap.PAD_PIXELS * 2)
+				button.ZIndex = row.clone.ZIndex + tap.Z_OFFSET
+				local key = notice.key
+				button.Activated:Connect(function(): ()
+					HUDNotifications.Activate(key)
+				end)
+				button.Parent = row.wrapper
+				row.tapButton = button
+			elseif not notice.tappable then
+				local stale = row.tapButton
+				if stale then
+					stale:Destroy()
+					row.tapButton = nil
 				end
 			end
 			row.kind = notice.kind

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local GoalLadderRules = require(ReplicatedStorage.Shared.Modules.GoalLadderRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local TitleCase = require(ReplicatedStorage.Shared.Modules.TitleCase)
 local HUDNotifications = require(script.Parent.HUDNotifications)
@@ -76,6 +77,30 @@ local payoffCopy: { [string]: string } = {
 	GeneratorLevel = "PAYOFF_GENERATOR_LEVEL",
 	OxygenCapacity = "PAYOFF_OXYGEN",
 }
+-- Goal line steps are "GOAL:<id>" and rank after every opening step and lesson, in ladder
+-- order, so reaching a goal shows its done mark before the next one.
+local GOAL_STEP_PREFIX = "GOAL:"
+local GOAL_RANK_BASE = 100
+
+local function goalText(goal: GoalLadderRules.Goal): string
+	if goal.kind == "GeneratorLevel" then
+		return string.format(COPY.GOAL_GENERATOR_LEVEL, goal.value)
+	elseif goal.kind == "Day" then
+		return string.format(COPY.GOAL_DAY, goal.value)
+	end
+	return if goal.value == 1 then COPY.GOAL_RESCUE_ONE else string.format(COPY.GOAL_RESCUES, goal.value)
+end
+
+local function stepRank(step: string?): number?
+	if step == nil then
+		return nil
+	elseif string.sub(step, 1, #GOAL_STEP_PREFIX) == GOAL_STEP_PREFIX then
+		local rank = GoalLadderRules.GetRank(string.sub(step, #GOAL_STEP_PREFIX + 1))
+		return if rank ~= nil then GOAL_RANK_BASE + rank else nil
+	end
+	return objectiveOrder[step]
+end
+
 local coalSteps: { [string]: boolean } = {
 	OBJECTIVE_MINE_COAL = true,
 	OBJECTIVE_COLLECT_COAL = true,
@@ -113,6 +138,17 @@ function Sources.Objective(
 	coal: number,
 	stored: number?
 ): Message?
+	-- The goal line is quiet: an ordinary pill that never pops at the centre.
+	if cueId ~= nil and string.sub(cueId, 1, 4) == "Goal" then
+		local goal = GoalLadderRules.GetGoal(string.sub(cueId, 5))
+		if goal == nil then
+			return nil
+		end
+		local value = message("objective", goalText(goal), "Tip", nil)
+		value.step = GOAL_STEP_PREFIX .. goal.id
+		value.spotlight = false
+		return value
+	end
 	local step = if cueId ~= nil then objectiveSteps[cueId] else nil
 	if cueId == "CollectPickaxe" and pickaxeClaimed then
 		step = "OBJECTIVE_WAIT_FOR_CREW"
@@ -154,9 +190,10 @@ function Sources.ObjectiveDone(text: string): string
 end
 
 -- True when `nextStep` comes after `previousStep` in the opening, so the earlier step is done.
+-- A step followed by no step is not done: a raid or low oxygen hides the card for a while.
 function Sources.IsObjectiveProgress(previousStep: string?, nextStep: string?): boolean
-	local previousRank = if previousStep ~= nil then objectiveOrder[previousStep] else nil
-	local nextRank = if nextStep ~= nil then objectiveOrder[nextStep] else nil
+	local previousRank = stepRank(previousStep)
+	local nextRank = stepRank(nextStep)
 	return previousRank ~= nil and nextRank ~= nil and nextRank > previousRank
 end
 

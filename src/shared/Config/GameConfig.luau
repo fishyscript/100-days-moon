@@ -1547,6 +1547,21 @@ local GameConfig = {
 			CYCLES_PER_RAID = 2,
 			ID_PREFIX = "NightRaid",
 		},
+		-- Telling players when the next raid comes
+		-- (docs/specs/astronaut-tutorial-and-raid-warning.md). RaidDirector publishes the day
+		-- changes left before the next recurring raid (0: the next day change starts one; unset
+		-- when none is coming) and the day a raid starts on. CALLOUT_SECONDS before a raid day
+		-- change, RaidWarningController shows a callout and plays CALLOUT_SOUND (SoundCues).
+		WARNING = {
+			CYCLES_ATTRIBUTE_NAME = "RaidCyclesUntilNext",
+			RAID_DAY_ATTRIBUTE_NAME = "RaidStartDay",
+			CALLOUT_SECONDS = 30,
+			-- No callout this close to the day change (it would land on the raid itself).
+			CALLOUT_MIN_SECONDS = 3,
+			CALLOUT_SOUND = "raid_alarm",
+			-- A scheduled wake lands this far past the callout time, so the window is open.
+			WAKE_MARGIN_SECONDS = 0.05,
+		},
 		FIRST_CONTACT = {
 			REQUIRED_GENERATOR_LEVEL = 1,
 			COMBAT = {
@@ -3455,8 +3470,21 @@ local GameConfig = {
 	},
 
 	RESCUE = {
-		SPAWN_COUNT = 10,
+		-- One per site: 1 in the generator level 2 zone, 2 in level 3, 4 in level 4
+		-- (docs/specs/astronaut-tutorial-and-raid-warning.md; POICatalog rescue sites).
+		SPAWN_COUNT = 7,
 		SPAWN_HEIGHT = 3,
+		-- The Day 1 rescue lesson's astronaut: the one at this generator level nearest the
+		-- camp. RescueSystem tags its model with TUTORIAL_ATTRIBUTE_NAME, keeps it streamed in
+		-- (Persistent), and publishes its id in Workspace TUTORIAL_ID_ATTRIBUTE_NAME.
+		TUTORIAL_REQUIRED_GENERATOR_LEVEL = 2,
+		TUTORIAL_ATTRIBUTE_NAME = "TutorialAstronaut",
+		TUTORIAL_ID_ATTRIBUTE_NAME = "TutorialAstronautId",
+		-- Set true on Workspace when the tutorial astronaut is delivered; the lesson and the
+		-- server's lessons-done check wait for that one, not any rescue.
+		TUTORIAL_RESCUED_ATTRIBUTE_NAME = "TutorialAstronautRescued",
+		-- Stranded and carryable astronauts carry this tag (RescueSystem, the lessons).
+		CARRYABLE_TAG = "CarryableAstronaut",
 		INTERACTION_ROOT_NAME = "HumanoidRootPart",
 		PROMPT_ACTION_TEXT = "RESCUE",
 		PROMPT_OBJECT_TEXT = "STRANDED ASTRONAUT",
@@ -3472,7 +3500,7 @@ local GameConfig = {
 		RECOVERY_SECONDS = 1.5,
 		INACTIVE_WARNING_COOLDOWN_SECONDS = 1,
 		REWARD_STARDUST = 25,
-		MAX_DELIVERED = 10,
+		MAX_DELIVERED = 7,
 		INVULNERABLE_HEALTH = 1000000,
 		WALK_SPEED = 8,
 		PATROL_MAX_CONCURRENT = 3,

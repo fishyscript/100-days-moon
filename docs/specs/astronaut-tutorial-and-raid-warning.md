@@ -1,7 +1,11 @@
 # Astronaut tutorial, astronaut placement, rescue prompt and raid warning
 
-Status: **draft, waiting for approval.** Written 2026-11-14 by Claude from this chat
-request (2026-11-14):
+Status: **approved with changes** by the human in chat on 2026-11-14, answering the open
+questions: "I meant to create a new frame for it because it still uses the old blue style
+instead of the new white style. Save this for when you remake the fabricator UI…",
+"just make it so that there is 1 in level 2, 2 in level 3, and then 4 in level 4", "yes
+down to 7", "keep". The sections below are updated to match. Written 2026-11-14 by
+Claude from this chat request (2026-11-14):
 
 > "we need to replace the Rescue prompt on the astronauts. Also, make rescuing the first
 > astronaut as part of the tutorial. guide the player to the first astronaut but then
@@ -68,28 +72,36 @@ Sources: a code survey on 2026-11-14 of the files cited below.
 
 ### 1. Astronaut placement: 7 astronauts, one per site
 
+Changed by the human on 2026-11-14 from the drafted 1/1/2/3 (level 5 has no astronaut
+sockets) to 1/2/4:
+
 | Zone | Astronauts | Where |
 |---|---|---|
 | Level 2 | 1 | The CrashedCargoLander site **nearest the base**, so the tutorial walk is short. This is the tutorial astronaut. |
-| Level 3 | 1 | One AbandonedDrillSite. |
-| Level 4 | 2 | Two RoverConvoyWreck sites, the pair farthest apart around the base. |
-| Level 5 | 3 | Both CrimsonImpactAnomaly sites plus one of BrokenMassDriver or CrimsonContainmentSite. |
+| Level 3 | 2 | Two of the three AbandonedDrillSites, the pair farthest apart around the base. |
+| Level 4 | 4 | All four RoverConvoyWreck sites. |
 
-- **Spread rule:** one astronaut per site. Where a zone has more sites than astronauts,
-  pick the sites that maximise the smallest angle between them around the base, using the
-  world seed only to break ties. Level 2 uses nearest-to-base instead.
-- **Level 5 needs sockets.** None of the level 5 POI assets has an `Astronaut_01`
-  socket today **(verify in Studio)**. Either add one to each asset (preferred: the
-  artist places it), or fall back in code to a ground raycast near the site centre.
-- **Counts:** `RESCUE.SPAWN_COUNT = MAX_DELIVERED = 7`. Effects to accept:
+- **Spread rule:** one astronaut per site (`Astronaut_01`). Where a zone has more sites
+  than astronauts, pick the sites that maximise the smallest angle between them around
+  the base, using the world seed only to break ties. Level 2 uses nearest-to-base
+  instead.
+- **Counts:** `RESCUE.SPAWN_COUNT = MAX_DELIVERED = 7`. Effects (accepted, "yes down to
+  7"):
   - the most extra days per day change drops from +10 to +7;
   - the end-of-run rescue count and the quest "rescue" counters cap at 7;
   - the goal line's `Rescue1` goal still works.
 - `MapGenerationValidator` and the POI tests change with the counts.
 
-### 2. Rescue prompt: use the game's standard interaction
+### 2. Rescue prompt: deferred to the fabricator UI remake
 
-**Recommended:** remove the custom billboard and stock prompt. A stranded astronaut
+The human (2026-11-14): "I meant to create a new frame for it because it still uses the
+old blue style instead of the new white style. Save this for when you remake the
+fabricator UI." So the prompt keeps working as it does now, and a new white-style frame
+for it is built with the fabricator menu v3 work
+([fabricator-menu-v3](fabricator-menu-v3.md)). The drafted alternative is kept below for
+the record only.
+
+*Not chosen:* remove the custom billboard and stock prompt. A stranded astronaut
 becomes a normal interactable in `InteractionController`:
 
 - it gets the hover highlight;
@@ -103,8 +115,6 @@ The server keeps every check `TryRescue` does today (state, range, line of sight
 generator level). The client sends the request through a validated remote instead of
 the prompt's `Triggered` event.
 
-**Question for you:** is this what "replace the Rescue prompt" means? Or do you want a
-new look for the billboard, or something else?
 
 ### 3. The first rescue as a Day 1 lesson
 
@@ -146,15 +156,42 @@ new look for the billboard, or something else?
 - **Lesson:** the RaidWarning lesson's payoff fires on the first "RAID IN" day instead of
   after the raid starts, so the tip arrives before the danger.
 
+### As built (2026-11-14)
+
+- **Cards:** "Rescue the Astronaut", then "Carry Them Inside" (lesson cards stay at three
+  words or fewer). The payoff is "Rescues Make Days Pass Faster"; the existing delivery
+  notice already shows "+25 Coins".
+- **Not built: the "RAID IN 2 DAYS" line under the clock on other days.** It would add a
+  label to the artist's clock frame. Instead, the day banner on the day before a raid reads
+  "Raid When This Day Ends", and the day banner on a raid day reads "Raid Incoming!".
+- **Callout sound:** the `raid_alarm` SoundCue, not the placeholder `approachLoop`. The
+  callout fires once per day, and not in the last `CALLOUT_MIN_SECONDS` (3) before the day
+  changes.
+- **Which rescue ends the lesson:** only the tutorial astronaut's delivery (by anyone),
+  shown by Workspace `RESCUE.TUTORIAL_RESCUED_ATTRIBUTE_NAME`. The server's lessons-done
+  check uses the same signal.
+- **Notes:**
+  - [RescueSystem](../systems/RescueSystem.md#seven-astronauts-and-the-tutorial-astronaut-2026-11-14);
+  - [RaidDirector](../systems/RaidDirector.md#raid-warning-outlook-2026-11-14);
+  - [FoundationUIController](../systems/FoundationUIController.md#rescue-lesson-and-raid-warning-2026-11-14);
+  - [MapGenerationSystem](../systems/MapGenerationSystem.md).
+
 ## Config keys (new or changed)
 
-- `RESCUE.SPAWN_COUNT`, `RESCUE.MAX_DELIVERED` → 7.
-- `POICatalog`: the rescue site counts and astronaut sockets above.
-- `RESCUE.TUTORIAL_ASTRONAUT_ATTRIBUTE_NAME`, `TUTORIAL_ASTRONAUT_ID_ATTRIBUTE_NAME`.
-- `FOUNDATION.TUTORIAL.DAY_ONE_LESSONS`: the RescueAstronaut lesson copy keys in
-  `HUDConfig.NOTIFICATIONS.COPY`.
-- `RAIDS.WARNING`: `CYCLES_ATTRIBUTE_NAME`, `CALLOUT_SECONDS` (30), `PULSE_SECONDS`
-  (10), copy in `HUDConfig`.
+- `RESCUE.SPAWN_COUNT`, `RESCUE.MAX_DELIVERED`, `MapGenerationConfig CONTENT.ASTRONAUT_COUNT` → 7.
+- `POICatalog`: rescue site counts 1/2/4, one `Astronaut_01` socket per profile, and a
+  `rescueSiteSelection` of `NearestToBase` or `SpreadAroundBase` per POI type.
+- `RESCUE.TUTORIAL_REQUIRED_GENERATOR_LEVEL`, `TUTORIAL_ATTRIBUTE_NAME`,
+  `TUTORIAL_ID_ATTRIBUTE_NAME`, `TUTORIAL_RESCUED_ATTRIBUTE_NAME`, `CARRYABLE_TAG`.
+- `FOUNDATION.TUTORIAL.DAY_ONE_LESSONS`: `MARKS_AT_ONCE_STEPS` and the astronaut state
+  keys. The card and payoff copy is in `HUDConfig.NOTIFICATIONS.COPY`
+  (`OBJECTIVE_LESSON_RESCUE`, `OBJECTIVE_LESSON_RETURN_ASTRONAUT`, `PAYOFF_RESCUE`,
+  `RAID_SOON`).
+- `RAIDS.WARNING`: `CYCLES_ATTRIBUTE_NAME`, `RAID_DAY_ATTRIBUTE_NAME`,
+  `CALLOUT_SECONDS` (30), `CALLOUT_MIN_SECONDS` (3), `CALLOUT_SOUND`,
+  `WAKE_MARGIN_SECONDS`.
+- `HUDConfig`: `DAY_CLOCK.RAID_TITLE_TEXT` and `RAID_COLOR`, plus `BANNER.COPY.PRE_RAID_SUBTITLE`
+  and `RAID_DAY_SUBTITLE`. The clock's existing final-10-second tick is its pulse.
 
 ## Data saved
 
@@ -178,8 +215,5 @@ None new. The lesson rides the existing Day 1 lessons bit.
 
 ## Open questions
 
-1. What should replace the Rescue prompt? (Recommendation in section 2.)
-2. Level 5 sockets: should the artist add `Astronaut_01` to the three level 5 assets, or
-   should I place them in code?
-3. Is 7 astronauts (down from 10) intended, with the day bonus capped at +7?
-4. Raid warning wording and the 30-second callout: keep, or change?
+All answered on 2026-11-14 (see Status). The raid warning wording and the 30-second
+callout are kept as written.

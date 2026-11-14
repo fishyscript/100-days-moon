@@ -377,6 +377,12 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 			raidActive = Workspace:GetAttribute(RAID.ATTRIBUTES.STATE) == RAID.STATES.ACTIVE,
 			shotId = stringAttribute(player, CONFIG.SHOT_ATTRIBUTE),
 			cutscene = player:GetAttribute(HUDConfig.ATTRIBUTES.RAID_CUTSCENE_ACTIVE) == true,
+			-- RaidDirector sets these with CurrentDay in one frame; the refresh is deferred,
+			-- so the banner reads them together.
+			raidDay = numberAttribute(Workspace, RAID.WARNING.RAID_DAY_ATTRIBUTE_NAME) >= 1
+				and numberAttribute(Workspace, RAID.WARNING.RAID_DAY_ATTRIBUTE_NAME)
+					== numberAttribute(Workspace, "CurrentDay"),
+			preRaidDay = Workspace:GetAttribute(RAID.WARNING.CYCLES_ATTRIBUTE_NAME) == 0,
 		}
 	end
 	local state = Rules.New(snapshot())

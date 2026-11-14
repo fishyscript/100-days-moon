@@ -383,3 +383,56 @@ slow. ensure it's smooth but doesn't sacrifice performance."
   - the end fades add up to one dash.
 - **(verify)** How it feels in Studio and on a phone. No trail came up during the
   2026-11-14 session's 90 s window.
+
+## Rescue lesson and raid warning (2026-11-14)
+
+From the approved [astronaut-tutorial-and-raid-warning](../specs/astronaut-tutorial-and-raid-warning.md).
+
+- **Lesson order:** StoreOre → FuelGenerator → DomeAir → GeneratorLevel → OxygenCapacity →
+  **RescueAstronaut** → RaidWarning
+  ([DayOneLessonRules](../../src/shared/Modules/DayOneLessonRules.luau)).
+- **Cards:**
+  - "Rescue the Astronaut" (step `RescueAstronaut`);
+  - "Carry Them Inside" (step `ReturnAstronaut`), once the tutorial astronaut is no longer
+    `Stranded`.
+
+  The tutorial astronaut's delivery by anyone (Workspace
+  `RESCUE.TUTORIAL_RESCUED_ATTRIBUTE_NAME`) pays off with "Rescues Make Days Pass Faster".
+  Another astronaut delivered first doesn't count. The existing delivery notice already
+  shows "+25 Coins".
+- **Skips:** the lesson is skipped when the tutorial astronaut was already delivered, or
+  when there is no tutorial astronaut this run.
+- **Server check:** `TutorialRules.CanCompleteDayOneLessons` now also needs that rescue (or
+  no tutorial astronaut), checked by
+  [TutorialProgressSystem](../../src/server/Systems/TutorialProgressSystem.luau).
+- **Marks:** `DAY_ONE_LESSONS.MARKS_AT_ONCE_STEPS` gives both steps their highlight, arrow
+  and trail at once, not after a stall.
+  - [AdaptiveGuidance](../../src/shared/UI/Foundation/AdaptiveGuidance.luau)
+    `findTutorialAstronaut` finds the tagged `CarryableAstronaut` model.
+  - The carry step targets the astronaut while it lies free, and the generator while it is
+    dragged or stored. `OpeningCueArbiter` takes that as `lessonTargetKind`, and its
+    `TargetKind` gains `"Astronaut"`.
+  - Only the tutorial astronaut is ever marked; the goal line's rescue goal still has no
+    marks.
+- **Raid warning lesson:** the RaidWarning lesson also pays off on the day before a raid
+  (`RaidCyclesUntilNext == 0`), so the tip comes before the danger.
+- **Tests:**
+  - `DayOneLessonRulesTests` (66);
+  - `OpeningCueArbiterTests` (494);
+  - the DayOneLessons hook (38);
+  - target arrows (216);
+  - notification sources (498).
+- **Studio (2026-11-14, dev game place, solo, `StudioFastMode`):**
+  - 7 astronauts spawned; the tutorial one (CrashedCargoLander_03) is at level 2, 171 studs
+    out, Persistent.
+  - After the oxygen tank, "Rescue the Astronaut" showed at once with an 11-dash trail and
+    the highlight on that astronaut.
+  - With the astronaut's state changed on the client only (prompts don't respond in a
+    locked Studio): lying free gave "Carry Them Inside" on the astronaut; dragged moved the
+    marks to the generator intake.
+  - Delivery gave "Carry Them Inside ✅", the payoff, the raid tip, then "Reach Generator
+    Lv 3".
+- **(verify)**
+  - a real hold on the Rescue prompt, carrying it home, and two players;
+  - the oxygen T1 round trip;
+  - how it reads on a phone.

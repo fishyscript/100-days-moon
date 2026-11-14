@@ -23,6 +23,7 @@ GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_REVISION = "DayOneRevision"
 GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT = "DayOneStartedAt"
 GameConfig.RAIDS.ATTRIBUTES = { ID = "RaidId", NUMBER = "RaidNumber", STATE = "RaidState" }
 GameConfig.RAIDS.STATES = { ACTIVE = "Active" }
+GameConfig.RAIDS.WARNING = { CYCLES_ATTRIBUTE_NAME = "RaidCyclesUntilNext", RAID_DAY_ATTRIBUTE_NAME = "RaidStartDay" }
 local fixtureUtf8 = table.clone(utf8)
 fixtureUtf8.graphemes = function(value: string): any
 	local offsets = {}

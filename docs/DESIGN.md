@@ -124,8 +124,8 @@ Four additional expedition sites spawn once each: Buried Research Habitat and
 Broken Ridge Relay in level 4, Broken Mass Driver and Crimson Containment Site
 in level 5. They use Sword/Rifle Alien encounters (the mass driver and the
 containment site each add one Brute), finite food/battery loot and
-independent collision. Existing ten astronaut rescues and two chambers remain
-unchanged.
+independent collision. The two chambers remain unchanged. Astronaut rescues
+are now seven, one per site (see Astronaut rescues).
 
 All eight POI types were remodeled in the camp-machine art style on
 2026-10-21 ([poi-remodel spec](specs/poi-remodel.md),
@@ -255,8 +255,12 @@ level 2 like the rest of POI loot and are one-shot per run.
   Bracelets and pickaxes replace the prior tier in the same slot.
 
 ### Astronaut rescues
-- Five stranded-astronaut markers are generated from configured POI sockets for
-  each seeded run. Stranded astronauts start ragdolled at their POI sockets;
+- Seven stranded-astronaut markers are generated from configured POI sockets for
+  each seeded run, one per site: the cargo lander nearest the camp in the
+  generator level 2 zone, the two most spread-out drill sites at level 3 and all
+  four rover wrecks at level 4
+  ([spec](specs/astronaut-tutorial-and-raid-warning.md), approved 2026-11-14).
+  Stranded astronauts start ragdolled at their POI sockets;
   the complete rig is placed before entering Workspace. Holding the Rescue
   prompt lets teammates transport them or store them in one bracelet slot.
 - Releasing a rescued astronaut inside the active shield restores them. They
@@ -265,10 +269,13 @@ level 2 like the rest of POI loot and are one-shot per run.
 - Each delivered astronaut awards every connected run participant 25 pending
   Coins and adds +1 to every completed real-day advance. Three delivered
   astronauts therefore make the day counter advance by four per cycle.
-- First-run training does not require an astronaut rescue and never reveals an
-  undiscovered astronaut location. The persistent Field Manual explains the
-  search, carry/store, and shield-return loop without a highlight, distance, or
-  offscreen arrow.
+- The Day 1 lessons include rescuing the level 2 (tutorial) astronaut, right
+  after the oxygen tank: it is marked with the highlight, arrow and trail from
+  the start of the lesson. Training reveals the tutorial astronaut only; every
+  other astronaut stays unmarked, and so does the goal line's rescue goal
+  ([spec](specs/astronaut-tutorial-and-raid-warning.md), approved 2026-11-14).
+  The persistent Field Manual explains the search, carry/store, and
+  shield-return loop.
 - All astronauts are identical in the first pass. Later variants can provide
   perks inside the bubble (Medic: faster healing; Mechanic: auto-repairs
   machines when resources suffice; etc.).

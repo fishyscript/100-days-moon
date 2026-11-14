@@ -232,3 +232,45 @@ second raid already has more than 6 aliens."
   - `EnemyCombatTests` passes in Studio: 10 tiers, 25 waves, 150 party-scaling cases. Its
     fixed coverage count went from 126 to 150.
   - **(verify)** A 2-player Day 3 raid (expected 4).
+
+## Raid warning outlook (2026-11-14)
+
+From the approved [astronaut-tutorial-and-raid-warning](../specs/astronaut-tutorial-and-raid-warning.md) ("make it more apparent when the raid is going to happen").
+
+- `publishRaidOutlook` sets Workspace `RAIDS.WARNING.CYCLES_ATTRIBUTE_NAME`
+  (`RaidCyclesUntilNext`) from
+  [RaidCadenceRules](../../src/server/Modules/RaidCadenceRules.luau)`.CyclesUntilNextRaid`.
+  - The value is the number of day changes left before the next recurring raid; 0 means the
+    next day change starts one.
+  - It is unset during the opening, when the run isn't active, or when that day change would
+    land on or past the final day. Each change adds `1 + RescueSystem.GetDeliveredCount()`
+    days.
+  - It is republished on every day change (in the same frame as `CurrentDay`), when the
+    opening hands over to Day 1 (`DayCycle.OnOpeningCompleted`, new), on run state changes
+    and on each rescue. `StudioSyncCadence` doesn't publish it, because the boundary right
+    after does.
+- A day change that queues a raid sets `RAIDS.WARNING.RAID_DAY_ATTRIBUTE_NAME`
+  (`RaidStartDay`) to that day. It is cleared when a run starts.
+- **Client side:**
+  - [HUDClock](../../src/client/UI/HUD/HUDClock.luau) reads "RAID IN m:ss" in red on the
+    day before a raid;
+  - [HUDBanner](../../src/client/UI/HUD/HUDBanner.luau) subtitles are "Raid When This Day
+    Ends" and "Raid Incoming!";
+  - [RaidWarningController](../../src/client/Controllers/RaidWarningController.luau) shows a
+    callout and plays `raid_alarm` `CALLOUT_SECONDS` (30) before the raid day change;
+  - the RaidWarning Day 1 lesson pays off on that day.
+- **Tests:** `RaidCadenceRulesTests` (28; the warning matches `RecordDayAdvance` for 10
+  cycles), `RaidWarningRulesTests` (14), clock (137), banner rules (29), notification
+  sources, and the survival fixture (`OnOpeningCompleted` fires once).
+- **Callout:** once per day (keyed on `CurrentDay`), and not in the last
+  `CALLOUT_MIN_SECONDS`.
+- **Studio (2026-11-14, `StudioFastMode`):**
+  - Day 1 had 1 day change left, and Day 2 had 0.
+  - Day 2 showed the clock as "RAID IN 0:22" in red and the banner "Day 2 / Raid When This
+    Day Ends".
+  - Day 3 had `RaidStartDay` 3.
+  - Day 20 showed the callout; Day 21's banner was "Day 21 / Raid Incoming!".
+  - The `raid_alarm` played, but its asset was stuck loading (the Studio HTTP stall).
+- **Change from the spec:** the "RAID IN 2 DAYS" line under the clock on other days was not
+  built, because it would add a label to the artist's clock frame. The day banner on the
+  day before a raid says "Raid When This Day Ends" instead.

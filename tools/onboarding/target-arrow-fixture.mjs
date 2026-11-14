@@ -67,6 +67,7 @@ local localPlayer=instance('Player');localPlayer.UserId=42;localPlayer.Character
 local playerGui=instance('PlayerGui');localPlayer.PlayerGui=playerGui
 local tagged={}
 local ores={}
+local astronauts={}
 local renderStep=signal()
 local tasks={}
 local taskStub={wait=function()coroutine.yield()end,cancel=coroutine.close}
@@ -96,7 +97,7 @@ local Color3={new=function(r,g,b)return {R=r,G=g,B=b,__type='Color3'}end,fromRGB
 local UDim2={fromOffset=function(x,y)return {X={Scale=0,Offset=x},Y={Scale=0,Offset=y}}end,fromScale=function(x,y)return {X={Scale=x,Offset=0},Y={Scale=y,Offset=0}}end}
 UDim2.new=function(xs,xo,ys,yo)return {X={Scale=xs,Offset=xo},Y={Scale=ys,Offset=yo}}end
 local services={Workspace=Workspace,Players={LocalPlayer=localPlayer,GetPlayers=function()return {localPlayer}end},RunService={RenderStepped=renderStep},TweenService=TweenService,
- GuiService={GetGuiInset=function()return vec(0,20),vec()end},CollectionService={GetTagged=function(_,tag)return if tag=='WorldItem' then tagged else ores end,
+ GuiService={GetGuiInset=function()return vec(0,20),vec()end},CollectionService={GetTagged=function(_,tag)return if tag=='WorldItem' then tagged elseif tag=='CarryableAstronaut' then astronauts else ores end,
   HasTag=function(_,item,tag)if tag~='WorldItem' then return false end;for _,v in tagged do if v==item then return true end end;return false end},
  UserInputService={GetLastInputType=function()return {Name='Keyboard'}end},PathfindingService={CreatePath=function()return {Status=node('Success'),ComputeAsync=function()end,Destroy=function()end}end}}
 local React={Fragment='Fragment'}
@@ -460,6 +461,34 @@ check(#find('AdaptiveGuidanceTargetArrow')==0,'no context hint while a lesson is
 lessonView={step=nil,stored=0,completedCueId=nil,busy=false}
 refresh();renderStep.Fire()
 check(#find('AdaptiveGuidanceTargetArrow')==1,'context hints come back once the lessons are idle')
+-- Rescue lesson: marks at once on the tutorial astronaut; carried or stored, they lead home.
+local astronautModel=instance('Model',Workspace,vec(150,100,10))
+astronautModel.attributes={[GameConfig.RESCUE.TUTORIAL_ATTRIBUTE_NAME]=true,AstronautState='Stranded'}
+local astronautRoot=instance('Part',astronautModel,vec(150,100,10));astronautModel[GameConfig.RESCUE.INTERACTION_ROOT_NAME]=astronautRoot
+astronautRoot.attributes={State='World'}
+local otherAstronaut=instance('Model',Workspace,vec(60,100,10));otherAstronaut.attributes={AstronautState='Stranded'}
+local savedOres,savedTagged=ores,tagged
+astronauts={otherAstronaut,astronautModel};ores={};tagged={}
+local function lessonHighlight()
+ for _,v in allInstances do if v.Name=='AdaptiveGuidanceTargetHighlight' and v.Parent==Workspace and not v.destroyed then return v.Adornee end end
+ return nil
+end
+table.clear(delays)
+lessonView={step='RescueAstronaut',stored=0,completedCueId=nil}
+refresh();render();renderStep.Fire()
+check(#find('AdaptiveGuidanceTargetArrow')==1,'the rescue lesson points at the astronaut at once, with no stall')
+check(lessonHighlight()==astronautModel,'only the tutorial astronaut is marked')
+lessonView={step='ReturnAstronaut',stored=0,completedCueId=nil}
+refresh();render();renderStep.Fire()
+check(lessonHighlight()==astronautModel,'a freed astronaut lying on the ground is the one to pick up')
+astronautRoot.attributes.State='Dragged'
+refresh();render();renderStep.Fire()
+check(lessonHighlight()~=astronautModel,'a carried astronaut leads to the shield, not to itself')
+astronautRoot.attributes.State='World';astronauts={otherAstronaut}
+refresh();render();renderStep.Fire()
+check(lessonHighlight()~=astronautModel,'a stored astronaut leads to the shield too')
+astronauts={};ores,tagged=savedOres,savedTagged;lessonView={step=nil,stored=0,completedCueId=nil}
+refresh();render();renderStep.Fire()
 -- Goal line: quiet until the goal hook allows marks (idle or a tap), then it points at ore to
 -- gather. Station hints stay away while it shows, and a rescue goal never reveals an astronaut.
 local generatorMarker=instance('Part',gameMap,vec(0,0,0));gameMap[GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS.GENERATOR_MARKER_NAME]=generatorMarker

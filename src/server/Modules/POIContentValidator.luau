@@ -288,6 +288,7 @@ function POIContentValidator.ValidateManifest(manifest: WorldManifest)
 	local seen: { [string]: boolean } = {}
 	local counts: { [string]: number } = {}
 	local rescueCounts: { [string]: number } = {}
+	local rescueSites: { POIAllocationRules.POISitePoint } = {}
 	for _, poi in manifest.pois do
 		local ordinal = POIAllocationRules.GetOrdinal(poi.poiId, poi.instanceId)
 		if seen[poi.instanceId] then
@@ -298,9 +299,7 @@ function POIContentValidator.ValidateManifest(manifest: WorldManifest)
 		if profile == nil then
 			error(`[POIContentValidator] Manifest POI {poi.instanceId} has unknown profile {poi.contentProfileId}`, 2)
 		end
-		if poi.contentProfileId ~= POIAllocationRules.GetContentProfileId(manifest.worldSeed, poi.poiId, ordinal) then
-			error(`[POIContentValidator] POI {poi.instanceId} does not match its seeded rescue allocation`, 2)
-		end
+		table.insert(rescueSites, { poiId = poi.poiId, ordinal = ordinal, x = poi.x, z = poi.z })
 		astronautCount += #profile.astronauts
 		consumableCount += #profile.consumables
 		counts[poi.poiId] = (counts[poi.poiId] or 0) + 1
@@ -312,6 +311,18 @@ function POIContentValidator.ValidateManifest(manifest: WorldManifest)
 		local definition = POIS.DEFINITIONS[poiId]
 		if (counts[poiId] or 0) ~= definition.minCount or (rescueCounts[poiId] or 0) ~= definition.rescueSiteCount then
 			error(`[POIContentValidator] Manifest has incorrect placement or rescue-site counts for {poiId}`, 2)
+		end
+	end
+	-- Placement counts are exact by now, so every rescue type has its full site set.
+	local rescueOrdinalsByPOIId =
+		POIAllocationRules.RescueOrdinalsByPOI(manifest.worldSeed, rescueSites, manifest.center)
+	for index, poi in manifest.pois do
+		local site = rescueSites[index]
+		if
+			poi.contentProfileId
+			~= POIAllocationRules.GetContentProfileId(poi.poiId, site.ordinal, rescueOrdinalsByPOIId[poi.poiId])
+		then
+			error(`[POIContentValidator] POI {poi.instanceId} does not match its rescue-site selection`, 2)
 		end
 	end
 	if astronautCount ~= MAP.CONTENT.ASTRONAUT_COUNT then

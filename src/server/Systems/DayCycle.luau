@@ -17,6 +17,7 @@ local DayCycle = {
 local activeSignal = Instance.new("BindableEvent")
 local dayAdvanced = Instance.new("BindableEvent")
 local infiniteMilestone = Instance.new("BindableEvent")
+local openingCompleted = Instance.new("BindableEvent")
 local normalDayStartedAtClock: number? = nil
 local normalDayLength: number = GameConfig.RUN.DAY_LENGTH_SECONDS
 local dayOneRevision = 0
@@ -106,6 +107,7 @@ function DayCycle.CompleteOpening(): boolean
 	dayOneRevision += 1
 	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT, workspace:GetServerTimeNow())
 	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_REVISION, dayOneRevision)
+	openingCompleted:Fire()
 	return true
 end
 
@@ -163,6 +165,12 @@ end
 
 function DayCycle.OnDayAdvanced(callback: (number, number) -> ()): RBXScriptConnection
 	return dayAdvanced.Event:Connect(callback)
+end
+
+-- Fires when the opening hands over to a normal Day 1 (CompleteOpening). Day 1 starts
+-- without a day change, so OnDayAdvanced doesn't fire for it.
+function DayCycle.OnOpeningCompleted(callback: () -> ()): RBXScriptConnection
+	return openingCompleted.Event:Connect(callback)
 end
 
 -- Fires once, with the new day, when an infinite run passes the milestone day.

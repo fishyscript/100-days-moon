@@ -23,6 +23,21 @@ Startup tries the requested seed followed by a shuffled, deduplicated, bounded f
 
 [GameConfig](../../src/shared/Config/GameConfig.luau) exposes [MapGenerationConfig](../../src/shared/Config/MapGenerationConfig.luau) as `MAP_GENERATION`. Direct orchestration reads include `ATTRIBUTES`, `STATES`, `SEED_OVERRIDE_ATTRIBUTE`, `RECOVERY.FALLBACK_SEEDS/MAX_FALLBACK_ATTEMPTS`, `PROGRESSIVE` slice/readiness/playable-level settings, `TERRAIN` timing targets, `DECOR` quality/budget/diagnostic settings and generator level count. Current recovery cap is three fallback attempts; playable reveal level is two. Source: [orchestrator](../../src/server/Systems/MapGenerationSystem.luau) and [configuration](../../src/shared/Config/MapGenerationConfig.luau).
 
+## Astronaut rescue sites (2026-11-14)
+
+Seven astronauts, one per rescue site (`Astronaut_01`), replacing 10 (2 per site at landers and drill sites). Source: [spec](../specs/astronaut-tutorial-and-raid-warning.md), section 1.
+
+| Zone | POI type | Rescue sites | Rule (`rescueSiteSelection`) |
+|---|---|---|---|
+| Level 2 | CrashedCargoLander (3) | 1 | `NearestToBase`: the site nearest `manifest.center`; it is the tutorial astronaut. |
+| Level 3 | AbandonedDrillSite (3) | 2 | `SpreadAroundBase`: the pair with the largest smallest angle between them around the camp (wrap-aware). |
+| Level 4 | RoverConvoyWreck (4) | 4 | All sites; `RoverConvoyWreckEmptyRescue` was removed. |
+
+- The choice is a pure function of the sites' positions and the camp centre. The world seed only breaks ties within `POIS.RESCUE_SITE_TIE_TOLERANCE`, and input order never matters (sites are scanned by ordinal). Source: `SelectRescueOrdinals`, `RescueOrdinalsByPOI` and `GetContentProfileId(poiId, ordinal, rescueOrdinals)` in [POIAllocationRules](../../src/shared/Modules/POIAllocationRules.luau).
+- The builder's `buildPOIs` now takes the centre and selects from all reservations. [MapGenerationValidator](../../src/server/Modules/MapGenerationValidator.luau) and [POIContentValidator](../../src/server/Modules/POIContentValidator.luau) recompute the selection from manifest positions after placement counts pass. The catalog check also requires a valid `rescueSiteSelection` and that the catalog's astronaut total equals `CONTENT.ASTRONAUT_COUNT` (7).
+- `GENERATION_VERSION` 14 → 15, since the same seed now gives different rescue sites. Source: [MapGenerationConfig](../../src/shared/Config/MapGenerationConfig.luau).
+- Tests: [POIExpansionTests](../../src/server/Tests/POIExpansionTests.luau) (offline, 2083 cases on 2026-11-14). (verify) Not yet run in Studio through `MapGenerationTests`, which also calls `POIExpansionTests.ValidateManifest` on real manifests.
+
 ## Startup speed
 
 The loading screen lasts as long as map generation on a fresh server, so its cost is what players wait for. Source: [LoadingScreen](LoadingScreen.md), 2026-11-05 session log.

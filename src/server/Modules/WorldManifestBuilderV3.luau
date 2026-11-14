@@ -2600,6 +2600,7 @@ end
 
 local function buildPOIs(
 	worldSeed: number,
+	center: Vector2,
 	assetsByPOIId: { [string]: { POIAssetMetadata } },
 	formations: { FormationEntry },
 	reservations: { [string]: POIReservation }
@@ -2609,7 +2610,19 @@ local function buildPOIs(
 	for _, formation in formations do
 		formationById[formation.id] = formation
 	end
-	for _, reservation in getOrderedPOIReservations(reservations) do
+	local orderedReservations = getOrderedPOIReservations(reservations)
+	-- Rescue sites depend on where every site of a type landed around the camp.
+	local rescueSites: { POIAllocationRules.POISitePoint } = {}
+	for _, reservation in orderedReservations do
+		table.insert(rescueSites, {
+			poiId = reservation.poiId,
+			ordinal = reservation.ordinal,
+			x = reservation.point.X,
+			z = reservation.point.Y,
+		})
+	end
+	local rescueOrdinalsByPOIId = POIAllocationRules.RescueOrdinalsByPOI(worldSeed, rescueSites, center)
+	for _, reservation in orderedReservations do
 		local poiId = reservation.poiId
 		local definition = POIS.DEFINITIONS[poiId]
 		local formationId = POIAllocationRules.GetHostFormationId(poiId, reservation.ordinal)
@@ -2653,7 +2666,11 @@ local function buildPOIs(
 			poiId = poiId,
 			variantId = asset.variantId,
 			assetName = asset.assetName,
-			contentProfileId = POIAllocationRules.GetContentProfileId(worldSeed, poiId, reservation.ordinal),
+			contentProfileId = POIAllocationRules.GetContentProfileId(
+				poiId,
+				reservation.ordinal,
+				rescueOrdinalsByPOIId[poiId]
+			),
 			revealLevel = formation.revealLevel,
 			localSeed = SeedUtil.DeriveSeed(worldSeed, `POI:{poiId}:{reservation.ordinal}`),
 			x = point.X,
@@ -6262,7 +6279,7 @@ function WorldManifestBuilderV3.Build(options: BuildOptions): WorldManifest
 			2
 		)
 	end
-	local pois = buildPOIs(worldSeed, options.assetsByPOIId, formations, poiReservations)
+	local pois = buildPOIs(worldSeed, options.center, options.assetsByPOIId, formations, poiReservations)
 	local manifestWithPOIs =
 		makeProvisionalManifest(worldSeed, options.center, partySize, sectors, raidDirections, routes, formations, pois)
 	local placementSampler = TerrainHeightmap.new(manifestWithPOIs, true)

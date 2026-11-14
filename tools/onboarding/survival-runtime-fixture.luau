@@ -225,6 +225,7 @@ damage(p, 20, {})
 expect(humanoid.Health == hp - 20 and hits == 1, "projectile damage did not resume")
 local day = { CurrentDay = 1 }
 local advanced = 0
+local openingCompletions = 0
 local denv = {
 	DayCycle = day,
 	RunState = run,
@@ -241,11 +242,18 @@ local denv = {
 			advanced += 1
 		end,
 	},
+	-- Day 1's start is announced on its own signal (the raid warning listens), not as a day change.
+	openingCompleted = {
+		Fire = function()
+			openingCompletions += 1
+		end,
+	},
 }
 loadSource(extracted.day, denv)
 expect(day.CompleteOpening() and day.CurrentDay == 1, "startup skipped day1")
 expect(attrs.OpeningDayOneStartedAt == now and attrs.OpeningDayOneRevision == 1, "startup attrs not published")
 expect(not day.CompleteOpening() and advanced == 0, "startup replayed or emitted an elapsed day")
+expect(openingCompletions == 1, "startup announces Day 1 once")
 local cadence = {}
 loadSource(extracted.cadence, { RaidCadenceRules = cadence })
 local n, raid = cadence.RecordDayAdvance(1, 2, 0, opening.NORMAL_START_DAY, 2, 100)

@@ -57,6 +57,10 @@ marker.attributes.Level = 1
 marker.attributes.IsActive = true
 localPlayer.attributes.IsInsideShield = true
 local deliveryListeners = {}
+-- The tutorial astronaut: tagged while in Workspace, gone from the tag list while stored.
+local astronaut = instance()
+function astronaut:IsDescendantOf(parent) return parent == Workspace end
+local astronautsTagged = {}
 local sent, published, fired = {}, {}, {}
 local cache = {
  Network = { Packets = { GeneratorFuelBurst = { listen = function(fn) table.insert(deliveryListeners, fn) end, getListeners = function() return deliveryListeners end } } },
@@ -88,6 +92,7 @@ loadModule = function(ref)
  setfenv(chunk, setmetatable({
   game = { GetService = function(_, service)
    if service == 'Players' then return { LocalPlayer = localPlayer } elseif service == 'Workspace' then return Workspace end
+   if service == 'CollectionService' then return { GetTagged = function() return astronautsTagged end } end
    return node(service)
   end },
   script = node(name), require = loadModule, task = taskStub, os = { clock = function() return clock end },
@@ -178,12 +183,28 @@ check(view.step == 'ReturnShield', 'Guide Me on resumes where it was')
 localPlayer.attributes.IsInsideShield = true
 marker.attributes.Level = 2
 localPlayer.attributes.OxygenCapacityTier = 1
+Workspace.attributes[GameConfig.RESCUE.TUTORIAL_ID_ATTRIBUTE_NAME] = 'Astronaut01'
+astronaut.attributes[GameConfig.RESCUE.TUTORIAL_ATTRIBUTE_NAME] = true
+astronaut.attributes[LESSONS.ASTRONAUT_STATE_ATTRIBUTE_NAME] = LESSONS.ASTRONAUT_STRANDED_STATE
+astronautsTagged = { astronaut }
 tick()
 check(view.completedCueId == 'LessonReturnShield', 'walking back in finishes the dome lesson')
 tick(1)
 check(published[#published].id == 'DomeAirInside', 'the dome payoff shows')
 tick(LESSONS.PAYOFF_SECONDS)
-check(view.step == nil and #sent == 0, 'level 2 and the oxygen tier skip their lessons; the raid lesson has no card')
+check(view.step == 'RescueAstronaut', 'level 2 and the oxygen tier skip their lessons; the rescue lesson starts')
+astronaut.attributes[LESSONS.ASTRONAUT_STATE_ATTRIBUTE_NAME] = 'Ragdolled'; tick()
+check(view.step == 'ReturnAstronaut', 'a freed astronaut asks to be carried inside')
+astronautsTagged = {}; tick()
+check(view.step == 'ReturnAstronaut', 'stored in a bracelet it still has to come inside')
+Workspace.attributes.RescuedAstronautCount = 1; tick()
+check(view.step == 'ReturnAstronaut', 'another astronaut delivered first does not finish the rescue lesson')
+Workspace.attributes[GameConfig.RESCUE.TUTORIAL_RESCUED_ATTRIBUTE_NAME] = true; tick()
+check(view.completedCueId == 'LessonReturnAstronaut' and view.step == nil, 'the delivery finishes the rescue')
+tick(1)
+check(published[#published].id == 'RescueAstronaut', 'the rescue payoff shows')
+tick(LESSONS.PAYOFF_SECONDS)
+check(view.step == nil and #sent == 0, 'the raid lesson has no card')
 -- The last payoff shows before the save is asked for, then the save is retried until it lands.
 Workspace.attributes[GameConfig.RAIDS.ATTRIBUTES.STATE] = GameConfig.RAIDS.STATES.WARNING
 paused = true; render(); tick()

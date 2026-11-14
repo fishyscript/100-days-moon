@@ -331,8 +331,8 @@ empty: `Entrances`, `EnemySpawns`, `LootSpawns`, `ConsumableSpawns`,
 
 | POI | Must remain for current content | Present but not currently content-spawned |
 |---|---|---|
-| Cargo lander | At least one entrance (keep `Entrance_01`), `Enemy_01`, `Consumable_01`, `Astronaut_01`, `Astronaut_02` | `Loot_01`, `OreRegion_01`, `NarrativeProp_01` |
-| Drill site | `Entrance_01`, `Enemy_01`, `Consumable_01`, `Astronaut_01`, `Astronaut_02`, `OreRegion_01` | `Loot_01`, `NarrativeProp_01`, `ChamberCenter` |
+| Cargo lander | At least one entrance (keep `Entrance_01`), `Enemy_01`, `Consumable_01`, `Astronaut_01` (`Astronaut_02` unused since 2026-11-14: one astronaut per site) | `Loot_01`, `OreRegion_01`, `NarrativeProp_01` |
+| Drill site | `Entrance_01`, `Enemy_01`, `Consumable_01`, `Astronaut_01` (`Astronaut_02` unused since 2026-11-14), `OreRegion_01` | `Loot_01`, `NarrativeProp_01`, `ChamberCenter` |
 | Rover convoy | At least one entrance (keep `Entrance_01`), `Enemy_01`, `Enemy_02`, `Consumable_01`, `Astronaut_01` | `Loot_01`, `OreRegion_01`, `NarrativeProp_01` |
 | Crimson anomaly | `Entrance_01`, `Enemy_01`, `Enemy_02` | `Loot_01`, `Consumable_01`, `Astronaut_01`, `OreRegion_01`, `OreRegion_02`, `NarrativeProp_01`, `ChamberCenter` |
 

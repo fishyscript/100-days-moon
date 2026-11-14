@@ -20,7 +20,7 @@ States include `Stranded`, `Ragdolled`, `Stored`, `Recovering` and `Delivered`. 
 
 ## Config
 
-`GameConfig.RESCUE` supplies counts (currently ten), prompt hold/range/tolerance, carry clearance, delivery timing, reward (currently 25 Stardust), invulnerability, patrol/path limits, animations, audio/particles/speech, feedback and client `HEAD_TRACK_*` settings. Server validation remains active even though `PROMPT_REQUIRES_LINE_OF_SIGHT` is false for prompt presentation. Client styling additionally uses `MoonUIConfig`, `MoonPresentation` and `HUD.LUNAR_STYLE.ASSETS.DIAL_FILL`. Sources: [GameConfig](../../src/shared/Config/GameConfig.luau), [server](../../src/server/Systems/RescueSystem.luau), [prompt UI](../../src/client/Controllers/RescueUIController.luau), [astronaut client](../../src/client/Controllers/AstronautController.luau).
+`GameConfig.RESCUE` supplies counts (seven since 2026-11-14; was ten), prompt hold/range/tolerance, carry clearance, delivery timing, reward (currently 25 Stardust), invulnerability, patrol/path limits, animations, audio/particles/speech, feedback and client `HEAD_TRACK_*` settings. Server validation remains active even though `PROMPT_REQUIRES_LINE_OF_SIGHT` is false for prompt presentation. Client styling additionally uses `MoonUIConfig`, `MoonPresentation` and `HUD.LUNAR_STYLE.ASSETS.DIAL_FILL`. Sources: [GameConfig](../../src/shared/Config/GameConfig.luau), [server](../../src/server/Systems/RescueSystem.luau), [prompt UI](../../src/client/Controllers/RescueUIController.luau), [astronaut client](../../src/client/Controllers/AstronautController.luau).
 
 ## Known issues
 
@@ -28,3 +28,30 @@ States include `Stranded`, `Ragdolled`, `Stored`, `Recovering` and `Delivered`. 
 - (verify) Touch hold prompts, storage/release, shield power loss during recovery, pathfinding and head layering need a fresh Play pass. This note does not establish live asset, animation or physics correctness.
 - The delivery message is `RESCUE.MESSAGE_DELIVERED` formatted with `RESCUE.REWARD_STARDUST` and reads `ASTRONAUT RESCUED! +25 COINS`; Coins is the visible currency name, save fields keep StarDust ([RescueSystem](../../src/server/Systems/RescueSystem.luau), commit `358a219`).
 
+## Seven astronauts and the tutorial astronaut (2026-11-14)
+
+From the approved [astronaut-tutorial-and-raid-warning](../specs/astronaut-tutorial-and-raid-warning.md) (chat, 2026-11-14: "1 in level 2, 2 in level 3, and then 4 in
+level 4", "yes down to 7").
+
+- **Counts:** `RESCUE.SPAWN_COUNT = MAX_DELIVERED = 7`, one per site. The POI catalog and
+  site choice are in [MapGenerationSystem](MapGenerationSystem.md).
+- **The tutorial astronaut:** when the level 2 content publishes, `findTutorialMarker` picks
+  the `RESCUE.TUTORIAL_REQUIRED_GENERATOR_LEVEL` marker nearest `ShieldGenerator.GetShieldCenter()`
+  (ties by name). `spawnAstronaut(..., tutorial = true)`:
+  - sets the model attribute `RESCUE.TUTORIAL_ATTRIBUTE_NAME`;
+  - sets `ModelStreamingMode = Persistent`, so a far client still has it;
+  - publishes its id in Workspace `RESCUE.TUTORIAL_ID_ATTRIBUTE_NAME`, cleared at Init;
+  - its delivery sets Workspace `RESCUE.TUTORIAL_RESCUED_ATTRIBUTE_NAME`, which the
+    lesson and the lessons-done check use.
+
+  The Day 1 rescue lesson reads these
+  ([FoundationUIController](FoundationUIController.md#rescue-lesson-and-raid-warning-2026-11-14)).
+- **Rescue prompt:** unchanged. A new white-style frame is deferred to the fabricator UI
+  remake ([fabricator-menu-v3](../specs/fabricator-menu-v3.md)).
+- **Studio (2026-11-14):** 7 astronauts. CrashedCargoLander_03 at level 2 (171 studs) is
+  tagged and Persistent; the drill sites are at 316 and 388 studs, and the rover wrecks are
+  between 583 and 764.
+- **(verify)** A real Rescue hold: the client's prompt didn't show in the locked Studio
+  session.
+- **Known limit:** `findTutorialMarker` uses the shield centre while placement uses the
+  manifest centre. They agree today because level 2 has one astronaut.

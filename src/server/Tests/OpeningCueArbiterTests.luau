@@ -328,6 +328,30 @@ function OpeningCueArbiterTests.Run(): TestReport
 	goalInput.goalId = "GeneratorLevel3"
 	goalInput.helpRequested = false
 	check(OpeningCueArbiter.Resolve(goalInput) == nil, "Guide Me off hides the goal line")
+	-- The rescue lesson: the astronaut first, then wherever the carry step says.
+	local rescueInput =
+		input({ phase = phases.NORMAL_RUN, lessonStep = "RescueAstronaut", contextTargetKind = "Grinder" })
+	local rescueCue = OpeningCueArbiter.Resolve(rescueInput)
+	check(
+		rescueCue ~= nil and rescueCue.id == "LessonRescueAstronaut" and rescueCue.targetKind == "Astronaut",
+		"the rescue lesson points at the astronaut"
+	)
+	check(rescueCue ~= nil and rescueCue.instruction ~= nil, "the rescue lesson has its instruction")
+	rescueInput.lessonStep = "ReturnAstronaut"
+	local carryCue = OpeningCueArbiter.Resolve(rescueInput)
+	check(
+		carryCue ~= nil and carryCue.id == "LessonReturnAstronaut" and carryCue.targetKind == "GeneratorIntake",
+		"carrying it home points at the generator"
+	)
+	rescueInput.lessonTargetKind = "Astronaut"
+	local pickUpCue = OpeningCueArbiter.Resolve(rescueInput)
+	check(
+		pickUpCue ~= nil and pickUpCue.id == "LessonReturnAstronaut" and pickUpCue.targetKind == "Astronaut",
+		"an astronaut lying free is the carry step's target"
+	)
+	rescueInput.targetAvailable = false
+	local noTargetCue = OpeningCueArbiter.Resolve(rescueInput)
+	check(noTargetCue ~= nil and noTargetCue.targetPresentation == "None", "no astronaut in sight, no marks")
 	local report: TestReport = table.freeze({ casesTested = cases })
 	print(`[OpeningCueArbiterTests] Passed {report.casesTested} adaptive-cue cases`)
 	return report

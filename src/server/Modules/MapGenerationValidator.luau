@@ -2035,9 +2035,13 @@ local function validatePOICatalogConfig()
 	if type(POIS.DEFINITIONS) ~= "table" or type(POIS.CONTENT_PROFILES) ~= "table" then
 		error("[MapGenerationValidator] POIS.DEFINITIONS and POIS.CONTENT_PROFILES must be tables", 2)
 	end
+	local tieTolerance = expectTable(POIS.RESCUE_SITE_TIE_TOLERANCE, "POIS.RESCUE_SITE_TIE_TOLERANCE")
+	expectPositive(tieTolerance.DISTANCE_STUDS, "POIS.RESCUE_SITE_TIE_TOLERANCE.DISTANCE_STUDS")
+	expectPositive(tieTolerance.ANGLE_RADIANS, "POIS.RESCUE_SITE_TIE_TOLERANCE.ANGLE_RADIANS")
 	local seen: { [string]: boolean } = {}
 	local hostOwners: { [string]: string } = {}
 	local requiredCount = 0
+	local configuredAstronautCount = 0
 	for index, rawPOIId in POIS.ORDER do
 		local poiId = expectNonemptyString(rawPOIId, `POIS.ORDER[{index}]`)
 		if seen[poiId] then
@@ -2118,6 +2122,22 @@ local function validatePOICatalogConfig()
 		if definition.rescueSiteCount > definition.minCount then
 			error(`[MapGenerationValidator] POI {poiId} has more rescue sites than placements`, 2)
 		end
+		if
+			definition.rescueSiteCount > 0
+			and definition.rescueSiteSelection ~= "NearestToBase"
+			and definition.rescueSiteSelection ~= "SpreadAroundBase"
+		then
+			error(
+				`[MapGenerationValidator] POI {poiId} needs a rescueSiteSelection of NearestToBase or SpreadAroundBase`,
+				2
+			)
+		end
+		local astronauts =
+			expectTable(POIS.CONTENT_PROFILES[profileId].astronauts, `POIS.CONTENT_PROFILES.{profileId}.astronauts`)
+		local astronautSiteCount = if definition.rescueSiteCount > 0
+			then definition.rescueSiteCount
+			else definition.minCount
+		configuredAstronautCount += astronautSiteCount * #astronauts
 		if definition.rescueSiteCount > 0 and definition.rescueSiteCount < definition.minCount then
 			local emptyId = expectNonemptyString(
 				definition.emptyRescueContentProfileId,
@@ -2140,6 +2160,12 @@ local function validatePOICatalogConfig()
 	end
 	if requiredCount > POIS.MAX_TOTAL then
 		error(`[MapGenerationValidator] Required POI count {requiredCount} exceeds POIS.MAX_TOTAL`, 2)
+	end
+	if configuredAstronautCount ~= MAP.CONTENT.ASTRONAUT_COUNT then
+		error(
+			`[MapGenerationValidator] POI rescue sites hold {configuredAstronautCount} astronauts; expected MAP_GENERATION.CONTENT.ASTRONAUT_COUNT ({MAP.CONTENT.ASTRONAUT_COUNT})`,
+			2
+		)
 	end
 end
 
@@ -3464,9 +3490,6 @@ local function validateManifestPOIs(
 			error(`[MapGenerationValidator] POI {instanceId} references disabled or unknown type {poiId}`, 2)
 		end
 		local ordinal = POIAllocationRules.GetOrdinal(poiId, instanceId)
-		if poi.contentProfileId ~= POIAllocationRules.GetContentProfileId(manifest.worldSeed, poiId, ordinal) then
-			error(`[MapGenerationValidator] POI {instanceId} content profile does not match its catalog`, 2)
-		end
 		if poi.caveId ~= POIAllocationRules.GetCaveId(poiId, ordinal) then
 			error(`[MapGenerationValidator] POI {instanceId} cave does not match its assigned connection`, 2)
 		end
@@ -3595,6 +3618,29 @@ local function validateManifestPOIs(
 		local count = countsByPOIId[poiId] or 0
 		if count < definition.minCount or count > definition.maxCount then
 			error(`[MapGenerationValidator] Manifest POI count for {poiId} is outside its configured range`, 2)
+		end
+	end
+	-- Rescue sites are chosen from every site's position, so they are checked once
+	-- all sites of each type are known to be valid.
+	local rescueSites: { POIAllocationRules.POISitePoint } = {}
+	for _, poi in manifest.pois do
+		table.insert(rescueSites, {
+			poiId = poi.poiId,
+			ordinal = POIAllocationRules.GetOrdinal(poi.poiId, poi.instanceId),
+			x = poi.x,
+			z = poi.z,
+		})
+	end
+	local rescueOrdinalsByPOIId =
+		POIAllocationRules.RescueOrdinalsByPOI(manifest.worldSeed, rescueSites, manifest.center)
+	for index, poi in manifest.pois do
+		local expectedProfileId = POIAllocationRules.GetContentProfileId(
+			poi.poiId,
+			rescueSites[index].ordinal,
+			rescueOrdinalsByPOIId[poi.poiId]
+		)
+		if poi.contentProfileId ~= expectedProfileId then
+			error(`[MapGenerationValidator] POI {poi.instanceId} content profile does not match its catalog`, 2)
 		end
 	end
 	for level = 1, MAX_LEVEL do

@@ -265,16 +265,20 @@ function TutorialRules.RecordDayOneLessonsDone(mask: number): (number, boolean)
 end
 
 -- The server's own check before saving the lessons: their payoffs could have happened.
+-- `rescueDone`: an astronaut was delivered this run, or there was no tutorial astronaut to
+-- rescue (the lesson skips itself then).
 function TutorialRules.CanCompleteDayOneLessons(
 	braceletAcquired: boolean,
 	generatorLevel: number,
-	oxygenTier: number
+	oxygenTier: number,
+	rescueDone: boolean
 ): boolean
 	return braceletAcquired
 		and generatorLevel == generatorLevel
 		and generatorLevel >= TUTORIAL.DAY_ONE_LESSONS.REQUIRED_GENERATOR_LEVEL
 		and oxygenTier == oxygenTier
 		and oxygenTier > 0
+		and rescueDone
 end
 
 function TutorialRules.FirstIncompleteStep(mask: number): number

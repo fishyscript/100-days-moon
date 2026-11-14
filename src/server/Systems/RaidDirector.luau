@@ -18,6 +18,7 @@ local CraftingFlowSystem = require(script.Parent.CraftingFlowSystem)
 local DayCycle = require(script.Parent.DayCycle)
 local EnemySystem = require(script.Parent.EnemySystem)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
+local RescueSystem = require(script.Parent.RescueSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
@@ -901,6 +902,22 @@ local function getRecurringDifficulty(currentDay: number): RaidDefinition
 	return selected
 end
 
+-- What players see of the cadence: the day changes left before the next raid, recomputed on
+-- every day change and rescue (a rescue makes each change skip more days).
+local function publishRaidOutlook()
+	local value: number? = nil
+	if RunState.IsActive() and DayCycle.HasCompletedOpening() then
+		value = RaidCadenceRules.CyclesUntilNextRaid(
+			normalCyclesCompleted,
+			CONFIG.RECURRING_CADENCE.CYCLES_PER_RAID,
+			DayCycle.GetCurrentDay(),
+			1 + RescueSystem.GetDeliveredCount(),
+			RunModeRules.GetRaidFinalDay(RunState.GetMode())
+		)
+	end
+	Workspace:SetAttribute(CONFIG.WARNING.CYCLES_ATTRIBUTE_NAME, value)
+end
+
 local function recordDayAdvance(previousDay: number, currentDay: number)
 	if not RunState.IsActive() then
 		return
@@ -916,9 +933,12 @@ local function recordDayAdvance(previousDay: number, currentDay: number)
 		-- Infinite runs keep raiding past day 100 (docs/specs/infinite-mode.md).
 		RunModeRules.GetRaidFinalDay(RunState.GetMode())
 	)
+	-- Set with CurrentDay in this frame, so the day banner reads both together.
+	publishRaidOutlook()
 	if not shouldRaid then
 		return
 	end
+	Workspace:SetAttribute(CONFIG.WARNING.RAID_DAY_ATTRIBUTE_NAME, currentDay)
 
 	recurringRaidsScheduled += 1
 	local difficulty = getRecurringDifficulty(currentDay)
@@ -997,6 +1017,8 @@ function RaidDirector.StudioSyncCadence(day: number): boolean
 	then
 		return false
 	end
+	-- The day change right after this sync publishes the outlook; publishing here would warn
+	-- about the day being skipped over.
 	normalCyclesCompleted = math.max(0, day - GameConfig.RUN_OPENING.NORMAL_START_DAY)
 	return true
 end
@@ -1039,10 +1061,14 @@ function RaidDirector.Init()
 			openingRaidAttempts = 0
 			normalCyclesCompleted = 0
 			recurringRaidsScheduled = 0
+			Workspace:SetAttribute(CONFIG.WARNING.RAID_DAY_ATTRIBUTE_NAME, nil)
 		elseif state == "Won" or state == "Lost" then
 			cancelRaids()
 		end
+		publishRaidOutlook()
 	end)
+	RescueSystem.OnDelivered(publishRaidOutlook)
+	DayCycle.OnOpeningCompleted(publishRaidOutlook)
 end
 
 function RaidDirector.GetOpeningApproachPosition(): Vector3?

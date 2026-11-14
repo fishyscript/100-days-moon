@@ -206,6 +206,19 @@ local function getGeneratorGuidanceTarget(): Instance?
 	return if gameMap ~= nil then gameMap:FindFirstChild("GeneratorMarker") else nil
 end
 
+-- The rescue lesson's astronaut while it is in Workspace (RescueSystem tags it; it is
+-- Persistent, so it is here from anywhere until it is stored in a bracelet).
+local function findTutorialAstronaut(): Instance?
+	for _, model in CollectionService:GetTagged(GameConfig.RESCUE.CARRYABLE_TAG) do
+		if
+			model:GetAttribute(GameConfig.RESCUE.TUTORIAL_ATTRIBUTE_NAME) == true and model:IsDescendantOf(Workspace)
+		then
+			return model
+		end
+	end
+	return nil
+end
+
 local function getCraftStation(name: string): Instance?
 	local gameMap = Workspace:FindFirstChild("GameMap")
 	local craftArea = if gameMap ~= nil then gameMap:FindFirstChild(GameConfig.CRAFTING.CRAFT_AREA_NAME) else nil
@@ -1379,6 +1392,19 @@ local function AdaptiveGuidance(props: any)
 					targetKind = "Ore"
 				elseif lessonStep == "OxygenCapacity" then
 					openingTarget, targetKind = getCraftStation(GameConfig.CRAFTING.FABRICATOR_NAME), "Fabricator"
+				elseif lessonStep == "RescueAstronaut" then
+					openingTarget, targetKind = findTutorialAstronaut(), "Astronaut"
+				elseif lessonStep == "ReturnAstronaut" then
+					-- Lying free it needs picking up; carried or stored, it goes to the shield.
+					local astronaut = findTutorialAstronaut()
+					local handle = if astronaut ~= nil
+						then astronaut:FindFirstChild(GameConfig.RESCUE.INTERACTION_ROOT_NAME)
+						else nil
+					if astronaut ~= nil and handle ~= nil and handle:GetAttribute("State") ~= "Dragged" then
+						openingTarget, targetKind = astronaut, "Astronaut"
+					else
+						openingTarget, targetKind = getGeneratorGuidanceTarget(), "GeneratorIntake"
+					end
 				elseif lessonStep ~= "LeaveShield" then
 					-- Fuel and the way back into the shield both lead to the generator.
 					openingTarget, targetKind = getGeneratorGuidanceTarget(), "GeneratorIntake"
@@ -1494,6 +1520,7 @@ local function AdaptiveGuidance(props: any)
 		oxygenUrgent = openingState.oxygenUrgent,
 		raidThreat = openingState.raidThreat,
 		lessonStep = lessonStep,
+		lessonTargetKind = if lessonStep ~= nil then target.kind else nil,
 		goalId = goalId,
 		goalTargetKind = if goalId ~= nil then target.kind else nil,
 	})
@@ -1676,9 +1703,13 @@ local function AdaptiveGuidance(props: any)
 	-- The goal line is quiet: its marks show only after GOAL_LADDER.IDLE_SECONDS without
 	-- progress, or at once when the player taps the line.
 	local isGoalCue = cue ~= nil and string.sub(cue.id, 1, 4) == "Goal"
+	-- The rescue lesson's whole point is finding the astronaut, so its marks show at once.
+	local marksAtOnce = isLessonCue
+		and lessonStep ~= nil
+		and TUTORIAL.DAY_ONE_LESSONS.MARKS_AT_ONCE_STEPS[lessonStep] == true
 	local marksAllowed = if isGoalCue
 		then goals.marks
-		else (stallKey ~= "" and stalledKey == stallKey) or (fullGuidance and not isLessonCue)
+		else (stallKey ~= "" and stalledKey == stallKey) or (fullGuidance and not isLessonCue) or marksAtOnce
 	-- Tappable only when its marks would point somewhere (not a rescue, not a full generator).
 	local goalTappable = isGoalCue and cue ~= nil and cue.targetKind ~= nil
 	React.useEffect(function(): () -> ()

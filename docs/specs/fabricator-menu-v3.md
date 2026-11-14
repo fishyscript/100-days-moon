@@ -160,3 +160,14 @@ Crimsonite), or the bar uses `ViewportFrame`s of each ore's existing Fragment mo
 | 2 | Material icons **(decide)** | Artist icons. 3D ore viewports are a fallback if the artist is busy. |
 | 3 | Colours | Ours, not the reference's navy and cyan, unless you want that look. |
 | 4 | The 3D preview on the fabricator's plate | Move it into the details panel (ViewportFrame), so the screen reads at a glance on phones. |
+
+## Added scope: the astronaut Rescue prompt (2026-11-14)
+
+The human, in chat on 2026-11-14, about the stranded-astronaut Rescue prompt: "I meant to
+create a new frame for it because it still uses the old blue style instead of the new
+white style. Save this for when you remake the fabricator UI." When this menu is built,
+also build a new white-style frame for the Rescue prompt to replace the blue
+`MoonRescuePrompt` billboard made by
+[RescueUIController](../../src/client/Controllers/RescueUIController.luau). Keep its hold
+ring, key or TAP glyph and touch hold behaviour. See
+[astronaut-tutorial-and-raid-warning](astronaut-tutorial-and-raid-warning.md#2-rescue-prompt-deferred-to-the-fabricator-ui-remake).

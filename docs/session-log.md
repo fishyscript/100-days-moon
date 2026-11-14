@@ -4739,3 +4739,69 @@ controls spec decision, then the raid pacing measurement.
   3. The human answers the spec's four questions; then build it.
   4. If the tutorial raid still sounds silent, say which raid and on what device.
 - **Open:** why the raid theme outlived Cleared by a few seconds in one Studio run.
+
+## 2026-11-14 - Claude - Astronaut tutorial, 1/2/4 placement and raid warning
+
+- **Asked (chat):** the answers to the spec's questions:
+  - "I meant to create a new frame for it because it still uses the old blue style
+    instead of the new white style. Save this for when you remake the fabricator UI";
+  - "just make it so that there is 1 in level 2, 2 in level 3, and then 4 in level 4";
+  - "yes down to 7";
+  - "keep".
+
+  Also: "can you wire the run ending UI to the lobby as well". That runs in its own
+  session (lobby results card), on its own worktree branch.
+- **Built** ([spec](specs/astronaut-tutorial-and-raid-warning.md), now approved with
+  changes):
+  - **Placement** ([MapGenerationSystem](systems/MapGenerationSystem.md),
+    [RescueSystem](systems/RescueSystem.md#seven-astronauts-and-the-tutorial-astronaut-2026-11-14)):
+    7 astronauts, one per site.
+    - Level 2: the lander nearest the camp. Level 3: the widest pair of drill sites.
+      Level 4: all four rover wrecks.
+    - `POIAllocationRules` chooses from site positions. The builder and both validators
+      share it.
+    - `GENERATION_VERSION` is 15. A subagent built the map side; Claude reviewed it.
+  - **Tutorial astronaut:** the level 2 one is tagged and Persistent, its id is
+    published, and its delivery sets `TutorialAstronautRescued`.
+  - **Rescue lesson** ([FoundationUIController](systems/FoundationUIController.md#rescue-lesson-and-raid-warning-2026-11-14)):
+    - it comes after the oxygen tank: "Rescue the Astronaut", then "Carry Them Inside",
+      then "Rescues Make Days Pass Faster";
+    - marks show at once; only that astronaut is revealed;
+    - the server's lessons-done check now needs that delivery.
+  - **Raid warning** ([RaidDirector](systems/RaidDirector.md#raid-warning-outlook-2026-11-14)):
+    - the server publishes `RaidCyclesUntilNext` and `RaidStartDay`;
+    - the clock reads "RAID IN m:ss" in red on the day before a raid;
+    - the banner reads "Raid When This Day Ends", then "Raid Incoming!";
+    - a callout with `raid_alarm` plays 30 s before;
+    - the RaidWarning lesson tip comes on that day.
+  - **Rescue prompt:** deferred to fabricator menu v3 ([spec note](specs/fabricator-menu-v3.md)).
+  - **DESIGN.md:** updated for 7 astronauts and the tutorial reveal.
+- **Checks:**
+  - **Offline:** the full rules run, `verify.mjs`, every HUD runner, the fabricator
+    suites and target arrows all pass.
+  - **New checks:** POIExpansion 2083, DayOneLessonRules 66, RaidCadence 28, RaidWarning
+    14, the lessons hook 38, arrows 216, clock 137, banner 29.
+  - **luau-lsp:** clean on the changed lines.
+  - **Review:** a fresh reviewer found no blockers. Fixed from it:
+    - the callout could fire early or twice;
+    - the lesson ended on any rescue, not the tutorial one;
+    - the banner flag read nil == nil as a raid day;
+    - plus nits.
+
+    Studio also showed Day 1 had no raid outlook until the first day change; it is now
+    published on opening completion.
+  - **Studio (solo, fast mode):**
+    - 7 astronauts as planned;
+    - the raid warning end to end;
+    - the lesson card, trail and highlight;
+    - the carry and deliver steps, driven by client-side state changes.
+
+    Details are in the notes.
+- **Status:** done and committed (not pushed).
+- **Next steps:**
+  1. A real Rescue hold, carry and delivery on a visible Studio, plus a 2-player run.
+  2. A phone pass for the lesson and the raid clock.
+  3. The lobby results-card session waits for the human to connect the lobby Studio to
+     Rojo on `localhost:34878`; its work is on its own branch.
+- **Open:** whether the 30 s callout and the "Raid When This Day Ends" banner feel right
+  at normal 120 s days.

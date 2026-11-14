@@ -2040,6 +2040,18 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			RunState = f.modules.RunState,
 			RunModeRules = f.modules.RunModeRules,
 			DayCycle = f.modules.DayCycle,
+			-- The cadence sync republishes the raid outlook.
+			CONFIG = GameConfig.RAIDS,
+			RaidCadenceRules = {
+				CyclesUntilNextRaid = function(): number?
+					return nil
+				end,
+			},
+			RescueSystem = {
+				GetDeliveredCount = function(): number
+					return 0
+				end,
+			},
 		}, { __index = getfenv() })
 		env.startRaid = function(definition: any): ()
 			env.startedRaid = definition

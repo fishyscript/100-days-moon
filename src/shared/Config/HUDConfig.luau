@@ -231,6 +231,9 @@ return table.freeze({
 		COPY = table.freeze({
 			DAY_TITLE = "Day {n}",
 			DAY_SUBTITLE = "A New Day Begins",
+			-- A day that ends in a raid, and a day that starts with one.
+			PRE_RAID_SUBTITLE = "Raid When This Day Ends",
+			RAID_DAY_SUBTITLE = "Raid Incoming!",
 			RAID_TITLE = "The Aliens Are Attacking!",
 			RAID_SUBTITLE = "Defend the Shield!",
 			FIRST_CONTACT_SUBTITLE = "Fight Off the Aliens!",
@@ -703,6 +706,9 @@ return table.freeze({
 		TITLE_NAME = "T",
 		TIME_NAME = "ClockT",
 		TITLE_TEXT = "NEXT DAY",
+		-- On the day before a raid the countdown is to the raid, in the problem red.
+		RAID_TITLE_TEXT = "RAID IN",
+		RAID_COLOR = table.freeze({ R = 255, G = 75, B = 75 }),
 		-- Fonts and colors are copied from the day counter's labels (DAY.NAME, its "T" and
 		-- DAY.NUMBER_NAME); these are the fallbacks.
 		STYLE_TITLE_NAME = "T",
@@ -927,6 +933,8 @@ return table.freeze({
 			OBJECTIVE_LESSON_RETURN_SHIELD = "Return to Shield",
 			OBJECTIVE_LESSON_GENERATOR_LEVEL = "Fill the Generator",
 			OBJECTIVE_LESSON_OXYGEN = "Craft Oxygen Capacity",
+			OBJECTIVE_LESSON_RESCUE = "Rescue the Astronaut",
+			OBJECTIVE_LESSON_RETURN_ASTRONAUT = "Carry Them Inside",
 			-- Goal line (tutorial overhaul Part 3), filled from FOUNDATION.TUTORIAL.GOAL_LADDER.
 			GOAL_GENERATOR_LEVEL = "Reach Generator Lv %d",
 			GOAL_DAY = "Survive to Day %d",
@@ -938,6 +946,8 @@ return table.freeze({
 			PAYOFF_RETURN_SHIELD = "The Shield Is Your Air",
 			PAYOFF_GENERATOR_LEVEL = "New Area Unlocked",
 			PAYOFF_OXYGEN = "Explore Farther",
+			PAYOFF_RESCUE = "Rescues Make Days Pass Faster",
+			RAID_SOON = "Aliens Land at the End of This Day — Stay Near the Shield",
 			-- The raid cadence in days.
 			PAYOFF_RAID = "Aliens Attack Every %d Days — Defend the Shield!",
 			RAID_ENEMIES = "%d Enemies Left",

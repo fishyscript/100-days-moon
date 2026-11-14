@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local DayClockRules = require(ReplicatedStorage.Shared.Modules.DayClockRules)
+local RaidWarningRules = require(ReplicatedStorage.Shared.Modules.RaidWarningRules)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
 local HUDMotion = require(script.Parent.HUDMotion)
 
@@ -24,9 +25,14 @@ type Controller = {
 type View = {
 	holder: Frame,
 	timeLabel: TextLabel,
+	-- The small title over the time ("NEXT DAY", or "RAID IN" on the day before a raid).
+	title: TextLabel?,
 	-- Built here, so destroyed on unbind; an artist frame only gets its text restored.
 	built: boolean,
 	originalText: string,
+	originalTitle: string,
+	originalColor: Color3,
+	raidNext: boolean,
 	motion: HUDMotion.Motion,
 }
 
@@ -34,6 +40,7 @@ local CONFIG = HUDConfig.DAY_CLOCK
 local DAY = HUDConfig.DAY
 local TICK = HUDConfig.MOTION.CLOCK_TICK
 local OPENING = GameConfig.RUN_OPENING
+local WARNING = GameConfig.RAIDS.WARNING
 local PRESENTATION = GameConfig.ONBOARDING_PRESENTATION
 local localPlayer = Players.LocalPlayer
 local HUDClock = {}
@@ -173,6 +180,18 @@ function HUDClock.Start(controller: Controller): () -> ()
 			day
 		)
 		local show = seconds ~= nil and counterShown
+		-- The day before a raid counts down to the raid, in red.
+		local raidNext = RaidWarningRules.IsRaidNext(Workspace:GetAttribute(WARNING.CYCLES_ATTRIBUTE_NAME))
+		if raidNext ~= current.raidNext then
+			current.raidNext = raidNext
+			if current.title then
+				current.title.Text = if raidNext then CONFIG.RAID_TITLE_TEXT else current.originalTitle
+			end
+			local red = CONFIG.RAID_COLOR
+			current.timeLabel.TextColor3 = if raidNext
+				then Color3.fromRGB(red.R, red.G, red.B)
+				else current.originalColor
+		end
 		if seconds then
 			local text = DayClockRules.Format(seconds)
 			if current.timeLabel.Text ~= text then
@@ -232,6 +251,10 @@ function HUDClock.Start(controller: Controller): () -> ()
 				current.holder:Destroy()
 			else
 				current.timeLabel.Text = current.originalText
+				current.timeLabel.TextColor3 = current.originalColor
+				if current.title then
+					current.title.Text = current.originalTitle
+				end
 			end
 		end
 	end
@@ -259,11 +282,19 @@ function HUDClock.Start(controller: Controller): () -> ()
 			built = true
 		end
 		local frame, label = holder :: Frame, timeLabel :: TextLabel
+		local titleCandidate = frame:FindFirstChild(CONFIG.TITLE_NAME)
+		local title: TextLabel? = if titleCandidate ~= nil and titleCandidate:IsA("TextLabel")
+			then titleCandidate
+			else nil
 		view = {
 			holder = frame,
 			timeLabel = label,
+			title = title,
 			built = built,
 			originalText = label.Text,
+			originalTitle = if title then title.Text else CONFIG.TITLE_TEXT,
+			originalColor = label.TextColor3,
+			raidNext = false,
 			motion = HUDMotion.new(root, localPlayer),
 		}
 		for _, attribute in
@@ -273,6 +304,7 @@ function HUDClock.Start(controller: Controller): () -> ()
 				DAY.CURRENT_DAY_ATTRIBUTE,
 				OPENING.ATTRIBUTES.PHASE,
 				OPENING.ATTRIBUTES.DAY_ONE_REVISION,
+				WARNING.CYCLES_ATTRIBUTE_NAME,
 			}
 		do
 			table.insert(bindingConnections, Workspace:GetAttributeChangedSignal(attribute):Connect(update))

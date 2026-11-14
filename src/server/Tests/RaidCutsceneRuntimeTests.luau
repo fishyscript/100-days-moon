@@ -325,6 +325,19 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 				return 0
 			end,
 			OnDayAdvanced = function(_callback: any): () end,
+			OnOpeningCompleted = function(_callback: any): () end,
+			HasCompletedOpening = function(): boolean
+				return false
+			end,
+			GetCurrentDay = function(): number
+				return 0
+			end,
+		}
+		modules.RescueSystem = {
+			GetDeliveredCount = function(): number
+				return 0
+			end,
+			OnDelivered = function(_callback: any): () end,
 		}
 		modules.OnboardingAnalyticsSystem = setmetatable({}, {
 			__index = function(): any

@@ -10,6 +10,7 @@ const sources = Object.fromEntries(Object.entries({
   HUDConfig: 'src/shared/Config/HUDConfig.luau',
   DayClockRules: 'src/shared/Modules/DayClockRules.luau',
   RunOpeningPresentationRules: 'src/shared/Modules/RunOpeningPresentationRules.luau',
+  RaidWarningRules: 'src/shared/Modules/RaidWarningRules.luau',
 }).map(([name, file]) => [name, fs.readFileSync(file, 'utf8')]));
 const gameConfig = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8');
 function configTable(name) {
@@ -32,6 +33,7 @@ const prefix = hotbarFixture.slice(0, prefixEnd)
   .replace('-- LOAD_PRODUCTION_LOADOUT', [
     ...['LOADOUT', 'RUN', 'INFINITE_MODE', 'ONBOARDING_PRESENTATION'].map((name) => `GameConfig.${name} = ${configTable(name)}`),
     `GameConfig.RUN_OPENING.ATTRIBUTES = ${configTable('RUN_OPENING').match(/ATTRIBUTES\s*=\s*(\{[^}]*\})/)?.[1] ?? (() => { throw new Error('Missing opening attributes'); })()}`,
+    `GameConfig.RAIDS.WARNING = ${configTable('RAIDS').match(/WARNING\s*=\s*(\{[^}]*\})/)?.[1] ?? (() => { throw new Error('Missing raid warning config'); })()}`,
     settingsConfigFixture(),
   ].join('\n'));
 const fixture = fs.readFileSync('tools/hud/clock-tests.luau', 'utf8');

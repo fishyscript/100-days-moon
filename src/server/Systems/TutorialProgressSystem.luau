@@ -457,11 +457,14 @@ local function completeDayOneLessons(player: Player): boolean
 	local braceletAcquired = player:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME) == true
 		or (type(sackCapacity) == "number" and sackCapacity > 0)
 	local oxygenTier = player:GetAttribute(UpgradeCatalog.GetOxygenTierAttributeName())
+	local rescueDone = Workspace:GetAttribute(GameConfig.RESCUE.TUTORIAL_RESCUED_ATTRIBUTE_NAME) == true
+		or Workspace:GetAttribute(GameConfig.RESCUE.TUTORIAL_ID_ATTRIBUTE_NAME) == nil
 	if
 		not TutorialRules.CanCompleteDayOneLessons(
 			braceletAcquired,
 			serverGeneratorLevel(),
-			if type(oxygenTier) == "number" then oxygenTier else 0
+			if type(oxygenTier) == "number" then oxygenTier else 0,
+			rescueDone
 		)
 	then
 		return false

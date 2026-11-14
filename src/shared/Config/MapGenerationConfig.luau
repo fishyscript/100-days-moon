@@ -6,7 +6,8 @@ local RegionCatalog = require(script.Parent:WaitForChild("RegionCatalog"))
 local ResourceCatalog = require(script.Parent:WaitForChild("ResourceCatalog"))
 
 local MapGenerationConfig = {
-	GENERATION_VERSION = 14,
+	-- 15: rescue sites chosen by position around the camp, 7 astronauts (2026-11-14).
+	GENERATION_VERSION = 15,
 	ASSET_SET_VERSION = 8,
 	SEED_OVERRIDE_ATTRIBUTE = "WorldSeedOverride",
 	RECOVERY = {
@@ -370,7 +371,7 @@ local MapGenerationConfig = {
 		{ id = "DeepCrater", regionType = "DeepCrater", requiredLevel = 5, size = Vector3.new(60, 24, 60) },
 	},
 	CONTENT = {
-		ASTRONAUT_COUNT = 10,
+		ASTRONAUT_COUNT = 7,
 		CONSUMABLE_COUNT = 10,
 		MAX_LIVING_POI_ENEMIES = 4,
 		ENCOUNTER_MINIMUM_DAY = 2,

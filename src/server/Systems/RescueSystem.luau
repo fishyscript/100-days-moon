@@ -55,7 +55,7 @@ type AstronautRecord = {
 }
 
 local ASTRONAUT_SPAWN_TAG = "AstronautSpawn"
-local CARRYABLE_ASTRONAUT_TAG = "CarryableAstronaut"
+local CARRYABLE_ASTRONAUT_TAG = GameConfig.RESCUE.CARRYABLE_TAG
 local RESCUED_ASTRONAUT_TAG = "RescuedAstronaut"
 local PLAYER_COLLISION_GROUP = "RunPlayers"
 local ASTRONAUT_COLLISION_GROUP = "RescueAstronauts"
@@ -738,6 +738,9 @@ local function completeDelivery(record: AstronautRecord)
 	finishModelCarry(record, false, false)
 	deliveredCount += 1
 	Workspace:SetAttribute("RescuedAstronautCount", deliveredCount)
+	if record.model:GetAttribute(GameConfig.RESCUE.TUTORIAL_ATTRIBUTE_NAME) == true then
+		Workspace:SetAttribute(GameConfig.RESCUE.TUTORIAL_RESCUED_ATTRIBUTE_NAME, true)
+	end
 	setState(record, "Delivered")
 	setActivity(record, "Idle")
 	record.humanoid.Sit = false
@@ -1088,7 +1091,7 @@ local function getMarkerGround(marker: BasePart, markerFolder: Folder): Vector3
 	return result.Position
 end
 
-local function spawnAstronaut(template: Model, marker: BasePart, markerFolder: Folder)
+local function spawnAstronaut(template: Model, marker: BasePart, markerFolder: Folder, tutorial: boolean)
 	local astronautId = marker:GetAttribute("AstronautId")
 	local variant = marker:GetAttribute("Variant")
 	local requiredLevel = marker:GetAttribute("RequiredGeneratorLevel")
@@ -1156,6 +1159,11 @@ local function spawnAstronaut(template: Model, marker: BasePart, markerFolder: F
 	model:SetAttribute("AstronautState", "Stranded")
 	model:SetAttribute("AstronautActivity", "Idle")
 	model:SetAttribute("RequiredGeneratorLevel", requiredLevel)
+	if tutorial then
+		-- The Day 1 rescue lesson points at this one from anywhere, so it never streams out.
+		model:SetAttribute(GameConfig.RESCUE.TUTORIAL_ATTRIBUTE_NAME, true)
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	end
 	model:SetAttribute("SpawnWeight", spawnWeight)
 	for _, attributeName in { "POIInstanceId", "SocketName" } do
 		local value = marker:GetAttribute(attributeName)
@@ -1192,6 +1200,24 @@ local function spawnAstronaut(template: Model, marker: BasePart, markerFolder: F
 		RescueSystem.TryRescue(player, astronautId)
 	end)
 	refreshPromptAvailability(record)
+	if tutorial then
+		Workspace:SetAttribute(GameConfig.RESCUE.TUTORIAL_ID_ATTRIBUTE_NAME, astronautId)
+	end
+end
+
+-- The Day 1 rescue lesson's astronaut: the tutorial level's marker nearest the camp, ties
+-- broken by name so every server picks the same one.
+local function findTutorialMarker(markers: { BasePart }): BasePart?
+	local center = ShieldGenerator.GetShieldCenter()
+	local best: BasePart? = nil
+	local bestDistance = math.huge
+	for _, marker in markers do
+		local distance = Vector2.new(marker.Position.X - center.X, marker.Position.Z - center.Z).Magnitude
+		if distance < bestDistance or (distance == bestDistance and best ~= nil and marker.Name < best.Name) then
+			best, bestDistance = marker, distance
+		end
+	end
+	return best
 end
 
 local function registerAstronautSpawns()
@@ -1240,8 +1266,11 @@ local function registerAstronautSpawns()
 	MapGenerationSystem.RegisterLevelContentPublisher("RescuePlacement", function(revealLevel)
 		local levelMarkers = markersByLevel[revealLevel]
 		if levelMarkers ~= nil then
+			local tutorialMarker = if revealLevel == GameConfig.RESCUE.TUTORIAL_REQUIRED_GENERATOR_LEVEL
+				then findTutorialMarker(levelMarkers)
+				else nil
 			for _, marker in levelMarkers do
-				spawnAstronaut(template, marker, markerFolder)
+				spawnAstronaut(template, marker, markerFolder, marker == tutorialMarker)
 			end
 		end
 	end)
@@ -1281,6 +1310,8 @@ function RescueSystem.Init()
 	deliveredCount = 0
 	activeWalkerCount = 0
 	Workspace:SetAttribute("RescuedAstronautCount", 0)
+	Workspace:SetAttribute(GameConfig.RESCUE.TUTORIAL_ID_ATTRIBUTE_NAME, nil)
+	Workspace:SetAttribute(GameConfig.RESCUE.TUTORIAL_RESCUED_ATTRIBUTE_NAME, nil)
 	registerAstronautSpawns()
 	if not SackSystem.RegisterRestorer("Astronaut", restoreStoredAstronaut) then
 		error("[RescueSystem] Astronaut sack restorer was already registered", 2)

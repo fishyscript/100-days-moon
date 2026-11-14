@@ -14,6 +14,9 @@ export type Snapshot = {
 	raidActive: boolean,
 	shotId: string,
 	cutscene: boolean,
+	-- A raid starts at this day's start, or the day ends in one (RaidDirector's warning).
+	raidDay: boolean,
+	preRaidDay: boolean,
 }
 export type State = {
 	ready: boolean,
@@ -22,10 +25,19 @@ export type State = {
 	revision: number,
 	raids: { [string]: boolean },
 }
-export type Request = { kind: "day" | "raid", day: number, firstContact: boolean, raidId: string }
+export type Request = {
+	kind: "day" | "raid",
+	day: number,
+	firstContact: boolean,
+	raidId: string,
+	raidDay: boolean?,
+	preRaidDay: boolean?,
+}
 export type CopyConfig = {
 	DAY_TITLE: string,
 	DAY_SUBTITLE: string,
+	PRE_RAID_SUBTITLE: string,
+	RAID_DAY_SUBTITLE: string,
 	RAID_TITLE: string,
 	RAID_SUBTITLE: string,
 	FIRST_CONTACT_SUBTITLE: string,
@@ -64,14 +76,25 @@ function Rules.Step(state: State, s: Snapshot): Request?
 	if newRaid then
 		return { kind = "raid", day = s.day, firstContact = s.firstContact or s.raidNumber == 1, raidId = s.raidId }
 	elseif s.normal and (newDay or dayOne) then
-		return { kind = "day", day = s.day, firstContact = false, raidId = "" }
+		return {
+			kind = "day",
+			day = s.day,
+			firstContact = false,
+			raidId = "",
+			raidDay = s.raidDay,
+			preRaidDay = s.preRaidDay,
+		}
 	end
 	return nil
 end
 
 function Rules.Copy(request: Request, copy: CopyConfig): (string, string)
 	if request.kind == "day" then
-		return (string.gsub(copy.DAY_TITLE, "{n}", tostring(request.day))), copy.DAY_SUBTITLE
+		local subtitle = if request.raidDay == true
+			then copy.RAID_DAY_SUBTITLE
+			elseif request.preRaidDay == true then copy.PRE_RAID_SUBTITLE
+			else copy.DAY_SUBTITLE
+		return (string.gsub(copy.DAY_TITLE, "{n}", tostring(request.day))), subtitle
 	end
 	return copy.RAID_TITLE, if request.firstContact then copy.FIRST_CONTACT_SUBTITLE else copy.RAID_SUBTITLE
 end

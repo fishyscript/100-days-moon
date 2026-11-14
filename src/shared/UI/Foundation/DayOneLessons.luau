@@ -4,6 +4,7 @@
 -- replicated state each lesson needs, runs DayOneLessonRules, publishes each payoff after the
 -- finished card's done mark, and asks the server to save the lessons once all are done.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -76,9 +77,29 @@ local function braceletAcquired(): boolean
 		or numberAttribute(localPlayer, LESSONS.SACK_CAPACITY_ATTRIBUTE_NAME) > 0
 end
 
+-- The rescue lesson's astronaut model while it is in Workspace (it leaves while stored).
+local function findTutorialAstronaut(): Instance?
+	for _, model in CollectionService:GetTagged(GameConfig.RESCUE.CARRYABLE_TAG) do
+		if
+			model:GetAttribute(GameConfig.RESCUE.TUTORIAL_ATTRIBUTE_NAME) == true and model:IsDescendantOf(Workspace)
+		then
+			return model
+		end
+	end
+	return nil
+end
+
 local function observe(deliveries: number): DayOneLessonRules.Observation
 	local raidState = Workspace:GetAttribute(GameConfig.RAIDS.ATTRIBUTES.STATE)
 	local marker = generatorMarker()
+	local tutorialAstronaut = Workspace:GetAttribute(GameConfig.RESCUE.TUTORIAL_ID_ATTRIBUTE_NAME) ~= nil
+	local astronaut = findTutorialAstronaut()
+	-- Out of Workspace means stored in a bracelet; the model is Persistent, so it is otherwise here.
+	local astronautFreed = tutorialAstronaut
+		and (
+			astronaut == nil
+			or astronaut:GetAttribute(LESSONS.ASTRONAUT_STATE_ATTRIBUTE_NAME) ~= LESSONS.ASTRONAUT_STRANDED_STATE
+		)
 	return {
 		storedCount = numberAttribute(localPlayer, LESSONS.SACK_COUNT_ATTRIBUTE_NAME),
 		deliveries = deliveries,
@@ -86,11 +107,16 @@ local function observe(deliveries: number): DayOneLessonRules.Observation
 		insideShield = localPlayer:GetAttribute(LESSONS.INSIDE_SHIELD_ATTRIBUTE_NAME) == true,
 		shieldActive = marker ~= nil and marker:GetAttribute(LESSONS.GENERATOR_ACTIVE_ATTRIBUTE_NAME) == true,
 		oxygenTier = numberAttribute(localPlayer, UpgradeCatalog.GetOxygenTierAttributeName()),
-		-- The lessons start after the opening, so any raid now is a recurring one.
-		raidWarning = raidState == RAID_STATES.WARNING
+		-- The lessons start after the opening, so any raid now is a recurring one. The day
+		-- before a raid (the HUD clock reads "RAID IN") counts too, so the tip comes first.
+		raidWarning = Workspace:GetAttribute(GameConfig.RAIDS.WARNING.CYCLES_ATTRIBUTE_NAME) == 0
+			or raidState == RAID_STATES.WARNING
 			or raidState == RAID_STATES.DROPPING
 			or raidState == RAID_STATES.ACTIVE
 			or raidState == RAID_STATES.INTERMISSION,
+		tutorialRescued = Workspace:GetAttribute(GameConfig.RESCUE.TUTORIAL_RESCUED_ATTRIBUTE_NAME) == true,
+		tutorialAstronaut = tutorialAstronaut,
+		astronautFreed = astronautFreed,
 	}
 end
 

@@ -43,6 +43,8 @@ local objectiveSteps: { [string]: string } = {
 	LessonReturnShield = "OBJECTIVE_LESSON_RETURN_SHIELD",
 	LessonGeneratorLevel = "OBJECTIVE_LESSON_GENERATOR_LEVEL",
 	LessonOxygenCapacity = "OBJECTIVE_LESSON_OXYGEN",
+	LessonRescueAstronaut = "OBJECTIVE_LESSON_RESCUE",
+	LessonReturnAstronaut = "OBJECTIVE_LESSON_RETURN_ASTRONAUT",
 }
 -- The opening's steps in the order a player meets them. Moving to a later step means the
 -- earlier one is done; moving back (more coal needed) or to an unranked hint is not.
@@ -67,6 +69,8 @@ local objectiveOrder: { [string]: number } = {
 	OBJECTIVE_LESSON_RETURN_SHIELD = 13,
 	OBJECTIVE_LESSON_GENERATOR_LEVEL = 14,
 	OBJECTIVE_LESSON_OXYGEN = 15,
+	OBJECTIVE_LESSON_RESCUE = 16,
+	OBJECTIVE_LESSON_RETURN_ASTRONAUT = 17,
 }
 -- Lesson payoff id -> the COPY key of its text.
 local payoffCopy: { [string]: string } = {
@@ -202,6 +206,8 @@ function Sources.LessonPayoff(payoffId: string): Message?
 	local text: string
 	if payoffId == "RaidWarning" then
 		text = string.format(COPY.PAYOFF_RAID, GameConfig.RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID)
+	elseif payoffId == "RescueAstronaut" then
+		text = COPY.PAYOFF_RESCUE
 	else
 		local key = payoffCopy[payoffId]
 		if key == nil then
@@ -222,6 +228,11 @@ function Sources.Raid(enemiesRemaining: number): Message
 		"Problem",
 		nil
 	)
+end
+
+-- On the day before a raid, shortly before the day ends.
+function Sources.RaidSoon(): Message
+	return message("raid-soon", COPY.RAID_SOON, "Problem", CONFIG.PROBLEM_SECONDS)
 end
 
 function Sources.RaidSurvived(): Message

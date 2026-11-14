@@ -14,6 +14,7 @@ export type TargetKind =
 	| "Pickaxe"
 	| "Coal"
 	| "Bracelet"
+	| "Astronaut"
 export type TargetPresentation = "None" | "Highlight" | "EdgeChevron"
 
 export type ResolveInput = {
@@ -38,8 +39,10 @@ export type ResolveInput = {
 	braceletCoal: number?,
 	oxygenUrgent: boolean?,
 	raidThreat: boolean?,
-	-- The current Day 1 lesson's step (DayOneLessons), once the bracelet is on.
+	-- The current Day 1 lesson's step (DayOneLessons), once the bracelet is on, and what its
+	-- marks point at when that changes within a step (the rescue lesson's carry step).
 	lessonStep: string?,
+	lessonTargetKind: TargetKind?,
 	-- The goal line's goal (GoalLadder) once the lessons are done, and what its marks point at.
 	goalId: string?,
 	goalTargetKind: TargetKind?,
@@ -83,6 +86,8 @@ local COPY = table.freeze({
 	LESSON_RETURN_SHIELD = "WALK BACK INTO THE SHIELD",
 	LESSON_GENERATOR_LEVEL = "FILL THE GENERATOR TO LEVEL 2",
 	LESSON_OXYGEN = "CRAFT OXYGEN CAPACITY",
+	LESSON_RESCUE = "RESCUE THE STRANDED ASTRONAUT",
+	LESSON_RETURN_ASTRONAUT = "CARRY THE ASTRONAUT INSIDE THE SHIELD",
 	NEXT_GOAL = "WORK TOWARD THE NEXT GOAL",
 })
 
@@ -94,6 +99,8 @@ local LESSON_COPY: { [string]: string } = {
 	ReturnShield = COPY.LESSON_RETURN_SHIELD,
 	GeneratorLevel = COPY.LESSON_GENERATOR_LEVEL,
 	OxygenCapacity = COPY.LESSON_OXYGEN,
+	RescueAstronaut = COPY.LESSON_RESCUE,
+	ReturnAstronaut = COPY.LESSON_RETURN_ASTRONAUT,
 }
 local LESSON_TARGETS: { [string]: TargetKind } = {
 	StoreOre = "Ore",
@@ -101,6 +108,8 @@ local LESSON_TARGETS: { [string]: TargetKind } = {
 	ReturnShield = "GeneratorIntake",
 	GeneratorLevel = "GeneratorIntake",
 	OxygenCapacity = "Fabricator",
+	RescueAstronaut = "Astronaut",
+	ReturnAstronaut = "GeneratorIntake",
 }
 
 local TELEMETRY_CUE_IDS = table.freeze({
@@ -230,7 +239,7 @@ function OpeningCueArbiter.Resolve(input: ResolveInput): Cue?
 	end
 	local lessonStep = input.lessonStep
 	if input.phase == PHASES.NORMAL_RUN and lessonStep ~= nil and LESSON_COPY[lessonStep] ~= nil then
-		local kind: TargetKind? = LESSON_TARGETS[lessonStep]
+		local kind: TargetKind? = input.lessonTargetKind or LESSON_TARGETS[lessonStep]
 		local cue: Cue = {
 			id = `Lesson{lessonStep}`,
 			instruction = LESSON_COPY[lessonStep],

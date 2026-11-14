@@ -20,6 +20,9 @@ local function observation(overrides: { [string]: any }?): Observation
 		shieldActive = true,
 		oxygenTier = 0,
 		raidWarning = false,
+		tutorialRescued = false,
+		tutorialAstronaut = true,
+		astronautFreed = false,
 	}
 	if overrides ~= nil then
 		for key, override in overrides do
@@ -52,11 +55,12 @@ function Tests.Run(): { casesTested: number }
 	check(TutorialRules.IsDayOneLessonsDone(migrated.ObservedMask), "loading a profile keeps the lessons bit")
 	local terminalV2 = TutorialRules.MigratePersistedRecord(TUTORIAL.V2_VERSION, "Completed", 7, 0, false)
 	check(not TutorialRules.IsDayOneLessonsDone(terminalV2.ObservedMask), "old finished profiles still see the lessons")
-	check(TutorialRules.CanCompleteDayOneLessons(true, 2, 1), "the server accepts finished lessons")
-	check(not TutorialRules.CanCompleteDayOneLessons(false, 2, 1), "the server needs the bracelet")
-	check(not TutorialRules.CanCompleteDayOneLessons(true, 1, 1), "the server needs generator level 2")
-	check(not TutorialRules.CanCompleteDayOneLessons(true, 2, 0), "the server needs an oxygen upgrade")
-	check(not TutorialRules.CanCompleteDayOneLessons(true, 0 / 0, 1), "a NaN level is refused")
+	check(TutorialRules.CanCompleteDayOneLessons(true, 2, 1, true), "the server accepts finished lessons")
+	check(not TutorialRules.CanCompleteDayOneLessons(false, 2, 1, true), "the server needs the bracelet")
+	check(not TutorialRules.CanCompleteDayOneLessons(true, 1, 1, true), "the server needs generator level 2")
+	check(not TutorialRules.CanCompleteDayOneLessons(true, 2, 0, true), "the server needs an oxygen upgrade")
+	check(not TutorialRules.CanCompleteDayOneLessons(true, 0 / 0, 1, true), "a NaN level is refused")
+	check(not TutorialRules.CanCompleteDayOneLessons(true, 2, 1, false), "the server needs the rescue")
 	check(TutorialRules.IsFullGuidance(0) and TutorialRules.IsFullGuidance(1), "first two runs get full guidance")
 	check(not TutorialRules.IsFullGuidance(TUTORIAL.FULL_GUIDANCE_RUNS), "later runs are quiet")
 	check(TutorialRules.IsFullGuidance(0 / 0), "an unknown count gets guidance")
@@ -131,7 +135,28 @@ function Tests.Run(): { casesTested: number }
 	check(payoff == "GeneratorLevel" and Rules.GetLesson(state) == "OxygenCapacity", "level 2 pays off")
 	now += LESSONS.PAYOFF_SECONDS
 	state, payoff = Rules.Step(state, observation({ deliveries = 3, generatorLevel = 2, oxygenTier = 1 }), false, now)
-	check(payoff == "OxygenCapacity" and Rules.GetLesson(state) == "RaidWarning", "the oxygen upgrade pays off")
+	check(payoff == "OxygenCapacity" and Rules.GetLesson(state) == "RescueAstronaut", "the oxygen upgrade pays off")
+	now += LESSONS.PAYOFF_SECONDS
+	-- The rescue lesson: find and free the astronaut, then carry it inside the shield.
+	local rescueBase = { deliveries = 3, generatorLevel = 2, oxygenTier = 1 }
+	local function rescueObservation(overrides: { [string]: any }): Observation
+		local merged = table.clone(rescueBase)
+		for key, value in overrides do
+			merged[key] = value
+		end
+		return observation(merged)
+	end
+	check(Rules.GetCardStep(state, now) == "RescueAstronaut", "the rescue card asks to rescue the astronaut")
+	state, payoff = Rules.Step(state, rescueObservation({}), false, now)
+	check(payoff == nil and Rules.GetCardStep(state, now) == "RescueAstronaut", "still stranded")
+	state, payoff = Rules.Step(state, rescueObservation({ astronautFreed = true }), false, now)
+	check(payoff == nil and Rules.GetCardStep(state, now) == "ReturnAstronaut", "freeing it asks to carry it home")
+	state, payoff = Rules.Step(state, rescueObservation({ astronautFreed = false }), false, now)
+	check(Rules.GetCardStep(state, now) == "RescueAstronaut", "a rolled-back rescue asks again")
+	state, payoff = Rules.Step(state, rescueObservation({ astronautFreed = true, tutorialRescued = true }), true, now)
+	check(payoff == nil and state.payoff == "RescueAstronaut", "a delivery during a pause waits for its payoff")
+	state, payoff = Rules.Step(state, rescueObservation({ astronautFreed = true, tutorialRescued = true }), false, now)
+	check(payoff == "RescueAstronaut" and Rules.GetLesson(state) == "RaidWarning", "the delivery pays off")
 	now += LESSONS.PAYOFF_SECONDS
 	check(Rules.GetCardStep(state, now) == nil, "the raid lesson has no card")
 	state, payoff = Rules.Step(state, observation({ raidWarning = true }), true, now)
@@ -146,8 +171,26 @@ function Tests.Run(): { casesTested: number }
 	check(Rules.GetLesson(skipping) == "FuelGenerator", "a full bracelet skips store ore")
 	skipping.index = 3
 	skipping.stage = 1
-	skipping, payoff = Rules.Step(skipping, observation({ generatorLevel = 2, oxygenTier = 1 }), false, 0)
+	skipping, payoff =
+		Rules.Step(skipping, observation({ generatorLevel = 2, oxygenTier = 1, tutorialRescued = true }), false, 0)
 	check(payoff == "DomeAirInside" and Rules.GetLesson(skipping) == "RaidWarning", "done lessons are skipped")
+	local noAstronaut =
+		Rules.Start(observation({ storedCount = 2, generatorLevel = 2, oxygenTier = 1, tutorialAstronaut = false }), 0)
+	noAstronaut.index = 4
+	noAstronaut.stage = 0
+	noAstronaut, payoff = Rules.Step(
+		noAstronaut,
+		observation({ generatorLevel = 3, oxygenTier = 1, tutorialAstronaut = false }),
+		false,
+		0
+	)
+	check(
+		payoff == "GeneratorLevel" and Rules.GetLesson(noAstronaut) == "RaidWarning",
+		"no tutorial astronaut skips the rescue lesson"
+	)
+	local rescuedAlready =
+		Rules.Start(observation({ storedCount = 2, generatorLevel = 2, oxygenTier = 1, tutorialRescued = true }), 0)
+	check(Rules.GetLesson(rescuedAlready) == "FuelGenerator", "an earlier rescue doesn't skip the lessons before it")
 	local deliveryBaseline = Rules.Start(observation({ storedCount = 2, deliveries = 5 }), 0)
 	deliveryBaseline, payoff = Rules.Step(deliveryBaseline, observation({ storedCount = 2, deliveries = 5 }), false, 0)
 	check(payoff == nil, "deliveries before the lesson don't count")
@@ -155,7 +198,11 @@ function Tests.Run(): { casesTested: number }
 	check(payoff == nil, "a NaN count is ignored")
 
 	-- Every lesson's ids line up with the card and payoff copy.
-	check(#Rules.ORDER == 6, "six lessons")
+	check(#Rules.ORDER == 7, "seven lessons")
+	check(
+		table.find(Rules.ORDER, "RescueAstronaut") == table.find(Rules.ORDER, "OxygenCapacity") :: number + 1,
+		"the rescue follows the oxygen tank"
+	)
 	return { casesTested = cases }
 end
 

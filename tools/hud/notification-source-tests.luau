@@ -105,6 +105,8 @@ for id, step in
 		LessonReturnShield = { "Return to Shield", "OBJECTIVE_LESSON_RETURN_SHIELD" },
 		LessonGeneratorLevel = { "Fill the Generator", "OBJECTIVE_LESSON_GENERATOR_LEVEL" },
 		LessonOxygenCapacity = { "Craft Oxygen Capacity", "OBJECTIVE_LESSON_OXYGEN" },
+		LessonRescueAstronaut = { "Rescue the Astronaut", "OBJECTIVE_LESSON_RESCUE" },
+		LessonReturnAstronaut = { "Carry Them Inside", "OBJECTIVE_LESSON_RETURN_ASTRONAUT" },
 	}
 do
 	local value = Sources.Objective(id, PHASES.NORMAL_RUN, true, 0, 1)
@@ -161,6 +163,22 @@ check(
 	"Aliens Attack Every 2 Days — Defend the Shield!",
 	CONFIG.GOOD_SECONDS
 )
+local rescuePayoff = Sources.LessonPayoff("RescueAstronaut")
+check(rescuePayoff, "lesson-payoff", "Good", "Rescues Make Days Pass Faster", CONFIG.GOOD_SECONDS)
+check(
+	Sources.RaidSoon(),
+	"raid-soon",
+	"Problem",
+	"Aliens Land at the End of This Day — Stay Near the Shield",
+	CONFIG.GOOD_SECONDS
+)
+expect(rescuePayoff ~= nil and rescuePayoff.spotlight == true, "The rescue payoff pops")
+expect(
+	Sources.IsObjectiveProgress("OBJECTIVE_LESSON_OXYGEN", "OBJECTIVE_LESSON_RESCUE")
+		and Sources.IsObjectiveProgress("OBJECTIVE_LESSON_RESCUE", "OBJECTIVE_LESSON_RETURN_ASTRONAUT"),
+	"Freeing the astronaut marks its card done"
+)
+expect(Sources.IsObjectiveProgress("OBJECTIVE_LESSON_RETURN_ASTRONAUT", "GOAL:GeneratorLevel3"), "Goals rank after the rescue lesson")
 expect(Sources.LessonPayoff("Unknown") == nil, "An unknown payoff shows nothing")
 for _, pair in
 	{

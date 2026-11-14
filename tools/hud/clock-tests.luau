@@ -44,6 +44,7 @@ local environment: any = setmetatable({
 						Config = { HUDConfig = "HUDConfig", GameConfig = "GameConfig" },
 						Modules = {
 							DayClockRules = "DayClockRules",
+							RaidWarningRules = "RaidWarningRules",
 							RunOpeningPresentationRules = "RunOpeningPresentationRules",
 						},
 					},
@@ -206,6 +207,18 @@ expect(timeOf(first).Text == "0:29", "Drops on the second")
 advance(18.5)
 expect(timeOf(first).Text == "0:11", "Part seconds round up")
 expect(pendingJobs() == 1, "Still one wake")
+-- The day before a raid counts down to it, in red; it goes back once the raid day starts.
+local WARNING_CYCLES = GameConfig.RAIDS.WARNING.CYCLES_ATTRIBUTE_NAME
+worldValue(WARNING_CYCLES, 0)
+local raidTitle = clockOf(first):FindFirstChild(CONFIG.TITLE_NAME)
+expect(raidTitle.Text == CONFIG.RAID_TITLE_TEXT, "The day before a raid reads RAID IN")
+expect(timeOf(first).TextColor3 ~= "NumberColor", "The raid countdown turns red")
+expect(timeOf(first).Text == "0:11", "The raid countdown keeps the time")
+worldValue(WARNING_CYCLES, 1)
+expect(raidTitle.Text == CONFIG.TITLE_TEXT, "Other days read NEXT DAY")
+expect(timeOf(first).TextColor3 == "NumberColor", "Other days keep the day counter's colour")
+worldValue(WARNING_CYCLES, nil)
+expect(raidTitle.Text == CONFIG.TITLE_TEXT, "No raid coming reads NEXT DAY")
 advance(1)
 expect(timeOf(first).Text == "0:10", "Final seconds")
 expect(timeOf(first):FindFirstChild(HUDConfig.MOTION.SCALE_NAME) == nil, "Reduced motion makes no pulse")

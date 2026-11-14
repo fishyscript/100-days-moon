@@ -1,7 +1,8 @@
 --!strict
 
--- Day 1 lessons (docs/specs/tutorial-overhaul.md, Part 2). After the bracelet, a player meets
--- six actions they would do anyway. Each one ends with a short payoff that shows why it
+-- Day 1 lessons (docs/specs/tutorial-overhaul.md, Part 2; the rescue lesson is from
+-- docs/specs/astronaut-tutorial-and-raid-warning.md). After the bracelet, a player meets
+-- seven actions they would do anyway. Each one ends with a short payoff that shows why it
 -- matters. The client works progress out from replicated state; nothing here is trusted by
 -- the server, which checks its own state before saving the lessons as done.
 
@@ -11,7 +12,14 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
 local LESSONS = GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS
 
-export type LessonId = "StoreOre" | "FuelGenerator" | "DomeAir" | "GeneratorLevel" | "OxygenCapacity" | "RaidWarning"
+export type LessonId =
+	"StoreOre"
+	| "FuelGenerator"
+	| "DomeAir"
+	| "GeneratorLevel"
+	| "OxygenCapacity"
+	| "RescueAstronaut"
+	| "RaidWarning"
 export type PayoffId =
 	"StoreOre"
 	| "FuelGenerator"
@@ -19,6 +27,7 @@ export type PayoffId =
 	| "DomeAirInside"
 	| "GeneratorLevel"
 	| "OxygenCapacity"
+	| "RescueAstronaut"
 	| "RaidWarning"
 
 export type Observation = {
@@ -31,12 +40,18 @@ export type Observation = {
 	shieldActive: boolean,
 	oxygenTier: number,
 	raidWarning: boolean,
+	-- The tutorial astronaut was delivered inside the shield, by anyone in the crew.
+	tutorialRescued: boolean,
+	-- The tutorial astronaut exists this run (RescueSystem publishes its id).
+	tutorialAstronaut: boolean,
+	-- It has been rescued (no longer stranded): carried, stored or lying free.
+	astronautFreed: boolean,
 }
 
 export type State = {
 	-- Position in ORDER. Past the end means every lesson is done.
 	index: number,
-	-- DomeAir only: 1 once the player has been outside.
+	-- DomeAir: 1 once the player has been outside. RescueAstronaut: 1 once it is freed.
 	stage: number,
 	-- Deliveries at the last observation, so a new delivery shows as a rise.
 	lastDeliveries: number,
@@ -52,6 +67,7 @@ local ORDER: { LessonId } = {
 	"DomeAir",
 	"GeneratorLevel",
 	"OxygenCapacity",
+	"RescueAstronaut",
 	"RaidWarning",
 }
 table.freeze(ORDER)
@@ -75,6 +91,9 @@ local function alreadyDone(lesson: LessonId, observation: Observation): boolean
 		return finite(observation.generatorLevel, 0) >= LESSONS.REQUIRED_GENERATOR_LEVEL
 	elseif lesson == "OxygenCapacity" then
 		return finite(observation.oxygenTier, 0) > 0
+	elseif lesson == "RescueAstronaut" then
+		-- With no tutorial astronaut this run there is nothing to guide to.
+		return observation.tutorialRescued or not observation.tutorialAstronaut
 	end
 	return false
 end
@@ -127,6 +146,8 @@ function DayOneLessonRules.GetCardStep(state: State, now: number): string?
 		return nil
 	elseif lesson == "DomeAir" then
 		return if state.stage == 0 then "LeaveShield" else "ReturnShield"
+	elseif lesson == "RescueAstronaut" then
+		return if state.stage == 0 then "RescueAstronaut" else "ReturnAstronaut"
 	end
 	return lesson
 end
@@ -168,6 +189,12 @@ function DayOneLessonRules.Step(
 		elseif lesson == "OxygenCapacity" then
 			if finite(observation.oxygenTier, 0) > 0 then
 				nextState.payoff = "OxygenCapacity"
+			end
+		elseif lesson == "RescueAstronaut" then
+			-- Freeing it switches the card to carrying it home; its delivery (by anyone) ends it.
+			nextState.stage = if observation.astronautFreed then 1 else 0
+			if observation.tutorialRescued then
+				nextState.payoff = "RescueAstronaut"
 			end
 		elseif lesson == "RaidWarning" then
 			if observation.raidWarning then

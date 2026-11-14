@@ -2,6 +2,12 @@
 
 local POICatalog = {
 	MAX_TOTAL = 16,
+	-- Rescue sites closer than this in distance (NearestToBase) or angular spread
+	-- (SpreadAroundBase) count as tied; the world seed breaks the tie.
+	RESCUE_SITE_TIE_TOLERANCE = {
+		DISTANCE_STUDS = 0.001,
+		ANGLE_RADIANS = 0.000001,
+	},
 	ORDER = {
 		"CrashedCargoLander",
 		"AbandonedDrillSite",
@@ -82,7 +88,10 @@ local POICatalog = {
 			maximumSlopeDegrees = 12,
 			contentProfileId = "CrashedCargoLander",
 			emptyRescueContentProfileId = "CrashedCargoLanderEmptyRescue",
-			rescueSiteCount = 2,
+			-- One site, nearest the camp: the Day 1 tutorial astronaut
+			-- (docs/specs/astronaut-tutorial-and-raid-warning.md, section 1).
+			rescueSiteCount = 1,
+			rescueSiteSelection = "NearestToBase",
 		},
 		AbandonedDrillSite = {
 			assetPrefix = "AbandonedDrillSite_",
@@ -98,6 +107,7 @@ local POICatalog = {
 			contentProfileId = "AbandonedDrillSite",
 			emptyRescueContentProfileId = "AbandonedDrillSiteEmptyRescue",
 			rescueSiteCount = 2,
+			rescueSiteSelection = "SpreadAroundBase",
 		},
 		RoverConvoyWreck = {
 			assetPrefix = "RoverConvoyWreck_",
@@ -116,8 +126,8 @@ local POICatalog = {
 			minimumSpacingStuds = 160,
 			maximumSlopeDegrees = 12,
 			contentProfileId = "RoverConvoyWreck",
-			emptyRescueContentProfileId = "RoverConvoyWreckEmptyRescue",
-			rescueSiteCount = 2,
+			rescueSiteCount = 4,
+			rescueSiteSelection = "SpreadAroundBase",
 		},
 		CrimsonImpactAnomaly = {
 			assetPrefix = "CrimsonImpactAnomaly_",
@@ -191,7 +201,6 @@ local POICatalog = {
 			},
 			astronauts = {
 				{ socketName = "Astronaut_01" },
-				{ socketName = "Astronaut_02" },
 			},
 			lootProfileIds = { "FieldCache" },
 		},
@@ -205,7 +214,6 @@ local POICatalog = {
 			},
 			astronauts = {
 				{ socketName = "Astronaut_01" },
-				{ socketName = "Astronaut_02" },
 			},
 			lootProfileIds = { "FieldCache" },
 		},

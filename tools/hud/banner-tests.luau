@@ -19,6 +19,8 @@ local function snapshot(): any
 		raidActive = false,
 		shotId = "",
 		cutscene = false,
+		raidDay = false,
+		preRaidDay = false,
 	}
 end
 local pending = snapshot()
@@ -108,9 +110,28 @@ local copy = {
 	RAID_TITLE = "The Aliens Are Attacking!",
 	RAID_SUBTITLE = "Defend the Shield!",
 	FIRST_CONTACT_SUBTITLE = "Fight Off the Aliens!",
+	PRE_RAID_SUBTITLE = "Raid When This Day Ends",
+	RAID_DAY_SUBTITLE = "Raid Incoming!",
 }
 local title, subtitle = Rules.Copy({ kind = "day", day = 12, firstContact = false, raidId = "" }, copy)
 expect(title == "Day 12" and subtitle == copy.DAY_SUBTITLE, "day copy")
 title, subtitle = Rules.Copy({ kind = "raid", day = 1, firstContact = true, raidId = "r" }, copy)
 expect(title == copy.RAID_TITLE and subtitle == copy.FIRST_CONTACT_SUBTITLE, "first contact copy")
+-- The raid warning: the day banner says when a day ends in a raid, or starts with one.
+local raidState = Rules.New(snapshot())
+local raidSnap = snapshot()
+raidSnap.day = 6
+raidSnap.preRaidDay = true
+local preRaid = Rules.Step(raidState, raidSnap)
+expect(preRaid ~= nil and preRaid.preRaidDay == true, "the day before a raid is flagged")
+title, subtitle = Rules.Copy(preRaid :: any, copy)
+expect(title == "Day 6" and subtitle == copy.PRE_RAID_SUBTITLE, "the day before a raid says so")
+raidSnap.day = 7
+raidSnap.preRaidDay = false
+raidSnap.raidDay = true
+local raidDay = Rules.Step(raidState, raidSnap)
+title, subtitle = Rules.Copy(raidDay :: any, copy)
+expect(subtitle == copy.RAID_DAY_SUBTITLE, "a raid day says the raid is coming")
+title, subtitle = Rules.Copy({ kind = "day", day = 8, firstContact = false, raidId = "", raidDay = true, preRaidDay = true }, copy)
+expect(subtitle == copy.RAID_DAY_SUBTITLE, "a raid day outranks the next warning")
 print(`PASS {assertions} banner rules checks`)

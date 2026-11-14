@@ -170,6 +170,13 @@ local FoundationConfig = {
 			-- it selects the recipe and points at the status pill that names what's missing.
 			FABRICATOR_FOCUS_ATTRIBUTE_NAME = "TutorialFabricatorFocus",
 			OXYGEN_RECIPE_ID = "OxygenCapacityUpgradeT1",
+			-- The rescue lesson (docs/specs/astronaut-tutorial-and-raid-warning.md): finding the
+			-- astronaut is the lesson, so its steps get their marks at once instead of after a
+			-- stall. The tutorial astronaut is the model RescueSystem tags, and its delivery sets
+			-- Workspace GameConfig.RESCUE.TUTORIAL_RESCUED_ATTRIBUTE_NAME.
+			MARKS_AT_ONCE_STEPS = table.freeze({ RescueAstronaut = true, ReturnAstronaut = true }),
+			ASTRONAUT_STATE_ATTRIBUTE_NAME = "AstronautState",
+			ASTRONAUT_STRANDED_STATE = "Stranded",
 			-- Replicated state the lessons and the server check read.
 			GENERATOR_MARKER_NAME = "GeneratorMarker",
 			GENERATOR_LEVEL_ATTRIBUTE_NAME = "Level",

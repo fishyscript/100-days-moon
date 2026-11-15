@@ -62,6 +62,7 @@ note for the area they are touching.
 - [specs/lobby-settings.md](specs/lobby-settings.md) — the LobbyHUD Settings panel: music volume and sound effects on/off (approved and built 2026-11-08).
 - [specs/enemy-health-bars.md](specs/enemy-health-bars.md) — a health bar above every alien, from a Discord suggestion (approved and built 2026-11-02; visuals unverified).
 - [specs/items-aliens-index.md](specs/items-aliens-index.md) — a saved lobby index of discovered ores, items and aliens, from a Discord suggestion (approved 2026-11-03; server, saving and lobby code built; screens and 17 models pending).
+- [specs/generator-health-and-oxygen-bubble.md](specs/generator-health-and-oxygen-bubble.md) — generator health separate from fuel, one fixed air bubble, no defence dome, Life Support Critical, repair, raid-paused days, from TromsDev's Discord feedback (approved 2026-11-14; built 2026-11-15, hammer deferred).
 
 ## UI
 

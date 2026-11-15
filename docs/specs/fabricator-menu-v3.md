@@ -6,6 +6,12 @@ UI artist builds the static `FabricatorUI` tree in Studio (option A), the artist
 the material icons, the colours are ours, and the preview moves into the details panel.
 Not built yet. The binding code waits on the artist's tree.
 
+**Update 2026-11-15:** the artist's tree never arrived (no `FabricatorUI` or v3 panels in
+either Studio place). The human chose to draft it in Figma instead: "just make it in figma?
+Ensure it matches our white hud style UI", then asked for coloured icons. The draft is
+waiting for the human's review; see [Figma draft (2026-11-15)](#figma-draft-2026-11-15).
+Building it waits on that approval.
+
 Requested in chat on 2026-11-08: "we need to
 remake the fabricator UI to look like this", with a reference screenshot from another
 game, saved as [reference.png](../../assets/concepts/fabricator-menu-v3-2026-11-08/reference.png).
@@ -171,3 +177,53 @@ also build a new white-style frame for the Rescue prompt to replace the blue
 [RescueUIController](../../src/client/Controllers/RescueUIController.luau). Keep its hold
 ring, key or TAP glyph and touch hold behaviour. See
 [astronaut-tutorial-and-raid-warning](astronaut-tutorial-and-raid-warning.md#2-rescue-prompt-deferred-to-the-fabricator-ui-remake).
+
+## Figma draft (2026-11-15)
+
+Section `Fabricator menu v3 · HUD style (draft)` on page `02 / Components and exports`
+(<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=213-4758>). Drawn by Claude
+in a side session from the human's request in chat (2026-11-15); not yet reviewed.
+
+- **Frames:**
+  - desktop 1920×1080: Ready, Short on materials, Locked level, Owned, First bracelet;
+  - tablet 1024×768 (touch): Ready;
+  - phone 844×390 (touch): First bracelet, Ready, Short on materials.
+- **Style:** built from the `HUD / Artist` variables and the approved
+  [Index draft](items-aliens-index.md#figma-draft-2026-11-03) (tabs, card grid, dark details
+  card), with the v2 status bars (FabV2) and the HUD's brush lines.
+  - Two new tokens: `color/fab/exit-fill` (dark red under the red Exit) and `color/fab/dim`
+    (black at 0.45 behind the menu, as on the results card).
+  - Green dot = can craft now (cards and level tabs). Selected = light fill with dark text.
+- **Components (`FabV3/*`, phone, tablet and desktop sizes):** Card, LevelTab, Resource,
+  Cost, Button (Craft, Blocked, Exit), Stock, LevelBadge, Icon/Lock, plus `Rescue/Prompt`.
+- **Layer names = Studio names.** Changes from the tree above:
+  - `Viewport` becomes `ModelM` (the design system's ViewportFrame suffix);
+  - new `DimF`, card `MarkH` (Dot, TagF), `Line` dividers, `DetailsF.BodyH` and `TypeRowH`;
+  - on phones, `StockT` sits beside the Costs heading and the levels `SubT` is dropped.
+  - `CardTemp.Selected` stays for TutorialGuidance.
+- **Icons (new):** 13 item and 4 ore icons in colour, drawn by
+  [color_icons.mjs](../../tools/ui/color_icons.mjs) into
+  [assets/ui/icons/color/](../../assets/ui/icons/color/). The human asked for them because
+  the flat white icons are "boring and don't have color".
+  - Colours: the camp-machine palette and the `MiningConfig` ore colours.
+  - Tier accents: T1 cyan, T2 green, T3 violet, T4 red, with matching pips.
+  - The Repair Hammer gets its first icon. Undiscovered ores keep the black silhouette.
+  - In the frames they stand in for the `ModelM` viewports.
+- **Behaviour shown:**
+  - Locked levels open and show dimmed cards; Craft reads "Generator Lv 3".
+  - Copy says Generator, but `TEXT.SHIELD_LEVEL`, `STATUS_LOCKED` and `UNLOCK_VALUE` still
+    say Shield.
+  - With the status pill gone, the oxygen-lesson spotlight would point at the red cost row.
+  - Not drawn, all on the Blocked button with their labels: Crafting…, Take Item First,
+    Needs T2, Coal Reserved.
+- **Rescue prompt:** the added scope above, in the HUD item-tag style. It is the
+  `Rescue/Prompt` component (Input Keyboard, Touch or Gamepad × State Idle or Holding), with
+  `RescueUIController`'s names (HoldProgress Track and Fill, InputGlyph, Title, Detail,
+  Status).
+- **Open questions for the human:**
+  1. Exit: red as this spec says (drawn), or dark like the Index Close button?
+  2. The colour icons: approve, revise, or keep flat white? Should they replace the HUD
+     hotbar icons later (a separate change)?
+  3. Grid and details: icons, or 3D viewports (decision 4)? Icons are cheaper on phones.
+  4. Grid order: catalog order (drawn, so positions stay put) or Ready first as in v2?
+  5. The Rescue prompt look.

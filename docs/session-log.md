@@ -5021,3 +5021,48 @@ controls spec decision, then the raid pacing measurement.
      session ends.
   2. UI artist: a white hammer icon for `HUDConfig` `itemIcons.RepairHammer`.
   3. Lobby Index model for the hammer via the index dump tools (the lobby shows an empty viewport).
+
+## 2026-11-15 - Claude - Fabricator menu v3 Figma draft, colour icons, white Rescue prompt
+
+- **Asked:** a side session from the Repair Hammer session, to work on "the new fabricator UI".
+  It is [fabricator-menu-v3](specs/fabricator-menu-v3.md), approved 2026-11-08 but waiting on
+  the UI artist's Studio tree. Neither Studio place has that tree. The human: "just make it in
+  figma? Ensure it matches our white hud style UI", then, mid-task, "can you make better icons
+  while you are at it? the current ones are boring and don't have color".
+- **Changed:**
+  - **Figma:** section `Fabricator menu v3 · HUD style (draft)` on page
+    `02 / Components and exports`
+    (<https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=213-4758>):
+    - desktop Ready, Short on materials, Locked level, Owned and First bracelet; tablet Ready;
+      phone First bracelet, Ready and Short;
+    - `FabV3/*` components at three sizes, bound to `HUD / Artist` variables, plus two new
+      tokens (`color/fab/exit-fill`, `color/fab/dim`);
+    - the white-style `Rescue/Prompt` (the scope added on 2026-11-14) and a notes panel.
+  - **Colour icons:** [color_icons.mjs](../tools/ui/color_icons.mjs) (Node, no dependencies)
+    writes 17 SVGs to `assets/ui/icons/color/`:
+    - 3 bracelets, 3 pickaxes, 3 oxygen tanks, knife, rifle, battery, Repair Hammer;
+    - Coal, Iron, Lunacite and Crimsonite.
+
+    They use the camp-machine palette, the `MiningConfig` ore colours, and a tier accent
+    (T1 cyan, T2 green, T3 violet, T4 red). They are in Figma as the `FabV3/Item/*` and
+    `FabV3/Ore/*` components, which every card, chip and cost row uses.
+  - **Docs:** the v3 spec's new [Figma draft section](specs/fabricator-menu-v3.md#figma-draft-2026-11-15),
+    [figma-workflow](ui/figma-workflow.md) and [hud-design-system](ui/hud-design-system.md).
+- **Checks:**
+  - Figma screenshots of every frame. No overlaps after two fixes: the desktop Craft button
+    covered the last cost row, so the preview box shrank; icon glyphs didn't scale in smaller
+    instances, so their constraints are now Scale.
+  - Phone text is at least 11 px, and touch targets are 44 px (tabs, Craft, Exit).
+  - No game code changed, so no Luau tests or Studio run. The icons are not uploaded to Roblox.
+- **Status:** the draft is done and waiting for the human's review. Nothing is built in
+  Studio or code.
+- **Next steps:**
+  1. Human: review the Figma section and answer the five questions in the spec (red Exit,
+     colour icons, icons or 3D viewports, grid order, Rescue prompt).
+  2. After approval, build it in code as v2 was (`FabricatorMenuLayout`, `View`, `Reveal` to
+     the `FabV3` tree). Rasterise and upload the chosen icons with Studio `upload_image`, and
+     put their IDs in config. Retarget TutorialGuidance and the oxygen spotlight. Update the
+     offline suites and check phone, tablet and desktop in Studio.
+  3. Rescue prompt: restyle `RescueUIController` to the `Rescue/Prompt` frames.
+- **Open:** whether the colour icons should replace the flat white HUD hotbar icons too; the
+  `Shield` wording still in `CRAFTING.MENU.TEXT`.

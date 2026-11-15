@@ -1184,6 +1184,8 @@ function InteractionController._canUseUpgradeItem(item: BasePart?): boolean
 	elseif definition.family == "Oxygen" then
 		local currentTier = localPlayer:GetAttribute(UpgradeCatalog.GetOxygenTierAttributeName())
 		return type(currentTier) == "number" and UpgradeCatalog.CanApplyOxygenUpgrade(currentTier, itemType)
+	elseif definition.family == "Repair" then
+		return localPlayer:GetAttribute(GameConfig.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER) ~= true
 	end
 
 	local slot = definition.hotbarSlot
@@ -1234,7 +1236,11 @@ function InteractionController._getUpgradeRequirementText(item: BasePart?): stri
 		return nil
 	end
 	local format = GameConfig.WORLD_ITEMS.ACTION_LABELS.REQUIREMENTS[definition.family]
-	if definition.family == "Oxygen" then
+	if definition.family == "Repair" then
+		return if localPlayer:GetAttribute(GameConfig.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER) == true
+			then format
+			else nil
+	elseif definition.family == "Oxygen" then
 		local currentTier = localPlayer:GetAttribute(UpgradeCatalog.GetOxygenTierAttributeName())
 		local previousTier = definition.previousTier
 		if type(currentTier) == "number" and type(previousTier) == "number" and currentTier < previousTier then
@@ -3262,6 +3268,9 @@ function InteractionController.Init()
 	end
 	localPlayer
 		:GetAttributeChangedSignal(UpgradeCatalog.GetOxygenTierAttributeName())
+		:Connect(updateInteractionPresentation)
+	localPlayer
+		:GetAttributeChangedSignal(GameConfig.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER)
 		:Connect(updateInteractionPresentation)
 	localPlayer:GetAttributeChangedSignal("SackCount"):Connect(updateInteractionPresentation)
 	localPlayer:GetAttributeChangedSignal("SackCapacity"):Connect(updateInteractionPresentation)

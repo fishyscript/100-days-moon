@@ -91,7 +91,13 @@ local function observeMaterialPlayer(player: Player?): ()
 	updatePromptMaterials()
 end
 
-local function getCraftingMessage(reason: number): string
+local function isRepairToolRecipe(recipeId: string): boolean
+	local recipe = CraftingCatalog.GetRecipe(recipeId)
+	local upgrade = if recipe then GameConfig.UPGRADES.DEFINITIONS[recipe.outputItemType] else nil
+	return upgrade ~= nil and upgrade.family == "Repair"
+end
+
+local function getCraftingMessage(reason: number, recipeId: string): string
 	local notification = CONFIG.NOTIFICATION
 	if reason == CraftingResultReason.OutputOccupied then
 		return notification.MESSAGE_PICKUP_FIRST
@@ -104,7 +110,10 @@ local function getCraftingMessage(reason: number): string
 	elseif reason == CraftingResultReason.InventoryBlocked then
 		return notification.MESSAGE_INVENTORY_BLOCKED
 	elseif reason == CraftingResultReason.UpgradePrerequisite then
-		return notification.MESSAGE_UPGRADE_PREREQUISITE
+		-- A one-per-run tool has no previous tier: the refusal means it is already owned.
+		return if isRepairToolRecipe(recipeId)
+			then notification.MESSAGE_ALREADY_OWNED
+			else notification.MESSAGE_UPGRADE_PREREQUISITE
 	elseif reason == CraftingResultReason.OutputUnavailable then
 		return notification.MESSAGE_OUTPUT_UNAVAILABLE
 	elseif reason == CraftingResultReason.OutputCollected then
@@ -131,7 +140,7 @@ local function sendCraftingResult(
 		accepted = accepted,
 		reason = reason,
 		recipeId = recipeId,
-		message = getCraftingMessage(reason),
+		message = getCraftingMessage(reason, recipeId),
 		outputId = outputId or "",
 	}, player)
 end

@@ -1044,6 +1044,14 @@ local GameConfig = {
 			isWeapon = false,
 			droppable = false,
 		},
+		RepairHammer = {
+			color = Color3.fromRGB(196, 202, 208),
+			material = Enum.Material.Metal,
+			spawnOffsetFromGenerator = Vector3.zero,
+			spawnInWorld = false,
+			isWeapon = false,
+			droppable = false,
+		},
 	},
 
 	UPGRADES = {
@@ -1117,6 +1125,12 @@ local GameConfig = {
 				tier = 3,
 				previousTier = 2,
 				maxOxygen = 300,
+			},
+			-- Using it sets GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER for the run; no hotbar
+			-- slot (docs/specs/repair-hammer.md).
+			RepairHammer = {
+				family = "Repair",
+				tier = 1,
 			},
 		},
 	},
@@ -1980,6 +1994,8 @@ local GameConfig = {
 				Mining = "REQUIRES PICKAXE TIER %d",
 				Storage = "REQUIRES STORAGE BRACELET TIER %d",
 				Oxygen = "REQUIRES OXYGEN TIER %d",
+				-- The Repair family has no tiers to require; this shows once it is owned.
+				Repair = "ALREADY OWNED",
 			},
 		},
 		PICKUP_FEEDBACK = {
@@ -2092,6 +2108,7 @@ local GameConfig = {
 			TOUCH_PRIMARY_SUPPRESSION_SECONDS = 0.2,
 			DESCRIPTIONS = {
 				Battery = "A portable rifle battery. Use it to restore energy-weapon charge.",
+				RepairHammer = "Use it once to repair the generator three times faster for the rest of the run. Lost if you die.",
 				EmergencyFuelCell = "Opening-only reserve fuel. Carry it to the shield intake to restore emergency power.",
 				Lunar_MRE = "A sealed lunar meal ration.",
 				RationBar = "A vacuum-packed ration bar recovered from a buried expedition cache.",
@@ -2752,7 +2769,7 @@ local GameConfig = {
 				{
 					id = "MINING",
 					title = "MINING",
-					recipeIds = { "LunarTechPickaxeT2", "LunarTechPickaxeT3", "LunarTechPickaxeT4" },
+					recipeIds = { "LunarTechPickaxeT2", "LunarTechPickaxeT3", "LunarTechPickaxeT4", "RepairHammer" },
 				},
 				{
 					id = "SUIT",
@@ -2827,6 +2844,7 @@ local GameConfig = {
 					OxygenCapacityUpgradeT1 = "Oxygen Capacity T1",
 					OxygenCapacityUpgradeT2 = "Oxygen Capacity T2",
 					OxygenCapacityUpgradeT3 = "Oxygen Capacity T3",
+					RepairHammer = "Repair Hammer",
 				},
 				SHARED_HINT = "Crew stock · materials are shared",
 				LOCK_PREFIX = "",
@@ -2837,6 +2855,7 @@ local GameConfig = {
 				STATUS_STOCK = "Out of Stock",
 				STATUS_TIER = "Craft T%d First",
 				STATUS_PREVIOUS = "Craft Previous Tier First",
+				STATUS_OWNED = "Already Owned",
 				STATUS_RESERVED = "Coal Reserved for the Shield",
 				STATUS_CRAFTING = "Crafting…",
 				STATUS_WAITING = "Take Your Item First",
@@ -2845,6 +2864,7 @@ local GameConfig = {
 				OUT_OF_STOCK = "OUT OF STOCK",
 				NEEDS_TIER = "NEEDS T%d",
 				NEEDS_PREVIOUS_TIER = "NEEDS PREVIOUS TIER",
+				OWNED = "OWNED",
 				RESERVED = "RESERVED",
 				CRAFTING = "CRAFTING…",
 				TAKE_ITEM_FIRST = "TAKE ITEM FIRST",
@@ -3078,6 +3098,7 @@ local GameConfig = {
 			MESSAGE_LOCKED = "RECIPE LOCKED AT THIS SHIELD LEVEL",
 			MESSAGE_TUTORIAL_RESTRICTED = "TRAINING REQUIRES THE SPACE KNIFE",
 			MESSAGE_UPGRADE_PREREQUISITE = "USE THE PREVIOUS UPGRADE TIER FIRST",
+			MESSAGE_ALREADY_OWNED = "YOU ALREADY HAVE ONE",
 			MESSAGE_INVENTORY_BLOCKED = "CLEAR A HOTBAR SLOT BEFORE CRAFTING",
 			MESSAGE_OUTPUT_UNAVAILABLE = "FABRICATOR OUTPUT UNAVAILABLE",
 			MESSAGE_INVALID_SESSION = "FABRICATOR SESSION EXPIRED",
@@ -3306,6 +3327,21 @@ local GameConfig = {
 				previewAssetName = "OxygenCapacityUpgradeT3",
 				costs = {
 					Lunacite = 2,
+				},
+			},
+			-- Cheap in the commonest ore: its cost is the time to mine and grind the Coal
+			-- (docs/specs/repair-hammer.md).
+			RepairHammer = {
+				index = 12,
+				stockPerCrewMember = 1,
+				displayName = "REPAIR HAMMER",
+				displayType = "REPAIR TOOL",
+				outputItemType = "RepairHammer",
+				requiredShieldLevel = 1,
+				description = "Repair the generator three times faster for the rest of the run. No hotbar slot: owning it is enough.",
+				previewAssetName = "RepairHammer",
+				costs = {
+					Coal = 2,
 				},
 			},
 		},

@@ -1,6 +1,8 @@
 // GeneratorRepairSystem (docs/specs/generator-health-and-oxygen-bubble.md): the real module runs
 // against engine doubles. Checks the prompt's visibility and text, hold tracking, and that each
 // tick re-validates the holder (participant, acting, in range) before calling RepairGenerator.
+// Also the Repair Hammer ownership (docs/specs/repair-hammer.md): grant, refusals, and the
+// attribute clearing on death and on leaving.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -39,19 +41,28 @@ local Instance = { new = function(class)
  return prompt
 end }
 local playersList = {}
-local Players = { PlayerRemoving = signal() }
+local Players = { PlayerRemoving = signal(), PlayerAdded = signal() }
+function Players:GetPlayers() return playersList end
 local function newPlayer(id, position)
  local root = { Position = position }
  function root:IsA(class) return class == 'BasePart' end
  local character = {}
  function character:FindFirstChild(name) return if name == 'HumanoidRootPart' then root else nil end
- local player = { UserId = id, Parent = Players, Character = character, root = root, acting = true, participant = true }
+ local attributes, signals = {}, {}
+ local player = { UserId = id, Parent = Players, Character = character, root = root, acting = true, participant = true, alive = true }
+ function player:GetAttribute(name) return attributes[name] end
+ function player:SetAttribute(name, value)
+  attributes[name] = value
+  if signals[name] then signals[name]:Fire() end
+ end
+ function player:GetAttributeChangedSignal(name) signals[name] = signals[name] or signal(); return signals[name] end
  return player
 end
 local runActive, runStateSignal = true, signal()
 local RunState = {
  IsActive = function() return runActive end,
  IsParticipant = function(p) return p.participant end,
+ IsPlayerAliveInRun = function(p) return p.participant and p.alive end,
  CanPlayerAct = function(p, action) assert(action == nil, 'world interaction'); return p.acting end,
  OnStateChanged = function(fn) return runStateSignal:Connect(fn) end,
 }
@@ -81,7 +92,11 @@ end }
 local System = chunk()
 local function notify() for _, name in { HEALTH.ATTRIBUTES.HEALTH, HEALTH.ATTRIBUTES.MAX_HEALTH, HEALTH.ATTRIBUTES.CRITICAL } do if attributeSignals[name] then attributeSignals[name]:Fire() end end end
 
+local preJoined = newPlayer(9, Vector3.new(0, 0, 0))
+preJoined:SetAttribute(HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER, true)
+table.insert(playersList, preJoined)
 System.Init()
+expect(preJoined:GetAttribute(HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER) == false, 'players already in the server are bound at Init')
 local prompt = prompts[1]
 expect(prompt ~= nil and prompt.Parent == marker, 'the prompt sits on the generator marker')
 expect(prompt.ActionText == HEALTH.PROMPT.ACTION_TEXT and prompt.ObjectText == HEALTH.PROMPT.OBJECT_TEXT, 'prompt text')
@@ -131,6 +146,30 @@ prompt.PromptButtonHoldBegan:Fire(near)
 healthNow = 450; notify()
 System.Tick(HEALTH.REPAIR_TICK_SECONDS)
 expect(prompt.Enabled == false and #repairs == 2, 'a repaired generator hides the prompt and clears holders')
+
+-- Repair Hammer ownership.
+local HAMMER = HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER
+local smith = newPlayer(4, Vector3.new(0, 0, 0))
+Players.PlayerAdded:Fire(smith)
+expect(smith:GetAttribute(HAMMER) == false, 'a joining player starts without a hammer')
+expect(System.CanReceiveHammer(smith) and not System.HasHammer(smith), 'a living participant can receive one')
+expect(System.TryGrantHammer(smith) and System.HasHammer(smith), 'using the output grants the hammer')
+expect(not System.CanReceiveHammer(smith) and not System.TryGrantHammer(smith), 'one hammer per player')
+smith:SetAttribute('IsAlive', true)
+expect(System.HasHammer(smith), 'staying alive keeps it')
+smith:SetAttribute('IsAlive', false)
+expect(not System.HasHammer(smith), 'death clears the hammer')
+smith.alive = false
+expect(not System.TryGrantHammer(smith), 'the dead cannot receive one')
+smith.alive = true
+smith.participant = false
+expect(not System.TryGrantHammer(smith), 'non-participants cannot receive one')
+smith.participant = true
+expect(System.TryGrantHammer(smith), 'a respawned participant can own one again')
+Players.PlayerRemoving:Fire(smith)
+expect(not System.HasHammer(smith), 'leaving clears the hammer')
+smith.Parent = nil
+expect(not System.TryGrantHammer(smith), 'a departed player cannot receive one')
 print('PASS '..checks..' generator repair prompt and tick checks')
 `;
 const file = path.resolve('tmp/bug-reports/generator-repair-tests.luau');

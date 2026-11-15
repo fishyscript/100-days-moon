@@ -146,6 +146,26 @@ function Tests.Run(): { casesTested: number }
 			`previous tier for {itemType}`
 		)
 	end
+	local hammerRecipe = CraftingCatalog.GetRecipe("RepairHammer")
+	assert(hammerRecipe ~= nil)
+	value = input()
+	value.recipe = hammerRecipe
+	value.prerequisiteMet = false
+	value.remainingStock = 0
+	local owned = Rules.GetCraftState(value)
+	check(
+		owned.state == "Owned"
+			and owned.labelKey == "OWNED"
+			and owned.label == text.OWNED
+			and owned.statusText == text.STATUS_OWNED
+			and owned.notification == GameConfig.CRAFTING.NOTIFICATION.MESSAGE_ALREADY_OWNED,
+		"an owned hammer reads Owned, even after its owner used the last stock"
+	)
+	value.prerequisiteMet = true
+	check(Rules.GetCraftState(value).state == "OutOfStock", "an unowned hammer with no stock is out of stock")
+	value.remainingStock = 1
+	value.materials = { Coal = hammerRecipe.costs.Coal }
+	check(Rules.GetCraftState(value).state == "Ready", "an unowned hammer with Coal is ready")
 	value = input()
 	value.recipe = makeRecipe("UnknownUpgrade", 1, {})
 	value.prerequisiteMet = false

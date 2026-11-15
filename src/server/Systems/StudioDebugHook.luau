@@ -12,6 +12,7 @@ local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitio
 local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
 local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local CraftingSystem = require(script.Parent.CraftingSystem)
 local DayCycle = require(script.Parent.DayCycle)
 local LootCacheSystem = require(script.Parent.LootCacheSystem)
 local EnemySystem = require(script.Parent.EnemySystem)
@@ -695,6 +696,98 @@ local function deliverFuelItem(job: Job): string
 	return `Level={ShieldGenerator.GetLevel()}:Fuel={math.floor(ShieldGenerator.GetFuelPercent() + 0.5)}`
 end
 
+local function firstLivingParticipant(): Player?
+	for _, player in Players:GetPlayers() do
+		if RunState.IsPlayerAliveInRun(player) then
+			return player
+		end
+	end
+	return nil
+end
+
+-- CraftAndUse:<recipe index>: the real CraftingSystem.TryCraft and WorldItemSystem.TryUseUpgradeItem
+-- for the first living participant (docs/specs/repair-hammer.md). The fabricator menu and the Use
+-- key can't be driven in a locked Studio, so this tops up the shared materials, holds the crafting
+-- session flag for the non-yielding TryCraft only, and stands the player beside the output.
+local function craftAndUse(job: Job, recipeIndex: number): string
+	local recipes: { [string]: { index: number, outputItemType: string, costs: { [string]: number } } } =
+		GameConfig.CRAFTING.RECIPES :: any
+	local recipeId: string? = nil
+	for id, candidate in recipes do
+		if candidate.index == recipeIndex then
+			recipeId = id
+		end
+	end
+	if recipeId == nil then
+		error(`UnknownRecipe:{recipeIndex}`, 0)
+	end
+	local recipe = recipes[recipeId :: string]
+	if not UpgradeCatalog.IsUpgradeOutput(recipe.outputItemType) then
+		error(`NotAnUpgradeOutput:{recipeId}`, 0)
+	end
+	local player = assert(firstLivingParticipant(), "NoLivingParticipant")
+	-- Refuse before adding materials, so a refused craft leaves the shared pool untouched.
+	if not WorldItemSystem.CanReceiveLoadoutPickup(player, recipe.outputItemType) then
+		error(`CannotReceive:{recipeId}`, 0)
+	end
+	for materialId, cost in recipe.costs do
+		local missing = cost - (CraftingSystem.GetMaterialCount(player, materialId) or 0)
+		if missing > 0 and not CraftingSystem.AddMaterial(player, materialId, missing) then
+			error(`MaterialRefused:{materialId}`, 0)
+		end
+	end
+	local sessionAttribute = GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME
+	-- Borrow the flag only outside a real fabricator session. TryCraft never yields, so
+	-- clients never see a borrowed flag.
+	local borrowed = player:GetAttribute(sessionAttribute) ~= true
+	if borrowed then
+		player:SetAttribute(sessionAttribute, true)
+	end
+	local called, accepted, reason, outputId = pcall(CraftingSystem.TryCraft, player, recipeId :: string)
+	if borrowed then
+		player:SetAttribute(sessionAttribute, false)
+	end
+	if not called then
+		error(`CraftError:{tostring(accepted)}`, 0)
+	elseif not accepted then
+		error(`CraftRefused:{reason}`, 0)
+	end
+	local deadline = os.clock() + GameConfig.CRAFTING.OUTPUT.REVEAL_SECONDS + CONFIG.PHASE_TIMEOUT_SECONDS
+	local lastReason = "OutputMissing"
+	while os.clock() < deadline do
+		checkJob(job)
+		local output: BasePart? = nil
+		for _, descendant in WorldItemSystem.GetWorldItemsContainer():GetDescendants() do
+			if descendant:IsA("BasePart") and descendant:GetAttribute("CraftedOutputId") == outputId then
+				output = descendant
+				break
+			end
+		end
+		local character = player.Character
+		local itemRevision = if output then output:GetAttribute("Revision") else nil
+		if output and character and type(itemRevision) == "number" then
+			local marker = Workspace:FindFirstChild(GameConfig.CRAFTING.PLAYER_MARKER_NAME)
+			local stand = if marker and marker:IsA("BasePart") then marker.Position else output.Position
+			local offset = stand - output.Position
+			if offset.Magnitude > GameConfig.WORLD_ITEMS.GRAB_DISTANCE / 2 then
+				stand = output.Position + offset.Unit * (GameConfig.WORLD_ITEMS.GRAB_DISTANCE / 2)
+			end
+			character:PivotTo(CFrame.new(stand))
+			local used, useReason = WorldItemSystem.TryUseUpgradeItem(player, output, itemRevision)
+			if used then
+				return `Used={recipeId}:HasRepairHammer={player:GetAttribute(
+					GameConfig.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER
+				) == true}`
+			end
+			lastReason = `UseRefused:{useReason}`
+		end
+		job.detail = `WaitingForOutput:{lastReason}`
+		publish("Running", job.detail, job.revision)
+		task.wait(CONFIG.POLL_SECONDS)
+	end
+	error(lastReason, 0)
+end
+
 local function normalRunRejection(checkRaid: boolean): string?
 	if RunOpeningSystem.GetPhase() ~= PHASES.NORMAL_RUN or not DayCycle.HasCompletedOpening() then
 		return "NotNormalRun"
@@ -791,6 +884,8 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 		assert(repairer, "NoLivingParticipant")
 		local added = ShieldGenerator.RepairGenerator(repairer :: Player, command.argument :: number)
 		return `Added={math.floor(added + 0.5)}:Health={math.floor(ShieldGenerator.GetHealth() + 0.5)}:Critical={ShieldGenerator.IsCritical()}`
+	elseif command.verb == "CraftAndUse" then
+		return craftAndUse(job, command.argument :: number)
 	elseif command.verb == "SkipIntro" then
 		assert(RunIntroSystem.StudioSkip(), "IntroSkipRefused")
 		return "IntroSkipped"

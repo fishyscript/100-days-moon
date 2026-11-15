@@ -91,7 +91,8 @@ copies don't share the running server's state. Set `StudioFastMode=true`
 before Play. Then, from the server context, set `StudioDebugCommand`:
 `SkipOpening`, `SkipOpening:RestoreGenerator`, `EndDay`, `JumpToDay:<n>`,
 `StartRaid[:<index>]`, `DeliverCoal[:<n>]`, `AddFuel:<n>`, `DeliverFuel`, `DrainShield` (destroys the
-generator: Life Support Critical), `RepairGenerator:<seconds>`, `OpenCache`, `SkipIntro`
+generator: Life Support Critical), `RepairGenerator:<seconds>`, `CraftAndUse:<recipe index>`
+(crafts and uses an upgrade output, e.g. `12` for the Repair Hammer), `OpenCache`, `SkipIntro`
 or `IndexStatus`. Poll `StudioDebugRevision`,
 `StudioDebugStatus` and `StudioDebugDetail` for the result.
 

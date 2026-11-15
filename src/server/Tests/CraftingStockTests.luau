@@ -8,7 +8,7 @@ local CraftingStockTests = {}
 function CraftingStockTests.Run(): { casesTested: number }
 	local tested = 0
 	local recipes = CraftingCatalog.GetOrderedRecipes()
-	assert(#recipes == 12, "stock must cover every fabricator recipe")
+	assert(#recipes == 13, "stock must cover every fabricator recipe")
 	for _, recipe in recipes do
 		local expected = if recipe.id == "Battery"
 			then 24

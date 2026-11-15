@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
-export type UpgradeFamily = "Storage" | "Mining" | "Oxygen"
+export type UpgradeFamily = "Storage" | "Mining" | "Oxygen" | "Repair"
 
 export type UpgradeDefinition = {
 	family: UpgradeFamily,
@@ -66,7 +66,7 @@ local function isNonNegativeInteger(value: number): boolean
 end
 
 local function isUpgradeFamily(value: string): boolean
-	return value == "Storage" or value == "Mining" or value == "Oxygen"
+	return value == "Storage" or value == "Mining" or value == "Oxygen" or value == "Repair"
 end
 
 if
@@ -96,6 +96,8 @@ for itemType, rawDefinition in rawDefinitions do
 		family = "Storage"
 	elseif rawDefinition.family == "Mining" then
 		family = "Mining"
+	elseif rawDefinition.family == "Repair" then
+		family = "Repair"
 	else
 		family = "Oxygen"
 	end
@@ -132,6 +134,20 @@ for itemType, rawDefinition in rawDefinitions do
 				error(`[UpgradeCatalog] Invalid mining stats for {itemType}`, 2)
 			end
 		end
+	elseif family == "Repair" then
+		-- One owned tool per run: no tiers to climb, no slot, no stats in this catalog.
+		if
+			rawDefinition.tier ~= 1
+			or rawDefinition.previousItemType ~= nil
+			or rawDefinition.previousTier ~= nil
+			or rawDefinition.hotbarSlot ~= nil
+			or rawDefinition.storageCapacity ~= nil
+			or rawDefinition.miningDamage ~= nil
+			or rawDefinition.swingCooldownSeconds ~= nil
+			or rawDefinition.maxOxygen ~= nil
+		then
+			error(`[UpgradeCatalog] Invalid repair tool fields for {itemType}`, 2)
+		end
 	else
 		if
 			type(rawDefinition.previousTier) ~= "number"
@@ -150,7 +166,7 @@ for itemType, rawDefinition in rawDefinitions do
 	end
 
 	if
-		(family == "Oxygen" or rawDefinition.previousItemType ~= nil or family == "Storage")
+		(family == "Oxygen" or family == "Repair" or rawDefinition.previousItemType ~= nil or family == "Storage")
 		and groundToolDefinitions[itemType] == nil
 	then
 		error(`[UpgradeCatalog] Upgrade model {itemType} is missing from GROUND_TOOLS`, 2)
@@ -181,7 +197,12 @@ for itemType, rawDefinition in rawDefinitions do
 		oxygenMaxByTier[rawDefinition.tier] = rawDefinition.maxOxygen :: number
 	end
 
-	if family == "Storage" or rawDefinition.previousItemType ~= nil or rawDefinition.previousTier ~= nil then
+	if
+		family == "Storage"
+		or family == "Repair"
+		or rawDefinition.previousItemType ~= nil
+		or rawDefinition.previousTier ~= nil
+	then
 		upgradeOutputsByItemType[itemType] = true
 	end
 end
@@ -228,7 +249,7 @@ for itemType, definition in definitionsByItemType do
 				end
 			end
 		end
-	else
+	elseif definition.family == "Oxygen" then
 		local previousTier = definition.previousTier :: number
 		local previousMaximum = oxygenMaxByTier[previousTier]
 		if previousMaximum == nil or (definition.maxOxygen :: number) <= previousMaximum then
@@ -275,6 +296,11 @@ end
 function UpgradeCatalog.IsPickaxe(itemType: string): boolean
 	local definition = definitionsByItemType[itemType]
 	return definition ~= nil and definition.family == "Mining"
+end
+
+function UpgradeCatalog.IsRepairTool(itemType: string): boolean
+	local definition = definitionsByItemType[itemType]
+	return definition ~= nil and definition.family == "Repair"
 end
 
 function UpgradeCatalog.CanApplyLoadoutUpgrade(currentItemType: string?, upgradeItemType: string): boolean

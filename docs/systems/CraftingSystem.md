@@ -41,6 +41,15 @@ and phone/tablet/desktop appearance remain (verify).
 [Controller](../../src/client/Controllers/FabricatorArmController.luau),
 [approved spec](../specs/fabricator-arm-animation.md).
 
+## Repair Hammer recipe (2026-11-15)
+
+`CRAFTING.RECIPES.RepairHammer` (index 12, Shield Level 1, 2 Coal, 1 per crew member) builds an
+upgrade output of the new `Repair` family. `canReceiveRecipeOutput` already asks the upgrade
+handler, so a player who owns a hammer is refused with `UpgradePrerequisite` before anything is
+spent. The fabricator menu lists it in the `MINING` tab and shows an owned hammer as `Owned`
+([FabricatorMenu](FabricatorMenu.md#owned-state-2026-11-15)). Spec:
+[repair-hammer](../specs/repair-hammer.md).
+
 ## Known issues
 
 - (verify) Confirm authored fabrication plate, output placement, the fabricator menu's recipe list ([FabricatorMenu](FabricatorMenu.md); the old recipe hologram was retired 2026-10-20), and mobile selection in Studio. Their presence/layout and visual acceptance are not established by this source review. [CraftingSystem.luau](../../src/server/Systems/CraftingSystem.luau), [CraftingUIController.luau](../../src/client/Controllers/CraftingUIController.luau)

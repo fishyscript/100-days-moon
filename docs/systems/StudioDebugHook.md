@@ -60,6 +60,7 @@ Sources: [hook](../../src/server/Systems/StudioDebugHook.luau),
 | `DrainShield` | NormalRun, no cinematic, no day banner | Takes no argument; calls `ShieldGenerator.DamageShield(GENERATOR.PRESENTATION.SHIELD_COLLAPSE.DEBUG_DRAIN_DAMAGE)` through the same normal-run gate as `AddFuel`. Ordinary raid activity is allowed. Done is `Level=<n>:Fuel=<percent>`, rounded as for `AddFuel`. Sources: [hook](../../src/server/Systems/StudioDebugHook.luau), [command rules](../../src/shared/Modules/StudioDebugCommandRules.luau), [config](../../src/shared/Config/GameConfig.luau). |
 | `IndexStatus` | any active run phase, including the opening | Takes no argument; read-only. Done is the first player's saved Items & Aliens Index from `IndexSystem.StudioDescribe`, e.g. `Rev=4:Saved=true:Coal=1*,Pickaxe=1*,SwordAlien=2*` (`*` = New; `Saved` is true once a completed save carried this revision). `NoPlayer` without a player. Added 2026-11-03 for the [index](IndexSystem.md). Sources: [hook](../../src/server/Systems/StudioDebugHook.luau), [system](../../src/server/Systems/IndexSystem.luau). |
 | `SkipIntro` | the [run intro](RunIntro.md) is `Playing` (`IntroNotPlaying` otherwise) | Takes no argument; calls `RunIntroSystem.StudioSkip`, the same path as an all-crew skip. Done is `IntroSkipped`. Fast mode turns the intro off, so set `StudioPlayRunIntro` too before Play. Send it before `SkipOpening`, since one command runs at a time. Sources: [hook](../../src/server/Systems/StudioDebugHook.luau), [system](../../src/server/Systems/RunIntroSystem.luau). |
+| `CraftAndUse:index` | NormalRun, no cinematic, no day banner | Crafts the recipe with that `index` (the hammer is 12, the T1 bracelet 0) for the first living participant and uses its upgrade output, through the real `CraftingSystem.TryCraft` and `WorldItemSystem.TryUseUpgradeItem`. Refuses unknown indexes, non-upgrade outputs and players who can't receive it before touching materials, then tops up the recipe's shared materials. Done is `Used=<recipeId>:HasRepairHammer=<bool>`. Added 2026-11-15 for the [Repair Hammer](../specs/repair-hammer.md); details below. |
 | `StartRaid` / `StartRaid:index` | same, and no raid running, waiting or queued (`RaidBusy`) | Calls `RaidDirector.StudioStartRaid`, which validates the index (2 through `#GameConfig.RAIDS.SCHEDULE`) and uses the real `startRaid` path. Uses a unique `StudioRaid_` counter id and a raid number above 1, without consuming the recurring-raid sequence. Done means its cinematic or a later raid state was published, not that the raid finished. |
 
 Sources: [hook](../../src/server/Systems/StudioDebugHook.luau),
@@ -472,3 +473,23 @@ From [generator-health-and-oxygen-bubble](../specs/generator-health-and-oxygen-b
   `Added=<n>:Health=<h>:Critical=<bool>`.
 - **Tests:** `StudioDebugCommandRulesTests` (parse and range) and the offline runtime (the
   drain detail).
+
+## CraftAndUse (2026-11-15)
+
+From [repair-hammer](../specs/repair-hammer.md):
+- **`CraftAndUse:<recipe index>`** (the recipe's `index`, shown as `RM-0xx`; the hammer is 12, the
+  T1 bracelet 0) crafts and uses an upgrade output for the first living participant through the
+  real `CraftingSystem.TryCraft` and `WorldItemSystem.TryUseUpgradeItem`, because the fabricator
+  menu and the Use key can't be driven in a locked Studio.
+  - Before touching materials it checks the player can receive the output
+    (`WorldItemSystem.CanReceiveLoadoutPickup`; `CannotReceive:<recipeId>` otherwise), then tops up
+    the shared materials the recipe needs (`CraftingSystem.AddMaterial`). Bracelet-reserved Coal
+    isn't counted, so a crew with unfunded bracelets can still be refused after the top-up.
+  - It borrows `CraftingActive` only when the player isn't in a real fabricator session, and only
+    around the non-yielding `TryCraft`, so clients never see it.
+  - It waits for the output, stands the player beside it (the fabricator's player marker, or
+    half of `WORLD_ITEMS.GRAB_DISTANCE` from the output) and retries Use each poll until
+    `PHASE_TIMEOUT_SECONDS` after the reveal.
+  - It refuses unknown indexes (`UnknownRecipe`) and outputs that are not upgrades
+    (`NotAnUpgradeOutput`), and reports `Used=<recipeId>:HasRepairHammer=<bool>`.
+- **Tests:** `StudioDebugCommandRulesTests` (parse and validation; 153 cases).

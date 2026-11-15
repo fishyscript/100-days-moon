@@ -400,3 +400,17 @@ attention onto the red notification at the top that says what resource they need
 - **(verify)** The look in Studio and on a phone. In the 2026-11-14 Studio session the
   menu never built: the HUD font download hung, and CraftingFlowController logged
   "Missing … crafting menu". So it was not seen on screen.
+
+## Owned state (2026-11-15)
+
+- `FabricatorMenuRules.GetCraftState` has a new `Owned` state: a `Repair` family output
+  (`UpgradeCatalog.IsRepairTool`) whose prerequisite is unmet is already owned, so the button reads
+  `TEXT.OWNED` ("OWNED"), the status `TEXT.STATUS_OWNED` ("Already Owned"), and a press shows
+  `NOTIFICATION.MESSAGE_ALREADY_OWNED`. It sorts and marks like the other blocked states; the view
+  only styles `Ready` and `RequestInFlight`, so the layout is unchanged.
+  [FabricatorMenuRules.luau](../../src/shared/Modules/FabricatorMenuRules.luau)
+- `CraftingUIController` treats a Repair recipe as met while the local player lacks
+  `HasRepairHammer`, and re-renders when it changes.
+  [CraftingUIController.luau](../../src/client/Controllers/CraftingUIController.luau)
+- The Repair Hammer joins the `MINING` tab. With the pickaxes locked until level 2, the Mining
+  filter now opens on it (`tools/fabricator-menu/controller-cases.luau`).

@@ -42,9 +42,9 @@ local function testCatalog()
 			expect(validKinds[definition.kind] == true, `{definition.id} has a known kind`)
 		end
 	end
-	expectEqual(total, 32, "catalog size")
+	expectEqual(total, 33, "catalog size")
 	expectEqual(#tabEntries.Ores, 9, "ore count")
-	expectEqual(#tabEntries.Items, 20, "item count")
+	expectEqual(#tabEntries.Items, 21, "item count")
 	expectEqual(#tabEntries.Aliens, 3, "alien count")
 	for entryId, count in seen do
 		expectEqual(count, 1, `{entryId} appears once`)
@@ -184,7 +184,7 @@ local function testDescribe()
 	expectEqual(coal.rangeText, "Comes into range at Shield Level 1", "coal range")
 	expectEqual(
 		coal.bodyText,
-		"Look for dark meteorite fields and low regolith basins.\nFuels the shield generator.\nUsed to craft: Lunar Bracelet T1, Energy Rifle, Lunar Tech Pickaxe T2, Oxygen Capacity T1, Lunar Bracelet T2, Lunar Tech Pickaxe T3, Oxygen Capacity T2 and Rifle Battery",
+		"Look for dark meteorite fields and low regolith basins.\nFuels the shield generator.\nUsed to craft: Lunar Bracelet T1, Energy Rifle, Lunar Tech Pickaxe T2, Oxygen Capacity T1, Lunar Bracelet T2, Lunar Tech Pickaxe T3, Oxygen Capacity T2, Rifle Battery and Repair Hammer",
 		"coal body"
 	)
 	local rosalite = IndexRules.Describe("Rosalite", 1) :: IndexRules.EntryView
@@ -352,7 +352,7 @@ local function testCounts()
 		return `{found}/{total}`
 	end
 	expectEqual(progress("Ores"), "2/9", "ore progress")
-	expectEqual(progress("Items"), "1/20", "item progress")
+	expectEqual(progress("Items"), "1/21", "item progress")
 	expectEqual(progress("Aliens"), "1/3", "alien progress")
 	expectEqual(progress("Unknown"), "0/0", "unknown tab")
 

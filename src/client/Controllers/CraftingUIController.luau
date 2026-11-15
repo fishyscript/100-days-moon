@@ -56,6 +56,9 @@ function CraftingUIController._isUpgradePrerequisiteMet(recipe: RecipeDefinition
 		local currentTier = LOCAL_PLAYER:GetAttribute(UpgradeCatalog.GetOxygenTierAttributeName())
 		return type(currentTier) == "number"
 			and UpgradeCatalog.CanApplyOxygenUpgrade(currentTier, recipe.outputItemType)
+	elseif definition.family == "Repair" then
+		-- One per run; FabricatorMenuRules shows an owned hammer as Owned.
+		return LOCAL_PLAYER:GetAttribute(GameConfig.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER) ~= true
 	end
 
 	local slot = definition.hotbarSlot
@@ -452,6 +455,7 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 		connect(LOCAL_PLAYER:GetAttributeChangedSignal(`HotbarSlot{slot}ItemType`), renderAll)
 	end
 	connect(LOCAL_PLAYER:GetAttributeChangedSignal(UpgradeCatalog.GetOxygenTierAttributeName()), renderAll)
+	connect(LOCAL_PLAYER:GetAttributeChangedSignal(GameConfig.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER), renderAll)
 	connect(LOCAL_PLAYER:GetAttributeChangedSignal(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME), renderAll)
 	for _, attribute in
 		{

@@ -4,6 +4,10 @@
 -- Repair prompt at the generator; while they hold it and stay in range, the server repairs every
 -- HEALTH.REPAIR_TICK_SECONDS through ShieldGenerator.RepairGenerator, which applies the hands or
 -- Repair Hammer rate. Repairers stack. The prompt shows only while the generator is damaged.
+--
+-- It also owns the Repair Hammer (docs/specs/repair-hammer.md): using the crafted output sets
+-- the player attribute HAS_REPAIR_HAMMER for the run, through UpgradeSystem's Repair family.
+-- There is no hotbar slot. Death and leaving clear it; a level-up keeps it.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +20,8 @@ local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local HEALTH = GameConfig.GENERATOR.HEALTH
 local ATTRIBUTES = HEALTH.ATTRIBUTES
 local PROMPT = HEALTH.PROMPT
+-- PlayerLifeSystem's alive flag, written false on every death path.
+local IS_ALIVE_ATTRIBUTE = "IsAlive"
 
 local GeneratorRepairSystem = { Priority = 41 }
 
@@ -44,6 +50,36 @@ local function canRepair(player: Player): boolean
 		return false
 	end
 	return (root.Position - ShieldGenerator.GetShieldCenter()).Magnitude <= HEALTH.REPAIR_RANGE_STUDS
+end
+
+function GeneratorRepairSystem.HasHammer(player: Player): boolean
+	return player:GetAttribute(ATTRIBUTES.HAS_REPAIR_HAMMER) == true
+end
+
+-- A living run participant who doesn't own one yet. The fabricator asks this before it
+-- builds the hammer, and the Use request asks it again before granting.
+function GeneratorRepairSystem.CanReceiveHammer(player: Player): boolean
+	return player.Parent == Players
+		and RunState.IsParticipant(player)
+		and RunState.IsPlayerAliveInRun(player)
+		and not GeneratorRepairSystem.HasHammer(player)
+end
+
+function GeneratorRepairSystem.TryGrantHammer(player: Player): boolean
+	if not GeneratorRepairSystem.CanReceiveHammer(player) then
+		return false
+	end
+	player:SetAttribute(ATTRIBUTES.HAS_REPAIR_HAMMER, true)
+	return true
+end
+
+local function bindHammerOwner(player: Player): ()
+	player:SetAttribute(ATTRIBUTES.HAS_REPAIR_HAMMER, false)
+	player:GetAttributeChangedSignal(IS_ALIVE_ATTRIBUTE):Connect(function(): ()
+		if player:GetAttribute(IS_ALIVE_ATTRIBUTE) ~= true then
+			player:SetAttribute(ATTRIBUTES.HAS_REPAIR_HAMMER, false)
+		end
+	end)
 end
 
 local function refreshPrompt(): ()
@@ -96,7 +132,12 @@ function GeneratorRepairSystem.Init(): ()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player): ()
 		holders[player] = nil
+		player:SetAttribute(ATTRIBUTES.HAS_REPAIR_HAMMER, false)
 	end)
+	Players.PlayerAdded:Connect(bindHammerOwner)
+	for _, player in Players:GetPlayers() do
+		bindHammerOwner(player)
+	end
 	for _, name in { ATTRIBUTES.HEALTH, ATTRIBUTES.MAX_HEALTH, ATTRIBUTES.CRITICAL } do
 		Workspace:GetAttributeChangedSignal(name):Connect(refreshPrompt)
 	end

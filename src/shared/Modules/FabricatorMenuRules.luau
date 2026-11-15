@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local BraceletOnboardingRules = require(ReplicatedStorage.Shared.Modules.BraceletOnboardingRules)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local CONFIG = GameConfig.CRAFTING
 local TEXT = CONFIG.MENU.TEXT
 
@@ -17,6 +18,7 @@ export type State =
 	| "LockedByShieldLevel"
 	| "OutOfStock"
 	| "NeedsPreviousTier"
+	| "Owned"
 	| "CoalReserved"
 	| "RequestInFlight"
 	| "ItemWaiting"
@@ -57,7 +59,8 @@ function Rules.GetCraftState(input: CraftInput): CraftState
 	local notificationKey: string? = nil
 	local notification: string? = nil
 	-- UI precedence: request -> occupied -> shield -> stock -> prerequisite ->
-	-- reservation -> materials -> ready (approved menu step 1).
+	-- reservation -> materials -> ready (approved menu step 1). An owned one-per-run tool
+	-- reads Owned ahead of stock, since the owner's own craft may have used the last unit.
 	-- TryCraft (CraftingSystem) agrees through stock, but CanAfford (including
 	-- reserved coal) runs BEFORE canReceiveRecipeOutput. This UI deliberately
 	-- prioritizes the actionable tier hint; it is not a server rejection predictor.
@@ -78,6 +81,13 @@ function Rules.GetCraftState(input: CraftInput): CraftState
 		label = string.format(TEXT.SHIELD_LEVEL, recipe.requiredShieldLevel)
 		statusText = string.format(TEXT.STATUS_LOCKED, recipe.requiredShieldLevel)
 		notificationKey = "MESSAGE_LOCKED"
+	elseif not input.prerequisiteMet and UpgradeCatalog.IsRepairTool(recipe.outputItemType) then
+		-- A one-per-run tool has no previous tier: an unmet prerequisite means it is owned.
+		state = "Owned"
+		labelKey = "OWNED"
+		label = TEXT.OWNED
+		statusText = TEXT.STATUS_OWNED
+		notificationKey = "MESSAGE_ALREADY_OWNED"
 	elseif input.remainingStock <= 0 then
 		state = "OutOfStock"
 		labelKey = "OUT_OF_STOCK"

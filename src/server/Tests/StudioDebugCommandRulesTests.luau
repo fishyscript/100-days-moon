@@ -164,6 +164,15 @@ function Tests.Run(): TestReport
 	expect(Rules.Validate({ verb = "RepairGenerator", argument = 601 }, context) == "RepairOutOfRange", "repair capped")
 	expect(Rules.Validate({ verb = "DeliverFuel", argument = 2 }, context) == "BadArgument", "fuel takes no argument")
 	expect(Rules.Parse("DeliverFuel:2", limit) == nil, "a fuel argument is refused")
+	local craft = Rules.Parse("CraftAndUse:12", limit)
+	expect(craft ~= nil and craft.verb == "CraftAndUse" and craft.argument == 12, "craft parses its recipe index")
+	expect(Rules.Parse("CraftAndUse", limit) == nil, "craft needs a recipe index")
+	expect(Rules.Parse("CraftAndUse:RepairHammer", limit) == nil, "craft takes an index, not a name")
+	expect(Rules.Validate({ verb = "CraftAndUse", argument = 0 }, context) == nil, "the bracelet is index 0")
+	expect(
+		Rules.Validate({ verb = "CraftAndUse", argument = -1 } :: any, context) == "RecipeIndexOutOfRange",
+		"a forged negative index is refused"
+	)
 	return table.freeze({ casesTested = cases })
 end
 
@@ -578,6 +587,7 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				f.combatObserved = true
 			end,
 		}
+		f.modules.CraftingSystem = {}
 		f.modules.IndexSystem = {
 			StudioDescribe = function(_player: any): string
 				return "Rev=2:Saved=true:Coal=1*"

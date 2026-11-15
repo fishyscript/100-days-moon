@@ -78,7 +78,7 @@ in a later step. Sources: [system](../../src/server/Systems/IndexSystem.luau),
 - **Rules and config:**
   [IndexRules](../../src/shared/Modules/IndexRules.luau) holds the catalog,
   stage rules, `Normalize`, card text and counts.
-  [IndexConfig](../../src/shared/Config/IndexConfig.luau) holds the 32 entries
+  [IndexConfig](../../src/shared/Config/IndexConfig.luau) holds the 33 entries
   and the index's own text. Names fall back to
   [ItemDisplayName](../../src/shared/Modules/ItemDisplayName.luau), shared with
   the interaction prompt.
@@ -274,3 +274,13 @@ pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
     bracelets, which lie flat;
   - how the Space Knife reads side-on;
   - that the export files are small enough for a phone.
+
+## Repair Hammer entry (2026-11-15)
+
+- `IndexConfig` gains `{ id = "RepairHammer", kind = "Item" }`, so the catalog is 33 entries
+  (21 items); `IndexRulesTests` requires every recipe output to be an entry
+  ([repair-hammer spec](../specs/repair-hammer.md)). Coal's "Used to craft" line now ends with
+  "Repair Hammer".
+- **No lobby model yet:** `ReplicatedStorage.IndexModels.RepairHammer` isn't mapped in
+  `lobby.project.json`, and `IndexController` leaves the viewport empty when the model is missing.
+  Export it with the dump tools above once the game place has the hammer's Tool template (verify).

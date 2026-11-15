@@ -253,7 +253,8 @@ Retired:
 ## As built (2026-11-15)
 
 Changes from the plan above, made while building:
-- **No Repair Hammer yet.** Everyone repairs by hand at `REPAIR_PER_SECOND_HANDS`. The
+- **No Repair Hammer yet** (built later the same day: [repair-hammer](repair-hammer.md)).
+  Everyone repairs by hand at `REPAIR_PER_SECOND_HANDS`. The
   hammer rate (`REPAIR_PER_SECOND_HAMMER`) and the player attribute `HasRepairHammer` are
   wired and tested in `ShieldGenerator.RepairGenerator`, but no recipe sets the attribute.
   - **Why:** a craftable tool needs a fabricator output model and a hand model, which
@@ -291,5 +292,6 @@ Changes from the plan above, made while building:
 - Astronaut Guard posts (decision 10).
 - From the research note: a respawn tied to a powered generator, a minimum quiet window
   after raids, relief after a bad raid, and a flatter solo/duo raid curve.
-- Hammer art: a real hammer model for the fabricator output and an equip pose, if
+- Hammer art: the craftable hammer and its output model were built 2026-11-15
+  ([repair-hammer](repair-hammer.md)). An equip or repair pose is still open, if
   playtests show players want to see it.

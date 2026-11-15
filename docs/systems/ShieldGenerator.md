@@ -353,3 +353,19 @@ From the approved [generator-health-and-oxygen-bubble](../specs/generator-health
     `DamageShield` / `RepairGenerator`;
   - `GeneratorHealthRulesTests` (32) in `run-rules-tests.mjs`.
 - **(verify)** In Studio: aliens strike the generator; critical; repair; a lost run.
+
+## Repair Hammer (2026-11-15)
+
+From [repair-hammer](../specs/repair-hammer.md):
+- **Ownership lives in [GeneratorRepairSystem](../../src/server/Systems/GeneratorRepairSystem.luau):**
+  `HasHammer`, `CanReceiveHammer` (alive in the run, a participant, not already owning one) and
+  `TryGrantHammer`, which sets the player attribute `HasRepairHammer`. `RepairGenerator` already
+  reads it (4.5 % of the maximum per second instead of 1.5 %).
+- **Granted by using the crafted output:** [UpgradeSystem](UpgradeSystem.md) routes the new
+  `Repair` upgrade family to `TryGrantHammer`, and the fabricator asks `CanReceiveHammer` before it
+  builds one. No hotbar slot.
+- **Cleared** when the player's `IsAlive` turns false (every death path in PlayerLifeSystem) and on
+  leaving; set false on join. A level-up doesn't touch it.
+- **Tests:** `node tools/bug-reports/run-generator-repair-tests.mjs` (28 checks: grant, one per
+  player, refusals for the dead, non-participants and departed players, clearing on death and on
+  leaving, players bound at Init).

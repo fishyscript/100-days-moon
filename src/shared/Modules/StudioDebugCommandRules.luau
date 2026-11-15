@@ -63,6 +63,7 @@ function Rules.Parse(raw: any, maxLength: number): (Command?, string?)
 		or verb == "DeliverCoal"
 		or verb == "AddFuel"
 		or verb == "RepairGenerator"
+		or verb == "CraftAndUse"
 	then
 		if text == nil then
 			local optional = verb == "StartRaid" or verb == "DeliverCoal"
@@ -102,6 +103,7 @@ function Rules.Validate(command: Command, context: Context): string?
 		and verb ~= "DeliverCoal"
 		and verb ~= "AddFuel"
 		and verb ~= "RepairGenerator"
+		and verb ~= "CraftAndUse"
 	then
 		return "UnknownVerb"
 	end
@@ -120,6 +122,10 @@ function Rules.Validate(command: Command, context: Context): string?
 	end
 	if verb == "RepairGenerator" then
 		return if number >= 1 and number <= context.maxRepairSeconds then nil else "RepairOutOfRange"
+	end
+	if verb == "CraftAndUse" then
+		-- A recipe index (RM-0xx); the hook resolves it against the catalog at run time.
+		return if number >= 0 then nil else "RecipeIndexOutOfRange"
 	end
 	if number <= context.currentDay or number >= context.totalDays then
 		return "DayOutOfRange"

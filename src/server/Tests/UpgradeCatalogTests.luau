@@ -137,6 +137,33 @@ function UpgradeCatalogTests.Run(): TestReport
 		recipesTested += 1
 	end
 
+	-- The Repair Hammer: a one-per-run Repair tool, used from the fabricator, no hotbar slot.
+	local hammer = UpgradeCatalog.Get("RepairHammer")
+	expect(hammer ~= nil and hammer.family == "Repair" and hammer.tier == 1, "hammer is a tier 1 Repair tool")
+	expect(hammer ~= nil and hammer.hotbarSlot == nil, "hammer takes no hotbar slot")
+	expect(UpgradeCatalog.IsRepairTool("RepairHammer"), "hammer is a repair tool")
+	expect(UpgradeCatalog.IsUpgradeOutput("RepairHammer"), "hammer output is used, not picked up")
+	expect(not UpgradeCatalog.IsRepairTool("LunarTechPickaxeT2"), "pickaxes are not repair tools")
+	expect(
+		not UpgradeCatalog.IsPickaxe("RepairHammer") and not UpgradeCatalog.IsStorageItem("RepairHammer"),
+		"hammer is neither a pickaxe nor storage"
+	)
+	expect(
+		not UpgradeCatalog.CanApplyLoadoutUpgrade(nil, "RepairHammer")
+			and not UpgradeCatalog.CanApplyOxygenUpgrade(0, "RepairHammer"),
+		"hammer never routes to the loadout or oxygen paths"
+	)
+	local hammerRecipe = CraftingCatalog.GetRecipe("RepairHammer")
+	expect(
+		hammerRecipe ~= nil
+			and hammerRecipe.requiredShieldLevel == 1
+			and hammerRecipe.stockPerCrewMember == 1
+			and hammerRecipe.costs.Coal == 2
+			and next(hammerRecipe.costs, next(hammerRecipe.costs)) == nil,
+		"hammer costs 2 Coal at level 1, one per crew member"
+	)
+	casesTested += 8
+
 	local braceletRecipe = CraftingCatalog.GetRecipe("LunarBraceletT1")
 	expect(braceletRecipe ~= nil, "first bracelet has no fabricator recipe")
 	if braceletRecipe then

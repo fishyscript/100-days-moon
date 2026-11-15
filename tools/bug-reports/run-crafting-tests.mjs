@@ -25,7 +25,7 @@ for (const match of recipeSection.matchAll(pattern)) {
     .map(cost => `${cost[1]}=${cost[2]}`).join(',');
   recipes.push(`{id="${match[1]}",outputItemType="${body.match(/outputItemType = "([^"]+)"/)[1]}",stockPerCrewMember=${body.match(/stockPerCrewMember = (\d+)/)[1]},requiredShieldLevel=${body.match(/requiredShieldLevel = (\d+)/)[1]},costs={${costs}}}`);
 }
-if (recipes.length !== 12) throw Error(`Expected 12 production recipes including T1 Bracelet, got ${recipes.length}`);
+if (recipes.length !== 13) throw Error(`Expected 13 production recipes including T1 Bracelet and the Repair Hammer, got ${recipes.length}`);
 const crafting = fs.readFileSync('src/server/Systems/CraftingSystem.luau', 'utf8');
 function extract(source, start, end) {
   const from = source.indexOf(start), to = source.indexOf(end, from + start.length);
@@ -116,7 +116,7 @@ local beforeStock=CraftingSystem.GetRemainingStock("EnergyRifle")
 local beforeIron=sharedMaterials.Iron
 assert(tryRestoreDeferredOutput(player),"full inventory blocked deferred spare weapon")
 assert(CraftingSystem.GetRemainingStock("EnergyRifle")==beforeStock and sharedMaterials.Iron==beforeIron,"restoration charged again")
-print("Crafting stock PASS: "..cases.." transaction cases, 12 recipes x crew 1/2/6, failures, final-unit race, replication, frozen crew and paid restoration")
+print("Crafting stock PASS: "..cases.." transaction cases, 13 recipes x crew 1/2/6, failures, final-unit race, replication, frozen crew and paid restoration")
 `;
 fs.mkdirSync('tmp/bug-reports', { recursive: true });
 const stockFile = 'tmp/bug-reports/crafting-stock-fixture.luau';

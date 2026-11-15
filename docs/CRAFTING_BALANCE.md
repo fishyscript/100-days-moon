@@ -18,6 +18,7 @@ existing predecessor requirements prevent skipping upgrade tiers.
 | 4 | Lunar Bracelet T3 (15 slots) | — | — | 2 | — |
 | 4 | Oxygen Capacity T3 (300) | — | — | 2 | — |
 | 5 | Lunar Tech Pickaxe T4 | — | — | 3 | 2 |
+| 1 | Repair Hammer (2026-11-15) | — | 2 | — | — |
 
 The first oxygen upgrade remains inexpensive to support early exploration.
 Level 2 offers choices between carrying capacity, mining efficiency, and ranged
@@ -63,6 +64,7 @@ Multiply the following allowances by the original expedition crew size:
 | Space Knife | 2 |
 | Energy Rifle | 2 |
 | Rifle Battery | 24 |
+| Repair Hammer | 1 |
 
 The original configured expedition roster fixes this multiplier when the run
 becomes Active. Direct Studio runs snapshot admitted participants at that
@@ -113,3 +115,11 @@ unfunded demand remains; the Material Grinder can process them normally.
 
 
 Related system notes: [CraftingSystem](systems/CraftingSystem.md), [CraftingFlowSystem](systems/CraftingFlowSystem.md), [GrinderSystem](systems/GrinderSystem.md), [UpgradeSystem](systems/UpgradeSystem.md), [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md).
+
+## Repair Hammer — November 15, 2026
+
+The Repair Hammer ([spec](specs/repair-hammer.md)) costs 2 Coal at Shield Level 1, one per crew
+member. Its price is the time to mine and grind the Coal, not scarce ore. One of every recipe now
+totals 10 Iron, 18 Coal, 7 Lunacite and 2 Crimsonite per player; the allocator picks the new Coal
+demand up from `CRAFTING.RECIPES` on its own ([ResourceAllocator](../src/server/Modules/ResourceAllocator.luau)).
+Map capacity for the extra Coal on a full crew is (verify) in a native run.

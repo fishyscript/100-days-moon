@@ -12,8 +12,9 @@ is never held, so no grip pose matters (task brief, chat 2026-11-15).
 
 ## Status (2026-11-15)
 
-**Sample awaiting the human's verdict.** Modeled and exported (FBX + GLB). Not uploaded,
-not in Studio, **no asset ID yet**. Script:
+**Look approved** by the human in chat on 2026-11-15 ("Looks right"), with the sage cheek
+panels as rendered. Modeled and exported (FBX + GLB). Not uploaded, not in Studio, **no asset
+ID yet**. Script:
 [build.py](../../assets/models/repair-hammer/build.py). Renders:
 [repair-hammer-sheet.png](../../assets/models/repair-hammer/repair-hammer-sheet.png) (front,
 side, top, three-quarter, head close-up, unlit palette, hotbar sizes, scale against the
@@ -125,7 +126,6 @@ python -B assets/models/poi-kit/run_build.py assets/models/repair-hammer/build.p
 
 ## Open questions
 
-- Human verdict on the look, and whether the cheek panels should be sage or sand.
 - How the texture maps get into Studio (above), and whether the glow window needs Neon.
 - `Machined` is derived, not sampled from a reference `(verify)`.
 - Upload: `tools/model-install/upload_fbx_open_cloud.py` lists this FBX as `RepairHammer`

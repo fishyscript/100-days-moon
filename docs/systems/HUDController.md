@@ -389,6 +389,28 @@ Source: [HUDHotbar](../../src/client/UI/HUD/HUDHotbar.luau),
   sat under slot 2. Still (verify): phone and tablet size. The count
   label overlaps the bracelet's tier pips slightly.
 
+## Colour item icons (2026-11-15)
+
+Asked for in chat on 2026-11-15 ("I want the icons on the hotbar too"), after the fabricator v3
+menu got its colour icons.
+- `HUDConfig.HOTBAR.ITEM_ICONS` is now the colour set from
+  [color_icons.mjs](../../tools/ui/color_icons.mjs) (`assets/ui/icons/color/png/`). It covers:
+  - the hotbar items: a new plain starter pickaxe, Lunar Tech pickaxes T2–T4, bracelets T1–T3,
+    the knife and the rifle;
+  - the battery;
+  - the fabricator-only upgrades and the Repair Hammer.
+
+  The fabricator menu reads the same table, so there is one list of item icon IDs.
+- The artist's `ItemIcon` is white (`ImageColor3` 1, 1, 1; read from `StarterGui.HUD.Main.HotBar`
+  in the game place, 2026-11-15) and the hotbar never tints it, only the slot button. So the
+  colours show as drawn on both slot states.
+- The touch action buttons (Mine, Strike, Swing, Fire, Store) still use the flat white icons,
+  `HOTBAR.FLAT_ITEM_ICONS`, because they tint them.
+- **Tests:** `run-hotbar-tests.mjs` (646) and `run-touch-buttons-tests.mjs`, which now checks that
+  the two sets differ.
+- **Studio:** slot 1 showed the colour starter pickaxe, loaded (2026-11-15). Not checked: every
+  tier on a phone.
+
 ## Vitals (step 3)
 
 Source: [HUDVitals](../../src/client/UI/HUD/HUDVitals.luau),

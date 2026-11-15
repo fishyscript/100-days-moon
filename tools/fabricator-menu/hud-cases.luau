@@ -183,6 +183,16 @@ check(
 	"Narrow phones shrink the side columns to keep the grid usable"
 )
 
+-- A level that would overflow its grid gets an extra column instead of a scroll.
+layout.cardCount = 4
+layout.Resize(Vector2.new(1365, 768))
+check(layout.metrics.CARD_COLUMNS == 4, "Four cards fit one row in a 1365 x 768 window")
+layout.cardCount = 0
+layout.Resize(Vector2.new(1365, 768))
+check(layout.metrics.CARD_COLUMNS == 3, "Without cards the column count follows the card width")
+layout.cardCount = 4
+layout.Resize(Vector2.new(1024, 768))
+check(layout.metrics.CARD_COLUMNS == 3, "The tablet keeps three columns: two rows fit")
 -- Short phones: the five tabs shrink their gap to stay inside the level column.
 offlineViewport = Vector2.new(780, 360)
 layout.Resize(offlineViewport)

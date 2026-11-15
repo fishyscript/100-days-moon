@@ -87,12 +87,13 @@ function svg({ body, details = [], rotate = 0, scale = 1, pips = 0, tier = 1 }) 
 
 // --- items ----------------------------------------------------------------
 
-function pickaxe(tier) {
+// basic: the starting pickaxe (not Lunar Tech): plain steel, no glow band or window, no pips.
+function pickaxe(tier, basic = false) {
 	const a = TIER[tier];
 	return svg({
 		rotate: 45,
 		scale: 0.9,
-		pips: tier,
+		pips: basic ? 0 : tier,
 		tier,
 		body: [
 			// handle
@@ -103,15 +104,17 @@ function pickaxe(tier) {
 			// thick crescent head with a shaded underside
 			{ d: "M12 60 C30 28 56 14 80 14 C104 14 130 28 148 60 C128 46 104 40 80 40 C56 40 32 46 12 60 Z", fill: C.steel },
 			{ d: "M12 60 C32 46 56 40 80 40 C104 40 128 46 148 60 C128 50 104 46 80 46 C56 46 32 50 12 60 Z", fill: C.steelShade, noOutline: true },
-			// tier band along the head
-			{ d: "M24 46 C42 30 60 22 80 22 C100 22 118 30 136 46 C118 36 100 31 80 31 C60 31 42 36 24 46 Z", fill: a.glow, noOutline: true },
-			// collar with glow window
+			// tier band along the head (Lunar Tech only)
+			...(basic
+				? []
+				: [{ d: "M24 46 C42 30 60 22 80 22 C100 22 118 30 136 46 C118 36 100 31 80 31 C60 31 42 36 24 46 Z", fill: a.glow, noOutline: true }]),
+			// collar, with a glow window on Lunar Tech tiers
 			{ d: "M66 14 H94 Q97 14 97 17 V50 Q97 53 94 53 H66 Q63 53 63 50 V17 Q63 14 66 14 Z", fill: C.charcoal },
-			{ d: "M71 23 H89 V40 H71 Z", fill: a.glow, noOutline: true },
+			...(basic ? [] : [{ d: "M71 23 H89 V40 H71 Z", fill: a.glow, noOutline: true }]),
 		],
 		details: [
 			{ d: "M70 118 H90 M70 130 H90", stroke: C.charcoalShade, width: 3 },
-			{ d: "M71 23 H79 V40 H71 Z", fill: C.white },
+			...(basic ? [{ circle: [80, 31, 5], fill: C.steelShade }] : [{ d: "M71 23 H79 V40 H71 Z", fill: C.white }]),
 			{ circle: [80, 47, 2.6], fill: C.steelShade },
 		],
 	});
@@ -298,6 +301,7 @@ const icons = {
 	LunarBraceletT1: bracelet(1),
 	LunarBraceletT2: bracelet(2),
 	LunarBraceletT3: bracelet(3),
+	Pickaxe: pickaxe(1, true),
 	LunarTechPickaxeT2: pickaxe(2),
 	LunarTechPickaxeT3: pickaxe(3),
 	LunarTechPickaxeT4: pickaxe(4),

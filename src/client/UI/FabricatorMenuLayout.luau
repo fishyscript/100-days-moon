@@ -78,6 +78,8 @@ export type Layout = {
 	exitText: TextLabel,
 	metrics: Metrics,
 	compact: boolean,
+	-- Cards on the largest visible level; FabricatorMenuView sets it before each resize.
+	cardCount: number,
 	beforeResize: (() -> ())?,
 	afterResize: (() -> ())?,
 	NewResource: (string) -> Resource,
@@ -602,6 +604,17 @@ local function build(gui: ScreenGui, playerGui: PlayerGui, config: Config): Layo
 			math.clamp(math.floor((inner + m.CARD_GAP) / (m.CARD_WIDTH + m.CARD_GAP) + 0.5), 1, ui.MAX_CARD_COLUMNS)
 		local cardWidth = math.max(1, math.floor((inner - m.CARD_GAP * (columns - 1)) / columns))
 		local cardHeight = math.floor(cardWidth * m.CARD_ASPECT)
+		-- Smaller cards beat a scroll: add a column while the largest level's cards would overflow.
+		local listHeight = math.max(0, m.PANEL_HEIGHT - listTop) - pad * 2
+		local function overflows(): boolean
+			local rows = math.ceil(refs.cardCount / columns)
+			return rows > 1 and rows * cardHeight + (rows - 1) * m.CARD_GAP > listHeight
+		end
+		while columns < ui.MAX_CARD_COLUMNS and overflows() do
+			columns += 1
+			cardWidth = math.max(1, math.floor((inner - m.CARD_GAP * (columns - 1)) / columns))
+			cardHeight = math.floor(cardWidth * m.CARD_ASPECT)
+		end
 		refs.metrics.CARD_COLUMNS, refs.metrics.CARD_W, refs.metrics.CARD_H = columns, cardWidth, cardHeight
 		cells.CellSize, cells.CellPadding =
 			UDim2.fromOffset(cardWidth, cardHeight), UDim2.fromOffset(m.CARD_GAP, m.CARD_GAP)
@@ -752,6 +765,7 @@ local function build(gui: ScreenGui, playerGui: PlayerGui, config: Config): Layo
 		exitText = exitText,
 		metrics = {},
 		compact = false,
+		cardCount = 0,
 		NewResource = newResource,
 		NewCard = newCard,
 		NewCost = newCost,

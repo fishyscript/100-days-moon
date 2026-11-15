@@ -5127,3 +5127,41 @@ controls spec decision, then the raid pacing measurement.
   - the icons rendering: Studio's HTTP queue stalled, though the IDs are real Image assets;
   - real touch and gamepad;
   - the craft → output → auto-exit loop through the new Craft button.
+
+### Category data removed, colour hotbar icons, on-screen check (2026-11-15, same session)
+
+- **Asked:** "Delete the unused old category data and yes I want the icons on the hotbar too. I
+  restarted studio also".
+- **Changed:**
+  - **Removed** `MENU.CATEGORIES`, `FabricatorMenuRules.BuildList`, `ResolveSelection` and the
+    `Category`/`Group` types. The rules tests now cover the same marks and catalog order
+    through `BuildLevels`: 616 checks, down from 635, since the category-validation cases went
+    with the API.
+  - **Hotbar:** `HUDConfig.HOTBAR.ITEM_ICONS` is the colour set, plus a new plain starter pickaxe
+    (asset 133150333064620, from `color_icons.mjs`).
+    - The fabricator view reads item icons from it, and `MENU.UI.ICONS` keeps only the ores.
+    - The touch buttons keep the flat set (`FLAT_ITEM_ICONS`), because they tint them.
+    - See [HUDController](systems/HUDController.md#colour-item-icons-2026-11-15).
+  - **Grid fit:** the grid adds a column while the largest level's cards would overflow
+    (`layout.cardCount`), so cards keep one size across tabs.
+  - **Review:** a fresh Claude subagent found no blockers. Fixed:
+    - steady card size across tabs;
+    - a view test that the column count is set;
+    - stale "flat icon" wording;
+    - the fallback icon now comes from config (`FALLBACK_ICON_ITEM_TYPE`).
+
+    Pinning `ItemIcon` white in code was dropped, because the HUD harness has no `Color3`; the
+    authored icon is white, checked in Studio.
+- **Checks:**
+  - **Offline:** all 72 runners pass; strict luau-lsp is clean in the changed files.
+  - **Studio** (restarted, screen unlocked):
+    - the real menu on screen at the native window, phone (844 × 390) and tablet (1024 × 768);
+    - E → craft → output stage → automatic exit;
+    - the colour icons load, and hotbar slot 1 shows the colour pickaxe;
+    - no console errors.
+  - Rojo stopped syncing after a Play restart, so the grid-fit tweak was checked offline only.
+- **Status:** done and committed (see below). Not pushed.
+- **Next steps:**
+  1. Reconnect Rojo in the game Studio (it's serving on 34876) and glance at the 1365 × 768 grid.
+  2. Real touch and gamepad on a device.
+- **Open:** the camera still flies to the fabricator (decision 4 remainder).

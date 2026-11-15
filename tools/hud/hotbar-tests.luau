@@ -749,7 +749,7 @@ refreshGroups()
 expect(not caption.Visible and not detail.Visible, "HUD visibility refresh revived inactive labels")
 for slot = 1, 5 do
 	local slotButton = button(first, slot)
-	-- ItemIcon now shows configured flat item icons; the artist's placeholder art never shows.
+	-- ItemIcon shows the configured colour item icons; the artist's placeholder art never shows.
 	local itemIcon = slotButton:FindFirstChild("ItemIcon")
 	local configuredIcon = false
 	for _, image in HUDConfig.HOTBAR.ITEM_ICONS do

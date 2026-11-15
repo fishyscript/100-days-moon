@@ -73,7 +73,27 @@ local bannerHiddenGroups: { [Group]: boolean } = { notifications = true }
 local runEndedStates: { [string]: boolean } = { Won = true, Lost = true }
 local vitalLowColor = table.freeze({ R = 255, G = 92, B = 92 })
 local vitalLowTintAlpha = 0.65
+-- Colour item icons (tools/ui/color_icons.mjs, assets/ui/icons/color/png), uploaded 2026-11-15.
+-- The hotbar and the fabricator menu show these.
 local itemIcons = table.freeze({
+	Pickaxe = "rbxassetid://133150333064620",
+	LunarTechPickaxeT2 = "rbxassetid://112911316779623",
+	LunarTechPickaxeT3 = "rbxassetid://72678199151609",
+	LunarTechPickaxeT4 = "rbxassetid://114686035717319",
+	LunarBraceletT1 = "rbxassetid://131697232125701",
+	LunarBraceletT2 = "rbxassetid://109116064539431",
+	LunarBraceletT3 = "rbxassetid://77948237780863",
+	SpaceKnife = "rbxassetid://89776598387953",
+	EnergyRifle = "rbxassetid://98024371625733",
+	Battery = "rbxassetid://89017467277212",
+	OxygenCapacityUpgradeT1 = "rbxassetid://86941043346569",
+	OxygenCapacityUpgradeT2 = "rbxassetid://116517501842493",
+	OxygenCapacityUpgradeT3 = "rbxassetid://113242690907829",
+	RepairHammer = "rbxassetid://93935024368704",
+})
+-- Flat white item icons (tools/ui/item_icons.py, assets/ui/icons/). The touch action buttons
+-- tint these.
+local flatItemIcons = table.freeze({
 	Pickaxe = "rbxassetid://105480575011379",
 	LunarTechPickaxeT2 = "rbxassetid://139396077065060",
 	LunarTechPickaxeT3 = "rbxassetid://133793170017462",
@@ -88,11 +108,11 @@ local touchWhite = table.freeze({ R = 255, G = 255, B = 255 })
 local touchBlack = table.freeze({ R = 0, G = 0, B = 0 })
 local touchDark = table.freeze({ R = 45, G = 45, B = 44 })
 local touchIcons = table.freeze({
-	Mine = itemIcons.Pickaxe,
-	Strike = itemIcons.Pickaxe,
-	Swing = itemIcons.SpaceKnife,
-	Fire = itemIcons.EnergyRifle,
-	Store = itemIcons.LunarBraceletT1,
+	Mine = flatItemIcons.Pickaxe,
+	Strike = flatItemIcons.Pickaxe,
+	Swing = flatItemIcons.SpaceKnife,
+	Fire = flatItemIcons.EnergyRifle,
+	Store = flatItemIcons.LunarBraceletT1,
 	Eat = "rbxassetid://108384149559811",
 	PickUp = "rbxassetid://123200264192526",
 	Drop = "rbxassetid://74842936663944",
@@ -613,9 +633,10 @@ return table.freeze({
 		SLOT_ATTRIBUTE_FORMAT = "HotbarSlot%dItemType",
 		BUTTON_NAME = "SlotButton",
 		ICON_NAME = "ItemIcon",
-		-- Flat white item icons in the HUD style, drawn by tools/ui/item_icons.py
-		-- (sources in assets/ui/icons/). Items missing here fall back to a 3D preview.
+		-- Colour item icons (tools/ui/color_icons.mjs), the same set the fabricator menu shows
+		-- (asked for on 2026-11-15). Items missing here fall back to a 3D preview.
 		ITEM_ICONS = itemIcons,
+		FLAT_ITEM_ICONS = flatItemIcons,
 		NUMBER_NAME = "SlotNumberT",
 		DROP_HOLDER_NAME = "BottomDropH",
 		DROP_NAME = "Drop",

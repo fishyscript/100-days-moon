@@ -252,6 +252,7 @@ and [RescueSystem](../systems/RescueSystem.md#white-hud-prompt-2026-11-15).
 - **Acceptance:**
   - 1–4 and 6–7 are covered offline and by in-engine geometry at the phone, tablet and native
     sizes.
-  - 5 (craft → output → auto-exit) is unchanged server-side and covered offline, but has not been
-    seen in Studio: on a locked screen the client presentation can't finish.
-  - The menu on screen, icons rendering, real touch and gamepad are still to verify by hand.
+  - 5 (craft → output → auto-exit) was seen in Studio once the screen was unlocked (E crafted,
+    then the output stage, then the automatic exit), along with the menu on screen at phone,
+    tablet and the native window.
+  - Real touch and gamepad are still to verify on a device.

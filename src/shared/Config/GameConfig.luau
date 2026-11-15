@@ -2556,32 +2556,18 @@ local GameConfig = {
 					DOT = "rbxassetid://101128459493541",
 					LOCK = "rbxassetid://130385088403529",
 				},
-				-- Colour icons from tools/ui/color_icons.mjs (assets/ui/icons/color/png),
-				-- uploaded 2026-11-15. Items are keyed by outputItemType. An undiscovered
-				-- material shows its icon as a black silhouette.
+				-- Material icons from tools/ui/color_icons.mjs (assets/ui/icons/color/png), uploaded
+				-- 2026-11-15. An undiscovered material shows its icon as a black silhouette. Item icons
+				-- are shared with the hotbar: HUDConfig.HOTBAR.ITEM_ICONS.
+				-- An item without a colour icon in HUDConfig.HOTBAR.ITEM_ICONS shows this item's icon.
+				FALLBACK_ICON_ITEM_TYPE = "LunarBraceletT1",
 				ICONS = {
-					ITEMS = {
-						LunarBraceletT1 = "rbxassetid://131697232125701",
-						LunarBraceletT2 = "rbxassetid://109116064539431",
-						LunarBraceletT3 = "rbxassetid://77948237780863",
-						LunarTechPickaxeT2 = "rbxassetid://112911316779623",
-						LunarTechPickaxeT3 = "rbxassetid://72678199151609",
-						LunarTechPickaxeT4 = "rbxassetid://114686035717319",
-						SpaceKnife = "rbxassetid://89776598387953",
-						EnergyRifle = "rbxassetid://98024371625733",
-						Battery = "rbxassetid://89017467277212",
-						OxygenCapacityUpgradeT1 = "rbxassetid://86941043346569",
-						OxygenCapacityUpgradeT2 = "rbxassetid://116517501842493",
-						OxygenCapacityUpgradeT3 = "rbxassetid://113242690907829",
-						RepairHammer = "rbxassetid://93935024368704",
-					},
 					MATERIALS = {
 						Coal = "rbxassetid://114826358191361",
 						Iron = "rbxassetid://84072931256793",
 						Lunacite = "rbxassetid://116906800789303",
 						Crimsonite = "rbxassetid://95691595381169",
 					},
-					FALLBACK_ITEM = "rbxassetid://131697232125701",
 				},
 				-- TOAST_WIDTH keeps the centred crafting toast inside the card grid column.
 				PHONE = {

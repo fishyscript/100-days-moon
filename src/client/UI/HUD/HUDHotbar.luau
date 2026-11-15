@@ -299,8 +299,8 @@ function HUDHotbar.Start(controller: Controller): () -> ()
 			local acceptsInput = contents ~= nil and controller.IsGroupVisible("hotbar")
 			slot.button.Active = acceptsInput
 			slot.button.Selectable = acceptsInput
-			-- The artist's ItemIcon shows a flat icon when one exists; the 3D preview is
-			-- only a fallback for item types that don't have an icon yet.
+			-- The artist's ItemIcon shows the colour item icon when one exists; the 3D preview
+			-- is only a fallback for item types that don't have an icon yet.
 			local iconImage = if contents then ITEM_ICONS[contents] else nil
 			slot.icon.Image = iconImage or slot.iconImage
 			slot.icon.Visible = iconImage ~= nil

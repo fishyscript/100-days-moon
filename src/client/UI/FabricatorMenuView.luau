@@ -9,6 +9,7 @@ local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local Crafting = require(ReplicatedStorage.Shared.Config.GameConfig).CRAFTING
 local Config = Crafting.MENU
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Rules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local Layout = require(script.Parent.FabricatorMenuLayout)
@@ -46,8 +47,9 @@ local MenuView = {}
 local DIM_MARKS = { Lock = true, Stock = true, Owned = true, Tier = true }
 
 local function itemIcon(recipe: Rules.Recipe): string
-	local icons: { [string]: string } = Config.UI.ICONS.ITEMS
-	return icons[recipe.outputItemType] or Config.UI.ICONS.FALLBACK_ITEM
+	-- The colour item icons the hotbar shows; an item without one uses FALLBACK_ICON_ITEM_TYPE's.
+	local icons: { [string]: string } = HUDConfig.HOTBAR.ITEM_ICONS
+	return icons[recipe.outputItemType] or icons[Config.UI.FALLBACK_ICON_ITEM_TYPE]
 end
 local function materialIcon(id: string): string
 	local icons: { [string]: string } = Config.UI.ICONS.MATERIALS
@@ -245,6 +247,12 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			then string.format(copy.GRID_SUBTITLE_LOCKED, snapshot.level)
 			elseif snapshot.onboarding then copy.GRID_SUBTITLE_ONBOARDING
 			else copy.GRID_SUBTITLE
+		-- The largest level decides the columns, so cards keep one size across tabs.
+		local most = 0
+		for _, other in snapshot.levels do
+			most = math.max(most, #other.rows)
+		end
+		layout.cardCount = most
 		if level == nil then
 			return
 		end

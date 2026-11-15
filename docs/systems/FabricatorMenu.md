@@ -90,8 +90,8 @@ change. The only server addition is the Studio-only `OpenFabricator` debug comma
   - gamepad selection (it lands on the selected card).
 - [FabricatorMenuRules](../../src/shared/Modules/FabricatorMenuRules.luau) adds `BuildLevels`
   (levels with catalog-order rows and ready counts), `ResolveLevel`, `ResolveLevelSelection` and
-  `BuildResourceRows`. Marks gain `Owned` and `Tier`. `BuildList` and `MENU.CATEGORIES` remain but
-  the menu no longer reads them (follow-up: remove).
+  `BuildResourceRows`. Marks gain `Owned` and `Tier`. The v2 `BuildList`, `ResolveSelection` and
+  `MENU.CATEGORIES` were removed the same day (asked for in chat).
 - [CraftingUIController](../../src/client/Controllers/CraftingUIController.luau) keeps `menuLevel`.
   Each open resets it, so the menu opens on the selected recipe's level, or else on the first
   unlocked level with something ready. A level switch selects that level's first card unless the
@@ -106,8 +106,10 @@ change. The only server addition is the Studio-only `OpenFabricator` debug comma
   (`GridF`) and `MOTION.DETAILS_DROP_NAME` (`BodyH`). The panel stagger is ResourcesF, LevelsF,
   GridF, DetailsF, ExitB.
 - **Icons:** 13 item and 4 ore PNGs from [color_icons.mjs](../../tools/ui/color_icons.mjs)
-  (`assets/ui/icons/color/png/`), uploaded 2026-11-15. Their IDs are in `MENU.UI.ICONS`, as is the
-  lock glyph, `ASSETS.LOCK`. The HUD hotbar still uses the flat white icons.
+  (`assets/ui/icons/color/png/`), plus a plain starter pickaxe, uploaded 2026-11-15.
+  - The item IDs are in `HUDConfig.HOTBAR.ITEM_ICONS`; the HUD hotbar shows the same set (see
+    [HUDController](HUDController.md#colour-item-icons-2026-11-15)).
+  - The ore IDs are in `MENU.UI.ICONS.MATERIALS`, and the lock glyph is `ASSETS.LOCK`.
 - **Copy:** menu text now says Generator (`SHIELD_LEVEL`, `STATUS_LOCKED`, `STATUS_RESERVED`). New
   keys: `LEVELS_*`, `LEVEL_*`, `GRID_*`, `BADGE`, `COSTS_TITLE`, `ROW_OWNED`. The keys only v2 used
   were removed.
@@ -152,14 +154,22 @@ change. The only server addition is the Studio-only `OpenFabricator` debug comma
   - **`StudioBeginSession`:** puts the player back if a real gate refuses the session.
 - **Known:** on touch phones the refusal toast sits over the lower part of the grid for about 3 s.
   It doesn't block taps.
-- **Not checked (verify):**
-  - the menu on screen: the client presentation can't finish on a locked screen, because the
-    opening's construction camera ends in a RenderStep callback;
-  - the icons rendering: Studio's HTTP queue stalled in Play, although the IDs are real Image
-    assets;
-  - real touch and gamepad;
-  - the craft → output → auto-exit loop through the new Craft button (its server path is
-    unchanged and covered offline).
+- **Grid fit** (after the on-screen check): the grid adds a column while the largest visible
+  level's cards would overflow (`layout.cardCount`, set by the view), so cards keep one size
+  across tabs. In a 1365 × 768 window, four cards now share one row instead of scrolling. Tablet
+  keeps 3 columns (two rows fit). An item without a colour icon shows
+  `MENU.UI.FALLBACK_ICON_ITEM_TYPE`'s (the T1 bracelet).
+- **On screen** (Studio restarted, screen unlocked, the same day):
+  - `OpenFabricator` showed the real menu at the native window size, matching the draft. The
+    colour icons load.
+  - E crafted the bracelet (Coal 4 → 1). The output stage took over and the session exited on
+    its own about 2 s later.
+  - Phone (844 × 390, `Main` resized) showed four cards in a row and the compact details card.
+    Tablet (1024 × 768) showed 3 columns and two rows.
+  - No console errors.
+  - That check ran before the grid-fit tweak: Rojo stopped syncing after a Play restart, so the
+    tweak is covered offline only.
+- **Still to verify:** real touch and gamepad on a device.
 
 ---
 

@@ -131,7 +131,9 @@ local HUDConfig = environment.require("HUDConfig")
 local Presentation = environment.require("TouchActionPresentation")
 expect(Presentation.Label("PICK UP") == "Pick Up", "Pickup label uses Title Case")
 expect(Presentation.Label("FIRE 72%") == "Fire 72%", "Charge label preserves its percentage")
-local itemIcons = HUDConfig.HOTBAR.ITEM_ICONS
+-- Touch buttons tint the flat white set; the hotbar shows the colour set.
+local itemIcons = HUDConfig.HOTBAR.FLAT_ITEM_ICONS
+expect(HUDConfig.HOTBAR.ITEM_ICONS.Pickaxe ~= itemIcons.Pickaxe, "The hotbar and touch buttons use different icon sets")
 for label, icon in
 	{
 		MINE = itemIcons.Pickaxe,

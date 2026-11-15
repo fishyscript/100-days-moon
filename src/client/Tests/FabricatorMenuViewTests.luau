@@ -64,7 +64,7 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 		requestInFlight = false,
 		outputSlotOccupied = false,
 	}
-	local discovered = { Coal = true, Iron = true }
+	local discovered: { [string]: boolean } = { Coal = true, Iron = true }
 	local function snapshot(braceletAcquired: boolean, level: number, selected: Rules.Recipe): View.Snapshot
 		local built = Rules.BuildLevels(
 			Catalog.GetOrderedRecipes(),
@@ -106,7 +106,8 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 				"Card dot or tag"
 			)
 			check(
-				root.Card.ModelM.IconI.Image == (menu.UI.ICONS.ITEMS :: { [string]: string })[row.recipe.outputItemType],
+				root.Card.ModelM.IconI.Image
+					== (require(ReplicatedStorage.Shared.Config.HUDConfig).HOTBAR.ITEM_ICONS :: { [string]: string })[row.recipe.outputItemType],
 				"Card shows the colour icon"
 			)
 			check(root.FabricatorTouchMinimum.MinSize.Y >= 44, "Card touch minimum")
@@ -344,6 +345,14 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 		layout.metrics.CARD_COLUMNS == 4 and layout.metrics.CARD_W > 190,
 		"Desktop grid fits four wide cards like the draft"
 	)
+	-- The view tells the layout how many cards the largest level has, so a 1365 x 768 window
+	-- fits Level 1's four cards in one row and Level 3 keeps the same card size.
+	view:Render(snapshot(true, 1, recipe))
+	layout.Resize(Vector2.new(1365, 768))
+	check(layout.cardCount == 4 and layout.metrics.CARD_COLUMNS == 4, "Four columns fit the largest level")
+	view:Render(snapshot(true, 3, assert(Catalog.GetRecipe("LunarTechPickaxeT3"))))
+	layout.Resize(Vector2.new(1365, 768))
+	check(layout.metrics.CARD_COLUMNS == 4, "Switching tabs keeps the card size")
 	layout.Resize(Vector2.new(1024, 768))
 	check(layout.metrics.CARD_COLUMNS == 3, "Tablet grid uses three columns like the draft")
 	layout.Resize(Vector2.new(844, 390))

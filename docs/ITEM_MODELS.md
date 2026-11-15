@@ -22,7 +22,8 @@ ServerStorage
     |   |   |-- OxygenCapacityUpgradeT2
     |   |   |-- OxygenCapacityUpgradeT3
     |   |   |-- SpaceKnife
-    |   |   `-- EnergyRifle
+    |   |   |-- EnergyRifle
+    |   |   `-- RepairHammer
     |   `-- WorldItems
     |       |-- EmergencyFuelCell
     |       |-- RationBar
@@ -51,7 +52,8 @@ asset intentionally stops mining initialization with one aggregated error.
 Every template under `ItemModels.Tools` must be a `Tool` with a direct
 `BasePart` or `MeshPart` child named `Handle`. This includes the starter
 `Pickaxe`, all Lunar Bracelet and Lunar Tech Pickaxe tiers, all Oxygen Capacity
-Upgrade tiers, `SpaceKnife`, and `EnergyRifle`. Set held orientation with the
+Upgrade tiers, `SpaceKnife`, `EnergyRifle` and `RepairHammer` (added 2026-11-15,
+[brief](assets/repair-hammer.md)). Set held orientation with the
 Tool's `Grip` properties. Extra physical parts are welded to `Handle` when the
 Tool is cloned.
 

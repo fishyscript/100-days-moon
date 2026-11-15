@@ -4985,3 +4985,39 @@ controls spec decision, then the raid pacing measurement.
   4. Merge `refs/heads/claude/repair-hammer` into the dev branch (fast-forward from 799ee2e).
 - **Open:** `MINING` vs `SUIT` for the menu tab; whether the cyan window needs a Neon part;
   map Coal capacity for a full crew with 2 more Coal each.
+
+### Repair Hammer, continued (2026-11-15, same session)
+
+- **Asset:** the human approved the sample ("Looks right") and uploaded it (asset
+  111447222130035; the first try failed with HTTP 401 because my example kept the `< >` round the
+  key). Installed as `ServerStorage.Assets.ItemModels.Tools.RepairHammer` in the Team Create game
+  place, with a rebuilt SurfaceAppearance (the import's EmissiveMap pointed at a missing asset and
+  blocked the textures) ([brief](assets/repair-hammer.md#status-2026-11-15)).
+- **Studio** (game place, Rojo on this worktree's 34880, fast mode, solo):
+  - `SkipOpening` → `CraftAndUse:0` (bracelet) → `CraftAndUse:12`: `HasRepairHammer` true, stock
+    1 → 0, the 2 Coal spent; a second `CraftAndUse:12` was refused (`CannotReceive`) before any
+    material changed.
+  - `DrainShield` → `RepairGenerator:10` added 112.5 of 250 (4.5 %/s) and ended critical; the same
+    10 s by hand added 37.5. Three times faster.
+  - The real menu: after `DeliverCoal:2`, the Repair Hammer row read Ready to Craft (Coal 3/2,
+    1 left); E crafted it (Coal 3 → 1, stock 1 → 0, the hammer on the plate). An owned hammer
+    reads "Already Owned" with an "Owned" button.
+  - Phone metrics (`FabricatorUI.Main` at 844×390): the hammer's title, type, description,
+    stock, unlock and Coal rows fit.
+  - Death: `HasRepairHammer` true → false the moment `IsAlive` dropped.
+  - Console: no errors or warnings from the hammer code after the SurfaceAppearance fix.
+  - **Not checked:** pressing Use by hand on the plate (the scripted first-person camera couldn't
+    aim at it; the server path is the one `CraftAndUse` ran), real touch, two players, the cyan
+    window in game lighting.
+  - A fast-mode raid destroyed the generator during one menu check and lost the run, as designed.
+- **Also seen, not mine:** `SkipOpening` times out in Blackout when `StudioPlayRunIntro` is on (the
+  intro runs about 60 s); wait for `RunIntroState=Finished` first. The fabricator row icon falls back
+  to the bracelet icon: `HUDConfig` `itemIcons` has no hammer icon (UI artist).
+- **Status:** done, committed on `claude/repair-hammer`, not pushed or merged. The Tool template is
+  in the Team Create place; it reaches the live game when the place is published.
+- **Next steps:**
+  1. Human: switch the game Studio's Rojo back to 34876 (or merge the branch into the dev branch,
+     a fast-forward, and keep using the shared checkout's server). The 34880 server stops when this
+     session ends.
+  2. UI artist: a white hammer icon for `HUDConfig` `itemIcons.RepairHammer`.
+  3. Lobby Index model for the hammer via the index dump tools (the lobby shows an empty viewport).

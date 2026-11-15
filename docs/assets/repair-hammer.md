@@ -13,8 +13,23 @@ is never held, so no grip pose matters (task brief, chat 2026-11-15).
 ## Status (2026-11-15)
 
 **Look approved** by the human in chat on 2026-11-15 ("Looks right"), with the sage cheek
-panels as rendered. Modeled and exported (FBX + GLB). Not uploaded, not in Studio, **no asset
-ID yet**. Script:
+panels as rendered. **Uploaded and installed in the game dev place** the same day:
+
+- Open Cloud Model asset **111447222130035** (`tools/model-install/uploaded-assets.json`,
+  uploaded by the human with `--only RepairHammer`). Inside: one MeshPart `Handle`, mesh
+  `rbxassetid://121154788199454`, with a SurfaceAppearance (ColorMap `108854526019673`,
+  MetalnessMap `129959946373262`, RoughnessMap `73015933928067`).
+- Installed by Claude through the Studio MCP as the Tool
+  `ServerStorage.Assets.ItemModels.Tools.RepairHammer` in the Team Create "Game" place
+  (114300851838412): the `Handle` scaled ×0.01 from Open Cloud's centimetre import to
+  0.318 × 2.760 × 1.161 studs, CollisionFidelity Box after parenting, `CanBeDropped` false,
+  attribute `SourceAssetId`. It lives in the place, like the other tool templates
+  ([ITEM_MODELS](../ITEM_MODELS.md)), not in Rojo.
+- **Emissive fix:** the import gave the SurfaceAppearance an EmissiveMap of `rbxassetid://5`,
+  which doesn't exist, so Studio refused to build the PBR textures ("Unable to generate …
+  SurfaceAppearance", "Failed to upload TexturePack"). EmissiveMap isn't scriptable, so the
+  SurfaceAppearance was rebuilt with only the three maps above; the errors stopped. A
+  re-upload needs the same fix, or an FBX exported without the emissive texture. Script:
 [build.py](../../assets/models/repair-hammer/build.py). Renders:
 [repair-hammer-sheet.png](../../assets/models/repair-hammer/repair-hammer-sheet.png) (front,
 side, top, three-quarter, head close-up, unlit palette, hotbar sizes, scale against the
@@ -126,7 +141,9 @@ python -B assets/models/poi-kit/run_build.py assets/models/repair-hammer/build.p
 
 ## Open questions
 
-- How the texture maps get into Studio (above), and whether the glow window needs Neon.
+- Whether the cyan window reads in game without a Neon part (verify on a phone). The
+  colours in normal game lighting weren't judged closely: the build-plate view was blocked by
+  the fabricator arms in a scripted first-person session.
 - `Machined` is derived, not sampled from a reference `(verify)`.
 - Upload: `tools/model-install/upload_fbx_open_cloud.py` lists this FBX as `RepairHammer`
   (added 2026-11-15), so `--only RepairHammer` uploads it once the look is approved.

@@ -99,7 +99,8 @@
   "sfx/intro_chase_flyby": "6844fef697ce675732db3dddd696ed442523a765ba24d420b608a03466afd5fb",
   "sfx/intro_cabin_hum": "287f989579a123655b904aaba70d2889c7f89be952997a717db6babc3fc7e227",
   "sfx/intro_crash_impact": "318ea585a2f08a6cae9f03581ca67d057aa072112e2b7cc10c79293880f42f23",
-  "Cabin_Selene12": "b57a01107a2416f6e8b568f0ad3eafb8c5538edc463bd01ece9ce591e7728f30"
+  "Cabin_Selene12": "b57a01107a2416f6e8b568f0ad3eafb8c5538edc463bd01ece9ce591e7728f30",
+  "RepairHammer": "5056e958bb1be169ed24d505e40c67e85d94be17f69eed6d4886e078369c4a58"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -180,5 +181,6 @@
   "sfx/intro_crash_impact": "135704439051544"
  },
  "Shuttle_Selene12": "107081871974625",
- "Cabin_Selene12": "82523748447035"
+ "Cabin_Selene12": "82523748447035",
+ "RepairHammer": "111447222130035"
 }

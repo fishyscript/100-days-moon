@@ -20,7 +20,7 @@ States include `Stranded`, `Ragdolled`, `Stored`, `Recovering` and `Delivered`. 
 
 ## Config
 
-`GameConfig.RESCUE` supplies counts (seven since 2026-11-14; was ten), prompt hold/range/tolerance, carry clearance, delivery timing, reward (currently 25 Stardust), invulnerability, patrol/path limits, animations, audio/particles/speech, feedback and client `HEAD_TRACK_*` settings. Server validation remains active even though `PROMPT_REQUIRES_LINE_OF_SIGHT` is false for prompt presentation. Client styling additionally uses `MoonUIConfig`, `MoonPresentation` and `HUD.LUNAR_STYLE.ASSETS.DIAL_FILL`. Sources: [GameConfig](../../src/shared/Config/GameConfig.luau), [server](../../src/server/Systems/RescueSystem.luau), [prompt UI](../../src/client/Controllers/RescueUIController.luau), [astronaut client](../../src/client/Controllers/AstronautController.luau).
+`GameConfig.RESCUE` supplies counts (seven since 2026-11-14; was ten), prompt hold/range/tolerance, carry clearance, delivery timing, reward (currently 25 Stardust), invulnerability, patrol/path limits, animations, audio/particles/speech, feedback and client `HEAD_TRACK_*` settings. Server validation remains active even though `PROMPT_REQUIRES_LINE_OF_SIGHT` is false for prompt presentation. Client styling uses `HUDConfig.RESCUE_PROMPT` and `HUD.LUNAR_STYLE.ASSETS.DIAL_FILL` (the white HUD prompt since 2026-11-15; see below). Sources: [GameConfig](../../src/shared/Config/GameConfig.luau), [server](../../src/server/Systems/RescueSystem.luau), [prompt UI](../../src/client/Controllers/RescueUIController.luau), [astronaut client](../../src/client/Controllers/AstronautController.luau).
 
 ## Known issues
 
@@ -55,3 +55,30 @@ level 4", "yes down to 7").
   session.
 - **Known limit:** `findTutorialMarker` uses the shield centre while placement uses the
   manifest centre. They agree today because level 2 has one astronaut.
+
+## White HUD prompt (2026-11-15)
+
+From the approved [fabricator v3 Figma draft](../specs/fabricator-menu-v3.md#figma-draft-2026-11-15),
+which took over the 2026-11-14 request to replace the old blue Moon card. A Claude subagent built it
+in the fabricator v3 session. Presentation only: holds, inputs and server checks are unchanged.
+- **Card:** `MoonRescuePrompt` (300 x 96 px) is now the HUD item-tag card: black at transparency 0.4,
+  corner 10, a thin white edge.
+- **Hold ring:** a white track and a green hold fill (the same two-half sweep and ring image), with
+  a light key cap in the middle: `E`, a round gamepad button, or a `TAP` pill on touch.
+- **Text:**
+  - Title ("Rescue") and Detail ("Stranded Astronaut") are the prompt text in Title Case, with the
+    HUD brush line between them.
+  - Status reads "Hold to Rescue", then "Rescuing…" with a green dot.
+- **Speech card:** `RescueSpeech` uses the same card surface, with white Inter Semi Bold text.
+- **Names kept:** `RescueCard`, `HoldProgress`, `InputGlyph`, `Title`, `Detail`, `Status`.
+- **Config:** every size, colour and line of copy is in `HUDConfig.RESCUE_PROMPT`
+  ([HUDConfig](../../src/shared/Config/HUDConfig.luau)).
+- **Tests:** [rescue-prompt-tests](../../tools/hud/rescue-prompt-tests.luau), run by
+  `node tools/hud/run-rescue-prompt-tests.mjs` (85 assertions):
+  - the look for each input;
+  - the hold tween and the ring sweep;
+  - release, and touch and mouse holds;
+  - cleanup, and the speech card.
+- **Not checked in Studio:** prompts never show on a locked Studio screen (see
+  [StudioDebugHook](StudioDebugHook.md#openfabricator-2026-11-15)), so the card hasn't been seen on a
+  device yet (verify), and neither has the width of the touch pill.

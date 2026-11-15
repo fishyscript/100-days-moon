@@ -888,6 +888,85 @@ return table.freeze({
 			CLOSE = table.freeze({ DURATION = 0.1, STYLE = "Quad", DIRECTION = "In" }),
 		}),
 	}),
+	-- The stranded-astronaut Rescue prompt and its speech card (RescueUIController), from the
+	-- Figma component Rescue/Prompt (file 8qCmbehUiwvtTiMoKdqDqU, node 220:6955, approved
+	-- 2026-11-15). Pixel values are BillboardGui offsets, the same at every screen size.
+	RESCUE_PROMPT = table.freeze({
+		FONT_ASSET = "rbxassetid://12187365364",
+		STUDS_OFFSET_Y = 3.2,
+		TEXT_COLOR = table.freeze({ R = 255, G = 255, B = 255 }),
+		-- The item tag's card: black, radius 10, a faint white inner edge.
+		CARD = table.freeze({
+			WIDTH_PIXELS = 300,
+			HEIGHT_PIXELS = 96,
+			COLOR = table.freeze({ R = 0, G = 0, B = 0 }),
+			BACKGROUND_TRANSPARENCY = 0.4,
+			CORNER_PIXELS = 10,
+			STROKE_COLOR = table.freeze({ R = 255, G = 255, B = 255 }),
+			STROKE_TRANSPARENCY = 0.85,
+			STROKE_THICKNESS = 1,
+		}),
+		-- The hold ring; the fill sweeps over the track only while the prompt is held.
+		RING = table.freeze({
+			X_PIXELS = 16,
+			Y_PIXELS = 16,
+			SIZE_PIXELS = 64,
+			TRACK_COLOR = table.freeze({ R = 255, G = 255, B = 255 }),
+			TRACK_TRANSPARENCY = 0.65,
+			FILL_COLOR = table.freeze({ R = 93, G = 255, B = 5 }),
+		}),
+		-- The input glyph's light key cap, centred in the ring. Touch shows TAP on a pill
+		-- sized to the text.
+		KEY_CAP = table.freeze({
+			SIZE_PIXELS = 30,
+			COLOR = table.freeze({ R = 255, G = 255, B = 255 }),
+			BACKGROUND_TRANSPARENCY = 0.1,
+			CORNER_PIXELS = 6,
+			GAMEPAD_CORNER_PIXELS = 15,
+			TEXT_COLOR = table.freeze({ R = 45, G = 45, B = 44 }),
+			TEXT_SIZE = 18,
+			TOUCH_TEXT_SIZE = 13,
+			TOUCH_HEIGHT_PIXELS = 24,
+			TOUCH_PADDING_PIXELS = 6,
+		}),
+		-- Text column: Title, Divider, Detail and the status row share this left edge.
+		TEXT_X_PIXELS = 94,
+		TEXT_RIGHT_PADDING_PIXELS = 16,
+		TITLE = table.freeze({ Y_PIXELS = 12, HEIGHT_PIXELS = 29, TEXT_SIZE = 24 }),
+		DIVIDER = table.freeze({
+			IMAGE = "rbxassetid://81067042279771",
+			Y_PIXELS = 43,
+			WIDTH_PIXELS = 150,
+			HEIGHT_PIXELS = 5,
+			COLOR = table.freeze({ R = 255, G = 255, B = 255 }),
+			TRANSPARENCY = 0,
+		}),
+		DETAIL = table.freeze({ Y_PIXELS = 50, HEIGHT_PIXELS = 17, TEXT_SIZE = 14, TEXT_TRANSPARENCY = 0.15 }),
+		-- The status row: a green dot (only while holding), then the status text.
+		STATUS = table.freeze({
+			Y_PIXELS = 70,
+			HEIGHT_PIXELS = 16,
+			TEXT_SIZE = 13,
+			GAP_PIXELS = 6,
+			DOT_PIXELS = 9,
+			DOT_COLOR = table.freeze({ R = 93, G = 255, B = 5 }),
+		}),
+		-- Draw order among siblings (the BillboardGui uses Sibling ZIndexBehavior). The hold
+		-- button sits over the whole card so a tap or click anywhere on it holds the prompt.
+		Z = table.freeze({ TRACK = 1, FILL = 2, KEY_CAP = 3, HOLD_BUTTON = 10 }),
+		COPY = table.freeze({
+			STATUS_IDLE = "Hold to Rescue",
+			STATUS_HOLDING = "Rescuing\u{2026}",
+			TOUCH_GLYPH = "TAP",
+		}),
+		-- The rescued astronaut's text-only speech card, on the same card surface.
+		SPEECH = table.freeze({
+			WIDTH_PIXELS = 260,
+			HEIGHT_PIXELS = 72,
+			TEXT_SIZE = 14,
+			PADDING_X_PIXELS = 18,
+		}),
+	}),
 	NOTIFICATIONS = table.freeze({
 		TEXT_NAME = "TaskT",
 		MARK_NAME = "MarkH",

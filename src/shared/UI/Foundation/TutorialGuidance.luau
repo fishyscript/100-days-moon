@@ -596,18 +596,23 @@ local function getCraftingControl(recipe: CraftingCatalog.RecipeDefinition): Gui
 	if localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) ~= true then
 		return nil
 	end
+	-- Fabricator menu v3: the recipe's card in the open level's grid, Craft once it is
+	-- selected, or its level tab while another level is open.
 	local gui = playerGui:FindFirstChild(GameConfig.CRAFTING.MENU.SCREEN_GUI_NAME)
 	local main = if gui then gui:FindFirstChild("Main") else nil
-	local list = if main then main:FindFirstChild("ListF") else nil
-	local scroller = if list then list:FindFirstChild("ScrollingFrame") else nil
+	local grid = if main then main:FindFirstChild("GridF") else nil
+	local scroller = if grid then grid:FindFirstChild("ScrollingFrame") else nil
 	local row = if scroller then scroller:FindFirstChild(recipe.id) else nil
-	if row == nil or not row:IsA("GuiObject") or row:GetAttribute("RecipeId") ~= recipe.id then
-		return nil
+	if row == nil or not row:IsA("GuiObject") or row:GetAttribute("RecipeId") ~= recipe.id or not row.Visible then
+		local levels = if main then main:FindFirstChild("LevelsF") else nil
+		local tabs = if levels then levels:FindFirstChild("ListH") else nil
+		local tab = if tabs then tabs:FindFirstChild(`Level{recipe.requiredShieldLevel}`) else nil
+		return if tab and tab:IsA("GuiObject") and isGuidanceControlAvailable(tab) then tab else nil
 	end
 	local selected = row:FindFirstChild("Selected")
 	if selected and selected:IsA("GuiObject") and selected.Visible then
-		local buttons = if main then main:FindFirstChild("BottomButtons") else nil
-		local craftButton = if buttons then buttons:FindFirstChild("CraftB") else nil
+		local details = if main then main:FindFirstChild("DetailsF") else nil
+		local craftButton = if details then details:FindFirstChild("CraftB") else nil
 		if craftButton and craftButton:IsA("GuiObject") and isGuidanceControlAvailable(craftButton) then
 			return craftButton
 		end
@@ -703,7 +708,10 @@ local function resolveTarget(
 				instance = nil,
 				label = recipe.displayName,
 				detail = if assistanceTier >= 3 and focus ~= nil
-					then if focus.Name == "CraftB" then "CRAFT SPACE KNIFE" else "SELECT SPACE KNIFE"
+					then if focus.Name == "CraftB"
+						then "CRAFT SPACE KNIFE"
+						elseif focus:GetAttribute("Level") ~= nil then `OPEN LEVEL {recipe.requiredShieldLevel}`
+						else "SELECT SPACE KNIFE"
 					else if missingCount > 0 then `NEED {missingText}` else "READY TO FABRICATE",
 				focus = focus,
 				iconIndex = 5,

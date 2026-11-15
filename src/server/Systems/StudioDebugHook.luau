@@ -13,6 +13,7 @@ local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntak
 local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local CraftingSystem = require(script.Parent.CraftingSystem)
+local CraftingFlowSystem = require(script.Parent.CraftingFlowSystem)
 local DayCycle = require(script.Parent.DayCycle)
 local LootCacheSystem = require(script.Parent.LootCacheSystem)
 local EnemySystem = require(script.Parent.EnemySystem)
@@ -886,6 +887,23 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 		return `Added={math.floor(added + 0.5)}:Health={math.floor(ShieldGenerator.GetHealth() + 0.5)}:Critical={ShieldGenerator.IsCritical()}`
 	elseif command.verb == "CraftAndUse" then
 		return craftAndUse(job, command.argument :: number)
+	elseif command.verb == "OpenFabricator" then
+		-- The real crafting session for the first living participant: the fabricator menu opens
+		-- on their client (the prompt never shows on a locked Studio screen).
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		local operator: Player? = nil
+		for _, player in Players:GetPlayers() do
+			if RunState.IsPlayerAliveInRun(player) then
+				operator = player
+				break
+			end
+		end
+		assert(operator, "NoLivingParticipant")
+		assert(CraftingFlowSystem.StudioBeginSession(operator :: Player), "SessionRefused")
+		return "SessionOpen"
 	elseif command.verb == "SkipIntro" then
 		assert(RunIntroSystem.StudioSkip(), "IntroSkipRefused")
 		return "IntroSkipped"

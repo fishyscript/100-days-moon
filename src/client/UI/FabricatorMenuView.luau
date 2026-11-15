@@ -1,10 +1,14 @@
 --!strict
+-- Paints the fabricator menu v3 (FabricatorMenuLayout) from a snapshot built by
+-- CraftingUIController: the resource bar, level tabs, the open level's cards, the details
+-- card, Craft and Exit. Input comes back through the callbacks; rules stay in
+-- FabricatorMenuRules and the server.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
-local Config = require(ReplicatedStorage.Shared.Config.GameConfig).CRAFTING.MENU
-local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local Crafting = require(ReplicatedStorage.Shared.Config.GameConfig).CRAFTING
+local Config = Crafting.MENU
 local Rules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local Layout = require(script.Parent.FabricatorMenuLayout)
@@ -12,15 +16,17 @@ local Reveal = require(script.Parent.FabricatorMenuReveal)
 local GuidanceChevron = require(script.Parent.GuidanceChevron)
 
 export type Snapshot = {
-	groups: { Rules.Group },
+	levels: { Rules.Level },
+	level: number,
 	selectedRecipeId: string?,
 	craftState: Rules.CraftState?,
-	materials: { Rules.MaterialRow },
-	filter: string?,
+	costs: { Rules.MaterialRow },
+	resources: { Rules.ResourceRow },
+	onboarding: boolean,
 }
 export type Callbacks = {
+	selectLevel: (number) -> (),
 	selectRecipe: (string) -> (),
-	filter: (string) -> (),
 	craft: () -> (),
 	back: () -> (),
 	reject: (string) -> (),
@@ -28,30 +34,44 @@ export type Callbacks = {
 export type View = {
 	Render: (self: View, snapshot: Snapshot) -> (),
 	SetVisible: (self: View, visible: boolean, quiet: boolean?) -> (),
-	Activate: (self: View, intent: string, recipeId: string?) -> (),
+	Activate: (self: View, intent: string, id: (string | number)?) -> (),
 	Reject: (self: View) -> (),
 	Accept: (self: View) -> (),
-	-- Points at the status pill (what the selected recipe is missing) once the menu is open.
+	-- Points at what the selected recipe is missing (its first red cost row) once the menu is open.
 	Spotlight: (self: View) -> (),
 	Destroy: (self: View) -> (),
 }
 local MenuView = {}
 
+local DIM_MARKS = { Lock = true, Stock = true, Owned = true, Tier = true }
+
+local function itemIcon(recipe: Rules.Recipe): string
+	local icons: { [string]: string } = Config.UI.ICONS.ITEMS
+	return icons[recipe.outputItemType] or Config.UI.ICONS.FALLBACK_ITEM
+end
+local function materialIcon(id: string): string
+	local icons: { [string]: string } = Config.UI.ICONS.MATERIALS
+	return icons[id] or ""
+end
+
 function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 	local gui = layout.gui
 	assert(gui.Parent == Players.LocalPlayer:FindFirstChild("PlayerGui"), "Bind the PlayerGui runtime layout only")
-	local colors, art = Config.UI.COLORS, Config.UI.ASSETS
+	local ui, colors, copy = Config.UI, Config.UI.COLORS, Config.TEXT
 	local motion = Reveal.new(gui, Config)
 	local connections: { RBXScriptConnection } = {}
-	local rows: { [string]: Layout.Item } = {}
-	local headers: { [string]: Layout.Header } = {}
-	local materials: { [string]: Layout.Material } = {}
+	local cards: { [string]: Layout.Card } = {}
+	local resources: { [string]: Layout.Resource } = {}
+	local costs: { [string]: Layout.Cost } = {}
 	local current: Snapshot? = nil
 	local visible, interactive, destroyed, opening = false, false, false, false
 	local pendingRender = false
 	local revision = 0
 	local spotlightRevision = 0
 	local spotlightPending = false
+	-- True while the open reveal still slides the panels in; the spotlight waits for it, since
+	-- its pointer is placed once from the target's on-screen position.
+	local revealing = false
 	local spotlightPointer: GuidanceChevron.Chevron? = nil
 	local function stopSpotlight(): ()
 		spotlightRevision += 1
@@ -62,22 +82,34 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			GuidanceChevron.Destroy(pointer)
 		end
 	end
-	-- The status pill names the first missing material. It flashes with the menu's own alpha
-	-- pulse (which honours reduced motion and keeps the artist's colours and layout), and a
-	-- guidance chevron under it points up at it, then goes after POINTER_SECONDS.
+	-- The first short cost row names what is missing; with nothing short, Craft.
+	local function spotlightTarget(): GuiObject
+		if current then
+			for _, material in current.costs do
+				local row = costs[material.id]
+				if not material.enough and row and row.root.Visible then
+					return row.root
+				end
+			end
+		end
+		return layout.craft
+	end
+	-- The target flashes with the menu's own alpha pulse (it honours reduced motion and keeps
+	-- the layout's colours), and a guidance chevron to its left points at it, then goes after
+	-- POINTER_SECONDS.
 	local function runSpotlight(): ()
 		stopSpotlight()
-		local pill = layout.status.Parent
-		if destroyed or not visible or pill == nil or not pill:IsA("GuiObject") then
+		if destroyed or not visible then
 			return
 		end
+		local target = spotlightTarget()
 		local token = spotlightRevision
 		local spot = Config.SPOTLIGHT
 		local reduced = Players.LocalPlayer:GetAttribute("ReducedHudMotion") == true
 		for index = 0, spot.PULSE_REPEATS - 1 do
 			task.delay(index * spot.PULSE_INTERVAL_SECONDS, function(): ()
 				if token == spotlightRevision and not destroyed and visible then
-					motion:Pulse(pill, nil, spot.PULSE_SECONDS)
+					motion:Pulse(target, nil, spot.PULSE_SECONDS)
 				end
 			end)
 		end
@@ -86,15 +118,12 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			size = spot.POINTER_SIZE_PIXELS,
 			zIndex = spot.POINTER_Z_INDEX,
 		})
-		-- The art points right; -90 points it up at the pill.
-		pointer.arrow.Rotation = -90
-		local below = pill.AbsolutePosition
+		-- The art points right, at the target.
+		pointer.arrow.Rotation = 0
+		local beside = target.AbsolutePosition
 			- gui.AbsolutePosition
-			+ Vector2.new(
-				pill.AbsoluteSize.X * 0.5,
-				pill.AbsoluteSize.Y + spot.POINTER_GAP_PIXELS + spot.POINTER_SIZE_PIXELS * 0.5
-			)
-		pointer.root.Position = UDim2.fromOffset(below.X, below.Y)
+			+ Vector2.new(-spot.POINTER_GAP_PIXELS - spot.POINTER_SIZE_PIXELS * 0.5, target.AbsoluteSize.Y * 0.5)
+		pointer.root.Position = UDim2.fromOffset(beside.X, beside.Y)
 		pointer.root.Parent = gui
 		GuidanceChevron.SetNudging(pointer, not reduced)
 		spotlightPointer = pointer
@@ -108,31 +137,31 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 	local moved: { [InputObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 	local view: View
 	local function hints(): ()
-		layout.backText.Text = Layout.InputLabel(UserInputService.PreferredInput, "BACK", Config)
+		layout.exitText.Text = Layout.InputLabel(UserInputService.PreferredInput, "EXIT", Config)
 		local state = if current then current.craftState else nil
 		layout.craftText.Text = if state and state.state ~= "Ready"
 			then Layout.DisplayCopy(state.label)
 			else Layout.InputLabel(UserInputService.PreferredInput, "CRAFT", Config)
 	end
-	local function paintButton(): ()
+	local function paintButtons(): ()
 		local state = if current then current.craftState else nil
 		hints()
 		layout.craft:SetAttribute("CraftState", if state then state.state else "")
-		layout.craft.Interactable, layout.back.Interactable = interactive and state ~= nil, interactive
+		layout.craft.Interactable, layout.exit.Interactable = interactive and state ~= nil, interactive
 		motion:CraftState(
 			layout.craft,
 			layout.craftText,
 			state ~= nil and state.state == "Ready",
 			state ~= nil and state.state == "RequestInFlight"
 		)
-		for _, button in layout.filters do
-			button.Interactable = interactive
+		for _, tab in layout.tabs do
+			tab.root.Interactable = interactive
 		end
-		for _, row in rows do
-			row.root.Interactable = interactive
+		for _, card in cards do
+			card.root.Interactable = interactive
 		end
 	end
-	local function bind(button: GuiButton, intent: string, id: string?, visual: GuiObject?): ()
+	local function bind(button: GuiButton, intent: string, id: (string | number)?, visual: GuiObject?): ()
 		motion:BindButton(button, visual)
 		table.insert(
 			connections,
@@ -155,130 +184,148 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			end)
 		)
 	end
-	local function renderRows(snapshot: Snapshot): ()
-		for _, row in rows do
+	local function openLevel(snapshot: Snapshot): Rules.Level?
+		for _, level in snapshot.levels do
+			if level.level == snapshot.level then
+				return level
+			end
+		end
+		return nil
+	end
+	local function renderResources(snapshot: Snapshot): ()
+		for _, row in resources do
 			row.root.Visible = false
 		end
-		for _, header in headers do
-			header.root.Visible = false
-		end
-		local order = 0
-		for _, group in snapshot.groups do
-			order += 1
-			local header = headers[group.id]
-			if not header then
-				header = layout.NewHeader("Category_" .. group.id)
-				headers[group.id] = header
+		for index, resource in snapshot.resources do
+			local row = resources[resource.id]
+			if not row then
+				row = layout.NewResource(resource.id)
+				resources[resource.id] = row
 			end
-			header.root.Visible, header.root.LayoutOrder, header.text.Text =
-				true, order, string.gsub(Layout.DisplayCopy(group.title), ".", "%0" .. Config.TEXT.HEADER_SPACING)
-			header.root:SetAttribute("CategoryId", group.id)
-			for _, item in group.rows do
-				order += 1
-				local id = item.recipe.id
-				local row = rows[id]
-				if not row then
-					local created = layout.NewItem(id)
-					rows[id] = created
-					created.root:SetAttribute("RecipeId", id)
-					bind(created.root, "Select", id, created.card)
-					row = created
-				end
-				row.root.Visible, row.root.LayoutOrder = true, order
-				row.root:SetAttribute("MarkKind", item.mark.kind)
-				local active = id == snapshot.selectedRecipeId
-				row.selected.Visible = active
-				row.card.BackgroundColor3 = if active then colors.WHITE else colors.BLACK
-				row.card.BackgroundTransparency = if active
-					then Config.UI.ALPHA.ROW_SELECTED
-					else Config.UI.ALPHA.ROW_IDLE
-				row.stroke.Thickness = if active then Config.UI.SELECTED_STROKE else Config.UI.ROW_STROKE
-				row.name.Text = Config.TEXT.RECIPE_NAMES[id] or item.recipe.displayName
-				row.root:SetAttribute("DisplayName", row.name.Text)
-				row.name.TextColor3, row.icon.ImageColor3 =
-					if active then colors.DARK else colors.WHITE, if active then colors.DARK else colors.WHITE
-				-- Recharge artwork has not been visually verified offline: use the approved bracelet fallback.
-				row.icon.Image = if string.find(item.recipe.outputItemType, "OxygenCapacity", 1, true)
-					then art.OXYGEN
-					else HUDConfig.HOTBAR.ITEM_ICONS[item.recipe.outputItemType]
-						or HUDConfig.HOTBAR.ITEM_ICONS.LunarBraceletT1
-				-- The selected row stays fully readable; its mark still says why it is unavailable.
-				local dim = if not active and (item.mark.kind == "Lock" or item.mark.kind == "Stock")
-					then Config.UI.ALPHA.DISABLED
-					else 0
-				row.name.TextTransparency, row.icon.ImageTransparency = dim, dim
-				row.stroke.Transparency = if active
-					then 0
-					elseif dim > 0 then Config.UI.ALPHA.FRAME_DIM
-					else Config.UI.ALPHA.FRAME
-				row.dot.Visible = item.mark.kind == "Ready"
-				row.markText.Text = if item.mark.kind == "Ready"
-					then ""
-					else (if item.mark.kind == "Lock" then Config.TEXT.LOCK_PREFIX else "") .. Layout.DisplayCopy(
-						item.mark.text
-					)
-				row.markText.TextTransparency = if item.mark.kind == "Lock" and not active
-					then Config.UI.ALPHA.TEXT_SOFT
-					else 0
-				row.markText.TextColor3 = if item.mark.kind == "Stock"
-					then colors.RED
-					elseif active then colors.DARK
-					else colors.WHITE
-			end
-		end
-		for id, button in layout.filters do
-			local active = id == (snapshot.filter or "ALL")
-			local card = button:FindFirstChild("Card") :: Frame
-			card.BackgroundColor3 = if active then colors.WHITE else colors.BLACK
-			card.BackgroundTransparency = if active then Config.UI.ALPHA.ROW_SELECTED else Config.UI.ALPHA.ROW_IDLE;
-			(card:FindFirstChildOfClass("UIStroke") :: UIStroke).Transparency = if active
-				then 0
-				else Config.UI.ALPHA.FRAME;
-			(card:FindFirstChild("T") :: TextLabel).TextColor3 = if active then colors.DARK else colors.WHITE
+			row.root.Visible, row.root.LayoutOrder = true, index
+			row.icon.Image = materialIcon(resource.id)
+			-- An undiscovered material shows as a black silhouette, like the Index.
+			row.icon.ImageColor3 = if resource.discovered then colors.WHITE else colors.BLACK
+			row.name.Text = resource.name
+			row.count.Text = tostring(resource.count)
 		end
 	end
-	local function renderDetails(snapshot: Snapshot): ()
+	local function renderTabs(snapshot: Snapshot): ()
+		for index, tab in layout.tabs do
+			local level = snapshot.levels[index]
+			local active = index == snapshot.level
+			local locked = level == nil or not level.unlocked
+			local count = if level then #level.rows else 0
+			tab.root:SetAttribute("Locked", locked)
+			tab.card.BackgroundColor3 = if active then colors.WHITE else colors.BLACK
+			tab.card.BackgroundTransparency = if active then ui.ALPHA.ROW_SELECTED else ui.ALPHA.ROW_IDLE
+			tab.stroke.Thickness = if active then ui.SELECTED_STROKE else ui.ROW_STROKE
+			tab.stroke.Transparency = if active then 0 elseif locked then ui.ALPHA.FRAME_DIM else ui.ALPHA.FRAME
+			tab.level.Text = string.format(copy.LEVEL_NAME, index)
+			tab.sub.Text = if locked
+				then copy.LEVEL_LOCKED
+				elseif count == 1 then copy.LEVEL_ITEM
+				else string.format(copy.LEVEL_ITEMS, count)
+			local textColor = if active then colors.DARK else colors.WHITE
+			tab.level.TextColor3, tab.sub.TextColor3 = textColor, textColor
+			tab.level.TextTransparency = if locked and not active then ui.ALPHA.TEXT_DIM else 0
+			tab.sub.TextTransparency = if active then 0 elseif locked then ui.ALPHA.TEXT_DIM else ui.ALPHA.TEXT_SOFT
+			tab.dot.Visible = not locked and level ~= nil and level.readyCount > 0
+			tab.lock.Visible = locked and not active
+			tab.lock.ImageTransparency = ui.ALPHA.TEXT_DIM
+		end
+	end
+	local function renderCards(snapshot: Snapshot, level: Rules.Level?): ()
+		for _, card in cards do
+			card.root.Visible = false
+		end
+		local locked = level == nil or not level.unlocked
+		layout.gridTitle.Text = string.format(copy.GRID_TITLE, snapshot.level)
+		layout.gridSub.Text = if locked
+			then string.format(copy.GRID_SUBTITLE_LOCKED, snapshot.level)
+			elseif snapshot.onboarding then copy.GRID_SUBTITLE_ONBOARDING
+			else copy.GRID_SUBTITLE
+		if level == nil then
+			return
+		end
+		for index, item in level.rows do
+			local id = item.recipe.id
+			local card = cards[id]
+			if not card then
+				local created = layout.NewCard(id)
+				cards[id] = created
+				created.root:SetAttribute("RecipeId", id)
+				bind(created.root, "Select", id, created.card)
+				card = created
+			end
+			card.root.Visible, card.root.LayoutOrder = true, index
+			card.root:SetAttribute("MarkKind", item.mark.kind)
+			local active = id == snapshot.selectedRecipeId
+			-- The selected card stays fully readable; its tag still says why it is unavailable.
+			local dim = not active and DIM_MARKS[item.mark.kind] == true
+			card.selected.Visible = active
+			card.card.BackgroundColor3 = if active then colors.WHITE else colors.BLACK
+			card.card.BackgroundTransparency = if active then ui.ALPHA.ROW_SELECTED else ui.ALPHA.ROW_IDLE
+			card.stroke.Thickness = if active then ui.SELECTED_STROKE else ui.ROW_STROKE
+			card.stroke.Transparency = if active then 0 elseif dim then ui.ALPHA.FRAME_DIM else ui.ALPHA.FRAME
+			card.model.BackgroundColor3 = if active then colors.BLACK else colors.WHITE
+			card.model.BackgroundTransparency = if active
+				then ui.ALPHA.MODEL_SELECTED
+				elseif dim then ui.ALPHA.MODEL_DIM
+				else ui.ALPHA.MODEL_IDLE
+			card.icon.Image = itemIcon(item.recipe)
+			card.icon.ImageTransparency = if dim then ui.ALPHA.DISABLED else 0
+			card.name.Text = copy.RECIPE_NAMES[id] or Layout.DisplayCopy(item.recipe.displayName)
+			card.name.TextColor3 = if active then colors.DARK else colors.WHITE
+			card.name.TextTransparency = if dim then ui.ALPHA.TEXT_DIM else 0
+			card.dot.Visible = item.mark.kind == "Ready"
+			local tagged = item.mark.kind ~= "Ready" and item.mark.kind ~= "None"
+			card.tag.Visible = tagged
+			card.tagText.Text = if tagged then Layout.DisplayCopy(item.mark.text) else ""
+			card.tagText.TextColor3 = if item.mark.kind == "Stock" then colors.RED else colors.WHITE
+		end
+	end
+	local function renderDetails(snapshot: Snapshot, level: Rules.Level?): ()
 		local selected: Rules.Row? = nil
-		for _, group in snapshot.groups do
-			for _, row in group.rows do
+		if level then
+			for _, row in level.rows do
 				if row.recipe.id == snapshot.selectedRecipeId then
 					selected = row
 				end
 			end
 		end
-		layout.title.Text = if selected then string.upper(selected.recipe.displayName) else ""
-		layout.kind.Text = if selected then string.upper(selected.recipe.displayType) else ""
-		layout.description.Text = if selected then selected.recipe.description else ""
-		layout.stock.value.Text = if snapshot.craftState
-			then string.format(Config.TEXT.STOCK_VALUE, math.max(0, snapshot.craftState.remainingStock))
-			else ""
-		layout.stock.value.TextColor3 = if snapshot.craftState and snapshot.craftState.remainingStock <= 0
-			then colors.RED
+		layout.details.Visible = selected ~= nil
+		local recipe = if selected then selected.recipe else nil
+		layout.title.Text = if recipe then string.upper(recipe.displayName) else ""
+		layout.kind.Text = if recipe then string.upper(recipe.displayType) else ""
+		layout.badgeText.Text = if recipe then string.format(copy.BADGE, recipe.requiredShieldLevel) else ""
+		layout.icon.Image = if recipe then itemIcon(recipe) else ""
+		layout.description.Text = if recipe then recipe.description else ""
+		local remaining = if snapshot.craftState then math.max(0, snapshot.craftState.remainingStock) else 0
+		local stockText = if snapshot.craftState then string.format(copy.STOCK_VALUE, remaining) else ""
+		layout.stockValue.Text, layout.stockInline.Text = stockText, stockText
+		layout.stockValue.TextColor3 = if snapshot.craftState and remaining <= 0
+			then colors.STOCK_EMPTY
 			else colors.DARK
-		layout.unlock.value.Text = if selected
-			then string.format(Config.TEXT.UNLOCK_VALUE, selected.recipe.requiredShieldLevel)
-			else ""
-		layout.status.Text = if snapshot.craftState then snapshot.craftState.statusText else ""
-		layout.statusDot.ImageColor3 = if snapshot.craftState and snapshot.craftState.state == "Ready"
-			then colors.GREEN
-			else colors.RED
-		layout.statusDot.Visible = snapshot.craftState ~= nil
-		for _, row in materials do
+		layout.stockInline.TextColor3 = if snapshot.craftState and remaining <= 0 then colors.RED else colors.WHITE
+		for _, row in costs do
 			row.root.Visible = false
 		end
-		for index, material in snapshot.materials do
-			local row = materials[material.id]
+		for index, material in snapshot.costs do
+			local row = costs[material.id]
 			if not row then
-				row = layout.NewMaterial("Material_" .. material.id)
-				materials[material.id] = row
+				row = layout.NewCost(material.id)
+				costs[material.id] = row
 			end
 			row.root.Visible, row.root.LayoutOrder = true, index
 			row.root:SetAttribute("Enough", material.enough)
+			local discovered = material.name ~= Crafting.UNDISCOVERED_MATERIAL_NAME
+			row.icon.Image = materialIcon(material.id)
+			row.icon.ImageColor3 = if discovered then colors.WHITE else colors.BLACK
 			row.name.Text = material.name
-			row.value.Text = string.format(Config.TEXT.MATERIAL_VALUE, material.have, material.need)
+			row.value.Text = string.format(copy.MATERIAL_VALUE, material.have, material.need)
 			local color = if material.enough then colors.GREEN else colors.RED
 			row.dot.ImageColor3, row.fill.BackgroundColor3 = color, color
-			local discovered = material.name ~= "???"
 			row.dot.Visible = discovered
 			row.fill.Size = UDim2.fromScale(
 				if discovered and material.need > 0 then math.clamp(material.have / material.need, 0, 1) else 0,
@@ -288,12 +335,14 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 	end
 	local function repaint(): ()
 		if current then
-			renderRows(current)
-			renderDetails(current)
+			local level = openLevel(current)
+			renderResources(current)
+			renderTabs(current)
+			renderCards(current, level)
+			renderDetails(current, level)
 		end
 		layout.Resize()
-		paintButton()
-		hints()
+		paintButtons()
 		motion:Rebase()
 	end
 	view = {
@@ -302,8 +351,9 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 				return
 			end
 			local changed = current ~= nil and current.selectedRecipeId ~= snapshot.selectedRecipeId
-			if changed then
-				-- The pill now speaks for another recipe (a pick, or a filter that hid this one).
+			local levelChanged = current ~= nil and current.level ~= snapshot.level
+			if changed or levelChanged then
+				-- The spotlight speaks for one recipe (a pick or a level switch moves it).
 				stopSpotlight()
 			end
 			current = snapshot
@@ -315,31 +365,33 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			motion:Cancel()
 			interactive = visible
 			repaint()
+			if levelChanged then
+				layout.list.CanvasPosition = Vector2.zero
+			end
 			if changed then
-				local selected = rows[snapshot.selectedRecipeId or ""]
+				local selected = cards[snapshot.selectedRecipeId or ""]
 				if visible and selected then
 					motion:Select(selected.card, true)
 				end
 				layout.body.CanvasPosition = Vector2.zero
 				if visible then
-					motion:Details({ layout.top, layout.body }, nil)
+					motion:Details({ layout.body }, nil)
 				end
 			end
 		end,
-		Activate = function(self: View, intent: string, id: string?): ()
+		Activate = function(self: View, intent: string, id: (string | number)?): ()
 			if destroyed or not interactive then
 				return
 			end
 			if intent == "Back" then
 				interactive = false
-				paintButton()
+				paintButtons()
 				callbacks.back()
-			elseif intent == "Filter" and id and layout.filters[id] then
-				layout.list.CanvasPosition = Vector2.zero
-				callbacks.filter(id)
-			elseif intent == "Select" and id then
-				local row = rows[id]
-				if row and row.root.Visible then
+			elseif intent == "Level" and type(id) == "number" and layout.tabs[id] then
+				callbacks.selectLevel(id)
+			elseif intent == "Select" and type(id) == "string" then
+				local card = cards[id]
+				if card and card.root.Visible then
 					callbacks.selectRecipe(id)
 				end
 			elseif intent == "Craft" then
@@ -370,6 +422,7 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			local function isCurrent(): boolean
 				return not destroyed and revision == token
 			end
+			revealing = enabled
 			if enabled then
 				gui.Enabled = true
 				layout.list.CanvasPosition = Vector2.zero
@@ -381,18 +434,20 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 							repaint()
 						end
 						interactive = true
-						paintButton()
+						paintButtons()
 						if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-							GuiService.SelectedObject = layout.back
-						end
-						if spotlightPending then
-							runSpotlight()
+							local selected = cards[if current then current.selectedRecipeId or "" else ""]
+							GuiService.SelectedObject = if selected then selected.root else layout.exit
 						end
 					end)
+					revealing = false
 					if isCurrent() and opening then
 						opening = false
 						motion:Cancel()
 						repaint()
+					end
+					if isCurrent() and spotlightPending then
+						runSpotlight()
 					end
 				end)
 			else
@@ -430,9 +485,8 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			if destroyed or not visible then
 				return
 			end
-			-- Wait until the open reveal shows the cards (the pill is within a pixel of its
-			-- final place by then).
-			if interactive then
+			-- Wait until the open reveal has finished: the details card slides in last.
+			if interactive and not revealing then
 				runSpotlight()
 			else
 				spotlightPending = true
@@ -453,9 +507,9 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 		end,
 	}
 	bind(layout.craft, "Craft", nil, nil)
-	bind(layout.back, "Back", nil, nil)
-	for id, button in layout.filters do
-		bind(button, "Filter", id, button:FindFirstChild("Card") :: Frame)
+	bind(layout.exit, "Back", nil, nil)
+	for index, tab in layout.tabs do
+		bind(tab.root, "Level", index, tab.card)
 	end
 	table.insert(
 		connections,
@@ -463,8 +517,7 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			local origin = pointers[input]
 			if
 				origin
-				and (Vector2.new(input.Position.X, input.Position.Y) - origin).Magnitude
-					> Config.UI.TAP_MOVEMENT_PIXELS
+				and (Vector2.new(input.Position.X, input.Position.Y) - origin).Magnitude > ui.TAP_MOVEMENT_PIXELS
 			then
 				moved[input] = true
 			end
@@ -484,7 +537,7 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 			return
 		end
 		motion:Cancel()
-		opening = false
+		opening, revealing = false, false
 		interactive, gui.Enabled = visible, visible
 		repaint()
 		-- A cancelled reveal never reaches its ready callback; place the pointer here instead.
@@ -510,14 +563,14 @@ function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View
 	)
 	table.insert(connections, UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(hints))
 	layout.beforeResize = function(): ()
-		opening = false
+		opening, revealing = false, false
 		motion:Cancel()
 	end
 	layout.afterResize = function(): ()
 		pendingRender = false
 		interactive, gui.Enabled = visible, visible
 		repaint()
-		-- The pointer sits in pixels under the pill, so a resize places it again.
+		-- The pointer sits in pixels beside its target, so a resize places it again.
 		if spotlightPending or spotlightPointer ~= nil then
 			runSpotlight()
 		end

@@ -52,6 +52,7 @@ function Rules.Parse(raw: any, maxLength: number): (Command?, string?)
 		or verb == "DeliverFuel"
 		or verb == "SkipIntro"
 		or verb == "IndexStatus"
+		or verb == "OpenFabricator"
 	then
 		if text ~= nil then
 			return nil, "BadArgument"
@@ -93,6 +94,7 @@ function Rules.Validate(command: Command, context: Context): string?
 		or verb == "DeliverFuel"
 		or verb == "SkipIntro"
 		or verb == "IndexStatus"
+		or verb == "OpenFabricator"
 	then
 		return if argument == nil then nil else "BadArgument"
 	elseif (verb == "StartRaid" or verb == "DeliverCoal") and argument == nil then

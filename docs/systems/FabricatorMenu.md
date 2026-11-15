@@ -1,4 +1,172 @@
-# Fabricator menu - HUD style
+# Fabricator menu
+
+## v3: level tabs, card grid, details card (2026-11-15)
+
+Built by Claude from [fabricator-menu-v3](../specs/fabricator-menu-v3.md) and its Figma draft (the
+human approved it on 2026-11-15: "Approve, build it"). The draft's open questions took what was
+drawn: a red Exit, colour icons as images, catalog order, and the white Rescue prompt
+([RescueSystem](RescueSystem.md#white-hud-prompt-2026-11-15)). No server, recipe or saved-data
+change. The only server addition is the Studio-only `OpenFabricator` debug command
+([StudioDebugHook](StudioDebugHook.md#openfabricator-2026-11-15)).
+
+### What the player sees
+
+- **Resource bar** (top centre, between the HUD's brush lines): one light status-bar chip per
+  material the open level's recipes cost, in `FABRICATOR_MATERIAL_ORDER`. Each chip has an icon,
+  a name and a count. An undiscovered material reads `???` and shows its icon as a black
+  silhouette.
+- **Level tabs** (left): `FABRICATOR` and "Build for your base", then one tab per generator level
+  (1–5, `UI.LEVEL_COUNT`).
+  - An unlocked tab counts its items ("4 Items", "1 Item") and shows a green dot when something
+    on it can be crafted now.
+  - A locked tab reads "Locked" and shows the lock glyph.
+  - The open tab is light, with dark text. Locked levels can be opened: their cards show
+    dimmed, tagged `Lv N`, and the heading reads "Reach Generator Lv N to build these".
+- **Card grid** (centre): "LEVEL N" and "Pick something to build" (before a bracelet: "Craft a
+  bracelet to unlock the rest"), then the level's cards in **catalog order**, so cards keep their
+  places.
+  - Each card has a colour icon on a light preview tile and its name (wraps, then shrinks to 11 px).
+  - Its mark is a green dot (ready), or a tag: `Lv N`, a red `0 Left`, `Owned`, or `Needs T2`.
+  - The selected card is light with dark text and stays readable when unavailable. Other
+    unavailable cards dim.
+- **Details card** (right, dark): the type line and a level badge, the name in capitals, the brush
+  underline, a big icon preview, the description, an "Expedition Stock" bar, then "Costs" with one
+  light row per material (icon, name, dot, have / need, and a green or red track).
+  - Craft is pinned at the bottom; the body scrolls above it.
+  - Craft reads `[E] Craft` (keyboard) or `Craft` when ready. Otherwise it is dim and names the
+    reason: "Need 1 Iron", "Generator Lv 3", "Out of Stock", "Owned", "Needs T2", "Crafting…",
+    "Take Item First".
+- **Compact details** (screens under `COMPACT_MAX_HEIGHT`, 560 px, so phones): a small preview
+  beside the name, the stock beside the Costs heading instead of the bar, and no levels
+  subtitle.
+- **Exit** (bottom centre, red): `[Q] Exit`, `[B] Exit` or `Exit`. It sends the existing Exit
+  packet; Q and gamepad B stay with the flow controller's exit binding.
+- **Dim:** the world behind the menu is dimmed (black at 0.55). The camera still frames the
+  fabricator as before. The 3D preview on the plate is gone; the details card shows the item
+  instead (spec decision 4). `CraftingFlowController.SetSelectedRecipe` is no longer called.
+
+### How it works
+
+- [FabricatorMenuLayout](../../src/client/UI/FabricatorMenuLayout.luau) builds the tree in code
+  (names follow the Figma layers):
+
+  ```text
+  FabricatorUI
+    DimF
+    Main
+      ResourcesF -> LineL, ChipsH -> MaterialTemp (hidden) + <materialId> (IconI, NameT, CountT), LineR
+      LevelsF -> HeadingT, SubT, Line, ListH -> Level1..5 (slot) -> Card -> LevelT, SubT, MarkH -> Dot, LockI
+      GridF -> HeadingT, SubT, Line, ScrollingFrame (UIGridLayout)
+               -> CardTemp (hidden) + <recipeId> (slot, RecipeId attribute) -> Selected, Card -> ModelM -> IconI, MarkH -> TagF -> T, Dot; NameT
+      DetailsF -> BodyH -> TopH -> InfoH -> TypeRowH -> TypeT, LevelBadge -> T; NameT; Underline
+                                  ModelM -> IconI
+                           DescriptionT, StockT -> NameT, ValueT, CostsH -> HeaderH -> HeadingT, StockT
+                           CostTemp (hidden) + <materialId> -> IconI, NameT, ValueH -> Dot, ValueT, Track -> Fill
+               CraftB -> T
+    ExitB -> T
+  ```
+
+  `ModelM` holds an image (the colour icon), not a ViewportFrame. Tabs and cards are fixed slots
+  with a centred `Card`, so hover and press scale about the centre.
+- **Metrics:** `GetMetrics` still interpolates `UI.PHONE` → `TABLET` → `DESKTOP` by
+  `min(width / 1920, height / 1080)`. The knots are the Figma frames' pixels.
+  - Narrow phones scale the level and details columns down, to no less than `MIN_COLUMN_SCALE`,
+    so the grid keeps `MIN_GRID_PIXELS`.
+  - The grid picks its column count from `CARD_WIDTH`: 4 on desktop and on the 844 × 390 phone,
+    3 on a 1024 × 768 tablet.
+  - The flow controller still reads `BUTTON_*`, `TOAST_*` and `PILL_*`. The toast widths now keep
+    it inside the grid column.
+- **Text** uses capped `TextScaled` labels (the HUD rule) and fixed sizes for auto-sized chips, so
+  the layout never measures text. A slow font download can't stall construction any more (the
+  2026-10-31 hang).
+- [FabricatorMenuView](../../src/client/UI/FabricatorMenuView.luau) paints a snapshot
+  `{levels, level, selectedRecipeId, craftState, costs, resources, onboarding}` and reports
+  `selectLevel`, `selectRecipe`, `craft`, `back` and `reject`. These are unchanged in kind:
+  - pending snapshots during the open;
+  - tap-versus-scroll;
+  - focus loss;
+  - reduced motion;
+  - the E binding;
+  - gamepad selection (it lands on the selected card).
+- [FabricatorMenuRules](../../src/shared/Modules/FabricatorMenuRules.luau) adds `BuildLevels`
+  (levels with catalog-order rows and ready counts), `ResolveLevel`, `ResolveLevelSelection` and
+  `BuildResourceRows`. Marks gain `Owned` and `Tier`. `BuildList` and `MENU.CATEGORIES` remain but
+  the menu no longer reads them (follow-up: remove).
+- [CraftingUIController](../../src/client/Controllers/CraftingUIController.luau) keeps `menuLevel`.
+  Each open resets it, so the menu opens on the selected recipe's level, or else on the first
+  unlocked level with something ready. A level switch selects that level's first card unless the
+  selection is already there. The oxygen lesson still opens on its recipe.
+- **Oxygen spotlight:** with the status pill gone, the view flashes the first short cost row and
+  puts the guidance chevron to its left, pointing right. With nothing short, it points at Craft.
+  `SPOTLIGHT.POINTER_NAME` is now `FabricatorCostPointer`.
+- [TutorialGuidance](../../src/shared/UI/Foundation/TutorialGuidance.luau) `getCraftingControl`
+  points at Craft for the selected card, at the card otherwise, or at `LevelsF.ListH.Level<N>`
+  while the recipe sits on another level.
+- [FabricatorMenuReveal](../../src/client/UI/FabricatorMenuReveal.luau) reads `MOTION.CARDS_PANEL`
+  (`GridF`) and `MOTION.DETAILS_DROP_NAME` (`BodyH`). The panel stagger is ResourcesF, LevelsF,
+  GridF, DetailsF, ExitB.
+- **Icons:** 13 item and 4 ore PNGs from [color_icons.mjs](../../tools/ui/color_icons.mjs)
+  (`assets/ui/icons/color/png/`), uploaded 2026-11-15. Their IDs are in `MENU.UI.ICONS`, as is the
+  lock glyph, `ASSETS.LOCK`. The HUD hotbar still uses the flat white icons.
+- **Copy:** menu text now says Generator (`SHIELD_LEVEL`, `STATUS_LOCKED`, `STATUS_RESERVED`). New
+  keys: `LEVELS_*`, `LEVEL_*`, `GRID_*`, `BADGE`, `COSTS_TITLE`, `ROW_OWNED`. The keys only v2 used
+  were removed.
+
+### Checks (2026-11-15)
+
+- **Offline:**
+  - fabricator suites: view 585, controller 334, init 47, flow HUD 44, layout and motion 1,234
+    (rewritten for v3);
+  - FabricatorMenuRulesTests: 635;
+  - debug command rules 157 and hook runtime 573;
+  - every `tools/*/run-*.mjs` runner passes (72 of 72).
+- **Strict luau-lsp:** no diagnostics in the changed modules.
+- **Studio** (game place, solo, fast mode; the screen was locked, so there are no screenshots and
+  no input):
+  - `OpenFabricator` opened a real session. The client tree read the First-bracelet state: Level 1
+    "1 Item", levels 2–5 locked, the bracelet selected, "Coal 4 / 3", "1 Left", `[E] Craft`.
+  - After `CraftAndUse:0` it read Level 1 with four cards in catalog order: the bracelet tagged
+    "0 Left", Craft "Out of Stock", the resource bar "Coal 1" plus an undiscovered Iron silhouette.
+  - In-engine geometry with the real font (`Main` resized), at the 844 × 390 phone, the
+    1024 × 768 tablet, a 1374 × 1031 4:3 tablet and the native 1365 × 768 window:
+    - the columns don't overlap, the panels end above Exit, and Craft sits below the body;
+    - every visible label reports `TextFits`;
+    - columns are 124/414/262 and 176/480/300 px, matching the draft;
+    - cards are 94 × 113 and 145 × 171.
+  - At 667 × 375 the type line truncates with an ellipsis (by design). Desktop 1920 × 1080 was
+    read once (205 × 242 cards, everything fits); later re-measures stuck on the previous size,
+    an artifact of the locked screen.
+  - No errors or warnings from the menu, crafting, rescue or guidance code.
+- **Review** (a fresh Claude subagent; no blockers). Fixed and covered by tests:
+  - **Resource chips:** their list layout moved onto an inner `ContentH` frame, so the bar's
+    `OuterEdge` stays an overlay instead of a laid-out item.
+  - **Spotlight:** it now waits for the whole open to finish. It used to be placed while the
+    details card was still sliding in, about 30 px off on desktop.
+  - **Owned upgrades:** an upgrade the player already has, or has passed, reads `Owned` instead
+    of "Needs T0". This uses `CraftInput.owned` and `CraftingUIController._isUpgradeOwned`: the
+    oxygen tier, or the held tool's tier in the same family. The opening bracelet stays
+    craftable for unfunded crewmates.
+  - **Short phones:** on screens down to 360 px tall the level tabs shrink their gap and then drop
+    the divider line, so all five fit at 44 px.
+  - **Tutorial hint:** reads "OPEN LEVEL N" when the arrow points at a tab.
+  - **`StudioBeginSession`:** puts the player back if a real gate refuses the session.
+- **Known:** on touch phones the refusal toast sits over the lower part of the grid for about 3 s.
+  It doesn't block taps.
+- **Not checked (verify):**
+  - the menu on screen: the client presentation can't finish on a locked screen, because the
+    opening's construction camera ends in a RenderStep callback;
+  - the icons rendering: Studio's HTTP queue stalled in Play, although the IDs are real Image
+    assets;
+  - real touch and gamepad;
+  - the craft → output → auto-exit loop through the new Craft button (its server path is
+    unchanged and covered offline).
+
+---
+
+The sections below describe the **v2 HUD-style menu** (2026-10-20) and its later additions. They
+are kept for history; v3 replaced the tree, metrics, filters and status pill they describe.
+
+## v2: HUD style (2026-10-20)
 
 Built by Codex on 2026-10-20 from the human-approved
 [HUD spec](../specs/fabricator-hud-menu.md) and its six

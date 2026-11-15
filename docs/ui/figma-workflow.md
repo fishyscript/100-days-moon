@@ -50,7 +50,7 @@ only; their sizing rules are still useful (see touch buttons below).
 | `HUD (reference)` | The artist's HUD rebuilt from the components, at all three frame sizes. It's the reference for spacing and scale |
 | One per screen | One section per new screen, with every state the screen shows (e.g. empty / normal / warning) |
 | `Items & Aliens Index (draft)` | The lobby Index button and index screen at all three sizes, plus `Index/*` components (2026-11-03, reviewed with three changes; <https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=164-1416>). Built in code by `IndexLayout`, like the fabricator menu, instead of in Studio. See the [index spec](../specs/items-aliens-index.md#figma-draft-2026-11-03) |
-| `Fabricator menu v3 · HUD style (draft)` | The v3 fabricator menu (level tabs, card grid, details card, red Exit) at all three sizes, `FabV3/*` components, 17 colour item and ore icons, and the white-style Rescue prompt (2026-11-15, waiting for the human's review; <https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=213-4758>). See the [v3 spec](../specs/fabricator-menu-v3.md#figma-draft-2026-11-15) |
+| `Fabricator menu v3 · HUD style (draft)` | The v3 fabricator menu (level tabs, card grid, details card, red Exit) at all three sizes, `FabV3/*` components, 17 colour item and ore icons, and the white-style Rescue prompt (2026-11-15, approved and built in code by `FabricatorMenuLayout` the same day; <https://www.figma.com/design/8qCmbehUiwvtTiMoKdqDqU/?node-id=213-4758>). See the [v3 spec](../specs/fabricator-menu-v3.md#figma-draft-2026-11-15) |
 
 Carried forward from batch 2 for the touch buttons: 96 px primary
 action, 64 px secondary actions, 12 px gaps, one contextual primary

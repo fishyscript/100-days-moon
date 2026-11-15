@@ -70,13 +70,39 @@ function CraftingUIController._isUpgradePrerequisiteMet(recipe: RecipeDefinition
 		and UpgradeCatalog.CanApplyLoadoutUpgrade(currentItemType, recipe.outputItemType)
 end
 
+-- An oxygen tier or a held storage/mining tool at or above the recipe's tier: the card reads
+-- Owned instead of naming a previous tier. The opening bracelet stays craftable for unfunded
+-- crewmates, as in _isUpgradePrerequisiteMet.
+function CraftingUIController._isUpgradeOwned(recipe: RecipeDefinition): boolean
+	if recipe.id == GameConfig.BRACELET_ONBOARDING.RECIPE_ID then
+		local unfunded = Workspace:GetAttribute(GameConfig.BRACELET_ONBOARDING.UNFUNDED_COUNT_ATTRIBUTE_NAME)
+		if type(unfunded) == "number" and unfunded > 0 then
+			return false
+		end
+	end
+	local definition = UpgradeCatalog.Get(recipe.outputItemType)
+	if definition == nil then
+		return false
+	elseif definition.family == "Oxygen" then
+		local currentTier = LOCAL_PLAYER:GetAttribute(UpgradeCatalog.GetOxygenTierAttributeName())
+		return type(currentTier) == "number" and currentTier >= definition.tier
+	end
+	local slot = definition.hotbarSlot
+	if type(slot) ~= "number" then
+		return false
+	end
+	local currentItemType = LOCAL_PLAYER:GetAttribute(`HotbarSlot{slot}ItemType`)
+	local current = if type(currentItemType) == "string" then UpgradeCatalog.Get(currentItemType) else nil
+	return current ~= nil and current.family == definition.family and current.tier >= definition.tier
+end
+
 local generatorMarker: BasePart
 local selectedRecipeId: string? = nil
 local craftRequestPending = false
 local nextCraftRequestAt = -math.huge
 local menuView: FabricatorMenuView.View? = nil
-local ALL_FILTER = "ALL"
-local menuFilter = ALL_FILTER
+-- The open level tab; nil picks the selected recipe's level (FabricatorMenuRules.ResolveLevel).
+local menuLevel: number? = nil
 local menuCleanup: (() -> ())? = nil
 local renderMenu: () -> ()
 -- Collecting an output brings the menu straight back; that return stays quiet so the
@@ -89,10 +115,6 @@ local function getGeneratorLevel(): number
 		return GameConfig.GENERATOR.STARTING_LEVEL
 	end
 	return math.max(GameConfig.GENERATOR.STARTING_LEVEL, math.floor(value))
-end
-
-local function isRecipeUnlocked(recipe: RecipeDefinition): boolean
-	return getGeneratorLevel() >= recipe.requiredShieldLevel
 end
 
 local function isRecipeVisible(recipe: RecipeDefinition): boolean
@@ -212,6 +234,7 @@ local function menuState(recipe: RecipeDefinition, materials: { [string]: number
 		shieldLevel = getGeneratorLevel(),
 		remainingStock = getStockRemaining(recipe),
 		prerequisiteMet = CraftingUIController._isUpgradePrerequisiteMet(recipe),
+		owned = CraftingUIController._isUpgradeOwned(recipe),
 		coalReserved = isCoalReserved(recipe),
 		requestInFlight = craftRequestPending,
 		outputSlotOccupied = outputSlotOccupied(),
@@ -240,45 +263,49 @@ renderMenu = function(): ()
 		return
 	end
 	local materials, discovered = menuMaterials()
-	local groups, errors = FabricatorMenuRules.BuildList(
+	local braceletAcquired = LOCAL_PLAYER:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME) == true
+	local generatorLevel = getGeneratorLevel()
+	local levels = FabricatorMenuRules.BuildLevels(
 		CraftingCatalog.GetOrderedRecipes(),
-		CONFIG.MENU.CATEGORIES,
+		CONFIG.MENU.UI.LEVEL_COUNT,
+		generatorLevel,
 		function(recipe: RecipeDefinition): FabricatorMenuRules.CraftState
-			-- In-flight / occupied apply to the action, not the persistent list
-			-- order and marks, which still describe the individual recipe.
-			local state = FabricatorMenuRules.GetCraftState({
+			-- In-flight / occupied apply to the action, not the persistent card marks,
+			-- which still describe the individual recipe.
+			return FabricatorMenuRules.GetCraftState({
 				recipe = recipe,
 				materials = materials,
-				shieldLevel = getGeneratorLevel(),
+				shieldLevel = generatorLevel,
 				remainingStock = getStockRemaining(recipe),
 				prerequisiteMet = CraftingUIController._isUpgradePrerequisiteMet(recipe),
+				owned = CraftingUIController._isUpgradeOwned(recipe),
 				coalReserved = isCoalReserved(recipe),
 				requestInFlight = false,
 				outputSlotOccupied = false,
 			})
-			return state
 		end,
-		{ braceletAcquired = LOCAL_PLAYER:GetAttribute(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME) == true },
-		menuFilter
+		{ braceletAcquired = braceletAcquired }
 	)
-	assert(#errors == 0, table.concat(errors, "\n"))
-	selectedRecipeId = FabricatorMenuRules.ResolveSelection(groups, selectedRecipeId)
+	local level = FabricatorMenuRules.ResolveLevel(levels, menuLevel, selectedRecipeId)
+	menuLevel = level
+	local open = levels[level]
+	selectedRecipeId = FabricatorMenuRules.ResolveLevelSelection(open, selectedRecipeId)
 	local recipe = if selectedRecipeId then CraftingCatalog.GetRecipe(selectedRecipeId) else nil
 	view:Render({
-		filter = menuFilter,
-		groups = groups,
+		levels = levels,
+		level = level,
 		selectedRecipeId = selectedRecipeId,
 		craftState = if recipe then menuState(recipe, materials) else nil,
-		materials = if recipe then FabricatorMenuRules.BuildMaterialRows(recipe, materials, discovered) else {},
+		costs = if recipe then FabricatorMenuRules.BuildMaterialRows(recipe, materials, discovered) else {},
+		resources = if open then FabricatorMenuRules.BuildResourceRows(open.rows, materials, discovered) else {},
+		onboarding = not braceletAcquired,
 	})
-	if recipe and menuSessionVisible() then
-		CraftingFlowController.SetSelectedRecipe(recipe.id, not isRecipeUnlocked(recipe))
-	else
-		CraftingFlowController.ClearPreview()
-	end
+	-- v3 shows the item in the details card, so the fabricator plate stays empty while
+	-- choosing (docs/specs/fabricator-menu-v3.md, decision 4).
+	CraftingFlowController.ClearPreview()
 end
 
--- While the Day 1 oxygen lesson is up, the menu opens on its recipe so the status pill shows
+-- While the Day 1 oxygen lesson is up, the menu opens on its recipe so its red cost row shows
 -- what's missing (AdaptiveGuidance sets the attribute). Returns whether it applied.
 local function applyTutorialFocus(): boolean
 	local focus =
@@ -290,7 +317,7 @@ local function applyTutorialFocus(): boolean
 	if recipe == nil or not isRecipeVisible(recipe) or (type(oxygenTier) == "number" and oxygenTier > 0) then
 		return false
 	end
-	menuFilter = ALL_FILTER
+	menuLevel = nil
 	selectedRecipeId = recipe.id
 	return true
 end
@@ -352,15 +379,15 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 	assert(generatorMarker:IsA("BasePart"), "GameMap.GeneratorMarker must be a BasePart")
 	local exiting, wasVisible = false, false
 	local view = FabricatorMenuView.new(layout, {
-		filter = function(id: string): ()
+		selectLevel = function(level: number): ()
 			if not menuSessionVisible() or exiting then
 				return
 			end
-			-- A new filter gets the click like a recipe pick; a re-tap stays quiet.
-			if id ~= menuFilter then
+			-- A new level gets the click like a recipe pick; a re-tap stays quiet.
+			if level ~= menuLevel then
 				CraftingFlowController.PlayHologramClick()
 			end
-			menuFilter = id
+			menuLevel = level
 			renderAll()
 		end,
 		selectRecipe = function(id: string): ()
@@ -410,6 +437,8 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 				sound:Play()
 			end
 			quietReopenUntil = -math.huge
+			-- Each open starts on the selected recipe's level.
+			menuLevel = nil
 			spotlight = applyTutorialFocus()
 		end
 		wasVisible = visible

@@ -43,6 +43,7 @@ function Tests.Run(): TestReport
 			"DeliverFuel",
 			"SkipIntro",
 			"IndexStatus",
+			"OpenFabricator",
 		}
 	do
 		local command, reason = Rules.Parse(raw, limit)
@@ -106,6 +107,8 @@ function Tests.Run(): TestReport
 		"DrainShield:",
 		"DrainShield:1",
 		"DrainShield:extra",
+		"OpenFabricator:",
+		"OpenFabricator:1",
 		string.rep("x", limit + 1),
 	}
 	for _, raw in invalidInputs do
@@ -588,6 +591,7 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			end,
 		}
 		f.modules.CraftingSystem = {}
+		f.modules.CraftingFlowSystem = {}
 		f.modules.IndexSystem = {
 			StudioDescribe = function(_player: any): string
 				return "Rev=2:Saved=true:Coal=1*"

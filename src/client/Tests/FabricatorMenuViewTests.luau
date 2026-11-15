@@ -1,4 +1,5 @@
 --!strict
+-- Offline behaviour checks for the fabricator menu v3 view (tools/fabricator-menu/run-tests.mjs).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Layout = require(script.Parent.Parent.UI.FabricatorMenuLayout)
@@ -10,25 +11,28 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	local Config = require(ReplicatedStorage.Shared.Config.GameConfig)
 	local Catalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 	local Rules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
+	local menu = Config.CRAFTING.MENU
 	local cases = 0
 	local function check(value: boolean, message: string): ()
 		assert(value, message)
 		cases += 1
 	end
 	local source = Players.LocalPlayer.PlayerGui:FindFirstChild("FabricatorUI") :: ScreenGui
-	local layout = Layout.new(Players.LocalPlayer.PlayerGui, Config.CRAFTING.MENU)
+	local layout = Layout.new(Players.LocalPlayer.PlayerGui, menu)
 	local gui = layout.gui
-	local template = layout.list:FindFirstChild("ItemTemp") :: ImageButton
+	local template = layout.list:FindFirstChild("CardTemp") :: ImageButton
 	local card = template:FindFirstChild("Card") :: Frame?
-	assert(card and card.AnchorPoint == Vector2.new(0.5, 0.5), "Rows need a fixed input slot with a centered Card")
+	assert(card and card.AnchorPoint == Vector2.new(0.5, 0.5), "Cards need a fixed input slot with a centred Card")
 	assert(
 		(card:FindFirstChildOfClass("UIStroke") :: UIStroke).BorderStrokePosition == Enum.BorderStrokePosition.Inner,
 		"Card borders stay inside"
 	)
 	check(source.Parent == nil, "Stale same-name ScreenGui is removed")
-	local selections, crafts, backs, rejections = {}, 0, 0, {}
+	local selections, levels, crafts, backs, rejections = {}, {}, 0, 0, {}
 	local view = View.new(layout, {
-		filter = function(_id: string): () end,
+		selectLevel = function(level: number): ()
+			table.insert(levels, level)
+		end,
 		selectRecipe = function(id: string): ()
 			table.insert(selections, id)
 		end,
@@ -52,95 +56,112 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	local recipe = assert(Catalog.GetRecipe("SpaceKnife"))
 	local input: Rules.CraftInput = {
 		recipe = recipe,
-		materials = { Coal = 999, Iron = 999, Lunacite = 999, Crimsonite = 999 },
-		shieldLevel = 5,
+		materials = { Coal = 3, Iron = 1, Lunacite = 0, Crimsonite = 0 },
+		shieldLevel = 2,
 		remainingStock = 2,
 		prerequisiteMet = true,
 		coalReserved = false,
 		requestInFlight = false,
 		outputSlotOccupied = false,
 	}
-	local function render(): ()
-		local state = Rules.GetCraftState(input)
-		local groups, errors = Rules.BuildList(
+	local discovered = { Coal = true, Iron = true }
+	local function snapshot(braceletAcquired: boolean, level: number, selected: Rules.Recipe): View.Snapshot
+		local built = Rules.BuildLevels(
 			Catalog.GetOrderedRecipes(),
-			Config.CRAFTING.MENU.CATEGORIES,
+			menu.UI.LEVEL_COUNT,
+			input.shieldLevel,
 			function(other: Rules.Recipe): Rules.CraftState
 				local item = table.clone(input)
 				item.recipe = other
 				return Rules.GetCraftState(item)
 			end,
-			{ braceletAcquired = true }
+			{ braceletAcquired = braceletAcquired }
 		)
-		check(#errors == 0, "Catalog categories must validate")
-		view:Render({
-			groups = groups,
-			selectedRecipeId = recipe.id,
-			craftState = state,
-			materials = Rules.BuildMaterialRows(recipe, input.materials, { Coal = true, Iron = true }),
-		})
-		local order = 0
-		for _, group in groups do
-			order += 1
-			local header = at("Main.ListF.ScrollingFrame.Category_" .. group.id)
+		local state = table.clone(input)
+		state.recipe = selected
+		return {
+			levels = built,
+			level = level,
+			selectedRecipeId = selected.id,
+			craftState = Rules.GetCraftState(state),
+			costs = Rules.BuildMaterialRows(selected, input.materials, discovered),
+			resources = Rules.BuildResourceRows(built[level].rows, input.materials, discovered),
+			onboarding = not braceletAcquired,
+		}
+	end
+	local function render(): View.Snapshot
+		local value = snapshot(true, recipe.requiredShieldLevel, recipe)
+		view:Render(value)
+		local open = value.levels[value.level]
+		for index, row in open.rows do
+			local root = at("Main.GridF.ScrollingFrame." .. row.recipe.id)
+			check(root.Visible and root.LayoutOrder == index, "Cards keep catalog order")
+			check(root:GetAttribute("RecipeId") == row.recipe.id, "Cards carry their recipe id")
+			check(root:GetAttribute("MarkKind") == row.mark.kind, "Card mark kind")
 			check(
-				header.Visible
-					and header.T.Text == string.gsub(
-						Layout.DisplayCopy(group.title),
-						".",
-						"%0" .. Config.CRAFTING.MENU.TEXT.HEADER_SPACING
-					)
-					and header.LayoutOrder == order,
-				"Group header/order"
+				if row.mark.kind == "Ready"
+					then root.Card.ModelM.MarkH.Dot.Visible and not root.Card.ModelM.MarkH.TagF.Visible
+					elseif row.mark.kind == "None" then not root.Card.ModelM.MarkH.TagF.Visible
+					else root.Card.ModelM.MarkH.TagF.T.Text == Layout.DisplayCopy(row.mark.text),
+				"Card dot or tag"
 			)
-			for _, row in group.rows do
-				order += 1
-				local root = at("Main.ListF.ScrollingFrame." .. row.recipe.id)
-				check(root.Visible and root.LayoutOrder == order, "Catalog/rule row order")
-				check(root:GetAttribute("MarkKind") == row.mark.kind, "Row mark kind")
-				check(
-					if row.mark.kind == "Ready"
-						then root.Card.MarkH.Dot.Visible
-						else root.Card.MarkH.T.Text == Layout.DisplayCopy(row.mark.text),
-					"Row mark text or image"
-				)
-				check(root.FabricatorTouchMinimum.MinSize.Y >= 44, "Row touch minimum")
+			check(
+				root.Card.ModelM.IconI.Image == (menu.UI.ICONS.ITEMS :: { [string]: string })[row.recipe.outputItemType],
+				"Card shows the colour icon"
+			)
+			check(root.FabricatorTouchMinimum.MinSize.Y >= 44, "Card touch minimum")
+		end
+		for _, other in Catalog.GetOrderedRecipes() do
+			if other.requiredShieldLevel ~= value.level then
+				local root = layout.list:FindFirstChild(other.id)
+				check(root == nil or not (root :: GuiObject).Visible, "Only the open level's cards show")
 			end
 		end
-		for _, material in Rules.BuildMaterialRows(recipe, input.materials, { Coal = true, Iron = true }) do
-			local row = at("Main.DetailsF.BodyH.MaterialsH.Material_" .. material.id)
+		for _, material in value.costs do
+			local row = at("Main.DetailsF.BodyH.CostsH." .. material.id)
 			check(
 				row.NameT.Text == material.name and row.ValueH.ValueT.Text == `{material.have} / {material.need}`,
-				"Material have/need and discovery"
+				"Cost have/need and discovery"
 			)
-			check(row:GetAttribute("Enough") == material.enough, "Enough/short material template")
+			check(row:GetAttribute("Enough") == material.enough, "Enough/short cost row")
 		end
+		for _, resource in value.resources do
+			local chip = at("Main.ResourcesF.ChipsH." .. resource.id)
+			check(chip.Visible and chip.ContentH.CountT.Text == tostring(resource.count), "Resource bar counts")
+		end
+		return value
 	end
-	for _, size in { Vector2.new(1920, 1080), Vector2.new(1024, 768), Vector2.new(844, 390) } do
-		local m = Layout.GetMetrics(size, Config.CRAFTING.MENU.UI)
-		check(m.PANEL_WIDTH * 2 + m.SIDE_MARGIN * 2 < size.X, "Clear world centre at every viewport")
-		check(m.PANEL_Y + m.PANEL_HEIGHT <= size.Y, "Panels fit height")
-		check(m.ROW_HEIGHT >= 44 and m.ROW_TEXT >= 11 and m.HEADER_TEXT >= 11, "Touch and text floors")
-	end
-	-- 4:3 tablets (Studio's emulator and a 1024x768 iPad) keep the machine in view.
-	for _, size in { Vector2.new(1374, 1031), Vector2.new(1024, 768) } do
-		local m = Layout.GetMetrics(size, Config.CRAFTING.MENU.UI)
+	for _, size in { Vector2.new(1920, 1080), Vector2.new(1024, 768), Vector2.new(844, 390), Vector2.new(667, 375) } do
+		local m = Layout.GetMetrics(size, menu.UI)
+		check(m.PANEL_Y + m.PANEL_HEIGHT <= m.BUTTON_Y, "Panels end above Exit")
+		check(m.BUTTON_Y + m.BUTTON_HEIGHT <= size.Y, "Exit fits the screen")
 		check(
-			size.X - (m.PANEL_WIDTH + m.SIDE_MARGIN) * 2 >= Config.CRAFTING.MENU.UI.MIN_CENTRE_PIXELS,
-			"Tablet keeps the configured minimum centre clear"
+			m.SIDE_MARGIN * 2 + m.LEVELS_WIDTH + m.GRID_WIDTH + m.DETAILS_WIDTH + m.COLUMN_GAP * 2 <= size.X + 0.5,
+			"Columns fit the width"
 		)
+		check(m.GRID_WIDTH >= menu.UI.MIN_GRID_PIXELS - 0.5 or m.LEVELS_WIDTH > 0, "Grid keeps its minimum")
+		check(m.TAB_HEIGHT >= 44 and m.CRAFT_HEIGHT >= 44 and m.BUTTON_HEIGHT >= 44, "Touch floors")
+		check(m.CARD_TEXT >= 11 and m.TAB_SUB_TEXT >= 11 and m.BADGE_TEXT >= 11, "Text floors")
+		check((m.COMPACT == 1) == (size.Y < menu.UI.COMPACT_MAX_HEIGHT), "Compact details on short screens")
 	end
 	for _, path in
 		{
-			"Main.TopInfoH.StatusH.Bck",
-			"Main.TopInfoH.StatusH.Dot",
-			"Main.TopInfoH.StatusH.T",
-			"Main.ListF.FiltersH.WeaponsB.Card.T",
-			"Main.ListF.ScrollingFrame.HeaderTemp.Underline",
-			"Main.ListF.ScrollingFrame.ItemTemp.Card.OuterEdge",
-			"Main.DetailsF.BodyH.UnlockH.ValueT",
-			"Main.DetailsF.BodyH.MaterialsH.MatTemp.Track.Fill",
-			"Main.BottomButtons.BackB.T",
+			"DimF",
+			"Main.ResourcesF.LineL",
+			"Main.ResourcesF.ChipsH.MaterialTemp.ContentH.IconI",
+			"Main.LevelsF.HeadingT",
+			"Main.LevelsF.ListH.Level1.Card.LevelT",
+			"Main.LevelsF.ListH.Level5.Card.MarkH.LockI",
+			"Main.GridF.ScrollingFrame.CardTemp.Selected",
+			"Main.GridF.ScrollingFrame.CardTemp.Card.ModelM.IconI",
+			"Main.GridF.ScrollingFrame.CardTemp.Card.ModelM.MarkH.TagF.T",
+			"Main.DetailsF.BodyH.TopH.InfoH.TypeRowH.LevelBadge.T",
+			"Main.DetailsF.BodyH.TopH.ModelM.IconI",
+			"Main.DetailsF.BodyH.StockT.ValueT",
+			"Main.DetailsF.BodyH.CostsH.HeaderH.StockT",
+			"Main.DetailsF.BodyH.CostsH.CostTemp.Track.Fill",
+			"Main.DetailsF.CraftB.T",
+			"ExitB.T",
 		}
 	do
 		check(at(path) ~= nil, "Approved tree: " .. path)
@@ -154,13 +175,30 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	render()
 	view:SetVisible(true)
 	task.wait(2)
-	check(at("Main.TopInfoH.ItemT").Text == string.upper(recipe.displayName), "Selected name")
-	check(at("Main.TopInfoH.TypeT").Text == string.upper(recipe.displayType), "Selected type")
-	check(at("Main.BottomButtons.CraftB.T").Text == "[E] Craft", "Ready keyboard label")
-	check(at("Main.BottomButtons.CraftB.FabricatorTouchMinimum").MinSize.Y == 44, "Craft touch minimum")
-	check(at("Main.BottomButtons.BackB.FabricatorTouchMinimum").MinSize.Y == 44, "Back touch minimum")
-	view:Activate("Select", "EnergyRifle")
-	check(selections[1] == "EnergyRifle", "List selection intent")
+	check(at("Main.DetailsF.BodyH.TopH.InfoH.NameT").Text == string.upper(recipe.displayName), "Selected name")
+	check(at("Main.DetailsF.BodyH.TopH.InfoH.TypeRowH.TypeT").Text == string.upper(recipe.displayType), "Selected type")
+	check(at("Main.DetailsF.BodyH.TopH.InfoH.TypeRowH.LevelBadge.T").Text == "Lv 1", "Level badge")
+	check(at("Main.DetailsF.BodyH.StockT.ValueT").Text == "2 Left", "Stock bar")
+	check(
+		at("Main.GridF.HeadingT").Text == "LEVEL 1" and at("Main.GridF.SubT").Text == menu.TEXT.GRID_SUBTITLE,
+		"Grid heading"
+	)
+	check(at("Main.DetailsF.CraftB.T").Text == "[E] Craft", "Ready keyboard label")
+	check(at("ExitB.T").Text == "[Q] Exit", "Exit keyboard label")
+	check(at("Main.DetailsF.CraftB.FabricatorTouchMinimum").MinSize.Y == 44, "Craft touch minimum")
+	check(at("ExitB.FabricatorTouchMinimum").MinSize.Y == 44, "Exit touch minimum")
+	check(at("ExitB.Border").Color == menu.UI.COLORS.RED, "Exit is drawn red")
+	check(at("Main.LevelsF.ListH.Level1.Card.SubT").Text == "4 Items", "Unlocked tab counts its items")
+	check(at("Main.LevelsF.ListH.Level1.Card.MarkH.Dot").Visible, "A level with something ready shows the dot")
+	check(at("Main.LevelsF.ListH.Level3.Card.SubT").Text == menu.TEXT.LEVEL_LOCKED, "Locked tab")
+	check(at("Main.LevelsF.ListH.Level3.Card.MarkH.LockI").Visible, "Locked tab shows the lock")
+	check(at("Main.LevelsF.ListH.Level1.Card").BackgroundColor3 == menu.UI.COLORS.WHITE, "Open tab is light")
+	view:Activate("Select", "OxygenCapacityUpgradeT1")
+	check(selections[1] == "OxygenCapacityUpgradeT1", "Card selection intent")
+	view:Activate("Level", 3)
+	check(levels[1] == 3, "Level tab intent")
+	view:Activate("Level", 99)
+	check(#levels == 1, "Unknown levels are ignored")
 	view:Activate("Craft")
 	check(crafts == 1, "Ready sends one intent")
 	local scenarios: { { state: string, field: string, value: any } } = {
@@ -177,25 +215,55 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 		local previous = mutable[scenario.field]
 		mutable[scenario.field] = scenario.value
 		render()
-		check(
-			at("Main.BottomButtons.CraftB"):GetAttribute("CraftState") == scenario.state,
-			scenario.state .. " rendered"
-		)
+		check(at("Main.DetailsF.CraftB"):GetAttribute("CraftState") == scenario.state, scenario.state .. " rendered")
 		task.wait(0.3)
+		check(at("Main.DetailsF.CraftB").BackgroundColor3 == menu.UI.COLORS.BLACK, "Blocked dark fill")
 		check(
-			at("Main.BottomButtons.CraftB").BackgroundColor3 == Config.CRAFTING.MENU.UI.COLORS.BLACK,
-			"Blocked dark fill"
+			at("Main.GridF.ScrollingFrame." .. recipe.id).Card.NameT.TextTransparency == 0,
+			scenario.state .. ": the selected card stays readable even when unavailable"
 		)
-		check(
-			at("Main.ListF.ScrollingFrame." .. recipe.id).Card.NameT.TextTransparency == 0,
-			scenario.state .. ": the selected row stays readable even when unavailable"
-		)
-		check(at("Main.BottomButtons.CraftB.T").TextColor3 == Config.CRAFTING.MENU.UI.COLORS.WHITE, "Gray text")
+		check(at("Main.DetailsF.CraftB.T").TextColor3 == menu.UI.COLORS.WHITE, "Blocked label colour")
 		view:Activate("Craft")
 		check(crafts == 1, scenario.state .. " must not send")
 		mutable[scenario.field] = previous
 	end
 	check(#rejections == 6, "In-flight silently ignores; six blocked states notify")
+	-- Blocked labels carry the reason in Title Case.
+	input.materials = { Coal = 3 }
+	render()
+	check(at("Main.DetailsF.CraftB.T").Text == "Need 1 Iron", "Short label")
+	input.materials = { Coal = 3, Iron = 1, Lunacite = 0, Crimsonite = 0 }
+	local hammer = assert(Catalog.GetRecipe("RepairHammer"))
+	input.prerequisiteMet, input.remainingStock = false, 0
+	local owned = snapshot(true, 1, hammer)
+	view:Render(owned)
+	check(at("Main.DetailsF.CraftB.T").Text == "Owned", "Owned label")
+	check(
+		at("Main.GridF.ScrollingFrame.RepairHammer").Card.ModelM.MarkH.TagF.T.Text == "Owned",
+		"An owned hammer's card is tagged Owned"
+	)
+	check(at("Main.DetailsF.BodyH.StockT.ValueT").Text == "0 Left", "Empty stock")
+	input.prerequisiteMet, input.remainingStock = true, 2
+	local pickaxe = assert(Catalog.GetRecipe("LunarTechPickaxeT3"))
+	local locked = snapshot(true, 3, pickaxe)
+	view:Render(locked)
+	check(at("Main.GridF.HeadingT").Text == "LEVEL 3", "Locked level heading")
+	check(
+		at("Main.GridF.SubT").Text == string.format(menu.TEXT.GRID_SUBTITLE_LOCKED, 3),
+		"Locked level explains how to unlock"
+	)
+	check(at("Main.DetailsF.CraftB.T").Text == "Generator Lv 3", "Locked craft label says Generator")
+	check(
+		at("Main.GridF.ScrollingFrame.OxygenCapacityUpgradeT2").Card.ModelM.MarkH.TagF.T.Text == "Lv 3",
+		"Locked cards are tagged with their level"
+	)
+	check(
+		at("Main.GridF.ScrollingFrame.OxygenCapacityUpgradeT2").Card.ModelM.IconI.ImageTransparency
+			== menu.UI.ALPHA.DISABLED,
+		"Unselected locked cards dim"
+	)
+	check(at("Main.LevelsF.ListH.Level3.Card").BackgroundColor3 == menu.UI.COLORS.WHITE, "Open locked tab is light")
+	check(not at("Main.LevelsF.ListH.Level3.Card.MarkH.LockI").Visible, "The open tab hides its lock")
 	view:Activate("Back")
 	check(backs == 1, "Back intent")
 	view:SetVisible(false)
@@ -242,44 +310,60 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	task.wait(0.3)
 	regression(not gui.Enabled, "Reduced motion during close must finish hiding")
 	Players.LocalPlayer:SetAttribute("ReducedHudMotion", false)
-	local groups = Rules.BuildList(
-		Catalog.GetOrderedRecipes(),
-		Config.CRAFTING.MENU.CATEGORIES,
-		function(other: Rules.Recipe): Rules.CraftState
-			local copy = table.clone(input)
-			copy.recipe = other
-			return Rules.GetCraftState(copy)
-		end,
-		{ braceletAcquired = false }
-	)
 	local bracelet = assert(Catalog.GetRecipe("LunarBraceletT1"))
-	local copy = table.clone(input)
-	copy.recipe = bracelet
-	view:Render({
-		groups = groups,
-		selectedRecipeId = bracelet.id,
-		craftState = Rules.GetCraftState(copy),
-		materials = Rules.BuildMaterialRows(bracelet, {}, {}),
-	})
-	check(not at("Main.ListF.ScrollingFrame.SpaceKnife").Visible, "Onboarding hides other recipes")
-	check(not at("Main.ListF.ScrollingFrame.Category_WEAPONS").Visible, "Empty group hidden")
-	check(at("Main.ListF.ScrollingFrame.LunarBraceletT1").Visible, "Onboarding bracelet retained")
+	discovered = {}
+	local onboarding = snapshot(false, 1, bracelet)
+	view:Render(onboarding)
+	check(not at("Main.GridF.ScrollingFrame.SpaceKnife").Visible, "Onboarding hides other recipes")
+	check(at("Main.GridF.ScrollingFrame.LunarBraceletT1").Visible, "Onboarding bracelet retained")
+	check(at("Main.GridF.SubT").Text == menu.TEXT.GRID_SUBTITLE_ONBOARDING, "Onboarding subtitle")
+	check(at("Main.LevelsF.ListH.Level1.Card.SubT").Text == menu.TEXT.LEVEL_ITEM, "One item reads singular")
 	check(
-		string.find(at("Main.DetailsF.BodyH.MaterialsH.Material_Coal.NameT").Text, "???", 1, true) ~= nil,
+		string.find(at("Main.DetailsF.BodyH.CostsH.Coal.NameT").Text, "???", 1, true) ~= nil,
 		"Undiscovered material stays masked"
 	)
+	check(
+		at("Main.ResourcesF.ChipsH.Coal.ContentH.IconI").ImageColor3 == menu.UI.COLORS.BLACK,
+		"Undiscovered ore is a silhouette"
+	)
+	check(not at("Main.ResourcesF.ChipsH.Iron").Visible, "The bar lists only the open level's materials")
+	discovered = { Coal = true, Iron = true }
+	-- Compact (phone) details: preview beside the name, stock beside the Costs heading.
+	layout.Resize(Vector2.new(844, 390))
+	check(layout.compact, "Phone uses compact details")
+	check(not at("Main.DetailsF.BodyH.StockT").Visible, "Compact hides the stock bar")
+	check(at("Main.DetailsF.BodyH.CostsH.HeaderH.StockT").Visible, "Compact shows inline stock")
+	check(not at("Main.LevelsF.SubT").Visible, "Compact drops the levels subtitle")
+	check(
+		at("Main.DetailsF.BodyH.TopH.UIListLayout").FillDirection == Enum.FillDirection.Horizontal,
+		"Compact preview sits beside the name"
+	)
+	layout.Resize(Vector2.new(1920, 1080))
+	check(not layout.compact and at("Main.DetailsF.BodyH.StockT").Visible, "Desktop shows the stock bar")
+	check(
+		layout.metrics.CARD_COLUMNS == 4 and layout.metrics.CARD_W > 190,
+		"Desktop grid fits four wide cards like the draft"
+	)
+	layout.Resize(Vector2.new(1024, 768))
+	check(layout.metrics.CARD_COLUMNS == 3, "Tablet grid uses three columns like the draft")
+	layout.Resize(Vector2.new(844, 390))
+	check(layout.metrics.CARD_COLUMNS == 4, "Phone grid uses four columns like the draft")
+	layout.Resize()
 	Players.LocalPlayer:SetAttribute("ReducedHudMotion", true)
 	local positions: { [string]: UDim2 } = {}
-	for _, panel in Config.CRAFTING.MENU.MOTION.PANELS do
-		positions[panel.NAME] = at("Main." .. panel.NAME).Position
+	for _, panel in menu.MOTION.PANELS do
+		positions[panel.NAME] = (gui:FindFirstChild(panel.NAME, true) :: GuiObject).Position
 	end
 	view:SetVisible(true)
 	task.wait(0.04)
 	for name, position in positions do
-		check(at("Main." .. name).Position == position, "Reduced motion must not slide " .. name)
+		check(
+			(gui:FindFirstChild(name, true) :: GuiObject).Position == position,
+			"Reduced motion must not slide " .. name
+		)
 	end
 	task.wait(0.2)
-	check(at("Main.BottomButtons.CraftB.FabricatorMenuMotionScale").Scale == 1, "Reduced motion must not scale")
+	check(at("Main.DetailsF.CraftB.FabricatorMenuMotionScale").Scale == 1, "Reduced motion must not scale")
 	view:SetVisible(false)
 	task.wait(0.2)
 	Players.LocalPlayer:SetAttribute("ReducedHudMotion", false)

@@ -393,9 +393,9 @@ function Reveal.Details(self: Reveal, objects: { GuiObject }, swap: (() -> ())?)
 				continue
 			end
 			setHidden(self, object)
-			-- Only the fixed heading drops. Responsive description/stock and
-			-- layout-controlled material rows crossfade without caching positions.
-			if not self._reduced and object.Name == "TopInfoH" then
+			-- Only the configured details child drops; the rest crossfade without caching
+			-- layout-controlled positions.
+			if not self._reduced and object.Name == motion.DETAILS_DROP_NAME then
 				local baseline = remember(self, object, { "Position" })
 				stopProperty(self, object, "Position")
 				object.Position = baseline.Position
@@ -591,7 +591,7 @@ end
 
 local function cardsFor(self: Reveal): { GuiObject }
 	local result: { GuiObject } = {}
-	local classes = self._gui:FindFirstChild("ListF", true)
+	local classes = self._gui:FindFirstChild(self._config.MOTION.CARDS_PANEL, true)
 	if classes then
 		local rows: { GuiObject } = {}
 		for _, row in classes:GetDescendants() do
@@ -655,7 +655,7 @@ local function transition(
 			then motion.INTERACTION_EASING_DIRECTION
 			elseif opening then panel.EASING_DIRECTION
 			else motion.CLOSE_EASING_DIRECTION
-		local exclusions = if opening and panel.NAME == "ListF" then excluded else nil
+		local exclusions = if opening and panel.NAME == motion.CARDS_PANEL then excluded else nil
 		total = math.max(total, delaySeconds + seconds)
 		if opening then
 			setHidden(self, object, exclusions)

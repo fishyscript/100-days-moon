@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
@@ -326,6 +327,34 @@ local function beginSession(player: Player): boolean
 		finishSession(player, false)
 	end)
 	return true
+end
+
+-- Studio debug only (StudioDebugHook OpenFabricator): a locked Studio screen never shows the
+-- prompt, so this stands the player in front of it and runs the real beginSession, every gate
+-- included.
+function CraftingFlowSystem.StudioBeginSession(player: Player): boolean
+	if not RunService:IsStudio() then
+		return false
+	end
+	local prompt = craftingPrompt
+	local position = if prompt then getPromptWorldPosition(prompt) else nil
+	local character, _, root = getLivingCharacter(player)
+	if prompt == nil or position == nil or character == nil or root == nil then
+		return false
+	end
+	local away = Vector3.new(root.Position.X - position.X, 0, root.Position.Z - position.Z)
+	if away.Magnitude < 0.1 then
+		away = Vector3.zAxis
+	end
+	local stand = position + away.Unit * CONFIG.STUDIO_ENTRY_DISTANCE_STUDS
+	local before = character:GetPivot()
+	character:PivotTo(CFrame.lookAt(stand, Vector3.new(position.X, stand.Y, position.Z)))
+	if beginSession(player) then
+		return true
+	end
+	-- Refused by a real gate (cooldown, another operator, power): put the player back.
+	character:PivotTo(before)
+	return false
 end
 
 local function resolveAuthoredInstances(): boolean

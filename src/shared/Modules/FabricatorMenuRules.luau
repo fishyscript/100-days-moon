@@ -31,6 +31,8 @@ export type CraftInput = {
 	coalReserved: boolean,
 	requestInFlight: boolean,
 	outputSlotOccupied: boolean,
+	-- The player already has this upgrade or a higher tier of it (an oxygen tier or a held tool).
+	owned: boolean?,
 }
 export type CraftState = {
 	statusText: string,
@@ -43,10 +45,13 @@ export type CraftState = {
 }
 export type Category = { id: string, title: string, recipeIds: { string } }
 export type Onboarding = { braceletAcquired: boolean }
-export type Mark = { kind: "Ready" | "None" | "Lock" | "Stock", text: string }
+export type Mark = { kind: "Ready" | "None" | "Lock" | "Stock" | "Owned" | "Tier", text: string }
 export type Row = { recipe: Recipe, craftState: CraftState, mark: Mark }
 export type Group = { id: string, title: string, rows: { Row } }
 export type MaterialRow = { id: string, name: string, have: number, need: number, enough: boolean }
+-- One generator level's tab and grid (fabricator menu v3).
+export type Level = { level: number, unlocked: boolean, rows: { Row }, readyCount: number }
+export type ResourceRow = { id: string, name: string, count: number, discovered: boolean }
 
 local Rules = {}
 
@@ -81,8 +86,11 @@ function Rules.GetCraftState(input: CraftInput): CraftState
 		label = string.format(TEXT.SHIELD_LEVEL, recipe.requiredShieldLevel)
 		statusText = string.format(TEXT.STATUS_LOCKED, recipe.requiredShieldLevel)
 		notificationKey = "MESSAGE_LOCKED"
-	elseif not input.prerequisiteMet and UpgradeCatalog.IsRepairTool(recipe.outputItemType) then
-		-- A one-per-run tool has no previous tier: an unmet prerequisite means it is owned.
+	elseif
+		input.owned == true or (not input.prerequisiteMet and UpgradeCatalog.IsRepairTool(recipe.outputItemType))
+	then
+		-- An upgrade the player already has (or has passed) is owned, not a missing tier. A
+		-- one-per-run tool has no previous tier: an unmet prerequisite means it is owned.
 		state = "Owned"
 		labelKey = "OWNED"
 		label = TEXT.OWNED
@@ -163,6 +171,10 @@ local function markFor(recipe: Recipe, state: CraftState): Mark
 		return { kind = "Lock", text = string.format(TEXT.ROW_LOCKED, recipe.requiredShieldLevel) }
 	elseif state.state == "OutOfStock" then
 		return { kind = "Stock", text = string.format(TEXT.ROW_STOCK, math.max(0, state.remainingStock)) }
+	elseif state.state == "Owned" then
+		return { kind = "Owned", text = TEXT.ROW_OWNED }
+	elseif state.state == "NeedsPreviousTier" then
+		return { kind = "Tier", text = state.label }
 	else
 		return { kind = "None", text = TEXT.ROW_NONE }
 	end
@@ -244,6 +256,102 @@ function Rules.ResolveSelection(groups: { Group }, selected: string?): string?
 	end
 	local first = groups[1]
 	return if first and first.rows[1] then first.rows[1].recipe.id else nil
+end
+
+-- Groups the visible recipes by generator level for the level tabs. Rows keep catalog
+-- order, so a card stays put as its state changes. Recipes above levelCount join the last
+-- level. The onboarding rule (only the T1 bracelet before a bracelet) applies as in BuildList.
+function Rules.BuildLevels(
+	recipes: { Recipe },
+	levelCount: number,
+	shieldLevel: number,
+	stateFor: (Recipe) -> CraftState,
+	onboarding: Onboarding
+): { Level }
+	local levels: { Level } = {}
+	for level = 1, math.max(1, levelCount) do
+		table.insert(levels, { level = level, unlocked = shieldLevel >= level, rows = {}, readyCount = 0 })
+	end
+	for _, recipe in recipes do
+		if
+			BraceletOnboardingRules.IsRecipeAllowed(
+				onboarding.braceletAcquired,
+				recipe.id,
+				GameConfig.BRACELET_ONBOARDING.RECIPE_ID
+			)
+		then
+			local level = levels[math.clamp(recipe.requiredShieldLevel, 1, #levels)]
+			local state = stateFor(recipe)
+			table.insert(level.rows, { recipe = recipe, craftState = state, mark = markFor(recipe, state) })
+			if state.state == "Ready" then
+				level.readyCount += 1
+			end
+		end
+	end
+	return levels
+end
+
+-- The open tab: the requested level if it exists, else the selected recipe's level, else the
+-- first unlocked level with something ready, else level 1.
+function Rules.ResolveLevel(levels: { Level }, requested: number?, selectedRecipeId: string?): number
+	if requested ~= nil and levels[requested] ~= nil then
+		return requested
+	end
+	for _, level in levels do
+		for _, row in level.rows do
+			if row.recipe.id == selectedRecipeId then
+				return level.level
+			end
+		end
+	end
+	for _, level in levels do
+		if level.unlocked and level.readyCount > 0 then
+			return level.level
+		end
+	end
+	return 1
+end
+
+-- Keeps the selection while it is on the open level; otherwise its first card (nil if empty).
+function Rules.ResolveLevelSelection(level: Level?, selected: string?): string?
+	if level == nil then
+		return nil
+	end
+	for _, row in level.rows do
+		if row.recipe.id == selected then
+			return selected
+		end
+	end
+	return if level.rows[1] then level.rows[1].recipe.id else nil
+end
+
+-- The resource bar: every material the given rows cost, in FABRICATOR_MATERIAL_ORDER.
+function Rules.BuildResourceRows(
+	rows: { Row },
+	materials: { [string]: number },
+	discovered: { [string]: boolean }
+): { ResourceRow }
+	local used: { [string]: boolean } = {}
+	for _, row in rows do
+		for id in row.recipe.costs do
+			used[id] = true
+		end
+	end
+	local result: { ResourceRow } = {}
+	for _, id in CONFIG.FABRICATOR_MATERIAL_ORDER do
+		if used[id] then
+			local known = discovered[id] == true
+			table.insert(result, {
+				id = id,
+				name = if known
+					then TEXT.MATERIAL_NAMES[id] or CONFIG.MATERIALS[id].displayName
+					else CONFIG.UNDISCOVERED_MATERIAL_NAME,
+				count = materials[id] or 0,
+				discovered = known,
+			})
+		end
+	end
+	return result
 end
 
 function Rules.BuildMaterialRows(

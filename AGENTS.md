@@ -92,7 +92,8 @@ before Play. Then, from the server context, set `StudioDebugCommand`:
 `SkipOpening`, `SkipOpening:RestoreGenerator`, `EndDay`, `JumpToDay:<n>`,
 `StartRaid[:<index>]`, `DeliverCoal[:<n>]`, `AddFuel:<n>`, `DeliverFuel`, `DrainShield` (destroys the
 generator: Life Support Critical), `RepairGenerator:<seconds>`, `CraftAndUse:<recipe index>`
-(crafts and uses an upgrade output, e.g. `12` for the Repair Hammer), `OpenCache`, `SkipIntro`
+(crafts and uses an upgrade output, e.g. `12` for the Repair Hammer), `OpenFabricator` (opens a
+real fabricator session; prompts never show on a locked screen), `OpenCache`, `SkipIntro`
 or `IndexStatus`. Poll `StudioDebugRevision`,
 `StudioDebugStatus` and `StudioDebugDetail` for the result.
 

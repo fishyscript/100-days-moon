@@ -113,7 +113,7 @@ local function snapshot(): { [string]: any }
 	guiState(state, "dayTransition", if moonRoot then moonRoot:FindFirstChild("DayTransition") else nil)
 	local resourceGui = playerGui:FindFirstChild("FabricatorUI")
 	local main = if resourceGui then resourceGui:FindFirstChild("Main") else nil
-	local list = if main then main:FindFirstChild("ListF") else nil
+	local list = if main then main:FindFirstChild("GridF") else nil
 	local grid = if list then list:FindFirstChild("ScrollingFrame") else nil
 	local cards: { string } = {}
 	if grid then

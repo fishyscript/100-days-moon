@@ -55,7 +55,7 @@ function Tests.Run(): { casesTested: number }
 			{
 				state = "LockedByShieldLevel",
 				labelKey = "SHIELD_LEVEL",
-				label = "SHIELD LV 2",
+				label = "GENERATOR LV 2",
 				notificationKey = "MESSAGE_LOCKED",
 				notification = notifications.MESSAGE_LOCKED,
 			},
@@ -92,10 +92,10 @@ function Tests.Run(): { casesTested: number }
 	local statuses = {
 		RequestInFlight = "Crafting\u{2026}",
 		ItemWaiting = "Take Your Item First",
-		LockedByShieldLevel = "Unlocks at Shield Lv 2",
+		LockedByShieldLevel = "Unlocks at Generator Lv 2",
 		OutOfStock = "Out of Stock",
 		NeedsPreviousTier = "Craft T1 First",
-		CoalReserved = "Coal Reserved for the Shield",
+		CoalReserved = "Coal Reserved for the Generator",
 		ShortOnMaterials = "Need 1 More Iron",
 		Ready = "Ready to Craft",
 	}
@@ -163,6 +163,19 @@ function Tests.Run(): { casesTested: number }
 	)
 	value.prerequisiteMet = true
 	check(Rules.GetCraftState(value).state == "OutOfStock", "an unowned hammer with no stock is out of stock")
+	-- An upgrade the player already has (or has passed) reads Owned, not "Needs T0".
+	local passed = input()
+	passed.recipe = makeRecipe("OxygenCapacityUpgradeT1", 1, {})
+	passed.prerequisiteMet, passed.owned, passed.remainingStock = false, true, 0
+	local passedState = Rules.GetCraftState(passed)
+	check(
+		passedState.state == "Owned" and passedState.label == text.OWNED and passedState.statusText == text.STATUS_OWNED,
+		"an owned upgrade reads Owned ahead of stock and the tier check"
+	)
+	passed.shieldLevel = 0
+	check(Rules.GetCraftState(passed).state == "LockedByShieldLevel", "the generator lock still comes first")
+	passed.shieldLevel, passed.owned = 2, nil
+	check(Rules.GetCraftState(passed).state == "OutOfStock", "without owned the old order holds")
 	value.remainingStock = 1
 	value.materials = { Coal = hammerRecipe.costs.Coal }
 	check(Rules.GetCraftState(value).state == "Ready", "an unowned hammer with Coal is ready")
@@ -251,9 +264,10 @@ function Tests.Run(): { casesTested: number }
 	local rows = groups[1].rows
 	check(rows[3].mark.kind == "None" and rows[3].mark.text == "", "short has no mark")
 	check(rows[4].mark.kind == "Stock" and rows[4].mark.text == "0 LEFT", "out of stock mark")
+	check(rows[5].mark.kind == "None" and rows[6].mark.kind == "None", "waiting and reserved rows have no mark")
 	check(
-		rows[5].mark.kind == "None" and rows[6].mark.kind == "None" and rows[7].mark.kind == "None",
-		"other blocked rows have no mark"
+		rows[7].mark.kind == "Tier" and rows[7].mark.text == text.NEEDS_PREVIOUS_TIER,
+		"a missing prerequisite marks the card with its craft label"
 	)
 	check(rows[8].mark.kind == "Lock" and rows[8].mark.text == "LV 3", "locked mark")
 	local invalid: { Rules.Category } = { { id = "BAD", title = "BAD", recipeIds = { "readyA", "readyA", "unknown" } } }
@@ -289,6 +303,87 @@ function Tests.Run(): { casesTested: number }
 		"undiscovered and absent material"
 	)
 	check(#Rules.BuildMaterialRows(makeRecipe("free", 1, {}), {}, {}) == 0, "no unused materials")
+	-- Level tabs (fabricator menu v3).
+	local levelCount = GameConfig.CRAFTING.MENU.UI.LEVEL_COUNT
+	local function at(r: Rules.Recipe): Rules.CraftState
+		local v = input()
+		v.recipe = r
+		v.materials = { Coal = 99, Iron = 99, Lunacite = 99, Crimsonite = 99 }
+		return Rules.GetCraftState(v)
+	end
+	local levels = Rules.BuildLevels(recipes, levelCount, 2, function(r: Rules.Recipe): Rules.CraftState
+		local v = input()
+		v.recipe = r
+		v.materials = { Coal = 3, Iron = 1 }
+		return Rules.GetCraftState(v)
+	end, { braceletAcquired = true })
+	check(#levels == levelCount, "one entry per generator level")
+	local seen = 0
+	for index, level in levels do
+		check(level.level == index and level.unlocked == (index <= 2), `level {index} lock follows the generator`)
+		local previous = -1
+		for _, row in level.rows do
+			seen += 1
+			check(row.recipe.requiredShieldLevel == index, `{row.recipe.id} sits on its generator level`)
+			check(row.recipe.index > previous, `level {index} keeps catalog order`)
+			previous = row.recipe.index
+		end
+	end
+	check(seen == #recipes, "every recipe appears on exactly one level")
+	check(levels[1].rows[1].recipe.id == "LunarBraceletT1", "level 1 opens on the bracelet (catalog order)")
+	local levelOneIds = {}
+	for _, row in levels[1].rows do
+		table.insert(levelOneIds, row.recipe.id)
+	end
+	check(
+		table.concat(levelOneIds, ",") == "LunarBraceletT1,SpaceKnife,OxygenCapacityUpgradeT1,RepairHammer",
+		"level 1 holds the four Level 1 recipes, hammer included"
+	)
+	check(levels[1].readyCount == 4 and levels[3].readyCount == 0, "ready counts per level")
+	check(levels[3].rows[1].mark.kind == "Lock", "a locked level marks its cards with the level")
+	local onboardingLevels = Rules.BuildLevels(recipes, levelCount, 1, at, { braceletAcquired = false })
+	check(
+		#onboardingLevels[1].rows == 1
+			and onboardingLevels[1].rows[1].recipe.id == GameConfig.BRACELET_ONBOARDING.RECIPE_ID,
+		"before a bracelet only the T1 bracelet shows"
+	)
+	check(#onboardingLevels[2].rows == 0 and not onboardingLevels[2].unlocked, "other levels are empty and locked")
+	local high = makeRecipe("beyond", 9, {})
+	local clamped = Rules.BuildLevels({ high }, 3, 9, at, { braceletAcquired = true })
+	check(#clamped == 3 and clamped[3].rows[1].recipe.id == "beyond", "recipes above the last level join it")
+	check(Rules.ResolveLevel(levels, 3, "SpaceKnife") == 3, "an existing requested level wins")
+	check(Rules.ResolveLevel(levels, 9, "EnergyRifle") == 2, "an unknown level falls back to the selection's level")
+	check(Rules.ResolveLevel(levels, nil, nil) == 1, "no selection opens the first unlocked level with something ready")
+	local nothingReady = Rules.BuildLevels(recipes, levelCount, 2, function(r: Rules.Recipe): Rules.CraftState
+		local v = input()
+		v.recipe = r
+		v.materials = {}
+		return Rules.GetCraftState(v)
+	end, { braceletAcquired = true })
+	check(Rules.ResolveLevel(nothingReady, nil, nil) == 1, "nothing ready opens level 1")
+	check(Rules.ResolveLevelSelection(levels[2], "EnergyRifle") == "EnergyRifle", "selection kept on its level")
+	check(
+		Rules.ResolveLevelSelection(levels[2], "SpaceKnife") == levels[2].rows[1].recipe.id,
+		"selection moves to the first card"
+	)
+	check(Rules.ResolveLevelSelection(onboardingLevels[2], "SpaceKnife") == nil, "an empty level selects nothing")
+	check(Rules.ResolveLevelSelection(nil, "SpaceKnife") == nil, "no level selects nothing")
+	local resources = Rules.BuildResourceRows(levels[1].rows, { Coal = 3 }, { Coal = true })
+	check(
+		#resources == 2 and resources[1].id == "Coal" and resources[2].id == "Iron",
+		"resource bar lists the level's materials in fabricator order"
+	)
+	check(resources[1].count == 3 and resources[1].discovered and resources[1].name == "Coal", "discovered count")
+	check(
+		resources[2].count == 0 and not resources[2].discovered and resources[2].name == "???",
+		"undiscovered material reads ???"
+	)
+	local lateResources = Rules.BuildResourceRows(levels[5].rows, {}, { Lunacite = true, Crimsonite = true })
+	check(
+		#lateResources == 2 and lateResources[1].id == "Lunacite" and lateResources[2].id == "Crimsonite",
+		"level 5 needs Lunacite and Crimsonite"
+	)
+	check(#Rules.BuildResourceRows({}, {}, {}) == 0, "an empty level has no resources")
 	check(GameConfig.CRAFTING.MENU.SCREEN_GUI_NAME == "FabricatorUI", "screen name")
 	check(
 		GameConfig.CRAFTING.MENU.CAMERA.PREVIEW_MIN.X == 0.3 and GameConfig.CRAFTING.MENU.CAMERA.PREVIEW_MAX.X == 0.7,

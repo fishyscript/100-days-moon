@@ -124,22 +124,37 @@ end
 local function press(button)
 	button.Activated:Fire(nil)
 end
-local buy = gui.Main.BottomButtons.CraftB
-local classList = gui.Main.ListF.ScrollingFrame
+local Layout = loadModule("FabricatorMenuLayout")
+local buy = gui.Main.DetailsF.CraftB
+local exitButton = gui.ExitB
+local cards = gui.Main.GridF.ScrollingFrame
+local tabs = gui.Main.LevelsF.ListH
+local nameLabel = gui.Main.DetailsF.BodyH.TopH.InfoH.NameT
+local function selectedId()
+	for _, child in cards:GetChildren() do
+		if child:GetAttribute("RecipeId") and child.Visible and child.Selected.Visible then
+			return child.Name
+		end
+	end
+	return nil
+end
 check(not gui.Enabled, "Menu stays hidden outside session")
 player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, true)
 player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, true)
 task.wait(2)
 check(gui.Enabled, "Active session opens FabricatorUI")
-check(calls.selections[#calls.selections].id == "SpaceKnife", "Initial selection reaches step 4")
-press(gui.Main.ListF.FiltersH.MiningB)
--- The level-1 Repair Hammer sorts ahead of the pickaxes, which unlock at level 2.
-check(calls.selections[#calls.selections].id == "RepairHammer", "Filter selects first visible mining recipe")
-check(not classList.SpaceKnife.Visible and classList.LunarTechPickaxeT2.Visible, "Filter hides other categories")
-press(gui.Main.ListF.FiltersH.WeaponsB)
-check(calls.selections[#calls.selections].id == "SpaceKnife", "Filter repairs hidden selection")
-press(gui.Main.ListF.FiltersH.AllB)
-check(calls.selections[#calls.selections].id == "SpaceKnife", "All retains valid selection")
+check(selectedId() == "LunarBraceletT1", "Opens on the first level with something ready, on its first card")
+check(calls.clears > 0 and #calls.selections == 0, "v3 keeps the fabricator plate empty while choosing")
+press(tabs.Level2)
+check(selectedId() == "EnergyRifle", "A level tab selects that level's first card (catalog order)")
+check(not cards.SpaceKnife.Visible and cards.LunarTechPickaxeT2.Visible, "A level tab shows only its cards")
+check(gui.Main.GridF.HeadingT.Text == "LEVEL 2", "Grid heading follows the open level")
+press(tabs.Level1)
+check(selectedId() == "LunarBraceletT1", "Switching back repairs the selection")
+press(cards.RepairHammer)
+check(selectedId() == "RepairHammer", "The Repair Hammer card sits on level 1")
+press(cards.SpaceKnife)
+check(selectedId() == "SpaceKnife" and nameLabel.Text == "SPACE KNIFE", "Card pick paints the details")
 
 do
 	local GameConfig, localPlayer = config, player
@@ -151,15 +166,16 @@ do
 	}
 	-- GUIDANCE_CONTROLS
 	local recipe = assert(catalog.GetRecipe("SpaceKnife"))
-	local row = classList.SpaceKnife
+	local row = cards.SpaceKnife
+	local tab = tabs.Level1
 	-- GuiButton.Active defaults to true in Roblox and the menu never changes it; the double starts nil.
-	buy.Active, row.Active = true, true
+	buy.Active, row.Active, tab.Active = true, true, true
 	check(getCraftingControl(recipe) == buy, "Guidance targets CraftB for the selected recipe")
 	row.Selected.Visible = false
-	check(getCraftingControl(recipe) == row, "Guidance targets an unselected recipe row")
+	check(getCraftingControl(recipe) == row, "Guidance targets an unselected recipe card")
 	row.Selected.Visible = true
 	buy.Interactable = false
-	check(getCraftingControl(recipe) == row, "Unavailable CraftB falls back to the row")
+	check(getCraftingControl(recipe) == row, "Unavailable CraftB falls back to the card")
 	buy.Interactable = true
 	inputType = Enum.UserInputType.Gamepad1
 	buy.Selectable = false
@@ -169,11 +185,14 @@ do
 	row.Selectable, buy.Selectable = true, true
 	inputType = Enum.UserInputType.Keyboard
 	row:SetAttribute("RecipeId", "DifferentRecipe")
-	check(getCraftingControl(recipe) == nil, "Guidance checks the recipe row identity")
+	check(getCraftingControl(recipe) == tab, "A mismatched card sends guidance to the recipe's level tab")
 	row:SetAttribute("RecipeId", recipe.id)
-	row.Selected.Visible, row.Visible = false, false
-	check(getCraftingControl(recipe) == nil, "Hidden recipe row is not a guidance target")
-	row.Selected.Visible, row.Visible = true, true
+	row.Visible = false
+	check(getCraftingControl(recipe) == tab, "A card on another level sends guidance to its level tab")
+	tab.Interactable = false
+	check(getCraftingControl(recipe) == nil, "An unavailable tab is not a guidance target")
+	tab.Interactable = true
+	row.Visible = true
 	gui.Enabled = false
 	check(getCraftingControl(recipe) == nil, "Disabled menu has no guidance target")
 	gui.Enabled = true
@@ -185,51 +204,54 @@ do
 	player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, true)
 	local rowParent = row.Parent
 	row.Parent = nil
-	check(getCraftingControl(recipe) == nil, "Missing recipe row has no guidance target")
+	check(getCraftingControl(recipe) == tab, "A missing card falls back to the level tab")
 	row.Parent = rowParent
 end
 
 for _, size in { Vector2.new(1920, 1080), Vector2.new(1024, 768), Vector2.new(844, 390) } do
 	offlineViewport = size
 	gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
-	for _, panel in { gui.Main.ListF, gui.Main.DetailsF, gui.Main.BottomButtons.BackB, gui.Main.BottomButtons.CraftB } do
+	for _, panel in { gui.Main.LevelsF, gui.Main.GridF, gui.Main.DetailsF, exitButton, buy } do
 		local pos, extent = panel.AbsolutePosition, panel.AbsoluteSize
 		check(
-			pos.X >= 0 and pos.Y >= 0 and pos.X + extent.X <= size.X + 0.01 and pos.Y + extent.Y <= size.Y + 0.01,
-			"Interactive bounds at " .. size.X
+			pos.X >= -0.01 and pos.Y >= -0.01 and pos.X + extent.X <= size.X + 0.01 and pos.Y + extent.Y <= size.Y + 0.01,
+			"Interactive bounds at " .. size.X .. ": " .. panel.Name
 		)
 	end
 	for _, item in gui:GetDescendants() do
 		if item:IsA("TextLabel") then
 			check(item.TextSize >= 11, "Text floor " .. item:GetFullName())
 		end
-		if item:GetAttribute("RecipeId") then
-			check(item.AbsoluteSize.Y >= 44, "Row target floor")
+		if item:GetAttribute("RecipeId") or item:GetAttribute("Level") then
+			check(item.AbsoluteSize.Y >= 44, "Card and tab target floor")
 		end
 	end
-	local left, right = gui.Main.ListF, gui.Main.DetailsF
-	check(left.AbsolutePosition.X + left.AbsoluteSize.X < right.AbsolutePosition.X, "World preview remains clear")
+	local levels, grid, details = gui.Main.LevelsF, gui.Main.GridF, gui.Main.DetailsF
+	check(
+		levels.AbsolutePosition.X + levels.AbsoluteSize.X <= grid.AbsolutePosition.X
+			and grid.AbsolutePosition.X + grid.AbsoluteSize.X <= details.AbsolutePosition.X,
+		"Columns never overlap"
+	)
+	check(details.AbsolutePosition.Y + details.AbsoluteSize.Y <= exitButton.AbsolutePosition.Y + 0.01, "Panels end above Exit")
 	if size.Y == 390 then
 		check(
-			left.AbsoluteSize.X == 250 and left.AbsoluteSize.Y == 244 and left.AbsolutePosition.Y == 84,
-			"Phone panel anchors"
+			levels.AbsoluteSize.X == 124 and levels.AbsoluteSize.Y == 288 and levels.AbsolutePosition.Y == 46,
+			"Phone panel anchors match the draft"
 		)
-		local body = right.BodyH
-		check(body.UnlockH.Visible, "Phone retains the unlock bar")
-		check(
-			body.AutomaticCanvasSize == Enum.AutomaticSize.Y,
-			"Phone details scroll instead of clipping material bars"
-		)
+		check(details.AbsoluteSize.X == 262, "Phone details width matches the draft")
+		check(details.BodyH.AutomaticCanvasSize == Enum.AutomaticSize.Y, "Phone details scroll instead of clipping")
+		check(details.BodyH.CostsH.HeaderH.StockT.Visible, "Phone shows the stock beside the Costs heading")
 	elseif size.Y == 1080 then
 		check(
-			left.AbsoluteSize.X == 456 and left.AbsoluteSize.Y == 736 and left.AbsolutePosition.Y == 222,
-			"Desktop panel anchors"
+			levels.AbsoluteSize.X == 320 and levels.AbsoluteSize.Y == 822 and levels.AbsolutePosition.Y == 118,
+			"Desktop panel anchors match the draft"
 		)
+		check(details.AbsoluteSize.X == 540 and details.BodyH.StockT.Visible, "Desktop details width and stock bar")
 	end
-	local dot = gui.Main.TopInfoH.StatusH.Dot
-	local stable = dot.Position
+	local ironRow = details.BodyH.CostsH.Iron
+	local stable = ironRow.Position
 	player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 998)
-	check(dot.Position == stable, "Same status repaint keeps dot centered")
+	check(ironRow.Position == stable, "Same-shape repaint keeps the cost row in place")
 	player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 999)
 end
 offlineViewport = Vector2.new(1200, 800)
@@ -237,12 +259,12 @@ gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 for _, preference in { Enum.PreferredInput.Touch, Enum.PreferredInput.Gamepad, Enum.PreferredInput.KeyboardAndMouse } do
 	services.UserInputService.PreferredInput = preference
 	services.UserInputService:GetPropertyChangedSignal("PreferredInput"):Fire()
-	local wantBack = if preference == Enum.PreferredInput.KeyboardAndMouse
-		then "[Q] Back"
-		elseif preference == Enum.PreferredInput.Gamepad then "[B] Back"
-		else "Back"
+	local wantExit = if preference == Enum.PreferredInput.KeyboardAndMouse
+		then "[Q] Exit"
+		elseif preference == Enum.PreferredInput.Gamepad then "[B] Exit"
+		else "Exit"
 	local wantCraft = if preference == Enum.PreferredInput.KeyboardAndMouse then "[E] Craft" else "Craft"
-	check(gui.Main.BottomButtons.BackB.T.Text == wantBack and buy.T.Text == wantCraft, "Labels follow preferred input")
+	check(exitButton.T.Text == wantExit and buy.T.Text == wantCraft, "Labels follow preferred input")
 end
 local lastInput = Enum.UserInputType.Touch
 services.UserInputService.GetLastInputType = function()
@@ -258,20 +280,25 @@ task.wait(0.3)
 check(buy.FabricatorMenuMotionScale.Scale == crafting.MENU.MOTION.HOVER_SCALE, "Mouse hover uses configured scale")
 buy.MouseLeave:Fire()
 task.wait(0.3)
-press(classList.LunarTechPickaxeT4)
+press(tabs.Level5)
 task.wait(0.4)
+check(selectedId() == "LunarTechPickaxeT4", "Level 5 holds the T4 pickaxe")
 marker:SetAttribute("Level", 1)
-check(calls.selections[#calls.selections].locked, "Locked selection passes locked=true to step 4")
+check(buy:GetAttribute("CraftState") == "LockedByShieldLevel", "A generator drop locks the open level")
+check(buy.T.Text == "Generator Lv 5", "The locked craft label names the generator level")
+check(tabs.Level5.Card.SubT.Text == crafting.MENU.TEXT.LEVEL_LOCKED, "The open tab reads Locked")
+check(cards.LunarTechPickaxeT4.Card.ModelM.MarkH.TagF.T.Text == "Lv 5", "The locked card is tagged")
 press(buy)
 check(#calls.requests == 0 and #calls.notices > 0, "Locked press never sends")
 marker:SetAttribute("Level", 5)
-press(classList.SpaceKnife)
+press(tabs.Level1)
+press(cards.SpaceKnife)
 task.wait(0.4)
 for _ = 1, 20 do
 	press(buy)
 end
 check(#calls.requests == 1, "In-flight spam sends only once")
-check(buy.T.Text == loadModule("FabricatorMenuLayout").DisplayCopy(crafting.MENU.TEXT.CRAFTING), "In-flight label")
+check(buy.T.Text == Layout.DisplayCopy(crafting.MENU.TEXT.CRAFTING), "In-flight label")
 buy.InputEnded:Fire({ UserInputType = Enum.UserInputType.MouseButton1, KeyCode = Enum.KeyCode.Unknown })
 task.wait(0.11)
 check(
@@ -292,10 +319,10 @@ press(buy)
 check(#calls.requests == 2, "Cooldown expiry permits next request")
 local beforeStale = calls.clears
 result(true, reasons.OutputGrabbed, "", "previous-output")
-check(calls.clears == beforeStale, "Stale output feedback must not delete current preview")
+check(calls.clears == beforeStale, "Stale output feedback must not repaint the menu")
 press(buy)
 check(
-	#calls.requests == 2 and buy.T.Text == loadModule("FabricatorMenuLayout").DisplayCopy(crafting.MENU.TEXT.CRAFTING),
+	#calls.requests == 2 and buy.T.Text == Layout.DisplayCopy(crafting.MENU.TEXT.CRAFTING),
 	"Old output feedback must not release pending request"
 )
 check(hologramOpens == 1, "The session's first open plays the authored hologram sound")
@@ -307,39 +334,36 @@ check(
 	#calls.autoExits == 1 and calls.autoExits[1] == "output-1",
 	"Accepted craft leaves the fabricator after its output"
 )
-check(calls.clears > 0, "Accepted craft clears preview")
+check(calls.clears > beforeStale, "Accepted craft keeps the plate clear for the output")
 check(played("ui_confirm") and not played("ui_close"), "An accepted craft confirms; handing off to its output is quiet")
 table.clear(cuePlays)
 result(true, reasons.OutputCollected)
 task.wait(2)
 check(gui.Enabled, "Output collection returns menu")
 check(played("item_acquired") and hologramOpens == 1, "A collect chimes once; the menu's return stays quiet")
-local title = gui.Main.TopInfoH.ItemT
-local beforeSwipe = title.Text
+check(selectedId() == "SpaceKnife", "The return reopens on the crafted recipe's level and card")
+local beforeSwipe = nameLabel.Text
 local swipe = { UserInputType = Enum.UserInputType.Touch, Position = Vector3.new(20, 20, 0) }
-classList.EnergyRifle.InputBegan:Fire(swipe)
+cards.OxygenCapacityUpgradeT1.InputBegan:Fire(swipe)
 swipe.Position = Vector3.new(20, 80, 0)
 services.UserInputService.InputChanged:Fire(swipe)
-classList.EnergyRifle.Activated:Fire(swipe)
+cards.OxygenCapacityUpgradeT1.Activated:Fire(swipe)
 task.wait(0.3)
-check(title.Text == beforeSwipe, "Scrolling gesture does not select a recipe")
+check(nameLabel.Text == beforeSwipe, "Scrolling gesture does not select a recipe")
 offlineViewport = Vector2.new(844, 380)
 gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 local description = gui.Main.DetailsF.BodyH.DescriptionT
-local stockLine = gui.Main.DetailsF.BodyH.StockH
+local inlineStock = gui.Main.DetailsF.BodyH.CostsH.HeaderH.StockT
 check(description.AutomaticSize == Enum.AutomaticSize.Y, "Short-screen description grows instead of truncating")
-check(stockLine.Visible and stockLine.ValueT.Text == "2 Left", "Short-screen stock remains visible")
+check(inlineStock.Visible and inlineStock.Text == "2 Left", "Short-screen stock stays visible beside Costs")
+check(not gui.Main.DetailsF.BodyH.StockT.Visible, "Short screens drop the stock bar")
 local stableDescription = description.Position
 gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 check(description.Position == stableDescription, "Repeated resize does not drift description")
-check(
-	stockLine.AbsolutePosition.Y + 0.001 >= description.AbsolutePosition.Y + description.AbsoluteSize.Y,
-	`Stock overlap: {stockLine.AbsolutePosition.Y} vs {description.AbsolutePosition.Y + description.AbsoluteSize.Y}; top {description.Parent.AbsoluteSize.Y}; offset {description.Position.Y.Offset}`
-)
-press(classList.EnergyRifle)
+press(cards.OxygenCapacityUpgradeT1)
 task.wait(0.4)
 check(description.Position == stableDescription, "Selection after resizing must preserve responsive text position")
-press(classList.SpaceKnife)
+press(cards.SpaceKnife)
 task.wait(0.4)
 offlineViewport = Vector2.new(1200, 800)
 gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
@@ -347,10 +371,7 @@ local output = add(services.Workspace, "Model", "Output")
 output:SetAttribute(crafting.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME, true)
 table.insert(tags, output)
 tagAdded:Fire(output)
-check(
-	buy.T.Text == loadModule("FabricatorMenuLayout").DisplayCopy(crafting.MENU.TEXT.TAKE_ITEM_FIRST),
-	"Replicated occupied slot blocks action"
-)
+check(buy.T.Text == Layout.DisplayCopy(crafting.MENU.TEXT.TAKE_ITEM_FIRST), "Replicated occupied slot blocks action")
 press(buy)
 check(#calls.requests == 2, "Occupied slot sends nothing")
 output:SetAttribute(crafting.OUTPUT_SLOT_OCCUPIED_ATTRIBUTE_NAME, false)
@@ -358,21 +379,36 @@ check(buy:GetAttribute("CraftState") == "Ready", "Slot attribute refreshes live"
 local spentMaterial = next(catalog.GetRecipe("SpaceKnife").costs)
 player:SetAttribute(catalog.GetMaterialAttributeName(spentMaterial), 0)
 check(buy:GetAttribute("CraftState") == "ShortOnMaterials", "Shared material spend refreshes live")
+check(gui.Main.ResourcesF.ChipsH[spentMaterial].ContentH.CountT.Text == "0", "The resource bar follows the spend")
 player:SetAttribute(catalog.GetMaterialAttributeName(spentMaterial), 999)
 player:SetAttribute(catalog.GetStockRemainingAttributeName("SpaceKnife"), 0)
 check(buy:GetAttribute("CraftState") == "OutOfStock", "Stock refreshes live")
+check(cards.SpaceKnife.Card.ModelM.MarkH.TagF.T.Text == "0 Left", "The out-of-stock card is tagged")
 player:SetAttribute(catalog.GetStockRemainingAttributeName("SpaceKnife"), 2)
+player:SetAttribute(config.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER, true)
+check(cards.RepairHammer.Card.ModelM.MarkH.TagF.T.Text == "Owned", "An owned hammer's card is tagged Owned")
+player:SetAttribute(config.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER, nil)
+do
+	local oxygenTierName = loadModule("UpgradeCatalog").GetOxygenTierAttributeName()
+	local tierWas = player:GetAttribute(oxygenTierName)
+	player:SetAttribute(oxygenTierName, 1)
+	check(
+		cards.OxygenCapacityUpgradeT1.Card.ModelM.MarkH.TagF.T.Text == "Owned",
+		"An installed oxygen tier reads Owned, not Needs T0"
+	)
+	player:SetAttribute(oxygenTierName, tierWas)
+end
 table.clear(cuePlays)
 local clicksBeforeBack = calls.clicks
-press(gui.Main.BottomButtons.BackB)
+press(exitButton)
 task.wait(0.3)
-check(played("ui_close") and calls.clicks == clicksBeforeBack, "Back plays the menu's close cue alone")
+check(played("ui_close") and calls.clicks == clicksBeforeBack, "Exit plays the menu's close cue alone")
 check(
 	#calls.exits == 1 and calls.exits[1].action == cache.Network.CraftingAction.Exit,
-	"Back sends existing Exit packet"
+	"Exit sends the existing Exit packet"
 )
-press(gui.Main.BottomButtons.BackB)
-check(#calls.exits == 1, "Back spam cannot duplicate exits")
+press(exitButton)
+check(#calls.exits == 1, "Exit spam cannot duplicate exits")
 player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, false)
 player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, false)
 task.wait(0.4)
@@ -395,26 +431,25 @@ task.wait(0.01)
 player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 0)
 gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 check(
-	gui.Main.DetailsF.BodyH.MaterialsH.Material_Iron.ValueH.ValueT.Text == "0 / 1",
-	"Resize flushes pending material details"
+	gui.Main.DetailsF.BodyH.CostsH.Iron.ValueH.ValueT.Text == "0 / 1",
+	"Resize flushes pending cost details"
 )
-check(gui.Main.TopInfoH.StatusH.T.Text == "Need 1 More Iron", "Resize flushes pending status")
+check(buy.T.Text == "Need 1 Iron", "Resize flushes the pending craft label")
 task.wait(crafting.MENU.MOTION.CARDS_DELAY)
-check(gui.Main.TopInfoH.StatusH.T.Text == "Need 1 More Iron", "Pre-ready buffered state is flushed before input")
+check(buy.T.Text == "Need 1 Iron", "Pre-ready buffered state is flushed before input")
 player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 999)
-press(classList.EnergyRifle)
+press(cards.OxygenCapacityUpgradeT1)
 check(
-	gui.Main.TopInfoH.ItemT.Text == "ENERGY RIFLE" and classList.EnergyRifle.Selected.Visible,
-	"Early selection paints details and selected row together"
+	nameLabel.Text == "OXYGEN CAPACITY T1" and cards.OxygenCapacityUpgradeT1.Selected.Visible,
+	"Early selection paints details and selected card together"
 )
 player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, false)
 player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, false)
 task.wait(0.3)
--- Day 1 oxygen lesson: the menu opens on the lesson's recipe and points at the status pill.
+-- Day 1 oxygen lesson: the menu opens on the lesson's recipe and points at its red cost row.
 do
 	local lessons = config.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS
 	local spot = crafting.MENU.SPOTLIGHT
-	local pill = gui.Main.TopInfoH.StatusH
 	local function pointer()
 		return gui:FindFirstChild(spot.POINTER_NAME)
 	end
@@ -430,7 +465,7 @@ do
 	end
 	open()
 	check(pointer() == nil, "Without the lesson the menu points at nothing")
-	press(gui.Main.ListF.FiltersH.WeaponsB)
+	press(tabs.Level2)
 	close()
 	-- A fresh suit: the T1 tank is the next oxygen upgrade, and there's no iron yet.
 	local oxygenTier = loadModule("UpgradeCatalog").GetOxygenTierAttributeName()
@@ -439,56 +474,61 @@ do
 	player:SetAttribute(lessons.FABRICATOR_FOCUS_ATTRIBUTE_NAME, lessons.OXYGEN_RECIPE_ID)
 	player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 0)
 	open()
-	check(
-		calls.selections[#calls.selections].id == lessons.OXYGEN_RECIPE_ID,
-		"The oxygen lesson opens the menu on its recipe"
-	)
-	check(classList[lessons.OXYGEN_RECIPE_ID].Visible, "The lesson's recipe is listed: the filter is back on All")
-	check(pill.T.Text == "Need 1 More Iron", "The status pill names what the oxygen tank is missing")
+	check(selectedId() == lessons.OXYGEN_RECIPE_ID, "The oxygen lesson opens the menu on its recipe and level")
+	local ironRow = gui.Main.DetailsF.BodyH.CostsH.Iron
+	check(ironRow.ValueH.ValueT.Text == "0 / 1" and ironRow:GetAttribute("Enough") == false, "Iron is the short cost")
 	local arrow = pointer()
-	check(arrow ~= nil and arrow:IsA("Frame"), "A guidance chevron points at the status pill")
-	check(arrow.Arrow.Rotation == -90, "The chevron points up")
-	local pillBottom = pill.AbsolutePosition.Y + pill.AbsoluteSize.Y - gui.AbsolutePosition.Y
-	check(arrow.Position.Y.Offset > pillBottom, "The chevron sits under the pill")
-	local centre = pill.AbsolutePosition.X + pill.AbsoluteSize.X * 0.5 - gui.AbsolutePosition.X
-	check(math.abs(arrow.Position.X.Offset - centre) < 0.01, "The chevron is centred on the pill")
-	check(pill:FindFirstChildOfClass("UIScale") == nil, "The pill keeps the artist's layout: no scale is added")
-	press(classList.EnergyRifle)
+	check(arrow ~= nil and arrow:IsA("Frame"), "A guidance chevron points at the short cost row")
+	check(arrow.Arrow.Rotation == 0, "The chevron points right, at the row")
+	local rowLeft = ironRow.AbsolutePosition.X - gui.AbsolutePosition.X
+	check(arrow.Position.X.Offset < rowLeft, "The chevron sits left of the row")
+	local rowMiddle = ironRow.AbsolutePosition.Y + ironRow.AbsoluteSize.Y * 0.5 - gui.AbsolutePosition.Y
+	check(math.abs(arrow.Position.Y.Offset - rowMiddle) < 0.01, "The chevron is level with the row")
+	check(ironRow:FindFirstChildOfClass("UIScale") == nil, "The row keeps its layout: no scale is added")
+	press(cards.SpaceKnife)
 	check(pointer() == nil, "Picking another recipe takes the pointer away")
 	close()
 	open()
 	check(pointer() ~= nil, "Every open during the lesson points again")
-	press(gui.Main.ListF.FiltersH.WeaponsB)
-	check(pointer() == nil, "A filter that hides the recipe takes the pointer away")
+	press(tabs.Level2)
+	check(pointer() == nil, "A level switch takes the pointer away")
 	close()
 	open()
-	local textBaseline = pill.T.TextTransparency
+	-- The cost name is fully opaque; the flash (after the open finishes) must return to that.
+	local textBaseline = 0
 	offlineViewport = Vector2.new(844, 390)
 	gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 	local moved = pointer()
-	local pillCentre = pill.AbsolutePosition.X + pill.AbsoluteSize.X * 0.5 - gui.AbsolutePosition.X
+	local movedMiddle = ironRow.AbsolutePosition.Y + ironRow.AbsoluteSize.Y * 0.5 - gui.AbsolutePosition.Y
 	check(
-		moved ~= nil and math.abs(moved.Position.X.Offset - pillCentre) < 0.01,
-		"A resize places the pointer under the pill again"
+		moved ~= nil and math.abs(moved.Position.Y.Offset - movedMiddle) < 0.01,
+		"A resize places the pointer beside the row again"
 	)
 	offlineViewport = Vector2.new(1200, 800)
 	gui.Main:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 	task.wait(spot.POINTER_SECONDS)
 	check(pointer() == nil, "The pointer goes after POINTER_SECONDS")
-	check(pill.T.TextTransparency == textBaseline, "The pill's flash ends on its own look")
+	check(ironRow.NameT.TextTransparency == textBaseline, "The row's flash ends on its own look")
 	close()
 	open()
 	check(pointer() ~= nil, "The pointer is back on the next open")
+	close()
+	player:SetAttribute(crafting.ACTIVE_ATTRIBUTE_NAME, true)
+	player:SetAttribute(crafting.PRESENTATION_ATTRIBUTE_NAME, true)
+	task.wait(crafting.MENU.MOTION.CARDS_DELAY + 0.05)
+	check(pointer() == nil, "The pointer waits until the details card has slid in")
+	task.wait(2)
+	check(pointer() ~= nil, "The pointer appears once the open finishes")
 	close()
 	check(pointer() == nil, "Closing the menu takes the pointer away")
 	-- The tank is installed but the lesson's payoff waits while the menu is open.
 	player:SetAttribute(oxygenTier, 1)
 	open()
-	press(gui.Main.ListF.FiltersH.WeaponsB)
+	press(tabs.Level2)
 	close()
 	open()
 	check(pointer() == nil, "An installed tank ends the spotlight even before the lesson moves on")
-	check(not classList[lessons.OXYGEN_RECIPE_ID].Visible, "An installed tank leaves the player's filter alone")
+	check(not cards[lessons.OXYGEN_RECIPE_ID].Visible, "An installed tank leaves the player's level alone")
 	close()
 	player:SetAttribute(lessons.FABRICATOR_FOCUS_ATTRIBUTE_NAME, nil)
 	player:SetAttribute(catalog.GetMaterialAttributeName("Iron"), 999)
@@ -501,7 +541,7 @@ gui:Destroy()
 local realBuilder = cache.FabricatorMenuLayout.new
 cache.FabricatorMenuLayout.new = function(...)
 	local built = realBuilder(...)
-	built.NewItem = function()
+	built.NewCard = function()
 		error("Injected late binding failure")
 	end
 	return built

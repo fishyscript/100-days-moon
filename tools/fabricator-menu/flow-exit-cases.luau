@@ -100,10 +100,15 @@ for _, size in { Vector2.new(1920, 1080), Vector2.new(1024, 768), Vector2.new(84
 		"Pill covers padded label and dot"
 	)
 	check(notificationDot.AbsolutePosition.X >= notificationPill.AbsolutePosition.X, "Toast dot inside pill")
+	-- v3: the toast sits over the empty bottom of the card grid, clear of the side columns.
+	local m = FabricatorMenuLayout.GetMetrics(size, CONFIG.MENU.UI)
+	local gridLeft = m.SIDE_MARGIN + m.LEVELS_WIDTH + m.COLUMN_GAP
 	check(
-		notificationLabel.AbsolutePosition.Y > FabricatorMenuLayout.GetMetrics(size, CONFIG.MENU.UI).PILL_Y,
-		"Toast never covers item title"
+		notificationPill.AbsolutePosition.X >= gridLeft - 0.5
+			and notificationPill.AbsolutePosition.X + notificationPill.AbsoluteSize.X <= gridLeft + m.GRID_WIDTH + 0.5,
+		`Toast stays inside the grid column at {size.X}: {notificationPill.AbsolutePosition.X}+{notificationPill.AbsoluteSize.X} vs {gridLeft}+{m.GRID_WIDTH}`
 	)
+	check(notificationLabel.AbsolutePosition.Y > m.PANEL_Y, "Toast never covers the panel headings")
 end
 bindExitAction()
 check(

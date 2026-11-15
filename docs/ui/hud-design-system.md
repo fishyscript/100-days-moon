@@ -74,7 +74,7 @@ Reuse these rather than redrawing them.
 | Crewmate row | `82946944666621` | |
 | Icons | heart `72036593641780`, apple `108384149559811`, O₂ `134499697955505`, gear `100275133551047`, guide `107669528838056`, dot `101128459493541` | |
 | Item icons (ours) | `HUDConfig.HOTBAR.ITEM_ICONS` | Drawn by [item_icons.py](../../tools/ui/item_icons.py) in the same style, with a soft dark outline |
-| Colour item and ore icons (ours, draft 2026-11-15) | not uploaded | SVGs drawn by [color_icons.mjs](../../tools/ui/color_icons.mjs) into `assets/ui/icons/color/`: a dark outline, camp-palette fills, tier accents T1 cyan, T2 green, T3 violet, T4 red. Asked for by the human for the fabricator v3 draft; not approved yet ([v3 spec](../specs/fabricator-menu-v3.md#figma-draft-2026-11-15)) |
+| Colour item and ore icons (ours, 2026-11-15) | `GameConfig.CRAFTING.MENU.UI.ICONS` | SVGs drawn by [color_icons.mjs](../../tools/ui/color_icons.mjs) into `assets/ui/icons/color/`: a dark outline, camp-palette fills, tier accents T1 cyan, T2 green, T3 violet, T4 red. Asked for by the human for the fabricator v3 menu; approved with the draft, PNGs in `assets/ui/icons/color/png/`; the HUD hotbar still uses the flat white set ([v3 spec](../specs/fabricator-menu-v3.md#figma-draft-2026-11-15)) |
 | Aim marker (ours) | dot `128060028755172`, ring `82978727776207`, marks hit `138621914483613` / rejected `73088475826329` / blocked `130716381858469` | Drawn white by [reticles.py](../../tools/ui/reticles.py) and tinted in game; see `HUDConfig.RETICLE` |
 
 ## Layout rules

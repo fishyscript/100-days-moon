@@ -5066,3 +5066,64 @@ controls spec decision, then the raid pacing measurement.
   3. Rescue prompt: restyle `RescueUIController` to the `Rescue/Prompt` frames.
 - **Open:** whether the colour icons should replace the flat white HUD hotbar icons too; the
   `Shield` wording still in `CRAFTING.MENU.TEXT`.
+
+### Fabricator v3 built (2026-11-15, same session)
+
+- **Asked:** "Approve, build it", answering the draft's approval question. The five open
+  questions took what the draft drew: a red Exit, colour icons as images (no 3D viewports),
+  catalog order, and the white Rescue prompt.
+- **Changed:**
+  - **Menu**
+    ([FabricatorMenu v3](systems/FabricatorMenu.md#v3-level-tabs-card-grid-details-card-2026-11-15)):
+    `FabricatorMenuLayout` and `FabricatorMenuView` were rewritten to the FabV3 tree (resource
+    bar, level tabs, card grid, dark details card, red Exit, dim).
+    - `FabricatorMenuRules` gains `BuildLevels`, `ResolveLevel`, `ResolveLevelSelection` and
+      `BuildResourceRows`, plus `Owned` and `Tier` marks.
+    - `CraftingUIController` uses level tabs; each open starts on the selected recipe's level.
+    - The plate's 3D preview is gone; the camera still frames the fabricator.
+    - The oxygen spotlight now points at the first short cost row.
+    - `TutorialGuidance` targets the card, Craft, or the recipe's level tab.
+    - Text no longer measures fonts (scaled labels), so a slow font can't stall the build.
+  - **Config:** `CRAFTING.MENU.UI` holds the v3 metrics from the Figma frames, the icon IDs and
+    the compact, narrow-phone and level keys. `MENU.TEXT` copy says Generator. `MENU.MOTION`
+    panel names are retargeted. Phone and tablet toasts are narrower, so they stay inside the
+    grid.
+  - **Icons:** the 17 colour PNGs (`assets/ui/icons/color/png/`) and a lock glyph were uploaded
+    through Studio (a temporary `http.server` on 127.0.0.1:8765, since stopped; Studio refuses
+    Figma asset URLs as "not trusted"). The IDs are in `MENU.UI.ICONS`.
+  - **Rescue prompt**
+    ([RescueSystem](systems/RescueSystem.md#white-hud-prompt-2026-11-15)): restyled to the white
+    HUD card by a Claude subagent. It uses `HUDConfig.RESCUE_PROMPT`, and the new offline test
+    `tools/hud/run-rescue-prompt-tests.mjs` passes.
+  - **Debug:** `OpenFabricator` opens a real session in Studio, through
+    `CraftingFlowSystem.StudioBeginSession`, which works in Studio only
+    ([StudioDebugHook](systems/StudioDebugHook.md#openfabricator-2026-11-15)). Prompts never
+    show on a locked screen. AGENTS.md lists the new command.
+- **Checks:**
+  - **Offline:**
+    - fabricator view 585, controller 334, init 47, flow HUD 44, layout and motion 1,234 (the
+      view, controller and layout suites were rewritten for v3);
+    - rules 635; debug rules 157 and hook runtime 573; rescue prompt 85;
+    - all 72 `tools/*/run-*.mjs` runners pass.
+  - **Strict luau-lsp:** clean in every changed module.
+  - **Review:** a fresh Claude subagent found no blockers. Fixed:
+    - the resource chips' outline was being laid out as a list item;
+    - the spotlight was placed while the details card was still sliding in;
+    - passed upgrade tiers now read Owned instead of "Needs T0";
+    - five tabs now fit on 360 px phones;
+    - the tutorial hint matches a level-tab target;
+    - `StudioBeginSession` puts the player back when a session is refused.
+
+    Left as known: the refusal toast sits over the lower grid on touch phones for about 3 s.
+  - **Studio** (game place, fast mode, solo; the screen was locked):
+    - `OpenFabricator` opened a real session, and the client menu read the First-bracelet state;
+    - after `CraftAndUse:0`, it read the full Level 1 with correct tags and labels;
+    - in-engine geometry at phone, tablet, 4:3 tablet and native sizes: no overlaps, every label
+      fits, columns as drafted;
+    - no errors from the changed code.
+- **Not checked (verify):**
+  - the menu and the Rescue card on screen: the locked screen stalls the client presentation and
+    prompts, so there are no screenshots;
+  - the icons rendering: Studio's HTTP queue stalled, though the IDs are real Image assets;
+  - real touch and gamepad;
+  - the craft → output → auto-exit loop through the new Craft button.

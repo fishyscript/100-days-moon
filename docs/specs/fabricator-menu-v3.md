@@ -8,9 +8,10 @@ Not built yet. The binding code waits on the artist's tree.
 
 **Update 2026-11-15:** the artist's tree never arrived (no `FabricatorUI` or v3 panels in
 either Studio place). The human chose to draft it in Figma instead: "just make it in figma?
-Ensure it matches our white hud style UI", then asked for coloured icons. The draft is
-waiting for the human's review; see [Figma draft (2026-11-15)](#figma-draft-2026-11-15).
-Building it waits on that approval.
+Ensure it matches our white hud style UI", then asked for coloured icons. The human
+approved the draft the same day ("Approve, build it"), and Claude built it
+([FabricatorMenu](../systems/FabricatorMenu.md#v3-level-tabs-card-grid-details-card-2026-11-15));
+see [Figma draft (2026-11-15)](#figma-draft-2026-11-15) and [As built](#as-built-2026-11-15).
 
 Requested in chat on 2026-11-08: "we need to
 remake the fabricator UI to look like this", with a reference screenshot from another
@@ -227,3 +228,30 @@ in a side session from the human's request in chat (2026-11-15); not yet reviewe
   3. Grid and details: icons, or 3D viewports (decision 4)? Icons are cheaper on phones.
   4. Grid order: catalog order (drawn, so positions stay put) or Ready first as in v2?
   5. The Rescue prompt look.
+
+## As built (2026-11-15)
+
+Approved in chat: "Approve, build it". The open questions above took what the draft showed:
+1. a red Exit;
+2. the colour icons;
+3. icons as images in the grid and details (no viewports);
+4. catalog order;
+5. the white Rescue prompt.
+
+Details are in [FabricatorMenu](../systems/FabricatorMenu.md#v3-level-tabs-card-grid-details-card-2026-11-15)
+and [RescueSystem](../systems/RescueSystem.md#white-hud-prompt-2026-11-15).
+- **Decision 4, partly:** the 3D preview left the plate for the details card, but the camera still
+  frames the fabricator behind the dim. Removing the camera move touches the output-stage
+  camera in CraftingFlowController (follow-up).
+- **Tree:** as in the Figma draft section; `ModelM` holds the icon image.
+- **Config:** `CRAFTING.MENU.UI` (v3 metrics, `ICONS`, `COMPACT_MAX_HEIGHT`,
+  `MIN_GRID_PIXELS`, `MIN_COLUMN_SCALE`, `LEVEL_COUNT`), `MENU.TEXT` (Generator copy and the
+  new level, grid and cost strings), `MENU.MOTION` (`CARDS_PANEL`, `DETAILS_DROP_NAME`, the new
+  panel names).
+- **No new remotes and no saved data.** `OpenFabricator` is a Studio-only debug command.
+- **Acceptance:**
+  - 1–4 and 6–7 are covered offline and by in-engine geometry at the phone, tablet and native
+    sizes.
+  - 5 (craft → output → auto-exit) is unchanged server-side and covered offline, but has not been
+    seen in Studio: on a locked screen the client presentation can't finish.
+  - The menu on screen, icons rendering, real touch and gamepad are still to verify by hand.

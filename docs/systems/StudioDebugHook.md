@@ -493,3 +493,26 @@ From [repair-hammer](../specs/repair-hammer.md):
   - It refuses unknown indexes (`UnknownRecipe`) and outputs that are not upgrades
     (`NotAnUpgradeOutput`), and reports `Used=<recipeId>:HasRepairHammer=<bool>`.
 - **Tests:** `StudioDebugCommandRulesTests` (parse and validation; 153 cases).
+
+## OpenFabricator (2026-11-15)
+
+Added while building [fabricator-menu-v3](../specs/fabricator-menu-v3.md), because a locked Studio
+screen never shows a ProximityPrompt: Roblox evaluates prompts while the client renders, so
+neither `InputHoldBegin` nor a simulated T press opens the fabricator there.
+- **`OpenFabricator`** opens a real crafting session for the first living participant through
+  `CraftingFlowSystem.StudioBeginSession`
+  ([CraftingFlowSystem](../../src/server/Systems/CraftingFlowSystem.luau)):
+  - it stands the character `CRAFTING.STUDIO_ENTRY_DISTANCE_STUDS` (4.5) in front of the
+    fabricator prompt;
+  - then it runs the normal `beginSession`, with every gate: one operator at a time, the
+    re-entry cooldown, a living character, a powered generator, the machines ready, and the
+    prompt range;
+  - if a gate refuses, it puts the character back where it was.
+- `StudioBeginSession` returns false outside Studio. Normal-run gates apply as for `OpenCache`.
+- It reports `SessionOpen`, or fails with `SessionRefused` or `NoLivingParticipant`.
+- **Limit:** on a locked screen the client presentation can still stall behind a camera that
+  finishes in a RenderStep callback (the opening's generator construction camera), so the menu
+  may not appear even though `CraftingActive` is true. The menu's tree and snapshot are still
+  readable from the client.
+- **Tests:** `StudioDebugCommandRulesTests` (parse and validation, 157 cases) and the offline hook
+  runtime (573).

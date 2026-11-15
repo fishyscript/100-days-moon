@@ -118,6 +118,8 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 		sizeConnection: RBXScriptConnection?,
 	}
 	local spotlight: Spotlight? = nil
+	-- Whether the group was on screen at the last reconcile; a return replays each row's entrance.
+	local groupShown = false
 	local spotlightRevisions: { [string]: number } = {}
 
 	local function queueAdmission(): ()
@@ -266,15 +268,14 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 	-- `attempts` covers a wrapper the layout hasn't sized yet: try again next frame.
 	local function startSpotlight(key: string, row: Row, attempts: number): ()
 		local scope, root, source = motion, main, template
-		if
-			scope == nil
-			or root == nil
-			or source == nil
-			or scope:isReduced()
-			or not controller.IsGroupVisible("notifications")
-			or rows[key] ~= row
-			or row.exiting
-		then
+		if not controller.IsGroupVisible("notifications") then
+			-- Hidden (a banner, a panel) before the pop: the render on return queues it again.
+			if rows[key] == row then
+				spotlightRevisions[key] = nil
+			end
+			return
+		end
+		if scope == nil or root == nil or source == nil or scope:isReduced() or rows[key] ~= row or row.exiting then
 			return
 		end
 		local rootSize = root.AbsoluteSize
@@ -802,6 +803,7 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 			end
 		end)
 		unregister = controller.RegisterPiece("notifications", candidate)
+		groupShown = controller.IsGroupVisible("notifications")
 		hydrating = true
 		unsubscribe = HUDNotifications.Bind(render, controller.IsGroupVisible("notifications"))
 		hydrating = false
@@ -864,12 +866,18 @@ function HUDNotificationView.Start(controller: Controller): () -> ()
 		if holder == nil and root then
 			bind(root)
 		else
-			HUDNotifications.SetVisible(holder ~= nil and controller.IsGroupVisible("notifications"))
+			local shown = holder ~= nil and controller.IsGroupVisible("notifications")
+			-- The group faded out as a whole (a banner, a panel); its rows come back one by one.
+			local returning = shown and not groupShown
+			groupShown = shown
+			HUDNotifications.SetVisible(shown)
 			for _, row in rows do
-				if controller.IsGroupVisible("notifications") then
-					resumeTyping(row)
-				else
+				if not shown then
 					stopTyping(row)
+				elseif returning and not row.exiting and row.clone.Visible then
+					enterRow(row)
+				else
+					resumeTyping(row)
 				end
 			end
 		end

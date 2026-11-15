@@ -21,7 +21,14 @@ local function inert(object: GuiObject, parent: Instance): ()
 	object.Parent = parent
 end
 
-function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: RBXScriptSignal): () -> ()
+-- `onShowing` hears true when a banner appears and false once it starts to fade, so the HUD
+-- can clear the groups in CONFIG.HIDDEN_GROUPS out of its way.
+function HUDBanner.Start(
+	playerGui: PlayerGui,
+	getRoot: () -> Frame?,
+	changed: RBXScriptSignal,
+	onShowing: ((boolean) -> ())?
+): () -> ()
 	local player = Players.LocalPlayer
 	local connections: { RBXScriptConnection } = {}
 	local tweens: { Tween } = {}
@@ -106,6 +113,16 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 	dotScale.Parent = dot
 	local subtitleY = 0
 	local layoutRevision = 0
+	local announced = false
+
+	local function announce(value: boolean): ()
+		if announced ~= value then
+			announced = value
+			if onShowing then
+				onShowing(value)
+			end
+		end
+	end
 
 	local function reduced(): boolean
 		return player:GetAttribute("ReducedHudMotion") == true
@@ -226,6 +243,7 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 		local token = serial
 		showing = false
 		current = nil
+		announce(false)
 		stopTyping(false)
 		cancelTweens()
 		if instant or reduced() then
@@ -346,6 +364,8 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 					hide(false)
 				end
 			end)
+			-- After the hide is scheduled, so a failed entrance can't keep the notices away.
+			announce(true)
 		end
 		if replacing then
 			task.delay(MOTION.REPLACE_SECONDS, enter)
@@ -467,6 +487,7 @@ function HUDBanner.Start(playerGui: PlayerGui, getRoot: () -> Frame?, changed: R
 	followPanel()
 	refresh()
 	return function(): ()
+		announce(false)
 		alive = false
 		serial += 1
 		stopTyping(true)

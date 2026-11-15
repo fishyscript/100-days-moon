@@ -1164,3 +1164,25 @@ grow, and pads each box by `BANNER.FIT_PADDING_RATIO`. The brush stroke follows
 the unpadded text, so the padding stays invisible. [Tests](../../tools/hud/banner-view-tests.luau)
 sweep every copy across phone, tablet, desktop and 4K viewports with fractional
 glyph widths. Native rendering on a phone remains (verify).
+
+## Notices step aside for the banner (2026-11-14)
+
+Discord bug report, 2026-11-06 (mobile): the "Day N" banner overlapped the goal line and
+notices at the top of the screen. TromsDev listed three fixes; the human chose fading the
+notices while a banner shows (chat, 2026-11-14).
+
+- [HUDBanner](../../src/client/UI/HUD/HUDBanner.luau)`.Start` takes an `onShowing` callback.
+  It reports true when a day, raid or first-contact banner appears, and false once the banner
+  starts to fade, is hidden or is stopped.
+- HUDController keeps `bannerShowing`. While it is true, the groups in
+  `HUDConfig.BANNER.HIDDEN_GROUPS` (only `notifications`: goal line, lesson cards, alerts,
+  and a centred step card) are not eligible, so they leave with `GROUP_OUT`.
+- Hidden notices keep their place: timed ones only count down while shown (HUDNotifications).
+- [HUDNotificationView](../../src/client/UI/HUD/HUDNotificationView.luau): when the group
+  comes back after being hidden (a banner, a panel, crafting), each row on screen replays
+  its `NOTIFICATION_IN` entrance and its dot pops again.
+- **Tests:** banner view (start/stop reports), notification view (rows replay their
+  entrance on return) and the HUDController integration (notices leave and return with the
+  banner callback).
+- **(verify)** On phone, tablet and desktop sizes in Studio: notices leave as the banner
+  lands and slide back as it fades.

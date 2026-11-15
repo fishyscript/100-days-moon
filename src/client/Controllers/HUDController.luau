@@ -42,6 +42,8 @@ local resultsVisible = false
 local panelOpen = false
 local spectating = false
 local craftingOutput = false
+-- A day or raid banner is on screen (HUDBanner); HUDConfig.BANNER.HIDDEN_GROUPS step aside.
+local bannerShowing = false
 local warnedMissing = false
 local initialized = false
 local pieces: { [GuiObject]: Group } = {}
@@ -114,6 +116,7 @@ function HUDController.IsGroupEligible(group: Group): boolean
 		and HUDConfig.STAGE_GROUPS[stage][group] == true
 		and not (spectating and HUDConfig.SPECTATING_HIDDEN[group] == true)
 		and (not craftingOutput or HUDConfig.CRAFTING_OUTPUT_GROUPS[group] == true)
+		and not (bannerShowing and HUDConfig.BANNER.HIDDEN_GROUPS[group] == true)
 end
 
 -- This is stage eligibility; a group stays hidden until its view registers a piece.
@@ -563,6 +566,13 @@ local function refresh(forceChanged: boolean?): ()
 	end
 end
 
+local function setBannerShowing(showing: boolean): ()
+	if bannerShowing ~= showing then
+		bannerShowing = showing
+		refresh(true)
+	end
+end
+
 -- Results are siblings of Main. Keep the ScreenGui alive without exposing gameplay HUD pieces.
 function HUDController.SetResultsVisible(visible: boolean): ()
 	if resultsVisible == visible then
@@ -734,7 +744,7 @@ function HUDController.Init(): ()
 	HUDPanels.Start(HUDController)
 	HUDCrewmates.Start(HUDController)
 	HUDResults.Start(HUDController)
-	HUDBanner.Start(container, HUDController.GetRoot, HUDController.Changed)
+	HUDBanner.Start(container, HUDController.GetRoot, HUDController.Changed, setBannerShowing)
 end
 
 return HUDController

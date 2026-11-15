@@ -103,6 +103,7 @@ local function takeCues(): { [string]: boolean }
 	table.clear(cuePlays)
 	return played
 end
+local bannerShowing: ((boolean) -> ())? = nil
 local modules: any = {
 	GameConfig = GameConfig,
 	SoundCues = {
@@ -114,7 +115,11 @@ local modules: any = {
 	HUDVitals = { Start = function(_controller: any): () end },
 	HUDDay = { Start = function(_controller: any): () end },
 	HUDClock = { Start = function(_controller: any): () end },
-	HUDBanner = { Start = function(...: any): () end },
+	HUDBanner = {
+		Start = function(_playerGui: any, _getRoot: any, _changed: any, onShowing: ((boolean) -> ())?): ()
+			bannerShowing = onShowing
+		end,
+	},
 	HUDHints = { Start = function(_controller: any): () end },
 	HUDPanels = { Start = function(_controller: any): () end },
 	HUDResults = { Start = function(_controller: any): () end },
@@ -399,6 +404,9 @@ expect(rowOf("queued") == nil, "Hidden arrival created a row")
 setVisible(true)
 expect(labelOf("queued").MaxVisibleGraphemes == 0, "Queued message did not begin when visible")
 expect(takeCues().notify_good, "A new Good row chimes when it appears")
+expect(rowOf("objective").Position.Y.Offset < 0, "A row already on screen replays its entrance when the group returns")
+advance(HUDConfig.MOTION.NOTIFICATION_IN.DURATION)
+expect(rowOf("objective").Position.Y.Offset == 0, "The returning row settles in its slot")
 API.Update("objective", "Mine Ore!")
 expect(label.Text == "Mine Ore!" and label.MaxVisibleGraphemes == -1, "Update retyped instead of swapping")
 local objectiveDot = rowOf("objective"):FindFirstChild("MarkH"):FindFirstChild("Icon"):FindFirstChildOfClass("UIScale")
@@ -779,6 +787,15 @@ advance(0)
 expect(ghostOf(root) ~= nil, "A new step's card pops again")
 API.Clear("objective")
 expect(ghostOf(root) == nil, "Clearing the step ends its card")
+-- A banner that hides the notices before a new card's pop: the card pops once they return.
+API.Show("objective", "Store Coal 0/3", "Tip", nil, true)
+setVisible(false)
+expect(ghostOf(root) == nil, "A step card must not pop while the notices are hidden")
+setVisible(true)
+advance(0)
+expect(ghostOf(root) ~= nil, "A step card hidden before its pop must pop once the notices return")
+API.Clear("objective")
+expect(ghostOf(root) == nil, "Clearing the returned step ends its card")
 -- A tappable pill (the goal line) carries an invisible button that calls its handler.
 local taps = 0
 API.SetActivated("objective", function(): ()
@@ -805,10 +822,7 @@ API.Clear("objective")
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
 API.Show("objective", "Craft Bracelet", "Tip", nil, true)
 advance(0)
-expect(
-	ghostOf(root) == nil and rowOf("objective").Visible,
-	"Reduced motion shows the step in its slot without a card"
-)
+expect(ghostOf(root) == nil and rowOf("objective").Visible, "Reduced motion shows the step in its slot without a card")
 stopSpotlight()
 reset()
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
@@ -846,6 +860,17 @@ workspace:SetAttribute(HUDConfig.ATTRIBUTES.CINEMATIC_ACTIVE, true)
 expect(not holderOf(integratedRoot).Visible, "Cinematic did not hide notifications")
 workspace:SetAttribute(HUDConfig.ATTRIBUTES.CINEMATIC_ACTIVE, false)
 expect(holderOf(integratedRoot).Visible, "Notifications did not return after cinematic")
+local announceBanner = assert(bannerShowing, "HUDController did not give the banner a showing callback")
+announceBanner(true)
+advance(HUDConfig.MOTION.GROUP_OUT.DURATION)
+expect(not holderOf(integratedRoot).Visible, "A showing banner did not clear the notifications")
+expect(
+	actualController.IsGroupVisible("hotbar") == actualController.IsGroupEligible("hotbar"),
+	"A banner hid more than its groups"
+)
+announceBanner(false)
+advance(0)
+expect(holderOf(integratedRoot).Visible, "Notifications did not return as the banner faded")
 local cleanupIntegrated = integrationStop :: () -> ()
 cleanupIntegrated()
 reset()

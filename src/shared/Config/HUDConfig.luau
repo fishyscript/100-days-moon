@@ -68,6 +68,8 @@ local spectatingHidden: { [Group]: boolean } = {
 	itemName = true,
 }
 local outputGroups: { [Group]: boolean } = { hotbar = true, notifications = true, hints = true }
+-- The top notices (goal line, lesson card, alerts) sit where the banner lands on a phone.
+local bannerHiddenGroups: { [Group]: boolean } = { notifications = true }
 local runEndedStates: { [string]: boolean } = { Won = true, Lost = true }
 local vitalLowColor = table.freeze({ R = 255, G = 92, B = 92 })
 local vitalLowTintAlpha = 0.65
@@ -206,6 +208,8 @@ return table.freeze({
 		DAY_COLOR = table.freeze({ R = 93, G = 255, B = 5 }),
 		RAID_COLOR = table.freeze({ R = 255, G = 75, B = 75 }),
 		SHOT_ATTRIBUTE = "HUDBannerRaidShotId",
+		-- These HUD groups leave while a banner shows and come back as it fades.
+		HIDDEN_GROUPS = table.freeze(bannerHiddenGroups),
 		CENTER_Y = 0.30,
 		MAX_WIDTH_SCALE = 0.9,
 		DISPLAY_ORDER_OFFSET = 1,

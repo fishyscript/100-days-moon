@@ -153,9 +153,17 @@ workspace:SetAttribute("CurrentDay", 5)
 workspace:SetAttribute("DayOneRevision", 1)
 workspace:SetAttribute("DayOneStartedAt", 20)
 local changed = makeSignal()
-local stop = environment.require("HUDBanner").Start(playerGui, function(): any
-	return root
-end, changed)
+local showingCalls: { boolean } = {}
+local stop = environment.require("HUDBanner").Start(
+	playerGui,
+	function(): any
+		return root
+	end,
+	changed,
+	function(showing: boolean): ()
+		table.insert(showingCalls, showing)
+	end
+)
 local gui = assert(playerGui:FindFirstChild("HUDBanner"))
 gui.AbsoluteSize = vector2(800, 400)
 advance(0)
@@ -230,12 +238,14 @@ local function sweepFit(label: string): number
 	return wrapped
 end
 expect(not group.Visible, "view does not replay join day")
+expect(#showingCalls == 0, "no banner, nothing for the HUD to clear")
 expect(gui.DisplayOrder == 6 and gui:GetAttribute("RaidCutsceneOverlay") == true, "cinematic overlay and order")
 expect(gui.ResetOnSpawn == false and gui.ScreenInsets == Enum.ScreenInsets.None, "fullscreen persistent layer")
 expect(next(takeCues()) == nil, "joining mid-run plays no stinger")
 workspace:SetAttribute("CurrentDay", 6)
 advance(0)
 expect(group.Visible and title.Text == "Day 6", "day view trigger")
+expect(#showingCalls == 1 and showingCalls[1] == true, "a showing banner tells the HUD once")
 expect(takeCues().day_start, "new day plays its stinger")
 expect(title.TextSize == 30 and subtitle.TextSize == 16, "phone pixel floors")
 expect(group.Size.X.Offset <= 720, "width bounded to 90 percent")
@@ -284,6 +294,10 @@ advance(0.11)
 expect(title.Text == "Day 9", "fast replacement uses latest request")
 advance(4)
 expect(not group.Visible, "hold then fade completes")
+expect(showingCalls[#showingCalls] == false, "a fading banner hands the space back")
+for index = 2, #showingCalls do
+	expect(showingCalls[index] ~= showingCalls[index - 1], "showing reports only changes")
+end
 local shadow = group:FindFirstChild("Title"):FindFirstChild("Shadow")
 local titleGroup = group:FindFirstChild("Title")
 local subtitleGroup = group:FindFirstChild("Subtitle")

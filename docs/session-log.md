@@ -4934,3 +4934,54 @@ controls spec decision, then the raid pacing measurement.
 - **Open:** whether 60 s of critical, 30 % to recover and 1.5 % per second hand repair
   feel right. Also whether the shield-hit effect on bolts that burst near 48 studs
   (RangedExplosionController) should become a generator-hit cue.
+
+## 2026-11-15 - Claude - Craftable Repair Hammer
+
+- **Asked:** a side session from the generator-health session. Build TromsDev's craftable
+  repair hammer, on the human's earlier approval to go with the recommendations. Branch
+  `claude/repair-hammer` (worktree `.claude/worktrees/repair-hammer`, from 799ee2e).
+- **Spec:** [repair-hammer](specs/repair-hammer.md). Tier 1, 2 Coal (time, not scarce ore),
+  one per crew member; using the output sets `HasRepairHammer`; no hotbar slot; lost on death,
+  kept across a level-up.
+- **Changed:**
+  - **A new `Repair` upgrade family** in UpgradeCatalog, routed by UpgradeSystem to
+    GeneratorRepairSystem (`CanReceiveHammer`, `TryGrantHammer`; cleared when `IsAlive` turns
+    false and on leaving) ([ShieldGenerator note](systems/ShieldGenerator.md#repair-hammer-2026-11-15),
+    [UpgradeSystem](systems/UpgradeSystem.md#repair-family-2026-11-15)).
+  - **Recipe and menu data:** `RECIPES.RepairHammer` (index 12) in the `MINING` tab, a new
+    `Owned` craft state ahead of stock, "YOU ALREADY HAVE ONE" from the server
+    ([FabricatorMenu](systems/FabricatorMenu.md#owned-state-2026-11-15)). The Index gains the entry
+    (33 entries; no lobby model yet).
+  - **Debug:** `CraftAndUse:<recipe index>` runs the real craft and Use
+    ([StudioDebugHook](systems/StudioDebugHook.md#craftanduse-2026-11-15)).
+  - **Asset sample:** a one-mesh hard-surface claw hammer, 2,780 tris, family palette atlas
+    ([brief](assets/repair-hammer.md), `assets/models/repair-hammer/repair-hammer-sheet.png`),
+    built by a subagent with the headless pipeline. The uploader lists it as `RepairHammer`.
+- **Checks:**
+  - **Offline:** all 71 `tools/*/run-*.mjs` runners pass. New or changed: generator repair 28,
+    fabricator menu rules 578, UpgradeCatalog 49 + 8 recipe cases, debug command rules 153,
+    uploader unit tests 11. Catalogue counts moved 12 → 13 recipes and 32 → 33 Index entries.
+  - **luau-lsp:** no new errors in the changed files.
+  - **Review:** a fresh reviewer found no serious bug or spoofing route. Fixed: an owner saw
+    "Out of Stock" instead of "Already Owned"; the server refusal text; the debug hook's
+    borrowed crafting flag and material top-up; missing tests. Logged, not fixed: "one each"
+    checks ownership, not unused hammer outputs (same as the oxygen upgrades; spec decision 9).
+  - **Studio: not run.** The game Studio's screen was locked (screen capture timed out), and its
+    Rojo is on 34876, the shared checkout, which doesn't have this branch.
+- **Status:** code, tests, docs and the asset sample are committed on `claude/repair-hammer`
+  (not pushed, not merged). Until the hammer art is installed, the fabricator shows the existing
+  placeholder Tool and CraftingSystem warns once.
+- **Next steps:**
+  1. Human: a verdict on the sample sheet (and sage vs sand cheek panels).
+  2. Human, after approval: `python -B tools/model-install/upload_fbx_open_cloud.py --only RepairHammer`
+     with their own key. Then an agent inserts the asset, checks whether the texture maps came
+     through, and adds `ServerStorage.Assets.ItemModels.Tools.RepairHammer` (and the lobby
+     `IndexModels.RepairHammer` via the index dump tools).
+  3. Playtest: connect the game Studio's Rojo to this worktree's server
+     (`rojo serve default.project.json --port 34880` from the worktree), set `StudioFastMode`,
+     then `SkipOpening`, `CraftAndUse:0` (bracelet), `CraftAndUse:12`, `DrainShield`,
+     `RepairGenerator:10` (expect 45 % of the maximum, 15 % by hand), a second craft refused, and
+     the menu at phone size.
+  4. Merge `refs/heads/claude/repair-hammer` into the dev branch (fast-forward from 799ee2e).
+- **Open:** `MINING` vs `SUIT` for the menu tab; whether the cyan window needs a Neon part;
+  map Coal capacity for a full crew with 2 more Coal each.

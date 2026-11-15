@@ -1,0 +1,278 @@
+{
+  "object_count": 1,
+  "triangles": 2780,
+  "bounds_min": [
+    -0.159,
+    -0.580363,
+    0.0
+  ],
+  "bounds_max": [
+    0.159,
+    0.580363,
+    2.7595
+  ],
+  "dimensions": [
+    0.318,
+    1.160726,
+    2.7595
+  ],
+  "objects": [
+    {
+      "name": "Handle",
+      "triangles": 2780,
+      "vertices": 1430,
+      "materials": [
+        "RepairHammer_Palette"
+      ],
+      "bounds_min": [
+        -0.159,
+        -0.580363,
+        0.0
+      ],
+      "bounds_max": [
+        0.159,
+        0.580363,
+        2.7595
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "units": "studs",
+  "MODEL_SCALE": 1.0,
+  "origin": "centre of the bounding box's bottom (pommel end)",
+  "dimensions_roblox_xyz": [
+    0.318,
+    2.7595,
+    1.160726
+  ],
+  "head_centre_y": -0.0384,
+  "head_centre_z": 2.58,
+  "material": "RepairHammer_Palette",
+  "atlas": {
+    "grid": 4,
+    "size_px": 256,
+    "uv_island_fraction_of_cell": 0.3,
+    "files": {
+      "Color": "RepairHammer_Color.png",
+      "Metalness": "RepairHammer_Metalness.png",
+      "Roughness": "RepairHammer_Roughness.png",
+      "Emissive": "RepairHammer_Emissive.png"
+    }
+  },
+  "palette_cells": [
+    {
+      "cell": 0,
+      "name": "Steel",
+      "srgb_hex": "#747372",
+      "metalness": 0.3,
+      "roughness": 0.4,
+      "emissive": false,
+      "source": "shield-generator/palette.json Steel",
+      "family_RobloxMaterial": "Metal",
+      "uv_centre": [
+        0.125,
+        0.875
+      ]
+    },
+    {
+      "cell": 1,
+      "name": "Machined",
+      "srgb_hex": "#A19F9B",
+      "metalness": 0.5,
+      "roughness": 0.3,
+      "emissive": false,
+      "source": "derived: Steel lightened (verify)",
+      "family_RobloxMaterial": "Metal",
+      "uv_centre": [
+        0.375,
+        0.875
+      ]
+    },
+    {
+      "cell": 2,
+      "name": "SteelDark",
+      "srgb_hex": "#4D4F50",
+      "metalness": 0.3,
+      "roughness": 0.45,
+      "emissive": false,
+      "source": "shield-generator/palette.json PanelFasteners",
+      "family_RobloxMaterial": "Metal",
+      "uv_centre": [
+        0.625,
+        0.875
+      ]
+    },
+    {
+      "cell": 3,
+      "name": "Bolts",
+      "srgb_hex": "#787776",
+      "metalness": 0.45,
+      "roughness": 0.32,
+      "emissive": false,
+      "source": "shield-generator/palette.json Bolts",
+      "family_RobloxMaterial": "Metal",
+      "uv_centre": [
+        0.875,
+        0.875
+      ]
+    },
+    {
+      "cell": 4,
+      "name": "Charcoal",
+      "srgb_hex": "#3B3F42",
+      "metalness": 0.0,
+      "roughness": 0.62,
+      "emissive": false,
+      "source": "shield-generator/palette.json Charcoal",
+      "family_RobloxMaterial": "SmoothPlastic",
+      "uv_centre": [
+        0.125,
+        0.625
+      ]
+    },
+    {
+      "cell": 5,
+      "name": "Sage",
+      "srgb_hex": "#737A65",
+      "metalness": 0.0,
+      "roughness": 0.47,
+      "emissive": false,
+      "source": "shield-generator/palette.json Sage",
+      "family_RobloxMaterial": "SmoothPlastic",
+      "uv_centre": [
+        0.375,
+        0.625
+      ]
+    },
+    {
+      "cell": 6,
+      "name": "Sand",
+      "srgb_hex": "#B4A186",
+      "metalness": 0.0,
+      "roughness": 0.47,
+      "emissive": false,
+      "source": "shield-generator/palette.json Sand",
+      "family_RobloxMaterial": "SmoothPlastic",
+      "uv_centre": [
+        0.625,
+        0.625
+      ]
+    },
+    {
+      "cell": 7,
+      "name": "Yellow",
+      "srgb_hex": "#D2992D",
+      "metalness": 0.0,
+      "roughness": 0.47,
+      "emissive": false,
+      "source": "shield-generator/palette.json Yellow",
+      "family_RobloxMaterial": "SmoothPlastic",
+      "uv_centre": [
+        0.875,
+        0.625
+      ]
+    },
+    {
+      "cell": 8,
+      "name": "Orange",
+      "srgb_hex": "#BC6E3F",
+      "metalness": 0.0,
+      "roughness": 0.47,
+      "emissive": false,
+      "source": "shield-generator/palette.json Orange",
+      "family_RobloxMaterial": "SmoothPlastic",
+      "uv_centre": [
+        0.125,
+        0.375
+      ]
+    },
+    {
+      "cell": 9,
+      "name": "Cyan",
+      "srgb_hex": "#5BF2FA",
+      "metalness": 0.0,
+      "roughness": 0.22,
+      "emissive": true,
+      "source": "shield-generator/palette.json Cyan",
+      "family_RobloxMaterial": "Neon",
+      "uv_centre": [
+        0.375,
+        0.375
+      ]
+    },
+    {
+      "cell": 10,
+      "name": "Recess",
+      "srgb_hex": "#090908",
+      "metalness": 0.0,
+      "roughness": 0.6,
+      "emissive": false,
+      "source": "shield-generator/palette.json Recess",
+      "family_RobloxMaterial": "SmoothPlastic",
+      "uv_centre": [
+        0.625,
+        0.375
+      ]
+    }
+  ],
+  "triangles_by_paint": {
+    "Steel": 1144,
+    "Charcoal": 888,
+    "Yellow": 224,
+    "Machined": 208,
+    "Sage": 96,
+    "SteelDark": 72,
+    "Bolts": 64,
+    "Recess": 36,
+    "Orange": 24,
+    "Cyan": 24
+  },
+  "sharp_edge_degrees": 42,
+  "plate_paint": "Sage",
+  "source_sha256": {
+    "build.py": "9da783bb6bcc0e8c6e8ae978cbc9407b0fdd3c333f484011d43e79b2583610e2",
+    "poi_kit.py": "d87d5ce4b35101e9d67a87c1b9a25ac08c47ac8d4f60c3f5873a610c25af1245",
+    "palette.json": "19d58611762fecac1d44d148ed3e57b8d533879f027ed50e4d23c57d0028ad2c"
+  },
+  "export_roundtrip": {
+    "object_count": true,
+    "name": true,
+    "triangles": true,
+    "single_material": true,
+    "uv_layers": true,
+    "embedded_color_texture": true,
+    "glb_single_mesh": true
+  }
+}

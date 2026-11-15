@@ -1,4 +1,4 @@
-"""Upload alien/cache/POI/shuttle FBX Models, optional alien animations and chosen sound effects through Open Cloud.
+"""Upload alien/cache/POI/shuttle/tool FBX Models, optional alien animations and chosen sound effects through Open Cloud.
 
 Studio's AssetService:CreateAssetAsync is gated off ("not available yet",
 2026-10-24), so this is the scripted alternative to File > Import 3D. Each FBX
@@ -50,6 +50,8 @@ def targets() -> list[tuple[str, Path]]:
         found.append((item["importModelName"], REPO / item["sourceFBX"]))
     found.append(("Shuttle_Selene12", REPO / "assets/models/shuttle-selene-12/Shuttle_Selene12.fbx"))
     found.append(("Cabin_Selene12", REPO / "assets/models/cabin-selene-12/Cabin_Selene12.fbx"))
+    # The Repair Hammer's Tool art (docs/assets/repair-hammer.md).
+    found.append(("RepairHammer", REPO / "assets/models/repair-hammer/RepairHammer.fbx"))
     return found
 
 

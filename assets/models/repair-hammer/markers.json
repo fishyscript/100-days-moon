@@ -1,0 +1,92 @@
+{
+  "schema": "tool-markers-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "origin": "centre of the bounding box's bottom (pommel end)",
+  "roblox_note": "roblox_offset is (-Bx, Bz, By) from the bounding-box centre, which is where an imported MeshPart's origin lands (verify)",
+  "points": {
+    "StrikeFaceCentre": {
+      "blender": [
+        0.0,
+        -0.5804,
+        2.58
+      ],
+      "roblox_offset": [
+        -0.0,
+        1.2002,
+        -0.5804
+      ]
+    },
+    "HeadCentre": {
+      "blender": [
+        0.0,
+        -0.0384,
+        2.58
+      ],
+      "roblox_offset": [
+        -0.0,
+        1.2002,
+        -0.0384
+      ]
+    },
+    "ClawTip": {
+      "blender": [
+        0.0,
+        0.5566,
+        2.455
+      ],
+      "roblox_offset": [
+        -0.0,
+        1.0752,
+        0.5566
+      ]
+    },
+    "ShaftAxisBottom": {
+      "blender": [
+        0.0,
+        -0.0284,
+        0.0
+      ],
+      "roblox_offset": [
+        -0.0,
+        -1.3798,
+        -0.0284
+      ]
+    },
+    "GripCentre": {
+      "blender": [
+        0.0,
+        -0.0284,
+        0.62
+      ],
+      "roblox_offset": [
+        -0.0,
+        -0.7598,
+        -0.0284
+      ]
+    },
+    "GlowStrip_PosX": {
+      "blender": [
+        0.148,
+        -0.0384,
+        2.58
+      ],
+      "roblox_offset": [
+        -0.148,
+        1.2002,
+        -0.0384
+      ]
+    },
+    "GlowStrip_NegX": {
+      "blender": [
+        -0.148,
+        -0.0384,
+        2.58
+      ],
+      "roblox_offset": [
+        0.148,
+        1.2002,
+        -0.0384
+      ]
+    }
+  }
+}

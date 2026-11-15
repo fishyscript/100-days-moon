@@ -30,7 +30,8 @@ const app = fs.readFileSync('src/shared/UI/Foundation/FoundationApp.luau', 'utf8
 assert(!app.includes('local function RunRecap(') && !app.includes('e(RunRecap,'), 'Retire game React recap');
 assert(app.includes('local recapVisible =') && app.includes('or recapVisible'), 'Keep recap blockers');
 assert(app.includes('AbandonConfirm = e(ConfirmSheet'), 'Preserve lobby abandon confirmation');
-assert(app.includes('e(MoonViews.PendingRecap,'), 'Preserve lobby pending renderer');
+// The lobby's recap is LobbyResultsController's card now (tools/hud/run-lobby-results-tests.mjs).
+assert(!app.includes('MoonViews'), 'The lobby uses the white results card, not the React recap');
 for (const [file, pattern] of [
   ['src/client/Controllers/SurvivalHUDController.luau', /ShowResult|expectFrame\(gameHUD, "ResultOverlay"\)/],
   ['src/client/UI/VisualSystem.luau', /ShowResult|MoonRuntime\.Result|resultTextSize/],

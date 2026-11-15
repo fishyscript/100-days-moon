@@ -128,6 +128,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [LobbyQuestSystem](systems/LobbyQuestSystem.md)
 - [LobbyShopSystem](systems/LobbyShopSystem.md)
 - [LobbyRejoinSystem](systems/LobbyRejoinSystem.md)
+- [LobbyResults](systems/LobbyResults.md)
 - [LobbySettings](systems/LobbySettings.md)
 - [LobbyRuntime](systems/LobbyRuntime.md)
 - [LobbySprintSystem](systems/LobbySprintSystem.md)

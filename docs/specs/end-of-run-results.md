@@ -16,7 +16,8 @@ Sources:
 - [RunSettlementSystem.luau](../../src/server/Systems/RunSettlementSystem.luau) (flow and states)
 - [FoundationNetwork.luau](../../src/shared/Modules/FoundationNetwork.luau) (`RunRecapSnapshot`, `RunRecapReady`)
 - [FoundationApp.luau](../../src/shared/UI/Foundation/FoundationApp.luau) (`RunRecap`)
-- [MoonViews.luau](../../src/shared/UI/Foundation/MoonViews.luau) (`Views.Recap`)
+- `MoonViews.luau` (`Views.Recap`), deleted on 2026-11-14 when the lobby moved to this
+  card ([LobbyResults](../systems/LobbyResults.md))
 - [SurvivalHUDController.luau](../../src/client/Controllers/SurvivalHUDController.luau) (`GameHUD.ResultOverlay`)
 
 ## Goal
@@ -177,3 +178,12 @@ as they are. The client keeps validating snapshot revisions the way
 - Show a short 2 s "DAY 100 SURVIVED!" / "RUN LOST" banner before the
   panel.
 - Keep the world visible behind the dim (no camera move).
+
+## Lobby copy (2026-11-14)
+
+The human asked for the lobby to use this card too: "wire the run ending UI to the
+lobby as well since the lobby still uses the old one" (chat, relayed by the main
+session). The lobby now shows a copy of `ResultsDimF` and `ResultsF` with the saved
+recap and a Continue button, and the old React recap is gone. It shows no banner, no
+countdown and no Mission Time, because the saved recap has no elapsed time. See
+[LobbyResults](../systems/LobbyResults.md).

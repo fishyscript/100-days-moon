@@ -134,8 +134,9 @@ local IndexConfig = {
 		ALIEN_WHERE_SITES = "Sites from Shield Level %d",
 		COUNTER_LOCKED = "Defeat one to learn how to counter it.",
 		PROGRESS = "%d/%d",
-		RECAP_NEW_ENTRY = "1 new index entry",
-		RECAP_NEW_ENTRIES = "%d new index entries",
+		-- The lobby results card's line under the stats (Title Case, like the card).
+		RECAP_NEW_ENTRY = "1 New Index Entry",
+		RECAP_NEW_ENTRIES = "%d New Index Entries",
 		-- Lobby screen labels (IndexLayout).
 		TITLE = "INDEX",
 		CLOSE = "Close",

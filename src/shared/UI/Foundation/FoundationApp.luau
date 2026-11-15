@@ -12,13 +12,10 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
-local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
 local Components = require(script.Parent.Components)
-local MoonViews = require(script.Parent.MoonViews)
-local Moon = require(ReplicatedStorage.Shared.Config.MoonUIConfig)
 local Theme = require(script.Parent.Theme)
 local AdaptiveGuidance = require(script.Parent.AdaptiveGuidance)
 
@@ -59,7 +56,6 @@ type FoundationAppProps = {
 	rejoin: any,
 	onReducedMotionChanged: (boolean) -> (),
 	onTutorialCommand: (number) -> (),
-	onPendingRecapCommand: (number) -> (),
 	onRejoinCommand: (number) -> (),
 }
 
@@ -159,17 +155,6 @@ local function countCompleted(mask: number): number
 		end
 	end
 	return count
-end
-
-local function formatInteger(value: number): string
-	local source = tostring(math.floor(math.max(0, value)))
-	local reversed = string.reverse(source)
-	local grouped = string.gsub(reversed, "(%d%d%d)", "%1,")
-	grouped = string.reverse(grouped)
-	if string.sub(grouped, 1, 1) == "," then
-		grouped = string.sub(grouped, 2)
-	end
-	return grouped
 end
 
 local function formatDuration(seconds: number): string
@@ -1173,56 +1158,6 @@ local function RejoinCard(props: any)
 	})
 end
 
--- "3 new index entries" on the recap card; the count comes from the lobby server.
-local function indexRecapLine(count: number): string
-	return if count == 1
-		then IndexConfig.COPY.RECAP_NEW_ENTRY
-		else string.format(IndexConfig.COPY.RECAP_NEW_ENTRIES, count)
-end
-
-local function PendingRunRecap(props: any)
-	local snapshot = props.snapshot
-	local visible = snapshot.state ~= FoundationNetwork.PendingRunRecapState.Hidden
-	local ready = snapshot.state == FoundationNetwork.PendingRunRecapState.Ready
-	local blockerRef = React.useRef(nil)
-	local acknowledgeRef = React.useRef(nil)
-	useModalSelection(visible, if ready then acknowledgeRef else blockerRef, ready)
-	if not visible then
-		return nil
-	end
-	return e(MoonViews.PendingRecap, {
-		snapshot = snapshot,
-		ready = ready,
-		resultText = if snapshot.result == FoundationNetwork.RunResult.Won
-			then "EXPEDITION COMPLETE"
-			else "EXPEDITION ENDED",
-		statusText = if not ready
-			then "SYNCING EXPEDITION RECORD"
-			elseif (snapshot.newIndexEntries or 0) > 0 then `REWARDS SECURED // {string.upper(
-				indexRecapLine(snapshot.newIndexEntries)
-			)}`
-			else "REWARDS SECURED",
-		message = if ready then "Your run rewards have been saved. Claim to continue." else snapshot.message,
-		kicker = "RETURNED TO LOBBY",
-		viewportSize = props.viewportSize,
-		desktopScale = props.desktopScale,
-		readyRef = acknowledgeRef,
-		blockerRef = blockerRef,
-		onReady = props.onAcknowledge,
-		actionText = "CLAIM",
-		reducedMotion = props.reducedMotion,
-		labels = { "TEAM RESCUES", "HOSTILES DEFEATED", "COINS EARNED", "NEW BALANCE" },
-		icons = { Moon.ASSETS.Users, Moon.ASSETS.Skull, Moon.ASSETS.Diamond, Moon.ASSETS.Diamond },
-		earnedIndex = 3,
-		values = {
-			tostring(snapshot.astronautsRescued),
-			formatInteger(snapshot.enemiesDefeated),
-			"+" .. formatInteger(snapshot.starDustEarned),
-			formatInteger(snapshot.starDustBalance),
-		},
-	})
-end
-
 local function FoundationApp(props: FoundationAppProps)
 	React.useEffect(function(): () -> ()
 		HUDNotifications.SetPlaceKind(props.placeKind)
@@ -1546,18 +1481,6 @@ local function FoundationApp(props: FoundationAppProps)
 					props.onRejoinCommand(FoundationNetwork.RejoinCommandAction.Rejoin)
 				end,
 				snapshot = props.rejoin,
-			})
-			else nil,
-		PendingRecap = if props.placeKind == "Lobby"
-			then e(PendingRunRecap, {
-				reducedMotion = props.profile.reducedHudMotion == true,
-				compact = compact,
-				desktopScale = desktopScale,
-				onAcknowledge = function()
-					props.onPendingRecapCommand(FoundationNetwork.PendingRunRecapCommandAction.Acknowledge)
-				end,
-				snapshot = props.pendingRecap,
-				viewportSize = viewportSize,
 			})
 			else nil,
 		AbandonConfirm = e(ConfirmSheet, {

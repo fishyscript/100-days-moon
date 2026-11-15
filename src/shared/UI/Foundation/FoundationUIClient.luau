@@ -17,6 +17,7 @@ local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNet
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local FoundationApp = require(script.Parent.FoundationApp)
+local PendingRecapStore = require(script.Parent.PendingRecapStore)
 local RaidCutsceneOverlay = require(script.Parent.RaidCutsceneOverlay)
 local RaidCutsceneStore = require(script.Parent.RaidCutsceneStore)
 local RunIntroOverlay = require(script.Parent.RunIntroOverlay)
@@ -292,16 +293,6 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		)
 		root:render(e(React.Fragment, nil, {
 			Foundation = e(FoundationApp, {
-				onPendingRecapCommand = function(action: number)
-					if action ~= FoundationNetwork.PendingRunRecapCommandAction.Sync then
-						SoundCues.play("ui_confirm")
-					end
-					Packets.PendingRunRecapCommand.send({
-						action = action,
-						revision = pendingRecap.revision,
-						runId = pendingRecap.runId,
-					})
-				end,
 				onReducedMotionChanged = function(enabled: boolean)
 					settingsBinding.SetReducedHudMotion(enabled)
 				end,
@@ -421,6 +412,10 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		end
 		pendingRecap = data
 		render()
+		if placeKind == "Lobby" then
+			-- LobbyResultsController draws the card and sends the acknowledgement.
+			PendingRecapStore.Update(data)
+		end
 	end)
 
 	listen(Packets.RejoinSnapshot, function(data: any)
@@ -526,6 +521,8 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		if placeKind == "Game" then
 			localPlayer:SetAttribute(HUDConfig.ATTRIBUTES.RECAP_VISIBLE, false)
 			RunRecapStore.Reset()
+		else
+			PendingRecapStore.Reset()
 		end
 		if destroyConnection ~= nil then
 			destroyConnection:Disconnect()

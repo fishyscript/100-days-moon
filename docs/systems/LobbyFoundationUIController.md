@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Mount the shared Foundation UI in lobby mode for profile/settings, pending recap acknowledgement, and legacy rejoin presentation. The [lobby controller](../../src/lobby/client/Controllers/FoundationUIController.luau) delegates to the same implementation as the game [FoundationUIController](FoundationUIController.md).
+Mount the shared Foundation UI in lobby mode for profile/settings, the pending recap feed, and legacy rejoin presentation. Since 2026-11-14 the recap itself is drawn by [LobbyResults](LobbyResults.md), the game's white results card; the Foundation UI only publishes the snapshot to `PendingRecapStore` and hides the rejoin card while a recap is pending. The [lobby controller](../../src/lobby/client/Controllers/FoundationUIController.luau) delegates to the same implementation as the game [FoundationUIController](FoundationUIController.md).
 
 ## Code
 
@@ -12,7 +12,7 @@ Mount the shared Foundation UI in lobby mode for profile/settings, pending recap
 
 ## Remotes and data
 
-[FoundationUIClient](../../src/shared/UI/Foundation/FoundationUIClient.luau) listens to profile, tutorial, run recap, pending recap, and rejoin snapshots defined in [FoundationNetwork](../../src/shared/Modules/FoundationNetwork.luau), applying uint16 revision ordering. Lobby mount sends Settings Sync, PendingRunRecap Sync, and Rejoin Sync; callbacks send reduced-motion settings, recap acknowledgement with run/revision, and rejoin commands. UI state is client memory; persistence is handled by the server systems above.
+[FoundationUIClient](../../src/shared/UI/Foundation/FoundationUIClient.luau) listens to profile, tutorial, run recap, pending recap, and rejoin snapshots defined in [FoundationNetwork](../../src/shared/Modules/FoundationNetwork.luau), applying uint16 revision ordering. Lobby mount sends Settings Sync, PendingRunRecap Sync, and Rejoin Sync; callbacks send reduced-motion settings and rejoin commands. Validated pending recap snapshots go to [PendingRecapStore](../../src/shared/UI/Foundation/PendingRecapStore.luau), which sends the acknowledgement (run/revision) when [LobbyResults](LobbyResults.md)' Continue is pressed. UI state is client memory; persistence is handled by the server systems above.
 
 ## Config
 

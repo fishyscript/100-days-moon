@@ -4805,3 +4805,54 @@ controls spec decision, then the raid pacing measurement.
      Rojo on `localhost:34878`; its work is on its own branch.
 - **Open:** whether the 30 s callout and the "Raid When This Day Ends" banner feel right
   at normal 120 s days.
+
+## 2026-11-14 - Claude (side session) - Lobby uses the white run-results card
+
+- **Asked (chat, relayed by the main session):** "wire the run ending UI to the lobby as
+  well since the lobby still uses the old one."
+- **Built** ([LobbyResults](systems/LobbyResults.md)):
+  - **The card:** a player back from a run now sees the game's white results card in
+    the lobby, filled from the saved recap. **Continue** acknowledges it; it was the old
+    blue React recap with CLAIM before.
+  - **New code:** `LobbyResultsController` and `LobbyResultsView` (lobby client),
+    `PendingRecapStore` (it sends the acknowledgement once per revision, with a 3 s
+    retry) and `LobbyResultsConfig`. The card reuses `HUDConfig.RESULTS`, its sizes and
+    its opening motion.
+  - **Foundation UI:** `FoundationUIClient` still receives `PendingRunRecapSnapshot` and
+    publishes it to the store in the lobby. `FoundationApp` no longer draws a recap.
+  - **Removed:** `MoonViews.luau`, `useRecapReveal.luau` and the recap sizes in
+    `MoonUIConfig`.
+  - **Server:** no changes.
+- **Studio (lobby place, not saved):**
+  - Claude copied the game's `HUD.ResultsDimF` and `HUD.ResultsF` into a new
+    `StarterGui.LobbyResultsUI`. **The place is not saved:** the main session said to
+    leave saving and publishing to the human.
+  - A Play synced from this branch's Rojo server (port 34878) showed the controller
+    binding and the card drawing every state at 1365 × 768.
+  - Continue took a real click. The dim sat on top of the lobby HUD.
+  - The log was clean apart from older warnings.
+  - Details in [LobbyResults](systems/LobbyResults.md#studio-check).
+- **Checks:**
+  - the new `run-lobby-results-tests.mjs` (90 checks), every other HUD runner,
+    `tools/onboarding/verify.mjs` and the rules run pass after fast-forwarding to
+    `ada2299`;
+  - luau-lsp is clean on the new files;
+  - a fresh reviewer's findings were fixed: the missing-card fallback now reads the
+    place's `StarterGui` instead of a timer, the ZIndex is enforced, gamepad selection
+    stays on the card, the store renders after React, and rebinding is guarded.
+- **Status:** done and committed on `worktree-lobby-results-card`, not merged into
+  the dev branch and not pushed. The lobby Studio still has the unsaved
+  `LobbyResultsUI` copy and stays synced to this worktree on port 34878.
+- **Next steps:**
+  1. The human saves and publishes the lobby place with `LobbyResultsUI` **together
+     with this code**. Without the copy, recaps are acknowledged with no card.
+  2. Merge `refs/heads/worktree-lobby-results-card` into the dev branch (a
+     fast-forward from `ada2299`).
+  3. Check phone and tablet sizes in the device emulator, and the real path from a
+     saved recap to the card on a test server.
+  4. Decide about the `<` back arrow the copied button keeps from "Return to Lobby".
+- **Open:**
+  - Mission Time is missing in the lobby, because the saved recap has no elapsed time.
+    Adding it changes the saved profile shape, so it needs approval.
+  - On phones the full-screen dim probably blocks the thumbstick until Continue is
+    pressed **(verify)**.

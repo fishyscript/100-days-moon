@@ -196,13 +196,13 @@ marker, item name display and info card, and slower hunger.
   result layout and unused Foundation recap sizing are removed. Survival's
   binding tolerates and hides the retired `GameHUD.ResultOverlay`. Claude
   removed that Studio instance on 2026-10-18; it's gone for good once the
-  place is saved. The shared lobby renderer is named
-  `MoonViews.PendingRecap`; its reveal helper and behavior are retained. Sources:
+  place is saved. The lobby's `MoonViews.PendingRecap` was kept at first; on
+  2026-11-14 it was replaced by a copy of this card, and `MoonViews` and its
+  reveal helper were deleted ([LobbyResults](LobbyResults.md)). Sources:
   [SurvivalHUDController](../../src/client/Controllers/SurvivalHUDController.luau),
   [VisualSystem](../../src/client/UI/VisualSystem.luau),
   [MoonRuntime](../../src/client/UI/MoonRuntime.luau),
-  [FoundationConfig](../../src/shared/Config/FoundationConfig.luau),
-  [MoonViews](../../src/shared/UI/Foundation/MoonViews.luau).
+  [FoundationConfig](../../src/shared/Config/FoundationConfig.luau).
 - Offline results and the required regression suites are recorded in the
   [QA report](../qa/end-of-run-results-2026-10-18.md).
 - The visor reticle hides once `RunState` is Won or Lost. In a won run it sat

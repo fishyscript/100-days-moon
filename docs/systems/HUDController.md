@@ -1189,3 +1189,22 @@ notices while a banner shows (chat, 2026-11-14).
   (the objective row slid in from -4 to 0), and the banner was gone at 6.22 s. The console
   showed no errors. Phone and tablet sizes were not captured (locked screen), though the
   hide doesn't depend on layout.
+
+## Generator health bar and critical countdown (2026-11-15)
+
+From the approved [generator-health-and-oxygen-bubble](../specs/generator-health-and-oxygen-bubble.md).
+- [GeneratorHealthController](../../src/client/Controllers/GeneratorHealthController.luau)
+  (priority 61) shows the shared [WorldHealthBar](../../src/client/UI/WorldHealthBar.luau),
+  labelled "Generator Health". It sits `HUDConfig.GENERATOR_HEALTH.OFFSET_STUDS` above
+  `GameMap.GeneratorVisualAnchor`, shows only while health is below the maximum, and hides
+  with the HUD.
+- During Life Support Critical:
+  - a persistent Problem notice ("Life Support Critical — Repair the Generator! m:ss") and
+    the bar's label count down once a second;
+  - `raid_alarm` plays once;
+  - the notice clears on recovery.
+- The results card reads Workspace `RunEndReason`: "GENERATOR DESTROYED", and "Generator
+  Destroyed on Day N".
+- **Copy pass:** the raid subtitle, raid callout, raid payoff, fuel payoff and loading
+  tips say "Generator" and "air" instead of "Shield".
+- **(verify)** The bar's height over each generator level, and phone sizes.

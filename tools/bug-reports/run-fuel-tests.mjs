@@ -4,9 +4,13 @@ import {spawnSync} from 'node:child_process';
 const source=fs.readFileSync('src/server/Systems/ShieldGenerator.luau','utf8').replaceAll('\r\n','\n');
 const enemyRules=fs.readFileSync('src/server/Modules/EnemyGeneratorFocusRules.luau','utf8');
 const fuelRules=fs.readFileSync('src/shared/Modules/ShieldFuelRules.luau','utf8');
+const healthRules=fs.readFileSync('src/shared/Modules/GeneratorHealthRules.luau','utf8');
 const gameConfig=fs.readFileSync('src/shared/Config/GameConfig.luau','utf8').replaceAll('\r\n','\n');
 const generatorLevels=gameConfig.slice(gameConfig.indexOf('\tGENERATOR = {')).match(/\bLEVELS = (\{[\s\S]*?\n\t\t\}),/)?.[1];
 if(!generatorLevels)throw Error('Missing generator level configuration');
+// GENERATOR.HEALTH as a Luau table literal (docs/specs/generator-health-and-oxygen-bubble.md).
+const generatorHealth=gameConfig.slice(gameConfig.indexOf('\tGENERATOR = {')).match(/\n\t\tHEALTH = (\{[\s\S]*?\n\t\t\}),/)?.[1];
+if(!generatorHealth)throw Error('Missing generator health configuration');
 const requiredCorpseAttribute=gameConfig.match(/CORPSE_FUEL = \{[\s\S]*?REQUIRED_ATTRIBUTE_NAME = "([^"]+)"/)?.[1];
 if(!requiredCorpseAttribute)throw Error('Missing required opening corpse attribute');
 // The shipped intake settings; the intake-logic cases below run with the block on and no credit
@@ -290,8 +294,12 @@ do
 end
 do
  local ShieldFuelRules=(function() ${fuelRules} end)()
+ local GeneratorHealthRules=(function() ${healthRules} end)()
  ${generatorConstants}
+ local LEVEL_CONFIGS=${generatorLevels}
+ local HEALTH=${generatorHealth}
  local currentLevel,fuelPercent,rechargePercent=0,0,0
+ local generatorHealth=0
  local hasAcceptedFuel=false
  local ShieldGenerator={}
  local publications,levelChanges=0,0
@@ -300,63 +308,125 @@ do
  local OnboardingAnalyticsSystem={RecordSharedMilestone=function()end}
  local function applyReplicatedState()publications+=1 end
  local function getFuelRequirement(level)return if level<FIRST_ACTIVE_LEVEL then ONBOARDING_FUEL_REQUIREMENT else 100 end
- ${extract('function ShieldGenerator.AddFuel(', '\nlocal function getShieldRawCapacity(')}
+ local function getMaxHealth()return GeneratorHealthRules.GetMaxHealth(currentLevel,HEALTH.MAX_BY_LEVEL)end
+ local criticalEndsAtClock=nil
+ local function isCritical()return criticalEndsAtClock~=nil end
+ local criticalChanged={Fire=function()end}
+ ${extract('local function getLevelConfig(', '\nlocal function getFuelRequirement(')}
+ ${extract('local function getShieldRawCapacity(', '\nfunction ShieldGenerator.AddFuel(')}
+ ${extract('function ShieldGenerator.AddFuel(', '\n-- An alien hit on the generator.')}
  openingPhase='RestoreGenerator'
  assert(ShieldGenerator.AddFuel(20) and currentLevel==1 and fuelPercent==50 and levelChanges==1,'one opening corpse must activate level one at half fuel')
+ assert(generatorHealth==HEALTH.MAX_BY_LEVEL[1],'the first activation starts at full generator health')
  openingPhase='NormalRun'
  for level=1,5 do
   currentLevel,fuelPercent,rechargePercent=level,0,0
   local beforeLevels=levelChanges
+  local capacity=if level==MAX_LEVEL then MAX_LEVEL_SHIELD_RAW_CAPACITY else LEVEL_CONFIGS[level].fuelRequirement
   assert(ShieldGenerator.AddFuel(20) and fuelPercent==0 and rechargePercent==40,'ordinary restart activated from the easier one-corpse opening requirement')
   assert(ShieldGenerator.AddFuel(29.5) and fuelPercent==0 and rechargePercent==99,'ordinary restart activated before 50 raw fuel')
-  assert(ShieldGenerator.AddFuel(.5) and fuelPercent==20 and rechargePercent==0 and currentLevel==level and levelChanges==beforeLevels,'50-raw restart must restore 20 percent without a level upgrade')
+  assert(ShieldGenerator.AddFuel(.5) and math.abs(fuelPercent-math.min(MAX_FUEL_PERCENT,RESTART_FUEL_REQUIREMENT/capacity*MAX_FUEL_PERCENT))<1e-9 and rechargePercent==0 and currentLevel==level and levelChanges==beforeLevels,'a 50-raw restart credits exactly the fuel paid, without a level upgrade')
  end
- assert(publications==16,'fuel transaction publication count changed')
- print('Fuel transaction PASS: 17 actual AddFuel startup-versus-restart assertions')
+ currentLevel,fuelPercent,rechargePercent,generatorHealth=1,99,0,10
+ assert(ShieldGenerator.AddFuel(5) and currentLevel==2 and generatorHealth==HEALTH.MAX_BY_LEVEL[2],'a level-up heals to the new maximum')
+ assert(publications==17,'fuel transaction publication count changed')
+ print('Fuel transaction PASS: 19 actual AddFuel startup, restart and level-up heal assertions')
 end
 do
  local ShieldFuelRules=(function() ${fuelRules} end)()
+ local GeneratorHealthRules=(function() ${healthRules} end)()
  ${generatorConstants}
  local LEVEL_CONFIGS=${generatorLevels}
+ local HEALTH=${generatorHealth}
+ local HEALTH_ATTRIBUTES=HEALTH.ATTRIBUTES
  local MAX_LEVEL,MIN_FUEL_PERCENT=#LEVEL_CONFIGS,0
  local currentLevel,fuelPercent,lastShieldDamageAt=1,40,0
+ local generatorHealth=100
+ local criticalEndsAtClock=nil
+ local criticalEndsAtServerTime=0
+ local criticalEvents={}
+ local criticalChanged={Fire=function(_,value)table.insert(criticalEvents,value)end,Event={Connect=function()end}}
+ local Workspace={GetServerTimeNow=function()return 1000 end,GetAttribute=function()return openingPhase end}
  local ShieldGenerator={}
  local publications,checks=0,0
  local function applyReplicatedState(): () publications+=1 end
  local function expect(condition: boolean,message: string): ()
   checks+=1
-  assert(condition,'Shield damage: '..message)
+  assert(condition,'Generator health: '..message)
  end
  local function near(actual: number,expected: number): boolean return math.abs(actual-expected)<0.000001 end
+ local hammer=false
+ local repairer={GetAttribute=function(_,name)return if name==HEALTH_ATTRIBUTES.HAS_REPAIR_HAMMER then hammer else nil end}
  ${extract('local function getLevelConfig(', '\nlocal function getFuelRequirement(')}
  ${extract('local function isFinite(', '\nlocal function publishRevealWaitHint(')}
- ${extract('local function getShieldRawCapacity(', '\nfunction ShieldGenerator.GetLevel(')}
- expect(near(ShieldGenerator.DamageShield(3),1.05),'level 1 consumes 1.05 raw per SwordAlien hit')
- expect(near(fuelPercent,38.95),'level 1 loses 1.05 percentage points')
- currentLevel,fuelPercent=2,40
- expect(near(ShieldGenerator.DamageShield(3),3),'next hit uses the current level after upgrade')
- expect(near(fuelPercent,39),'level 2 loses one percentage point')
- for level=3,5 do
-  currentLevel,fuelPercent=level,40
-  expect(near(ShieldGenerator.DamageShield(3),3),'later levels retain 3 raw damage')
-  expect(near(fuelPercent,if level==3 then 39.6 else 39.8),'later level raw capacity is preserved, including max level')
- end
- currentLevel,fuelPercent=1,0.5
- expect(near(ShieldGenerator.DamageShield(3),0.5),'scaled damage is capped by available raw fuel')
- expect(fuelPercent==0,'lethal shield damage depletes fuel exactly')
- expect(ShieldGenerator.DamageShield(3)==0,'empty shield ignores further damage')
- currentLevel,fuelPercent,lastShieldDamageAt=1,40,0
+ ${extract('local function getMaxHealth(', '\nlocal function publishHealth(')}
+ ${extract('-- An alien hit on the generator.', '\nfunction ShieldGenerator.GetHealth(')}
+ expect(near(ShieldGenerator.DamageShield(3),1.05),'level 1 removes 1.05 health per SwordAlien hit')
+ expect(near(generatorHealth,98.95) and fuelPercent==40,'a hit removes health and never fuel')
+ currentLevel,generatorHealth=2,100
+ expect(near(ShieldGenerator.DamageShield(3),3) and near(generatorHealth,97),'level 2 takes the full 3')
+ currentLevel,generatorHealth=5,100
+ expect(near(ShieldGenerator.DamageShield(5),5),'a Brute hit takes 5 at level 5')
+ currentLevel,generatorHealth,lastShieldDamageAt=1,40,0
  local beforePublications=publications
  for _,amount in {0,-1,math.huge,-math.huge,0/0} do
   expect(ShieldGenerator.DamageShield(amount)==0,'invalid raw damage is rejected')
  end
  active=false
- expect(ShieldGenerator.DamageShield(3)==0,'inactive run rejects shield damage')
+ expect(ShieldGenerator.DamageShield(3)==0,'inactive run rejects generator damage')
  active=true
  currentLevel=0
- expect(ShieldGenerator.DamageShield(3)==0,'onboarding generator rejects shield damage')
- expect(fuelPercent==40 and lastShieldDamageAt==0 and publications==beforePublications,'rejected hits do not mutate shield state')
- print('Shield damage PASS: '..checks..' actual DamageShield consumption assertions')
+ expect(ShieldGenerator.DamageShield(3)==0,'the onboarding generator takes no damage')
+ expect(generatorHealth==40 and lastShieldDamageAt==0 and publications==beforePublications,'rejected hits do not change the generator')
+ -- Health 0 starts Life Support Critical.
+ currentLevel,generatorHealth,fuelPercent=2,2,60
+ expect(near(ShieldGenerator.DamageShield(5),2) and generatorHealth==0,'a lethal hit stops at 0 health')
+ expect(criticalEndsAtClock==now+HEALTH.CRITICAL_SECONDS and criticalEndsAtServerTime==1000+HEALTH.CRITICAL_SECONDS,'critical sets its deadline')
+ expect(#criticalEvents==1 and criticalEvents[1]==true,'critical is announced once')
+ expect(not isPowered() and fuelPercent==60,'a destroyed generator is unpowered but keeps its fuel')
+ expect(ShieldGenerator.DamageShield(3)==0,'a destroyed generator takes no more hits')
+ -- Repair: hands 4 per second, the hammer 12, and 30 percent ends critical.
+ local max=HEALTH.MAX_BY_LEVEL[2]
+ local handsRate=HEALTH.REPAIR_PERCENT_PER_SECOND_HANDS*max/100
+ local hammerRate=HEALTH.REPAIR_PERCENT_PER_SECOND_HAMMER*max/100
+ expect(near(ShieldGenerator.RepairGenerator(repairer,1),handsRate),'hands repair a share of the maximum per second')
+ hammer=true
+ expect(near(ShieldGenerator.RepairGenerator(repairer,1),hammerRate),'the hammer repairs faster')
+ expect(isCritical(),'still critical under the recover share')
+ local needed=max*HEALTH.CRITICAL_RECOVER_PERCENT/100-generatorHealth
+ ShieldGenerator.RepairGenerator(repairer,needed/hammerRate)
+ expect(not isCritical() and isPowered(),'repairing to the recover share restores power')
+ expect(#criticalEvents==2 and criticalEvents[2]==false,'recovery is announced once')
+ generatorHealth=max-1
+ expect(near(ShieldGenerator.RepairGenerator(repairer,10),1) and generatorHealth==max,'repair stops at the maximum')
+ expect(ShieldGenerator.RepairGenerator(repairer,1)==0,'a full generator takes no repair')
+ for _,seconds in {0,-1,0/0,math.huge} do
+  generatorHealth=10
+  expect(ShieldGenerator.RepairGenerator(repairer,seconds)==0,'invalid repair time is rejected')
+ end
+ active=false
+ expect(ShieldGenerator.RepairGenerator(repairer,1)==0,'no repairs outside an active run')
+ active=true
+ -- A level-up during critical heals fully and ends critical (review, 2026-11-15).
+ do
+  local MAX_FUEL_PERCENT,LEVEL_UP_FUEL_PERCENT=100,50
+  local rechargePercent,hasAcceptedFuel=0,true
+  local levelChanged={Fire=function()end}
+  local TutorialProgressSystem={RecordSharedAction=function()end}
+  local OnboardingAnalyticsSystem={RecordSharedMilestone=function()end}
+  local function getFuelRequirement()return 300 end
+  local function getShieldRawCapacity()return 300 end
+  openingPhase='NormalRun'
+  ${extract('function ShieldGenerator.AddFuel(', '\n-- An alien hit on the generator.')}
+  currentLevel,generatorHealth,fuelPercent=2,2,99
+  ShieldGenerator.DamageShield(5)
+  local eventsBefore=#criticalEvents
+  expect(isCritical() and generatorHealth==0,'fixture: critical before the level-up')
+  expect(ShieldGenerator.AddFuel(10) and currentLevel==3,'fixture: the fuel levels up')
+  expect(not isCritical() and generatorHealth==HEALTH.MAX_BY_LEVEL[3],'a level-up during critical heals fully and ends critical')
+  expect(#criticalEvents==eventsBefore+1 and criticalEvents[#criticalEvents]==false,'the level-up announces the recovery')
+ end
+ print('Generator health PASS: '..checks..' actual DamageShield and RepairGenerator assertions')
 end
 `;
 fs.mkdirSync('tmp/discord-bugfixes',{recursive:true});

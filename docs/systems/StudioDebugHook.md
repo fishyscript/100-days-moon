@@ -459,3 +459,16 @@ Source: session log, 2026-10-20.
   Shield_Generator_MK1–MK5, each hundreds of studs across), and the
   spawn-marker ground rays hit them. Claude moved them to
   `ServerStorage.ImportLeftovers_20261020` (one undo step) (verify).
+
+## Generator health commands (2026-11-15)
+
+From [generator-health-and-oxygen-bubble](../specs/generator-health-and-oxygen-bubble.md):
+- **`DrainShield`** still calls `ShieldGenerator.DamageShield(DEBUG_DRAIN_DAMAGE)`. Alien damage
+  now hits generator health, so it destroys the generator and starts Life Support Critical.
+  It reports `Level=<n>:Health=<h>:Critical=<bool>`.
+- **New `RepairGenerator:<seconds>`** (1 to `STUDIO_TEST.DEBUG_HOOK.MAX_REPAIR_SECONDS`, 600) runs that
+  much hand repair by the first living participant, through the real `RepairGenerator`,
+  because the prompt can't be held in a locked Studio. It reports
+  `Added=<n>:Health=<h>:Critical=<bool>`.
+- **Tests:** `StudioDebugCommandRulesTests` (parse and range) and the offline runtime (the
+  drain detail).

@@ -27,6 +27,7 @@ const suites=[
  ['tools/expedition-integration/run-rules-tests.mjs','OpeningRaidBalanceTests','CampConstructionRulesTests','CampPresentationTests','ShieldRestartRulesTests','OpeningCueArbiterTests','DayOneLessonRulesTests','GoalLadderRulesTests','RaidWarningRulesTests','OnboardingAnalyticsRulesTests','RaidCadenceRulesTests','BraceletOnboardingRulesTests','OpeningCoalRulesTests','CraftingStockTests','UpgradeCatalogTests','RifleBatteryCraftingTests','ExpeditionIntegrationTests','ExpeditionLootTests','POIExpansionTests','OutcropRulesTests','OutcropRewardTests','OutcropFoodTests','OutcropPlacementTests','OutcropManifestTests','POILODRulesTests'],
  ['tools/bug-reports/run-grinder-tests.mjs'],
  ['tools/bug-reports/run-fuel-tests.mjs'],
+ ['tools/bug-reports/run-generator-repair-tests.mjs'],
  ['tools/bug-reports/run-crafting-tests.mjs'],
  ['tools/bug-reports/run-crafting-action-tests.mjs'],
  ['tools/bug-reports/run-crafting-touch-layer-tests.mjs'],

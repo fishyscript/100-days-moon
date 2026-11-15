@@ -20,6 +20,7 @@ function Tests.Run(): TestReport
 		deliveredCount = 0,
 		maxCoalPieces = 3,
 		maxFuelUnits = 5000,
+		maxRepairSeconds = 600,
 	}
 	local limit = GameConfig.STUDIO_TEST.DEBUG_HOOK.MAX_COMMAND_LENGTH
 	for _, raw in
@@ -152,6 +153,15 @@ function Tests.Run(): TestReport
 	expect(Rules.Validate({ verb = "Other", argument = nil } :: any, context) ~= nil, "unknown parsed verb")
 	expect(Rules.Validate({ verb = "EndDay", argument = 2 } :: any, context) ~= nil, "forged argument")
 	expect(Rules.Validate({ verb = "DrainShield", argument = 2 }, context) == "BadArgument", "drain takes no argument")
+	local repair = Rules.Parse("RepairGenerator:30", 64)
+	expect(repair ~= nil and repair.verb == "RepairGenerator" and repair.argument == 30, "repair parses its seconds")
+	expect(Rules.Parse("RepairGenerator", 64) == nil, "repair needs its seconds")
+	expect(Rules.Validate({ verb = "RepairGenerator", argument = 30 }, context) == nil, "repair in range")
+	expect(
+		Rules.Validate({ verb = "RepairGenerator", argument = 0 }, context) == "RepairOutOfRange",
+		"repair at least a second"
+	)
+	expect(Rules.Validate({ verb = "RepairGenerator", argument = 601 }, context) == "RepairOutOfRange", "repair capped")
 	expect(Rules.Validate({ verb = "DeliverFuel", argument = 2 }, context) == "BadArgument", "fuel takes no argument")
 	expect(Rules.Parse("DeliverFuel:2", limit) == nil, "a fuel argument is refused")
 	return table.freeze({ casesTested = cases })
@@ -748,13 +758,20 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.modules.ShieldGenerator.GetFuelPercent = function(): number
 			return 0
 		end
+		-- Alien damage hits generator health now (docs/specs/generator-health-and-oxygen-bubble.md).
+		f.modules.ShieldGenerator.GetHealth = function(): number
+			return 0
+		end
+		f.modules.ShieldGenerator.IsCritical = function(): boolean
+			return true
+		end
 		f.hook.Init()
 		for _ = 1, 2 do
 			f.command("DrainShield")
 			f.step(0)
 			expect(
-				f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "Level=3:Fuel=0",
-				"drain uses normal damage path during raids and reports level/fuel"
+				f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "Level=3:Health=0:Critical=true",
+				"drain uses normal damage path during raids and reports level/health/critical"
 			)
 		end
 		expect(damageCalls == 2, "each drain command applies damage exactly once")

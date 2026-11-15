@@ -72,3 +72,19 @@ Infinite runs ([spec](../specs/infinite-mode.md)) don't win on day 100.
 ## Known issues
 
 - (verify) Check skipped-day animation and opening Day 1 reveal in Studio; the controller aligns transitions to the server deadline, but this pass only read that implementation. [SurvivalHUDController.luau](../../src/client/Controllers/SurvivalHUDController.luau)
+
+## Raids pause the day (2026-11-15)
+
+From the approved [generator-health-and-oxygen-bubble](../specs/generator-health-and-oxygen-bubble.md) (TromsDev: "pause the time while there is an alien attack").
+- While Workspace `RaidState` is one of `RUN.DAY_PAUSE_RAID_STATES` (Cinematic, Warning,
+  Dropping, Active, Intermission), the main loop stops counting:
+  - it records `pausedAtClock` and publishes `DayTimeRemaining` once;
+  - it sets `DayPaused = true` and `DayEndsAt = 0`.
+- When the raid ends, the day start moves forward by the paused time and `DayPaused` goes
+  false, so the day resumes where it stopped.
+- `RaidState` is read from the Workspace attribute, because RaidDirector requires DayCycle.
+- A long raid no longer brings the next one sooner: day changes, and therefore raid
+  cadence, stop during it.
+- [HUDClock](../../src/client/UI/HUD/HUDClock.luau) shows `RAID` and the frozen time in red
+  while paused (clock tests 148).
+- **(verify)** In Studio: the clock stops for a raid and resumes after it.

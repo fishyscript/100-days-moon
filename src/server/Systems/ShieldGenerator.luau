@@ -12,6 +12,7 @@ local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local RegionCatalog = require(ReplicatedStorage.Shared.Config.RegionCatalog)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local ShieldFuelRules = require(ReplicatedStorage.Shared.Modules.ShieldFuelRules)
+local GeneratorHealthRules = require(ReplicatedStorage.Shared.Modules.GeneratorHealthRules)
 local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local EnemyGeneratorFocusRules = require(script.Parent.Parent.Modules.EnemyGeneratorFocusRules)
@@ -82,6 +83,10 @@ local SHIELD_RESIZE_TWEEN = GameConfig.GENERATOR.PRESENTATION.SHIELD_RESIZE_TWEE
 local MAX_LEVEL_SHIELD_RAW_CAPACITY = GameConfig.GENERATOR.MAX_LEVEL_SHIELD_RAW_CAPACITY
 local MAX_LEVEL_REGEN_DELAY_SECONDS = GameConfig.GENERATOR.MAX_LEVEL_REGEN_DELAY_SECONDS
 local MAX_LEVEL_REGEN_RAW_UNITS_PER_SECOND = GameConfig.GENERATOR.MAX_LEVEL_REGEN_RAW_UNITS_PER_SECOND
+-- Generator health and the fixed air bubble (docs/specs/generator-health-and-oxygen-bubble.md).
+local HEALTH = GameConfig.GENERATOR.HEALTH
+local HEALTH_ATTRIBUTES = HEALTH.ATTRIBUTES
+local OXYGEN_BUBBLE_RADIUS = GameConfig.GENERATOR.OXYGEN_BUBBLE.RADIUS_STUDS
 local POWER_REACTIVE_ATTRIBUTE_NAME = VISUAL_CONFIG.POWER_REACTIVE_ATTRIBUTE_NAME
 local STARTUP_POWER_RESTORED_ATTRIBUTE_NAME = VISUAL_CONFIG.STARTUP_POWER_RESTORED_ATTRIBUTE_NAME
 local Packets = Network.Packets
@@ -112,6 +117,10 @@ local shieldEffectStates: { EffectState } = {}
 local shieldScaleTweenRevision = 0
 local shieldScaleInitialized = false
 local lastShieldDamageAt = -math.huge
+local generatorHealth = 0
+-- Life Support Critical: set while the generator is destroyed (health 0) and not yet repaired.
+local criticalEndsAtClock: number? = nil
+local criticalEndsAtServerTime = 0
 local lastRevealWaitHintAt = -math.huge
 local lastRevealWaitHintLevel = 0
 local hasEverActivated = false
@@ -121,6 +130,7 @@ local warnedFuelBurstSendFailure = false
 local levelChanged = Instance.new("BindableEvent")
 local powerChanged = Instance.new("BindableEvent")
 local fuelAccepted = Instance.new("BindableEvent")
+local criticalChanged = Instance.new("BindableEvent")
 
 local singleItemOverlapParams = OverlapParams.new()
 singleItemOverlapParams.FilterType = Enum.RaycastFilterType.Include
@@ -660,12 +670,33 @@ local function resizeShieldVisual(visual: Model, targetScale: number, shouldTwee
 	end)
 end
 
+local function getMaxHealth(): number
+	return GeneratorHealthRules.GetMaxHealth(currentLevel, HEALTH.MAX_BY_LEVEL)
+end
+
+local function isCritical(): boolean
+	return criticalEndsAtClock ~= nil
+end
+
+-- Powered: an active level with fuel, and not destroyed. Air, crafting and the grinder follow it.
+local function isPowered(): boolean
+	return ShieldFuelRules.IsActive(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL) and not isCritical()
+end
+
+local function publishHealth()
+	Workspace:SetAttribute(HEALTH_ATTRIBUTES.HEALTH, generatorHealth)
+	Workspace:SetAttribute(HEALTH_ATTRIBUTES.MAX_HEALTH, getMaxHealth())
+	Workspace:SetAttribute(HEALTH_ATTRIBUTES.CRITICAL, isCritical())
+	Workspace:SetAttribute(HEALTH_ATTRIBUTES.CRITICAL_ENDS_AT, if isCritical() then criticalEndsAtServerTime else 0)
+end
+
 local function applyReplicatedState(resizeShield: boolean)
 	local marker = getGeneratorMarker()
 	local visual = getShieldVisual()
 	local presentationLevel = getPresentationLevel(currentLevel)
-	local shieldRadius = WorldGeometry.GetPhysicalShieldRadius(presentationLevel)
-	local isActive = ShieldFuelRules.IsActive(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL)
+	-- One fixed air bubble at every level; there is no defence dome any more.
+	local shieldRadius = OXYGEN_BUBBLE_RADIUS
+	local isActive = isPowered()
 	local firstActivation = isActive and not hasEverActivated
 	if isActive then
 		hasEverActivated = true
@@ -684,6 +715,7 @@ local function applyReplicatedState(resizeShield: boolean)
 	marker:SetAttribute("ShieldRadius", shieldRadius)
 	marker:SetAttribute("IsActive", isActive)
 	marker:SetAttribute(STARTUP_POWER_RESTORED_ATTRIBUTE_NAME, hasEverActivated)
+	publishHealth()
 
 	if resizeShield then
 		local diameter = shieldRadius * 2
@@ -1108,6 +1140,13 @@ function ShieldGenerator.ConsumeHandFedItem(item: BasePart): boolean
 	return tryConsumeFuelItem(item, false, true)
 end
 
+local function getShieldRawCapacity(level: number): number
+	if level == MAX_LEVEL then
+		return MAX_LEVEL_SHIELD_RAW_CAPACITY
+	end
+	return getLevelConfig(level).fuelRequirement
+end
+
 function ShieldGenerator.AddFuel(amount: number): boolean
 	if not RunOpeningRules.CanAcceptFuel(Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)) then
 		return false
@@ -1123,12 +1162,18 @@ function ShieldGenerator.AddFuel(amount: number): boolean
 		hasAcceptedFuel = true
 	end
 	if ShieldFuelRules.IsRestartRequired(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL) then
+		-- A restart credits exactly the fuel paid, not a share of the bar, so running dry on
+		-- purpose is never the cheapest way to fuel the generator.
 		local nextCharge, restoredFuel, restarted = ShieldFuelRules.ResolveRestartAddition(
 			rechargePercent,
 			amount,
 			RESTART_FUEL_REQUIREMENT,
 			MAX_FUEL_PERCENT,
-			RESTART_FUEL_PERCENT
+			GeneratorHealthRules.ResolveRestartFuelPercent(
+				RESTART_FUEL_REQUIREMENT,
+				getShieldRawCapacity(currentLevel),
+				MAX_FUEL_PERCENT
+			)
 		)
 		rechargePercent = if restarted then 0 else nextCharge
 		fuelPercent = restoredFuel
@@ -1146,7 +1191,14 @@ function ShieldGenerator.AddFuel(amount: number): boolean
 	currentLevel = nextLevel
 	fuelPercent = nextFuelPercent
 	if leveledUp then
+		-- A level-up heals the generator to its new maximum, which also ends Life Support Critical.
+		generatorHealth = getMaxHealth()
+		local endedCritical = isCritical()
+		criticalEndsAtClock = nil
 		applyReplicatedState(true)
+		if endedCritical then
+			criticalChanged:Fire(false)
+		end
 		levelChanged:Fire(currentLevel)
 		if currentLevel == FIRST_ACTIVE_LEVEL then
 			TutorialProgressSystem.RecordSharedAction("UpgradeGenerator")
@@ -1159,34 +1211,89 @@ function ShieldGenerator.AddFuel(amount: number): boolean
 	return true
 end
 
-local function getShieldRawCapacity(level: number): number
-	if level == MAX_LEVEL then
-		return MAX_LEVEL_SHIELD_RAW_CAPACITY
-	end
-	return getLevelConfig(level).fuelRequirement
-end
-
+-- An alien hit on the generator. It removes generator health, never fuel; health 0 starts
+-- Life Support Critical. The name stays so EnemySystem and EnemyProjectileSystem keep calling it.
 function ShieldGenerator.DamageShield(amount: number): number
 	if
 		not RunState.IsActive()
 		or currentLevel < FIRST_ACTIVE_LEVEL
+		or isCritical()
 		or not isFinite(amount)
 		or amount <= 0
-		or fuelPercent <= MIN_FUEL_PERCENT
 	then
 		return 0
 	end
-
-	local rawCapacity = getShieldRawCapacity(currentLevel)
-	local availableRawUnits = fuelPercent / MAX_FUEL_PERCENT * rawCapacity
-	local damageRawUnits = ShieldFuelRules.ResolveEnemyShieldDamage(amount, getLevelConfig(currentLevel))
-	local removedRawUnits = math.min(damageRawUnits, availableRawUnits)
-	fuelPercent = if removedRawUnits >= availableRawUnits
-		then MIN_FUEL_PERCENT
-		else math.max(MIN_FUEL_PERCENT, fuelPercent - removedRawUnits / rawCapacity * MAX_FUEL_PERCENT)
+	local nextHealth, removed = GeneratorHealthRules.ApplyDamage(
+		generatorHealth,
+		amount,
+		getLevelConfig(currentLevel).enemyShieldDamageMultiplier or 1
+	)
+	if removed <= 0 then
+		return 0
+	end
+	generatorHealth = nextHealth
 	lastShieldDamageAt = os.clock()
+	if GeneratorHealthRules.IsDestroyed(generatorHealth) then
+		generatorHealth = 0
+		criticalEndsAtClock = os.clock() + HEALTH.CRITICAL_SECONDS
+		criticalEndsAtServerTime = Workspace:GetServerTimeNow() + HEALTH.CRITICAL_SECONDS
+		applyReplicatedState(false)
+		criticalChanged:Fire(true)
+		return removed
+	end
 	applyReplicatedState(false)
-	return removedRawUnits
+	return removed
+end
+
+-- Repairs `seconds` of work by `player`: the hammer rate if they carry the Repair Hammer.
+-- Callers validate the player (participant, alive, in range). Repairing past the recover share
+-- ends Life Support Critical. Returns the health added.
+function ShieldGenerator.RepairGenerator(player: Player, seconds: number): number
+	if not RunState.IsActive() or currentLevel < FIRST_ACTIVE_LEVEL or not isFinite(seconds) or seconds <= 0 then
+		return 0
+	end
+	local maxHealth = getMaxHealth()
+	local rate = GeneratorHealthRules.GetRepairRate(
+		player:GetAttribute(HEALTH_ATTRIBUTES.HAS_REPAIR_HAMMER) == true,
+		HEALTH.REPAIR_PERCENT_PER_SECOND_HANDS,
+		HEALTH.REPAIR_PERCENT_PER_SECOND_HAMMER
+	) * maxHealth / 100
+	local nextHealth, added = GeneratorHealthRules.ApplyRepair(generatorHealth, maxHealth, rate, seconds)
+	if added <= 0 then
+		return 0
+	end
+	generatorHealth = nextHealth
+	local recovered = isCritical()
+		and GeneratorHealthRules.HasRecovered(generatorHealth, maxHealth, HEALTH.CRITICAL_RECOVER_PERCENT)
+	if recovered then
+		criticalEndsAtClock = nil
+	end
+	applyReplicatedState(false)
+	if recovered then
+		criticalChanged:Fire(false)
+	end
+	return added
+end
+
+function ShieldGenerator.GetHealth(): number
+	return generatorHealth
+end
+
+function ShieldGenerator.GetMaxHealth(): number
+	return getMaxHealth()
+end
+
+function ShieldGenerator.IsCritical(): boolean
+	return isCritical()
+end
+
+-- There is no defence dome: aliens are never stopped at, or sent to attack, a shield surface.
+function ShieldGenerator.IsBarrierActive(): boolean
+	return false
+end
+
+function ShieldGenerator.OnCriticalChanged(callback: (boolean) -> ())
+	return criticalChanged.Event:Connect(callback)
 end
 
 function ShieldGenerator.GetFuelIntakeCFrame(): CFrame?
@@ -1202,7 +1309,7 @@ function ShieldGenerator.GetFuelPercent(): number
 end
 
 function ShieldGenerator.IsActive(): boolean
-	return ShieldFuelRules.IsActive(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL)
+	return isPowered()
 end
 
 function ShieldGenerator.HasEverActivated(): boolean
@@ -1213,8 +1320,9 @@ function ShieldGenerator.GetShieldCenter(): Vector3
 	return getShieldCenter()
 end
 
+-- The fixed air bubble's radius. Raid landing geometry adds its own clearance to it.
 function ShieldGenerator.GetShieldRadius(): number
-	return WorldGeometry.GetPhysicalShieldRadius(getPresentationLevel(currentLevel))
+	return OXYGEN_BUBBLE_RADIUS
 end
 
 function ShieldGenerator.IsPositionInsideShieldBounds(position: Vector3): boolean
@@ -1297,6 +1405,9 @@ function ShieldGenerator.Init()
 	fuelPercent = INITIAL_FUEL_PERCENT
 	rechargePercent = 0
 	lastShieldDamageAt = -math.huge
+	generatorHealth = 0
+	criticalEndsAtClock = nil
+	Workspace:SetAttribute(HEALTH_ATTRIBUTES.RUN_END_REASON, nil)
 	hasEverActivated = false
 	hasAcceptedFuel = false
 	lastPublishedIsActive = nil
@@ -1353,18 +1464,41 @@ function ShieldGenerator.Start()
 				local drain = getLevelConfig(currentLevel).drainPercentPerSecond * DRAIN_INTERVAL_SECONDS
 				fuelPercent = math.max(MIN_FUEL_PERCENT, fuelPercent - drain)
 				applyReplicatedState(false)
-			elseif
+			end
+			-- Level 5 regenerates generator health after a quiet spell (it used to regenerate fuel).
+			if
 				currentLevel == MAX_LEVEL
-				and fuelPercent > MIN_FUEL_PERCENT
-				and fuelPercent < MAX_FUEL_PERCENT
-				and os.clock() - lastShieldDamageAt >= MAX_LEVEL_REGEN_DELAY_SECONDS
+				and not isCritical()
+				and generatorHealth < getMaxHealth()
+				and os.clock() - lastShieldDamageAt >= HEALTH.REGEN_DELAY_SECONDS
 			then
-				local restoredRawUnits = MAX_LEVEL_REGEN_RAW_UNITS_PER_SECOND * DRAIN_INTERVAL_SECONDS
-				fuelPercent = math.min(
-					MAX_FUEL_PERCENT,
-					fuelPercent + restoredRawUnits / MAX_LEVEL_SHIELD_RAW_CAPACITY * MAX_FUEL_PERCENT
+				generatorHealth = GeneratorHealthRules.ApplyRepair(
+					generatorHealth,
+					getMaxHealth(),
+					HEALTH.REGEN_PER_SECOND,
+					DRAIN_INTERVAL_SECONDS
 				)
 				applyReplicatedState(false)
+			end
+			-- Life Support Critical ran out before the crew repaired the generator.
+			local endsAt = criticalEndsAtClock
+			if endsAt ~= nil and RunState.IsCinematicActive() then
+				-- Repairs are blocked during a cinematic, so the countdown waits for it.
+				criticalEndsAtClock = endsAt + DRAIN_INTERVAL_SECONDS
+				criticalEndsAtServerTime += DRAIN_INTERVAL_SECONDS
+				publishHealth()
+			elseif endsAt ~= nil and GeneratorHealthRules.HasCriticalExpired(os.clock(), endsAt) then
+				if
+					GeneratorHealthRules.HasRecovered(generatorHealth, getMaxHealth(), HEALTH.CRITICAL_RECOVER_PERCENT)
+				then
+					-- Backstop: health came back by another path; recover instead of losing.
+					criticalEndsAtClock = nil
+					applyReplicatedState(false)
+					criticalChanged:Fire(false)
+				else
+					Workspace:SetAttribute(HEALTH_ATTRIBUTES.RUN_END_REASON, HEALTH.RUN_END_REASON_DESTROYED)
+					RunState.EndRun("Lost")
+				end
 			end
 		end
 	end

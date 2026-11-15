@@ -144,7 +144,7 @@ expect(not Sources.IsObjectiveProgress("GOAL:Nope", "GOAL:Day10"), "An unknown g
 for id, text in
 	{
 		StoreOre = "Carry More per Trip",
-		FuelGenerator = "Fuel Keeps the Shield Up",
+		FuelGenerator = "Fuel Keeps the Air On",
 		DomeAirOutside = "Air Drains Outside",
 		DomeAirInside = "The Shield Is Your Air",
 		GeneratorLevel = "New Area Unlocked",
@@ -160,7 +160,7 @@ check(
 	Sources.LessonPayoff("RaidWarning"),
 	"lesson-payoff",
 	"Good",
-	"Aliens Attack Every 2 Days — Defend the Shield!",
+	"Aliens Attack Every 2 Days — Defend the Generator!",
 	CONFIG.GOOD_SECONDS
 )
 local rescuePayoff = Sources.LessonPayoff("RescueAstronaut")
@@ -169,7 +169,7 @@ check(
 	Sources.RaidSoon(),
 	"raid-soon",
 	"Problem",
-	"Aliens Land at the End of This Day — Stay Near the Shield",
+	"Aliens Land at the End of This Day — Defend the Generator",
 	CONFIG.GOOD_SECONDS
 )
 expect(rescuePayoff ~= nil and rescuePayoff.spotlight == true, "The rescue payoff pops")

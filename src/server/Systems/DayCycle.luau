@@ -22,6 +22,14 @@ local normalDayStartedAtClock: number? = nil
 local normalDayLength: number = GameConfig.RUN.DAY_LENGTH_SECONDS
 local dayOneRevision = 0
 local DAY_ENDS_AT_ATTRIBUTE: string = GameConfig.RUN.DAY_ENDS_AT_ATTRIBUTE
+local DAY_PAUSED_ATTRIBUTE: string = GameConfig.RUN.DAY_PAUSED_ATTRIBUTE
+local RAID_STATE_ATTRIBUTE: string = GameConfig.RAIDS.ATTRIBUTES.STATE
+local DAY_PAUSE_RAID_STATES: { [string]: boolean } = {}
+for _, state in GameConfig.RUN.DAY_PAUSE_RAID_STATES do
+	DAY_PAUSE_RAID_STATES[state] = true
+end
+-- When the current raid pause began (os.clock), or nil while the day is counting.
+local pausedAtClock: number? = nil
 
 local function isStudioFastMode(): boolean
 	return RunService:IsStudio() and workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
@@ -50,9 +58,19 @@ local function publish(remaining: number)
 	publishEndsAt(if counting then workspace:GetServerTimeNow() + math.max(0, remaining) else 0)
 end
 
+-- A raid stops the day timer (docs/specs/generator-health-and-oxygen-bubble.md), so a long
+-- raid no longer brings the next one sooner. Read from RaidDirector's Workspace attribute,
+-- which avoids a require cycle (RaidDirector requires DayCycle).
+local function isRaidPausing(): boolean
+	local state = workspace:GetAttribute(RAID_STATE_ATTRIBUTE)
+	return type(state) == "string" and DAY_PAUSE_RAID_STATES[state] == true
+end
+
 local function resetForOpening()
 	DayCycle.CurrentDay = 1
 	normalDayStartedAtClock = nil
+	pausedAtClock = nil
+	workspace:SetAttribute(DAY_PAUSED_ATTRIBUTE, false)
 	workspace:SetAttribute(GameConfig.INFINITE_MODE.MILESTONE_ATTRIBUTE, false)
 	workspace:SetAttribute(GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE, 0)
 	workspace:SetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.DAY_ONE_STARTED_AT, 0)
@@ -125,6 +143,10 @@ function DayCycle.StudioEndDayNow(): boolean
 	end
 	-- Exactly one elapsed day; the existing loop gives the next day its full length.
 	normalDayStartedAtClock = os.clock() - normalDayLength
+	-- During a raid the pause counts from now, so the day ends as soon as the raid does.
+	if pausedAtClock ~= nil then
+		pausedAtClock = os.clock()
+	end
 	return true
 end
 
@@ -186,6 +208,8 @@ function DayCycle.Init()
 			activeSignal:Fire()
 		else
 			publishEndsAt(0)
+			pausedAtClock = nil
+			workspace:SetAttribute(DAY_PAUSED_ATTRIBUTE, false)
 		end
 	end)
 end
@@ -204,6 +228,26 @@ function DayCycle.Start()
 		local dayStartedAt = normalDayStartedAtClock
 		if dayStartedAt == nil then
 			task.wait(GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS)
+			continue
+		end
+
+		if isRaidPausing() then
+			if pausedAtClock == nil then
+				pausedAtClock = os.clock()
+				local remaining = math.max(0, dayLength - (os.clock() - dayStartedAt))
+				workspace:SetAttribute("DayTimeRemaining", math.max(0, math.ceil(remaining)))
+				workspace:SetAttribute(DAY_PAUSED_ATTRIBUTE, true)
+				publishEndsAt(0)
+			end
+			task.wait(GameConfig.RUN.STATE_REPLICATION_INTERVAL_SECONDS)
+			continue
+		end
+		local pausedAt = pausedAtClock
+		if pausedAt ~= nil then
+			-- The day resumes where it stopped.
+			normalDayStartedAtClock = dayStartedAt + (os.clock() - pausedAt)
+			pausedAtClock = nil
+			workspace:SetAttribute(DAY_PAUSED_ATTRIBUTE, false)
 			continue
 		end
 

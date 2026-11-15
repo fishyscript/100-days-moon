@@ -32,7 +32,8 @@ type View = {
 	originalText: string,
 	originalTitle: string,
 	originalColor: Color3,
-	raidNext: boolean,
+	-- "normal", "raidNext" (the day before a raid) or "paused" (a raid is running).
+	titleMode: string,
 	motion: HUDMotion.Motion,
 }
 
@@ -168,6 +169,12 @@ function HUDClock.Start(controller: Controller): () -> ()
 		local endsAt = Workspace:GetAttribute(CONFIG.DAY_ENDS_AT_ATTRIBUTE)
 		local dayLength = getDayLength()
 		local seconds = DayClockRules.GetSecondsShown(endsAt, now, dayLength, CONFIG.SKEW_SECONDS)
+		-- A raid stops the day: show the time it stopped at.
+		local paused = Workspace:GetAttribute(CONFIG.DAY_PAUSED_ATTRIBUTE) == true
+		if paused then
+			local frozen = Workspace:GetAttribute(CONFIG.DAY_TIME_REMAINING_ATTRIBUTE)
+			seconds = if isFiniteNumber(frozen) then math.clamp(math.floor(frozen :: number), 0, dayLength) else nil
+		end
 		local day = getCurrentDay()
 		local phase = Workspace:GetAttribute(OPENING.ATTRIBUTES.PHASE)
 		local completedAt = localPlayer:GetAttribute(PRESENTATION.DAY_ONE_COMPLETED_AT_ATTRIBUTE_NAME)
@@ -180,15 +187,21 @@ function HUDClock.Start(controller: Controller): () -> ()
 			day
 		)
 		local show = seconds ~= nil and counterShown
-		-- The day before a raid counts down to the raid, in red.
-		local raidNext = RaidWarningRules.IsRaidNext(Workspace:GetAttribute(WARNING.CYCLES_ATTRIBUTE_NAME))
-		if raidNext ~= current.raidNext then
-			current.raidNext = raidNext
+		-- The day before a raid counts down to the raid, in red; during the raid it reads RAID.
+		local titleMode = if paused
+			then "paused"
+			elseif RaidWarningRules.IsRaidNext(Workspace:GetAttribute(WARNING.CYCLES_ATTRIBUTE_NAME)) then "raidNext"
+			else "normal"
+		if titleMode ~= current.titleMode then
+			current.titleMode = titleMode
 			if current.title then
-				current.title.Text = if raidNext then CONFIG.RAID_TITLE_TEXT else current.originalTitle
+				current.title.Text = if titleMode == "paused"
+					then CONFIG.PAUSED_TITLE_TEXT
+					elseif titleMode == "raidNext" then CONFIG.RAID_TITLE_TEXT
+					else current.originalTitle
 			end
 			local red = CONFIG.RAID_COLOR
-			current.timeLabel.TextColor3 = if raidNext
+			current.timeLabel.TextColor3 = if titleMode ~= "normal"
 				then Color3.fromRGB(red.R, red.G, red.B)
 				else current.originalColor
 		end
@@ -214,7 +227,7 @@ function HUDClock.Start(controller: Controller): () -> ()
 			unregister = nil
 		end
 
-		local nextWake = if seconds
+		local nextWake = if seconds and not paused
 			then DayClockRules.GetWaitSeconds(endsAt :: number, now, CONFIG.MIN_WAIT_SECONDS, dayLength)
 			else nil
 		-- Day one's counter waits out its reveal delay; wake when it's due so both arrive together.
@@ -294,7 +307,7 @@ function HUDClock.Start(controller: Controller): () -> ()
 			originalText = label.Text,
 			originalTitle = if title then title.Text else CONFIG.TITLE_TEXT,
 			originalColor = label.TextColor3,
-			raidNext = false,
+			titleMode = "normal",
 			motion = HUDMotion.new(root, localPlayer),
 		}
 		for _, attribute in
@@ -305,6 +318,8 @@ function HUDClock.Start(controller: Controller): () -> ()
 				OPENING.ATTRIBUTES.PHASE,
 				OPENING.ATTRIBUTES.DAY_ONE_REVISION,
 				WARNING.CYCLES_ATTRIBUTE_NAME,
+				CONFIG.DAY_PAUSED_ATTRIBUTE,
+				CONFIG.DAY_TIME_REMAINING_ATTRIBUTE,
 			}
 		do
 			table.insert(bindingConnections, Workspace:GetAttributeChangedSignal(attribute):Connect(update))

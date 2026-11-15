@@ -64,7 +64,8 @@ return table.freeze({
 		CRITICAL_REPEAT_SECONDS = 10,
 		-- Draining through this share of the tank shows "Oxygen Low" once (release list item 7,
 		-- 2026-11-05); it shows again only after the tank refills past it plus the hysteresis.
-		LOW_NOTICE_RATIO = 0.3,
+		-- 35% (TromsDev's feedback, docs/specs/generator-health-and-oxygen-bubble.md); was 30%.
+		LOW_NOTICE_RATIO = 0.35,
 		LOW_NOTICE_HYSTERESIS_RATIO = 0.05,
 		-- A refill cue needs a fall first. A rise above this share of the tank in one
 		-- update is a respawn or reset, not the dome refilling the tank.

@@ -771,8 +771,26 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 		if rejected then
 			error(rejected, 0)
 		end
+		-- Alien damage hits generator health now: this destroys it and starts Life Support Critical.
 		ShieldGenerator.DamageShield(SHIELD_COLLAPSE.DEBUG_DRAIN_DAMAGE)
-		return `Level={ShieldGenerator.GetLevel()}:Fuel={math.floor(ShieldGenerator.GetFuelPercent() + 0.5)}`
+		return `Level={ShieldGenerator.GetLevel()}:Health={math.floor(ShieldGenerator.GetHealth() + 0.5)}:Critical={ShieldGenerator.IsCritical()}`
+	elseif command.verb == "RepairGenerator" then
+		-- `argument` seconds of hand repair by the first living participant, through the real
+		-- RepairGenerator (the prompt itself can't be held in a locked Studio).
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		local repairer: Player? = nil
+		for _, player in Players:GetPlayers() do
+			if RunState.IsPlayerAliveInRun(player) then
+				repairer = player
+				break
+			end
+		end
+		assert(repairer, "NoLivingParticipant")
+		local added = ShieldGenerator.RepairGenerator(repairer :: Player, command.argument :: number)
+		return `Added={math.floor(added + 0.5)}:Health={math.floor(ShieldGenerator.GetHealth() + 0.5)}:Critical={ShieldGenerator.IsCritical()}`
 	elseif command.verb == "SkipIntro" then
 		assert(RunIntroSystem.StudioSkip(), "IntroSkipRefused")
 		return "IntroSkipped"
@@ -880,6 +898,7 @@ local function readCommand(): boolean
 			deliveredCount = RescueSystem.GetDeliveredCount(),
 			maxCoalPieces = CONFIG.MAX_COAL_PIECES,
 			maxFuelUnits = CONFIG.MAX_FUEL_UNITS,
+			maxRepairSeconds = CONFIG.MAX_REPAIR_SECONDS,
 		})
 		if not reason and not RunState.IsActive() then
 			reason = "RunNotActive"

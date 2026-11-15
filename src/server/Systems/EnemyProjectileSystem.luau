@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
+local EnemyGeneratorFocusRules = require(script.Parent.Parent.Modules.EnemyGeneratorFocusRules)
 local EnemyProjectileMath = require(script.Parent.Parent.Modules.EnemyProjectileMath)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
@@ -47,6 +48,8 @@ type ActiveProjectile = {
 local CONFIG = GameConfig.ENEMIES.PROJECTILES
 local ENEMY_CONFIG = GameConfig.ENEMIES
 local PLAYER_PROJECTILE_CONFIG = GameConfig.RANGED_WEAPONS
+local GENERATOR_COLLISION_NAME = GameConfig.GENERATOR.COLLISION.NAME
+local GENERATOR_HIT_RADIUS_STUDS = ENEMY_CONFIG.GENERATOR_BREACH_FOCUS.GENERATOR_HIT_RADIUS_STUDS
 local Packets = Network.Packets
 local ASTRONAUT_COLLISION_GROUP_NAME = "RescueAstronauts"
 local ASTRONAUT_FOLDER_NAME = "RescueAstronauts"
@@ -274,28 +277,17 @@ local function damageHitPlayer(player: Player?, damage: number, sourcePosition: 
 	end
 end
 
-local function isShieldProtectedHit(projectile: ActiveProjectile, player: Player?): boolean
-	if
-		player == nil
-		or not RunState.IsPlayerAliveInRun(player)
-		or not ShieldGenerator.IsActive()
-		or ShieldGenerator.IsPositionInsideActiveShield(projectile.position)
-	then
-		return false
-	end
-	local character = player.Character
-	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	return root ~= nil and root:IsA("BasePart") and ShieldGenerator.IsPositionInsideActiveShield(root.Position)
-end
-
-local function getShieldIntercept(projectile: ActiveProjectile, displacement: Vector3): (number?, Vector3?, Vector3?)
-	if not ShieldGenerator.IsActive() then
-		return nil, nil, nil
-	end
+-- Where this step first reaches the generator's hit sphere, if it does. There is no dome to stop
+-- bolts any more (docs/specs/generator-health-and-oxygen-bubble.md, decision 3): only the
+-- generator itself does.
+local function getGeneratorIntercept(projectile: ActiveProjectile, displacement: Vector3): (number?, Vector3?, Vector3?)
 	local center = ShieldGenerator.GetShieldCenter()
-	local expandedRadius = ShieldGenerator.GetShieldRadius() + projectile.radius
-	local fraction =
-		EnemyProjectileMath.GetEnteringSegmentFraction(projectile.position, displacement, center, expandedRadius)
+	local fraction = EnemyProjectileMath.GetEnteringSegmentFraction(
+		projectile.position,
+		displacement,
+		center,
+		GENERATOR_HIT_RADIUS_STUDS + projectile.radius
+	)
 	if fraction == nil then
 		return nil, nil, nil
 	end
@@ -304,6 +296,16 @@ local function getShieldIntercept(projectile: ActiveProjectile, displacement: Ve
 	local fromCenter = position - center
 	local normal = if fromCenter.Magnitude > VECTOR_EPSILON then fromCenter.Unit else -projectile.direction
 	return fraction, position, normal
+end
+
+local function isGeneratorHit(projectile: ActiveProjectile, result: RaycastResult): boolean
+	return EnemyGeneratorFocusRules.IsGeneratorContact(
+		result.Instance.Name,
+		GENERATOR_COLLISION_NAME,
+		result.Position,
+		ShieldGenerator.GetShieldCenter(),
+		GENERATOR_HIT_RADIUS_STUDS + projectile.radius
+	)
 end
 
 local function stepProjectiles(deltaTime: number)
@@ -339,37 +341,24 @@ local function stepProjectiles(deltaTime: number)
 		local displacement = projectile.direction * stepDistance
 		local result =
 			Workspace:Spherecast(projectile.position, projectile.radius, displacement, projectile.raycastParams)
-		local shieldFraction, shieldPosition, shieldNormal = getShieldIntercept(projectile, displacement)
-		local shieldDistance = if shieldFraction then stepDistance * shieldFraction else nil
+		-- A bolt that reaches the generator (its hit sphere or its collision) removes generator health.
+		local generatorFraction, generatorPosition, generatorNormal = getGeneratorIntercept(projectile, displacement)
+		local generatorDistance = if generatorFraction then stepDistance * generatorFraction else nil
 		if
-			shieldDistance ~= nil
-			and shieldPosition ~= nil
-			and shieldNormal ~= nil
-			and (result == nil or shieldDistance <= result.Distance + VECTOR_EPSILON)
+			generatorDistance ~= nil
+			and generatorPosition ~= nil
+			and generatorNormal ~= nil
+			and (result == nil or generatorDistance <= result.Distance + VECTOR_EPSILON)
 		then
 			ShieldGenerator.DamageShield(projectile.shieldDamageRawUnits)
-			detonateProjectileAt(index, projectile, shieldPosition, shieldNormal)
+			detonateProjectileAt(index, projectile, generatorPosition, generatorNormal)
 			continue
 		end
 		if result then
 			local hitPlayer = getHitPlayer(result.Instance)
-			if isShieldProtectedHit(projectile, hitPlayer) then
-				-- Root-based shield protection also covers limbs and accessories protruding past the sphere.
-				local protectedPosition = shieldPosition
-				local protectedNormal = shieldNormal
-				if protectedPosition == nil or protectedNormal == nil then
-					local remainingDisplacement = projectile.direction * remainingDistance
-					local _, futurePosition, futureNormal = getShieldIntercept(projectile, remainingDisplacement)
-					protectedPosition = futurePosition
-					protectedNormal = futureNormal
-				end
+			if hitPlayer == nil and isGeneratorHit(projectile, result) then
 				ShieldGenerator.DamageShield(projectile.shieldDamageRawUnits)
-				detonateProjectileAt(
-					index,
-					projectile,
-					protectedPosition or result.Position,
-					protectedNormal or result.Normal
-				)
+				detonateProjectileAt(index, projectile, result.Position, result.Normal)
 				continue
 			end
 			damageHitPlayer(hitPlayer, projectile.damage, projectile.source:GetPivot().Position)

@@ -257,6 +257,10 @@ local GameConfig = {
 		DAY_ENDS_AT_ATTRIBUTE = "DayEndsAt",
 		-- Republish only when the end time moves more than this, so a normal day sets it once.
 		DAY_ENDS_AT_TOLERANCE_SECONDS = 0.25,
+		-- The day timer stops while a raid runs (docs/specs/generator-health-and-oxygen-bubble.md),
+		-- so a long raid no longer brings the next one sooner.
+		DAY_PAUSE_RAID_STATES = { "Cinematic", "Warning", "Dropping", "Active", "Intermission" },
+		DAY_PAUSED_ATTRIBUTE = "DayPaused",
 		-- The day loop wakes on the boundary instead of up to a full interval after it, so the
 		-- clock doesn't sit at 0:00; this floors that last short wait.
 		DAY_BOUNDARY_MIN_WAIT_SECONDS = 0.03,
@@ -480,6 +484,8 @@ local GameConfig = {
 			RAID_ID_PREFIX = "StudioRaid_",
 			MAX_COAL_PIECES = 10,
 			MAX_FUEL_UNITS = 5000,
+			-- RepairGenerator:<seconds> (docs/specs/generator-health-and-oxygen-bubble.md).
+			MAX_REPAIR_SECONDS = 600,
 			COAL_PIECE_GAP_SECONDS = 1,
 			-- Studs between the grinder tray's open front face and the coal carrier's root.
 			-- Far enough that the root-to-capture drag ray clears the tray lip (verify in Studio).
@@ -1283,9 +1289,23 @@ local GameConfig = {
 		WAYPOINT_REACHED_DISTANCE_STUDS = 2.5,
 		WAYPOINT_TIMEOUT_SECONDS = 2.5,
 		PATH_RETRY_SECONDS = 0.35,
+		-- Raid aliens head for the generator once it has first activated, and strike it
+		-- (docs/specs/generator-health-and-oxygen-bubble.md, decision 3: no defence dome).
 		GENERATOR_BREACH_FOCUS = {
 			STOP_RADIUS_STUDS = 10,
 			ARRIVAL_TOLERANCE_STUDS = 4,
+			-- The generator body's radius around its centre: half of GENERATOR.COLLISION's 10-stud
+			-- footprint. Melee reach is measured horizontally to it, and an alien bolt that comes this
+			-- close to the centre hits the generator (as does one that hits GENERATOR.COLLISION).
+			GENERATOR_HIT_RADIUS_STUDS = 5,
+			-- Once the generator has powered up, an alien walks until it is this share of its reach
+			-- from the generator body, then holds and strikes (melee close in, rifles stand off).
+			-- Seen in Studio 2026-11-15: walking to the fixed stop ring left melee aliens 0.8 studs
+			-- short of it, so they never held or struck.
+			APPROACH_REACH_SHARE = 0.6,
+			-- A generator-focused alien turns on an unprovoked player only this close. One that a
+			-- player attacks fights back as usual.
+			PLAYER_ENGAGE_RADIUS_STUDS = 12,
 		},
 		STUCK_RECOVERY = {
 			SAMPLE_SECONDS = 0.6,
@@ -2361,11 +2381,11 @@ local GameConfig = {
 			DOT_GAP_PIXELS = 12,
 			GOOD_COLOR = Color3.fromRGB(93, 255, 5),
 			TIPS = {
-				"Keep the Shield Powered!",
-				"Watch Your Oxygen Outside the Dome",
+				"Keep the Generator Fuelled and Repaired!",
+				"Air Only Flows Near the Generator",
 				"Mine Ore and Fuel the Generator",
 				"Rescue the Missing Astronauts",
-				"Defend the Shield When Aliens Raid",
+				"Defend the Generator When Aliens Raid",
 				"Survive 100 Days!",
 			},
 			TIP_SECONDS = 2.8,
@@ -3442,6 +3462,52 @@ local GameConfig = {
 			[3] = { fuelRequirement = 750, drainPercentPerSecond = 0.1, enemyShieldDamageMultiplier = 1 },
 			[4] = { fuelRequirement = 1500, drainPercentPerSecond = 0.05, enemyShieldDamageMultiplier = 1 },
 			[5] = { fuelRequirement = 0, drainPercentPerSecond = 0, enemyShieldDamageMultiplier = 1 },
+		},
+		-- One fixed air bubble at the generator (docs/specs/generator-health-and-oxygen-bubble.md).
+		-- It never grows with level, gives air while the generator is powered and not destroyed,
+		-- and stops no aliens: the crew is the defence.
+		OXYGEN_BUBBLE = {
+			-- Today's level-1 dome, so the fabricator and grinder stay inside.
+			RADIUS_STUDS = 48,
+		},
+		-- Generator health, separate from fuel. Alien hits remove it; repairs add it; at 0 the
+		-- air bubble shuts off and Life Support Critical counts down to a lost run.
+		HEALTH = {
+			-- Starting values to tune in playtests (verify).
+			MAX_BY_LEVEL = { 250, 450, 700, 1000, 1400 },
+			CRITICAL_SECONDS = 60,
+			CRITICAL_RECOVER_PERCENT = 30,
+			-- Percent of the current level's maximum per second, so reaching the recover share
+			-- takes the same time at every level (20 s by hand, solo). Review, 2026-11-15: a flat
+			-- 4 per second made a solo recovery impossible at levels 4-5 within CRITICAL_SECONDS.
+			REPAIR_PERCENT_PER_SECOND_HANDS = 1.5,
+			REPAIR_PERCENT_PER_SECOND_HAMMER = 4.5,
+			REPAIR_TICK_SECONDS = 0.25,
+			REPAIR_RANGE_STUDS = 18,
+			-- Level 5 regenerates health after this long without a hit.
+			REGEN_DELAY_SECONDS = 10,
+			REGEN_PER_SECOND = 10,
+			ATTRIBUTES = {
+				HEALTH = "GeneratorHealth",
+				MAX_HEALTH = "GeneratorMaxHealth",
+				CRITICAL = "GeneratorCritical",
+				CRITICAL_ENDS_AT = "GeneratorCriticalEndsAt",
+				-- Player attribute: carries the Repair Hammer this run.
+				HAS_REPAIR_HAMMER = "HasRepairHammer",
+				-- Workspace attribute set when a run is lost to the generator.
+				RUN_END_REASON = "RunEndReason",
+			},
+			RUN_END_REASON_DESTROYED = "GeneratorDestroyed",
+			-- The server-owned Repair prompt on GameMap.GeneratorMarker (GeneratorRepairSystem).
+			PROMPT = {
+				NAME = "GeneratorRepairPrompt",
+				ACTION_TEXT = "Repair",
+				CRITICAL_ACTION_TEXT = "Repair Now!",
+				OBJECT_TEXT = "Generator",
+				-- Holding is the repair; one full ring is this many seconds of work.
+				HOLD_DURATION_SECONDS = 30,
+				REQUIRES_LINE_OF_SIGHT = false,
+			},
 		},
 	},
 

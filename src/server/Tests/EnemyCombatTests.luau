@@ -485,68 +485,68 @@ local function testGeneratorFocusRules(): number
 	local arrivalTolerance = GameConfig.ENEMIES.GENERATOR_BREACH_FOCUS.ARRIVAL_TOLERANCE_STUDS
 	expect(stopRadius == 10, "generator breach stop radius changed")
 	expect(arrivalTolerance == 4, "generator breach arrival tolerance changed")
+	-- No defence dome (docs/specs/generator-health-and-oxygen-bubble.md, decision 3): once the
+	-- generator has first activated, raid aliens always focus it for the rest of the run.
 	expect(
-		not EnemyGeneratorFocusRules.ShouldBeginBreach(false, false, false),
-		"initial onboarding blackout started a generator breach"
+		not EnemyGeneratorFocusRules.IsFocusActive(false, true),
+		"generator focus started before the first activation (opening or First Contact)"
 	)
-	expect(
-		not EnemyGeneratorFocusRules.ShouldBeginBreach(false, true, true),
-		"shield startup started a generator breach"
-	)
-	expect(
-		EnemyGeneratorFocusRules.ShouldBeginBreach(true, false, true),
-		"active-to-inactive shield transition did not start a breach"
-	)
-	expect(
-		not EnemyGeneratorFocusRules.ShouldBeginBreach(true, false, false),
-		"never-activated shield started a generator breach"
-	)
-	expect(
-		not EnemyGeneratorFocusRules.ResolveBreachPhase(true, false, true, true),
-		"shield restoration did not close the active breach phase"
-	)
-	expect(
-		EnemyGeneratorFocusRules.ResolveBreachPhase(true, false, false, true),
-		"breach phase ended while the shield was still down"
-	)
-	expect(EnemyGeneratorFocusRules.ShouldCommit(true, true), "shield-capable enemy did not commit after breach")
+	expect(EnemyGeneratorFocusRules.IsFocusActive(true, true), "generator focus was off after the first activation")
+	expect(not EnemyGeneratorFocusRules.IsFocusActive(true, false), "generator focus stayed on outside an active run")
+	expect(EnemyGeneratorFocusRules.ShouldCommit(true, true), "shield-capable enemy did not commit to the generator")
 	expect(not EnemyGeneratorFocusRules.ShouldCommit(false, true), "a POI enemy joined the generator assault")
-	expect(not EnemyGeneratorFocusRules.ShouldCommit(true, false), "enemy committed before a breach occurred")
 	expect(
-		EnemyGeneratorFocusRules.ShouldPrioritizeInitialArrival(true, false),
-		"newly committed enemy did not prioritize its first generator arrival"
+		not EnemyGeneratorFocusRules.ShouldCommit(true, EnemyGeneratorFocusRules.IsFocusActive(false, true)),
+		"enemy committed before the generator first activated"
 	)
 	expect(
-		not EnemyGeneratorFocusRules.ShouldPrioritizeInitialArrival(true, true),
-		"arrived enemy remained locked out of normal player luring"
+		EnemyGeneratorFocusRules.ShouldTargetGenerator(true, true, false),
+		"committed enemy without a player target did not head for the generator"
 	)
 	expect(
-		EnemyGeneratorFocusRules.CanMoveDirectlyToGenerator(true, false, false),
-		"broken shield blocked a committed enemy from the generator"
+		EnemyGeneratorFocusRules.ShouldTargetGenerator(true, false, true),
+		"opening raid enemy did not use the ground approach before the first activation"
 	)
 	expect(
-		EnemyGeneratorFocusRules.CanMoveDirectlyToGenerator(true, true, true),
-		"committed enemy inside the restored shield could not resume generator focus"
-	)
-	expect(
-		not EnemyGeneratorFocusRules.CanMoveDirectlyToGenerator(true, true, false),
-		"committed enemy bypassed a restored shield from outside"
-	)
-	expect(
-		not EnemyGeneratorFocusRules.CanMoveDirectlyToGenerator(false, false, false),
+		not EnemyGeneratorFocusRules.ShouldTargetGenerator(true, false, false),
 		"uncommitted enemy received the generator movement objective"
 	)
 	expect(
-		EnemyGeneratorFocusRules.CanMoveDirectlyToGenerator(false, false, false, true),
-		"opening raid enemy did not use the ground approach while the generator was offline"
+		not EnemyGeneratorFocusRules.ShouldTargetGenerator(false, false, false),
+		"POI enemy received the generator movement objective"
 	)
 	expect(
-		not EnemyGeneratorFocusRules.CanMoveDirectlyToGenerator(false, true, false, true),
-		"forced raid enemy bypassed an active shield"
+		EnemyGeneratorFocusRules.CanAttackGenerator(true, false),
+		"committed enemy holding at the generator could not attack it"
 	)
 	expect(
-		not EnemyGeneratorFocusRules.ShouldPrioritizeInitialArrival(false, false),
-		"opening ground approach prevented the raid enemy from acquiring nearby players"
+		not EnemyGeneratorFocusRules.CanAttackGenerator(true, true),
+		"enemy kept attacking a destroyed (critical) generator"
+	)
+	expect(
+		not EnemyGeneratorFocusRules.CanAttackGenerator(false, false),
+		"uncommitted enemy attacked the generator before its first activation"
+	)
+	expect(
+		EnemyGeneratorFocusRules.ShouldHuntPlayers(true, true),
+		"committed enemy did not hunt players while the generator was destroyed"
+	)
+	expect(
+		not EnemyGeneratorFocusRules.ShouldHuntPlayers(true, false),
+		"committed enemy hunted distant players while the generator stood"
+	)
+	expect(not EnemyGeneratorFocusRules.ShouldHuntPlayers(false, true), "uncommitted enemy switched to hunting players")
+	local engageRadius = GameConfig.ENEMIES.GENERATOR_BREACH_FOCUS.PLAYER_ENGAGE_RADIUS_STUDS
+	local swordAcquireRadius = GameConfig.ENEMIES.SwordAlien.playerAcquireRadius
+	expect(engageRadius == 12, "generator-focus player engage radius changed")
+	expect(engageRadius < swordAcquireRadius, "generator-focus engage radius no longer narrows player acquisition")
+	expect(
+		EnemyGeneratorFocusRules.GetPlayerAcquireRadius(true, swordAcquireRadius, engageRadius) == engageRadius,
+		"committed enemy acquired unprovoked players beyond the engage radius"
+	)
+	expect(
+		EnemyGeneratorFocusRules.GetPlayerAcquireRadius(false, swordAcquireRadius, engageRadius) == swordAcquireRadius,
+		"uncommitted enemy lost its normal player acquisition radius"
 	)
 	expect(
 		EnemyGeneratorFocusRules.ShouldRetainProvokedTarget(false, true, false),
@@ -622,7 +622,53 @@ local function testGeneratorFocusRules(): number
 		approachOffset.Magnitude > collisionHalfDiagonal,
 		"generator approach point overlapped the generator collision envelope"
 	)
-	return 36
+	local hitRadius = GameConfig.ENEMIES.GENERATOR_BREACH_FOCUS.GENERATOR_HIT_RADIUS_STUDS
+	local padding = GameConfig.ENEMIES.ATTACK_RANGE_PADDING_STUDS
+	expect(hitRadius == 5, "generator hit radius changed")
+	expect(
+		hitRadius * 2 <= math.min(collisionSize.X, collisionSize.Z),
+		"generator hit radius reaches past the generator collision footprint"
+	)
+	for _, enemyType in { "SwordAlien", "BruteAlien" } do
+		local reach = GameConfig.ENEMIES[enemyType].attackRange + padding
+		expect(
+			EnemyGeneratorFocusRules.IsWithinStrikeReach(Vector3.new(stopRadius, 3, 0), Vector3.zero, hitRadius, reach),
+			`{enemyType} holding on the stop ring could not reach the generator`
+		)
+		expect(
+			not EnemyGeneratorFocusRules.IsWithinStrikeReach(
+				Vector3.new(stopRadius + reach + 1, 3, 0),
+				Vector3.zero,
+				hitRadius,
+				reach
+			),
+			`{enemyType} struck the generator from beyond its reach`
+		)
+	end
+	expect(
+		EnemyGeneratorFocusRules.IsWithinStrikeReach(Vector3.new(6, 40, 8), Vector3.zero, hitRadius, 5),
+		"generator strike reach used vertical distance instead of horizontal"
+	)
+	local collisionName = GameConfig.GENERATOR.COLLISION.NAME
+	expect(
+		EnemyGeneratorFocusRules.IsGeneratorContact(
+			collisionName,
+			collisionName,
+			Vector3.new(40, 0, 0),
+			Vector3.zero,
+			5
+		),
+		"a hit on the generator collision did not count as a generator hit"
+	)
+	expect(
+		EnemyGeneratorFocusRules.IsGeneratorContact("Rock", collisionName, Vector3.new(3, 4, 0), Vector3.zero, 5),
+		"a hit inside the generator radius did not count as a generator hit"
+	)
+	expect(
+		not EnemyGeneratorFocusRules.IsGeneratorContact("Rock", collisionName, Vector3.new(3, 4.1, 0), Vector3.zero, 5),
+		"a hit outside the generator radius counted as a generator hit"
+	)
+	return 48
 end
 
 local function testRaidSchedule(): (number, number, number)

@@ -35,3 +35,54 @@ Owns live enemy creation, targeting/navigation, attack coordination, damage reac
 - (verify) Health bars at phone, tablet and desktop sizes in a real raid. The 2026-11-02 Studio check ran with a 1×1 viewport and confirmed only the logic (see the [spec's results](../specs/enemy-health-bars.md#studio-results-2026-11-02)).
 - (verify) Confirm the configured EnemyTargetPanel hierarchy and directional cue on touch screen sizes. [Enemy HUD](../../src/client/Controllers/EnemyHUDController.luau), [damage cue](../../src/client/Controllers/CombatDamageController.luau).
 - Studio fast mode on 2026-10-25 (remade rigs installed, dev place): on a day-95 raid all three types spawn on the R15 rigs, play only their authored tracks (`EnemyIdle`, `EnemyWalk`, `EnemyAttack`, and `EnemyToolHold` for the RifleAlien), cycle Windup/Recovering, the RifleAlien fires, and killed enemies ragdoll on all 14 non-root joints as `EnemyCorpse` models; no EnemyFactory, EnemySystem or RagdollUtility warnings. `EnemyCombatTests` passes when required from the Edit command bar (it cannot run in the offline harness). (verify) Brute melee damage on players, the Lancer bolt leaving the cannon muzzle mid-clip, corpse carry with the larger bodies, the 3-stud Brute agent on ramps and doorways, and phone/desktop readability. [Factory](../../src/server/Modules/EnemyFactory.luau), [tests](../../src/server/Tests/EnemyCombatTests.luau).
+
+## No defence dome: aliens strike the generator (2026-11-15)
+
+From the approved [generator-health-and-oxygen-bubble](../specs/generator-health-and-oxygen-bubble.md)
+spec. Built by a subagent and checked in Studio; the hold fix below came from that Studio run.
+- **No barrier:**
+  - the dome checks in `isPlayerTargetValid`, `canHitPlayer` and `canShootPlayer` are gone,
+    so aliens outside can hit players inside;
+  - the shield-surface helpers, states and slots are gone;
+  - the `ActiveShield` path cost is gone;
+  - the old breach phase is gone.
+
+  `ShieldGenerator.IsBarrierActive()` is always false.
+- **Always generator focus.** Once `ShieldGenerator.HasEverActivated()` is true and the run
+  is active, shield-capable raid aliens commit to the generator. This happens at spawn, on
+  target refresh, and on `OnPowerChanged`. Before the first activation (First Contact),
+  they still hold on `STOP_RADIUS_STUDS`.
+  - The rules are in [EnemyGeneratorFocusRules](../../src/server/Modules/EnemyGeneratorFocusRules.luau)
+    (`IsFocusActive`, `ShouldTargetGenerator`, `CanAttackGenerator`, `ShouldHuntPlayers`,
+    `GetPlayerAcquireRadius`, `IsWithinStrikeReach`, `IsGeneratorContact`).
+- **Striking.**
+  - **Hold:** an alien holds once it can reach the generator body (`IsWithinStrikeReach`,
+    `GENERATOR_HIT_RADIUS_STUDS` 5, its attack range plus padding). Until then it walks to a
+    ring at the hit radius plus `APPROACH_REACH_SHARE` (0.6) of its reach.
+  - **Why the share:** Studio, 2026-11-15. Walking to the fixed 10-stud ring left Sword
+    Aliens 0.8 studs short, so they never held or struck.
+  - **Blocked:** an alien in reach whose strike can't land (`canHitGenerator`: a blocked
+    line, a rifle's muzzle) closes in to `min(STOP_RADIUS_STUDS, its approach ring)`
+    instead of idling. Idling would also hold the raid open and the day paused (review,
+    2026-11-15). The melee line-of-sight filter ignores loose world items.
+  - **Attack:** `tryAttackGenerator` attacks on the normal cooldown, under the old
+    shield-attacker coordination limits. `canHitGenerator` checks reach and a clear line,
+    before the attack and again at the strike, which calls `ShieldGenerator.DamageShield`.
+  - **Rifles** aim at the generator centre. Bolts that reach `GeneratorCollision`, or the hit
+    radius, damage it in [EnemyProjectileSystem](../../src/server/Systems/EnemyProjectileSystem.luau).
+- **Players.**
+  - A committed alien fights back when hit on the way in, and turns on an unprovoked player
+    within `PLAYER_ENGAGE_RADIUS_STUDS` (12, tune by feel).
+  - While the generator is critical, aliens hunt living players at any range. After it
+    recovers, they drop targets they weren't provoked by.
+- **Studio (solo, fast mode, level 1):** two Sword Aliens walked in, held about 9 studs out
+  and struck on cooldown. Health fell about 1.05 per hit (×0.35 at level 1); fuel didn't
+  change.
+- **Tests:** `EnemyCombatTests.testGeneratorFocusRules` (48 cases) and
+  `EnemyProjectileTests`. They normally run only in Studio; offline they ran in a scratch
+  copy of the rules runner.
+- **Unused keys left in config:** `shieldAcquireRadius`, `shieldLoseRadius`, and
+  `COORDINATION.SHIELD_SLOT_COUNT` / `SHIELD_SLOT_SPACING_STUDS` /
+  `SHIELD_REPOSITION_DISTANCE_STUDS`.
+- **(verify)** Rifle and Brute raids against the generator. Also check bolts aimed at
+  players that hit the generator on the way.

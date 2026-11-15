@@ -4856,3 +4856,81 @@ controls spec decision, then the raid pacing measurement.
   2. A two-player run: drag the starter pickaxe while the other player picks theirs up.
 - **Open:** whether rows sliding back in after every panel close feels right; it is now
   the same for banners, panels and crafting.
+
+## 2026-11-15 - Claude - Generator health, fixed air bubble, Life Support Critical, raid-paused days
+
+- **Asked:** the human pasted TromsDev's Discord post on separating the generator's
+  defence from its oxygen (2026-11-10). They said: "build the spec and go with your
+  recommendations … you have my approval now". They were asleep, so there were no
+  questions.
+- **Spec:** [generator-health-and-oxygen-bubble](specs/generator-health-and-oxygen-bubble.md),
+  with decisions, an as-built section and phase 2.
+  - Where TromsDev and my research note (`~/roblox-kb/07`) disagreed: a destroyed
+    generator starts a 60 s repair window instead of ending the run at once, and the
+    hammer waits for an asset pass.
+- **Changed:**
+  - **Generator health, separate from fuel**
+    ([ShieldGenerator](systems/ShieldGenerator.md#generator-health-the-fixed-air-bubble-and-life-support-critical-2026-11-15),
+    [GeneratorHealthRules](../src/shared/Modules/GeneratorHealthRules.luau)):
+    - alien hits remove health (250 / 450 / 700 / 1000 / 1400);
+    - a level-up heals fully; level 5 regenerates health;
+    - the 50-fuel restart credits only the fuel paid.
+  - **One fixed 48-stud air bubble.** `IsActive()` means powered and not destroyed.
+  - **Life Support Critical:** at 0 health, air and power go off and a 60 s countdown
+    starts. Repairing to 30 % recovers; otherwise the run is lost (`RunEndReason =
+    GeneratorDestroyed`, and the results card says so).
+  - **Repair** ([GeneratorRepairSystem](../src/server/Systems/GeneratorRepairSystem.luau)):
+    a server prompt on the generator, held, validated every tick. Hand repair runs at
+    1.5 % of the maximum per second (4.5 % with the hammer: wired, but no recipe sets it
+    yet).
+  - **No defence dome:** aliens walk in, fight players, and strike the generator
+    ([EnemySystem](systems/EnemySystem.md#no-defence-dome-aliens-strike-the-generator-2026-11-15)).
+    Built by a subagent; Studio showed melee aliens stopping short of the ring, fixed with
+    a reach-based hold.
+  - **Raid-paused days** ([DayCycle](systems/DayCycle.md#raids-pause-the-day-2026-11-15)).
+    The clock shows `RAID` and the frozen time.
+  - **Client** ([HUDController](systems/HUDController.md#generator-health-bar-and-critical-countdown-2026-11-15)):
+    - a "Generator Health" world bar while the generator is damaged;
+    - a critical countdown notice, plus the alarm;
+    - the "Oxygen Low" notice at 35 %;
+    - copy now says Generator and air instead of Shield.
+  - **Studio debug:** `DrainShield` now destroys the generator; new
+    `RepairGenerator:<seconds>`.
+- **Checks:**
+  - **Offline:** every rules, HUD, onboarding, bug-report and ambience suite passes. New or
+    changed: GeneratorHealthRules 32, fuel and generator health 29, repair 16, clock 148,
+    ambience 83, the debug hook 148 + 573, enemy generator focus 48.
+  - **luau-lsp:** no new errors.
+  - **Review:** a fresh reviewer found one blocker and two should-fixes, all fixed and
+    re-checked in Studio:
+    - a level-up during critical left it critical, so the run was lost at full health;
+    - aliens in reach but blocked idled;
+    - solo recovery was impossible at levels 4–5, so repair is now a share of the
+      maximum.
+
+    Plus nits: the countdown now waits out cinematics, and the debug day hooks work while
+    the day is paused.
+  - **Studio (solo, fast mode, level 1):**
+    - aliens walked in, held about 9 studs out and struck: health 250 → 205 in 45 s, fuel
+      unchanged;
+    - the day froze at 25 s for the whole raid and resumed after;
+    - `DrainShield` → critical (no air, "Repair Now!", the client countdown notice and
+      bar label);
+    - `RepairGenerator` 2 × 10 s → 80 health → recovered;
+    - letting a second critical run out → the run was lost, with "GENERATOR DESTROYED" and
+      "Generator Destroyed on Day 3" on the results card;
+    - no console errors.
+  - **Not checked:** the health bar's fill and fade (client tweens don't run in a locked
+    Studio), phone sizes, rifle and Brute raids, two players.
+- **Status:** done and committed (not pushed). The hammer recipe and phase 2 are not built.
+- **Next steps:**
+  1. Playtest a real run by hand: the raid feel, the 12-stud player engage radius, the
+     health numbers, the bar on a phone.
+  2. Hammer: an asset brief plus a fabricator recipe that sets `HasRepairHammer`.
+  3. Phase 2 from the spec: astronaut Guard posts, respawns, a quiet window after raids,
+     relief after a bad raid, and the solo/duo raid curve.
+  4. Remove the retired config keys (`RESTART_FUEL_PERCENT`, `MAX_LEVEL_REGEN_*`, and the
+     unused shield slot and acquire keys).
+- **Open:** whether 60 s of critical, 30 % to recover and 1.5 % per second hand repair
+  feel right. Also whether the shield-hit effect on bolts that burst near 48 studs
+  (RangedExplosionController) should become a generator-hit cue.

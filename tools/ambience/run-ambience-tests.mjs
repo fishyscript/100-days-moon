@@ -128,7 +128,7 @@ local AmbienceConfig = loadSource(sources.AmbienceConfig, {
   Enum = EnumProxy,
 })
 expect(AmbienceConfig.OXYGEN.CRITICAL_RATIO < 0.25, "Critical oxygen sits below the low warning")
-expect(AmbienceConfig.OXYGEN.LOW_NOTICE_RATIO == 0.3, "Oxygen Low shows at 30% (release list item 7)")
+expect(AmbienceConfig.OXYGEN.LOW_NOTICE_RATIO == 0.35, "Oxygen Low shows at 35% (TromsDev feedback, 2026-11-10)")
 expect(AmbienceConfig.GENERATOR.LOW_FUEL_PERCENT <= 20, "Low fuel never starts above the restart charge")
 expect(#AmbienceConfig.RAID_STATES == 4, "Raid grade states resolve from GameConfig")
 
@@ -201,25 +201,25 @@ do
   update()
   expect(count("oxygen_refill") == 2, "A respawn refill is a snapshot, not a refill cue")
 
-  -- Oxygen Low at 30% of 45 (13.5): once per drain, re-armed above 35% (15.75).
-  expect(count("oxygen-low") == 0, "No low notice above 30%")
+  -- Oxygen Low at 35% of 45 (15.75): once per drain, re-armed above 40% (18).
+  expect(count("oxygen-low") == 0, "No low notice above 35%")
   attrs.IsInsideShield = false
+  attrs.Oxygen = 16.5
+  update()
+  expect(count("oxygen-low") == 0, "Still above 35%")
+  attrs.Oxygen = 15
+  update()
+  expect(count("oxygen-low") == 1, "Draining through 35% shows Oxygen Low")
   attrs.Oxygen = 14
   update()
-  expect(count("oxygen-low") == 0, "Still above 30%")
-  attrs.Oxygen = 13
+  attrs.Oxygen = 15.9
   update()
-  expect(count("oxygen-low") == 1, "Draining through 30% shows Oxygen Low")
-  attrs.Oxygen = 12
+  attrs.Oxygen = 15
   update()
-  attrs.Oxygen = 13.6
+  expect(count("oxygen-low") == 1, "Bobbing around 35% doesn't repeat it")
+  attrs.Oxygen = 18.5
   update()
-  attrs.Oxygen = 13
-  update()
-  expect(count("oxygen-low") == 1, "Bobbing around 30% doesn't repeat it")
-  attrs.Oxygen = 16
-  update()
-  attrs.Oxygen = 13
+  attrs.Oxygen = 15
   update()
   expect(count("oxygen-low") == 2, "Refilling past the hysteresis re-arms it")
 

@@ -302,3 +302,54 @@ client, and phone performance. Sources:
   templates and the disabled fallback. (verify) Native phone/tablet/desktop visual
   acceptance, asset permissions, orbit and reveal in a fresh dev-place Play session
   remain pending; offline checks do not establish those results.
+
+## Generator health, the fixed air bubble and Life Support Critical (2026-11-15)
+
+From the approved [generator-health-and-oxygen-bubble](../specs/generator-health-and-oxygen-bubble.md) (TromsDev's Discord feedback, approved in chat 2026-11-14).
+
+- **Health, separate from fuel.**
+  - `generatorHealth` runs up to `GENERATOR.HEALTH.MAX_BY_LEVEL[level]` (250 / 450 / 700 /
+    1000 / 1400).
+  - `DamageShield(amount)` keeps its name and callers but removes health, scaled by the
+    level's `enemyShieldDamageMultiplier`. It never touches fuel.
+  - A level-up, including the first activation, heals to the new maximum. Level 5
+    regenerates health (`REGEN_PER_SECOND` after `REGEN_DELAY_SECONDS`) instead of fuel.
+  - The maths is in [GeneratorHealthRules](../../src/shared/Modules/GeneratorHealthRules.luau).
+- **One fixed air bubble.**
+  - `GetShieldRadius()` and the `ShieldRadius` attribute are
+    `GENERATOR.OXYGEN_BUBBLE.RADIUS_STUDS` (48) at every level, and the dome visual is sized
+    to it.
+  - `IsActive()` now means powered: an active level, fuel above 0, and not critical.
+  - Oxygen, low gravity, astronaut restore, crafting and the grinder follow it unchanged.
+  - Raid landing geometry still uses `WorldGeometry`'s level radii.
+- **Life Support Critical.** At 0 health:
+  - `criticalEndsAtClock` is set, the bubble and power go off, `OnCriticalChanged(true)`
+    fires, and Workspace `GeneratorCritical` / `GeneratorCriticalEndsAt` publish.
+  - `RepairGenerator(player, seconds)` repairs `REPAIR_PERCENT_PER_SECOND_HANDS` (1.5 %) of
+    the maximum per second, or `..._HAMMER` (4.5 %) when the player has `HasRepairHammer`.
+    Reaching `CRITICAL_RECOVER_PERCENT` (30 %) ends critical: 20 s solo by hand, at any
+    level.
+  - A level-up during critical heals fully and ends it.
+  - The countdown waits while a cinematic blocks repairs.
+  - At the deadline, a generator back at or above the recover share recovers instead.
+  - If the deadline passes first, the drain loop sets Workspace `RunEndReason =
+    "GeneratorDestroyed"` and calls `RunState.EndRun("Lost")`.
+- **Restart fix.** The 50-fuel restart credits the fuel paid as a share of the level's
+  capacity (`GeneratorHealthRules.ResolveRestartFuelPercent`), not `RESTART_FUEL_PERCENT`.
+  That key, and the old level-5 fuel regeneration keys, are still validated but unused.
+- **No barrier.** `IsBarrierActive()` always returns false. The alien code uses it where it
+  used to treat the dome as a wall ([EnemySystem](EnemySystem.md)).
+- **Published on Workspace:** `GeneratorHealth`, `GeneratorMaxHealth`,
+  `GeneratorCritical`, `GeneratorCriticalEndsAt`; `RunEndReason` is cleared at Init.
+- **Repair** is [GeneratorRepairSystem](../../src/server/Systems/GeneratorRepairSystem.luau)
+  (priority 41), a server ProximityPrompt on `GameMap.GeneratorMarker`:
+  - "Repair", a 30 s hold, `REPAIR_RANGE_STUDS`; it shows only while damaged and reads
+    "Repair Now!" during critical;
+  - while held, every `REPAIR_TICK_SECONDS` it re-validates the player (participant,
+    `CanPlayerAct`, in range) and calls `RepairGenerator`.
+- **Tests:**
+  - `node tools/bug-reports/run-fuel-tests.mjs`: the restart credits the fuel paid,
+    level-up heals, and health damage, critical, repair and recovery run through the real
+    `DamageShield` / `RepairGenerator`;
+  - `GeneratorHealthRulesTests` (32) in `run-rules-tests.mjs`.
+- **(verify)** In Studio: aliens strike the generator; critical; repair; a lost run.

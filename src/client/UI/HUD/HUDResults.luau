@@ -152,6 +152,13 @@ function HUDResults.Start(controller: Controller): () -> ()
 			and Workspace:GetAttribute(GameConfig.RUN.MODE_ATTRIBUTE) == GameConfig.RUN.MODES.INFINITE
 	end
 
+	-- A run lost when Life Support Critical ran out (docs/specs/generator-health-and-oxygen-bubble.md).
+	local function isGeneratorDestroyed(): boolean
+		local health = GameConfig.GENERATOR.HEALTH
+		return result ~= "Won"
+			and Workspace:GetAttribute(health.ATTRIBUTES.RUN_END_REASON) == health.RUN_END_REASON_DESTROYED
+	end
+
 	local function renderData(current: Binding): ()
 		local snapshot = RunRecapStore.GetSnapshot()
 		local ready = snapshot ~= nil and snapshot.state == STATES.Ready
@@ -171,6 +178,7 @@ function HUDResults.Start(controller: Controller): () -> ()
 		current.subtitle.Text = if infinite
 			then string.format(CONFIG.SUBTITLE_INFINITE, day)
 			elseif result == "Won" then CONFIG.SUBTITLE_WON
+			elseif isGeneratorDestroyed() then string.format(CONFIG.SUBTITLE_DESTROYED, day)
 			else string.format(CONFIG.SUBTITLE_LOST, day)
 		current.buttonText.Text = if retrying
 			then CONFIG.RETRYING
@@ -243,6 +251,7 @@ function HUDResults.Start(controller: Controller): () -> ()
 		current.bannerText.Text = if isInfiniteEnd()
 			then CONFIG.BANNER_INFINITE
 			elseif result == "Won" then CONFIG.BANNER_WON
+			elseif isGeneratorDestroyed() then CONFIG.BANNER_DESTROYED
 			else CONFIG.BANNER_LOST
 		current.banner.Visible = not bannerDone
 		current.panel.Visible = bannerDone

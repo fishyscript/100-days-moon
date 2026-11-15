@@ -239,7 +239,7 @@ return table.freeze({
 			PRE_RAID_SUBTITLE = "Raid When This Day Ends",
 			RAID_DAY_SUBTITLE = "Raid Incoming!",
 			RAID_TITLE = "The Aliens Are Attacking!",
-			RAID_SUBTITLE = "Defend the Shield!",
+			RAID_SUBTITLE = "Defend the Generator!",
 			FIRST_CONTACT_SUBTITLE = "Fight Off the Aliens!",
 		}),
 		MOTION = table.freeze({
@@ -288,6 +288,9 @@ return table.freeze({
 		RETRY_MESSAGE = "RETRYING DATA LINK",
 		BANNER_WON = "DAY 100 SURVIVED!",
 		BANNER_LOST = "RUN LOST",
+		-- A run lost to Life Support Critical (RunEndReason, docs/specs/generator-health-and-oxygen-bubble.md).
+		BANNER_DESTROYED = "GENERATOR DESTROYED",
+		SUBTITLE_DESTROYED = "Generator Destroyed on Day %d",
 		TITLE_WON = "SURVIVED!",
 		TITLE_LOST = "RUN LOST",
 		SUBTITLE_WON = "All 100 Days",
@@ -702,6 +705,23 @@ return table.freeze({
 		PRESS_NUDGE_PIXELS = 6,
 		PRESS_NUDGE_SECONDS = 0.1,
 	}),
+	-- Generator health over the generator, and Life Support Critical's countdown
+	-- (GeneratorHealthController, docs/specs/generator-health-and-oxygen-bubble.md). The bar is the
+	-- shared WorldHealthBar, so it matches the alien and ore bars.
+	GENERATOR_HEALTH = table.freeze({
+		GUI_NAME = "GeneratorHealthBar",
+		ANCHOR_NAME = "GeneratorVisualAnchor",
+		LABEL = "Generator Health",
+		-- %s is the time left.
+		CRITICAL_LABEL = "Life Support Critical %s",
+		CRITICAL_NOTICE = "Life Support Critical — Repair the Generator! %s",
+		NOTICE_KEY = "generator-critical",
+		CRITICAL_SOUND = "raid_alarm",
+		COUNTDOWN_TICK_SECONDS = 1,
+		-- Above the generator's status billboard.
+		OFFSET_STUDS = 16,
+		MAX_DISTANCE_STUDS = 220,
+	}),
 	-- Countdown to the next day, built by HUDClock under the left top Line (clear of the Roblox
 	-- top bar, which HUDResponsive keeps above that Line). An artist-built frame with this name
 	-- and these labels in Main is used instead.
@@ -712,6 +732,11 @@ return table.freeze({
 		TITLE_TEXT = "NEXT DAY",
 		-- On the day before a raid the countdown is to the raid, in the problem red.
 		RAID_TITLE_TEXT = "RAID IN",
+		-- During a raid the day stops (DayCycle publishes DayPaused); the clock shows the frozen
+		-- time under this title, in the raid red (docs/specs/generator-health-and-oxygen-bubble.md).
+		PAUSED_TITLE_TEXT = "RAID",
+		DAY_PAUSED_ATTRIBUTE = GameConfig.RUN.DAY_PAUSED_ATTRIBUTE,
+		DAY_TIME_REMAINING_ATTRIBUTE = "DayTimeRemaining",
 		RAID_COLOR = table.freeze({ R = 255, G = 75, B = 75 }),
 		-- Fonts and colors are copied from the day counter's labels (DAY.NAME, its "T" and
 		-- DAY.NUMBER_NAME); these are the fallbacks.
@@ -945,22 +970,22 @@ return table.freeze({
 			GOAL_RESCUE_ONE = "Rescue an Astronaut",
 			GOAL_RESCUES = "Rescue %d Astronauts",
 			PAYOFF_STORE_ORE = "Carry More per Trip",
-			PAYOFF_FUEL = "Fuel Keeps the Shield Up",
+			PAYOFF_FUEL = "Fuel Keeps the Air On",
 			PAYOFF_LEAVE_SHIELD = "Air Drains Outside",
 			PAYOFF_RETURN_SHIELD = "The Shield Is Your Air",
 			PAYOFF_GENERATOR_LEVEL = "New Area Unlocked",
 			PAYOFF_OXYGEN = "Explore Farther",
 			PAYOFF_RESCUE = "Rescues Make Days Pass Faster",
-			RAID_SOON = "Aliens Land at the End of This Day — Stay Near the Shield",
+			RAID_SOON = "Aliens Land at the End of This Day — Defend the Generator",
 			-- The raid cadence in days.
-			PAYOFF_RAID = "Aliens Attack Every %d Days — Defend the Shield!",
+			PAYOFF_RAID = "Aliens Attack Every %d Days — Defend the Generator!",
 			RAID_ENEMIES = "%d Enemies Left",
 			RAID_ENEMY = "1 Enemy Left",
 			RAID_SURVIVED = "Raid Survived!",
-			OXYGEN_LOW = "Oxygen Low — Head Back to the Shield!",
+			OXYGEN_LOW = "Oxygen Low — Head Back to the Generator!",
 			INFINITE_START = "Infinite Mode — Survive as Long as You Can",
 			INFINITE_MILESTONE = "Day 100 Survived — Infinite Mode Continues",
-			OXYGEN_CRITICAL = "Oxygen Critical — Get to the Shield!",
+			OXYGEN_CRITICAL = "Oxygen Critical — Get to the Generator!",
 			GENERATOR_LOW_FUEL = "Generator Fuel Low — Refuel It!",
 			BOUNDARY_CONTACT = "Field Boundary — Turn Back",
 			BOUNDARY_LIMIT = "Exploration Limit — Upgrade the Generator to Explore Farther",

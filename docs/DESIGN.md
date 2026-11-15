@@ -43,6 +43,17 @@ Two experiences in one universe:
   first buff, and chat (2026-11-06) for the ore buff; see
   [ShieldGenerator](systems/ShieldGenerator.md#ore-fuel-buff-2026-11-06).
 - Dome collapses if fuel runs out — air and defense both gone
+- **Superseded 2026-11-15** by the approved
+  [generator health spec](specs/generator-health-and-oxygen-bubble.md):
+  - the generator has health, separate from fuel, and alien hits remove health;
+  - one fixed 48-stud air bubble gives air while the generator is powered;
+  - there is no defence dome: aliens walk in and strike the generator;
+  - health 0 starts a 60 s Life Support Critical countdown; repairing to 30 % saves the
+    run, otherwise it is lost;
+  - anyone repairs by holding Repair at the generator;
+  - a restart credits only the fuel paid;
+  - day time pauses during raids.
+  The bullets above and below describe the earlier dome.
 - After depletion or destruction, normal fuel must complete a 50-raw restart
   charge, separate from the 20-raw opening charge. Partial charge grants no
   air or protection and does not drain. At 100%, power returns at the same

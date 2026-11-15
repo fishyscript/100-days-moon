@@ -54,11 +54,14 @@ function configTable(name) {
   }
   throw new Error(`Unclosed ${name}`);
 }
+// GENERATOR.HEALTH: the results card reads the Generator Destroyed loss reason.
+const generatorHealth = gameConfig.slice(gameConfig.indexOf('\tGENERATOR = {')).match(/\n\t\tHEALTH = (\{[\s\S]*?\n\t\t\}),/)?.[1];
+if (!generatorHealth) throw new Error('Missing GENERATOR.HEALTH');
 const boundary = shared.indexOf('local localPlayer = Instance.new("Player")');
 assert(boundary > 0);
 const prefix = shared.slice(0, boundary)
   .replace('-- LOAD_PRODUCTION_SOURCES', Object.entries(sources).map(([name, source]) => `sources.${name} = [====[${source}]====]`).join('\n'))
-  .replace('-- LOAD_PRODUCTION_LOADOUT', `GameConfig.LOADOUT = ${configTable('LOADOUT')}\n${settingsConfigFixture()}`);
+  .replace('-- LOAD_PRODUCTION_LOADOUT', `GameConfig.LOADOUT = ${configTable('LOADOUT')}\nGameConfig.GENERATOR = GameConfig.GENERATOR or {}\nGameConfig.GENERATOR.HEALTH = ${generatorHealth}\n${settingsConfigFixture()}`);
 const fixture = fs.readFileSync('tools/hud/results-tests.luau', 'utf8').replace('-- NETWORK_ENUMS', enums);
 const output = path.resolve('tmp/hud/results-tests.luau');
 fs.mkdirSync(path.dirname(output), { recursive: true });

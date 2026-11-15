@@ -1184,5 +1184,8 @@ notices while a banner shows (chat, 2026-11-14).
 - **Tests:** banner view (start/stop reports), notification view (rows replay their
   entrance on return) and the HUDController integration (notices leave and return with the
   banner callback).
-- **(verify)** On phone, tablet and desktop sizes in Studio: notices leave as the banner
-  lands and slide back as it fades.
+- **Studio (2026-11-15, solo, fast mode, desktop viewport):** on EndDay the banner showed
+  at 2.68 s, the notices left at 2.84 s and came back at 5.80 s as the banner began to fade
+  (the objective row slid in from -4 to 0), and the banner was gone at 6.22 s. The console
+  showed no errors. Phone and tablet sizes were not captured (locked screen), though the
+  hide doesn't depend on layout.

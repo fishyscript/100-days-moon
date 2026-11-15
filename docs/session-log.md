@@ -4843,8 +4843,12 @@ controls spec decision, then the raid pacing measurement.
   - **Studio:** not run. The game Studio had none of this change, because its Rojo plugin
     wasn't on this checkout's server (port 34876). Another `rojo serve default.project.json`
     runs on 34872 (verify which checkout).
-- **Status:** done and committed as three commits (not pushed). Studio checks are
-  outstanding.
+- **Status:** done and committed as three commits (not pushed).
+- **Studio (2026-11-15, after the human connected Rojo to 34876):**
+  - the banner and notices worked end to end (timings in HUDController.md);
+  - the scripted fabricator carry could not be completed: fast-mode raids kept
+    releasing it, and the mouse hold stopped registering; it needs a hand test;
+  - the pickaxe fix needs two players.
 - **Next steps:**
   1. Connect the game Studio's Rojo to `localhost:34876`. Then playtest: the day banner
      with the notices leaving and returning (phone, tablet, desktop), and a carry round the

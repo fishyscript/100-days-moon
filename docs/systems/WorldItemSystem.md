@@ -241,3 +241,6 @@ generator.
   - `node tools/onboarding/run-first-grab-tests.mjs`: a first grab links its carrier.
 - **(verify)** In Studio: drag a fuel item round the back of the fabricator to the intake
   and release it; it should fuel. Also check that a carry can't be pulled through a wall.
+  A scripted Studio carry (2026-11-15) did not get that far: fast-mode raids every few
+  seconds released the drag, and the real client ended scripted drags unless the mouse
+  hold registered. Do it by hand.

@@ -2804,26 +2804,6 @@ local GameConfig = {
 					PILL_GAP = 12,
 				},
 			},
-			CATEGORIES = {
-				{ id = "WEAPONS", title = "WEAPONS", recipeIds = { "SpaceKnife", "EnergyRifle", "Battery" } },
-				{
-					id = "MINING",
-					title = "MINING",
-					recipeIds = { "LunarTechPickaxeT2", "LunarTechPickaxeT3", "LunarTechPickaxeT4", "RepairHammer" },
-				},
-				{
-					id = "SUIT",
-					title = "SUIT",
-					recipeIds = {
-						"LunarBraceletT1",
-						"LunarBraceletT2",
-						"LunarBraceletT3",
-						"OxygenCapacityUpgradeT1",
-						"OxygenCapacityUpgradeT2",
-						"OxygenCapacityUpgradeT3",
-					},
-				},
-			},
 			CAMERA = {
 				VISIBILITY_TRANSPARENCY_THRESHOLD = 0.95,
 				VISIBILITY_PADDING_STUDS = 0.25,

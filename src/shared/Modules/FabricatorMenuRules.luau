@@ -43,11 +43,9 @@ export type CraftState = {
 	notification: string?,
 	remainingStock: number,
 }
-export type Category = { id: string, title: string, recipeIds: { string } }
 export type Onboarding = { braceletAcquired: boolean }
 export type Mark = { kind: "Ready" | "None" | "Lock" | "Stock" | "Owned" | "Tier", text: string }
 export type Row = { recipe: Recipe, craftState: CraftState, mark: Mark }
-export type Group = { id: string, title: string, rows: { Row } }
 export type MaterialRow = { id: string, name: string, have: number, need: number, enough: boolean }
 -- One generator level's tab and grid (fabricator menu v3).
 export type Level = { level: number, unlocked: boolean, rows: { Row }, readyCount: number }
@@ -152,18 +150,6 @@ function Rules.GetCraftState(input: CraftInput): CraftState
 	}
 end
 
-local function priority(state: State): number
-	if state == "Ready" then
-		return 1
-	elseif state == "ShortOnMaterials" then
-		return 2
-	elseif state == "LockedByShieldLevel" then
-		return 4
-	else
-		return 3
-	end
-end
-
 local function markFor(recipe: Recipe, state: CraftState): Mark
 	if state.state == "Ready" then
 		return { kind = "Ready", text = TEXT.ROW_READY }
@@ -180,87 +166,9 @@ local function markFor(recipe: Recipe, state: CraftState): Mark
 	end
 end
 
--- recipes is CraftingCatalog.GetOrderedRecipes(), not the config dictionary.
--- Validate the entire catalog before filtering, so onboarding cannot mask errors.
--- The caller asserts #errors == 0 at startup. Invalid references are skipped.
-function Rules.BuildList(
-	recipes: { Recipe },
-	categories: { Category },
-	stateFor: (Recipe) -> CraftState,
-	onboarding: Onboarding,
-	filter: string?
-): ({ Group }, { string })
-	local errors: { string } = {}
-	local byId: { [string]: Recipe } = {}
-	local categoryFor: { [string]: number } = {}
-	local catalogOrder: { [string]: number } = {}
-	for index, recipe in recipes do
-		byId[recipe.id] = recipe
-		catalogOrder[recipe.id] = index
-	end
-	for index, category in categories do
-		for _, id in category.recipeIds do
-			if byId[id] == nil then
-				table.insert(errors, `Unknown recipe {id} in MENU.CATEGORIES category {category.id}`)
-			elseif categoryFor[id] ~= nil then
-				table.insert(errors, `Recipe {id} appears more than once in MENU.CATEGORIES`)
-			else
-				categoryFor[id] = index
-			end
-		end
-	end
-	for _, recipe in recipes do
-		if categoryFor[recipe.id] == nil then
-			table.insert(errors, `Recipe {recipe.id} is missing from MENU.CATEGORIES`)
-		end
-	end
-	local groups: { Group } = {}
-	for index, category in categories do
-		if filter and filter ~= "ALL" and filter ~= category.id then
-			continue
-		end
-		local rows: { Row } = {}
-		for _, recipe in recipes do
-			if
-				categoryFor[recipe.id] == index
-				and BraceletOnboardingRules.IsRecipeAllowed(
-					onboarding.braceletAcquired,
-					recipe.id,
-					GameConfig.BRACELET_ONBOARDING.RECIPE_ID
-				)
-			then
-				local state = stateFor(recipe)
-				table.insert(rows, { recipe = recipe, craftState = state, mark = markFor(recipe, state) })
-			end
-		end
-		table.sort(rows, function(a: Row, b: Row): boolean
-			local aPriority, bPriority = priority(a.craftState.state), priority(b.craftState.state)
-			return if aPriority == bPriority
-				then catalogOrder[a.recipe.id] < catalogOrder[b.recipe.id]
-				else aPriority < bPriority
-		end)
-		if #rows > 0 then
-			table.insert(groups, { id = category.id, title = category.title, rows = rows })
-		end
-	end
-	return groups, errors
-end
-
-function Rules.ResolveSelection(groups: { Group }, selected: string?): string?
-	for _, group in groups do
-		for _, row in group.rows do
-			if row.recipe.id == selected then
-				return selected
-			end
-		end
-	end
-	local first = groups[1]
-	return if first and first.rows[1] then first.rows[1].recipe.id else nil
-end
-
 -- Groups the visible recipes by generator level for the level tabs. Rows keep catalog
 -- order, so a card stays put as its state changes. Recipes above levelCount join the last
--- level. The onboarding rule (only the T1 bracelet before a bracelet) applies as in BuildList.
+-- level. Before a bracelet, only the T1 bracelet shows (BraceletOnboardingRules).
 function Rules.BuildLevels(
 	recipes: { Recipe },
 	levelCount: number,

@@ -188,7 +188,6 @@ function Tests.Run(): { casesTested: number }
 		"unknown prerequisite has matching fallback key"
 	)
 	local recipes = CraftingCatalog.GetOrderedRecipes()
-	local categories = GameConfig.CRAFTING.MENU.CATEGORIES
 	local function ready(r: Rules.Recipe): Rules.CraftState
 		local v = input()
 		v.recipe = r
@@ -196,45 +195,21 @@ function Tests.Run(): { casesTested: number }
 		v.materials = { Coal = 99, Iron = 99, Lunacite = 99, Crimsonite = 99 }
 		return Rules.GetCraftState(v)
 	end
-	local groups, errors = Rules.BuildList(recipes, categories, ready, { braceletAcquired = true })
-	for _, category in categories do
-		local filtered, filterErrors =
-			Rules.BuildList(recipes, categories, ready, { braceletAcquired = true }, category.id)
-		check(#filterErrors == 0 and #filtered == 1 and filtered[1].id == category.id, "Only selected category remains")
-		check(
-			Rules.ResolveSelection(filtered, "missing") == filtered[1].rows[1].recipe.id,
-			"Hidden selection moves to first visible row"
-		)
-	end
-	check(Rules.ResolveSelection({}, "SpaceKnife") == nil, "Empty filter clears preview selection")
-	check(#errors == 0 and #groups == 3, "real catalog belongs to three categories exactly once")
+	-- Everything affordable at level 5: every card shows the ready dot.
+	local allReady =
+		Rules.BuildLevels(recipes, GameConfig.CRAFTING.MENU.UI.LEVEL_COUNT, 5, ready, { braceletAcquired = true })
 	local total = 0
-	for index, group in groups do
-		check(group.id == categories[index].id and group.title == categories[index].title, "configured category order")
-		for _, row in group.rows do
+	for _, level in allReady do
+		for _, row in level.rows do
 			total += 1
 			check(row.mark.kind == "Ready" and row.mark.text == text.ROW_READY, "ready dot")
 		end
 	end
 	check(total == #recipes, "complete catalog")
-	groups, errors = Rules.BuildList(recipes, categories, ready, { braceletAcquired = false })
-	check(#errors == 0 and #groups == 1 and groups[1].id == "SUIT", "hide empty onboarding groups")
-	check(
-		#groups[1].rows == 1 and groups[1].rows[1].recipe.id == GameConfig.BRACELET_ONBOARDING.RECIPE_ID,
-		"same acquired signal as current client"
-	)
 	local synthetic: { Rules.Recipe } = {}
 	for _, id in { "locked", "blocked", "short", "readyA", "readyB", "waiting", "reserved", "prerequisite" } do
 		table.insert(synthetic, makeRecipe(id, 3, {}))
 	end
-	local grouped: { Rules.Category } = {
-		{
-			id = "TEST",
-			title = "TEST",
-			recipeIds = { "readyB", "readyA", "short", "blocked", "locked", "waiting", "reserved", "prerequisite" },
-		},
-		{ id = "EMPTY", title = "EMPTY", recipeIds = {} },
-	}
 	local function varied(r: Rules.Recipe): Rules.CraftState
 		local v = input()
 		v.recipe = r
@@ -254,41 +229,26 @@ function Tests.Run(): { casesTested: number }
 		end
 		return Rules.GetCraftState(v)
 	end
-	groups, errors = Rules.BuildList(synthetic, grouped, varied, { braceletAcquired = true })
-	check(#groups == 1 and #errors == 0, "empty category hidden")
-	local order = { "readyA", "readyB", "short", "blocked", "waiting", "reserved", "prerequisite", "locked" }
-	for index, id in order do
-		check(groups[1].rows[index].recipe.id == id, `stable order {index}`)
+	local marked = Rules.BuildLevels(synthetic, 5, 3, varied, { braceletAcquired = true })[3].rows
+	check(#marked == #synthetic, "every synthetic recipe sits on level 3")
+	local markedById: { [string]: Rules.Row } = {}
+	for index, row in marked do
+		check(row.recipe.id == synthetic[index].id, `cards keep catalog order whatever their state {index}`)
+		markedById[row.recipe.id] = row
 	end
-	check(synthetic[1].id == "locked" and grouped[1].recipeIds[1] == "readyB", "inputs not sorted in place")
-	local rows = groups[1].rows
-	check(rows[3].mark.kind == "None" and rows[3].mark.text == "", "short has no mark")
-	check(rows[4].mark.kind == "Stock" and rows[4].mark.text == "0 LEFT", "out of stock mark")
-	check(rows[5].mark.kind == "None" and rows[6].mark.kind == "None", "waiting and reserved rows have no mark")
+	check(markedById.readyA.mark.kind == "Ready" and markedById.readyB.mark.kind == "Ready", "ready cards show the dot")
+	check(markedById.short.mark.kind == "None" and markedById.short.mark.text == "", "short has no mark")
+	check(markedById.blocked.mark.kind == "Stock" and markedById.blocked.mark.text == "0 LEFT", "out of stock mark")
 	check(
-		rows[7].mark.kind == "Tier" and rows[7].mark.text == text.NEEDS_PREVIOUS_TIER,
+		markedById.waiting.mark.kind == "None" and markedById.reserved.mark.kind == "None",
+		"waiting and reserved cards have no mark"
+	)
+	check(
+		markedById.prerequisite.mark.kind == "Tier" and markedById.prerequisite.mark.text == text.NEEDS_PREVIOUS_TIER,
 		"a missing prerequisite marks the card with its craft label"
 	)
-	check(rows[8].mark.kind == "Lock" and rows[8].mark.text == "LV 3", "locked mark")
-	local invalid: { Rules.Category } = { { id = "BAD", title = "BAD", recipeIds = { "readyA", "readyA", "unknown" } } }
-	groups, errors = Rules.BuildList(synthetic, invalid, ready, { braceletAcquired = false })
-	check(#errors == #synthetic + 1, "validation happens before onboarding filter")
-	check(errors[1] == "Recipe readyA appears more than once in MENU.CATEGORIES", "clear duplicate error")
-	check(errors[2] == "Unknown recipe unknown in MENU.CATEGORIES category BAD", "clear unknown error")
-	check(errors[3] == "Recipe locked is missing from MENU.CATEGORIES", "clear missing error in catalog order")
-	local duplicateGroups: { Rules.Category } = {
-		{ id = "FIRST", title = "FIRST", recipeIds = { recipe.id } },
-		{ id = "SECOND", title = "SECOND", recipeIds = { recipe.id } },
-	}
-	groups, errors = Rules.BuildList({ recipe }, duplicateGroups, ready, { braceletAcquired = true })
-	check(
-		#errors == 1 and #groups == 1 and #groups[1].rows == 1,
-		"duplicate across categories is reported and not rendered twice"
-	)
-	groups, errors = Rules.BuildList({ recipe }, {}, ready, { braceletAcquired = true })
-	check(#errors == 1 and errors[1] == `Recipe {recipe.id} is missing from MENU.CATEGORIES`, "missing recipe alone")
-	groups, errors = Rules.BuildList({}, {}, ready, { braceletAcquired = true })
-	check(#groups == 0 and #errors == 0, "empty catalog")
+	check(markedById.locked.mark.kind == "Lock" and markedById.locked.mark.text == "LV 3", "locked mark")
+	check(#Rules.BuildLevels({}, 5, 1, ready, { braceletAcquired = true })[1].rows == 0, "empty catalog")
 	local materials = Rules.BuildMaterialRows(recipe, { Coal = 2 }, { Coal = true })
 	check(
 		#materials == 2 and materials[1].id == "Coal" and materials[2].id == "Iron",

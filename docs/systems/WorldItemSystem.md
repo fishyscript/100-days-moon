@@ -207,3 +207,37 @@ down on the floor.
   non-opening pickaxe, other item).
 - **(verify)** In a two-player Studio run, that the dragging player holds the pickaxe through
   the cinematic and can swing it when combat starts.
+
+## Carried items follow you round the fabricator (2026-11-14)
+
+Discord bug report, 2026-11-10 (PC): "Resources getting past the back of the fabricator get
+TP'd back when having touch with the generator". A fuel item (a corpse in the video) dragged
+round the back of the fabricator dropped back behind it on release and never fuelled the
+generator.
+
+- **Cause** (traced by a subagent, not confirmed in Studio):
+  - `resolveDragClearance` sweeps each update from the item's last clear pose. Pressed
+    against the fabricator, the server pose stopped moving, while the client kept drawing
+    the item at the cursor.
+  - The stuck-carry fallback (`ResolveCarrierPath`, see GrinderSystem.md, 2026-11-08) was
+    refused, because the fabricator blocked the ray from the stuck item to the carrier.
+  - The release dropped the item at the frozen pose, which doesn't overlap `FuelIntake`.
+- **Fix, the carrier link:**
+  - The record keeps `carrierAnchor` (the carrier's root at the last accepted update) and
+    `carrierLinked`. `TryBeginDrag` links the carrier when nothing solid stands between the
+    item and its root.
+  - Each accepted update unlinks it if a solid-only ray from the previous anchor to the new
+    root hits something, so stepping through a wall breaks it.
+  - The fallback follows when the line from the stuck item to the carrier is clear (which
+    also relinks it), or when the carrier is still linked. A carrier that walked round the
+    fabricator pulls the item after it; a noclipped one doesn't.
+  - "Stuck" now means the carry moved at most `WORLD_ITEMS.DRAG_STUCK_TOLERANCE_STUDS`
+    (0.01), instead of exactly zero. Against a wall the sweep can creep by rounding error.
+  - The carrier rays ignore the carried item itself: a rescued astronaut stays outside the
+    WorldItems folder and its ragdoll is solid at grab time (review, 2026-11-14).
+- **Tests:**
+  - `node tools/onboarding/run-terrain-clearance-tests.mjs`: linked carrier past the wall,
+    step through the wall, broken link stays broken, clear line relinks;
+  - `node tools/onboarding/run-first-grab-tests.mjs`: a first grab links its carrier.
+- **(verify)** In Studio: drag a fuel item round the back of the fabricator to the intake
+  and release it; it should fuel. Also check that a carry can't be pulled through a wall.

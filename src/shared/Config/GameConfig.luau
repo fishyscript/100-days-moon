@@ -2046,6 +2046,9 @@ local GameConfig = {
 		DROP_ORIGIN_UP_STUDS = 2.5,
 		DROP_SEARCH_STEP_STUDS = 0.5,
 		DRAG_RECOVERY_LIFT_STUDS = 3,
+		-- A carry that moves less than this toward its target counts as stuck. Pressed against a
+		-- wall, the clearance sweep can creep by rounding error instead of returning its start.
+		DRAG_STUCK_TOLERANCE_STUDS = 0.01,
 		OPENING_COAL_RECOVERY = {
 			INTERVAL_SECONDS = 1,
 			GROUND_RAY_HEIGHT_STUDS = 64,

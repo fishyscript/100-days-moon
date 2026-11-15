@@ -4805,3 +4805,50 @@ controls spec decision, then the raid pacing measurement.
      Rojo on `localhost:34878`; its work is on its own branch.
 - **Open:** whether the 30 s callout and the "Raid When This Day Ends" banner feel right
   at normal 120 s days.
+
+## 2026-11-14 - Claude - Three Discord bug reports: dragged pickaxe, fabricator snap-back, banner overlap
+
+- **Asked:** the human pasted three Discord bug reports (chat, 2026-11-14), and chose
+  "Fade notices under banners" for the overlap.
+- **Changed:**
+  - **Pickaxe dropped at First Contact (multiplayer)**
+    ([WorldItemSystem](systems/WorldItemSystem.md#cinematic-release-keeps-a-dragged-starter-pickaxe-2026-11-14)):
+    - the cause: dragging never claims the pickaxe; the other player's pickup plus the 30 s
+      deadline started First Contact, and the cinematic set the drag down;
+    - the fix: `ReleaseParticipantDragsForCinematic` gives a dragged starter pickaxe to its
+      dragger through `TryAcquireStarterPickaxe`;
+    - DESIGN.md is updated.
+  - **Items snapping back behind the fabricator**
+    ([WorldItemSystem](systems/WorldItemSystem.md#carried-items-follow-you-round-the-fabricator-2026-11-14)):
+    - the cause: the server pose froze against the fabricator, and the stuck-carry fallback
+      was refused because the fabricator blocked the item-to-carrier ray;
+    - the fix: the carrier link (`carrierAnchor`, `carrierLinked`, `carrierBlocked`), and
+      `WORLD_ITEMS.DRAG_STUCK_TOLERANCE_STUDS = 0.01`.
+  - **Day banner over the top notices on mobile**
+    ([HUDController](systems/HUDController.md#notices-step-aside-for-the-banner-2026-11-14)):
+    - HUDBanner reports when it shows, and HUDController hides `BANNER.HIDDEN_GROUPS`
+      (notifications) meanwhile;
+    - rows replay their entrance on return, and a step card hidden before its pop pops on
+      return.
+- **Checks:**
+  - **Offline:** all pass: the full rules run, `verify.mjs`, every HUD runner, terrain
+    clearance (24), first grab (17), release grace (97), placement, drag acceptance,
+    grinder, fuel, first-raid actions and item protection.
+  - **luau-lsp:** no new errors.
+  - **Review:** a fresh reviewer found no blockers. Fixed from it:
+    - the carrier rays now ignore the carried item (astronaut ragdolls);
+    - a step card hidden in its pop frame now pops on return;
+    - the banner schedules its hide before it hides the notices;
+    - the stuck tolerance is cut to 0.01.
+  - **Studio:** not run. The game Studio had none of this change, because its Rojo plugin
+    wasn't on this checkout's server (port 34876). Another `rojo serve default.project.json`
+    runs on 34872 (verify which checkout).
+- **Status:** done and committed as three commits (not pushed). Studio checks are
+  outstanding.
+- **Next steps:**
+  1. Connect the game Studio's Rojo to `localhost:34876`. Then playtest: the day banner
+     with the notices leaving and returning (phone, tablet, desktop), and a carry round the
+     fabricator to the fuel intake.
+  2. A two-player run: drag the starter pickaxe while the other player picks theirs up.
+- **Open:** whether rows sliding back in after every panel close feels right; it is now
+  the same for banners, panels and crafting.

@@ -35,6 +35,8 @@ local function getRootPart()return root end
 local function nextRevision(revision)return revision+1 end
 local function beginRigidCarry(value) value.frozen=true;return true end
 local function finishRigidCarry(value) value.frozen=false end
+local carrierChecks={}
+local function carrierBlocked(_,from,to) table.insert(carrierChecks,{from=from,to=to});return false end
 local clearance=vector.new(0,1,0)
 local function resolveDragClearance(value,owner,destination)
  expect(value.frozen,'initial clearance queried before ragdoll was frozen')
@@ -54,6 +56,8 @@ ${source.slice(start,end)}
 local accepted,revision=WorldItemSystem.TryBeginDrag(player,item)
 expect(accepted and revision==1,'first grab rejected a recoverable corpse')
 expect(record.lastClearDragPosition==clearance,'initial clear pose not retained')
+expect(#carrierChecks==1 and carrierChecks[1].to==root.Position,'a first grab did not check its carrier line')
+expect(record.carrierAnchor==root.Position and record.carrierLinked==true,'a first grab did not link its carrier')
 expect((item.Position-clearance).Magnitude==0,'first grab remembers lifted safe pose but leaves corpse at embedded pickup pose')
 expect((torso.Position-clearance).Magnitude==0,'first grab moved only the invisible handle and left the corpse behind')
 expect((record.releaseMotionState.position-item.Position).Magnitude==0,'first grab seeds release motion at the obsolete embedded pose')

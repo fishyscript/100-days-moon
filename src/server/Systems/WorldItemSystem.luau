@@ -70,6 +70,10 @@ type WorldItemRecord = {
 	lastActivityAt: number,
 	releaseMotionState: WorldItemReleaseRules.State?,
 	lastClearDragPosition: Vector3?,
+	-- The carrier link (see resolveDragClearance): the carrier's root at the last accepted
+	-- update, and whether it got there without passing through anything solid.
+	carrierAnchor: Vector3?,
+	carrierLinked: boolean?,
 	idleSince: number,
 	idleCleanupScheduled: boolean,
 	expires: boolean,
@@ -1040,6 +1044,23 @@ local function scheduleIdleCleanup(record: WorldItemRecord)
 	end)
 end
 
+-- Whether solid geometry (world items, characters and the carried item ignored) stands
+-- between two points. Accepted drag updates and drag starts only, never per frame.
+local function carrierBlocked(record: WorldItemRecord, from: Vector3, to: Vector3): boolean
+	-- Astronauts stay outside the WorldItems folder, and their ragdoll is solid until carried.
+	local reachFilters: { Instance } = { WorldItemSystem.GetWorldItemsContainer(), record.root }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(reachFilters, player.Character)
+		end
+	end
+	local reach = RaycastParams.new()
+	reach.FilterType = Enum.RaycastFilterType.Exclude
+	reach.FilterDescendantsInstances = reachFilters
+	reach.RespectCanCollide = true
+	return Workspace:Raycast(from, to - from, reach) ~= nil
+end
+
 local function resolveDragClearance(
 	record: WorldItemRecord,
 	owner: Player,
@@ -1047,6 +1068,17 @@ local function resolveDragClearance(
 	carrierAnchor: Vector3?
 ): Vector3?
 	-- Executed only for accepted network drag updates/releases, never per-frame.
+	-- The carrier link: the carrier has moved from update to update without passing through
+	-- anything solid since the item last had a clear line to it. A linked carrier that walks
+	-- round the fabricator still pulls a stuck item after it (Discord bug report,
+	-- 2026-11-10); a noclipped one stepping through a wall breaks the link.
+	if carrierAnchor ~= nil then
+		local previous = record.carrierAnchor
+		if record.carrierLinked == true and previous ~= nil and carrierBlocked(record, previous, carrierAnchor) then
+			record.carrierLinked = false
+		end
+		record.carrierAnchor = carrierAnchor
+	end
 	-- A carried item is non-colliding, so no character (a teammate included) blocks it.
 	local filters: { Instance } = { record.root }
 	if owner.Character then
@@ -1108,22 +1140,19 @@ local function resolveDragClearance(
 		occupied,
 		sweep
 	)
-	-- Follow the carrier only when the carry is fully stuck, and only if nothing solid
-	-- stands between the item and the carrier. The root is client-owned, so a noclipped
-	-- character on the far side of a wall must not pull an item through it.
+	-- Follow the carrier only when the carry is fully stuck, and only if nothing solid stands
+	-- between the item and the carrier or the carrier is still linked. The root is
+	-- client-owned, so a noclipped character on the far side of a wall must not pull an item
+	-- through it.
 	local stuckAt = record.lastClearDragPosition or record.part.Position
-	if carrierAnchor ~= nil and (resolved == nil or resolved == stuckAt) and resolved ~= destination then
-		local reachFilters: { Instance } = { WorldItemSystem.GetWorldItemsContainer() }
-		for _, player in Players:GetPlayers() do
-			if player.Character then
-				table.insert(reachFilters, player.Character)
-			end
-		end
-		local reach = RaycastParams.new()
-		reach.FilterType = Enum.RaycastFilterType.Exclude
-		reach.FilterDescendantsInstances = reachFilters
-		reach.RespectCanCollide = true
-		if Workspace:Raycast(stuckAt, carrierAnchor - stuckAt, reach) ~= nil then
+	if
+		carrierAnchor ~= nil
+		and resolved ~= destination
+		and (resolved == nil or (resolved - stuckAt).Magnitude <= GameConfig.WORLD_ITEMS.DRAG_STUCK_TOLERANCE_STUDS)
+	then
+		if not carrierBlocked(record, stuckAt, carrierAnchor) then
+			record.carrierLinked = true
+		elseif record.carrierLinked ~= true then
 			return resolved
 		end
 		local followed = WorldItemPlacementRules.ResolveCarrierPath(
@@ -1686,6 +1715,10 @@ function WorldItemSystem.TryBeginDrag(player: Player, item: BasePart): (boolean,
 		setRecordPosition(record, initialClearPosition)
 		record.lastClearDragPosition = initialClearPosition
 	end
+	-- From the recovered pose, not one embedded in Terrain. The grab range keeps the carrier
+	-- beside the item, so this is only false through a wall.
+	record.carrierAnchor = root.Position
+	record.carrierLinked = not carrierBlocked(record, item.Position, root.Position)
 	record.releaseMotionState = WorldItemReleaseRules.Begin(item.Position, os.clock())
 	if not transition(record, "World", "Dragged") then
 		record.owner = nil

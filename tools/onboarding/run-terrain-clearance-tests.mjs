@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 
 const source = fs.readFileSync('src/server/Systems/WorldItemSystem.luau', 'utf8');
 const placement = fs.readFileSync('src/server/Modules/WorldItemPlacementRules.luau', 'utf8');
-const start = source.indexOf('local function resolveDragClearance(');
+const start = source.indexOf('local function carrierBlocked(');
 const end = source.indexOf('local function releaseDrag(', start);
 if (start < 0 || end < 0) throw Error('Missing production drag-clearance function');
 const engine = fs.readFileSync('tools/bug-reports/grinder-tests.luau', 'utf8').split('local rules = load("Intake")')[0];
@@ -20,7 +20,7 @@ function frame.new(...)
  return setmetatable(value,{__mul=function(a,_)return a end})
 end
 local WorldItemPlacementRules=load('Placement')
-local GameConfig={WORLD_ITEMS={DROP_SURFACE_CLEARANCE_STUDS=.1,DRAG_RECOVERY_LIFT_STUDS=3,DROP_SEARCH_STEP_STUDS=.5}}
+local GameConfig={WORLD_ITEMS={DROP_SURFACE_CLEARANCE_STUDS=.1,DRAG_RECOVERY_LIFT_STUDS=3,DROP_SEARCH_STEP_STUDS=.5,DRAG_STUCK_TOLERANCE_STUDS=.01}}
 local Enum={RaycastFilterType={Exclude=1,Include=2}}
 local OverlapParams={new=function()return {}end}
 local RaycastParams={new=function()return {}end}
@@ -112,6 +112,26 @@ expect(walled~=nil and close(walled.X,2.9),'carrier anchor let an item into a wa
 record.lastClearDragPosition=vector.new(2.9,2,0)
 local noclip=resolveDragClearance(record,owner,vector.new(6,2,0),vector.new(7,2,0))
 expect(noclip~=nil and close(noclip.X,2.9),'carrier on the far side of a wall pulled an item through it')
+-- Discord bug report 2026-11-10: a carrier that walked round the fabricator (every step clear)
+-- stays linked, so the item stuck on its back follows instead of dropping back there.
+record.lastClearDragPosition=vector.new(2.9,2,0)
+record.carrierLinked=true;record.carrierAnchor=vector.new(6,2,3)
+local linked=resolveDragClearance(record,owner,vector.new(6,2,0),vector.new(7,2,0))
+expect(linked~=nil and close(linked.X,6) and close(linked.Y,2),'a linked carrier past the wall left its item stuck behind it')
+expect(record.carrierLinked==true,'a clear step broke the carrier link')
+-- A step through the wall breaks the link, and the item stays put.
+record.lastClearDragPosition=vector.new(2.9,2,0)
+record.carrierLinked=true;record.carrierAnchor=vector.new(2,2,0)
+local stepped=resolveDragClearance(record,owner,vector.new(6,2,0),vector.new(7,2,0))
+expect(stepped~=nil and close(stepped.X,2.9),'a carrier that stepped through a wall pulled its item through')
+expect(record.carrierLinked==false and record.carrierAnchor.X==7,'a step through a wall kept the carrier link')
+local still=resolveDragClearance(record,owner,vector.new(6,2,0),vector.new(7,2,0))
+expect(still~=nil and close(still.X,2.9),'a broken link came back without a clear line')
+-- A clear line from the stuck item to the carrier links it again.
+wall=false;record.lastClearDragPosition=vector.new(0,1.1,0)
+local relinked=resolveDragClearance(record,owner,vector.new(3,1,0),vector.new(3,3,0))
+expect(relinked~=nil and close(relinked.X,3) and record.carrierLinked==true,'a clear line did not restore the carrier link')
+wall=true
 wall=false
 expect(queries.terrain>0 and queries.overlap>0 and queries.sweep>0 and queries.reach>0,'terrain, solid overlap, sweep or reach path was not exercised')
 print('PASS '..count..' terrain clearance, bounded recovery, wall, and throw assertions')

@@ -189,3 +189,21 @@ Reserved crafted outputs have a scoped exception to ordinary action locks. Held-
 - Ore pickup copy states the grinder yield, because testers read a Chunk as a duplicate Fragment. Visor tags read `COAL CHUNK // +2`, and descriptions take the yield from `CRAFTING.GRINDER.ITEMS`, the same value the server credits. Only pickups with a shield fuel value above 0 get the fuel sentence. Sources: [WorldItemInfoRules](../../src/shared/Modules/WorldItemInfoRules.luau), [InteractionController](../../src/client/Controllers/InteractionController.luau), [tests](../../src/server/Tests/WorldItemInfoRulesTests.luau).
 - Pile selection: the pickup ray skips world items that fail the availability check, and claimed starter pickaxes, up to `WORLD_ITEMS.PILE_MAX_SKIPS` (3) per ray, falling back to a claimed starter when nothing usable is behind; walls and range unchanged ([pile-targeting](../specs/pile-targeting.md) phase 1).
 
+## Cinematic release keeps a dragged starter pickaxe (2026-11-14)
+
+Discord bug report, 2026-11-10: "Pickaxe drops if you keep holding it then the last player
+picks theirs up". In a two-player run, one player dragged their starter pickaxe instead of
+picking it up. The other player's pickup opened the 30-second collection deadline, so First
+Contact started without the first player's claim, and the cinematic set their dragged pickaxe
+down on the floor.
+
+- `ReleaseParticipantDragsForCinematic` still releases every participant's drag. When the
+  released item is an `OpeningStarterPickaxe` of the starting pickaxe type, it then calls
+  `LoadoutSystem.TryAcquireStarterPickaxe(owner)`. On success it runs the pickup callbacks
+  and consumes the item, as `TryPickupLoadoutItem` does. A refused claim (already claimed,
+  slot 1 full, not an original participant) leaves it on the ground as before.
+- Dragging still never counts toward the First Contact gate (DESIGN.md, run opening).
+- **Tests:** `node tools/bug-reports/run-release-grace-tests.mjs` (claimed, refused,
+  non-opening pickaxe, other item).
+- **(verify)** In a two-player Studio run, that the dragging player holds the pickaxe through
+  the cinematic and can swing it when combat starts.

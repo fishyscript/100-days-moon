@@ -159,6 +159,11 @@ local recordsByPart = {}
 local draggedByPlayer = {}
 local WorldItemSystem = {}
 local DragReason = { None = 0, Invalid = 1, Stale = 2, NotAlive = 3 }
+-- The cinematic release hands a dragged starter pickaxe to its dragger (LoadoutSystem doubled).
+local STARTER_PICKAXE = "Pickaxe"
+local starterClaimAllowed = true
+local starterClaims: { any } = {}
+local pickedUp: { string } = {}
 
 local function playerCollidable(group: string): boolean
 	return not registered[group] or collidable(group, PLAYER_GROUP)
@@ -320,6 +325,25 @@ local world = load("World", {
 	setServerNetworkOwner = function() end,
 	scheduleIdleCleanup = function() end,
 	sendDragState = function() end,
+	RunState = {
+		IsParticipant = function()
+			return true
+		end,
+	},
+	UpgradeCatalog = {
+		GetStartingPickaxeItemType = function()
+			return STARTER_PICKAXE
+		end,
+	},
+	LoadoutSystem = {
+		TryAcquireStarterPickaxe = function(claimant)
+			table.insert(starterClaims, claimant)
+			return starterClaimAllowed
+		end,
+	},
+	notifyLoadoutItemPickedUp = function(_, _, itemType)
+		table.insert(pickedUp, itemType)
+	end,
 	notifyItemReleased = function(_, item)
 		local callback = notifyCallback
 		if callback then
@@ -566,6 +590,46 @@ expect(
 	allIn(first, "Default") and allIn(second, "Default") and next(world.graces) == nil,
 	"the pass after a failure did not end the remaining graces"
 )
+
+-- Bug report 2026-11-10: a player dragging the starter pickaxe when the first raid's cinematic
+-- starts keeps it as a tool; anything else, or a refused claim, is set down as before.
+local function starterPickaxe(name: string, opening: boolean)
+	local record = newRecord({ newPart(name, "Default", true) }, false)
+	record.itemType = STARTER_PICKAXE
+	record.loadoutItemType = STARTER_PICKAXE
+	record.part:SetAttribute("OpeningStarterPickaxe", opening)
+	return record
+end
+local claimed = starterPickaxe("StarterPickaxe", true)
+carry(claimed)
+world.releaseForCinematic()
+expect(#starterClaims == 1 and starterClaims[1] == player, "the dragger was not offered their starter pickaxe")
+expect(
+	claimed.state == "Consumed" and recordsByPart[claimed.part] == nil and draggedByPlayer[player] == nil,
+	"a claimed starter pickaxe stayed in the world"
+)
+expect(#pickedUp == 1 and pickedUp[1] == STARTER_PICKAXE, "the claim skipped the pickup callbacks")
+expect(world.graces[claimed] == nil, "a claimed pickaxe kept a release grace")
+
+starterClaimAllowed = false
+local refused = starterPickaxe("RefusedPickaxe", true)
+carry(refused)
+world.releaseForCinematic()
+expect(#starterClaims == 2, "a refused claim was not tried")
+expect(
+	refused.state == "World" and recordsByPart[refused.part] == refused and draggedByPlayer[player] == nil,
+	"a refused starter pickaxe was not set down"
+)
+starterClaimAllowed = true
+
+local dropped = starterPickaxe("DroppedPickaxe", false)
+carry(dropped)
+world.releaseForCinematic()
+local rock = newRecord({ newPart("CinematicRock", "Default", true) }, false)
+carry(rock)
+world.releaseForCinematic()
+expect(#starterClaims == 2 and #pickedUp == 1, "a non-starter item was offered as the starter pickaxe")
+expect(dropped.state == "World" and rock.state == "World", "the cinematic did not set other items down")
 
 print(
 	string.format(

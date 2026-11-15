@@ -521,7 +521,10 @@ level 2 like the rest of POI loot and are one-shot per run.
 - Blackout lasts one second. Players spawn beside the inactive generator with
   empty equipment and hidden health, oxygen, hunger, and day UI. Each original
   participant can acquire one physical ground pickaxe; acquisition fills slot 1
-  atomically. Grabbing or dragging does not complete the objective. Departures
+  atomically. Grabbing or dragging does not complete the objective, but a player
+  still dragging their starter pickaxe when the raid cinematic starts is given it
+  as a tool instead of having it set down (Discord bug report, 2026-11-10;
+  [WorldItemSystem](systems/WorldItemSystem.md)). Departures
   leave readiness; late original arrivals join it without extending the deadline.
 - The 30-second deadline starts once. Raid deployment removes startup confinement
   before combat, keeps the generator offline, and uses active-level geometry.

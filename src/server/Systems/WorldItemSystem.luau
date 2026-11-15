@@ -1851,7 +1851,23 @@ function WorldItemSystem.ReleaseParticipantDragsForCinematic()
 		end
 	end
 	for _, record in recordsToRelease do
+		local owner = record.owner :: Player
+		local itemType = record.loadoutItemType
+		local starterPickaxe = itemType == UpgradeCatalog.GetStartingPickaxeItemType()
+			and record.part:GetAttribute("OpeningStarterPickaxe") == true
 		releaseDrag(record, DragReason.NotAlive, true)
+		-- A player still dragging their starter pickaxe when the first raid's cinematic starts
+		-- would find it on the floor with no weapon for the fight. They get it as a tool instead,
+		-- under the same rules as picking it up.
+		if
+			starterPickaxe
+			and recordsByPart[record.part] == record
+			and record.state == "World"
+			and LoadoutSystem.TryAcquireStarterPickaxe(owner)
+		then
+			notifyLoadoutItemPickedUp(owner, record.part, itemType :: string)
+			destroyRecord(record, "Consumed")
+		end
 	end
 end
 

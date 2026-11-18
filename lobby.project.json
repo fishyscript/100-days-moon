@@ -70,6 +70,7 @@
         "Battery": { "$path": "assets/models/index/Battery.rbxmx" },
         "SwordAlien": { "$path": "assets/models/index/SwordAlien.rbxmx" },
         "RifleAlien": { "$path": "assets/models/index/RifleAlien.rbxmx" },
+        "SapperAlien": { "$path": "assets/models/index/SapperAlien.rbxmx" },
         "BruteAlien": { "$path": "assets/models/index/BruteAlien.rbxmx" }
       },
       "Shared": {

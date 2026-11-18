@@ -285,8 +285,13 @@ pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
   `lobby.project.json`, and `IndexController` leaves the viewport empty when the model is missing.
   Export it with the dump tools above once the game place has the hammer's Tool template (verify).
 - **Sapper (2026-11-17):** `IndexConfig` gains `{ id = "SapperAlien", kind = "Alien" }`, so the
-  catalog is 34 entries (4 aliens). It also has no lobby model yet; a 0.7-scale, green-core copy
-  of the `SwordAlien` index model would do (verify). [EnemySystem](EnemySystem.md).
+  catalog is 34 entries (4 aliens). Its lobby model (2026-11-18) is the posed `SwordAlien` model at
+  0.7 scale with its 3 Neon parts recoloured `(96, 255, 122)`, written by
+  [derive_index_model.py](../../tools/index-models/derive_index_model.py) and mapped in
+  `lobby.project.json`. Not seen in the lobby yet (verify). [EnemySystem](EnemySystem.md).
+- **Shared models (2026-11-18):** `MODELS.MODEL_NAMES` lets an entry show a model under another
+  name; every Data Tape shows `DataTape`, so a new tape needs no new model mapping. The model
+  itself waits for its upload ([brief](../assets/field-items.md)).
 - **Field items (2026-11-17):** `IndexConfig` gains `Flare`, `MedGel` and `Scanner` as `Item`
   entries, so the catalog is 37 entries (24 items). Crafting one discovers it, like any recipe
   output. None has a lobby model or icon yet (verify). [FieldItemSystem](FieldItemSystem.md).

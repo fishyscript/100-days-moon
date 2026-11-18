@@ -43,6 +43,15 @@ local function tapeEntries(): { EntryDefinition }
 	return entries(list)
 end
 
+-- Every tape shows the one Data Tape model (docs/assets/field-items.md).
+local function tapeModelNames(): { [string]: string }
+	local names: { [string]: string } = {}
+	for _, tapeId in TapeCatalog.ORDER do
+		names[tapeId] = "DataTape"
+	end
+	return table.freeze(names)
+end
+
 local IndexConfig = {
 	ENABLED = true,
 	STAGES = table.freeze({ Discovered = 1, Defeated = 2 }),
@@ -428,6 +437,8 @@ local IndexConfig = {
 			EnergyRifle = 90,
 		} :: { [string]: number }),
 		COLLIDER_PART_NAME = "GameplayCollider",
+		-- Entries that show a shared model under another name (all the tapes).
+		MODEL_NAMES = tapeModelNames(),
 	}),
 }
 

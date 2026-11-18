@@ -282,7 +282,8 @@ local function mountModel(viewport: Instance?, entryId: string): PVInstance?
 	local unlocked = getStage(entryId) >= STAGES.Discovered
 	viewport.ImageColor3 = if unlocked then UI.UNLOCKED_IMAGE_COLOR else UI.LOCKED_IMAGE_COLOR
 	local folder = ReplicatedStorage:FindFirstChild(MODELS.FOLDER_NAME)
-	local source = if folder ~= nil then folder:FindFirstChild(entryId) else nil
+	local modelName = (MODELS.MODEL_NAMES :: { [string]: string })[entryId] or entryId
+	local source = if folder ~= nil then folder:FindFirstChild(modelName) else nil
 	if source == nil or not source:IsA("PVInstance") then
 		return nil
 	end

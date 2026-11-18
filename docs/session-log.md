@@ -5366,3 +5366,24 @@ controls spec decision, then the raid pacing measurement.
   refused while a day banner shows (`BannerShowing`); retry after a few seconds.
 - **Not checked:** anything on screen, melee knock-off, Critical, the three new items,
   two clients, a phone.
+
+### Exploration content, phase 1: Data Tapes (2026-11-18, same session)
+
+- **Changed:** Data Tapes, built by a Claude subagent and reviewed by a second one
+  ([TapeSystem](systems/TapeSystem.md)). `TapeCatalog` (eight tapes and all story text),
+  `TapeRules`, `TapeSystem` (grants on `LootCacheSystem.OnOpened`), a `Tape` kind and a
+  fourth "Tapes" tab in the Index (45 entries), `PlayerDataService.HasStarDustGrant`, a
+  "Data Tape Found" notice, `TapeFound` analytics and a `Tape` coin reason.
+- **Checks:**
+  - **Offline:** `TapeRulesTests` 363; Index suites updated; all 72 runners pass;
+    `ResourceAllocationTests` passes; `stylua --check src` clean; strict luau-lsp shows no
+    errors from the change in either place.
+  - **Review:** no blockers. Verified: the Coins cannot be paid twice by any route; saved
+    Index format unchanged; packets fit 45 entries. Left and recorded in the spec: config
+    validation fails hard at load; the test for the coin closure uses a fake of it.
+  - **Studio: not run.**
+- **Status:** done and committed (not pushed). Acceptance check 6 is unverified. The tape
+  text waits for the human's edit.
+- **Next steps:** hand playtest (`OpenCache` at a lander): the notice beside a blueprint
+  notice, 10 Coins once, the lobby Tapes tab on a phone. Then meteor showers, the Crashed
+  Probe, the Signal Beacon.

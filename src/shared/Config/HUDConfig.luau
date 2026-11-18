@@ -1106,6 +1106,8 @@ return table.freeze({
 			DISCOVERY = "%s Discovered!",
 			INDEX_ENTRY_NEW = "New Index Entry: %s",
 			INDEX_ENTRY_DEFEATED = "Index Updated: %s Counter",
+			-- A Data Tape's first find: its title and the Coins it pays (TapeCatalog.COIN_REWARD).
+			INDEX_ENTRY_TAPE = "Data Tape Found: %s (+%d Coins)",
 			REFINED_MATERIAL = "+%d %s Refined (%d Total)",
 			MAP_EXPANDED = "Shield Level Increased — The Map Has Expanded!",
 			EMERGENCY_KNIFE_EQUIPPED = "Emergency Knife Equipped",

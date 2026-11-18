@@ -66,6 +66,30 @@ from day 25, blueprints per run, tape text drafted by the agent for the human's 
   - **Not built:** a Studio debug command to grant a blueprint or use a field item, so
     these can't be driven on a locked screen; clearing a Scanner ping when a teammate
     takes its target.
+- **Data Tapes, 2026-11-18** ([TapeSystem](../systems/TapeSystem.md); text in
+  [TapeCatalog](../../src/shared/Config/TapeCatalog.luau)). Differences from this spec
+  and things left open:
+  - **Eight tapes, one per existing site type.** The ninth comes with the Crashed Probe
+    and is a config-only addition.
+  - **A tape is an instant crew grant when a cache is opened,** not a pickup, like
+    blueprints. A crew member whose profile is not loaded at that moment misses it for
+    the run.
+  - **The 10 Coins are paid directly, once per account,** through the once-only grant,
+    not through run settlement (settlement would pay twice across two unsettled runs).
+    So they are not doubled by the 2x Coins pass and are not in the results screen's
+    run total.
+  - **A new "Tapes" tab in the lobby Index,** built by the code-built screen with no
+    layout change. An artist-built Index screen would need a fourth tab button.
+  - **The story text is a draft for the human's edit.** It names an earlier crew
+    "Selene 11" (invented, to match the intro's "Selene 12"), calls the aliens Scythe,
+    Lancer, Brute and Sapper where the game shows "Sword Alien" and "Rifle Alien", and
+    says "red crystal" where the ore is Crimsonite.
+  - **A bad tape config stops both servers and the client from loading,** because the
+    Index requires the tape rules. The default offline tests check the real config, so
+    it is caught before a commit; adding a site type without a tape (or an exclusion)
+    is the case to remember.
+  - **Missing art:** a tape model and icon; the Index card's viewport is empty.
+  - Not run in Studio.
 
 **Asked:** "can you work on more content (new aliens, pois, more explorational stuff in
 general?" (chat, 2026-11-17).

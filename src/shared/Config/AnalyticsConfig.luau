@@ -111,6 +111,8 @@ local AnalyticsConfig = {
 		TeleportFailed = "TeleportFailed",
 		-- Once per blueprint per run: value is the day; fields are the blueprint, day band, party.
 		BlueprintFound = "BlueprintFound",
+		-- Once per tape per run: value is the day; fields are the site type, day band, party.
+		TapeFound = "TapeFound",
 	}),
 
 	ECONOMY = table.freeze({
@@ -132,6 +134,8 @@ local AnalyticsConfig = {
 			TutorialReward = "TutorialReward",
 			DailyReward = "DailyReward",
 			Quest = "Quest",
+			-- A Data Tape's once-per-account Coins, paid during a run.
+			Tape = "Tape",
 			ClassReroll = "ClassReroll",
 			Code = "Code",
 			Gift = "Gift",

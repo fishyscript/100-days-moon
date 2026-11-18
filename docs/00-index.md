@@ -102,6 +102,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 
 - [AmbiencePlaylist](systems/AmbiencePlaylist.md)
 - [BlueprintSystem](systems/BlueprintSystem.md)
+- [TapeSystem](systems/TapeSystem.md)
 - [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md)
 - [CameraMode](systems/CameraMode.md)
 - [CampConstructionSystem](systems/CampConstructionSystem.md)

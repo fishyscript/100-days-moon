@@ -641,6 +641,16 @@ function PlayerDataService.SetReducedHudMotion(player: Player, enabled: boolean)
 	return setSetting(player, "ReducedHudMotion", enabled)
 end
 
+-- Whether a once-only grant was already paid; nil while the profile isn't loaded. For callers
+-- that must know before granting (to tag the coin change only when Coins will move).
+function PlayerDataService.HasStarDustGrant(player: Player, grantId: string): boolean?
+	local data = PlayerDataService.GetProfileData(player)
+	if data == nil then
+		return nil
+	end
+	return ProfileMutationRules.HasGrant(data, grantId)
+end
+
 function PlayerDataService.GrantStarDustOnce(player: Player, grantId: string, amount: number): boolean
 	local data = PlayerDataService.GetProfileData(player)
 	if data == nil or #grantId < 1 or #grantId > 64 then

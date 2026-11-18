@@ -104,3 +104,9 @@ missing or invalid. Source:
 - `GetSealedPositions()` returns the prompt position of every cache still Sealed, for the Scanner
   ([FieldItemSystem](FieldItemSystem.md)). Caches exist only once their site's generator level is
   reached. [LootCacheSystem.luau](../../src/server/Systems/LootCacheSystem.luau)
+
+## Data Tapes (2026-11-18)
+
+- [TapeSystem](TapeSystem.md) is a second listener on `OnOpened(player, poiId)`: the first cache
+  opened at a site type gives the crew that site's Data Tape. The cache's loot, StarDust and the
+  blueprint grant are unchanged. [TapeSystem.luau](../../src/server/Systems/TapeSystem.luau)

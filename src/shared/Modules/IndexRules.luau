@@ -11,6 +11,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 local ResourceCatalog = require(ReplicatedStorage.Shared.Config.ResourceCatalog)
 local ItemDisplayName = require(ReplicatedStorage.Shared.Modules.ItemDisplayName)
+local TapeRules = require(ReplicatedStorage.Shared.Modules.TapeRules)
 local TitleCase = require(ReplicatedStorage.Shared.Modules.TitleCase)
 local WorldItemInfoRules = require(ReplicatedStorage.Shared.Modules.WorldItemInfoRules)
 
@@ -288,6 +289,14 @@ for entryId, entry in entriesById do
 	end
 end
 
+-- Data Tapes come into range with the site that holds them.
+for entryId, entry in entriesById do
+	local tape = if entry.definition.kind == "Tape" then TapeRules.Get(entryId) else nil
+	if tape ~= nil then
+		addLevel(sourceFor(entryId), tape.level)
+	end
+end
+
 -- Aliens: the first raid tier with that type in any wave.
 local alienRaidDays: { [string]: number } = {}
 local raidSchedule: { any } = GameConfig.RAIDS.SCHEDULE :: any
@@ -357,6 +366,11 @@ function IndexRules.GetDisplayName(entryId: string): string
 			then enemy.displayName
 			else ItemDisplayName.Humanize(entryId)
 	end
+	if kind == "Tape" then
+		-- Upper case, like every other name in the entry panel.
+		local tape = TapeRules.Get(entryId)
+		return if tape ~= nil then string.upper(tape.title) else ItemDisplayName.Humanize(entryId)
+	end
 	local recipe = recipeByOutput[entryId]
 	if recipe ~= nil then
 		return recipe.displayName
@@ -374,6 +388,11 @@ function IndexRules.GetNoticeName(entryId: string): string
 	local entry = entriesById[entryId]
 	if entry ~= nil and entry.definition.noticeName ~= nil then
 		return entry.definition.noticeName
+	end
+	-- A tape's title is shown as written, so title-casing can't change it.
+	local tape = if entry ~= nil and entry.definition.kind == "Tape" then TapeRules.Get(entryId) else nil
+	if tape ~= nil then
+		return tape.title
 	end
 	return TitleCase.Convert(IndexRules.GetDisplayName(entryId))
 end
@@ -489,6 +508,14 @@ function IndexRules.Describe(entryId: string, stage: number): EntryView?
 	end
 	local level = IndexRules.GetRangeLevel(entryId)
 	view.rangeText = if level ~= nil then string.format(COPY.RANGE, level) else ""
+	if definition.kind == "Tape" then
+		-- The story text is the body; the title and text come from TapeCatalog.
+		local tape = TapeRules.Get(entryId)
+		view.typeText = COPY.TYPE_TAPE
+		view.sourceText = if tape ~= nil then string.format(COPY.TAPE_SOURCE, tape.siteName) else ""
+		view.bodyText = if tape ~= nil then tape.text else ""
+		return view
+	end
 	view.sourceText = IndexRules.GetSourceText(entryId)
 	if definition.kind == "Ore" then
 		view.typeText, view.bodyText = describeOre(entryId)

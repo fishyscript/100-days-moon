@@ -34,7 +34,7 @@ local function testCatalog()
 	local tabEntries: { [string]: { IndexConfig.EntryDefinition } } = IndexConfig.ENTRIES :: any
 	local seen: { [string]: number } = {}
 	local total = 0
-	local validKinds = { Ore = true, Food = true, Item = true, Alien = true }
+	local validKinds = { Ore = true, Food = true, Item = true, Alien = true, Tape = true }
 	for _, tabId in IndexConfig.TABS do
 		for _, definition in tabEntries[tabId] do
 			seen[definition.id] = (seen[definition.id] or 0) + 1
@@ -42,10 +42,13 @@ local function testCatalog()
 			expect(validKinds[definition.kind] == true, `{definition.id} has a known kind`)
 		end
 	end
-	expectEqual(total, 37, "catalog size")
+	expectEqual(total, 45, "catalog size")
+	expectEqual(#IndexConfig.TABS, 4, "tab count")
 	expectEqual(#tabEntries.Ores, 9, "ore count")
 	expectEqual(#tabEntries.Items, 24, "item count")
 	expectEqual(#tabEntries.Aliens, 4, "alien count")
+	-- One per Data Tape (TapeCatalog); TapeRulesTests covers their text and rules.
+	expectEqual(#tabEntries.Tapes, 8, "tape count")
 	for entryId, count in seen do
 		expectEqual(count, 1, `{entryId} appears once`)
 	end

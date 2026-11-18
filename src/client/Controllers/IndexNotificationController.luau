@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local TapeRules = require(ReplicatedStorage.Shared.Modules.TapeRules)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 
 type IndexDiscoveredData = {
@@ -22,6 +23,13 @@ local started = false
 local function onIndexDiscovered(data: IndexDiscoveredData)
 	local kind = IndexRules.GetKind(data.entryId)
 	if kind == nil then
+		return
+	end
+	if kind == "Tape" then
+		-- A tape's first find also pays its once-per-account Coins (TapeSystem).
+		HUDNotificationSources.Publish(
+			HUDNotificationSources.TapeFound(IndexRules.GetNoticeName(data.entryId), TapeRules.GetCoinReward())
+		)
 		return
 	end
 	HUDNotificationSources.Publish(

@@ -168,6 +168,17 @@ adds a top-level `Index` table without a schema bump, the same way
 Sources: [service](../../src/server-shared/Data/PlayerDataService.luau),
 [rules](../../src/shared/Modules/IndexRules.luau).
 
+## Data Tape Coins (2026-11-18)
+
+- [TapeSystem](TapeSystem.md) pays each tape's Coins once per account with
+  `GrantStarDustOnce(player, "Tape:<tapeId>", amount)`, so `Unlocks` gains one
+  `Grant:Tape:<tapeId>` key per tape found (eight today). No schema change.
+- `HasStarDustGrant(player, grantId)` is new: true or false for a loaded profile, nil otherwise.
+  The caller uses it to tag the coin change only when Coins will move.
+  [service](../../src/server-shared/Data/PlayerDataService.luau)
+- The tape's Index entry is saved by the Index's forced save, which writes the whole profile, so
+  the Coins and the grant key are saved with it.
+
 ## Known issues
 
 - (verify) Production session locking, failed saves, schema migration, and durable message replay require published-server verification. The [Studio mock branch](../../src/server-shared/Data/PlayerDataService.luau) cannot establish production persistence.

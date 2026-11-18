@@ -179,3 +179,12 @@ system across three fake runs.
 - The `AnalyticsService` argument order follows the existing calls in
   `OnboardingAnalyticsSystem` and `RunSettlementSystem`; it was not re-checked against
   the API reference.
+
+## Data Tapes (2026-11-18)
+
+- Custom event `TapeFound` (`AnalyticsConfig.EVENTS`): once per tape per run, logged by
+  [TapeSystem](TapeSystem.md) against the cache's opener (or one crew member if the opener has
+  left). Value is the day; fields are the site type, the day band and the party size.
+- Coin reason `Gameplay` / `Tape` (`ECONOMY.SKUS.Tape`): a tape's once-per-account Coins, paid
+  straight into the saved balance during a run and tagged just before the grant.
+  [TapeSystem.luau](../../src/server/Systems/TapeSystem.luau)

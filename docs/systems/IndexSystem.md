@@ -290,3 +290,25 @@ pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
 - **Field items (2026-11-17):** `IndexConfig` gains `Flare`, `MedGel` and `Scanner` as `Item`
   entries, so the catalog is 37 entries (24 items). Crafting one discovers it, like any recipe
   output. None has a lobby model or icon yet (verify). [FieldItemSystem](FieldItemSystem.md).
+
+## Data Tapes (2026-11-18)
+
+- **A fourth tab, `Tapes`, and a new entry kind, `Tape`.** `IndexConfig.TABS` gains `Tapes`, and
+  its entries are built from `TapeCatalog.ORDER`, so the catalog is 45 entries (8 tapes).
+  [IndexConfig](../../src/shared/Config/IndexConfig.luau), [TapeSystem](TapeSystem.md).
+- **No layout change.** [IndexLayout](../../src/lobby/client/UI/IndexLayout.luau) builds one tab
+  button per `TABS` entry in a horizontal list, and the controller labels it from the tab id
+  ("TAPES 0/8"). Four tabs are about 500 px of the 788 px row at 844 x 390 (estimated from the
+  metrics; verify on a phone). An artist-built `IndexUI` would need a `TapesB` button.
+- **Text.** `IndexRules.Describe` gives a tape the type line `DATA TAPE`, the usual range line
+  (its site's reveal level), "Found in a supply cache at <site>", and the story text as the body.
+  The card shows the title as written; the panel shows it in upper case.
+  [IndexRules](../../src/shared/Modules/IndexRules.luau)
+- **Discovery** comes only from `TapeSystem` calling `IndexSystem.Discover`.
+  `IndexRules.ResolveEntryId` never maps an item to a tape. A tape has one stage.
+- **Notice:** "Data Tape Found: <title> (+10 Coins)" in place of "New Index Entry"
+  ([IndexNotificationController](../../src/client/Controllers/IndexNotificationController.luau)).
+- **Saved data is unchanged in shape:** a tape is one more entry id. A profile saved before
+  tapes loads unchanged, and a build without tapes keeps the ids as unknown entries
+  ([TapeRulesTests](../../src/server/Tests/TapeRulesTests.luau)).
+- No tape has a lobby model or icon yet; the card's viewport is empty (verify).

@@ -4,7 +4,9 @@
 -- descriptions, levels and sources are read from the game's config through
 -- IndexRules; this file holds only the entry order and the index's own text.
 
-export type EntryKind = "Ore" | "Food" | "Item" | "Alien"
+local TapeCatalog = require(script.Parent:WaitForChild("TapeCatalog"))
+
+export type EntryKind = "Ore" | "Food" | "Item" | "Alien" | "Tape"
 export type FixedSource = "StartingGear"
 
 export type EntryDefinition = {
@@ -31,6 +33,16 @@ local function entries(list: { EntryDefinition }): { EntryDefinition }
 	return table.freeze(list)
 end
 
+-- One entry per Data Tape, in story order. The titles and text stay in TapeCatalog, so adding
+-- a tape there adds its entry here.
+local function tapeEntries(): { EntryDefinition }
+	local list: { EntryDefinition } = {}
+	for _, tapeId in TapeCatalog.ORDER do
+		table.insert(list, { id = tapeId, kind = "Tape" :: EntryKind })
+	end
+	return entries(list)
+end
+
 local IndexConfig = {
 	ENABLED = true,
 	STAGES = table.freeze({ Discovered = 1, Defeated = 2 }),
@@ -45,7 +57,7 @@ local IndexConfig = {
 	-- A saved Revision above this resets to 0; far beyond any real count, and well inside exact float range.
 	MAX_REVISION = 2_147_483_647,
 
-	TABS = table.freeze({ "Ores", "Items", "Aliens" }),
+	TABS = table.freeze({ "Ores", "Items", "Aliens", "Tapes" }),
 	ENTRIES = table.freeze({
 		Ores = entries({
 			{ id = "Coal", kind = "Ore" },
@@ -116,6 +128,7 @@ local IndexConfig = {
 				counter = "Kill it first. It never fights back and two knife hits finish it; a hit also knocks it off the generator.",
 			},
 		}),
+		Tapes = tapeEntries(),
 	}),
 
 	COPY = table.freeze({
@@ -137,6 +150,9 @@ local IndexConfig = {
 		TYPE_ORE = "ORE · %s",
 		TYPE_FOOD = "FOOD",
 		TYPE_ALIEN = "ALIEN",
+		TYPE_TAPE = "DATA TAPE",
+		-- Arg: the tape's site name with its article ("a Crashed Cargo Lander").
+		TAPE_SOURCE = "Found in a supply cache at %s",
 		ALIEN_STATS = "Health %d · %s",
 		ATTACK_MODES = table.freeze({ Melee = "Melee", Projectile = "Ranged" }),
 		-- Shown in place of the attack mode for an alien that drains the generator's fuel.

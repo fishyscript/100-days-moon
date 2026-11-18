@@ -307,6 +307,12 @@ function Sources.IndexEntry(title: string, isOre: boolean, upgraded: boolean): M
 	return message(key, text, "Good", CONFIG.GOOD_SECONDS)
 end
 
+-- A Data Tape's first find for this account. It uses the Index's key, not the field-item one,
+-- so it stacks with a blueprint notice from the same cache.
+function Sources.TapeFound(title: string, coins: number): Message
+	return message("index:" .. title, string.format(COPY.INDEX_ENTRY_TAPE, title, coins), "Good", CONFIG.GOOD_SECONDS)
+end
+
 function Sources.Refined(materialName: string, gain: number, total: number): Message
 	local name = TitleCase.Convert(materialName)
 	return message(

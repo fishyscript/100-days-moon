@@ -5191,3 +5191,14 @@ controls spec decision, then the raid pacing measurement.
   is live) needs no design decision and can start first.
 - **Open:** whether a newer QA report exists; the live build's state and audience settings;
   whether default health regeneration is active; the Repair-hold case against raids.
+
+### Analytics funnel spec (2026-11-17, same session)
+
+- **Asked:** "Yes, spec it", answering whether to start the report's Milestone 0 with the
+  analytics funnel.
+- **Changed:** [specs/analytics-funnel.md](specs/analytics-funnel.md) (proposed): one shared
+  server module, a 14-step onboarding funnel across both places, `Run`, `Queue`, `Shop` and
+  `ClassShop` funnels, ten custom events, coin sources and sinks. No remotes, no saved data.
+- **Status:** spec written and committed; waiting for approval. Nothing is built.
+- **Open:** the three questions at the end of the spec (replace the old five steps; test
+  universe; retire `MoonOpening*`).

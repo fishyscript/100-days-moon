@@ -25,8 +25,17 @@ from day 25, blueprints per run, tape text drafted by the agent for the human's 
   - Its corpse gives the same fuel as a Scythe's, so a Sapper killed quickly is a net
     gain of fuel.
   - `StartRaid:<index>` moved by one from index 6.
-  - Not run in Studio: the 0.7-scale rig's grounding, clips and ragdoll, the green tint,
-    and the whole latch loop need a hand playtest.
+  - **Studio, 2026-11-18** (game place, fast mode, solo, `StartRaid:6`, driven from the
+    server): the Sapper arrives in wave 2 at 0.70 scale with three green Neon parts,
+    40 health and walk speed 16; it reached the generator and latched about 4 s after
+    landing; generator health did not move while it was latched; fuel fell 3.2% a
+    second at level 1 (3 from the Sapper, 0.2 passive) and back to 0.2% once it died;
+    50 damage killed it and the latched count returned to 0. No errors in the console.
+  - **Its corpse was burned at once.** It died beside the intake and the generator took
+    the body, crediting 30 fuel: about ten seconds of its drain. At level 1 the drain is
+    strong (a full bar in about half a minute); at level 4 it is weak.
+  - Not checked: on screen (the rig's stance and clips, the tint in game lighting),
+    being knocked off by a melee hit, letting go in Critical, a phone.
 - **Flare, Med Gel, Scanner and blueprints, 2026-11-18**
   ([BlueprintSystem](../systems/BlueprintSystem.md),
   [FieldItemSystem](../systems/FieldItemSystem.md),

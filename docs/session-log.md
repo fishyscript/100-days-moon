@@ -5351,3 +5351,18 @@ controls spec decision, then the raid pacing measurement.
 - **Next steps:** hand playtest with two clients and on a phone; UI artist review of the
   level-2 grid; the art list in the spec. Then Data Tapes, meteor showers, the Crashed
   Probe, the Signal Beacon.
+
+### Sapper Studio check (2026-11-18, same session)
+
+- **Studio** (game place, Rojo on this checkout, fast mode, solo; server-driven, not
+  watched on screen): `SkipIntro`, `SkipOpening`, `StartRaid:6`. Results are in the
+  [spec](specs/exploration-content.md): the Sapper spawns at 0.70 scale with a green core,
+  latches about 4 s after landing, drains 3 fuel a second with no generator health loss,
+  dies to 50 damage, and the drain stops. `BlueprintSystem`, `FieldItemSystem` and
+  `RunAnalyticsSystem` initialise; the only new console lines are the three expected
+  placeholder-model warnings.
+- **Seen:** a Sapper killed at the generator has its body burned at once for 30 fuel. An
+  idle solo player dies in this raid and loses the run, as designed. `StartRaid` is
+  refused while a day banner shows (`BannerShowing`); retry after a few seconds.
+- **Not checked:** anything on screen, melee knock-off, Critical, the three new items,
+  two clients, a phone.

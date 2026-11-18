@@ -520,6 +520,62 @@
       "chosen": null,
       "usedBy": "SoundCues ui_type_tick: loading-screen tips (LoadingView) and run intro captions (RunIntroOverlay), as letters type",
       "notes": "Plays as letters appear at 40 characters a second (GameConfig LOADING tips, HUDConfig CAPTION_TYPE_CHARS_PER_SECOND), rate-limited by the cue's minInterval, so it repeats many times a line: it must be one short tick, soft enough not to tire. The human asked for a typing sound on the tips and the cutscene (chat, 2026-11-06). Until a take is picked the cue plays the old loading screen's SoundService.General.typeSound (rbxassetid://122814710806711, 0.14 s)."
+    },
+    {
+      "id": "meteor_whistle",
+      "prompt": "A small meteor falling fast toward the ground: a thin high whistle that swells louder and slides down in pitch over two seconds, ending abruptly the instant before it hits. Sci-fi game sound. No impact, no explosion, no music, no voices.",
+      "durationSeconds": 2.2,
+      "promptInfluence": 0.55,
+      "chosen": null,
+      "usedBy": "SoundCues meteor_whistle: MeteorShowerController, at each meteor's ground ring (2 s before impact)",
+      "notes": "Plays when the ring appears, 2 s before the impact (MeteorConfig LANDING / Meteor_<n> ImpactAt). The impact itself still plays raid_drop_impact at pitch 1.15, so the whistle must stop before the hit and leave the impact to that cue."
+    },
+    {
+      "id": "flare_throw",
+      "prompt": "A hand flare being struck and tossed: a sharp scraping strike, a bright fizzing ignition pop, then a short airy whoosh as it is thrown. Under one second, close and crisp. No music, no voices.",
+      "durationSeconds": 1.0,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "SoundCues flare_throw: FieldItemPresentationController, when a thrown flare appears",
+      "notes": "The flare flies at 60 studs a second for up to 45 studs (about 0.75 s, GameConfig FIELD_ITEMS.FLARE), then burns for 40 s with flare_burn."
+    },
+    {
+      "id": "flare_burn",
+      "prompt": "A burning emergency road flare lying on the ground: a steady hissing fizz with soft sputtering crackle, constant and even. No one-off events, no music, no voices.",
+      "durationSeconds": 6,
+      "loop": true,
+      "promptInfluence": 0.4,
+      "chosen": null,
+      "usedBy": "SoundCueConfig.LOOPS flare_burn: FieldItemPresentationController, on each landed flare for its 40 s",
+      "notes": "Spatial loop on the flare part; up to 3 flares per player can burn at once, so it must be quiet and steady."
+    },
+    {
+      "id": "medgel_heal",
+      "prompt": "A medical gel injector pressed against a space suit: a short pneumatic hiss, then a soft rising shimmering chime of healing energy, gentle and clean. Sci-fi. No music, no voices.",
+      "durationSeconds": 1.6,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "SoundCues medgel_heal: FieldItemPresentationController, when a player's MedGelHealing attribute turns on",
+      "notes": "The heal runs 5 s (FIELD_ITEMS.MED_GEL.DURATION_SECONDS); this plays once at the start, with the heal effect."
+    },
+    {
+      "id": "scanner_ping",
+      "prompt": "A handheld sci-fi scanner sending out one sonar pulse: a clean bright electronic ping with a soft echo returning once, short. No music, no voices.",
+      "durationSeconds": 1.2,
+      "promptInfluence": 0.6,
+      "chosen": null,
+      "usedBy": "SoundCues scanner_ping: FieldItemPresentationController, when the local player's ScannerPingExpiresAt changes",
+      "notes": "Heard only by the player who used the Scanner, with the notice and the ping marker."
+    },
+    {
+      "id": "sapper_drain",
+      "prompt": "An alien parasite clamped onto a power generator, draining it: a high wavering electrical whine with a wet organic pulsing throb and fine electric crackle underneath, steady and continuous. No one-off events, no music, no voices.",
+      "durationSeconds": 6,
+      "loop": true,
+      "promptInfluence": 0.4,
+      "chosen": null,
+      "usedBy": "SoundCueConfig.LOOPS sapper_drain: FieldItemPresentationController (Sapper tell), on each Sapper whose EnemyState is Latched",
+      "notes": "The rise is done in code: the loop's pitch climbs while the Sapper stays latched, so the take itself should hold steady. Pairs with the green pulse effect."
     }
   ]
 }

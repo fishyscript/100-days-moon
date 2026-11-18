@@ -580,7 +580,7 @@ def export_all():
         path, entry = export_item(name)
         spec["items"][name] = entry
         print("exported", path)
-    (HERE / "install-spec.json").write_text(json.dumps(spec, indent=2) + "\n", encoding="utf8")
+    (HERE / "install-spec.json").write_text(json.dumps(spec, indent=2) + "\n", encoding="utf8", newline="\n")
     return spec
 
 

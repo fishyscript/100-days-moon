@@ -5514,3 +5514,22 @@ controls spec decision, then the raid pacing measurement.
   placeholder warning; open the lobby Index (Sapper, items, tapes). The Crashed Probe and Signal
   Beacon models come when the main session sends the probe brief.
 
+### Crashed Probe model (2026-11-18, asset side session)
+
+- **Asked:** the main session's brief `docs/assets/crashed-probe.md`; the human approved the
+  sample ("Probe looks right") and ran the upload ("Upload done").
+- **Changed:** `assets/models/poi-v4/crashed-probe/` (build on the POI kit, sampled in the live
+  Blender 5.3 MCP, built headless in 5.3), the POI install tools list it as a ninth site
+  (`CrashedProbe_V3`; its spec entry added without regenerating the other eight, whose hashes
+  read differently from a worktree with LFS pointers), `run_build.py` finds Blender 5.3 (4.4's
+  executable is gone). Uploaded as Open Cloud Model 73101057109547 and installed with
+  `install_pois` (import mode, Probe-only spec) in the game dev place
+  ([brief](assets/crashed-probe.md#installed-model-2026-11-18)).
+- **Checks:** the build's socket, budget, keep-out and FBX round-trip checks; POI spec and
+  uploader tests pass; in Studio Edit mode the installed model has 34 parts, Box collision on all
+  28 MeshParts, sockets as the brief places them, and `POIAssetRegistry.Build()` succeeds with
+  `CrashedProbe_V3` as the installed template (so an unclaimed template can't break generation).
+  No Play: the site ships switched off and Studio is shared.
+- **Next steps:** see it in a run once the main session's placement fix turns the site on; then
+  the Signal Beacon mast when its brief arrives.
+

@@ -63,6 +63,7 @@ output):
 | BrokenRidgeRelay | 80 × 82 | 40 | 17,344 | 27 | 8 | Codex |
 | BrokenMassDriver | 120 × 60 | 27 | 16,596 | 40 | 9 | Codex |
 | CrimsonContainmentSite | 108 × 100 | 34 | 17,302 | 40 | 9 | Codex |
+| CrashedProbe (added 2026-11-18, [brief](crashed-probe.md)) | 10 × 10 | 28 | 3,832 | 2 | 2 | Claude |
 
 All eight sites are exported to FBX and GLB with a round-trip check;
 installed in Studio on 2026-10-24 (below). Before that, the installer was dry-run in the dev place on
@@ -95,6 +96,7 @@ Uploaded Model assets (group 751477154, `tools/model-install/uploaded-assets.jso
 | BrokenRidgeRelay | 133188141786968 |
 | BrokenMassDriver | 140120328770632 |
 | CrimsonContainmentSite | 114104090158525 |
+| CrashedProbe (2026-11-18) | 73101057109547 |
 
 (verify) Walk every entrance and ramp, the Crimson pulse, cave variants,
 and phone/tablet/desktop views and frame time.

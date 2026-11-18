@@ -1,4 +1,4 @@
-# Crashed Probe (placeholder, needs a model)
+# Crashed Probe (model installed 2026-11-18; see the end)
 
 An unmanned survey probe that crashed in the Landing Basin before Selene 11 came. It is
 the first site a new player walks to: one small wreck 80-110 studs from the generator,
@@ -80,3 +80,38 @@ Source: `PLACEHOLDER_FACTORIES` in
   (`CGO_Hull_Sand` and so on, `assets/models/poi-v4/crashed-cargo-lander/README.md`), so a
   scaled-down copy reads as a small lander, not a probe.
 - A tape model or icon for the probe's Data Tape (the Index card's viewport is empty).
+
+## Installed model (2026-11-18)
+
+Built by Claude in the asset side session from this brief, approved by the human ("Probe looks
+right", chat, 2026-11-18), uploaded by the human and installed by Claude. The placeholder is no
+longer built: `POIAssetRegistry.Build()` in the game dev place lists `CrashedProbe_V3` as the
+installed template.
+
+- **Source:** [crashed-probe/build.py](../../assets/models/poi-v4/crashed-probe/build.py) on the
+  POI kit, sampled in the live Blender 5.3 MCP and built with
+  `python -B assets/models/poi-v4/crashed-probe/run.py` (headless 5.3: markers, mesh report,
+  renders, FBX/GLB with a round-trip check). Renders:
+  [sheet.png](../../assets/models/poi-v4/crashed-probe/sheet.png); site
+  [README](../../assets/models/poi-v4/crashed-probe/README.md).
+- **Look:** a small sand probe nose-down in a dark scorch: sage sensor head and glass eye dug
+  into a regolith mound, charcoal bands, four charcoal thrusters with steel nozzles, an orange
+  stripe, a sage hatch with yellow handles and bolts, the cyan beacon (the only Neon) and a bent
+  whip antenna with an orange tip, the engine bell raised toward the cache. One solar wing is
+  still on its arm, bent to the ground behind; the other lies snapped and folded further back.
+  The dish is torn off and tipped against its mount, front-left. Four torn plates.
+- **Numbers:** 28 single-material objects, 3,832 triangles, 2 colliders (hull 2.6 x 2.4 x 6.4
+  turned 45°, dish mount), `Entrance_01` (0, 0.5, -6) and `Loot_01` (-3.4, 1, -2.2) as above.
+  The build asserts that no collider and no visible part above the ground sits in the cache's
+  4.4 x 3.8 box or the 4 studs in front of it. Art bounds (Roblox, about `PlacementRoot`):
+  (-4.11, -0.65, -3.47) to (5.80, 4.36, 6.07), inside the footprint plus apron.
+- **Upload and install:** Open Cloud Model **73101057109547** (`uploaded-assets.json`
+  `CrashedProbe`). Installed with the POI installer (`install_pois`, import mode, a Probe-only
+  spec) as `ServerStorage.Assets.POIs.CrashedProbe_V3`: 34 parts (28 MeshParts with Box
+  collision, 2 colliders, 2 sockets, `PlacementRoot`, `Footprint`), `POISpecId` 5c5e7028...,
+  the installer's own validation passed. The POI install spec lists it as a ninth site.
+- **Data Tape:** `TapeCrashedProbe` shows the shared `DataTape` Index model
+  (`IndexConfig.MODELS.MODEL_NAMES`), so its card is no longer empty.
+- **Not checked:** the site in a Play (it ships switched off), standing on a real 15° slope, the
+  buried mound and skirt against curved ground, the cache opening in place, phone frame rate.
+

@@ -62,6 +62,23 @@ for _, name in
 do
 	table.insert(SOURCES, { id = name, source = find(tools, name) })
 end
+-- Field items and the Data Tape (docs/assets/field-items.md), once installed. Skipped while
+-- missing, so the dump still runs before their upload. IndexOnly holds models the game never
+-- spawns.
+local indexOnly = assets:FindFirstChild("IndexOnly")
+for _, optional in
+	{
+		{ id = "Flare", parent = worldItems },
+		{ id = "MedGel", parent = worldItems },
+		{ id = "Scanner", parent = worldItems },
+		{ id = "DataTape", parent = indexOnly },
+	} :: { { id: string, parent: Instance? } }
+do
+	local source = if optional.parent then optional.parent:FindFirstChild(optional.id) else nil
+	if source ~= nil then
+		table.insert(SOURCES, { id = optional.id, source = source })
+	end
+end
 
 local function number(value: number, places: number): string
 	local text = string.format("%." .. places .. "f", value)
@@ -107,9 +124,15 @@ local function color(value: Color3): string
 	return tostring(r * 65536 + g * 256 + b)
 end
 
+-- Set to a set of entry ids to dump only those (keeps the output small when adding entries).
+local ONLY: { [string]: boolean }? = nil
+
 local lines: { string } = {}
 
 for _, entry in SOURCES do
+	if ONLY ~= nil and not ONLY[entry.id] then
+		continue
+	end
 	table.insert(lines, `E\t{entry.id}\t{entry.source.ClassName}`)
 	local indices: { [Instance]: number } = {}
 	local parts: { BasePart } = {}

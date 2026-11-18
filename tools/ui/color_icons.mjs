@@ -48,7 +48,17 @@ const ORE = {
 	Iron: { base: "#7D838B", light: "#B5BBC2", dark: "#555A61", vein: "#DA894B", veinLight: "#F2B27A" },
 	Lunacite: { base: "#5BC2EB", light: "#C4F1FF", dark: "#2B7DA6" },
 	Crimsonite: { base: "#EB4C5B", light: "#FFA3AC", dark: "#9A2232" },
+	// MiningConfig: Silver (210, 231, 241), Rosalite (244, 126, 177), Veridite (72, 214, 139).
+	Silver: { base: "#9AA6AE", light: "#D2E7F1", dark: "#5F6A72", vein: "#D2E7F1", veinLight: "#FFFFFF" },
+	Rosalite: { base: "#F47EB1", light: "#FFC6DE", dark: "#A8396C" },
+	Veridite: { base: "#48D68B", light: "#B4F5D2", dark: "#1F8A52" },
 };
+
+// Field-item glow colours (GameConfig WORLD_ITEMS.DEFINITIONS Flare and MedGel).
+const FLARE_GLOW = "#FF7896";
+const FLARE_GLOW_LIGHT = "#FFD0DB";
+const GEL = "#60E08E";
+const GEL_DEEP = "#2E9E5C";
 
 // A shape is { d, fill } (path) or { circle: [cx, cy, r], fill }, plus optional
 // noOutline (details drawn after the outline layer only).
@@ -260,6 +270,99 @@ const repairHammer = svg({
 	],
 });
 
+// Field items (docs/assets/field-items.md): they match the Blender models' colours.
+const flare = svg({
+	rotate: 40,
+	scale: 1.0,
+	body: [
+		// glass head, collar, orange tube with a yellow band, ribbed charcoal grip
+		{ d: "M66 42 V30 C66 18 72 12 80 12 C88 12 94 18 94 30 V42 Z", fill: FLARE_GLOW },
+		{ d: "M70 40 V30 C70 22 74 16 80 15 C76 20 76 26 76 32 V40 Z", fill: FLARE_GLOW_LIGHT, noOutline: true },
+		{ d: "M63 42 H97 V54 H63 Z", fill: C.steel },
+		{ d: "M66 54 H94 V112 H66 Z", fill: C.orange },
+		{ d: "M84 54 H94 V112 H84 Z", fill: "#B0582C", noOutline: true },
+		{ d: "M66 76 H94 V84 H66 Z", fill: C.yellow, noOutline: true },
+		{ d: "M64 112 H96 V140 Q96 146 90 146 H70 Q64 146 64 140 Z", fill: C.charcoal },
+	],
+	details: [
+		{ d: "M64 121 H96 M64 130 H96", stroke: C.charcoalShade, width: 3 },
+		{ d: "M66 100 H94", stroke: C.steelDark, width: 2.5 },
+		{ circle: [80, 154, 7], stroke: C.steelShade, width: 4 },
+		{ d: "M58 16 L49 9 M102 16 L111 9 M56 31 H45 M104 31 H115", stroke: FLARE_GLOW, width: 4.5 },
+	],
+});
+
+const medGel = svg({
+	rotate: -40,
+	scale: 1.04,
+	body: [
+		// needle shroud and nose, sand body with a gel window, yellow band, grip, orange cap
+		{ d: "M72 16 H88 V30 H72 Z", fill: C.steelShade },
+		{ d: "M64 44 L71 30 H89 L96 44 Z", fill: C.steel },
+		{ d: "M62 44 H98 V106 H62 Z", fill: C.sand },
+		{ d: "M88 44 H98 V106 H88 Z", fill: C.sandShade, noOutline: true },
+		{ d: "M67 50 H93 V86 H67 Z", fill: GEL, noOutline: true },
+		{ d: "M86 50 H93 V86 H86 Z", fill: GEL_DEEP, noOutline: true },
+		{ d: "M62 92 H98 V99 H62 Z", fill: C.yellow, noOutline: true },
+		{ d: "M60 106 H100 V128 H60 Z", fill: C.charcoal },
+		{ d: "M62 128 H98 V142 Q98 148 92 148 H68 Q62 148 62 142 Z", fill: C.orange },
+	],
+	details: [
+		{ d: "M76 57 H84 V64 H91 V72 H84 V79 H76 V72 H69 V64 H76 Z", fill: C.white },
+		{ d: "M60 113 H100 M60 121 H100", stroke: C.charcoalShade, width: 3 },
+		{ d: "M80 16 V8", stroke: C.steelDark, width: 3 },
+	],
+});
+
+const scanner = svg({
+	rotate: -14,
+	scale: 0.92,
+	body: [
+		// antenna, chamfered sage body, charcoal grips, screen, radar dish at the front
+		{ d: "M110 30 L126 8", fill: C.steelDark },
+		{ d: "M40 36 L52 24 H108 L120 36 V138 Q120 146 112 146 H48 Q40 146 40 138 Z", fill: C.sage },
+		{ d: "M108 24 L120 36 V138 Q120 146 112 146 H110 V36 Z", fill: C.sageShade, noOutline: true },
+		{ d: "M40 106 H49 V146 H48 Q40 146 40 138 Z M111 106 H120 V138 Q120 146 112 146 H111 Z", fill: C.charcoal, noOutline: true },
+		{ d: "M50 60 H110 V134 H50 Z", fill: C.charcoal, noOutline: true },
+		{ d: "M55 65 H105 V129 H55 Z", fill: C.cyan, noOutline: true },
+		{ circle: [80, 30, 16], fill: C.steel },
+		{ circle: [80, 30, 10.5], fill: C.steelDark, noOutline: true },
+		{ circle: [80, 30, 4.5], fill: C.cyan, noOutline: true },
+	],
+	details: [
+		{ d: "M110 30 L126 8", stroke: C.steelDark, width: 5 },
+		{ circle: [127, 7, 5], fill: C.orange },
+		{ circle: [80, 97, 24], stroke: "#1FA9B8", width: 3 },
+		{ circle: [80, 97, 12], stroke: "#1FA9B8", width: 3 },
+		{ d: "M58 97 H102 M80 68 V126", stroke: "#1FA9B8", width: 2.5 },
+		{ circle: [91, 86, 4.5], fill: C.orange },
+		{ d: "M44 112 H49 M44 120 H49 M44 128 H49 M111 112 H116 M111 120 H116 M111 128 H116", stroke: C.charcoalShade, width: 2.5 },
+		{ d: "M58 69 V90", stroke: C.white, width: 3.5 },
+	],
+});
+
+const dataTape = svg({
+	rotate: -12,
+	scale: 0.95,
+	body: [
+		// charcoal cartridge, sand label with a cyan stripe, reel window
+		{ d: "M22 44 Q22 36 30 36 H130 Q138 36 138 44 V120 Q138 128 130 128 H30 Q22 128 22 120 Z", fill: C.charcoal },
+		{ d: "M34 46 H126 V80 H34 Z", fill: C.sand, noOutline: true },
+		{ d: "M34 46 H126 V53 H34 Z", fill: C.cyan, noOutline: true },
+		{ d: "M48 88 H112 V116 H48 Z", fill: C.charcoalShade, noOutline: true },
+		{ circle: [64, 102, 10], fill: C.steel, noOutline: true },
+		{ circle: [96, 102, 10], fill: C.steel, noOutline: true },
+	],
+	details: [
+		{ d: "M42 62 H104 M42 71 H90", stroke: C.sandShade, width: 3 },
+		{ circle: [64, 102, 3.5], fill: C.charcoal },
+		{ circle: [96, 102, 3.5], fill: C.charcoal },
+		{ d: "M74 102 H86", stroke: "#6B4A2E", width: 4 },
+		{ circle: [30, 44, 2.6], fill: C.steelShade },
+		{ circle: [130, 44, 2.6], fill: C.steelShade },
+	],
+});
+
 // --- ores -----------------------------------------------------------------
 
 function chunk(o, veins) {
@@ -320,6 +423,17 @@ const icons = {
 	]),
 	OreLunacite: crystals(ORE.Lunacite),
 	OreCrimsonite: crystals(ORE.Crimsonite),
+	Flare: flare,
+	MedGel: medGel,
+	Scanner: scanner,
+	DataTape: dataTape,
+	OreSilver: chunk(ORE.Silver, [
+		{ d: "M50 96 L66 84 L74 98 L60 108 Z", fill: ORE.Silver.vein, noOutline: true },
+		{ d: "M84 112 L100 104 L106 118 L90 124 Z", fill: ORE.Silver.vein, noOutline: true },
+		{ d: "M66 50 L82 44 L86 56 L70 60 Z", fill: ORE.Silver.veinLight, noOutline: true },
+	]),
+	OreRosalite: crystals(ORE.Rosalite),
+	OreVeridite: crystals(ORE.Veridite),
 };
 
 mkdirSync(OUT_DIR, { recursive: true });

@@ -1,0 +1,293 @@
+{
+  "source": "assets/models/field-items/build_field_items.py",
+  "units": "1 Blender unit = 1 stud",
+  "items": {
+    "Flare": {
+      "parts": {
+        "Charcoal": {
+          "palette": "Charcoal",
+          "color": [
+            59,
+            63,
+            66
+          ],
+          "material": "SmoothPlastic"
+        },
+        "FlareGlow": {
+          "palette": "FlareGlow",
+          "color": [
+            255,
+            120,
+            150
+          ],
+          "material": "Neon"
+        },
+        "Handle": {
+          "palette": "Orange",
+          "color": [
+            188,
+            110,
+            63
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Steel": {
+          "palette": "Steel",
+          "color": [
+            116,
+            115,
+            114
+          ],
+          "material": "Metal"
+        },
+        "SteelDark": {
+          "palette": "SteelDark",
+          "color": [
+            77,
+            79,
+            80
+          ],
+          "material": "Metal"
+        },
+        "Yellow": {
+          "palette": "Yellow",
+          "color": [
+            210,
+            153,
+            45
+          ],
+          "material": "SmoothPlastic"
+        }
+      },
+      "triangles": 1300,
+      "size": [
+        1.646,
+        0.272,
+        0.272
+      ],
+      "folder": "WorldItems"
+    },
+    "MedGel": {
+      "parts": {
+        "Charcoal": {
+          "palette": "Charcoal",
+          "color": [
+            59,
+            63,
+            66
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Gel": {
+          "palette": "Gel",
+          "color": [
+            96,
+            224,
+            142
+          ],
+          "material": "Neon"
+        },
+        "Handle": {
+          "palette": "Sand",
+          "color": [
+            180,
+            161,
+            134
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Orange": {
+          "palette": "Orange",
+          "color": [
+            188,
+            110,
+            63
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Recess": {
+          "palette": "Recess",
+          "color": [
+            9,
+            9,
+            8
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Steel": {
+          "palette": "Steel",
+          "color": [
+            116,
+            115,
+            114
+          ],
+          "material": "Metal"
+        },
+        "Yellow": {
+          "palette": "Yellow",
+          "color": [
+            210,
+            153,
+            45
+          ],
+          "material": "SmoothPlastic"
+        }
+      },
+      "triangles": 1748,
+      "size": [
+        1.215,
+        0.352,
+        0.344
+      ],
+      "folder": "WorldItems"
+    },
+    "Scanner": {
+      "parts": {
+        "Charcoal": {
+          "palette": "Charcoal",
+          "color": [
+            59,
+            63,
+            66
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Cyan": {
+          "palette": "Cyan",
+          "color": [
+            91,
+            242,
+            250
+          ],
+          "material": "Neon"
+        },
+        "Handle": {
+          "palette": "Sage",
+          "color": [
+            115,
+            122,
+            101
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Orange": {
+          "palette": "Orange",
+          "color": [
+            188,
+            110,
+            63
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Recess": {
+          "palette": "Recess",
+          "color": [
+            9,
+            9,
+            8
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Steel": {
+          "palette": "Steel",
+          "color": [
+            116,
+            115,
+            114
+          ],
+          "material": "Metal"
+        },
+        "SteelDark": {
+          "palette": "SteelDark",
+          "color": [
+            77,
+            79,
+            80
+          ],
+          "material": "Metal"
+        },
+        "Yellow": {
+          "palette": "Yellow",
+          "color": [
+            210,
+            153,
+            45
+          ],
+          "material": "SmoothPlastic"
+        }
+      },
+      "triangles": 1396,
+      "size": [
+        0.9978,
+        0.52,
+        0.605
+      ],
+      "folder": "WorldItems"
+    },
+    "DataTape": {
+      "parts": {
+        "Cyan": {
+          "palette": "Cyan",
+          "color": [
+            91,
+            242,
+            250
+          ],
+          "material": "Neon"
+        },
+        "Handle": {
+          "palette": "Charcoal",
+          "color": [
+            59,
+            63,
+            66
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Recess": {
+          "palette": "Recess",
+          "color": [
+            9,
+            9,
+            8
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Sand": {
+          "palette": "Sand",
+          "color": [
+            180,
+            161,
+            134
+          ],
+          "material": "SmoothPlastic"
+        },
+        "Steel": {
+          "palette": "Steel",
+          "color": [
+            116,
+            115,
+            114
+          ],
+          "material": "Metal"
+        },
+        "SteelDark": {
+          "palette": "SteelDark",
+          "color": [
+            77,
+            79,
+            80
+          ],
+          "material": "Metal"
+        }
+      },
+      "triangles": 624,
+      "size": [
+        1.1,
+        0.72,
+        0.178
+      ],
+      "folder": "IndexOnly"
+    }
+  }
+}

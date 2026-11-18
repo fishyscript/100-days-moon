@@ -145,13 +145,17 @@ the raid callout in either mode. It also reads `RAIDS.RECURRING_CADENCE`, `RAIDS
 - **Ring:** a translucent red Neon disc of the damage radius on the ground plane, and a brighter
   fill that grows from 10 % to full over the warning (Linear tween), so its edge reads as a
   countdown. Client-only parts under `Workspace.MeteorRings`; removed at the impact.
-- **Streak and impact:** the raid landing template (`Shared.Assets.VFX.RaidLanding`), recoloured
-  once (each colour keeps its brightness and moves toward `TINT_COLOR` by `TINT_BLEND`; Neon
-  parts, particles, trails, beams and lights), played through [VFXEmit](VFXEmit.md) at
-  `ImpactAt - ImpactTime`, facing the shower's direction. VFXEmit scales its bursts for
-  Performance Mode. A meteor seen too late for the streak lands without it.
-- **Sound:** the reused `raid_drop_impact` cue at pitch 1.15. **Missing:** a meteor whistle for
-  the warning and a meteor impact of its own.
+- **Streak and impact:** the meteor's own template, `Shared.Assets.VFX.MeteorImpact` (since
+  2026-11-18: the raid landing at 0.42 scale, no sky gather, a 0.45 s streak, colours baked in;
+  [brief](../assets/meteor-shower-vfx.md)), played through [VFXEmit](VFXEmit.md) at
+  `ImpactAt - ImpactTime`, facing the shower's direction. `TINT_BLEND` (now 0) can still recolour a
+  template at load. VFXEmit scales its bursts for Performance Mode. A meteor seen too late for the
+  streak lands without it.
+- **Ring texture:** with `RING_TEXTURE` and `FILL_TEXTURE` set (uploaded 2026-11-18), the ring and
+  fill are Decals on hidden parts lying on the ground plane instead of Neon discs; empty IDs fall
+  back to the discs.
+- **Sound:** the reused `raid_drop_impact` cue at pitch 1.15 at the impact. A warning whistle was
+  tried and dropped by the human (chat, 2026-11-18: "so loud and long").
 - **Camera:** a kick up to 0.45, fading to 0 at 80 studs.
 - **Node glow:** an orange PointLight (brightness 2, range 14) on each `MeteorOreNode`, off in
   Performance Mode like the crimson vein lights.
@@ -189,4 +193,5 @@ Progress is on `Workspace.Runtime.MeteorShower`'s attributes. See
 - **(verify) Not run in Studio.** Nothing here has been seen in Play: ring size and readability
   on a phone, the recoloured landing, node placement on real terrain, the glow, frame rate on the
   test phone (acceptance check 8).
-- The landing template was tuned for a raid pod; it may read too large for a meteor.
+- `MeteorImpact` was judged only in edit-mode Studio captures (2026-11-18); its size and
+  brightness in game lighting and on a phone are (verify).

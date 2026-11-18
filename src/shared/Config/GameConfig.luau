@@ -1343,6 +1343,26 @@ local GameConfig = {
 			COUNT_ATTRIBUTE_NAME = "GeneratorLatchedSapperCount",
 			-- EnemyState on a latched alien.
 			STATE_NAME = "Latched",
+			-- The client's tell (SapperTellController, docs/assets/field-items.md#sapper-tell): a
+			-- breathing green Highlight, the SapperLatchFX template on the root part, and a
+			-- SoundCueConfig loop whose pitch climbs while it stays latched.
+			PRESENTATION = {
+				FX_NAME = "SapperLatchFX",
+				PULSE_COLOR = Color3.fromRGB(110, 255, 120),
+				PULSE_SECONDS = 0.55,
+				FILL_TRANSPARENCY_LOW = 0.85,
+				FILL_TRANSPARENCY_HIGH = 0.45,
+				OUTLINE_TRANSPARENCY = 0.35,
+				-- The template's lights dip to this fraction of their brightness between pulses.
+				PULSE_LOW_FRACTION = 0.35,
+				LOOP_NAME = "sapper_drain",
+				FADE_IN_SECONDS = 0.4,
+				PITCH_START = 0.9,
+				PITCH_END = 1.3,
+				PITCH_RAMP_SECONDS = 8,
+				ROLL_OFF_MIN_STUDS = 10,
+				ROLL_OFF_MAX_STUDS = 160,
+			},
 		},
 		STUCK_RECOVERY = {
 			SAMPLE_SECONDS = 0.6,
@@ -2681,6 +2701,10 @@ local GameConfig = {
 						Iron = "rbxassetid://84072931256793",
 						Lunacite = "rbxassetid://116906800789303",
 						Crimsonite = "rbxassetid://95691595381169",
+						-- Uploaded 2026-11-18 (docs/assets/field-items.md#icons).
+						Silver = "rbxassetid://131774332855252",
+						Rosalite = "rbxassetid://104413526951775",
+						Veridite = "rbxassetid://135557788834732",
 					},
 				},
 				-- TOAST_WIDTH keeps the centred crafting toast inside the card grid column.
@@ -3627,6 +3651,24 @@ local GameConfig = {
 				-- Arg: whole seconds left.
 				COOLDOWN_FORMAT = "SCANNER RECHARGING: %d S",
 			},
+		},
+		-- Client-only look and sound (FieldItemPresentationController, docs/assets/field-items.md).
+		-- Effect templates are Folders in ReplicatedStorage.Shared.Assets.VFX; cue and loop names
+		-- are SoundCueConfig keys.
+		PRESENTATION = {
+			FLARE_FX_NAME = "FlareFX",
+			-- Child folders of FlareFX: the trail while it flies, the fire once it has landed.
+			FLARE_FLIGHT_PHASE = "Flight",
+			FLARE_BURN_PHASE = "Burn",
+			FLARE_THROW_CUE = "flare_throw",
+			FLARE_BURN_LOOP = "flare_burn",
+			FLARE_LOOP_ROLL_OFF_MIN = 6,
+			FLARE_LOOP_ROLL_OFF_MAX = 70,
+			MED_GEL_FX_NAME = "MedGelHealFX",
+			MED_GEL_HEAL_CUE = "medgel_heal",
+			SCANNER_PING_CUE = "scanner_ping",
+			-- Loops fade in over this long.
+			LOOP_FADE_SECONDS = 0.3,
 		},
 	},
 

@@ -70,6 +70,11 @@
         "Battery": { "$path": "assets/models/index/Battery.rbxmx" },
         "SwordAlien": { "$path": "assets/models/index/SwordAlien.rbxmx" },
         "RifleAlien": { "$path": "assets/models/index/RifleAlien.rbxmx" },
+        "SapperAlien": { "$path": "assets/models/index/SapperAlien.rbxmx" },
+        "Flare": { "$path": "assets/models/index/Flare.rbxmx" },
+        "MedGel": { "$path": "assets/models/index/MedGel.rbxmx" },
+        "Scanner": { "$path": "assets/models/index/Scanner.rbxmx" },
+        "DataTape": { "$path": "assets/models/index/DataTape.rbxmx" },
         "BruteAlien": { "$path": "assets/models/index/BruteAlien.rbxmx" }
       },
       "Shared": {

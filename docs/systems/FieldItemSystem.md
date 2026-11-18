@@ -67,13 +67,29 @@ is still at the generator.
 run). The touch dispatch for a carried field item is in
 [run-crafting-action-tests](../../tools/bug-reports/run-crafting-action-tests.mjs).
 
+## Presentation (2026-11-18)
+
+[FieldItemPresentationController](../../src/client/Controllers/FieldItemPresentationController.luau),
+from replicated state only ([brief](../assets/field-items.md)):
+- **Flare:** on a part appearing in `Workspace.Runtime.Flares`, the `flare_throw` cue and the
+  `FlareFX.Flight` trail; on `FlareLanded`, the flight phase is retired and `FlareFX.Burn` plus the
+  `flare_burn` loop go on the part (they go with it when the server destroys it).
+- **Med Gel:** while a player's `MedGelHealing` is true, `MedGelHealFX` on their root part and the
+  `medgel_heal` cue at the start.
+- **Scanner:** the `scanner_ping` cue when the local player's `ScannerPingExpiresAt` moves to a
+  future time.
+- Config: `FIELD_ITEMS.PRESENTATION`; cue and loop IDs in `SoundCueConfig` are blank until the
+  human picks and uploads takes. Effect templates are built in the place
+  ([build script](../../assets/vfx/FieldItemFX/build_field_item_fx.luau)).
+
 ## Known issues
 
 - (verify) Nothing here has run in Studio: the Use button on a phone, the throw's feel and
   landing, the stun on each alien, the heal, the Scanner marker and its notice.
-- The Flare flies in a straight line to its landing point; there is no arc, model, trail or
-  sound. The client throws straight ahead of the camera at full range; there is no aiming.
-- No art: the three items use generated placeholder blocks
-  (`ServerStorage.Assets.ItemModels.WorldItems.Flare / MedGel / Scanner`, one warning each from
-  ItemModelFactory) and the fallback menu icon.
+- The Flare flies in a straight line to its landing point, as a Neon block; the trail, burn and
+  sounds are client effects (above), not seen in a playtest yet (verify). The client throws
+  straight ahead of the camera at full range; there is no aiming.
+- Models and icons are installed (2026-11-18, [brief](../assets/field-items.md#installed-2026-11-18)):
+  `ItemModelFactory` builds all three from their templates in Edit mode with no warning; not yet
+  seen in a Play (verify), including how they settle on the ground as physics items.
 - A Scanner passed between players gives each their own cooldown.

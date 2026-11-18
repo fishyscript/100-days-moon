@@ -100,7 +100,16 @@
   "sfx/intro_cabin_hum": "287f989579a123655b904aaba70d2889c7f89be952997a717db6babc3fc7e227",
   "sfx/intro_crash_impact": "318ea585a2f08a6cae9f03581ca67d057aa072112e2b7cc10c79293880f42f23",
   "Cabin_Selene12": "b57a01107a2416f6e8b568f0ad3eafb8c5538edc463bd01ece9ce591e7728f30",
-  "RepairHammer": "5056e958bb1be169ed24d505e40c67e85d94be17f69eed6d4886e078369c4a58"
+  "RepairHammer": "5056e958bb1be169ed24d505e40c67e85d94be17f69eed6d4886e078369c4a58",
+  "FieldItem_Flare": "88012eba2cd65eead2fd98c6d62e3198e864210043ed136911a2e94c613e7d34",
+  "FieldItem_MedGel": "dacab2815a2601415f90211889556f30a2edc676e5d3b31f9366d291f7bcef56",
+  "FieldItem_Scanner": "78ee083fcdd12b0e1732821d81d8947a99190e997e930a5396d88e4d93c9969b",
+  "FieldItem_DataTape": "b3e1989d6a69d34632070b4c1bed3d2b4c9225321f3c170510e533dfee123039",
+  "sfx/flare_throw": "8aa86ec27ef6ce5ab5988001c017680a7e9d21634e1fa12adcec4f54b751df55",
+  "sfx/flare_burn": "f2cceba31950e0e3dd84ad35ede3e9274cb5dbd7b18fa6974589f924f8730ec4",
+  "sfx/medgel_heal": "4867907c8e474bc56a83bf4d76433ab79e9bf407eccdac76871d42be056adf47",
+  "sfx/scanner_ping": "f2fa34c059b3ca39183d97d2970a816a2517153630c0e10c22be0b40604b2f4d",
+  "sfx/sapper_drain": "7d4fa3f5723b4bec21492572a2835e737e02cff7978d3a18778e337bead43a72"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -178,9 +187,18 @@
   "sfx/suit_ambience": "105303238085535",
   "sfx/intro_chase_flyby": "94291422664532",
   "sfx/intro_cabin_hum": "76062655214870",
-  "sfx/intro_crash_impact": "135704439051544"
+  "sfx/intro_crash_impact": "135704439051544",
+  "sfx/flare_throw": "117881240332627",
+  "sfx/flare_burn": "136998694388566",
+  "sfx/medgel_heal": "75317730101085",
+  "sfx/scanner_ping": "95766343182300",
+  "sfx/sapper_drain": "123923530492132"
  },
  "Shuttle_Selene12": "107081871974625",
  "Cabin_Selene12": "82523748447035",
- "RepairHammer": "111447222130035"
+ "RepairHammer": "111447222130035",
+ "FieldItem_Flare": "95238285664736",
+ "FieldItem_MedGel": "92687599498617",
+ "FieldItem_Scanner": "92291357143896",
+ "FieldItem_DataTape": "84504348731695"
 }

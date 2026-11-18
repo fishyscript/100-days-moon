@@ -5437,3 +5437,80 @@ controls spec decision, then the raid pacing measurement.
 - **Next steps:** the placement fix (reserve the starter rock core, then sweep with the
   Probe on until zero new failures), then the Signal Beacon. The asset session can merge
   its branch now and start the Probe model from the brief.
+
+## 2026-11-18 - Claude (side session) - Phase 1 exploration art, effects and sounds
+
+- **Asked:** by the main session (task from the human: "keep in mind you have the sound effect and
+  vfx creation skills. Also, I've connected MCP server for blender 5.3 so use that for asset
+  creation from now on"): make, install and wire the missing art, icons, sounds and effects for
+  phase 1 of [exploration-content](specs/exploration-content.md). Branch
+  `claude/phase1-assets-34ae1f`, from the dev branch tip `442e7d3`.
+- **Changed:**
+  - **Sounds:** six manifest entries and 3 takes each (18 ElevenLabs requests): `meteor_whistle`,
+    `flare_throw`, `flare_burn` (loop), `medgel_heal`, `scanner_ping`, `sapper_drain` (loop). Blank
+    cue and loop slots in `SoundCueConfig` ([sound-effects](assets/sound-effects.md)).
+  - **Presentation code** (client only, replicated state only, no new remote):
+    `FieldItemPresentationController` (flare trail, burn and loop; Med Gel heal; Scanner ping),
+    `SapperTellController` (Highlight pulse, `SapperLatchFX`, rising whine), and the meteor whistle
+    and textured ring in `MeteorShowerController`. Config: `FIELD_ITEMS.PRESENTATION`,
+    `ENEMIES.LATCH.PRESENTATION`, `METEOR.PRESENTATION` (`WARNING_SOUND_CUE`, ring textures).
+  - **Effects in the game dev place** (`ReplicatedStorage.Shared.Assets.VFX`): `MeteorImpact` (the
+    raid landing at 0.42 scale, no sky gather, baked red-leaning tint; `TEMPLATE_NAME` now points at
+    it, `TINT_BLEND` 0), `FlareFX`, `MedGelHealFX`, `SapperLatchFX`, from the already-uploaded
+    raid-landing textures. Build scripts in `assets/vfx/`. Briefs:
+    [meteor-shower-vfx](assets/meteor-shower-vfx.md), [field-items](assets/field-items.md).
+  - **Ring textures** drawn (`assets/vfx/MeteorRing/`), not uploaded.
+  - **Models** sampled in the live Blender 5.3 MCP (Flare, Med Gel, Scanner, Data Tape;
+    `assets/models/field-items/build_field_items.py`), with an FBX export, an install spec and
+    `tools/model-install/install_field_items.luau` ready. Not exported or uploaded.
+  - **Icons:** seven colour icons in `tools/ui/color_icons.mjs` (3 items, Data Tape, Silver,
+    Rosalite, Veridite), rasterised with headless Chrome. Not uploaded.
+  - **Lobby Index:** the Sapper's model (`derive_index_model.py`: SwordAlien at 0.7, green Neon),
+    mapped in `lobby.project.json`; every tape entry shows one `DataTape` model
+    (`IndexConfig.MODELS.MODEL_NAMES`).
+- **Checks:** all default rules runners pass (53 suites, incl. Index and Tape); `stylua --check src`
+  shows no diff in a changed file (it fails only on `WorldItemReleaseRulesTests.luau`, untouched
+  here, from `65d7e91`); strict luau-lsp shows no errors from the change.
+  - **Review** (fresh Claude subagent): no blockers. Fixed: the Sapper tell gave up if the root
+    part hadn't streamed in (now the Highlight goes on the model and the effects follow the root
+    part in and out, keeping the pitch ramp's place); retiring a phase cleared trails and particles
+    at once (now it disables them directly and lets them fade); a heal that began before the
+    character streamed in never showed (now it retries on the character and root part, cue once);
+    the Sapper template mount ignored `PerformanceOptional`; the installer could stop half way
+    (now it checks every entry first and sets an undo point); a docstring. Studio, edit mode only: `MeteorImpact`
+  captured at 0.38, 0.62 and 1.3 s from a player's view. The flare, heal and Sapper effects could
+  not be framed in edit-mode captures; not seen in a playtest. No Play was started (Studio is
+  shared with the main session).
+- **Status:** waiting on the human for: the model verdict, the icon and ring-texture upload OK, and a
+  take for each of the six sounds. Then: export and upload (human runs
+  `upload_fbx_open_cloud.py --only FieldItem_...` and `--audio`), install, wire IDs, dump the Index
+  models, and a playtest.
+- **Learned:** the Blender 5.3 MCP (add-on 2.0, protocol 16) builds and renders fine; `look` angles
+  and EEVEE renders work, there was no driver crash. Edit-mode `screen_capture` ignored scripted
+  camera moves for close-ups after the first few frames (verify why).
+
+### Phase 1 assets: approved, uploaded, installed (2026-11-18, same side session)
+
+- **Asked:** the human approved the models ("yes they look good"), the icon and ring uploads
+  ("yes"), dropped the whistle ("I don't like the whistle it's so loud and long, I don't think
+  it's necessary to include") and picked flare_throw 1, flare_burn 2, medgel_heal 1, scanner_ping
+  1, sapper_drain 3. Then "Upload done" after running the uploader.
+- **Changed:**
+  - Whistle removed everywhere (takes, manifest, cue, config key, controller call).
+  - 7 icons and 2 ring textures uploaded through Studio's `upload_image` (all Image assets) and
+    wired: `HUDConfig` item icons, the fabricator's material icons, `MeteorConfig` ring textures.
+  - The four models exported, uploaded by the human (Open Cloud Models 95238285664736,
+    92687599498617, 92291357143896, 84504348731695) and installed in the game dev place
+    ([brief](assets/field-items.md#installed-2026-11-18)). The five sounds' IDs are in
+    `SoundCueConfig`.
+  - Lobby Index models for Flare, MedGel, Scanner and DataTape, mapped in `lobby.project.json`;
+    a per-entry tilt (`IndexConfig.MODELS.PITCH_DEGREES`) so the Scanner and tape face the camera.
+- **Checks:** rules runners (53 suites) and the fabricator menu runners pass; both places build
+  with Rojo; strict luau-lsp clean on the changed files; uploader tests pass (fixture gained the
+  field-item FBXs). Studio Edit mode: all five sounds preload (`Success`); `ItemModelFactory`
+  builds the three world items from the templates with no warning. **No Play run** (shared Studio).
+- **Status:** done apart from the playtest. **Next steps** (human or main session): merge this
+  branch, then a Play in the game place to see the effects, hear the loops and confirm no
+  placeholder warning; open the lobby Index (Sapper, items, tapes). The Crashed Probe and Signal
+  Beacon models come when the main session sends the probe brief.
+

@@ -122,6 +122,11 @@ Nothing was run in Studio.
 - **Client:** the enemy health bar and the Index pick it up from the `Enemy` tag and
   `EnemyType`. No fuel-bar marker was built: the generator panel is the artist's layout, so
   the attribute is published and nothing reads it yet.
+- **Tell (client, 2026-11-18):** [SapperTellController](../../src/client/Controllers/SapperTellController.luau)
+  gives a model whose `EnemyState` is `Latched` a breathing green Highlight, the `SapperLatchFX`
+  template on its root part and the `sapper_drain` loop rising in pitch, from
+  `ENEMIES.LATCH.PRESENTATION` ([brief](../assets/field-items.md#sapper-tell)). Not seen in a
+  playtest yet (verify); the loop is silent until its take is uploaded.
 - **Index:** `IndexConfig` gains the `SapperAlien` entry (34 entries, 4 aliens); its stats
   line reads "Drains fuel" (`COPY.ATTACK_MODE_FUEL_DRAIN`). There is no
   `ReplicatedStorage.IndexModels.SapperAlien`, so its viewport is empty, as for the Repair

@@ -44,6 +44,7 @@ function Tests.Run(): { casesTested: number }
 	check(AnalyticsBuckets.DeathCause("Alien") == "Alien", "alien death")
 	check(AnalyticsBuckets.DeathCause("Oxygen") == "Oxygen", "oxygen death")
 	check(AnalyticsBuckets.DeathCause("Hunger") == "Hunger", "hunger death")
+	check(AnalyticsBuckets.DeathCause("Meteor") == "Meteor", "meteor death")
 	check(AnalyticsBuckets.DeathCause("x") == "Other" and AnalyticsBuckets.DeathCause(nil) == "Other", "other death")
 	check(AnalyticsBuckets.RunEndCause(true, false, false) == "Won", "won")
 	check(AnalyticsBuckets.RunEndCause(false, true, false) == "GeneratorDestroyed", "generator destroyed")

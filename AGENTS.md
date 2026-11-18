@@ -93,8 +93,8 @@ before Play. Then, from the server context, set `StudioDebugCommand`:
 `StartRaid[:<index>]`, `DeliverCoal[:<n>]`, `AddFuel:<n>`, `DeliverFuel`, `DrainShield` (destroys the
 generator: Life Support Critical), `RepairGenerator:<seconds>`, `CraftAndUse:<recipe index>`
 (crafts and uses an upgrade output, e.g. `12` for the Repair Hammer), `OpenFabricator` (opens a
-real fabricator session; prompts never show on a locked screen), `OpenCache`, `SkipIntro`
-or `IndexStatus`. Poll `StudioDebugRevision`,
+real fabricator session; prompts never show on a locked screen), `OpenCache`, `MeteorShower`
+(starts a meteor shower now, skipping the schedule), `SkipIntro` or `IndexStatus`. Poll `StudioDebugRevision`,
 `StudioDebugStatus` and `StudioDebugDetail` for the result.
 
 ## How work flows

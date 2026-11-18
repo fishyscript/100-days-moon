@@ -213,6 +213,22 @@ do
 		`{pair[1] or "nil"} -> {pair[2] or "nil"} must not count as done`
 	)
 end
+check(
+	Sources.MeteorShower("METEOR SHOWER TOMORROW"),
+	"meteor-shower",
+	"Problem",
+	"Meteor Shower Tomorrow",
+	CONFIG.HINT_SECONDS
+)
+expect(Sources.MeteorShower("") == nil, "An empty meteor notice shows nothing")
+do
+	local meteor = Sources.MeteorShower("METEOR SHOWER TOMORROW")
+	local fieldItem = Sources.FieldItem("BLUEPRINT FOUND: FLARE")
+	expect(
+		meteor ~= nil and fieldItem ~= nil and meteor.key ~= fieldItem.key,
+		"A field-item notice can't replace the meteor warning"
+	)
+end
 check(Sources.Raid(7), "raid", "Problem", "7 Enemies Left", nil)
 check(Sources.Raid(1), "raid", "Problem", "1 Enemy Left", nil)
 check(Sources.RaidSurvived(), "raid-survived", "Good", "Raid Survived!", CONFIG.GOOD_SECONDS)

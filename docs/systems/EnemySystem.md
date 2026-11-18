@@ -149,3 +149,11 @@ Nothing was run in Studio.
   alien cannot shorten the stun. [EnemySystem.luau](../../src/server/Systems/EnemySystem.luau)
 - **(verify)** in Studio, for each type: Sword, Rifle, Brute and Sapper freeze for 2 s and then
   carry on; a Rifle alien mid-shot does not fire; a Sapper re-latches after the stun.
+
+## Meteor damage query (2026-11-18)
+
+`EnemySystem.GetLivingNear(position, radius)` returns the living aliens whose root is within
+`radius` studs, with that root position. It is read-only;
+[MeteorShowerSystem](MeteorShowerSystem.md) applies its own circle and then calls
+`EnemySystem.Damage(model, 35, nil, { applyKnockback = false })`, so a meteor gives no kill
+credit and no shove. Source: [EnemySystem](../../src/server/Systems/EnemySystem.luau).

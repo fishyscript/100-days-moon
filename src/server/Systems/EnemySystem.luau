@@ -2787,6 +2787,36 @@ function EnemySystem.StunInRadius(position: Vector3, radius: number, seconds: nu
 	return stunned
 end
 
+export type NearbyEnemy = {
+	model: Model,
+	position: Vector3,
+}
+
+-- Living aliens whose root is within `radius` studs of `position`, with that root position
+-- (meteor impacts, MeteorShowerSystem, which applies its own circle). Read-only.
+function EnemySystem.GetLivingNear(position: Vector3, radius: number): { NearbyEnemy }
+	local found: { NearbyEnemy } = {}
+	if
+		not isFiniteNumber(position.X)
+		or not isFiniteNumber(position.Y)
+		or not isFiniteNumber(position.Z)
+		or not isFiniteNumber(radius)
+		or radius <= 0
+	then
+		return found
+	end
+	for _, record in recordsByModel do
+		if record.dead or record.root.Parent == nil or record.humanoid.Health <= 0 then
+			continue
+		end
+		local rootPosition = record.root.Position
+		if (rootPosition - position).Magnitude <= radius then
+			table.insert(found, { model = record.model, position = rootPosition })
+		end
+	end
+	return found
+end
+
 function EnemySystem.OnEnemyDefeated(callback: (Player, Model) -> ()): RBXScriptConnection
 	return enemyDefeatedSignal.Event:Connect(callback)
 end

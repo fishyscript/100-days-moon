@@ -20,6 +20,7 @@ local EnemySystem = require(script.Parent.EnemySystem)
 local GrinderSystem = require(script.Parent.GrinderSystem)
 local IndexSystem = require(script.Parent.IndexSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
+local MeteorShowerSystem = require(script.Parent.MeteorShowerSystem)
 local MiningSystem = require(script.Parent.MiningSystem)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RaidDirector = require(script.Parent.RaidDirector)
@@ -907,6 +908,18 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 	elseif command.verb == "SkipIntro" then
 		assert(RunIntroSystem.StudioSkip(), "IntroSkipRefused")
 		return "IntroSkipped"
+	elseif command.verb == "MeteorShower" then
+		-- A shower now, skipping the schedule; its own gates (raid, cinematic, Critical, one at a
+		-- time) still apply. Progress is on Workspace.Runtime.MeteorShower's attributes.
+		local rejected = normalRunRejection(true)
+		if rejected then
+			error(rejected, 0)
+		end
+		local started, detail = MeteorShowerSystem.StudioStartShower()
+		if not started then
+			error(`ShowerRefused:{detail}`, 0)
+		end
+		return `ShowerStarted:{detail}`
 	elseif command.verb == "IndexStatus" then
 		-- Read-only: the first player's saved Items & Aliens Index.
 		local player = Players:GetPlayers()[1]
@@ -1024,7 +1037,7 @@ local function readCommand(): boolean
 		elseif not reason and command.verb == "IndexStatus" then
 			reason = nil
 		elseif not reason then
-			reason = normalRunRejection(command.verb == "StartRaid")
+			reason = normalRunRejection(command.verb == "StartRaid" or command.verb == "MeteorShower")
 		end
 	end
 	if not command or reason then

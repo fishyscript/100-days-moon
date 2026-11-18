@@ -516,3 +516,18 @@ neither `InputHoldBegin` nor a simulated T press opens the fabricator there.
   readable from the client.
 - **Tests:** `StudioDebugCommandRulesTests` (parse and validation, 157 cases) and the offline hook
   runtime (573).
+
+## MeteorShower (2026-11-18)
+
+Added with [meteor showers](MeteorShowerSystem.md).
+- **`MeteorShower`** starts a shower now through `MeteorShowerSystem.StudioStartShower`,
+  skipping the schedule. Normal-run gates apply as for `StartRaid`, including `RaidBusy`, and
+  are checked again when the job runs; the shower's own gates (one at a time, Critical) still
+  apply.
+- It reports `ShowerStarted:Meteors=<n>` at once, or fails with `ShowerRefused:<reason>`. In
+  fast mode the impacts come over 20 s (`METEOR.STUDIO_FAST`), and none lands later than 3 s
+  before the day change (run it early in the day); follow them on
+  `Workspace.Runtime.MeteorShower`'s attributes (`Status`, `MeteorsLanded`, `NodesAlive`,
+  `LastReason`).
+- **Tests:** `StudioDebugCommandRulesTests` (parse and validation, 166 cases) and the offline hook
+  runtime (582).

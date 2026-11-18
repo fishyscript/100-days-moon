@@ -5,6 +5,7 @@ local MapGenerationConfig = require(script.Parent:WaitForChild("MapGenerationCon
 local POICatalog = require(script.Parent:WaitForChild("POICatalog"))
 local CacheCatalog = require(script.Parent:WaitForChild("CacheCatalog"))
 local TapeCatalog = require(script.Parent:WaitForChild("TapeCatalog"))
+local MeteorConfig = require(script.Parent:WaitForChild("MeteorConfig"))
 local FoundationConfig = require(script.Parent:WaitForChild("FoundationConfig"))
 local WorldLightingConfig = require(script.Parent:WaitForChild("WorldLightingConfig"))
 local ClassConfig = require(script.Parent:WaitForChild("ClassConfig"))
@@ -3636,6 +3637,8 @@ local GameConfig = {
 	POIS = POICatalog,
 	CACHES = CacheCatalog,
 	TAPES = TapeCatalog,
+	-- Meteor showers (docs/specs/exploration-content.md); see MeteorConfig.
+	METEOR = MeteorConfig,
 	POI_VISUALS = {
 		CRIMSON_PULSE = {
 			TAG = "CrimsonCenterVein",

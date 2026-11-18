@@ -315,3 +315,13 @@ its edge chevron at a Scanner ping (`ScannerPingPosition` on the player, see
 [FieldItemSystem](FieldItemSystem.md)) whenever the raid marker is not showing. The raid always
 comes first. The label reads what the Scanner found, and the ping ends when it expires or the
 player arrives. (verify) on a phone.
+
+## Day change listeners (2026-11-18)
+
+`RaidDirector.OnDayChangeRecorded(callback(record))` is called at the end of every recorded day
+change, after the raid it starts (if any) is queued, with `previousDay`, `currentDay`,
+`changesCompleted` (the `RaidCadenceRules` count) and `raidStarted`. Listeners must not yield and
+are guarded by `xpcall`. [MeteorShowerSystem](MeteorShowerSystem.md) schedules showers from it,
+so showers count day changes exactly as raid cadence does and a Studio `JumpToDay` cadence sync
+reaches both. `recordDayAdvance` no longer returns early on a raid-free change; the raid branch
+is unchanged. Source: [RaidDirector](../../src/server/Systems/RaidDirector.luau).

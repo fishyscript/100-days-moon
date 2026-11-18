@@ -5387,3 +5387,27 @@ controls spec decision, then the raid pacing measurement.
 - **Next steps:** hand playtest (`OpenCache` at a lander): the notice beside a blueprint
   notice, 10 Coins once, the lobby Tapes tab on a phone. Then meteor showers, the Crashed
   Probe, the Signal Beacon.
+
+### Exploration content, phase 1: meteor showers (2026-11-18, same session)
+
+- **Asked:** "Yes, keep building" (the rest of phase 1).
+- **Changed:** meteor showers, built by a Claude subagent and reviewed by a second one
+  ([MeteorShowerSystem](systems/MeteorShowerSystem.md)). `MeteorConfig`,
+  `MeteorShowerRules`, `MeteorShowerSystem`, `MeteorShowerController`; a transient-node mode
+  in OreSpawner (`SpawnTransientNode`, `RemoveTransientNode`, `GetDepositKeepouts`);
+  `MiningSystem.OnNodeDepleted`, `EnemySystem.GetLivingNear`,
+  `RaidDirector.OnDayChangeRecorded`; a `MeteorShower` debug command; a `Meteor` death
+  cause and two analytics events; its own notice key.
+- **Checks:**
+  - **Offline:** `MeteorShowerRulesTests` 11,266 checks; debug-command and notification
+    suites updated; all 72 runners pass; `ResourceAllocationTests` passes; `stylua --check
+    src` clean; strict luau-lsp shows no errors from the change.
+  - **Review:** no blockers; manifest nodes and raids verified unaffected. Fixed: a late
+    shower could run into the next raid's callout; a node could spawn on a player; one
+    error stopped showers for the run; notices shared the field-item slot; meteor nodes
+    could block infinite-mode resupply.
+  - **Studio** (game place, fast mode, solo): see the spec. Five meteors, five Iron nodes
+    outside the air, despawned at 150 s, no errors, before and after the fixes.
+- **Status:** done and committed (not pushed). Acceptance checks 5 and 8 are partly
+  verified (no phone, no damage check).
+- **Next steps:** the Crashed Probe, then the Signal Beacon.

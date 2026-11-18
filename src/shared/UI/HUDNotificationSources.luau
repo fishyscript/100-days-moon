@@ -332,6 +332,15 @@ function Sources.FieldItem(text: string): Message?
 	return message("field-item", TitleCase.Convert(text), "Tip", CONFIG.HINT_SECONDS)
 end
 
+-- A meteor shower notice from the server (MeteorShowerSystem): "Meteor Shower Tomorrow" and the
+-- start. Its own key, so a field-item or blueprint notice can't replace the warning.
+function Sources.MeteorShower(text: string): Message?
+	if text == "" then
+		return nil
+	end
+	return message("meteor-shower", TitleCase.Convert(text), "Problem", CONFIG.HINT_SECONDS)
+end
+
 function Sources.MapExpanded(): Message
 	return message("map-expansion", COPY.MAP_EXPANDED, "Good", CONFIG.GOOD_SECONDS)
 end

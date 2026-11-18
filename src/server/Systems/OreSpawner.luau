@@ -37,6 +37,12 @@ export type DamageResult = {
 	dropPosition: Vector3?,
 }
 
+-- A circle a transient node must stay out of (GetDepositKeepouts).
+export type DepositKeepout = {
+	position: Vector3,
+	radius: number,
+}
+
 type ResourceDefinition = {
 	category: ResourceCategory,
 	authoredName: string,
@@ -100,7 +106,8 @@ type RegionRecord = {
 	placementRetryScheduled: boolean,
 	published: boolean,
 	eligible: boolean,
-	placementMode: "LegacyRegion" | "Deposit",
+	-- Transient: one node outside the seeded manifest (meteor showers), never respawned.
+	placementMode: "LegacyRegion" | "Deposit" | "Transient",
 	fixedMaterial: string?,
 	fixedSize: NodeSize?,
 	fixedX: number?,
@@ -117,6 +124,8 @@ type RegionRecord = {
 	sectorId: string?,
 	guaranteed: boolean,
 	openingCoal: boolean?,
+	-- A CollectionService tag added to every stage model (transient nodes).
+	extraTag: string?,
 }
 
 type NodeRecord = {
@@ -185,6 +194,10 @@ local oreRegionsFolder: Instance? = nil
 local placementRaycastParams: RaycastParams? = nil
 local nodePlacementOverlapParams: OverlapParams? = nil
 local obstaclePlacementOverlapParams: OverlapParams? = nil
+-- Transient nodes by NodeId (meteor showers). Not in `regions`, so they are never published,
+-- re-checked for eligibility, respawned or counted as exhausted.
+local transientNodes: { [string]: NodeRecord } = {}
+local transientSerial = 0
 
 local function getContentAccessLevel(): number
 	-- Level 0 is an onboarding power state, not a locked exploration tier.
@@ -837,14 +850,19 @@ local function isLifecyclePlacementClear(
 	initialSize: NodeSize,
 	anchor: CFrame,
 	groundInstance: Instance,
-	stageAnchors: { [NodeSize]: CFrame }?
+	stageAnchors: { [NodeSize]: CFrame }?,
+	extraExclusions: { Instance }?
 ): boolean
 	local nodeParams = assert(nodePlacementOverlapParams, "OreSpawner has not initialized node overlap parameters")
 	local obstacleParams =
 		assert(obstaclePlacementOverlapParams, "OreSpawner has not initialized obstacle overlap parameters")
 	local regionsContainer = assert(oreRegionsFolder, "OreSpawner has not initialized its region container")
 	local runtime = assert(runtimeFolder, "OreSpawner has not initialized Workspace.Runtime")
-	obstacleParams.FilterDescendantsInstances = { regionsContainer, runtime, groundInstance }
+	local exclusions: { Instance } = { regionsContainer, runtime, groundInstance }
+	if extraExclusions then
+		table.move(extraExclusions, 1, #extraExclusions, #exclusions + 1, exclusions)
+	end
+	obstacleParams.FilterDescendantsInstances = exclusions
 
 	local startIndex = SIZE_INDEX[initialSize]
 	for sizeIndex = startIndex, #NODE_SIZE_ORDER do
@@ -1118,6 +1136,7 @@ local function setNodeAttributes(record: NodeRecord)
 	model:SetAttribute("RemainingMaterialYield", getRemainingMaterialYield(record))
 	model:SetAttribute("DepositPlacementMode", record.region.depositPlacementMode)
 	model:SetAttribute("CaveId", record.region.caveId)
+	model:SetAttribute("TransientNode", if record.region.placementMode == "Transient" then true else nil)
 	local fallbackReason = if record.groundingFallbacks then record.groundingFallbacks[record.currentSize] else nil
 	model:SetAttribute(
 		"OrganicGroundingMode",
@@ -1148,7 +1167,7 @@ local function createNode(
 		spacingPosition = placement.spacingPosition or placement.anchor.Position,
 		stageAnchors = placement.stageAnchors,
 		groundingFallbacks = placement.groundingFallbacks,
-		nodeId = if region.placementMode == "Deposit" then region.id else HttpService:GenerateGUID(false),
+		nodeId = if region.placementMode ~= "LegacyRegion" then region.id else HttpService:GenerateGUID(false),
 		targetRadius = targetRadius,
 		rewardMultiplier = region.yieldMultiplier,
 	}
@@ -1158,6 +1177,9 @@ local function createNode(
 	region.liveMaterialCounts[material] = (region.liveMaterialCounts[material] or 0) + 1
 	CollectionService:AddTag(model, ORE_NODE_TAG)
 	CollectionService:AddTag(model, MINEABLE_ORE_TAG)
+	if region.extraTag then
+		CollectionService:AddTag(model, region.extraTag)
+	end
 	OreSpawner.ApplyRevealTag(model)
 	model.Parent = folder
 	return record
@@ -1335,6 +1357,10 @@ local function replaceNodeStage(record: NodeRecord, nextSize: NodeSize): Model
 	setNodeAttributes(record)
 	CollectionService:AddTag(newModel, ORE_NODE_TAG)
 	CollectionService:AddTag(newModel, MINEABLE_ORE_TAG)
+	local extraTag = record.region.extraTag
+	if extraTag then
+		CollectionService:AddTag(newModel, extraTag)
+	end
 	OreSpawner.ApplyRevealTag(newModel)
 	newModel.Parent = folder
 
@@ -1343,6 +1369,9 @@ local function replaceNodeStage(record: NodeRecord, nextSize: NodeSize): Model
 	CollectionService:RemoveTag(oldModel, ORE_NODE_TAG)
 	CollectionService:RemoveTag(oldModel, MINEABLE_ORE_TAG)
 	CollectionService:RemoveTag(oldModel, ORE_REVEAL.TAG)
+	if extraTag then
+		CollectionService:RemoveTag(oldModel, extraTag)
+	end
 	oldModel:Destroy()
 	return newModel
 end
@@ -1444,8 +1473,14 @@ function OreSpawner.TryDamage(target: Instance?, damage: number, _impactPosition
 	CollectionService:RemoveTag(oldModel, ORE_NODE_TAG)
 	CollectionService:RemoveTag(oldModel, MINEABLE_ORE_TAG)
 	CollectionService:RemoveTag(oldModel, ORE_REVEAL.TAG)
+	if record.region.extraTag then
+		CollectionService:RemoveTag(oldModel, record.region.extraTag)
+	end
 	oldModel:Destroy()
-	if MINING.NODE_RESPAWN_ENABLED then
+	if record.region.placementMode == "Transient" then
+		-- A meteor node is gone for good: no respawn, and not an exhausted manifest slot.
+		transientNodes[record.nodeId] = nil
+	elseif MINING.NODE_RESPAWN_ENABLED then
 		scheduleRespawn(record.region)
 	elseif resupplySeconds ~= nil then
 		scheduleRespawn(record.region, resupplySeconds)
@@ -1485,6 +1520,201 @@ end
 
 function OreSpawner.IsResupplyEnabled(): boolean
 	return resupplySeconds ~= nil
+end
+
+-- Fits a transient node on the ground under `groundPosition` with the manifest nodes' own
+-- surface fit and clearance checks. `rayIgnore` (player characters) doesn't stop the ground ray;
+-- `obstacleIgnore` doesn't count as an obstacle for the footprint. A spawn passes no
+-- `obstacleIgnore`, so a character standing in the footprint blocks the node.
+local function findTransientPlacement(
+	material: string,
+	size: NodeSize,
+	groundPosition: Vector3,
+	yawRadians: number,
+	rayIgnore: { Instance },
+	obstacleIgnore: { Instance }?
+): (NodePlacement?, string?)
+	if not initialized or placementRaycastParams == nil then
+		return nil, "NotInitialized"
+	end
+	if RESOURCES[material] == nil or nodeTemplates[material] == nil then
+		return nil, "UnknownMaterial"
+	end
+	if
+		not isFiniteNumber(groundPosition.X)
+		or not isFiniteNumber(groundPosition.Z)
+		or not isFiniteNumber(yawRadians)
+	then
+		return nil, "NotFinite"
+	end
+	local regionsContainer = assert(oreRegionsFolder, "OreSpawner has not initialized its region container")
+	local runtime = assert(runtimeFolder, "OreSpawner has not initialized Workspace.Runtime")
+	local exclusions: { Instance } = { regionsContainer, runtime }
+	table.move(rayIgnore, 1, #rayIgnore, #exclusions + 1, exclusions)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = exclusions
+	params.IgnoreWater = false
+	local terrainConfig = GameConfig.MAP_GENERATION.TERRAIN
+	local result = Workspace:Raycast(
+		Vector3.new(groundPosition.X, terrainConfig.TOP_Y, groundPosition.Z),
+		-Vector3.yAxis * (terrainConfig.TOP_Y - terrainConfig.BOTTOM_Y),
+		params
+	)
+	if result == nil or result.Normal:Dot(Vector3.yAxis) <= 0 then
+		return nil, "NoGround"
+	end
+	if not hasMinimumSpacing(result.Position) then
+		return nil, "NearNode"
+	end
+	local placement, reason = fitSurfacePlacement(material, size, result, yawRadians)
+	if placement == nil then
+		return nil, `GroundFit:{reason}`
+	end
+	if
+		not isLifecyclePlacementClear(
+			material,
+			size,
+			placement.anchor,
+			result.Instance,
+			placement.stageAnchors,
+			obstacleIgnore
+		)
+	then
+		return nil, "Blocked"
+	end
+	return placement, nil
+end
+
+-- Whether a transient node of `material` and `size` would fit at `groundPosition` now (see
+-- findTransientPlacement for the two ignore lists).
+function OreSpawner.CanPlaceTransientNode(
+	material: string,
+	size: string,
+	groundPosition: Vector3,
+	yawRadians: number,
+	rayIgnore: { Instance }?,
+	obstacleIgnore: { Instance }?
+): boolean
+	local nodeSize: NodeSize? = asNodeSize(size)
+	if nodeSize == nil then
+		return false
+	end
+	local placement =
+		findTransientPlacement(material, nodeSize, groundPosition, yawRadians, rayIgnore or {}, obstacleIgnore)
+	return placement ~= nil
+end
+
+-- The horizontal radius a transient node of `material` and `size` covers, or nil if unknown.
+function OreSpawner.GetTransientFootprintRadius(material: string, size: string): number?
+	local nodeSize: NodeSize? = asNodeSize(size)
+	if nodeSize == nil or nodeTemplates[material] == nil then
+		return nil
+	end
+	local footprintRadius = getLifecycleBounds(material, nodeSize)
+	return footprintRadius
+end
+
+-- Circles around every manifest deposit's fixed anchor that a transient node of `material` and
+-- `size` must stay out of: NODE_MIN_SPACING plus both footprints. A transient node inside one
+-- would fail that deposit's spacing or overlap check when infinite-mode resupply re-places it, and
+-- it would warn on every retry. (Letting deposits ignore transient nodes instead would put two
+-- rocks inside each other.) Empty for the legacy randomized regions, which try other spots.
+function OreSpawner.GetDepositKeepouts(material: string, size: string): { DepositKeepout }
+	local keepouts: { DepositKeepout } = {}
+	local transientRadius = OreSpawner.GetTransientFootprintRadius(material, size)
+	if transientRadius == nil then
+		return keepouts
+	end
+	for _, region in regions do
+		local x, z = region.fixedX, region.fixedZ
+		if region.placementMode == "Deposit" and x ~= nil and z ~= nil then
+			table.insert(keepouts, {
+				position = Vector3.new(x, 0, z),
+				radius = MINING.NODE_MIN_SPACING + region.maximumFootprintRadius + transientRadius,
+			})
+		end
+	end
+	return keepouts
+end
+
+-- One node outside the seeded manifest (meteor showers, docs/specs/exploration-content.md). It
+-- is mined through the normal MiningSystem path, never respawns, and stays out of the manifest,
+-- the world-generation proofs, the allocator's yield and save data. The caller removes it with
+-- RemoveTransientNode (mining it out removes it too). Returns the model and its NodeId, or nil
+-- and a reason; a bad spot never errors.
+function OreSpawner.SpawnTransientNode(
+	material: string,
+	size: string,
+	groundPosition: Vector3,
+	yawRadians: number,
+	tag: string?,
+	rayIgnore: { Instance }?
+): (Model?, string)
+	local nodeSize: NodeSize? = asNodeSize(size)
+	if nodeSize == nil then
+		return nil, "UnknownSize"
+	end
+	local placement, reason =
+		findTransientPlacement(material, nodeSize, groundPosition, yawRadians, rayIgnore or {}, nil)
+	if placement == nil then
+		return nil, reason or "NoPlacement"
+	end
+	transientSerial += 1
+	local region: RegionRecord = {
+		part = nil,
+		id = `Transient_{transientSerial}`,
+		regionType = "Transient",
+		requiredLevel = getContentAccessLevel(),
+		nodeCount = 1,
+		minimumLiveMaterials = {},
+		liveMaterialCounts = {},
+		weightedResources = { { name = material, weight = WEIGHT_TOTAL } },
+		totalWeight = WEIGHT_TOTAL,
+		maximumFootprintRadius = (getLifecycleBounds(material, nodeSize)),
+		liveCount = 0,
+		exhaustedCount = 0,
+		pendingRespawns = 0,
+		placementRetryScheduled = false,
+		published = true,
+		eligible = true,
+		placementMode = "Transient",
+		fixedMaterial = material,
+		fixedSize = nodeSize,
+		yieldMultiplier = 1,
+		guaranteed = false,
+		extraTag = tag,
+	}
+	local record = createNode(region, material, nodeSize, placement)
+	transientNodes[record.nodeId] = record
+	return record.model, record.nodeId
+end
+
+-- Removes a transient node now, mined or not. A swing already on its way finds no target and is
+-- refused, so nothing drops. False when the node is already gone.
+function OreSpawner.RemoveTransientNode(nodeId: string): boolean
+	local record = transientNodes[nodeId]
+	if record == nil then
+		return false
+	end
+	transientNodes[nodeId] = nil
+	local model = record.model
+	nodesByModel[model] = nil
+	record.region.liveCount = math.max(0, record.region.liveCount - 1)
+	record.region.liveMaterialCounts[record.material] = 0
+	record.region.eligible = false
+	CollectionService:RemoveTag(model, ORE_NODE_TAG)
+	CollectionService:RemoveTag(model, MINEABLE_ORE_TAG)
+	CollectionService:RemoveTag(model, ORE_REVEAL.TAG)
+	if record.region.extraTag then
+		CollectionService:RemoveTag(model, record.region.extraTag)
+	end
+	model:Destroy()
+	return true
+end
+
+function OreSpawner.IsTransientNodeAlive(nodeId: string): boolean
+	return transientNodes[nodeId] ~= nil
 end
 
 function OreSpawner.Init()

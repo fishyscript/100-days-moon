@@ -44,6 +44,7 @@ function Tests.Run(): TestReport
 			"SkipIntro",
 			"IndexStatus",
 			"OpenFabricator",
+			"MeteorShower",
 		}
 	do
 		local command, reason = Rules.Parse(raw, limit)
@@ -109,6 +110,11 @@ function Tests.Run(): TestReport
 		"DrainShield:extra",
 		"OpenFabricator:",
 		"OpenFabricator:1",
+		"MeteorShower:",
+		"MeteorShower:1",
+		"MeteorShower:Now",
+		"meteorshower",
+		"Meteor Shower",
 		string.rep("x", limit + 1),
 	}
 	for _, raw in invalidInputs do
@@ -156,6 +162,12 @@ function Tests.Run(): TestReport
 	expect(Rules.Validate({ verb = "Other", argument = nil } :: any, context) ~= nil, "unknown parsed verb")
 	expect(Rules.Validate({ verb = "EndDay", argument = 2 } :: any, context) ~= nil, "forged argument")
 	expect(Rules.Validate({ verb = "DrainShield", argument = 2 }, context) == "BadArgument", "drain takes no argument")
+	expect(
+		Rules.Validate({ verb = "MeteorShower", argument = 1 }, context) == "BadArgument",
+		"a forged meteor shower argument is refused"
+	)
+	local shower = Rules.Parse("MeteorShower", limit)
+	expect(shower ~= nil and shower.verb == "MeteorShower" and shower.argument == nil, "meteor shower parses bare")
 	local repair = Rules.Parse("RepairGenerator:30", 64)
 	expect(repair ~= nil and repair.verb == "RepairGenerator" and repair.argument == 30, "repair parses its seconds")
 	expect(Rules.Parse("RepairGenerator", 64) == nil, "repair needs its seconds")
@@ -597,6 +609,15 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				return "Rev=2:Saved=true:Coal=1*"
 			end,
 		}
+		f.modules.MeteorShowerSystem = {
+			StudioStartShower = function(): (boolean, string)
+				f.showerCalls = (f.showerCalls or 0) + 1
+				if f.showerRefusal then
+					return false, f.showerRefusal
+				end
+				return true, "Meteors=4"
+			end,
+		}
 		local services: any = {
 			ReplicatedStorage = node("ReplicatedStorage"),
 			RunService = {
@@ -844,6 +865,59 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.command("SkipIntro")
 		f.step(0)
 		expect(f.attrs.StudioDebugStatus == "Rejected", "skip intro keeps the fast-mode gate")
+	end
+	do
+		local f = fixture()
+		f.hook.Init()
+		f.command("MeteorShower")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done"
+				and f.attrs.StudioDebugDetail == "ShowerStarted:Meteors=4"
+				and f.showerCalls == 1,
+			`meteor shower starts through the system ({f.attrs.StudioDebugStatus} {f.attrs.StudioDebugDetail})`
+		)
+		f.showerRefusal = "Critical"
+		f.command("MeteorShower")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and f.attrs.StudioDebugDetail == "ShowerRefused:Critical",
+			"the system's own refusal is reported"
+		)
+	end
+	for _, gate in { "FastMode", "Run", "Opening", "Cinematic", "Banner", "Raid" } do
+		local f = fixture()
+		f.hook.Init()
+		if gate == "FastMode" then
+			f.attrs.StudioFastMode = false
+		elseif gate == "Run" then
+			f.active = false
+		elseif gate == "Opening" then
+			f.phase = "RestoreGenerator"
+		elseif gate == "Cinematic" then
+			f.cinematic = true
+		elseif gate == "Raid" then
+			f.busy = true
+		else
+			f.attrs.OpeningDayOneStartedAt = f.now
+		end
+		f.command("MeteorShower")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Rejected" and (f.showerCalls or 0) == 0,
+			`meteor shower respects the {gate} gate`
+		)
+	end
+	do
+		local f = fixture()
+		f.hook.Init()
+		f.command("MeteorShower")
+		f.busy = true
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and (f.showerCalls or 0) == 0,
+			"meteor shower rechecks the raid gate before starting"
+		)
 	end
 	do
 		local f = fixture()

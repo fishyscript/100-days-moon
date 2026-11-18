@@ -43,3 +43,35 @@ Node attributes include identity/material, stage/health, required level, readine
 
 - Placement failure schedules a retry rather than fabricating a node; verify actual deposit coverage and final capacity in Studio, especially on chamber surfaces. Source: `publishLevelResources` / placement retry in [OreSpawner](../../src/server/Systems/OreSpawner.luau).
 - (verify) Streaming re-entry, mineral blending and Lunacite glow require target-place visual checks; this note is static source documentation.
+
+## Transient nodes for meteor showers (2026-11-18)
+
+[MeteorShowerSystem](MeteorShowerSystem.md) needs nodes outside the seeded manifest, so the
+spawner has a third placement mode, `Transient`, beside `Deposit` and `LegacyRegion`.
+- `SpawnTransientNode(material, size, groundPosition, yaw, tag?, ignore?)` makes one node at a
+  point. It uses the manifest nodes' own path: a ground ray under the point, the
+  `NODE_MIN_SPACING` check, `fitSurfacePlacement` and `isLifecyclePlacementClear`, then
+  `createNode`. Characters in `ignore` neither stop the ray nor count as obstacles. A bad spot
+  returns `nil` and a reason, never an error. `CanPlaceTransientNode` runs the same checks
+  without spawning.
+- The node gets its own region record, which is **not** in `regions`: it is never published,
+  re-checked for eligibility, respawned (not even in infinite mode) or counted as exhausted, and
+  it stays out of the manifest, the world-generation proofs, the allocator and save data.
+- Its `NodeId` is the record's id (`Transient_<n>`), it carries `TransientNode = true`, and the
+  optional tag (`MeteorOreNode`) is added to every stage model.
+- Mining it out removes it as usual; `TryDamage` skips the respawn branch for it.
+  `RemoveTransientNode(nodeId)` removes it early (the 150 s lifetime): a swing in flight then
+  finds no target and is refused, so nothing drops.
+- `isLifecyclePlacementClear` takes an optional list of extra exclusions for this.
+- **Review fixes (2026-11-18):**
+  - The transient path takes two ignore lists: `rayIgnore` (left out of the ground ray) and
+    `obstacleIgnore` (left out of the footprint check). `SpawnTransientNode` passes no
+    `obstacleIgnore`, so a character in the footprint blocks the node; `CanPlaceTransientNode`
+    can ignore characters when a caller only asks whether the spot could take a node.
+  - `GetTransientFootprintRadius(material, size)` and `GetDepositKeepouts(material, size)`:
+    circles of `NODE_MIN_SPACING` plus both footprints around every manifest deposit's anchor.
+    MeteorShowerSystem keeps meteor nodes out of them, so a used-up deposit's infinite-mode
+    resupply is never blocked by a meteor node and doesn't warn "Could not place deterministic
+    deposit" on every retry.
+- Source: [OreSpawner](../../src/server/Systems/OreSpawner.luau). (verify) placement on real
+  terrain in Play.

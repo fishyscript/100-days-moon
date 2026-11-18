@@ -188,3 +188,11 @@ system across three fake runs.
 - Coin reason `Gameplay` / `Tape` (`ECONOMY.SKUS.Tape`): a tape's once-per-account Coins, paid
   straight into the saved balance during a run and tagged just before the grant.
   [TapeSystem.luau](../../src/server/Systems/TapeSystem.luau)
+
+## Meteor deaths (2026-11-18)
+
+`AnalyticsBuckets.DeathCause` now maps `Meteor`, set by
+[MeteorShowerSystem](MeteorShowerSystem.md) just before an impact's damage, so `PlayerDeath`
+reports it instead of `Other`. The showers' own events, `MeteorShower` and `MeteorNodeMined`,
+are logged by MeteorShowerSystem. Source:
+[AnalyticsBuckets](../../src/shared/Modules/AnalyticsBuckets.luau).

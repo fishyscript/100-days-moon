@@ -50,6 +50,8 @@ local MiningImpactKind = Network.MiningImpactKind
 local MiningRejectReason = Network.MiningRejectReason
 local requestWindows: { [Player]: RequestWindow } = {}
 local hitAcceptedCallbacks: { (Player, string) -> () } = {}
+-- Fired when a hit mines a node out: player, NodeId, ore type.
+local nodeDepletedCallbacks: { (Player, string, string) -> () } = {}
 local lineOfSightParams = RaycastParams.new()
 lineOfSightParams.FilterType = Enum.RaycastFilterType.Exclude
 lineOfSightParams.IgnoreWater = false
@@ -461,6 +463,17 @@ local function applyAcceptedHit(
 				warn(`[MiningSystem] Hit-accepted callback failed:\n{message}`)
 			end
 		end
+		local nodeId = result.nodeId
+		if result.destroyed and nodeId ~= nil then
+			for _, callback in nodeDepletedCallbacks do
+				local succeeded, message = xpcall(function()
+					callback(player, nodeId, oreType)
+				end, debug.traceback)
+				if not succeeded then
+					warn(`[MiningSystem] Node-depleted callback failed:\n{message}`)
+				end
+			end
+		end
 	end
 	return result, MiningRejectReason.None
 end
@@ -498,6 +511,12 @@ end
 -- Fires after every accepted hit with the node's ore type.
 function MiningSystem.OnHitAccepted(callback: (Player, string) -> ())
 	table.insert(hitAcceptedCallbacks, callback)
+end
+
+-- Fires after a hit that mines a node out (its last stage breaks), with the miner, the node's
+-- NodeId and its ore type. MeteorShowerSystem logs MeteorNodeMined from it.
+function MiningSystem.OnNodeDepleted(callback: (Player, string, string) -> ())
+	table.insert(nodeDepletedCallbacks, callback)
 end
 
 function MiningSystem.StudioMineNode(player: Player, target: Instance): (boolean, string, Model?)

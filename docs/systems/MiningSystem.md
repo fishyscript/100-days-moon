@@ -71,3 +71,13 @@ regression checks. Source: [MiningSystem](../../src/server/Systems/MiningSystem.
 
 - Ordinary reward creation warns on individual failed spawns after node damage; unlike [OutcropSystem](OutcropSystem.md), this drop loop does not roll the stage back. Verify capacity-pressure behavior if changing world-item limits. Source: `spawnDrops` / `handleMiningRequest` in [MiningSystem](../../src/server/Systems/MiningSystem.luau).
 - (verify) Prediction reconciliation, authored audio permissions and touch targeting require runtime acceptance; none was performed for this note.
+
+## Node depleted listeners (2026-11-18)
+
+`MiningSystem.OnNodeDepleted(callback(player, nodeId, oreType))` fires after an accepted hit that
+mines a node out (`DamageResult.destroyed`), after the `OnHitAccepted` listeners, each guarded
+by `xpcall`. [MeteorShowerSystem](MeteorShowerSystem.md) uses it to log `MeteorNodeMined`
+against the miner and to free the node's slot. Meteor nodes are ordinary OreSpawner nodes (see
+[OreSpawner](OreSpawner.md#transient-nodes-for-meteor-showers-2026-11-18)), so hits, drops,
+the quest `MineHit` count and Index discovery need no change. Source:
+[MiningSystem](../../src/server/Systems/MiningSystem.luau).

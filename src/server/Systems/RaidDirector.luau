@@ -932,6 +932,28 @@ local function publishRaidOutlook()
 	Workspace:SetAttribute(CONFIG.WARNING.CYCLES_ATTRIBUTE_NAME, value)
 end
 
+-- Every recorded day change, after the raid it starts (if any) is queued. Listeners must not
+-- yield (MeteorShowerSystem schedules showers from it).
+export type DayChangeRecord = {
+	previousDay: number,
+	currentDay: number,
+	-- Normal day changes counted so far (RaidCadenceRules), this one included.
+	changesCompleted: number,
+	raidStarted: boolean,
+}
+local dayChangeRecordedCallbacks: { (DayChangeRecord) -> () } = {}
+
+local function notifyDayChangeRecorded(record: DayChangeRecord)
+	for _, callback in dayChangeRecordedCallbacks do
+		local ok, message = xpcall(function()
+			callback(record)
+		end, debug.traceback)
+		if not ok then
+			warn(`[RaidDirector] Day-change listener failed:\n{message}`)
+		end
+	end
+end
+
 local function recordDayAdvance(previousDay: number, currentDay: number)
 	if not RunState.IsActive() then
 		return
@@ -949,22 +971,32 @@ local function recordDayAdvance(previousDay: number, currentDay: number)
 	)
 	-- Set with CurrentDay in this frame, so the day banner reads both together.
 	publishRaidOutlook()
-	if not shouldRaid then
-		return
-	end
-	Workspace:SetAttribute(CONFIG.WARNING.RAID_DAY_ATTRIBUTE_NAME, currentDay)
+	if shouldRaid then
+		Workspace:SetAttribute(CONFIG.WARNING.RAID_DAY_ATTRIBUTE_NAME, currentDay)
 
-	recurringRaidsScheduled += 1
-	local difficulty = getRecurringDifficulty(currentDay)
-	queueRaid({
-		number = recurringRaidsScheduled + 1,
-		day = currentDay,
-		id = `{CONFIG.RECURRING_CADENCE.ID_PREFIX}{recurringRaidsScheduled}_{difficulty.id}`,
-		presentationId = difficulty.presentationId,
-		maxAlive = difficulty.maxAlive,
-		waves = difficulty.waves,
-		statMultiplier = RunModeRules.GetRaidStatMultiplier(RunState.GetMode(), currentDay),
+		recurringRaidsScheduled += 1
+		local difficulty = getRecurringDifficulty(currentDay)
+		queueRaid({
+			number = recurringRaidsScheduled + 1,
+			day = currentDay,
+			id = `{CONFIG.RECURRING_CADENCE.ID_PREFIX}{recurringRaidsScheduled}_{difficulty.id}`,
+			presentationId = difficulty.presentationId,
+			maxAlive = difficulty.maxAlive,
+			waves = difficulty.waves,
+			statMultiplier = RunModeRules.GetRaidStatMultiplier(RunState.GetMode(), currentDay),
+		})
+	end
+	notifyDayChangeRecorded({
+		previousDay = previousDay,
+		currentDay = currentDay,
+		changesCompleted = normalCyclesCompleted,
+		raidStarted = shouldRaid,
 	})
+end
+
+-- Called on every recorded day change with the cadence count and whether it started a raid.
+function RaidDirector.OnDayChangeRecorded(callback: (DayChangeRecord) -> ()): ()
+	table.insert(dayChangeRecordedCallbacks, callback)
 end
 
 -- Includes the day-presentation wait and result hold, which can look Idle to clients.

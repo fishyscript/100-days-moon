@@ -113,6 +113,11 @@ local AnalyticsConfig = {
 		BlueprintFound = "BlueprintFound",
 		-- Once per tape per run: value is the day; fields are the site type, day band, party.
 		TapeFound = "TapeFound",
+		-- Once per meteor shower, against one crew member: value is the meteors landed; fields
+		-- are the day band and party size.
+		MeteorShower = "MeteorShower",
+		-- A meteor node mined out, against the miner: value 1; fields are the ore and day band.
+		MeteorNodeMined = "MeteorNodeMined",
 	}),
 
 	ECONOMY = table.freeze({

@@ -90,6 +90,38 @@ from day 25, blueprints per run, tape text drafted by the agent for the human's 
     is the case to remember.
   - **Missing art:** a tape model and icon; the Index card's viewport is empty.
   - Not run in Studio.
+- **Meteor showers, 2026-11-18** ([MeteorShowerSystem](../systems/MeteorShowerSystem.md);
+  numbers and text in [MeteorConfig](../../src/shared/Config/MeteorConfig.luau)).
+  Differences from this spec and things left open:
+  - **The schedule is seeded random:** at least 4 and at most 8 day changes apart, each
+    allowed change rolling 50% from the map seed, so a run is reproducible and there is
+    no fixed clock. Counted with the raid cadence, so astronaut skips don't add showers.
+  - **"A banner one day ahead" became a notice.** With raids every second day change,
+    a shower always falls on the day before a raid, and both days' banners already
+    carry a raid line. The "Meteor shower tomorrow" notice is shown when that day's raid
+    ends. "Never on a raid day" holds only in the sense that a shower never starts a
+    raid: it always falls on the day whose end starts one.
+  - **The shower starts 20 s into its day,** not 30, and is cut off so no meteor lands
+    within the raid callout before the next day change. A shower blocked too long (for
+    example by Life Support Critical) is missed. An announced shower that is missed or
+    stopped part-way says nothing (left as is).
+  - **Ore per level:** Iron, Rosalite, Veridite, Lunacite, Crimsonite (the newest
+    material a recipe uses at that level; Rosalite rather than Silver at level 2,
+    because the Flare needs it).
+  - **Aliens in the radius take the same damage.**
+  - **A node is skipped (the impact still happens) when a player stands where it would
+    appear,** and meteor nodes keep clear of manifest deposits so infinite-mode resupply
+    isn't blocked.
+  - **New debug command `MeteorShower`** starts one now (listed in AGENTS.md).
+  - **Missing art and sound:** a warning whistle (the impact reuses the raid drop sound),
+    a ring texture (two Neon discs for now). The raid landing effect may look too big
+    for a meteor.
+  - **Studio, 2026-11-18** (game place, fast mode, solo, server-driven): `MeteorShower`
+    started five meteors; each left an Iron node 65-110 studs from camp; all five
+    despawned at 150 s; a re-run after the review fixes landed five again; no console
+    errors. Not checked: damage to a player (the test player had a force field), mining
+    a meteor node by hand (command-bar code can't reach the running mining system), the
+    effects on screen, a phone frame rate.
 
 **Asked:** "can you work on more content (new aliens, pois, more explorational stuff in
 general?" (chat, 2026-11-17).

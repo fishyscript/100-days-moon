@@ -1,0 +1,57 @@
+{
+  "schema": "poi-markers-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "poiId": "SignalBeacon",
+  "variantId": "Prop",
+  "footprint": [
+    6.0,
+    6.0
+  ],
+  "collision": [
+    {
+      "name": "Collision_Base",
+      "center": [
+        0.0,
+        -0.2,
+        1.9
+      ],
+      "size": [
+        1.6,
+        1.8,
+        3.8
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Collision_Mast",
+      "center": [
+        0.0,
+        0.0,
+        10.0
+      ],
+      "size": [
+        0.8,
+        0.8,
+        12.4
+      ],
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    }
+  ],
+  "sockets": {
+    "Entrances": [],
+    "EnemySpawns": [],
+    "LootSpawns": [],
+    "ConsumableSpawns": [],
+    "AstronautSpawns": [],
+    "OreRegions": [],
+    "NarrativeProps": [],
+    "GameplaySockets": []
+  },
+  "optionalCaveObjects": [],
+  "neon": [],
+  "_run": "assets/models/poi-v4/signal-beacon/run.py"
+}

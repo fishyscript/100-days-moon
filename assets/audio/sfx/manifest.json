@@ -567,6 +567,61 @@
       "chosen": 3,
       "usedBy": "SoundCueConfig.LOOPS sapper_drain: FieldItemPresentationController (Sapper tell), on each Sapper whose EnemyState is Latched",
       "notes": "The rise is done in code: the loop's pitch climbs while the Sapper stays latched, so the take itself should hold steady. Pairs with the green pulse effect. The human picked take 3 by ear (chat, 2026-11-18)."
+    },
+    {
+      "id": "beacon_activate",
+      "prompt": "A heavy industrial switch thrown on a field radio mast: one solid mechanical clunk, then an electric power-up whine that rises and settles into a low steady hum. Sci-fi, clean. No music, no voices.",
+      "durationSeconds": 1.6,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "SoundCues beacon_activate (main session's branch): Signal Beacon switched on, at the mast",
+      "notes": "Brief: docs/assets/signal-beacon.md section 2. Plays as the 45 s hold starts, with the BeaconActivate effect."
+    },
+    {
+      "id": "beacon_charge",
+      "prompt": "A radio relay mast transmitting: a steady pulsing electronic hum with a soft rhythmic tick, even and continuous. No one-off events, no music, no voices.",
+      "durationSeconds": 6,
+      "loop": true,
+      "promptInfluence": 0.4,
+      "chosen": null,
+      "usedBy": "SoundCueConfig loop beacon_charge (main session's branch): on the mast during the 45 s hold",
+      "notes": "Hold steady: the code raises its pitch as the hold fills."
+    },
+    {
+      "id": "beacon_hit",
+      "prompt": "An alien claw striking a thin metal radio mast: a short metallic clang with a small crackling electric zap, quick and tight, not harsh. No music, no voices.",
+      "durationSeconds": 0.6,
+      "promptInfluence": 0.55,
+      "chosen": null,
+      "usedBy": "SoundCues beacon_hit (main session's branch): each alien hit on the mast",
+      "notes": "Played often during the hold, so it must be short and easy on the ear."
+    },
+    {
+      "id": "beacon_fail",
+      "prompt": "A radio mast losing power: an electric hum winding down and falling away, with a few small spark crackles at the end. Sci-fi. No music, no voices.",
+      "durationSeconds": 1.6,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "SoundCues beacon_fail (main session's branch): the hold fails (crew left the ring or the mast broke)",
+      "notes": "Pairs with the BeaconFail effect (falling amber sparks)."
+    },
+    {
+      "id": "beacon_complete",
+      "prompt": "A powerful radio signal sent into the sky: a bright rising electronic burst sweeping upward, then a clean shimmering chime that rings out. Triumphant but short, sci-fi. No music, no voices.",
+      "durationSeconds": 2.5,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "SoundCues beacon_complete (main session's branch): the hold succeeds, a reward moment, long roll-off",
+      "notes": "Pairs with the BeaconComplete effect (flash, upward burst, ring)."
+    },
+    {
+      "id": "supply_pod_land",
+      "prompt": "A small supply capsule dropping from the sky: a short descending whistle, a heavy thud into dusty ground, then a brief pneumatic hiss as it settles. No music, no voices.",
+      "durationSeconds": 2.2,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "SoundCues supply_pod_land (main session's branch): the supply pod lands at camp, long roll-off",
+      "notes": "Pairs with the SupplyPodLanding effect (streak and dust impact). The human found the meteor whistle loud and long, so keep the whistle short and in the background."
     }
   ]
 }

@@ -55,6 +55,8 @@ def targets() -> list[tuple[str, Path]]:
     # Field items and the Data Tape (docs/assets/field-items.md).
     for name in ("Flare", "MedGel", "Scanner", "DataTape"):
         found.append((f"FieldItem_{name}", REPO / f"assets/models/field-items/{name}.fbx"))
+    # The Signal Beacon mast (docs/assets/signal-beacon.md).
+    found.append(("SignalBeacon", REPO / "assets/models/poi-v4/signal-beacon/SignalBeacon.fbx"))
     return found
 
 

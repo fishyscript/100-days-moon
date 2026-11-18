@@ -23,6 +23,46 @@
   ],
   "fingerprint": "1575a8a97259661a778e321899560aceb55798bba14de91a05f8091e0d76955f"
  },
+ "beacon_activate": {
+  "files": [
+   "beacon_activate/beacon_activate_1.mp3",
+   "beacon_activate/beacon_activate_2.mp3",
+   "beacon_activate/beacon_activate_3.mp3"
+  ],
+  "fingerprint": "fc6195c4658f4c556dc7a276a6ec928396b085e4dae7415f367e515c383f6e40"
+ },
+ "beacon_charge": {
+  "files": [
+   "beacon_charge/beacon_charge_1.mp3",
+   "beacon_charge/beacon_charge_2.mp3",
+   "beacon_charge/beacon_charge_3.mp3"
+  ],
+  "fingerprint": "4c2be89e3329b964b86b1c0ee6c8f367f7349504907164e274b454da6bd0638b"
+ },
+ "beacon_complete": {
+  "files": [
+   "beacon_complete/beacon_complete_1.mp3",
+   "beacon_complete/beacon_complete_2.mp3",
+   "beacon_complete/beacon_complete_3.mp3"
+  ],
+  "fingerprint": "81b51bbc6a4078d0e027a3f3c448006bac6c81a66f49a0ffc5bd7eaadb1ee3a3"
+ },
+ "beacon_fail": {
+  "files": [
+   "beacon_fail/beacon_fail_1.mp3",
+   "beacon_fail/beacon_fail_2.mp3",
+   "beacon_fail/beacon_fail_3.mp3"
+  ],
+  "fingerprint": "bf0d8637e12d23bb0df9dbf78594bab5ecc03aef1ec8cb091f5815515d89cdd2"
+ },
+ "beacon_hit": {
+  "files": [
+   "beacon_hit/beacon_hit_1.mp3",
+   "beacon_hit/beacon_hit_2.mp3",
+   "beacon_hit/beacon_hit_3.mp3"
+  ],
+  "fingerprint": "009000e980610d9d099f83dab925f42312f322a15d13ff2c329cad469a09027d"
+ },
  "cache_open": {
   "files": [
    "cache_open/cache_open_1.mp3",
@@ -430,6 +470,14 @@
    "suit_ambience/suit_ambience_3.mp3"
   ],
   "fingerprint": "ef6110cfcd4487d8c4164f30c4c24a5d713ab5f7a2f7ede9273ecc251cc3aac5"
+ },
+ "supply_pod_land": {
+  "files": [
+   "supply_pod_land/supply_pod_land_1.mp3",
+   "supply_pod_land/supply_pod_land_2.mp3",
+   "supply_pod_land/supply_pod_land_3.mp3"
+  ],
+  "fingerprint": "69df3674a56870b3f55c2a965e3d7c4036c04ab07f69a31dcf544cc0456a960a"
  },
  "teleport_launch": {
   "files": [

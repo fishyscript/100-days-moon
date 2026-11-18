@@ -5533,3 +5533,24 @@ controls spec decision, then the raid pacing measurement.
 - **Next steps:** see it in a run once the main session's placement fix turns the site on; then
   the Signal Beacon mast when its brief arrives.
 
+### Signal Beacon art, sounds and effects (2026-11-18, asset side session)
+
+- **Asked:** the main session's brief [signal-beacon](assets/signal-beacon.md) (commit `791a822`),
+  merged into this branch first.
+- **Changed:** six sound entries with 3 takes each (`beacon_activate`, `beacon_charge` loop,
+  `beacon_hit`, `beacon_fail`, `beacon_complete`, `supply_pod_land`; 18 requests); the mast build
+  (`assets/models/poi-v4/signal-beacon/`, POI kit, sampled in the live Blender 5.3 MCP, full build
+  headless: 16 objects, 2,832 triangles, FBX round trip OK); `build_beacon_install_spec.py`,
+  `install_signal_beacon.luau`, the uploader entry `SignalBeacon`; five effect templates built in
+  the game dev place by `assets/vfx/SignalBeacon/build_beacon_fx.luau`.
+- **Checks:** uploader tests pass; strict luau-lsp clean on the generated installer. Studio
+  captures of `BeaconComplete`, `SupplyPodLanding`, `BeaconFail`, and `SiteBeam` at 400 studs
+  under the runtime lighting profile (applied for the capture and restored). Beams alone vanished
+  in the haze at that range, so `SiteBeam` gained a BillboardGui glow.
+- **Learned:** Edit-mode lighting differs from the game's runtime profile (`WorldLightingConfig`
+  NORMAL: Atmosphere density 0.5, haze 2, ColorCorrection tint (230, 232, 255) rather than the
+  edit tint #a2e9ff). Effect colours judged in Edit mode lean wrong: the meteor's red-leaning tint
+  was chosen against the edit tint and will read redder in game (verify).
+- **Status:** waiting for the human's mast verdict and six take picks; then the upload, install,
+  and the sound IDs go to the main session (it owns the cue slots in `SoundCueConfig`).
+

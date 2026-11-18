@@ -86,3 +86,40 @@ Mobile first: modest particle counts, as in the other templates.
 The supply pod itself reuses the [supply cache](supply-cache.md) model, so no new pod
 model is needed. The 30-stud hold ring on the ground is code-built; if the meteor ring
 texture from [meteor-shower-vfx](meteor-shower-vfx.md) exists, the code will reuse it.
+
+## Art status (asset side session, 2026-11-18)
+
+- **Mast:** built on the POI kit, sampled in the live Blender 5.3 MCP
+  ([build.py](../../assets/models/poi-v4/signal-beacon/build.py),
+  [sample](../../assets/models/poi-v4/signal-beacon/signal-beacon-sample.png),
+  [sheet](../../assets/models/poi-v4/signal-beacon/sheet.png)): three splayed charcoal legs with
+  buried pads, a sage control box with a yellow handle and dark vents on the prompt face, a steel
+  mast with charcoal collars, two sand sleeves and orange stripes, six charge segments up the front
+  on a charcoal rail, a sand emitter housing with the top light, and a small steel dish on an arm.
+  16 objects, 2,832 triangles, 17.1 studs tall, 4.95 x 4.39 footprint, 2 colliders. FBX exported
+  with a round-trip check. **Waiting for the human's verdict** before upload.
+- **Install tools:** [build_beacon_install_spec.py](../../tools/model-install/build_beacon_install_spec.py)
+  writes `beacon-install-spec.json` and the generated
+  [install_signal_beacon.luau](../../tools/model-install/install_signal_beacon.luau); the uploader
+  lists the FBX as `SignalBeacon`. The four attachments sit under `Root` (identity rotation);
+  `PromptAnchor` is (0, 3, -0.94), `HealthAnchor` (0, 17.8, 0), `BeamOrigin` (0, 16.9, 0),
+  `DishPivot` (0, 14.8, 0) in Roblox studs about `Root`. Find them with `FindFirstChild(name, true)`.
+- **Sounds:** 3 takes each in `assets/audio/sfx/<id>/`; **waiting for the human's picks**.
+- **Effects:** all five built in the game dev place by
+  [build_beacon_fx.luau](../../assets/vfx/SignalBeacon/build_beacon_fx.luau), from the uploaded
+  raid-landing textures (nothing new uploaded).
+  - `SiteBeam`: two Beams (a stretched core and a scrolling glow, 250 studs) plus a
+    `DistanceGlow` BillboardGui: Beams fade into the runtime haze (Atmosphere density 0.5,
+    haze 2) before 400 studs, and the billboard draws over it. Seen at 400 studs under the
+    runtime lighting profile in Studio: a clear cyan column, brightest at the ground. The
+    billboard is 16 x 500 studs centred on `Base`, so the terrain hides its lower half; it ships
+    enabled, like the Beams and one slow base glow (performance optional).
+  - `BeaconActivate` (sparks run up 15 studs to the tip, then a pulse, star and sparks, 1.4 s),
+    `BeaconComplete` (flash, upward streaks, sparkles, a cyan ring to about 30 studs, 2.6 s),
+    `BeaconFail` (amber pop, falling sparks, smoke, 1.9 s): Models with a `Root` and VFXEmit
+    attributes.
+  - `SupplyPodLanding`: the raid landing at 0.36 scale, no sky gather, a 0.6 s steep streak,
+    tinted cyan with dust and rocks left regolith; `ImpactTime` 0.6.
+  - Captured in Studio: `BeaconComplete` at 0.35 s, `SupplyPodLanding` at 0.75 s and
+    `BeaconFail` at 0.45 s. `BeaconActivate` was not captured `(verify)`.
+

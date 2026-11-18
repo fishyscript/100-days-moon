@@ -35,7 +35,8 @@ class UploadTests(unittest.TestCase):
         hammer = {"importModelName": "RepairHammer", "sourceFBX": "assets/models/repair-hammer/RepairHammer.fbx"}
         field_items = [{"importModelName": f"FieldItem_{name}", "sourceFBX": f"assets/models/field-items/{name}.fbx"}
                        for name in ("Flare", "MedGel", "Scanner", "DataTape")]
-        for item in (self.enemy, cache, self.shuttle, cabin, hammer, *field_items):
+        beacon = {"importModelName": "SignalBeacon", "sourceFBX": "assets/models/poi-v4/signal-beacon/SignalBeacon.fbx"}
+        for item in (self.enemy, cache, self.shuttle, cabin, hammer, *field_items, beacon):
             path = self.repo / item["sourceFBX"]
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"fixture FBX" * 128)

@@ -1,0 +1,59 @@
+{
+  "schema": "signal-beacon-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "roles": {
+    "charges": [
+      "SBN_Charge1_Charcoal",
+      "SBN_Charge2_Charcoal",
+      "SBN_Charge3_Charcoal",
+      "SBN_Charge4_Charcoal",
+      "SBN_Charge5_Charcoal",
+      "SBN_Charge6_Charcoal"
+    ],
+    "topLight": "SBN_TopLight_Charcoal",
+    "dish": [
+      "SBN_Dish_Steel",
+      "SBN_DishArm_Charcoal"
+    ],
+    "neonWhenLit": [
+      "SBN_Charge1_Charcoal",
+      "SBN_Charge2_Charcoal",
+      "SBN_Charge3_Charcoal",
+      "SBN_Charge4_Charcoal",
+      "SBN_Charge5_Charcoal",
+      "SBN_Charge6_Charcoal",
+      "SBN_TopLight_Charcoal"
+    ]
+  },
+  "attachments": {
+    "PromptAnchor": [
+      0,
+      -0.9400000000000002,
+      3.0
+    ],
+    "HealthAnchor": [
+      0,
+      0,
+      17.8
+    ],
+    "BeamOrigin": [
+      0,
+      0,
+      16.9
+    ],
+    "DishPivot": [
+      0,
+      0,
+      14.8
+    ]
+  },
+  "topLight": {
+    "name": "BeaconLight",
+    "range": 16,
+    "colour": "Cyan"
+  },
+  "footprint": [
+    6,
+    6
+  ]
+}

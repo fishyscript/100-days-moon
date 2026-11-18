@@ -5275,3 +5275,16 @@ controls spec decision, then the raid pacing measurement.
   3. Remove the dead `pendingRewardEconomyEvent` flag in TutorialProgressSystem.
 - **Open:** whether to add a client signal for shop "Opened" and "Viewed"; whether to
   carry a queue session id in the run route for step 5.
+
+### Exploration content spec (2026-11-17, same session)
+
+- **Asked:** "can you work on more content (new aliens, pois, more explorational stuff in
+  general?"
+- **Changed:** [specs/exploration-content.md](specs/exploration-content.md) (proposed), in
+  three phases. Phase 1 needs no new models: a Sapper alien that drains fuel, a Crashed
+  Probe site in the first region, a Signal Beacon hold-out at the lander sites, meteor
+  showers, Data Tapes, and Flare, Med Gel and Scanner recipes that use Rosalite, Veridite
+  and Silver. Phase 2: a Burrower alien, an Alien Nest and a Lava Tube. Phase 3: a stalker.
+- **Status:** spec written and committed; waiting for approval. Nothing is built.
+- **Open:** the five questions at the end of the spec (which phases; Sapper's first day;
+  blueprints per run or per account; who writes the tape text; UI artist time).

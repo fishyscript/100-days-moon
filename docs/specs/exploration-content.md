@@ -1,0 +1,241 @@
+# Exploration content: new aliens, sites and finds
+
+**Status:** proposed 2026-11-17, waiting for approval. Nothing is built.
+
+**Asked:** "can you work on more content (new aliens, pois, more explorational stuff in
+general?" (chat, 2026-11-17).
+
+**Sources:** the [game direction report](../direction/2026-11-17-game-direction-report.md)
+(proposals B4, B5, B6, C2, C5) and its audits:
+[audit-core-loop](../direction/research-notes/audit-core-loop.md) (sections 1, 6, 9, 10),
+[audit-threat-death-coop](../direction/research-notes/audit-threat-death-coop.md)
+(sections 1, 5) and
+[research-99n-design-teardown](../direction/research-notes/research-99n-design-teardown.md)
+(sections 4, 6). Numbers below are starting points for playtests and all belong in
+`src/shared/Config/`.
+
+## Why this content, and why this shape
+
+What the audits found about exploring today:
+
+- **Three aliens, one behaviour.** All walk at the generator or the player and hit. The
+  last new one arrives on day 35.
+- **No site inside the first region.** The first POI is in the level-2 ring.
+- **Sites pay food, batteries and coins.** Nothing found out there changes what a
+  player can do.
+- **Five of nine ores have little or no use.** Silver, Bismuth and Gold are fuel only;
+  Rosalite and Veridite do nothing.
+- **Nothing differs between runs** except the map layout.
+
+So more of the same would not help. Each piece below follows three rules:
+
+1. **One alien, one verb.** A child can say the tell and the counter in a sentence.
+2. **Every ring holds something the ring before cannot give.** A find, not a number.
+3. **Use what is already built** before asking for new art: existing rigs, the cache
+   and prompt systems, the Index, the fabricator.
+
+This is a large change. It is split into three phases that can each ship alone, and I
+recommend approving phase 1 only for now.
+
+## Phase 1: cheap, no new models
+
+### Sapper (new alien)
+
+- **Verb:** kill it first.
+- **What it does:** small and fast. It ignores players, runs to the generator and latches
+  on. While latched it drains fuel (`SAPPER.FUEL_DRAIN_PER_SECOND = 3`) and does no
+  health damage. It dies in two knife hits (`health = 40`, walk speed `16`).
+- **Tell:** a green pulse and a rising whine while it is latched; a green marker on the
+  generator's fuel bar.
+- **Where:** one per raid from day 25, two from day 50, replacing a Scythe each time so
+  wave totals do not change. One guards each Signal Beacon (below).
+- **Art:** the Scythe rig at 0.7 scale with a green core. No new model or clips for the
+  first pass.
+- **Why:** it is the first enemy that attacks something other than health, and it gives
+  fuel a reason to matter in a raid. It also makes "who stays home" a real choice.
+
+### Crashed Probe (new site, first region)
+
+- **What:** a small wreck 80–110 studs from camp, inside the level-1 region, one per
+  run. No guards.
+- **Holds:** one field supply cache and the first Data Tape (below).
+- **Why:** a new player's first walk out of the air has somewhere to go, and the first
+  cache is opened before the first raid. This is the "chest inside the safe ring" beat
+  from 99 Nights.
+- **Art:** kit-bashed from the cargo lander's existing parts.
+
+### Signal Beacon (new site activity)
+
+- **What:** a mast added to the three Crashed Cargo Lander sites (level 2). No new POI
+  slot.
+- **Activity:** hold the prompt 1 s to switch it on, then stay within 30 studs for
+  `BEACON.HOLD_SECONDS = 45` while a Sapper and two Scythes attack the mast. Oxygen
+  drains as normal, so a base tank cannot finish it: the oxygen upgrade is the key.
+- **Reward:** the nearest undiscovered site is marked on the horizon with a light beam
+  for the rest of the run, and a supply pod lands at camp at the next day change
+  (2 Coal Chunks, 1 food). 30 Coins to the party.
+- **Fail:** leave the ring or let the mast's health reach 0 and it resets; it can be
+  tried again after 60 s.
+- **Why:** the first objective out there that is not "pick something up". It teaches
+  holding ground away from home, and it answers "where do I go next" in the world
+  rather than on the HUD.
+
+### Meteor shower (event)
+
+- **What:** from day 5, at most once every four day changes and never on a raid day, a
+  banner one day ahead says "Meteor shower tomorrow". Three to five meteors then land
+  outside the air over 60 s, each leaving a glowing node of the current region's best
+  ore that lasts `METEOR.NODE_LIFETIME_SECONDS = 150`.
+- **Hazard:** a landing meteor deals damage in a 10-stud circle, shown by a ground ring
+  2 s ahead.
+- **Why:** the first thing in a run that is not on a fixed clock, and the first ore
+  that is worth racing for.
+- **Art:** the raid landing streak and impact effects, recoloured.
+
+### Finds: Data Tapes and three recipes for the unused ores
+
+- **Data Tapes:** one at each site type (9 with the Probe). Picking one up adds an
+  Index entry with two or three lines of story about the mission and the aliens, and
+  pays 10 Coins once per account. They are the collection that carries across runs.
+- **Recipes** (fabricator, each unlocked for the run by a blueprint found in a site's
+  cache, so a crew has to go and get it):
+
+| Recipe | Blueprint found at | Cost | Effect |
+|---|---|---|---|
+| Flare | Crashed Probe | 1 Rosalite | Thrown light, 40 s. Stuns aliens within 12 studs for 2 s on landing. Stock 6 per crew member |
+| Med Gel | Abandoned Drill Site | 1 Veridite | Heals 50 health over 5 s. The only healing item in the game. Stock 4 per crew member |
+| Scanner | Rover Convoy Wreck | 2 Silver | Use: pings the nearest unopened cache or stranded astronaut with a distance, 30 s cooldown |
+
+Rosalite, Veridite and Silver then each have a use, and each new region's ore means a
+new ability, not more fuel.
+
+## Phase 2: needs one new rig and one interior
+
+### Burrower (new alien) and Alien Nest (new site)
+
+- **Verb:** step back, then strike.
+- **What it does:** it waits under rich ore nodes in the level-3 ring and beyond. Mining
+  the node past its first stage makes the ground bulge for `1.2 s`; the Burrower then
+  erupts, dealing 30 damage in a 6-stud circle, and is exposed for 3 s before it digs
+  away. It has 120 health and takes double damage while exposed.
+- **Tell:** a dust mound that shifts beside the node before any mining, and the bulge.
+- **Nest:** one per run in the level-4 ring. Burrowers only appear in sectors that still
+  have a living Nest. Destroying the Nest core (300 health, guarded by two Burrowers
+  and a Lancer) clears them from the map, pays a Crimson cache, and makes the next raid
+  one tier easier.
+- **Art:** a new low, wide rig with emerge, idle, bite and dig clips; a nest mound
+  model. This is organic work and needs a manual pass.
+
+### Lava Tube (new site)
+
+- **What:** an enclosed tunnel in the level-3 ring, one per run, dark inside.
+- **Holds:** a dense Veridite and Gold pocket, an Expedition cache, a Data Tape, and
+  a small air pocket at the far end that refills oxygen once.
+- **Why:** the first indoor space, the first place a Flare is needed to see, and a trip
+  that only works if someone plans the air.
+- **Art:** a modular tunnel kit (hard-surface rock, three pieces).
+
+## Phase 3: the stalker
+
+- **Verb:** get to air or light.
+- **What it does:** from day 2 one creature circles outside the air. It cannot be killed.
+  It only approaches a player who is alone and outside air, it is stunned by a Flare,
+  and it will not enter air. On day 1 it only watches from a ridge.
+- **Why:** it gives the oxygen tether a face and the game a mascot. It is last because
+  it leans on Flares and, ideally, on the air relays in the direction report (B1).
+- **Art:** a hero creature. Needs a concept pass and a manual model.
+
+## Server and client split
+
+- **Server:** all spawning, behaviour, damage, fuel drain, beacon progress, meteor
+  timing and landing points, cache and blueprint grants, tape grants, recipe unlocks.
+- **Client:** effects, markers, the beacon ring and progress arc, the horizon beam, the
+  meteor warning ring, tape text in the Index.
+
+## Remotes
+
+None new. The beacon uses a server-owned prompt as supply caches do. Flare, Med Gel
+and Scanner use the existing item-use path, which already validates ownership, cooldown
+and state. Flare throw direction comes from the client and is clamped on the server to
+a maximum range and a finite unit vector.
+
+## Data saved
+
+- **Index:** nine tape entries and three alien entries (Sapper, Burrower, Stalker),
+  through the existing Index save.
+- **Tape Coins:** a one-time grant id per tape, through the existing once-only grant.
+- Nothing else. Blueprints, beacons and nests are per run.
+
+## Config keys (new)
+
+`ENEMIES.SapperAlien`, `ENEMIES.BurrowerAlien`; `RAID.SCHEDULE` entries from day 25;
+`POI.CrashedProbe`, `POI.LavaTube`, `POI.AlienNest`; `BEACON.*`; `METEOR.*`;
+`CRAFTING.RECIPES.Flare / MedGel / Scanner` with `requiresBlueprint`; `TAPES.*`;
+`CacheCatalog` blueprint entries; Index entries.
+
+## What this touches, and the risks
+
+- **World generation.** `POICatalog.MAX_TOTAL` is 16 and every POI type is hosted by
+  named formations in the seeded manifest. Adding the Probe, the Lava Tube and the Nest
+  means new formation hosts and a seed sweep. This is the costliest part; phase 1 adds
+  only the Probe, in the camp's reserve where there is room.
+- **Enemy cap.** `ENEMIES.GLOBAL_LIVING_CAP` is 16. Beacon and nest guards must count
+  against it and must not starve a raid.
+- **Raid balance is unmeasured.** The direction report asks for the first raids to be
+  timed before any change. The Sapper replaces a Scythe, so totals hold, but its fuel
+  drain needs a played check at days 25 and 50.
+- **Fuel is over-supplied today**, so a Sapper may not hurt until the fuel curve is
+  rebalanced (report C1). It is still worth shipping for the behaviour.
+- **Healing.** Med Gel is the first healing item. If default health regeneration is on
+  (the audit could not confirm it), its numbers need another look.
+- **Phone performance.** Meteors and the beacon fight add effects on the lowest device;
+  no device figure exists yet.
+- **Art.** Phase 1 needs none. Phase 2 needs a rig and a tunnel kit. Phase 3 needs a
+  hero creature.
+
+## Analytics
+
+Through `GameAnalytics`: `SiteVisited` (site type, day band), `BeaconResult` (outcome),
+`MeteorNodeMined`, `BlueprintFound`, `TapeFound`, and `PlayerDeath` causes `Burrower`
+and `Meteor`.
+
+## Tests
+
+- Rules tests: Sapper targeting and drain; beacon progress, reset and retry; meteor
+  schedule (never on a raid day, spacing); blueprint gating of recipes; once-only tape
+  pay; Burrower trigger and exposure window.
+- World generation: a seed sweep proving the Probe always places within reach of the
+  base tank and clear of raid corridors.
+- Offline runners and strict type check as usual.
+
+## Acceptance checks (phase 1)
+
+1. A new run always has a Crashed Probe 80–110 studs from camp; a base-tank player can
+   walk there, open the cache and return with air to spare, on a phone.
+2. The Probe's cache holds the Flare blueprint; the Flare recipe then shows in the
+   fabricator for the whole crew and costs 1 Rosalite.
+3. From day 25 a raid includes one Sapper. Left alone it drains fuel and the bar shows
+   it; two knife hits kill it. Wave totals match the day's tier.
+4. A beacon can be completed by one player with the first oxygen upgrade, and cannot
+   with the base tank. On success a beam marks the next site and a pod lands at the
+   next day change.
+5. A meteor shower is announced a day ahead, never lands on a raid day, and its nodes
+   vanish after 150 s. The landing ring is visible on a phone.
+6. Each tape adds its Index entry and pays 10 Coins once; a second pickup in another
+   run pays nothing.
+7. Two clients: a blueprint found by one unlocks the recipe for both; a beacon's ring
+   counts either player.
+8. No new console errors or warnings; frame rate on the test phone does not drop
+   during a meteor shower (number recorded).
+
+## Open questions
+
+1. Approve phase 1 only (recommended), or phases 1 and 2 together?
+2. Sapper from day 25, or earlier so more players meet it? Half of 99 Nights players
+   never reach day 10.
+3. Should blueprints be per run (as written) or unlock for the account the first time
+   they are found? Per run keeps exploring necessary; per account is a return hook.
+4. Tape text: do you want to write the story lines, or should I draft them for your
+   edit?
+5. Is the UI artist available for three item icons, the beacon ring and the meteor
+   banner?

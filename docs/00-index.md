@@ -69,6 +69,7 @@ note for the area they are touching.
 - [specs/generator-health-and-oxygen-bubble.md](specs/generator-health-and-oxygen-bubble.md) — generator health separate from fuel, one fixed air bubble, no defence dome, Life Support Critical, repair, raid-paused days, from TromsDev's Discord feedback (approved 2026-11-14; built 2026-11-15, hammer deferred).
 
 - [specs/analytics-funnel.md](specs/analytics-funnel.md) — the full analytics funnel: onboarding from lobby to second run, run-by-day, run end, raids, deaths, economy and shop (approved and built 2026-11-17; unverified on a published server).
+- [specs/exploration-content.md](specs/exploration-content.md) — new aliens (Sapper, Burrower, a stalker), new sites (Crashed Probe, Signal Beacon, Lava Tube, Alien Nest), meteor showers, Data Tapes and recipes for the unused ores, in three phases (proposed 2026-11-17).
 
 ## UI
 
